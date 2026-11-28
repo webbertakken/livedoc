@@ -65,6 +65,16 @@ describe('openTextDocumentFile', () => {
     expect(terminate).toHaveBeenCalled();
   });
 
+  // docs/specs/013-workspace/explorer-file-drop.md "Where it lands": a drop on a folder makes it there.
+  it('files the document in the folder it is given, and at the default place without one', async () => {
+    vi.mocked(apiCreateDocument).mockResolvedValue({} as never);
+    await openTextDocumentFile('me', new File(['x'], 'A.odt'), undefined, { folderId: 'f1' });
+    await openTextDocumentFile('me', new File(['x'], 'B.odt'));
+    const [inFolder, atDefault] = vi.mocked(apiCreateDocument).mock.calls.map(([, body]) => body);
+    expect(inFolder).toMatchObject({ name: 'A', folderId: 'f1' });
+    expect(atDefault).not.toHaveProperty('folderId');
+  });
+
   it('words a refusal for the person', async () => {
     vi.mocked(apiCreateDocument).mockRejectedValue(
       new ApiError('create document', 415, 'package_wrong_type'),
