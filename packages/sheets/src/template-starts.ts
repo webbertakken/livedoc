@@ -12,7 +12,8 @@ import { designWrite, type TemplateChart } from './sheet-templates/compile';
 import { sheetTemplateInfo, type SheetTemplateId } from './sheet-templates/catalogue';
 import { sheetTemplate } from './sheet-templates/template-design';
 import type { SheetLook } from './sheet-starters';
-import type { Rand } from './ids';
+import { makeAxisIds, type Rand } from './ids';
+import type { SheetChart, SheetChartType } from './objects/sheet-objects';
 import type { SheetJson } from './sheet-json';
 import {
   BLANK_SHEET_START,
@@ -94,4 +95,46 @@ export function templateSheetWithCharts(opts: {
     };
   }
   return sheetFromTemplate({ ...rest, template: TEMPLATE_START_SHEETS[start] });
+}
+
+// A template chart's kind as a spreadsheet's chart type: @livedoc/document's bar chart with no variant is a column
+// chart.
+export const SHEET_CHART_OF_TEMPLATE: Record<TemplateChart['kind'], SheetChartType> = {
+  'pie-chart': 'pie',
+  'bar-chart': 'column',
+  'line-chart': 'line',
+};
+
+// A spreadsheet's sheet made from a sheet template (docs/specs/029-sheets/plan-links.md "Starts and tours"): its cells
+// and look as a template start makes them, light (a spreadsheet's paper is, D515), and each chart a chart of the sheet
+// at the cell the template places it. Null as sheetFromTemplate is.
+export function spreadsheetSheetFromTemplate(opts: {
+  id: string;
+  tabId: string;
+  template: SheetTemplateId;
+  now: number;
+  rand?: Rand;
+}): Pick<SheetJson, 'title' | 'layout' | 'cells'> | null {
+  const { rand = Math.random } = opts;
+  const made = sheetFromTemplate({ ...opts, dark: false, rand });
+  if (!made) return null;
+  // A chart's id is an axis id, as Insert › Chart makes one.
+  const ids = makeAxisIds(made.charts.length, rand);
+  const charts: SheetChart[] = made.charts.map((ch, i) => ({
+    id: ids[i]!,
+    kind: 'chart',
+    at: ch.cell,
+    width: ch.width,
+    height: ch.height,
+    type: SHEET_CHART_OF_TEMPLATE[ch.kind],
+    range: ch.range,
+    ...(ch.cols ? { cols: ch.cols } : {}),
+    palette: ch.palette,
+  }));
+  const { title, layout, cells } = made.sheet;
+  return {
+    title,
+    layout: charts.length ? { ...layout, objects: [...(layout.objects ?? []), ...charts] } : layout,
+    cells,
+  };
 }

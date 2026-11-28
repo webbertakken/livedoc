@@ -44,8 +44,9 @@ cells are worked out in every browser that shows it.
   free number). When the tab is renamed away from its default name ("Tab 4"), a sheet on it still
   titled that takes the new name, kept unique on the tab, as a board does
   ([Plan board](../026-plan/plan-board.md#the-boards-title)); a sheet not loaded yet keeps its title.
-- Dropping a `.csv` file on the canvas on a Plan tab places a sheet filled from it, titled by the file's name
-  (CSV, below).
+- Nothing places a Sheet element any more: the palette's Sheet tile, the draw tool and a `.csv` file dropped on a
+  Plan tab make a spreadsheet and a Spreadsheet slot ([Starts and tours](plan-links.md#starts-and-tours)). What
+  follows describes the Sheets documents already hold, until the [migration](migration.md) moves them.
 - Placing one sends `Element · Added · PlanSheet`.
 - The [Plan tour](../026-plan/plan-tour.md)'s Spreadsheets track runs on the person's own Sheet and changes nothing
   on it (until October 2026 it placed its own **Example Sheet**, already set up, and took it away again).
@@ -950,7 +951,7 @@ changeset onto one is refused. Its grid takes no input outside Plan, and a doubl
   has cut a quoted field apart, so it is never the separator), else comma-separated; on a sheet with filled cells it asks
   first: **Replace Sheet**, **Insert at Selection** or **Cancel**. Values are read as if typed; the grid grows to fit,
   up to its limit (past it: "Imported the first 10,000 rows").
-- Dropping a `.csv` on the canvas on a Plan tab places a new sheet with it (above).
+- Dropping a `.csv` on the canvas on a Plan tab makes a spreadsheet of it ([Starts and tours](plan-links.md#starts-and-tours)).
 - **Download CSV** saves `<title>.csv`: every row and column up to the last filled cell, each cell's value as shown
   (formatted), comma-separated with quotes as RFC 4180 (a field holding a semicolon or a tab quoted too, so it reads back
   as a comma file), UTF-8.

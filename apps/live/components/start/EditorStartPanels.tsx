@@ -16,7 +16,6 @@ import { hideStart, startKey } from '@/components/start/start-shown';
 import { useStartFollowsMode } from '@/components/start/useStartFollowsMode';
 import { useTemplatePickMove } from '@/components/start/useTemplatePickMove';
 import { useIsOfflineDocument } from '@/hooks/persistence/useIsOfflineDocument';
-import { BLANK_SHEET_CHOICE } from '@/lib/sheet-seeds';
 
 // The template starts (docs/specs/007-editor/start-diagramming.md) carry every template's preview: loaded the first time
 // an empty tab offers one, never on the editor's first load.
@@ -193,18 +192,8 @@ export function EditorStartPanels() {
                 }),
               );
             }}
-            onPickSheet={(start) => {
-              const c = ctx.getViewportCenter();
-              ctx.planTabs.startElementTab('sheet', () =>
-                ctx.dropPaletteItem(
-                  'plan-sheet',
-                  c.x,
-                  c.y,
-                  // Empty Sheet: a blank grid, with no Setup Sheet (plan-tabs.md "Names").
-                  { choice: start ?? BLANK_SHEET_CHOICE },
-                ),
-              );
-            }}
+            // A spreadsheet, shown by this tab made a Dashboard (plan-links.md "Starts and tours").
+            onPickSheet={(start) => ctx.planSpreadsheets.make({ start })}
             onDashboard={ctx.planTabs.startDashboard}
             // Another start's template changes the tab, so only the Plan start, never a Plan kind's tab (which keeps
             // its kind) nor a locked tab, searches beyond Plan.

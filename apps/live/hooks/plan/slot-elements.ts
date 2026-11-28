@@ -1,12 +1,11 @@
 // What a Dashboard slot is filled with when it is made new (docs/specs/026-plan/plan-tabs.md "Filling a slot"): a plan
-// view an element of the dashboard itself, drawn in the slot; a new board or Sheet a tab of its own, made as Start
-// Planning makes a Board or Sheet tab, which the slot then shows. Pure, so the hook (usePlanTabActions) only commits.
+// view an element of the dashboard itself, drawn in the slot; a new board a tab of its own, made as Start Planning
+// makes a Board tab, which the slot then shows. A new spreadsheet is made and linked elsewhere
+// (usePlanSpreadsheetStarts). Pure, so the hook (usePlanTabActions) only commits.
 import { createShape, type Element, type Tab } from '@livedoc/document';
 import { isPlanViewId, planViewSize } from '@livedoc/items';
-import { isSheetTemplateId } from '@livedoc/sheets';
 import { planBoardPlacement } from '@/lib/plan-board-placement';
 import { newTabSeed } from '@/lib/new-tab-seed';
-import { placeNewSheet, placedSheetTitle, sheetTitleForTab } from '@/lib/sheet-seeds';
 import type { DashboardItem } from './dashboard-drop';
 
 // Every board of `elements` drawing its cards Detailed (no card size kept): a Board tab's board fills the screen.
@@ -27,39 +26,25 @@ export function dashboardViewElement(view: string): Element {
   };
 }
 
-// A plan view's element, or a new board or Sheet: a board of its preset, named after it; a Sheet of its start, named
-// as Start Planning names it ("Sheet", or its template's name).
+// A plan view's element, or a new board of its preset, named after it.
 export function dashboardElement(
-  item: Extract<DashboardItem, { kind: 'view' | 'board' | 'sheet' }>,
+  item: Extract<DashboardItem, { kind: 'view' | 'board' }>,
 ): Element {
   if (item.kind === 'view') return dashboardViewElement(item.view);
-  if (item.kind === 'board') {
-    const placed = planBoardPlacement(item.preset, '');
-    return { ...createShape('plan-board', 0, 0), ...placed };
-  }
-  return {
-    ...createShape('plan-sheet', 0, 0),
-    // Made for a slot it goes straight to work, never through Setup Sheet (plan-tabs.md "Slot content"): an empty
-    // sheet a blank grid, a template already set up from it.
-    planSheet: placeNewSheet({
-      title: sheetTitleForTab('', item.start),
-      ...(isSheetTemplateId(item.start) ? { setUp: item.start } : { blank: true as const }),
-    }),
-  };
+  const placed = planBoardPlacement(item.preset, '');
+  return { ...createShape('plan-board', 0, 0), ...placed };
 }
 
-// The name a new Board or Sheet tab takes from what fills it: the board's title, or the title its Sheet is placed with.
+// The name a new Board tab takes from its board's title.
 function nameOf(el: Element): string {
-  if (el.type === 'shape' && el.shape === 'plan-board')
-    return el.planBoard?.title.trim() || 'Board';
-  if (el.type === 'shape' && el.shape === 'plan-sheet' && el.planSheet)
-    return placedSheetTitle(el.planSheet.sheetId)?.trim() || 'Sheet';
-  return 'Board';
+  return (
+    (el.type === 'shape' && el.shape === 'plan-board' && el.planBoard?.title.trim()) || 'Board'
+  );
 }
 
-// A new board or Sheet picked for a slot: a Board or Sheet tab of its own, opening in Plan, named after what fills
-// it, its board drawing its cards Detailed. Made once, outside any update (its ids are new each call).
-export function newSlotTab(item: Extract<DashboardItem, { kind: 'board' | 'sheet' }>): Tab {
+// A new board picked for a slot: a Board tab of its own, opening in Plan, named after its board, which draws its
+// cards Detailed. Made once, outside any update (its ids are new each call).
+export function newSlotTab(item: Extract<DashboardItem, { kind: 'board' }>): Tab {
   const el = dashboardElement(item);
   return {
     id: crypto.randomUUID(),

@@ -10,7 +10,9 @@ it brings its own behaviour.
 
 The **Sheet tab** is superseded by the [spreadsheet](../029-sheets/spreadsheet.md): a Sheet tab becomes a
 sheet of a spreadsheet document, and the dashboard's figures and charts read sheets of a spreadsheet
-([Plan's links](../029-sheets/plan-links.md)). Until that ships, this page states what Plan has.
+([Plan's links](../029-sheets/plan-links.md)). Nothing makes a Sheet tab any more: Plan's starts make a
+spreadsheet and a Spreadsheet slot ([Starts and tours](../029-sheets/plan-links.md#starts-and-tours)); a Sheet tab a
+document already holds is described here until the [migration](../029-sheets/migration.md) moves it.
 
 ## Domain language
 
@@ -33,7 +35,8 @@ sheet of a spreadsheet document, and the dashboard's figures and charts read she
 - A Plan tab is added from **+**: the add menu's **Board**, **Sheet** and **Dashboard** open a Plan start on Start
   Planning at that choice ([Working in Plan](plan-mode.md#adding-a-plan-tab)).
 - The kind is chosen on **Start Planning** ([Working in Plan](plan-mode.md#starting-a-board)), four tiles two by two:
-  **Dashboard** a Dashboard tab, **Board** (then a preset) a Board tab, **Spreadsheet** (then a start) a Sheet tab,
+  **Dashboard** a Dashboard tab, **Board** (then a preset) a Board tab, **Spreadsheet** (then a start) a new spreadsheet shown by the tab made a Dashboard
+  ([Starts and tours](../029-sheets/plan-links.md#starts-and-tours)),
   and a search reaches every template, another mode's included. The choice sets the tab's kind and adds its element in one change, one undo step.
   A Dashboard started on a tab still on its default name ("Tab 5") is named **Dashboard**; a name someone gave the tab
   stays.
@@ -252,14 +255,15 @@ in Plan, so one on a Sketch, Structured or Pages tab could never be worked there
   slot, "the last row with room") with **Cancel**. A click places it there; **Enter** or **Space** places it where a
   press with no pointer does (the first empty slot, a new row when none is; a row at the foot; a slot in the last row
   with room) and is said aloud ("Note placed in the first empty slot"); Escape or Cancel puts it away. One step.
-- **A new board or Sheet is a tab of its own**: picking one under **New Board** or **New Sheet** makes a Board tab or
-  a Sheet tab for it, as Start Planning makes one (its kind, opening in Plan, a board drawing its cards Detailed, a
-  board bringing its preset's card types), named as Start Planning names it (the board's title, such as "Kanban"; the
-  Sheet's, "Sheet" or its template's name), looking like the dashboard's tab, and placed straight after the dashboard
+- **A new spreadsheet fills the slot itself**: picking **Spreadsheet** under **New Spreadsheet** makes a blank one and
+  makes the slot a Spreadsheet slot of it, adding no tab ([Starts and tours](../029-sheets/plan-links.md#starts-and-tours)).
+- **A new board is a tab of its own**: picking one under **New Board** makes a Board tab for it, as Start Planning
+  makes one (its kind, opening in Plan, a board drawing its cards Detailed, a
+  board bringing its preset's card types), named as Start Planning names it (the board's title, such as "Kanban"),
+  looking like the dashboard's tab, and placed straight after the dashboard
   in the tab list. The slot shows that tab (as picking it under This Document’s Tabs does), and the new tab, the slot
-  filled and the card types are one undo step. The Sheet is made on its own tab even though it is first drawn in the
-  slot. The dashboard stays the open tab. Telemetry: `Plan · Created · BoardTab` or `SheetTab` with the slot's
-  `Plan · Changed · DashboardContent`; no new values.
+  filled and the card types are one undo step. The dashboard stays the open tab. Telemetry:
+  `Plan · Created · BoardTab` with the slot's `Plan · Changed · DashboardContent`; no new values.
 - **Add to Slot browses in two levels**, as the palette's Tools do. Its heading, **Add to Slot**, sits over both
   with one short line, "What fits here, as it will look.". It opens on its **categories**, only those with something
   that fits the slot: a grid of two columns of cards, each a small picture of what it holds (the slot pictures below,
@@ -292,7 +296,7 @@ in Plan, so one on a Sketch, Structured or Pages tab could never be worked there
   description, over an **Add to Slot** button (the dashed add row Add New Card Type wears, kept to 224 px in a wide
   slot) for an Editor; anyone else sees the badge and title alone. **Add to Slot** opens a picker of what a slot
   takes, by category: **This Document’s Tabs** (every tab but a Dashboard, see Showing a tab), **New Board** (each preset), **New
-  Sheet**, **Card Metrics**, **Form Metrics** (only while the document has a Form tab), **Visualisations**, **From a Sheet** (Sheet Figure, Column Summary, Trend, Sheet Chart, [Spreadsheet](../029-sheets/plan-links.md#the-spreadsheet-slot)) and **Utilities** (Note, Title, Status, Checklist, Key Date, Links); picking
+  Spreadsheet** (a blank one), **Card Metrics**, **Form Metrics** (only while the document has a Form tab), **Visualisations**, **From a Sheet** (Sheet Figure, Column Summary, Trend, Sheet Chart, [Spreadsheet](../029-sheets/plan-links.md#the-spreadsheet-slot)) and **Utilities** (Note, Title, Status, Checklist, Key Date, Links); picking
   one fills that slot. Each fill is one undo step, replacing what the slot held (an element it held leaves the tab
   with it).
 - **Its name in the active tab**: a Dashboard tab's name is the document group's active tab
@@ -303,12 +307,11 @@ in Plan, so one on a Sketch, Structured or Pages tab could never be worked there
   a hairline edge and a soft shadow, lifting a little on hover; no backdrop blur (up to 48 slots would each
   recomposite on scroll).
 - **Slot content** (`content`):
-  - A **Sheet** made for a slot (its new Sheet tab) goes straight to work, never through Setup Sheet: **Empty Sheet** a blank grid, a
-    [sheet template](../029-sheets/sheet.md#sheet-templates) already set up from it (the Banded look, its header
-    frozen, no chart).
+  - A **spreadsheet** made for a slot is a Spreadsheet slot of it, a blank one
+    ([Starts and tours](../029-sheets/plan-links.md#starts-and-tours)).
   - **Board** or **Sheet** (a dashboard made before new ones became tabs): a board or Sheet that is an element of the
     dashboard itself; the slot still draws it live and interactive at the slot's size, its cog holding the slot's
-    Slot section, and Clear Slot removes it. Nothing makes one any more: a new board or Sheet is a tab (Filling a slot).
+    Slot section, and Clear Slot removes it. Nothing makes one any more: a new board is a tab, a new spreadsheet a Spreadsheet slot (Filling a slot).
   - **Tab**: an existing Board or Sheet tab, from the Tabs category, shown live in the slot; **Open Tab** in its menu goes to it
     (a double-click stays the content's own, a card's open). Until the tab's content arrives the slot says **Loading <name>…**, waiting as the Board or Sheet it was given (a tab not
     fetched yet has no kind of its own, so it is never shown as a Diagram tab meanwhile) and drawing it once it lands; if

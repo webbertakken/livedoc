@@ -12,16 +12,16 @@ groups and panels. Each kind's spec says what fills it
 
 ## Parts
 
-| Part               | Holds                                                                                                                          |
-| ------------------ | ------------------------------------------------------------------------------------------------------------------------------ |
-| **Title row**      | The mark, the name with its format pill, star, move, save status; on the right the kind's actions, Share, presence             |
-| **Menu bar**       | The kind's menus, declared as data (below)                                                                                     |
-| **Toolbar**        | The kind's groups of controls, declared as data, with overflow into a ⋮ row                                                    |
-| **Side panel**     | One panel at a time on the right (comments, version history, image options, …), 360 px, closable, resizable from 280 to 560 px |
-| **Left panel**     | The outline, or a kind's own (the spreadsheet's none), 260 px                                                                  |
-| **Dialogs**        | The shell's dialog pattern, below                                                                                              |
-| **Tool finder**    | Searches every menu item the kind declares                                                                                     |
-| **Shortcut layer** | One registry of the kind's shortcuts, by platform, read by the menus, tooltips and the shortcuts dialog                        |
+| Part               | Holds                                                                                                                           |
+| ------------------ | ------------------------------------------------------------------------------------------------------------------------------- |
+| **Title row**      | Back (caret and mark), the name with its format pill, star, move, save status; on the right the kind's actions, Share, presence |
+| **Menu bar**       | The kind's menus, declared as data (below)                                                                                      |
+| **Toolbar**        | The kind's groups of controls, declared as data, with overflow into a ⋮ row                                                     |
+| **Side panel**     | One panel at a time on the right (comments, version history, image options, …), 360 px, closable, resizable from 280 to 560 px  |
+| **Left panel**     | The outline, or a kind's own (the spreadsheet's none), 260 px                                                                   |
+| **Dialogs**        | The shell's dialog pattern, below                                                                                               |
+| **Tool finder**    | Searches every menu item the kind declares                                                                                      |
+| **Shortcut layer** | One registry of the kind's shortcuts, by platform, read by the menus, tooltips and the shortcuts dialog                         |
 
 ## The look
 
@@ -92,7 +92,11 @@ follow of a person's selection). The save status is drawn by the shell from one 
 reports. What each part is, its copy and who sees it:
 [Editing surface](../034-text-documents/editing-surface.md#the-title-row).
 
-- Left to right: the mark, then the name line (name, format pill, star, move, save status) over the menu bar; on the
+- **Back** (a back caret and the mark, one link) leads the row, the same Back as the canvas editor's
+  ([Toolbar layout](../007-editor/toolbar-layout.md) "The top line"): the same caret, name ("Back to the Explorer"; in a
+  workspace frame, "Back"; in a frame with document scope, "Back to the Explorer (opens in a new tab)"), hover card,
+  targets and logo assembly; only its hit area takes the title row's height and hover fill, a pill 40 px tall.
+- Left to right: Back, then the name line (name, format pill, star, move, save status) over the menu bar; on the
   right, the kind's actions, Settings, Share or Make a copy, presence, the account.
 - The name field is an `input` sized to its text, never wider than the room the right side leaves; the right side
   never shrinks, the name shortens with an ellipsis while not focused.
@@ -285,7 +289,7 @@ The kind's registry, shown: ⌘/ (Ctrl+/ elsewhere) or Help > Keyboard shortcuts
 
 - **Phone** (LiveDoc's phone: narrower than 640 px, or a touch screen under 500 px tall, as
   [live app](../007-editor/live-app.md) defines it):
-  - The title row is one line: the mark, the name (shortened with an ellipsis), the save status as its glyph alone, the
+  - The title row is one line: Back, the name (shortened with an ellipsis), the save status as its glyph alone, the
     mode switch as its glyph alone (its mode is its tooltip and accessible name), Share (or Make a copy) as a round
     glyph button, and **More** (⋮).
   - More opens a menu holding the kind's menus in the menu bar's order, each a submenu, then **Star** (or

@@ -38,6 +38,10 @@ import { useItemTypes } from '@/hooks/plan/useItemTypes';
 import { PLAN_LEFT_OUT_TOOLS, useModeDefaultTool } from '@/hooks/editor/useModeDefaultTool';
 import { useItemUndo } from '@/hooks/plan/useItemUndo';
 import { useSheetCsvDrop } from '@/hooks/sheets/useSheetCsvDrop';
+import {
+  usePlanSpreadsheetStarts,
+  spreadsheetPlaceOf,
+} from '@/hooks/plan/usePlanSpreadsheetStarts';
 import { useSheetChartInertIds } from '@/hooks/sheets/useSheetChartInertIds';
 import { useSheetsBridge, type SheetsBridge } from '@/hooks/sheets/useSheetsBridge';
 import { useFunctionsChanges } from '@/hooks/sheets/useFunctionsChanges';
@@ -2484,13 +2488,32 @@ export function useEditorState(opts: { surface?: EditorSurface } = {}) {
   const teamPeople = useTeamPeople(selfParticipant.id, planNeeded && !workbenchMode, !!accountId);
   // Whether a Plan board covers the canvas (docs/specs/026-plan/plan-board.md "Fill Tab"): see usePlanCoverWiring.
   const planCover = usePlanCoverWiring({ activeTab, tabs });
-  // Board, Sheet and Dashboard tabs (docs/specs/026-plan/plan-tabs.md).
+  // Plan's starts make a spreadsheet and link it (docs/specs/029-sheets/plan-links.md "Starts and tours"), filed
+  // beside this document when its owner keeps it.
+  const planSpreadsheets = usePlanSpreadsheetStarts({
+    activeId,
+    // An Editor's alone: a Participant and a Viewer add no tabs.
+    blocked: structureBlocked,
+    tabs,
+    commitTabs,
+    ownerId: selfParticipant.id,
+    place: spreadsheetPlaceOf({
+      isOwner: realtime.isOwner,
+      teamId: documentTeamId ?? null,
+      folderId: documentList.find((d) => d.id === documentId)?.folderId ?? null,
+      folders,
+    }),
+    toast: (message) => toast.error(message),
+    openTab: setActiveId,
+  });
+  // Board and Dashboard tabs (docs/specs/026-plan/plan-tabs.md).
   const planTabs = usePlanTabActions({
     activeId,
     commitTabs,
     tickTabs,
     bringCardTypes: presetCardTypes.bring,
     markTabLoaded,
+    newSpreadsheet: planSpreadsheets.make,
   });
   // Form tabs (docs/specs/030-forms/forms.md): starting one and every builder edit.
   const forms = useFormActions({
@@ -3331,6 +3354,7 @@ export function useEditorState(opts: { surface?: EditorSurface } = {}) {
     beginDraw,
     styleNewElement: styleMemory.styleNewElement,
     onPlanCardPlace: placePaletteCard,
+    onPlanSheetPlace: (start) => planSpreadsheets.make({ start }),
     pages: pagesMode?.pages ?? null,
   });
   useAssignRef(placeIntentAtRef, placeIntentAt);
@@ -3988,13 +4012,12 @@ export function useEditorState(opts: { surface?: EditorSurface } = {}) {
     // Text pasted onto one selected shape is type-to-edit with the whole text (docs/specs/008-canvas/canvas-and-palette.md "Clipboard").
     pasteTextIntoSelected: typeIntoSelected,
   });
-  // A CSV file dropped in Plan mode places a Sheet from it (docs/specs/029-sheets/sheet.md "Placing a sheet").
+  // A CSV file dropped in Plan makes a spreadsheet of it (docs/specs/029-sheets/plan-links.md "Starts and tours").
   const dropFileOnCanvas = useSheetCsvDrop({
     planMode: editorMode.mode === 'plan',
-    blocked: createBlocked,
-    addBoxedAt,
+    blocked: structureCreateBlocked,
+    makeSpreadsheet: (file) => planSpreadsheets.make({ file }),
     dropOther: dropBoardFile,
-    toast: (message) => toast.error(message),
   });
   // Board scenes pasted or dropped from another tool (docs/specs/020-import-export/board-scene.md
   // "In the editor"): one commit at the pointer, selected, with its notice.
@@ -4181,6 +4204,7 @@ export function useEditorState(opts: { surface?: EditorSurface } = {}) {
   return {
     pendingCreate,
     planTabs,
+    planSpreadsheets,
     forms,
     surface,
     tourSquare,

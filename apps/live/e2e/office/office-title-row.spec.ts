@@ -36,7 +36,7 @@ test('the title row renames, stars, shares, and shows the people here', async ({
   const row = page.getByRole('banner').filter({ has: page.getByRole('menubar') });
 
   // The mark goes to the Explorer; the name renames in place, an empty one is refused.
-  await expect(row.getByRole('link', { name: 'Explorer' })).toBeVisible();
+  await expect(row.getByRole('link', { name: 'Back to the Explorer' })).toBeVisible();
   const name = row.getByRole('textbox', { name: 'Rename' });
   await name.fill('');
   await name.press('Enter');

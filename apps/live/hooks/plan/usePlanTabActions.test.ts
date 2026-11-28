@@ -27,11 +27,10 @@ describe('a Dashboard slot', () => {
     expect(dashboardOf(cleared).rows[0]!.slots[0]!.content).toBeUndefined();
   });
 
-  it('makes a board or Sheet of the dashboard itself for a board or Sheet tile', () => {
+  it('makes a board or plan view for a board or view tile', () => {
     expect(dashboardElement({ kind: 'board', preset: 'kanban' })).toMatchObject({
       shape: 'plan-board',
     });
-    expect(dashboardElement({ kind: 'sheet' })).toMatchObject({ shape: 'plan-sheet' });
     expect(dashboardElement({ kind: 'view', view: 'gantt' })).toMatchObject({ shape: 'plan-view' });
   });
 
@@ -170,23 +169,6 @@ describe('what fits a slot', () => {
       'row-gap',
       'row-gap',
     ]);
-  });
-});
-
-describe('a Sheet made in a Dashboard slot', () => {
-  // docs/specs/026-plan/plan-tabs.md "Slot content": straight to work, never through Setup Sheet.
-  it('is a blank grid, or set up from its template', async () => {
-    const { takePlacedSheet } = await import('@/lib/sheet-seeds');
-    const placed = (start?: string) => {
-      const el = dashboardElement({ kind: 'sheet', start }) as { planSheet: { sheetId: string } };
-      return takePlacedSheet(el.planSheet.sheetId);
-    };
-    expect(placed()).toMatchObject({ blank: true });
-    expect(placed('budget')).toMatchObject({ setUp: 'budget' });
-    expect(placed('tracker')).toMatchObject({ setUp: 'tracker' });
-    expect(placed('loan')).toMatchObject({ setUp: 'loan' });
-    expect(placed('mystery')).toMatchObject({ blank: true });
-    expect(placed('cards')).toMatchObject({ blank: true });
   });
 });
 

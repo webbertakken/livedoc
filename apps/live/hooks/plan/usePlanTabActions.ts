@@ -1,8 +1,9 @@
 'use client';
 
-// The Plan tab kinds' editor actions (docs/specs/026-plan/plan-tabs.md): Start Planning making a Board, Sheet or
-// Dashboard tab, and a Dashboard's layout changes. Each is one change, one undo step: a Board or Sheet tab is its
-// element added (the palette's own add, a commit) with the kind ticked into that same step.
+// The Plan tab kinds' editor actions (docs/specs/026-plan/plan-tabs.md): Start Planning making a Board or Dashboard
+// tab, and a Dashboard's layout changes. Each is one change, one undo step: a Board tab is its element added (the
+// palette's own add, a commit) with the kind ticked into that same step. A spreadsheet is made and linked by
+// usePlanSpreadsheetStarts (docs/specs/029-sheets/plan-links.md "Starts and tours"), handed in as `newSpreadsheet`.
 import { useCallback, useMemo } from 'react';
 import {
   DASHBOARD_ROW_H_DEFAULT,
@@ -23,7 +24,6 @@ import {
   type DashboardContent,
   type DashboardLayout,
   type Element,
-  type PlanTabKind,
   type Tab,
 } from '@livedoc/document';
 import type { PlanVisualisation } from '@livedoc/items';
@@ -48,8 +48,8 @@ export type DashboardChange =
   'DashboardRow' | 'DashboardSlot' | 'DashboardContent' | 'DashboardLook' | 'DashboardCardStyle';
 
 export type PlanTabActions = {
-  // A Board or Sheet tab: `add` places its element (a commit), then the kind joins that step.
-  startElementTab: (kind: Exclude<PlanTabKind, 'dashboard'>, add: () => void) => void;
+  // A Board tab: `add` places its board (a commit), then the kind joins that step.
+  startElementTab: (kind: 'board', add: () => void) => void;
   // A Dashboard of a preset layout (dashboardFromPreset).
   startDashboard: (presetId?: string) => void;
   // A tab of one visualisation filling the page (a full-screen Gantt chart): a Dashboard of one row that fills it.
@@ -65,8 +65,8 @@ export type PlanTabActions = {
   ) => void;
   // A slot's content set (a tab or a note) or cleared; an element it held leaves the tab with it.
   setSlotContent: (slotId: string, content: DashboardContent | undefined) => void;
-  // Something from the palette, dropped on `at` (or pressed: null slot and row). A plan view, a new Board or Sheet tab
-  // (after this one) or a note fills the slot dropped on, or the first empty slot (a new row's when every slot is
+  // Something from the palette, dropped on `at` (or pressed: null slot and row). A plan view, a new Board tab (after
+  // this one), a new spreadsheet or a note fills the slot dropped on, or the first empty slot (a new row's when every slot is
   // full). A row goes under the row dropped on (at the end when pressed); a slot joins the row dropped on (the last
   // row with room when pressed, or a new row).
   placeItem: (item: DashboardItem, zone: DashboardZone | null) => void;
@@ -107,6 +107,7 @@ export function usePlanTabActions({
   tickTabs,
   bringCardTypes,
   markTabLoaded,
+  newSpreadsheet,
 }: {
   activeId: string;
   commitTabs: (map: (ts: Tab[]) => Tab[]) => void;
@@ -116,9 +117,11 @@ export function usePlanTabActions({
   bringCardTypes?: (elements: Tab['elements']) => void;
   // A tab made here has nothing to fetch.
   markTabLoaded?: (tabId: string) => void;
+  // A slot's New Spreadsheet: makes the spreadsheet, then links it in the slot (null: the first empty one).
+  newSpreadsheet?: (from: { start?: string | undefined }, slotId: string | null) => void;
 }): PlanTabActions {
   // Read when used, so a caller handing new functions each render never remakes the actions (the Dashboard's context).
-  const tabHooks = useLatest({ bringCardTypes, markTabLoaded });
+  const tabHooks = useLatest({ bringCardTypes, markTabLoaded, newSpreadsheet });
   // A locked tab refuses every change made here, as every edit there is (plan-tabs.md "Dashboard tab"): commitTabs
   // itself does not check the lock.
   const commitTabs = useCallback(
@@ -150,7 +153,7 @@ export function usePlanTabActions({
           };
         }),
       );
-      track('Plan', 'Created', kind === 'board' ? 'BoardTab' : 'SheetTab');
+      track('Plan', 'Created', 'BoardTab');
     },
     [tickTabs, onActive],
   );
@@ -308,9 +311,14 @@ export function usePlanTabActions({
         return;
       }
       const slotId = zone?.kind === 'slot' ? zone.slotId : null;
+      // A new spreadsheet is made before anything links it (plan-links.md "Starts and tours").
+      if (item.kind === 'sheet') {
+        tabHooks.current.newSpreadsheet?.({ start: item.start }, slotId);
+        return;
+      }
       // The element or tab is made once, outside the update (React may run an updater twice).
-      // A plan view is an element of the dashboard itself (plan-tabs.md "Slot content"); a new board or Sheet is a
-      // Board or Sheet tab of its own, after this one, which the slot shows (plan-tabs.md "Filling a slot").
+      // A plan view is an element of the dashboard itself (plan-tabs.md "Slot content"); a new board is a Board tab of
+      // its own, after this one, which the slot shows (plan-tabs.md "Filling a slot").
       // A chart from a Sheet comes chosen (SheetChartSource): its element is made there.
       if (item.kind === 'sheet-chart' && !item.chart && !item.linked) return;
       const view =
@@ -319,7 +327,7 @@ export function usePlanTabActions({
           : item.kind === 'sheet-chart'
             ? (item.chart ?? null)
             : null;
-      const made = item.kind === 'board' || item.kind === 'sheet' ? newSlotTab(item) : null;
+      const made = item.kind === 'board' ? newSlotTab(item) : null;
       if (made) tabHooks.current.bringCardTypes?.(made.elements);
       commitTabs((ts) => {
         const tab = ts.find((t) => t.id === activeId);
@@ -338,12 +346,8 @@ export function usePlanTabActions({
           return ts.map((t) => (t.id === activeId ? next : t));
         }
         // The new tab goes straight after the dashboard, in the same step as the slot showing it.
-        if (made && (item.kind === 'board' || item.kind === 'sheet')) {
-          const next = withSlotContent(base, target, {
-            type: 'tab',
-            tabId: made.id,
-            of: item.kind,
-          });
+        if (made) {
+          const next = withSlotContent(base, target, { type: 'tab', tabId: made.id, of: 'board' });
           return insertTabsAfter(
             ts.map((t) => (t.id === activeId ? next : t)),
             activeId,
@@ -403,7 +407,7 @@ export function usePlanTabActions({
       });
       if (made) {
         tabHooks.current.markTabLoaded?.(made.id);
-        track('Plan', 'Created', made.kind === 'board' ? 'BoardTab' : 'SheetTab');
+        track('Plan', 'Created', 'BoardTab');
       }
       track('Plan', 'Changed', 'DashboardContent');
     },

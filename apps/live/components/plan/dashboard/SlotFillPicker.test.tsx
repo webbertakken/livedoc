@@ -15,7 +15,7 @@ describe('Add to Slot', () => {
     expect(sections.map((s) => s.title)).toEqual([
       'This Document’s Tabs',
       'New Board',
-      'New Sheet',
+      'New Spreadsheet',
       'Card Metrics',
       'Visualisations',
       'From a Sheet',
@@ -47,7 +47,7 @@ describe('Add to Slot', () => {
   it('offers a tall, narrow slot sheets and charts but not boards', () => {
     const { sections, tooBig } = slotFillSections([], { width: 320, height: 400 });
     expect(sections.map((s) => s.title)).toEqual([
-      'New Sheet',
+      'New Spreadsheet',
       'Card Metrics',
       'Visualisations',
       'From a Sheet',
