@@ -271,7 +271,7 @@ describe('openDroppedPdfs', () => {
   const opener =
     (answers: Record<string, 'ok' | 'not_a_pdf' | 'file_too_large'>) => async (f: File) =>
       answers[f.name] === 'ok'
-        ? ({ ok: true, documentId: `doc-${f.name}`, held: false } as const)
+        ? ({ ok: true, documentId: `doc-${f.name}`, held: false, tabId: `tab-${f.name}`, bytes: new Uint8Array() } as const)
         : ({ ok: false, refusal: answers[f.name] as 'not_a_pdf' } as const);
   const named = (name: string) => ({ name }) as File;
 

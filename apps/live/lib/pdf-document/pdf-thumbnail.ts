@@ -75,6 +75,39 @@ export function thumbnailScale(page: Pick<PageInfo, 'width' | 'height'>): number
   return Math.min(PDF_THUMBNAIL_WIDTH_PX / page.width, longest);
 }
 
+/** What the first page's picture is made with: the open file's engine, its first page and the marks over it. */
+export type FirstPageDeps = {
+  engine: Pick<PdfEngine, 'drawPage'>;
+  page: Pick<PageInfo, 'width' | 'height'>;
+  marks: readonly Mark[];
+  encode: PdfThumbnailDeps['encode'];
+  maxBytes: number;
+  tabId: string;
+};
+
+/**
+ * The first page as a JPEG within the limit, at the first quality that fits; or null, with the reason it was skipped:
+ * one picture for an open surface's thumbnail and for a file the Explorer received (explorer-file-drop.md).
+ */
+export async function firstPageJpeg(
+  deps: FirstPageDeps,
+  skipped: (reason: 'draw' | 'encode' | 'too_large') => void,
+): Promise<Uint8Array<ArrayBuffer> | null> {
+  const bitmap = await deps.engine.drawPage(0, thumbnailScale(deps.page));
+  if (!bitmap) return (skipped('draw'), null);
+  for (const quality of QUALITIES) {
+    const jpeg = await deps.encode({ bitmap, marks: deps.marks, page: deps.page }, quality);
+    if (!jpeg) return (skipped('encode'), null);
+    if (jpeg.byteLength <= deps.maxBytes) {
+      debugLog(`[pdf] thumbnail-sent bytes=${jpeg.byteLength} quality=${quality}`, {
+        tabId: deps.tabId,
+      });
+      return jpeg;
+    }
+  }
+  return (skipped('too_large'), null);
+}
+
 export function watchPdfThumbnail(deps: PdfThumbnailDeps): PdfThumbnailWatch {
   const { tabId, doc } = deps;
   const idleMs = deps.idleMs ?? PDF_THUMBNAIL_IDLE_MS;
@@ -88,19 +121,8 @@ export function watchPdfThumbnail(deps: PdfThumbnailDeps): PdfThumbnailWatch {
   const skipped = (reason: string) =>
     debugLog(`[pdf] thumbnail-skipped reason=${reason}`, { tabId });
 
-  const picture = async (): Promise<Uint8Array<ArrayBuffer> | null> => {
-    const bitmap = await deps.engine.drawPage(0, thumbnailScale(deps.page));
-    if (!bitmap) return (skipped('draw'), null);
-    for (const quality of QUALITIES) {
-      const jpeg = await deps.encode({ bitmap, marks: deps.marks(), page: deps.page }, quality);
-      if (!jpeg) return (skipped('encode'), null);
-      if (jpeg.byteLength <= maxBytes) {
-        debugLog(`[pdf] thumbnail-sent bytes=${jpeg.byteLength} quality=${quality}`, { tabId });
-        return jpeg;
-      }
-    }
-    return (skipped('too_large'), null);
-  };
+  const picture = () =>
+    firstPageJpeg({ ...deps, marks: deps.marks(), maxBytes }, (reason) => skipped(reason));
 
   const sendOne = async () => {
     const jpeg = await picture();
