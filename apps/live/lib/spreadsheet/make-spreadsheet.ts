@@ -15,9 +15,7 @@ import {
   type NewSpreadsheetSheet,
   type SpreadsheetPlace,
 } from './create-spreadsheet';
-import type { MadeSpreadsheet } from './spreadsheet-made';
-
-export const SPREADSHEET_MAKE_FAILED = 'The spreadsheet couldn’t be made. Try again.';
+import { SPREADSHEET_MAKE_FAILED, type MadeSpreadsheet } from './spreadsheet-made';
 
 /** What the spreadsheet starts from. */
 export type SpreadsheetStart =

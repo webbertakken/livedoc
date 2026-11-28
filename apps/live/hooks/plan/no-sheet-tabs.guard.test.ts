@@ -37,7 +37,7 @@ const SPREADSHEET_CODE = /^apps\/live\/lib\/spreadsheet\//;
 const DEFINES_PLACE = 'apps/live/lib/sheet-seeds.ts';
 // Places that still make a Sheet, each moving in its own change; the list only shrinks.
 const STILL_MOVING: Record<string, string> = {
-  // The form starters answering into a sheet (plan-links.md "Form responses").
+  // Agents' forms answering into a sheet (responsesSheetTab, Plan agents).
   'packages/templates/src/form-start.ts': 'form starters',
   // The Plan templates' Sheet tabs and companion sheets (docs/specs/029-sheets/templates.md).
   'packages/templates/src/template-builders-plan.ts': 'spreadsheet templates',

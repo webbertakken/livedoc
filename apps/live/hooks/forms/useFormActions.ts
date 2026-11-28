@@ -4,7 +4,7 @@
 // into a Form tab (and a Board tab for its responses when the document has none that fits), each builder edit as one
 // tab change and one undo step, and the card type changes a mapping needs. A locked tab refuses every change, as
 // every edit there is.
-import { useCallback, useMemo } from 'react';
+import { useCallback, useMemo, useRef } from 'react';
 import {
   formStarter,
   isSpreadsheetSheet,
@@ -17,7 +17,8 @@ import {
   type FormSheetDestination,
   type StarterId,
 } from '@livedoc/forms';
-import { isDefaultTabName, newPlanSheetId, type Tab } from '@livedoc/document';
+import { isDefaultTabName, type Tab } from '@livedoc/document';
+import type { ResponsesSheet } from '@/lib/spreadsheet/responses-spreadsheet';
 import { newCustomFieldId, newItemTypeId, type ItemTypeDef } from '@livedoc/items';
 import type { ItemTypesSlice } from '@/hooks/plan/useItemTypes';
 import { track } from '@/lib/telemetry';
@@ -77,7 +78,7 @@ export function useFormActions({
   statusNames,
   markTabLoaded,
   openTab,
-  makeSheet,
+  responsesSpreadsheet,
   retitleSheets,
 }: {
   activeId: string;
@@ -90,8 +91,10 @@ export function useFormActions({
   markTabLoaded?: (tabId: string) => void;
   // Opens a tab (the Form tab New Form makes).
   openTab?: (tabId: string) => void;
-  // Makes a sheet on a tab just added, without opening it (a sheet starter's responses sheet).
-  makeSheet?: (create: { id: string; tabId: string; title: string }) => void;
+  // A sheet starter's responses spreadsheet, made and connected to the Form tab (docs/specs/029-sheets/plan-links.md
+  // "Form responses"): null when it could not be (said by the maker). Absent where none can connect (a document kept
+  // only in This Browser): the form then answers nowhere yet, as Blank Form's does.
+  responsesSpreadsheet?: (heading: string, formTabId: string) => Promise<ResponsesSheet | null>;
   // Renames sheets still titled `from` (a Sheet tab renamed, as useTabActions does).
   retitleSheets?: (sheetIds: readonly string[], from: string, to: string) => void;
 }): FormActions {
@@ -102,13 +105,44 @@ export function useFormActions({
     statusNames,
     markTabLoaded,
     openTab,
-    makeSheet,
+    responsesSpreadsheet,
     retitleSheets,
   });
+  // A starter's spreadsheet being made: a second press waits for it.
+  const starting = useRef(false);
   const commitTabs = useCallback(
     (map: (ts: Tab[]) => Tab[]) =>
       commitAnyTabs((ts) => (ts.find((t) => t.id === activeId)?.locked ? ts : map(ts))),
     [commitAnyTabs, activeId],
+  );
+
+  // A starter's plan committed: the active tab a Form tab, and a Board tab after it for its responses when one is made.
+  const commitForm = useCallback(
+    (plan: ReturnType<typeof planFormStart>) => {
+      const { form } = plan;
+      commitTabs((ts) => {
+        const next = ts.map((t) =>
+          t.id === activeId
+            ? {
+                ...t,
+                name: form.heading,
+                kind: 'form' as const,
+                opensIn: 'plan' as const,
+                form,
+                dashboard: undefined,
+              }
+            : t,
+        );
+        if (!plan.newBoardTab) return next;
+        const at = next.findIndex((t) => t.id === activeId);
+        next.splice(at + 1, 0, plan.newBoardTab);
+        return next;
+      });
+      if (plan.newBoardTab) live.current.markTabLoaded?.(plan.newBoardTab.id);
+      // The card type is a catalogue change of its own: it stays after an undo, as a template's types do.
+      if (plan.saveType) live.current.itemTypes.saveType(plan.type);
+    },
+    [activeId, commitTabs, live],
   );
 
   const startForm = useCallback<FormActions['startForm']>(
@@ -127,41 +161,27 @@ export function useFormActions({
         types: slice.types,
         statusNames: [...names],
         ...(own ? { heading: own } : {}),
-        ...(live.current.makeSheet ? { newSheetId: newPlanSheetId } : {}),
       });
-      const name = plan.form.heading;
-      const form = plan.form;
-      commitTabs((ts) => {
-        const next = ts.map((t) =>
-          t.id === activeId
-            ? {
-                ...t,
-                name,
-                kind: 'form' as const,
-                opensIn: 'plan' as const,
-                form,
-                dashboard: undefined,
-              }
-            : t,
-        );
-        const made = plan.newBoardTab ?? plan.newSheet?.tab;
-        if (!made) return next;
-        const at = next.findIndex((t) => t.id === activeId);
-        next.splice(at + 1, 0, made);
-        return next;
-      });
-      if (plan.newBoardTab) live.current.markTabLoaded?.(plan.newBoardTab.id);
-      if (plan.newSheet) {
-        const { tab, sheetId, title } = plan.newSheet;
-        live.current.markTabLoaded?.(tab.id);
-        // Made now, so responses have a sheet before anyone opens its tab.
-        live.current.makeSheet?.({ id: sheetId, tabId: tab.id, title });
+      const make = live.current.responsesSpreadsheet;
+      if (starter.respondsTo === 'sheet' && make) {
+        if (starting.current) return;
+        starting.current = true;
+        // The spreadsheet is made and connected first: the tab, its form and where it answers are one step.
+        void make(plan.form.heading, formTab.id)
+          .then((sheet) => {
+            if (!sheet) return;
+            commitForm({ ...plan, form: { ...plan.form, sheet } });
+            track('Form', 'Created', starter.telemetry);
+          })
+          .finally(() => {
+            starting.current = false;
+          });
+        return;
       }
-      // The card type is a catalogue change of its own: it stays after an undo, as a template's types do.
-      if (plan.saveType) slice.saveType(plan.type);
+      commitForm(plan);
       track('Form', 'Created', starter.telemetry);
     },
-    [activeId, commitTabs, live],
+    [activeId, live, commitForm],
   );
 
   const newFormFor = useCallback<FormActions['newFormFor']>(

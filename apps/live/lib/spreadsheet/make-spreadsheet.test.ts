@@ -6,7 +6,8 @@ import { creationIntentOf } from '@livedoc/api-schema';
 import { apiCreateDocument } from '@/lib/api-client';
 import { track } from '@/lib/telemetry';
 import { openSpreadsheetFile } from './open-spreadsheet-file';
-import { makeSpreadsheet, SPREADSHEET_MAKE_FAILED } from './make-spreadsheet';
+import { makeSpreadsheet } from './make-spreadsheet';
+import { SPREADSHEET_MAKE_FAILED } from './spreadsheet-made';
 import { trackSpreadsheetMade } from './spreadsheet-made';
 
 vi.mock('@/lib/api-client', async (real) => ({
