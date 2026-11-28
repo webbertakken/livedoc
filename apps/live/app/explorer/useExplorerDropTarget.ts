@@ -29,6 +29,12 @@ function moveDropped(explorer: ExplorerStateValue, id: string, to: DropPlace): v
   moveDocumentTo(id, to);
 }
 
+// What the drop zone calls a place: the folder by its name, else My Documents.
+const placeLabel = (explorer: ExplorerStateValue, folderId: string | null) =>
+  folderId
+    ? (explorer.folders.find((f) => f.id === folderId)?.name ?? 'this folder')
+    : 'My Documents';
+
 // A place on the Explorer page that takes a dragged document (docs/specs/013-workspace/folders.md
 // "Drag-and-drop"): a sidebar folder, My Documents, a team or team folder, a folder row or card in
 // the pane. The move goes through the move picker's own path (`moveDocumentTo`), so a drop and a
@@ -42,9 +48,6 @@ export function useExplorerDropTarget(to: DropPlace, opts: { onLongHover?: () =>
   // lands"): My Documents and its folders, never a team's.
   const files = useFileDrop();
   const takesFiles = !!explorer && !!files && to.teamId === null;
-  const label = to.folderId
-    ? (explorer?.folders.find((f) => f.id === to.folderId)?.name ?? 'this folder')
-    : 'My Documents';
 
   return useDocumentDropTarget(explorer ? (id) => moveDropped(explorer, id, to) : undefined, {
     onLongHover: opts.onLongHover,
@@ -52,7 +55,8 @@ export function useExplorerDropTarget(to: DropPlace, opts: { onLongHover?: () =>
       ? {
           onDropFiles: (dropped: File[]) =>
             files.drop(dropped, to.folderId ? { folderId: to.folderId } : {}, 'folder'),
-          onFilesHover: (over: boolean) => files.setHovered(over ? label : null),
+          onFilesHover: (over: boolean) =>
+            files.setHovered(over ? placeLabel(explorer, to.folderId) : null),
         }
       : {}),
     // A team's library lives on the server: no drop for a document only in this browser.
