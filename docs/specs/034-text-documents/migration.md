@@ -61,10 +61,14 @@ is migrated in its room, in one transaction; a failure leaves that document unto
   summary refresh's: no schema step, no move, no handover, no write noted). Each answer is written to D1's
   `pages_migration_plans` as counts, never content: tabs holding pages, tabs opening in Pages, pages of each kind
   (unchosen, infographic, article, slide, logo, wireframe), articles, their blocks, object zones, drawing zones, margin
-  note threads, and the text documents the run would make. Each is logged
-  `[migrate-pages] dry <documentId> articles=<n> pages=<n> tabs=<n>`. A failed count is named
+  note threads, and the text documents the run would make, with the room's own Durable Object id (an opaque id, never
+  content). Each is logged
+  `[migrate-pages] dry <documentId> kind=<kind> articles=<n> pages=<n> tabs=<n> room=<roomId>`. A failed count is named
   (`[migrate-pages] failed <documentId> <reason>`) and tried again after an hour. A document with no pages counts as
   `none`.
+- **Nothing written, room by room** (director, 2026-11-28): people write rooms too, so a namespace's total proves
+  nothing. Each counted room's rows written are read from Cloudflare's analytics by its id in the minute its count was
+  planned; every one must be 0, and a room that shows writes is checked against its own requests that minute.
 - **The operator's read**: `scripts/pages-migration.ts dry (--local | --remote)` in `apps/api` reads those rows
   through wrangler, never writing. It prints for its environment the documents, how many are counted, how many hold
   pages, the totals of every count, and every failure with its reason, and exits non-zero until every document is

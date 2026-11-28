@@ -24,6 +24,7 @@ describe('DEFAULT_KEY_ENTRIES', () => {
       'Plan boards',
       'Event Storming boards',
       'Text documents',
+      'Spreadsheets',
       'Retrospectives',
       'Kanban boards',
     ]);

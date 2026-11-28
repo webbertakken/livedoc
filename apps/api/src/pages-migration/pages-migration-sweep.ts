@@ -7,7 +7,7 @@ import type { Env } from '../types';
 import {
   PAGES_COUNT_COLUMNS,
   type PagesMigrationCounts,
-  type PagesMigrationPlan,
+  type PagesRoomPlan,
 } from './pages-migration-count';
 
 /** The switch: absent or anything else is off. `run` and `restore` are the migration's own, built after the counts. */
@@ -26,15 +26,15 @@ type SweepEnv = Pick<Env, 'DB' | 'DOCUMENT_ROOM' | 'PAGES_MIGRATION'>;
 const COUNT_KEYS = Object.keys(PAGES_COUNT_COLUMNS) as (keyof PagesMigrationCounts)[];
 const COLUMNS = COUNT_KEYS.map((key) => PAGES_COUNT_COLUMNS[key]);
 
-const UPSERT = `INSERT INTO pages_migration_plans (document_id, kind, ${COLUMNS.join(', ')}, planned_at, error)
-  VALUES (${['?', '?', ...COLUMNS.map(() => '?'), '?', '?'].join(', ')})
+const UPSERT = `INSERT INTO pages_migration_plans (document_id, kind, ${COLUMNS.join(', ')}, planned_at, error, room_id)
+  VALUES (${['?', '?', ...COLUMNS.map(() => '?'), '?', '?', '?'].join(', ')})
   ON CONFLICT (document_id) DO UPDATE SET kind = excluded.kind, ${COLUMNS.map((c) => `${c} = excluded.${c}`).join(', ')},
-    planned_at = excluded.planned_at, error = excluded.error`;
+    planned_at = excluded.planned_at, error = excluded.error, room_id = excluded.room_id`;
 
 function planStatement(
   env: SweepEnv,
   documentId: string,
-  plan: PagesMigrationPlan | { error: string },
+  plan: PagesRoomPlan | { error: string },
   now: number,
 ): D1PreparedStatement {
   const ok = 'kind' in plan;
@@ -44,6 +44,7 @@ function planStatement(
     ...COUNT_KEYS.map((key) => (ok ? plan.counts[key] : 0)),
     now,
     ok ? null : plan.error,
+    ok ? plan.room : null,
   );
 }
 
@@ -76,7 +77,7 @@ export async function sweepPagesMigrationDry(env: SweepEnv, now: number): Promis
       try {
         const plan = await documentRoom(env, id).pagesMigrationDry();
         console.info(
-          `[migrate-pages] dry ${id} kind=${plan.kind} articles=${plan.counts.articles} pages=${pagesOf(plan.counts)} tabs=${plan.counts.tabsWithPages}`,
+          `[migrate-pages] dry ${id} kind=${plan.kind} articles=${plan.counts.articles} pages=${pagesOf(plan.counts)} tabs=${plan.counts.tabsWithPages} room=${plan.room}`,
         );
         writes.push(planStatement(env, id, plan, now));
       } catch (error) {

@@ -46,6 +46,7 @@ order:
 | Sessions              | `mode:workshop`          |
 | Event Storming boards | `kind:event-storming`    |
 | Text documents        | `kind:text-document`     |
+| Spreadsheets          | `kind:sheet`             |
 | PDFs                  | `kind:pdf`               |
 | Retrospectives        | `template:retrospective` |
 | Kanban boards         | `template:kanban`        |
@@ -58,7 +59,7 @@ order:
     `mode:<mode>` per mode in the modes' order: a new editor mode gains its key, and its entry in
     the list, with no other change.
   - **Kind keys** come from the specific tab kinds a document can be created with: every creatable
-    tab kind but the general `diagram` tab, today `event-storming` and `text-document`.
+    tab kind but the general `diagram` tab, today `event-storming`, `text-document` and `sheet`.
   - **Template keys** come from the template families (`TEMPLATE_FAMILIES`): `retrospective`,
     `kanban`.
 
@@ -72,7 +73,9 @@ order:
   - `tabKind`: `event-storming` when the first tab is an
     [event-storming board](../021-event-storming/event-storming.md), read the way the document model
     reads a tab's kind; `text-document` when it is a [text document](../034-text-documents/text-document.md),
-    however it was made (blank, a template, a file opened, an agent); `diagram` otherwise (a legacy whiteboard tab included). Absent on the wire
+    however it was made (blank, a template, a file opened, an agent); `sheet` when it is a sheet tab, the first tab
+    of a [spreadsheet](../029-sheets/spreadsheet.md) (Plan makes no Sheet tabs), however it was made, its `mode`
+    then `plan` as a sheet tab's opening reads (default, D514); `diagram` otherwise (a legacy whiteboard tab included). Absent on the wire
     reads as `diagram`.
   - `templateFamily`: by the **template** the document is made from. One exhaustive map from every
     template to its family, or none, decides it (`templateFamilyOf` in `@livedoc/templates`):
@@ -462,3 +465,5 @@ The code cites each by its id.
   the list's own words (default).
 - **D125** Which level opens for a selected folder that holds subfolders: The level that lists it, as for a leaf, so the
   checked card always names the folder (default).
+- **D514** A spreadsheet's recorded kind and mode: Kind `sheet`, its first tab's own kind (no new kind value), and mode
+  `plan`, as a sheet tab's opening reads, so with no Spreadsheets default it lands where Plan boards do (default).

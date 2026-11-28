@@ -85,6 +85,13 @@ Each sheet is a tab of the document, and a document that holds sheets holds only
   format; a `.csv` or `.tsv`, which holds one sheet of values, is born in ODF (C5).
 - Telemetry: `Spreadsheet · Created · <From>` (`Blank`, `Template`, `Import`).
 
+## In the Explorer
+
+- A spreadsheet records its kind, `sheet`, when it is made, however it is made (new, a template, a file opened, an
+  agent): the Explorer's **Kind** filter offers **Spreadsheet** ([Explorer filters](../013-workspace/explorer-filters.md)),
+  and **Spreadsheets** is a default folder of its own ([Default folders](../013-workspace/default-folders.md)). One
+  made before reads as unknown and matches no Kind value.
+
 ## Sheets in the sheet bar
 
 The sheet bar is Google Sheets' own ([Surface](surface.md#sheet-bar)). **Add Sheet** (+) adds a sheet tab; a sheet

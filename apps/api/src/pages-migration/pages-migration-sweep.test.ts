@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { sqliteD1 } from '../test-sqlite-d1';
 import type { Env } from '../types';
-import { NO_PAGES_COUNTS, type PagesMigrationPlan } from './pages-migration-count';
+import { NO_PAGES_COUNTS, type PagesRoomPlan } from './pages-migration-count';
 import {
   PAGES_DRY_BATCH,
   PAGES_DRY_RETRY_MS,
@@ -13,7 +13,8 @@ import {
 // again after an hour; nothing to do, nothing asked.
 
 const NOW = 1_700_000_000_000;
-const counted: PagesMigrationPlan = {
+const counted: PagesRoomPlan = {
+  room: 'room-a',
   kind: 'pages',
   counts: {
     ...NO_PAGES_COUNTS,
@@ -36,7 +37,7 @@ beforeEach(() => {
 });
 afterEach(() => vi.restoreAllMocks());
 
-function setup(mode: string | undefined, answer: (id: string) => Promise<PagesMigrationPlan>) {
+function setup(mode: string | undefined, answer: (id: string) => Promise<PagesRoomPlan>) {
   const d1 = sqliteD1({}, { keepD1Content: true });
   const asked: string[] = [];
   const env = {
@@ -77,7 +78,7 @@ describe('sweepPagesMigrationDry', () => {
 
   it('counts each document once, oldest first, and writes its counts and nothing else', async () => {
     const s = setup('dry', async (id) =>
-      id === 'b' ? { kind: 'none', counts: NO_PAGES_COUNTS } : counted,
+      id === 'b' ? { kind: 'none', counts: NO_PAGES_COUNTS, room: 'room-b' } : counted,
     );
     s.add('b', 2);
     s.add('a', 1);
@@ -102,10 +103,11 @@ describe('sweepPagesMigrationDry', () => {
       text_documents: 1,
       planned_at: NOW,
       error: null,
+      room_id: 'room-a',
     });
     expect(s.rows()[1]).toMatchObject({ document_id: 'b', kind: 'none', articles: 0 });
     expect(console.info).toHaveBeenCalledWith(
-      '[migrate-pages] dry a kind=pages articles=1 pages=5 tabs=1',
+      '[migrate-pages] dry a kind=pages articles=1 pages=5 tabs=1 room=room-a',
     );
     expect(await sweepPagesMigrationDry(s.env, NOW + 1)).toEqual({
       found: 0,
@@ -129,7 +131,12 @@ describe('sweepPagesMigrationDry', () => {
     });
     s.add('a', 1);
     expect(await sweepPagesMigrationDry(s.env, NOW)).toEqual({ found: 1, counted: 0, failed: 1 });
-    expect(s.rows()[0]).toMatchObject({ kind: 'failed', error: 'TypeError', articles: 0 });
+    expect(s.rows()[0]).toMatchObject({
+      kind: 'failed',
+      error: 'TypeError',
+      articles: 0,
+      room_id: null,
+    });
     expect(console.error).toHaveBeenCalledWith(
       '[migrate-pages] failed a TypeError',
       expect.any(TypeError),

@@ -66,6 +66,8 @@ describe('a room read for the Pages migration’s dry run', () => {
     const plan = await room.pagesMigrationDry('A');
     await settled();
     expect(plan.kind).toBe('pages');
+    // The room names itself, so its writes can be read apart from other rooms' in the analytics.
+    expect(plan.room).toMatch(/\S/);
     expect(plan.counts).toMatchObject({
       tabsWithPages: 1,
       tabsOpeningInPages: 1,
