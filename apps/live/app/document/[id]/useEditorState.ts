@@ -28,7 +28,7 @@ import { actionsBoardIn } from '@/hooks/plan/linked-actions';
 import { usePlanNeeded } from '@/hooks/plan/usePlanNeeded';
 import { usePlanStatuses } from '@/hooks/plan/usePlanStatusNames';
 import { useFormActions } from '@/hooks/forms/useFormActions';
-import { makeFormSheet } from '@/lib/forms-make-sheet';
+import { useStarterSpreadsheet } from '@/hooks/forms/useStarterSpreadsheet';
 import { usePlanTabActions } from '@/hooks/plan/usePlanTabActions';
 import { usePlanTabConversion } from '@/hooks/plan/usePlanTabConversion';
 import { usePlanCoverWiring } from '@/hooks/plan/usePlanCoverWiring';
@@ -2490,6 +2490,13 @@ export function useEditorState(opts: { surface?: EditorSurface } = {}) {
   const planCover = usePlanCoverWiring({ activeTab, tabs });
   // Plan's starts make a spreadsheet and link it (docs/specs/029-sheets/plan-links.md "Starts and tours"), filed
   // beside this document when its owner keeps it.
+  // A spreadsheet made from here is filed beside this document when its owner keeps it, as a copy is.
+  const spreadsheetPlace = spreadsheetPlaceOf({
+    isOwner: realtime.isOwner,
+    teamId: documentTeamId ?? null,
+    folderId: documentList.find((d) => d.id === documentId)?.folderId ?? null,
+    folders,
+  });
   const planSpreadsheets = usePlanSpreadsheetStarts({
     activeId,
     // An Editor's alone: a Participant and a Viewer add no tabs.
@@ -2497,14 +2504,16 @@ export function useEditorState(opts: { surface?: EditorSurface } = {}) {
     tabs,
     commitTabs,
     ownerId: selfParticipant.id,
-    place: spreadsheetPlaceOf({
-      isOwner: realtime.isOwner,
-      teamId: documentTeamId ?? null,
-      folderId: documentList.find((d) => d.id === documentId)?.folderId ?? null,
-      folders,
-    }),
+    place: spreadsheetPlace,
     toast: (message) => toast.error(message),
     openTab: setActiveId,
+  });
+  // A sheet starter's responses spreadsheet (docs/specs/029-sheets/plan-links.md "Form responses").
+  const starterSpreadsheet = useStarterSpreadsheet({
+    ownerId: selfParticipant.id,
+    documentId,
+    place: spreadsheetPlace,
+    toast: (message) => toast.error(message),
   });
   // Board and Dashboard tabs (docs/specs/026-plan/plan-tabs.md).
   const planTabs = usePlanTabActions({
@@ -2525,7 +2534,7 @@ export function useEditorState(opts: { surface?: EditorSurface } = {}) {
     statusNames: planStatusNames,
     markTabLoaded,
     openTab: setActiveId,
-    makeSheet: (create) => void makeFormSheet(sheets.bridge, create),
+    ...(starterSpreadsheet ? { responsesSpreadsheet: starterSpreadsheet } : {}),
     retitleSheets: sheets.retitleSheets,
   });
   // Old Plan tabs become the Plan kinds when an Editor opens them (docs/specs/026-plan/plan-tabs.md).

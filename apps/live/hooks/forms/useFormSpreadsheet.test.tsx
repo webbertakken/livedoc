@@ -7,10 +7,10 @@ import type { LinkedRead } from '@/components/plan/dashboard/linked-sheets';
 import {
   CONNECT_REFUSED,
   MAKE_FAILED,
-  RESPONSES_SHEET_NAME,
   spreadsheetProblem,
   useFormSpreadsheet,
 } from './useFormSpreadsheet';
+import { RESPONSES_SHEET_NAME } from '@/lib/spreadsheet/responses-spreadsheet';
 
 // docs/specs/029-sheets/plan-links.md "Form responses" (D506): a spreadsheet is connected before the form names it,
 // New Spreadsheet makes one in the form's folder, and a change of spreadsheet takes the old connection back.

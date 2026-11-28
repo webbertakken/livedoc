@@ -3,6 +3,9 @@
 import type { ImportedFormat } from '@livedoc/sheets/files';
 import { track } from '@/lib/telemetry';
 
+/** What a person is told when a spreadsheet could not be made. */
+export const SPREADSHEET_MAKE_FAILED = 'The spreadsheet couldn’t be made. Try again.';
+
 export type MadeSpreadsheet =
   | {
       ok: true;
