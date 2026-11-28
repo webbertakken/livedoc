@@ -13,12 +13,35 @@ export function parseTabHeader(line) {
   return { kind, mode, ...(pages ? { pageCount: Number(pages[1]), pageKinds } : {}) };
 }
 
+// A text document tab: its writing as Markdown (suggestions in CriticMarkup) and its structure (styles, tables,
+// comments, suggestions), read through read_text_document.
+async function readTextDocumentTab(client, documentId, tab, outline) {
+  const view = async (name) =>
+    resultJson(await client.call('read_text_document', { documentId, tabId: tab.id, view: name }));
+  const text = await view('text');
+  const structure = await view('structure');
+  return {
+    id: tab.id,
+    name: tab.name,
+    kind: 'text-document',
+    mode: null,
+    elements: [],
+    outline,
+    text: text?.text ?? '',
+    structure: structure?.text ?? '',
+  };
+}
+
 async function readTab(client, documentId, tab) {
   const json = resultJson(
     await client.call('read_document', { documentId, tabId: tab.id, format: 'json' }),
   );
   const outline = resultText(await client.call('read_document', { documentId, tabId: tab.id }));
-  const header = parseTabHeader(outline?.split('\n')[0] ?? '');
+  const first = outline?.split('\n')[0] ?? '';
+  // A text document's outline starts `text-document "<name>" · odt · ...` (document-views "A text document's views").
+  if (first.startsWith('text-document '))
+    return readTextDocumentTab(client, documentId, tab, outline);
+  const header = parseTabHeader(first);
   const { kind, mode } = header;
   const out = {
     id: tab.id,

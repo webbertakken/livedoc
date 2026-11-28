@@ -77,6 +77,9 @@ attributed to the token, and revertable. Its operations:
     as Suggesting mode would (`review.md`); before any other operation it is refused `invalid_operation` `(default)`.
   - `replace <markdown>`: the whole document tab, alone in its changeset, strict: refused `stale_tab` unless `base`
     is the state read.
+  - A refusal says what to write instead where a slip is common (round text-r1): operations sent as a JSON list are
+    refused as "operations as text, one a line, not a JSON list of them"; a quoted text left open at the line's end
+    says "a quoted text ends on its line: write \\n for a line break in it".
 - **The changeset** names its document tab (`documentTab`, an id or a name; the first by default), its `summary`, and
   optionally its `base`: the state vector the agent read, which every text document view answers as `X-State-Vector`
   (base64). Without `replace`, a base behind the document is no refusal: text matches the document as it is now.

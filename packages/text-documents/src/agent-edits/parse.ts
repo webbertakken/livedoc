@@ -38,6 +38,10 @@ const isOpName = (word: string): word is TextOpName => (OP_NAMES as string[]).in
 /** `¶12` or `p12`: a paragraph number from 1. */
 const PARAGRAPH_NUMBER = /^[0-9]+$/;
 
+// A quoted text left open at the line's end: most often a line break written inside it.
+const CLOSING_QUOTE = 'a closing "';
+const UNCLOSED_HINT = ' (a quoted text ends on its line: write \\n for a line break in it)';
+
 /** What a line wanted, thrown from deep in its reading and caught once per line. */
 class Refusal extends Error {}
 
@@ -178,9 +182,18 @@ const refusal = (line: number, operation: number, message: string): TextOpReject
 
 /** One line read as its operation, or why it does not read. */
 function readLine(text: string, line: number, index: number): TextOpLine | TextOpRejection {
+  // A JSON list of operation lines is a common slip: say how they are written instead.
+  if (text.trimStart().startsWith('['))
+    return refusal(line, index, 'operations as text, one a line, not a JSON list of them');
   const tokens = tokeniseLine(text);
   if ('error' in tokens)
-    return refusal(line, index, `column ${tokens.error.column}: expected ${tokens.error.expected}`);
+    return refusal(
+      line,
+      index,
+      `column ${tokens.error.column}: expected ${tokens.error.expected}${
+        tokens.error.expected === CLOSING_QUOTE ? UNCLOSED_HINT : ''
+      }`,
+    );
   const words = [...tokens.words];
   const suggest = words[0]?.value === 'suggest' && !isQuotedWord(words[0]);
   if (suggest) words.shift();
