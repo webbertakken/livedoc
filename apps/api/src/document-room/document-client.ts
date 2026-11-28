@@ -16,7 +16,7 @@ import type { BugReportFileOutcome } from '../bug-reports/room-file';
 import type { SheetRowOutcome } from '../forms/sheet-response';
 import type { SpreadsheetFormAsk, SpreadsheetFormRow } from '../forms/spreadsheet-response';
 import type { ContentSummary } from '../db/content-summary';
-import type { PagesMigrationPlan } from '../pages-migration/pages-migration-count';
+import type { PagesRoomPlan } from '../pages-migration/pages-migration-count';
 import type { Env } from '../types';
 import type { MoveOutcome } from './content-move';
 import type { DocumentCopy, DocumentOutline } from './document-content';
@@ -66,13 +66,13 @@ export type DocumentRoomClient = {
   // The room's content summary as it would push it now (summary-refresh-sweep.ts); reads only.
   contentSummary(): Promise<ContentSummary>;
   // What the Pages migration would do (pages-migration-sweep.ts), as counts; reads only.
-  pagesMigrationDry(): Promise<PagesMigrationPlan>;
+  pagesMigrationDry(): Promise<PagesRoomPlan>;
 };
 
 type RoomStub = DocumentRoomRpc & {
   fetch(input: Request | string, init?: RequestInit): Promise<Response>;
   move(documentId: string): Promise<MoveOutcome | null>;
-  pagesMigrationDry(documentId: string): Promise<PagesMigrationPlan>;
+  pagesMigrationDry(documentId: string): Promise<PagesRoomPlan>;
 };
 
 export function documentRoom(
