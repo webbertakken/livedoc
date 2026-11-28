@@ -318,6 +318,8 @@ describe('more places', () => {
     dragOverPage();
     fireEvent.dragOver(screen.getByTestId('folder-f9'), { dataTransfer: fileTransfer() });
     expect(screen.getByRole('status').textContent).toBe('Drop files to add them to this folder');
+    fireEvent.dragOver(screen.getByTestId('folder-root'), { dataTransfer: fileTransfer() });
+    expect(screen.getByRole('status').textContent).toBe('Drop files to add them to My Documents');
     fireEvent.drop(screen.getByTestId('folder-root'), {
       dataTransfer: fileTransfer(files('a.pdf')),
     });
