@@ -136,6 +136,23 @@ describe('parseTextOps', () => {
     });
   });
 
+  // evaluate-mcp-output.md round text-r1: Haiku sent the operations as a JSON list, and real line breaks inside a
+  // quoted text; each refusal says what to write instead.
+  it('refuses a JSON list of operations, saying to write one a line', () => {
+    expect(refusal('["edit \\"a\\" \\"b\\""]')).toMatchObject({
+      line: 1,
+      message: 'operations as text, one a line, not a JSON list of them',
+    });
+  });
+
+  it('refuses a line break inside a quoted text, saying to write \\n', () => {
+    expect(refusal('append "## Next\n\n- one"')).toMatchObject({
+      line: 1,
+      message:
+        'column 8: expected a closing " (a quoted text ends on its line: write \\n for a line break in it)',
+    });
+  });
+
   it.each([
     [
       'frobnicate',
@@ -163,7 +180,10 @@ describe('parseTextOps', () => {
       'the new text within one paragraph (insert adds paragraphs): edit "old" "new"',
     ],
     ['edit "a" "b" "c"', 'nothing more on the line: edit "old" "new"'],
-    ['edit "a', 'column 6: expected a closing "'],
+    [
+      'edit "a',
+      'column 6: expected a closing " (a quoted text ends on its line: write \\n for a line break in it)',
+    ],
     ['insert under ¶1 "x"', 'after or before: insert after|before <¶n or "text"> "<markdown>"'],
     ['insert "after" ¶1 "x"', 'after or before: insert after|before <¶n or "text"> "<markdown>"'],
     [

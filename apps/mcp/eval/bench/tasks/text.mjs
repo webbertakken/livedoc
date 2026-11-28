@@ -118,7 +118,8 @@ export default [
             pass:
               !!header &&
               /topic|item/i.test(header) &&
-              /lead|owner|who/i.test(header) &&
+              // text-r1: "Led by" is how Haiku and Sonnet named it.
+              /lead|led by|owner|who|presenter/i.test(header) &&
               /time|min|duration|length/i.test(header),
             detail: header ?? 'no table row',
           };
@@ -218,7 +219,7 @@ export default [
         'the facts kept',
         ({ snap }) => {
           const text = writingOf(snap);
-          const missing = [/old mill/i, /14 nov/i, /3[,.]?000/, /Sam/, /7 ?pm|19:00/i].filter(
+          const missing = [/old mill/i, /14 nov/i, /3[,.]?000/, /Sam/, /7(:00)? ?(pm|p\.m\.)|19:00/i].filter(
             (re) => !re.test(text),
           );
           return { pass: missing.length === 0, detail: missing.map(String).join(', ') || null };

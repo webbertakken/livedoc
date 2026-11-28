@@ -341,9 +341,9 @@ Tabs in Pages mode hold pages: infographics, slides, logo artboards and articles
 ready-made layout), moves, copies and deletes infographic, slide and logo pages
 and answers each page's rectangle on the canvas, where update_document puts
 elements; write_article writes an article from Markdown, new or over an existing
-one, and the editor flows it onto pages. Asked to write a document, a report or
-a brief, write an article; asked for a deck, add slide pages; asked for a logo,
-add a logo page. A new document for pages starts with create_document and one
+one, and the editor flows it onto pages. Asked to write a document, a letter, a
+report or a brief, make a text document; asked for a deck, add slide pages; asked
+for a logo, add a logo page. A new document for pages starts with create_document and one
 tab whose template is "blank-slide-deck" for a deck (one empty slide; change_pages
 adds the rest, each change an object such as {"op": "add", "kind": "slide",
 "layout": ...}) or "blank-illustration" otherwise (then write_article or
