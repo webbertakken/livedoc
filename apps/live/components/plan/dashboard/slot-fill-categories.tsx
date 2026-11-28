@@ -62,7 +62,7 @@ const FormGlyph = lucideGlyph(lucideClipboardList, 16);
 export const SLOT_CATEGORIES = [
   'This Document’s Tabs',
   'New Board',
-  'New Sheet',
+  'New Spreadsheet',
   'Card Metrics',
   'Form Metrics',
   'Visualisations',
@@ -99,9 +99,9 @@ const SLOT_CATEGORY_INFO: Record<SlotCategory, Info> = {
     description: 'A fresh board of any preset.',
     picture: (p) => <BoardPreview preset="kanban" palette={p} />,
   },
-  'New Sheet': {
+  'New Spreadsheet': {
     icon: <TableGlyph />,
-    description: 'A blank grid, a budget or a tracker.',
+    description: 'A blank spreadsheet, a budget or a tracker.',
     picture: (p) => <SheetPreview palette={p} tile={sheetTile('budget')} />,
   },
   'Card Metrics': {

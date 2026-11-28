@@ -3,7 +3,6 @@ import { act, renderHook } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { freshBoardSetup } from '@livedoc/items';
 import type { Tab } from '@livedoc/document';
-import { placedSheetTitle } from '@/lib/sheet-seeds';
 import { usePlanTabActions, withSlotContent, dashboardOf } from './usePlanTabActions';
 import { newSlotTab, withLookOf } from './slot-elements';
 
@@ -97,24 +96,30 @@ describe('a new board picked for a slot', () => {
   });
 });
 
-describe('a new Sheet picked for a slot', () => {
-  it('makes a Sheet tab named as Start Planning names it, shown in the slot', () => {
-    const s = setup();
-    act(() => s.result.current.placeItem({ kind: 'sheet', start: 'budget' }, null));
-    const [dash, made] = s.tabs();
-    expect(made).toMatchObject({ kind: 'sheet', opensIn: 'plan', name: 'Budget' });
-    const sheet = made!.elements[0] as unknown as { shape: string; planSheet: { sheetId: string } };
-    expect(sheet.shape).toBe('plan-sheet');
-    expect(placedSheetTitle(sheet.planSheet.sheetId)).toBe('Budget');
-    expect(slotsOf(dash!).find((x) => x.content)?.content).toEqual({
-      type: 'tab',
-      tabId: made!.id,
-      of: 'sheet',
-    });
-  });
-
-  it('names an empty one "Sheet"', () => {
-    expect(newSlotTab({ kind: 'sheet' }).name).toBe('Sheet');
+// docs/specs/029-sheets/plan-links.md "Starts and tours": a slot's New Spreadsheet adds no tab; the spreadsheet is
+// made first, then linked in that slot.
+describe('a new spreadsheet picked for a slot', () => {
+  it('hands its start and slot to the maker, changing nothing yet', () => {
+    const newSpreadsheet = vi.fn();
+    let tabs: Tab[] = [{ id: 'd', name: 'D', kind: 'dashboard', elements: [] }];
+    const { result } = renderHook(() =>
+      usePlanTabActions({
+        activeId: 'd',
+        commitTabs: (map) => (tabs = map(tabs)),
+        tickTabs: (map) => (tabs = map(tabs)),
+        newSpreadsheet,
+      }),
+    );
+    const before = tabs;
+    act(() =>
+      result.current.placeItem({ kind: 'sheet', start: 'budget' }, { kind: 'slot', slotId: 's1' }),
+    );
+    act(() => result.current.placeItem({ kind: 'sheet' }, null));
+    expect(newSpreadsheet.mock.calls).toEqual([
+      [{ start: 'budget' }, 's1'],
+      [{ start: undefined }, null],
+    ]);
+    expect(tabs).toBe(before);
   });
 });
 

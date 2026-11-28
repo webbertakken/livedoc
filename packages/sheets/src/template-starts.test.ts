@@ -3,7 +3,13 @@
 import { describe, expect, it } from 'vitest';
 import { sheetFromJson } from './sheet-json';
 import { validateSheetCreate } from './validate';
-import { sheetFromTemplate, templateSheetWithCharts } from './template-starts';
+import {
+  SHEET_CHART_OF_TEMPLATE,
+  sheetFromTemplate,
+  spreadsheetSheetFromTemplate,
+  templateSheetWithCharts,
+} from './template-starts';
+import { SheetLimits } from './sheet-limits';
 import {
   BLANK_SHEET_START,
   isTemplateStart,
@@ -146,5 +152,61 @@ describe('template starts', () => {
       return s.cells.find((c) => c.r === s.layout.rows[3] && c.c === s.layout.cols[0])?.f?.bg;
     };
     expect(head(false)).not.toBe(head(true));
+  });
+});
+
+// docs/specs/029-sheets/plan-links.md "Starts and tours": Plan's template starts make a spreadsheet's sheet, its chart
+// a chart of the workbook at the cell the template places it, light (D515).
+describe('a spreadsheet sheet from a template', () => {
+  it('keeps the cells and look, and carries each chart as a chart of the sheet', () => {
+    const made = spreadsheetSheetFromTemplate({
+      id: 'sheet-b',
+      tabId: 'tab-b',
+      template: 'budget',
+      now: NOW,
+      rand,
+    })!;
+    const plain = sheetFromTemplate({
+      id: 'sheet-b',
+      tabId: 'tab-b',
+      template: 'budget',
+      now: NOW,
+      dark: false,
+      rand,
+    })!;
+    expect(made.title).toBe('Budget');
+    expect(made.cells.length).toBe(plain.sheet.cells.length);
+    expect(made.layout.frozenRows).toBeGreaterThan(0);
+    const [chart] = made.layout.objects ?? [];
+    expect(chart).toMatchObject({
+      kind: 'chart',
+      type: 'pie',
+      width: plain.charts[0]!.width,
+      height: plain.charts[0]!.height,
+      palette: plain.charts[0]!.palette,
+    });
+    expect(made.layout.rows).toContain(chart!.at.r);
+    expect(made.layout.cols).toContain(chart!.at.c);
+    const range = (chart as { range: { r1: string; c2: string } }).range;
+    expect(made.layout.rows).toContain(range.r1);
+    expect(made.layout.cols).toContain(range.c2);
+    const sheet = sheetFromJson({
+      id: 'sheet-b',
+      tabId: 'tab-b',
+      ...made,
+      rev: 1,
+      createdAt: NOW,
+      updatedAt: NOW,
+      updatedBy: null as never,
+    });
+    expect(validateSheetCreate(sheet, SheetLimits.spreadsheet)).toEqual({ ok: true });
+  });
+
+  it('names a bar chart a column chart and a line chart a line chart', () => {
+    expect(SHEET_CHART_OF_TEMPLATE).toEqual({
+      'pie-chart': 'pie',
+      'bar-chart': 'column',
+      'line-chart': 'line',
+    });
   });
 });

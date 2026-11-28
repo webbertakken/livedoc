@@ -1,0 +1,137 @@
+'use client';
+
+// Plan's starts make a spreadsheet (docs/specs/029-sheets/plan-links.md "Starts and tours"): Start Planning's
+// Spreadsheets, the palette's Sheet, the draw tool, a dropped file and a slot's New Spreadsheet all come here. The
+// spreadsheet is made first; only then is it linked, one undo step, so a slot never names one that does not exist
+// (D515). A second press while one is made does nothing. Undo takes the link back; the spreadsheet stays.
+import { useCallback, useMemo, useRef } from 'react';
+import type { Tab } from '@livedoc/document';
+import { isSheetTemplateId } from '@livedoc/sheets';
+import { debugLog } from '@/lib/debug-log';
+import { defaultCopyFolder } from '@/lib/office/office-copy';
+import { track } from '@/lib/telemetry';
+import { useLatest } from '@/hooks/ui/useLatest';
+import type { SpreadsheetPlace } from '@/lib/spreadsheet/create-spreadsheet';
+import type { makeSpreadsheet, SpreadsheetStart } from '@/lib/spreadsheet/make-spreadsheet';
+import { trackSpreadsheetMade, type MadeSpreadsheet } from '@/lib/spreadsheet/spreadsheet-made';
+import { linkSpreadsheet, SPREADSHEET_LINK_LOST, spreadsheetNameFor } from './spreadsheet-starts';
+
+export type PlanSpreadsheetStarts = {
+  // Makes a spreadsheet from a start (a sheet template's id, else blank) or a dropped file, and links it from the
+  // open tab: on a Dashboard in `slotId` (null or absent: the first empty slot).
+  make: (from: { start?: string | undefined } | { file: File }, slotId?: string | null) => void;
+};
+
+// Ids made once per spreadsheet, so a commit's updater run twice makes the same rows, slots and tab.
+function idPool(): () => () => string {
+  const pool = Array.from({ length: 6 }, () => crypto.randomUUID());
+  return () => {
+    let i = 0;
+    return () => pool[i++] ?? crypto.randomUUID();
+  };
+}
+
+/** Where a spreadsheet made from Plan goes: the Plan document's folder when its owner keeps it, as a copy does. */
+export function spreadsheetPlaceOf(
+  source: Parameters<typeof defaultCopyFolder>[0],
+): SpreadsheetPlace {
+  const folderId = defaultCopyFolder(source);
+  return folderId === null ? {} : { folderId };
+}
+
+// The maker loads with the engine only when a spreadsheet is made, so the editor's first load stays lean.
+const makeOnDemand: typeof makeSpreadsheet = async (ownerId, request) =>
+  (await import('@/lib/spreadsheet/make-spreadsheet')).makeSpreadsheet(ownerId, request);
+
+const startOf = (from: { start?: string | undefined } | { file: File }): SpreadsheetStart =>
+  'file' in from
+    ? { kind: 'file', file: from.file }
+    : isSheetTemplateId(from.start)
+      ? { kind: 'template', template: from.start }
+      : { kind: 'blank' };
+
+export function usePlanSpreadsheetStarts({
+  activeId,
+  blocked,
+  tabs,
+  commitTabs,
+  ownerId,
+  place,
+  toast,
+  openTab,
+  make = makeOnDemand,
+}: {
+  activeId: string;
+  // Someone who may not add tabs (a Participant, a Viewer, a locked tab): nothing is made.
+  blocked: boolean;
+  tabs: readonly Tab[];
+  commitTabs: (map: (ts: Tab[]) => Tab[]) => void;
+  ownerId: string;
+  place: SpreadsheetPlace;
+  toast: (message: string) => void;
+  openTab: (tabId: string) => void;
+  // Injected by tests.
+  make?: typeof makeSpreadsheet;
+}): PlanSpreadsheetStarts {
+  const latest = useLatest({ activeId, blocked, tabs, ownerId, place, toast, openTab, make });
+  const making = useRef(false);
+
+  const link = useCallback(
+    (
+      made: Extract<MadeSpreadsheet, { ok: true }>,
+      at: { tabId: string; slotId: string | null },
+    ) => {
+      const { tabs: now, toast: say, openTab: open } = latest.current;
+      const ids = idPool();
+      const linked = linkSpreadsheet(now, at, made, ids());
+      if (!linked) {
+        console.warn('[plan] spreadsheet.link_lost', { at: at.slotId ? 'slot' : 'tab' });
+        say(SPREADSHEET_LINK_LOST);
+        return;
+      }
+      commitTabs((ts) => linkSpreadsheet(ts, at, made, ids())?.tabs ?? ts);
+      if (linked.madeDashboard) track('Plan', 'Created', 'DashboardTab');
+      else track('Plan', 'Changed', 'DashboardContent');
+      debugLog('[plan] spreadsheet.linked', { dashboard: linked.madeDashboard });
+      if (linked.open !== at.tabId) open(linked.open);
+    },
+    [commitTabs, latest],
+  );
+
+  const makeAndLink = useCallback<PlanSpreadsheetStarts['make']>(
+    (from, slotId = null) => {
+      if (making.current || latest.current.blocked) {
+        debugLog('[plan] spreadsheet.make_ignored', {
+          reason: making.current ? 'busy' : 'blocked',
+        });
+        return;
+      }
+      const {
+        activeId: tabId,
+        tabs: now,
+        ownerId: owner,
+        place: where,
+        make: run,
+      } = latest.current;
+      const start = startOf(from);
+      const tab = now.find((t) => t.id === tabId);
+      const name = spreadsheetNameFor(tab, start.kind === 'template' ? start.template : undefined);
+      making.current = true;
+      void run(owner, { start, name, place: where })
+        .then((made) => {
+          if (!made.ok) {
+            latest.current.toast(made.message);
+            return;
+          }
+          trackSpreadsheetMade(made);
+          link(made, { tabId, slotId });
+        })
+        .finally(() => {
+          making.current = false;
+        });
+    },
+    [latest, link],
+  );
+
+  return useMemo(() => ({ make: makeAndLink }), [makeAndLink]);
+}

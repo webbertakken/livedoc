@@ -112,8 +112,10 @@ keep them; C6, ruled 2026-11-18: the card functions only).
   the form pauses.
 - The response count opens the spreadsheet in a new browser tab; the Inbox names the form alone, as the spreadsheet's
   name lives in its own room.
-- The starters that answer into a sheet (Feedback, Event RSVP) and agents' forms still make a Sheet tab until Plan's
-  starts move (below).
+- The starters that answer into a sheet (Feedback, Event RSVP) make their responses spreadsheet as **New
+  Spreadsheet** does, its one sheet holding the starter's header row, and connect the form to it, before the Form tab
+  is made; one that cannot be made makes no Form tab and says so, as [Starts and tours](#starts-and-tours) fail.
+  Agents' forms move with [Plan agents](../026-plan/plan-agents.md).
 
 ## The `CARD` functions
 
@@ -139,8 +141,46 @@ C6 (ruled 2026-11-18: functions only):
 
 ## Starts and tours
 
-- Start Planning's **Spreadsheet** tile makes a new spreadsheet ([Templates](templates.md)) and links it from the Plan document, not a Sheet tab.
-- The Plan tour's Spreadsheets track moves to a spreadsheet tour of its own, run in a spreadsheet.
+Plan makes no Sheet tabs. Every place that made one makes a **spreadsheet** and links it from the Plan document
+through a **Spreadsheet slot** (above), one rule for all five (Director, 2026-11-28):
+
+- **The places**: Start Planning's **Spreadsheets** starts, the palette's **Spreadsheet** tile (pressed, dropped or found
+  in Search), the draw tool's Sheet, a `.csv` or `.tsv` file dropped on a Plan tab, and a Dashboard slot's
+  **New Spreadsheet** (Add to Slot's category, which was New Sheet).
+- **What is made**: a spreadsheet of one sheet. **Empty Sheet** a blank one as **New › Spreadsheet** makes it
+  (Sheet1, 1,000 rows by 26 columns); a sheet template filled from its design (its example data, formulas, Banded
+  look, header frozen and its chart, a chart of the workbook at the same place), its one sheet named as the
+  template; a dropped file opened as **File › Open** opens it ([Files and print](files-and-print.md)), each value
+  read as typed.
+- **Its name**: the file's name without its extension for a dropped file; else the tab's own name when someone gave
+  it one; else the template's name; else "Untitled spreadsheet".
+- **Where it goes**: the Plan document's folder when the person keeps it (as a form's responses spreadsheet goes,
+  D506), else their default folder for a spreadsheet ([Default folders](../013-workspace/default-folders.md)). It
+  is always made in the cloud for the person making it, so a Plan document in This Browser links one too.
+- **What links it**:
+  - On a **Dashboard tab** (a slot's New Spreadsheet, or the palette, draw tool or a dropped file there): the slot
+    it was put in, else the first empty slot, else a new row's, becomes a Spreadsheet slot of it. No tab is added.
+  - On any **other Plan tab**: an empty tab (Start Planning showing) becomes a **Dashboard tab** of one row filling
+    the page ([Plan tabs](../026-plan/plan-tabs.md#a-row-that-fills-the-page)) holding the Spreadsheet slot, named
+    after the spreadsheet while the tab is on its default name. A tab with something on it keeps it: the Dashboard
+    tab is a new one, straight after it, and opens.
+- **Order**: the spreadsheet is made first; the tab or slot changes only once it exists, one undo step. While it is
+  made the place waits (a second press does nothing). Made, the person stays in the Plan document; **Open** in the
+  slot opens the spreadsheet.
+- **Failing**: a spreadsheet that could not be made (offline, refused, too large a file) changes no tab or slot
+  and says "The spreadsheet couldn’t be made. Try again." (a dropped file the reason **File › Open** gives). A tab
+  locked or gone by the time it is made leaves the spreadsheet in its folder and says "The spreadsheet was made,
+  but this tab can’t show it. Find it in Spreadsheets."
+- **Undo** takes the slot or the Dashboard tab back and never deletes the spreadsheet: it stays in its folder,
+  the person's own, as any document they made. Redo links it again.
+- **Share roles**: only someone who may add tabs (an Editor) gets these places; a Participant and a Viewer see
+  none of them. Anyone else reads the slot as any Spreadsheet slot: a reader who may not open the spreadsheet sees
+  "You don't have access to this spreadsheet.", never its cells.
+- **Telemetry**: the existing pairs, no new values: `Spreadsheet · Created · Blank`, `Template` or `Import` (with
+  `Spreadsheet · Imported · Csv` or `Tsv` for a file), and `Plan · Created · DashboardTab` for a tab made a
+  Dashboard, or `Plan · Changed · DashboardContent` for a slot filled.
+- **The Plan tour's Spreadsheets track** moves to a spreadsheet tour of its own, run in a spreadsheet.
+- A guard keeps it so: a test fails when editor code makes a Sheet element or a Sheet tab again (D515).
 
 ## Who may do what
 
@@ -170,3 +210,8 @@ As each link's own spec says; reading across documents never widens anyone's acc
   previews use (`spreadsheetSheetImage`), on the light paper, from A1 up to 4,000 px each way (its bound), so the
   read-only view and a version's picture share one renderer and nothing in it can be edited. Images over cells show
   their alt text, as another document's images are not served to this page.
+- **D515** Plan's starts make a spreadsheet before they change the tab, rather than linking a document still being
+  made: a slot never names a spreadsheet that does not exist, and a failure leaves nothing to clean up. The template
+  starts draw in the light look, as a spreadsheet's paper is light whatever the page's appearance. The guard reads
+  the editor's source (`apps/live`, tests aside) for a Sheet element made (`createShape('plan-sheet'`,
+  `placeNewSheet(`) or a tab of kind `sheet` made outside a spreadsheet's own code, so a new place fails the build.
