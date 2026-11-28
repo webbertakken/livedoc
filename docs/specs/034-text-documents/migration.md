@@ -45,11 +45,32 @@ labels go, and the tab opens in Structured.
 
 ## Running it
 
-A one-shot operator script through the api: **dry run** (counts per document: articles, blocks, zones, pages of each
-kind), then **run** on preview, then on production only with Webber's yes, recording the counts. Each document is
-migrated in its room, in one transaction; a failure leaves that document untouched and is reported.
+A background job behind a Worker variable, as the [Sheets migration](../029-sheets/migration.md#how-it-runs) and the
+[summary refresh](../006-document/document-storage.md#refreshing-the-summaries) are; no admin routes. Each document
+is migrated in its room, in one transaction; a failure leaves that document untouched and is reported.
+
+- **The switch**: the api's plain variable `PAGES_MIGRATION`; absent (every fork's default) is off, `dry` counts,
+  `run` migrates and `restore` puts a migrated document back. docs.nu sets it in `hosted-vars.json`: a dry run on
+  preview, then production, with the director's yes; the run only with Webber's, given the dry run's counts.
+- **A dry run**: while the switch is `dry`, each minute up to 25 documents not counted yet, oldest first, are asked by
+  their rooms what the migration would do, through the room's read-only view (a read that writes nothing, as the
+  summary refresh's: no schema step, no move, no handover, no write noted). Each answer is written to D1's
+  `pages_migration_plans` as counts, never content: tabs holding pages, tabs opening in Pages, pages of each kind
+  (unchosen, infographic, article, slide, logo, wireframe), articles, their blocks, object zones, drawing zones, margin
+  note threads, and the text documents the run would make. Each is logged
+  `[migrate-pages] dry <documentId> articles=<n> pages=<n> tabs=<n>`. A failed count is named
+  (`[migrate-pages] failed <documentId> <reason>`) and tried again after an hour. A document with no pages counts as
+  `none`.
+- **The operator's read**: `scripts/pages-migration.ts dry (--local | --remote)` in `apps/api` reads those rows
+  through wrangler, never writing. It prints for its environment the documents, how many are counted, how many hold
+  pages, the totals of every count, and every failure with its reason, and exits non-zero until every document is
+  counted and none failed.
+- **The run** and **the way back** are specified above (Articles) and built after the dry run's counts are in.
+- **Afterwards**: `pages_migration_plans` is the run's record until the run is complete; the change that removes
+  Pages (C2) removes the switch and the sweep.
 
 ## Observability
 
-`[migrate-pages] dry-run` (counts), `[migrate-pages] article-migrated` (document, article, new document, blocks),
+`[migrate-pages] dry <documentId> ...` (counts), `[migrate-pages] dry sweep found=<n> counted=<n> failed=<n>`,
+`[migrate-pages] failed <documentId> <reason>`, `[migrate-pages] article-migrated` (document, article, new document, blocks),
 `[migrate-pages] article-refused` (the difference found), `[migrate-pages] pages-retired` (document, pages by kind).
