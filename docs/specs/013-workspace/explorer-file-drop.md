@@ -103,7 +103,8 @@ dropped, with a progress list while they upload; they are selected, not opened.
 ## Telemetry
 
 - Each document a drop makes counts `Document · Created · <Cloud|Offline>` as any new document, and its kind's own
-  import pair: `Pdf · Imported · Explorer`, `Spreadsheet · Created · Import`, `Tab · Imported · <type>`.
+  import pair: `Pdf · Imported · Explorer`; `Spreadsheet · Created · Import` and `Spreadsheet · Imported · <format>`;
+  `Tab · Imported · <type>`.
 - Each drop counts `Explorer · Imported · <Pane|Folder>`: on the main pane (or anywhere else on the page), or on a
   folder target.
 

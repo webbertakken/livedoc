@@ -67,7 +67,26 @@ async function openTextDocument(
   return { ok: true, documentId: opened.documentId };
 }
 
-const OPENERS = { pdf: openPdf, 'text-document': openTextDocument } as const;
+async function openSpreadsheet(
+  file: UploadFile,
+  bytes: File,
+  { ownerId }: DropContext,
+  onProgress: (share: number) => void,
+): Promise<DroppedFileOutcome> {
+  const { openSpreadsheetFile } = await import('@/lib/spreadsheet/open-spreadsheet-file');
+  const opened = await openSpreadsheetFile(ownerId, bytes, onProgress, file.place);
+  if (!opened.ok) return refused(file, opened.message, 'opener');
+  // The kind's own pair, as File > Open counts it (spreadsheet.md "Making a spreadsheet").
+  track('Spreadsheet', 'Created', 'Import');
+  track('Spreadsheet', 'Imported', opened.imported[0]!.toUpperCase() + opened.imported.slice(1));
+  return { ok: true, documentId: opened.documentId };
+}
+
+const OPENERS = {
+  pdf: openPdf,
+  spreadsheet: openSpreadsheet,
+  'text-document': openTextDocument,
+} as const;
 
 /** Makes `bytes`, listed as `file`, into a document where it was dropped. Never throws. */
 export async function openDroppedFile(
@@ -76,7 +95,7 @@ export async function openDroppedFile(
   context: DropContext,
   onProgress: (share: number) => void,
 ): Promise<DroppedFileOutcome> {
-  if (!file.kind || file.kind === 'spreadsheet') return refused(file, NOT_OPENABLE, 'kind');
+  if (!file.kind) return refused(file, NOT_OPENABLE, 'kind');
   if (file.kind !== 'pdf' && isOfflineLocation(context.where))
     return refused(file, SIGN_IN_FOR_KIND, 'this_browser');
   const started = Date.now();

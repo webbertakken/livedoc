@@ -13,6 +13,7 @@ import type { UploadFile } from './upload-queue';
 const m = vi.hoisted(() => ({
   openPdfFile: vi.fn(),
   openTextDocumentFile: vi.fn(),
+  openSpreadsheetFile: vi.fn(),
   sendDroppedPdfPreview: vi.fn(),
 }));
 vi.mock('@/lib/telemetry', () => ({ track: vi.fn() }));
@@ -22,6 +23,9 @@ vi.mock('@/lib/pdf-document/open-pdf-file', () => ({
 }));
 vi.mock('@/lib/text-document/open-text-document-file', () => ({
   openTextDocumentFile: m.openTextDocumentFile,
+}));
+vi.mock('@/lib/spreadsheet/open-spreadsheet-file', () => ({
+  openSpreadsheetFile: m.openSpreadsheetFile,
 }));
 vi.mock('./pdf-preview', () => ({ sendDroppedPdfPreview: m.sendDroppedPdfPreview }));
 
@@ -146,10 +150,25 @@ describe('openDroppedFile', () => {
     );
   });
 
-  it('refuses a spreadsheet until its opener files into a folder', async () => {
+  it('makes a spreadsheet in its folder with its progress, counts it, and words its refusal', async () => {
+    m.openSpreadsheetFile.mockResolvedValue({
+      ok: true,
+      documentId: 'd4',
+      format: 'ods',
+      imported: 'csv',
+    });
+    const progress = vi.fn();
+    expect(await openDroppedFile(listed('spreadsheet', 'f1'), bytes, cloud, progress)).toEqual({
+      ok: true,
+      documentId: 'd4',
+    });
+    expect(m.openSpreadsheetFile).toHaveBeenCalledWith('ada', bytes, progress, { folderId: 'f1' });
+    expect(track).toHaveBeenCalledWith('Spreadsheet', 'Created', 'Import');
+    expect(track).toHaveBeenCalledWith('Spreadsheet', 'Imported', 'Csv');
+    m.openSpreadsheetFile.mockResolvedValue({ ok: false, message: 'Too large.' });
     expect(await openDroppedFile(listed('spreadsheet'), bytes, cloud, noop)).toEqual({
       ok: false,
-      reason: NOT_OPENABLE,
+      reason: 'Too large.',
     });
   });
 });

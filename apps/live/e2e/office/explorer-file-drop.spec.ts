@@ -33,7 +33,7 @@ async function dragOnto(target: Locator, transfer: JSHandle<DataTransfer>) {
 const uploads = (page: Page) => page.getByRole('region', { name: 'Uploads' });
 const selected = (page: Page) => page.locator('[data-explorer-document][data-selected="true"]');
 
-test('files dropped on the pane are added there, selected, previewed, and nothing opens', async ({
+test('PDFs, a spreadsheet and a text document dropped on the pane are added, selected, and nothing opens', async ({
   page,
   pageErrors,
 }) => {
@@ -49,6 +49,8 @@ test('files dropped on the pane are added there, selected, previewed, and nothin
   const transfer = await filesDrag(page, [
     { name: 'Lease.pdf', bytes: await textPdf(2) },
     { name: 'Invoice.pdf', bytes: await textPdf(1) },
+    { name: 'Budget.csv', bytes: new TextEncoder().encode('Item,Cost\nTea,3\n') },
+    { name: 'Notes.md', bytes: new TextEncoder().encode('# Notes\n\nBring tea.\n') },
     { name: 'Holiday.zip', bytes: new Uint8Array([80, 75, 3, 4]) },
   ]);
   const pane = page.locator('[data-explorer-pane]');
@@ -60,11 +62,11 @@ test('files dropped on the pane are added there, selected, previewed, and nothin
   await pane.dispatchEvent('drop', { dataTransfer: transfer });
 
   // Each file has its row and bar; the one LiveDoc can't open says why, with Retry.
-  await expect(uploads(page).getByRole('heading')).toHaveText('2 files added, 1 failed', {
+  await expect(uploads(page).getByRole('heading')).toHaveText('4 files added, 1 failed', {
     timeout: 60_000,
   });
   const bars = uploads(page).getByRole('progressbar');
-  await expect(bars).toHaveCount(4);
+  await expect(bars).toHaveCount(6);
   await expect(uploads(page).getByRole('progressbar', { name: 'Lease.pdf' })).toHaveAttribute(
     'aria-valuenow',
     '100',
@@ -72,11 +74,13 @@ test('files dropped on the pane are added there, selected, previewed, and nothin
   await expect(uploads(page).getByText("LiveDoc can't open this kind of file")).toBeVisible();
   await expect(uploads(page).getByRole('button', { name: 'Retry Holiday.zip' })).toBeVisible();
 
-  // Nothing opened; the two documents are the selection.
+  // Nothing opened; the four documents are the selection.
   expect(new URL(page.url()).pathname).toBe('/explorer/all');
-  await expect(selected(page)).toHaveCount(2);
+  await expect(selected(page)).toHaveCount(4);
   await expect(selected(page).getByRole('link', { name: 'Lease', exact: true })).toBeVisible();
   await expect(selected(page).getByRole('link', { name: 'Invoice', exact: true })).toBeVisible();
+  await expect(selected(page).getByRole('link', { name: 'Budget', exact: true })).toBeVisible();
+  await expect(selected(page).getByRole('link', { name: 'Notes', exact: true })).toBeVisible();
   expect((await previews).ok()).toBe(true);
   await page.screenshot({ path: test.info().outputPath('explorer-drop-added-dark.png') });
 
@@ -91,13 +95,19 @@ test('a file dropped on a folder lands in that folder', async ({ page, baseURL, 
   await page.setViewportSize({ width: 1280, height: 860 });
   await page.goto('/explorer/all');
   await expect(page.getByRole('heading', { name: 'My Documents' }).first()).toBeVisible();
+  // The guest the page settled, once it has: the folder is theirs.
+  await expect
+    .poll(() => page.evaluate(() => localStorage.getItem('livedoc:v2:self-sig')), {
+      timeout: 15_000,
+    })
+    .toBeTruthy();
   const headers = await pageOwnerHeaders(page, { Origin: new URL(baseURL!).origin });
   const folderId = crypto.randomUUID();
   const made = await page.request.post(`${apiBase}/folders`, {
     headers,
     data: { id: folderId, name: 'Contracts', parentId: null },
   });
-  expect(made.ok()).toBe(true);
+  expect(made.status(), await made.text()).toBe(201);
   await page.reload();
   const folder = page
     .locator('[data-explorer-pane]')
