@@ -25,8 +25,10 @@ Built on [Board import](board-import.md).
 - **A notebook imported again replaces the document it made before** (operator, 2026-11-29), unless that document was
   edited in LiveDoc since; then nothing is written and the caller asks its person
   ([Importing again](#importing-again)).
-
-## Domain language
+- **The notebook origin is kept on the document, in the database** (operator, 2026-11-29), so any machine finds it
+  and the editor can say where a document came from ([Notebook origin](#notebook-origin)).
+- **Notes written on a board's PDF come back to that board, as a layer** (operator, 2026-11-29)
+  ([Notes on a board](#notes-on-a-board)).
 
 | Term         | Means                                                                       | Never called       |
 | ------------ | --------------------------------------------------------------------------- | ------------------ |
@@ -131,6 +133,39 @@ sequences, so a page's lines are read in the order their sequence gives, not fil
   `edited-since-import`), and a re-run finds the first's work.
 - The editor's import panel never replaces: a notebook it imports is always a new document, with an origin of its own.
 
+## Notebook origin
+
+- The origin is a field of the document in the api's database, `notebook_origin` (JSON), added by one migration; a
+  document not made from a notebook has none.
+- `GET /api/documents/:id` returns it as `notebookOrigin`; only `notebook import` writes it, through the api.
+- The api finds the caller's document by a notebook's id (`GET /api/documents?notebook=<id>`), so a re-import from
+  any machine finds the document an earlier import made.
+- The document's info in the editor reads "From reMarkable, last synced <date>" `(default)`.
+- Duplicating a document leaves its origin behind: the copy is the person's own, and a sync never replaces it.
+
+## Notes on a board
+
+A board travels to the tablet as a PDF; what is written on that PDF comes back to the board as a layer of ink.
+
+- `notebook send <doc> [--tab <t>] --to <file.pdf>` writes the tab as a one-page PDF, its content fitted to the
+  tablet's portrait page `(default)`, drawn by the same renderer as every export
+  ([Export fidelity](export-fidelity.md)).
+- The PDF names where it came from in its document information, under the key `LiveDocBoard` `(default)`: the
+  document's id, the tab's id, and the canvas rectangle the page shows.
+- The tablet keeps that PDF inside the `.rmdoc` it makes when he writes on it. `notebook import` reads the key and
+  takes the **annotated board** path instead of making a document:
+  - The strokes land on that tab, mapped from the page to the canvas rectangle the key names, so a note sits where it
+    was written on the board as it was sent.
+  - They land on a layer named **reMarkable notes** `(default)`, made on top of the tab's layers the first time.
+  - Each import replaces that layer's elements and nothing else, by a `replace` scoped to the layer
+    ([Agent changesets](../024-agents/agent-changesets.md)).
+  - Another tab edited since is no conflict. An element **on the notes layer** edited in LiveDoc since is
+    `edited-since-import`, exit `5`, as for a notebook: `--replace-edited` replaces anyway, and `--as-new` lands
+    the notes on a new layer, "reMarkable notes 2".
+- A board edited after it was sent keeps its edits; the notes land where the board was when sent.
+- A key naming a document or tab the caller cannot edit, or one gone, is `board-not-found`; nothing is written.
+- An annotated PDF without the key is still `annotated-pdf`.
+
 ## Errors
 
 | Rejection             | When                                                      | Copy                                                               |
@@ -142,6 +177,7 @@ sequences, so a page's lines are read in the order their sequence gives, not fil
 | `page-unreadable`     | A page's blocks cannot be read at all (per page)          | "A page couldn't be read and was skipped."                         |
 | `page-too-large`      | A page lands more elements than a tab holds (per page)    | The landing's `too-many-elements` copy                             |
 | `notebook-too-big`    | The document is over what one save carries (the 413)      | "This notebook is too big for one document."                       |
+| `board-not-found`     | The PDF names a board the caller cannot edit, or one gone | "The board this PDF came from can't be found."                     |
 | `edited-since-import` | The document was edited in LiveDoc since its import (CLI) | "Edited in LiveDoc since its last import: <tabs>."                 |
 
 ## Telemetry
@@ -151,13 +187,8 @@ sequences, so a page's lines are read in the order their sequence gives, not fil
 ## Non-goals
 
 - Reading the reMarkable cloud, or any account: obtaining a notebook is outside this repository.
-- Annotated PDFs and EPUBs, until a notebook import has shipped.
-- Exporting to the tablet; a board reaches it as a PDF through the existing exports.
-
-## Open questions
-
-1. **Where the notebook origin is kept**: a document field in the api (a migration), so the editor can show where a
-   document came from, or the CLI's own state. The spec assumes the api.
+- Annotated PDFs and EPUBs other than a board's own (`LiveDocBoard`), until a notebook import has shipped.
+- Sending a board as native tablet ink rather than a PDF.
 
 ## Defaults
 
@@ -167,3 +198,7 @@ sequences, so a page's lines are read in the order their sequence gives, not fil
 - **R4** Scale: one tablet unit is one canvas px.
 - **R5** Tabs: one per page, named "Page N".
 - **R6** Package names: `@livedoc/board-scene` for the landing, `@livedoc/remarkable` for the parser.
+- **R7** Document info copy: "From reMarkable, last synced <date>".
+- **R8** A sent board: one portrait page, its content fitted to it.
+- **R9** The PDF's key: `LiveDocBoard` in its document information.
+- **R10** The notes layer: "reMarkable notes", on top; then "reMarkable notes 2" for `--as-new`.
