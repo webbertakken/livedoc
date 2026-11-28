@@ -12,6 +12,8 @@ import {
   documentDragProps,
   hrefForDocument,
   ownerLabelFor,
+  documentEntryAttributes,
+  SELECTED_ROW,
 } from './document-row-shared';
 import {
   FavouriteMarker,
@@ -45,6 +47,7 @@ export function DocumentRow(props: DocumentEntryProps) {
     showOwner = false,
     folderChip,
     showVisibility = true,
+    selected = false,
   } = props;
   const menu = useRowMenu({ disabled: renaming });
   const iconOnlyBadges = useIconOnlyBadges();
@@ -73,8 +76,10 @@ export function DocumentRow(props: DocumentEntryProps) {
         'group grid grid-cols-[1fr_140px_40px] min-h-row items-center gap-2 px-4 transition pointer-coarse:min-h-11 hover:bg-slate-50 dark:hover:bg-slate-700 ' +
         (showOwner
           ? 'sm:grid-cols-[1fr_110px_90px_140px_40px]'
-          : 'sm:grid-cols-[1fr_90px_140px_40px]')
+          : 'sm:grid-cols-[1fr_90px_140px_40px]') +
+        (selected ? ` ${SELECTED_ROW}` : '')
       }
+      {...documentEntryAttributes(liveDoc.id, selected)}
       // Right-click anywhere on the row opens the same actions menu as the
       // ellipsis button (anchored to it).
       onContextMenu={menu.onContextMenu}
