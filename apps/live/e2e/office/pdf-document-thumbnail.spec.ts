@@ -62,23 +62,25 @@ test('an Editor’s open PDF sends its first page, marks included, for the lists
     answer = resolve;
   });
   const asked: string[] = [];
+  await page.setViewportSize({ width: 1280, height: 860 });
+  await page.goto('/explorer/all');
+  await expect(page.getByRole('heading', { name: 'My Documents' }).first()).toBeVisible();
+  // The drop draws the first page as the document's preview (explorer-file-drop.md "After the drop"); the open
+  // surface's own picture is watched from here.
+  await dropPdf(page, `${NAME}.pdf`, await textPdf(2));
   await page.route('**/pdf-documents/*/thumbnail', async (route) => {
     asked.push(route.request().method());
     if (route.request().method() === 'GET') await held;
     await route.continue();
   });
-  await page.setViewportSize({ width: 1280, height: 860 });
-  await page.goto('/explorer/all');
-  await expect(page.getByRole('heading', { name: 'My Documents' }).first()).toBeVisible();
-  await dropPdf(page, `${NAME}.pdf`, await textPdf(2));
   await page.waitForURL(/\/document\//, { timeout: 30_000 });
   const first = await pageOneDrawn(page);
   const id = new URL(page.url()).pathname.split('/')[2]!;
 
-  // No picture yet: the PDF has no snapshot, an answer no browser keeps.
-  const none = await thumbnail(id);
-  expect(none.status()).toBe(404);
-  expect(none.headers()['cache-control']).toBe('no-store');
+  // The drop's preview: the first page, nothing on it yet.
+  const dropped = await thumbnail(id);
+  expect(dropped.status()).toBe(200);
+  expect((await pictureIn(page, await dropped.text()))!.highlighted).toBe(0);
 
   await page.getByRole('button', { name: 'Highlight', exact: true }).click();
   await dragAcrossFirstLine(page, first);
@@ -87,7 +89,14 @@ test('an Editor’s open PDF sends its first page, marks included, for the lists
   answer();
 
   // Wanted, so sent: the api answers a white page holding a JPEG of the first page, its highlight on it.
-  await expect.poll(async () => (await thumbnail(id)).status(), { timeout: 30_000 }).toBe(200);
+  await expect
+    .poll(
+      async () => (await pictureIn(page, await (await thumbnail(id)).text()))?.highlighted ?? 0,
+      {
+        timeout: 30_000,
+      },
+    )
+    .toBeGreaterThan(200);
   const drawn = await thumbnail(id);
   expect(drawn.headers()['content-type']).toContain('image/svg+xml');
   const picture = await pictureIn(page, await drawn.text());

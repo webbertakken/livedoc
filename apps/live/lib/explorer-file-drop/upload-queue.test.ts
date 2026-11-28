@@ -99,6 +99,14 @@ describe('UploadQueue', () => {
     expect(UploadQueue.added(q, 'nope', 'x')).toEqual(q);
   });
 
+  it('marks a preview pending until it settles, and one with none to draw done at once', () => {
+    let q = UploadQueue.add(UploadQueue.empty(), [file('a'), file('b')]);
+    q = UploadQueue.added(UploadQueue.added(q, 'a', 'doc-a', true), 'b', 'doc-b');
+    expect(q.entries.map((e) => e.preview)).toEqual(['pending', 'done']);
+    q = UploadQueue.previewed(q, 'a');
+    expect(q.entries.map((e) => e.preview)).toEqual(['done', 'done']);
+  });
+
   it('selects only the arrivals of files still listed, in drop order', () => {
     let q = UploadQueue.add(UploadQueue.empty(), [file('a'), file('b')]);
     q = UploadQueue.added(UploadQueue.added(q, 'b', 'doc-b'), 'a', 'doc-a');

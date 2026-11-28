@@ -40,7 +40,11 @@ function Bar({ label, share, failed = false }: { label: string; share: number; f
 function Row({ entry, onRetry }: { entry: UploadEntry; onRetry: () => void }) {
   const failed = entry.state === 'failed';
   return (
-    <li className="flex flex-col gap-1 py-2" data-upload-state={entry.state}>
+    <li
+      className="flex flex-col gap-1 py-2"
+      data-upload-state={entry.state}
+      data-upload-preview={entry.preview}
+    >
       <div className="flex items-center justify-between gap-2">
         <span className="min-w-0 truncate text-body text-slate-900 dark:text-slate-50">
           {entry.file.name}

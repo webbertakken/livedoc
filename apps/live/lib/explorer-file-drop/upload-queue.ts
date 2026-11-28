@@ -27,6 +27,8 @@ export type UploadEntry = {
   readonly documentId?: string;
   /** Why it failed, in the person's words. */
   readonly reason?: string;
+  /** Its preview, once added: still being drawn, or settled however it ended. */
+  readonly preview?: 'pending' | 'done';
 };
 
 export type UploadQueue = { readonly entries: readonly UploadEntry[] };
@@ -67,8 +69,18 @@ export const UploadQueue = {
   report: (q: UploadQueue, id: string, share: number): UploadQueue =>
     update(q, id, (e) => ({ ...e, share: clamp(share) })),
 
-  added: (q: UploadQueue, id: string, documentId: string): UploadQueue =>
-    update(q, id, ({ file }) => ({ file, state: 'added', share: 1, documentId })),
+  /** Added as `documentId`; `previewPending` when this browser still draws its preview. */
+  added: (q: UploadQueue, id: string, documentId: string, previewPending = false): UploadQueue =>
+    update(q, id, ({ file }) => ({
+      file,
+      state: 'added',
+      share: 1,
+      documentId,
+      preview: previewPending ? 'pending' : 'done',
+    })),
+
+  previewed: (q: UploadQueue, id: string): UploadQueue =>
+    update(q, id, (e) => ({ ...e, preview: 'done' })),
 
   failed: (q: UploadQueue, id: string, reason: string): UploadQueue =>
     update(q, id, ({ file }) => ({ file, state: 'failed', share: 0, reason })),

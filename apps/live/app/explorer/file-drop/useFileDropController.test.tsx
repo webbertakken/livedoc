@@ -95,6 +95,9 @@ describe('useFileDropController', () => {
     expect(refresh).toHaveBeenCalledWith('ada');
     expect(hook.result.current.arrivals).toMatchObject({ placeKey: 'all', ids: ['d1', 'd2'] });
     await waitFor(() => expect(preview).toHaveBeenCalled());
+    await waitFor(() =>
+      expect(hook.result.current.queue.entries.map((e) => e.preview)).toEqual(['done', 'done']),
+    );
   });
 
   it('keeps a failure with its reason, and retries it to the same place', async () => {

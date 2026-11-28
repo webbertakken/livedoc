@@ -26,8 +26,11 @@ function keepPagesAsTheyAre(): void {
 }
 
 /**
- * Drops a PDF from the computer on the page, as a person drags a file onto the window. Dark pages is turned off
+ * Drops a PDF from the computer on the Explorer, as a person drags a file onto the window, then opens the document it
+ * made: a drop selects what it made and opens nothing (docs/specs/013-workspace/explorer-file-drop.md), so the upload
+ * list is waited on to say the file is added, and the new document is opened by its own link. Dark pages is turned off
  * first, so the pages read as the file says, unless `asTheFileSays` is false, as the Dark pages spec asks.
+ * The document opens once its preview has settled.
  */
 export async function dropPdf(
   page: Page,
@@ -48,6 +51,21 @@ export async function dropPdf(
   );
   await page.dispatchEvent('body', 'dragover', { dataTransfer: transfer });
   await page.dispatchEvent('body', 'drop', { dataTransfer: transfer });
+  const added = page
+    .getByRole('region', { name: 'Uploads' })
+    .getByRole('listitem')
+    .filter({ hasText: name })
+    .filter({ hasText: 'Added' });
+  await expect(added).toBeVisible({ timeout: 30_000 });
+  // Its preview settled, sent or not: the document opens with its thumbnail as it will stay.
+  await expect(added).toHaveAttribute('data-upload-preview', 'done', { timeout: 60_000 });
+  // The document carries the file's name without its extension, and arrives selected.
+  const documentName = name.replace(/\.[^.]+$/, '');
+  await page
+    .locator('[data-explorer-document][data-selected="true"]')
+    .getByRole('link', { name: documentName, exact: true })
+    .first()
+    .click();
 }
 
 /** Page one, once the engine has drawn it. */

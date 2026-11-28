@@ -19,9 +19,12 @@ selected together, by pointer or keyboard, and acted on at once; a drop of files
 - The selection is held by the Explorer page, by document id, in the order the documents are listed.
 - It is of the place in view: changing the place, the view's filters or the search clears it.
 - A document that leaves the list (moved, deleted, filtered out) leaves the selection.
-- Each selected row or card says so: `aria-selected="true"` on its list item and a brand-tinted background with a ring
+- Each selected row or card says so: `aria-selected="true"` on its grid row and a brand-tinted background with a ring
   (WCAG 2.2 AA against both schemes; the ring never relies on colour alone, it is 2 px).
-- The list is a multi-selectable listbox or grid (`aria-multiselectable="true"`) where the view allows selection.
+- The views are a multi-selectable grid (`aria-multiselectable="true"`): rows and cards are its rows, so
+  `aria-selected` is valid on them and interactive content stays inside. The grid pattern and its keyboard come with
+  the gestures ([Selecting](#selecting)); until then the rows are list items, where `aria-selected` is not allowed,
+  and a selected one is marked by `data-selected`, its tint and its ring.
 
 ## Selecting
 

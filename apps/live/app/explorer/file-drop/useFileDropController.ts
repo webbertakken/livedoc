@@ -56,7 +56,7 @@ export function useFileDropController(deps: FileDropDeps): FileDropController {
   const [arrivals, setArrivals] = useState<FileDropArrivals | null>(null);
   // The queue as last written, read by the pump between renders.
   const current = useRef(queue);
-  const previews = useRef<(() => Promise<void>)[]>([]);
+  const previews = useRef<{ id: string; draw: () => Promise<void> }[]>([]);
   const running = useRef(false);
   const waiting = useRef<ReturnType<typeof setTimeout> | null>(null);
   const latest = useRef(deps);
@@ -69,16 +69,26 @@ export function useFileDropController(deps: FileDropDeps): FileDropController {
     setQueue(current.current);
   }, []);
 
-  const settle = useCallback(async (done: UploadQueue) => {
-    const { ownerId, refresh } = latest.current;
-    const ids = UploadQueue.arrivals(done);
-    const last = done.entries.findLast((e) => e.documentId);
-    if (!ownerId || !last) return;
-    await refresh(ownerId);
-    setArrivals((a) => ({ placeKey: filePlaceKey(last.file.place), ids, seq: (a?.seq ?? 0) + 1 }));
-    const pending = previews.current.splice(0);
-    for (const preview of pending) await preview();
-  }, []);
+  const settle = useCallback(
+    async (done: UploadQueue) => {
+      const { ownerId, refresh } = latest.current;
+      const ids = UploadQueue.arrivals(done);
+      const last = done.entries.findLast((e) => e.documentId);
+      if (!ownerId || !last) return;
+      await refresh(ownerId);
+      setArrivals((a) => ({
+        placeKey: filePlaceKey(last.file.place),
+        ids,
+        seq: (a?.seq ?? 0) + 1,
+      }));
+      const pending = previews.current.splice(0);
+      for (const { id, draw } of pending) {
+        await draw();
+        update((q) => UploadQueue.previewed(q, id));
+      }
+    },
+    [update],
+  );
 
   // Sends the next waiting file, while none is under way; a settled batch is settled.
   const pump = useCallback(
@@ -117,8 +127,8 @@ export function useFileDropController(deps: FileDropDeps): FileDropController {
       ).then((outcome) => {
         running.current = false;
         if (outcome.ok) {
-          if (outcome.preview) previews.current.push(outcome.preview);
-          update((q) => UploadQueue.added(q, id, outcome.documentId));
+          if (outcome.preview) previews.current.push({ id, draw: outcome.preview });
+          update((q) => UploadQueue.added(q, id, outcome.documentId, !!outcome.preview));
         } else update((q) => UploadQueue.failed(q, id, outcome.reason));
         sendNext();
       });
