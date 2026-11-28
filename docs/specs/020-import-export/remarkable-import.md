@@ -18,7 +18,13 @@ Built on [Board import](board-import.md).
   How a file is obtained is outside this repository.
 - **Only the v6 page format** (tablet software 3.0 and later, every Paper Pro): older pages are refused by name.
 - **Nothing leaves the browser** for an import in the editor: no reMarkable account, no network call.
-- **Each notebook becomes a new document**, named and dated after the notebook. Importing never overwrites anything.
+- **Each notebook becomes a new document**, named and dated after the notebook. The editor's import never overwrites
+  anything.
+- **Programs import through the CLI** (operator, 2026-11-29): `notebook import <file>` takes a `.rmdoc`, so a sync
+  hands over files and nothing else ([The CLI door](#the-cli-door)).
+- **A notebook imported again replaces the document it made before** (operator, 2026-11-29), unless that document was
+  edited in LiveDoc since; then nothing is written and the caller asks its person
+  ([Importing again](#importing-again)).
 
 ## Domain language
 
@@ -93,17 +99,50 @@ sequences, so a page's lines are read in the order their sequence gives, not fil
   becomes a document; its icon is an original glyph, not reMarkable's mark.
 - The panel takes one `.rmdoc` or several; several list first, as Microsoft Whiteboard's boards do.
 
+## The CLI door
+
+- `notebook import <file> [--name <name>] [--replace-edited | --as-new] [--dry-run]` reads one `.rmdoc` and makes or
+  updates its document; it prints the document's id, what it did (`created`, `replaced`, `unchanged`) and the report.
+- The parser and the landing are DOM-free, so the editor and the CLI run the same code: the landing moves from
+  `apps/live/lib/board-scene/` to the package `@livedoc/board-scene`, and the parser is `@livedoc/remarkable`
+  `(default)`. Every other importer keeps landing through it unchanged.
+- A new document is made by `POST /api/documents` with its tabs inline, `source: 'cli'`, its dates the notebook's and
+  `markUsed: false`, as an import of several documents sends ([API](../015-api/api.md)).
+- A replace is one `replace` changeset per tab, based on the revision the last import left, so the api refuses a tab
+  changed since ([Agent changesets](../024-agents/agent-changesets.md)); the CLI never makes a whole-tab save.
+- Exit codes are the CLI's own ([CLI, Exit codes](../015-api/cli.md#exit-codes)): `1` for a rejection below, `5` for
+  `edited-since-import`.
+
+## Importing again
+
+- A document made from a notebook records its **notebook origin**: the notebook's id, the notebook's `lastModified`,
+  and per page its page id, its tab and the tab's revision the import left.
+- `notebook import` looks the notebook's id up among the caller's documents; none (or one in the Trash) makes a new
+  document.
+- **Unchanged**: the notebook's `lastModified` equals the origin's; nothing is written.
+- **Replaced**: every tab's revision still equals the origin's, so nobody edited it in LiveDoc. Each page's tab takes
+  the new landing; a new page appends a tab in page order; a page gone from the notebook removes its tab; the document
+  takes the notebook's name and last-modified date; the origin takes the new revisions.
+- **Edited since import**: any tab's revision is past the origin's. Nothing is written and the command exits `5`
+  with `edited-since-import`, naming the edited tabs. The caller asks its person, then runs again with:
+  - `--replace-edited`: replace anyway; the LiveDoc edits go, kept in the tabs' history.
+  - `--as-new`: import as a new document beside the edited one, which keeps its origin.
+- Two imports of one notebook at once: the second's changesets are refused as changed since their base (exit `5`,
+  `edited-since-import`), and a re-run finds the first's work.
+- The editor's import panel never replaces: a notebook it imports is always a new document, with an origin of its own.
+
 ## Errors
 
-| Rejection          | When                                                   | Copy                                                               |
-| ------------------ | ------------------------------------------------------ | ------------------------------------------------------------------ |
-| `no-notebooks`     | The pick holds no notebook                             | "No reMarkable notebooks found. Pick a .rmdoc file."               |
-| `zip-damaged`      | The zip cannot be read                                 | "This file couldn't be read."                                      |
-| `annotated-pdf`    | The notebook writes on a PDF or EPUB                   | "This is an annotated PDF or book. Only notebooks import for now." |
-| `page-too-old`     | A page is not v6 (per page, others go on)              | "A page from older tablet software was skipped."                   |
-| `page-unreadable`  | A page's blocks cannot be read at all (per page)       | "A page couldn't be read and was skipped."                         |
-| `page-too-large`   | A page lands more elements than a tab holds (per page) | The landing's `too-many-elements` copy                             |
-| `notebook-too-big` | The document is over what one save carries (the 413)   | "This notebook is too big for one document."                       |
+| Rejection             | When                                                      | Copy                                                               |
+| --------------------- | --------------------------------------------------------- | ------------------------------------------------------------------ |
+| `no-notebooks`        | The pick holds no notebook                                | "No reMarkable notebooks found. Pick a .rmdoc file."               |
+| `zip-damaged`         | The zip cannot be read                                    | "This file couldn't be read."                                      |
+| `annotated-pdf`       | The notebook writes on a PDF or EPUB                      | "This is an annotated PDF or book. Only notebooks import for now." |
+| `page-too-old`        | A page is not v6 (per page, others go on)                 | "A page from older tablet software was skipped."                   |
+| `page-unreadable`     | A page's blocks cannot be read at all (per page)          | "A page couldn't be read and was skipped."                         |
+| `page-too-large`      | A page lands more elements than a tab holds (per page)    | The landing's `too-many-elements` copy                             |
+| `notebook-too-big`    | The document is over what one save carries (the 413)      | "This notebook is too big for one document."                       |
+| `edited-since-import` | The document was edited in LiveDoc since its import (CLI) | "Edited in LiveDoc since its last import: <tabs>."                 |
 
 ## Telemetry
 
@@ -117,11 +156,8 @@ sequences, so a page's lines are read in the order their sequence gives, not fil
 
 ## Open questions
 
-1. **A door for programs.** The landing lives in `apps/live`, so only the editor can import. A sync that only moves
-   files needs the API, the CLI or the MCP server to take a `.rmdoc` and make the document, which means the parser
-   and the landing in a DOM-free package. Which door, and is moving the landing out of `apps/live` the change?
-2. **Updating a synced notebook.** Importing never overwrites. A sync sends the same notebook again after each edit:
-   does it replace the document it made before (keyed by the notebook's id), add a new one, or append new pages?
+1. **Where the notebook origin is kept**: a document field in the api (a migration), so the editor can show where a
+   document came from, or the CLI's own state. The spec assumes the api.
 
 ## Defaults
 
@@ -130,3 +166,4 @@ sequences, so a page's lines are read in the order their sequence gives, not fil
 - **R3** Page templates: skipped.
 - **R4** Scale: one tablet unit is one canvas px.
 - **R5** Tabs: one per page, named "Page N".
+- **R6** Package names: `@livedoc/board-scene` for the landing, `@livedoc/remarkable` for the parser.
