@@ -94,13 +94,9 @@ export function UploadList() {
     >
       <div className="flex items-center justify-between gap-2">
         {/* The outcome is announced once, as the title changes. */}
-        <h2
-          role="status"
-          aria-live="polite"
-          className="text-body text-slate-900 dark:text-slate-50"
-        >
-          {title}
-        </h2>
+        <div role="status" aria-live="polite">
+          <h2 className="text-body text-slate-900 dark:text-slate-50">{title}</h2>
+        </div>
         <div className="flex items-center gap-1">
           {failures && settled && queue.entries.filter((e) => e.state === 'failed').length > 1 ? (
             <button
