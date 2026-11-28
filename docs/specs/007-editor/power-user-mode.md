@@ -24,6 +24,7 @@ Switching the mode **on** writes these values, once:
 | Workshop tour        | `workshopTourSeen`   | seen  |
 | Sketch tour          | `drawTourSeen`       | seen  |
 | Forms tour           | `formTourSeen`       | seen  |
+| Spreadsheet tour     | `spreadsheetTourSeen` | seen |
 | Avatar tour          | `avatarTourSeen`     | seen  |
 | Pages tour           | `pagesTourSeen`      | seen  |
 | Element tours        | `elementToursSeen`   | seen  |

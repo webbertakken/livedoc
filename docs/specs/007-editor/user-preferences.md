@@ -277,6 +277,9 @@ type UserPreferences = {
   // The Forms tour's record (docs/specs/030-forms/forms.md "The Forms tour"), written when a run ends; it feeds the
   // Settings row only. Show Me Around in the form's cog panel reruns it. Missing / undefined === not seen.
   formTourSeen?: boolean;
+  // The Spreadsheet tour's record (docs/specs/029-sheets/spreadsheet-tour.md), written when a run ends; it feeds the
+  // Settings row only. Missing / undefined === not seen.
+  spreadsheetTourSeen?: boolean;
   // The Avatar tour's taken record (docs/specs/008-canvas/avatar-tour.md), as `drawTourSeen`.
   // Surfaced in Settings as Tours › "Avatar Tour" (inverted). Missing / undefined === not seen.
   avatarTourSeen?: boolean;
@@ -797,7 +800,7 @@ and the dialog stays as the one complete, browsable index of them.
 
   **Tours** is a category of its own: one switch per guided tour, **Diagram
   Tour**, **Plan Tours** (over **Boards Tour**, **Sheets Tour** and **Dashboards Tour**), **Workshop Tour**,
-  **Sketch Tour**, **Forms Tour**, **Avatar Tour** and **Pages Tours** (over **Slides Tour**, **Infographic Tour**,
+  **Sketch Tour**, **Forms Tour**, **Spreadsheets Tour**, **Avatar Tour** and **Pages Tours** (over **Slides Tour**, **Infographic Tour**,
   **Article Tour** and **Logo Tour**), each with a line saying where it is on offer and a **Learn more**
   to its article, under one **Offer Again** section note: switch one back on
   and close Settings to take it again, straight away if it is on offer where you
@@ -830,7 +833,8 @@ and the dialog stays as the one complete, browsable index of them.
   became untaken while it was open and the tour is on offer ([Plan tour](../026-plan/plan-tour.md)). **Workshop
   Tour** works the same way against
   `workshopTourSeen` ([Workshop tour](../012-collaboration/workshop-tour.md)), **Sketch Tour** against
-  `drawTourSeen` ([Sketch tour](../023-draw-mode/draw-tour.md)), **Forms Tour** against `formTourSeen` ([Forms](../030-forms/forms.md) "The Forms tour"), **Avatar Tour** against `avatarTourSeen`
+  `drawTourSeen` ([Sketch tour](../023-draw-mode/draw-tour.md)), **Forms Tour** against `formTourSeen` ([Forms](../030-forms/forms.md) "The Forms tour"), **Spreadsheets Tour**
+  against `spreadsheetTourSeen` ([Spreadsheet tour](../029-sheets/spreadsheet-tour.md)), **Avatar Tour** against `avatarTourSeen`
   ([Avatar tour](../008-canvas/avatar-tour.md)), and the Pages tour is built as the Plan tour's
   rows are ([Pages tour](pages-tour.md)): **Pages Tours** over one row per page kind (**Slides Tour**,
   **Infographic Tour**, **Article Tour**, **Logo Tour**); `pagesTourKinds` lists the kinds taken. Closing the dialog

@@ -358,6 +358,20 @@ const FORM_TOUR_STEP_SOURCE: string[] = [
         .join('')}`,
   );
 
+// The Spreadsheet tour's steps, as spreadsheetTourStepTelemetryType makes them (apps/live spreadsheet-tour-steps.ts,
+// docs/specs/029-sheets/spreadsheet-tour.md). Its steps sit in one list, so their ids sit four spaces in.
+const SPREADSHEET_TOUR_STEP_SOURCE: string[] = [
+  ...read('live/components/tour/spreadsheet-tour-steps.ts').matchAll(/^ {4}id: '([a-z-]+)',/gm),
+]
+  .map((m) => m[1]!)
+  .map(
+    (id) =>
+      `SpreadsheetTourStep${id
+        .split('-')
+        .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
+        .join('')}`,
+  );
+
 // The Avatar tour's steps, as avatarTourStepTelemetryType makes them (apps/live avatar-tour-steps.ts,
 // docs/specs/008-canvas/avatar-tour.md). The welcome card sends no step view.
 const AVATAR_TOUR_STEP_SOURCE: string[] = [
@@ -947,6 +961,9 @@ export const COMPUTED_EMITTERS: Record<string, ComputedValues> = {
   },
   'apps/live/components/tour/DrawTourHost.tsx UI·View': { values: DRAW_TOUR_STEP_SOURCE },
   'apps/live/components/tour/FormTourHost.tsx UI·View': { values: FORM_TOUR_STEP_SOURCE },
+  'apps/live/components/tour/SpreadsheetTourHost.tsx UI·View': {
+    values: SPREADSHEET_TOUR_STEP_SOURCE,
+  },
   'apps/live/components/tour/ElementTourHost.tsx UI·View': { values: ELEMENT_TOUR_STEP_SOURCE },
   'apps/live/components/tour/ElementTourHost.tsx UI·Started': { values: ELEMENT_TOUR_TOKENS },
   'apps/live/components/tour/ElementTourHost.tsx UI·Ended': {

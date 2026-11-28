@@ -228,6 +228,8 @@ export function SpreadsheetTitleRow({
         chrome={chrome}
         // The title row's comment history opens the Comments panel (review.md "In the grid").
         commentHistoryItem={SPREADSHEET_COMMENTS_PANEL.item}
+        // Start Spreadsheets Tour (spreadsheet-tour.md, D516).
+        tourOffer
         tabId={tabId}
         toolbar={SPREADSHEET_TOOLBAR}
         fontSize={fontSize}

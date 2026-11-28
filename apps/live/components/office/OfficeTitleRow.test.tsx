@@ -11,6 +11,7 @@ import type { OfficeChrome } from './office-chrome';
 import type { OfficeSaveStatus } from './office-save-status';
 import { OfficeTitleRow } from './OfficeTitleRow';
 import type { OfficeProposals } from '@/lib/office/office-mode';
+import { publishTourOffer, resetTourOffersForTests } from '@/components/tour/tour-offer';
 
 vi.mock('@/lib/telemetry', () => ({ track: vi.fn() }));
 vi.mock('@/components/chrome/AuthControls', () => ({
@@ -85,8 +86,10 @@ function Row({
   onFollow,
   actions = {},
   commentHistoryItem,
+  tourOffer = false,
   proposals = null,
 }: {
+  tourOffer?: boolean;
   chrome: OfficeChrome | null;
   proposals?: OfficeProposals | null;
   level?: AccessLevel;
@@ -106,6 +109,7 @@ function Row({
         level={level}
         actions={actions}
         commentHistoryItem={commentHistoryItem}
+        tourOffer={tourOffer}
         shortcuts={TEXT_DOCUMENT_SHORTCUTS}
         keyScope={root}
         telemetryKind="TextDocument"
@@ -256,6 +260,24 @@ describe('OfficeTitleRow, the document parts', () => {
     expect(
       screen.getByRole('button', { name: 'Open comment history' }).getAttribute('aria-pressed'),
     ).toBe('true');
+  });
+
+  // docs/specs/029-sheets/spreadsheet-tour.md "Where it appears", D516: a kind with a tour of its own leads its actions
+  // with the Start Tour button, drawn only while a tour is on offer.
+  it("leads a touring kind's actions with the Start Tour button while a tour is on offer", () => {
+    const start = vi.fn();
+    act(() => publishTourOffer('spreadsheet', { id: 'spreadsheet', name: 'Spreadsheets', rank: 1, start }));
+    try {
+      const { rerender } = render(<Row chrome={chromeOf()} />);
+      expect(screen.queryByRole('button', { name: 'Start Spreadsheets Tour' })).toBeNull();
+      rerender(<Row chrome={chromeOf()} tourOffer />);
+      fireEvent.click(screen.getByRole('button', { name: 'Start Spreadsheets Tour' }));
+      expect(start).toHaveBeenCalledOnce();
+      act(() => publishTourOffer('spreadsheet', null));
+      expect(screen.queryByRole('button', { name: 'Start Spreadsheets Tour' })).toBeNull();
+    } finally {
+      resetTourOffersForTests();
+    }
   });
 
   it('draws no Comment history where nothing opens the panel', () => {

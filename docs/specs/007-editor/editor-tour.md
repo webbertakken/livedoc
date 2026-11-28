@@ -22,8 +22,8 @@ proved the better introduction.
 ## Where it appears
 
 - **The actions group's Start Tour button is the one way in.** Every tour (this one, the mode tours, the element
-  tours, the avatar, Plan, Forms, Pages and Dashboards tours) is started from one button in the editor's actions
-  group, top right ([Toolbar layout](toolbar-layout.md#the-top-line)): a contained chip with a play glyph in a small accent disc, reading **Start
+  tours, the avatar, Plan, Forms, Pages, Dashboards and spreadsheet tours) is started from one button in the editor's
+  actions group, top right (in a spreadsheet, its title row: [Spreadsheet tour](../029-sheets/spreadsheet-tour.md)) ([Toolbar layout](toolbar-layout.md#the-top-line)): a contained chip with a play glyph in a small accent disc, reading **Start
   Structured Tour** (`TourOfferButton`, `apps/live/components/tour`). It is as tall as its neighbours and set in their
   type, its hover runs at `duration-micro`, it has a visible focus ring, and it has light and dark looks. On a phone
   (below `sm`), and wherever its neighbours drop their words, it shows the glyph alone and keeps **Start Structured
@@ -37,11 +37,11 @@ proved the better introduction.
 - **Which tour it offers.** Each tour's host publishes its tour while the person could take it (`useOfferTour`,
   `tour-offer.ts`), and the button offers the most specific one (`TOUR_OFFER_RANK`): the selected element's own
   tour first, then a tool in hand or a surface on the tab (the Avatar tour, the Dashboards tour, a card type's
-  tour), then the tab's mode or control (Structured, Sketch, Pages, the Workshop control, Plan, Forms). Between two of the same rank, the one
+  tour), then the tab's mode or control (Structured, Sketch, Pages, the Workshop control, Plan, Forms, a spreadsheet). Between two of the same rank, the one
   published last wins. With no tour on offer the button is not drawn.
 - **Who sees it.** The button shows only what a host offers to the person in front of it, so it follows each
-  tour's own gating: a tour that needs an **Editor** (this one, the Sketch, Workshop, Avatar, Pages, Plan, Forms
-  and element tours) is never on offer to a **Participant** or a **Viewer**, in a read-only document, in an embed
+  tour's own gating: a tour that needs an **Editor** (this one, the Sketch, Workshop, Avatar, Pages, Plan, Forms,
+  spreadsheet and element tours) is never on offer to a **Participant** or a **Viewer**, in a read-only document, in an embed
   or on a locked tab. With nothing on offer to them, they see no button.
 - **Only in Structured mode.** This tour is on offer, and runs, only while the open tab is in Structured mode, to an
   Editor, once the editor is ready: hydrated, no welcome overlay, no start on screen ([Template

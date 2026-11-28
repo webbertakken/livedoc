@@ -97,7 +97,9 @@ reports. What each part is, its copy and who sees it:
   workspace frame, "Back"; in a frame with document scope, "Back to the Explorer (opens in a new tab)"), hover card,
   targets and logo assembly; only its hit area takes the title row's height and hover fill, a pill 40 px tall.
 - Left to right: Back, then the name line (name, format pill, star, move, save status) over the menu bar; on the
-  right, the kind's actions, Settings, Share or Make a copy, presence, the account.
+  right, the kind's actions, Settings, Share or Make a copy, presence, the account. A kind with a tour of its own
+  leads its actions with the Start Tour button, glyph only, drawn while a tour is on offer
+  ([Spreadsheet tour](../029-sheets/spreadsheet-tour.md)).
 - The name field is an `input` sized to its text, never wider than the room the right side leaves; the right side
   never shrinks, the name shortens with an ellipsis while not focused.
 - Every icon control is a 32 px round button (44 px on touch) with its name as tooltip and accessible name.

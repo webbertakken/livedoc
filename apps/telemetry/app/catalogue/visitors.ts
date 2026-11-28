@@ -9,6 +9,7 @@ import {
   WORKSHOP_TOUR_OFFERED,
   DRAW_TOUR_OFFERED,
   FORM_TOUR_OFFERED,
+  SPREADSHEET_TOUR_OFFERED,
   AVATAR_TOUR_OFFERED,
   PAGES_TOUR_OFFERED,
   ELEMENT_TOURS_OFFERED,
@@ -447,6 +448,53 @@ export const FORM_TOUR: MetricStack = {
   headline: FORM_TOURS_STARTED,
 };
 
+// The Spreadsheet tour (docs/specs/029-sheets/spreadsheet-tour.md): its own funnel, beside the Forms tour's.
+export const SPREADSHEET_TOURS_STARTED = chart(
+  'UI',
+  'Started',
+  'Spreadsheets Tours Started',
+  'The Spreadsheet tour started.',
+  { types: ['SpreadsheetTour'] },
+);
+
+export const SPREADSHEET_TOUR_STEPS_VIEWED = chart(
+  'UI',
+  'View',
+  'Spreadsheets Tour Steps Viewed',
+  'A step of the Spreadsheet tour shown.',
+  { typeIn: (t) => (t ?? '').startsWith('SpreadsheetTourStep') },
+);
+
+export const SPREADSHEET_TOURS_COMPLETED = chart(
+  'UI',
+  'Ended',
+  'Spreadsheets Tours Completed',
+  'The Spreadsheet tour run to its last step.',
+  { types: ['SpreadsheetTourCompleted'] },
+);
+
+export const SPREADSHEET_TOURS_SKIPPED = chart(
+  'UI',
+  'Ended',
+  'Spreadsheets Tours Skipped',
+  'The Spreadsheet tour closed before its end.',
+  { types: ['SpreadsheetTourSkipped'], rising: 'neutral' },
+);
+
+export const SPREADSHEET_TOUR: MetricStack = {
+  stack: true,
+  title: 'Spreadsheets Tour',
+  blurb: 'In a spreadsheet: the Spreadsheet tour offered, stepped through, finished or skipped.',
+  members: [
+    SPREADSHEET_TOUR_OFFERED,
+    SPREADSHEET_TOURS_STARTED,
+    SPREADSHEET_TOUR_STEPS_VIEWED,
+    SPREADSHEET_TOURS_COMPLETED,
+    SPREADSHEET_TOURS_SKIPPED,
+  ],
+  headline: SPREADSHEET_TOURS_STARTED,
+};
+
 // The Avatar tour (docs/specs/008-canvas/avatar-tour.md): its own funnel, beside the Draw tour's.
 export const AVATAR_TOUR_DECLINED = chart(
   'UI',
@@ -709,6 +757,7 @@ export const ONBOARDING_TOURS: MetricStack = {
     WORKSHOP_TOURS_STARTED,
     DRAW_TOURS_STARTED,
     FORM_TOURS_STARTED,
+    SPREADSHEET_TOURS_STARTED,
     AVATAR_TOURS_STARTED,
     PAGES_TOURS_STARTED,
     ELEMENT_TOURS_STARTED,

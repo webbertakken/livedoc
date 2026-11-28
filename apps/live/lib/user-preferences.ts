@@ -222,6 +222,9 @@ export type UserPreferences = {
   // The Forms tour's seen-guard (docs/specs/030-forms/forms.md "The Forms tour"), as `drawTourSeen`; Show Me in the
   // form's cog panel reruns it. Missing / undefined === not seen.
   formTourSeen?: boolean;
+  // The Spreadsheet tour's record (docs/specs/029-sheets/spreadsheet-tour.md), written when a run ends; it feeds
+  // Settings' Tours › "Spreadsheets Tour" row only. Missing / undefined === not seen.
+  spreadsheetTourSeen?: boolean;
   // The Avatar tour's seen-guard (docs/specs/008-canvas/avatar-tour.md), as `drawTourSeen`.
   // Surfaced in Settings as Tours › "Avatar Tour" (inverted). Missing / undefined === not seen.
   avatarTourSeen?: boolean;
