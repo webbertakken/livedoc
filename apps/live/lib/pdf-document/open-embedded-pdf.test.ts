@@ -19,7 +19,13 @@ beforeEach(() => vi.clearAllMocks());
 
 describe('opening an embedded PDF', () => {
   it('makes a new PDF document on LiveDoc for a PDF in its room, and opens it', async () => {
-    vi.mocked(openPdfFile).mockResolvedValue({ ok: true, documentId: 'D2', held: false, tabId: 'T2', bytes });
+    vi.mocked(openPdfFile).mockResolvedValue({
+      ok: true,
+      documentId: 'D2',
+      held: false,
+      tabId: 'T2',
+      bytes,
+    });
     expect(await openEmbeddedPdf('ada', 'room', { name: 'inner.pdf', bytes })).toBeNull();
     const [owner, file, folder, where] = vi.mocked(openPdfFile).mock.calls[0]!;
     expect([owner, file.name, file.size, folder, where]).toEqual([
@@ -36,7 +42,13 @@ describe('opening an embedded PDF', () => {
   });
 
   it('keeps it in this browser for a PDF there, and names one that gives no name', async () => {
-    vi.mocked(openPdfFile).mockResolvedValue({ ok: true, documentId: 'D3', held: false, tabId: 'T3', bytes });
+    vi.mocked(openPdfFile).mockResolvedValue({
+      ok: true,
+      documentId: 'D3',
+      held: false,
+      tabId: 'T3',
+      bytes,
+    });
     await openEmbeddedPdf('ada', 'this-browser', { name: '', bytes });
     const [, file, , where] = vi.mocked(openPdfFile).mock.calls[0]!;
     expect([file.name, where]).toEqual(['Embedded file.pdf', 'browser']);

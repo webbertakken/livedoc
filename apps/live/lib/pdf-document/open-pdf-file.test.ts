@@ -72,7 +72,9 @@ describe('openPdfFile', () => {
   // docs/specs/013-workspace/explorer-file-drop.md "The upload list": steps where a file goes in one request.
   it('tells its progress in steps, and answers the tab and bytes a preview is drawn from', async () => {
     const shares: number[] = [];
-    const opened = await openPdfFile('ada', file(PDF), 'folder-1', 'livedoc', (s) => shares.push(s));
+    const opened = await openPdfFile('ada', file(PDF), 'folder-1', 'livedoc', (s) =>
+      shares.push(s),
+    );
     expect(shares).toEqual([0.15, 0.85, 0.95]);
     const created = api.apiCreateDocument.mock.calls[0]![1] as { tabs: { id: string }[] };
     expect(opened).toMatchObject({ ok: true, tabId: created.tabs[0]!.id, bytes: PDF });
@@ -271,7 +273,13 @@ describe('openDroppedPdfs', () => {
   const opener =
     (answers: Record<string, 'ok' | 'not_a_pdf' | 'file_too_large'>) => async (f: File) =>
       answers[f.name] === 'ok'
-        ? ({ ok: true, documentId: `doc-${f.name}`, held: false, tabId: `tab-${f.name}`, bytes: new Uint8Array() } as const)
+        ? ({
+            ok: true,
+            documentId: `doc-${f.name}`,
+            held: false,
+            tabId: `tab-${f.name}`,
+            bytes: new Uint8Array(),
+          } as const)
         : ({ ok: false, refusal: answers[f.name] as 'not_a_pdf' } as const);
   const named = (name: string) => ({ name }) as File;
 
