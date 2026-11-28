@@ -101,10 +101,15 @@ function sheetMakers(file: SourceFile, path: string): string[] {
   return out;
 }
 
+// Parsed once, here at collection time: parsing the editor's sources inside the test spent its timeout on a busy CI
+// runner (dark-palette.test.ts does the same).
+const PATHS = ROOTS.flatMap((root) => sourceFiles(join(REPO, root)));
+const PARSED = parseSourceFiles(PATHS);
+
 describe('Plan makes no Sheet tabs', () => {
   it('finds no Sheet element or Sheet tab made outside a spreadsheet’s code', () => {
-    const paths = ROOTS.flatMap((root) => sourceFiles(join(REPO, root)));
-    const files = parseSourceFiles(paths);
+    const paths = PATHS;
+    const files = PARSED;
     const found: Record<string, string[]> = {};
     files.forEach((file, i) => {
       const path = relative(REPO, paths[i]!);
