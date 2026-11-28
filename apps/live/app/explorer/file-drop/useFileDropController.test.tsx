@@ -58,6 +58,7 @@ const entries = (h: ReturnType<typeof setUp>['hook']) =>
 
 beforeEach(() => vi.spyOn(console, 'info').mockImplementation(() => {}));
 afterEach(() => {
+  vi.useRealTimers();
   auth.offered = false;
   vi.restoreAllMocks();
 });
@@ -135,8 +136,8 @@ describe('useFileDropController', () => {
     await waitFor(() => expect(pending).toHaveLength(3));
   });
 
-  it('closes the list, keeping no file', async () => {
-    const { hook, pending } = setUp();
+  it('closes the list, keeping no file, and sends nothing after', async () => {
+    const { hook, pending, deps, refresh } = setUp();
     act(() => {
       hook.result.current.drop([pdf('a.pdf')], {}, 'pane');
     });
@@ -145,6 +146,9 @@ describe('useFileDropController', () => {
     await waitFor(() => expect(hook.result.current.arrivals).not.toBeNull());
     act(() => hook.result.current.close());
     expect(hook.result.current.queue.entries).toEqual([]);
+    hook.rerender({ ...deps, ownerId: 'someone-else' });
+    expect(pending).toHaveLength(1);
+    expect(refresh).toHaveBeenCalledTimes(1);
   });
 
   it('keeps a guest where sign-in is offered in this browser for a drop on the root', async () => {
@@ -178,23 +182,19 @@ describe('useFileDropController', () => {
     act(() => {
       hook.result.current.drop([pdf('a.pdf')], {}, 'pane');
     });
-    expect(entries(hook)).toEqual(['a.pdf:waiting']);
+    await waitFor(() => expect(entries(hook)).toEqual(['a.pdf:waiting']));
     hook.rerender({ ...deps, ownerId: 'ada' });
     await waitFor(() => expect(pending).toHaveLength(1));
   });
 
-  it('says why files could not go when nobody becomes known in time', () => {
-    vi.useFakeTimers();
-    const { hook } = setUp({ ownerId: null });
+  it('says why files could not go when nobody becomes known in time', async () => {
+    const { hook } = setUp({ ownerId: null, ownerWaitMs: 20 });
     act(() => {
       hook.result.current.drop([pdf('a.pdf')], {}, 'pane');
     });
-    act(() => {
-      vi.advanceTimersByTime(FILE_DROP_OWNER_WAIT_MS);
-    });
-    expect(entries(hook)).toEqual(['a.pdf:failed']);
+    await waitFor(() => expect(entries(hook)).toEqual(['a.pdf:failed']));
     expect(hook.result.current.queue.entries[0]!.reason).toBe(FILE_DROP_NOT_READY);
-    vi.useRealTimers();
+    expect(FILE_DROP_OWNER_WAIT_MS).toBe(10_000);
   });
 
   it('starts no further file once nobody is here', async () => {
@@ -217,19 +217,16 @@ describe('useFileDropController', () => {
     await waitFor(() => expect(pending).toHaveLength(1));
     await act(async () => pending[0]!.resolve({ ok: false, reason: 'x' }));
     await waitFor(() => expect(entries(hook)).toEqual(['a.pdf:failed']));
-    vi.useFakeTimers();
-    hook.rerender({ ...deps, ownerId: null });
+    hook.rerender({ ...deps, ownerId: null, ownerWaitMs: 20 });
     act(() => {
       hook.result.current.drop([pdf('b.pdf')], {}, 'pane');
     });
-    act(() => {
-      vi.advanceTimersByTime(FILE_DROP_OWNER_WAIT_MS);
-    });
-    expect(hook.result.current.queue.entries.map((e) => e.reason)).toEqual([
-      'x',
-      FILE_DROP_NOT_READY,
-    ]);
-    vi.useRealTimers();
+    await waitFor(() =>
+      expect(hook.result.current.queue.entries.map((e) => e.reason)).toEqual([
+        'x',
+        FILE_DROP_NOT_READY,
+      ]),
+    );
   });
 
   it('loads the openers with the first drop when none is handed in', async () => {
