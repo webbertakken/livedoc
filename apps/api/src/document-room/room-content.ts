@@ -10,7 +10,7 @@ import { tabBodiesInOrder } from '../db/tabs';
 import {
   countPagesMigration,
   PAGES_DRY_TABS_MAX,
-  type PagesMigrationPlan,
+  type PagesRoomPlan,
 } from '../pages-migration/pages-migration-count';
 import { markBorn, moveIntoRoom, storedMove, type MoveOutcome } from './content-move';
 import { DocumentDb } from './document-db';
@@ -164,13 +164,13 @@ export class RoomContent {
 
   // What the Pages migration would do to the document (docs/specs/034-text-documents/migration.md "Running it"),
   // counted from its tabs through the same read-only view: the room's storage left as it was.
-  async pagesMigrationDry(documentId: string): Promise<PagesMigrationPlan> {
+  async pagesMigrationDry(documentId: string): Promise<PagesRoomPlan> {
     const { env, tables } = this.readOnly(documentId);
     const tabs =
       tables.has('tabs') && tables.has('document_tabs')
         ? await tabBodiesInOrder(env, documentId, 0, PAGES_DRY_TABS_MAX)
         : [];
-    return countPagesMigration(tabs);
+    return { ...countPagesMigration(tabs), room: this.state.id.toString() };
   }
 
   // The room's content as a read that writes nothing: no schema step, no move, no handover, no write noted. A room whose

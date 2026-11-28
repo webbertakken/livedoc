@@ -55,6 +55,12 @@ export type PagesMigrationPlan = {
   readonly counts: PagesMigrationCounts;
 };
 
+/**
+ * A room's answer: the plan, and the room's own Durable Object id, so the operator can read that room's writes in its
+ * sweep minute apart from every other room's in Cloudflare's analytics.
+ */
+export type PagesRoomPlan = PagesMigrationPlan & { readonly room: string };
+
 export const NO_PAGES_COUNTS: PagesMigrationCounts = {
   tabsWithPages: 0,
   tabsOpeningInPages: 0,

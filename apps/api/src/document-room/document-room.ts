@@ -86,7 +86,7 @@ import type { BugReportFileOutcome } from '../bug-reports/room-file';
 import type { SheetRowOutcome } from '../forms/sheet-response';
 import type { SpreadsheetFormAsk, SpreadsheetFormRow } from '../forms/spreadsheet-response';
 import type { ContentSummary } from '../db/content-summary';
-import type { PagesMigrationPlan } from '../pages-migration/pages-migration-count';
+import type { PagesRoomPlan } from '../pages-migration/pages-migration-count';
 import type { DocumentCopy, DocumentOutline } from './document-content';
 import type { CreateOutcome, DocumentSeed } from './document-create';
 import type { RouteIdentity } from './document-route';
@@ -1572,7 +1572,7 @@ export class DocumentRoom extends DurableObject<Env | undefined> {
 
   // The Pages migration's dry run (docs/specs/034-text-documents/migration.md "Running it"): counts, read as the
   // summaries' refresh reads, never through `rpc`.
-  async pagesMigrationDry(documentId: string): Promise<PagesMigrationPlan> {
+  async pagesMigrationDry(documentId: string): Promise<PagesRoomPlan> {
     return this.content.pagesMigrationDry(documentId);
   }
 
