@@ -75,8 +75,6 @@ function memoOf(wb: Workbook, sheetId: string): SheetMemo {
 type LayoutFacts = {
   // Every position a merge covers, its top-left included, as `r * cols + c`.
   merged: ReadonlySet<number>;
-  // The columns a card table lists: each keeps the dropdown's room.
-  tableCols: ReadonlySet<string>;
   // The filter's header row and the columns it spans, as positions.
   filterHead: { r: number; c1: number; c2: number } | null;
   // The format rules whose style is bold: a cell one covers is measured bold, met or not.
@@ -95,12 +93,9 @@ function factsOf(layout: SheetLayout): LayoutFacts {
     if (!p) continue;
     for (let r = p.r1; r <= p.r2; r++) for (let c = p.c1; c <= p.c2; c++) merged.add(r * span + c);
   }
-  const tableCols = new Set<string>();
-  for (const table of layout.cardTables ?? []) for (const col of table.cols) tableCols.add(col.c);
   const f = layout.filter ? posRangeOf(layout, layout.filter) : null;
   facts = {
     merged,
-    tableCols,
     filterHead: f ? { r: f.r1, c1: f.c1, c2: f.c2 } : null,
     boldRules: (layout.formatRules ?? []).filter((rule) => rule.style?.b),
   };
@@ -115,7 +110,7 @@ type Place = { layout: SheetLayout; facts: LayoutFacts; r: number; c: number; wi
 function textRoom({ layout, facts, r, c, width }: Place): number {
   const rule = hasValidation(layout) ? validationRuleAt(layout, r, c) : null;
   const arrow = (rule?.is === 'list' || rule?.is === 'range') && rule.show === 'arrow';
-  const dropdown = arrow || facts.tableCols.has(layout.cols[c]!) ? DROPDOWN_ROOM_PX : 0;
+  const dropdown = arrow ? DROPDOWN_ROOM_PX : 0;
   const head = facts.filterHead;
   const filter = head && head.r === r && c >= head.c1 && c <= head.c2 ? FILTER_ROOM_PX : 0;
   return width - CELL_PAD_PX * 2 - Math.max(dropdown, filter);

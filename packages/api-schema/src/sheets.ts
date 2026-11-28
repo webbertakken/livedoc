@@ -51,7 +51,7 @@ export type SheetCreateRequest = {
 
 // One write. `wid` is the client's id for it, echoed on the room op so the writer knows its own; `undo` marks an
 // undo or redo (never refused for a title its own undo puts back).
-// `unchecked`: an import, a card table's sync or a template's start, stored as it is (data-validation.md "Where values
+// `unchecked`: an import or a template's start, stored as it is (data-validation.md "Where values
 // are checked"); like `undo`, it skips only the validation rules' check.
 export type SheetWriteRequest = {
   write: SheetWrite;

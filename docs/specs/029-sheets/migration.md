@@ -25,7 +25,8 @@ so no stored sheet is ever left behind.
   freeze, sizes and comments carry over unchanged in meaning; charts anchored in a Sheet become charts of
   the workbook at the same place.
 - A card table's rows stay as the plain cells they last showed; only its links, drafts and Controls column are
-  dropped, and a sheet set up from Plan cards becomes an ordinary sheet (C6 and S3, ruled 2026-11-18). Nothing a person typed is lost; a draft row's typed values stay in its cells.
+  dropped (a Controls column no longer on the sheet is skipped: no write has kept a stored table in step since card
+  tables went), and a sheet set up from Plan cards becomes an ordinary sheet (C6 and S3, ruled 2026-11-18). Nothing a person typed is lost; a draft row's typed values stay in its cells.
 - A Sheet tab's first Sheet keeps its tab and name; a sheet's name that breaks the sheet name's rules, or is taken,
   is fitted to them (`SheetName.fit`), and a second Sheet of the same sheet (a paste) moves nothing more (default).
 - A sheet no Sheet element shows only waits to expire, and is left; a Sheet tab with no Sheet goes (default).

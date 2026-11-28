@@ -312,8 +312,7 @@ function builtInValue(key: string, value: unknown, naming: FieldNaming): Named<{
   return { ok: true, value };
 }
 
-// A built-in field's value held to the rules the server holds it to (validateFields), so a card table row or an
-// agent's change is refused here, naming the field and what it takes, rather than as a bare `field_value_invalid`
+// A built-in field's value held to the rules the server holds it to (validateFields), so an agent's change is refused here, naming the field and what it takes, rather than as a bare `field_value_invalid`
 // from the api (the production Error·Api·Http400.ItemChange.FieldValueInvalid). A number given as text ("5") is
 // read as the number.
 function checkedBuiltIn(key: string, value: unknown): Named<{ value: unknown }> {

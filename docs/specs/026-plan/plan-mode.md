@@ -102,9 +102,7 @@ Plan must cost nothing to a document that does not use it:
     - **Boards** ("Columns of cards for the work to move through."): every board type in `PLAN_BOARD_TILES`' order,
       Blank first, All Cards last, the Archive board left out.
     - **Spreadsheets** ("Cells, formulas and charts, beside your boards."): **Empty Sheet** ("A blank grid, ready to
-      type into.": a blank grid at once, with no Setup Sheet), **Card Table** ("Your cards of a type as rows, linked
-      both ways. Pick which next.", only while the document has cards; Setup Sheet opens on its Cards step, Plan Cards
-      chosen, to filter by Card Type), then every [sheet template](../029-sheets/sheet.md#sheet-templates) in the
+      type into.": a blank grid at once, with no Setup Sheet), then every [sheet template](../029-sheets/sheet.md#sheet-templates) in the
       catalogue's order (Budget, Tracker, Timesheet, Contacts, Invoice, Expense Report, Sales Pipeline, Inventory,
       Guest List, Grade Book, Habit Tracker, Loan Calculator), each with its line and a picture of how it looks (its
       title and header in its accent, banded rows, its total, summary and chart), each with its own search words

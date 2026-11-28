@@ -5,13 +5,12 @@
 // Takes input in Plan mode only (a Sheet goes only on a tab in Plan; sheet.md "Only in Plan").
 // Maximises as a board does: one stable tree inside MaximisableSlot, so nothing is lost either way. Loaded as its
 // own chunk, with the engine, only when a Sheet is drawn.
-import { useCardTableSync, type CardTablePush } from './useCardTableSync';
 import { SheetSetup } from './SheetSetup';
 import { usePublishSheetSettings } from './sheet-settings-registry';
 import { placeSheetChart, sheetChartsRemoval } from './sheet-charts';
 import { OPEN_TAB_TO_CHART, useSheetCharts } from './sheet-charts-context';
 import { Button } from '@livedoc/ui';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { fontIdOfStack, type ShapeElement } from '@livedoc/document';
 import { useCanvasSurface } from '@/components/canvas/CanvasSurfaceContext';
 import { usePlan } from '@/components/plan/PlanContext';
@@ -178,11 +177,6 @@ function SheetWorkspace({
     () => ({ elementId: element.id, threads: element.cellComments }),
     [element.id, element.cellComments],
   );
-  // Card tables push this person's writes to the cards (useCardTableSync sets it).
-  const cardPush = useRef<CardTablePush | null>(null);
-  const setCardPush = useCallback((push: CardTablePush | null) => {
-    cardPush.current = push;
-  }, []);
   const c = useSheetControllerState({
     store: model.store,
     sheet: model.sheet!,
@@ -207,14 +201,12 @@ function SheetWorkspace({
     },
     chartsRemoval: () =>
       charts?.editable ? sheetChartsRemoval(bridge, charts.elements, model.sheet!.id) : null,
-    onWrote: (before, write) => cardPush.current?.(before, write),
   });
   return (
     <SheetControllerProvider value={c}>
       {/* The element's cell threads, for the grid's markers (sheet.md "Cell comments"). */}
       <SheetCellThreadsProvider value={cellThreads}>
         <SheetParts
-          setCardPush={setCardPush}
           element={element}
           canEdit={canEdit}
           interactive={interactive}
@@ -226,13 +218,11 @@ function SheetWorkspace({
 }
 
 function SheetParts({
-  setCardPush,
   element,
   canEdit,
   interactive,
   fontFamily,
 }: {
-  setCardPush: (push: CardTablePush | null) => void;
   element: ShapeElement;
   canEdit: boolean;
   interactive: boolean;
@@ -242,7 +232,6 @@ function SheetParts({
   const actions = useSheetActions();
   const input = useFormulaInput(actions);
   const c = useSheetController();
-  useCardTableSync(c, setCardPush);
   // A Sheet filling the view (its tab, or maximised) takes the focus when nothing else holds it, so typing goes into
   // its active cell at once: an Empty Sheet is "a blank grid, ready to type into" (docs/specs/029-sheets/sheet.md "Keyboard").
   const { focusGrid, maximised } = c;

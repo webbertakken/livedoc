@@ -396,14 +396,6 @@ function inverseLayout(before: SheetLayout, ch: LayoutChange, now: SheetLayout):
         { k: 'name', name: was?.name ?? ch.name, range: was ? idRangeOf(was) : null },
       ];
     }
-    case 'cardTable':
-      return [
-        {
-          k: 'cardTable',
-          id: ch.id,
-          table: before.cardTables?.find((t) => t.id === ch.id) ?? null,
-        },
-      ];
     case 'options':
       return [
         {

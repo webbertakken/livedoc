@@ -243,7 +243,8 @@ export type SheetLayout = {
   // (docs/specs/029-sheets/spreadsheet.md "Sheets in the sheet bar", D177).
   tabColour?: string;
   hidden?: true;
-  // Card tables (sheet.md "Card tables"): ranges of rows that are Plan cards, kept in step both ways.
+  // Card tables a sheet held before they went (sheet.md "Card tables"): stored only, read by the migration, which
+  // drops them; no write sets or changes one.
   cardTables?: CardTable[];
   // Named ranges (docs/specs/029-sheets/sheet.md "Named ranges"): each a name and the cells it covers, by id.
   names?: RangeName[];
@@ -260,20 +261,20 @@ export type SheetLayout = {
   objects?: SheetObject[];
 };
 
-// A card table: its header row, each column's card field (as the header named it), which row is which card (row
-// id to item id), and the card type new rows take.
 // A named range: its name as given (looked up case aside) and its cells, as a merge's, by row and column ids.
 export type RangeName = { name: string } & IdRange;
 
+// A stored card table: its header row, each column's card field (as the header named it), which row was which card
+// (row id to item id), and the card type new rows took.
 export type CardTable = {
   id: string;
   head: string;
   cols: { c: string; field: string }[];
   rows: Record<string, string>;
   type: string;
-  // Rows edited and not yet saved to their cards (Save or Cancel on the row): cards leave them alone meanwhile.
+  // Rows edited and not yet saved to their cards.
   drafts?: string[];
-  // The column, just past the table's, whose cells hold a draft row's Save and Cancel.
+  // The column, just past the table's, that held a draft row's Save and Cancel.
   controls?: string;
 };
 

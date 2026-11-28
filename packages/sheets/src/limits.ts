@@ -64,14 +64,12 @@ export const ROW_HEIGHT_MIN = 18;
 export const AXIS_SIZE_MAX = 2_000;
 // How deep groups of rows or columns nest (grid-and-editing.md "Groups and the outline", D159): XLSX's most.
 export const OUTLINE_DEPTH_MAX = 7;
-// Card tables (sheet.md "Card tables"): how many a sheet holds, and how many rows each links.
+// A stored card table's shape (sheet.md "Card tables"): how many a sheet held, and how many rows each linked.
 export const CARD_TABLES_MAX = 8;
+export const CARD_TABLE_ROWS_MAX = 2_000;
 // Named ranges (docs/specs/029-sheets/sheet.md "Named ranges"): a name's length and how many a sheet holds.
 export const RANGE_NAME_MAX = 60;
 export const RANGE_NAMES_MAX = 100;
-export const CARD_TABLE_ROWS_MAX = 2_000;
-// A card table's Controls column's width (Save and Cancel, two 24 px buttons).
-export const CARD_CONTROLS_COL_PX = 72;
 
 // Decimals a number format may show.
 export const DECIMALS_MAX = 10;

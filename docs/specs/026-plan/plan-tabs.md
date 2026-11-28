@@ -68,7 +68,7 @@ A Board tab and its board, and a Sheet tab and its sheet, share **one name**:
 
 - **Made**: a tab still on its default name ("Tab 2", `isDefaultTabName`) takes the name of what fills it, as a
   default name names nothing. From Start Planning, a board is titled by its preset ("Bug Tracker") and a sheet by its
-  start (Card Table, a sheet template's name such as Budget or Invoice, else Sheet), and the tab takes that title. A one-tab Board or Sheet template
+  start (a sheet template's name such as Budget or Invoice, else Sheet), and the tab takes that title. A one-tab Board or Sheet template
   picked on a start names the tab after its board's title, else the template's own ("Bug Tracker"); a template of
   several tabs names each, as ever. A tab with a name of its own keeps it, and gives it to the board or sheet.
 - **Tab renamed**: its board or sheet takes the name (in the same step for a board; a sheet's title is written to it,
@@ -305,7 +305,7 @@ in Plan, so one on a Sketch, Structured or Pages tab could never be worked there
 - **Slot content** (`content`):
   - A **Sheet** made for a slot (its new Sheet tab) goes straight to work, never through Setup Sheet: **Empty Sheet** a blank grid, a
     [sheet template](../029-sheets/sheet.md#sheet-templates) already set up from it (the Banded look, its header
-    frozen, no chart); only a Card Table still asks which cards.
+    frozen, no chart).
   - **Board** or **Sheet** (a dashboard made before new ones became tabs): a board or Sheet that is an element of the
     dashboard itself; the slot still draws it live and interactive at the slot's size, its cog holding the slot's
     Slot section, and Clear Slot removes it. Nothing makes one any more: a new board or Sheet is a tab (Filling a slot).

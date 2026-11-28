@@ -1258,7 +1258,8 @@ export const EXACT: Readonly<Record<string, string>> = {
   'Sheet|Created|GradeBook': 'Someone set up a new Sheet from the Grade Book template.',
   'Sheet|Created|HabitTracker': 'Someone set up a new Sheet from the Habit Tracker template.',
   'Sheet|Created|LoanCalculator': 'Someone set up a new Sheet from the Loan Calculator template.',
-  'Sheet|Created|Cards': 'Someone set up a new Sheet with their Plan cards as rows.',
+  'Sheet|Created|Cards':
+    'Someone set up a new Sheet with their Plan cards as rows, as a card table (until card tables went in November 2026).',
   'Sheet|Created|Csv':
     'Someone chose Import CSV in Setup Sheet (Imported · Csv counts the file actually read; the picker can be cancelled).',
   'Sheet|Created|Chart':

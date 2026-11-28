@@ -30,7 +30,7 @@ const CHIP_ARROW_PX = 16;
 const CHIP_TEXT_ROOM_PX = 24;
 // The gap between a multiple-selection cell's chips.
 const CHIP_GAP_PX = 4;
-// The room an arrow dropdown keeps at its cell's right (as a card table's column does).
+// The room an arrow dropdown keeps at its cell's right.
 export const RULE_ARROW_PX = 22;
 const INVALID_INK = '#dc2626';
 

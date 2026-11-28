@@ -16,7 +16,7 @@ import {
 } from '@livedoc/items';
 import { useCanvasSurface } from '@/components/canvas/CanvasSurfaceContext';
 import { planPalette, type PlanPalette } from '../plan-palette';
-import { BoardPreview, SHEET_TILES, SheetPreview } from '../PlanBoardPicker';
+import { BoardPreview, SheetPreview, sheetTile } from '../PlanBoardPicker';
 import { BOARD_WIDGET_INFO } from '@livedoc/plan-art';
 import { MetricPreview, NotePreview, VisualisationPreview } from './slot-previews';
 import {
@@ -135,14 +135,13 @@ function TilePicture({
       <BoardPreview preset={(item.preset ?? 'blank') as PlanBoardPresetId} palette={palette} />
     );
   if (item.kind === 'sheet') {
-    const tile = SHEET_TILES.find((t) => (t.start ?? undefined) === item.start) ?? SHEET_TILES[0]!;
-    return <SheetPreview palette={palette} tile={tile} />;
+    return <SheetPreview palette={palette} tile={sheetTile(item.start)} />;
   }
   if (item.kind === 'tab')
     return item.of === 'board' ? (
       <BoardPreview preset="kanban" palette={palette} />
     ) : item.of === 'sheet' ? (
-      <SheetPreview palette={palette} tile={SHEET_TILES[3] ?? SHEET_TILES[0]!} />
+      <SheetPreview palette={palette} tile={sheetTile('tracker')} />
     ) : (
       <DiagramPreview palette={palette} />
     );
@@ -161,7 +160,7 @@ function TilePicture({
     return <FormMetricPreview metric={item.metric} palette={palette} />;
   if (item.kind === 'sheet-chart') return <SheetChartPreview palette={palette} />;
   if (item.kind === 'spreadsheet')
-    return <SheetPreview palette={palette} tile={SHEET_TILES[3] ?? SHEET_TILES[0]!} />;
+    return <SheetPreview palette={palette} tile={sheetTile('tracker')} />;
   return <span aria-hidden>{label}</span>;
 }
 

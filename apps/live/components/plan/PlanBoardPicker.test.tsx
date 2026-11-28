@@ -62,7 +62,7 @@ describe('Start Planning', () => {
     expect(p.onPick).toHaveBeenCalledWith('bug-triage');
   });
 
-  it('places an Empty Sheet, or a start, from Spreadsheets; a Card Table only with cards', () => {
+  it('places an Empty Sheet, or a start, from Spreadsheets; never a Card Table', () => {
     const p = show();
     fireEvent.click(rail(/^Spreadsheets/));
     expect(screen.queryByRole('button', { name: /^Card Table/ })).toBeNull();
@@ -71,10 +71,9 @@ describe('Start Planning', () => {
     expect(p.onPickSheet.mock.calls).toEqual([[undefined], ['budget']]);
     cleanup();
     plan = { items: new Map([['i1', {}]]) };
-    const q = show();
+    show();
     fireEvent.click(rail(/^Spreadsheets/));
-    fireEvent.click(card(/^Card Table:/));
-    expect(q.onPickSheet).toHaveBeenLastCalledWith('cards');
+    expect(screen.queryByRole('button', { name: /^Card Table/ })).toBeNull();
     plan = null;
   });
 

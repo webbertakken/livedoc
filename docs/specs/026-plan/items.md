@@ -175,10 +175,9 @@ The five **default types** ([Item types](item-types.md#the-type-catalogue)), eac
 ## The Plan strip
 
 - Plan's strip in the tools group (**Trash**, **New Card**, **Find a Card**, **Card Types**, each below) shows only
-  while the open tab has something that shows cards: a board, a view, or a Sheet holding a card table
-  ([Card tables](../029-sheets/sheet.md#card-tables)). On an empty tab, or one of only diagrams, stickies and plain
-  Sheets, it is hidden: those buttons would be noise there. It comes back the moment such an element arrives (a board
-  placed, a Sheet set up from Plan Cards), and goes when the last one leaves.
+  while the open tab has something that shows cards: a board or a view. On an empty tab, or one of only diagrams,
+  stickies and Sheets, it is hidden: those buttons would be noise there. It comes back the moment such an element arrives (a board
+  placed, a view added), and goes when the last one leaves.
 - Each of its buttons is its icon alone on every width, as the cluster's other buttons are
   ([Live app](../007-editor/live-app.md)), named by its accessible name and hover card (the Trash, New Card, Find a
   Card, Card Types).

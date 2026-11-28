@@ -1,7 +1,7 @@
 // A sheet copied into another spreadsheet (docs/specs/029-sheets/spreadsheet.md "Sheets in the sheet bar", Copy To,
 // D184): its cells, formats and layout under a new id and title, its row and column ids kept, so its own references
 // stand; a reference to another of its spreadsheet's sheets goes by that sheet's name, read where it lands. Its named
-// ranges and card tables belong to its spreadsheet and stay; the copy is shown, whatever the sheet was. Pure.
+// ranges belong to its spreadsheet, and a stored card table (only the migration reads one) stays; the copy is shown, whatever the sheet was. Pure.
 import { mapFormulaRefs, refByTitle, type SheetsCtx } from '../formula/stored';
 import type { CellInput, Sheet, SheetLayout, StoredFormula, ValidationRule } from '../sheet';
 import { cellToJson, type SheetCellJson } from '../sheet-json';

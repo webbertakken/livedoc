@@ -97,7 +97,7 @@ export function searchFields(
   const inPlay = typesInPlay(matching, types);
   const out: CardSearchField[] = [];
   // Card Type is always offered while there are cards, even all of one type (a board's swimlanes skip it then):
-  // naming it is worth it (Setup Sheet's card table takes its new rows' type from it).
+  // naming it is worth it.
   const offered = new Set<SwimlaneBy>(swimlaneGroupingsFor(inPlay));
   if (matching.length) offered.add('type');
   else offered.delete('type');

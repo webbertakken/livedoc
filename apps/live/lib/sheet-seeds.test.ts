@@ -100,11 +100,12 @@ describe('a sheet type placed from Start Planning', () => {
     expect(isPlacedSheetStart('loan')).toBe(true);
     expect(isPlacedSheetStart('budget-planner')).toBe(false);
     expect(isPlacedSheetStart(undefined)).toBe(false);
-    const { sheetId } = placeNewSheet({ start: 'cards' });
-    expect(takePlacedSheet(sheetId)).toEqual({ start: 'cards' });
-    rememberSetupStart(sheetId, 'cards');
-    expect(setupStartOf(sheetId)).toBe('cards');
-    expect(setupStartOf(sheetId)).toBe('cards');
+    expect(isPlacedSheetStart('cards')).toBe(false);
+    const { sheetId } = placeNewSheet({ start: 'tracker' });
+    expect(takePlacedSheet(sheetId)).toEqual({ start: 'tracker' });
+    rememberSetupStart(sheetId, 'tracker');
+    expect(setupStartOf(sheetId)).toBe('tracker');
+    expect(setupStartOf(sheetId)).toBe('tracker');
     forgetSetupStart(sheetId);
     expect(setupStartOf(sheetId)).toBeUndefined();
   });

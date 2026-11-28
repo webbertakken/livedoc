@@ -32,7 +32,6 @@ import { useCanvasSurface } from '@/components/canvas/CanvasSurfaceContext';
 import type { SheetStore, TabStatus } from './sheet-store-client';
 import { useAttachedSheetStore } from './useAttachedSheetStore';
 import { useSheetHomeTab } from './sheet-home-tab';
-import { markCardTableSheet } from '@/hooks/sheets/card-table-sheets';
 import { CSV_TRUNCATED, csvWrites } from './sheet-csv';
 
 type SheetModel = {
@@ -228,13 +227,7 @@ export function useSheetModel(
     });
   }, [usesCards, items, types, statusNames, store]);
 
-  // Tell the main bundle whether this sheet holds a card table (Plan's strip shows for one).
   const sheet = sheetId ? store.sheet(sheetId) : undefined;
-  const hasCardTable = !!sheet?.layout.cardTables?.length;
-  useEffect(() => {
-    if (sheet) markCardTableSheet(sheetId, hasCardTable);
-  }, [sheet, sheetId, hasCardTable]);
-
   // A Sheet tab and its sheet share one name (docs/specs/026-plan/plan-tabs.md "Names"): when the title changes while
   // drawn (renamed here, by a collaborator or an agent, or undone), the tab it fills follows. Not on first sight, so
   // opening a document never rewrites a tab; only someone who may shape the Sheet.

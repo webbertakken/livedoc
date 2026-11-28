@@ -40,14 +40,10 @@ export function dashboardElement(
   return {
     ...createShape('plan-sheet', 0, 0),
     // Made for a slot it goes straight to work, never through Setup Sheet (plan-tabs.md "Slot content"): an empty
-    // sheet a blank grid, a template already set up from it; only a Card Table still asks which cards.
+    // sheet a blank grid, a template already set up from it.
     planSheet: placeNewSheet({
       title: sheetTitleForTab('', item.start),
-      ...(item.start === 'cards'
-        ? { start: 'cards' as const }
-        : isSheetTemplateId(item.start)
-          ? { setUp: item.start }
-          : { blank: true as const }),
+      ...(isSheetTemplateId(item.start) ? { setUp: item.start } : { blank: true as const }),
     }),
   };
 }

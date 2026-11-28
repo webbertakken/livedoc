@@ -80,7 +80,7 @@ import type { ItemUndoStep } from '@/hooks/plan/item-undo-journal';
 
 // How a write is made: `undoable` false for an undo or redo itself (`undo` true then); `alongside`, a change outside
 // the sheet made with it (Clear Sheet taking the Sheet's charts), undone and redone with it as one step.
-// `unchecked`: written as it is, past the validation rules (an import, a card table's sync, a template's start;
+// `unchecked`: written as it is, past the validation rules (an import, a template's start;
 // data-validation.md "Where values are checked").
 type WriteOpts = {
   undoable?: boolean;
@@ -770,7 +770,7 @@ export class SheetStore {
       // A Dropdown from a Range's options are worked out here, from the tab's workbook (the api cannot).
       const wb = this.ports.get(this.scopeOf(entry.view.tabId))?.copy;
       const checks: WriteCheck = {
-        // Quiet writes (a card table's sync, a seed) are the system's, stored as they are.
+        // Quiet writes (a seed) are the system's, stored as they are.
         checkRules: checked,
         locale: this.deps.locale,
         limits: SheetLimits.of(this.deps.oneWorkbook ?? false),

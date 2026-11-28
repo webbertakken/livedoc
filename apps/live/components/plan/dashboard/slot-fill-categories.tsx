@@ -14,7 +14,7 @@ import {
   lucideTable,
 } from '@livedoc/icons/lucide';
 import type { PlanPalette } from '../plan-palette';
-import { BoardPreview, SHEET_TILES, SheetPreview } from '../PlanBoardPicker';
+import { BoardPreview, SheetPreview, sheetTile } from '../PlanBoardPicker';
 import { MetricPreview, VisualisationPreview } from './slot-previews';
 import {
   CardPreview,
@@ -102,7 +102,7 @@ const SLOT_CATEGORY_INFO: Record<SlotCategory, Info> = {
   'New Sheet': {
     icon: <TableGlyph />,
     description: 'A blank grid, a budget or a tracker.',
-    picture: (p) => <SheetPreview palette={p} tile={SHEET_TILES[1] ?? SHEET_TILES[0]!} />,
+    picture: (p) => <SheetPreview palette={p} tile={sheetTile('budget')} />,
   },
   'Card Metrics': {
     icon: <GaugeGlyph />,

@@ -113,7 +113,6 @@ const SIZING_EXCEPTIONS = [
   'components/sheets/rules/sheet-rule-draw.tsx',
   'components/sheets/rules/SheetRuleLayer.tsx',
   'components/sheets/SheetAddRows.tsx',
-  'components/sheets/SheetCardRows.tsx',
   'components/sheets/SheetCellEditor.tsx',
   'components/sheets/SheetChartsLayer.tsx',
   'components/sheets/SheetFace.tsx',

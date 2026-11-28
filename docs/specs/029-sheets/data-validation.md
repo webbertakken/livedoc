@@ -15,10 +15,6 @@ and checked wherever a value is written: in the editor before it is sent, and by
 | **checkbox**        | A rule whose cells hold TRUE or FALSE, drawn as a box ticked for TRUE; in the interface, **Checkbox**   | tick box, toggle            |
 | **invalid value**   | A value a rule does not allow, kept (a **Warn** rule, a formula's result, a value from before the rule) | error (a formula's)         |
 
-- A Plan [card table](sheet.md#card-tables)'s column **Dropdowns** (a card field's set values) stay the card table's
-  own; they are not validation rules and never stored as one. A validation rule on a card table's cells is checked
-  as on any cell, before the row's Save checks the card.
-
 ## Rules
 
 | Rule                      | Cells hold                                                                                                                       | Interface name          |
@@ -143,7 +139,7 @@ The rules above carry into the [spreadsheet](spreadsheet.md), with these changes
   whichever meets WCAG AA on the pill. An empty cell draws the arrow alone, quietly. A cell's own fill shows around the
   pill.
 - **Arrow**: the value as the cell draws it, and a small down arrow inside the cell's right edge, in the room a
-  dropdown column keeps (as a card table's does).
+  dropdown column keeps.
 - **Plain Text**: the value alone; the active cell shows the arrow.
 - **Checkbox**: a 14 px box centred in the cell (its alignment aside), ticked in the cell's text colour (else the
   Sheet's brand focus colour) for TRUE (or the ticked value), an empty outline for FALSE (or the unticked value) or

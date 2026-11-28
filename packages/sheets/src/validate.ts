@@ -197,7 +197,8 @@ export function idRangeOk(range: unknown): range is IdRange {
 const shortText = (v: unknown, max: number) =>
   typeof v === 'string' && v.length > 0 && v.length <= max;
 
-// A card table as a write may set it (sheet.md "Card tables").
+// A card table as a stored layout may still hold one (sheet.md "Card tables"): read only by the migration, carried
+// by a copy or a restore of a sheet made before them; no write sets one.
 function isCardTable(t: unknown, id: string): boolean {
   if (typeof t !== 'object' || t === null) return false;
   const x = t as Record<string, unknown>;
@@ -277,12 +278,6 @@ function layoutChangeProblem(ch: LayoutChange, layout: SheetLayout): Validation 
       return onSheet && rangeNameProblem(ch.name, layout, { except: ch.name }) === null
         ? OK
         : no('write_invalid');
-    }
-    case 'cardTable': {
-      if (typeof ch.id !== 'string' || !isAxisId(ch.id)) return no('write_invalid');
-      if (ch.table === null) return OK;
-      const others = (layout.cardTables ?? []).filter((t) => t.id !== ch.id).length;
-      return others < CARD_TABLES_MAX && isCardTable(ch.table, ch.id) ? OK : no('write_invalid');
     }
     case 'options': {
       const flag = (v: unknown) => v === undefined || typeof v === 'boolean';
@@ -621,7 +616,7 @@ export function validateSheetCreate(
   if (t.length === 0 || t.length > SHEET_TITLE_MAX) return no('title_invalid');
   const { layout } = sheet;
   if (!layout.rows.every(isAxisId) || !layout.cols.every(isAxisId)) return no('axis_id_invalid');
-  // Card tables a seed carries (a copied sheet's), held to what a write may set.
+  // Card tables a seed carries (a copied or restored sheet's), held to their stored shape.
   const tables = layout.cardTables;
   if (
     tables !== undefined &&

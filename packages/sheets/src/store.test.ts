@@ -42,63 +42,25 @@ const R = (i: number) => `s0r${i}`;
 const C = (i: number) => `s0c${i}`;
 
 describe('applySheetWrite', () => {
-  it('prunes card tables when their rows or columns are deleted, and undo restores them', () => {
-    const s = base();
-    const table = {
-      id: 'tbl1',
-      head: R(0),
-      cols: [
-        { c: C(0), field: 'Title' },
-        { c: C(1), field: 'State' },
-      ],
-      rows: { [R(1)]: 'i1', [R(2)]: 'i2' },
-      type: 'task',
-      drafts: [R(2)],
-      controls: C(2),
-    };
-    const t = applySheetWrite(
-      s,
-      { kind: 'layout', changes: [{ k: 'cardTable', id: 'tbl1', table }] },
-      ctx,
-    ).sheet;
-    const rows = roundTrip(t, { kind: 'layout', changes: [{ k: 'deleteRows', ids: [R(2)] }] });
-    expect(rows.sheet.layout.cardTables).toEqual(
-      [{ ...table, rows: { [R(1)]: 'i1' }, drafts: undefined }].map(({ drafts: _d, ...x }) => x),
-    );
-    const cols = roundTrip(t, {
-      kind: 'layout',
-      changes: [{ k: 'deleteCols', ids: [C(1), C(2)] }],
-    });
-    expect(cols.sheet.layout.cardTables![0]).toMatchObject({ cols: [{ c: C(0), field: 'Title' }] });
-    expect(cols.sheet.layout.cardTables![0]!.controls).toBeUndefined();
-    // The header row gone, the table goes.
-    expect(
-      roundTrip(t, { kind: 'layout', changes: [{ k: 'deleteRows', ids: [R(0)] }] }).sheet.layout
-        .cardTables,
-    ).toBeUndefined();
-  });
-
-  it('sets and removes a card table, undoably', () => {
-    const s = base();
+  it('leaves a stored card table as it is: rows and columns deleted round it, and undone', () => {
+    // A table made before card tables went (sheet.md "Card tables"): only the migration reads it.
     const table = {
       id: 'tbl1',
       head: R(0),
       cols: [{ c: C(0), field: 'Title' }],
       rows: { [R(1)]: 'i1' },
       type: 'task',
+      controls: C(2),
     };
-    const r = roundTrip(s, { kind: 'layout', changes: [{ k: 'cardTable', id: 'tbl1', table }] });
-    expect(r.sheet.layout.cardTables).toEqual([table]);
-    const moved = { ...table, rows: { [R(2)]: 'i2' } };
-    const again = roundTrip(r.sheet, {
+    const s = base();
+    const t = { ...s, layout: { ...s.layout, cardTables: [table] } };
+    const rows = roundTrip(t, {
       kind: 'layout',
-      changes: [{ k: 'cardTable', id: 'tbl1', table: moved }],
+      changes: [{ k: 'deleteRows', ids: [R(0), R(1)] }],
     });
-    expect(again.sheet.layout.cardTables).toEqual([moved]);
-    expect(
-      roundTrip(r.sheet, { kind: 'layout', changes: [{ k: 'cardTable', id: 'tbl1', table: null }] })
-        .sheet.layout.cardTables,
-    ).toBeUndefined();
+    expect(rows.sheet.layout.cardTables).toEqual([table]);
+    const cols = roundTrip(t, { kind: 'layout', changes: [{ k: 'deleteCols', ids: [C(2)] }] });
+    expect(cols.sheet.layout.cardTables).toEqual([table]);
   });
 
   it("sets the sheet's look and default sizes, and undoes it", () => {
