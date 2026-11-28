@@ -266,7 +266,9 @@ describe('OfficeTitleRow, the document parts', () => {
   // with the Start Tour button, drawn only while a tour is on offer.
   it("leads a touring kind's actions with the Start Tour button while a tour is on offer", () => {
     const start = vi.fn();
-    act(() => publishTourOffer('spreadsheet', { id: 'spreadsheet', name: 'Spreadsheets', rank: 1, start }));
+    act(() =>
+      publishTourOffer('spreadsheet', { id: 'spreadsheet', name: 'Spreadsheets', rank: 1, start }),
+    );
     try {
       const { rerender } = render(<Row chrome={chromeOf()} />);
       expect(screen.queryByRole('button', { name: 'Start Spreadsheets Tour' })).toBeNull();

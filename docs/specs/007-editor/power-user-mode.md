@@ -15,21 +15,21 @@ flipped from its row in Settings, and it follows the account across devices.
 
 Switching the mode **on** writes these values, once:
 
-| Setting              | Preference key       | Value |
-| -------------------- | -------------------- | ----- |
-| Alignment guides     | `alignmentGuides`    | on    |
-| Auto-attach arrows   | `autoRebindArrows`   | on    |
-| Structured tour      | `tourSeen`           | seen  |
-| Plan tour            | `planTourSeen`       | seen  |
-| Workshop tour        | `workshopTourSeen`   | seen  |
-| Sketch tour          | `drawTourSeen`       | seen  |
-| Forms tour           | `formTourSeen`       | seen  |
-| Spreadsheet tour     | `spreadsheetTourSeen` | seen |
-| Avatar tour          | `avatarTourSeen`     | seen  |
-| Pages tour           | `pagesTourSeen`      | seen  |
-| Element tours        | `elementToursSeen`   | seen  |
-| AI suggested prompts | `aiSuggestedPrompts` | off   |
-| Minimal chrome       | `minimalChrome`      | on    |
+| Setting              | Preference key        | Value |
+| -------------------- | --------------------- | ----- |
+| Alignment guides     | `alignmentGuides`     | on    |
+| Auto-attach arrows   | `autoRebindArrows`    | on    |
+| Structured tour      | `tourSeen`            | seen  |
+| Plan tour            | `planTourSeen`        | seen  |
+| Workshop tour        | `workshopTourSeen`    | seen  |
+| Sketch tour          | `drawTourSeen`        | seen  |
+| Forms tour           | `formTourSeen`        | seen  |
+| Spreadsheet tour     | `spreadsheetTourSeen` | seen  |
+| Avatar tour          | `avatarTourSeen`      | seen  |
+| Pages tour           | `pagesTourSeen`       | seen  |
+| Element tours        | `elementToursSeen`    | seen  |
+| AI suggested prompts | `aiSuggestedPrompts`  | off   |
+| Minimal chrome       | `minimalChrome`       | on    |
 
 The Plan and Pages tours record each of their tracks once taken (`planTourTracks`, `pagesTourKinds`); their seen
 flag counts every track as taken only while the mode is on, so switching it off gives back every Settings row not

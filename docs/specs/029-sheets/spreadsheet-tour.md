@@ -10,11 +10,11 @@ other tour. Where this spec is silent, the Structured tour's rules hold. It take
 
 ## Domain language
 
-| Term                   | Means                                                          | Never called                   |
-| ---------------------- | -------------------------------------------------------------- | ------------------------------ |
-| **Spreadsheet tour**   | This tour                                                      | Sheets tour (Plan's track)     |
-| **Start Tour button**  | The shared button that starts any tour (`TourOfferButton`)     | tour chip, play button         |
-| **tour spreadsheet**   | The spreadsheet open when the tour starts: the person's own    | example sheet, demo            |
+| Term                  | Means                                                       | Never called               |
+| --------------------- | ----------------------------------------------------------- | -------------------------- |
+| **Spreadsheet tour**  | This tour                                                   | Sheets tour (Plan's track) |
+| **Start Tour button** | The shared button that starts any tour (`TourOfferButton`)  | tour chip, play button     |
+| **tour spreadsheet**  | The spreadsheet open when the tour starts: the person's own | example sheet, demo        |
 
 ## Where it appears
 

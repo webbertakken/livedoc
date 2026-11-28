@@ -1,8 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import {
-  spreadsheetTourStepTelemetryType,
-  spreadsheetTourSteps,
-} from './spreadsheet-tour-steps';
+import { spreadsheetTourStepTelemetryType, spreadsheetTourSteps } from './spreadsheet-tour-steps';
 
 // The Spreadsheet tour's steps (docs/specs/029-sheets/spreadsheet-tour.md "The steps"): it points at what every sheet of
 // a spreadsheet has and changes nothing.
