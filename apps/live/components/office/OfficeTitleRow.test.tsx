@@ -123,11 +123,12 @@ const openFile = () =>
 
 // docs/specs/034-text-documents/editing-surface.md "The title row"; office-shell.md "Title row".
 describe('OfficeTitleRow, the document parts', () => {
-  it('draws the mark to the Explorer, the name field, star and move', () => {
+  // office-shell.md "Title row": the canvas editor's Back, caret and mark.
+  it('draws Back to the Explorer, caret and mark, the name field, star and move', () => {
     render(<Row chrome={chromeOf()} />);
-    expect(screen.getByRole('link', { name: 'Explorer' }).getAttribute('href')).toContain(
-      'explorer',
-    );
+    const back = screen.getByRole('link', { name: 'Back to the Explorer' });
+    expect(back.getAttribute('href')).toContain('explorer');
+    expect(back.querySelector('[data-back-caret]')).toBeTruthy();
     expect(screen.getByRole('textbox', { name: 'Rename' })).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Star' }).getAttribute('aria-pressed')).toBe('false');
     expect(screen.getByRole('button', { name: 'Move' })).toBeTruthy();
@@ -301,11 +302,24 @@ describe('OfficeTitleRow, the document parts', () => {
     expect(track).toHaveBeenCalledWith('UI', 'Used', 'TextDocumentFollow');
   });
 
+  it('goes Back as the canvas editor does in either workbench frame', () => {
+    const back = vi.fn<() => void>();
+    const { unmount } = render(
+      <Row chrome={chromeOf({ back: { kind: 'frame', back, backTitle: 'Roadmap' } })} />,
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Back' }));
+    expect(back).toHaveBeenCalledTimes(1);
+    unmount();
+    render(<Row chrome={chromeOf({ back: { kind: 'explorer', newTab: true } })} />);
+    const link = screen.getByRole('link', { name: 'Back to the Explorer (opens in a new tab)' });
+    expect(link.getAttribute('target')).toBe('_blank');
+  });
+
   it('draws the name as text and none of the document parts outside the editor page', () => {
     render(<Row chrome={null} />);
     expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Minutes');
     expect(screen.queryByRole('button', { name: 'Share' })).toBeNull();
-    expect(screen.queryByRole('link', { name: 'Explorer' })).toBeNull();
+    expect(screen.queryByRole('link', { name: 'Back to the Explorer' })).toBeNull();
   });
 });
 

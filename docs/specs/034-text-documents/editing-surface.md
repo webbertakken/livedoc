@@ -11,7 +11,7 @@ behaviour, which hold either way. Each control's row is in the [parity matrix](p
 
 ## Layout, top to bottom
 
-1. **Title row** (64 px): the LiveDoc mark (home, the Explorer), the name and its format, star, move, save status;
+1. **Title row** (64 px): Back (caret and mark, to the Explorer), the name and its format, star, move, save status;
    on the right, comment history, the editing mode switch, Share, presence.
 2. **Menu bar** (under the name, in the title row's second line as Google has it): File, Edit, View, Insert, Format,
    Tools, Extensions, Help.
@@ -41,7 +41,9 @@ The document's canvas chrome (palette, mode switch, minimap, zoom controls) is n
 
 ## The title row
 
-- **The LiveDoc mark** goes to the Explorer, as Google's Docs icon goes to the Docs home. Its tooltip: **Explorer**.
+- **Back** (the caret and the LiveDoc mark) goes to the Explorer, where Google's Docs icon goes to the Docs home: the
+  same Back as the canvas editor's, named **Back to the Explorer** with its hover card
+  ([Office shell](../004-interface-design/office-shell.md#title-row)).
   In a workbench frame it goes where the editor's back does ([Toolbar layout](../007-editor/toolbar-layout.md)).
 - **Name**: the document's name in a field that looks like text until hovered (outlined) or focused (editable);
   Enter or blur renames, Escape puts it back. Empty is refused ("Give the document a name") and the name put back.

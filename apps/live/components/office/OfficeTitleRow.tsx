@@ -6,10 +6,10 @@
 // surface. Every kind outside the canvas draws this one; its look is the shell's tokens (`office-shell.css`).
 import { useCallback, useMemo, useState, type RefObject } from 'react';
 import type { AccessLevel } from '@livedoc/api-schema';
-import { Brand, Tooltip, useMediaQuery } from '@livedoc/ui';
+import { Tooltip, useMediaQuery } from '@livedoc/ui';
+import { BrandBack } from '@/components/chrome/lines/BrandBack';
 import { PHONE_MEDIA_QUERY } from '@/lib/responsive';
 import { OfficePhoneMore } from './OfficePhoneMore';
-import { EXPLORER_LANDING_PATH } from '@/lib/explorer-landing';
 import {
   catalogueItems,
   visibleMenus,
@@ -457,30 +457,11 @@ export function OfficeTitleRow({
   );
 }
 
-// The LiveDoc mark, where Google has its Docs icon: home, the Explorer (or the frame's back in a workbench).
+// Back, where Google has its Docs icon: the canvas editor's Back (caret and mark, its names, hover card and targets),
+// in a pill the title row's height with the office hover fill (office-shell.md "Title row").
+const OFFICE_BACK_HIT_AREA =
+  'relative flex h-10 shrink-0 items-center gap-2 rounded-full pl-2 pr-2 text-(--office-muted) outline-none touch-target hover:bg-(--office-hover) focus-visible:ring-2 focus-visible:ring-(--office-focus)';
+
 function OfficeMark({ back }: { back: OfficeChrome['back'] }) {
-  const logo = {
-    wordmark: false,
-    markClassName: 'size-field',
-    className:
-      'relative flex size-10 shrink-0 items-center justify-center rounded-full outline-none touch-target hover:bg-(--office-hover) focus-visible:ring-2 focus-visible:ring-(--office-focus)',
-    assemble: true,
-  } as const;
-  if (back.kind === 'frame')
-    return (
-      <Tooltip label={back.backTitle}>
-        <Brand {...logo} label={`Back to ${back.backTitle}`} onClick={back.back} />
-      </Tooltip>
-    );
-  return (
-    <Tooltip label="Explorer">
-      <Brand
-        {...logo}
-        href={EXPLORER_LANDING_PATH}
-        newTab={back.newTab}
-        label={back.newTab ? 'Explorer (opens in a new tab)' : 'Explorer'}
-        onClick={() => track('UI', 'Opened', 'BrandBack')}
-      />
-    </Tooltip>
-  );
+  return <BrandBack target={back} hitArea={OFFICE_BACK_HIT_AREA} />;
 }
