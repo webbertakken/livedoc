@@ -90,7 +90,13 @@ export default [
       ]),
       [
         'risks listed',
-        ({ snap }) => /^\s*([-*]|\d+\.) /m.test(writingOf(snap).split(/#+ .*risk/i)[1] ?? ''),
+        // Listed as items or as a table's rows (text-pilot: Sonnet tabled each risk with its impact and mitigation).
+        ({ snap }) => {
+          const section = (writingOf(snap).split(/#+ .*risk.*\n/i)[1] ?? '').split(/\n#+ /)[0] ?? '';
+          const items = section.match(/^\s*([-*]|\d+\.) /gm)?.length ?? 0;
+          const rows = (section.match(/^\|.*\|$/gm)?.length ?? 0) - 2;
+          return items >= 2 || rows >= 2;
+        },
       ],
     ],
   },
