@@ -82,6 +82,16 @@ test('PDFs, a spreadsheet and a text document dropped on the pane are added, sel
   await expect(selected(page).getByRole('link', { name: 'Budget', exact: true })).toBeVisible();
   await expect(selected(page).getByRole('link', { name: 'Notes', exact: true })).toBeVisible();
   expect((await previews).ok()).toBe(true);
+  // The PDFs' previews are drawn here, and they show without a reload.
+  for (const name of ['Lease.pdf', 'Invoice.pdf'])
+    await expect(uploads(page).getByRole('listitem').filter({ hasText: name })).toHaveAttribute(
+      'data-upload-preview',
+      'done',
+    );
+  for (const name of ['Lease', 'Invoice'])
+    await expect(
+      page.locator('[data-explorer-document]', { hasText: name }).locator('img[src^="blob:"]'),
+    ).toBeVisible({ timeout: 30_000 });
   await page.screenshot({ path: test.info().outputPath('explorer-drop-added-dark.png') });
 
   // Escape clears the selection.
