@@ -88,7 +88,8 @@ export function FileDropProvider({ children, ...deps }: FileDropDeps & { childre
       const files = [...transfer.files];
       const { controller: c, pane: here, toast: say } = latest.current;
       if (!here) return say.warning(FILES_NOT_HERE);
-      c.drop(files, here.place, 'pane');
+      const refused = c.drop(files, here.place, 'pane');
+      if (refused) say.warning(refused);
     };
     window.addEventListener('dragenter', enter);
     window.addEventListener('dragleave', leave);
@@ -105,8 +106,21 @@ export function FileDropProvider({ children, ...deps }: FileDropDeps & { childre
   }, []);
 
   const value = useMemo<FileDropValue>(
-    () => ({ ...controller, dragging, hovered, setHovered, pane, setPane }),
-    [controller, dragging, hovered, pane],
+    () => ({
+      ...controller,
+      // A drop refused whole is said at once, wherever it landed.
+      drop: (files, place, on) => {
+        const refused = controller.drop(files, place, on);
+        if (refused) toast.warning(refused);
+        return refused;
+      },
+      dragging,
+      hovered,
+      setHovered,
+      pane,
+      setPane,
+    }),
+    [controller, toast, dragging, hovered, pane],
   );
   return <FileDropContext.Provider value={value}>{children}</FileDropContext.Provider>;
 }

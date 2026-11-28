@@ -32,86 +32,150 @@ export const filePlaceKey = (place: FileDropPlace): string =>
 export type FileDropController = {
   queue: UploadQueue;
   arrivals: FileDropArrivals | null;
-  drop: (files: readonly File[], place: FileDropPlace, on: 'pane' | 'folder') => void;
+  /** Lists the files to send; answers why a drop was refused whole, else null. */
+  drop: (files: readonly File[], place: FileDropPlace, on: 'pane' | 'folder') => string | null;
   retry: (id: string) => void;
   retryAll: () => void;
   close: () => void;
 };
+
+/** (default) Files taken from one drop; a drop of more is refused whole, with its count. Safe range: 10 to 200. */
+export const FILE_DROP_MAX_FILES = 50;
+/** (default) How long dropped files wait for the Explorer to know who is here. Safe range: 2,000 to 30,000 ms. */
+export const FILE_DROP_OWNER_WAIT_MS = 10_000;
+/** (default) Said of a file still waiting when the Explorer has not learned who is here. */
+export const FILE_DROP_NOT_READY = "LiveDoc isn't ready yet. Retry in a moment.";
+
+export const tooManyFiles = (count: number) =>
+  `LiveDoc takes up to ${FILE_DROP_MAX_FILES} files in one drop; this one had ${count}.`;
 
 let nextId = 0;
 
 export function useFileDropController(deps: FileDropDeps): FileDropController {
   const [queue, setQueue] = useState(UploadQueue.empty);
   const [arrivals, setArrivals] = useState<FileDropArrivals | null>(null);
-  const files = useRef(new Map<string, File>());
+  // The queue as last written, read by the pump between renders.
+  const current = useRef(queue);
   const previews = useRef<(() => Promise<void>)[]>([]);
   const running = useRef(false);
+  const waiting = useRef<ReturnType<typeof setTimeout> | null>(null);
   const latest = useRef(deps);
   useEffect(() => {
     latest.current = deps;
   });
 
-  const drop = useCallback<FileDropController['drop']>((dropped, place, on) => {
-    if (dropped.length === 0 || !latest.current.ownerId) return;
-    track('Explorer', 'Imported', on === 'folder' ? 'Folder' : 'Pane');
-    console.info(
-      `[explorer-file-drop] dropped files=${dropped.length} place=${place.folderId ? 'folder' : 'root'}`,
-    );
-    const listed: UploadFile[] = dropped.map((file) => {
-      const id = `upload-${(nextId += 1)}`;
-      files.current.set(id, file);
-      return { id, name: file.name, size: file.size, kind: dropKindOf(file.name), place };
-    });
-    setQueue((q) => UploadQueue.add(q, listed));
+  const update = useCallback((change: (q: UploadQueue) => UploadQueue) => {
+    current.current = change(current.current);
+    setQueue(current.current);
   }, []);
 
   const settle = useCallback(async (done: UploadQueue) => {
     const { ownerId, refresh } = latest.current;
     const ids = UploadQueue.arrivals(done);
-    if (!ownerId || ids.length === 0) return;
-    await refresh(ownerId);
     const last = done.entries.findLast((e) => e.documentId);
-    setArrivals((a) => ({
-      placeKey: filePlaceKey(last!.file.place),
-      ids,
-      seq: (a?.seq ?? 0) + 1,
-    }));
+    if (!ownerId || !last) return;
+    await refresh(ownerId);
+    setArrivals((a) => ({ placeKey: filePlaceKey(last.file.place), ids, seq: (a?.seq ?? 0) + 1 }));
     const pending = previews.current.splice(0);
     for (const preview of pending) await preview();
   }, []);
 
-  // The runner: the next waiting file, while none is under way.
-  useEffect(() => {
-    const next = UploadQueue.next(queue);
-    if (running.current) return;
-    if (!next) {
-      if (queue.entries.length > 0 && UploadQueue.isSettled(queue)) void settle(queue);
-      return;
-    }
-    const { ownerId, signedIn, open = openDroppedFile } = latest.current;
-    const file = files.current.get(next.file.id);
-    if (!ownerId || !file) return;
-    running.current = true;
-    const id = next.file.id;
-    setQueue((q) => UploadQueue.start(q, id));
-    const where = newDocumentLocationFor(next.file.place, { signedIn });
-    void open(next.file, file, { ownerId, where }, (share) =>
-      setQueue((q) => UploadQueue.report(q, id, share)),
-    ).then((outcome) => {
-      running.current = false;
-      if (outcome.ok) {
-        if (outcome.preview) previews.current.push(outcome.preview);
-        setQueue((q) => UploadQueue.added(q, id, outcome.documentId));
-      } else setQueue((q) => UploadQueue.failed(q, id, outcome.reason));
-    });
-  }, [queue, settle]);
+  // Sends the next waiting file, while none is under way; a settled batch is settled.
+  const pump = useCallback(
+    function sendNext(): void {
+      if (running.current) return;
+      const next = UploadQueue.next(current.current);
+      if (!next) {
+        if (current.current.entries.length > 0) void settle(current.current);
+        return;
+      }
+      const { ownerId, signedIn, open = openDroppedFile } = latest.current;
+      // Files dropped before the Explorer knows who is here wait for it, then are told why they could not go.
+      if (!ownerId) {
+        waiting.current ??= setTimeout(() => {
+          waiting.current = null;
+          update((q) =>
+            q.entries.reduce(
+              (out, e) =>
+                e.state === 'waiting'
+                  ? UploadQueue.failed(out, e.file.id, FILE_DROP_NOT_READY)
+                  : out,
+              q,
+            ),
+          );
+        }, FILE_DROP_OWNER_WAIT_MS);
+        return;
+      }
+      if (waiting.current) clearTimeout(waiting.current);
+      waiting.current = null;
+      running.current = true;
+      const id = next.file.id;
+      update((q) => UploadQueue.start(q, id));
+      const where = newDocumentLocationFor(next.file.place, { signedIn });
+      void open(next.file, next.file.source, { ownerId, where }, (share) =>
+        update((q) => UploadQueue.report(q, id, share)),
+      ).then((outcome) => {
+        running.current = false;
+        if (outcome.ok) {
+          if (outcome.preview) previews.current.push(outcome.preview);
+          update((q) => UploadQueue.added(q, id, outcome.documentId));
+        } else update((q) => UploadQueue.failed(q, id, outcome.reason));
+        sendNext();
+      });
+    },
+    [settle, update],
+  );
 
-  const retry = useCallback((id: string) => setQueue((q) => UploadQueue.retry(q, id)), []);
-  const retryAll = useCallback(() => setQueue((q) => UploadQueue.retryAll(q)), []);
-  const close = useCallback(() => {
-    files.current.clear();
-    setQueue(UploadQueue.empty());
-  }, []);
+  // Someone becoming known sends what waited for them.
+  const { ownerId } = deps;
+  useEffect(() => {
+    if (ownerId) queueMicrotask(pump);
+  }, [ownerId, pump]);
+  useEffect(
+    () => () => {
+      if (waiting.current) clearTimeout(waiting.current);
+    },
+    [],
+  );
+
+  const drop = useCallback<FileDropController['drop']>(
+    (dropped, place, on) => {
+      if (dropped.length === 0) return null;
+      if (dropped.length > FILE_DROP_MAX_FILES) {
+        console.info(`[explorer-file-drop] refused files=${dropped.length} reason=too_many`);
+        return tooManyFiles(dropped.length);
+      }
+      track('Explorer', 'Imported', on === 'folder' ? 'Folder' : 'Pane');
+      console.info(
+        `[explorer-file-drop] dropped files=${dropped.length} place=${place.folderId ? 'folder' : 'root'}`,
+      );
+      const listed: UploadFile[] = dropped.map((source) => ({
+        id: `upload-${(nextId += 1)}`,
+        name: source.name,
+        size: source.size,
+        kind: dropKindOf(source.name),
+        place,
+        source,
+      }));
+      update((q) => UploadQueue.add(q, listed));
+      pump();
+      return null;
+    },
+    [pump, update],
+  );
+
+  const retry = useCallback(
+    (id: string) => {
+      update((q) => UploadQueue.retry(q, id));
+      pump();
+    },
+    [pump, update],
+  );
+  const retryAll = useCallback(() => {
+    update((q) => UploadQueue.retryAll(q));
+    pump();
+  }, [pump, update]);
+  const close = useCallback(() => update(() => UploadQueue.empty()), [update]);
 
   return { queue, arrivals, drop, retry, retryAll, close };
 }

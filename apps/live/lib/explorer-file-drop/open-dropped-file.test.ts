@@ -31,6 +31,7 @@ const listed = (kind: UploadFile['kind'], folderId?: string): UploadFile => ({
   size: 4,
   kind,
   place: folderId ? { folderId } : {},
+  source: new File([], 'n'),
 });
 const bytes = new File(['%PDF'], 'n.pdf');
 const cloud = { ownerId: 'ada', where: 'livedoc' as const };

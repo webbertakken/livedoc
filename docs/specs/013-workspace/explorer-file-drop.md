@@ -37,7 +37,7 @@ dropped, with a progress list while they upload; they are selected, not opened.
 ## Where it lands
 
 - **On a folder target**: in that folder.
-- **Anywhere else on the main pane**: in the folder in view; on My Documents, at its root.
+- **Anywhere else on the page**: in the folder in view; on My Documents, at its root.
 - A place is offered only where New document is offered ([New document menu](new-document-menu.md 'Where it goes')):
   My Documents and the person's own folders.
 - **No place here** (a team, Shared with me, the Trash, the Inbox, This Browser, Tags and the other views): the drop
@@ -51,8 +51,9 @@ dropped, with a progress list while they upload; they are selected, not opened.
 
 ## While dragging
 
-- A file drag over the main pane draws the drop zone: an outlined area over the pane with "Drop files to add them to
-  <place>", where `<place>` is the folder in view or My Documents.
+- A file drag over the page draws the drop zone: an outlined area over the main pane with "Drop files to add them to
+  <place>", where `<place>` is the folder in view or My Documents. It catches no pointer: the folders under it stay
+  targets.
 - A file drag over a folder target rings that target as a document drag does, and the drop zone names that folder.
 - Resting on an expandable tree folder opens it, as for a document drag (`DRAG_HOVER_TOGGLE_MS`).
 - The zone and the rings go when the drag leaves the page, ends, or is dropped.
@@ -80,9 +81,14 @@ dropped, with a progress list while they upload; they are selected, not opened.
 - **Progress** is reported in steps where a file goes in one request: read, sent, made, preview; by bytes for a file
   sent in parts.
 - A failed file has **Retry**, which sends it again to the same place; **Retry all** retries every failed file.
-- Files go one at a time `(default)`: two uploads of tens of megabytes at once are each slower.
+- Files go one at a time: two uploads of tens of megabytes at once are each slower.
 - The list closes on **Close**, or by itself 6 seconds after every file is added `(default)`; a failure keeps it open.
 - A drop while a list is open adds its files to it.
+- A drop of more than `FILE_DROP_MAX_FILES` files is refused whole and said: "LiveDoc takes up to 50 files in one
+  drop; this one had 73."
+- **A drop in the page's first moments waits**: files dropped before the Explorer knows who is here (a guest's id is
+  asked of the server as the page opens) wait in the list, up to `FILE_DROP_OWNER_WAIT_MS`, then go; past it each
+  fails with "LiveDoc isn't ready yet. Retry in a moment."
 
 ## Accessibility
 
@@ -98,7 +104,8 @@ dropped, with a progress list while they upload; they are selected, not opened.
 
 - Each document a drop makes counts `Document · Created · <Cloud|Offline>` as any new document, and its kind's own
   import pair: `Pdf · Imported · Explorer`, `Spreadsheet · Created · Import`, `Tab · Imported · <type>`.
-- Each drop counts `Explorer · Dropped · <Files|Folder>`: on the main pane, or on a folder target.
+- Each drop counts `Explorer · Imported · <Pane|Folder>`: on the main pane (or anywhere else on the page), or on a
+  folder target.
 
 ## Logs
 
@@ -107,10 +114,11 @@ dropped, with a progress list while they upload; they are selected, not opened.
 
 ## Defaults
 
-| Name                       | Value | Meaning                                                                 |
-| -------------------------- | ----- | ----------------------------------------------------------------------- |
-| `FILE_DROP_CONCURRENCY`    | 1     | `(default)` Files sent at once; safe range 1 to 3                       |
-| `FILE_DROP_LIST_LINGER_MS` | 6,000 | `(default)` How long the list stays once every file is added; 3 to 15 s |
+| Name                       | Value  | Meaning                                                                     |
+| -------------------------- | ------ | --------------------------------------------------------------------------- |
+| `FILE_DROP_LIST_LINGER_MS` | 6,000  | `(default)` How long the list stays once every file is added; 3 to 15 s     |
+| `FILE_DROP_MAX_FILES`      | 50     | `(default)` Files taken from one drop; more are refused whole, with a count |
+| `FILE_DROP_OWNER_WAIT_MS`  | 10,000 | `(default)` How long files dropped as the page opens wait for who is here   |
 
 ## Decisions
 

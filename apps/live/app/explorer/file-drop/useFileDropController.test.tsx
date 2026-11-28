@@ -7,7 +7,14 @@ import { act, renderHook, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { track } from '@/lib/telemetry';
 import type { DroppedFileOutcome } from '@/lib/explorer-file-drop/open-dropped-file';
-import { useFileDropController, type FileDropDeps } from './useFileDropController';
+import {
+  FILE_DROP_MAX_FILES,
+  FILE_DROP_NOT_READY,
+  FILE_DROP_OWNER_WAIT_MS,
+  tooManyFiles,
+  useFileDropController,
+  type FileDropDeps,
+} from './useFileDropController';
 
 vi.mock('@/lib/telemetry', () => ({ track: vi.fn() }));
 const auth = vi.hoisted(() => ({ offered: false }));
@@ -38,7 +45,7 @@ function setUp(over: Partial<FileDropDeps> = {}) {
     ...over,
   };
   const hook = renderHook((d: FileDropDeps) => useFileDropController(d), { initialProps: deps });
-  return { hook, pending, open, refresh };
+  return { hook, pending, open, refresh, deps };
 }
 
 const entries = (h: ReturnType<typeof setUp>['hook']) =>
@@ -53,7 +60,9 @@ afterEach(() => {
 describe('useFileDropController', () => {
   it('sends the files one at a time to the folder dropped on, with their progress', async () => {
     const { hook, pending, open } = setUp();
-    act(() => hook.result.current.drop([pdf('a.pdf'), pdf('b.odt')], { folderId: 'f1' }, 'folder'));
+    act(() => {
+      hook.result.current.drop([pdf('a.pdf'), pdf('b.odt')], { folderId: 'f1' }, 'folder');
+    });
     expect(track).toHaveBeenCalledWith('Explorer', 'Imported', 'Folder');
     await waitFor(() => expect(pending).toHaveLength(1));
     expect(open.mock.calls[0]![0]).toMatchObject({
@@ -73,7 +82,9 @@ describe('useFileDropController', () => {
   it('refreshes once the batch settles, then names its arrivals and draws their previews', async () => {
     const preview = vi.fn(async () => {});
     const { hook, pending, refresh } = setUp();
-    act(() => hook.result.current.drop([pdf('a.pdf'), pdf('b.pdf')], {}, 'pane'));
+    act(() => {
+      hook.result.current.drop([pdf('a.pdf'), pdf('b.pdf')], {}, 'pane');
+    });
     expect(track).toHaveBeenCalledWith('Explorer', 'Imported', 'Pane');
     await waitFor(() => expect(pending).toHaveLength(1));
     await act(async () => pending[0]!.resolve({ ok: true, documentId: 'd1', preview }));
@@ -88,7 +99,9 @@ describe('useFileDropController', () => {
 
   it('keeps a failure with its reason, and retries it to the same place', async () => {
     const { hook, pending, open } = setUp();
-    act(() => hook.result.current.drop([pdf('a.pdf')], { folderId: 'f1' }, 'folder'));
+    act(() => {
+      hook.result.current.drop([pdf('a.pdf')], { folderId: 'f1' }, 'folder');
+    });
     await waitFor(() => expect(pending).toHaveLength(1));
     await act(async () => pending[0]!.resolve({ ok: false, reason: 'Not stored.' }));
     await waitFor(() => expect(entries(hook)).toEqual(['a.pdf:failed']));
@@ -102,7 +115,9 @@ describe('useFileDropController', () => {
 
   it('retries every failure at once', async () => {
     const { hook, pending } = setUp();
-    act(() => hook.result.current.drop([pdf('a.pdf'), pdf('b.pdf')], {}, 'pane'));
+    act(() => {
+      hook.result.current.drop([pdf('a.pdf'), pdf('b.pdf')], {}, 'pane');
+    });
     await waitFor(() => expect(pending).toHaveLength(1));
     await act(async () => pending[0]!.resolve({ ok: false, reason: 'x' }));
     await waitFor(() => expect(pending).toHaveLength(2));
@@ -114,7 +129,9 @@ describe('useFileDropController', () => {
 
   it('closes the list, keeping no file', async () => {
     const { hook, pending } = setUp();
-    act(() => hook.result.current.drop([pdf('a.pdf')], {}, 'pane'));
+    act(() => {
+      hook.result.current.drop([pdf('a.pdf')], {}, 'pane');
+    });
     await waitFor(() => expect(pending).toHaveLength(1));
     await act(async () => pending[0]!.resolve({ ok: true, documentId: 'd1' }));
     await waitFor(() => expect(hook.result.current.arrivals).not.toBeNull());
@@ -125,26 +142,85 @@ describe('useFileDropController', () => {
   it('keeps a guest where sign-in is offered in this browser for a drop on the root', async () => {
     auth.offered = true;
     const { hook, pending, open } = setUp({ signedIn: false });
-    act(() => hook.result.current.drop([pdf('a.pdf')], {}, 'pane'));
+    act(() => {
+      hook.result.current.drop([pdf('a.pdf')], {}, 'pane');
+    });
     await waitFor(() => expect(pending).toHaveLength(1));
     expect(open.mock.calls[0]![2]).toEqual({ ownerId: 'ada', where: 'browser' });
   });
 
-  it('makes nothing without anyone here, nor of an empty drop', () => {
-    const { hook, open } = setUp({ ownerId: null });
-    act(() => hook.result.current.drop([pdf('a.pdf')], {}, 'pane'));
-    act(() => hook.result.current.drop([], {}, 'pane'));
+  it('makes nothing of an empty drop, and refuses one of too many files whole', () => {
+    const { hook, open } = setUp();
+    let refused: string | null = 'unset';
+    act(() => {
+      refused = hook.result.current.drop([], {}, 'pane');
+    });
+    expect(refused).toBeNull();
+    const many = Array.from({ length: FILE_DROP_MAX_FILES + 1 }, (_, i) => pdf(`${i}.pdf`));
+    act(() => {
+      refused = hook.result.current.drop(many, {}, 'pane');
+    });
+    expect(refused).toBe(tooManyFiles(FILE_DROP_MAX_FILES + 1));
     expect(open).not.toHaveBeenCalled();
     expect(hook.result.current.queue.entries).toEqual([]);
   });
 
+  it('holds files dropped before anyone is known, and sends them once someone is', async () => {
+    const { hook, pending, deps } = setUp({ ownerId: null });
+    act(() => {
+      hook.result.current.drop([pdf('a.pdf')], {}, 'pane');
+    });
+    expect(entries(hook)).toEqual(['a.pdf:waiting']);
+    hook.rerender({ ...deps, ownerId: 'ada' });
+    await waitFor(() => expect(pending).toHaveLength(1));
+  });
+
+  it('says why files could not go when nobody becomes known in time', () => {
+    vi.useFakeTimers();
+    const { hook } = setUp({ ownerId: null });
+    act(() => {
+      hook.result.current.drop([pdf('a.pdf')], {}, 'pane');
+    });
+    act(() => {
+      vi.advanceTimersByTime(FILE_DROP_OWNER_WAIT_MS);
+    });
+    expect(entries(hook)).toEqual(['a.pdf:failed']);
+    expect(hook.result.current.queue.entries[0]!.reason).toBe(FILE_DROP_NOT_READY);
+    vi.useRealTimers();
+  });
+
   it('starts no further file once nobody is here', async () => {
     const { hook, pending } = setUp();
-    act(() => hook.result.current.drop([pdf('a.pdf'), pdf('b.pdf')], {}, 'pane'));
+    act(() => {
+      hook.result.current.drop([pdf('a.pdf'), pdf('b.pdf')], {}, 'pane');
+    });
     await waitFor(() => expect(pending).toHaveLength(1));
     hook.rerender({ ownerId: null, signedIn: true, refresh: vi.fn() });
     await act(async () => pending[0]!.resolve({ ok: true, documentId: 'd1' }));
     expect(pending).toHaveLength(1);
     expect(entries(hook)).toEqual(['a.pdf:added', 'b.pdf:waiting']);
+  });
+
+  it('leaves files already done alone when the wait for someone runs out', async () => {
+    const { hook, pending, deps } = setUp();
+    act(() => {
+      hook.result.current.drop([pdf('a.pdf')], {}, 'pane');
+    });
+    await waitFor(() => expect(pending).toHaveLength(1));
+    await act(async () => pending[0]!.resolve({ ok: false, reason: 'x' }));
+    await waitFor(() => expect(entries(hook)).toEqual(['a.pdf:failed']));
+    vi.useFakeTimers();
+    hook.rerender({ ...deps, ownerId: null });
+    act(() => {
+      hook.result.current.drop([pdf('b.pdf')], {}, 'pane');
+    });
+    act(() => {
+      vi.advanceTimersByTime(FILE_DROP_OWNER_WAIT_MS);
+    });
+    expect(hook.result.current.queue.entries.map((e) => e.reason)).toEqual([
+      'x',
+      FILE_DROP_NOT_READY,
+    ]);
+    vi.useRealTimers();
   });
 });

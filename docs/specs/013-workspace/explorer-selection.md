@@ -56,7 +56,8 @@ actions, then **Clear**.
 
 ## Telemetry
 
-- `Explorer · Selected · <Drop|Pointer|Keyboard>` once per selection that reaches two or more documents.
+- `Explorer · Selected · <Selection.Drop|Selection.Pointer|Selection.Keyboard>` once per selection that reaches two or
+  more documents; the filters' own `Explorer · Selected` types name facets, never `Selection.`.
 - The actions count as they do for one document, once per document.
 
 ## Logs

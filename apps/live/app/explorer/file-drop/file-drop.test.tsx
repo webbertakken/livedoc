@@ -12,8 +12,16 @@ import { useExplorerDropTarget } from '../useExplorerDropTarget';
 import { FILES_NOT_HERE, FileDropProvider, usePaneFilePlace } from './FileDropContext';
 import { FileDropZone } from './FileDropZone';
 import { FILE_DROP_LIST_LINGER_MS, UploadList } from './UploadList';
+import { FILE_DROP_MAX_FILES, tooManyFiles } from './useFileDropController';
 
 vi.mock('@/lib/telemetry', () => ({ track: vi.fn() }));
+const toast = vi.hoisted(() => ({
+  warning: vi.fn(),
+  error: vi.fn(),
+  success: vi.fn(),
+  info: vi.fn(),
+}));
+vi.mock('@/hooks/ui/useToast', () => ({ useToast: () => toast }));
 
 function Folder({ id, teamId = null }: { id: string | null; teamId?: string | null }) {
   const drop = useExplorerDropTarget({ teamId, folderId: id });
@@ -353,5 +361,26 @@ describe('more places', () => {
       ['d1', { teamId: null, folderId: null }],
       ['d1', { teamId: 'team', folderId: null }],
     ]);
+  });
+});
+describe('a drop of too many files', () => {
+  it('is refused whole and said, on the pane or on a folder', () => {
+    const { open } = setUp([]);
+    const many = Array.from(
+      { length: FILE_DROP_MAX_FILES + 1 },
+      (_, i) => new File(['x'], `${i}.pdf`),
+    );
+    dropOnPage(many);
+    expect(toast.warning).toHaveBeenLastCalledWith(tooManyFiles(FILE_DROP_MAX_FILES + 1));
+    toast.warning.mockClear();
+    fireEvent.drop(screen.getByTestId('folder-f1'), { dataTransfer: fileTransfer(many) });
+    expect(toast.warning).toHaveBeenCalledWith(tooManyFiles(FILE_DROP_MAX_FILES + 1));
+    expect(open).not.toHaveBeenCalled();
+  });
+
+  it('says a view that takes no files takes none', () => {
+    setUp([], null);
+    dropOnPage(files('a.pdf'));
+    expect(toast.warning).toHaveBeenLastCalledWith(FILES_NOT_HERE);
   });
 });

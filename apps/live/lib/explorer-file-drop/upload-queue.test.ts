@@ -9,6 +9,7 @@ const file = (id: string, size = 100, kind: UploadFile['kind'] = 'pdf'): UploadF
   size,
   kind,
   place: { folderId: 'f1' },
+  source: new File([], id),
 });
 
 describe('UploadQueue', () => {

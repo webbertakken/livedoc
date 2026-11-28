@@ -13,6 +13,8 @@ export type UploadFile = {
   readonly kind: FileKind | null;
   /** The folder it lands in; none: the root of My Documents. */
   readonly place: { readonly folderId?: string };
+  /** The file itself, kept for its send and a retry. */
+  readonly source: File;
 };
 
 export type UploadState = 'waiting' | 'uploading' | 'added' | 'failed';
