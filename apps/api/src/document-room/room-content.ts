@@ -6,6 +6,12 @@
 import type { DocumentRoom } from './document-room';
 import type { ContentSummary } from '../db/content-summary';
 import { contentSummaryOf } from './content-summary';
+import { tabBodiesInOrder } from '../db/tabs';
+import {
+  countPagesMigration,
+  PAGES_DRY_TABS_MAX,
+  type PagesMigrationPlan,
+} from '../pages-migration/pages-migration-count';
 import { markBorn, moveIntoRoom, storedMove, type MoveOutcome } from './content-move';
 import { DocumentDb } from './document-db';
 import { json } from '../responses';
@@ -152,6 +158,25 @@ export class RoomContent {
   // A room whose content has not moved yet has nothing of its own to read: refused by name. A read it cannot make
   // fails by name (DocumentReadFailedError), which the sweep records as that document's failure.
   async summaryWithoutWriting(documentId: string): Promise<ContentSummary> {
+    const { env, tables } = this.readOnly(documentId);
+    return contentSummaryOf(env, documentId, tables);
+  }
+
+  // What the Pages migration would do to the document (docs/specs/034-text-documents/migration.md "Running it"),
+  // counted from its tabs through the same read-only view: the room's storage left as it was.
+  async pagesMigrationDry(documentId: string): Promise<PagesMigrationPlan> {
+    const { env, tables } = this.readOnly(documentId);
+    const tabs =
+      tables.has('tabs') && tables.has('document_tabs')
+        ? await tabBodiesInOrder(env, documentId, 0, PAGES_DRY_TABS_MAX)
+        : [];
+    return countPagesMigration(tabs);
+  }
+
+  // The room's content as a read that writes nothing: no schema step, no move, no handover, no write noted. A room whose
+  // content has not moved yet has nothing of its own to read: refused by name. A room whose schema is behind lacks the
+  // newer tables: `tables` names the ones it holds, so a read asks only of those.
+  private readOnly(documentId: string): { env: DocumentEnv; tables: ReadonlySet<string> } {
     this.bind(documentId);
     const env = this.env;
     const sql = this.state.storage.sql as SqlStorage | undefined;
@@ -159,14 +184,13 @@ export class RoomContent {
     const kv = this.state.storage.kv;
     if (!this.moved && !(kv && storedMove(kv))) throw new RoomNotReadyError(documentId, 'move');
     const view = DocumentDb.readOnly(sql, () => hasDocumentSchema((q) => sql.exec(q)));
-    // A room whose schema is behind lacks the newer tables: the summary asks only of the ones it holds.
     const tables = new Set(
       sql
         .exec<{ name: string }>("SELECT name FROM sqlite_master WHERE type = 'table'")
         .toArray()
         .map((row) => row.name),
     );
-    return contentSummaryOf({ ...env, DOCUMENT_DB: view.asD1() }, documentId, tables);
+    return { env: { ...env, DOCUMENT_DB: view.asD1() }, tables };
   }
 
   // The move gate (docs/specs/006-document/document-storage-move.md, M1): before any content is served,

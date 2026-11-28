@@ -1,6 +1,7 @@
 import { CONTENT_MOVE_CRON, sweepContentMoves } from './document-room/content-move-sweep';
 import { sweepSheetMigrationDry } from './sheets-migration/sheet-migration-sweep';
 import { sweepSummaryRefresh } from './summary-refresh/summary-refresh-sweep';
+import { sweepPagesMigrationDry } from './pages-migration/pages-migration-sweep';
 import {
   fromLegacyRequest,
   isLegacyDocumentsPath,
@@ -683,6 +684,13 @@ const worker = {
       ctx.waitUntil(
         sweepSummaryRefresh(env, Date.now()).catch((err: unknown) =>
           console.error('[summary-refresh] sweep failed', err),
+        ),
+      );
+      // docs/specs/034-text-documents/migration.md "Running it": while PAGES_MIGRATION is `dry`, documents' pages are
+      // counted.
+      ctx.waitUntil(
+        sweepPagesMigrationDry(env, Date.now()).catch((err: unknown) =>
+          console.error('[migrate-pages] dry sweep failed', err),
         ),
       );
       // docs/specs/016-platform/bug-reports.md "Filing": every 15 minutes, stored bug reports are filed again.

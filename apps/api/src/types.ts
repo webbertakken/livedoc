@@ -134,6 +134,10 @@ export type Env = {
   // The content summaries' one-off refresh (docs/specs/006-document/document-storage.md "Refreshing the summaries"):
   // `dry` counts, `run` writes; absent or anything else is off. A plain var, in hosted-vars.json when docs.nu turns it on.
   SUMMARY_REFRESH?: string;
+  // The Pages migration's switch (docs/specs/034-text-documents/migration.md "Running it"): `dry` counts every
+  // document and writes the counts to D1; absent or anything else is off. A plain var, in hosted-vars.json when docs.nu
+  // turns it on.
+  PAGES_MIGRATION?: string;
   // Resend API key (docs/specs/014-identity/transactional-email.md): the email transport when no `EMAIL` binding
   // exists (email/transport.ts). `wrangler secret put RESEND_API_KEY`; `apps/api/.dev.vars` locally.
   RESEND_API_KEY?: string;

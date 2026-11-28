@@ -66,8 +66,10 @@ is migrated in its room, in one transaction; a failure leaves that document unto
   pages, the totals of every count, and every failure with its reason, and exits non-zero until every document is
   counted and none failed.
 - **The run** and **the way back** are specified above (Articles) and built after the dry run's counts are in.
-- **Afterwards**: `pages_migration_plans` is the run's record until the run is complete; the change that removes
-  Pages (C2) removes the switch and the sweep.
+- **Afterwards**: once production's counts are read, a change of its own turns the switch back off; the rows stay,
+  the counts Webber's yes to the run is given on. `pages_migration_plans` is emptied when the run is complete, or
+  when Webber declines it, by a migration in the change that removes Pages (C2), which also removes the switch and the
+  sweep. A preview's rows go with its preview.
 
 ## Observability
 

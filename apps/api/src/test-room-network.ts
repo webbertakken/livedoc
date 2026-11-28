@@ -24,7 +24,10 @@ export const ownerIdentity = (owner = 'o'): RouteIdentity => ({
   workbench: null,
 });
 
-export function tabSeed(tabs: { id: string; name?: string; label?: string }[]): DocumentSeed {
+// `extra`: the rest of a stored tab (its pages, articles, ...), as written.
+export function tabSeed(
+  tabs: { id: string; name?: string; label?: string; extra?: Record<string, unknown> }[],
+): DocumentSeed {
   return {
     identity: ownerIdentity(),
     owner: 'o',
@@ -50,6 +53,7 @@ export function tabSeed(tabs: { id: string; name?: string; label?: string }[]): 
             } as never,
           ]
         : [],
+      ...t.extra,
     })),
     items: [],
     sheets: [],
