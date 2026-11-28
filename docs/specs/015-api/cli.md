@@ -53,8 +53,6 @@ Resource, then verb. `doc` and `el` are accepted for `document` and `element`.
 | `text edit <doc> [ops…] [-f <file>\|-] [--summary <s>] [--dry-run]`                     | Text operations as one changeset, all or nothing; a result line each, then the changeset to revert                                                                                                                                                         |
 | `text download <doc> [--format <f>] [--to <file>]`                                      | The text document's file, in its format or another                                                                                                                                                                                                         |
 | `text import <file> [--name <name>]`                                                    | A file from the computer opened as a new text document, as File › Open opens it                                                                                                                                                                            |
-| `notebook import <file> [--name <name>] [--replace-edited\|--as-new]`                   | A reMarkable notebook (`.rmdoc`) as a new document, or replacing the one it made before unless edited since (specified, not built; [reMarkable import](../020-import-export/remarkable-import.md#the-cli-door))                                            |
-| `notebook send <doc> [--tab <t>] --to <file.pdf>`                                       | The tab as a one-page PDF for a reMarkable tablet, naming its board so notes written on it import back as a layer (specified, not built; [reMarkable import](../020-import-export/remarkable-import.md#notes-on-a-board))                                  |
 | `page ls\|set <doc> ...`                                                                | Pages: list them (the `pages` view), add, change, lay out, move, duplicate and delete them ([Pages for agents](../024-agents/pages-for-agents.md))                                                                                                         |
 | `form get\|add\|change\|share <doc> ...`                                                | Forms: read one, add one from a starter or `--from` JSON, change it from a JSON file of changes, publish, close or delete its link ([Forms](../030-forms/forms.md#agents))                                                                                 |
 | `article get\|set <doc> ...`                                                            | Articles: one as Markdown, or write one from Markdown (`--file`, `--append`, `--new`) ([Pages for agents](../024-agents/pages-for-agents.md#write_article))                                                                                                |
@@ -96,6 +94,11 @@ commands ([Repository link](../027-repositories/repository-link.md#commands)).
 **Local copies** (specified, not built). `link init` takes `--dir <d>` (where the link's files live) and `--binding
 none|branches` (`none` keeps a folder inside a git work tree a local copy); `sync --take file|livedoc <path>` settles a
 file document changed in both places ([Local copy](../027-repositories/local-copy.md)).
+
+**Notebooks** (specified, not built). `notebook import <file> [--name <name>] [--replace-edited|--as-new]` makes a
+reMarkable notebook (`.rmdoc`) a new document, or replaces the one it made before unless edited since; `notebook send
+<doc> [--tab <t>] --to <file.pdf>` writes a tab as a tablet PDF whose notes import back as a layer
+([reMarkable import](../020-import-export/remarkable-import.md#the-cli-door)).
 
 **Files.** `-f <file>` holds edit operations, a graph, Mermaid, or elements, told apart by their content; a file
 that is none of them is refused.
