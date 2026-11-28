@@ -35,13 +35,24 @@ const { values: opts } = parseArgs({
   options: {
     round: { type: 'string' },
     tasks: { type: 'string', default: 'all' },
-    models: { type: 'string', default: 'haiku,sonnet,opus' },
-    repeat: { type: 'string', default: '2' },
-    concurrency: { type: 'string', default: '4' },
+    // The cheapest model that answers the question, once, one run at a time (evaluate-mcp-output.md "Before a round").
+    models: { type: 'string', default: 'haiku' },
+    repeat: { type: 'string', default: '1' },
+    concurrency: { type: 'string', default: '1' },
+    // The director's yes to this round (harness, models, run count, estimated cost), quoted: no run starts without it.
+    approved: { type: 'string' },
     'api-dir': { type: 'string', default: resolve(HERE, '../../../api') },
   },
 });
 if (!opts.round) throw new Error('--round is required');
+// A paid round runs only with the director's yes, asked with its harness, models, run count and estimated cost.
+if (!opts.approved?.trim())
+  throw new Error(
+    '--approved "<the director\'s yes, quoted>" is required: ask first (evaluate-mcp-output.md "Before a round")',
+  );
+// The harness is pi (Webber, 2026-11-28). This runner still drives the claude CLI, whose runs measured a different
+// harness: it refuses until it is ported to pi.
+throw new Error('the runner drives the claude CLI; port it to pi first (evaluate-mcp-output.md "Before a round")');
 const OUT = resolve(HERE, '../runs', opts.round);
 mkdirSync(OUT, { recursive: true });
 

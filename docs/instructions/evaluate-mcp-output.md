@@ -1,7 +1,7 @@
 # Evaluate MCP output
 
 How to measure, and raise, the quality of what an AI assistant makes through the LiveDoc MCP server
-([MCP server](../specs/015-api/mcp-server.md)). A **benchmark** runs real headless Claude sessions with the connector
+([MCP server](../specs/015-api/mcp-server.md)). A **benchmark** runs real headless pi sessions with the connector
 mounted and nothing else, on several models, several times each, then scores every run mechanically: what the
 transcript shows (calls, refusals, retries) and yes/no **checks** on what was made, read back through the tools. A
 finding earns a fix only when it recurs; the same benchmark then shows whether the fix worked and broke nothing else.
@@ -19,6 +19,46 @@ The kit lives in `apps/mcp/eval/`:
 - `mcp-call.mjs`: calls one tool by hand, to replay a call from a transcript.
 - `token.env`, `tokens.env` and `runs/` are gitignored.
 
+## Before a round
+
+Every run is paid. These come first, every time (Webber and the director, 2026-11-28, after a round of 36 runs, six at
+once, was started unasked):
+
+- **Ask first.** One question to the director: the harness, the models, the run count, the concurrency and the
+  estimated cost (the last round's `Cost # Evaluate MCP output
+
+How to measure, and raise, the quality of what an AI assistant makes through the LiveDoc MCP server
+([MCP server](../specs/015-api/mcp-server.md)). A **benchmark** runs real headless pi sessions with the connector
+mounted and nothing else, on several models, several times each, then scores every run mechanically: what the
+transcript shows (calls, refusals, retries) and yes/no **checks** on what was made, read back through the tools. A
+finding earns a fix only when it recurs; the same benchmark then shows whether the fix worked and broke nothing else.
+
+The kit lives in `apps/mcp/eval/`:
+
+- `bench/tasks/*.mjs`: the task bank, one file per area (`D` diagrams, `P` plan, `S` sheets, `I` pages, `F`
+  workshop, `W` draw, `Q` forms). Each task is a prompt as a user would type it, its checks, an optional `after`
+  (an edit, run as a second turn of the same session), an optional `setup` (what the prompt takes for granted,
+  made in the run's empty library) and an optional `gallery` (pictures from `bench/fixtures/` the user has uploaded,
+  seeded into the run's image gallery before the round starts, under the names the prompt's user would have). Ids are stable: rounds compare on the ids they share.
+- `apps/mcp/eval/bench/checks.mjs`: the readers checks are written with (boxes, arrows, cards, card types, sheet cells, forms,
+  pages, the reply), each answering yes or no, with a reason on a no.
+- `apps/mcp/eval/bench/run.mjs`: runs a round. `apps/mcp/eval/bench/score.mjs`: scores one, offline. `apps/mcp/eval/bench/summary.mjs`: the report.
+- `mcp-call.mjs`: calls one tool by hand, to replay a call from a transcript.
+- `token.env`, `tokens.env` and `runs/` are gitignored.
+
+per run, times the runs). No run starts without that yes; pass it to
+`run.mjs` as `--approved "<the yes, quoted>"`, which refuses to start without it.
+
+- **The harness is pi**, LiveDoc's tools loaded up front (direct exposure), as a chat app connects: that is what is
+  measured. Never the claude CLI, and never pi's tool search or codemode. `run.mjs` still drives the claude CLI and
+  refuses to start until it is ported to pi.
+- **The cheapest model that answers the question**: Haiku, unless the question is about another model.
+- **One run at a time** (`--concurrency 1`, the default), and only the runs the question needs: a fix is confirmed on
+  the tasks it touched, once each (`--repeat 1`, the default), never the whole bank.
+- **Run only to confirm a fix**, never to look around: findings come from reading the runs already made.
+- **Know what fills the context** before reading a cost: in round text-r1 LiveDoc's own tool schemas (`round.json`'s
+  `tools`) were about 320,000 characters, about 80,000 tokens of every first turn; the system prompt was 211.
+
 ## Set up
 
 1. Work in a worktree on a branch cut from a fresh `origin/main`, never in the main checkout.
@@ -28,20 +68,19 @@ The kit lives in `apps/mcp/eval/`:
    `apps/mcp`:
    `nohup pnpm exec wrangler dev -c wrangler.toml -c ../api/wrangler.toml --port 8798 --inspector-port 9398 --persist-to ../api/.wrangler/state > <scratchpad>/mcp.log 2>&1 &`
 4. Wait for `Ready on http://localhost:8798` in the log before any run.
-5. Check `claude --version` answers and `claude auth status` says `"loggedIn": true`: the benchmark runs on the
-   signed-in account's usage, and a signed-out CLI fails every run within a second (`authentication_failed`).
+5. Check pi offers the model asked for (`pi --list-models haiku`) and its provider is ready (`pi auth`).
 
 ## Run a round
 
-6. Run from `apps/mcp/eval`: `node bench/run.mjs --round <name> --tasks all --models haiku,sonnet,opus --repeat 2
---concurrency 6`. `--tasks` takes `all`, an area (`forms`) or ids (`Q1,Q4`), mixed. A whole-bank round of 258 runs
-   takes about an hour.
+6. Run from `apps/mcp/eval`: `node bench/run.mjs --round <name> --tasks <the ids the fix touched> --approved "<the
+yes>"`: Haiku, once each, one at a time, by default. `--tasks` takes `all`, an area (`forms`) or ids (`Q1,Q4`).
 7. Each run gets a token minted into local D1 for a throwaway owner, so it starts in an empty library and never sees
    another run's documents ("our Bugs board" finds its own). The tokens are kept in `runs/<round>/tokens.json` so a
    run's library can be read again.
-8. Each run is `claude -p` from an empty temp directory outside the repo, with `--strict-mcp-config`, `--tools ""`,
-   `--setting-sources ""`, a short chat-app system prompt (with a fixed date) and `ENABLE_TOOL_SEARCH=false`, so the
-   assistant sees every tool schema up front, as a connector in a chat app does, and nothing of the repo.
+8. Each run is a pi session in print mode from an empty temp directory outside the repo, with no built-in tools,
+   no context files, skills or extensions, LiveDoc as its only MCP server with direct exposure, and a short chat-app
+   system prompt (with a fixed date), so the assistant sees every tool schema up front, as a connector in a chat app
+   does, and nothing of the repo. (Round text-r1 and earlier ran the claude CLI the same way.)
 9. A run that stops halfway is resumed by running the same command again: finished runs (with a snapshot) are skipped.
 10. Do not edit code under the running server while a round runs: wrangler reloads mid-call and skews the result.
 11. Score it: `node bench/score.mjs --round <name> [--compare <earlier round>]` writes `results.json` and
