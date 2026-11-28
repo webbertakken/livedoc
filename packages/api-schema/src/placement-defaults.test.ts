@@ -18,7 +18,7 @@ import {
 // lists, the creation intent a create carries, and the order a create's keys are tried in.
 
 describe('PLACEMENT_DEFAULT_KEYS', () => {
-  it('holds the nine keys in the order the list shows them', () => {
+  it('holds the ten keys in the order the list shows them', () => {
     expect(PLACEMENT_DEFAULT_KEYS).toEqual([
       'mode:draw',
       'mode:diagram',
@@ -27,6 +27,7 @@ describe('PLACEMENT_DEFAULT_KEYS', () => {
       'mode:plan',
       'kind:event-storming',
       'kind:text-document',
+      'kind:sheet',
       'template:retrospective',
       'template:kanban',
     ]);
@@ -39,7 +40,7 @@ describe('PLACEMENT_DEFAULT_KEYS', () => {
   });
 
   it('has one kind key per specific tab kind, the general tab having none', () => {
-    expect(SPECIFIC_TAB_KINDS).toEqual(['event-storming', 'text-document']);
+    expect(SPECIFIC_TAB_KINDS).toEqual(['event-storming', 'text-document', 'sheet']);
   });
 
   it('has one template key per template family', () => {
@@ -102,6 +103,14 @@ describe('creationIntentOf', () => {
     expect(readCreationIntent({ mode: 'diagram', tabKind: 'text-document' })).toEqual({
       ok: true,
       intent: { mode: 'diagram', tabKind: 'text-document' },
+    });
+  });
+
+  it('reads a spreadsheet by its first tab, a sheet tab, however it was made', () => {
+    expect(creationIntentOf({ kind: 'sheet' })).toEqual({ mode: 'plan', tabKind: 'sheet' });
+    expect(readCreationIntent({ mode: 'plan', tabKind: 'sheet' })).toEqual({
+      ok: true,
+      intent: { mode: 'plan', tabKind: 'sheet' },
     });
   });
 
@@ -249,6 +258,7 @@ describe('placementDefaultTelemetryType', () => {
       'DefaultModePlan',
       'DefaultKindEventStorming',
       'DefaultKindTextDocument',
+      'DefaultKindSheet',
       'DefaultTemplateRetrospective',
       'DefaultTemplateKanban',
     ]);

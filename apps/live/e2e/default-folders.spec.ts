@@ -120,6 +120,32 @@ test.describe('default folders', () => {
     expectNoPageErrors(pageErrors);
   });
 
+  // docs/specs/029-sheets/spreadsheet.md "In the Explorer": Spreadsheets is a default of its own.
+  test('a new spreadsheet lands in the Spreadsheets default folder', async ({
+    page,
+    pageErrors,
+    baseURL,
+  }) => {
+    const s = await guest(page, baseURL!);
+    const sheets = await folder(page, s, 'Numbers');
+    await page.goto('/explorer/all');
+    const row = nav(page).getByRole('treeitem', { name: 'Numbers' });
+    await expect(row).toBeVisible({ timeout: 30_000 });
+    await row.locator('[data-tree-row]').first().click({ button: 'right' });
+    await page.getByRole('menuitem', { name: 'Use as Default for' }).click();
+    const entry = page.getByRole('menuitemcheckbox', { name: 'Spreadsheets' });
+    await entry.click();
+    await expect(entry).toHaveAttribute('aria-checked', 'true');
+    await page.screenshot({ path: test.info().outputPath('spreadsheets-default.png') });
+    await expect.poll(() => defaults(page, s)).toEqual({ 'kind:sheet': sheets });
+
+    await page.goto('/new?kind=spreadsheet');
+    await page.waitForURL(/\/document\/[^/?#]+/, { timeout: 30_000 });
+    const id = new URL(page.url()).pathname.split('/')[2]!;
+    await expect.poll(() => documentFolder(page, s, id), { timeout: 15_000 }).toBe(sheets);
+    expectNoPageErrors(pageErrors);
+  });
+
   test('the wizard files a new document in its default folder without asking, else at the root', async ({
     page,
     pageErrors,

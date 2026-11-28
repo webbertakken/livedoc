@@ -76,7 +76,11 @@ export const VALUE_LABELS = {
     workshop: 'Workshop',
     plan: 'Plan',
   },
-  kind: { 'event-storming': 'Event Storming', 'text-document': 'Text document' },
+  kind: {
+    'event-storming': 'Event Storming',
+    'text-document': 'Text document',
+    sheet: 'Spreadsheet',
+  },
   template: { retrospective: 'Retrospective', kanban: 'Kanban' },
   'made-by': { ai: 'Made by AI' },
   edited: {

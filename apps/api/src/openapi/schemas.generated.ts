@@ -3665,7 +3665,8 @@ export const COMPONENT_SCHEMAS: ComponentSchemas = {
     "enum": [
       "diagram",
       "event-storming",
-      "text-document"
+      "text-document",
+      "sheet"
     ],
     "type": "string"
   },

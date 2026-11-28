@@ -66,6 +66,10 @@ describe('documentSubject', () => {
     expect(documentSubject({ ...summary, source: 'cli' }, 'me-id').madeByAi).toBe(false);
   });
 
+  it('reads a spreadsheet as the sheet kind', () => {
+    expect(documentSubject({ ...summary, tabKind: 'sheet' }, 'me-id').kind).toBe('sheet');
+  });
+
   it('reads the general diagram tab as no kind', () => {
     expect(documentSubject({ ...summary, tabKind: 'diagram' }, 'me-id').kind).toBeNull();
   });
@@ -124,6 +128,7 @@ describe('matchesLens', () => {
   it.each([
     ['opens-in:draw', { opensIn: 'draw' }, { opensIn: 'diagram' }],
     ['kind:event-storming', { kind: 'event-storming' }, { kind: null }],
+    ['kind:sheet', { kind: 'sheet' }, { kind: 'text-document' }],
     ['template:kanban', { template: 'kanban' }, { template: 'retrospective' }],
     ['made-by:ai', { madeByAi: true }, { madeByAi: false }],
     ['people:others', { people: 'others' }, { people: 'me' }],

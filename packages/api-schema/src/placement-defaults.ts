@@ -28,6 +28,8 @@ export const CREATION_TAB_KINDS = [
   'diagram',
   'event-storming',
   'text-document',
+  // A spreadsheet: its first tab is a sheet tab (docs/specs/029-sheets/spreadsheet.md); Plan makes no Sheet tabs.
+  'sheet',
 ] as const satisfies readonly TabKind[];
 export type CreationTabKind = (typeof CREATION_TAB_KINDS)[number];
 
@@ -138,8 +140,8 @@ export function creationIntentOf(
     mode: tab?.kind === 'whiteboard' && !tab.opensIn ? 'draw' : tab ? tabOpeningOf(tab) : 'diagram',
     tabKind: isEventStormingTab(tab)
       ? 'event-storming'
-      : tab?.kind === 'text-document'
-        ? 'text-document'
+      : tab?.kind === 'text-document' || tab?.kind === 'sheet'
+        ? tab.kind
         : 'diagram',
   };
   return templateFamily ? { ...intent, templateFamily } : intent;
