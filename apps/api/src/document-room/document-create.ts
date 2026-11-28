@@ -18,6 +18,8 @@ import { insertWorkbookStatement } from '../db/workbook';
 import type { WorkbookRecord } from '@livedoc/sheets';
 import type { DocumentEnv } from '../types';
 import { contentSummaryOf } from './content-summary';
+import { refreshLiveTabDigest } from '../live-tabs/live-tab-digest';
+import { TEXT_DOCUMENT_LIVE_TAB } from '../text-documents/text-document-live-tab';
 import { documentRouteContext, type RouteIdentity } from './document-route';
 
 export type DocumentSeed = {
@@ -95,6 +97,11 @@ export async function createDocumentContent(
   if (!seed.recommit && seed.textDocuments && seed.textDocuments.length > 0) {
     const seeded = await seedTextDocuments(env, documentId, seed.owner, seed.textDocuments);
     if (!seeded.ok) return seeded;
+    // Its digest now, not at the outbox's first drain: a text document made with writing (a file, a template, a copy)
+    // has content in the summary it is born with, so the Explorer asks for its preview at once
+    // (docs/specs/034-text-documents/live-editing-and-storage.md "The digest"; card 66).
+    for (const { tabId } of seed.textDocuments)
+      await refreshLiveTabDigest(env, TEXT_DOCUMENT_LIVE_TAB, documentId, tabId);
   }
   if (!seed.recommit && seed.pdfDocuments && seed.pdfDocuments.length > 0)
     await seedPdfDocuments(env, documentId, seed.pdfDocuments);
