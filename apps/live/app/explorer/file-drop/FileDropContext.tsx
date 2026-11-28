@@ -14,7 +14,7 @@ import {
   type ReactNode,
 } from 'react';
 import { useToast } from '@/hooks/ui/useToast';
-import { carriesFiles } from '@/lib/explorer-file-drop/carries-files';
+import { carriesFiles, filesTransfer } from '@/lib/explorer-file-drop/carries-files';
 import {
   useFileDropController,
   type FileDropController,
@@ -74,16 +74,18 @@ export function FileDropProvider({ children, ...deps }: FileDropDeps & { childre
       if (depth === 0) end();
     };
     const over = (event: DragEvent) => {
-      if (!carriesFiles(event)) return;
+      const transfer = filesTransfer(event);
+      if (!transfer) return;
       event.preventDefault();
-      if (event.dataTransfer) event.dataTransfer.dropEffect = latest.current.pane ? 'copy' : 'none';
+      transfer.dropEffect = latest.current.pane ? 'copy' : 'none';
     };
     // A folder target takes its drop and stops it; any other lands here.
     const drop = (event: DragEvent) => {
-      if (!carriesFiles(event)) return;
+      const transfer = filesTransfer(event);
+      if (!transfer) return;
       event.preventDefault();
       end();
-      const files = [...(event.dataTransfer?.files ?? [])];
+      const files = [...transfer.files];
       const { controller: c, pane: here, toast: say } = latest.current;
       if (!here) return say.warning(FILES_NOT_HERE);
       c.drop(files, here.place, 'pane');

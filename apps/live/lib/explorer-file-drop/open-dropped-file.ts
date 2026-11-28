@@ -66,6 +66,8 @@ async function openTextDocument(
   return { ok: true, documentId: opened.documentId };
 }
 
+const OPENERS = { pdf: openPdf, 'text-document': openTextDocument } as const;
+
 /** Makes `bytes`, listed as `file`, into a document where it was dropped. Never throws. */
 export async function openDroppedFile(
   file: UploadFile,
@@ -78,10 +80,7 @@ export async function openDroppedFile(
     return refused(file, SIGN_IN_FOR_KIND, 'this_browser');
   const started = Date.now();
   try {
-    const outcome =
-      file.kind === 'pdf'
-        ? await openPdf(file, bytes, context, onProgress)
-        : await openTextDocument(file, bytes, context, onProgress);
+    const outcome = await OPENERS[file.kind](file, bytes, context, onProgress);
     if (outcome.ok) {
       track('Document', 'Created', isOfflineLocation(context.where) ? 'Offline' : 'Cloud');
       console.info(`[explorer-file-drop] added kind=${file.kind} ms=${Date.now() - started}`);

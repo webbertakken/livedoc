@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { act, fireEvent, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { DRAG_HOVER_TOGGLE_MS, useDocumentDropTarget } from './useDocumentDropTarget';
 import { DOCUMENT_DRAG_MIME, DOCUMENT_LOCAL_ONLY_DRAG_MIME } from './explorer-drag-mime';
@@ -146,5 +146,87 @@ describe('useDocumentDropTarget', () => {
     const target = screen.getByTestId('target');
     fireEvent.dragOver(target, { dataTransfer: docDrag() });
     expect(target.dataset.over).toBe('false');
+  });
+
+  // docs/specs/013-workspace/explorer-file-drop.md "While dragging": a folder that takes files rings for a file drag
+  // too, says so while it does, and takes the files on drop, stopping them from landing anywhere else.
+  it('rings for files from the computer where it takes them, and hands them over on drop', () => {
+    const onDropFiles = vi.fn();
+    const onFilesHover = vi.fn();
+    render(<Target onDropFiles={onDropFiles} onFilesHover={onFilesHover} />);
+    const target = screen.getByTestId('target');
+    const files = [new File(['x'], 'a.pdf')];
+    const fileDrag = { ...transfer(['Files']), files };
+    fireEvent.dragEnter(target, { dataTransfer: fileDrag });
+    fireEvent.dragOver(target, { dataTransfer: fileDrag });
+    expect(target.dataset.over).toBe('true');
+    expect(onFilesHover).toHaveBeenLastCalledWith(true);
+    const dropped = new Event('drop', { bubbles: true, cancelable: true });
+    Object.assign(dropped, { dataTransfer: fileDrag });
+    const reachedWindow = vi.fn();
+    window.addEventListener('drop', reachedWindow);
+    act(() => {
+      target.dispatchEvent(dropped);
+    });
+    window.removeEventListener('drop', reachedWindow);
+    expect(onDropFiles).toHaveBeenCalledWith(files);
+    expect(reachedWindow).not.toHaveBeenCalled();
+    expect(onFilesHover).toHaveBeenLastCalledWith(false);
+    expect(target.dataset.over).toBe('false');
+  });
+
+  it('takes no files where it has no file callback, and no documents where it has only that', () => {
+    const onDropFiles = vi.fn();
+    render(<Target onDropFiles={onDropFiles} />);
+    const target = screen.getByTestId('target');
+    fireEvent.dragOver(target, { dataTransfer: docDrag() });
+    expect(target.dataset.over).toBe('false');
+    cleanup();
+    render(<Target onDrop={vi.fn()} />);
+    const other = screen.getByTestId('target');
+    fireEvent.dragOver(other, { dataTransfer: transfer(['Files']) });
+    expect(other.dataset.over).toBe('false');
+  });
+
+  it('opens an expandable row under a file drag that rests on it', () => {
+    const onLongHover = vi.fn();
+    render(<Target onDropFiles={vi.fn()} onLongHover={onLongHover} />);
+    fireEvent.dragOver(screen.getByTestId('target'), { dataTransfer: transfer(['Files']) });
+    act(() => {
+      vi.advanceTimersByTime(DRAG_HOVER_TOGGLE_MS);
+    });
+    expect(onLongHover).toHaveBeenCalledTimes(1);
+  });
+
+  it('stops saying it is hovered when the file drag leaves', () => {
+    const onFilesHover = vi.fn();
+    render(<Target onDropFiles={vi.fn()} onFilesHover={onFilesHover} />);
+    const target = screen.getByTestId('target');
+    fireEvent.dragEnter(target, { dataTransfer: transfer(['Files']) });
+    fireEvent.dragOver(target, { dataTransfer: transfer(['Files']) });
+    fireEvent.dragLeave(target, { dataTransfer: transfer(['Files']) });
+    expect(onFilesHover).toHaveBeenLastCalledWith(false);
+  });
+
+  it('counts no enter of a drag it does not take, files nothing for a drop naming no document', () => {
+    const onDrop = vi.fn();
+    render(<Target onDrop={onDrop} />);
+    const target = screen.getByTestId('target');
+    fireEvent.dragEnter(target, { dataTransfer: transfer(['text/plain']) });
+    fireEvent.dragOver(target, { dataTransfer: docDrag() });
+    fireEvent.drop(target, { dataTransfer: docDrag('') });
+    expect(onDrop).not.toHaveBeenCalled();
+    expect(target.dataset.over).toBe('false');
+  });
+
+  it('cancels a pending toggle when it goes', () => {
+    const onLongHover = vi.fn();
+    const { unmount } = render(<Target onDrop={vi.fn()} onLongHover={onLongHover} />);
+    fireEvent.dragOver(screen.getByTestId('target'), { dataTransfer: docDrag() });
+    unmount();
+    act(() => {
+      vi.advanceTimersByTime(DRAG_HOVER_TOGGLE_MS);
+    });
+    expect(onLongHover).not.toHaveBeenCalled();
   });
 });
