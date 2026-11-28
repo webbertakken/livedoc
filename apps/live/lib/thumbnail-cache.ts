@@ -26,6 +26,8 @@ export type ThumbnailRequest = {
   shareCode: string | null;
   // The viewer's, so the picture is the tab as they see it (document-snapshots.md "In the viewer's half").
   appearance: Appearance;
+  /** How many times its picture changed without a save (`thumbnailEpoch`); 0 when it never did. */
+  epoch?: number;
 };
 
 // Enough for a full Explorer grid, its folder mosaics and a Timeline feed,
@@ -59,7 +61,14 @@ export function holdThumbnail(key: string): () => void {
 }
 
 export function thumbnailKey(req: ThumbnailRequest): string {
-  return JSON.stringify([req.ownerId, req.documentId, req.version, req.shareCode, req.appearance]);
+  return JSON.stringify([
+    req.ownerId,
+    req.documentId,
+    req.version,
+    req.shareCode,
+    req.appearance,
+    req.epoch ?? 0,
+  ]);
 }
 
 // A settled entry, if there is one. Pure (no recency bump), so a render
@@ -102,12 +111,30 @@ function remember(key: string, entry: ThumbnailEntry) {
   trim();
 }
 
+// How many times each document's picture changed without a save, and who is told: a mounted thumbnail asks again.
+const epochs = new Map<string, number>();
+const epochWatchers = new Set<() => void>();
+
+/** The document's picture epoch: a new one is a new key, so a mounted thumbnail asks for the picture again. */
+export function thumbnailEpoch(documentId: string): number {
+  return epochs.get(documentId) ?? 0;
+}
+
+/** Told whenever a document's picture changes without a save. */
+export function subscribeThumbnailEpochs(watch: () => void): () => void {
+  epochWatchers.add(watch);
+  return () => epochWatchers.delete(watch);
+}
+
 /**
  * Forget every settled entry of a document: its picture changed without the document being saved again (a PDF's
- * first page sent by this browser, docs/specs/035-pdf-documents/live-editing-and-storage.md "A browser's thumbnail").
- * A thumbnail mounted now keeps what it shows; the next to mount asks again.
+ * first page sent by this browser, docs/specs/035-pdf-documents/live-editing-and-storage.md "A browser's thumbnail";
+ * a file dropped on the Explorer, docs/specs/013-workspace/explorer-file-drop.md). Its epoch moves on, so a thumbnail
+ * mounted now asks again too.
  */
 export function forgetThumbnailsOf(documentId: string): void {
+  epochs.set(documentId, thumbnailEpoch(documentId) + 1);
+  epochWatchers.forEach((watch) => watch());
   for (const [key, entry] of [...entries]) {
     if ((JSON.parse(key) as unknown[])[1] !== documentId) continue;
     entries.delete(key);
@@ -143,4 +170,5 @@ export function resetThumbnailCache() {
   entries.clear();
   inflight.clear();
   holds.clear();
+  epochs.clear();
 }

@@ -11,6 +11,8 @@ import {
   peekThumbnail,
   forgetThumbnailsOf,
   resetThumbnailCache,
+  subscribeThumbnailEpochs,
+  thumbnailEpoch,
   thumbnailKey,
 } from './thumbnail-cache';
 
@@ -54,6 +56,23 @@ describe('thumbnail cache', () => {
     release();
     await loadThumbnail(req('pdf'));
     expect(fetchUrl).toHaveBeenCalledTimes(4);
+  });
+
+  // docs/specs/013-workspace/explorer-file-drop.md "After the drop": a mounted thumbnail asks again too.
+  it("moves a document's picture epoch on, telling whoever watches, until the cache is reset", () => {
+    const watch = vi.fn();
+    const stop = subscribeThumbnailEpochs(watch);
+    expect(thumbnailEpoch('pdf')).toBe(0);
+    forgetThumbnailsOf('pdf');
+    expect(thumbnailEpoch('pdf')).toBe(1);
+    expect(thumbnailEpoch('other')).toBe(0);
+    expect(watch).toHaveBeenCalledTimes(1);
+    expect(thumbnailKey({ ...req('pdf'), epoch: 1 })).not.toBe(thumbnailKey(req('pdf')));
+    stop();
+    forgetThumbnailsOf('pdf');
+    expect(watch).toHaveBeenCalledTimes(1);
+    resetThumbnailCache();
+    expect(thumbnailEpoch('pdf')).toBe(0);
   });
 
   it('forgets that a document had no picture, so the next thumbnail asks again', async () => {

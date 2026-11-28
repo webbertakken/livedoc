@@ -148,7 +148,7 @@ describe('useFileDropController', () => {
     expect(hook.result.current.queue.entries).toEqual([]);
     hook.rerender({ ...deps, ownerId: 'someone-else' });
     expect(pending).toHaveLength(1);
-    expect(refresh).toHaveBeenCalledTimes(1);
+    expect(refresh).toHaveBeenCalledTimes(2);
   });
 
   it('keeps a guest where sign-in is offered in this browser for a drop on the root', async () => {

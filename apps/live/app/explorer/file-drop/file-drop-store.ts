@@ -6,6 +6,7 @@ import { dropKindOf } from '@/lib/explorer-file-drop/drop-kind';
 import { openDroppedFile } from '@/lib/explorer-file-drop/open-dropped-file';
 import { UploadQueue, type UploadFile } from '@/lib/explorer-file-drop/upload-queue';
 import { newDocumentLocationFor } from '@/lib/new-document/new-document-location';
+import { forgetThumbnailsOf } from '@/lib/thumbnail-cache';
 import {
   filePlaceKey,
   FILE_DROP_NOT_READY,
@@ -55,6 +56,9 @@ export function createFileDropStore(deps: () => FileDropDeps): FileDropStore {
       await draw();
       update((q) => UploadQueue.previewed(q, id));
     }
+    // Every arrival is drawn now, by this browser or by LiveDoc: the lists learn so, and each thumbnail asks again.
+    await refresh(ownerId);
+    ids.forEach(forgetThumbnailsOf);
   }
 
   // Sends the next waiting file, while none is under way; a settled batch is settled.
