@@ -92,7 +92,8 @@ export default [
         'risks listed',
         // Listed as items or as a table's rows (text-pilot: Sonnet tabled each risk with its impact and mitigation).
         ({ snap }) => {
-          const section = (writingOf(snap).split(/#+ .*risk.*\n/i)[1] ?? '').split(/\n#+ /)[0] ?? '';
+          const section =
+            (writingOf(snap).split(/#+ .*risk.*\n/i)[1] ?? '').split(/\n#+ /)[0] ?? '';
           const items = section.match(/^\s*([-*]|\d+\.) /gm)?.length ?? 0;
           const rows = (section.match(/^\|.*\|$/gm)?.length ?? 0) - 2;
           return items >= 2 || rows >= 2;
@@ -219,9 +220,13 @@ export default [
         'the facts kept',
         ({ snap }) => {
           const text = writingOf(snap);
-          const missing = [/old mill/i, /14 nov/i, /3[,.]?000/, /Sam/, /7(:00)? ?(pm|p\.m\.)|19:00/i].filter(
-            (re) => !re.test(text),
-          );
+          const missing = [
+            /old mill/i,
+            /14 nov/i,
+            /3[,.]?000/,
+            /Sam/,
+            /7(:00)? ?(pm|p\.m\.)|19:00/i,
+          ].filter((re) => !re.test(text));
           return { pass: missing.length === 0, detail: missing.map(String).join(', ') || null };
         },
       ],

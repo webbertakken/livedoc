@@ -52,7 +52,11 @@ if (!opts.approved?.trim())
   );
 // The harness is pi (Webber, 2026-11-28). This runner still drives the claude CLI, whose runs measured a different
 // harness: it refuses until it is ported to pi.
-throw new Error('the runner drives the claude CLI; port it to pi first (evaluate-mcp-output.md "Before a round")');
+const HARNESS = 'claude';
+if (HARNESS !== 'pi')
+  throw new Error(
+    `the runner drives the ${HARNESS} CLI; port it to pi first (evaluate-mcp-output.md "Before a round")`,
+  );
 const OUT = resolve(HERE, '../runs', opts.round);
 mkdirSync(OUT, { recursive: true });
 
