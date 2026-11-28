@@ -41,13 +41,23 @@ const MARK = 'size-chip';
 // The editor's logo, a back button: caret and the brand mark, without the wordmark, tinted by the tab's theme. Every
 // target draws the one Brand over the one hit area, so the caret, the hover, focus and press, and the logo's
 // assembly and fan are the same wherever the editor runs (workbench-embeds.md I10).
-export function BrandBack({ target, accent }: { target: BackTarget; accent?: string }) {
+export function BrandBack({
+  target,
+  accent,
+  hitArea = HIT_AREA,
+}: {
+  target: BackTarget;
+  accent?: string;
+  // The hit area's box and hover fill, for a row of another height (the office title row's, office-shell.md "Title
+  // row"); the caret, mark, names, hover card and targets stay the same.
+  hitArea?: string;
+}) {
   const logo = {
     wordmark: false,
     leading: <BackCaret />,
     markClassName: MARK,
     accentColor: accent,
-    className: HIT_AREA,
+    className: hitArea,
     assemble: true,
   } as const;
   if (target.kind === 'frame') {

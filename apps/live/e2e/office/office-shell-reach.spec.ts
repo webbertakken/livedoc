@@ -18,7 +18,7 @@ test('every control of the title row and the toolbar is reached from the keyboar
 }) => {
   await page.setViewportSize({ width: 1440, height: 860 });
   await newTextDocument(page);
-  await page.getByRole('link', { name: 'Explorer' }).focus();
+  await page.getByRole('link', { name: 'Back to the Explorer' }).focus();
   const stops: string[] = [];
   for (let i = 0; i < 30; i++) {
     await page.keyboard.press('Tab');

@@ -133,7 +133,7 @@ test('the menus, the tool finder and the shortcut layer work a text document', a
   await page.keyboard.press('F6');
   await expect(page.getByRole('button', { name: 'Add tab' })).toBeFocused();
   await page.keyboard.press('F6');
-  await expect(page.getByRole('link', { name: 'Explorer' })).toBeFocused();
+  await expect(page.getByRole('link', { name: 'Back to the Explorer' })).toBeFocused();
   await page.keyboard.press('F6');
   await expect(bar.locator(':focus')).toHaveCount(1);
   await page.keyboard.press('F6');
