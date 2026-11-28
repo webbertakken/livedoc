@@ -20,6 +20,7 @@ import { useExplorerDropTarget } from '../useExplorerDropTarget';
 import { FILES_NOT_HERE, FileDropProvider, usePaneFilePlace } from './FileDropContext';
 import { FileDropZone } from './FileDropZone';
 import { FILE_DROP_LIST_LINGER_MS, UploadList } from './UploadList';
+import { UploadListSlot } from './UploadListSlot';
 import { FILE_DROP_MAX_FILES, tooManyFiles } from './useFileDropController';
 
 // The send chain settles over several turns; a loaded machine (a coverage run beside others) takes longer than 1 s.
@@ -217,6 +218,7 @@ describe('outside the Explorer, and for other drags', () => {
         <Lone />
         <FileDropZone />
         <UploadList />
+        <UploadListSlot />
       </>,
     );
     expect(container.innerHTML).toBe('');
@@ -395,5 +397,24 @@ describe('a drop of too many files', () => {
     setUp([], null);
     dropOnPage(files('a.pdf'));
     expect(toast.warning).toHaveBeenLastCalledWith(FILES_NOT_HERE);
+  });
+});
+describe("the upload list's slot", () => {
+  it('draws nothing until a drop lands, then the list', async () => {
+    const open = vi.fn(async (..._args: unknown[]): Promise<DroppedFileOutcome> => ({
+      ok: true,
+      documentId: 'd',
+    }));
+    render(
+      <ExplorerProvider value={explorer}>
+        <FileDropProvider ownerId="ada" signedIn refresh={vi.fn(async () => {})} open={open}>
+          <Pane label="My Documents" />
+          <UploadListSlot />
+        </FileDropProvider>
+      </ExplorerProvider>,
+    );
+    expect(screen.queryByRole('region', { name: 'Uploads' })).toBeNull();
+    dropOnPage(files('a.pdf'));
+    expect(await screen.findByRole('region', { name: 'Uploads' })).toBeTruthy();
   });
 });

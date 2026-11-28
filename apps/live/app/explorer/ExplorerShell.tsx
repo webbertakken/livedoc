@@ -23,7 +23,7 @@ import { AreaErrorBoundary } from '@/components/primitives/AreaErrorBoundary';
 import { ExplorerProvider, useExplorer } from './ExplorerContext';
 import { FileDropProvider } from './file-drop/FileDropContext';
 import { FileDropZone } from './file-drop/FileDropZone';
-import { UploadList } from './file-drop/UploadList';
+import { UploadListSlot } from './file-drop/UploadListSlot';
 import { ExplorerSidebar } from './sidebar/ExplorerSidebar';
 import { SectionsDrawer } from './SectionsDrawer';
 import { useExplorerState } from './useExplorerState';
@@ -252,7 +252,7 @@ function ShellChrome({ children }: { children: ReactNode }) {
           </AreaErrorBoundary>
           <FileDropZone />
         </section>
-        <UploadList />
+        <UploadListSlot />
       </main>
 
       {/* Bottom bar (docs/specs/007-editor/live-app.md): the same strip as the editor's tab bar, minus

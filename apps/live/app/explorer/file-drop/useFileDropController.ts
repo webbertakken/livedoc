@@ -5,7 +5,7 @@
 // the lists, names its arrivals for the place in view to select, and draws their previews.
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { dropKindOf } from '@/lib/explorer-file-drop/drop-kind';
-import { openDroppedFile } from '@/lib/explorer-file-drop/open-dropped-file';
+import type { openDroppedFile } from '@/lib/explorer-file-drop/open-dropped-file';
 import { UploadQueue, type UploadFile } from '@/lib/explorer-file-drop/upload-queue';
 import { newDocumentLocationFor } from '@/lib/new-document/new-document-location';
 import { debugLog } from '@/lib/debug-log';
@@ -51,6 +51,10 @@ export const tooManyFiles = (count: number) =>
   `LiveDoc takes up to ${FILE_DROP_MAX_FILES} files in one drop; this one had ${count}.`;
 
 let nextId = 0;
+
+// The openers load with the first drop, never with the Explorer (web-performance.md "Every page has a budget").
+const openWithTheirOpener: typeof openDroppedFile = async (...args) =>
+  (await import('@/lib/explorer-file-drop/open-dropped-file')).openDroppedFile(...args);
 
 export function useFileDropController(deps: FileDropDeps): FileDropController {
   const [queue, setQueue] = useState(UploadQueue.empty);
@@ -100,7 +104,7 @@ export function useFileDropController(deps: FileDropDeps): FileDropController {
         if (current.current.entries.length > 0) void settle(current.current);
         return;
       }
-      const { ownerId, signedIn, open = openDroppedFile } = latest.current;
+      const { ownerId, signedIn, open = openWithTheirOpener } = latest.current;
       // Files dropped before the Explorer knows who is here wait for it, then are told why they could not go.
       if (!ownerId) {
         waiting.current ??= setTimeout(() => {

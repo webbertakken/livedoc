@@ -20,6 +20,8 @@ import {
 configure({ asyncUtilTimeout: 5_000 });
 
 vi.mock('@/lib/telemetry', () => ({ track: vi.fn() }));
+const opener = vi.hoisted(() => ({ openDroppedFile: vi.fn() }));
+vi.mock('@/lib/explorer-file-drop/open-dropped-file', () => opener);
 const auth = vi.hoisted(() => ({ offered: false }));
 vi.mock('@/lib/auth-config', () => ({ signInOfferedHere: () => auth.offered }));
 
@@ -228,5 +230,17 @@ describe('useFileDropController', () => {
       FILE_DROP_NOT_READY,
     ]);
     vi.useRealTimers();
+  });
+
+  it('loads the openers with the first drop when none is handed in', async () => {
+    opener.openDroppedFile.mockResolvedValue({ ok: true, documentId: 'd1' });
+    const hook = renderHook(() =>
+      useFileDropController({ ownerId: 'ada', signedIn: true, refresh: vi.fn(async () => {}) }),
+    );
+    act(() => {
+      hook.result.current.drop([pdf('a.pdf')], {}, 'pane');
+    });
+    await waitFor(() => expect(entries({ result: hook.result } as never)).toEqual(['a.pdf:added']));
+    expect(opener.openDroppedFile).toHaveBeenCalledTimes(1);
   });
 });
