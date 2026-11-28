@@ -7,6 +7,20 @@ import { ExplorerSelection } from '@/lib/explorer-selection/explorer-selection';
 
 /** The attribute every document row and card carries, naming its document: a click inside one is no empty space. */
 export const ENTRY_ATTRIBUTE = 'data-explorer-document';
+/** The attribute the main pane carries: a click in it on no document and no control clears the selection. */
+export const PANE_ATTRIBUTE = 'data-explorer-pane';
+
+// What a click lands on that is no empty space: a document, or a control that acts (on the selection, it may be).
+const NOT_EMPTY = `[${ENTRY_ATTRIBUTE}], button, a, input, select, textarea, [role="menu"], [role="dialog"]`;
+
+/** Whether a click on `target` is a click on the pane's empty space. */
+export function isEmptySpace(target: EventTarget | null): boolean {
+  return (
+    target instanceof Element &&
+    !!target.closest(`[${PANE_ATTRIBUTE}]`) &&
+    !target.closest(NOT_EMPTY)
+  );
+}
 
 export type ExplorerSelectionHandle = {
   isSelected: (id: string) => boolean;
@@ -14,8 +28,6 @@ export type ExplorerSelectionHandle = {
   ids: readonly string[];
   select: (ids: Iterable<string>) => void;
   clear: () => void;
-  /** Spread on the pane: a click that lands on no document clears the selection. */
-  onPaneClick: (event: React.MouseEvent) => void;
 };
 
 export function useExplorerSelection(placeKey: string): ExplorerSelectionHandle {
@@ -42,8 +54,15 @@ export function useExplorerSelection(placeKey: string): ExplorerSelectionHandle 
     const onKey = (event: KeyboardEvent) => {
       if (event.key === 'Escape' && !event.defaultPrevented) clear();
     };
+    const onClick = (event: MouseEvent) => {
+      if (isEmptySpace(event.target)) clear();
+    };
     window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
+    window.addEventListener('click', onClick);
+    return () => {
+      window.removeEventListener('keydown', onKey);
+      window.removeEventListener('click', onClick);
+    };
   }, [clear]);
 
   return useMemo(
@@ -53,10 +72,6 @@ export function useExplorerSelection(placeKey: string): ExplorerSelectionHandle 
       ids: ExplorerSelection.ids(selection),
       select,
       clear,
-      onPaneClick: (event: React.MouseEvent) => {
-        const { target } = event;
-        if (!(target instanceof Element) || !target.closest(`[${ENTRY_ATTRIBUTE}]`)) clear();
-      },
     }),
     [selection, select, clear],
   );

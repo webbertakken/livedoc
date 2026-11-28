@@ -1,0 +1,123 @@
+'use client';
+
+// Files dragged from the computer onto the Explorer (docs/specs/013-workspace/explorer-file-drop.md). The shell holds
+// one controller for the page, so the sidebar's folders and the pane share it and the upload list outlives a
+// navigation. A file dragged over the page is always taken here, never left to the browser, which would replace
+// LiveDoc with its own viewer: a drop on no folder target lands in the place the pane shows, when it takes files.
+import {
+  createContext,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from 'react';
+import { useToast } from '@/hooks/ui/useToast';
+import { carriesFiles } from '@/lib/explorer-file-drop/carries-files';
+import {
+  useFileDropController,
+  type FileDropController,
+  type FileDropDeps,
+  type FileDropPlace,
+} from './useFileDropController';
+
+/** (default) Said when files are dropped on a view that takes none. */
+export const FILES_NOT_HERE = "Files can't be added here";
+
+/** The place the pane shows and its name, or null where the view takes no files. */
+export type PaneFilePlace = { place: FileDropPlace; label: string } | null;
+
+export type FileDropValue = FileDropController & {
+  /** Whether a file drag is over the page. */
+  dragging: boolean;
+  /** The folder target a file drag rests on, by name; null: none. */
+  hovered: string | null;
+  setHovered: (label: string | null) => void;
+  pane: PaneFilePlace;
+  setPane: (pane: PaneFilePlace) => void;
+};
+
+const FileDropContext = createContext<FileDropValue | null>(null);
+
+export function useFileDrop(): FileDropValue | null {
+  return useContext(FileDropContext);
+}
+
+export function FileDropProvider({ children, ...deps }: FileDropDeps & { children: ReactNode }) {
+  const controller = useFileDropController(deps);
+  const toast = useToast();
+  const [dragging, setDragging] = useState(false);
+  const [hovered, setHovered] = useState<string | null>(null);
+  const [pane, setPane] = useState<PaneFilePlace>(null);
+  const latest = useRef({ controller, pane, toast });
+  useEffect(() => {
+    latest.current = { controller, pane, toast };
+  });
+
+  useEffect(() => {
+    // Enters minus leaves over the page: a drag crossing between elements fires both.
+    let depth = 0;
+    const end = () => {
+      depth = 0;
+      setDragging(false);
+      setHovered(null);
+    };
+    const enter = (event: DragEvent) => {
+      if (!carriesFiles(event)) return;
+      depth += 1;
+      setDragging(true);
+    };
+    const leave = (event: DragEvent) => {
+      if (!carriesFiles(event)) return;
+      depth = Math.max(0, depth - 1);
+      if (depth === 0) end();
+    };
+    const over = (event: DragEvent) => {
+      if (!carriesFiles(event)) return;
+      event.preventDefault();
+      if (event.dataTransfer) event.dataTransfer.dropEffect = latest.current.pane ? 'copy' : 'none';
+    };
+    // A folder target takes its drop and stops it; any other lands here.
+    const drop = (event: DragEvent) => {
+      if (!carriesFiles(event)) return;
+      event.preventDefault();
+      end();
+      const files = [...(event.dataTransfer?.files ?? [])];
+      const { controller: c, pane: here, toast: say } = latest.current;
+      if (!here) return say.warning(FILES_NOT_HERE);
+      c.drop(files, here.place, 'pane');
+    };
+    window.addEventListener('dragenter', enter);
+    window.addEventListener('dragleave', leave);
+    window.addEventListener('dragover', over);
+    window.addEventListener('drop', drop);
+    window.addEventListener('dragend', end);
+    return () => {
+      window.removeEventListener('dragenter', enter);
+      window.removeEventListener('dragleave', leave);
+      window.removeEventListener('dragover', over);
+      window.removeEventListener('drop', drop);
+      window.removeEventListener('dragend', end);
+    };
+  }, []);
+
+  const value = useMemo<FileDropValue>(
+    () => ({ ...controller, dragging, hovered, setHovered, pane, setPane }),
+    [controller, dragging, hovered, pane],
+  );
+  return <FileDropContext.Provider value={value}>{children}</FileDropContext.Provider>;
+}
+
+/**
+ * The pane says which place it shows, while it shows it: where a drop on no folder target lands. `label` null: the
+ * view takes no files.
+ */
+export function usePaneFilePlace(label: string | null, folderId: string | undefined): void {
+  const setPane = useFileDrop()?.setPane;
+  useEffect(() => {
+    if (!setPane) return undefined;
+    setPane(label === null ? null : { place: folderId ? { folderId } : {}, label });
+    return () => setPane(null);
+  }, [setPane, label, folderId]);
+}

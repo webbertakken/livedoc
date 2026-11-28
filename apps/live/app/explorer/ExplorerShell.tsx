@@ -21,6 +21,9 @@ import { ShapeLibraryProvider } from '@/components/primitives/ShapeLibraryProvid
 import { DocumentTagsProvider } from '@/components/tags/DocumentTagsProvider';
 import { AreaErrorBoundary } from '@/components/primitives/AreaErrorBoundary';
 import { ExplorerProvider, useExplorer } from './ExplorerContext';
+import { FileDropProvider } from './file-drop/FileDropContext';
+import { FileDropZone } from './file-drop/FileDropZone';
+import { UploadList } from './file-drop/UploadList';
 import { ExplorerSidebar } from './sidebar/ExplorerSidebar';
 import { SectionsDrawer } from './SectionsDrawer';
 import { useExplorerState } from './useExplorerState';
@@ -86,7 +89,15 @@ export function ExplorerShell({ children }: { children: ReactNode }) {
           {/* The reader's tags (docs/specs/013-workspace/tags.md): the sidebar's Tags rows, the Tags page, every
               row's chips and every document menu's Tags read the one list. */}
           <DocumentTagsProvider ownerId={state.ownerId}>
-            <ShellChrome>{children}</ShellChrome>
+            {/* Files dropped from the computer (docs/specs/013-workspace/explorer-file-drop.md): one controller for
+                the page, so the sidebar's folders and the pane share it and its list outlives a navigation. */}
+            <FileDropProvider
+              ownerId={state.ownerId}
+              signedIn={!!state.accountId}
+              refresh={state.refreshPersonal}
+            >
+              <ShellChrome>{children}</ShellChrome>
+            </FileDropProvider>
           </DocumentTagsProvider>
         </ShapeLibraryProvider>
       </CustomThemeProvider>
@@ -235,11 +246,13 @@ function ShellChrome({ children }: { children: ReactNode }) {
         ) : null}
 
         {/* ---------- Right pane: the active section route ---------- */}
-        <section className="min-w-0 flex-1">
+        <section className="relative min-w-0 flex-1" data-explorer-pane="">
           <AreaErrorBoundary area="ExplorerPane" fallback="panel" resetKey={pathname}>
             {children}
           </AreaErrorBoundary>
+          <FileDropZone />
         </section>
+        <UploadList />
       </main>
 
       {/* Bottom bar (docs/specs/007-editor/live-app.md): the same strip as the editor's tab bar, minus

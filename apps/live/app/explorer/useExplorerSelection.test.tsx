@@ -3,7 +3,12 @@
 // Escape, a click on empty space, or another place clears it.
 import { act, renderHook } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
-import { ENTRY_ATTRIBUTE, useExplorerSelection } from './useExplorerSelection';
+import {
+  ENTRY_ATTRIBUTE,
+  isEmptySpace,
+  PANE_ATTRIBUTE,
+  useExplorerSelection,
+} from './useExplorerSelection';
 
 const press = (key: string, init: KeyboardEventInit = {}) =>
   act(() => {
@@ -37,20 +42,36 @@ describe('useExplorerSelection', () => {
     expect(result.current.size).toBe(0);
   });
 
-  it('clears on a click on empty space, not on a click on a document', () => {
+  it("clears on a click on the pane's empty space, not on a document or a control", () => {
     const { result } = renderHook(() => useExplorerSelection('all'));
-    act(() => result.current.select(['a']));
+    const pane = document.createElement('section');
+    pane.setAttribute(PANE_ATTRIBUTE, '');
     const entry = document.createElement('li');
     entry.setAttribute(ENTRY_ATTRIBUTE, 'a');
     const inner = document.createElement('span');
     entry.append(inner);
-    act(() => result.current.onPaneClick({ target: inner } as unknown as React.MouseEvent));
-    expect(result.current.size).toBe(1);
-    act(() => result.current.onPaneClick({ target: document.body } as unknown as React.MouseEvent));
-    expect(result.current.size).toBe(0);
+    const button = document.createElement('button');
+    const outside = document.createElement('div');
+    pane.append(entry, button);
+    document.body.append(pane, outside);
+    const click = (el: Element) => {
+      act(() => {
+        el.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+      });
+    };
     act(() => result.current.select(['a']));
-    act(() => result.current.onPaneClick({ target: null } as unknown as React.MouseEvent));
+    click(inner);
+    click(button);
+    click(outside);
+    expect(result.current.size).toBe(1);
+    click(pane);
     expect(result.current.size).toBe(0);
+    pane.remove();
+    outside.remove();
+  });
+
+  it('reads no element as empty space', () => {
+    expect(isEmptySpace(null)).toBe(false);
   });
 
   it('clears when the place in view changes', () => {
