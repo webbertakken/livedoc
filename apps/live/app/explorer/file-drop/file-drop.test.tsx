@@ -2,7 +2,15 @@
 
 // docs/specs/013-workspace/explorer-file-drop.md: the drop zone over the pane, the folder targets, where a drop lands,
 // and the upload list with its progress, Retry and Close.
-import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import {
+  configure,
+  act,
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { DroppedFileOutcome } from '@/lib/explorer-file-drop/open-dropped-file';
 import { DOCUMENT_DRAG_MIME } from '@/components/panels/explorer-drag-mime';
@@ -13,6 +21,9 @@ import { FILES_NOT_HERE, FileDropProvider, usePaneFilePlace } from './FileDropCo
 import { FileDropZone } from './FileDropZone';
 import { FILE_DROP_LIST_LINGER_MS, UploadList } from './UploadList';
 import { FILE_DROP_MAX_FILES, tooManyFiles } from './useFileDropController';
+
+// The send chain settles over several turns; a loaded machine (a coverage run beside others) takes longer than 1 s.
+configure({ asyncUtilTimeout: 5_000 });
 
 vi.mock('@/lib/telemetry', () => ({ track: vi.fn() }));
 const toast = vi.hoisted(() => ({

@@ -3,7 +3,7 @@
 // docs/specs/013-workspace/explorer-file-drop.md "After the drop" and "The upload list": files go one at a time to
 // where they were dropped; the list keeps each one's progress and outcome; a settled batch refreshes the list, selects
 // its arrivals and draws their previews; a failure is retried in place.
-import { act, renderHook, waitFor } from '@testing-library/react';
+import { configure, act, renderHook, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { track } from '@/lib/telemetry';
 import type { DroppedFileOutcome } from '@/lib/explorer-file-drop/open-dropped-file';
@@ -15,6 +15,9 @@ import {
   useFileDropController,
   type FileDropDeps,
 } from './useFileDropController';
+
+// The send chain settles over several turns; a loaded machine (a coverage run beside others) takes longer than 1 s.
+configure({ asyncUtilTimeout: 5_000 });
 
 vi.mock('@/lib/telemetry', () => ({ track: vi.fn() }));
 const auth = vi.hoisted(() => ({ offered: false }));

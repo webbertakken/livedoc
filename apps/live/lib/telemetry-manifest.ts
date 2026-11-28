@@ -81,6 +81,9 @@ export const EMITTED_EVENT_PAIRS: readonly string[] = [
   'Editor·Toggled',
   // Explorer filters (docs/specs/013-workspace/explorer-filters.md "Telemetry"): a facet gained a value.
   'Explorer·Selected',
+  // Files dropped from the computer (docs/specs/013-workspace/explorer-file-drop.md "Telemetry"): on the pane or a
+  // folder.
+  'Explorer·Imported',
   // Tags (docs/specs/013-workspace/tags.md "Telemetry"): a tag made, put on or taken off a document, renamed,
   // recoloured, deleted. Never its name.
   'Explorer·Added',

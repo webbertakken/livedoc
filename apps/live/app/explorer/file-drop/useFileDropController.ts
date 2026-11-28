@@ -8,6 +8,7 @@ import { dropKindOf } from '@/lib/explorer-file-drop/drop-kind';
 import { openDroppedFile } from '@/lib/explorer-file-drop/open-dropped-file';
 import { UploadQueue, type UploadFile } from '@/lib/explorer-file-drop/upload-queue';
 import { newDocumentLocationFor } from '@/lib/new-document/new-document-location';
+import { debugLog } from '@/lib/debug-log';
 import { track } from '@/lib/telemetry';
 
 export type FileDropPlace = { folderId?: string };
@@ -152,11 +153,11 @@ export function useFileDropController(deps: FileDropDeps): FileDropController {
     (dropped, place, on) => {
       if (dropped.length === 0) return null;
       if (dropped.length > FILE_DROP_MAX_FILES) {
-        console.info(`[explorer-file-drop] refused files=${dropped.length} reason=too_many`);
+        debugLog(`[explorer-file-drop] refused files=${dropped.length} reason=too_many`);
         return tooManyFiles(dropped.length);
       }
       track('Explorer', 'Imported', on === 'folder' ? 'Folder' : 'Pane');
-      console.info(
+      debugLog(
         `[explorer-file-drop] dropped files=${dropped.length} place=${place.folderId ? 'folder' : 'root'}`,
       );
       const listed: UploadFile[] = dropped.map((source) => ({

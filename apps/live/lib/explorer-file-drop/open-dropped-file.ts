@@ -1,6 +1,7 @@
 // One dropped file made into a document where it was dropped (docs/specs/013-workspace/explorer-file-drop.md "What a
 // drop takes"), by its kind's own opener; a PDF's preview is drawn after. A refusal is worded for the upload list.
 import { isOfflineLocation, type SaveLocationId } from '@/lib/save-locations';
+import { debugLog } from '@/lib/debug-log';
 import { track } from '@/lib/telemetry';
 import type { UploadFile } from './upload-queue';
 
@@ -22,7 +23,7 @@ export type DroppedFileOutcome =
 export type DropContext = { ownerId: string; where: SaveLocationId };
 
 const refused = (file: UploadFile, reason: string, name: string): DroppedFileOutcome => {
-  console.info(`[explorer-file-drop] refused kind=${file.kind ?? 'none'} reason=${name}`);
+  debugLog(`[explorer-file-drop] refused kind=${file.kind ?? 'none'} reason=${name}`);
   return { ok: false, reason };
 };
 
@@ -83,7 +84,7 @@ export async function openDroppedFile(
     const outcome = await OPENERS[file.kind](file, bytes, context, onProgress);
     if (outcome.ok) {
       track('Document', 'Created', isOfflineLocation(context.where) ? 'Offline' : 'Cloud');
-      console.info(`[explorer-file-drop] added kind=${file.kind} ms=${Date.now() - started}`);
+      debugLog(`[explorer-file-drop] added kind=${file.kind} ms=${Date.now() - started}`);
     }
     return outcome;
   } catch (error) {

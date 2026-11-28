@@ -3,6 +3,7 @@
 import dynamic from 'next/dynamic';
 import { useState, useCallback, useEffect, useMemo, useRef } from 'react';
 import { useExplorer } from './ExplorerContext';
+import { track } from '@/lib/telemetry';
 import { useDocumentEntryFor, useExplorerDocumentsById } from './useDocumentEntryFor';
 import type { HelpArticleKey } from '@/lib/help-articles';
 import { ListView, PaneHeader, SharedList, SkeletonRows, type PaneDocument } from './views';
@@ -245,7 +246,9 @@ export function ExplorerPane() {
   useEffect(() => {
     if (!arrivals || arrivals.seq === seenArrivals.current) return;
     seenArrivals.current = arrivals.seq;
-    if (arrivals.placeKey === placeKey) selectArrivals(arrivals.ids);
+    if (arrivals.placeKey !== placeKey) return;
+    selectArrivals(arrivals.ids);
+    if (arrivals.ids.length > 1) track('Explorer', 'Selected', 'Selection.Drop');
   }, [arrivals, placeKey, selectArrivals]);
 
   // List, Card and Details take the SAME props (docs/specs/006-document/document-snapshots.md,
