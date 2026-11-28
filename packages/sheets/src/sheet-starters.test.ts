@@ -3,7 +3,6 @@ import { book } from './testing/book';
 import { applySheetWrite, type SheetWrite } from './store';
 import { validateWrite } from './validate';
 import {
-  cardsStarter,
   resetSheetWrite,
   setupWrite,
   cellSizeDefaults,
@@ -18,7 +17,7 @@ const ctx = { now: 1, by: { id: '', name: '', color: '#000000' } };
 const NOW = Date.UTC(2026, 9, 9);
 const TODAY = Math.floor(NOW / 86_400_000) + 25_569;
 
-// Plain starts, as a card table or a test hands one in (the designed templates have their own tests).
+// Plain starts, as a test hands one in (the designed templates have their own tests).
 const BUDGET: SheetStarter = {
   rows: [
     ['Item', 'Category', 'Amount'],
@@ -107,26 +106,22 @@ describe('the setup starts', () => {
     expect(setUp({ start: null, size: 'compact' }).next.layout.colWidth).toBe(100);
   });
 
-  it('writes cards as rows, growing the sheet to fit', () => {
-    const cards = Array.from({ length: 12 }, (_, i) => ({ key: i + 1 }));
-    const start = cardsStarter(['Number', 'Title', 'Due', 'Done'], cards, (c, f) =>
-      f === 'Number'
-        ? c.key
-        : f === 'Title'
-          ? `Card ${c.key}`
-          : f === 'Due'
-            ? 46000
-            : f === 'Done'
-              ? true
-              : null,
-    );
-    const { next, at } = setUp({ start }, 5);
+  it('writes a start as rows, growing the sheet to fit', () => {
+    const rows = [
+      [{ s: 'Number' }, { s: 'Title' }, { s: 'Due' }, null],
+      ...Array.from({ length: 12 }, (_, i) => [
+        { n: i + 1 },
+        { s: `Card ${i + 1}` },
+        { n: 46000, date: true as const },
+        null,
+      ]),
+    ];
+    const { next, at } = setUp({ start: { rows } }, 5);
     expect(next.layout.rows.length).toBe(13);
     expect(at(0, 1)?.input).toEqual({ s: 'Title' });
     expect(at(12, 0)?.input).toEqual({ n: 12 });
     expect(at(3, 2)).toMatchObject({ input: { n: 46000 }, format: { nf: 'date' } });
-    expect(at(3, 3)?.input).toEqual({ s: 'true' });
-    expect(cardsStarter(['Title'], [{ key: 1 }], () => '').rows[1]).toEqual([null]);
+    expect(at(3, 3)).toBeUndefined();
   });
 
   it('is null for a sheet that is gone or a formula that cannot be read', () => {
@@ -142,31 +137,6 @@ describe('the setup starts', () => {
     expect(
       setupWrite(b.wb, b.sheets[0]!.id, { ...setup, start: { rows: [['=SUM(']] } }),
     ).toBeNull();
-  });
-
-  it('links the card rows as a card table', () => {
-    const cards = [
-      { key: 1, id: 'item1' },
-      { key: 2, id: 'item2' },
-    ];
-    const start = cardsStarter(
-      ['Number', 'Title'],
-      cards,
-      (c, f) => (f === 'Number' ? c.key : 'T'),
-      'task',
-    );
-    const { next } = setUp({ start });
-    const [t] = next.layout.cardTables!;
-    expect(t).toMatchObject({ head: next.layout.rows[0], type: 'task' });
-    expect(t!.cols.map((c) => c.field)).toEqual(['Number', 'Title']);
-    expect(t!.rows).toEqual({ [next.layout.rows[1]!]: 'item1', [next.layout.rows[2]!]: 'item2' });
-    // The next column holds the rows' Save and Cancel.
-    expect(t!.controls).toBe(next.layout.cols[2]);
-    expect(colWidth(next.layout, next.layout.cols[2]!)).toBe(72);
-    // No columns past Controls: nothing there would reach a card.
-    expect(next.layout.cols).toHaveLength(3);
-    // Without ids or a type the rows are a copy.
-    expect(cardsStarter(['Title'], [{ key: 1 }], () => 'x', 'task').cards).toBeUndefined();
   });
 
   it('resets a set-up sheet to how a placed one starts, awaiting setup again', () => {
@@ -204,17 +174,6 @@ describe('the setup starts', () => {
           { k: 'depth', axis: 'c', depths: { [next.layout.cols[1]!]: 1 } },
           { k: 'collapse', axis: 'c', at: next.layout.cols[1]!, depth: 1, collapsed: true },
           { k: 'controls', axis: 'r', after: true },
-          {
-            k: 'cardTable',
-            id: 'tbl1',
-            table: {
-              id: 'tbl1',
-              head: next.layout.rows[0]!,
-              cols: [{ c: next.layout.cols[0]!, field: 'Title' }],
-              rows: {},
-              type: 'task',
-            },
-          },
           { k: 'options', showGrid: false, showHeaders: false },
         ],
       },

@@ -25,7 +25,7 @@ import { suggestedDashboards, type SuggestedDashboard } from '@/lib/suggested-da
 import type { PlacedSheetStart } from '@/lib/sheet-seeds';
 import { usePlan } from '../PlanContext';
 import type { PlanPalette } from '../plan-palette';
-import { BoardPreview, SHEET_TILES, SheetPreview } from '../PlanBoardPicker';
+import { BoardPreview, SheetPreview, sheetTile } from '../PlanBoardPicker';
 import { DashboardLayoutPicture } from '../DashboardLayoutPicture';
 import { VisualisationPreview } from '../dashboard/slot-previews';
 import { FormStarterPicture } from '@livedoc/template-previews';
@@ -63,8 +63,7 @@ function Picture({ item, palette }: { item: StartItem; palette: PlanPalette }) {
     return <VisualisationPreview view={item.view} palette={palette} />;
   if (item.kind === 'form') return <FormStarterPicture starter={item.starter} palette={palette} />;
   if (item.kind === 'sheet') {
-    const tile = SHEET_TILES.find((t) => t.start === item.start) ?? SHEET_TILES[0]!;
-    return <SheetPreview palette={palette} tile={tile} />;
+    return <SheetPreview palette={palette} tile={sheetTile(item.start)} />;
   }
   if (item.suggestion)
     return (
@@ -177,7 +176,6 @@ export function StartPlanning({
   // Board, Sheet or Dashboard, once, else Recommended.
   const [landing] = useState(() => (tabId ? takePlanStartLanding(tabId) : undefined));
   const plan = usePlan();
-  const hasCards = (plan?.items.size ?? 0) > 0;
   // Fetched as the panel opens; the effect returns nothing (the fetch is a promise).
   useEffect(() => {
     void loadTabs?.();
@@ -189,7 +187,7 @@ export function StartPlanning({
   );
   const items = useMemo(
     () =>
-      startItems({ hasCards, suggestions }).filter(
+      startItems({ suggestions }).filter(
         (i) =>
           (i.kind !== 'sheet' || !!onPickSheet) &&
           (i.kind !== 'dashboard' || !!onDashboard) &&
@@ -197,7 +195,7 @@ export function StartPlanning({
           (i.kind !== 'visualisation' || !!onVisualisation) &&
           (i.kind !== 'form' || !!onForm),
       ),
-    [hasCards, suggestions, onPickSheet, onDashboard, onTemplate, onVisualisation, onForm],
+    [suggestions, onPickSheet, onDashboard, onTemplate, onVisualisation, onForm],
   );
   const categories = START_CATEGORIES.filter((c) => itemsIn(items, c.id).length > 0).map((c) => ({
     ...c,

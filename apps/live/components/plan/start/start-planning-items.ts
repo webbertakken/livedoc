@@ -213,8 +213,7 @@ const RECOMMENDED_IDS = [
   'form:feedback',
 ] as const;
 
-// The sheet starts, in Start Planning's order: the empty sheet, the card table (only with cards), then every sheet
-// template (docs/specs/029-sheets/sheet.md "Sheet templates").
+// The sheet starts, in Start Planning's order: the empty sheet, then every sheet template (docs/specs/029-sheets/sheet.md "Sheet templates").
 export const SHEET_STARTS: readonly {
   start: PlacedSheetStart | null;
   name: string;
@@ -222,11 +221,6 @@ export const SHEET_STARTS: readonly {
   keywords?: readonly string[];
 }[] = [
   { start: null, name: 'Empty Sheet', line: 'A blank grid, ready to type into.' },
-  {
-    start: 'cards',
-    name: 'Card Table',
-    line: 'Your cards of a type as rows, linked both ways. Pick which next.',
-  },
   // A sheet template's search words are its own (shared with the Quick Start's search for its Plan template).
   ...SHEET_TEMPLATES.map((t) => ({
     start: t.id,
@@ -246,10 +240,8 @@ function boardTypes(preset: PlanBoardPresetId): Pick<StartItem, 'types' | 'types
 }
 
 export function startItems({
-  hasCards,
   suggestions = [],
 }: {
-  hasCards: boolean;
   suggestions?: readonly SuggestedDashboard[];
 }): StartItem[] {
   const boards: StartItem[] = PLAN_BOARD_TILES.filter((t) => t.preset !== 'archive').map((t) => ({
@@ -260,16 +252,14 @@ export function startItems({
     line: t.description,
     ...boardTypes(t.preset),
   }));
-  const sheets: StartItem[] = SHEET_STARTS.filter((s) => s.start !== 'cards' || hasCards).map(
-    (s) => ({
-      id: `sheet:${s.start ?? 'blank'}`,
-      kind: 'sheet',
-      start: s.start,
-      name: s.name,
-      line: s.line,
-      ...(s.keywords ? { keywords: s.keywords } : {}),
-    }),
-  );
+  const sheets: StartItem[] = SHEET_STARTS.map((s) => ({
+    id: `sheet:${s.start ?? 'blank'}`,
+    kind: 'sheet',
+    start: s.start,
+    name: s.name,
+    line: s.line,
+    ...(s.keywords ? { keywords: s.keywords } : {}),
+  }));
   const forms: StartItem[] = FORM_STARTERS.map((f) => ({
     id: `form:${f.id}`,
     kind: 'form',

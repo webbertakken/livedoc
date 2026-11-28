@@ -1,14 +1,12 @@
-// The undo of deleting rows or columns (docs/specs/029-sheets/sheet-store.md "Undo";
-// docs/specs/029-sheets/formulas.md
+// The undo of deleting rows or columns (docs/specs/029-sheets/sheet-store.md "Undo"; docs/specs/029-sheets/formulas.md
 // "Writes"): the lines come back with their ids, places, sizes and hidden state, and of what the deletion shrank or
-// dropped (merges, the filter, named ranges, card tables' links, drafts and columns) exactly that is put back, into
-// the sheet as it is when the undo is made. Whatever else changed since (a row linked or drafted, a merge made, a
-// name set) is left as it is, and a thing someone else changed after the deletion (a shrunk merge unmerged, a
-// shrunk filter replaced) is theirs, so it is not put back over them.
+// dropped (merges, the filter, named ranges) exactly that is put back, into the sheet as it is when the undo is made.
+// Whatever else changed since (a merge made, a name set) is left as it is, and a thing someone else changed after the
+// deletion (a shrunk merge unmerged, a shrunk filter replaced) is theirs, so it is not put back over them.
 import { applyLayoutChange, shrinkRange, type LayoutChange } from './store-layout';
 import { sameName } from './range-names';
 import { restoreOutline } from './outline-store';
-import type { CardTable, FilterCondition, IdRange, SheetLayout } from './sheet';
+import type { FilterCondition, IdRange, SheetLayout } from './sheet';
 
 export const idRangeOf = (x: IdRange): IdRange => ({ r1: x.r1, c1: x.c1, r2: x.r2, c2: x.c2 });
 
@@ -116,49 +114,6 @@ function restoreNames(before: SheetLayout, now: SheetLayout, gone: Gone): Layout
   return out;
 }
 
-// A card table with what the deletion took from it (the deleted rows' links and drafts, its deleted columns and
-// Controls column) put back into the table as it is now; a table the deletion ended comes back whole.
-function restoreCardTables(
-  before: SheetLayout,
-  after: SheetLayout,
-  now: SheetLayout,
-  gone: Gone,
-): LayoutChange[] {
-  const out: LayoutChange[] = [];
-  for (const t of before.cardTables ?? []) {
-    const cur = now.cardTables?.find((x) => x.id === t.id);
-    if (!after.cardTables?.some((x) => x.id === t.id)) {
-      if (!cur) out.push({ k: 'cardTable', id: t.id, table: t });
-      continue;
-    }
-    const links = Object.entries(t.rows).filter(([r]) => gone.rows.has(r));
-    const drafts = (t.drafts ?? []).filter((r) => gone.rows.has(r));
-    const cols = t.cols.filter((col) => gone.cols.has(col.c));
-    const controls = t.controls && gone.cols.has(t.controls) ? t.controls : undefined;
-    if (!cur || (!links.length && !drafts.length && !cols.length && !controls)) continue;
-    // Columns in the table's old order, each as it is now; columns added since keep their place at the end.
-    const kept = new Map(cur.cols.map((col) => [col.c, col]));
-    const goneCol = new Set(cols.map((col) => col.c));
-    const nextCols = t.cols.flatMap((col) =>
-      kept.has(col.c) ? [kept.get(col.c)!] : goneCol.has(col.c) ? [col] : [],
-    );
-    const named = new Set(t.cols.map((col) => col.c));
-    for (const col of cur.cols) if (!named.has(col.c)) nextCols.push(col);
-    const nextDrafts = [...new Set([...(cur.drafts ?? []), ...drafts])];
-    const nextControls = cur.controls ?? controls;
-    const { drafts: _d, controls: _c, ...rest } = cur;
-    const table: CardTable = {
-      ...rest,
-      cols: nextCols,
-      rows: { ...cur.rows, ...Object.fromEntries(links) },
-      ...(nextDrafts.length ? { drafts: nextDrafts } : {}),
-      ...(nextControls ? { controls: nextControls } : {}),
-    };
-    out.push({ k: 'cardTable', id: t.id, table });
-  }
-  return out;
-}
-
 // Each validation and format rule and banding the deletion shrank or dropped, back as it was (a format rule at its old place),
 // unless it has been changed since.
 function restoreRules(before: SheetLayout, after: SheetLayout, now: SheetLayout): LayoutChange[] {
@@ -242,7 +197,6 @@ export function inverseDelete(
   out.push(
     ...restoreMerges(before, now, gone),
     ...restoreFilter(before, after, now, gone),
-    ...restoreCardTables(before, after, now, gone),
     ...restoreNames(before, now, gone),
     ...restoreRules(before, after, now),
   );

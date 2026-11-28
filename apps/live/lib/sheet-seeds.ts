@@ -54,8 +54,8 @@ export type PlacedSheet = {
 // The choice Start Planning's Empty Sheet places a Sheet with.
 export const BLANK_SHEET_CHOICE = 'blank';
 
-// The starts Start Planning offers beyond the empty sheet (SheetSetupStart's ids): a card table, or a template.
-export const PLACED_SHEET_STARTS = ['cards', ...SHEET_TEMPLATE_IDS] as const;
+// The starts Start Planning offers beyond the empty sheet (SheetSetupStart's ids): a template.
+export const PLACED_SHEET_STARTS = SHEET_TEMPLATE_IDS;
 export type PlacedSheetStart = (typeof PLACED_SHEET_STARTS)[number];
 export const isPlacedSheetStart = (v: unknown): v is PlacedSheetStart =>
   (PLACED_SHEET_STARTS as readonly unknown[]).includes(v);
@@ -80,7 +80,6 @@ const placed = new Map<string, PlacedSheet>();
 export function sheetTitleForTab(tabName: string, start?: unknown): string {
   const name = tabName.trim();
   if (name && !isDefaultTabName(name)) return name;
-  if (start === 'cards') return 'Card Table';
   return SHEET_TEMPLATES.find((t) => t.id === start)?.name ?? 'Sheet';
 }
 

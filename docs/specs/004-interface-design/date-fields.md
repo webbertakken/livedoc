@@ -45,8 +45,7 @@ The Plan card panel's Start, Due and custom Date fields and the decision record'
 
 ## A dropdown on a date opens the picker
 
-Where a date is chosen from a dropdown rather than typed (a Start or Due column in a
-sheet's card table), the dropdown opens the system date picker straight away, anchored to the cell.
+Where a date is chosen from a dropdown rather than typed (a date cell's dropdown), the dropdown opens the system date picker straight away, anchored to the cell.
 There is no popover holding a second date field. Typing a date stays in the cell itself.
 
 ## Showing a date

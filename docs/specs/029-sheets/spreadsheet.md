@@ -134,7 +134,7 @@ tab's menu holds:
   first, with a search by name, and puts the copy last in the one picked, named by the sheet name's rules
   (default, D183).
 - A copy holds the sheet's cells, formats and layout (sizes, hidden lines, groups, freeze, merges, filter, rules), not
-  its named ranges or card tables, which belong to its spreadsheet; a formula naming another sheet keeps the name and
+  its named ranges, which belong to its spreadsheet, or a stored card table ([Card tables](sheet.md#card-tables)); a formula naming another sheet keeps the name and
   reads the sheet of that name where it lands, `#REF!` while there is none, as Google's does (default, D184).
 - A large sheet goes in parts, as a file opened does ([Files and print](files-and-print.md#a-file-sent-in-parts)); a
   part refused takes the half-made copy back out (or bins the new spreadsheet) and says the copy failed.

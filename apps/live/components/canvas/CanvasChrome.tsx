@@ -32,7 +32,7 @@ import { ToolbarGroup } from '@/components/chrome/ToolbarGroup';
 import { getTheme } from '@/lib/themes';
 import { showsSlidesButton, SlidesClusterSegment } from '@/components/canvas/SlidesClusterSegment';
 import { PlanCardsClusterStrip } from '@/components/canvas/PlanCardsClusterStrip';
-import { useTabShowsCards } from '@/hooks/sheets/card-table-sheets';
+import { showsCards } from '@/hooks/plan/tab-shows-cards';
 import {
   SessionClusterStrip,
   sessionStripTools,
@@ -379,7 +379,7 @@ export function CanvasChrome(props: CanvasChromeProps) {
     planVoting,
   });
   // Plan's card strip shows only while the tab has something that shows cards (items.md "The Plan strip").
-  const tabShowsCards = useTabShowsCards(elements);
+  const tabShowsCards = useMemo(() => showsCards(elements), [elements]);
   // The card types the tab's boards take, so the palette greys out a card tile none would take (plan-mode.md).
   usePublishCardTypesTaken(elements);
   // Panel elements + their wiring live in useCanvasChromePanels.

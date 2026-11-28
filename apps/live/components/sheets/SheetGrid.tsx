@@ -6,9 +6,6 @@
 // has focus, and Escape hands them back to the canvas.
 import { readWorkbook } from '@/components/sheets/read-workbook';
 import { keyLabel } from '@/lib/key-label';
-import { usePlan } from '@/components/plan/PlanContext';
-import { cardFieldChoice } from './card-field-options';
-import { SheetCardRows } from './SheetCardRows';
 import { SheetCellSlot } from './SheetCellSlot';
 import { SheetRuleLayer } from './rules/SheetRuleLayer';
 import { invalidWhy } from './rules/sheet-rule-hover';
@@ -266,17 +263,6 @@ export function SheetGrid({
     pointer.hover,
   ]);
 
-  // A card table's set-value columns keep room for their dropdown arrow (SheetCardRows).
-  const plan = usePlan();
-  const tables = c.sheet.layout.cardTables;
-  const dropdownCols = useMemo(() => {
-    const out = new Set<string>();
-    if (!plan || !c.interactive || !c.canEdit) return out;
-    for (const t of tables ?? [])
-      for (const col of t.cols) if (cardFieldChoice(col.field, plan)) out.add(col.c);
-    return out;
-  }, [tables, plan, c.interactive, c.canEdit]);
-
   // The format rules as drawn: with the one being edited in its place, for its editor alone.
   const formatRules = useMemo(
     () => previewFormatRules(c.sheet.layout.formatRules, c.rules.formatPreview),
@@ -415,7 +401,6 @@ export function SheetGrid({
             >
               <SheetCells
                 drawn={c.drawnPivots}
-                padEnd={dropdownCols}
                 filterHead={filterHead}
                 formatRules={formatRules}
                 sheet={c.sheet}
@@ -454,7 +439,6 @@ export function SheetGrid({
                   quiet={!c.focused}
                 />
               ) : null}
-              <SheetCardRows />
               {/* Dropdowns, checkboxes and the rule panels (data-validation.md, conditional-formatting.md). */}
               <SheetRuleLayer actions={actions} />
               <SheetCellComments hover={pointer.hover} />

@@ -837,7 +837,6 @@ export const COMPUTED_EMITTERS: Record<string, ComputedValues> = {
       'GradeBook',
       'HabitTracker',
       'LoanCalculator',
-      'Cards',
       'Csv',
     ],
   },

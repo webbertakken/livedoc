@@ -9,7 +9,6 @@ import { filterViewsAfterDelete, filterViewsWith, type SheetFilterView } from '.
 import { mapFormulaRefs } from './formula/stored';
 import { insertIds, layoutIndex, moveIds } from './layout';
 import type {
-  CardTable,
   FilterCondition,
   Banding,
   FormatRule,
@@ -64,8 +63,6 @@ export type LayoutChange =
       tabColour?: string | null;
       hidden?: boolean;
     }
-  // A card table set (whole) or removed (null), by id.
-  | { k: 'cardTable'; id: string; table: CardTable | null }
   // A named range set (its cells) or removed (null), by name (case aside).
   | { k: 'name'; name: string; range: IdRange | null }
   // A validation rule set (in place, else appended) or removed (null), by id (data-validation.md).
@@ -329,30 +326,6 @@ export function applyLayoutChange(layout: SheetLayout, ch: LayoutChange): SheetL
         next.bands = bands.length ? bands : undefined;
       }
       if (layout.objects?.length) next.objects = objectsAfterDelete(layout, goneRows, goneCols);
-      // Card tables lose the deleted rows' links and drafts; a table whose header row or every column went is gone,
-      // and a deleted Controls column is dropped (the next one is found again).
-      if (layout.cardTables?.length) {
-        const tables = layout.cardTables.flatMap((t): CardTable[] => {
-          if (goneRows.has(t.head)) return [];
-          const cols = t.cols.filter((col) => !goneCols.has(col.c));
-          if (!cols.length) return [];
-          const rowsLeft = Object.fromEntries(
-            Object.entries(t.rows).filter(([r]) => !goneRows.has(r)),
-          );
-          const drafts = t.drafts?.filter((r) => !goneRows.has(r));
-          const { drafts: _d, controls, ...rest } = t;
-          return [
-            {
-              ...rest,
-              cols,
-              rows: rowsLeft,
-              ...(drafts?.length ? { drafts } : {}),
-              ...(controls && !goneCols.has(controls) ? { controls } : {}),
-            },
-          ];
-        });
-        next.cardTables = tables.length ? tables : undefined;
-      }
       return clean(next);
     }
     case 'moveRows':
@@ -474,11 +447,6 @@ export function applyLayoutChange(layout: SheetLayout, ch: LayoutChange): SheetL
         ch.ids,
       );
       return { ...layout, formatRules: ids.map((id) => byId.get(id)!) };
-    }
-    case 'cardTable': {
-      const rest = (layout.cardTables ?? []).filter((t) => t.id !== ch.id);
-      const next = ch.table ? [...rest, ch.table] : rest;
-      return clean({ ...layout, cardTables: next.length ? next : undefined });
     }
     case 'options':
       return clean({

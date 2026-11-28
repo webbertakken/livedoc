@@ -3,8 +3,7 @@
 // The Spreadsheets pictures (docs/specs/026-plan/plan-mode.md "Start Planning", docs/specs/029-sheets/sheet.md "Sheet
 // templates"): each sheet type drawn small as it will look. A template shows its own look: the title in its accent,
 // its header row in its colour, banded rows with numbers to the right, a ruled total, its summary fields and the
-// chart it places. The empty sheet shows a grid with a cell picked; the Card Table its chips. Start Planning and Add
-// to Slot draw them.
+// chart it places. The empty sheet shows a grid with a cell picked. Start Planning and Add to Slot draw them.
 import { useMemo } from 'react';
 import {
   accentColour,
@@ -18,8 +17,8 @@ import type { PlacedSheetStart } from '@/lib/sheet-seeds';
 import { SHEET_STARTS } from './start/start-planning-items';
 import type { PlanPalette } from './plan-palette';
 
-// The Spreadsheets tab's sheet types (docs/specs/026-plan/plan-mode.md "Start Planning"): the empty sheet, the card
-// table, then every template; each opens Setup Sheet a step in (sheet-seeds' PlacedSheetStart).
+// The Spreadsheets tab's sheet types (docs/specs/026-plan/plan-mode.md "Start Planning"): the empty sheet, then
+// every template; each opens Setup Sheet a step in (sheet-seeds' PlacedSheetStart).
 type SheetTile = { start: PlacedSheetStart | null; name: string; line: string };
 
 // The picture's box (the tile scales it to its width).
@@ -29,8 +28,6 @@ const PAD = 8;
 // The most table columns a picture draws, and body rows.
 const COLS_MAX = 5;
 const ROWS = 5;
-// The chips' colours, in turn down a column (a Card Table's types and states).
-const CHIP_COLOURS = ['#0ea5e9', '#8b5cf6', '#10b981'];
 
 // What a template's picture needs from its design: its table's columns (number or text) and whether it has a total,
 // its summary fields, and its chart.
@@ -300,7 +297,7 @@ function TemplatePicture({ id, palette }: { id: SheetTemplateId; palette: PlanPa
   );
 }
 
-// A sheet drawn small: a template as it will look, else a grid (the empty sheet's picked cell, a card table's chips).
+// A sheet drawn small: a template as it will look, else a grid with a cell picked (the empty sheet).
 export function SheetPreview({ palette, tile }: { palette: PlanPalette; tile: SheetTile }) {
   const start = tile.start;
   return (
@@ -309,16 +306,12 @@ export function SheetPreview({ palette, tile }: { palette: PlanPalette; tile: Sh
       className="h-16 w-full overflow-hidden rounded-lg border sm:h-24"
       style={{ backgroundColor: palette.surface, borderColor: palette.border }}
     >
-      {start && start !== 'cards' ? (
-        <TemplatePicture id={start} palette={palette} />
-      ) : (
-        <GridPicture palette={palette} cards={start === 'cards'} />
-      )}
+      {start ? <TemplatePicture id={start} palette={palette} /> : <GridPicture palette={palette} />}
     </div>
   );
 }
 
-function GridPicture({ palette, cards }: { palette: PlanPalette; cards: boolean }) {
+function GridPicture({ palette }: { palette: PlanPalette }) {
   const cw = W / 4;
   const rh = H / 4;
   return (
@@ -335,24 +328,7 @@ function GridPicture({ palette, cards }: { palette: PlanPalette; cards: boolean 
           <line x1={i * cw} x2={i * cw} y1={0} y2={H} />
         </g>
       ))}
-      {cards ? (
-        [1, 2, 3].flatMap((r) =>
-          [0, 1, 2, 3].map((c) => (
-            <rect
-              key={`${r}-${c}`}
-              x={c * cw + 6}
-              y={r * rh + rh / 2 - 2}
-              width={cw * (c === 0 || c === 3 ? 0.6 : 0.5)}
-              height={4}
-              rx={2}
-              fill={
-                c === 0 || c === 3 ? CHIP_COLOURS[(r + c) % CHIP_COLOURS.length] : palette.muted
-              }
-              fillOpacity={c === 0 || c === 3 ? 0.8 : 0.45}
-            />
-          )),
-        )
-      ) : (
+      {
         <rect
           x={cw + 1}
           y={rh + 1}
@@ -363,11 +339,14 @@ function GridPicture({ palette, cards }: { palette: PlanPalette; cards: boolean 
           stroke={palette.focus}
           strokeWidth={1.5}
         />
-      )}
+      }
     </svg>
   );
 }
 
-// The empty sheet, the card table, then every template in the catalogue's order (Budget and Tracker third and
-// fourth, where Add to Slot reads them): Start Planning's own list.
+// The empty sheet, then every template in the catalogue's order: Start Planning's own list.
 export const SHEET_TILES: readonly SheetTile[] = SHEET_STARTS;
+
+// The tile of a start (null the empty sheet), else the empty sheet's.
+export const sheetTile = (start: string | null | undefined): SheetTile =>
+  SHEET_TILES.find((t) => t.start === (start ?? null)) ?? SHEET_TILES[0]!;

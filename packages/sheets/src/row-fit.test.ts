@@ -196,7 +196,7 @@ describe('rowHeights', () => {
     expect(linesOf(b, 'A1').length).toBe(Math.ceil(AXIS_SIZE_MAX / 17));
   });
 
-  it('keeps room at the right for a dropdown arrow, a card table column and a filter button', () => {
+  it('keeps room at the right for a dropdown arrow and a filter button, never for a stored card table', () => {
     const text = 'Waiting on the supplier to confirm';
     const b = book({ A1: text, B1: text, C1: text, D1: text });
     for (const a1 of ['A1', 'B1', 'C1', 'D1']) format(b, a1, { wr: 'w' });
@@ -231,7 +231,7 @@ describe('rowHeights', () => {
       expect(lines).toEqual(linesOf(b, 'A1'));
     };
     narrower('B1', 22);
-    narrower('C1', 22);
+    narrower('C1', 0);
     narrower('D1', 20);
     expect(plain).toEqual(wrapAt(b, 120));
   });

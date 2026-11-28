@@ -180,7 +180,7 @@ Built in the api; the sheet bar and File › Settings call it with the grid surf
   end).
 - A cell write is checked against the sheet's validation rules ([Where values are checked](data-validation.md#where-values-are-checked)):
   a value a Reject rule refuses is refused (`value_invalid`, naming the cell), nothing of the write stored. A write
-  sent with `undo` (an undo or redo) or `unchecked` (an import, a card table's sync, a template's start) skips that
+  sent with `undo` (an undo or redo) or `unchecked` (an import, a template's start) skips that
   check, and only that check.
 - **Sort** is a layout write of the rows (their new order) for a whole-sheet sort, and a cell write for a range.
 - **Rename**: a new title; refused when another sheet on its tab has it (`sheet_title_taken`).
@@ -272,9 +272,8 @@ Sheets follow the document's access ([Auth and guest access](../014-identity/aut
 - An undo writes back the old inputs and formats of exactly the cells its change touched, and the old layout of
   what its layout change touched (a deleted row comes back with its id, place and cells).
 - Undoing a deletion of rows or columns puts back only what the deletion took, into the sheet as it is at the
-  undo: the deleted lines' sizes, hidden state and card-table links and drafts, the merges, filter range and named
-  ranges it shrank or dropped, a card table's deleted columns. What changed since is kept (a row linked or drafted,
-  a merge or a name made), and a merge, filter or name someone changed after the deletion is theirs, not put back.
+  undo: the deleted lines' sizes, hidden state, the merges, filter range and named ranges it shrank or dropped. What
+  changed since is kept (a merge or a name made), and a merge, filter or name someone changed after the deletion is theirs, not put back.
 - Like canvas undo, an undo writes the old value back even over a later change someone else made to that cell.
 
 ## Offline documents

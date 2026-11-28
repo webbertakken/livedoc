@@ -175,7 +175,7 @@ describe('what fits a slot', () => {
 
 describe('a Sheet made in a Dashboard slot', () => {
   // docs/specs/026-plan/plan-tabs.md "Slot content": straight to work, never through Setup Sheet.
-  it('is a blank grid, or set up from its template; a Card Table still asks which cards', async () => {
+  it('is a blank grid, or set up from its template', async () => {
     const { takePlacedSheet } = await import('@/lib/sheet-seeds');
     const placed = (start?: string) => {
       const el = dashboardElement({ kind: 'sheet', start }) as { planSheet: { sheetId: string } };
@@ -186,7 +186,7 @@ describe('a Sheet made in a Dashboard slot', () => {
     expect(placed('tracker')).toMatchObject({ setUp: 'tracker' });
     expect(placed('loan')).toMatchObject({ setUp: 'loan' });
     expect(placed('mystery')).toMatchObject({ blank: true });
-    expect(placed('cards')).toMatchObject({ start: 'cards' });
+    expect(placed('cards')).toMatchObject({ blank: true });
   });
 });
 

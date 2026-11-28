@@ -133,8 +133,9 @@ C6 (ruled 2026-11-18: functions only):
 - In a file each is written by S5's convention with its cached value, in both formats, so other applications show
   the last value and LiveDoc reads it live again on return.
 - The **card table** is removed: its links, drafts, Save Card and Cancel Changes, the Controls column, Open Card,
-  and the Plan Cards start of Setup Sheet. No file format knows a card table, and a file that leaves and returns
-  edited could trash cards. Stored tables are handled by the [migration](migration.md).
+  and the Plan Cards start of Setup Sheet ([Card tables](sheet.md#card-tables)). No file format knows a card table,
+  and a file that leaves and returns edited could trash cards. Stored tables are handled by the
+  [migration](migration.md).
 
 ## Starts and tours
 

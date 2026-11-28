@@ -215,13 +215,10 @@ export function useSheetControllerState(opts: {
     opts?: PlaceChartOpts,
   ) => void;
   chartsRemoval?: () => ItemUndoStep | null;
-  // After this person's own write to this sheet lands locally (card tables push it to the cards).
-  onWrote?: (before: Sheet, write: SheetWrite) => void;
   // A spreadsheet's Find and Replace dialog, which Ctrl+H opens in place of the Find bar's Replace row.
   openFindReplace?: () => void;
 }): SheetController {
   const { store, sheet, workbook, version } = opts;
-  const onWrote = useLatest(opts.onWrote);
   // The selection outlives the element's tree for the session (a mode switch, maximising, a remount), as a
   // spreadsheet tab keeps its place; within the grid's bounds.
   const [selection, setSelectionState] = useState<Selection>(() =>
@@ -295,15 +292,13 @@ export function useSheetControllerState(opts: {
       if (!canShape && given.kind !== 'cells') return shapeRefused.current();
       const w = canShape ? given : valuesOnly(given);
       if (!w) return formatRefused.current();
-      const before = store.sheet(sheet.id);
       const refused = store.write(sheet.id, w, alongside ? { alongside } : {});
       if (refused) return false;
       if (w.kind === 'layout') ownLayout.current = true;
       track('Sheet', 'Changed', kind);
-      if (before) onWrote.current?.(before, w);
       return true;
     },
-    [store, sheet.id, onWrote, canShape, shapeRefused, formatRefused],
+    [store, sheet.id, canShape, shapeRefused, formatRefused],
   );
   // The filter view this person has open, drawn in the sheet filter's place; its writes are the sheet's.
   const viewWrite = useCallback((w: SheetWrite) => write(w, 'Filter'), [write]);
@@ -396,17 +391,14 @@ export function useSheetControllerState(opts: {
             return write ? [{ ...e, write }] : [];
           });
       if (!edits.length) return formatRefused.current();
-      const before = store.sheet(sheet.id);
       const refused = store.writeAll(edits, opts?.unchecked ? { unchecked: true } : {});
       if (refused) return false;
       if (edits.some((e) => e.write.kind === 'layout' && e.sheetId === sheet.id))
         ownLayout.current = true;
       track('Sheet', 'Changed', kind);
-      if (before)
-        for (const e of edits) if (e.sheetId === sheet.id) onWrote.current?.(before, e.write);
       return true;
     },
-    [store, sheet.id, onWrote, canShape, shapeRefused, formatRefused],
+    [store, sheet.id, canShape, shapeRefused, formatRefused],
   );
   const focusGrid = useCallback(() => gridEl?.focus({ preventScroll: true }), [gridEl]);
   return {

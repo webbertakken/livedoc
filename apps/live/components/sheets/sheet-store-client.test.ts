@@ -347,39 +347,6 @@ describe('the sheet store client', () => {
     expect(value(0, 0)).toBe(3);
     expect(alongside.redo).toHaveBeenCalledTimes(1);
   });
-  it("undoes a row deletion into the sheet as it is then, keeping a card table's later links", async () => {
-    const steps: { undo: () => void; redo: () => void }[] = [];
-    s = store(srv.api, { pushUndo: (st) => steps.push(st as never) });
-    await s.loadTab('t1');
-    const table = {
-      id: 'tbl1',
-      head: rows[0]!,
-      cols: [{ c: cols[0]!, field: 'Title' }],
-      rows: { [rows[1]!]: 'i1', [rows[2]!]: 'i2' },
-      type: 'task',
-    };
-    const quiet = { undoable: false };
-    s.write(
-      'sheet0001',
-      { kind: 'layout', changes: [{ k: 'cardTable', id: 'tbl1', table }] },
-      quiet,
-    );
-    s.write('sheet0001', { kind: 'layout', changes: [{ k: 'deleteRows', ids: [rows[2]!] }] });
-    // A card linked to another row after the deletion (the sync's bookkeeping, no undo step).
-    const linked = { ...table, rows: { [rows[1]!]: 'i1', [rows[3]!]: 'i3' } };
-    s.write(
-      'sheet0001',
-      { kind: 'layout', changes: [{ k: 'cardTable', id: 'tbl1', table: linked }] },
-      quiet,
-    );
-    steps.at(-1)!.undo();
-    expect(s.sheet('sheet0001')!.layout.cardTables![0]!.rows).toEqual({
-      [rows[1]!]: 'i1',
-      [rows[2]!]: 'i2',
-      [rows[3]!]: 'i3',
-    });
-    await s.settle();
-  });
   it('takes several writes as one change: one undo step puts them all back, a refusal applies none', async () => {
     const steps: { undo: () => void; redo: () => void }[] = [];
     s = store(srv.api, { pushUndo: (st) => steps.push(st as never) });

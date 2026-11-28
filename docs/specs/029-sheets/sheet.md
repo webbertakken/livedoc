@@ -39,7 +39,7 @@ cells are worked out in every browser that shows it.
 - Pressed, then placed (or dragged and dropped), it puts a Sheet element of 960 × 560 on the canvas, its top left
   at the drop point, as a board is placed. The new sheet is empty: 100 rows by 26 columns (A to Z), **named after its
   tab** ("Launch", then "Launch 2" for a second on the same tab), or, when the tab has no name or still has its
-  default name ("Tab 4"), its start's name (**Card Table**, a template's name such as **Budget** or **Invoice**, else **Sheet**); a Sheet tab then
+  default name ("Tab 4"), its start's name (a template's name such as **Budget** or **Invoice**, else **Sheet**); a Sheet tab then
   takes the sheet's title ([Names](../026-plan/plan-tabs.md#names)). With no title asked for, **Sheet 1** (the next
   free number). When the tab is renamed away from its default name ("Tab 4"), a sheet on it still
   titled that takes the new name, kept unique on the tab, as a board does
@@ -58,33 +58,22 @@ the left beside Cell Size and Freeze Header Row on the right.
 - A sheet placed from the palette starts **awaiting setup** (`layout.setupPending`); a dropped CSV, a copy and a
   sheet an agent makes do not. While it awaits setup and has no cells, on a Plan tab, someone who may edit sees a
   **Setup Sheet** card in place of the grid (the header, cog and Maximise stay), as a new board shows Setup Board:
-  the card in the Sheet's colours (a sheet glyph, "Setup Sheet", "Start from a layout, your cards or a blank grid.
-  Everything can change later from its cog.", Help), with Setup Board's wizard stepper: **Start From**, then **Style** (Plan Cards adds **Cards** and **Columns** between). Someone who may only view
+  the card in the Sheet's colours (a sheet glyph, "Setup Sheet", "Start from a layout, a file or a blank grid.
+  Everything can change later from its cog.", Help), with Setup Board's wizard stepper: **Start From**, then **Style**. Someone who may only view
   sees the empty grid. Covering the canvas, the Sheet sits in the content frame above the bottom controls, so the
   card's footer is never under them.
 - **Start From**: an option list ([Option lists](../026-plan/plan-board.md#option-lists)), a row per start with its
   glyph, name and line, **Blank** chosen to start:
 
-| Start      | Line                                 | Fills                                                                                       |
-| ---------- | ------------------------------------ | ------------------------------------------------------------------------------------------- |
-| Blank      | An empty grid                        | Nothing                                                                                     |
-| Plan Cards | Your cards as rows, linked both ways | A header of the chosen fields, then a row per card found, by number                         |
-| Import CSV | A .csv or .tsv file                  | Next reads **Choose File…**: the file picker; the file fills the sheet (CSV) and setup ends |
-| A template | Its line (Sheet templates, below)    | Its design: title, tables, totals, summary and chart                                        |
+| Start      | Line                              | Fills                                                                                       |
+| ---------- | --------------------------------- | ------------------------------------------------------------------------------------------- |
+| Blank      | An empty grid                     | Nothing                                                                                     |
+| Import CSV | A .csv or .tsv file               | Next reads **Choose File…**: the file picker; the file fills the sheet (CSV) and setup ends |
+| A template | Its line (Sheet templates, below) | Its design: title, tables, totals, summary and chart                                        |
 
-- The list is Start From (Blank, Plan Cards, Import CSV), then the templates under their group headings, **Money**,
+- The list is Start From (Blank, Import CSV), then the templates under their group headings, **Money**,
   **Work** and **People and Life**, each its own option list (side by side in two columns on a wide screen), a row per
   template with its glyph, name and line. Choosing a template chooses its look too: Style opens on **Banded**.
-- Plan Cards (offered when the document has live cards) adds two steps after Start From: **Cards**, the Cards panel's
-  own search with its filters in the box ([Finding a card](../026-plan/items.md), Card Type always offered) with a
-  count ("12 cards"; Next waits for one; when nothing is found, the shared no-match empty state, "No cards match
-  “<words>”" or "No cards match these filters" with **Clear Search**, [Empty states](../004-interface-design/empty-states.md)) and, under it, the first 10 cards found by number (each its
-  type's glyph, number, title and state; only to look at, nothing opens) and "and N more", then **Columns**, an on-or-off option list of the fields the cards found can fill: Number,
-  Title, Type and State (always included, locked on, "Always included"), then the built-in fields their card types have
-  (Assignee, Priority, Estimate, Start, Due, Labels) and their custom fields by name. A column chosen and then filtered
-  out is dropped. The rows are a card table, linked both ways (Card tables, below), and the sheet is the table:
-  its columns end at the table's Controls column (the empty ones past it, which no card would read, are removed;
-  the header menu can still insert one). At most 500 cards.
 - **Style**: an option list of looks, each row a small drawn preview, its name and line: **Header** (the first row
   bold on a tinted fill; the default), **Banded** (Header, and every other row tinted), **Boxed** (Header, and thin
   borders round every filled cell), **Minimal** (the first row bold, gridlines off), **Plain** (no fills). A start without rows (Blank) styles nothing but
@@ -93,12 +82,13 @@ the left beside Cell Size and Freeze Header Row on the right.
 - **Next: Style** moves on; **Back** returns with nothing lost; **Start Blank** (step 1) ends setup with the empty
   grid. **Create Sheet** writes the start, the look, the freeze and the sizes as one change, one undo step, and the
   sheet no longer awaits setup. A template's chart is then placed over its cells, its own undo step (as Insert
-  Chart's). The grid then selects A1. Telemetry: `Sheet · Created · <Start>` (`Blank`, `Cards`, each template's
+  Chart's). The grid then selects A1. Telemetry: `Sheet · Created · <Start>` (`Blank`, each template's
   name without spaces (`Budget`, `Tracker`, `Timesheet`, `Contacts`, `Invoice`, `ExpenseReport`, `SalesPipeline`,
   `Inventory`, `ThreatRegister`, `DriverModel`, `ValueStream`, `GuestList`, `GradeBook`, `HabitTracker`,
   `LoanCalculator`); `Csv` counts choosing Import CSV,
   `Imported · Csv` the file read).
-- Plan Cards makes the rows a **card table**: the rows are the cards (Card tables, below).
+- No start reads Plan cards: cards come into a sheet through the card functions ([Formulas](formulas.md#plan-cards)),
+  never as linked rows ([Card tables](#card-tables)).
 - Any cell arriving (a peer, an agent, an undo) puts the card away; a sheet cleared later does not show it again.
 
 ### Sheet templates
@@ -220,16 +210,16 @@ rule under it, gridlines off), **Plain** (no fills, colours or borders; bold and
 
 ### Sheet Settings
 
-| Section                | Holds                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
-| ---------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Sheet Setup            | **Title** (as a rename), **Import CSV…**, **Download CSV** (both in the tab menu instead on a Sheet tab, [plan-tabs.md](../026-plan/plan-tabs.md#board-tab-and-sheet-tab)), **Setup Sheet** (an empty sheet only: its setup card again), **Clear Sheet** (a sheet with cells; asks first, in a popover beside its button (Escape or Cancel keeps the sheet and Sheet Settings open): "Start Sheet 1 over? Every cell, chart, format and setting goes, and Setup Sheet shows again. You can undo this.": every cell and format, the charts anchored in it, sizes, hidden lines, freeze, merges, filter, card tables, validation and format rules and the look back to the defaults, awaiting setup again, one change and one undo step) |
-| Sheet Options          | **Gridlines** and **Row and Column Headers**, each a switch, both on by default                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
-| Cells                  | **Cell Size** (Setup Sheet's option list: **Compact** 100 × 24, **Default** 120 × 28, **Roomy** 160 × 36; picking one sets both defaults as one change, chosen while the defaults match it and none chosen once set by hand; lines sized on their own keep their size), then **Column Width** and **Row Height** for lines not sized on their own (120 and 28 by default), **Reset to Default**                                                                                                                                                                                                                                                                                                                                        |
-| Freeze                 | **Frozen Rows** and **Frozen Columns** (someone who may only view does not see it)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
-| Calculations           | Which totals the status bar shows (Sum, Average, Count, Min, Max)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
-| Named Ranges           | Each name with its range, **Go To** and **Remove** ([Named ranges](#named-ranges))                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
-| Data Validation        | Each validation rule with its range and line, **Edit**, **Go To** and **Remove** ([Data validation](data-validation.md#making-and-changing-rules))                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
-| Conditional Formatting | Each format rule in list order with its swatch and range, **Edit**, **Go To** and **Remove** ([Conditional formatting](conditional-formatting.md#making-and-changing-rules))                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |     |
+| Section                | Holds                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Sheet Setup            | **Title** (as a rename), **Import CSV…**, **Download CSV** (both in the tab menu instead on a Sheet tab, [plan-tabs.md](../026-plan/plan-tabs.md#board-tab-and-sheet-tab)), **Setup Sheet** (an empty sheet only: its setup card again), **Clear Sheet** (a sheet with cells; asks first, in a popover beside its button (Escape or Cancel keeps the sheet and Sheet Settings open): "Start Sheet 1 over? Every cell, chart, format and setting goes, and Setup Sheet shows again. You can undo this.": every cell and format, the charts anchored in it, sizes, hidden lines, freeze, merges, filter, validation and format rules and the look back to the defaults, awaiting setup again, one change and one undo step) |
+| Sheet Options          | **Gridlines** and **Row and Column Headers**, each a switch, both on by default                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
+| Cells                  | **Cell Size** (Setup Sheet's option list: **Compact** 100 × 24, **Default** 120 × 28, **Roomy** 160 × 36; picking one sets both defaults as one change, chosen while the defaults match it and none chosen once set by hand; lines sized on their own keep their size), then **Column Width** and **Row Height** for lines not sized on their own (120 and 28 by default), **Reset to Default**                                                                                                                                                                                                                                                                                                                           |
+| Freeze                 | **Frozen Rows** and **Frozen Columns** (someone who may only view does not see it)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| Calculations           | Which totals the status bar shows (Sum, Average, Count, Min, Max)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| Named Ranges           | Each name with its range, **Go To** and **Remove** ([Named ranges](#named-ranges))                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| Data Validation        | Each validation rule with its range and line, **Edit**, **Go To** and **Remove** ([Data validation](data-validation.md#making-and-changing-rules))                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| Conditional Formatting | Each format rule in list order with its swatch and range, **Edit**, **Go To** and **Remove** ([Conditional formatting](conditional-formatting.md#making-and-changing-rules))                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |     |
 
 - Sheet Setup opens first. The same sections are rows of the element menu itself (right-click the Sheet), each a flyout under Style and a separator, as a board's are, with no **Sheet** parent row; they act on the same sheet. Numbers apply on Enter or leaving the field, kept within the limits (a column
   24 to 2,000 px, a row 18 to 2,000 px, frozen lines as Freeze's); Escape closes the popover without saving.
@@ -495,7 +485,6 @@ A row is **automatic** until it is given a size of its own; then it is **sized**
 - One line needs 1 px more; two or more lines keep 8 px, 4 px clear above and below (default, **D97**).
 - A cell that wraps breaks its text in the room its column gives: its width less 4 px each side, and less the room
   kept at its right for a dropdown's arrow (22 px) or a filter button (20 px).
-- Every column a card table lists keeps the dropdown's room, whether its field takes a set value or not.
 - A line break typed into a cell (Alt+Enter) starts a line whether the cell wraps or not.
 - A line break a formula makes starts a line only where the cell wraps; elsewhere it is drawn as a space.
 - Only text wraps: a number, a date, a true/false, an error, a dropdown chip and a checkbox are one line.
@@ -761,57 +750,16 @@ whole Sheet.
 
 ## Card tables
 
-Removed by the spreadsheet overhaul (C6, ruled 2026-11-18: [Plan's links](plan-links.md#the-card-functions)); until
-then, what ships:
-
-- A sheet set up from Plan Cards holds a **card table** (`layout.cardTables`): its header row, each column's card
-  field (by the name the header gave it), which row is which card, and the card type new rows take (the import's
-  one card type when filtered to one, else the type most of its cards have). Up to 8 tables a sheet and 2,000
-  linked rows a table.
-- **Cards to rows**: a linked card changed anywhere (a board, the card panel, an agent) rewrites its row's cells
-  in the table's columns, as the import wrote them (a date field as a date). These writes are quiet: no undo step.
-  A card trashed or gone leaves its row as it last was.
-- **Draft rows**: a cell edited in a table row (in the table's columns) makes the row a **draft**
-  (`cardTable.drafts`, seen by everyone, so no one's sync overwrites it): tinted in the focus colour with an edge, and
-  in the row's cell of the table's **Controls** column (`cardTable.controls`, the column just past the table, 72 px; a
-  table made before it gets one, the next column if empty on its rows, else one inserted) a ✓ **Save Card** (**Add
-  Card** for a new row) and an ✕ **Cancel Changes**, 24 px icon buttons with tooltips. Every card row in view shows
-  **Open Card** (an open-in icon) at the right of its Title cell. Moving off a draft keeps it until saved or
-  cancelled.
-- **Save** writes the row to its card: the fields whose cells no longer say what the card says, read as agents name
-  things: State by column name, Assignee by a person's name, Type by a card type's name, Priority and choice options
-  case aside, Labels separated by commas, a date as the card's date (its day; a time of day is dropped). A cleared
-  cell clears its field, except Type, Title and State, which a card always has (the card keeps them, and the next
-  sync writes them back); Number is the card's own and is left. Field names are read as the card functions read them
-  (State or Status, Assignee, Owner or Assigned To, Due or Due Date, and so on). A new row (directly under a linked row, a draft row or the header) becomes a card: its type from its
-  Type cell or the table's, its State from its State cell or the table's first card's, its title from its Title cell
-  (else the type's new-card title); its Number fills in. A row directly under a draft row joins the table too,
-  so a block of rows pasted under the table becomes a block of new rows, each a draft. A value the plan does not know ("No column 'Doing'"), or one
-  its field cannot hold ("1000 is not an Estimate: give a number from 0 to 999", checked by `resolveFields` against
-  the api's own field rules), is refused with a toast and the row stays a draft. The draft ends only once the card write lands: a write the plan
-  store refuses keeps the row a draft ("That row could not be saved to its card. Its edits are kept: try Save
-  again."), and a second Save while one is on its way does nothing. **Cancel** puts a card's row back as its card is, and empties a
-  new row.
-- A card changed elsewhere (a board, the card panel, an agent) while its row waits as a draft wins: the row's edits are
-  put back to the card's values, and a notice says so ("Card #3 changed elsewhere, so its row's edits were put back").
-  Only the person whose edit made the draft (in the session they made it in) puts it back and sees the notice;
-  everyone else leaves another person's draft alone.
-- **Dropdowns**: in a column whose field has set values (Type, State, Priority, Assignee, a choice field), the active
-  cell of a table row shows a dropdown arrow inside its right edge, in the room such a column keeps at its cells'
-  right so the arrow never covers a value ("Choose State", with a tooltip), opening an option list of those values,
-  the cell's own ticked; on a date field (Due, Start) the arrow opens the system date picker itself, anchored to the
-  cell, with no popover between ([Date fields](../004-interface-design/date-fields.md)); only a whole date from 1900
-  on is taken. Picking one writes the cell (the row becomes a draft).
-  Typing stays open; Save checks it.
-- **Deleted rows**: deleting a linked row moves its card to the Trash (restorable from there, and Undo brings both
-  back). Clearing a row's cells only clears its fields. A deleted row leaves the table at once (its link and any
-  draft); deleting the header row ends the table, and deleting its Controls column drops it (the next one found
-  again). Undo puts back what the deletion took (the deleted rows' links and drafts, a deleted column, the table
-  itself when the deletion ended it) into the table as it is then, keeping rows linked or drafted since.
-- Open Card, the draft tint and Save and Cancel draw only for someone who may edit (Open Card for everyone in Plan
-  mode), and never over the frozen rows or columns a row has scrolled under.
-- Sync runs while the Sheet is drawn, for someone who may edit; the card side follows the item store's rules and
-  undo. A row's link is the sheet's, seen by everyone.
+- A **card table**, rows of a sheet kept in step with Plan cards both ways, is gone (C6, ruled 2026-11-18:
+  [Plan's links](plan-links.md#the-card-functions)): no start makes one and nothing keeps one in step. Its links,
+  drafts, Save Card and Cancel Changes, Controls column buttons, Open Card and field dropdowns are gone with it.
+- A sheet set up as one before keeps it only as stored data (`layout.cardTables`), which only the
+  [migration](migration.md) reads, and drops. Until then its rows are the plain cells they last showed, and its
+  Controls column an empty column.
+- No write sets or changes a stored card table (a write naming one is refused, `write_invalid`): rows and columns
+  deleted round it, and Clear Sheet, leave it as it is. A Sheet carried in (a copy, a paste, a restore) keeps one as
+  it was, held to its stored shape (at most 8 a sheet, 2,000 rows each) (default, D513).
+- To read cards in a sheet, write a card function ([Formulas](formulas.md#plan-cards)).
 
 ## Charts
 
@@ -1045,7 +993,7 @@ changeset onto one is refused. Its grid takes no input outside Plan, and a doubl
 - The `Sheet` category: `Changed` with the kind of change (`Cell`, `Formula`, `Format`, `Rows`, `Columns`, `Merge`,
   `Freeze`, `Sort`, `Filter`, `Replace`, `Fill`, `SmartFill`, `Paste`, `Title`, `Clear`, `Shift`, `Move`, `Settings`, `Setup`,
   `Name`, `Validation`, `ConditionalFormat`, `Resize`, `Hide`, `Group`: the closed `SHEET_CHANGE_KINDS`), sent once per change, never content; `Imported · Csv`, `Exported · Csv`; `Opened · Find`,
-  `Opened · Settings`; `Searched · Function` (the toolbar's Search took someone to a function); `Created` with how a sheet was set up (`Blank`, `Cards`, `Csv`, or a
+  `Opened · Settings`; `Searched · Function` (the toolbar's Search took someone to a function); `Created` with how a sheet was set up (`Blank`, `Csv`, or a
   template's name without spaces, Setup Sheet above) or `Chart` (Insert Chart only, never a template's chart);
   `Used` with a function's name when a formula using it is first saved (names from the closed function list only).
 - The public dashboard charts them in a **Sheets** group.
@@ -1089,3 +1037,6 @@ The code cites each by its id.
   for an Editor to rename one, the api holding only a sheet's own names unique (default).
 - **D298** Named ranges of a sheet duplicated in a spreadsheet: Left with the original, its formulas reading the
   original's ranges, as Google's; a copied Plan Sheet element keeps its own (default).
+- **D513** A stored card table until the migration: Kept untouched as stored data, never trimmed or cleared, so
+  the migration reads what each table last held; the migration skips a Controls column no longer on the sheet
+  (default).

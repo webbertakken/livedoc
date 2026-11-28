@@ -10537,34 +10537,6 @@ export const COMPONENT_SCHEMAS: ComponentSchemas = {
       {
         "additionalProperties": false,
         "properties": {
-          "id": {
-            "type": "string"
-          },
-          "k": {
-            "const": "cardTable",
-            "type": "string"
-          },
-          "table": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/CardTable"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          }
-        },
-        "required": [
-          "k",
-          "id",
-          "table"
-        ],
-        "type": "object"
-      },
-      {
-        "additionalProperties": false,
-        "properties": {
           "k": {
             "const": "name",
             "type": "string"

@@ -275,17 +275,24 @@ describe('card tables', () => {
     type: 'task',
     ...over,
   });
-  const set = (t: unknown, id = 'tbl1') =>
-    v({ kind: 'layout', changes: [{ k: 'cardTable', id, table: t }] });
-  it('takes a whole table or its removal, and refuses a malformed one', () => {
-    expect(set(table())).toEqual({ ok: true });
-    expect(set(table({ drafts: [R(2)] }))).toEqual({ ok: true });
-    expect(set(table({ drafts: [R(2)], controls: C(2) }))).toEqual({ ok: true });
-    expect(set(table({ controls: 'BAD' }))).toMatchObject({ error: 'write_invalid' });
-    expect(set(table({ drafts: ['BAD'] }))).toMatchObject({ error: 'write_invalid' });
-    expect(set(null)).toEqual({ ok: true });
+  const seed = (t: unknown) => {
+    const s = base();
+    return validateSheetCreate({ ...s, layout: { ...s.layout, cardTables: [t] as never } });
+  };
+  it('refuses a write that would set or remove one: no write touches a card table', () => {
+    for (const t of [table(), null])
+      expect(
+        v({ kind: 'layout', changes: [{ k: 'cardTable', id: 'tbl1', table: t } as never] }),
+      ).toMatchObject({
+        error: 'write_invalid',
+      });
+  });
+  it('takes a stored one a copy or a restore carries, and refuses a malformed one', () => {
+    expect(seed(table())).toEqual({ ok: true });
+    expect(seed(table({ drafts: [R(2)], controls: C(2) }))).toEqual({ ok: true });
     for (const bad of [
-      table({ id: 'other' }),
+      table({ controls: 'BAD' }),
+      table({ drafts: ['BAD'] }),
       table({ head: 'NO' }),
       table({ cols: [] }),
       table({ cols: [{ c: C(0), field: '' }] }),
@@ -295,8 +302,7 @@ describe('card tables', () => {
       table({ extra: 1 }),
       'x',
     ])
-      expect(set(bad)).toMatchObject({ error: 'write_invalid' });
-    expect(set(table(), 'BAD')).toMatchObject({ error: 'write_invalid' });
+      expect(seed(bad)).toMatchObject({ error: 'write_invalid' });
   });
   it('holds a seeded sheet to at most eight', () => {
     const s = base();

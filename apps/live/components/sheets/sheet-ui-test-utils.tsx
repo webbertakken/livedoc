@@ -14,7 +14,6 @@ import {
   typeInto,
   type CellFormat,
   type GridRange,
-  type Sheet,
   type SheetJson,
   type SheetWrite,
 } from '@livedoc/sheets';
@@ -57,9 +56,6 @@ export type SheetHarness = {
   placeChart: Mock<(kind: string, range: unknown, anchor?: unknown) => void>;
   // The charts Clear Sheet takes (none unless a test sets them).
   chartsRemoval: Mock<() => ItemUndoStep | null>;
-  // What the controller hands each local write to (a card table's push sets it).
-  push: { current: ((before: Sheet, write: SheetWrite) => void) | null };
-  setPush: (push: ((before: Sheet, write: SheetWrite) => void) | null) => void;
   notify: Mock<(m: string) => void>;
   announce: Mock<(m: string) => void>;
   // The controller as last rendered.
@@ -140,10 +136,6 @@ export async function makeSheet(
     toast,
     placeChart: vi.fn(),
     chartsRemoval: vi.fn(() => null),
-    push: { current: null },
-    setPush: (push) => {
-      h.push.current = push;
-    },
     notify,
     announce,
     ctl: () => current!,
@@ -208,7 +200,6 @@ function Root({
     placeChart: h.placeChart,
     chartsRemoval: h.chartsRemoval,
     notify: h.notify,
-    onWrote: (before, write) => h.push.current?.(before, write),
   });
   h.attach(c);
   return (

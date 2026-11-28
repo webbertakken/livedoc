@@ -18,7 +18,7 @@ import {
 
 // docs/specs/026-plan/plan-mode.md "Starting a board".
 describe('Start Planning’s choices', () => {
-  const items = startItems({ hasCards: true });
+  const items = startItems({});
 
   it('offers every board but the Archive, Blank first and All Cards last', () => {
     const boards = itemsIn(items, 'boards');
@@ -34,12 +34,12 @@ describe('Start Planning’s choices', () => {
     expect(items.find((i) => i.id === 'board:all-cards')?.typesNote).toBe('Every Card');
   });
 
-  it('offers the Card Table only with cards to put in it', () => {
-    expect(itemsIn(startItems({ hasCards: false }), 'sheets').map((s) => s.name)).toEqual([
+  it('offers the empty sheet and every template, never a Card Table', () => {
+    expect(itemsIn(startItems({}), 'sheets').map((s) => s.name)).toEqual([
       'Empty Sheet',
       ...SHEET_TEMPLATES.map((t) => t.name),
     ]);
-    expect(itemsIn(items, 'sheets')).toHaveLength(SHEET_TEMPLATES.length + 2);
+    expect(itemsIn(items, 'sheets')).toHaveLength(SHEET_TEMPLATES.length + 1);
   });
 
   it('gives every sheet template its own search words', () => {
@@ -47,7 +47,7 @@ describe('Start Planning’s choices', () => {
       expect(t.keywords.length, t.id).toBeGreaterThan(0);
       expect(items.find((i) => i.id === `sheet:${t.id}`)!.keywords, t.id).toEqual(t.keywords);
     }
-    const found = searchStartItems(startItems({ hasCards: false }), 'mortgage');
+    const found = searchStartItems(startItems({}), 'mortgage');
     expect(found.flatMap((g) => g.items.map((i) => i.id))).toContain('sheet:loan');
   });
 
@@ -78,7 +78,7 @@ describe('Start Planning’s choices', () => {
 });
 
 describe('Inspiration', () => {
-  const items = startItems({ hasCards: false });
+  const items = startItems({});
 
   it('offers the Plan templates, Hiring Pipeline first, never Blank Plan', () => {
     const ins = itemsIn(items, 'inspiration');
@@ -108,7 +108,7 @@ describe('Inspiration', () => {
 });
 
 describe('finding a start by what it is for', () => {
-  const items = startItems({ hasCards: false });
+  const items = startItems({});
   const ids = (q: string) => searchStartItems(items, q).flatMap((g) => g.items.map((i) => i.id));
 
   it('finds by other names and uses, not only by title', () => {
@@ -149,7 +149,7 @@ describe('Inspiration and the template pickers show the same Plan templates', ()
   });
 
   it('names and describes each as the pickers do', () => {
-    const cards = startItems({ hasCards: false }).filter((i) => i.kind === 'template');
+    const cards = startItems({}).filter((i) => i.kind === 'template');
     for (const card of cards) {
       const t = TEMPLATES.find((d) => `template:${d.kind}` === card.id)!;
       expect([card.name, card.line]).toEqual([t.title, t.description]);
@@ -163,7 +163,7 @@ describe('Inspiration and the template pickers show the same Plan templates', ()
 // (templates-by-mode.md).
 describe('every Plan template on Start Planning', () => {
   it('reaches every listed Plan template', () => {
-    const items = startItems({ hasCards: false, suggestions: [] });
+    const items = startItems({ suggestions: [] });
     const has = (pick: (i: (typeof items)[number]) => unknown) =>
       new Set(items.map(pick).filter(Boolean));
     const templates = has((i) => i.kind === 'template' && i.template);

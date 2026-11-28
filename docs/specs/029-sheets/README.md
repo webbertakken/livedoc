@@ -32,7 +32,7 @@ defaults of one id anywhere under this folder.
 - ./review.md - when working on notes, comments, version history or a cell's edit history in a spreadsheet
 - ./files-and-print.md - when working on import, the import report, import security, download, converting between formats, print, copies, publishing, repositories
 - ./settings.md - when working on spreadsheet settings (locale, time zone, recalculation, iteration), Tools and View
-- ./plan-links.md - when working on what Plan reads from or writes to a spreadsheet: dashboards, form responses, card tables
+- ./plan-links.md - when working on what Plan reads from or writes to a spreadsheet: dashboards, form responses, the card functions
 - ./templates.md - when working on spreadsheet templates
 - ./migration.md - when working on migrating stored Plan Sheets into spreadsheets
 - ./performance.md - when measuring or budgeting a spreadsheet's load, typing, scrolling, recalculation, memory or bundle
