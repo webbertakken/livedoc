@@ -51,11 +51,19 @@ export async function openTextDocumentFile(
   file: File,
   // The PDF engine, started only when a PDF is imported (files-and-print.md "A PDF imported").
   startPdfEngine: () => Promise<PdfImportEngine> = startPdfEngineWorker,
+  // The folder it is made in; none: the person's default place (docs/specs/013-workspace/explorer-file-drop.md).
+  place: { folderId?: string } = {},
 ): Promise<OpenedTextDocument> {
   const name = nameFromFile(file.name);
   // The reader and the engine load only when a PDF is imported, never with the editor.
   if (/\.pdf$/i.test(file.name))
-    return (await import('./import-pdf-file')).importPdfFile(ownerId, file, name, startPdfEngine);
+    return (await import('./import-pdf-file')).importPdfFile(
+      ownerId,
+      file,
+      name,
+      startPdfEngine,
+      place,
+    );
   const { documentId, tabId } = createIdsFor(null);
   try {
     const bytes = new Uint8Array(await file.arrayBuffer());
@@ -66,6 +74,7 @@ export async function openTextDocumentFile(
       name,
       tabs: [newTextDocumentTab(tabId, name, type ? 'odf' : formatOfFileName(file.name))],
       textDocuments: [{ tabId, file: base64OfBytes(bytes), ...(type ? { type } : {}) }],
+      ...(place.folderId === undefined ? {} : { folderId: place.folderId }),
     });
     track('Tab', 'Imported', importedTypeOf(file.name));
     // The room keeps the import report in the document; the new document shows it once to this person

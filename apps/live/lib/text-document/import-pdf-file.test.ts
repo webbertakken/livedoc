@@ -45,6 +45,18 @@ const OPENED = { ok: true, pages: [{}], document: {} };
 const pdf = new File(['%PDF-1.7'], 'Brief.pdf');
 
 describe('importPdfFile', () => {
+  // docs/specs/013-workspace/explorer-file-drop.md "Where it lands": a drop on a folder makes it there.
+  it('files the document in the folder it is given, and at the default place without one', async () => {
+    vi.mocked(apiCreateDocument).mockResolvedValue({} as never);
+    await importPdfFile('me', pdf, 'A', () => Promise.resolve(engine(OPENED).fake), {
+      folderId: 'f1',
+    });
+    await importPdfFile('me', pdf, 'B', () => Promise.resolve(engine(OPENED).fake));
+    const [inFolder, atDefault] = vi.mocked(apiCreateDocument).mock.calls.map(([, body]) => body);
+    expect(inFolder).toMatchObject({ name: 'A', folderId: 'f1' });
+    expect(atDefault).not.toHaveProperty('folderId');
+  });
+
   it('creates an OpenDocument text document holding the pages and their report', async () => {
     vi.mocked(apiCreateDocument).mockResolvedValue({} as never);
     const { fake, terminate } = engine(OPENED);

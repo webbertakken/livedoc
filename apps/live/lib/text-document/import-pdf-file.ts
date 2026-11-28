@@ -49,6 +49,8 @@ export async function importPdfFile(
   file: File,
   name: string,
   startEngine: () => Promise<PdfImportEngine>,
+  // The folder it is made in; none: the person's default place (docs/specs/013-workspace/explorer-file-drop.md).
+  place: { folderId?: string } = {},
   toPng: RgbaToPng = canvasPng,
 ): Promise<ImportedPdf> {
   const started = performance.now();
@@ -78,6 +80,7 @@ export async function importPdfFile(
       name,
       tabs: [newTextDocumentTab(tabId, name, 'odf')],
       textDocuments: [{ tabId, state: base64OfBytes(state) }],
+      ...(place.folderId === undefined ? {} : { folderId: place.folderId }),
     });
     track('Tab', 'Imported', 'Pdf');
     keepImportReport(documentId, { name, lines: [] });
