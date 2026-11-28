@@ -69,6 +69,28 @@ describe('openPdfFile', () => {
     );
   });
 
+  // docs/specs/013-workspace/explorer-file-drop.md "The upload list": steps where a file goes in one request.
+  it('tells its progress in steps, and answers the tab and bytes a preview is drawn from', async () => {
+    const shares: number[] = [];
+    const opened = await openPdfFile('ada', file(PDF), 'folder-1', 'livedoc', (s) => shares.push(s));
+    expect(shares).toEqual([0.15, 0.85, 0.95]);
+    const created = api.apiCreateDocument.mock.calls[0]![1] as { tabs: { id: string }[] };
+    expect(opened).toMatchObject({ ok: true, tabId: created.tabs[0]!.id, bytes: PDF });
+  });
+
+  it('refuses as not stored a file this browser cannot hash', async () => {
+    const digest = vi.spyOn(crypto.subtle, 'digest').mockRejectedValueOnce(new Error('no hash'));
+    expect(await openPdfFile('ada', file(PDF))).toEqual({ ok: false, refusal: 'not_stored' });
+    digest.mockRestore();
+  });
+
+  it('tells the send done at once for bytes LiveDoc already holds', async () => {
+    api.apiHoldsBlob.mockResolvedValue(true);
+    const shares: number[] = [];
+    await openPdfFile('ada', file(PDF), undefined, 'livedoc', (s) => shares.push(s));
+    expect(shares).toEqual([0.15, 0.85, 0.95]);
+  });
+
   it('never sends bytes LiveDoc already holds for that person', async () => {
     api.apiHoldsBlob.mockResolvedValue(true);
     const opened = await openPdfFile('ada', file(PDF));
