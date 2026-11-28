@@ -101,14 +101,14 @@ Plan must cost nothing to a document that does not use it:
       the Overview dashboard, the Empty Sheet, and the Feedback form.
     - **Boards** ("Columns of cards for the work to move through."): every board type in `PLAN_BOARD_TILES`' order,
       Blank first, All Cards last, the Archive board left out.
-    - **Spreadsheets** ("Cells, formulas and charts, beside your boards."): **Empty Sheet** ("A blank grid, ready to
-      type into.": a blank grid at once, with no Setup Sheet), then every [sheet template](../029-sheets/sheet.md#sheet-templates) in the
+    - **Spreadsheets** ("Cells, formulas and charts, beside your boards."): each makes a spreadsheet and turns the tab
+      into a Dashboard showing it ([Starts and tours](../029-sheets/plan-links.md#starts-and-tours)). **Empty Sheet**
+      ("A blank grid, ready to type into.": a blank spreadsheet), then every [sheet template](../029-sheets/sheet.md#sheet-templates) in the
       catalogue's order (Budget, Tracker, Timesheet, Contacts, Invoice, Expense Report, Sales Pipeline, Inventory,
       Guest List, Grade Book, Habit Tracker, Loan Calculator), each with its line and a picture of how it looks (its
       title and header in its accent, banded rows, its total, summary and chart), each with its own search words
-      (`START_KEYWORDS`: a Loan Calculator found by "mortgage", an Invoice by "billing"). A template opens Setup Sheet
-      on Style with it chosen, Banded picked and Freeze Header Row on, so **Create Sheet** makes it. A sheet later cleared starts Setup Sheet from the
-      beginning.
+      (`START_KEYWORDS`: a Loan Calculator found by "mortgage", an Invoice by "billing"). A template makes the
+      spreadsheet already filled from it, in the Banded look with its header frozen and its chart.
     - **Visualisations** ("One chart filling the tab, read live from every card: a Gantt chart, a due calendar and
       more."), above Dashboards: Gantt Chart, Due Calendar, Start Calendar, Cards by Field, Priority Matrix and Card
       Search, each its picture; choosing one makes the tab a Visualisation tab of it, named after it when still on its

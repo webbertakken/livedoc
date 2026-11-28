@@ -41,7 +41,7 @@ export function openingNotice(name: string, share: number): string {
 export type OpenProgress = (share: number) => void;
 
 // The browser's requests for the shared flow: the parts stored unchecked, as an import's are.
-function browserPort(ownerId: string): SpreadsheetFilePort {
+function browserPort(ownerId: string, place: { folderId?: string }): SpreadsheetFilePort {
   const scopeOf = (documentId: string): SheetsScope => ({
     ownerId,
     documentId,
@@ -64,6 +64,8 @@ function browserPort(ownerId: string): SpreadsheetFilePort {
           cells,
         })),
         workbook: record,
+        // Plan's starts file it beside the Plan document (plan-links.md "Starts and tours").
+        ...(place.folderId !== undefined ? { folderId: place.folderId } : {}),
       });
     },
     write: async (sheetId, write) => {
@@ -92,6 +94,7 @@ export async function openSpreadsheetFile(
   ownerId: string,
   file: File,
   onProgress: OpenProgress = () => {},
+  place: { folderId?: string } = {},
 ): Promise<OpenedSpreadsheet> {
   // A file past the package's budget is refused before its bytes are read (files-and-print.md "Import security").
   if (file.size > SPREADSHEET_FILE_BYTES_MAX) {
@@ -103,7 +106,7 @@ export async function openSpreadsheetFile(
     { fileName: file.name, name, bytes: new Uint8Array(await file.arrayBuffer()) },
     // Its locale reads the formats a file leaves to the reader's (Excel's short date).
     workbookMadeHere(),
-    browserPort(ownerId),
+    browserPort(ownerId, place),
     onProgress,
   );
   if (!opened.ok) return { ok: false, message: fileOpenRefusalWords(opened.rejection) };

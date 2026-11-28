@@ -35,12 +35,6 @@ import { getSticker, stickerDropSize } from '@/lib/stickers';
 import { track, titleCaseType } from '@/lib/telemetry';
 import type { AddShapeOptions, PendingDraw } from '@/lib/draw-mode';
 import { useArrowConnect } from '@/app/document/[id]/useArrowConnect';
-import {
-  BLANK_SHEET_CHOICE,
-  isPlacedSheetStart,
-  placeNewSheet,
-  sheetTitleForTab,
-} from '@/lib/sheet-seeds';
 
 type SetState<T> = Dispatch<SetStateAction<T>>;
 
@@ -91,6 +85,9 @@ export function useElementCreation(opts: {
   // A palette card never lands on the canvas (docs/specs/026-plan/plan-mode.md "The palette"): it goes
   // into the board column at the point, or nowhere.
   onPlanCardPlace?: (itemType: string | undefined, canvasX: number, canvasY: number) => void;
+  // A Sheet never lands on the canvas (docs/specs/029-sheets/plan-links.md "Starts and tours"): the palette's Sheet,
+  // pressed, dropped or drawn, makes a spreadsheet of its start, linked from the tab.
+  onPlanSheetPlace?: (start: string | undefined) => void;
   // Pages mode's laid-out pages: a click-to-connect arrow never joins two pages
   // (docs/specs/007-editor/pages-mode.md "Arrows stay on one page"). Null outside it.
   pages?: readonly LaidOutPage[] | null;
@@ -109,6 +106,7 @@ export function useElementCreation(opts: {
     beginDraw,
     styleNewElement,
     onPlanCardPlace,
+    onPlanSheetPlace,
     pages,
   } = opts;
 
@@ -123,6 +121,10 @@ export function useElementCreation(opts: {
     if (editsBlocked) return;
     // On a Dashboard a plan view, board or Sheet fills a slot (hooks/plan/dashboard-drop.ts).
     if (placeOnDashboard(dashboardItemOf(kind, opts?.plan))) return;
+    if (kind === 'plan-sheet') {
+      onPlanSheetPlace?.(opts?.plan);
+      return;
+    }
     beginDraw({
       type: 'shape',
       kind,
@@ -339,6 +341,10 @@ export function useElementCreation(opts: {
       onPlanCardPlace?.(art?.choice, canvasX, canvasY);
       return;
     }
+    if (kind === 'plan-sheet') {
+      onPlanSheetPlace?.(art?.choice);
+      return;
+    }
     if (insertion) track('Canvas', 'Used', 'InsertBetween');
     const iconId = art?.iconId;
     const stickerId = art?.stickerId;
@@ -436,17 +442,6 @@ export function useElementCreation(opts: {
               // A board wide enough for its columns (docs/specs/026-plan/plan-board.md).
               ...(kind === 'plan-board' ? planBoardPlacement(art?.choice, activeTab.name) : {}),
               ...(kind === 'plan-view' ? planViewPlacement(art?.choice) : {}),
-              // A Sheet names a new sheet (docs/specs/029-sheets/sheet.md "Placing a sheet").
-              ...(kind === 'plan-sheet'
-                ? {
-                    // Named after its tab (docs/specs/029-sheets/sheet.md "Placing a sheet").
-                    planSheet: placeNewSheet({
-                      title: sheetTitleForTab(activeTab.name, art?.choice),
-                      ...(isPlacedSheetStart(art?.choice) ? { start: art.choice } : {}),
-                      ...(art?.choice === BLANK_SHEET_CHOICE ? { blank: true as const } : {}),
-                    }),
-                  }
-                : {}),
             },
       // Shapes and icons open for typing too; takesTypedLabel filters out the
       // kinds whose face isn't text (stickers, session buttons, ...). A preset's own colour (the Warning badge's

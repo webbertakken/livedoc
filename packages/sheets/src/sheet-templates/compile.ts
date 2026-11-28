@@ -48,6 +48,8 @@ export type TemplateChart = {
   range: IdRange;
   cols?: string[];
   anchor: { x: number; y: number };
+  // The same place as a spreadsheet's chart keeps it: the cell its corner sits in, by ids, and the px into it.
+  cell: { r: string; c: string; dx: number; dy: number };
   width: number;
   height: number;
   // Its colours, in the template's accent family.
@@ -271,6 +273,12 @@ export function designWrite(
       range,
       ...(ch.cols ? { cols: ch.cols.map((j) => colIds[c0 + j]!) } : {}),
       anchor: { x, y },
+      cell: {
+        r: rowIds[ch.at[0]]!,
+        c: colIds[ch.at[1]]!,
+        dx: ch.at[1] > 0 ? CHART_GAP_PX : 0,
+        dy: 0,
+      },
       width: ch.width,
       height: ch.height,
       palette: accentChartPalette(design.accent),
