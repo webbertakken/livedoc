@@ -144,4 +144,11 @@ describe('openDroppedFile', () => {
       'Error: chunk failed',
     );
   });
+
+  it('refuses a spreadsheet until its opener files into a folder', async () => {
+    expect(await openDroppedFile(listed('spreadsheet'), bytes, cloud, noop)).toEqual({
+      ok: false,
+      reason: NOT_OPENABLE,
+    });
+  });
 });
