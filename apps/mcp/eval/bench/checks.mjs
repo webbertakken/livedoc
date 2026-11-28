@@ -154,6 +154,7 @@ function allText(snap) {
       out.push(t.name, ...t.elements.map(wordsOf));
       if (t.form) out.push(JSON.stringify(t.form));
       if (t.pages) out.push(t.pages);
+      if (t.text) out.push(t.text);
     }
     for (const it of d.items?.items ?? []) out.push(it.title, JSON.stringify(it.fields ?? {}));
     for (const b of d.items?.boards ?? [])
@@ -270,6 +271,61 @@ export function below(found) {
   for (let r = found.row + 1; byAt.has(`${found.col}${r}`); r++)
     out.push(byAt.get(`${found.col}${r}`));
   return out;
+}
+
+// ---- text documents ------------------------------------------------------------------------------------------
+// A text document tab is read back as its text view (Markdown, suggestions in CriticMarkup) and its structure view
+// (docs/specs/034-text-documents/agents-and-sync.md "Reading").
+
+export function textDocsOf(snap) {
+  return tabsOf(snap).filter((t) => t.kind === 'text-document');
+}
+
+// The writing of every text document tab, without the text view's header line.
+export function writingOf(snap) {
+  return textDocsOf(snap)
+    .map((t) => (t.text ?? '').split('\n').slice(1).join('\n'))
+    .join('\n');
+}
+
+// Its headings, in order: Markdown's `#` lines.
+export function headingsOf(snap) {
+  return writingOf(snap)
+    .split('\n')
+    .flatMap((line) => {
+      const m = /^(#{1,6}) (.+)$/.exec(line.trim());
+      return m ? [{ level: m[1].length, text: m[2] }] : [];
+    });
+}
+
+// A heading whose words match.
+export function headingAbout(snap, word) {
+  return headingsOf(snap).find((h) => asRegex(word).test(h.text)) ?? null;
+}
+
+// The structure view's lines in one of its lists (`comments` or `suggestions`), each an id and its paragraph.
+function structureList(snap, name) {
+  return textDocsOf(snap).flatMap((t) => {
+    const lines = (t.structure ?? '').split('\n');
+    const at = lines.findIndex((l) => l.startsWith(name));
+    if (at < 0 || /\bnone\b/.test(lines[at])) return [];
+    const out = [];
+    for (const line of lines.slice(at + 1)) {
+      if (!line.startsWith('  ')) break;
+      out.push(line.trim());
+    }
+    return out;
+  });
+}
+
+export const commentsOf = (snap) => structureList(snap, 'comments');
+export const suggestionsOf = (snap) => structureList(snap, 'suggestions');
+
+// The tables, as the structure view lists them (`table ¶7..¶10 2×2`).
+export function tablesOf(snap) {
+  return textDocsOf(snap).flatMap((t) =>
+    (t.structure ?? '').split('\n').filter((l) => /^table ¶/.test(l.trim())),
+  );
 }
 
 // ---- forms ------------------------------------------------------------------------------------------------------
