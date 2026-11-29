@@ -79,8 +79,14 @@ Built where its targets exist (Phase 16): with the switch at `run`, once Plan no
 - **In place**: the document gains its workbook (the owner's locale and time zone, else en-GB and UTC, default, D527),
   and its Cards From names the document itself. Each Sheet tab keeps its id and order and loses its elements; each
   further sheet gets a new sheet tab after its own; each sheet takes its planned name. Charts anchored in a sheet
-  become charts of that sheet at the same place, their type, range and columns kept. Card tables, their drafts and
+  become charts of that sheet at the same place, their type, range, columns and look kept. Card tables, their drafts and
   their Controls columns go; a waiting setup is dropped.
+  - A chart's place is the cell its px fall in by the sheet's stored sizes (a row fitted to its text counts at its
+    stored height), and the px into that cell; its size is held to a sheet chart's (default, D533).
+  - A Controls column goes as a person's Delete Column takes it, only while no cell lies in it and no formula reads
+    it; one that does stays a plain column (default, D534: nothing typed is lost, and no other cell changes).
+  - A sheet that would hold more objects than a sheet takes, or a chart that is not one, fails its document
+    (`check=charts`) and nothing of it moves (default, D535).
 - **Split**: the run first makes the spreadsheet "<Document> Sheets" through the create every document takes, as the
   document's owner, in the document's folder, with the workbook, the Cards From naming the document, and every moved
   sheet whole (cells, formats, layout) as in place. Its id is keyed by the document (default, D528: as D523's key, so
