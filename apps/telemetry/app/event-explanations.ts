@@ -3183,7 +3183,9 @@ export const BY_ACTION: Readonly<Record<string, string>> = {
   'Spreadsheet|Exported': 'Someone downloaded a spreadsheet (the value says which file format).',
   'Spreadsheet|Added':
     'An editor inserted a chart into a spreadsheet (the value says which chart type).',
-  'Spreadsheet|Changed': 'An editor changed a spreadsheet’s look (the value says what).',
+  'Spreadsheet|Changed':
+    'An editor changed a spreadsheet’s look, settings or versions (the value says what).',
+  'Spreadsheet|Opened': 'An editor opened one of a spreadsheet’s histories (the value says which).',
   'Spreadsheet|Toggled':
     'Someone opened or closed part of a spreadsheet for themselves (the value says what).',
   'Spreadsheet|Converted':
