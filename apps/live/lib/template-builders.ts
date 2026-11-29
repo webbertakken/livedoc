@@ -24,12 +24,14 @@ export {
   isDefaultDocumentName,
   isFormTemplateKind,
   isPlanTemplateKind,
+  isSpreadsheetTemplateKind,
   templateCanvasOverrides,
   templateTabs,
   untitledNameForTemplate,
   withBlankPageThemed,
 } from '@livedoc/templates';
 export { templateTabName } from './template-tab-name';
+export { sheetTemplateOfKind } from './spreadsheet/spreadsheet-template-kind';
 
 export function buildTemplatedTab(
   kind: TemplateKind,

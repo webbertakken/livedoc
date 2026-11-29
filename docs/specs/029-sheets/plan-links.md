@@ -147,9 +147,10 @@ C6 (ruled 2026-11-18: functions only):
 ## Starts and tours
 
 Plan makes no Sheet tabs. Every place that made one makes a **spreadsheet** and links it from the Plan document
-through a **Spreadsheet slot** (above), one rule for all five (Director, 2026-11-28):
+through a **Spreadsheet slot** (above), one rule for all of them (Director, 2026-11-28):
 
-- **The places**: Start Planning's **Spreadsheets** starts, the palette's **Spreadsheet** tile (pressed, dropped or found
+- **The places**: Start Planning's **Spreadsheets** starts, a spreadsheet template picked in the editor's template
+  picker ([Spreadsheet templates](templates.md#where-they-show)), the palette's **Spreadsheet** tile (pressed, dropped or found
   in Search), the draw tool's Sheet, a `.csv` or `.tsv` file dropped on a Plan tab, and a Dashboard slot's
   **New Spreadsheet** (Add to Slot's category, which was New Sheet).
 - **What is made**: a spreadsheet of one sheet. **Empty Sheet** a blank one as **New › Spreadsheet** makes it

@@ -313,6 +313,9 @@ The wizard makes the chosen mode's blank, and the template is picked afterwards 
   precedence is resolved again for the template's intent, as the server resolves it (kind, then template, then mode
   default, `templatePickMoveTarget`), and the document **moves** to the default that answers, when it is somewhere
   else. A toast says so: "Moved to **Boards**, your default folder for Kanban boards."
+  A spreadsheet template's intent is a Dashboard tab's (`templatePickIntent`): it makes a spreadsheet of its own and
+  links it ([Spreadsheet templates](../029-sheets/templates.md#where-they-show)), so the document is never filed under
+  Spreadsheets.
 - **Once per document:** the note is taken at the first pick, and dropped when the tab gains content any other
   way first.
 - **Only an Editor** picks from a start screen, so only an Editor's pick moves a document.
