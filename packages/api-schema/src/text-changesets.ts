@@ -45,7 +45,10 @@ export type TextFileMergeRequest = {
 export type TextFileUnapplied = { kind: string; paragraph?: number };
 
 /** A stretch both changed differently: LiveDoc's paragraph holding its note, and whether its text or formatting. */
-export type TextFileMergeConflict = { paragraph: number; kind: 'text' | 'formatting' | 'table' };
+export type TextFileMergeConflict = {
+  paragraph: number;
+  kind: 'text' | 'formatting' | 'table' | 'comment';
+};
 
 /** A merge's answer: the changeset's, each conflict by LiveDoc's paragraph, and each change not applied. */
 export type TextFileMergeResponse = TextChangesetResponse & {
@@ -53,6 +56,24 @@ export type TextFileMergeResponse = TextChangesetResponse & {
     conflicts: TextFileMergeConflict[];
     unapplied: TextFileUnapplied[];
     baseless: boolean;
+    /** Threads the file removed, resolved in the tab rather than deleted. */
+    threadsResolved: number;
+    /** Replies the file removed, gone from the tab too, by author and first words. */
+    repliesRemoved: TextFileRemovedReply[];
+  };
+};
+
+/** A reply the file removed, as the report names it. */
+export type TextFileRemovedReply = { author: string; words: string };
+
+/** A file sent whole: the changeset's answer, and the tab's threads the file lacks, kept resolved or, taken, removed. */
+export type TextFileSendResponse = TextChangesetResponse & {
+  file: {
+    threadsResolved: number;
+    threadsRemoved: number;
+    repliesRemoved: TextFileRemovedReply[];
+    /** Threads whose every reply the file removed: kept, noted on LiveDoc's paragraph. */
+    conflicts: TextFileMergeConflict[];
   };
 };
 

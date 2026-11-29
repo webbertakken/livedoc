@@ -82,8 +82,48 @@ function nativeSendLine(
   const head = `~ ${lc.pathOf(action.path)}  ${quoted(action.name)}`;
   if (lc.dryRun) return `${head} · would be sent from the file`;
   const moved = action.from === action.path ? [] : [`from ${lc.pathOf(action.from)}`];
-  return [head, 'from the file', ...moved, `rev ${action.rev.from}→${action.rev.to}`].join(' · ');
+  // Drawn once acted, and the act says what became of the tab's threads.
+  const { resolved, removed, repliesRemoved, conflicts } = action.threads!;
+  const line = [
+    head,
+    'from the file',
+    ...moved,
+    ...(removed > 0 ? [`${plural(removed, 'comment thread')} removed`] : []),
+    `rev ${action.rev.from}→${action.rev.to}`,
+  ].join(' · ');
+  const p = lc.pathOf(action.from);
+  return [
+    line,
+    ...notedLines(p, conflicts),
+    ...threadsResolvedLine(p, resolved),
+    ...repliesRemovedLines(p, repliesRemoved),
+  ].join('\n');
 }
+
+// Threads the file removed, resolved in LiveDoc and never deleted by a sync (native-files.md "A thread the file removed").
+const threadsResolvedLine = (p: string, n: number): string[] =>
+  n > 0
+    ? [
+        `? ${p}: ${plural(n, 'comment thread')} the file removed ${n === 1 ? 'is' : 'are'} resolved in LiveDoc, not deleted`,
+      ]
+    : [];
+
+// Replies the file removed one by one: its edit, taken, each named (native-files.md "A reply the file removed").
+const repliesRemovedLines = (p: string, replies: readonly { author: string; words: string }[]) =>
+  replies.map(
+    ({ author, words }) => `? ${p}: removed a reply by ${author}, as the file did: "${words}"`,
+  );
+
+// Each stretch both changed, kept as LiveDoc's with the file's noted on it.
+const notedLines = (
+  p: string,
+  conflicts: readonly { paragraph: number; kind: string }[],
+): string[] =>
+  conflicts.map(({ paragraph: n, kind }) =>
+    kind === 'formatting'
+      ? `? ${p}: ¶${n} formatted here and in LiveDoc; LiveDoc's formatting kept, the file's noted on it`
+      : `? ${p}: ¶${n} changed here and in LiveDoc; LiveDoc's ${kind} kept, the file's noted on it`,
+  );
 
 // A file changed here and in LiveDoc, merged by its text (native-files.md "A text document", both moved): each
 // conflict noted, and the file rewritten, or kept with each change not applied listed under it.
@@ -94,12 +134,12 @@ function nativeMergeLine(
   const p = lc.pathOf(action.from);
   const head = `~ ${lc.pathOf(action.path)}  ${quoted(action.name)}`;
   if (lc.dryRun || !action.merged) return `${head} · would be merged from the file`;
-  const { conflicts, unapplied, written } = action.merged;
-  const noted = conflicts.map(({ paragraph: n, kind }) =>
-    kind === 'formatting'
-      ? `? ${p}: ¶${n} formatted here and in LiveDoc; LiveDoc's formatting kept, the file's noted on it`
-      : `? ${p}: ¶${n} changed here and in LiveDoc; LiveDoc's ${kind} kept, the file's noted on it`,
-  );
+  const { conflicts, unapplied, written, threadsResolved, repliesRemoved } = action.merged;
+  const noted = [
+    ...notedLines(p, conflicts),
+    ...threadsResolvedLine(p, threadsResolved),
+    ...repliesRemovedLines(p, repliesRemoved),
+  ];
   if (written) {
     const moved = action.from === action.path ? [] : [`from ${p}`];
     const line = [

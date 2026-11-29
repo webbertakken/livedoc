@@ -105,6 +105,13 @@ export type SyncAction =
       adapter: string;
       baseRev: number | null;
       rev: { from: number; to: number };
+      /** Once sent: the tab's threads the file lacks, kept resolved, or (taken) removed. */
+      threads?: {
+        resolved: number;
+        removed: number;
+        repliesRemoved: { author: string; words: string }[];
+        conflicts: { paragraph: number; kind: 'text' | 'formatting' | 'table' | 'comment' }[];
+      };
     })
   // A file changed here and in LiveDoc, merged by its text (native-files.md "A text document", both moved): the file
   // at `from` (its record's path, `hash` its bytes then; null with no record), rewritten at `path` when nothing is
@@ -120,10 +127,13 @@ export type SyncAction =
       hash: string | null;
       rev: { from: number; to: number };
       merged?: {
-        conflicts: { paragraph: number; kind: 'text' | 'formatting' | 'table' }[];
+        conflicts: { paragraph: number; kind: 'text' | 'formatting' | 'table' | 'comment' }[];
         unapplied: { kind: string; paragraph?: number }[];
         written: boolean;
         baseless: boolean;
+        /** Threads the file removed, resolved in LiveDoc rather than deleted. */
+        threadsResolved: number;
+        repliesRemoved: { author: string; words: string }[];
       };
     })
   | (Doc & { kind: 'native-none'; path: string; tabId: string; rev: number })

@@ -11,7 +11,17 @@ import {
   textDocumentRefusalWords,
 } from '@livedoc/agent-verbs';
 import { ApiError } from '@livedoc/api-client';
-import { revOfEtag, type TextFileMergeResponse } from '@livedoc/api-schema';
+import {
+  revOfEtag,
+  type TextFileMergeResponse,
+  type TextFileSendResponse,
+} from '@livedoc/api-schema';
+
+/** A merge's answer, from an api older than kept threads too (no `threadsResolved`). */
+type MergeAnswer = Omit<TextFileMergeResponse, 'merge'> & {
+  merge: Omit<TextFileMergeResponse['merge'], 'threadsResolved' | 'repliesRemoved'> &
+    Partial<Pick<TextFileMergeResponse['merge'], 'threadsResolved' | 'repliesRemoved'>>;
+};
 import { textDocumentFormatOf } from '@livedoc/document';
 import type { LinkFile } from '../link-file';
 import type { NativeAdapter, NativeTabRef } from './native-adapter';
@@ -72,18 +82,30 @@ export const TEXT_DOCUMENT_ADAPTER: NativeAdapter = {
     return (extension === ODF_EXTENSION.package || extension === OOXML_EXTENSION) && isZip(bytes);
   },
 
-  sendWhole: async (ctx, ref, { bytes, baseRev, summary }) => {
+  sendWhole: async (ctx, ref, { bytes, baseRev, path, take, summary }) => {
     try {
-      await ctx.api.json(`${base(ref)}/tabs/${encodeURIComponent(ref.tabId)}/changesets`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          file: Buffer.from(bytes).toString('base64'),
-          ...(baseRev === null ? {} : { baseRev }),
-          summary,
-        }),
-      });
-      return { ok: true };
+      // An api older than kept threads answers no `file`: none kept, none removed.
+      const answer = await ctx.api.json<Partial<TextFileSendResponse>>(
+        `${base(ref)}/tabs/${encodeURIComponent(ref.tabId)}/changesets`,
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            file: Buffer.from(bytes).toString('base64'),
+            ...(baseRev === null ? {} : { baseRev }),
+            path,
+            ...(take ? { take: true } : {}),
+            summary,
+          }),
+        },
+      );
+      return {
+        ok: true,
+        threadsResolved: answer.file?.threadsResolved ?? 0,
+        threadsRemoved: answer.file?.threadsRemoved ?? 0,
+        repliesRemoved: answer.file?.repliesRemoved ?? [],
+        conflicts: (answer.file?.conflicts ?? []).map((c) => ({ ...c })),
+      };
     } catch (err) {
       if (!(err instanceof ApiError) || err.status === 401 || err.status >= 500) throw err;
       if (err.status === 412) return { ok: false, stale: true };
@@ -99,7 +121,7 @@ export const TEXT_DOCUMENT_ADAPTER: NativeAdapter = {
 
   merge: async (ctx, ref, { bytes, base: baseBytes, path, summary }) => {
     try {
-      const answer = await ctx.api.json<TextFileMergeResponse>(
+      const answer = await ctx.api.json<MergeAnswer>(
         `${base(ref)}/tabs/${encodeURIComponent(ref.tabId)}/changesets`,
         {
           method: 'POST',
@@ -113,8 +135,16 @@ export const TEXT_DOCUMENT_ADAPTER: NativeAdapter = {
           }),
         },
       );
-      const { conflicts, unapplied, baseless } = answer.merge;
-      return { ok: true, conflicts: conflicts.map((c) => ({ ...c })), unapplied, baseless };
+      const { conflicts, unapplied, baseless, threadsResolved, repliesRemoved } = answer.merge;
+      return {
+        ok: true,
+        conflicts: conflicts.map((c) => ({ ...c })),
+        unapplied,
+        baseless,
+        // An api older than kept threads answers none.
+        threadsResolved: threadsResolved ?? 0,
+        repliesRemoved: repliesRemoved ?? [],
+      };
     } catch (err) {
       if (!(err instanceof ApiError) || err.status === 401 || err.status >= 500) throw err;
       return {

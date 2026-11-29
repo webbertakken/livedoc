@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import {
   base64OfBytes,
+  LiveThreads,
   readTextDocumentImport,
   TextDocumentState,
   writeTextDocumentFile,
@@ -54,6 +55,28 @@ async function fileOf(markdown: string, type: 'fodt' | 'docx' = 'fodt'): Promise
   if (!read.ok) throw new Error(read.rejection);
   return base64OfBytes(writeTextDocumentFile(read.document, type).bytes);
 }
+
+/** A file of one paragraph with a comment by Bo on all of it. */
+async function fileWithComment(text: string, comment: string): Promise<string> {
+  const read = await readTextDocumentImport(new TextEncoder().encode(text), 'md');
+  if (!read.ok) throw new Error(read.rejection);
+  const [paragraph] = read.document.body;
+  if (paragraph?.type !== 'paragraph') throw new Error('no paragraph');
+  const mark = (edge: 'start' | 'end') => ({ type: 'comment' as const, edge, id: 'x', props: {} });
+  const document = {
+    ...read.document,
+    body: [{ ...paragraph, inlines: [mark('start'), ...paragraph.inlines, mark('end')] }],
+    comments: [
+      { id: 'x', resolved: false, comments: [{ id: 'x', text: comment, author: { name: 'Bo' } }] },
+    ],
+  };
+  return base64OfBytes(writeTextDocumentFile(document, 'fodt').bytes);
+}
+
+const threadsNow = async () =>
+  LiveThreads.read(
+    TextDocumentState.load(await storedUpdates(db.env, TEXT_DOCUMENT_LIVE_TAB, 't1')),
+  ).map((t) => [t.resolved, t.comments.map((c) => c.text)]);
 
 const submit = (body: unknown, opts: { code?: string; query?: string } = {}) =>
   handleDocuments(
@@ -121,6 +144,25 @@ describe('a text document file sent back whole', () => {
     });
   });
 
+  it('keeps a thread the file no longer holds, resolved; removes it only when taken', async () => {
+    await submit({ file: await fileWithComment('Hello.', 'Why?') });
+    expect(await threadsNow()).toEqual([[false, ['Why?']]]);
+    const kept = await submit({ file: await fileOf('Hello, edited.'), path: 'docs/Plan.fodt' });
+    expect(await kept.json()).toMatchObject({
+      results: ['replaced ¶1', 'resolved 1 comment thread'],
+      file: { threadsResolved: 1, threadsRemoved: 0, repliesRemoved: [], conflicts: [] },
+    });
+    expect(await threadsNow()).toEqual([
+      [true, ['Why?', 'Resolved by sync: docs/Plan.fodt no longer holds this comment']],
+    ]);
+    const taken = await submit({ file: await fileOf('Hello, taken.'), take: true });
+    expect(await taken.json()).toMatchObject({
+      results: ['replaced ¶1', 'removed 1 comment thread'],
+      file: { threadsResolved: 0, threadsRemoved: 1 },
+    });
+    expect(await threadsNow()).toEqual([]);
+  });
+
   it('is revertable as any changeset', async () => {
     const sent = await (
       await submit({ file: await fileOf('Replaced.') })
@@ -175,6 +217,9 @@ describe('a text document file sent back whole', () => {
       { file: await fileOf('A.'), ops: 'append "x"' },
       { file: await fileOf('A.'), baseRev: 0 },
       { file: await fileOf('A.'), summary: 3 },
+      { file: await fileOf('A.'), take: 'yes' },
+      { file: await fileOf('A.'), path: '' },
+      { file: await fileOf('A.'), base: await fileOf('B.') },
     ]) {
       const res = await submit(body);
       expect(res.status).toBe(400);
@@ -209,7 +254,13 @@ describe('a text document file merged by its text', () => {
     });
     expect(res.status).toBe(200);
     const body = await res.json<Merged>();
-    expect(body.merge).toEqual({ conflicts: [], unapplied: [], baseless: false });
+    expect(body.merge).toEqual({
+      conflicts: [],
+      unapplied: [],
+      baseless: false,
+      threadsResolved: 0,
+      repliesRemoved: [],
+    });
     expect(body.results).toEqual(['merged ¶2']);
     expect(body.changeset).not.toBeNull();
     expect(await texts()).toEqual(['Hello world', 'Added in the file.']);
@@ -274,6 +325,7 @@ describe('a text document file merged by its text', () => {
       { file, path: '' },
       { file, path: 'a\nb' },
       { file, path: 'x'.repeat(2000) },
+      { file, take: true },
       { file, base: file, merge: undefined },
       { file, ops: 'append "x"' },
       { file, summary: 3 },

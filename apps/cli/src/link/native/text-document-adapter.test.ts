@@ -154,14 +154,51 @@ describe('the text document adapter', () => {
     const bodies: Record<string, unknown>[] = [];
     const sent = contextOf(async (request) => {
       bodies.push((await request.json()) as Record<string, unknown>);
-      return Response.json({ dryRun: false, changeset: { id: 'tc_1' }, results: [] });
+      return Response.json({
+        dryRun: false,
+        changeset: { id: 'tc_1' },
+        results: [],
+        file: {
+          threadsResolved: 2,
+          threadsRemoved: 0,
+          repliesRemoved: [{ author: 'Bo', words: 'Old.' }],
+          conflicts: [{ paragraph: 1, kind: 'comment' }],
+        },
+      });
     });
-    const input = { bytes: new Uint8Array([1, 2]), baseRev: 4, summary: 'From docs/Plan.fodt' };
-    expect(await TEXT_DOCUMENT_ADAPTER.sendWhole(sent.ctx, ref, input)).toEqual({ ok: true });
+    const input = {
+      bytes: new Uint8Array([1, 2]),
+      baseRev: 4,
+      path: 'docs/Plan.fodt',
+      take: false,
+      summary: 'From docs/Plan.fodt',
+    };
+    expect(await TEXT_DOCUMENT_ADAPTER.sendWhole(sent.ctx, ref, input)).toEqual({
+      ok: true,
+      threadsResolved: 2,
+      threadsRemoved: 0,
+      repliesRemoved: [{ author: 'Bo', words: 'Old.' }],
+      conflicts: [{ paragraph: 1, kind: 'comment' }],
+    });
     expect(sent.asked).toEqual(['/api/documents/d%2F1/tabs/t%201/changesets']);
-    expect(bodies[0]).toEqual({ file: 'AQI=', baseRev: 4, summary: 'From docs/Plan.fodt' });
-    await TEXT_DOCUMENT_ADAPTER.sendWhole(sent.ctx, ref, { ...input, baseRev: null });
+    expect(bodies[0]).toEqual({
+      file: 'AQI=',
+      baseRev: 4,
+      path: 'docs/Plan.fodt',
+      summary: 'From docs/Plan.fodt',
+    });
+    await TEXT_DOCUMENT_ADAPTER.sendWhole(sent.ctx, ref, { ...input, baseRev: null, take: true });
     expect(bodies[1]).not.toHaveProperty('baseRev');
+    expect(bodies[1]).toHaveProperty('take', true);
+    // An api older than kept threads answers no `file`.
+    const older = contextOf(() => Response.json({ dryRun: false, changeset: null, results: [] }));
+    expect(await TEXT_DOCUMENT_ADAPTER.sendWhole(older.ctx, ref, input)).toEqual({
+      ok: true,
+      threadsResolved: 0,
+      threadsRemoved: 0,
+      repliesRemoved: [],
+      conflicts: [],
+    });
 
     const stale = contextOf(() => Response.json({ error: 'stale_tab' }, { status: 412 }));
     expect(await TEXT_DOCUMENT_ADAPTER.sendWhole(stale.ctx, ref, input)).toEqual({
@@ -214,6 +251,8 @@ describe('the text document adapter', () => {
       conflicts: [{ paragraph: 2, kind: 'formatting' }],
       unapplied: [{ kind: 'a table', paragraph: 3 }],
       baseless: false,
+      threadsResolved: 0,
+      repliesRemoved: [],
     });
     expect(bodies[0]).toEqual({
       file: 'AQI=',
@@ -224,6 +263,17 @@ describe('the text document adapter', () => {
     });
     await TEXT_DOCUMENT_ADAPTER.merge(merged.ctx, ref, { ...input, base: null });
     expect(bodies[1]).not.toHaveProperty('base');
+    const resolving = contextOf(() =>
+      Response.json({
+        changeset: null,
+        results: [],
+        merge: { ...merge, threadsResolved: 3, repliesRemoved: [{ author: 'Bo', words: 'x' }] },
+      }),
+    );
+    expect(await TEXT_DOCUMENT_ADAPTER.merge(resolving.ctx, ref, input)).toMatchObject({
+      threadsResolved: 3,
+      repliesRemoved: [{ author: 'Bo', words: 'x' }],
+    });
 
     const unread = contextOf(() => Response.json({ error: 'package_encrypted' }, { status: 400 }));
     expect(await TEXT_DOCUMENT_ADAPTER.merge(unread.ctx, ref, input)).toEqual({

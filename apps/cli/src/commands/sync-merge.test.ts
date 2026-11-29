@@ -83,17 +83,41 @@ describe('sync merging a text document file', () => {
         { paragraph: 2, kind: 'text' },
         { paragraph: 3, kind: 'formatting' },
         { paragraph: 4, kind: 'table' },
+        { paragraph: 5, kind: 'comment' },
       ],
       unapplied: [],
     };
     const merged = await sync(io);
-    expect(merged.out.slice(0, 4)).toEqual([
+    expect(merged.out.slice(0, 5)).toEqual([
       `~ ${P}  "Launch plan" · merged from the file · rev 1→3`,
       `? ${P}: ¶2 changed here and in LiveDoc; LiveDoc's text kept, the file's noted on it`,
       `? ${P}: ¶3 formatted here and in LiveDoc; LiveDoc's formatting kept, the file's noted on it`,
       `? ${P}: ¶4 changed here and in LiveDoc; LiveDoc's table kept, the file's noted on it`,
+      `? ${P}: ¶5 changed here and in LiveDoc; LiveDoc's comment kept, the file's noted on it`,
     ]);
     expect(merged.code).toBe(EXIT.done);
+  });
+
+  it('says the comment threads a merge resolved rather than deleted, written or kept', async () => {
+    const { io, host } = await diverged();
+    host.mergeAnswer = {
+      conflicts: [],
+      unapplied: [],
+      threadsResolved: 2,
+      repliesRemoved: [{ author: 'Bo', words: 'Old reply.' }],
+    };
+    expect((await sync(io)).out.slice(0, 3)).toEqual([
+      `~ ${P}  "Launch plan" · merged from the file · rev 1→3`,
+      `? ${P}: 2 comment threads the file removed are resolved in LiveDoc, not deleted`,
+      `? ${P}: removed a reply by Bo, as the file did: "Old reply."`,
+    ]);
+    const again = await diverged();
+    again.host.mergeAnswer = { conflicts: [], unapplied: [{ kind: 'a note' }], threadsResolved: 1 };
+    expect((await sync(again.io)).out.slice(0, 3)).toEqual([
+      `! ${P}: merged its text; 1 change not applied, the file kept. ${TAKE}`,
+      '    a note',
+      `? ${P}: 1 comment thread the file removed is resolved in LiveDoc, not deleted`,
+    ]);
   });
 
   it('keeps the file and its record when changes were not applied, listing each under it', async () => {

@@ -178,7 +178,13 @@ export async function nativeSendAct(
     sent = await adapter.sendWhole(
       acting.ctx,
       { documentId, tabId },
-      { bytes, baseRev: action.baseRev, summary: `From ${posix.join(dir, from)}` },
+      {
+        bytes,
+        baseRev: action.baseRev,
+        path: posix.join(dir, from),
+        take: action.reason === 'take',
+        summary: `From ${posix.join(dir, from)}`,
+      },
     );
   } catch (err) {
     return transientOfRead(acting.ctx, acting.host, action, err);
@@ -206,7 +212,16 @@ export async function nativeSendAct(
   await writeOver(acting, from, path, read.bytes);
   acting.ctx.log(`native-sent ${documentId} ${tabId} rev ${action.rev.from}→${read.rev}`);
   await recordWritten(acting, action, read.rev, read.bytes);
-  return { ...action, rev: { from: action.rev.from, to: read.rev } };
+  return {
+    ...action,
+    rev: { from: action.rev.from, to: read.rev },
+    threads: {
+      resolved: sent.threadsResolved,
+      removed: sent.threadsRemoved,
+      repliesRemoved: sent.repliesRemoved,
+      conflicts: sent.conflicts,
+    },
+  };
 }
 
 // A file changed here and in LiveDoc, merged by its text into the tab as it stands (native-files.md "A text document",
@@ -245,11 +260,18 @@ export async function nativeMergeAct(
     const reason = merged.status === 403 ? 'not-sent' : 'unreadable-file';
     return { kind: 'refuse', documentId, path: from, reason, detail: merged.message, native: true };
   }
-  const { conflicts, unapplied, baseless } = merged;
+  const { conflicts, unapplied, baseless, threadsResolved, repliesRemoved } = merged;
   acting.ctx.log(
     `native-merged ${documentId} ${tabId} conflicts=${conflicts.length} unapplied=${unapplied.length}`,
   );
-  const result = { conflicts, unapplied, baseless, written: false };
+  const result = {
+    conflicts,
+    unapplied,
+    baseless,
+    threadsResolved,
+    repliesRemoved,
+    written: false,
+  };
   if (unapplied.length > 0) return { ...action, merged: result };
   const read = await readBytes(acting, action);
   if ('kind' in read) return read;

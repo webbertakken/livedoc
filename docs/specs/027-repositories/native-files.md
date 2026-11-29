@@ -7,9 +7,9 @@ lowered; one that has gained tabs has a mirror file of the other tabs. Folders a
 `files`, mirror files included (moved once from their slugged directories), a folder that cannot be one holding its
 documents back. A `.fodt`, `.odt` or `.docx` added to the repository is adopted as a text document, in the folder
 its directories name; `[mirror] ignore` leaves paths alone. A text document file changed only here is sent back
-whole; one changed on both sides has its text merged three ways from its nearest base, every other change listed
-and the file kept until `--take file|livedoc` settles it. Ahead: merging a text document's formatting, tables,
-pictures and comments, PDF documents as an adapter, deletes and moves from the repository, branches and git, and `--watch` on native files.
+whole; one changed on both sides has its text, formatting, tables, objects and comments merged three ways from its
+nearest base, every other change listed and the file kept until `--take file|livedoc` settles it. Ahead: PDF
+documents as an adapter, deletes and moves from the repository, branches and git, and `--watch` on native files.
 Pages and file documents wait on their own plans: the [markdown tab](../031-markdown/markdown-tab.md) and the
 [file tab](../006-document/file-tab.md) they are written from are not built yet, so their sections below describe
 where they are going.
@@ -247,10 +247,24 @@ read is reported with the reader's words and left, never written over:
 LiveDoc moved since the record.
 
 - **Only the file moved** (`ahead`: the tab's live revision is the record's). The file's whole model replaces the
-  tab's state, so its formatting, tables, pictures and comments all carry. It is one changeset "From <path>", credited
-  to the person or token syncing and revertable as any changeset is, based on the record's revision; a tab that moved
-  meanwhile answers `412 stale_tab`, and the sync judges the file again as `diverged`. The sync then writes the
+  tab's state, so its formatting, tables, pictures and comments all carry, but for a thread LiveDoc holds that the
+  file lacks: it is kept, as [a thread the file removed](#a-thread-the-file-removed) is. It is one changeset
+  "From <path>", credited to the person or token syncing and revertable as any changeset is, based on the record's
+  revision; a tab that moved meanwhile answers `412 stale_tab`, and the sync judges the file again as `diverged`. The sync then writes the
   tab's bytes to the file, and its record. It prints `~ <path>  "<name>" · from the file · rev <a>→<b>`.
+- <a id="a-thread-the-file-removed"></a>**A thread the file removed** is never deleted by a sync: many tools drop
+  comments on save without anyone meaning to, and a thread deleted cannot come back (a version restores no comment
+  threads). It stays in LiveDoc, resolved, with a reply by the person syncing, "Resolved by sync: <path> no longer
+  holds this comment"; written to the file again, it returns resolved. One already resolved stays as it is. The
+  sync reports it once per file:
+  `? <path>: <n> comment threads the file removed are resolved in LiveDoc, not deleted`. Only `--take file` deletes
+  threads.
+- <a id="a-reply-the-file-removed"></a>**A reply the file removed** while its thread stays is a deliberate edit, and
+  goes from LiveDoc too, by a merge or a file sent whole; the sync names each:
+  `? <path>: removed a reply by <author>, as the file did: "<its first words>"` (at most `SYNC_REPLY_WORDS_MAX`
+  characters). A file that removed **every** reply of a thread, keeping its first comment, is stripping, not an
+  edit: the replies stay, and a note says so, "Not applied from <path>: removed every reply of the comment "<its
+  first words>"", reported as a comment kept (below).
 - **Both moved** (`diverged`). A three-way merge of **text and formatting**, by paragraph, then by character inside a
   paragraph both sides changed, of the base, the file and the tab as it stands, sent as one changeset "From <path>":
   - A paragraph added, removed or changed in its characters on one side is taken; the same change made on both sides
@@ -285,6 +299,29 @@ file's noted on it`. A table the file added is added; one it removed goes when L
     property at a time, a clash noted as formatting is ("Not applied from <path>: formatting: picture width
     120"). A picture the file added is put in the owner's gallery as File › Open puts one; one holding the same bytes
     as a picture LiveDoc holds uses LiveDoc's.
+  - **Comments** merge thread by thread. A thread is the same thread on each side by its first comment: its
+    author's name and its words (an office app renames every thread it saves, and keeps no LiveDoc person's key);
+    of several alike, they pair in order. The threads merged are those anchored in the first document tab's body and
+    its tables.
+    - A thread the file added is added, its comments by their authors as the file names them (as File › Open shows
+      a file's comments), anchored at the same characters of LiveDoc's paragraph that the file's paragraph pairs
+      with (a paragraph the merge took from the file, at its own). A thread LiveDoc holds already is taken once.
+    - In a thread both hold, a reply the file added is added after LiveDoc's replies, in the file's order, unless
+      LiveDoc holds one in the same words by the same author; a reply the file removed goes where LiveDoc holds it
+      as the base had it ([A reply the file removed](#a-reply-the-file-removed)). Resolved or open is taken when only the file changed it.
+    - A thread the file removed is resolved, never deleted ([above](#a-thread-the-file-removed)), when LiveDoc holds
+      it as the base had it (its comments and whether it is resolved), or as an earlier sync resolved it. One LiveDoc
+      changed otherwise stays open, noted on its paragraph "Not applied from <path>: removed the comment
+      "<its first words>"", and reported
+      `? <path>: ¶<n> changed here and in LiveDoc; LiveDoc's comment kept, the file's noted on it`.
+    - A thread the file added or changed where it cannot be anchored (in a paragraph LiveDoc removed, in a note,
+      in another document tab), one LiveDoc removed that the file changed, or past `TEXT_DOCUMENT_THREADS_MAX`
+      threads or `TEXT_DOCUMENT_THREAD_COMMENTS_MAX` comments, is an item `a comment` with the file's paragraph
+      where it has one.
+    - A thread both hold keeps LiveDoc's anchor, reactions, mentions, assignment and times: an office app keeps them
+      only in part.
+    - The merge's own notes are LiveDoc's threads like any other: written to the file with the tab, they are in the
+      base and the file alike after, and merge to nothing.
   - A property both sides changed differently keeps LiveDoc's, as a text clash does; the file's is a lost local
     value, noted on the paragraph with each property and the file's value, so it can be found and set again:
     "Not applied from <path>: formatting: align center; bold on at "Hello"" (a character's: the stretch it covers;
@@ -327,16 +364,21 @@ file's noted on it`. A table the file added is added; one it removed goes when L
 
   - With nothing left unapplied, the sync writes the tab's bytes to the file and its record, and prints
     `~ <path>  "<name>" · merged from the file · rev <a>→<b>`.
-- **`--take file <path>`** makes the file's whole model the tab's state, as when only the file moved; LiveDoc's state
-  before it stays a version to restore. **`--take livedoc <path>`** writes the tab's bytes over the file; what the
-  file held stays in git's history once committed.
+- **`--take file <path>`** makes the file's whole model the tab's state, its comment threads too: it is the one act
+  that deletes LiveDoc's threads the file lacks, and it says how many:
+  `~ <path>  "<name>" · from the file · <n> comment threads removed · rev <a>→<b>`. LiveDoc's state before it stays
+  a version to restore; its threads do not. **`--take livedoc <path>`** writes the tab's bytes over the file; what
+  the file held stays in git's history once committed.
 - **The base** of the merge is the snapshot nearest the file, as for a page ([A page](#a-page)): the bytes its record
   names (their hash), found among the bases the CLI keeps in its local sync state (the latest `SYNC_BASES_KEPT` per
   tab: each file the sync writes, and each file found matching its record), then inside git the file as committed
   and as staged. Without one the merge is baseless: LiveDoc's text stands, every paragraph where the file differs
   is a lost local value, and every other difference is an item not applied.
-- Formatting, tables and objects in a line are listed as items only by a baseless merge, or when the file changed
-  them in a paragraph, row or table LiveDoc removed. A later slice widens the merge of both moved to comments.
+- Formatting, tables, objects in a line and comments are listed as items only by a baseless merge, when the file
+  changed them in a paragraph, row or table LiveDoc removed, or for a comment that cannot be anchored.
+- **A revert** of the merge undoes its writing, and resolves the threads it added, as any changeset's notes are; the
+  replies it added and removed and what it resolved or reopened stay as the merge left them, as comment threads are
+  in neither a revert nor a restore.
 
 ## Renames and moves
 

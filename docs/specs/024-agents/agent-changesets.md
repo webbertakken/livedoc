@@ -261,9 +261,13 @@ lists, applied by the api to the state as it stands.
   writes nothing.
 - **A file sent whole** ([Native files](../027-repositories/native-files.md#a-text-document)): `file` (the `.fodt`, `.odt`
   or `.docx` file's bytes, base64) in place of `ops`, optionally `baseRev` (the live revision the file was written
-  from) and `summary`. The api reads it as File › Open does (its rejections answered as an import's, a file of the
+  from), `path` (the file's path, as its replies name it), `take` and `summary`. The api reads it as File › Open does (its rejections answered as an import's, a file of the
   other format `415 package_wrong_type`), and its whole model replaces the state in one transaction, result
-  `replaced ¶1..¶<n>`. An Editor's alone (a Participant `403 forbidden_operation`); a tab past `baseRev` answers
+  `replaced ¶1..¶<n>`. A thread the state holds that the file lacks is kept, resolved, with a reply by the sender
+  naming `path` (else the document's name) (result `resolved <n> comment threads`), unless `take: true` (`livedoc sync --take file`): then the
+  file's threads replace them (result `removed <n> comment threads`). A reply the file removed goes, unless the
+  file removed every reply of its thread: then they stay, noted. The answer adds `file: { threadsResolved,
+threadsRemoved, repliesRemoved: [{ author, words }], conflicts: [{ paragraph, kind }] }`; `take` other than `true`, or `path` past `TEXT_FILE_PATH_MAX`, is `400 invalid_body`. An Editor's alone (a Participant `403 forbidden_operation`); a tab past `baseRev` answers
   `412 stale_tab`; a file that reads as the state already does changes nothing. `file` and `ops` together are
   `400 invalid_body`.
 - **A file merged by its text** ([Native files](../027-repositories/native-files.md#a-text-document), both moved):
@@ -271,9 +275,9 @@ lists, applied by the api to the state as it stands.
   optionally `base` (the file as last written, base64) and `summary`. Both files are read as File › Open reads them,
   their pictures stored nowhere; a `base` that does not read makes the merge baseless, never a refusal. The merge
   goes into the tab as it stands, so it takes no `baseRev`. Results are `merged ¶a..¶b`, `removed <n> paragraphs`,
-  `added style "<name>"`, `updated style "<name>"` and `noted ¶n <thread>`; the answer adds `merge: { conflicts:
-[{ paragraph, kind }], unapplied: [{ kind, paragraph? }], baseless }`, a conflict's `kind` `text`, `formatting` or `table`. `merge` other than `true`, `merge` with `baseRev`, `base` or `path` without `merge`, or a missing
-  or malformed `path` are `400 invalid_body`; the gate is the whole file's.
+  `added style "<name>"`, `updated style "<name>"`, `commented ¶n <thread>`, `replied ¶n <thread>`, `resolved ¶n <thread>`, `reopened ¶n <thread>`, `removed <n> replies`, `resolved <n> comment threads` and `noted ¶n <thread>`; the answer adds `merge: { conflicts:
+[{ paragraph, kind }], unapplied: [{ kind, paragraph? }], baseless, threadsResolved, repliesRemoved }`, a conflict's `kind` `text`, `formatting`, `table` or `comment`. `merge` other than `true`, `merge` with `baseRev` or `take`, `base` without `merge`, a missing `path` with `merge`, or a
+  malformed `path` are `400 invalid_body`; the gate is the whole file's.
 - **One transaction.** The api loads the state, applies every operation in one transaction by a client of its own, and
   sends the room the update it made, as an editor's update is sent; the room appends and relays it, so people see the
   writing arrive at once and their typing merges with it.

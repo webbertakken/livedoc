@@ -78,6 +78,8 @@ export async function submitFileMerge(
         conflicts: merged.conflicts.map((c) => ({ paragraph: c.paragraph, kind: c.kind })),
         unapplied: merged.unapplied.map((u) => ({ ...u })),
         baseless,
+        threadsResolved: merged.threadsResolved,
+        repliesRemoved: merged.repliesRemoved.map((r) => ({ ...r })),
       },
     };
     return { status: 200, body: answered };
@@ -90,6 +92,7 @@ export async function submitFileMerge(
     conflicts: merged.conflicts.length,
     formatting: merged.conflicts.filter((c) => c.kind === 'formatting').length,
     unapplied: merged.unapplied.length,
+    threadsResolved: merged.threadsResolved,
     baseless,
   };
   if (ctx.url.searchParams.get('dryRun') === '1') {
@@ -128,6 +131,7 @@ export async function submitFileMerge(
     ...fields,
     id: written.id,
     update: merged.update.byteLength,
+    threads: merged.threads.length,
     ms: Date.now() - started,
   });
   return answer(written);

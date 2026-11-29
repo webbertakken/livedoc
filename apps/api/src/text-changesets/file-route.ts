@@ -2,7 +2,7 @@
 // moved since its record): `POST /api/documents/<id>/tabs/<tabId>/changesets` with `{ file, baseRev?, summary? }`.
 // The file is read as File › Open reads it; its whole model replaces the tab's state as one changeset, an Editor's,
 // relayed and reverted as any text changeset is. A tab that moved past `baseRev` answers `412 stale_tab`.
-import type { TextChangesetResponse, TextChangesetWritten } from '@livedoc/api-schema';
+import type { TextChangesetWritten, TextFileSendResponse } from '@livedoc/api-schema';
 import { applyFileChangeset, bytesOfBase64, UndoSteps } from '@livedoc/text-documents';
 import { CHANGESET_SUMMARY_MAX, TEXT_FILE_PATH_MAX } from '@livedoc/api-schema';
 import { adderKeyFor } from '../adder-key';
@@ -34,6 +34,10 @@ export type FileChangesetBody = {
   summary: string | null;
   /** A merge of the file's text (both moved): the base file's bytes (null: none was found) and the file's path. */
   merge: { base: Uint8Array | null; path: string } | null;
+  /** The file's path, as a sent file's replies name it; null: none given. */
+  path: string | null;
+  /** `--take file`: the file's threads replace the tab's (a whole file only). */
+  take: boolean;
 };
 
 export const invalid = (message: string): TextChangesetResult => ({
@@ -48,18 +52,22 @@ export const isFileBody = (raw: unknown): boolean =>
 const hasControl = (text: string) =>
   [...text].some((c) => c.charCodeAt(0) < 0x20 || c.charCodeAt(0) === 0x7f);
 
+const badPath = (path: unknown): boolean =>
+  typeof path !== 'string' || path === '' || path.length > TEXT_FILE_PATH_MAX || hasControl(path);
+
+const PATH_WORDS = `"path" names the file in at most ${TEXT_FILE_PATH_MAX} characters, as its notes will`;
+
 /** A merge's own fields, or none when the file is sent whole. */
 function parseMerge(
   raw: Record<string, unknown>,
 ): { ok: true; value: FileChangesetBody['merge'] } | { ok: false; refused: TextChangesetResult } {
   const refused = (message: string) => ({ ok: false as const, refused: invalid(message) });
   if (raw.merge === undefined)
-    return 'base' in raw || 'path' in raw
-      ? refused('"base" and "path" come with "merge": true')
-      : { ok: true, value: null };
+    return 'base' in raw ? refused('"base" comes with "merge": true') : { ok: true, value: null };
   if (raw.merge !== true) return refused('"merge" is true, or absent');
   if (raw.baseRev !== undefined)
     return refused('a merge takes no "baseRev": it merges into the tab as it stands');
+  if (raw.take !== undefined) return refused('a merge takes no "take": a file is taken whole');
   const base =
     raw.base === undefined
       ? null
@@ -69,16 +77,8 @@ function parseMerge(
   if (base === undefined || base?.byteLength === 0)
     return refused('"base" is the base file’s bytes, base64, or absent');
   const { path } = raw;
-  if (
-    typeof path !== 'string' ||
-    path === '' ||
-    path.length > TEXT_FILE_PATH_MAX ||
-    hasControl(path)
-  )
-    return refused(
-      `"path" names the file in at most ${TEXT_FILE_PATH_MAX} characters, as its notes will`,
-    );
-  return { ok: true, value: { base, path } };
+  if (badPath(path)) return refused(PATH_WORDS);
+  return { ok: true, value: { base, path: path as string } };
 }
 
 export function parseFileChangeset(
@@ -93,6 +93,10 @@ export function parseFileChangeset(
     return { ok: false, refused: invalid('"baseRev" is the revision the file was written from') };
   const merge = parseMerge(raw);
   if (!merge.ok) return merge;
+  if (raw.path !== undefined && badPath(raw.path))
+    return { ok: false, refused: invalid(PATH_WORDS) };
+  if (raw.take !== undefined && raw.take !== true)
+    return { ok: false, refused: invalid('"take" is true, or absent') };
   const summary = parseSummary(raw.summary);
   if (!summary.ok)
     return {
@@ -115,6 +119,8 @@ export function parseFileChangeset(
       baseRev: (baseRev as number | undefined) ?? null,
       summary: summary.text,
       merge: merge.value,
+      path: (raw.path as string | undefined) ?? null,
+      take: raw.take === true,
     },
   };
 }
@@ -201,17 +207,38 @@ export async function submitFileChangeset(
     document: read.document,
     imported: read.record,
     format: stored.format,
+    take: parsed.value.take,
+    resolver: {
+      path: parsed.value.path ?? document.name,
+      author: { key: adderKey, name: author.name, colour: author.color },
+      now: started,
+      newId: () => crypto.randomUUID(),
+    },
   });
   const answer = (changeset: TextChangesetWritten | null, dryRun = false): TextChangesetResult => {
-    const body: TextChangesetResponse = {
+    const body: TextFileSendResponse = {
       dryRun,
       changeset,
       results: [...applied.results],
       text: applied.results.join('\n'),
+      file: {
+        threadsResolved: applied.threadsResolved,
+        threadsRemoved: applied.threadsRemoved,
+        repliesRemoved: applied.repliesRemoved.map((r) => ({ ...r })),
+        conflicts: applied.conflicts.map((c) => ({ paragraph: c.paragraph, kind: c.kind })),
+      },
     };
     return { status: 200, body };
   };
-  const fields = { ...where, from: 'file', type: read.fileType, bytes: file.byteLength };
+  const fields = {
+    ...where,
+    from: 'file',
+    type: read.fileType,
+    bytes: file.byteLength,
+    take: parsed.value.take,
+    threadsResolved: applied.threadsResolved,
+    threadsRemoved: applied.threadsRemoved,
+  };
   if (ctx.url.searchParams.get('dryRun') === '1') {
     textChangesetLog('dry-run', { ...fields, ms: Date.now() - started });
     return answer(null, true);
