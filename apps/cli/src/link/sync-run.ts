@@ -116,6 +116,8 @@ type Acting = {
   pathOf: (rel: string) => string;
   now: number;
   native: NativeActing;
+  // Native documents' tabs their mirror file leaves out.
+  mirrorExcludes: ReadonlyMap<string, string>;
 };
 
 // Whether the file at `now` still holds the bytes the scan read at `scanned` (absent then: absent now). The plan
@@ -203,11 +205,15 @@ async function writeAct(
   let file: MirrorFile;
   try {
     const snapshot = await readDocumentSnapshot(ctx, action.documentId);
+    // A native document's mirror file holds its other tabs (native-files.md "What a link writes").
+    const excluded = acting.mirrorExcludes.get(action.documentId);
+    const pulled = { ...snapshot.pulled };
+    if (excluded !== undefined) delete pulled[excluded];
     file = {
       kind: DOCUMENT_ENVELOPE_KIND,
       schemaVersion: DOCUMENT_SCHEMA_VERSION,
-      document: { ...snapshot.document, tabs: snapshot.tabs },
-      livedocSync: { host, tabs: snapshot.pulled },
+      document: { ...snapshot.document, tabs: snapshot.tabs.filter((t) => t.id !== excluded) },
+      livedocSync: { host, tabs: pulled },
     };
   } catch (err) {
     return transientOfRead(ctx, host, action, err);
@@ -414,7 +420,7 @@ async function pass(options: PassOptions, stateDir: string): Promise<PassResult>
   const { level } = link.mirror;
   const tree = mirrorTree(io, link);
   const pathOf = (rel: string) => posix.relative(io.cwd, tree.abs(rel));
-  const { state, coverage, scan, remote, plan, native } = await surveyLink({
+  const { state, coverage, scan, remote, plan, native, mirrorExcludes } = await surveyLink({
     ...options,
     stateDir,
   });
@@ -430,6 +436,7 @@ async function pass(options: PassOptions, stateDir: string): Promise<PassResult>
     scanned: new Map(scan.map((s) => [s.path, s.bytes])),
     pathOf,
     now: io.now(),
+    mirrorExcludes,
     native: {
       ctx,
       host,

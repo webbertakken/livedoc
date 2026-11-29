@@ -96,7 +96,8 @@ export function indexEntriesOf(outcome: PassOutcome): IndexEntry[] {
       ? {
           indexFolder: covered.indexFolder,
           files: [...nativeFiles, mirror.path, outlinePathOf(mirror.path)],
-          tabs: tabsOfFile(mirror),
+          // A native document's mirror file leaves its native tab out; INDEX.md lists every tab.
+          tabs: native === undefined ? tabsOfFile(mirror) : tabsOfOverview(readable, false),
         }
       : {
           indexFolder: covered.indexFolder,

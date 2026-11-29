@@ -27,6 +27,22 @@ export type RemoteFact =
 export const remoteTabsOf = (overview: OverviewView) =>
   overview.tabs.flatMap((t) => (t.outOfScope ? [] : [t]));
 
+// A readable document as its mirror file holds it when one tab is written elsewhere (a native file's tab:
+// native-files.md "What a link writes", a document that has gained tabs): that tab left out.
+type Readable = Extract<RemoteFact, { kind: 'readable' }>;
+
+export function withoutTab(fact: Readable, tabId: string): Readable {
+  const tabs = fact.overview.tabs.filter((t) => t.outOfScope || t.tab.id !== tabId);
+  return {
+    ...fact,
+    overview: { ...fact.overview, tabs },
+    envelope: fact.envelope && {
+      ...fact.envelope,
+      tabs: fact.envelope.tabs.filter((t) => t.id !== tabId),
+    },
+  };
+}
+
 // Each document's facts, SYNC_CONCURRENCY at a time: its overview, and its envelope fields for the ids in
 // `envelopes`. A 401 or any other refusal of the whole account ends the pass before anything is written (RL14).
 export async function readRemoteFacts(
