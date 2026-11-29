@@ -6,6 +6,8 @@ import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from '
 import type { UploadQueue } from '@/lib/explorer-file-drop/upload-queue';
 import { debugLog } from '@/lib/debug-log';
 import { track } from '@/lib/telemetry';
+import { newDocumentLocationFor } from '@/lib/new-document/new-document-location';
+import { isOfflineLocation } from '@/lib/save-locations';
 import type { FileDropStore } from './file-drop-store';
 import {
   FILE_DROP_MAX_FILES,
@@ -13,6 +15,7 @@ import {
   type FileDropArrivals,
   type FileDropDeps,
   type FileDropPlace,
+  rootDropLabel,
 } from './file-drop-words';
 
 export {
@@ -29,6 +32,13 @@ export {
 export type FileDropController = {
   queue: UploadQueue;
   arrivals: FileDropArrivals | null;
+  /** What a drop on My Documents' root is said to add to: This Browser where it keeps them there. */
+  rootLabel: string;
+  /**
+   * Whether a batch's arrivals are still to be selected, or followed to This Browser, once each for the page: true the
+   * first time it is asked for a batch, false after, so a pane drawn again never acts on the same batch twice.
+   */
+  claimArrivals: (seq: number, act: 'select' | 'follow') => boolean;
   /** Lists the files to send; answers why a drop was refused whole, else null. */
   drop: (files: readonly File[], place: FileDropPlace, on: 'pane' | 'folder') => string | null;
   retry: (id: string) => void;
@@ -65,6 +75,13 @@ export function useFileDropController(deps: FileDropDeps): FileDropController {
   );
 
   // Someone becoming known sends what waited for them.
+  const claimed = useRef({ select: 0, follow: 0 });
+  const claimArrivals = useCallback<FileDropController['claimArrivals']>((seq, act) => {
+    if (seq <= claimed.current[act]) return false;
+    claimed.current[act] = seq;
+    return true;
+  }, []);
+
   const { ownerId } = deps;
   useEffect(() => {
     if (ownerId) store?.wake();
@@ -90,6 +107,8 @@ export function useFileDropController(deps: FileDropDeps): FileDropController {
   return {
     queue,
     arrivals,
+    rootLabel: rootDropLabel(isOfflineLocation(newDocumentLocationFor({}, deps))),
+    claimArrivals,
     drop,
     retry: (id) => store?.retry(id),
     retryAll: () => store?.retryAll(),

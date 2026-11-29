@@ -16,8 +16,26 @@ export type FileDropDeps = {
   ownerWaitMs?: number;
 };
 
-/** The documents a settled batch made, for the place they landed in: the pane showing it selects them. */
-export type FileDropArrivals = { placeKey: string; ids: readonly string[]; seq: number };
+/**
+ * The documents a settled batch made, for the place they landed in: the pane showing it selects them. `droppedOn` is
+ * the place they were dropped on, which differs when they were kept in This Browser.
+ */
+export type FileDropArrivals = {
+  placeKey: string;
+  droppedOn: string;
+  ids: readonly string[];
+  seq: number;
+};
+
+/** The pane's key for This Browser, where documents kept in this browser are listed. */
+export const THIS_BROWSER_PLACE_KEY = 'offline';
+
+/**
+ * What a drop on My Documents' root is said to add to, before it does: This Browser where the files will be kept
+ * there (a guest where sign-in is offered), else My Documents (explorer-file-drop.md "While dragging").
+ */
+export const rootDropLabel = (keptInThisBrowser: boolean): string =>
+  keptInThisBrowser ? 'This Browser' : 'My Documents';
 
 /** The pane's key for a place: a folder's, else My Documents' root (useExplorerSelection's key). */
 export const filePlaceKey = (place: FileDropPlace): string =>

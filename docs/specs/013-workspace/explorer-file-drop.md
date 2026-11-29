@@ -54,6 +54,9 @@ dropped, with a progress list while they upload; they are selected, not opened.
 - A file drag over the page draws the drop zone: an outlined area over the main pane with "Drop files to add them to
   <place>", where `<place>` is the folder in view or My Documents. It catches no pointer: the folders under it stay
   targets.
+- `<place>` is where the files will be kept, said before they are: for a guest whose drop on My Documents' root keeps
+  them in This Browser, the zone and the My Documents target read "Drop files to add them to This Browser". A
+  folder is a place on the server, so its target keeps its own name.
 - A file drag over a folder target rings that target as a document drag does, and the drop zone names that folder.
 - Resting on an expandable tree folder opens it, as for a document drag (`DRAG_HOVER_TOGGLE_MS`).
 - The zone and the rings go when the drag leaves the page, ends, or is dropped.
@@ -62,7 +65,9 @@ dropped, with a progress list while they upload; they are selected, not opened.
 
 ## After the drop
 
-- **Nothing opens.** The Explorer stays where it is.
+- **Nothing opens.** The Explorer stays where it is, unless the arrivals were kept in This Browser: then, once the
+  batch is done and the person is still on the place they dropped on, the Explorer moves to This Browser, where the
+  arrivals are listed and selected.
 - **The arrivals are selected** ([Selection](explorer-selection.md)): each appears in the place it landed and,
   when that place is in view, they are the selection, together, once the last file is done. Documents kept in This
   Browser are listed there, so This Browser is the place they landed.
@@ -81,6 +86,7 @@ dropped, with a progress list while they upload; they are selected, not opened.
 - Once added, the name links to the new document: the way to one that landed out of view (a folder not shown, or
   This Browser, where a guest's documents are kept).
 - The batch has a progress bar over all its bytes.
+- When the arrivals were kept in This Browser, the summary carries a link, **Open This Browser**, to where they are.
 - **Progress** is reported in steps where a file goes in one request: read, sent, made, preview; by bytes for a file
   sent in parts.
 - A failed file has **Retry**, which sends it again to the same place; **Retry all** retries every failed file.

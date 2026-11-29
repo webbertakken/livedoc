@@ -99,7 +99,11 @@ describe('useFileDropController', () => {
     await act(async () => pending[1]!.resolve({ ok: true, documentId: 'd2' }));
     await waitFor(() => expect(hook.result.current.arrivals).not.toBeNull());
     expect(refresh).toHaveBeenCalledWith('ada');
-    expect(hook.result.current.arrivals).toMatchObject({ placeKey: 'all', ids: ['d1', 'd2'] });
+    expect(hook.result.current.arrivals).toMatchObject({
+      placeKey: 'all',
+      droppedOn: 'all',
+      ids: ['d1', 'd2'],
+    });
     await waitFor(() => expect(preview).toHaveBeenCalled());
     await waitFor(() =>
       expect(hook.result.current.queue.entries.map((e) => e.preview)).toEqual(['done', 'done']),
@@ -162,8 +166,27 @@ describe('useFileDropController', () => {
     // Kept in this browser, it is listed in This Browser: that is where it is selected.
     await act(async () => pending[0]!.resolve({ ok: true, documentId: 'd1' }));
     await waitFor(() =>
-      expect(hook.result.current.arrivals).toMatchObject({ placeKey: 'offline' }),
+      expect(hook.result.current.arrivals).toMatchObject({ placeKey: 'offline', droppedOn: 'all' }),
     );
+    // Said before the drop: a drop on the root adds to This Browser.
+    expect(hook.result.current.rootLabel).toBe('This Browser');
+  });
+
+  it('names My Documents for a drop on the root kept in LiveDoc', () => {
+    const { hook } = setUp();
+    expect(hook.result.current.rootLabel).toBe('My Documents');
+  });
+
+  // A pane drawn again never selects, or follows, the same batch twice.
+  it('lets each batch be selected once and followed once, for the page', () => {
+    const { hook } = setUp();
+    const claim = hook.result.current.claimArrivals;
+    expect([claim(1, 'select'), claim(1, 'select'), claim(1, 'follow')]).toEqual([
+      true,
+      false,
+      true,
+    ]);
+    expect([claim(1, 'follow'), claim(2, 'select')]).toEqual([false, true]);
   });
 
   it('makes nothing of an empty drop, and refuses one of too many files whole', () => {

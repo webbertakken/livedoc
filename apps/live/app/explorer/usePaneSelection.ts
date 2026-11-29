@@ -6,14 +6,23 @@
 import { useCallback, useEffect, useMemo, useRef } from 'react';
 import { isInThisBrowser } from '@/lib/document-space';
 import { useFileDrop } from './file-drop/FileDropContext';
+import { THIS_BROWSER_PLACE_KEY } from './file-drop/file-drop-words';
+import { debugLog } from '@/lib/debug-log';
 import { ENTRY_ATTRIBUTE, useExplorerSelection } from './useExplorerSelection';
 import type { EntrySelection } from './entry-selection';
 import type { PaneDocument } from './views';
 
-export function usePaneSelection(placeKey: string, documents: readonly PaneDocument[]) {
+export function usePaneSelection(
+  placeKey: string,
+  documents: readonly PaneDocument[],
+  /** Moves to This Browser, where arrivals kept in this browser are listed. */
+  followToThisBrowser?: () => void,
+) {
   const listedIds = useMemo(() => documents.map((d) => d.id), [documents]);
   const selection = useExplorerSelection(placeKey, listedIds);
-  const arrivals = useFileDrop()?.arrivals ?? null;
+  const fileDrop = useFileDrop();
+  const arrivals = fileDrop?.arrivals ?? null;
+  const claimArrivals = fileDrop?.claimArrivals;
   const selectArrivals = selection.select;
   // What each listed document can do to the selection (explorer-selection.md "Selecting").
   const anySelected = selection.size > 0;
@@ -54,14 +63,24 @@ export function usePaneSelection(placeKey: string, documents: readonly PaneDocum
         )
         ?.focus();
   }, [selection]);
-  // Each batch once, by its sequence number, and only where it landed.
-  const seenArrivals = useRef(0);
+  // Each batch once, by its sequence number, and only where it landed. A batch kept in This Browser, landing while
+  // the place it was dropped on is in view, takes the Explorer there, whose pane then selects it.
+  // The claim is the page's, not this pane's: the pane drawn again after a move never acts on the batch twice.
+  const follow = useRef(followToThisBrowser);
   useEffect(() => {
-    if (!arrivals || arrivals.seq === seenArrivals.current) return;
-    seenArrivals.current = arrivals.seq;
-    if (arrivals.placeKey !== placeKey) return;
-    selectArrivals(arrivals.ids, 'Drop');
-  }, [arrivals, placeKey, selectArrivals]);
+    follow.current = followToThisBrowser;
+  });
+  useEffect(() => {
+    if (!arrivals || !claimArrivals) return;
+    if (arrivals.placeKey === placeKey) {
+      if (claimArrivals(arrivals.seq, 'select')) selectArrivals(arrivals.ids, 'Drop');
+      return;
+    }
+    const kept = arrivals.placeKey === THIS_BROWSER_PLACE_KEY && arrivals.droppedOn === placeKey;
+    if (!kept || !follow.current || !claimArrivals(arrivals.seq, 'follow')) return;
+    debugLog(`[explorer-file-drop] follow to=this-browser count=${arrivals.ids.length}`);
+    follow.current();
+  }, [arrivals, placeKey, selectArrivals, claimArrivals]);
 
   return { selection, selectionFor, clearSelection, sharedInSelection };
 }
