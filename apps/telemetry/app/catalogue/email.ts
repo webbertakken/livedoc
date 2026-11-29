@@ -139,6 +139,25 @@ export const TEXT_DOCUMENT_COMMENT_AND_EDIT_EMAILS = email(
   'Someone was emailed both the new comments of a text document and what others changed in it, in one email. At most one per document in a 15-minute window.',
 );
 
+// docs/specs/029-sheets/settings.md "Notification rules".
+export const SPREADSHEET_CHANGE_EMAILS = email(
+  'SpreadsheetChanges',
+  'Spreadsheet Change Emails',
+  'Someone was emailed who changed a spreadsheet and where, as their Notification Rules ask: right away (5 minutes after the first change) or in a daily digest.',
+);
+
+export const SPREADSHEET_FORM_RESPONSE_EMAILS = email(
+  'SpreadsheetFormResponses',
+  'Spreadsheet Form Response Emails',
+  'Someone was emailed the form responses a spreadsheet received, as their Notification Rules ask.',
+);
+
+export const SPREADSHEET_CHANGE_AND_FORM_RESPONSE_EMAILS = email(
+  'SpreadsheetChangesAndFormResponses',
+  'Spreadsheet Change and Form Response Emails',
+  'Someone was emailed both who changed a spreadsheet and the form responses it received, in one email.',
+);
+
 // docs/specs/030-forms/forms.md "Hearing about responses".
 export const FORM_RESPONSE_EMAILS = email(
   'FormResponse',
@@ -210,6 +229,9 @@ export const EMAIL_KIND_METRICS: readonly Metric[] = [
   TEXT_DOCUMENT_COMMENT_EMAILS,
   TEXT_DOCUMENT_EDIT_EMAILS,
   TEXT_DOCUMENT_COMMENT_AND_EDIT_EMAILS,
+  SPREADSHEET_CHANGE_EMAILS,
+  SPREADSHEET_FORM_RESPONSE_EMAILS,
+  SPREADSHEET_CHANGE_AND_FORM_RESPONSE_EMAILS,
   FORM_RESPONSE_EMAILS,
   FORM_SUSPENDED_EMAILS,
   TOKEN_EXPIRING_EMAILS,

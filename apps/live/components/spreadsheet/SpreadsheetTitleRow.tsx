@@ -47,6 +47,8 @@ import { SpreadsheetSettings } from './SpreadsheetSettings';
 import { useChannelBindings, type OfficeBindingsChannel } from './office-bindings-channel';
 import { useWorkbookConversion } from './useWorkbookConversion';
 import { useSpreadsheetVersionHistory } from './version-history/useSpreadsheetVersionHistory';
+import { useSpreadsheetNotifications } from './notifications/useSpreadsheetNotifications';
+import { useCapabilities } from '@/hooks/persistence/useCapabilities';
 
 const FORMAT_PILL = { ods: '.ODS', fods: '.FODS', xlsx: '.XLSX' } as const;
 const FORMAT_TITLE = {
@@ -99,6 +101,7 @@ export function SpreadsheetTitleRow({
   onWorkbook,
   pushUndo,
   local,
+  signedIn = false,
 }: {
   scope: WorkbookScope;
   tabId: string;
@@ -123,6 +126,8 @@ export function SpreadsheetTitleRow({
   pushUndo: (step: ItemUndoStep) => void;
   // A spreadsheet in This Browser, which keeps no version history (review.md D558).
   local: boolean;
+  // A signed-in account: Tools › Notification Settings are an account's (settings.md "Notification rules").
+  signedIn?: boolean;
 }) {
   // The document's own parts in the shell's title row (office-shell.md "Title row").
   const chrome = useEditorLines()?.office ?? null;
@@ -173,8 +178,17 @@ export function SpreadsheetTitleRow({
     onClosed: () => keyScope.current?.focus(),
     pushUndo,
   });
+  // Tools › Notification Settings (settings.md "Notification rules", D563, D569): where email is configured.
+  const { emailEnabled } = useCapabilities();
+  const notifications = useSpreadsheetNotifications({
+    place: { ...scope, tabId },
+    rulesOffered: emailEnabled && signedIn && !local && level === 'edit',
+    commentsOffered: emailEnabled && signedIn,
+    onClosed: () => keyScope.current?.focus(),
+  });
   const actions: OfficeActions = {
     ...grid.actions,
+    ...notifications.actions,
     ...historyBindings(history, level !== 'view'),
     ...zoomBindings(zoom),
     'show-formulas': { run: formulas.toggle, checked: formulas.shown },
@@ -253,6 +267,7 @@ export function SpreadsheetTitleRow({
         refresh={channel.subscribe}
       />
       {versions.mode}
+      {notifications.dialog}
       <ConversionDialog
         state={conversion.state}
         onConfirm={conversion.confirm}

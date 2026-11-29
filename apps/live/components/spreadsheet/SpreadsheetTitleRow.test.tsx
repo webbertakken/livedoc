@@ -29,12 +29,26 @@ vi.mock('@/lib/api/workbook', () => ({
   apiSaveWorkbookSettings: vi.fn(),
 }));
 vi.mock('@/lib/api/documents', () => ({ apiListDocuments: vi.fn(async () => []) }));
+// Where the host has email configured, as each test says (settings.md "Notification rules").
+const capabilities = vi.hoisted(() => ({ emailEnabled: false }));
+vi.mock('@/hooks/persistence/useCapabilities', () => ({
+  useCapabilities: () => ({
+    aiEnabled: false,
+    emailEnabled: capabilities.emailEnabled,
+    filesEnabled: false,
+    imagesByUrl: false,
+    abuseReports: false,
+  }),
+}));
 vi.mock('@/lib/spreadsheet/open-spreadsheet-file', async (load) => ({
   ...(await load<object>()),
   openSpreadsheetFile: vi.fn(),
 }));
 
-afterEach(() => vi.clearAllMocks());
+afterEach(() => {
+  vi.clearAllMocks();
+  capabilities.emailEnabled = false;
+});
 
 const SCOPE = { ownerId: 'o1', documentId: 'd1', shareCode: null };
 const SETTINGS = WorkbookRecord.create({ locale: 'en-GB', timeZone: 'UTC' }).settings;
@@ -44,7 +58,11 @@ function Row({
   level = 'edit',
   history = null,
   channel = createOfficeBindingsChannel(),
+  signedIn = false,
+  local = false,
 }: {
+  signedIn?: boolean;
+  local?: boolean;
   level?: AccessLevel;
   history?: SpreadsheetHistory | null;
   channel?: ReturnType<typeof createOfficeBindingsChannel>;
@@ -72,7 +90,8 @@ function Row({
         keyScope={root}
         onWorkbook={undefined}
         pushUndo={pushed}
-        local={false}
+        local={local}
+        signedIn={signedIn}
       />
     </div>
   );
@@ -343,5 +362,30 @@ describe('SpreadsheetTitleRow', () => {
     fireEvent.change(picker, { target: { files: [file] } });
     await waitFor(() => expect(assign).toHaveBeenCalledWith('/document/d2'));
     expect(track).toHaveBeenCalledWith('Spreadsheet', 'Imported', 'Csv');
+  });
+
+  // docs/specs/029-sheets/settings.md "Notification rules" (The rules, D563) and "Tools" (D569).
+  it('offers Notification Rules to a signed-in Editor where email is configured, and nowhere else', () => {
+    const rulesShown = (props: Parameters<typeof Row>[0]) => {
+      const { unmount } = render(<Row {...props} />);
+      openMenu('Tools');
+      const sub = screen.queryByRole('menuitem', { name: /^Notification Settings/ });
+      if (sub) fireEvent.click(sub);
+      const shown = {
+        rules: screen.queryByRole('menuitem', { name: 'Notification Rules' }) !== null,
+        comments: screen.queryByRole('menuitem', { name: 'Comment Notifications' }) !== null,
+      };
+      unmount();
+      return shown;
+    };
+    expect(rulesShown({ signedIn: true })).toEqual({ rules: false, comments: false });
+    capabilities.emailEnabled = true;
+    expect(rulesShown({ signedIn: true })).toEqual({ rules: true, comments: true });
+    expect(rulesShown({ signedIn: false })).toEqual({ rules: false, comments: false });
+    expect(rulesShown({ signedIn: true, local: true })).toEqual({ rules: false, comments: true });
+    expect(rulesShown({ signedIn: true, level: 'participate' })).toEqual({
+      rules: false,
+      comments: true,
+    });
   });
 });

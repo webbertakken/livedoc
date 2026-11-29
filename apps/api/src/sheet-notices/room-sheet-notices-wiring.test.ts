@@ -34,7 +34,7 @@ function seed(): DocumentSeed {
     items: [],
     sheets: [{ id: 's', tabId: 't', title: 'Sheet1', layout, cells: [] }],
     workbook: WorkbookRecord.create({ locale: 'en-GB', timeZone: 'Europe/London' }),
-  } as DocumentSeed;
+  };
 }
 
 const relay = (room: { fetch: (r: Request) => Promise<Response> }) =>

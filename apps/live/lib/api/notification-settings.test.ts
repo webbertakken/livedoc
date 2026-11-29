@@ -2,7 +2,9 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   apiReadNoticeLink,
   apiReadNoticeSetting,
+  apiReadNotificationRules,
   apiWriteNoticeLink,
+  apiWriteNotificationRules,
   apiWriteNoticeSetting,
 } from './notification-settings';
 
@@ -54,6 +56,35 @@ describe('the notification settings door', () => {
   it('throws when the door refuses', async () => {
     stub(async () => Response.json({ error: 'email_off' }, { status: 404 }));
     await expect(apiReadNoticeSetting(where)).rejects.toThrow();
+  });
+});
+
+// docs/specs/029-sheets/settings.md "Notification rules" (The rules).
+describe('the notification rules door', () => {
+  const place = { ...where, tabId: 't 1' };
+  const answer = { rules: { changes: 'daily', form: 'never' }, address: 'me@x.test' } as const;
+
+  it('reads the person’s rules for the spreadsheet, through the tab open', async () => {
+    const fetch = stub(async () => Response.json(answer));
+    expect(await apiReadNotificationRules(place)).toEqual(answer);
+    expect(sent(fetch)).toEqual({
+      path: '/api/documents/D%201/notification-rules',
+      method: 'GET',
+      share: 'CODE',
+      body: undefined,
+    });
+    expect(String(fetch.mock.calls[0]![0])).toContain('?tabId=t%201');
+  });
+
+  it('keeps the rules', async () => {
+    const fetch = stub(async () => Response.json(answer));
+    expect(await apiWriteNotificationRules(place, answer.rules)).toEqual(answer);
+    expect(sent(fetch)).toMatchObject({ method: 'PUT', body: answer.rules });
+  });
+
+  it('throws when the door refuses', async () => {
+    stub(async () => Response.json({ error: 'email_off' }, { status: 404 }));
+    await expect(apiReadNotificationRules(place)).rejects.toThrow();
   });
 });
 

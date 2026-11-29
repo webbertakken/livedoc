@@ -966,6 +966,24 @@ export const EXACT: Readonly<Record<string, string>> = {
   'Spreadsheet|Changed|VersionRestored':
     'An editor restored a spreadsheet to one of its versions from the version history, or undid or redid a restore.',
   'Spreadsheet|Changed|Theme': 'An editor picked or customised a spreadsheet’s theme.',
+  'Spreadsheet|Changed|NotificationRulesNeverNever':
+    'Someone set a spreadsheet to email them of its changes never and of its form responses never, in its Notification Rules.',
+  'Spreadsheet|Changed|NotificationRulesNeverRightAway':
+    'Someone set a spreadsheet to email them of its changes never and of its form responses right away, in its Notification Rules.',
+  'Spreadsheet|Changed|NotificationRulesNeverDaily':
+    'Someone set a spreadsheet to email them of its changes never and of its form responses in a daily digest, in its Notification Rules.',
+  'Spreadsheet|Changed|NotificationRulesRightAwayNever':
+    'Someone set a spreadsheet to email them of its changes right away and of its form responses never, in its Notification Rules.',
+  'Spreadsheet|Changed|NotificationRulesRightAwayRightAway':
+    'Someone set a spreadsheet to email them of its changes right away and of its form responses right away, in its Notification Rules.',
+  'Spreadsheet|Changed|NotificationRulesRightAwayDaily':
+    'Someone set a spreadsheet to email them of its changes right away and of its form responses in a daily digest, in its Notification Rules.',
+  'Spreadsheet|Changed|NotificationRulesDailyNever':
+    'Someone set a spreadsheet to email them of its changes in a daily digest and of its form responses never, in its Notification Rules.',
+  'Spreadsheet|Changed|NotificationRulesDailyRightAway':
+    'Someone set a spreadsheet to email them of its changes in a daily digest and of its form responses right away, in its Notification Rules.',
+  'Spreadsheet|Changed|NotificationRulesDailyDaily':
+    'Someone set a spreadsheet to email them of its changes in a daily digest and of its form responses in a daily digest, in its Notification Rules.',
   'Spreadsheet|Changed|Settings':
     'An editor saved a spreadsheet’s settings: locale, time zone, cards’ document or calculation.',
   'Spreadsheet|Added|FilterView':
