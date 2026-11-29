@@ -29,6 +29,7 @@ export {
   isSpreadsheetTemplateKind,
   type SpreadsheetTemplateKind,
 } from './spreadsheet-template-kinds';
+export { sheetTemplateOfKind } from './spreadsheet-template-sheets';
 export * from './page-layouts';
 export * from './slide-layouts';
 export * from './logo-layouts';

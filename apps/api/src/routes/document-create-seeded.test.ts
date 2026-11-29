@@ -5,6 +5,8 @@ import { makeTestRouteContext } from './test-route-context';
 import { handleDocuments } from './documents';
 import { asUser } from './placement-test-support';
 import { compileSeededTabs } from './document-seed';
+import { listSheetHeads } from '../db/sheets';
+import { readWorkbook } from '../db/workbook';
 
 // A create's seeded tabs given as a graph, Mermaid or a template (docs/specs/015-api/api.md): compiled by
 // applyReplace before anything is written, the intent derived from the first, a refusal naming the tab.
@@ -74,6 +76,32 @@ describe('seeded tabs compiled on create', () => {
     expect(await listItems(db.env, 'd1')).toEqual([]);
     const summary = (await listDocumentsByOwner(db.env, 'user_alice')).find((d) => d.id === 'd1');
     expect(summary).toMatchObject({ opensIn: 'plan', templateFamily: 'kanban' });
+  });
+
+  // docs/specs/029-sheets/templates.md "What one makes": a create of a spreadsheet template alone is a spreadsheet.
+  it('makes a create of one spreadsheet template a spreadsheet, filed as one', async () => {
+    expect((await create([{ id: 't1', name: 'Money', template: 'budget-planner' }])).status).toBe(
+      201,
+    );
+    expect(await getTab(db.env, 'd1', 't1')).toMatchObject({
+      name: 'Budget',
+      kind: 'sheet',
+      elements: [],
+    });
+    expect((await listSheetHeads(db.env, 'd1')).map((h) => [h.tabId, h.title])).toEqual([
+      ['t1', 'Budget'],
+    ]);
+    expect(await readWorkbook(db.env, 'd1')).not.toBeNull();
+    const summary = (await listDocumentsByOwner(db.env, 'user_alice')).find((d) => d.id === 'd1');
+    expect(summary).toMatchObject({ tabKind: 'sheet' });
+  });
+
+  it('makes Blank Spreadsheet alone a blank spreadsheet', async () => {
+    expect(
+      (await create([{ id: 't1', name: 'Tab 1', template: 'blank-spreadsheet' }])).status,
+    ).toBe(201);
+    expect(await getTab(db.env, 'd1', 't1')).toMatchObject({ name: 'Sheet1', kind: 'sheet' });
+    expect(await readWorkbook(db.env, 'd1')).not.toBeNull();
   });
 
   it('adds every tab of a Plan template with several after the one named, each opening in Plan', async () => {

@@ -3,11 +3,18 @@
 // as a `replace` changeset compiles, so the CLI and the MCP create documents the way they replace tabs. A tab the
 // engine refuses refuses the whole create, by its id, before anything is written.
 
-import { creationIntentOf, type CreationIntent } from '@livedoc/api-schema';
+import {
+  creationIntentOf,
+  type CreationIntent,
+  type SheetCreateRequest,
+} from '@livedoc/api-schema';
+import { WorkbookRecord } from '@livedoc/sheets';
+import { spreadsheetTemplateSheet } from '@livedoc/templates/spreadsheet-template-seed';
 import type { Tab } from '@livedoc/document';
 import { applyReplace, type ReplaceBody } from '@livedoc/edit-operations';
 import {
   buildTemplateTabs,
+  isSpreadsheetTemplateKind,
   isTemplateKind,
   templateKindOf,
   templateFamilyOf,
@@ -23,9 +30,41 @@ type Refusal = { status: number; body: Record<string, unknown> };
 
 // `templateElements`: the elements of every tab a template made, whose Plan boards bring their card types
 // (docs/specs/026-plan/plan-templates.md "Card types a template uses").
+// `spreadsheet`: a create of one spreadsheet template is a spreadsheet, its sheet and workbook made here.
 type CompiledSeed =
-  | { tabs: unknown[]; intent: CreationIntent | null; templateElements: Tab['elements'] }
+  | {
+      tabs: unknown[];
+      intent: CreationIntent | null;
+      templateElements: Tab['elements'];
+      spreadsheet?: { sheets: SheetCreateRequest[]; workbook: WorkbookRecord };
+    }
   | { refusal: Refusal };
+
+// The locale and time zone of a spreadsheet the api makes from a template: the templates are written in en-GB.
+const TEMPLATE_WORKBOOK = { locale: 'en-GB', timeZone: 'UTC' } as const;
+
+// A create whose one tab names a spreadsheet template and nothing else (docs/specs/029-sheets/templates.md "What one
+// makes"): one sheet tab named as its sheet, the sheet filled from the template, and the workbook. Null otherwise; a
+// template among other tabs is made as before.
+function spreadsheetSeed(tabs: readonly unknown[], documentId: string): CompiledSeed | null {
+  const raw = tabs.length === 1 ? tabs[0] : null;
+  if (!isRecord(raw) || typeof raw.id !== 'string' || !sourceOf(raw)) return null;
+  const template = templateKindOf(raw.template) ?? raw.template;
+  if (!isSpreadsheetTemplateKind(template)) return null;
+  const sheet = spreadsheetTemplateSheet(template, raw.id, Date.now());
+  if (!sheet) {
+    console.warn('[documents] spreadsheet template unreadable', { documentId, template });
+    return null;
+  }
+  const tab: Tab = { id: raw.id, name: sheet.title, kind: 'sheet', elements: [] };
+  console.info('[documents] spreadsheet template made', { documentId, template });
+  return {
+    tabs: [tab],
+    intent: creationIntentOf(tab),
+    templateElements: [],
+    spreadsheet: { sheets: [sheet], workbook: WorkbookRecord.create(TEMPLATE_WORKBOOK) },
+  };
+}
 
 // The source a seeded tab names, when it names exactly one and no elements.
 function sourceOf(tab: Record<string, unknown>): ReplaceBody | null {
@@ -43,6 +82,8 @@ export function seededTabName(given: string, template: unknown): string {
 }
 
 export function compileSeededTabs(tabs: readonly unknown[], documentId: string): CompiledSeed {
+  const spreadsheet = spreadsheetSeed(tabs, documentId);
+  if (spreadsheet) return spreadsheet;
   const out: unknown[] = [];
   let first: { tab: Tab; template: string | null } | null = null;
   const templateElements: Tab['elements'] = [];

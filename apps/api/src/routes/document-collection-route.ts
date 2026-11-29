@@ -136,6 +136,13 @@ export async function handleDocumentCollection(ctx: RouteContext): Promise<Respo
         if ('refusal' in seed) return json(seed.refusal.body, { status: seed.refusal.status });
         body.tabs = seed.tabs as Tab[];
         derivedIntent = seed.intent;
+        // A spreadsheet template's sheet and workbook, beside any the create gives (the create's own workbook wins).
+        if (seed.spreadsheet) {
+          body.sheets = Array.isArray(body.sheets)
+            ? [...(body.sheets as unknown[]), ...seed.spreadsheet.sheets]
+            : seed.spreadsheet.sheets;
+          body.workbook ??= seed.spreadsheet.workbook;
+        }
         templateElements = seed.templateElements;
       }
       // The creation intent (docs/specs/013-workspace/default-folders.md): which default folder a

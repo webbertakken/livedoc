@@ -9,6 +9,7 @@
   "exports": {
     ".": "./src/index.ts",
     "./template-sheets": "./src/template-sheets.ts",
+    "./spreadsheet-template-seed": "./src/spreadsheet-template-seed.ts",
     "./plan-template-seeds": "./src/plan-template-seeds.ts",
     "./page-layout-build": "./src/page-layout-build.ts",
     "./template-search": "./src/template-search.ts"
