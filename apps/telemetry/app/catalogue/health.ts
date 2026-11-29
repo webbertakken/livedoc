@@ -219,6 +219,31 @@ export const BUG_REPORTS_SENT = chart(
   { types: ['Bug'], rising: 'bad' },
 );
 
+// Report abuse (docs/specs/016-platform/abuse-reports.md "Where"): forms opened beside notices sent.
+export const ABUSE_FORMS_OPENED = chart(
+  'Feedback',
+  'Opened',
+  'Abuse Forms Opened',
+  'Times someone opened the Report abuse form.',
+  { types: ['Abuse'], rising: 'neutral' },
+);
+
+export const ABUSE_REPORTS_SENT = chart(
+  'Feedback',
+  'Completed',
+  'Abuse Reports Sent',
+  'Notices of illegal content sent: filed on the private Abuse Reports board, or kept to be filed shortly.',
+  { types: ['Abuse'], rising: 'bad' },
+);
+
+export const ABUSE_REPORTS: MetricStack = {
+  stack: true,
+  title: 'Abuse Reports',
+  blurb: 'The Report abuse form opened, and the notices sent from it.',
+  members: [ABUSE_FORMS_OPENED, ABUSE_REPORTS_SENT],
+  headline: ABUSE_REPORTS_SENT,
+};
+
 export const BUG_REPORTS: MetricStack = {
   stack: true,
   title: 'Bug Reports',

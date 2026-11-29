@@ -14,8 +14,12 @@ export const OFFICE_HELP_PAGES = {
 /** Help improve LiveDoc: the app's Report a Bug form. */
 export const OFFICE_HELP_IMPROVE_ITEM = 'help-improve';
 
+/** Report abuse: the abuse report form, where the deployment takes reports (docs/specs/016-platform/abuse-reports.md). */
+export const OFFICE_REPORT_ABUSE_ITEM = 'report-abuse';
+
 /** Every item of Help the shell binds for itself. */
 export const OFFICE_HELP_ITEMS: readonly string[] = [
   ...Object.keys(OFFICE_HELP_PAGES),
   OFFICE_HELP_IMPROVE_ITEM,
+  OFFICE_REPORT_ABUSE_ITEM,
 ];
