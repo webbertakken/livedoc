@@ -4,16 +4,25 @@
 // and an object or block by its name. Read from the editor's document as it stands, so a card is where its text is.
 import type { Mark, Node as PmNode } from 'prosemirror-model';
 import {
+  CELL_MERGE,
+  CELL_SPLIT,
   DELETION_MARK,
   DRAWING_ELEMENT,
   FORMAT_CHANGE_MARK,
   INSERTION_MARK,
   PARAGRAPH_FORMAT_CHANGE,
   suggestedBreakKind,
+  type CellRejectNotice,
   type SuggestedBreakKind,
   type SuggestionPart,
   type TextDocumentCommentAuthor,
 } from '@livedoc/text-documents';
+
+/** What Reject of a merge says where it cannot put every cell back as it was (review.md "Merging and splitting cells"). */
+export const CELL_REJECT_NOTICES: Readonly<Record<CellRejectNotice, string>> = {
+  'merge-changed': 'The merged cell changed while suggested: its writing is in its first cell.',
+  'merge-stays': 'The table changed around this merge: it stays merged.',
+};
 
 /** The longest quote a card shows before its ellipsis (review.md, (default)). */
 export const SUGGESTION_QUOTE_MAX = 60;
@@ -45,7 +54,9 @@ export type CardPart =
       readonly block?: true;
     }
   | { readonly kind: 'break'; readonly breakKind?: SuggestedBreakKind }
-  | { readonly kind: 'join' | 'paragraph-format' };
+  | { readonly kind: 'join' | 'paragraph-format' }
+  // A merge or split of cells (review.md "Merging and splitting cells"): a split's new cells are part of it.
+  | { readonly kind: 'cell-merge' | 'cell-split' };
 
 /** What a suggested break puts in beyond a paragraph, on a card, in the order a card lists them. */
 const BREAK_LABELS: ReadonlyArray<readonly [SuggestedBreakKind, string]> = [
@@ -102,6 +113,9 @@ const uniqueNames = (names: readonly string[]) => [...new Set(names)];
 
 /** What a card says, one line per kind: text, formatting, objects, paragraph breaks, paragraph formats. */
 export function cardLines(parts: readonly CardPart[]): string[] {
+  // A merge or split of cells names only itself: a split's new cells go with it (review.md "Merging and splitting cells").
+  if (parts.some((p) => p.kind === 'cell-merge')) return ['Merge: Cells'];
+  if (parts.some((p) => p.kind === 'cell-split')) return ['Split: Cell'];
   // A whole block's suggestion names only the block: its split paragraph and bookmarks go with it (review.md).
   const blocks = parts.flatMap((p) =>
     (p.kind === 'object-insertion' || p.kind === 'object-deletion') && p.block ? [p] : [],
@@ -237,6 +251,8 @@ export function suggestionCards(doc: PmNode): SuggestionCard[] {
       return true;
     }
     const end = pos + node.nodeSize;
+    add(node.attrs[CELL_MERGE], pos, end, { kind: 'cell-merge' });
+    add(node.attrs[CELL_SPLIT], pos, end, { kind: 'cell-split' });
     const block = node.isBlock ? ({ block: true } as const) : {};
     add(node.attrs[INSERTION_MARK], pos, end, {
       kind: 'object-insertion',

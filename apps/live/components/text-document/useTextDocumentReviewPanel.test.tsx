@@ -37,7 +37,7 @@ function written() {
   return doc;
 }
 
-function setUp(rights: SuggestionRights = { accepts: true, ownKey: ADA.key }) {
+function setUp(rights: SuggestionRights = { accepts: true, ownKey: ADA.key }, notify = vi.fn()) {
   const doc = written();
   const go = vi.fn();
   const select = vi.fn();
@@ -58,6 +58,7 @@ function setUp(rights: SuggestionRights = { accepts: true, ownKey: ADA.key }) {
     cards: { cards: [], selected: null, go, select },
     subscribe,
     preview: { mode: 'show' as const, setMode, previewing: false },
+    notify,
   };
   const hook = renderHook(() => useTextDocumentReviewPanel(props));
   return { doc, go, select, setMode, hook };
@@ -98,6 +99,37 @@ describe('useTextDocumentReviewPanel', () => {
     expect(track).toHaveBeenCalledWith('Element', 'Changed', 'TextDocumentSuggestionRejectedAll');
     act(() => hook.result.current.acceptAll());
     expect(hook.result.current.count.total).toBe(1);
+  });
+
+  // review.md "Merging and splitting cells": a merge Reject all cannot put back as it was says so, once.
+  it('says a merge rejected all stays where its table changed around it, only for the merges it rejects', () => {
+    const merged = (doc: Y.Doc) => {
+      const place = (row: number) => ({ row, column: 0, header: false, attributes: {}, blocks: 1 });
+      const cell = new Y.XmlElement('table_cell');
+      cell.setAttribute('cellMerge', {
+        id: 'm1',
+        at: 3,
+        author: BEN,
+        before: { cells: [place(0), place(1)] },
+      } as never);
+      cell.insert(0, [new Y.XmlElement('paragraph')]);
+      const row = new Y.XmlElement('table_row');
+      row.insert(0, [cell]);
+      const table = new Y.XmlElement('table');
+      table.insert(0, [row]);
+      doc.getXmlFragment('body').push([table]);
+    };
+    const adaSays = vi.fn();
+    const ada = setUp({ accepts: false, ownKey: ADA.key }, adaSays);
+    merged(ada.doc);
+    act(() => ada.hook.result.current.rejectAll());
+    expect(adaSays).not.toHaveBeenCalled();
+    const say = vi.fn();
+    const ben = setUp({ accepts: false, ownKey: BEN.key }, say);
+    merged(ben.doc);
+    act(() => ben.hook.result.current.rejectAll());
+    expect(say).toHaveBeenCalledTimes(1);
+    expect(say).toHaveBeenCalledWith('The table changed around this merge: it stays merged.');
   });
 
   it('offers a Viewer neither', () => {

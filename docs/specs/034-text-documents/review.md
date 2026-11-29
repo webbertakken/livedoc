@@ -333,7 +333,9 @@ office kinds; this spec says what a text document puts in them.
   own suggested row or column deleted goes at once, shrinking what crosses it; anyone else's column deleted marks its
   cell in one's own suggested row with it. A column partly one's own (one's own
   cells beside cells someone else's suggested row put in) says "This can't be suggested yet." when deleted (default).
-- **Not yet**: merging, splitting, moving, sorting and
+- **Merging and splitting cells** of a table not one's own suggested table are suggested: see
+  [Merging and splitting cells](#merging-and-splitting-cells) (director, 2026-11-29).
+- **Not yet**: moving, sorting and
   distributing the rows and columns of a table not one's own suggested table (default); updating a table of contents
   not one's own suggested one, and what is kept beside the writing (page setup, a header's or footer's
   settings, document tabs, styles, list definitions), say "This can't be suggested yet." (default) and change nothing.
@@ -362,6 +364,42 @@ office kinds; this spec says what a text document puts in them.
   what cannot yet be suggested, what is kept beside the writing, and paragraph styles and lists, whose definitions
   are kept beside the writing too (default).
 - Telemetry: `Element · Added · TextDocumentSuggestion` once per suggestion begun, never per keystroke.
+
+### Merging and splitting cells
+
+While suggesting, Merge cells and Unmerge cells (the Table menu, the context menu) on a table not one's own suggested
+table are suggestions (director, 2026-11-29: a snapshot on the merged cell):
+
+- **A suggested merge** merges as Editing does, the cells' writing gathered into the first (an empty cell's left out),
+  and the merged cell carries the merge (`cellMerge`): its suggestion's mark and, before, every cell it replaced, in
+  the order merging reads them (by row, then column): where it stood from the merged cell (rows down, columns across),
+  its attributes (spans, widths, header or not, background, borders), how many of the merged cell's blocks are its
+  writing, and, for a cell whose writing was left out as empty, that writing itself.
+- **A suggested split** splits as Editing does: the cell takes one place and a new empty cell fills each other place
+  it covered, each new cell carrying an insertion of the split's suggestion; the cell carries the split
+  (`cellSplit`): its mark and its attributes before.
+- **Accept** drops the marks: the merge or split stays, its new cells plain.
+- **Reject** of a merge puts the cells back: the merged cell's blocks, read in order, go back to the cells they came
+  from by their counts, so writing changed inside the merged cell since (anyone's, as long as no block was added or
+  taken away) goes back with its cell; each cell gets its attributes back, and an empty one its own writing. When the
+  merged cell now holds a different number of blocks, every block stays in the first cell, the others get their
+  writing from before or an empty paragraph, and Reject says "The merged cell changed while suggested: its writing is
+  in its first cell." (default). When the table no longer has the places the cells stood in (a row or column taken
+  away through it), the merge stays and Reject says "The table changed around this merge: it stays merged."
+  (default). Reject of a split takes its new cells away and gives the cell its attributes back. Either is one change
+  of the writing, undone with ⌘Z, as is the suggestion itself.
+- **Who**: whoever suggests, an Editor or a Participant; a Participant's merge and split read the same rejected, so
+  the room takes them ([How a suggestion is kept](#how-a-suggestion-is-kept)).
+- **Not yet** (default), saying "This can't be suggested yet." and changing nothing: merging cells any of which holds
+  a suggestion on the cell or its row (an inserted or deleted row or cell, a pending merge or split), and splitting a
+  cell that carries one (an insertion, a deletion, a pending merge or split) or spans a row that holds a suggestion.
+- **Its notices** show in the status band for 5 seconds (`SUGGESTING_NOTICE_MS`), after Reject and after Reject all.
+- **In Editing**, a split of a cell carrying a pending merge or split leaves it off the cells the split puts in, as
+  what any insertion copies of a suggestion is left out.
+- **Its card** says "Merge: Cells" ("Split: Cell"); the merged or split cell is drawn in a dashed outline in its
+  author's colour, as a suggested row is.
+- **In a file**: a pending merge or split is written as accepted, the merged or split cell plain: neither format has a
+  form for it (default, [Standard mapping](standard-mapping.md#suggested-blocks)).
 
 ### Suggestion cards
 

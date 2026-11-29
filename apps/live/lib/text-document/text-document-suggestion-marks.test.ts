@@ -96,6 +96,34 @@ describe('suggestedBlocks', () => {
     view.destroy();
   });
 
+  // review.md "Merging and splitting cells": a merged or split cell in a dashed outline in its author's colour.
+  it('draws a merged or split cell dashed, inset, never struck through', () => {
+    const cell = (attrs: Record<string, unknown> = {}) =>
+      schema.nodes.table_cell!.create(attrs, p('x'));
+    const doc = schema.nodes.doc!.create(null, [
+      schema.nodes.table!.create(null, [
+        schema.nodes.table_row!.create(null, [
+          cell({ colspan: 2, cellMerge: { ...mark(), before: { cells: [] } } }),
+        ]),
+        schema.nodes.table_row!.create(null, [
+          cell({ cellSplit: { ...mark(), before: { attributes: {} } } }),
+          cell(),
+        ]),
+      ]),
+    ]);
+    expect(suggestedBlocks(doc).map((b) => [b.name, b.kind, b.inset])).toEqual([
+      ['table_cell', 'reshape', true],
+      ['table_cell', 'reshape', true],
+    ]);
+    const view = new EditorView(document.createElement('div'), {
+      state: EditorState.create({ doc, plugins: [suggestedBreaksPlugin()] }),
+    });
+    const drawn = view.dom.querySelector('td.text-document-suggested-block-reshape') as HTMLElement;
+    expect(drawn.style.outline).toContain('dashed');
+    expect(drawn.style.textDecorationLine).toBe('');
+    view.destroy();
+  });
+
   it('draws the outline in the view, dashed and struck through for a deletion', () => {
     const doc = schema.nodes.doc!.create(null, [p('a'), table({ deletion: mark() }), p('b')]);
     const view = new EditorView(document.createElement('div'), {

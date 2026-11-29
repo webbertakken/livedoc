@@ -335,6 +335,9 @@ export {
 } from './report-copy';
 export {
   BODY_BLOCKS,
+  CELL_MERGE,
+  CELL_OWN_ATTRIBUTES,
+  CELL_SPLIT,
   FIELD,
   FIELD_ATTRIBUTES,
   FOOTNOTE,
@@ -438,6 +441,16 @@ export {
   type SuggestionPartKind,
   type TextDocumentSuggestion,
 } from './live/live-suggestions';
+export {
+  CELL_MERGE_CELLS_MAX,
+  isWellFormedCellMerge,
+  isWellFormedCellSplit,
+  type CellMergeMark,
+  type CellRejectNotice,
+  type CellSplitMark,
+  type MergedCellBefore,
+  type MergedCellWriting,
+} from './live/live-cell-reshapes';
 export { textDocumentLevelAsked, type TextDocumentLevelAsked } from './level-asked';
 export {
   addLiveTab,

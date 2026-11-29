@@ -5,7 +5,13 @@
 import * as Y from 'yjs';
 import { TABLE_CELL, TABLE_HEADER, TABLE_ROW } from './live-names';
 
-type Placed = { cell: Y.XmlElement; row: number; column: number; rows: number; columns: number };
+export type Placed = {
+  cell: Y.XmlElement;
+  row: number;
+  column: number;
+  rows: number;
+  columns: number;
+};
 
 const isRow = (node: unknown): node is Y.XmlElement =>
   node instanceof Y.XmlElement && node.nodeName === TABLE_ROW;
@@ -15,7 +21,7 @@ const spanOf = (value: unknown): number =>
   typeof value === 'number' && Number.isInteger(value) && value > 1 ? value : 1;
 
 /** Every cell where it stands in the table's grid, a merged cell over every place it covers. */
-function placed(rows: readonly Y.XmlElement[]): {
+export function placed(rows: readonly Y.XmlElement[]): {
   cells: Placed[];
   grid: (Placed | undefined)[][];
 } {

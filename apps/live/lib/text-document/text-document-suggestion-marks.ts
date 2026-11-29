@@ -6,6 +6,8 @@ import type { Mark, MarkSpec, Node as PmNode } from 'prosemirror-model';
 import { Plugin, PluginKey } from 'prosemirror-state';
 import { Decoration, DecorationSet } from 'prosemirror-view';
 import {
+  CELL_MERGE,
+  CELL_SPLIT,
   DELETION_MARK,
   FORMAT_CHANGE_MARK,
   INSERTION_MARK,
@@ -84,7 +86,8 @@ export type SuggestedBlock = {
   readonly from: number;
   readonly to: number;
   readonly name: string;
-  readonly kind: 'insertion' | 'deletion';
+  /** `reshape`: a merged or split cell (review.md "Merging and splitting cells"). */
+  readonly kind: 'insertion' | 'deletion' | 'reshape';
   readonly id: string;
   readonly ink?: string;
   /** Drawn inside the box rather than around it: a row's or a column's cells, so the grid's lines stay clear. */
@@ -98,7 +101,7 @@ export type SuggestedBlock = {
 export function suggestedBlocks(doc: PmNode): SuggestedBlock[] {
   const out: SuggestedBlock[] = [];
   const add = (node: PmNode, from: number, to: number, name: string, inset: boolean) => {
-    for (const kind of [INSERTION_MARK, DELETION_MARK] as const) {
+    for (const kind of [INSERTION_MARK, DELETION_MARK, CELL_MERGE, CELL_SPLIT] as const) {
       const mark = node.attrs[kind] as { id?: unknown; author?: { colour?: unknown } } | null;
       if (!mark || typeof mark.id !== 'string') continue;
       const colour = mark.author?.colour;
@@ -106,7 +109,7 @@ export function suggestedBlocks(doc: PmNode): SuggestedBlock[] {
         from,
         to,
         name,
-        kind,
+        kind: kind === CELL_MERGE || kind === CELL_SPLIT ? 'reshape' : kind,
         id: mark.id,
         ...(typeof colour === 'string' && HEX.test(colour) ? { ink: paperInk(colour) } : {}),
         ...(inset ? { inset } : {}),
@@ -128,10 +131,13 @@ export function suggestedBlocks(doc: PmNode): SuggestedBlock[] {
   return out;
 }
 
-/** A suggested block's outline: solid for an insertion, dashed and struck through for a deletion (default). */
+/**
+ * A suggested block's outline: solid for an insertion, dashed and struck through for a deletion (default), dashed for
+ * a merged or split cell.
+ */
 function blockDecoration({ from, to, kind, id, ink, inset }: SuggestedBlock): Decoration {
   const style = [
-    `outline: 2px ${kind === 'deletion' ? 'dashed' : 'solid'} ${ink ?? 'currentColor'}`,
+    `outline: 2px ${kind === 'insertion' ? 'solid' : 'dashed'} ${ink ?? 'currentColor'}`,
     `outline-offset: ${inset ? '-2px' : '2px'}`,
     kind === 'deletion' ? 'text-decoration-line: line-through' : '',
   ]
