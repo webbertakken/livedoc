@@ -138,8 +138,10 @@ changes ([Text and paragraphs](text-and-paragraphs.md#update-to-match)).
     between the read and the binding. Yjs makes all of it harmless to repeat.
 - **The file is derived**: the `.odt` or `.docx` bytes are written from the model on download, sync and export; kept
   content and pictures are stored in the room (pictures as R2 objects keyed by hash, as gallery images are).
-- **Revision and hash**: each persisted state has a revision, as every tab has, and a hash of the file it writes, so a
-  repository snapshot can say how old it is.
+- **Revision and hash**: each persisted state has a revision, a live tab's
+  ([The revision](../006-document/kinds-outside-the-canvas.md#the-revision)), and the file written from it answers
+  that revision as its `ETag`; a repository snapshot records the revision and the hash of the file's bytes, so it
+  can say how old it is.
 - <a id="the-digest"></a>**The digest** is what the room knows of a text document without reading its state: its
   characters, words, pages (estimated without layout: `TEXT_DOCUMENT_WORDS_PER_PAGE` words a page), whether it has
   content (any character or object in a body), its search text (the body's paragraphs, then each header and footer a

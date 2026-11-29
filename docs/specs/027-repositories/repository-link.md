@@ -64,13 +64,17 @@ commit = "none"                    # none | commit | push; default none
 commit_max_bytes = 1048576         # default 1 MB
 commit_warn_bytes = 209715200      # default 200 MB
 
+[text-documents]                   # how ODF text documents are written (Native files)
+form = "flat"                      # flat (.fodt) | package (.odt); default flat
+
 [[sources]]                        # sources without a comment syntax (Diagram sources)
 path = "docs/arch.excalidraw"
 tab = "doc_3h9x2a/0b34"
 ```
 
 These are every table and key a link file holds; [Diagram sources](diagram-sources.md) owns `[[sources]]`,
-[Native files](native-files.md#adopting-files) owns `ignore`, [Links](../032-wikis/links.md#links-out-of-the-wiki)
+[Native files](native-files.md#adopting-files) owns `ignore` and
+[`[text-documents]`](native-files.md#a-text-documents-form), [Links](../032-wikis/links.md#links-out-of-the-wiki)
 owns `[repository]`, [Branch binding](branch-binding.md) owns `[git] branch`, [Local copy](local-copy.md) owns
 `[git] binding`, and
 [Committed files](committed-files.md) owns `[files]`.

@@ -169,11 +169,14 @@ editor's and a page start a paragraph apart. Every preview says so.
 
 - A text document is a **native file** ([Native files](../027-repositories/native-files.md)): an ODF one is written as
   its flat file `.fodt` (so diffs and `rg` read it), or as `.odt` when the link asks for packages
-  (`[text-documents] form = "package"`); an OOXML one as its `.docx`.
+  (`[text-documents] form = "package"`); an OOXML one as its `.docx`
+  ([A text document's form](../027-repositories/native-files.md#a-text-documents-form)). Its bytes are the file it
+  downloads as, so a sync at an unchanged revision writes the same bytes.
 - **Folding a file back**: a changed `.fodt` or `.odt` is read into a model, diffed against the nearest base by
   paragraph and character, and sent as a changeset that merges with live typing; a changed `.docx` the same way. A
   file that does not read is reported and left, never applied.
-- The sync record holds each text document's revision and the hash of the bytes it wrote, as for pages.
+- The sync record holds each text document's [live revision](../006-document/kinds-outside-the-canvas.md#the-revision)
+  and the hash of the bytes it wrote, as for pages.
 
 ## Share roles
 

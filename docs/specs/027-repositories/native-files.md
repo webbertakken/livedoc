@@ -3,10 +3,10 @@
 **Status: specified.** Nothing is built.
 
 A **native file** is a document in its own file form: a page as its `.md` file, a file document as its bytes, a PDF
-document as its `.pdf`. A
-[repository link](repository-link.md) at the `files` level writes every covered page and file document as a native
-file, so whoever reads the repository with `rg`, `cat` or GitHub reads exactly what people edit in LiveDoc, and it
-folds the changes made to those files back in.
+document as its `.pdf`, a [text document](../034-text-documents/text-document.md) as its `.fodt`, `.odt` or
+`.docx`. A [repository link](repository-link.md) at the `files` level writes every covered page, file document, PDF
+document and text document as a native file, so whoever reads the repository with `rg`, `cat` or GitHub reads
+exactly what people edit in LiveDoc, and it folds the changes made to those files back in.
 
 Everything in [Repository link](repository-link.md) holds here; this spec adds what a file that _is_ the document
 asks for. LiveDoc stays the source of truth: a native file is a snapshot of a document branch (or of main) at a
@@ -21,18 +21,31 @@ names until the rename reaches it.
 
 At the `files` level, per covered document:
 
-| Document                                                     | Files                                                                                             |
-| ------------------------------------------------------------ | ------------------------------------------------------------------------------------------------- |
-| A page: one [markdown tab](../031-markdown/markdown-tab.md)  | `<name>.md` (or `.markdown`, as it was adopted): the text's bytes                                 |
-| A file document: one [file tab](../006-document/file-tab.md) | `<name>.<extension>`: its bytes, with the executable bit when it carries one                      |
-| A [PDF document](../035-pdf-documents/pdf-document.md)       | `<name>.pdf`: its bake, the stored file with every live change written in                         |
-| Any other document                                           | The mirror file and the outline file ([Repository link](repository-link.md#mirror-levels))        |
-| A page or file document that has gained tabs                 | Its native file for its **native tab**, plus a mirror file and an outline file for the other tabs |
-| A document a page embeds as an image                         | Also `<slug>.livedoc.svg`: its first tab drawn, so the page shows it on GitHub too                |
+| Document                                                     | Files                                                                                                 |
+| ------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------- |
+| A page: one [markdown tab](../031-markdown/markdown-tab.md)  | `<name>.md` (or `.markdown`, as it was adopted): the text's bytes                                     |
+| A file document: one [file tab](../006-document/file-tab.md) | `<name>.<extension>`: its bytes, with the executable bit when it carries one                          |
+| A text document: one text document tab                       | `<name>.fodt`, or `<name>.odt` ([its form](#a-text-documents-form)), for ODF; `<name>.docx` for OOXML |
+| A [PDF document](../035-pdf-documents/pdf-document.md)       | `<name>.pdf`: its bake, the stored file with every live change written in                             |
+| Any other document                                           | The mirror file and the outline file ([Repository link](repository-link.md#mirror-levels))            |
+| A page or file document that has gained tabs                 | Its native file for its **native tab**, plus a mirror file and an outline file for the other tabs     |
+| A document a page embeds as an image                         | Also `<slug>.livedoc.svg`: its first tab drawn, so the page shows it on GitHub too                    |
 
 - **The native tab** is the tab a native file holds: the one it was made from, or the first when the document was
   created in LiveDoc.
   Its id is kept in the [sync record](#the-sync-record), so reordering tabs never moves the file.
+- <a id="a-text-documents-form"></a>**A text document's form.** An ODF text document is written as its flat file
+  (`.fodt`) by default, so a diff and `rg` read its XML; `[text-documents] form = "package"` writes `.odt` instead.
+  An OOXML one is always its `.docx`. The bytes are the file the document downloads as at the recorded revision
+  ([Revision and hash](../034-text-documents/live-editing-and-storage.md#storage)). Changing the form writes each
+  ODF text document in the new form at the next sync and removes its file of the old one, as lowering the mirror
+  level removes files; an old file holding an unsent change is kept and refused.
+
+```toml
+[text-documents]
+form = "flat"                      # flat | package; default flat
+```
+
 - **The outline file** is named after its mirror file, `<slug>.livedoc.md`, so it never takes a page's name.
 - **A render** (`.livedoc.svg`) is written while any covered page embeds the document
   (`![Architecture](architecture.livedoc.svg)`) and removed when none does. Its bytes are deterministic, like every
@@ -60,7 +73,9 @@ extension.
   held back from the sync and reported with the character to remove; nothing is renamed for it.
 - **Siblings differ.** Within such a folder no two documents with the same extension, and no two folders, share a
   name compared case-insensitively and after Unicode NFC, so a clone on macOS or Windows never folds two files into
-  one. A rename or a new document that would collide is refused, naming the other.
+  one. A rename or a new document that would collide is refused, naming the other. Siblings that collide already
+  when the link arrives (or that a teammate's change brings) keep the path for the first in the index order; each
+  other is held back from the sync and reported, naming the file that holds its path.
 - **Names from files keep their length.** A document named after a file keeps the file's name whole, up to 255 bytes
   ([Name length](../006-document/name-length.md#names-from-files)).
 - **Empty folders write nothing**: git keeps no empty directories. An empty directory in the work tree creates no
@@ -80,9 +95,12 @@ branches that change different documents never touch the same file.
 {"path":"tools/pm2.md","document":"doc_3h9x2a","tab":"0b34","branch":"feature-x","rev":41,"hash":"sha256:9f2c..."}
 ```
 
-- A record names the document, its native tab, the [document branch](../006-document/document-branches.md) (absent
-  for main) and the revision the file holds, and `"git":"out"` when the file is
+- A record names the file's `path` (relative to the link's `dir`, POSIX separators), the document, its native tab,
+  the [document branch](../006-document/document-branches.md) (absent for main) and the revision the file holds (a
+  live tab's, a text document's or a PDF's, is its
+  [live revision](../006-document/kinds-outside-the-canvas.md#the-revision)), and `"git":"out"` when the file is
   [kept out of git](committed-files.md). A branch name's `/` is a directory, as git's refs are.
+- A record is one line of JSON, its keys in the order above, ending in a newline, so equal records are equal bytes.
 - It holds no time, so a sync at unchanged revisions writes the same bytes, as a mirror file does.
 - `hash` is over the file's bytes. **A file is a snapshot of whichever record its bytes match**; a file matching none
   of its document's records is a local edit ([Branch binding](branch-binding.md#files-on-every-branch)).
@@ -106,13 +124,21 @@ and the document now. Beyond them:
 | `deleted`   | A recorded file is missing from the work tree, and no rename explains it           | See [Deletes](#deletes)                            |
 | `moved`     | A recorded file is missing and an unrecorded file is its rename                    | See [Renames and moves](#renames-and-moves)        |
 
+Until folding back is built, a native file changed here (`ahead`, `diverged`) is refused, naming the file: it is
+kept, never written over, and the rest of the sync proceeds. Until adopting is built, `local-new` files are reported
+and never created. Until deletes and moves are built, a `deleted` or `moved` file is reported and nothing of its
+document is written or removed; the file put back, or its record removed (the document is then `new` and written
+again), ends it.
+
 ### Adopting files
 
 - A `local-new` file becomes a document in the folder its directory names; missing folders are created.
 - `.md` and `.markdown` files become pages when they read as text
   ([Markdown tab](../031-markdown/markdown-tab.md#reading-a-file)); a file whose bytes are a PDF becomes a PDF
-  document ([Repository sync](../035-pdf-documents/files-print-and-sync.md#repository-sync)); everything else becomes
-  a file document.
+  document ([Repository sync](../035-pdf-documents/files-print-and-sync.md#repository-sync)); a `.fodt`, `.odt` or
+  `.docx` that reads as a text document becomes one
+  ([Repository sync](../034-text-documents/agents-and-sync.md#repository-sync)); everything else becomes a file
+  document.
 - **Ignored**, and reported once per sync where it matters: dotfiles and dot directories (`.git`, `.github`), files
   git ignores, symbolic links (never followed), files over `FILE_TAB_MAX_BYTES`, Git LFS pointer files, and paths
   matching the link file's `[mirror] ignore` globs.
