@@ -64,6 +64,12 @@ describe('OfficeSizeGrid', () => {
     expect(runSized).toHaveBeenCalledWith({ columns: 6, rows: 2 });
   });
 
+  it('inserts the size of the cell pressed, though no pointer passed over it first (a tap)', () => {
+    const { grid, runSized } = setup();
+    fireEvent.click(grid.querySelector('[data-size-cell="3x2"]')!);
+    expect(runSized).toHaveBeenCalledWith({ columns: 3, rows: 2 });
+  });
+
   it('sizes with the arrows and inserts with Enter, passing Up at one row to the menu', () => {
     const { grid, runSized } = setup();
     grid.focus();
