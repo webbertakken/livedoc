@@ -29,7 +29,8 @@ import type { ScannedFile } from './mirror-scan';
 import { GENERATED_LINE_START, mirrorTree, type MirrorTree } from './mirror-tree';
 import { outlineFileText } from './outline-file';
 import { remoteTabsOf, type RemoteFact } from './remote';
-import { actionLine, movedLine, totalsLine, type Totals } from './sync-lines';
+import { totalsLine } from './sync-lines';
+import { exitOf, linesOf } from './sync-outcome';
 import type { PlanInput, SyncAction } from './sync-plan';
 import { surveyLink } from './sync-survey';
 import { transientOfRead } from './read-failure';
@@ -67,22 +68,6 @@ export type PassResult = {
   // Each mirror file's path (relative to the mirror directory) and the document it holds.
   mirrors: Map<string, string>;
 };
-
-// A file not adopted for a reason its person can fix is refused; one the api failed on is a failure.
-const NOT_ADOPTED_REFUSED = new Set(['folder', 'name', 'collides', 'refused']);
-
-const exitOf = (action: SyncAction): ExitCode =>
-  action.kind === 'not-adopted'
-    ? action.why === 'failed'
-      ? EXIT.failure
-      : NOT_ADOPTED_REFUSED.has(action.why)
-        ? EXIT.rejected
-        : EXIT.done
-    : action.kind === 'transient'
-      ? action.exit
-      : action.kind === 'refuse' || action.kind === 'held'
-        ? EXIT.rejected
-        : EXIT.done;
 
 const revsOf = (pulled: MirrorFile['livedocSync']['tabs']) =>
   Object.fromEntries(Object.entries(pulled).map(([id, t]) => [id, t.rev]));
@@ -341,52 +326,6 @@ async function act(acting: Acting, actions: readonly SyncAction[]): Promise<Sync
   for (const [i, a] of actions.entries())
     if (a.kind === 'remove' || a.kind === 'lower') outcome[i] = await removeAct(acting, a);
   return outcome;
-}
-
-function linesOf(
-  actions: readonly SyncAction[],
-  options: PassOptions,
-  pathOf: (rel: string) => string,
-) {
-  const lc = {
-    pathOf,
-    level: options.link.mirror.level,
-    relocate: options.relocate,
-    linkHost: options.host,
-    dryRun: options.dryRun,
-  };
-  const totals: Totals = { inStep: 0, written: 0, removed: 0, refused: 0, unreadable: 0 };
-  const lines: string[] = [];
-  // The once-only moves into folder-named directories, said in one line where the first would be.
-  let moved = 0;
-  let movedAt = -1;
-  for (const action of actions) {
-    if (action.kind === 'relocate' && action.automatic) {
-      if (moved++ === 0) movedAt = lines.push('') - 1;
-      options.ctx.log(`relocate ${action.documentId} automatic`);
-      continue;
-    }
-    const line = actionLine(action, lc);
-    if (line !== null) lines.push(line);
-    if (action.kind === 'none' || action.kind === 'native-none' || action.kind === 'native-rebuild')
-      totals.inStep += 1;
-    if (action.kind === 'write' || action.kind === 'native-write' || action.kind === 'adopt')
-      totals.written += 1;
-    if (action.kind === 'remove' || action.kind === 'lower' || action.kind === 'native-remove')
-      totals.removed += 1;
-    if (action.kind === 'refuse' || action.kind === 'held') totals.refused += 1;
-    if (action.kind === 'not-adopted' && NOT_ADOPTED_REFUSED.has(action.why)) totals.refused += 1;
-    if (action.kind === 'report' && action.reason === 'unreadable') totals.unreadable += 1;
-    if (action.kind === 'refuse')
-      options.ctx.log(`refused ${action.documentId ?? '-'} ${action.reason}`);
-    if (action.kind === 'held')
-      options.ctx.log(`refused ${action.documentId} held ${action.broken}`);
-    if (action.kind === 'report' && action.reason === 'deleted')
-      options.ctx.log(`deleted ${action.documentId}`);
-    if (action.kind === 'report' && action.reason === 'local-new') options.ctx.log('local-new');
-  }
-  if (moved > 0) lines[movedAt] = movedLine(moved, options.dryRun);
-  return { lines, totals };
 }
 
 // A dry run's actions as a real pass would report them: with --relocate, a document writes at the path it moves to.
