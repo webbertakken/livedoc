@@ -4,6 +4,7 @@
 import { fromBlob, toBlob } from '../db/blob';
 import type { DocumentEnv } from '../types';
 import type { LiveTabKind } from './live-tab-kind';
+import { foldCountStatement, revisionStatement } from './live-tab-revision';
 
 /** A live tab's row as a replacement reads it: its body, and what a write of it at the revision read needs. */
 export type StoredLiveTabRow = {
@@ -61,13 +62,38 @@ export async function storedUpdates(
       tabId,
     ),
   ]);
-  // The chunks are one encoded update split across rows; the log's rows are updates each.
-  const parts = ((chunked?.results ?? []) as { bytes: unknown }[]).map((r) => fromBlob(r.bytes));
-  const joined = parts.length > 0 ? [concat(parts)] : [];
-  return [
-    ...joined,
-    ...((log?.results ?? []) as { bytes: unknown }[]).map((r) => fromBlob(r.bytes)),
-  ];
+  return updatesOfRows(chunked, log);
+}
+
+// The chunks are one encoded update split across rows; the log's rows are updates each.
+function updatesOfRows(chunked: D1Result | undefined, log: D1Result | undefined): Uint8Array[] {
+  const bytesOf = (result: D1Result | undefined) =>
+    ((result?.results ?? []) as { bytes: unknown }[]).map((r) => fromBlob(r.bytes));
+  const parts = bytesOf(chunked);
+  return [...(parts.length > 0 ? [concat(parts)] : []), ...bytesOf(log)];
+}
+
+/**
+ * The whole state as one update and the revision it holds (kinds-outside-the-canvas.md "The revision"), read in
+ * one batch so the two agree.
+ */
+export async function readLiveTabStateAt(
+  env: DocumentEnv,
+  kind: LiveTabKind,
+  tabId: string,
+): Promise<{ state: Uint8Array; rev: number }> {
+  const { chunks, updates } = kind.tables;
+  const [chunked, log, revision] = await env.DOCUMENT_DB.batch([
+    env.DOCUMENT_DB.prepare(`SELECT bytes FROM ${chunks} WHERE tab_id = ? ORDER BY idx`).bind(
+      tabId,
+    ),
+    env.DOCUMENT_DB.prepare(`SELECT bytes FROM ${updates} WHERE tab_id = ? ORDER BY seq`).bind(
+      tabId,
+    ),
+    revisionStatement(env, kind, tabId),
+  ]);
+  const rev = ((revision?.results ?? []) as { rev: number }[])[0]?.rev ?? 0;
+  return { state: kind.state.merge(updatesOfRows(chunked, log)), rev };
 }
 
 /** The whole state as one update: the chunks and the log, merged. */
@@ -138,7 +164,8 @@ export function chunkStatements(
 
 /**
  * The statements that replace a tab's whole state ("Replacing a state with its row"): the log and the chunks go,
- * and `state`, when there is one, is written as chunks. For a batch that writes the tab's row with them.
+ * and `state`, when there is one, is written as chunks. For a batch that writes the tab's row with them. The log's
+ * updates, and `folded` more stored beside them, join the tab's folded count first ("The revision").
  */
 export function replaceStateStatements(
   env: DocumentEnv,
@@ -146,8 +173,10 @@ export function replaceStateStatements(
   tabId: string,
   state: Uint8Array | null,
   rev: number,
+  folded = 0,
 ): D1PreparedStatement[] {
   return [
+    foldCountStatement(env, kind, tabId, folded),
     env.DOCUMENT_DB.prepare(`DELETE FROM ${kind.tables.chunks} WHERE tab_id = ?`).bind(tabId),
     env.DOCUMENT_DB.prepare(`DELETE FROM ${kind.tables.updates} WHERE tab_id = ?`).bind(tabId),
     ...(state ? chunkStatements(env, kind, tabId, state, rev) : []),
@@ -183,8 +212,8 @@ export async function compactLiveTab(
     ...(await storedUpdates(env, kind, tabId)),
     ...(extra ? [extra] : []),
   ]);
-  const statements = replaceStateStatements(env, kind, tabId, merged, Date.now());
+  const statements = replaceStateStatements(env, kind, tabId, merged, Date.now(), extra ? 1 : 0);
   await env.DOCUMENT_DB.batch(statements);
-  // Two of them empty the tables; the rest are the chunks.
-  return statements.length - 2;
+  // One counts what is folded, two empty the tables; the rest are the chunks.
+  return statements.length - 3;
 }

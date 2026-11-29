@@ -17,7 +17,7 @@ import {
   TextDocumentState,
   type TextDocument,
 } from '@livedoc/text-documents';
-import { readLiveTabState } from '../live-tabs/live-tab-store';
+import { readLiveTabStateAt } from '../live-tabs/live-tab-store';
 import { json, textPlain } from '../responses';
 import { viewerStateOf } from '../text-documents/room-viewer-copies';
 import { TEXT_DOCUMENT_LIVE_TAB } from '../text-documents/text-document-live-tab';
@@ -55,16 +55,18 @@ export async function readTextDocumentModel(
   documentId: string,
   tabId: string,
   viewer: boolean,
-): Promise<{ document: TextDocument; stateVector: Uint8Array } | null> {
+): Promise<{ document: TextDocument; stateVector: Uint8Array; rev: number } | null> {
   const stored = await storedTextDocumentTab(env, documentId, tabId);
   if (!stored) return null;
-  const state = await readLiveTabState(env, TEXT_DOCUMENT_LIVE_TAB, tabId);
+  const { state, rev } = await readLiveTabStateAt(env, TEXT_DOCUMENT_LIVE_TAB, tabId);
   const read = viewer ? viewerStateOf(state, { documentId, tabId }) : state;
   if (!read) return null;
   return {
     document: TextDocumentState.document(TextDocumentState.load([read]), stored.format),
     // The state read (a Viewer's, their copy), which a changeset gives back as its base (agents-and-sync.md "Reading").
     stateVector: TextDocumentState.stateVectorOf(read),
+    // The live revision the state was read at (kinds-outside-the-canvas.md "The revision").
+    rev,
   };
 }
 
@@ -118,7 +120,7 @@ export async function answerTextDocumentView(
     ms: Date.now() - started,
   });
   const headers = {
-    ETag: tabEtag(tab.rev),
+    ETag: tabEtag(read.rev),
     [TEXT_DOCUMENT_STATE_VECTOR_HEADER]: base64OfBytes(read.stateVector),
   };
   return {

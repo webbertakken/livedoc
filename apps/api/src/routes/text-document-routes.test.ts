@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { documentRoom } from '../document-room/document-client';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { TEXT_DOCUMENT_CONVERSION_LOSSES_HEADER } from '@livedoc/api-schema';
+import { tabEtag, TEXT_DOCUMENT_CONVERSION_LOSSES_HEADER } from '@livedoc/api-schema';
 import {
   Body,
   readTextDocumentFile,
@@ -435,6 +435,34 @@ describe('the update door', () => {
     const state = await call(db, 'GET', '/api/documents/D/text-documents/t1/state');
     expect(await bodyOfState(state)).toEqual(Body.of('Pasted'));
     expect(relayed).toHaveLength(1);
+  });
+
+  // live-editing-and-storage.md "Revision and hash"; kinds-outside-the-canvas.md "The revision": the file, the
+  // overview and the views answer the live revision, which moves with each stored update.
+  it('answers the live revision a file was written from, as the overview and the views do', async () => {
+    const db = sqliteD1();
+    await create(db);
+    withRoom(db);
+    const revOfFile = async () => {
+      const res = await call(db, 'GET', '/api/documents/D/text-documents/t1/file?type=fodt');
+      return { etag: res.headers.get('ETag'), bytes: new Uint8Array(await res.arrayBuffer()) };
+    };
+    const overviewRev = async () => {
+      const res = await call(db, 'GET', '/api/documents/D?view=overview&json=1');
+      const body = await res.json<{ tabs: { tab: { id: string }; rev: number }[] }>();
+      return body.tabs.find((t) => t.tab.id === 't1')!.rev;
+    };
+    const before = await revOfFile();
+    // The same revision writes the same bytes.
+    expect(await revOfFile()).toEqual(before);
+    expect(before.etag).toBe(tabEtag(await overviewRev()));
+    await post(db, 't1', TextDocumentState.fromBody(Body.of('Pasted')));
+    const after = await revOfFile();
+    expect(after.etag).toBe(tabEtag(await overviewRev()));
+    expect(after.etag).not.toBe(before.etag);
+    expect(after.bytes).not.toEqual(before.bytes);
+    const view = await call(db, 'GET', '/api/documents/D/tabs/t1?view=text');
+    expect(view.headers.get('ETag')).toBe(after.etag);
   });
 
   it('names an update that is none, and one past the cap', async () => {
