@@ -214,6 +214,10 @@ translate (w/2 h/2)` on the frame, θ the counter-clockwise radians; OOXML `rot`
   This Browser, without image storage (`images_unavailable`); any other refusal (`gallery_full`, `file_too_large`, a
   type the model does not map) places nothing and says why in a note under the toolbar for 10 seconds (default), in
   the picker's words. The picker's own tabs answer in the picker.
+- **Without image storage** (the gallery's probe answers `503`, as a self-host without R2 does), Search the web and
+  LiveDoc gallery, in Insert > Image, the toolbar's list and Replace image, are dimmed with the note "Unavailable" and
+  the hint "Image uploads aren't enabled on this deployment", as a spreadsheet dims its Insert image (default): both
+  store in the gallery, so neither could place a picture there. Upload from computer, paste and drop still place one.
 - Copying a picture into another text document carries its media: a gallery media by its id, served there under the
   placement rules; state bytes as they are.
 - Share roles: an Editor inserts, pastes and drops pictures; a Participant only as suggestions (D7); a Viewer copies.

@@ -27,6 +27,13 @@ const OWN_STACKS: Record<string, OwnStack> = {
   // `pnpm test:e2e:armed`: the entry paths of a first-time guest under enforced guest signatures
   // (e2e-smoke.md "Armed guest signatures"), on a guest-only stack.
   armed: { name: 'armed', ports: { live: '3017', api: '8789', marketing: '3018' }, signIn: false },
+  // `pnpm test:e2e:self-hosted`: a self-host with every optional service off (e2e-smoke.md "Self-hosted"): no R2,
+  // rate limiters, email, AI, telemetry or sign-in.
+  selfHosted: {
+    name: 'self-hosted',
+    ports: { live: '3025', api: '8793', marketing: '3026' },
+    signIn: false,
+  },
   // `pnpm test:e2e:workbench`: the workbench embed (docs/specs/013-workspace/workbench-embeds.md
   // "Testing"), whose pairing page and CLI calls need an account.
   workbench: {
@@ -42,6 +49,7 @@ const account = process.env.E2E_ACCOUNT === '1';
 const armed = process.env.E2E_GUEST_SIG_ENFORCE === '1';
 const workbench = process.env.E2E_WORKBENCH === '1';
 const drive = process.env.E2E_DRIVE === '1';
+const selfHosted = process.env.E2E_SELF_HOSTED === '1';
 const ownStack = account
   ? OWN_STACKS.account
   : armed
@@ -50,7 +58,9 @@ const ownStack = account
       ? OWN_STACKS.workbench
       : drive
         ? OWN_STACKS.drive
-        : null;
+        : selfHosted
+          ? OWN_STACKS.selfHosted
+          : null;
 const BASE_URL =
   process.env.E2E_BASE_URL ??
   (ownStack ? `http://localhost:${ownStack.ports.live}` : 'http://localhost:4002');
@@ -107,6 +117,7 @@ export default defineConfig({
         // Folders of this suite, never a folder of the checkout's own path (a worktree named ...-perf).
         /\/e2e\/account\//,
         /\/e2e\/armed\//,
+        /\/e2e\/self-hosted\//,
         /\/e2e\/perf\//,
         /\/e2e\/office\//,
         /optical-audit-sites\.spec\.ts/,
@@ -192,6 +203,15 @@ export default defineConfig({
             name: 'armed',
             use: { ...devices['Desktop Chrome'], colorScheme: 'dark' as const },
             testMatch: /armed\/.*\.spec\.ts/,
+          },
+        ]
+      : []),
+    ...(selfHosted
+      ? [
+          {
+            name: 'self-hosted',
+            use: { ...devices['Desktop Chrome'], colorScheme: 'dark' as const },
+            testMatch: /\/e2e\/self-hosted\/.*\.spec\.ts/,
           },
         ]
       : []),

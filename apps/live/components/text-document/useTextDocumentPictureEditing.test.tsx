@@ -15,8 +15,21 @@ vi.mock('@/lib/telemetry', () => ({ track }));
 const { useTextDocumentPictureEditing } = await import('./useTextDocumentPictureEditing');
 import type { Bringing } from './useTextDocumentPictures';
 import type { ImagePickerTab } from '@/components/panels/ImagePicker';
+import { IMAGES_UNAVAILABLE_HINT, type ImageStorage } from '@/lib/image-storage';
 
-function setup({ pictureSelected = true, canEdit = true, drawing = null as string | null } = {}) {
+type Setup = {
+  pictureSelected?: boolean;
+  canEdit?: boolean;
+  drawing?: string | null;
+  storage?: ImageStorage;
+};
+
+function setup({
+  pictureSelected = true,
+  canEdit = true,
+  drawing = null,
+  storage = 'ready',
+}: Setup = {}) {
   const picture = schema.nodes[PICTURE]!.create({
     media: 'old',
     width: 100,
@@ -34,6 +47,7 @@ function setup({ pictureSelected = true, canEdit = true, drawing = null as strin
   const bring = {
     chooseFile: vi.fn<(bringing: Bringing) => void>(),
     openPicker: vi.fn<(tab: ImagePickerTab, bringing: Bringing) => void>(),
+    storage,
   };
   const hook = renderHook(() =>
     useTextDocumentPictureEditing({ view, canEdit, subscribe: () => () => {}, bring }),
@@ -44,6 +58,17 @@ function setup({ pictureSelected = true, canEdit = true, drawing = null as strin
 beforeEach(() => track.mockReset());
 
 describe('useTextDocumentPictureEditing', () => {
+  // objects.md "Inserting": without image storage, the picker's tabs could place nothing.
+  it('dims Search the web and LiveDoc gallery where the deployment stores no images', () => {
+    const { hook } = setup({ storage: 'unavailable' });
+    expect(hook.result.current.actions['image-replace-upload']?.disabled).toBe(false);
+    for (const item of ['image-replace-search', 'image-replace-gallery'])
+      expect(hook.result.current.actions[item]).toMatchObject({
+        disabled: true,
+        hint: IMAGES_UNAVAILABLE_HINT,
+      });
+  });
+
   it('dims its items while no picture is selected', () => {
     const { hook } = setup({ pictureSelected: false });
     expect(hook.result.current.actions['image-alt-text']?.disabled).toBe(true);

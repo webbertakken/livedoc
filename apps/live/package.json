@@ -17,6 +17,7 @@
     "perf:canvas": "E2E_PERF=1 playwright test --project=perf --reporter=line",
     "test:e2e:account": "E2E_ACCOUNT=1 playwright test --project=account --project=account-budget",
     "test:e2e:armed": "E2E_GUEST_SIG_ENFORCE=1 playwright test --project=armed",
+    "test:e2e:self-hosted": "E2E_SELF_HOSTED=1 E2E_GUEST_SIG_ENFORCE=0 playwright test --project=self-hosted",
     "typecheck": "tsc --noEmit",
     "clean": "rm -rf .next .next-dev .next-analyze out node_modules .turbo coverage",
     "icons:sheet": "vitest run --config scripts/icon-sheet/vitest.config.ts && node scripts/icon-sheet/shoot.mjs",

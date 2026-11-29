@@ -42,7 +42,7 @@ spread over parallel jobs so the wall time is the slowest job, not the sum:
 | Job                 | Builds                                | Runs                                                                                                                                             |
 | ------------------- | ------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
 | **Smoke shard i/6** | live                                  | `test:e2e:smoke --shard=i/6`: a sixth of the `chromium` project's tests; shard 1 then runs `test:e2e:budget` ([Timing budgets](#timing-budgets)) |
-| **Sites audit**     | live, help, telemetry, then marketing | `test:e2e:sites`: the `sites` project, `optical-audit-sites.spec.ts`                                                                             |
+| **Sites audit**     | live, help, telemetry, then marketing | `test:e2e:sites`: the `sites` project, `optical-audit-sites.spec.ts`; then the `armed` and `self-hosted` projects                                |
 | **Signed-in specs** | live                                  | the `account` project ([Signed-in specs](#signed-in-specs)), then the `workbench` project                                                        |
 | **Office files**    | live                                  | `test:e2e:office`: the `office` project, the specs in `apps/live/e2e/office/` ([Office files](#office-files))                                    |
 
@@ -108,7 +108,7 @@ Cost controls, all in `e2e.yml` and `playwright.config.ts`:
 - **Traces of first failures** in CI (`retain-on-first-failure`): a test that fails and then passes
   on retry still keeps the trace of its failing attempt, so a flaky test can be read rather than
   guessed at. Each invocation keeps its own artefacts (`test-results` and `playwright-report`, or
-  their `-account`, `-armed` and `-workbench` twins), since a run clears its output folder when it starts. `e2e.yml`
+  their `-account`, `-armed`, `-self-hosted` and `-workbench` twins), since a run clears its output folder when it starts. `e2e.yml`
   uploads them whenever any holds a trace, a timed-out run included, one artefact per job
   (`playwright-report-shard-i`, `playwright-report-sites`, `playwright-report-account`). Locally a trace is kept for a
   retry only.
@@ -259,6 +259,22 @@ the canvas, and no api response is `401`. `pnpm --filter @livedoc/live test:e2e:
 ports (live `:3017`, api `:8789`, marketing `:3018`). It reuses the live export, so `e2e.yml` runs it as a second
 step of the Sites audit job, which has built it already.
 
+## Self-hosted, every optional service off
+
+The specs in `apps/live/e2e/self-hosted/` run against the stack a self-host gets when it sets up nothing optional
+([Self-hosting](../../operations/self-hosting.md)): no R2 bucket (`IMAGES`, `FILES`, `BUG_SCREENSHOTS`), no rate
+limiter, no `EMAIL` binding, no AI key, telemetry off and sign-in off.
+
+- `scripts/e2e-api.mjs --without-optional` drops those bindings from the ones wrangler derives; it logs each binding
+  it dropped. The vars that would switch the rest on are unset in `wrangler.toml` already.
+- `pnpm --filter @livedoc/live test:e2e:self-hosted` sets `E2E_SELF_HOSTED=1`, which adds the `self-hosted` project
+  (dark mode) and boots that stack on its own ports (live `:3025`, api `:8793`, marketing `:3026`).
+- It reuses the live export, so `e2e.yml` runs it as a step of the Sites audit job, after the armed specs.
+- A text document there is typed, formatted, reloaded and read back; a picture uploaded, pasted or dropped keeps its
+  bytes in the state and draws again after a reload; Search the web and LiveDoc gallery are dimmed; a `.docx`
+  download carries the picture; and the only failing api answers are the expected `images_unavailable`
+  ([Objects](../034-text-documents/objects.md) "Where the bytes live" and "Inserting").
+
 ## Office files
 
 The specs in `apps/live/e2e/office/` hand a file LiveDoc wrote to LibreOffice, headless, and open what LibreOffice
@@ -374,8 +390,8 @@ tests where it's cheap.
 - `scripts/e2e-stack.mjs`: the stack boot + static serve (live, help, telemetry, marketing).
 - `.github/workflows/e2e.yml`: the sharded workflow, run on every pull request;
   `.github/actions/e2e-setup/`: the setup its jobs share (pnpm, Node, install, image check).
-- `test:e2e`, `test:e2e:smoke`, `test:e2e:sites`, `test:e2e:account`, `test:e2e:armed`, `test:e2e:workbench` and
-  `test:e2e:drive` scripts in `apps/live/package.json`.
+- `test:e2e`, `test:e2e:smoke`, `test:e2e:sites`, `test:e2e:account`, `test:e2e:armed`, `test:e2e:self-hosted`,
+  `test:e2e:workbench` and `test:e2e:drive` scripts in `apps/live/package.json`.
 - `apps/live/e2e/account/`: the real sign-in (`sign-in.ts`), Google-hosted pictures (`pictures.ts`) and the signed-in
   specs.
 

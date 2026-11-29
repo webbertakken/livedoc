@@ -5,7 +5,10 @@
 // into one as it closes fails ("Network connection lost") and, unlike a GET, is not resent
 // (cloudflare/workers-sdk#14641). Here the requests reach workerd's own socket and the worker in process.
 //
-//   node scripts/e2e-api.mjs --port <port> [--var NAME:value ...]
+//   node scripts/e2e-api.mjs --port <port> [--var NAME:value ...] [--without-optional]
+//
+// --without-optional drops every binding a self-host may leave out (docs/operations/self-hosting.md): the R2 buckets,
+// the rate limiters and the email binding, as the self-hosted specs run it (e2e-smoke.md "Self-hosted").
 //
 // The worker is bundled as a deploy bundles it (`wrangler deploy --dry-run`), its bindings are the ones wrangler
 // derives from apps/api/wrangler.toml (and .dev.vars), and its state persists where `wrangler dev` and
@@ -36,6 +39,7 @@ const { values } = parseArgs({
   options: {
     port: { type: 'string' },
     var: { type: 'string', multiple: true, default: [] },
+    'without-optional': { type: 'boolean', default: false },
   },
 });
 const port = Number(values.port);
@@ -51,6 +55,17 @@ function parseVar(arg) {
   return [arg.slice(0, at), arg.slice(at + 1)];
 }
 const vars = Object.fromEntries(values.var.map(parseVar));
+
+// The worker's options with every optional binding gone, each one named in the log.
+function withoutOptional(options) {
+  const dropped = [
+    ...Object.keys(options.r2Buckets ?? {}),
+    ...Object.keys(options.ratelimits ?? {}),
+    ...(options.email?.send_email ?? []).map((binding) => binding.name),
+  ];
+  console.log(`[e2e-api] optional bindings dropped: ${dropped.join(', ') || 'none'}`);
+  return { ...options, r2Buckets: {}, ratelimits: {}, email: undefined };
+}
 
 function bundle(outdir) {
   return new Promise((resolve, reject) => {
@@ -83,7 +98,8 @@ try {
   console.log('[e2e-api] bundling the api worker…');
   await bundle(outdir);
   const config = wrangler.unstable_readConfig({ config: CONFIG });
-  const { workerOptions } = wrangler.unstable_getMiniflareWorkerOptions(config);
+  const derived = wrangler.unstable_getMiniflareWorkerOptions(config).workerOptions;
+  const workerOptions = values['without-optional'] ? withoutOptional(derived) : derived;
   // Wrangler's options are in Miniflare's v4 shape, which it converts the same way for `wrangler dev`.
   mf = new Miniflare(
     convertV4MiniflareOptions({

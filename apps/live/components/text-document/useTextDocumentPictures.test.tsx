@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { EditorState, TextSelection } from 'prosemirror-state';
 import { EditorView } from 'prosemirror-view';
 import { TextDocumentState } from '@livedoc/text-documents';
+import { IMAGES_UNAVAILABLE_HINT } from '@/lib/image-storage';
 import { textDocumentSchema as schema } from '@/lib/text-document/text-document-schema';
 
 const { addImageFileForDocument, track } = vi.hoisted(() => ({
@@ -17,6 +18,8 @@ vi.mock('@/lib/upload-image', async (actual) => ({
   addImageFileForDocument,
 }));
 vi.mock('@/lib/telemetry', () => ({ track }));
+const storage = vi.hoisted(() => ({ current: 'ready' as 'ready' | 'unavailable' }));
+vi.mock('@/hooks/ui/useImageStorage', () => ({ useImageStorage: () => storage.current }));
 
 const { ImageUploadError } = await import('@/lib/upload-image');
 const { useTextDocumentPictures, INSERT_IMAGE_CONTROL, PICTURE_NOTICE_MS } =
@@ -48,6 +51,7 @@ function setup(canEdit = true) {
 }
 
 beforeEach(() => {
+  storage.current = 'ready';
   addImageFileForDocument.mockReset();
   track.mockReset();
 });
@@ -68,6 +72,17 @@ describe('useTextDocumentPictures', () => {
       'image-gallery',
       'image-by-url',
     ]);
+  });
+
+  // objects.md "Inserting": without image storage, the picker's tabs could place nothing; upload still places.
+  it('dims Search the web and LiveDoc gallery where the deployment stores no images', () => {
+    storage.current = 'unavailable';
+    const { hook } = setup();
+    const { actions, bring } = hook.result.current;
+    expect(actions['image-upload']?.disabled).toBeUndefined();
+    for (const item of ['image-search', 'image-gallery'])
+      expect(actions[item]).toMatchObject({ disabled: true, hint: IMAGES_UNAVAILABLE_HINT });
+    expect(bring.storage).toBe('unavailable');
   });
 
   it('binds nothing, and takes no files, for anyone who may not edit', () => {

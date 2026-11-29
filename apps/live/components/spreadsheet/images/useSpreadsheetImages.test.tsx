@@ -15,11 +15,8 @@ import {
 import { SheetImagesOverCellsContext } from '@/components/sheets/sheet-images-over-cells-context';
 import { IMAGE_MENU_LABEL, SheetImagesLayer } from '@/components/sheets/SheetImagesLayer';
 import type { OfficeActions } from '@/lib/office/office-catalogue';
-import {
-  IMAGES_LOCAL_HINT,
-  IMAGES_UNAVAILABLE_HINT,
-  INSERT_IMAGE_OVER_CELLS,
-} from '@/lib/spreadsheet/sheet-image-menu';
+import { IMAGES_UNAVAILABLE_HINT } from '@/lib/image-storage';
+import { IMAGES_LOCAL_HINT, INSERT_IMAGE_OVER_CELLS } from '@/lib/spreadsheet/sheet-image-menu';
 import { setWorkbenchConfinement } from '@/lib/api/workbench-confinement';
 import { PICTURE_NOT_PLACED, useSpreadsheetImages } from './useSpreadsheetImages';
 

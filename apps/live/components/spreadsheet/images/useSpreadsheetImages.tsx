@@ -5,7 +5,7 @@
 // picked picture at the active cell; the image's menu (Alt Text, Replace Image, Place Image in Selected Cell, Delete);
 // each change one undo step, written back as the sheet's layout write. An Editor's alone.
 import dynamic from 'next/dynamic';
-import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { useCallback, useMemo, useState, type ReactNode } from 'react';
 import { makeAxisIds, type SheetImage, type SheetObject } from '@livedoc/sheets';
 import { OfficeAltTextDialog, type AltTextChange } from '@/components/office/OfficeAltTextDialog';
 import { OfficeContextMenu } from '@/components/office/OfficeContextMenu';
@@ -15,9 +15,9 @@ import {
   type SheetImageAccess,
   type SheetImagesOverCells,
 } from '@/components/sheets/sheet-images-over-cells-context';
-import { apiListImages } from '@/lib/api-client';
 import { getWorkbenchConfinement } from '@/lib/api/workbench-confinement';
 import { debugLog } from '@/lib/debug-log';
+import { useImageStorage } from '@/hooks/ui/useImageStorage';
 import type { Point } from '@/lib/office/context-menu-place';
 import type { OfficeActions } from '@/lib/office/office-catalogue';
 import { isOfflineIdSync } from '@/lib/offline/offline-store';
@@ -61,23 +61,8 @@ const inWorkbench = () => getWorkbenchConfinement() !== null;
 /** Whether this deployment and document can hold images over cells or in them (the gallery's probe, This Browser). */
 function useImagePlacing(access: SheetImageAccess, canShape: boolean): ImagePlacing {
   const local = isOfflineIdSync(access.documentId);
-  const [probed, setProbed] = useState<ImagePlacing>('ready');
-  useEffect(() => {
-    // A workbench may not list the gallery: its picker uploads alone, and an upload refused says why.
-    if (!canShape || local || inWorkbench()) return;
-    let live = true;
-    apiListImages(access.ownerId)
-      .then((list) => {
-        if (!live) return;
-        setProbed(list === null ? 'unavailable' : 'ready');
-        debugLog(`[sheet-images] probe ${list === null ? 'unavailable' : 'ready'}`);
-      })
-      .catch(() => debugLog('[sheet-images] probe failed'));
-    return () => {
-      live = false;
-    };
-  }, [access.ownerId, canShape, local]);
-  return local ? 'local' : probed;
+  const storage = useImageStorage(access.ownerId, canShape && !local);
+  return local ? 'local' : storage;
 }
 
 export function useSpreadsheetImages(
