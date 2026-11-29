@@ -10,7 +10,7 @@ import { nameSafeId } from '../../sync/pull-file';
 import { isCovered, type Coverage } from '../coverage';
 import type { LinkFile } from '../link-file';
 import type { MirrorTree } from '../mirror-tree';
-import { answerOf, type RemoteFact } from '../remote';
+import { answerOf, withoutTab, type RemoteFact } from '../remote';
 import { SyncRecord } from '../sync-record';
 import type { RecordRead } from '../sync-records';
 import { indexOrder } from '../sync-plan';
@@ -23,6 +23,10 @@ export type NativeSurvey = {
   docs: NativeDoc[];
   // Native documents with no other listed tab, or not readable this pass: the native flow alone judges them.
   nativeOnly: Set<string>;
+  // Native documents with other listed tabs: their mirror file holds those, without the native tab.
+  mirrorExcludes: Map<string, string>;
+  // Their facts as the mirror flow reads them: the native tab left out.
+  mirrorFacts: Map<string, RemoteFact>;
   hashes: Map<string, string | null>;
 };
 
@@ -55,10 +59,12 @@ export async function surveyNative(input: {
   const keys = new Map<string, { path: readonly string[]; name: string }>();
   const order = indexOrder((id) => keys.get(id)!);
   const nativeOnly = new Set<string>();
+  const mirrorExcludes = new Map<string, string>();
+  const mirrorFacts = new Map<string, RemoteFact>();
 
   if (link.mirror.level !== 'files') {
     for (const read of records.values()) if (read.kind === 'valid') await hash(read.record.path);
-    return { docs, nativeOnly, hashes };
+    return { docs, nativeOnly, mirrorExcludes, mirrorFacts, hashes };
   }
 
   for (const [documentId, fact] of remote) {
@@ -76,6 +82,10 @@ export async function surveyNative(input: {
       tabId = tab!.id;
       name = fact.overview.document.name;
       if (listed.length === 1) nativeOnly.add(documentId);
+      else {
+        mirrorExcludes.set(documentId, tab!.id);
+        mirrorFacts.set(documentId, withoutTab(fact, tab!.id));
+      }
     } else {
       // Not readable this pass: native only while a valid record says it was written as one.
       adapter = valid === null ? null : adapterOfPath(valid.path);
@@ -113,5 +123,5 @@ export async function surveyNative(input: {
     });
   }
   docs.sort((a, b) => order(a.documentId, b.documentId));
-  return { docs, nativeOnly, hashes };
+  return { docs, nativeOnly, mirrorExcludes, mirrorFacts, hashes };
 }

@@ -23,6 +23,8 @@ export type Survey = {
   plan: Plan;
   // The native files the plan judged: each one's hash at survey time, by path relative to the link's dir.
   native: { hashes: ReadonlyMap<string, string | null>; docs: readonly NativeDoc[] };
+  // Native documents' tabs their mirror file leaves out, by document.
+  mirrorExcludes: ReadonlyMap<string, string>;
 };
 
 export async function surveyLink(input: {
@@ -74,11 +76,13 @@ export async function surveyLink(input: {
     remote,
     records: records.records,
   });
+  // The mirror flow sees a native document's other tabs only.
+  const mirrorRemote = new Map([...remote, ...native.mirrorFacts]);
   const mirrored = planSync({
     level,
     scan,
     coverage,
-    remote,
+    remote: mirrorRemote,
     recorded: state.documents,
     scope,
     nativeOnly: native.nativeOnly,
@@ -103,5 +107,6 @@ export async function surveyLink(input: {
     remote,
     plan,
     native: { hashes: native.hashes, docs: native.docs },
+    mirrorExcludes: native.mirrorExcludes,
   };
 }

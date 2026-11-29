@@ -387,6 +387,36 @@ describe('sync writing native files, at the edges', () => {
     expect(file(io, '/work/docs/drawn.livedoc.json')).toBeUndefined();
   });
 
+  it('keeps only the other tabs in a native document’s mirror file, rewriting one that held them all', async () => {
+    const doc = plan();
+    doc.tabs.push({ id: 'd-plan-c', name: 'Board', rev: 1, elements: [box('b', 'x')] });
+    const tab = doc.tabs[0]!;
+    // Mirrored whole while its first tab was a diagram.
+    delete tab.kind;
+    const { io } = setup([doc]);
+    await sync(io);
+    const MIRROR = '/work/docs/launch-plan.livedoc.json';
+    const tabsIn = () =>
+      (JSON.parse(file(io, MIRROR)!) as { document: { tabs: { id: string }[] } }).document.tabs.map(
+        (t) => t.id,
+      );
+    expect(tabsIn()).toEqual(['d-plan-w', 'd-plan-c']);
+    tab.kind = 'text-document';
+    tab.rev += 1;
+    const out = await sync(io);
+    expect(out.out).toEqual([
+      '~ docs/launch-plan.livedoc.json  "Launch plan"',
+      '+ docs/Launch plan.fodt  "Launch plan" · rev 2',
+      '~ docs/INDEX.md',
+      '2 written',
+    ]);
+    expect(tabsIn()).toEqual(['d-plan-c']);
+    expect(file(io, '/work/docs/INDEX.md')).toContain('  - Launch plan · text-document');
+    expect(file(io, '/work/docs/INDEX.md')).toContain('  - Board · diagram');
+    // Its two files, each in step.
+    expect((await sync(io)).out).toEqual(['2 in step']);
+  });
+
   it('keeps an empty document a mirror one, and leaves a record no adapter writes', async () => {
     const empty = hostDoc('d-empty', 'Empty', { folderId: 'games', tabs: [] });
     const notes = hostDoc('d-notes', 'Notes', { folderId: 'games', state: 'trashed' });
