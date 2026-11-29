@@ -320,6 +320,8 @@ A workbench is a developer tool that frames the editor signed in, beside an agen
 
 Plan-mode Sheets ([Sheet store](../specs/029-sheets/sheet-store.md)) need no setup: a sheet's cells live in its document's room, and each room's own upkeep removes sheets that no Sheet element has shown for 30 days.
 
+Insert > Image > By URL in a text document fetches a picture through the api worker, and is off unless you set `IMAGES_BY_URL = "on"` under `[vars]` in `apps/api/wrangler.toml`; until then the item is absent. The same guards as the imports below apply, https only ([A picture by its address](../specs/009-elements/images.md#a-picture-by-its-address)); a host that answers its name differently between the check and the fetch (DNS rebinding) passes the check alone, so turn it on only where the worker cannot reach a private network you care about. The `IMAGE_URL_RATE_LIMITER` binding is optional.
+
 A spreadsheet's `IMPORTDATA`, `IMPORTFEED`, `IMPORTHTML` and `IMPORTXML` fetch pages of the web through the api worker, and are off unless you set `SHEET_IMPORTS = "on"` under `[vars]` in `apps/api/wrangler.toml`; until then each reads "This server does not fetch from the web". Turn it on only where the worker cannot reach a private network you care about: the worker refuses private, loopback and metadata addresses and resolves every host first ([Imports from the web](../specs/029-sheets/imports.md#the-apis-guards)), but a workerd on your own network is the case those guards exist for. The `SHEET_IMPORT_RATE_LIMITER` binding is optional.
 
 ## Google Drive mirror (optional, needs sign-in)
