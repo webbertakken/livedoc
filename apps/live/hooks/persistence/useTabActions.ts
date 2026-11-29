@@ -21,6 +21,7 @@ import {
   isDefaultTabName,
   listedTabIdFor,
   listedTabs,
+  newTabSeed,
   nextDrawingName,
 } from '@livedoc/document';
 import { boardsRenamedWithTab, planTitledWithTab, sheetIdsOn } from '@/lib/tab-named-plan';
@@ -37,7 +38,7 @@ import {
   type TextDocumentFormat,
 } from '@livedoc/document';
 import { apiLinkTab } from '@/lib/api-client';
-import { newTabOpening, newTabSeed, type AddTabChoice } from '@/lib/new-tab-seed';
+import { newTabOpening, type AddTabChoice } from '@/lib/new-tab-seed';
 import { newTextDocumentTab, TEXT_DOCUMENT_TAB_NAME } from '@/lib/text-document/text-document-tab';
 import { noteTextDocumentMade } from '@/lib/text-document/text-document-made';
 import { addPdfTabFromChooser } from '@/lib/pdf-document/pdf-tab-from-file';

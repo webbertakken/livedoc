@@ -3,8 +3,7 @@
 // others go straight after it, in order, each with that tab's look and the template's canvas overrides.
 // Pure, so the placement rule is testable without the hook.
 
-import type { Tab } from '@livedoc/document';
-import { newTabSeed } from '@/lib/new-tab-seed';
+import { insertTabsAfter, newTabSeed, type Tab } from '@livedoc/document';
 
 type TemplateTabContent = {
   id: string;
@@ -32,14 +31,6 @@ export function templateFollowerTabs(
     ...(ownCanvas ?? overrides),
     ...fields,
   }));
-}
-
-// `tabs` with `followers` inserted straight after the tab `afterId` (at the end if it is gone).
-export function insertTabsAfter(tabs: readonly Tab[], afterId: string, followers: Tab[]): Tab[] {
-  if (followers.length === 0) return [...tabs];
-  const at = tabs.findIndex((t) => t.id === afterId);
-  if (at < 0) return [...tabs, ...followers];
-  return [...tabs.slice(0, at + 1), ...followers, ...tabs.slice(at + 1)];
 }
 
 // `tabs` with the template landed on the tab `tabId` and its later tabs after it. The scaffold

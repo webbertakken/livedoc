@@ -2,10 +2,9 @@
 // view an element of the dashboard itself, drawn in the slot; a new board a tab of its own, made as Start Planning
 // makes a Board tab, which the slot then shows. A new spreadsheet is made and linked elsewhere
 // (usePlanSpreadsheetStarts). Pure, so the hook (usePlanTabActions) only commits.
-import { createShape, type Element, type Tab } from '@livedoc/document';
+import { createShape, newTabSeed, type Element, type Tab } from '@livedoc/document';
 import { isPlanViewId, planViewSize } from '@livedoc/items';
 import { planBoardPlacement } from '@/lib/plan-board-placement';
-import { newTabSeed } from '@/lib/new-tab-seed';
 import type { DashboardItem } from './dashboard-drop';
 
 // Every board of `elements` drawing its cards Detailed (no card size kept): a Board tab's board fills the screen.

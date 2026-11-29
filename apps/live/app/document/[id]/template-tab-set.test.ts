@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Tab } from '@livedoc/document';
-import { insertTabsAfter, landTemplateOnTab, templateFollowerTabs } from './template-tab-set';
+import { landTemplateOnTab, templateFollowerTabs } from './template-tab-set';
 
 // docs/specs/026-plan/plan-templates.md "How a template with tabs is made": Quick Start lands the first
 // template tab on its tab and adds the others straight after it, with its look.
@@ -64,25 +64,6 @@ describe('templateFollowerTabs', () => {
       opensIn: 'plan',
     });
     expect(follower).not.toHaveProperty('layers');
-  });
-});
-
-describe('insertTabsAfter', () => {
-  const tabs = [tab('a'), tab('b'), tab('c')];
-
-  it('puts the followers straight after the tab, in order', () => {
-    expect(insertTabsAfter(tabs, 'b', [tab('x'), tab('y')]).map((t) => t.id)).toEqual([
-      'a',
-      'b',
-      'x',
-      'y',
-      'c',
-    ]);
-  });
-
-  it('appends them when the tab is gone, and changes nothing with none', () => {
-    expect(insertTabsAfter(tabs, 'z', [tab('x')]).map((t) => t.id)).toEqual(['a', 'b', 'c', 'x']);
-    expect(insertTabsAfter(tabs, 'b', [])).toEqual(tabs);
   });
 });
 

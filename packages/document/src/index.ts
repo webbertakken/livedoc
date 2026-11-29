@@ -527,6 +527,8 @@ export * from './title-caption';
 export * from './editor-mode';
 export * from './tab-kind-name';
 export * from './tab-opening';
+export * from './tab-followers';
+export * from './spreadsheet-link';
 export * from './tab-stats';
 export * from './page';
 export * from './wireframe-device';
