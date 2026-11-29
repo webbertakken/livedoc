@@ -5,12 +5,24 @@
 import { renderElementsToSvg } from '@livedoc/document';
 import { resolveIconExportArt, resolveStickerArt } from '@livedoc/icons/resolve';
 import { spreadsheetSheetImage } from '@livedoc/plan-art';
-import { AGENT_LOCALE, SheetLimits, Workbook, type GridRange } from '@livedoc/sheets';
+import {
+  AGENT_LOCALE,
+  CARDS_DENIED,
+  SheetLimits,
+  unavailableCards,
+  Workbook,
+  type GridRange,
+  type WorkbookRecord,
+} from '@livedoc/sheets';
 import { readWorkbook } from './db/workbook';
-import { loadEmbeddedImages } from './thumbnail';
+import { loadEmbeddedImages } from './embedded-images';
 import { loadSpreadsheetSheets } from './routes/workbook-sheets-load';
 import type { DocumentRouteContext } from './routes/context';
 import { fillSpreadsheetCards } from './routes/spreadsheet-cards';
+import type { DocumentEnv } from './types';
+
+// How a drawing's card functions get their cards: read for one asker, or none for a picture every reader shares.
+type FillCards = (wb: Workbook, record: WorkbookRecord) => Promise<void>;
 
 // The SVG, or null when the tab is no spreadsheet's sheet tab (drawn as any tab is). `scope` is the one tab a
 // tab-scoped link reaches: the sheets it may not see are left out of the workbook, as the cells view leaves them.
@@ -20,7 +32,32 @@ export async function renderSpreadsheetTabSvg(
   tabId: string,
   opts: { range?: GridRange; scope: string | null },
 ): Promise<string | null> {
-  const { env } = ctx;
+  // Card functions read the cards' document with the asker's own access (plan-links.md "The `CARD` functions").
+  return drawSpreadsheetTab(ctx.env, documentId, tabId, opts, (wb, record) =>
+    fillSpreadsheetCards(wb, ctx, record),
+  );
+}
+
+// A spreadsheet's first sheet as its Explorer snapshot and live image (docs/specs/006-document/document-snapshots.md
+// "Spreadsheets"), or null when the document has no workbook (a Plan Sheet tab, drawn from its elements). The picture
+// is cached once for every reader, so its card functions read no one's cards: they show as denied.
+export function spreadsheetSnapshotSvg(
+  env: DocumentEnv,
+  documentId: string,
+  tabId: string,
+): Promise<string | null> {
+  return drawSpreadsheetTab(env, documentId, tabId, { scope: null }, async (wb) => {
+    if (wb.usesCards()) wb.setCards(unavailableCards(CARDS_DENIED));
+  });
+}
+
+async function drawSpreadsheetTab(
+  env: DocumentEnv,
+  documentId: string,
+  tabId: string,
+  opts: { range?: GridRange; scope: string | null },
+  fillCards: FillCards,
+): Promise<string | null> {
   const workbook = await readWorkbook(env, documentId);
   if (!workbook) return null;
   const sheets = (await loadSpreadsheetSheets(env, documentId)).filter(
@@ -35,8 +72,7 @@ export async function renderSpreadsheetTabSvg(
     iteration: workbook.settings.iterate,
     timeZone: workbook.settings.timeZone,
   });
-  // Card functions read the cards' document with the asker's own access (plan-links.md "The `CARD` functions").
-  await fillSpreadsheetCards(wb, ctx, workbook);
+  await fillCards(wb, workbook);
   const image = spreadsheetSheetImage(
     wb,
     sheet.id,

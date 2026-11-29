@@ -87,6 +87,18 @@ a slide drew in 1.33 ms as a 42 KB whole canvas and draws in 0.14 ms as a
 600-paragraph article drew in 6.5 ms at 528 KB and draws in 5.6 ms at
 9 KB (the article's writing estimate dominates either way).
 
+### Spreadsheets
+
+A first tab that is a **spreadsheet's sheet** snapshots as that sheet drawn from its cells, as a sheet is drawn for an
+image ([Sheet store](../029-sheets/sheet-store.md) "Previews": `spreadsheetSheetImage` from `@livedoc/plan-art`,
+the renderer `render.svg`, the CLI and the MCP previews use): from A1, its charts and pictures over its cells. Its
+cells are written by the sheet store, whose landed writes move `saved_at`, so the snapshot follows them, and it is
+there before anyone opens the spreadsheet: one made from a file, never opened, has its picture at once. One picture
+serves every reader, so its card functions read no one's cards and show `#REF!`; a reader's own render reads them
+with their access ([Plan's links](../029-sheets/plan-links.md)). A Plan Sheet tab (a `sheet` tab in a document
+with no workbook) is drawn from its elements, as any canvas tab is. Until November 2026 a spreadsheet had no
+snapshot at all, and its row showed its icon.
+
 A first tab that is a **PDF document** snapshots as a white page holding the picture a browser sent of its first
 page ([A browser's thumbnail](../035-pdf-documents/live-editing-and-storage.md#a-browsers-thumbnail)): the api
 Worker holds no PDF engine yet. With no picture sent it has no snapshot, and that answer is never kept by the

@@ -91,6 +91,9 @@ Each sheet is a tab of the document, and a document that holds sheets holds only
   agent): the Explorer's **Kind** filter offers **Spreadsheet** ([Explorer filters](../013-workspace/explorer-filters.md)),
   and **Spreadsheets** is a default folder of its own ([Default folders](../013-workspace/default-folders.md)). One
   made before reads as unknown and matches no Kind value.
+- Its thumbnail is its first sheet, drawn by the api from its cells when the Explorer first asks, so one made from
+  a file (dropped on the Explorer, File › Open into a folder) shows its picture before anyone opens it
+  ([Document snapshots](../006-document/document-snapshots.md#spreadsheets)).
 
 ## Sheets in the sheet bar
 
