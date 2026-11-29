@@ -173,6 +173,9 @@ function buildUnsettled(kind: TemplateKind, cx: number, cy: number): Element[] {
     case 'loan-calculator':
     case 'sales-pipeline':
     case 'inventory':
+    case 'threat-register':
+    case 'driver-model':
+    case 'value-stream':
     case 'guest-list':
     case 'grade-book':
     case 'habit-tracker':

@@ -31,7 +31,7 @@ test('Spreadsheet’s pane lists the templates, and a card makes its spreadsheet
   await page.getByRole('menuitem', { name: 'Spreadsheet, blank' }).hover();
   const pane = page.getByRole('group', { name: 'Spreadsheet templates' });
   await expect(pane.getByRole('heading')).toHaveText(['Money', 'Work', 'People and Life']);
-  await expect(pane.getByRole('menuitem')).toHaveCount(12);
+  await expect(pane.getByRole('menuitem')).toHaveCount(15);
   await page.screenshot({
     path: test.info().outputPath('spreadsheet-templates-pane.png'),
     animations: 'disabled',
@@ -54,3 +54,25 @@ test('/new?template= makes a spreadsheet template', async ({ page, pageErrors })
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Untitled Budget Planner');
   expectNoPageErrors(pageErrors);
 });
+
+// The companion sheets as templates of their own: the sheet alone, named as its sheet template, with its chart.
+for (const [template, name] of [
+  ['threat-register', 'Threat Register'],
+  ['driver-model', 'Driver Model'],
+  ['value-stream', 'Value Stream'],
+] as const) {
+  test(`/new?template=${template} makes the ${name} spreadsheet`, async ({ page, pageErrors }) => {
+    test.setTimeout(120_000);
+    await page.goto(`/new?template=${template}`);
+    await page.waitForURL(/\/document\//);
+    await expect(page.locator(READY)).toBeVisible({ timeout: 30_000 });
+    await expect(sheets(page).getByRole('tab')).toHaveText([name]);
+    await expect(page.locator('[data-sheet-chart]')).toHaveCount(1);
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(`Untitled ${name}`);
+    await page.screenshot({
+      path: test.info().outputPath(`spreadsheet-template-${template}.png`),
+      animations: 'disabled',
+    });
+    expectNoPageErrors(pageErrors);
+  });
+}

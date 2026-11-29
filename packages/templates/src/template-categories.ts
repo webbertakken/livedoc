@@ -169,6 +169,9 @@ const TEMPLATE_CATEGORY: Record<Exclude<TemplateKind, BlankKind>, TemplateCatego
   // Spreadsheets: the ready-made sheets that are not about money.
   'contact-list': 'spreadsheets',
   inventory: 'spreadsheets',
+  'threat-register': 'spreadsheets',
+  'driver-model': 'spreadsheets',
+  'value-stream': 'spreadsheets',
   'guest-list': 'spreadsheets',
   'grade-book': 'spreadsheets',
   'habit-tracker': 'spreadsheets',
@@ -348,6 +351,10 @@ export const TEMPLATE_ALSO_IN: Readonly<
   // A value proposition is product design; a PR/FAQ is a document to share.
   'value-proposition-canvas': ['design'],
   'working-backwards': ['presentations'],
+  // A companion sheet on its own shows beside its drawing (docs/specs/029-sheets/templates.md D525).
+  'threat-register': ['technical'],
+  'driver-model': ['strategy'],
+  'value-stream': ['technical'],
 };
 
 /** A template's primary category; null for the blanks, which are in none. */

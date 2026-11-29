@@ -24,7 +24,7 @@ let seed = 1;
 const rand = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
 
 describe('template starts', () => {
-  it('names the fifteen designed starts and the blank one, and nothing else', () => {
+  it('names the eighteen designed starts and the blank one, and nothing else', () => {
     expect(TEMPLATE_STARTS).toEqual([
       'budget-planner',
       'timesheet',
@@ -35,6 +35,9 @@ describe('template starts', () => {
       'loan-calculator',
       'sales-pipeline',
       'inventory',
+      'threat-register',
+      'driver-model',
+      'value-stream',
       'guest-list',
       'grade-book',
       'habit-tracker',

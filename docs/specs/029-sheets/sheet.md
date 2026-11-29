@@ -148,8 +148,10 @@ rule under it, gridlines off), **Plain** (no fills, colours or borders; bold and
 
 - Threat Register, Driver Model and Value Stream are also the sheets of the **companion spreadsheets** of the
   Threat model, Metric tree and Value stream map templates
-  ([Plan templates](../026-plan/plan-templates.md#how-a-template-with-tabs-is-made)): their example rows are the very threats, inputs and steps those diagrams draw, so the drawing and the sheet agree
-  when a template is made (a test pins it); after that each is edited on its own.
+  ([Plan templates](../026-plan/plan-templates.md#how-a-template-with-tabs-is-made)): their example rows are the very
+  threats, inputs and steps those diagrams draw, so the drawing and the sheet agree when a template is made (a test
+  pins it); after that each is edited on its own. Each is a spreadsheet template of its own too
+  ([Spreadsheet templates](templates.md#the-templates)).
 - Dates are reckoned from the moment it is made (the Tracker's start and due dates, the Timesheet's Monday to
   Friday, Contacts' last contacted, the Invoice's issue date). The example figures are chosen so every total, count
   and chart is non-trivial; the package's tests pin each one.

@@ -219,6 +219,9 @@ const OWN_KEYWORDS: Readonly<Record<TemplateKind, readonly string[]>> = {
   // Spreadsheets.
   'contact-list': ['contacts', 'leads', 'directory'],
   inventory: ['stock control', 'stocktake', 'catalogue'],
+  'threat-register': ['threat modelling', 'security review', 'risk register'],
+  'driver-model': ['input metrics', 'sensitivity', 'what-if analysis'],
+  'value-stream': ['process time', 'wait time', 'kaizen'],
   'guest-list': ['guests', 'rsvp list', 'invite list'],
   'grade-book': ['grades', 'report card', 'exam'],
   'habit-tracker': ['habits', 'self improvement', 'fitness'],

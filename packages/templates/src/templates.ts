@@ -273,6 +273,11 @@ export type TemplateKind =
   | 'guest-list'
   | 'grade-book'
   | 'habit-tracker'
+  // The three companion sheets as spreadsheet templates of their own (docs/specs/029-sheets/templates.md "The
+  // templates"): the sheet alone, with no drawing.
+  | 'threat-register'
+  | 'driver-model'
+  | 'value-stream'
   // Form templates (docs/specs/030-forms/forms.md "Starting a form"): one a form starter (form-templates.ts).
   | FormTemplateKind;
 
@@ -589,6 +594,27 @@ export const TEMPLATES: TemplateDescriptor[] = [
     title: 'Inventory',
     description:
       'A spreadsheet filling the tab: stock on hand, its value, what is due a reorder, and a chart by item.',
+    extra: true,
+  },
+  {
+    kind: 'threat-register',
+    title: 'Threat Register',
+    description:
+      'A spreadsheet filling the tab: threats by STRIDE, each scored, rated and tracked to mitigated, with a chart.',
+    extra: true,
+  },
+  {
+    kind: 'driver-model',
+    title: 'Driver Model',
+    description:
+      'A spreadsheet filling the tab: a north-star metric worked out from its inputs, with what-ifs to try and a chart.',
+    extra: true,
+  },
+  {
+    kind: 'value-stream',
+    title: 'Value Stream',
+    description:
+      'A spreadsheet filling the tab: each step’s waits and process time, the lead time and flow efficiency, charted.',
     extra: true,
   },
   {
