@@ -39,7 +39,7 @@ defaults of one id anywhere under this folder.
 - ./performance.md - when measuring or budgeting a spreadsheet's load, typing, scrolling, recalculation, memory or bundle
 - ./imports.md - when working on IMPORTDATA, IMPORTFEED, IMPORTHTML or IMPORTXML: fetching, Allow Access, the api's guards
 - ./formulas.md - when working on the formula language: values, references, operators, arrays, the function catalogue, other workbooks, the oracle, recalculation
-- ./sheet-store.md - when working on the sheet store: what is stored, writes, rows and columns by id, access, live sync, undo, offline documents, copies, agents, limits
+- ./sheet-store.md - when working on the sheet store: what is stored, writes, rows and columns by id, access, live sync, undo, a spreadsheet's history (versions, edit history, restore), offline documents, copies, agents, limits
 - ./data-validation.md - when working on validation rules: dropdowns, checkboxes, number, date and text rules, where values are checked, the rule editor
 - ./conditional-formatting.md - when working on format rules: conditions and styles, colour scales, which rule draws a cell, the Conditional Formatting popover
 

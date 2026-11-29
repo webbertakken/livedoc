@@ -33,8 +33,8 @@ you or are assigned to you once mentions are kept.
 
 ## Version history
 
-A full-window mode of the shell, built once and generic over kinds, the text document first; plan 0020's spreadsheet
-plugs its own rendering in later. The shell owns:
+A full-window mode of the shell, built once and generic over kinds, the text document first, a spreadsheet's
+([Review](../029-sheets/review.md#version-history)) plugging in its own rendering. The shell owns:
 
 - **The frame**: the title row replaced by **Back** (the arrow at the top left), the version's name or time, and the
   kind's own actions; the content read-only at the chosen version; the menus, toolbar and comments gone.
@@ -52,7 +52,8 @@ Built once (`components/office/review/OfficeVersionHistory.tsx`, its rows and me
 `lib/office/office-version-list.ts`). The kind supplies the versions (list, read, name, restore, copy), the rendering
 of a version and of its changes;
 a text document's are in [Review](../034-text-documents/review.md#version-history) and
-[Live editing and storage](../034-text-documents/live-editing-and-storage.md#versions); a PDF document's version is
+[Live editing and storage](../034-text-documents/live-editing-and-storage.md#versions); a spreadsheet's in [Review](../029-sheets/review.md#version-history) and
+[Sheet store](../029-sheets/sheet-store.md#history); a PDF document's version is
 a stored file and a point in its live changes ([Saving](../035-pdf-documents/saving.md#previous-versions-and-version-history)).
 
 ## The editing mode switch

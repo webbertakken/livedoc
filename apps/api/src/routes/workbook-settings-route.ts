@@ -1,6 +1,7 @@
 // PUT /api/documents/<id>/workbook/settings: a spreadsheet's settings saved whole, as File › Settings' Save Settings
 // writes them (docs/specs/029-sheets/sheet-store.md "Changing the workbook", settings.md). Editors only, never on a
 // tab-scoped link; sent live as a `workbook` op. Answered inside the document's room.
+import { writer } from './item-route-kit';
 import type { WorkbookRoomOp, WorkbookSettingsResponse } from '@livedoc/api-schema';
 import { WorkbookRecord, type WorkbookSettings } from '@livedoc/sheets';
 import { readWorkbook, saveWorkbookSettings } from '../db/workbook';
@@ -38,7 +39,13 @@ export async function saveSettings(
   if (!record) return workbookRefused('workbook_not_found', 404);
   const settings = readSettingsBody(await readBody(ctx));
   if (!settings) return workbookRefused('settings_invalid', 400);
-  const rev = await saveWorkbookSettings(ctx.env, documentId, settings, Date.now());
+  const rev = await saveWorkbookSettings(
+    ctx.env,
+    documentId,
+    settings,
+    Date.now(),
+    await writer(ctx, caller.owner),
+  );
   if (rev === null) return workbookRefused('workbook_not_found', 404);
   const workbook: WorkbookRecord = { ...record, settings };
   const op: WorkbookRoomOp = { kind: 'workbook', workbook, rev };

@@ -7,6 +7,7 @@
 //   DELETE /api/documents/<id>/workbook/sheets/<sheetId>          its tab removed, its sheet kept for Undo; never the
 //                                                                 last visible sheet
 // Editors only, never on a tab-scoped link. Answered inside the document's room.
+import { stampedBatch } from '../sheet-history/stamp';
 import { protectedRefusal, protectionCallerOf, sheetDeleteRefusal } from './sheet-protection';
 import type {
   SheetWriteResponse,
@@ -138,19 +139,21 @@ async function addSheet(ctx: DocumentRouteContext, documentId: string): Promise<
     if (grid) return grid;
     const tab: Tab = { id: tabId, name, kind: 'sheet', elements: [] };
     // The tab first: the copy is referenced as it lands, so it never waits to expire.
-    await ctx.env.DOCUMENT_DB.batch([
-      tabOrderOpenStatement(ctx.env, documentId, orderIndex),
-      ...tabWriteStatements(ctx.env, documentId, tab, orderIndex, { advance: true }, now),
-      ...copySheetStatements(
-        ctx.env,
-        documentId,
-        source.id,
-        { id, tabId, title: name, by },
-        now,
-        true,
-        copiedTables(source.layout, live),
-      ),
-    ]);
+    await ctx.env.DOCUMENT_DB.batch(
+      stampedBatch(ctx.env, documentId, by, now, [
+        tabOrderOpenStatement(ctx.env, documentId, orderIndex),
+        ...tabWriteStatements(ctx.env, documentId, tab, orderIndex, { advance: true }, now),
+        ...copySheetStatements(
+          ctx.env,
+          documentId,
+          source.id,
+          { id, tabId, title: name, by },
+          now,
+          true,
+          copiedTables(source.layout, live),
+        ),
+      ]),
+    );
     return added(ctx, documentId, tab, id, orderIndex, started, 'copied');
   }
   const sheet: SheetJson = {
@@ -175,11 +178,13 @@ async function addSheet(ctx: DocumentRouteContext, documentId: string): Promise<
   const grid = await newGridProblem(ctx, documentId, sheet.id, sheet.layout);
   if (grid) return grid;
   const tab: Tab = { id: tabId, name, kind: 'sheet', elements: [] };
-  await ctx.env.DOCUMENT_DB.batch([
-    tabOrderOpenStatement(ctx.env, documentId, orderIndex),
-    ...tabWriteStatements(ctx.env, documentId, tab, orderIndex, { advance: true }, now),
-    ...insertSheetStatements(ctx.env, documentId, sheet, now),
-  ]);
+  await ctx.env.DOCUMENT_DB.batch(
+    stampedBatch(ctx.env, documentId, by, now, [
+      tabOrderOpenStatement(ctx.env, documentId, orderIndex),
+      ...tabWriteStatements(ctx.env, documentId, tab, orderIndex, { advance: true }, now),
+      ...insertSheetStatements(ctx.env, documentId, sheet, now),
+    ]),
+  );
   return added(ctx, documentId, tab, sheet.id, orderIndex, started, add.seed ? 'carried' : 'made');
 }
 

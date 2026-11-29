@@ -50,6 +50,9 @@ import { tabLookProblem } from './workbook-shown-sheets';
 import { capsProblem, deletes, gridProblem, titleProblem } from './sheet-write-checks';
 import { readBody, type DocumentRouteContext } from './context';
 import { writer } from './item-route-kit';
+import { historyStamp, versionTakenIn } from '../sheet-history/stamp';
+import { historyCutStatements, maintainSheetHistory } from '../sheet-history/trim';
+import { deletionTooLarge } from '../sheet-history/too-large';
 import {
   SHEET_WRITE_RETRIES,
   relaySheet,
@@ -91,7 +94,7 @@ export async function shrinkReaders(
 ): Promise<void> {
   // A spreadsheet's named functions read any of its sheets (formulas.md "Named functions").
   if (scope === undefined)
-    await shrinkFunctionsReading(ctx, documentId, head.id, head.layout, changes);
+    await shrinkFunctionsReading(ctx, documentId, head.id, head.layout, changes, by);
   const heads = await listSheetHeads(ctx.env, documentId, scope);
   await Promise.all(
     heads
@@ -259,7 +262,16 @@ export async function storeSheetWrite(
     const now = Date.now();
     const nextRev = head.rev + 1;
     const nonce = crypto.randomUUID();
+    // The history's current write (docs/specs/029-sheets/sheet-store.md "History"): first and last in the batch.
+    const stamp = historyStamp(ctx.env, documentId, by, now);
+    // A deletion too large to keep cuts the history before it (D548).
+    const cut =
+      spreadsheet && (await deletionTooLarge(ctx.env, documentId, head, write))
+        ? historyCutStatements(ctx.env, documentId, now)
+        : null;
     const statements = [
+      ...(cut?.before ?? []),
+      ...stamp.start,
       headWriteStatement(ctx.env, documentId, sheetId, head.rev, nonce, now, by, {
         ...(applied.kind === 'layout' && landed.sheet.layout !== head.layout
           ? { layout: landed.sheet.layout }
@@ -297,12 +309,16 @@ export async function storeSheetWrite(
           { documentId, sheetId, nonce },
         ),
       );
+    statements.push(...(cut?.after ?? []), ...stamp.end);
     const results = await ctx.env.DOCUMENT_DB.batch(statements);
-    const raised = (results[0]?.results ?? []) as { rev: number }[];
+    const raised = (results[(cut?.before.length ?? 0) + stamp.start.length]?.results ?? []) as {
+      rev: number;
+    }[];
     if (raised.length === 0) {
       console.info('[sheets] sheets.write.retry', { attempt });
       continue;
     }
+    if (versionTakenIn(results)) ctx.waitUntil?.(maintainSheetHistory(ctx.env, documentId, now));
     const keys = cells.map((ch) => cellKey(ch.r, ch.c));
     const answer: SheetWriteResponse = {
       applied,

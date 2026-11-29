@@ -2,6 +2,8 @@
 // writes them (docs/specs/029-sheets/sheet-store.md "Changing the workbook", data-tools.md "Named ranges and named
 // functions"). Editors only, never on a tab-scoped link; sent live as a `workbook` op. Each function is checked by the
 // rules the panel checks; a definition is parsed, never run. Answered inside the document's room.
+import { writer } from './item-route-kit';
+import type { SheetPerson } from '@livedoc/sheets';
 import type { WorkbookRoomOp, WorkbookSettingsResponse } from '@livedoc/api-schema';
 import {
   NAMED_FUNCTIONS_MAX,
@@ -31,8 +33,9 @@ async function storeFunctions(
   ctx: DocumentRouteContext,
   documentId: string,
   functions: readonly NamedFunction[],
+  by: SheetPerson,
 ): Promise<WorkbookSettingsResponse | null> {
-  const saved = await saveWorkbookFunctions(ctx.env, documentId, functions, Date.now());
+  const saved = await saveWorkbookFunctions(ctx.env, documentId, functions, Date.now(), by);
   if (!saved) return null;
   const op: WorkbookRoomOp = { kind: 'workbook', workbook: saved.workbook, rev: saved.rev };
   ctx.waitUntil?.(relayWorkbook(ctx.env, documentId, op));
@@ -49,11 +52,12 @@ export async function shrinkFunctionsReading(
   targetId: string,
   before: SheetLayout,
   changes: readonly LayoutChange[],
+  by: SheetPerson,
 ): Promise<void> {
   const functions = (await readWorkbook(ctx.env, documentId))?.functions;
   const next = functions && shrinkNamedFunctions(targetId, before, changes, functions);
   if (!next) return;
-  const saved = await storeFunctions(ctx, documentId, next);
+  const saved = await storeFunctions(ctx, documentId, next, by);
   if (saved)
     console.info(`[workbook] named functions shrunk document=${documentId} rev=${saved.rev}`);
   else console.warn(`[workbook] named functions not shrunk document=${documentId}`);
@@ -70,7 +74,7 @@ export async function saveFunctions(
   const functions = readFunctionsBody(await readBody(ctx));
   if (functions === 'full') return workbookRefused('functions_full', 413);
   if (!functions) return workbookRefused('functions_invalid', 400);
-  const saved = await storeFunctions(ctx, documentId, functions);
+  const saved = await storeFunctions(ctx, documentId, functions, await writer(ctx, caller.owner));
   if (!saved) return workbookRefused('workbook_not_found', 404);
   console.info(
     `[workbook] named functions saved document=${documentId} rev=${saved.rev} count=${functions.length}`,
