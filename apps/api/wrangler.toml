@@ -28,6 +28,9 @@ globs = ["**/*.ttf", "**/*.otf"]
 # (docs/specs/017-telemetry/telemetry.md): "true" turns it on; anything else,
 # or absent, keeps it fully off.
 [vars]
+# DO NOT MERGE: this branch's preview only, to rehearse the Sheets migration's run and way back (docs/specs/029-sheets/
+# migration.md "Where it runs"). Previews do not apply the hosted profile, so the switch is set here.
+SHEETS_MIGRATION = "off"
 
 # Origin allow-list for POST /api/ai (docs/specs/007-editor/ai-assistance.md). Stated HERE, not in the
 # Cloudflare dashboard: a dashboard-only value is invisible to code review, so
