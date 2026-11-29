@@ -167,9 +167,6 @@ export function textDocumentMenus(
           status: 'built',
         }),
       ]),
-      item('make-available-offline', 'Make available offline', 'edit', {
-        keywords: ['this browser'],
-      }),
       SEPARATOR,
       item('details', 'Details', 'view', BUILT),
       item('security-limitations', 'Security limitations', 'view', BUILT),

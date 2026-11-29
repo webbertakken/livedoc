@@ -193,7 +193,11 @@ changes ([Text and paragraphs](text-and-paragraphs.md#update-to-match)).
     lacks: `[text-document] merge-offline` (updates, bytes). Either way the edits merge by character, nothing lost.
   - A browser without IndexedDB, or one that refuses the write, edits as before and logs
     `[text-document] local-copy-failed`; the room still catches up on reconnect while the page stays open.
-- File > Make available offline is LiveDoc's This Browser and offline open.
+- **Make available offline is left out** (director, 2026-11-29): Google's keeps a copy that opens with no connection,
+  which needs a service worker LiveDoc has not got ([Load recovery](../007-editor/load-recovery.md#out-of-scope)). Take
+  Offline is never its stand-in: it deletes the server copy, the opposite of Google's. File has no such item; a cloud
+  document still keeps going through a dropped connection ([the local copy](#the-local-copy)), and This Browser holds a
+  document wholly here. It is a candidate for its own plan ([Later](../005-project-roadmap/prototype-scope.md#later)).
 
 ## Branches
 
