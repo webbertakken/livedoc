@@ -11,7 +11,7 @@ import {
   formTemplateStarter,
   isFormTemplateKind,
   isPlanTemplateKind,
-  isSpreadsheetPlanTemplate,
+  isSpreadsheetTemplateKind,
   type TemplateKind,
 } from '@livedoc/templates';
 import { debugLog } from '@/lib/debug-log';
@@ -47,7 +47,7 @@ export async function newDocumentContent(input: {
   const { templateKind, themeId, tabId, via, templateChosen = true } = input;
   // A spreadsheet template makes a spreadsheet (docs/specs/029-sheets/templates.md "What one makes"); the engine that
   // fills it loads only for one.
-  if (templateKind && isPlanTemplateKind(templateKind) && isSpreadsheetPlanTemplate(templateKind)) {
+  if (isSpreadsheetTemplateKind(templateKind)) {
     // Blank Spreadsheet makes the blank one, as `?kind=spreadsheet` does.
     if (templateKind === 'blank-spreadsheet')
       return (await import('@/lib/spreadsheet/spreadsheet-document')).spreadsheetDocumentContent(

@@ -7,11 +7,7 @@ import {
   TEMPLATE_START_SHEETS,
   type SheetTemplateId,
 } from '@livedoc/sheets';
-import {
-  isPlanTemplateKind,
-  isSpreadsheetPlanTemplate,
-  type TemplateKind,
-} from '@livedoc/templates';
+import { isSpreadsheetTemplateKind, type TemplateKind } from '@livedoc/templates';
 import type { NewDocumentContent } from '@/lib/new-document-content';
 import { newSheetTab, workbookMadeHere } from './spreadsheet-document';
 
@@ -20,8 +16,7 @@ import { newSheetTab, workbookMadeHere } from './spreadsheet-document';
  * Diagram template with a companion sheet (its start names a sheet template too, but it makes a drawing).
  */
 export function sheetTemplateOfKind(kind: TemplateKind): SheetTemplateId | undefined {
-  const spreadsheet = isPlanTemplateKind(kind) && isSpreadsheetPlanTemplate(kind);
-  return spreadsheet && Object.hasOwn(TEMPLATE_START_SHEETS, kind)
+  return isSpreadsheetTemplateKind(kind) && Object.hasOwn(TEMPLATE_START_SHEETS, kind)
     ? TEMPLATE_START_SHEETS[kind as keyof typeof TEMPLATE_START_SHEETS]
     : undefined;
 }
