@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi, beforeEach, afterEach } from 'vitest';
 import type { Env } from '../types';
 import { askRoom, DOCUMENT_ID_HEADER, documentRoom } from './document-client';
 
@@ -105,6 +105,75 @@ describe('askRoom', () => {
   it("answers the room's response", async () => {
     const res = await askRoom(new Request('https://api/x'), async () => new Response('ok'));
     expect(await res.text()).toBe('ok');
+  });
+
+  // docs/specs/015-api/api.md "A read asks once more" and document-storage.md D16.
+  describe('a failure the room marks retryable', () => {
+    const retryable = (marks: Record<string, boolean> = {}) =>
+      Object.assign(new Error('internal error; reference = x'), { retryable: true, ...marks });
+    const noWait = async () => {};
+    let lines: string[];
+    beforeEach(() => {
+      lines = [];
+      const keep = (line: unknown) => void lines.push(String(line));
+      vi.spyOn(console, 'warn').mockImplementation(keep);
+      vi.spyOn(console, 'error').mockImplementation(keep);
+    });
+    afterEach(() => vi.restoreAllMocks());
+
+    it.each(['GET', 'HEAD'])('asks a %s once more, through a fresh call', async (method) => {
+      const call = vi
+        .fn<() => Promise<Response>>()
+        .mockRejectedValueOnce(retryable())
+        .mockResolvedValueOnce(new Response('ok'));
+      const res = await askRoom(
+        new Request('https://api/api/documents/d1', { method }),
+        call,
+        noWait,
+      );
+      expect(res.status).toBe(200);
+      expect(call).toHaveBeenCalledTimes(2);
+      expect(lines).toEqual([
+        '[safe-read-retry] kind=room retryable=true overloaded=false retried=true outcome=ok',
+      ]);
+    });
+
+    it('never asks a write again, and logs its marks with the 503', async () => {
+      const call = vi.fn<() => Promise<Response>>().mockRejectedValue(retryable());
+      const res = await askRoom(
+        new Request('https://api/api/documents/d1', { method: 'PUT' }),
+        call,
+        noWait,
+      );
+      expect(res.status).toBe(503);
+      expect(res.headers.get('Retry-After')).toBe('5');
+      expect(call).toHaveBeenCalledOnce();
+      expect(lines).toEqual([
+        '[room-route] failed id=d1 path=/api/documents/d1 error=Error retryable=true overloaded=false',
+      ]);
+    });
+
+    it('never asks an overloaded room again', async () => {
+      const call = vi
+        .fn<() => Promise<Response>>()
+        .mockRejectedValue(retryable({ overloaded: true }));
+      const res = await askRoom(new Request('https://api/api/documents/d1'), call, noWait);
+      expect(res.status).toBe(503);
+      expect(call).toHaveBeenCalledOnce();
+      expect(lines).toEqual([
+        '[room-route] failed id=d1 path=/api/documents/d1 error=Error retryable=true overloaded=true',
+      ]);
+    });
+
+    it('answers 503 when the second ask fails too', async () => {
+      const call = vi.fn<() => Promise<Response>>().mockRejectedValue(retryable());
+      const res = await askRoom(new Request('https://api/api/documents/d1'), call, noWait);
+      expect(res.status).toBe(503);
+      expect(call).toHaveBeenCalledTimes(2);
+      expect(lines[0]).toBe(
+        '[safe-read-retry] kind=room retryable=true overloaded=false retried=true outcome=failed',
+      );
+    });
   });
 
   it('answers 503 room_unavailable when the call throws', async () => {

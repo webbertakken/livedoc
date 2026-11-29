@@ -22,6 +22,7 @@ import type { MoveOutcome } from './content-move';
 import type { DocumentCopy, DocumentOutline } from './document-content';
 import type { CreateOutcome, DocumentSeed } from './document-create';
 import { roomUnavailable, type RouteIdentity } from './document-route';
+import { askOnceMore, roomFailureMarks } from '../safe-read-retry';
 import type { DocumentRoomRpc } from './document-rpc';
 import type { SheetMigrationDry } from '../sheets-migration/sheet-migration-dry';
 import type { ShareAnswer, ShareMessage, SharedTabCopy } from './tab-shares';
@@ -118,10 +119,17 @@ export function documentRoom(
   };
 }
 
-// A worker request answered by a room: the room's answer, or 503 `room_unavailable` when the call throws (D16).
-export async function askRoom(request: Request, call: () => Promise<Response>): Promise<Response> {
+// A worker request answered by a room: the room's answer, or 503 `room_unavailable` when the call throws (D16). A
+// GET or HEAD whose failure the Durable Object marks retryable asks once more first (api.md "A read asks once more");
+// `call` makes a fresh stub each time, as a failed one may stay broken.
+export async function askRoom(
+  request: Request,
+  call: () => Promise<Response>,
+  wait?: () => Promise<void>,
+): Promise<Response> {
+  const read = request.method === 'GET' || request.method === 'HEAD';
   try {
-    return await call();
+    return read ? await askOnceMore('room', call, roomFailureMarks, wait) : await call();
   } catch (error) {
     return roomUnavailable(request, error);
   }

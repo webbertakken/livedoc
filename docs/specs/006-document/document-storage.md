@@ -234,4 +234,7 @@ The code cites each by its id.
   `SQLITE_ROW_HEADROOM_BYTES`; `MAX_TAB_BYTES` unchanged (default).
 - **D15** How a worker call to a content module is prevented: Content modules take `DocumentEnv`; the worker's `Env` has
   no `DOCUMENT_DB`, so it does not compile (default).
-- **D16** What a request answers when its room fails: 503 `room_unavailable`, logged with the path (default).
+- **D16** What a request answers when its room fails: 503 `room_unavailable` with `Retry-After`, logged
+  `[room-route] failed` with the path and the error's `retryable` and `overloaded` marks (default). A `GET` or `HEAD`
+  whose error is marked `retryable` and not `overloaded` asks once more first, through a fresh stub
+  ([api: When a request fails](../015-api/api.md#when-a-request-fails), "A read asks once more").

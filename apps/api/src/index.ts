@@ -49,6 +49,7 @@ import { LegacyDocumentRoom } from './document-room/legacy-document-room';
 import { WorkerIssuesLedger } from './worker-issues/ledger';
 import { CORS_HEADERS, forbidden, json, notFound, payloadTooLarge, rateLimited } from './responses';
 import { failedRequestResponse } from './request-failure';
+import { withReadRetry } from './safe-read-retry';
 import { deleteOldDocumentOpens } from './db/document-opens';
 import { clientIp, clientNetwork, clientRateKey } from './client-ip';
 import { MAX_BODY_BYTES, MAX_IMAGE_BYTES } from './limits';
@@ -512,7 +513,9 @@ const worker = {
     if (apiIsolate.take()) timing.add('api-cold', 0);
     let response: Response;
     try {
-      response = await timing.measure('api', () => routeApiRequest(request, env, executionCtx));
+      // D1 reads ask once more on its transient errors (api.md "A read asks once more").
+      const reading = withReadRetry(env);
+      response = await timing.measure('api', () => routeApiRequest(request, reading, executionCtx));
     } catch (err) {
       response = failedRequestResponse(err, request, env, executionCtx);
     }

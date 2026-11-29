@@ -93,7 +93,7 @@ describe('the document route', () => {
     expect(res.headers.get('Retry-After')).toBe('5');
     expect(await res.json()).toMatchObject({ error: 'room_unavailable' });
     expect(error).toHaveBeenCalledWith(
-      '[room-route] failed id=D path=/api/documents/D/tabs/t1 error=Error',
+      '[room-route] failed id=D path=/api/documents/D/tabs/t1 error=Error retryable=false overloaded=false',
       expect.any(Error),
     );
   });
