@@ -3,9 +3,8 @@ import type { EditorMode, Tab } from '@livedoc/document';
 import type { ItemCreate } from '@livedoc/items';
 import { track, titleCaseType } from '@/lib/telemetry';
 import { getTheme, recolourElementsForTheme } from '@/lib/themes';
-import { isSpreadsheetTemplateKind, type TemplateKind } from '@livedoc/templates';
+import type { TemplateKind } from '@livedoc/templates';
 import type { SheetTemplateId } from '@livedoc/sheets';
-import { sheetTemplateOfKind } from '@/lib/spreadsheet/spreadsheet-template-kind';
 import type { StarterId } from '@livedoc/forms';
 import type { Participant } from '@/lib/identity';
 import { landTemplateOnTab, templateFollowerTabs } from './template-tab-set';
@@ -113,6 +112,8 @@ export function useTemplateFlow(opts: {
       formTemplateStarter,
       isFormTemplateKind,
       isPlanTemplateKind,
+      isSpreadsheetTemplateKind,
+      sheetTemplateOfKind,
       withBlankPageThemed,
       templateTabName,
     } = await import('@/lib/template-builders');
