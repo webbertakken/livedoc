@@ -83,7 +83,7 @@ export function versionChanges(read: SheetVersionReadDto): Map<string, Map<strin
   const out = new Map<string, Map<string, string>>();
   for (const { sheetId, r, c, editor } of read.changes) {
     let cells = out.get(sheetId);
-    if (!cells) out.set(sheetId, (cells = new Map()));
+    if (!cells) out.set(sheetId, (cells = new Map<string, string>()));
     cells.set(
       cellKey(r, c),
       editor.color && COLOUR.test(editor.color) ? editor.color : VERSION_NO_COLOUR,

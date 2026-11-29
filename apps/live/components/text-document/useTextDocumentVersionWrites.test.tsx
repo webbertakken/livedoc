@@ -7,13 +7,12 @@ import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-libra
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { CURRENT_VERSION } from '@/lib/office/office-version-list';
 import { ApiError } from '@/lib/api/core';
+import { NAME_CURRENT_VERSION, useTextDocumentVersionWrites } from './useTextDocumentVersionWrites';
 import {
-  NAME_CURRENT_VERSION,
   NAMED_VERSIONS_FULL,
-  useTextDocumentVersionWrites,
+  RESTORE_VERSION_TEXT,
   VERSION_FAILED,
-} from './useTextDocumentVersionWrites';
-import { RESTORE_VERSION_TEXT } from '@/lib/office/office-version-list';
+} from '@/lib/office/office-version-list';
 import { VERSION_COPY_FAILED } from '@/lib/text-document/text-document-version-copy';
 
 const api = vi.hoisted(() => ({

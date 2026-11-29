@@ -188,8 +188,10 @@ function fileMenu(format: WorkbookFormat): OfficeMenu {
     item('move-to-bin', 'Move to Bin', 'edit', { keywords: ['delete', 'trash'] }),
     SEPARATOR,
     submenu('version-history', 'Version History', [
-      item('name-current-version', 'Name Current Version', 'edit'),
-      item('see-version-history', 'See Version History', 'edit'),
+      built('name-current-version', 'Name Current Version', 'edit'),
+      built('see-version-history', 'See Version History', 'edit', {
+        shortcut: 'open-revision-history',
+      }),
     ]),
     item('make-available-offline', 'Make Available Offline', 'edit', {
       keywords: ['this browser'],

@@ -89,12 +89,16 @@ export function apiReadCellHistory(
   );
 }
 
-/** The named sheets whole, as stored now, and the workbook's record (null when none were named): what a version is
- *  laid over. */
+/** The named sheets (or `all` the workbook's, in tab order) whole, as stored now, and the workbook's record (null
+ *  when none were named): what a version is laid over. */
 export async function apiReadVersionBase(
   scope: WorkbookScope,
-  ids: readonly string[],
+  ids: readonly string[] | 'all',
 ): Promise<{ sheets: SheetJson[]; workbook: WorkbookRecord | null }> {
+  if (ids === 'all') {
+    const read = await call<SheetsResponse>(scope, `${documentUrl(scope)}/sheets`, 'sheets');
+    return { sheets: read.sheets, workbook: read.workbook ?? null };
+  }
   const sheets: SheetJson[] = [];
   let workbook: WorkbookRecord | null = null;
   for (let i = 0; i < ids.length; i += SHEETS_A_READ) {

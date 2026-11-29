@@ -12,9 +12,9 @@ import {
   NO_CHANGES_SHOWN,
   SEE_VERSION_HISTORY,
   useTextDocumentVersionHistory,
-  VERSION_FAILED,
   VERSION_HISTORY_LOCAL_HINT,
 } from './useTextDocumentVersionHistory';
+import { VERSION_FAILED } from '@/lib/office/office-version-list';
 
 const api = vi.hoisted(() => ({
   list: vi.fn(),

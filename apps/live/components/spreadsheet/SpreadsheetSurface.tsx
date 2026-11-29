@@ -176,6 +176,8 @@ export function SpreadsheetSurface({
             keyScope={root}
             onWorkbook={onWorkbook}
             pushUndo={(step) => bridge?.pushUndo(step)}
+            // The bridge says This Browser as its imports' access (useEditorState).
+            local={bridge?.importAccess === 'offline'}
           />
         </div>
         <LinkDocumentsContext.Provider value={documents ?? NO_DOCUMENTS}>

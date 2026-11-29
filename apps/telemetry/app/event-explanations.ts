@@ -958,6 +958,13 @@ export const EXACT: Readonly<Record<string, string>> = {
   'Form|Reported|Other': 'Someone reported a form for another reason.',
   'Spreadsheet|Created|Blank': 'Someone made a blank spreadsheet.',
   'Spreadsheet|Created|Import': 'Someone made a spreadsheet by opening a file in LiveDoc.',
+  'Spreadsheet|Opened|VersionHistory':
+    'An editor opened a spreadsheet’s version history (File > Version History > See Version History, or its keys).',
+  'Spreadsheet|Opened|EditHistory': 'An editor opened a cell’s edit history from its menu.',
+  'Spreadsheet|Changed|VersionNamed':
+    'An editor named a version of a spreadsheet, in its version history or from File > Version History > Name Current Version.',
+  'Spreadsheet|Changed|VersionRestored':
+    'An editor restored a spreadsheet to one of its versions from the version history, or undid or redid a restore.',
   'Spreadsheet|Changed|Theme': 'An editor picked or customised a spreadsheet’s theme.',
   'Spreadsheet|Changed|Settings':
     'An editor saved a spreadsheet’s settings: locale, time zone, cards’ document or calculation.',

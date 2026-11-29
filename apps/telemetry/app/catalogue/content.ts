@@ -1453,6 +1453,24 @@ export const SPREADSHEET_SETTINGS_SAVED = chart(
   { types: ['Settings'] },
 );
 
+// docs/specs/029-sheets/review.md "Version history", "A cell's edit history": an Editor opened a spreadsheet's version
+// history or a cell's edit history, named a version or restored one.
+export const SPREADSHEET_HISTORY_OPENED = chart(
+  'Spreadsheet',
+  'Opened',
+  'Spreadsheet History Opened',
+  'An editor opened a spreadsheet’s version history (File or its keys), or a cell’s edit history.',
+  { types: ['VersionHistory', 'EditHistory'], rising: 'good' },
+);
+
+export const SPREADSHEET_VERSIONS_CHANGED = chart(
+  'Spreadsheet',
+  'Changed',
+  'Spreadsheet Versions Named Or Restored',
+  'An editor named a version of a spreadsheet, or restored the spreadsheet to one in one write.',
+  { types: ['VersionNamed', 'VersionRestored'] },
+);
+
 // docs/specs/029-sheets/imports.md "Telemetry": an Editor's Allow Access, once per spreadsheet; and formulas.md
 // "Connecting two spreadsheets": an Editor connecting the spreadsheets its IMPORTRANGEs read.
 export const SPREADSHEETS_IMPORTS_ALLOWED = chart(
@@ -1596,6 +1614,8 @@ export const SPREADSHEETS: MetricStack = {
     SPREADSHEETS_CONVERTED,
     SPREADSHEETS_THEMED,
     SPREADSHEET_SETTINGS_SAVED,
+    SPREADSHEET_HISTORY_OPENED,
+    SPREADSHEET_VERSIONS_CHANGED,
     SPREADSHEETS_IMPORTS_ALLOWED,
     SPREADSHEET_CHARTS_ADDED,
     SPREADSHEET_PIVOT_TABLES_ADDED,

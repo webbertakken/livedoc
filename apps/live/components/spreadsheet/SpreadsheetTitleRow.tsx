@@ -46,6 +46,7 @@ import { ConversionDialog } from './ConversionDialog';
 import { SpreadsheetSettings } from './SpreadsheetSettings';
 import { useChannelBindings, type OfficeBindingsChannel } from './office-bindings-channel';
 import { useWorkbookConversion } from './useWorkbookConversion';
+import { useSpreadsheetVersionHistory } from './version-history/useSpreadsheetVersionHistory';
 
 const FORMAT_PILL = { ods: '.ODS', fods: '.FODS', xlsx: '.XLSX' } as const;
 const FORMAT_TITLE = {
@@ -97,6 +98,7 @@ export function SpreadsheetTitleRow({
   keyScope,
   onWorkbook,
   pushUndo,
+  local,
 }: {
   scope: WorkbookScope;
   tabId: string;
@@ -119,6 +121,8 @@ export function SpreadsheetTitleRow({
   keyScope: RefObject<HTMLElement | null>;
   onWorkbook: ((workbook: WorkbookRecord) => void) | undefined;
   pushUndo: (step: ItemUndoStep) => void;
+  // A spreadsheet in This Browser, which keeps no version history (review.md D558).
+  local: boolean;
 }) {
   // The document's own parts in the shell's title row (office-shell.md "Title row").
   const chrome = useEditorLines()?.office ?? null;
@@ -161,6 +165,13 @@ export function SpreadsheetTitleRow({
     download,
     setProblem,
   });
+  // File › Version History (review.md "Version history"): an Editor's, the mode drawn over the whole window.
+  const versions = useSpreadsheetVersionHistory({
+    scope,
+    local,
+    onClosed: () => keyScope.current?.focus(),
+    pushUndo,
+  });
   const actions: OfficeActions = {
     ...grid.actions,
     ...historyBindings(history, level !== 'view'),
@@ -189,6 +200,7 @@ export function SpreadsheetTitleRow({
       ? {
           [CONVERT_ITEM_ID]: { run: () => conversion.open('convert', convertedFormat(format)) },
           [SETTINGS_ITEM_ID]: { run: () => setSettingsOpen(true) },
+          ...versions.actions,
         }
       : {}),
   }; // The menus' choices, and the Borders panel for an Editor (formatting.md "Borders").
@@ -239,6 +251,7 @@ export function SpreadsheetTitleRow({
         choices={choices}
         refresh={channel.subscribe}
       />
+      {versions.mode}
       <ConversionDialog
         state={conversion.state}
         onConfirm={conversion.confirm}

@@ -5,8 +5,13 @@
 // changed tinted and outlined in its writers' colours when Show changes is on (D553), and the version's sheets as tabs
 // under it, hidden ones too, a sheet holding a change marked with a dot; a sheet deleted for good since says so (D552).
 // The keys between changes ring the next or previous one, in rows then columns, scrolled to the middle and said.
-import { useEffect, useMemo, useRef, useState } from 'react';
-import { sheetFromJson, workbookEngine, type SheetJson, type WorkbookRecord } from '@livedoc/sheets';
+import { useEffect, useImperativeHandle, useMemo, useRef, useState, type Ref } from 'react';
+import {
+  sheetFromJson,
+  workbookEngine,
+  type SheetJson,
+  type WorkbookRecord,
+} from '@livedoc/sheets';
 import { sheetPicture, sheetPictureSrc, type SheetPictureMark } from '../sheet-picture';
 
 /** What a sheet deleted for good says (default copy, D552). */
@@ -17,15 +22,15 @@ export const NO_CHANGES_SHOWN = 'No changes shown';
 export const changeSaid = (index: number, count: number, address: string): string =>
   `Change ${index + 1} of ${count}, ${address}`;
 
-/** A step between changes asked for: `n` counts up with each press. */
-export type VersionChangeStep = { readonly n: number; readonly forward: boolean };
+/** What the mode asks of the view: a step to the next or previous change. */
+export type VersionViewControl = { readonly step: (forward: boolean) => void };
 
 export function SpreadsheetVersionView({
   sheets,
   gone,
   record,
   changes,
-  step,
+  control,
   onSay,
 }: {
   /** The version's sheets in its tab order, laid as they were. */
@@ -35,7 +40,7 @@ export function SpreadsheetVersionView({
   record: WorkbookRecord;
   /** The cells it changed, by sheet, in their writers' colours; null when Show changes is off. */
   changes: ReadonlyMap<string, ReadonlyMap<string, string>> | null;
-  step: VersionChangeStep | null;
+  control: Ref<VersionViewControl>;
   onSay: (said: string) => void;
 }) {
   const tabs = useMemo(
@@ -51,30 +56,32 @@ export function SpreadsheetVersionView({
   const sheet = sheets.find((s) => s.id === shownId) ?? null;
   const drawn = useMemo(
     () =>
-      sheet
-        ? sheetPicture(wb, sheet.id, sheet.title, changes?.get(sheet.id) ?? undefined)
-        : null,
+      sheet ? sheetPicture(wb, sheet.id, sheet.title, changes?.get(sheet.id) ?? undefined) : null,
     [wb, sheet, changes],
   );
   const src = useMemo(() => (drawn ? sheetPictureSrc(drawn.svg) : null), [drawn]);
-  const [focus, setFocus] = useState<number | null>(null);
-  // A sheet or version shown afresh starts with no change ringed.
-  useEffect(() => setFocus(null), [drawn]);
-  const marks = drawn?.marks ?? [];
-  const lastStep = useRef(step?.n ?? 0);
-  useEffect(() => {
-    if (!step || step.n === lastStep.current) return;
-    lastStep.current = step.n;
-    if (marks.length === 0) return onSay(NO_CHANGES_SHOWN);
-    const next =
-      focus === null
-        ? step.forward
-          ? 0
-          : marks.length - 1
-        : (focus + (step.forward ? 1 : marks.length - 1)) % marks.length;
-    setFocus(next);
-    onSay(changeSaid(next, marks.length, marks[next]!.address));
-  }, [step, marks, focus, onSay]);
+  // The change ringed, held with the drawing it is in: a sheet or version drawn afresh rings none.
+  const [ringed, setRinged] = useState<{ of: unknown; index: number } | null>(null);
+  const focus = ringed && ringed.of === drawn ? ringed.index : null;
+  useImperativeHandle(
+    control,
+    () => ({
+      step: (forward: boolean) => {
+        const marks = drawn?.marks ?? [];
+        if (marks.length === 0) return onSay(NO_CHANGES_SHOWN);
+        const next =
+          focus === null
+            ? forward
+              ? 0
+              : marks.length - 1
+            : (focus + (forward ? 1 : marks.length - 1)) % marks.length;
+        setRinged({ of: drawn, index: next });
+        onSay(changeSaid(next, marks.length, marks[next]!.address));
+      },
+    }),
+    [drawn, focus, onSay],
+  );
+
   const label = sheet ? `${sheet.title} · version` : '';
   return (
     <div className="flex h-full min-h-0 flex-col" data-spreadsheet-version>
@@ -85,7 +92,7 @@ export function SpreadsheetVersionView({
           <PictureRegion
             src={src}
             label={label}
-            ring={focus === null ? null : (marks[focus] ?? null)}
+            ring={focus === null ? null : (drawn?.marks[focus] ?? null)}
           />
         ) : null}
       </div>
@@ -141,9 +148,7 @@ function PictureRegion({
     el.scrollTo?.({
       left: ring.x + ring.width / 2 - el.clientWidth / 2,
       top: ring.y + ring.height / 2 - el.clientHeight / 2,
-      behavior: window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
-        ? 'auto'
-        : 'smooth',
+      behavior: window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth',
     });
   }, [ring]);
   return (

@@ -112,7 +112,9 @@ leaves it); `left out (C3)` (its function is a Google service, [Parity matrix](p
 | Open drop-down menu on filtered cell    | `Ctrl+Alt+R`               | `Ctrl+⌘+R`                    | `Ctrl+Alt+R`                 | built (`useFilterMenuShortcut.test.tsx`)                |
 | Show "Go to range" dialog               | —                          | `Ctrl+G`                      | —                            | specified                                               |
 | Find and replace with Find tab selected | —                          | `Ctrl+F`                      | —                            | the surface's (`spreadsheet-surface-shortcuts.test.ts`) |
-| Open revision history                   | `Ctrl+Alt+Shift+H`         | `⌘+Option+Shift+H`            | `Ctrl+Alt+Shift+H`           | specified                                               |
+| Open revision history                   | `Ctrl+Alt+Shift+H`         | `⌘+Option+Shift+H`            | `Ctrl+Alt+Shift+H`           | built (`useSpreadsheetVersionHistory.test.tsx`)         |
+| Move to next change in a version        | `Ctrl+Alt+N, R`            | `Ctrl+⌘+N, R`                 | `Ctrl+Alt+N, R`              | built (`useSpreadsheetVersionHistory.test.tsx`)         |
+| Move to previous change in a version    | `Ctrl+Alt+P, R`            | `Ctrl+⌘+P, R`                 | `Ctrl+Alt+P, R`              | built (`useSpreadsheetVersionHistory.test.tsx`)         |
 | Close drawing editor                    | `Shift+Esc`                | `⌘+Esc or Shift+Esc`          | `Ctrl+Esc or Shift+Esc`      | specified                                               |
 
 ## Notes and comments
