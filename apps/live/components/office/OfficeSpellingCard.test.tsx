@@ -21,9 +21,7 @@ const handlers = () => ({
 describe('OfficeSpellingCard', () => {
   it('offers the word’s suggestions, the first chosen, and accepts the one chosen', () => {
     const on = handlers();
-    render(
-      <OfficeSpellingCard current={{ word: 'teh', suggestions: ['the', 'tea'] }} {...on} />,
-    );
+    render(<OfficeSpellingCard current={{ word: 'teh', suggestions: ['the', 'tea'] }} {...on} />);
     const card = screen.getByRole('dialog', { name: 'Spelling and grammar' });
     expect(card.textContent).toContain('Change teh to');
     expect(screen.getByRole('radio', { name: 'the' })).toHaveProperty('checked', true);
@@ -45,9 +43,7 @@ describe('OfficeSpellingCard', () => {
     act(() => {
       fireEvent.click(screen.getByRole('radio', { name: 'tea' }));
     });
-    rerender(
-      <OfficeSpellingCard current={{ word: 'mta', suggestions: ['mat', 'map'] }} {...on} />,
-    );
+    rerender(<OfficeSpellingCard current={{ word: 'mta', suggestions: ['mat', 'map'] }} {...on} />);
     act(() => {
       fireEvent.click(screen.getByRole('button', { name: /^Accept$/ }));
     });
