@@ -43,8 +43,15 @@ empty one), 320 pages, 870,000 characters, typed into on page 158 and pasted int
 | Keystroke to paint, here (Event Timing)        | Three in four within one frame (16 ms); none past 50 ms `(default)` | 16 ms at the 75th percentile; slowest 32 to 40 ms | 16 ms at the 75th percentile; slowest 32 to 40 ms      | 16 to 40 ms at the 75th percentile; slowest 32 to 80 ms |
 | Pages laid out again after a keystroke         | Within the keystroke's frame                                        | 29 ms when the paragraph gains a line             | 1 to 3 ms; 16 to 33 ms when the paragraph gains a line | 35 to 56 ms when the paragraph gains a line             |
 | Pages laid out again after a paste of 10 pages | 100 ms                                                              | 13 to 15 ms                                       | 13 to 26 ms                                            | 16 to 29 ms                                             |
-| Opening the file (File > Open), laid out       | (none yet; the quality bars set it)                                 | 1.15 to 1.26 s                                    | 1.1 to 1.6 s                                           | 1.5 to 5 s                                              |
+| Opening the file (File > Open), laid out       | 1.5 s `(default)`                                                   | 1.15 to 1.26 s                                    | 1.1 to 1.6 s                                           | 1.5 to 5 s                                              |
+| The page's heap once collected, opened         | 40 MiB `(default)`                                                  | 32.6 to 33.0 MiB                                  |                                                        |                                                         |
+| The page's heap once collected, after typing   | 43 MiB `(default)`                                                  | 35.2 to 35.8 MiB                                  |                                                        |                                                         |
 
+- The open and heap budgets are the slowest and largest of three runs under load 5 (2026-11-29: 1,229 to 1,239 ms;
+  32.6 to 33.0 MiB opened, 35.2 to 35.8 MiB after the 60 keystrokes), plus 20%: room for a quiet workstation's
+  spread, never for a slower build. The heap is Chromium's JavaScript heap after a forced collection, read through the
+  DevTools protocol.
+- Three in four within a frame is the 45th quickest of 60 keystrokes; a run whose 46th took 24 ms meets it.
 - Before incremental layout every keystroke there took 16 ms or more, three in four 32 to 40 ms and the slowest 48
   to 192 ms.
 - A keystroke that gives its paragraph another line moves every later page start, so every later page's spacer is

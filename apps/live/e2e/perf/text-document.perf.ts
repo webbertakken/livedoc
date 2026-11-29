@@ -5,9 +5,10 @@ import type { Page } from '@playwright/test';
 import { TextDocument, writeTextDocumentFile } from '@livedoc/text-documents';
 import { expect, test } from '../fixtures';
 import { officeMenuItem } from '../office/office-menus';
+import { slowestOfShare } from './keystroke-share';
 
-// A 300-page text document against the budgets (docs/specs/034-text-documents/performance.md "Budgets", page-layout.md
-// "Performance"): opening it laid out, keystrokes on a middle page painted within a frame (three in four, none past
+// A 300-page text document against the budgets (docs/specs/034-text-documents/performance.md "A 300-page document",
+// page-layout.md "Performance"): opening it laid out and the heap it takes, keystrokes on a middle page painted within a frame (three in four, none past
 // 50 ms), and the pages laid out again after a paste of 10 pages. Reports what it measured; fails only on a budget
 // missed.
 
@@ -30,6 +31,11 @@ export const TEXT_DOCUMENT_SCALE_BUDGETS = {
   keystrokeMaxMs: 50,
   /** The layout after a paste of 10 pages, in milliseconds. */
   pasteLayoutMs: 100,
+  /** File > Open of the file to its pages laid out, in milliseconds: 1,239 ms measured, plus 20%. */
+  openMs: 1_500,
+  /** The page's heap once collected, opened and after the keystrokes, in MiB: 33.0 and 35.8 measured, plus 20%. */
+  heapOpenedMiB: 40,
+  heapTypedMiB: 43,
 } as const;
 
 function longDocument(): string {
@@ -52,6 +58,17 @@ function layoutLines(page: Page): { ms: number; line: string }[] {
     if (ms) lines.push({ ms: Number(ms), line });
   });
   return lines;
+}
+
+/** The page's JavaScript heap once collected, in MiB (Chromium's own count, through the DevTools protocol). */
+async function heapMiB(page: Page): Promise<number> {
+  const cdp = await page.context().newCDPSession(page);
+  await cdp.send('HeapProfiler.collectGarbage');
+  await cdp.send('Performance.enable');
+  const { metrics } = await cdp.send('Performance.getMetrics');
+  await cdp.detach();
+  const used = metrics.find((m) => m.name === 'JSHeapUsedSize')?.value ?? 0;
+  return Math.round((used / 1024 / 1024) * 10) / 10;
 }
 
 const slowest = (lines: readonly { ms: number; line: string }[]) =>
@@ -84,6 +101,7 @@ test('a 300-page text document: opened, typed in and pasted into within the budg
     .toBeGreaterThanOrEqual(PAGES);
   const openMs = Math.round(performance.now() - opened);
   const pages = Number(await page.locator('[data-pages]').getAttribute('data-pages'));
+  const heapOpenedMiB = await heapMiB(page);
 
   // A keystroke on a middle page: the caret at the end of a paragraph there, then 60 characters 40 ms apart.
   const middle = page.locator(`${BODY} > p`).nth(Math.floor(PARAGRAPHS / 2));
@@ -111,12 +129,10 @@ test('a 300-page text document: opened, typed in and pasted into within the budg
   const keys = await page.evaluate(() => (window as unknown as { __keys: number[] }).__keys);
   const slowestKeystroke = keys.length > 0 ? Math.max(...keys) : 0;
   // Event Timing reports only keystrokes of 16 ms or more: the rest painted sooner (counted as 8).
-  const everyKeystroke = [
-    ...keys,
-    ...Array<number>(Math.max(0, KEYSTROKES - keys.length)).fill(8),
-  ].sort((a, b) => a - b);
-  const keystrokeP75 = everyKeystroke[Math.floor(KEYSTROKES * 0.75)]!;
+  const everyKeystroke = [...keys, ...Array<number>(Math.max(0, KEYSTROKES - keys.length)).fill(8)];
+  const keystrokeP75 = slowestOfShare(everyKeystroke, 0.75);
   const typingLayout = slowest(layouts);
+  const heapTypedMiB = await heapMiB(page);
 
   // A paste of 10 pages after the middle paragraph.
   const tenPages = Array.from({ length: 150 }, (_, i) => `Pasted ${i + 1}. ${PARAGRAPH}`).join(
@@ -144,7 +160,9 @@ test('a 300-page text document: opened, typed in and pasted into within the budg
   const report = {
     pages,
     openMs,
-    keystrokesOver16Ms: keys.length,
+    heapOpenedMiB,
+    heapTypedMiB,
+    keystrokesOf16MsOrMore: keys.length,
     keystrokeP75Ms: keystrokeP75,
     keystrokeDurations: [...keys].sort((a, b) => a - b).join(','),
     slowestKeystrokeMs: slowestKeystroke,
@@ -160,4 +178,7 @@ test('a 300-page text document: opened, typed in and pasted into within the budg
   expect(keystrokeP75).toBeLessThanOrEqual(TEXT_DOCUMENT_SCALE_BUDGETS.keystrokeP75Ms);
   expect(slowestKeystroke).toBeLessThanOrEqual(TEXT_DOCUMENT_SCALE_BUDGETS.keystrokeMaxMs);
   expect(pasteLayoutMs).toBeLessThanOrEqual(TEXT_DOCUMENT_SCALE_BUDGETS.pasteLayoutMs);
+  expect(openMs).toBeLessThanOrEqual(TEXT_DOCUMENT_SCALE_BUDGETS.openMs);
+  expect(heapOpenedMiB).toBeLessThanOrEqual(TEXT_DOCUMENT_SCALE_BUDGETS.heapOpenedMiB);
+  expect(heapTypedMiB).toBeLessThanOrEqual(TEXT_DOCUMENT_SCALE_BUDGETS.heapTypedMiB);
 });
