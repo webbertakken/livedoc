@@ -25,6 +25,11 @@ import { isOfflineLocation, type SaveLocationId } from '@/lib/save-locations';
 
 export const UNTITLED_PDF = 'Untitled PDF';
 
+// The progress each step reaches: reading and hashing, then the bytes sent, then the document made.
+const TAKEN_SHARE = 0.15;
+const SENT_SHARE = 0.85;
+const MADE_SHARE = 0.95;
+
 export type PdfArrivalRefusal =
   | 'not_a_pdf'
   | 'file_too_large'
@@ -45,7 +50,16 @@ export const PDF_ARRIVAL_COPY: Record<PdfArrivalRefusal, string> = {
 
 export type PdfRefused = { ok: false; refusal: PdfArrivalRefusal };
 
-export type OpenedPdf = { ok: true; documentId: string; held: boolean } | PdfRefused;
+export type OpenedPdf =
+  | {
+      ok: true;
+      documentId: string;
+      held: boolean;
+      /** The PDF tab, and the bytes it names: what a preview is drawn from. */
+      tabId: string;
+      bytes: Uint8Array<ArrayBuffer>;
+    }
+  | PdfRefused;
 
 /** A file taken as a PDF: its bytes, the key they hash to, and the name it gives what is made of it. */
 export type TakenPdf =
@@ -127,12 +141,15 @@ export async function openPdfFile(
   file: Pick<File, 'name' | 'size' | 'arrayBuffer'>,
   folderId?: string | null,
   where: SaveLocationId = 'livedoc',
+  // How far it is, 0 to 1, in steps: read and hashed, sent, made (explorer-file-drop.md "The upload list").
+  onProgress: (share: number) => void = () => {},
 ): Promise<OpenedPdf> {
   const started = Date.now();
   const here = isOfflineLocation(where);
   const taken = await takePdfFile(file, !here);
   if (!taken.ok) return taken;
   const { bytes, key, name } = taken;
+  onProgress(TAKEN_SHARE);
   const { documentId, tabId } = createIdsFor(null);
   try {
     if (here) {
@@ -140,17 +157,23 @@ export async function openPdfFile(
       debugLog(
         `[pdf] arrived bytes=${bytes.byteLength} where=this-browser ms=${Date.now() - started}`,
       );
-      return { ok: true, documentId, held: false };
+      onProgress(MADE_SHARE);
+      return { ok: true, documentId, held: false, tabId, bytes };
     }
-    const { held } = await sendBlob(ownerId, key, bytes);
+    const { held } = await sendBlob(ownerId, key, bytes, {
+      onProgress: (sent, of) => onProgress(TAKEN_SHARE + ((SENT_SHARE - TAKEN_SHARE) * sent) / of),
+    });
+    // Bytes LiveDoc already holds are sent in no time.
+    if (held) onProgress(SENT_SHARE);
     await apiCreateDocument(ownerId, {
       id: documentId,
       name,
       tabs: [newPdfTab(tabId, name, key, bytes.byteLength)],
       ...(folderId === undefined ? {} : { folderId }),
     });
+    onProgress(MADE_SHARE);
     debugLog(`[pdf] arrived bytes=${bytes.byteLength} held=${held} ms=${Date.now() - started}`);
-    return { ok: true, documentId, held };
+    return { ok: true, documentId, held, tabId, bytes };
   } catch (error) {
     return refused(refusalOf(error));
   }

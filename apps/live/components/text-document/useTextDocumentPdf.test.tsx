@@ -73,6 +73,8 @@ function setUp(
     ok: true as const,
     documentId: 'copy-1',
     held: true,
+    tabId: 'copy-tab',
+    bytes: new Uint8Array(),
   })),
 ) {
   const page = document.createElement('div');

@@ -11,7 +11,13 @@ import { ThisBrowserPill } from '@/components/primitives/ThisBrowserPill';
 import { MadeByAiPill, isMadeByAi } from '@/components/primitives/MadeByAiPill';
 import { useRowMenu } from '@/components/primitives/useRowMenu';
 import { isInThisBrowser, readerAccessOf } from '@/lib/document-space';
-import { DocumentEntryMenu, documentDragProps, hrefForDocument } from '../document-row-shared';
+import {
+  DocumentEntryMenu,
+  documentDragProps,
+  documentEntryAttributes,
+  hrefForDocument,
+  SELECTED_ROW,
+} from '../document-row-shared';
 import { FavouriteMarker, FolderChip } from '../document-badges';
 import type { PaneDocument } from '../views';
 import {
@@ -40,6 +46,7 @@ export function DetailsDocumentRow(props: DocumentEntryProps) {
     onCancelRename,
     favourite,
     folderChip,
+    selected = false,
   } = props;
   const menu = useRowMenu({ disabled: renaming });
   const rowRef = useRef<HTMLTableRowElement>(null);
@@ -70,7 +77,8 @@ export function DetailsDocumentRow(props: DocumentEntryProps) {
   return (
     <tr
       ref={attachRow}
-      className="group h-row transition hover:bg-slate-50 pointer-coarse:h-11 dark:hover:bg-slate-700/60"
+      className={`group h-row transition hover:bg-slate-50 pointer-coarse:h-11 dark:hover:bg-slate-700/60${selected ? ` ${SELECTED_ROW}` : ''}`}
+      {...documentEntryAttributes(doc.id, selected)}
       onContextMenu={menu.onContextMenu}
       {...(renaming ? {} : preview.rowProps)}
       {...documentDragProps(doc, renaming)}

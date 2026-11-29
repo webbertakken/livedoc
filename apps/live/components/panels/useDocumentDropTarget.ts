@@ -37,7 +37,16 @@ export function useDocumentDropTarget(
   {
     onLongHover,
     refuseLocalOnly = false,
-  }: { onLongHover?: () => void; refuseLocalOnly?: boolean } = {},
+    onDropFiles,
+    onFilesHover,
+  }: {
+    onLongHover?: () => void;
+    refuseLocalOnly?: boolean;
+    /** Takes files dragged from the computer (docs/specs/013-workspace/explorer-file-drop.md); absent: none. */
+    onDropFiles?: (files: File[]) => void;
+    /** Told when a file drag starts and stops resting here, so the page can name this place. */
+    onFilesHover?: (over: boolean) => void;
+  } = {},
 ): {
   isDragOver: boolean;
   handlers: {
@@ -64,6 +73,7 @@ export function useDocumentDropTarget(
     toggled.current = false;
     depth.current = 0;
     setIsDragOver(false);
+    onFilesHover?.(false);
   };
   useEffect(
     () => () => {
@@ -72,10 +82,13 @@ export function useDocumentDropTarget(
     [],
   );
 
+  const carriesFiles = (e: React.DragEvent) => e.dataTransfer.types.includes('Files');
+  const acceptsFiles = (e: React.DragEvent) => !!onDropFiles && carriesFiles(e);
   const accepts = (e: React.DragEvent) =>
-    !!onDropDocument &&
-    e.dataTransfer.types.includes(DOCUMENT_DRAG_MIME) &&
-    !(refuseLocalOnly && e.dataTransfer.types.includes(DOCUMENT_LOCAL_ONLY_DRAG_MIME));
+    acceptsFiles(e) ||
+    (!!onDropDocument &&
+      e.dataTransfer.types.includes(DOCUMENT_DRAG_MIME) &&
+      !(refuseLocalOnly && e.dataTransfer.types.includes(DOCUMENT_LOCAL_ONLY_DRAG_MIME)));
 
   return {
     isDragOver,
@@ -86,8 +99,12 @@ export function useDocumentDropTarget(
       onDragOver: (e) => {
         if (!accepts(e)) return;
         e.preventDefault();
-        e.dataTransfer.dropEffect = 'move';
-        if (!isDragOver) setIsDragOver(true);
+        const files = acceptsFiles(e);
+        e.dataTransfer.dropEffect = files ? 'copy' : 'move';
+        if (!isDragOver) {
+          setIsDragOver(true);
+          if (files) onFilesHover?.(true);
+        }
         if (onLongHover && !timer.current && !toggled.current) {
           timer.current = setTimeout(() => {
             timer.current = null;
@@ -103,6 +120,14 @@ export function useDocumentDropTarget(
       onDrop: (e) => {
         if (!accepts(e)) return;
         e.preventDefault();
+        if (acceptsFiles(e)) {
+          // Taken here: the page's own drop, which lands files in the pane's place, never sees them.
+          e.stopPropagation();
+          const files = [...e.dataTransfer.files];
+          endHover();
+          onDropFiles?.(files);
+          return;
+        }
         const id = e.dataTransfer.getData(DOCUMENT_DRAG_MIME);
         endHover();
         if (id) onDropDocument?.(id);

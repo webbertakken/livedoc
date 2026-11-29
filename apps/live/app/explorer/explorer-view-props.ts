@@ -70,6 +70,8 @@ export type ExplorerViewProps = {
   // snapshots don't fit a row. ListView accepts and ignores it so
   // ExplorerPane can keep building ONE props object for both views.
   folderContents?: (id: string) => FolderPreviewContents;
+  /** Whether a document is in the selection (docs/specs/013-workspace/explorer-selection.md); none: no selection. */
+  isSelected?: (id: string) => boolean;
 };
 
 // CardView's two extras. Both are genuinely card-shaped, so they stay off the
@@ -127,6 +129,8 @@ export type DocumentEntryProps = {
   // up with the FolderRows above it. The team library passes false: every
   // row there is a team document (CardView's showVisibilityBadge, as a row).
   showVisibility?: boolean;
+  /** In the Explorer's selection (docs/specs/013-workspace/explorer-selection.md). */
+  selected?: boolean;
 };
 
 /**
@@ -152,6 +156,7 @@ export function documentEntryPropsFor(
     onDismiss: d.shared && view.onDismissShared ? () => view.onDismissShared!(d.id) : undefined,
     folderChip: view.folderChipFor?.(d) ?? null,
     favourite: view.favouriteIds?.has(d.id) === true,
+    selected: view.isSelected?.(d.id) === true,
     onToggleFavourite: view.onToggleFavourite ? () => view.onToggleFavourite!(d.id) : undefined,
     recentExcluded: view.recentExcludedIds?.includes(d.id) === true,
     onShowHistory: view.onShowHistory ? () => view.onShowHistory!(d.id) : undefined,

@@ -24,6 +24,8 @@ import {
   documentDragProps,
   hrefForDocument,
   ownerLabelFor,
+  documentEntryAttributes,
+  SELECTED_CARD,
 } from './document-row-shared';
 import {
   FavouriteMarker,
@@ -134,6 +136,7 @@ function DocumentCard(
     onCommitRename,
     onCancelRename,
     favourite,
+    selected = false,
   } = props;
   const menu = useRowMenu({ disabled: renaming });
   const iconOnlyBadges = useIconOnlyBadges();
@@ -153,7 +156,8 @@ function DocumentCard(
 
   return (
     <div
-      className={cardShell}
+      className={`${cardShell}${selected ? ` ${SELECTED_CARD}` : ''}`}
+      {...documentEntryAttributes(liveDoc.id, selected)}
       onContextMenu={menu.onContextMenu}
       {...documentDragProps(liveDoc, renaming)}
     >

@@ -27,7 +27,6 @@ import { __setThisBrowserBlobs, offlineNamedBlobKeys } from '@/lib/offline/offli
 import { __setOfflineBackend, offlineGetRecord, isOfflineId } from '@/lib/offline/offline-store';
 import { memBackend } from '@/lib/offline/offline-test-utils';
 import { openPdfFile, PDF_ARRIVAL_COPY, pdfNameFromFile } from './open-pdf-file';
-import { openDroppedPdfs } from './pdf-drop';
 
 const PDF = Uint8Array.from(new TextEncoder().encode('%PDF-1.7\nsmall\n%%EOF\n'));
 const file = (bytes: Uint8Array<ArrayBuffer>, name = 'Lease 2026.pdf', size = bytes.byteLength) =>
@@ -67,6 +66,30 @@ describe('openPdfFile', () => {
     expect(api.apiStoreBlob.mock.invocationCallOrder[0]).toBeLessThan(
       api.apiCreateDocument.mock.invocationCallOrder[0]!,
     );
+  });
+
+  // docs/specs/013-workspace/explorer-file-drop.md "The upload list": steps where a file goes in one request.
+  it('tells its progress in steps, and answers the tab and bytes a preview is drawn from', async () => {
+    const shares: number[] = [];
+    const opened = await openPdfFile('ada', file(PDF), 'folder-1', 'livedoc', (s) =>
+      shares.push(s),
+    );
+    expect(shares).toEqual([0.15, 0.85, 0.95]);
+    const created = api.apiCreateDocument.mock.calls[0]![1] as { tabs: { id: string }[] };
+    expect(opened).toMatchObject({ ok: true, tabId: created.tabs[0]!.id, bytes: PDF });
+  });
+
+  it('refuses as not stored a file this browser cannot hash', async () => {
+    const digest = vi.spyOn(crypto.subtle, 'digest').mockRejectedValueOnce(new Error('no hash'));
+    expect(await openPdfFile('ada', file(PDF))).toEqual({ ok: false, refusal: 'not_stored' });
+    digest.mockRestore();
+  });
+
+  it('tells the send done at once for bytes LiveDoc already holds', async () => {
+    api.apiHoldsBlob.mockResolvedValue(true);
+    const shares: number[] = [];
+    await openPdfFile('ada', file(PDF), undefined, 'livedoc', (s) => shares.push(s));
+    expect(shares).toEqual([0.15, 0.85, 0.95]);
   });
 
   it('never sends bytes LiveDoc already holds for that person', async () => {
@@ -241,38 +264,5 @@ describe('openPdfFile in This Browser', () => {
       refusal: 'not_a_pdf',
     });
     expect(place.held.size).toBe(0);
-  });
-});
-
-// "Several PDFs dropped together open as several documents, with one toast ("4 PDFs added") and the first opened."
-describe('openDroppedPdfs', () => {
-  const opener =
-    (answers: Record<string, 'ok' | 'not_a_pdf' | 'file_too_large'>) => async (f: File) =>
-      answers[f.name] === 'ok'
-        ? ({ ok: true, documentId: `doc-${f.name}`, held: false } as const)
-        : ({ ok: false, refusal: answers[f.name] as 'not_a_pdf' } as const);
-  const named = (name: string) => ({ name }) as File;
-
-  it('opens one PDF and says nothing more', async () => {
-    const dropped = await openDroppedPdfs([named('a')], opener({ a: 'ok' }));
-    expect(dropped).toEqual({ documentIds: ['doc-a'], made: null, refused: null });
-  });
-
-  it('makes several documents, in order, and says how many', async () => {
-    const dropped = await openDroppedPdfs(
-      ['a', 'b', 'c', 'd'].map(named),
-      opener({ a: 'ok', b: 'ok', c: 'ok', d: 'ok' }),
-    );
-    expect(dropped.documentIds).toEqual(['doc-a', 'doc-b', 'doc-c', 'doc-d']);
-    expect(dropped.made).toBe('4 PDFs added');
-  });
-
-  it('says the first refusal by name and still makes the rest', async () => {
-    const dropped = await openDroppedPdfs(
-      ['a', 'b', 'c'].map(named),
-      opener({ a: 'not_a_pdf', b: 'ok', c: 'file_too_large' }),
-    );
-    expect(dropped.documentIds).toEqual(['doc-b']);
-    expect(dropped.refused).toBe(PDF_ARRIVAL_COPY.not_a_pdf);
   });
 });

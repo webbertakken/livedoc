@@ -8,6 +8,7 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vite
 import { resetAppearanceForTests, setAppearance } from '@livedoc/ui';
 import { DocumentThumbnail } from './DocumentThumbnail';
 import {
+  forgetThumbnailsOf,
   loadThumbnail,
   peekThumbnail,
   resetThumbnailCache,
@@ -81,6 +82,16 @@ describe('DocumentThumbnail', () => {
     expect(img()).toBeNull();
     await act(async () => pending[1]!({ url: 'blob:dark', backgroundColor: '#0d121a' }));
     expect(img()?.getAttribute('src')).toBe('blob:dark');
+  });
+
+  // docs/specs/013-workspace/explorer-file-drop.md "After the drop": a picture made after the list drew asks again.
+  it("asks again when its document's picture changes without a save, and shows the new one", async () => {
+    render(thumb(1));
+    await act(async () => pending[0]!(null));
+    act(() => forgetThumbnailsOf('d1'));
+    expect(asked).toHaveLength(2);
+    await act(async () => pending[1]!({ url: 'blob:drawn', backgroundColor: null }));
+    expect(img()?.getAttribute('src')).toBe('blob:drawn');
   });
 
   it('drops the previous image while a new version loads', async () => {

@@ -1,8 +1,9 @@
 'use client';
 
 import dynamic from 'next/dynamic';
-import { useState, useCallback, useEffect, useMemo } from 'react';
+import { useState, useCallback, useEffect, useMemo, useRef } from 'react';
 import { useExplorer } from './ExplorerContext';
+import { track } from '@/lib/telemetry';
 import { useDocumentEntryFor, useExplorerDocumentsById } from './useDocumentEntryFor';
 import type { HelpArticleKey } from '@/lib/help-articles';
 import { ListView, PaneHeader, SharedList, SkeletonRows, type PaneDocument } from './views';
@@ -20,7 +21,8 @@ import { DocumentHistoryDialog } from '@/components/panels/DocumentHistoryDialog
 import { isOfflineIdSync } from '@/lib/offline/offline-store';
 import { useTimelineFeed } from './useTimelineFeed';
 import { useExplorerImport } from './useExplorerImport';
-import { useExplorerPdfDrop } from './useExplorerPdfDrop';
+import { usePaneFilePlace, useFileDrop } from './file-drop/FileDropContext';
+import { useExplorerSelection } from './useExplorerSelection';
 import { explorerPathFor } from './routes';
 import { rowLocation } from './row-location';
 import { paneHeaderActions } from './pane-header-actions';
@@ -224,15 +226,30 @@ export function ExplorerPane() {
     },
   });
 
-  // A PDF dropped on the Explorer opens as a PDF document where new documents go here
-  // (docs/specs/035-pdf-documents/files-print-and-sync.md "Opening").
-  useExplorerPdfDrop({
-    ownerId,
-    place: newDocumentPlace,
-    onDocumentsCreated: () => {
-      if (ownerId) void refreshPersonal(ownerId);
-    },
-  });
+  // Files dropped on the pane land where a new document goes here (docs/specs/013-workspace/explorer-file-drop.md
+  // "Where it lands"); a view that takes no document takes no files.
+  const dropLabel = newDocumentPlace
+    ? folderId
+      ? (folderById.get(folderId)?.name ?? 'this folder')
+      : 'My Documents'
+    : null;
+  usePaneFilePlace(dropLabel, folderId ?? undefined);
+
+  // The selection of the place in view (docs/specs/013-workspace/explorer-selection.md); a drop's arrivals become it
+  // when they landed here.
+  const placeKey = folderId ? `folder:${folderId}` : selected.kind;
+  const selection = useExplorerSelection(placeKey);
+  const arrivals = useFileDrop()?.arrivals ?? null;
+  const selectArrivals = selection.select;
+  // Each batch once, by its sequence number, and only where it landed.
+  const seenArrivals = useRef(0);
+  useEffect(() => {
+    if (!arrivals || arrivals.seq === seenArrivals.current) return;
+    seenArrivals.current = arrivals.seq;
+    if (arrivals.placeKey !== placeKey) return;
+    selectArrivals(arrivals.ids);
+    if (arrivals.ids.length > 1) track('Explorer', 'Selected', 'Selection.Drop');
+  }, [arrivals, placeKey, selectArrivals]);
 
   // List, Card and Details take the SAME props (docs/specs/006-document/document-snapshots.md,
   // docs/specs/013-workspace/explorer-details-view.md), so build them once and pick the component by the toggle. The
@@ -240,6 +257,7 @@ export function ExplorerPane() {
   const ViewComponent = VIEW_COMPONENTS[viewMode];
   const documentViewProps = {
     ownerId,
+    isSelected: selection.isSelected,
     // The list's place for Back is kept per view (explorer-structure.md "Back").
     listKey: `${selected.kind}:${'id' in selected ? (selected.id ?? '') : ''}`,
     onOpenFolder: (id: string) => go({ kind: 'folder', id }),

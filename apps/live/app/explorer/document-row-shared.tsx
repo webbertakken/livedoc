@@ -40,6 +40,7 @@ import { startDocumentDrag } from '@/components/panels/explorer-drag-mime';
 import type { DocumentEntryProps } from './explorer-view-props';
 import { VisibilityBadge } from './document-badges';
 import { teamFolderPath } from './routes';
+import { ENTRY_ATTRIBUTE } from './useExplorerSelection';
 import { assignAppLocation } from '@/lib/app-location';
 
 // Shared documents open on the visitor URL (the owner-only path 404s for
@@ -49,6 +50,21 @@ export function hrefForDocument(liveDoc: PaneDocument): string {
     ? `/document/${liveDoc.id}?s=${encodeURIComponent(liveDoc.shared.shareCode)}`
     : `/document/${liveDoc.id}`;
 }
+
+// A row or card names its document, so a click inside one is no click on empty space, and says whether it is
+// selected (docs/specs/013-workspace/explorer-selection.md "The model"): a tint and a 2 px ring, never colour alone.
+export function documentEntryAttributes(
+  id: string,
+  selected: boolean,
+): { [ENTRY_ATTRIBUTE]: string; 'data-selected'?: 'true' } {
+  return { [ENTRY_ATTRIBUTE]: id, ...(selected ? { 'data-selected': 'true' as const } : {}) };
+}
+
+/** A selected list or table row: a tint and an inset ring, as a table row paints no box-shadow. */
+export const SELECTED_ROW =
+  'bg-brand-50 outline-2 -outline-offset-2 outline-brand-600 dark:bg-brand-500/15 dark:outline-brand-400';
+/** A selected card: a tint-free ring outside its edge. */
+export const SELECTED_CARD = 'ring-2 ring-brand-600 dark:ring-brand-400';
 
 // What makes a row or card a drag source (docs/specs/013-workspace/folders.md "Drag-and-drop"):
 // any document the reader can move (their own, a team's, one in this browser), never one

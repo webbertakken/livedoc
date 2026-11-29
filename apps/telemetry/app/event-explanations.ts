@@ -1003,7 +1003,13 @@ export const EXACT: Readonly<Record<string, string>> = {
   'Spreadsheet|Unlocked|ImportAccess':
     'An editor allowed a spreadsheet’s IMPORTDATA, IMPORTFEED, IMPORTHTML and IMPORTXML formulas to fetch from the web.',
   'Pdf|Imported|Explorer':
-    'Someone dropped a PDF on the Explorer, which opened it as a new PDF document.',
+    'Someone dropped a PDF on the Explorer, which made it a new PDF document where it was dropped.',
+  'Explorer|Imported|Pane':
+    'Someone dropped files from their computer on the Explorer, landing in the folder in view or My Documents.',
+  'Explorer|Imported|Folder':
+    'Someone dropped files from their computer on a folder in the Explorer, landing in that folder.',
+  'Explorer|Selected|Selection.Drop':
+    'A drop of files on the Explorer made two or more documents, which became its selection together.',
   'Pdf|Imported|NewDocument':
     'Someone chose Open a PDF file in New Document, which opened the chosen PDF as a new PDF document.',
   'Pdf|Imported|Tab':
@@ -3136,6 +3142,7 @@ export const BY_ACTION: Readonly<Record<string, string>> = {
   'Explorer|Renamed': 'Someone renamed one of their tags.',
   'Explorer|Changed': 'Someone changed one of their tags (its colour).',
   'Explorer|Deleted': 'Someone deleted one of their tags.',
+  'Explorer|Imported': 'Someone dropped files from their computer on the Explorer.',
   'Explorer|Selected':
     'Someone narrowed an Explorer list with a filter: a chip, a suggestion or a typed token. The type names which kind of filter, never what was picked.',
   'Plan|Added':
