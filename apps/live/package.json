@@ -88,7 +88,7 @@
     "@tensorflow/tfjs-backend-webgpu": "4.22.0",
     "@tensorflow/tfjs-core": "4.22.0",
     "@tensorflow/tfjs-layers": "4.22.0",
-    "better-auth": "1.7.27",
+    "better-auth": "1.7.29",
     "dictionary-fr": "3.0.0",
     "dictionary-nl": "2.0.0",
     "gifenc": "1.0.3",
