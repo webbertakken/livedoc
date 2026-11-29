@@ -1,0 +1,129 @@
+// A read the platform failed asks once more (docs/specs/015-api/api.md "When a request fails", "A read asks once
+// more"): a D1 SELECT on one of D1's documented transient errors, and a GET or HEAD to a document's room on a Durable
+// Object error marked retryable. Once, after a short jittered wait; never a write, never an overloaded one.
+
+/** Milliseconds before the second ask, plus up to as much again of jitter (default; safe range 20-500). */
+export const SAFE_READ_RETRY_DELAY_MS = 50;
+
+export type FailureMarks = { retryable: boolean; overloaded: boolean };
+type Kind = 'd1' | 'room';
+type Wait = () => Promise<void>;
+
+/** The wait before the second ask: the delay plus a random share of it, so a burst of retries spreads out. */
+export function jitteredWait(random: () => number = Math.random): Promise<void> {
+  const ms = SAFE_READ_RETRY_DELAY_MS * (1 + random());
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+/** A Durable Object error's own marks (Cloudflare's error handling): transient, and overloaded. */
+export function roomFailureMarks(err: unknown): FailureMarks {
+  const marks = (err ?? {}) as { retryable?: unknown; overloaded?: unknown };
+  return { retryable: marks.retryable === true, overloaded: marks.overloaded === true };
+}
+
+// D1's errors whose documented action is "Retry the operation"
+// (https://developers.cloudflare.com/d1/observability/debug-d1/#list-of-d1_errors), and the bare
+// `internal error; reference = <id>` D1 and its transport answer in a blip (default: the D1 blip of 24 November 2026).
+const D1_TRANSIENT = new RegExp(
+  '^(?:D1_ERROR: )?(?:' +
+    [
+      'D1 DB reset because its code was updated',
+      'Internal error while starting up D1 DB storage caused object to be reset',
+      'Internal error in D1 DB storage caused object to be reset',
+      'Network connection lost',
+      'Replica disconnected from primary',
+      'Cannot resolve D1 DB due to transient issue on remote node',
+      'internal error; reference = ',
+    ].join('|') +
+    ')',
+  'i',
+);
+const D1_OVERLOADED = /^D1_ERROR: D1 DB is overloaded/i;
+
+export function d1FailureMarks(err: unknown): FailureMarks {
+  if (!(err instanceof Error)) return { retryable: false, overloaded: false };
+  const overloaded = D1_OVERLOADED.test(err.message);
+  return { retryable: !overloaded && D1_TRANSIENT.test(err.message), overloaded };
+}
+
+/** `run`, and once more after `wait` when its failure is marked retryable and not overloaded. */
+export async function askOnceMore<T>(
+  kind: Kind,
+  run: () => Promise<T>,
+  marksOf: (err: unknown) => FailureMarks,
+  wait: Wait = jitteredWait,
+): Promise<T> {
+  try {
+    return await run();
+  } catch (err) {
+    const marks = marksOf(err);
+    if (!marks.retryable || marks.overloaded) throw err;
+    const log = (outcome: 'ok' | 'failed') =>
+      `[safe-read-retry] kind=${kind} retryable=${marks.retryable} overloaded=${marks.overloaded} retried=true outcome=${outcome}`;
+    await wait();
+    try {
+      const answer = await run();
+      console.warn(log('ok'));
+      return answer;
+    } catch (again) {
+      console.error(log('failed'));
+      throw again;
+    }
+  }
+}
+
+// A statement that only reads: a SELECT (an INSERT ... SELECT starts with INSERT). WITH is left out: it may write.
+const READ_STATEMENT = /^\s*select\b/i;
+const READS = new Set(['first', 'all', 'raw']);
+
+/** The same database, its reads asked once more on D1's transient errors; writes pass through untouched. */
+export function readRetryingD1(db: D1Database, wait: Wait = jitteredWait): D1Database {
+  const sqlOf = new WeakMap<object, string>();
+  const real = new WeakMap<object, D1PreparedStatement>();
+  const wrap = (statement: D1PreparedStatement, sql: string): D1PreparedStatement => {
+    const reads = READ_STATEMENT.test(sql);
+    const wrapped = new Proxy(statement, {
+      get(target, key) {
+        if (key === 'bind') return (...values: unknown[]) => wrap(target.bind(...values), sql);
+        const value: unknown = Reflect.get(target, key, target);
+        if (typeof value !== 'function') return value;
+        const method = (value as (...args: unknown[]) => unknown).bind(target);
+        if (!reads || typeof key !== 'string' || !READS.has(key)) return method;
+        return (...args: unknown[]) =>
+          askOnceMore('d1', () => method(...args) as Promise<unknown>, d1FailureMarks, wait);
+      },
+    });
+    sqlOf.set(wrapped, sql);
+    real.set(wrapped, statement);
+    return wrapped;
+  };
+  return new Proxy(db, {
+    get(target, key) {
+      if (key === 'prepare') return (query: string) => wrap(target.prepare(query), query);
+      if (key === 'batch') {
+        return <T>(statements: D1PreparedStatement[]) => {
+          const unwrapped = statements.map((s) => real.get(s) ?? s);
+          const send = () => target.batch<T>(unwrapped);
+          const allReads = statements.every((s) => READ_STATEMENT.test(sqlOf.get(s) ?? ''));
+          return allReads ? askOnceMore('d1', send, d1FailureMarks, wait) : send();
+        };
+      }
+      const value: unknown = Reflect.get(target, key, target);
+      return typeof value === 'function' ? (value as () => unknown).bind(target) : value;
+    },
+  });
+}
+
+// One retrying database per binding, for the isolate's life: a per-request copy of `env` would defeat every cache
+// keyed by it.
+const retrying = new WeakMap<object, object>();
+
+/** `env` with its D1 binding's reads asked once more; the same object for the same `env`. */
+export function withReadRetry<E extends { DB?: D1Database }>(env: E): E {
+  if (!env.DB) return env;
+  const known = retrying.get(env);
+  if (known) return known as E;
+  const wrapped = { ...env, DB: readRetryingD1(env.DB) };
+  retrying.set(env, wrapped);
+  return wrapped;
+}

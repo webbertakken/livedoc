@@ -8,6 +8,7 @@
 import type { DocumentRouteContext, RouteContext, WorkbenchContext } from '../routes/context';
 import { handleDocumentRequest } from '../routes/documents';
 import { json } from '../responses';
+import { roomFailureMarks } from '../safe-read-retry';
 import type { DocumentEnv } from '../types';
 
 // The caller as the worker resolved it: plain data, so it crosses the RPC boundary.
@@ -89,7 +90,11 @@ export function roomUnavailable(request: Request, error: unknown): Response {
   const url = new URL(request.url);
   const id = url.pathname.split('/')[3] ?? '';
   const name = error instanceof Error ? error.name : typeof error;
-  console.error(`[room-route] failed id=${id} path=${url.pathname} error=${name}`, error);
+  const { retryable, overloaded } = roomFailureMarks(error);
+  console.error(
+    `[room-route] failed id=${id} path=${url.pathname} error=${name} retryable=${retryable} overloaded=${overloaded}`,
+    error,
+  );
   return json(
     { error: 'room_unavailable', message: 'The document is not available right now.' },
     { status: 503, headers: { 'Retry-After': String(RETRY_AFTER_S) } },
