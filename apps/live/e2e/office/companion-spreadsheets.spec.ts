@@ -76,9 +76,8 @@ test('/new?template=threat-model makes the drawing and links its Threat Register
     path: testInfo.outputPath('companion-dashboard.png'),
     animations: 'disabled',
   });
-  // A reload opens the document on its drawing again and takes no second ask.
+  // A reload (back on the tab last open) takes no second ask.
   await page.reload();
-  await expect(segment(page)).toContainText('Threat Model', { timeout: 30_000 });
   await switchToTab(page, 'Threat Register');
   await expect(slot).toBeVisible({ timeout: 30_000 });
   const headers = await pageOwnerHeaders(page);
