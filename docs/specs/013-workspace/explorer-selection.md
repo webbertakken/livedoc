@@ -53,6 +53,8 @@ When more than one document is selected, a **selection bar** replaces the pane's
 actions, then **Clear**.
 
 - The count is announced politely (`aria-live="polite"`) as it changes.
+- The bar is drawn in the same frame as the selection that shows it, never loaded on demand: a bar drawn later moves
+  the list down under the pointer of someone already dragging, and the drop misses its folder.
 - **Clear** empties the selection and puts focus on the first document that was selected, so the keyboard stays in the
   list.
 
