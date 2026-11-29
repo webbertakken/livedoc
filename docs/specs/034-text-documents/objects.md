@@ -363,8 +363,18 @@ worked on in the canvas editor. The rules below are LiveDoc's own where Google's
   step `(default)`. An Editor's alone: anyone else opens the drawing as it is.
 - **While suggesting**: a drawing put in is a suggested insertion, and one changed is a suggested replacement on a
   copy of its drawing tab, Reject leaving no drawing tab behind ([Review](review.md#while-suggesting), "Drawings").
-- **Insert > Drawing > From LiveDoc** lists the person's documents and places one of their tabs as a linked drawing
-  ([Linked objects](#linked-objects)); it makes no drawing tab.
+- **Insert > Drawing > From a LiveDoc document** takes a copy of a canvas, unlinked, as Google's From Drive does with
+  "Insert unlinked" `(default)`. Its dialog, **Insert a drawing**, lists the person's own documents as File > Open's
+  LiveDoc tab does ([Files and print](files-and-print.md#opening)), this one included, newest first, searched by name;
+  a press on a document lists its canvas tabs (a Diagram or Event Storming tab, never a drawing tab, a tab outside the
+  person's share or one of another kind), in the tab list's order, with **Back** to the documents. A press on a tab
+  copies its elements, with fresh ids, into a new drawing tab of this text document (named and looking as a new
+  drawing does) and opens it, the caret's place kept as **New** keeps it; Save and close places its picture there. A
+  document with no canvas tab says "No drawing to take from this document"; a list or tab that cannot be read says so,
+  with **Try again**. Its pictures come as [the gallery's placement rule](../009-elements/images.md#placement-grants)
+  serves them: the person's own come, another owner's show their placeholder. Who may use it is who may use New: an
+  Editor; a Participant sees it dimmed with New's hint. The linked form waits on [Linked objects](#linked-objects).
+  Telemetry: `UI · Used · TextDocumentDrawingFromLiveDoc` (a tab taken).
 
 ### Drawn
 

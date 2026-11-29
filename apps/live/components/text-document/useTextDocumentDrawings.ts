@@ -9,6 +9,7 @@
 import { useEffect, useMemo, useRef } from 'react';
 import { Selection } from 'prosemirror-state';
 import type { EditorView } from 'prosemirror-view';
+import type { Element } from '@livedoc/document';
 import type { OfficeActions } from '@/lib/office/office-catalogue';
 import { debugLog } from '@/lib/debug-log';
 import { track } from '@/lib/telemetry';
@@ -47,6 +48,9 @@ const NO_NODE = { type: { name: '' }, attrs: {} };
 
 /** The menu item that starts a drawing. */
 export const DRAWING_NEW_ITEM = 'drawing-new';
+
+/** The menu item that starts a drawing from a canvas of the person's documents. */
+export const DRAWING_FROM_ITEM = 'drawing-from-document';
 
 /** A drawing's picture is made at twice its size (objects.md "Its picture"): placed at its drawn size. */
 export const DRAWING_PICTURE_SCALE = 2;
@@ -89,13 +93,19 @@ export function useTextDocumentDrawings({
   shownTab: string | null;
   showTab: { readonly current: (tab: string) => void };
   placing: PicturePlacing;
-  // Adds an empty drawing tab of this text document tab and opens it; its id, or null when none may be added.
-  create: (() => string | null) | null;
+  // Adds a drawing tab of this text document tab, empty or from a canvas's elements, and opens it; its id, or null when
+  // none may be added.
+  create: ((from?: readonly Element[]) => string | null) | null;
   // The editor's drawing tabs, opened in the canvas editor; null where none may be opened (outside an editor).
   drawingTabs: DrawingTabs | null;
   // Who suggests in the body (an Editor or a Participant in Suggesting); null in Editing and Viewing.
   suggester: { readonly key: string } | null;
-}): { actions: OfficeActions; open: OpenDrawing | null } {
+}): {
+  actions: OfficeActions;
+  open: OpenDrawing | null;
+  // Starts a drawing at the caret, empty or from a canvas's elements; null where none may be put in.
+  start: ((from?: readonly Element[]) => void) | null;
+} {
   // Placed once each: a re-render while its upload settles must not place it twice.
   const placingNow = useRef<string | null>(null);
 
@@ -185,33 +195,37 @@ export function useTextDocumentDrawings({
     }
   }, [view, canEdit, shownTab, tabId, showTab, placing, drawingTabs]);
 
-  const actions = useMemo<OfficeActions>(() => {
-    if (!canEdit && suggester)
-      return {
-        [DRAWING_NEW_ITEM]: {
-          run: () => {},
-          disabled: true,
-          note: NOT_YET_SUGGESTED_NOTE,
-          hint: DRAWING_PARTICIPANT_HINT,
-        },
-      };
-    if (!canEdit || !create || !view) return {};
-    return {
-      [DRAWING_NEW_ITEM]: {
-        run: () => {
-          const anchor = anchorOf(view.state, view.state.selection.from);
-          const drawing = create();
-          if (!drawing) return;
-          putDrawingPending(drawing, {
-            textDocumentTabId: tabId,
-            documentTab: shownTab ?? '',
-            anchor,
-          });
-          debugLog('[text-document] drawing started', { drawing, anchored: anchor !== null });
-        },
-      },
+  const start = useMemo(() => {
+    if (!canEdit || !create || !view) return null;
+    return (from?: readonly Element[]) => {
+      const anchor = anchorOf(view.state, view.state.selection.from);
+      const drawing = create(from);
+      if (!drawing) return;
+      putDrawingPending(drawing, {
+        textDocumentTabId: tabId,
+        documentTab: shownTab ?? '',
+        anchor,
+      });
+      debugLog('[text-document] drawing started', {
+        drawing,
+        anchored: anchor !== null,
+        from: from?.length ?? null,
+      });
     };
-  }, [canEdit, suggester, create, view, tabId, shownTab]);
+  }, [canEdit, create, view, tabId, shownTab]);
+
+  const actions = useMemo<OfficeActions>(() => {
+    if (!canEdit && suggester) {
+      const dimmed = {
+        run: () => {},
+        disabled: true,
+        note: NOT_YET_SUGGESTED_NOTE,
+        hint: DRAWING_PARTICIPANT_HINT,
+      };
+      return { [DRAWING_NEW_ITEM]: dimmed, [DRAWING_FROM_ITEM]: dimmed };
+    }
+    return start ? { [DRAWING_NEW_ITEM]: { run: () => start() } } : {};
+  }, [canEdit, suggester, start]);
 
   // Opening a drawing again: an Editor's Save and close comes back to where its picture is. A drawing whose tab is not
   // there to open (gone, or outside this person's share) stays its picture.
@@ -269,5 +283,5 @@ export function useTextDocumentDrawings({
     }
   }, [drawingTabs, view, canEdit, suggester, tabId, shownTab, placing]);
 
-  return { actions, open };
+  return { actions, open, start };
 }

@@ -11,7 +11,7 @@ vi.mock('@/lib/telemetry', () => ({ track: vi.fn() }));
 let next = 0;
 const createTab = (name: string): Tab => ({ id: `new-${++next}`, name, elements: [] });
 
-function adding(tabs: Tab[], canEditStructure = true) {
+function adding(tabs: Tab[], canEditStructure = true, from?: Tab['elements']) {
   const commitTabs = vi.fn();
   const setActiveId = vi.fn();
   const deps = new Proxy<Record<string, unknown>>(
@@ -19,7 +19,7 @@ function adding(tabs: Tab[], canEditStructure = true) {
     { get: (target, key: string) => (key in target ? target[key] : vi.fn()) },
   );
   const { result } = renderHook(() => useTabActions(deps as never));
-  const id = result.current.addDrawingTab('w');
+  const id = result.current.addDrawingTab('w', from);
   const update = commitTabs.mock.calls[0]?.[0] as ((ts: Tab[]) => Tab[]) | undefined;
   return { id, after: update?.(tabs), setActiveId };
 }
@@ -37,6 +37,20 @@ describe('adding a drawing tab', () => {
     expect(added).not.toHaveProperty('opensIn');
     expect(added).not.toHaveProperty('kind');
     expect(setActiveId).toHaveBeenCalledWith(id);
+  });
+
+  // objects.md "Inserting and editing": From a LiveDoc document starts the drawing from a canvas's elements, copied.
+  it('starts a drawing from another canvas’s elements, copied under fresh ids', () => {
+    const from = [
+      { id: 'e1', type: 'shape', shape: 'rectangle', x: 1, y: 2, width: 10, height: 10 },
+    ] as never as Tab['elements'];
+
+    const { after } = adding([text], true, from);
+
+    const [copied] = after!.at(-1)!.elements;
+    expect(copied).toMatchObject({ type: 'shape', x: 1, y: 2 });
+    expect(copied!.id).not.toBe('e1');
+    expect(from[0]!.id).toBe('e1');
   });
 
   it('adds none for a session that may not change the document’s tabs', () => {

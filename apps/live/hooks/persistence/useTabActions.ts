@@ -165,16 +165,20 @@ export function useTabActions(deps: TabActionsDeps) {
   // tab's mode, so a Pages tab's + makes a Pages tab, or a Board, Sheet or Dashboard, a Plan start landing on that
   // choice (newTabOpening, plan-start-landing.ts).
   // A drawing tab of a text document tab (docs/specs/034-text-documents/objects.md "A drawing tab"): empty, named Drawing
-  // N, in Structured mode (no opensIn), the text document tab's look; opened at once. Its id, or null when this session
-  // may not add tabs.
-  const addDrawingTab = (textDocumentTabId: string): string | null => {
+  // N, in Structured mode (no opensIn), the text document tab's look; opened at once. `from`: a canvas's elements to
+  // start from (From a LiveDoc document), copied under fresh ids. Its id, or null when this session may not add tabs.
+  const addDrawingTab = (
+    textDocumentTabId: string,
+    from: readonly Element[] = [],
+  ): string | null => {
     if (!deps.canEditStructure) return null;
     const source = tabs.find((t) => t.id === textDocumentTabId);
-    const tab: Tab = {
+    const tab: Tab = remintTabElements({
       ...createTab(nextDrawingName(tabs, textDocumentTabId)),
       ...newTabSeed(source),
       drawingOf: textDocumentTabId,
-    };
+      elements: from.map((el) => ({ ...el })),
+    });
     commitTabs((ts) => [...ts, tab]);
     markTabLoaded(tab.id);
     debugLog('[tabs] drawing added', { tabId: tab.id, textDocumentTabId });

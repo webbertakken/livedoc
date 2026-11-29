@@ -2,12 +2,12 @@
 // narrowed by a search on their names, and whether a dropped file is one the dialog takes.
 import type { DocumentSummary } from '@livedoc/api-schema';
 
-/** Every document but `currentId`, newest first. */
+/** Every document but `leaveOut` (none when null), newest first. */
 export function openTargets(
   documents: readonly DocumentSummary[],
-  currentId: string,
+  leaveOut: string | null,
 ): DocumentSummary[] {
-  return documents.filter((d) => d.id !== currentId).sort((a, b) => b.savedAt - a.savedAt);
+  return documents.filter((d) => d.id !== leaveOut).sort((a, b) => b.savedAt - a.savedAt);
 }
 
 /** The targets whose names hold the search, ignoring case and the spaces around it. */
