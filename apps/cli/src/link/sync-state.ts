@@ -6,7 +6,15 @@ import type { TabHashes } from './mirror-scan';
 import { remoteTabsOf, type EnvelopeFields, type RemoteFact } from './remote';
 
 export type SyncState =
-  'in-step' | 'behind' | 'ahead' | 'diverged' | 'new' | 'local-new' | 'gone' | 'unreadable';
+  | 'in-step'
+  | 'behind'
+  | 'ahead'
+  | 'diverged'
+  | 'new'
+  | 'local-new'
+  | 'gone'
+  | 'unreadable'
+  | 'deleted';
 
 const sameIds = (a: readonly string[], b: readonly string[]) =>
   a.length === b.length && a.every((id) => b.includes(id));

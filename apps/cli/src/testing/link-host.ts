@@ -14,7 +14,15 @@ export type HostTab = {
   name: string;
   rev: number;
   elements: Element[];
-  kind?: 'event-storming';
+  kind?: 'event-storming' | 'text-document';
+  // A text document tab's format (absent: ODF) and its writing, which its file holds.
+  format?: 'odf' | 'ooxml';
+  text?: string;
+  // Its file read, or its tab read, fails with this status (the document itself reads).
+  failFile?: number;
+  failTab?: number;
+  // A drawing tab of this text document tab (objects.md "The document around it").
+  drawingOf?: string;
   folder?: string;
   theme?: string;
 };
@@ -46,6 +54,29 @@ export const box = (id: string, label: string, x = 0): Element => ({
   height: 60,
   label,
 });
+
+// A text document: one text document tab, its writing in its file.
+export function textDoc(
+  id: string,
+  name: string,
+  over: Partial<HostDoc> = {},
+  format?: 'ooxml',
+): HostDoc {
+  return hostDoc(id, name, {
+    tabs: [
+      {
+        id: `${id}-w`,
+        name,
+        rev: 1,
+        elements: [],
+        kind: 'text-document',
+        ...(format ? { format } : {}),
+        text: `${name} words`,
+      },
+    ],
+    ...over,
+  });
+}
 
 export function hostDoc(id: string, name: string, over: Partial<HostDoc> = {}): HostDoc {
   return {
@@ -79,6 +110,8 @@ export type LinkHost = {
   doc(id: string): HostDoc;
   // Moves a tab on: a new revision, with its elements when given.
   edit(documentId: string, tabIndex?: number, elements?: Element[]): void;
+  // Types into a text document's first tab: a new revision, holding this text.
+  write(documentId: string, text: string): void;
   // Every api path asked, with its query.
   asked: string[];
 };
@@ -100,6 +133,11 @@ export function linkHost(
       const tab = host.doc(documentId).tabs[tabIndex]!;
       tab.rev += 1;
       if (elements) tab.elements = elements;
+    },
+    write: (documentId, text) => {
+      const tab = host.doc(documentId).tabs[0]!;
+      tab.rev += 1;
+      tab.text = text;
     },
     route: async (request, url) => {
       const path = url.pathname.replace(/^\/api/, '');
@@ -138,6 +176,7 @@ export function linkHost(
         name: t.name,
         elements: t.elements,
         ...(t.kind ? { kind: t.kind } : {}),
+        ...(t.format ? { format: t.format } : {}),
         ...(t.theme ? { theme: t.theme } : {}),
         rev: t.rev,
         documentId: doc.id,
@@ -152,6 +191,7 @@ export function linkHost(
               id: t.id,
               outOfScope: false,
               facts: headerFactsOf(plain(t, i), { rev: t.rev, tabIds }),
+              ...(t.drawingOf ? { drawingOf: t.drawingOf } : {}),
             })),
             { now: NOW },
           ).json,
@@ -172,10 +212,23 @@ export function linkHost(
           },
         });
       if (rest === '/room-ticket') return Response.json({ ticket: `ticket-${doc.id}` });
+      // A text document's file (agents-and-sync.md "Repository sync"): its bytes at its revision, named by the ETag.
+      const textFile = /^\/text-documents\/([^/]+)\/file$/.exec(rest);
+      if (textFile) {
+        const t = doc.tabs.find((x) => x.id === decodeURIComponent(textFile[1]!));
+        if (t?.kind !== 'text-document')
+          return Response.json({ error: 'text_document_not_found' }, { status: 404 });
+        if (t.failFile) return Response.json({ error: 'busy' }, { status: t.failFile });
+        const type = url.searchParams.get('type') ?? 'odt';
+        return new Response(`${type} of ${doc.name}: ${t.text ?? ''}`, {
+          headers: { ETag: `W/"${t.rev}"` },
+        });
+      }
       const tab = /^\/tabs\/([^/]+)$/.exec(rest);
       const index = doc.tabs.findIndex((t) => t.id === tab?.[1]);
       if (index < 0) return Response.json({ error: 'not_found' }, { status: 404 });
       const t = doc.tabs[index]!;
+      if (t.failTab) return Response.json({ error: 'busy' }, { status: t.failTab });
       return new Response(JSON.stringify({ tab: plain(t, index) }), {
         headers: { ETag: `W/"${t.rev}"` },
       });

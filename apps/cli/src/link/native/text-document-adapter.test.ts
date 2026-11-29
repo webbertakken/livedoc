@@ -61,7 +61,7 @@ describe('the text document adapter', () => {
       [undefined, flat, '.fodt'],
     ] as const) {
       const { ctx, asked } = contextOf(() =>
-        Response.json({ id: 't 1', kind: 'text-document', ...(format ? { format } : {}) }),
+        Response.json({ tab: { id: 't 1', kind: 'text-document', ...(format ? { format } : {}) } }),
       );
       expect(await TEXT_DOCUMENT_ADAPTER.extensionOf(ctx, ref, link)).toBe(extension);
       expect(asked).toEqual(['/api/documents/d%2F1/tabs/t%201']);
