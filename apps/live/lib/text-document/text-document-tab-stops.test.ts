@@ -34,7 +34,11 @@ const left: TabStop = { position: 36, align: 'start' };
 describe('tabStopsOf', () => {
   it('reads the stops at the selection’s start, its style’s where it has none, and the interval', () => {
     const state = stateOf([p('a', { tabStops: [right] }), p('b', null, 'Title')]);
-    expect(tabStopsOf(state, formatting, 36)).toEqual({ stops: [right], differ: false, interval: 36 });
+    expect(tabStopsOf(state, formatting, 36)).toEqual({
+      stops: [right],
+      differ: false,
+      interval: 36,
+    });
     const titled = stateOf([p('a', { tabStops: [right] }), p('b', null, 'Title')], 4);
     expect(tabStopsOf(titled, formatting, 54).stops).toEqual(styleStops);
   });
@@ -97,7 +101,8 @@ describe('setTabStops', () => {
     setTabStops(formatting, [right])(state, (tr) => {
       state = state.apply(tr);
     });
-    const props = (i: number) => (state.doc.child(i).attrs as { props: ParagraphProps | null }).props;
+    const props = (i: number) =>
+      (state.doc.child(i).attrs as { props: ParagraphProps | null }).props;
     expect(props(0)).toEqual({ tabStops: [right] });
     expect(props(1)).toEqual({ tabStops: [right] });
     setTabStops(formatting, styleStops)(state, (tr) => {
