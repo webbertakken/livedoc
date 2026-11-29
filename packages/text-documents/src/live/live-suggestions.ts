@@ -5,6 +5,8 @@
 // room's judge reads the writing with one person's suggestions rejected (`ownRejected`).
 import * as Y from 'yjs';
 import {
+  CELL_MERGE,
+  CELL_SPLIT,
   DELETION_MARK,
   FORMAT_CHANGE_MARK,
   INSERTION_MARK,
@@ -15,7 +17,17 @@ import {
   TABLE,
   TABLE_CELL,
   TABLE_HEADER,
+  TABLE_ROW,
 } from './live-names';
+import {
+  cellMergeOf,
+  cellsOf,
+  coveredFromAbove,
+  isSplitNewCell,
+  mergeRejectPlan,
+  settleCellReshapes,
+  type CellRejectNotice,
+} from './live-cell-reshapes';
 import { liveWritings } from './live-stories';
 import { fitTableWidth } from './live-table-fit';
 import { shrinkCrossingSpans } from './live-table-spans';
@@ -58,7 +70,9 @@ export type SuggestionPartKind =
   | 'join'
   | 'paragraph-format'
   | 'block-insertion'
-  | 'block-deletion';
+  | 'block-deletion'
+  | 'cell-merge'
+  | 'cell-split';
 
 /** What a picture that shows a drawing reads as in a suggestion's part (review.md "Drawings"). */
 export const DRAWING_ELEMENT = 'drawing';
@@ -200,6 +214,16 @@ function read(doc: Y.Doc): TextDocumentSuggestion[] {
         continue;
       }
       const element = elementOf(node);
+      if (name === TABLE_CELL || name === TABLE_HEADER) {
+        add(node.getAttribute(CELL_MERGE), 'cell-merge', name, element);
+        add(node.getAttribute(CELL_SPLIT), 'cell-split', name, element);
+      }
+      // A split's new cells are the split's part, not a part of their own.
+      if (!inParagraph && isSplitNewCell(node)) {
+        last = null;
+        walk(node, false);
+        continue;
+      }
       add(
         node.getAttribute(INSERTION_MARK),
         inParagraph ? 'insertion' : 'block-insertion',
@@ -312,6 +336,8 @@ function settleChildren(
   inParagraph: boolean,
   // The tables a column of this suggestion was accepted into.
   widened: Set<Y.XmlElement> = new Set(),
+  // The cells a split put in: never a column's, so they neither shrink a merged cell nor widen their table.
+  splitNew: Set<Y.XmlElement> = new Set(),
 ): void {
   for (let index = parent.length - 1; index >= 0; index--) {
     const node = parent.get(index);
@@ -321,7 +347,7 @@ function settleChildren(
     }
     if (!(node instanceof Y.XmlElement)) continue;
     if (node.nodeName === PARAGRAPH && !inParagraph) {
-      settleChildren(node, ids, accept, true, widened);
+      settleChildren(node, ids, accept, true, widened, splitNew);
       const format = node.getAttribute(PARAGRAPH_FORMAT_CHANGE) as unknown;
       if (marksOf(format, ids)) {
         if (!accept) restoreParagraph(node, (format as ParagraphFormatChangeMark).before ?? {});
@@ -344,19 +370,29 @@ function settleChildren(
         parent.delete(index, 1);
       continue;
     }
-    // A merged cell crossing a row or column this settling takes away shrinks first, read on the whole grid.
-    if (node.nodeName === TABLE) shrinkCrossingSpans(node, (part) => takenAway(part, ids, accept));
-    if (!inParagraph) settleChildren(node, ids, accept, false, widened);
+    if (node.nodeName === TABLE) {
+      for (const cell of cellsOf(node)) if (isSplitNewCell(cell)) splitNew.add(cell);
+      // Merges and splits first, so the rows settle on the table they leave.
+      settleCellReshapes(node, (mark) => marksOf(mark, ids), accept, PARAGRAPH);
+      // A merged cell crossing a row or column this settling takes away shrinks next, read on the whole grid.
+      shrinkCrossingSpans(node, (part) => takenAway(part, ids, accept) && !splitNew.has(part));
+    }
+    if (!inParagraph) settleChildren(node, ids, accept, false, widened, splitNew);
     const inserted = marksOf(node.getAttribute(INSERTION_MARK), ids);
     const deleted = marksOf(node.getAttribute(DELETION_MARK), ids);
-    if (inserted && accept && (node.nodeName === TABLE_CELL || node.nodeName === TABLE_HEADER)) {
+    if (
+      inserted &&
+      accept &&
+      (node.nodeName === TABLE_CELL || node.nodeName === TABLE_HEADER) &&
+      !splitNew.has(node)
+    ) {
       const table = parent.parent;
       if (table instanceof Y.XmlElement) widened.add(table as Y.XmlElement);
     }
     if (
       (inserted && !accept) ||
       (deleted && accept) ||
-      emptiedContainer(node.nodeName, node.length)
+      (emptiedContainer(node.nodeName, node.length) && !heldOpen(node))
     ) {
       parent.delete(index, 1);
       continue;
@@ -365,6 +401,10 @@ function settleChildren(
     if (deleted) node.removeAttribute(DELETION_MARK);
   }
 }
+
+/** A row emptied by settling that a cell above still spans into stays: the table's places are in it. */
+const heldOpen = (node: Y.XmlElement): boolean =>
+  node.nodeName === TABLE_ROW && coveredFromAbove(node);
 
 /** How wide the text is where a settled table stands, in points: a table a column made wider is fitted to it. */
 export type SuggestionFit = { readonly width: number };
@@ -424,6 +464,30 @@ function settledCopy(doc: Y.Doc, accept: boolean): Y.Doc {
   return copy;
 }
 
+/**
+ * What rejecting the suggestions `ids` (every one when none) would say of their merges, read before rejecting: a merge
+ * whose cell changed its number of blocks, a merge whose table changed around it (review.md "Merging and splitting
+ * cells"). Reads only.
+ */
+function rejectNotices(doc: Y.Doc, ids?: ReadonlySet<string>): CellRejectNotice[] {
+  const notices: CellRejectNotice[] = [];
+  const visit = (parent: Y.XmlFragment | Y.XmlElement): void => {
+    for (const node of elementsOf(parent)) {
+      if (!(node instanceof Y.XmlElement)) continue;
+      if (node.nodeName === TABLE)
+        for (const cell of cellsOf(node)) {
+          const merge = cellMergeOf(cell);
+          if (!merge || (ids && !ids.has(merge.id))) continue;
+          const { notice } = mergeRejectPlan(node, cell, merge);
+          if (notice) notices.push(notice);
+        }
+      if (node.nodeName !== PARAGRAPH) visit(node);
+    }
+  };
+  for (const { fragment } of liveWritings(doc)) visit(fragment);
+  return notices;
+}
+
 export const LiveSuggestions = {
   read,
   count,
@@ -440,6 +504,7 @@ export const LiveSuggestions = {
   /** Accepts or rejects every suggestion (or only `only`'s) as one change; how many (review.md "Reviewing suggestions"). */
   settleAll,
   settledCopy,
+  rejectNotices,
   ownRejected,
   ownMarksWellFormed,
 } as const;

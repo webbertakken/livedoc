@@ -13,6 +13,7 @@ import {
 } from '../model/tables';
 import { PARAGRAPH, TABLE, TABLE_CELL, TABLE_HEADER, TABLE_ROW } from './live-names';
 import { blockSuggestionAttributes, readBlockSuggested } from './live-suggestion-files';
+import { isSplitNewCell } from './live-cell-reshapes';
 
 type Attributes = Record<string, unknown>;
 
@@ -118,7 +119,8 @@ export function tableOf(
         props: (ca.props as CellProps | undefined) ?? {},
         kept: ca.kept as TableCell['kept'],
         tag: ca.tag as TableCell['tag'],
-        suggested: readBlockSuggested(ca),
+        // A pending merge or split is written as accepted: the cell plain, a split's new cells unmarked.
+        suggested: isSplitNewCell(cellElement) ? undefined : readBlockSuggested(ca),
       });
     });
     return defined({

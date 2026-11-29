@@ -72,19 +72,27 @@ export const TABLE_ROW_ATTRIBUTES = [
   'insertion',
   'deletion',
 ] as const;
-/**
- * A cell's spans, its spanned columns' widths in points, its formatting, what its file kept, and its insertion or
- * deletion whole (a column's).
- */
-export const TABLE_CELL_ATTRIBUTES = [
+/** What a cell holds of its own: its spans, its spanned columns' widths in points, its formatting, what its file kept. */
+export const CELL_OWN_ATTRIBUTES = [
   'colspan',
   'rowspan',
   'colwidth',
   'props',
   'kept',
   'tag',
+] as const;
+/** A cell's suggested merge and split (review.md "Merging and splitting cells"). */
+export const CELL_MERGE = 'cellMerge';
+export const CELL_SPLIT = 'cellSplit';
+/**
+ * A cell's own attributes, its insertion or deletion whole (a column's), and a suggested merge or split of it.
+ */
+export const TABLE_CELL_ATTRIBUTES = [
+  ...CELL_OWN_ATTRIBUTES,
   'insertion',
   'deletion',
+  CELL_MERGE,
+  CELL_SPLIT,
 ] as const;
 /** A picture in line (objects.md "In the editor"): an atom inside its paragraph, its media by key. */
 export const PICTURE = 'picture';
