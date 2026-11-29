@@ -117,7 +117,15 @@ export type LinkHost = {
   // What `POST /documents` and `POST /folders` answer instead of making one: a status and its error code.
   refuseCreate: { status: number; error: string } | null;
   // Each text document file sent back whole: its document, its base revision and summary.
-  sent: { documentId: string; baseRev: number | null; summary: string }[];
+  sent: {
+    documentId: string;
+    baseRev: number | null;
+    summary: string;
+    path?: string;
+    take?: true;
+  }[];
+  // What a file sent back whole answers of the tab's threads the file lacks: kept resolved, or (taken) removed.
+  sendThreads: { threadsResolved: number; threadsRemoved: number };
   // What a file sent back whole answers instead of replacing the tab.
   refuseSend: { status: number; error: string } | null;
   // Each text document file merged: its document, its base's text (null: none sent), path and summary.
@@ -126,6 +134,7 @@ export type LinkHost = {
   mergeAnswer: {
     conflicts: { paragraph: number; kind: 'text' | 'formatting' | 'table' | 'comment' }[];
     unapplied: { kind: string; paragraph?: number }[];
+    threadsResolved?: number;
   };
 };
 
@@ -186,6 +195,7 @@ export function linkHost(
     asked,
     refuseCreate: null,
     sent: [],
+    sendThreads: { threadsResolved: 0, threadsRemoved: 0 },
     merges: [],
     mergeAnswer: { conflicts: [], unapplied: [] },
     refuseSend: null,
@@ -251,6 +261,7 @@ export function linkHost(
           merge?: true;
           base?: string;
           path?: string;
+          take?: true;
         };
         const t = doc.tabs.find((x) => x.id === decodeURIComponent(changesets[1]!))!;
         const textOf = (b64: string) =>
@@ -270,7 +281,7 @@ export function linkHost(
             );
           t.rev += 1;
           t.text = `merged: ${textOf(body.file)}`;
-          const { conflicts, unapplied } = host.mergeAnswer;
+          const { conflicts, unapplied, threadsResolved = 0 } = host.mergeAnswer;
           return Response.json({
             dryRun: false,
             changeset: { id: 'tc_2' },
@@ -280,6 +291,7 @@ export function linkHost(
               conflicts,
               unapplied,
               baseless: body.base === undefined,
+              threadsResolved,
             },
           });
         }
@@ -287,6 +299,8 @@ export function linkHost(
           documentId: doc.id,
           baseRev: body.baseRev ?? null,
           summary: body.summary,
+          ...(body.path === undefined ? {} : { path: body.path }),
+          ...(body.take ? { take: true as const } : {}),
         });
         if (host.refuseSend)
           return Response.json(
@@ -304,6 +318,7 @@ export function linkHost(
           dryRun: false,
           changeset: { id: 'tc_1' },
           results: ['replaced ¶1'],
+          file: host.sendThreads,
         });
       }
       const tabIds = doc.tabs.map((t) => t.id);

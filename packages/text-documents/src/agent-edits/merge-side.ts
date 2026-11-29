@@ -19,6 +19,11 @@ export type MergeUnit =
       readonly element: Y.XmlElement;
     };
 
+/** What pairing reads of a unit: its kind, its text and a block's name. */
+export type PairUnit =
+  | { readonly kind: 'paragraph'; readonly text: string }
+  | { readonly kind: 'block'; readonly name: string; readonly text: string };
+
 /** A run's text, an embed as one character. */
 const runText = (run: Y.XmlText): string =>
   (run.toDelta() as { insert?: unknown }[])
@@ -65,7 +70,7 @@ export function mergeUnitsOf(fragment: Y.XmlFragment): MergeUnit[] {
 }
 
 /** Whether two units read alike: a paragraph by its text, a block by its name and words. */
-export const sameUnit = (a: MergeUnit, b: MergeUnit): boolean =>
+export const sameUnit = (a: PairUnit, b: PairUnit): boolean =>
   a.kind === 'paragraph'
     ? b.kind === 'paragraph' && a.text === b.text
     : b.kind === 'block' && a.name === b.name && a.text === b.text;
@@ -78,11 +83,8 @@ const wordSet = (text: string): ReadonlySet<string> => new Set(text.match(WORDS)
  * hold as many, else where their words are at least `COMPARE_SIMILAR_PARAGRAPHS` alike: `[i, j]` into `a` and `b`.
  * Blocks are never paired.
  */
-export function pairParagraphs(
-  a: readonly MergeUnit[],
-  b: readonly MergeUnit[],
-): [number, number][] {
-  const indexes = (units: readonly MergeUnit[]) =>
+export function pairParagraphs(a: readonly PairUnit[], b: readonly PairUnit[]): [number, number][] {
+  const indexes = (units: readonly PairUnit[]) =>
     units.flatMap((u, i) => (u.kind === 'paragraph' ? [i] : []));
   const [pa, pb] = [indexes(a), indexes(b)];
   if (pa.length === pb.length) return pa.map((i, k) => [i, pb[k]!]);
@@ -112,8 +114,8 @@ export function pairParagraphs(
  * paired as `pairParagraphs` pairs them; base index → side index.
  */
 export function pairWithBase(
-  base: readonly MergeUnit[],
-  side: readonly MergeUnit[],
+  base: readonly PairUnit[],
+  side: readonly PairUnit[],
 ): Map<number, number> {
   const pairs = new Map<number, number>();
   let removed: number[] = [];
@@ -142,7 +144,7 @@ export function pairWithBase(
 }
 
 /** The blocks of a changed stretch paired in order with the next of the same kind: one block changed, not two. */
-export function pairBlocks(a: readonly MergeUnit[], b: readonly MergeUnit[]): [number, number][] {
+export function pairBlocks(a: readonly PairUnit[], b: readonly PairUnit[]): [number, number][] {
   const pairs: [number, number][] = [];
   let from = 0;
   a.forEach((x, i) => {

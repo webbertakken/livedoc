@@ -247,10 +247,18 @@ read is reported with the reader's words and left, never written over:
 LiveDoc moved since the record.
 
 - **Only the file moved** (`ahead`: the tab's live revision is the record's). The file's whole model replaces the
-  tab's state, so its formatting, tables, pictures and comments all carry. It is one changeset "From <path>", credited
-  to the person or token syncing and revertable as any changeset is, based on the record's revision; a tab that moved
-  meanwhile answers `412 stale_tab`, and the sync judges the file again as `diverged`. The sync then writes the
+  tab's state, so its formatting, tables, pictures and comments all carry, but for a thread LiveDoc holds that the
+  file lacks: it is kept, as [a thread the file removed](#a-thread-the-file-removed) is. It is one changeset
+  "From <path>", credited to the person or token syncing and revertable as any changeset is, based on the record's
+  revision; a tab that moved meanwhile answers `412 stale_tab`, and the sync judges the file again as `diverged`. The sync then writes the
   tab's bytes to the file, and its record. It prints `~ <path>  "<name>" · from the file · rev <a>→<b>`.
+- <a id="a-thread-the-file-removed"></a>**A thread the file removed** is never deleted by a sync: many tools drop
+  comments on save without anyone meaning to, and a thread deleted cannot come back (a version restores no comment
+  threads). It stays in LiveDoc, resolved, with a reply by the person syncing, "Resolved by sync: <path> no longer
+  holds this comment"; written to the file again, it returns resolved. One already resolved stays as it is. The
+  sync reports it once per file:
+  `? <path>: <n> comment threads the file removed are resolved in LiveDoc, not deleted`. Only `--take file` deletes
+  threads.
 - **Both moved** (`diverged`). A three-way merge of **text and formatting**, by paragraph, then by character inside a
   paragraph both sides changed, of the base, the file and the tab as it stands, sent as one changeset "From <path>":
   - A paragraph added, removed or changed in its characters on one side is taken; the same change made on both sides
@@ -295,8 +303,9 @@ file's noted on it`. A table the file added is added; one it removed goes when L
     - In a thread both hold, a reply the file added is added after LiveDoc's replies, in the file's order, unless
       LiveDoc holds one in the same words by the same author; a reply the file removed goes where LiveDoc holds it
       as the base had it. Resolved or open is taken when only the file changed it.
-    - A thread the file removed goes when LiveDoc holds it as the base had it (its comments and whether it is
-      resolved). One LiveDoc changed stays, noted on its paragraph "Not applied from <path>: removed the comment
+    - A thread the file removed is resolved, never deleted ([above](#a-thread-the-file-removed)), when LiveDoc holds
+      it as the base had it (its comments and whether it is resolved), or as an earlier sync resolved it. One LiveDoc
+      changed otherwise stays open, noted on its paragraph "Not applied from <path>: removed the comment
       "<its first words>"", and reported
       `? <path>: ¶<n> changed here and in LiveDoc; LiveDoc's comment kept, the file's noted on it`.
     - A thread the file added or changed where it cannot be anchored (in a paragraph LiveDoc removed, in a note,
@@ -349,9 +358,11 @@ file's noted on it`. A table the file added is added; one it removed goes when L
 
   - With nothing left unapplied, the sync writes the tab's bytes to the file and its record, and prints
     `~ <path>  "<name>" · merged from the file · rev <a>→<b>`.
-- **`--take file <path>`** makes the file's whole model the tab's state, as when only the file moved; LiveDoc's state
-  before it stays a version to restore. **`--take livedoc <path>`** writes the tab's bytes over the file; what the
-  file held stays in git's history once committed.
+- **`--take file <path>`** makes the file's whole model the tab's state, its comment threads too: it is the one act
+  that deletes LiveDoc's threads the file lacks, and it says how many:
+  `~ <path>  "<name>" · from the file · <n> comment threads removed · rev <a>→<b>`. LiveDoc's state before it stays
+  a version to restore; its threads do not. **`--take livedoc <path>`** writes the tab's bytes over the file; what
+  the file held stays in git's history once committed.
 - **The base** of the merge is the snapshot nearest the file, as for a page ([A page](#a-page)): the bytes its record
   names (their hash), found among the bases the CLI keeps in its local sync state (the latest `SYNC_BASES_KEPT` per
   tab: each file the sync writes, and each file found matching its record), then inside git the file as committed
@@ -360,9 +371,8 @@ file's noted on it`. A table the file added is added; one it removed goes when L
 - Formatting, tables, objects in a line and comments are listed as items only by a baseless merge, when the file
   changed them in a paragraph, row or table LiveDoc removed, or for a comment that cannot be anchored.
 - **A revert** of the merge undoes its writing, and resolves the threads it added, as any changeset's notes are; the
-  replies it added, the threads and replies it removed and what it resolved or reopened stay as the merge left them,
-  as comment threads are in neither a revert nor a restore. A thread goes only where nobody changed it in LiveDoc
-  since the base, so what it held is what the file held when last written.
+  replies it added and removed and what it resolved or reopened stay as the merge left them, as comment threads are
+  in neither a revert nor a restore.
 
 ## Renames and moves
 

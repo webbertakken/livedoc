@@ -63,10 +63,25 @@ describe('sync --take', () => {
     expect(taken.out[0]).toBe('~ docs/Launch plan.fodt  "Launch plan" · from the file · rev 1→3');
     expect(taken.code).toBe(EXIT.done);
     expect(host.sent).toEqual([
-      { documentId: 'd-plan', baseRev: null, summary: 'From docs/Launch plan.fodt' },
+      {
+        documentId: 'd-plan',
+        baseRev: null,
+        summary: 'From docs/Launch plan.fodt',
+        path: 'docs/Launch plan.fodt',
+        take: true,
+      },
     ]);
     expect(file(io, FODT)).toBe('fodt of Launch plan: from file: edited here');
     expect(recordOf(io)?.rev).toBe(3);
+  });
+
+  it('says how many comment threads --take file removes', async () => {
+    const { io, host } = await diverged();
+    host.sendThreads = { threadsResolved: 0, threadsRemoved: 2 };
+    const taken = await sync(io, '--take', 'file', 'docs/Launch plan.fodt');
+    expect(taken.out[0]).toBe(
+      '~ docs/Launch plan.fodt  "Launch plan" · from the file · 2 comment threads removed · rev 1→3',
+    );
   });
 
   it('writes LiveDoc’s bytes over the file with --take livedoc', async () => {

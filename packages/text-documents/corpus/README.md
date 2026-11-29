@@ -15,7 +15,8 @@ Each must read as its snapshot in `src/__snapshots__/corpus.test.ts.snap` says, 
   its save of `edited-source.*` (LiveDoc wrote it: the words of ¶2 changed, ¶1 a level-2 heading, ¶2's bold gone, a
   cell changed) as `edited.*`. `comments-*` are made the same way for comments: `comments-written.*` holds two
   threads (one with a reply), `comments-edited-source.*` adds a reply, resolves the second thread, adds a third and
-  changes ¶1's words. Read by `src/agent-edits/merge-office.test.ts`, not by the corpus suite; MIT, as this
+  changes ¶1's words; `comments-stripped.*` is LibreOffice's save of the same words with every comment gone
+  (`comments-stripped-source.*`). Read by `src/agent-edits/merge-office.test.ts`, not by the corpus suite; MIT, as this
   repository.
 - Remaking `libreoffice/`: `soffice --headless --convert-to odt features-source.fodt`, then `--convert-to fodt` and
   `--convert-to docx` from the `.odt`; the same for `rich-source.html`. `suggestions.fodt` is

@@ -4,7 +4,7 @@
 import * as Y from 'yjs';
 import { diffSequences, editsWithin } from '../compare/compare-diff';
 import { LiveThreads, type TextDocumentThread } from '../live/live-threads';
-import { childText, pairWithBase, paragraphText, type MergeUnit } from './merge-side';
+import { childText, pairWithBase, paragraphText } from './merge-side';
 
 /** A place in a paragraph: the paragraph, and the characters of its text before the place. */
 export type ParagraphPlace = { readonly paragraph: Y.XmlElement; readonly offset: number };
@@ -50,18 +50,19 @@ export function threadPlace(
   return { start, end: end && !backwards ? end : start };
 }
 
-const unitOf = (element: Y.XmlElement): MergeUnit => ({
-  kind: 'paragraph',
-  text: paragraphText(element),
-  element,
-});
+/** Paragraph texts paired, equal ones in order, then by likeness: index into `a` → index into `b`. */
+export const pairedTexts = (a: readonly string[], b: readonly string[]): Map<number, number> =>
+  pairWithBase(
+    a.map((text) => ({ kind: 'paragraph', text })),
+    b.map((text) => ({ kind: 'paragraph', text })),
+  );
 
-/** Each of the file's paragraphs the tab still holds, by equal text in order, then by likeness: file → tab. */
+/** Each of the file's paragraphs the tab still holds, as `pairedTexts` pairs them: file → tab. */
 export function pairedParagraphs(
   file: readonly Y.XmlElement[],
   ours: readonly Y.XmlElement[],
 ): Map<Y.XmlElement, Y.XmlElement> {
-  const pairs = pairWithBase(file.map(unitOf), ours.map(unitOf));
+  const pairs = pairedTexts(file.map(paragraphText), ours.map(paragraphText));
   return new Map([...pairs].map(([i, j]) => [file[i]!, ours[j]!]));
 }
 
@@ -107,3 +108,47 @@ export function positionAt(
   }
   return { type: paragraph, index: children.length };
 }
+
+/** A stretch as it read where it was: its start's and end's paragraph text and offset there. */
+export type StretchRead = {
+  readonly start: { readonly text: string; readonly offset: number };
+  readonly end: { readonly text: string; readonly offset: number };
+  /** Its end is in its start's paragraph. */
+  readonly oneParagraph: boolean;
+};
+
+/** A thread's place in the live state: its start and end, and the words between where they share a paragraph. */
+export type CarriedAnchor = {
+  readonly start: Uint8Array;
+  readonly end: Uint8Array;
+  readonly quote: string | null;
+};
+
+/** A stretch as it read, as ours: in `to.start`, its end in `to.end` (null: none, so its start paragraph's end). */
+export function carriedAnchor(
+  read: StretchRead,
+  to: { readonly start: Y.XmlElement; readonly end: Y.XmlElement | null },
+): CarriedAnchor {
+  const text = paragraphText(to.start);
+  const from = carriedOffset(read.start.text, text, read.start.offset, 'start');
+  const [last, until] = read.oneParagraph
+    ? [to.start, carriedOffset(read.start.text, text, read.end.offset, 'end')]
+    : to.end
+      ? [to.end, carriedOffset(read.end.text, paragraphText(to.end), read.end.offset, 'end')]
+      : [to.start, text.length];
+  const at = last === to.start && until < from ? from : until;
+  const relative = (place: { type: Y.XmlText | Y.XmlElement; index: number }, assoc: number) =>
+    Y.encodeRelativePosition(Y.createRelativePositionFromTypeIndex(place.type, place.index, assoc));
+  return {
+    start: relative(positionAt(to.start, from), 0),
+    end: relative(positionAt(last, at), -1),
+    quote: last === to.start ? text.slice(from, at) : null,
+  };
+}
+
+/** A thread's place as it reads now, to be carried. */
+export const stretchRead = ({ start, end }: ThreadPlace): StretchRead => ({
+  start: { text: paragraphText(start.paragraph), offset: start.offset },
+  end: { text: paragraphText(end.paragraph), offset: end.offset },
+  oneParagraph: start.paragraph === end.paragraph,
+});

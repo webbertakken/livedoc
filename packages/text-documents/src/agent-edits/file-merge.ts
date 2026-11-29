@@ -42,6 +42,8 @@ export type FileMergeInput = {
 export type FileMerged = TextChangesetApplied & {
   readonly conflicts: readonly MergeConflict[];
   readonly unapplied: readonly UnappliedChange[];
+  /** Threads the file removed, resolved in the tab rather than deleted. */
+  readonly threadsResolved: number;
 };
 
 /** The tab's first paragraph using the style (its own, or a run's character style); else its first paragraph. */
@@ -130,6 +132,7 @@ export function mergeFileText(input: FileMergeInput): FileMerged {
       lines: [],
       notes: [],
       leftovers: [],
+      threadsResolved: 0,
     };
     doc.transact(() => {
       const styles = baseModel
@@ -183,6 +186,7 @@ export function mergeFileText(input: FileMergeInput): FileMerged {
       update: updates.length > 0 ? Y.mergeUpdates(updates) : null,
       step: UndoSteps.between(before, Y.snapshot(doc)),
       threads: [...comments.threads, ...noted.threads],
+      threadsResolved: comments.threadsResolved,
       conflicts: noted.conflicts,
       unapplied: unapplied.filter((item) => {
         const key = `${item.kind}·${item.paragraph ?? ''}`;

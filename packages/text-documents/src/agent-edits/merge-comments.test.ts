@@ -260,11 +260,58 @@ describe('mergeFileText comments', () => {
     expect(threadsOf(after)[0]!.resolved).toBe(true);
   });
 
-  it('removes a thread the file removed that LiveDoc left alone', () => {
+  it('resolves a thread the file removed that LiveDoc left alone, never deleting it', () => {
     const thread: ThreadSpec = { on: [2, 'five'], comments: [{ by: 'Ada', text: 'Five?' }] };
     const { result, after } = merge([DOC, [thread]], [DOC, [thread]], [DOC, []]);
-    expect(threadsOf(after)).toEqual([]);
-    expect(result.results).toContain('removed 1 comment');
+    expect(threadsOf(after)).toEqual([
+      {
+        on: [2, 'five'],
+        comments: [
+          'Ada: Five?',
+          'Ada: Resolved by sync: docs/Plan.fodt no longer holds this comment',
+        ],
+        resolved: true,
+      },
+    ]);
+    expect(result.threadsResolved).toBe(1);
+    expect(result.results).toContain('resolved 1 comment thread');
+    expect(result.conflicts).toEqual([]);
+  });
+
+  it('resolves every thread of a file with every comment stripped, and leaves resolved ones be', () => {
+    const threads: ThreadSpec[] = [
+      {
+        on: [1, 'two'],
+        comments: [
+          { by: 'Ada', text: 'Two?' },
+          { by: 'Bo', text: 'Yes.' },
+        ],
+      },
+      { on: [2, 'five'], comments: [{ by: 'Bo', text: 'Five?' }] },
+      { on: [3, 'eight'], comments: [{ by: 'Cy', text: 'Done.' }], resolved: true },
+    ];
+    const { result, after } = merge([DOC, threads], [DOC, threads], [DOC, []]);
+    expect(threadsOf(after).map((t) => [t.on, t.resolved, t.comments.length])).toEqual([
+      [[1, 'two'], true, 3],
+      [[2, 'five'], true, 2],
+      [[3, 'eight'], true, 1],
+    ]);
+    expect(result.threadsResolved).toBe(2);
+    expect(result.unapplied).toEqual([]);
+    // Merged again from the same base, the file still bare: nothing more.
+    let n = 100;
+    const again = mergeFileText({
+      state: after,
+      format: 'odf',
+      base: modelOf(DOC, threads),
+      file: modelOf(DOC),
+      path: 'docs/Plan.fodt',
+      author: ADA,
+      now: 60_000,
+      newId: () => `id${++n}`,
+    });
+    expect(again.update).toBeNull();
+    expect(again.threadsResolved).toBe(0);
   });
 
   it('keeps a thread the file removed that LiveDoc replied to, noted', () => {

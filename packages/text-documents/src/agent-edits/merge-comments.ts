@@ -2,7 +2,7 @@
 // Comments). A thread is the same thread on each side by its first comment's author and words. One the file added is
 // anchored at the same characters of the tab's paragraph its own pairs with; in one all three hold, the file's replies
 // added and removed, and its resolved, are taken where the tab left them as the base had them; one the file removed
-// goes where the tab left it alone, else it stays, noted. What cannot be anchored is listed, never dropped.
+// is resolved where the tab left it alone (never deleted: resolve-by-sync.ts), else it stays open, noted. What cannot be anchored is listed, never dropped.
 import * as Y from 'yjs';
 import { stableKey } from '../compare/compare-tokens';
 import { tabFragment } from '../live/live-root';
@@ -12,20 +12,19 @@ import {
   LiveThreads,
   TEXT_DOCUMENT_THREAD_COMMENTS_MAX,
   TEXT_DOCUMENT_THREADS_MAX,
-  type TextDocumentComment,
   type TextDocumentThread,
 } from '../live/live-threads';
 import { ParagraphRefs } from '../model/paragraph-refs';
 import { AGENT_TEXT_ORIGIN } from './apply';
 import {
-  carriedOffset,
+  carriedAnchor,
   pairedParagraphs,
-  positionAt,
+  stretchRead,
   threadPlace,
   type ThreadPlace,
 } from './comment-places';
 import type { MergeNote } from './merge-notes';
-import { paragraphText } from './merge-side';
+import { resolveBySync, resolvedBySync, type SyncResolver } from './resolve-by-sync';
 import type { UnappliedChange } from './unapplied-changes';
 
 /** (default) The characters of a removed thread's first comment its note quotes. */
@@ -34,8 +33,10 @@ export const MERGE_COMMENT_QUOTE_MAX = 60;
 const UNIT = '\u001f';
 
 /** A comment's identity across sides: its author's name and its words. */
-export const commentKey = (comment: TextDocumentComment): string =>
-  `${comment.author.name}${UNIT}${comment.text}`;
+export const commentKey = (comment: {
+  readonly author: { readonly name: string };
+  readonly text: string;
+}): string => `${comment.author.name}${UNIT}${comment.text}`;
 
 /** A thread's identity across sides: its first comment's. */
 export const threadKey = (thread: TextDocumentThread): string => commentKey(thread.comments[0]!);
@@ -98,7 +99,7 @@ function sideOf(doc: Y.Doc): Side {
   return { doc, paragraphs, threads, elsewhere };
 }
 
-export type CommentsInput = {
+export type CommentsInput = SyncResolver & {
   /** The tab, merged so far. */
   readonly doc: Y.Doc;
   readonly base: Y.Doc;
@@ -115,6 +116,8 @@ export type CommentsMerged = {
   readonly lines: string[];
   readonly notes: MergeNote[];
   readonly leftovers: UnappliedChange[];
+  /** Threads the file removed, resolved in the tab rather than deleted. */
+  threadsResolved: number;
 };
 
 /** The comments of the file merged into the tab (a based merge's); call inside the merge's transaction. */
@@ -128,7 +131,13 @@ export function mergeComments(input: CommentsInput): CommentsMerged {
     .map(
       (thread) => ours.threads.find((t) => t.thread.id === thread.id) ?? { thread, place: null },
     );
-  const merged: CommentsMerged = { threads: [], lines: [], notes: [], leftovers: [] };
+  const merged: CommentsMerged = {
+    threads: [],
+    lines: [],
+    notes: [],
+    leftovers: [],
+    threadsResolved: 0,
+  };
   const fileParagraphOf = (t: SideThread) =>
     t.place ? input.fileNumbers.get(t.place.start.paragraph) : undefined;
   const leaveOver = (t: SideThread) => {
@@ -141,7 +150,6 @@ export function mergeComments(input: CommentsInput): CommentsMerged {
     const n = t.place ? ours.paragraphs.indexOf(t.place.start.paragraph) + 1 : 0;
     return ParagraphRefs.text(n > 0 ? n : 1);
   };
-  let removedThreads = 0;
   let removedReplies = 0;
 
   if (stableKey([...base.elsewhere].sort()) !== stableKey([...file.elsewhere].sort()))
@@ -202,10 +210,10 @@ export function mergeComments(input: CommentsInput): CommentsMerged {
         );
       }
     } else if (mine) {
+      // Never deleted by inference: resolved, as the file left it, unless someone changed it in LiveDoc since.
       if (wholeKey(mine.thread) === wholeKey(b.thread)) {
-        LiveThreads.remove(doc, mine.thread.id, mine.thread.comments[0]!.id, AGENT_TEXT_ORIGIN);
-        removedThreads++;
-      } else {
+        if (resolveBySync(doc, mine.thread, input)) merged.threadsResolved++;
+      } else if (!resolvedBySync(mine.thread, input.path)) {
         const first = b.thread.comments[0]!.text;
         const quote =
           first.length > MERGE_COMMENT_QUOTE_MAX
@@ -240,8 +248,10 @@ export function mergeComments(input: CommentsInput): CommentsMerged {
     );
   });
 
-  if (removedThreads > 0)
-    merged.lines.push(`removed ${removedThreads} comment${removedThreads === 1 ? '' : 's'}`);
+  if (merged.threadsResolved > 0)
+    merged.lines.push(
+      `resolved ${merged.threadsResolved} comment thread${merged.threadsResolved === 1 ? '' : 's'}`,
+    );
   if (removedReplies > 0)
     merged.lines.push(`removed ${removedReplies} repl${removedReplies === 1 ? 'y' : 'ies'}`);
   return merged;
@@ -263,26 +273,10 @@ function beginThread(
     LiveThreads.read(input.doc).length >= TEXT_DOCUMENT_THREADS_MAX
   )
     return null;
-  const text = paragraphText(paragraph);
-  const from = carriedOffset(paragraphText(start.paragraph), text, start.offset, 'start');
-  const endParagraph = paragraphs.get(end.paragraph);
-  const [toParagraph, to] =
-    end.paragraph === start.paragraph
-      ? [paragraph, carriedOffset(paragraphText(start.paragraph), text, end.offset, 'end')]
-      : endParagraph
-        ? [
-            endParagraph,
-            carriedOffset(
-              paragraphText(end.paragraph),
-              paragraphText(endParagraph),
-              end.offset,
-              'end',
-            ),
-          ]
-        : [paragraph, text.length];
-  const [last, at] = toParagraph === paragraph && to < from ? [paragraph, from] : [toParagraph, to];
-  const relative = (place: { type: Y.XmlText | Y.XmlElement; index: number }, assoc: number) =>
-    Y.encodeRelativePosition(Y.createRelativePositionFromTypeIndex(place.type, place.index, assoc));
+  const anchor = carriedAnchor(stretchRead(theirs.place!), {
+    start: paragraph,
+    end: paragraphs.get(end.paragraph) ?? null,
+  });
   const id = input.newId();
   const [first, ...replies] = comments;
   LiveThreads.begin(
@@ -290,9 +284,9 @@ function beginThread(
     {
       id,
       tab,
-      start: relative(positionAt(paragraph, from), 0),
-      end: relative(positionAt(last, at), -1),
-      quote: last === paragraph ? text.slice(from, at) : theirs.thread.quote,
+      start: anchor.start,
+      end: anchor.end,
+      quote: anchor.quote ?? theirs.thread.quote,
       comment: { ...first!, id: input.newId() },
     },
     AGENT_TEXT_ORIGIN,

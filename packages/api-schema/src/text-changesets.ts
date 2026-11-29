@@ -56,7 +56,14 @@ export type TextFileMergeResponse = TextChangesetResponse & {
     conflicts: TextFileMergeConflict[];
     unapplied: TextFileUnapplied[];
     baseless: boolean;
+    /** Threads the file removed, resolved in the tab rather than deleted. */
+    threadsResolved: number;
   };
+};
+
+/** A file sent whole: the changeset's answer, and the tab's threads the file lacks, kept resolved or, taken, removed. */
+export type TextFileSendResponse = TextChangesetResponse & {
+  file: { threadsResolved: number; threadsRemoved: number };
 };
 
 export type TextChangesetWritten = {

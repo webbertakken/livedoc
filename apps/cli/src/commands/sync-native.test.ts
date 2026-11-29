@@ -121,6 +121,17 @@ describe('sync writing native files', () => {
     expect(file(io, '/work/docs/Launch Plan.fodt')).toBe('fodt of Launch Plan: Launch plan words');
   });
 
+  it('says the comment threads a file sent whole no longer holds are resolved, not deleted', async () => {
+    const { host, io } = setup([plan()]);
+    await sync(io);
+    await io.files.write(FODT, 'comments stripped');
+    host.sendThreads = { threadsResolved: 1, threadsRemoved: 0 };
+    expect((await sync(io)).out.slice(0, 2)).toEqual([
+      '~ docs/Launch plan.fodt  "Launch plan" · from the file · rev 1→2',
+      '? docs/Launch plan.fodt: 1 comment thread the file removed is resolved in LiveDoc, not deleted',
+    ]);
+  });
+
   it('sends a file changed here whole, and merges one changed on both sides', async () => {
     const { host, io } = setup([plan(), word()]);
     await sync(io);
@@ -133,7 +144,12 @@ describe('sync writing native files', () => {
     ]);
     expect(sent.code).toBe(EXIT.done);
     expect(host.sent).toEqual([
-      { documentId: 'd-plan', baseRev: 1, summary: 'From docs/Launch plan.fodt' },
+      {
+        documentId: 'd-plan',
+        baseRev: 1,
+        summary: 'From docs/Launch plan.fodt',
+        path: 'docs/Launch plan.fodt',
+      },
     ]);
     expect(file(io, FODT)).toBe('fodt of Launch plan: from file: edited here');
     expect(recordOf(io)?.rev).toBe(2);

@@ -22,12 +22,21 @@ export type AdoptInput = {
   placement: { teamId: string | null; folderId: string };
 };
 
-/** A changed file sent back whole: the revision it was written from (null: whatever LiveDoc holds now), and why. */
-export type SendInput = { bytes: Uint8Array; baseRev: number | null; summary: string };
+/**
+ * A changed file sent back whole: the revision it was written from (null: whatever LiveDoc holds now), its path (as the
+ * replies on threads it keeps name it), whether it is taken (`--take file`: its threads replace LiveDoc's), and why.
+ */
+export type SendInput = {
+  bytes: Uint8Array;
+  baseRev: number | null;
+  path: string;
+  take: boolean;
+  summary: string;
+};
 
 /** Sent; or the tab moved past `baseRev`; or the api's refusal in its words (a file that does not read). */
 export type Sent =
-  | { ok: true }
+  | { ok: true; threadsResolved: number; threadsRemoved: number }
   | { ok: false; stale: true }
   | { ok: false; stale: false; status: number; message: string };
 
@@ -50,7 +59,13 @@ export type MergeConflict = {
 
 /** Merged (each conflict by LiveDoc's paragraph, each change not applied); or the api's refusal in its words. */
 export type Merged =
-  | { ok: true; conflicts: MergeConflict[]; unapplied: UnappliedItem[]; baseless: boolean }
+  | {
+      ok: true;
+      conflicts: MergeConflict[];
+      unapplied: UnappliedItem[];
+      baseless: boolean;
+      threadsResolved: number;
+    }
   | { ok: false; status: number; message: string };
 
 /** The document made, or the api's refusal in its words (nothing made). */

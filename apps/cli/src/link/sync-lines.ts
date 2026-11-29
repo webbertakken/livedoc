@@ -82,8 +82,24 @@ function nativeSendLine(
   const head = `~ ${lc.pathOf(action.path)}  ${quoted(action.name)}`;
   if (lc.dryRun) return `${head} · would be sent from the file`;
   const moved = action.from === action.path ? [] : [`from ${lc.pathOf(action.from)}`];
-  return [head, 'from the file', ...moved, `rev ${action.rev.from}→${action.rev.to}`].join(' · ');
+  const { resolved, removed } = action.threads ?? { resolved: 0, removed: 0 };
+  const line = [
+    head,
+    'from the file',
+    ...moved,
+    ...(removed > 0 ? [`${plural(removed, 'comment thread')} removed`] : []),
+    `rev ${action.rev.from}→${action.rev.to}`,
+  ].join(' · ');
+  return [line, ...threadsResolvedLine(lc.pathOf(action.from), resolved)].join('\n');
 }
+
+// Threads the file removed, resolved in LiveDoc and never deleted by a sync (native-files.md "A thread the file removed").
+const threadsResolvedLine = (p: string, n: number): string[] =>
+  n > 0
+    ? [
+        `? ${p}: ${plural(n, 'comment thread')} the file removed ${n === 1 ? 'is' : 'are'} resolved in LiveDoc, not deleted`,
+      ]
+    : [];
 
 // A file changed here and in LiveDoc, merged by its text (native-files.md "A text document", both moved): each
 // conflict noted, and the file rewritten, or kept with each change not applied listed under it.
@@ -94,7 +110,7 @@ function nativeMergeLine(
   const p = lc.pathOf(action.from);
   const head = `~ ${lc.pathOf(action.path)}  ${quoted(action.name)}`;
   if (lc.dryRun || !action.merged) return `${head} · would be merged from the file`;
-  const { conflicts, unapplied, written } = action.merged;
+  const { conflicts, unapplied, written, threadsResolved } = action.merged;
   const noted = conflicts.map(({ paragraph: n, kind }) =>
     kind === 'formatting'
       ? `? ${p}: ¶${n} formatted here and in LiveDoc; LiveDoc's formatting kept, the file's noted on it`
@@ -108,13 +124,13 @@ function nativeMergeLine(
       ...moved,
       `rev ${action.rev.from}→${action.rev.to}`,
     ];
-    return [line.join(' · '), ...noted].join('\n');
+    return [line.join(' · '), ...noted, ...threadsResolvedLine(p, threadsResolved)].join('\n');
   }
   const kept = `! ${p}: merged its text; ${plural(unapplied.length, 'change')} not applied, the file kept. Keep one whole: livedoc sync --take file ${p}, or --take livedoc ${p}`;
   const items = unapplied.map(
     (u) => `    ${u.kind}${u.paragraph === undefined ? '' : ` · ¶${u.paragraph}`}`,
   );
-  return [kept, ...items, ...noted].join('\n');
+  return [kept, ...items, ...noted, ...threadsResolvedLine(p, threadsResolved)].join('\n');
 }
 
 const REMOVED_BECAUSE = {

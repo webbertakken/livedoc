@@ -7,6 +7,7 @@ import { readLiveDocument } from '../live/live-read';
 import { LiveThreads } from '../live/live-threads';
 import { TextDocument } from '../model/text-document';
 import { TextDocumentState } from '../text-document-state';
+import { applyFileChangeset } from './file-changeset';
 import { mergeFileText } from './file-merge';
 import { unappliedChanges } from './unapplied-changes';
 
@@ -137,5 +138,33 @@ describe.each([
     expect(TextDocument.paragraphTexts(readLiveDocument(after, format))[0]).toBe(
       'Hello world, edited in the file.',
     );
+  });
+
+  it('keeps every thread of a file saved with every comment stripped, resolved, by merge and by a whole send', async () => {
+    const [written, stripped] = [
+      await read(`comments-written.${type}`),
+      await read(`comments-stripped.${type}`),
+    ];
+    const { merged, after } = merge(written, stripped, format);
+    expect(merged.threadsResolved).toBe(2);
+    expect(merged.unapplied).toEqual([]);
+    expect(after.comments?.map((t) => [t.resolved, t.comments.length])).toEqual([
+      [true, 3],
+      [true, 2],
+    ]);
+    const sent = applyFileChangeset({
+      state: [TextDocumentState.fromDocument(written)],
+      document: stripped,
+      imported: null,
+      format,
+      resolver: {
+        path: 'docs/Plan',
+        author: { key: 'k', name: 'Ada', colour: '#123456' },
+        now: 0,
+        newId: () => 'r',
+      },
+    });
+    expect(sent.threadsResolved).toBe(2);
+    expect(sent.threadsRemoved).toBe(0);
   });
 });
