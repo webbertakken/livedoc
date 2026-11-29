@@ -40,16 +40,44 @@ export type SyncAction =
       tabs: TabMove[];
     })
   | (Doc & { kind: 'remove'; path: string | null; reason: 'trashed' | 'outside' })
-  | (Doc & { kind: 'lower'; path: string })
+  // A mirror file the level no longer writes, or (`superseded`) one whose document is now its native file.
+  | (Doc & { kind: 'lower'; path: string; superseded?: true })
   | (Doc & { kind: 'transient'; failure: string; exit: 6 | 7; reason: string })
   | (Doc & { kind: 'relocate'; path: string; to: string })
   // A new document whose mirror path a conflicted or invalid file holds: written nowhere until that file is fixed.
+  // A native document whose name is no file name (`name`), or whose path another document holds (`collides`).
   | (Doc & {
       kind: 'held';
       path: string;
-      broken: 'conflicted' | 'invalid';
-      // The parse failure of an invalid file.
+      broken: 'conflicted' | 'invalid' | 'name' | 'collides';
+      // The parse failure of an invalid file; the fix of a name; the path that holds a colliding one.
       message: string | null;
+    })
+  // Native files (native-files.md): written from the adapter, the old path removed when it moved (`from`).
+  | (Doc & {
+      kind: 'native-write';
+      reason: 'new' | 'behind';
+      path: string;
+      from: string | null;
+      tabId: string;
+      extension: string;
+      adapter: string;
+      rev: { from: number | null; to: number };
+    })
+  // A file at a native document's path with no record: read and compared, its record rebuilt when equal.
+  | (Doc & {
+      kind: 'native-rebuild';
+      path: string;
+      tabId: string;
+      extension: string;
+      adapter: string;
+    })
+  | (Doc & { kind: 'native-none'; path: string; tabId: string; rev: number })
+  | (Doc & {
+      kind: 'native-remove';
+      // The file to remove; null when only the record goes.
+      path: string | null;
+      reason: 'trashed' | 'outside' | 'lowered';
     })
   | {
       kind: 'refuse';
@@ -58,11 +86,14 @@ export type SyncAction =
       reason: RefuseReason;
       // The parse failure, the other host, or the other file (at `occupied`, the file at the target).
       detail: string | null;
+      // A native file, whose change is kept until folding back is built (native-files.md "Sync states").
+      native?: true;
     }
   // An unreadable document with no file has no path.
   | {
       kind: 'report';
-      reason: 'unreadable' | 'local-new';
+      // `deleted`: a recorded native file missing from the work tree.
+      reason: 'unreadable' | 'local-new' | 'deleted';
       documentId: string | null;
       path: string | null;
     };
@@ -73,6 +104,9 @@ export type PlanInput = {
   coverage: Coverage;
   remote: ReadonlyMap<string, RemoteFact>;
   recorded: Readonly<Record<string, RecordedDocument>>;
+  // Documents written as a native file alone (native-files.md): the mirror flow leaves them, their mirror file
+  // superseded.
+  nativeOnly: ReadonlySet<string>;
   // A narrowed pass: these documents and these files only.
   scope: { documents: ReadonlySet<string>; paths: ReadonlySet<string> } | null;
 };
@@ -100,7 +134,7 @@ const revsOf = (file: MirrorFile) =>
   Object.fromEntries(Object.entries(file.livedocSync.tabs).map(([id, t]) => [id, t.rev]));
 
 // The index order (RL41): folder path, then name, then id, in code units.
-function indexOrder(keyOf: (id: string) => { path: readonly string[]; name: string }) {
+export function indexOrder(keyOf: (id: string) => { path: readonly string[]; name: string }) {
   const cmp = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
   return (a: string, b: string) => {
     const [x, y] = [keyOf(a), keyOf(b)];
@@ -113,7 +147,7 @@ function indexOrder(keyOf: (id: string) => { path: readonly string[]; name: stri
 }
 
 export function planSync(input: PlanInput): Plan {
-  const { level, scan, coverage, remote, recorded, scope } = input;
+  const { level, scan, coverage, remote, recorded, scope, nativeOnly } = input;
   const states = new Map<string, SyncState | 'transient'>();
   const names = new Map<string, string>();
   const inScope = (documentId: string | null, path: string | null) =>
@@ -154,7 +188,9 @@ export function planSync(input: PlanInput): Plan {
     ...(level === 'files' ? fileOf.keys() : Object.keys(recorded)),
   ]);
   const ordered = [...ids]
-    .filter((id) => remote.has(id) && inScope(id, fileOf.get(id)?.path ?? null))
+    .filter(
+      (id) => remote.has(id) && !nativeOnly.has(id) && inScope(id, fileOf.get(id)?.path ?? null),
+    )
     .sort(indexOrder(keyOf));
 
   const documentActions: SyncAction[] = [];
@@ -258,8 +294,9 @@ export function planSync(input: PlanInput): Plan {
   for (const s of scan) {
     if (!inScope(s.class === 'tracked' ? s.file.document.id : null, s.path)) continue;
     if (s.class === 'tracked') {
-      if (level === 'files') continue;
       const { id, name } = s.file.document;
+      const superseded = level === 'files' && nativeOnly.has(id);
+      if (level === 'files' && !superseded) continue;
       fileActions.push(
         isLocallyChanged(s.file, s.hashes)
           ? {
@@ -269,7 +306,13 @@ export function planSync(input: PlanInput): Plan {
               reason: 'lowered-changed',
               detail: level,
             }
-          : { kind: 'lower', documentId: id, name, path: s.path },
+          : {
+              kind: 'lower',
+              documentId: id,
+              name,
+              path: s.path,
+              ...(superseded ? { superseded: true as const } : {}),
+            },
       );
     } else if (s.class === 'local-new')
       fileActions.push({ kind: 'report', reason: 'local-new', documentId: null, path: s.path });

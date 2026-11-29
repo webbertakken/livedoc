@@ -6,12 +6,10 @@
 
 import { posix } from 'node:path';
 import type { VerbContext } from '@livedoc/agent-verbs';
-import { ApiError } from '@livedoc/api-client';
 import { DOCUMENT_ENVELOPE_KIND, DOCUMENT_SCHEMA_VERSION } from '@livedoc/document';
 import { readDocumentSnapshot } from '../commands/snapshot';
 import type { CliIo } from '../io';
 import { EXIT, type ExitCode } from '../output/exit-codes';
-import { failureOf } from '../output/failure-of';
 import { INDEX_FILE_NAME } from './constants';
 import type { Coverage } from './coverage';
 import { indexEntriesOf, type MirrorHeld } from './index-entries';
@@ -34,6 +32,14 @@ import { remoteTabsOf, type RemoteFact } from './remote';
 import { actionLine, totalsLine, type Totals } from './sync-lines';
 import type { PlanInput, SyncAction } from './sync-plan';
 import { surveyLink } from './sync-survey';
+import { transientOfRead } from './read-failure';
+import { recordTree } from './sync-records';
+import {
+  nativeRebuildAct,
+  nativeRemoveAct,
+  nativeWriteAct,
+  type NativeActing,
+} from './native/native-acts';
 import { sha256 } from '../sync/pull-file';
 
 type PassOptions = {
@@ -109,6 +115,7 @@ type Acting = {
   // A path relative to the mirror directory, as the working directory reaches it.
   pathOf: (rel: string) => string;
   now: number;
+  native: NativeActing;
 };
 
 // Whether the file at `now` still holds the bytes the scan read at `scanned` (absent then: absent now). The plan
@@ -203,17 +210,7 @@ async function writeAct(
       livedocSync: { host, tabs: snapshot.pulled },
     };
   } catch (err) {
-    const failure = failureOf(err, host);
-    if (failure.exit === EXIT.auth) throw err;
-    ctx.log(`transient ${action.documentId} ${err instanceof ApiError ? err.status : 'network'}`);
-    return {
-      kind: 'transient',
-      documentId: action.documentId,
-      name: action.name,
-      failure: failure.message,
-      exit: failure.exit === EXIT.rateLimited ? EXIT.rateLimited : EXIT.failure,
-      reason: failure.code,
-    };
+    return transientOfRead(ctx, host, action, err);
   }
   // At `files` the plan always names a path: the scanned file's, or the one a new document takes.
   const path = acting.moved.get(action.documentId) ?? action.path!;
@@ -271,6 +268,11 @@ async function removeAct(
   action: Extract<SyncAction, { kind: 'remove' | 'lower' }>,
 ): Promise<SyncAction> {
   const { ctx } = acting.options;
+  // A mirror file goes for its native file only once that is written (native-files.md "What a link writes").
+  if (action.kind === 'lower' && action.superseded && !acting.native.held.has(action.documentId)) {
+    ctx.log(`superseded-kept ${action.documentId}`);
+    return { kind: 'none', documentId: action.documentId, name: action.name, path: action.path };
+  }
   if (action.path && !(await unchangedSinceScan(acting, action.path, action.path)))
     return changedHere(
       acting,
@@ -306,6 +308,17 @@ async function act(acting: Acting, actions: readonly SyncAction[]): Promise<Sync
     if (a.kind === 'write' && !stuck.has(a.documentId)) outcome[i] = await writeAct(acting, a);
     if (a.kind === 'none') await inStepAct(acting, a);
   }
+  const { native } = acting;
+  for (const [i, a] of actions.entries()) {
+    if (a.kind === 'native-write') outcome[i] = await nativeWriteAct(native, a);
+    if (a.kind === 'native-rebuild') outcome[i] = await nativeRebuildAct(native, a);
+    if (a.kind === 'native-none') {
+      native.held.set(a.documentId, a.path);
+      record(acting, a.documentId, a.name, { [a.tabId]: a.rev });
+    }
+    if (a.kind === 'native-remove')
+      outcome[i] = await nativeRemoveAct(native, a, acting.options.link.mirror.level);
+  }
   for (const [i, a] of actions.entries())
     if (a.kind === 'remove' || a.kind === 'lower') outcome[i] = await removeAct(acting, a);
   return outcome;
@@ -327,14 +340,19 @@ function linesOf(
   for (const action of actions) {
     const line = actionLine(action, lc);
     if (line !== null) lines.push(line);
-    if (action.kind === 'none') totals.inStep += 1;
-    if (action.kind === 'write') totals.written += 1;
-    if (action.kind === 'remove' || action.kind === 'lower') totals.removed += 1;
+    if (action.kind === 'none' || action.kind === 'native-none' || action.kind === 'native-rebuild')
+      totals.inStep += 1;
+    if (action.kind === 'write' || action.kind === 'native-write') totals.written += 1;
+    if (action.kind === 'remove' || action.kind === 'lower' || action.kind === 'native-remove')
+      totals.removed += 1;
     if (action.kind === 'refuse' || action.kind === 'held') totals.refused += 1;
     if (action.kind === 'report' && action.reason === 'unreadable') totals.unreadable += 1;
     if (action.kind === 'refuse')
       options.ctx.log(`refused ${action.documentId ?? '-'} ${action.reason}`);
-    if (action.kind === 'held') options.ctx.log(`refused ${action.documentId} held`);
+    if (action.kind === 'held')
+      options.ctx.log(`refused ${action.documentId} held ${action.broken}`);
+    if (action.kind === 'report' && action.reason === 'deleted')
+      options.ctx.log(`deleted ${action.documentId}`);
     if (action.kind === 'report' && action.reason === 'local-new') options.ctx.log('local-new');
   }
   return { lines, totals };
@@ -371,13 +389,26 @@ function plannedPaths(
   return planned;
 }
 
+// The path each native document's file would hold after a dry run's pass.
+const plannedNatives = (actions: readonly SyncAction[]) =>
+  new Map(
+    actions.flatMap((a) =>
+      a.kind === 'native-write' || a.kind === 'native-rebuild' || a.kind === 'native-none'
+        ? [[a.documentId, a.path] as const]
+        : [],
+    ),
+  );
+
 async function pass(options: PassOptions, stateDir: string): Promise<PassResult> {
   const { io, ctx, link, host, dryRun } = options;
   const started = io.now();
   const { level } = link.mirror;
   const tree = mirrorTree(io, link);
   const pathOf = (rel: string) => posix.relative(io.cwd, tree.abs(rel));
-  const { state, coverage, scan, remote, plan } = await surveyLink({ ...options, stateDir });
+  const { state, coverage, scan, remote, plan, native } = await surveyLink({
+    ...options,
+    stateDir,
+  });
 
   const acting: Acting = {
     options,
@@ -390,6 +421,16 @@ async function pass(options: PassOptions, stateDir: string): Promise<PassResult>
     scanned: new Map(scan.map((s) => [s.path, s.bytes])),
     pathOf,
     now: io.now(),
+    native: {
+      ctx,
+      host,
+      tree,
+      records: recordTree(io, link),
+      hashes: native.hashes,
+      remember: (id, name, revs) => record(acting, id, name, revs),
+      forget: (id) => delete acting.state.documents[id],
+      held: new Map(),
+    },
   };
   const outcome = dryRun
     ? dryRunOf(plan.actions, options.relocate)
@@ -421,6 +462,7 @@ async function pass(options: PassOptions, stateDir: string): Promise<PassResult>
         mirrors: acting.mirrors,
         planned:
           dryRun && level === 'files' ? plannedPaths(outcome, scan, options.relocate) : new Map(),
+        natives: dryRun ? plannedNatives(outcome) : acting.native.held,
         names: new Map(plan.names),
       }),
     });
@@ -445,6 +487,9 @@ async function pass(options: PassOptions, stateDir: string): Promise<PassResult>
     });
   }
   ctx.log(`pass ${plan.actions.length} actions exit ${exit} ${io.now() - started} ms`);
-  const mirrors = new Map([...acting.mirrors].map(([id, held]) => [held.path, id]));
+  const mirrors = new Map([
+    ...[...acting.mirrors].map(([id, held]) => [held.path, id] as const),
+    ...[...acting.native.held].map(([id, path]) => [path, id] as const),
+  ]);
   return { lines, exit, coverage, touched: tree.touched, mirrors };
 }

@@ -26,6 +26,8 @@ type PassOutcome = {
   planned: ReadonlyMap<string, string>;
   // The names of the documents the pass decided, covered or not.
   names: ReadonlyMap<string, string>;
+  // At `files`: each native document's file after the pass (on a dry run, the one it would hold).
+  natives: ReadonlyMap<string, string>;
 };
 
 function tabsOfFile({ tabs, revs }: MirrorHeld): IndexTab[] {
@@ -42,8 +44,18 @@ function tabsOfFile({ tabs, revs }: MirrorHeld): IndexTab[] {
   });
 }
 
+// The overview's tabs as INDEX.md lists them; with their header lines where no outline file holds them.
+const tabsOfOverview = (readable: Extract<RemoteFact, { kind: 'readable' }>, headers: boolean) =>
+  remoteTabsOf(readable.overview).map((f) => ({
+    name: f.tab.name,
+    kind: f.tab.kind,
+    elements: f.elements,
+    rev: f.rev!,
+    header: headers ? headerLine(f) : null,
+  }));
+
 export function indexEntriesOf(outcome: PassOutcome): IndexEntry[] {
-  const { level, coverage, states, remote, mirrors, names, planned } = outcome;
+  const { level, coverage, states, remote, mirrors, names, planned, natives } = outcome;
   // A document out of sight this pass (unreadable, or failing) keeps its section though coverage no longer lists it.
   const unseen = [...states.keys()]
     .filter((id) => !coverage.documents.some((d) => d.id === id))
@@ -64,25 +76,32 @@ export function indexEntriesOf(outcome: PassOutcome): IndexEntry[] {
     const entry = { id: covered.id, name, folderPath: covered.folderPath };
     const fresh = state === 'in-step' || state === 'new' || state === 'behind';
     const mirror = mirrors.get(covered.id);
+    const native = natives.get(covered.id);
     const at = mirror?.path ?? planned.get(covered.id) ?? null;
+    if (native !== undefined && fresh && readable && at === null)
+      return [
+        {
+          ...entry,
+          section: {
+            indexFolder: covered.indexFolder,
+            files: [native],
+            tabs: tabsOfOverview(readable, false),
+          },
+        },
+      ];
+    const nativeFiles = native === undefined ? [] : [native];
     if (!fresh || !readable || (level === 'files' && at === null))
       return [{ ...entry, section: null }];
     const section = mirror
       ? {
           indexFolder: covered.indexFolder,
-          files: { mirror: mirror.path, outline: outlinePathOf(mirror.path) },
+          files: [...nativeFiles, mirror.path, outlinePathOf(mirror.path)],
           tabs: tabsOfFile(mirror),
         }
       : {
           indexFolder: covered.indexFolder,
-          files: at === null ? null : { mirror: at, outline: outlinePathOf(at) },
-          tabs: remoteTabsOf(readable.overview).map((f) => ({
-            name: f.tab.name,
-            kind: f.tab.kind,
-            elements: f.elements,
-            rev: f.rev!,
-            header: at === null ? headerLine(f) : null,
-          })),
+          files: at === null ? null : [...nativeFiles, at, outlinePathOf(at)],
+          tabs: tabsOfOverview(readable, at === null),
         };
     return [{ ...entry, section }];
   });

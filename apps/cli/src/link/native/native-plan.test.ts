@@ -1,0 +1,194 @@
+import { describe, expect, it } from 'vitest';
+import type { OverviewView } from '@livedoc/api-schema';
+import type { RemoteFact } from '../remote';
+import type { SyncRecord } from '../sync-record';
+import type { RecordRead } from '../sync-records';
+import { nameProblemText, planNative, type NativeDoc, type NativePlanInput } from './native-plan';
+import { TEXT_DOCUMENT_ADAPTER } from './text-document-adapter';
+
+// The blueprint's state table (plans/0026 Phase 1; native-files.md "Sync states"), row by row, on the pure plan.
+
+const HASH = `sha256:${'aa'.repeat(32)}`;
+const OTHER = `sha256:${'bb'.repeat(32)}`;
+
+const readable = (rev: number, tabId = 'w'): RemoteFact => {
+  const overview: OverviewView = {
+    document: { id: 'd', name: 'Plan', savedAt: 1, tabs: 1 },
+    tabs: [
+      {
+        outOfScope: false,
+        view: 'overview',
+        tab: { id: tabId, ref: tabId, name: 'Plan', kind: 'text-document' },
+        elements: 0,
+        counts: { boxes: 0, frames: 0, lanes: 0, arrows: 0 },
+        hidden: 0,
+        unknown: 0,
+        threads: { open: 0, total: 0 },
+        rev,
+      },
+    ],
+    elision: null,
+  };
+  return { kind: 'readable', overview, envelope: null };
+};
+
+const record = (over: Partial<SyncRecord> = {}): RecordRead => ({
+  kind: 'valid',
+  record: { path: 'Plan.fodt', document: 'd', tab: 'w', rev: 3, hash: HASH, ...over },
+});
+
+const doc = (over: Partial<NativeDoc> = {}): NativeDoc => ({
+  documentId: 'd',
+  name: 'Plan',
+  folderPath: [],
+  adapter: TEXT_DOCUMENT_ADAPTER,
+  tabId: 'w',
+  fact: readable(3),
+  covered: true,
+  record: record(),
+  extension: '.fodt',
+  ...over,
+});
+
+const plan = (over: Partial<NativePlanInput>) =>
+  planNative({
+    level: 'files',
+    docs: [doc()],
+    records: new Map(),
+    hashes: new Map([['Plan.fodt', HASH]]),
+    scope: null,
+    ...over,
+  });
+
+describe('planNative at files', () => {
+  it('is in step while the record, the file and the revision agree', () => {
+    expect(plan({}).actions).toEqual([
+      { kind: 'native-none', documentId: 'd', name: 'Plan', path: 'Plan.fodt', tabId: 'w', rev: 3 },
+    ]);
+  });
+
+  it('rewrites the file when the native tab changed, though the revision did not', () => {
+    const { actions } = plan({ docs: [doc({ tabId: 'w2', fact: readable(3, 'w2') })] });
+    expect(actions[0]).toMatchObject({ kind: 'native-write', reason: 'behind', from: null });
+  });
+
+  it('keeps transient, unreadable and gone documents as the mirror flow does', () => {
+    const transient: RemoteFact = { kind: 'transient', failure: 'busy', exit: 7, reason: '503' };
+    expect(plan({ docs: [doc({ fact: transient })] }).actions).toEqual([
+      { kind: 'transient', documentId: 'd', name: 'Plan', failure: 'busy', exit: 7, reason: '503' },
+    ]);
+    expect(plan({ docs: [doc({ fact: { kind: 'unreadable' } })] }).actions).toEqual([
+      { kind: 'report', reason: 'unreadable', documentId: 'd', path: 'Plan.fodt' },
+    ]);
+    expect(
+      plan({ docs: [doc({ fact: { kind: 'unreadable' }, record: undefined })] }).actions[0],
+    ).toMatchObject({ path: null });
+    // Outside the link with only a partial record: the record goes, no file is known.
+    const partial: RecordRead = { kind: 'partial', path: '.livedoc/main/d.json', reason: 'json' };
+    expect(plan({ docs: [doc({ covered: false, record: partial })] }).actions).toEqual([
+      { kind: 'native-remove', documentId: 'd', name: 'Plan', path: null, reason: 'outside' },
+    ]);
+    // Gone with no record at all: nothing to do.
+    expect(plan({ docs: [doc({ covered: false, record: undefined })] }).actions).toEqual([]);
+  });
+
+  it('refuses a move onto a file it did not write, and moves a case-only rename onto its own file', () => {
+    const renamed = doc({ name: 'Roadmap' });
+    const occupied = plan({
+      docs: [renamed],
+      hashes: new Map([
+        ['Plan.fodt', HASH],
+        ['Roadmap.fodt', OTHER],
+      ]),
+    });
+    expect(occupied.actions).toEqual([
+      {
+        kind: 'refuse',
+        documentId: 'd',
+        path: 'Plan.fodt',
+        reason: 'occupied',
+        detail: 'Roadmap.fodt',
+        native: true,
+      },
+    ]);
+    const cased = plan({
+      docs: [doc({ name: 'PLAN' })],
+      hashes: new Map([
+        ['Plan.fodt', HASH],
+        ['PLAN.fodt', HASH],
+      ]),
+    });
+    expect(cased.actions[0]).toMatchObject({
+      kind: 'native-write',
+      path: 'PLAN.fodt',
+      from: 'Plan.fodt',
+    });
+  });
+
+  it('holds back a name under a folder no file name can be', () => {
+    const { actions } = plan({ docs: [doc({ folderPath: ['CON'], record: undefined })] });
+    expect(actions).toEqual([
+      {
+        kind: 'held',
+        documentId: 'd',
+        name: 'Plan',
+        path: 'Plan',
+        broken: 'name',
+        message: 'a name Windows reserves: rename it',
+      },
+    ]);
+  });
+
+  it('acts only on the documents and files a narrowed pass names', () => {
+    const narrowed = (documents: string[], paths: string[]) =>
+      plan({ scope: { documents: new Set(documents), paths: new Set(paths) } }).actions.length;
+    expect(narrowed([], [])).toBe(0);
+    expect(narrowed(['d'], [])).toBe(1);
+    expect(narrowed([], ['Plan.fodt'])).toBe(1);
+  });
+});
+
+describe('planNative below files', () => {
+  it('removes each record’s file, keeps a changed one, and skips partial records and other passes’ documents', () => {
+    const records = new Map<string, RecordRead>([
+      ['d', record()],
+      ['e', record({ document: 'e', path: 'E.docx' })],
+      ['f', record({ document: 'f', path: 'F.fodt' })],
+      ['g', { kind: 'partial', path: '.livedoc/main/g.json', reason: 'json' }],
+    ]);
+    const hashes = new Map<string, string | null>([
+      ['Plan.fodt', HASH],
+      ['E.docx', OTHER],
+      ['F.fodt', null],
+    ]);
+    expect(planNative({ level: 'index', docs: [], records, hashes, scope: null }).actions).toEqual([
+      {
+        kind: 'native-remove',
+        documentId: 'd',
+        name: 'Plan.fodt',
+        path: 'Plan.fodt',
+        reason: 'lowered',
+      },
+      {
+        kind: 'refuse',
+        documentId: 'e',
+        path: 'E.docx',
+        reason: 'lowered-changed',
+        detail: 'index',
+        native: true,
+      },
+      { kind: 'native-remove', documentId: 'f', name: 'F.fodt', path: null, reason: 'lowered' },
+    ]);
+    const scope = { documents: new Set(['f']), paths: new Set<string>() };
+    expect(planNative({ level: 'none', docs: [], records, hashes, scope }).actions).toHaveLength(1);
+  });
+});
+
+describe('nameProblemText', () => {
+  it('names the fix of each problem', () => {
+    expect(nameProblemText({ kind: 'ending', character: ' ' })).toBe('remove the trailing space');
+    expect(nameProblemText({ kind: 'ending', character: '.' })).toBe('remove the trailing dot');
+    expect(nameProblemText({ kind: 'character', character: '?' })).toBe('remove ?');
+    expect(nameProblemText({ kind: 'reserved' })).toBe('a name Windows reserves: rename it');
+  });
+});

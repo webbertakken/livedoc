@@ -18,8 +18,8 @@ export type IndexTab = {
 
 export type IndexSection = {
   indexFolder: string;
-  // At `files`: the mirror and outline paths, relative to the mirror directory.
-  files: { mirror: string; outline: string } | null;
+  // At `files`: its files' paths (a native file, a mirror file and its outline), relative to the mirror directory.
+  files: string[] | null;
   tabs: IndexTab[];
 };
 
@@ -53,9 +53,7 @@ function sectionText(entry: IndexEntry, section: IndexSection, host: string): st
     '',
     `- Link: ${host}/document/${entry.id}`,
     `- Folder: ${section.indexFolder}`,
-    ...(section.files
-      ? [`- Files: ${codeSpan(section.files.mirror)}, ${codeSpan(section.files.outline)}`]
-      : []),
+    ...(section.files ? [`- Files: ${section.files.map(codeSpan).join(', ')}`] : []),
     '- Tabs:',
     ...section.tabs.flatMap((tab) => [
       `  - ${markdownText(tab.name)} · ${tab.kind} · ${plural(tab.elements, 'element')} · rev ${tab.rev}`,
