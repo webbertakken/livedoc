@@ -76,7 +76,8 @@ export type CliIo = {
   runTool: (command: string, args: readonly string[], input: string) => Promise<ToolRun | null>;
 };
 
-export type ToolRun = { code: number; stdout: string };
+// Its stdout as text, and as the bytes it wrote (a file git holds, which may be no text).
+export type ToolRun = { code: number; stdout: string; bytes?: Uint8Array<ArrayBuffer> };
 
 // A one-shot HTTP listener on 127.0.0.1 for the browser sign-in's callback.
 export type LoopbackRequest = {

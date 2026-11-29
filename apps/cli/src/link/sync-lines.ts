@@ -47,7 +47,7 @@ function nativeRefuseLine(
   switch (action.reason) {
     // Only the file moved is sent; a change made while the pass ran is read as both moved.
     case 'diverged':
-      return `! ${p}: changed here and in LiveDoc; merging the two is not built yet, so it is kept, never written over. Keep one whole: livedoc sync --take file ${p}, or --take livedoc ${p}`;
+      return `! ${p}: changed here and in LiveDoc while the sync ran; kept, never written over, and merged at the next sync`;
     case 'gone-changed':
       return `! ${p}: gone from the link, but changed here; kept. Delete it to let it go`;
     case 'lowered-changed':
@@ -83,6 +83,36 @@ function nativeSendLine(
   if (lc.dryRun) return `${head} · would be sent from the file`;
   const moved = action.from === action.path ? [] : [`from ${lc.pathOf(action.from)}`];
   return [head, 'from the file', ...moved, `rev ${action.rev.from}→${action.rev.to}`].join(' · ');
+}
+
+// A file changed here and in LiveDoc, merged by its text (native-files.md "A text document", both moved): each
+// conflict noted, and the file rewritten, or kept with each change not applied listed under it.
+function nativeMergeLine(
+  action: Extract<SyncAction, { kind: 'native-merge' }>,
+  lc: LineContext,
+): string {
+  const p = lc.pathOf(action.from);
+  const head = `~ ${lc.pathOf(action.path)}  ${quoted(action.name)}`;
+  if (lc.dryRun || !action.merged) return `${head} · would be merged from the file`;
+  const { conflicts, unapplied, written } = action.merged;
+  const noted = conflicts.map(
+    (n) => `? ${p}: ¶${n} changed here and in LiveDoc; LiveDoc's text kept, the file's noted on it`,
+  );
+  if (written) {
+    const moved = action.from === action.path ? [] : [`from ${p}`];
+    const line = [
+      head,
+      'merged from the file',
+      ...moved,
+      `rev ${action.rev.from}→${action.rev.to}`,
+    ];
+    return [line.join(' · '), ...noted].join('\n');
+  }
+  const kept = `! ${p}: merged its text; ${plural(unapplied.length, 'change')} not applied, the file kept. Keep one whole: livedoc sync --take file ${p}, or --take livedoc ${p}`;
+  const items = unapplied.map(
+    (u) => `    ${u.kind}${u.paragraph === undefined ? '' : ` · ¶${u.paragraph}`}`,
+  );
+  return [kept, ...items, ...noted].join('\n');
 }
 
 const REMOVED_BECAUSE = {
@@ -137,6 +167,8 @@ export function actionLine(action: SyncAction, lc: LineContext): string | null {
       return nativeWriteLine(action, lc);
     case 'native-send':
       return nativeSendLine(action, lc);
+    case 'native-merge':
+      return nativeMergeLine(action, lc);
     case 'native-rebuild':
     case 'native-none':
       return null;

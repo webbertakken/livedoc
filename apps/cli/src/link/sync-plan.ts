@@ -106,6 +106,26 @@ export type SyncAction =
       baseRev: number | null;
       rev: { from: number; to: number };
     })
+  // A file changed here and in LiveDoc, merged by its text (native-files.md "A text document", both moved): the file
+  // at `from` (its record's path, `hash` its bytes then; null with no record), rewritten at `path` when nothing is
+  // left unapplied. Once
+  // acted, `merged` says what the merge did.
+  | (Doc & {
+      kind: 'native-merge';
+      path: string;
+      from: string;
+      tabId: string;
+      extension: string;
+      adapter: string;
+      hash: string | null;
+      rev: { from: number; to: number };
+      merged?: {
+        conflicts: number[];
+        unapplied: { kind: string; paragraph?: number }[];
+        written: boolean;
+        baseless: boolean;
+      };
+    })
   | (Doc & { kind: 'native-none'; path: string; tabId: string; rev: number })
   | (Doc & {
       kind: 'native-remove';

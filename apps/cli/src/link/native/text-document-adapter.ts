@@ -11,7 +11,7 @@ import {
   textDocumentRefusalWords,
 } from '@livedoc/agent-verbs';
 import { ApiError } from '@livedoc/api-client';
-import { revOfEtag } from '@livedoc/api-schema';
+import { revOfEtag, type TextFileMergeResponse } from '@livedoc/api-schema';
 import { textDocumentFormatOf } from '@livedoc/document';
 import type { LinkFile } from '../link-file';
 import type { NativeAdapter, NativeTabRef } from './native-adapter';
@@ -93,6 +93,34 @@ export const TEXT_DOCUMENT_ADAPTER: NativeAdapter = {
         stale: false,
         status: err.status,
         message: textDocumentRefusalWords(code),
+      };
+    }
+  },
+
+  merge: async (ctx, ref, { bytes, base: baseBytes, path, summary }) => {
+    try {
+      const answer = await ctx.api.json<TextFileMergeResponse>(
+        `${base(ref)}/tabs/${encodeURIComponent(ref.tabId)}/changesets`,
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            file: Buffer.from(bytes).toString('base64'),
+            merge: true,
+            ...(baseBytes === null ? {} : { base: Buffer.from(baseBytes).toString('base64') }),
+            path,
+            summary,
+          }),
+        },
+      );
+      const { conflicts, unapplied, baseless } = answer.merge;
+      return { ok: true, conflicts: conflicts.map((c) => c.paragraph), unapplied, baseless };
+    } catch (err) {
+      if (!(err instanceof ApiError) || err.status === 401 || err.status >= 500) throw err;
+      return {
+        ok: false,
+        status: err.status,
+        message: textDocumentRefusalWords(err.code ?? `http_${err.status}`),
       };
     }
   },

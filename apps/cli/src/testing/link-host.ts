@@ -120,6 +120,10 @@ export type LinkHost = {
   sent: { documentId: string; baseRev: number | null; summary: string }[];
   // What a file sent back whole answers instead of replacing the tab.
   refuseSend: { status: number; error: string } | null;
+  // Each text document file merged: its document, its base's text (null: none sent), path and summary.
+  merges: { documentId: string; base: string | null; path: string; summary: string }[];
+  // What a merge answers: LiveDoc's paragraphs noted, and the changes it did not apply.
+  mergeAnswer: { conflicts: number[]; unapplied: { kind: string; paragraph?: number }[] };
 };
 
 export function linkHost(
@@ -179,6 +183,8 @@ export function linkHost(
     asked,
     refuseCreate: null,
     sent: [],
+    merges: [],
+    mergeAnswer: { conflicts: [], unapplied: [] },
     refuseSend: null,
     doc: (id) => docs.find((d) => d.id === id)!,
     edit: (documentId, tabIndex = 0, elements) => {
@@ -235,8 +241,45 @@ export function linkHost(
       // A text document file sent back whole (native-files.md "A text document"): its text becomes the tab's.
       const changesets = /^\/tabs\/([^/]+)\/changesets$/.exec(rest);
       if (changesets && request.method === 'POST') {
-        const body = (await request.json()) as { file: string; baseRev?: number; summary: string };
+        const body = (await request.json()) as {
+          file: string;
+          baseRev?: number;
+          summary: string;
+          merge?: true;
+          base?: string;
+          path?: string;
+        };
         const t = doc.tabs.find((x) => x.id === decodeURIComponent(changesets[1]!))!;
+        const textOf = (b64: string) =>
+          new TextDecoder().decode(Uint8Array.from(atob(b64), (c) => c.charCodeAt(0)));
+        // A file merged by its text (native-files.md "A text document", both moved): the tab moves on, holding it.
+        if (body.merge) {
+          host.merges.push({
+            documentId: doc.id,
+            base: body.base === undefined ? null : textOf(body.base),
+            path: body.path!,
+            summary: body.summary,
+          });
+          if (host.refuseSend)
+            return Response.json(
+              { error: host.refuseSend.error },
+              { status: host.refuseSend.status },
+            );
+          t.rev += 1;
+          t.text = `merged: ${textOf(body.file)}`;
+          const { conflicts, unapplied } = host.mergeAnswer;
+          return Response.json({
+            dryRun: false,
+            changeset: { id: 'tc_2' },
+            results: ['merged ¶1'],
+            text: 'merged ¶1',
+            merge: {
+              conflicts: conflicts.map((paragraph) => ({ paragraph })),
+              unapplied,
+              baseless: body.base === undefined,
+            },
+          });
+        }
         host.sent.push({
           documentId: doc.id,
           baseRev: body.baseRev ?? null,

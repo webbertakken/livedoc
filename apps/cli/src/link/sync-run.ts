@@ -41,7 +41,9 @@ import {
   nativeSendAct,
   nativeWriteAct,
   type NativeActing,
+  nativeMergeAct,
 } from './native/native-acts';
+import { nativeBases } from './native/native-bases';
 import { sha256 } from '../sync/pull-file';
 import { adoptAct } from './native/adopt-acts';
 
@@ -315,10 +317,17 @@ async function act(acting: Acting, actions: readonly SyncAction[]): Promise<Sync
   const { native } = acting;
   for (const [i, a] of actions.entries()) {
     if (a.kind === 'native-write') outcome[i] = await nativeWriteAct(native, a);
-    if (a.kind === 'native-rebuild') outcome[i] = await nativeRebuildAct(native, a);
+    if (a.kind === 'native-rebuild')
+      outcome[i] = await nativeRebuildAct(native, a, acting.options.link.mirror.dir);
     if (a.kind === 'native-send')
       outcome[i] = await nativeSendAct(native, a, acting.options.link.mirror.dir);
+    if (a.kind === 'native-merge')
+      outcome[i] = await nativeMergeAct(native, a, acting.options.link.mirror.dir);
     if (a.kind === 'native-none') {
+      // A file that matches its record is kept as a base (native-files.md "A text document", The base).
+      // Its survey hash is its record's: that is what made it in step.
+      const hash = native.hashes.get(a.path)!;
+      await native.bases.keep(a, hash, () => acting.tree.readBytes(a.path));
       native.held.set(a.documentId, a.path);
       record(acting, a.documentId, a.name, { [a.tabId]: a.rev });
     }
@@ -371,7 +380,8 @@ const plannedNatives = (actions: readonly SyncAction[]) =>
       a.kind === 'native-write' ||
       a.kind === 'native-rebuild' ||
       a.kind === 'native-none' ||
-      a.kind === 'native-send'
+      a.kind === 'native-send' ||
+      a.kind === 'native-merge'
         ? [[a.documentId, a.path] as const]
         : [],
     ),
@@ -409,13 +419,16 @@ async function pass(options: PassOptions, stateDir: string): Promise<PassResult>
       remember: (id, name, revs) => record(acting, id, name, revs),
       forget: (id) => delete acting.state.documents[id],
       held: new Map(),
+      bases: nativeBases(io, stateDir, tree.abs('.')),
     },
   };
   const outcome = dryRun
     ? dryRunOf(plan.actions, options.relocate)
     : await act(acting, plan.actions);
   // A file sent back moved its tab on: INDEX.md reads that document as it stands now.
-  const sent = outcome.flatMap((a) => (a.kind === 'native-send' && !dryRun ? [a.documentId] : []));
+  const sent = outcome.flatMap((a) =>
+    (a.kind === 'native-send' || a.kind === 'native-merge') && !dryRun ? [a.documentId] : [],
+  );
   const current =
     sent.length === 0
       ? remote
@@ -437,6 +450,7 @@ async function pass(options: PassOptions, stateDir: string): Promise<PassResult>
       if (a.kind === 'transient') states.set(a.documentId, 'transient');
       // A file sent back and rewritten is in step with its tab now.
       if (a.kind === 'native-send' && !dryRun) states.set(a.documentId, 'in-step');
+      if (a.kind === 'native-merge' && a.merged?.written) states.set(a.documentId, 'in-step');
     }
     const text = indexFileText({
       linkFile: posix.relative(tree.abs('.'), link.path),

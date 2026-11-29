@@ -26,6 +26,33 @@ export type TextFileChangesetRequest = {
   summary?: string;
 };
 
+/** The most characters of a merged file's path, as its notes name it. */
+export const TEXT_FILE_PATH_MAX = 1024;
+
+/**
+ * A text document file changed here and in LiveDoc, merged by its text (native-files.md "A text document", both moved):
+ * the file, the base it was last written as (base64; absent when none was found), and its path for the notes.
+ */
+export type TextFileMergeRequest = {
+  file: string;
+  merge: true;
+  base?: string;
+  path: string;
+  summary?: string;
+};
+
+/** A change of the file a merge of text does not apply, by kind, with the file's paragraph where it has one. */
+export type TextFileUnapplied = { kind: string; paragraph?: number };
+
+/** A merge's answer: the changeset's, each conflict by LiveDoc's paragraph, and each change not applied. */
+export type TextFileMergeResponse = TextChangesetResponse & {
+  merge: {
+    conflicts: { paragraph: number }[];
+    unapplied: TextFileUnapplied[];
+    baseless: boolean;
+  };
+};
+
 export type TextChangesetWritten = {
   id: string;
   tabId: string;

@@ -4,7 +4,7 @@
 // relayed and reverted as any text changeset is. A tab that moved past `baseRev` answers `412 stale_tab`.
 import type { TextChangesetResponse, TextChangesetWritten } from '@livedoc/api-schema';
 import { applyFileChangeset, bytesOfBase64, UndoSteps } from '@livedoc/text-documents';
-import { CHANGESET_SUMMARY_MAX } from '@livedoc/api-schema';
+import { CHANGESET_SUMMARY_MAX, TEXT_FILE_PATH_MAX } from '@livedoc/api-schema';
 import { adderKeyFor } from '../adder-key';
 import { parseSummary } from '../changesets/request';
 import { mintTextChangesetId } from '../changesets/changeset-id';
@@ -16,6 +16,7 @@ import {
   gateParticipate,
   type DocumentRouteContext,
 } from '../routes/context';
+import { submitFileMerge } from './merge-route';
 import { readFileForTab } from '../text-documents/seed-text-documents';
 import { TEXT_DOCUMENT_LIVE_TAB } from '../text-documents/text-document-live-tab';
 import { storedTextDocumentTab } from '../text-documents/text-document-store';
@@ -31,9 +32,11 @@ export type FileChangesetBody = {
   file: Uint8Array;
   baseRev: number | null;
   summary: string | null;
+  /** A merge of the file's text (both moved): the base file's bytes (null: none was found) and the file's path. */
+  merge: { base: Uint8Array | null; path: string } | null;
 };
 
-const invalid = (message: string): TextChangesetResult => ({
+export const invalid = (message: string): TextChangesetResult => ({
   status: 400,
   body: { error: 'invalid_body', line: 0, operation: 0, message },
 });
@@ -41,6 +44,42 @@ const invalid = (message: string): TextChangesetResult => ({
 /** Whether a text changeset's body sends a file rather than operations. */
 export const isFileBody = (raw: unknown): boolean =>
   typeof raw === 'object' && raw !== null && 'file' in raw;
+
+const hasControl = (text: string) =>
+  [...text].some((c) => c.charCodeAt(0) < 0x20 || c.charCodeAt(0) === 0x7f);
+
+/** A merge's own fields, or none when the file is sent whole. */
+function parseMerge(
+  raw: Record<string, unknown>,
+): { ok: true; value: FileChangesetBody['merge'] } | { ok: false; refused: TextChangesetResult } {
+  const refused = (message: string) => ({ ok: false as const, refused: invalid(message) });
+  if (raw.merge === undefined)
+    return 'base' in raw || 'path' in raw
+      ? refused('"base" and "path" come with "merge": true')
+      : { ok: true, value: null };
+  if (raw.merge !== true) return refused('"merge" is true, or absent');
+  if (raw.baseRev !== undefined)
+    return refused('a merge takes no "baseRev": it merges into the tab as it stands');
+  const base =
+    raw.base === undefined
+      ? null
+      : typeof raw.base === 'string'
+        ? bytesOfBase64(raw.base)
+        : undefined;
+  if (base === undefined || base?.byteLength === 0)
+    return refused('"base" is the base file’s bytes, base64, or absent');
+  const { path } = raw;
+  if (
+    typeof path !== 'string' ||
+    path === '' ||
+    path.length > TEXT_FILE_PATH_MAX ||
+    hasControl(path)
+  )
+    return refused(
+      `"path" names the file in at most ${TEXT_FILE_PATH_MAX} characters, as its notes will`,
+    );
+  return { ok: true, value: { base, path } };
+}
 
 export function parseFileChangeset(
   raw: Record<string, unknown>,
@@ -52,6 +91,8 @@ export function parseFileChangeset(
   const { baseRev } = raw;
   if (baseRev !== undefined && !(Number.isSafeInteger(baseRev) && (baseRev as number) > 0))
     return { ok: false, refused: invalid('"baseRev" is the revision the file was written from') };
+  const merge = parseMerge(raw);
+  if (!merge.ok) return merge;
   const summary = parseSummary(raw.summary);
   if (!summary.ok)
     return {
@@ -69,18 +110,21 @@ export function parseFileChangeset(
     };
   return {
     ok: true,
-    value: { file, baseRev: (baseRev as number | undefined) ?? null, summary: summary.text },
+    value: {
+      file,
+      baseRev: (baseRev as number | undefined) ?? null,
+      summary: summary.text,
+      merge: merge.value,
+    },
   };
 }
 
-export async function submitFileChangeset(
+/** Only an Editor sends a file: a Participant is refused, anyone less answered as the document answers them. */
+export async function gateFile(
   ctx: DocumentRouteContext,
   document: DocumentDTO,
   tabId: string,
-  owner: string,
-  raw: Record<string, unknown>,
-): Promise<TextChangesetResult> {
-  const started = Date.now();
+): Promise<TextChangesetResult | null> {
   const where = { documentId: document.id, tabId };
   if (!(await gateEdit(ctx, document.id, document.ownerId, document.teamId, tabId))) {
     if (!(await gateParticipate(ctx, document.id, document.ownerId, document.teamId, tabId))) {
@@ -98,6 +142,20 @@ export async function submitFileChangeset(
       },
     };
   }
+  return null;
+}
+
+export async function submitFileChangeset(
+  ctx: DocumentRouteContext,
+  document: DocumentDTO,
+  tabId: string,
+  owner: string,
+  raw: Record<string, unknown>,
+): Promise<TextChangesetResult> {
+  const started = Date.now();
+  const where = { documentId: document.id, tabId };
+  const denied = await gateFile(ctx, document, tabId);
+  if (denied) return denied;
   const parsed = parseFileChangeset(raw);
   if (!parsed.ok) {
     textChangesetLog('refused', { ...where, from: 'file', error: 'invalid_body' });
@@ -106,6 +164,15 @@ export async function submitFileChangeset(
   const { file, baseRev, summary } = parsed.value;
   const stored = await storedTextDocumentTab(ctx.env, document.id, tabId);
   if (!stored) return { status: 404, body: { error: 'not_found' } };
+  if (parsed.value.merge)
+    return submitFileMerge(
+      ctx,
+      { document, tabId, owner, format: stored.format, started },
+      {
+        ...parsed.value,
+        merge: parsed.value.merge,
+      },
+    );
   const read = await readFileForTab(ctx.env, document.id, owner, {
     tabId,
     format: stored.format,

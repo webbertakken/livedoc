@@ -236,16 +236,16 @@ describe('planNative, a file changed here', () => {
     expect(plan(changed).states.get('d')).toBe('ahead');
   });
 
-  it('refuses it when LiveDoc moved too, until one side is taken', () => {
+  it('merges it when LiveDoc moved too, unless one side is taken', () => {
     const both = { ...changed, docs: [doc({ fact: readable(4) })] };
     expect(plan(both).actions).toEqual([
       {
-        kind: 'refuse',
-        documentId: 'd',
+        kind: 'native-merge',
+        ...write,
         path: 'Plan.fodt',
-        reason: 'diverged',
-        detail: null,
-        native: true,
+        from: 'Plan.fodt',
+        hash: HASH,
+        rev: { from: 3, to: 4 },
       },
     ]);
     expect(plan({ ...both, takes: new Map([['Plan.fodt', 'file']]) }).actions).toEqual([

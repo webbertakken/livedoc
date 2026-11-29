@@ -7,8 +7,9 @@ lowered; one that has gained tabs has a mirror file of the other tabs. Folders a
 `files`, mirror files included (moved once from their slugged directories), a folder that cannot be one holding its
 documents back. A `.fodt`, `.odt` or `.docx` added to the repository is adopted as a text document, in the folder
 its directories name; `[mirror] ignore` leaves paths alone. A text document file changed only here is sent back
-whole; one changed on both sides is kept and settled with `--take file|livedoc`. Ahead: merging a text document
-changed on both sides, PDF documents as an adapter, deletes and moves from the repository, branches and git, and `--watch` on native files.
+whole; one changed on both sides has its text merged three ways from its nearest base, every other change listed
+and the file kept until `--take file|livedoc` settles it. Ahead: merging a text document's formatting, tables,
+pictures and comments, PDF documents as an adapter, deletes and moves from the repository, branches and git, and `--watch` on native files.
 Pages and file documents wait on their own plans: the [markdown tab](../031-markdown/markdown-tab.md) and the
 [file tab](../006-document/file-tab.md) they are written from are not built yet, so their sections below describe
 where they are going.
@@ -138,9 +139,11 @@ and the document now. Beyond them:
 | `deleted`   | A recorded file is missing from the work tree, and no rename explains it           | See [Deletes](#deletes)                            |
 | `moved`     | A recorded file is missing and an unrecorded file is its rename                    | See [Renames and moves](#renames-and-moves)        |
 
-A text document file changed only here (`ahead`) is sent back whole ([A text document](#a-text-document)). Until
-merging is built, one changed here and in LiveDoc (`diverged`) is refused, naming the file and `--take`: it is kept,
-never written over, and the rest of the sync proceeds. Until a kind's adapter is built, a `local-new` file only
+A text document file changed only here (`ahead`) is sent back whole, and one changed here and in LiveDoc
+(`diverged`) merged by its text ([A text document](#a-text-document)); a file with no record that differs from
+LiveDoc is merged without a base. A file saved again while the sync sends or merges it is kept, never written over:
+`! <path>: changed here and in LiveDoc while the sync ran; kept, never written over, and merged at the next sync`.
+Until a kind's adapter is built, a `local-new` file only
 that kind would adopt (a page, a PDF, a file document) is counted in one line and never created. Until deletes and moves are built, a `deleted` or `moved` file is reported and nothing of its
 document is written or removed; the file put back, or its record removed (the document is then `new` and written
 again), ends it.
@@ -251,13 +254,17 @@ LiveDoc moved since the record.
 - **Both moved** (`diverged`). A three-way merge of **text only**, by paragraph, then by character inside a paragraph
   both sides changed, of the base, the file and the tab as it stands, sent as one changeset "From <path>":
   - A paragraph added, removed or changed in its characters on one side is taken; the same change made on both sides
-    is taken once. An added paragraph takes the style of the paragraph before it.
+    is taken once. An added paragraph takes the style of the paragraph before it, and its text the plain formatting
+    of that style. The paragraphs merged are the first document tab's outside tables; a table, and the text in it,
+    is one of the file's other changes (below) until tables join the merge.
   - A stretch both sides changed differently keeps LiveDoc's text; the file's is a
     [lost local value](repository-link.md#merging), noted on the stretch as "Not applied from <path>: <the file's
     text>", by the person syncing, and reported:
-    `? <path>: ¶<n> changed here and in LiveDoc; LiveDoc's text kept, the file's noted on it`.
-  - **Every other kind of change** the file holds against the base (formatting, a table, a picture, a comment, a
-    section, a header or footer, a field) is not applied, and is never dropped in silence: the file is kept as it is,
+    `? <path>: ¶<n> changed here and in LiveDoc; LiveDoc's text kept, the file's noted on it`. `<n>` is LiveDoc's
+    paragraph, the one the note is on. A paragraph the file removed while LiveDoc changed it stays, noted "Not
+    applied from <path>: removed". A note already on a paragraph in the same words is not added again, so a later
+    sync notes nothing twice.
+  - **Every other kind of change** the file holds against the base is not applied, and is never dropped in silence: the file is kept as it is,
     its record unmoved, and the report lists each item under the file's line:
 
     ```text
@@ -266,6 +273,21 @@ LiveDoc moved since the record.
         a table · ¶7
     ```
 
+    Each item is one of `formatting` (a paragraph's style, list or formatting, its characters' formatting, or a
+    style its paragraphs use), `a table`, `a picture`, `an equation`, `a field`, `a note`, `a bookmark`,
+    `a table of contents`, `a section`, `a header or footer`, `page setup`, `a watermark`, `a comment`,
+    `a document tab`, `document properties` (title, subject, description) or `an element` (any other), with the
+    file's paragraph where it has one.
+
+    Both files are compared by what they mean, so a file saved again in an office app, unchanged, lists nothing:
+    a style by its name and the formatting it gives (with its parents and the document's defaults), never the id a
+    file gave it; a paragraph's own formatting only where its style does not already give it; a list place by its
+    level and what the list draws there, a bullet by its kind; lengths to `MERGE_LENGTH_PRECISION_PT`; a table's
+    indent and its cells' margins, and a header's or footer's distance, only where both files state them. Who saved
+    the file and when, its language, how it is packaged, the styles and lists nobody uses, and what the model keeps
+    as it came (an office app's own markers) follow LiveDoc and are never items: every save in an office app
+    rewrites them.
+
     A later sync merges the text again, which is already there, and lists the same items, until one side is taken.
 
   - With nothing left unapplied, the sync writes the tab's bytes to the file and its record, and prints
@@ -273,9 +295,11 @@ LiveDoc moved since the record.
 - **`--take file <path>`** makes the file's whole model the tab's state, as when only the file moved; LiveDoc's state
   before it stays a version to restore. **`--take livedoc <path>`** writes the tab's bytes over the file; what the
   file held stays in git's history once committed.
-- **The base** of the merge is the snapshot nearest the file, as for a page ([A page](#a-page)): the bytes the sync
-  last wrote for it, which the CLI keeps beside its local sync state, and inside git the file as committed. Without
-  one the merge is baseless: LiveDoc's text stands, and every paragraph where the file differs is a lost local value.
+- **The base** of the merge is the snapshot nearest the file, as for a page ([A page](#a-page)): the bytes its record
+  names (their hash), found among the bases the CLI keeps in its local sync state (the latest `SYNC_BASES_KEPT` per
+  tab: each file the sync writes, and each file found matching its record), then inside git the file as committed
+  and as staged. Without one the merge is baseless: LiveDoc's text stands, every paragraph where the file differs
+  is a lost local value, and every other difference is an item not applied.
 - Later slices widen the merge of both moved: formatting, then tables and pictures, then comments.
 
 ## Renames and moves
@@ -369,9 +393,10 @@ git branch with the documents themselves: one rule for pages, file documents and
 
 ## Limits
 
-| Constant                 | Value | Why                                                                                      |
-| ------------------------ | ----- | ---------------------------------------------------------------------------------------- |
-| `SYNC_RENAME_SIMILARITY` | 0.5   | Git's own rename threshold, so the sync and `git log --follow` agree on what a rename is |
+| Constant                    | Value | Why                                                                                                                           |
+| --------------------------- | ----- | ----------------------------------------------------------------------------------------------------------------------------- |
+| `SYNC_RENAME_SIMILARITY`    | 0.5   | Git's own rename threshold, so the sync and `git log --follow` agree on what a rename is                                      |
+| `MERGE_LENGTH_PRECISION_PT` | 0.5   | An office app saves lengths through its own unit (6pt as 6.012pt, a width split into whole twips); half a point is never seen |
 
 How many revisions a room keeps for a `patch` is the markdown tab's `MARKDOWN_REVISIONS_KEPT`
 ([Markdown tab](../031-markdown/markdown-tab.md#limits)).

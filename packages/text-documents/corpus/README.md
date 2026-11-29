@@ -10,6 +10,11 @@ Each must read as its snapshot in `src/__snapshots__/corpus.test.ts.snap` says, 
 | `word/`        | Microsoft Word, from Apache POI's test data (`test-data/document/`); `encrypted-password-is-pass.docx` is POI's `bug53475-password-is-pass.docx`                                                                                    | Apache-2.0, © The Apache Software Foundation                                |
 | `google/`      | Google Docs' own export of `libreoffice/features.docx`: `.docx` from a Google Doc, `.odt` (written by its LibreOfficeDev 6.0.5.2 converter)                                                                                         | MIT, as this repository; the `.odt`'s embedded Liberation fonts SIL OFL 1.1 |
 
+- `merge/` holds a file LiveDoc wrote (`written.*`), LibreOffice 24.2's save of it unchanged (`resaved.*`:
+  `soffice --headless --convert-to fodt written.fodt`, `--convert-to "docx:MS Word 2007 XML"` for the `.docx`), and
+  its save of `edited-source.*` (LiveDoc wrote it: the words of ¶2 changed, ¶1 a level-2 heading, ¶2's bold gone, a
+  cell changed) as `edited.*`. Read by `src/agent-edits/merge-office.test.ts`, not by the corpus suite; MIT, as this
+  repository.
 - Remaking `libreoffice/`: `soffice --headless --convert-to odt features-source.fodt`, then `--convert-to fodt` and
   `--convert-to docx` from the `.odt`; the same for `rich-source.html`. `suggestions.fodt` is
   `soffice --headless --convert-to fodt suggestions-source.docx` (LiveDoc wrote the `.docx`: every kind of suggestion).

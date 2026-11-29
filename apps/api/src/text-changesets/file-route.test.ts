@@ -184,3 +184,95 @@ describe('a text document file sent back whole', () => {
     expect(await long.json()).toMatchObject({ error: 'invalid_value' });
   });
 });
+
+// native-files.md "A text document", both moved: the file's text merged into the tab as it stands.
+describe('a text document file merged by its text', () => {
+  type Merged = {
+    changeset: { id: string } | null;
+    results: string[];
+    merge: { conflicts: { paragraph: number }[]; unapplied: unknown[]; baseless: boolean };
+  };
+  const merge = async (
+    body: Record<string, unknown>,
+    opts: { code?: string; query?: string } = {},
+  ) =>
+    submit({ merge: true, path: 'docs/Plan.fodt', summary: 'From docs/Plan.fodt', ...body }, opts);
+
+  it('takes what only the file changed, as one recorded changeset', async () => {
+    const res = await merge({
+      base: await fileOf('Hello world'),
+      file: await fileOf('Hello world\n\nAdded in the file.'),
+    });
+    expect(res.status).toBe(200);
+    const body = await res.json<Merged>();
+    expect(body.merge).toEqual({ conflicts: [], unapplied: [], baseless: false });
+    expect(body.results).toEqual(['merged ¶2']);
+    expect(body.changeset).not.toBeNull();
+    expect(await texts()).toEqual(['Hello world', 'Added in the file.']);
+  });
+
+  it('keeps LiveDoc’s text where both changed it, noting the file’s', async () => {
+    const body = await (
+      await merge({ base: await fileOf('Hello there'), file: await fileOf('Hello file') })
+    ).json<Merged>();
+    expect(body.merge.conflicts).toEqual([{ paragraph: 1 }]);
+    expect(body.results[0]).toMatch(/^noted ¶1 /);
+    expect(await texts()).toEqual(['Hello world']);
+  });
+
+  it('is baseless without a base, or with one that does not read', async () => {
+    const none = await (await merge({ file: await fileOf('Hello file') })).json<Merged>();
+    expect(none.merge).toMatchObject({ baseless: true, conflicts: [{ paragraph: 1 }] });
+    const junk = await (
+      await merge({
+        base: base64OfBytes(new TextEncoder().encode('not a document')),
+        file: await fileOf('Hello world, again'),
+      })
+    ).json<Merged>();
+    expect(junk.merge.baseless).toBe(true);
+    expect(await texts()).toEqual(['Hello world']);
+  });
+
+  it('answers a dry run without writing, and nothing when the text is already there', async () => {
+    const dry = await merge(
+      { base: await fileOf('Hello world'), file: await fileOf('Hello world, dry') },
+      { query: '?dryRun=1' },
+    );
+    expect(await dry.json()).toMatchObject({
+      dryRun: true,
+      changeset: null,
+      results: ['merged ¶1'],
+    });
+    const same = await merge({
+      base: await fileOf('Hello world'),
+      file: await fileOf('Hello world'),
+    });
+    expect(await same.json()).toMatchObject({ changeset: null, results: ['nothing to merge'] });
+    expect(await texts()).toEqual(['Hello world']);
+  });
+
+  it('is an Editor’s alone, and refuses a file that does not read', async () => {
+    const participant = await merge({ file: await fileOf('No.') }, { code: 'PARTCODE' });
+    expect(participant.status).toBe(403);
+    const docx = await merge({ file: await fileOf('Word.', 'docx') });
+    expect(docx.status).toBe(415);
+  });
+
+  it('refuses a malformed merge by name', async () => {
+    const file = await fileOf('A.');
+    for (const body of [
+      { file, merge: 'yes' },
+      { file, baseRev: 3 },
+      { file, base: '' },
+      { file, path: '' },
+      { file, path: 'a\nb' },
+      { file, path: 'x'.repeat(2000) },
+      { file, base: file, merge: undefined },
+      { file, ops: 'append "x"' },
+      { file, summary: 3 },
+    ]) {
+      const res = await merge(body);
+      expect(res.status, JSON.stringify(Object.keys(body))).toBe(400);
+    }
+  });
+});
