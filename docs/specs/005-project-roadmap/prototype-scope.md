@@ -129,6 +129,11 @@ These are the meaningful gaps between today and "full product":
 - **Per-user grants beyond teams + share links** — a document is private, shared via a link with a role, or part of a team's shared library (teams with Admin/Member roles shipped — see [Teams](../013-workspace/teams.md) + [Team shared documents](../013-workspace/team-shared-documents.md)). There are still no per-document per-user grants outside those.
 - **Same-element concurrent edits are last-writer-wins.** Edits to different elements merge ([Realtime conflict resolution](../012-collaboration/realtime-conflict-resolution.md)), and the fields many people write at once merge as deltas, but two people changing the same element at the same moment still lose one edit. The advisory selection lock ([Live app](../007-editor/live-app.md)) makes that rare; it does not prevent it. A field-level CRDT that would close it was scoped and deliberately dropped, so this gap stays open by choice.
 
+- **Opening a document with no connection (candidate for its own plan).** A cloud document keeps going through a
+  dropped connection, but the editor cannot start without one: no service worker caches it
+  ([Load recovery](../007-editor/load-recovery.md#out-of-scope)). A text document's File > Make available offline is
+  left out until it does ([Live editing and storage](../034-text-documents/live-editing-and-storage.md#offline)).
+
 - **Plan tabs, next steps**: custom item types with their own fields, a text `board` view for agents, item
   history, and connectors that fill items from GitHub Issues, Jira or Linear (deliberately not in the first cut).
 
