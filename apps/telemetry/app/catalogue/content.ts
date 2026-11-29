@@ -1575,13 +1575,23 @@ export const SPREADSHEET_GROUPS_TOGGLED = chart(
   { types: ['GroupByViewGroup'] },
 );
 
-// docs/specs/029-sheets/settings.md "Suggestion controls": someone turned one of their own suggestion controls over.
+// docs/specs/029-sheets/settings.md "Suggestion controls", "Accessibility settings": someone turned one of their own
+// spreadsheet tools over.
 export const SPREADSHEET_TOOLS_TOGGLED = chart(
   'Spreadsheet',
   'Toggled',
-  'Spreadsheet Suggestion Controls Toggled',
-  'Someone turned their spreadsheet autocomplete or named function suggestions on or off.',
-  { types: ['Autocomplete', 'NamedFunctionSuggestions'] },
+  'Spreadsheet Tools Toggled',
+  'Someone turned their spreadsheet autocomplete, named function suggestions, screen reader support or formula announcement on or off.',
+  {
+    types: [
+      'Autocomplete',
+      'NamedFunctionSuggestions',
+      'ScreenReaderSupportOn',
+      'ScreenReaderSupportOff',
+      'AnnounceFormulaOn',
+      'AnnounceFormulaOff',
+    ],
+  },
 );
 
 // docs/specs/029-sheets/data-tools.md "Named ranges and named functions": an Editor made, changed or removed a named

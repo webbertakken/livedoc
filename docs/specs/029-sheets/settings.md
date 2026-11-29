@@ -2,7 +2,8 @@
 
 **Status: specified; the dialog is built.** The settings are stored with the workbook and saved through the api
 ([Sheet store](sheet-store.md#changing-the-workbook)); the locale and time zone are applied as
-[Formulas](formulas.md#locale) says. The dialog's default font, Spelling, Suggestion Controls, Accessibility and View are not built.
+[Formulas](formulas.md#locale) says. Suggestion Controls and Accessibility are built (`spreadsheet-suggestion-controls.spec.ts`,
+`spreadsheet-accessibility.spec.ts`); the dialog's default font, Spelling and View are not.
 
 A [spreadsheet](spreadsheet.md)'s own settings and the Tools and View items around them.
 
@@ -255,6 +256,7 @@ for their own view.
 ## Telemetry
 
 `Spreadsheet · Changed · Settings`; `Spreadsheet · Toggled · <Setting>` for the person's own switches, fired before
-the change is saved. `Spreadsheet · Changed · NotificationRules<Changes><Form>` when a person saves their rules, the
+the change is saved: `Autocomplete`, `NamedFunctionSuggestions`, `ScreenReaderSupportOn` or `Off`, `AnnounceFormulaOn`
+or `Off`. `Spreadsheet · Changed · NotificationRules<Changes><Form>` when a person saves their rules, the
 two frequencies as one type (`NotificationRulesRightAwayNever`, ...), never who or which spreadsheet; `Email · Sent ·
 SpreadsheetChanges` per email sent.

@@ -4,7 +4,7 @@
 // Tools > Accessibility's dialog or ⌘⌥Z, said aloud as it turns; while it is on, the Accessibility menu and its keys
 // say where the caret is, what is selected, its formatting, the word count, the table cell and the comment there,
 // through this surface's own polite live region (never the canvas's, so a split view never speaks twice).
-import { useCallback, useMemo, useState, useSyncExternalStore, type RefObject } from 'react';
+import { useCallback, useMemo, useState, type RefObject } from 'react';
 import type { EditorView } from 'prosemirror-view';
 import type * as Y from 'yjs';
 import type { TextDocumentFormat } from '@livedoc/document';
@@ -12,19 +12,21 @@ import { lazyPart } from '@/lib/lazy-part';
 import { debugLog } from '@/lib/debug-log';
 import type { OfficeActions } from '@/lib/office/office-catalogue';
 import { track } from '@/lib/telemetry';
-import { PREFERENCES_CHANGED_EVENT } from '@/lib/user-preferences';
 import { focusWriting } from '@/lib/text-document/text-document-focus';
 import { textFormattingReader } from '@/lib/text-document/useTextDocumentFormatting';
 import type { ThreadStretch } from '@/lib/text-document/text-document-threads';
 import {
   ACCESSIBILITY_ITEM,
   ACCESSIBILITY_SETTINGS_ITEM,
+  SCREEN_READER_KEY,
+} from '@/lib/text-document/text-document-screen-reader';
+import {
   readScreenReaderSupport,
   SCREEN_READER_DISABLED,
   SCREEN_READER_ENABLED,
-  SCREEN_READER_KEY,
+  useScreenReaderSupport,
   writeScreenReaderSupport,
-} from '@/lib/text-document/text-document-screen-reader';
+} from '@/lib/office/screen-reader-support';
 import {
   sayComment,
   sayCommentAnchor,
@@ -39,8 +41,8 @@ import {
 import type { TextDocumentThread } from '@livedoc/text-documents';
 
 // Drawn only when asked for: loaded on first use (performance.md "Loaded on first use").
-const TextDocumentAccessibilityDialog = lazyPart('TextDocumentAccessibilityDialog', () =>
-  import('./TextDocumentAccessibilityDialog').then((m) => m.TextDocumentAccessibilityDialog),
+const OfficeAccessibilityDialog = lazyPart('OfficeAccessibilityDialog', () =>
+  import('@/components/office/OfficeAccessibilityDialog').then((m) => m.OfficeAccessibilityDialog),
 );
 
 /** The verbalise commands: each one's menu item and its shortcut row share this id. */
@@ -59,16 +61,6 @@ export const VERBALISE_ITEMS = {
   comment: 'verbalize-comment',
   commentAnchor: 'verbalize-comment-anchor',
 } as const;
-
-function subscribeSetting(changed: () => void): () => void {
-  window.addEventListener(PREFERENCES_CHANGED_EVENT, changed);
-  window.addEventListener('storage', changed);
-  return () => {
-    window.removeEventListener(PREFERENCES_CHANGED_EVENT, changed);
-    window.removeEventListener('storage', changed);
-  };
-}
-const notOnTheServer = (): boolean => false;
 
 const live = (view: EditorView | null): EditorView | null =>
   view && !view.isDestroyed ? view : null;
@@ -99,7 +91,7 @@ export function useTextDocumentScreenReader({
   /** The person: the setting follows their account, else this browser. */
   ownerId: string | null;
 }) {
-  const on = useSyncExternalStore(subscribeSetting, readScreenReaderSupport, notOnTheServer);
+  const on = useScreenReaderSupport();
   const [said, setSaid] = useState({ text: '', n: 0 });
   const [dialogOpen, setDialogOpen] = useState(false);
 
@@ -175,7 +167,7 @@ export function useTextDocumentScreenReader({
   }, [active]);
 
   const dialog = dialogOpen ? (
-    <TextDocumentAccessibilityDialog screenReader={on} onScreenReader={toggle} onClose={close} />
+    <OfficeAccessibilityDialog screenReader={on} onScreenReader={toggle} onClose={close} />
   ) : null;
 
   // The alternating no-break space makes a repeated sentence a change, so it is read again.

@@ -31,6 +31,7 @@ import { useBorderLine } from './border-line-context';
 import { useSheetBarActionsContext } from './useSheetBarActions';
 import { useFindReplace } from './find-replace-state';
 import { changeViewTitles } from '@/components/sheets/filter-view-menu';
+import { readSheetLine } from '@/components/sheets/sheet-cell-speech';
 
 /** The dialogs the open sheet hosts that its menu items open, and the merge that asks first (useMergeDialog). */
 // Why Create a Filter is dimmed: its range would overlap a table, the selection not inside it (data-tools.md, D481).
@@ -108,6 +109,12 @@ export function useGridMenuBindings(
   });
   // Edit › Find and Replace, anyone's: a Viewer's dialog finds only (data-tools.md "Find and replace").
   const findReplace = useFindReplace();
+  // Emptied first, so a second press on the same cell is said again (grid-and-editing.md "Accessibility").
+  const readLine = (axis: 'r' | 'c') => {
+    const said = readSheetLine(c, axis, c.selectionNow().active);
+    c.announce('');
+    requestAnimationFrame(() => c.announce(said));
+  };
   const published = {
     ...office,
     filterViews: changeViewTitles(layout, c.filterViews.open),
@@ -116,6 +123,9 @@ export function useGridMenuBindings(
       ...sheetBarBindings(bar),
       ...panelActions,
       ...(findReplace ? { 'find-and-replace': { run: () => findReplace.openWith() } } : {}),
+      // The Accessibility menu's Read Row and Read Column (settings.md "Accessibility settings", D576), as their keys.
+      'read-row': { run: () => readLine('r') },
+      'read-column': { run: () => readLine('c') },
     },
   };
   usePublishedBindings(published);

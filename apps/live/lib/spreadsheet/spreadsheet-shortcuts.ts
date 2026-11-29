@@ -775,7 +775,7 @@ export const SPREADSHEET_SHORTCUTS: readonly ShortcutRow[] = [
     'Alt+A (Chrome) or Alt+Shift+A (other browsers)',
     'Ctrl+Option+A',
     'Alt+A',
-    'specified',
+    'built',
   ),
   row(
     'sheet-menu',
@@ -1005,7 +1005,7 @@ export const SPREADSHEET_SHORTCUTS: readonly ShortcutRow[] = [
     'Ctrl+Alt+Z',
     '⌘+Option+Z',
     'Ctrl+Alt+Z',
-    'specified',
+    'built',
   ),
   row(
     'braille-support',

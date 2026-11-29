@@ -327,6 +327,9 @@ export type UserPreferences = {
   // A spreadsheet's suggestion controls (docs/specs/029-sheets/settings.md "Suggestion controls"): the switches turned
   // off, each `false`. Read through SheetSuggestionControls.parse. Missing === every switch on.
   sheetSuggestionControls?: Record<string, unknown>;
+  // Announce formula on cell focus (docs/specs/029-sheets/settings.md "Accessibility settings"): heard only with screen
+  // reader support on. Missing === off.
+  sheetAnnounceFormula?: boolean;
 };
 
 // How many excluded ids we keep. A document id is a 36-char UUID, so 200
