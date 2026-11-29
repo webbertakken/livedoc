@@ -30,8 +30,13 @@ async function open(page: Page, width = 1280, height = 900): Promise<void> {
 }
 
 // The ruler's margin and indent markers are under 24 px with a full-size equivalent (WCAG 2.5.8, Equivalent): the
-// margins in File > Page setup, the indents in Indentation options (editing-surface.md "Accessibility"); proven below.
-const EQUIVALENT = ['.text-document-ruler-marker.margin', '.text-document-ruler-marker.indent'];
+// margins in File > Page setup, the indents in Indentation options, the tab stops in Tab stops (editing-surface.md
+// "Accessibility"); proven below.
+const EQUIVALENT = [
+  '.text-document-ruler-marker.margin',
+  '.text-document-ruler-marker.indent',
+  '.text-document-ruler-marker.stop',
+];
 
 /** Each WCAG violation axe finds, by rule and the first element it names; target size apart from the ruler's markers. */
 async function violations(page: Page): Promise<string[]> {
@@ -80,6 +85,48 @@ for (const colorScheme of ['dark', 'light'] as const) {
 
 test.describe('with the keyboard and assistive technology', () => {
   test.use({ colorScheme: 'dark' });
+
+  test('meets WCAG 2.2 AA with tab stops on the ruler, each set and taken away in the Tab stops dialog', async ({
+    page,
+    pageErrors,
+  }) => {
+    test.setTimeout(120_000);
+    await open(page);
+    const openTabStops = async () => {
+      await page.locator(BODY).click();
+      await page
+        .getByRole('menubar')
+        .getByRole('menuitem', { name: 'Format', exact: true })
+        .click();
+      await page.getByRole('menuitem', { name: /^Align & indent/ }).click();
+      await page.getByRole('menuitem', { name: /^Tab stops/ }).click();
+      return page.getByRole('dialog', { name: 'Tab stops' });
+    };
+    // Two stops made in the dialog alone, with the keyboard.
+    let dialog = await openTabStops();
+    for (const at of ['1', '3']) {
+      await dialog.getByRole('textbox', { name: /^Position/ }).fill(at);
+      await dialog.getByRole('textbox', { name: /^Position/ }).press('Enter');
+    }
+    await expect(
+      dialog.getByRole('listbox', { name: 'Tab stops' }).getByRole('option'),
+    ).toHaveCount(2);
+    await dialog.getByRole('button', { name: 'Apply' }).click();
+    await expect(page.locator('.text-document-ruler-marker.stop')).toHaveCount(2);
+    expect(await violations(page)).toEqual([]);
+
+    // Each marker the ruler draws, the dialog lists, and takes away with Delete.
+    dialog = await openTabStops();
+    await expect(
+      dialog.getByRole('listbox', { name: 'Tab stops' }).getByRole('option'),
+    ).toHaveCount(2);
+    await dialog.getByRole('listbox', { name: 'Tab stops' }).focus();
+    await page.keyboard.press('ArrowDown');
+    await page.keyboard.press('Delete');
+    await dialog.getByRole('button', { name: 'Apply' }).click();
+    await expect(page.locator('.text-document-ruler-marker.stop')).toHaveCount(1);
+    expectNoPageErrors(pageErrors);
+  });
 
   test('sets each ruler marker axe excuses from target size in a full-size dialog', async ({
     page,
