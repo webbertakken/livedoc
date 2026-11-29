@@ -19,6 +19,13 @@ export const documentMovedMessage = (name: string | null | undefined, dest: Move
 export const documentMovedBackMessage = (name: string | null | undefined, dest: MoveDestination) =>
   `${toastName(name) ?? 'Document'} moved back to ${where(dest)}`;
 
+/** A count of documents, as a selection's toasts say it: "1 document", "3 documents". */
+export const documentCount = (n: number) => `${n} ${n === 1 ? 'document' : 'documents'}`;
+
+/** What a selection's move says once its documents landed (explorer-selection.md "Acting on the selection"). */
+export const documentsMovedMessage = (count: number, dest: MoveDestination) =>
+  `${documentCount(count)} moved to ${where(dest)}`;
+
 export const documentDuplicatedMessage = (name: string | null | undefined) =>
   `${toastName(name) ?? 'Document'} duplicated`;
 

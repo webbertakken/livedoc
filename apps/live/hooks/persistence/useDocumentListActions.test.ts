@@ -22,6 +22,7 @@ const { apiRestoreDocument } = await import('@/lib/api/trash');
 const { assignAppLocation } = await import('@/lib/app-location');
 const { takeDeleteUndo } = await import('@/lib/document-delete-undo');
 const { useDocumentListActions } = await import('./useDocumentListActions');
+const { startMoveBatch } = await import('@/lib/document-move-batch');
 
 // Deleting from an Explorer list (docs/specs/013-workspace/trash.md "Deleting"): nothing is asked first, the row
 // leaves at once, and only a delete the api accepted is said, with an Undo that puts it back.
@@ -244,6 +245,46 @@ describe('moveDocumentToFolder', () => {
     expect(vi.mocked(console.warn).mock.calls.map(([message]) => String(message))).toEqual([
       '[explorer-move] document failed document=b: offline',
     ]);
+  });
+});
+
+// docs/specs/013-workspace/explorer-selection.md "Acting on the selection": a selection's move reports once.
+describe('moveDocumentToFolder in a batch', () => {
+  it('tells the batch instead of toasting, once per document, and counts each move', async () => {
+    vi.mocked(apiSetDocumentFolder).mockResolvedValue(undefined);
+    const { actions, toast, folderOf } = setup();
+    const batch = startMoveBatch(toast, ['a', 'b']);
+    actions.moveDocumentToFolder('a', 'f1', batch);
+    actions.moveDocumentToFolder('b', 'f1', batch);
+    await vi.waitFor(() => expect(toast.action).toHaveBeenCalledOnce());
+    expect(toast.action.mock.calls[0]![0].message).toBe('2 documents moved to “Plans”');
+    expect(vi.mocked(track).mock.calls).toEqual([
+      ['Document', 'Moved'],
+      ['Document', 'Moved'],
+    ]);
+
+    toast.action.mock.calls[0]![0].actions[0]!.onSelect();
+    expect([folderOf('a'), folderOf('b')]).toEqual([null, null]);
+    await vi.waitFor(() => expect(toast.success).toHaveBeenCalledWith('2 documents moved back'));
+    expect(toast.success).toHaveBeenCalledOnce();
+    expect(track).toHaveBeenCalledWith('Document', 'Moved', 'Undo');
+  });
+
+  it('puts a refused one back and leaves the saying to the batch', async () => {
+    vi.mocked(apiSetDocumentFolder)
+      .mockRejectedValueOnce(new Error('refused'))
+      .mockResolvedValueOnce(undefined);
+    const { actions, toast, folderOf } = setup();
+    const batch = startMoveBatch(toast, ['a', 'b']);
+    actions.moveDocumentToFolder('a', 'f1', batch);
+    actions.moveDocumentToFolder('b', 'f1', batch);
+    await vi.waitFor(() =>
+      expect(toast.error).toHaveBeenCalledExactlyOnceWith(
+        "1 document couldn't be moved. Try again.",
+      ),
+    );
+    expect(folderOf('a')).toBeNull();
+    expect(toast.action.mock.calls[0]![0].message).toBe('1 document moved to “Plans”');
   });
 });
 

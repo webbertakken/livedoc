@@ -21,7 +21,6 @@ import { ShapeLibraryProvider } from '@/components/primitives/ShapeLibraryProvid
 import { DocumentTagsProvider } from '@/components/tags/DocumentTagsProvider';
 import { AreaErrorBoundary } from '@/components/primitives/AreaErrorBoundary';
 import { ExplorerProvider, useExplorer } from './ExplorerContext';
-import { debugLog } from '@/lib/debug-log';
 import { FileDropProvider } from './file-drop/FileDropContext';
 import { FileDropZone } from './file-drop/FileDropZone';
 import { UploadListSlot } from './file-drop/UploadListSlot';
@@ -136,6 +135,7 @@ function ShellChrome({ children }: { children: ReactNode }) {
     movePersonalFolders,
     moveTeamDests,
     moveDocumentTo,
+    moveDocumentsTo,
     moveFolderToParent,
     createMoveFolder,
     teamsEnabled,
@@ -362,10 +362,8 @@ function ShellChrome({ children }: { children: ReactNode }) {
                 onPick={(dest) => {
                   if (moveTarget.kind === 'folder')
                     moveFolderToParent(moveTarget.id, dest.folderId);
-                  else if (moveTarget.kind === 'documents') {
-                    debugLog(`[explorer-selection] action=move count=${ids.length} refused=0`);
-                    ids.forEach((id) => moveDocumentTo(id, dest));
-                  } else moveDocumentTo(moveTarget.id, dest);
+                  else if (moveTarget.kind === 'documents') moveDocumentsTo(ids, dest);
+                  else moveDocumentTo(moveTarget.id, dest);
                 }}
                 onClose={() => setMoveTarget(null)}
               />

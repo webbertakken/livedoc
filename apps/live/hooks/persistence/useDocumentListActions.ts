@@ -36,6 +36,7 @@ import {
   type MoveDestination,
 } from '@/lib/document-toast-copy';
 import { offerMoveUndo } from '@/lib/document-move-undo';
+import type { MoveBatch } from '@/lib/document-move-batch';
 import { OFFLINE_OWNER_ID } from '@/lib/offline/offline-store';
 import { folderDeleteConfirmation } from '@/lib/folder-delete-confirmation';
 import { folderDefaultKeys } from '@/lib/placement-defaults/default-destination';
@@ -320,16 +321,17 @@ export function useDocumentListActions(deps: DocumentListActionsDeps) {
 
   // Move a document to a folder (null: My Documents). Once the api took it, the toast names the document and where
   // it went, with an Undo that moves it back (docs/specs/004-interface-design/toasts.md "Naming what it acted on").
-  // Undo is a move like any other, said without another Undo.
-  const moveDocumentToFolder = (id: string, folderId: string | null) => {
+  // Undo is a move like any other, said without another Undo. A selection's move hands its `batch`, which says it
+  // once for them all (docs/specs/013-workspace/explorer-selection.md "Acting on the selection").
+  const moveDocumentToFolder = (id: string, folderId: string | null, batch?: MoveBatch) => {
     const moved = documentList.find((d) => d.id === id);
-    move(id, folderId, { name: moved?.name, from: moved?.folderId ?? null, undo: false });
+    move(id, folderId, { name: moved?.name, from: moved?.folderId ?? null, undo: false, batch });
   };
 
   const move = (
     id: string,
     folderId: string | null,
-    at: { name: string | undefined; from: string | null; undo: boolean },
+    at: { name: string | undefined; from: string | null; undo: boolean; batch?: MoveBatch },
   ) => {
     if (!ownerId) return;
     const write = placements.begin(id, at.from, folderId);
@@ -342,6 +344,14 @@ export function useDocumentListActions(deps: DocumentListActionsDeps) {
         const dest: MoveDestination = folderId
           ? { folder: folders.find((f) => f.id === folderId)?.name ?? '' }
           : 'my-documents';
+        if (at.batch) {
+          if (at.undo) track('Document', 'Moved', 'Undo');
+          else track('Document', 'Moved');
+          at.batch.landed(id, dest, (back) =>
+            move(id, at.from, { name: at.name, from: folderId, undo: true, batch: back }),
+          );
+          return;
+        }
         if (at.undo) {
           toast.success(documentMovedBackMessage(at.name, dest));
           track('Document', 'Moved', 'Undo');
@@ -362,7 +372,8 @@ export function useDocumentListActions(deps: DocumentListActionsDeps) {
         const shown = placements.refuse(id, write);
         if (shown !== undefined)
           setDocumentList((prev) => prev.map((d) => (d.id === id ? { ...d, folderId: shown } : d)));
-        toast.error(DOCUMENT_FAILURE.move(at.name));
+        if (at.batch) at.batch.refused(id);
+        else toast.error(DOCUMENT_FAILURE.move(at.name));
       });
   };
 

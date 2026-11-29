@@ -2,7 +2,8 @@
 import { renderHook } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ToastActionSpec } from '@/hooks/ui/useToast';
-import type { DocumentListItem, Folder } from '@/lib/api-client';
+import type { DocumentListItem, Folder, TeamListItem } from '@/lib/api-client';
+import type { MoveBatch } from '@/lib/document-move-batch';
 import type { TeamDocumentRow } from '@/hooks/persistence/useTeamLibrariesSweep';
 
 vi.mock('@/lib/api-client', () => ({
@@ -46,13 +47,15 @@ function setup() {
   const refreshFolders = vi.fn(() => Promise.resolve());
   const refreshTeamLibraries = vi.fn();
   const refreshPersonal = vi.fn(() => Promise.resolve());
+  const moveDocumentToFolder =
+    vi.fn<(id: string, folderId: string | null, batch?: MoveBatch) => void>();
   const { result } = renderHook(() =>
     useExplorerMoves({
       ownerId: 'owner-1',
       documents: list,
       setDocuments,
-      folders: [] as Folder[],
-      teams: [],
+      folders: [{ id: 'pf1', name: 'Plans', parentId: null }] as Folder[],
+      teams: [{ id: 'team-2', name: 'Research' }] as TeamListItem[],
       teamFolders: [
         {
           id: 'tf1',
@@ -68,7 +71,7 @@ function setup() {
       refreshFolders,
       refreshTeamLibraries,
       refreshPersonal,
-      moveDocumentToFolder: vi.fn(),
+      moveDocumentToFolder,
       toast,
     }),
   );
@@ -78,6 +81,7 @@ function setup() {
     refreshFolders,
     refreshTeamLibraries,
     refreshPersonal,
+    moveDocumentToFolder,
     ids: () => list.map((d) => d.id),
   };
 }
@@ -221,5 +225,87 @@ describe('making a folder from the picker', () => {
     await expect(moves.createMoveFolder('New', null, null)).resolves.toBeNull();
     expect(toast.error).toHaveBeenCalledWith('Could not create “New”. Try again.');
     expect(warned()).toEqual(['[explorer-move] new-folder failed: offline']);
+  });
+});
+
+// docs/specs/013-workspace/explorer-selection.md "Acting on the selection": a selection moves as one, each document by
+// its own route, said once for them all.
+describe('moving a selection', () => {
+  it('hands each personal document to the folder move with one batch, said once', () => {
+    const { moves, toast, moveDocumentToFolder } = setup();
+    moves.moveDocumentsTo(['a', 'b'], { teamId: null, folderId: null });
+    const batches = moveDocumentToFolder.mock.calls.map((c) => c[2]);
+    expect(moveDocumentToFolder.mock.calls.map((c) => c.slice(0, 2))).toEqual([
+      ['a', null],
+      ['b', null],
+    ]);
+    expect(batches[0]).toBe(batches[1]);
+    batches[0]!.landed('a', 'my-documents', vi.fn());
+    batches[0]!.landed('b', 'my-documents', vi.fn());
+    expect(toast.action).toHaveBeenCalledOnce();
+    expect(toast.action.mock.calls[0]![0].message).toBe('2 documents moved to My Documents');
+  });
+
+  it('moves team documents within their team once, with one Undo that moves them all back', async () => {
+    vi.mocked(apiSetDocumentFolder).mockResolvedValue(undefined);
+    const { moves, toast } = setup();
+    moves.moveDocumentsTo(['t1', 't2'], { teamId: 'team-1', folderId: 'tf1' });
+    await vi.waitFor(() => expect(toast.action).toHaveBeenCalledOnce());
+    const offer = toast.action.mock.calls[0]![0];
+    expect(offer.message).toBe('2 documents moved to “Specs”');
+    offer.actions[0]!.onSelect();
+    await vi.waitFor(() => expect(toast.success).toHaveBeenCalledWith('2 documents moved back'));
+    expect(toast.success).toHaveBeenCalledOnce();
+    expect(track).toHaveBeenCalledWith('Team', 'Moved', 'Undo');
+  });
+
+  it('says a selection sent into a team once, by the team, as one document says it with no Undo', async () => {
+    vi.mocked(apiSetDocumentFolder).mockResolvedValue(undefined);
+    const { moves, toast } = setup();
+    moves.moveDocumentsTo(['a', 'b'], { teamId: 'team-2', folderId: null });
+    await vi.waitFor(() =>
+      expect(toast.success).toHaveBeenCalledExactlyOnceWith('2 documents moved to “Research”'),
+    );
+    expect(toast.action).not.toHaveBeenCalled();
+  });
+
+  it('says team documents moved out once, where they went', async () => {
+    vi.mocked(apiSetDocumentFolder).mockResolvedValue(undefined);
+    const { moves, toast } = setup();
+    moves.moveDocumentsTo(['t1', 't2'], { teamId: 'team-2', folderId: 'tf1' });
+    await vi.waitFor(() =>
+      expect(toast.success).toHaveBeenCalledExactlyOnceWith('2 documents moved to “Specs”'),
+    );
+  });
+
+  it.each([
+    ['My Documents', null, null, 'My Documents'],
+    ['a folder of their own', null, 'pf1', '“Plans”'],
+    ['a team no longer listed', 'team-9', null, 'the team library'],
+    ['a folder no longer listed', null, 'f9', 'the folder'],
+    ['a team folder no longer listed', 'team-2', 'tf9', 'the folder'],
+  ])('says team documents moved out to %s once', async (_, teamId, folderId, place) => {
+    vi.mocked(apiSetDocumentFolder).mockResolvedValue(undefined);
+    const { moves, toast } = setup();
+    moves.moveDocumentsTo(['t1', 't2'], { teamId, folderId });
+    await vi.waitFor(() =>
+      expect(toast.success).toHaveBeenCalledExactlyOnceWith(`2 documents moved to ${place}`),
+    );
+  });
+
+  it.each([
+    ['into a team', ['a', 'b'], { teamId: 'team-2', folderId: null }],
+    ['within a team', ['t1', 't2'], { teamId: 'team-1', folderId: 'tf1' }],
+    ['out of a team', ['t1', 't2'], { teamId: null, folderId: null }],
+  ])('counts refusals %s once, with no toast per document', async (_, ids, dest) => {
+    vi.mocked(apiSetDocumentFolder).mockRejectedValue(new Error('offline'));
+    const { moves, toast } = setup();
+    moves.moveDocumentsTo(ids, dest);
+    await vi.waitFor(() =>
+      expect(toast.error).toHaveBeenCalledExactlyOnceWith(
+        "2 documents couldn't be moved. Try again.",
+      ),
+    );
+    expect(toast.success).not.toHaveBeenCalled();
   });
 });
