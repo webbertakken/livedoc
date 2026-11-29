@@ -225,6 +225,45 @@ describe('a room running the Sheets migration', () => {
     expect(close).not.toHaveBeenCalled();
   });
 
+  it('sets a sheet left aside under a tab no document holds, so it expires and the shape holds (D541)', async () => {
+    const shown = emptyLayout(rand, 2, 2);
+    const left = emptyLayout(rand, 2, 2);
+    const { room, sql } = await migrationRoom(
+      [
+        {
+          id: 't',
+          name: 'Shown',
+          extra: { kind: 'sheet', elements: [sheetEl('el-s', 'shownSheet')] },
+        },
+      ],
+      [
+        { id: 'shownSheet', tabId: 't', title: 'Shown', layout: shown, cells: [] },
+        {
+          id: 'leftSheet',
+          tabId: 't',
+          title: 'Unshown',
+          layout: left,
+          cells: [{ r: left.rows[0]!, c: left.cols[0]!, i: { n: 9 } }],
+        },
+      ],
+    );
+
+    expect(await room.sheetMigrationRun('A', 'Shown')).toMatchObject({ outcome: 'migrated' });
+
+    const sheets = rows(sql, 'SELECT id, tab_id, unreferenced_since FROM sheets ORDER BY id');
+    expect(sheets[1]).toMatchObject({ id: 'shownSheet', tab_id: 't', unreferenced_since: null });
+    expect(sheets[0]).toMatchObject({ id: 'leftSheet' });
+    expect(sheets[0]!.tab_id).not.toBe('t');
+    expect(sheets[0]!.unreferenced_since).not.toBeNull();
+    expect(rows(sql, 'SELECT tab_id FROM document_tabs')).toEqual([{ tab_id: 't' }]);
+    // Its cells stay until it expires; the way back puts it on its tab again.
+    expect(rows(sql, "SELECT input FROM sheet_cells WHERE sheet_id = 'leftSheet'")).toHaveLength(1);
+    expect(await room.sheetMigrationRestore('A')).toMatchObject({ outcome: 'restored' });
+    expect(rows(sql, "SELECT tab_id FROM sheets WHERE id = 'leftSheet'")).toEqual([
+      { tab_id: 't' },
+    ]);
+  });
+
   it('answers none for a spreadsheet, and for a run again: the run is idempotent', async () => {
     const layout = emptyLayout(rand, 2, 2);
     const { room, sql } = await migrationRoom(

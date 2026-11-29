@@ -6,7 +6,12 @@ import type { SheetSplitSeed } from '../sheets-migration/sheet-migration-run';
 import { SHEET_RUN_QUIET_MS } from '../sheets-migration/sheet-migration-run';
 import { FLUSH_IDLE_MS } from './room-content';
 import { DOCUMENT_MIGRATED_CLOSE, DOCUMENT_MIGRATED_REASON } from '@livedoc/api-schema';
-import { openEditor, rows, sheetEl } from '../sheets-migration/test-sheet-migration-room';
+import {
+  migrationRoom,
+  openEditor,
+  rows,
+  sheetEl,
+} from '../sheets-migration/test-sheet-migration-room';
 import { noteRoomEdit } from './room-edits';
 
 // docs/specs/029-sheets/migration.md "Split": the room is asked twice. First for its sheets as the spreadsheet takes
@@ -192,6 +197,35 @@ describe('a room splitting its document', () => {
 
     expect(run).toMatchObject({ outcome: 'migrated', kind: 'split' });
     expect(close).toHaveBeenCalledWith(DOCUMENT_MIGRATED_CLOSE, DOCUMENT_MIGRATED_REASON);
+  });
+
+  it('puts the Dashboard "Sheets" after the board a Sheet sat on when no Sheet tab goes (D542)', async () => {
+    const plan = emptyLayout(rand, 2, 2);
+    const handle = await migrationRoom(
+      [
+        { id: 'n', name: 'Notes' },
+        { id: 'b', name: 'Board', extra: { elements: [box, sheetEl('el-b', 'boardSheet')] } },
+        { id: 'z', name: 'Later' },
+      ],
+      [{ id: 'boardSheet', tabId: 'b', title: 'Plan', layout: plan, cells: [] }],
+    );
+    const seed = await seedOf(handle.room);
+
+    const run = await handle.room.sheetMigrationRun('A', 'Mixed', {
+      documentId: SPREADSHEET,
+      name: seed.name,
+      digests: seed.digests,
+      edits: seed.edits,
+    });
+
+    expect(run).toMatchObject({ outcome: 'migrated', kind: 'split', tabsRemoved: [] });
+    expect(tabsInOrder(handle.sql).map((t) => [t.name, t.kind])).toEqual([
+      ['Notes', null],
+      ['Board', null],
+      ['Sheets', 'dashboard'],
+      ['Later', null],
+    ]);
+    expect(tabData(handle.sql, 'b').elements.map((e) => e.id)).toEqual(['n1']);
   });
 
   it('answers its sheets as the spreadsheet takes them on the first ask, writing nothing', async () => {

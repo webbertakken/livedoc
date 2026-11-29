@@ -29,6 +29,9 @@ import {
   type SplitTargets,
 } from './sheet-migration-repoint';
 
+/** The Dashboard's name in a split with no Sheet tab to take the name of (D542). */
+export const SHEETS_DASHBOARD_NAME = 'Sheets';
+
 /** A moved sheet as the spreadsheet's create takes it: its id kept, its cells whole. */
 export type SplitSheet = SheetCreateRequest & { id: string; cells: SheetCellDto[] };
 
@@ -181,11 +184,14 @@ export async function landSplit(
   if (moving.join('\n') !== held.join('\n')) return { outcome: 'failed', reason: 'check=plan' };
   const tabs = (await tabBodiesInOrder(env, documentId, 0, RUN_TABS_MAX)).map(storedTab);
   const removed = new Set(plan.tabsRemoved);
+  // Where the first Sheet tab was; with none, right after the first tab a moved Sheet sat on, named "Sheets" (D542).
   const first = tabs.find((t) => removed.has(t.id));
-  if (!first) return { outcome: 'failed', reason: 'check=plan' };
+  const leavingTabs = new Set(plan.elementsRemoved.map((e) => e.tabId));
+  const beside = first ? null : tabs.find((t) => leavingTabs.has(t.id));
+  if (!first && !beside) return { outcome: 'failed', reason: 'check=plan' };
   const dashboard: Tab = {
     id: input.newTabId(),
-    name: first.name,
+    name: first ? first.name : SHEETS_DASHBOARD_NAME,
     kind: 'dashboard',
     opensIn: 'plan',
     elements: [],
@@ -198,7 +204,7 @@ export async function landSplit(
     sheetTabs: removed,
   };
   const order = tabs.flatMap((t) =>
-    t.id === first.id ? [dashboard] : removed.has(t.id) ? [] : [t],
+    t === first ? [dashboard] : removed.has(t.id) ? [] : t === beside ? [t, dashboard] : [t],
   );
   const writes: D1PreparedStatement[] = [
     ...backupStatements(env, documentId, now),

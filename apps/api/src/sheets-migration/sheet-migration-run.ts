@@ -196,6 +196,12 @@ export async function sheetMigrationRun(input: SheetMigrationRunInput): Promise<
     ...conversion.sheets.flatMap((s) =>
       sheetStatements(env, documentId, s, headsById.get(s.sheetId)!, now),
     ),
+    // A sheet left goes under a tab no document holds, as a spreadsheet's deleted sheet does, so it expires (D541).
+    ...plan.sheetsLeft.map((sheetId) =>
+      env.DOCUMENT_DB.prepare(
+        'UPDATE sheets SET tab_id = ?, rev = rev + 1, updated_at = ? WHERE document_id = ? AND id = ?',
+      ).bind(input.newTabId(), now, documentId, sheetId),
+    ),
     ...styleCellsStatements(env, documentId, null),
     ...sheetSettleStatements(env, documentId, now),
   ];
