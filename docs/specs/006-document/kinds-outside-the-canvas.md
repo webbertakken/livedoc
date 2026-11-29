@@ -115,6 +115,15 @@ kind**. The room stores each one the same way, the kind declaring only what is i
   the same, folded straight into chunks when no log row could hold it. Past the log's bytes or updates, compaction
   folds the log into chunks under the row cap, in one batch. Each is logged with the kind's tag and a fingerprint:
   `persisted`, `compacted`, `update-refused reason=`, `edit-refused limit=`.
+- <a id="the-revision"></a>**The revision** of a live tab moves with every change to its content and never goes back:
+  its row's revision (a rename, a replacement) plus the number of updates the room has stored for it. Compaction
+  and replacement add the updates they take out of the log to the tab's **folded count** (`live_tab_revisions`:
+  tab, folded; one row a tab, going with it), so the count is the folded count plus the log's updates and costs no
+  write per update; a copy's tab starts with none folded. The
+  overview's `rev`, every view's `ETag` and the `ETag` of a file written from the state all answer it, read with
+  the state they describe, so a [repository snapshot](../027-repositories/native-files.md#the-sync-record) names
+  exactly the state it was written from. An update the room stores twice (a reconnecting surface's resend) counts
+  twice: a revision may move with no visible change, never stay put across one.
 - **The level an update asks**: an Editor's update is stored as it is. Anyone else's is judged by what it changes,
   never by what its sender claims: the kind reads the stored state and the update and answers the least level the
   update needs (`participate` or `edit`), that it changes what is another person's (`not_your_mark`, a PDF's mark), or
