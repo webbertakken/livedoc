@@ -166,7 +166,7 @@ its versions read from the spreadsheet's [history](sheet-store.md#history), its 
   keep this spreadsheet's history within its limit." for the cap, or "Versions before <date> were removed: a change
   then was too large to keep." for a write too large (default copy, D555).
 - **This Browser**: See Version History and Name Current Version are dimmed with "Sync this spreadsheet to keep its
-  version history." (default copy, D543); a spreadsheet's history starts when it is synced.
+  version history." (default copy, D558); a spreadsheet's history starts when it is synced.
 - **Refusals**, said as the shell says them: the history cannot be read, a version cannot be read, named or restored.
 
 ## A cell's edit history
@@ -215,7 +215,7 @@ events, as a text document's; versions use the shell's events.
 Each default below was applied where this spec is silent or qualitative, and holds until a human confirms it.
 Notes in the files take three more, D650 to D652, in [Standard mapping](standard-mapping.md#defaults).
 
-- **D543** This Browser and version history: dimmed with a hint to sync; a spreadsheet's history starts when it is
+- **D558** This Browser and version history: dimmed with a hint to sync; a spreadsheet's history starts when it is
   synced (default; [Sheet store](sheet-store.md#defaults) holds the storage side).
 - **D552** A version's sheets: every sheet of the version, hidden ones too; a sheet deleted for good says so; Make a
   copy of a version waits for File › Make a Copy (default).
