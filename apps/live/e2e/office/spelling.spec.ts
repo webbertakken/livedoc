@@ -123,6 +123,14 @@ test.describe('the card, the keys, the dictionary and a header, in Dutch', () =>
     await page.keyboard.press('Escape');
     await expect(card).toHaveCount(0);
     await expect(body).toBeFocused();
+    // The toolbar's Spelling and grammar check opens the same card.
+    await page
+      .getByRole('toolbar', { name: 'Toolbar' })
+      .getByRole('button', { name: 'Spelling and grammar check' })
+      .click();
+    await expect(card.getByRole('status')).toHaveText('No spelling suggestions');
+    await page.keyboard.press('Escape');
+    await expect(card).toHaveCount(0);
 
     // The dialog lists the word; removing it brings its underlines back.
     await (
