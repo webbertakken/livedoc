@@ -6,6 +6,7 @@
 // selection, in the body or in a header, footer or note being edited, is counted as the part.
 import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import type { EditorView } from 'prosemirror-view';
+import { lazyPart } from '@/lib/lazy-part';
 import { debugLog } from '@/lib/debug-log';
 import type { OfficeActions } from '@/lib/office/office-catalogue';
 import { track } from '@/lib/telemetry';
@@ -25,7 +26,11 @@ import {
   wordCountLine,
   type WordCountShows,
 } from './TextDocumentWordCountBox';
-import { TextDocumentWordCountDialog } from './TextDocumentWordCountDialog';
+
+// Drawn only when asked for: loaded on first use (performance.md "Loaded on first use").
+const TextDocumentWordCountDialog = lazyPart('TextDocumentWordCountDialog', () =>
+  import('./TextDocumentWordCountDialog').then((m) => m.TextDocumentWordCountDialog),
+);
 
 /** Tools > Word count's item, and its shortcut row. */
 export const WORD_COUNT_ITEM = 'word-count';

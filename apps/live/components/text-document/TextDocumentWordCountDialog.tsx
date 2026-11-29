@@ -5,13 +5,7 @@
 // the person's Display word count while typing; OK closes. The look is (default) until a capture of Google's dialog.
 import { Button } from '@livedoc/ui';
 import { OfficeDialog } from '@/components/office/OfficeDialog';
-import type { WordCounts } from '@/lib/text-document/text-document-word-count';
-
-const number = new Intl.NumberFormat();
-
-/** A count, or "selected of all" with a selection. */
-export const countOf = (all: number, selected: number | null): string =>
-  selected === null ? number.format(all) : `${number.format(selected)} of ${number.format(all)}`;
+import { countOf, type WordCounts } from '@/lib/text-document/text-document-word-count';
 
 export function TextDocumentWordCountDialog({
   counts,

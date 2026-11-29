@@ -4,6 +4,7 @@
 // as the writing reads them, kept current when they change here or in another tab.
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { EditorView } from 'prosemirror-view';
+import { lazyPart } from '@/lib/lazy-part';
 import { debugLog } from '@/lib/debug-log';
 import type { OfficeActions } from '@/lib/office/office-catalogue';
 import { track } from '@/lib/telemetry';
@@ -13,7 +14,11 @@ import {
   saveTypingAids,
   TypingAids,
 } from '@/lib/text-document/text-document-typing-aids';
-import { TextDocumentPreferencesDialog } from './TextDocumentPreferencesDialog';
+
+// Drawn only when asked for: loaded on first use (performance.md "Loaded on first use").
+const TextDocumentPreferencesDialog = lazyPart('TextDocumentPreferencesDialog', () =>
+  import('./TextDocumentPreferencesDialog').then((m) => m.TextDocumentPreferencesDialog),
+);
 
 export const PREFERENCES_ITEM = 'preferences';
 

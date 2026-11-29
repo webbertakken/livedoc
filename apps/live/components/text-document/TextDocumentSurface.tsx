@@ -57,6 +57,7 @@ import { paragraphBoxesPlugin } from '@/lib/text-document/text-document-paragrap
 import { listKeysPlugin } from '@/lib/text-document/text-document-list-actions';
 import { tableKeysPlugin } from '@/lib/text-document/text-document-tables';
 import { useTextDocumentTables } from '@/lib/text-document/useTextDocumentTables';
+import { useLazyPartsPrefetch } from '@/lib/useLazyPartsPrefetch';
 import { useZoomablePage } from '@/lib/zoomable-page';
 import { useTextDocumentBuildingBlocks } from '@/lib/text-document/useTextDocumentBuildingBlocks';
 import { codeBlockKeysPlugin, codeBlockOf } from '@/lib/text-document/text-document-code-blocks';
@@ -293,6 +294,8 @@ export function TextDocumentSurface({
   // Collaborators' carets in this tab's writing (live-editing-and-storage.md "Presence"), drawn by the editor.
   const peers = useTextDocumentPeers(scope.tabId);
   const [state, setState] = useState<SurfaceState>('loading');
+  // Its dialogs load on first use, fetched while idle once it is ready (performance.md "Loaded on first use").
+  useLazyPartsPrefetch(state === 'ready', root);
   // What a failed opening says: a Viewer whose copy cannot be made is told so (review.md "What a Viewer receives").
   const [failure, setFailure] = useState('');
   const [attempt, setAttempt] = useState(0);

@@ -9,6 +9,7 @@ import type { EditorView } from 'prosemirror-view';
 import type * as Y from 'yjs';
 import type { TextDocumentFormat } from '@livedoc/document';
 import { liveFirstHeaders, TextDocumentState } from '@livedoc/text-documents';
+import { lazyPart } from '@/lib/lazy-part';
 import type { OfficeActions } from '@/lib/office/office-catalogue';
 import { track } from '@/lib/telemetry';
 import { indentUnit } from '@/lib/text-document/indent-units';
@@ -20,7 +21,11 @@ import {
   type HeaderOptions,
   type HeaderOptionsScope,
 } from '@/lib/text-document/text-document-header-options';
-import { TextDocumentHeaderOptionsDialog } from './TextDocumentHeaderOptionsDialog';
+
+// Drawn only when asked for: loaded on first use (performance.md "Loaded on first use").
+const TextDocumentHeaderOptionsDialog = lazyPart('TextDocumentHeaderOptionsDialog', () =>
+  import('./TextDocumentHeaderOptionsDialog').then((m) => m.TextDocumentHeaderOptionsDialog),
+);
 
 /** Format > Headers & footers (text-document-menus.ts). */
 export const HEADER_OPTIONS_ITEM = 'headers-and-footers-options';

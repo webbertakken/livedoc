@@ -8,6 +8,7 @@ import { useCallback, useMemo, useState, useSyncExternalStore, type RefObject } 
 import type { EditorView } from 'prosemirror-view';
 import type * as Y from 'yjs';
 import type { TextDocumentFormat } from '@livedoc/document';
+import { lazyPart } from '@/lib/lazy-part';
 import { debugLog } from '@/lib/debug-log';
 import type { OfficeActions } from '@/lib/office/office-catalogue';
 import { track } from '@/lib/telemetry';
@@ -36,7 +37,11 @@ import {
   sayWordCount,
 } from '@/lib/text-document/text-document-verbalise';
 import type { TextDocumentThread } from '@livedoc/text-documents';
-import { TextDocumentAccessibilityDialog } from './TextDocumentAccessibilityDialog';
+
+// Drawn only when asked for: loaded on first use (performance.md "Loaded on first use").
+const TextDocumentAccessibilityDialog = lazyPart('TextDocumentAccessibilityDialog', () =>
+  import('./TextDocumentAccessibilityDialog').then((m) => m.TextDocumentAccessibilityDialog),
+);
 
 /** The verbalise commands: each one's menu item and its shortcut row share this id. */
 export const VERBALISE_ITEMS = {

@@ -7,11 +7,20 @@ import { useCallback, useMemo, useState, type RefObject } from 'react';
 import type { EditorView } from 'prosemirror-view';
 import type * as Y from 'yjs';
 import { TextDocumentState } from '@livedoc/text-documents';
+import { lazyPart } from '@/lib/lazy-part';
 import { textDocumentListActions } from '@/lib/text-document/text-document-list-actions';
 import { startUndoStep, TEXT_DOCUMENT_LISTS_ORIGIN } from '@/lib/text-document/text-document-undo';
 import { listsReader } from '@/lib/text-document/text-document-live-lists';
-import { OfficeSpecialCharactersDialog } from '@/components/office/OfficeSpecialCharactersDialog';
-import { TextDocumentRestartNumberingDialog } from './TextDocumentRestartNumberingDialog';
+
+// Drawn only when asked for: loaded on first use (performance.md "Loaded on first use").
+const TextDocumentRestartNumberingDialog = lazyPart('TextDocumentRestartNumberingDialog', () =>
+  import('./TextDocumentRestartNumberingDialog').then((m) => m.TextDocumentRestartNumberingDialog),
+);
+const OfficeSpecialCharactersDialog = lazyPart('OfficeSpecialCharactersDialog', () =>
+  import('@/components/office/OfficeSpecialCharactersDialog').then(
+    (m) => m.OfficeSpecialCharactersDialog,
+  ),
+);
 
 export function useTextDocumentLists(
   view: EditorView | null,

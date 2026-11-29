@@ -5,13 +5,22 @@
 // the caret is in (the body, a header, a footer or a note); closing one gives the writing back its focus.
 import { useCallback, useMemo, useState } from 'react';
 import type { EditorView } from 'prosemirror-view';
-import { OfficeEmojiDialog } from '@/components/office/OfficeEmojiDialog';
-import { OfficeSpecialCharactersDialog } from '@/components/office/OfficeSpecialCharactersDialog';
+import { lazyPart } from '@/lib/lazy-part';
 import {
   characterDialogActions,
   insertPicked,
   type CharacterDialog,
 } from '@/lib/text-document/text-document-special-characters';
+
+// Drawn only when asked for: loaded on first use (performance.md "Loaded on first use").
+const OfficeEmojiDialog = lazyPart('OfficeEmojiDialog', () =>
+  import('@/components/office/OfficeEmojiDialog').then((m) => m.OfficeEmojiDialog),
+);
+const OfficeSpecialCharactersDialog = lazyPart('OfficeSpecialCharactersDialog', () =>
+  import('@/components/office/OfficeSpecialCharactersDialog').then(
+    (m) => m.OfficeSpecialCharactersDialog,
+  ),
+);
 
 export function useTextDocumentCharacterDialogs(view: EditorView | null, canEdit: boolean) {
   const [open, setOpen] = useState<CharacterDialog | null>(null);

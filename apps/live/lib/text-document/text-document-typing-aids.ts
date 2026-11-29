@@ -75,6 +75,8 @@ export const DEFAULT_SUBSTITUTIONS: readonly (readonly [string, string])[] = [
  * preferences' PREFERENCES_BODY_MAX leaves beside a full account and its default styles.
  */
 export const SUBSTITUTIONS_OWN_MAX = 20;
+/** What adding one past `SUBSTITUTIONS_OWN_MAX` says. */
+export const TOO_MANY_SUBSTITUTIONS = 'Remove a substitution to add another.';
 export const REPLACE_MAX = 20;
 export const WITH_MAX = 100;
 

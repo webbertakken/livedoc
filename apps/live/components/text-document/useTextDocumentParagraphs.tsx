@@ -8,6 +8,7 @@ import { useMemo, useState, type RefObject } from 'react';
 import type { EditorView } from 'prosemirror-view';
 import type * as Y from 'yjs';
 import type { TextDocumentFormat } from '@livedoc/document';
+import { lazyPart } from '@/lib/lazy-part';
 import { track } from '@/lib/telemetry';
 import { indentUnit } from '@/lib/text-document/indent-units';
 import { textDocumentParagraphActions } from '@/lib/text-document/text-document-paragraph-actions';
@@ -20,17 +21,27 @@ import {
   type Spacing,
 } from '@/lib/text-document/text-document-paragraph-formatting';
 import { textFormattingReader } from '@/lib/text-document/useTextDocumentFormatting';
-import { TextDocumentIndentationDialog } from './TextDocumentIndentationDialog';
-import { TextDocumentTabStopsDialog } from './TextDocumentTabStopsDialog';
 import {
   applyTabStops,
   tabIntervalOf,
   tabStopsOf,
   type TabStopsReading,
 } from '@/lib/text-document/text-document-tab-stops';
-import { TextDocumentSpacingDialog } from './TextDocumentSpacingDialog';
-import { TextDocumentBordersDialog } from './TextDocumentBordersDialog';
 import { bordersOf, setBordersAndShading } from '@/lib/text-document/text-document-borders';
+
+// Drawn only when asked for: loaded on first use (performance.md "Loaded on first use").
+const TextDocumentBordersDialog = lazyPart('TextDocumentBordersDialog', () =>
+  import('./TextDocumentBordersDialog').then((m) => m.TextDocumentBordersDialog),
+);
+const TextDocumentSpacingDialog = lazyPart('TextDocumentSpacingDialog', () =>
+  import('./TextDocumentSpacingDialog').then((m) => m.TextDocumentSpacingDialog),
+);
+const TextDocumentTabStopsDialog = lazyPart('TextDocumentTabStopsDialog', () =>
+  import('./TextDocumentTabStopsDialog').then((m) => m.TextDocumentTabStopsDialog),
+);
+const TextDocumentIndentationDialog = lazyPart('TextDocumentIndentationDialog', () =>
+  import('./TextDocumentIndentationDialog').then((m) => m.TextDocumentIndentationDialog),
+);
 
 export function useTextDocumentParagraphs(
   view: EditorView | null,

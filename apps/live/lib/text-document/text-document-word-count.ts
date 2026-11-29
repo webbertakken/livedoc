@@ -56,3 +56,9 @@ export function countWriting(doc: PmNode, from = 0, to = doc.content.size): Word
   });
   return counts;
 }
+
+const number = new Intl.NumberFormat();
+
+/** A count, or "selected of all" with a selection. */
+export const countOf = (all: number, selected: number | null): string =>
+  selected === null ? number.format(all) : `${number.format(selected)} of ${number.format(all)}`;

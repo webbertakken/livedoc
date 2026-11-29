@@ -8,11 +8,16 @@ import type { EditorView } from 'prosemirror-view';
 import type * as Y from 'yjs';
 import type { TextDocumentFormat } from '@livedoc/document';
 import { Columns, type PageSetup } from '@livedoc/text-documents';
+import { lazyPart } from '@/lib/lazy-part';
 import type { OfficeActions } from '@/lib/office/office-catalogue';
 import { track } from '@/lib/telemetry';
 import { indentUnit } from '@/lib/text-document/indent-units';
 import { applyColumns } from '@/lib/text-document/text-document-columns';
-import { TextDocumentColumnsDialog } from './TextDocumentColumnsDialog';
+
+// Drawn only when asked for: loaded on first use (performance.md "Loaded on first use").
+const TextDocumentColumnsDialog = lazyPart('TextDocumentColumnsDialog', () =>
+  import('./TextDocumentColumnsDialog').then((m) => m.TextDocumentColumnsDialog),
+);
 
 export const COLUMN_ITEMS = {
   'columns-one': 1,

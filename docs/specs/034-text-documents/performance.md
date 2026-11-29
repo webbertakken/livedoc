@@ -8,15 +8,23 @@ platform's [web performance](../016-platform/web-performance.md) rules.
 
 ## Budgets
 
-| Measure                                                  | Budget                                                                                        | Measured                                   |
-| -------------------------------------------------------- | --------------------------------------------------------------------------------------------- | ------------------------------------------ |
-| Keystroke to paint, here (Event Timing)                  | Every keystroke within one frame (16 ms); none past 50 ms                                     | Max 16 ms over 60 keystrokes               |
-| Keystroke to a peer's screen, local stack                | p95 under 100 ms                                                                              | p50 6 ms, p95 10 ms                        |
-| Opening, local stack, unthrottled                        | Surface ready p50 under 1,000 ms; LCP under 2.5 s                                             | Ready p50 511 ms; LCP 416 ms               |
-| Opening, 4x CPU, 4 Mbit/s, 100 ms                        | Never slower than a canvas document opened the same way                                       | 15.4 s; a canvas document 15.9 s           |
-| Layout shift while opening                               | CLS under 0.1                                                                                 | 0.005                                      |
-| The surface's own code (Yjs, y-prosemirror, the surface) | Under 48 KiB gzipped, loaded only with a text document tab                                    | 34 KiB                                     |
-| The document route's first load                          | Within its budget in `apps/live/first-load-budget.json`; Yjs and the file mapping never in it | 1,020 KiB of 1,064 (then 1,060); no canvas |
+| Measure                                              | Budget                                                                                        | Measured                                   |
+| ---------------------------------------------------- | --------------------------------------------------------------------------------------------- | ------------------------------------------ |
+| Keystroke to paint, here (Event Timing)              | Every keystroke within one frame (16 ms); none past 50 ms                                     | Max 16 ms over 60 keystrokes               |
+| Keystroke to a peer's screen, local stack            | p95 under 100 ms                                                                              | p50 6 ms, p95 10 ms                        |
+| Opening, local stack, unthrottled                    | Surface ready p50 under 1,000 ms; LCP under 2.5 s                                             | Ready p50 511 ms; LCP 416 ms               |
+| Opening, 4x CPU, 4 Mbit/s, 100 ms                    | Never slower than a canvas document opened the same way                                       | 15.4 s; a canvas document 15.9 s           |
+| Layout shift while opening                           | CLS under 0.1                                                                                 | 0.005                                      |
+| What opening one loads beyond the route's first load | Under 564 KiB gzipped, held by `text-document-weight.spec.ts` (below)                         | 547.8 KiB in 27 files                      |
+| The document route's first load                      | Within its budget in `apps/live/first-load-budget.json`; Yjs and the file mapping never in it | 1,044 KiB of 1,064 (2026-11-29); no canvas |
+
+The budget for what opening a text document loads replaces the first thin build's "the surface's own code under
+48 KiB" (34 KiB then): the kind has since grown to its parity. Measured with `text-document-weight.spec.ts` (the
+JavaScript a fresh page fetches beyond the route's first load until the surface is ready, gzipped as the export
+serves it, idle prefetching held off) on the e2e stack, 2026-11-29: 574.3 KiB in 25 files on `main` at `451fe5de6e`,
+33% of it run to open and type; 547.8 KiB in 27 files once the dialogs loaded on first use, 34% run. The budget is
+that result plus 3% `(default)`: room for a dependency's patch release, never for a feature; a feature that needs more
+moves something else to first use. Each later slice that loads less lowers it to its own result plus 3%.
 
 The throttled open above was measured while a text document still loaded the canvas editor around its surface.
 [Kinds outside the canvas](../006-document/kinds-outside-the-canvas.md) took the canvas out of its load (the route's
@@ -49,6 +57,20 @@ empty one), 320 pages, 870,000 characters, typed into on page 158 and pasted int
 - Measured with `apps/live/e2e/perf/text-document.perf.ts` (`E2E_PERF=1`, the `perf` project) on the e2e stack.
   The probe is not run on CI runners.
 
+## Loaded on first use
+
+- What a text document shows only when asked for, its dialogs and the panels a menu or the toolbar opens, loads on
+  first use, never with the surface: the surface draws and is ready without it.
+- Once the surface is ready, while the browser is idle, each such part is fetched in turn; a pointer over, or focus
+  in, the menu bar or the toolbar fetches every one still missing at once. So a part opened for the first time is
+  there already and opens within one interaction (INP under 200 ms); one opened before it arrived appears as it
+  does, nothing drawn in its place.
+- A part that cannot load (the connection gone before it was fetched) is closed again and says so in a toast,
+  "That could not open. Check your connection, then try again.", logged `[lazy-part] failed <name>`; the next try
+  fetches it anew.
+- What the surface's opening loads is measured before and after with JS coverage and the analyser's module sizes
+  (How it is measured); the budget for it is the result plus a stated margin.
+
 ## A keystroke's frame
 
 - The frame that paints a keystroke holds the writing's own work alone: the edit, its live state, and the pages laid
@@ -74,6 +96,7 @@ empty one), 320 pages, 870,000 characters, typed into on page 158 and pasted int
   peer's body sees the character.
 - **Opening**: five fresh browser contexts opening the document by its share link until the surface reports ready
   (`data-text-document-surface="ready"`), then the largest contentful paint and the layout shift.
-- **Code**: the gzipped chunk holding the surface in the export, and `node scripts/first-load.mjs live`.
+- **Code**: what a fresh page fetches beyond the route's first load until the surface is ready, gzipped, with JS
+  coverage of how much of it runs (`text-document-weight.spec.ts`, on CI); and `node scripts/first-load.mjs live`.
 - Measured 2026-11-18 on the developer workstation (assumed representative of a recent laptop, not of a phone);
   [A 300-page document](#a-300-page-document) holds a long one to them.

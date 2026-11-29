@@ -6,6 +6,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { TextSelection } from 'prosemirror-state';
 import type { EditorView } from 'prosemirror-view';
+import { lazyPart } from '@/lib/lazy-part';
 import type { OfficeAction, OfficeActions } from '@/lib/office/office-catalogue';
 import {
   DICTIONARY_FULL,
@@ -27,9 +28,8 @@ import {
   type Misspelling,
 } from '@/lib/text-document/text-document-spelling';
 import { startUndoStep } from '@/lib/text-document/text-document-undo';
-import { TextDocumentPersonalDictionaryDialog } from './TextDocumentPersonalDictionaryDialog';
 import { TextDocumentSpellingCard } from './TextDocumentSpellingCard';
-import { TOO_MANY_SUBSTITUTIONS } from './TextDocumentPreferencesDialog';
+import { TOO_MANY_SUBSTITUTIONS } from '@/lib/text-document/text-document-typing-aids';
 import {
   isKeepable,
   readTypingAids,
@@ -42,6 +42,13 @@ import {
   suggestionKey,
   type TextDocumentSpellingSource,
 } from './useTextDocumentSpellingSource';
+
+// Drawn only when asked for: loaded on first use (performance.md "Loaded on first use").
+const TextDocumentPersonalDictionaryDialog = lazyPart('TextDocumentPersonalDictionaryDialog', () =>
+  import('./TextDocumentPersonalDictionaryDialog').then(
+    (m) => m.TextDocumentPersonalDictionaryDialog,
+  ),
+);
 
 /** How long the notice stays (safe 3,000..10,000 ms). */
 export const SPELLING_NOTICE_MS = 6_000;

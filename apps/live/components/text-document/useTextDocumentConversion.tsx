@@ -19,7 +19,7 @@ import {
   type TextDocumentDownloadType,
   type TextDocumentFileType,
 } from '@livedoc/text-documents';
-import { OfficeConversionDialog } from '@/components/office/OfficeConversionDialog';
+import { lazyPart } from '@/lib/lazy-part';
 import { useLatest } from '@/hooks/ui/useLatest';
 import { debugLog } from '@/lib/debug-log';
 import { track } from '@/lib/telemetry';
@@ -27,6 +27,11 @@ import {
   textDocumentConversion,
   type TextDocumentConversion,
 } from '@/lib/text-document/text-document-conversion';
+
+// Drawn only when asked for: loaded on first use (performance.md "Loaded on first use").
+const OfficeConversionDialog = lazyPart('OfficeConversionDialog', () =>
+  import('@/components/office/OfficeConversionDialog').then((m) => m.OfficeConversionDialog),
+);
 
 export const CONVERT_FAILED = 'The document could not be converted. Try again.';
 export const NOT_READY = 'The document is still loading. Try again in a moment.';
