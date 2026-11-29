@@ -1,7 +1,7 @@
 # Review
 
-**Status: partly built.** Notes, and comments in the grid, in the files and through agents, are built; version
-history and a cell's edit history are specified.
+**Status: partly built.** Notes, comments in the grid, in the files and through agents, version history and a cell's
+edit history are built.
 
 Notes, comments, version history and a cell's edit history in a [spreadsheet](spreadsheet.md), through the review
 surfaces plan 0019 specifies and builds for every document kind outside the canvas (comment threads, version
@@ -140,7 +140,9 @@ mentions, assignees, reactions, resolve and reopen, the same thread 0019 specifi
 
 ## Version history
 
-**Status: specified.** The shell's mode ([Review surfaces](../012-collaboration/review-surfaces.md#version-history)),
+**Status: built** (`useSpreadsheetVersionHistory.test.tsx`, `workbook-versions-route.test.ts`,
+`workbook-version-restore.test.ts`, `spreadsheet-version-history.spec.ts`).
+The shell's mode ([Review surfaces](../012-collaboration/review-surfaces.md#version-history)),
 its versions read from the spreadsheet's [history](sheet-store.md#history), its drawing a sheet's read-only picture.
 
 - **File › Version History › See Version History** (Ctrl+Alt+Shift+H) opens the mode: the sheet open in the editor
@@ -173,7 +175,8 @@ its versions read from the spreadsheet's [history](sheet-store.md#history), its 
 
 ## A cell's edit history
 
-**Status: specified.** Read from the spreadsheet's [history](sheet-store.md#history).
+**Status: built** (`useSpreadsheetEditHistory.test.tsx`, `spreadsheet-version-history.spec.ts`).
+Read from the spreadsheet's [history](sheet-store.md#history).
 
 - **Show Edit History** (a cell's menu, a single cell, a merged cell's its top-left): a card at the cell, as Google's,
   stepping back through the cell's values newest first, ◀ and ▶ between them: each step its writer's dot and name,
