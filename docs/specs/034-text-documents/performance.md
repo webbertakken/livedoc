@@ -13,7 +13,7 @@ platform's [web performance](../016-platform/web-performance.md) rules.
 | Keystroke to paint, here (Event Timing)              | Every keystroke within one frame (16 ms); none past 50 ms                                     | Max 16 ms over 60 keystrokes               |
 | Keystroke to a peer's screen, local stack            | p95 under 100 ms                                                                              | p50 6 ms, p95 10 ms                        |
 | Opening, local stack, unthrottled                    | Surface ready p50 under 1,000 ms; LCP under 2.5 s                                             | Ready p50 511 ms; LCP 416 ms               |
-| Opening, 4x CPU, 4 Mbit/s, 100 ms                    | Never slower than a canvas document opened the same way                                       | 15.4 s; a canvas document 15.9 s           |
+| Opening, 4x CPU, 4 Mbit/s, 100 ms                    | At most 95% of a canvas document's time, opened the same way `(default)`                      | 11.0 s; a canvas document 11.9 s (92%)     |
 | Layout shift while opening                           | CLS under 0.1                                                                                 | 0.005                                      |
 | What opening one loads beyond the route's first load | Under 539 KiB gzipped, held by `text-document-weight.spec.ts` (below)                         | 523.5 KiB in 29 files                      |
 | The document route's first load                      | Within its budget in `apps/live/first-load-budget.json`; Yjs and the file mapping never in it | 1,044 KiB of 1,064 (2026-11-29); no canvas |
@@ -28,10 +28,22 @@ budget is that last result plus 3% `(default)`: room for a dependency's patch re
 that needs more moves something else to first use. Each later slice that loads less lowers it to its own result plus
 3%.
 
-The throttled open above was measured while a text document still loaded the canvas editor around its surface.
-[Kinds outside the canvas](../006-document/kinds-outside-the-canvas.md) took the canvas out of its load (the route's
-first load 1,368 to 1,020 KiB); its open must now fall well below a canvas document's, measured again with the
-300-page document below.
+The throttled open is measured with `apps/live/e2e/perf/text-document-open.perf.ts` (`E2E_PERF=1`, the `perf`
+project, never on a CI runner): a text document and a canvas document, each from a cold cache in its own browser
+context, alternated three times, from navigation to its content drawn; medians compared.
+
+- It was first measured while a text document still loaded the canvas editor around its surface: 15.4 s against a
+  canvas document's 15.9 s. [Kinds outside the canvas](../006-document/kinds-outside-the-canvas.md) took the canvas
+  out of its load (the route's first load 1,368 to 1,020 KiB).
+- Measured again (2026-11-29, load under 5) a text document took 12.8 s against 11.8 s: its surface's code was first
+  asked once the editor had hydrated, two seconds after the open read named the tab, while a canvas tab's code was
+  asked at once. Asked at the open now ([Kinds outside the canvas](../006-document/kinds-outside-the-canvas.md) "The
+  surface"), and with dialogs and panels loaded on first use, it takes 11.0 s against 11.9 s.
+- **Open:** "well below" a canvas document is not reached. Both still download about 4.5 MB of the document page's
+  shared script before compression (the e2e stack serves it uncompressed, so its share carries over, not its
+  seconds), most of it the editor's shared state that still holds the canvas's
+  ([Kinds outside the canvas](../006-document/kinds-outside-the-canvas.md) "Not yet"). The budget holds what is
+  reached until that split lands.
 
 ## A 300-page document
 
@@ -43,8 +55,15 @@ empty one), 320 pages, 870,000 characters, typed into on page 158 and pasted int
 | Keystroke to paint, here (Event Timing)        | Three in four within one frame (16 ms); none past 50 ms `(default)` | 16 ms at the 75th percentile; slowest 32 to 40 ms | 16 ms at the 75th percentile; slowest 32 to 40 ms      | 16 to 40 ms at the 75th percentile; slowest 32 to 80 ms |
 | Pages laid out again after a keystroke         | Within the keystroke's frame                                        | 29 ms when the paragraph gains a line             | 1 to 3 ms; 16 to 33 ms when the paragraph gains a line | 35 to 56 ms when the paragraph gains a line             |
 | Pages laid out again after a paste of 10 pages | 100 ms                                                              | 13 to 15 ms                                       | 13 to 26 ms                                            | 16 to 29 ms                                             |
-| Opening the file (File > Open), laid out       | (none yet; the quality bars set it)                                 | 1.15 to 1.26 s                                    | 1.1 to 1.6 s                                           | 1.5 to 5 s                                              |
+| Opening the file (File > Open), laid out       | 1.5 s `(default)`                                                   | 1.15 to 1.26 s                                    | 1.1 to 1.6 s                                           | 1.5 to 5 s                                              |
+| The page's heap once collected, opened         | 40 MiB `(default)`                                                  | 32.6 to 33.0 MiB                                  |                                                        |                                                         |
+| The page's heap once collected, after typing   | 43 MiB `(default)`                                                  | 35.2 to 35.8 MiB                                  |                                                        |                                                         |
 
+- The open and heap budgets are the slowest and largest of three runs under load 5 (2026-11-29: 1,229 to 1,239 ms;
+  32.6 to 33.0 MiB opened, 35.2 to 35.8 MiB after the 60 keystrokes), plus 20%: room for a quiet workstation's
+  spread, never for a slower build. The heap is Chromium's JavaScript heap after a forced collection, read through the
+  DevTools protocol.
+- Three in four within a frame is the 45th quickest of 60 keystrokes; a run whose 46th took 24 ms meets it.
 - Before incremental layout every keystroke there took 16 ms or more, three in four 32 to 40 ms and the slowest 48
   to 192 ms.
 - A keystroke that gives its paragraph another line moves every later page start, so every later page's spacer is

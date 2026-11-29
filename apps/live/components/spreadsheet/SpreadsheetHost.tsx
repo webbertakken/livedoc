@@ -8,12 +8,10 @@ import { useMemo } from 'react';
 import { useEditorContext } from '@/app/document/[id]/EditorContext';
 import { useIsOfflineDocument } from '@/hooks/persistence/useIsOfflineDocument';
 import { commenterOf } from '@/lib/office/review/office-commenter';
+import { SURFACE_CODE } from '@/lib/surface-code';
 import type { SpreadsheetReview } from './spreadsheet-review-context';
 
-const SpreadsheetSurface = dynamic(
-  () => import('./SpreadsheetSurface').then((m) => m.SpreadsheetSurface),
-  { ssr: false },
-);
+const SpreadsheetSurface = dynamic(SURFACE_CODE.spreadsheet, { ssr: false });
 
 export function SpreadsheetHost({ tabId }: { tabId: string }) {
   const {

@@ -16,6 +16,7 @@ import { isOfflineId } from '@/lib/offline/offline-ids';
 import { firstTabToLoad } from '@/lib/tab-scope';
 import { loadKindFamiliesFor } from '@/lib/element-kinds/load-for';
 import { loadCanvasCode } from '@/lib/canvas-code/canvas-code';
+import { loadSurfaceCode } from '@/lib/surface-code';
 import { surfaceOf } from '@livedoc/document';
 
 // What the address opened, as the editor reads it: the document, the one tab a scoped link opens, the share code the
@@ -29,12 +30,14 @@ type Opened = {
 };
 
 // The code a tab needs loads while the editor's code downloads (docs/specs/016-platform/web-performance.md "At the
-// open"), so the board's first paint, which waits for it, finds it in: its element kind families, and the canvas's
-// code unless the tab has a surface (docs/specs/006-document/kinds-outside-the-canvas.md "The canvas's code").
+// open"), so the board's first paint, which waits for it, finds it in: its element kind families, and the code that
+// draws it: the canvas's, or its surface's (docs/specs/006-document/kinds-outside-the-canvas.md "The surface").
 function startTabCode(tab: unknown, document: LiveDoc): void {
   if (!tab || typeof tab !== 'object') return;
   void loadKindFamiliesFor(tab, 'open');
-  if (surfaceOf(tab, !!document.workbook) === null) void loadCanvasCode('open');
+  const surface = surfaceOf(tab, !!document.workbook);
+  if (surface === null) void loadCanvasCode('open');
+  else loadSurfaceCode(surface, 'open');
 }
 
 export async function askEarlyDocumentReads(input: {

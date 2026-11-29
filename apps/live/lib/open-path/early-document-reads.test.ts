@@ -3,7 +3,8 @@
 // downloads". What the early path asks, in what order, and as whom: always the requests the editor would make.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-const { guest, offline, identity, kinds, canvas } = vi.hoisted(() => ({
+const { guest, offline, identity, kinds, canvas, surfaces } = vi.hoisted(() => ({
+  surfaces: { loadSurfaceCode: vi.fn((_surface: string, _reason: string) => {}) },
   kinds: { loadKindFamiliesFor: vi.fn(async (_tab: unknown, _reason: string) => {}) },
   canvas: { loadCanvasCode: vi.fn(async (_reason: string) => true) },
   guest: { ensureSignedGuestIdentity: vi.fn(async () => ({ id: 'g1', sig: 'sig1' })) },
@@ -15,6 +16,7 @@ vi.mock('@/lib/offline/offline-ids', () => offline);
 vi.mock('@/lib/local-identity', () => identity);
 vi.mock('@/lib/element-kinds/load-for', () => kinds);
 vi.mock('@/lib/canvas-code/canvas-code', () => canvas);
+vi.mock('@/lib/surface-code', () => surfaces);
 
 import { askEarlyDocumentReads } from './early-document-reads';
 import { openEarlyReads, resetEarlyReadsForTests, takeEarlyRead } from '@/lib/api/early-reads';
@@ -70,6 +72,7 @@ beforeEach(() => {
   guest.ensureSignedGuestIdentity.mockClear();
   kinds.loadKindFamiliesFor.mockClear();
   canvas.loadCanvasCode.mockClear();
+  surfaces.loadSurfaceCode.mockClear();
   offline.isOfflineId.mockResolvedValue(false);
 });
 afterEach(() => vi.unstubAllGlobals());
@@ -294,6 +297,8 @@ describe('the canvas’s code at the open', () => {
     });
     await askEarlyDocumentReads({ accountId: null, href: `${ORIGIN}/document/d1` });
     expect(canvas.loadCanvasCode).not.toHaveBeenCalled();
+    // kinds-outside-the-canvas.md "The surface": its own code instead, at the open.
+    expect(surfaces.loadSurfaceCode).toHaveBeenCalledWith('text-document', 'open');
   });
 
   // "Opening a document whose first tab is outside the canvas opens straight onto its surface, with no canvas code."
@@ -312,6 +317,7 @@ describe('the canvas’s code at the open', () => {
     });
     await askEarlyDocumentReads({ accountId: null, href: `${ORIGIN}/document/d1` });
     expect(canvas.loadCanvasCode).not.toHaveBeenCalled();
+    expect(surfaces.loadSurfaceCode).toHaveBeenCalledWith('pdf', 'open');
   });
 
   it('is not asked for a spreadsheet’s sheet tab, through a share link too', async () => {
@@ -326,6 +332,7 @@ describe('the canvas’s code at the open', () => {
     });
     await askEarlyDocumentReads({ accountId: null, href: `${ORIGIN}/document/shared?s=c1` });
     expect(canvas.loadCanvasCode).not.toHaveBeenCalled();
+    expect(surfaces.loadSurfaceCode).toHaveBeenCalledWith('spreadsheet', 'open');
   });
 
   it('is asked for a Plan Sheet, a sheet tab without a workbook', async () => {
@@ -337,5 +344,6 @@ describe('the canvas’s code at the open', () => {
     });
     await askEarlyDocumentReads({ accountId: null, href: `${ORIGIN}/document/d1` });
     expect(canvas.loadCanvasCode).toHaveBeenCalledWith('open');
+    expect(surfaces.loadSurfaceCode).not.toHaveBeenCalled();
   });
 });
