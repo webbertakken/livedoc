@@ -3,7 +3,9 @@ import type { EditorMode, Tab } from '@livedoc/document';
 import type { ItemCreate } from '@livedoc/items';
 import { track, titleCaseType } from '@/lib/telemetry';
 import { getTheme, recolourElementsForTheme } from '@/lib/themes';
-import type { TemplateKind } from '@livedoc/templates';
+import { isSpreadsheetTemplateKind, type TemplateKind } from '@livedoc/templates';
+import type { SheetTemplateId } from '@livedoc/sheets';
+import { sheetTemplateOfKind } from '@/lib/spreadsheet/spreadsheet-template-kind';
 import type { StarterId } from '@livedoc/forms';
 import type { Participant } from '@/lib/identity';
 import { landTemplateOnTab, templateFollowerTabs } from './template-tab-set';
@@ -53,6 +55,9 @@ export function useTemplateFlow(opts: {
   seedCards: (creates: readonly ItemCreate[]) => void;
   // A form template starts its form on the tab, as Start Planning's Forms do (docs/specs/030-forms/forms.md).
   startForm?: (starter: StarterId) => void;
+  // A spreadsheet template makes a spreadsheet linked from the tab, as Start Planning's Spreadsheets do
+  // (docs/specs/029-sheets/templates.md "Where they show"): its sheet template, none for Blank Spreadsheet.
+  startSpreadsheet?: (template: SheetTemplateId | undefined) => void;
 }) {
   const {
     activeId,
@@ -73,6 +78,7 @@ export function useTemplateFlow(opts: {
     bringCardTypes,
     seedCards,
     startForm,
+    startSpreadsheet,
   } = opts;
 
   // The visitor name prompt: Join keeps the name typed (or the one they had), Cancel the one they had.
@@ -119,6 +125,11 @@ export function useTemplateFlow(opts: {
     // A form template: the tab becomes its form, its board or sheet made as Start Planning makes them.
     if (isFormTemplateKind(kind) && startForm) {
       startForm(formTemplateStarter(kind));
+      return;
+    }
+    // A spreadsheet template: a spreadsheet of its own, linked from the tab once made; the tab holds no Sheet (D515).
+    if (isSpreadsheetTemplateKind(kind) && startSpreadsheet) {
+      startSpreadsheet(sheetTemplateOfKind(kind));
       return;
     }
     const centre = getViewportCenter();

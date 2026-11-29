@@ -1,8 +1,8 @@
 # Spreadsheet templates
 
-**Status: partly built.** New Document's Spreadsheet pane and `/new?template=` make the twelve Plan spreadsheet
-templates as spreadsheets. Still to come: the editor's template picker and agents making them as spreadsheets, the
-three companion sheets, and Threat Register, Driver Model and Value Stream as templates of their own.
+**Status: partly built.** New Document's Spreadsheet pane, `/new?template=` and the editor's template picker make
+the twelve Plan spreadsheet templates as spreadsheets. Still to come: agents making them as spreadsheets, the three
+companion sheets, and Threat Register, Driver Model and Value Stream as templates of their own.
 
 The finished spreadsheets a person starts from, as Google Sheets' template gallery offers.
 
@@ -59,7 +59,13 @@ keep their ids, names and previews; what they make is a spreadsheet rather than 
   card of its preview and its name; a card makes its template through `/new?template=<id>` with the Explorer's place
   ([New Document menu](../013-workspace/new-document-menu.md#the-blanks)) (D521).
 - **`/new?template=<id>`** with one of their ids makes it, as `?kind=spreadsheet` makes a blank.
-- The editor's template picker (Start Planning's Plan section) still makes them as a Plan tab until its slice lands.
+- **The editor's template picker** (a start's search, the Plan section, Popular) makes one as Start Planning's
+  Spreadsheets do ([Starts and tours](plan-links.md#starts-and-tours)): the spreadsheet first, named as the template's
+  sheet ("Budget") unless the tab has a name of its own, in the Plan document's folder; then linked from the tab
+  through a Spreadsheet slot, the empty tab becoming a Dashboard of one row filling the page. The tab holds no Sheet.
+  Blank Spreadsheet makes a blank one. A template picked on a new document's first tab files that document as a Plan
+  document, never under Spreadsheets ([Default folders](../013-workspace/default-folders.md)): the spreadsheet is a
+  document of its own.
 
 ## Defaults
 

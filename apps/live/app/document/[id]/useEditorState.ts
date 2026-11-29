@@ -3014,6 +3014,7 @@ export function useEditorState(opts: { surface?: EditorSurface } = {}) {
     bringCardTypes: presetCardTypes.bring,
     seedCards: (creates) => void plan.context.addItems?.(creates),
     startForm: forms.startForm,
+    startSpreadsheet: (template) => planSpreadsheets.make({ start: template }),
   });
 
   // One undo step per burst of a continuous control: the background

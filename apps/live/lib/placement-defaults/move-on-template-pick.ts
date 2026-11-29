@@ -4,7 +4,7 @@
 // folders they can see, then moves the document when a default answers somewhere else. Every failure leaves the
 // document where it is: being unable to apply a default is no reason to disturb the work.
 import { creationIntentOf, type PlacementDefaultKey } from '@livedoc/api-schema';
-import { templateFamilyOf, type TemplateKind } from '@livedoc/templates';
+import { isSpreadsheetTemplateKind, templateFamilyOf, type TemplateKind } from '@livedoc/templates';
 import {
   apiGetTeamLibrary,
   apiListFolders,
@@ -24,6 +24,20 @@ import { templatePickMoveTarget } from './template-pick-move';
 /** The toast's words for a move: "Moved to Boards, your default folder for Kanban boards." */
 function movedMessage(folderName: string, key: PlacementDefaultKey): string {
   return `Moved to ${folderName}, your default folder for ${defaultKeyEntry(key).noun}.`;
+}
+
+/**
+ * What the document becomes once `kind` is picked on its first tab. A spreadsheet template makes a spreadsheet of its
+ * own and leaves this document a Plan document linking it (docs/specs/029-sheets/templates.md "Where they show"), so
+ * it is filed as a Dashboard tab is, never as a spreadsheet.
+ */
+export function templatePickIntent(kind: TemplateKind): ReturnType<typeof creationIntentOf> {
+  if (isSpreadsheetTemplateKind(kind))
+    return creationIntentOf({ kind: 'dashboard', opensIn: 'plan' });
+  return creationIntentOf(
+    buildTemplatedTab(kind, 'brand', 'intent', 'Tab 1'),
+    templateFamilyOf(kind),
+  );
 }
 
 export async function moveOnTemplatePick(at: {
@@ -58,10 +72,7 @@ export async function moveOnTemplatePick(at: {
       libraries.flat(),
       teams,
     );
-    const intent = creationIntentOf(
-      buildTemplatedTab(at.kind, 'brand', 'intent', 'Tab 1'),
-      templateFamilyOf(at.kind),
-    );
+    const intent = templatePickIntent(at.kind);
     const target = templatePickMoveTarget({
       handoff,
       intent,

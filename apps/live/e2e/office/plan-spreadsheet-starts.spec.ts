@@ -41,6 +41,32 @@ test('Start Planning’s Budget makes a spreadsheet the tab shows as a Dashboard
   expectNoPageErrors(pageErrors);
 });
 
+// docs/specs/029-sheets/templates.md "Where they show": a spreadsheet template picked in the editor's template picker
+// makes its spreadsheet and links it from the tab, which holds no Sheet.
+test('a spreadsheet template picked on a start makes a spreadsheet the tab shows', async ({
+  page,
+  pageErrors,
+}, testInfo) => {
+  test.setTimeout(120_000);
+  await page.setViewportSize({ width: 1280, height: 860 });
+  await createInMode(page, 'diagram');
+  const search = page.getByRole('textbox', { name: 'Find a template' });
+  await search.fill('Budget Planner');
+  await page
+    .getByRole('button', { name: /^Budget Planner/ })
+    .first()
+    .click();
+
+  const slot = page.getByRole('region', { name: 'Budget · Budget' });
+  await expect(slot).toBeVisible({ timeout: 30_000 });
+  await expect(slot.getByRole('img', { name: 'Budget · Budget' })).toBeVisible();
+  await page.screenshot({
+    path: testInfo.outputPath('picker-budget.png'),
+    animations: 'disabled',
+  });
+  expectNoPageErrors(pageErrors);
+});
+
 test('a slot’s New Spreadsheet makes a blank one in that slot, adding no tab', async ({
   page,
   baseURL,

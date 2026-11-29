@@ -304,9 +304,10 @@ Requests from users, voted on and reviewed, and the ones planned followed to shi
 
 ## Spreadsheet templates
 
-Twelve Plan templates are a spreadsheet rather than boards. Made by New Document (its Spreadsheet pane, `/new`)
-each is a spreadsheet document of its own ([Spreadsheet templates](../029-sheets/templates.md)); in the editor's template
-picker, until that moves too, each makes its tabs with a **Sheet** already filled from one
+Twelve Plan templates are a spreadsheet rather than boards. Made by New Document (its Spreadsheet pane, `/new`) or
+the editor's template picker, each is a spreadsheet document of its own
+([Spreadsheet templates](../029-sheets/templates.md#where-they-show)), linked from the tab it was picked on; made by
+an agent, until that moves too, each makes its tabs with a **Sheet** already filled from one
 of the [sheet templates](../029-sheets/sheet.md#sheet-templates) (the Banded look, the header frozen, the canvas's
 light or dark tints, its chart beside it), and no board, so the tab
 opens on the sheet, not on Start Planning. They sit in the template picker's Plan section beside the board
