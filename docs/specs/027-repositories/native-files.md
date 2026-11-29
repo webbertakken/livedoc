@@ -5,8 +5,10 @@
 moved with a rename or a form change, a missing or partial record rebuilt, names held back, removed when gone or
 lowered; one that has gained tabs has a mirror file of the other tabs. Folders are directories of their names at
 `files`, mirror files included (moved once from their slugged directories), a folder that cannot be one holding its
-documents back. Ahead: pages, file documents and PDF documents as adapters, adopting, folding back, deletes and moves
-from the repository, branches and git, and `--watch` on native files.
+documents back. A `.fodt`, `.odt` or `.docx` added to the repository is adopted as a text document, in the folder
+its directories name; `[mirror] ignore` leaves paths alone. Ahead: pages, file documents and PDF documents as
+adapters (and so adopting them), folding back, deletes and moves from the repository, branches and git, and
+`--watch` on native files.
 
 A **native file** is a document in its own file form: a page as its `.md` file, a file document as its bytes, a PDF
 document as its `.pdf`, a [text document](../034-text-documents/text-document.md) as its `.fodt`, `.odt` or
@@ -134,23 +136,54 @@ and the document now. Beyond them:
 | `moved`     | A recorded file is missing and an unrecorded file is its rename                    | See [Renames and moves](#renames-and-moves)        |
 
 Until folding back is built, a native file changed here (`ahead`, `diverged`) is refused, naming the file: it is
-kept, never written over, and the rest of the sync proceeds. Until adopting is built, `local-new` files are reported
-and never created. Until deletes and moves are built, a `deleted` or `moved` file is reported and nothing of its
+kept, never written over, and the rest of the sync proceeds. Until a kind's adapter is built, a `local-new` file only
+that kind would adopt (a page, a PDF, a file document) is counted in one line and never created. Until deletes and moves are built, a `deleted` or `moved` file is reported and nothing of its
 document is written or removed; the file put back, or its record removed (the document is then `new` and written
 again), ends it.
 
 ### Adopting files
 
-- A `local-new` file becomes a document in the folder its directory names; missing folders are created.
+- **Which files.** Every file under `dir`, walked as the scan walks it (a directory holding its own link file is
+  that link's), that is not generated, not ignored (below), and not at the path of a covered document or a record.
+- **Where.** A `local-new` file becomes a document in the folder its directories name below the covered folder, in
+  the covered folder's library; missing folders are created by those names, each once.
+  - A directory names the folder of exactly its name. A directory whose name is no portable file name
+    ([Names and paths](#names-and-paths)), or that matches a sibling folder only by letter case or Unicode form,
+    adopts nothing below it; reported once, naming the directory.
+  - A link that covers no folder, or whose covered folder this account cannot read, adopts nothing; its `local-new`
+    files are counted in one line.
+- **Its name** is the file's name without its extension, kept whole
+  ([Name length](../006-document/name-length.md#names-from-files)). A file whose name is no portable file name, or
+  whose document would collide with a sibling ([Siblings differ](#names-and-paths)), is not adopted; reported,
+  naming the character or the other file.
+- **Which kind.** Each kind's adapter says which files it adopts, by the extension and a read of the bytes; the first
+  that adopts a file makes its document.
 - `.md` and `.markdown` files become pages when they read as text
   ([Markdown tab](../031-markdown/markdown-tab.md#reading-a-file)); a file whose bytes are a PDF becomes a PDF
   document ([Repository sync](../035-pdf-documents/files-print-and-sync.md#repository-sync)); a `.fodt`, `.odt` or
   `.docx` that reads as a text document becomes one
   ([Repository sync](../034-text-documents/agents-and-sync.md#repository-sync)); everything else becomes a file
   document.
-- **Ignored**, and reported once per sync where it matters: dotfiles and dot directories (`.git`, `.github`), files
-  git ignores, symbolic links (never followed), files over `FILE_TAB_MAX_BYTES`, Git LFS pointer files, and paths
-  matching the link file's `[mirror] ignore` globs.
+- **A text document** is adopted from a `.fodt` whose bytes are XML holding an `office:document`, or a `.odt` or
+  `.docx` whose bytes are a zip package, of up to `TEXT_DOCUMENT_FILE_BYTES_MAX`; the api opens it as File › Open
+  does, in its format. A file the api refuses is reported with the refusal's words and left as it is.
+- **Made by the person or token syncing**, as `livedoc text import` makes one; a token that may not add a document
+  there is reported with the api's words, and nothing is made.
+- **Then its file is written** as the new document downloads, in the link's form (a `.odt` under the flat form
+  becomes its `.fodt`, the `.odt` removed), with its record, as for a new document; the document is `in-step`. The
+  bytes it was adopted from stay in git's history, and what LiveDoc cannot show is kept in the document
+  ([Live editing and storage](../034-text-documents/live-editing-and-storage.md#storage)).
+- A file changed after the sync read it is kept, never written over: its document is made, and the file is judged
+  again at the next sync. A dry run prints what it would adopt.
+- Each adopted file prints `+ <path>  "<name>" · adopted as a text document`, its new path after `→` when the form
+  moved it.
+- **Ignored**: dotfiles and dot directories (`.git`, `.github`), files git ignores, symbolic links (never followed),
+  files over `FILE_TAB_MAX_BYTES`, Git LFS pointer files, and paths matching the link file's `[mirror] ignore` globs.
+  Where a person may have meant a file to be a document, it is reported once per sync, one line each: a symbolic
+  link, a file over the limit, an LFS pointer. Dotfiles, files git ignores and `ignore` matches are left in silence.
+- **`ignore` globs** are paths relative to `dir`, with `/` between names: `*` matches within a name, `**` any number
+  of directories, `?` one character; a glob with no `/` matches a name at any depth. A native file is never written
+  at a path `ignore` matches: its document is left out of the sync, its file and record as they were.
 
 ```toml
 [mirror]
