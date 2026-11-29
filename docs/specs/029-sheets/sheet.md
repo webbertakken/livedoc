@@ -146,9 +146,9 @@ rule under it, gridlines off), **Plain** (no fills, colours or borders; bold and
 | People and Life | Grade Book      | Grade Book      | purple  | Student, Essay, Quiz, Midterm, Project, Final, Average, Grade; 8 students                                                                                          | `AVERAGE`, `IFS` grade (A 90, B 80, C 70, D 60, else F); grade `COUNTIF`                                                                           | Students, Class Average (result), Highest, Lowest, Passing (60 and over)                                        | Bar: students by grade                                                                            |
 | People and Life | Habit Tracker   | Habit Tracker   | fuchsia | Habit, Mon to Sun (checkboxes), Done, Goal, Progress; 6 habits; Each Day                                                                                           | `COUNTIF(…,TRUE)` ticks, `=MIN(1,Done/Goal)`; `INDEX`/`MATCH` best day                                                                             | Ticks, Goals Met, Best Day, Overall (result)                                                                    | Bar: progress by habit                                                                            |
 
-- Threat Register, Driver Model and Value Stream are also the **companion Sheets** of the Threat model, Metric tree
-  and Value stream map templates ([Plan templates](../026-plan/plan-templates.md#how-a-template-with-tabs-is-made)):
-  their example rows are the very threats, inputs and steps those diagrams draw, so the drawing and the sheet agree
+- Threat Register, Driver Model and Value Stream are also the sheets of the **companion spreadsheets** of the
+  Threat model, Metric tree and Value stream map templates
+  ([Plan templates](../026-plan/plan-templates.md#how-a-template-with-tabs-is-made)): their example rows are the very threats, inputs and steps those diagrams draw, so the drawing and the sheet agree
   when a template is made (a test pins it); after that each is edited on its own.
 - Dates are reckoned from the moment it is made (the Tracker's start and due dates, the Timesheet's Monday to
   Friday, Contacts' last contacted, the Invoice's issue date). The example figures are chosen so every total, count
