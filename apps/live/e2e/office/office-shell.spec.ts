@@ -63,8 +63,12 @@ test('the menus, the tool finder and the shortcut layer work a text document', a
   await expect(finder).toHaveCount(0);
   await expect(page.locator(BODY)).toHaveText('Written once');
 
-  // The toolbar (office-shell.md "Toolbar"): Undo from it, then the zoom typed to 150%, kept across a reload.
+  // The toolbar (office-shell.md "Toolbar"): Undo and Redo from it, then the zoom typed to 150%, kept across a reload.
   const toolbar = page.getByRole('toolbar', { name: 'Toolbar' });
+  await toolbar.getByRole('button', { name: 'Undo' }).click();
+  await expect(page.locator(BODY)).toHaveText('');
+  await toolbar.getByRole('button', { name: 'Redo' }).click();
+  await expect(page.locator(BODY)).toHaveText('Written once');
   await toolbar.getByRole('button', { name: 'Undo' }).click();
   await expect(page.locator(BODY)).toHaveText('');
   // The printer is live (files-and-print.md "Printing").

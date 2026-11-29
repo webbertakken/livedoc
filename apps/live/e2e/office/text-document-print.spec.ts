@@ -53,7 +53,7 @@ test('Print preview shows the pages as printed, and Close brings the editor back
   expectNoPageErrors(pageErrors);
 });
 
-test('Print hands the browser the written pages, from the menu, ⌘P and the preview', async ({
+test('Print hands the browser the written pages, from the menu, ⌘P, the toolbar and the preview', async ({
   page,
   pageErrors,
 }) => {
@@ -79,6 +79,9 @@ test('Print hands the browser the written pages, from the menu, ⌘P and the pre
   // The print handed over, the focus is back in the writing: ⌘P prints again.
   await expect(page.locator(BODY)).toBeFocused();
   await printed(() => page.keyboard.press('Control+p'));
+  await printed(() =>
+    page.getByRole('toolbar', { name: 'Toolbar' }).getByRole('button', { name: 'Print' }).click(),
+  );
   await (await officeMenuItem(page, ['File', 'Print preview'])).click();
   await printed(() => page.locator(PREVIEW_BAR).getByRole('button', { name: 'Print' }).click());
   // Printing from the preview leaves it open.

@@ -206,10 +206,14 @@ test('a picture is sized by its handles and by Image options', async ({ page, pa
   await page.keyboard.press('ControlOrMeta+z');
   await expect.poll(size).toEqual({ width: 240, height: 120 });
 
-  // Image options: Width typed, the height following; Scale read from its own size.
+  // Image options from the picture's context menu (objects.md "Working with a picture"): Width typed, the height
+  // following; Scale read from its own size.
   await picture.click();
   await expect(body.locator('.ProseMirror-selectednode.text-document-picture')).toHaveCount(1);
-  await (await officeMenuItem(page, ['Format', 'Image', 'Image options'])).click();
+  await picture.click({ button: 'right' });
+  for (const name of ['Crop image', 'Replace image', 'Image options', 'Alt text'])
+    await expect(page.getByRole('menuitem', { name, exact: true })).toBeVisible();
+  await page.getByRole('menuitem', { name: 'Image options', exact: true }).click();
   const panel = page.getByRole('complementary', { name: 'Image options' });
   await expect(panel).toBeVisible();
   await expect(panel.getByRole('textbox', { name: 'Scale width' })).toHaveValue('100');
@@ -286,6 +290,9 @@ test('a picture is turned by Image options, the keys and its rotation handle', a
   await body.focus();
   await expect(body).toBeFocused();
   await expect(body.locator('.ProseMirror-selectednode.text-document-picture')).toHaveCount(1);
+  // A raw focus leaves a collapsed caret in the text until ProseMirror draws the picture's selection back (about 20 ms
+  // on); a key pressed before then reads that caret as the selection, and no picture is selected to turn.
+  await expect.poll(() => page.evaluate(() => getSelection()?.isCollapsed)).toBe(false);
   await page.keyboard.press('Alt+ArrowRight');
   await expect(angle).toHaveValue('105');
   await page.keyboard.press('ControlOrMeta+z');
