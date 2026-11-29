@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { cleanup, render, waitFor } from '@testing-library/react';
 import { markPendingCompanionSpreadsheet } from '@/lib/pending-companion-spreadsheet';
 import { PendingCompanionSpreadsheet } from './PendingCompanionSpreadsheet';
@@ -9,6 +9,12 @@ import { PendingCompanionSpreadsheet } from './PendingCompanionSpreadsheet';
 
 const ctx = vi.hoisted(() => ({ current: {} as Record<string, unknown> }));
 vi.mock('@/app/document/[id]/EditorContext', () => ({ useEditorContext: () => ctx.current }));
+
+// The templates' catalogue the component loads on demand, loaded once here so a cold runner's first import never
+// outlasts a wait.
+beforeAll(async () => {
+  await import('@/lib/template-builders');
+}, 60_000);
 
 afterEach(() => {
   cleanup();
