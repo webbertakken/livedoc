@@ -116,6 +116,9 @@ import { BOOKMARK_ITEM } from './text-document-bookmarks';
 import { COMMENT_ITEM } from '@/components/text-document/useTextDocumentThreads';
 import { CONTENTS_LOOK_ITEMS } from './text-document-contents-build';
 
+import { FULL_SCREEN_ITEM } from '@/components/text-document/useTextDocumentFullScreen';
+import { TEXT_DOCUMENT_TOOLBAR } from './text-document-toolbar';
+
 vi.mock('@/lib/telemetry', () => ({ track: vi.fn() }));
 
 // jsdom lays nothing out: a selection scrolled into view (a style applied) has no rectangles.
@@ -275,6 +278,8 @@ describe('the text document menus', () => {
         // File > Download > PDF document (useTextDocumentPdf), bound by the surface.
         DOWNLOAD_PDF_ITEM,
         KEEP_PDF_COPY_ITEM,
+        // View > Full screen (useTextDocumentFullScreen), bound by the surface.
+        FULL_SCREEN_ITEM,
         // File > Print and Print preview (useTextDocumentPrint), bound by the surface.
         PRINT_ITEM,
         PRINT_PREVIEW_ITEM,
@@ -298,6 +303,12 @@ describe('the text document menus', () => {
       .map(({ item }) => item)
       .filter((item) => item.status === 'built' && item.shortcut)
       .map((item) => item.shortcut!)
+      // A built control's shortcut is built as an item's is (Hide the menus' chevron).
+      .concat(
+        TEXT_DOCUMENT_TOOLBAR.flatMap((group) => group.controls)
+          .filter((control) => control.status === 'built' && control.shortcut)
+          .map((control) => control.shortcut!),
+      )
       // Keys left to the browser (Copy, Paste) are its rows, built though their items are.
       .filter((id) => TEXT_DOCUMENT_SHORTCUTS.find((r) => r.id === id)?.status !== 'browser');
     const shellRows = [

@@ -167,7 +167,8 @@ binding serves both; a control of its own (the zoom) is bound by its id the same
   unbound for the session, or above its level, is not drawn; a group left empty is not drawn, nor its divider.
 - **Overflow**: the controls that do not fit move, from the right, behind a ⋮ button ("More") at the bar's end; it
   opens a second row under the bar holding them in the same order. The order never changes; the second row closes
-  with Escape, a press outside, or once everything fits again.
+  with Escape, a press outside, or once everything fits again. A **pinned** group, the kind's last (a text document's
+  Hide the menus chevron), stays at the bar's right end, after More, never moved behind it, as Google's chevron stays.
 
 ## Tool finder
 

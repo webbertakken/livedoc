@@ -1594,13 +1594,15 @@ export const TEXT_DOCUMENT_RULER_TOGGLED = chart(
   'UI',
   'Toggled',
   'Text Document View Switches',
-  "Someone showed or hid a text document's ruler, its non-printing characters, its print layout or its equation toolbar (View menu).",
+  "Someone showed or hid a text document's ruler, its non-printing characters, its print layout or its equation toolbar (View menu), hid or showed its menus, or went into or out of full screen.",
   {
     types: [
       'TextDocumentRuler',
       'TextDocumentNonPrinting',
       'TextDocumentPrintLayout',
       'TextDocumentEquationToolbar',
+      'TextDocumentCompact',
+      'TextDocumentFullScreen',
     ],
   },
 );

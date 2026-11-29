@@ -88,7 +88,7 @@ export const TEXT_DOCUMENT_SHORTCUTS: readonly ShortcutRow[] = [
     'Ctrl+Shift+F',
     'Ctrl+Shift+F',
     'Ctrl+Shift+F',
-    'specified',
+    'built',
   ),
   row(
     'insert-page-break',

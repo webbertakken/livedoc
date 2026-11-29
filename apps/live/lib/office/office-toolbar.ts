@@ -32,7 +32,13 @@ export type OfficeControl = {
   look: OfficeControlLook;
 };
 
-export type OfficeToolbarGroup = { id: string; label: string; controls: readonly OfficeControl[] };
+export type OfficeToolbarGroup = {
+  id: string;
+  label: string;
+  controls: readonly OfficeControl[];
+  // Stays at the bar's right end, after More, never moved behind it (office-shell.md "Toolbar"); the kind's last group.
+  pinned?: boolean;
+};
 export type OfficeToolbar = readonly OfficeToolbarGroup[];
 
 /**
