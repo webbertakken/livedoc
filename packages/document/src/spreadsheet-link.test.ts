@@ -2,7 +2,7 @@
 // in the Dashboard's slot, by the empty tab made a Dashboard, or by a new Dashboard after a tab with something on it.
 import { describe, expect, it } from 'vitest';
 import { createShape, readDashboard, type Tab } from './index';
-import { linkSpreadsheet } from './spreadsheet-link';
+import { linkSpreadsheet, spreadsheetNameFromTab } from './spreadsheet-link';
 
 const made = { documentId: 'doc-s', name: 'Budget' };
 const ids = () => {
@@ -93,5 +93,14 @@ describe('linkSpreadsheet', () => {
   it('links nothing on a tab gone or locked', () => {
     expect(linkSpreadsheet([empty], { tabId: 'gone' }, made, ids())).toBeNull();
     expect(linkSpreadsheet([{ ...empty, locked: true }], { tabId: 't1' }, made, ids())).toBeNull();
+  });
+});
+
+describe('spreadsheetNameFromTab', () => {
+  it('takes the tab’s own name, else the one given; never a default’s or a Dashboard’s', () => {
+    expect(spreadsheetNameFromTab({ ...empty, name: ' Costs ' }, 'Budget')).toBe('Costs');
+    expect(spreadsheetNameFromTab(empty, 'Budget')).toBe('Budget');
+    expect(spreadsheetNameFromTab(dashboard, 'Budget')).toBe('Budget');
+    expect(spreadsheetNameFromTab(undefined, 'Budget')).toBe('Budget');
   });
 });

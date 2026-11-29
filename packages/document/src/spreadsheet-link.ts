@@ -20,6 +20,15 @@ export type SpreadsheetAt = { tabId: string; slotId?: string | null };
 /** The tabs once linked, and the tab to show (a new Dashboard opens; otherwise the tab it was made on). */
 export type SpreadsheetLinked = { tabs: Tab[]; open: string; madeDashboard: boolean };
 
+/**
+ * A new spreadsheet's name: the tab's own name when someone gave it one (a Dashboard's name names the dashboard, not
+ * what goes in a slot), else `otherwise` (a template's name, or an untitled one's).
+ */
+export function spreadsheetNameFromTab(tab: Tab | undefined, otherwise: string): string {
+  const own = tab && !isDefaultTabName(tab.name) && tab.kind !== 'dashboard' ? tab.name.trim() : '';
+  return own || otherwise;
+}
+
 /** One row filling the page, its one slot the spreadsheet (plan-tabs.md "A row that fills the page"). */
 export function spreadsheetDashboard(documentId: string, newId: () => string): DashboardLayout {
   return {

@@ -14,7 +14,7 @@ import { useLatest } from '@/hooks/ui/useLatest';
 import type { SpreadsheetPlace } from '@/lib/spreadsheet/create-spreadsheet';
 import type { makeSpreadsheet, SpreadsheetStart } from '@/lib/spreadsheet/make-spreadsheet';
 import { trackSpreadsheetMade, type MadeSpreadsheet } from '@/lib/spreadsheet/spreadsheet-made';
-import { SPREADSHEET_LINK_LOST, spreadsheetNameFor } from './spreadsheet-starts';
+import { SPREADSHEET_LINK_LOST, startSpreadsheetName } from './spreadsheet-starts';
 
 export type PlanSpreadsheetStarts = {
   // Makes a spreadsheet from a start (a sheet template's id, else blank) or a dropped file, and links it from the
@@ -115,7 +115,10 @@ export function usePlanSpreadsheetStarts({
       } = latest.current;
       const start = startOf(from);
       const tab = now.find((t) => t.id === tabId);
-      const name = spreadsheetNameFor(tab, start.kind === 'template' ? start.template : undefined);
+      const name = startSpreadsheetName(
+        tab,
+        start.kind === 'template' ? start.template : undefined,
+      );
       making.current = true;
       void run(owner, { start, name, place: where })
         .then((made) => {

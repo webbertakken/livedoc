@@ -1,7 +1,7 @@
 // docs/specs/029-sheets/plan-links.md "Starts and tours": what a spreadsheet Plan makes is named.
 import { describe, expect, it } from 'vitest';
 import type { Tab } from '@livedoc/document';
-import { spreadsheetNameFor } from './spreadsheet-starts';
+import { startSpreadsheetName } from './spreadsheet-starts';
 
 const empty: Tab = { id: 't1', name: 'Tab 2', elements: [] };
 const dashboard: Tab = {
@@ -12,11 +12,11 @@ const dashboard: Tab = {
   opensIn: 'plan',
 };
 
-describe('spreadsheetNameFor', () => {
+describe('startSpreadsheetName', () => {
   it('takes the tab’s own name, else the template’s, else an untitled one’s', () => {
-    expect(spreadsheetNameFor({ ...empty, name: 'Costs' }, 'budget')).toBe('Costs');
-    expect(spreadsheetNameFor(empty, 'budget')).toBe('Budget');
-    expect(spreadsheetNameFor(empty)).toBe('Untitled spreadsheet');
-    expect(spreadsheetNameFor(dashboard)).toBe('Untitled spreadsheet');
+    expect(startSpreadsheetName({ ...empty, name: 'Costs' }, 'budget')).toBe('Costs');
+    expect(startSpreadsheetName(empty, 'budget')).toBe('Budget');
+    expect(startSpreadsheetName(empty)).toBe('Untitled spreadsheet');
+    expect(startSpreadsheetName(dashboard)).toBe('Untitled spreadsheet');
   });
 });
