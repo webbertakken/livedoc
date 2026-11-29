@@ -16,10 +16,18 @@ import type { makeSpreadsheet, SpreadsheetStart } from '@/lib/spreadsheet/make-s
 import { trackSpreadsheetMade, type MadeSpreadsheet } from '@/lib/spreadsheet/spreadsheet-made';
 import { SPREADSHEET_LINK_LOST, startSpreadsheetName } from './spreadsheet-starts';
 
+/**
+ * What a spreadsheet is made from: a start (a sheet template's id, else blank) or a dropped file. A companion template's
+ * (docs/specs/029-sheets/templates.md "A companion template in the editor and New Document") names it and keeps the
+ * drawing open.
+ */
+export type PlanSpreadsheetFrom =
+  { start?: string | undefined; name?: string; keepTab?: true } | { file: File };
+
 export type PlanSpreadsheetStarts = {
-  // Makes a spreadsheet from a start (a sheet template's id, else blank) or a dropped file, and links it from the
-  // open tab: on a Dashboard in `slotId` (null or absent: the first empty slot).
-  make: (from: { start?: string | undefined } | { file: File }, slotId?: string | null) => void;
+  // Makes a spreadsheet and links it from the open tab: on a Dashboard in `slotId` (null or absent: the first empty
+  // slot).
+  make: (from: PlanSpreadsheetFrom, slotId?: string | null) => void;
 };
 
 // Ids made once per spreadsheet, so a commit's updater run twice makes the same rows, slots and tab.
@@ -43,7 +51,7 @@ export function spreadsheetPlaceOf(
 const makeOnDemand: typeof makeSpreadsheet = async (ownerId, request) =>
   (await import('@/lib/spreadsheet/make-spreadsheet')).makeSpreadsheet(ownerId, request);
 
-const startOf = (from: { start?: string | undefined } | { file: File }): SpreadsheetStart =>
+const startOf = (from: PlanSpreadsheetFrom): SpreadsheetStart =>
   'file' in from
     ? { kind: 'file', file: from.file }
     : isSheetTemplateId(from.start)
@@ -59,6 +67,7 @@ export function usePlanSpreadsheetStarts({
   place,
   toast,
   openTab,
+  markTabLoaded,
   make = makeOnDemand,
 }: {
   activeId: string;
@@ -70,18 +79,31 @@ export function usePlanSpreadsheetStarts({
   place: SpreadsheetPlace;
   toast: (message: string) => void;
   openTab: (tabId: string) => void;
+  // A new Dashboard tab is the editor's own, so its save with no elements is taken (X-Allow-Empty).
+  markTabLoaded: (tabId: string) => void;
   // Injected by tests.
   make?: typeof makeSpreadsheet;
 }): PlanSpreadsheetStarts {
-  const latest = useLatest({ activeId, blocked, tabs, ownerId, place, toast, openTab, make });
+  const latest = useLatest({
+    activeId,
+    blocked,
+    tabs,
+    ownerId,
+    place,
+    toast,
+    openTab,
+    markTabLoaded,
+    make,
+  });
   const making = useRef(false);
 
   const link = useCallback(
     (
       made: Extract<MadeSpreadsheet, { ok: true }>,
       at: { tabId: string; slotId: string | null },
+      keepTab: boolean,
     ) => {
-      const { tabs: now, toast: say, openTab: open } = latest.current;
+      const { tabs: now, toast: say, openTab: open, markTabLoaded: loaded } = latest.current;
       const ids = idPool();
       const linked = linkSpreadsheet(now, at, made, ids());
       if (!linked) {
@@ -90,10 +112,11 @@ export function usePlanSpreadsheetStarts({
         return;
       }
       commitTabs((ts) => linkSpreadsheet(ts, at, made, ids())?.tabs ?? ts);
+      if (linked.open !== at.tabId) loaded(linked.open);
       if (linked.madeDashboard) track('Plan', 'Created', 'DashboardTab');
       else track('Plan', 'Changed', 'DashboardContent');
       debugLog('[plan] spreadsheet.linked', { dashboard: linked.madeDashboard });
-      if (linked.open !== at.tabId) open(linked.open);
+      if (linked.open !== at.tabId && !keepTab) open(linked.open);
     },
     [commitTabs, latest],
   );
@@ -115,10 +138,10 @@ export function usePlanSpreadsheetStarts({
       } = latest.current;
       const start = startOf(from);
       const tab = now.find((t) => t.id === tabId);
-      const name = startSpreadsheetName(
-        tab,
-        start.kind === 'template' ? start.template : undefined,
-      );
+      const name =
+        ('name' in from && from.name) ||
+        startSpreadsheetName(tab, start.kind === 'template' ? start.template : undefined);
+      const keepTab = 'keepTab' in from && !!from.keepTab;
       making.current = true;
       void run(owner, { start, name, place: where })
         .then((made) => {
@@ -127,7 +150,7 @@ export function usePlanSpreadsheetStarts({
             return;
           }
           trackSpreadsheetMade(made);
-          link(made, { tabId, slotId });
+          link(made, { tabId, slotId }, keepTab);
         })
         .finally(() => {
           making.current = false;

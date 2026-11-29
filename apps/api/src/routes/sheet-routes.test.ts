@@ -894,8 +894,6 @@ describe('deleting, copies and seeds', () => {
     expect(badEntry.status).toBe(400);
   });
 
-  // docs/specs/029-sheets/sheet-store.md "Template starts": a template's Sheet is made with the document, from a
-  // template the api compiles or from tabs a client built, and the stored element no longer carries the mark.
   // docs/specs/029-sheets/templates.md "What one makes": a spreadsheet template alone makes a spreadsheet.
   it('makes a spreadsheet template’s sheet with the document, on its sheet tab', async () => {
     const res = await call({

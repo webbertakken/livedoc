@@ -6,7 +6,8 @@ import type { TemplateKind } from '@livedoc/templates';
 import { useTemplateFlow } from './useTemplateFlow';
 
 // A spreadsheet template picked in the editor (docs/specs/029-sheets/templates.md "Where they show") makes a
-// spreadsheet linked from the tab, as Start Planning's Spreadsheets do, and lays no Sheet on the tab.
+// spreadsheet linked from the tab, as Start Planning's Spreadsheets do, and lays no Sheet on the tab; a companion
+// template lands its drawing, then makes its spreadsheet and links it after the drawing.
 
 function pick(kind: TemplateKind) {
   let tabs: Tab[] = [{ id: 't1', name: 'Tab 1', elements: [] }];
@@ -46,14 +47,36 @@ describe('chooseTemplate with a spreadsheet template', () => {
   it('makes the spreadsheet from its sheet template, and leaves the tab to the link', async () => {
     const flow = pick('budget-planner');
     await flow.run();
-    expect(flow.startSpreadsheet).toHaveBeenCalledWith('budget');
+    expect(flow.startSpreadsheet).toHaveBeenCalledWith({ start: 'budget' });
     expect(flow.tabs()).toEqual([{ id: 't1', name: 'Tab 1', elements: [] }]);
   });
 
   it('makes a blank one for Blank Spreadsheet', async () => {
     const flow = pick('blank-spreadsheet');
     await flow.run();
-    expect(flow.startSpreadsheet).toHaveBeenCalledWith(undefined);
+    expect(flow.startSpreadsheet).toHaveBeenCalledWith({ start: undefined });
     expect(flow.tabs()[0]!.elements).toEqual([]);
+  });
+});
+
+describe('chooseTemplate with a companion template', () => {
+  it('lands the drawing alone, then makes its spreadsheet to link after it', async () => {
+    const flow = pick('threat-model');
+    await flow.run();
+    const tabs = flow.tabs();
+    expect(tabs).toHaveLength(1);
+    expect(tabs[0]).toMatchObject({ id: 't1', name: 'Threat Model' });
+    expect(tabs[0]!.elements.length).toBeGreaterThan(0);
+    expect(flow.startSpreadsheet).toHaveBeenCalledWith({
+      start: 'threats',
+      name: 'Threat Register',
+      keepTab: true,
+    });
+  });
+
+  it('makes no spreadsheet for any other diagram template', async () => {
+    const flow = pick('swot');
+    await flow.run();
+    expect(flow.startSpreadsheet).not.toHaveBeenCalled();
   });
 });

@@ -14,7 +14,7 @@ import { DASHBOARD_PRESETS, type DashboardPresetId } from '@livedoc/document';
 import {
   PLAN_TEMPLATE_KINDS,
   TEMPLATES,
-  isSpreadsheetPlanTemplate,
+  isSpreadsheetTemplateKind,
   planTemplateTabCount,
   templateKeywords,
   type PlanTemplateKind,
@@ -102,12 +102,10 @@ const INSPIRATION_ORDER: readonly PlanTemplateKind[] = [
 ];
 
 // Inspiration's Plan templates: every Plan template the Quick Start and /new offer that sets up work across tabs
-// (Blank Plan, a start of nothing, is left out, and so is a spreadsheet template that makes one tab: it is one Sheet
-// that Spreadsheets already offers, so no choice shows twice; one that sets up more, such as Task Tracker's Sheet and
-// its Overview, stays; docs/specs/026-plan/plan-mode.md "Starting a board"). Drawn from the catalogue, so a new
+// (Blank Plan, a start of nothing, is left out, and so are the spreadsheet templates: each is one sheet that
+// Spreadsheets already offers, so no choice shows twice; docs/specs/026-plan/plan-mode.md "Starting a board"). Drawn from the catalogue, so a new
 // template joins Inspiration at the end unless INSPIRATION_ORDER places it.
-const inInspiration = (k: PlanTemplateKind) =>
-  k !== 'blank-plan' && !(isSpreadsheetPlanTemplate(k) && planTemplateTabCount(k) === 1);
+const inInspiration = (k: PlanTemplateKind) => k !== 'blank-plan' && !isSpreadsheetTemplateKind(k);
 export const INSPIRATION_TEMPLATES: readonly PlanTemplateKind[] = [
   ...INSPIRATION_ORDER.filter((k) => (PLAN_TEMPLATE_KINDS as readonly string[]).includes(k)),
   ...PLAN_TEMPLATE_KINDS.filter((k) => inInspiration(k) && !INSPIRATION_ORDER.includes(k)),

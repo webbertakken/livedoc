@@ -131,8 +131,21 @@ describe('replace', () => {
     expect(applied(applyReplace(null, { template: 'kanban' }, options)).tab.kind).toBe('board');
   });
 
-  it('makes a new Sheet tab from the blank spreadsheet template', () => {
+  it('refuses a spreadsheet template over a tab not in Plan, and takes it over one in Plan', () => {
+    for (const template of ['blank-spreadsheet', 'budget-planner'])
+      expect(refused(applyReplace(checkoutFlow(), { template }, options))).toEqual({
+        code: 'invalid_value',
+        details: ['a spreadsheet template goes only on a tab in Plan'],
+        hint: 'add it as a new tab with add_tab',
+      });
+    expect(
+      applied(applyReplace(inPlan(checkoutFlow()), { template: 'budget-planner' }, options)).tab
+        .elements,
+    ).toEqual([]);
+  });
+
+  it('builds no Sheet from a spreadsheet template: its caller makes and links the spreadsheet', () => {
     const { tab } = applied(applyReplace(null, { template: 'blank-spreadsheet' }, options));
-    expect(tab.kind).toBe('sheet');
+    expect(tab.elements).toEqual([]);
   });
 });

@@ -1,9 +1,9 @@
 # Spreadsheet templates
 
-**Status: partly built.** New Document's Spreadsheet pane, `/new?template=`, the editor's template picker and an
-agent's create of one alone make the twelve Plan spreadsheet templates as spreadsheets. Still to come: an agent's
-template on a tab of a document (`add_tab`, `replace --template`) or among other tabs, the three companion sheets,
-and Threat Register, Driver Model and Value Stream as templates of their own.
+**Status: partly built.** New Document's Spreadsheet pane, `/new?template=`, the editor's template picker and agents
+make the twelve Plan spreadsheet templates as spreadsheets, and the three companion sheets as spreadsheets linked
+from their drawing; no template makes a Plan Sheet. Still to come: Threat Register, Driver Model and Value Stream as
+templates of their own.
 
 The finished spreadsheets a person starts from, as Google Sheets' template gallery offers.
 
@@ -86,6 +86,20 @@ keep their ids, names and previews; what they make is a spreadsheet rather than 
   Blank Spreadsheet makes a blank one. A template picked on a new document's first tab files that document as a Plan
   document, never under Spreadsheets ([Default folders](../013-workspace/default-folders.md)): the spreadsheet is a
   document of its own.
+- **A companion template in the editor and New Document** (the template picker, `/new?template=threat-model`, the
+  Explorer's new document menu, the workspace frame): the drawing is made as ever, on its own tab; its sheet is made
+  once the drawing's tab is open in the editor, by whoever made it, as Start Planning's Spreadsheets make one
+  ([Starts and tours](plan-links.md#starts-and-tours)) (D524):
+  - **What**: a spreadsheet of the companion's sheet template, named as the sheet ("Threat Register"), in the
+    document's folder when its maker keeps it, else their default folder for a spreadsheet. It is always made in
+    the cloud, so a document in This Browser links one too.
+  - **Linked** after the drawing: a Dashboard tab of one row filling the page holding its Spreadsheet slot, named as
+    the spreadsheet, straight after the drawing's tab. The drawing stays the open tab.
+  - **Who**: only an Editor makes it; a Viewer or a Participant opening the document makes none.
+  - **Failing**: one that cannot be made leaves the drawing alone and says "The spreadsheet couldn’t be made. Try
+    again."; Start Planning's Spreadsheets on a new tab makes one by hand.
+  - **Once**: New Document leaves the ask with the drawing's tab for this browser tab only; the first open takes it,
+    so a reload never makes a second spreadsheet.
 
 ## Defaults
 
@@ -100,3 +114,7 @@ keep their ids, names and previews; what they make is a spreadsheet rather than 
 - **D523** An agent's retry is recognised by a key derived from the request rather than an idempotency key the agent
   sends: changesets carry none, a create's document id is its own key, and deriving it asks nothing new of the CLI,
   the MCP or a script. The cost: the same template landed again on the same tab links the spreadsheet made before.
+- **D524** New Document makes a companion's spreadsheet once the document is open in the editor rather than before
+  its create: one path makes it for the picker and every New Document entry, a document in This Browser still opens
+  at once with no wait on the network, and the spreadsheet lands in the document's folder as every Plan start's
+  does. The cost: an undo straight after takes the link back, as it does for any start.

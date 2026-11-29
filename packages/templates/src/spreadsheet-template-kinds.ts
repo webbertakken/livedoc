@@ -1,6 +1,6 @@
 // The spreadsheet templates' kinds (docs/specs/029-sheets/templates.md "The templates"), names only, so whatever
 // counts or routes a new document by its template (New Document's telemetry, its content) never carries the Plan
-// catalogue's tabs. The Plan catalogue says the same (`isSpreadsheetPlanTemplate`); a test keeps the two in step.
+// catalogue's tabs. The Plan catalogue sets up tabs for every other Plan template (`PLAN_TABS_TEMPLATE_KINDS`).
 export const SPREADSHEET_TEMPLATE_KINDS = [
   'blank-spreadsheet',
   'budget-planner',

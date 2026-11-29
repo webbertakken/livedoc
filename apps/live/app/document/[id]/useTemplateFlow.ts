@@ -55,8 +55,13 @@ export function useTemplateFlow(opts: {
   // A form template starts its form on the tab, as Start Planning's Forms do (docs/specs/030-forms/forms.md).
   startForm?: (starter: StarterId) => void;
   // A spreadsheet template makes a spreadsheet linked from the tab, as Start Planning's Spreadsheets do
-  // (docs/specs/029-sheets/templates.md "Where they show"): its sheet template, none for Blank Spreadsheet.
-  startSpreadsheet?: (template: SheetTemplateId | undefined) => void;
+  // (docs/specs/029-sheets/templates.md "Where they show"): its sheet template, none for Blank Spreadsheet; a
+  // companion template's is named and linked after its drawing, the drawing kept open.
+  startSpreadsheet?: (from: {
+    start: SheetTemplateId | undefined;
+    name?: string;
+    keepTab?: true;
+  }) => void;
 }) {
   const {
     activeId,
@@ -105,6 +110,7 @@ export function useTemplateFlow(opts: {
     // out of the editor's initial chunk; returning users opening an
     // existing document never download it.
     const {
+      companionSheetOf,
       templateTabs,
       templateCanvasOverrides,
       isDefaultDocumentName,
@@ -130,7 +136,7 @@ export function useTemplateFlow(opts: {
     }
     // A spreadsheet template: a spreadsheet of its own, linked from the tab once made; the tab holds no Sheet (D515).
     if (isSpreadsheetTemplateKind(kind) && startSpreadsheet) {
-      startSpreadsheet(sheetTemplateOfKind(kind));
+      startSpreadsheet({ start: sheetTemplateOfKind(kind) });
       return;
     }
     const centre = getViewportCenter();
@@ -156,18 +162,6 @@ export function useTemplateFlow(opts: {
         name: def.name ?? '',
         elements: recolourElementsForTheme(raw, theme),
         ...(def.tab ? { fields: def.tab(ids) } : {}),
-        // A companion Sheet wears the theme's backdrop, not the drawing's pattern (template-companions.ts).
-        ...(def.ownCanvas
-          ? {
-              ownCanvas: {
-                backgroundPattern: theme.backgroundPattern,
-                patternColor: theme.patternColor,
-                ...(theme.backgroundOpacity != null
-                  ? { backgroundOpacity: theme.backgroundOpacity }
-                  : {}),
-              },
-            }
-          : {}),
       };
     });
     // A Plan template's boards bring their card types, every tab's (docs/specs/026-plan/plan-templates.md "Card
@@ -202,6 +196,10 @@ export function useTemplateFlow(opts: {
       }),
     );
     for (const f of followers) markTabLoaded(f.id);
+    // A companion template's spreadsheet, made and linked after the drawing now the drawing is on its tab.
+    const companion = companionSheetOf(kind);
+    if (companion && startSpreadsheet)
+      startSpreadsheet({ start: companion.template, name: companion.name, keepTab: true });
     // A Plan template's boards open on its worked example (docs/specs/026-plan/plan-templates.md "Example cards").
     if (isPlanTemplateKind(kind)) {
       const { planTemplateSeedItems, seedToday } =

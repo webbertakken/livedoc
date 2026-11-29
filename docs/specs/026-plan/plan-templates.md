@@ -47,8 +47,8 @@ board of the template shows some, and every plan view on its Dashboard has somet
     not, [Share roles](../013-workspace/share-roles.md#what-a-participant-changes)). A **Participant** and a
     **Viewer** never see it; to them the example cards are cards like any other. A card shown outside a board (a
     Plan card, a Dashboard's views) carries no notice: the board does.
-- **Blank Plan and the spreadsheet templates** have no boards, so no example cards; a spreadsheet template's Sheet is
-  already filled in ([Spreadsheet templates](#spreadsheet-templates)).
+- **Blank Plan and the spreadsheet templates** have no boards, so no example cards; a spreadsheet template's spreadsheet
+  is already filled in ([Spreadsheet templates](#spreadsheet-templates)).
 - **The catalogue.** `PLAN_TEMPLATE_SEEDS` (`packages/templates/src/plan-template-seed-data.ts`), pure data, resolved
   by `planTemplateSeedItems(kind, today)` into the item store's creates. A test holds every card to a board of its
   template that shows it, every board to at least one card, and every card to what the item store accepts.
@@ -65,15 +65,13 @@ board of the template shows some, and every plan view on its Dashboard has somet
 ## How a template with tabs is made
 
 - **Every Plan template but Blank Plan and the spreadsheet templates makes several tabs**, in the order below; those
-  make one. Every template of another mode makes one tab, except the three with a **companion Sheet**.
-- **A companion Sheet** is a Sheet tab that follows a Diagram template's tab, holding the live numbers behind the
-  drawing: the **Threat Model** (its Threat Model tab, then **Threat Register**), the **Metric Tree** (Metric Tree,
-  then **Driver Model**) and the **Value Stream Map** (Value Stream, then **Flow Data**), each the sheet template of
-  that kind ([Sheet templates](../029-sheets/sheet.md#sheet-templates)) filling its tab and opening in Plan. The first
-  tab is the template's as ever (its mode, pattern and layers); the companion takes the theme and nothing else of the
-  template's canvas (no pattern, layers or mode of the diagram's), so it is the same Sheet tab Start Planning would
-  make. Its sheet is made wherever the template's tabs are made, as a Plan template's is (sheet-store.md "Template
-  starts"), and a replace that fills one tab (`add_tab`) takes only the diagram, saying the template has two tabs.
+  make one. Every template of another mode makes one tab, the three with a **companion spreadsheet** making it besides.
+- **A companion spreadsheet** goes with three Diagram templates, holding the live numbers behind the drawing: the
+  **Threat Model** (**Threat Register**), the **Metric Tree** (**Driver Model**) and the **Value Stream Map** (**Flow
+  Data**), each the sheet template of that kind ([Sheet templates](../029-sheets/sheet.md#sheet-templates)). It is a
+  spreadsheet of its own, made with the drawing and linked from a Dashboard tab after it
+  ([Spreadsheet templates](../029-sheets/templates.md#where-they-show)); the drawing's tab is the template's as ever.
+  A replace that fills one tab (`add_tab`) makes the drawing only.
 - **Where a person makes one**:
   - **The New Document wizard** makes the document with all the template's tabs, named as the template names
     them; the first is the one that opens.
@@ -304,50 +302,35 @@ Requests from users, voted on and reviewed, and the ones planned followed to shi
 
 ## Spreadsheet templates
 
-Twelve Plan templates are a spreadsheet rather than boards. Made by New Document (its Spreadsheet pane, `/new`) or
-the editor's template picker, each is a spreadsheet document of its own
-([Spreadsheet templates](../029-sheets/templates.md#where-they-show)), linked from the tab it was picked on; made by
-an agent, until that moves too, each makes its tabs with a **Sheet** already filled from one
-of the [sheet templates](../029-sheets/sheet.md#sheet-templates) (the Banded look, the header frozen, the canvas's
-light or dark tints, its chart beside it), and no board, so the tab
-opens on the sheet, not on Start Planning. They sit in the template picker's Plan section beside the board
-templates, and bring no card types. Whether the Sheet fills its tab is decided per template:
+Twelve Plan templates are a spreadsheet rather than boards. However made (New Document's Spreadsheet pane, `/new`,
+the editor's template picker, an agent), each is a spreadsheet document of its own
+([Spreadsheet templates](../029-sheets/templates.md#where-they-show)), filled from one of the
+[sheet templates](../029-sheets/sheet.md#sheet-templates); picked on a tab, it is linked from that tab. They sit in
+the template picker's Plan section beside the board templates, and bring no card types. No template makes a Plan
+Sheet.
 
-- **Fill Tab** when the sheet is the whole job (a budget, a timesheet, a contact list, an invoice, a guest list...): nothing else belongs on the
-  tab, so the sheet takes it, as a spreadsheet file would ([Fill Tab](../029-sheets/sheet.md#fill-tab)).
-- **On Canvas** when the sheet is one piece of a working space: the tracker sits on the canvas with its How this
-  works sticky beside it, and room around it for notes, a diagram or a board.
+| Template          | Kind                | Sheet               | Holds                                                                                                                                 |
+| ----------------- | ------------------- | ------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| Budget Planner    | `budget-planner`    | **Budget**          | The Budget sheet template: planned against actual by category, a summary and a spending pie chart                                     |
+| Timesheet         | `timesheet`         | **Timesheet**       | The Timesheet sheet template: this week's hours Monday to Friday, billable time and the amount to bill                                |
+| Contact List      | `contact-list`      | **Contacts**        | The Contacts sheet template: six people with stages, days since contact and who is due a follow-up                                    |
+| Task Tracker      | `task-tracker`      | **Tracker**         | The Tracker sheet template: eight tasks with progress, days left, counts and a status chart                                           |
+| Invoice           | `invoice`           | **Invoice**         | The Invoice sheet template: who it is from and to, line items, tax and the amount due, ready to send                                  |
+| Expense Report    | `expense-report`    | **Expense Report**  | The Expense Report sheet template: claims with receipts, what is reimbursable, a summary and a pie chart by category                  |
+| Loan Calculator   | `loan-calculator`   | **Loan Calculator** | The Loan Calculator sheet template: the loan's amount, rate and term, the monthly payment and a year-by-year schedule on a line chart |
+| Sales Pipeline    | `sales-pipeline`    | **Sales Pipeline**  | The Sales Pipeline sheet template: deals by stage weighted by probability, a forecast and a bar chart                                 |
+| Inventory         | `inventory`         | **Inventory**       | The Inventory sheet template: stock, its value, what to reorder and a bar chart                                                       |
+| Guest List        | `guest-list`        | **Guest List**      | The Guest List sheet template: invitations, RSVPs, dietary needs, the headcount and a pie chart                                       |
+| Grade Book        | `grade-book`        | **Grade Book**      | The Grade Book sheet template: scores, averages, grades and a bar chart of how the class is doing                                     |
+| Habit Tracker     | `habit-tracker`     | **Habit Tracker**   | The Habit Tracker sheet template: a week of ticks against each habit's goal and a bar chart                                           |
+| Blank Spreadsheet | `blank-spreadsheet` | **Sheet 1**         | A blank (`isBlankTemplate`): an empty grid from the `blank-spreadsheet` start, no template, no charts                                 |
 
-| Template          | Kind                | Sheet               | Fills its tab | Holds                                                                                                                                                                                                                                                                               |
-| ----------------- | ------------------- | ------------------- | ------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Budget Planner    | `budget-planner`    | **Budget**          | Yes           | The Budget sheet template: planned against actual by category, a summary and a spending pie chart                                                                                                                                                                                   |
-| Timesheet         | `timesheet`         | **Timesheet**       | Yes           | The Timesheet sheet template: this week's hours Monday to Friday, billable time and the amount to bill                                                                                                                                                                              |
-| Contact List      | `contact-list`      | **Contacts**        | Yes           | The Contacts sheet template: six people with stages, days since contact and who is due a follow-up                                                                                                                                                                                  |
-| Task Tracker      | `task-tracker`      | **Tracker**         | No            | The Tracker sheet template: eight tasks with progress, days left, counts and a status chart; on the canvas with a How this works sticky beside it ("Add a row for each task"; "Set its Status and how much is Done"; "Sort or filter by Owner, Status or Due from a column's menu") |
-| Invoice           | `invoice`           | **Invoice**         | Yes           | The Invoice sheet template: who it is from and to, line items, tax and the amount due, ready to send                                                                                                                                                                                |
-| Expense Report    | `expense-report`    | **Expense Report**  | Yes           | The Expense Report sheet template: claims with receipts, what is reimbursable, a summary and a pie chart by category                                                                                                                                                                |
-| Loan Calculator   | `loan-calculator`   | **Loan Calculator** | Yes           | The Loan Calculator sheet template: the loan's amount, rate and term, the monthly payment and a year-by-year schedule on a line chart                                                                                                                                               |
-| Sales Pipeline    | `sales-pipeline`    | **Sales Pipeline**  | Yes           | The Sales Pipeline sheet template: deals by stage weighted by probability, a forecast and a bar chart                                                                                                                                                                               |
-| Inventory         | `inventory`         | **Inventory**       | Yes           | The Inventory sheet template: stock, its value, what to reorder and a bar chart                                                                                                                                                                                                     |
-| Guest List        | `guest-list`        | **Guest List**      | Yes           | The Guest List sheet template: invitations, RSVPs, dietary needs, the headcount and a pie chart                                                                                                                                                                                     |
-| Grade Book        | `grade-book`        | **Grade Book**      | Yes           | The Grade Book sheet template: scores, averages, grades and a bar chart of how the class is doing                                                                                                                                                                                   |
-| Habit Tracker     | `habit-tracker`     | **Habit Tracker**   | Yes           | The Habit Tracker sheet template: a week of ticks against each habit's goal and a bar chart                                                                                                                                                                                         |
-| Blank Spreadsheet | `blank-spreadsheet` | **Sheet 1**         | Yes           | A blank (`isBlankTemplate`): an empty grid from the `blank-spreadsheet` start, no template, no charts                                                                                                                                                                               |
-
-- Each makes one tab, which keeps the name it would have had, as any template of one tab; the Sheet is titled as the
-  table says.
-- **The sheet is made with the document.** The template's Sheet element names its start (`start` on the element,
-  [Sheet store](../029-sheets/sheet-store.md#template-starts)); every path that makes the tabs makes the sheet
-  from it there and then: the New Document wizard (stored with the document, cloud or This Browser), a start screen (as
-  it adds the tabs), and agents (the MCP's `create_document` and `add_tab`, the api's seeded create). So the sheet
-  is there for everyone, an agent's `read_sheet` included, the moment the document is.
 - The eight added with the template catalogue's categories (Invoice, Expense Report, Loan Calculator, Sales Pipeline,
-  Inventory, Guest List, Grade Book, Habit Tracker) each make the sheet template of the same name, filling its tab;
-  the four Money sheets and the Sales Pipeline sit in the picker's **Finance** category, the rest in
-  **Spreadsheets** ([Template categories](../008-canvas/canvas-and-palette.md#template-categories)).
-- Start Planning's **Inspiration** leaves out the spreadsheet templates that make one tab: each is one Sheet that
-  Start Planning's **Spreadsheets** already offers as a sheet template, so it would show the same thing twice. One
-  that sets up more tabs (Task Tracker, its Sheet and an Overview) stays in it
+  Inventory, Guest List, Grade Book, Habit Tracker) each make the sheet template of the same name; the four Money
+  sheets and the Sales Pipeline sit in the picker's **Finance** category, the rest in **Spreadsheets**
+  ([Template categories](../008-canvas/canvas-and-palette.md#template-categories)).
+- Start Planning's **Inspiration** leaves them out: each is one sheet that Start Planning's **Spreadsheets** already
+  offers as a sheet template, so it would show the same thing twice
   ([Working in Plan](plan-mode.md#starting-a-board)).
 - Telemetry as any template: `Template` · `Used` with its kind.
 

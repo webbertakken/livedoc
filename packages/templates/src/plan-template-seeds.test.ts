@@ -7,7 +7,7 @@ import {
   planTemplateTabs,
   type PlanTemplateKind,
 } from './template-builders-plan';
-import { isSpreadsheetPlanTemplate } from './plan-template-catalogue';
+import { isSpreadsheetTemplateKind } from './spreadsheet-template-kinds';
 import { isBlankTemplate } from './template-modes';
 
 const TODAY = '2026-10-12';
@@ -43,7 +43,7 @@ describe('Plan template example cards', () => {
       // A blank starts from nothing: Blank Board's board opens empty, waiting for its columns.
       const hasBoards = boardsOf(kind).length > 0 && !isBlankTemplate(kind);
       expect(seeded, kind).toBe(hasBoards);
-      if (isSpreadsheetPlanTemplate(kind) || isBlankTemplate(kind))
+      if (isSpreadsheetTemplateKind(kind) || isBlankTemplate(kind))
         expect(seeded, kind).toBe(false);
     }
   });

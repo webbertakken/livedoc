@@ -31,6 +31,7 @@ function setup(opts: { made?: MadeSpreadsheet; blocked?: boolean; tabs?: Tab[] }
   );
   const toast = vi.fn();
   const openTab = vi.fn();
+  const markTabLoaded = vi.fn();
   const { result } = renderHook(() =>
     usePlanSpreadsheetStarts({
       activeId: 't1',
@@ -47,10 +48,11 @@ function setup(opts: { made?: MadeSpreadsheet; blocked?: boolean; tabs?: Tab[] }
       place: { folderId: 'f1' },
       toast,
       openTab,
+      markTabLoaded,
       make,
     }),
   );
-  return { result, tabs: () => tabs, commits, make, toast, openTab };
+  return { result, tabs: () => tabs, commits, make, toast, openTab, markTabLoaded };
 }
 
 describe('usePlanSpreadsheetStarts', () => {
@@ -76,6 +78,25 @@ describe('usePlanSpreadsheetStarts', () => {
       ['Plan', 'Created', 'DashboardTab'],
     ]);
     expect(s.openTab).not.toHaveBeenCalled();
+  });
+
+  // docs/specs/029-sheets/templates.md "A companion template in the editor and New Document".
+  it('names a companion as asked, links it after the drawing and leaves the drawing open', async () => {
+    const drawing: Tab = { id: 't1', name: 'Threat Model', elements: [{ id: 'e1' } as never] };
+    const s = setup({ tabs: [drawing] });
+    act(() => s.result.current.make({ start: 'threats', name: 'Threat Register', keepTab: true }));
+    await settle();
+    expect(s.make).toHaveBeenCalledWith('me', {
+      start: { kind: 'template', template: 'threats' },
+      name: 'Threat Register',
+      place: { folderId: 'f1' },
+    });
+    const [first, linked] = s.tabs();
+    expect(first).toBe(drawing);
+    expect(linked).toMatchObject({ kind: 'dashboard', opensIn: 'plan', name: 'Budget' });
+    expect(s.openTab).not.toHaveBeenCalled();
+    // The new tab is the editor's own, so its save of a tab with no elements is taken (X-Allow-Empty).
+    expect(s.markTabLoaded).toHaveBeenCalledWith(linked!.id);
   });
 
   it('makes a blank one for no start, and one of a dropped file', async () => {

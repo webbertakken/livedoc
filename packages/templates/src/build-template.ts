@@ -13,7 +13,7 @@ import { settleChips, type Element, type Tab } from '@livedoc/document';
 import type { TemplateKind } from './templates';
 import { buildSlideDeck } from './template-builders-slides';
 import { buildPlanTemplate, isPlanTemplateKind, planTemplateTabs } from './template-builders-plan';
-import { companionTemplateTabs } from './template-companions';
+import { companionDiagramName } from './template-companions';
 import {
   buildComicStrip,
   buildDoodleWarmup,
@@ -383,21 +383,23 @@ function buildUnsettled(kind: TemplateKind, cx: number, cy: number): Element[] {
 // adds their first element from the palette / Quick Start.
 
 // A template's tabs (docs/specs/026-plan/plan-templates.md "How a template with tabs is made"): every Plan
-// template but Blank Plan makes several, named; every other template makes one, named null so it keeps
-// the name the caller gives a new tab. The first tab's elements are always buildTemplate's.
+// template but Blank Plan and the spreadsheet templates makes several, named; every other template makes one, named
+// null so it keeps the name the caller gives a new tab (a companion template's drawing is named). The first tab's elements are always buildTemplate's.
 export type TemplateTabDef = {
   name: string | null;
   build: (cx: number, cy: number) => Element[];
   // The tab's own fields, given every tab's id in order: a Plan template's kind and Dashboard
   // (docs/specs/026-plan/plan-tabs.md "Templates").
   tab?: (ids: readonly string[]) => Partial<Tab>;
-  // A companion Sheet (template-companions.ts): takes the theme but none of the template's canvas overrides
-  // (templateCanvasOverrides: its pattern, layers, mode and pages), which are the drawing's.
-  ownCanvas?: true;
 };
 
 export function templateTabs(kind: TemplateKind): TemplateTabDef[] {
   if (isPlanTemplateKind(kind)) return planTemplateTabs(kind);
-  const build = (cx: number, cy: number) => buildTemplate(kind, cx, cy);
-  return companionTemplateTabs(kind, build) ?? [{ name: null, build }];
+  // A companion template's drawing keeps its own name; its spreadsheet is made and linked by whoever makes the tab.
+  return [
+    {
+      name: companionDiagramName(kind),
+      build: (cx: number, cy: number) => buildTemplate(kind, cx, cy),
+    },
+  ];
 }

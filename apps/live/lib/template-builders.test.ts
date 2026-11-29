@@ -1,6 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { ES_LANES, laneIndexAt, laneCentre, layOutPages, type Element } from '@livedoc/document';
-import { templateCanvasOverrides, type TemplateKind } from '@livedoc/templates';
+import {
+  isSpreadsheetTemplateKind,
+  templateCanvasOverrides,
+  type TemplateKind,
+} from '@livedoc/templates';
 import { primsBounds } from '@livedoc/icons';
 import { ICON_CATALOG_1 } from '@livedoc/icons/icon-catalog-1';
 import { ICON_CATALOG_2 } from '@livedoc/icons/icon-catalog-2';
@@ -375,6 +379,8 @@ describe('buildTemplate translation invariance', () => {
         k !== 'blank-session' &&
         // A form template's empty Plan tab: the editor starts the form on it (docs/specs/030-forms/forms.md).
         !k.endsWith('-form') &&
+        // A spreadsheet template makes a spreadsheet, its tab empty (docs/specs/029-sheets/templates.md).
+        !isSpreadsheetTemplateKind(k) &&
         !(PAGED_KINDS as readonly string[]).includes(k),
     ),
   )('%s: every coordinate shifts by (cx, cy)', (kind) => {

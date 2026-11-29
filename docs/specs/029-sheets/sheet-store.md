@@ -194,20 +194,15 @@ Built in the api; the sheet bar and File › Settings call it with the grid surf
 
 ## Template starts
 
-A Plan template's Sheet ([Spreadsheet templates](../026-plan/plan-templates.md#spreadsheet-templates)) is built as an
-element naming its **start** (`start`, a template start's id: `budget-planner`, `timesheet`, `contact-list`,
-`task-tracker`) and a fresh `sheetId`, and no sheet yet.
+A Plan Sheet element may name a **start** (`start`, a template start's id: `budget-planner`, `timesheet`,
+`contact-list`, `task-tracker`) and a `sheetId` with no sheet yet. No template builds one any more: every template
+makes a spreadsheet ([Spreadsheet templates](templates.md)); one is met only in a document stored before.
 
 - Each start is one of the [sheet templates](sheet.md#sheet-templates): `budget-planner` the Budget, `timesheet` the
   Timesheet, `contact-list` Contacts, `task-tracker` the Tracker (`TEMPLATE_START_SHEETS`), and so on for every
   spreadsheet template; but one: `blank-spreadsheet` (`BLANK_SHEET_START`, Blank Spreadsheet's) makes an empty sheet,
   titled Sheet 1, with no template, no charts and no setup to await.
-- Whatever makes the tabs makes each such sheet from its template at once: titled with the template's name, set up
-  in the Banded look, its header frozen, tints for the tab's canvas, light or dark, dates reckoned from that moment;
-  the template's chart is added to the tab as a chart element anchored in the Sheet, carrying its first read. The element's `start` is then dropped, so a template's tabs are never
-  stored with it: the document is created with the sheets beside the tabs, or a start screen and `add_tab` make the
-  sheets right after the tabs.
-- An element still carrying `start` with no sheet behind it (a path that missed it) is made from the start by the
+- An element still carrying `start` with no sheet behind it is made from the start by the
   first editor to draw it, as a copy not yet made is, and the mark dropped quietly at once; until then it shows its
   loader, never "no longer in this document". The template's chart is added beside it, quietly, once the server takes
   that editor's sheet. A second editor drawing it at the same moment finds it made (the server refuses their copy) and

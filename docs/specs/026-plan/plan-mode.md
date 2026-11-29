@@ -132,10 +132,9 @@ Plan must cost nothing to a document that does not use it:
         Dashboard's name. Archive and All Cards boards suggest nothing.
     - **Inspiration** ("Ready-made ways to run real work, from hiring to launches, set up across tabs for you."): the
       Plan templates that set up boards, the most eye-opening first: Hiring Pipeline, Content Calendar, Product Launch,
-      OKRs, Feedback Board, Project Planner, Bug Tracker, Team Retro, Weekly Planner and Kanban, then Task Tracker
-      (Blank Plan left out, and a [spreadsheet template](plan-templates.md#spreadsheet-templates) that makes one tab
-      too: it is one Sheet that **Spreadsheets** above already offers, so no choice shows twice; one that sets up more
-      tabs, as Task Tracker's Sheet and Overview, stays; `INSPIRATION_TEMPLATES`), each its template preview and a badge of how many tabs it
+      OKRs, Feedback Board, Project Planner, Bug Tracker, Team Retro, Weekly Planner and Kanban (Blank Plan left
+      out, and the [spreadsheet templates](plan-templates.md#spreadsheet-templates) too: each is one sheet that
+      **Spreadsheets** above already offers, so no choice shows twice; `INSPIRATION_TEMPLATES`), each its template preview and a badge of how many tabs it
       adds ("4 Tabs", `planTemplateTabCount`). Choosing one applies the template to this
       tab, its later tabs after it.
   - **A card**: a large picture (112 px tall) on a soft panel of the tab's column colour, then its name with a small

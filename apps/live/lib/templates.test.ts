@@ -3,6 +3,7 @@ import { buildTemplate, buildTemplatedTab } from './template-builders';
 import {
   BLANK_TEMPLATE_FOR_OPENING,
   isBlankTemplate,
+  isSpreadsheetTemplateKind,
   templateOpening,
   TEMPLATES,
   TEMPLATE_CATEGORIES,
@@ -257,7 +258,9 @@ describe('TEMPLATES catalogue', () => {
         // An empty session tab, in Workshop.
         kind === 'blank-session' ||
         // A form template's Plan tab, which the editor starts the form on.
-        kind.endsWith('-form');
+        kind.endsWith('-form') ||
+        // A spreadsheet template's tab, which links the spreadsheet made for it.
+        isSpreadsheetTemplateKind(kind);
       expect(tab.elements.length).toBeGreaterThan(empty ? -1 : 0);
     }
   });

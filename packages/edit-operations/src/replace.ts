@@ -20,6 +20,7 @@ import {
   resolveGraphInput,
   planOnlyAddedOutsidePlan,
   tabKindOf,
+  tabTakesPlanOnly,
   type Element,
   type GraphInput,
   type Tab,
@@ -28,6 +29,7 @@ import {
   buildDashboardTab,
   buildTemplateTab,
   closestTemplatesHint,
+  isSpreadsheetTemplateKind,
   isTemplateKind,
   resolveTemplate,
   validTemplateKinds,
@@ -36,7 +38,12 @@ import { readForm, type FormDefinition } from '@livedoc/forms';
 import { dashboardSpecIssue } from './dashboard-body';
 import { tabRejection } from './finalise';
 import { graphBodyIssue } from './graph-body';
-import { invalidResult, planOnlyOutsidePlan, tabLocked } from './rejections';
+import {
+  invalidResult,
+  planOnlyOutsidePlan,
+  spreadsheetTemplateOutsidePlan,
+  tabLocked,
+} from './rejections';
 import { addedLine, lineNaming, removedLine } from './results';
 import type { ApplyOutcome, EditLog, ReplaceBody, ReplaceOptions } from './types';
 import type { DashboardSpec } from '@livedoc/templates';
@@ -198,6 +205,12 @@ function nextTab(
   return { ...tab, elements: landWorkshopArrivals(tab, built.elements, 'replace') };
 }
 
+// Whether the replace lands a spreadsheet template (a retired kind resolved to its replacement).
+function isSpreadsheetReplace(body: ReplaceBody): boolean {
+  const { template } = body as { template?: unknown };
+  return typeof template === 'string' && isSpreadsheetTemplateKind(resolveTemplate(template));
+}
+
 export function applyReplace(
   tab: Tab | null,
   body: ReplaceBody,
@@ -218,6 +231,10 @@ export function applyReplace(
   if (themeId !== undefined && !isBuiltInTheme(themeId)) log('[edit-ops] theme-fallback', {});
   const built = build(body, source, themeId, new Set(tab?.elements.map((el) => el.id) ?? []));
   if ('code' in built) return refuse(built);
+  // A spreadsheet template makes a spreadsheet its caller links from the tab (docs/specs/029-sheets/templates.md "On a
+  // tab"): an existing tab takes it only in Plan, as a board template.
+  if (tab && isSpreadsheetReplace(body) && !tabTakesPlanOnly(tab))
+    return refuse(spreadsheetTemplateOutsidePlan());
   // A Dashboard is rebuilt in place on a Dashboard tab (its id, name and theme kept); onto any other tab it is refused.
   if (tab && built.newOnly && tabKindOf(tab) !== 'dashboard')
     return refuse(

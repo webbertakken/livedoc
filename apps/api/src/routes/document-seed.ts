@@ -153,13 +153,12 @@ export function compileSeededTabs(tabs: readonly unknown[], documentId: string):
         () => crypto.randomUUID(),
         typeof raw.theme === 'string' ? raw.theme : undefined,
       );
-      // A companion template's sheet is a spreadsheet of its own, linked after its drawing, never a Sheet tab.
+      out.push(...built);
+      for (const f of built) templateElements.push(...f.elements);
+      // A companion template's sheet is a spreadsheet of its own, linked after its drawing.
       const companion = companionSheetOf(template);
-      const followers = companion ? [] : built;
       if (companion)
         spreadsheets.push({ tabId, template: companion.template, name: companion.name });
-      out.push(...followers);
-      for (const f of followers) templateElements.push(...f.elements);
     }
     if (index === 0)
       first = { tab: compiled.tab, template: typeof template === 'string' ? template : null };

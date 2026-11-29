@@ -2507,6 +2507,7 @@ export function useEditorState(opts: { surface?: EditorSurface } = {}) {
     place: spreadsheetPlace,
     toast: (message) => toast.error(message),
     openTab: setActiveId,
+    markTabLoaded,
   });
   // A sheet starter's responses spreadsheet (docs/specs/029-sheets/plan-links.md "Form responses").
   const starterSpreadsheet = useStarterSpreadsheet({
@@ -3014,7 +3015,7 @@ export function useEditorState(opts: { surface?: EditorSurface } = {}) {
     bringCardTypes: presetCardTypes.bring,
     seedCards: (creates) => void plan.context.addItems?.(creates),
     startForm: forms.startForm,
-    startSpreadsheet: (template) => planSpreadsheets.make({ start: template }),
+    startSpreadsheet: planSpreadsheets.make,
   });
 
   // One undo step per burst of a continuous control: the background

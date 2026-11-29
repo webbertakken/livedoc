@@ -63,8 +63,6 @@ import {
   type SpreadsheetAsk,
   type SpreadsheetMaker,
 } from '../linked-spreadsheets/spreadsheet-maker';
-import { hasTemplateSheets } from '@livedoc/templates';
-import { materialiseTemplateSheets } from '@livedoc/templates/template-sheets';
 import { readPdfSeeds } from '../pdf-documents/seed-pdf-documents';
 import { readTextDocumentSeeds } from '../text-documents/seed-text-documents';
 import { TAB_BLOB_STATUS, tabBlobRefusal } from '../blob-store/tab-blobs';
@@ -190,33 +188,13 @@ export async function handleDocumentCollection(ctx: RouteContext): Promise<Respo
         const blobs = await tabBlobRefusal(env, owner, body.tabs);
         if (blobs) return json({ error: blobs }, { status: TAB_BLOB_STATUS[blobs] });
       }
-      // A template's Sheets (docs/specs/029-sheets/sheet-store.md "Template starts"), however the tabs came (the
-      // wizard, an agent, a template compiled above), on the validated tabs: made into seed sheets now, so the sheet exists the moment the
-      // document does, the mark dropped from each Sheet. Validated with the rest of the seed sheets below.
-      let templateSheets: unknown[] = [];
-      if (Array.isArray(body.tabs) && hasTemplateSheets(body.tabs)) {
-        const made = materialiseTemplateSheets(body.tabs, Date.now());
-        body.tabs = made.tabs;
-        templateSheets = made.sheets;
-        console.info('[documents] template sheets made', {
-          documentId: body.id,
-          count: made.sheets.length,
-        });
-      }
       // Seed items (docs/specs/026-plan/items.md): an offline document's, on sync. Validated whole
       // before anything is written.
       const seedItemCreates = readSeedItems(body.items, owner);
       if (seedItemCreates instanceof Response) return seedItemCreates;
       // Seed sheets (docs/specs/029-sheets/sheet-store.md "Offline documents", "Copies"), validated the same way.
-      // The request's own sheets, then the template's; anything that is not a list is refused below.
-      const withTemplate = (asked: unknown): unknown => {
-        if (templateSheets.length === 0) return asked;
-        if (asked === undefined) return templateSheets;
-        if (!Array.isArray(asked)) return asked;
-        const own: readonly unknown[] = asked;
-        return [...own, ...templateSheets];
-      };
-      const seedSheetCreates = readSeedSheets(withTemplate(body.sheets));
+      // Anything that is not a list is refused.
+      const seedSheetCreates = readSeedSheets(body.sheets);
       if (seedSheetCreates instanceof Response) return seedSheetCreates;
       // Text documents opened from files (docs/specs/034-text-documents/files-and-print.md "Opening").
       const textDocumentSeeds = readTextDocumentSeeds(body.textDocuments, body.tabs ?? null);

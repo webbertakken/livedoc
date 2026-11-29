@@ -20,6 +20,7 @@ import { getTheme, recolourElementsForTheme } from './themes';
 
 export {
   buildTemplate,
+  companionSheetOf,
   formTemplateStarter,
   isDefaultDocumentName,
   isFormTemplateKind,
@@ -84,8 +85,7 @@ function themedTab(
       patternColor: theme.patternColor,
       ...(theme.backgroundOpacity != null ? { backgroundOpacity: theme.backgroundOpacity } : {}),
       templateChosen: true,
-      // A companion Sheet takes the theme only; the template's canvas is its drawing's (template-companions.ts).
-      ...(def.ownCanvas ? {} : templateCanvasOverrides(kind)),
+      ...templateCanvasOverrides(kind),
       ...def.tab?.(ids),
     },
     kind,
