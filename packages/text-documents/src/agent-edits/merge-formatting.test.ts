@@ -173,11 +173,32 @@ describe('mergeFileText formatting', () => {
     expect(paragraphsOf(first.model)[1]!.props.align).toBe('end');
     expect(first.result.conflicts).toEqual([{ paragraph: 2, kind: 'formatting' }]);
     expect(notesOf(first.after)).toEqual([
-      ['Two.', 'Not applied from docs/Plan.fodt: its formatting'],
+      ['Two.', 'Not applied from docs/Plan.fodt: formatting: align center'],
     ]);
     const again = merge(base, first.after, aligned(base, 1, { align: 'center' }));
     expect(again.result.conflicts).toEqual([{ paragraph: 2, kind: 'formatting' }]);
     expect(again.result.threads).toEqual([]);
+  });
+
+  it('notes a character clash with its mark, the file’s value and the stretch it covers', () => {
+    const { result, after, text } = md(
+      'Hello [world](https://a.example) here.',
+      'Hello [world](https://b.example) here.',
+      'Hello [world](https://c.example) here.',
+    );
+    expect(text).toBe('Hello [world](<https://b.example>) here.');
+    expect(result.conflicts).toEqual([{ paragraph: 1, kind: 'formatting' }]);
+    expect(notesOf(after)[0]![1]).toBe(
+      'Not applied from docs/Plan.fodt: formatting: link https://c.example at "world"',
+    );
+  });
+
+  it('notes a style both changed with the style’s name', () => {
+    const base = modelOf('One.');
+    const { after } = merge(base, modelOf('# One.'), modelOf('## One.'));
+    expect(notesOf(after)[0]![1]).toBe(
+      'Not applied from docs/Plan.fodt: formatting: style "Heading 2"',
+    );
   });
 
   it('notes the same words on two paragraphs, once each', () => {
@@ -263,7 +284,7 @@ describe('mergeFileText formatting', () => {
     expect(styleNamed(both.model, 'Heading 1')!.text.size).toBe(27);
     expect(both.result.conflicts).toEqual([{ paragraph: 2, kind: 'formatting' }]);
     expect(notesOf(both.after)).toEqual([
-      ['Title', 'Not applied from docs/Plan.fodt: the formatting of the style Heading 1'],
+      ['Title', 'Not applied from docs/Plan.fodt: the style Heading 1: size 30'],
     ]);
   });
 
@@ -318,7 +339,7 @@ describe('mergeFileText formatting', () => {
     const { result, after } = merge(base, font('Inter'), font('Lato'));
     expect(result.conflicts).toEqual([{ paragraph: 1, kind: 'formatting' }]);
     expect(notesOf(after)).toEqual([
-      ['One.', 'Not applied from docs/Plan.fodt: the formatting of the style Normal text'],
+      ['One.', 'Not applied from docs/Plan.fodt: the style Normal text: font Lato'],
     ]);
   });
 

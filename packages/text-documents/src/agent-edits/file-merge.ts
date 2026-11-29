@@ -106,9 +106,9 @@ function styleNotes(
   names: SideNames,
   conflicts: readonly StyleConflict[],
 ): MergeNote[] {
-  return conflicts.map(({ style }) => ({
+  return conflicts.map(({ style, words }) => ({
     element: firstUserOf(fragment, names, style),
-    text: `the formatting of the style ${style}`,
+    text: `the style ${style}: ${words}`,
     kind: 'formatting',
   }));
 }
@@ -199,8 +199,12 @@ export function mergeFileText(input: FileMergeInput): FileMerged {
         };
         const merged = mergeFormatting(triple, carrier);
         if (merged.changed) p.touched.add(o.element);
-        if (merged.conflict)
-          p.notes.push({ element: o.element, text: 'its formatting', kind: 'formatting' });
+        if (merged.conflicts.length > 0)
+          p.notes.push({
+            element: o.element,
+            text: `formatting: ${merged.conflicts.join('; ')}`,
+            kind: 'formatting',
+          });
       }
       p.notes.push(...styleNotes(fragment, oursNames, styles.conflicts));
       noted = noteConflicts({ ...input, doc, tab, fragment }, p.notes);

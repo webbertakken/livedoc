@@ -10,6 +10,7 @@ import { PARAGRAPH_FORMATTING, withoutOwnKept, type FormatCarrier } from './form
 import { normalAttributes, type SideNames } from './merge-normal';
 import { OBJECT_CHARACTER } from './merge-side';
 import { formatParagraphText } from './paragraph-text';
+import { markWords, propertyWords } from './formatting-words';
 
 /** What one property's three values make: the tab's kept, the file's taken, or both changed differently. */
 export type PropertyMerge = 'keep' | 'take' | 'conflict';
@@ -32,18 +33,22 @@ export type FormattingTriple = {
 
 const NONE = stableKey(null);
 
-/** A paragraph's formatting by property path (`style`, `list`, `props.<k>`, `text.<k>`), each as it means. */
-export function paragraphFormattingOf(p: SideParagraph): Map<string, string> {
+/** A paragraph's formatting by property path (`style`, `list`, `props.<k>`, `text.<k>`), each value as it means. */
+function paragraphMeaningOf(p: SideParagraph): Map<string, unknown> {
   const picked: Record<string, unknown> = {};
   for (const key of PARAGRAPH_FORMATTING) picked[key] = p.element.getAttribute(key) as unknown;
   const meant = normalAttributes(picked, p.names);
-  const out = new Map<string, string>();
+  const out = new Map<string, unknown>();
   for (const [key, value] of Object.entries(meant))
     if ((key === 'props' || key === 'text') && value && typeof value === 'object')
-      for (const [k, v] of Object.entries(value)) out.set(`${key}.${k}`, stableKey(v));
-    else out.set(key, stableKey(value));
+      for (const [k, v] of Object.entries(value)) out.set(`${key}.${k}`, v);
+    else out.set(key, value);
   return out;
 }
+
+/** A paragraph's formatting by property path, each as a key of what it means. */
+export const paragraphFormattingOf = (p: SideParagraph): Map<string, string> =>
+  new Map([...paragraphMeaningOf(p)].map(([path, value]) => [path, stableKey(value)]));
 
 /** The marks a character carries that are formatting: suggestions and what the file kept left out. */
 const isFormattingMark = (mark: string) =>
@@ -83,13 +88,19 @@ function alignedCharacters(a: readonly Character[], b: readonly Character[]): Ma
   return pairs;
 }
 
-const markMeaning = (attributes: Record<string, unknown>, mark: string, names: SideNames) =>
+/** A mark's value as it means; undefined when the character has none. */
+const markValue = (attributes: Record<string, unknown>, mark: string, names: SideNames): unknown =>
   attributes[mark] === undefined
-    ? NONE
-    : stableKey(normalAttributes({ [mark]: attributes[mark] }, names)[mark] ?? null);
+    ? undefined
+    : (normalAttributes({ [mark]: attributes[mark] }, names)[mark] ?? null);
 
-/** What a merge of one paragraph's formatting did. */
-export type FormattingMerged = { readonly changed: boolean; readonly conflict: boolean };
+const markMeaning = (attributes: Record<string, unknown>, mark: string, names: SideNames) => {
+  const value = markValue(attributes, mark, names);
+  return value === undefined ? NONE : stableKey(value);
+};
+
+/** What a merge of one paragraph's formatting did: whether it changed the tab, and each clash in words. */
+export type FormattingMerged = { readonly changed: boolean; readonly conflicts: readonly string[] };
 
 /** The paragraph's own formatting merged, property by property, into the tab's paragraph. */
 function mergeParagraphFormatting(t: FormattingTriple, carrier: FormatCarrier): FormattingMerged {
@@ -98,15 +109,16 @@ function mergeParagraphFormatting(t: FormattingTriple, carrier: FormatCarrier): 
     Map<string, string>,
     Map<string, string>,
   ];
+  const fileMeaning = paragraphMeaningOf(t.file);
   let changed = false;
-  let conflict = false;
+  const conflicts: string[] = [];
   for (const path of new Set([...base.keys(), ...ours.keys(), ...file.keys()])) {
     const merged = mergeProperty(
       base.get(path) ?? NONE,
       ours.get(path) ?? NONE,
       file.get(path) ?? NONE,
     );
-    if (merged === 'conflict') conflict = true;
+    if (merged === 'conflict') conflicts.push(propertyWords(path, fileMeaning.get(path)));
     if (merged !== 'take') continue;
     changed = true;
     const [key, inner] = path.split('.') as [string, string | undefined];
@@ -129,7 +141,7 @@ function mergeParagraphFormatting(t: FormattingTriple, carrier: FormatCarrier): 
     if (Object.keys(held).length === 0) element.removeAttribute(key);
     else element.setAttribute(key, held as unknown as string);
   }
-  return { changed, conflict };
+  return { changed, conflicts };
 }
 
 /** UTF-16 offsets of each character, and the end. */
@@ -150,7 +162,8 @@ function mergeCharacterFormatting(t: FormattingTriple, carrier: FormatCarrier): 
   const toFile = alignedCharacters(base, file);
   // Per character of the tab's, the marks to set (null removes one).
   const changes = new Map<number, Record<string, unknown>>();
-  let conflict = false;
+  // Per mark and the file's value, the tab's characters where both changed it differently.
+  const clashes = new Map<string, { mark: string; value: unknown; at: number[] }>();
   base.forEach((b, i) => {
     const [o, f] = [toOurs.get(i), toFile.get(i)];
     if (o === undefined || f === undefined || !b.attributes) return;
@@ -168,8 +181,12 @@ function mergeCharacterFormatting(t: FormattingTriple, carrier: FormatCarrier): 
         markMeaning(oa, mark, t.ours.names),
         markMeaning(fa, mark, t.file.names),
       );
-      if (merged === 'conflict') conflict = true;
-      else if (merged === 'take')
+      if (merged === 'conflict') {
+        const value = markValue(fa, mark, t.file.names);
+        const key = stableKey([mark, value ?? null]);
+        if (!clashes.has(key)) clashes.set(key, { mark, value, at: [] });
+        clashes.get(key)!.at.push(o);
+      } else if (merged === 'take')
         set[mark] =
           fa[mark] === undefined
             ? null
@@ -188,7 +205,27 @@ function mergeCharacterFormatting(t: FormattingTriple, carrier: FormatCarrier): 
     k++;
     formatParagraphText(t.ours.element, at[start]!, at[end + 1]!, changes.get(start)!);
   }
-  return { changed: changes.size > 0, conflict };
+  return { changed: changes.size > 0, conflicts: clashWords(ours, clashes.values()) };
+}
+
+/** Each clash in words, one a stretch of neighbouring characters. */
+function clashWords(
+  ours: readonly Character[],
+  clashes: Iterable<{ mark: string; value: unknown; at: number[] }>,
+): string[] {
+  const words: string[] = [];
+  for (const { mark, value, at } of clashes)
+    for (let k = 0; k < at.length;) {
+      let end = k;
+      while (at[end + 1] === at[end]! + 1) end++;
+      const stretch = ours
+        .slice(at[k], at[end]! + 1)
+        .map((c) => c.ch)
+        .join('');
+      words.push(markWords(mark, value, stretch));
+      k = end + 1;
+    }
+  return words;
 }
 
 /** One paragraph's formatting merged: its own, then its characters'. */
@@ -197,7 +234,7 @@ export function mergeFormatting(t: FormattingTriple, carrier: FormatCarrier): Fo
   const characters = mergeCharacterFormatting(t, carrier);
   return {
     changed: own.changed || characters.changed,
-    conflict: own.conflict || characters.conflict,
+    conflicts: [...own.conflicts, ...characters.conflicts],
   };
 }
 

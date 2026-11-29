@@ -270,9 +270,11 @@ LiveDoc moved since the record.
     taken on their own, as an office app moves formatting between them and its styles: a change of them is a change
     of each style it reaches. A list the file's paragraph joins is the LiveDoc list its neighbours in the
     file share with LiveDoc; one LiveDoc holds nothing of is added as the file draws it.
-  - A property both sides changed differently keeps LiveDoc's; the file's is a lost local value, noted on the
-    paragraph as "Not applied from <path>: its formatting" (a style's: on the first paragraph using it, "Not applied
-    from <path>: the formatting of the style <name>"), and reported:
+  - A property both sides changed differently keeps LiveDoc's, as a text clash does; the file's is a lost local
+    value, noted on the paragraph with each property and the file's value, so it can be found and set again:
+    "Not applied from <path>: formatting: align center; bold on at "Hello"" (a character's: the stretch it covers;
+    a value the file removed: `none`; a style's: on the first paragraph using it, "Not applied from <path>: the style
+    <name>: size 30, bold on"), and reported:
     `? <path>: ¶<n> formatted here and in LiveDoc; LiveDoc's formatting kept, the file's noted on it`. Formatting
     the file gave a paragraph LiveDoc removed is one of the file's other changes (below).
   - A stretch both sides changed differently keeps LiveDoc's text; the file's is a

@@ -7,11 +7,23 @@ import type { Style } from '../model/styles';
 import type { TextDocument } from '../model/text-document';
 import { formattingBeyond, type FormatCarrier } from './format-carrier';
 import { mergeProperty } from './merge-formatting';
-import { effectiveOf, sideNamesOf, styleMeaning, type SideNames } from './merge-normal';
+import { stableKey } from '../compare/compare-tokens';
+import { valueWords } from './formatting-words';
+import {
+  effectiveOf,
+  sideNamesOf,
+  styleMeaning,
+  withoutKept,
+  type SideNames,
+} from './merge-normal';
 import { stylesUsed } from './unapplied-document';
 
 /** A style both changed differently, by its name. */
-export type StyleConflict = { readonly style: string };
+export type StyleConflict = {
+  readonly style: string;
+  /** What the file's style gives otherwise than the tab's, each property with the file's value. */
+  readonly words: string;
+};
 
 export type StylesMerged = {
   /** `updated style "<name>"`, one a style taken. */
@@ -27,6 +39,21 @@ export type StylesInput = {
 };
 
 const byName = (document: TextDocument) => new Map(document.styles.map((s) => [s.name, s]));
+
+/** Each property the file's style gives otherwise than the tab's, with the file's value. */
+function differenceWords(
+  ours: Style,
+  oursNames: SideNames,
+  file: Style,
+  fileNames: SideNames,
+): string {
+  const [o, f] = [effectiveOf(oursNames, ours.id), effectiveOf(fileNames, file.id)];
+  const differ = (a: Record<string, unknown>, b: Record<string, unknown>) =>
+    [...new Set([...Object.keys(a), ...Object.keys(b)])]
+      .filter((k) => stableKey(withoutKept(a[k])) !== stableKey(withoutKept(b[k])))
+      .map((k) => `${k} ${valueWords(withoutKept(b[k]))}`);
+  return [...differ(o.paragraph, f.paragraph), ...differ(o.text, f.text)].join(', ');
+}
 
 /** How many parents a style has in its side, a loop counted once. */
 function depthOf(style: Style, names: SideNames): number {
@@ -78,7 +105,8 @@ export function mergeStyles({ base, ours, file, carrier }: StylesInput): StylesM
       styleMeaning(t, fileNames),
     );
     // Added on both sides under one name, meaning otherwise: neither is the base's, so both changed.
-    if (merged === 'conflict' || (!a && merged === 'take')) conflicts.push({ style: t.name });
+    if (merged === 'conflict' || (!a && merged === 'take'))
+      conflicts.push({ style: t.name, words: differenceWords(o, oursNames, t, fileNames) });
     else if (merged === 'take') {
       carrier.replaceStyle(taken(o, t, fileNames, carrier));
       results.push(`updated style "${t.name}"`);
