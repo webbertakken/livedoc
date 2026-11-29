@@ -52,6 +52,8 @@ small grey text. Every empty state reads alike, wherever it is: an icon in the b
 - A field's own empty value ("No status", "No description", "No date set") is the value, not an empty state.
 - A canvas element's drawn empty face (a chart with no data, an agenda with no segments) keeps its own look, and its
   copy still follows "No <things> yet".
+- A document thumbnail's placeholder (the undrawn diagram, a spreadsheet's grid) stands in for the picture and is
+  captioned under it, not an empty state ([Document snapshots](../006-document/document-snapshots.md)).
 
 ## Building it
 

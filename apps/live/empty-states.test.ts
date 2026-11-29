@@ -15,12 +15,14 @@ const BARE_EMPTY = [
   />\s*No [a-z][^<>{}'"`]*\b(yet|found)\.?\s*</,
   /^\s+No [a-z][^<>{}'"`=:]*\b(yet|found)\.?\s*$/,
 ];
-// A canvas element's drawn face keeps its own look ("What is not an empty state").
+// A canvas element's drawn face and a thumbnail's placeholder keep their own look ("What is not an empty state").
 const DRAWN_FACES = [
   'components/canvas/entity/EntityView.tsx',
   'components/canvas/collab/estimate/EstimateEmpty.tsx',
   'components/canvas/collab/temperature/MoodMeter.tsx',
   'components/plan/widgets/BoardWidgetView.tsx',
+  // A document thumbnail's placeholder stands in for its picture.
+  'components/panels/ThumbnailPlaceholder.tsx',
 ];
 
 function* sources(dir: string): Generator<string> {
