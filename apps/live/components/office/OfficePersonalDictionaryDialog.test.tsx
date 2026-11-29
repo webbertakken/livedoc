@@ -5,8 +5,8 @@ import {
   NO_WORDS,
   PERSONAL_WORD_INVALID,
   PERSONAL_WORD_PRESENT,
-  TextDocumentPersonalDictionaryDialog,
-} from './TextDocumentPersonalDictionaryDialog';
+  OfficePersonalDictionaryDialog,
+} from '@/components/office/OfficePersonalDictionaryDialog';
 import { DICTIONARY_FULL } from '@/lib/spelling/personal-dictionary';
 
 // docs/specs/034-text-documents/tools.md "Spelling and grammar": the Personal dictionary dialog.
@@ -17,10 +17,10 @@ const type = (text: string) =>
     fireEvent.change(field(), { target: { value: text } });
   });
 
-describe('TextDocumentPersonalDictionaryDialog', () => {
+describe('OfficePersonalDictionaryDialog', () => {
   it('lists the words in alphabetical order, whatever their case', () => {
     render(
-      <TextDocumentPersonalDictionaryDialog
+      <OfficePersonalDictionaryDialog
         words={['zebra', 'Livedoc', 'apple']}
         onAdd={vi.fn()}
         onRemove={vi.fn()}
@@ -36,7 +36,7 @@ describe('TextDocumentPersonalDictionaryDialog', () => {
 
   it('says so with no words', () => {
     render(
-      <TextDocumentPersonalDictionaryDialog
+      <OfficePersonalDictionaryDialog
         words={[]}
         onAdd={vi.fn()}
         onRemove={vi.fn()}
@@ -49,7 +49,7 @@ describe('TextDocumentPersonalDictionaryDialog', () => {
   it('adds the word typed, with Add or Enter, and empties the field', () => {
     const onAdd = vi.fn(() => null);
     render(
-      <TextDocumentPersonalDictionaryDialog
+      <OfficePersonalDictionaryDialog
         words={[]}
         onAdd={onAdd}
         onRemove={vi.fn()}
@@ -76,7 +76,7 @@ describe('TextDocumentPersonalDictionaryDialog', () => {
     ['full', DICTIONARY_FULL],
   ] as const)('says why a word is refused: %s', (refusal, copy) => {
     render(
-      <TextDocumentPersonalDictionaryDialog
+      <OfficePersonalDictionaryDialog
         words={[]}
         onAdd={() => refusal}
         onRemove={vi.fn()}
@@ -96,7 +96,7 @@ describe('TextDocumentPersonalDictionaryDialog', () => {
   it('removes a word', () => {
     const onRemove = vi.fn();
     render(
-      <TextDocumentPersonalDictionaryDialog
+      <OfficePersonalDictionaryDialog
         words={['apple']}
         onAdd={vi.fn()}
         onRemove={onRemove}

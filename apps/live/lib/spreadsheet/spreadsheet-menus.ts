@@ -484,8 +484,9 @@ const TOOLS_MENU = menu('tools', 'Tools', [
   item('create-a-new-form', 'Create a New Form', 'edit'),
   SEPARATOR,
   submenu('spelling', 'Spelling', [
-    item('spell-check', 'Spell Check', 'edit'),
-    item('personal-dictionary', 'Personal Dictionary', 'edit'),
+    built('spell-check', 'Spell Check', 'edit'),
+    // Each person's own words, whatever their role (settings.md "Spelling").
+    built('personal-dictionary', 'Personal Dictionary', 'view'),
   ]),
   // Formula Suggestions and Formula Corrections are left out (settings.md "Suggestion controls", D573).
   submenu('suggestion-controls', 'Suggestion Controls', [

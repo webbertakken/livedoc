@@ -214,6 +214,8 @@ describe('spreadsheetMenus', () => {
       'named-ranges',
       'named-functions',
       'column-stats',
+      // Tools › Spelling › Personal Dictionary: each person's own words (settings.md "Spelling").
+      'personal-dictionary',
       // Tools › Suggestion Controls: each person's own switches (settings.md "Suggestion controls").
       'enable-autocomplete',
       'enable-named-function-suggestions',

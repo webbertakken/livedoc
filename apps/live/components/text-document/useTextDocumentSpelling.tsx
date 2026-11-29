@@ -43,12 +43,12 @@ import {
 } from './useTextDocumentSpellingSource';
 
 // Drawn only when asked for: loaded on first use (performance.md "Loaded on first use").
-const TextDocumentSpellingCard = lazyPart('TextDocumentSpellingCard', () =>
-  import('./TextDocumentSpellingCard').then((m) => m.TextDocumentSpellingCard),
+const OfficeSpellingCard = lazyPart('OfficeSpellingCard', () =>
+  import('@/components/office/OfficeSpellingCard').then((m) => m.OfficeSpellingCard),
 );
-const TextDocumentPersonalDictionaryDialog = lazyPart('TextDocumentPersonalDictionaryDialog', () =>
-  import('./TextDocumentPersonalDictionaryDialog').then(
-    (m) => m.TextDocumentPersonalDictionaryDialog,
+const OfficePersonalDictionaryDialog = lazyPart('OfficePersonalDictionaryDialog', () =>
+  import('@/components/office/OfficePersonalDictionaryDialog').then(
+    (m) => m.OfficePersonalDictionaryDialog,
   ),
 );
 
@@ -296,7 +296,7 @@ export function useTextDocumentSpelling({
   };
   const cardShown =
     card && view && textWrites ? (
-      <TextDocumentSpellingCard
+      <OfficeSpellingCard
         current={
           card.misspelling ? { word: card.misspelling.word, suggestions: card.suggestions } : null
         }
@@ -323,7 +323,7 @@ export function useTextDocumentSpelling({
     ) : null;
 
   const dialog = dialogOpen ? (
-    <TextDocumentPersonalDictionaryDialog
+    <OfficePersonalDictionaryDialog
       words={personalWords.words}
       onAdd={(word) => addWord(word, active)}
       onRemove={(word) =>
