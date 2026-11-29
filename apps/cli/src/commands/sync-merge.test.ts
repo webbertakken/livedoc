@@ -78,11 +78,18 @@ describe('sync merging a text document file', () => {
 
   it('says each stretch both changed, its note on LiveDoc’s paragraph', async () => {
     const { io, host } = await diverged();
-    host.mergeAnswer = { conflicts: [2], unapplied: [] };
+    host.mergeAnswer = {
+      conflicts: [
+        { paragraph: 2, kind: 'text' },
+        { paragraph: 3, kind: 'formatting' },
+      ],
+      unapplied: [],
+    };
     const merged = await sync(io);
-    expect(merged.out.slice(0, 2)).toEqual([
+    expect(merged.out.slice(0, 3)).toEqual([
       `~ ${P}  "Launch plan" · merged from the file · rev 1→3`,
       `? ${P}: ¶2 changed here and in LiveDoc; LiveDoc's text kept, the file's noted on it`,
+      `? ${P}: ¶3 formatted here and in LiveDoc; LiveDoc's formatting kept, the file's noted on it`,
     ]);
     expect(merged.code).toBe(EXIT.done);
   });
@@ -90,7 +97,7 @@ describe('sync merging a text document file', () => {
   it('keeps the file and its record when changes were not applied, listing each under it', async () => {
     const { io, host } = await diverged();
     host.mergeAnswer = {
-      conflicts: [1],
+      conflicts: [{ paragraph: 1, kind: 'text' }],
       unapplied: [{ kind: 'formatting', paragraph: 4 }, { kind: 'a comment' }],
     };
     const kept = await sync(io);

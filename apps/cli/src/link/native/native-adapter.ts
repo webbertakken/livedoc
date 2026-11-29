@@ -42,9 +42,12 @@ export type MergeInput = {
 /** A change of the file a merge does not apply, by kind, with the file's paragraph where it has one. */
 export type UnappliedItem = { kind: string; paragraph?: number };
 
+/** A stretch both changed differently: LiveDoc's paragraph holding its note, and whether its text or formatting. */
+export type MergeConflict = { paragraph: number; kind: 'text' | 'formatting' };
+
 /** Merged (each conflict by LiveDoc's paragraph, each change not applied); or the api's refusal in its words. */
 export type Merged =
-  | { ok: true; conflicts: number[]; unapplied: UnappliedItem[]; baseless: boolean }
+  | { ok: true; conflicts: MergeConflict[]; unapplied: UnappliedItem[]; baseless: boolean }
   | { ok: false; status: number; message: string };
 
 /** The document made, or the api's refusal in its words (nothing made). */

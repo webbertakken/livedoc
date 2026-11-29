@@ -95,8 +95,10 @@ function nativeMergeLine(
   const head = `~ ${lc.pathOf(action.path)}  ${quoted(action.name)}`;
   if (lc.dryRun || !action.merged) return `${head} · would be merged from the file`;
   const { conflicts, unapplied, written } = action.merged;
-  const noted = conflicts.map(
-    (n) => `? ${p}: ¶${n} changed here and in LiveDoc; LiveDoc's text kept, the file's noted on it`,
+  const noted = conflicts.map(({ paragraph: n, kind }) =>
+    kind === 'text'
+      ? `? ${p}: ¶${n} changed here and in LiveDoc; LiveDoc's text kept, the file's noted on it`
+      : `? ${p}: ¶${n} formatted here and in LiveDoc; LiveDoc's formatting kept, the file's noted on it`,
   );
   if (written) {
     const moved = action.from === action.path ? [] : [`from ${p}`];

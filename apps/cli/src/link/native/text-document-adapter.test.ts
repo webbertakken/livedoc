@@ -195,7 +195,7 @@ describe('the text document adapter', () => {
   it('merges a changed file by its text, from its base, and reads the answers', async () => {
     const bodies: Record<string, unknown>[] = [];
     const merge = {
-      conflicts: [{ paragraph: 2 }],
+      conflicts: [{ paragraph: 2, kind: 'formatting' }],
       unapplied: [{ kind: 'a table', paragraph: 3 }],
       baseless: false,
     };
@@ -211,7 +211,7 @@ describe('the text document adapter', () => {
     };
     expect(await TEXT_DOCUMENT_ADAPTER.merge(merged.ctx, ref, input)).toEqual({
       ok: true,
-      conflicts: [2],
+      conflicts: [{ paragraph: 2, kind: 'formatting' }],
       unapplied: [{ kind: 'a table', paragraph: 3 }],
       baseless: false,
     });

@@ -66,7 +66,7 @@ export async function submitFileMerge(
       results: [...merged.results],
       text: merged.results.join('\n'),
       merge: {
-        conflicts: merged.conflicts.map((c) => ({ paragraph: c.paragraph })),
+        conflicts: merged.conflicts.map((c) => ({ paragraph: c.paragraph, kind: c.kind })),
         unapplied: merged.unapplied.map((u) => ({ ...u })),
         baseless,
       },
@@ -79,6 +79,7 @@ export async function submitFileMerge(
     type: file.fileType,
     bytes: body.file.byteLength,
     conflicts: merged.conflicts.length,
+    formatting: merged.conflicts.filter((c) => c.kind === 'formatting').length,
     unapplied: merged.unapplied.length,
     baseless,
   };

@@ -264,14 +264,15 @@ LiveDoc moved since the record.
     changed is taken, one LiveDoc changed stands, the same change on both is taken once. Text and paragraphs the file
     added carry the file's formatting whole.
   - **Styles and lists** come with the formatting that uses them. A style is the same style on both sides by its
-    name; one the file's paragraphs use that LiveDoc lacks is added. A style the file changed (the formatting it
-    gives, its parent, its next style) is taken when LiveDoc left it as the base had it; the document's default
-    formatting merges as a style does. A list the file's paragraph joins is the LiveDoc list its neighbours in the
+    name; one the file's paragraphs use that LiveDoc lacks is added. A style the file's paragraphs use that the file
+    changed (the formatting it gives, with its parents and the document's defaults) is taken when LiveDoc left it as
+    the base had it, written so it gives in LiveDoc what it gives in the file. The document's defaults are never
+    taken on their own, as an office app moves formatting between them and its styles: a change of them is a change
+    of each style it reaches. A list the file's paragraph joins is the LiveDoc list its neighbours in the
     file share with LiveDoc; one LiveDoc holds nothing of is added as the file draws it.
   - A property both sides changed differently keeps LiveDoc's; the file's is a lost local value, noted on the
     paragraph as "Not applied from <path>: its formatting" (a style's: on the first paragraph using it, "Not applied
-    from <path>: the formatting of the style <name>"; the defaults': on the first paragraph, "Not applied from <path>:
-    the default formatting"), and reported:
+    from <path>: the formatting of the style <name>"), and reported:
     `? <path>: ¶<n> formatted here and in LiveDoc; LiveDoc's formatting kept, the file's noted on it`. Formatting
     the file gave a paragraph LiveDoc removed is one of the file's other changes (below).
   - A stretch both sides changed differently keeps LiveDoc's text; the file's is a
