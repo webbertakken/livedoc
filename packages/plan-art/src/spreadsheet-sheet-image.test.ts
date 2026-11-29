@@ -3,6 +3,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   applySheetWrite,
+  cellKey,
   emptySheet,
   NOBODY,
   Workbook,
@@ -205,6 +206,45 @@ describe('spreadsheetSheetImage', () => {
     });
     expect(card!.label ?? '').toBe('');
     expect(drawn!.id).toBe('c1');
+  });
+
+  // review.md "Version history" (D553): each changed cell tinted in its writer's colour and outlined in it.
+  it('tints and outlines each changed cell in its writer’s colour, leaving out one off the sheet', () => {
+    const wb = bookWith(data);
+    const changes = new Map([
+      [cellKey(rows[1]!, cols[1]!), '#e11d48'],
+      [cellKey('gone', cols[0]!), '#2563eb'],
+    ]);
+    const image = spreadsheetSheetImage(wb, 'sheetA', tab, { changes })!;
+    const marks = image.tab.elements.filter((e) => e.id.startsWith('change-')) as ShapeElement[];
+    expect(marks.map((m) => m.id)).toEqual([
+      `change-tint-${rows[1]}-${cols[1]}`,
+      `change-line-${rows[1]}-${cols[1]}`,
+    ]);
+    const [tint, line] = marks as [ShapeElement, ShapeElement];
+    // B2: one column and one row past the Sheet's corner, its own size.
+    const { colWidths, rowHeights } = image.sheets.get('sheetA')!;
+    expect(tint).toMatchObject({
+      x: 46 + colWidths[0]!,
+      y: 40 + 22 + rowHeights[0]!,
+      width: colWidths[1],
+      height: rowHeights[1],
+      fillColor: '#e11d48',
+    });
+    expect(tint.opacity).toBeLessThan(0.5);
+    expect(line).toMatchObject({
+      x: tint.x,
+      y: tint.y,
+      width: tint.width,
+      height: tint.height,
+      strokeColor: '#e11d48',
+      fillColor: 'transparent',
+    });
+    expect(
+      spreadsheetSheetImage(wb, 'sheetA', tab)!.tab.elements.some((e) =>
+        e.id.startsWith('change-'),
+      ),
+    ).toBe(false);
   });
 
   it('draws a range from its top-left, leaving out charts before or past it', () => {
