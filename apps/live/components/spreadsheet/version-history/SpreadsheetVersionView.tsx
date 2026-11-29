@@ -16,6 +16,8 @@ import { sheetPicture, sheetPictureSrc, type SheetPictureMark } from '../sheet-p
 
 /** What a sheet deleted for good says (default copy, D552). */
 export const VERSION_SHEET_GONE = 'This sheet was deleted for good and can’t be shown';
+/** What a sheet tab holding a change adds to its name, after its dot (default copy, D553). */
+export const VERSION_SHEET_CHANGED = ', changed';
 /** Said when the keys find no change drawn (default copy, D553). */
 export const NO_CHANGES_SHOWN = 'No changes shown';
 /** Said as the keys go to a change: "Change 2 of 5, B4" (default copy, D553). */
@@ -91,7 +93,7 @@ export function SpreadsheetVersionView({
     <div className="flex h-full min-h-0 flex-col" data-spreadsheet-version>
       <div className="min-h-0 flex-1">
         {shownId && !sheet ? (
-          <p className="p-6 text-sm text-slate-600 dark:text-slate-300">{VERSION_SHEET_GONE}</p>
+          <p className="p-6 text-body text-slate-600 dark:text-slate-300">{VERSION_SHEET_GONE}</p>
         ) : src ? (
           <PictureRegion
             src={src}
@@ -114,7 +116,7 @@ export function SpreadsheetVersionView({
               role="tab"
               aria-selected={t.id === shownId}
               onClick={() => setShown(t.id)}
-              className={`flex items-center gap-1.5 rounded px-3 py-1 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 ${
+              className={`flex items-center gap-2 rounded-control px-3 py-1 text-body focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 ${
                 t.id === shownId
                   ? 'bg-brand-50 font-medium text-brand-800 dark:bg-brand-900/40 dark:text-brand-100'
                   : 'text-slate-700 hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-800'
@@ -122,10 +124,13 @@ export function SpreadsheetVersionView({
             >
               {t.title}
               {changed ? (
-                <span
-                  aria-label="changed"
-                  className="inline-block h-1.5 w-1.5 rounded-full bg-brand-600 dark:bg-brand-300"
-                />
+                <>
+                  <span
+                    aria-hidden
+                    className="inline-block h-1.5 w-1.5 rounded-full bg-brand-600 dark:bg-brand-300"
+                  />
+                  <span className="sr-only">{VERSION_SHEET_CHANGED}</span>
+                </>
               ) : null}
             </button>
           );
@@ -169,7 +174,7 @@ function PictureRegion({
           <div
             data-change-ring
             aria-hidden
-            className="pointer-events-none absolute rounded-sm ring-2 ring-brand-600 ring-offset-2 dark:ring-brand-300"
+            className="pointer-events-none absolute rounded-control ring-2 ring-brand-600 ring-offset-2 dark:ring-brand-300"
             style={{ left: ring.x, top: ring.y, width: ring.width, height: ring.height }}
           />
         ) : null}

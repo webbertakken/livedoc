@@ -89,7 +89,7 @@ test('names a version, shows its changes, restores it and undoes the restore', a
   const picture = mode.getByRole('region', { name: 'Sheet1 · version' });
   await expect(picture).toBeVisible();
   await expect(mode.getByRole('tab', { name: /^Sheet1/ })).toHaveAttribute('aria-selected', 'true');
-  await expect(mode.getByRole('tab', { name: /^Sheet1/ }).getByLabel('changed')).toBeVisible();
+  await expect(mode.getByRole('tab', { name: 'Sheet1, changed' })).toBeVisible();
 
   // ⌘⌥ N then R: the changes in rows then columns, ringed and said; ⌘⌥ P then R back.
   await chord(page, ['KeyN', 'KeyR']);
@@ -104,7 +104,7 @@ test('names a version, shows its changes, restores it and undoes the restore', a
   // Show changes off: nothing tinted, nothing to step to.
   await mode.getByRole('checkbox', { name: 'Show changes' }).click();
   await expect(mode.locator('[data-change-ring]')).toHaveCount(0);
-  await expect(mode.getByRole('tab', { name: /^Sheet1/ }).getByLabel('changed')).toHaveCount(0);
+  await expect(mode.getByRole('tab', { name: 'Sheet1, changed' })).toHaveCount(0);
   await chord(page, ['KeyN', 'KeyR']);
   await expect(mode.getByRole('status')).toHaveText('No changes shown');
 

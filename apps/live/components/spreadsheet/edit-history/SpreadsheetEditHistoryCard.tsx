@@ -124,7 +124,7 @@ export function SpreadsheetEditHistoryCard({
                 aria-label={EDIT_HISTORY_COPY.older}
                 disabled={index >= steps.length - 1}
                 onClick={() => press(1)}
-                className="rounded px-1.5 py-0.5 hover:bg-(--office-hover) disabled:opacity-40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-(--office-focus)"
+                className="rounded-control px-1 py-0.5 hover:bg-(--office-hover) disabled:opacity-40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-(--office-focus)"
               >
                 ◀
               </button>
@@ -133,7 +133,7 @@ export function SpreadsheetEditHistoryCard({
                 aria-label={EDIT_HISTORY_COPY.newer}
                 disabled={index === 0}
                 onClick={() => press(-1)}
-                className="rounded px-1.5 py-0.5 hover:bg-(--office-hover) disabled:opacity-40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-(--office-focus)"
+                className="rounded-control px-1 py-0.5 hover:bg-(--office-hover) disabled:opacity-40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-(--office-focus)"
               >
                 ▶
               </button>

@@ -213,7 +213,8 @@ Up to 1,000 threads a sheet and 500 comments a thread, as cell threads today; a 
 
 `Spreadsheet · Changed · Note`; `Comment · Added · Spreadsheet`, `Comment · Resolved · Spreadsheet`,
 `Comment · Added · SpreadsheetReaction`, `UI · Opened · SpreadsheetPanelComments` and the mentions' and actions' own
-events, as a text document's; versions use the shell's events.
+events, as a text document's; `Spreadsheet · Opened · VersionHistory` and `EditHistory`, and
+`Spreadsheet · Changed · VersionNamed` and `VersionRestored`.
 
 ## Defaults
 

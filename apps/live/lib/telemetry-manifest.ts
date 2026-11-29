@@ -214,6 +214,7 @@ export const EMITTED_EVENT_PAIRS: readonly string[] = [
   'Spreadsheet·Created',
   'Spreadsheet·Exported',
   'Spreadsheet·Imported',
+  'Spreadsheet·Opened',
   'Spreadsheet·Toggled',
   'Spreadsheet·Unlocked',
   'Tab·Aligned',

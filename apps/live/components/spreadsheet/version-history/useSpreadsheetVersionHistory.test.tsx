@@ -164,8 +164,7 @@ describe('useSpreadsheetVersionHistory', () => {
     render(<Harness />);
     await open();
     fireEvent.click(screen.getByRole('option', { name: /Agreed/ }));
-    const costs = await screen.findByRole('tab', { name: /Costs/ });
-    expect(costs.querySelector('[aria-label="changed"]')).toBeTruthy();
+    expect(await screen.findByRole('tab', { name: 'Costs, changed' })).toBeTruthy();
     const img = screen.getByRole<HTMLImageElement>('img', { name: 'Costs · version' });
     const svg = decodeURIComponent(img.src.slice(img.src.indexOf(',') + 1));
     // The cell as it was, and its change in its writer's colour.
