@@ -12,11 +12,9 @@ import { useEditorContext } from '@/app/document/[id]/EditorContext';
 import { useEditorLines } from '@/components/chrome/lines/editor-lines-context';
 import { useIsOfflineDocument } from '@/hooks/persistence/useIsOfflineDocument';
 import { commenterOf } from '@/lib/office/review/office-commenter';
+import { SURFACE_CODE } from '@/lib/surface-code';
 
-const TextDocumentSurface = dynamic(
-  () => import('./TextDocumentSurface').then((m) => m.TextDocumentSurface),
-  { ssr: false },
-);
+const TextDocumentSurface = dynamic(SURFACE_CODE['text-document'], { ssr: false });
 
 export function TextDocumentHost({ tab, readOnly = false }: { tab: Tab; readOnly?: boolean }) {
   const ctx = useEditorContext();

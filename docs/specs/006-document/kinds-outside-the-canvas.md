@@ -20,6 +20,13 @@ How the editor, the tab strip, split view and the Explorer host a tab kind that 
   tab's surface before its body loads: the room keeps it in the tab row's `kind` column, written from the body by
   the row's own triggers on every write, so no writer can leave it behind.
 - A surface is loaded on demand (its own chunk), so a canvas document's first load carries none of it.
+- Its code is asked for **at the open** too, when the tab opened first has a surface: as soon as the open read names
+  the tab, alongside the editor's own code, as a canvas tab's asks for the canvas's code
+  ([Web performance](../016-platform/web-performance.md) "At the open"). Both ask through one loader per surface
+  (`apps/live/lib/surface-code.ts`), so the chunk asked early is the one the surface mounts. Before, a surface's code
+  was first asked once the editor had hydrated: on a slow device (4x CPU, 4 Mbit/s, 100 ms) a text document then
+  opened about a second after a canvas document did.
+- Logs: `[surface-code] load surface=<surface> reason=open`.
 - While a surface tab is selected, the canvas and its chrome are **not mounted**.
 
 ## The canvas's code
@@ -212,6 +219,7 @@ with the text document):
 ## Tests
 
 - `surfaceOf` names each kind's surface, and none for a canvas tab or a Plan Sheet.
+- The open path asks for the opened tab's surface code when it has one, and for the canvas's code when it has none.
 - The canvas's code is reachable from the document route only through its loader (a static import check), and the
   loader asks for it never for a document whose tabs all have a surface.
 - Switching between a canvas tab and a surface tab restores each one's view.

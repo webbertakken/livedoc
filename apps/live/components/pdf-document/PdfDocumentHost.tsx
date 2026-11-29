@@ -11,11 +11,9 @@ import type { Tab } from '@livedoc/document';
 import { useEditorContext } from '@/app/document/[id]/EditorContext';
 import { useEditorLines } from '@/components/chrome/lines/editor-lines-context';
 import { useIsOfflineDocument } from '@/hooks/persistence/useIsOfflineDocument';
+import { SURFACE_CODE } from '@/lib/surface-code';
 
-const PdfDocumentSurface = dynamic(
-  () => import('./PdfDocumentSurface').then((m) => m.PdfDocumentSurface),
-  { ssr: false },
-);
+const PdfDocumentSurface = dynamic(SURFACE_CODE.pdf, { ssr: false });
 
 export function PdfDocumentHost({ tab, readOnly = false }: { tab: Tab; readOnly?: boolean }) {
   const ctx = useEditorContext();

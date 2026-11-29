@@ -279,7 +279,8 @@ How a family is reached and when it loads:
   behaviours or model parts only through the registry, never through a static import. The registry answers a family that is not loaded yet with a named error, so
   a missed path fails a test rather than drawing a wrong board.
 - **At the open.** The open read carries the opened tab ("The open is one read"), so the early reads ask for the
-  families it needs (its elements' and its articles') as soon as it arrives, alongside the editor's own code. The
+  families it needs (its elements' and its articles') as soon as it arrives, alongside the editor's own code, and the
+  code that draws the tab: the canvas's, or its surface's ([Kinds outside the canvas](../006-document/kinds-outside-the-canvas.md) "The surface"). The
   board's first paint waits for them: a board draws every element with its own face in its first frame, never a
   placeholder that a face later replaces. It waits for them to settle, loaded or failed, with no time limit of its
   own: a chunk fetch ends by itself (default).
