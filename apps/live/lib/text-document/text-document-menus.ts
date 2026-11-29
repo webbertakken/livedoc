@@ -59,7 +59,7 @@ export const IMAGE_ENTRIES: readonly OfficeEntry[] = [
   item('image-upload', 'Upload from computer', 'edit', BUILT),
   item('image-search', 'Search the web', 'edit', { keywords: ['openverse', 'picture'], ...BUILT }),
   item('image-gallery', 'LiveDoc gallery', 'edit', BUILT),
-  item('image-by-url', 'By URL', 'edit'),
+  item('image-by-url', 'By URL', 'edit', BUILT),
 ];
 
 // Insert > Building blocks in Google's order: the two of writing, a line, the four trackers, a line, Code blocks by

@@ -202,8 +202,22 @@ translate (w/2 h/2)` on the frame, θ the counter-clockwise radians; OOXML `rot`
 
 - **Insert > Image**, in Google's order: **Upload from computer** opens the computer's file chooser, as Google's does;
   **Search the web** and **LiveDoc gallery** open the shared image picker on its Search or Gallery tab (its Upload tab
-  there too). By URL and Camera wait for their rulings (fetching a URL needs the api's own fetcher); Drive and Photos
-  are Google's own and left out. The toolbar's Insert image opens the same list.
+  there too); **By URL** opens its dialog (below). Camera waits for its ruling; Drive and Photos are Google's own and
+  left out. The toolbar's Insert image opens the same list.
+- **By URL**, as Google's: a dialog "Insert image" with a field "Image URL" ("Paste URL of image…"), and Insert and
+  Cancel. Insert (or Enter) asks the api for the picture
+  ([A picture by its address](../009-elements/images.md#a-picture-by-its-address)), saying "Getting the picture…" while
+  it waits; the picture comes back as a file, the dialog closes, and it is uploaded into the person's gallery and placed
+  as Upload from computer places one, suggested while suggesting; what the gallery refuses (`gallery_full`) is said
+  in the note under the toolbar, as for an upload. A refusal of the address leaves the dialog open with one line under
+  the field, the field marked invalid until the address changes (default): "Use an https address of a picture."
+  (`url_refused`), "That address can't be reached." (`host_refused`, `too_many_redirects`, `fetch_failed`, or no
+  answer), "That address took too long to answer." (`timeout`), "That address isn't a PNG, JPEG, GIF or WebP
+  picture." (`not_an_image`), "That picture is larger than 10 MB." (`file_too_large`), "Too many pictures by
+  address: try again in a minute." (`rate_limited`). The item is absent where the deployment does not fetch by
+  address (`IMAGES_BY_URL`, off unless set, as a spreadsheet's imports) and dimmed without picture storage, as Search
+  the web is. Roles: an Editor and a Participant (who suggests the picture); never a Viewer. Telemetry:
+  `Element · Added · TextDocumentImageByUrl`.
 - The picture chosen is placed in line at the caret, replacing a selection, and left selected, as Google leaves it;
   one insert is one undo step.
 - **Its size** is its pixels at 96 an inch, scaled down to fit the text width and the page's text height, keeping its

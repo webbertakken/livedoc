@@ -101,6 +101,11 @@ export type Env = {
   SHEET_IMPORT_RATE_LIMITER?: { limit: (input: { key: string }) => Promise<{ success: boolean }> };
   // "on" lets a spreadsheet's imports fetch from the web (imports.md); anything else, a refusal. Hosted profile only.
   SHEET_IMPORTS?: string;
+  // "on" lets Insert > Image > By URL fetch a picture from the web (docs/specs/009-elements/images.md "A picture by its
+  // address"); anything else, `404 not_enabled`. Hosted profile only.
+  IMAGES_BY_URL?: string;
+  // Per-owner limiter for GET /api/images/by-url (D666). Optional: absent (self-host) → "allow".
+  IMAGE_URL_RATE_LIMITER?: { limit: (input: { key: string }) => Promise<{ success: boolean }> };
   // Per-owner limiter for POST /api/drive/token (docs/specs/022-drive-mirror/drive-mirror.md,
   // "Tokens"): each call reaches Google's token endpoint, so it gets a far
   // tighter bound than the general write limiter. Keyed on the account id.

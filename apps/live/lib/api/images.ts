@@ -183,3 +183,70 @@ async function fetchImage(
   await reportServerError(res, 'read image');
   return res.ok ? res : null;
 }
+
+/** Why a picture by its address did not come (docs/specs/009-elements/images.md "A picture by its address"). */
+export type ImageByUrlRefusal =
+  | 'url_refused'
+  | 'host_refused'
+  | 'too_many_redirects'
+  | 'timeout'
+  | 'fetch_failed'
+  | 'file_too_large'
+  | 'not_an_image'
+  | 'rate_limited'
+  | 'images_unavailable'
+  | 'not_enabled'
+  // The api did not answer, or answered what no refusal names.
+  | 'unreachable';
+
+const IMAGE_BY_URL_REFUSALS: ReadonlySet<string> = new Set<ImageByUrlRefusal>([
+  'url_refused',
+  'host_refused',
+  'too_many_redirects',
+  'timeout',
+  'fetch_failed',
+  'file_too_large',
+  'not_an_image',
+  'rate_limited',
+  'images_unavailable',
+  'not_enabled',
+]);
+
+/** A picture by its address: a file of its bytes and the type they show, named by its address; or why not. */
+export type ImageByUrl = { ok: true; file: File } | { ok: false; reason: ImageByUrlRefusal };
+
+/** The picture name the api answers, percent-encoded as a header must be; `image` when it does not decode. */
+function pictureNameOf(header: string | null): string {
+  if (!header) return 'image';
+  try {
+    return decodeURIComponent(header) || 'image';
+  } catch {
+    return header;
+  }
+}
+
+/** Asks the api for the picture at `address`, to upload into the gallery as a file is. */
+export async function apiImageByUrl(ownerId: string, address: string): Promise<ImageByUrl> {
+  let res: Response;
+  try {
+    res = await apiFetch(
+      `${API_BASE}/images/by-url?${new URLSearchParams({ url: address }).toString()}`,
+      { headers: await apiHeaders(ownerId) },
+    );
+  } catch {
+    return { ok: false, reason: 'unreachable' };
+  }
+  // A 5xx reported (a picture's server too slow counts too, so a run of them shows); a 4xx is a refusal, said.
+  await reportServerError(res, 'image by url');
+  if (res.ok) {
+    const type = res.headers.get('content-type') ?? '';
+    const name = pictureNameOf(res.headers.get('X-Image-Original-Name'));
+    return { ok: true, file: new File([await res.arrayBuffer()], name, { type }) };
+  }
+  const body = (await res.json().catch(() => null)) as { error?: unknown } | null;
+  const error = typeof body?.error === 'string' ? body.error : '';
+  return {
+    ok: false,
+    reason: IMAGE_BY_URL_REFUSALS.has(error) ? (error as ImageByUrlRefusal) : 'unreachable',
+  };
+}

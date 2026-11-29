@@ -68,7 +68,8 @@ export type PublicPage =
   { ok: true; text: string; type: string; url: string } | { ok: false; reason: string };
 /** What fetching a public address gives as it came: its bytes, the type its server names, its final address. */
 export type PublicBytes =
-  { ok: true; bytes: Uint8Array; type: string; url: string } | { ok: false; reason: string };
+  | { ok: true; bytes: Uint8Array; type: string; url: string; hops: number }
+  | { ok: false; reason: string };
 
 export type PublicFetchOptions = {
   // The fetch to reach the web with (tests stub it); the Worker's own by default.
@@ -78,6 +79,8 @@ export type PublicFetchOptions = {
   maxRedirects: number;
   userAgent: string;
   accept: string;
+  // https only, and no user name or password in an address, on every hop (images.md "A picture by its address").
+  httpsOnly?: boolean;
 };
 
 // Where a host name is resolved before it is fetched: DNS over HTTPS, JSON form.
@@ -102,13 +105,12 @@ export async function resolvesPublic(host: string, fetcher: typeof fetch): Promi
   return answers.length > 0 && answers.every((ip) => !isBlockedHost(ip));
 }
 
-// An address fit to fetch: http or https, its own port, a public host.
-function fetchable(url: URL): boolean {
-  return (
-    (url.protocol === 'http:' || url.protocol === 'https:') &&
-    url.port === '' &&
-    !isBlockedHost(url.hostname)
-  );
+// An address fit to fetch: http or https (https alone, with no credentials, when asked), its own port, a public host.
+function fetchable(url: URL, httpsOnly: boolean): boolean {
+  const scheme = httpsOnly
+    ? url.protocol === 'https:' && url.username === '' && url.password === ''
+    : url.protocol === 'http:' || url.protocol === 'https:';
+  return scheme && url.port === '' && !isBlockedHost(url.hostname);
 }
 
 async function readCapped(res: Response, maxBytes: number): Promise<Uint8Array | null> {
@@ -166,7 +168,7 @@ export async function fetchPublicBytes(
   try {
     let url = new URL(raw);
     for (let hop = 0; ; hop++) {
-      if (!fetchable(url)) return { ok: false, reason: 'address_refused' };
+      if (!fetchable(url, opts.httpsOnly === true)) return { ok: false, reason: 'address_refused' };
       if (!(await resolvesPublic(url.hostname, fetcher)))
         return { ok: false, reason: 'host_refused' };
       const res = await fetcher(url.href, {
@@ -185,7 +187,7 @@ export async function fetchPublicBytes(
       const type = res.headers.get('content-type') ?? '';
       const bytes = await readCapped(res, opts.maxBytes);
       if (!bytes) return { ok: false, reason: 'too_large' };
-      return { ok: true, bytes, type, url: url.href };
+      return { ok: true, bytes, type, url: url.href, hops: hop };
     }
   } catch (e) {
     return {

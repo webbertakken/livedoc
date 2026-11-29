@@ -2121,6 +2121,9 @@ export const COMPONENT_SCHEMAS: ComponentSchemas = {
           "null"
         ]
       },
+      "imagesByUrl": {
+        "type": "boolean"
+      },
       "oauthIssuer": {
         "type": "string"
       },

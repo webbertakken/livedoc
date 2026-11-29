@@ -20,6 +20,7 @@ export const SUGGESTING_PROPOSALS: readonly string[] = [
   'image-upload',
   'image-search',
   'image-gallery',
+  'image-by-url',
   'link',
   'special-characters',
   'emoji',

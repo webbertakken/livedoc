@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 // docs/specs/034-text-documents/objects.md "Inserting": Insert > Image's items and the toolbar's list are an Editor's;
 // a picture file pasted is stored, placed and counted by where it came from; a refusal is said under the toolbar.
+import type { ReactElement } from 'react';
 import { act, renderHook, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { EditorState, TextSelection } from 'prosemirror-state';
@@ -31,7 +32,7 @@ const PNG = new Uint8Array([
 ]);
 const png = () => new File([PNG.slice()], 'p.png', { type: 'image/png' });
 
-function setup(canEdit = true) {
+function setup(canEdit = true, byUrl = false) {
   const doc = schema.node('doc', null, [schema.nodes.paragraph!.create(null, [schema.text('a')])]);
   const view = new EditorView(document.createElement('div'), {
     state: EditorState.create({ doc, selection: TextSelection.create(doc, 2) }),
@@ -45,6 +46,7 @@ function setup(canEdit = true) {
       documentId: 'D',
       canEdit,
       room: { width: 468, height: 648 },
+      byUrl,
     }),
   );
   return { hook, view };
@@ -83,6 +85,41 @@ describe('useTextDocumentPictures', () => {
     for (const item of ['image-search', 'image-gallery'])
       expect(actions[item]).toMatchObject({ disabled: true, hint: IMAGES_UNAVAILABLE_HINT });
     expect(bring.storage).toBe('unavailable');
+  });
+
+  // objects.md "Inserting" (By URL): bound only where the deployment fetches by address; dimmed without storage.
+  it('binds By URL where the deployment fetches by address, dimmed where it stores no images', () => {
+    expect(setup(true, true).hook.result.current.actions['image-by-url']?.disabled).toBeUndefined();
+    expect(setup(false, true).hook.result.current.actions['image-by-url']).toBeUndefined();
+    storage.current = 'unavailable';
+    expect(setup(true, true).hook.result.current.actions['image-by-url']).toMatchObject({
+      disabled: true,
+      hint: IMAGES_UNAVAILABLE_HINT,
+    });
+  });
+
+  it('opens By URL’s dialog, and stores, places and counts the picture it fetched', async () => {
+    addImageFileForDocument.mockResolvedValue({ image: { id: 'img-1' }, deduped: false });
+    const { hook, view } = setup(true, true);
+    expect(hook.result.current.dialog).toBeNull();
+    act(() => hook.result.current.actions['image-by-url']!.run());
+    const dialog = hook.result.current.dialog as ReactElement<{ onFetched: (file: File) => void }>;
+    expect(dialog).not.toBeNull();
+    act(() => dialog.props.onFetched(png()));
+    expect(hook.result.current.dialog).toBeNull();
+    await waitFor(() => expect(track).toHaveBeenCalled());
+    expect(addImageFileForDocument).toHaveBeenCalledWith('me', 'D', expect.any(File));
+    expect(view.state.doc.firstChild!.childCount).toBe(2);
+    expect(track).toHaveBeenCalledWith('Element', 'Added', 'TextDocumentImageByUrl');
+  });
+
+  it('closes By URL’s dialog on Cancel, placing nothing', () => {
+    const { hook } = setup(true, true);
+    act(() => hook.result.current.actions['image-by-url']!.run());
+    const dialog = hook.result.current.dialog as ReactElement<{ onClose: () => void }>;
+    act(() => dialog.props.onClose());
+    expect(hook.result.current.dialog).toBeNull();
+    expect(addImageFileForDocument).not.toHaveBeenCalled();
   });
 
   it('binds nothing, and takes no files, for anyone who may not edit', () => {
