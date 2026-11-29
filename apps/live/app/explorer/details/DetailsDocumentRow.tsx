@@ -5,6 +5,7 @@ import { useCallback, useRef } from 'react';
 import { useRowPreview } from '@livedoc/ui';
 import type { DocumentEntryProps } from '@/app/explorer/explorer-view-props';
 import { DocumentThumbnail } from '@/components/panels/DocumentThumbnail';
+import { documentGlyphOf } from '@/lib/document-glyph';
 import { EllipsisTriggerButton } from '@/components/primitives/EllipsisTriggerButton';
 import { InlineRenameInput } from '@/components/primitives/InlineRenameInput';
 import { ThisBrowserPill } from '@/components/primitives/ThisBrowserPill';
@@ -162,6 +163,7 @@ function DocumentPreview({ doc, ownerId }: { doc: PaneDocument; ownerId: string 
         documentId={doc.id}
         version={doc.savedAt}
         empty={doc.empty}
+        glyph={documentGlyphOf(doc)}
         shareCode={doc.shared?.shareCode}
         offline={isInThisBrowser(doc)}
         className="block h-44 w-full overflow-hidden rounded-control border border-slate-200 bg-slate-50 dark:border-slate-700 dark:bg-slate-900/40"

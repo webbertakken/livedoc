@@ -158,6 +158,39 @@ describe('DocumentThumbnail', () => {
     expect(document.body.textContent).toContain('Nothing drawn yet');
   });
 
+  // docs/specs/029-sheets/spreadsheet.md "In the Explorer": a spreadsheet with no picture shows its grid, never a diagram.
+  describe("a spreadsheet's", () => {
+    const sheetThumb = (empty: boolean) => (
+      <DocumentThumbnail
+        ownerId="me"
+        documentId="d1"
+        version={1}
+        empty={empty}
+        glyph="spreadsheet"
+      />
+    );
+
+    it('blank row shows the grid, captioned, and asks for nothing', () => {
+      render(sheetThumb(true));
+      expect(pending).toHaveLength(0);
+      expect(document.querySelector('[data-thumbnail-glyph="spreadsheet"]')).not.toBeNull();
+      expect(document.querySelector('[data-thumbnail-glyph="diagram"]')).toBeNull();
+      expect(document.body.textContent).toContain('No cells yet');
+    });
+
+    it('row with no picture to show shows the grid', async () => {
+      render(sheetThumb(false));
+      await act(async () => pending[0]!(null));
+      expect(document.querySelector('[data-thumbnail-glyph="spreadsheet"]')).not.toBeNull();
+      expect(document.body.textContent).not.toContain('Nothing drawn yet');
+    });
+  });
+
+  it('shows the diagram sketch for any other document', () => {
+    render(<DocumentThumbnail ownerId="me" documentId="d1" version={1} empty />);
+    expect(document.querySelector('[data-thumbnail-glyph="diagram"]')).not.toBeNull();
+  });
+
   it('paints a remount straight from the cache without refetching', async () => {
     const first = render(thumb(1));
     await act(async () => pending[0]!({ url: 'blob:one', backgroundColor: null }));

@@ -6,6 +6,7 @@
 
 import { DialogCloseButton } from '@livedoc/ui';
 import { DocumentThumbnail } from '@/components/panels/DocumentThumbnail';
+import { documentGlyphOf } from '@/lib/document-glyph';
 import { ownerLabelFor } from '@/app/explorer/document-row-shared';
 import type { PaneDocument } from '@/app/explorer/views';
 import { INSET, MUTED } from './history-styles';
@@ -40,6 +41,7 @@ export function HistoryHeader({
         version={document?.savedAt ?? 0}
         shareCode={document?.shared?.shareCode ?? null}
         empty={document?.empty ?? false}
+        glyph={documentGlyphOf(document ?? {})}
         className={THUMB_BOX}
       />
       <div className="min-w-0 flex-1">

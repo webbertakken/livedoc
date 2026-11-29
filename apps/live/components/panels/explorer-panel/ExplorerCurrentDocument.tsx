@@ -9,6 +9,7 @@ import { useRowMenu } from '@/components/primitives/useRowMenu';
 import { InlineRenameInput } from '@/components/primitives/InlineRenameInput';
 import { DocumentActionsMenu } from '@/app/explorer/document-row-shared';
 import { DocumentThumbnail } from '@/components/panels/DocumentThumbnail';
+import { documentGlyphOf } from '@/lib/document-glyph';
 import { SharedBadge } from '@/components/chrome/SharedBadge';
 import { useDocumentVisibility } from '@/hooks/editor/document-visibility-store';
 import { PencilIcon } from '@/components/primitives/explorer-icons';
@@ -58,6 +59,7 @@ export function ExplorerCurrentDocument({
           documentId={item.id}
           version={item.savedAt}
           empty={item.empty}
+          glyph={documentGlyphOf(item)}
           shareCode={thumbnailShareCode ?? item.shareCode}
           offline={item.ownerId === OFFLINE_OWNER_ID}
         />

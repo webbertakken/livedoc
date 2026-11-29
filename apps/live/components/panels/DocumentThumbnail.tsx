@@ -12,7 +12,9 @@ import {
   subscribeThumbnailEpochs,
   thumbnailEpoch,
 } from '@/lib/thumbnail-cache';
+import type { DocumentGlyph } from '@/lib/document-glyph';
 import { loaderStillMs, ThumbnailLoader } from './ThumbnailLoader';
+import { ThumbnailPlaceholder } from './ThumbnailPlaceholder';
 import { keepThumbnailMotionToItself } from './thumbnail-motion-events';
 
 // A cached SVG snapshot of a document (docs/specs/006-document/document-snapshots.md) so you can recognise it
@@ -54,6 +56,7 @@ export function DocumentThumbnail({
   shareCode,
   offline = false,
   empty = false,
+  glyph = 'diagram',
   className = DEFAULT_BOX,
 }: {
   // Viewer identity for the authenticated fetch. Null while a guest id
@@ -72,6 +75,8 @@ export function DocumentThumbnail({
   // The list says nothing is drawn (docs/specs/006-document/document-snapshots.md): there is no snapshot to
   // ask for, so show the undrawn sketch at once and send no request.
   empty?: boolean;
+  // The kind's sketch shown with no picture (lib/document-glyph.ts): a spreadsheet's grid, else the undrawn diagram.
+  glyph?: DocumentGlyph;
   // Container sizing/appearance. Defaults to the compact row box; a card
   // passes a larger box (e.g. a full-width 16:9 area).
   className?: string;
@@ -247,7 +252,7 @@ export function DocumentThumbnail({
         // The api saying there is no snapshot, which for a document you can
         // open means it has nothing drawn on it yet; the caption says so,
         // because a bare sketch in a big preview box reads as a broken image.
-        <BlankCanvasIllustration />
+        <ThumbnailPlaceholder glyph={glyph} />
       ) : settled ? null : (
         // Idle / loading: the picture is still coming, so the sketch draws
         // itself rather than sitting there looking like an empty diagram.
@@ -286,43 +291,5 @@ function OfflineIllustration() {
       <path d="M16.5 22h12a4.8 4.8 0 0 0 .5-9.55 6.8 6.8 0 0 0-12.7-1.7A4.55 4.55 0 0 0 16.5 22Z" />
       <path d="M11.5 8.5l25 16.5" />
     </svg>
-  );
-}
-
-// Placeholder shown when there's no snapshot: three nodes and two
-// arrows, the smallest thing that still says "diagram". Scales with the
-// box like the offline mark, capped so it stays a modest
-// centred sketch in a card. Inlined so the component carries no
-// cross-folder icon dependency (it's imported from both app/ and
-// components/ surfaces).
-function BlankCanvasIllustration() {
-  return (
-    <span className="flex h-full flex-col items-center justify-center gap-2 p-1">
-      <svg
-        viewBox="0 0 64 40"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="1.6"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        aria-hidden
-        className="h-full max-h-20 w-auto text-slate-300 dark:text-slate-600"
-      >
-        {/* Three nodes and two connectors, dashed: a diagram that hasn't
-            been drawn yet rather than a thumbnail of one that has. The
-            box is plain (no canvas dot grid) so the caption under it
-            stays readable. */}
-        <rect x="4" y="14" width="18" height="12" rx="3" strokeDasharray="3 2.5" />
-        <rect x="42" y="3" width="18" height="12" rx="3" strokeDasharray="3 2.5" />
-        <rect x="42" y="25" width="18" height="12" rx="3" strokeDasharray="3 2.5" />
-        <path d="M22 20c8 0 10-11 18-11M22 20c8 0 10 11 18 11" />
-        <path d="M37 6.5l3 2.5-3 2.5M37 28.5l3 2.5-3 2.5" />
-      </svg>
-      {/* Container-queried: only where the box is wide enough to hold
-          the words without crowding the sketch (a card, not a row). */}
-      <span className="hidden text-supporting text-slate-500 dark:text-slate-400 @min-[140px]:block">
-        Nothing drawn yet
-      </span>
-    </span>
   );
 }

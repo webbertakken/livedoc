@@ -15,7 +15,7 @@ import {
 import { WHAT_HAPPENED_EVENT_TYPES, type WhatHappenedRow } from '../home/what-happened';
 import type { Env } from '../types';
 import { VISIBLE_DOCUMENTS_CTES } from './document-visibility';
-import { firstTabCountSql, isEmptyCount } from './content-summary';
+import { firstTabCountSql, isEmptyCount, spreadsheetSql } from './content-summary';
 import { DAY_MS } from '@livedoc/items';
 
 // Where each document lives and what its thumbnail needs. A shared document's team and folder
@@ -27,7 +27,8 @@ const PLACE_COLUMNS = `
   CASE WHEN v.via = 'shared' THEN NULL ELSE v.folder_id END AS folder_id,
   CASE WHEN v.via = 'shared' THEN NULL ELSE pf.name END AS folder_name,
   po.name AS owner_name, v.saved_at,
-  ${firstTabCountSql('v.id', 'v.scope_tab_id')}`;
+  ${firstTabCountSql('v.id', 'v.scope_tab_id')},
+  ${spreadsheetSql('v.id')}`;
 
 const PLACE_JOINS = `
   LEFT JOIN teams pt ON pt.id = v.team_id
@@ -47,6 +48,7 @@ type PlaceRow = {
   owner_name: string | null;
   saved_at: number;
   first_tab_count: number | null;
+  spreadsheet: 1 | null;
 };
 
 function placeOf(row: PlaceRow): HomeDocument {
@@ -63,6 +65,7 @@ function placeOf(row: PlaceRow): HomeDocument {
     ownerName: row.owner_name,
     savedAt: row.saved_at,
     empty: isEmptyCount(row.first_tab_count),
+    ...(row.spreadsheet ? { spreadsheet: true as const } : {}),
   };
 }
 

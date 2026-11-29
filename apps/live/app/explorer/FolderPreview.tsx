@@ -13,6 +13,7 @@
 import { EmptyStateArt } from '@livedoc/ui';
 import { FolderSolidIcon } from '@/components/primitives/explorer-icons';
 import { DocumentThumbnail } from '@/components/panels/DocumentThumbnail';
+import { documentGlyphOf } from '@/lib/document-glyph';
 import { OFFLINE_OWNER_ID } from '@/lib/offline/offline-store';
 import { folderPreviewTiles, type FolderPreviewContents } from './folder-preview-tiles';
 
@@ -52,6 +53,7 @@ export function FolderPreview({
               documentId={tile.document.id}
               version={tile.document.savedAt}
               empty={tile.document.empty}
+              glyph={documentGlyphOf(tile.document)}
               shareCode={tile.document.shared?.shareCode}
               offline={tile.document.ownerId === OFFLINE_OWNER_ID}
               className="h-full w-full"

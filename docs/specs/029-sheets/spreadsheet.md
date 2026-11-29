@@ -94,6 +94,10 @@ Each sheet is a tab of the document, and a document that holds sheets holds only
 - Its thumbnail is its first sheet, drawn by the api from its cells when the Explorer first asks, so one made from
   a file (dropped on the Explorer, File › Open into a folder) shows its picture before anyone opens it
   ([Document snapshots](../006-document/document-snapshots.md#spreadsheets)).
+- With no picture to show (no cell filled yet, or its picture cannot be had) its thumbnail is a grid, the Kind icon's,
+  dashed in the Explorer's glyph style and captioned **No cells yet** where there is room (D519); never the undrawn
+  diagram. Every list that shows a thumbnail knows a spreadsheet from its summary, or from the kind it was made as
+  until that lands; Home's lists say so too. The loader while a picture is on its way stays the one every kind shares.
 - Search finds it by its cells: each sheet tab's search text is its name, then its sheet's inputs, re-indexed
   as a cell is written ([Content search](../013-workspace/content-search.md#what-is-searched)).
 
@@ -221,3 +225,12 @@ its text and shows its cached value.
 The `Spreadsheet` category: `Created` (above), `Opened`, `Imported` and `Exported` with the format (`Ods`, `Fods`,
 `Xlsx`, `Csv`, `Tsv`, `Pdf`, `Html`), `Changed` with the kind of change (the closed `SHEET_CHANGE_KINDS`, grown as
 the area specs add kinds), `Converted` with the format it went to, `Used` with a function's name from the closed catalogue. Never content.
+
+## Defaults
+
+Each default below was applied where this spec is silent or qualitative, and holds until a human confirms it.
+The code cites each by its id.
+
+- **D519** A spreadsheet's thumbnail with no picture: a dashed three by three grid with its header row and column
+  drawn solid, so it reads as a sheet, captioned "No cells yet" where there is room, as the undrawn diagram is
+  captioned "Nothing drawn yet" (default).

@@ -8518,6 +8518,11 @@ export const COMPONENT_SCHEMAS: ComponentSchemas = {
           "null"
         ]
       },
+      "spreadsheet": {
+        "const": true,
+        "description": "A spreadsheet, as its room last summarised it: its thumbnail's placeholder is a grid (docs/specs/029-sheets/spreadsheet.md \"In the Explorer\"). Absent for any other document.",
+        "type": "boolean"
+      },
       "summary": {
         "description": "More than one person acted: one entry with a summary sentence.",
         "type": "boolean"
@@ -8634,6 +8639,11 @@ export const COMPONENT_SCHEMAS: ComponentSchemas = {
           "string",
           "null"
         ]
+      },
+      "spreadsheet": {
+        "const": true,
+        "description": "A spreadsheet, as its room last summarised it: its thumbnail's placeholder is a grid (docs/specs/029-sheets/spreadsheet.md \"In the Explorer\"). Absent for any other document.",
+        "type": "boolean"
       },
       "tabId": {
         "description": "The one tab a tab-scoped share opens; null = every tab.",

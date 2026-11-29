@@ -6,6 +6,7 @@ import { FavouriteMarker } from '@/app/explorer/document-badges';
 import { useDocumentTags } from '@/components/tags/DocumentTagsProvider';
 import { DocumentTagDots } from '@/components/tags/TagChip';
 import { DocumentThumbnail } from '@/components/panels/DocumentThumbnail';
+import { documentGlyphOf } from '@/lib/document-glyph';
 import { OFFLINE_OWNER_ID } from '@/lib/offline/offline-store';
 import { relativeSince, useRelativeNow } from '@/lib/relative-time';
 import { PaneRow, PANE_THUMB_BOX } from '../explorer-panel/pane-parts';
@@ -48,6 +49,7 @@ export function PanelDocumentItem({
           documentId={doc.id}
           version={doc.savedAt}
           empty={doc.empty}
+          glyph={documentGlyphOf(doc)}
           shareCode={shareCode ?? null}
           offline={doc.ownerId === OFFLINE_OWNER_ID}
           className={PANE_THUMB_BOX}
