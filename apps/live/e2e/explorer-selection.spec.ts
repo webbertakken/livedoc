@@ -1,7 +1,14 @@
 import AxeBuilder from '@axe-core/playwright';
 import type { Locator, Page } from '@playwright/test';
-import { apiBase, darkVisitor } from './audit-screens';
-import { expect, expectNoPageErrors, mintSignedGuest, ownerHeaders, test } from './fixtures';
+import { apiBase } from './audit-screens';
+import {
+  expect,
+  expectNoPageErrors,
+  guestSigFor,
+  mintSignedGuest,
+  ownerHeaders,
+  test,
+} from './fixtures';
 
 // The Explorer's selection (docs/specs/013-workspace/explorer-selection.md): selecting by check box, Shift-click,
 // Space, Shift+arrows and Ctrl/Cmd+A; Escape and Clear; the selection bar's Move to… and Move to Trash, each said once
@@ -29,14 +36,18 @@ async function seed(page: Page, owner: string, origin: string): Promise<void> {
   }
 }
 
+/** The seeded guest arrives on My Documents in one view and scheme, kept across the page's own reloads. */
 async function arrive(page: Page, view: 'list' | 'card' | 'details', scheme: 'dark' | 'light') {
   await page.emulateMedia({ colorScheme: scheme });
-  await page.evaluate(
-    ({ key, view, scheme }) => {
-      localStorage.setItem(key, view);
+  await page.addInitScript(
+    ({ id, sig, key, view, scheme }) => {
+      localStorage.setItem('livedoc:v2:self-id', id);
+      if (sig) localStorage.setItem('livedoc:v2:self-sig', sig);
+      localStorage.setItem('livedoc:v2:name-confirmed', '1');
       localStorage.setItem('livedoc:v2:ui-mode', scheme);
+      localStorage.setItem(key, view);
     },
-    { key: VIEW_KEY, view, scheme },
+    { id: owner, sig: guestSigFor(owner), key: VIEW_KEY, view, scheme },
   );
   await page.goto('/explorer/all');
   await expect(entries(page)).toHaveCount(NAMES.length, { timeout: 30_000 });
@@ -59,12 +70,11 @@ async function violations(page: Page): Promise<string[]> {
   );
 }
 
+let owner = '';
 test.beforeEach(async ({ page, baseURL }) => {
   await page.setViewportSize({ width: 1280, height: 860 });
-  const owner = await mintSignedGuest(page.request);
-  await darkVisitor(page, owner);
+  owner = await mintSignedGuest(page.request);
   await seed(page, owner, new URL(baseURL!).origin);
-  await page.goto('/explorer/all');
 });
 
 test('selects by check box, Shift-click, Space, Shift+arrows and select all, and clears', async ({

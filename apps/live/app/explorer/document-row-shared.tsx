@@ -63,7 +63,7 @@ export function documentEntryAttributes(
 
 /** A selected list or table row: a tint and an inset ring, as a table row paints no box-shadow. */
 export const SELECTED_ROW =
-  'bg-brand-50 outline-2 -outline-offset-2 outline-brand-600 dark:bg-brand-500/15 dark:outline-brand-400';
+  'bg-brand-50/50 outline-2 -outline-offset-2 outline-brand-600 dark:bg-brand-500/15 dark:outline-brand-400';
 /** A selected card: a tint-free ring outside its edge. */
 export const SELECTED_CARD = 'ring-2 ring-brand-600 dark:ring-brand-400';
 
