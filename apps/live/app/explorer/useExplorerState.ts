@@ -48,6 +48,7 @@ import type { SelectedNode } from './views';
 import { indexFolders, folderBreadcrumb, folderDescendants } from '@/lib/folder-tree';
 import { useOpenSettingsRequests } from '@/hooks/ui/useOpenSettingsRequests';
 import { useDefaultFolderMenus } from '@/hooks/persistence/useDefaultFolderMenus';
+import { rememberExplorerPlace } from '@/lib/explorer-return';
 
 // All Explorer state + handlers, lifted out of the old single-page
 // component when the sections became routes (docs/specs/013-workspace/folders.md): the layout's
@@ -77,6 +78,11 @@ export function useExplorerState() {
       : selectedFromRoute(pathname ?? '/explorer', searchParams);
   }, [pathname, searchParams]);
 
+  // The place in view is where going back from a document lands (explorer-structure.md "Back"); kept only when the
+  // address is an Explorer one.
+  useEffect(() => {
+    rememberExplorerPlace(`${window.location.pathname}${window.location.search}`);
+  }, [pathname, searchParams]);
   const { authLoaded, accountId, accountDisplayName, isSignedIn } = useAccountApiBootstrap();
   // In a workspace frame the Explorer drops the app's surroundings and the account (explorer-surface.ts).
   const surface = explorerSurfaceFlags(useExplorerSurface());

@@ -1,7 +1,16 @@
 'use client';
 
+import { useSyncExternalStore } from 'react';
 import { Brand, Glyph, HoverCard } from '@livedoc/ui';
-import { EXPLORER_LANDING_PATH } from '@/lib/explorer-landing';
+import {
+  explorerReturn,
+  logExplorerReturn,
+  rememberedExplorerPlace,
+  type DocumentPlace,
+  type ExplorerReturn,
+} from '@/lib/explorer-return';
+import { OFFLINE_OWNER_ID } from '@/lib/offline/offline-store';
+import { useOptionalEditorContext } from '@/app/document/[id]/EditorContext';
 import { track } from '@/lib/telemetry';
 import { useWorkbenchSession } from '@/components/providers/workbench-session-context';
 
@@ -19,6 +28,26 @@ export function useBackTarget(): BackTarget {
   return session.frame
     ? { kind: 'frame', back: session.frame.back, backTitle: session.frame.backTitle }
     : { kind: 'explorer', newTab: true };
+}
+
+// The open document's own place, where the editor knows it: its folder, its team, or This Browser; null for one this
+// person holds no row of (shared with them) or outside the editor.
+function useDocumentPlace(): DocumentPlace | null {
+  const editor = useOptionalEditorContext();
+  if (!editor) return null;
+  const row = editor.documentList.find((d) => d.id === editor.documentId);
+  const teamId = editor.documentTeamId ?? null;
+  if (!row && !teamId) return null;
+  return { folderId: row?.folderId ?? null, teamId, local: row?.ownerId === OFFLINE_OWNER_ID };
+}
+
+// Where Back to the Explorer lands (explorer-structure.md "Back"). The static page is drawn without a browser tab's
+// storage, so it reads no remembered place there; the browser reads this tab's once it hydrates.
+const noSubscription = () => () => {};
+function useExplorerReturn(): ExplorerReturn {
+  const remembered = useSyncExternalStore(noSubscription, rememberedExplorerPlace, () => null);
+  const place = useDocumentPlace();
+  return explorerReturn(place, remembered);
 }
 
 // The back caret: a chevron 8 x 14, a 1.75px round stroke, in the chrome's muted ink (currentColor). Drawn on the
@@ -52,6 +81,7 @@ export function BrandBack({
   // row"); the caret, mark, names, hover card and targets stay the same.
   hitArea?: string;
 }) {
+  const explorerBack = useExplorerReturn();
   const logo = {
     wordmark: false,
     leading: <BackCaret />,
@@ -78,10 +108,13 @@ export function BrandBack({
     >
       <Brand
         {...logo}
-        href={EXPLORER_LANDING_PATH}
+        href={explorerBack.path}
         newTab={target.newTab}
         label={target.newTab ? 'Back to the Explorer (opens in a new tab)' : 'Back to the Explorer'}
-        onClick={() => track('UI', 'Opened', 'BrandBack')}
+        onClick={() => {
+          logExplorerReturn(explorerBack);
+          track('UI', 'Opened', 'BrandBack');
+        }}
       />
     </HoverCard>
   );

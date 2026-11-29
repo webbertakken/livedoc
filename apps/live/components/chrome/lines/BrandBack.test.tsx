@@ -5,6 +5,7 @@
 // document scope, the Explorer in a new tab. Every one looks and answers the same.
 
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { renderToString } from 'react-dom/server';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { EXPLORER_LANDING_PATH } from '@/lib/explorer-landing';
 import {
@@ -12,6 +13,7 @@ import {
   type WorkbenchSession,
 } from '@/components/providers/workbench-session-context';
 import { BrandBack, useBackTarget, type BackTarget } from './BrandBack';
+import { rememberExplorerPlace } from '@/lib/explorer-return';
 
 const track = vi.hoisted(() => vi.fn());
 vi.mock('@/lib/telemetry', () => ({ track }));
@@ -19,6 +21,60 @@ vi.mock('@/lib/telemetry', () => ({ track }));
 afterEach(() => {
   cleanup();
   track.mockClear();
+  window.sessionStorage.clear();
+  vi.restoreAllMocks();
+});
+
+// The editor's view of the open document, as BrandBack reads it.
+const editor = vi.hoisted(() => ({
+  value: null as null | {
+    documentId: string;
+    documentTeamId: string | null;
+    documentList: { id: string; folderId: string | null; ownerId: string }[];
+  },
+}));
+vi.mock('@/app/document/[id]/EditorContext', () => ({
+  useOptionalEditorContext: () => editor.value,
+}));
+
+// docs/specs/013-workspace/explorer-structure.md "Back": the Explorer place it was opened from, else its own.
+describe('BrandBack, where it lands', () => {
+  afterEach(() => {
+    editor.value = null;
+  });
+
+  it('is drawn for the static page with Home, as it has no browser tab there', () => {
+    rememberExplorerPlace('/explorer/folder?id=f1');
+    const html = renderToString(<BrandBack target={{ kind: 'explorer' }} />);
+    expect(html).toContain(`href="${EXPLORER_LANDING_PATH}"`);
+  });
+
+  it('goes to the Explorer place this tab showed last, and says so when taken', async () => {
+    const info = vi.spyOn(console, 'info').mockImplementation(() => {});
+    rememberExplorerPlace('/explorer/folder?id=f1');
+    render(<BrandBack target={{ kind: 'explorer' }} />);
+    const link = await screen.findByRole('link', { name: 'Back to the Explorer' });
+    expect(link.getAttribute('href')).toBe('/explorer/folder?id=f1');
+    fireEvent.click(link);
+    expect(info).toHaveBeenCalledWith('[explorer-return] to=remembered');
+  });
+
+  it.each([
+    ['its folder', { folderId: 'f2', ownerId: 'me' }, null, '/explorer/folder?id=f2'],
+    ['its team', null, 't1', '/explorer/team?id=t1'],
+    ['This Browser', { folderId: null, ownerId: 'offline' }, null, '/explorer/offline'],
+    ['Home, for one it cannot place', null, null, EXPLORER_LANDING_PATH],
+  ])('goes, opened directly, to %s', (_, row, teamId, href) => {
+    editor.value = {
+      documentId: 'd',
+      documentTeamId: teamId,
+      documentList: row ? [{ id: 'd', ...row }] : [],
+    };
+    render(<BrandBack target={{ kind: 'explorer' }} />);
+    expect(screen.getByRole('link', { name: 'Back to the Explorer' }).getAttribute('href')).toBe(
+      href,
+    );
+  });
 });
 
 describe('BrandBack', () => {

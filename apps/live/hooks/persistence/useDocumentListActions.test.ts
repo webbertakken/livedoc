@@ -21,6 +21,7 @@ const { isDocumentDeleted } = await import('@/lib/document-tombstones');
 const { apiRestoreDocument } = await import('@/lib/api/trash');
 const { assignAppLocation } = await import('@/lib/app-location');
 const { takeDeleteUndo } = await import('@/lib/document-delete-undo');
+const { rememberExplorerPlace } = await import('@/lib/explorer-return');
 const { useDocumentListActions } = await import('./useDocumentListActions');
 const { startMoveBatch } = await import('@/lib/document-move-batch');
 
@@ -168,11 +169,27 @@ describe('deleteDocument of the open document', () => {
   it('goes to the Explorer once the api accepted it, handing the Undo over', async () => {
     vi.mocked(apiDeleteDocument).mockResolvedValueOnce(undefined);
     const { actions, toast } = setup({ id: 'b', name: 'Doc b' });
+    vi.spyOn(console, 'info').mockImplementation(() => {});
     await actions.deleteDocument('b');
-    expect(assignAppLocation).toHaveBeenCalledOnce();
+    // explorer-structure.md "Back": with no Explorer place shown in this tab, the document's own place.
+    expect(assignAppLocation).toHaveBeenCalledExactlyOnceWith(
+      `${window.location.origin}/explorer/all`,
+    );
     expect(track).toHaveBeenCalledWith('Document', 'Deleted');
     expect(takeDeleteUndo()).toEqual({ id: 'b', name: 'Doc b', trash: 'Personal' });
     expect(toast.error).not.toHaveBeenCalled();
+  });
+
+  it('goes to the Explorer place this tab showed last', async () => {
+    vi.mocked(apiDeleteDocument).mockResolvedValueOnce(undefined);
+    vi.spyOn(console, 'info').mockImplementation(() => {});
+    rememberExplorerPlace('/explorer/folder?id=f1');
+    const { actions } = setup({ id: 'b', name: 'Doc b' });
+    await actions.deleteDocument('b');
+    expect(assignAppLocation).toHaveBeenCalledExactlyOnceWith(
+      `${window.location.origin}/explorer/folder?id=f1`,
+    );
+    window.sessionStorage.clear();
   });
 
   it('stays, lets it save again, says so and logs it when the delete is refused', async () => {

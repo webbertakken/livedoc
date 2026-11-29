@@ -8,7 +8,7 @@
 // the pages were missing the Moved / Duplicated telemetry, and /new
 // dismissed Shared rows without the confirm.)
 
-import { EXPLORER_LANDING_PATH } from '@/lib/explorer-landing';
+import { explorerReturn, logExplorerReturn } from '@/lib/explorer-return';
 import { truncateName } from '@livedoc/document';
 import { useState, type Dispatch, type SetStateAction } from 'react';
 import {
@@ -203,9 +203,15 @@ export function useDocumentListActions(deps: DocumentListActionsDeps) {
       }
       track('Document', 'Deleted');
       handOffDeleteUndo(id, trash, name);
-      // Straight to the landing section: `/explorer` is only an index that redirects, one more page
-      // between the delete and the Explorer for something to flash on.
-      assignAppLocation(`${window.location.origin}${EXPLORER_LANDING_PATH}`);
+      // Straight to the Explorer place it was opened from (explorer-structure.md "Back"), where the Undo is offered;
+      // never `/explorer`, an index that redirects, one more page for something to flash on.
+      const back = explorerReturn(
+        listed
+          ? { folderId: listed.folderId, teamId: null, local: listed.ownerId === OFFLINE_OWNER_ID }
+          : null,
+      );
+      logExplorerReturn(back);
+      assignAppLocation(`${window.location.origin}${back.path}`);
       return;
     }
     await beforeRemove?.();

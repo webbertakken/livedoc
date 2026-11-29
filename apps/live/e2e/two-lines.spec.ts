@@ -1,5 +1,4 @@
 import type { Locator, Page } from '@playwright/test';
-import { EXPLORER_LANDING_PATH } from '../lib/explorer-landing';
 import { expect, expectNoPageErrors, openStartBlank, switchToTab, test } from './fixtures';
 
 // The editor's two lines (docs/specs/007-editor/toolbar-layout.md "The two lines"): no header bar and no tab bar, the
@@ -75,10 +74,11 @@ test.describe('the two lines', () => {
     expectNoPageErrors(pageErrors);
   });
 
+  // explorer-structure.md "Back": a document opened directly goes back to its own place, My Documents for this one.
   test('Back goes to the Explorer, caret and mark, no wordmark', async ({ page, pageErrors }) => {
     await openStartBlank(page);
     const back = brand(page).getByRole('link', { name: 'Back to the Explorer' });
-    await expect(back).toHaveAttribute('href', EXPLORER_LANDING_PATH);
+    await expect(back).toHaveAttribute('href', '/explorer/all');
     await expect(back.locator('[data-back-caret]')).toBeVisible();
     await expect(back.locator('[data-logotype]')).toHaveCount(0);
     expectNoPageErrors(pageErrors);
