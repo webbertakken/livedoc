@@ -208,6 +208,53 @@ describe('the content search rows the drain writes', () => {
     expect(searchRows(d1)[0]?.text).toContain('Groceries');
   });
 
+  // docs/specs/013-workspace/content-search.md "What is searched": a spreadsheet's sheet tab is its sheet.
+  describe("of a spreadsheet's sheet tab", () => {
+    function spreadsheet(room: DatabaseSync): void {
+      room
+        .prepare('INSERT INTO tabs (id, name, data, updated_at, rev) VALUES (?, ?, ?, 1, 1)')
+        .run('t0', 'Budget', JSON.stringify({ kind: 'spreadsheet' }));
+      room.exec(`INSERT INTO document_tabs (document_id, tab_id, order_index, added_at) VALUES ('${D}', 't0', 0, 1);
+        INSERT INTO workbook (document_id, format, settings, created_at, updated_at) VALUES ('${D}', 'xlsx', '{}', 1, 1);
+        INSERT INTO sheets (document_id, id, tab_id, title, layout, rev, created_at, updated_at, updated_by)
+        VALUES ('${D}', 's1', 't0', 'Budget', '{"rows":["r1"],"cols":["c1"]}', 1, 1, 1, '{}');`);
+    }
+
+    it("writes its sheet's inputs, which no element references", async () => {
+      const { env, room, d1 } = harness(D);
+      spreadsheet(room);
+      room.exec(
+        `INSERT INTO sheet_cells (document_id, sheet_id, row_id, col_id, input) VALUES ('${D}', 's1', 'r1', 'c1', '{"s":"Mortgage"}')`,
+      );
+      await drainOutbox(env, D);
+      expect(searchRows(d1)).toEqual([
+        { tab_id: 't0', tab_name: 'Budget', text: 'Budget\nMortgage' },
+      ]);
+    });
+
+    it('re-indexes it when a cell is written', async () => {
+      const { env, room, d1 } = harness(D);
+      spreadsheet(room);
+      await drainOutbox(env, D);
+      room.exec(
+        `INSERT INTO sheet_cells (document_id, sheet_id, row_id, col_id, input) VALUES ('${D}', 's1', 'r1', 'c1', '{"s":"Groceries"}')`,
+      );
+      expect(outboxKeys(room)).toContain('tab:t0');
+      await drainOutbox(env, D);
+      expect(searchRows(d1)[0]?.text).toContain('Groceries');
+    });
+
+    it("leaves out a sheet made on a diagram's Sheet tab that no element frames any more", async () => {
+      const { env, room, d1 } = harness(D);
+      addTabs(room, 1);
+      room.exec(`INSERT INTO sheets (document_id, id, tab_id, title, layout, rev, created_at, updated_at, updated_by)
+        VALUES ('${D}', 's1', 't0', 'Old', '{"rows":["r1"],"cols":["c1"]}', 1, 1, 1, '{}');
+        INSERT INTO sheet_cells (document_id, sheet_id, row_id, col_id, input) VALUES ('${D}', 's1', 'r1', 'c1', '{"s":"Gone"}');`);
+      await drainOutbox(env, D);
+      expect(searchRows(d1)[0]?.text).not.toContain('Gone');
+    });
+  });
+
   it('deletes the row of a tab that has gone', async () => {
     const { env, room, d1 } = harness(D);
     addTabs(room, 2);

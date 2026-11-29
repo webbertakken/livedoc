@@ -94,6 +94,8 @@ Each sheet is a tab of the document, and a document that holds sheets holds only
 - Its thumbnail is its first sheet, drawn by the api from its cells when the Explorer first asks, so one made from
   a file (dropped on the Explorer, File › Open into a folder) shows its picture before anyone opens it
   ([Document snapshots](../006-document/document-snapshots.md#spreadsheets)).
+- Search finds it by its cells: each sheet tab's search text is its name, then its sheet's inputs, re-indexed
+  as a cell is written ([Content search](../013-workspace/content-search.md#what-is-searched)).
 
 ## Sheets in the sheet bar
 

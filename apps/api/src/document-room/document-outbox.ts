@@ -344,14 +344,19 @@ const TAB_UNIT_PARTS = [
   searchStatements,
 ] as const;
 
-// The sheets a tab references (sheet_refs), as the search text reads them.
-async function referencedSheetInputs(
+// A tab's sheets, as the search text reads them: those its elements reference (sheet_refs) and, in a spreadsheet,
+// whose sheet tab is its sheet, the sheet made on it (docs/specs/029-sheets/spreadsheet.md "The workbook shape").
+async function tabSheetInputs(
   env: DocumentEnv,
   documentId: string,
   tabId: string,
 ): Promise<string[]> {
-  const refs = await env.DOCUMENT_DB.prepare('SELECT sheet_id FROM sheet_refs WHERE tab_id = ?')
-    .bind(tabId)
+  const refs = await env.DOCUMENT_DB.prepare(
+    `SELECT sheet_id FROM sheet_refs WHERE tab_id = ?1
+     UNION SELECT id FROM sheets
+      WHERE document_id = ?2 AND tab_id = ?1 AND EXISTS (SELECT 1 FROM workbook WHERE document_id = ?2)`,
+  )
+    .bind(tabId, documentId)
     .all<{ sheet_id: string }>();
   const ids = (refs.results ?? []).map((r) => r.sheet_id);
   if (ids.length === 0) return [];
@@ -424,8 +429,8 @@ async function tabStatements(
 }
 
 // What a tab holds outside its body, as text: a live tab's (a text document's writing), read through its digest
-// (docs/specs/006-document/kinds-outside-the-canvas.md "Live state"), which comes back with it, or the inputs of the
-// sheets it references.
+// (docs/specs/006-document/kinds-outside-the-canvas.md "Live state"), which comes back with it, or the inputs of its
+// sheets.
 async function storedTextsOf(
   env: DocumentEnv,
   documentId: string,
@@ -433,7 +438,7 @@ async function storedTextsOf(
   body: Record<string, unknown>,
 ): Promise<{ texts: string[]; digest: LiveTabDigest | null }> {
   const live = liveTabKindOfTab(body);
-  if (!live) return { texts: await referencedSheetInputs(env, documentId, tabId), digest: null };
+  if (!live) return { texts: await tabSheetInputs(env, documentId, tabId), digest: null };
   const digest = await refreshLiveTabDigest(env, live, documentId, tabId);
   return {
     texts: [digest.searchText, ...(await drawingSearchTexts(env, documentId, tabId))],
