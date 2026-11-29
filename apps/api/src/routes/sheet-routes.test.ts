@@ -896,7 +896,8 @@ describe('deleting, copies and seeds', () => {
 
   // docs/specs/029-sheets/sheet-store.md "Template starts": a template's Sheet is made with the document, from a
   // template the api compiles or from tabs a client built, and the stored element no longer carries the mark.
-  it('makes a template’s Sheets with the document, the mark dropped', async () => {
+  // docs/specs/029-sheets/templates.md "What one makes": a spreadsheet template alone makes a spreadsheet.
+  it('makes a spreadsheet template’s sheet with the document, on its sheet tab', async () => {
     const res = await call({
       path: '',
       doc: '',
@@ -911,13 +912,10 @@ describe('deleting, copies and seeds', () => {
     expect(made).toHaveLength(1);
     expect(made[0]).toMatchObject({ tabId: 'tbudget', title: 'Budget' });
     expect(made[0]!.cells.length).toBeGreaterThan(20);
-    const tab = (await db.getTab(sql.env, 'd10', 'tbudget')) as unknown as {
-      elements: { planSheet?: Record<string, unknown> }[];
-    };
-    const ref = tab.elements.find((el) => el.planSheet)!.planSheet!;
-    expect(ref.start).toBeUndefined();
-    expect(ref.sheetId).toBe(made[0]!.id);
-    expect(ref.fillTab).toBe(true);
+    expect(await db.getTab(sql.env, 'd10', 'tbudget')).toMatchObject({
+      kind: 'sheet',
+      elements: [],
+    });
   });
 });
 
