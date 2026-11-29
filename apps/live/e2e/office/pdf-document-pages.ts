@@ -28,7 +28,7 @@ function keepPagesAsTheyAre(): void {
 /**
  * Drops a PDF from the computer on the Explorer, as a person drags a file onto the window, then opens the document it
  * made: a drop selects what it made and opens nothing (docs/specs/013-workspace/explorer-file-drop.md), so the upload
- * list is waited on to say the file is added, and the new document is opened by its own link. Dark pages is turned off
+ * list is waited on to say the file is added, and the new document is opened by the link the list gives it. Dark pages is turned off
  * first, so the pages read as the file says, unless `asTheFileSays` is false, as the Dark pages spec asks.
  * The document opens once its preview has settled.
  */
@@ -59,13 +59,8 @@ export async function dropPdf(
   await expect(added).toBeVisible({ timeout: 30_000 });
   // Its preview settled, sent or not: the document opens with its thumbnail as it will stay.
   await expect(added).toHaveAttribute('data-upload-preview', 'done', { timeout: 60_000 });
-  // The document carries the file's name without its extension, and arrives selected.
-  const documentName = name.replace(/\.[^.]+$/, '');
-  await page
-    .locator('[data-explorer-document][data-selected="true"]')
-    .getByRole('link', { name: documentName, exact: true })
-    .first()
-    .click();
+  // The list's own link opens it, wherever it landed (a guest's is kept in This Browser, not the pane in view).
+  await added.getByRole('link', { name, exact: true }).click();
 }
 
 /** Page one, once the engine has drawn it. */

@@ -159,6 +159,11 @@ describe('useFileDropController', () => {
     });
     await waitFor(() => expect(pending).toHaveLength(1));
     expect(open.mock.calls[0]![2]).toEqual({ ownerId: 'ada', where: 'browser' });
+    // Kept in this browser, it is listed in This Browser: that is where it is selected.
+    await act(async () => pending[0]!.resolve({ ok: true, documentId: 'd1' }));
+    await waitFor(() =>
+      expect(hook.result.current.arrivals).toMatchObject({ placeKey: 'offline' }),
+    );
   });
 
   it('makes nothing of an empty drop, and refuses one of too many files whole', () => {

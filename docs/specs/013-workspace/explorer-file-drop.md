@@ -64,7 +64,8 @@ dropped, with a progress list while they upload; they are selected, not opened.
 
 - **Nothing opens.** The Explorer stays where it is.
 - **The arrivals are selected** ([Selection](explorer-selection.md)): each appears in the place it landed and,
-  when that place is in view, they are the selection, together, once the last file is done.
+  when that place is in view, they are the selection, together, once the last file is done. Documents kept in This
+  Browser are listed there, so This Browser is the place they landed.
 - **Previews are made at once**: a PDF's first page is drawn in this browser with the PDF engine and sent as its
   thumbnail ([A browser's thumbnail][thumb]), as an open PDF surface sends one; spreadsheets and text documents
   are drawn by LiveDoc as any document is.
@@ -77,6 +78,8 @@ dropped, with a progress list while they upload; they are selected, not opened.
 - It opens at the bottom right of the Explorer as the drop lands, titled "Uploading 3 files", then "3 files added",
   or "2 files added, 1 failed".
 - Each file has a row: its name, a progress bar, and its state: waiting, uploading, added, or failed with its reason.
+- Once added, the name links to the new document: the way to one that landed out of view (a folder not shown, or
+  This Browser, where a guest's documents are kept).
 - The batch has a progress bar over all its bytes.
 - **Progress** is reported in steps where a file goes in one request: read, sent, made, preview; by bytes for a file
   sent in parts.

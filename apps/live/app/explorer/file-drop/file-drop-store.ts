@@ -6,6 +6,7 @@ import { dropKindOf } from '@/lib/explorer-file-drop/drop-kind';
 import { openDroppedFile } from '@/lib/explorer-file-drop/open-dropped-file';
 import { UploadQueue, type UploadFile } from '@/lib/explorer-file-drop/upload-queue';
 import { newDocumentLocationFor } from '@/lib/new-document/new-document-location';
+import { isOfflineLocation } from '@/lib/save-locations';
 import { forgetThumbnailsOf } from '@/lib/thumbnail-cache';
 import {
   filePlaceKey,
@@ -50,7 +51,10 @@ export function createFileDropStore(deps: () => FileDropDeps): FileDropStore {
     const last = done.entries.findLast((e) => e.documentId);
     if (!ownerId || !last) return;
     await refresh(ownerId);
-    arrivals = { placeKey: filePlaceKey(last.file.place), ids, seq: (arrivals?.seq ?? 0) + 1 };
+    // Kept in this browser, they are listed in This Browser, not the place dropped on (save-locations.md).
+    const keptHere = isOfflineLocation(newDocumentLocationFor(last.file.place, deps()));
+    const placeKey = keptHere ? 'offline' : filePlaceKey(last.file.place);
+    arrivals = { placeKey, ids, seq: (arrivals?.seq ?? 0) + 1 };
     tell();
     for (const { id, draw } of previews.splice(0)) {
       await draw();

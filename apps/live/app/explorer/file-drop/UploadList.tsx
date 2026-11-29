@@ -3,6 +3,7 @@
 // The upload list (docs/specs/013-workspace/explorer-file-drop.md "The upload list"): every dropped file with its
 // progress and outcome, the batch's progress, Retry for a failure, and Close. It closes by itself a while after every
 // file is added; a failure keeps it open.
+import Link from 'next/link';
 import { useEffect } from 'react';
 import { UploadQueue, type UploadEntry } from '@/lib/explorer-file-drop/upload-queue';
 import { useFileDrop } from './FileDropContext';
@@ -46,9 +47,19 @@ function Row({ entry, onRetry }: { entry: UploadEntry; onRetry: () => void }) {
       data-upload-preview={entry.preview}
     >
       <div className="flex items-center justify-between gap-2">
-        <span className="min-w-0 truncate text-body text-slate-900 dark:text-slate-50">
-          {entry.file.name}
-        </span>
+        {/* Once made, the name opens it: the way to a document that landed out of view (a folder, This Browser). */}
+        {entry.documentId ? (
+          <Link
+            href={`/document/${entry.documentId}`}
+            className="min-w-0 truncate text-body text-slate-900 underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-brand-600 dark:text-slate-50"
+          >
+            {entry.file.name}
+          </Link>
+        ) : (
+          <span className="min-w-0 truncate text-body text-slate-900 dark:text-slate-50">
+            {entry.file.name}
+          </span>
+        )}
         {failed ? (
           <button
             type="button"

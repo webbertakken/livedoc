@@ -166,6 +166,7 @@ describe('the upload list', () => {
     const bars = screen.getAllByRole('progressbar');
     expect(bars.map((b) => b.getAttribute('aria-label'))).toEqual(['1 file added', 'a.pdf']);
     expect(bars[1]!.getAttribute('aria-valuenow')).toBe('100');
+    expect(screen.getByRole('link', { name: 'a.pdf' }).getAttribute('href')).toBe('/document/d1');
   });
 
   it('keeps a failure with its reason and retries it', async () => {
