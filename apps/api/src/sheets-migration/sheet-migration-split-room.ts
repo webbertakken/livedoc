@@ -17,6 +17,7 @@ import { sheetSettleStatements } from '../db/sheet-refs';
 import { tabRowDeleteStatements, tabWriteStatements } from '../db/tabs';
 import { tabOrderStatements } from '../db/workbook';
 import type { DocumentDb } from '../document-room/document-db';
+import type { RoomEdits } from '../document-room/room-edits';
 import type { DocumentEnv, TabDTO } from '../types';
 import { backupStatements } from './sheet-migration-backup';
 import { checkedRun, SheetMigrationCheckError } from './sheet-migration-check';
@@ -38,6 +39,8 @@ export type SheetSplitSeed = {
   readonly tabs: Tab[];
   readonly sheets: SplitSheet[];
   readonly digests: Record<string, string>;
+  // The room's count of writes from outside when the seed was read (room-edits.ts): the second ask lands against it.
+  readonly edits: number;
 };
 
 /** The spreadsheet made from the seed, for the second ask. */
@@ -45,6 +48,8 @@ export type SplitSpreadsheet = {
   readonly documentId: string;
   readonly name: string;
   readonly digests: Readonly<Record<string, string>>;
+  // The seed's count of the room's writes from outside: any write since fails the landing (`check=edited`).
+  readonly edits: number;
 };
 
 /** The second ask's answer: landed, or failed by name with nothing written. */
@@ -69,6 +74,7 @@ export async function splitSeed(
   documentId: string,
   plan: MovingSheetMigrationPlan,
   converted: Converted,
+  edits: number,
 ): Promise<SheetSplitSeed | { readonly reason: string }> {
   const ids = converted.sheets.map((s) => s.sheetId);
   const tabs = (await tabBodiesInOrder(env, documentId, 0, RUN_TABS_MAX)).map(storedTab);
@@ -89,6 +95,7 @@ export async function splitSeed(
       cells: stored.get(s.sheetId) ?? [],
     })),
     digests: await cellsDigests(env, documentId, ids),
+    edits,
   };
 }
 
@@ -159,6 +166,7 @@ export type SplitLandInput = {
   readonly documentId: string;
   readonly now: number;
   readonly newTabId: () => string;
+  readonly edits: () => RoomEdits;
 };
 
 /** The second ask: the document's half of the split, in one checked transaction. */
@@ -211,6 +219,7 @@ export async function landSplit(
   ];
   const landed = checkedRun(() =>
     input.db.transaction((run) => {
+      if (input.edits().count !== spreadsheet.edits) throw new SheetMigrationCheckError('edited');
       for (const sheetId of moving)
         if (cellsDigestIn(env, run, documentId, sheetId) !== spreadsheet.digests[sheetId])
           throw new SheetMigrationCheckError('cells');

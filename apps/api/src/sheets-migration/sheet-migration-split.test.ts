@@ -78,6 +78,7 @@ async function seedOf(): Promise<SheetSplitSeed> {
       { id: 'costSheet', tabId: 'nt', title: 'Costs', layout: sheet!.layout, cells: sheet!.cells },
     ],
     digests: await cellsDigests(db.env, 'src', ['costSheet']),
+    edits: 3,
   };
 }
 
@@ -148,7 +149,7 @@ describe('a split run by the worker', () => {
     expect(made).toMatchObject({ owner_id: OWNER, trashed_at: null });
     expect(run).toMatchObject({ outcome: 'migrated', kind: 'split', spreadsheetId: made!.id });
     expect(asked).toEqual([
-      { documentId: made!.id, name: 'Mixed Sheets', digests: (await seedOf()).digests },
+      { documentId: made!.id, name: 'Mixed Sheets', digests: (await seedOf()).digests, edits: 3 },
     ]);
     // The sheet whole, under its own id, in a workbook.
     const [sheet] = await listSheets(db.env, made!.id, { ids: ['costSheet'] });

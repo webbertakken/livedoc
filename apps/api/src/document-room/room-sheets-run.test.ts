@@ -2,7 +2,9 @@ import type { DatabaseSync } from 'node:sqlite';
 import { emptyLayout, type SheetChart, type SheetLayout } from '@livedoc/sheets';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { NETWORK_T0, roomNetwork, tabSeed } from '../test-room-network';
+import { SHEET_RUN_QUIET_MS } from '../sheets-migration/sheet-migration-run';
 import { FLUSH_IDLE_MS } from './room-content';
+import { ROOM_EDITS_KEY } from './room-edits';
 
 // docs/specs/029-sheets/migration.md "The run": a room migrates its document in one transaction through its gate,
 // keeping the way back first ("The way back") and reading back what it wrote before it lands ("Its checks").
@@ -43,6 +45,8 @@ async function roomWith(tabs: Parameters<typeof tabSeed>[0], sheets: unknown[]) 
   expect(made).toMatchObject({ ok: true });
   vi.setSystemTime(NETWORK_T0 + FLUSH_IDLE_MS + 1);
   await handle.room.alarm();
+  // Past the quiet window (D538): the create was the last write.
+  vi.setSystemTime(NETWORK_T0 + FLUSH_IDLE_MS + 1 + SHEET_RUN_QUIET_MS);
   return handle;
 }
 
@@ -229,6 +233,37 @@ describe('a room running the Sheets migration', () => {
     const after = rows(sql, 'SELECT * FROM sheets');
     expect(await room.sheetMigrationRun('A', 'Costs')).toMatchObject({ outcome: 'none' });
     expect(rows(sql, 'SELECT * FROM sheets')).toEqual(after);
+  });
+
+  it('fails check=edited and rolls back when the room is written to between its plan and its write', async () => {
+    const layout = emptyLayout(rand, 2, 2);
+    const { room, sql, kv } = await roomWith(
+      [
+        {
+          id: 't',
+          name: 'Costs',
+          extra: { kind: 'sheet', elements: [sheetEl('el-s', 'costSheet')] },
+        },
+      ],
+      [{ id: 'costSheet', tabId: 't', title: 'Costs', layout, cells: [] }],
+    );
+    // An edit lands while the run plans: the record reads one more write inside the transaction than when it planned.
+    const read = kv.get.bind(kv);
+    let asked = 0;
+    vi.spyOn(kv, 'get').mockImplementation((key: string) => {
+      const value = read(key) as { count: number; at: number } | undefined;
+      return key === ROOM_EDITS_KEY && value && ++asked > 1
+        ? { ...value, count: value.count + 1 }
+        : value;
+    });
+    const tabsBefore = rows(sql, 'SELECT * FROM tabs');
+
+    expect(await room.sheetMigrationRun('A', 'Costs')).toMatchObject({
+      outcome: 'failed',
+      reason: 'check=edited',
+    });
+    expect(rows(sql, 'SELECT * FROM workbook')).toEqual([]);
+    expect(rows(sql, 'SELECT * FROM tabs')).toEqual(tabsBefore);
   });
 
   it('answers none for a document with no Sheet', async () => {

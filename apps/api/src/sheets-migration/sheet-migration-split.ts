@@ -126,6 +126,7 @@ export async function runSheetSplit(
       documentId: spreadsheetId,
       name: made.name,
       digests: seed.digests,
+      edits: seed.edits,
     });
   } catch (error) {
     await discard(error instanceof Error ? error.name : typeof error);
