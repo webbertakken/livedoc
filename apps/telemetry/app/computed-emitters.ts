@@ -154,6 +154,14 @@ const LENS_FACETS = tokensAfter(
   '}',
 ).filter((token) => /^[A-Z]/.test(token));
 
+// How a selection of two or more documents was made (docs/specs/013-workspace/explorer-selection.md "Telemetry"):
+// `Selection.<SelectionVia>`.
+const SELECTION_VIAS = tokensAfter(
+  read('live/app/explorer/useExplorerSelection.ts'),
+  'export type SelectionVia',
+  ';',
+).map((via) => `Selection.${via}`);
+
 // The Trash a Trash action happened in: TrashGroup's `telemetryType`.
 const TRASH_TYPES = tokensAfter(read('live/lib/trash-groups.ts'), 'telemetryType:', ';');
 
@@ -875,6 +883,7 @@ export const COMPUTED_EMITTERS: Record<string, ComputedValues> = {
     values: DEFAULT_FOLDER_TYPES,
   },
   'apps/live/app/explorer/lens/lens-telemetry.ts Explorer·Selected': { values: LENS_FACETS },
+  'apps/live/app/explorer/useExplorerSelection.ts Explorer·Selected': { values: SELECTION_VIAS },
   // A dropped spreadsheet's format, as File > Open counts it (docs/specs/013-workspace/explorer-file-drop.md).
   'apps/live/lib/explorer-file-drop/open-dropped-file.ts Spreadsheet·Imported': {
     values: ['Ods', 'Fods', 'Xlsx', 'Csv', 'Tsv'],

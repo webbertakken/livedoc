@@ -830,7 +830,7 @@ export const EXPLORER_SELECTIONS = chart(
   'Explorer',
   'Selected',
   'Documents Selected Together',
-  'Two or more documents selected at once in the Explorer, by how: the documents a drop of files made.',
+  'Two or more documents selected at once in the Explorer, by how: a drop of files, the pointer or the keyboard.',
   { typeIn: (type) => (type ?? '').startsWith('Selection.'), rising: 'neutral' },
 );
 

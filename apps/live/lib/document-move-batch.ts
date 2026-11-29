@@ -64,7 +64,7 @@ export function startMoveBatch(toast: BatchToast, ids: readonly string[], undo =
     });
   };
 
-  const report = (id: string, did: () => void) => {
+  const hear = (id: string, did: () => void) => {
     if (!waiting.delete(id)) return;
     did();
     if (waiting.size === 0) settle();
@@ -72,10 +72,10 @@ export function startMoveBatch(toast: BatchToast, ids: readonly string[], undo =
 
   return {
     landed: (id, at, moveBack) =>
-      report(id, () => {
+      hear(id, () => {
         dest = at;
         landed.push({ id, moveBack });
       }),
-    refused: (id) => report(id, () => (refused += 1)),
+    refused: (id) => hear(id, () => (refused += 1)),
   };
 }
