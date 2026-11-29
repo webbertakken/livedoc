@@ -1,17 +1,14 @@
 // A document's run of the Sheets migration inside its room (docs/specs/029-sheets/migration.md "The run"): planned
 // again from what the room holds now, converted (`convertSheetMigration`), and carried out in one transaction that
 // keeps the way back first (sheet-migration-backup.ts) and reads back what it wrote before it lands ("Its checks").
-// A document already a spreadsheet, or with nothing to move, answers `none`: the run is idempotent.
-import type { Element } from '@livedoc/document';
+// A split is asked twice (sheet-migration-split-room.ts). A document already a spreadsheet, or with nothing to move,
+// answers `none`: the run is idempotent.
 import {
-  columnsHeld,
   convertSheetMigration,
   planSheetMigration,
   type ConvertedSheet,
-  type MigrationChart,
-  type MigrationSheetBody,
+  type MovingSheetMigrationPlan,
   type SheetMigrationCounts,
-  type StoredFormula,
 } from '@livedoc/sheets';
 import { axisWriteStatements, layoutWithoutAxes } from '../db/sheet-axes';
 import { sheetSettleStatements } from '../db/sheet-refs';
@@ -22,8 +19,25 @@ import { insertWorkbookStatement, isSpreadsheet, tabOrderStatements } from '../d
 import type { DocumentDb } from '../document-room/document-db';
 import type { DocumentEnv } from '../types';
 import { backupStatements } from './sheet-migration-backup';
-import { migrationChartOf } from './sheet-migration-charts';
+import { checkedRun, SheetMigrationCheckError } from './sheet-migration-check';
 import { readMigrationInput } from './sheet-migration-dry';
+import {
+  ALL_TABLES,
+  cellsDigestIn,
+  chartsRead,
+  RUN_TABS_MAX,
+  sheetBodies,
+  type Run,
+} from './sheet-migration-reads';
+import {
+  landSplit,
+  splitSeed,
+  type SheetSplitSeed,
+  type SplitLanded,
+  type SplitSpreadsheet,
+} from './sheet-migration-split-room';
+
+export type { SheetSplitSeed, SplitSpreadsheet } from './sheet-migration-split-room';
 
 /** A run's outcome: nothing to move, migrated (with what moved), or failed by name with nothing written. */
 export type SheetMigrationRun =
@@ -35,120 +49,11 @@ export type SheetMigrationRun =
       // Tabs that went: their tab-scoped links are the sweep's to revoke.
       readonly tabsRemoved: readonly string[];
     }
-  | { readonly outcome: 'failed'; readonly reason: string };
+  | { readonly outcome: 'split'; readonly seed: SheetSplitSeed }
+  | SplitLanded;
 
 /** A room's answer: its outcome and the room's own Durable Object id. */
 export type SheetRoomRun = SheetMigrationRun & { readonly room: string };
-
-/** A check of the run that failed: the transaction rolled back, the document failed by its name. */
-export class SheetMigrationCheckError extends Error {
-  readonly check: string;
-  constructor(check: string) {
-    super(`check=${check}`);
-    this.name = 'SheetMigrationCheckError';
-    this.check = check;
-  }
-}
-
-// The most tabs a document read in one run holds (its tab order read in one query).
-const RUN_TABS_MAX = 10_000;
-const ALL_TABLES: ReadonlySet<string> = new Set(['tabs', 'document_tabs', 'sheets', 'sheet_axes']);
-
-type Run = (statement: D1PreparedStatement) => { results: Record<string, unknown>[] };
-
-// A sheet's cells by count and an FNV-1a digest of their ids and inputs, in key order, read in the transaction.
-function cellsDigest(env: DocumentEnv, run: Run, documentId: string, sheetId: string): string {
-  const rows = run(
-    env.DOCUMENT_DB.prepare(
-      `SELECT row_id, col_id, input FROM sheet_cells WHERE document_id = ? AND sheet_id = ?
-        ORDER BY row_id, col_id`,
-    ).bind(documentId, sheetId),
-  ).results as { row_id: string; col_id: string; input: string | null }[];
-  let hash = 0x811c9dc5;
-  for (const row of rows) {
-    const text = `${row.row_id}\u001f${row.col_id}\u001f${row.input ?? ''}\u001e`;
-    for (let i = 0; i < text.length; i++) {
-      hash ^= text.charCodeAt(i);
-      hash = Math.imul(hash, 0x01000193) >>> 0;
-    }
-  }
-  return `${rows.length}:${hash.toString(16)}`;
-}
-
-// The document's formulas with the sheet each is on: what a Controls column may be read by.
-async function documentFormulas(
-  env: DocumentEnv,
-  documentId: string,
-): Promise<{ sheetId: string; formula: StoredFormula }[]> {
-  const rows = await env.DOCUMENT_DB.prepare(
-    `SELECT sheet_id, input FROM sheet_cells WHERE document_id = ? AND input LIKE '{"f":%'`,
-  )
-    .bind(documentId)
-    .all<{ sheet_id: string; input: string }>();
-  return (rows.results ?? []).flatMap((row) => {
-    const parsed = JSON.parse(row.input) as { f?: StoredFormula };
-    return parsed.f && Array.isArray(parsed.f.r)
-      ? [{ sheetId: row.sheet_id, formula: parsed.f }]
-      : [];
-  });
-}
-
-async function filledColumns(
-  env: DocumentEnv,
-  documentId: string,
-  sheetId: string,
-  cols: readonly string[],
-): Promise<Set<string>> {
-  if (cols.length === 0) return new Set();
-  const rows = await env.DOCUMENT_DB.prepare(
-    `SELECT DISTINCT col_id FROM sheet_cells
-      WHERE document_id = ? AND sheet_id = ? AND col_id IN (SELECT value FROM json_each(?))`,
-  )
-    .bind(documentId, sheetId, JSON.stringify(cols))
-    .all<{ col_id: string }>();
-  return new Set((rows.results ?? []).map((r) => r.col_id));
-}
-
-async function sheetBodies(
-  env: DocumentEnv,
-  documentId: string,
-  heads: readonly SheetHead[],
-  controls: ReadonlyMap<string, readonly string[]>,
-): Promise<Map<string, MigrationSheetBody>> {
-  const asking = [...controls.values()].some((cols) => cols.length > 0);
-  const formulas = asking ? await documentFormulas(env, documentId) : [];
-  const out = new Map<string, MigrationSheetBody>();
-  for (const head of heads) {
-    const asked = controls.get(head.id)!;
-    const colsHeld = asked.length
-      ? columnsHeld({
-          sheetId: head.id,
-          title: head.title,
-          layout: head.layout,
-          asked,
-          filled: await filledColumns(env, documentId, head.id, asked),
-          formulas,
-        })
-      : new Set<string>();
-    out.set(head.id, { layout: head.layout, colsHeld });
-  }
-  return out;
-}
-
-function chartsRead(
-  tabs: readonly { elements: readonly Element[] }[],
-  heads: ReadonlyMap<string, SheetHead>,
-): Map<string, MigrationChart> {
-  const out = new Map<string, MigrationChart>();
-  for (const tab of tabs)
-    for (const el of tab.elements) {
-      if (el.type !== 'shape' || !el.chartSource) continue;
-      const head = heads.get(el.chartSource.sheetId);
-      const chart = head && migrationChartOf(el, head.layout);
-      if (chart) out.set(el.id, chart);
-    }
-  return out;
-}
 
 function sheetStatements(
   env: DocumentEnv,
@@ -205,18 +110,13 @@ export type SheetMigrationRunInput = {
   readonly now: number;
   // A new tab's id.
   readonly newTabId: () => string;
+  // A split's second ask: the spreadsheet made from its seed.
+  readonly spreadsheet?: SplitSpreadsheet | undefined;
 };
 
-/** Run the migration of the room's document (migration.md "The run"); a failure writes nothing and is named. */
-export async function sheetMigrationRun(input: SheetMigrationRunInput): Promise<SheetMigrationRun> {
-  const { env, db, documentId, now } = input;
-  if (await isSpreadsheet(env, documentId)) return { outcome: 'none' };
-  const plan = planSheetMigration(
-    await readMigrationInput(env, documentId, input.documentName, ALL_TABLES),
-  );
-  if (plan.kind === 'none') return { outcome: 'none' };
-  // A split makes a spreadsheet of its own (migration.md "Split"), built in its own slice: refused by name till then.
-  if (plan.kind === 'split') return { outcome: 'failed', reason: 'split_unbuilt' };
+// The plan converted from the sheets and charts the room holds now.
+async function convertNow(input: SheetMigrationRunInput, plan: MovingSheetMigrationPlan) {
+  const { env, documentId } = input;
   const [heads, tabs] = await Promise.all([
     listSheetHeads(env, documentId),
     tabBodiesInOrder(env, documentId, 0, RUN_TABS_MAX),
@@ -224,7 +124,7 @@ export async function sheetMigrationRun(input: SheetMigrationRunInput): Promise<
   const headsById = new Map(heads.map((h) => [h.id, h]));
   const controls = new Map(plan.sheets.map((s) => [s.sheetId, s.controlCols]));
   const moved = heads.filter((h) => controls.has(h.id));
-  const converted = convertSheetMigration(
+  const conversion = convertSheetMigration(
     plan,
     await sheetBodies(env, documentId, moved, controls),
     {
@@ -236,14 +136,30 @@ export async function sheetMigrationRun(input: SheetMigrationRunInput): Promise<
       rand: Math.random,
     },
   );
-  if (!converted.ok) {
-    const { k, sheetId } = converted.refusal;
+  return { conversion, headsById };
+}
+
+/** Run the migration of the room's document (migration.md "The run"); a failure writes nothing and is named. */
+export async function sheetMigrationRun(input: SheetMigrationRunInput): Promise<SheetMigrationRun> {
+  const { env, db, documentId, now } = input;
+  if (await isSpreadsheet(env, documentId)) return { outcome: 'none' };
+  const plan = planSheetMigration(
+    await readMigrationInput(env, documentId, input.documentName, ALL_TABLES),
+  );
+  if (plan.kind === 'none') return { outcome: 'none' };
+  // A split makes a spreadsheet of its own (migration.md "Split"): the seed first, then the document's half.
+  if (plan.kind === 'split' && input.spreadsheet) return landSplit(input, plan, input.spreadsheet);
+  const { conversion, headsById } = await convertNow(input, plan);
+  if (!conversion.ok) {
+    const { k, sheetId } = conversion.refusal;
     return { outcome: 'failed', reason: `check=charts ${k} sheet=${sheetId}` };
   }
+  if (plan.kind === 'split')
+    return { outcome: 'split', seed: await splitSeed(env, documentId, plan, conversion) };
   const writes: D1PreparedStatement[] = [
     ...backupStatements(env, documentId, now),
-    insertWorkbookStatement(env, documentId, converted.record, now),
-    ...converted.tabs.flatMap((tab, at) =>
+    insertWorkbookStatement(env, documentId, conversion.record, now),
+    ...conversion.tabs.flatMap((tab, at) =>
       tabWriteStatements(
         env,
         documentId,
@@ -253,36 +169,34 @@ export async function sheetMigrationRun(input: SheetMigrationRunInput): Promise<
         now,
       ),
     ),
-    ...converted.tabsRemoved.flatMap((tabId) => tabRowDeleteStatements(env, documentId, tabId)),
+    ...conversion.tabsRemoved.flatMap((tabId) => tabRowDeleteStatements(env, documentId, tabId)),
     ...tabOrderStatements(
       env,
       documentId,
-      converted.tabs.map((t) => t.id),
+      conversion.tabs.map((t) => t.id),
     ),
-    ...converted.sheets.flatMap((s) =>
+    ...conversion.sheets.flatMap((s) =>
       sheetStatements(env, documentId, s, headsById.get(s.sheetId)!, now),
     ),
     ...styleCellsStatements(env, documentId, null),
     ...sheetSettleStatements(env, documentId, now),
   ];
-  try {
+  const landed = checkedRun(() =>
     db.transaction((run) => {
-      const before = converted.sheets.map((s) => cellsDigest(env, run, documentId, s.sheetId));
+      const before = conversion.sheets.map((s) => cellsDigestIn(env, run, documentId, s.sheetId));
       for (const statement of writes) run(statement);
-      const after = converted.sheets.map((s) => cellsDigest(env, run, documentId, s.sheetId));
-      if (after.some((d, i) => d !== before[i])) throw new SheetMigrationCheckError('cells');
+      const after = conversion.sheets.map((s) => cellsDigestIn(env, run, documentId, s.sheetId));
+      if (after.some((digest, i) => digest !== before[i]))
+        throw new SheetMigrationCheckError('cells');
       const problem = shapeProblem(env, run, documentId);
       if (problem) throw new SheetMigrationCheckError(problem);
-    });
-  } catch (error) {
-    if (error instanceof SheetMigrationCheckError)
-      return { outcome: 'failed', reason: error.message };
-    throw error;
-  }
+    }),
+  );
+  if (!landed.ok) return { outcome: 'failed', reason: landed.reason };
   return {
     outcome: 'migrated',
     kind: 'in-place',
     counts: plan.counts,
-    tabsRemoved: converted.tabsRemoved,
+    tabsRemoved: conversion.tabsRemoved,
   };
 }
