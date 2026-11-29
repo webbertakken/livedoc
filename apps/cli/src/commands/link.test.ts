@@ -175,7 +175,7 @@ describe('link status', () => {
       out: [
         '?        cccc  "Busy"         diagrams/busy.livedoc.json',
         'behind   bbbb  "Menu"         diagrams/menu.livedoc.json',
-        'in-step  aaaa  "Home screen"  diagrams/screens/home-screen.livedoc.json',
+        'in-step  aaaa  "Home screen"  diagrams/Screens/home-screen.livedoc.json',
         'invalid  -                    diagrams/bad.livedoc.json',
         '1 in-step · 1 behind · 1 invalid · 1 ?',
         '',
@@ -262,7 +262,7 @@ describe('link status, the files a sync would refuse or remove', () => {
       [
         'gone-changed  bbbb  "Menu"         diagrams/menu.livedoc.json',
         'unreadable    cccc  "Zed"          diagrams/zed.livedoc.json',
-        'in-step       aaaa  "Home screen"  diagrams/screens/home-screen.livedoc.json',
+        'in-step       aaaa  "Home screen"  diagrams/Screens/home-screen.livedoc.json',
         '1 in-step · 1 unreadable · 1 gone-changed',
         '',
       ].join('\n'),
@@ -278,7 +278,7 @@ describe('link status, the files a sync would refuse or remove', () => {
     });
     const lowered = (await cli(io, 'link', 'status')).out;
     expect(lowered).toContain('lowered          -');
-    expect(lowered).toContain('diagrams/screens/home-screen.livedoc.json\n');
+    expect(lowered).toContain('diagrams/Screens/home-screen.livedoc.json\n');
     expect(lowered).toContain('local-new        -');
     expect(lowered).toContain('lowered-changed  -');
   });

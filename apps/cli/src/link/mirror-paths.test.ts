@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { folderPathSegments, mirrorPathFor, outlinePathOf } from './mirror-paths';
+import {
+  folderChain,
+  folderHoldOf,
+  folderPathSegments,
+  legacyFolderPath,
+  mirrorPathFor,
+  outlinePathOf,
+} from './mirror-paths';
 
 // Paths (docs/specs/027-repositories/repository-link.md, RL7, CLI27, CLI85).
 
@@ -13,12 +20,19 @@ const folders = new Map(
 );
 
 describe('folderPathSegments', () => {
-  it('slugs the folders below the covered folder down to the document’s', () => {
+  it('names the folders below the covered folder down to the document’s, as they are named', () => {
     expect(folderPathSegments('deep-0001', 'root-folder', folders)).toEqual([
+      'Screens & Menus',
+      '***',
+    ]);
+    expect(folderPathSegments('screens-01', 'root-folder', folders)).toEqual(['Screens & Menus']);
+  });
+
+  it('slugs them as directories were once named (RL7 before folder names)', () => {
+    expect(legacyFolderPath(folderChain('deep-0001', 'root-folder', folders))).toEqual([
       'screens-menus',
       'deep-000',
     ]);
-    expect(folderPathSegments('screens-01', 'root-folder', folders)).toEqual(['screens-menus']);
   });
 
   it('is empty in the covered folder itself, outside it, or without one', () => {
@@ -30,6 +44,37 @@ describe('folderPathSegments', () => {
   });
 });
 
+// native-files.md "Names and paths": a folder is a directory of its name, held back when it cannot be one.
+describe('folderHoldOf', () => {
+  const tree = new Map(
+    [
+      { id: 'root', name: 'Docs', parentId: null },
+      { id: 'ok', name: 'Plans', parentId: 'root' },
+      { id: 'bad', name: 'Q3: plans', parentId: 'ok' },
+      { id: 'a', name: 'Notes', parentId: 'root' },
+      { id: 'b', name: 'notes', parentId: 'root' },
+      { id: 'c', name: 'NOTES', parentId: 'elsewhere' },
+      { id: 'a2', name: 'Notes', parentId: 'root' },
+    ].map((f) => [f.id, f]),
+  );
+  const hold = (id: string) => folderHoldOf(folderChain(id, 'root', tree), tree.values());
+
+  it('holds none for portable folders that collide with no sibling', () => {
+    expect(hold('ok')).toBeNull();
+    expect(hold('root')).toBeNull();
+  });
+
+  it('names the first folder on the path that cannot be a directory, and its fix', () => {
+    expect(hold('bad')).toEqual({ folder: 'Plans/Q3: plans', fix: 'remove :' });
+  });
+
+  it('lets the first sibling by name keep a colliding directory, the others held naming it', () => {
+    expect(hold('a')).toBeNull();
+    expect(hold('b')).toEqual({ folder: 'notes', fix: 'Notes holds that directory; rename one' });
+    // The same name twice: the first by id keeps it.
+    expect(hold('a2')).toEqual({ folder: 'Notes', fix: 'Notes holds that directory; rename one' });
+  });
+});
 describe('mirrorPathFor', () => {
   const doc = { id: 'abcdef12-3456', name: 'Home screen' };
 

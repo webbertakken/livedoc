@@ -5,23 +5,67 @@
 
 import { posix } from 'node:path';
 import { fileSlug, idSlug, nameSafeId, PULL_FILE_SUFFIX } from '../sync/pull-file';
+import { pathKey } from './native/native-paths';
+import { nameProblemOf, nameProblemText } from './native/portable-name';
 
 export type FolderNode = { id: string; name: string; parentId: string | null };
 
-// The slugged names of the folders from the covered folder (exclusive) down to `folderId` (inclusive); empty in the
-// covered folder itself, or when `folderId` is not below it.
-export function folderPathSegments(
+// The folders from the covered folder (exclusive) down to `folderId` (inclusive), top first; empty in the covered
+// folder itself, or when `folderId` is not below it.
+export function folderChain(
   folderId: string | null,
   coveredFolderId: string | null,
   folders: ReadonlyMap<string, FolderNode>,
-): string[] {
+): FolderNode[] {
   const chain: FolderNode[] = [];
   for (let at = folderId === null ? undefined : folders.get(folderId); at;) {
-    if (at.id === coveredFolderId) return chain.reverse().map((f) => fileSlug(f.name, f.id));
+    if (at.id === coveredFolderId) return chain.reverse();
     chain.push(at);
     at = at.parentId === null ? undefined : folders.get(at.parentId);
   }
   return [];
+}
+
+// The directories a document's files go in: its folders' own names (RL7; native-files.md "Names and paths").
+export const folderPathSegments = (
+  folderId: string | null,
+  coveredFolderId: string | null,
+  folders: ReadonlyMap<string, FolderNode>,
+): string[] => folderChain(folderId, coveredFolderId, folders).map((f) => f.name);
+
+// The directories as they were once named, slugged, so a mirror file there moves to its folder's name once.
+export const legacyFolderPath = (chain: readonly FolderNode[]): string[] =>
+  chain.map((f) => fileSlug(f.name, f.id));
+
+// Why a document's folders cannot all be directories: the first on its path whose name is no file name, or that
+// collides with a sibling the first by name (then id) in code units keeps.
+export type FolderHold = { folder: string; fix: string };
+
+const before = (a: FolderNode, b: FolderNode) =>
+  a.name < b.name || (a.name === b.name && a.id < b.id);
+
+export function folderHoldOf(
+  chain: readonly FolderNode[],
+  folders: Iterable<FolderNode>,
+): FolderHold | null {
+  const all = [...folders];
+  for (const [i, f] of chain.entries()) {
+    const folder = chain
+      .slice(0, i + 1)
+      .map((c) => c.name)
+      .join('/');
+    const problem = nameProblemOf(f.name);
+    if (problem) return { folder, fix: nameProblemText(problem) };
+    const keeper = all.find(
+      (o) =>
+        o.id !== f.id &&
+        o.parentId === f.parentId &&
+        pathKey(o.name) === pathKey(f.name) &&
+        before(o, f),
+    );
+    if (keeper) return { folder, fix: `${keeper.name} holds that directory; rename one` };
+  }
+  return null;
 }
 
 // The paths a document's mirror file may take, in order: its slug, then its short id, then its whole id.
