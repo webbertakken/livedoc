@@ -143,6 +143,10 @@ jobs:
       - name: Run armed guest-signature specs
         if: always()
         run: pnpm --filter @livedoc/live test:e2e:armed
+      # A self-host with every optional service off (e2e-smoke.md "Self-hosted"), on the same live build.
+      - name: Run self-hosted specs
+        if: always()
+        run: pnpm --filter @livedoc/live test:e2e:self-hosted
 
       - name: Save build cache
         uses: ./.github/actions/next-cache-save
@@ -157,6 +161,8 @@ jobs:
             apps/live/test-results
             apps/live/playwright-report-armed
             apps/live/test-results-armed
+            apps/live/playwright-report-self-hosted
+            apps/live/test-results-self-hosted
           retention-days: 7
 
   # Office files (docs/specs/020-import-export/office-packages.md "Validation"): the specs that hand a file LiveDoc

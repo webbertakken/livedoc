@@ -14,6 +14,7 @@ describe('the smoke project’s ignored folders', () => {
     for (const spec of [
       '/repo/apps/live/e2e/account/sign-in.spec.ts',
       '/repo/apps/live/e2e/armed/first-visit.spec.ts',
+      '/repo/apps/live/e2e/self-hosted/text-document-self-hosted.spec.ts',
       '/repo/apps/live/e2e/perf/canvas.perf.ts',
     ]) {
       expect(ignored(spec), spec).toBe(true);
@@ -25,6 +26,7 @@ describe('the smoke project’s ignored folders', () => {
       '/home/someone/livedoc-perf/apps/live/e2e/explorer-home.spec.ts',
       '/home/someone/account/apps/live/e2e/hints.spec.ts',
       '/home/someone/armed/apps/live/e2e/hints.spec.ts',
+      '/home/someone/self-hosted/apps/live/e2e/hints.spec.ts',
     ]) {
       expect(ignored(spec), spec).toBe(false);
     }

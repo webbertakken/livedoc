@@ -139,6 +139,19 @@ const SIGN_IN = process.env.E2E_SIGN_IN === '1';
 //                    secret blank (a guest-only host that signs nothing). `=1` also selects the armed
 //                    project and its own ports (playwright.config.ts).
 const GUEST_SIG_ENFORCE = process.env.E2E_GUEST_SIG_ENFORCE !== '0';
+//   E2E_SELF_HOSTED=1  every optional service off, as a self-host that sets none of them runs (docs/specs/003-
+//                    system-architecture/e2e-smoke.md "Self-hosted"): the api's optional bindings dropped (R2,
+//                    rate limiters, email) and the vars that switch AI, telemetry and web imports on stated blank,
+//                    so a developer's apps/api/.dev.vars never turns one on. With E2E_GUEST_SIG_ENFORCE=0 (its
+//                    project sets it), sign-in is off too.
+const SELF_HOSTED = process.env.E2E_SELF_HOSTED === '1';
+const SELF_HOSTED_VARS = {
+  AI_API_KEY: '',
+  GOOGLE_AI_STUDIO_API_KEY: '',
+  OPENAI_API_KEY: '',
+  TELEMETRY_ENABLED: '',
+  SHEET_IMPORTS: '',
+};
 //   E2E_GOOGLE_PORT  with E2E_SIGN_IN=1, sign-in with Google on too, as docs.nu offers it: the api worker
 //                    exchanges Google's codes with the fake Google the account specs serve on this port
 //                    (e2e/account/google-sign-in.spec.ts). Test values only.
@@ -570,7 +583,7 @@ async function main() {
     run('pnpm', ['--filter', '@livedoc/api', 'run', 'db:migrate:local'], { cwd: ROOT }),
   );
   console.log(
-    `[e2e] starting api worker (sign-in ${SIGN_IN ? 'on, codes in the outbox' : 'off'}, guest signatures ${IDENTITY_VARS.BETTER_AUTH_SECRET ? 'enforced' : 'off'})…`,
+    `[e2e] starting api worker (sign-in ${SIGN_IN ? 'on, codes in the outbox' : 'off'}, guest signatures ${IDENTITY_VARS.BETTER_AUTH_SECRET ? 'enforced' : 'off'}${SELF_HOSTED ? ', every optional service off' : ''})…`,
   );
   // On Miniflare directly, not `wrangler dev`: its dev proxy drops a POST that meets a closing kept-alive connection
   // (scripts/e2e-api.mjs). The flags are `wrangler dev`'s.
@@ -588,6 +601,12 @@ async function main() {
       ...(DRIVE ? Object.entries(DRIVE_E2E_VARS).flatMap(([k, v]) => ['--var', `${k}:${v}`]) : []),
       // Sign-in and guest signatures (IDENTITY_VARS above), as production decides them.
       ...Object.entries(IDENTITY_VARS).flatMap(([k, v]) => ['--var', `${k}:${v}`]),
+      ...(SELF_HOSTED
+        ? [
+            '--without-optional',
+            ...Object.entries(SELF_HOSTED_VARS).flatMap(([k, v]) => ['--var', `${k}:${v}`]),
+          ]
+        : []),
     ],
     {
       cwd: ROOT,

@@ -11,8 +11,10 @@ import type * as Y from 'yjs';
 import { bytesOfBase64 } from '@livedoc/office-packages';
 import type { ImagePickerTab } from '@/components/panels/ImagePicker';
 import type { OfficeChoices } from '@/components/office/OfficeChoiceMenu';
+import { useImageStorage } from '@/hooks/ui/useImageStorage';
 import { apiFetchImageBytes } from '@/lib/api/images';
 import { debugLog } from '@/lib/debug-log';
+import { storingImages } from '@/lib/image-storage';
 import type { OfficeActions } from '@/lib/office/office-catalogue';
 import { track } from '@/lib/telemetry';
 import { IMAGE_ENTRIES } from '@/lib/text-document/text-document-menus';
@@ -107,6 +109,8 @@ export function useTextDocumentPictures({
     }),
     [liveDoc],
   );
+  // Search the web and LiveDoc gallery store in the gallery, so they are dimmed where the deployment has none.
+  const storage = useImageStorage(ownerId, canEdit);
   const store = useMemo(
     () => storeOrKeep((file) => addImageFileForDocument(ownerId, documentId, file)),
     [ownerId, documentId],
@@ -167,10 +171,14 @@ export function useTextDocumentPictures({
     if (!canEdit || !view) return {};
     return {
       'image-upload': { run: () => chooseFile() },
-      'image-search': { run: () => setPicker({ tab: 'search', bringing: INSERTING }) },
-      'image-gallery': { run: () => setPicker({ tab: 'gallery', bringing: INSERTING }) },
+      'image-search': storingImages(storage, {
+        run: () => setPicker({ tab: 'search', bringing: INSERTING }),
+      }),
+      'image-gallery': storingImages(storage, {
+        run: () => setPicker({ tab: 'gallery', bringing: INSERTING }),
+      }),
     };
-  }, [canEdit, view, chooseFile]);
+  }, [canEdit, view, chooseFile, storage]);
 
   const choices = useMemo(
     (): OfficeChoices => ({
@@ -209,8 +217,9 @@ export function useTextDocumentPictures({
     () => ({
       chooseFile,
       openPicker: (tab: ImagePickerTab, bringing: Bringing) => setPicker({ tab, bringing }),
+      storage,
     }),
-    [chooseFile],
+    [chooseFile, storage],
   );
 
   return { actions, choices, dialog, notice: noticeBar, take, bring, placing };

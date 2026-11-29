@@ -7,6 +7,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { EditorView } from 'prosemirror-view';
 import { lazyPart } from '@/lib/lazy-part';
 import { debugLog } from '@/lib/debug-log';
+import { storingImages, type ImageStorage } from '@/lib/image-storage';
 import type { OfficeActions } from '@/lib/office/office-catalogue';
 import { track } from '@/lib/telemetry';
 import {
@@ -49,6 +50,8 @@ export function useTextDocumentPictureEditing({
   bring: {
     chooseFile: (bringing: Bringing) => void;
     openPicker: (tab: ImagePickerTab, bringing: Bringing) => void;
+    // Whether the deployment stores images: the picker's tabs are dimmed where it does not.
+    storage: ImageStorage;
   };
 }) {
   const read = useCallback((): Selected | null => {
@@ -120,14 +123,14 @@ export function useTextDocumentPictureEditing({
         run: () => bring.chooseFile(replacing(pos)),
         disabled: unreplaceable,
       },
-      'image-replace-search': {
+      'image-replace-search': storingImages(bring.storage, {
         run: () => bring.openPicker('search', replacing(pos)),
         disabled: unreplaceable,
-      },
-      'image-replace-gallery': {
+      }),
+      'image-replace-gallery': storingImages(bring.storage, {
         run: () => bring.openPicker('gallery', replacing(pos)),
         disabled: unreplaceable,
-      },
+      }),
     };
   }, [canEdit, view, selected, bring, replacing]);
 

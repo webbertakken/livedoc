@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { RELATIONSHIP_TYPES } from '@livedoc/office-packages';
+import { readPackageEntries, RELATIONSHIP_TYPES } from '@livedoc/office-packages';
 import { readTextDocumentFile, writeTextDocumentFile } from './files';
 import { TextDocument } from './model/text-document';
 import { docx, fodt, odt, W_P, W_R } from './testing/packages';
@@ -234,6 +234,32 @@ describe('import security', () => {
       frame.type === 'paragraph' && frame.inlines[0]!.type === 'kept' && frame.inlines[0]!.xml.xml,
     ).toBe('<draw:frame><draw:image xlink:href="./ObjectReplacements/Object 1"/></draw:frame>');
     expect(odf.report.dropped).toEqual([{ reason: 'ole-object', name: 'object-ole', count: 1 }]);
+  });
+
+  // Embedded fonts are never read as fonts here: kept as the bytes they arrived as and written back unchanged.
+  it('keeps embedded fonts as bytes, unread, and writes them back unchanged', async () => {
+    const FONT = 'not a font, only bytes';
+    const cases = [
+      {
+        type: 'odt',
+        bytes: odt('<text:p>x</text:p>', { entries: [{ name: 'Fonts/a.ttf', data: FONT }] }),
+        name: 'Fonts/a.ttf',
+      },
+      {
+        type: 'docx',
+        bytes: docx(W_P(W_R('x')), { entries: [{ name: 'word/fonts/font1.odttf', data: FONT }] }),
+        name: 'word/fonts/font1.odttf',
+      },
+    ] as const;
+    for (const { type, bytes, name } of cases) {
+      const read = await texts(bytes);
+      expect(read.texts).toEqual(['x']);
+      expect(read.report.dropped).toEqual([]);
+      const written = writeTextDocumentFile(read.document, type);
+      const entries = await readPackageEntries(new Uint8Array(written.bytes));
+      if (!entries.ok) throw new Error(entries.rejection);
+      expect(new TextDecoder().decode(entries.entries.get(name))).toBe(FONT);
+    }
   });
 
   it('refuses a text past the character limit before making a document (document_too_large)', async () => {

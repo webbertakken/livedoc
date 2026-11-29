@@ -163,6 +163,28 @@ and show **Load picture** for an Editor.
 - A link to anything but `http`, `https`, `mailto` or a place in the document loses its link and keeps its text,
   reported.
 
+Each case of the research has its test, named by what it proves:
+
+| Case                   | Test                                                                                                                                                                                                                                                    |
+| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Zip bomb               | `packages/text-documents/src/hardening.test.ts` "refuses a zip bomb and a package of too many entries before inflating"                                                                                                                                 |
+| Path traversal         | `packages/text-documents/src/hardening.test.ts` "refuses entry names that would be paths"                                                                                                                                                               |
+| XML external entities  | `packages/text-documents/src/hardening.test.ts` "refuses any DOCTYPE: external entities and entity expansion"                                                                                                                                           |
+| Entity expansion       | `packages/text-documents/src/hardening.test.ts` "refuses any DOCTYPE: external entities and entity expansion"                                                                                                                                           |
+| Macros                 | `packages/text-documents/src/hardening.test.ts` "drops macros, never keeping them, and says so"                                                                                                                                                         |
+| Fields that run things | `packages/text-documents/src/hardening.test.ts` "drops fields that run things, keeping what they last showed"                                                                                                                                           |
+| Scripts in HTML        | `packages/text-documents/src/imports/html-import.test.ts` "never reads scripts, frames, objects or form controls, and reports them"; pasted: `apps/live/lib/text-document/text-document-paste-html.test.ts` "leaves pictures, scripts and comments out" |
+| Link schemes           | `packages/text-documents/src/hardening.test.ts` "keeps only http, https, mailto and in-document links, keeping the text of any other"                                                                                                                   |
+| Remote pictures        | `packages/text-documents/src/hardening.test.ts` "never follows a remote picture, keeping it and saying so"                                                                                                                                              |
+| Picture bombs          | `packages/text-documents/src/hardening.test.ts` "refuses a picture bomb by its header"                                                                                                                                                                  |
+| Embedded objects       | `packages/text-documents/src/hardening.test.ts` "drops OLE objects, keeping their replacement picture" and "keeps embedded fonts as bytes, unread, and writes them back unchanged"                                                                      |
+| Oversized text         | `packages/text-documents/src/hardening.test.ts` "refuses a text past the character limit before making a document"                                                                                                                                      |
+| Encrypted packages     | `packages/text-documents/src/hardening.test.ts` "refuses encrypted packages"                                                                                                                                                                            |
+| Signatures             | `packages/text-documents/src/hardening.test.ts` "drops signatures and thumbnails, which an edit would make false"                                                                                                                                       |
+
+Embedded fonts are kept as the bytes they arrived as and written back unchanged; LiveDoc never hands them to a font
+loader, which is stricter than the research's guard.
+
 ## Printing
 
 - **Print** (⌘P, the toolbar): the browser's print of the laid-out pages, at their paper size, with headers, footers
