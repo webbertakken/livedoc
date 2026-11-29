@@ -5,6 +5,7 @@ import { EllipsisTriggerButton } from '@/components/primitives/EllipsisTriggerBu
 import { useRowMenu } from '@/components/primitives/useRowMenu';
 import { InlineRenameInput } from '@/components/primitives/InlineRenameInput';
 import { DocumentThumbnail } from '@/components/panels/DocumentThumbnail';
+import { documentGlyphOf } from '@/lib/document-glyph';
 import { OFFLINE_OWNER_ID } from '@/lib/offline/offline-store';
 import type { DocumentEntryProps } from '@/app/explorer/explorer-view-props';
 import {
@@ -91,6 +92,7 @@ export function DocumentRow(props: DocumentEntryProps) {
           documentId={liveDoc.id}
           version={liveDoc.savedAt}
           empty={liveDoc.empty}
+          glyph={documentGlyphOf(liveDoc)}
           shareCode={liveDoc.shared?.shareCode}
           offline={liveDoc.ownerId === OFFLINE_OWNER_ID}
         />

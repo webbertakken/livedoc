@@ -15,6 +15,7 @@ import {
 import { EllipsisTriggerButton } from '@/components/primitives/EllipsisTriggerButton';
 import { InlineRenameInput } from '@/components/primitives/InlineRenameInput';
 import { DocumentThumbnail } from '@/components/panels/DocumentThumbnail';
+import { documentGlyphOf } from '@/lib/document-glyph';
 import { OFFLINE_OWNER_ID } from '@/lib/offline/offline-store';
 import { ThisBrowserPill } from '@/components/primitives/ThisBrowserPill';
 import { MadeByAiPill, isMadeByAi } from '@/components/primitives/MadeByAiPill';
@@ -148,6 +149,7 @@ function DocumentCard(
       documentId={liveDoc.id}
       version={liveDoc.savedAt}
       empty={liveDoc.empty}
+      glyph={documentGlyphOf(liveDoc)}
       shareCode={liveDoc.shared?.shareCode}
       offline={liveDoc.ownerId === OFFLINE_OWNER_ID}
       className="h-full w-full"

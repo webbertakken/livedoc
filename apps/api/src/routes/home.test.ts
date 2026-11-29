@@ -145,6 +145,21 @@ afterEach(() => {
 });
 
 describe('Jump back in', () => {
+  // docs/specs/029-sheets/spreadsheet.md "In the Explorer": its thumbnail's placeholder is a grid.
+  it('says which documents are spreadsheets', async () => {
+    await recordDocumentOpen(db.env, docs.own1!, ME, NOW - HOUR);
+    await recordDocumentOpen(db.env, docs.own2!, ME, NOW - 2 * HOUR);
+    db.sql.exec(
+      `UPDATE documents SET content_summary = '{"v":1,"tabs":1,"firstTabCount":0,"tabCounts":{},"stats":null,"hasContent":false,"spreadsheet":true}' WHERE id = 'own1'`,
+    );
+    const { jumpBackIn } = await home();
+    expect(jumpBackIn.find((d) => d.documentId === 'own1')).toMatchObject({
+      spreadsheet: true,
+      empty: true,
+    });
+    expect(jumpBackIn.find((d) => d.documentId === 'own2')).not.toHaveProperty('spreadsheet');
+  });
+
   it('places documents the person can still open, with where they live', async () => {
     for (const d of [3, 2, 1]) await recordDocumentOpen(db.env, docs.own1!, ME, NOW - d * DAY);
     await recordDocumentOpen(db.env, docs.own2!, ME, NOW - HOUR);

@@ -8,6 +8,7 @@
 
 import { ChevronRightIcon, Tooltip } from '@livedoc/ui';
 import { DocumentThumbnail } from '@/components/panels/DocumentThumbnail';
+import { documentGlyphOf } from '@/lib/document-glyph';
 import { ThisBrowserPill, THIS_BROWSER_LABEL } from '@/components/primitives/ThisBrowserPill';
 import { track } from '@/lib/telemetry';
 import type { DocumentEntryProps } from '@/app/explorer/explorer-view-props';
@@ -48,6 +49,7 @@ export function JumpBackInTile({
             shareCode={item.shareCode}
             offline={item.localOnly}
             empty={item.empty}
+            glyph={documentGlyphOf(item)}
             className={`${thumbClassName} ${THUMB_BOX}`}
           />
         </span>
@@ -79,6 +81,7 @@ export function JumpBackInTile({
               shareCode={item.shareCode}
               offline={item.localOnly}
               empty={item.empty}
+              glyph={documentGlyphOf(item)}
               className={`${thumbClassName} ${THUMB_BOX} transition group-hover:border-slate-300 dark:group-hover:border-slate-500`}
             />
             {item.localOnly ? (

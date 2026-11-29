@@ -12,6 +12,7 @@ import { GalleryPane } from '@/components/panels/GalleryPane';
 import { ThemesPane } from '@/components/panels/ThemesPane';
 import { ShapeLibrariesPane } from '@/components/panels/ShapeLibrariesPane';
 import { DocumentThumbnail } from '@/components/panels/DocumentThumbnail';
+import { documentGlyphOf } from '@/lib/document-glyph';
 import { AvatarStack } from '@/components/panels/home/HomeAvatar';
 import { ConfirmPopover } from '@/components/primitives/ConfirmPopover';
 import { ThisBrowserPill } from '@/components/primitives/ThisBrowserPill';
@@ -81,6 +82,7 @@ function JumpBackInCard({
           documentId={item.documentId}
           version={item.savedAt}
           empty={item.empty}
+          glyph={documentGlyphOf(item)}
           shareCode={item.shareCode}
           offline={item.localOnly}
           className={PANE_PREVIEW_BOX}

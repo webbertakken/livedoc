@@ -96,8 +96,9 @@ cells are written by the sheet store, whose landed writes move `saved_at`, so th
 there before anyone opens the spreadsheet: one made from a file, never opened, has its picture at once. One picture
 serves every reader, so its card functions read no one's cards and show `#REF!`; a reader's own render reads them
 with their access ([Plan's links](../029-sheets/plan-links.md)). A Plan Sheet tab (a `sheet` tab in a document
-with no workbook) is drawn from its elements, as any canvas tab is. Until November 2026 a spreadsheet had no
-snapshot at all, and its row showed its icon.
+with no workbook) is drawn from its elements, as any canvas tab is. A spreadsheet with no cell filled, or whose
+picture cannot be had, shows its grid, never the undrawn diagram
+([Spreadsheets](../029-sheets/spreadsheet.md#in-the-explorer)).
 
 A first tab that is a **PDF document** snapshots as a white page holding the picture a browser sent of its first
 page ([A browser's thumbnail](../035-pdf-documents/live-editing-and-storage.md#a-browsers-thumbnail)): the api
@@ -105,7 +106,7 @@ Worker holds no PDF engine yet. With no picture sent it has no snapshot, and tha
 browser (`Cache-Control: no-store`), since a picture can arrive without the document being saved again.
 
 An empty / unparseable first tab yields no snapshot (the endpoints 404
-and the row shows its generic icon). Deleting a document clears its R2
+and the row shows its kind's placeholder). Deleting a document clears its R2
 object. The freshness column needs no backfill: the first read of each
 document renders lazily.
 

@@ -89,6 +89,21 @@ describe('homeDocumentHref', () => {
 });
 
 describe('jumpBackInSet', () => {
+  // docs/specs/029-sheets/spreadsheet.md "In the Explorer": a spreadsheet's tile shows its grid with no picture.
+  it('carries which documents are spreadsheets, a local one by the kind it was made as', () => {
+    const made = local('l1', [], at(29));
+    made.document.tabKind = 'sheet';
+    const set = jumpBackInSet(
+      [server('s1', 1, at(29), { spreadsheet: true }), server('s2', 1, at(28))],
+      [made],
+      NOW,
+    );
+    const all = [...set.mostUsed, ...set.recent];
+    expect(all.find((d) => d.documentId === 's1')?.spreadsheet).toBe(true);
+    expect(all.find((d) => d.documentId === 'l1')?.spreadsheet).toBe(true);
+    expect(all.find((d) => d.documentId === 's2')).not.toHaveProperty('spreadsheet');
+  });
+
   it('places local documents among the server ones by the same rule', () => {
     const set = jumpBackInSet(
       [server('s1', 9, 10), server('s2', 1, 50), server('s3', 0, 40)],

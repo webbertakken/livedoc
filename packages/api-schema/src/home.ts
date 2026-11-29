@@ -86,6 +86,9 @@ export type HomeDocument = {
   savedAt: number;
   /** Nothing drawn: ask for no thumbnail. */
   empty: boolean;
+  /** A spreadsheet, as its room last summarised it: its thumbnail's placeholder is a grid
+   *  (docs/specs/029-sheets/spreadsheet.md "In the Explorer"). Absent for any other document. */
+  spreadsheet?: true;
 };
 
 /** One document of Jump back in, with the two measures Within reach places it by. */

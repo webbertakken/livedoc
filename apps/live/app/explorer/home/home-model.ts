@@ -13,6 +13,7 @@ import {
   type WithinReach,
 } from '@livedoc/api-schema';
 import { dateKey, formatDay } from '@livedoc/ui';
+import { documentGlyphOf } from '@/lib/document-glyph';
 import type { LocalOpenDocument } from '@/lib/offline/offline-opens';
 
 /** One document of Jump Back In: a server document or one stored only in this browser. */
@@ -22,6 +23,8 @@ export type JumpBackInItem = {
   href: string;
   savedAt: number;
   empty: boolean;
+  /** A spreadsheet: its thumbnail's placeholder is a grid (lib/document-glyph.ts). */
+  spreadsheet?: true;
   /** Authorises a shared document's thumbnail. */
   shareCode: string | null;
   /** Use days in the window: the most-used measure. */
@@ -61,6 +64,7 @@ export function jumpBackInSet(
       href: homeDocumentHref(d),
       savedAt: d.savedAt,
       empty: d.empty,
+      ...(d.spreadsheet ? { spreadsheet: true as const } : {}),
       shareCode: d.via === 'shared' ? d.shareCode : null,
       useDays: d.useDays,
       lastUsedAt: d.lastUsedAt,
@@ -72,6 +76,7 @@ export function jumpBackInSet(
       href: `/document/${encodeURIComponent(document.id)}`,
       savedAt: document.savedAt,
       empty: document.empty,
+      ...(documentGlyphOf(document) === 'spreadsheet' ? { spreadsheet: true as const } : {}),
       shareCode: null,
       useDays: opens.days.filter((d) => d >= from).length,
       // Only the person edits a document stored here, so its save is their last edit.
