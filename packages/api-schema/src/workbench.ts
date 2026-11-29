@@ -313,8 +313,10 @@ const WORKBENCH_ROUTES: readonly RouteShape[] = [
   shape('POST', 'documents/:doc/tabs/:p/form-seen'),
   shape('POST', 'documents/:doc/tabs/:p/form-preview'),
   shape('POST', 'documents/:doc/tabs/:p/storm-export'),
-  // Report a Bug (docs/specs/016-platform/bug-reports.md "From an embed"): filed as the session's owner.
+  // Report a Bug (docs/specs/016-platform/bug-reports.md "From an embed"): filed as the session's owner; and Report
+  // abuse, anyone's to send (docs/specs/016-platform/abuse-reports.md "Where").
   shape('POST', 'bug-reports'),
+  shape('POST', 'abuse-reports'),
   shape('DELETE', 'workbench/sessions/current'),
 ];
 
@@ -353,6 +355,7 @@ const WORKSPACE_ROUTES: readonly RouteShape[] = [
   shape('GET', 'teams/:p/library'),
   shape('GET', 'teams/:p/members'),
   shape('POST', 'bug-reports'),
+  shape('POST', 'abuse-reports'),
   shape('DELETE', 'workbench/sessions/current'),
 ];
 

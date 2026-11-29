@@ -93,6 +93,76 @@ Setting it up, once (the CLI steps were run against a local stack and file as de
 Stored reports are read with `wrangler d1 execute docs-nu --remote --command "SELECT id, reason, attempts, created_at
 FROM bug_reports"`; the refile files them every 15 minutes once the board takes them.
 
+## Abuse Reports
+
+Report abuse ([spec](../specs/016-platform/abuse-reports.md)) files every notice of illegal content as a card on the
+**Abuse Reports** board, a private document in Webber's docs.nu account, never shared and never the Bug Tracker. Until
+both ids are set the deployment takes no abuse reports: Help > Report abuse is absent and the api answers
+`404 not_enabled`.
+
+- **The document**: "Abuse Reports", owned by Webber's account, unshared, with a Board tab whose board's columns are
+  Received, Reviewing, Removed and No action (the last two done).
+- **The card type** "Abuse Report" (the board takes it), with the custom fields Reason (Choice: the nine reasons),
+  Location (Link), Tab, Selection, Notifier, Email, Identity, Good faith (Text) and Decision (Long Text).
+- **The vars** `ABUSE_REPORT_DOCUMENT_ID` and `ABUSE_REPORT_TAB_ID`, in the production environment of
+  `apps/api/hosted-vars.json`. Ids, not secrets.
+- **The rate limiter** `ABUSE_REPORT_RATE_LIMITER`, namespace `7022`, needs nothing created.
+
+Setting it up, once: with the CLI signed in as Webber on docs.nu, write `abuse-types.json`:
+
+```json
+[
+  {
+    "op": "add",
+    "name": "Abuse Report",
+    "glyph": "flag",
+    "color": "#b91c1c",
+    "fields": ["Description"],
+    "custom": [
+      {
+        "name": "Reason",
+        "kind": "choice",
+        "options": [
+          "Child sexual abuse material",
+          "Terrorist content",
+          "Illegal hate speech",
+          "Violence or threats",
+          "Non-consensual intimate images",
+          "Scam or fraud",
+          "Intellectual property infringement",
+          "Privacy or personal data",
+          "Other illegal content"
+        ]
+      },
+      { "name": "Location", "kind": "link" },
+      { "name": "Tab", "kind": "text" },
+      { "name": "Selection", "kind": "text" },
+      { "name": "Notifier", "kind": "text" },
+      { "name": "Email", "kind": "text" },
+      { "name": "Identity", "kind": "text" },
+      { "name": "Good faith", "kind": "text" },
+      { "name": "Decision", "kind": "longtext" }
+    ]
+  }
+]
+```
+
+then run:
+
+```sh
+livedoc document create "Abuse Reports" --tab Notes
+livedoc tab add "Abuse Reports" "Reports" --template kanban
+livedoc type apply "Abuse Reports" -f abuse-types.json
+livedoc board set "Abuse Reports" Kanban --title "Reports" \
+  --columns "Received,Reviewing,Removed,No action" --types "Abuse Report" --done "Removed,No action"
+livedoc tab ls "Abuse Reports" --json
+```
+
+Set the document id and the "Reports" tab id in `apps/api/hosted-vars.json`, merge and deploy; send a test report on a
+document of your own and delete its card. The operator answers each notifier by hand from the card's Email and writes
+the outcome in Decision (Art. 16(5)). Stored reports are read with `wrangler d1 execute docs-nu --remote --command
+"SELECT id, reason, attempts, created_at FROM abuse_reports"`; the refile files them every 15 minutes.
+
 ## Logs
 
 The api, mcp, router and live keep their own log lines in Workers Logs ([Worker logs](../specs/016-platform/worker-logs.md)).

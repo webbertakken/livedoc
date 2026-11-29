@@ -398,6 +398,15 @@ and a recurrence after 24 hours of inactivity, both sending to one **Generic Web
 route answers `404` and nothing is filed or sent. To turn detection off, set `enabled = false` under
 `[observability.issues]`. The steps docs.nu followed are in [docs.nu deployment](./docs-nu.md#worker-issues).
 
+## Abuse reports (optional)
+
+Help > Report abuse, the notice form the EU Digital Services Act (Art. 16) asks a host to offer, is off until you set
+it up ([Abuse reports](../specs/016-platform/abuse-reports.md)): make a private document with a Board tab and an
+"Abuse Report" card type, then set `ABUSE_REPORT_DOCUMENT_ID` and `ABUSE_REPORT_TAB_ID` to its id and the board
+tab's id. Without both the item is absent, `POST /api/abuse-reports` answers `404 not_enabled`, and nothing is
+stored. The `ABUSE_REPORT_RATE_LIMITER` binding (3 a minute per network and per notifier) is optional. The steps
+docs.nu followed are in [docs.nu deployment](./docs-nu.md#abuse-reports).
+
 ## What can break, and how to debug
 
 - **`account not authorized` from wrangler**: the API token is missing a scope. See the token list above; most often it's missing **Account → Account Settings: Read**, which wrangler uses to look up your account.

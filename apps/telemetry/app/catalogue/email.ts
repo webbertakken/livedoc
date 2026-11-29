@@ -182,6 +182,14 @@ export const WORKER_ISSUE_EMAILS = email(
   'bad',
 );
 
+// docs/specs/016-platform/abuse-reports.md "Filing" step 7: a notifier's receipt for an abuse report.
+export const ABUSE_REPORT_RECEIPT_EMAILS = email(
+  'AbuseReportReceipt',
+  'Abuse Report Receipts',
+  'The receipt sent to someone who reported illegal content and gave an email address.',
+  'neutral',
+);
+
 export const EMAIL_KIND_METRICS: readonly Metric[] = [
   WELCOME_EMAILS,
   WEEK1_EMAILS,
@@ -208,6 +216,7 @@ export const EMAIL_KIND_METRICS: readonly Metric[] = [
   ACCOUNT_DELETED_EMAILS,
   SIGN_IN_CODE_EMAILS,
   WORKER_ISSUE_EMAILS,
+  ABUSE_REPORT_RECEIPT_EMAILS,
 ];
 
 export const EMAILS_SENT: MetricStack = {

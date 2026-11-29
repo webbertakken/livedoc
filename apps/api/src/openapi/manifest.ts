@@ -2546,6 +2546,20 @@ export const ROUTE_MANIFEST: RouteSpec[] = [
     statuses: [200, 404],
   },
 
+  // ---- Report abuse (docs/specs/016-platform/abuse-reports.md) ----
+  {
+    method: 'POST',
+    path: '/abuse-reports',
+    segment: 'abuse-reports',
+    tag: 'Abuse reports',
+    summary:
+      "Report illegal content in a document (DSA Art. 16): filed as a card on the operator's private Abuse Reports board (201, its reference AR-<n>), else kept to be filed shortly (202); `emailed` says a receipt went to the email given. The document must be one the caller may see, its content never read. 404 not_enabled where the host takes no abuse reports, 404 document_not_found, 400 invalid_abuse_report with the problem, 413 payload_too_large past 64 KB, 429 rate_limited past 3 a minute per network or notifier, 503 abuse_reports_unavailable.",
+    auth: 'public',
+    requestSchema: ref('AbuseReportSubmission'),
+    responseSchema: ref('AbuseReportFiledResponse'),
+    statuses: [201, 202, 400, 404, 405, 413, 429, 503],
+  },
+
   // ---- Worker issues (docs/specs/016-platform/worker-issues.md) ----
   {
     method: 'POST',

@@ -73,6 +73,7 @@ import { handleFolders } from './routes/folders';
 import { handleForms } from './routes/forms';
 import { handleBugReports } from './bug-reports/route';
 import { runAbuseReportRefile } from './abuse-reports/refile';
+import { handleAbuseReports } from './abuse-reports/route';
 import { runBugReportRefile } from './bug-reports/refile';
 import { isReportRefileMinute } from './reports/refile';
 import { deleteOldBugReportWindows } from './db/bug-reports';
@@ -452,6 +453,9 @@ async function routeApiRequest(
     // A form link's public doors (docs/specs/030-forms/forms.md "Filling in a form").
     case 'bug-reports':
       return handleBugReports(ctx);
+    // Report abuse (docs/specs/016-platform/abuse-reports.md), off where the host takes none.
+    case 'abuse-reports':
+      return handleAbuseReports(ctx);
     // Workers Issues' webhook (docs/specs/016-platform/worker-issues.md), off without its secret.
     case 'worker-issues':
       return handleWorkerIssues(ctx);
