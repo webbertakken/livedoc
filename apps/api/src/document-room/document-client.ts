@@ -25,6 +25,7 @@ import { roomUnavailable, type RouteIdentity } from './document-route';
 import { askOnceMore, roomFailureMarks } from '../safe-read-retry';
 import type { DocumentRoomRpc } from './document-rpc';
 import type { SheetRoomDry } from '../sheets-migration/sheet-migration-dry';
+import type { SheetRoomRun } from '../sheets-migration/sheet-migration-run';
 import type { ShareAnswer, ShareMessage, SharedTabCopy } from './tab-shares';
 
 /** Names the document on every worker-to-room fetch. */
@@ -64,6 +65,8 @@ export type DocumentRoomClient = {
   move(): Promise<MoveOutcome | null>;
   // The Sheets migration's dry run (sheet-migration-dry.ts): what the document would become, as counts.
   sheetMigrationDry(documentName: string): Promise<SheetRoomDry>;
+  // The Sheets migration's run (sheet-migration-run.ts): the document migrated in one checked transaction.
+  sheetMigrationRun(documentName: string): Promise<SheetRoomRun>;
   // The room's content summary as it would push it now (summary-refresh-sweep.ts); reads only.
   contentSummary(): Promise<ContentSummary>;
   // What the Pages migration would do (pages-migration-sweep.ts), as counts; reads only.
@@ -75,6 +78,7 @@ type RoomStub = DocumentRoomRpc & {
   move(documentId: string): Promise<MoveOutcome | null>;
   pagesMigrationDry(documentId: string): Promise<PagesRoomPlan>;
   sheetMigrationDry(documentId: string, documentName: string): Promise<SheetRoomDry>;
+  sheetMigrationRun(documentId: string, documentName: string): Promise<SheetRoomRun>;
 };
 
 export function documentRoom(
@@ -115,6 +119,7 @@ export function documentRoom(
     receiveShares: (from, messages) => room.receiveShares(documentId, from, messages),
     move: () => room.move(documentId),
     sheetMigrationDry: (documentName) => room.sheetMigrationDry(documentId, documentName),
+    sheetMigrationRun: (documentName) => room.sheetMigrationRun(documentId, documentName),
     contentSummary: () => room.contentSummary(documentId),
     pagesMigrationDry: () => room.pagesMigrationDry(documentId),
   };

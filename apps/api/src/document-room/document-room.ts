@@ -95,6 +95,7 @@ import type { RangeReadQuery } from '../routes/sheet-range-read';
 import { RoomWake } from './room-wake';
 import { roomIsolate, ServerTiming, withServerTiming } from '../server-timing';
 import type { SheetRoomDry } from '../sheets-migration/sheet-migration-dry';
+import type { SheetRoomRun } from '../sheets-migration/sheet-migration-run';
 import type { ShareAnswer, ShareMessage, SharedTabCopy } from './tab-shares';
 import {
   newSessionAttachment,
@@ -1563,6 +1564,11 @@ export class DocumentRoom extends DurableObject<Env | undefined> {
   // refresh reads, never through `rpc`.
   async sheetMigrationDry(documentId: string, documentName: string): Promise<SheetRoomDry> {
     return this.content.sheetMigrationDry(documentId, documentName);
+  }
+
+  // The Sheets migration's run (docs/specs/029-sheets/migration.md "The run"): through the gate, one transaction.
+  async sheetMigrationRun(documentId: string, documentName: string): Promise<SheetRoomRun> {
+    return this.content.sheetMigrationRun(documentId, documentName);
   }
 
   // The content summaries' refresh (docs/specs/006-document/document-storage.md "Refreshing the summaries"): reads.
