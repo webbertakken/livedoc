@@ -482,6 +482,7 @@ export {
   stampTabKind,
   tabKindOf,
   isTextDocumentTab,
+  newTextDocumentTab,
   textDocumentFormatOf,
   BORN_TEXT_DOCUMENT_FORMAT,
   TEXT_DOCUMENT_FORMATS,

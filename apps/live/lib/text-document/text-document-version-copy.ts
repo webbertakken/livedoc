@@ -14,7 +14,7 @@ import { createBeside, placementOf } from '@/lib/create-beside';
 import { createIdsFor } from '@/lib/new-document/create-failure';
 import { debugLog } from '@/lib/debug-log';
 import { track } from '@/lib/telemetry';
-import { newTextDocumentTab } from './text-document-tab';
+import { newTextDocumentTab } from '@livedoc/document';
 
 /** The copy's name to start with: "Copy of <title>" (Google's). */
 export const versionCopyName = (title: string): string => `Copy of ${title}`;

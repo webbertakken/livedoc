@@ -2,9 +2,13 @@ import { describe, expect, it } from 'vitest';
 import { NO_PAGES_COUNTS } from './pages-migration-count';
 import {
   formatPagesDryReport,
+  formatPagesRunReport,
   PAGES_REPORT_QUERIES,
+  PAGES_RUN_REPORT_QUERIES,
   pagesDryReportOf,
+  pagesRunReportOf,
   type PagesPlanRow,
+  type PagesRunRow,
 } from './pages-migration-report';
 
 // docs/specs/034-text-documents/migration.md "Running it": the operator's read totals the counts, names every failure
@@ -75,5 +79,74 @@ describe('the Pages migration’s dry-run report', () => {
     const waiting = pagesDryReportOf([], 4);
     expect(waiting.complete).toBe(false);
     expect(formatPagesDryReport(waiting)).toContain('not counted yet: 4');
+  });
+});
+
+describe('pagesRunReportOf', () => {
+  const row = (extra: Partial<PagesRunRow>): PagesRunRow => ({
+    document_id: 'd',
+    outcome: 'none',
+    tabs: 0,
+    articles: 0,
+    article_pages: 0,
+    infographic_pages: 0,
+    text_documents: null,
+    error: null,
+    room_id: null,
+    restore_error: null,
+    ...extra,
+  });
+
+  it('totals the migrated documents, names each with its room and text documents, and the failures', () => {
+    const report = pagesRunReportOf(
+      [
+        row({ document_id: 'a', outcome: 'none' }),
+        row({
+          document_id: 'b',
+          outcome: 'migrated',
+          tabs: 1,
+          articles: 2,
+          article_pages: 3,
+          infographic_pages: 1,
+          text_documents: '["t1","t2"]',
+          room_id: 'r-b',
+        }),
+        row({ document_id: 'c', outcome: 'failed', error: 'check=copy' }),
+        row({ document_id: 'e', outcome: 'restored' }),
+      ],
+      0,
+    );
+    expect(report).toEqual({
+      run: 3,
+      migrated: [{ documentId: 'b', room: 'r-b', textDocuments: ['t1', 't2'] }],
+      restored: 1,
+      totals: { articles: 2, articlePages: 3, infographicPages: 1, textDocuments: 2 },
+      failed: [{ documentId: 'c', error: 'check=copy' }],
+      notRun: 0,
+      complete: false,
+    });
+    expect(formatPagesRunReport(report)).toBe(
+      [
+        'documents run: 3',
+        'migrated: 1',
+        'restored: 1',
+        'articles 2',
+        'article_pages 3',
+        'infographic_pages 1',
+        'text_documents 2',
+        '  b room=r-b text=t1,t2',
+        'failed c check=copy',
+        'not run yet: 0',
+      ].join('\n'),
+    );
+  });
+
+  it('is complete when every document ran and none failed', () => {
+    expect(pagesRunReportOf([row({})], 0).complete).toBe(true);
+    expect(pagesRunReportOf([row({})], 1).complete).toBe(false);
+  });
+
+  it('reads only', () => {
+    for (const q of PAGES_RUN_REPORT_QUERIES) expect(q.trim().startsWith('SELECT')).toBe(true);
   });
 });

@@ -39,7 +39,8 @@ import {
 } from '@livedoc/document';
 import { apiLinkTab } from '@/lib/api-client';
 import { newTabOpening, type AddTabChoice } from '@/lib/new-tab-seed';
-import { newTextDocumentTab, TEXT_DOCUMENT_TAB_NAME } from '@/lib/text-document/text-document-tab';
+import { newTextDocumentTab } from '@livedoc/document';
+import { TEXT_DOCUMENT_TAB_NAME } from '@/lib/text-document/text-document-tab';
 import { noteTextDocumentMade } from '@/lib/text-document/text-document-made';
 import { addPdfTabFromChooser } from '@/lib/pdf-document/pdf-tab-from-file';
 import { PLAN_START_LANDING, setPlanStartLanding } from '@/lib/plan-start-landing';
