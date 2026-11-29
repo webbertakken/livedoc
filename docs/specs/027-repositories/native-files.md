@@ -8,8 +8,10 @@ lowered; one that has gained tabs has a mirror file of the other tabs. Folders a
 documents back. A `.fodt`, `.odt` or `.docx` added to the repository is adopted as a text document, in the folder
 its directories name; `[mirror] ignore` leaves paths alone. A text document file changed only here is sent back
 whole; one changed on both sides is kept and settled with `--take file|livedoc`. Ahead: merging a text document
-changed on both sides, pages, file documents and PDF documents as adapters (and so adopting and folding them
-back), deletes and moves from the repository, branches and git, and `--watch` on native files.
+changed on both sides, PDF documents as an adapter, deletes and moves from the repository, branches and git, and `--watch` on native files.
+Pages and file documents wait on their own plans: the [markdown tab](../031-markdown/markdown-tab.md) and the
+[file tab](../006-document/file-tab.md) they are written from are not built yet, so their sections below describe
+where they are going.
 
 A **native file** is a document in its own file form: a page as its `.md` file, a file document as its bytes, a PDF
 document as its `.pdf`, a [text document](../034-text-documents/text-document.md) as its `.fodt`, `.odt` or
