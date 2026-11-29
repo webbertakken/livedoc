@@ -300,8 +300,9 @@ file's noted on it`. A table the file added is added; one it removed goes when L
       "<its first words>"", and reported
       `? <path>: ¶<n> changed here and in LiveDoc; LiveDoc's comment kept, the file's noted on it`.
     - A thread the file added or changed where it cannot be anchored (in a paragraph LiveDoc removed, in a note,
-      in another document tab), or past `TEXT_DOCUMENT_THREADS_MAX` threads or `TEXT_DOCUMENT_THREAD_COMMENTS_MAX`
-      comments, is an item `a comment` with the file's paragraph where it has one.
+      in another document tab), one LiveDoc removed that the file changed, or past `TEXT_DOCUMENT_THREADS_MAX`
+      threads or `TEXT_DOCUMENT_THREAD_COMMENTS_MAX` comments, is an item `a comment` with the file's paragraph
+      where it has one.
     - A thread both hold keeps LiveDoc's anchor, reactions, mentions, assignment and times: an office app keeps them
       only in part.
     - The merge's own notes are LiveDoc's threads like any other: written to the file with the tab, they are in the

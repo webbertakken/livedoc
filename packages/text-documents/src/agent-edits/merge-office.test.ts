@@ -1,8 +1,10 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import * as Y from 'yjs';
 import { readTextDocumentFile } from '../files';
 import { readLiveDocument } from '../live/live-read';
+import { LiveThreads } from '../live/live-threads';
 import { TextDocument } from '../model/text-document';
 import { TextDocumentState } from '../text-document-state';
 import { mergeFileText } from './file-merge';
@@ -66,5 +68,74 @@ describe.each([
     expect(merged.unapplied).toEqual([]);
     expect(TextDocument.paragraphTexts(after)[1]).toBe('Hello bold world, edited.');
     expect(unappliedChanges(stateOf(after), stateOf(edited), format)).toEqual([]);
+  });
+});
+
+const PLACES = ['world', 'second', 'third'];
+
+describe.each([
+  ['fodt', 'odf'],
+  ['docx', 'ooxml'],
+] as const)('a .%s with comments saved again in LibreOffice', (type, format) => {
+  it('merges to nothing when only saved again', async () => {
+    const [written, resaved] = [
+      await read(`comments-written.${type}`),
+      await read(`comments-resaved.${type}`),
+    ];
+    const { merged } = merge(written, resaved, format);
+    expect(merged.results).toEqual(['nothing to merge']);
+    expect(merged.unapplied).toEqual([]);
+  });
+
+  it('merges a reply, a resolved thread and a new thread, keeping LiveDoc’s own reply', async () => {
+    const [written, edited] = [
+      await read(`comments-written.${type}`),
+      await read(`comments-edited.${type}`),
+    ];
+    const doc = stateOf(written);
+    const first = LiveThreads.read(doc)[0]!;
+    LiveThreads.reply(
+      doc,
+      first.id,
+      {
+        id: 'live',
+        text: 'From LiveDoc.',
+        at: 2500,
+        author: { key: 'e', name: 'Eve', colour: '#123456' },
+      },
+      null,
+    );
+    const state = [Y.encodeStateAsUpdate(doc)];
+    let n = 0;
+    const merged = mergeFileText({
+      state,
+      format,
+      file: edited,
+      base: written,
+      path: 'docs/Plan',
+      author: { key: 'k', name: 'Ada', colour: '#123456' },
+      now: 0,
+      newId: () => `id${++n}`,
+    });
+    expect(merged.unapplied).toEqual([]);
+    expect(merged.conflicts).toEqual([]);
+    const after = TextDocumentState.load([...state, merged.update!]);
+    expect(
+      LiveThreads.read(after)
+        .map((t) => [t.quote, t.resolved, t.comments.map((c) => `${c.author.name}: ${c.text}`)])
+        // A .docx keeps no times, so threads read in no order of the document's: sort them by their words' place.
+        .sort((x, y) => PLACES.indexOf(x[0] as string) - PLACES.indexOf(y[0] as string)),
+    ).toEqual([
+      [
+        'world',
+        false,
+        ['Ada: Which world?', 'Bob: This one.', 'Eve: From LiveDoc.', 'Cy: Agreed.'],
+      ],
+      ['second', true, ['Ada: Second?']],
+      ['third', false, ['Dee: A third thought.']],
+    ]);
+    expect(TextDocument.paragraphTexts(readLiveDocument(after, format))[0]).toBe(
+      'Hello world, edited in the file.',
+    );
   });
 });

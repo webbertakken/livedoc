@@ -16,6 +16,7 @@ import { UndoSteps } from '../versions/undo-step';
 import { AGENT_TEXT_ORIGIN, type TextChangesetApplied } from './apply';
 import { elementCarrier, type MergeCarrier } from './carry-element';
 import { formatCarrier } from './format-carrier';
+import { mergeComments } from './merge-comments';
 import { mergeContainer, type MergeContext } from './merge-container';
 import { sideNamesOf, type SideNames } from './merge-normal';
 import { mergedLines, noteConflicts, type MergeConflict, type MergeNote } from './merge-notes';
@@ -124,6 +125,12 @@ export function mergeFileText(input: FileMergeInput): FileMerged {
     };
     let noted: ReturnType<typeof noteConflicts> = { conflicts: [], threads: [], lines: [] };
     let styleLines: readonly string[] = [];
+    let comments: ReturnType<typeof mergeComments> = {
+      threads: [],
+      lines: [],
+      notes: [],
+      leftovers: [],
+    };
     doc.transact(() => {
       const styles = baseModel
         ? mergeStyles({ base: baseModel, ours: oursModel, file: fileModel, carrier })
@@ -135,6 +142,17 @@ export function mergeFileText(input: FileMergeInput): FileMerged {
         file: fileFragment,
       });
       ctx.notes.push(...styleNotes(fragment, carrier.oursNames(), styles.conflicts));
+      if (baseDoc) {
+        comments = mergeComments({
+          ...input,
+          doc,
+          base: baseDoc,
+          file: fileDoc,
+          fileNumbers: ctx.fileNumbers,
+        });
+        ctx.notes.push(...comments.notes);
+        ctx.leftovers.push(...comments.leftovers);
+      }
       noted = noteConflicts({ ...input, doc, tab, fragment }, ctx.notes);
     }, AGENT_TEXT_ORIGIN);
     const unapplied = [
@@ -155,6 +173,7 @@ export function mergeFileText(input: FileMergeInput): FileMerged {
       ...(ctx.removedTables > 0
         ? [`removed ${ctx.removedTables} table${ctx.removedTables === 1 ? '' : 's'}`]
         : []),
+      ...comments.lines,
       ...noted.lines,
     ];
     return {
@@ -163,7 +182,7 @@ export function mergeFileText(input: FileMergeInput): FileMerged {
       results: results.length > 0 ? results : ['nothing to merge'],
       update: updates.length > 0 ? Y.mergeUpdates(updates) : null,
       step: UndoSteps.between(before, Y.snapshot(doc)),
-      threads: noted.threads,
+      threads: [...comments.threads, ...noted.threads],
       conflicts: noted.conflicts,
       unapplied: unapplied.filter((item) => {
         const key = `${item.kind}·${item.paragraph ?? ''}`;

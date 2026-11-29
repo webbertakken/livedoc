@@ -266,6 +266,7 @@ const MERGED_KINDS: ReadonlySet<UnappliedKind> = new Set([
   'an equation',
   'a field',
   'a bookmark',
+  'a comment',
 ]);
 
 /**

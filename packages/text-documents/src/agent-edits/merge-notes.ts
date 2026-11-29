@@ -15,7 +15,7 @@ import { AGENT_TEXT_ORIGIN } from './apply';
 import { paragraphText } from './merge-side';
 
 /** What a conflict is about: the paragraph's text, or its formatting. */
-export type MergeConflictKind = 'text' | 'formatting' | 'table';
+export type MergeConflictKind = 'text' | 'formatting' | 'table' | 'comment';
 
 /** A stretch both sides changed differently: LiveDoc's paragraph holding its note. */
 export type MergeConflict = { readonly paragraph: number; readonly kind: MergeConflictKind };

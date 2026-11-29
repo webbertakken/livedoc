@@ -43,7 +43,10 @@ export type MergeInput = {
 export type UnappliedItem = { kind: string; paragraph?: number };
 
 /** A stretch both changed differently: LiveDoc's paragraph holding its note, and whether its text or formatting. */
-export type MergeConflict = { paragraph: number; kind: 'text' | 'formatting' | 'table' };
+export type MergeConflict = {
+  paragraph: number;
+  kind: 'text' | 'formatting' | 'table' | 'comment';
+};
 
 /** Merged (each conflict by LiveDoc's paragraph, each change not applied); or the api's refusal in its words. */
 export type Merged =

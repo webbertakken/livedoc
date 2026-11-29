@@ -128,6 +128,7 @@ export async function submitFileMerge(
     ...fields,
     id: written.id,
     update: merged.update.byteLength,
+    threads: merged.threads.length,
     ms: Date.now() - started,
   });
   return answer(written);
