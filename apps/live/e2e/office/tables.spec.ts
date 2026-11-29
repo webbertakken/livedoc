@@ -3,7 +3,7 @@ import { join } from 'node:path';
 import { Blocks, Paragraph, readTextDocumentFile, type Table } from '@livedoc/text-documents';
 import type { Locator } from '@playwright/test';
 import { expect, expectNoPageErrors, test } from '../fixtures';
-import { officeMenuItem } from './office-menus';
+import { officeMenuItem, textDocumentFileChooser } from './office-menus';
 
 // Tables drawn and typed in (docs/specs/034-text-documents/tables.md "In the editor"): a LibreOffice file's table opens
 // with its cells in order, its merged cell across both columns, and its lines; typing in a cell, Enter making a second
@@ -35,8 +35,7 @@ test('a table opens drawn, is typed in, and leaves holding what was typed', asyn
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto('/new?kind=text-document');
   await expect(page.locator('[data-text-document-surface="ready"]')).toBeVisible();
-  const open = await officeMenuItem(page, ['File', 'Open']);
-  const [chooser] = await Promise.all([page.waitForEvent('filechooser'), open.click()]);
+  const chooser = await textDocumentFileChooser(page);
   await chooser.setFiles(FILE);
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('rich');
   const body = page.locator(BODY);

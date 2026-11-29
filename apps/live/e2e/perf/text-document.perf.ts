@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import type { Page } from '@playwright/test';
 import { TextDocument, writeTextDocumentFile } from '@livedoc/text-documents';
 import { expect, test } from '../fixtures';
-import { officeMenuItem } from '../office/office-menus';
+import { textDocumentFileChooser } from '../office/office-menus';
 import { slowestOfShare } from './keystroke-share';
 
 // A 300-page text document against the budgets (docs/specs/034-text-documents/performance.md "A 300-page document",
@@ -90,8 +90,7 @@ test('a 300-page text document: opened, typed in and pasted into within the budg
   await expect(page.locator('[data-text-document-surface="ready"]')).toBeVisible();
 
   const opened = performance.now();
-  const open = await officeMenuItem(page, ['File', 'Open']);
-  const [chooser] = await Promise.all([page.waitForEvent('filechooser'), open.click()]);
+  const chooser = await textDocumentFileChooser(page);
   await chooser.setFiles(longDocument());
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Long', { timeout: 120_000 });
   await expect

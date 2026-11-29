@@ -2,7 +2,7 @@ import { writeFileSync } from 'node:fs';
 import { TextDocument, writeTextDocumentFile } from '@livedoc/text-documents';
 import { expect, expectNoPageErrors, test } from '../fixtures';
 import type { Page } from '@playwright/test';
-import { officeMenuItem } from './office-menus';
+import { officeMenuItem, textDocumentFileChooser } from './office-menus';
 
 // Headers and footers drawn (docs/specs/034-text-documents/page-layout.md "Headers and footers"): a Word file's first
 // page header on page 1, its even page header on page 2, its default header and footer on page 3; the first page
@@ -52,8 +52,7 @@ test('a Word file’s headers and footers are drawn in each page’s margins, a 
 
   const file = test.info().outputPath('headers.docx');
   wordFile(file);
-  const open = await officeMenuItem(page, ['File', 'Open']);
-  const [chooser] = await Promise.all([page.waitForEvent('filechooser'), open.click()]);
+  const chooser = await textDocumentFileChooser(page);
   await chooser.setFiles(file);
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('headers');
   await expect(page.locator('[data-text-document-surface="ready"]')).toBeVisible();

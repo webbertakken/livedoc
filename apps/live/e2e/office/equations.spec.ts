@@ -8,7 +8,7 @@ import {
   type MathRow,
 } from '@livedoc/text-documents';
 import { expect, expectNoPageErrors, test } from '../fixtures';
-import { officeMenuItem } from './office-menus';
+import { officeMenuItem, textDocumentFileChooser } from './office-menus';
 
 // Equations (docs/specs/034-text-documents/objects.md "Equations in the editor", "Equations in the formats"): a Word
 // file's equations are drawn as MathML in line, a fraction's numerator over its denominator, one alone on its line
@@ -68,8 +68,7 @@ test('a Word file’s equations are drawn as maths, and leave as they came', asy
   await page.goto('/new?kind=text-document');
   await expect(page.locator('[data-text-document-surface="ready"]')).toBeVisible();
 
-  const open = await officeMenuItem(page, ['File', 'Open']);
-  const [chooser] = await Promise.all([page.waitForEvent('filechooser'), open.click()]);
+  const chooser = await textDocumentFileChooser(page);
   await chooser.setFiles(file);
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Maths');
   const body = page.locator(BODY);

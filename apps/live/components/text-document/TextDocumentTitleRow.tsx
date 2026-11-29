@@ -82,6 +82,8 @@ const OPEN_ACCEPT = [
   'text/rtf',
   'application/pdf',
 ].join(',');
+// What File > Open takes, in the Upload tab's words.
+const OPEN_FORMATS = 'Word, OpenDocument, Rich Text, plain text, Markdown, HTML and PDF files';
 
 export function TextDocumentTitleRow({
   scope,
@@ -217,6 +219,7 @@ export function TextDocumentTitleRow({
   const opening = useMemo(
     () => ({
       accept: OPEN_ACCEPT,
+      dialog: { ownerId: scope.ownerId, currentId: scope.documentId, formats: OPEN_FORMATS },
       onFile: (file: File) => {
         setProblem(null);
         void openTextDocumentFile(scope.ownerId, file).then((opened) => {
@@ -225,7 +228,7 @@ export function TextDocumentTitleRow({
         });
       },
     }),
-    [scope.ownerId],
+    [scope.ownerId, scope.documentId],
   );
 
   return (

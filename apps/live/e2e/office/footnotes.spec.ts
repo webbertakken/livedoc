@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { Paragraph, TextDocument, writeTextDocumentFile, type Note } from '@livedoc/text-documents';
 import { expect, expectNoPageErrors, test } from '../fixtures';
-import { officeMenuItem } from './office-menus';
+import { officeMenuItem, textDocumentFileChooser } from './office-menus';
 
 // Footnotes drawn (docs/specs/034-text-documents/page-layout.md "Footnotes"): an OpenDocument file's notes open with
 // their marks numbered 1, 2, 3 in order, each note at the foot of the page its mark is on under a short rule, led by
@@ -52,8 +52,7 @@ test('footnotes open numbered, at the foot of their pages, and under the writing
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto('/new?kind=text-document');
   await expect(page.locator('[data-text-document-surface="ready"]')).toBeVisible();
-  const open = await officeMenuItem(page, ['File', 'Open']);
-  const [chooser] = await Promise.all([page.waitForEvent('filechooser'), open.click()]);
+  const chooser = await textDocumentFileChooser(page);
   await chooser.setFiles(fileWithNotes());
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Notes');
   const body = page.locator(BODY);
