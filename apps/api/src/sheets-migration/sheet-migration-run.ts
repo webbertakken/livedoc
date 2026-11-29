@@ -17,7 +17,7 @@ import { axisWriteStatements, layoutWithoutAxes } from '../db/sheet-axes';
 import { sheetSettleStatements } from '../db/sheet-refs';
 import { styleCellsStatements } from '../db/sheet-styles';
 import { listSheetHeads, tabBodiesInOrder, type SheetHead } from '../db';
-import { tabWriteStatements } from '../db/tabs';
+import { tabRowDeleteStatements, tabWriteStatements } from '../db/tabs';
 import { insertWorkbookStatement, isSpreadsheet, tabOrderStatements } from '../db/workbook';
 import type { DocumentDb } from '../document-room/document-db';
 import type { DocumentEnv } from '../types';
@@ -253,14 +253,7 @@ export async function sheetMigrationRun(input: SheetMigrationRunInput): Promise<
         now,
       ),
     ),
-    ...converted.tabsRemoved.flatMap((tabId) => [
-      env.DOCUMENT_DB.prepare(
-        'DELETE FROM document_tabs WHERE document_id = ? AND tab_id = ?',
-      ).bind(documentId, tabId),
-      env.DOCUMENT_DB.prepare(
-        'DELETE FROM tabs WHERE id = ? AND NOT EXISTS (SELECT 1 FROM document_tabs WHERE tab_id = ?)',
-      ).bind(tabId, tabId),
-    ]),
+    ...converted.tabsRemoved.flatMap((tabId) => tabRowDeleteStatements(env, documentId, tabId)),
     ...tabOrderStatements(
       env,
       documentId,
