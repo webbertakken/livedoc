@@ -60,6 +60,12 @@ actions, then **Clear**.
 - **Move to Trash**: every selected document, with no question, as one document goes
   ([Trash](trash.md) "Deleting"): one toast for all, "3 documents moved to Trash", whose Undo restores them all.
 - **Drag**: dragging any selected document drags them all; a folder target takes them all, as it takes one.
+  The Trash in the sidebar takes them all as Move to Trash does.
+  The drag shows a count, "3 documents", in place of one row's picture (default).
+  With a document shared with them in the selection, a drag carries only the document dragged, as before (default).
+  Dragging a document outside the selection drags it alone; the selection stays.
+- A move by Move to… or by a drag says the batch once: "3 documents moved to <place>", with one Undo that moves each
+  back where it was, "3 documents moved back"; any refused are counted in one toast of their own.
 - An action is offered only when the person may do it to every selected document: their own or a team's, as for one
   document. A document shared with them can be neither moved nor deleted, so with one in the selection the two
   actions are disabled, and the reason is their description: "Documents shared with you can't be moved or deleted."

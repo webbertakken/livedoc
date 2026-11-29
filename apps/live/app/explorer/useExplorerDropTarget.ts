@@ -8,25 +8,42 @@ import type { ExplorerStateValue } from './useExplorerState';
 import { planDocumentDrop, type DropPlace } from './document-drop';
 import { useFileDrop } from './file-drop/FileDropContext';
 
-// A dropped document moved to `to`, as the move picker moves one; nothing for a row it cannot find or one already there.
-function moveDropped(explorer: ExplorerStateValue, id: string, to: DropPlace): void {
-  const { documents, teamDocuments, moveDocumentTo } = explorer;
-  const team = teamDocuments.find((d) => d.id === id);
-  const own = team ? null : documents.find((d) => d.id === id);
-  if (!team && !own) {
-    // Shared-with-you rows are never drag sources; anything else unknown is a stale row.
-    console.warn(`[explorer-drop] unknown document=${id}; nothing moved`);
-    return;
+// Dropped documents moved to `to`, as the move picker moves them: one alone, or a selection dragged together as
+// one batch (docs/specs/013-workspace/explorer-selection.md "Acting on the selection"). Nothing for a row it cannot
+// find or one already there.
+export function moveDroppedDocuments(
+  explorer: Pick<
+    ExplorerStateValue,
+    'documents' | 'teamDocuments' | 'moveDocumentTo' | 'moveDocumentsTo'
+  >,
+  ids: readonly string[],
+  to: DropPlace,
+): void {
+  const { documents, teamDocuments } = explorer;
+  const moving = ids.filter((id) => {
+    const team = teamDocuments.find((d) => d.id === id);
+    const own = team ? null : documents.find((d) => d.id === id);
+    if (!team && !own) {
+      // Shared-with-you rows are never drag sources; anything else unknown is a stale row.
+      console.warn(`[explorer-drop] unknown document=${id}; nothing moved`);
+      return false;
+    }
+    const from: DropPlace = team
+      ? { teamId: team.team.id, folderId: team.folderId }
+      : { teamId: null, folderId: own!.folderId };
+    const plan = planDocumentDrop({ from, to, localOnly: own ? isInThisBrowser(own) : false });
+    debugLog(
+      `[explorer-drop] ${plan} document=${id} to=${to.teamId ? 'team' : 'personal'}:${to.folderId ? 'folder' : 'root'}`,
+    );
+    return plan === 'move';
+  });
+  if (ids.length > 1) {
+    debugLog(
+      `[explorer-selection] action=drag count=${ids.length} refused=${ids.length - moving.length}`,
+    );
   }
-  const from: DropPlace = team
-    ? { teamId: team.team.id, folderId: team.folderId }
-    : { teamId: null, folderId: own!.folderId };
-  const plan = planDocumentDrop({ from, to, localOnly: own ? isInThisBrowser(own) : false });
-  debugLog(
-    `[explorer-drop] ${plan} document=${id} to=${to.teamId ? 'team' : 'personal'}:${to.folderId ? 'folder' : 'root'}`,
-  );
-  if (plan !== 'move') return;
-  moveDocumentTo(id, to);
+  if (moving.length === 1) explorer.moveDocumentTo(moving[0]!, to);
+  else if (moving.length > 1) explorer.moveDocumentsTo(moving, to);
 }
 
 // What the drop zone calls a place: the folder by its name, else My Documents.
@@ -49,17 +66,20 @@ export function useExplorerDropTarget(to: DropPlace, opts: { onLongHover?: () =>
   const files = useFileDrop();
   const takesFiles = !!explorer && !!files && to.teamId === null;
 
-  return useDocumentDropTarget(explorer ? (id) => moveDropped(explorer, id, to) : undefined, {
-    onLongHover: opts.onLongHover,
-    ...(takesFiles
-      ? {
-          onDropFiles: (dropped: File[]) =>
-            files.drop(dropped, to.folderId ? { folderId: to.folderId } : {}, 'folder'),
-          onFilesHover: (over: boolean) =>
-            files.setHovered(over ? placeLabel(explorer, to.folderId) : null),
-        }
-      : {}),
-    // A team's library lives on the server: no drop for a document only in this browser.
-    refuseLocalOnly: to.teamId !== null,
-  });
+  return useDocumentDropTarget(
+    explorer ? (ids) => moveDroppedDocuments(explorer, ids, to) : undefined,
+    {
+      onLongHover: opts.onLongHover,
+      ...(takesFiles
+        ? {
+            onDropFiles: (dropped: File[]) =>
+              files.drop(dropped, to.folderId ? { folderId: to.folderId } : {}, 'folder'),
+            onFilesHover: (over: boolean) =>
+              files.setHovered(over ? placeLabel(explorer, to.folderId) : null),
+          }
+        : {}),
+      // A team's library lives on the server: no drop for a document only in this browser.
+      refuseLocalOnly: to.teamId !== null,
+    },
+  );
 }

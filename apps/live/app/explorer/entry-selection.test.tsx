@@ -21,6 +21,7 @@ const selectionOf = (over: Partial<EntrySelection> = {}): EntrySelection => ({
   toggle: vi.fn(),
   range: vi.fn(),
   rangeTo: vi.fn(),
+  together: [],
   ...over,
 });
 

@@ -1,7 +1,7 @@
 'use client';
 
 import dynamic from 'next/dynamic';
-import { useState, useCallback, useEffect, useMemo, useRef } from 'react';
+import { useState, useCallback, useEffect, useMemo } from 'react';
 import { useExplorer } from './ExplorerContext';
 import { useDocumentEntryFor, useExplorerDocumentsById } from './useDocumentEntryFor';
 import type { HelpArticleKey } from '@/lib/help-articles';
@@ -20,10 +20,9 @@ import { DocumentHistoryDialog } from '@/components/panels/DocumentHistoryDialog
 import { isOfflineIdSync } from '@/lib/offline/offline-store';
 import { useTimelineFeed } from './useTimelineFeed';
 import { useExplorerImport } from './useExplorerImport';
-import { usePaneFilePlace, useFileDrop } from './file-drop/FileDropContext';
-import { ENTRY_ATTRIBUTE, useExplorerSelection } from './useExplorerSelection';
+import { usePaneFilePlace } from './file-drop/FileDropContext';
 import { SelectionBar, SHARED_IN_SELECTION } from './SelectionBar';
-import type { EntrySelection } from './entry-selection';
+import { usePaneSelection } from './usePaneSelection';
 import { explorerPathFor } from './routes';
 import { rowLocation } from './row-location';
 import { paneHeaderActions } from './pane-header-actions';
@@ -238,45 +237,12 @@ export function ExplorerPane() {
     : null;
   usePaneFilePlace(dropLabel, folderId ?? undefined);
 
-  // The selection of the place in view (docs/specs/013-workspace/explorer-selection.md); a drop's arrivals become it
-  // when they landed here.
+  // The selection of the place in view (docs/specs/013-workspace/explorer-selection.md).
   const placeKey = folderId ? `folder:${folderId}` : selected.kind;
-  const listedIds = useMemo(() => paneContent.documents.map((d) => d.id), [paneContent.documents]);
-  const selection = useExplorerSelection(placeKey, listedIds);
-  const arrivals = useFileDrop()?.arrivals ?? null;
-  const selectArrivals = selection.select;
-  // What each listed document can do to the selection (explorer-selection.md "Selecting").
-  const anySelected = selection.size > 0;
-  const selectionFor = useCallback(
-    (id: string): EntrySelection => ({
-      selected: selection.isSelected(id),
-      anySelected,
-      only: () => selection.only(id),
-      toggle: (via) => selection.toggle(id, via),
-      range: (via) => selection.range(id, via),
-      rangeTo: (other, via) => selection.range(other, via),
-    }),
-    [selection, anySelected],
+  const { selection, selectionFor, clearSelection, sharedInSelection } = usePaneSelection(
+    placeKey,
+    paneContent.documents,
   );
-  // Clear keeps the keyboard in the list: focus goes to the first document that was selected.
-  const clearSelection = useCallback(() => {
-    const first = selection.ids[0];
-    selection.clear();
-    if (first)
-      document
-        .querySelector<HTMLElement>(
-          `[${ENTRY_ATTRIBUTE}="${CSS.escape(first)}"] a[href^="/document/"]`,
-        )
-        ?.focus();
-  }, [selection]);
-  // Each batch once, by its sequence number, and only where it landed.
-  const seenArrivals = useRef(0);
-  useEffect(() => {
-    if (!arrivals || arrivals.seq === seenArrivals.current) return;
-    seenArrivals.current = arrivals.seq;
-    if (arrivals.placeKey !== placeKey) return;
-    selectArrivals(arrivals.ids, 'Drop');
-  }, [arrivals, placeKey, selectArrivals]);
 
   // List, Card and Details take the SAME props (docs/specs/006-document/document-snapshots.md,
   // docs/specs/013-workspace/explorer-details-view.md), so build them once and pick the component by the toggle. The
@@ -361,11 +327,7 @@ export function ExplorerPane() {
       {selection.size > 1 ? (
         <SelectionBar
           count={selection.size}
-          blockedReason={
-            selection.ids.some((id) => paneContent.documents.find((d) => d.id === id)?.shared)
-              ? SHARED_IN_SELECTION
-              : null
-          }
+          blockedReason={sharedInSelection ? SHARED_IN_SELECTION : null}
           onMove={(anchor) => openMovePickerForDocuments(selection.ids, anchor)}
           onTrash={() => {
             const ids = selection.ids;

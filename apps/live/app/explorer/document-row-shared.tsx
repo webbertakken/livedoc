@@ -36,7 +36,8 @@ import { useOfflineConversion } from '@/hooks/persistence/useOfflineConversion';
 import { useDocumentTags } from '@/components/tags/DocumentTagsProvider';
 import type { PaneDocument } from './views';
 import { documentSpace, isInThisBrowser } from '@/lib/document-space';
-import { startDocumentDrag } from '@/components/panels/explorer-drag-mime';
+import { startDocumentDrag, type DraggedDocument } from '@/components/panels/explorer-drag-mime';
+import { showSelectionDragImage } from './selection-drag-image';
 import type { DocumentEntryProps } from './explorer-view-props';
 import { VisibilityBadge } from './document-badges';
 import { teamFolderPath } from './routes';
@@ -69,16 +70,24 @@ export const SELECTED_CARD = 'ring-2 ring-brand-600 dark:ring-brand-400';
 // What makes a row or card a drag source (docs/specs/013-workspace/folders.md "Drag-and-drop"):
 // any document the reader can move (their own, a team's, one in this browser), never one
 // shared with them, which lives in someone else's library, nor one being renamed, whose
-// field owns the pointer.
+// field owns the pointer. `together` is the selection it is dragged with, when it is in one
+// (docs/specs/013-workspace/explorer-selection.md "Acting on the selection"): the drag carries them all.
 export function documentDragProps(
   liveDoc: PaneDocument,
   renaming: boolean,
+  together: readonly DraggedDocument[] = [],
 ): { draggable?: true; onDragStart?: (e: React.DragEvent) => void } {
   if (renaming || liveDoc.shared) return {};
   return {
     draggable: true,
-    onDragStart: (e) =>
-      startDocumentDrag(e.dataTransfer, { id: liveDoc.id, localOnly: isInThisBrowser(liveDoc) }),
+    onDragStart: (e) => {
+      startDocumentDrag(
+        e.dataTransfer,
+        { id: liveDoc.id, localOnly: isInThisBrowser(liveDoc) },
+        together,
+      );
+      if (together.length > 1) showSelectionDragImage(e.dataTransfer, together.length);
+    },
   };
 }
 

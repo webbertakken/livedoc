@@ -2,10 +2,14 @@
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { DRAG_HOVER_TOGGLE_MS, useDocumentDropTarget } from './useDocumentDropTarget';
-import { DOCUMENT_DRAG_MIME, DOCUMENT_LOCAL_ONLY_DRAG_MIME } from './explorer-drag-mime';
+import {
+  DOCUMENT_DRAG_MIME,
+  DOCUMENT_LOCAL_ONLY_DRAG_MIME,
+  DOCUMENTS_DRAG_MIME,
+} from './explorer-drag-mime';
 
 function Target(
-  props: Parameters<typeof useDocumentDropTarget>[1] & { onDrop?: (id: string) => void },
+  props: Parameters<typeof useDocumentDropTarget>[1] & { onDrop?: (ids: string[]) => void },
 ) {
   const { onDrop, ...opts } = props;
   const drop = useDocumentDropTarget(onDrop, opts);
@@ -33,8 +37,22 @@ describe('useDocumentDropTarget', () => {
     fireEvent.dragOver(target, { dataTransfer: docDrag() });
     expect(target.dataset.over).toBe('true');
     fireEvent.drop(target, { dataTransfer: docDrag('d7') });
-    expect(onDrop).toHaveBeenCalledWith('d7');
+    expect(onDrop).toHaveBeenCalledWith(['d7']);
     expect(target.dataset.over).toBe('false');
+  });
+
+  // docs/specs/013-workspace/explorer-selection.md "Acting on the selection": a folder takes a selection as one.
+  it('files a selection dragged together, all at once', () => {
+    const onDrop = vi.fn();
+    render(<Target onDrop={onDrop} />);
+    const target = screen.getByTestId('target');
+    const drag = transfer([DOCUMENT_DRAG_MIME, DOCUMENTS_DRAG_MIME], {
+      [DOCUMENT_DRAG_MIME]: 'b',
+      [DOCUMENTS_DRAG_MIME]: 'b\na',
+    });
+    fireEvent.dragOver(target, { dataTransfer: drag });
+    fireEvent.drop(target, { dataTransfer: drag });
+    expect(onDrop).toHaveBeenCalledExactlyOnceWith(['b', 'a']);
   });
 
   it('ignores a drag that carries no document', () => {

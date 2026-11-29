@@ -1,7 +1,11 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { DOCUMENT_DRAG_MIME, DOCUMENT_LOCAL_ONLY_DRAG_MIME } from './explorer-drag-mime';
+import {
+  DOCUMENT_DRAG_MIME,
+  DOCUMENT_LOCAL_ONLY_DRAG_MIME,
+  draggedDocumentIds,
+} from './explorer-drag-mime';
 
 // How long a dragged document rests on an expandable row before the row opens
 // (or closes) under it (docs/specs/013-workspace/folders.md "Drag-and-drop").
@@ -21,7 +25,8 @@ export const DROP_TARGET_ROW =
 // row, My Documents, a team, a folder card. Returns the hover-highlight flag plus the
 // three drag handlers the element spreads on.
 //
-// - `onDropDocument`: files the dropped document; absent = this place takes no drops.
+// - `onDropDocuments`: files the dropped documents, one or a selection dragged together
+//   (docs/specs/013-workspace/explorer-selection.md); absent = this place takes no drops.
 // - `onLongHover`: called once when a drag has rested here for DRAG_HOVER_TOGGLE_MS; again
 //   only after the drag has left and come back. An expandable row opens or closes with it.
 // - `refuseLocalOnly`: a team's library can't take a document that lives only in this browser.
@@ -33,7 +38,7 @@ export const DROP_TARGET_ROW =
 // counting enters against leaves tells that apart from really leaving, where relatedTarget
 // is unreliable on drag events.
 export function useDocumentDropTarget(
-  onDropDocument?: (documentId: string) => void,
+  onDropDocuments?: (documentIds: string[]) => void,
   {
     onLongHover,
     refuseLocalOnly = false,
@@ -86,7 +91,7 @@ export function useDocumentDropTarget(
   const acceptsFiles = (e: React.DragEvent) => !!onDropFiles && carriesFiles(e);
   const accepts = (e: React.DragEvent) =>
     acceptsFiles(e) ||
-    (!!onDropDocument &&
+    (!!onDropDocuments &&
       e.dataTransfer.types.includes(DOCUMENT_DRAG_MIME) &&
       !(refuseLocalOnly && e.dataTransfer.types.includes(DOCUMENT_LOCAL_ONLY_DRAG_MIME)));
 
@@ -128,9 +133,9 @@ export function useDocumentDropTarget(
           onDropFiles?.(files);
           return;
         }
-        const id = e.dataTransfer.getData(DOCUMENT_DRAG_MIME);
+        const ids = draggedDocumentIds(e.dataTransfer);
         endHover();
-        if (id) onDropDocument?.(id);
+        if (ids.length > 0) onDropDocuments?.(ids);
       },
     },
   };

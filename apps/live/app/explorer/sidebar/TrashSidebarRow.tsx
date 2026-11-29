@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { TrashIcon } from '@/components/primitives/explorer-icons';
 import {
-  DOCUMENT_DRAG_MIME,
+  draggedDocumentIds,
   FOLDER_DRAG_MIME,
   explorerDragKind,
 } from '@/components/panels/explorer-drag-mime';
@@ -32,7 +32,7 @@ const OVER_ROW =
   'border-brand-700 bg-brand-700 shadow-[0_10px_24px_-10px_rgba(3,105,161,0.7)] motion-safe:scale-[1.03] dark:border-brand-600 dark:bg-brand-600';
 
 export function TrashSidebarRow() {
-  const { selected, go, folders, folderActions, deleteDocument } = useExplorer();
+  const { selected, go, folders, folderActions, deleteDocument, deleteDocuments } = useExplorer();
   const dragging = useExplorerDragging();
   const [over, setOver] = useState(false);
   const [gulp, setGulp] = useState(false);
@@ -63,11 +63,13 @@ export function TrashSidebarRow() {
     depth.current = 0;
     setOver(false);
     if (kind === 'document') {
-      const id = e.dataTransfer.getData(DOCUMENT_DRAG_MIME);
-      if (!id) return;
+      // A selection dragged together goes as Move to Trash sends it (explorer-selection.md "Acting on the selection").
+      const ids = draggedDocumentIds(e.dataTransfer);
+      if (ids.length === 0) return;
       trackSidebar('TrashDropDocument');
       setGulp(true);
-      void deleteDocument(id);
+      if (ids.length === 1) void deleteDocument(ids[0]!);
+      else void deleteDocuments(ids);
       return;
     }
     const folder = folders.find((f) => f.id === e.dataTransfer.getData(FOLDER_DRAG_MIME));

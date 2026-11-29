@@ -12,14 +12,33 @@ export const DOCUMENT_DRAG_MIME = 'application/x-livedoc-id';
 // take the document learns it from this type and shows no drop.
 export const DOCUMENT_LOCAL_ONLY_DRAG_MIME = 'application/x-livedoc-local-only';
 
-// The drag source's half: what a dragged document row or card carries.
+// A selection dragged together (docs/specs/013-workspace/explorer-selection.md "Acting on the selection"): every id,
+// one per line, the dragged one first. The document type still names the dragged one, so a target that takes one
+// document (the editor's panel) reads it as before.
+export const DOCUMENTS_DRAG_MIME = 'application/x-livedoc-ids';
+
+export type DraggedDocument = { id: string; localOnly: boolean };
+
+// The drag source's half: what a dragged document row or card carries; `together`, the selection it is dragged with.
 export function startDocumentDrag(
   dataTransfer: DataTransfer,
-  document: { id: string; localOnly: boolean },
+  document: DraggedDocument,
+  together: readonly DraggedDocument[] = [],
 ): void {
+  const all =
+    together.length > 1 ? [document, ...together.filter((d) => d.id !== document.id)] : [document];
   dataTransfer.setData(DOCUMENT_DRAG_MIME, document.id);
-  if (document.localOnly) dataTransfer.setData(DOCUMENT_LOCAL_ONLY_DRAG_MIME, '');
+  if (all.length > 1) dataTransfer.setData(DOCUMENTS_DRAG_MIME, all.map((d) => d.id).join('\n'));
+  if (all.some((d) => d.localOnly)) dataTransfer.setData(DOCUMENT_LOCAL_ONLY_DRAG_MIME, '');
   dataTransfer.effectAllowed = 'move';
+}
+
+/** The documents a drop carries, the dragged one first: a selection, one document, or none. */
+export function draggedDocumentIds(dataTransfer: DataTransfer): string[] {
+  const together = dataTransfer.getData(DOCUMENTS_DRAG_MIME);
+  if (together) return together.split('\n').filter(Boolean);
+  const one = dataTransfer.getData(DOCUMENT_DRAG_MIME);
+  return one ? [one] : [];
 }
 
 // A dragged folder (docs/specs/013-workspace/explorer-structure.md "Dragging to the Trash"): its own type, so the

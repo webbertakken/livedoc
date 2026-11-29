@@ -162,7 +162,7 @@ function DocumentCard(
       {...documentEntryAttributes(liveDoc.id, selected)}
       {...entrySelectionHandlers(selection)}
       onContextMenu={menu.onContextMenu}
-      {...documentDragProps(liveDoc, renaming)}
+      {...documentDragProps(liveDoc, renaming, selection?.together)}
     >
       {/* Larger snapshot. The whole preview links to the document unless
           we're renaming (then it's inert so the input keeps focus). */}

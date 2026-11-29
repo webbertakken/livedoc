@@ -12,10 +12,15 @@ vi.mock('@/lib/telemetry', () => ({ track }));
 
 import { ExplorerProvider } from '../ExplorerContext';
 import type { ExplorerStateValue } from '../useExplorerState';
-import { DOCUMENT_DRAG_MIME, FOLDER_DRAG_MIME } from '@/components/panels/explorer-drag-mime';
+import {
+  DOCUMENT_DRAG_MIME,
+  DOCUMENTS_DRAG_MIME,
+  FOLDER_DRAG_MIME,
+} from '@/components/panels/explorer-drag-mime';
 import { TRASH_GULP_MS, TrashSidebarRow } from './TrashSidebarRow';
 
 const deleteDocument = vi.fn(async () => {});
+const deleteDocuments = vi.fn(async () => {});
 const deleteFolder = vi.fn(async () => true);
 const folderActions = vi.fn(() => ({ delete: deleteFolder }));
 const go = vi.fn();
@@ -27,6 +32,7 @@ function renderRow() {
     folders: [{ id: 'f1', name: 'Projects', parentId: null }],
     folderActions,
     deleteDocument,
+    deleteDocuments,
   } as unknown as ExplorerStateValue;
   return render(
     <ExplorerProvider value={value}>
@@ -57,6 +63,7 @@ beforeEach(() => {
   vi.useFakeTimers();
   track.mockReset();
   deleteDocument.mockClear();
+  deleteDocuments.mockClear();
   deleteFolder.mockClear();
   folderActions.mockClear();
 });
@@ -126,6 +133,28 @@ describe('TrashSidebarRow', () => {
       vi.advanceTimersByTime(TRASH_GULP_MS);
     });
     expect(line().querySelector('[data-trash-bin]')!.getAttribute('data-trash-bin')).toBe('rest');
+  });
+
+  // docs/specs/013-workspace/explorer-selection.md "Acting on the selection": the Trash takes a dragged selection.
+  it('sends a selection dragged together to the Trash at once', () => {
+    renderRow();
+    startDrag([DOCUMENT_DRAG_MIME, DOCUMENTS_DRAG_MIME]);
+    fireEvent.drop(line(), {
+      dataTransfer: dataTransfer([DOCUMENT_DRAG_MIME, DOCUMENTS_DRAG_MIME], {
+        [DOCUMENT_DRAG_MIME]: 'd2',
+        [DOCUMENTS_DRAG_MIME]: 'd2\nd1',
+      }),
+    });
+    expect(deleteDocuments).toHaveBeenCalledExactlyOnceWith(['d2', 'd1']);
+    expect(deleteDocument).not.toHaveBeenCalled();
+  });
+
+  it('takes nothing from a document drag that carries no id', () => {
+    renderRow();
+    startDrag([DOCUMENT_DRAG_MIME]);
+    fireEvent.drop(line(), { dataTransfer: dataTransfer([DOCUMENT_DRAG_MIME]) });
+    expect(deleteDocument).not.toHaveBeenCalled();
+    expect(deleteDocuments).not.toHaveBeenCalled();
   });
 
   it("sends a dropped folder through the folder's own Delete, swallowing it once confirmed", async () => {

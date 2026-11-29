@@ -5,6 +5,7 @@
 // Shift+arrows to the next document.
 import type { KeyboardEvent, MouseEvent } from 'react';
 import type { SelectionVia } from './useExplorerSelection';
+import type { DraggedDocument } from '@/components/panels/explorer-drag-mime';
 import { ENTRY_ATTRIBUTE, PANE_ATTRIBUTE } from './useExplorerSelection';
 
 /** What one entry can do to the selection. */
@@ -17,6 +18,8 @@ export type EntrySelection = {
   range: (via: SelectionVia) => void;
   /** Extends the range to another listed document, by id. */
   rangeTo: (id: string, via: SelectionVia) => void;
+  /** What a drag of it carries along: the selection, when it is selected and every one may move; else none. */
+  together: readonly DraggedDocument[];
 };
 
 // Controls inside a row that act on their own: a click on one is no click on the selection area.

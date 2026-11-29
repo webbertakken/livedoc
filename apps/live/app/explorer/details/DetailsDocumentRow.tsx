@@ -84,7 +84,7 @@ export function DetailsDocumentRow(props: DocumentEntryProps) {
       {...entrySelectionHandlers(selection)}
       onContextMenu={menu.onContextMenu}
       {...(renaming ? {} : preview.rowProps)}
-      {...documentDragProps(doc, renaming)}
+      {...documentDragProps(doc, renaming, selection?.together)}
     >
       <td className={`${CELL_CLASS} max-w-0`}>
         <span className="flex min-w-0 items-center gap-2">

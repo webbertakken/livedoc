@@ -86,7 +86,7 @@ export function DocumentRow(props: DocumentEntryProps) {
       // Right-click anywhere on the row opens the same actions menu as the
       // ellipsis button (anchored to it).
       onContextMenu={menu.onContextMenu}
-      {...documentDragProps(liveDoc, renaming)}
+      {...documentDragProps(liveDoc, renaming, selection?.together)}
     >
       <span className="flex min-w-0 items-center gap-2">
         <SelectionCheckbox name={liveDoc.name} selection={selection} />
