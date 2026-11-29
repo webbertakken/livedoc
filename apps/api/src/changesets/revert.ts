@@ -1,4 +1,4 @@
-import type { ElementOp } from '@livedoc/document';
+import type { ElementOp, Tab } from '@livedoc/document';
 import type { RevertResponse } from '@livedoc/api-schema';
 import { formatResultLines } from '@livedoc/edit-operations';
 import { getChangesetPart, lastChangesetRev, type ChangesetRecord } from '../db';
@@ -12,6 +12,7 @@ import { lintResult } from './lint';
 import { changesetLog } from './log';
 import { planRevert } from './revert-plan';
 import { readStoredTab } from './stored-tab';
+import { sameShape, tabShapeOf, withTabShape, type TabShapeChange } from './tab-shape';
 import { SUBMIT_ATTEMPTS, writtenFooter, type SubmitResult } from './submit';
 import { structureChange, structureRefusal } from '../tab-structure';
 import { writeChangeset, type Author } from './write';
@@ -35,10 +36,12 @@ type RevertArgs = {
 export async function revertChangeset(args: RevertArgs): Promise<SubmitResult> {
   const { env, document, record } = args;
   const where = { documentId: document.id, tabId: record.tabId, changesetId: record.id };
-  const [opsPart, inversePart] = await Promise.all([
+  const [opsPart, inversePart, resultsPart] = await Promise.all([
     getChangesetPart(env, record.id, 'ops'),
     getChangesetPart(env, record.id, 'inverse'),
+    getChangesetPart(env, record.id, 'results'),
   ]);
+  const shape = shapeChangeOf(resultsPart);
   if (opsPart === null || inversePart === null)
     return { status: 404, body: { error: 'not_found' } };
   const ops = JSON.parse(opsPart) as ElementOp[];
@@ -63,7 +66,7 @@ export async function revertChangeset(args: RevertArgs): Promise<SubmitResult> {
         return { status: 409, body: { error: 'elements_held', held } };
       }
     }
-    const next = { ...stored.tab, elements: plan.elements };
+    const next = shapeReverted({ ...stored.tab, elements: plan.elements }, shape, where);
     if (args.scope) {
       const why = structureChange(stored.tab, next, args.scope);
       if (why) return structureRefusal(why, where);
@@ -103,7 +106,7 @@ export async function revertChangeset(args: RevertArgs): Promise<SubmitResult> {
         afterChangeset.run(env, {
           document,
           author: args.author,
-          next: { ...stored.tab, elements: plan.elements },
+          next,
           stored: stored.tab,
           // The Agent·Reverted event counts reverts of an agent's changeset, whoever reverts it.
           agent: record.tokenId !== null,
@@ -121,4 +124,25 @@ export async function revertChangeset(args: RevertArgs): Promise<SubmitResult> {
     return { status: 200, body };
   }
   return { status: 409, body: { error: 'tab_busy', message: 'the tab kept changing; try again' } };
+}
+
+// The shape the changeset recorded (tab-shape.ts), from its results part; null when it changed none.
+function shapeChangeOf(resultsPart: string | null): TabShapeChange | null {
+  if (!resultsPart) return null;
+  const parsed = JSON.parse(resultsPart) as { tabShape?: TabShapeChange };
+  return parsed.tabShape ?? null;
+}
+
+// `next` with the shape the changeset found put back, unless the tab's shape changed since: then it is kept.
+function shapeReverted(
+  next: Tab,
+  shape: TabShapeChange | null,
+  where: Readonly<Record<string, string>>,
+): Tab {
+  if (!shape) return next;
+  if (!sameShape(tabShapeOf(next), shape.after)) {
+    changesetLog('info', '[changeset] tab shape kept', where);
+    return next;
+  }
+  return withTabShape(next, shape.before);
 }

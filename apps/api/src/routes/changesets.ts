@@ -25,6 +25,7 @@ import { engineLog } from '../changesets/log';
 import { parseChangesetRequest } from '../changesets/request';
 import { revertChangeset } from '../changesets/revert';
 import { submitChangeset, type SubmitResult } from '../changesets/submit';
+import { spreadsheetMaker } from '../linked-spreadsheets/spreadsheet-maker';
 import type { Author } from '../changesets/write';
 import { isTabInScope } from '../tab-scope';
 import { getSheetChangeset, listSheetChangesets } from '../db/sheet-changesets';
@@ -134,6 +135,7 @@ async function handleSubmit(
     tokenId: ctx.token?.id ?? null,
     scope: await tabScopeOf(ctx, document),
     frontDoor: frontDoorOf(ctx.request),
+    spreadsheets: spreadsheetMaker(ctx, document, owner),
     ...(ctx.waitUntil ? { waitUntil: ctx.waitUntil } : {}),
   });
   refreshAfterWrite(ctx, document, tabId, author, result);

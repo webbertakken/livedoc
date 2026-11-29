@@ -179,6 +179,11 @@ Plan tab.
 - Anyone with edit access to the tab may revert.
 - Reverting a changeset that created a tab empties the tab and keeps it. Reverting one twice keeps every element
   (each changed since) and writes nothing.
+- A changeset that changes what the tab is (its kind, its mode, its Dashboard's layout: a spreadsheet template
+  landing, [Agents elsewhere](../029-sheets/templates.md#where-they-show)) records those fields as found and as left.
+  It is a change even when no element changes; its op carries the tab's non-element fields, which editors take over
+  the tab's own. Its revert puts the fields back as found (none, for a tab it created), unless they changed since:
+  then they are kept, as a changed element is.
 - The history is `GET /api/documents/:id/changesets`, one changeset's `GET`, and the CLI's `changeset ls` and
   `changeset show`; the editor has no history surface.
 
@@ -362,8 +367,9 @@ The code cites each by its id.
   revision; ahead of the seen revision triggers an in-place refetch; ops at or below seen are skipped (default).
 - **CS22** How the toast coalesces by token without putting the token id on the wire: The op carries `agentKey`, the
   first 12 hex of SHA-256 of the token id (default).
-- **CS23** How editors learn of a tab a changeset created: The op carries the tab's non-element fields; editors append
-  the tab, then apply the element ops (default).
+- **CS23** How editors learn of a tab a changeset created, or of what a tab is changing: The op carries the tab's
+  non-element fields; editors append the tab, or take the fields over the tab's own, then apply the element ops
+  (default).
 - **CS24** The `changeset` op's class in the room: A system kind (worker-only), sequenced through `/mutation` (default).
 - **CS25** How the api knows the front door: Header `X-Livedoc-Client: mcp \| cli \| editor`; absent means `Api`
   (default).

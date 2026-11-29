@@ -6,6 +6,20 @@ import { sqliteD1, type SqliteD1 } from '../test-sqlite-d1';
 import type { Env } from '../types';
 import { parseChangesetRequest } from './request';
 import { submitChangeset } from './submit';
+import type { SpreadsheetAsk, SpreadsheetMaker } from '../linked-spreadsheets/spreadsheet-maker';
+
+// A maker that records what it is asked to make, naming each one S1, S2, ...
+function noSpreadsheets(): SpreadsheetMaker & { asked: SpreadsheetAsk[] } {
+  const asked: SpreadsheetAsk[] = [];
+  return {
+    asked,
+    make: async (ask) => {
+      asked.push(ask);
+      return { documentId: `S${asked.length}`, name: ask.name };
+    },
+    discard: async () => {},
+  };
+}
 
 // The pipeline's attempt loop and relay (docs/specs/024-agents/agent-changesets.md "The
 // pipeline" steps 9 and 10), on real SQLite with an injected interleaving.
@@ -54,6 +68,7 @@ async function submit(db: SqliteD1, operations: unknown[]) {
     author: { id: 'user_o', name: 'W', color: '#000' },
     tokenId: 'tok_1',
     frontDoor: 'Api',
+    spreadsheets: noSpreadsheets(),
   });
 }
 
@@ -130,10 +145,45 @@ describe('submitChangeset', () => {
   });
 });
 
-// docs/specs/029-sheets/sheet-store.md "Template starts": a replace that lands a spreadsheet template makes its sheet
-// before the tab is written, and the stored Sheet no longer carries the mark.
-describe('a template’s Sheets', () => {
-  it('makes them when a replace lands the template', async () => {
+// docs/specs/029-sheets/templates.md "Agents elsewhere": a replace that lands a spreadsheet template makes the
+// spreadsheet before the tab is written, and the tab becomes the Dashboard linking it; no sheet in the document.
+describe('a spreadsheet template', () => {
+  it('makes the spreadsheet and links it when a replace lands the template', async () => {
+    vi.spyOn(console, 'info').mockImplementation(() => {});
+    const db = await setUp();
+    const parsed = parseChangesetRequest({ replace: { template: 'timesheet' } });
+    if (!parsed.ok) throw new Error('bad request');
+    const maker = noSpreadsheets();
+    const res = await submitChangeset({
+      env: db.env,
+      document: (await getDocument(db.env, 'D'))!,
+      // A new tab: the template makes it a Dashboard, in Plan.
+      tabId: 't-sheet',
+      request: parsed.value,
+      dryRun: false,
+      author: { id: 'user_o', name: 'W', color: '#000' },
+      tokenId: 'tok_1',
+      frontDoor: 'Api',
+      spreadsheets: maker,
+    });
+    expect(res.status).toBeLessThan(300);
+    expect(maker.asked).toEqual([{ tabId: 't-sheet', template: 'timesheet', name: 'Timesheet' }]);
+    expect(db.sql.prepare("SELECT id FROM sheets WHERE document_id = 'D'").all()).toEqual([]);
+    const tab = JSON.parse(
+      db.sql.prepare("SELECT data FROM tabs WHERE id = 't-sheet'").get()!.data as string,
+    ) as {
+      kind?: string;
+      elements: unknown[];
+      dashboard: { rows: { slots: { content?: unknown }[] }[] };
+    };
+    expect(tab).toMatchObject({ kind: 'dashboard', elements: [] });
+    expect(tab.dashboard.rows[0]!.slots[0]!.content).toEqual({
+      type: 'spreadsheet',
+      documentId: 'S1',
+    });
+  });
+
+  it('passes on the refusal of a spreadsheet that cannot be made, writing nothing', async () => {
     vi.spyOn(console, 'info').mockImplementation(() => {});
     const db = await setUp();
     const parsed = parseChangesetRequest({ replace: { template: 'timesheet' } });
@@ -141,29 +191,21 @@ describe('a template’s Sheets', () => {
     const res = await submitChangeset({
       env: db.env,
       document: (await getDocument(db.env, 'D'))!,
-      // A new tab: the template makes it a Sheet tab, in Plan.
       tabId: 't-sheet',
       request: parsed.value,
       dryRun: false,
       author: { id: 'user_o', name: 'W', color: '#000' },
       tokenId: 'tok_1',
       frontDoor: 'Api',
+      spreadsheets: {
+        make: async () => ({ status: 402, body: { error: 'usage_exceeded' } }),
+        discard: async () => {},
+      },
     });
-    expect(res.status).toBeLessThan(300);
-    const sheets = db.sql
-      .prepare("SELECT id, tab_id, title FROM sheets WHERE document_id = 'D'")
-      .all() as {
-      id: string;
-      tab_id: string;
-      title: string;
-    }[];
-    expect(sheets).toHaveLength(1);
-    expect(sheets[0]).toMatchObject({ tab_id: 't-sheet', title: 'Timesheet' });
-    const { elements: els } = JSON.parse(
-      db.sql.prepare("SELECT data FROM tabs WHERE id = 't-sheet'").get()!.data as string,
-    ) as { elements: { planSheet?: { sheetId: string; start?: string; fillTab?: true } }[] };
-    const ref = els.find((e) => e.planSheet)!.planSheet!;
-    expect(ref).toEqual({ sheetId: sheets[0]!.id, fillTab: true });
+    expect(res).toEqual({ status: 402, body: { error: 'usage_exceeded' } });
+    expect(db.sql.prepare("SELECT COUNT(*) AS n FROM tabs WHERE id = 't-sheet'").get()).toEqual({
+      n: 0,
+    });
   });
 
   // docs/specs/024-agents/agent-changesets.md "Sheets only in Plan".
@@ -181,6 +223,7 @@ describe('a template’s Sheets', () => {
       author: { id: 'user_o', name: 'W', color: '#000' },
       tokenId: 'tok_1',
       frontDoor: 'Api',
+      spreadsheets: noSpreadsheets(),
     });
     expect(res.status).toBe(422);
     expect(res.body).toMatchObject({ error: 'invalid_value' });
@@ -208,6 +251,7 @@ describe('a changeset on a spreadsheet', () => {
       author: { id: 'user_o', name: 'W', color: '#000' },
       tokenId: 'tok_1',
       frontDoor: 'Api',
+      spreadsheets: noSpreadsheets(),
     });
     expect(result).toEqual({ status: 409, body: { error: 'tab_kind_mixed' } });
     expect(db.sql.prepare("SELECT COUNT(*) AS n FROM tabs WHERE id = 'new-tab'").get()).toEqual({
