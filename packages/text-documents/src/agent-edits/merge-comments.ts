@@ -24,7 +24,15 @@ import {
   type ThreadPlace,
 } from './comment-places';
 import type { MergeNote } from './merge-notes';
-import { resolveBySync, resolvedBySync, type SyncResolver } from './resolve-by-sync';
+import {
+  everyReplyWords,
+  firstWords,
+  removedReply,
+  resolveBySync,
+  resolvedBySync,
+  type RemovedReply,
+  type SyncResolver,
+} from './resolve-by-sync';
 import type { UnappliedChange } from './unapplied-changes';
 
 /** (default) The characters of a removed thread's first comment its note quotes. */
@@ -67,7 +75,7 @@ export function pairThreads(
 }
 
 /** What is in `a` and not in `b`, counted: each key as often as `a` holds it more. */
-function minus(a: readonly string[], b: readonly string[]): string[] {
+export function minus(a: readonly string[], b: readonly string[]): string[] {
   const left = new Map<string, number>();
   for (const key of b) left.set(key, (left.get(key) ?? 0) + 1);
   return a.filter((key) => {
@@ -118,6 +126,8 @@ export type CommentsMerged = {
   readonly leftovers: UnappliedChange[];
   /** Threads the file removed, resolved in the tab rather than deleted. */
   threadsResolved: number;
+  /** Replies the file removed, gone from the tab too, as the report names them. */
+  readonly repliesRemoved: RemovedReply[];
 };
 
 /** The comments of the file merged into the tab (a based merge's); call inside the merge's transaction. */
@@ -137,6 +147,7 @@ export function mergeComments(input: CommentsInput): CommentsMerged {
     notes: [],
     leftovers: [],
     threadsResolved: 0,
+    repliesRemoved: [],
   };
   const fileParagraphOf = (t: SideThread) =>
     t.place ? input.fileNumbers.get(t.place.start.paragraph) : undefined;
@@ -150,7 +161,6 @@ export function mergeComments(input: CommentsInput): CommentsMerged {
     const n = t.place ? ours.paragraphs.indexOf(t.place.start.paragraph) + 1 : 0;
     return ParagraphRefs.text(n > 0 ? n : 1);
   };
-  let removedReplies = 0;
 
   if (stableKey([...base.elsewhere].sort()) !== stableKey([...file.elsewhere].sort()))
     merged.leftovers.push({ kind: 'a comment' });
@@ -193,14 +203,23 @@ export function mergeComments(input: CommentsInput): CommentsMerged {
     if (theirs && mine) {
       addReplies(mine, theirs, minus(minus(replyKeys(theirs), replyKeys(b)), replyKeys(mine)));
       const gone = new Set<string>();
-      for (const key of minus(replyKeys(b), replyKeys(theirs))) {
+      const removed = minus(replyKeys(b), replyKeys(theirs));
+      // Every reply gone, the first comment kept: stripping, not an edit. The replies stay, noted.
+      const stripped = replyKeys(theirs).length === 0 && removed.length > 0;
+      if (stripped && replyKeys(mine).length > 0)
+        merged.notes.push({
+          element: mine.place?.start.paragraph ?? null,
+          text: everyReplyWords(b.thread.comments[0]!.text),
+          kind: 'comment',
+        });
+      for (const key of stripped ? [] : removed) {
         const reply = mine.thread.comments
           .slice(1)
           .find((c) => !gone.has(c.id) && commentKey(c) === key);
         if (!reply) continue;
         gone.add(reply.id);
         LiveThreads.remove(doc, mine.thread.id, reply.id, AGENT_TEXT_ORIGIN);
-        removedReplies++;
+        merged.repliesRemoved.push(removedReply(reply));
       }
       const resolved = theirs.thread.resolved;
       if (resolved !== b.thread.resolved && mine.thread.resolved === b.thread.resolved) {
@@ -214,11 +233,7 @@ export function mergeComments(input: CommentsInput): CommentsMerged {
       if (wholeKey(mine.thread) === wholeKey(b.thread)) {
         if (resolveBySync(doc, mine.thread, input)) merged.threadsResolved++;
       } else if (!resolvedBySync(mine.thread, input.path)) {
-        const first = b.thread.comments[0]!.text;
-        const quote =
-          first.length > MERGE_COMMENT_QUOTE_MAX
-            ? `${first.slice(0, MERGE_COMMENT_QUOTE_MAX - 1)}…`
-            : first;
+        const quote = firstWords(b.thread.comments[0]!.text, MERGE_COMMENT_QUOTE_MAX);
         merged.notes.push({
           element: mine.place?.start.paragraph ?? null,
           text: `removed the comment "${quote}"`,
@@ -252,8 +267,8 @@ export function mergeComments(input: CommentsInput): CommentsMerged {
     merged.lines.push(
       `resolved ${merged.threadsResolved} comment thread${merged.threadsResolved === 1 ? '' : 's'}`,
     );
-  if (removedReplies > 0)
-    merged.lines.push(`removed ${removedReplies} repl${removedReplies === 1 ? 'y' : 'ies'}`);
+  const replies = merged.repliesRemoved.length;
+  if (replies > 0) merged.lines.push(`removed ${replies} repl${replies === 1 ? 'y' : 'ies'}`);
   return merged;
 }
 

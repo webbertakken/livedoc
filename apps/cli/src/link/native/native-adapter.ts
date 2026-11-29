@@ -36,7 +36,13 @@ export type SendInput = {
 
 /** Sent; or the tab moved past `baseRev`; or the api's refusal in its words (a file that does not read). */
 export type Sent =
-  | { ok: true; threadsResolved: number; threadsRemoved: number }
+  | {
+      ok: true;
+      threadsResolved: number;
+      threadsRemoved: number;
+      repliesRemoved: RemovedReply[];
+      conflicts: MergeConflict[];
+    }
   | { ok: false; stale: true }
   | { ok: false; stale: false; status: number; message: string };
 
@@ -47,6 +53,9 @@ export type MergeInput = {
   path: string;
   summary: string;
 };
+
+/** A reply the file removed, gone from LiveDoc too: its author and first words, for the report. */
+export type RemovedReply = { author: string; words: string };
 
 /** A change of the file a merge does not apply, by kind, with the file's paragraph where it has one. */
 export type UnappliedItem = { kind: string; paragraph?: number };
@@ -65,6 +74,7 @@ export type Merged =
       unapplied: UnappliedItem[];
       baseless: boolean;
       threadsResolved: number;
+      repliesRemoved: RemovedReply[];
     }
   | { ok: false; status: number; message: string };
 

@@ -125,7 +125,12 @@ export type LinkHost = {
     take?: true;
   }[];
   // What a file sent back whole answers of the tab's threads the file lacks: kept resolved, or (taken) removed.
-  sendThreads: { threadsResolved: number; threadsRemoved: number };
+  sendThreads: {
+    threadsResolved: number;
+    threadsRemoved: number;
+    repliesRemoved?: { author: string; words: string }[];
+    conflicts?: { paragraph: number; kind: 'comment' }[];
+  };
   // What a file sent back whole answers instead of replacing the tab.
   refuseSend: { status: number; error: string } | null;
   // Each text document file merged: its document, its base's text (null: none sent), path and summary.
@@ -135,6 +140,7 @@ export type LinkHost = {
     conflicts: { paragraph: number; kind: 'text' | 'formatting' | 'table' | 'comment' }[];
     unapplied: { kind: string; paragraph?: number }[];
     threadsResolved?: number;
+    repliesRemoved?: { author: string; words: string }[];
   };
 };
 
@@ -281,7 +287,12 @@ export function linkHost(
             );
           t.rev += 1;
           t.text = `merged: ${textOf(body.file)}`;
-          const { conflicts, unapplied, threadsResolved = 0 } = host.mergeAnswer;
+          const {
+            conflicts,
+            unapplied,
+            threadsResolved = 0,
+            repliesRemoved = [],
+          } = host.mergeAnswer;
           return Response.json({
             dryRun: false,
             changeset: { id: 'tc_2' },
@@ -292,6 +303,7 @@ export function linkHost(
               unapplied,
               baseless: body.base === undefined,
               threadsResolved,
+              repliesRemoved,
             },
           });
         }
@@ -318,7 +330,7 @@ export function linkHost(
           dryRun: false,
           changeset: { id: 'tc_1' },
           results: ['replaced ¶1'],
-          file: host.sendThreads,
+          file: { repliesRemoved: [], conflicts: [], ...host.sendThreads },
         });
       }
       const tabIds = doc.tabs.map((t) => t.id);

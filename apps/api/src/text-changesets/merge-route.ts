@@ -79,6 +79,7 @@ export async function submitFileMerge(
         unapplied: merged.unapplied.map((u) => ({ ...u })),
         baseless,
         threadsResolved: merged.threadsResolved,
+        repliesRemoved: merged.repliesRemoved.map((r) => ({ ...r })),
       },
     };
     return { status: 200, body: answered };

@@ -248,6 +248,29 @@ describe('mergeFileText comments', () => {
     expect(result.results).toEqual(
       expect.arrayContaining([expect.stringMatching(/^replied ¶1 t\d+$/), 'removed 1 reply']),
     );
+    expect(result.repliesRemoved).toEqual([{ author: 'Bo', words: 'Old reply.' }]);
+  });
+
+  it('keeps every reply of a thread whose replies the file all removed, noted as stripping', () => {
+    const base: ThreadSpec = {
+      on: [1, 'two'],
+      comments: [
+        { by: 'Ada', text: 'Two?' },
+        { by: 'Bo', text: 'Yes.' },
+        { by: 'Cy', text: 'Agreed, two it is, for all the reasons we discussed.' },
+      ],
+    };
+    const { result, after } = merge(
+      [DOC, [base]],
+      [DOC, [base]],
+      [DOC, [{ ...base, comments: [base.comments[0]!] }]],
+    );
+    expect(threadsOf(after).map((t) => t.comments)).toEqual([
+      ['Ada: Two?', 'Bo: Yes.', 'Cy: Agreed, two it is, for all the reasons we discussed.'],
+      ['Ada: Not applied from docs/Plan.fodt: removed every reply of the comment "Two?"'],
+    ]);
+    expect(result.repliesRemoved).toEqual([]);
+    expect(result.conflicts).toEqual([{ paragraph: 1, kind: 'comment' }]);
   });
 
   it('takes resolved when only the file changed it', () => {

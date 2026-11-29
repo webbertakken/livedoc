@@ -259,6 +259,12 @@ LiveDoc moved since the record.
   sync reports it once per file:
   `? <path>: <n> comment threads the file removed are resolved in LiveDoc, not deleted`. Only `--take file` deletes
   threads.
+- <a id="a-reply-the-file-removed"></a>**A reply the file removed** while its thread stays is a deliberate edit, and
+  goes from LiveDoc too, by a merge or a file sent whole; the sync names each:
+  `? <path>: removed a reply by <author>, as the file did: "<its first words>"` (at most `SYNC_REPLY_WORDS_MAX`
+  characters). A file that removed **every** reply of a thread, keeping its first comment, is stripping, not an
+  edit: the replies stay, and a note says so, "Not applied from <path>: removed every reply of the comment "<its
+  first words>"", reported as a comment kept (below).
 - **Both moved** (`diverged`). A three-way merge of **text and formatting**, by paragraph, then by character inside a
   paragraph both sides changed, of the base, the file and the tab as it stands, sent as one changeset "From <path>":
   - A paragraph added, removed or changed in its characters on one side is taken; the same change made on both sides
@@ -302,7 +308,7 @@ file's noted on it`. A table the file added is added; one it removed goes when L
       with (a paragraph the merge took from the file, at its own). A thread LiveDoc holds already is taken once.
     - In a thread both hold, a reply the file added is added after LiveDoc's replies, in the file's order, unless
       LiveDoc holds one in the same words by the same author; a reply the file removed goes where LiveDoc holds it
-      as the base had it. Resolved or open is taken when only the file changed it.
+      as the base had it ([A reply the file removed](#a-reply-the-file-removed)). Resolved or open is taken when only the file changed it.
     - A thread the file removed is resolved, never deleted ([above](#a-thread-the-file-removed)), when LiveDoc holds
       it as the base had it (its comments and whether it is resolved), or as an earlier sync resolved it. One LiveDoc
       changed otherwise stays open, noted on its paragraph "Not applied from <path>: removed the comment

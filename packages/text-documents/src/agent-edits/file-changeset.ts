@@ -14,8 +14,9 @@ import { readLiveDocument } from '../live/live-read';
 import type { TextDocumentFormat } from '../model/text-document';
 import { AGENT_TEXT_ORIGIN, type TextChangesetApplied } from './apply';
 import { FIRST_DOCUMENT_TAB_ID } from '../model/document-tabs';
-import { keepThreads, threadsTheFileLacks } from './keep-threads';
-import type { SyncResolver } from './resolve-by-sync';
+import { keepStrippedReplies, keepThreads, threadsTheFileLacks } from './keep-threads';
+import type { MergeConflict } from './merge-notes';
+import { removedReply, type RemovedReply, type SyncResolver } from './resolve-by-sync';
 
 export type FileChangesetInput = {
   /** The tab's state as it stands. */
@@ -36,6 +37,28 @@ export type FileChangesetInput = {
 export type FileChangesetApplied = TextChangesetApplied & {
   readonly threadsResolved: number;
   readonly threadsRemoved: number;
+  /** Replies the file removed, gone from the tab too, as the report names them. */
+  readonly repliesRemoved: readonly RemovedReply[];
+  /** Threads whose every reply the file removed: kept, noted on LiveDoc's paragraph. */
+  readonly conflicts: readonly MergeConflict[];
+};
+
+/** What became of the tab's threads. */
+type ThreadsDone = {
+  readonly resolved: number;
+  readonly removed: number;
+  readonly repliesRemoved: readonly RemovedReply[];
+  readonly conflicts: readonly MergeConflict[];
+  /** The note threads begun, resolved on revert. */
+  readonly notes: readonly string[];
+};
+
+const NOTHING: ThreadsDone = {
+  resolved: 0,
+  removed: 0,
+  repliesRemoved: [],
+  conflicts: [],
+  notes: [],
 };
 
 const threadsLine = (n: number, done: string) =>
@@ -58,8 +81,9 @@ function applied(
   input: FileChangesetInput,
   update: Uint8Array | null,
   step: UndoStep,
-  threads = { resolved: 0, removed: 0 },
+  threads: ThreadsDone = NOTHING,
 ): FileChangesetApplied {
+  const replies = threads.repliesRemoved.length;
   const paragraphs = input.document.body.length;
   return {
     ok: true,
@@ -68,12 +92,15 @@ function applied(
       paragraphs > 1 ? `replaced ¶1..¶${paragraphs}` : 'replaced ¶1',
       ...threadsLine(threads.resolved, 'resolved'),
       ...threadsLine(threads.removed, 'removed'),
+      ...(replies > 0 ? [`removed ${replies} repl${replies === 1 ? 'y' : 'ies'}`] : []),
     ],
     update,
     step,
-    threads: [],
+    threads: [...threads.notes],
     threadsResolved: threads.resolved,
     threadsRemoved: threads.removed,
+    repliesRemoved: threads.repliesRemoved,
+    conflicts: threads.conflicts,
   };
 }
 
@@ -87,17 +114,34 @@ export function applyFileChangeset(input: FileChangesetInput): FileChangesetAppl
     const updates: Uint8Array[] = [];
     doc.on('update', (update: Uint8Array) => updates.push(update));
     const held = threadsTheFileLacks(doc, input.document);
-    let resolved = 0;
+    let done: ThreadsDone = {
+      ...NOTHING,
+      removed: held.threads.length,
+      // Taken whole, the stripped threads' replies go too, each named.
+      repliesRemoved: [
+        ...held.repliesRemoved,
+        ...held.stripped.flatMap((t) => t.replies.map(removedReply)),
+      ],
+    };
     doc.transact(() => {
       writeLiveDocument(doc, input.document);
       if (input.imported) writeLiveImportRecord(doc, input.imported);
-      if (!input.take) resolved = keepThreads(doc, held, input.resolver);
+      if (input.take) return;
+      const resolved = keepThreads(doc, held, input.resolver);
+      const kept = keepStrippedReplies(doc, held, input.resolver);
+      done = {
+        resolved,
+        removed: 0,
+        repliesRemoved: held.repliesRemoved,
+        conflicts: kept.conflicts,
+        notes: kept.threads,
+      };
     }, AGENT_TEXT_ORIGIN);
     return applied(
       input,
       updates.length > 0 ? Y.mergeUpdates(updates) : null,
       UndoSteps.between(before, Y.snapshot(doc)),
-      { resolved, removed: input.take ? held.threads.length : 0 },
+      done,
     );
   } finally {
     doc.destroy();

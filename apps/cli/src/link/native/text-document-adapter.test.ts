@@ -158,7 +158,12 @@ describe('the text document adapter', () => {
         dryRun: false,
         changeset: { id: 'tc_1' },
         results: [],
-        file: { threadsResolved: 2, threadsRemoved: 0 },
+        file: {
+          threadsResolved: 2,
+          threadsRemoved: 0,
+          repliesRemoved: [{ author: 'Bo', words: 'Old.' }],
+          conflicts: [{ paragraph: 1, kind: 'comment' }],
+        },
       });
     });
     const input = {
@@ -172,6 +177,8 @@ describe('the text document adapter', () => {
       ok: true,
       threadsResolved: 2,
       threadsRemoved: 0,
+      repliesRemoved: [{ author: 'Bo', words: 'Old.' }],
+      conflicts: [{ paragraph: 1, kind: 'comment' }],
     });
     expect(sent.asked).toEqual(['/api/documents/d%2F1/tabs/t%201/changesets']);
     expect(bodies[0]).toEqual({
@@ -189,6 +196,8 @@ describe('the text document adapter', () => {
       ok: true,
       threadsResolved: 0,
       threadsRemoved: 0,
+      repliesRemoved: [],
+      conflicts: [],
     });
 
     const stale = contextOf(() => Response.json({ error: 'stale_tab' }, { status: 412 }));
@@ -243,6 +252,7 @@ describe('the text document adapter', () => {
       unapplied: [{ kind: 'a table', paragraph: 3 }],
       baseless: false,
       threadsResolved: 0,
+      repliesRemoved: [],
     });
     expect(bodies[0]).toEqual({
       file: 'AQI=',
@@ -254,10 +264,15 @@ describe('the text document adapter', () => {
     await TEXT_DOCUMENT_ADAPTER.merge(merged.ctx, ref, { ...input, base: null });
     expect(bodies[1]).not.toHaveProperty('base');
     const resolving = contextOf(() =>
-      Response.json({ changeset: null, results: [], merge: { ...merge, threadsResolved: 3 } }),
+      Response.json({
+        changeset: null,
+        results: [],
+        merge: { ...merge, threadsResolved: 3, repliesRemoved: [{ author: 'Bo', words: 'x' }] },
+      }),
     );
     expect(await TEXT_DOCUMENT_ADAPTER.merge(resolving.ctx, ref, input)).toMatchObject({
       threadsResolved: 3,
+      repliesRemoved: [{ author: 'Bo', words: 'x' }],
     });
 
     const unread = contextOf(() => Response.json({ error: 'package_encrypted' }, { status: 400 }));

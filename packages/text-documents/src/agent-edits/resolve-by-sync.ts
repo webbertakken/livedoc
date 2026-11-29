@@ -59,3 +59,25 @@ export function resolveBySync(
   LiveThreads.resolve(doc, thread.id, true, AGENT_TEXT_ORIGIN);
   return true;
 }
+
+/** (default) The characters of a removed reply the sync's report quotes. */
+export const SYNC_REPLY_WORDS_MAX = 40;
+
+/** A text's first `max` characters, cut with an ellipsis. */
+export const firstWords = (text: string, max: number): string =>
+  text.length > max ? `${text.slice(0, max - 1)}…` : text;
+
+/** A reply the file removed, as the sync's report names it: its author and its first words. */
+export type RemovedReply = { readonly author: string; readonly words: string };
+
+export const removedReply = (comment: {
+  readonly author: { readonly name: string };
+  readonly text: string;
+}): RemovedReply => ({
+  author: comment.author.name,
+  words: firstWords(comment.text, SYNC_REPLY_WORDS_MAX),
+});
+
+/** The note on a thread whose every reply the file removed: kept, as stripping, not an edit. */
+export const everyReplyWords = (first: string): string =>
+  `removed every reply of the comment "${firstWords(first, SYNC_REPLY_WORDS_MAX)}"`;

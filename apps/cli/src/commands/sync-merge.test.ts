@@ -100,10 +100,16 @@ describe('sync merging a text document file', () => {
 
   it('says the comment threads a merge resolved rather than deleted, written or kept', async () => {
     const { io, host } = await diverged();
-    host.mergeAnswer = { conflicts: [], unapplied: [], threadsResolved: 2 };
-    expect((await sync(io)).out.slice(0, 2)).toEqual([
+    host.mergeAnswer = {
+      conflicts: [],
+      unapplied: [],
+      threadsResolved: 2,
+      repliesRemoved: [{ author: 'Bo', words: 'Old reply.' }],
+    };
+    expect((await sync(io)).out.slice(0, 3)).toEqual([
       `~ ${P}  "Launch plan" · merged from the file · rev 1→3`,
       `? ${P}: 2 comment threads the file removed are resolved in LiveDoc, not deleted`,
+      `? ${P}: removed a reply by Bo, as the file did: "Old reply."`,
     ]);
     const again = await diverged();
     again.host.mergeAnswer = { conflicts: [], unapplied: [{ kind: 'a note' }], threadsResolved: 1 };

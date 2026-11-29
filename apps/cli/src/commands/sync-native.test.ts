@@ -125,10 +125,17 @@ describe('sync writing native files', () => {
     const { host, io } = setup([plan()]);
     await sync(io);
     await io.files.write(FODT, 'comments stripped');
-    host.sendThreads = { threadsResolved: 1, threadsRemoved: 0 };
-    expect((await sync(io)).out.slice(0, 2)).toEqual([
+    host.sendThreads = {
+      threadsResolved: 1,
+      threadsRemoved: 0,
+      repliesRemoved: [{ author: 'Bo', words: 'Old reply.' }],
+      conflicts: [{ paragraph: 2, kind: 'comment' }],
+    };
+    expect((await sync(io)).out.slice(0, 4)).toEqual([
       '~ docs/Launch plan.fodt  "Launch plan" · from the file · rev 1→2',
+      "? docs/Launch plan.fodt: ¶2 changed here and in LiveDoc; LiveDoc's comment kept, the file's noted on it",
       '? docs/Launch plan.fodt: 1 comment thread the file removed is resolved in LiveDoc, not deleted',
+      '? docs/Launch plan.fodt: removed a reply by Bo, as the file did: "Old reply."',
     ]);
   });
 

@@ -215,7 +215,12 @@ export async function nativeSendAct(
   return {
     ...action,
     rev: { from: action.rev.from, to: read.rev },
-    threads: { resolved: sent.threadsResolved, removed: sent.threadsRemoved },
+    threads: {
+      resolved: sent.threadsResolved,
+      removed: sent.threadsRemoved,
+      repliesRemoved: sent.repliesRemoved,
+      conflicts: sent.conflicts,
+    },
   };
 }
 
@@ -255,11 +260,18 @@ export async function nativeMergeAct(
     const reason = merged.status === 403 ? 'not-sent' : 'unreadable-file';
     return { kind: 'refuse', documentId, path: from, reason, detail: merged.message, native: true };
   }
-  const { conflicts, unapplied, baseless, threadsResolved } = merged;
+  const { conflicts, unapplied, baseless, threadsResolved, repliesRemoved } = merged;
   acting.ctx.log(
     `native-merged ${documentId} ${tabId} conflicts=${conflicts.length} unapplied=${unapplied.length}`,
   );
-  const result = { conflicts, unapplied, baseless, threadsResolved, written: false };
+  const result = {
+    conflicts,
+    unapplied,
+    baseless,
+    threadsResolved,
+    repliesRemoved,
+    written: false,
+  };
   if (unapplied.length > 0) return { ...action, merged: result };
   const read = await readBytes(acting, action);
   if ('kind' in read) return read;

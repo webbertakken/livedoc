@@ -150,7 +150,7 @@ describe('a text document file sent back whole', () => {
     const kept = await submit({ file: await fileOf('Hello, edited.'), path: 'docs/Plan.fodt' });
     expect(await kept.json()).toMatchObject({
       results: ['replaced ¶1', 'resolved 1 comment thread'],
-      file: { threadsResolved: 1, threadsRemoved: 0 },
+      file: { threadsResolved: 1, threadsRemoved: 0, repliesRemoved: [], conflicts: [] },
     });
     expect(await threadsNow()).toEqual([
       [true, ['Why?', 'Resolved by sync: docs/Plan.fodt no longer holds this comment']],
@@ -259,6 +259,7 @@ describe('a text document file merged by its text', () => {
       unapplied: [],
       baseless: false,
       threadsResolved: 0,
+      repliesRemoved: [],
     });
     expect(body.results).toEqual(['merged ¶2']);
     expect(body.changeset).not.toBeNull();

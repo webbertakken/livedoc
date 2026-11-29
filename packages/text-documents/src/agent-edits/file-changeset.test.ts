@@ -37,11 +37,14 @@ const RESOLVER = {
 };
 
 /** A state of the markdown with a thread on each [paragraph, words, first comment, resolved]. */
-function threaded(markdown: string, threads: [number, string, string, boolean?][]): Uint8Array[] {
+function threaded(
+  markdown: string,
+  threads: [number, string, string, boolean?, string[]?][],
+): Uint8Array[] {
   const doc = TextDocumentState.load(stateOf(markdown));
   const tab = liveTabList(doc)[0]!.id;
   const paragraphs = paragraphElementsOf(tabFragment(doc, tab));
-  threads.forEach(([p, words, text, resolved], k) => {
+  threads.forEach(([p, words, text, resolved, replies = []], k) => {
     const run = paragraphs[p - 1]!.toArray()[0] as Y.XmlText;
     const from = paragraphText(paragraphs[p - 1]!).indexOf(words);
     LiveThreads.begin(
@@ -59,6 +62,19 @@ function threaded(markdown: string, threads: [number, string, string, boolean?][
         },
       },
       null,
+    );
+    replies.forEach((reply, i) =>
+      LiveThreads.reply(
+        doc,
+        `t${k}`,
+        {
+          id: `c${k}.${i}`,
+          text: reply,
+          at: 2000 + i,
+          author: { name: 'Cy', colour: '#6b7280', fromFile: true },
+        },
+        null,
+      ),
     );
     if (resolved) LiveThreads.resolve(doc, `t${k}`, true, null);
   });
@@ -242,5 +258,62 @@ describe('applyFileChangeset, comment threads', () => {
     expect(threadsIn([...state, result.update!]).map(([id, , resolved]) => [id, resolved])).toEqual(
       [['t0', true]],
     );
+  });
+});
+
+describe('applyFileChangeset, replies the file removed', () => {
+  const MD = 'First paragraph here.\n\nSecond paragraph here.';
+  const REPLIES = ['One reply.', 'A second reply, long enough to be cut in the report.'];
+  const STATE = () => threaded(MD, [[1, 'paragraph', 'Why?', false, REPLIES]]);
+  const fileWith = (replies: string[]) =>
+    readLiveDocument(
+      TextDocumentState.load(threaded(MD, [[1, 'paragraph', 'Why?', false, replies]])),
+      'odf',
+    );
+  const send = (state: Uint8Array[], replies: string[], take = false) =>
+    applyFileChangeset({
+      state,
+      document: fileWith(replies),
+      imported: null,
+      format: 'odf',
+      resolver: RESOLVER,
+      take,
+    });
+
+  it('removes a reply the file removed, naming it', () => {
+    const state = STATE();
+    const result = send(state, ['One reply.']);
+    expect(threadsIn([...state, result.update!]).map((t) => t[3])).toEqual([
+      ['Why?', 'One reply.'],
+    ]);
+    expect(result.repliesRemoved).toEqual([
+      { author: 'Cy', words: 'A second reply, long enough to be cut i…' },
+    ]);
+    expect(result.results).toContain('removed 1 reply');
+    expect(result.conflicts).toEqual([]);
+  });
+
+  it('keeps every reply when the file removed them all, noted as stripping', () => {
+    const state = STATE();
+    const result = send(state, []);
+    const after = threadsIn([...state, result.update!]).map((t) => t[3]);
+    expect(after).toEqual([
+      ['Why?', ...REPLIES],
+      ['Not applied from docs/Plan.fodt: removed every reply of the comment "Why?"'],
+    ]);
+    expect(result.repliesRemoved).toEqual([]);
+    expect(result.conflicts).toEqual([{ paragraph: 1, kind: 'comment' }]);
+    expect(result.threads).toHaveLength(1);
+  });
+
+  it('removes and names them all when the file is taken', () => {
+    const state = STATE();
+    const result = send(state, [], true);
+    expect(threadsIn([...state, result.update!]).map((t) => t[3])).toEqual([['Why?']]);
+    expect(result.repliesRemoved.map((r) => r.words)).toEqual([
+      'One reply.',
+      'A second reply, long enough to be cut i…',
+    ]);
+    expect(result.results).toEqual(['replaced ¶1..¶2', 'removed 2 replies']);
   });
 });

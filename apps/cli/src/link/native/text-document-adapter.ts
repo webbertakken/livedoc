@@ -19,7 +19,8 @@ import {
 
 /** A merge's answer, from an api older than kept threads too (no `threadsResolved`). */
 type MergeAnswer = Omit<TextFileMergeResponse, 'merge'> & {
-  merge: Omit<TextFileMergeResponse['merge'], 'threadsResolved'> & { threadsResolved?: number };
+  merge: Omit<TextFileMergeResponse['merge'], 'threadsResolved' | 'repliesRemoved'> &
+    Partial<Pick<TextFileMergeResponse['merge'], 'threadsResolved' | 'repliesRemoved'>>;
 };
 import { textDocumentFormatOf } from '@livedoc/document';
 import type { LinkFile } from '../link-file';
@@ -102,6 +103,8 @@ export const TEXT_DOCUMENT_ADAPTER: NativeAdapter = {
         ok: true,
         threadsResolved: answer.file?.threadsResolved ?? 0,
         threadsRemoved: answer.file?.threadsRemoved ?? 0,
+        repliesRemoved: answer.file?.repliesRemoved ?? [],
+        conflicts: (answer.file?.conflicts ?? []).map((c) => ({ ...c })),
       };
     } catch (err) {
       if (!(err instanceof ApiError) || err.status === 401 || err.status >= 500) throw err;
@@ -132,7 +135,7 @@ export const TEXT_DOCUMENT_ADAPTER: NativeAdapter = {
           }),
         },
       );
-      const { conflicts, unapplied, baseless, threadsResolved } = answer.merge;
+      const { conflicts, unapplied, baseless, threadsResolved, repliesRemoved } = answer.merge;
       return {
         ok: true,
         conflicts: conflicts.map((c) => ({ ...c })),
@@ -140,6 +143,7 @@ export const TEXT_DOCUMENT_ADAPTER: NativeAdapter = {
         baseless,
         // An api older than kept threads answers none.
         threadsResolved: threadsResolved ?? 0,
+        repliesRemoved: repliesRemoved ?? [],
       };
     } catch (err) {
       if (!(err instanceof ApiError) || err.status === 401 || err.status >= 500) throw err;

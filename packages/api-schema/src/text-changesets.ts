@@ -58,12 +58,23 @@ export type TextFileMergeResponse = TextChangesetResponse & {
     baseless: boolean;
     /** Threads the file removed, resolved in the tab rather than deleted. */
     threadsResolved: number;
+    /** Replies the file removed, gone from the tab too, by author and first words. */
+    repliesRemoved: TextFileRemovedReply[];
   };
 };
 
+/** A reply the file removed, as the report names it. */
+export type TextFileRemovedReply = { author: string; words: string };
+
 /** A file sent whole: the changeset's answer, and the tab's threads the file lacks, kept resolved or, taken, removed. */
 export type TextFileSendResponse = TextChangesetResponse & {
-  file: { threadsResolved: number; threadsRemoved: number };
+  file: {
+    threadsResolved: number;
+    threadsRemoved: number;
+    repliesRemoved: TextFileRemovedReply[];
+    /** Threads whose every reply the file removed: kept, noted on LiveDoc's paragraph. */
+    conflicts: TextFileMergeConflict[];
+  };
 };
 
 export type TextChangesetWritten = {

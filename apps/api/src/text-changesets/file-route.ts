@@ -221,7 +221,12 @@ export async function submitFileChangeset(
       changeset,
       results: [...applied.results],
       text: applied.results.join('\n'),
-      file: { threadsResolved: applied.threadsResolved, threadsRemoved: applied.threadsRemoved },
+      file: {
+        threadsResolved: applied.threadsResolved,
+        threadsRemoved: applied.threadsRemoved,
+        repliesRemoved: applied.repliesRemoved.map((r) => ({ ...r })),
+        conflicts: applied.conflicts.map((c) => ({ paragraph: c.paragraph, kind: c.kind })),
+      },
     };
     return { status: 200, body };
   };
