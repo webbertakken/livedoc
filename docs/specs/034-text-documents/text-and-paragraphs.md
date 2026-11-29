@@ -290,8 +290,8 @@ Styles > Options and Format > Paragraph styles > Options hold three items, as Go
 
 ## Borders and shading
 
-**Borders and shading** (Format > Paragraph styles > Borders and shading, first in that submenu as in Google's) is a
-dialog for the paragraphs the selection touches:
+**Borders and shading** (Format > Paragraph styles > Borders and shading, first in that submenu as in Google's; Format >
+Borders & lines opens it too `(default)`, never a "Coming soon") is a dialog for the paragraphs the selection touches:
 
 - **Position**: Top, Bottom, Left, Right and Between, each a toggle button; all five are pressed when it opens
   (default). Width, dash and colour apply to the pressed positions only.

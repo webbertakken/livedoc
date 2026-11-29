@@ -286,6 +286,9 @@ describe('the text document menus', () => {
         LANGUAGE_ITEM,
         // Insert > Drawing > From a LiveDoc document (useTextDocumentDrawingFrom), bound by the surface.
         DRAWING_FROM_ITEM,
+        // Format > Borders & lines and the context menu's Format options (withAliasActions), bound by the surface.
+        'borders-and-lines',
+        'format-options',
         // File > Print and Print preview (useTextDocumentPrint), bound by the surface.
         PRINT_ITEM,
         PRINT_PREVIEW_ITEM,
