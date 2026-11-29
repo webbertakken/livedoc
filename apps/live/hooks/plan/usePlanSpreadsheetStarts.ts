@@ -6,9 +6,9 @@
 // (D515). A second press while one is made does nothing. Undo takes the link back; the spreadsheet stays.
 import { useCallback, useMemo, useRef } from 'react';
 import { linkSpreadsheet, type Tab } from '@livedoc/document';
+import { defaultCopyFolder } from '@livedoc/api-schema';
 import { isSheetTemplateId } from '@livedoc/sheets';
 import { debugLog } from '@/lib/debug-log';
-import { defaultCopyFolder } from '@/lib/office/office-copy';
 import { track } from '@/lib/telemetry';
 import { useLatest } from '@/hooks/ui/useLatest';
 import type { SpreadsheetPlace } from '@/lib/spreadsheet/create-spreadsheet';

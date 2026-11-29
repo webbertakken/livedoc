@@ -734,6 +734,7 @@ export * from './avatar-say';
 export * from './within-reach';
 // Making a document is a use, a bulk import is not (docs/specs/013-workspace/explorer-home.md).
 export * from './creation-use';
+export * from './copy-folder';
 // Document views and ref refusals (docs/specs/024-agents/document-views.md).
 export * from './document-views';
 // The diagram lint's report (docs/specs/024-agents/diagram-lint.md).
