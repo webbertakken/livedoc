@@ -1,7 +1,13 @@
 import { emptyLayout, type SheetChart, type SheetLayout } from '@livedoc/sheets';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { NETWORK_T0 } from '../test-room-network';
-import { migrationRoom, rows, sheetEl } from '../sheets-migration/test-sheet-migration-room';
+import { DOCUMENT_MIGRATED_CLOSE, DOCUMENT_MIGRATED_REASON } from '@livedoc/api-schema';
+import {
+  migrationRoom,
+  openEditor,
+  rows,
+  sheetEl,
+} from '../sheets-migration/test-sheet-migration-room';
 import { ROOM_EDITS_KEY } from './room-edits';
 
 // docs/specs/029-sheets/migration.md "The run": a room migrates its document in one transaction through its gate,
@@ -186,6 +192,37 @@ describe('a room running the Sheets migration', () => {
     );
     await expect(room.sheetMigrationRun('A', 'Costs')).rejects.toThrow('refused');
     expect(rows(sql, 'SELECT * FROM sheet_migration_backup')).toEqual([]);
+  });
+
+  it('ends every open connection once migrated, so each editor loads the document again (D532)', async () => {
+    const info = vi.spyOn(console, 'info').mockImplementation(() => {});
+    const layout = emptyLayout(rand, 2, 2);
+    const handle = await migrationRoom(
+      [
+        {
+          id: 't',
+          name: 'Costs',
+          extra: { kind: 'sheet', elements: [sheetEl('el-s', 'costSheet')] },
+        },
+      ],
+      [{ id: 'costSheet', tabId: 't', title: 'Costs', layout, cells: [] }],
+    );
+    const editors = [openEditor(handle), openEditor(handle)];
+
+    expect(await handle.room.sheetMigrationRun('A', 'Costs')).toMatchObject({
+      outcome: 'migrated',
+    });
+
+    for (const close of editors)
+      expect(close).toHaveBeenCalledWith(DOCUMENT_MIGRATED_CLOSE, DOCUMENT_MIGRATED_REASON);
+    expect(info).toHaveBeenCalledWith('[sheets-migrate] sessions.closed A count=2');
+  });
+
+  it('ends no connection when the run moves nothing', async () => {
+    const handle = await migrationRoom([{ id: 'b', name: 'Board' }], []);
+    const close = openEditor(handle);
+    expect(await handle.room.sheetMigrationRun('A', 'Board')).toMatchObject({ outcome: 'none' });
+    expect(close).not.toHaveBeenCalled();
   });
 
   it('answers none for a spreadsheet, and for a run again: the run is idempotent', async () => {

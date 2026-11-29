@@ -2,7 +2,13 @@ import type { DatabaseSync } from 'node:sqlite';
 import { emptyLayout } from '@livedoc/sheets';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { NETWORK_T0 } from '../test-room-network';
-import { migrationRoom, rows, sheetEl } from '../sheets-migration/test-sheet-migration-room';
+import { DOCUMENT_MIGRATED_CLOSE, DOCUMENT_MIGRATED_REASON } from '@livedoc/api-schema';
+import {
+  migrationRoom,
+  openEditor,
+  rows,
+  sheetEl,
+} from '../sheets-migration/test-sheet-migration-room';
 
 // docs/specs/029-sheets/migration.md "The way back": a room puts its migrated document back from the copy its run
 // kept, in one checked transaction, once (D539).
@@ -161,6 +167,18 @@ describe('a room putting its migrated document back', () => {
 
     expect(await room.sheetMigrationRestore('A')).toMatchObject({ outcome: 'none' });
     expect(held(sql)).toEqual(after);
+  });
+
+  it('ends every open connection once put back, and none when it holds no copy (D532)', async () => {
+    const handle = await inPlace();
+    const close = openEditor(handle);
+
+    expect(await handle.room.sheetMigrationRestore('A')).toMatchObject({ outcome: 'restored' });
+    expect(close).toHaveBeenCalledWith(DOCUMENT_MIGRATED_CLOSE, DOCUMENT_MIGRATED_REASON);
+
+    const later = openEditor(handle);
+    expect(await handle.room.sheetMigrationRestore('A')).toMatchObject({ outcome: 'none' });
+    expect(later).not.toHaveBeenCalled();
   });
 
   it('fails check=sheets and writes nothing when a copied sheet is no longer held', async () => {

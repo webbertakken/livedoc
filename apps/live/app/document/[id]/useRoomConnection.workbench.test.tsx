@@ -86,6 +86,19 @@ describe('useRoomConnection under a workbench session', () => {
     expect(reload).not.toHaveBeenCalled();
   });
 
+  // docs/specs/029-sheets/migration.md "Open editors" (D532): the document changed under it, not its access, so the
+  // page loads it again as it now is, a workbench's too, saying nothing of access.
+  it('reloads when the Sheets migration changed the document, in a workbench too', async () => {
+    const ended = vi.fn();
+    mount(ended);
+    await waitFor(() => expect(room.handlers).not.toBeNull());
+
+    room.handlers!.onDocumentMigrated!();
+
+    expect(reload).toHaveBeenCalledTimes(1);
+    expect(ended).not.toHaveBeenCalled();
+  });
+
   it('still reloads on an access change outside a workbench, and ignores a workbench end', async () => {
     mount();
     await waitFor(() => expect(room.handlers).not.toBeNull());

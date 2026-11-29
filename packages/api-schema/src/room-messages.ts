@@ -878,6 +878,12 @@ export const WORKBENCH_ENDED_CLOSE = 4006;
 // `viewer_copy_changed`, opens the tab again from the new copy.
 export const VIEWER_COPY_CHANGED_CLOSE = 4007;
 
+// The close code a room ends every session with once the Sheets migration changed its document, or put it back
+// (docs/specs/029-sheets/migration.md "Open editors"): the editor stops and loads its page again, so it opens the
+// document as it now is (a Plan document become a spreadsheet opens as one). After 4008 (a full room).
+export const DOCUMENT_MIGRATED_CLOSE = 4009;
+export const DOCUMENT_MIGRATED_REASON = 'document-migrated';
+
 // The room's keepalive (docs/specs/012-collaboration/realtime-conflict-resolution.md "Keepalive"): the client sends
 // the bare text ROOM_PING on an idle socket and the room answers ROOM_PONG without waking from hibernation
 // (setWebSocketAutoResponse). Plain text, never JSON, so neither side's message handler ever sees them as ops.

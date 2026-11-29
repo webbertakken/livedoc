@@ -714,6 +714,9 @@ export function useRoomConnection(opts: {
     noteAccessEnded(documentId, 'changed');
     window.location.reload();
   });
+  // The Sheets migration changed the document under it (docs/specs/029-sheets/migration.md "Open editors"): loaded
+  // again as it now is, with no access notice, since its access did not change.
+  const roomDocumentMigrated = useEffectEvent(() => window.location.reload());
   const roomWorkbenchEnded = useEffectEvent(() => onWorkbenchEnded?.());
   const roomFull = useEffectEvent(() => onRoomFull?.());
   // A join turned away (docs/specs/013-workspace/trash.md): trashed between our load and our join, the room
@@ -798,6 +801,7 @@ export function useRoomConnection(opts: {
       onDocumentTrashed: () => roomDocumentTrashed(),
       // Reload so the access gates run again (a password prompt, a refusal page, or the editor).
       onAccessChanged: () => roomAccessChanged(),
+      onDocumentMigrated: () => roomDocumentMigrated(),
       onWorkbenchEnded: () => roomWorkbenchEnded(),
       onRoomFull: () => roomFull(),
       onRefused: () => roomRefused(),
