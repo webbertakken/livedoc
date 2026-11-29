@@ -1,6 +1,7 @@
 // Where going back from a document lands (docs/specs/013-workspace/explorer-structure.md "Back"): the Explorer place
 // this browser tab showed last, else the document's own place, else Home. The one answer for every way back the app
 // draws: the brand group's Back, the office title row's, and the delete that leaves the editor.
+import { debugLog } from './debug-log';
 import { EXPLORER_LANDING_PATH } from './explorer-landing';
 
 const KEY = 'livedoc:explorer-return';
@@ -51,5 +52,5 @@ export function explorerReturn(
 
 /** Said as Back is taken, once: where it went. */
 export function logExplorerReturn({ to }: ExplorerReturn): void {
-  console.info(`[explorer-return] to=${to}`);
+  debugLog(`[explorer-return] to=${to}`);
 }
