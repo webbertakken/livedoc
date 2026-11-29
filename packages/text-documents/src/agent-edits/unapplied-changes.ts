@@ -24,6 +24,7 @@ import { paragraphElementsOf } from '../live/live-tables';
 import type { TextDocumentFormat } from '../model/text-document';
 import { normalAttributes, normalKey, sideNamesOf, unsaidOf, type SideNames } from './merge-normal';
 import {
+  pairBlocks,
   mergeUnitsOf,
   OBJECT_CHARACTER,
   pairParagraphs,
@@ -128,7 +129,7 @@ export function numbersOf(
 type Paired = { readonly element: Y.XmlElement; readonly names: SideNames };
 
 /** What a paired paragraph's file side changed besides its text. */
-function pairChanges(base: Paired, file: Paired): UnappliedKind[] {
+export function pairChanges(base: Paired, file: Paired): UnappliedKind[] {
   const kinds: UnappliedKind[] = [];
   const meaning = (p: Paired) => stableKey(normalAttributes(p.element.getAttributes(), p.names));
   if (meaning(base) !== meaning(file)) kinds.push('formatting');
@@ -170,20 +171,6 @@ function addedChanges(file: Y.XmlElement, names: SideNames, styleBefore: unknown
     if (c.object !== undefined) kinds.push(kindOfElement(c.object));
     else if (c.key !== stableKey({})) kinds.push('formatting');
   return kinds;
-}
-
-/** The blocks of a changed stretch paired in order with the next of the same kind: one block changed, not two. */
-function pairBlocks(a: readonly MergeUnit[], b: readonly MergeUnit[]): [number, number][] {
-  const pairs: [number, number][] = [];
-  let from = 0;
-  a.forEach((x, i) => {
-    if (x.kind !== 'block') return;
-    const j = b.findIndex((y, k) => k >= from && y.kind === 'block' && y.name === x.name);
-    if (j < 0) return;
-    pairs.push([i, j]);
-    from = j + 1;
-  });
-  return pairs;
 }
 
 type BodySide = { readonly fragment: Y.XmlFragment; readonly names: SideNames };
@@ -271,15 +258,25 @@ function bodyChanges(base: BodySide, file: BodySide): UnappliedChange[] {
   return out;
 }
 
+/** The kinds a merge with a base merges itself, listing only what it could not apply. */
+const MERGED_KINDS: ReadonlySet<UnappliedKind> = new Set([
+  'formatting',
+  'a table',
+  'a picture',
+  'an equation',
+  'a field',
+  'a bookmark',
+]);
+
 /**
- * Each change of `file` from `base` a merge does not apply, without repeats; formatting only when asked (a merge with
- * a base merges it).
+ * Each change of `file` from `base` a merge does not apply, without repeats; a merge with a base (`merged`) merges
+ * formatting, tables and objects in a line itself, so they are not listed here.
  */
 export function unappliedChanges(
   base: Y.Doc,
   file: Y.Doc,
   format: TextDocumentFormat,
-  { formatting = true }: { readonly formatting?: boolean } = {},
+  { merged = false }: { readonly merged?: boolean } = {},
 ): UnappliedChange[] {
   const [was, now] = [readLiveDocument(base, format), readLiveDocument(file, format)];
   const sideOf = (doc: Y.Doc, document: typeof was): BodySide => ({
@@ -292,7 +289,7 @@ export function unappliedChanges(
   ];
   const seen = new Set<string>();
   return items.filter((item) => {
-    if (!formatting && item.kind === 'formatting') return false;
+    if (merged && MERGED_KINDS.has(item.kind)) return false;
     const key = `${item.kind}·${item.paragraph ?? ''}`;
     if (seen.has(key)) return false;
     seen.add(key);

@@ -62,11 +62,9 @@ describe.each([
     ]);
     const { merged, after } = merge(written, edited, format);
     expect(merged.conflicts).toEqual([]);
-    // Its formatting merges too: only the table is left.
-    expect(merged.unapplied).toEqual([{ kind: 'a table', paragraph: 5 }]);
+    // Its formatting and its table merge too: nothing is left, and the tab now reads as the file.
+    expect(merged.unapplied).toEqual([]);
     expect(TextDocument.paragraphTexts(after)[1]).toBe('Hello bold world, edited.');
-    expect(unappliedChanges(stateOf(after), stateOf(edited), format)).toEqual([
-      { kind: 'a table', paragraph: 5 },
-    ]);
+    expect(unappliedChanges(stateOf(after), stateOf(edited), format)).toEqual([]);
   });
 });

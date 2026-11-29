@@ -124,7 +124,7 @@ export type LinkHost = {
   merges: { documentId: string; base: string | null; path: string; summary: string }[];
   // What a merge answers: LiveDoc's paragraphs noted, and the changes it did not apply.
   mergeAnswer: {
-    conflicts: { paragraph: number; kind: 'text' | 'formatting' }[];
+    conflicts: { paragraph: number; kind: 'text' | 'formatting' | 'table' }[];
     unapplied: { kind: string; paragraph?: number }[];
   };
 };

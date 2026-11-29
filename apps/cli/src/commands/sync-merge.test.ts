@@ -82,14 +82,16 @@ describe('sync merging a text document file', () => {
       conflicts: [
         { paragraph: 2, kind: 'text' },
         { paragraph: 3, kind: 'formatting' },
+        { paragraph: 4, kind: 'table' },
       ],
       unapplied: [],
     };
     const merged = await sync(io);
-    expect(merged.out.slice(0, 3)).toEqual([
+    expect(merged.out.slice(0, 4)).toEqual([
       `~ ${P}  "Launch plan" · merged from the file · rev 1→3`,
       `? ${P}: ¶2 changed here and in LiveDoc; LiveDoc's text kept, the file's noted on it`,
       `? ${P}: ¶3 formatted here and in LiveDoc; LiveDoc's formatting kept, the file's noted on it`,
+      `? ${P}: ¶4 changed here and in LiveDoc; LiveDoc's table kept, the file's noted on it`,
     ]);
     expect(merged.code).toBe(EXIT.done);
   });
