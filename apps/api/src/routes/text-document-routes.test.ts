@@ -1,4 +1,5 @@
 import { readFileSync } from 'node:fs';
+import { documentRoom } from '../document-room/document-client';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { TEXT_DOCUMENT_CONVERSION_LOSSES_HEADER } from '@livedoc/api-schema';
@@ -530,6 +531,61 @@ describe('a text document in the document list', () => {
         ['C', undefined],
       ]),
     );
+  });
+});
+
+// live-editing-and-storage.md "The digest" (card 66): a text document made from a file, or from a state (a template's,
+// a copy's), has content from its first summary, so the Explorer asks for its preview at once.
+describe('a text document made with writing', () => {
+  const summaryOf = (db: SqliteD1) =>
+    JSON.parse(
+      (
+        db.sql.prepare("SELECT content_summary FROM documents WHERE id = 'D'").get() as {
+          content_summary: string;
+        }
+      ).content_summary,
+    ) as { hasContent: boolean };
+
+  // The room's own answer to the create: what D1's row is born with, before any drain.
+  it('is answered with content by the room that made it', async () => {
+    const db = sqliteD1();
+    const room = documentRoom(db.env, 'E');
+    const made = await room.create({
+      identity: { kind: 'guest', ownerId: 'owner' } as never,
+      owner: 'owner',
+      recommit: false,
+      savedAt: 1,
+      createdAt: 1,
+      presentation: null,
+      itemTypes: null,
+      tabs: [textTab as never],
+      items: [],
+      sheets: [],
+      textDocuments: [
+        { tabId: 't1', format: 'odf', state: TextDocumentState.fromBody(Body.of('Made')) },
+      ],
+    });
+    expect(made.ok && made.summary.hasContent).toBe(true);
+  });
+
+  it('has content in its first summary, from a file', async () => {
+    const db = sqliteD1();
+    const file = base64OfBytes(fileOf(Body.of('From the file')));
+    expect((await create(db, { textDocuments: [{ tabId: 't1', file }] })).status).toBe(201);
+    expect(summaryOf(db).hasContent).toBe(true);
+  });
+
+  it('has content in its first summary, from a state', async () => {
+    const db = sqliteD1();
+    const state = base64OfBytes(TextDocumentState.fromBody(Body.of('From a template')));
+    expect((await create(db, { textDocuments: [{ tabId: 't1', state }] })).status).toBe(201);
+    expect(summaryOf(db).hasContent).toBe(true);
+  });
+
+  it('is empty when made blank', async () => {
+    const db = sqliteD1();
+    expect((await create(db)).status).toBe(201);
+    expect(summaryOf(db).hasContent).toBe(false);
   });
 });
 

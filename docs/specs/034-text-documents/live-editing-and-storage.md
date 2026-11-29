@@ -147,6 +147,9 @@ changes ([Text and paragraphs](text-and-paragraphs.md#update-to-match)).
   state's bytes. It is kept beside the
   tab (`text_document_digest`), rebuilt from the state when the outbox drains the tab, which every stored update
   queues, so it costs nothing per keystroke and lags an edit by one drain (default).
+  A text document made with writing (opened from a file, by File > Open or a drop on the Explorer, made from a
+  template, or a copy) has its digest built as it is made, so it has content in the summary it is born with and the
+  Explorer asks for its preview at once (card 66).
 - **The outbox** feeds D1 as for every tab: the content summary (has content when the digest says so), the search text
   (the digest's: the body's plain text, headers, footers, footnotes and comments), and comments and actions for the
   Inbox ([Document storage](../006-document/document-storage.md#the-outbox)).
