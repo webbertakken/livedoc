@@ -22,6 +22,9 @@ import { useTimelineFeed } from './useTimelineFeed';
 import { useExplorerImport } from './useExplorerImport';
 import { useFileDrop, usePaneFilePlace } from './file-drop/FileDropContext';
 import { usePaneSelection } from './usePaneSelection';
+// Drawn in the same commit as the selection that shows it: loaded later, the bar would push the list down under the
+// pointer of someone already dragging (explorer-selection.md "Acting on the selection").
+import { SelectionBar } from './SelectionBar';
 import { explorerPathFor } from './routes';
 import { rowLocation } from './row-location';
 import { paneHeaderActions } from './pane-header-actions';
@@ -90,10 +93,6 @@ const TimelinePane = dynamic(loadTimelinePane, { ssr: false });
 const HomePane = dynamic(loadHomePane, { ssr: false });
 const TagsPane = dynamic(loadTagsPane, { ssr: false });
 const InboxPane = dynamic(loadInboxPane, { ssr: false });
-// The selection bar shows only once two documents are selected (explorer-selection.md), so it loads then.
-const SelectionBar = dynamic(() => import('./SelectionBar').then((m) => m.SelectionBar), {
-  ssr: false,
-});
 
 // The right pane for whichever /explorer/<section> route is active:
 // PaneHeader (title, breadcrumb, contextual CTAs) + the section's

@@ -3,7 +3,6 @@
 // The selection bar (docs/specs/013-workspace/explorer-selection.md "Acting on the selection"): with more than one
 // document selected it stands where the filter row does: how many, Move to…, Move to Trash, and Clear. An action the
 // person may not take on every selected document is disabled, and says why: aria-disabled, so it stays reachable.
-// Its code loads with the first selection of two (ExplorerPane), off the Explorer's first load.
 
 /** (default) Why a selection holding a document shared with the person can be neither moved nor deleted. */
 export const SHARED_IN_SELECTION = "Documents shared with you can't be moved or deleted.";
