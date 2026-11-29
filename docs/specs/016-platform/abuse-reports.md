@@ -23,7 +23,11 @@ of its own, the **Abuse Reports** board, never the Bug Tracker, so it is never a
   (Art. 16(1)). It opens the form over the document.
 - It is drawn only where the deployment takes abuse reports (capabilities `abuseReports`: both
   `ABUSE_REPORT_DOCUMENT_ID` and `ABUSE_REPORT_TAB_ID` set); elsewhere it is absent (director: self-hosters off by
-  default).
+  default). A document in This Browser has none: no one else can see it.
+- Every office kind binds it the same way, through the shell (`useOfficeAbuseReport`, the item `report-abuse`): the
+  kind hands the title row where its content is (`abusePlace`). Text documents draw it; spreadsheets and PDFs draw it
+  once their Help menus take the shell's Help items, as they wait for Help's pages.
+- A workbench session, view or edit, may send one, as it may report a bug (`POST /api/abuse-reports` in both scopes).
 - Telemetry: `Feedback · Opened · Abuse` when the form opens, `Feedback · Completed · Abuse` when a report is sent.
 
 ## The form
@@ -45,7 +49,10 @@ of its own, the **Abuse Reports** board, never the Bug Tracker, so it is never a
    characters); the name at most 200.
 5. **Statement** (Art. 16(2)(d), required): a checkbox "I believe in good faith that the information and allegations
    in this report are accurate and complete."
-6. **Send report**, in the footer.
+
+Pressing Send report with a field still wanting says what each needs, under it ("Choose a reason.", "Write at least 20
+characters.", "Enter your name.", "Enter your email address.", "Enter an email address like name@example.com.",
+"Confirm the statement to send the report."), moves focus to the first and sends nothing. 6. **Send report**, in the footer.
 
 What the form says it does, under the title: "Tell us about illegal content in this document. We review every
 report and tell you what we decide." Nothing of the document is copied into the report: the link, the tab and the
@@ -76,7 +83,8 @@ rate_limited` with `Retry-After: 60`. Absent binding: no limit, logged once per 
 5. **Files** it as a bug report is filed (the room's item store, the same write), on the Abuse Reports board: an
    **Abuse Report** card in the first column of the first live board on the configured tab that takes that type.
 6. When the board cannot take it, **stores** it in D1 `abuse_reports` with the reason, for the scheduled refile, as
-   bug reports are ([Bug reports](bug-reports.md#filing), the same reasons and the same 15-minute refile of 20).
+   bug reports are ([Bug reports](bug-reports.md#filing), the same reasons and the same 15-minute refile of 20). A
+   stored row that no longer reads is left in place and logged (`[abuse-reports] stored.unreadable`).
 7. When an email was given and the deployment sends email, sends the receipt (Art. 16(4)): subject "We received your
    report", the reference, the document's link and the reason, and that a decision will follow; a failed send is
    logged and changes nothing.
@@ -106,9 +114,11 @@ The card a report makes (`abuseReportCard`):
 
 - **Title**: "<Reason>: <document name>".
 - **Description**: the explanation.
-- **Reason**, **Location** (the document's link, with its tab when given), **Tab**, **Selection** ("characters
-  <from>–<to>"), **Notifier**, **Email** (or "Anonymous (child sexual abuse material)"), **Identity** ("Account <id>",
-  "Guest <id>" or "Anonymous"), **Good faith** ("Confirmed").
+- **Reason**, **Location** (the document's link on this host, with the share code the notifier opened it by, so the
+  operator can open it, and `#t=<tab>` when given), **Tab** (the tab's id), **Selection** ("characters
+  <from>–<to>"), **Notifier** (the name, left out when none), **Email** (or "Anonymous (child sexual abuse
+  material)"), **Identity** (as a bug report's Reporter: "Account `<id>`", "Guest `<id>`" or "Anonymous"),
+  **Good faith** ("Confirmed").
 - **Decision**: empty; the operator writes it and tells the notifier (Art. 16(5)), by hand.
 
 Fields are matched by label as a bug report's are; a field the type lacks goes into the Description under its label.
