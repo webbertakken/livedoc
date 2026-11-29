@@ -22,6 +22,7 @@ Range.prototype.getBoundingClientRect = () => new DOMRect();
 const blank = TextDocument.blank({ format: 'odf' });
 const readFormatting = () => ({ styles: blank.styles, defaults: blank.defaults });
 const openIndentation = vi.fn();
+const openTabStops = vi.fn();
 const openSpacing = vi.fn();
 const openBorders = vi.fn();
 let view: EditorView;
@@ -42,6 +43,7 @@ const bind = (canEdit = true) =>
     readFormatting,
     canEdit,
     openIndentation,
+    openTabStops,
     openSpacing,
     openBorders,
   });
@@ -94,6 +96,7 @@ describe('textDocumentParagraphActions', () => {
       readFormatting,
       canEdit: true,
       openIndentation,
+      openTabStops,
       openSpacing,
       openBorders,
       stepList,
@@ -108,6 +111,12 @@ describe('textDocumentParagraphActions', () => {
     open();
     bind().actions['indentation-options']!.run();
     expect(openIndentation).toHaveBeenCalled();
+  });
+
+  it('opens Tab stops', () => {
+    open();
+    bind().actions['tab-stops']!.run();
+    expect(openTabStops).toHaveBeenCalled();
   });
 
   it("gives the Align control the alignment there is and its icon, none and Left's icon when mixed", () => {

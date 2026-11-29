@@ -372,6 +372,7 @@ export function textDocumentMenus(
           ...BUILT,
         }),
         item('indentation-options', 'Indentation options', 'edit', BUILT),
+        item('tab-stops', 'Tab stops', 'edit', BUILT),
       ]),
       submenu('line-spacing', 'Line & paragraph spacing', [...LINE_SPACING_ENTRIES]),
       submenu('columns', 'Columns', [

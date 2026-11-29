@@ -37,6 +37,7 @@ import {
   setLiveList,
   setLiveFirstHeaders,
   setLiveSection,
+  setLiveTabInterval,
   setLiveStyles,
   writeLiveDocument,
   writeLiveMedia,
@@ -219,6 +220,16 @@ export const TextDocumentState = {
     headers: LiveHeaders | undefined,
     origin?: unknown,
   ): void => setLiveFirstHeaders(doc, format, headers, origin),
+  /**
+   * Sets the document's interval between its default tab stops in points, in its paragraph defaults, as one
+   * transaction with `origin` (text-and-paragraphs.md "Tab stops").
+   */
+  setTabInterval: (
+    doc: Y.Doc,
+    format: TextDocumentFormat,
+    interval: number,
+    origin?: unknown,
+  ): void => setLiveTabInterval(doc, format, interval, origin),
   /** Whether the document is pageless (page-layout.md "Pageless"). */
   pageless: (doc: Y.Doc): boolean => doc.getMap<unknown>(DOCUMENT_MAP).get('pageless') === true,
   /** Turns pageless on or off, as one transaction with `origin`. */

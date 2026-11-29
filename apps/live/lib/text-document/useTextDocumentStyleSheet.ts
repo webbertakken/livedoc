@@ -1,6 +1,7 @@
 // A text document's paragraph styles drawn (docs/specs/034-text-documents/text-and-paragraphs.md "Paragraph styles"):
 // one style sheet for the open body, scoped to it, written as the editor opens and again, at most once a frame, after
-// any change to the live state that changed it (a style updated or added, by anyone), when tabs are laid out again.
+// any change to the live state that changed it (a style updated or added, by anyone) or the default tab interval, when
+// tabs are laid out again.
 import { useEffect, useId, type RefObject } from 'react';
 import type { EditorView } from 'prosemirror-view';
 import type * as Y from 'yjs';
@@ -23,13 +24,18 @@ export function useTextDocumentStyleSheet(
     const sheet = document.createElement('style');
     sheet.dataset.textDocumentStyles = scope;
     document.head.append(sheet);
+    // What the writing is laid out by: the sheet, and the default tab interval, which no CSS carries ("Tab stops").
+    let drawn = '';
     const write = () => {
+      const defaults = TextDocumentState.defaults(doc, format);
       const css = textDocumentStyleSheet(
         TextDocumentState.styles(doc, format),
-        TextDocumentState.defaults(doc, format),
+        defaults,
         `[data-text-document-styles="${scope}"]`,
       );
-      if (sheet.textContent === css) return;
+      const laidOutBy = `${defaults.paragraph.tabInterval ?? ''}\n${css}`;
+      if (drawn === laidOutBy) return;
+      drawn = laidOutBy;
       sheet.textContent = css;
       // Styles move the writing, so its tabs and its pages are laid out again ("Tab stops", page-layout.md).
       if (!view.isDestroyed) {

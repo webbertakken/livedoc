@@ -261,9 +261,32 @@ Styles > Options and Format > Paragraph styles > Options hold three items, as Go
   empty list of its own means none at all. A list equal to its style's is stored as none of the paragraph's own.
 - **Made on the ruler** ([Editing surface](editing-surface.md#the-ruler)), on every paragraph the selection touches:
   added, moved and taken away, each one undo step. Clear formatting takes a paragraph's own stops away.
+- **Tab stops** (Format > Align & indent > Tab stops) is a dialog for the paragraphs the selection touches, and the
+  full-size equivalent of the ruler's tab stop markers (WCAG 2.5.8, [Editing surface](editing-surface.md#accessibility)):
+  - **The list** holds the stops of the paragraph at the selection's start, as the ruler reads them, in position
+    order, each as "<position> <unit>, <alignment>" and, with a leader, ", <leader> leader" (for example "2.54 cm,
+    Right, dots leader"); with none, it reads "No tab stops". Where the paragraphs the selection touches hold
+    different stops, a line above it says "The paragraphs have different tab stops. Apply gives them these."
+  - **Position** (in the ruler's unit: centimetres, or inches where the browser's language is American English, as
+    Indentation options), **Alignment** (Left, Centre, Right, Decimal) and **Leader** (None, Dots, Hyphens,
+    Underline, Middle dots) describe a stop. **Set** adds it, or changes the stop already at that position; choosing
+    a stop in the list fills the three fields with it. **Remove** takes the chosen stop away, **Clear all** every
+    stop. A position past 0 to 55.88 cm (22 in) is refused in the field: "Enter a number from 0 to 55.88."; with
+    `TAB_STOPS_MAX` stops, Set adds none and says "A paragraph holds at most 64 tab stops."
+  - **Default tab stops**: the document's interval between its default stops, in the same unit, from 0.01 to 55.88
+    cm (22 in), the whole document's (default stops of 0.5 in where it has none of its own).
+  - Nothing changes until **Apply**, which sets the list on every paragraph the selection touches (a list equal to
+    its style's stored as none of its own, as the ruler's are) and the document's interval, as one undo step, and
+    returns focus to the writing; **Cancel** and Escape change nothing.
+  - Keyboard and screen readers: the list is a list box, one tab stop, Up and Down choosing a stop, Delete removing
+    it; each field is labelled; Set, Remove and Clear all say what they did, politely: "Tab stop set at 2.54 cm,
+    Right", "Tab stop removed", "Every tab stop cleared".
+  - Share roles as the ruler's: an Editor opens it; a Participant and a Viewer see no item.
+  - Telemetry: `UI · Opened · TextDocumentTabStops`; Apply `Element · Changed · TextDocumentTabStop`.
 - At most 64 stops in a paragraph (`TAB_STOPS_MAX`, Word's most), each from -22 in to 22 in (`TAB_STOP_MAX_PT`,
   1,584 pt, Word's range); a file's stops past either are dropped and listed in the import report.
-- Share roles: an Editor makes and moves stops; every role sees the writing drawn at them.
+- Share roles: an Editor makes and moves stops, on the ruler or in the dialog; every role sees the writing drawn at
+  them.
 
 ## Borders and shading
 

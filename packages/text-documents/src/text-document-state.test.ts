@@ -171,6 +171,20 @@ describe('TextDocumentState pageless', () => {
     expect(TextDocumentState.metaType(doc).has('pageless')).toBe(false);
   });
 
+  it('sets the document’s interval between its default tab stops, with its origin, keeping the rest', () => {
+    const doc = TextDocumentState.load();
+    const origins: unknown[] = [];
+    doc.on('afterTransaction', (tr) => origins.push(tr.origin));
+    const origin = Symbol('page');
+    const before = TextDocumentState.defaults(doc, 'odf');
+    TextDocumentState.setTabInterval(doc, 'odf', 72, origin);
+    expect(origins).toEqual([origin]);
+    const after = TextDocumentState.defaults(doc, 'odf');
+    expect(after.paragraph.tabInterval).toBe(72);
+    expect({ ...after, paragraph: { ...after.paragraph, tabInterval: 36 } }).toEqual(before);
+    expect(TextDocumentState.document(doc, 'odf').defaults.paragraph.tabInterval).toBe(72);
+  });
+
   it('writes a pageless model into the live state, and a pages one without it', () => {
     const blank = TextDocumentState.document(TextDocumentState.load(), 'odf');
     const pageless = { ...blank, pageless: true as const };
