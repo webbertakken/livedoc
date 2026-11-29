@@ -115,7 +115,7 @@ export function SelectionCheckbox({
   return (
     // The label is the target: 24 px, 44 px on touch, the box inside it.
     <label
-      className={`inline-flex size-6 shrink-0 cursor-pointer items-center justify-center pointer-coarse:size-11 ${shown}`}
+      className={`inline-flex size-chip shrink-0 cursor-pointer items-center justify-center pointer-coarse:size-11 ${shown}`}
     >
       <input
         type="checkbox"
@@ -128,7 +128,7 @@ export function SelectionCheckbox({
           if (event.shiftKey) selection.range('Pointer');
           else selection.toggle('Pointer');
         }}
-        className="size-4 cursor-pointer accent-brand-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600 dark:accent-brand-400 dark:focus-visible:outline-brand-400"
+        className="size-icon-row cursor-pointer accent-brand-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600 dark:accent-brand-400 dark:focus-visible:outline-brand-400"
       />
     </label>
   );
