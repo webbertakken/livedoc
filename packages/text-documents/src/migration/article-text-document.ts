@@ -28,7 +28,9 @@ import type { ListDefinition } from '../model/lists';
 import { ListPresets } from '../model/list-presets';
 import type { BorderLine, ParagraphProps, TextProps } from '../model/props';
 import { Styles, type Style, type StyleRole } from '../model/styles';
-import { TextDocument } from '../model/text-document';
+import { TextDocument, type TextDocumentFormat } from '../model/text-document';
+import { readLiveDocument } from '../live/live-read';
+import { TextDocumentState } from '../text-document-state';
 
 /** Why an article is not migrated: a zone, or a margin note (each named, nothing of its document changed). */
 export type ArticleRefusal = 'zones' | 'notes';
@@ -330,4 +332,12 @@ export function sameWriting(a: ArticleWritingDigest, b: ArticleWritingDigest): b
     a.paragraphs.length === b.paragraphs.length &&
     a.paragraphs.every((text, i) => text === b.paragraphs[i])
   );
+}
+
+/** The digest of a text document tab as its room stores it: its live state's updates, read into the model. */
+export function liveWritingDigest(
+  updates: readonly Uint8Array[],
+  format: TextDocumentFormat,
+): ArticleWritingDigest {
+  return textDocumentWritingDigest(readLiveDocument(TextDocumentState.load(updates), format));
 }

@@ -3,6 +3,7 @@ import * as Y from 'yjs';
 import type { ArticleBlock, ArticleFlow } from '@livedoc/document';
 import { readTextDocumentFile, writeTextDocumentFile } from '../files';
 import { readLiveDocument } from '../live/live-read';
+import { TextDocumentState } from '../text-document-state';
 import { writeLiveDocument } from '../live/live-write';
 import { Paragraph, type Run } from '../model/blocks';
 import { CodeBlocks } from '../model/code-blocks';
@@ -13,6 +14,7 @@ import {
   QUOTE_STYLE,
   articleTextDocument,
   articleWritingDigest,
+  liveWritingDigest,
   sameWriting,
   textDocumentWritingDigest,
 } from './article-text-document';
@@ -240,6 +242,14 @@ describe('the migration’s check', () => {
     expect(textDocumentWritingDigest(readLiveDocument(live, 'odf'))).toEqual(
       articleWritingDigest(RICH),
     );
+  });
+
+  it('reads a stored tab’s updates as the room does', () => {
+    const live = TextDocumentState.load();
+    const before = Y.encodeStateVector(live);
+    writeLiveDocument(live, mapped(RICH));
+    const update = Y.encodeStateAsUpdate(live, before);
+    expect(liveWritingDigest([update], 'odf')).toEqual(articleWritingDigest(RICH));
   });
 
   it('tells a difference: a paragraph changed, one lost, a page break lost', () => {

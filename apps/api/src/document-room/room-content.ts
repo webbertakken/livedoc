@@ -23,6 +23,18 @@ import {
   type SplitSpreadsheet,
 } from '../sheets-migration/sheet-migration-run';
 import { cellsDigests } from '../sheets-migration/sheet-migration-reads';
+import { liveWritingDigest, type ArticleWritingDigest } from '@livedoc/text-documents';
+import { storedUpdates } from '../live-tabs/live-tab-store';
+import { TEXT_DOCUMENT_LIVE_TAB } from '../text-documents/text-document-live-tab';
+import {
+  pagesMigrationRun,
+  type PagesRoomRun,
+  type PagesRunLanding,
+} from '../pages-migration/pages-migration-run';
+import {
+  pagesMigrationRestore,
+  type PagesRoomRestore,
+} from '../pages-migration/pages-migration-restore';
 import { markBorn, moveIntoRoom, storedMove, type MoveOutcome } from './content-move';
 import { DocumentDb } from './document-db';
 import { noteRoomEdit, readRoomEdits } from './room-edits';
@@ -185,6 +197,49 @@ export class RoomContent {
         ? await tabBodiesInOrder(env, documentId, 0, PAGES_DRY_TABS_MAX)
         : [];
     return { ...countPagesMigration(tabs), room: this.state.id.toString() };
+  }
+
+  // The Pages migration's run of the document (docs/specs/034-text-documents/migration.md "The run"): through the gate,
+  // as a run writes; its first ask writes nothing, its second lands in one transaction that checks itself.
+  async pagesMigrationRun(
+    documentId: string,
+    documentName: string,
+    landing?: PagesRunLanding,
+  ): Promise<PagesRoomRun> {
+    await this.rpc(documentId);
+    if (!this.env || !this.db) throw new Error('room has no content store');
+    const run = await pagesMigrationRun({
+      env: this.env,
+      db: this.db,
+      documentId,
+      documentName,
+      now: Date.now(),
+      newId: () => crypto.randomUUID(),
+      edits: () => readRoomEdits(this.state.storage.kv),
+      landing,
+    });
+    return { ...run, room: this.state.id.toString() };
+  }
+
+  // The Pages migration's way back (migration.md "The way back"): the tabs put back from the run's copy.
+  async pagesMigrationRestore(documentId: string): Promise<PagesRoomRestore> {
+    await this.rpc(documentId);
+    if (!this.env || !this.db) throw new Error('room has no content store');
+    const restored = await pagesMigrationRestore({
+      env: this.env,
+      db: this.db,
+      documentId,
+      now: Date.now(),
+    });
+    return { ...restored, room: this.state.id.toString() };
+  }
+
+  // A text document the Pages migration made, read back (migration.md "The run", `check=copy`): its writing, read
+  // from its stored state without writing. Through the gate: a new document's room may not have moved its content yet.
+  async textDocumentWriting(documentId: string, tabId: string): Promise<ArticleWritingDigest> {
+    await this.rpc(documentId);
+    if (!this.env) throw new Error('room has no content store');
+    return liveWritingDigest(await storedUpdates(this.env, TEXT_DOCUMENT_LIVE_TAB, tabId), 'odf');
   }
 
   // What the Sheets migration would make of the document (docs/specs/029-sheets/migration.md "How it runs"), planned

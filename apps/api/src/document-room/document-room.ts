@@ -1,3 +1,6 @@
+import type { ArticleWritingDigest } from '@livedoc/text-documents';
+import type { PagesRoomRun, PagesRunLanding } from '../pages-migration/pages-migration-run';
+import type { PagesRoomRestore } from '../pages-migration/pages-migration-restore';
 import type { CopiedReviewChoice } from '@livedoc/text-documents';
 import { DurableObject } from 'cloudflare:workers';
 import { DOCUMENT_ID_HEADER } from './document-client';
@@ -1611,6 +1614,33 @@ export class DocumentRoom extends DurableObject<Env | undefined> {
   // summaries' refresh reads, never through `rpc`.
   async pagesMigrationDry(documentId: string): Promise<PagesRoomPlan> {
     return this.content.pagesMigrationDry(documentId);
+  }
+
+  // The Pages migration's run and way back (docs/specs/034-text-documents/migration.md "The run", "The way back"):
+  // through the gate. A landing or a restore ends every session, so each editor loads the document as it now is.
+  async pagesMigrationRun(
+    documentId: string,
+    documentName: string,
+    landing?: PagesRunLanding,
+  ): Promise<PagesRoomRun> {
+    const run = await this.content.pagesMigrationRun(documentId, documentName, landing);
+    if (run.outcome === 'migrated') this.closeSessionsOfPagesMigration(documentId);
+    return run;
+  }
+
+  async pagesMigrationRestore(documentId: string): Promise<PagesRoomRestore> {
+    const restored = await this.content.pagesMigrationRestore(documentId);
+    if (restored.outcome === 'restored') this.closeSessionsOfPagesMigration(documentId);
+    return restored;
+  }
+
+  private closeSessionsOfPagesMigration(documentId: string): void {
+    const count = this.closeSockets(() => [DOCUMENT_MIGRATED_CLOSE, DOCUMENT_MIGRATED_REASON]);
+    console.info(`[migrate-pages] sessions.closed ${documentId} count=${count}`);
+  }
+
+  async textDocumentWriting(documentId: string, tabId: string): Promise<ArticleWritingDigest> {
+    return this.content.textDocumentWriting(documentId, tabId);
   }
 
   // The sweep's move (docs/specs/006-document/document-storage-move.md "The sweep"): the room's move

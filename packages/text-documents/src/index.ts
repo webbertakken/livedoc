@@ -270,6 +270,7 @@ export {
   QUOTE_STYLE,
   articleTextDocument,
   articleWritingDigest,
+  liveWritingDigest,
   sameWriting,
   textDocumentWritingDigest,
   type ArticleRefusal,
