@@ -20,3 +20,10 @@ export const SYNC_CONCURRENCY = 2;
 // As LIST_DEFAULT_LIMIT (CLI19), RL38.
 export const PICKER_PAGE = 20;
 export const SYNC_REPORTS_KEPT = 20;
+// Native files' sync records, beside the link file (docs/specs/027-repositories/native-files.md "The sync record").
+export const SYNC_RECORDS_DIR = '.livedoc';
+// Over ten times a record's size: a bound on what a repository can make a sync read.
+export const SYNC_RECORD_MAX_BYTES = 4_096;
+// `[text-documents] form` (native-files.md "A text document's form"): flat writes `.fodt`, package `.odt`.
+export const TEXT_DOCUMENT_FORMS = ['flat', 'package'] as const;
+export const TEXT_DOCUMENT_DEFAULT_FORM = 'flat';

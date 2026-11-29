@@ -12,6 +12,7 @@ const link: LinkFile = {
   covers: { folder: null, documents: [] },
   mirror: { level: 'files', dir: 'diagrams' },
   hooks: { block: false },
+  textDocuments: { form: 'flat' },
   sources: [],
 };
 
