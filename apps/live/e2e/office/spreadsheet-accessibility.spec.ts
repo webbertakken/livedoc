@@ -67,7 +67,12 @@ test('turns on screen reader support, opens the Accessibility menu and announces
   await expect.poll(() => activeSaid(page)).toBe('A2 6, formula =A1*3');
 
   // Tools › Accessibility turns it off again: the menu goes, the formula is no longer said.
-  await (await officeMenuItem(page, ['Tools', 'Accessibility'])).click();
+  // The menu bar holds an Accessibility menu too while support is on: the item is the Tools menu's.
+  await menubar.getByRole('menuitem', { name: 'Tools' }).click();
+  await page
+    .getByRole('menu')
+    .getByRole('menuitem', { name: 'Accessibility', exact: true })
+    .click();
   await dialog.getByRole('checkbox', { name: 'Turn on screen reader support' }).uncheck();
   await expect(
     dialog.getByRole('checkbox', { name: 'Announce formula on cell focus' }),
