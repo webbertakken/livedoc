@@ -13,6 +13,7 @@ import {
   themeAccent,
   type ArticleFlow,
   type Element,
+  type PagesRetired,
   type Tab,
 } from '@livedoc/document';
 import type { ArticleRefusal } from '@livedoc/text-documents';
@@ -49,12 +50,6 @@ export type PagesRunPlan =
       readonly articles: readonly PagesRunArticle[];
       readonly counts: PagesRunCounts;
     };
-
-/** What a landed tab records for the notice (migration.md "What a person sees"). */
-export type PagesRetired = {
-  readonly articles: readonly { readonly title: string; readonly documentId: string }[];
-  readonly otherPages: number;
-};
 
 /** A text document the worker made for an article. */
 export type PagesRunMade = {

@@ -304,6 +304,12 @@ export {
 // show it without a round-trip). Element-specific linking
 // (jump-and-focus a specific element) is in the spec but not in the
 // UI yet.
+/** What the Pages migration made of a tab's pages (Tab.pagesRetired). */
+export type PagesRetired = {
+  readonly articles: readonly { readonly title: string; readonly documentId: string }[];
+  readonly otherPages: number;
+};
+
 export type ElementLink =
   | { kind: 'tab'; tabId: TabId }
   | { kind: 'element'; tabId: TabId; elementId: ElementId }
@@ -379,6 +385,9 @@ export type Tab = {
   // each document's blocks and style, shared by its pages (`Page.flow`). Read via
   // `articlesOf`; synced block by block (the `article` room op), never in a `tab-meta` patch.
   articles?: Record<string, ArticleFlow>;
+  // What the Pages migration made of this tab's pages (docs/specs/034-text-documents/migration.md "What a person
+  // sees"): each article's title and text document, and how many other pages went; read for the one-time notice.
+  pagesRetired?: PagesRetired;
   // Legacy: a single page's orientation, from before multiple pages. Read as one page when `pages`
   // is absent; dropped the first time the pages change (`withPages`).
   pageOrientation?: PageOrientation;
