@@ -224,7 +224,12 @@ describe('spreadsheetMenus', () => {
 
   it('leaves the shell’s own items to the shell', () => {
     const ids = catalogueItems(menus).map(({ item }) => item.id);
+    // Help's pages are the shell's for every kind (office-shell.md "Help's pages"); a spreadsheet's stay coming soon
+    // until its lane builds them.
     expect(SHELL_BOUND_ITEMS.filter((id) => ids.includes(id))).toEqual([
+      'help',
+      'privacy-policy',
+      'terms-of-service',
       'open',
       'rename',
       'make-a-copy',

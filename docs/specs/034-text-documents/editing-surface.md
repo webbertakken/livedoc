@@ -108,8 +108,9 @@ The document's canvas chrome (palette, mode switch, minimap, zoom controls) is n
   none remain once the matrix is done.
 - **Extensions** holds **Agents**: how to reach this document from the MCP server and the CLI, with the document's id
   to copy ([Agents and sync](agents-and-sync.md)).
-- **Help** holds: Search the menus (the tool finder), Help (the help centre's text document articles), Training (the help centre's guides), Updates
-  (LiveDoc's changelog), Help improve LiveDoc (Report a Bug), Privacy policy, Terms of service, Keyboard shortcuts.
+- **Help** holds: Search the menus (the tool finder), Help, Training, Updates, Help improve LiveDoc, Privacy policy and Terms of service (the shell's [Help's
+  pages](../004-interface-design/office-shell.md#helps-pages); Help names the text document category once the help
+  centre has one), Keyboard shortcuts.
 - Each item names its shortcut on the right, in the platform's notation (⌘ on a Mac, Ctrl elsewhere).
 - A Viewer's menus hold only what a Viewer may do: File (Make a copy, Download, Print, Details), Edit (Copy, Select
   all, Find), View, Tools (Word count, Dictionary), Help. A Participant's add Insert > Comment and, under D7, the

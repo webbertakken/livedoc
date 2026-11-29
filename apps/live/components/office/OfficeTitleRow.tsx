@@ -45,6 +45,7 @@ import { OfficeContextMenu, type OfficeContextMenuSource } from './OfficeContext
 import { useOfficeContextMenu, type OfficeTelemetryKind } from './useOfficeContextMenu';
 import { OfficeToolFinder } from './OfficeToolFinder';
 import { useOfficeShortcuts, type ShortcutRun } from './useOfficeShortcuts';
+import { useOfficeHelpActions } from './useOfficeHelpActions';
 
 // Drawn only when asked for: loaded on first use (performance.md "Loaded on first use").
 const OfficeShortcutsDialog = lazyPart('OfficeShortcutsDialog', () =>
@@ -176,10 +177,12 @@ export function OfficeTitleRow({
   );
   // The document's own File items, bound where the session may use them; unbound, they are not drawn. In a mode drawn
   // above the session's level, only what a proposal can carry runs above it.
+  const helpActions = useOfficeHelpActions();
   const allActions: OfficeActions = useMemo(
     () =>
       proposalActions(
         {
+          ...helpActions,
           ...actions,
           ...(opening ? { open: { run: () => picker?.click() } } : {}),
           ...(rename ? { rename: { run: () => setRenameNonce((n) => n + 1) } } : {}),
@@ -200,6 +203,7 @@ export function OfficeTitleRow({
         proposals,
       ),
     [
+      helpActions,
       actions,
       opening,
       picker,

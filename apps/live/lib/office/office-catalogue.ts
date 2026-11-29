@@ -4,6 +4,7 @@
 import type { ReactNode } from 'react';
 import { levelAtLeast, type AccessLevel } from '@livedoc/api-schema';
 import type { GridSize } from './size-grid';
+import { OFFICE_HELP_ITEMS } from './office-help-pages';
 
 export type OfficeItemStatus = 'built' | 'comingSoon';
 
@@ -217,8 +218,10 @@ export function catalogueFaults(
 }
 
 // The items the shell binds itself (OfficeTitleRow): File > Open's picker, the document's own Rename, Move, Move to
-// trash, Make a copy and Share (where the session may use them), Help > Search the menus and Help > Keyboard shortcuts.
+// trash, Make a copy and Share (where the session may use them), Help > Search the menus, Help > Keyboard shortcuts and
+// Help's pages.
 export const SHELL_BOUND_ITEMS: readonly string[] = [
+  ...OFFICE_HELP_ITEMS,
   'open',
   'rename',
   'move',
