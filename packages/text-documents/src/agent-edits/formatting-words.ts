@@ -23,7 +23,7 @@ function listWords(value: unknown): string {
 
 /** A paragraph property (`style`, `list`, `props.<k>`, `text.<k>`) and the file's value, as meant. */
 export function propertyWords(path: string, value: unknown): string {
-  if (path === 'style') return value === undefined ? 'style none' : `style "${String(value)}"`;
+  if (path === 'style') return value === undefined ? 'style none' : `style "${valueWords(value)}"`;
   if (path === 'list') return `list ${listWords(value)}`;
   const [key, inner] = path.split('.') as [string, string];
   return key === 'text'
