@@ -456,9 +456,9 @@ events`, a small `DELETE` and the Home read, so it was the database's state, not
   jitter (50 to 100 ms, default), so a blip or a deploy's reset never reaches the caller.
   - **D1**: a `SELECT` statement, alone or in a batch of nothing but `SELECT`s, failing with one of the errors D1's
     documentation says to retry (`D1 DB reset because its code was updated.`, `Internal error while starting up D1
-    DB storage caused object to be reset.`, `Internal error in D1 DB storage caused object to be reset.`, `Network
-    connection lost.`, `Replica disconnected from primary.`, `Cannot resolve D1 DB due to transient issue on remote
-    node.`), or with D1's or the transport's bare `internal error; reference = <id>` (default: the shape of the D1
+DB storage caused object to be reset.`, `Internal error in D1 DB storage caused object to be reset.`, `Network
+connection lost.`, `Replica disconnected from primary.`, `Cannot resolve D1 DB due to transient issue on remote
+node.`), or with D1's or the transport's bare `internal error; reference = <id>` (default: the shape of the D1
     blip of 24 November 2026). Never a write (`run`, `exec`, a batch holding one), never `D1 DB is overloaded`,
     never a daily limit.
   - **A document's room**: a `GET` or `HEAD` the worker hands to the room (`askRoom`), when the Durable Object's
@@ -466,7 +466,7 @@ events`, a small `DELETE` and the Home read, so it was the database's state, not
     ([Durable Object error handling](https://developers.cloudflare.com/durable-objects/best-practices/error-handling/));
     the second ask goes through a fresh stub. A room reset by a deploy's code update is the common case.
   - Each retry is logged `[safe-read-retry] kind=<d1|room> retryable=<bool> overloaded=<bool> retried=true
-    outcome=<ok|failed>`; a failure it does not retry is logged by the answer below, the room's with the same
+outcome=<ok|failed>`; a failure it does not retry is logged by the answer below, the room's with the same
     `retryable` and `overloaded` words.
 - **Anything else: `500 internal_error`**, logged as `api error route=<route words>` with the
   error, and counted as an `Error·Api·Internal.<Route words>` telemetry row when

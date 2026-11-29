@@ -98,7 +98,8 @@ FROM bug_reports"`; the refile files them every 15 minutes once the board takes 
 The api, mcp, router and live keep their own log lines in Workers Logs ([Worker logs](../specs/016-platform/worker-logs.md)).
 
 - Read them in the Cloudflare dashboard: Workers & Pages, the worker, Observability.
-- Search by fingerprint: `api error route=` for a `500`, `[d1] unavailable` for a `503 storage_unavailable`.
+- Search by fingerprint: `api error route=` for a `500`, `[d1] unavailable` for a `503 storage_unavailable`,
+  `[room-route] failed` for a `503 room_unavailable`, and `[safe-read-retry]` for a read asked once more.
 - A router `5xx` names the app that answered it: search `[router] upstream fault` in the router's logs.
 - The router's Issues tab holds each such `5xx` (`HttpServerError`) with its method and path.
 - `pnpm exec wrangler tail docs-nu-api` (from `apps/api`) is the live stream; it keeps nothing.
