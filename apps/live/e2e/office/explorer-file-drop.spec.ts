@@ -82,13 +82,14 @@ test('PDFs, a spreadsheet and a text document dropped on the pane are added, sel
   await expect(selected(page).getByRole('link', { name: 'Budget', exact: true })).toBeVisible();
   await expect(selected(page).getByRole('link', { name: 'Notes', exact: true })).toBeVisible();
   expect((await previews).ok()).toBe(true);
-  // The PDFs' previews are drawn here, and they show without a reload.
+  // The PDFs' previews are drawn here; every preview shows without a reload.
   for (const name of ['Lease.pdf', 'Invoice.pdf'])
     await expect(uploads(page).getByRole('listitem').filter({ hasText: name })).toHaveAttribute(
       'data-upload-preview',
       'done',
     );
-  for (const name of ['Lease', 'Invoice'])
+  // A text document made from a file has content as it is made (card 66), so LiveDoc's picture of it shows too.
+  for (const name of ['Lease', 'Invoice', 'Notes'])
     await expect(
       page.locator('[data-explorer-document]', { hasText: name }).locator('img[src^="blob:"]'),
     ).toBeVisible({ timeout: 30_000 });
