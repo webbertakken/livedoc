@@ -266,6 +266,14 @@ lists, applied by the api to the state as it stands.
   `replaced ¶1..¶<n>`. An Editor's alone (a Participant `403 forbidden_operation`); a tab past `baseRev` answers
   `412 stale_tab`; a file that reads as the state already does changes nothing. `file` and `ops` together are
   `400 invalid_body`.
+- **A file merged by its text** ([Native files](../027-repositories/native-files.md#a-text-document), both moved):
+  `file`, `merge: true`, `path` (the file's path, as its notes name it, at most `TEXT_FILE_PATH_MAX` characters),
+  optionally `base` (the file as last written, base64) and `summary`. Both files are read as File › Open reads them,
+  their pictures stored nowhere; a `base` that does not read makes the merge baseless, never a refusal. The merge
+  goes into the tab as it stands, so it takes no `baseRev`. Results are `merged ¶a..¶b`, `removed <n> paragraphs`
+  and `noted ¶n <thread>`; the answer adds `merge: { conflicts: [{ paragraph }], unapplied: [{ kind, paragraph? }],
+baseless }`. `merge` other than `true`, `merge` with `baseRev`, `base` or `path` without `merge`, or a missing
+  or malformed `path` are `400 invalid_body`; the gate is the whole file's.
 - **One transaction.** The api loads the state, applies every operation in one transaction by a client of its own, and
   sends the room the update it made, as an editor's update is sent; the room appends and relays it, so people see the
   writing arrive at once and their typing merges with it.
@@ -301,6 +309,7 @@ lists, applied by the api to the state as it stands.
 | `CHANGESET_RETENTION_DAYS`    | 30         | Matches the Trash: an agent's work can be undone as long as a delete can |
 | `CHANGESET_REVEAL_MS`         | 2000       | Long enough to notice, short enough not to clutter                       |
 | `CHANGESET_TOAST_COALESCE_MS` | 10000      | One toast per burst of work                                              |
+| `TEXT_FILE_PATH_MAX`          | 1024       | Past any path a repository holds; bounds the words of a merge's notes    |
 
 A changeset's element ops, inverse and result lines are stored beside its record, one row each in the room, so only the tab
 cap bounds a changeset.

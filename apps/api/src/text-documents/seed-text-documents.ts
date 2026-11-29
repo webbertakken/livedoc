@@ -119,6 +119,45 @@ const REJECTION_STATUS: Record<string, number> = {
   picture_too_large: 413,
 };
 
+type FileRefused = { ok: false; status: number; body: unknown };
+
+/**
+ * A file read as File › Open reads it, in the tab's format, under the package's guards; its pictures stored nowhere
+ * (a merge reads them only to compare); or the refusal to answer.
+ */
+export async function readTextFileOf(
+  documentId: string,
+  seed: {
+    tabId: string;
+    format: TextDocumentFormat;
+    file: Uint8Array;
+    type?: TextDocumentImportType;
+  },
+): Promise<Extract<Awaited<ReturnType<typeof readTextDocumentFile>>, { ok: true }> | FileRefused> {
+  const read = seed.type
+    ? await readTextDocumentImport(seed.file, seed.type)
+    : await readTextDocumentFile(seed.file);
+  // A file keeps the format it arrived in (fork C1): one the tab is not held in is not this tab's to open.
+  const arrived = read.ok && (read.fileType === 'docx' ? 'ooxml' : 'odf');
+  if (read.ok && arrived !== seed.format) {
+    console.warn(
+      `[text-document] refused document=${documentId} tab=${seed.tabId} rejection=package_wrong_type format=${arrived}`,
+    );
+    return { ok: false, status: 415, body: { error: 'package_wrong_type' } };
+  }
+  if (!read.ok) {
+    console.warn(
+      `[text-document] refused document=${documentId} tab=${seed.tabId} rejection=${read.rejection} entry=${read.entry ?? '-'} line=${read.line ?? '-'}`,
+    );
+    return {
+      ok: false,
+      status: REJECTION_STATUS[read.rejection] ?? 400,
+      body: { error: read.rejection, ...(read.entry ? { entry: read.entry } : {}) },
+    };
+  }
+  return read;
+}
+
 /**
  * A file read for a text document tab, as File › Open reads it: in the tab's format, under the package's guards, its
  * pictures named for this document's own drawings and put in the owner's gallery; or the refusal to answer.
@@ -142,29 +181,10 @@ export async function readFileForTab(
       dropped: number;
       fileType: string;
     }
-  | { ok: false; status: number; body: unknown }
+  | FileRefused
 > {
-  const read = seed.type
-    ? await readTextDocumentImport(seed.file, seed.type)
-    : await readTextDocumentFile(seed.file);
-  // A file keeps the format it arrived in (fork C1): one the tab is not held in is not this tab's to open.
-  const arrived = read.ok && (read.fileType === 'docx' ? 'ooxml' : 'odf');
-  if (read.ok && arrived !== seed.format) {
-    console.warn(
-      `[text-document] refused document=${documentId} tab=${seed.tabId} rejection=package_wrong_type format=${arrived}`,
-    );
-    return { ok: false, status: 415, body: { error: 'package_wrong_type' } };
-  }
-  if (!read.ok) {
-    console.warn(
-      `[text-document] refused document=${documentId} tab=${seed.tabId} rejection=${read.rejection} entry=${read.entry ?? '-'} line=${read.line ?? '-'}`,
-    );
-    return {
-      ok: false,
-      status: REJECTION_STATUS[read.rejection] ?? 400,
-      body: { error: read.rejection, ...(read.entry ? { entry: read.entry } : {}) },
-    };
-  }
+  const read = await readTextFileOf(documentId, seed);
+  if (!read.ok) return read;
   const dropped = read.report.dropped.reduce((n, d) => n + d.count, 0);
   const kept = read.report.kept.reduce((n, k) => n + k.count, 0);
   if (dropped > 0) console.info(`[package] dropped document=${documentId} items=${dropped}`);

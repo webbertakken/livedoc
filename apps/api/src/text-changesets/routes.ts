@@ -61,13 +61,20 @@ const STATUS: Readonly<Record<TextChangesetError, number>> = {
 };
 
 export function textChangesetLog(
-  event: 'applied' | 'refused' | 'reverted' | 'nothing' | 'dry-run' | 'unrecorded',
+  event:
+    | 'applied'
+    | 'refused'
+    | 'reverted'
+    | 'nothing'
+    | 'dry-run'
+    | 'unrecorded'
+    | 'merged'
+    | 'base-unread',
   fields: Record<string, unknown>,
 ): void {
-  (event === 'refused' || event === 'unrecorded' ? console.warn : console.info)(
-    `[text-changeset] ${event}`,
-    fields,
-  );
+  (event === 'refused' || event === 'unrecorded' || event === 'base-unread'
+    ? console.warn
+    : console.info)(`[text-changeset] ${event}`, fields);
 }
 
 /** What a Participant may run: comments and suggestions. */
