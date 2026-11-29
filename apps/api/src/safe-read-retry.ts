@@ -114,16 +114,20 @@ export function readRetryingD1(db: D1Database, wait: Wait = jitteredWait): D1Dat
   });
 }
 
-// One retrying database per binding, for the isolate's life: a per-request copy of `env` would defeat every cache
-// keyed by it.
+// One retrying view of each env, for the isolate's life: a fresh copy per request would defeat every cache keyed by
+// it. A view, not a copy: every other binding, a getter or one not enumerable included, is the env's own.
 const retrying = new WeakMap<object, object>();
 
 /** `env` with its D1 binding's reads asked once more; the same object for the same `env`. */
-export function withReadRetry<E extends { DB?: D1Database }>(env: E): E {
-  if (!env.DB) return env;
+export function withReadRetry<E extends object>(env: E): E {
+  const db = Reflect.get(env, 'DB') as D1Database | undefined;
+  if (!db) return env;
   const known = retrying.get(env);
   if (known) return known as E;
-  const wrapped = { ...env, DB: readRetryingD1(env.DB) };
-  retrying.set(env, wrapped);
-  return wrapped;
+  const DB = readRetryingD1(db);
+  const view = new Proxy(env, {
+    get: (target, key) => (key === 'DB' ? DB : Reflect.get(target, key, target)),
+  });
+  retrying.set(env, view);
+  return view;
 }

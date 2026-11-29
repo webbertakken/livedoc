@@ -248,7 +248,10 @@ describe('withReadRetry', () => {
     expect(withReadRetry(env)).toBe(once);
     expect(once.NAME).toBe('x');
     expect(once.DB).not.toBe(env.DB);
-    const bare: { NAME: string; DB?: D1Database } = { NAME: 'y' };
+    const bare = { NAME: 'y' };
     expect(withReadRetry(bare)).toBe(bare);
+    // A binding that is a getter, not enumerable, as the test rooms install theirs, is still the env's own.
+    Object.defineProperty(env, 'ROOMS', { enumerable: false, get: () => 'rooms' });
+    expect(Reflect.get(once, 'ROOMS')).toBe('rooms');
   });
 });
