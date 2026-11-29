@@ -21,7 +21,8 @@ import { anchorOf } from '@/lib/text-document/text-document-relative-positions';
 const { track } = vi.hoisted(() => ({ track: vi.fn() }));
 vi.mock('@/lib/telemetry', () => ({ track }));
 
-const { useTextDocumentDrawings, DRAWING_NEW_ITEM } = await import('./useTextDocumentDrawings');
+const { useTextDocumentDrawings, DRAWING_NEW_ITEM, DRAWING_FROM_ITEM } =
+  await import('./useTextDocumentDrawings');
 
 // A 200 x 100 PNG's header: drawn at 100 x 75 points (twice its size, at 96 dpi).
 const PNG = new Uint8Array([
@@ -34,7 +35,7 @@ function setup(
   options: {
     canEdit?: boolean;
     shownTab?: string;
-    create?: () => string | null;
+    create?: (from?: readonly unknown[]) => string | null;
     // The drawings the writing's pictures name, after its text.
     pictures?: string[];
     // Suggesting in the body, as this key (review.md "Drawings").
@@ -115,8 +116,20 @@ describe('useTextDocumentDrawings', () => {
     expect(drawingPending('d1')).toMatchObject({ textDocumentTabId: 'w', documentTab: 't.0' });
   });
 
+  it('starts a drawing from a canvas’s elements, keeping where it goes', () => {
+    const { hook, create } = setup();
+    const from = [{ id: 'e1' }] as never;
+
+    hook.result.current.start!(from);
+
+    expect(create).toHaveBeenCalledWith(from);
+    expect(drawingPending('d1')).toMatchObject({ textDocumentTabId: 'w', documentTab: 't.0' });
+  });
+
   it('binds nothing for anyone who may not edit the body', () => {
-    expect(setup({ canEdit: false }).hook.result.current.actions).toEqual({});
+    const { hook } = setup({ canEdit: false });
+    expect(hook.result.current.actions).toEqual({});
+    expect(hook.result.current.start).toBeNull();
   });
 
   it('keeps nothing when no drawing tab could be added', () => {
@@ -321,13 +334,17 @@ describe('useTextDocumentDrawings', () => {
       expect(drawingPending('copy')).toBeNull();
     });
 
-    it('dims Insert’s drawing for a Participant, saying an Editor adds one', () => {
+    it('dims Insert’s drawings for a Participant, saying an Editor adds one', () => {
       const { hook } = setup({ canEdit: false, suggester: { key: 'k-ben' } });
-      expect(hook.result.current.actions[DRAWING_NEW_ITEM]).toMatchObject({
-        disabled: true,
-        note: 'Editing only',
-        hint: 'An Editor adds a drawing in Editing.',
-      });
+      for (const item of [DRAWING_NEW_ITEM, DRAWING_FROM_ITEM]) {
+        expect(hook.result.current.actions[item]).toMatchObject({
+          disabled: true,
+          note: 'Editing only',
+          hint: 'An Editor adds a drawing in Editing.',
+        });
+        hook.result.current.actions[item]!.run();
+      }
+      expect(hook.result.current.start).toBeNull();
     });
 
     it('starts a drawing for an Editor while suggesting', () => {

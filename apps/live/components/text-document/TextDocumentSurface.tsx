@@ -169,6 +169,7 @@ import { useTextDocumentColumns } from './useTextDocumentColumns';
 import { breaksPlugin, sectionSetupAt } from '@/lib/text-document/text-document-breaks';
 import { horizontalLineActions } from '@/lib/text-document/text-document-horizontal-line';
 import { useTextDocumentDrawings } from './useTextDocumentDrawings';
+import { useTextDocumentDrawingFrom } from './useTextDocumentDrawingFrom';
 import { useTextDocumentDrawingOrphans } from './useTextDocumentDrawingOrphans';
 import { useTextDocumentDrawingReveal } from './useTextDocumentDrawingReveal';
 import { drawingHostStore, useTextDocumentDrawingPictures } from './useTextDocumentDrawingPictures';
@@ -1167,6 +1168,12 @@ export function TextDocumentSurface({
     create: createDrawing,
     drawingTabs,
   });
+  // Insert > Drawing > From a LiveDoc document: a canvas copied into a new drawing (objects.md "Inserting and editing").
+  const drawingFrom = useTextDocumentDrawingFrom({
+    ownerId: scope.ownerId,
+    start: drawings.start,
+    onClosed: giveWritingKeys,
+  });
   useLayoutEffect(() => {
     openDrawingAt.current = drawings.open;
   });
@@ -1378,6 +1385,7 @@ export function TextDocumentSurface({
       ...contents.actions,
       ...pictures.actions,
       ...drawings.actions,
+      ...drawingFrom.actions,
       ...pictureEditing.actions,
       ...pictureSize.actions,
       ...tableProperties.actions,
@@ -1413,6 +1421,7 @@ export function TextDocumentSurface({
       contents.actions,
       pictures.actions,
       drawings.actions,
+      drawingFrom.actions,
       pictureEditing.actions,
       pictureSize.actions,
       tableProperties.actions,
@@ -1531,6 +1540,7 @@ export function TextDocumentSurface({
       {versionHistory.mode}
       {paragraphs.dialog}
       {language.dialog}
+      {drawingFrom.dialog}
       {clipboard.dialog}
       {pictures.dialog}
       {importReport.dialog}

@@ -7,7 +7,12 @@
 import dynamic from 'next/dynamic';
 import { useCallback, useMemo } from 'react';
 import { useEditorDrawingTabs } from './useEditorDrawingTabs';
-import { textDocumentFormatOf, type Tab, type TextDocumentFormat } from '@livedoc/document';
+import {
+  textDocumentFormatOf,
+  type Element,
+  type Tab,
+  type TextDocumentFormat,
+} from '@livedoc/document';
 import { useEditorContext } from '@/app/document/[id]/EditorContext';
 import { useEditorLines } from '@/components/chrome/lines/editor-lines-context';
 import { useIsOfflineDocument } from '@/hooks/persistence/useIsOfflineDocument';
@@ -28,7 +33,10 @@ export function TextDocumentHost({ tab, readOnly = false }: { tab: Tab; readOnly
   // one tab never adds ("Sharing").
   const { addDrawingTab, isStructureReadOnly } = ctx;
   const mayDraw = !readOnly && can.textDocumentEdits && !isStructureReadOnly;
-  const createDrawing = useCallback(() => addDrawingTab(tab.id), [addDrawingTab, tab.id]);
+  const createDrawing = useCallback(
+    (from?: readonly Element[]) => addDrawingTab(tab.id, from),
+    [addDrawingTab, tab.id],
+  );
   // A drawing's picture opens its drawing tab, for anyone who sees the text document and is shared the tab (objects.md
   // "Opening it again").
   const drawingTabs = useEditorDrawingTabs();

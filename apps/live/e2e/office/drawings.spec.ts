@@ -1,4 +1,4 @@
-import { expect, expectNoPageErrors, test } from '../fixtures';
+import { expect, expectNoPageErrors, seedTab, startBlankDocument, test } from '../fixtures';
 import { officeMenuItem } from './office-menus';
 
 // Drawings (docs/specs/034-text-documents/objects.md "Drawings"): Insert > Drawing > New opens an empty drawing tab in
@@ -108,5 +108,44 @@ test('a copied drawing gets its own drawing when opened', async ({ page, pageErr
   await expect(shapes(0)).toHaveCount(1);
   await page.waitForTimeout(300);
   await page.screenshot({ path: test.info().outputPath('drawing-own-copy.png') });
+  expectNoPageErrors(pageErrors);
+});
+
+// objects.md "Inserting and editing": Insert > Drawing > From a LiveDoc document takes a copy of another document's
+// canvas, unlinked: its shapes open in a new drawing tab, and Save and close places their picture in the writing.
+test('a drawing is taken from a canvas of another document', async ({ page, pageErrors }) => {
+  test.setTimeout(120_000);
+  await page.setViewportSize({ width: 1280, height: 860 });
+  await startBlankDocument(page);
+  await seedTab(page, [
+    { id: 'one', type: 'shape', shape: 'square', x: 200, y: 200, width: 120, height: 80 },
+    { id: 'two', type: 'shape', shape: 'circle', x: 400, y: 200, width: 80, height: 80 },
+  ]);
+  await page.goto('/new?kind=text-document');
+  await expect(page.locator('[data-text-document-surface="ready"]')).toBeVisible();
+  await page.locator(BODY).click();
+
+  await (await officeMenuItem(page, ['Insert', 'Drawing', 'From a LiveDoc document'])).click();
+  const dialog = page.getByRole('dialog', { name: 'Insert a drawing' });
+  const documents = dialog.getByRole('list', { name: 'Your documents' });
+  // This one first (newest), the canvas after it.
+  await expect(documents.getByRole('button')).toHaveCount(2);
+  await documents.getByRole('button').nth(1).click();
+  const tabs = dialog.getByRole('list', { name: /^Drawings in / });
+  await expect(tabs.getByRole('button')).toHaveCount(1);
+  await page.waitForTimeout(300);
+  await page.screenshot({ path: test.info().outputPath('drawing-from.png') });
+  await tabs.getByRole('button').click();
+
+  const bar = page.getByRole('region', { name: 'Drawing', exact: true });
+  await expect(bar).toContainText('Drawing in');
+  await expect(page.locator('[data-element-id]')).toHaveCount(2);
+  await expect(page.locator('[data-element-id="one"]')).toHaveCount(0);
+  await bar.getByRole('button', { name: 'Save and close' }).click();
+
+  await expect(page.locator('[data-text-document-surface="ready"]')).toBeVisible();
+  const picture = page.locator(BODY).locator('.text-document-picture');
+  await expect(picture).toHaveCount(1);
+  await expect(picture.locator('[data-drawing-svg] > svg > g')).toHaveCount(2);
   expectNoPageErrors(pageErrors);
 });

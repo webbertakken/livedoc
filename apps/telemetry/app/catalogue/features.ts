@@ -1332,6 +1332,16 @@ export const TEXT_DOCUMENT_OPEN = chart(
   { types: ['TextDocumentOpenLiveDoc', 'TextDocumentOpenUpload'] },
 );
 
+// A drawing started from a canvas of the person's documents (docs/specs/034-text-documents/objects.md "Inserting and
+// editing"), from Insert > Drawing > From a LiveDoc document.
+export const TEXT_DOCUMENT_DRAWING_FROM = chart(
+  'UI',
+  'Used',
+  'Text Document Drawing From LiveDoc',
+  'A canvas copied into a text document as a new drawing, from Insert > Drawing > From a LiveDoc document.',
+  { types: ['TextDocumentDrawingFromLiveDoc'] },
+);
+
 // A text document's header or footer made or taken away (docs/specs/034-text-documents/page-layout.md "Headers and
 // footers"): made by entering a page that shows none, removed by leaving one empty.
 export const TEXT_DOCUMENT_HEADER_FOOTER = chart(

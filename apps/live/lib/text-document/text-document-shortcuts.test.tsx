@@ -118,6 +118,7 @@ import { CONTENTS_LOOK_ITEMS } from './text-document-contents-build';
 
 import { FULL_SCREEN_ITEM } from '@/components/text-document/useTextDocumentFullScreen';
 import { LANGUAGE_ITEM } from '@/components/text-document/useTextDocumentLanguage';
+import { DRAWING_FROM_ITEM } from '@/components/text-document/useTextDocumentDrawings';
 import { TEXT_DOCUMENT_TOOLBAR } from './text-document-toolbar';
 
 vi.mock('@/lib/telemetry', () => ({ track: vi.fn() }));
@@ -283,6 +284,8 @@ describe('the text document menus', () => {
         FULL_SCREEN_ITEM,
         // File > Language (useTextDocumentLanguage), bound by the surface.
         LANGUAGE_ITEM,
+        // Insert > Drawing > From a LiveDoc document (useTextDocumentDrawingFrom), bound by the surface.
+        DRAWING_FROM_ITEM,
         // File > Print and Print preview (useTextDocumentPrint), bound by the surface.
         PRINT_ITEM,
         PRINT_PREVIEW_ITEM,

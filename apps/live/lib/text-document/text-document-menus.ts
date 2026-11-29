@@ -261,7 +261,7 @@ export function textDocumentMenus(
       item('link', 'Link', 'edit', { shortcut: 'insert-or-edit-link', ...BUILT }),
       submenu('drawing', 'Drawing', [
         item('drawing-new', 'New', 'edit', BUILT),
-        item('drawing-from-document', 'From a LiveDoc document', 'edit'),
+        item('drawing-from-document', 'From a LiveDoc document', 'edit', BUILT),
       ]),
       submenu('chart', 'Chart', [
         item('chart-bar', 'Bar', 'edit'),

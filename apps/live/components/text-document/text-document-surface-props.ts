@@ -1,7 +1,7 @@
 // What a text document's editing surface is given (docs/specs/034-text-documents/editing-surface.md): the document's
 // scope and format, the session's share level and room, and the editor's parts around it.
 import type { AccessLevel } from '@livedoc/api-schema';
-import type { CommentMention, TextDocumentFormat } from '@livedoc/document';
+import type { CommentMention, Element, TextDocumentFormat } from '@livedoc/document';
 import type { TextDocumentScope } from '@/lib/api/text-documents';
 import type { TextDocumentFrame } from '@/lib/text-document/room-yjs-provider';
 import type { OfficeCommenter } from '@/lib/office/review/office-commenter';
@@ -26,8 +26,9 @@ export type TextDocumentSurfaceProps = {
   chrome?: OfficeChrome | null;
   // The person's LiveDoc documents, which the link editor offers and the link card names (links-and-navigation.md).
   documents?: readonly LinkDocument[];
-  // Adds an empty drawing tab of this tab and opens it (objects.md "Drawings"); absent where none may be added.
-  createDrawing?: (() => string | null) | null;
+  // Adds a drawing tab of this tab, empty or from a canvas's elements, and opens it (objects.md "Drawings"); absent
+  // where none may be added.
+  createDrawing?: ((from?: readonly Element[]) => string | null) | null;
   // The editor's drawing tabs (objects.md "Opening it again"); absent outside an editor, where drawings stay their PNGs.
   drawingTabs?: DrawingTabs | null;
   // Who comments in this session (review.md "Threads in the margin"); null where it reads the threads alone.

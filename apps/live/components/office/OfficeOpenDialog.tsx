@@ -1,14 +1,14 @@
 'use client';
 
 // File > Open's dialog (docs/specs/034-text-documents/files-and-print.md "Opening"): Open a file, on the LiveDoc tab
-// (the person's documents, OfficeOpenDocuments), with Upload beside it: Browse opens the computer's chooser and a file
+// (the person's documents, OfficeDocumentList), with Upload beside it: Browse opens the computer's chooser and a file
 // dropped on the tab is taken the same way; a file of another type is refused in words and the dialog stays.
 import { useId, useRef, useState, type DragEvent } from 'react';
 import { debugLog } from '@/lib/debug-log';
 import { fileAccepted } from '@/lib/office/office-open';
 import { OfficeDialog } from './OfficeDialog';
 import { OfficeDialogTabs, officeTabPanel } from './OfficeDialogTabs';
-import { OfficeOpenDocuments } from './OfficeOpenDocuments';
+import { OfficeDocumentList } from './OfficeDocumentList';
 
 type Tab = 'livedoc' | 'upload';
 const TABS = [
@@ -70,7 +70,12 @@ export function OfficeOpenDialog({
       <OfficeDialogTabs id={id} label="Open from" tabs={TABS} value={tab} onChange={setTab} />
       {tab === 'livedoc' ? (
         <div {...officeTabPanel(id, 'livedoc')} className="flex min-h-0 flex-1 flex-col">
-          <OfficeOpenDocuments ownerId={ownerId} currentId={currentId} onOpened={onOpened} />
+          <OfficeDocumentList
+            ownerId={ownerId}
+            leaveOut={currentId}
+            what="office open"
+            press={{ kind: 'link', onOpened }}
+          />
         </div>
       ) : (
         <div
