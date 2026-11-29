@@ -232,6 +232,48 @@ A conflicted file document is settled with `livedoc sync --take file <path>` (th
 replace LiveDoc's) or `--take livedoc <path>` (LiveDoc's bytes replace the file). The bytes that lose stay
 restorable ([File tab](../006-document/file-tab.md#changing-it)), or in git's history.
 
+### A text document
+
+A changed `.fodt`, `.odt` or `.docx` is read into a model by the api, as File › Open reads it. A file that does not
+read is reported with the reader's words and left, never written over:
+`? <path>: does not read as a text document (<words>); kept, never written over`. Two cases follow, by whether
+LiveDoc moved since the record.
+
+- **Only the file moved** (`ahead`: the tab's live revision is the record's). The file's whole model replaces the
+  tab's state, so its formatting, tables, pictures and comments all carry. It is one changeset "From <path>", credited
+  to the person or token syncing and revertable as any changeset is, based on the record's revision; a tab that moved
+  meanwhile answers `412 stale_tab`, and the sync judges the file again as `diverged`. The sync then writes the
+  tab's bytes to the file, and its record. It prints `~ <path>  "<name>" · from the file · rev <a>→<b>`.
+- **Both moved** (`diverged`). A three-way merge of **text only**, by paragraph, then by character inside a paragraph
+  both sides changed, of the base, the file and the tab as it stands, sent as one changeset "From <path>":
+  - A paragraph added, removed or changed in its characters on one side is taken; the same change made on both sides
+    is taken once. An added paragraph takes the style of the paragraph before it.
+  - A stretch both sides changed differently keeps LiveDoc's text; the file's is a
+    [lost local value](repository-link.md#merging), noted on the stretch as "Not applied from <path>: <the file's
+    text>", by the person syncing, and reported:
+    `? <path>: ¶<n> changed here and in LiveDoc; LiveDoc's text kept, the file's noted on it`.
+  - **Every other kind of change** the file holds against the base (formatting, a table, a picture, a comment, a
+    section, a header or footer, a field) is not applied, and is never dropped in silence: the file is kept as it is,
+    its record unmoved, and the report lists each item under the file's line:
+
+    ```text
+    ! docs/Plan.fodt: merged its text; 2 changes not applied, the file kept. Keep one whole: livedoc sync --take file docs/Plan.fodt, or --take livedoc docs/Plan.fodt
+        formatting · ¶4
+        a table · ¶7
+    ```
+
+    A later sync merges the text again, which is already there, and lists the same items, until one side is taken.
+
+  - With nothing left unapplied, the sync writes the tab's bytes to the file and its record, and prints
+    `~ <path>  "<name>" · merged from the file · rev <a>→<b>`.
+- **`--take file <path>`** makes the file's whole model the tab's state, as when only the file moved; LiveDoc's state
+  before it stays a version to restore. **`--take livedoc <path>`** writes the tab's bytes over the file; what the
+  file held stays in git's history once committed.
+- **The base** of the merge is the snapshot nearest the file, as for a page ([A page](#a-page)): the bytes the sync
+  last wrote for it, which the CLI keeps beside its local sync state, and inside git the file as committed. Without
+  one the merge is baseless: LiveDoc's text stands, and every paragraph where the file differs is a lost local value.
+- Later slices widen the merge of both moved: formatting, then tables and pictures, then comments.
+
 ## Renames and moves
 
 - **In LiveDoc.** The next sync moves the file and its record line. [Links](../032-wikis/links.md#renames) to it are

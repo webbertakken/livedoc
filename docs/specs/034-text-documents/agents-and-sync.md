@@ -175,8 +175,10 @@ editor's and a page start a paragraph apart. Every preview says so.
 - **Adopting**: a `.fodt`, `.odt` or `.docx` added under the link's directory becomes a text document in the folder its
   directories name, opened as File › Open opens it, and its file is then rewritten as the document downloads
   ([Adopting files](../027-repositories/native-files.md#adopting-files)).
-- **Folding a file back**: a changed `.fodt` or `.odt` is read into a model, diffed against the nearest base by
-  paragraph and character, and sent as a changeset that merges with live typing; a changed `.docx` the same way. A
+- **Folding a file back** ([A text document](../027-repositories/native-files.md#a-text-document)): a changed `.fodt`,
+  `.odt` or `.docx` is read into a model. When only the file moved since its record, its whole model replaces the
+  tab's state, as one changeset "From <path>". When both moved, its text is merged three ways by paragraph and
+  character with live typing; every other change it holds is listed, and `--take file|livedoc` settles it whole. A
   file that does not read is reported and left, never applied.
 - The sync record holds each text document's [live revision](../006-document/kinds-outside-the-canvas.md#the-revision)
   and the hash of the bytes it wrote, as for pages.
