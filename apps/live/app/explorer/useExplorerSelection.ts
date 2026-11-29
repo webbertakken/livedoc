@@ -61,9 +61,18 @@ export function useExplorerSelection(
   const selection = state.placeKey === placeKey ? state.selection : ExplorerSelection.empty();
   if (state.placeKey !== placeKey) setState({ placeKey, selection });
   const listed = useRef(listedIds);
+  // A document that leaves the list leaves the selection, so it comes back unselected; one not listed yet (a drop's
+  // arrival) stays.
   useEffect(() => {
+    const now = new Set(listedIds);
+    const gone = listed.current.filter((id) => !now.has(id));
     listed.current = listedIds;
-  });
+    if (gone.length > 0)
+      setState((s) => {
+        const kept = ExplorerSelection.without(s.selection, gone);
+        return kept === s.selection ? s : { ...s, selection: kept };
+      });
+  }, [listedIds]);
 
   // Every change goes through here, saying how it was made.
   const change = useCallback(

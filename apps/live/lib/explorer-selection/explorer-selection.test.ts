@@ -21,6 +21,16 @@ describe('ExplorerSelection', () => {
     expect(ExplorerSelection.listed(s, ['a', 'b', 'c'])).toEqual(['a', 'c']);
   });
 
+  it('lets documents go, and the anchor with them', () => {
+    const s = ExplorerSelection.toggle(ExplorerSelection.of(['a', 'b']), 'c');
+    const kept = ExplorerSelection.without(s, ['c', 'z']);
+    expect(ExplorerSelection.ids(kept)).toEqual(['a', 'b']);
+    expect(kept.anchor).toBeNull();
+    const anchored = ExplorerSelection.without(s, ['a']);
+    expect(anchored.anchor).toBe('c');
+    expect(ExplorerSelection.without(s, ['z'])).toBe(s);
+  });
+
   it('clears', () => {
     expect(ExplorerSelection.size(ExplorerSelection.clear())).toBe(0);
   });

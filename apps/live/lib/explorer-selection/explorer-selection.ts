@@ -25,6 +25,14 @@ export const ExplorerSelection = {
   listed: (s: ExplorerSelection, listedIds: readonly string[]): string[] =>
     listedIds.filter((id) => s.ids.has(id)),
 
+  /** Documents that left the list let go, and the anchor with them; the same selection when none was held. */
+  without: (s: ExplorerSelection, gone: Iterable<string>): ExplorerSelection => {
+    const leaving = [...gone].filter((id) => s.ids.has(id));
+    if (leaving.length === 0) return s;
+    const ids = [...s.ids].filter((id) => !leaving.includes(id));
+    return make(ids, s.anchor !== null && leaving.includes(s.anchor) ? null : s.anchor);
+  },
+
   /** One document alone: a click. */
   only: (id: string): ExplorerSelection => make([id], id),
 

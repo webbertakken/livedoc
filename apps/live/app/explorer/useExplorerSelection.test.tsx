@@ -46,6 +46,27 @@ describe('useExplorerSelection', () => {
     expect(result.current.size).toBe(2);
   });
 
+  // "A document that leaves the list (moved, deleted, filtered out) leaves the selection."
+  it('lets a document that leaves the list leave the selection, so it comes back unselected', () => {
+    const hook = setUp();
+    act(() => hook.result.current.select(['a', 'b', 'c']));
+    hook.rerender({ p: 'all', l: ['a', 'd'] });
+    expect(hook.result.current.ids).toEqual(['a']);
+    hook.rerender({ p: 'all', l: LISTED });
+    expect(hook.result.current.ids).toEqual(['a']);
+    expect(hook.result.current.isSelected('b')).toBe(false);
+    const before = hook.result.current;
+    hook.rerender({ p: 'all', l: ['a', 'b', 'c'] });
+    expect(hook.result.current.ids).toEqual(before.ids);
+  });
+
+  it('keeps documents selected before they are listed, as the arrivals of a drop are', () => {
+    const hook = setUp('all', ['a']);
+    act(() => hook.result.current.select(['a', 'new']));
+    hook.rerender({ p: 'all', l: ['a', 'new'] });
+    expect(hook.result.current.ids).toEqual(['a', 'new']);
+  });
+
   it('selects one alone, toggles, and selects a range from the anchor', () => {
     const { result } = setUp();
     act(() => result.current.only('b'));
