@@ -1,8 +1,8 @@
 // The adapter contract (docs/specs/027-repositories/native-files.md; plans' blueprint "Interfaces and contracts"):
 // the shared sync layer knows no kind; each kind that is written as a native file says, through its adapter, which
 // tab kind it writes, its extensions, which extension a tab takes under a link, and how its bytes are read at the
-// revision they were written from; which files of the repository it adopts, and how it makes their documents. Folding a
-// file back (Phase 3) joins this contract when it is built.
+// revision they were written from; which files of the repository it adopts, and how it makes their documents; and how
+// a changed file goes back: whole, or merged by its text.
 
 import type { VerbContext } from '@livedoc/agent-verbs';
 import type { TabKind } from '@livedoc/document';
@@ -30,6 +30,22 @@ export type Sent =
   | { ok: true }
   | { ok: false; stale: true }
   | { ok: false; stale: false; status: number; message: string };
+
+/** A file changed on both sides, merged by its text: the base it was last written as (null: none found), its path. */
+export type MergeInput = {
+  bytes: Uint8Array;
+  base: Uint8Array | null;
+  path: string;
+  summary: string;
+};
+
+/** A change of the file a merge does not apply, by kind, with the file's paragraph where it has one. */
+export type UnappliedItem = { kind: string; paragraph?: number };
+
+/** Merged (each conflict by LiveDoc's paragraph, each change not applied); or the api's refusal in its words. */
+export type Merged =
+  | { ok: true; conflicts: number[]; unapplied: UnappliedItem[]; baseless: boolean }
+  | { ok: false; status: number; message: string };
 
 /** The document made, or the api's refusal in its words (nothing made). */
 export type Adopted =
@@ -66,4 +82,9 @@ export type NativeAdapter = {
    * credential and a failure past 500 throw.
    */
   sendWhole(ctx: VerbContext, ref: NativeTabRef, input: SendInput): Promise<Sent>;
+  /**
+   * Merges a file changed here and in LiveDoc by its text into the tab as it stands (native-files.md "A text
+   * document", both moved). A refused credential and a failure past 500 throw.
+   */
+  merge(ctx: VerbContext, ref: NativeTabRef, input: MergeInput): Promise<Merged>;
 };

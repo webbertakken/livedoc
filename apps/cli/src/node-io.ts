@@ -321,11 +321,13 @@ function openUrl(url: string): Promise<boolean> {
 function runTool(command: string, args: readonly string[], input: string): Promise<ToolRun | null> {
   return new Promise((resolve) => {
     const child = spawn(command, [...args], { stdio: ['pipe', 'pipe', 'ignore'] });
-    let stdout = '';
-    child.stdout.setEncoding('utf8');
-    child.stdout.on('data', (chunk: string) => (stdout += chunk));
+    const chunks: Buffer[] = [];
+    child.stdout.on('data', (chunk: Buffer) => chunks.push(chunk));
     child.once('error', () => resolve(null));
-    child.once('close', (code) => resolve({ code: code ?? 1, stdout }));
+    child.once('close', (code) => {
+      const out = Buffer.concat(chunks);
+      resolve({ code: code ?? 1, stdout: out.toString('utf8'), bytes: new Uint8Array(out) });
+    });
     child.stdin.on('error', () => {});
     child.stdin.end(input);
   });

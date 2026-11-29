@@ -12,6 +12,7 @@ import type { RecordTree } from '../sync-records';
 import type { SyncAction } from '../sync-plan';
 import { pathKey } from './native-paths';
 import { NATIVE_ADAPTERS } from './registry';
+import type { NativeBases } from './native-bases';
 
 export type NativeActing = {
   ctx: VerbContext;
@@ -25,6 +26,8 @@ export type NativeActing = {
   forget: (documentId: string) => void;
   // Each native document's file after the pass, by document id.
   held: Map<string, string>;
+  // The bases a changed file merges from (native-files.md "A text document", The base).
+  bases: NativeBases;
 };
 
 type Action<K extends SyncAction['kind']> = Extract<SyncAction, { kind: K }>;
@@ -50,7 +53,7 @@ const changedHere = (
 // The adapter's bytes, or the read's failure as the document's transient action; a refused credential stops the pass.
 async function readBytes(
   acting: NativeActing,
-  action: Action<'native-write' | 'native-rebuild' | 'native-send'>,
+  action: Action<'native-write' | 'native-rebuild' | 'native-send' | 'native-merge'>,
 ) {
   const adapter = NATIVE_ADAPTERS.find((a) => a.kind === action.adapter)!;
   try {
@@ -64,13 +67,16 @@ async function readBytes(
   }
 }
 
+// The record of the bytes the file holds now, and those bytes kept as its next base.
 async function recordWritten(
   acting: NativeActing,
-  action: Action<'native-write' | 'native-rebuild' | 'native-send'>,
+  action: Action<'native-write' | 'native-rebuild' | 'native-send' | 'native-merge'>,
   rev: number,
-  hash: string,
+  bytes: Uint8Array<ArrayBuffer>,
 ) {
   const { documentId, tabId, path, name } = action;
+  const hash = await SyncRecord.hashOf(bytes);
+  await acting.bases.keep({ documentId, tabId }, hash, async () => bytes);
   await acting.records.write(null, { path, document: documentId, tab: tabId, rev, hash });
   acting.ctx.log(`record-written ${documentId}`);
   acting.remember(documentId, name, { [tabId]: rev });
@@ -91,24 +97,28 @@ export async function nativeWriteAct(
   acting.ctx.log(
     `native-wrote ${documentId} ${action.tabId} rev ${read.rev} ${read.bytes.byteLength}`,
   );
-  await recordWritten(acting, action, read.rev, await SyncRecord.hashOf(read.bytes));
+  await recordWritten(acting, action, read.rev, read.bytes);
   return { ...action, rev: { from: action.rev.from, to: read.rev } };
 }
 
 export async function nativeRebuildAct(
   acting: NativeActing,
   action: Action<'native-rebuild'>,
+  dir: string,
 ): Promise<SyncAction> {
   const read = await readBytes(acting, action);
   if ('kind' in read) return read;
   const hash = await SyncRecord.hashOf(read.bytes);
   if (hash !== acting.hashes.get(action.path)) {
-    // Not LiveDoc's bytes now, and no record to tell an edit from an older snapshot: kept until folding back is built.
-    acting.ctx.log(`record-rebuild-refused ${action.documentId}`);
-    return changedHere(acting, action.documentId, action.path, 'diverged');
+    // Not LiveDoc's bytes now, and no record to tell an edit from an older snapshot: merged without a base.
+    acting.ctx.log(`record-rebuild-baseless ${action.documentId}`);
+    const { documentId, name, path, tabId, extension, adapter } = action;
+    const merge = { documentId, name, path, from: path, tabId, extension, adapter };
+    const rev = { from: read.rev, to: read.rev };
+    return nativeMergeAct(acting, { kind: 'native-merge', ...merge, hash: null, rev }, dir);
   }
   acting.ctx.log(`record-rebuilt ${action.documentId}`);
-  await recordWritten(acting, action, read.rev, hash);
+  await recordWritten(acting, action, read.rev, read.bytes);
   return {
     kind: 'native-none',
     documentId: action.documentId,
@@ -195,6 +205,61 @@ export async function nativeSendAct(
   if (!(await unchanged(acting, from))) return changedHere(acting, documentId, from, 'diverged');
   await writeOver(acting, from, path, read.bytes);
   acting.ctx.log(`native-sent ${documentId} ${tabId} rev ${action.rev.from}→${read.rev}`);
-  await recordWritten(acting, action, read.rev, await SyncRecord.hashOf(read.bytes));
+  await recordWritten(acting, action, read.rev, read.bytes);
   return { ...action, rev: { from: action.rev.from, to: read.rev } };
+}
+
+// A file changed here and in LiveDoc, merged by its text into the tab as it stands (native-files.md "A text document",
+// both moved), from the nearest base found. With nothing left unapplied the tab's bytes are written over the file and
+// its record moves on; otherwise the file is kept as it is, its record unmoved, and what was not applied is reported.
+export async function nativeMergeAct(
+  acting: NativeActing,
+  action: Action<'native-merge'>,
+  dir: string,
+): Promise<SyncAction> {
+  const { from, path, documentId, tabId } = action;
+  if (!(await unchanged(acting, from))) return changedHere(acting, documentId, from, 'diverged');
+  if (from !== path && pathKey(from) !== pathKey(path) && !(await unchanged(acting, path)))
+    return changedHere(acting, documentId, path, 'diverged');
+  const bytes = (await acting.tree.readBytes(from))!;
+  const { hash } = action;
+  const base =
+    hash === null
+      ? null
+      : await acting.bases.find({ document: documentId, tab: tabId, path: from, hash });
+  acting.ctx.log(`base ${base ? base.source : 'none'} ${documentId}`);
+  const adapter = NATIVE_ADAPTERS.find((a) => a.kind === action.adapter)!;
+  const named = posix.join(dir, from);
+  let merged;
+  try {
+    merged = await adapter.merge(
+      acting.ctx,
+      { documentId, tabId },
+      { bytes, base: base?.bytes ?? null, path: named, summary: `From ${named}` },
+    );
+  } catch (err) {
+    return transientOfRead(acting.ctx, acting.host, action, err);
+  }
+  if (!merged.ok) {
+    acting.ctx.log(`native-merge-refused ${documentId} ${merged.status}`);
+    const reason = merged.status === 403 ? 'not-sent' : 'unreadable-file';
+    return { kind: 'refuse', documentId, path: from, reason, detail: merged.message, native: true };
+  }
+  const { conflicts, unapplied, baseless } = merged;
+  acting.ctx.log(
+    `native-merged ${documentId} ${tabId} conflicts=${conflicts.length} unapplied=${unapplied.length}`,
+  );
+  const result = { conflicts, unapplied, baseless, written: false };
+  if (unapplied.length > 0) return { ...action, merged: result };
+  const read = await readBytes(acting, action);
+  if ('kind' in read) return read;
+  // Saved again while the merge ran: that edit is kept, and merged at the next pass.
+  if (!(await unchanged(acting, from))) return changedHere(acting, documentId, from, 'diverged');
+  await writeOver(acting, from, path, read.bytes);
+  await recordWritten(acting, action, read.rev, read.bytes);
+  return {
+    ...action,
+    rev: { from: action.rev.from, to: read.rev },
+    merged: { ...result, written: true },
+  };
 }

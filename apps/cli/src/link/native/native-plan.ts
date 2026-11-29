@@ -241,12 +241,12 @@ export function planNative(input: NativePlanInput): NativePlan {
         });
       else
         actions.push({
-          kind: 'refuse',
-          documentId,
-          path: valid.path,
-          reason: state,
-          detail: null,
-          native: true,
+          kind: 'native-merge',
+          ...write,
+          path,
+          from: valid.path,
+          hash: valid.hash,
+          rev: from,
         });
       continue;
     }

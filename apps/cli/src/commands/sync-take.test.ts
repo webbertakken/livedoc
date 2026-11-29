@@ -44,8 +44,8 @@ async function sync(io: FakeIo, ...args: string[]) {
 
 const file = (io: FakeIo, path: string) => io.fileMap.get(path)?.data;
 const recordOf = (io: FakeIo) => JSON.parse(file(io, RECORD) ?? 'null') as SyncRecord | null;
-const KEEP =
-  'merging the two is not built yet, so it is kept, never written over. Keep one whole: livedoc sync --take file docs/Launch plan.fodt, or --take livedoc docs/Launch plan.fodt';
+const RAN =
+  '! docs/Launch plan.fodt: changed here and in LiveDoc while the sync ran; kept, never written over, and merged at the next sync';
 
 // Written once, then changed here and in LiveDoc.
 async function diverged() {
@@ -121,7 +121,7 @@ describe('sync sending a file back', () => {
       if (request.method === 'POST') host.write('d-plan', 'Typed meanwhile');
     };
     const stale = await sync(io);
-    expect(stale.out[0]).toBe(`! docs/Launch plan.fodt: changed here and in LiveDoc; ${KEEP}`);
+    expect(stale.out[0]).toBe(RAN);
     expect(stale.code).toBe(EXIT.rejected);
     expect(file(io, FODT)).toBe('edited here');
   });
@@ -161,9 +161,7 @@ describe('sync sending a file back', () => {
     after.hooks.before = async (request) => {
       if (request.method === 'POST') await after.io.files.write(FODT, 'saved again');
     };
-    expect((await sync(after.io)).out[0]).toBe(
-      `! docs/Launch plan.fodt: changed here and in LiveDoc; ${KEEP}`,
-    );
+    expect((await sync(after.io)).out[0]).toBe(RAN);
     expect(file(after.io, FODT)).toBe('saved again');
 
     const before = setup([

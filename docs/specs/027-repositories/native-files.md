@@ -7,8 +7,9 @@ lowered; one that has gained tabs has a mirror file of the other tabs. Folders a
 `files`, mirror files included (moved once from their slugged directories), a folder that cannot be one holding its
 documents back. A `.fodt`, `.odt` or `.docx` added to the repository is adopted as a text document, in the folder
 its directories name; `[mirror] ignore` leaves paths alone. A text document file changed only here is sent back
-whole; one changed on both sides is kept and settled with `--take file|livedoc`. Ahead: merging a text document
-changed on both sides, PDF documents as an adapter, deletes and moves from the repository, branches and git, and `--watch` on native files.
+whole; one changed on both sides has its text merged three ways from its nearest base, every other change listed
+and the file kept until `--take file|livedoc` settles it. Ahead: merging a text document's formatting, tables,
+pictures and comments, PDF documents as an adapter, deletes and moves from the repository, branches and git, and `--watch` on native files.
 Pages and file documents wait on their own plans: the [markdown tab](../031-markdown/markdown-tab.md) and the
 [file tab](../006-document/file-tab.md) they are written from are not built yet, so their sections below describe
 where they are going.
@@ -138,9 +139,11 @@ and the document now. Beyond them:
 | `deleted`   | A recorded file is missing from the work tree, and no rename explains it           | See [Deletes](#deletes)                            |
 | `moved`     | A recorded file is missing and an unrecorded file is its rename                    | See [Renames and moves](#renames-and-moves)        |
 
-A text document file changed only here (`ahead`) is sent back whole ([A text document](#a-text-document)). Until
-merging is built, one changed here and in LiveDoc (`diverged`) is refused, naming the file and `--take`: it is kept,
-never written over, and the rest of the sync proceeds. Until a kind's adapter is built, a `local-new` file only
+A text document file changed only here (`ahead`) is sent back whole, and one changed here and in LiveDoc
+(`diverged`) merged by its text ([A text document](#a-text-document)); a file with no record that differs from
+LiveDoc is merged without a base. A file saved again while the sync sends or merges it is kept, never written over:
+`! <path>: changed here and in LiveDoc while the sync ran; kept, never written over, and merged at the next sync`.
+Until a kind's adapter is built, a `local-new` file only
 that kind would adopt (a page, a PDF, a file document) is counted in one line and never created. Until deletes and moves are built, a `deleted` or `moved` file is reported and nothing of its
 document is written or removed; the file put back, or its record removed (the document is then `new` and written
 again), ends it.
@@ -271,10 +274,10 @@ LiveDoc moved since the record.
     ```
 
     Each item is one of `formatting` (a paragraph's style or its characters' formatting, the document's styles or
-    lists), `a table`, `a picture`, `an equation`, `a field`, `a note`, `a bookmark`, `a table of contents`, `a
-    section`, `a header or footer`, `page setup`, `a watermark`, `a comment`, `a document tab`, `document
-    properties` (title, subject, description, language) or `an element` (one the model keeps as it came), with the
-    file's paragraph where it has one. Who saved the file and when, and how the file is packaged, follow LiveDoc and
+    lists), `a table`, `a picture`, `an equation`, `a field`, `a note`, `a bookmark`, `a table of contents`,
+    `a section`, `a header or footer`, `page setup`, `a watermark`, `a comment`, `a document tab`,
+    `document properties` (title, subject, description, language) or `an element` (one the model keeps as it
+    came), with the file's paragraph where it has one. Who saved the file and when, and how the file is packaged, follow LiveDoc and
     are never items: every save in an office app rewrites them.
 
     A later sync merges the text again, which is already there, and lists the same items, until one side is taken.

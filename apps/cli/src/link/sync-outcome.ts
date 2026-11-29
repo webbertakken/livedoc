@@ -27,7 +27,10 @@ export const exitOf = (action: SyncAction): ExitCode =>
         : EXIT.done
     : action.kind === 'transient'
       ? action.exit
-      : action.kind === 'refuse' || action.kind === 'held'
+      : action.kind === 'refuse' ||
+          action.kind === 'held' ||
+          // A merge that left changes unapplied kept the file: it waits on a take, as a refusal does.
+          (action.kind === 'native-merge' && action.merged?.written === false)
         ? EXIT.rejected
         : EXIT.done;
 
@@ -62,9 +65,11 @@ export function linesOf(
       action.kind === 'write' ||
       action.kind === 'native-write' ||
       action.kind === 'adopt' ||
-      action.kind === 'native-send'
+      action.kind === 'native-send' ||
+      (action.kind === 'native-merge' && action.merged?.written !== false)
     )
       totals.written += 1;
+    if (action.kind === 'native-merge' && action.merged?.written === false) totals.refused += 1;
     if (action.kind === 'remove' || action.kind === 'lower' || action.kind === 'native-remove')
       totals.removed += 1;
     if (action.kind === 'refuse' || action.kind === 'held') totals.refused += 1;

@@ -3,7 +3,7 @@
 
 import { readFile } from 'node:fs/promises';
 import { createRequire } from 'node:module';
-import type { CliAsset, CliIo, LoopbackRequest, RoomSocket } from '../io';
+import type { CliAsset, CliIo, LoopbackRequest, RoomSocket, ToolRun } from '../io';
 
 // The real assets, from the packages that ship them, so a suite renders real PNGs.
 const requireHere = createRequire(import.meta.url);
@@ -105,7 +105,7 @@ export function fakeIo(
     tool?: (
       command: string,
       args: readonly string[],
-    ) => { code: number; stdout: string } | null | Promise<{ code: number; stdout: string } | null>;
+    ) => ToolRun | null | Promise<ToolRun | null>;
   } = {},
 ): FakeIo {
   let out = '';

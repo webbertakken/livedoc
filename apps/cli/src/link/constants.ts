@@ -30,3 +30,5 @@ export const TEXT_DOCUMENT_DEFAULT_FORM = 'flat';
 // Git LFS's own bound on a pointer file (native-files.md "Adopting files": LFS pointers are ignored).
 export const LFS_POINTER_MAX_BYTES = 1_024;
 export const LFS_POINTER_START = 'version https://git-lfs.github.com/spec/';
+// The bases a text document file merges from, per tab (repository-link.md "Limits"; native-files.md "A text document").
+export const SYNC_BASES_KEPT = 5;

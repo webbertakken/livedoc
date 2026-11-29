@@ -21,6 +21,7 @@ function acting(): NativeActing {
     remember: () => {},
     forget: () => {},
     held: new Map(),
+    bases: { keep: async () => {}, find: async () => null },
   };
 }
 
