@@ -1,9 +1,7 @@
-import type { DatabaseSync } from 'node:sqlite';
 import { emptyLayout, type SheetChart, type SheetLayout } from '@livedoc/sheets';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { NETWORK_T0, roomNetwork, tabSeed } from '../test-room-network';
-import { SHEET_RUN_QUIET_MS } from '../sheets-migration/sheet-migration-run';
-import { FLUSH_IDLE_MS } from './room-content';
+import { NETWORK_T0 } from '../test-room-network';
+import { migrationRoom, rows, sheetEl } from '../sheets-migration/test-sheet-migration-room';
 import { ROOM_EDITS_KEY } from './room-edits';
 
 // docs/specs/029-sheets/migration.md "The run": a room migrates its document in one transaction through its gate,
@@ -23,33 +21,6 @@ afterEach(() => {
 let n = 7;
 const rand = () => (n = (n * 16807 + 11) % 2147483647) / 2147483647;
 
-const sheetEl = (id: string, sheetId: string) => ({
-  id,
-  type: 'shape',
-  shape: 'plan-sheet',
-  x: 0,
-  y: 0,
-  width: 400,
-  height: 300,
-  planSheet: { sheetId },
-});
-
-type Rows = Record<string, unknown>[];
-const rows = (sql: DatabaseSync, q: string, ...args: string[]) =>
-  sql.prepare(q).all(...args) as Rows;
-
-async function roomWith(tabs: Parameters<typeof tabSeed>[0], sheets: unknown[]) {
-  const net = roomNetwork(['A']);
-  const handle = net.room('A');
-  const made = await handle.room.create('A', { ...tabSeed(tabs), sheets } as never);
-  expect(made).toMatchObject({ ok: true });
-  vi.setSystemTime(NETWORK_T0 + FLUSH_IDLE_MS + 1);
-  await handle.room.alarm();
-  // Past the quiet window (D538): the create was the last write.
-  vi.setSystemTime(NETWORK_T0 + FLUSH_IDLE_MS + 1 + SHEET_RUN_QUIET_MS);
-  return handle;
-}
-
 describe('a room running the Sheets migration', () => {
   it('makes a document of Sheet tabs a spreadsheet in place, its cells untouched, keeping the way back', async () => {
     const layout = emptyLayout(rand, 4, 3);
@@ -68,7 +39,7 @@ describe('a room running the Sheets migration', () => {
       },
       sheetAnchor: { x: 10, y: 10 },
     };
-    const { room, sql } = await roomWith(
+    const { room, sql } = await migrationRoom(
       [
         {
           id: 't',
@@ -159,7 +130,7 @@ describe('a room running the Sheets migration', () => {
       type: 'task',
       controls,
     });
-    const { room, sql } = await roomWith(
+    const { room, sql } = await migrationRoom(
       [
         {
           id: 't',
@@ -200,7 +171,7 @@ describe('a room running the Sheets migration', () => {
 
   it('throws on what is not a check, rolling back: a write the room refuses', async () => {
     const layout = emptyLayout(rand, 2, 2);
-    const { room, sql } = await roomWith(
+    const { room, sql } = await migrationRoom(
       [
         {
           id: 't',
@@ -219,7 +190,7 @@ describe('a room running the Sheets migration', () => {
 
   it('answers none for a spreadsheet, and for a run again: the run is idempotent', async () => {
     const layout = emptyLayout(rand, 2, 2);
-    const { room, sql } = await roomWith(
+    const { room, sql } = await migrationRoom(
       [
         {
           id: 't',
@@ -237,7 +208,7 @@ describe('a room running the Sheets migration', () => {
 
   it('fails check=edited and rolls back when the room is written to between its plan and its write', async () => {
     const layout = emptyLayout(rand, 2, 2);
-    const { room, sql, kv } = await roomWith(
+    const { room, sql, kv } = await migrationRoom(
       [
         {
           id: 't',
@@ -267,14 +238,14 @@ describe('a room running the Sheets migration', () => {
   });
 
   it('answers none for a document with no Sheet', async () => {
-    const { room, sql } = await roomWith([{ id: 'b', name: 'Board' }], []);
+    const { room, sql } = await migrationRoom([{ id: 'b', name: 'Board' }], []);
     expect(await room.sheetMigrationRun('A', 'Board')).toMatchObject({ outcome: 'none' });
     expect(rows(sql, 'SELECT * FROM workbook')).toEqual([]);
   });
 
   it('rolls everything back and names the check when what it wrote does not read back', async () => {
     const layout = emptyLayout(rand, 2, 2);
-    const { room, sql } = await roomWith(
+    const { room, sql } = await migrationRoom(
       [
         {
           id: 't',
@@ -320,7 +291,7 @@ describe('a room running the Sheets migration', () => {
     'fails the shape check %s when the document does not read back a spreadsheet',
     async (check, trigger) => {
       const layout = emptyLayout(rand, 2, 2);
-      const { room, sql } = await roomWith(
+      const { room, sql } = await migrationRoom(
         [
           {
             id: 't',
@@ -363,7 +334,7 @@ describe('a room running the Sheets migration', () => {
       },
       sheetAnchor: { x: 0, y: 0 },
     };
-    const { room, sql } = await roomWith(
+    const { room, sql } = await migrationRoom(
       [
         {
           id: 't',

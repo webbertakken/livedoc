@@ -1,5 +1,6 @@
 import { CONTENT_MOVE_CRON, sweepContentMoves } from './document-room/content-move-sweep';
 import { sweepSheetMigrationDry } from './sheets-migration/sheet-migration-sweep';
+import { sweepSheetMigrationRestore } from './sheets-migration/sheet-migration-restore-sweep';
 import { sweepSheetMigrationRun } from './sheets-migration/sheet-migration-run-sweep';
 import { sweepSummaryRefresh } from './summary-refresh/summary-refresh-sweep';
 import { sweepPagesMigrationDry } from './pages-migration/pages-migration-sweep';
@@ -687,6 +688,13 @@ const worker = {
       ctx.waitUntil(
         sweepSheetMigrationRun(env, Date.now()).catch((err: unknown) =>
           console.error('[sheets-migrate] run sweep failed', err),
+        ),
+      );
+      // docs/specs/029-sheets/migration.md "The way back": while SHEETS_MIGRATION is `restore`, migrated documents are
+      // put back.
+      ctx.waitUntil(
+        sweepSheetMigrationRestore(env, Date.now()).catch((err: unknown) =>
+          console.error('[sheets-migrate] restore sweep failed', err),
         ),
       );
       // docs/specs/006-document/document-storage.md "Refreshing the summaries": while SUMMARY_REFRESH is `dry` or

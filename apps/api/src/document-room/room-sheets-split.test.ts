@@ -5,6 +5,7 @@ import { NETWORK_T0, roomNetwork, tabSeed } from '../test-room-network';
 import type { SheetSplitSeed } from '../sheets-migration/sheet-migration-run';
 import { SHEET_RUN_QUIET_MS } from '../sheets-migration/sheet-migration-run';
 import { FLUSH_IDLE_MS } from './room-content';
+import { rows, sheetEl } from '../sheets-migration/test-sheet-migration-room';
 import { noteRoomEdit } from './room-edits';
 
 // docs/specs/029-sheets/migration.md "Split": the room is asked twice. First for its sheets as the spreadsheet takes
@@ -24,20 +25,7 @@ afterEach(() => {
 let n = 11;
 const rand = () => (n = (n * 16807 + 11) % 2147483647) / 2147483647;
 
-const sheetEl = (id: string, sheetId: string) => ({
-  id,
-  type: 'shape',
-  shape: 'plan-sheet',
-  x: 0,
-  y: 0,
-  width: 400,
-  height: 300,
-  planSheet: { sheetId },
-});
 const box = { id: 'n1', type: 'shape', shape: 'rectangle', x: 0, y: 0, width: 40, height: 40 };
-
-type Rows = Record<string, unknown>[];
-const rows = (sql: DatabaseSync, q: string) => sql.prepare(q).all() as Rows;
 
 const SPREADSHEET = '5a5a5a5a-0000-4000-8000-000000000001';
 

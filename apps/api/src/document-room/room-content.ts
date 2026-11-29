@@ -14,6 +14,10 @@ import {
 } from '../pages-migration/pages-migration-count';
 import { sheetMigrationDry, type SheetRoomDry } from '../sheets-migration/sheet-migration-dry';
 import {
+  sheetMigrationRestore,
+  type SheetRoomRestore,
+} from '../sheets-migration/sheet-migration-restore';
+import {
   sheetMigrationRun,
   type SheetRoomRun,
   type SplitSpreadsheet,
@@ -211,6 +215,20 @@ export class RoomContent {
       spreadsheet,
     });
     return { ...run, room: this.state.id.toString() };
+  }
+
+  // The Sheets migration's way back (docs/specs/029-sheets/migration.md "The way back"): the document put back from
+  // its run's copy through the gate, in one transaction that checks itself; named by the room, as a run is.
+  async sheetMigrationRestore(documentId: string): Promise<SheetRoomRestore> {
+    await this.rpc(documentId);
+    if (!this.env || !this.db) throw new Error('room has no content store');
+    const restored = await sheetMigrationRestore({
+      env: this.env,
+      db: this.db,
+      documentId,
+      now: Date.now(),
+    });
+    return { ...restored, room: this.state.id.toString() };
   }
 
   // A split's spreadsheet reading back the sheets it was made with (migration.md "Split"): each one's cells digest,

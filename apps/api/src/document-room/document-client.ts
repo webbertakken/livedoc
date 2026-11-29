@@ -25,6 +25,7 @@ import { roomUnavailable, type RouteIdentity } from './document-route';
 import { askOnceMore, roomFailureMarks } from '../safe-read-retry';
 import type { DocumentRoomRpc } from './document-rpc';
 import type { SheetRoomDry } from '../sheets-migration/sheet-migration-dry';
+import type { SheetRoomRestore } from '../sheets-migration/sheet-migration-restore';
 import type { SheetRoomRun, SplitSpreadsheet } from '../sheets-migration/sheet-migration-run';
 import type { ShareAnswer, ShareMessage, SharedTabCopy } from './tab-shares';
 
@@ -68,6 +69,8 @@ export type DocumentRoomClient = {
   // The Sheets migration's run (sheet-migration-run.ts): the document migrated in one checked transaction; a split's
   // second ask names the spreadsheet made from its first answer's seed.
   sheetMigrationRun(documentName: string, spreadsheet?: SplitSpreadsheet): Promise<SheetRoomRun>;
+  // The Sheets migration's way back (sheet-migration-restore.ts): the document put back from its run's copy.
+  sheetMigrationRestore(): Promise<SheetRoomRestore>;
   // A split's spreadsheet's read back of the sheets it was made with: each one's cells digest; reads only.
   sheetCellsDigests(sheetIds: readonly string[]): Promise<Record<string, string>>;
   // The room's content summary as it would push it now (summary-refresh-sweep.ts); reads only.
@@ -86,6 +89,7 @@ type RoomStub = DocumentRoomRpc & {
     documentName: string,
     spreadsheet?: SplitSpreadsheet,
   ): Promise<SheetRoomRun>;
+  sheetMigrationRestore(documentId: string): Promise<SheetRoomRestore>;
   sheetCellsDigests(
     documentId: string,
     sheetIds: readonly string[],
@@ -132,6 +136,7 @@ export function documentRoom(
     sheetMigrationDry: (documentName) => room.sheetMigrationDry(documentId, documentName),
     sheetMigrationRun: (documentName, spreadsheet) =>
       room.sheetMigrationRun(documentId, documentName, spreadsheet),
+    sheetMigrationRestore: () => room.sheetMigrationRestore(documentId),
     sheetCellsDigests: (sheetIds) => room.sheetCellsDigests(documentId, sheetIds),
     contentSummary: () => room.contentSummary(documentId),
     pagesMigrationDry: () => room.pagesMigrationDry(documentId),
