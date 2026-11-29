@@ -8,7 +8,8 @@
 //   GET /api/documents/<id>/workbook/file?format=csv|tsv&tab=<tabId>  the open sheet as CSV or TSV, values as shown.
 //   GET /api/documents/<id>/workbook/link?sheet=<sheetId>  a sheet read by another document (workbook-link-route.ts).
 import { WorkbookRecord, type WorkbookFormat } from '@livedoc/sheets';
-import { workbookEngine, writeSheetText, writeWorkbook } from '@livedoc/sheets/files';
+import { workbookEngine } from '@livedoc/sheets';
+import { writeSheetText, writeWorkbook } from '@livedoc/sheets/files';
 import { getDocumentMeta } from '../db';
 import { readWorkbook } from '../db/workbook';
 import { readKept } from '../db/workbook-kept';

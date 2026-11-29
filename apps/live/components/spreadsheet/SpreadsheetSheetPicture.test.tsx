@@ -3,9 +3,16 @@
 // A1, in a region that scrolls and takes focus.
 import { cleanup, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
-import { applySheetWrite, emptySheet, NOBODY, Workbook, type Sheet } from '@livedoc/sheets';
+import {
+  applySheetWrite,
+  cellKey,
+  emptySheet,
+  NOBODY,
+  Workbook,
+  type Sheet,
+} from '@livedoc/sheets';
 import { SpreadsheetSheetPicture } from './SpreadsheetSheetPicture';
-import { sheetPictureSvg } from './sheet-picture';
+import { sheetPicture, sheetPictureSvg } from './sheet-picture';
 
 afterEach(cleanup);
 
@@ -30,6 +37,23 @@ describe('a sheet’s picture', () => {
     expect(svg.startsWith('<svg')).toBe(true);
     expect(svg).toContain('Rent');
     expect(sheetPictureSvg(book('Rent'), 'nope', 'Costs')).toBeNull();
+  });
+
+  // review.md "Version history" (D553): a version's changed cells tinted and outlined in their writers' colours.
+  it('draws each changed cell in its writer’s colour and answers where it is, in rows then columns', () => {
+    const changes = new Map([
+      [cellKey('r2', 'c1'), '#e11d48'],
+      [cellKey('r1', 'c2'), '#2563eb'],
+    ]);
+    const drawn = sheetPicture(book('Rent'), 'sheetA', 'Costs', changes)!;
+    expect(drawn.svg).toContain('#e11d48');
+    expect(drawn.marks.map((m) => [m.key, m.colour])).toEqual([
+      [cellKey('r1', 'c2'), '#2563eb'],
+      [cellKey('r2', 'c1'), '#e11d48'],
+    ]);
+    expect(drawn.marks[0]).toMatchObject({ address: 'B1' });
+    expect(drawn.marks[1]!.y).toBeGreaterThan(drawn.marks[0]!.y);
+    expect(sheetPicture(book('Rent'), 'sheetA', 'Costs')!.marks).toEqual([]);
   });
 
   it('shows it as an image in a focusable region named for it', () => {

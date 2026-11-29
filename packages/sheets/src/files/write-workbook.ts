@@ -1,9 +1,9 @@
 // A spreadsheet written as its file (docs/specs/029-sheets/files-and-print.md "Downloading"), from its sheets in tab
 // order, every formula's value worked out by the engine and cached beside it. The api's download and an offline
 // spreadsheet's (written in the browser) are the same file.
-import { Workbook } from '../engine/workbook';
+import type { Workbook } from '../engine/workbook';
+import { workbookEngine } from '../workbook-engine';
 import type { Sheet } from '../sheet';
-import { SheetLimits } from '../sheet-limits';
 import { formulasAnsweringDifferently, type FormulaMeaning } from '../formula/meaning';
 import { WorkbookRecord, type WorkbookFormat } from '../workbook-record';
 import { writeFlatOds, writeOds } from './ods-write';
@@ -16,21 +16,6 @@ import { writeXlsx } from './xlsx-write';
 import { fileThreadsOf, type IdThread } from './file-threads';
 
 export type WrittenWorkbook = { data: Uint8Array<ArrayBuffer>; losses: FileLoss[] };
-
-/** The engine a file is written from: the sheets with the workbook's settings, meaning, theme and named functions. */
-export function workbookEngine(sheets: readonly Sheet[], record: WorkbookRecord): Workbook {
-  const wb = new Workbook({
-    sheets: [...sheets],
-    locale: record.settings.locale,
-    timeZone: record.settings.timeZone,
-    ...(record.meaning ? { meaning: record.meaning } : {}),
-    limits: SheetLimits.spreadsheet,
-    iteration: record.settings.iterate,
-    ...(record.functions ? { functions: record.functions } : {}),
-  });
-  if (record.settings.theme) wb.setTheme(record.settings.theme);
-  return wb;
-}
 
 /**
  * The workbook as a file holds it, every value worked out by the engine with the workbook's settings: `engine` when

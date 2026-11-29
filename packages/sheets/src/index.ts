@@ -178,3 +178,4 @@ export * from './changesets/after-image';
 export * from './changesets/sheet-changeset';
 export * from './changesets/sheet-revert';
 export { cellText } from './engine/sheets-ctx';
+export { workbookEngine } from './workbook-engine';
