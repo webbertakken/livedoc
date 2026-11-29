@@ -117,6 +117,7 @@ import { COMMENT_ITEM } from '@/components/text-document/useTextDocumentThreads'
 import { CONTENTS_LOOK_ITEMS } from './text-document-contents-build';
 
 import { FULL_SCREEN_ITEM } from '@/components/text-document/useTextDocumentFullScreen';
+import { LANGUAGE_ITEM } from '@/components/text-document/useTextDocumentLanguage';
 import { TEXT_DOCUMENT_TOOLBAR } from './text-document-toolbar';
 
 vi.mock('@/lib/telemetry', () => ({ track: vi.fn() }));
@@ -280,6 +281,8 @@ describe('the text document menus', () => {
         KEEP_PDF_COPY_ITEM,
         // View > Full screen (useTextDocumentFullScreen), bound by the surface.
         FULL_SCREEN_ITEM,
+        // File > Language (useTextDocumentLanguage), bound by the surface.
+        LANGUAGE_ITEM,
         // File > Print and Print preview (useTextDocumentPrint), bound by the surface.
         PRINT_ITEM,
         PRINT_PREVIEW_ITEM,

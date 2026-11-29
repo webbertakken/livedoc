@@ -11,6 +11,6 @@ export function spellingLanguageFor(tag: string | null | undefined): SpellingLan
   return null;
 }
 
-/** The language a document is checked in: its own once File > Language sets one, today the browser's. */
-export const documentSpellingTag = (): string =>
-  typeof navigator === 'undefined' ? '' : (navigator.language ?? '');
+/** The language a document is checked in: its own (File > Language), else the browser's. */
+export const documentSpellingTag = (own?: string | null): string =>
+  own?.trim() || (typeof navigator === 'undefined' ? '' : (navigator.language ?? ''));

@@ -1313,6 +1313,15 @@ export const TEXT_DOCUMENT_SUMMARY = chart(
   { types: ['TextDocumentSummary'] },
 );
 
+// A text document's language set or cleared (docs/specs/034-text-documents/tools.md "Language"), from File > Language.
+export const TEXT_DOCUMENT_LANGUAGE = chart(
+  'Tab',
+  'Changed',
+  'Text Document Language',
+  "A text document's language set or cleared from File > Language; never which language.",
+  { types: ['TextDocumentLanguage'] },
+);
+
 // A text document's header or footer made or taken away (docs/specs/034-text-documents/page-layout.md "Headers and
 // footers"): made by entering a page that shows none, removed by leaving one empty.
 export const TEXT_DOCUMENT_HEADER_FOOTER = chart(
