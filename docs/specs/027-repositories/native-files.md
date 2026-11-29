@@ -251,12 +251,32 @@ LiveDoc moved since the record.
   to the person or token syncing and revertable as any changeset is, based on the record's revision; a tab that moved
   meanwhile answers `412 stale_tab`, and the sync judges the file again as `diverged`. The sync then writes the
   tab's bytes to the file, and its record. It prints `~ <path>  "<name>" · from the file · rev <a>→<b>`.
-- **Both moved** (`diverged`). A three-way merge of **text only**, by paragraph, then by character inside a paragraph
-  both sides changed, of the base, the file and the tab as it stands, sent as one changeset "From <path>":
+- **Both moved** (`diverged`). A three-way merge of **text and formatting**, by paragraph, then by character inside a
+  paragraph both sides changed, of the base, the file and the tab as it stands, sent as one changeset "From <path>":
   - A paragraph added, removed or changed in its characters on one side is taken; the same change made on both sides
-    is taken once. An added paragraph takes the style of the paragraph before it, and its text the plain formatting
-    of that style. The paragraphs merged are the first document tab's outside tables; a table, and the text in it,
+    is taken once. The paragraphs merged are the first document tab's outside tables; a table, and the text in it,
     is one of the file's other changes (below) until tables join the merge.
+  - **Formatting** merges the same way, in every paragraph LiveDoc and the file both still hold, whatever became of
+    its text, one property at a time: a paragraph's style, its list place and each of its
+    own formatting's properties (alignment, indents, spacing, line height, borders, shading, tab stops, ...), and
+    each character's formatting, one property at a time (font, size, bold, italic, underline, strike, raised or
+    lowered, colour, highlight, small capitals, capitals, its link and its character style). A property only the file
+    changed is taken, one LiveDoc changed stands, the same change on both is taken once. Text and paragraphs the file
+    added carry the file's formatting whole.
+  - **Styles and lists** come with the formatting that uses them. A style is the same style on both sides by its
+    name; one the file's paragraphs use that LiveDoc lacks is added. A style the file's paragraphs use that the file
+    changed (the formatting it gives, with its parents and the document's defaults) is taken when LiveDoc left it as
+    the base had it, written so it gives in LiveDoc what it gives in the file. The document's defaults are never
+    taken on their own, as an office app moves formatting between them and its styles: a change of them is a change
+    of each style it reaches. A list the file's paragraph joins is the LiveDoc list its neighbours in the
+    file share with LiveDoc; one LiveDoc holds nothing of is added as the file draws it.
+  - A property both sides changed differently keeps LiveDoc's, as a text clash does; the file's is a lost local
+    value, noted on the paragraph with each property and the file's value, so it can be found and set again:
+    "Not applied from <path>: formatting: align center; bold on at "Hello"" (a character's: the stretch it covers;
+    a value the file removed: `none`; a style's: on the first paragraph using it, "Not applied from <path>: the style
+    <name>: size 30, bold on"), and reported:
+    `? <path>: ¶<n> formatted here and in LiveDoc; LiveDoc's formatting kept, the file's noted on it`. Formatting
+    the file gave a paragraph LiveDoc removed is one of the file's other changes (below).
   - A stretch both sides changed differently keeps LiveDoc's text; the file's is a
     [lost local value](repository-link.md#merging), noted on the stretch as "Not applied from <path>: <the file's
     text>", by the person syncing, and reported:
@@ -274,7 +294,8 @@ LiveDoc moved since the record.
     ```
 
     Each item is one of `formatting` (a paragraph's style, list or formatting, its characters' formatting, or a
-    style its paragraphs use), `a table`, `a picture`, `an equation`, `a field`, `a note`, `a bookmark`,
+    style its paragraphs use, listed by a baseless merge, or given to a paragraph LiveDoc removed), `a table`,
+    `a picture`, `an equation`, `a field`, `a note`, `a bookmark`,
     `a table of contents`, `a section`, `a header or footer`, `page setup`, `a watermark`, `a comment`,
     `a document tab`, `document properties` (title, subject, description) or `an element` (any other), with the
     file's paragraph where it has one.
@@ -300,7 +321,7 @@ LiveDoc moved since the record.
   tab: each file the sync writes, and each file found matching its record), then inside git the file as committed
   and as staged. Without one the merge is baseless: LiveDoc's text stands, every paragraph where the file differs
   is a lost local value, and every other difference is an item not applied.
-- Later slices widen the merge of both moved: formatting, then tables and pictures, then comments.
+- Later slices widen the merge of both moved: tables and pictures, then comments.
 
 ## Renames and moves
 

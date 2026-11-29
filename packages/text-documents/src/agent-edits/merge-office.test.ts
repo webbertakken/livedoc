@@ -23,6 +23,23 @@ async function read(name: string): Promise<TextDocument> {
 const stateOf = (document: TextDocument) =>
   TextDocumentState.load([TextDocumentState.fromDocument(document)]);
 
+function merge(written: TextDocument, file: TextDocument, format: 'odf' | 'ooxml') {
+  let n = 0;
+  const state = [TextDocumentState.fromDocument(written)];
+  const merged = mergeFileText({
+    state,
+    format,
+    file,
+    base: written,
+    path: 'docs/Plan',
+    author: { key: 'k', name: 'Ada', colour: '#123456' },
+    now: 0,
+    newId: () => `id${++n}`,
+  });
+  const after = merged.update ? [...state, merged.update] : state;
+  return { merged, after: readLiveDocument(TextDocumentState.load(after), format) };
+}
+
 describe.each([
   ['fodt', 'odf'],
   ['docx', 'ooxml'],
@@ -30,6 +47,10 @@ describe.each([
   it('lists nothing when only saved again', async () => {
     const [written, resaved] = [await read(`written.${type}`), await read(`resaved.${type}`)];
     expect(unappliedChanges(stateOf(written), stateOf(resaved), format)).toEqual([]);
+    const { merged } = merge(written, resaved, format);
+    expect(merged.results).toEqual(['nothing to merge']);
+    expect(merged.conflicts).toEqual([]);
+    expect(merged.unapplied).toEqual([]);
   });
 
   it('lists each change made in it, by kind, and merges its words', async () => {
@@ -39,20 +60,13 @@ describe.each([
       { kind: 'formatting', paragraph: 2 },
       { kind: 'a table', paragraph: 5 },
     ]);
-    let n = 0;
-    const state = [TextDocumentState.fromDocument(written)];
-    const merged = mergeFileText({
-      state,
-      format,
-      file: edited,
-      base: written,
-      path: `docs/Plan.${type}`,
-      author: { key: 'k', name: 'Ada', colour: '#123456' },
-      now: 0,
-      newId: () => `id${++n}`,
-    });
+    const { merged, after } = merge(written, edited, format);
     expect(merged.conflicts).toEqual([]);
-    const after = readLiveDocument(TextDocumentState.load([...state, merged.update!]), format);
+    // Its formatting merges too: only the table is left.
+    expect(merged.unapplied).toEqual([{ kind: 'a table', paragraph: 5 }]);
     expect(TextDocument.paragraphTexts(after)[1]).toBe('Hello bold world, edited.');
+    expect(unappliedChanges(stateOf(after), stateOf(edited), format)).toEqual([
+      { kind: 'a table', paragraph: 5 },
+    ]);
   });
 });

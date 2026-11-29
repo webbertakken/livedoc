@@ -37,12 +37,21 @@ function attributesAt(run: Y.XmlText, offset: number): Record<string, unknown> {
   return {};
 }
 
-/** Replaces the paragraph's text `[from, to)` (UTF-16; runs of text only) with `text`. */
+/** Text written with formatting of its own: exactly these attributes, nothing inherited from around it. */
+export type TextPiece = {
+  readonly text: string;
+  readonly attributes: Readonly<Record<string, unknown>>;
+};
+
+/**
+ * Replaces the paragraph's text `[from, to)` (UTF-16; runs of text only) with `text`: plain text takes the formatting
+ * of the character before it; pieces carry their own.
+ */
 export function replaceParagraphText(
   paragraph: Y.XmlElement,
   from: number,
   to: number,
-  text: string,
+  text: string | readonly TextPiece[],
 ): void {
   const pieces = piecesOf(paragraph);
   // Where the text goes, decided before anything is removed: the run holding the character before `from`, else the
@@ -59,13 +68,35 @@ export function replaceParagraphText(
     const end = Math.min(p.to, to);
     if (start < end && p.node instanceof Y.XmlText) p.node.delete(start - p.from, end - start);
   }
-  if (text === '') return;
-  if (before) (before.node as Y.XmlText).insert(from - before.from, text, attributes);
-  else if (after) (after.node as Y.XmlText).insert(0, text, attributes);
+  const written: readonly TextPiece[] =
+    typeof text === 'string' ? [{ text, attributes }] : text.filter((p) => p.text !== '');
+  if (written.length === 0) return;
+  let run: Y.XmlText;
+  let at: number;
+  if (before) [run, at] = [before.node as Y.XmlText, from - before.from];
+  else if (after) [run, at] = [after.node as Y.XmlText, 0];
   else {
-    const run = new Y.XmlText();
-    const index = pieces.filter((p) => p.to <= from).length;
-    paragraph.insert(index, [run]);
-    run.insert(0, text);
+    run = new Y.XmlText();
+    paragraph.insert(pieces.filter((p) => p.to <= from).length, [run]);
+    at = 0;
+  }
+  for (const piece of written) {
+    run.insert(at, piece.text, { ...piece.attributes });
+    at += piece.text.length;
+  }
+}
+
+/** Sets the marks of `attributes` on the paragraph's text `[from, to)` (UTF-16; runs only); a null mark is removed. */
+export function formatParagraphText(
+  paragraph: Y.XmlElement,
+  from: number,
+  to: number,
+  attributes: Readonly<Record<string, unknown>>,
+): void {
+  for (const p of piecesOf(paragraph)) {
+    const start = Math.max(p.from, from);
+    const end = Math.min(p.to, to);
+    if (start < end && p.node instanceof Y.XmlText)
+      p.node.format(start - p.from, end - start, { ...attributes });
   }
 }

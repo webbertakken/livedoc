@@ -7,7 +7,8 @@ import { LiveThreads } from '../live/live-threads';
 import { ReportBuilder } from '../report';
 import { TextDocumentState } from '../text-document-state';
 import { UndoSteps } from '../versions/undo-step';
-import { mergeFileText, mergeNoteText, type FileMergeInput } from './file-merge';
+import { mergeFileText, type FileMergeInput } from './file-merge';
+import { mergeNoteText } from './merge-notes';
 import { revertTextChangeset } from './revert';
 
 // docs/specs/027-repositories/native-files.md "A text document", both moved: the file's text merged into the tab by
@@ -71,13 +72,13 @@ describe('mergeFileText', () => {
     expect(text).toBe('Hello **bold** planet.\n\nEnd, here.');
   });
 
-  it('adds a paragraph only the file holds, in the style of the one before it', () => {
+  it('adds a paragraph only the file holds, in its own style', () => {
     const { result, text } = merge(
       '# Title\n\nBody.',
       '# Title\n\nBody, edited.',
       '# Title\n\nA new paragraph.\n\nBody.',
     );
-    expect(text).toBe('# Title\n\n# A new paragraph.\n\nBody, edited.');
+    expect(text).toBe('# Title\n\nA new paragraph.\n\nBody, edited.');
     expect(result.results).toEqual(['merged ¶2']);
   });
 
@@ -111,14 +112,14 @@ describe('mergeFileText', () => {
   it('keeps LiveDoc’s text where both changed one stretch, noting the file’s once', () => {
     const first = merge('Hello world.', 'Hello LiveDoc.', 'Hello file.');
     expect(first.text).toBe('Hello LiveDoc.');
-    expect(first.result.conflicts).toEqual([{ paragraph: 1 }]);
+    expect(first.result.conflicts).toEqual([{ paragraph: 1, kind: 'text' }]);
     expect(first.result.results).toEqual(['noted ¶1 id1']);
     expect(notesOf(first.after)).toEqual([
       ['Hello LiveDoc.', 'Not applied from docs/Plan.fodt: Hello file.'],
     ]);
     // A later sync merges again and notes nothing twice.
     const again = merge('Hello world.', '', 'Hello file.', { state: first.after });
-    expect(again.result.conflicts).toEqual([{ paragraph: 1 }]);
+    expect(again.result.conflicts).toEqual([{ paragraph: 1, kind: 'text' }]);
     expect(again.result.threads).toEqual([]);
     expect(notesOf(again.after)).toHaveLength(1);
   });
@@ -126,27 +127,24 @@ describe('mergeFileText', () => {
   it('keeps a paragraph LiveDoc changed and the file removed, noted removed', () => {
     const { text, result, after } = merge('One.\n\nTwo.', 'One.\n\nTwo, edited.', 'One.');
     expect(text).toBe('One.\n\nTwo, edited.');
-    expect(result.conflicts).toEqual([{ paragraph: 2 }]);
+    expect(result.conflicts).toEqual([{ paragraph: 2, kind: 'text' }]);
     expect(notesOf(after)).toEqual([['Two, edited.', 'Not applied from docs/Plan.fodt: removed']]);
   });
 
   it('notes every differing paragraph when there is no base', () => {
     const { text, result } = merge(null, 'One.\n\nTwo.', 'One.\n\nTwo, in the file.');
     expect(text).toBe('One.\n\nTwo.');
-    expect(result.conflicts).toEqual([{ paragraph: 2 }]);
+    expect(result.conflicts).toEqual([{ paragraph: 2, kind: 'text' }]);
   });
 
-  it('lists the file’s other changes, applying none', () => {
+  it('lists the file’s other changes, applying none, its formatting merged', () => {
     const { text, result } = merge(
       'Plain words.\n\n| A |\n| --- |\n| 1 |\n\nEnd.',
       'Plain words.\n\n| A |\n| --- |\n| 1 |\n\nEnd.',
       'Plain **words**.\n\n| A |\n| --- |\n| 2 |\n\nEnd.',
     );
-    expect(text).toBe('Plain words.\n\n| A |\n| --- |\n| 1 |\n\nEnd.');
-    expect(result.unapplied).toEqual([
-      { kind: 'formatting', paragraph: 1 },
-      { kind: 'a table', paragraph: 2 },
-    ]);
+    expect(text).toBe('Plain **words**.\n\n| A |\n| --- |\n| 1 |\n\nEnd.');
+    expect(result.unapplied).toEqual([{ kind: 'a table', paragraph: 2 }]);
   });
 
   it('is undone by its revert', () => {
@@ -164,7 +162,7 @@ describe('mergeFileText', () => {
   it('notes a paragraph only the file added, without a base, on the paragraph before it', () => {
     const { text, result, after } = merge(null, 'One.\n\nTwo.', 'One.\n\nNew.\n\nTwo.');
     expect(text).toBe('One.\n\nTwo.');
-    expect(result.conflicts).toEqual([{ paragraph: 1 }]);
+    expect(result.conflicts).toEqual([{ paragraph: 1, kind: 'text' }]);
     expect(notesOf(after)).toEqual([['One.', 'Not applied from docs/Plan.fodt: New.']]);
   });
 
@@ -174,7 +172,7 @@ describe('mergeFileText', () => {
       'A.\n\nB, here.\n\nC, here.',
       'A.\n\nB, there.',
     );
-    expect(result.conflicts).toEqual([{ paragraph: 2 }]);
+    expect(result.conflicts).toEqual([{ paragraph: 2, kind: 'text' }]);
     expect(notesOf(after)).toEqual([['B, here.', 'Not applied from docs/Plan.fodt: B, there.']]);
   });
 
@@ -194,7 +192,7 @@ describe('mergeFileText', () => {
       ],
     });
     const { result, after } = merge('Was.', '', 'Now.', { state: [empty] });
-    expect(result.conflicts).toEqual([{ paragraph: 1 }]);
+    expect(result.conflicts).toEqual([{ paragraph: 1, kind: 'text' }]);
     expect(notesOf(after)).toEqual([['', 'Not applied from docs/Plan.fodt: Now.']]);
   });
 

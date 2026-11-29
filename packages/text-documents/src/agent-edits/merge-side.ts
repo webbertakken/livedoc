@@ -2,6 +2,7 @@
 // document", both moved): the first document tab's blocks in order, each paragraph by its text and every other block
 // by what it holds. Every side is read from a live state, so a file and the tab are read by one reader.
 import * as Y from 'yjs';
+import { diffSequences, editsWithin } from '../compare/compare-diff';
 import { COMPARE_SIMILAR_PARAGRAPHS, likeness } from '../compare/compare-tokens';
 import { KEPT_BLOCK, KEPT_INLINE, PARAGRAPH } from '../live/live-names';
 
@@ -103,5 +104,41 @@ export function pairParagraphs(
       }
     }
   }
+  return pairs;
+}
+
+/**
+ * Which of a side's units each base unit still is: equal units in order, then the paragraphs of each changed stretch
+ * paired as `pairParagraphs` pairs them; base index → side index.
+ */
+export function pairWithBase(
+  base: readonly MergeUnit[],
+  side: readonly MergeUnit[],
+): Map<number, number> {
+  const pairs = new Map<number, number>();
+  let removed: number[] = [];
+  let added: number[] = [];
+  const settle = () => {
+    for (const [i, j] of pairParagraphs(
+      removed.map((k) => base[k]!),
+      added.map((k) => side[k]!),
+    ))
+      pairs.set(removed[i]!, added[j]!);
+    removed = [];
+    added = [];
+  };
+  for (const op of diffSequences(
+    base,
+    side,
+    sameUnit,
+    editsWithin(Math.max(base.length, side.length)),
+  )) {
+    if (op.kind === 'same') {
+      settle();
+      pairs.set(op.a, op.b);
+    } else if (op.kind === 'delete') removed.push(op.a);
+    else added.push(op.b);
+  }
+  settle();
   return pairs;
 }

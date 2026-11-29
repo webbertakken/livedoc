@@ -270,9 +270,9 @@ lists, applied by the api to the state as it stands.
   `file`, `merge: true`, `path` (the file's path, as its notes name it, at most `TEXT_FILE_PATH_MAX` characters),
   optionally `base` (the file as last written, base64) and `summary`. Both files are read as File › Open reads them,
   their pictures stored nowhere; a `base` that does not read makes the merge baseless, never a refusal. The merge
-  goes into the tab as it stands, so it takes no `baseRev`. Results are `merged ¶a..¶b`, `removed <n> paragraphs`
-  and `noted ¶n <thread>`; the answer adds `merge: { conflicts: [{ paragraph }], unapplied: [{ kind, paragraph? }],
-baseless }`. `merge` other than `true`, `merge` with `baseRev`, `base` or `path` without `merge`, or a missing
+  goes into the tab as it stands, so it takes no `baseRev`. Results are `merged ¶a..¶b`, `removed <n> paragraphs`,
+  `added style "<name>"`, `updated style "<name>"` and `noted ¶n <thread>`; the answer adds `merge: { conflicts:
+[{ paragraph, kind }], unapplied: [{ kind, paragraph? }], baseless }`, a conflict's `kind` `text` or `formatting`. `merge` other than `true`, `merge` with `baseRev`, `base` or `path` without `merge`, or a missing
   or malformed `path` are `400 invalid_body`; the gate is the whole file's.
 - **One transaction.** The api loads the state, applies every operation in one transaction by a client of its own, and
   sends the room the update it made, as an editor's update is sent; the room appends and relays it, so people see the

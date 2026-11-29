@@ -120,7 +120,7 @@ export type SyncAction =
       hash: string | null;
       rev: { from: number; to: number };
       merged?: {
-        conflicts: number[];
+        conflicts: { paragraph: number; kind: 'text' | 'formatting' }[];
         unapplied: { kind: string; paragraph?: number }[];
         written: boolean;
         baseless: boolean;

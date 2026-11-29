@@ -44,10 +44,13 @@ export type TextFileMergeRequest = {
 /** A change of the file a merge of text does not apply, by kind, with the file's paragraph where it has one. */
 export type TextFileUnapplied = { kind: string; paragraph?: number };
 
+/** A stretch both changed differently: LiveDoc's paragraph holding its note, and whether its text or formatting. */
+export type TextFileMergeConflict = { paragraph: number; kind: 'text' | 'formatting' };
+
 /** A merge's answer: the changeset's, each conflict by LiveDoc's paragraph, and each change not applied. */
 export type TextFileMergeResponse = TextChangesetResponse & {
   merge: {
-    conflicts: { paragraph: number }[];
+    conflicts: TextFileMergeConflict[];
     unapplied: TextFileUnapplied[];
     baseless: boolean;
   };

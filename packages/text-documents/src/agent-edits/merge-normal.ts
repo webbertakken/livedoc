@@ -37,13 +37,13 @@ const IMPLICIT_PARAGRAPH: Readonly<Record<string, unknown>> = {
   columnBreakBefore: false,
 };
 
-type Formatting = {
+export type Formatting = {
   readonly paragraph: Record<string, unknown>;
   readonly text: Record<string, unknown>;
 };
 
 /** What a style gives its text: the defaults, then each parent's, then its own; a loop of parents read once. */
-function effectiveOf(
+export function effectiveOf(
   names: SideNames,
   id: string | undefined,
   seen: ReadonlySet<string> = new Set(),

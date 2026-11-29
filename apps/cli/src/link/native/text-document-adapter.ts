@@ -114,7 +114,7 @@ export const TEXT_DOCUMENT_ADAPTER: NativeAdapter = {
         },
       );
       const { conflicts, unapplied, baseless } = answer.merge;
-      return { ok: true, conflicts: conflicts.map((c) => c.paragraph), unapplied, baseless };
+      return { ok: true, conflicts: conflicts.map((c) => ({ ...c })), unapplied, baseless };
     } catch (err) {
       if (!(err instanceof ApiError) || err.status === 401 || err.status >= 500) throw err;
       return {

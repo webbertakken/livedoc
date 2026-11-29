@@ -190,7 +190,11 @@ describe('a text document file merged by its text', () => {
   type Merged = {
     changeset: { id: string } | null;
     results: string[];
-    merge: { conflicts: { paragraph: number }[]; unapplied: unknown[]; baseless: boolean };
+    merge: {
+      conflicts: { paragraph: number; kind: string }[];
+      unapplied: unknown[];
+      baseless: boolean;
+    };
   };
   const merge = async (
     body: Record<string, unknown>,
@@ -215,14 +219,17 @@ describe('a text document file merged by its text', () => {
     const body = await (
       await merge({ base: await fileOf('Hello there'), file: await fileOf('Hello file') })
     ).json<Merged>();
-    expect(body.merge.conflicts).toEqual([{ paragraph: 1 }]);
+    expect(body.merge.conflicts).toEqual([{ paragraph: 1, kind: 'text' }]);
     expect(body.results[0]).toMatch(/^noted ¶1 /);
     expect(await texts()).toEqual(['Hello world']);
   });
 
   it('is baseless without a base, or with one that does not read', async () => {
     const none = await (await merge({ file: await fileOf('Hello file') })).json<Merged>();
-    expect(none.merge).toMatchObject({ baseless: true, conflicts: [{ paragraph: 1 }] });
+    expect(none.merge).toMatchObject({
+      baseless: true,
+      conflicts: [{ paragraph: 1, kind: 'text' }],
+    });
     const junk = await (
       await merge({
         base: base64OfBytes(new TextEncoder().encode('not a document')),

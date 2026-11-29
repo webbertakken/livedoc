@@ -123,7 +123,10 @@ export type LinkHost = {
   // Each text document file merged: its document, its base's text (null: none sent), path and summary.
   merges: { documentId: string; base: string | null; path: string; summary: string }[];
   // What a merge answers: LiveDoc's paragraphs noted, and the changes it did not apply.
-  mergeAnswer: { conflicts: number[]; unapplied: { kind: string; paragraph?: number }[] };
+  mergeAnswer: {
+    conflicts: { paragraph: number; kind: 'text' | 'formatting' }[];
+    unapplied: { kind: string; paragraph?: number }[];
+  };
 };
 
 export function linkHost(
@@ -274,7 +277,7 @@ export function linkHost(
             results: ['merged ¶1'],
             text: 'merged ¶1',
             merge: {
-              conflicts: conflicts.map((paragraph) => ({ paragraph })),
+              conflicts,
               unapplied,
               baseless: body.base === undefined,
             },
