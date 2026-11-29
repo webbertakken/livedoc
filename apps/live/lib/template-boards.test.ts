@@ -45,7 +45,7 @@ describe('plan templates', () => {
   );
 
   it('builds each spreadsheet template, Blank Spreadsheet among them, no Sheet and no board, opening in Plan', () => {
-    expect(SHEET_KINDS).toHaveLength(13);
+    expect(SHEET_KINDS).toHaveLength(16);
     for (const kind of SHEET_KINDS) {
       expect(buildTemplate(kind, 0, 0), kind).toEqual([]);
       expect(templateOpening(kind), kind).toBe('plan');

@@ -200,7 +200,9 @@ describe('the upload list', () => {
     dropOnPage(files('a.pdf'));
     await waitFor(() => expect(screen.getByText('1 file failed')).toBeTruthy());
     fireEvent.click(screen.getByRole('button', { name: 'Close' }));
-    expect(screen.queryByRole('region', { name: 'Uploads' })).toBeNull();
+    // The list reads the store through useSyncExternalStore, which subscribes in a passive effect: a click landing
+    // before that effect runs (a slow runner) is drawn once the subscription catches up.
+    await waitFor(() => expect(screen.queryByRole('region', { name: 'Uploads' })).toBeNull());
     vi.useFakeTimers({ shouldAdvanceTime: true });
     dropOnPage(files('b.pdf'));
     await waitFor(() => expect(screen.getByText('1 file added')).toBeTruthy());

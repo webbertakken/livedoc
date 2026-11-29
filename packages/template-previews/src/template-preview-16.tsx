@@ -553,6 +553,93 @@ export function templatePreviewGroup16(kind: TemplateKind): ReactElement | null 
         undefined,
         'bar',
       );
+    case 'threat-register':
+      // Threats scored and rated, high in red; the story mitigates the worst.
+      return filledSheet(
+        ACCENTS.rose,
+        [0.5, 1.2, 0.5, 0.6, 0.8, 0.9],
+        [
+          head(6),
+          [
+            num(0.5),
+            { w: 0.8 },
+            { w: 0.4 },
+            num(0.5),
+            { w: 0.6, ink: RED },
+            { w: 0.7, story: 900 },
+          ],
+          [num(0.5), { w: 0.7 }, { w: 0.4 }, num(0.5), { w: 0.6, ink: AMBER }, { w: 0.6 }],
+          [
+            num(0.5),
+            { w: 0.9 },
+            { w: 0.4 },
+            num(0.4),
+            { w: 0.5, ink: GREEN },
+            { w: 0.7, ink: GREEN },
+          ],
+          [num(0.5), { w: 0.6 }, { w: 0.4 }, num(0.5), { w: 0.6, ink: AMBER }, { w: 0.6 }],
+          [
+            num(0.5),
+            { w: 0.8 },
+            { w: 0.4 },
+            num(0.4),
+            { w: 0.5, ink: GREEN },
+            { w: 0.7, ink: GREEN },
+          ],
+          [{ w: 0.5, bold: true }, null, null, num(0.6, { bold: true, story: 1100 }), null, null],
+        ],
+        undefined,
+        'bar',
+      );
+    case 'driver-model':
+      // Inputs against their what-ifs; the story tries one and the change turns green.
+      return filledSheet(
+        ACCENTS.indigo,
+        [1.5, 0.9, 0.9, 0.8],
+        [
+          head(4),
+          [{ w: 0.8 }, num(0.6), num(0.6), num(0.4)],
+          [
+            { w: 0.7 },
+            num(0.4),
+            num(0.5, { ink: BLUE, story: 800 }),
+            num(0.4, { ink: GREEN, story: 1000 }),
+          ],
+          [{ w: 0.9 }, num(0.6), num(0.6), num(0.4)],
+          [{ w: 0.6 }, num(0.4), num(0.4), num(0.4)],
+          [{ w: 0.8 }, num(0.5), num(0.5), num(0.4)],
+          [
+            { w: 0.5, bold: true },
+            num(0.7, { bold: true }),
+            num(0.7, { bold: true, story: 1100 }),
+            null,
+          ],
+        ],
+        undefined,
+        'bar',
+      );
+    case 'value-stream':
+      // Steps with their process time and the wait before them, the longest wait in red; the story totals them.
+      return filledSheet(
+        ACCENTS.teal,
+        [1.4, 0.8, 0.8, 0.7],
+        [
+          head(4),
+          [{ w: 0.7 }, num(0.4), num(0.4), num(0.5)],
+          [{ w: 0.6 }, num(0.5), num(0.3), num(0.5)],
+          [{ w: 0.8 }, num(0.4), num(0.5, { ink: RED }), num(0.4)],
+          [{ w: 0.7 }, num(0.3), num(0.4), num(0.5)],
+          [{ w: 0.6 }, num(0.4), num(0.3), num(0.5)],
+          [
+            { w: 0.5, bold: true },
+            num(0.6, { bold: true, story: 800 }),
+            num(0.6, { bold: true, story: 1000 }),
+            null,
+          ],
+        ],
+        undefined,
+        'bar',
+      );
     case 'guest-list':
       // Guests with their RSVP; the story says yes for one more.
       return filledSheet(

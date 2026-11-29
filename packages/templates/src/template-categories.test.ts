@@ -62,7 +62,7 @@ describe('template categories', () => {
     expect(Object.fromEntries(ids.map((id, i) => [id, counts[i]]))).toEqual({
       planning: 9,
       finance: 6,
-      spreadsheets: 5,
+      spreadsheets: 8,
       forms: 6,
       meetings: 17,
       mindmaps: 9,

@@ -41,7 +41,7 @@ describe('paneGroupsFor', () => {
     for (const id of ['text-document', 'pdf-document']) expect(groupsOf(id)).toEqual([]);
   });
 
-  // docs/specs/029-sheets/templates.md "The templates": the twelve, under their sheet templates' groups (D521).
+  // docs/specs/029-sheets/templates.md "The templates": the fifteen, under their sheet templates' groups (D521).
   it('lists the spreadsheet templates under Money, Work, and People and Life', () => {
     expect(groupsOf('spreadsheet')).toEqual([
       {
@@ -52,7 +52,15 @@ describe('paneGroupsFor', () => {
       {
         id: 'Work',
         name: 'Work',
-        kinds: ['task-tracker', 'timesheet', 'sales-pipeline', 'inventory'],
+        kinds: [
+          'task-tracker',
+          'timesheet',
+          'sales-pipeline',
+          'inventory',
+          'threat-register',
+          'driver-model',
+          'value-stream',
+        ],
       },
       {
         id: 'People and Life',

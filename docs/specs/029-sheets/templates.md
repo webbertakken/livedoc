@@ -1,9 +1,8 @@
 # Spreadsheet templates
 
-**Status: partly built.** New Document's Spreadsheet pane, `/new?template=`, the editor's template picker and agents
-make the twelve Plan spreadsheet templates as spreadsheets, and the three companion sheets as spreadsheets linked
-from their drawing; no template makes a Plan Sheet. Still to come: Threat Register, Driver Model and Value Stream as
-templates of their own.
+**Status: built.** New Document's Spreadsheet pane, `/new?template=`, the editor's template picker and agents make
+the fifteen spreadsheet templates as spreadsheets, and the three companion sheets as spreadsheets linked from their
+drawing; no template makes a Plan Sheet.
 
 The finished spreadsheets a person starts from, as Google Sheets' template gallery offers.
 
@@ -15,14 +14,15 @@ The finished spreadsheets a person starts from, as Google Sheets' template galle
   a chart of the workbook ([Charts](charts.md)). Dates are reckoned from the moment it is made, as today.
 - They show in the Explorer's new document menu under **Spreadsheet › From a Template**, and in the template gallery
   with their previews (`@livedoc/template-previews`).
-- The diagram templates' **companion sheets** (Threat model, Metric tree, Value stream map) become a spreadsheet of their own
-  made with the diagram's document and linked from it, so the drawing and the sheet still agree when made.
+- The diagram templates' **companion sheets** (Threat model, Metric tree, Value stream map) become a spreadsheet of
+  their own made with the diagram's document and linked from it, so the drawing and the sheet still agree when made.
 - Telemetry: `Spreadsheet · Created · Template` with the template's name without spaces.
 
 ## The templates
 
-The twelve Plan spreadsheet templates ([Spreadsheet templates](../026-plan/plan-templates.md#spreadsheet-templates))
-keep their ids, names and previews; what they make is a spreadsheet rather than a Plan tab holding a Sheet.
+The fifteen Plan spreadsheet templates ([Spreadsheet templates](../026-plan/plan-templates.md#spreadsheet-templates)):
+the twelve that once made a Plan tab holding a Sheet keep their ids, names and previews, and Threat Register, Driver
+Model and Value Stream make the companion sheets' templates on their own, with no drawing (D525).
 
 | Template        | Id                | Sheet template  | Group           |
 | --------------- | ----------------- | --------------- | --------------- |
@@ -34,6 +34,9 @@ keep their ids, names and previews; what they make is a spreadsheet rather than 
 | Timesheet       | `timesheet`       | Timesheet       | Work            |
 | Sales Pipeline  | `sales-pipeline`  | Sales Pipeline  | Work            |
 | Inventory       | `inventory`       | Inventory       | Work            |
+| Threat Register | `threat-register` | Threat Register | Work            |
+| Driver Model    | `driver-model`    | Driver Model    | Work            |
+| Value Stream    | `value-stream`    | Value Stream    | Work            |
 | Contact List    | `contact-list`    | Contacts        | People and Life |
 | Guest List      | `guest-list`      | Guest List      | People and Life |
 | Grade Book      | `grade-book`      | Grade Book      | People and Life |
@@ -56,7 +59,7 @@ keep their ids, names and previews; what they make is a spreadsheet rather than 
 
 ## Where they show
 
-- **New Document's Spreadsheet pane** lists the twelve under the headings Money, Work, and People and Life, each a
+- **New Document's Spreadsheet pane** lists the fifteen under the headings Money, Work, and People and Life, each a
   card of its preview and its name; a card makes its template through `/new?template=<id>` with the Explorer's place
   ([New Document menu](../013-workspace/new-document-menu.md#the-blanks)) (D521).
 - **`/new?template=<id>`** with one of their ids makes it, as `?kind=spreadsheet` makes a blank.
@@ -90,9 +93,9 @@ keep their ids, names and previews; what they make is a spreadsheet rather than 
   Explorer's new document menu, the workspace frame): the drawing is made as ever, on its own tab; its sheet is made
   once the drawing's tab is open in the editor, by whoever made it, as Start Planning's Spreadsheets make one
   ([Starts and tours](plan-links.md#starts-and-tours)) (D524):
-  - **What**: a spreadsheet of the companion's sheet template, named as the sheet ("Threat Register"), in the
-    document's folder when its maker keeps it, else their default folder for a spreadsheet. It is always made in
-    the cloud, so a document in This Browser links one too.
+  - **What**: a spreadsheet of the companion's sheet template, named as its companion (Threat Register, Driver
+    Model, Flow Data), in the document's folder when its maker keeps it, else their default folder for a
+    spreadsheet. It is always made in the cloud, so a document in This Browser links one too.
   - **Linked** after the drawing: a Dashboard tab of one row filling the page holding its Spreadsheet slot, named as
     the spreadsheet, straight after the drawing's tab. The drawing stays the open tab.
   - **Who**: only an Editor makes it; a Viewer or a Participant opening the document makes none.
@@ -118,3 +121,7 @@ keep their ids, names and previews; what they make is a spreadsheet rather than 
   its create: one path makes it for the picker and every New Document entry, a document in This Browser still opens
   at once with no wait on the network, and the spreadsheet lands in the document's folder as every Plan start's
   does. The cost: an undo straight after takes the link back, as it does for any start.
+- **D525** The three companion sheets are templates of their own under the sheet templates' names, with ids of their
+  own (`threat-register`, `driver-model`, `value-stream`) rather than the drawings' ids, which make the drawing; each
+  sits in the picker's Spreadsheets category and is also shown beside its drawing (Threat Register and Value Stream
+  in Technical, Driver Model in Strategy), so a person looking for the numbers alone finds them where the drawing is.

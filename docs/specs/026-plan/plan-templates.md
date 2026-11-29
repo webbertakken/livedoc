@@ -302,7 +302,7 @@ Requests from users, voted on and reviewed, and the ones planned followed to shi
 
 ## Spreadsheet templates
 
-Twelve Plan templates are a spreadsheet rather than boards. However made (New Document's Spreadsheet pane, `/new`,
+Fifteen Plan templates are a spreadsheet rather than boards. However made (New Document's Spreadsheet pane, `/new`,
 the editor's template picker, an agent), each is a spreadsheet document of its own
 ([Spreadsheet templates](../029-sheets/templates.md#where-they-show)), filled from one of the
 [sheet templates](../029-sheets/sheet.md#sheet-templates); picked on a tab, it is linked from that tab. They sit in
@@ -320,6 +320,9 @@ Sheet.
 | Loan Calculator   | `loan-calculator`   | **Loan Calculator** | The Loan Calculator sheet template: the loan's amount, rate and term, the monthly payment and a year-by-year schedule on a line chart |
 | Sales Pipeline    | `sales-pipeline`    | **Sales Pipeline**  | The Sales Pipeline sheet template: deals by stage weighted by probability, a forecast and a bar chart                                 |
 | Inventory         | `inventory`         | **Inventory**       | The Inventory sheet template: stock, its value, what to reorder and a bar chart                                                       |
+| Threat Register   | `threat-register`   | **Threat Register** | The Threat Register sheet template: threats by STRIDE, scored, rated and tracked to mitigated, and a bar chart                        |
+| Driver Model      | `driver-model`      | **Driver Model**    | The Driver Model sheet template: a north-star metric worked from its inputs, what-ifs and a bar chart                                 |
+| Value Stream      | `value-stream`      | **Value Stream**    | The Value Stream sheet template: steps, waits, lead time and flow efficiency, and a bar chart                                         |
 | Guest List        | `guest-list`        | **Guest List**      | The Guest List sheet template: invitations, RSVPs, dietary needs, the headcount and a pie chart                                       |
 | Grade Book        | `grade-book`        | **Grade Book**      | The Grade Book sheet template: scores, averages, grades and a bar chart of how the class is doing                                     |
 | Habit Tracker     | `habit-tracker`     | **Habit Tracker**   | The Habit Tracker sheet template: a week of ticks against each habit's goal and a bar chart                                           |
@@ -329,6 +332,9 @@ Sheet.
   Inventory, Guest List, Grade Book, Habit Tracker) each make the sheet template of the same name; the four Money
   sheets and the Sales Pipeline sit in the picker's **Finance** category, the rest in **Spreadsheets**
   ([Template categories](../008-canvas/canvas-and-palette.md#template-categories)).
+- Threat Register, Driver Model and Value Stream are the companion spreadsheets' sheet templates on their own, with
+  no drawing ([Spreadsheet templates](../029-sheets/templates.md#defaults) D525); they sit in **Spreadsheets** and are
+  also shown in Technical (Threat Register, Value Stream) and Strategy (Driver Model).
 - Start Planning's **Inspiration** leaves them out: each is one sheet that Start Planning's **Spreadsheets** already
   offers as a sheet template, so it would show the same thing twice
   ([Working in Plan](plan-mode.md#starting-a-board)).
