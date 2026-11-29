@@ -46,6 +46,7 @@ import { useOfficeContextMenu, type OfficeTelemetryKind } from './useOfficeConte
 import { OfficeToolFinder } from './OfficeToolFinder';
 import { useOfficeShortcuts, type ShortcutRun } from './useOfficeShortcuts';
 import { useOfficeHelpActions } from './useOfficeHelpActions';
+import { useOfficeOpening, type OfficeFileOpening } from './useOfficeOpening';
 
 // Drawn only when asked for: loaded on first use (performance.md "Loaded on first use").
 const OfficeShortcutsDialog = lazyPart('OfficeShortcutsDialog', () =>
@@ -57,12 +58,6 @@ const TOOL_FINDER = 'tool-finder';
 const CONTEXT_MENU = 'context-right-click-menu';
 const accessKeyOf = (menuId: string) => `${menuId}-menu`;
 const NO_TOOLBAR: OfficeToolbarData = [];
-
-export type OfficeFileOpening = {
-  // The file picker's types, and what opening a picked file does.
-  accept: string;
-  onFile: (file: File) => void;
-};
 
 /** A bare title row's one button: its words ("Leave read mode") and what it does. */
 export type OfficeBareTitleRow = { leave: string; onLeave: () => void };
@@ -113,7 +108,7 @@ export function OfficeTitleRow({
   shortcuts: readonly ShortcutRow[];
   // The surface whose keys the shortcut layer hears.
   keyScope: RefObject<HTMLElement | null>;
-  // File > Open's picker: binds the item `open`.
+  // File > Open: the chooser, or the Open a file dialog (useOfficeOpening); binds the item `open`.
   opening?: OfficeFileOpening;
   // `TextDocument` sends `UI · Opened · TextDocumentMenu<Name>`, `UI · Used · TextDocumentToolFinder`, ...
   telemetryKind?: OfficeTelemetryKind;
@@ -158,7 +153,6 @@ export function OfficeTitleRow({
   const phone = useMediaQuery(PHONE_MEDIA_QUERY);
   const [finding, setFinding] = useState(false);
   const [showingShortcuts, setShowingShortcuts] = useState(false);
-  const [picker, setPicker] = useState<HTMLInputElement | null>(null);
   const [renameNonce, setRenameNonce] = useState(0);
 
   const rename = chrome?.rename ?? null;
@@ -182,13 +176,14 @@ export function OfficeTitleRow({
   // The document's own File items, bound where the session may use them; unbound, they are not drawn. In a mode drawn
   // above the session's level, only what a proposal can carry runs above it.
   const helpActions = useOfficeHelpActions();
+  const fileOpening = useOfficeOpening(opening, telemetryKind);
   const allActions: OfficeActions = useMemo(
     () =>
       proposalActions(
         {
           ...helpActions,
           ...actions,
-          ...(opening ? { open: { run: () => picker?.click() } } : {}),
+          ...fileOpening.actions,
           ...(rename ? { rename: { run: () => setRenameNonce((n) => n + 1) } } : {}),
           ...(openMove ? { move: { run: openMove } } : {}),
           ...(trash ? { 'move-to-trash': { run: trash } } : {}),
@@ -209,8 +204,7 @@ export function OfficeTitleRow({
     [
       helpActions,
       actions,
-      opening,
-      picker,
+      fileOpening.actions,
       rename,
       share,
       openMove,
@@ -468,20 +462,7 @@ export function OfficeTitleRow({
       {showingShortcuts ? (
         <OfficeShortcutsDialog rows={shortcuts} onClose={() => setShowingShortcuts(false)} />
       ) : null}
-      {opening ? (
-        <input
-          ref={setPicker}
-          type="file"
-          accept={opening.accept}
-          aria-label="Open a file"
-          className="hidden"
-          onChange={(e) => {
-            const file = e.target.files?.[0];
-            e.target.value = '';
-            if (file) opening.onFile(file);
-          }}
-        />
-      ) : null}
+      {fileOpening.element}
     </header>
   );
 }

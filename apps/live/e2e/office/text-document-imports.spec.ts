@@ -1,6 +1,6 @@
 import { expect, expectNoPageErrors, test } from '../fixtures';
 import { picturesPdf, taggedPdf } from '@livedoc/pdf-documents/testing';
-import { officeMenuItem } from './office-menus';
+import { officeMenuItem, textDocumentFileChooser } from './office-menus';
 
 // Imports (docs/specs/034-text-documents/files-and-print.md "Opening"): a Markdown or HTML file opened from the
 // computer becomes a new OpenDocument text document named after the file, its heading, list items, code and table in
@@ -28,8 +28,7 @@ test('a Markdown file opens as a new text document', async ({ page, pageErrors }
   test.setTimeout(90_000);
   await page.goto('/new?kind=text-document');
   await expect(page.locator('[data-text-document-surface="ready"]')).toBeVisible();
-  const open = await officeMenuItem(page, ['File', 'Open']);
-  const [chooser] = await Promise.all([page.waitForEvent('filechooser'), open.click()]);
+  const chooser = await textDocumentFileChooser(page);
   await chooser.setFiles({
     name: 'Launch notes.md',
     mimeType: 'text/markdown',
@@ -61,8 +60,7 @@ test('an HTML file opens as a new text document, its script never read', async (
   test.setTimeout(90_000);
   await page.goto('/new?kind=text-document');
   await expect(page.locator('[data-text-document-surface="ready"]')).toBeVisible();
-  const open = await officeMenuItem(page, ['File', 'Open']);
-  const [chooser] = await Promise.all([page.waitForEvent('filechooser'), open.click()]);
+  const chooser = await textDocumentFileChooser(page);
   await chooser.setFiles({ name: 'Report.html', mimeType: 'text/html', buffer: Buffer.from(HTML) });
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Report');
   const body = page.locator(BODY);
@@ -97,8 +95,7 @@ test('a Rich Text file opens as a new text document', async ({ page, pageErrors 
   test.setTimeout(90_000);
   await page.goto('/new?kind=text-document');
   await expect(page.locator('[data-text-document-surface="ready"]')).toBeVisible();
-  const open = await officeMenuItem(page, ['File', 'Open']);
-  const [chooser] = await Promise.all([page.waitForEvent('filechooser'), open.click()]);
+  const chooser = await textDocumentFileChooser(page);
   await chooser.setFiles({
     name: 'Minutes.rtf',
     mimeType: 'application/rtf',
@@ -119,8 +116,7 @@ test('a PDF file opens as a new text document, its tags read', async ({ page, pa
   test.setTimeout(90_000);
   await page.goto('/new?kind=text-document');
   await expect(page.locator('[data-text-document-surface="ready"]')).toBeVisible();
-  const open = await officeMenuItem(page, ['File', 'Open']);
-  const [chooser] = await Promise.all([page.waitForEvent('filechooser'), open.click()]);
+  const chooser = await textDocumentFileChooser(page);
   await chooser.setFiles({
     name: 'Annual.pdf',
     mimeType: 'application/pdf',
@@ -146,8 +142,7 @@ test('a PDF file’s pictures come with it, a JPEG as it is and pixels as PNG', 
   test.setTimeout(90_000);
   await page.goto('/new?kind=text-document');
   await expect(page.locator('[data-text-document-surface="ready"]')).toBeVisible();
-  const open = await officeMenuItem(page, ['File', 'Open']);
-  const [chooser] = await Promise.all([page.waitForEvent('filechooser'), open.click()]);
+  const chooser = await textDocumentFileChooser(page);
   await chooser.setFiles({
     name: 'Pictures.pdf',
     mimeType: 'application/pdf',

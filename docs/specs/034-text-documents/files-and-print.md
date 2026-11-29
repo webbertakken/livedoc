@@ -11,8 +11,19 @@ Both ODF and OOXML are native (fork C1, ruled): a file keeps the format it arriv
 
 ## Opening
 
-- **File > Open** (⌘O): a dialog with two tabs, **LiveDoc** (the Explorer's documents, searchable) and **Upload** (a
-  file from the computer, or dropped).
+- **File > Open** (⌘O): the **Open a file** dialog with two tabs, **LiveDoc** (the Explorer's documents, searchable) and
+  **Upload** (a file from the computer, or dropped); it opens on LiveDoc (default). Every share role may use it: it
+  reads only the person's own documents and changes nothing in this one.
+  - **LiveDoc** lists the person's own documents as the Explorer's library holds them (This Browser's too, never the
+    Trash), of every kind, newest first, this document left out, each by its name and the day it was last saved; a
+    search narrows them by name as it is typed. Each document is a link: a press opens it in this browser tab, a
+    modified or middle press in a new one (default). Loading, no documents, no match and a list that failed (with
+    **Try again**) each say so.
+  - **Upload** names the formats taken; **Browse** opens the computer's chooser, and a file dropped on the tab is taken
+    the same way. A file taken closes the dialog and opens as below; another type dropped is refused in words, the
+    dialog kept (default).
+  - Telemetry: `UI · Opened · TextDocumentOpen`, `UI · Used · TextDocumentOpenLiveDoc` (a document opened from the
+    list), `UI · Used · TextDocumentOpenUpload` (a file taken).
 - Dropping or uploading a `.odt`, `.fodt` or `.docx` (also `.ott`, `.dotx`, `.docm` with its macros dropped) makes a
   text document **in that format**, named after the file, in the current folder.
 - Other formats are **imported**: `.rtf`, `.txt`, `.html`, `.md` (as a text document; a `.md` dropped where pages are

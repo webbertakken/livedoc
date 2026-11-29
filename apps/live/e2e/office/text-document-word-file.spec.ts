@@ -3,7 +3,7 @@ import { join } from 'node:path';
 import { readTextDocumentFile } from '@livedoc/text-documents';
 import { expect, expectNoPageErrors, test } from '../fixtures';
 import { libreOfficeConvert } from '@livedoc/office-packages/libreoffice';
-import { officeMenuItem } from './office-menus';
+import { officeMenuItem, textDocumentFileChooser } from './office-menus';
 
 // A Word file through the room (docs/specs/034-text-documents/live-editing-and-storage.md "The layout",
 // text-document.md "The format it is in"): opened from the File menu it is held in OOXML, shows its formatting and
@@ -24,8 +24,7 @@ test('a Word file opens with its formatting and leaves as the same .docx', async
   await page.goto('/new?kind=text-document');
   await expect(page.locator('[data-text-document-surface="ready"]')).toBeVisible();
 
-  const open = await officeMenuItem(page, ['File', 'Open']);
-  const [chooser] = await Promise.all([page.waitForEvent('filechooser'), open.click()]);
+  const chooser = await textDocumentFileChooser(page);
   await chooser.setFiles(FILE);
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('features');
   await expect(page.locator('[data-text-document-surface="ready"]')).toBeVisible();

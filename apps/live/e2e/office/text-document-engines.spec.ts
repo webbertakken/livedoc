@@ -82,9 +82,12 @@ test('is opened, written in, formatted, listed, tabled, undone, downloaded and o
   ]);
   const file = test.info().outputPath('Journey.odt');
   await download.saveAs(file);
+  await (await menuItem(page, ['File', 'Open'])).click();
+  const opening = page.getByRole('dialog', { name: 'Open a file' });
+  await opening.getByRole('tab', { name: 'Upload' }).click();
   const [chooser] = await Promise.all([
     page.waitForEvent('filechooser'),
-    (await menuItem(page, ['File', 'Open'])).click(),
+    opening.getByRole('button', { name: 'Browse' }).click(),
   ]);
   await chooser.setFiles(file);
   // Opened as a document of its own, named after the file.

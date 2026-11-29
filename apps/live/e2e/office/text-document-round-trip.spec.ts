@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import type { Browser, Page } from '@playwright/test';
 import { expect, expectNoPageErrors, pageOwnerHeaders, test } from '../fixtures';
 import { libreOfficeConvert } from '@livedoc/office-packages/libreoffice';
-import { officeMenuItem } from './office-menus';
+import { officeMenuItem, textDocumentFileChooser } from './office-menus';
 
 // A text document end to end (docs/specs/034-text-documents/text-document.md,
 // live-editing-and-storage.md, files-and-print.md): a new text document, stored in its room, typed into together in
@@ -87,8 +87,7 @@ test('a text document typed together leaves as ODF, survives LibreOffice and com
   // Saved again by LibreOffice, then opened here: the same words, in a new text document.
   const resaved = join(dir, 'Minutes from LibreOffice.odt');
   writeFileSync(resaved, libreOfficeConvert(odt, 'odt:writer8'));
-  const open = await officeMenuItem(page, ['File', 'Open']);
-  const [chooser] = await Promise.all([page.waitForEvent('filechooser'), open.click()]);
+  const chooser = await textDocumentFileChooser(page);
   await chooser.setFiles(resaved);
   await page.waitForURL((url) => !url.pathname.includes(id));
   await expect(page.locator('[data-text-document-surface="ready"]')).toBeVisible();

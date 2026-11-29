@@ -1,7 +1,7 @@
 import { writeFileSync } from 'node:fs';
 import { TextDocument, writeTextDocumentFile, type Block } from '@livedoc/text-documents';
 import { expect, expectNoPageErrors, test } from '../fixtures';
-import { officeMenuItem } from './office-menus';
+import { officeMenuItem, textDocumentFileChooser } from './office-menus';
 
 // Page numbers drawn (docs/specs/034-text-documents/page-layout.md "Page numbers"): a Word file's footer "Page N of M"
 // shows each page's number and the page count; a second section starting at 7 counts on from 7; a page count in the
@@ -68,8 +68,7 @@ test('page numbers and the page count are drawn on every page, a section startin
 
   const file = test.info().outputPath('numbered.docx');
   wordFile(file);
-  const open = await officeMenuItem(page, ['File', 'Open']);
-  const [chooser] = await Promise.all([page.waitForEvent('filechooser'), open.click()]);
+  const chooser = await textDocumentFileChooser(page);
   await chooser.setFiles(file);
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('numbered');
   await expect(page.locator('[data-text-document-surface="ready"]')).toBeVisible();

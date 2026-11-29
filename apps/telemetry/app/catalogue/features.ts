@@ -1322,6 +1322,16 @@ export const TEXT_DOCUMENT_LANGUAGE = chart(
   { types: ['TextDocumentLanguage'] },
 );
 
+// A text document opened from File > Open's dialog (docs/specs/034-text-documents/files-and-print.md "Opening"): one
+// of the person's documents from its LiveDoc tab, or a file from its Upload tab.
+export const TEXT_DOCUMENT_OPEN = chart(
+  'UI',
+  'Used',
+  'Text Document Open',
+  "A document opened from a text document's File > Open: from the LiveDoc tab's list, or a file uploaded.",
+  { types: ['TextDocumentOpenLiveDoc', 'TextDocumentOpenUpload'] },
+);
+
 // A text document's header or footer made or taken away (docs/specs/034-text-documents/page-layout.md "Headers and
 // footers"): made by entering a page that shows none, removed by leaving one empty.
 export const TEXT_DOCUMENT_HEADER_FOOTER = chart(

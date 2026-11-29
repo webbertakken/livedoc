@@ -9,7 +9,7 @@ import {
   previewStartKeys,
 } from '@livedoc/text-documents/testing/page-starts';
 import { expect, test } from '../fixtures';
-import { officeMenuItem } from './office-menus';
+import { textDocumentFileChooser } from './office-menus';
 
 // The page previews' agreement measure (docs/specs/034-text-documents/agents-and-sync.md "Page previews"): each
 // fixture opened in the editor, the block each page starts in read from its page gaps, against the block the previews
@@ -61,8 +61,7 @@ for (const [name, make] of Object.entries(PAGE_START_FIXTURES))
     writeFileSync(file, fodt);
     await page.goto('/new?kind=text-document');
     await expect(page.locator('[data-text-document-surface="ready"]')).toBeVisible();
-    const open = await officeMenuItem(page, ['File', 'Open']);
-    const [chooser] = await Promise.all([page.waitForEvent('filechooser'), open.click()]);
+    const chooser = await textDocumentFileChooser(page);
     await chooser.setFiles(file);
     const frame = page.locator('[data-page-format="pages"]');
     await expect

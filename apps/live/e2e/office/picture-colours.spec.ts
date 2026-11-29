@@ -8,7 +8,7 @@ import {
 } from '@livedoc/text-documents';
 import type { Locator, Page } from '@playwright/test';
 import { expect, expectNoPageErrors, test } from '../fixtures';
-import { officeMenuItem } from './office-menus';
+import { officeMenuItem, textDocumentFileChooser } from './office-menus';
 import { solidPng } from './office-pictures';
 
 // A picture's recolour and adjustments (docs/specs/034-text-documents/objects.md "The model", "In the formats", "In
@@ -81,8 +81,7 @@ test('a recoloured and adjusted picture is drawn so, and leaves as it came', asy
   await page.setViewportSize({ width: 1280, height: 860 });
   await page.goto('/new?kind=text-document');
   await expect(page.locator('[data-text-document-surface="ready"]')).toBeVisible();
-  const open = await officeMenuItem(page, ['File', 'Open']);
-  const [chooser] = await Promise.all([page.waitForEvent('filechooser'), open.click()]);
+  const chooser = await textDocumentFileChooser(page);
   await chooser.setFiles(file);
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Recoloured');
 
@@ -141,8 +140,7 @@ test('a picture is recoloured and adjusted from Image options', async ({ page, p
   await page.setViewportSize({ width: 1280, height: 860 });
   await page.goto('/new?kind=text-document');
   await expect(page.locator('[data-text-document-surface="ready"]')).toBeVisible();
-  const open = await officeMenuItem(page, ['File', 'Open']);
-  const [chooser] = await Promise.all([page.waitForEvent('filechooser'), open.click()]);
+  const chooser = await textDocumentFileChooser(page);
   await chooser.setFiles(file);
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Plain');
 

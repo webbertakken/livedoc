@@ -750,6 +750,14 @@ export const COMPUTED_EMITTERS: Record<string, ComputedValues> = {
   'apps/live/lib/office/useOfficeMode.ts UI·Changed': {
     values: ['TextDocumentMode', 'PdfDocumentMode'],
   },
+  // File > Open's dialog opened, and a document opened from its list or a file taken from its Upload tab
+  // (docs/specs/034-text-documents/files-and-print.md "Opening"), for the kind that shows it.
+  'apps/live/components/office/useOfficeOpening.tsx UI·Opened': {
+    values: ['TextDocumentOpen'],
+  },
+  'apps/live/components/office/useOfficeOpening.tsx UI·Used': {
+    values: ['TextDocumentOpenLiveDoc', 'TextDocumentOpenUpload'],
+  },
   'apps/live/components/office/OfficeTitleRow.tsx UI·Toggled': {
     values: ['TextDocumentStar', 'SpreadsheetStar'],
   },
