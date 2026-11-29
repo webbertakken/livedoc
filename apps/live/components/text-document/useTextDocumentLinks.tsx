@@ -8,6 +8,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { lucideBookmark, lucideFileText, lucideHeading } from '@livedoc/icons/lucide';
 import { lucideGlyph } from '@livedoc/ui';
 import type { EditorView } from 'prosemirror-view';
+import { lazyPart } from '@/lib/lazy-part';
 import { debugLog } from '@/lib/debug-log';
 import type { OfficeActions } from '@/lib/office/office-catalogue';
 import type { Box } from '@/lib/office/popup-place';
@@ -35,11 +36,12 @@ import {
 } from '@/lib/text-document/text-document-links';
 import { startUndoStep } from '@/lib/text-document/text-document-undo';
 import { OfficeLinkCard } from '@/components/office/OfficeLinkCard';
-import {
-  OfficeLinkEditor,
-  type OfficeLinkGroup,
-  type OfficeLinkOffer,
-} from '@/components/office/OfficeLinkEditor';
+import type { OfficeLinkGroup, OfficeLinkOffer } from '@/components/office/OfficeLinkEditor';
+
+// Drawn only when asked for: loaded on first use (performance.md "Loaded on first use").
+const OfficeLinkEditor = lazyPart('OfficeLinkEditor', () =>
+  import('@/components/office/OfficeLinkEditor').then((m) => m.OfficeLinkEditor),
+);
 
 /** A place of this document the link editor offers: a heading or a bookmark, the name a link to it carries. */
 export type PlaceTarget = {

@@ -5,7 +5,7 @@
 import { useLayoutEffect } from 'react';
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { CURRENT_VERSION } from '@/components/office/review/OfficeVersionHistory';
+import { CURRENT_VERSION } from '@/lib/office/office-version-list';
 import { ApiError } from '@/lib/api/core';
 import {
   NAME_CURRENT_VERSION,

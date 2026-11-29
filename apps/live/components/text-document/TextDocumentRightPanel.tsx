@@ -5,6 +5,7 @@
 // Table properties (tables.md "Table properties"), Image options (objects.md "Working with a picture") or Table of
 // contents (links-and-navigation.md "Table of contents"), or Comments (review.md "The comments panel").
 import type { ContentsLook, Watermark } from '@livedoc/text-documents';
+import { lazyPart } from '@/lib/lazy-part';
 import { OfficePanel } from '@/components/office/OfficePanel';
 import { currentOfficePlatform } from '@/lib/office/office-platform';
 import type { OfficePanelsState } from '@/lib/office/useOfficePanels';
@@ -27,22 +28,33 @@ import type {
 } from '@/lib/text-document/text-document-table-properties';
 import type { IndentUnit } from '@/lib/text-document/indent-units';
 import type { PictureSizeChange } from '@/lib/text-document/text-document-picture-size';
-import {
-  TextDocumentImageOptionsPanel,
-  type PictureSizing,
-  type PictureTurn,
-} from './TextDocumentImageOptionsPanel';
+import type { PictureSizing, PictureTurn } from './TextDocumentImageOptionsPanel';
 import type { PictureColoursChange } from '@/lib/text-document/text-document-picture-edit';
 import type { PicturePlacingControls } from './useTextDocumentPicturePlacing';
-import { TextDocumentTablePropertiesPanel } from './TextDocumentTablePropertiesPanel';
-import { TextDocumentContentsPanel } from './TextDocumentContentsPanel';
 import type { ContentsChange } from '@/lib/text-document/text-document-contents-build';
 import type { LineNumbersChoice } from '@/lib/text-document/text-document-line-numbers';
-import { TextDocumentLineNumbersPanel } from './TextDocumentLineNumbersPanel';
-import { TextDocumentWatermarkPanel } from './TextDocumentWatermarkPanel';
-import { TextDocumentLiveEditsPanel } from './TextDocumentLiveEditsPanel';
 import type { LiveEdit } from '@/lib/text-document/text-document-live-edits';
 import type { LineNumbersState } from './useTextDocumentLineNumbers';
+
+// Drawn only when asked for: loaded on first use (performance.md "Loaded on first use").
+const TextDocumentWatermarkPanel = lazyPart('TextDocumentWatermarkPanel', () =>
+  import('./TextDocumentWatermarkPanel').then((m) => m.TextDocumentWatermarkPanel),
+);
+const TextDocumentLineNumbersPanel = lazyPart('TextDocumentLineNumbersPanel', () =>
+  import('./TextDocumentLineNumbersPanel').then((m) => m.TextDocumentLineNumbersPanel),
+);
+const TextDocumentTablePropertiesPanel = lazyPart('TextDocumentTablePropertiesPanel', () =>
+  import('./TextDocumentTablePropertiesPanel').then((m) => m.TextDocumentTablePropertiesPanel),
+);
+const TextDocumentImageOptionsPanel = lazyPart('TextDocumentImageOptionsPanel', () =>
+  import('./TextDocumentImageOptionsPanel').then((m) => m.TextDocumentImageOptionsPanel),
+);
+const TextDocumentContentsPanel = lazyPart('TextDocumentContentsPanel', () =>
+  import('./TextDocumentContentsPanel').then((m) => m.TextDocumentContentsPanel),
+);
+const TextDocumentLiveEditsPanel = lazyPart('TextDocumentLiveEditsPanel', () =>
+  import('./TextDocumentLiveEditsPanel').then((m) => m.TextDocumentLiveEditsPanel),
+);
 
 // How a comment is added, said in the comments panel when there are none (review.md, default copy).
 const addHint = (): string =>
