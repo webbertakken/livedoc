@@ -113,8 +113,11 @@ keep them; C6, ruled 2026-11-18: the card functions only).
 - The response count opens the spreadsheet in a new browser tab; the Inbox names the form alone, as the spreadsheet's
   name lives in its own room.
 - The starters that answer into a sheet (Feedback, Event RSVP) make their responses spreadsheet as **New
-  Spreadsheet** does, its one sheet holding the starter's header row, and connect the form to it, before the Form tab
-  is made; one that cannot be made makes no Form tab and says so, as [Starts and tours](#starts-and-tours) fail.
+  Spreadsheet** does and connect the form to it before the Form tab is made, so the tab, its form and where it
+  answers are one undo step; one that cannot be made or connected makes no Form tab and says "The spreadsheet
+  couldn’t be made. Try again.". On a document kept only in This Browser, which no spreadsheet can connect to, the
+  starter's form answers nowhere yet, as Blank Form's does, until its connect box chooses once the document is in
+  the cloud.
   Agents' forms move with [Plan agents](../026-plan/plan-agents.md).
 
 ## The `CARD` functions

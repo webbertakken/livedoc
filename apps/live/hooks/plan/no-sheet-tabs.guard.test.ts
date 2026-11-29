@@ -1,4 +1,4 @@
-import { mkdtempSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -37,7 +37,7 @@ const SPREADSHEET_CODE = /^apps\/live\/lib\/spreadsheet\//;
 const DEFINES_PLACE = 'apps/live/lib/sheet-seeds.ts';
 // Places that still make a Sheet, each moving in its own change; the list only shrinks.
 const STILL_MOVING: Record<string, string> = {
-  // The form starters answering into a sheet (plan-links.md "Form responses").
+  // Agents' forms answering into a sheet (responsesSheetTab, Plan agents).
   'packages/templates/src/form-start.ts': 'form starters',
   // The Plan templates' Sheet tabs and companion sheets (docs/specs/029-sheets/templates.md).
   'packages/templates/src/template-builders-plan.ts': 'spreadsheet templates',
@@ -101,15 +101,18 @@ function sheetMakers(file: SourceFile, path: string): string[] {
   return out;
 }
 
-// Parsed once, here at collection time: parsing the editor's sources inside the test spent its timeout on a busy CI
-// runner (dark-palette.test.ts does the same).
-const PATHS = ROOTS.flatMap((root) => sourceFiles(join(REPO, root)));
-const PARSED = parseSourceFiles(PATHS);
+// Whether a file's text can hold anything sheetMakers finds: each match needs one of these words in the source (the
+// string 'plan-sheet', the name placeNewSheet, the string 'sheet' however quoted). Only those files are parsed, so
+// the guard reads a few dozen files' trees, not the editor's thousands.
+const MAY_MAKE_SHEET = /plan-sheet|placeNewSheet|['"`]sheet['"`]/;
+const mayMakeSheet = (text: string): boolean => MAY_MAKE_SHEET.test(text);
 
 describe('Plan makes no Sheet tabs', () => {
   it('finds no Sheet element or Sheet tab made outside a spreadsheet’s code', () => {
-    const paths = PATHS;
-    const files = PARSED;
+    const paths = ROOTS.flatMap((root) => sourceFiles(join(REPO, root))).filter((path) =>
+      mayMakeSheet(readFileSync(path, 'utf8')),
+    );
+    const files = parseSourceFiles(paths);
     const found: Record<string, string[]> = {};
     files.forEach((file, i) => {
       const path = relative(REPO, paths[i]!);
@@ -117,6 +120,15 @@ describe('Plan makes no Sheet tabs', () => {
       if (made.length > 0) found[path] = made;
     });
     expect(Object.keys(found).sort()).toEqual(Object.keys(STILL_MOVING).sort());
+  });
+
+  it('parses only the files whose text could make one', () => {
+    expect(mayMakeSheet("createShape('plan-sheet', 0, 0)")).toBe(true);
+    expect(mayMakeSheet('placeNewSheet({})')).toBe(true);
+    expect(mayMakeSheet("{ kind: 'sheet', elements: [] }")).toBe(true);
+    expect(mayMakeSheet('{ kind: "sheet", elements: [] }')).toBe(true);
+    expect(mayMakeSheet("{ kind: 'board', elements: [] }")).toBe(false);
+    expect(mayMakeSheet('const sheetId = sheets[0];')).toBe(false);
   });
 
   it('catches each way of making one, and leaves a spreadsheet’s sheet tab alone', () => {

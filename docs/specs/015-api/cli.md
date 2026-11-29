@@ -95,6 +95,11 @@ commands ([Repository link](../027-repositories/repository-link.md#commands)).
 none|branches` (`none` keeps a folder inside a git work tree a local copy); `sync --take file|livedoc <path>` settles a
 file document changed in both places ([Local copy](../027-repositories/local-copy.md)).
 
+**Notebooks** (specified, not built). `notebook import <file> [--name <name>] [--replace-edited|--as-new]` makes a
+reMarkable notebook (`.rmdoc`) a new document, or replaces the one it made before unless edited since; `notebook send
+<doc> [--tab <t>] --to <file.pdf>` writes a tab as a tablet PDF whose notes import back as a layer
+([reMarkable import](../020-import-export/remarkable-import.md#the-cli-door)).
+
 **Files.** `-f <file>` holds edit operations, a graph, Mermaid, or elements, told apart by their content; a file
 that is none of them is refused.
 

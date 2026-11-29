@@ -39,6 +39,10 @@ persistence boundary"). That write never reached the room, so:
 - **Atomic.** Every operation lands or none does. A rejected changeset writes nothing and says why.
 - **One tab, one changeset.** A new tab is a changeset that creates it (`replace` on a tab id the document lacks).
   A `replace`'s name names the tab it creates; on an existing tab it is ignored.
+- **A replace scoped to one layer** (specified, not built): a `replace` of elements with `layer: <name>` replaces
+  only that layer's elements, making the layer on top of the tab's when it has none; elements on other layers are
+  untouched, and only the replaced layer's fingerprints count as changed since
+  ([reMarkable import](../020-import-export/remarkable-import.md#notes-on-a-board)).
 - **A new document** is not a changeset: nothing else can hold it yet. `POST /api/documents` creates it, compiling
   graph, Mermaid or template tabs with the same engine.
 - **A fingerprint** covers the element without its live multi-writer fields (`LIVE_ELEMENT_FIELDS`: comments,
