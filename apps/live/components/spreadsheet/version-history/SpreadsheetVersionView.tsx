@@ -16,7 +16,7 @@ import { sheetPicture, sheetPictureSrc, type SheetPictureMark } from '../sheet-p
 
 /** What a sheet deleted for good says (default copy, D552). */
 export const VERSION_SHEET_GONE = 'This sheet was deleted for good and can’t be shown';
-/** What a sheet tab holding a change adds to its name, after its dot (default copy, D553). */
+/** What a sheet tab holding a change adds to its name, said for its dot (default copy, D553). */
 export const VERSION_SHEET_CHANGED = ', changed';
 /** Said when the keys find no change drawn (default copy, D553). */
 export const NO_CHANGES_SHOWN = 'No changes shown';
@@ -115,6 +115,7 @@ export function SpreadsheetVersionView({
               type="button"
               role="tab"
               aria-selected={t.id === shownId}
+              aria-label={changed ? `${t.title}${VERSION_SHEET_CHANGED}` : undefined}
               onClick={() => setShown(t.id)}
               className={`flex items-center gap-2 rounded-control px-3 py-1 text-body focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 ${
                 t.id === shownId
@@ -124,13 +125,10 @@ export function SpreadsheetVersionView({
             >
               {t.title}
               {changed ? (
-                <>
-                  <span
-                    aria-hidden
-                    className="inline-block h-1.5 w-1.5 rounded-full bg-brand-600 dark:bg-brand-300"
-                  />
-                  <span className="sr-only">{VERSION_SHEET_CHANGED}</span>
-                </>
+                <span
+                  aria-hidden
+                  className="inline-block h-1.5 w-1.5 rounded-full bg-brand-600 dark:bg-brand-300"
+                />
               ) : null}
             </button>
           );
