@@ -10,11 +10,6 @@ export {
 export { revertTextChangeset } from './revert';
 export { applyFileChangeset, type FileChangesetInput } from './file-changeset';
 export * from './text-ops';
-export {
-  mergeFileText,
-  mergeNoteText,
-  type FileMergeInput,
-  type FileMerged,
-  type MergeConflict,
-} from './file-merge';
+export { mergeFileText, type FileMergeInput, type FileMerged } from './file-merge';
+export { mergeNoteText, type MergeConflict, type MergeConflictKind } from './merge-notes';
 export { UNAPPLIED_KINDS, type UnappliedChange, type UnappliedKind } from './unapplied-changes';

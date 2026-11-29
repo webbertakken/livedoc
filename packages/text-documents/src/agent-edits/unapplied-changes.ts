@@ -105,7 +105,10 @@ function charactersOf(paragraph: Y.XmlElement, names: SideNames): Character[] {
 }
 
 /** Each unit's paragraph number in the file's reading order (a block's: its first paragraph's, or the next one's). */
-function numbersOf(fragment: Y.XmlFragment, units: readonly MergeUnit[]): Map<MergeUnit, number> {
+export function numbersOf(
+  fragment: Y.XmlFragment,
+  units: readonly MergeUnit[],
+): Map<MergeUnit, number> {
   const held = new Map<unknown, number>();
   for (const paragraph of paragraphElementsOf(fragment)) {
     let top: { parent: unknown } = paragraph;
@@ -268,11 +271,15 @@ function bodyChanges(base: BodySide, file: BodySide): UnappliedChange[] {
   return out;
 }
 
-/** Each change of `file` from `base` a merge of text does not apply, without repeats. */
+/**
+ * Each change of `file` from `base` a merge does not apply, without repeats; formatting only when asked (a merge with
+ * a base merges it).
+ */
 export function unappliedChanges(
   base: Y.Doc,
   file: Y.Doc,
   format: TextDocumentFormat,
+  { formatting = true }: { readonly formatting?: boolean } = {},
 ): UnappliedChange[] {
   const [was, now] = [readLiveDocument(base, format), readLiveDocument(file, format)];
   const sideOf = (doc: Y.Doc, document: typeof was): BodySide => ({
@@ -285,6 +292,7 @@ export function unappliedChanges(
   ];
   const seen = new Set<string>();
   return items.filter((item) => {
+    if (!formatting && item.kind === 'formatting') return false;
     const key = `${item.kind}·${item.paragraph ?? ''}`;
     if (seen.has(key)) return false;
     seen.add(key);

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import * as Y from 'yjs';
 import { INSERTION_MARK } from '../live/live-names';
 import { mergeUnitsOf, pairParagraphs, paragraphText } from './merge-side';
-import { replaceParagraphText } from './paragraph-text';
+import { formatParagraphText, replaceParagraphText } from './paragraph-text';
 
 // docs/specs/027-repositories/native-files.md "A text document", both moved: a paragraph's characters changed in place,
 // the new text taking the formatting of the text before it, objects never touched.
@@ -70,6 +70,39 @@ describe('replaceParagraphText', () => {
     const empty = paragraphOf([]);
     replaceParagraphText(empty, 0, 0, 'Words');
     expect(paragraphText(empty)).toBe('Words');
+  });
+  it('writes pieces carrying their own formatting, whatever is around them', () => {
+    const paragraph = paragraphOf([['Hello world', { bold: { value: true } }]]);
+    replaceParagraphText(paragraph, 6, 11, [
+      { text: 'big ', attributes: { italic: { value: true } } },
+      { text: 'planet', attributes: {} },
+    ]);
+    expect(delta(paragraph)[0]).toEqual([
+      { insert: 'Hello ', attributes: { bold: { value: true } } },
+      { insert: 'big ', attributes: { italic: { value: true } } },
+      { insert: 'planet' },
+    ]);
+    const alone = paragraphOf([null]);
+    replaceParagraphText(alone, 1, 1, [{ text: ' x', attributes: { bold: { value: true } } }]);
+    expect(delta(alone)).toEqual([
+      'field',
+      [{ insert: ' x', attributes: { bold: { value: true } } }],
+    ]);
+  });
+});
+
+describe('formatParagraphText', () => {
+  it('sets and removes marks across runs, leaving objects alone', () => {
+    const paragraph = paragraphOf([['Page ', { bold: { value: true } }], null, [' of it', {}]]);
+    formatParagraphText(paragraph, 2, 9, { bold: null, italic: { value: true } });
+    expect(delta(paragraph)).toEqual([
+      [
+        { insert: 'Pa', attributes: { bold: { value: true } } },
+        { insert: 'ge ', attributes: { italic: { value: true } } },
+      ],
+      'field',
+      [{ insert: ' of', attributes: { italic: { value: true } } }, { insert: ' it' }],
+    ]);
   });
 });
 

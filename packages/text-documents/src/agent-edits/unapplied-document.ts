@@ -27,7 +27,11 @@ const notesOf = (blocks: readonly Block[]): (readonly Block[])[] =>
   );
 
 /** The names of the styles the body's paragraphs and runs use. */
-function stylesUsed(blocks: readonly Block[], names: SideNames, into: Set<string>): Set<string> {
+export function stylesUsed(
+  blocks: readonly Block[],
+  names: SideNames,
+  into: Set<string>,
+): Set<string> {
   const add = (id: string | undefined) => {
     const name = id === undefined ? undefined : names.styles.get(id)?.name;
     if (name !== undefined) into.add(name);
