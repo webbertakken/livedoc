@@ -56,7 +56,9 @@ const host: Route = async (r, url) => {
       asked.push({ method: 'GET', path: `${path}${url.search}` });
       return new Response(`view ${url.searchParams.get('view')}`);
     }
-    return Response.json({ id: 'words', kind: 'text-document', format: 'ooxml', elements: [] });
+    return Response.json({
+      tab: { id: 'words', kind: 'text-document', format: 'ooxml', elements: [] },
+    });
   }
   if (path === `/api/documents/${DOC}/tabs/words/changesets`) {
     const body = (await r.json()) as { ops: string };
@@ -88,7 +90,9 @@ const host: Route = async (r, url) => {
     });
   }
   if (path === `/api/documents/${DOC}/tabs/notes`)
-    return Response.json({ id: 'notes', kind: 'text-document', format: 'odf', elements: [] });
+    return Response.json({
+      tab: { id: 'notes', kind: 'text-document', format: 'odf', elements: [] },
+    });
   if (path.startsWith(`/api/documents/${DOC}/text-documents/`) && path.endsWith('/file')) {
     asked.push({ method: 'GET', path: `${path}${url.search}` });
     if (url.searchParams.get('type') === 'rtf')

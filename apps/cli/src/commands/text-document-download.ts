@@ -16,8 +16,10 @@ export async function textDocumentDownload(
   const base = `/documents/${encodeURIComponent(document.id)}`;
   const type =
     input.format ??
-    ((await ctx.api.json<{ format?: string }>(`${base}/tabs/${encodeURIComponent(tab.id)}`))
-      .format === 'ooxml'
+    // The tab GET answers `{ tab }`; a Word document downloads as its .docx.
+    ((
+      await ctx.api.json<{ tab: { format?: string } }>(`${base}/tabs/${encodeURIComponent(tab.id)}`)
+    ).tab.format === 'ooxml'
       ? 'docx'
       : 'odt');
   const res = await ctx.api.fetch(
