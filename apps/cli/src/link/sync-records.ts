@@ -43,11 +43,11 @@ export async function readSyncRecords(
       ignored.push(rel);
       continue;
     }
+    const text = await io.files.read(posix.join(dir, entry.name));
+    // Gone since the listing (a checkout running beside the sync): no record.
+    if (text === null) continue;
     const fileId = entry.name.slice(0, -RECORD_SUFFIX.length);
-    const parsed = SyncRecord.parse(
-      (await io.files.read(posix.join(dir, entry.name))) ?? '',
-      fileId,
-    );
+    const parsed = SyncRecord.parse(text, fileId);
     records.set(
       fileId,
       parsed.ok
@@ -85,13 +85,15 @@ export function recordTree(io: CliIo, link: LinkFile): RecordTree {
   const guard = insideGuard(io, link.root);
   const abs = (branch: string | null, documentId: string) =>
     posix.join(link.root, SyncRecord.pathOf(branch, documentId));
-  // Each directory between the record and the link root that holds nothing now, `.livedoc/` itself included.
+  // Each directory from the record's up to `.livedoc/` itself that holds nothing now; one already gone is passed.
   const prune = async (dir: string) => {
-    for (let at = dir; at.startsWith(base); at = posix.dirname(at)) {
+    const chain: string[] = [];
+    for (let at = dir; at !== base; at = posix.dirname(at)) chain.push(at);
+    for (const at of [...chain, base]) {
       const entries = await io.files.list(at);
-      if (entries === null || entries.length > 0) return;
+      if (entries === null) continue;
+      if (entries.length > 0) return;
       await io.files.remove(at);
-      if (at === base) return;
     }
   };
   return {

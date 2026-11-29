@@ -75,6 +75,15 @@ describe('readSyncRecords', () => {
     expect(read.records.get('d3')?.kind).toBe('valid');
   });
 
+  it('skips a record removed between the listing and its read', async () => {
+    const io = fakeIo({
+      files: { '/repo/.livedoc/main/d1.json': SyncRecord.text(rec('d1', 'a.fodt')) },
+    });
+    const read = io.files.read;
+    io.files.read = async (path) => (path.endsWith('d1.json') ? null : read(path));
+    expect((await readSyncRecords(io, link, null)).records.size).toBe(0);
+  });
+
   it('reads none when there is no .livedoc directory, and never follows a link', async () => {
     expect((await readSyncRecords(fakeIo(), link, null)).records.size).toBe(0);
     const io = fakeIo({ links: { '/repo/.livedoc/main/d1.json': '/etc/passwd' } });
@@ -92,8 +101,13 @@ describe('recordTree', () => {
     expect(await tree.write(null, r)).toBe(true);
     expect(await io.files.read('/repo/.livedoc/main/d1.json')).toBe(SyncRecord.text(r));
     expect(await tree.write(null, r)).toBe(false);
+    await tree.write(null, rec('d2', 'b.fodt'));
     await tree.remove(null, 'd1');
     expect(await io.files.read('/repo/.livedoc/main/d1.json')).toBeNull();
+    expect(await io.files.list('/repo/.livedoc/main')).toEqual([{ name: 'd2.json', kind: 'file' }]);
+    await tree.remove(null, 'd2');
+    // Removing a record that is not there changes nothing.
+    await tree.remove(null, 'd2');
     expect(await io.files.list('/repo/.livedoc')).toBeNull();
   });
 
