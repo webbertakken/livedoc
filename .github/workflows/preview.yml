@@ -8,6 +8,16 @@ name: Preview
 on:
   pull_request:
     types: [opened, synchronize, reopened, closed]
+  # The sweep: tears down every preview whose pull request is closed, the net under a teardown that failed or never
+  # ran (preview-deployments.md "Lifecycle").
+  schedule:
+    - cron: '0 4 * * *'
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: List the previews the sweep would tear down, and delete nothing
+        type: boolean
+        default: true
 
 permissions:
   contents: read
@@ -16,7 +26,7 @@ permissions:
 # One run per pull request at a time. A newer push, or the close, supersedes an
 # unfinished deploy: the preview is rebuilt or deleted either way.
 concurrency:
-  group: preview-${{ github.event.pull_request.number }}
+  group: preview-${{ github.event.pull_request.number || 'sweep' }}
   cancel-in-progress: true
 
 env:
@@ -110,3 +120,27 @@ jobs:
 
       - name: Take the preview out of the pull request
         run: node scripts/preview.mjs unlink "$PR"
+
+  sweep:
+    name: Sweep closed previews
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 26
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Tear down every closed pull request's preview
+        env:
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run }}
+        run: node scripts/preview.mjs sweep ${{ env.DRY_RUN == 'true' && '--dry-run' || '' }}

@@ -6,6 +6,7 @@
 //   node scripts/preview.mjs link <pr> <sha> <branch>  name the preview in the pull request's description
 //   node scripts/preview.mjs unlink <pr>               take it out again
 //   node scripts/preview.mjs teardown <pr>             delete every resource the preview owns
+//   node scripts/preview.mjs sweep [--dry-run]         tear down every preview whose pull request is closed
 //
 // A preview is reached at https://<branch>.preview.docs.nu (a custom domain on its router) and at its
 // router's workers.dev address. Every resource is named after the pull request, so a renamed branch
@@ -81,6 +82,61 @@ export function previewLine(sha, branch) {
   if (!/^[0-9a-f]{40}$/.test(sha)) throw new Error(`preview: not a full commit sha: ${sha}`);
   return `Live preview (\`${sha.slice(0, 7)}\`): https://${branchLabel(branch)}.${PREVIEW_DOMAIN}`;
 }
+
+/**
+ * Every preview resource on Cloudflare, by pull request: its workers, D1 and bucket, from their names alone
+ * (`docs-nu-pr-<n>`, `docs-nu-pr-<n>-<app>`, `docs-nu-pr-<n>-images`). Anything else is not a preview's.
+ * @param {{ workers: string[], databases: string[], buckets: string[] }} names
+ * @returns {Map<number, { workers: string[], d1: string | null, bucket: string | null }>}
+ */
+export function previewsByPr({ workers, databases, buckets }) {
+  /** @type {Map<number, { workers: string[], d1: string | null, bucket: string | null }>} */
+  const byPr = new Map();
+  const entry = (pr) => {
+    if (!byPr.has(pr)) byPr.set(pr, { workers: [], d1: null, bucket: null });
+    return byPr.get(pr);
+  };
+  const prOf = (name, pattern) => {
+    const match = pattern.exec(name);
+    return match ? Number(match[1]) : null;
+  };
+  for (const name of workers) {
+    const pr = prOf(name, /^docs-nu-pr-([1-9]\d*)-[a-z0-9-]+$/);
+    if (pr !== null) entry(pr).workers.push(name);
+  }
+  for (const name of databases) {
+    const pr = prOf(name, /^docs-nu-pr-([1-9]\d*)$/);
+    if (pr !== null) entry(pr).d1 = name;
+  }
+  for (const name of buckets) {
+    const pr = prOf(name, /^docs-nu-pr-([1-9]\d*)-images$/);
+    if (pr !== null) entry(pr).bucket = name;
+  }
+  for (const preview of byPr.values()) preview.workers.sort();
+  return new Map([...byPr].sort(([a], [b]) => a - b));
+}
+
+/**
+ * The order a preview's workers are deleted in: its apps in reverse deploy order (the router first, so nothing
+ * still binds a worker when it goes), then any other worker named for it (an app since retired), by name.
+ * @param {number} pr
+ * @param {string[]} workers every worker named for the pull request
+ */
+export function teardownOrder(pr, workers) {
+  const prefix = previewResources(pr).prefix;
+  const apps = [...PREVIEW_APPS].reverse().map((app) => `${prefix}-${app}`);
+  const known = apps.filter((name) => workers.includes(name));
+  const others = workers.filter((name) => !apps.includes(name)).sort();
+  return [...known, ...others];
+}
+
+/** Whether a Cloudflare API answer is worth asking again: rate limited, or failing on its side. @param {number} status */
+export function isTransientStatus(status) {
+  return status === 429 || status >= 500;
+}
+
+/** Milliseconds before each repeated ask of a transient Cloudflare answer (three asks in all). */
+export const CF_RETRY_DELAYS_MS = [2_000, 4_000];
 
 /** What a pull request's preview owns on Cloudflare, by name: all teardown needs. @param {number} pr */
 function previewResources(pr) {
@@ -181,14 +237,25 @@ function account() {
   return { token, id };
 }
 
-/** One Cloudflare API call; `allow` lists the HTTP statuses that are an answer rather than a failure. */
+/**
+ * One Cloudflare API call; `allow` lists the HTTP statuses that are an answer rather than a failure. A `429` or
+ * `5xx` is asked again after each of CF_RETRY_DELAYS_MS.
+ */
 async function cf(method, route, { body, allow = [] } = {}) {
   const { token, id } = account();
-  const res = await fetch(`https://api.cloudflare.com/client/v4/accounts/${id}${route}`, {
-    method,
-    headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
-    body: body === undefined ? undefined : JSON.stringify(body),
-  });
+  const ask = () =>
+    fetch(`https://api.cloudflare.com/client/v4/accounts/${id}${route}`, {
+      method,
+      headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+      body: body === undefined ? undefined : JSON.stringify(body),
+    });
+  let res = await ask();
+  for (const delay of CF_RETRY_DELAYS_MS) {
+    if (!isTransientStatus(res.status) || allow.includes(res.status)) break;
+    log(`${method} ${route} answered ${res.status}; asking again in ${delay / 1000} s`);
+    await new Promise((resolve) => setTimeout(resolve, delay));
+    res = await ask();
+  }
   if (allow.includes(res.status)) return { status: res.status, json: null };
   const json = await res.json().catch(() => null);
   if (!res.ok || json?.success === false) {
@@ -423,31 +490,121 @@ async function emptyBucket(name) {
   return removed;
 }
 
+/** Every worker name on the account. */
+async function workerNames() {
+  const { json } = await cf('GET', '/workers/scripts');
+  return json.result.map((script) => script.id);
+}
+
+/** Every D1 database name on the account, page by page. */
+async function databaseNames() {
+  const names = [];
+  for (let page = 1; ; page++) {
+    const { json } = await cf('GET', `/d1/database?per_page=100&page=${page}`);
+    names.push(...json.result.map((db) => db.name));
+    if (json.result.length < 100) return names;
+  }
+}
+
+/** Every R2 bucket name on the account, page by page. */
+async function bucketNames() {
+  const names = [];
+  let cursor = '';
+  do {
+    const query = `per_page=1000${cursor ? `&cursor=${encodeURIComponent(cursor)}` : ''}`;
+    const { json } = await cf('GET', `/r2/buckets?${query}`);
+    names.push(...json.result.buckets.map((bucket) => bucket.name));
+    cursor = json.result_info?.cursor ?? '';
+  } while (cursor);
+  return names;
+}
+
+// Deletes every resource the preview owns, carrying on past one it fails to delete; fails at the end, naming each.
 async function teardown(pr) {
   const names = previewResources(pr);
-  // Reverse order: nothing still binds a worker when it goes.
-  for (const app of [...PREVIEW_APPS].reverse()) {
-    const worker = `${names.prefix}-${app}`;
-    for (const domain of await customDomains({ service: worker })) {
-      await detachDomain(domain, 'the pull request closed');
+  const left = [];
+  const attempt = async (what, run) => {
+    try {
+      await run();
+    } catch (error) {
+      left.push(what);
+      console.error(
+        `[preview] teardown pr=${pr} failed to delete ${what}: ${error instanceof Error ? error.message : error}`,
+      );
     }
-    const { status } = await cf('DELETE', `/workers/scripts/${worker}?force=true`, {
-      allow: [404],
+  };
+  const workers = (await workerNames()).filter((name) => name.startsWith(`${names.prefix}-`));
+  for (const worker of teardownOrder(pr, workers)) {
+    await attempt(`worker ${worker}`, async () => {
+      for (const domain of await customDomains({ service: worker })) {
+        await detachDomain(domain, 'the pull request closed');
+      }
+      const { status } = await cf('DELETE', `/workers/scripts/${worker}?force=true`, {
+        allow: [404],
+      });
+      log(status === 404 ? `${worker} already gone` : `deleted worker ${worker}`);
     });
-    log(status === 404 ? `${worker} already gone` : `deleted worker ${worker}`);
   }
-  const d1Id = await findDatabase(names.d1);
-  if (d1Id) {
-    await cf('DELETE', `/d1/database/${d1Id}`);
-    log(`deleted D1 ${names.d1}`);
-  } else log(`D1 ${names.d1} already gone`);
-  const { status } = await cf('GET', `/r2/buckets/${names.bucket}`, { allow: [404] });
-  if (status === 404) log(`R2 ${names.bucket} already gone`);
-  else {
-    const removed = await emptyBucket(names.bucket);
-    await cf('DELETE', `/r2/buckets/${names.bucket}`);
-    log(`deleted R2 ${names.bucket} (${removed} objects)`);
+  await attempt(`D1 ${names.d1}`, async () => {
+    const d1Id = await findDatabase(names.d1);
+    if (d1Id) {
+      await cf('DELETE', `/d1/database/${d1Id}`);
+      log(`deleted D1 ${names.d1}`);
+    } else log(`D1 ${names.d1} already gone`);
+  });
+  await attempt(`R2 ${names.bucket}`, async () => {
+    const { status } = await cf('GET', `/r2/buckets/${names.bucket}`, { allow: [404] });
+    if (status === 404) log(`R2 ${names.bucket} already gone`);
+    else {
+      const removed = await emptyBucket(names.bucket);
+      await cf('DELETE', `/r2/buckets/${names.bucket}`);
+      log(`deleted R2 ${names.bucket} (${removed} objects)`);
+    }
+  });
+  if (left.length > 0) throw new Error(`preview: teardown of #${pr} left ${left.join(', ')}`);
+}
+
+/** A pull request's state on GitHub: open, or closed (merged included); a missing one counts as closed. */
+async function pullRequestState(pr) {
+  const token = process.env.GITHUB_TOKEN ?? process.env.GH_TOKEN;
+  const repository = process.env.GITHUB_REPOSITORY;
+  if (!token || !repository) throw new Error('preview: set GITHUB_TOKEN and GITHUB_REPOSITORY');
+  const res = await fetch(`https://api.github.com/repos/${repository}/pulls/${pr}`, {
+    headers: { Authorization: `Bearer ${token}`, Accept: 'application/vnd.github+json' },
+  });
+  if (res.status === 404) return 'closed';
+  if (!res.ok) throw new Error(`preview: GitHub answered ${res.status} for #${pr}`);
+  const json = await res.json();
+  return json.state === 'open' ? 'open' : 'closed';
+}
+
+// Tears down every preview whose pull request is closed: the net under a teardown that failed or never ran. An
+// open pull request's preview is never touched. A dry run only lists.
+async function sweep(dryRun) {
+  const previews = previewsByPr({
+    workers: await workerNames(),
+    databases: await databaseNames(),
+    buckets: await bucketNames(),
+  });
+  const failed = [];
+  for (const [pr, owned] of previews) {
+    const state = await pullRequestState(pr);
+    const action = state === 'open' ? 'kept' : dryRun ? 'would-teardown' : 'teardown';
+    const what = [...owned.workers, owned.d1, owned.bucket].filter(Boolean).join(' ');
+    log(`sweep pr=${pr} state=${state} action=${action} owns=${what}`);
+    if (action !== 'teardown') continue;
+    try {
+      await teardown(pr);
+    } catch (error) {
+      failed.push(pr);
+      console.error(error instanceof Error ? error.message : error);
+    }
   }
+  log(
+    `sweep found ${previews.size} previews${failed.length ? `; failed: ${failed.join(', ')}` : ''}`,
+  );
+  if (failed.length > 0)
+    throw new Error(`preview: the sweep left ${failed.map((pr) => `#${pr}`).join(', ')}`);
 }
 
 /** Fills (or, with null, empties) the preview slot of the pull request's description. */
@@ -477,9 +634,11 @@ async function main([command, ...args]) {
       return describe(prNumber(args[0]), null);
     case 'teardown':
       return teardown(prNumber(args[0]));
+    case 'sweep':
+      return sweep(args.includes('--dry-run'));
     default:
       throw new Error(
-        'usage: node scripts/preview.mjs deploy <pr> <branch> | wait-host <pr> <branch> | link <pr> <sha> <branch> | unlink <pr> | teardown <pr>',
+        'usage: node scripts/preview.mjs deploy <pr> <branch> | wait-host <pr> <branch> | link <pr> <sha> <branch> | unlink <pr> | teardown <pr> | sweep [--dry-run]',
       );
   }
 }

@@ -6,6 +6,10 @@ import {
   previewNames,
   previewLine,
   prNumber,
+  isTransientStatus,
+  previewsByPr,
+  teardownOrder,
+  CF_RETRY_DELAYS_MS,
 } from '../../../scripts/preview.mjs';
 
 // scripts/preview.mjs derives a pull request's preview deployment from the production wrangler configs
@@ -268,5 +272,65 @@ describe('previewLine', () => {
 
   it('refuses a commit that is not a full hex sha', () => {
     expect(() => previewLine('main', 'x')).toThrow(/commit/);
+  });
+});
+
+// docs/specs/016-platform/preview-deployments.md "Lifecycle": the sweep finds every preview by its names, and a
+// teardown deletes every worker named for the pull request, a retired app's included.
+describe('previewsByPr', () => {
+  it('groups every preview resource by its pull request, and leaves anything else alone', () => {
+    const previews = previewsByPr({
+      workers: [
+        'docs-nu-pr-11-router',
+        'docs-nu-pr-11-community',
+        'docs-nu-pr-15-community',
+        'docs-nu-api',
+        'docs-nu-pr-0-api',
+        'docs-nu-pr-x-api',
+        'code-reviewer',
+      ],
+      databases: ['docs-nu-pr-11', 'docs-nu', 'docs-nu-pr-11-extra'],
+      buckets: ['docs-nu-pr-376-images', 'docs-nu-images', 'docs-nu-pr-11-files'],
+    });
+    expect([...previews.keys()]).toEqual([11, 15, 376]);
+    expect(previews.get(11)).toEqual({
+      workers: ['docs-nu-pr-11-community', 'docs-nu-pr-11-router'],
+      d1: 'docs-nu-pr-11',
+      bucket: null,
+    });
+    expect(previews.get(15)).toEqual({
+      workers: ['docs-nu-pr-15-community'],
+      d1: null,
+      bucket: null,
+    });
+    expect(previews.get(376)).toEqual({ workers: [], d1: null, bucket: 'docs-nu-pr-376-images' });
+  });
+
+  it('finds nothing on an account with no previews', () => {
+    expect(previewsByPr({ workers: [], databases: [], buckets: [] }).size).toBe(0);
+  });
+});
+
+describe('teardownOrder', () => {
+  it('deletes the router first, the api last, then any worker of a retired app', () => {
+    const workers = [...PREVIEW_APPS, 'community'].map((app) => `docs-nu-pr-7-${app}`);
+    expect(teardownOrder(7, workers)).toEqual([
+      'docs-nu-pr-7-router',
+      'docs-nu-pr-7-live',
+      'docs-nu-pr-7-help',
+      'docs-nu-pr-7-telemetry',
+      'docs-nu-pr-7-marketing',
+      'docs-nu-pr-7-api',
+      'docs-nu-pr-7-community',
+    ]);
+    expect(teardownOrder(7, ['docs-nu-pr-7-community'])).toEqual(['docs-nu-pr-7-community']);
+  });
+});
+
+describe('isTransientStatus', () => {
+  it('asks again on a rate limit or a server error, never on a refusal', () => {
+    expect([429, 500, 502, 503, 504].every(isTransientStatus)).toBe(true);
+    expect([200, 400, 403, 404, 409].some(isTransientStatus)).toBe(false);
+    expect(CF_RETRY_DELAYS_MS).toEqual([2_000, 4_000]);
   });
 });
