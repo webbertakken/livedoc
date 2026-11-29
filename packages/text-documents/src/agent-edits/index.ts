@@ -8,4 +8,5 @@ export {
   type TextChangesetRefused,
 } from './apply';
 export { revertTextChangeset } from './revert';
+export { applyFileChangeset, type FileChangesetInput } from './file-changeset';
 export * from './text-ops';
