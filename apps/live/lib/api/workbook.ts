@@ -34,7 +34,7 @@ export async function apiDownloadWorkbook(
     return (await import('../offline/offline-workbook-file')).offlineWorkbookFile(
       scope.documentId,
       format,
-      tabId,
+      { tabId, ownerId: scope.ownerId },
     );
   const tab = format === 'csv' || format === 'tsv' ? `&tab=${encodeURIComponent(tabId)}` : '';
   const res = await apiFetch(
