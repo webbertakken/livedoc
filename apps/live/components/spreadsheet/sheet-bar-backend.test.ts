@@ -30,10 +30,14 @@ const seed = {
   cells: [{ r: seedLayout.rows[0]!, c: seedLayout.cols[0]!, i: { s: 'Region' } }],
 };
 
+// The page's sheet store as the cloud bar reads it.
+const storeLike = () => ({ settle: vi.fn(async () => {}), fetchSheet: vi.fn(async () => {}) });
+
 describe('cloudSheetBar', () => {
   it('adds through the workbook route, first when it follows no tab', async () => {
-    const settle = vi.fn(async () => {});
-    const bar = cloudSheetBar(scope, settle);
+    const store = storeLike();
+    const { settle } = store;
+    const bar = cloudSheetBar(scope, store);
     await bar.put(entry);
     expect(apiAddWorkbookSheet).toHaveBeenLastCalledWith(scope, {
       tabId: 't2',
@@ -42,6 +46,8 @@ describe('cloudSheetBar', () => {
       name: 'Sheet2',
     });
     expect(settle).not.toHaveBeenCalled();
+    // The page holds the sheet before the bar opens it, never waiting on the room's word that it was made.
+    expect(store.fetchSheet).toHaveBeenLastCalledWith('sheetTwo1');
     // A copy waits for this page's writes to land first.
     await bar.put({ ...entry, after: null, copyOf: 'sheetOne1' });
     expect(settle).toHaveBeenCalledTimes(1);
@@ -52,8 +58,10 @@ describe('cloudSheetBar', () => {
   });
 
   it('adds a seeded sheet with its cells, the rest sent as writes', async () => {
-    const bar = cloudSheetBar(scope, async () => {});
+    const store = storeLike();
+    const bar = cloudSheetBar(scope, store);
     await bar.put({ ...entry, name: 'Details1', seed });
+    expect(store.fetchSheet).toHaveBeenLastCalledWith('sheetTwo1');
     expect(apiAddWorkbookSheet).toHaveBeenLastCalledWith(scope, {
       tabId: 't2',
       sheetId: 'sheetTwo1',
@@ -75,7 +83,7 @@ describe('cloudSheetBar', () => {
   });
 
   it('takes a seeded sheet back out when a later part is refused', async () => {
-    const bar = cloudSheetBar(scope, async () => {});
+    const bar = cloudSheetBar(scope, storeLike());
     vi.mocked(sendFileParts).mockRejectedValueOnce(new Error('workbook_full'));
     vi.mocked(apiDeleteWorkbookSheet).mockRejectedValueOnce(new Error('offline'));
     await expect(bar.put({ ...entry, seed })).rejects.toThrow('workbook_full');
@@ -83,7 +91,7 @@ describe('cloudSheetBar', () => {
   });
 
   it('puts a kept sheet back under its own name, and deletes by the sheet', async () => {
-    const bar = cloudSheetBar(scope, async () => {});
+    const bar = cloudSheetBar(scope, storeLike());
     await bar.put({ ...entry, restore: true });
     expect(vi.mocked(apiAddWorkbookSheet).mock.lastCall![1]).not.toHaveProperty('name');
     await bar.take(entry);

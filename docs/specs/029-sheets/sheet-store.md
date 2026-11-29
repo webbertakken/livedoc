@@ -247,6 +247,10 @@ Sheets follow the document's access ([Auth and guest access](../014-identity/aut
   cells, and the new layout if it changed.
 - A client that sees a gap in a sheet's revs, or reconnects, fetches that sheet again.
 - A spreadsheet that reconnects opens its workbook again by viewport, and a sheet deleted while it was away leaves it.
+- A sheet made by someone else is fetched when the room says so; said while the workbook is still opening, once it
+  has opened, as the opening's answer may predate the sheet. A sheet made through the sheet bar is fetched before the
+  bar opens it, never waiting on the room's word: either way a listed tab never opens on "This sheet is no longer in
+  this spreadsheet." (`[sheets] sheets.created.while_loading`).
 - A gap in one sheet's revs while connected fetches that sheet whole, as a page missed three times does (default):
   gaps are rare, and the room's ordered stream makes them rarer.
 - In a spreadsheet, the sheet bar shows who else is on each sheet: a dot in each person's colour, three at most and
