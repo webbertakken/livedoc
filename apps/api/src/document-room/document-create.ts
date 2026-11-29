@@ -101,7 +101,7 @@ export async function createDocumentContent(
     // has content in the summary it is born with, so the Explorer asks for its preview at once
     // (docs/specs/034-text-documents/live-editing-and-storage.md "The digest"; card 66).
     for (const { tabId } of seed.textDocuments)
-      await refreshLiveTabDigest(env, TEXT_DOCUMENT_LIVE_TAB, documentId, tabId);
+      await refreshLiveTabDigest(env, TEXT_DOCUMENT_LIVE_TAB, documentId, tabId, { refs: false });
   }
   if (!seed.recommit && seed.pdfDocuments && seed.pdfDocuments.length > 0)
     await seedPdfDocuments(env, documentId, seed.pdfDocuments);

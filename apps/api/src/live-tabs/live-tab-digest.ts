@@ -12,6 +12,9 @@ export async function refreshLiveTabDigest(
   kind: LiveTabKind,
   documentId: string,
   tabId: string,
+  // The image index too; a create leaves it to the outbox's first drain, as its push to D1 needs the listing row the
+  // create writes after (card 66).
+  { refs = true }: { refs?: boolean } = {},
 ): Promise<LiveTabDigest> {
   const started = Date.now();
   const updates = await storedUpdates(env, kind, tabId);
@@ -42,8 +45,8 @@ export async function refreshLiveTabDigest(
     now,
   );
   // The tab's rows in the reference index follow its state in the same batch, so the index trails it by one drain.
-  const refs = imageRefReplaceStatements(env, tabId, [...(digest.imageIds ?? [])]);
-  await env.DOCUMENT_DB.batch([written, saved, ...refs]);
+  const imageRefs = refs ? imageRefReplaceStatements(env, tabId, [...(digest.imageIds ?? [])]) : [];
+  await env.DOCUMENT_DB.batch([written, saved, ...imageRefs]);
   // Every count the kind's digest holds, a kind's own beside the shared ones (a PDF's marks).
   const counts = Object.entries(digest)
     .flatMap(([name, count]) => (typeof count === 'number' ? [`${name}=${count}`] : []))
