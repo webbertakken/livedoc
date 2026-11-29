@@ -44,7 +44,7 @@ export function OfficeCopyField({ label, value }: { label: string; value: string
           Copy
         </button>
       </div>
-      <p role="status" className="min-h-5 text-supporting text-(--office-muted)">
+      <p role="status" className="min-h-icon-title text-supporting text-(--office-muted)">
         {copy === 'copied' ? 'Copied' : copy === 'refused' ? 'Select it and copy it yourself' : ''}
       </p>
     </div>
