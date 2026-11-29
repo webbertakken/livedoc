@@ -17,12 +17,19 @@ import type { Bringing } from './useTextDocumentPictures';
 import type { ImagePickerTab } from '@/components/panels/ImagePicker';
 import { IMAGES_UNAVAILABLE_HINT, type ImageStorage } from '@/lib/image-storage';
 
+type Setup = {
+  pictureSelected?: boolean;
+  canEdit?: boolean;
+  drawing?: string | null;
+  storage?: ImageStorage;
+};
+
 function setup({
   pictureSelected = true,
   canEdit = true,
-  drawing = null as string | null,
-  storage = 'ready' as ImageStorage,
-} = {}) {
+  drawing = null,
+  storage = 'ready',
+}: Setup = {}) {
   const picture = schema.nodes[PICTURE]!.create({
     media: 'old',
     width: 100,
