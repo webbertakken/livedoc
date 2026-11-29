@@ -124,7 +124,9 @@ describe('a room splitting its document', () => {
     const cost = seed.sheets.find((s) => s.id === 'costSheet')!;
     expect(cost.cells).toHaveLength(2);
     expect(cost.cells).toContainEqual(expect.objectContaining({ i: { n: 1 }, f: { b: true } }));
-    expect(seed.workbook).toMatchObject({ settings: { locale: 'en-GB', timeZone: 'UTC' } });
+    expect(seed.workbook).toMatchObject({
+      settings: { locale: 'en-GB', timeZone: 'UTC', cardsDocument: 'A' },
+    });
     expect(Object.keys(seed.digests).sort()).toEqual(['boardSheet', 'costSheet']);
     expect(seed.digests.costSheet).toMatch(/^2:/);
     expect(rows(sql, 'SELECT * FROM tabs')).toEqual(before);

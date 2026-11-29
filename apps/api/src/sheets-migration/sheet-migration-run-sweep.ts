@@ -2,11 +2,12 @@
 // `SHEETS_MIGRATION` is `run`. Then each minute it asks up to SHEET_RUN_BATCH rooms of documents not run yet (or whose
 // try failed an hour ago), oldest first, one at a time, to migrate their document, and writes each outcome to D1's
 // `sheet_migration_runs`. A document migrated, with nothing to move, or restored is never asked again. The links scoped
-// to a tab a run removed go with it, as a removed tab's do.
+// to a tab a run removed go with it, as a removed tab's do. A split's first answer is its seed: the spreadsheet is made
+// from it here (sheet-migration-split.ts), and its id written with the outcome.
 import type { Env } from '../types';
 import { deleteShareLinksForTab } from '../db/share';
 import { documentRoom } from '../document-room/document-client';
-import type { SheetRoomRun } from './sheet-migration-run';
+import { runSheetSplit, type SplitDocument, type SplitRun } from './sheet-migration-split';
 
 /** The switch's value that runs the migration. */
 export const SHEETS_MIGRATION_RUN = 'run';
@@ -22,14 +23,14 @@ type SweepEnv = Env;
 function runStatement(
   env: SweepEnv,
   documentId: string,
-  run: SheetRoomRun | { outcome: 'failed'; reason: string; room?: undefined },
+  run: SplitRun,
   now: number,
 ): D1PreparedStatement {
   const c = run.outcome === 'migrated' ? run.counts : null;
   return env.DB.prepare(
     `INSERT INTO sheet_migration_runs
        (document_id, outcome, kind, tabs, sheets, cells, card_tables, charts, spreadsheet_id, ran_at, error, room_id)
-     VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, NULL, ?9, ?10, ?11)
+     VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?12, ?9, ?10, ?11)
      ON CONFLICT (document_id) DO UPDATE SET outcome = excluded.outcome, kind = excluded.kind, tabs = excluded.tabs,
        sheets = excluded.sheets, cells = excluded.cells, card_tables = excluded.card_tables, charts = excluded.charts,
        spreadsheet_id = excluded.spreadsheet_id, ran_at = excluded.ran_at, error = excluded.error,
@@ -46,17 +47,16 @@ function runStatement(
     now,
     run.outcome === 'failed' ? run.reason : null,
     run.room ?? null,
+    run.outcome === 'migrated' && run.kind === 'split' ? run.spreadsheetId : null,
   );
 }
 
 // Ask one room, and log what it answered.
-async function runOne(
-  env: SweepEnv,
-  id: string,
-  name: string,
-): Promise<Parameters<typeof runStatement>[2]> {
+async function runOne(env: SweepEnv, doc: SplitDocument, now: number): Promise<SplitRun> {
+  const { id, name } = doc;
   try {
-    const run = await documentRoom(env, id).sheetMigrationRun(name);
+    const asked = await documentRoom(env, id).sheetMigrationRun(name);
+    const run = asked.outcome === 'split' ? await runSheetSplit(env, doc, asked.seed, now) : asked;
     if (run.outcome === 'migrated') {
       const { tabs, sheets, cells } = run.counts;
       console.info(
@@ -75,19 +75,30 @@ async function runOne(
 export async function sweepSheetMigrationRun(env: SweepEnv, now: number): Promise<SheetRunSweep> {
   if (env.SHEETS_MIGRATION !== SHEETS_MIGRATION_RUN) return { found: 0, migrated: 0, failed: 0 };
   const due = await env.DB.prepare(
-    `SELECT d.id, d.name FROM documents d LEFT JOIN sheet_migration_runs r ON r.document_id = d.id
+    `SELECT d.id, d.name, d.owner_id, d.team_id, d.folder_id FROM documents d LEFT JOIN sheet_migration_runs r ON r.document_id = d.id
       WHERE r.document_id IS NULL OR (r.outcome = 'failed' AND r.ran_at < ?1)
       ORDER BY r.document_id IS NOT NULL, d.created_at
       LIMIT ?2`,
   )
     .bind(now - SHEET_RUN_RETRY_MS, SHEET_RUN_BATCH)
-    .all<{ id: string; name: string }>();
+    .all<{
+      id: string;
+      name: string;
+      owner_id: string;
+      team_id: string | null;
+      folder_id: string | null;
+    }>();
   const docs = due.results ?? [];
   if (docs.length === 0) return { found: 0, migrated: 0, failed: 0 };
   const result = { found: docs.length, migrated: 0, failed: 0 };
   // One at a time: each run writes a whole document, and each outcome lands before the next is asked.
-  for (const { id, name } of docs) {
-    const run = await runOne(env, id, name);
+  for (const row of docs) {
+    const id = row.id;
+    const run = await runOne(
+      env,
+      { id, name: row.name, ownerId: row.owner_id, teamId: row.team_id, folderId: row.folder_id },
+      now,
+    );
     if (run.outcome === 'migrated') {
       result.migrated++;
       for (const tabId of run.tabsRemoved) {
