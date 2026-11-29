@@ -24,6 +24,11 @@ export {
   type PlanTemplateKind,
 } from './template-builders-plan';
 export { isSpreadsheetPlanTemplate, planTemplateTabCount } from './plan-template-catalogue';
+export {
+  SPREADSHEET_TEMPLATE_KINDS,
+  isSpreadsheetTemplateKind,
+  type SpreadsheetTemplateKind,
+} from './spreadsheet-template-kinds';
 export * from './page-layouts';
 export * from './slide-layouts';
 export * from './logo-layouts';

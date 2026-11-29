@@ -1,0 +1,56 @@
+import type { Page } from '@playwright/test';
+import { expect, expectNoPageErrors, test, untilHydrated } from '../fixtures';
+import { NEW_EDITOR } from '../new-document-open';
+
+// The spreadsheet templates (docs/specs/029-sheets/templates.md): New Document's Spreadsheet pane lists them under
+// Money, Work, and People and Life, and a card makes a spreadsheet of one sheet filled from its sheet template, its
+// chart a chart of the sheet; `/new?template=` makes one too.
+
+test.use({ colorScheme: 'dark' });
+
+const READY = '[data-spreadsheet-surface="ready"]';
+const sheets = (page: Page) => page.getByRole('tablist', { name: 'Sheets' });
+
+async function expectBudget(page: Page): Promise<void> {
+  await expect(page.locator(READY)).toBeVisible({ timeout: 30_000 });
+  await expect(sheets(page).getByRole('tab')).toHaveText(['Budget']);
+  await expect(page.getByRole('gridcell', { name: 'B5 Rent' })).toHaveCount(1);
+  await expect(page.locator('[data-sheet-chart]')).toHaveCount(1);
+}
+
+test('Spreadsheet’s pane lists the templates, and a card makes its spreadsheet', async ({
+  page,
+  pageErrors,
+}) => {
+  test.setTimeout(120_000);
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto('/explorer/home');
+  const more = page.getByRole('button', { name: 'More new document choices' });
+  await untilHydrated(more);
+  await more.click();
+  await page.getByRole('menuitem', { name: 'Spreadsheet, blank' }).hover();
+  const pane = page.getByRole('group', { name: 'Spreadsheet templates' });
+  await expect(pane.getByRole('heading')).toHaveText(['Money', 'Work', 'People and Life']);
+  await expect(pane.getByRole('menuitem')).toHaveCount(12);
+  await page.screenshot({
+    path: test.info().outputPath('spreadsheet-templates-pane.png'),
+    animations: 'disabled',
+  });
+  await pane.getByRole('menuitem', { name: 'Budget Planner' }).click();
+  await expect(page).toHaveURL(NEW_EDITOR);
+  await expectBudget(page);
+  await page.screenshot({
+    path: test.info().outputPath('spreadsheet-template-budget.png'),
+    animations: 'disabled',
+  });
+  expectNoPageErrors(pageErrors);
+});
+
+test('/new?template= makes a spreadsheet template', async ({ page, pageErrors }) => {
+  test.setTimeout(120_000);
+  await page.goto('/new?template=budget-planner');
+  await page.waitForURL(/\/document\//);
+  await expectBudget(page);
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Untitled Budget Planner');
+  expectNoPageErrors(pageErrors);
+});

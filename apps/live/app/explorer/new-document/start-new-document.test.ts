@@ -259,6 +259,27 @@ describe('startNewDocument, a document kind', () => {
     );
   });
 
+  // docs/specs/029-sheets/templates.md "Where they show": a card of Spreadsheet's pane makes its template.
+  it('opens a spreadsheet template in place, its sheet filled from the template', async () => {
+    startNewDocument(request({ blank: 'spreadsheet', choice: 'template', template: 'invoice' }));
+    await opened();
+    expect(pendingDocument(openedId())!.tabs.map((t) => [t.kind, t.name])).toEqual([
+      ['sheet', 'Invoice'],
+    ]);
+    await vi.waitFor(() =>
+      expect(mocks.write).toHaveBeenCalledWith(
+        expect.objectContaining({
+          name: 'Untitled Invoice',
+          templateKind: 'invoice',
+          content: expect.objectContaining({
+            workbook: expect.anything(),
+            sheets: [expect.objectContaining({ title: 'Invoice', cells: expect.any(Array) })],
+          }),
+        }),
+      ),
+    );
+  });
+
   it('hands a PDF document to its own start, blank or from a file, with the place', () => {
     startNewDocument(request({ blank: 'pdf-document', place: { folderId: 'f1' } }));
     expect(mocks.startNewPdf).toHaveBeenCalledWith(
@@ -307,6 +328,12 @@ describe('newDocumentHref', () => {
     expect(newDocumentHref(request({ place: { folderId: 'f1' } }))).toBe(
       '/new?template=blank&folder=f1',
     );
+  });
+
+  it('names a spreadsheet template, not its kind', () => {
+    expect(
+      newDocumentHref(request({ blank: 'spreadsheet', choice: 'template', template: 'invoice' })),
+    ).toBe('/new?template=invoice');
   });
 
   it('names a document kind', () => {

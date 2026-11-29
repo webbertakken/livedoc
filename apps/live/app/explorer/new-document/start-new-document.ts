@@ -63,10 +63,16 @@ export type NewDocumentRequest = {
   say?: (message: string) => void;
 };
 
+// The document kind a request makes as a kind: a kind's blank, never a template card in its pane (a spreadsheet
+// template is made from its template, docs/specs/029-sheets/templates.md "Where they show").
+function kindOf(request: Pick<NewDocumentRequest, 'blank' | 'choice'>): NewDocumentKind | null {
+  return request.choice === 'template' ? null : (newDocumentBlankOf(request.blank)?.kind ?? null);
+}
+
 // The /new address for the same request: the way when the document cannot open here, and a workspace frame's own.
 export function newDocumentHref(request: NewDocumentRequest): string {
   const params = new URLSearchParams();
-  const kind = newDocumentBlankOf(request.blank)?.kind;
+  const kind = kindOf(request);
   if (request.textTemplate) params.set('template', request.textTemplate);
   else if (kind) params.set('kind', kind);
   else params.set('template', request.template);
@@ -270,7 +276,7 @@ function takeStandby(
     !taken ||
     taken.choice !== request.choice ||
     taken.template !== request.template ||
-    (taken.kind ?? null) !== (newDocumentBlankOf(request.blank)?.kind ?? null) ||
+    (taken.kind ?? null) !== kindOf(request) ||
     taken.ownerId !== creator.ownerId ||
     taken.location !== location
   )
@@ -290,7 +296,7 @@ async function openNewDocument(
   const location = newDocumentLocationFor(place, creator);
   const fromStandby = takeStandby(request, creator, location);
   debugLog(`[new-document] standby=${fromStandby ? 'used' : 'none'}`);
-  const kind = newDocumentBlankOf(request.blank)?.kind ?? null;
+  const kind = kindOf(request);
   const doc = fromStandby ?? (await prepareDocument(template, choice, creator, location, kind));
   const { ids, name, content } = doc;
   const { documentId, tabId } = ids;

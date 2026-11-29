@@ -18,6 +18,9 @@ import type { TextDocumentTemplateId } from '@livedoc/text-documents/templates/g
 
 export const spotAttr = (row: number, col: number) => `pane:${row}:${col}`;
 
+/** A document kind with no templates of the catalogue's to list (Spreadsheet's are its templates). */
+const isBareKind = (blank: NewDocumentBlank): boolean => !!blank.kind && !blank.templates;
+
 /** The cards a document kind's pane holds: PDF document's Blank PDF and Open a PDF file, none for the others. */
 export const kindPaneCards = (blank: NewDocumentBlank): number =>
   blank.kind === 'pdf-document' ? 2 : 0;
@@ -29,7 +32,7 @@ export const paneCountsFor = (
 ): readonly number[] =>
   blank.kind === 'text-document'
     ? TEXT_TEMPLATE_PANE_COUNTS
-    : blank.kind
+    : isBareKind(blank)
       ? [kindPaneCards(blank)]
       : groups.map((g) => g.kinds.length);
 
@@ -50,7 +53,7 @@ export function NewDocumentPane({
 }) {
   if (blank.kind === 'text-document')
     return <TextTemplatePane spotAttr={spotAttr} onChoose={onChooseTextTemplate} />;
-  if (blank.kind) return <KindPane blank={blank} onChoose={onChooseKind} />;
+  if (isBareKind(blank)) return <KindPane blank={blank} onChoose={onChooseKind} />;
   const spots = paneSpots(groups.map((g) => g.kinds.length));
   return (
     <div className="relative h-full min-w-0">

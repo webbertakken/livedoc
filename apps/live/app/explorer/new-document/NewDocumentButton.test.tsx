@@ -152,12 +152,29 @@ describe('NewDocumentButton', () => {
     );
   });
 
-  it('says what a kind makes, and offers Blank PDF and Open a PDF file for PDF document', async () => {
+  // docs/specs/029-sheets/templates.md "Where they show".
+  it('lists the spreadsheet templates in Spreadsheet’s pane, each made from its card', async () => {
     act(() => writeLastBlank('spreadsheet'));
-    const { unmount } = render(<NewDocumentButton place={{}} />);
+    render(<NewDocumentButton place={{ folderId: 'f1' }} />);
     await openMenu();
-    expect(screen.getByText(/An empty spreadsheet/)).toBeTruthy();
-    unmount();
+    const pane = screen.getByRole('group', { name: 'Spreadsheet templates' });
+    expect(
+      within(pane)
+        .getAllByRole('heading')
+        .map((h) => h.textContent),
+    ).toEqual(['Money', 'Work', 'People and Life']);
+    fireEvent.click(within(pane).getByRole('menuitem', { name: 'Budget Planner' }));
+    expect(started).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        choice: 'template',
+        blank: 'spreadsheet',
+        template: 'budget-planner',
+        place: { folderId: 'f1' },
+      }),
+    );
+  });
+
+  it('offers Blank PDF and Open a PDF file for PDF document', async () => {
     act(() => writeLastBlank('pdf-document'));
     render(<NewDocumentButton place={{ folderId: 'f1' }} />);
     await openMenu();

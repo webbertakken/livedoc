@@ -1,6 +1,8 @@
 # Spreadsheet templates
 
-**Status: specified.** Nothing is built.
+**Status: partly built.** New Document's Spreadsheet pane and `/new?template=` make the twelve Plan spreadsheet
+templates as spreadsheets. Still to come: the editor's template picker and agents making them as spreadsheets, the
+three companion sheets, and Threat Register, Driver Model and Value Stream as templates of their own.
 
 The finished spreadsheets a person starts from, as Google Sheets' template gallery offers.
 
@@ -15,3 +17,55 @@ The finished spreadsheets a person starts from, as Google Sheets' template galle
 - The diagram templates' **companion sheets** (Threat model, Metric tree, Value stream map) become a spreadsheet of their own
   made with the diagram's document and linked from it, so the drawing and the sheet still agree when made.
 - Telemetry: `Spreadsheet · Created · Template` with the template's name without spaces.
+
+## The templates
+
+The twelve Plan spreadsheet templates ([Spreadsheet templates](../026-plan/plan-templates.md#spreadsheet-templates))
+keep their ids, names and previews; what they make is a spreadsheet rather than a Plan tab holding a Sheet.
+
+| Template        | Id                | Sheet template  | Group           |
+| --------------- | ----------------- | --------------- | --------------- |
+| Budget Planner  | `budget-planner`  | Budget          | Money           |
+| Invoice         | `invoice`         | Invoice         | Money           |
+| Expense Report  | `expense-report`  | Expense Report  | Money           |
+| Loan Calculator | `loan-calculator` | Loan Calculator | Money           |
+| Task Tracker    | `task-tracker`    | Tracker         | Work            |
+| Timesheet       | `timesheet`       | Timesheet       | Work            |
+| Sales Pipeline  | `sales-pipeline`  | Sales Pipeline  | Work            |
+| Inventory       | `inventory`       | Inventory       | Work            |
+| Contact List    | `contact-list`    | Contacts        | People and Life |
+| Guest List      | `guest-list`      | Guest List      | People and Life |
+| Grade Book      | `grade-book`      | Grade Book      | People and Life |
+| Habit Tracker   | `habit-tracker`   | Habit Tracker   | People and Life |
+
+- A template's group is its sheet template's; within a group they keep the sheet templates' order.
+- Blank Spreadsheet (`blank-spreadsheet`) is the pane's row, not a card: the row makes a blank spreadsheet.
+
+## What one makes
+
+- **A spreadsheet of one sheet tab**, the sheet named as its sheet template ("Budget") and filled from it: its example
+  data, formulas and look (Banded, the header frozen), in the light look, as a spreadsheet's paper is light; its chart
+  is a chart object of that sheet, where the template places it. No card types and no example cards.
+- **Its name** is the template's untitled name, "Untitled Budget Planner", as every template made by New Document is
+  named ([The document's name](../007-editor/templates-by-mode.md#the-documents-name)) (D520).
+- **Its place** is where a blank spreadsheet goes: the place asked for, else the person's default folder for a
+  spreadsheet ([Default folders](../013-workspace/default-folders.md)); This Browser holds one as it holds a blank.
+- **Telemetry**: `Spreadsheet · Created · Template`, beside the `Template · Used · BudgetPlanner` every template
+  counts (the id in title case, which is the name without spaces), `Document · Created` and `Theme · Changed`.
+
+## Where they show
+
+- **New Document's Spreadsheet pane** lists the twelve under the headings Money, Work, and People and Life, each a
+  card of its preview and its name; a card makes its template through `/new?template=<id>` with the Explorer's place
+  ([New Document menu](../013-workspace/new-document-menu.md#the-blanks)) (D521).
+- **`/new?template=<id>`** with one of their ids makes it, as `?kind=spreadsheet` makes a blank.
+- The editor's template picker (Start Planning's Plan section) still makes them as a Plan tab until its slice lands.
+
+## Defaults
+
+- **D520** A template's spreadsheet is named as every New Document template is ("Untitled Budget Planner"), not after
+  its sheet: one rule names every new document, and the name still reads as a default, so a later rename is the
+  person's own.
+- **D521** The pane groups the templates by their sheet templates' groups rather than listing them as one family, as
+  Google Sheets' gallery sections do and as Setup Sheet already shows them; the order within a group is the sheet
+  templates' order, so the two never disagree.

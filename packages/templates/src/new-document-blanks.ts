@@ -20,10 +20,12 @@ export type NewDocumentBlankId = (typeof NEW_DOCUMENT_BLANK_IDS)[number];
 
 /**
  * Where a blank's templates come from: a template start's groups (all of them, or one), or one Plan family
- * (Board and Form templates are Plan templates, listed by their family).
+ * (Board and Form templates are Plan templates, listed by their family; so are the spreadsheet templates, each of
+ * which New Document makes as a spreadsheet: docs/specs/029-sheets/templates.md).
  */
 export type NewDocumentTemplateSource =
-  { start: Exclude<TabOpening, 'plan'>; group?: string } | { plan: 'boards' | 'forms' };
+  | { start: Exclude<TabOpening, 'plan'>; group?: string }
+  | { plan: 'boards' | 'forms' | 'spreadsheets' };
 
 /** The document kinds New Document makes, each a document of its own kind rather than a template. */
 export const NEW_DOCUMENT_KINDS = ['text-document', 'spreadsheet', 'pdf-document'] as const;
@@ -38,7 +40,7 @@ export type NewDocumentBlank = {
   name: string;
   /** What the blank makes: its blank template; a kind's reads 'blank' and is never made. */
   blank: TemplateKind;
-  /** Where the pane's templates come from; none for a kind, whose gallery is still to come. */
+  /** Where the pane's templates come from; none for a kind whose gallery has none here. */
   templates: NewDocumentTemplateSource | null;
   /** The document kind it makes, for a kind's blank. */
   kind?: NewDocumentKind;
@@ -77,7 +79,7 @@ export const NEW_DOCUMENT_BLANKS: readonly NewDocumentBlank[] = [
     id: 'spreadsheet',
     name: 'Spreadsheet',
     blank: 'blank',
-    templates: null,
+    templates: { plan: 'spreadsheets' },
     kind: 'spreadsheet',
     pitch: 'An empty spreadsheet of one sheet, with formulas, charts and filters.',
   },
