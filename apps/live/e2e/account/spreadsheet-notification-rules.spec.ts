@@ -24,7 +24,9 @@ test('a spreadsheet’s notification rules are chosen and kept', async ({
   await expect(page.locator(READY)).toBeVisible({ timeout: 30_000 });
 
   // None to start, and the account's address.
-  await (await officeMenuItem(page, ['Tools', 'Notification Settings', 'Notification Rules'])).click();
+  await (
+    await officeMenuItem(page, ['Tools', 'Notification Settings', 'Notification Rules'])
+  ).click();
   const dialog = page.getByRole('dialog', { name: 'Set Notification Rules' });
   const changes = dialog.getByRole('group', { name: 'When Any Changes Are Made' });
   const form = dialog.getByRole('group', { name: 'When a User Submits a Form' });
@@ -42,7 +44,9 @@ test('a spreadsheet’s notification rules are chosen and kept', async ({
   // Kept: a reload reads the rules back.
   await page.reload();
   await expect(page.locator(READY)).toBeVisible({ timeout: 30_000 });
-  await (await officeMenuItem(page, ['Tools', 'Notification Settings', 'Notification Rules'])).click();
+  await (
+    await officeMenuItem(page, ['Tools', 'Notification Settings', 'Notification Rules'])
+  ).click();
   await expect(changes.getByRole('radio', { name: 'Email Right Away' })).toBeChecked();
   await expect(form.getByRole('radio', { name: 'Email Daily Digest' })).toBeChecked();
 
@@ -50,7 +54,9 @@ test('a spreadsheet’s notification rules are chosen and kept', async ({
   await changes.getByRole('radio', { name: 'Never' }).check();
   await dialog.getByRole('button', { name: 'Cancel' }).click();
   await expect(dialog).toHaveCount(0);
-  await (await officeMenuItem(page, ['Tools', 'Notification Settings', 'Notification Rules'])).click();
+  await (
+    await officeMenuItem(page, ['Tools', 'Notification Settings', 'Notification Rules'])
+  ).click();
   await expect(changes.getByRole('radio', { name: 'Email Right Away' })).toBeChecked();
   await dialog.getByRole('button', { name: 'Cancel' }).click();
 
