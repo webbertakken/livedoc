@@ -3,7 +3,7 @@
 
 import type { MirrorLevel } from './link-file';
 import type { SyncAction, TabMove } from './sync-plan';
-import { plural } from '@livedoc/document';
+import { FILE_TAB_MAX_BYTES, plural } from '@livedoc/document';
 import { oneLine } from '../output/one-line';
 
 export type LineContext = {
@@ -12,6 +12,8 @@ export type LineContext = {
   level: MirrorLevel;
   relocate: boolean;
   linkHost: string;
+  // A dry run says what a pass would adopt.
+  dryRun: boolean;
 };
 
 export type Totals = {
@@ -121,6 +123,10 @@ export function actionLine(action: SyncAction, lc: LineContext): string | null {
     case 'native-rebuild':
     case 'native-none':
       return null;
+    case 'adopt':
+      return adoptLine(action, lc);
+    case 'not-adopted':
+      return notAdoptedLine(action, lc);
     case 'native-remove': {
       const why =
         action.reason === 'lowered'
@@ -150,6 +156,44 @@ export function actionLine(action: SyncAction, lc: LineContext): string | null {
         ? `! ${quoted(action.name)}: not written while ${p} holds git conflict markers. Keep one side: git checkout --ours ${p} (or --theirs), then livedoc sync`
         : `! ${quoted(action.name)}: not written while ${p} is invalid (${action.message}); fix or delete it, then livedoc sync`;
     }
+  }
+}
+
+// A file adopted, or one that is not (native-files.md "Adopting files"), final copy.
+function adoptLine(action: Extract<SyncAction, { kind: 'adopt' }>, lc: LineContext): string {
+  const moved = action.to === action.path ? '' : ` → ${lc.pathOf(action.to)}`;
+  const noun = action.adapter.replace(/-/g, ' ');
+  return `+ ${lc.pathOf(action.path)}${moved}  ${quoted(action.name)} · ${lc.dryRun ? 'would be adopted' : 'adopted'} as a ${noun}`;
+}
+
+function notAdoptedLine(
+  action: Extract<SyncAction, { kind: 'not-adopted' }>,
+  lc: LineContext,
+): string {
+  const p = action.path === null ? '' : lc.pathOf(action.path);
+  switch (action.why) {
+    case 'link':
+      return `? ${p}: a symbolic link, never followed; not adopted`;
+    case 'size':
+      return `? ${p}: over ${FILE_TAB_MAX_BYTES / 1_000_000} MB; not adopted`;
+    case 'lfs':
+      return `? ${p}: a Git LFS pointer; not adopted`;
+    case 'folder':
+      return `? ${p}/: can’t be a folder: ${action.detail}; nothing in it is adopted`;
+    case 'name':
+      return `? ${p}: can’t be a document name: ${action.detail}; not adopted`;
+    case 'collides':
+      return `? ${p}: not adopted, ${lc.pathOf(action.detail!)} already holds a document of that name; rename one`;
+    case 'refused':
+      return `? ${p}: not adopted: ${action.detail}`;
+    case 'failed':
+      return `! ${p}: not adopted: ${action.detail}; files kept`;
+    case 'changed':
+      return `? ${p}: changed while the sync read it; not adopted, judged again at the next sync`;
+    case 'pending':
+      return `? ${plural(action.count, 'file')} not adopted: pages, PDFs and file documents are not adopted by this version`;
+    case 'uncovered':
+      return `? ${plural(action.count, 'file')} not adopted: the link covers no folder this account can read`;
   }
 }
 

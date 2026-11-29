@@ -5,6 +5,7 @@
 // hash").
 
 import { posix } from 'node:path';
+import { openTextDocument, TEXT_DOCUMENT_FILE_BYTES_MAX } from '@livedoc/agent-verbs';
 import { ApiError } from '@livedoc/api-client';
 import { revOfEtag } from '@livedoc/api-schema';
 import { textDocumentFormatOf } from '@livedoc/document';
@@ -13,6 +14,13 @@ import type { NativeAdapter, NativeTabRef } from './native-adapter';
 
 const ODF_EXTENSION = { flat: '.fodt', package: '.odt' } as const;
 const OOXML_EXTENSION = '.docx';
+
+// What a file must start with, or hold, to be read as one: a zip package, or ODF's flat XML.
+const ZIP_SIGNATURE = [0x50, 0x4b, 0x03, 0x04];
+const FLAT_ODF_ROOT = '<office:document';
+
+const isZip = (bytes: Uint8Array) => ZIP_SIGNATURE.every((b, i) => bytes[i] === b);
+const isFlatOdf = (bytes: Uint8Array) => new TextDecoder().decode(bytes).includes(FLAT_ODF_ROOT);
 
 const odfExtension = (link: LinkFile) => ODF_EXTENSION[link.textDocuments.form];
 
@@ -51,5 +59,23 @@ export const TEXT_DOCUMENT_ADAPTER: NativeAdapter = {
       throw new ApiError(502, JSON.stringify({ error: 'native_no_revision' }));
     }
     return { bytes: new Uint8Array(await res.arrayBuffer()), rev };
+  },
+
+  adopts: ({ path, bytes }) => {
+    if (bytes === null || bytes.length > TEXT_DOCUMENT_FILE_BYTES_MAX) return false;
+    const extension = posix.extname(path).toLowerCase();
+    if (extension === ODF_EXTENSION.flat) return isFlatOdf(bytes);
+    return (extension === ODF_EXTENSION.package || extension === OOXML_EXTENSION) && isZip(bytes);
+  },
+
+  adopt: async (ctx, { fileName, name, bytes, placement }) => {
+    const opened = await openTextDocument(
+      ctx.api,
+      { fileName, name, bytes, placement, newId: ctx.newId },
+      'cli',
+    );
+    return opened.ok
+      ? { ok: true, documentId: opened.documentId, tabId: opened.tabId }
+      : { ok: false, message: opened.message };
   },
 };

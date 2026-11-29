@@ -44,6 +44,8 @@ describe('readCoverage', () => {
     const logs: string[] = [];
     const coverage = await setup('folder = "games"', logs).run();
     expect(coverage.folder).toEqual({ id: 'games', found: true });
+    expect(coverage.tree?.teamId).toBeNull();
+    expect(coverage.tree?.folders.map((f) => f.id)).toEqual(['games', 'screens', 'other']);
     expect(coverage.documents).toEqual([
       {
         id: 'd-home',
@@ -74,6 +76,8 @@ describe('readCoverage', () => {
       ['d-shared', [], 'Shared with me', 'Shared with me'],
     ]);
     expect(coverage.documents[2]!.name).toBeNull();
+    expect(coverage.tree?.teamId).toBe('team-1');
+    expect(coverage.tree?.folders.map((f) => f.id)).toEqual(['arch', 'arch-sub']);
     expect(isCovered(coverage, 'd-root')).toBe(true);
     expect(isCovered(coverage, 'd-other')).toBe(false);
   });
@@ -83,6 +87,7 @@ describe('readCoverage', () => {
     const { io, run } = setup('folder = "missing"\ndocuments = ["d-root"]', logs);
     const coverage = await run();
     expect(coverage.folder).toEqual({ id: 'missing', found: false });
+    expect(coverage.tree).toBeNull();
     expect(io.err()).toBe('folder missing is not readable by this account\n');
     expect(logs).toEqual(['coverage 1 covered folder unreadable']);
     expect(isCovered(coverage, 'd-root')).toBe(true);
@@ -93,6 +98,7 @@ describe('readCoverage', () => {
     const logs: string[] = [];
     const coverage = await setup('documents = ["d-top"]', logs).run();
     expect(coverage.folder).toBeNull();
+    expect(coverage.tree).toBeNull();
     expect(coverage.documents.map((d) => d.id)).toEqual(['d-top']);
     expect(logs).toEqual(['coverage 1 covered folder -']);
   });

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { actionLine, totalsLine, type LineContext } from './sync-lines';
+import type { NotAdoptedWhy } from './sync-plan';
 
 // What a pass prints (docs/specs/027-repositories/repository-link.md): final copy, paths
 // relative to the working directory.
@@ -9,6 +10,7 @@ const lc = (over: Partial<LineContext> = {}): LineContext => ({
   level: 'files',
   relocate: false,
   linkHost: 'https://docs.nu',
+  dryRun: false,
   ...over,
 });
 const doc = { documentId: 'd1', name: 'Home screen' };
@@ -164,6 +166,60 @@ describe('a held document', () => {
     );
     expect(actionLine({ ...held, broken: 'invalid', message: 'not JSON' }, lc())).toBe(
       `! "Home screen": not written while ${p} is invalid (not JSON); fix or delete it, then livedoc sync`,
+    );
+  });
+
+  it('says what a pass adopts, and why it adopts something not (native-files.md "Adopting files")', () => {
+    const adopt = {
+      kind: 'adopt' as const,
+      documentId: null,
+      path: 'specs/Plan.odt',
+      to: 'specs/Plan.fodt',
+      name: 'Plan',
+      adapter: 'text-document',
+      placement: { teamId: null, folderId: 'f' },
+      create: [],
+      hash: 'sha256:x',
+    };
+    expect(actionLine(adopt, lc())).toBe(
+      '+ docs/diagrams/specs/Plan.odt → docs/diagrams/specs/Plan.fodt  "Plan" · adopted as a text document',
+    );
+    expect(actionLine({ ...adopt, to: adopt.path }, lc({ dryRun: true }))).toBe(
+      '+ docs/diagrams/specs/Plan.odt  "Plan" · would be adopted as a text document',
+    );
+    const not = (
+      why: NotAdoptedWhy,
+      detail: string | null = null,
+      path: string | null = 'a.odt',
+      count = 1,
+    ) => actionLine({ kind: 'not-adopted', documentId: null, path, why, detail, count }, lc());
+    const p = 'docs/diagrams/a.odt';
+    expect(not('link')).toBe(`? ${p}: a symbolic link, never followed; not adopted`);
+    expect(not('size')).toBe(`? ${p}: over 100 MB; not adopted`);
+    expect(not('lfs')).toBe(`? ${p}: a Git LFS pointer; not adopted`);
+    expect(not('folder', 'remove :', 'Bad:dir')).toBe(
+      '? docs/diagrams/Bad:dir/: can’t be a folder: remove :; nothing in it is adopted',
+    );
+    expect(not('name', 'remove the trailing dot')).toBe(
+      `? ${p}: can’t be a document name: remove the trailing dot; not adopted`,
+    );
+    expect(not('collides', 'a.fodt')).toBe(
+      `? ${p}: not adopted, docs/diagrams/a.fodt already holds a document of that name; rename one`,
+    );
+    expect(not('refused', 'This file is protected by a password.')).toBe(
+      `? ${p}: not adopted: This file is protected by a password.`,
+    );
+    expect(not('failed', 'the api is down')).toBe(
+      `! ${p}: not adopted: the api is down; files kept`,
+    );
+    expect(not('changed')).toBe(
+      `? ${p}: changed while the sync read it; not adopted, judged again at the next sync`,
+    );
+    expect(not('pending', null, null, 3)).toBe(
+      '? 3 files not adopted: pages, PDFs and file documents are not adopted by this version',
+    );
+    expect(not('uncovered', null, null, 1)).toBe(
+      '? 1 file not adopted: the link covers no folder this account can read',
     );
   });
 });

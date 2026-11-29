@@ -27,6 +27,7 @@ describe('parseLinkFile', () => {
       '[mirror]',
       'level = "files"',
       'dir = "./docs\\\\diagrams/"',
+      'ignore = ["drafts/**", "*.tmp"]',
       '[hooks]',
       'block = true',
       '[text-documents]',
@@ -40,7 +41,7 @@ describe('parseLinkFile', () => {
       root: '/repo',
       host: 'https://www.example.org',
       covers: { folder: 'fld_8k2m4q', documents: ['doc_3h9x2a', 'doc_7'] },
-      mirror: { level: 'files', dir: 'docs/diagrams' },
+      mirror: { level: 'files', dir: 'docs/diagrams', ignore: ['drafts/**', '*.tmp'] },
       hooks: { block: true },
       textDocuments: { form: 'package' },
       sources: [{ path: 'docs/arch.excalidraw', anything: 1 }],
@@ -53,7 +54,7 @@ describe('parseLinkFile', () => {
       root: '/repo',
       host: null,
       covers: { folder: null, documents: ['d1'] },
-      mirror: { level: 'index', dir: 'diagrams' },
+      mirror: { level: 'index', dir: 'diagrams', ignore: [] },
       hooks: { block: false },
       textDocuments: { form: 'flat' },
       sources: [],
@@ -61,6 +62,7 @@ describe('parseLinkFile', () => {
     expect(parseLinkFile('[covers]\nfolder = "f"\n[mirror]\ndir = "."\n', PATH).mirror).toEqual({
       level: 'index',
       dir: '.',
+      ignore: [],
     });
   });
 
@@ -90,7 +92,7 @@ describe('parseLinkFile', () => {
       exit: 2,
       code: 'unknown_key',
       message: `${PATH}: unknown key "mirror.where"`,
-      hint: 'the keys of [mirror]: level, dir',
+      hint: 'the keys of [mirror]: level, dir, ignore',
     });
     expect(failureOf('[covers]\nfolder = "f"\n[hooks]\nblok = true\n')).toMatchObject({
       message: `${PATH}: unknown key "hooks.blok"`,
@@ -119,6 +121,11 @@ describe('parseLinkFile', () => {
     wrong('mirror = 1\n[covers]\nfolder = "f"\n', 'mirror must be a table');
     wrong('[covers]\nfolder = "f"\n[mirror]\nlevel = 1\n', 'mirror.level must be a string');
     wrong('[covers]\nfolder = "f"\n[mirror]\ndir = true\n', 'mirror.dir must be a string');
+    for (const ignore of ['"*.tmp"', '[""]', '[1]'])
+      wrong(
+        `[covers]\nfolder = "f"\n[mirror]\nignore = ${ignore}\n`,
+        'mirror.ignore must be an array of globs',
+      );
     wrong('hooks = 1\n[covers]\nfolder = "f"\n', 'hooks must be a table');
     wrong('[covers]\nfolder = "f"\n[hooks]\nblock = "no"\n', 'hooks.block must be a boolean');
     wrong('text-documents = 1\n[covers]\nfolder = "f"\n', 'text-documents must be a table');

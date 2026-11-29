@@ -27,6 +27,20 @@ export type RefuseReason =
   // `--relocate` found a file it did not write at the target (E16a).
   | 'occupied';
 
+// Why a `local-new` file is not adopted (native-files.md "Adopting files").
+export type NotAdoptedWhy =
+  | 'link'
+  | 'size'
+  | 'lfs'
+  | 'folder'
+  | 'name'
+  | 'collides'
+  | 'refused'
+  | 'failed'
+  | 'changed'
+  | 'pending'
+  | 'uncovered';
+
 // A tab as a write line names it: its revision before (null: new) and now.
 export type TabMove = { id: string; name: string; from: number | null; to: number };
 
@@ -90,6 +104,29 @@ export type SyncAction =
       detail: string | null;
       // A native file, whose change is kept until folding back is built (native-files.md "Sync states").
       native?: true;
+    }
+  // A `local-new` file to adopt (native-files.md "Adopting files"): its document made in `placement` below the folders
+  // `create` names, then its file written at `to` as the document downloads.
+  | {
+      kind: 'adopt';
+      documentId: null;
+      path: string;
+      to: string;
+      name: string;
+      adapter: string;
+      placement: { teamId: string | null; folderId: string };
+      create: string[];
+      hash: string;
+    }
+  // A file not adopted: each with its path, or `count` of them in one line (`pending`, `uncovered`).
+  | {
+      kind: 'not-adopted';
+      documentId: null;
+      path: string | null;
+      why: NotAdoptedWhy;
+      // The fix of a name or folder, the path that holds a colliding one, the api's words, the failure.
+      detail: string | null;
+      count: number;
     }
   // An unreadable document with no file has no path.
   | {

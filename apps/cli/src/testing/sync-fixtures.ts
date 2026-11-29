@@ -91,5 +91,5 @@ export function coverageOf(
     library: 'personal',
     savedAt: 0,
   }));
-  return { folder, documents, reachable: docs.map((d) => d.id) };
+  return { folder, documents, reachable: docs.map((d) => d.id), tree: null };
 }

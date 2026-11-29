@@ -11,6 +11,9 @@ import { scanMirrorDir, type ScannedFile } from './mirror-scan';
 import { readRemoteFacts, type RemoteFact } from './remote';
 import { mirrorTree } from './mirror-tree';
 import { planNative, type NativeDoc } from './native/native-plan';
+import { planAdoption } from './native/adopt-plan';
+import { surveyAdoption } from './native/adopt-survey';
+import { nativePathOf, pathKey } from './native/native-paths';
 import { surveyNative } from './native/native-survey';
 import { planSync, type Plan, type PlanInput } from './sync-plan';
 import { readSyncRecords } from './sync-records';
@@ -87,6 +90,32 @@ export async function surveyLink(input: {
     scope,
     nativeOnly: native.nativeOnly,
   });
+  // The files of the directory that are no document yet (native-files.md "Adopting files"): adopted only by a whole pass.
+  const adoptionOf = async () => {
+    const owned = [
+      ...native.docs.flatMap((d) =>
+        d.extension === null ? [] : [nativePathOf(d.folderPath, d.name, d.extension)],
+      ),
+      ...[...records.records.values()].flatMap((r) => (r.kind === 'valid' ? [r.record.path] : [])),
+    ];
+    const tree = mirrorTree(io, link);
+    const { candidates, present } = await surveyAdoption({
+      io,
+      ctx,
+      link,
+      tree,
+      mirrorPaths: scan.map((s) => s.path),
+      ownedPaths: new Set(owned),
+    });
+    return planAdoption({
+      link,
+      candidates,
+      coveredFolderId: coverage.folder?.id ?? null,
+      tree: coverage.tree,
+      claimed: new Map(owned.map((p) => [pathKey(p), p])),
+      present,
+    });
+  };
   const natives = planNative({
     level,
     docs: native.docs,
@@ -94,8 +123,9 @@ export async function surveyLink(input: {
     hashes: native.hashes,
     scope,
   });
+  const adopted = level === 'files' && scope === null ? await adoptionOf() : [];
   const plan: Plan = {
-    actions: [...mirrored.actions, ...natives.actions],
+    actions: [...mirrored.actions, ...natives.actions, ...adopted],
     states: new Map([...mirrored.states, ...natives.states]),
     names: new Map([...mirrored.names, ...native.docs.map((d) => [d.documentId, d.name] as const)]),
   };

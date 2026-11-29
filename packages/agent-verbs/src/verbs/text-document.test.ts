@@ -243,9 +243,22 @@ describe('openTextDocument', () => {
     expect(await openTextDocument(api, { fileName: '.odt', bytes, newId }, 'cli')).toMatchObject({
       name: '.odt',
     });
+    expect(bodies[2]).not.toHaveProperty('folderId');
+    expect(bodies[2]).not.toHaveProperty('teamId');
   });
 
-  it('words a named rejection and an unnamed one, and lets a server failure through', async () => {
+  it('files it where asked: a team and a folder', async () => {
+    const { api, bodies } = opening(() => Response.json({}));
+    const placement = { teamId: 'team-1', folderId: 'f-1' };
+    await openTextDocument(
+      api,
+      { fileName: 'a.fodt', bytes: new Uint8Array(), newId, placement },
+      'cli',
+    );
+    expect(bodies[0]).toMatchObject(placement);
+  });
+
+  it('words a named rejection and an unnamed one, and lets a server failure and a refused credential through', async () => {
     const named = opening(() => Response.json({ error: 'package_encrypted' }, { status: 400 }));
     expect(
       await openTextDocument(
@@ -274,6 +287,10 @@ describe('openTextDocument', () => {
     await expect(
       openTextDocument(down.api, { fileName: 'a.odt', bytes: new Uint8Array(), newId }, 'cli'),
     ).rejects.toThrow('api 503');
+    const signedOut = opening(() => Response.json({ error: 'unauthorized' }, { status: 401 }));
+    await expect(
+      openTextDocument(signedOut.api, { fileName: 'a.odt', bytes: new Uint8Array(), newId }, 'cli'),
+    ).rejects.toMatchObject({ status: 401 });
   });
 });
 

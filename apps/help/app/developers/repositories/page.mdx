@@ -62,6 +62,15 @@ form = "package"               # flat (.fodt, the default) | package (.odt)
 
 Beside each one, `.livedoc/main/<document>.json` records which revision the file holds. Commit the `.livedoc` folder with the files. Renaming the document renames its file at the next sync. Changes made to these files are kept and named by the sync, never overwritten; sending them back to LiveDoc is coming.
 
+Add a `.fodt`, `.odt` or `.docx` file under the directory and the next sync makes it a text document, in the folder its directories name (making any folder that is missing), then rewrites the file as LiveDoc saves it, with its record. Under the default form, an added `.odt` becomes its `.fodt`. Other files are left as they are and counted in one line. To keep paths out of the sync, list them in `livedoc.toml`:
+
+```toml
+[mirror]
+ignore = ["drafts/**", "*.tmp"]   # never adopted, never written
+```
+
+Dotfiles, files git ignores and symbolic links are never adopted either.
+
 ## Sync
 
 ```bash
