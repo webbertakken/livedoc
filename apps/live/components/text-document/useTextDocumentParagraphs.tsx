@@ -1,7 +1,7 @@
 'use client';
 
 // A text document's paragraph formatting on the surface (docs/specs/034-text-documents/text-and-paragraphs.md
-// "Alignment and indents", "Spacing and keep rules", "Borders and shading"): Format > Align & indent and Line &
+// "Alignment and indents", "Tab stops", "Spacing and keep rules", "Borders and shading"): Format > Align & indent and Line &
 // paragraph spacing, and the toolbar's controls for them, bound to the editor there is now, with the Indentation
 // options, Custom spacing and Borders and shading dialogs they open.
 import { useMemo, useState, type RefObject } from 'react';
@@ -21,6 +21,13 @@ import {
 } from '@/lib/text-document/text-document-paragraph-formatting';
 import { textFormattingReader } from '@/lib/text-document/useTextDocumentFormatting';
 import { TextDocumentIndentationDialog } from './TextDocumentIndentationDialog';
+import { TextDocumentTabStopsDialog } from './TextDocumentTabStopsDialog';
+import {
+  applyTabStops,
+  tabIntervalOf,
+  tabStopsOf,
+  type TabStopsReading,
+} from '@/lib/text-document/text-document-tab-stops';
 import { TextDocumentSpacingDialog } from './TextDocumentSpacingDialog';
 import { TextDocumentBordersDialog } from './TextDocumentBordersDialog';
 import { bordersOf, setBordersAndShading } from '@/lib/text-document/text-document-borders';
@@ -35,6 +42,8 @@ export function useTextDocumentParagraphs(
 ) {
   // The paragraphs' indents as the dialog opened on them; null while it is closed.
   const [indentation, setIndentation] = useState<Indents | null>(null);
+  // The paragraphs' tab stops as the Tab stops dialog opened on them; null while it is closed.
+  const [tabStops, setTabStopsDraft] = useState<TabStopsReading | null>(null);
   // The paragraphs' spacing as Custom spacing opened on them; null while it is closed.
   const [spacing, setSpacingDraft] = useState<Spacing | null>(null);
   // Borders and shading is open (it reads the paragraphs as its positions change).
@@ -52,16 +61,23 @@ export function useTextDocumentParagraphs(
         openIndentation: () => {
           if (view) setIndentation(indentsOf(view.state, readFormatting()));
         },
+        openTabStops: () => {
+          const doc = liveDoc.current;
+          if (!view || !doc) return;
+          setTabStopsDraft(tabStopsOf(view.state, readFormatting(), tabIntervalOf(doc, format)));
+          track('UI', 'Opened', 'TextDocumentTabStops');
+        },
         openSpacing: () => {
           if (view) setSpacingDraft(spacingOf(view.state, readFormatting()));
         },
         openBorders: () => setBordering(true),
         stepList,
       }),
-    [view, readFormatting, canEdit, stepList],
+    [view, liveDoc, format, readFormatting, canEdit, stepList],
   );
   const close = () => {
     setIndentation(null);
+    setTabStopsDraft(null);
     setSpacingDraft(null);
     setBordering(false);
     if (view && !view.isDestroyed) view.focus();
@@ -90,6 +106,21 @@ export function useTextDocumentParagraphs(
           if (!view.isDestroyed) {
             setSpacing(readFormatting(), next)(view.state, view.dispatch);
             track('Element', 'Changed', 'TextDocumentCustomSpacing');
+          }
+          close();
+        }}
+      />
+    ) : tabStops && view ? (
+      <TextDocumentTabStopsDialog
+        open
+        reading={tabStops}
+        unit={indentUnit()}
+        onClose={close}
+        onApply={(applied) => {
+          const doc = liveDoc.current;
+          if (!view.isDestroyed && doc) {
+            applyTabStops(view, doc, format, readFormatting(), applied);
+            track('Element', 'Changed', 'TextDocumentTabStop');
           }
           close();
         }}
