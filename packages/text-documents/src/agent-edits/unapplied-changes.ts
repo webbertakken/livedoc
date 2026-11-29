@@ -1,6 +1,8 @@
 // The changes a merge of text leaves out (docs/specs/027-repositories/native-files.md "A text document", both moved):
 // every difference of the file from its base that is not text, one item each, named by its kind and, where it has
-// one, the file's paragraph. Who saved the file and when, and its packaging, are never items. Pure.
+// one, the file's paragraph; each side read as it means (merge-normal.ts), so a file saved again in an office app,
+// unchanged, lists nothing. Who saved it and when, its packaging and what the model keeps as it came are never items.
+// Pure.
 import * as Y from 'yjs';
 import { diffSequences, editsWithin } from '../compare/compare-diff';
 import { stableKey } from '../compare/compare-tokens';
@@ -11,6 +13,7 @@ import {
   EQUATION,
   FIELD,
   FOOTNOTE,
+  KEPT_INLINE,
   PICTURE,
   SECTION_BREAK,
   TABLE,
@@ -18,16 +21,16 @@ import {
 import { tabFragment } from '../live/live-root';
 import { liveTabList } from '../live/live-tabs';
 import { paragraphElementsOf } from '../live/live-tables';
-import type { Block, Inline } from '../model/blocks';
-import type { TextDocument, TextDocumentFormat } from '../model/text-document';
+import type { TextDocumentFormat } from '../model/text-document';
+import { normalAttributes, normalKey, sideNamesOf, unsaidOf, type SideNames } from './merge-normal';
 import {
   mergeUnitsOf,
-  nodeKey,
   OBJECT_CHARACTER,
   pairParagraphs,
   sameUnit,
   type MergeUnit,
 } from './merge-side';
+import { documentChanges } from './unapplied-document';
 
 export const UNAPPLIED_KINDS = [
   'formatting',
@@ -79,19 +82,20 @@ export function kindOfElement(name: string): UnappliedKind {
 /** A character of a paragraph: what it reads as, and what it carries (its formatting, or an object's whole). */
 type Character = { readonly ch: string; readonly key: string; readonly object?: string };
 
-function charactersOf(paragraph: Y.XmlElement): Character[] {
+function charactersOf(paragraph: Y.XmlElement, names: SideNames): Character[] {
   return paragraph.toArray().flatMap((node): Character[] => {
+    if (node instanceof Y.XmlElement && node.nodeName === KEPT_INLINE) return [];
     if (!(node instanceof Y.XmlText))
       return [
         {
           ch: OBJECT_CHARACTER,
-          key: nodeKey(node),
+          key: normalKey(node, names),
           object: node instanceof Y.XmlElement ? node.nodeName : '',
         },
       ];
     return (node.toDelta() as { insert: unknown; attributes?: Record<string, unknown> }[]).flatMap(
       (op): Character[] => {
-        const key = stableKey(op.attributes ?? {});
+        const key = stableKey(normalAttributes(op.attributes ?? {}, names));
         return typeof op.insert === 'string'
           ? [...op.insert].flatMap((ch) => [...ch].map((c) => ({ ch: c, key })))
           : [{ ch: OBJECT_CHARACTER, key: stableKey(op.insert), object: '' }];
@@ -117,12 +121,16 @@ function numbersOf(fragment: Y.XmlFragment, units: readonly MergeUnit[]): Map<Me
   return numbers;
 }
 
+/** A paragraph of one side, with what that side's ids mean. */
+type Paired = { readonly element: Y.XmlElement; readonly names: SideNames };
+
 /** What a paired paragraph's file side changed besides its text. */
-function pairChanges(base: Y.XmlElement, file: Y.XmlElement): UnappliedKind[] {
+function pairChanges(base: Paired, file: Paired): UnappliedKind[] {
   const kinds: UnappliedKind[] = [];
-  if (stableKey(base.getAttributes()) !== stableKey(file.getAttributes())) kinds.push('formatting');
-  const a = charactersOf(base);
-  const b = charactersOf(file);
+  const meaning = (p: Paired) => stableKey(normalAttributes(p.element.getAttributes(), p.names));
+  if (meaning(base) !== meaning(file)) kinds.push('formatting');
+  const a = charactersOf(base.element, base.names);
+  const b = charactersOf(file.element, file.names);
   const ops = diffSequences(
     a,
     b,
@@ -151,11 +159,11 @@ function pairChanges(base: Y.XmlElement, file: Y.XmlElement): UnappliedKind[] {
 }
 
 /** What an added paragraph holds that the merge does not give it: its own text formatting, or objects. */
-function addedChanges(file: Y.XmlElement, styleBefore: unknown): UnappliedKind[] {
+function addedChanges(file: Y.XmlElement, names: SideNames, styleBefore: unknown): UnappliedKind[] {
   const kinds: UnappliedKind[] = [];
-  const { style, ...rest } = file.getAttributes() as Record<string, unknown>;
+  const { style, ...rest } = normalAttributes(file.getAttributes(), names);
   if (style !== styleBefore || Object.keys(rest).length > 0) kinds.push('formatting');
-  for (const c of charactersOf(file))
+  for (const c of charactersOf(file, names))
     if (c.object !== undefined) kinds.push(kindOfElement(c.object));
     else if (c.key !== stableKey({})) kinds.push('formatting');
   return kinds;
@@ -175,10 +183,12 @@ function pairBlocks(a: readonly MergeUnit[], b: readonly MergeUnit[]): [number, 
   return pairs;
 }
 
-function bodyChanges(base: Y.XmlFragment, file: Y.XmlFragment): UnappliedChange[] {
-  const a = mergeUnitsOf(base);
-  const b = mergeUnitsOf(file);
-  const numbers = numbersOf(file, b);
+type BodySide = { readonly fragment: Y.XmlFragment; readonly names: SideNames };
+
+function bodyChanges(base: BodySide, file: BodySide): UnappliedChange[] {
+  const a = mergeUnitsOf(base.fragment);
+  const b = mergeUnitsOf(file.fragment);
+  const numbers = numbersOf(file.fragment, b);
   const out: UnappliedChange[] = [];
   const add = (kinds: readonly UnappliedKind[], unit: MergeUnit | undefined) => {
     for (const kind of kinds) out.push(unit ? { kind, paragraph: numbers.get(unit)! } : { kind });
@@ -186,14 +196,27 @@ function bodyChanges(base: Y.XmlFragment, file: Y.XmlFragment): UnappliedChange[
   const styleBefore = (j: number): unknown => {
     for (let k = j - 1; k >= 0; k--) {
       const unit = b[k]!;
-      if (unit.kind === 'paragraph') return unit.element.getAttribute('style');
+      if (unit.kind === 'paragraph')
+        return normalAttributes(unit.element.getAttributes(), file.names).style;
     }
     return undefined;
   };
   const compare = (i: number, j: number) => {
     const [x, y] = [a[i]!, b[j]!];
-    if (x.kind === 'paragraph' && y.kind === 'paragraph') add(pairChanges(x.element, y.element), y);
-    else if (x.kind === 'block' && y.kind === 'block' && x.key !== y.key)
+    if (x.kind === 'paragraph' && y.kind === 'paragraph')
+      add(
+        pairChanges(
+          { element: x.element, names: base.names },
+          { element: y.element, names: file.names },
+        ),
+        y,
+      );
+    else if (
+      x.kind === 'block' &&
+      y.kind === 'block' &&
+      normalKey(x.element, base.names, unsaidOf(x.element, y.element)) !==
+        normalKey(y.element, file.names, unsaidOf(x.element, y.element))
+    )
       add([kindOfElement(y.name)], y);
   };
   let removed: number[] = [];
@@ -219,7 +242,7 @@ function bodyChanges(base: Y.XmlFragment, file: Y.XmlFragment): UnappliedChange[
       // A removed paragraph's words go; its objects stay, not applied.
       else
         add(
-          charactersOf(unit.element).flatMap((c) =>
+          charactersOf(unit.element, base.names).flatMap((c) =>
             c.object === undefined ? [] : [kindOfElement(c.object)],
           ),
           undefined,
@@ -229,7 +252,7 @@ function bodyChanges(base: Y.XmlFragment, file: Y.XmlFragment): UnappliedChange[
       if (!paired.has(j)) {
         const unit = b[j]!;
         if (unit.kind === 'block') add([kindOfElement(unit.name)], unit);
-        else add(addedChanges(unit.element, styleBefore(j)), unit);
+        else add(addedChanges(unit.element, file.names, styleBefore(j)), unit);
       }
     removed = [];
     added = [];
@@ -245,57 +268,20 @@ function bodyChanges(base: Y.XmlFragment, file: Y.XmlFragment): UnappliedChange[
   return out;
 }
 
-/** Every note's blocks, in reading order. */
-const notesOf = (blocks: readonly Block[]): unknown[] =>
-  blocks.flatMap((block): unknown[] =>
-    block.type === 'paragraph'
-      ? block.inlines.flatMap((i: Inline) => (i.type === 'note' ? [i.blocks] : []))
-      : block.type === 'table'
-        ? block.rows.flatMap((row) => row.cells.flatMap((cell) => notesOf(cell.blocks)))
-        : [],
-  );
-
-const commentsKey = (document: TextDocument): string =>
-  (document.comments ?? [])
-    .map((t) =>
-      stableKey({
-        resolved: t.resolved,
-        comments: t.comments.map((c) => ({ text: c.text, author: c.author.name })),
-      }),
-    )
-    .sort()
-    .join('\n');
-
-const propertiesKey = ({ metadata: m }: TextDocument): string =>
-  stableKey([m.title, m.subject, m.description, m.language]);
-
-function documentChanges(base: TextDocument, file: TextDocument): UnappliedKind[] {
-  const differs = (read: (d: TextDocument) => unknown) =>
-    stableKey(read(base)) !== stableKey(read(file));
-  const kinds: UnappliedKind[] = [];
-  if (differs((d) => [d.styles, d.defaults, d.lists])) kinds.push('formatting');
-  if (differs((d) => d.section.headers)) kinds.push('a header or footer');
-  if (differs((d) => [{ ...d.section, headers: undefined }, d.pageless])) kinds.push('page setup');
-  if (differs((d) => d.watermark)) kinds.push('a watermark');
-  if (differs((d) => notesOf(d.body))) kinds.push('a note');
-  if (commentsKey(base) !== commentsKey(file)) kinds.push('a comment');
-  if (differs((d) => d.tabs)) kinds.push('a document tab');
-  if (propertiesKey(base) !== propertiesKey(file)) kinds.push('document properties');
-  return kinds;
-}
-
 /** Each change of `file` from `base` a merge of text does not apply, without repeats. */
 export function unappliedChanges(
   base: Y.Doc,
   file: Y.Doc,
   format: TextDocumentFormat,
 ): UnappliedChange[] {
-  const fragmentOf = (doc: Y.Doc) => tabFragment(doc, liveTabList(doc)[0]!.id);
+  const [was, now] = [readLiveDocument(base, format), readLiveDocument(file, format)];
+  const sideOf = (doc: Y.Doc, document: typeof was): BodySide => ({
+    fragment: tabFragment(doc, liveTabList(doc)[0]!.id),
+    names: sideNamesOf(document),
+  });
   const items = [
-    ...bodyChanges(fragmentOf(base), fragmentOf(file)),
-    ...documentChanges(readLiveDocument(base, format), readLiveDocument(file, format)).map(
-      (kind): UnappliedChange => ({ kind }),
-    ),
+    ...bodyChanges(sideOf(base, was), sideOf(file, now)),
+    ...documentChanges(was, now).map((kind): UnappliedChange => ({ kind })),
   ];
   const seen = new Set<string>();
   return items.filter((item) => {

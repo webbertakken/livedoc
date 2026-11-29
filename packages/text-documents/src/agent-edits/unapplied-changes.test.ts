@@ -100,7 +100,7 @@ describe('unappliedChanges', () => {
       metadata: { ...BASE.metadata, title: 'Another', modified: '2030-01-01T00:00:00Z' },
       section: { ...BASE.section, setup: { ...BASE.section.setup, width: 1 } },
       watermark: { kind: 'text', text: 'DRAFT' } as unknown as TextDocument['watermark'],
-      lists: { l1: {} as never },
+      styles: BASE.styles.map((st) => ({ ...st, text: { ...st.text, size: 30 } })),
       comments: [
         {
           id: 'c1',
@@ -150,5 +150,70 @@ describe('unappliedChanges', () => {
       'a bookmark',
       'an element',
     ]);
+  });
+
+  it('lists a header or footer, a note and another tab changed, each once', () => {
+    const para = (text: string): Paragraph => ({
+      ...(BASE.body[2] as Paragraph),
+      inlines: [run(text)],
+    });
+    const withHeader = (text: string): TextDocument => ({
+      ...BASE,
+      section: { ...BASE.section, headers: { header: { default: { blocks: [para(text)] } } } },
+    });
+    expect(changes(withHeader('Draft'), withHeader('Final'))).toEqual([
+      { kind: 'a header or footer' },
+    ]);
+    const withNote = (text: string): TextDocument =>
+      withInlines([
+        run('Hello'),
+        { type: 'note', blocks: [para(text)], props: {} },
+        run(' world.'),
+      ]);
+    expect(changes(withNote('A source.'), withNote('Another source.'))).toEqual([
+      { kind: 'a note' },
+    ]);
+    const table = modelOf('| A |\n| --- |\n| 1 |').body;
+    const withTab = (text: string): TextDocument => ({
+      ...BASE,
+      tabs: {
+        first: { id: 't.0', name: 'One' },
+        more: [
+          {
+            id: 't.1',
+            name: 'Two',
+            depth: 0,
+            body: [para(text), ...table, { type: 'kept', name: 'x', xml: { xml: '<x/>', ns: {} } }],
+          },
+        ],
+      } as unknown as TextDocument['tabs'],
+    });
+    expect(changes(withTab('Words'), withTab('Other words'))).toEqual([{ kind: 'a document tab' }]);
+  });
+
+  it('reads a style by what it gives, its parents read once though they loop', () => {
+    const looping: TextDocument = {
+      ...BASE,
+      styles: BASE.styles.map((st, i) => (i === 0 ? { ...st, parent: st.id } : st)),
+    };
+    expect(changes(looping, looping)).toEqual([]);
+  });
+
+  it('reads a bullet by its kind, as an office app may draw it with another character', () => {
+    const listed = modelOf('- one\n- two');
+    const [id] = Object.keys(listed.lists);
+    const redrawn: TextDocument = {
+      ...listed,
+      lists: {
+        [id!]: {
+          levels: listed.lists[id!]!.levels.map((l) =>
+            l.kind === 'bullet' ? { ...l, bullet: '\uF0B7' } : l,
+          ),
+        },
+      },
+    };
+    expect(changes(listed, redrawn)).toEqual([]);
+    const numbered = modelOf('1. one\n2. two');
+    expect(changes(listed, numbered).map((c) => c.kind)).toEqual(['formatting', 'formatting']);
   });
 });

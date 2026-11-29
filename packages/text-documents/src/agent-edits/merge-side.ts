@@ -2,8 +2,8 @@
 // document", both moved): the first document tab's blocks in order, each paragraph by its text and every other block
 // by what it holds. Every side is read from a live state, so a file and the tab are read by one reader.
 import * as Y from 'yjs';
-import { COMPARE_SIMILAR_PARAGRAPHS, likeness, stableKey } from '../compare/compare-tokens';
-import { PARAGRAPH } from '../live/live-names';
+import { COMPARE_SIMILAR_PARAGRAPHS, likeness } from '../compare/compare-tokens';
+import { KEPT_BLOCK, KEPT_INLINE, PARAGRAPH } from '../live/live-names';
 
 /** An object between a paragraph's words (a picture, a field, a note), as one character no text holds. */
 export const OBJECT_CHARACTER = '\uFFFC';
@@ -15,30 +15,26 @@ export type MergeUnit =
       readonly name: string;
       /** What it holds in words, which a table's or a section's own settings do not change. */
       readonly text: string;
-      /** All it is, settings and all. */
-      readonly key: string;
       readonly element: Y.XmlElement;
     };
 
 /** A run's text, an embed as one character. */
-export const runText = (run: Y.XmlText): string =>
+const runText = (run: Y.XmlText): string =>
   (run.toDelta() as { insert?: unknown }[])
     .map((op) => (typeof op.insert === 'string' ? op.insert : OBJECT_CHARACTER))
     .join('');
 
-/** A paragraph's text: its runs' text, each element between them as one character. */
-export const paragraphText = (paragraph: Y.XmlElement): string =>
-  paragraph
-    .toArray()
-    .map((node) => (node instanceof Y.XmlText ? runText(node) : OBJECT_CHARACTER))
-    .join('');
+/** A child's text: a run's own, an object as one character, and what the model keeps as it came as nothing. */
+export const childText = (node: Y.XmlElement | Y.XmlText | Y.XmlHook): string =>
+  node instanceof Y.XmlText
+    ? runText(node)
+    : node instanceof Y.XmlElement && node.nodeName === KEPT_INLINE
+      ? ''
+      : OBJECT_CHARACTER;
 
-/** A node's whole content as text: its name, attributes and children, runs with their formatting. */
-export function nodeKey(node: Y.XmlElement | Y.XmlText | Y.XmlHook): string {
-  if (node instanceof Y.XmlText) return stableKey(node.toDelta());
-  if (!(node instanceof Y.XmlElement)) return '';
-  return stableKey([node.nodeName, node.getAttributes(), node.toArray().map(nodeKey)]);
-}
+/** A paragraph's text: its runs' text, each object between them as one character. */
+export const paragraphText = (paragraph: Y.XmlElement): string =>
+  paragraph.toArray().map(childText).join('');
 
 /** A block's words, its paragraphs' text in order. */
 function wordsOf(node: Y.XmlElement): string {
@@ -52,7 +48,8 @@ function wordsOf(node: Y.XmlElement): string {
 /** The fragment's blocks as the merge reads them. */
 export function mergeUnitsOf(fragment: Y.XmlFragment): MergeUnit[] {
   return fragment.toArray().flatMap((node): MergeUnit[] => {
-    if (!(node instanceof Y.XmlElement)) return [];
+    // What the model keeps as it came (an office app's own markers) is never merged, nor compared.
+    if (!(node instanceof Y.XmlElement) || node.nodeName === KEPT_BLOCK) return [];
     if (node.nodeName === PARAGRAPH)
       return [{ kind: 'paragraph', text: paragraphText(node), element: node }];
     return [
@@ -60,7 +57,6 @@ export function mergeUnitsOf(fragment: Y.XmlFragment): MergeUnit[] {
         kind: 'block',
         name: node.nodeName,
         text: wordsOf(node),
-        key: nodeKey(node),
         element: node,
       },
     ];

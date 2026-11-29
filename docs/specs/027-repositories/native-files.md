@@ -273,12 +273,20 @@ LiveDoc moved since the record.
         a table · ¶7
     ```
 
-    Each item is one of `formatting` (a paragraph's style or its characters' formatting, the document's styles or
-    lists), `a table`, `a picture`, `an equation`, `a field`, `a note`, `a bookmark`, `a table of contents`,
-    `a section`, `a header or footer`, `page setup`, `a watermark`, `a comment`, `a document tab`,
-    `document properties` (title, subject, description, language) or `an element` (one the model keeps as it
-    came), with the file's paragraph where it has one. Who saved the file and when, and how the file is packaged, follow LiveDoc and
-    are never items: every save in an office app rewrites them.
+    Each item is one of `formatting` (a paragraph's style, list or formatting, its characters' formatting, or a
+    style its paragraphs use), `a table`, `a picture`, `an equation`, `a field`, `a note`, `a bookmark`,
+    `a table of contents`, `a section`, `a header or footer`, `page setup`, `a watermark`, `a comment`,
+    `a document tab`, `document properties` (title, subject, description) or `an element` (any other), with the
+    file's paragraph where it has one.
+
+    Both files are compared by what they mean, so a file saved again in an office app, unchanged, lists nothing:
+    a style by its name and the formatting it gives (with its parents and the document's defaults), never the id a
+    file gave it; a paragraph's own formatting only where its style does not already give it; a list place by its
+    level and what the list draws there, a bullet by its kind; lengths to `MERGE_LENGTH_PRECISION_PT`; a table's
+    indent and its cells' margins, and a header's or footer's distance, only where both files state them. Who saved
+    the file and when, its language, how it is packaged, the styles and lists nobody uses, and what the model keeps
+    as it came (an office app's own markers) follow LiveDoc and are never items: every save in an office app
+    rewrites them.
 
     A later sync merges the text again, which is already there, and lists the same items, until one side is taken.
 
@@ -385,9 +393,10 @@ git branch with the documents themselves: one rule for pages, file documents and
 
 ## Limits
 
-| Constant                 | Value | Why                                                                                      |
-| ------------------------ | ----- | ---------------------------------------------------------------------------------------- |
-| `SYNC_RENAME_SIMILARITY` | 0.5   | Git's own rename threshold, so the sync and `git log --follow` agree on what a rename is |
+| Constant                    | Value | Why                                                                                                                           |
+| --------------------------- | ----- | ----------------------------------------------------------------------------------------------------------------------------- |
+| `SYNC_RENAME_SIMILARITY`    | 0.5   | Git's own rename threshold, so the sync and `git log --follow` agree on what a rename is                                      |
+| `MERGE_LENGTH_PRECISION_PT` | 0.5   | An office app saves lengths through its own unit (6pt as 6.012pt, a width split into whole twips); half a point is never seen |
 
 How many revisions a room keeps for a `patch` is the markdown tab's `MARKDOWN_REVISIONS_KEPT`
 ([Markdown tab](../031-markdown/markdown-tab.md#limits)).

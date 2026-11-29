@@ -3,7 +3,7 @@
 // before it, as an `edit` operation's text does, so what the tab holds around it keeps its identity and formatting.
 import * as Y from 'yjs';
 import { SUGGESTION_MARKS } from '../live/live-names';
-import { runText } from './merge-side';
+import { childText } from './merge-side';
 
 type Piece = {
   readonly node: Y.XmlText | Y.XmlElement | Y.XmlHook;
@@ -15,7 +15,7 @@ type Piece = {
 function piecesOf(paragraph: Y.XmlElement): Piece[] {
   let at = 0;
   return paragraph.toArray().map((node) => {
-    const size = node instanceof Y.XmlText ? runText(node).length : 1;
+    const size = childText(node).length;
     const piece = { node, from: at, to: at + size };
     at += size;
     return piece;
