@@ -642,6 +642,9 @@ export type CapabilitiesResponse = {
   // object storage"): without it no PDF document or file tab can be made, and the app offers none. Optional so an
   // older worker parses as false.
   filesEnabled?: boolean;
+  // Insert > Image > By URL fetches a picture from the web here (docs/specs/009-elements/images.md "A picture by its
+  // address"): turned on (`IMAGES_BY_URL`) with picture storage. Optional so an older worker parses as false.
+  imagesByUrl?: boolean;
 };
 
 // Per-day buckets for the trend charts on the dashboard. `days` is

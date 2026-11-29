@@ -162,6 +162,26 @@ describe('fetchPublicPage', () => {
     expect(await fetchPublicPage(url, opts(web(DNS, {})))).toEqual({ ok: false, reason });
   });
 
+  // docs/specs/009-elements/images.md "A picture by its address": https only, on every hop, and no credentials.
+  it('fetches only https, on every hop, with no user or password, when asked to', async () => {
+    const f = web(DNS, {
+      'https://a.example/ok': () => new Response('ok'),
+      'http://a.example/plain': () => new Response('plain'),
+      'https://a.example/down': () =>
+        new Response(null, { status: 302, headers: { location: 'http://a.example/plain' } }),
+    });
+    const strict = opts(f, { httpsOnly: true });
+    expect(await fetchPublicPage('https://a.example/ok', strict)).toMatchObject({ ok: true });
+    for (const url of [
+      'http://a.example/plain',
+      'https://a.example/down',
+      'https://user:secret@a.example/ok',
+      'https://user@a.example/ok',
+    ])
+      expect(await fetchPublicPage(url, strict)).toEqual({ ok: false, reason: 'address_refused' });
+    expect(await fetchPublicPage('http://a.example/plain', opts(f))).toMatchObject({ ok: true });
+  });
+
   it('stops reading past its size', async () => {
     const f = web(DNS, { 'https://a.example/big': () => new Response('x'.repeat(65)) });
     expect(await fetchPublicPage('https://a.example/big', opts(f))).toEqual({

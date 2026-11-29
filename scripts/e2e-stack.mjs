@@ -151,6 +151,7 @@ const SELF_HOSTED_VARS = {
   OPENAI_API_KEY: '',
   TELEMETRY_ENABLED: '',
   SHEET_IMPORTS: '',
+  IMAGES_BY_URL: '',
 };
 //   E2E_GOOGLE_PORT  with E2E_SIGN_IN=1, sign-in with Google on too, as docs.nu offers it: the api worker
 //                    exchanges Google's codes with the fake Google the account specs serve on this port
@@ -598,6 +599,10 @@ async function main() {
       // localhost editor. Blank it, as `pnpm dev` does (docs/specs/007-editor/ai-assistance.md).
       '--var',
       'AI_ALLOWED_ORIGINS:',
+      // Insert > Image > By URL drawn, as docs.nu draws it; a journey answers its fetches itself, so the stack never
+      // reaches the web (docs/specs/009-elements/images.md "A picture by its address").
+      '--var',
+      'IMAGES_BY_URL:on',
       ...(DRIVE ? Object.entries(DRIVE_E2E_VARS).flatMap(([k, v]) => ['--var', `${k}:${v}`]) : []),
       // Sign-in and guest signatures (IDENTITY_VARS above), as production decides them.
       ...Object.entries(IDENTITY_VARS).flatMap(([k, v]) => ['--var', `${k}:${v}`]),

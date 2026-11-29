@@ -5,6 +5,7 @@ import { emailEnabled } from '../email/client';
 import { emailTransportKind } from '../email/transport';
 import { driveMode } from '../drive/config';
 import { json, methodNotAllowed, notFound } from '../responses';
+import { hasImageStore } from '../gallery-store';
 import type { RouteContext } from './context';
 
 const VERSION = /^\d+\.\d+\.\d+$/;
@@ -62,6 +63,9 @@ export function handleCapabilities(ctx: RouteContext): Response {
     // also why production locks the endpoint down with `AI_ALLOWED_ORIGINS`
     // instead (see apps/api/wrangler.toml).
     aiEnabled: aiConfigured(env),
+    // Insert > Image > By URL (docs/specs/009-elements/images.md "A picture by its address"): turned on, with somewhere
+    // to keep the picture.
+    imagesByUrl: env.IMAGES_BY_URL === 'on' && hasImageStore(env),
     // docs/specs/014-identity/profile-and-email-notifications.md: the live app hides the email-notification toggles when
     // Resend isn't configured (they'd do nothing). Same gate docs/specs/014-identity/transactional-email.md uses.
     emailEnabled: emailEnabled(env),

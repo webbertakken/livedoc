@@ -30,6 +30,17 @@ describe('driveMode (docs/specs/022-drive-mirror/drive-mirror.md)', () => {
   });
 });
 
+describe('imagesByUrl (docs/specs/009-elements/images.md "A picture by its address")', () => {
+  it('is on only where it is turned on and pictures have storage', async () => {
+    const images = {} as R2Bucket;
+    expect((await capabilities({})).imagesByUrl).toBe(false);
+    expect((await capabilities({ IMAGES_BY_URL: 'on' })).imagesByUrl).toBe(false);
+    expect((await capabilities({ IMAGES: images })).imagesByUrl).toBe(false);
+    expect((await capabilities({ IMAGES: images, IMAGES_BY_URL: 'yes' })).imagesByUrl).toBe(false);
+    expect((await capabilities({ IMAGES: images, IMAGES_BY_URL: 'on' })).imagesByUrl).toBe(true);
+  });
+});
+
 describe('filesEnabled (docs/specs/006-document/blob-store.md "Without object storage")', () => {
   it('says whether the deployment has file storage', async () => {
     expect((await capabilities({})).filesEnabled).toBe(false);
