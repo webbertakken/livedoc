@@ -196,9 +196,16 @@ text document shows, its page drops the editor's pin on the viewport, as a PDF t
 
 ## Compact and full screen
 
-- **Hide the menus** (Ctrl⇧F, the chevron): the title row and menu bar fold away, the toolbar stays.
-- **Full screen** (View): menus, toolbar and ruler fold away until Escape.
-- Both are personal and remembered per browser.
+- **Hide the menus** (Ctrl⇧F, the toolbar's chevron at its right end): the title row and the menu bar fold away, the
+  toolbar stays. The chevron shows pressed while they are hidden; pressing it or Ctrl⇧F again brings them back. Every
+  key still works; Alt+/ shows the row while the tool finder is open (default). The person's own, remembered in this
+  browser (`livedoc:v2:text-document-compact`), off by default.
+- **Full screen** (View > Full screen): the title row, the menu bar, the toolbar and the ruler fold away, the writing
+  stays, every key still working. Escape or the **Exit full screen** button at the top right brings them back
+  (default, as a spreadsheet's Full Screen: a pointer or a finger needs a way out too). It lasts for the page: off as
+  the document opens, never remembered (default, as Google's and a spreadsheet's).
+- Telemetry: `UI · Toggled · TextDocumentCompact` and `UI · Toggled · TextDocumentFullScreen`, counted before
+  the change is made.
 
 ## Context menus
 

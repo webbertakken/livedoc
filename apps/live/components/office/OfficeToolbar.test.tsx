@@ -124,6 +124,45 @@ describe('OfficeToolbar', () => {
     });
     expect(screen.queryByRole('toolbar', { name: 'More tools' })).toBeNull();
   });
+
+  // A pinned group (Hide the menus' chevron) stays at the bar's right end, after More, never moved behind it.
+  it('keeps a pinned group at the right end, after More, as the rest move behind it', () => {
+    vi.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockReturnValue(40);
+    vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(
+      16 + 40 + 40 + 9 + 32 + 40,
+    );
+    const pinned: OfficeToolbarGroup = {
+      id: 'right',
+      label: 'View',
+      pinned: true,
+      controls: [
+        {
+          id: 'hide-the-menus',
+          label: 'Hide the menus',
+          level: 'view',
+          status: 'built',
+          look: { ...icon, toggle: true },
+        },
+      ],
+    };
+    render(
+      <OfficeToolbar
+        groups={[...GROUPS, pinned]}
+        actions={{ undo: { run: vi.fn() }, 'hide-the-menus': { run: vi.fn() } }}
+        shortcutOf={shortcutOf}
+        zoom={{ value: 100, onChange: vi.fn() }}
+      />,
+    );
+    const bar = screen.getByRole('toolbar', { name: 'Toolbar' });
+    const chevron = within(bar).getByRole('button', { name: 'Hide the menus' });
+    const more = within(bar).getByRole('button', { name: 'More' });
+    expect(chevron.closest('[hidden]')).toBeNull();
+    expect(more.compareDocumentPosition(chevron) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    fireEvent.click(more);
+    const second = screen.getByRole('toolbar', { name: 'More tools' });
+    expect(within(second).queryByRole('button', { name: 'Hide the menus' })).toBeNull();
+    expect(within(second).getByRole('button', { name: 'Bold' })).toBeTruthy();
+  });
 });
 
 // docs/specs/034-text-documents/editing-surface.md "Zoom".

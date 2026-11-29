@@ -94,6 +94,7 @@ export function OfficeTitleRow({
   mode = null,
   contextMenu = null,
   bare = null,
+  compact = false,
   commentHistoryItem,
   tourOffer = false,
   proposals = null,
@@ -146,6 +147,9 @@ export function OfficeTitleRow({
   tourOffer?: boolean;
   // The title row drawn bare (office-shell.md "Title row"): the name line and one button to leave; keys still heard.
   bare?: OfficeBareTitleRow | null;
+  // Hide the menus (compact mode): the name line and the menu bar fold away, the toolbar stays; keys still heard, and
+  // the row shows while the tool finder is open.
+  compact?: boolean;
   // A mode drawn above the session's level (office-shell.md "Modes"): what runs above it; null when drawn at it.
   proposals?: OfficeProposals | null;
 }) {
@@ -303,6 +307,14 @@ export function OfficeTitleRow({
       if (item.shortcutArg === undefined) out[item.shortcut] ??= () => action.run();
       else (byArg[item.shortcut] ??= {})[item.shortcutArg] = () => action.run();
     }
+    // A built control's shortcut runs it as an item's does (Hide the menus' chevron, editing-surface.md "Compact and
+    // full screen").
+    for (const control of toolbar.flatMap((group) => group.controls)) {
+      const action = allActions[control.id];
+      if (!control.shortcut || passedOn.has(control.shortcut)) continue;
+      if (control.status !== 'built' || !action || action.disabled) continue;
+      out[control.shortcut] ??= () => action.run();
+    }
     for (const [shortcut, runsByArg] of Object.entries(byArg))
       out[shortcut] ??= (arg) => runsByArg[arg ?? '']?.();
     // A shortcut no item or control names runs what the kind binds under its own id (office-shell.md "Shortcut layer").
@@ -321,7 +333,10 @@ export function OfficeTitleRow({
 
   return (
     <header data-region="header" className="office-shell bg-(--office-chrome) text-(--office-ink)">
-      <div className="flex items-start gap-1 pt-2 pr-4 pl-2 phone:items-center phone:py-1 phone:pr-1">
+      <div
+        className="flex items-start gap-1 pt-2 pr-4 pl-2 phone:items-center phone:py-1 phone:pr-1"
+        hidden={compact && !finding}
+      >
         {chrome ? <OfficeMark back={chrome.back} /> : null}
         <div className="relative flex min-w-0 flex-1 flex-col">
           <div className="flex h-(--text-name--line-height) min-w-0 items-center gap-1">

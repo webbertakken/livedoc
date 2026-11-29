@@ -248,7 +248,7 @@ export function textDocumentMenus(
         item('text-width-wide', 'Wide', 'view', { checkable: 'radio', status: 'built' }),
         item('text-width-full', 'Full', 'view', { checkable: 'radio', status: 'built' }),
       ]),
-      item('full-screen', 'Full screen', 'view'),
+      item('full-screen', 'Full screen', 'view', BUILT),
     ]),
     menu('insert', 'Insert', [
       submenu('image', 'Image', [...IMAGE_ENTRIES]),

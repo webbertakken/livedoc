@@ -151,6 +151,7 @@ import {
 } from '@/lib/text-document/text-document-caret';
 import { TextDocumentTitleRow } from './TextDocumentTitleRow';
 import { TextDocumentRuler } from './TextDocumentRuler';
+import { useTextDocumentFullScreen } from './useTextDocumentFullScreen';
 import { sheetsFrame, TextDocumentSheets } from './TextDocumentSheets';
 import { useTextDocumentPageStories } from './useTextDocumentPageStories';
 import {
@@ -209,6 +210,7 @@ import {
   PRINT_LAYOUT_TOGGLE,
   EQUATION_TOOLBAR_TOGGLE,
   RULER_TOGGLE,
+  COMPACT_TOGGLE,
   showViewToggle,
   useTextDocumentViewToggle,
 } from '@/lib/text-document/useTextDocumentViewToggle';
@@ -294,6 +296,8 @@ export function TextDocumentSurface({
   const [tabsStore, setTabsStore] = useState<TextDocumentTabsStore | null>(null);
   // Ctrl+Shift+Page Down / Up in the writing, stepping to the next or previous tab.
   const stepTabs = useRef<(direction: 1 | -1) => boolean>(() => false);
+  // Escape in the writing leaves full screen, last of its Escapes (editing-surface.md "Compact and full screen").
+  const leaveFullScreen = useRef<() => boolean>(() => false);
   // The live state, for a download written in this browser.
   const liveDoc = useRef<Y.Doc | null>(null);
   // Collaborators' carets in this tab's writing (live-editing-and-storage.md "Presence"), drawn by the editor.
@@ -647,6 +651,7 @@ export function TextDocumentSurface({
           keymap({
             'Ctrl-Shift-PageDown': () => stepTabs.current(TAB_STEP_KEYS['move-to-next-tab']),
             'Ctrl-Shift-PageUp': () => stepTabs.current(TAB_STEP_KEYS['move-to-previous-tab']),
+            Escape: () => leaveFullScreen.current(),
           }),
           keymap(baseKeymap),
           // A moved selection is part of the view remembered for this tab.
@@ -927,6 +932,13 @@ export function TextDocumentSurface({
     if (editorView && !editorView.isDestroyed) relayoutPages(editorView);
   }, [editorView, page.section.setup, paginated]);
   const ruler = useTextDocumentViewToggle(RULER_TOGGLE);
+  // Hide the menus and View > Full screen (editing-surface.md "Compact and full screen").
+  const compact = useTextDocumentViewToggle(COMPACT_TOGGLE);
+  const backToWriting = useCallback(() => editorView?.focus(), [editorView]);
+  const fullScreen = useTextDocumentFullScreen({ root, focusWriting: backToWriting });
+  useEffect(() => {
+    leaveFullScreen.current = fullScreen.leave;
+  }, [fullScreen.leave]);
   // View > Show non-printing characters (text-and-paragraphs.md "Non-printing characters").
   const marks = useTextDocumentViewToggle(NON_PRINTING_TOGGLE);
   useEffect(() => {
@@ -1327,6 +1339,8 @@ export function TextDocumentSurface({
       ...modeActions,
       ...panels.actions,
       ...ruler.actions,
+      ...compact.actions,
+      ...fullScreen.actions,
       ...marks.actions,
       ...textWidth.actions,
       [PRINT_LAYOUT_TOGGLE.item]: {
@@ -1397,6 +1411,8 @@ export function TextDocumentSurface({
       headers.actions,
       page.actions,
       ruler.actions,
+      compact.actions,
+      fullScreen.actions,
       marks.actions,
       textWidth.actions,
       printLayout.actions,
@@ -1469,8 +1485,11 @@ export function TextDocumentSurface({
       data-text-document-surface={state}
     >
       {print.bar}
+      {fullScreen.exitButton}
       {previewing ? null : (
         <TextDocumentTitleRow
+          compact={compact.shown}
+          fullScreen={fullScreen.on}
           scope={scope}
           documentName={documentName}
           format={format}
@@ -1613,7 +1632,7 @@ export function TextDocumentSurface({
             style={page.pageless ? pageBox(page.section.setup) : undefined}
             className={`min-h-0 flex-1 overflow-y-auto scroll-pt-8 ${page.pageless ? 'text-document-pageless-ground' : 'pb-6'}`}
           >
-            {ruler.shown && state === 'ready' && !previewing ? (
+            {ruler.shown && state === 'ready' && !previewing && !fullScreen.on ? (
               <TextDocumentRuler
                 view={editorView}
                 readFormatting={readRulerFormatting}

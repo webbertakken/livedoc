@@ -107,6 +107,8 @@ export function TextDocumentTitleRow({
   proposals = null,
   screenReader = false,
   conversion = null,
+  compact = false,
+  fullScreen = false,
 }: {
   scope: TextDocumentScope;
   documentName: string;
@@ -145,6 +147,10 @@ export function TextDocumentTitleRow({
     undoManager: () => Y.UndoManager | null;
     setFormat: ((format: TextDocumentFormat) => void) | null;
   } | null;
+  // Hide the menus and View > Full screen (editing-surface.md "Compact and full screen"): full screen folds the whole
+  // row away, kept drawn so its keys are still heard.
+  compact?: boolean;
+  fullScreen?: boolean;
 }) {
   const [problem, setProblem] = useState<string | null>(null);
   const catalogue = useMemo(
@@ -224,34 +230,37 @@ export function TextDocumentTitleRow({
 
   return (
     <>
-      <OfficeTitleRow
-        name={documentName || 'Untitled document'}
-        format={FORMATS[format].badge}
-        formatTitle={FORMATS[format].title}
-        problem={problem}
-        catalogue={catalogue}
-        level={level}
-        actions={actions}
-        shortcuts={TEXT_DOCUMENT_SHORTCUTS}
-        keyScope={keyScope}
-        opening={opening}
-        telemetryKind="TextDocument"
-        chrome={chrome}
-        tabId={scope.tabId}
-        onFollow={onFollow}
-        saveStatus={saveStatus}
-        toolbar={TEXT_DOCUMENT_TOOLBAR}
-        zoom={zoom}
-        fontSize={fontSize}
-        fontFamily={fontFamily}
-        colours={colours}
-        choices={choices}
-        refresh={refresh}
-        mode={mode}
-        contextMenu={contextMenu}
-        commentHistoryItem={COMMENTS_PANEL.item}
-        proposals={proposals}
-      />
+      <div className={fullScreen ? 'hidden' : 'contents'}>
+        <OfficeTitleRow
+          name={documentName || 'Untitled document'}
+          format={FORMATS[format].badge}
+          formatTitle={FORMATS[format].title}
+          problem={problem}
+          catalogue={catalogue}
+          level={level}
+          actions={actions}
+          shortcuts={TEXT_DOCUMENT_SHORTCUTS}
+          keyScope={keyScope}
+          opening={opening}
+          telemetryKind="TextDocument"
+          chrome={chrome}
+          tabId={scope.tabId}
+          onFollow={onFollow}
+          saveStatus={saveStatus}
+          toolbar={TEXT_DOCUMENT_TOOLBAR}
+          zoom={zoom}
+          fontSize={fontSize}
+          fontFamily={fontFamily}
+          colours={colours}
+          choices={choices}
+          refresh={refresh}
+          mode={mode}
+          contextMenu={contextMenu}
+          commentHistoryItem={COMMENTS_PANEL.item}
+          proposals={proposals}
+          compact={compact}
+        />
+      </div>
       {converting.dialog}
     </>
   );

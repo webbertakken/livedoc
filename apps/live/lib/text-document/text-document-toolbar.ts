@@ -221,9 +221,14 @@ export const TEXT_DOCUMENT_TOOLBAR: OfficeToolbar = [
   {
     id: 'right',
     label: 'View',
+    // Always in reach: the way back from compact mode (editing-surface.md "Compact and full screen").
+    pinned: true,
     controls: [
+      // editing-surface.md "Compact and full screen": pressed while the menus are hidden.
       icon('hide-the-menus', 'Hide the menus', 'view', lucideChevronUp, {
         shortcut: 'hide-the-menus-compact-mode',
+        toggle: true,
+        built: true,
       }),
     ],
   },

@@ -4,6 +4,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { act, renderHook } from '@testing-library/react';
 import {
+  COMPACT_TOGGLE,
   NON_PRINTING_TOGGLE,
   PRINT_LAYOUT_TOGGLE,
   RULER_TOGGLE,
@@ -45,5 +46,18 @@ describe('useTextDocumentViewToggle', () => {
     act(() => result.current.actions['show-print-layout']!.run());
     expect(result.current.shown).toBe(false);
     expect(track).toHaveBeenCalledWith('UI', 'Toggled', 'TextDocumentPrintLayout');
+  });
+
+  // editing-surface.md "Compact and full screen": Hide the menus, off by default, remembered, counted.
+  it('keeps the menus until hidden, then remembers them hidden, counted', async () => {
+    const { track } = await import('@/lib/telemetry');
+    localStorage.removeItem(COMPACT_TOGGLE.key);
+    const { result } = renderHook(() => useTextDocumentViewToggle(COMPACT_TOGGLE));
+    expect(result.current.shown).toBe(false);
+    act(() => result.current.actions['hide-the-menus']!.run());
+    expect(result.current.shown).toBe(true);
+    expect(result.current.actions['hide-the-menus']!.checked).toBe(true);
+    expect(localStorage.getItem('livedoc:v2:text-document-compact')).toBe('shown');
+    expect(track).toHaveBeenCalledWith('UI', 'Toggled', 'TextDocumentCompact');
   });
 });

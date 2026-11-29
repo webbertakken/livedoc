@@ -576,3 +576,87 @@ describe('OfficeTitleRow, a mode drawn above the session', () => {
     expect(share).toHaveBeenCalledOnce();
   });
 });
+
+// docs/specs/034-text-documents/editing-surface.md "Compact and full screen": Hide the menus folds the title row and the
+// menu bar away, the toolbar staying; the tool finder shows the row while it is open.
+describe('OfficeTitleRow, compact', () => {
+  function Compact({ compact, hide = () => {} }: { compact: boolean; hide?: () => void }) {
+    const root = useRef<HTMLDivElement | null>(null);
+    return (
+      <div ref={root} data-testid="surface">
+        <OfficeTitleRow
+          name="Minutes"
+          format=".ODT"
+          formatTitle="OpenDocument format"
+          problem={null}
+          catalogue={CATALOGUE}
+          level="edit"
+          actions={{ undo: { run: () => {} }, 'hide-the-menus': { run: hide, checked: compact } }}
+          shortcuts={TEXT_DOCUMENT_SHORTCUTS}
+          keyScope={root}
+          toolbar={[
+            {
+              id: 'g',
+              label: 'Group',
+              controls: [
+                {
+                  id: 'undo',
+                  label: 'Undo',
+                  level: 'edit',
+                  status: 'built',
+                  look: { kind: 'text', text: 'Undo', width: 60 },
+                },
+                {
+                  id: 'hide-the-menus',
+                  label: 'Hide the menus',
+                  level: 'view',
+                  status: 'built',
+                  shortcut: 'hide-the-menus-compact-mode',
+                  look: { kind: 'icon', icon: [], toggle: true },
+                },
+              ],
+            },
+          ]}
+          compact={compact}
+        />
+      </div>
+    );
+  }
+
+  it('folds the name and the menu bar away, the toolbar staying', () => {
+    const { rerender } = render(<Compact compact={false} />);
+    expect(screen.getByRole('menubar')).toBeTruthy();
+    rerender(<Compact compact />);
+    expect(screen.queryByRole('menubar')).toBeNull();
+    expect(screen.queryByRole('textbox', { name: 'Rename' })).toBeNull();
+    expect(screen.getByRole('toolbar')).toBeTruthy();
+    rerender(<Compact compact={false} />);
+    expect(screen.getByRole('menubar')).toBeTruthy();
+  });
+
+  it('shows the row while the tool finder is open', () => {
+    render(<Compact compact />);
+    fireEvent.keyDown(screen.getByTestId('surface'), { code: 'Slash', key: '/', altKey: true });
+    expect(screen.getByRole('combobox', { name: 'Search the menus' })).toBeTruthy();
+    fireEvent.keyDown(screen.getByRole('combobox', { name: 'Search the menus' }), {
+      key: 'Escape',
+    });
+    expect(screen.queryByRole('menubar')).toBeNull();
+  });
+
+  // office-shell.md "Shortcut layer": a built control's shortcut runs it, as an item's does.
+  it('runs the chevron by Ctrl+Shift+F, pressed while the menus are hidden', () => {
+    const hide = vi.fn();
+    render(<Compact compact hide={hide} />);
+    expect(
+      screen.getByRole('button', { name: 'Hide the menus' }).getAttribute('aria-pressed'),
+    ).toBe('true');
+    fireEvent.keyDown(screen.getByTestId('surface'), {
+      code: 'KeyF',
+      key: 'F',
+      ctrlKey: true,
+      shiftKey: true,
+    });
+    expect(hide).toHaveBeenCalledOnce();
+  });
+});

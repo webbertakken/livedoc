@@ -46,6 +46,17 @@ export const EQUATION_TOOLBAR_TOGGLE: ViewToggle = {
   telemetry: 'TextDocumentEquationToolbar',
 };
 
+/**
+ * Hide the menus (editing-surface.md "Compact and full screen"): `shown` is compact mode on, the title row and the menu
+ * bar folded away; off by default.
+ */
+export const COMPACT_TOGGLE: ViewToggle = {
+  item: 'hide-the-menus',
+  key: 'livedoc:v2:text-document-compact',
+  onByDefault: false,
+  telemetry: 'TextDocumentCompact',
+};
+
 /** Turns a switch on without a flip of the menu (Insert > Equation shows the equation toolbar). */
 export const showViewToggle = (toggle: ViewToggle): void =>
   writeLocalStorageValue(toggle.key, 'shown');

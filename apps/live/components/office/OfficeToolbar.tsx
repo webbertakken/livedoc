@@ -48,7 +48,7 @@ const CONTROL_BODY =
   'relative flex h-row shrink-0 items-center justify-center gap-0.5 rounded-control text-(--office-icon) outline-none touch-target-y hover:bg-(--office-hover) focus-visible:ring-2 focus-visible:ring-(--office-focus) aria-pressed:bg-(--office-pressed) aria-pressed:text-(--office-pressed-ink) aria-disabled:opacity-40 aria-disabled:hover:bg-transparent';
 const CONTROL = `${CONTROL_BODY} px-1`;
 
-type Placed = { control: OfficeControl; startsGroup: boolean; group: string };
+type Placed = { control: OfficeControl; startsGroup: boolean; group: string; pinned: boolean };
 
 export function OfficeToolbar({
   groups,
@@ -79,10 +79,18 @@ export function OfficeToolbar({
   const placed = useMemo<Placed[]>(
     () =>
       groups.flatMap((group) =>
-        group.controls.map((control, i) => ({ control, startsGroup: i === 0, group: group.id })),
+        group.controls.map((control, i) => ({
+          control,
+          startsGroup: i === 0,
+          group: group.id,
+          pinned: group.pinned === true,
+        })),
       ),
     [groups],
   );
+  // A pinned group stands after More at the right end; only the rest flow, and move behind More from the right.
+  const flowing = useMemo(() => placed.filter((p) => !p.pinned), [placed]);
+  const pinned = useMemo(() => placed.filter((p) => p.pinned), [placed]);
   const controls = useMemo(() => placed.map((p) => p.control), [placed]);
   const states = useOfficeControlStates(
     controls,
@@ -92,8 +100,8 @@ export function OfficeToolbar({
   );
   const bar = useRef<HTMLDivElement>(null);
   const widths = useRef(new Map<string, number>());
-  const [measuredFit, setFit] = useState(placed.length);
-  const fit = phone ? placed.length : measuredFit;
+  const [measuredFit, setFit] = useState(flowing.length);
+  const fit = phone ? flowing.length : measuredFit;
   // The part of the window not under the on-screen keyboard; null while there is none.
   const band = useVisualViewportBand();
   const docked = phone && band !== null;
@@ -110,12 +118,16 @@ export function OfficeToolbar({
     const measure = () => {
       // Not laid out (hidden, or no layout at all): nothing to measure, so every control stays in the bar, as many
       // as there are now (a control shown or hidden as its binding comes and goes).
-      if (element.clientWidth === 0) return setFit(placed.length);
+      if (element.clientWidth === 0) return setFit(flowing.length);
       for (const node of element.querySelectorAll<HTMLElement>('[data-control-slot]'))
         if (!node.hidden) widths.current.set(node.dataset.controlSlot!, node.offsetWidth);
-      const room = element.clientWidth - BAR_PADDING_PX;
+      const pinnedWidth = pinned.reduce(
+        (sum, p) => sum + (widths.current.get(p.control.id) ?? 0),
+        0,
+      );
+      const room = element.clientWidth - BAR_PADDING_PX - pinnedWidth;
       const next = controlsThatFit(
-        placed.map((p) => ({
+        flowing.map((p) => ({
           width: widths.current.get(p.control.id) ?? 0,
           startsGroup: p.startsGroup,
         })),
@@ -124,14 +136,14 @@ export function OfficeToolbar({
         MORE_PX,
       );
       setFit(next);
-      if (next === placed.length) setMoreOpen(false);
+      if (next === flowing.length) setMoreOpen(false);
     };
     measure();
     if (typeof ResizeObserver === 'undefined') return;
     const observer = new ResizeObserver(measure);
     observer.observe(element);
     return () => observer.disconnect();
-  }, [placed, phone]);
+  }, [flowing, pinned, phone]);
 
   const control = (p: Placed, index: number, row: 'bar' | 'more') => (
     <ControlView
@@ -149,7 +161,7 @@ export function OfficeToolbar({
       pressed={states.pressed.has(p.control.id)}
       disabled={states.disabled.has(p.control.id)}
       size={states.fontSize}
-      tabIndex={row === 'bar' && index === Math.min(focusIndex, fit - 1) ? 0 : -1}
+      tabIndex={row === 'bar' && index === roving ? 0 : -1}
     />
   );
 
@@ -174,7 +186,9 @@ export function OfficeToolbar({
     stops[next]!.focus();
   };
 
-  const moved = placed.slice(fit);
+  const moved = flowing.slice(fit);
+  // The bar's one tab stop: the control last focused, while it is in the bar; a pinned one is always there.
+  const roving = focusIndex >= flowing.length ? focusIndex : Math.min(focusIndex, fit - 1);
   return (
     <div
       data-office-toolbar-docked={docked || undefined}
@@ -196,13 +210,13 @@ export function OfficeToolbar({
         onFocus={(e) => {
           const slot = (e.target as HTMLElement).closest<HTMLElement>('[data-control-slot]');
           const index = placed.findIndex((p) => p.control.id === slot?.dataset.controlSlot);
-          if (index >= 0 && index < fit) setFocusIndex(index);
+          if (index >= 0 && (index < fit || index >= flowing.length)) setFocusIndex(index);
         }}
         className={`flex h-10 items-center rounded-full bg-(--office-toolbar) px-2 pointer-coarse:h-11 ${
           phone ? 'overflow-x-auto [scrollbar-width:none]' : 'overflow-hidden'
         }`}
       >
-        {placed.map((p, index) => (
+        {flowing.map((p, index) => (
           <Slot key={p.control.id} id={p.control.id} hidden={index >= fit}>
             {p.startsGroup && index > 0 ? <Divider /> : null}
             {control(p, index, 'bar')}
@@ -225,6 +239,15 @@ export function OfficeToolbar({
                 </Glyph>
               </button>
             </HoverCard>
+          </div>
+        ) : null}
+        {pinned.length > 0 ? (
+          <div className={`flex shrink-0 items-center ${moved.length > 0 ? '' : 'ml-auto'}`}>
+            {pinned.map((p, i) => (
+              <Slot key={p.control.id} id={p.control.id} hidden={false}>
+                {control(p, flowing.length + i, 'bar')}
+              </Slot>
+            ))}
           </div>
         ) : null}
       </div>
