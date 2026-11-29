@@ -416,6 +416,17 @@ In-page find cannot see rows that are not drawn, so the Explorer brings its own 
 
 ### Back
 
+Going back from a document lands on the Explorer place it was opened from (Webber, 2026-11-29):
+
+- **The address holds the place**: a folder is `/explorer/folder?id=<id>`, a team `/explorer/team?id=<id>`, with the
+  filters' `q`, so the browser's Back, a reload and a shared link all show the same place.
+- **The editor's Back** (the brand group's caret and mark, the office title row's too) goes to the last Explorer place
+  this browser tab showed, address and filters as they were (`explorerReturnPath`, kept in `sessionStorage`).
+- **Opened directly** (no Explorer place shown in this tab yet): Back goes to the document's own place, its folder, its
+  team's library, or My Documents, and to Home for a document this tab cannot place.
+- Deleting the open document goes to the same place, where the delete's Undo is offered ([Trash](trash.md)).
+- Each Back logs `[explorer-return] to=<remembered|document|home>`.
+
 Going Back to a long list lands where it was left (Webber, 2026-11-15):
 
 - **On the Explorer page**, Back (or Forward) to a list view restores its scroll position: the row that was at the top

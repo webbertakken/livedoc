@@ -25,7 +25,8 @@ library): it only moves the document to the Trash, so a question would guard not
 - From a list (the Explorer, the editor's Explorer panel, `/new`), the row leaves at once, and Undo puts it back where it
   was. A delete that fails puts the row back and says "Could not delete “Roadmap”. Try again." (logged
   `[explorer] delete-failed, row restored`).
-- Deleting the document open in the editor takes the editor to the Explorer, which offers the same toast on arrival:
+- Deleting the document open in the editor takes the editor to the Explorer place it was opened from
+  ([Explorer structure](explorer-structure.md#back)), which offers the same toast on arrival:
   the delete, with the document's name, is handed over in `sessionStorage` for 30 seconds (`handOffDeleteUndo`, `takeDeleteUndo`,
   `useDeleteUndoHandoff`). A delete LiveDoc refuses keeps the document open, lets it save again and says "Could not delete
   “Roadmap”. Try again." (logged `[editor] delete-failed, document kept`).

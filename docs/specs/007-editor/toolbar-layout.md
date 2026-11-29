@@ -21,7 +21,8 @@ on two lines over the canvas, a top line and a bottom line, each a single row wh
 - **Left: the brand group.** In order: **Back** (a back caret and the logo, one link), a divider, the menu button
   (☰, the Explorer popover, "The Explorer and the other panels"), the mode switch. The tab's name is no longer here
   ("The tab's name").
-  - **Back** goes to the Explorer (`EXPLORER_LANDING_PATH`); in a workspace workbench frame it goes where the
+  - **Back** goes to the Explorer place the document was opened from
+    ([Explorer structure](../013-workspace/explorer-structure.md#back)); in a workspace workbench frame it goes where the
     document was opened from, replacing the frame's separate Back button
     ([Workbench embeds](../013-workspace/workbench-embeds.md#what-renders)). Its name is "Back to the Explorer" (in a
     frame, "Back"), with a hover card.
