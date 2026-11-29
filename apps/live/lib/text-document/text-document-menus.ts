@@ -441,7 +441,7 @@ export function textDocumentMenus(
         ]),
         item('image-reset', 'Reset image', 'edit', BUILT),
       ]),
-      item('borders-and-lines', 'Borders & lines', 'edit', { keywords: ['shading'] }),
+      item('borders-and-lines', 'Borders & lines', 'edit', { keywords: ['shading'], ...BUILT }),
       SEPARATOR,
       item('clear-formatting', 'Clear formatting', 'edit', {
         shortcut: 'clear-text-formatting',
@@ -559,7 +559,7 @@ export function textDocumentTextContextMenu(catalogue: OfficeCatalogue): OfficeE
     // In a heading (links-and-navigation.md "Heading links"); the place is (default) until a capture.
     item('heading-link-copy', 'Copy heading link', 'view', { contextual: true, ...BUILT }),
     SEPARATOR,
-    item('format-options', 'Format options', 'edit'),
+    item('format-options', 'Format options', 'edit', BUILT),
     'clear-formatting',
     { id: 'restart-numbering', contextual: true },
     { id: 'continue-numbering', contextual: true },

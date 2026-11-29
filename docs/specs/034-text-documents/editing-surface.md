@@ -213,7 +213,8 @@ The shell's [context menu](../004-interface-design/office-shell.md#context-menus
 Copy, Paste, Paste without formatting, Delete; Comment, Suggest edits; Insert link; Format options, Clear formatting;
 Select all matching text. On an item of a numbered list, Restart numbering and Continue previous numbering follow
 Clear formatting where they apply ([Lists](lists.md#numbering)). Each is the menu bar's item of the same name (Insert link is Insert > Link, Suggest edits
-the Suggesting mode); Format options opens its side panel and Select all matching text selects every stretch with the
+the Suggesting mode); Format options opens the options of what is selected, Image options on a picture and Format >
+Align & indent > Indentation options on text `(default)`, and Select all matching text selects every stretch with the
 selection's formatting, each built in its area's phase. Delete removes the selection and is dimmed while nothing is
 selected, in Edit > Delete too. On a table, a picture, a link: their area's menu
 ([Tables](tables.md#context-menu), [Objects](objects.md#pictures), [Links and navigation](links-and-navigation.md#links)).

@@ -44,6 +44,8 @@ function Surface({
           ...(level === 'edit' ? { 'clear-formatting': { run: () => {} } } : {}),
           // Comment is built: the surface binds it for a session that may comment (review.md "Threads in the margin").
           ...(level === 'edit' ? { comment: { run: () => {} } } : {}),
+          // Format options is built: the surface binds it for a session that writes (withAliasActions).
+          ...(level === 'edit' ? { 'format-options': { run: () => {} } } : {}),
           // Suggest edits is the Suggesting mode, bound by the shell (review.md "Editing modes").
           ...(level !== 'view' ? { 'mode-suggesting': { run: () => {}, checked: false } } : {}),
           ...extra,
