@@ -3,7 +3,7 @@
 **Status: specified; the plan and its dry run are built** (`planSheetMigration` in `@livedoc/sheets`, what a
 document becomes, worked out without touching it, and counted across documents behind `SHEETS_MIGRATION=dry`).
 The run is built in place and split (`sheetMigrationRun` in its room, `runSheetSplit` for the spreadsheet, the sweep at
-`run`); the re-pointing and the way back are being built. Nothing is run.
+`run`), with its re-pointing; the way back is being built. Nothing is run.
 
 How the Plan Sheets already stored become spreadsheets (S3, ruled 2026-11-18: migrated once into the new model,
 with no compatibility layer beyond the 30-day way back).
@@ -119,12 +119,14 @@ Built where its targets exist (Phase 16): with the switch at `run`, once Plan no
   - a Sheet Chart slot showing a chart element of a moved sheet becomes a Sheet Chart from the spreadsheet over the
     same range and type, and the element leaves the dashboard tab;
   - a form answering into a moved sheet answers into the spreadsheet's sheet (`documentId` on `form.sheet`), and the
-    spreadsheet keeps the form's connection;
+    spreadsheet keeps the form's connection, made with it; more such forms than a spreadsheet keeps fail the document
+    (`check=forms`) before anything is made;
   - a slot or form naming a sheet that did not move (one left to expire) is left as it was, and reads as a sheet
     deleted reads.
 - **Its checks**: before the transaction commits, the room reads back what it wrote. Every moved sheet holds the cells
   it planned, by count and by a digest of their inputs; the document is a spreadsheet (in place) or holds no Sheet
-  (split); every re-pointed slot and form names the spreadsheet. A check that fails rolls the transaction back and
+  (split); no slot or form names a moved sheet or a removed Sheet tab in the document's own terms (`repoint`), so
+  every re-pointed one names the spreadsheet. A check that fails rolls the transaction back and
   fails the document by name (`[sheets-migrate] failed <documentId> check=<check>`).
 - **Open editors** (default, D532): a migrated room ends its open connections, and each editor loads the document
   again as it now is; a Plan document become a spreadsheet opens as one.

@@ -154,8 +154,12 @@ export async function sheetMigrationRun(input: SheetMigrationRunInput): Promise<
     const { k, sheetId } = conversion.refusal;
     return { outcome: 'failed', reason: `check=charts ${k} sheet=${sheetId}` };
   }
-  if (plan.kind === 'split')
-    return { outcome: 'split', seed: await splitSeed(env, documentId, plan, conversion) };
+  if (plan.kind === 'split') {
+    const seed = await splitSeed(env, documentId, plan, conversion);
+    return 'reason' in seed
+      ? { outcome: 'failed', reason: seed.reason }
+      : { outcome: 'split', seed };
+  }
   const writes: D1PreparedStatement[] = [
     ...backupStatements(env, documentId, now),
     insertWorkbookStatement(env, documentId, conversion.record, now),

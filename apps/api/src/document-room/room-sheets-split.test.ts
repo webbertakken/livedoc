@@ -90,6 +90,84 @@ async function mixed() {
   return handle;
 }
 
+// A document whose Dashboard shows a Sheet tab, a figure and a chart of its sheets, and whose form answers into one.
+async function pointed() {
+  const cost = emptyLayout(rand, 3, 2);
+  const chart = {
+    id: 'el-chart',
+    type: 'shape',
+    shape: 'bar-chart',
+    x: 0,
+    y: 0,
+    width: 300,
+    height: 200,
+    chartSource: {
+      sheetId: 'costSheet',
+      range: { r1: cost.rows[0], c1: cost.cols[0], r2: cost.rows[2], c2: cost.cols[1] },
+    },
+  };
+  const slots = [
+    { id: 's-tab', span: 4, content: { type: 'tab', tabId: 't', of: 'sheet' } },
+    {
+      id: 's-fig',
+      span: 4,
+      content: {
+        type: 'sheet-metric',
+        metric: 'figure',
+        sheetId: 'costSheet',
+        cell: { r: cost.rows[0], c: cost.cols[0] },
+      },
+    },
+    { id: 's-chart', span: 4, content: { type: 'element', elementId: 'el-chart' } },
+  ];
+  const net = roomNetwork(['A']);
+  const handle = net.room('A');
+  const made = await handle.room.create('A', {
+    ...tabSeed([
+      {
+        id: 'd',
+        name: 'Overview',
+        extra: {
+          kind: 'dashboard',
+          opensIn: 'plan',
+          elements: [chart],
+          dashboard: { rows: [{ id: 'row', height: 320, slots }] },
+        },
+      },
+      {
+        id: 'f',
+        name: 'Signup',
+        extra: {
+          kind: 'form',
+          elements: [],
+          form: {
+            title: 'Signup',
+            sections: [{ id: 'sec', questions: [] }],
+            sheet: { tabId: 't', sheetId: 'costSheet' },
+          },
+        },
+      },
+      {
+        id: 't',
+        name: 'Costs',
+        extra: { kind: 'sheet', elements: [sheetEl('el-s', 'costSheet')] },
+      },
+    ]),
+    sheets: [{ id: 'costSheet', tabId: 't', title: 'Costs', layout: cost, cells: [] }],
+  });
+  expect(made).toMatchObject({ ok: true });
+  vi.setSystemTime(NETWORK_T0 + FLUSH_IDLE_MS + 1);
+  await handle.room.alarm();
+  return handle;
+}
+
+const tabData = (sql: DatabaseSync, id: string) =>
+  JSON.parse(String(rows(sql, `SELECT data FROM tabs WHERE id = '${id}'`)[0]!.data)) as {
+    elements: { id: string }[];
+    dashboard?: { rows: { slots: { id: string; content: unknown }[] }[] };
+    form?: { sheet: unknown };
+  };
+
 async function seedOf(room: Awaited<ReturnType<typeof mixed>>['room']): Promise<SheetSplitSeed> {
   const asked = await room.sheetMigrationRun('A', 'Mixed');
   if (asked.outcome !== 'split') throw new Error(`asked: ${asked.outcome}`);
@@ -232,6 +310,62 @@ describe('a room splitting its document', () => {
     expect(run).toMatchObject({ outcome: 'failed', reason: 'check=tabs' });
     expect(rows(sql, 'SELECT * FROM tabs')).toEqual(before);
     expect(rows(sql, 'SELECT * FROM sheet_migration_backup')).toEqual([]);
+  });
+
+  it('re-points the Dashboard and the form at the spreadsheet, which keeps the form connection', async () => {
+    const { room, sql } = await pointed();
+    const asked = await room.sheetMigrationRun('A', 'Mixed');
+    if (asked.outcome !== 'split') throw new Error(asked.outcome);
+    expect(asked.seed.workbook.forms).toEqual([
+      { documentId: 'A', tabId: 'f', sheetId: 'costSheet' },
+    ]);
+
+    const run = await room.sheetMigrationRun('A', 'Mixed', {
+      documentId: SPREADSHEET,
+      name: asked.seed.name,
+      digests: asked.seed.digests,
+    });
+
+    expect(run).toMatchObject({ outcome: 'migrated', kind: 'split' });
+    const d = tabData(sql, 'd');
+    const slots = d.dashboard!.rows[0]!.slots.map((s) => s.content);
+    expect(slots[0]).toEqual({ type: 'spreadsheet', documentId: SPREADSHEET });
+    expect(slots[1]).toMatchObject({
+      type: 'sheet-metric',
+      documentId: SPREADSHEET,
+      sheetId: 'costSheet',
+    });
+    expect(slots[2]).toMatchObject({
+      type: 'sheet-chart',
+      documentId: SPREADSHEET,
+      sheetId: 'costSheet',
+      chartType: 'column',
+    });
+    expect(d.elements).toEqual([]);
+    expect(tabData(sql, 'f').form!.sheet).toEqual({
+      documentId: SPREADSHEET,
+      sheetId: 'costSheet',
+    });
+  });
+
+  it('rolls back and names check=repoint when a form still names a moved sheet once written', async () => {
+    const { room, sql } = await pointed();
+    const asked = await room.sheetMigrationRun('A', 'Mixed');
+    if (asked.outcome !== 'split') throw new Error(asked.outcome);
+    // A trigger standing in for a write gone wrong: the tab order's write puts the form's old sheet back.
+    sql.exec(`CREATE TRIGGER spoil AFTER UPDATE OF order_index ON document_tabs WHEN NEW.tab_id = 'd' BEGIN
+      UPDATE tabs SET data = json_set(data, '$.form.sheet', json('{"tabId":"t","sheetId":"costSheet"}')),
+        rev = rev + 1 WHERE id = 'f'; END`);
+    const before = rows(sql, 'SELECT * FROM tabs');
+
+    const run = await room.sheetMigrationRun('A', 'Mixed', {
+      documentId: SPREADSHEET,
+      name: asked.seed.name,
+      digests: asked.seed.digests,
+    });
+
+    expect(run).toMatchObject({ outcome: 'failed', reason: 'check=repoint' });
+    expect(rows(sql, 'SELECT * FROM tabs')).toEqual(before);
   });
 
   it('answers each moved sheet digest as the spreadsheet room reads them back', async () => {

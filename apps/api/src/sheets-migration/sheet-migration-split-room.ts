@@ -5,11 +5,12 @@
 // Sheets and their anchored charts off the tabs that stay, and reads back what it wrote ("Its checks").
 import type { SheetCellDto, SheetCreateRequest } from '@livedoc/api-schema';
 import { spreadsheetDashboard, type Tab } from '@livedoc/document';
-import type {
-  MovingSheetMigrationPlan,
-  SheetMigrationCounts,
-  SheetMigrationConversion,
-  WorkbookRecord,
+import {
+  WORKBOOK_FORMS_MAX,
+  type MovingSheetMigrationPlan,
+  type SheetMigrationCounts,
+  type SheetMigrationConversion,
+  type WorkbookRecord,
 } from '@livedoc/sheets';
 import { listSheets, tabBodiesInOrder } from '../db';
 import { sheetSettleStatements } from '../db/sheet-refs';
@@ -20,6 +21,12 @@ import type { DocumentEnv, TabDTO } from '../types';
 import { backupStatements } from './sheet-migration-backup';
 import { checkedRun, SheetMigrationCheckError } from './sheet-migration-check';
 import { cellsDigestIn, cellsDigests, RUN_TABS_MAX, type Run } from './sheet-migration-reads';
+import {
+  repointTab,
+  splitFormConnections,
+  staleReference,
+  type SplitTargets,
+} from './sheet-migration-repoint';
 
 /** A moved sheet as the spreadsheet's create takes it: its id kept, its cells whole. */
 export type SplitSheet = SheetCreateRequest & { id: string; cells: SheetCellDto[] };
@@ -53,20 +60,26 @@ export type SplitLanded =
 
 type Converted = Extract<SheetMigrationConversion, { ok: true }>;
 
-/** The first ask: the seed of the spreadsheet a split makes, read without writing. */
+/**
+ * The first ask: the seed of the spreadsheet a split makes, read without writing, its workbook keeping the connection
+ * of each form answering into a moved sheet; `check=forms` when more forms answer into them than a workbook keeps.
+ */
 export async function splitSeed(
   env: DocumentEnv,
   documentId: string,
   plan: MovingSheetMigrationPlan,
   converted: Converted,
-): Promise<SheetSplitSeed> {
+): Promise<SheetSplitSeed | { readonly reason: string }> {
   const ids = converted.sheets.map((s) => s.sheetId);
+  const tabs = (await tabBodiesInOrder(env, documentId, 0, RUN_TABS_MAX)).map(storedTab);
+  const forms = splitFormConnections(tabs, documentId, new Set(ids));
+  if (forms.length > WORKBOOK_FORMS_MAX) return { reason: 'check=forms' };
   const stored = new Map(
     (await listSheets(env, documentId, { ids })).map((s) => [s.id, s.cells ?? []]),
   );
   return {
     name: plan.name,
-    workbook: converted.record,
+    workbook: forms.length ? { ...converted.record, forms } : converted.record,
     tabs: converted.tabs.map((t) => ({ id: t.id, name: t.name, kind: 'sheet', elements: [] })),
     sheets: converted.sheets.map((s) => ({
       id: s.sheetId,
@@ -117,6 +130,29 @@ function splitProblem(
   return null;
 }
 
+// Every tab of the document as it reads back in the transaction, none still naming what moved (`repoint`).
+function repointProblem(
+  env: DocumentEnv,
+  run: Run,
+  documentId: string,
+  to: SplitTargets,
+): string | null {
+  const rows = run(
+    env.DOCUMENT_DB.prepare(
+      'SELECT t.id, t.name, t.data FROM document_tabs dt JOIN tabs t ON t.id = dt.tab_id WHERE dt.document_id = ?',
+    ).bind(documentId),
+  ).results as { id: string; name: string; data: string }[];
+  for (const row of rows) {
+    const tab = {
+      ...(JSON.parse(row.data) as Omit<Tab, 'id' | 'name'>),
+      id: row.id,
+      name: row.name,
+    };
+    if (staleReference(tab, to)) return 'repoint';
+  }
+  return null;
+}
+
 export type SplitLandInput = {
   readonly env: DocumentEnv;
   readonly db: DocumentDb;
@@ -148,6 +184,11 @@ export async function landSplit(
     dashboard: spreadsheetDashboard(spreadsheet.documentId, input.newTabId),
   };
   const leaving = new Map(plan.elementsRemoved.map((e) => [e.tabId, new Set(e.ids)]));
+  const targets: SplitTargets = {
+    spreadsheetId: spreadsheet.documentId,
+    moved: new Set(moving),
+    sheetTabs: removed,
+  };
   const order = tabs.flatMap((t) =>
     t.id === first.id ? [dashboard] : removed.has(t.id) ? [] : [t],
   );
@@ -156,8 +197,9 @@ export async function landSplit(
     ...plan.tabsRemoved.flatMap((tabId) => tabRowDeleteStatements(env, documentId, tabId)),
     ...order.flatMap((tab, at) => {
       const gone = leaving.get(tab.id);
-      if (tab !== dashboard && !gone) return [];
-      const next = gone ? { ...tab, elements: tab.elements.filter((e) => !gone.has(e.id)) } : tab;
+      const kept = gone ? { ...tab, elements: tab.elements.filter((e) => !gone.has(e.id)) } : tab;
+      const next = tab === dashboard ? tab : repointTab(kept, targets);
+      if (next === tab && tab !== dashboard) return [];
       return tabWriteStatements(env, documentId, next, at, { advance: true }, now);
     }),
     ...tabOrderStatements(
@@ -173,7 +215,9 @@ export async function landSplit(
         if (cellsDigestIn(env, run, documentId, sheetId) !== spreadsheet.digests[sheetId])
           throw new SheetMigrationCheckError('cells');
       for (const statement of writes) run(statement);
-      const problem = splitProblem(env, run, documentId, dashboard.id, spreadsheet.documentId);
+      const problem =
+        splitProblem(env, run, documentId, dashboard.id, spreadsheet.documentId) ??
+        repointProblem(env, run, documentId, targets);
       if (problem) throw new SheetMigrationCheckError(problem);
     }),
   );
