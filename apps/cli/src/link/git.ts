@@ -1,5 +1,6 @@
 // The git a sync asks (docs/specs/027-repositories/repository-link.md,
-// "`link init`"): the work tree's git directory, a move git records, and whether the repository has a remote. Each
+// "`link init`"; native-files.md "Adopting files"): the work tree's git directory, a move git records, whether the
+// repository has a remote, and the paths git ignores. Each
 // runs `git -C <dir> …` without a shell; a missing git or a refusal answers as if there were no work tree (RL8, RL9,
 // RL40).
 
@@ -25,4 +26,21 @@ export async function gitRemote(io: CliIo, dir: string): Promise<'yes' | 'no' | 
   const run = await git(io, dir, ['remote']);
   if (run?.code !== 0) return 'unknown';
   return run.stdout.trim() ? 'yes' : 'no';
+}
+
+// `git check-ignore -z --stdin`, paths relative to `dir`: the ones git ignores (native-files.md "Adopting files").
+// It answers 1 when none is ignored; outside a work tree or without git, nothing is.
+export async function gitIgnored(
+  io: CliIo,
+  dir: string,
+  paths: readonly string[],
+): Promise<Set<string>> {
+  if (paths.length === 0) return new Set();
+  const run = await io.runTool(
+    'git',
+    ['-C', dir, 'check-ignore', '-z', '--stdin'],
+    paths.map((p) => `${p}\0`).join(''),
+  );
+  if (run?.code !== 0) return new Set();
+  return new Set(run.stdout.split('\0').filter((p) => p !== ''));
 }

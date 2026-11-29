@@ -29,6 +29,8 @@ export type OpenTextDocumentInput = {
   /** Its name; the file's without its extension by default. */
   name?: string;
   newId: () => string;
+  /** Where it is filed: a folder of a team (or of the personal library, `teamId` null); the default placement without. */
+  placement?: { teamId: string | null; folderId: string };
 };
 
 export type OpenedTextDocument =
@@ -43,6 +45,7 @@ type TextDocumentPost = {
   /** The body it opens, base64, with the import's type for a file of another kind. */
   body?: { file: string; type?: string };
   markUsed?: boolean;
+  placement?: OpenTextDocumentInput['placement'];
   newId: () => string;
 };
 
@@ -83,6 +86,7 @@ async function postTextDocument(
         source: client,
         intent: creationIntentOf(tab),
         ...(post.markUsed !== undefined ? { markUsed: post.markUsed } : {}),
+        ...(post.placement ?? {}),
         ...(post.body ? { textDocuments: [{ tabId, ...post.body }] } : {}),
       }),
     });
@@ -95,7 +99,8 @@ async function postTextDocument(
       document: answer.document,
     };
   } catch (error) {
-    if (!(error instanceof ApiError) || error.status >= 500) throw error;
+    // A server failure, and a refused credential, are no refusal of the file.
+    if (!(error instanceof ApiError) || error.status >= 500 || error.status === 401) throw error;
     const code = error.code ?? `http_${error.status}`;
     return {
       ok: false,
@@ -117,6 +122,7 @@ export async function openTextDocument(
       name: input.name?.trim() || nameOf(input.fileName),
       format: type ? 'odf' : formatOfFileName(input.fileName),
       body: { file: base64OfBytes(input.bytes), ...(type ? { type } : {}) },
+      ...(input.placement ? { placement: input.placement } : {}),
       newId: input.newId,
     },
     client,

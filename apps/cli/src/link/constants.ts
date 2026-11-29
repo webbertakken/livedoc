@@ -27,3 +27,6 @@ export const SYNC_RECORD_MAX_BYTES = 4_096;
 // `[text-documents] form` (native-files.md "A text document's form"): flat writes `.fodt`, package `.odt`.
 export const TEXT_DOCUMENT_FORMS = ['flat', 'package'] as const;
 export const TEXT_DOCUMENT_DEFAULT_FORM = 'flat';
+// Git LFS's own bound on a pointer file (native-files.md "Adopting files": LFS pointers are ignored).
+export const LFS_POINTER_MAX_BYTES = 1_024;
+export const LFS_POINTER_START = 'version https://git-lfs.github.com/spec/';

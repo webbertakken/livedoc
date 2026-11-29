@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
 import { nodeIo } from '../node-io';
-import { gitDirOf, gitMove, gitRemote } from './git';
+import { gitDirOf, gitIgnored, gitMove, gitRemote } from './git';
 import { linkStateDir } from './local-state';
 import { parseLinkFile } from './link-file';
 
@@ -64,5 +64,19 @@ describe.skipIf(!hasGit)('git', () => {
     sh(repo, 'remote', 'add', 'origin', 'https://example.org/repo.git');
     expect(await gitRemote(io, repo)).toBe('yes');
     expect(await gitRemote(io, base)).toBe('unknown');
+  });
+
+  it('names the paths git ignores, and none outside a work tree or without git', async () => {
+    writeFileSync(join(repo, '.gitignore'), 'build/\n*.tmp\n');
+    mkdirSync(join(repo, 'docs'), { recursive: true });
+    const paths = ['docs/a.fodt', 'docs/b.tmp', 'build/c.docx', 'docs/with space.odt'];
+    expect(await gitIgnored(io, repo, paths)).toEqual(new Set(['docs/b.tmp', 'build/c.docx']));
+    expect(await gitIgnored(io, join(repo, 'docs'), ['b.tmp', 'a.fodt'])).toEqual(
+      new Set(['b.tmp']),
+    );
+    expect(await gitIgnored(io, repo, [])).toEqual(new Set());
+    expect(await gitIgnored(io, base, ['x.tmp'])).toEqual(new Set());
+    const noGit = { ...io, runTool: async () => null };
+    expect(await gitIgnored(noGit, repo, ['x.tmp'])).toEqual(new Set());
   });
 });

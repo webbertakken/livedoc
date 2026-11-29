@@ -180,7 +180,13 @@ async function statusOf(io: CliIo, ctx: VerbContext, link: LinkFile): Promise<St
   };
   const refs = shortestUniquePrefixes([...new Set([...coverage.reachable, ...plan.states.keys()])]);
   const rows: StatusRow[] = [];
-  const lc = { pathOf, level: link.mirror.level, relocate: false, linkHost: ctx.host };
+  const lc = {
+    pathOf,
+    level: link.mirror.level,
+    relocate: false,
+    linkHost: ctx.host,
+    dryRun: true,
+  };
   // One row per document the pass decided, in index order; a transient failure is `?`, its failure on stderr (RL43).
   for (const [id, decided] of plan.states) {
     const own = plan.actions.find(
@@ -209,6 +215,8 @@ async function statusOf(io: CliIo, ctx: VerbContext, link: LinkFile): Promise<St
       rows.push({ state: 'lowered', ref: null, name: null, path: pathOf(action.path) });
     if (action.kind === 'report' && action.reason === 'local-new')
       rows.push({ state: 'local-new', ref: null, name: null, path: pathOf(action.path!) });
+    if (action.kind === 'adopt')
+      rows.push({ state: 'local-new', ref: null, name: null, path: pathOf(action.path) });
     if (action.kind === 'refuse' && FILE_REFUSALS.includes(action.reason))
       rows.push({ state: action.reason, ref: null, name: null, path: pathOf(action.path) });
   }

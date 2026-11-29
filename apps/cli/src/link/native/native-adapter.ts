@@ -1,8 +1,8 @@
 // The adapter contract (docs/specs/027-repositories/native-files.md; plans' blueprint "Interfaces and contracts"):
 // the shared sync layer knows no kind; each kind that is written as a native file says, through its adapter, which
 // tab kind it writes, its extensions, which extension a tab takes under a link, and how its bytes are read at the
-// revision they were written from. Adopting a file (Phase 2) and folding one back (Phase 3) join this contract
-// when they are built.
+// revision they were written from; which files of the repository it adopts, and how it makes their documents. Folding a
+// file back (Phase 3) joins this contract when it is built.
 
 import type { VerbContext } from '@livedoc/agent-verbs';
 import type { TabKind } from '@livedoc/document';
@@ -14,6 +14,18 @@ export type NativeTabRef = { documentId: string; tabId: string };
 /** A native file's bytes and the revision of the tab they hold. */
 export type NativeBytes = { bytes: Uint8Array<ArrayBuffer>; rev: number };
 
+/** A file of the repository to adopt, and where its document goes (native-files.md "Adopting files"). */
+export type AdoptInput = {
+  fileName: string;
+  name: string;
+  bytes: Uint8Array;
+  placement: { teamId: string | null; folderId: string };
+};
+
+/** The document made, or the api's refusal in its words (nothing made). */
+export type Adopted =
+  { ok: true; documentId: string; tabId: string } | { ok: false; message: string };
+
 export type NativeAdapter = {
   // What the adapter writes, by name, in logs.
   readonly kind: string;
@@ -22,8 +34,8 @@ export type NativeAdapter = {
   // Every extension it may write, with its dot, lower case.
   readonly extensions: readonly string[];
   /**
-   * The extension a recorded file's path says this tab takes now under the link (a text document's form may have
-   * changed since), or null when the path cannot tell.
+   * The extension a file's path (a recorded one, or one adopted) says its tab takes now under the link (a text
+   * document's form may have changed since), or null when the path cannot tell.
    */
   extensionFromPath(path: string, link: LinkFile): string | null;
   /** The extension the tab takes under the link, read from the api. */
@@ -33,4 +45,11 @@ export type NativeAdapter = {
    * reads it as for any document (trashed, unreadable, transient).
    */
   read(ctx: VerbContext, ref: NativeTabRef, extension: string): Promise<NativeBytes>;
+  /**
+   * Whether this adapter makes a document of the file: by its extension, then its bytes (null when they were not
+   * read, as for a file too large to open).
+   */
+  adopts(file: { path: string; bytes: Uint8Array | null }): boolean;
+  /** Makes the document from the file. A refusal under 500 answers its words; a refused credential and anything else throw. */
+  adopt(ctx: VerbContext, input: AdoptInput): Promise<Adopted>;
 };

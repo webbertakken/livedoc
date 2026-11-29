@@ -41,6 +41,7 @@ import {
   type NativeActing,
 } from './native/native-acts';
 import { sha256 } from '../sync/pull-file';
+import { adoptAct } from './native/adopt-acts';
 
 type PassOptions = {
   io: CliIo;
@@ -67,12 +68,21 @@ export type PassResult = {
   mirrors: Map<string, string>;
 };
 
+// A file not adopted for a reason its person can fix is refused; one the api failed on is a failure.
+const NOT_ADOPTED_REFUSED = new Set(['folder', 'name', 'collides', 'refused']);
+
 const exitOf = (action: SyncAction): ExitCode =>
-  action.kind === 'transient'
-    ? action.exit
-    : action.kind === 'refuse' || action.kind === 'held'
-      ? EXIT.rejected
-      : EXIT.done;
+  action.kind === 'not-adopted'
+    ? action.why === 'failed'
+      ? EXIT.failure
+      : NOT_ADOPTED_REFUSED.has(action.why)
+        ? EXIT.rejected
+        : EXIT.done
+    : action.kind === 'transient'
+      ? action.exit
+      : action.kind === 'refuse' || action.kind === 'held'
+        ? EXIT.rejected
+        : EXIT.done;
 
 const revsOf = (pulled: MirrorFile['livedocSync']['tabs']) =>
   Object.fromEntries(Object.entries(pulled).map(([id, t]) => [id, t.rev]));
@@ -325,6 +335,9 @@ async function act(acting: Acting, actions: readonly SyncAction[]): Promise<Sync
     if (a.kind === 'native-remove')
       outcome[i] = await nativeRemoveAct(native, a, acting.options.link.mirror.level);
   }
+  const adopting = { native, link: acting.options.link, made: new Map<string, string>() };
+  for (const [i, a] of actions.entries())
+    if (a.kind === 'adopt') outcome[i] = await adoptAct(adopting, a);
   for (const [i, a] of actions.entries())
     if (a.kind === 'remove' || a.kind === 'lower') outcome[i] = await removeAct(acting, a);
   return outcome;
@@ -340,6 +353,7 @@ function linesOf(
     level: options.link.mirror.level,
     relocate: options.relocate,
     linkHost: options.host,
+    dryRun: options.dryRun,
   };
   const totals: Totals = { inStep: 0, written: 0, removed: 0, refused: 0, unreadable: 0 };
   const lines: string[] = [];
@@ -356,10 +370,12 @@ function linesOf(
     if (line !== null) lines.push(line);
     if (action.kind === 'none' || action.kind === 'native-none' || action.kind === 'native-rebuild')
       totals.inStep += 1;
-    if (action.kind === 'write' || action.kind === 'native-write') totals.written += 1;
+    if (action.kind === 'write' || action.kind === 'native-write' || action.kind === 'adopt')
+      totals.written += 1;
     if (action.kind === 'remove' || action.kind === 'lower' || action.kind === 'native-remove')
       totals.removed += 1;
     if (action.kind === 'refuse' || action.kind === 'held') totals.refused += 1;
+    if (action.kind === 'not-adopted' && NOT_ADOPTED_REFUSED.has(action.why)) totals.refused += 1;
     if (action.kind === 'report' && action.reason === 'unreadable') totals.unreadable += 1;
     if (action.kind === 'refuse')
       options.ctx.log(`refused ${action.documentId ?? '-'} ${action.reason}`);

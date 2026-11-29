@@ -32,15 +32,25 @@ export type Coverage = {
   documents: CoveredDocument[];
   // Every document id the account's libraries hold, for refs as `document ls` prints them.
   reachable: string[];
+  // The covered folder's library: its team (null: personal) and every folder it holds; null without a readable covered
+  // folder. Adopting files makes documents and folders there (native-files.md "Adopting files").
+  tree: { teamId: string | null; folders: readonly Folder[] } | null;
 };
 
-type Space = { name: string; library: string; folders: Folder[]; documents: DocumentSummary[] };
+type Space = {
+  name: string;
+  library: string;
+  teamId: string | null;
+  folders: Folder[];
+  documents: DocumentSummary[];
+};
 
 const spacesOf = (libraries: Libraries): Space[] => [
-  { name: PERSONAL_SPACE, library: 'personal', ...libraries.personal },
+  { name: PERSONAL_SPACE, library: 'personal', teamId: null, ...libraries.personal },
   ...libraries.teams.map((t) => ({
     name: t.name,
     library: t.name,
+    teamId: t.id,
     folders: t.folders,
     documents: t.documents,
   })),
@@ -133,5 +143,6 @@ export async function readCoverage(ctx: VerbContext, link: LinkFile): Promise<Co
     folder: folderId === null ? null : { id: folderId, found: home !== undefined },
     documents,
     reachable: spaces.flatMap((s) => s.documents.map((d) => d.id)),
+    tree: home ? { teamId: home.teamId, folders: home.folders } : null,
   };
 }

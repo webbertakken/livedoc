@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { VerbContext } from '@livedoc/agent-verbs';
+import { TEXT_DOCUMENT_FILE_BYTES_MAX } from '@livedoc/agent-verbs';
 import { ApiError, createApiClient } from '@livedoc/api-client';
 import { tabEtag } from '@livedoc/api-schema';
 import { parseLinkFile } from '../link-file';
@@ -19,7 +20,7 @@ const flat = linkOf();
 const packaged = linkOf('package');
 const ref = { documentId: 'd/1', tabId: 't 1' };
 
-function contextOf(answer: (request: Request) => Response): {
+function contextOf(answer: (request: Request) => Response | Promise<Response>): {
   ctx: VerbContext;
   asked: string[];
 } {
@@ -86,5 +87,66 @@ describe('the text document adapter', () => {
     const failure = TEXT_DOCUMENT_ADAPTER.read(bare.ctx, ref, '.odt');
     await expect(failure).rejects.toBeInstanceOf(ApiError);
     await expect(failure).rejects.toMatchObject({ status: 502, code: 'native_no_revision' });
+  });
+  it('adopts a .fodt of ODF XML and a .odt or .docx package, within the size an agent opens', () => {
+    const adopts = (path: string, bytes: Uint8Array | null) =>
+      TEXT_DOCUMENT_ADAPTER.adopts({ path, bytes });
+    const xml = new TextEncoder().encode(
+      '<?xml version="1.0"?>\n<office:document office:version="1.3">',
+    );
+    const zip = new Uint8Array([0x50, 0x4b, 0x03, 0x04, 1, 2]);
+    expect(adopts('a/Plan.fodt', xml)).toBe(true);
+    expect(adopts('a/Plan.FODT', xml)).toBe(true);
+    expect(adopts('Plan.odt', zip)).toBe(true);
+    expect(adopts('Plan.docx', zip)).toBe(true);
+    expect(adopts('Plan.fodt', zip)).toBe(false);
+    expect(adopts('Plan.odt', xml)).toBe(false);
+    expect(adopts('Plan.docx', new Uint8Array([0x50, 0x4b]))).toBe(false);
+    expect(adopts('Plan.md', xml)).toBe(false);
+    expect(adopts('Plan.odt', null)).toBe(false);
+    const huge = new Uint8Array(TEXT_DOCUMENT_FILE_BYTES_MAX + 1);
+    huge.set(zip);
+    expect(adopts('Plan.docx', huge)).toBe(false);
+  });
+
+  it('opens an adopted file in its folder as File › Open does, or answers the api’s words', async () => {
+    const bodies: Record<string, unknown>[] = [];
+    const { ctx } = contextOf(async (request) => {
+      bodies.push((await request.json()) as Record<string, unknown>);
+      return Response.json({});
+    });
+    let n = 0;
+    const made = await TEXT_DOCUMENT_ADAPTER.adopt(
+      { ...ctx, newId: () => `id-${(n += 1)}` },
+      {
+        fileName: 'Plan.docx',
+        name: 'Plan',
+        bytes: new Uint8Array([1]),
+        placement: { teamId: null, folderId: 'f-1' },
+      },
+    );
+    expect(made).toEqual({ ok: true, documentId: 'id-1', tabId: 'id-2' });
+    expect(bodies[0]).toMatchObject({
+      id: 'id-1',
+      name: 'Plan',
+      folderId: 'f-1',
+      teamId: null,
+      tabs: [{ id: 'id-2', kind: 'text-document', format: 'ooxml' }],
+    });
+    const refused = contextOf(() => Response.json({ error: 'package_encrypted' }, { status: 400 }));
+    expect(
+      await TEXT_DOCUMENT_ADAPTER.adopt(
+        { ...refused.ctx, newId: () => 'x' },
+        {
+          fileName: 'a.odt',
+          name: 'a',
+          bytes: new Uint8Array(),
+          placement: { teamId: null, folderId: 'f' },
+        },
+      ),
+    ).toEqual({
+      ok: false,
+      message: 'This file is protected by a password. Remove the password, then open it again.',
+    });
   });
 });

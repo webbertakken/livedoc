@@ -10,7 +10,7 @@ const link: LinkFile = {
   root: '/work',
   host: null,
   covers: { folder: null, documents: [] },
-  mirror: { level: 'files', dir: 'diagrams' },
+  mirror: { level: 'files', dir: 'diagrams', ignore: [] },
   hooks: { block: false },
   textDocuments: { form: 'flat' },
   sources: [],

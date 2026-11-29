@@ -114,6 +114,8 @@ export type LinkHost = {
   write(documentId: string, text: string): void;
   // Every api path asked, with its query.
   asked: string[];
+  // What `POST /documents` and `POST /folders` answer instead of making one: a status and its error code.
+  refuseCreate: { status: number; error: string } | null;
 };
 
 export function linkHost(
@@ -123,11 +125,55 @@ export function linkHost(
 ): LinkHost {
   const asked: string[] = [];
   const live = (d: HostDoc) => d.state !== 'trashed' && d.state !== 'purged';
+  // A folder made as the api makes one.
+  const madeFolder = (body: HostFolder) => {
+    const folder = {
+      id: body.id,
+      name: body.name,
+      parentId: body.parentId,
+      teamId: body.teamId ?? null,
+    };
+    folders.push(folder);
+    return Response.json({ folder: folderDto(folder) });
+  };
+  // A text document opened from a file: its text is the file's, as the download shows it.
+  const madeDocument = (body: {
+    id: string;
+    name: string;
+    folderId?: string;
+    teamId?: string | null;
+    tabs: { id: string; name: string; kind: 'text-document'; format?: 'odf' | 'ooxml' }[];
+    textDocuments: { file: string }[];
+  }) => {
+    const [tab] = body.tabs;
+    const text = new TextDecoder().decode(
+      Uint8Array.from(atob(body.textDocuments[0]!.file), (c) => c.charCodeAt(0)),
+    );
+    docs.push(
+      hostDoc(body.id, body.name, {
+        folderId: body.folderId ?? null,
+        teamId: body.teamId ?? null,
+        tabs: [
+          {
+            id: tab!.id,
+            name: tab!.name,
+            rev: 1,
+            elements: [],
+            kind: 'text-document',
+            ...(tab!.format === 'ooxml' ? { format: 'ooxml' as const } : {}),
+            text,
+          },
+        ],
+      }),
+    );
+    return Response.json({ document: { id: body.id } });
+  };
   const host: LinkHost = {
     docs,
     folders,
     teams,
     asked,
+    refuseCreate: null,
     doc: (id) => docs.find((d) => d.id === id)!,
     edit: (documentId, tabIndex = 0, elements) => {
       const tab = host.doc(documentId).tabs[tabIndex]!;
@@ -148,6 +194,16 @@ export function linkHost(
           authEnabled: true,
           documentFormat: 2,
         });
+      if (request.method === 'POST' && (path === '/documents' || path === '/folders')) {
+        if (host.refuseCreate)
+          return Response.json(
+            { error: host.refuseCreate.error },
+            { status: host.refuseCreate.status },
+          );
+        return path === '/folders'
+          ? madeFolder((await request.json()) as HostFolder)
+          : madeDocument((await request.json()) as Parameters<typeof madeDocument>[0]);
+      }
       if (path === '/documents')
         return Response.json({ documents: docs.filter((d) => live(d) && !d.teamId).map(summary) });
       if (path === '/folders')

@@ -28,7 +28,8 @@ export type LinkFile = {
   host: string | null;
   covers: { folder: string | null; documents: string[] };
   // dir: normalised, POSIX separators, relative to root.
-  mirror: { level: MirrorLevel; dir: string };
+  // ignore: globs relative to dir (native-files.md "`ignore` globs").
+  mirror: { level: MirrorLevel; dir: string; ignore: string[] };
   // Validated; read by the git slice.
   hooks: { block: boolean };
   // How ODF text documents are written at `files` (native-files.md "A text document's form").
@@ -40,7 +41,7 @@ export type LinkFile = {
 const KEYS: Record<string, readonly string[]> = {
   '': ['host', 'covers', 'mirror', 'hooks', 'text-documents', 'sources'],
   covers: ['folder', 'documents'],
-  mirror: ['level', 'dir'],
+  mirror: ['level', 'dir', 'ignore'],
   hooks: ['block'],
   'text-documents': ['form'],
 };
@@ -186,6 +187,12 @@ function mirrorOf(table: Table, root: string, path: string): LinkFile['mirror'] 
   if (level !== undefined && typeof level !== 'string')
     throw wrongType(path, 'mirror.level', 'a string');
   if (dir !== undefined && typeof dir !== 'string') throw wrongType(path, 'mirror.dir', 'a string');
+  const ignore = table.ignore;
+  if (
+    ignore !== undefined &&
+    (!Array.isArray(ignore) || !ignore.every((g) => typeof g === 'string' && g !== ''))
+  )
+    throw wrongType(path, 'mirror.ignore', 'an array of globs');
   if (level !== undefined && !MIRROR_LEVELS.some((l) => l === level))
     throw refuse(
       EXIT.rejected,
@@ -195,6 +202,7 @@ function mirrorOf(table: Table, root: string, path: string): LinkFile['mirror'] 
   return {
     level: (level ?? MIRROR_DEFAULT_LEVEL) as MirrorLevel,
     dir: dir === undefined ? MIRROR_DEFAULT_DIR : dirOf(dir, root, path),
+    ignore: (ignore as string[] | undefined) ?? [],
   };
 }
 
