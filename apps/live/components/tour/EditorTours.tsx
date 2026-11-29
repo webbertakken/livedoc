@@ -4,6 +4,7 @@ import dynamic from 'next/dynamic';
 import { surfaceOf } from '@livedoc/document';
 import { useEditorContext } from '@/app/document/[id]/EditorContext';
 import { PendingFormStart } from '@/components/forms/PendingFormStart';
+import { PendingCompanionSpreadsheet } from '@/components/plan/PendingCompanionSpreadsheet';
 import { TourHost } from './TourHost';
 import { useEverTrue } from '@/hooks/ui/useEverTrue';
 
@@ -72,6 +73,7 @@ export function EditorTours() {
       {mountSpreadsheetTour ? <SpreadsheetTourHost /> : null}
       {/* A form template's form, started once its tab opens (lib/pending-form-start.ts). */}
       <PendingFormStart />
+      <PendingCompanionSpreadsheet />
       {/* The Avatar tour (docs/specs/008-canvas/avatar-tour.md): on the Start Tour button while walking as an avatar. */}
       {mountAvatarTour ? <AvatarTourHost /> : null}
       {mountPagesTour ? <PagesTourHost /> : null}

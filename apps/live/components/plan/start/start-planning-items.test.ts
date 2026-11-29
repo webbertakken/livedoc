@@ -1,8 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   TEMPLATES,
-  isSpreadsheetPlanTemplate,
-  planTemplateTabCount,
+  isSpreadsheetTemplateKind,
   templateOpening,
   type PlanTemplateKind,
   isFormTemplateKind,
@@ -87,13 +86,11 @@ describe('Inspiration', () => {
     expect(ins.every((i) => i.kind === 'template' && i.name && i.line)).toBe(true);
   });
 
-  it('leaves out the one-tab spreadsheet templates, which Spreadsheets already offers', () => {
+  it('leaves out the spreadsheet templates, which Spreadsheets already offers', () => {
     const ins = itemsIn(items, 'inspiration').map((i) => i.id);
-    for (const kind of ['budget-planner', 'timesheet', 'contact-list', 'invoice'])
+    for (const kind of ['budget-planner', 'timesheet', 'contact-list', 'invoice', 'task-tracker'])
       expect(ins, kind).not.toContain(`template:${kind}`);
     expect(ins).toContain('template:kanban');
-    // Task Tracker sets up its Sheet and an Overview: more than Spreadsheets offers.
-    expect(ins).toContain('template:task-tracker');
   });
 
   it('finds a template by the Quick Start’s own search words', () => {
@@ -125,26 +122,21 @@ describe('finding a start by what it is for', () => {
 });
 
 describe('Inspiration and the template pickers show the same Plan templates', () => {
-  it('lists every Plan template the Quick Start and /new offer, Blank Plan and the one-tab spreadsheets aside', () => {
+  it('lists every Plan template the Quick Start and /new offer, Blank Plan and the spreadsheets aside', () => {
     const planTemplates = TEMPLATES.filter(
       (t) =>
         templateOpening(t.kind) === 'plan' &&
         t.kind !== 'blank-plan' &&
         // Forms are Start Planning's own Forms category, as their starters.
         !isFormTemplateKind(t.kind) &&
-        !(
-          isSpreadsheetPlanTemplate(t.kind as PlanTemplateKind) &&
-          planTemplateTabCount(t.kind as PlanTemplateKind) === 1
-        ),
+        !isSpreadsheetTemplateKind(t.kind),
     ).map((t) => t.kind);
     expect([...INSPIRATION_TEMPLATES].sort()).toEqual([...planTemplates].sort());
     expect(new Set(INSPIRATION_TEMPLATES).size).toBe(INSPIRATION_TEMPLATES.length);
   });
 
-  it('keeps a spreadsheet template that sets up more than one tab (Task Tracker and its Overview)', () => {
-    expect(isSpreadsheetPlanTemplate('task-tracker')).toBe(true);
-    expect(planTemplateTabCount('task-tracker')).toBeGreaterThan(1);
-    expect(INSPIRATION_TEMPLATES).toContain('task-tracker');
+  it('leaves every spreadsheet template out, Task Tracker among them', () => {
+    expect(INSPIRATION_TEMPLATES).not.toContain('task-tracker');
     expect(INSPIRATION_TEMPLATES).not.toContain('invoice');
   });
 
@@ -173,7 +165,7 @@ describe('every Plan template on Start Planning', () => {
       templates.has(kind) ||
       (isFormTemplateKind(kind) && forms.has(formTemplateStarter(kind))) ||
       // A sheet template is offered as the sheet it makes (Budget Planner's Budget sheet).
-      (isSpreadsheetPlanTemplate(kind) &&
+      (isSpreadsheetTemplateKind(kind) &&
         sheets.has(TEMPLATE_START_SHEETS[kind as keyof typeof TEMPLATE_START_SHEETS]));
     const missing = TEMPLATES.filter(
       (t) =>

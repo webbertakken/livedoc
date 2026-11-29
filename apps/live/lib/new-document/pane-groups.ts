@@ -11,7 +11,7 @@ import {
   NEW_DOCUMENT_BLANKS,
   PLAN_TEMPLATE_KINDS,
   isBlankTemplate,
-  isSpreadsheetPlanTemplate,
+  isSpreadsheetTemplateKind,
   type NewDocumentBlank,
   type PlanTemplateKind,
   type TemplateKind,
@@ -33,7 +33,7 @@ const PLAN_FAMILY_NAMES = {
 
 function planFamily(family: 'boards' | 'forms'): TemplateKind[] {
   if (family === 'forms') return [...FORM_TEMPLATE_KINDS];
-  return PLAN_TEMPLATE_KINDS.filter((k) => !isSpreadsheetPlanTemplate(k));
+  return PLAN_TEMPLATE_KINDS.filter((k) => !isSpreadsheetTemplateKind(k));
 }
 
 // The sheet template a spreadsheet template is made from; none for Blank Spreadsheet.
@@ -45,7 +45,7 @@ function sheetTemplateOf(kind: PlanTemplateKind) {
 
 // The spreadsheet templates under their sheet templates' groups, each group in the sheet templates' order.
 function spreadsheetGroups(): PaneGroup[] {
-  const made = PLAN_TEMPLATE_KINDS.filter(isSpreadsheetPlanTemplate).flatMap((kind) => {
+  const made = PLAN_TEMPLATE_KINDS.filter(isSpreadsheetTemplateKind).flatMap((kind) => {
     const sheet = sheetTemplateOf(kind);
     return sheet ? [{ kind, sheet }] : [];
   });

@@ -18,7 +18,7 @@ import {
   type Sheet,
   type Workbook,
 } from '@livedoc/sheets';
-import { templateChartElements } from '@livedoc/templates/template-sheets';
+import { templateChartElements } from './template-sheet-charts';
 import { chartsInSheet, type ShapeElement } from '@livedoc/document';
 import type { SheetsBridge } from '@/hooks/sheets/useSheetsBridge';
 import {

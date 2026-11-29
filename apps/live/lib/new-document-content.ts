@@ -8,6 +8,7 @@ import type { Tab } from '@livedoc/document';
 import type { WorkbookRecord } from '@livedoc/sheets';
 import { catalogueWithBoardTypes, type ItemCreate, type ItemTypeCatalogue } from '@livedoc/items';
 import {
+  companionDiagramName,
   formTemplateStarter,
   isFormTemplateKind,
   isPlanTemplateKind,
@@ -15,6 +16,7 @@ import {
   type TemplateKind,
 } from '@livedoc/templates';
 import { debugLog } from '@/lib/debug-log';
+import { markPendingCompanionSpreadsheet } from '@/lib/pending-companion-spreadsheet';
 import { markPendingFormStart } from '@/lib/pending-form-start';
 import { buildTemplatedTabs } from '@/lib/template-builders';
 import { templateTabName } from '@/lib/template-tab-name';
@@ -68,6 +70,12 @@ export async function newDocumentContent(input: {
   // A form template: the editor starts its form on the tab once it opens (lib/pending-form-start.ts).
   if (templateKind && isFormTemplateKind(templateKind))
     markPendingFormStart(tabId, formTemplateStarter(templateKind));
+  // A companion template's spreadsheet: the editor makes and links it once the drawing's tab is open
+  // (docs/specs/029-sheets/templates.md "A companion template in the editor and New Document", D524).
+  if (templateKind && companionDiagramName(templateKind)) {
+    markPendingCompanionSpreadsheet(tabId, templateKind);
+    debugLog('[sheets] companion.pending', { template: templateKind, via });
+  }
   // The first tab is named after its template unless the template names it (template-tab-name.ts).
   const tabs =
     built && templateKind && built[0]!.name === 'Tab 1'

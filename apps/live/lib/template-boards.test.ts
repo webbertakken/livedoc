@@ -1,7 +1,7 @@
 import { normaliseBoardSetup, type PlanBoardSetup } from '@livedoc/items';
 import {
   PLAN_TEMPLATE_KINDS,
-  isSpreadsheetPlanTemplate,
+  isSpreadsheetTemplateKind,
   templateOpening,
 } from '@livedoc/templates';
 import { describe, expect, it } from 'vitest';
@@ -37,19 +37,17 @@ const inside = (inner: Element, outer: Element) => {
 // The Plan templates (docs/specs/026-plan/plan-mode.md "Templates"): one Plan board each, the set-up
 // its use wants, and seed items that land in the board's columns. Blank Plan is the exception
 // (docs/specs/026-plan/plan-templates.md "Blank Plan"): an empty tab, so Plan offers Start Planning; and the
-// spreadsheet templates ("Spreadsheet templates") hold a Sheet in place of a board.
-const SHEET_KINDS = PLAN_TEMPLATE_KINDS.filter(isSpreadsheetPlanTemplate);
+// spreadsheet templates ("Spreadsheet templates") make a spreadsheet, their tab here empty.
+const SHEET_KINDS = PLAN_TEMPLATE_KINDS.filter(isSpreadsheetTemplateKind);
 describe('plan templates', () => {
   const kinds = PLAN_TEMPLATE_KINDS.filter(
     (kind) => kind !== 'blank-plan' && !(SHEET_KINDS as readonly string[]).includes(kind),
   );
 
-  it('makes each spreadsheet template, Blank Spreadsheet among them, a Sheet and no board, opening in Plan', () => {
+  it('builds each spreadsheet template, Blank Spreadsheet among them, no Sheet and no board, opening in Plan', () => {
     expect(SHEET_KINDS).toHaveLength(13);
     for (const kind of SHEET_KINDS) {
-      const els = buildTemplate(kind, 0, 0);
-      expect(shapesOf(els, 'plan-sheet'), kind).toHaveLength(1);
-      expect(shapesOf(els, 'plan-board'), kind).toHaveLength(0);
+      expect(buildTemplate(kind, 0, 0), kind).toEqual([]);
       expect(templateOpening(kind), kind).toBe('plan');
     }
   });

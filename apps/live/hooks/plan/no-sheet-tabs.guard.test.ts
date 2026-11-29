@@ -39,8 +39,6 @@ const DEFINES_PLACE = 'apps/live/lib/sheet-seeds.ts';
 const STILL_MOVING: Record<string, string> = {
   // Agents' forms answering into a sheet (responsesSheetTab, Plan agents).
   'packages/templates/src/form-start.ts': 'form starters',
-  // The Plan templates' Sheet tabs and companion sheets (docs/specs/029-sheets/templates.md).
-  'packages/templates/src/template-builders-plan.ts': 'spreadsheet templates',
 };
 
 function sourceFiles(dir: string, acc: string[] = []): string[] {

@@ -13,11 +13,6 @@ vi.mock('@/lib/offline/offline-store', () => ({
 }));
 vi.mock('@/lib/offline/offline-items', () => ({ offlineWriteItem: mocks.offlineWriteItem }));
 vi.mock('@/lib/seed-author', () => ({ seedAuthor: async () => ({ id: 'p', name: 'P' }) }));
-vi.mock('@/lib/template-sheets', () => ({
-  withTemplateSheets: async (tabs: Tab[]) => ({ tabs, sheets: [] }),
-  storedSheets: (creates: { id: string }[], now: number) =>
-    creates.map((c) => ({ ...c, rev: 0, createdAt: now })),
-}));
 vi.mock('@/lib/telemetry', () => ({
   track: mocks.track,
   titleCaseType: (k: string) => `T:${k}`,

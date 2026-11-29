@@ -13,7 +13,7 @@ import { seedAuthor } from '@/lib/seed-author';
 import { isOfflineLocation, type SaveLocationId } from '@/lib/save-locations';
 import { titleCaseType, track } from '@/lib/telemetry';
 import { themeTelemetryLabel } from '@/lib/custom-theme-registry';
-import { storedSheets, withTemplateSheets } from '@/lib/template-sheets';
+import { storedSheets } from '@/lib/spreadsheet/stored-sheets';
 import type { CreateIds } from './create-failure';
 import type { NewDocumentContent } from '@/lib/new-document-content';
 import { NEW_DOCUMENT_THEME_ID } from './new-document-theme';
@@ -37,20 +37,15 @@ export async function writeNewDocument(write: NewDocumentWrite): Promise<void> {
   const { tabs, tab, itemTypes, seedItems } = content;
   if (isOfflineLocation(location)) {
     // Offline Mode (docs/specs/006-document/offline-mode.md): IndexedDB only, which also registers the id so every
-    // later load and save routes here. A template's Sheets are made with it, as the api's create makes them
-    // (docs/specs/029-sheets/sheet-store.md "Template starts").
-    const made = tabs ? await withTemplateSheets(tabs, Date.now()) : null;
+    // later load and save routes here.
     await offlineCreateDocument(
       {
         id: ids.documentId,
         name,
-        tabs: made?.tabs ?? tabs ?? [tab],
+        tabs: tabs ?? [tab],
         itemTypes,
-        ...(made?.sheets.length ? { sheets: made.sheets } : {}),
         // A spreadsheet's first sheet and its workbook row (docs/specs/029-sheets/spreadsheet.md "Making a spreadsheet").
-        ...(!made && content.sheets?.length
-          ? { sheets: storedSheets(content.sheets, Date.now()) }
-          : {}),
+        ...(content.sheets?.length ? { sheets: storedSheets(content.sheets, Date.now()) } : {}),
         ...(content.workbook ? { workbook: content.workbook } : {}),
         // A text document template's writing, as its tab's whole state.
         ...(content.textDocuments?.length

@@ -78,6 +78,23 @@ describe('usePlanSpreadsheetStarts', () => {
     expect(s.openTab).not.toHaveBeenCalled();
   });
 
+  // docs/specs/029-sheets/templates.md "A companion template in the editor and New Document".
+  it('names a companion as asked, links it after the drawing and leaves the drawing open', async () => {
+    const drawing: Tab = { id: 't1', name: 'Threat Model', elements: [{ id: 'e1' } as never] };
+    const s = setup({ tabs: [drawing] });
+    act(() => s.result.current.make({ start: 'threats', name: 'Threat Register', keepTab: true }));
+    await settle();
+    expect(s.make).toHaveBeenCalledWith('me', {
+      start: { kind: 'template', template: 'threats' },
+      name: 'Threat Register',
+      place: { folderId: 'f1' },
+    });
+    const [first, linked] = s.tabs();
+    expect(first).toBe(drawing);
+    expect(linked).toMatchObject({ kind: 'dashboard', opensIn: 'plan', name: 'Budget' });
+    expect(s.openTab).not.toHaveBeenCalled();
+  });
+
   it('makes a blank one for no start, and one of a dropped file', async () => {
     const s = setup();
     act(() => s.result.current.make({ start: undefined }));
