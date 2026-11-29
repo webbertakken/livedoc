@@ -76,6 +76,8 @@ The index and its read ship ahead of the content move and hold nothing until the
 - A query is at most 512 characters, as the lens is; only its first 32 distinct trigrams are matched.
 - Each person may search at most 120 times a minute; past it the api answers 429, and name matching still works.
 - The index stores no text the reader could not already read in the document.
+- Reading a sheet's inputs costs its filled cells, never its grid: a spreadsheet's sheets hold up to 20 million
+  places ([Spreadsheets](../029-sheets/spreadsheet.md#limits)).
 
 ## Telemetry
 

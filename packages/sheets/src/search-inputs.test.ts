@@ -49,6 +49,34 @@ describe('sheetSearchInputs', () => {
     expect(sheetSearchInputs([s])).toEqual(['TRUE']);
   });
 
+  // A spreadsheet's sheet reaches 20 million grid cells (029-sheets/spreadsheet.md "Limits"): the work follows its
+  // filled cells, never its grid.
+  it('reads a sheet of 1,000 by 10,000 holding two cells without walking its grid', () => {
+    const rows = Array.from({ length: 1_000 }, (_, i) => `r${i}`);
+    // Counts each pass over the columns: walking the grid passes over them once a row.
+    let passes = 0;
+    const cols = new Proxy(
+      Array.from({ length: 10_000 }, (_, i) => `c${i}`),
+      {
+        get(target, key, receiver) {
+          if (key === Symbol.iterator || key === 'map' || key === 'forEach') passes++;
+          return Reflect.get(target, key, receiver) as unknown;
+        },
+      },
+    );
+    const s = sheet(
+      's',
+      [
+        { r: 'r999', c: 'c0', i: { s: 'last' } },
+        { r: 'r0', c: 'c9999', i: { s: 'first' } },
+      ],
+      rows,
+      cols,
+    );
+    expect(sheetSearchInputs([s])).toEqual(['first', 'last']);
+    expect(passes).toBe(1);
+  });
+
   it('takes the sheets in the order given', () => {
     const a = sheet('a', [{ r: 'r1', c: 'c1', i: { s: 'A' } }]);
     const b = sheet('b', [{ r: 'r1', c: 'c1', i: { s: 'B' } }]);
