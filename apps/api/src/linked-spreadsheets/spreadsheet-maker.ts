@@ -5,7 +5,7 @@
 // is keyed by who asked, the document, the tab and the template, so a retry finds the one made before rather than
 // making a second (D523). Made first; when what links it then fails, `discard` removes what this maker made.
 import { creationIntentOf, defaultCopyFolder } from '@livedoc/api-schema';
-import type { Tab } from '@livedoc/document';
+import { linkSpreadsheet, type Tab } from '@livedoc/document';
 import { SHEET_TEMPLATES, WorkbookRecord, type SheetTemplateId } from '@livedoc/sheets';
 import { spreadsheetSheetOf } from '@livedoc/templates/spreadsheet-template-seed';
 import { getDocument, getTrashedDocumentMeta, listFoldersByOwner, trashDocument } from '../db';
@@ -53,9 +53,12 @@ export async function spreadsheetKey(
   return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
 }
 
-/** The sheet template's own name, which names a spreadsheet made from it on a tab with none of its own. */
-export function sheetTemplateName(template: SheetTemplateId): string {
-  return SHEET_TEMPLATES.find((t) => t.id === template)?.name ?? template;
+// The name of a blank spreadsheet, as the editor names one.
+const UNTITLED_SPREADSHEET = 'Untitled spreadsheet';
+
+/** The sheet template's own name (none: a blank one's), which names a spreadsheet made on a tab with none of its own. */
+export function sheetTemplateName(template: SheetTemplateId | undefined): string {
+  return SHEET_TEMPLATES.find((t) => t.id === template)?.name ?? UNTITLED_SPREADSHEET;
 }
 
 export function spreadsheetMaker(
@@ -137,6 +140,26 @@ export function spreadsheetMaker(
   }
 
   return { make, discard };
+}
+
+/**
+ * `tabs` with each asked spreadsheet made and linked from its tab, in order (linkSpreadsheet: an empty tab becomes its
+ * Dashboard, a drawing gains one after it), or the first refusal.
+ */
+export async function linkAsked(
+  tabs: Tab[],
+  asks: readonly SpreadsheetAsk[],
+  maker: SpreadsheetMaker,
+): Promise<Tab[] | SpreadsheetRefusal> {
+  let linked = tabs;
+  for (const ask of asks) {
+    const made = await maker.make(ask);
+    if (isRefusal(made)) return made;
+    linked =
+      linkSpreadsheet(linked, { tabId: ask.tabId }, made, () => crypto.randomUUID())?.tabs ??
+      linked;
+  }
+  return linked;
 }
 
 /** Whether `out` is a refusal rather than a spreadsheet. */

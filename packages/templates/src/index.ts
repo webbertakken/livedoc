@@ -30,6 +30,7 @@ export {
   type SpreadsheetTemplateKind,
 } from './spreadsheet-template-kinds';
 export { sheetTemplateOfKind } from './spreadsheet-template-sheets';
+export { companionSheetOf } from './template-companions';
 export * from './page-layouts';
 export * from './slide-layouts';
 export * from './logo-layouts';

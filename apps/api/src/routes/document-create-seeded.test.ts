@@ -208,7 +208,12 @@ describe('compileSeededTabs', () => {
       { name: 'C', template: 'kanban' },
       'not a tab',
     ];
-    expect(compileSeededTabs(tabs, 'd1')).toEqual({ tabs, intent: null, templateElements: [] });
+    expect(compileSeededTabs(tabs, 'd1')).toEqual({
+      tabs,
+      intent: null,
+      templateElements: [],
+      spreadsheets: [],
+    });
   });
 
   it('names an unnamed compiled tab, keeps its other fields, and themes it', () => {

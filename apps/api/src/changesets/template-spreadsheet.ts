@@ -12,9 +12,6 @@ import {
 } from '../linked-spreadsheets/spreadsheet-maker';
 import type { ChangesetBody } from './request';
 
-// The name of a blank spreadsheet, as the editor names one.
-const UNTITLED_SPREADSHEET = 'Untitled spreadsheet';
-
 /** The sheet template a replace's spreadsheet template starts from (null: Blank Spreadsheet); undefined for any other. */
 export function replacedSpreadsheetTemplate(
   body: ChangesetBody,
@@ -38,7 +35,7 @@ export async function linkTemplateSpreadsheet(
   named: boolean,
 ): Promise<Tab | SpreadsheetRefusal> {
   const { dashboard: _dashboard, ...rest } = tab;
-  const otherwise = template ? sheetTemplateName(template) : UNTITLED_SPREADSHEET;
+  const otherwise = sheetTemplateName(template ?? undefined);
   const name = named ? spreadsheetNameFromTab(tab, otherwise) : otherwise;
   const emptied: Tab = { ...rest, name: named ? tab.name : name, elements: [] };
   const made = await maker.make({ tabId: tab.id, template: template ?? undefined, name });
