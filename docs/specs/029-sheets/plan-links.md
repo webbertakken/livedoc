@@ -1,10 +1,12 @@
 # Plan's links to a spreadsheet
 
-**Status: specified; dashboards' figures and charts, the Spreadsheet slot and form responses are built.** A Sheet
-Figure, Column Summary, Trend or Sheet Chart reads a sheet of a spreadsheet, a Spreadsheet slot shows one's first
-sheet, and a form writes its responses into one; the `CARD` functions read the cards' document the settings name, in
-the editor and in the api's downloads, links, views and pictures. Cards From in Settings and the starts are not built
-yet.
+**Status: specified and built; starts and tours built.** A Sheet Figure, Column Summary, Trend or Sheet Chart reads a
+sheet of a spreadsheet, a Spreadsheet slot shows one's first sheet, and a form writes its responses into one; the
+`CARD` functions read the cards' document the settings name (File › Settings › Cards From), in the editor and in the
+api's downloads, links, views and pictures. Plan's starts, the palette, the draw tool, a dropped CSV, a slot's New
+Spreadsheet and the form starters make a spreadsheet, and a spreadsheet has its own
+[tour](spreadsheet-tour.md). Not yet: `IMPORTRANGE` of a card-reading spreadsheet, and a This Browser download of
+one, read Loading.
 
 What Plan reads from or writes to a sheet, re-homed onto the [spreadsheet](spreadsheet.md) (C4, ruled 2026-11-18:
 keep them; C6, ruled 2026-11-18: the card functions only).
