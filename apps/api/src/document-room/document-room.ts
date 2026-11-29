@@ -95,6 +95,7 @@ import type { RangeReadQuery } from '../routes/sheet-range-read';
 import { RoomWake } from './room-wake';
 import { roomIsolate, ServerTiming, withServerTiming } from '../server-timing';
 import type { SheetRoomDry } from '../sheets-migration/sheet-migration-dry';
+import type { SheetRoomRestore } from '../sheets-migration/sheet-migration-restore';
 import type { SheetRoomRun, SplitSpreadsheet } from '../sheets-migration/sheet-migration-run';
 import type { ShareAnswer, ShareMessage, SharedTabCopy } from './tab-shares';
 import {
@@ -1573,6 +1574,12 @@ export class DocumentRoom extends DurableObject<Env | undefined> {
     spreadsheet?: SplitSpreadsheet,
   ): Promise<SheetRoomRun> {
     return this.content.sheetMigrationRun(documentId, documentName, spreadsheet);
+  }
+
+  // The Sheets migration's way back (docs/specs/029-sheets/migration.md "The way back"): through the gate, one
+  // transaction.
+  async sheetMigrationRestore(documentId: string): Promise<SheetRoomRestore> {
+    return this.content.sheetMigrationRestore(documentId);
   }
 
   async sheetCellsDigests(

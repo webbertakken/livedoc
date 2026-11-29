@@ -129,7 +129,7 @@ export type Env = {
   // behaviour and keeps self-hosting working with no configuration.
   INTERNAL_EVENTS_KEY?: string;
   // The Sheets migration's switch (docs/specs/029-sheets/migration.md "How it runs"): `dry` plans every document
-  // and writes counts to D1; absent or anything else is off. A plain var, in hosted-vars.json when docs.nu turns it on.
+  // and writes counts to D1, `run` migrates and `restore` puts migrated documents back; absent or anything else is off. A plain var, in hosted-vars.json when docs.nu turns it on.
   SHEETS_MIGRATION?: string;
   // The content summaries' one-off refresh (docs/specs/006-document/document-storage.md "Refreshing the summaries"):
   // `dry` counts, `run` writes; absent or anything else is off. A plain var, in hosted-vars.json when docs.nu turns it on.

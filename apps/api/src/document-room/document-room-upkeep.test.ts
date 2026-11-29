@@ -3,6 +3,7 @@ import { CHANGESET_RETENTION_MS } from '@livedoc/api-schema';
 import { DAY_MS } from '@livedoc/items';
 import { NETWORK_T0, roomNetwork, tabSeed } from '../test-room-network';
 import { SHEET_UNREFERENCED_DAYS } from '../sheet-sweep';
+import { SHEET_MIGRATION_BACKUP_MS } from '../sheets-migration/sheet-migration-backup';
 import { FLUSH_IDLE_MS } from './room-content';
 import { UPKEEP_AT_KEY, UPKEEP_DUE_KEY, UPKEEP_INTERVAL_MS, upkeepAfterWrite } from './room-upkeep';
 
@@ -132,6 +133,22 @@ describe("a room's upkeep", () => {
     await room.alarm();
     expect(info).not.toHaveBeenCalledWith(expect.stringMatching(/^\[room-upkeep\]/));
     expect(kv.get(UPKEEP_DUE_KEY)).toBe(T0 + FLUSH_IDLE_MS + UPKEEP_INTERVAL_MS);
+  });
+
+  it('removes a Sheets migration copy past its 30 days, and wakes for the next one (D530)', async () => {
+    const { room, sql, kv } = await setup();
+    const copy = (documentId: string, ranAt: number) =>
+      sql.exec(`INSERT INTO sheet_migration_backup (document_id, part, key, data, ran_at)
+        VALUES ('${documentId}', 'tab', 't', '{}', ${ranAt}), ('${documentId}', 'sheet', 's', '{}', ${ranAt})`);
+    copy('old', T0 - SHEET_MIGRATION_BACKUP_MS - 1);
+    copy('young', T0 - DAY_MS);
+    vi.setSystemTime(T0 + FLUSH_IDLE_MS);
+    await room.alarm();
+    const left = sql.prepare('SELECT DISTINCT document_id FROM sheet_migration_backup').all();
+    expect(left).toEqual([{ document_id: 'young' }]);
+    expect(info).toHaveBeenCalledWith('[sheets-migrate] backup.expired old');
+    expect(info).not.toHaveBeenCalledWith('[sheets-migrate] backup.expired young');
+    expect(kv.get(UPKEEP_DUE_KEY)).toBe(T0 - DAY_MS + SHEET_MIGRATION_BACKUP_MS + 1);
   });
 
   it('tries a failed run again a day later, and says so', async () => {

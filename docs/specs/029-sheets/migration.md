@@ -3,7 +3,8 @@
 **Status: specified; the plan and its dry run are built** (`planSheetMigration` in `@livedoc/sheets`, what a
 document becomes, worked out without touching it, and counted across documents behind `SHEETS_MIGRATION=dry`).
 The run is built in place and split (`sheetMigrationRun` in its room, `runSheetSplit` for the spreadsheet, the sweep at
-`run`), with its re-pointing; the way back is being built. Nothing is run.
+`run`), with its re-pointing, and its way back (`sheetMigrationRestore` in its room, the sweep at `restore`, the copy's
+expiry in the room's upkeep). Nothing is run.
 
 How the Plan Sheets already stored become spreadsheets (S3, ruled 2026-11-18: migrated once into the new model,
 with no compatibility layer beyond the 30-day way back).
@@ -139,14 +140,32 @@ Built where its targets exist (Phase 16): with the switch at `run`, once Plan no
 
 ## The way back
 
-- Before the transaction, the room keeps the document's rows the run changes as they were: its tabs and their order,
-  and its sheets' layouts (default, D530: cells are never changed by a run, so they need no copy). The copy is kept 30
-  days from the run, then removed by the room's upkeep, logged `[sheets-migrate] backup.expired <documentId>`.
-- With the switch at `restore`, each document migrated in the last 30 days and not restored is put back in one
-  transaction: its tabs, their order and its sheets' layouts as they were (its sheets referenced again, so none
-  expires), its workbook gone. A split document's
-  spreadsheet goes to the Trash (default, D531: kept there 30 days, so nothing typed in it since is lost at once).
-  Each is logged `[sheets-migrate] restored <documentId>` and recorded `restored` in `sheet_migration_runs`.
+- Before the transaction, the room keeps the document's rows the run changes as they were: its tabs, their order and
+  folders, and its sheets' heads (tab, title, layout) and row and column orders (default, D530: a run changes no
+  cell's input, so cells need no copy; the formats it moved into styles are moved back from the styles). The copy is
+  kept 30 days from the run, then removed by the room's upkeep, logged `[sheets-migrate] backup.expired <documentId>`.
+- With the switch at `restore`, each minute up to 5 documents recorded migrated in the last 30 days, not restored,
+  and not tried in the last hour are asked by their rooms, one at a time, to put their document back. A restore does
+  not wait for a quiet room (default, D540: it is the operator's way back, and what is put back is the copy, whatever
+  was written since).
+- **In the room**, in one transaction: the tabs the document holds now that the copy does not (a split's Dashboard,
+  a sheet tab added since) go, their tab-scoped links revoked as a run's removed tabs' are; each copied tab's name,
+  body, order and folder come back; each copied sheet's head and row and column orders come back; the formats in
+  styles go back into their cells, and the styles and the workbook go; the sheets are settled, so each sheet a tab
+  shows again is referenced again and none expires. A cell typed since stays, in its sheet; a sheet added since is
+  left to expire.
+- **Its checks**: every copied sheet is still held before anything is written (`check=sheets`); before it commits,
+  the document has no workbook (`check=workbook`) and holds exactly the copy's tabs in the copy's order
+  (`check=tabs`). A check that fails rolls it back.
+- **Once**: the copy goes in the same transaction (default, D539: a document is put back once, and a second ask
+  changes nothing). A room holding no copy answers so; as only a restore removes a copy within its 30 days, the
+  sweep records it restored.
+- A split document's spreadsheet goes to the Trash once its room has answered (default, D531: kept there 30 days, so
+  nothing typed in it since is lost at once).
+- Each is logged `[sheets-migrate] restored <documentId>` (with `copy=none` when the room held none) and recorded
+  `restored` in `sheet_migration_runs`. A failure is logged `[sheets-migrate] restore.failed <documentId> <reason>`;
+  the document stays recorded migrated, with the failure and its time, and is tried again after an hour. Each sweep
+  logs `[sheets-migrate] restore sweep found=<n> restored=<n> failed=<n>`.
 - Once the Plan Sheet's code is removed, `restore` is no longer offered, and the copies go with it.
 
 ## What a person sees
