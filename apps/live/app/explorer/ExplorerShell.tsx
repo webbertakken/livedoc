@@ -21,6 +21,7 @@ import { ShapeLibraryProvider } from '@/components/primitives/ShapeLibraryProvid
 import { DocumentTagsProvider } from '@/components/tags/DocumentTagsProvider';
 import { AreaErrorBoundary } from '@/components/primitives/AreaErrorBoundary';
 import { ExplorerProvider, useExplorer } from './ExplorerContext';
+import { debugLog } from '@/lib/debug-log';
 import { FileDropProvider } from './file-drop/FileDropContext';
 import { FileDropZone } from './file-drop/FileDropZone';
 import { UploadListSlot } from './file-drop/UploadListSlot';
@@ -297,6 +298,18 @@ function ShellChrome({ children }: { children: ReactNode }) {
           teams. The New Folder tile creates in the picked scope. */}
       {moveTarget
         ? (() => {
+            // A selection moves as one: its count for a name, and the place they all share, if they do.
+            const ids = moveTarget.kind === 'documents' ? moveTarget.ids : [];
+            const placeOf = (id: string) => {
+              const team = teamDocuments.find((d) => d.id === id);
+              return team
+                ? { teamId: team.team.id, folderId: team.folderId }
+                : { teamId: null, folderId: liveDocs.find((d) => d.id === id)?.folderId ?? null };
+            };
+            const shared = ids.map(placeOf);
+            const together = shared.every(
+              (p) => p.teamId === shared[0]?.teamId && p.folderId === shared[0]?.folderId,
+            );
             const teamRow =
               moveTarget.kind === 'document'
                 ? teamDocuments.find((d) => d.id === moveTarget.id)
@@ -309,25 +322,37 @@ function ShellChrome({ children }: { children: ReactNode }) {
               moveTarget.kind === 'folder'
                 ? folders.find((f) => f.id === moveTarget.id)
                 : undefined;
-            const subjectName = teamRow?.name || personalRow?.name || folderRow?.name || 'Untitled';
-            const currentTeamId = teamRow?.team.id ?? null;
+            const subjectName =
+              moveTarget.kind === 'documents'
+                ? `${ids.length} documents`
+                : teamRow?.name || personalRow?.name || folderRow?.name || 'Untitled';
+            const currentTeamId =
+              moveTarget.kind === 'documents'
+                ? together
+                  ? (shared[0]?.teamId ?? null)
+                  : null
+                : (teamRow?.team.id ?? null);
             const currentFolderId =
               moveTarget.kind === 'folder'
                 ? (folderRow?.parentId ?? null)
-                : (teamRow?.folderId ?? personalRow?.folderId ?? null);
+                : moveTarget.kind === 'documents'
+                  ? together
+                    ? (shared[0]?.folderId ?? null)
+                    : null
+                  : (teamRow?.folderId ?? personalRow?.folderId ?? null);
             return (
               <MoveToFolderDialog
                 subjectName={subjectName}
-                subjectKind={moveTarget.kind}
+                subjectKind={moveTarget.kind === 'folder' ? 'folder' : 'document'}
                 personalFolders={movePersonalFolders}
-                teams={moveTarget.kind === 'document' ? moveTeamDests : undefined}
+                teams={moveTarget.kind === 'folder' ? undefined : moveTeamDests}
                 currentTeamId={currentTeamId}
                 currentFolderId={currentFolderId}
                 onCreateFolder={createMoveFolder}
                 // A document can be moved into a team made on the spot;
                 // folder moves stay personal, and guests have no teams.
                 onCreateTeam={
-                  teamsEnabled && moveTarget.kind === 'document'
+                  teamsEnabled && moveTarget.kind !== 'folder'
                     ? async (name) => {
                         const team = await hookCreateTeam({ name });
                         return team ? { id: team.id, name: team.name } : null;
@@ -337,7 +362,10 @@ function ShellChrome({ children }: { children: ReactNode }) {
                 onPick={(dest) => {
                   if (moveTarget.kind === 'folder')
                     moveFolderToParent(moveTarget.id, dest.folderId);
-                  else moveDocumentTo(moveTarget.id, dest);
+                  else if (moveTarget.kind === 'documents') {
+                    debugLog(`[explorer-selection] action=move count=${ids.length} refused=0`);
+                    ids.forEach((id) => moveDocumentTo(id, dest));
+                  } else moveDocumentTo(moveTarget.id, dest);
                 }}
                 onClose={() => setMoveTarget(null)}
               />

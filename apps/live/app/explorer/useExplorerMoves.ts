@@ -63,7 +63,11 @@ export function useExplorerMoves({
   // shows the full destination tree and `moveDocumentTo` routes the
   // pick from the subject's current placement.
   const [moveTarget, setMoveTarget] = useState<
-    { kind: 'document'; id: string } | { kind: 'folder'; id: string } | null
+    | { kind: 'document'; id: string }
+    | { kind: 'folder'; id: string }
+    // A selection (docs/specs/013-workspace/explorer-selection.md "Acting on the selection"): one pick for them all.
+    | { kind: 'documents'; ids: readonly string[] }
+    | null
   >(null);
   const moveAnchorRef = useRef<HTMLElement | null>(null);
 
@@ -203,6 +207,11 @@ export function useExplorerMoves({
     setMoveTarget({ kind: 'document', id });
   };
 
+  const openMovePickerForDocuments = (ids: readonly string[], anchor: HTMLElement | null) => {
+    moveAnchorRef.current = anchor;
+    setMoveTarget({ kind: 'documents', ids });
+  };
+
   const openMovePickerForFolder = (id: string, anchor: HTMLElement | null) => {
     moveAnchorRef.current = anchor;
     setMoveTarget({ kind: 'folder', id });
@@ -226,8 +235,12 @@ export function useExplorerMoves({
   // server-side, so a team move could never land.
   const moveTeamDests = useMemo(() => {
     if (
-      moveTarget?.kind === 'document' &&
-      liveDocs.find((d) => d.id === moveTarget.id)?.ownerId === OFFLINE_OWNER_ID
+      (moveTarget?.kind === 'document' &&
+        liveDocs.find((d) => d.id === moveTarget.id)?.ownerId === OFFLINE_OWNER_ID) ||
+      (moveTarget?.kind === 'documents' &&
+        moveTarget.ids.some(
+          (id) => liveDocs.find((d) => d.id === id)?.ownerId === OFFLINE_OWNER_ID,
+        ))
     ) {
       return [];
     }
@@ -276,6 +289,7 @@ export function useExplorerMoves({
     moveTeamDocumentOut,
     moveDocumentTo,
     openMovePickerForDocument,
+    openMovePickerForDocuments,
     openMovePickerForFolder,
     movePersonalFolders,
     moveTeamDests,

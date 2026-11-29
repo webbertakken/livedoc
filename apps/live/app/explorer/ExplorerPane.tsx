@@ -21,7 +21,8 @@ import { isOfflineIdSync } from '@/lib/offline/offline-store';
 import { useTimelineFeed } from './useTimelineFeed';
 import { useExplorerImport } from './useExplorerImport';
 import { usePaneFilePlace, useFileDrop } from './file-drop/FileDropContext';
-import { useExplorerSelection } from './useExplorerSelection';
+import { ENTRY_ATTRIBUTE, useExplorerSelection } from './useExplorerSelection';
+import { SelectionBar, SHARED_IN_SELECTION } from './SelectionBar';
 import type { EntrySelection } from './entry-selection';
 import { explorerPathFor } from './routes';
 import { rowLocation } from './row-location';
@@ -131,8 +132,10 @@ export function ExplorerPane() {
     setRenamingDocumentId,
     renameDocument,
     deleteDocument,
+    deleteDocuments,
     duplicateDocument,
     openMovePickerForDocument,
+    openMovePickerForDocuments,
     folderActions,
     shared,
     dismissShared,
@@ -255,6 +258,17 @@ export function ExplorerPane() {
     }),
     [selection, anySelected],
   );
+  // Clear keeps the keyboard in the list: focus goes to the first document that was selected.
+  const clearSelection = useCallback(() => {
+    const first = selection.ids[0];
+    selection.clear();
+    if (first)
+      document
+        .querySelector<HTMLElement>(
+          `[${ENTRY_ATTRIBUTE}="${CSS.escape(first)}"] a[href^="/document/"]`,
+        )
+        ?.focus();
+  }, [selection]);
   // Each batch once, by its sequence number, and only where it landed.
   const seenArrivals = useRef(0);
   useEffect(() => {
@@ -344,7 +358,23 @@ export function ExplorerPane() {
       {/* A view the app gathers explains itself under the breadcrumb. */}
       <ViewInfo selected={selected} />
       {/* The lens's chips and live region (explorer-filters.md "The chip row"). */}
-      {lens.view !== null ? (
+      {selection.size > 1 ? (
+        <SelectionBar
+          count={selection.size}
+          blockedReason={
+            selection.ids.some((id) => paneContent.documents.find((d) => d.id === id)?.shared)
+              ? SHARED_IN_SELECTION
+              : null
+          }
+          onMove={(anchor) => openMovePickerForDocuments(selection.ids, anchor)}
+          onTrash={() => {
+            const ids = selection.ids;
+            selection.clear();
+            void deleteDocuments(ids);
+          }}
+          onClear={clearSelection}
+        />
+      ) : lens.view !== null ? (
         <PaneLensBar
           showIssues={!(lensResult.active && lensResult.shown === 0 && !lensResult.empty)}
         />
