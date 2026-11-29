@@ -34,6 +34,7 @@ import { OfficeVersionMoreButton, OfficeVersionRowMenu } from './OfficeVersionRo
 import { OfficeVersionNameField } from './OfficeVersionNameField';
 import { currentOfficePlatform } from '@/lib/office/office-platform';
 import { createShortcutMatcher, type ShortcutKeys } from '@/lib/office/shortcut-matcher';
+import { isTextEntryTarget } from '@/lib/typing-target';
 
 const BackIcon = lucideGlyph(lucideArrowLeft, 20);
 
@@ -152,8 +153,7 @@ export function OfficeVersionHistory({
     if (match) changes?.onStep(match.id === 'next');
   };
   const onFrameKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
-    const match =
-      event.target instanceof HTMLInputElement ? null : matcher?.keydown(event.nativeEvent);
+    const match = isTextEntryTarget(event.target) ? null : matcher?.keydown(event.nativeEvent);
     if (match) {
       event.preventDefault();
       if (match !== 'pending') changes?.onStep(match.id === 'next');

@@ -98,6 +98,12 @@ describe('a cell’s edit history', () => {
     fireEvent.keyDown(card(), { key: 'ArrowRight' });
     expect(value()).toBe('2');
     expect(card().querySelector('[aria-live]')?.textContent).toContain('2, Ada');
+    // ▶ to the newest step dims it: the card keeps the keys and stays open.
+    const newer = screen.getByRole('button', { name: EDIT_HISTORY_COPY.newer });
+    newer.focus();
+    fireEvent.click(newer);
+    expect(value()).toBe(EDIT_HISTORY_COPY.format);
+    expect(document.activeElement).toBe(card());
     expect(track).toHaveBeenCalledWith('Spreadsheet', 'Opened', 'EditHistory');
     fireEvent.keyDown(card(), { key: 'Escape' });
     expect(screen.queryByRole('dialog')).toBeNull();

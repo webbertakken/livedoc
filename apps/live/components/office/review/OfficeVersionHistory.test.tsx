@@ -302,6 +302,7 @@ describe('OfficeVersionHistory', () => {
         said="Change 1 of 2"
       >
         <input aria-label="elsewhere" />
+        <input type="checkbox" aria-label="a box" />
       </OfficeVersionHistory>,
     );
     const list = screen.getByRole('listbox');
@@ -326,6 +327,13 @@ describe('OfficeVersionHistory', () => {
       ...chord,
     });
     expect(onStep).toHaveBeenCalledTimes(3);
+    // A checkbox takes no typing: the keys still go between changes from it.
+    fireEvent.keyDown(screen.getByRole('checkbox', { name: 'a box' }), {
+      code: 'KeyK',
+      key: 'k',
+      ...chord,
+    });
+    expect(onStep).toHaveBeenCalledTimes(4);
     expect(screen.getByRole('status').textContent).toBe('Change 1 of 2');
   });
 });

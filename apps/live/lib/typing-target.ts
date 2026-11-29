@@ -14,6 +14,25 @@ export function isTypingTarget(
   );
 }
 
+// Inputs that take no typing: a key pressed on one is free for the shortcuts around it.
+const NOT_TYPED = new Set([
+  'checkbox',
+  'radio',
+  'button',
+  'submit',
+  'reset',
+  'range',
+  'color',
+  'file',
+]);
+
+// Whether a key's target takes the text typed: a text field, a textarea or a contentEditable, never a checkbox.
+export function isTextEntryTarget(target: EventTarget | null): boolean {
+  return target instanceof HTMLInputElement
+    ? !NOT_TYPED.has(target.type)
+    : isTypingTarget(target, { select: false });
+}
+
 // An empty text box that hands Cmd/Ctrl+Z and redo to the editor (docs/specs/007-editor/start-diagramming.md "Undo and
 // redo reach the editor through an empty search"): it opts in with `data-editor-history`, and only while empty, since a
 // box holding text has typing of its own to undo.

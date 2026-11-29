@@ -53,6 +53,12 @@ export function SpreadsheetEditHistoryCard({
   const steps = history?.steps ?? [];
   const step = steps[index] ?? null;
   const go = (by: 1 | -1) => setIndex((i) => Math.min(Math.max(i + by, 0), steps.length - 1));
+  // A button pressed to the end dims itself, and a dimmed button drops the focus: the card takes it first.
+  const press = (by: 1 | -1) => {
+    const next = Math.min(Math.max(index + by, 0), steps.length - 1);
+    if (next === 0 || next === steps.length - 1) card.current?.focus({ preventScroll: true });
+    go(by);
+  };
   const onKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
     if (e.key === 'Escape') {
       e.preventDefault();
@@ -117,7 +123,7 @@ export function SpreadsheetEditHistoryCard({
                 type="button"
                 aria-label={EDIT_HISTORY_COPY.older}
                 disabled={index >= steps.length - 1}
-                onClick={() => go(1)}
+                onClick={() => press(1)}
                 className="rounded px-1.5 py-0.5 hover:bg-(--office-hover) disabled:opacity-40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-(--office-focus)"
               >
                 ◀
@@ -126,7 +132,7 @@ export function SpreadsheetEditHistoryCard({
                 type="button"
                 aria-label={EDIT_HISTORY_COPY.newer}
                 disabled={index === 0}
-                onClick={() => go(-1)}
+                onClick={() => press(-1)}
                 className="rounded px-1.5 py-0.5 hover:bg-(--office-hover) disabled:opacity-40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-(--office-focus)"
               >
                 ▶
