@@ -12739,6 +12739,39 @@ export const COMPONENT_SCHEMAS: ComponentSchemas = {
       }
     ]
   },
+  "PagesRetired": {
+    "additionalProperties": false,
+    "description": "What the Pages migration made of a tab's pages (Tab.pagesRetired).",
+    "properties": {
+      "articles": {
+        "items": {
+          "additionalProperties": false,
+          "properties": {
+            "documentId": {
+              "type": "string"
+            },
+            "title": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "title",
+            "documentId"
+          ],
+          "type": "object"
+        },
+        "type": "array"
+      },
+      "otherPages": {
+        "type": "number"
+      }
+    },
+    "required": [
+      "articles",
+      "otherPages"
+    ],
+    "type": "object"
+  },
   "PagesView": {
     "additionalProperties": false,
     "properties": {
@@ -19136,6 +19169,9 @@ export const COMPONENT_SCHEMAS: ComponentSchemas = {
         },
         "type": "array"
       },
+      "pagesRetired": {
+        "$ref": "#/components/schemas/PagesRetired"
+      },
       "patternColor": {
         "type": "string"
       },
@@ -19308,6 +19344,9 @@ export const COMPONENT_SCHEMAS: ComponentSchemas = {
           "$ref": "#/components/schemas/Page"
         },
         "type": "array"
+      },
+      "pagesRetired": {
+        "$ref": "#/components/schemas/PagesRetired"
       },
       "patternColor": {
         "type": "string"
