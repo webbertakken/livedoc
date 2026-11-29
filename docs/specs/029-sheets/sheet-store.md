@@ -368,7 +368,7 @@ otherwise), under `/api/documents/:id/workbook/versions`; a version not the spre
   `409 named_versions_full`.
 - `POST /:versionId` restores it and answers the version of the result and the version taken before it (the undo
   step's); `409 restore_protected` as above; a sheet's rev moved during it is retried, as a write is.
-- `GET /api/documents/:id/sheets/:sheetId/cells/:rowId/:colId/history` answers the cell's steps, newest first (at
+- `GET /api/documents/:id/sheets/:sheetId/history?r=<rowId>&c=<colId>` answers the cell's steps, newest first (at
   most `SHEET_EDIT_HISTORY_MAX_STEPS`, 100, D557), each its writer, time and what it left, and whether earlier edits
   were trimmed.
 - Each change is relayed live (the versions list as a `versions` op; a restore as the sheets it changed, which each

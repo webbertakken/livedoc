@@ -85,7 +85,7 @@ export async function readVersionRecord(
 }
 
 export type NameRefusal =
-  'version_name_empty' | 'version_name_too_long' | 'named_versions_full' | 'version_not_found';
+  'version_name_invalid' | 'version_name_too_long' | 'named_versions_full' | 'version_not_found';
 
 const nameProblem = (name: string): NameRefusal | null =>
   [...name].length > SHEET_VERSION_NAME_MAX_CHARS ? 'version_name_too_long' : null;
@@ -174,7 +174,7 @@ export async function nameCurrentVersion(
   now: number,
 ): Promise<{ id: string } | { refused: NameRefusal }> {
   const trimmed = name.trim();
-  const problem = nameProblem(trimmed) ?? (trimmed ? null : 'version_name_empty');
+  const problem = nameProblem(trimmed) ?? (trimmed ? null : 'version_name_invalid');
   if (problem) return { refused: problem };
   const unchanged = await newestUnchanged(env, documentId);
   if ((await namedCount(env, documentId, unchanged)) >= SHEET_NAMED_VERSIONS_MAX)

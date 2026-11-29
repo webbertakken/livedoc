@@ -23,3 +23,5 @@ export const SHEET_VERSION_NAME_MAX_CHARS = 100;
 export const SHEET_NAMED_VERSIONS_MAX = 40;
 /** A cell's edit history at most, in steps (D557). */
 export const SHEET_EDIT_HISTORY_MAX_STEPS = 100;
+/** The changed cells a version's read names at most, for Show changes (D559). Safe: 1,000-200,000. */
+export const SHEET_VERSION_CHANGES_MAX = 50_000;

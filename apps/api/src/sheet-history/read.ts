@@ -152,3 +152,45 @@ export async function readVersion(
   if (!mark) return null;
   return readStateAt(env, documentId, mark.seq, JSON.parse(mark.shape) as VersionShapeSheet[]);
 }
+
+export type VersionChange = {
+  readonly sheetId: string;
+  readonly r: string;
+  readonly c: string;
+  readonly editor: { key: string | null; name: string | null; color: string | null };
+};
+
+/** The cells changed in `(from, to]`, each with the last to change it, at most `limit`. */
+export async function readChanges(
+  env: DocumentEnv,
+  documentId: string,
+  from: number,
+  to: number,
+  limit: number,
+): Promise<VersionChange[]> {
+  const rows = await env.DOCUMENT_DB.prepare(
+    `SELECT c.sheet_id, c.row_id, c.col_id, w.by_key, w.by_name, w.by_color
+       FROM sheet_history_cells c
+       LEFT JOIN sheet_history_writes w ON w.document_id = c.document_id AND w.seq = c.seq
+      WHERE c.document_id = ? AND c.seq > ? AND c.seq <= ?
+        AND c.seq = (SELECT max(x.seq) FROM sheet_history_cells x
+                      WHERE x.document_id = c.document_id AND x.sheet_id = c.sheet_id AND x.row_id = c.row_id
+                        AND x.col_id = c.col_id AND x.seq > ? AND x.seq <= ?)
+      LIMIT ?`,
+  )
+    .bind(documentId, from, to, from, to, limit)
+    .all<{
+      sheet_id: string;
+      row_id: string;
+      col_id: string;
+      by_key: string | null;
+      by_name: string | null;
+      by_color: string | null;
+    }>();
+  return rows.results.map((r) => ({
+    sheetId: r.sheet_id,
+    r: r.row_id,
+    c: r.col_id,
+    editor: { key: r.by_key, name: r.by_name, color: r.by_color },
+  }));
+}

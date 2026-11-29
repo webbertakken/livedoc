@@ -32,6 +32,7 @@ import { handleTextDocumentVersionRoutes } from './text-document-version-routes'
 import { handlePdfDocumentRoutes } from './pdf-document-routes';
 import { handleDocumentFileRoutes } from './document-file-routes';
 import { handleWorkbookRoutes } from './workbook-routes';
+import { handleSheetCellHistory, handleWorkbookVersionRoutes } from './workbook-versions-route';
 import { handleItemTypeRoutes } from './item-type-routes';
 import { handlePlanRoute } from './plan-route';
 import {
@@ -222,6 +223,9 @@ export async function handleDocumentSubresources(
   const items = await handleItemRoutes(ctx);
   if (items) return items;
   // The sheet store (docs/specs/029-sheets/sheet-store.md).
+  // A spreadsheet cell's edit history (docs/specs/029-sheets/review.md "A cell's edit history").
+  const cellHistory = await handleSheetCellHistory(ctx);
+  if (cellHistory) return cellHistory;
   const sheets = await handleSheetRoutes(ctx);
   if (sheets) return sheets;
   // A text document's live state and file (docs/specs/034-text-documents/live-editing-and-storage.md).
@@ -240,6 +244,9 @@ export async function handleDocumentSubresources(
   const file = await handleDocumentFileRoutes(ctx);
   if (file) return file;
   // A spreadsheet's workbook and its file (docs/specs/029-sheets/files-and-print.md).
+  // Its versions (docs/specs/029-sheets/sheet-store.md "The history's api").
+  const workbookVersions = await handleWorkbookVersionRoutes(ctx);
+  if (workbookVersions) return workbookVersions;
   const workbook = await handleWorkbookRoutes(ctx);
   if (workbook) return workbook;
   // The document's type catalogue (docs/specs/026-plan/item-types.md).

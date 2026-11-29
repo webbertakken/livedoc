@@ -1951,9 +1951,7 @@ export const COMPONENT_SCHEMAS: ComponentSchemas = {
       "solid",
       "dashed",
       "dotted",
-      "dash-dot",
-      "long-dash",
-      "dash-dot-dot"
+      "double"
     ],
     "type": "string"
   },
@@ -16112,6 +16110,97 @@ export const COMPONENT_SCHEMAS: ComponentSchemas = {
   "SheetCellDto": {
     "$ref": "#/components/schemas/SheetCellJson"
   },
+  "SheetCellHistoryDto": {
+    "additionalProperties": false,
+    "properties": {
+      "steps": {
+        "description": "Newest first: the current value is the first.",
+        "items": {
+          "$ref": "#/components/schemas/SheetCellHistoryStepDto"
+        },
+        "type": "array"
+      },
+      "trimmed": {
+        "description": "Earlier edits were trimmed (or the history holds no write before the oldest step).",
+        "type": "boolean"
+      }
+    },
+    "required": [
+      "steps",
+      "trimmed"
+    ],
+    "type": "object"
+  },
+  "SheetCellHistoryStepDto": {
+    "additionalProperties": false,
+    "description": "One step of a cell's edit history: what a write left in it, who and when.",
+    "properties": {
+      "at": {
+        "description": "When; null for an unrecorded writer, whose time is not kept.",
+        "type": [
+          "number",
+          "null"
+        ]
+      },
+      "cell": {
+        "anyOf": [
+          {
+            "additionalProperties": false,
+            "properties": {
+              "format": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "input": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "note": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            },
+            "required": [
+              "input",
+              "format",
+              "note"
+            ],
+            "type": "object"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "description": "The cell as the write left it; null when it left it empty."
+      },
+      "editor": {
+        "$ref": "#/components/schemas/VersionEditorDto"
+      },
+      "what": {
+        "description": "What changed: its value (or formula), only its format, only its note, or it was cleared.",
+        "enum": [
+          "value",
+          "format",
+          "note",
+          "cleared"
+        ],
+        "type": "string"
+      }
+    },
+    "required": [
+      "at",
+      "editor",
+      "what",
+      "cell"
+    ],
+    "type": "object"
+  },
   "SheetCellJson": {
     "additionalProperties": false,
     "properties": {
@@ -16622,6 +16711,27 @@ export const COMPONENT_SCHEMAS: ComponentSchemas = {
       "r1",
       "r2",
       "title"
+    ],
+    "type": "object"
+  },
+  "SheetHistoryTrimDto": {
+    "additionalProperties": false,
+    "description": "When, and why, the history was last trimmed: its cap, or a write too large to keep.",
+    "properties": {
+      "at": {
+        "type": "number"
+      },
+      "why": {
+        "enum": [
+          "cap",
+          "write_too_large"
+        ],
+        "type": "string"
+      }
+    },
+    "required": [
+      "at",
+      "why"
     ],
     "type": "object"
   },
@@ -17692,6 +17802,337 @@ export const COMPONENT_SCHEMAS: ComponentSchemas = {
     },
     "required": [
       "threads"
+    ],
+    "type": "object"
+  },
+  "SheetVersionCellDto": {
+    "additionalProperties": false,
+    "description": "A cell as it was: its input (as stored), its format and note; null where it was empty.",
+    "properties": {
+      "c": {
+        "type": "string"
+      },
+      "r": {
+        "type": "string"
+      },
+      "was": {
+        "anyOf": [
+          {
+            "additionalProperties": false,
+            "properties": {
+              "format": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "input": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "note": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            },
+            "required": [
+              "input",
+              "format",
+              "note"
+            ],
+            "type": "object"
+          },
+          {
+            "type": "null"
+          }
+        ]
+      }
+    },
+    "required": [
+      "r",
+      "c",
+      "was"
+    ],
+    "type": "object"
+  },
+  "SheetVersionChangeDto": {
+    "additionalProperties": false,
+    "description": "A cell the version changed since the one before it, and the last to change it.",
+    "properties": {
+      "c": {
+        "type": "string"
+      },
+      "editor": {
+        "$ref": "#/components/schemas/VersionEditorDto"
+      },
+      "r": {
+        "type": "string"
+      },
+      "sheetId": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "sheetId",
+      "r",
+      "c",
+      "editor"
+    ],
+    "type": "object"
+  },
+  "SheetVersionDto": {
+    "additionalProperties": false,
+    "properties": {
+      "editors": {
+        "items": {
+          "$ref": "#/components/schemas/VersionEditorDto"
+        },
+        "type": "array"
+      },
+      "id": {
+        "type": "string"
+      },
+      "kind": {
+        "enum": [
+          "automatic",
+          "named"
+        ],
+        "type": "string"
+      },
+      "name": {
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "restoredFrom": {
+        "description": "The version a restore brought back, for one taken after a restore.",
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "takenAt": {
+        "type": "number"
+      },
+      "takenBy": {
+        "anyOf": [
+          {
+            "$ref": "#/components/schemas/VersionEditorDto"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "description": "The namer or restorer; null for an automatic version."
+      }
+    },
+    "required": [
+      "id",
+      "kind",
+      "name",
+      "takenAt",
+      "takenBy",
+      "restoredFrom",
+      "editors"
+    ],
+    "type": "object"
+  },
+  "SheetVersionListDto": {
+    "additionalProperties": false,
+    "properties": {
+      "trimmed": {
+        "anyOf": [
+          {
+            "$ref": "#/components/schemas/SheetHistoryTrimDto"
+          },
+          {
+            "type": "null"
+          }
+        ]
+      },
+      "versions": {
+        "items": {
+          "$ref": "#/components/schemas/SheetVersionDto"
+        },
+        "type": "array"
+      }
+    },
+    "required": [
+      "versions",
+      "trimmed"
+    ],
+    "type": "object"
+  },
+  "SheetVersionNameBody": {
+    "additionalProperties": false,
+    "description": "The body that names a version or the current one; an empty name removes a version's name.",
+    "properties": {
+      "name": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "name"
+    ],
+    "type": "object"
+  },
+  "SheetVersionReadDto": {
+    "additionalProperties": false,
+    "properties": {
+      "changes": {
+        "items": {
+          "$ref": "#/components/schemas/SheetVersionChangeDto"
+        },
+        "type": "array"
+      },
+      "shape": {
+        "description": "Its sheets in tab order.",
+        "items": {
+          "additionalProperties": false,
+          "properties": {
+            "id": {
+              "type": "string"
+            },
+            "tabId": {
+              "type": "string"
+            },
+            "title": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "id",
+            "tabId",
+            "title"
+          ],
+          "type": "object"
+        },
+        "type": "array"
+      },
+      "sheets": {
+        "additionalProperties": {
+          "$ref": "#/components/schemas/SheetVersionSheetDto"
+        },
+        "type": "object"
+      },
+      "version": {
+        "$ref": "#/components/schemas/SheetVersionDto"
+      },
+      "workbook": {
+        "additionalProperties": false,
+        "description": "The workbook's settings and named functions as they were (JSON), where they differ now.",
+        "properties": {
+          "functions": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "settings": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "settings",
+          "functions"
+        ],
+        "type": "object"
+      }
+    },
+    "required": [
+      "version",
+      "shape",
+      "sheets",
+      "changes"
+    ],
+    "type": "object"
+  },
+  "SheetVersionSheetDto": {
+    "additionalProperties": false,
+    "description": "One sheet of a version, where it differs from the sheet now.",
+    "properties": {
+      "absent": {
+        "const": true,
+        "description": "The sheet did not exist at the version.",
+        "type": "boolean"
+      },
+      "axes": {
+        "additionalProperties": false,
+        "description": "Its order chunks as they were (JSON arrays of ids); null for a chunk made since.",
+        "properties": {
+          "c": {
+            "additionalProperties": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "type": "object"
+          },
+          "r": {
+            "additionalProperties": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "type": "object"
+          }
+        },
+        "required": [
+          "r",
+          "c"
+        ],
+        "type": "object"
+      },
+      "cells": {
+        "items": {
+          "$ref": "#/components/schemas/SheetVersionCellDto"
+        },
+        "type": "array"
+      },
+      "gone": {
+        "const": true,
+        "description": "It was deleted for good since, and cannot be shown.",
+        "type": "boolean"
+      },
+      "layout": {
+        "description": "Its layout as it was (JSON, without its order).",
+        "type": "string"
+      },
+      "rev": {
+        "description": "Its rev now: a browser holding another reads the sheet again first.",
+        "type": "number"
+      },
+      "stored": {
+        "$ref": "#/components/schemas/SheetDto",
+        "description": "Deleted since but still stored: the sheet as stored, which the delta is laid over, as the browser holds it not."
+      },
+      "title": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "rev",
+      "cells"
+    ],
+    "type": "object"
+  },
+  "SheetVersionWriteDto": {
+    "additionalProperties": false,
+    "description": "A name or a version of now: the version as it now stands.",
+    "properties": {
+      "version": {
+        "$ref": "#/components/schemas/SheetVersionDto"
+      }
+    },
+    "required": [
+      "version"
     ],
     "type": "object"
   },
