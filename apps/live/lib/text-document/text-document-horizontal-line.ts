@@ -9,7 +9,6 @@ import type { OfficeActions } from '@/lib/office/office-catalogue';
 import { caretParagraph } from './text-document-breaks';
 import { startUndoStep } from './text-document-undo';
 
-
 /** The menu item that puts one in. */
 export const HORIZONTAL_LINE_ITEM = 'horizontal-line';
 
