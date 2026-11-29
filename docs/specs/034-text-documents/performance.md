@@ -15,16 +15,18 @@ platform's [web performance](../016-platform/web-performance.md) rules.
 | Opening, local stack, unthrottled                    | Surface ready p50 under 1,000 ms; LCP under 2.5 s                                             | Ready p50 511 ms; LCP 416 ms               |
 | Opening, 4x CPU, 4 Mbit/s, 100 ms                    | Never slower than a canvas document opened the same way                                       | 15.4 s; a canvas document 15.9 s           |
 | Layout shift while opening                           | CLS under 0.1                                                                                 | 0.005                                      |
-| What opening one loads beyond the route's first load | Under 564 KiB gzipped, held by `text-document-weight.spec.ts` (below)                         | 547.8 KiB in 27 files                      |
+| What opening one loads beyond the route's first load | Under 539 KiB gzipped, held by `text-document-weight.spec.ts` (below)                         | 523.5 KiB in 29 files                      |
 | The document route's first load                      | Within its budget in `apps/live/first-load-budget.json`; Yjs and the file mapping never in it | 1,044 KiB of 1,064 (2026-11-29); no canvas |
 
 The budget for what opening a text document loads replaces the first thin build's "the surface's own code under
 48 KiB" (34 KiB then): the kind has since grown to its parity. Measured with `text-document-weight.spec.ts` (the
 JavaScript a fresh page fetches beyond the route's first load until the surface is ready, gzipped as the export
 serves it, idle prefetching held off) on the e2e stack, 2026-11-29: 574.3 KiB in 25 files on `main` at `451fe5de6e`,
-33% of it run to open and type; 547.8 KiB in 27 files once the dialogs loaded on first use, 34% run. The budget is
-that result plus 3% `(default)`: room for a dependency's patch release, never for a feature; a feature that needs more
-moves something else to first use. Each later slice that loads less lowers it to its own result plus 3%.
+33% of it run to open and type; 547.8 KiB in 27 files once the dialogs loaded on first use, 34% run (548.4 KiB with
+`main` merged at `9242aa41a5`); 523.5 KiB in 29 files once the panels a menu or the toolbar opens did too, 36% run. The
+budget is that last result plus 3% `(default)`: room for a dependency's patch release, never for a feature; a feature
+that needs more moves something else to first use. Each later slice that loads less lowers it to its own result plus
+3%.
 
 The throttled open above was measured while a text document still loaded the canvas editor around its surface.
 [Kinds outside the canvas](../006-document/kinds-outside-the-canvas.md) took the canvas out of its load (the route's

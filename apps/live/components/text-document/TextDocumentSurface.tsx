@@ -12,6 +12,7 @@ import { keymap } from 'prosemirror-keymap';
 import { baseKeymap } from 'prosemirror-commands';
 import { ySyncPlugin, yUndoPluginKey } from 'y-prosemirror';
 import { tableEditing } from 'prosemirror-tables';
+import { lazyPart } from '@/lib/lazy-part';
 import { tableResizePlugin } from '@/lib/text-document/text-document-table-resize-plugin';
 import { tableMovePlugin } from '@/lib/text-document/text-document-table-move-plugin';
 import { tableView } from '@/lib/text-document/text-document-table-dom';
@@ -81,7 +82,6 @@ import { useTextDocumentCompare } from './useTextDocumentCompare';
 import { useTextDocumentVersionHistory } from './useTextDocumentVersionHistory';
 import type { TextDocumentSurfaceProps } from './text-document-surface-props';
 import { useTextDocumentReviewPreview } from './useTextDocumentReviewPreview';
-import { TextDocumentReviewPanel } from './TextDocumentReviewPanel';
 import { threadHighlightPlugin } from '@/lib/text-document/text-document-threads';
 import { useTextDocumentLinks } from './useTextDocumentLinks';
 import { useTextDocumentBookmarks } from './useTextDocumentBookmarks';
@@ -242,6 +242,11 @@ import { pendingMedia } from '@/lib/text-document/text-document-pending-media';
 import { TEXT_DOCUMENT_NEW_ACTIONS } from '@/lib/text-document/text-document-new-actions';
 import { useTextDocumentSuggesting } from './useTextDocumentSuggesting';
 import { suggestedBreaksPlugin } from '@/lib/text-document/text-document-suggestion-marks';
+
+// Drawn only when asked for: loaded on first use (performance.md "Loaded on first use").
+const TextDocumentReviewPanel = lazyPart('TextDocumentReviewPanel', () =>
+  import('./TextDocumentReviewPanel').then((m) => m.TextDocumentReviewPanel),
+);
 
 // A remembered selection put back, clamped to the body there is now (docs/specs/006-document/kinds-outside-the-canvas.md
 // "Switching tabs"): the text may have changed since it was left.

@@ -11,7 +11,7 @@ import { TEXT_DOCUMENT_VERSION_NAME_MAX_CHARS } from '@livedoc/text-documents';
 import { lazyPart } from '@/lib/lazy-part';
 import type { OfficeActions } from '@/lib/office/office-catalogue';
 import type { OfficeVersionWrites } from '@/components/office/review/OfficeVersionHistory';
-import { CURRENT_VERSION } from '@/components/office/review/OfficeVersionHistory';
+import { CURRENT_VERSION } from '@/lib/office/office-version-list';
 import { ApiError } from '@/lib/api/core';
 import type { TextDocumentScope } from '@/lib/api/text-documents';
 import {

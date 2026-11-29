@@ -8,10 +8,10 @@
 import { useContext, useId, useRef, useState, type FocusEvent } from 'react';
 import { Tooltip } from '@livedoc/ui';
 import { isHexColour } from '@livedoc/document';
+import { lazyPart } from '@/lib/lazy-part';
 import { onMouseHover, useRevertOnUnmount } from '@/components/primitives/hover-preview';
 import { EditorContext } from '@/app/document/[id]/EditorContext';
 import { YOUR_COLOURS_MAX } from '@/lib/document-colours';
-import { CustomColourEditor } from './CustomColourEditor';
 import { MoreColoursGlyph } from './MoreColoursGlyph';
 import { ColourSwatch } from './ColourSwatch';
 import { COLOUR_PICKER_WIDTH } from './colour-metrics';
@@ -24,6 +24,11 @@ import {
 } from './colour-options';
 import { onColourKeys } from './useColourKeys';
 import { useThemeColours } from './useThemeColours';
+
+// Drawn only when asked for: loaded on first use (performance.md "Loaded on first use").
+const CustomColourEditor = lazyPart('CustomColourEditor', () =>
+  import('./CustomColourEditor').then((m) => m.CustomColourEditor),
+);
 
 const NOOP = () => {};
 

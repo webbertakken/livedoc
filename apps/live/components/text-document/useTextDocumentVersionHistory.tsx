@@ -11,6 +11,7 @@ import * as Y from 'yjs';
 import type { TextDocumentVersionDto } from '@livedoc/api-schema';
 import type { TextDocumentFormat } from '@livedoc/document';
 import { bytesOfBase64 } from '@livedoc/office-packages';
+import { lazyPart } from '@/lib/lazy-part';
 import type { OfficeActions } from '@/lib/office/office-catalogue';
 import { apiLoadTextDocumentState, type TextDocumentScope } from '@/lib/api/text-documents';
 import {
@@ -24,10 +25,7 @@ import {
   type VersionDrawing,
 } from '@/lib/text-document/text-document-version-view';
 import { TextDocumentState } from '@livedoc/text-documents';
-import {
-  CURRENT_VERSION,
-  OfficeVersionHistory,
-} from '@/components/office/review/OfficeVersionHistory';
+import { CURRENT_VERSION } from '@/lib/office/office-version-list';
 import { TextDocumentVersionView } from './TextDocumentVersionView';
 import { TextDocumentLastEdit } from './TextDocumentLastEdit';
 import { track } from '@/lib/telemetry';
@@ -39,6 +37,11 @@ import {
 import type { OfficeVersionChanges } from '@/components/office/review/OfficeVersionHistory';
 import type { VersionAuthorLabel } from '@/lib/api/text-document-versions';
 import { useTextDocumentVersionWrites, VERSION_FAILED } from './useTextDocumentVersionWrites';
+
+// Drawn only when asked for: loaded on first use (performance.md "Loaded on first use").
+const OfficeVersionHistory = lazyPart('OfficeVersionHistory', () =>
+  import('@/components/office/review/OfficeVersionHistory').then((m) => m.OfficeVersionHistory),
+);
 
 /** The File menu's item. */
 export const SEE_VERSION_HISTORY = 'see-version-history';

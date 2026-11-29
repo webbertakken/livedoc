@@ -28,7 +28,6 @@ import {
   type Misspelling,
 } from '@/lib/text-document/text-document-spelling';
 import { startUndoStep } from '@/lib/text-document/text-document-undo';
-import { TextDocumentSpellingCard } from './TextDocumentSpellingCard';
 import { TOO_MANY_SUBSTITUTIONS } from '@/lib/text-document/text-document-typing-aids';
 import {
   isKeepable,
@@ -44,6 +43,9 @@ import {
 } from './useTextDocumentSpellingSource';
 
 // Drawn only when asked for: loaded on first use (performance.md "Loaded on first use").
+const TextDocumentSpellingCard = lazyPart('TextDocumentSpellingCard', () =>
+  import('./TextDocumentSpellingCard').then((m) => m.TextDocumentSpellingCard),
+);
 const TextDocumentPersonalDictionaryDialog = lazyPart('TextDocumentPersonalDictionaryDialog', () =>
   import('./TextDocumentPersonalDictionaryDialog').then(
     (m) => m.TextDocumentPersonalDictionaryDialog,

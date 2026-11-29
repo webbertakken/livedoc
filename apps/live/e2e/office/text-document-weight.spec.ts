@@ -9,7 +9,7 @@ import { expect, test } from '../fixtures';
 // it holds on any runner. The parts loaded on first use arrive later, while idle: the probe stops at ready.
 
 /** The budget, gzipped KiB: the result of loading dialogs on first use plus its margin (performance.md). */
-export const TEXT_DOCUMENT_OPEN_KIB = 564;
+export const TEXT_DOCUMENT_OPEN_KIB = 539;
 
 const OUT = join(process.cwd(), 'out');
 const gzipped = (path: string) => {

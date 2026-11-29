@@ -28,6 +28,7 @@ import {
   type VersionMenuItem,
   type VersionRow,
   versionTime,
+  CURRENT_VERSION,
 } from '@/lib/office/office-version-list';
 import { OfficeVersionMoreButton, OfficeVersionRowMenu } from './OfficeVersionRowMenu';
 import { OfficeVersionNameField } from './OfficeVersionNameField';
@@ -36,8 +37,6 @@ import { createShortcutMatcher, type ShortcutKeys } from '@/lib/office/shortcut-
 
 const BackIcon = lucideGlyph(lucideArrowLeft, 20);
 
-/** The panel's first row: the writing as it is now. */
-export const CURRENT_VERSION = 'current';
 export const CURRENT_VERSION_LABEL = 'Current version';
 /** Said while the versions load, and when they cannot be (default copy). */
 export const VERSIONS_LOADING = 'Loading versions…';

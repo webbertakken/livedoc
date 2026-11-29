@@ -3,6 +3,9 @@
 // name over its time, its editors, and for one from a restore "Restored from …". Generic over kinds; dates in the
 // reader's own time zone, written in British English.
 
+/** The panel's first row: the writing as it is now. */
+export const CURRENT_VERSION = 'current';
+
 /** A version as the shell lists it; a kind's version carries at least this. */
 export type OfficeVersion = {
   readonly id: string;
