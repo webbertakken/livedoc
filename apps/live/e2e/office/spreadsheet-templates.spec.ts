@@ -56,10 +56,12 @@ test('/new?template= makes a spreadsheet template', async ({ page, pageErrors })
 });
 
 // The companion sheets as templates of their own: the sheet alone, named as its sheet template, with its chart.
-for (const [template, name] of [
-  ['threat-register', 'Threat Register'],
-  ['driver-model', 'Driver Model'],
-  ['value-stream', 'Value Stream'],
+// Each with a cell its formulas work out: a threat's score (3 × 4), the visitors' what-if change (215,000 over
+// 205,000), the steps' total process time.
+for (const [template, name, computed] of [
+  ['threat-register', 'Threat Register', 'G5 12'],
+  ['driver-model', 'Driver Model', /^E\d+ \+?4\.9%$/],
+  ['value-stream', 'Value Stream', 'C11 28.0'],
 ] as const) {
   test(`/new?template=${template} makes the ${name} spreadsheet`, async ({ page, pageErrors }) => {
     test.setTimeout(120_000);
@@ -67,6 +69,7 @@ for (const [template, name] of [
     await page.waitForURL(/\/document\//);
     await expect(page.locator(READY)).toBeVisible({ timeout: 30_000 });
     await expect(sheets(page).getByRole('tab')).toHaveText([name]);
+    await expect(page.getByRole('gridcell', { name: computed })).toHaveCount(1);
     await expect(page.locator('[data-sheet-chart]')).toHaveCount(1);
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(`Untitled ${name}`);
     await page.screenshot({
