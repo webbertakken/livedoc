@@ -40,7 +40,7 @@ export async function pagesMigrationRestore(input: {
       tabWriteStatements(
         env,
         documentId,
-        { ...(JSON.parse(t.data) as Omit<Tab, 'id' | 'name'>), id: t.tab_id, name: t.name } as Tab,
+        { ...(JSON.parse(t.data) as Omit<Tab, 'id' | 'name'>), id: t.tab_id, name: t.name },
         t.order_index,
         { advance: true },
         now,

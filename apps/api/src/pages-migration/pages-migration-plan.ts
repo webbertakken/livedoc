@@ -73,6 +73,7 @@ type StoredTab = Pick<Tab, 'id' | 'elements'> & {
   readonly pages?: unknown;
   readonly articles?: unknown;
   readonly opensIn?: unknown;
+  readonly pageOrientation?: unknown;
   readonly theme?: Tab['theme'];
 };
 
@@ -163,7 +164,7 @@ export function landedPagesTab<T extends StoredTab>(
       height: LINK_CARD.height,
       label: doc.name,
       link: { kind: 'document', documentId: doc.documentId, name: doc.name },
-    } as Element;
+    };
   });
   const pages = storedPages(tab);
   const {
@@ -172,7 +173,7 @@ export function landedPagesTab<T extends StoredTab>(
     opensIn,
     pageOrientation: _orientation,
     ...rest
-  } = tab as T & { pageOrientation?: unknown };
+  } = tab;
   void _pages;
   void _articles;
   void _orientation;
@@ -188,7 +189,5 @@ export function landedPagesTab<T extends StoredTab>(
       })),
       otherPages: pages.filter((p) => p.kind !== 'article').length,
     },
-  } as Omit<T, 'pages' | 'articles' | 'opensIn' | 'pageOrientation'> & {
-    pagesRetired: PagesRetired;
   };
 }

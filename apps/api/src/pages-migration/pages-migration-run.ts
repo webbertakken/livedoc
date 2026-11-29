@@ -82,7 +82,7 @@ function bodyOf(dto: TabDTO): Tab {
   void _u;
   void _r;
   void _f;
-  return tab as Tab;
+  return tab;
 }
 
 // What a landed tab holds once written: no pages, no articles, the notice's record.
@@ -137,14 +137,7 @@ export async function pagesMigrationRun(input: PagesMigrationRunInput): Promise<
     ...plan.tabIds.flatMap((tabId) => {
       const dto = byId.get(tabId)!;
       const landed = landedPagesTab(bodyOf(dto), plan.articles, made, input.newId);
-      return tabWriteStatements(
-        env,
-        documentId,
-        landed as Tab,
-        dto.orderIndex,
-        { advance: true },
-        now,
-      );
+      return tabWriteStatements(env, documentId, landed, dto.orderIndex, { advance: true }, now);
     }),
   ];
   const landed = checkedRun(() =>

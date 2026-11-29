@@ -129,8 +129,8 @@ describe('a room’s Pages migration run', () => {
       tabs: 1,
     });
     const after = rows(handle.sql, 'SELECT id, name, data FROM tabs ORDER BY id');
-    expect(after.map((r) => [r.id, r.name, JSON.parse(String(r.data))])).toEqual(
-      before.map((r) => [r.id, r.name, JSON.parse(String(r.data))]),
+    expect(after.map((r) => [r.id, r.name, JSON.parse(String(r.data)) as unknown])).toEqual(
+      before.map((r) => [r.id, r.name, JSON.parse(String(r.data)) as unknown]),
     );
     expect(
       rows(handle.sql, 'SELECT tab_id, order_index FROM document_tabs ORDER BY tab_id'),
@@ -164,7 +164,7 @@ describe('a room’s Pages migration run', () => {
 
   it('plans only a quiet room', async () => {
     const handle = await pagesRoom([PAGES_TAB]);
-    editAt(handle.kv as Map<string, unknown>, Date.now() - 1);
+    editAt(handle.kv, Date.now() - 1);
     expect(await handle.room.pagesMigrationRun('A', 'Doc')).toMatchObject({
       outcome: 'failed',
       reason: 'busy',
@@ -178,7 +178,7 @@ describe('a room’s Pages migration run', () => {
     expect(
       await handle.room.pagesMigrationRun('A', 'Doc', { made: [], edits: seed.edits }),
     ).toMatchObject({ outcome: 'failed', reason: 'check=plan' });
-    editAt(handle.kv as Map<string, unknown>, Date.now());
+    editAt(handle.kv, Date.now());
     expect(await handle.room.pagesMigrationRun('A', 'Doc', made(seed))).toMatchObject({
       outcome: 'failed',
       reason: 'check=edited',
