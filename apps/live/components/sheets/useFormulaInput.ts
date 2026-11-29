@@ -7,7 +7,7 @@
 // Tab and Enter while it is open. Typing over a cell, an arrow key ends the edit and moves (or, at a place a reference
 // can go in a formula, points at a cell).
 import { readWorkbook } from '@/components/sheets/read-workbook';
-import { useCallback, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import {
   formatA1,
   formatRange,
@@ -28,7 +28,9 @@ import {
 } from './formula-assist';
 import { formulaKey } from './formula-keys';
 import { useSheetController } from './sheet-controller';
-import { dropdownMatches, type DropdownMatch } from './rules/dropdown-assist';
+import { dropdownMatches, isDropdownCell, type DropdownMatch } from './rules/dropdown-assist';
+import { columnTexts, completionOf } from './column-autocomplete';
+import { useSheetSuggestionControls } from '@/lib/spreadsheet/sheet-suggestion-controls';
 import { toggleFunctionHelp } from './function-help-pref';
 import { inputTextAt, type SheetActions } from './useSheetActions';
 
@@ -46,6 +48,8 @@ export type FormulaInput = {
   matches: ReturnType<typeof functionMatches>;
   // A dropdown cell's options matching what is typed (data-validation.md "Using a dropdown"), or null.
   options: DropdownMatch[] | null;
+  // The column's one text completing what is typed (settings.md "Suggestion controls"), or null.
+  completion: string | null;
   pickOption: (value: string) => void;
   caret: number;
   setCaret: (n: number) => void;
@@ -73,9 +77,11 @@ export function useFormulaInput(actions: SheetActions): FormulaInput {
   const editing = c.editing;
   const draft = editing?.draft ?? '';
   const rangeNames = (c.sheet.layout.names ?? []).map((x) => x.name);
-  const namedFunctions = readWorkbook(c.version, () => c.workbook.functionList()).map(
-    (f) => f.name,
-  );
+  const controls = useSheetSuggestionControls();
+  // Enable Named Function Suggestions: off, the list offers none (typed in full, one still works).
+  const namedFunctions = controls.namedFunctionSuggestions
+    ? readWorkbook(c.version, () => c.workbook.functionList()).map((f) => f.name)
+    : [];
   const matches = editing ? functionMatches(draft, caret, 8, rangeNames, namedFunctions) : null;
   // Escape closes the options and keeps the typing, until the next change.
   const [optionsClosed, setOptionsClosed] = useState(false);
@@ -84,6 +90,24 @@ export function useFormulaInput(actions: SheetActions): FormulaInput {
       ? readWorkbook(c.version, () =>
           dropdownMatches(c.workbook, c.sheet.id, { r: editing.r, c: editing.c }, draft),
         )
+      : null;
+
+  // Enable Autocomplete: the column is read once, as the edit starts in place; never in the formula bar, whose
+  // text cannot show the offer, nor in a dropdown's cell, which offers its options.
+  const editKey =
+    editing && editing.origin !== 'bar' ? `${c.sheet.id}:${editing.r}:${editing.c}` : null;
+  const texts = useMemo(
+    () =>
+      editKey === null || !editing || isDropdownCell(c.workbook, c.sheet.id, editing)
+        ? []
+        : columnTexts(c.sheet, editing.r, editing.c),
+    [editKey], // oxlint-disable-line react/exhaustive-deps
+  );
+  // Delete or Backspace drops the offer until the next change.
+  const [completionDropped, setCompletionDropped] = useState(false);
+  const completion =
+    controls.autocomplete && !completionDropped && !matches && !options && caret === draft.length
+      ? completionOf(texts, draft)
       : null;
 
   const setDraft = useCallback(
@@ -150,6 +174,27 @@ export function useFormulaInput(actions: SheetActions): FormulaInput {
     if (options && e.key === 'Escape') {
       e.preventDefault();
       setOptionsClosed(true);
+      return;
+    }
+    if (completion && (e.key === 'Backspace' || e.key === 'Delete')) {
+      e.preventDefault();
+      setCompletionDropped(true);
+      return;
+    }
+    if (
+      completion &&
+      (e.key === 'Tab' || e.key === 'Enter') &&
+      !e.altKey &&
+      !e.metaKey &&
+      !e.ctrlKey
+    ) {
+      e.preventDefault();
+      debugLog('[sheet] autocomplete taken', { r: editing.r, c: editing.c });
+      commit(
+        e.key === 'Tab' ? (e.shiftKey ? 'left' : 'right') : e.shiftKey ? 'up' : 'down',
+        false,
+        completion,
+      );
       return;
     }
     if (matches && (e.key === 'ArrowDown' || e.key === 'ArrowUp')) {
@@ -236,6 +281,7 @@ export function useFormulaInput(actions: SheetActions): FormulaInput {
     setPick(0);
     setError(null);
     setOptionsClosed(false);
+    setCompletionDropped(false);
   };
 
   return {
@@ -244,6 +290,7 @@ export function useFormulaInput(actions: SheetActions): FormulaInput {
     setPick,
     matches,
     options,
+    completion,
     pickOption: (value: string) => pickOption(value),
     caret,
     setCaret,

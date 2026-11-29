@@ -2,7 +2,7 @@
 
 **Status: specified; the dialog is built.** The settings are stored with the workbook and saved through the api
 ([Sheet store](sheet-store.md#changing-the-workbook)); the locale and time zone are applied as
-[Formulas](formulas.md#locale) says. The dialog's default font, Tools (but Notification Settings) and View are not built.
+[Formulas](formulas.md#locale) says. The dialog's default font, Spelling, Suggestion Controls, Accessibility and View are not built.
 
 A [spreadsheet](spreadsheet.md)'s own settings and the Tools and View items around them.
 
@@ -35,16 +35,87 @@ A [spreadsheet](spreadsheet.md)'s own settings and the Tools and View items arou
 
 ## Tools
 
-- **Spelling** › **Spell Check**: walks the workbook's text cells with suggestions, **Change**, **Ignore**, **Add to
-  Dictionary**; the browser's own dictionaries, no outside service. **Personal Dictionary** lists the added words.
-- **Suggestion Controls**: Enable Autocomplete, Enable Formula Suggestions, Enable Formula Corrections, Enable Named
-  Function Suggestions; each the person's own.
+- **Spelling** › **Spell Check** and **Personal Dictionary**: [Spelling](#spelling).
+- **Suggestion Controls**: [Suggestion controls](#suggestion-controls).
 - **Notification Settings** › **Notification Rules**: email me when any changes are made, or a user submits a form,
   daily or right away; where the deployment has email configured. Where it has none, the item is absent, and nothing
   else depends on it ([Notification rules](#notification-rules)). **Comment Notifications** are LiveDoc's own: they
   open Settings at **Notifications**, where the account's mention and assignment emails are switched (D569).
-- **Accessibility**: screen reader support on (adds the announcements of [Grid and editing](grid-and-editing.md#accessibility)),
-  braille support, announce formula on cell focus.
+- **Accessibility**: [Accessibility settings](#accessibility-settings).
+
+### Spelling
+
+- **One checker**: the text documents' ([Spelling and grammar](../034-text-documents/tools.md#spelling-and-grammar)):
+  Hunspell dictionaries run by nspell in a Web Worker, each loaded the first time its language is checked, no outside
+  service.
+- **Dictionaries**: Dutch and French, as text documents ship, and English: no browser lets a page check text it walks
+  itself against the browser's own dictionaries, so a spreadsheet ships `dictionary-en` (American) and
+  `dictionary-en-gb` (British), both MIT and BSD, each listed with its licence on the licences page; text documents
+  keep the browser's own check for English (default, D570).
+- **Which dictionary**: the spreadsheet's locale ([Spreadsheet settings](#spreadsheet-settings)): any Dutch takes
+  Dutch, any French French; English of the United Kingdom, Ireland, Australia, New Zealand, India and South Africa
+  British, any other English American (default, D571). A locale with none shipped: Spell Check's card says "Spell
+  check isn't available in ‹language›." with its language's English name, and offers nothing else (default copy).
+- **What is read**: each cell's text as typed, never a formula, a number, a date, a time or a true or false; on every
+  sheet but a hidden one, leaving out hidden rows and columns; words as a text document reads them (none with a
+  digit, `_`, `@` or `/`, no addresses, none in capitals only). The grid draws no underlines, as Google's draws none,
+  and the cell editor keeps the browser's check off.
+- **Spell Check** (Tools › Spelling › Spell Check) opens a card at the top right of the grid, walking the misspelt
+  words from the active cell: across each row, then down, the active sheet first, then the sheets after it in their
+  order, wrapping round. Each one selects its cell (showing its sheet) and says "Change ‹word› to" with up to five
+  suggestions to choose from, then **Change**, **Ignore** and **Add to Dictionary**, then Previous, Next and Close.
+  - **Change** replaces that word in that cell, one write and one undo step, and moves on. The cell is read again as
+    the button is pressed: a word no longer there is left alone and the card moves on.
+  - **Ignore** sets the word aside, every time it appears, in this spreadsheet until the page is closed; **Add to
+    Dictionary** keeps it in the person's personal dictionary; each moves on.
+  - With none left the card says "No spelling suggestions"; a word with none says "No suggestions" and cannot be
+    changed. Escape or Close returns focus to the grid.
+  - A write the cell refuses (a protected range, a validation rule that rejects) says so as an edit there does, and
+    the word stays.
+- **Personal Dictionary** (Tools › Spelling) opens the text documents' dialog over the same words: one dictionary per
+  person, shared by every kind that checks spelling.
+- **Who**: Spell Check is for whoever may change the cells (Editors); the Personal Dictionary is everyone's own.
+- **Budgets**: a dictionary loads in under 3 MB; the walk asks the checker for at most `SPELL_CHECK_CELLS_PER_STEP`
+  cells' words at a time (500, default), off the main thread, so a large workbook never stalls typing.
+
+### Suggestion controls
+
+Each switch is the person's own, kept with their account (else this browser) for every spreadsheet, and on until
+turned off; a tick shows it on.
+
+- **Enable Autocomplete**: while text is typed into a cell, with the caret at its end, a text of the same column on
+  this sheet that starts with it (case aside) and is longer shows its rest after the caret, muted; Enter or Tab saves
+  it as the column writes it, typing on narrows or drops the offer, and Delete or Backspace drops it until the next
+  change. Only one text is offered: when the column holds two different texts (case aside) that start with what is
+  typed, nothing is (default, D572). Formulas, numbers, dates, line breaks and a dropdown's cell (which offers its
+  options) are never completed; the column is read once as the edit starts, at most `AUTOCOMPLETE_CELLS_MAX`
+  (10,000, default) of its cells, nearest the edited one first.
+- **Enable Named Function Suggestions**: the spreadsheet's [named functions](formulas.md#named-functions) are offered
+  in the function list as a formula is typed; off, they are not, and a named function typed in full still works and
+  still shows its hint.
+- **Enable Formula Suggestions** and **Enable Formula Corrections** are left out (C3, any assistant): Google's are its
+  machine-learnt assistant's, formulas guessed from the data and broken ones rewritten; neither item shows (default,
+  D573). A formula that cannot be read keeps its error under the editor ([Grid and editing](grid-and-editing.md#formulas)).
+
+### Accessibility settings
+
+- **Tools › Accessibility** opens the text documents' **Accessibility settings** dialog
+  ([Accessibility settings](../034-text-documents/tools.md#accessibility-settings)): **Turn on screen reader
+  support**, the same setting as a text document's; then, while it is on, **Announce formula on cell focus**; then the
+  sentence that braille displays and screen magnifiers need nothing turned on; then **OK**. Each checkbox acts as it
+  is ticked.
+- **Always on**: the grid's [accessibility](grid-and-editing.md#accessibility), its mirror, the active cell said with
+  its value and Read Row and Read Column, needs no switch: a grid read through its roles reads the same either way
+  (default, D574).
+- **Screen reader support**: Ctrl+Alt+Z (⌘+Option+Z) or the checkbox turns it on or off, and a polite live region says
+  "Screen reader support enabled" or "Screen reader support disabled", as in a text document.
+- **Announce formula on cell focus**: the person's own, kept as screen reader support is, off until turned on, heard
+  only while screen reader support is on: the active cell, when it holds a formula, is said with ", formula ‹formula
+  as typed›" after its value (default, D575).
+- **The Accessibility menu** shows after Help only while screen reader support is on (Alt+A, Ctrl+Option+A, as a text
+  document's): **Read Row**, **Read Column**, then **Accessibility Settings**, which opens the dialog (default, D576).
+- **Braille support** is not offered, as in a text document: the grid's mirror is text a braille display follows
+  without a switch; Ctrl+Alt+H stays unbound.
 
 ## Notification rules
 
@@ -157,6 +228,17 @@ the person's own view except Freeze, Group and Hidden Sheets, which are the shee
 - **D568** A notification email names writers, sheets and counts, never a value, a note or a formula.
 - **D569** Comment Notifications open Settings at Notifications: a spreadsheet's comments email only by mention and
   assignment, which the account's switches govern.
+- **D570** A spreadsheet ships English dictionaries (American and British, MIT and BSD): no browser checks text a
+  page walks itself; text documents keep the browser's check for English.
+- **D571** British English for the locales of the United Kingdom, Ireland, Australia, New Zealand, India and South
+  Africa; American for any other English.
+- **D572** Autocomplete offers a text only when it is the one text of the column that fits: a guess among several
+  is no completion.
+- **D573** Formula Suggestions and Formula Corrections are left out (C3, any assistant), their items not shown.
+- **D574** The grid's accessibility is always on; screen reader support adds its switch's words and the formula
+  announcement.
+- **D575** Announce formula on cell focus is off until turned on, and heard only with screen reader support on.
+- **D576** The Accessibility menu holds the grid's own reading commands, Read Row and Read Column, then the dialog.
 
 ## Left out
 

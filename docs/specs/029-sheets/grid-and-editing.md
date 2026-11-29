@@ -71,7 +71,8 @@ Ctrl+Alt+Shift+M moves focus out of the grid to the toolbar (default, D137).
   on a Mac) adds a line break; Ctrl+Enter with a range selected fills the range.
 - Inputs are read as today ([Formulas](formulas.md#what-a-typed-input-becomes)), in the workbook's locale
   ([Settings](settings.md)).
-- **Autocomplete** offers the column's earlier texts while typing (Tools › Suggestion Controls).
+- **Autocomplete** offers the one text of the column that starts with what is typed
+  ([Suggestion controls](settings.md#suggestion-controls)).
 
 ### Formulas
 

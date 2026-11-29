@@ -5,7 +5,7 @@
 // textarea's own text is transparent, its caret not). Under it, the function list while a name is typed, the
 // argument hint inside a call, and the reason a formula cannot be saved.
 import { readWorkbook } from '@/components/sheets/read-workbook';
-import { useEffect, useRef } from 'react';
+import { useEffect, useId, useRef } from 'react';
 import {
   FUNCTION_DOCS,
   argumentSeparatorOf,
@@ -174,6 +174,9 @@ export function FunctionAssist({
   return null;
 }
 
+/** What a screen reader hears of the column's offer, before the text (Enter or Tab takes it). */
+export const AUTOCOMPLETE_SAID = 'Autocomplete, Enter to accept:';
+
 // The editor's padding either side of its text (`px-1.5`).
 const EDITOR_PAD_PX = 6;
 
@@ -186,6 +189,7 @@ export function SheetCellEditor({
 }) {
   const c = useSheetController();
   const ref = useRef<HTMLTextAreaElement | null>(null);
+  const offerId = useId();
   const e = c.editing;
   useEffect(() => {
     const el = ref.current;
@@ -209,14 +213,18 @@ export function SheetCellEditor({
   // line sooner. Any
   // other cell grows wider with its longest line, as far as the grid's edge, and taller with each line break.
   const wraps = f?.wr === 'w';
-  const typed = e.draft.split('\n');
+  // The rest of the column's text that completes the typing (settings.md "Suggestion controls"), shown muted.
+  const offered = input.completion?.slice(e.draft.length) ?? '';
+  const typed = (e.draft + offered).split('\n');
   const longest = Math.max(...typed.map((l) => l.length));
   const width = wraps
     ? box.w
     : Math.min(Math.max(box.w, longest * px * 0.6 + 16), Math.max(box.w, c.view.width - box.x - 8));
   const wrapped = wraps
-    ? wrapLines(e.draft, width - EDITOR_PAD_PX * 2, px, { font: f?.ff ?? c.font, bold: !!f?.b })
-        .length
+    ? wrapLines(e.draft + offered, width - EDITOR_PAD_PX * 2, px, {
+        font: f?.ff ?? c.font,
+        bold: !!f?.b,
+      }).length
     : 0;
   const lines = wraps ? (wrapped > 1 ? wrapped + 1 : 1) : typed.length;
   const height = Math.max(box.h, lines * lineH + 8);
@@ -262,13 +270,21 @@ export function SheetCellEditor({
               </span>
             </>
           ) : (
-            <ColouredDraft draft={e.draft} />
+            <>
+              <ColouredDraft draft={e.draft} />
+              {offered ? (
+                <span data-autocomplete style={{ color: c.palette.muted }}>
+                  {offered}
+                </span>
+              ) : null}
+            </>
           )}
         </div>
         <textarea
           ref={ref}
           data-sheet-editor={c.sheet.id}
           aria-label={`Edit cell ${formatA1(e.r, e.c)}`}
+          aria-describedby={offered ? offerId : undefined}
           value={e.draft}
           spellCheck={false}
           onChange={input.onChange}
@@ -277,6 +293,11 @@ export function SheetCellEditor({
           className="absolute inset-0 resize-none overflow-hidden whitespace-pre-wrap break-words border-0 bg-transparent px-1.5 py-1 outline-none"
           style={{ ...text, color: 'transparent', caretColor: colours.ink }}
         />
+        {offered ? (
+          <span id={offerId} className="sr-only">
+            {`${AUTOCOMPLETE_SAID} ${input.completion}`}
+          </span>
+        ) : null}
         <FunctionAssist
           input={input}
           draft={e.draft}

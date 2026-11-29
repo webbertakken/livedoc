@@ -1014,7 +1014,8 @@ export const SPREADSHEET_SHORTCUTS: readonly ShortcutRow[] = [
     'Ctrl+Alt+H',
     '⌘+Option+H',
     'Ctrl+Alt+H',
-    'specified',
+    // Braille displays follow the grid's mirror without a switch (settings.md "Accessibility settings").
+    'native',
   ),
   row(
     'read-column',

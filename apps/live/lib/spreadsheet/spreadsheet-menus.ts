@@ -487,15 +487,10 @@ const TOOLS_MENU = menu('tools', 'Tools', [
     item('spell-check', 'Spell Check', 'edit'),
     item('personal-dictionary', 'Personal Dictionary', 'edit'),
   ]),
+  // Formula Suggestions and Formula Corrections are left out (settings.md "Suggestion controls", D573).
   submenu('suggestion-controls', 'Suggestion Controls', [
-    item('enable-autocomplete', 'Enable Autocomplete', 'participate', { checkable: 'checkbox' }),
-    item('enable-formula-suggestions', 'Enable Formula Suggestions', 'participate', {
-      checkable: 'checkbox',
-    }),
-    item('enable-formula-corrections', 'Enable Formula Corrections', 'participate', {
-      checkable: 'checkbox',
-    }),
-    item('enable-named-function-suggestions', 'Enable Named Function Suggestions', 'participate', {
+    built('enable-autocomplete', 'Enable Autocomplete', 'view', { checkable: 'checkbox' }),
+    built('enable-named-function-suggestions', 'Enable Named Function Suggestions', 'view', {
       checkable: 'checkbox',
     }),
   ]),

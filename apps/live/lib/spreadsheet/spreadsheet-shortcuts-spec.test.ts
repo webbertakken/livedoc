@@ -13,6 +13,7 @@ const STATUS: Record<string, ShortcutStatus> = {
   specified: 'specified',
   "the browser's": 'browser',
   'left out (C3)': 'leftOut',
+  'not needed': 'native',
 };
 
 // A built row and one the surface hears name the test that proves them.
