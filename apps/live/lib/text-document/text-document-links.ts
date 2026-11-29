@@ -4,6 +4,7 @@
 import type { Command, EditorState, Transaction } from 'prosemirror-state';
 import { TextSelection } from 'prosemirror-state';
 import type { Mark, Node as PmNode } from 'prosemirror-model';
+import { LINK_COLOUR } from '@livedoc/text-documents';
 import { isSafeFollowUrl, normaliseUrl } from '@/lib/url-safety';
 
 /** Insert > Link, the toolbar's Insert link and the context menu's: opens the link editor. */
@@ -23,9 +24,6 @@ export const LINK_REFUSED = 'Use a web, email or LiveDoc address';
 export const LINK_TOO_LONG = 'Use a shorter address';
 
 const EMAIL = /^[^\s@:/]+@[^\s@]+\.[a-z]{2,}$/i;
-
-/** A new link's look, as its own formatting so every program draws it alike (default): Google's blue, underlined. */
-export const LINK_COLOUR = '#1155cc';
 
 /** Gives a stretch the link look: the link colour, underlined. */
 export function addLinkLook(tr: Transaction, from: number, to: number): Transaction {

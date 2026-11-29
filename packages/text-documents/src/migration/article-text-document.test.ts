@@ -8,6 +8,7 @@ import { writeLiveDocument } from '../live/live-write';
 import { Paragraph, type Run } from '../model/blocks';
 import { CodeBlocks } from '../model/code-blocks';
 import { HORIZONTAL_LINE } from '../model/horizontal-line';
+import { LINK_COLOUR } from '../model/link-look';
 import { Styles } from '../model/styles';
 import type { TextDocument } from '../model/text-document';
 import {
@@ -118,6 +119,8 @@ describe('articleTextDocument', () => {
     expect(runs[4]!.props.vertical).toBe('sub');
     expect(runs[5]!.props.font).toBe('Roboto Mono');
     expect(runs[6]!.link).toBe('https://example.com');
+    // A link wears a text document's link look: blue, underlined.
+    expect(runs[6]!.props).toEqual({ color: LINK_COLOUR, underline: true });
     expect(runs[7]!.link).toBeUndefined();
     expect(paragraphs(doc).find((x) => Paragraph.text(x) === 'Detail')!.props.align).toBe('center');
   });

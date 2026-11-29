@@ -2,7 +2,7 @@
 // born in ODF. Each block becomes one paragraph, in order: paragraph styles to Normal text, Title, Subtitle, Heading 1
 // to 3 and a Quote style; lists to lists (to-do to a checklist), consecutive items of one kind one list; code to the
 // Code style, its lines kept; a divider to a horizontal line; a page break to the next paragraph's page break (an empty
-// paragraph where nothing follows it). Runs keep their marks, colours and links. The article's style becomes the
+// paragraph where nothing follows it). Runs keep their marks, colours and links, a link with a text document's link look. The article's style becomes the
 // document's: fonts, text size, line and paragraph spacing, the accent on headings, rules under the title or headings,
 // margins and page numbers. A zone or a margin note is refused by name (director, 2026-11-29: production holds none).
 // Pure.
@@ -24,6 +24,7 @@ import {
 import { Paragraph as Paragraphs, type Block, type Paragraph, type Run } from '../model/blocks';
 import { CODE_BLOCK_FONT, CodeBlocks } from '../model/code-blocks';
 import { HORIZONTAL_LINE } from '../model/horizontal-line';
+import { LINK_COLOUR } from '../model/link-look';
 import type { ListDefinition } from '../model/lists';
 import { ListPresets } from '../model/list-presets';
 import type { BorderLine, ParagraphProps, TextProps } from '../model/props';
@@ -102,7 +103,14 @@ function runOf(r: ArticleRun): Run {
     ...(r.hl ? { highlight: r.hl } : {}),
   };
   const link = r.href && isSafeArticleHref(r.href) ? r.href.trim() : undefined;
-  return { type: 'run', text: r.text, props, ...(link ? { link } : {}) };
+  if (!link) return { type: 'run', text: r.text, props };
+  // A link keeps the look a text document's links have: its own colour where it had one, underlined.
+  return {
+    type: 'run',
+    text: r.text,
+    props: { color: LINK_COLOUR, ...props, underline: true },
+    link,
+  };
 }
 
 const runsOf = (runs: readonly ArticleRun[]): Run[] =>
