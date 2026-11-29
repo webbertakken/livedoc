@@ -14,6 +14,7 @@ import type { TextDocumentDownloadType } from '@livedoc/text-documents';
 import type { OfficeChrome } from '@/components/office/office-chrome';
 import type { OfficeSaveStatusSource } from '@/components/office/office-save-status';
 import { OfficeTitleRow } from '@/components/office/OfficeTitleRow';
+import type { OfficeAbuseReportPlace } from '@/components/office/useOfficeAbuseReport';
 import type { TextDocumentScope } from '@/lib/api/text-documents';
 import { apiDownloadTextDocument } from '@/lib/api/text-documents';
 import { apiFetchImageBytes } from '@/lib/api/images';
@@ -111,6 +112,7 @@ export function TextDocumentTitleRow({
   conversion = null,
   compact = false,
   fullScreen = false,
+  abusePlace = null,
 }: {
   scope: TextDocumentScope;
   documentName: string;
@@ -153,6 +155,8 @@ export function TextDocumentTitleRow({
   // row away, kept drawn so its keys are still heard.
   compact?: boolean;
   fullScreen?: boolean;
+  // Help > Report abuse's place (docs/specs/016-platform/abuse-reports.md); none: not drawn.
+  abusePlace?: OfficeAbuseReportPlace | null;
 }) {
   const [problem, setProblem] = useState<string | null>(null);
   const catalogue = useMemo(
@@ -262,6 +266,7 @@ export function TextDocumentTitleRow({
           commentHistoryItem={COMMENTS_PANEL.item}
           proposals={proposals}
           compact={compact}
+          abusePlace={abusePlace}
         />
       </div>
       {converting.dialog}

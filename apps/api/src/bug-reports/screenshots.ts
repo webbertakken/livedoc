@@ -12,7 +12,8 @@ import { getDocument } from '../db';
 import { json } from '../responses';
 import type { RouteContext } from '../routes/context';
 import type { Env } from '../types';
-import { reporterTag, resolveBugReporter } from './reporter';
+import { resolveReportSender } from '../reports/sender';
+import { reporterTag } from './reporter';
 
 // Every screenshot's key starts here, so a bucket shared with other objects (a preview's) keeps them apart.
 const PREFIX = 'bug-reports/';
@@ -62,7 +63,7 @@ export async function serveBugScreenshot(ctx: RouteContext): Promise<Response> {
   };
   if (!SCREENSHOT_KEY_PATTERN.test(key)) return refuse('malformed');
   if (!env.BUG_REPORT_DOCUMENT_ID || !env.BUG_SCREENSHOTS) return refuse('unconfigured');
-  const viewer = await resolveBugReporter(ctx);
+  const viewer = await resolveReportSender(ctx, '[bug-reports]');
   const tracker = await getDocument(env, env.BUG_REPORT_DOCUMENT_ID);
   if (!tracker || viewer.id === null || viewer.id !== tracker.ownerId) return refuse('not_owner');
   const object = await env.BUG_SCREENSHOTS.get(`${PREFIX}${key}`);

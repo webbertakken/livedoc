@@ -11,12 +11,12 @@ import {
 import { storeBugReport } from '../db/bug-reports';
 import { json } from '../responses';
 import type { RouteContext } from '../routes/context';
-import { fileBugReport } from './file';
+import { parseReportJson, readReportBody } from '../reports/body';
+import { fileReport } from '../reports/file';
+import { resolveReportSender } from '../reports/sender';
 import { bugReportRateLimit } from './rate';
-import { resolveBugReporter } from './reporter';
 import { putBugScreenshot } from './screenshots';
 
-const tooLarge = () => json({ error: 'payload_too_large' }, { status: 413 });
 const invalid = (problem: string) =>
   json({ error: 'invalid_bug_report', problem }, { status: 400 });
 
@@ -26,29 +26,13 @@ function screenshotPageUrl(ctx: RouteContext, key: string): string {
   return `${base.replace(/\/$/, '')}/report-a-bug/screenshot?key=${encodeURIComponent(key)}`;
 }
 
-// The body as JSON, or null for text that is not: the parser refuses both alike.
-function parseJson(text: string): unknown {
-  try {
-    return JSON.parse(text) as unknown;
-  } catch {
-    return null;
-  }
-}
-
-async function readBody(request: Request): Promise<string | Response> {
-  const declared = Number(request.headers.get('content-length'));
-  if (Number.isFinite(declared) && declared > BUG_REPORT_LIMITS.bodyBytes) return tooLarge();
-  const text = await request.text();
-  return text.length > BUG_REPORT_LIMITS.bodyBytes ? tooLarge() : text;
-}
-
 export async function submitBugReport(ctx: RouteContext): Promise<Response> {
-  const text = await readBody(ctx.request);
+  const text = await readReportBody(ctx.request, BUG_REPORT_LIMITS.bodyBytes);
   if (text instanceof Response) {
     console.info('[bug-reports] report.refused', { problem: 'too_large' });
     return text;
   }
-  const reporter = await resolveBugReporter(ctx);
+  const reporter = await resolveReportSender(ctx, '[bug-reports]');
   const rate = await bugReportRateLimit(ctx, reporter.id);
   if (!rate.allowed)
     return json(
@@ -56,7 +40,7 @@ export async function submitBugReport(ctx: RouteContext): Promise<Response> {
       { status: 429, headers: { 'Retry-After': String(rate.retryAfterSeconds) } },
     );
 
-  const parsed = parseBugReportSubmission(parseJson(text));
+  const parsed = parseBugReportSubmission(parseReportJson(text));
   if (!parsed.ok) {
     console.info('[bug-reports] report.refused', { problem: parsed.problem });
     return invalid(parsed.problem);
@@ -87,7 +71,7 @@ export async function submitBugReport(ctx: RouteContext): Promise<Response> {
     }
   }
 
-  const outcome = await fileBugReport(ctx.env, filing);
+  const outcome = await fileReport(ctx.env, { kind: 'bug', filing });
   if (outcome.filed) {
     console.info('[bug-reports] report.filed', { number: outcome.number });
     const body: BugReportFiledResponse = { number: outcome.number };

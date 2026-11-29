@@ -45,6 +45,7 @@ import { OfficeContextMenu, type OfficeContextMenuSource } from './OfficeContext
 import { useOfficeContextMenu, type OfficeTelemetryKind } from './useOfficeContextMenu';
 import { OfficeToolFinder } from './OfficeToolFinder';
 import { useOfficeShortcuts, type ShortcutRun } from './useOfficeShortcuts';
+import { useOfficeAbuseReport, type OfficeAbuseReportPlace } from './useOfficeAbuseReport';
 import { useOfficeHelpActions } from './useOfficeHelpActions';
 import { useOfficeOpening, type OfficeFileOpening } from './useOfficeOpening';
 
@@ -93,6 +94,7 @@ export function OfficeTitleRow({
   commentHistoryItem,
   tourOffer = false,
   proposals = null,
+  abusePlace = null,
 }: {
   name: string;
   // The format's pill (".ODT") and what it is called ("OpenDocument format").
@@ -147,6 +149,8 @@ export function OfficeTitleRow({
   compact?: boolean;
   // A mode drawn above the session's level (office-shell.md "Modes"): what runs above it; null when drawn at it.
   proposals?: OfficeProposals | null;
+  // Where the kind's content is, for Help > Report abuse (docs/specs/016-platform/abuse-reports.md); none: not drawn.
+  abusePlace?: OfficeAbuseReportPlace | null;
 }) {
   const [openMenu, setOpenMenu] = useState<OpenMenu>(null);
   // A phone (office-shell.md "Phone and tablet"): the toolbar is one scrolling row, the menus live in More.
@@ -176,12 +180,14 @@ export function OfficeTitleRow({
   // The document's own File items, bound where the session may use them; unbound, they are not drawn. In a mode drawn
   // above the session's level, only what a proposal can carry runs above it.
   const helpActions = useOfficeHelpActions();
+  const abuseReport = useOfficeAbuseReport(abusePlace);
   const fileOpening = useOfficeOpening(opening, telemetryKind);
   const allActions: OfficeActions = useMemo(
     () =>
       proposalActions(
         {
           ...helpActions,
+          ...abuseReport.actions,
           ...actions,
           ...fileOpening.actions,
           ...(rename ? { rename: { run: () => setRenameNonce((n) => n + 1) } } : {}),
@@ -203,6 +209,7 @@ export function OfficeTitleRow({
       ),
     [
       helpActions,
+      abuseReport.actions,
       actions,
       fileOpening.actions,
       rename,
@@ -463,6 +470,7 @@ export function OfficeTitleRow({
         <OfficeShortcutsDialog rows={shortcuts} onClose={() => setShowingShortcuts(false)} />
       ) : null}
       {fileOpening.element}
+      {abuseReport.dialog}
     </header>
   );
 }

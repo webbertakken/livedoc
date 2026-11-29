@@ -80,7 +80,8 @@ export type EmailKind =
   | 'TokenExpiring'
   | 'AccountDeleted'
   | 'SignInCode'
-  | 'WorkerIssue';
+  | 'WorkerIssue'
+  | 'AbuseReportReceipt';
 
 export type RenderedEmail = {
   kind: EmailKind;

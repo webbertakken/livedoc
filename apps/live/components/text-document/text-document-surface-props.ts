@@ -13,6 +13,8 @@ import type { TextDocumentThreadArrival } from './useTextDocumentThreadArrival';
 export type TextDocumentSurfaceProps = {
   scope: TextDocumentScope;
   documentName: string;
+  // The tab's own name, for Help > Report abuse's "Tab: <name>" (docs/specs/016-platform/abuse-reports.md).
+  tabName?: string;
   format: TextDocumentFormat;
   canEdit: boolean;
   // The session's share level: what the menus show (editing-surface.md "The menu bar").

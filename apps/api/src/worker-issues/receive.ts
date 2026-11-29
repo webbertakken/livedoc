@@ -4,8 +4,8 @@
 // in the ledger), and emailed to the operator. A refusal answers its code alone; nothing of a payload is echoed.
 import { workerIssueFiling, type WorkerIssue } from '@livedoc/api-schema';
 import { timingSafeEqual } from '../auth/timing-safe';
-import { fileBugReport } from '../bug-reports/file';
-import type { BugReportFileOutcome } from '../bug-reports/room-file';
+import { fileReport } from '../reports/file';
+import type { ReportFileOutcome } from '../reports/report-kinds';
 import { clientIp, clientNetwork } from '../client-ip';
 import { storeBugReport } from '../db/bug-reports';
 import { json, methodNotAllowed, notFound } from '../responses';
@@ -77,9 +77,9 @@ async function fileIssue(
   now: number,
 ): Promise<CardOutcome> {
   const filing = workerIssueFiling(issue);
-  let outcome: BugReportFileOutcome;
+  let outcome: ReportFileOutcome;
   try {
-    outcome = await fileBugReport(env, filing);
+    outcome = await fileReport(env, { kind: 'bug', filing });
   } catch (error) {
     console.error('[worker-issues] card.unfiled', { why: String(error).slice(0, 200) });
     outcome = { filed: false, reason: 'room_unavailable' };

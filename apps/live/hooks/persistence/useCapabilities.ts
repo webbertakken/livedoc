@@ -16,11 +16,14 @@ export function useCapabilities(enabled = true): {
   filesEnabled: boolean;
   // Insert > Image > By URL fetches here (docs/specs/009-elements/images.md "A picture by its address").
   imagesByUrl: boolean;
+  // Help > Report abuse files here (docs/specs/016-platform/abuse-reports.md "Where").
+  abuseReports: boolean;
 } {
   const [aiEnabled, setAiEnabled] = useState(false);
   const [emailEnabled, setEmailEnabled] = useState(false);
   const [filesEnabled, setFilesEnabled] = useState(false);
   const [imagesByUrl, setImagesByUrl] = useState(false);
+  const [abuseReports, setAbuseReports] = useState(false);
 
   useEffect(() => {
     if (!enabled) return;
@@ -29,8 +32,9 @@ export function useCapabilities(enabled = true): {
       setEmailEnabled(caps.emailEnabled ?? false);
       setFilesEnabled(caps.filesEnabled ?? false);
       setImagesByUrl(caps.imagesByUrl ?? false);
+      setAbuseReports(caps.abuseReports ?? false);
     });
   }, [enabled]);
 
-  return { aiEnabled, emailEnabled, filesEnabled, imagesByUrl };
+  return { aiEnabled, emailEnabled, filesEnabled, imagesByUrl, abuseReports };
 }

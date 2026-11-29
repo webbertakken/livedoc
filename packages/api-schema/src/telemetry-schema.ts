@@ -196,7 +196,8 @@ export const TELEMETRY_CATEGORIES = [
   // 'Measured', `type` the metric and the bucket its value fell in ('DocumentLoad.Under1000ms'), checked
   // against the closed list in timing-telemetry.ts. Never a raw number, never an id.
   // Report a Bug (docs/specs/016-platform/bug-reports.md "Telemetry"): the form 'Opened' and a report sent
-  // 'Completed', typed 'Bug'. Never a report's words.
+  // 'Completed', typed 'Bug'; Report abuse (docs/specs/016-platform/abuse-reports.md "Where") the same, typed 'Abuse'.
+  // Never a report's words.
   'Feedback',
   'Timing',
 ] as const;

@@ -645,6 +645,9 @@ export type CapabilitiesResponse = {
   // Insert > Image > By URL fetches a picture from the web here (docs/specs/009-elements/images.md "A picture by its
   // address"): turned on (`IMAGES_BY_URL`) with picture storage. Optional so an older worker parses as false.
   imagesByUrl?: boolean;
+  // Help > Report abuse files here (docs/specs/016-platform/abuse-reports.md "Where"): both Abuse Reports ids set.
+  // Optional so an older worker parses as false.
+  abuseReports?: boolean;
 };
 
 // Per-day buckets for the trend charts on the dashboard. `days` is
@@ -780,6 +783,9 @@ export { KEY_ID_MAX, isKeyId } from './key-id';
 export * from './bug-report';
 export * from './bug-report-context-lines';
 export * from './bug-report-card';
+export * from './report-card';
+export * from './abuse-report';
+export * from './abuse-report-card';
 export * from './worker-issue';
 export {
   arrowParts,

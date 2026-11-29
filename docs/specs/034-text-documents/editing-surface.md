@@ -113,7 +113,7 @@ The document's canvas chrome (palette, mode switch, minimap, zoom controls) is n
   refuses says "Select it and copy it yourself", the field's text selected); and the help centre's Connect an AI tool
   (MCP) and Command line articles, each in a new tab `(default)`. Everyone who sees the document may open it; it
   changes nothing. Telemetry: `UI · Opened · TextDocumentAgents`.
-- **Help** holds: Search the menus (the tool finder), Help, Training, Updates, Help improve LiveDoc, Privacy policy and Terms of service (the shell's [Help's
+- **Help** holds: Search the menus (the tool finder), Help, Training, Updates, Help improve LiveDoc, Report abuse (where the deployment takes reports), Privacy policy and Terms of service (the shell's [Help's
   pages](../004-interface-design/office-shell.md#helps-pages); Help names the text document category once the help
   centre has one), Keyboard shortcuts.
 - Each item names its shortcut on the right, in the platform's notation (⌘ on a Mac, Ctrl elsewhere).

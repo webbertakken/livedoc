@@ -5,6 +5,106 @@
 import type { ComponentSchemas } from './types';
 
 export const COMPONENT_SCHEMAS: ComponentSchemas = {
+  "AbuseReason": {
+    "enum": [
+      "child-abuse",
+      "terrorism",
+      "hate-speech",
+      "violence",
+      "intimate-images",
+      "scam",
+      "intellectual-property",
+      "privacy",
+      "other"
+    ],
+    "type": "string"
+  },
+  "AbuseReportFiledResponse": {
+    "additionalProperties": false,
+    "properties": {
+      "emailed": {
+        "type": "boolean"
+      },
+      "reference": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "reference",
+      "emailed"
+    ],
+    "type": "object"
+  },
+  "AbuseReportSelection": {
+    "additionalProperties": false,
+    "properties": {
+      "from": {
+        "type": "number"
+      },
+      "to": {
+        "type": "number"
+      }
+    },
+    "required": [
+      "from",
+      "to"
+    ],
+    "type": "object"
+  },
+  "AbuseReportStoredResponse": {
+    "additionalProperties": false,
+    "properties": {
+      "emailed": {
+        "type": "boolean"
+      },
+      "stored": {
+        "const": true,
+        "type": "boolean"
+      }
+    },
+    "required": [
+      "stored",
+      "emailed"
+    ],
+    "type": "object"
+  },
+  "AbuseReportSubmission": {
+    "additionalProperties": false,
+    "properties": {
+      "documentId": {
+        "type": "string"
+      },
+      "email": {
+        "type": "string"
+      },
+      "explanation": {
+        "type": "string"
+      },
+      "goodFaith": {
+        "const": true,
+        "type": "boolean"
+      },
+      "name": {
+        "type": "string"
+      },
+      "reason": {
+        "$ref": "#/components/schemas/AbuseReason"
+      },
+      "selection": {
+        "$ref": "#/components/schemas/AbuseReportSelection"
+      },
+      "tabId": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "documentId",
+      "reason",
+      "explanation",
+      "goodFaith"
+    ],
+    "type": "object"
+  },
   "AccentEdge": {
     "enum": [
       "left",
@@ -2079,6 +2179,9 @@ export const COMPONENT_SCHEMAS: ComponentSchemas = {
   "CapabilitiesResponse": {
     "additionalProperties": false,
     "properties": {
+      "abuseReports": {
+        "type": "boolean"
+      },
       "aiEnabled": {
         "type": "boolean"
       },

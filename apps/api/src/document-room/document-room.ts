@@ -83,8 +83,7 @@ import { alarmPart } from './room-alarm';
 import type { MoveOutcome } from './content-move';
 import type { DocumentRoomRpc } from './document-rpc';
 import type { Item } from '@livedoc/items';
-import type { BugReportFiling } from '@livedoc/api-schema';
-import type { BugReportFileOutcome } from '../bug-reports/room-file';
+import type { ReportFileOutcome, RoomReport } from '../reports/report-kinds';
 import type { SheetRowOutcome } from '../forms/sheet-response';
 import type { SpreadsheetFormAsk, SpreadsheetFormRow } from '../forms/spreadsheet-response';
 import type { ContentSummary } from '../db/content-summary';
@@ -1527,12 +1526,12 @@ export class DocumentRoom extends DurableObject<Env | undefined> {
     return (await this.content.rpc(documentId)).writeFormResponse(documentId, row);
   }
 
-  async fileBugReport(
+  async fileReport(
     documentId: string,
     tabId: string,
-    filing: BugReportFiling,
-  ): Promise<BugReportFileOutcome> {
-    return (await this.content.rpc(documentId)).fileBugReport(documentId, tabId, filing);
+    report: RoomReport,
+  ): Promise<ReportFileOutcome> {
+    return (await this.content.rpc(documentId)).fileReport(documentId, tabId, report);
   }
 
   // A tab shared between documents (tab-shares.ts): a joining document's copy, the join recorded, and what another

@@ -94,6 +94,7 @@ import {
 import { useTextDocumentContents } from './useTextDocumentContents';
 import { TextDocumentEmojiColonList, useTextDocumentEmojiColon } from './useTextDocumentEmojiColon';
 import { textDocumentEditorActions } from '@/lib/text-document/text-document-editor-actions';
+import { textDocumentAbusePlace } from '@/lib/text-document/text-document-abuse-place';
 import { useTextDocumentFormatting } from '@/lib/text-document/useTextDocumentFormatting';
 import { useGoogleDocumentFonts } from '@/lib/text-document/useGoogleDocumentFonts';
 import { useTextDocumentParagraphStyles } from '@/lib/text-document/useTextDocumentParagraphStyles';
@@ -272,6 +273,7 @@ const NO_PEERS: readonly TextDocumentPeer[] = [];
 export function TextDocumentSurface({
   scope,
   documentName,
+  tabName = '',
   format,
   canEdit,
   level,
@@ -1504,6 +1506,22 @@ export function TextDocumentSurface({
     [editorView, canEdit, setFormat],
   );
 
+  // Help > Report abuse (docs/specs/016-platform/abuse-reports.md): a hosted document's, read on opening; none in This
+  // Browser, which no one else can see.
+  const abusePlace = useMemo(
+    () =>
+      local
+        ? null
+        : () =>
+            textDocumentAbusePlace(
+              scope,
+              tabName,
+              editor.current?.state.selection ?? null,
+              window.location.href,
+            ),
+    [local, scope, tabName],
+  );
+
   // An edit the room refused names its limit.
   useEffect(() => TextDocumentBus.onRefused(tabId, setLimitReached), [tabId]);
 
@@ -1542,6 +1560,7 @@ export function TextDocumentSurface({
           refresh={changes.subscribeCaret}
           screenReader={screenReader.on}
           conversion={conversion}
+          abusePlace={abusePlace}
           onFollow={(personId) =>
             editorView ? scrollToTextDocumentPeer(editorView, personId) : false
           }

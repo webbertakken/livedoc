@@ -4,6 +4,7 @@
 import type { BugReportFiledResponse, BugReportSubmission } from '@livedoc/api-schema';
 import { debugLog } from '@/lib/debug-log';
 import { API_BASE } from '@/lib/api/base';
+import { reportIdentityOrNone } from '@/lib/report-identity';
 
 export type BugReportSendResult =
   | { kind: 'filed'; number: number }
@@ -16,20 +17,14 @@ type Deps = {
   identity: () => Promise<Record<string, string>>;
 };
 
-async function identityOrNone(identity: Deps['identity']): Promise<Record<string, string>> {
-  try {
-    return Object.fromEntries(Object.entries(await identity()).filter(([, v]) => v !== ''));
-  } catch (error) {
-    console.warn('[bug-reports] send.anonymous', { error: String(error) });
-    return {};
-  }
-}
-
 export async function sendBugReport(
   submission: BugReportSubmission,
   { fetcher, identity }: Deps,
 ): Promise<BugReportSendResult> {
-  const headers = { 'Content-Type': 'application/json', ...(await identityOrNone(identity)) };
+  const headers = {
+    'Content-Type': 'application/json',
+    ...(await reportIdentityOrNone(identity, '[bug-reports]')),
+  };
   let res: Response;
   try {
     res = await fetcher(`${API_BASE}/bug-reports`, {

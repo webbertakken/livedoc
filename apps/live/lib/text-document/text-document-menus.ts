@@ -501,6 +501,8 @@ export function textDocumentMenus(
         keywords: ['report a bug'],
         ...BUILT,
       }),
+      // Where the deployment takes abuse reports (docs/specs/016-platform/abuse-reports.md "Where"); anyone's.
+      item('report-abuse', 'Report abuse', 'view', { keywords: ['illegal', 'dsa'], ...BUILT }),
       SEPARATOR,
       item('privacy-policy', 'Privacy policy', 'view', BUILT),
       item('terms-of-service', 'Terms of service', 'view', BUILT),

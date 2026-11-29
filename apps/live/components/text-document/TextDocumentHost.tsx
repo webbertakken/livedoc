@@ -90,6 +90,7 @@ export function TextDocumentHost({ tab, readOnly = false }: { tab: Tab; readOnly
         shareCode: sessionShareCode,
       }}
       documentName={documentName ?? ''}
+      tabName={tab.name}
       format={textDocumentFormatOf(tab)}
       canEdit={!readOnly && can.textDocumentEdits}
       level={readOnly ? 'view' : can.level}

@@ -284,6 +284,8 @@ Help's own items are the shell's, one set for every kind (`useOfficeHelpActions`
 - **Updates** opens LiveDoc's change history, the repository's commits on main (`REPO_URL` + `/commits/main/`), in a
   new browser tab: LiveDoc keeps no changelog of its own (default).
 - **Help improve LiveDoc** opens the app's Report a Bug form over the document, as the canvas's Report a Bug does.
+- **Report abuse** opens the abuse report form over the document ([Abuse reports](../016-platform/abuse-reports.md)),
+  where the deployment takes abuse reports; elsewhere it is absent.
 - **Privacy policy** and **Terms of service** open the help centre's policies (`/help/policies/privacy-policy/`,
   `/help/policies/terms/`) in a new browser tab.
 - A new browser tab opens with `noopener`; the document stays as it was. Nothing new is counted: the menu's opening,

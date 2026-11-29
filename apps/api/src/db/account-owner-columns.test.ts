@@ -55,6 +55,8 @@ const OWNER_COLUMNS: OwnerColumn[] = [
   { table: 'blob_uploads', column: 'owner_id', migrate: { kind: 'moves' } },
   // Stored bug reports (docs/specs/016-platform/bug-reports.md "Screenshots"): guests report too.
   { table: 'bug_reports', column: 'owner_id', migrate: { kind: 'moves' } },
+  // Stored abuse reports (docs/specs/016-platform/abuse-reports.md "Privacy"): guests notify too.
+  { table: 'abuse_reports', column: 'owner_id', migrate: { kind: 'moves' } },
   { table: 'participants', column: 'id', migrate: { kind: 'moves' } },
   { table: 'timeline_events', column: 'actor_id', migrate: { kind: 'moves' } },
   {
@@ -190,6 +192,15 @@ function seedGuestHoldable(sql: DatabaseSync, id: string, peerDocument: string) 
     owner_id: id,
     reporter_kind: 'guest',
     title: 'Save fails',
+    reason: 'unconfigured',
+    created_at: T0,
+    last_attempt_at: T0,
+  });
+  insert(sql, 'abuse_reports', {
+    id: `ar-${id}`,
+    owner_id: id,
+    notifier_kind: 'guest',
+    filing: '{}',
     reason: 'unconfigured',
     created_at: T0,
     last_attempt_at: T0,

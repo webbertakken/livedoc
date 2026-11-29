@@ -152,6 +152,8 @@ const SELF_HOSTED_VARS = {
   TELEMETRY_ENABLED: '',
   SHEET_IMPORTS: '',
   IMAGES_BY_URL: '',
+  ABUSE_REPORT_DOCUMENT_ID: '',
+  ABUSE_REPORT_TAB_ID: '',
 };
 //   E2E_GOOGLE_PORT  with E2E_SIGN_IN=1, sign-in with Google on too, as docs.nu offers it: the api worker
 //                    exchanges Google's codes with the fake Google the account specs serve on this port
@@ -603,6 +605,12 @@ async function main() {
       // reaches the web (docs/specs/009-elements/images.md "A picture by its address").
       '--var',
       'IMAGES_BY_URL:on',
+      // Help > Report abuse drawn, as docs.nu draws it; no such board here, so every report is stored and the form says
+      // so (docs/specs/016-platform/abuse-reports.md "Filing" step 6).
+      '--var',
+      'ABUSE_REPORT_DOCUMENT_ID:e2e-abuse-reports',
+      '--var',
+      'ABUSE_REPORT_TAB_ID:e2e-abuse-board',
       ...(DRIVE ? Object.entries(DRIVE_E2E_VARS).flatMap(([k, v]) => ['--var', `${k}:${v}`]) : []),
       // Sign-in and guest signatures (IDENTITY_VARS above), as production decides them.
       ...Object.entries(IDENTITY_VARS).flatMap(([k, v]) => ['--var', `${k}:${v}`]),

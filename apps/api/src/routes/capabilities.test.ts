@@ -41,6 +41,18 @@ describe('imagesByUrl (docs/specs/009-elements/images.md "A picture by its addre
   });
 });
 
+describe('abuseReports (docs/specs/016-platform/abuse-reports.md "Where")', () => {
+  it('is on only where both Abuse Reports ids are set', async () => {
+    expect((await capabilities({})).abuseReports).toBe(false);
+    expect((await capabilities({ ABUSE_REPORT_DOCUMENT_ID: 'abuse' })).abuseReports).toBe(false);
+    expect((await capabilities({ ABUSE_REPORT_TAB_ID: 'board' })).abuseReports).toBe(false);
+    expect(
+      (await capabilities({ ABUSE_REPORT_DOCUMENT_ID: 'abuse', ABUSE_REPORT_TAB_ID: 'board' }))
+        .abuseReports,
+    ).toBe(true);
+  });
+});
+
 describe('filesEnabled (docs/specs/006-document/blob-store.md "Without object storage")', () => {
   it('says whether the deployment has file storage', async () => {
     expect((await capabilities({})).filesEnabled).toBe(false);

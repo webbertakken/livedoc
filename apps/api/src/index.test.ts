@@ -27,7 +27,7 @@ vi.mock('./routes/workbench', () => ({ handleWorkbench: handleWorkbenchMock }));
 import worker from './index';
 import type { RouteContext, WorkbenchContext } from './routes/context';
 import { signOwnerId } from './auth/owner-signature';
-import { resolveBugReporter } from './bug-reports/reporter';
+import { resolveReportSender } from './reports/sender';
 import type { Env } from './types';
 
 // Enforcement on: the host has a sign-in secret, so it signs guest ids.
@@ -454,7 +454,10 @@ describe('workbench sessions at the front door', () => {
       const ctx = (handleBugReportsMock.mock.calls[0] as unknown as [RouteContext])[0];
 
       expect(res.status).toBe(204);
-      expect(await resolveBugReporter(ctx)).toEqual({ kind: 'account', id: 'user_1' });
+      expect(await resolveReportSender(ctx, '[bug-reports]')).toEqual({
+        kind: 'account',
+        id: 'user_1',
+      });
     },
   );
 
