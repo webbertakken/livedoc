@@ -11,6 +11,7 @@
 
 import { liveTabSchemaStep } from '../live-tabs/live-tab-schema';
 import { LIVE_TAB_REVISION_STEP } from '../live-tabs/live-tab-revision';
+import { SHEET_MIGRATION_BACKUP_STEP } from '../sheets-migration/sheet-migration-backup';
 import { PDF_LIVE_TAB } from '../pdf-documents/pdf-live-tab';
 import { PDF_PREVIOUS_STEP } from '../pdf-documents/pdf-previous';
 import { outboxTrigger } from './outbox-trigger';
@@ -895,6 +896,8 @@ export const DOCUMENT_SCHEMA_STEPS: readonly string[] = [
   TEXT_CHANGESETS_STEP,
   // A live tab's folded count (docs/specs/006-document/kinds-outside-the-canvas.md "The revision").
   LIVE_TAB_REVISION_STEP,
+  // The Sheets migration's copies for its way back (docs/specs/029-sheets/migration.md "The way back").
+  SHEET_MIGRATION_BACKUP_STEP,
 ];
 
 export const DOCUMENT_SCHEMA_VERSION = DOCUMENT_SCHEMA_STEPS.length;

@@ -1,12 +1,12 @@
 // The Sheets migration's dry-run sweep (docs/specs/029-sheets/migration.md "How it runs"): off unless the Worker
 // variable `SHEETS_MIGRATION` is `dry`. Then each minute it asks up to SHEET_DRY_BATCH rooms of documents not planned
 // yet (or whose try failed an hour ago) what they would become, and writes each answer to D1 as counts for the
-// operator's read-only script. It never changes a document; the run itself is Phase 16's (plan 0020).
+// operator's read-only script. It never changes a document; the run is sheet-migration-run-sweep.ts's.
 import type { Env } from '../types';
 import { documentRoom } from '../document-room/document-client';
 import type { SheetRoomDry } from './sheet-migration-dry';
 
-/** The switch: absent or anything else is off. `run` is reserved for the migration itself (Phase 16). */
+/** The switch: absent or anything else is off here; `run` migrates (sheet-migration-run-sweep.ts). */
 export const SHEETS_MIGRATION_DRY = 'dry';
 /** Documents one sweep run plans. */
 export const SHEET_DRY_BATCH = 25;

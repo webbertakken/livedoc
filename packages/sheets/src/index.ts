@@ -155,6 +155,7 @@ export { valuesOnly, writesFormats } from './values-only';
 export { LINK_COLS_MAX, LINK_ROWS_MAX, linkedSheet } from './linked-sheet';
 export * from './migration/sheet-migration-plan';
 export * from './migration/sheet-migration-convert';
+export * from './migration/sheet-migration-held';
 export * from './objects/sheet-objects';
 export * from './objects/sheet-pivot';
 export * from './objects/sheet-image';

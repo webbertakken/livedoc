@@ -2,7 +2,8 @@
 
 **Status: specified; the plan and its dry run are built** (`planSheetMigration` in `@livedoc/sheets`, what a
 document becomes, worked out without touching it, and counted across documents behind `SHEETS_MIGRATION=dry`).
-The run and its way back are being built; nothing is run.
+The run is built for a document migrated in place (`sheetMigrationRun` in its room, the sweep at `run`); the split,
+the re-pointing and the way back are being built, and a split document fails `split_unbuilt` till then. Nothing is run.
 
 How the Plan Sheets already stored become spreadsheets (S3, ruled 2026-11-18: migrated once into the new model,
 with no compatibility layer beyond the 30-day way back).
@@ -70,13 +71,15 @@ Built where its targets exist (Phase 16): with the switch at `run`, once Plan no
   (default, D526: a run writes whole documents, so fewer a minute than a count). Every document is asked, not only
   those the dry run planned, so a document copied since is migrated too. Each outcome is written to D1's
   `sheet_migration_runs` (none, migrated, failed, restored; the plan's counts; the spreadsheet a split made; when):
-  logged `[sheets-migrate] <documentId> kind=<kind> tabs=<n> sheets=<n> cells=<n>`, a document with nothing to move
-  `[sheets-migrate] none <documentId>`, a failure `[sheets-migrate] failed <documentId> <reason>`, tried again after
-  an hour.
+  logged `[sheets-migrate] <documentId> kind=<kind> tabs=<n> sheets=<n> cells=<n> room=<roomId>`, a document with
+  nothing to move `[sheets-migrate] none <documentId>`, a failure `[sheets-migrate] failed <documentId> <reason>`, tried
+  again after an hour. One document is run at a time. The links scoped to a tab a run removed are revoked, as a removed
+  tab's are, logged `[sheets-migrate] links.revoked <documentId> tab=<tabId> count=<n>`.
 - **In the room**: the room plans its document again from what it holds now, through its gate (a run writes), and
   carries the plan out in one transaction: all of it lands, or none of it and the failure is named. A document already
   migrated, or a spreadsheet, answers `none`: the run is idempotent.
-- **In place**: the document gains its workbook (the owner's locale and time zone, else en-GB and UTC, default, D527),
+- **In place**: the document gains its workbook (en-GB and UTC, as a spreadsheet the api makes from a template: no
+  person's locale or time zone is stored, default, D527),
   and its Cards From names the document itself. Each Sheet tab keeps its id and order and loses its elements; each
   further sheet gets a new sheet tab after its own; each sheet takes its planned name. Charts anchored in a sheet
   become charts of that sheet at the same place, their type, range, columns and look kept. Card tables, their drafts and

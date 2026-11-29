@@ -395,26 +395,38 @@ export async function seedTabs(
 // Answers the tab's stored body as it was unlinked (null when this document did not hold it), read
 // by the unlink itself so a comment written a moment before cannot slip between a read and the
 // delete: the caller retracts the tab's comment events from this document's feed with it.
+/**
+ * A tab's removal from its document as statements, for a caller's own transaction: its link (answering the body it
+ * had), its holders' notice, and its row. A room's tab is its document's alone (shared tabs are copies, one per
+ * holder), so the body goes with the link, and its stats, image and sheet references, changesets and holders with it
+ * by cascade. A shared tab's other holders hear first that this document left (document-room/tab-shares.ts); they keep
+ * their copies. The document's sheets are the caller's to settle.
+ */
+export function tabRowDeleteStatements(
+  env: DocumentEnv,
+  documentId: string,
+  tabId: string,
+): D1PreparedStatement[] {
+  return [
+    env.DOCUMENT_DB.prepare(
+      `DELETE FROM document_tabs WHERE document_id = ? AND tab_id = ?
+        RETURNING (SELECT t.data FROM tabs t WHERE t.id = document_tabs.tab_id) AS data`,
+    ).bind(documentId, tabId),
+    ...leaveStatements(env, tabId),
+    env.DOCUMENT_DB.prepare(
+      'DELETE FROM tabs WHERE id = ? AND NOT EXISTS (SELECT 1 FROM document_tabs WHERE tab_id = ?)',
+    ).bind(tabId, tabId),
+  ];
+}
+
 export async function deleteTabRow(
   env: DocumentEnv,
   documentId: string,
   tabId: string,
 ): Promise<string | null> {
-  const unlinked = await env.DOCUMENT_DB.prepare(
-    `DELETE FROM document_tabs WHERE document_id = ? AND tab_id = ?
-      RETURNING (SELECT t.data FROM tabs t WHERE t.id = document_tabs.tab_id) AS data`,
-  )
-    .bind(documentId, tabId)
-    .first<{ data: string | null }>();
-  // A room's tab is its document's alone (shared tabs are copies, one per holder), so the body goes with the
-  // link, and its stats, image and sheet references, changesets and holders with it by cascade. A shared tab's other
-  // holders hear first that this document left (document-room/tab-shares.ts); they keep their copies.
-  await env.DOCUMENT_DB.batch([
-    ...leaveStatements(env, tabId),
-    env.DOCUMENT_DB.prepare(
-      'DELETE FROM tabs WHERE id = ? AND NOT EXISTS (SELECT 1 FROM document_tabs WHERE tab_id = ?)',
-    ).bind(tabId, tabId),
-  ]);
+  const [unlink, ...rest] = tabRowDeleteStatements(env, documentId, tabId);
+  const unlinked = await unlink!.first<{ data: string | null }>();
+  await env.DOCUMENT_DB.batch(rest);
   // The tab's references are gone (by the FK cascade, or by the unlink the reference join reads), with the link
   // the triggers would find the document by, so the document's sheets settle here.
   await env.DOCUMENT_DB.batch(sheetSettleStatements(env, documentId, Date.now()));

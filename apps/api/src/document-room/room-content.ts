@@ -13,6 +13,7 @@ import {
   type PagesRoomPlan,
 } from '../pages-migration/pages-migration-count';
 import { sheetMigrationDry, type SheetRoomDry } from '../sheets-migration/sheet-migration-dry';
+import { sheetMigrationRun, type SheetRoomRun } from '../sheets-migration/sheet-migration-run';
 import { markBorn, moveIntoRoom, storedMove, type MoveOutcome } from './content-move';
 import { DocumentDb } from './document-db';
 import { json } from '../responses';
@@ -180,6 +181,22 @@ export class RoomContent {
     const { env, tables } = this.readOnly(documentId);
     const dry = await sheetMigrationDry(env, documentId, documentName, tables);
     return { ...dry, room: this.state.id.toString() };
+  }
+
+  // The Sheets migration's run of the document (docs/specs/029-sheets/migration.md "The run"): through the gate, as a
+  // run writes, in one transaction that checks itself; named by the room, as a dry run's count is.
+  async sheetMigrationRun(documentId: string, documentName: string): Promise<SheetRoomRun> {
+    await this.rpc(documentId);
+    if (!this.env || !this.db) throw new Error('room has no content store');
+    const run = await sheetMigrationRun({
+      env: this.env,
+      db: this.db,
+      documentId,
+      documentName,
+      now: Date.now(),
+      newTabId: () => crypto.randomUUID(),
+    });
+    return { ...run, room: this.state.id.toString() };
   }
 
   // The room's content as a read that writes nothing: no schema step, no move, no handover, no write noted. A room whose
