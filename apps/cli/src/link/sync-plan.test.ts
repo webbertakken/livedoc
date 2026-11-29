@@ -23,6 +23,7 @@ const plan = (over: Partial<PlanInput>) =>
     scan: [],
     coverage: coverageOf([home, zeta]),
     remote: facts(home, zeta),
+    nativeOnly: new Set(),
     recorded: {},
     scope: null,
     ...over,

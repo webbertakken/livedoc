@@ -36,7 +36,46 @@ function writeLine(action: Extract<SyncAction, { kind: 'write' }>, lc: LineConte
   return `~ ${head} · ${moved.map((t) => oneLine(t.name)).join(', ')} · rev ${revs}`;
 }
 
+// A native file's refusal: its change is kept, since folding a native file back is not built yet.
+function nativeRefuseLine(
+  action: Extract<SyncAction, { kind: 'refuse' }>,
+  lc: LineContext,
+): string {
+  const p = lc.pathOf(action.path);
+  const kept = 'sending a native file back is not built yet; kept, never written over';
+  switch (action.reason) {
+    case 'ahead':
+      return `! ${p}: changed here; ${kept}`;
+    case 'diverged':
+      return `! ${p}: changed here and in LiveDoc; ${kept}`;
+    case 'gone-changed':
+      return `! ${p}: gone from the link, but changed here; kept. Delete it to let it go`;
+    case 'lowered-changed':
+      return `! ${p}: level ${action.detail} keeps no native files, but this one changed here; kept. Delete it to let it go`;
+    default:
+      return `! ${p}: not moved, ${lc.pathOf(action.detail!)} is already there and livedoc did not write it; kept. Move or rename that file, then livedoc sync`;
+  }
+}
+
+function nativeWriteLine(
+  action: Extract<SyncAction, { kind: 'native-write' }>,
+  lc: LineContext,
+): string {
+  const head = `${lc.pathOf(action.path)}  ${quoted(action.name)}`;
+  const { from, to } = action.rev;
+  if (action.reason === 'new') return `+ ${head} · rev ${to}`;
+  const moved = action.from === null ? [] : [`from ${lc.pathOf(action.from)}`];
+  const revs = from === to ? [] : [`rev ${from}→${to}`];
+  return [`~ ${head}`, ...moved, ...revs].join(' · ');
+}
+
+const REMOVED_BECAUSE = {
+  trashed: 'in the Trash',
+  outside: 'outside the link',
+} as const;
+
 function refuseLine(action: Extract<SyncAction, { kind: 'refuse' }>, lc: LineContext): string {
+  if (action.native) return nativeRefuseLine(action, lc);
   const p = lc.pathOf(action.path);
   const send = `livedoc push ${p}`;
   switch (action.reason) {
@@ -72,12 +111,26 @@ export function actionLine(action: SyncAction, lc: LineContext): string | null {
         action.reason === 'trashed' ? 'in the Trash' : 'outside the link'
       }`;
     case 'lower':
-      return `- ${lc.pathOf(action.path)}  ${quoted(action.name)} · level ${lc.level} keeps no mirror files`;
+      return `- ${lc.pathOf(action.path)}  ${quoted(action.name)} · ${action.superseded ? 'now written as its native file' : `level ${lc.level} keeps no mirror files`}`;
     case 'relocate':
       return lc.relocate
         ? `» ${lc.pathOf(action.path)} → ${lc.pathOf(action.to)}`
         : `» ${lc.pathOf(action.path)} would move to ${lc.pathOf(action.to)}: livedoc sync --relocate`;
+    case 'native-write':
+      return nativeWriteLine(action, lc);
+    case 'native-rebuild':
+    case 'native-none':
+      return null;
+    case 'native-remove': {
+      const why =
+        action.reason === 'lowered'
+          ? `level ${lc.level} keeps no native files`
+          : REMOVED_BECAUSE[action.reason];
+      return `- ${action.path === null ? '' : `${lc.pathOf(action.path)}  `}${quoted(action.name)} · ${why}`;
+    }
     case 'report':
+      if (action.reason === 'deleted')
+        return `? ${lc.pathOf(action.path!)}: deleted here; deletes are not sent yet. Put it back, or remove its record in .livedoc/main/ to write it again`;
       return action.reason === 'unreadable'
         ? `? ${action.path === null ? action.documentId : lc.pathOf(action.path)}: no document this account can open; left as it is`
         : `? ${lc.pathOf(action.path!)}: a document written by hand; this version of livedoc does not create it`;
@@ -87,6 +140,10 @@ export function actionLine(action: SyncAction, lc: LineContext): string | null {
       return refuseLine(action, lc);
     case 'held': {
       const p = lc.pathOf(action.path);
+      if (action.broken === 'name')
+        return `! ${quoted(action.name)}: not synced, it can’t be a file name: ${action.message}`;
+      if (action.broken === 'collides')
+        return `! ${quoted(action.name)}: not synced, ${lc.pathOf(action.message!)} already holds a document of that name; rename one`;
       return action.broken === 'conflicted'
         ? `! ${quoted(action.name)}: not written while ${p} holds git conflict markers. Keep one side: git checkout --ours ${p} (or --theirs), then livedoc sync`
         : `! ${quoted(action.name)}: not written while ${p} is invalid (${action.message}); fix or delete it, then livedoc sync`;
