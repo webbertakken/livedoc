@@ -7,6 +7,7 @@ import type { CliIo } from '../io';
 import { SYNC_RECORDS_DIR } from './constants';
 import { byName } from './find-links';
 import { insideGuard } from './inside-guard';
+import { pathKey } from './native/native-paths';
 import type { LinkFile } from './link-file';
 import { SyncRecord, type SyncRecordRejection } from './sync-record';
 
@@ -23,9 +24,6 @@ export type RecordsRead = {
 };
 
 const RECORD_SUFFIX = '.json';
-
-// A path compared as a case-insensitive disk compares it.
-export const pathKey = (path: string) => path.normalize('NFC').toLowerCase();
 
 export async function readSyncRecords(
   io: CliIo,
