@@ -275,6 +275,105 @@ Sheets follow the document's access ([Auth and guest access](../014-identity/aut
   changed since is kept (a merge or a name made), and a merge, filter or name someone changed after the deletion is theirs, not put back.
 - Like canvas undo, an undo writes the old value back even over a later change someone else made to that cell.
 
+## History
+
+<a id="history"></a>A spreadsheet's **history** is what its [version history](review.md#version-history) and a cell's
+[edit history](review.md#a-cells-edit-history) read: a log, in its room, of what each write replaced, and versions
+as marks in that log. It goes with the document: the Trash keeps it, a purge removes it. A copy (Make a copy, a
+visitor's copy) and a branch start with none, as a text document's do; a spreadsheet in This Browser has none
+(default, D543). A Plan Sheet keeps none.
+
+### What it records
+
+- **The log**: every write to a spreadsheet's sheets records, in the transaction that stores it, what it replaced:
+  each cell's input, style and note as they were before (or that it was empty), its sheet's layout, row and column
+  order and title as they were before the first write after the newest version, and the workbook's settings and named
+  functions likewise. SQLite triggers on the stored rows write it, so every writer is recorded, whatever its route
+  (a person's write, an agent's changeset, a form's response, an import, a shrink, a workbook change) (D544).
+- **Who and when**: a write's batch first stamps the room's **current write**: its number (`seq`, one more than the
+  last), its time and its writer (the key, name and colour `SheetPerson` carries; the key says whose without saying
+  who). A write whose writer the room cannot name (the sweep, the migration) is recorded as none: an unrecorded editor,
+  drawn in the neutral grey, as a text document's.
+- **A version** is a mark: the `seq` it was taken at, its kind (automatic or named), name, time, who took it (the
+  restorer, the namer; none for an automatic one), the version it was restored from, its **editors** (the writers of
+  the writes since the version before it) and the workbook's **shape** then (its sheets in order, each its id, tab and
+  title). A version reads as the workbook now with each thing changed since its mark put back as the log's earliest
+  record after it.
+- **What it costs**, measured in a Durable Object's SQLite (workerd, a 50,000-cell sheet, D545): a 1-cell write takes
+  31 µs without the log and 78 µs with it, stamp included; a 5,000-cell write 45.5 ms and 64.7 ms; each cell a write
+  changes adds 79 bytes with its index; a cell's edit history reads in 0.27 ms; a version 15,000 changed cells back
+  reads in 50 ms. A whole-workbook snapshot (383 KB gzipped, 104 ms at 50,000 cells) would grow with the workbook, not
+  with its changes, so the history never keeps one.
+
+### Taking a version
+
+- An **automatic** version is taken in the batch of the write that ends a window: `SHEET_VERSION_EVERY_MS` since the
+  window's first write, or `SHEET_VERSION_EVERY_WRITES` writes in it, as a text document's (D546). A quiet spreadsheet
+  takes none and none is missing: the history's Current version is the workbook itself.
+- A **named** version: naming the current version names the newest version when no write was stored since it, else
+  takes a version of now with the name; naming an automatic one makes it named.
+
+### Trimming
+
+- **Thinning**, each time a version is taken: automatic versions older than `SHEET_VERSION_KEEP_ALL_DAYS` keep the
+  newest of each UTC day; then, while the spreadsheet holds more than `SHEET_AUTO_VERSIONS_MAX` automatic versions,
+  the oldest automatic one goes (text's constants and provenance, D546). A version that goes hands its editors to the
+  next kept one, and the log between the versions either side of it keeps, for each cell, only its earliest record,
+  so every kept version still reads whole and a cell's edit history keeps one step a kept version.
+- **The cap**: a spreadsheet's history is at most `SHEET_HISTORY_MAX_BYTES` (128 MiB, an eighth of the 1 GiB of
+  stored cells, about 1.7 million changed cells at the measured 79 bytes, D547). Past it the oldest versions go,
+  automatic ones first, then named ones, and with them the log before the oldest kept version.
+- **A write too large to keep**: a write whose records would pass `SHEET_HISTORY_WRITE_MAX_BYTES` (16 MiB, D548)
+  keeps none: the history before it is cut (every version taken before it goes, with the log), and the write itself
+  is the start of what is kept. A sort of a sheet of a million rows (about 11 MB of order) is kept; deleting rows or
+  columns holding more than about 200,000 cells is not. The room judges a deletion by the cells it takes before it
+  runs, so the log is never written only to be dropped.
+- **A sheet deleted for good**: a deleted sheet stays stored, and versions holding it restore it, until the sweep
+  deletes it ([Deleting a sheet](#deleting-a-sheet)); the sweep records nothing, and its log goes with it. A version
+  that held it still reads, without that sheet.
+- Each trim is kept as the history's **trimmed** mark: when, and why (`cap`, `write_too_large`), which the panel says
+  ([Version history](review.md#version-history)). Each is logged `[sheet-history] trimmed <why>` with the versions
+  and bytes it removed.
+
+### Restoring a version
+
+- One write by the restorer, in one transaction, under every sheet's rev: the room takes an automatic version of now,
+  then puts back each cell, layout, order and title changed since the chosen version's mark, the sheets of its shape
+  that were deleted since (still stored) in their places, removes the sheets added since (kept for Undo, as any
+  deleted sheet), and the workbook's settings and named functions; then takes a version of the result, by the
+  restorer, restored from the chosen one. Comment threads, notes' threads, kept file content, the file format,
+  Allow Access and the IMPORTRANGE grants are never restored (D549).
+- A write stored after the restore read the workbook stays on top of it: someone typing during a restore keeps their
+  later edits.
+- Every open editor reloads the sheets the restore changed; the restorer's editor also pushes one **undo step**: Undo
+  restores the version taken just before the restore, Redo the version of the result, each itself an attributed
+  restore (D550).
+- A restore is refused while the workbook holds a protected range the restorer is not admitted by
+  (`409 restore_protected`, D551).
+
+### The history's api
+
+Every route is an Editor's, never on a tab-scoped link (`403`), on a spreadsheet (`404 workbook_not_found`
+otherwise), under `/api/documents/:id/workbook/versions`; a version not the spreadsheet's is `404 version_not_found`.
+
+- `GET` lists the versions, newest first, each with its id, kind, name, time, who took it, what it was restored from
+  and its editors (key, name, colour); and the trimmed mark (`{ at, why }`, or none).
+- `GET /:versionId` answers what the browser lays over the workbook it holds to draw the version: the version's shape,
+  and for each of its sheets its rev now, its title, layout and order where they differ now, and each cell that
+  differs now, as it was (input, format, note, or empty); a sheet not in the workbook now comes whole. With it, the
+  **changes**: each cell the version changed since the one before it, with its writer. A browser whose sheet's rev
+  differs from the answer's reads it again first.
+- `POST` names the current version (`{ name }`); `PUT /:versionId` names, renames or (an empty name) unnames one.
+  A name past `SHEET_VERSION_NAME_MAX_CHARS` is `400 version_name_too_long`; a 41st named version
+  `409 named_versions_full`.
+- `POST /:versionId` restores it and answers the version of the result and the version taken before it (the undo
+  step's); `409 restore_protected` as above; a sheet's rev moved during it is retried, as a write is.
+- `GET /api/documents/:id/sheets/:sheetId/cells/:rowId/:colId/history` answers the cell's steps, newest first (at
+  most `SHEET_EDIT_HISTORY_MAX_STEPS`, 100, D557), each its writer, time and what it left, and whether earlier edits
+  were trimmed.
+- Each change is relayed live (the versions list as a `versions` op; a restore as the sheets it changed, which each
+  open editor reads again) and logged `[sheet-history] <change> document=<id>`, never content.
+
 ## Offline documents
 
 - An [offline document](../006-document/offline-mode.md) keeps its sheet store inside its own record, as a
@@ -462,6 +561,27 @@ A Plan Sheet's; a [spreadsheet](spreadsheet.md#limits)'s sheets take the workboo
 Each default below was applied where this spec is silent or qualitative, and holds until a human confirms it.
 The code cites each by its id.
 
+- **D543** A spreadsheet's history and its copies: kept in its room, going with it; a copy, a branch and a This Browser
+  spreadsheet keep none; a Plan Sheet keeps none (default).
+- **D544** How the history is written: SQLite triggers on the stored rows, so every writer is recorded; each write's
+  batch stamps the room's current write first; a writer that stamps none is recorded as unrecorded (Director
+  2026-11-29: the trigger-written log, over whole-workbook snapshots).
+- **D545** The history's budgets, from the measurement in a Durable Object's SQLite (workerd, 2026-11-29): a 1-cell
+  write's history under 0.1 ms; a 5,000-cell write under 1.5 times its time without; a cell's edit history under
+  1 ms; a version 15,000 changed cells back under 100 ms (default).
+- **D546** When versions are taken and thinned: the text document's constants and their provenance (30 minutes or
+  1,000 writes a window; all kept 30 days, then the newest of each UTC day; 1,000 automatic versions at most)
+  (default).
+- **D547** The history's cap: 128 MiB a spreadsheet, an eighth of its 1 GiB of stored cells; oldest versions go first,
+  automatic before named (default).
+- **D548** A write too large to keep: past 16 MiB of records (about 200,000 cells, at 79 bytes each) it cuts the
+  history before it; a million-row sort (about 11 MB of order) stays under it (default).
+- **D549** What a restore leaves alone: comment threads, kept file content, the file format, Allow Access and the
+  IMPORTRANGE grants (default).
+- **D550** Undoing a restore: the restorer's Undo restores the version taken just before it, Redo the version of the
+  result, each an attributed restore (Director 2026-11-29: restore attributed and itself undoable).
+- **D551** A restore and protected ranges: refused while the workbook holds one the restorer is not admitted by
+  (default).
 - **D5** Largest room op before clients refetch instead: 256 KB (default).
 - **D6** How much the daily expiry deletes per run: 25 sheets read a query, 100,000 cells a batch, 500,000 cells a run
   (default).

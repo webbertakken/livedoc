@@ -1,7 +1,7 @@
 # Review
 
 **Status: partly built.** Notes, and comments in the grid, in the files and through agents, are built; version
-history and a cell's edit history are not.
+history and a cell's edit history are specified.
 
 Notes, comments, version history and a cell's edit history in a [spreadsheet](spreadsheet.md), through the review
 surfaces plan 0019 specifies and builds for every document kind outside the canvas (comment threads, version
@@ -140,16 +140,50 @@ mentions, assignees, reactions, resolve and reopen, the same thread 0019 specifi
 
 ## Version history
 
-- **File › Version History › See Version History** (Ctrl+Alt+Shift+H): the shell's view, the workbook read-only with
-  changes highlighted by person's colour, versions grouped by day, **Name Current Version**, **Restore This Version**,
-  **Make a Copy**; Show Changes on or off.
-- A version is a snapshot of the workbook; restoring is one change, itself a version.
+**Status: specified.** The shell's mode ([Review surfaces](../012-collaboration/review-surfaces.md#version-history)),
+its versions read from the spreadsheet's [history](sheet-store.md#history), its drawing a sheet's read-only picture.
+
+- **File › Version History › See Version History** (Ctrl+Alt+Shift+H) opens the mode: the sheet open in the editor
+  drawn read-only at the chosen version by the renderer every read-only sheet uses
+  ([Plan links](plan-links.md), D507), the version's sheets as tabs under it to switch between, and the panel of
+  versions, grouped by day, Current version first. Every sheet of the version shows, a hidden one too; one that was
+  deleted for good since says "This sheet was deleted for good and can't be shown" (default copy, D552).
+- **Show changes** (on by default, as Google's): each cell the chosen version changed since the version before it is
+  filled with a tint of its writer's colour and outlined in it, the writer the last to change it in that span; a sheet
+  tab holding any is marked with a dot. ⌘⌥ N then R and ⌘⌥ P then R go to the next and previous changed cell, in rows
+  then columns, ringed and scrolled to the middle, a screen reader told "Change 2 of 5, B4", or "No changes shown"
+  (default copy, D553).
+- **File › Version History › Name Current Version** and each row's menu, as a text document's: **Name this version**,
+  **Rename**, **Remove name**, **Restore this version**; at most `SHEET_VERSION_NAME_MAX_CHARS` (100) characters a
+  name and 40 named versions, the text document's copy (D554). **Make a copy** of a version comes with File › Make a
+  Copy ([Files and print](files-and-print.md)) and is not offered before it (D552).
+- **Restore this version** asks "Restore this version?" with "Your current spreadsheet will revert to this version.
+  You can always restore the current version later.", **Cancel** and **Restore** (default copy, after Google's), then
+  restores it as [Restoring a version](sheet-store.md#restoring-a-version) says; the mode closes on the current
+  version, which the editor has reloaded, and **Undo** puts it back as it was before (D550). A restore refused for a
+  protected range says "You can't restore this version while ranges are protected from you." (default copy, D551).
+- **When history was trimmed**: the panel's last line says, under the oldest version, "Older versions were removed to
+  keep this spreadsheet's history within its limit." for the cap, or "Versions before <date> were removed: a change
+  then was too large to keep." for a write too large (default copy, D555).
+- **This Browser**: See Version History and Name Current Version are dimmed with "Sync this spreadsheet to keep its
+  version history." (default copy, D543); a spreadsheet's history starts when it is synced.
+- **Refusals**, said as the shell says them: the history cannot be read, a version cannot be read, named or restored.
 
 ## A cell's edit history
 
-- **Show Edit History** (a cell's menu): a card stepping back through the cell's values, each with who, when and
-  what changed (value, formula, format), as Google's; formatting-only changes say "Formatting changed".
-- Built from the workbook's change log; reaches back as far as version history does.
+**Status: specified.** Read from the spreadsheet's [history](sheet-store.md#history).
+
+- **Show Edit History** (a cell's menu, a single cell, a merged cell's its top-left): a card at the cell, as Google's,
+  stepping back through the cell's values newest first, ◀ and ▶ between them: each step its writer's dot and name,
+  when, and what the write left: the value as text (a formula as its `=` text, drawn in A1 from the sheet as it is
+  now), "Formatting changed" for a style-only write, "Note changed" for a note-only one, "Cleared" for an empty cell
+  (default copy, D556). The current value is the first step.
+- A cell with no recorded write says "No edit history"; the oldest step of a trimmed history says "Earlier edits
+  aren't kept." under it (default copy, D555). Past `SHEET_VERSION_KEEP_ALL_DAYS`, thinning leaves one step a kept
+  version, its writer the last to change the cell in that span.
+- Its writes are the cell's by its row and column ids: moving, sorting and inserting rows and columns keep its
+  history; a cell whose row or column was deleted has none to show. Escape or clicking away closes the card; the
+  arrows are buttons, ← and → step too, and each step is announced (D557).
 
 ## Who may do what
 
@@ -181,6 +215,17 @@ events, as a text document's; versions use the shell's events.
 Each default below was applied where this spec is silent or qualitative, and holds until a human confirms it.
 Notes in the files take three more, D650 to D652, in [Standard mapping](standard-mapping.md#defaults).
 
+- **D543** This Browser and version history: dimmed with a hint to sync; a spreadsheet's history starts when it is
+  synced (default; [Sheet store](sheet-store.md#defaults) holds the storage side).
+- **D552** A version's sheets: every sheet of the version, hidden ones too; a sheet deleted for good says so; Make a
+  copy of a version waits for File › Make a Copy (default).
+- **D553** Show changes in a sheet: a tint of the writer's colour and an outline in it, the last writer in the span;
+  changed sheets' tabs dotted; next and previous change in rows then columns (default).
+- **D554** Version names: at most 100 characters, 40 named versions, the text document's copy (default).
+- **D555** The trimmed history's copy in the panel and the edit history card (default).
+- **D556** An edit history step's text: the value as text, a formula as its `=` text in A1 from the sheet now,
+  "Formatting changed", "Note changed", "Cleared" (default).
+- **D557** The edit history card: at most 100 steps, the arrows buttons, ← and → step, each step announced (default).
 - **D643** Escape in the note box: saves and returns to the grid, as Google's (default).
 - **D644** A cell with a note and an open comment: one triangle, the comment's colour; the hover card shows both,
   the note first (default).
