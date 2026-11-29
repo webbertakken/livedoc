@@ -31,6 +31,7 @@ function setup(opts: { made?: MadeSpreadsheet; blocked?: boolean; tabs?: Tab[] }
   );
   const toast = vi.fn();
   const openTab = vi.fn();
+  const markTabLoaded = vi.fn();
   const { result } = renderHook(() =>
     usePlanSpreadsheetStarts({
       activeId: 't1',
@@ -47,10 +48,11 @@ function setup(opts: { made?: MadeSpreadsheet; blocked?: boolean; tabs?: Tab[] }
       place: { folderId: 'f1' },
       toast,
       openTab,
+      markTabLoaded,
       make,
     }),
   );
-  return { result, tabs: () => tabs, commits, make, toast, openTab };
+  return { result, tabs: () => tabs, commits, make, toast, openTab, markTabLoaded };
 }
 
 describe('usePlanSpreadsheetStarts', () => {
@@ -93,6 +95,8 @@ describe('usePlanSpreadsheetStarts', () => {
     expect(first).toBe(drawing);
     expect(linked).toMatchObject({ kind: 'dashboard', opensIn: 'plan', name: 'Budget' });
     expect(s.openTab).not.toHaveBeenCalled();
+    // The new tab is the editor's own, so its save of a tab with no elements is taken (X-Allow-Empty).
+    expect(s.markTabLoaded).toHaveBeenCalledWith(linked!.id);
   });
 
   it('makes a blank one for no start, and one of a dropped file', async () => {

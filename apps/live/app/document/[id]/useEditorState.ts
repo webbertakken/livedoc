@@ -2507,6 +2507,7 @@ export function useEditorState(opts: { surface?: EditorSurface } = {}) {
     place: spreadsheetPlace,
     toast: (message) => toast.error(message),
     openTab: setActiveId,
+    markTabLoaded,
   });
   // A sheet starter's responses spreadsheet (docs/specs/029-sheets/plan-links.md "Form responses").
   const starterSpreadsheet = useStarterSpreadsheet({

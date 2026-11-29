@@ -27,7 +27,24 @@ async function expectLinked(page: Page, drawing: string, sheet: string): Promise
   });
   await page.keyboard.press('Escape');
   await expect(segment(page)).toContainText(drawing);
+  // Saved: the api holds both tabs, in order.
   const headers = await pageOwnerHeaders(page);
+  await expect
+    .poll(
+      () =>
+        page.evaluate(
+          async ({ base, headers }) => {
+            const id = location.pathname.split('/').filter(Boolean).pop()!;
+            const got = (await (await fetch(`${base}/documents/${id}`, { headers })).json()) as {
+              document?: { tabs?: { name: string }[] };
+            };
+            return got.document?.tabs?.map((t) => t.name) ?? [];
+          },
+          { base: apiBase, headers },
+        ),
+      { timeout: 20_000 },
+    )
+    .toEqual([drawing, sheet]);
   await expect
     .poll(async () => {
       const list = await page.request.get(`${apiBase}/documents`, { headers });
@@ -59,7 +76,10 @@ test('/new?template=threat-model makes the drawing and links its Threat Register
     path: testInfo.outputPath('companion-dashboard.png'),
     animations: 'disabled',
   });
+  // A reload opens the document on its drawing again and takes no second ask.
   await page.reload();
+  await expect(segment(page)).toContainText('Threat Model', { timeout: 30_000 });
+  await switchToTab(page, 'Threat Register');
   await expect(slot).toBeVisible({ timeout: 30_000 });
   const headers = await pageOwnerHeaders(page);
   const list = await page.request.get(`${apiBase}/documents`, { headers });

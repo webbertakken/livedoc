@@ -67,6 +67,7 @@ export function usePlanSpreadsheetStarts({
   place,
   toast,
   openTab,
+  markTabLoaded,
   make = makeOnDemand,
 }: {
   activeId: string;
@@ -78,10 +79,22 @@ export function usePlanSpreadsheetStarts({
   place: SpreadsheetPlace;
   toast: (message: string) => void;
   openTab: (tabId: string) => void;
+  // A new Dashboard tab is the editor's own, so its save with no elements is taken (X-Allow-Empty).
+  markTabLoaded: (tabId: string) => void;
   // Injected by tests.
   make?: typeof makeSpreadsheet;
 }): PlanSpreadsheetStarts {
-  const latest = useLatest({ activeId, blocked, tabs, ownerId, place, toast, openTab, make });
+  const latest = useLatest({
+    activeId,
+    blocked,
+    tabs,
+    ownerId,
+    place,
+    toast,
+    openTab,
+    markTabLoaded,
+    make,
+  });
   const making = useRef(false);
 
   const link = useCallback(
@@ -90,7 +103,7 @@ export function usePlanSpreadsheetStarts({
       at: { tabId: string; slotId: string | null },
       keepTab: boolean,
     ) => {
-      const { tabs: now, toast: say, openTab: open } = latest.current;
+      const { tabs: now, toast: say, openTab: open, markTabLoaded: loaded } = latest.current;
       const ids = idPool();
       const linked = linkSpreadsheet(now, at, made, ids());
       if (!linked) {
@@ -99,6 +112,7 @@ export function usePlanSpreadsheetStarts({
         return;
       }
       commitTabs((ts) => linkSpreadsheet(ts, at, made, ids())?.tabs ?? ts);
+      if (linked.open !== at.tabId) loaded(linked.open);
       if (linked.madeDashboard) track('Plan', 'Created', 'DashboardTab');
       else track('Plan', 'Changed', 'DashboardContent');
       debugLog('[plan] spreadsheet.linked', { dashboard: linked.madeDashboard });
