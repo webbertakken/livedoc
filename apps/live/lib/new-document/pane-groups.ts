@@ -3,7 +3,8 @@
 // groups, Recommended first, each template once, under the first group that holds it, leaving out the templates another
 // blank lists from one of its groups (a template has one blank: Diagram leaves the mind maps to Brainstorm); a start's
 // group lists that group;
-// a Plan family lists its templates in the catalogue's order. Drawn from the starts and the catalogue, so a new template
+// a Plan family lists its templates in the catalogue's order, the spreadsheet templates under their sheet templates'
+// groups (docs/specs/029-sheets/templates.md, D521). Drawn from the starts and the catalogue, so a new template
 // joins its blank's pane with no change here. Pure.
 import {
   FORM_TEMPLATE_KINDS,
@@ -12,8 +13,15 @@ import {
   isBlankTemplate,
   isSpreadsheetPlanTemplate,
   type NewDocumentBlank,
+  type PlanTemplateKind,
   type TemplateKind,
 } from '@livedoc/templates';
+import {
+  SHEET_TEMPLATE_GROUPS,
+  SHEET_TEMPLATES,
+  TEMPLATE_START_SHEETS,
+  isTemplateStart,
+} from '@livedoc/sheets';
 import { TEMPLATE_STARTS } from '@/components/start/start-template-items';
 
 export type PaneGroup = { id: string; name: string; kinds: readonly TemplateKind[] };
@@ -26,6 +34,30 @@ const PLAN_FAMILY_NAMES = {
 function planFamily(family: 'boards' | 'forms'): TemplateKind[] {
   if (family === 'forms') return [...FORM_TEMPLATE_KINDS];
   return PLAN_TEMPLATE_KINDS.filter((k) => !isSpreadsheetPlanTemplate(k));
+}
+
+// The sheet template a spreadsheet template is made from; none for Blank Spreadsheet.
+function sheetTemplateOf(kind: PlanTemplateKind) {
+  if (!isTemplateStart(kind) || !(kind in TEMPLATE_START_SHEETS)) return undefined;
+  const id = TEMPLATE_START_SHEETS[kind as keyof typeof TEMPLATE_START_SHEETS];
+  return SHEET_TEMPLATES.find((t) => t.id === id);
+}
+
+// The spreadsheet templates under their sheet templates' groups, each group in the sheet templates' order.
+function spreadsheetGroups(): PaneGroup[] {
+  const made = PLAN_TEMPLATE_KINDS.filter(isSpreadsheetPlanTemplate).flatMap((kind) => {
+    const sheet = sheetTemplateOf(kind);
+    return sheet ? [{ kind, sheet }] : [];
+  });
+  const order = (id: string) => SHEET_TEMPLATES.findIndex((t) => t.id === id);
+  return SHEET_TEMPLATE_GROUPS.map((group) => ({
+    id: group,
+    name: group,
+    kinds: made
+      .filter((m) => m.sheet.group === group)
+      .sort((a, b) => order(a.sheet.id) - order(b.sheet.id))
+      .map((m) => m.kind),
+  })).filter((g) => g.kinds.length > 0);
 }
 
 // The groups of a start another blank lists on its own (Brainstorm's mind maps), so a whole mode's
@@ -46,6 +78,7 @@ export function paneGroupsFor(blank: NewDocumentBlank): PaneGroup[] {
   const listed = (kinds: readonly TemplateKind[], seen: Set<TemplateKind>) =>
     kinds.filter((k) => !isBlankTemplate(k) && !seen.has(k) && (seen.add(k), true));
   if ('plan' in source) {
+    if (source.plan === 'spreadsheets') return spreadsheetGroups();
     const kinds = listed(planFamily(source.plan), new Set());
     return [{ id: source.plan, name: PLAN_FAMILY_NAMES[source.plan], kinds }];
   }

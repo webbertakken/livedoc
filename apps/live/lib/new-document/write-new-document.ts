@@ -4,7 +4,12 @@
 // same document, stored and filed the same way.
 import { creationIntentOf } from '@livedoc/api-schema';
 import { base64OfBytes } from '@livedoc/office-packages';
-import { templateFamilyOf, type TemplateKind } from '@livedoc/templates';
+import {
+  isPlanTemplateKind,
+  isSpreadsheetPlanTemplate,
+  templateFamilyOf,
+  type TemplateKind,
+} from '@livedoc/templates';
 import { apiCreateDocument } from '@/lib/api-client';
 import type { Participant } from '@/lib/identity';
 import { offlineCreateDocument } from '@/lib/offline/offline-store';
@@ -115,5 +120,16 @@ export function trackNewDocumentCreated(made: {
   if (made.templateKind) track('Template', 'Used', titleCaseType(made.templateKind));
   // A whiteboard tab born from a create (docs/specs/023-draw-mode/draw-mode.md "Telemetry").
   if (made.templateKind === 'whiteboard') track('Draw', 'Created', 'Template');
+  // A spreadsheet template's spreadsheet (docs/specs/029-sheets/templates.md "What one makes").
+  if (
+    made.templateKind &&
+    isPlanTemplateKind(made.templateKind) &&
+    isSpreadsheetPlanTemplate(made.templateKind)
+  )
+    track(
+      'Spreadsheet',
+      'Created',
+      made.templateKind === 'blank-spreadsheet' ? 'Blank' : 'Template',
+    );
   if (!offline && made.teamId) track('Team', 'Added', 'Document');
 }

@@ -29,20 +29,26 @@ describe('New Document blanks', () => {
     ]);
   });
 
-  it('makes the three document kinds, each with its line and no templates yet', () => {
+  it('makes the three document kinds, each with its line', () => {
     const kinds = NEW_DOCUMENT_BLANKS.filter((b) => b.kind);
     expect(kinds.map((b) => b.kind)).toEqual([...NEW_DOCUMENT_KINDS]);
-    for (const b of kinds) {
-      expect(b.templates, b.id).toBeNull();
-      expect(b.pitch, b.id).toBeTruthy();
-    }
+    for (const b of kinds) expect(b.pitch, b.id).toBeTruthy();
+    // Text document's gallery is its own (TextTemplatePane); PDF document's pane holds its two cards.
+    expect(newDocumentBlankOf('text-document')?.templates).toBeNull();
+    expect(newDocumentBlankOf('pdf-document')?.templates).toBeNull();
+  });
+
+  // docs/specs/029-sheets/templates.md "Where they show": Spreadsheet's pane lists the spreadsheet templates.
+  it('lists the spreadsheet templates under Spreadsheet', () => {
+    expect(newDocumentBlankOf('spreadsheet')?.templates).toEqual({ plan: 'spreadsheets' });
     expect(isNewDocumentKind('spreadsheet')).toBe(true);
     expect(isNewDocumentKind('pages')).toBe(false);
   });
 
   it('makes a known blank template, in the mode its templates open in', () => {
+    // A kind's row makes the kind, never its blank template.
     for (const b of NEW_DOCUMENT_BLANKS) {
-      if (!b.templates) continue;
+      if (!b.templates || b.kind) continue;
       expect(known.has(b.blank), b.id).toBe(true);
       expect(isBlankTemplate(b.blank), b.id).toBe(true);
       expect(templateOpening(b.blank), b.id).toBe(newDocumentTemplateMode(b.templates));

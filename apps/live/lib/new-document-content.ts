@@ -11,6 +11,7 @@ import {
   formTemplateStarter,
   isFormTemplateKind,
   isPlanTemplateKind,
+  isSpreadsheetPlanTemplate,
   type TemplateKind,
 } from '@livedoc/templates';
 import { debugLog } from '@/lib/debug-log';
@@ -44,6 +45,24 @@ export async function newDocumentContent(input: {
   templateChosen?: boolean;
 }): Promise<NewDocumentContent> {
   const { templateKind, themeId, tabId, via, templateChosen = true } = input;
+  // A spreadsheet template makes a spreadsheet (docs/specs/029-sheets/templates.md "What one makes"); the engine that
+  // fills it loads only for one.
+  if (templateKind && isPlanTemplateKind(templateKind) && isSpreadsheetPlanTemplate(templateKind)) {
+    // Blank Spreadsheet makes the blank one, as `?kind=spreadsheet` does.
+    if (templateKind === 'blank-spreadsheet')
+      return (await import('@/lib/spreadsheet/spreadsheet-document')).spreadsheetDocumentContent(
+        tabId,
+      );
+    const { spreadsheetTemplateContent } =
+      await import('@/lib/spreadsheet/spreadsheet-template-content');
+    const content = spreadsheetTemplateContent(tabId, templateKind);
+    if (content) {
+      debugLog('[sheets] spreadsheet.template_content', { template: templateKind, via });
+      return content;
+    }
+    console.warn('[sheets] spreadsheet.template_unreadable', { template: templateKind, via });
+    throw new Error(`spreadsheet template ${templateKind} could not be made`);
+  }
   // A template may make several tabs (docs/specs/026-plan/plan-templates.md); the first opens.
   const built = templateKind ? buildTemplatedTabs(templateKind, themeId, tabId, 'Tab 1') : null;
   // A form template: the editor starts its form on the tab once it opens (lib/pending-form-start.ts).

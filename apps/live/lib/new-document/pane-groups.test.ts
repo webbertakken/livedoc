@@ -37,9 +37,29 @@ describe('paneGroupsFor', () => {
   });
 
   // new-document-menu.md "The blanks": a kind lists no templates until its gallery has them.
-  it('lists nothing for a document kind', () => {
-    for (const id of ['text-document', 'spreadsheet', 'pdf-document'])
-      expect(groupsOf(id)).toEqual([]);
+  it('lists nothing for a document kind whose gallery has none', () => {
+    for (const id of ['text-document', 'pdf-document']) expect(groupsOf(id)).toEqual([]);
+  });
+
+  // docs/specs/029-sheets/templates.md "The templates": the twelve, under their sheet templates' groups (D521).
+  it('lists the spreadsheet templates under Money, Work, and People and Life', () => {
+    expect(groupsOf('spreadsheet')).toEqual([
+      {
+        id: 'Money',
+        name: 'Money',
+        kinds: ['budget-planner', 'invoice', 'expense-report', 'loan-calculator'],
+      },
+      {
+        id: 'Work',
+        name: 'Work',
+        kinds: ['task-tracker', 'timesheet', 'sales-pipeline', 'inventory'],
+      },
+      {
+        id: 'People and Life',
+        name: 'People and Life',
+        kinds: ['contact-list', 'guest-list', 'grade-book', 'habit-tracker'],
+      },
+    ]);
   });
 
   it('lists the mind maps and Event Storming for Brainstorm, and leaves them out of Diagram', () => {

@@ -176,6 +176,22 @@ describe('trackNewDocumentCreated', () => {
     ]);
   });
 
+  // docs/specs/029-sheets/templates.md "What one makes": a spreadsheet template counts as a spreadsheet made.
+  it('counts a spreadsheet template as a spreadsheet made from a template', () => {
+    trackNewDocumentCreated({ location: 'livedoc', templateKind: 'budget-planner' });
+    expect(mocks.track.mock.calls.map((c) => c.join('·'))).toEqual([
+      'Document·Created·Cloud',
+      expect.stringMatching(/^Theme·Changed·/),
+      'Template·Used·T:budget-planner',
+      'Spreadsheet·Created·Template',
+    ]);
+  });
+
+  it('counts Blank Spreadsheet as a blank spreadsheet', () => {
+    trackNewDocumentCreated({ location: 'livedoc', templateKind: 'blank-spreadsheet' });
+    expect(mocks.track.mock.calls.map((c) => c.join('·'))).toContain('Spreadsheet·Created·Blank');
+  });
+
   it('never counts a team for This Browser', () => {
     trackNewDocumentCreated({ location: 'browser', templateKind: null, teamId: 'team-1' });
     expect(mocks.track.mock.calls.map((c) => c.join('·'))).toEqual([
