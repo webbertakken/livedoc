@@ -1,0 +1,242 @@
+import type { DatabaseSync } from 'node:sqlite';
+import { emptyLayout } from '@livedoc/sheets';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { NETWORK_T0, roomNetwork, tabSeed } from '../test-room-network';
+import type { SheetSplitSeed } from '../sheets-migration/sheet-migration-run';
+import { FLUSH_IDLE_MS } from './room-content';
+
+// docs/specs/029-sheets/migration.md "Split": the room is asked twice. First for its sheets as the spreadsheet takes
+// them, writing nothing; then, once the spreadsheet holds them, to carry its own half out in one checked transaction.
+
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ['Date'] });
+  vi.setSystemTime(NETWORK_T0);
+  vi.spyOn(console, 'info').mockImplementation(() => {});
+  vi.spyOn(console, 'log').mockImplementation(() => {});
+});
+afterEach(() => {
+  vi.useRealTimers();
+  vi.restoreAllMocks();
+});
+
+let n = 11;
+const rand = () => (n = (n * 16807 + 11) % 2147483647) / 2147483647;
+
+const sheetEl = (id: string, sheetId: string) => ({
+  id,
+  type: 'shape',
+  shape: 'plan-sheet',
+  x: 0,
+  y: 0,
+  width: 400,
+  height: 300,
+  planSheet: { sheetId },
+});
+const box = { id: 'n1', type: 'shape', shape: 'rectangle', x: 0, y: 0, width: 40, height: 40 };
+
+type Rows = Record<string, unknown>[];
+const rows = (sql: DatabaseSync, q: string) => sql.prepare(q).all() as Rows;
+
+const SPREADSHEET = '5a5a5a5a-0000-4000-8000-000000000001';
+
+// A document mixing a Sheet tab with a board holding a Sheet of its own: split.
+async function mixed() {
+  const cost = emptyLayout(rand, 3, 2);
+  const board = emptyLayout(rand, 2, 2);
+  const net = roomNetwork(['A']);
+  const handle = net.room('A');
+  const made = await handle.room.create('A', {
+    ...tabSeed([
+      { id: 'b', name: 'Board', extra: { elements: [box, sheetEl('el-b', 'boardSheet')] } },
+      {
+        id: 't',
+        name: 'Costs',
+        extra: { kind: 'sheet', elements: [sheetEl('el-s', 'costSheet')] },
+      },
+      { id: 'n', name: 'Notes' },
+    ]),
+    sheets: [
+      {
+        id: 'costSheet',
+        tabId: 't',
+        title: 'Costs',
+        layout: cost,
+        cells: [
+          { r: cost.rows[0]!, c: cost.cols[0]!, i: { n: 1 }, f: { b: true } },
+          {
+            r: cost.rows[1]!,
+            c: cost.cols[0]!,
+            i: {
+              f: {
+                t: 'SUM(@0)',
+                r: [{ r1: cost.rows[0]!, c1: cost.cols[0]!, r2: cost.rows[0]!, c2: cost.cols[0]! }],
+              },
+            },
+          },
+        ],
+      },
+      {
+        id: 'boardSheet',
+        tabId: 'b',
+        title: 'Plan',
+        layout: board,
+        cells: [{ r: board.rows[0]!, c: board.cols[0]!, i: { s: 'x' } }],
+      },
+    ],
+  } as never);
+  expect(made).toMatchObject({ ok: true });
+  vi.setSystemTime(NETWORK_T0 + FLUSH_IDLE_MS + 1);
+  await handle.room.alarm();
+  return handle;
+}
+
+async function seedOf(room: Awaited<ReturnType<typeof mixed>>['room']): Promise<SheetSplitSeed> {
+  const asked = await room.sheetMigrationRun('A', 'Mixed');
+  if (asked.outcome !== 'split') throw new Error(`asked: ${asked.outcome}`);
+  return asked.seed;
+}
+
+const tabsInOrder = (sql: DatabaseSync) =>
+  rows(
+    sql,
+    `SELECT t.id, t.name, t.kind, t.data FROM document_tabs dt JOIN tabs t ON t.id = dt.tab_id
+      ORDER BY dt.order_index`,
+  );
+
+describe('a room splitting its document', () => {
+  it('answers its sheets as the spreadsheet takes them on the first ask, writing nothing', async () => {
+    const { room, sql } = await mixed();
+    const before = rows(sql, 'SELECT * FROM tabs');
+
+    const seed = await seedOf(room);
+
+    expect(seed.name).toBe('Mixed Sheets');
+    expect(seed.sheets.map((s) => [s.id, s.title])).toEqual([
+      ['boardSheet', 'Plan'],
+      ['costSheet', 'Costs'],
+    ]);
+    // Every sheet on a tab of its own in the spreadsheet, its cells whole: inputs, formats, formulas.
+    expect(seed.tabs.map((t) => [t.name, t.kind, t.elements])).toEqual([
+      ['Plan', 'sheet', []],
+      ['Costs', 'sheet', []],
+    ]);
+    expect(seed.sheets.map((s) => s.tabId)).toEqual(seed.tabs.map((t) => t.id));
+    const cost = seed.sheets.find((s) => s.id === 'costSheet')!;
+    expect(cost.cells).toHaveLength(2);
+    expect(cost.cells).toContainEqual(expect.objectContaining({ i: { n: 1 }, f: { b: true } }));
+    expect(seed.workbook).toMatchObject({
+      settings: { locale: 'en-GB', timeZone: 'UTC', cardsDocument: 'A' },
+    });
+    expect(Object.keys(seed.digests).sort()).toEqual(['boardSheet', 'costSheet']);
+    expect(seed.digests.costSheet).toMatch(/^2:/);
+    expect(rows(sql, 'SELECT * FROM tabs')).toEqual(before);
+    expect(rows(sql, 'SELECT * FROM sheet_migration_backup')).toEqual([]);
+  });
+
+  it('lands its half once the spreadsheet holds the sheets: a Dashboard where the Sheet tab was', async () => {
+    const { room, sql } = await mixed();
+    const seed = await seedOf(room);
+
+    const run = await room.sheetMigrationRun('A', 'Mixed', {
+      documentId: SPREADSHEET,
+      name: seed.name,
+      digests: seed.digests,
+    });
+
+    expect(run).toMatchObject({
+      outcome: 'migrated',
+      kind: 'split',
+      spreadsheetId: SPREADSHEET,
+      tabsRemoved: ['t'],
+      counts: { sheets: 2 },
+    });
+    const tabs = tabsInOrder(sql);
+    expect(tabs.map((t) => [t.name, t.kind])).toEqual([
+      ['Board', null],
+      ['Costs', 'dashboard'],
+      ['Notes', null],
+    ]);
+    const dashboard = JSON.parse(String(tabs[1]!.data)) as { dashboard: unknown };
+    expect(tabs[1]!.id).not.toBe('t');
+    expect(JSON.stringify(dashboard.dashboard)).toContain(
+      `{"type":"spreadsheet","documentId":"${SPREADSHEET}"}`,
+    );
+    // The board keeps everything but its Sheet.
+    const board = JSON.parse(String(tabs[0]!.data)) as { elements: { id: string }[] };
+    expect(board.elements.map((e) => e.id)).toEqual(['n1']);
+    // The document's sheets stay, no longer referenced: left to expire, cells untouched.
+    const sheets = rows(sql, 'SELECT id, unreferenced_since FROM sheets ORDER BY id');
+    expect(sheets.map((s) => [s.id, s.unreferenced_since !== null])).toEqual([
+      ['boardSheet', true],
+      ['costSheet', true],
+    ]);
+    expect(rows(sql, 'SELECT * FROM sheet_cells')).toHaveLength(3);
+    expect(rows(sql, 'SELECT * FROM workbook')).toEqual([]);
+    // The way back: the tabs as they were.
+    const kept = rows(
+      sql,
+      "SELECT key FROM sheet_migration_backup WHERE part = 'tab' ORDER BY key",
+    );
+    expect(kept.map((k) => k.key)).toEqual(['b', 'n', 't']);
+    // Asked again, nothing is left to move.
+    expect(await room.sheetMigrationRun('A', 'Mixed')).toMatchObject({ outcome: 'none' });
+  });
+
+  it('fails check=cells and writes nothing when a sheet changed between the two asks', async () => {
+    const { room, sql } = await mixed();
+    const seed = await seedOf(room);
+    sql.exec(`UPDATE sheet_cells SET input = '{"n":5}' WHERE sheet_id = 'boardSheet'`);
+    const before = rows(sql, 'SELECT * FROM tabs');
+
+    const run = await room.sheetMigrationRun('A', 'Mixed', {
+      documentId: SPREADSHEET,
+      name: seed.name,
+      digests: seed.digests,
+    });
+
+    expect(run).toMatchObject({ outcome: 'failed', reason: 'check=cells' });
+    expect(rows(sql, 'SELECT * FROM tabs')).toEqual(before);
+    expect(rows(sql, 'SELECT * FROM sheet_migration_backup')).toEqual([]);
+  });
+
+  it('fails check=plan when the sheets to move are no longer the ones the spreadsheet holds', async () => {
+    const { room, sql } = await mixed();
+    const seed = await seedOf(room);
+    const before = rows(sql, 'SELECT * FROM tabs');
+
+    const run = await room.sheetMigrationRun('A', 'Mixed', {
+      documentId: SPREADSHEET,
+      name: seed.name,
+      digests: { costSheet: seed.digests.costSheet! },
+    });
+
+    expect(run).toMatchObject({ outcome: 'failed', reason: 'check=plan' });
+    expect(rows(sql, 'SELECT * FROM tabs')).toEqual(before);
+  });
+
+  it('rolls back and names check=tabs when a Sheet is still there once written', async () => {
+    const { room, sql } = await mixed();
+    const seed = await seedOf(room);
+    // A trigger standing in for a write gone wrong: the tab order's write puts a Sheet back on the board.
+    sql.exec(`CREATE TRIGGER spoil AFTER UPDATE OF order_index ON document_tabs WHEN NEW.tab_id = 'n' BEGIN
+      UPDATE tabs SET data = json_set(data, '$.elements[#]', json('{"id":"z","type":"shape","shape":"plan-sheet",
+        "planSheet":{"sheetId":"boardSheet"}}')), rev = rev + 1 WHERE id = 'b'; END`);
+    const before = rows(sql, 'SELECT * FROM tabs');
+
+    const run = await room.sheetMigrationRun('A', 'Mixed', {
+      documentId: SPREADSHEET,
+      name: seed.name,
+      digests: seed.digests,
+    });
+
+    expect(run).toMatchObject({ outcome: 'failed', reason: 'check=tabs' });
+    expect(rows(sql, 'SELECT * FROM tabs')).toEqual(before);
+    expect(rows(sql, 'SELECT * FROM sheet_migration_backup')).toEqual([]);
+  });
+
+  it('answers each moved sheet digest as the spreadsheet room reads them back', async () => {
+    const { room } = await mixed();
+    const seed = await seedOf(room);
+    expect(await room.sheetCellsDigests('A', ['costSheet', 'boardSheet'])).toEqual(seed.digests);
+  });
+});

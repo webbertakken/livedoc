@@ -13,7 +13,12 @@ import {
   type PagesRoomPlan,
 } from '../pages-migration/pages-migration-count';
 import { sheetMigrationDry, type SheetRoomDry } from '../sheets-migration/sheet-migration-dry';
-import { sheetMigrationRun, type SheetRoomRun } from '../sheets-migration/sheet-migration-run';
+import {
+  sheetMigrationRun,
+  type SheetRoomRun,
+  type SplitSpreadsheet,
+} from '../sheets-migration/sheet-migration-run';
+import { cellsDigests } from '../sheets-migration/sheet-migration-reads';
 import { markBorn, moveIntoRoom, storedMove, type MoveOutcome } from './content-move';
 import { DocumentDb } from './document-db';
 import { json } from '../responses';
@@ -185,7 +190,11 @@ export class RoomContent {
 
   // The Sheets migration's run of the document (docs/specs/029-sheets/migration.md "The run"): through the gate, as a
   // run writes, in one transaction that checks itself; named by the room, as a dry run's count is.
-  async sheetMigrationRun(documentId: string, documentName: string): Promise<SheetRoomRun> {
+  async sheetMigrationRun(
+    documentId: string,
+    documentName: string,
+    spreadsheet?: SplitSpreadsheet,
+  ): Promise<SheetRoomRun> {
     await this.rpc(documentId);
     if (!this.env || !this.db) throw new Error('room has no content store');
     const run = await sheetMigrationRun({
@@ -195,8 +204,19 @@ export class RoomContent {
       documentName,
       now: Date.now(),
       newTabId: () => crypto.randomUUID(),
+      spreadsheet,
     });
     return { ...run, room: this.state.id.toString() };
+  }
+
+  // A split's spreadsheet reading back the sheets it was made with (migration.md "Split"): each one's cells digest,
+  // as the document's room took it. Reads only.
+  async sheetCellsDigests(
+    documentId: string,
+    sheetIds: readonly string[],
+  ): Promise<Record<string, string>> {
+    const { env } = this.readOnly(documentId);
+    return cellsDigests(env, documentId, sheetIds);
   }
 
   // The room's content as a read that writes nothing: no schema step, no move, no handover, no write noted. A room whose

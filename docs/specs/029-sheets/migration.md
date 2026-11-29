@@ -2,8 +2,8 @@
 
 **Status: specified; the plan and its dry run are built** (`planSheetMigration` in `@livedoc/sheets`, what a
 document becomes, worked out without touching it, and counted across documents behind `SHEETS_MIGRATION=dry`).
-The run is built for a document migrated in place (`sheetMigrationRun` in its room, the sweep at `run`); the split,
-the re-pointing and the way back are being built, and a split document fails `split_unbuilt` till then. Nothing is run.
+The run is built in place and split (`sheetMigrationRun` in its room, `runSheetSplit` for the spreadsheet, the sweep at
+`run`); the re-pointing and the way back are being built. Nothing is run.
 
 How the Plan Sheets already stored become spreadsheets (S3, ruled 2026-11-18: migrated once into the new model,
 with no compatibility layer beyond the 30-day way back).
@@ -97,9 +97,22 @@ Built where its targets exist (Phase 16): with the switch at `run`, once Plan no
   go; Sheet elements and the charts anchored in them leave general tabs; where its first Sheet tab was, a Dashboard tab
   of the same name links the spreadsheet through a Spreadsheet slot ([Starts and tours](plan-links.md)). When that
   transaction fails, the spreadsheet just made goes to the Trash, logged `[sheets-migrate] spreadsheet.discarded`.
+  - The room is asked twice: first for the sheets as the spreadsheet takes them, with a digest of each one's cells;
+    then, once the spreadsheet holds them, to carry its own half out. A sheet whose cells changed between the two
+    fails its document (`check=cells`), and the spreadsheet goes to the Trash.
+  - Each moved sheet keeps its id in the spreadsheet (default, D536: so a formula between moved sheets, and anything
+    re-pointed, names the same sheet by the spreadsheet alone).
+  - The Dashboard is a new tab (default, D537: the Sheet tabs all go, so a link scoped to one is revoked as any
+    removed tab's is, never left opening a Dashboard it was not given for).
+  - Before the document's half, the spreadsheet's own room reads back each sheet's cells by count and digest; one
+    that differs fails its document (`check=copy`) and the spreadsheet goes to the Trash.
+  - A create the owner is refused (their limits) fails the document (`spreadsheet_refused <status>`), nothing made.
 - **Share links** (default, D529): for each share link the document has, the spreadsheet gains one of the same role;
   the codes differ, as a code opens one document. The document's own links reach the spreadsheet through its slot's
   **Open**, where the spreadsheet's access decides.
+  Only links to the whole document are twinned, each keeping its end, and the spreadsheet takes the document's share
+  password, so no one reaches its cells who could not reach them before. Twins are made once the document's half
+  lands, logged `[sheets-migrate] links.twinned <documentId> count=<n>`.
 - **Re-pointing** in a split document, inside its transaction ([Plan's links](plan-links.md)):
   - a Dashboard slot showing a Sheet tab shows the spreadsheet (a Spreadsheet slot);
   - a Sheet Figure, Column Summary or Trend of a moved sheet names the spreadsheet (`documentId`), same cells;

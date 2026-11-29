@@ -1,7 +1,10 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { sqliteD1 } from '../test-sqlite-d1';
 import type { Env } from '../types';
-import type { SheetRoomRun } from './sheet-migration-run';
+import type { SheetRoomRun, SheetSplitSeed } from './sheet-migration-run';
+import { runSheetSplit } from './sheet-migration-split';
+
+vi.mock('./sheet-migration-split', () => ({ runSheetSplit: vi.fn() }));
 import {
   SHEET_RUN_BATCH,
   SHEET_RUN_RETRY_MS,
@@ -99,6 +102,34 @@ describe('sweepSheetMigrationRun', () => {
     expect(await sweepSheetMigrationRun(s.env, NOW + SHEET_RUN_RETRY_MS * 2)).toMatchObject({
       found: 0,
     });
+  });
+
+  it("splits a document from its room's seed and writes the spreadsheet it made", async () => {
+    const { info } = quiet();
+    const seed = { name: 'Doc a Sheets' } as SheetSplitSeed;
+    const s = setup('run', async () => ({ outcome: 'split', seed, room: 'room-a' }));
+    vi.mocked(runSheetSplit).mockResolvedValue({
+      ...migrated,
+      kind: 'split' as const,
+      tabsRemoved: ['t'],
+      spreadsheetId: 'sp-1',
+    });
+    s.add('a', 1);
+    expect(await sweepSheetMigrationRun(s.env, NOW)).toEqual({ found: 1, migrated: 1, failed: 0 });
+    expect(vi.mocked(runSheetSplit)).toHaveBeenCalledWith(
+      s.env,
+      { id: 'a', name: 'Doc a', ownerId: 'o', teamId: null, folderId: null },
+      seed,
+      NOW,
+    );
+    expect(s.rows()[0]).toMatchObject({
+      outcome: 'migrated',
+      kind: 'split',
+      spreadsheet_id: 'sp-1',
+    });
+    expect(info).toHaveBeenCalledWith(
+      '[sheets-migrate] a kind=split tabs=2 sheets=3 cells=40 room=room-a',
+    );
   });
 
   it('records a document with nothing to move as none, logged, and never asks it again', async () => {

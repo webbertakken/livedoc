@@ -237,26 +237,6 @@ describe('a room running the Sheets migration', () => {
     expect(rows(sql, 'SELECT * FROM workbook')).toEqual([]);
   });
 
-  it('refuses a split by name until it is built, writing nothing', async () => {
-    const layout = emptyLayout(rand, 2, 2);
-    const { room, sql } = await roomWith(
-      [
-        {
-          id: 't',
-          name: 'Costs',
-          extra: { kind: 'sheet', elements: [sheetEl('el-s', 'costSheet')] },
-        },
-        { id: 'b', name: 'Board' },
-      ],
-      [{ id: 'costSheet', tabId: 't', title: 'Costs', layout, cells: [] }],
-    );
-    expect(await room.sheetMigrationRun('A', 'Mixed')).toMatchObject({
-      outcome: 'failed',
-      reason: 'split_unbuilt',
-    });
-    expect(rows(sql, 'SELECT * FROM sheet_migration_backup')).toEqual([]);
-  });
-
   it('rolls everything back and names the check when what it wrote does not read back', async () => {
     const layout = emptyLayout(rand, 2, 2);
     const { room, sql } = await roomWith(
