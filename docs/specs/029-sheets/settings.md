@@ -84,6 +84,9 @@ not, nothing is offered, kept or sent, and nothing else depends on it.
 - **Never the person's own**: a write whose writer is the person's account (any of its identities) is left out; a
   write the history names no writer for reads "Someone".
 - **From when the rule is saved**: a rule hears the writes stored after it was saved.
+- **What the history holds is what is told**: a sheet's layout, order and title and the settings are recorded as they
+  were before the first write after a version, so a later write that changes only those before the next version
+  leaves no record and is not told; every cell a write changes is.
 
 ### When the email goes
 

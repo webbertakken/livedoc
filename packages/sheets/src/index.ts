@@ -8,6 +8,7 @@ export * from './workbook/workbook-limits';
 export * from './files/file-read-limits';
 export * from './sheet-limits';
 export * from './history-limits';
+export * from './notice-limits';
 export * from './workbook/axis-chunks';
 export * from './workbook/row-span';
 export * from './write-batch';
