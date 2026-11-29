@@ -5,7 +5,7 @@
 import { readLibraries, type Libraries, type VerbContext } from '@livedoc/agent-verbs';
 import type { DocumentSummary, Folder } from '@livedoc/api-schema';
 import type { LinkFile } from './link-file';
-import { folderPathSegments } from './mirror-paths';
+import { folderChain, folderHoldOf, legacyFolderPath, type FolderHold } from './mirror-paths';
 
 export const PERSONAL_SPACE = 'My documents';
 const SHARED_SPACE = 'Shared with me';
@@ -14,8 +14,12 @@ export type CoveredDocument = {
   id: string;
   // Null for a listed document no library holds: its name comes from its own read.
   name: string | null;
-  // The slugged folders below the covered folder, for its files' paths.
+  // The folders' names below the covered folder, for its files' paths (RL7).
   folderPath: string[];
+  // The same folders slugged, as directories were once named: a mirror file there moves once (repository-link.md).
+  legacyFolderPath: string[];
+  // A folder on its path that cannot be a directory, holding it back at `files` (native-files.md "Names and paths").
+  hold: FolderHold | null;
   // Its folder as INDEX.md names it: the space, then the folders' names.
   indexFolder: string;
   // `personal`, the team's name, or Shared with me.
@@ -79,10 +83,18 @@ export async function readCoverage(ctx: VerbContext, link: LinkFile): Promise<Co
   const home =
     folderId === null ? undefined : spaces.find((s) => s.folders.some((f) => f.id === folderId));
   const nodes = new Map(spaces.flatMap((s) => s.folders.map((f) => [f.id, f] as const)));
+  const pathsOf = (id: string | null) => {
+    const chain = folderChain(id, folderId, nodes);
+    return {
+      folderPath: chain.map((f) => f.name),
+      legacyFolderPath: legacyFolderPath(chain),
+      hold: folderHoldOf(chain, nodes.values()),
+    };
+  };
   const covered = (space: Space, d: DocumentSummary): CoveredDocument => ({
     id: d.id,
     name: d.name,
-    folderPath: folderPathSegments(d.folderId, folderId, nodes),
+    ...pathsOf(d.folderId),
     indexFolder: indexFolderOf(space, d.folderId),
     library: space.library,
     savedAt: d.savedAt,
@@ -105,6 +117,8 @@ export async function readCoverage(ctx: VerbContext, link: LinkFile): Promise<Co
             id,
             name: null,
             folderPath: [],
+            legacyFolderPath: [],
+            hold: null,
             indexFolder: SHARED_SPACE,
             library: SHARED_SPACE,
             savedAt: null,

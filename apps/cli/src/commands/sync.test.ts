@@ -42,8 +42,8 @@ async function sync(io: FakeIo, ...args: string[]) {
 const home = () => hostDoc('d-home', 'Home screen', { folderId: 'screens' });
 const menu = () => hostDoc('d-menu', 'Menu', { folderId: 'games' });
 const file = (io: FakeIo, path: string) => io.fileMap.get(path)?.data;
-const MIRROR = '/work/diagrams/screens/home-screen.livedoc.json';
-const OUTLINE = '/work/diagrams/screens/home-screen.md';
+const MIRROR = '/work/diagrams/Screens/home-screen.livedoc.json';
+const OUTLINE = '/work/diagrams/Screens/home-screen.md';
 const INDEX = '/work/diagrams/INDEX.md';
 const stateDir = async () =>
   `/home/agent/.cache/livedoc/links/${await linkIdOf('/work/livedoc.toml')}`;
@@ -55,7 +55,7 @@ describe('sync at files', () => {
       code: 0,
       out: [
         '+ diagrams/menu.livedoc.json  "Menu" · 1 tab · rev 1',
-        '+ diagrams/screens/home-screen.livedoc.json  "Home screen" · 1 tab · rev 1',
+        '+ diagrams/Screens/home-screen.livedoc.json  "Home screen" · 1 tab · rev 1',
         '~ diagrams/INDEX.md',
         '2 written',
         '',
@@ -66,7 +66,7 @@ describe('sync at files', () => {
     expect(file(io, MIRROR)).not.toContain('pulledAt');
     expect(file(io, OUTLINE)).toContain('```text\ntab ');
     expect(file(io, INDEX)).toContain(
-      '- Files: `screens/home-screen.livedoc.json`, `screens/home-screen.md`',
+      '- Files: `Screens/home-screen.livedoc.json`, `Screens/home-screen.md`',
     );
     const before = new Map([...io.fileMap].map(([k, v]) => [k, v.data]));
     expect(await sync(io)).toMatchObject({ code: 0, out: '2 in step\n' });
@@ -86,7 +86,7 @@ describe('sync at files', () => {
   });
 
   it('refuses to write through a folder that links outside the mirror directory', async () => {
-    const { io } = setup('files', [home()], {}, { '/work/diagrams/screens': '/elsewhere/screens' });
+    const { io } = setup('files', [home()], {}, { '/work/diagrams/Screens': '/elsewhere/screens' });
     const { code, err } = await sync(io);
     expect(code).not.toBe(0);
     expect(err).toContain('symbolic link');
@@ -100,8 +100,8 @@ describe('sync at files', () => {
     host.doc('d-home').name = 'Start screen';
     expect((await sync(io)).out).toBe(
       [
-        '» diagrams/screens/home-screen.livedoc.json would move to diagrams/screens/start-screen.livedoc.json: livedoc sync --relocate',
-        '~ diagrams/screens/home-screen.livedoc.json  "Start screen" · Main · rev 1→2',
+        '» diagrams/Screens/home-screen.livedoc.json would move to diagrams/Screens/start-screen.livedoc.json: livedoc sync --relocate',
+        '~ diagrams/Screens/home-screen.livedoc.json  "Start screen" · Main · rev 1→2',
         '~ diagrams/INDEX.md',
         '1 written',
         '',
@@ -110,26 +110,26 @@ describe('sync at files', () => {
     expect(file(io, MIRROR)).toContain('"name": "Start screen"');
     const moved = await sync(io, '--relocate');
     expect(moved.out).toBe(
-      '» diagrams/screens/home-screen.livedoc.json → diagrams/screens/start-screen.livedoc.json\n~ diagrams/INDEX.md\n1 in step\n',
+      '» diagrams/Screens/home-screen.livedoc.json → diagrams/Screens/start-screen.livedoc.json\n~ diagrams/INDEX.md\n1 in step\n',
     );
     expect(io.fileMap.has(MIRROR)).toBe(false);
-    expect(file(io, '/work/diagrams/screens/start-screen.md')).toContain('# Start screen');
+    expect(file(io, '/work/diagrams/Screens/start-screen.md')).toContain('# Start screen');
   });
 
   it('never relocates over a file it did not write, and still writes the document in place', async () => {
     const mine = '# Start screen\nHand written architecture notes.\n';
     const { io, host } = setup('files', [home()]);
     await sync(io);
-    io.fileMap.set('/work/diagrams/screens/start-screen.md', { data: mine, mode: 0o644 });
+    io.fileMap.set('/work/diagrams/Screens/start-screen.md', { data: mine, mode: 0o644 });
     host.edit('d-home', 0, [box('b1', 'Play button')]);
     host.doc('d-home').name = 'Start screen';
     const moved = await sync(io, '--relocate');
     expect(moved.code).toBe(1);
     expect(moved.out).toContain(
-      '! diagrams/screens/home-screen.livedoc.json: not moved, diagrams/screens/start-screen.md is already there and livedoc did not write it; kept. Move or rename that file, then livedoc sync --relocate',
+      '! diagrams/Screens/home-screen.livedoc.json: not moved, diagrams/Screens/start-screen.md is already there and livedoc did not write it; kept. Move or rename that file, then livedoc sync --relocate',
     );
-    expect(file(io, '/work/diagrams/screens/start-screen.md')).toBe(mine);
-    expect(io.fileMap.has('/work/diagrams/screens/start-screen.livedoc.json')).toBe(false);
+    expect(file(io, '/work/diagrams/Screens/start-screen.md')).toBe(mine);
+    expect(io.fileMap.has('/work/diagrams/Screens/start-screen.livedoc.json')).toBe(false);
     expect(file(io, MIRROR)).toContain('Play button');
     expect(file(io, OUTLINE)).toContain('# Start screen');
   });
@@ -138,15 +138,15 @@ describe('sync at files', () => {
     const stale = `${GENERATED_LINE_START}. Do not edit by hand.\n\n# An old outline\n`;
     const { io, host } = setup('files', [home()]);
     await sync(io);
-    io.fileMap.set('/work/diagrams/screens/start-screen.md', { data: stale, mode: 0o644 });
+    io.fileMap.set('/work/diagrams/Screens/start-screen.md', { data: stale, mode: 0o644 });
     host.doc('d-home').name = 'Start screen';
     const moved = await sync(io, '--relocate');
     expect(moved.code).toBe(0);
     expect(moved.out).toContain(
-      '» diagrams/screens/home-screen.livedoc.json → diagrams/screens/start-screen.livedoc.json',
+      '» diagrams/Screens/home-screen.livedoc.json → diagrams/Screens/start-screen.livedoc.json',
     );
     expect(io.fileMap.has(OUTLINE)).toBe(false);
-    expect(file(io, '/work/diagrams/screens/start-screen.md')).not.toContain('An old outline');
+    expect(file(io, '/work/diagrams/Screens/start-screen.md')).not.toContain('An old outline');
   });
 
   it('refuses a mirror file whose host is not a URL, and the rest proceeds', async () => {
@@ -159,7 +159,7 @@ describe('sync at files', () => {
     const result = await sync(io);
     expect(result.code).toBe(1);
     expect(result.out).toContain(
-      '! diagrams/screens/home-screen.livedoc.json: livedocSync.host is not a URL',
+      '! diagrams/Screens/home-screen.livedoc.json: livedocSync.host is not a URL',
     );
     expect(result.out).toContain('~ diagrams/menu.livedoc.json');
     expect(file(io, MIRROR)).toBe(text);
@@ -182,7 +182,7 @@ describe('sync at files', () => {
       [
         '! diagrams/menu.livedoc.json: changed here and in LiveDoc; send it: livedoc push diagrams/menu.livedoc.json',
         '+ diagrams/new-one.livedoc.json  "New one" · 1 tab · rev 1',
-        '! diagrams/screens/home-screen.livedoc.json: changed here; send it: livedoc push diagrams/screens/home-screen.livedoc.json',
+        '! diagrams/Screens/home-screen.livedoc.json: changed here; send it: livedoc push diagrams/Screens/home-screen.livedoc.json',
         '~ diagrams/INDEX.md',
         '1 written · 2 refused',
         '',
@@ -205,7 +205,7 @@ describe('sync at files', () => {
     expect(result).toMatchObject({
       code: 0,
       out: [
-        '- diagrams/screens/home-screen.livedoc.json  "Home screen" · in the Trash',
+        '- diagrams/Screens/home-screen.livedoc.json  "Home screen" · in the Trash',
         '- diagrams/menu.livedoc.json  "Menu" · outside the link',
         '? diagrams/zed.livedoc.json: no document this account can open; left as it is',
         '~ diagrams/INDEX.md',
@@ -220,7 +220,7 @@ describe('sync at files', () => {
     ]);
     expect(file(io, '/work/diagrams/zed.livedoc.json')).toBe(zed);
     expect(file(io, INDEX)).toContain('## Zed');
-    expect(io.dirMap.has('/work/diagrams/screens')).toBe(false);
+    expect(io.dirMap.has('/work/diagrams/Screens')).toBe(false);
   });
 
   it('keeps a gone file that changed here, and a new one written by hand, never creating it', async () => {
@@ -237,7 +237,7 @@ describe('sync at files', () => {
     const result = await sync(io);
     expect(result.code).toBe(1);
     expect(result.out).toContain(
-      `! diagrams/screens/home-screen.livedoc.json: gone from the link, but changed here and not sent; kept. Send it: livedoc push diagrams/screens/home-screen.livedoc.json, or delete it\n`,
+      `! diagrams/Screens/home-screen.livedoc.json: gone from the link, but changed here and not sent; kept. Send it: livedoc push diagrams/Screens/home-screen.livedoc.json, or delete it\n`,
     );
     expect(result.out).toContain(
       '? diagrams/hand.livedoc.json: a document written by hand; this version of livedoc does not create it',
@@ -273,7 +273,7 @@ describe('sync at files', () => {
     expect(result.out).toContain(
       '! diagrams/merged.livedoc.json: holds git conflict markers. Keep one side: git checkout --ours diagrams/merged.livedoc.json (or --theirs), then livedoc sync',
     );
-    expect(result.out).toContain('+ diagrams/screens/home-screen.livedoc.json');
+    expect(result.out).toContain('+ diagrams/Screens/home-screen.livedoc.json');
     expect(io.requests.some((r) => r.method === 'DELETE')).toBe(false);
   });
 
@@ -299,7 +299,7 @@ describe('sync at files', () => {
     const { io } = setup('files', [home()]);
     const result = await sync(io, '--dry-run');
     expect(result.out).toBe(
-      '+ diagrams/screens/home-screen.livedoc.json  "Home screen" · 1 tab · rev 1\n~ diagrams/INDEX.md\n1 written\ndry run: nothing written\n',
+      '+ diagrams/Screens/home-screen.livedoc.json  "Home screen" · 1 tab · rev 1\n~ diagrams/INDEX.md\n1 written\ndry run: nothing written\n',
     );
     const state = await stateDir();
     expect(
@@ -353,7 +353,7 @@ describe('sync at index and none', () => {
     const lowered = await sync(io);
     expect(lowered.code).toBe(1);
     expect(lowered.out).toContain(
-      '- diagrams/screens/home-screen.livedoc.json  "Home screen" · level index keeps no mirror files',
+      '- diagrams/Screens/home-screen.livedoc.json  "Home screen" · level index keeps no mirror files',
     );
     expect(lowered.out).toContain(
       '! diagrams/menu.livedoc.json: level index keeps no mirror files',
@@ -490,7 +490,7 @@ describe('sync, edges', () => {
     const outline = io.fileMap.get(OUTLINE)!;
     host.doc('d-home').tabs[0]!.folder = 'Later';
     expect((await sync(io)).out).toBe(
-      '~ diagrams/screens/home-screen.livedoc.json  "Home screen"\n1 written\n',
+      '~ diagrams/Screens/home-screen.livedoc.json  "Home screen"\n1 written\n',
     );
     expect(file(io, MIRROR)).toContain('"folder": "Later"');
     expect(io.fileMap.get(OUTLINE)).toBe(outline);
@@ -514,13 +514,13 @@ describe('sync, edges', () => {
     };
     await sync(io);
     io.fileMap.delete(OUTLINE);
-    io.dirMap.add('/work/diagrams/screens');
+    io.dirMap.add('/work/diagrams/Screens');
     host.doc('d-home').name = 'Start';
     const moved = await sync(io, '--relocate');
     expect(moved.out).toContain(
-      '» diagrams/screens/home-screen.livedoc.json → diagrams/screens/start.livedoc.json',
+      '» diagrams/Screens/home-screen.livedoc.json → diagrams/Screens/start.livedoc.json',
     );
-    expect(file(io, '/work/diagrams/screens/start.livedoc.json')).toContain('"name": "Start"');
+    expect(file(io, '/work/diagrams/Screens/start.livedoc.json')).toContain('"name": "Start"');
     host.doc('d-home').name = 'Again';
     io.runTool = async () => null;
     io.files.move = async () => {
@@ -529,9 +529,9 @@ describe('sync, edges', () => {
     const stuck = await sync(io, '--relocate');
     expect(stuck.code).toBe(7);
     expect(stuck.out).toContain(
-      '! "Again": could not move diagrams/screens/start.livedoc.json to diagrams/screens/again.livedoc.json (EACCES); files kept',
+      '! "Again": could not move diagrams/Screens/start.livedoc.json to diagrams/Screens/again.livedoc.json (EACCES); files kept',
     );
-    expect(file(io, '/work/diagrams/screens/start.livedoc.json')).toContain('"name": "Start"');
+    expect(file(io, '/work/diagrams/Screens/start.livedoc.json')).toContain('"name": "Start"');
   });
 
   it('keeps a document whose tab read fails, and fails the pass when the credential is refused', async () => {
@@ -569,7 +569,7 @@ describe('sync, edges', () => {
     );
     const files = setup('files', [home()]);
     await sync(files.io);
-    files.io.dirMap.add('/work/diagrams/screens');
+    files.io.dirMap.add('/work/diagrams/Screens');
     const outline = files.io.fileMap.get(OUTLINE)!;
     files.io.fileMap.set(OUTLINE, { data: `notes by hand\n${outline.data}`, mode: 0o644 });
     files.host.doc('d-home').state = 'trashed';
@@ -582,7 +582,7 @@ describe('sync, edges', () => {
     await sync(files.io);
     files.host.doc('d-home').state = 'trashed';
     await sync(files.io);
-    expect(files.io.dirMap.has('/work/diagrams/screens')).toBe(false);
+    expect(files.io.dirMap.has('/work/diagrams/Screens')).toBe(false);
     expect(files.io.dirMap.has('/work/diagrams/empty')).toBe(true);
   });
 
@@ -613,8 +613,8 @@ describe('a broken file at a document’s mirror path', () => {
     expect(held).toMatchObject({
       code: 1,
       out: [
-        '! "Home screen": not written while diagrams/screens/home-screen.livedoc.json holds git conflict markers. Keep one side: git checkout --ours diagrams/screens/home-screen.livedoc.json (or --theirs), then livedoc sync',
-        '! diagrams/screens/home-screen.livedoc.json: holds git conflict markers. Keep one side: git checkout --ours diagrams/screens/home-screen.livedoc.json (or --theirs), then livedoc sync',
+        '! "Home screen": not written while diagrams/Screens/home-screen.livedoc.json holds git conflict markers. Keep one side: git checkout --ours diagrams/Screens/home-screen.livedoc.json (or --theirs), then livedoc sync',
+        '! diagrams/Screens/home-screen.livedoc.json: holds git conflict markers. Keep one side: git checkout --ours diagrams/Screens/home-screen.livedoc.json (or --theirs), then livedoc sync',
         '2 refused',
         '',
       ].join('\n'),
@@ -623,7 +623,7 @@ describe('a broken file at a document’s mirror path', () => {
     expect(file(io, INDEX)).toContain('## Home screen');
     await run(['link', 'status'], io);
     expect(io.out()).toMatch(
-      /\nheld +\S+ +"Home screen" +diagrams\/screens\/home-screen\.livedoc\.json\n/,
+      /\nheld +\S+ +"Home screen" +diagrams\/Screens\/home-screen\.livedoc\.json\n/,
     );
     expect(io.out()).toMatch(/\n1 held · 1 conflicted\n$/);
     io.fileMap.set(MIRROR, { data: good, mode: 0o644 });
@@ -681,7 +681,7 @@ describe('an edit saved while the pass runs', () => {
     const result = await sync(io);
     expect(result.code).toBe(1);
     expect(result.out).toContain(
-      '! diagrams/screens/home-screen.livedoc.json: changed here and in LiveDoc; send it:',
+      '! diagrams/Screens/home-screen.livedoc.json: changed here and in LiveDoc; send it:',
     );
     expect(now()).toContain('box!"');
     expect(now()).not.toContain('Play button');
@@ -695,7 +695,7 @@ describe('an edit saved while the pass runs', () => {
     const result = await sync(io);
     expect(result.code).toBe(1);
     expect(result.out).toContain(
-      '! diagrams/screens/home-screen.livedoc.json: gone from the link, but changed here and not sent; kept.',
+      '! diagrams/Screens/home-screen.livedoc.json: gone from the link, but changed here and not sent; kept.',
     );
     expect(now()).toContain('box!"');
   });
@@ -708,9 +708,9 @@ describe('an edit saved while the pass runs', () => {
     const result = await sync(io);
     expect(result.code).toBe(1);
     expect(result.out).toContain(
-      '! diagrams/screens/home-screen.livedoc.json: level index keeps no mirror files',
+      '! diagrams/Screens/home-screen.livedoc.json: level index keeps no mirror files',
     );
-    expect(result.out).not.toContain('- diagrams/screens/home-screen.livedoc.json');
+    expect(result.out).not.toContain('- diagrams/Screens/home-screen.livedoc.json');
     expect(now()).toContain('box!"');
     expect(io.fileMap.has(OUTLINE)).toBe(true);
   });

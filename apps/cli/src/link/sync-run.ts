@@ -29,7 +29,7 @@ import type { ScannedFile } from './mirror-scan';
 import { GENERATED_LINE_START, mirrorTree, type MirrorTree } from './mirror-tree';
 import { outlineFileText } from './outline-file';
 import { remoteTabsOf, type RemoteFact } from './remote';
-import { actionLine, totalsLine, type Totals } from './sync-lines';
+import { actionLine, movedLine, totalsLine, type Totals } from './sync-lines';
 import type { PlanInput, SyncAction } from './sync-plan';
 import { surveyLink } from './sync-survey';
 import { transientOfRead } from './read-failure';
@@ -299,7 +299,7 @@ async function act(acting: Acting, actions: readonly SyncAction[]): Promise<Sync
   const { relocate } = acting.options;
   for (const [i, a] of actions.entries())
     if (a.kind === 'relocate') {
-      if (relocate) outcome[i] = await relocateAct(acting, a);
+      if (relocate || a.automatic) outcome[i] = await relocateAct(acting, a);
       else acting.options.ctx.log(`relocate ${a.documentId} pending`);
     }
   // A document whose files could not move writes nothing either.
@@ -337,7 +337,15 @@ function linesOf(
   };
   const totals: Totals = { inStep: 0, written: 0, removed: 0, refused: 0, unreadable: 0 };
   const lines: string[] = [];
+  // The once-only moves into folder-named directories, said in one line where the first would be.
+  let moved = 0;
+  let movedAt = -1;
   for (const action of actions) {
+    if (action.kind === 'relocate' && action.automatic) {
+      if (moved++ === 0) movedAt = lines.push('') - 1;
+      options.ctx.log(`relocate ${action.documentId} automatic`);
+      continue;
+    }
     const line = actionLine(action, lc);
     if (line !== null) lines.push(line);
     if (action.kind === 'none' || action.kind === 'native-none' || action.kind === 'native-rebuild')
@@ -355,6 +363,7 @@ function linesOf(
       options.ctx.log(`deleted ${action.documentId}`);
     if (action.kind === 'report' && action.reason === 'local-new') options.ctx.log('local-new');
   }
+  if (moved > 0) lines[movedAt] = movedLine(moved, options.dryRun);
   return { lines, totals };
 }
 
@@ -362,7 +371,7 @@ function linesOf(
 function dryRunOf(actions: readonly SyncAction[], relocate: boolean): SyncAction[] {
   const to = new Map(
     actions.flatMap((a) =>
-      relocate && a.kind === 'relocate' ? [[a.documentId, a.to] as const] : [],
+      a.kind === 'relocate' && (relocate || a.automatic) ? [[a.documentId, a.to] as const] : [],
     ),
   );
   return actions.map((a) =>
@@ -379,7 +388,7 @@ function plannedPaths(
   const planned = new Map<string, string>();
   for (const a of actions) {
     if (a.kind === 'write') planned.set(a.documentId, a.path!);
-    if (a.kind === 'relocate' && relocate) planned.set(a.documentId, a.to);
+    if (a.kind === 'relocate' && (relocate || a.automatic)) planned.set(a.documentId, a.to);
   }
   for (const a of actions)
     if (a.kind === 'none' && !planned.has(a.documentId)) {

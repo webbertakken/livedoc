@@ -3,7 +3,8 @@
 **Status: first slice built.** At `files`, text documents are written as native files (`.fodt`, `.odt` under
 `[text-documents] form = "package"`, `.docx`) with main's sync records: written, rewritten as they move on,
 moved with a rename or a form change, a missing or partial record rebuilt, names held back, removed when gone or
-lowered. Ahead: pages, file documents and PDF documents as adapters, a gained tab's mirror file holding only the
+lowered. Folders are directories of their names at `files`, mirror files included (moved once from their slugged
+directories), a folder that cannot be one holding its documents back. Ahead: pages, file documents and PDF documents as adapters, a gained tab's mirror file holding only the
 other tabs, adopting, folding back, deletes and moves from the repository, branches and git, and `--watch` on
 native files.
 
@@ -75,12 +76,15 @@ extension.
   reserves (`CON`, `NUL`, `COM1`, ...). A rename that breaks this is refused with "“<name>” can’t be a file name in
   <folder>, which syncs to a repository: remove <character>."
 - **Names that predate the link.** A page, file document or folder already named otherwise when the link arrives is
-  held back from the sync and reported with the character to remove; nothing is renamed for it.
+  held back from the sync and reported with the character to remove; nothing is renamed for it. A folder held back
+  holds back every document below it, mirror files included, each reported naming the folder.
 - **Siblings differ.** Within such a folder no two documents with the same extension, and no two folders, share a
   name compared case-insensitively and after Unicode NFC, so a clone on macOS or Windows never folds two files into
   one. A rename or a new document that would collide is refused, naming the other. Siblings that collide already
   when the link arrives (or that a teammate's change brings) keep the path for the first in the index order; each
-  other is held back from the sync and reported, naming the file that holds its path.
+  other is held back from the sync and reported, naming the file that holds its path. Of sibling folders that
+  collide, the first by name in code units keeps the directory; the documents below each other are held back,
+  naming the directory.
 - **Names from files keep their length.** A document named after a file keeps the file's name whole, up to 255 bytes
   ([Name length](../006-document/name-length.md#names-from-files)).
 - **Empty folders write nothing**: git keeps no empty directories. An empty directory in the work tree creates no

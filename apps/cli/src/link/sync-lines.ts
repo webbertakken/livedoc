@@ -142,6 +142,8 @@ export function actionLine(action: SyncAction, lc: LineContext): string | null {
       const p = lc.pathOf(action.path);
       if (action.broken === 'name')
         return `! ${quoted(action.name)}: not synced, it can’t be a file name: ${action.message}`;
+      if (action.broken === 'folder')
+        return `! ${quoted(action.name)}: not synced, its folder ${quoted(action.path)} can’t be a directory: ${action.message}`;
       if (action.broken === 'collides')
         return `! ${quoted(action.name)}: not synced, ${lc.pathOf(action.message!)} already holds a document of that name; rename one`;
       return action.broken === 'conflicted'
@@ -150,6 +152,10 @@ export function actionLine(action: SyncAction, lc: LineContext): string | null {
     }
   }
 }
+
+// The once-only moves of mirror files out of slugged directories (repository-link.md "The mirror file").
+export const movedLine = (count: number, dryRun: boolean) =>
+  `» ${dryRun ? 'would move' : 'moved'} ${plural(count, 'mirror file')} to folder-named directories`;
 
 export function totalsLine(totals: Totals): string {
   const shown = [
