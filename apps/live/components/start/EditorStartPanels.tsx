@@ -1,6 +1,6 @@
 'use client';
 
-import { defaultCopyFolder } from '@/lib/office/office-copy';
+import { defaultCopyFolder } from '@livedoc/api-schema';
 import dynamic from 'next/dynamic';
 import { isPlanTabKind, pagesOf, readDashboard, type TabOpening } from '@livedoc/document';
 import type { TemplateKind } from '@livedoc/templates';

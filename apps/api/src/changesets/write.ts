@@ -27,6 +27,7 @@ import type { DocumentEnv } from '../types';
 import { mintChangesetId } from './changeset-id';
 import { agentKeyFor, changesetRoomOp } from './room-op';
 import type { StoredTab } from './stored-tab';
+import { tabShapeChange } from './tab-shape';
 
 // One changeset's write (docs/specs/024-agents/agent-changesets.md steps
 // 7 to 10), shared by a submit and a revert: the tab at the revision it was read, the record and
@@ -67,7 +68,9 @@ export async function writeChangeset(env: DocumentEnv, w: ChangesetWrite): Promi
   // save all say exactly what landed (server rules included).
   const elementOps = diffToElementOps(before, w.next.elements);
   const creates = w.stored === null;
-  if (elementOps.length === 0 && !creates) return { kind: 'unchanged' };
+  // What the tab is, when the changeset changes it (agent-changesets.md "Revert"): a change though no element changes.
+  const shape = tabShapeChange(w.stored?.tab ?? null, w.next);
+  if (elementOps.length === 0 && !creates && !shape) return { kind: 'unchanged' };
   const inverse = invertElementOps(before, elementOps);
   const expected = w.stored?.rev ?? 0;
   const rev = expected + 1;
@@ -82,7 +85,11 @@ export async function writeChangeset(env: DocumentEnv, w: ChangesetWrite): Promi
   const partsFor = (id: string) => ({
     ops: JSON.stringify(elementOps),
     inverse: JSON.stringify(inverse),
-    results: JSON.stringify({ results: w.results, text: w.textFor(writtenAs(id)) }),
+    results: JSON.stringify({
+      results: w.results,
+      text: w.textFor(writtenAs(id)),
+      ...(shape ? { tabShape: shape } : {}),
+    }),
   });
   let record: ChangesetRecord = {
     id: mintChangesetId(),
@@ -141,7 +148,7 @@ export async function writeChangeset(env: DocumentEnv, w: ChangesetWrite): Promi
       counts: record.counts,
       elementOps,
       ...(w.tokenId ? { agentKey: await agentKeyFor(w.tokenId) } : {}),
-      ...(creates ? { tab: tabFieldsOf(w.next) } : {}),
+      ...(creates || shape ? { tab: tabFieldsOf(w.next) } : {}),
       revertOf: w.revertOf,
     }),
   );

@@ -5,16 +5,16 @@
 // spreadsheet is made first; only then is it linked, one undo step, so a slot never names one that does not exist
 // (D515). A second press while one is made does nothing. Undo takes the link back; the spreadsheet stays.
 import { useCallback, useMemo, useRef } from 'react';
-import type { Tab } from '@livedoc/document';
+import { linkSpreadsheet, type Tab } from '@livedoc/document';
+import { defaultCopyFolder } from '@livedoc/api-schema';
 import { isSheetTemplateId } from '@livedoc/sheets';
 import { debugLog } from '@/lib/debug-log';
-import { defaultCopyFolder } from '@/lib/office/office-copy';
 import { track } from '@/lib/telemetry';
 import { useLatest } from '@/hooks/ui/useLatest';
 import type { SpreadsheetPlace } from '@/lib/spreadsheet/create-spreadsheet';
 import type { makeSpreadsheet, SpreadsheetStart } from '@/lib/spreadsheet/make-spreadsheet';
 import { trackSpreadsheetMade, type MadeSpreadsheet } from '@/lib/spreadsheet/spreadsheet-made';
-import { linkSpreadsheet, SPREADSHEET_LINK_LOST, spreadsheetNameFor } from './spreadsheet-starts';
+import { SPREADSHEET_LINK_LOST, startSpreadsheetName } from './spreadsheet-starts';
 
 export type PlanSpreadsheetStarts = {
   // Makes a spreadsheet from a start (a sheet template's id, else blank) or a dropped file, and links it from the
@@ -115,7 +115,10 @@ export function usePlanSpreadsheetStarts({
       } = latest.current;
       const start = startOf(from);
       const tab = now.find((t) => t.id === tabId);
-      const name = spreadsheetNameFor(tab, start.kind === 'template' ? start.template : undefined);
+      const name = startSpreadsheetName(
+        tab,
+        start.kind === 'template' ? start.template : undefined,
+      );
       making.current = true;
       void run(owner, { start, name, place: where })
         .then((made) => {

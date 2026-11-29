@@ -10,17 +10,20 @@ import {
 } from '@livedoc/api-schema';
 import { WorkbookRecord } from '@livedoc/sheets';
 import { spreadsheetTemplateSheet } from '@livedoc/templates/spreadsheet-template-seed';
-import type { Tab } from '@livedoc/document';
+import { isDefaultTabName, type Tab } from '@livedoc/document';
 import { applyReplace, type ReplaceBody } from '@livedoc/edit-operations';
 import {
   buildTemplateTabs,
+  companionSheetOf,
   isSpreadsheetTemplateKind,
+  sheetTemplateOfKind,
   isTemplateKind,
   templateKindOf,
   templateFamilyOf,
   templateTabName,
 } from '@livedoc/templates';
 import { engineLog } from '../changesets/log';
+import { sheetTemplateName, type SpreadsheetAsk } from '../linked-spreadsheets/spreadsheet-maker';
 import { engineRefusal } from '../changesets/request';
 import { isRecord } from '@livedoc/document';
 
@@ -31,12 +34,16 @@ type Refusal = { status: number; body: Record<string, unknown> };
 // `templateElements`: the elements of every tab a template made, whose Plan boards bring their card types
 // (docs/specs/026-plan/plan-templates.md "Card types a template uses").
 // `spreadsheet`: a create of one spreadsheet template is a spreadsheet, its sheet and workbook made here.
+// `spreadsheets`: the spreadsheets the route makes and links (docs/specs/029-sheets/templates.md "Agents elsewhere"):
+// one for a spreadsheet template among other tabs, its tab left empty, and one for a companion template's sheet, on
+// its drawing's tab.
 type CompiledSeed =
   | {
       tabs: unknown[];
       intent: CreationIntent | null;
       templateElements: Tab['elements'];
       spreadsheet?: { sheets: SheetCreateRequest[]; workbook: WorkbookRecord };
+      spreadsheets: SpreadsheetAsk[];
     }
   | { refusal: Refusal };
 
@@ -63,6 +70,7 @@ function spreadsheetSeed(tabs: readonly unknown[], documentId: string): Compiled
     intent: creationIntentOf(tab),
     templateElements: [],
     spreadsheet: { sheets: [sheet], workbook: WorkbookRecord.create(TEMPLATE_WORKBOOK) },
+    spreadsheets: [],
   };
 }
 
@@ -87,6 +95,7 @@ export function compileSeededTabs(tabs: readonly unknown[], documentId: string):
   const out: unknown[] = [];
   let first: { tab: Tab; template: string | null } | null = null;
   const templateElements: Tab['elements'] = [];
+  const spreadsheets: SpreadsheetAsk[] = [];
   for (const [index, raw] of tabs.entries()) {
     const body = isRecord(raw) && typeof raw.id === 'string' ? sourceOf(raw) : null;
     if (!isRecord(raw) || !body) {
@@ -97,6 +106,22 @@ export function compileSeededTabs(tabs: readonly unknown[], documentId: string):
     const { graph: _g, mermaid: _m, template: given, ...rest } = raw;
     // A retired template's kind makes its replacement (templateKindOf).
     const template = templateKindOf(given) ?? given;
+    // A spreadsheet template among other tabs: an empty tab, linking the spreadsheet the route makes.
+    if (isSpreadsheetTemplateKind(template)) {
+      const sheet = sheetTemplateOfKind(template);
+      const own =
+        typeof raw.name === 'string' && !isDefaultTabName(raw.name) ? raw.name.trim() : '';
+      const name = own || sheetTemplateName(sheet);
+      out.push({ ...rest, id: tabId, name, elements: [] });
+      spreadsheets.push({ tabId, template: sheet, name });
+      console.info('[documents] seeded spreadsheet asked', { documentId, tabId, template });
+      if (index === 0)
+        first = {
+          tab: { id: tabId, name, elements: [], kind: 'dashboard', opensIn: 'plan' },
+          template: null,
+        };
+      continue;
+    }
     const compiled = applyReplace(null, body, {
       tabId,
       name: seededTabName(typeof raw.name === 'string' ? raw.name : 'Tab', template),
@@ -122,12 +147,17 @@ export function compileSeededTabs(tabs: readonly unknown[], documentId: string):
     // made"): the replace filled this tab with its first; the rest follow it, each with a fresh id.
     if (typeof template === 'string' && isTemplateKind(template)) {
       templateElements.push(...compiled.tab.elements);
-      const [, ...followers] = buildTemplateTabs(
+      const [, ...built] = buildTemplateTabs(
         { id: tabId, name: compiled.tab.name },
         template,
         () => crypto.randomUUID(),
         typeof raw.theme === 'string' ? raw.theme : undefined,
       );
+      // A companion template's sheet is a spreadsheet of its own, linked after its drawing, never a Sheet tab.
+      const companion = companionSheetOf(template);
+      const followers = companion ? [] : built;
+      if (companion)
+        spreadsheets.push({ tabId, template: companion.template, name: companion.name });
       out.push(...followers);
       for (const f of followers) templateElements.push(...f.elements);
     }
@@ -140,5 +170,6 @@ export function compileSeededTabs(tabs: readonly unknown[], documentId: string):
     tabs: out,
     intent: first ? creationIntentOf(first.tab, family) : null,
     templateElements,
+    spreadsheets,
   };
 }

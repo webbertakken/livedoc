@@ -13,6 +13,7 @@ import {
   dashboardElementIds,
   dashboardFromPreset,
   insertDashboardRow,
+  insertTabsAfter,
   insertDashboardSlot,
   placeDashboardDuplicate,
   isDefaultTabName,
@@ -30,7 +31,6 @@ import type { PlanVisualisation } from '@livedoc/items';
 import { track } from '@/lib/telemetry';
 import { useLatest } from '@/hooks/ui/useLatest';
 import { placedSheetTitle } from '@/lib/sheet-seeds';
-import { insertTabsAfter } from '@/app/document/[id]/template-tab-set';
 import {
   dashboardElement,
   dashboardViewElement,

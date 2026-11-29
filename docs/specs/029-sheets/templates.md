@@ -73,6 +73,12 @@ keep their ids, names and previews; what they make is a spreadsheet rather than 
     fails, the new spreadsheet is removed again and the failure logged (`[templates] spreadsheet.link_failed`); a
     retry under the same idempotency key never makes a second spreadsheet.
   - **Revert**: reverting the changeset removes the link, never the spreadsheet, as undo does in the editor.
+  - **The key** (D523): the spreadsheet's id is keyed by who makes it, the document, the tab and the template, so a
+    retry finds the one made before and links it again; the key taken by someone else's document or one in the
+    Trash makes a fresh one.
+  - **On a tab**: the replace is checked as any template's (a locked tab, one outside Plan refuse it), then the tab
+    is emptied and becomes the Dashboard linking it, named as the spreadsheet unless it has a name of its own. A
+    replace landing a companion template on a tab makes its drawing only, as before; its sheet comes with a create.
 - **The editor's template picker** (a start's search, the Plan section, Popular) makes one as Start Planning's
   Spreadsheets do ([Starts and tours](plan-links.md#starts-and-tours)): the spreadsheet first, named as the template's
   sheet ("Budget") unless the tab has a name of its own, in the Plan document's folder; then linked from the tab
@@ -91,3 +97,6 @@ keep their ids, names and previews; what they make is a spreadsheet rather than 
   templates' order, so the two never disagree.
 - **D522** The api makes a template's workbook in en-GB and UTC rather than guessing a locale it is not told: the
   templates' currency, dates and chart reads are written in en-GB, and an agent's own spreadsheets are UTC.
+- **D523** An agent's retry is recognised by a key derived from the request rather than an idempotency key the agent
+  sends: changesets carry none, a create's document id is its own key, and deriving it asks nothing new of the CLI,
+  the MCP or a script. The cost: the same template landed again on the same tab links the spreadsheet made before.

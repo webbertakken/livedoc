@@ -1,5 +1,5 @@
 // The Copy document dialog's work (docs/specs/034-text-documents/files-and-print.md "Make a copy"): where a copy goes
-// by default, and making it, stored on LiveDoc by the api's copy route or in This Browser by the duplicate helper.
+// by default (`defaultCopyFolder` in `@livedoc/api-schema`), and making it, stored on LiveDoc by the api's copy route or in This Browser by the duplicate helper.
 import type { CopiedReviewChoice } from '@livedoc/text-documents';
 import { apiCopyDocument } from '@/lib/api-client';
 import { ApiError } from '@/lib/api/core';
@@ -27,21 +27,6 @@ export type CopyOutcome =
   // `shared`: null when no share was asked, false when the copy was made but left private.
   | { ok: true; id: string; shared: boolean | null }
   | { ok: false; reason: 'usage_exceeded' | 'failed' };
-
-/**
- * The folder a copy starts in: the source's own folder for its owner, where that folder is one of theirs; else null,
- * My Documents.
- */
-export function defaultCopyFolder(source: {
-  isOwner: boolean;
-  teamId: string | null;
-  folderId: string | null;
-  folders: readonly CopyFolder[];
-}): string | null {
-  const { isOwner, teamId, folderId, folders } = source;
-  if (!isOwner || teamId !== null || folderId === null) return null;
-  return folders.some((f) => f.id === folderId) ? folderId : null;
-}
 
 /** The copy made as asked, or why it was not. */
 export async function copyOpenDocument(request: CopyRequest): Promise<CopyOutcome> {

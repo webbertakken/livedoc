@@ -76,15 +76,17 @@ export function applyRoomOpToTabs(
         op.delta.kind === 'idea' ? pendingIdeaIds?.(op.tabId, op.elementId) : undefined,
       );
     case 'changeset': {
-      // An agent's changeset (docs/specs/024-agents/agent-changesets.md "In the editor"): a tab it
-      // created is appended first, then each element op applies exactly as case `el` does. An op
-      // relayed without its element ops (over the relay cap) brings only a created tab here: the
-      // editor re-fetches the content.
+      // An agent's changeset (docs/specs/024-agents/agent-changesets.md "In the editor", CS23): a tab it
+      // created is appended first, and a tab whose shape it changed (a Dashboard it made) takes the op's fields over
+      // its own; then each element op applies exactly as case `el` does. An op relayed without its element ops (over
+      // the relay cap) brings only the tab's fields here: the editor re-fetches the content.
       const ops = op.elementOps ?? [];
-      const withTab =
-        op.tab && !tabs.some((t) => t.id === op.tabId)
-          ? [...tabs, { ...op.tab, id: op.tabId, elements: [] }]
-          : tabs;
+      const fields = op.tab;
+      const withTab = !fields
+        ? tabs
+        : tabs.some((t) => t.id === op.tabId)
+          ? tabs.map((t) => (t.id === op.tabId ? { ...fields, id: t.id, elements: t.elements } : t))
+          : [...tabs, { ...fields, id: op.tabId, elements: [] }];
       if (ops.length === 0) return withTab;
       return updateTab(withTab, op.tabId, (tab) => {
         let elements = tab.elements;

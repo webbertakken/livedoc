@@ -57,6 +57,12 @@ import { emailEnabled } from '../email/client';
 import { notifyMilestone } from '../email/notifications';
 import { recordDocumentCreated, recordDocumentSynced } from '../timeline';
 import { compileSeededTabs } from './document-seed';
+import {
+  linkAsked,
+  spreadsheetMaker,
+  type SpreadsheetAsk,
+  type SpreadsheetMaker,
+} from '../linked-spreadsheets/spreadsheet-maker';
 import { hasTemplateSheets } from '@livedoc/templates';
 import { materialiseTemplateSheets } from '@livedoc/templates/template-sheets';
 import { readPdfSeeds } from '../pdf-documents/seed-pdf-documents';
@@ -131,6 +137,7 @@ export async function handleDocumentCollection(ctx: RouteContext): Promise<Respo
       // with no intent given, the first compiled tab supplies it, as the MCP derives it.
       let derivedIntent: CreationIntent | null = null;
       let templateElements: Tab['elements'] = [];
+      let asked: SpreadsheetAsk[] = [];
       if (Array.isArray(body.tabs)) {
         const seed = compileSeededTabs(body.tabs, body.id);
         if ('refusal' in seed) return json(seed.refusal.body, { status: seed.refusal.status });
@@ -144,6 +151,7 @@ export async function handleDocumentCollection(ctx: RouteContext): Promise<Respo
           body.workbook ??= seed.spreadsheet.workbook;
         }
         templateElements = seed.templateElements;
+        asked = seed.spreadsheets;
       }
       // The creation intent (docs/specs/013-workspace/default-folders.md): which default folder a
       // create at the root of My Documents lands in. Malformed, it refuses the create.
@@ -238,7 +246,7 @@ export async function handleDocumentCollection(ctx: RouteContext): Promise<Respo
       // what it already stores, so an unchanged pre-cap name is kept.
       const name = capStoredName(body.name, clash?.name ?? null, 'document');
       if (!name) return badRequest('missing id/name');
-      const incomingTabs: Tab[] | null = Array.isArray(body.tabs)
+      let incomingTabs: Tab[] | null = Array.isArray(body.tabs)
         ? body.tabs.map((tab) => ({
             ...tab,
             name: capStoredName(
@@ -310,7 +318,9 @@ export async function handleDocumentCollection(ctx: RouteContext): Promise<Respo
       // and sheets. The deck is usually none; an Offline Mode sync carries the one it built offline.
       const documentId = body.id;
       const room = documentRoom(env, documentId);
+      let maker: SpreadsheetMaker | null = null;
       const discard = async (why: string) => {
+        await maker?.discard(why);
         if (clash) return;
         console.warn('[documents] create discarded', { documentId, why });
         await purgeRooms(env, [documentId]);
@@ -322,6 +332,17 @@ export async function handleDocumentCollection(ctx: RouteContext): Promise<Respo
         if (settled.rooms === 0 || settled.unreached > 0) {
           return roomUnavailable(request, new Error('room_purge_owed'));
         }
+      }
+      // The spreadsheets the seed asks for, made before the document and linked from its tabs
+      // (docs/specs/029-sheets/templates.md "Agents elsewhere"); removed again when the create then fails.
+      if (incomingTabs && asked.length > 0) {
+        maker = spreadsheetMaker(ctx, { id: documentId, ownerId: owner, ...placement }, owner);
+        const linked = await linkAsked(incomingTabs, asked, maker);
+        if (!Array.isArray(linked)) {
+          await maker.discard('spreadsheet_refused');
+          return json(linked.body, { status: linked.status });
+        }
+        incomingTabs = linked;
       }
       let made: CreateOutcome;
       try {

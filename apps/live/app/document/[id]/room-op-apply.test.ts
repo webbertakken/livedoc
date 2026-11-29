@@ -306,6 +306,21 @@ describe('applyRoomOpToTabs: changeset', () => {
     ]);
   });
 
+  // CS23: a changeset that changes what a tab is (a spreadsheet template making it a Dashboard) carries its fields.
+  it('takes the fields of a tab whose shape it changed over our copy, keeping our elements', () => {
+    const tabs = [tab()];
+    const dashboard = { rows: [] };
+    const next = applyRoomOpToTabs(
+      tabs,
+      changeset({
+        tab: { id: 't1', name: 'Budget', kind: 'dashboard', opensIn: 'plan', dashboard },
+        elementOps: [],
+      }),
+    );
+    expect(next[0]).toMatchObject({ id: 't1', name: 'Budget', kind: 'dashboard', dashboard });
+    expect(next[0]!.elements).toBe(tabs[0]!.elements);
+  });
+
   it('keeps identity for a refetch op or a tab we do not have', () => {
     const tabs = [tab()];
     expect(applyRoomOpToTabs(tabs, changeset({ refetch: true, touched: ['a'] }))).toBe(tabs);

@@ -20,6 +20,8 @@ import { personTagFor } from '../person-tag';
 import { readRoomSelections, type RoomSelection } from '../room-client';
 import type { DocumentDTO, DocumentEnv } from '../types';
 import { makeTemplateSheets } from './template-sheets';
+import { linkTemplateSpreadsheet, replacedSpreadsheetTemplate } from './template-spreadsheet';
+import type { SpreadsheetMaker } from '../linked-spreadsheets/spreadsheet-maker';
 import type { ChangesetBody } from './request';
 import { afterChangeset } from './after';
 import { checkBase, type BaseOutcome } from './base-check';
@@ -51,6 +53,8 @@ type SubmitArgs = {
   // The one tab a tab-scoped grant reaches: its structure stays as stored (tab-structure.ts).
   scope?: string | null;
   frontDoor: FrontDoor;
+  // Makes the spreadsheet a spreadsheet template lands (docs/specs/029-sheets/templates.md "Agents elsewhere").
+  spreadsheets: SpreadsheetMaker;
   waitUntil?: (promise: Promise<unknown>) => void;
 };
 
@@ -123,17 +127,24 @@ export async function submitChangeset(args: SubmitArgs): Promise<SubmitResult> {
       });
     }
     const ruled = withServerRules(compiled.tab, stored, args.author);
-    // A template's Sheets a replace lands (sheet-store.md "Template starts"), made before the tab is written.
-    const next =
-      request.body.kind === 'replace'
-        ? await makeTemplateSheets(env, document.id, ruled, {
-            id: args.author.id ?? '',
-            name: args.author.name,
-            color: args.author.color,
-          })
-        : ruled;
+    // A spreadsheet template's spreadsheet (templates.md "Agents elsewhere"), else a template's Sheets a replace
+    // lands (sheet-store.md "Template starts"), made before the tab is written.
+    const spreadsheet = replacedSpreadsheetTemplate(request.body);
+    let next: Tab;
+    if (spreadsheet !== undefined) {
+      const named = stored !== null || (request.body.kind === 'replace' && !!request.body.name);
+      const linked = await linkTemplateSpreadsheet(ruled, spreadsheet, args.spreadsheets, named);
+      if ('status' in linked) return { status: linked.status, body: linked.body };
+      next = linked;
+    } else if (request.body.kind === 'replace') {
+      next = await makeTemplateSheets(env, document.id, ruled, {
+        id: args.author.id ?? '',
+        name: args.author.name,
+        color: args.author.color,
+      });
+    } else next = ruled;
     const lint = lintResult(next, where, priorOf(request.body, stored));
-    const outcome = await writeChangeset(env, {
+    const outcome = await writeOrDiscard(args, {
       documentId: document.id,
       tabId,
       stored,
@@ -153,6 +164,8 @@ export async function submitChangeset(args: SubmitArgs): Promise<SubmitResult> {
       changesetLog('warn', '[changeset] lost-race', { ...where, attempt });
       continue;
     }
+    if (outcome.kind === 'too_large' || outcome.kind === 'unchanged')
+      await args.spreadsheets.discard(outcome.kind);
     if (outcome.kind === 'too_large')
       return refusal(413, 'too_large', 'the changeset or the tab it leaves is over the cap');
     if (outcome.kind === 'unchanged') {
@@ -194,7 +207,21 @@ export async function submitChangeset(args: SubmitArgs): Promise<SubmitResult> {
       lint,
     });
   }
+  await args.spreadsheets.discard('tab_busy');
   return refusal(409, 'tab_busy', 'the tab kept changing; read it again and resubmit');
+}
+
+// The write, with any spreadsheet made for it removed again when it throws (templates.md "Agents elsewhere").
+async function writeOrDiscard(
+  args: SubmitArgs,
+  write: Parameters<typeof writeChangeset>[1],
+): ReturnType<typeof writeChangeset> {
+  try {
+    return await writeChangeset(args.env, write);
+  } catch (error) {
+    await args.spreadsheets.discard('write_failed');
+    throw error;
+  }
 }
 
 export function writtenFooter(
