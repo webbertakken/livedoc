@@ -273,6 +273,21 @@ shortcuts go quiet behind it as behind any LiveDoc dialog.
 - Its colours are the look tokens': `--office-dialog` for the panel, `--office-primary` and `--office-primary-ink`
   for the primary button, `--office-line` for its edge.
 
+## Help's pages
+
+Help's own items are the shell's, one set for every kind (`useOfficeHelpActions`), each open to every share level:
+
+- **Help** opens the help centre (`/help/`) in a new browser tab; a kind with its own category in the help centre
+  names that page instead (default).
+- **Training** opens the help centre's Getting started guides (`/help/getting-started/`) in a new browser tab (default).
+- **Updates** opens LiveDoc's change history, the repository's commits on main (`REPO_URL` + `/commits/main/`), in a
+  new browser tab: LiveDoc keeps no changelog of its own (default).
+- **Help improve LiveDoc** opens the app's Report a Bug form over the document, as the canvas's Report a Bug does.
+- **Privacy policy** and **Terms of service** open the help centre's policies (`/help/policies/privacy-policy/`,
+  `/help/policies/terms/`) in a new browser tab.
+- A new browser tab opens with `noopener`; the document stays as it was. Nothing new is counted: the menu's opening,
+  the help centre's pages and the bug form count themselves.
+
 ## Keyboard shortcuts dialog
 
 The kind's registry, shown: ⌘/ (Ctrl+/ elsewhere) or Help > Keyboard shortcuts opens it, for every share level.

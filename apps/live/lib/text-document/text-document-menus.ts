@@ -496,13 +496,17 @@ export function textDocumentMenus(
         status: 'built',
       }),
       SEPARATOR,
-      item('help', 'Help', 'view'),
-      item('training', 'Training', 'view'),
-      item('updates', 'Updates', 'view'),
-      item('help-improve', 'Help improve LiveDoc', 'view', { keywords: ['report a bug'] }),
+      // The shell's own (office-shell.md "Help's pages").
+      item('help', 'Help', 'view', BUILT),
+      item('training', 'Training', 'view', BUILT),
+      item('updates', 'Updates', 'view', { keywords: ['changes'], ...BUILT }),
+      item('help-improve', 'Help improve LiveDoc', 'view', {
+        keywords: ['report a bug'],
+        ...BUILT,
+      }),
       SEPARATOR,
-      item('privacy-policy', 'Privacy policy', 'view'),
-      item('terms-of-service', 'Terms of service', 'view'),
+      item('privacy-policy', 'Privacy policy', 'view', BUILT),
+      item('terms-of-service', 'Terms of service', 'view', BUILT),
       SEPARATOR,
       item('keyboard-shortcuts', 'Keyboard shortcuts', 'view', {
         shortcut: 'show-common-keyboard-shortcuts',
