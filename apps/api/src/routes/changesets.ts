@@ -36,6 +36,7 @@ import {
 } from '../sheet-changesets/routes';
 import { listTextChangesets, getTextChangeset } from '../db/text-changesets';
 import { isTextBody, NOT_A_TEXT_DOCUMENT } from '../text-changesets/request';
+import { isFileBody, submitFileChangeset } from '../text-changesets/file-route';
 import {
   revertTextChangesetRoute,
   showTextChangeset,
@@ -113,7 +114,10 @@ async function handleSubmit(
   const raw = await ctx.request.json().catch(() => undefined);
   // A text document's tab takes text operations, gated by what each asks (agent-changesets.md).
   if (await storedTextDocumentTab(ctx.env, document.id, tabId)) {
-    const result = await submitTextChangeset(ctx, document, tabId, owner, raw);
+    // A file sent back whole (native-files.md "A text document"), or text operations.
+    const result = isFileBody(raw)
+      ? await submitFileChangeset(ctx, document, tabId, owner, raw as Record<string, unknown>)
+      : await submitTextChangeset(ctx, document, tabId, owner, raw);
     if (result.status === 200)
       refreshAfterWrite(ctx, document, tabId, await authorOf(ctx, owner), result);
     return json(result.body, { status: result.status });

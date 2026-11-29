@@ -22,6 +22,15 @@ export type AdoptInput = {
   placement: { teamId: string | null; folderId: string };
 };
 
+/** A changed file sent back whole: the revision it was written from (null: whatever LiveDoc holds now), and why. */
+export type SendInput = { bytes: Uint8Array; baseRev: number | null; summary: string };
+
+/** Sent; or the tab moved past `baseRev`; or the api's refusal in its words (a file that does not read). */
+export type Sent =
+  | { ok: true }
+  | { ok: false; stale: true }
+  | { ok: false; stale: false; status: number; message: string };
+
 /** The document made, or the api's refusal in its words (nothing made). */
 export type Adopted =
   { ok: true; documentId: string; tabId: string } | { ok: false; message: string };
@@ -52,4 +61,9 @@ export type NativeAdapter = {
   adopts(file: { path: string; bytes: Uint8Array | null }): boolean;
   /** Makes the document from the file. A refusal under 500 answers its words; a refused credential and anything else throw. */
   adopt(ctx: VerbContext, input: AdoptInput): Promise<Adopted>;
+  /**
+   * Sends a changed file back whole: its model replaces the tab's (native-files.md "A text document"). A refused
+   * credential and a failure past 500 throw.
+   */
+  sendWhole(ctx: VerbContext, ref: NativeTabRef, input: SendInput): Promise<Sent>;
 };

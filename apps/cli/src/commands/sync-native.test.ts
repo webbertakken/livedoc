@@ -121,22 +121,33 @@ describe('sync writing native files', () => {
     expect(file(io, '/work/docs/Launch Plan.fodt')).toBe('fodt of Launch Plan: Launch plan words');
   });
 
-  it('refuses a file changed here, keeping it, and the rest proceeds', async () => {
+  it('sends a file changed here whole, and keeps one changed on both sides', async () => {
     const { host, io } = setup([plan(), word()]);
     await sync(io);
     await io.files.write(FODT, 'edited here');
-    expect((await sync(io)).out).toEqual([
-      '! docs/Launch plan.fodt: changed here; sending a native file back is not built yet; kept, never written over',
-      '1 in step · 1 refused',
+    const sent = await sync(io);
+    expect(sent.out).toEqual([
+      '~ docs/Launch plan.fodt  "Launch plan" · from the file · rev 1→2',
+      '~ docs/INDEX.md',
+      '1 in step · 1 written',
     ]);
+    expect(sent.code).toBe(EXIT.done);
+    expect(host.sent).toEqual([
+      { documentId: 'd-plan', baseRev: 1, summary: 'From docs/Launch plan.fodt' },
+    ]);
+    expect(file(io, FODT)).toBe('fodt of Launch plan: from file: edited here');
+    expect(recordOf(io)?.rev).toBe(2);
+    expect((await sync(io)).out).toEqual(['2 in step']);
+
+    await io.files.write(FODT, 'edited again');
     host.write('d-plan', 'Moved on');
     host.write('d-word', 'Moved on too');
     const both = await sync(io);
     expect(both.code).toBe(EXIT.rejected);
     expect(both.out).toContain(
-      '! docs/Launch plan.fodt: changed here and in LiveDoc; sending a native file back is not built yet; kept, never written over',
+      '! docs/Launch plan.fodt: changed here and in LiveDoc; merging the two is not built yet, so it is kept, never written over. Keep one whole: livedoc sync --take file docs/Launch plan.fodt, or --take livedoc docs/Launch plan.fodt',
     );
-    expect(file(io, FODT)).toBe('edited here');
+    expect(file(io, FODT)).toBe('edited again');
     expect(file(io, '/work/docs/Brief.docx')).toBe('docx of Brief: Moved on too');
   });
 
@@ -148,7 +159,7 @@ describe('sync writing native files', () => {
     await io.files.write('/work/docs/Brief.docx', 'not what LiveDoc holds');
     const out = await sync(io);
     expect(out.out).toEqual([
-      '! docs/Brief.docx: changed here and in LiveDoc; sending a native file back is not built yet; kept, never written over',
+      '! docs/Brief.docx: changed here and in LiveDoc; merging the two is not built yet, so it is kept, never written over. Keep one whole: livedoc sync --take file docs/Brief.docx, or --take livedoc docs/Brief.docx',
       '1 in step · 1 refused',
     ]);
     expect(recordOf(io)?.path).toBe('Launch plan.fodt');
@@ -341,7 +352,7 @@ describe('sync writing native files, at the edges', () => {
     };
     const out = await sync(io);
     expect(out.out).toContain(
-      '! docs/Brief.docx: changed here and in LiveDoc; sending a native file back is not built yet; kept, never written over',
+      '! docs/Brief.docx: changed here and in LiveDoc; merging the two is not built yet, so it is kept, never written over. Keep one whole: livedoc sync --take file docs/Brief.docx, or --take livedoc docs/Brief.docx',
     );
     expect(out.out).toContain(
       '! docs/Launch plan.fodt: gone from the link, but changed here; kept. Delete it to let it go',
@@ -358,7 +369,7 @@ describe('sync writing native files, at the edges', () => {
       if (url.pathname.endsWith('/file')) await io.files.write(FODT, 'saved meanwhile');
     };
     expect((await sync(io)).out[0]).toBe(
-      '! docs/Launch plan.fodt: changed here and in LiveDoc; sending a native file back is not built yet; kept, never written over',
+      '! docs/Launch plan.fodt: changed here and in LiveDoc; merging the two is not built yet, so it is kept, never written over. Keep one whole: livedoc sync --take file docs/Launch plan.fodt, or --take livedoc docs/Launch plan.fodt',
     );
     expect(file(io, FODT)).toBe('saved meanwhile');
     expect(file(io, '/work/docs/Roadmap.fodt')).toBeUndefined();

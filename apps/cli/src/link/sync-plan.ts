@@ -24,6 +24,9 @@ export type RefuseReason =
   | 'invalid'
   | 'foreign-host'
   | 'duplicate'
+  // A native file sent back that the api refused: one that does not read (`unreadable-file`), or not an Editor's.
+  | 'unreadable-file'
+  | 'not-sent'
   // `--relocate` found a file it did not write at the target (E16a).
   | 'occupied';
 
@@ -72,7 +75,8 @@ export type SyncAction =
   // Native files (native-files.md): written from the adapter, the old path removed when it moved (`from`).
   | (Doc & {
       kind: 'native-write';
-      reason: 'new' | 'behind';
+      // `take`: LiveDoc's bytes over a file changed here (`--take livedoc`).
+      reason: 'new' | 'behind' | 'take';
       path: string;
       from: string | null;
       tabId: string;
@@ -87,6 +91,20 @@ export type SyncAction =
       tabId: string;
       extension: string;
       adapter: string;
+    })
+  // A native file changed here, sent back whole (native-files.md "A text document"): from the record's revision when
+  // only the file moved (`ahead`), or over whatever LiveDoc holds (`take`: `--take file`). Its bytes then written at
+  // `path`, the file at `from` removed when it moved.
+  | (Doc & {
+      kind: 'native-send';
+      reason: 'ahead' | 'take';
+      path: string;
+      from: string;
+      tabId: string;
+      extension: string;
+      adapter: string;
+      baseRev: number | null;
+      rev: { from: number; to: number };
     })
   | (Doc & { kind: 'native-none'; path: string; tabId: string; rev: number })
   | (Doc & {
@@ -132,7 +150,8 @@ export type SyncAction =
   | {
       kind: 'report';
       // `deleted`: a recorded native file missing from the work tree.
-      reason: 'unreadable' | 'local-new' | 'deleted';
+      // `take-unused`: a `--take` path no changed native file holds.
+      reason: 'unreadable' | 'local-new' | 'deleted' | 'take-unused';
       documentId: string | null;
       path: string | null;
     };

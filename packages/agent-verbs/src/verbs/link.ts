@@ -154,6 +154,13 @@ export const sync = defineVerb({
     relocate: z.boolean().optional().describe('Move files whose document was renamed or moved'),
     dryRun: z.boolean().optional().describe('Print what a sync would do; write nothing'),
     all: z.boolean().optional().describe('Every link below this directory'),
+    take: z
+      .enum(['file', 'livedoc'])
+      .optional()
+      .describe(
+        'Settle a changed file whole: the file replaces LiveDoc, or LiveDoc replaces the file',
+      ),
+    paths: z.array(z.string()).optional().describe('The changed files --take settles'),
   }),
   output: z.object({ lines: z.array(z.string()), exit: z.number() }),
   text: ({ lines }) => lines,
@@ -161,8 +168,8 @@ export const sync = defineVerb({
   exitCode: ({ exit }) => exit,
   telemetryType: (input) => (input.watch ? SYNC_WATCH_TYPE : 'Sync'),
   cli: {
-    positionals: [],
-    examples: ['livedoc sync', 'livedoc sync --watch'],
+    positionals: ['...paths'],
+    examples: ['livedoc sync --watch', 'livedoc sync --take file docs/Plan.fodt'],
     prints: 'one line per document acted on, then the totals',
   },
 });

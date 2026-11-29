@@ -90,7 +90,7 @@ export function countsOf(results: readonly string[]): ChangesetCounts {
 const respond = (r: TextChangesetResult) => json(r.body, { status: r.status });
 
 /** Sends the update to the room as the caller's; null when stored, else the refusal to answer. */
-async function post(
+export async function postTextUpdate(
   ctx: DocumentRouteContext,
   where: { documentId: string; tabId: string },
   update: Uint8Array,
@@ -140,11 +140,11 @@ async function post(
   return { status: 503, body: { error: 'room_unavailable' } };
 }
 
-type RecordInput = Omit<TextChangesetRecord, 'counts' | 'revertedBy'> & {
+export type RecordInput = Omit<TextChangesetRecord, 'counts' | 'revertedBy'> & {
   results: readonly string[];
 };
 
-async function record(
+export async function recordTextChangeset(
   ctx: DocumentRouteContext,
   r: RecordInput,
   parts: { ops: string; step: Uint8Array; threads: readonly string[] },
@@ -267,9 +267,9 @@ export async function submitTextChangeset(
     textChangesetLog('nothing', fields);
     return answer(null);
   }
-  const refused = await post(ctx, where, applied.update, { edits, adderKey });
+  const refused = await postTextUpdate(ctx, where, applied.update, { edits, adderKey });
   if (refused) return refused;
-  const written = await record(
+  const written = await recordTextChangeset(
     ctx,
     {
       id: mintTextChangesetId(),
@@ -364,10 +364,15 @@ export async function revertTextChangesetRoute(
     authorOf(ctx, owner),
     adderKeyFor(document.id, owner),
   ]);
-  const refused = await post(ctx, { documentId: document.id, tabId: record.tabId }, update, {
-    edits: true,
-    adderKey,
-  });
+  const refused = await postTextUpdate(
+    ctx,
+    { documentId: document.id, tabId: record.tabId },
+    update,
+    {
+      edits: true,
+      adderKey,
+    },
+  );
   if (refused) return respond(refused);
   const written = await recordRevert(ctx, record, author, update);
   textChangesetLog('reverted', { ...where, by: written.id, bytes: update.byteLength });
@@ -385,7 +390,7 @@ function recordRevert(
   update: Uint8Array,
 ): Promise<TextChangesetWritten> {
   const step = UndoSteps.ofUpdate(update);
-  return record(
+  return recordTextChangeset(
     ctx,
     {
       id: mintTextChangesetId(),

@@ -39,6 +39,8 @@ export async function surveyLink(input: {
   stateDir: string;
   coverage?: Coverage;
   scope?: PlanInput['scope'];
+  // `--take file|livedoc <path>`, by path relative to the link's dir.
+  takes?: ReadonlyMap<string, 'file' | 'livedoc'>;
 }): Promise<Survey> {
   const { io, ctx, link, host } = input;
   const { level } = link.mirror;
@@ -122,6 +124,7 @@ export async function surveyLink(input: {
     records: records.records,
     hashes: native.hashes,
     scope,
+    takes: input.takes ?? new Map(),
   });
   const adopted = level === 'files' && scope === null ? await adoptionOf() : [];
   const plan: Plan = {

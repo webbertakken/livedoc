@@ -5,7 +5,11 @@
 // hash").
 
 import { posix } from 'node:path';
-import { openTextDocument, TEXT_DOCUMENT_FILE_BYTES_MAX } from '@livedoc/agent-verbs';
+import {
+  openTextDocument,
+  TEXT_DOCUMENT_FILE_BYTES_MAX,
+  textDocumentRefusalWords,
+} from '@livedoc/agent-verbs';
 import { ApiError } from '@livedoc/api-client';
 import { revOfEtag } from '@livedoc/api-schema';
 import { textDocumentFormatOf } from '@livedoc/document';
@@ -66,6 +70,31 @@ export const TEXT_DOCUMENT_ADAPTER: NativeAdapter = {
     const extension = posix.extname(path).toLowerCase();
     if (extension === ODF_EXTENSION.flat) return isFlatOdf(bytes);
     return (extension === ODF_EXTENSION.package || extension === OOXML_EXTENSION) && isZip(bytes);
+  },
+
+  sendWhole: async (ctx, ref, { bytes, baseRev, summary }) => {
+    try {
+      await ctx.api.json(`${base(ref)}/tabs/${encodeURIComponent(ref.tabId)}/changesets`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          file: Buffer.from(bytes).toString('base64'),
+          ...(baseRev === null ? {} : { baseRev }),
+          summary,
+        }),
+      });
+      return { ok: true };
+    } catch (err) {
+      if (!(err instanceof ApiError) || err.status === 401 || err.status >= 500) throw err;
+      if (err.status === 412) return { ok: false, stale: true };
+      const code = err.code ?? `http_${err.status}`;
+      return {
+        ok: false,
+        stale: false,
+        status: err.status,
+        message: textDocumentRefusalWords(code),
+      };
+    }
   },
 
   adopt: async (ctx, { fileName, name, bytes, placement }) => {

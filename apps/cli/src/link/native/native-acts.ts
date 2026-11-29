@@ -3,6 +3,7 @@
 // and its record removed. A file edited while the pass ran is never written over or removed: it is refused as
 // changed here, its edit kept.
 
+import { posix } from 'node:path';
 import type { VerbContext } from '@livedoc/agent-verbs';
 import { transientOfRead } from '../read-failure';
 import type { MirrorTree } from '../mirror-tree';
@@ -47,7 +48,10 @@ const changedHere = (
 };
 
 // The adapter's bytes, or the read's failure as the document's transient action; a refused credential stops the pass.
-async function readBytes(acting: NativeActing, action: Action<'native-write' | 'native-rebuild'>) {
+async function readBytes(
+  acting: NativeActing,
+  action: Action<'native-write' | 'native-rebuild' | 'native-send'>,
+) {
   const adapter = NATIVE_ADAPTERS.find((a) => a.kind === action.adapter)!;
   try {
     return await adapter.read(
@@ -62,7 +66,7 @@ async function readBytes(acting: NativeActing, action: Action<'native-write' | '
 
 async function recordWritten(
   acting: NativeActing,
-  action: Action<'native-write' | 'native-rebuild'>,
+  action: Action<'native-write' | 'native-rebuild' | 'native-send'>,
   rev: number,
   hash: string,
 ) {
@@ -83,10 +87,7 @@ export async function nativeWriteAct(
   if (!(await unchanged(acting, path))) return changedHere(acting, documentId, path, 'diverged');
   if (from !== null && !(await unchanged(acting, from)))
     return changedHere(acting, documentId, from, 'diverged');
-  // A move that changes only letter case renames the file itself, so a case-insensitive disk sees it.
-  if (from !== null && pathKey(from) === pathKey(path)) await acting.tree.rename(from, path);
-  await acting.tree.writeBytes(path, read.bytes);
-  if (from !== null && pathKey(from) !== pathKey(path)) await acting.tree.remove(from, false);
+  await writeOver(acting, from ?? path, path, read.bytes);
   acting.ctx.log(
     `native-wrote ${documentId} ${action.tabId} rev ${read.rev} ${read.bytes.byteLength}`,
   );
@@ -135,4 +136,65 @@ export async function nativeRemoveAct(
   acting.ctx.log(`native-removed ${documentId} ${reason}`);
   if (reason !== 'lowered') acting.forget(documentId);
   return action;
+}
+
+// Writes the tab's bytes at `path`, the file at `from` renamed (a letter-case move, so a case-insensitive disk sees
+// it) or removed when the path moved.
+async function writeOver(
+  acting: NativeActing,
+  from: string,
+  path: string,
+  bytes: Uint8Array<ArrayBuffer>,
+) {
+  if (from !== path && pathKey(from) === pathKey(path)) await acting.tree.rename(from, path);
+  await acting.tree.writeBytes(path, bytes);
+  if (from !== path && pathKey(from) !== pathKey(path)) await acting.tree.remove(from, false);
+}
+
+export async function nativeSendAct(
+  acting: NativeActing,
+  action: Action<'native-send'>,
+  dir: string,
+): Promise<SyncAction> {
+  const { from, path, documentId, tabId } = action;
+  // The file sent is the one the plan judged; a file at its new path that livedoc did not write is never written over.
+  if (!(await unchanged(acting, from))) return changedHere(acting, documentId, from, 'diverged');
+  if (from !== path && pathKey(from) !== pathKey(path) && !(await unchanged(acting, path)))
+    return changedHere(acting, documentId, path, 'diverged');
+  const bytes = (await acting.tree.readBytes(from))!;
+  const adapter = NATIVE_ADAPTERS.find((a) => a.kind === action.adapter)!;
+  let sent;
+  try {
+    sent = await adapter.sendWhole(
+      acting.ctx,
+      { documentId, tabId },
+      { bytes, baseRev: action.baseRev, summary: `From ${posix.join(dir, from)}` },
+    );
+  } catch (err) {
+    return transientOfRead(acting.ctx, acting.host, action, err);
+  }
+  if (!sent.ok) {
+    if (sent.stale) {
+      acting.ctx.log(`native-send-stale ${documentId}`);
+      return {
+        kind: 'refuse',
+        documentId,
+        path: from,
+        reason: 'diverged',
+        detail: null,
+        native: true,
+      };
+    }
+    acting.ctx.log(`native-send-refused ${documentId} ${sent.status}`);
+    const reason = sent.status === 403 ? 'not-sent' : 'unreadable-file';
+    return { kind: 'refuse', documentId, path: from, reason, detail: sent.message, native: true };
+  }
+  const read = await readBytes(acting, action);
+  if ('kind' in read) return read;
+  // Saved again while the file was sent: that edit is kept, and judged at the next pass.
+  if (!(await unchanged(acting, from))) return changedHere(acting, documentId, from, 'diverged');
+  await writeOver(acting, from, path, read.bytes);
+  acting.ctx.log(`native-sent ${documentId} ${tabId} rev ${action.rev.from}→${read.rev}`);
+  await recordWritten(acting, action, read.rev, await SyncRecord.hashOf(read.bytes));
+  return { ...action, rev: { from: action.rev.from, to: read.rev } };
 }

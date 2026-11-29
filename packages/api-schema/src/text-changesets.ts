@@ -18,6 +18,14 @@ export type TextChangesetRequest = {
   base?: string;
 };
 
+/** A text document file sent back whole (native-files.md "A text document"): its bytes, base64, in place of `ops`. */
+export type TextFileChangesetRequest = {
+  file: string;
+  // The live revision the file was written from: a tab past it answers 412 stale_tab.
+  baseRev?: number;
+  summary?: string;
+};
+
 export type TextChangesetWritten = {
   id: string;
   tabId: string;

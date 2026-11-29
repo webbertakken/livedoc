@@ -40,6 +40,8 @@ export type NativePlanInput = {
   // The hash (`sha256:…`) of each file the survey read, by its path relative to the link's dir; null: no file.
   hashes: ReadonlyMap<string, string | null>;
   scope: PlanInput['scope'];
+  // `--take file|livedoc <path>`: which side a changed file's document takes whole, by path relative to the link's dir.
+  takes: ReadonlyMap<string, 'file' | 'livedoc'>;
 };
 
 export type NativePlan = {
@@ -52,7 +54,8 @@ const revOf = (fact: Extract<RemoteFact, { kind: 'readable' }>, tabId: string): 
   remoteTabsOf(fact.overview).find((t) => t.tab.id === tabId)!.rev!;
 
 export function planNative(input: NativePlanInput): NativePlan {
-  const { level, docs, records, hashes, scope } = input;
+  const { level, docs, records, hashes, scope, takes } = input;
+  const takesUsed = new Set<string>();
   const actions: SyncAction[] = [];
   const states = new Map<string, SyncState | 'transient'>();
   const hashAt = (path: string) => hashes.get(path) ?? null;
@@ -202,14 +205,49 @@ export function planNative(input: NativePlanInput): NativePlan {
     if (hash !== valid.hash) {
       const state = rev === valid.rev ? 'ahead' : 'diverged';
       states.set(documentId, state);
-      actions.push({
-        kind: 'refuse',
-        documentId,
-        path: valid.path,
-        reason: state,
-        detail: null,
-        native: true,
-      });
+      const take = takes.get(valid.path);
+      if (take) takesUsed.add(valid.path);
+      // A move never lands on a file LiveDoc did not write (native-files.md "Names and paths").
+      if (path !== valid.path && pathKey(path) !== pathKey(valid.path) && hashAt(path) !== null) {
+        actions.push({
+          kind: 'refuse',
+          documentId,
+          path: valid.path,
+          reason: 'occupied',
+          detail: path,
+          native: true,
+        });
+        continue;
+      }
+      const from = { from: valid.rev, to: rev };
+      if (take === 'livedoc')
+        actions.push({
+          kind: 'native-write',
+          ...write,
+          reason: 'take',
+          path,
+          from: path === valid.path ? null : valid.path,
+          rev: from,
+        });
+      else if (state === 'ahead' || take === 'file')
+        actions.push({
+          kind: 'native-send',
+          ...write,
+          reason: take === 'file' ? 'take' : 'ahead',
+          path,
+          from: valid.path,
+          baseRev: take === 'file' ? null : valid.rev,
+          rev: from,
+        });
+      else
+        actions.push({
+          kind: 'refuse',
+          documentId,
+          path: valid.path,
+          reason: state,
+          detail: null,
+          native: true,
+        });
       continue;
     }
     const moved = path !== valid.path;
@@ -242,5 +280,9 @@ export function planNative(input: NativePlanInput): NativePlan {
       rev: { from: valid.rev, to: rev },
     });
   }
+  // A take no changed native file held: said, never silently ignored.
+  for (const path of takes.keys())
+    if (!takesUsed.has(path))
+      actions.push({ kind: 'report', reason: 'take-unused', documentId: null, path });
   return { actions, states };
 }
