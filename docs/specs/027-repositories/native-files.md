@@ -276,7 +276,8 @@ LiveDoc moved since the record.
     and each cell's (formatting, width) merge one property at a time. A table whose columns one side changed (a column
     added or removed, cells merged or split) is the file's whole when LiveDoc left the table as the base had it, and
     LiveDoc's otherwise, the file's columns a lost local value noted on the table's first paragraph: "Not applied
-    from <path>: the table's columns". A table the file added is added; one it removed goes when LiveDoc left it as
+    from <path>: the table's columns", reported `? <path>: ¶<n> changed here and in LiveDoc; LiveDoc's table kept, the
+file's noted on it`. A table the file added is added; one it removed goes when LiveDoc left it as
     the base had it, and otherwise stays, noted "Not applied from <path>: removed".
   - **Objects in a line** (a picture, an equation, a field, a bookmark) merge as characters do: one the file added is
     added in its place; one it removed goes, unless LiveDoc changed it, which keeps it and notes "removed"; one it
