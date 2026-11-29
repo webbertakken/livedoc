@@ -4,6 +4,7 @@
 // The set is TOTAL — 'diagram' is a real member, not an absence — so code
 // switches over a complete union and a future third kind can't be quietly
 // forgotten in a branch. "Ordinary tab" is a thing the model can say.
+import type { Tab } from './index';
 import type { Layer } from './layers';
 import { isEventStormingTab } from './event-storming';
 
@@ -90,4 +91,16 @@ export function textDocumentFormatOf(tab: { format?: unknown }): TextDocumentFor
 
 export function isTextDocumentTab(tab: { kind?: string } | undefined): boolean {
   return tabKindOf(tab) === 'text-document';
+}
+
+/**
+ * A new text document's one tab (docs/specs/034-text-documents/text-document.md "The single-tab document"): named as
+ * the document is, born in ODF (fork C5). Its writing is not on the tab: the room holds the live state.
+ */
+export function newTextDocumentTab(
+  tabId: string,
+  name: string,
+  format: TextDocumentFormat = BORN_TEXT_DOCUMENT_FORMAT,
+): Tab {
+  return { id: tabId, name, kind: 'text-document', format, elements: [] };
 }

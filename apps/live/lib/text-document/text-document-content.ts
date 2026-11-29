@@ -4,7 +4,7 @@
 // (starting-and-finding.md "The template gallery's text documents").
 import type { NewDocumentContent } from '@/lib/new-document-content';
 import { debugLog } from '@/lib/debug-log';
-import { newTextDocumentTab } from './text-document-tab';
+import { newTextDocumentTab } from '@livedoc/document';
 
 export function textDocumentContent(tabId: string, name: string): NewDocumentContent {
   return { tabs: null, tab: newTextDocumentTab(tabId, name), itemTypes: null, seedItems: [] };

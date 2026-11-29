@@ -7,7 +7,7 @@ import { NodeSelection, type Command, type Transaction } from 'prosemirror-state
 import { CONTENTS, Contents, type ContentsLook, type Style } from '@livedoc/text-documents';
 import { caretParagraph } from './text-document-breaks';
 import { giveHeadingIdIn, headingIdOf, pendingHeadingId } from './text-document-heading-links';
-import { LINK_COLOUR } from './text-document-links';
+import { LINK_COLOUR } from '@livedoc/text-documents';
 import { headingLevel } from './text-document-outline';
 
 /** Insert > Table of contents' items, each the look it puts in. */

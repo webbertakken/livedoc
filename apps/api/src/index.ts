@@ -5,6 +5,10 @@ import { sweepSheetMigrationRun } from './sheets-migration/sheet-migration-run-s
 import { sweepSummaryRefresh } from './summary-refresh/summary-refresh-sweep';
 import { sweepPagesMigrationDry } from './pages-migration/pages-migration-sweep';
 import {
+  sweepPagesMigrationRestore,
+  sweepPagesMigrationRun,
+} from './pages-migration/pages-migration-run-sweep';
+import {
   fromLegacyRequest,
   isLegacyDocumentsPath,
   toLegacyResponse,
@@ -715,6 +719,18 @@ const worker = {
       ctx.waitUntil(
         sweepPagesMigrationDry(env, Date.now()).catch((err: unknown) =>
           console.error('[migrate-pages] dry sweep failed', err),
+        ),
+      );
+      // docs/specs/034-text-documents/migration.md "The run", "The way back": while PAGES_MIGRATION is `run`, articles
+      // become text documents; while it is `restore`, migrated documents are put back.
+      ctx.waitUntil(
+        sweepPagesMigrationRun(env, Date.now()).catch((err: unknown) =>
+          console.error('[migrate-pages] run sweep failed', err),
+        ),
+      );
+      ctx.waitUntil(
+        sweepPagesMigrationRestore(env, Date.now()).catch((err: unknown) =>
+          console.error('[migrate-pages] restore sweep failed', err),
         ),
       );
       // docs/specs/016-platform/bug-reports.md "Filing": every 15 minutes, stored bug reports are filed again; and
