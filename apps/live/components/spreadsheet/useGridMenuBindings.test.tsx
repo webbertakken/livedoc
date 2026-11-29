@@ -125,7 +125,7 @@ describe('useGridMenuBindings', () => {
     expect(clip.pasteSpecial).toHaveBeenCalledWith('values');
   });
 
-  it('binds Copy and the folds alone for a Viewer, read from the layout they see (D163)', () => {
+  it('binds Copy, the folds and the reading commands alone for a Viewer, as they see the layout (D163)', () => {
     const b = bound(layout(), { canEdit: false, canShape: false });
     expect(Object.keys(b).sort()).toEqual([
       'collapse-all-column-groups',
@@ -133,6 +133,9 @@ describe('useGridMenuBindings', () => {
       'copy',
       'expand-all-column-groups',
       'expand-all-row-groups',
+      // The Accessibility menu's Read Row and Read Column: anyone's (settings.md, D576).
+      'read-column',
+      'read-row',
     ]);
     expect(b['expand-all-row-groups']!.disabled).toBe(true);
   });
