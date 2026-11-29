@@ -215,6 +215,24 @@ export default defineConfig({
           },
         ]
       : []),
+    // Opt-in (E2E_ENGINES=1, after `playwright install firefox webkit`): a text document in Firefox, Safari, a phone and
+    // a tablet (docs/specs/034-text-documents/text-document.md "Browsers and devices"): its journey, its accessibility
+    // audit and its offline specs. Run on the reference workstation before each quality gate, never on CI.
+    ...(process.env.E2E_ENGINES === '1'
+      ? (
+          [
+            ['office-firefox', devices['Desktop Firefox']],
+            ['office-webkit', devices['Desktop Safari']],
+            ['office-phone', devices['iPhone 14']],
+            ['office-tablet', devices['iPad (gen 7)']],
+          ] as const
+        ).map(([name, device]) => ({
+          name,
+          use: { ...device, colorScheme: 'dark' as const },
+          testMatch:
+            /\/e2e\/office\/(text-document-engines|text-document-accessibility-audit|text-document-offline)\.spec\.ts/,
+        }))
+      : []),
     // Opt-in (E2E_WEBKIT=1, after `playwright install webkit`): the image import
     // pipeline's Safari path (docs/specs/020-import-export/import-image-pipeline.md) and the quick
     // style panel's swatch rows, which fit or wrap by the engine's layout

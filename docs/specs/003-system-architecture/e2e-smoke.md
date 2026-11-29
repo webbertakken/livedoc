@@ -57,6 +57,9 @@ Cost controls, all in `e2e.yml` and `playwright.config.ts`:
   only when `E2E_WEBKIT=1` is set (after `playwright install webkit`) and runs just
   `import-images.spec.ts`, the image import pipeline's Safari path
   ([Import image pipeline](../020-import-export/import-image-pipeline.md)); CI never sets it.
+  `E2E_ENGINES=1` adds `office-firefox`, `office-webkit`, `office-phone` and `office-tablet`, a text document's journey,
+  audit and offline specs ([Browsers and devices](../034-text-documents/text-document.md#browsers-and-devices)), run
+  on the reference workstation before each quality gate; CI never sets it either.
 - **Playwright's container image** (`mcr.microsoft.com/playwright:v<version>-noble`) runs the job:
   Chromium and its system libraries come with it, so no run downloads a browser or apt-installs its
   dependencies. The tag is the locked `@playwright/test` version; the workflow's first check fails,

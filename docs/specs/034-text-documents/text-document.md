@@ -141,6 +141,18 @@ panel with their headings; they nest three levels deep (assumed, from the produc
 - **Its body**: blocks as any body. Each document tab's writing starts in the text document's first section, on a page
   of its own; its section breaks are its own, and its pages number from 1 `(default)`.
 
+## Browsers and devices
+
+- A text document works in the current Chromium (Chrome, Edge), Firefox and Safari (WebKit), on a desktop, a phone
+  (390 by 844, touch) and a tablet (820 by 1180, touch) `(default)`: opened, written in, formatted, made into a list and
+  a table, undone and redone, downloaded and opened again from the file, and offline and back with nothing lost.
+- Proven by one journey through those, `text-document-engines.spec.ts`, with the accessibility audit and the offline
+  specs, in Playwright projects of their own: `office-firefox`, `office-webkit`, `office-phone` (WebKit, an iPhone) and
+  `office-tablet` (WebKit, an iPad). They run on the reference workstation before each quality gate (`E2E_ENGINES=1`),
+  never on a CI runner, to spare its minutes `(default)`; Chromium runs them on every push as part of `office`.
+- Where an engine differs, the spec of what differs says so; a difference found here is a bug in the kind, fixed in
+  every engine, never a test written around it.
+
 ## Limits
 
 | Constant                     | Value     | Why                                                                                    |

@@ -1,10 +1,10 @@
 'use client';
 
 // A menu's size grid (docs/specs/004-interface-design/office-shell.md "Menus as data"): Insert > Table's cells, one
-// menu item. Hovering a cell sizes it and a press inserts that size; with the keyboard it starts at 1 x 1, the arrows
+// menu item. Hovering a cell sizes it and a press on a cell inserts its size; with the keyboard it starts at 1 x 1, the arrows
 // size it, Enter or Space inserts, and an arrow that cannot change the size is the menu's own. The cells are drawn for
 // the eye only: the item's name says the size.
-import { useState, type KeyboardEvent } from 'react';
+import { useState, type KeyboardEvent, type MouseEvent } from 'react';
 import type { OfficeAction, OfficeItem } from '@/lib/office/office-catalogue';
 import {
   gridSizeLabel,
@@ -31,10 +31,15 @@ export function OfficeSizeGrid({
   const [size, setSize] = useState<GridSize>({ columns: 1, rows: 1 });
   const inert = item.status === 'comingSoon' || !action?.runSized || action.disabled === true;
   const shown = shownGrid(size, most);
-  const insert = () => {
+  // A press on a cell inserts that cell's size, though no pointer passed over it first (a tap); Enter and Space, the
+  // size the arrows reached.
+  const insert = (e: MouseEvent<HTMLButtonElement>) => {
     if (inert) return;
+    const cell =
+      e.target instanceof Element ? e.target.closest<HTMLElement>('[data-size-cell]') : null;
+    const [columns, rows] = (cell?.dataset.sizeCell ?? '').split('x').map(Number);
     onDone();
-    action.runSized?.(size);
+    action.runSized?.(columns && rows ? { columns, rows } : size);
   };
   // Ahead of the menu's own keys: an arrow that changes the size is the grid's.
   const onKeyDownCapture = (e: KeyboardEvent<HTMLButtonElement>) => {
