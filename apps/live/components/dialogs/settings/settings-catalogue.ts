@@ -560,6 +560,7 @@ type TourSeenKey =
   | 'workshopTourSeen'
   | 'drawTourSeen'
   | 'formTourSeen'
+  | 'spreadsheetTourSeen'
   | 'avatarTourSeen'
   | 'pagesTourSeen'
   | 'elementToursSeen';
@@ -1323,6 +1324,14 @@ export const SETTINGS_CATEGORIES: SettingsCategorySpec[] = [
         keywords: 'tour walkthrough onboarding tutorial form survey questions responses replay',
         description: 'On a Form tab.',
         helpArticle: 'planForms',
+      }),
+      tourSwitch('spreadsheetTourSeen', {
+        label: 'Spreadsheets Tour',
+        event: { category: 'UI', on: 'SpreadsheetTourSeenOff', off: 'SpreadsheetTourSeenOn' },
+        keywords:
+          'tour walkthrough onboarding tutorial spreadsheet sheets cells formulas menus toolbar replay',
+        description: 'In a spreadsheet.',
+        helpArticle: 'planSheets',
       }),
       tourSwitch('avatarTourSeen', {
         label: 'Avatar Tour',

@@ -14,6 +14,7 @@ type ActiveTour =
   | 'pages'
   | 'avatar'
   | 'form'
+  | 'spreadsheet'
   | 'element'
   // Any Show Me running (ShowMeStage): an offer never comes up beside one.
   | 'show-me';

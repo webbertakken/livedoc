@@ -1,6 +1,7 @@
 'use client';
 
 import dynamic from 'next/dynamic';
+import { surfaceOf } from '@livedoc/document';
 import { useEditorContext } from '@/app/document/[id]/EditorContext';
 import { PendingFormStart } from '@/components/forms/PendingFormStart';
 import { TourHost } from './TourHost';
@@ -21,6 +22,11 @@ const WorkshopTourHost = dynamic(
 const FormTourHost = dynamic(() => import('./FormTourHost').then((m) => m.FormTourHost), {
   ssr: false,
 });
+// The Spreadsheet tour (docs/specs/029-sheets/spreadsheet-tour.md): loads the first time a spreadsheet's sheet opens.
+const SpreadsheetTourHost = dynamic(
+  () => import('./SpreadsheetTourHost').then((m) => m.SpreadsheetTourHost),
+  { ssr: false },
+);
 // The Draw tour (docs/specs/023-draw-mode/draw-tour.md): loads the first time the person enters Draw.
 const DrawTourHost = dynamic(() => import('./DrawTourHost').then((m) => m.DrawTourHost), {
   ssr: false,
@@ -42,11 +48,14 @@ const PagesTourHost = dynamic(() => import('./PagesTourHost').then((m) => m.Page
 // The editor's tours (docs/specs/007-editor/editor-tour.md), each mounted the first time its mode or kind is
 // worked in and kept mounted after (each offers itself on the Start Tour button only while it could run), so leaving mid-tour still runs its clean-up.
 export function EditorTours() {
-  const { editorMode, activeTab, canvasTool } = useEditorContext();
+  const { editorMode, activeTab, canvasTool, documentWorkbook } = useEditorContext();
   const mountPlanTour = useEverTrue(editorMode.mode === 'plan');
   const mountWorkshopTour = useEverTrue(editorMode.workshop);
   const mountDrawTour = useEverTrue(editorMode.mode === 'draw');
   const mountFormTour = useEverTrue(activeTab.kind === 'form');
+  const mountSpreadsheetTour = useEverTrue(
+    surfaceOf(activeTab, documentWorkbook !== null) === 'spreadsheet',
+  );
   const mountAvatarTour = useEverTrue(canvasTool === 'avatar');
   const mountPagesTour = useEverTrue(editorMode.mode === 'pages');
   return (
@@ -59,6 +68,8 @@ export function EditorTours() {
       {mountDrawTour ? <DrawTourHost /> : null}
       {/* The Forms tour (docs/specs/030-forms/forms.md "The Forms tour"): on the Start Tour button on a Form tab. */}
       {mountFormTour ? <FormTourHost /> : null}
+      {/* The Spreadsheet tour (docs/specs/029-sheets/spreadsheet-tour.md): on the title row's Start Tour button. */}
+      {mountSpreadsheetTour ? <SpreadsheetTourHost /> : null}
       {/* A form template's form, started once its tab opens (lib/pending-form-start.ts). */}
       <PendingFormStart />
       {/* The Avatar tour (docs/specs/008-canvas/avatar-tour.md): on the Start Tour button while walking as an avatar. */}

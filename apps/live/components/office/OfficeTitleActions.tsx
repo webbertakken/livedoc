@@ -7,6 +7,7 @@
 import type { ReactNode } from 'react';
 import { HoverCard } from '@livedoc/ui';
 import { AuthControls } from '@/components/chrome/AuthControls';
+import { TourOfferButton } from '@/components/tour/TourOfferButton';
 import type { OfficeChrome, OfficePerson } from './office-chrome';
 import type { OfficeActions } from '@/lib/office/office-catalogue';
 import {
@@ -60,6 +61,7 @@ export function OfficeTitleActions({
   onFollow,
   mode = null,
   comments = null,
+  tourOffer = false,
 }: {
   chrome: OfficeChrome;
   onFollow: (person: OfficePerson) => void;
@@ -67,9 +69,12 @@ export function OfficeTitleActions({
   mode?: OfficeModeChoice | null;
   // Comment history: opens and closes the comments panel, first in the row (editing-surface.md "The title row").
   comments?: OfficeActions[string] | null;
+  // The Start Tour button, first, for a kind with a tour of its own (docs/specs/029-sheets/spreadsheet-tour.md, D516).
+  tourOffer?: boolean;
 }) {
   return (
     <div className="flex shrink-0 items-center gap-2 phone:gap-1">
+      {tourOffer ? <TourOfferButton labelled={false} /> : null}
       {comments ? (
         <OfficeIconButton
           label="Open comment history"

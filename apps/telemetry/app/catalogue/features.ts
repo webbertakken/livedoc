@@ -1784,6 +1784,13 @@ export const FORM_TOUR_OFFERED = opened(
   (t) => t === 'FormTourOffer',
 );
 
+// The Spreadsheet tour's offer (docs/specs/029-sheets/spreadsheet-tour.md); charted in its funnel on the Visitors tab.
+export const SPREADSHEET_TOUR_OFFERED = opened(
+  'Spreadsheets Tour Offered',
+  "The Spreadsheet tour offered: the Start Tour button in a spreadsheet's title row showing it, once per page load.",
+  (t) => t === 'SpreadsheetTourOffer',
+);
+
 // The Avatar tour's offer (docs/specs/008-canvas/avatar-tour.md); charted in its funnel on the Visitors tab.
 export const AVATAR_TOUR_OFFERED = opened(
   'Avatar Tour Offered',

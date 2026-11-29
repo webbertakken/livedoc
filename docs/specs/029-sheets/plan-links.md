@@ -182,7 +182,8 @@ through a **Spreadsheet slot** (above), one rule for all five (Director, 2026-11
 - **Telemetry**: the existing pairs, no new values: `Spreadsheet · Created · Blank`, `Template` or `Import` (with
   `Spreadsheet · Imported · Csv` or `Tsv` for a file), and `Plan · Created · DashboardTab` for a tab made a
   Dashboard, or `Plan · Changed · DashboardContent` for a slot filled.
-- **The Plan tour's Spreadsheets track** moves to a spreadsheet tour of its own, run in a spreadsheet.
+- **The Plan tour's Spreadsheets track** moves to a [spreadsheet tour](spreadsheet-tour.md) of its own, run in a
+  spreadsheet; the track stays for stored Plan Sheet tabs until they are migrated (D518).
 - A guard keeps it so: a test fails when editor code makes a Sheet element or a Sheet tab again (D515).
 
 ## Who may do what

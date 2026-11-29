@@ -127,7 +127,8 @@ Six steps, on the tour's own example card (below).
 
 ### Spreadsheets
 
-Five steps.
+Five steps. Only a Plan Sheet has this track: a spreadsheet has a tour of its own, the
+[Spreadsheet tour](../029-sheets/spreadsheet-tour.md), and the track is retired with the Plan Sheet (D518).
 
 1. **Your Sheet**: a centred card, no ring; it brings the Sheet on screen. A sheet is a spreadsheet in the
    document: cells, formulas and charts.

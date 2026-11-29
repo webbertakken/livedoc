@@ -21,6 +21,7 @@ import { requestTourRelaunch } from '@/lib/diagram-tour';
 import { PLAN_TOUR_TRACKS, planTrackSeen, requestPlanTourRelaunch } from '@/lib/plan-tour';
 import { requestWorkshopTourRelaunch } from '@/lib/workshop-tour';
 import { requestFormTourRelaunch } from '@/lib/form-tour';
+import { requestSpreadsheetTourRelaunch } from '@/lib/spreadsheet-tour';
 import { requestDrawTourRelaunch } from '@/lib/draw-tour';
 import { requestAvatarTourRelaunch } from '@/lib/avatar-tour';
 import { PAGES_TOUR_KINDS, pagesKindSeen, requestPagesTourRelaunch } from '@/lib/pages-tour';
@@ -202,6 +203,9 @@ export function SettingsDialog({
   // Tours › "Forms Tour" (docs/specs/030-forms/forms.md "The Forms tour"): as the Plan tour's.
   const formTourSeen = settings.formTourSeen === true;
   const formTourSeenAtOpen = useRef(formTourSeen);
+  // Tours › "Spreadsheets Tour" (docs/specs/029-sheets/spreadsheet-tour.md): as the Forms tour's.
+  const spreadsheetTourSeen = settings.spreadsheetTourSeen === true;
+  const spreadsheetTourSeenAtOpen = useRef(spreadsheetTourSeen);
   // Tours › "Avatar Tour" (docs/specs/008-canvas/avatar-tour.md): as the Plan tour's.
   const avatarTourSeen = settings.avatarTourSeen === true;
   const avatarTourSeenAtOpen = useRef(avatarTourSeen);
@@ -215,6 +219,7 @@ export function SettingsDialog({
     if (!workshopTourSeen && workshopTourSeenAtOpen.current) requestWorkshopTourRelaunch();
     if (!drawTourSeen && drawTourSeenAtOpen.current) requestDrawTourRelaunch();
     if (!formTourSeen && formTourSeenAtOpen.current) requestFormTourRelaunch();
+    if (!spreadsheetTourSeen && spreadsheetTourSeenAtOpen.current) requestSpreadsheetTourRelaunch();
     if (!avatarTourSeen && avatarTourSeenAtOpen.current) requestAvatarTourRelaunch();
     if (pagesOwed.some((k) => !pagesOwedAtOpen.current.includes(k))) requestPagesTourRelaunch();
     onClose();

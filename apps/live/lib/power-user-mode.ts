@@ -12,6 +12,7 @@ export const POWER_USER_PRESET = {
   workshopTourSeen: { workshopTourSeen: true },
   drawTourSeen: { drawTourSeen: true },
   formTourSeen: { formTourSeen: true },
+  spreadsheetTourSeen: { spreadsheetTourSeen: true },
   avatarTourSeen: { avatarTourSeen: true },
   pagesTourSeen: { pagesTourSeen: true },
   elementToursSeen: { elementToursSeen: true },

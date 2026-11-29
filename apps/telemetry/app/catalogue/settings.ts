@@ -407,6 +407,13 @@ export const TOURS_SETTINGS = settingsStack(
     ),
     toggle(
       'UI',
+      'SpreadsheetTourSeenOff',
+      'SpreadsheetTourSeenOn',
+      'Spreadsheets Tour',
+      'The Spreadsheet tour switched back on or off.',
+    ),
+    toggle(
+      'UI',
       'AvatarTourSeenOff',
       'AvatarTourSeenOn',
       'Avatar Tour',

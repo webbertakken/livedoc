@@ -1847,6 +1847,10 @@ export const EXACT: Readonly<Record<string, string>> = {
     "Someone reached the end of the Forms tour, or a step's target never appeared and the tour finished early.",
   'UI|Ended|FormTourSkipped':
     'Someone closed the Forms tour before its end, or left the form for a tab other than where its responses go.',
+  'UI|Ended|SpreadsheetTourCompleted':
+    "Someone reached the end of the Spreadsheet tour, or a step's target never appeared and the tour finished early.",
+  'UI|Ended|SpreadsheetTourSkipped':
+    'Someone closed the Spreadsheet tour before its end, lost the right to edit, or left the spreadsheet.',
   'UI|Ended|WorkshopTourCompleted':
     "Someone reached the end of the Workshop tour, or a step's target never appeared and the tour finished early.",
   'UI|Ended|WorkshopTourSkipped': 'Someone closed the Workshop tour before its end.',
@@ -2000,6 +2004,8 @@ export const EXACT: Readonly<Record<string, string>> = {
     'The Draw tour was offered: as its own card the first time someone worked in Draw mode, or replayed from Settings\' Tours › "Draw Tour". Since 28 October 2026 this counts the Start Tour button in the bottom bar showing it, once per page load: tours no longer offer themselves.',
   'UI|Opened|FormTourOffer':
     'The Forms tour was offered: as its own card the first time an Editor opened a Form tab, or replayed from Show Me Around in the form cog or Settings\' Tours › "Forms Tour". Since 28 October 2026 this counts the Start Tour button in the bottom bar showing it, once per page load: tours no longer offer themselves.',
+  'UI|Opened|SpreadsheetTourOffer':
+    "The Start Tour button in a spreadsheet's title row showed the Spreadsheet tour, once per page load.",
   'UI|Opened|WorkshopTourOffer':
     'The Workshop tour was offered: as its own card the first time someone worked in Workshop mode, or replayed from Settings\' Tours › "Workshop Tour". Until October 2026 it was also offered on the welcome tour\'s closing card ("Show me Workshop"). Since 28 October 2026 this counts the Start Tour button in the bottom bar showing it, once per page load: tours no longer offer themselves.',
   'UI|Opened|PlanTourOffer':
@@ -2128,6 +2134,8 @@ export const EXACT: Readonly<Record<string, string>> = {
     "Someone pressed Yes on the Draw tour's first card, beginning its walkthrough of the dock.",
   'UI|Started|FormTour':
     "Someone pressed Yes on the Forms tour's first card, beginning its walkthrough of the form builder.",
+  'UI|Started|SpreadsheetTour':
+    'Someone pressed Start Spreadsheets Tour, or turned its Settings row back on, beginning its walk round a spreadsheet.',
   'UI|Started|WorkshopTour':
     "Someone pressed Show me around on the Workshop tour's first card, beginning its walkthrough of the session kit.",
   'UI|Started|PlanTour':
@@ -2409,6 +2417,10 @@ export const EXACT: Readonly<Record<string, string>> = {
     'Someone switched on Tours › "Forms Tour" in Settings, marking the Forms tour as not yet seen.',
   'UI|Toggled|FormTourSeenOn':
     'Someone switched off Tours › "Forms Tour" in Settings, marking the Forms tour as seen.',
+  'UI|Toggled|SpreadsheetTourSeenOff':
+    'Someone switched on Tours › "Spreadsheets Tour" in Settings, marking the Spreadsheet tour as not yet seen.',
+  'UI|Toggled|SpreadsheetTourSeenOn':
+    'Someone switched off Tours › "Spreadsheets Tour" in Settings, marking the Spreadsheet tour as seen.',
   'UI|Toggled|WorkshopTourSeenOff':
     'Someone switched on Tours › "Workshop Tour" in Settings, marking the Workshop tour as not yet seen.',
   'UI|Toggled|WorkshopTourSeenOn':
@@ -2807,6 +2819,20 @@ export const EXACT: Readonly<Record<string, string>> = {
     'The Forms tour reached its "Share Form" step, ringing Share Form in the header.',
   'UI|View|FormTourStepStatus':
     'The Forms tour reached its "Responses and Preview" step, ringing the form status bar.',
+  'UI|View|SpreadsheetTourStepSpreadsheet':
+    'The Spreadsheet tour reached its "Your Spreadsheet" card.',
+  'UI|View|SpreadsheetTourStepCells':
+    'The Spreadsheet tour reached its "Type Into Cells" step, ringing cell A1.',
+  'UI|View|SpreadsheetTourStepFormulaBar':
+    'The Spreadsheet tour reached its "Formulas and the Name Box" step, ringing the formula bar.',
+  'UI|View|SpreadsheetTourStepMenus':
+    'The Spreadsheet tour reached its "Every Command" step, ringing the menu bar.',
+  'UI|View|SpreadsheetTourStepToolbar':
+    'The Spreadsheet tour reached its "The Toolbar" step, ringing the toolbar.',
+  'UI|View|SpreadsheetTourStepAddSheet':
+    'The Spreadsheet tour reached its "More Sheets" step, ringing the sheet bar\'s Add Sheet.',
+  'UI|View|SpreadsheetTourStepOutro':
+    'The Spreadsheet tour reached its closing "That Is Your Spreadsheet" card.',
   'UI|View|WorkshopTourStepSessionStrip':
     'The Workshop tour reached its "Run the Room" step, on the Session strip.',
   'UI|View|WorkshopTourStepShare':

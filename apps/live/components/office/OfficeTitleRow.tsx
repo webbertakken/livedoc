@@ -89,6 +89,7 @@ export function OfficeTitleRow({
   contextMenu = null,
   bare = null,
   commentHistoryItem,
+  tourOffer = false,
   proposals = null,
 }: {
   name: string;
@@ -134,6 +135,9 @@ export function OfficeTitleRow({
   // The item that opens and closes the comments panel (review-surfaces.md): Comment history runs it, pressed while it
   // is checked; not drawn while nothing binds it.
   commentHistoryItem?: string;
+  // The kind has a tour of its own: the Start Tour button leads its actions while a tour is on offer (office-shell.md
+  // "Title row").
+  tourOffer?: boolean;
   // The title row drawn bare (office-shell.md "Title row"): the name line and one button to leave; keys still heard.
   bare?: OfficeBareTitleRow | null;
   // A mode drawn above the session's level (office-shell.md "Modes"): what runs above it; null when drawn at it.
@@ -397,6 +401,7 @@ export function OfficeTitleRow({
               onFollow={follow}
               mode={mode}
               comments={commentHistoryItem ? (allActions[commentHistoryItem] ?? null) : null}
+              tourOffer={tourOffer}
             />
           </div>
         ) : mode ? (
