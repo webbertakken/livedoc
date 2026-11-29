@@ -4,6 +4,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { WorkbookLinkResponse } from '@livedoc/api-schema';
 import { WorkbookRecord } from '@livedoc/sheets';
+import { spreadsheetSnapshotSvg } from '../spreadsheet-image';
 import { workbookKit, type WorkbookKit } from './workbook-test-kit';
 
 let kit: WorkbookKit;
@@ -72,6 +73,15 @@ const csv = async (extra: { owner?: string; code?: string } = {}) =>
   ).text();
 
 describe('the card functions outside the editor', () => {
+  // docs/specs/006-document/document-snapshots.md "Spreadsheets": one picture for every reader, so no one's cards.
+  it('read #REF! in the shared snapshot, where the asker’s own picture counts them', async () => {
+    await nameCards('plan1');
+    const own = await kit.call({ method: 'GET', path: '/book1/tabs/book1t/render.svg' });
+    const refs = (svg: string | null) => (svg ?? '').split('#REF!').length - 1;
+    expect(refs(await own.text())).toBe(0);
+    expect(refs(await spreadsheetSnapshotSvg(kit.sql.env, 'book1', 'book1t'))).toBe(2);
+  });
+
   it('read #REF! with no cards’ document named', async () => {
     expect(await csv()).toBe('#REF!,#REF!\r\n');
   });

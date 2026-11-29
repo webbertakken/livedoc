@@ -3,6 +3,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { SheetWrite } from '@livedoc/sheets';
 import { workbookKit, type WorkbookKit } from './routes/workbook-test-kit';
+import { spreadsheetSnapshotSvg } from './spreadsheet-image';
 
 let kit: WorkbookKit;
 const R = (i: number) => kit.layout.rows[i]!;
@@ -119,5 +120,41 @@ describe('a spreadsheet tab’s render', () => {
     expect((await render('book1', '?range=nope')).status).toBe(400);
     expect((await render('plan1', '?range=A1')).status).toBe(400);
     expect((await render('plan1')).status).toBe(200);
+  });
+});
+
+// docs/specs/006-document/document-snapshots.md "Spreadsheets": the Explorer snapshot is the first sheet drawn, so a
+// spreadsheet made from a file (dropped on the Explorer, File › Open into a folder) has its preview before anyone opens
+// it (card 66).
+describe('a spreadsheet’s snapshot', () => {
+  // An R2 bucket in memory: what the snapshot writes, it streams back.
+  const bucket = () => {
+    const objects = new Map<string, string>();
+    return {
+      objects,
+      get: async (key: string) => {
+        const text = objects.get(key);
+        return text === undefined ? null : { text: async () => text, customMetadata: {} };
+      },
+      put: async (key: string, value: string) => {
+        objects.set(key, value);
+      },
+    };
+  };
+
+  it('draws its first sheet, never opened, as the Explorer’s thumbnail', async () => {
+    const images = bucket();
+    (kit.sql.env as unknown as { IMAGES: unknown }).IMAGES = images;
+    const res = await kit.call({ method: 'GET', path: '/book1/thumbnail' });
+    expect(res.status).toBe(200);
+    const svg = await res.text();
+    expect(svg).toContain('Cost');
+    expect(svg).toContain('Value');
+    expect([...images.objects.keys()]).toEqual(['thumb/book1']);
+  });
+
+  it('draws nothing for a document with no workbook, which is drawn from its elements', async () => {
+    expect(await spreadsheetSnapshotSvg(kit.sql.env, 'plan1', 'plan1t')).toBeNull();
+    expect(await spreadsheetSnapshotSvg(kit.sql.env, 'book1', 'book1t')).toContain('Cost');
   });
 });
