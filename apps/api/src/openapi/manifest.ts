@@ -1398,6 +1398,18 @@ export const ROUTE_MANIFEST: RouteSpec[] = [
     statuses: [200, 400, 401, 403, 404, 409, 410],
   },
   {
+    method: 'POST',
+    path: '/documents/{id}/workbook/versions/{versionId}',
+    segment: 'documents',
+    tag: 'Spreadsheets',
+    summary:
+      'Restores one version as one write by the caller: a version of now is taken first (what Undo restores), every cell, layout, order and title changed since is put back, sheets deleted since come back in their places and sheets added since are removed (kept for Undo), the workbook settings and named functions likewise; then a version of the result, restored from it. Answers that version and the one taken before. 404 version_not_found or workbook_not_found; 409 restore_protected while a protection the caller is not admitted by holds, version_gone when every sheet of the version was deleted for good. Edit access: Editors only, never on a tab-scoped link.',
+    auth: 'guest-or-session',
+    tokenUsable: true,
+    responseSchema: 'SheetVersionRestoreDto',
+    statuses: [200, 401, 403, 404, 409, 410],
+  },
+  {
     method: 'GET',
     path: '/documents/{id}/sheets/{sheetId}/history',
     segment: 'documents',

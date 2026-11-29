@@ -1,6 +1,7 @@
 // A tab removed from its document, with everything that goes with it: the links scoped to it (their holders leave as
-// on a revoke), its comments' words in the document's feed, and its form link, a form it fed pausing. The tab DELETE's
-// and a spreadsheet's sheet delete's (docs/specs/029-sheets/sheet-store.md "Changing the workbook").
+// on a revoke), its comments' words in the document's feed, and its form link, a form it fed pausing. The tab DELETE's,
+// a spreadsheet's sheet delete's (docs/specs/029-sheets/sheet-store.md "Changing the workbook") and a restore's, whose
+// batch removes the tab row itself (workbook-version-restore.ts).
 import { broadcastShareOp } from '../room-client';
 import { deleteFormLinksForTab, deleteShareLinksForTab, deleteTabRow } from '../db';
 import { pauseFormsFeeding } from '../forms/form-tab';
@@ -17,6 +18,19 @@ export async function removeDocumentTab(
   // request finds a live link to a tab that has gone; their holders leave the editor as on a revoke.
   const revoked = await deleteShareLinksForTab(env, documentId, tabId);
   const removed = await deleteTabRow(env, documentId, tabId);
+  await settleRemovedTab(ctx, documentId, tabId, removed, revoked);
+}
+
+/** What follows a tab row's removal: its comments' words leave the feed, its revoked links' holders are told, and its
+ *  form link goes. `removed` is the tab's data as the removal answered it; `revoked` the links already deleted. */
+export async function settleRemovedTab(
+  ctx: DocumentRouteContext,
+  documentId: string,
+  tabId: string,
+  removed: string | null,
+  revoked: readonly string[],
+): Promise<void> {
+  const { env } = ctx;
   // Its comments' words leave this document's feed with it (docs/specs/013-workspace/timeline.md §4.3).
   if (removed) ctx.waitUntil?.(retractTabComments(env, documentId, removed));
   for (const code of revoked) {

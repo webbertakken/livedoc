@@ -3,12 +3,12 @@
 //   POST /api/documents/<id>/workbook/versions                 names the current version ({ name })
 //   GET  /api/documents/<id>/workbook/versions/<versionId>     the version, as a delta over the workbook now
 //   PUT  /api/documents/<id>/workbook/versions/<versionId>     names, renames or unnames it ({ name })
+//   POST /api/documents/<id>/workbook/versions/<versionId>     restores it (workbook-version-restore.ts)
 //   GET  /api/documents/<id>/sheets/<sheetId>/history?r=<rowId>&c=<colId>   a cell's edit history
 // Editors only, never on a tab-scoped link (review.md "Who may do what"); a document that is no spreadsheet is
 // workbook_not_found.
 import {
   parseVersionName,
-  type SheetVersionDto,
   type SheetVersionError,
   type SheetVersionListDto,
   type SheetVersionReadDto,
@@ -26,8 +26,9 @@ import {
   nameCurrentVersion,
   nameVersion,
   readVersionRecord,
-  type SheetVersionRecord,
 } from '../sheet-history/versions';
+import { versionDto } from './workbook-version-dto';
+import { restoreVersion } from './workbook-version-restore';
 import { readBody, type DocumentRouteContext } from './context';
 import { writer } from './item-route-kit';
 import { sheetCaller, workbookRefused } from './sheet-route-kit';
@@ -36,16 +37,6 @@ const refused = (error: SheetVersionError, status: number) => {
   console.info('[sheet-history] refused', { error });
   return json({ error }, { status });
 };
-
-export const versionDto = (v: SheetVersionRecord): SheetVersionDto => ({
-  id: v.id,
-  kind: v.kind,
-  name: v.name,
-  takenAt: v.takenAt,
-  takenBy: v.takenBy,
-  restoredFrom: v.restoredFrom,
-  editors: [...v.editors],
-});
 
 // An Editor of a spreadsheet, on no tab-scoped link: the caller, or the refusal.
 async function historyEditor(ctx: DocumentRouteContext, documentId: string) {
@@ -171,13 +162,14 @@ export async function handleWorkbookVersionRoutes(
   if (
     versionId === undefined
       ? method !== 'GET' && method !== 'POST'
-      : method !== 'GET' && method !== 'PUT'
+      : method !== 'GET' && method !== 'PUT' && method !== 'POST'
   )
     return methodNotAllowed();
   const caller = await historyEditor(ctx, documentId);
   if (caller instanceof Response) return caller;
   if (versionId === undefined)
     return method === 'GET' ? list(ctx, documentId) : nameCurrent(ctx, documentId, caller.owner);
+  if (method === 'POST') return restoreVersion(ctx, caller, versionId);
   return method === 'GET' ? read(ctx, documentId, versionId) : name(ctx, documentId, versionId);
 }
 

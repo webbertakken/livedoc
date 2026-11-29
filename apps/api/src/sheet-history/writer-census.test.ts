@@ -9,12 +9,13 @@ import { describe, expect, it } from 'vitest';
 
 const API_SRC = fileURLToPath(new URL('../', import.meta.url).href);
 const WRITES =
-  /\b(?:cellWriteStatements|headWriteStatement|insertSheetStatements|copySheetStatements|axisWriteStatements|saveWorkbookSettings|saveWorkbookFunctions)\(/;
+  /\b(?:cellWriteStatements|headWriteStatement|insertSheetStatements|copySheetStatements|axisWriteStatements|saveWorkbookSettings|saveWorkbookFunctions|versionRestoreStatements)\(/;
 
 const STAMPED = [
   'routes/sheet-write-route.ts',
   'routes/sheet-routes.ts',
   'routes/workbook-sheet-routes.ts',
+  'routes/workbook-version-restore.ts',
   'sheet-changesets/store.ts',
   'db/workbook.ts',
 ];

@@ -18052,6 +18052,23 @@ export const COMPONENT_SCHEMAS: ComponentSchemas = {
     ],
     "type": "object"
   },
+  "SheetVersionRestoreDto": {
+    "additionalProperties": false,
+    "description": "A restore: the version of the result, and the one taken just before it (what Undo restores, D550).",
+    "properties": {
+      "before": {
+        "$ref": "#/components/schemas/SheetVersionDto"
+      },
+      "version": {
+        "$ref": "#/components/schemas/SheetVersionDto"
+      }
+    },
+    "required": [
+      "version",
+      "before"
+    ],
+    "type": "object"
+  },
   "SheetVersionSheetDto": {
     "additionalProperties": false,
     "description": "One sheet of a version, where it differs from the sheet now.",

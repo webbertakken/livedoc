@@ -337,14 +337,17 @@ visitor's copy) and a branch start with none, as a text document's do; a spreads
 
 ### Restoring a version
 
-- One write by the restorer, in one transaction, under every sheet's rev: the room takes an automatic version of now,
+- One write by the restorer, in one transaction: the room takes an automatic version of now,
   then puts back each cell, layout, order and title changed since the chosen version's mark, the sheets of its shape
   that were deleted since (still stored) in their places, removes the sheets added since (kept for Undo, as any
   deleted sheet), and the workbook's settings and named functions; then takes a version of the result, by the
   restorer, restored from the chosen one. Comment threads, notes' threads, kept file content, the file format,
   Allow Access and the IMPORTRANGE grants are never restored (D549).
-- A write stored after the restore read the workbook stays on top of it: someone typing during a restore keeps their
-  later edits.
+- The restore reads the log inside the transaction that writes it back, so a write stored before it is put back over
+  and one stored after it stays on top: someone typing during a restore keeps their later edits.
+- A workbook always shows a sheet: when every sheet put back is hidden (the one shown was deleted for good since), its
+  first is shown (default, D560).
+- A version whose every sheet was deleted for good since cannot be restored (`409 version_gone`).
 - Every open editor reloads the sheets the restore changed; the restorer's editor also pushes one **undo step**: Undo
   restores the version taken just before the restore, Redo the version of the result, each itself an attributed
   restore (D550).
@@ -362,17 +365,18 @@ otherwise), under `/api/documents/:id/workbook/versions`; a version not the spre
   and for each of its sheets its rev now, its title, layout and order where they differ now, and each cell that
   differs now, as it was (input, format, note, or empty); a sheet not in the workbook now comes whole. With it, the
   **changes**: each cell the version changed since the one before it, with its writer. A browser whose sheet's rev
-  differs from the answer's reads it again first.
+  differs from the answer's reads it again first. The changes name at most `SHEET_VERSION_CHANGES_MAX` cells (D559).
 - `POST` names the current version (`{ name }`); `PUT /:versionId` names, renames or (an empty name) unnames one.
   A name past `SHEET_VERSION_NAME_MAX_CHARS` is `400 version_name_too_long`; a 41st named version
   `409 named_versions_full`.
 - `POST /:versionId` restores it and answers the version of the result and the version taken before it (the undo
-  step's); `409 restore_protected` as above; a sheet's rev moved during it is retried, as a write is.
+  step's); `409 restore_protected` and `409 version_gone` as above.
 - `GET /api/documents/:id/sheets/:sheetId/history?r=<rowId>&c=<colId>` answers the cell's steps, newest first (at
   most `SHEET_EDIT_HISTORY_MAX_STEPS`, 100, D557), each its writer, time and what it left, and whether earlier edits
   were trimmed.
-- Each change is relayed live (the versions list as a `versions` op; a restore as the sheets it changed, which each
-  open editor reads again) and logged `[sheet-history] <change> document=<id>`, never content.
+- Each change is relayed live (the versions list as a `sheet-versions` op; a restore as its tabs, the sheets it put
+  back or removed, each sheet it changed, which every open editor reads again, and the workbook's settings) and
+  logged `[sheet-history] <change> document=<id>`, never content.
 
 ## Offline documents
 
@@ -582,6 +586,9 @@ The code cites each by its id.
   result, each an attributed restore (Director 2026-11-29: restore attributed and itself undoable).
 - **D551** A restore and protected ranges: refused while the workbook holds one the restorer is not admitted by
   (default).
+- **D559** The changed cells a version's read names, for Show changes: at most 50,000 (`SHEET_VERSION_CHANGES_MAX`),
+  ten times a write's 5,000 cells, which reads in about 50 ms at the measured cost (default).
+- **D560** A restore that would leave no sheet shown shows the first sheet put back (default).
 - **D5** Largest room op before clients refetch instead: 256 KB (default).
 - **D6** How much the daily expiry deletes per run: 25 sheets read a query, 100,000 cells a batch, 500,000 cells a run
   (default).

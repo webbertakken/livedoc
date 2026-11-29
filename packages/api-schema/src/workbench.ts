@@ -296,7 +296,7 @@ const WORKBENCH_ROUTES: readonly RouteShape[] = [
   shape('PUT', 'documents/:doc/workbook/functions'),
   // Its versions and a cell's edit history (docs/specs/029-sheets/sheet-store.md "The history's api").
   shape('GET,POST', 'documents/:doc/workbook/versions'),
-  shape('GET,PUT', 'documents/:doc/workbook/versions/:p'),
+  shape('GET,PUT,POST', 'documents/:doc/workbook/versions/:p'),
   shape('GET', 'documents/:doc/sheets/:p/history'),
   shape('POST', 'documents/:doc/workbook/sheets'),
   shape('DELETE', 'documents/:doc/workbook/sheets/:p'),

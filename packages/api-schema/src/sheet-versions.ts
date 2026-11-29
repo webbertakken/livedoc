@@ -99,4 +99,5 @@ export type SheetVersionError =
   | 'version_name_invalid'
   | 'named_versions_full'
   | 'version_not_found'
-  | 'restore_protected';
+  | 'restore_protected'
+  | 'version_gone';
