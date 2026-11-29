@@ -13,22 +13,19 @@ import {
   type FormDefinition,
   type FormSpreadsheetSheet,
 } from '@livedoc/forms';
-import { makeSheetId, workbookSheetLayout } from '@livedoc/sheets';
-import { ApiError, apiDeleteDocument } from '@/lib/api-client';
+import { ApiError } from '@/lib/api-client';
 import { connectFormToSheet, unlinkFormFromSheet } from '@/lib/api/workbook-link';
 import { debugLog } from '@/lib/debug-log';
 import { useLatest } from '@/hooks/ui/useLatest';
-import { createSpreadsheet } from '@/lib/spreadsheet/create-spreadsheet';
+import { makeResponsesSpreadsheet } from '@/lib/spreadsheet/responses-spreadsheet';
+import { SPREADSHEET_MAKE_FAILED } from '@/lib/spreadsheet/spreadsheet-made';
 import type { LinkedRead } from '@/components/plan/dashboard/linked-sheets';
 import { useLinkedRead } from '@/components/plan/dashboard/useLinkedSheetRead';
-
-/** A new responses spreadsheet's one sheet, as Google names it. */
-export const RESPONSES_SHEET_NAME = 'Form Responses 1';
 
 export const CONNECT_REFUSED =
   'Responses can only go to a spreadsheet you can edit. Choose another, or make a new one.';
 export const CONNECT_FAILED = 'The form couldn’t be connected to that spreadsheet. Try again.';
-export const MAKE_FAILED = 'The spreadsheet couldn’t be made. Try again.';
+export const MAKE_FAILED = SPREADSHEET_MAKE_FAILED;
 
 export type FormSpreadsheet = {
   // The spreadsheet's read while the form sends to one; null otherwise.
@@ -154,37 +151,26 @@ export function useFormSpreadsheet({
 
   const folderId = place.folderId;
   const makeNew = useCallback<FormSpreadsheet['makeNew']>(async () => {
-    const sheetId = makeSheetId();
     setBusy(true);
     setFailure(null);
-    let documentId: string | null = null;
     try {
-      documentId = await createSpreadsheet(ownerId, {
-        name: `${form.heading} Responses`,
-        sheet: { id: sheetId, title: RESPONSES_SHEET_NAME, layout: workbookSheetLayout() },
+      if (!formDocumentId) throw new Error('form not on the server');
+      const next = await makeResponsesSpreadsheet(ownerId, {
+        heading: form.heading,
+        form: { documentId: formDocumentId, tabId: formTabId },
         place: folderId === undefined ? {} : { folderId },
       });
-      const next = { documentId, sheetId };
-      await connect(next);
       leave(connected.current, next);
       connected.current = next;
       setSheet(next);
       debugLog('[forms] form.spreadsheet.made', {});
     } catch (error) {
-      console.warn('[forms] form.spreadsheet.make_failed', {
-        made: documentId !== null,
-        reason: String(error),
-      });
-      // A spreadsheet made but not connected is binned, so nothing half-made is left behind.
-      if (documentId)
-        await apiDeleteDocument(ownerId, documentId).catch((e: unknown) =>
-          console.warn('[forms] form.spreadsheet.unbinned', { reason: String(e) }),
-        );
+      console.warn('[forms] form.spreadsheet.make_failed', { reason: String(error) });
       setFailure(MAKE_FAILED);
     } finally {
       setBusy(false);
     }
-  }, [connect, leave, form.heading, ownerId, folderId, setSheet]);
+  }, [leave, form.heading, formDocumentId, formTabId, ownerId, folderId, setSheet]);
 
   const shown = at ? read : null;
   const name =
