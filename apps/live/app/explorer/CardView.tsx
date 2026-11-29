@@ -169,7 +169,9 @@ function DocumentCard(
       {renaming ? (
         <span className={previewArea}>{thumbnail}</span>
       ) : (
-        <Link href={href} className={previewArea} aria-label={`Open ${liveDoc.name}`}>
+        // A second way in for the pointer only: the title's link is the one keyboards and screen readers meet, so the
+        // picture adds no tab stop and no name that differs from what it shows (WCAG 2.5.3 Label in Name).
+        <Link href={href} className={previewArea} aria-hidden="true" tabIndex={-1}>
           {thumbnail}
         </Link>
       )}

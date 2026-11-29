@@ -127,7 +127,7 @@ export function NewDocumentButton({
         aria-haspopup="menu"
         aria-expanded={open}
         onClick={openMenu}
-        className="rounded-l-none border-l border-white/25 px-2!"
+        className="min-w-6 rounded-l-none border-l border-white/25 px-2!"
       >
         <CaretDownIcon />
       </Button>
