@@ -10,6 +10,7 @@
 // nothing. Versioned by `_document_schema`; a change appends a step and never edits one that has shipped.
 
 import { liveTabSchemaStep } from '../live-tabs/live-tab-schema';
+import { LIVE_TAB_REVISION_STEP } from '../live-tabs/live-tab-revision';
 import { PDF_LIVE_TAB } from '../pdf-documents/pdf-live-tab';
 import { PDF_PREVIOUS_STEP } from '../pdf-documents/pdf-previous';
 import { outboxTrigger } from './outbox-trigger';
@@ -892,6 +893,8 @@ export const DOCUMENT_SCHEMA_STEPS: readonly string[] = [
   WORKBOOK_FORMS_STEP,
   SHEET_THREADS_STEP,
   TEXT_CHANGESETS_STEP,
+  // A live tab's folded count (docs/specs/006-document/kinds-outside-the-canvas.md "The revision").
+  LIVE_TAB_REVISION_STEP,
 ];
 
 export const DOCUMENT_SCHEMA_VERSION = DOCUMENT_SCHEMA_STEPS.length;

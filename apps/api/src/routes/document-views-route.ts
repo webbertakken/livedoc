@@ -51,6 +51,7 @@ import { reportServerEvent } from '../server-telemetry';
 import type { DocumentDTO, TabDTO, DocumentEnv } from '../types';
 import { gateParticipate, type DocumentRouteContext } from './context';
 import { answerTextDocumentView } from './text-document-views-route';
+import { withLiveRevision } from '../live-tabs/live-tab-revision';
 import { answerWorkbookView } from './workbook-views-route';
 
 // The longest `range` a cells view takes: any A1 range on the grid's limits, with room to spare.
@@ -349,6 +350,8 @@ export async function answerTabView(
   grant: { role: string; tabScope: string | null } | null = null,
 ): Promise<Response> {
   const tabScope = grant?.tabScope ?? null;
+  // A live tab answers its live revision (kinds-outside-the-canvas.md "The revision").
+  tab = await withLiveRevision(ctx.env, tab);
   if ('lint' in parsed) return answerLintView(ctx, parsed, document, tab);
   if ('storm' in parsed) return answerStormView(ctx, parsed, document, tab);
   // A spreadsheet's cells view counts each cell's open comment threads for whoever may comment (029 review.md "Agents",
@@ -433,9 +436,11 @@ async function inScopeFacts(env: DocumentEnv, document: DocumentDTO, tabScope: s
   const tabIds = document.tabs.map((t) => t.id);
   const facts = new Map<string, ReturnType<typeof headerFactsOf>>();
   let batches = 0;
-  const take = (tabs: readonly TabDTO[]) => {
+  const take = async (tabs: readonly TabDTO[]) => {
     for (const tab of tabs) {
-      facts.set(tab.id, headerFactsOf(tab, { rev: tab.rev, tabIds }));
+      // A live tab's revision is its live one (kinds-outside-the-canvas.md "The revision").
+      const { rev } = await withLiveRevision(env, tab);
+      facts.set(tab.id, headerFactsOf(tab, { rev, tabIds }));
     }
   };
   if (tabScope !== null) {
@@ -446,7 +451,7 @@ async function inScopeFacts(env: DocumentEnv, document: DocumentDTO, tabScope: s
     ];
     for (const id of ids) {
       const tab = await getTab(env, document.id, id);
-      if (tab) take([tab]);
+      if (tab) await take([tab]);
     }
     batches = ids.length;
     return { facts, batches };
@@ -454,7 +459,7 @@ async function inScopeFacts(env: DocumentEnv, document: DocumentDTO, tabScope: s
   for (let offset = 0; ; offset += OVERVIEW_TAB_BATCH) {
     const page = await tabBodiesInOrder(env, document.id, offset, OVERVIEW_TAB_BATCH);
     batches++;
-    take(page);
+    await take(page);
     if (page.length < OVERVIEW_TAB_BATCH) return { facts, batches };
   }
 }

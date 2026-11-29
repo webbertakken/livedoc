@@ -22,6 +22,7 @@ import {
   type TextDocumentFileType,
 } from '@livedoc/text-documents';
 import {
+  tabEtag,
   TEXT_DOCUMENT_CONVERSION_LOSSES_HEADER,
   TEXT_DOCUMENT_PICTURES_LEFT_OUT_HEADER,
   TEXT_DOCUMENT_STATE_VECTOR_HEADER,
@@ -33,7 +34,7 @@ import { getDocumentMeta } from '../db';
 import { downloadFileName } from '@livedoc/office-packages';
 import { CORS_HEADERS, json } from '../responses';
 import { postLiveTabUpdate, readViewerCopyState } from '../room-client';
-import { readLiveTabState } from '../live-tabs/live-tab-store';
+import { readLiveTabStateAt } from '../live-tabs/live-tab-store';
 import { TEXT_DOCUMENT_LIVE_TAB } from '../text-documents/text-document-live-tab';
 import { storedTextDocumentTab } from '../text-documents/text-document-store';
 import {
@@ -88,7 +89,7 @@ export async function handleTextDocumentRoutes(
   // A Viewer reads a copy without comments or authors (review.md "What a Viewer receives").
   const viewer = grant.role === 'view';
   if (viewer && segments[5] === 'state') return viewerStateResponse(ctx, started);
-  const stored = await readLiveTabState(env, TEXT_DOCUMENT_LIVE_TAB, tabId);
+  const { state: stored, rev } = await readLiveTabStateAt(env, TEXT_DOCUMENT_LIVE_TAB, tabId);
   if (segments[5] === 'state') return stateResponse(ctx, stored, started);
   const state = viewer ? viewerStateOf(stored, { documentId, tabId }) : stored;
   if (!state) return viewerCopyUnavailable();
@@ -110,11 +111,13 @@ export async function handleTextDocumentRoutes(
   const file = written.bytes;
   const losses = written.losses.reduce((sum, loss) => sum + loss.count, 0);
   console.info(
-    `[text-document] file-written document=${documentId} tab=${tabId} type=${type} format=${tab.format} losses=${losses} bytes=${file.byteLength} ms=${Date.now() - started}`,
+    `[text-document] file-written document=${documentId} tab=${tabId} type=${type} format=${tab.format} rev=${rev} losses=${losses} bytes=${file.byteLength} ms=${Date.now() - started}`,
   );
   return bytesResponse(file, {
     'Content-Type': FILE_MEDIA_TYPES[type],
     'Content-Disposition': `attachment; filename="${fileNameOf(meta.name, type)}"`,
+    // The live revision the file was written from (live-editing-and-storage.md "Revision and hash").
+    ETag: tabEtag(rev),
     [TEXT_DOCUMENT_PICTURES_LEFT_OUT_HEADER]: String(read.unavailable.length),
     [TEXT_DOCUMENT_CONVERSION_LOSSES_HEADER]: String(losses),
   });
