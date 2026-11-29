@@ -28,6 +28,7 @@ import { handleItemRoutes } from './item-routes';
 import { handleSheetRoutes } from './sheet-routes';
 import { handleTextDocumentRoutes } from './text-document-routes';
 import { handleTextDocumentNoticeRoutes } from './text-document-notice-routes';
+import { handleSheetNotificationRules } from './sheet-notification-rules-route';
 import { handleTextDocumentVersionRoutes } from './text-document-version-routes';
 import { handlePdfDocumentRoutes } from './pdf-document-routes';
 import { handleDocumentFileRoutes } from './document-file-routes';
@@ -228,6 +229,9 @@ export async function handleDocumentSubresources(
   if (cellHistory) return cellHistory;
   const sheets = await handleSheetRoutes(ctx);
   if (sheets) return sheets;
+  // A person's notification rules for a spreadsheet (settings.md "Notification rules").
+  const rules = await handleSheetNotificationRules(ctx);
+  if (rules) return rules;
   // A text document's live state and file (docs/specs/034-text-documents/live-editing-and-storage.md).
   const textDocument = await handleTextDocumentRoutes(ctx);
   if (textDocument) return textDocument;

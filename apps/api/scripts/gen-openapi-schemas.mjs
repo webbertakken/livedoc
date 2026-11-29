@@ -177,6 +177,10 @@ export const ROOT_TYPES = [
   'TextDocumentVersionWriteDto',
   'NoticeSettingDto',
   'NoticeLinkDto',
+  'NotificationRulesDto',
+  'NotificationRulesReadDto',
+  'AnyNoticeLinkDto',
+  'NoticeLinkWriteBody',
 ];
 
 // Code names that differ from the published component name. The document's TypeScript type is

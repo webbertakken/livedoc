@@ -107,6 +107,8 @@ const DOCUMENT_SCOPE: Record<string, Decision> = {
   // The person's notification setting (review.md "Notifications").
   'GET /documents/{id}/notification-settings': 'allow',
   'PUT /documents/{id}/notification-settings': 'allow',
+  'GET /documents/{id}/notification-rules': 'allow',
+  'PUT /documents/{id}/notification-rules': 'allow',
   // A PDF document: its live changes and the stored file it holds.
   'GET /documents/{id}/pdf-documents/{tabId}/state': 'allow',
   'POST /documents/{id}/pdf-documents/{tabId}/updates': 'allow',

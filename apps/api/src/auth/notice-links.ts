@@ -13,8 +13,15 @@ const dec = new TextDecoder();
 const HKDF_SALT = enc.encode('livedoc');
 const HKDF_INFO = enc.encode('livedoc-notice-link');
 
+/** The document a link names, by kind: a text document's settings or a spreadsheet's notification rules. */
+export type NoticeLinkKind = 'text-document' | 'spreadsheet';
+
 /** Whose setting for which document a link changes. */
-export type NoticeLinkSubject = { readonly ownerId: string; readonly documentId: string };
+export type NoticeLinkSubject = {
+  readonly ownerId: string;
+  readonly documentId: string;
+  readonly kind: NoticeLinkKind;
+};
 
 let cached: { secret: string; key: Promise<CryptoKey> } | null = null;
 
@@ -49,9 +56,12 @@ export async function noticeLinkToken(
 ): Promise<string | null> {
   const key = linkKey(env);
   if (!key) return null;
-  const payload = bytesToBase64Url(
-    enc.encode(JSON.stringify([subject.ownerId, subject.documentId])),
-  );
+  // A text document's payload is the pair every email sent before spreadsheets held; a spreadsheet's adds its kind.
+  const named =
+    subject.kind === 'spreadsheet'
+      ? [subject.ownerId, subject.documentId, 'spreadsheet']
+      : [subject.ownerId, subject.documentId];
+  const payload = bytesToBase64Url(enc.encode(JSON.stringify(named)));
   return `${payload}.${await sign(await key, payload)}`;
 }
 
@@ -60,11 +70,12 @@ function subjectOf(payload: string): NoticeLinkSubject | null {
   if (!bytes) return null;
   try {
     const parsed: unknown = JSON.parse(dec.decode(bytes));
-    if (!Array.isArray(parsed) || parsed.length !== 2) return null;
-    const [ownerId, documentId] = parsed as unknown[];
+    if (!Array.isArray(parsed) || parsed.length < 2 || parsed.length > 3) return null;
+    const [ownerId, documentId, kind] = parsed as unknown[];
     if (typeof ownerId !== 'string' || typeof documentId !== 'string' || !ownerId || !documentId)
       return null;
-    return { ownerId, documentId };
+    if (parsed.length === 2) return { ownerId, documentId, kind: 'text-document' };
+    return kind === 'spreadsheet' ? { ownerId, documentId, kind } : null;
   } catch {
     return null;
   }

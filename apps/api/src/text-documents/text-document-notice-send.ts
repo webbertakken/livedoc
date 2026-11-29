@@ -157,7 +157,11 @@ async function emailPerson(
   if (!to) return 'no-email';
   if (!(await claimNoticeEmail(env, personId, now, TEXT_DOCUMENT_NOTICE_EMAILS_PER_HOUR)))
     return 'cap';
-  const settingsToken = await noticeLinkToken(env, { ownerId: personId, documentId });
+  const settingsToken = await noticeLinkToken(env, {
+    ownerId: personId,
+    documentId,
+    kind: 'text-document',
+  });
   const { oneClickUrl, ...email } = textDocumentNoticeEmail(env, {
     documentId,
     documentName,

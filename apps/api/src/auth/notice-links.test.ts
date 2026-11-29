@@ -9,7 +9,8 @@ import { signOwnerId } from './owner-signature';
 
 const env = { BETTER_AUTH_SECRET: 's'.repeat(40) } as Env;
 const other = { BETTER_AUTH_SECRET: 't'.repeat(40) } as Env;
-const subject = { ownerId: 'ada', documentId: 'doc.1' };
+const subject = { ownerId: 'ada', documentId: 'doc.1', kind: 'text-document' } as const;
+const sheet = { ownerId: 'ada', documentId: 'doc.1', kind: 'spreadsheet' } as const;
 const payloadOf = (value: unknown) =>
   bytesToBase64Url(new TextEncoder().encode(JSON.stringify(value)));
 
@@ -18,6 +19,15 @@ describe('notice links', () => {
     const token = (await noticeLinkToken(env, subject))!;
     expect(token).toMatch(/^[\w-]+\.[\w-]+$/);
     expect(await readNoticeLinkToken(env, token)).toEqual(subject);
+  });
+
+  // docs/specs/029-sheets/settings.md "Notification rules" (The email): a spreadsheet's link names its kind; a text
+  // document's stays the pair every email already sent holds.
+  it('name a spreadsheet by its kind, and a text document as every sent email does', async () => {
+    const token = (await noticeLinkToken(env, sheet))!;
+    expect(await readNoticeLinkToken(env, token)).toEqual(sheet);
+    const [payload] = (await noticeLinkToken(env, subject))!.split('.');
+    expect(payload).toBe(payloadOf(['ada', 'doc.1']));
   });
 
   it('sign nothing, and read nothing, on a host with no key', async () => {
@@ -68,6 +78,8 @@ describe('notice links', () => {
       payloadOf(['ada']),
       payloadOf(['ada', 7]),
       payloadOf(['', 'doc']),
+      payloadOf(['ada', 'doc', 'slides']),
+      payloadOf(['ada', 'doc', 'spreadsheet', 'more']),
       bytesToBase64Url(enc.encode('not json')),
       '*not-base64*',
     ])
@@ -75,6 +87,7 @@ describe('notice links', () => {
     expect(await readNoticeLinkToken(env, await signed(payloadOf(['ada', 'doc'])))).toEqual({
       ownerId: 'ada',
       documentId: 'doc',
+      kind: 'text-document',
     });
   });
 });
