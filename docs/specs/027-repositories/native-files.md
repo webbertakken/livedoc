@@ -254,8 +254,7 @@ LiveDoc moved since the record.
 - **Both moved** (`diverged`). A three-way merge of **text and formatting**, by paragraph, then by character inside a
   paragraph both sides changed, of the base, the file and the tab as it stands, sent as one changeset "From <path>":
   - A paragraph added, removed or changed in its characters on one side is taken; the same change made on both sides
-    is taken once. The paragraphs merged are the first document tab's outside tables; a table, and the text in it,
-    is one of the file's other changes (below) until tables join the merge.
+    is taken once. The paragraphs merged are the first document tab's, and its tables' (below).
   - **Formatting** merges the same way, in every paragraph LiveDoc and the file both still hold, whatever became of
     its text, one property at a time: a paragraph's style, its list place and each of its
     own formatting's properties (alignment, indents, spacing, line height, borders, shading, tab stops, ...), and
@@ -270,6 +269,21 @@ LiveDoc moved since the record.
     taken on their own, as an office app moves formatting between them and its styles: a change of them is a change
     of each style it reaches. A list the file's paragraph joins is the LiveDoc list its neighbours in the
     file share with LiveDoc; one LiveDoc holds nothing of is added as the file draws it.
+  - **Tables** merge as the body does, a table being the same table on each side in its place. Its rows are merged
+    three ways by their cells' words: a row added or removed on one side is taken; a row changed on one side or both
+    merges cell by cell, each cell's paragraphs as the body's (text, then formatting, a clash noted on LiveDoc's
+    paragraph in the cell). The table's own settings (alignment, indent), each row's (height, breaking across pages)
+    and each cell's (formatting, width) merge one property at a time. A table whose columns one side changed (a column
+    added or removed, cells merged or split) is the file's whole when LiveDoc left the table as the base had it, and
+    LiveDoc's otherwise, the file's columns a lost local value noted on the table's first paragraph: "Not applied
+    from <path>: the table's columns". A table the file added is added; one it removed goes when LiveDoc left it as
+    the base had it, and otherwise stays, noted "Not applied from <path>: removed".
+  - **Objects in a line** (a picture, an equation, a field, a bookmark) merge as characters do: one the file added is
+    added in its place; one it removed goes, unless LiveDoc changed it, which keeps it and notes "removed"; one it
+    changed (a picture's size, crop, wrapping or alternative text, an equation's maths, a field's kind) merges one
+    property at a time, a clash noted as formatting is ("Not applied from <path>: formatting: picture width
+    120"). A picture the file added is put in the owner's gallery as File › Open puts one; one holding the same bytes
+    as a picture LiveDoc holds uses LiveDoc's.
   - A property both sides changed differently keeps LiveDoc's, as a text clash does; the file's is a lost local
     value, noted on the paragraph with each property and the file's value, so it can be found and set again:
     "Not applied from <path>: formatting: align center; bold on at "Hello"" (a character's: the stretch it covers;
@@ -294,8 +308,7 @@ LiveDoc moved since the record.
     ```
 
     Each item is one of `formatting` (a paragraph's style, list or formatting, its characters' formatting, or a
-    style its paragraphs use, listed by a baseless merge, or given to a paragraph LiveDoc removed), `a table`,
-    `a picture`, `an equation`, `a field`, `a note`, `a bookmark`,
+    style its paragraphs use), `a table`, `a picture`, `an equation`, `a field`, `a note`, `a bookmark`,
     `a table of contents`, `a section`, `a header or footer`, `page setup`, `a watermark`, `a comment`,
     `a document tab`, `document properties` (title, subject, description) or `an element` (any other), with the
     file's paragraph where it has one.
@@ -321,7 +334,8 @@ LiveDoc moved since the record.
   tab: each file the sync writes, and each file found matching its record), then inside git the file as committed
   and as staged. Without one the merge is baseless: LiveDoc's text stands, every paragraph where the file differs
   is a lost local value, and every other difference is an item not applied.
-- Later slices widen the merge of both moved: tables and pictures, then comments.
+- Formatting, tables and objects in a line are listed as items only by a baseless merge, or when the file changed
+  them in a paragraph, row or table LiveDoc removed. A later slice widens the merge of both moved to comments.
 
 ## Renames and moves
 
