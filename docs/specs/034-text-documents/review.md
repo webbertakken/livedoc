@@ -392,7 +392,10 @@ table are suggestions (director, 2026-11-29: a snapshot on the merged cell):
   the room takes them ([How a suggestion is kept](#how-a-suggestion-is-kept)).
 - **Not yet** (default), saying "This can't be suggested yet." and changing nothing: merging cells any of which holds
   a suggestion on the cell or its row (an inserted or deleted row or cell, a pending merge or split), and splitting a
-  cell that carries a pending merge or split, or one in a row that holds a suggestion.
+  cell that carries one (an insertion, a deletion, a pending merge or split) or spans a row that holds a suggestion.
+- **Its notices** show in the status band for 5 seconds (`SUGGESTING_NOTICE_MS`), after Reject and after Reject all.
+- **In Editing**, a split of a cell carrying a pending merge or split leaves it off the cells the split puts in, as
+  what any insertion copies of a suggestion is left out.
 - **Its card** says "Merge: Cells" ("Split: Cell"); the merged or split cell is drawn in a dashed outline in its
   author's colour, as a suggested row is.
 - **In a file**: a pending merge or split is written as accepted, the merged or split cell plain: neither format has a

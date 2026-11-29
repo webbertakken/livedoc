@@ -46,6 +46,7 @@ export function useTextDocumentReview({
   preview,
   stories = null,
   shown = true,
+  notify,
 }: {
   /** The body's editor, and the editor with the caret. */
   view: EditorView | null;
@@ -75,6 +76,8 @@ export function useTextDocumentReview({
     readonly setMode: (mode: ReviewPreview) => void;
     readonly previewing: boolean;
   };
+  /** Shows a line in the status band: what Reject could not do (review.md "Merging and splitting cells"). */
+  notify?: (text: string) => void;
   /** The headers, footers and notes drawn, whose suggestions have cards too; none while previewing. */
   stories?: SuggestionStories | null;
   /**
@@ -123,6 +126,7 @@ export function useTextDocumentReview({
     showTab,
     onSettled: resolveTied,
     say,
+    notify,
     textWidth,
     stories,
   });
@@ -143,7 +147,7 @@ export function useTextDocumentReview({
     subscribe,
     preview,
     textWidth,
-    say,
+    notify,
   });
 
   const actions: OfficeActions = useMemo(

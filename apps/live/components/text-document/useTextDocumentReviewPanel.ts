@@ -39,7 +39,7 @@ export function useTextDocumentReviewPanel({
   subscribe,
   preview,
   textWidth,
-  say,
+  notify,
 }: {
   doc: RefObject<Y.Doc | null>;
   ready: boolean;
@@ -64,8 +64,8 @@ export function useTextDocumentReviewPanel({
   };
   /** The text's width in points: a table Accept all widens is fitted to it. */
   textWidth?: number;
-  /** Says a line in the status band: a merge Reject all cannot put back as it was. */
-  say?: (text: string) => void;
+  /** Shows a line in the status band: a merge Reject all cannot put back as it was. */
+  notify?: (text: string) => void;
 }) {
   const [open, setOpen] = useState(false);
   const [list, setList] = useState<readonly TextDocumentSuggestion[]>([]);
@@ -148,7 +148,7 @@ export function useTextDocumentReviewPanel({
       notices,
     });
     if (settled === 0) return;
-    if (notices[0]) say?.(CELL_REJECT_NOTICES[notices[0]]);
+    if (notices[0]) notify?.(CELL_REJECT_NOTICES[notices[0]]);
     cards.select(null);
     setList(LiveSuggestions.read(doc));
     track(

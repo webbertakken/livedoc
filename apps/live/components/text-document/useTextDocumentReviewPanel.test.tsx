@@ -37,7 +37,7 @@ function written() {
   return doc;
 }
 
-function setUp(rights: SuggestionRights = { accepts: true, ownKey: ADA.key }, say = vi.fn()) {
+function setUp(rights: SuggestionRights = { accepts: true, ownKey: ADA.key }, notify = vi.fn()) {
   const doc = written();
   const go = vi.fn();
   const select = vi.fn();
@@ -58,7 +58,7 @@ function setUp(rights: SuggestionRights = { accepts: true, ownKey: ADA.key }, sa
     cards: { cards: [], selected: null, go, select },
     subscribe,
     preview: { mode: 'show' as const, setMode, previewing: false },
-    say,
+    notify,
   };
   const hook = renderHook(() => useTextDocumentReviewPanel(props));
   return { doc, go, select, setMode, hook };

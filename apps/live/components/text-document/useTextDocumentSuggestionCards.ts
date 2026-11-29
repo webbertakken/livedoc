@@ -69,6 +69,7 @@ export function useTextDocumentSuggestionCards({
   showTab,
   onSettled,
   say,
+  notify,
   textWidth,
   stories = null,
 }: {
@@ -88,6 +89,8 @@ export function useTextDocumentSuggestionCards({
   onSettled?: (id: string) => void;
   /** Says a line in the status line. */
   say?: (text: string) => void;
+  /** Shows a line in the status band: what Reject could not do (review.md "Merging and splitting cells"). */
+  notify?: (text: string) => void;
   /** The text's width in points: a table a column accepted makes wider is fitted to it (review.md "Rows and columns"). */
   textWidth?: number;
   /** The headers, footers and notes drawn, whose suggestions' cards follow the body's; none where none are. */
@@ -143,7 +146,7 @@ export function useTextDocumentSuggestionCards({
         : LiveSuggestions.reject(doc, id, TEXT_DOCUMENT_SUGGESTIONS_ORIGIN);
       debugLog('[text-document] suggestion settled', { suggestion: id, accept, done, notices });
       if (!done) return;
-      if (notices[0]) say?.(CELL_REJECT_NOTICES[notices[0]]);
+      if (notices[0]) notify?.(CELL_REJECT_NOTICES[notices[0]]);
       onSettled?.(id);
       track(
         'Element',
@@ -152,7 +155,7 @@ export function useTextDocumentSuggestionCards({
       );
       setChosen((was) => (was === id ? null : was));
     },
-    [ready, docRef, cards, rights, onSettled, textWidth, say],
+    [ready, docRef, cards, rights, onSettled, textWidth, notify],
   );
 
   const land = useCallback(

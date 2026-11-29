@@ -209,7 +209,7 @@ describe('useTextDocumentSuggestionCards, going and settling', () => {
         schema.nodes.table!.create(null, schema.nodes.table_row!.create(null, cell)),
       ),
     );
-    const say = vi.fn();
+    const notify = vi.fn();
     const { result } = renderHook(() =>
       useTextDocumentSuggestionCards({
         view: w.view,
@@ -217,7 +217,7 @@ describe('useTextDocumentSuggestionCards, going and settling', () => {
         ready: true,
         rights: { accepts: true, ownKey: null },
         subscribe: w.subscribe,
-        say,
+        notify,
       }),
     );
     act(() => w.changed());
@@ -226,7 +226,7 @@ describe('useTextDocumentSuggestionCards, going and settling', () => {
       ['Merge: Cells'],
     ]);
     act(() => result.current.reject('m1'));
-    expect(say).toHaveBeenCalledWith(
+    expect(notify).toHaveBeenCalledWith(
       'The merged cell changed while suggested: its writing is in its first cell.',
     );
     expect(LiveSuggestions.read(w.doc).map((s) => s.id)).not.toContain('m1');

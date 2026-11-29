@@ -72,5 +72,10 @@ export function useTextDocumentSuggesting({
         {said}
       </p>
     );
-  return { dispatch, notice };
+  // A line the status band shows for SUGGESTING_NOTICE_MS: what a settled suggestion could not do (a merge's Reject).
+  const notify = useCallback((text: string) => {
+    debugLog('[text-document] suggestion notice', { text });
+    setSaid(text);
+  }, []);
+  return { dispatch, notice, notify };
 }

@@ -1106,6 +1106,7 @@ export function TextDocumentSurface({
     preview,
     stories: suggestionStories,
     shown: reviews,
+    notify: suggesting.notify,
   });
   useEffect(() => {
     selectThreadRef.current = threads.select;

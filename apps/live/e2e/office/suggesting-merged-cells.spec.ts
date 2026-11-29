@@ -166,6 +166,25 @@ test('a suggested merge and split are accepted, rejected and undone, a second pe
   await expect(wide).toHaveCount(0);
   await expect(table.locator('tr').first().locator('td')).toHaveCount(2);
 
+  // A merge whose cell gains a paragraph meanwhile: Reject keeps its writing in the first cell and says so.
+  const firstRow = table.locator('tr').first().locator('td');
+  await merge(page, firstRow.nth(0), firstRow.nth(1));
+  await expect(wide).toHaveCount(1);
+  await expect(peerWide).toHaveCount(1, { timeout: 15_000 });
+  await peerWide.locator('p', { hasText: 'a1' }).click();
+  await peer.keyboard.press('End');
+  await peer.keyboard.press('Enter');
+  await expect(wide.locator('p')).toHaveCount(3, { timeout: 15_000 });
+  await settle(page, 'Merge: Cells', 'Reject');
+  // Shown in the status band, not only to a screen reader.
+  await expect(
+    page.locator('p[role="status"]:not(.sr-only)', {
+      hasText: 'The merged cell changed while suggested: its writing is in its first cell.',
+    }),
+  ).toBeVisible();
+  await expect(firstRow).toHaveCount(2);
+  await expect(firstRow.nth(0)).toContainText('b1 more');
+
   // A Participant's merge: the room keeps it; downloaded pending, it is written merged.
   await merge(
     peer,
