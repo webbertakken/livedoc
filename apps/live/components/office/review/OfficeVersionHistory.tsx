@@ -49,7 +49,8 @@ export type OfficeVersionWrites = {
   /** Names (or, with an empty name, unnames) a version; CURRENT_VERSION names the current one. */
   readonly name: (id: string, name: string) => void;
   readonly restore: (id: string) => void;
-  readonly copy: (id: string) => void;
+  /** Makes a copy of a version; absent where the kind offers none (a spreadsheet's, D552). */
+  readonly copy?: (id: string) => void;
   /** The longest name, in characters. */
   readonly nameMax: number;
 };
@@ -80,6 +81,7 @@ export function OfficeVersionHistory({
   writes = null,
   changes = null,
   said = '',
+  note = null,
   children,
 }: {
   /** The versions, newest first in any order; null while they load. */
@@ -99,6 +101,8 @@ export function OfficeVersionHistory({
   changes?: OfficeVersionChanges | null;
   /** Said to a screen reader as it happens (a change gone to). */
   said?: string;
+  /** The panel's last line, under the oldest version (a history trimmed); null for none. */
+  note?: string | null;
   /** The kind's drawing of the shown version. */
   children: ReactNode;
 }) {
@@ -166,14 +170,15 @@ export function OfficeVersionHistory({
   };
   const itemsOf = (id: string): VersionMenuItem[] => {
     if (id === CURRENT_VERSION) return versionMenuItems('current');
-    return versionMenuItems({ named: versions?.find((v) => v.id === id)?.kind === 'named' });
+    const items = versionMenuItems({ named: versions?.find((v) => v.id === id)?.kind === 'named' });
+    return writes?.copy ? items : items.filter((item) => item !== 'copy');
   };
   const choose = (id: string, item: VersionMenuItem) => {
     if (!writes) return;
     if (item === 'name' || item === 'rename') setNaming(id);
     else if (item === 'remove-name') writes.name(id, '');
     else if (item === 'restore') writes.restore(id);
-    else writes.copy(id);
+    else writes.copy?.(id);
   };
   const openMenu = (id: string, anchor: DOMRect) => {
     if (id !== selected) onSelect(id);
@@ -324,6 +329,11 @@ export function OfficeVersionHistory({
               </div>
             ))}
           </div>
+          {note ? (
+            <p data-version-note className="px-4 py-2 text-supporting text-(--office-muted)">
+              {note}
+            </p>
+          ) : null}
           {showChanges ? (
             <label className="flex items-center gap-2 border-t border-(--office-line) px-4 py-3">
               <input

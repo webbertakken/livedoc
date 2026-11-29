@@ -31,14 +31,15 @@ import {
 } from '@/lib/text-document/text-document-version-copy';
 
 // Drawn only when asked for: loaded on first use (performance.md "Loaded on first use").
+import { RESTORE_VERSION_TEXT } from '@/lib/office/office-version-list';
 const NameCurrentVersionDialog = lazyPart('NameCurrentVersionDialog', () =>
-  import('./TextDocumentVersionDialogs').then((m) => m.NameCurrentVersionDialog),
+  import('@/components/office/review/OfficeVersionDialogs').then((m) => m.NameCurrentVersionDialog),
 );
 const RestoreVersionDialog = lazyPart('RestoreVersionDialog', () =>
-  import('./TextDocumentVersionDialogs').then((m) => m.RestoreVersionDialog),
+  import('@/components/office/review/OfficeVersionDialogs').then((m) => m.RestoreVersionDialog),
 );
 const VersionCopyDialog = lazyPart('VersionCopyDialog', () =>
-  import('./TextDocumentVersionDialogs').then((m) => m.VersionCopyDialog),
+  import('@/components/office/review/OfficeVersionDialogs').then((m) => m.VersionCopyDialog),
 );
 
 /** File > Version history > Name current version. */
@@ -249,6 +250,7 @@ export function useTextDocumentVersionWrites({
       ) : null}
       {restoring ? (
         <RestoreVersionDialog
+          text={RESTORE_VERSION_TEXT}
           busy={restoring.busy}
           onRestore={() => void restore(restoring.id)}
           onClose={() => setRestoring(null)}

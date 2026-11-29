@@ -42,6 +42,7 @@ function Harness({
   onRetry = () => {},
   writes = null,
   showChanges = null,
+  note = null,
 }: {
   versions?: OfficeVersion[] | null;
   failed?: boolean;
@@ -49,6 +50,7 @@ function Harness({
   onRetry?: () => void;
   writes?: OfficeVersionWrites | null;
   showChanges?: OfficeShowChanges | null;
+  note?: string | null;
 }) {
   const [selected, setSelected] = useState(CURRENT_VERSION);
   return (
@@ -63,6 +65,7 @@ function Harness({
       onClose={onClose}
       writes={writes}
       showChanges={showChanges}
+      note={note}
     >
       <p>drawn {selected}</p>
     </OfficeVersionHistory>
@@ -130,6 +133,11 @@ describe('OfficeVersionHistory', () => {
     expect(screen.queryByText(VERSIONS_LOADING)).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
     expect(onRetry).toHaveBeenCalled();
+  });
+
+  it('says its last line under the oldest version', () => {
+    render(<Harness note="Older versions were removed." />);
+    expect(screen.getByText('Older versions were removed.')).toBeTruthy();
   });
 
   it('says a status in the panel', () => {
@@ -231,6 +239,13 @@ describe('OfficeVersionHistory', () => {
       expect(screen.getByRole('textbox').getAttribute('placeholder')).toBe('14:05');
       fireEvent.keyDown(screen.getByRole('textbox'), { key: 'Escape' });
       expect(writes.name).not.toHaveBeenCalled();
+    });
+
+    it('offers no Make a copy where the kind makes none', () => {
+      const { copy: _copy, ...writes } = writesOf();
+      render(<Harness writes={writes} />);
+      fireEvent.click(document.querySelectorAll<HTMLElement>('[data-version-actions]')[1]!);
+      expect(labels()).toEqual(['Rename', 'Remove name', 'Restore this version']);
     });
 
     it('closes a row’s menu on a press elsewhere, and offers none without writes', () => {
