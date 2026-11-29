@@ -265,6 +265,15 @@ type = "ratelimit"
 namespace_id = "7019"
 simple = { limit = 60, period = 60 }
 
+# Per-owner throttle for GET /api/images/by-url (docs/specs/009-elements/images.md "A picture by its address"): a
+# picture fetched from the web by its address, 30 a minute per owner (D666). Absent binding → check skipped
+# (self-host, where IMAGES_BY_URL is off unless turned on).
+[[unsafe.bindings]]
+name = "IMAGE_URL_RATE_LIMITER"
+type = "ratelimit"
+namespace_id = "7021"
+simple = { limit = 30, period = 60 }
+
 # Per-token read throttle for token-authed GETs (docs/specs/015-api/public-api-and-tokens.md §3.5): an external
 # integration's reads, keyed on the token id, so one runaway script can't hammer
 # reads independently of the owner's app use. Token WRITES ride

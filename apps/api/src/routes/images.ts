@@ -31,6 +31,7 @@ import { MAX_IMAGE_BYTES } from '../limits';
 import { recordImageUploaded } from '../timeline';
 import { gateGrant, requireOwner, type RouteContext } from './context';
 import { parsePositiveCap } from '../positive-cap';
+import { fetchImageByUrl } from './image-by-url';
 
 export { parsePositiveCap };
 
@@ -155,6 +156,10 @@ export async function handleImages(ctx: RouteContext): Promise<Response> {
   // it. Empty arrays for images that aren't placed on any
   // canvas yet (the entry simply doesn't appear in the map).
   // See docs/specs/013-workspace/folders.md + docs/specs/009-elements/images.md.
+  // GET /api/images/by-url: a picture of the public web, for the browser to upload (images.md "A picture by its address").
+  if (segments.length === 3 && segments[2] === 'by-url' && request.method === 'GET')
+    return fetchImageByUrl(ctx);
+
   if (segments.length === 3 && segments[2] === 'usage' && request.method === 'GET') {
     const owner = requireOwner(ctx);
     if (owner instanceof Response) return owner;
