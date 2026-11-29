@@ -1,7 +1,7 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { sqliteD1 } from '../test-sqlite-d1';
 import type { Env } from '../types';
-import type { SheetMigrationDry } from './sheet-migration-dry';
+import type { SheetRoomDry } from './sheet-migration-dry';
 import {
   SHEET_DRY_BATCH,
   SHEET_DRY_RETRY_MS,
@@ -13,14 +13,17 @@ import {
 // after an hour; nothing to do, nothing asked.
 
 const NOW = 1_700_000_000_000;
-const planned: SheetMigrationDry = {
+const planned: SheetRoomDry = {
+  room: 'room-a',
   kind: 'in-place',
   counts: { tabs: 2, sheets: 3, cells: 40, cardTables: 1, charts: 1 },
   tabsRemoved: 0,
   sheetsLeft: 1,
 };
 
-function setup(mode: string | undefined, answer: (id: string) => Promise<SheetMigrationDry>) {
+afterEach(() => vi.restoreAllMocks());
+
+function setup(mode: string | undefined, answer: (id: string) => Promise<SheetRoomDry>) {
   const d1 = sqliteD1({}, { keepD1Content: true });
   const asked: { id: string; name: string }[] = [];
   const env = {
@@ -59,7 +62,9 @@ describe('sweepSheetMigrationDry', () => {
     expect(s.rows()).toEqual([]);
   });
 
-  it('plans each document once, with its name, and writes its counts', async () => {
+  it('plans each document once, with its name, and writes its counts and its room', async () => {
+    const info = vi.spyOn(console, 'info').mockImplementation(() => {});
+    vi.spyOn(console, 'log').mockImplementation(() => {});
     const s = setup('dry', async () => planned);
     s.add('b', 2);
     s.add('a', 1);
@@ -80,7 +85,11 @@ describe('sweepSheetMigrationDry', () => {
       sheets_left: 1,
       planned_at: NOW,
       error: null,
+      room_id: 'room-a',
     });
+    expect(info).toHaveBeenCalledWith(
+      '[sheets-migrate] dry a kind=in-place tabs=2 sheets=3 cells=40 room=room-a',
+    );
     expect(await sweepSheetMigrationDry(s.env, NOW + 1)).toEqual({
       found: 0,
       planned: 0,
@@ -103,7 +112,12 @@ describe('sweepSheetMigrationDry', () => {
     });
     s.add('a', 1);
     expect(await sweepSheetMigrationDry(s.env, NOW)).toEqual({ found: 1, planned: 0, failed: 1 });
-    expect(s.rows()[0]).toMatchObject({ kind: 'failed', error: 'TypeError', tabs: 0 });
+    expect(s.rows()[0]).toMatchObject({
+      kind: 'failed',
+      error: 'TypeError',
+      tabs: 0,
+      room_id: null,
+    });
     fail = false;
     expect((await sweepSheetMigrationDry(s.env, NOW + SHEET_DRY_RETRY_MS - 1)).found).toBe(0);
     expect(await sweepSheetMigrationDry(s.env, NOW + SHEET_DRY_RETRY_MS + 1)).toEqual({

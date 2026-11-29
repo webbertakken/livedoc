@@ -4,7 +4,7 @@
 // operator's read-only script. It never changes a document; the run itself is Phase 16's (plan 0020).
 import type { Env } from '../types';
 import { documentRoom } from '../document-room/document-client';
-import type { SheetMigrationDry } from './sheet-migration-dry';
+import type { SheetRoomDry } from './sheet-migration-dry';
 
 /** The switch: absent or anything else is off. `run` is reserved for the migration itself (Phase 16). */
 export const SHEETS_MIGRATION_DRY = 'dry';
@@ -22,19 +22,20 @@ type SweepEnv = Pick<Env, 'DB' | 'DOCUMENT_ROOM' | 'SHEETS_MIGRATION'>;
 function planStatement(
   env: SweepEnv,
   documentId: string,
-  dry: SheetMigrationDry | { error: string },
+  dry: SheetRoomDry | { error: string },
   now: number,
 ): D1PreparedStatement {
   const ok = 'kind' in dry;
   const c = ok ? dry.counts : null;
   return env.DB.prepare(
     `INSERT INTO sheet_migration_plans
-       (document_id, kind, tabs, sheets, cells, card_tables, charts, tabs_removed, sheets_left, planned_at, error)
-     VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11)
+       (document_id, kind, tabs, sheets, cells, card_tables, charts, tabs_removed, sheets_left, planned_at, error,
+        room_id)
+     VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12)
      ON CONFLICT (document_id) DO UPDATE SET kind = excluded.kind, tabs = excluded.tabs, sheets = excluded.sheets,
        cells = excluded.cells, card_tables = excluded.card_tables, charts = excluded.charts,
        tabs_removed = excluded.tabs_removed, sheets_left = excluded.sheets_left, planned_at = excluded.planned_at,
-       error = excluded.error`,
+       error = excluded.error, room_id = excluded.room_id`,
   ).bind(
     documentId,
     ok ? dry.kind : 'failed',
@@ -47,6 +48,7 @@ function planStatement(
     ok ? dry.sheetsLeft : 0,
     now,
     ok ? null : dry.error,
+    ok ? dry.room : null,
   );
 }
 
@@ -71,7 +73,7 @@ export async function sweepSheetMigrationDry(env: SweepEnv, now: number): Promis
       try {
         const dry = await documentRoom(env, id).sheetMigrationDry(name);
         console.info(
-          `[sheets-migrate] dry ${id} kind=${dry.kind} tabs=${dry.counts.tabs} sheets=${dry.counts.sheets} cells=${dry.counts.cells}`,
+          `[sheets-migrate] dry ${id} kind=${dry.kind} tabs=${dry.counts.tabs} sheets=${dry.counts.sheets} cells=${dry.counts.cells} room=${dry.room}`,
         );
         writes.push(planStatement(env, id, dry, now));
       } catch (error) {
