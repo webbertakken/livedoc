@@ -15,7 +15,7 @@ import { useTextTemplatePictures } from '@/lib/text-document/templates/useTextTe
 const PlusIcon = lucideGlyph(lucidePlus, 40);
 
 const CARD =
-  'group block w-full rounded-menu text-left outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600 disabled:cursor-wait dark:focus-visible:outline-brand-400';
+  'group block w-full rounded-menu text-left outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-brand-600 disabled:cursor-wait dark:focus-visible:outline-brand-400';
 const PAGE =
   'block overflow-hidden rounded-control border border-slate-200 shadow-sm transition group-hover:border-brand-400 dark:border-slate-700 dark:group-hover:border-brand-400';
 const GRID = 'grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5';

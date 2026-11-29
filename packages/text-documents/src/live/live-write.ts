@@ -38,6 +38,7 @@ import { DocumentTabs, FIRST_DOCUMENT_TAB_ID } from '../model/document-tabs';
 import { tableElement } from './live-tables';
 import { CommentPlaces } from './live-thread-files';
 import { THREADS_MAP } from './live-names';
+import { readLiveDefaults } from './live-read';
 import {
   blockSuggestionAttributes,
   inlineSuggestionAttributes,
@@ -349,6 +350,21 @@ export function setLiveFirstHeaders(
     () => meta.set('section', plain({ ...rest, ...(headers ? { headers } : {}) })),
     origin,
   );
+}
+
+/**
+ * The document's interval between its default tab stops set in its paragraph defaults, in points, as one transaction
+ * with `origin` (text-and-paragraphs.md "Tab stops").
+ */
+export function setLiveTabInterval(
+  doc: Y.Doc,
+  format: TextDocumentFormat,
+  interval: number,
+  origin?: unknown,
+): void {
+  const defaults = readLiveDefaults(doc, format);
+  const next = { ...defaults, paragraph: { ...defaults.paragraph, tabInterval: interval } };
+  doc.transact(() => doc.getMap<unknown>(DOCUMENT_MAP).set('defaults', plain(next)), origin);
 }
 
 /** A list's definition set by id, as one transaction with `origin` (lists.md "Making a list"). */

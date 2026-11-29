@@ -7,7 +7,10 @@ import { EditorState } from 'prosemirror-state';
 import { EditorView } from 'prosemirror-view';
 import { TextDocument, TextDocumentState } from '@livedoc/text-documents';
 import { textDocumentSchema as schema } from './text-document-schema';
+import { relayTextDocumentTabs } from './text-document-tab-layout';
 import { useTextDocumentStyleSheet } from './useTextDocumentStyleSheet';
+
+vi.mock('./text-document-tab-layout', () => ({ relayTextDocumentTabs: vi.fn() }));
 
 afterEach(() => vi.useRealTimers());
 
@@ -45,6 +48,23 @@ describe('useTextDocumentStyleSheet', () => {
     TextDocumentState.addStyle(live.current, { ...quote, id: 'Quote3' });
     unmount();
     expect(document.head.querySelector('style[data-text-document-styles]')).toBeNull();
+    view.destroy();
+  });
+
+  it('lays the tabs out again when only the document’s default tab interval changed', () => {
+    vi.useFakeTimers();
+    const view = viewOf();
+    const blank = TextDocument.blank({ format: 'odf' });
+    const live = { current: TextDocumentState.load([TextDocumentState.fromDocument(blank)]) };
+    const { unmount } = renderHook(() => useTextDocumentStyleSheet(view, live, 'odf'));
+    vi.mocked(relayTextDocumentTabs).mockClear();
+    TextDocumentState.setTabInterval(live.current, 'odf', 72);
+    vi.advanceTimersByTime(20);
+    expect(relayTextDocumentTabs).toHaveBeenCalledTimes(1);
+    TextDocumentState.setTabInterval(live.current, 'odf', 72);
+    vi.advanceTimersByTime(20);
+    expect(relayTextDocumentTabs).toHaveBeenCalledTimes(1);
+    unmount();
     view.destroy();
   });
 

@@ -46,7 +46,7 @@ function MathGlyph({ node }: { node: MathNode }) {
 }
 
 const BUTTON =
-  'flex h-row items-center gap-1 rounded-control px-2 text-body text-(--office-ink) outline-none hover:bg-(--office-hover) focus-visible:outline-2 focus-visible:outline-(--office-focus) aria-expanded:bg-(--office-hover)';
+  'flex h-row items-center gap-1 rounded-control px-2 text-body text-(--office-ink) outline-none hover:bg-(--office-hover) focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-(--office-focus) aria-expanded:bg-(--office-hover)';
 
 function EquationMenuButton({
   menu,

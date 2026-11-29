@@ -77,7 +77,12 @@ export const ALIGNMENTS: readonly AlignmentItem[] = [
 ];
 
 /** The items this binds besides the alignments, by id (Format > Align & indent and the toolbar). */
-export const INDENT_ITEMS = ['indent-increase', 'indent-decrease', 'indentation-options'] as const;
+export const INDENT_ITEMS = [
+  'indent-increase',
+  'indent-decrease',
+  'indentation-options',
+  'tab-stops',
+] as const;
 
 /** Add or Remove space before and after a paragraph, and Custom spacing, by id. */
 export const SPACE_ITEMS: readonly {
@@ -121,6 +126,7 @@ export function textDocumentParagraphActions({
   readFormatting,
   canEdit,
   openIndentation,
+  openTabStops,
   openSpacing,
   openBorders,
   stepList,
@@ -130,6 +136,8 @@ export function textDocumentParagraphActions({
   canEdit: boolean;
   // Opens the Indentation options dialog for the paragraphs the selection touches.
   openIndentation: () => void;
+  // Opens the Tab stops dialog for them (text-and-paragraphs.md "Tab stops").
+  openTabStops: () => void;
   // Opens the Custom spacing dialog for them.
   openSpacing: () => void;
   // Opens the Borders and shading dialog for them.
@@ -166,6 +174,7 @@ export function textDocumentParagraphActions({
       }),
     },
     'indentation-options': { run: opening(openIndentation) },
+    'tab-stops': { run: opening(openTabStops) },
     [CUSTOM_SPACING_ITEM]: { run: opening(openSpacing) },
     [BORDERS_ITEM]: { run: opening(openBorders) },
   };

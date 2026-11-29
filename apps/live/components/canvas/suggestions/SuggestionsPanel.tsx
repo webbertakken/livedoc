@@ -303,7 +303,7 @@ export function SuggestionsPanel({
                         type="button"
                         aria-label={`Show ${face.holds}`}
                         onClick={() => onChoose(row)}
-                        className="min-w-0 flex-1 rounded-control text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600"
+                        className="min-w-0 flex-1 rounded-control text-left focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-brand-600"
                       >
                         {words}
                       </button>

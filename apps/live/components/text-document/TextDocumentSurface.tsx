@@ -58,6 +58,7 @@ import { listKeysPlugin } from '@/lib/text-document/text-document-list-actions';
 import { tableKeysPlugin } from '@/lib/text-document/text-document-tables';
 import { useTextDocumentTables } from '@/lib/text-document/useTextDocumentTables';
 import { useLazyPartsPrefetch } from '@/lib/useLazyPartsPrefetch';
+import { useZoomablePage } from '@/lib/zoomable-page';
 import { useTextDocumentBuildingBlocks } from '@/lib/text-document/useTextDocumentBuildingBlocks';
 import { codeBlockKeysPlugin, codeBlockOf } from '@/lib/text-document/text-document-code-blocks';
 import { spellingPlugin } from '@/lib/text-document/text-document-spelling';
@@ -333,6 +334,8 @@ export function TextDocumentSurface({
   const saveStatus = useTextDocumentSaveStatus(saveFacts, local);
   // The pages' zoom, this person's for this document (editing-surface.md "Zoom").
   const { zoom, scale } = useTextDocumentZoom(scope.documentId, scroller);
+  // Pinch zoom on a touch screen is the browser's own (editing-surface.md "Zoom"; WCAG 1.4.4).
+  useZoomablePage('text-document');
   const { ownerId, documentId, tabId, shareCode } = scope;
   // Pictures named in the gallery are read as this reader is served them (objects.md "Where the bytes live").
   const gallery = useMemo(
@@ -1597,6 +1600,8 @@ export function TextDocumentSurface({
           {screenReader.region}
           <div
             ref={scroller}
+            // The pages are the main region, holding the body's text box (editing-surface.md "Accessibility").
+            role="main"
             data-region="document"
             // Pageless, the page's colour fills the document's whole area (page-layout.md "Pageless"). Its scroll padding
             // keeps what is scrolled into sight below the ruler standing over it.
