@@ -144,6 +144,9 @@ written as each suite writes it, asked of LibreOffice 24.2 by converting Word's 
 - **A column**: each of its cells suggested. OOXML, the cell's `w:tcPr` holds a `w:cellIns` (or `w:cellDel`), its runs
   in a `w:ins` (`w:del`); ODF, the cell's style says `loext:text-changes-only="false"` and its paragraphs are whole in
   regions as a row's are. Read, either way, a cell so marked is that kind's suggestion.
+- **A merge or split of cells** (a cell's `cellMerge` or `cellSplit`, [Review](review.md#merging-and-splitting-cells)):
+  written as accepted, the cell plain and a split's new cells unmarked; neither ODF nor OOXML has a form for it
+  `(default)`.
 - **A table**: every row suggested, of one kind, written as each row is; read, a table whose every row is suggested,
   of one kind, is that kind's suggestion, its mark the first row's.
 - **What is inside**: in a suggested table, row or cell, a mark of the same kind whose id is the block's or one of its
