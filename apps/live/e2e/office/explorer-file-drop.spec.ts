@@ -1,34 +1,12 @@
-import type { JSHandle, Locator, Page } from '@playwright/test';
+import type { Page } from '@playwright/test';
 import { textPdf } from '@livedoc/pdf-documents/testing';
 import { expect, expectNoPageErrors, pageOwnerHeaders, test } from '../fixtures';
+import { dragOnto, filesDrag } from '../file-drag';
 
 // docs/specs/013-workspace/explorer-file-drop.md: files dragged from the computer onto the Explorer land where they are
 // dropped, with the upload list's progress; nothing opens, what was made is selected, and a PDF's preview is drawn.
 
 const apiBase = process.env.NEXT_PUBLIC_API_BASE ?? '/api';
-
-/** A drag of these files, as the operating system hands one to the page. */
-async function filesDrag(
-  page: Page,
-  files: { name: string; bytes: Uint8Array }[],
-): Promise<JSHandle<DataTransfer>> {
-  return page.evaluateHandle(
-    (list) => {
-      const transfer = new DataTransfer();
-      for (const { name, base64 } of list) {
-        const data = Uint8Array.from(atob(base64), (c) => c.charCodeAt(0));
-        transfer.items.add(new File([data], name));
-      }
-      return transfer;
-    },
-    files.map(({ name, bytes }) => ({ name, base64: Buffer.from(bytes).toString('base64') })),
-  );
-}
-
-async function dragOnto(target: Locator, transfer: JSHandle<DataTransfer>) {
-  await target.dispatchEvent('dragenter', { dataTransfer: transfer });
-  await target.dispatchEvent('dragover', { dataTransfer: transfer });
-}
 
 const uploads = (page: Page) => page.getByRole('region', { name: 'Uploads' });
 const selected = (page: Page) => page.locator('[data-explorer-document][data-selected="true"]');
