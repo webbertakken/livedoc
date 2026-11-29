@@ -9,7 +9,7 @@ export const ABUSE_REPORT_COPY = {
   onlyThisTab: 'Only this tab',
   selectedText: 'The selected text',
   copiedNothing:
-    'Nothing of the document is copied into the report: the link, the tab and where the selection is name where it is.',
+    'Nothing of the document is copied into the report: only its link, the tab and where the selection is.',
   reason: 'Reason',
   chooseReason: 'Choose a reason',
   explanation: 'Why is it illegal?',
