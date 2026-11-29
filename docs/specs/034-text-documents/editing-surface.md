@@ -107,7 +107,12 @@ The document's canvas chrome (palette, mode switch, minimap, zoom controls) is n
 - **Not yet built** items show dimmed, with "Coming soon" where the shortcut would be, until their phase lands;
   none remain once the matrix is done.
 - **Extensions** holds **Agents**: how to reach this document from the MCP server and the CLI, with the document's id
-  to copy ([Agents and sync](agents-and-sync.md)).
+  to copy ([Agents and sync](agents-and-sync.md)). It opens the **Agents** dialog: a line saying agents read and write
+  the document through LiveDoc's MCP server and the `livedoc` command line; the document's id, and the command that
+  reads it (`livedoc text view <id>`), each in a read-only field with **Copy** ("Copied" once done; a copy the browser
+  refuses says "Select it and copy it yourself", the field's text selected); and the help centre's Connect an AI tool
+  (MCP) and Command line articles, each in a new tab `(default)`. Everyone who sees the document may open it; it
+  changes nothing. Telemetry: `UI · Opened · TextDocumentAgents`.
 - **Help** holds: Search the menus (the tool finder), Help, Training, Updates, Help improve LiveDoc, Privacy policy and Terms of service (the shell's [Help's
   pages](../004-interface-design/office-shell.md#helps-pages); Help names the text document category once the help
   centre has one), Keyboard shortcuts.

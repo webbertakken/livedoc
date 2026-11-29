@@ -51,6 +51,7 @@ export const HELP_ARTICLES = {
   // AI
   aiTools: 'tools/ai/ai-tools',
   connectAiTool: 'account-and-data/connect-ai-mcp',
+  commandLine: 'developers/cli',
   // Tabs / import-export
   exportingDiagrams: 'account-and-data/exporting-diagrams',
   apiTokens: 'account-and-data/api-tokens',
@@ -266,6 +267,10 @@ export const HELP_LINK_COPY: Record<HelpArticleKey, { title: string; description
   connectAiTool: {
     title: 'Learn about connecting AI tools',
     description: 'Drive your documents from Claude, Cursor, and other AI tools over MCP.',
+  },
+  commandLine: {
+    title: 'Learn about the command line',
+    description: 'Read and change your documents from a terminal or a script with livedoc.',
   },
   exportingDiagrams: {
     title: 'Learn about exporting',

@@ -171,6 +171,7 @@ import { horizontalLineActions } from '@/lib/text-document/text-document-horizon
 import { useTextDocumentDrawings } from './useTextDocumentDrawings';
 import { useTextDocumentDrawingFrom } from './useTextDocumentDrawingFrom';
 import { withAliasActions } from '@/lib/text-document/text-document-alias-actions';
+import { useTextDocumentAgents } from './useTextDocumentAgents';
 import { useTextDocumentDrawingOrphans } from './useTextDocumentDrawingOrphans';
 import { useTextDocumentDrawingReveal } from './useTextDocumentDrawingReveal';
 import { drawingHostStore, useTextDocumentDrawingPictures } from './useTextDocumentDrawingPictures';
@@ -391,6 +392,8 @@ export function TextDocumentSurface({
     canEdit,
     onClosed: giveWritingKeys,
   });
+  // Extensions > Agents: how agents reach this document (editing-surface.md "Extensions holds Agents").
+  const agents = useTextDocumentAgents({ documentId: scope.documentId, onClosed: giveWritingKeys });
   const spellingSource = useTextDocumentSpellingSource({ textWrites, language: language.language });
   const suggesting = useTextDocumentSuggesting({ suggests, commenter });
   // A Participant in Suggesting sees an Editor's menus, with only what can be suggested running (office-shell.md "Modes").
@@ -1388,6 +1391,7 @@ export function TextDocumentSurface({
         ...pictures.actions,
         ...drawings.actions,
         ...drawingFrom.actions,
+        ...agents.actions,
         ...pictureEditing.actions,
         ...pictureSize.actions,
         ...tableProperties.actions,
@@ -1424,6 +1428,7 @@ export function TextDocumentSurface({
       pictures.actions,
       drawings.actions,
       drawingFrom.actions,
+      agents.actions,
       pictureEditing.actions,
       pictureSize.actions,
       tableProperties.actions,
@@ -1543,6 +1548,7 @@ export function TextDocumentSurface({
       {paragraphs.dialog}
       {language.dialog}
       {drawingFrom.dialog}
+      {agents.dialog}
       {clipboard.dialog}
       {pictures.dialog}
       {importReport.dialog}

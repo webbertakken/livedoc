@@ -487,7 +487,7 @@ export function textDocumentMenus(
       }),
     ]),
     menu('extensions', 'Extensions', [
-      item('agents', 'Agents', 'view', { keywords: ['mcp', 'cli'] }),
+      item('agents', 'Agents', 'view', { keywords: ['mcp', 'cli'], ...BUILT }),
     ]),
     menu('help', 'Help', [
       item('search-the-menus', 'Search the menus', 'view', {
