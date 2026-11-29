@@ -356,7 +356,7 @@ office kinds; this spec says what a text document puts in them.
 - The refusal lines show for 5 seconds (`SUGGESTING_NOTICE_MS`, (default)) in the status band.
 - **A Participant** sees an Editor's menus, toolbar and context menu in Suggesting, as Google's Commenter does
   ([Office shell](../004-interface-design/office-shell.md#modes)). What can be suggested runs: Edit's Undo, Redo, Cut,
-  Paste, Paste without formatting and Delete; Insert's Image (Upload from computer, Search the web, LiveDoc gallery), Link, Special characters, Emoji, Equation (with the equation
+  Paste, Paste without formatting and Delete; Insert's Image (Upload from computer, Search the web, LiveDoc gallery, By URL), Link, Special characters, Emoji, Equation (with the equation
   toolbar), Table, Horizontal line, Page break, Column break, Section break (Next page, Continuous), Table of
   contents and Bookmark; Format's Text, Align &
   indent, Line & paragraph spacing, Borders and shading and Clear formatting; and the toolbar's Paint format, font,

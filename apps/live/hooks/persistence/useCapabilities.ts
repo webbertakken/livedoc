@@ -14,10 +14,13 @@ export function useCapabilities(enabled = true): {
   emailEnabled: boolean;
   // The host stores files (docs/specs/006-document/blob-store.md "Without object storage"); false until it says so.
   filesEnabled: boolean;
+  // Insert > Image > By URL fetches here (docs/specs/009-elements/images.md "A picture by its address").
+  imagesByUrl: boolean;
 } {
   const [aiEnabled, setAiEnabled] = useState(false);
   const [emailEnabled, setEmailEnabled] = useState(false);
   const [filesEnabled, setFilesEnabled] = useState(false);
+  const [imagesByUrl, setImagesByUrl] = useState(false);
 
   useEffect(() => {
     if (!enabled) return;
@@ -25,8 +28,9 @@ export function useCapabilities(enabled = true): {
       setAiEnabled(caps.aiEnabled);
       setEmailEnabled(caps.emailEnabled ?? false);
       setFilesEnabled(caps.filesEnabled ?? false);
+      setImagesByUrl(caps.imagesByUrl ?? false);
     });
   }, [enabled]);
 
-  return { aiEnabled, emailEnabled, filesEnabled };
+  return { aiEnabled, emailEnabled, filesEnabled, imagesByUrl };
 }

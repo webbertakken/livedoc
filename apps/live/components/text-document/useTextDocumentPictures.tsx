@@ -29,6 +29,10 @@ import {
 import type { TakePictureFiles } from '@/lib/text-document/text-document-picture-paste';
 import { addImageFileForDocument, UPLOAD_ACCEPT_ATTR, type PickedImage } from '@/lib/upload-image';
 
+const TextDocumentImageByUrlDialog = dynamic(
+  () => import('./TextDocumentImageByUrlDialog').then((m) => m.TextDocumentImageByUrlDialog),
+  { ssr: false },
+);
 const ImagePicker = dynamic(
   () => import('@/components/panels/ImagePicker').then((m) => m.ImagePicker),
   { ssr: false },
@@ -39,7 +43,7 @@ export const PICTURE_NOTICE_MS = 10_000;
 /** The toolbar's Insert image control, whose list is Insert > Image's. */
 export const INSERT_IMAGE_CONTROL = 'insert-image';
 
-export type Source = 'Upload' | 'Gallery' | 'Search' | 'Paste' | 'Drop';
+export type Source = 'Upload' | 'Gallery' | 'Search' | 'Paste' | 'Drop' | 'ByUrl';
 
 /** How a picture brought goes in, and what is counted once it has: inserted at the caret, or in a picture's place. */
 export type Bringing = {
@@ -77,6 +81,7 @@ export function useTextDocumentPictures({
   documentId,
   canEdit,
   room,
+  byUrl = false,
 }: {
   view: EditorView | null;
   liveDoc: { readonly current: Y.Doc | null };
@@ -86,9 +91,12 @@ export function useTextDocumentPictures({
   canEdit: boolean;
   // The text's room at the caret in points: its column's width and the page's text height.
   room: { width: number; height: number };
+  // The deployment fetches pictures by their address (capabilities' `imagesByUrl`): By URL is bound.
+  byUrl?: boolean;
 }) {
   const [picker, setPicker] = useState<{ tab: ImagePickerTab; bringing: Bringing } | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  const [byUrlOpen, setByUrlOpen] = useState(false);
   useEffect(() => {
     if (notice === null) return;
     const timer = window.setTimeout(() => setNotice(null), PICTURE_NOTICE_MS);
@@ -177,8 +185,12 @@ export function useTextDocumentPictures({
       'image-gallery': storingImages(storage, {
         run: () => setPicker({ tab: 'gallery', bringing: INSERTING }),
       }),
+      // Absent where the deployment does not fetch by address (objects.md "Inserting").
+      ...(byUrl
+        ? { 'image-by-url': storingImages(storage, { run: () => setByUrlOpen(true) }) }
+        : {}),
     };
-  }, [canEdit, view, chooseFile, storage]);
+  }, [canEdit, view, chooseFile, storage, byUrl]);
 
   const choices = useMemo(
     (): OfficeChoices => ({
@@ -187,8 +199,24 @@ export function useTextDocumentPictures({
     [actions],
   );
 
+  const byUrlDialog = byUrlOpen ? (
+    <TextDocumentImageByUrlDialog
+      ownerId={ownerId}
+      onFetched={(file) => {
+        setByUrlOpen(false);
+        view?.focus();
+        void placeFiles([file], 'ByUrl');
+      }}
+      onClose={() => {
+        setByUrlOpen(false);
+        view?.focus();
+      }}
+    />
+  ) : null;
+
   const dialog =
-    picker !== null ? (
+    byUrlDialog ??
+    (picker !== null ? (
       <ImagePicker
         ownerId={ownerId}
         documentId={documentId}
@@ -200,7 +228,7 @@ export function useTextDocumentPictures({
           view?.focus();
         }}
       />
-    ) : null;
+    ) : null);
 
   const noticeBar =
     notice !== null ? (

@@ -184,6 +184,8 @@ describe('the text document menus', () => {
         'image-upload',
         'image-search',
         'image-gallery',
+        // Insert > Image > By URL, where the deployment fetches by address (useTextDocumentPictures).
+        'image-by-url',
         // Insert > Drawing > New (useTextDocumentDrawings), bound by the surface.
         'drawing-new',
         // Format > Image (useTextDocumentPictureEditing), bound by the surface.

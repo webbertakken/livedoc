@@ -1142,6 +1142,8 @@ export function TextDocumentSurface({
     () => roomForPictures(page.caret.section.setup),
     [page.caret.section.setup],
   );
+  // The deployment's optional features: email (notifications), pictures fetched by address (By URL).
+  const { emailEnabled, imagesByUrl } = useCapabilities();
   const pictures = useTextDocumentPictures({
     view: editorView,
     liveDoc,
@@ -1150,6 +1152,7 @@ export function TextDocumentSurface({
     // Suggested while suggesting, an Editor's and a Participant's alike (review.md "Pictures").
     canEdit: bodyInserts,
     room: pictureRoom,
+    byUrl: imagesByUrl,
   });
   useLayoutEffect(() => {
     takePictureFiles.current = pictures.take;
@@ -1288,7 +1291,6 @@ export function TextDocumentSurface({
   });
   // Tools > Notification settings (review.md "Notifications"): a signed-in account's, on a stored document, where
   // email is configured.
-  const { emailEnabled } = useCapabilities();
   const notifications = useTextDocumentNotifications({
     place: { ownerId, documentId, shareCode },
     offered: emailEnabled && !local && (mentions?.selfUserId ?? null) !== null,
