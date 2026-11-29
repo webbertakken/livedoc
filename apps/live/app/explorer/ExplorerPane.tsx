@@ -22,6 +22,7 @@ import { useTimelineFeed } from './useTimelineFeed';
 import { useExplorerImport } from './useExplorerImport';
 import { usePaneFilePlace, useFileDrop } from './file-drop/FileDropContext';
 import { useExplorerSelection } from './useExplorerSelection';
+import type { EntrySelection } from './entry-selection';
 import { explorerPathFor } from './routes';
 import { rowLocation } from './row-location';
 import { paneHeaderActions } from './pane-header-actions';
@@ -241,6 +242,19 @@ export function ExplorerPane() {
   const selection = useExplorerSelection(placeKey, listedIds);
   const arrivals = useFileDrop()?.arrivals ?? null;
   const selectArrivals = selection.select;
+  // What each listed document can do to the selection (explorer-selection.md "Selecting").
+  const anySelected = selection.size > 0;
+  const selectionFor = useCallback(
+    (id: string): EntrySelection => ({
+      selected: selection.isSelected(id),
+      anySelected,
+      only: () => selection.only(id),
+      toggle: (via) => selection.toggle(id, via),
+      range: (via) => selection.range(id, via),
+      rangeTo: (other, via) => selection.range(other, via),
+    }),
+    [selection, anySelected],
+  );
   // Each batch once, by its sequence number, and only where it landed.
   const seenArrivals = useRef(0);
   useEffect(() => {
@@ -257,6 +271,7 @@ export function ExplorerPane() {
   const documentViewProps = {
     ownerId,
     isSelected: selection.isSelected,
+    selectionFor,
     // The list's place for Back is kept per view (explorer-structure.md "Back").
     listKey: `${selected.kind}:${'id' in selected ? (selected.id ?? '') : ''}`,
     onOpenFolder: (id: string) => go({ kind: 'folder', id }),

@@ -27,6 +27,7 @@ import {
   documentEntryAttributes,
   SELECTED_CARD,
 } from './document-row-shared';
+import { entrySelectionHandlers, SelectionCheckbox } from './entry-selection';
 import {
   FavouriteMarker,
   FolderChip,
@@ -137,6 +138,7 @@ function DocumentCard(
     onCancelRename,
     favourite,
     selected = false,
+    selection,
   } = props;
   const menu = useRowMenu({ disabled: renaming });
   const iconOnlyBadges = useIconOnlyBadges();
@@ -156,8 +158,9 @@ function DocumentCard(
 
   return (
     <div
-      className={`${cardShell}${selected ? ` ${SELECTED_CARD}` : ''}`}
+      className={`group ${cardShell}${selected ? ` ${SELECTED_CARD}` : ''}`}
       {...documentEntryAttributes(liveDoc.id, selected)}
+      {...entrySelectionHandlers(selection)}
       onContextMenu={menu.onContextMenu}
       {...documentDragProps(liveDoc, renaming)}
     >
@@ -173,6 +176,7 @@ function DocumentCard(
 
       <div className="flex flex-1 flex-col gap-2 p-3">
         <div className="flex items-start gap-1">
+          <SelectionCheckbox name={liveDoc.name} selection={selection} />
           {renaming ? (
             <InlineRenameInput
               initial={liveDoc.name}
