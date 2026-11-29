@@ -14,6 +14,7 @@ import {
   deleteShareLinksForTab,
   getDocument,
   listSheetHeads,
+  sheetTabsNamedStatement,
   tabRowDeleteStatements,
   tabWriteStatements,
 } from '../db';
@@ -138,13 +139,12 @@ export async function restoreVersion(
       now,
       by,
     }),
-    // Each tab named as its sheet now is.
-    env.DOCUMENT_DB.prepare(
-      `UPDATE tabs SET name = (SELECT s.title FROM sheets s WHERE s.document_id = ? AND s.tab_id = tabs.id),
-              rev = rev + 1, updated_at = ?
-        WHERE id IN (SELECT value FROM json_each(?))
-          AND name IS NOT (SELECT s.title FROM sheets s WHERE s.document_id = ? AND s.tab_id = tabs.id)`,
-    ).bind(documentId, now, JSON.stringify(kept.map((h) => h.tabId)), documentId),
+    sheetTabsNamedStatement(
+      env,
+      documentId,
+      kept.map((h) => h.tabId),
+      now,
+    ),
     ...tabOrderStatements(env, documentId, finalOrder),
     ...sheetSettleStatements(env, documentId, now),
     ...write.end,
