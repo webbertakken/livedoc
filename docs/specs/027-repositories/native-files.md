@@ -28,7 +28,7 @@ At the `files` level, per covered document:
 | A text document: one text document tab                       | `<name>.fodt`, or `<name>.odt` ([its form](#a-text-documents-form)), for ODF; `<name>.docx` for OOXML |
 | A [PDF document](../035-pdf-documents/pdf-document.md)       | `<name>.pdf`: its bake, the stored file with every live change written in                             |
 | Any other document                                           | The mirror file and the outline file ([Repository link](repository-link.md#mirror-levels))            |
-| A page or file document that has gained tabs                 | Its native file for its **native tab**, plus a mirror file and an outline file for the other tabs     |
+| A document of these kinds that has gained tabs               | Its native file for its **native tab**, plus a mirror file and an outline file for the other tabs     |
 | A document a page embeds as an image                         | Also `<slug>.livedoc.svg`: its first tab drawn, so the page shows it on GitHub too                    |
 
 - **The native tab** is the tab a native file holds: the one it was made from, or the first when the document was
