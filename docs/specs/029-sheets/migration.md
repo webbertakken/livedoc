@@ -2,7 +2,7 @@
 
 **Status: specified; the plan and its dry run are built** (`planSheetMigration` in `@livedoc/sheets`, what a
 document becomes, worked out without touching it, and counted across documents behind `SHEETS_MIGRATION=dry`).
-Nothing is run.
+The run and its way back are being built; nothing is run.
 
 How the Plan Sheets already stored become spreadsheets (S3, ruled 2026-11-18: migrated once into the new model,
 with no compatibility layer beyond the 30-day way back).
@@ -42,7 +42,8 @@ Ruled (director, 2026-11-20): a background job behind a Worker variable, as the 
 ([Moving content into rooms](../006-document/document-storage-move.md)); no admin routes.
 
 - **The switch**: the api's plain variable `SHEETS_MIGRATION`; absent (every fork's default) is off, `dry` plans,
-  and `run` is reserved for the migration itself. docs.nu sets it in `hosted-vars.json`.
+  `run` migrates ([The run](#the-run)) and `restore` puts migrated documents back ([The way back](#the-way-back)).
+  docs.nu sets it in `hosted-vars.json`.
 - **A dry run** (built): while the switch is `dry`, each minute up to 25 documents not planned yet, oldest first,
   are asked by their rooms what they would become. Each room reads through its read-only view (the summaries'
   refresh's: no schema step, no move, no handover, no write noted), reading only the tables its schema holds.
@@ -60,12 +61,63 @@ Ruled (director, 2026-11-20): a background job behind a Worker variable, as the 
 - **The operator's read** (built): `scripts/sheets-migration.ts dry (--local | --remote)` in `apps/api` reads those
   rows through wrangler, never writing, prints the totals by kind and every failure, and exits non-zero until every
   document is planned and none failed. Run on preview, then production, before any write, with Webber's yes.
-- **The run** (Phase 16, where its targets exist): with the switch at `run`, once Plan no longer makes Sheet tabs,
-  each room does it in one transaction a document: idempotent, logged
-  `[sheets-migrate] <documentId> tabs=<n> sheets=<n> cells=<n>`, and a failure `[sheets-migrate] failed <documentId>
-<reason>` that leaves the document as it was to be tried again.
-- **A way back** (Phase 16): until the Plan Sheet's code is removed, a document's pre-migration rows are kept for 30
-  days and the same switch at `restore` puts them back.
+
+## The run
+
+Built where its targets exist (Phase 16): with the switch at `run`, once Plan no longer makes Sheet tabs.
+
+- **Which documents**: each minute up to 5 documents not run yet, oldest first, are asked by their rooms to migrate
+  (default, D526: a run writes whole documents, so fewer a minute than a count). Every document is asked, not only
+  those the dry run planned, so a document copied since is migrated too. Each outcome is written to D1's
+  `sheet_migration_runs` (none, migrated, failed, restored; the plan's counts; the spreadsheet a split made; when):
+  logged `[sheets-migrate] <documentId> kind=<kind> tabs=<n> sheets=<n> cells=<n>`, a document with nothing to move
+  `[sheets-migrate] none <documentId>`, a failure `[sheets-migrate] failed <documentId> <reason>`, tried again after
+  an hour.
+- **In the room**: the room plans its document again from what it holds now, through its gate (a run writes), and
+  carries the plan out in one transaction: all of it lands, or none of it and the failure is named. A document already
+  migrated, or a spreadsheet, answers `none`: the run is idempotent.
+- **In place**: the document gains its workbook (the owner's locale and time zone, else en-GB and UTC, default, D527),
+  and its Cards From names the document itself. Each Sheet tab keeps its id and order and loses its elements; each
+  further sheet gets a new sheet tab after its own; each sheet takes its planned name. Charts anchored in a sheet
+  become charts of that sheet at the same place, their type, range and columns kept. Card tables, their drafts and
+  their Controls columns go; a waiting setup is dropped.
+- **Split**: the run first makes the spreadsheet "<Document> Sheets" through the create every document takes, as the
+  document's owner, in the document's folder, with the workbook, the Cards From naming the document, and every moved
+  sheet whole (cells, formats, layout) as in place. Its id is keyed by the document (default, D528: as D523's key, so
+  a retry finds the one made before and never makes a second). Then, in the document's own transaction: its Sheet tabs
+  go; Sheet elements and the charts anchored in them leave general tabs; where its first Sheet tab was, a Dashboard tab
+  of the same name links the spreadsheet through a Spreadsheet slot ([Starts and tours](plan-links.md)). When that
+  transaction fails, the spreadsheet just made goes to the Trash, logged `[sheets-migrate] spreadsheet.discarded`.
+- **Share links** (default, D529): for each share link the document has, the spreadsheet gains one of the same role;
+  the codes differ, as a code opens one document. The document's own links reach the spreadsheet through its slot's
+  **Open**, where the spreadsheet's access decides.
+- **Re-pointing** in a split document, inside its transaction ([Plan's links](plan-links.md)):
+  - a Dashboard slot showing a Sheet tab shows the spreadsheet (a Spreadsheet slot);
+  - a Sheet Figure, Column Summary or Trend of a moved sheet names the spreadsheet (`documentId`), same cells;
+  - a Sheet Chart slot showing a chart element of a moved sheet becomes a Sheet Chart from the spreadsheet over the
+    same range and type, and the element leaves the dashboard tab;
+  - a form answering into a moved sheet answers into the spreadsheet's sheet (`documentId` on `form.sheet`), and the
+    spreadsheet keeps the form's connection;
+  - a slot or form naming a sheet that did not move (one left to expire) is left as it was, and reads as a sheet
+    deleted reads.
+- **Its checks**: before the transaction commits, the room reads back what it wrote. Every moved sheet holds the cells
+  it planned, by count and by a digest of their inputs; the document is a spreadsheet (in place) or holds no Sheet
+  (split); every re-pointed slot and form names the spreadsheet. A check that fails rolls the transaction back and
+  fails the document by name (`[sheets-migrate] failed <documentId> check=<check>`).
+- **Open editors** (default, D532): a migrated room ends its open connections, and each editor loads the document
+  again as it now is; a Plan document become a spreadsheet opens as one.
+
+## The way back
+
+- Before the transaction, the room keeps the document's rows the run changes as they were: its tabs and their order,
+  and its sheets' layouts (default, D530: cells are never changed by a run, so they need no copy). The copy is kept 30
+  days from the run, then removed by the room's upkeep, logged `[sheets-migrate] backup.expired <documentId>`.
+- With the switch at `restore`, each document migrated in the last 30 days and not restored is put back in one
+  transaction: its tabs, their order and its sheets' layouts as they were (its sheets referenced again, so none
+  expires), its workbook gone. A split document's
+  spreadsheet goes to the Trash (default, D531: kept there 30 days, so nothing typed in it since is lost at once).
+  Each is logged `[sheets-migrate] restored <documentId>` and recorded `restored` in `sheet_migration_runs`.
+- Once the Plan Sheet's code is removed, `restore` is no longer offered, and the copies go with it.
 
 ## What a person sees
 
