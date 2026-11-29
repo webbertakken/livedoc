@@ -50,6 +50,7 @@ import { tabLookProblem } from './workbook-shown-sheets';
 import { capsProblem, deletes, gridProblem, titleProblem } from './sheet-write-checks';
 import { readBody, type DocumentRouteContext } from './context';
 import { writer } from './item-route-kit';
+import { historyStamp } from '../sheet-history/stamp';
 import {
   SHEET_WRITE_RETRIES,
   relaySheet,
@@ -259,7 +260,10 @@ export async function storeSheetWrite(
     const now = Date.now();
     const nextRev = head.rev + 1;
     const nonce = crypto.randomUUID();
+    // The history's current write (docs/specs/029-sheets/sheet-store.md "History"): first and last in the batch.
+    const stamp = historyStamp(ctx.env, documentId, by, now);
     const statements = [
+      ...stamp.start,
       headWriteStatement(ctx.env, documentId, sheetId, head.rev, nonce, now, by, {
         ...(applied.kind === 'layout' && landed.sheet.layout !== head.layout
           ? { layout: landed.sheet.layout }
@@ -297,8 +301,9 @@ export async function storeSheetWrite(
           { documentId, sheetId, nonce },
         ),
       );
+    statements.push(...stamp.end);
     const results = await ctx.env.DOCUMENT_DB.batch(statements);
-    const raised = (results[0]?.results ?? []) as { rev: number }[];
+    const raised = (results[stamp.start.length]?.results ?? []) as { rev: number }[];
     if (raised.length === 0) {
       console.info('[sheets] sheets.write.retry', { attempt });
       continue;
