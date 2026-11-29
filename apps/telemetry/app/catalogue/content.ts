@@ -1575,6 +1575,15 @@ export const SPREADSHEET_GROUPS_TOGGLED = chart(
   { types: ['GroupByViewGroup'] },
 );
 
+// docs/specs/029-sheets/settings.md "Suggestion controls": someone turned one of their own suggestion controls over.
+export const SPREADSHEET_TOOLS_TOGGLED = chart(
+  'Spreadsheet',
+  'Toggled',
+  'Spreadsheet Suggestion Controls Toggled',
+  'Someone turned their spreadsheet autocomplete or named function suggestions on or off.',
+  { types: ['Autocomplete', 'NamedFunctionSuggestions'] },
+);
+
 // docs/specs/029-sheets/data-tools.md "Named ranges and named functions": an Editor made, changed or removed a named
 // function in Data › Named Functions.
 export const SPREADSHEET_NAMED_FUNCTIONS = chart(
@@ -1636,6 +1645,7 @@ export const SPREADSHEETS: MetricStack = {
     SPREADSHEET_NOTES_CHANGED,
     SPREADSHEET_FILTER_VIEWS_ADDED,
     SPREADSHEET_GROUPS_TOGGLED,
+    SPREADSHEET_TOOLS_TOGGLED,
     SPREADSHEET_GROUP_AGGREGATIONS,
     SPREADSHEET_NAMED_FUNCTIONS,
     SPREADSHEET_REPLACED,

@@ -49,6 +49,8 @@ import { useWorkbookConversion } from './useWorkbookConversion';
 import { useSpreadsheetVersionHistory } from './version-history/useSpreadsheetVersionHistory';
 import { useSpreadsheetNotifications } from './notifications/useSpreadsheetNotifications';
 import { useCapabilities } from '@/hooks/persistence/useCapabilities';
+import { useSheetSuggestionControls } from '@/lib/spreadsheet/sheet-suggestion-controls';
+import { suggestionControlActions } from '@/lib/spreadsheet/suggestion-control-actions';
 
 const FORMAT_PILL = { ods: '.ODS', fods: '.FODS', xlsx: '.XLSX' } as const;
 const FORMAT_TITLE = {
@@ -186,8 +188,11 @@ export function SpreadsheetTitleRow({
     commentsOffered: emailEnabled && signedIn,
     onClosed: () => keyScope.current?.focus(),
   });
+  // Tools › Suggestion Controls (settings.md "Suggestion controls"): the person's own switches.
+  const suggestionControls = useSheetSuggestionControls();
   const actions: OfficeActions = {
     ...grid.actions,
+    ...suggestionControlActions(suggestionControls, scope.ownerId),
     ...notifications.actions,
     ...historyBindings(history, level !== 'view'),
     ...zoomBindings(zoom),

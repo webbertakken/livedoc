@@ -202,6 +202,9 @@ describe('spreadsheetMenus', () => {
       'named-ranges',
       'named-functions',
       'column-stats',
+      // Tools › Suggestion Controls: each person's own switches (settings.md "Suggestion controls").
+      'enable-autocomplete',
+      'enable-named-function-suggestions',
       'search-the-menus',
       'keyboard-shortcuts',
     ]);
