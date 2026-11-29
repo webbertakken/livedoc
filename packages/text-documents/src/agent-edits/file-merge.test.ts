@@ -137,14 +137,14 @@ describe('mergeFileText', () => {
     expect(result.conflicts).toEqual([{ paragraph: 2, kind: 'text' }]);
   });
 
-  it('lists the file’s other changes, applying none, its formatting merged', () => {
+  it('merges the file’s formatting and its table', () => {
     const { text, result } = merge(
       'Plain words.\n\n| A |\n| --- |\n| 1 |\n\nEnd.',
       'Plain words.\n\n| A |\n| --- |\n| 1 |\n\nEnd.',
       'Plain **words**.\n\n| A |\n| --- |\n| 2 |\n\nEnd.',
     );
-    expect(text).toBe('Plain **words**.\n\n| A |\n| --- |\n| 1 |\n\nEnd.');
-    expect(result.unapplied).toEqual([{ kind: 'a table', paragraph: 2 }]);
+    expect(text).toBe('Plain **words**.\n\n| A |\n| --- |\n| 2 |\n\nEnd.');
+    expect(result.unapplied).toEqual([]);
   });
 
   it('is undone by its revert', () => {
@@ -201,7 +201,7 @@ describe('mergeFileText', () => {
     expect(text).toBe('Ho 😀 there!');
   });
 
-  it('keeps a removed paragraph’s objects, its words gone', () => {
+  it('removes a paragraph the file removed, its objects too', () => {
     const base = modelOf('One.\n\nTwo.');
     const two = base.body[1] as Extract<(typeof base.body)[number], { type: 'paragraph' }>;
     const held = {
@@ -221,8 +221,8 @@ describe('mergeFileText', () => {
       state: [TextDocumentState.fromDocument(held)],
       base: held,
     });
-    expect(result.results).toEqual(['merged ¶2']);
-    expect(result.unapplied).toEqual([{ kind: 'a field' }]);
+    expect(result.results).toEqual(['removed 1 paragraph']);
+    expect(result.unapplied).toEqual([]);
   });
 
   it('reports a conflict without a note once the tab holds as many threads as it may', () => {

@@ -50,7 +50,7 @@ export function formattingBeyond(
 }
 
 /** An id free in `held`: the wanted one, else it with `-2`, `-3`… appended. */
-function freeId(wanted: string, held: (id: string) => boolean): string {
+export function freeId(wanted: string, held: (id: string) => boolean): string {
   if (!held(wanted)) return wanted;
   let n = 2;
   while (held(`${wanted}-${n}`)) n++;

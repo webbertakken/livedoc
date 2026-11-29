@@ -38,7 +38,7 @@ export const paragraphText = (paragraph: Y.XmlElement): string =>
   paragraph.toArray().map(childText).join('');
 
 /** A block's words, its paragraphs' text in order. */
-function wordsOf(node: Y.XmlElement): string {
+export function wordsOf(node: Y.XmlElement): string {
   if (node.nodeName === PARAGRAPH) return paragraphText(node);
   return node
     .toArray()
@@ -119,10 +119,8 @@ export function pairWithBase(
   let removed: number[] = [];
   let added: number[] = [];
   const settle = () => {
-    for (const [i, j] of pairParagraphs(
-      removed.map((k) => base[k]!),
-      added.map((k) => side[k]!),
-    ))
+    const [a, b] = [removed.map((k) => base[k]!), added.map((k) => side[k]!)];
+    for (const [i, j] of [...pairParagraphs(a, b), ...pairBlocks(a, b)])
       pairs.set(removed[i]!, added[j]!);
     removed = [];
     added = [];
@@ -140,5 +138,19 @@ export function pairWithBase(
     else added.push(op.b);
   }
   settle();
+  return pairs;
+}
+
+/** The blocks of a changed stretch paired in order with the next of the same kind: one block changed, not two. */
+export function pairBlocks(a: readonly MergeUnit[], b: readonly MergeUnit[]): [number, number][] {
+  const pairs: [number, number][] = [];
+  let from = 0;
+  a.forEach((x, i) => {
+    if (x.kind !== 'block') return;
+    const j = b.findIndex((y, k) => k >= from && y.kind === 'block' && y.name === x.name);
+    if (j < 0) return;
+    pairs.push([i, j]);
+    from = j + 1;
+  });
   return pairs;
 }

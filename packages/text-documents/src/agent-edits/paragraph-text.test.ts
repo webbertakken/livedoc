@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import * as Y from 'yjs';
 import { INSERTION_MARK } from '../live/live-names';
 import { mergeUnitsOf, pairParagraphs, paragraphText } from './merge-side';
-import { formatParagraphText, replaceParagraphText } from './paragraph-text';
+import { formatParagraphText, insertObject, replaceParagraphText } from './paragraph-text';
 
 // docs/specs/027-repositories/native-files.md "A text document", both moved: a paragraph's characters changed in place,
 // the new text taking the formatting of the text before it, objects never touched.
@@ -137,5 +137,34 @@ describe('pairParagraphs', () => {
       ),
     ).toEqual([[0, 1]]);
     expect(pairParagraphs(unitsOf(['alpha', 'beta']), unitsOf(['gamma']))).toEqual([]);
+  });
+});
+
+describe('objects in a line', () => {
+  it('puts an object inside a run, splitting it and keeping both halves’ formatting', () => {
+    const paragraph = paragraphOf([['Hello world', { bold: { value: true } }]]);
+    insertObject(paragraph, 5, new Y.XmlElement('picture'));
+    expect(paragraphText(paragraph)).toBe('Hello\uFFFC world');
+    expect(delta(paragraph)).toEqual([
+      [{ insert: 'Hello', attributes: { bold: { value: true } } }],
+      'picture',
+      [{ insert: ' world', attributes: { bold: { value: true } } }],
+    ]);
+  });
+
+  it('puts an object between children at a run’s edge', () => {
+    const paragraph = paragraphOf([['Hi', {}]]);
+    insertObject(paragraph, 2, new Y.XmlElement('picture'));
+    expect(delta(paragraph)).toEqual([[{ insert: 'Hi' }], 'picture']);
+  });
+
+  it('removes the objects inside a replaced stretch and writes objects among the pieces', () => {
+    const paragraph = paragraphOf([['Page ', {}], null, [' of it', {}]]);
+    replaceParagraphText(paragraph, 4, 7, [
+      { text: '-', attributes: {} },
+      { object: new Y.XmlElement('equation') },
+    ]);
+    expect(paragraphText(paragraph)).toBe('Page-\uFFFCof it');
+    expect(delta(paragraph).filter((d) => typeof d === 'string')).toEqual(['equation']);
   });
 });

@@ -6,7 +6,7 @@
 import type { Style } from '../model/styles';
 import type { TextDocument } from '../model/text-document';
 import { formattingBeyond, type FormatCarrier } from './format-carrier';
-import { mergeProperty } from './merge-formatting';
+import { mergeProperty } from './merge-property';
 import { stableKey } from '../compare/compare-tokens';
 import { valueWords } from './formatting-words';
 import {

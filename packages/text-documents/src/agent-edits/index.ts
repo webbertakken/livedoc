@@ -13,3 +13,4 @@ export * from './text-ops';
 export { mergeFileText, type FileMergeInput, type FileMerged } from './file-merge';
 export { mergeNoteText, type MergeConflict, type MergeConflictKind } from './merge-notes';
 export { UNAPPLIED_KINDS, type UnappliedChange, type UnappliedKind } from './unapplied-changes';
+export { mediaIdentity } from './merge-objects';

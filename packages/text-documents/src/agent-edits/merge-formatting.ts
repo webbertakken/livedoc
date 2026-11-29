@@ -6,20 +6,16 @@ import * as Y from 'yjs';
 import { diffSequences, editsWithin } from '../compare/compare-diff';
 import { stableKey } from '../compare/compare-tokens';
 import { KEPT_INLINE, RUN_KEPT_MARK, SUGGESTION_MARKS } from '../live/live-names';
-import { PARAGRAPH_FORMATTING, withoutOwnKept, type FormatCarrier } from './format-carrier';
+import type { MergeCarrier } from './carry-element';
+import { PARAGRAPH_FORMATTING, withoutOwnKept } from './format-carrier';
+import { isWritableObject, mergeObject, type MergeMedia } from './merge-objects';
+import { mergeProperty } from './merge-property';
 import { normalAttributes, type SideNames } from './merge-normal';
 import { OBJECT_CHARACTER } from './merge-side';
 import { formatParagraphText } from './paragraph-text';
 import { markWords, propertyWords } from './formatting-words';
 
-/** What one property's three values make: the tab's kept, the file's taken, or both changed differently. */
-export type PropertyMerge = 'keep' | 'take' | 'conflict';
-
-/** Three-way of one property's meaning (each a `stableKey`). */
-export function mergeProperty(base: string, ours: string, file: string): PropertyMerge {
-  if (file === base || ours === file) return 'keep';
-  return ours === base ? 'take' : 'conflict';
-}
+export { mergeProperty, type PropertyMerge } from './merge-property';
 
 /** A paragraph of one side, with what that side's ids mean. */
 export type SideParagraph = { readonly element: Y.XmlElement; readonly names: SideNames };
@@ -55,12 +51,22 @@ const isFormattingMark = (mark: string) =>
   mark !== RUN_KEPT_MARK && !(SUGGESTION_MARKS as readonly string[]).includes(mark);
 
 /** A paragraph's characters by code point: each with its run's attributes; an object with none. */
-type Character = { readonly ch: string; readonly attributes: Record<string, unknown> | null };
+export type Character = {
+  readonly ch: string;
+  readonly attributes: Record<string, unknown> | null;
+  /** An object's element; none for text, or an embed in a run. */
+  readonly node?: Y.XmlElement;
+};
 
-function charactersOf(paragraph: Y.XmlElement): Character[] {
+export function charactersOf(paragraph: Y.XmlElement): Character[] {
   return paragraph.toArray().flatMap((node): Character[] => {
     if (node instanceof Y.XmlElement && node.nodeName === KEPT_INLINE) return [];
-    if (!(node instanceof Y.XmlText)) return [{ ch: OBJECT_CHARACTER, attributes: null }];
+    if (!(node instanceof Y.XmlText))
+      return [
+        node instanceof Y.XmlElement
+          ? { ch: OBJECT_CHARACTER, attributes: null, node }
+          : { ch: OBJECT_CHARACTER, attributes: null },
+      ];
     return (node.toDelta() as { insert: unknown; attributes?: Record<string, unknown> }[]).flatMap(
       (op): Character[] =>
         typeof op.insert === 'string'
@@ -103,7 +109,7 @@ const markMeaning = (attributes: Record<string, unknown>, mark: string, names: S
 export type FormattingMerged = { readonly changed: boolean; readonly conflicts: readonly string[] };
 
 /** The paragraph's own formatting merged, property by property, into the tab's paragraph. */
-function mergeParagraphFormatting(t: FormattingTriple, carrier: FormatCarrier): FormattingMerged {
+function mergeParagraphFormatting(t: FormattingTriple, carrier: MergeCarrier): FormattingMerged {
   const [base, ours, file] = [t.base, t.ours, t.file].map(paragraphFormattingOf) as [
     Map<string, string>,
     Map<string, string>,
@@ -152,7 +158,11 @@ function offsetsOf(characters: readonly Character[]): number[] {
 }
 
 /** The characters' marks merged, mark by mark, into the tab's paragraph. */
-function mergeCharacterFormatting(t: FormattingTriple, carrier: FormatCarrier): FormattingMerged {
+function mergeCharacterFormatting(
+  t: FormattingTriple,
+  carrier: MergeCarrier,
+  media: MergeMedia,
+): FormattingMerged {
   const [base, ours, file] = [t.base, t.ours, t.file].map((p) => charactersOf(p.element)) as [
     Character[],
     Character[],
@@ -164,9 +174,27 @@ function mergeCharacterFormatting(t: FormattingTriple, carrier: FormatCarrier): 
   const changes = new Map<number, Record<string, unknown>>();
   // Per mark and the file's value, the tab's characters where both changed it differently.
   const clashes = new Map<string, { mark: string; value: unknown; at: number[] }>();
+  const objects = { changed: false, conflicts: [] as string[] };
   base.forEach((b, i) => {
     const [o, f] = [toOurs.get(i), toFile.get(i)];
-    if (o === undefined || f === undefined || !b.attributes) return;
+    if (o === undefined || f === undefined) return;
+    const [bn, on, fn] = [b.node, ours[o]!.node, file[f]!.node];
+    if (isWritableObject(bn) && isWritableObject(on) && isWritableObject(fn)) {
+      if (bn.nodeName !== on.nodeName || bn.nodeName !== fn.nodeName) return;
+      const merged = mergeObject(
+        {
+          base: { element: bn, names: t.base.names },
+          ours: { element: on, names: t.ours.names },
+          file: { element: fn, names: t.file.names },
+        },
+        media,
+        carrier,
+      );
+      objects.changed ||= merged.changed;
+      objects.conflicts.push(...merged.conflicts);
+      return;
+    }
+    if (!b.attributes) return;
     const [oa, fa] = [ours[o]!.attributes, file[f]!.attributes];
     if (!oa || !fa) return;
     const set: Record<string, unknown> = {};
@@ -205,7 +233,10 @@ function mergeCharacterFormatting(t: FormattingTriple, carrier: FormatCarrier): 
     k++;
     formatParagraphText(t.ours.element, at[start]!, at[end + 1]!, changes.get(start)!);
   }
-  return { changed: changes.size > 0, conflicts: clashWords(ours, clashes.values()) };
+  return {
+    changed: changes.size > 0 || objects.changed,
+    conflicts: [...clashWords(ours, clashes.values()), ...objects.conflicts],
+  };
 }
 
 /** Each clash in words, one a stretch of neighbouring characters. */
@@ -229,9 +260,13 @@ function clashWords(
 }
 
 /** One paragraph's formatting merged: its own, then its characters'. */
-export function mergeFormatting(t: FormattingTriple, carrier: FormatCarrier): FormattingMerged {
+export function mergeFormatting(
+  t: FormattingTriple,
+  carrier: MergeCarrier,
+  media: MergeMedia,
+): FormattingMerged {
   const own = mergeParagraphFormatting(t, carrier);
-  const characters = mergeCharacterFormatting(t, carrier);
+  const characters = mergeCharacterFormatting(t, carrier, media);
   return {
     changed: own.changed || characters.changed,
     conflicts: [...own.conflicts, ...characters.conflicts],
