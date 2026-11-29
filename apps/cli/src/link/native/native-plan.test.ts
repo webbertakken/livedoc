@@ -3,7 +3,8 @@ import type { OverviewView } from '@livedoc/api-schema';
 import type { RemoteFact } from '../remote';
 import type { SyncRecord } from '../sync-record';
 import type { RecordRead } from '../sync-records';
-import { nameProblemText, planNative, type NativeDoc, type NativePlanInput } from './native-plan';
+import { planNative, type NativeDoc, type NativePlanInput } from './native-plan';
+import { nameProblemText } from './portable-name';
 import { TEXT_DOCUMENT_ADAPTER } from './text-document-adapter';
 
 // The blueprint's state table (plans/0026 Phase 1; native-files.md "Sync states"), row by row, on the pure plan.
@@ -43,6 +44,7 @@ const doc = (over: Partial<NativeDoc> = {}): NativeDoc => ({
   folderPath: [],
   adapter: TEXT_DOCUMENT_ADAPTER,
   tabId: 'w',
+  hold: null,
   fact: readable(3),
   covered: true,
   record: record(),
@@ -125,16 +127,26 @@ describe('planNative at files', () => {
     });
   });
 
-  it('holds back a name under a folder no file name can be', () => {
-    const { actions } = plan({ docs: [doc({ folderPath: ['CON'], record: undefined })] });
-    expect(actions).toEqual([
+  it('holds back a document whose folder cannot be a directory, and one whose name cannot be a file name', () => {
+    const hold = { folder: 'Plans/CON', fix: 'a name Windows reserves: rename it' };
+    expect(plan({ docs: [doc({ hold, record: undefined })] }).actions).toEqual([
       {
         kind: 'held',
         documentId: 'd',
         name: 'Plan',
-        path: 'Plan',
+        path: 'Plans/CON',
+        broken: 'folder',
+        message: hold.fix,
+      },
+    ]);
+    expect(plan({ docs: [doc({ name: 'Plan.' })] }).actions).toEqual([
+      {
+        kind: 'held',
+        documentId: 'd',
+        name: 'Plan.',
+        path: 'Plan.fodt',
         broken: 'name',
-        message: 'a name Windows reserves: rename it',
+        message: 'remove the trailing dot',
       },
     ]);
   });

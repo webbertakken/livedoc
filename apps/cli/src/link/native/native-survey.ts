@@ -103,6 +103,7 @@ export async function surveyNative(input: {
       documentId,
       name,
       folderPath,
+      hold: covering?.hold ?? null,
       adapter,
       tabId,
       fact: docFact,

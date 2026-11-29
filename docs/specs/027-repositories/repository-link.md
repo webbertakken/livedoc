@@ -107,8 +107,9 @@ tab names and counts; at `files` the outlines are in the outline files.
 
 ### The mirror file
 
-`<folder path>/<slug>.livedoc.json`: the CLI's [pull file](../015-api/cli.md#local-files), so the editor's
-"Import a copy" reads it, with these rules for a committed copy:
+`<folder path>/<slug>.livedoc.json`, the folder path being the folders' own names as
+[Native files](native-files.md#names-and-paths) holds them: the CLI's [pull file](../015-api/cli.md#local-files), so
+the editor's "Import a copy" reads it, with these rules for a committed copy:
 
 - **One element per line**, in the tab's stored order, keys sorted. A change to one element is a one-line diff, and
   `rg "Play button"` lands on the element's line.
@@ -119,6 +120,10 @@ tab names and counts; at `files` the outlines are in the outline files.
   renamed or moved, and a sync names the files whose path would now differ (`sync --relocate` moves them, through
   `git mv` inside a git work tree). A move never lands on a file LiveDoc did not write: a hand-written
   `architecture.md` at the target is kept, the document stays where it is, and the sync refuses it naming that file.
+- **Folder directories once had slugged names** (`q3-plans/` for `Q3 Plans`). A mirror file whose path differs from
+  its document's only in those directories is moved at the next sync without `--relocate`, once, as `--relocate`
+  moves it; the sync says so in one line, `» moved <n> mirror files to folder-named directories`, and the files keep
+  their sync data. A document held back for its folder's name stays where it is.
 - Formatting is not meaning: a file reformatted by another tool parses alike, hashes alike (the hash is over
   canonical JSON), and is rewritten in the canonical form at its next change.
 
@@ -405,8 +410,8 @@ The code cites each by its id.
   (default).
 - **RL6** A covered folder the syncing account cannot find: Said once on stderr; that pass judges no mirror file outside
   coverage, so no file is removed for a folder the account cannot see (default).
-- **RL7** What "folder path" is, for paths and for `INDEX.md`: Paths: the slugged names (`fileSlug`) of the folders
-  below the covered folder down to the document's; empty for a listed document outside it.
+- **RL7** What "folder path" is, for paths and for `INDEX.md`: Paths: the names of the folders below the covered
+  folder down to the document's, each a portable file name ([Native files](native-files.md#names-and-paths)); empty for a listed document outside it.
   `INDEX.md`: the names from the space (`My Documents`, or the team's name), `/`-joined; `Shared With Me` when the
   folder is not visible (default).
 - **RL8** The link id's length, the state dir's discovery and modes: First 16 hex of SHA-256 of the link file's real
@@ -486,7 +491,7 @@ The code cites each by its id.
 - **RL40** How `link init` knows the repository has a git remote: `git -C <cwd> remote` exiting 0 with any output; no
   git, a non-zero exit or no output prints nothing; no forge is asked, so the profile's host stays the only one
   contacted (default).
-- **RL41** How the stable order compares: Folder path by its slugged segments, segment by segment in UTF-16 code units,
+- **RL41** How the stable order compares: Folder path by its segments (the folders' names), segment by segment in UTF-16 code units,
   a prefix first; then the document name in code units; then the id; never `localeCompare`, so every machine orders
   alike (default).
 - **RL42** Which generated Markdown a sync may remove: An outline file or `INDEX.md` only when its first line is still

@@ -7,9 +7,10 @@ import { remoteTabsOf, type RemoteFact } from '../remote';
 import type { RecordRead } from '../sync-records';
 import type { PlanInput, SyncAction } from '../sync-plan';
 import type { SyncState } from '../sync-state';
+import type { FolderHold } from '../mirror-paths';
 import type { NativeAdapter } from './native-adapter';
 import { nativePathOf, pathKey } from './native-paths';
-import { nameProblemOf, type NameProblem } from './portable-name';
+import { nameProblemOf, nameProblemText } from './portable-name';
 
 /** A document the pass writes as a native file, as the survey found it. */
 export type NativeDoc = {
@@ -20,6 +21,8 @@ export type NativeDoc = {
   adapter: NativeAdapter;
   // Its native tab.
   tabId: string;
+  // A folder on its path that cannot be a directory.
+  hold: FolderHold | null;
   fact: RemoteFact;
   // Null when coverage could not be read (nothing is judged outside it then).
   covered: boolean | null;
@@ -43,12 +46,6 @@ export type NativePlan = {
   actions: SyncAction[];
   states: Map<string, SyncState | 'transient'>;
 };
-
-// A name problem as a line names its fix.
-export function nameProblemText(problem: NameProblem): string {
-  if (problem.kind === 'reserved') return 'a name Windows reserves: rename it';
-  return `remove ${problem.character === ' ' ? 'the trailing space' : problem.character === '.' ? 'the trailing dot' : problem.character}`;
-}
 
 // The native tab's revision: the survey took the tab from the overview's listed tabs, so it is there.
 const revOf = (fact: Extract<RemoteFact, { kind: 'readable' }>, tabId: string): number =>
@@ -139,7 +136,18 @@ export function planNative(input: NativePlanInput): NativePlan {
       continue;
     }
 
-    const problem = [...doc.folderPath, name].map(nameProblemOf).find((p) => p !== null);
+    if (doc.hold) {
+      states.set(documentId, 'new');
+      actions.push({
+        kind: 'held',
+        ...base,
+        path: doc.hold.folder,
+        broken: 'folder',
+        message: doc.hold.fix,
+      });
+      continue;
+    }
+    const problem = nameProblemOf(name);
     if (problem) {
       states.set(documentId, 'new');
       actions.push({

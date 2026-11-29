@@ -3,6 +3,7 @@
 // file, documents in index order (RL41), then the files that name no readable document, by path. Pure. A document
 // with no answer this pass (a pass narrowed to another) gets no action.
 
+import { posix } from 'node:path';
 import type { OverviewView } from '@livedoc/api-schema';
 import type { Coverage } from './coverage';
 import { isCovered } from './coverage';
@@ -43,13 +44,14 @@ export type SyncAction =
   // A mirror file the level no longer writes, or (`superseded`) one whose document is now its native file.
   | (Doc & { kind: 'lower'; path: string; superseded?: true })
   | (Doc & { kind: 'transient'; failure: string; exit: 6 | 7; reason: string })
-  | (Doc & { kind: 'relocate'; path: string; to: string })
+  // `automatic`: a move out of a slugged directory into its folder's name, made without --relocate.
+  | (Doc & { kind: 'relocate'; path: string; to: string; automatic?: true })
   // A new document whose mirror path a conflicted or invalid file holds: written nowhere until that file is fixed.
   // A native document whose name is no file name (`name`), or whose path another document holds (`collides`).
   | (Doc & {
       kind: 'held';
       path: string;
-      broken: 'conflicted' | 'invalid' | 'name' | 'collides';
+      broken: 'conflicted' | 'invalid' | 'name' | 'collides' | 'folder';
       // The parse failure of an invalid file; the fix of a name; the path that holds a colliding one.
       message: string | null;
     })
@@ -248,6 +250,12 @@ export function planSync(input: PlanInput): Plan {
     }
     const covering = coverage.documents.find((d) => d.id === documentId);
     const folderPath = covering?.folderPath ?? [];
+    // A folder that cannot be a directory holds the document where it is (native-files.md "Names and paths").
+    if (level === 'files' && covering?.hold) {
+      const { folder, fix } = covering.hold;
+      documentActions.push({ kind: 'held', ...doc, path: folder, broken: 'folder', message: fix });
+      continue;
+    }
     if (level === 'files' && file) {
       taken.delete(file.path);
       const expected = mirrorPathFor({ id: documentId, name }, folderPath, taken);
@@ -255,7 +263,18 @@ export function planSync(input: PlanInput): Plan {
       if (expected !== file.path) {
         // Reserved, so a second document renamed to the same name steps aside (E16b) instead of moving onto it.
         taken.add(expected);
-        documentActions.push({ kind: 'relocate', ...doc, path: file.path, to: expected });
+        // Only its directories differ, slugged as they once were: moved once without --relocate (repository-link.md).
+        const legacy = posix.join(...(covering?.legacyFolderPath ?? []));
+        const automatic =
+          posix.dirname(file.path) === legacy &&
+          posix.basename(file.path) === posix.basename(expected);
+        documentActions.push({
+          kind: 'relocate',
+          ...doc,
+          path: file.path,
+          to: expected,
+          ...(automatic ? { automatic: true as const } : {}),
+        });
       }
     }
     if (state === 'in-step') {

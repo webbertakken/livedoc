@@ -85,6 +85,8 @@ export function coverageOf(
     id: d.id,
     name: d.name,
     folderPath: d.folderPath ?? [],
+    legacyFolderPath: d.folderPath ?? [],
+    hold: null,
     indexFolder: 'My documents/Games',
     library: 'personal',
     savedAt: 0,

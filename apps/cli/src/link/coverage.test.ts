@@ -48,7 +48,9 @@ describe('readCoverage', () => {
       {
         id: 'd-home',
         name: 'Home',
-        folderPath: ['screens'],
+        folderPath: ['Screens'],
+        legacyFolderPath: ['screens'],
+        hold: null,
         indexFolder: 'My documents/Minigames/Screens',
         library: 'personal',
         savedAt: docs[0]!.savedAt,
@@ -67,7 +69,7 @@ describe('readCoverage', () => {
       'folder = "arch"\ndocuments = ["d-team", "d-root", "d-shared"]',
     ).run();
     expect(coverage.documents.map((d) => [d.id, d.folderPath, d.indexFolder, d.library])).toEqual([
-      ['d-team', ['sub-folder'], 'Platform team/Architecture/Sub folder', 'Platform team'],
+      ['d-team', ['Sub folder'], 'Platform team/Architecture/Sub folder', 'Platform team'],
       ['d-root', [], 'My documents', 'personal'],
       ['d-shared', [], 'Shared with me', 'Shared with me'],
     ]);

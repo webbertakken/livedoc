@@ -25,3 +25,11 @@ export function nameProblemOf(name: string): NameProblem | null {
   if (name === '' || RESERVED.test(name)) return { kind: 'reserved' };
   return null;
 }
+
+/** A name problem as a line names its fix. */
+export function nameProblemText(problem: NameProblem): string {
+  if (problem.kind === 'reserved') return 'a name Windows reserves: rename it';
+  if (problem.character === ' ') return 'remove the trailing space';
+  if (problem.character === '.') return 'remove the trailing dot';
+  return `remove ${problem.character}`;
+}
