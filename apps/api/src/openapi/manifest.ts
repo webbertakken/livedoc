@@ -2200,7 +2200,7 @@ export const ROUTE_MANIFEST: RouteSpec[] = [
     summary: 'Fetch a picture of the public web by its https address, for the caller to upload.',
     auth: 'guest-or-session',
     tokenUsable: false,
-    query: [{ name: 'url', required: true, description: 'The picture\'s https address.' }],
+    query: [{ name: 'url', required: true, description: "The picture's https address." }],
     responseSchema: { type: 'string', format: 'binary' },
     statuses: [200, 400, 401, 403, 404, 413, 415, 422, 429, 503, 504],
   },
