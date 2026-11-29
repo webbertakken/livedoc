@@ -1,6 +1,7 @@
 // A text document file changed here and in LiveDoc, merged by its text (docs/specs/027-repositories/native-files.md
 // "A text document", both moved): `POST /api/documents/<id>/tabs/<tabId>/changesets` with `{ file, merge: true,
-// base?, path, summary? }`. Both files are read as File › Open reads them, their pictures stored nowhere; the merge is
+// base?, path, summary? }`. Both files are read as File › Open reads them; the file's new pictures go to the owner's
+// gallery, the rest stored nowhere; the merge is
 // one changeset, an Editor's, relayed and reverted as any text changeset is, into the tab as it stands. A base that
 // does not read is no base: the merge is baseless, never refused, as the base is the command line's best find.
 import type { TextChangesetWritten, TextFileMergeResponse } from '@livedoc/api-schema';
@@ -14,6 +15,7 @@ import { readTextFileOf } from '../text-documents/seed-text-documents';
 import { TEXT_DOCUMENT_LIVE_TAB } from '../text-documents/text-document-live-tab';
 import type { DocumentDTO } from '../types';
 import type { FileChangesetBody } from './file-route';
+import { newPicturesIntoGallery } from './merge-media';
 import {
   postTextUpdate,
   recordTextChangeset,
@@ -48,10 +50,17 @@ export async function submitFileMerge(
     authorOf(ctx, owner),
     adderKeyFor(document.id, owner),
   ]);
+  // The file's new pictures go to the owner's gallery before the merge carries them in.
+  const fileDocument = await newPicturesIntoGallery(
+    ctx.env,
+    owner,
+    file.document,
+    base?.ok ? base.document : null,
+  );
   const merged = mergeFileText({
     state: [state],
     format,
-    file: file.document,
+    file: fileDocument,
     base: base?.ok ? base.document : null,
     path: body.merge.path,
     author: { key: adderKey, name: author.name, colour: author.color },
