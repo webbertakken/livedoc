@@ -145,6 +145,24 @@ export class DocumentDb {
     return results;
   }
 
+  /**
+   * One transaction around `body`, whose `run` executes a statement inside it, a read seeing what it wrote: a write
+   * that must check itself before it lands (docs/specs/029-sheets/migration.md "Its checks"). A throw from `body`
+   * rolls every statement back and is thrown on.
+   */
+  transaction<T>(body: (run: (statement: D1PreparedStatement) => Result) => T): T {
+    if (this.readOnlyView) throw new Error(DOCUMENT_READ_ONLY);
+    this.hooks.ensureSchema();
+    const run = (s: D1PreparedStatement): Result => {
+      // The content modules' statements are this database's own, typed as D1's.
+      if (!(s instanceof DocumentStatement)) throw new TypeError('statement of another database');
+      return this.executeOne(s);
+    };
+    const out = this.hooks.transaction(() => body(run));
+    this.hooks.onWrite();
+    return out;
+  }
+
   async exec(query: string): Promise<{ count: number; duration: number }> {
     if (this.readOnlyView) throw new Error(DOCUMENT_READ_ONLY);
     this.hooks.ensureSchema();

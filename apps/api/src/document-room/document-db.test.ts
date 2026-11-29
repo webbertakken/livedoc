@@ -90,6 +90,47 @@ describe('DocumentDb', () => {
 });
 
 // docs/specs/006-document/document-storage.md "Refreshing the summaries": a dry run's read of a room writes nothing.
+describe('DocumentDb.transaction', () => {
+  it('runs statements in one transaction, its reads seeing its writes, and tells the room of the write', () => {
+    const { db, onWrite } = setup();
+    const d1 = db.asD1();
+    const seen = db.transaction((run) => {
+      run(d1.prepare('INSERT INTO t (id, n) VALUES (?, ?)').bind('a', 1));
+      return run(d1.prepare('SELECT n FROM t WHERE id = ?').bind('a')).results;
+    });
+    expect(seen).toEqual([{ n: 1 }]);
+    expect(onWrite).toHaveBeenCalled();
+  });
+
+  it('rolls every statement back when its body throws, and tells the room of no write', async () => {
+    const { db, onWrite } = setup();
+    const d1 = db.asD1();
+    await db.prepare('INSERT INTO t (id, n) VALUES (?, ?)').bind('a', 1).run();
+    onWrite.mockClear();
+    expect(() =>
+      db.transaction((run) => {
+        run(d1.prepare('UPDATE t SET n = 2 WHERE id = ?').bind('a'));
+        throw new Error('check=cells');
+      }),
+    ).toThrow('check=cells');
+    expect(await db.prepare('SELECT n FROM t WHERE id = ?').bind('a').first('n')).toBe(1);
+    expect(onWrite).not.toHaveBeenCalled();
+  });
+
+  it('refuses a statement of another database', () => {
+    const { db } = setup();
+    expect(() => db.transaction((run) => run({} as D1PreparedStatement))).toThrow(
+      'another database',
+    );
+  });
+
+  it('is refused on a read-only view', () => {
+    const { raw } = setup();
+    const view = DocumentDb.readOnly(nodeDocumentSql(raw), () => true);
+    expect(() => view.transaction(() => 1)).toThrow();
+  });
+});
+
 describe('DocumentDb.readOnly', () => {
   function readOnly(made: boolean) {
     const raw = new DatabaseSync(':memory:');

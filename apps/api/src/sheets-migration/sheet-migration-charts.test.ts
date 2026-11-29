@@ -124,7 +124,7 @@ describe('migrationChartOf', () => {
   });
 
   it('answers null for an element that is not a chart anchored in a Sheet', () => {
-    expect(migrationChartOf(element({ shape: 'rectangle' }), layout)).toBeNull();
+    expect(migrationChartOf(element({ shape: 'square' }), layout)).toBeNull();
     expect(migrationChartOf(element({ sheetAnchor: undefined }), layout)).toBeNull();
     expect(migrationChartOf(element({ chartSource: undefined }), layout)).toBeNull();
   });
