@@ -137,6 +137,12 @@ Built where its targets exist (Phase 16): with the switch at `run`, once Plan no
   fails the document by name (`[sheets-migrate] failed <documentId> check=<check>`).
 - **Open editors** (default, D532): a migrated room ends its open connections, and each editor loads the document
   again as it now is; a Plan document become a spreadsheet opens as one.
+  - The room closes every socket once its transaction lands with **4009** (`DOCUMENT_MIGRATED_CLOSE`, reason
+    `document-migrated`), logged `[sheets-migrate] sessions.closed <documentId> count=<n>`: in place, and a split's
+    document once its half lands (its spreadsheet is new, so none is open on it). A run that fails closes none.
+  - The editor stops reconnecting and loads its page again, as after an access change, with no notice: what it
+    shows next is the document as it now is.
+  - The command line's room stream joins again, as after any drop, and reads the document as it now is.
 
 ## The way back
 
@@ -160,6 +166,8 @@ Built where its targets exist (Phase 16): with the switch at `run`, once Plan no
 - **Once**: the copy goes in the same transaction (default, D539: a document is put back once, and a second ask
   changes nothing). A room holding no copy answers so; as only a restore removes a copy within its 30 days, the
   sweep records it restored.
+- A room that puts its document back ends its open connections as a run does ([Open editors](#the-run)), so each
+  editor loads the document as it was.
 - A split document's spreadsheet goes to the Trash once its room has answered (default, D531: kept there 30 days, so
   nothing typed in it since is lost at once).
 - Each is logged `[sheets-migrate] restored <documentId>` (with `copy=none` when the room held none) and recorded

@@ -7,6 +7,7 @@
 // so it stays here next to the connect helper.
 import {
   ACCESS_CHANGED_CLOSE,
+  DOCUMENT_MIGRATED_CLOSE,
   DOCUMENT_TRASHED_CLOSE,
   isMutationOpKind,
   ROOM_FULL_CLOSE,
@@ -62,6 +63,10 @@ export type RoomHandlers = {
   // closed it with ACCESS_CHANGED_CLOSE; the connector stops, and the caller reloads into the
   // ordinary access path (a password prompt, a refusal page, or the editor again).
   onAccessChanged?: () => void;
+  // The Sheets migration changed the document, or put it back (docs/specs/029-sheets/migration.md "Open editors"):
+  // the room closed every session with DOCUMENT_MIGRATED_CLOSE; the connector stops, and the caller loads the
+  // document again as it now is.
+  onDocumentMigrated?: () => void;
   // A workbench session's pairing or token ended (docs/specs/013-workspace/workbench-embeds.md): the
   // room closed it with WORKBENCH_ENDED_CLOSE; the connector stops and the page turns read-only.
   onWorkbenchEnded?: () => void;
@@ -389,6 +394,12 @@ export function connectRoom(
         closed = true;
         settleTimings(false);
         handlers.onAccessChanged?.();
+        return;
+      }
+      if (event?.code === DOCUMENT_MIGRATED_CLOSE) {
+        closed = true;
+        settleTimings(false);
+        handlers.onDocumentMigrated?.();
         return;
       }
       if (event?.code === WORKBENCH_ENDED_CLOSE) {

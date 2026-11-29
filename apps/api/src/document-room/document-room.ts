@@ -5,6 +5,8 @@ import { json } from '../responses';
 import { takeLegacyState } from './legacy-handover';
 import {
   ACCESS_CHANGED_CLOSE,
+  DOCUMENT_MIGRATED_CLOSE,
+  DOCUMENT_MIGRATED_REASON,
   WORKBENCH_ENDED_CLOSE,
   DOCUMENT_FORMAT,
   DOCUMENT_TRASHED_CLOSE,
@@ -1573,13 +1575,24 @@ export class DocumentRoom extends DurableObject<Env | undefined> {
     documentName: string,
     spreadsheet?: SplitSpreadsheet,
   ): Promise<SheetRoomRun> {
-    return this.content.sheetMigrationRun(documentId, documentName, spreadsheet);
+    const run = await this.content.sheetMigrationRun(documentId, documentName, spreadsheet);
+    if (run.outcome === 'migrated') this.closeSessionsOfMigration(documentId);
+    return run;
   }
 
   // The Sheets migration's way back (docs/specs/029-sheets/migration.md "The way back"): through the gate, one
   // transaction.
   async sheetMigrationRestore(documentId: string): Promise<SheetRoomRestore> {
-    return this.content.sheetMigrationRestore(documentId);
+    const restored = await this.content.sheetMigrationRestore(documentId);
+    if (restored.outcome === 'restored') this.closeSessionsOfMigration(documentId);
+    return restored;
+  }
+
+  // Every session ends once the Sheets migration changed the document or put it back ("Open editors", D532): each
+  // editor loads the document again as it now is.
+  private closeSessionsOfMigration(documentId: string): void {
+    const count = this.closeSockets(() => [DOCUMENT_MIGRATED_CLOSE, DOCUMENT_MIGRATED_REASON]);
+    console.info(`[sheets-migrate] sessions.closed ${documentId} count=${count}`);
   }
 
   async sheetCellsDigests(

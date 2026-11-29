@@ -1,7 +1,12 @@
 // @vitest-environment jsdom
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { DOCUMENT_FORMAT, ROOM_FULL_CLOSE, ROOM_FULL_RETRY_MS } from '@livedoc/api-schema';
+import {
+  DOCUMENT_FORMAT,
+  DOCUMENT_MIGRATED_CLOSE,
+  ROOM_FULL_CLOSE,
+  ROOM_FULL_RETRY_MS,
+} from '@livedoc/api-schema';
 import { resetServerReleaseForTests, serverBuild, serverDocumentFormat } from '../server-release';
 import {
   connectRoom,
@@ -617,6 +622,25 @@ describe('connectRoom when the document is trashed', () => {
 
     expect(onAccessChanged).toHaveBeenCalledTimes(1);
     expect(onDocumentTrashed).not.toHaveBeenCalled();
+    expect(ClosingSocket.all).toHaveLength(1);
+  });
+
+  // The Sheets migration changed the document, or put it back (docs/specs/029-sheets/migration.md "Open editors"):
+  // close 4009. The connector stops and hands over, so the editor loads the document again as it now is.
+  it('reports a migrated document once and never reconnects', () => {
+    const onDocumentMigrated = vi.fn();
+    const onAccessChanged = vi.fn();
+    connectRoom(
+      'd1',
+      { id: 'me', name: 'Me', color: '#000' },
+      { onPresence() {}, onOp() {}, onDocumentMigrated, onAccessChanged },
+    );
+    ClosingSocket.all[0]!.fire('open');
+    ClosingSocket.all[0]!.fire('close', { code: DOCUMENT_MIGRATED_CLOSE });
+    vi.runAllTimers();
+
+    expect(onDocumentMigrated).toHaveBeenCalledTimes(1);
+    expect(onAccessChanged).not.toHaveBeenCalled();
     expect(ClosingSocket.all).toHaveLength(1);
   });
 

@@ -5,7 +5,8 @@ import { NETWORK_T0, roomNetwork, tabSeed } from '../test-room-network';
 import type { SheetSplitSeed } from '../sheets-migration/sheet-migration-run';
 import { SHEET_RUN_QUIET_MS } from '../sheets-migration/sheet-migration-run';
 import { FLUSH_IDLE_MS } from './room-content';
-import { rows, sheetEl } from '../sheets-migration/test-sheet-migration-room';
+import { DOCUMENT_MIGRATED_CLOSE, DOCUMENT_MIGRATED_REASON } from '@livedoc/api-schema';
+import { openEditor, rows, sheetEl } from '../sheets-migration/test-sheet-migration-room';
 import { noteRoomEdit } from './room-edits';
 
 // docs/specs/029-sheets/migration.md "Split": the room is asked twice. First for its sheets as the spreadsheet takes
@@ -176,6 +177,23 @@ const tabsInOrder = (sql: DatabaseSync) =>
   );
 
 describe('a room splitting its document', () => {
+  it('ends every open connection once its half lands, and none on the first ask (D532)', async () => {
+    const handle = await mixed();
+    const close = openEditor(handle);
+    const seed = await seedOf(handle.room);
+    expect(close).not.toHaveBeenCalled();
+
+    const run = await handle.room.sheetMigrationRun('A', 'Mixed', {
+      documentId: SPREADSHEET,
+      name: seed.name,
+      digests: seed.digests,
+      edits: seed.edits,
+    });
+
+    expect(run).toMatchObject({ outcome: 'migrated', kind: 'split' });
+    expect(close).toHaveBeenCalledWith(DOCUMENT_MIGRATED_CLOSE, DOCUMENT_MIGRATED_REASON);
+  });
+
   it('answers its sheets as the spreadsheet takes them on the first ask, writing nothing', async () => {
     const { room, sql } = await mixed();
     const before = rows(sql, 'SELECT * FROM tabs');
