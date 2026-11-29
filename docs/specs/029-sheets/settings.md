@@ -2,7 +2,7 @@
 
 **Status: specified; the dialog is built.** The settings are stored with the workbook and saved through the api
 ([Sheet store](sheet-store.md#changing-the-workbook)); the locale and time zone are applied as
-[Formulas](formulas.md#locale) says. The dialog's default font, Tools and View are not built.
+[Formulas](formulas.md#locale) says. The dialog's default font, Tools (but Notification Settings) and View are not built.
 
 A [spreadsheet](spreadsheet.md)'s own settings and the Tools and View items around them.
 
@@ -48,7 +48,8 @@ A [spreadsheet](spreadsheet.md)'s own settings and the Tools and View items arou
 
 ## Notification rules
 
-**Status: specified.** Google's Tools › Notification Settings › Notification Rules
+**Status: built** (`apps/api/src/sheet-notices/`, `routes/sheet-notification-rules-route.ts`;
+`e2e/account/spreadsheet-notification-rules.spec.ts`). Google's Tools › Notification Settings › Notification Rules
 ([Google Docs Editors Help 91588](https://support.google.com/docs/answer/91588), fetched 2026-11-29): a person is
 emailed when anyone else changes the spreadsheet, or when a form's response lands in it, right away or once a day.
 Only where the host has email configured ([Transactional email](../014-identity/transactional-email.md)); where it is
