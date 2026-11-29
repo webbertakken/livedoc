@@ -19,7 +19,8 @@ arrows, images and frames. See [Sketch mode](../023-draw-mode/draw-mode.md)
 ## Where it lives
 
 `apps/live/lib/board-scene/`, a folder of small pure modules (no DOM, no
-React), consumed only by the live editor:
+React), consumed only by the live editor. It moves to the package `@livedoc/board-scene` so the CLI lands notebooks
+too (specified, not built; [reMarkable import](remarkable-import.md#the-cli-door)):
 
 - `scene.ts`: the scene's types, the contract every parser codes against.
 - `land.ts`: `landBoardScene(scene, options)`, the landing.
