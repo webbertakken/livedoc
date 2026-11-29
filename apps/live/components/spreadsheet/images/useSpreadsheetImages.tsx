@@ -61,8 +61,7 @@ const inWorkbench = () => getWorkbenchConfinement() !== null;
 /** Whether this deployment and document can hold images over cells or in them (the gallery's probe, This Browser). */
 function useImagePlacing(access: SheetImageAccess, canShape: boolean): ImagePlacing {
   const local = isOfflineIdSync(access.documentId);
-  // A workbench may not list the gallery: its picker uploads alone, and an upload refused says why.
-  const storage = useImageStorage(access.ownerId, canShape && !local && !inWorkbench());
+  const storage = useImageStorage(access.ownerId, canShape && !local);
   return local ? 'local' : storage;
 }
 

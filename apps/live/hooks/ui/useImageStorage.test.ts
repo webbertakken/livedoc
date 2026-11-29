@@ -4,12 +4,17 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const listImages = vi.hoisted(() => vi.fn());
 vi.mock('@/lib/api-client', () => ({ apiListImages: listImages }));
+const confinement = vi.hoisted(() => ({ current: null as object | null }));
+vi.mock('@/lib/api/workbench-confinement', () => ({
+  getWorkbenchConfinement: () => confinement.current,
+}));
 
 import { useImageStorage } from './useImageStorage';
 
 describe('useImageStorage', () => {
   beforeEach(() => {
     listImages.mockReset();
+    confinement.current = null;
   });
 
   it('reads ready where the gallery answers', async () => {
@@ -34,6 +39,14 @@ describe('useImageStorage', () => {
 
   it('never probes when told not to', () => {
     const { result } = renderHook(() => useImageStorage('o1', false));
+    expect(listImages).not.toHaveBeenCalled();
+    expect(result.current).toBe('ready');
+  });
+
+  // A workbench's frame may not list the gallery (workbench-embeds.md): its picker uploads, and a refusal says why.
+  it('never probes in a workbench', () => {
+    confinement.current = { documentId: 'd1' };
+    const { result } = renderHook(() => useImageStorage('o1', true));
     expect(listImages).not.toHaveBeenCalled();
     expect(result.current).toBe('ready');
   });
