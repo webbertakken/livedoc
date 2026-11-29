@@ -1453,6 +1453,16 @@ export const SPREADSHEET_SETTINGS_SAVED = chart(
   { types: ['Settings'] },
 );
 
+// docs/specs/029-sheets/settings.md "Notification rules": someone saved their rules, in the editor or through an
+// email's link; the two frequencies as one type, never who or which spreadsheet.
+export const SPREADSHEET_NOTIFICATION_RULES_SAVED = chart(
+  'Spreadsheet',
+  'Changed',
+  'Spreadsheet Notification Rules Saved',
+  'Someone saved a spreadsheet’s Notification Rules: how often it emails them of its changes and its form responses.',
+  { typeIn: (t) => t?.startsWith('NotificationRules') ?? false, rising: 'neutral' },
+);
+
 // docs/specs/029-sheets/review.md "Version history", "A cell's edit history": an Editor opened a spreadsheet's version
 // history or a cell's edit history, named a version or restored one.
 export const SPREADSHEET_HISTORY_OPENED = chart(
@@ -1614,6 +1624,7 @@ export const SPREADSHEETS: MetricStack = {
     SPREADSHEETS_CONVERTED,
     SPREADSHEETS_THEMED,
     SPREADSHEET_SETTINGS_SAVED,
+    SPREADSHEET_NOTIFICATION_RULES_SAVED,
     SPREADSHEET_HISTORY_OPENED,
     SPREADSHEET_VERSIONS_CHANGED,
     SPREADSHEETS_IMPORTS_ALLOWED,

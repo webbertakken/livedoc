@@ -954,6 +954,17 @@ export const COMPONENT_SCHEMAS: ComponentSchemas = {
       }
     ]
   },
+  "AnyNoticeLinkDto": {
+    "anyOf": [
+      {
+        "$ref": "#/components/schemas/NoticeLinkDto"
+      },
+      {
+        "$ref": "#/components/schemas/SheetNoticeLinkDto"
+      }
+    ],
+    "description": "What any notification email's signed link opens, by the kind of document it names."
+  },
   "ApiToken": {
     "additionalProperties": false,
     "properties": {
@@ -11530,15 +11541,31 @@ export const COMPONENT_SCHEMAS: ComponentSchemas = {
       "documentName": {
         "type": "string"
       },
+      "kind": {
+        "const": "text-document",
+        "type": "string"
+      },
       "setting": {
         "$ref": "#/components/schemas/NoticeSettingDto"
       }
     },
     "required": [
+      "kind",
       "documentName",
       "setting"
     ],
     "type": "object"
+  },
+  "NoticeLinkWriteBody": {
+    "anyOf": [
+      {
+        "$ref": "#/components/schemas/NoticeSettingDto"
+      },
+      {
+        "$ref": "#/components/schemas/NotificationRulesDto"
+      }
+    ],
+    "description": "What PUT /api/notification-links/<token> keeps: the choices of the link's kind."
   },
   "NoticeSettingDto": {
     "additionalProperties": false,
@@ -11554,6 +11581,51 @@ export const COMPONENT_SCHEMAS: ComponentSchemas = {
     "required": [
       "comments",
       "edits"
+    ],
+    "type": "object"
+  },
+  "NotificationRuleFrequency": {
+    "enum": [
+      "never",
+      "right-away",
+      "daily"
+    ],
+    "type": "string"
+  },
+  "NotificationRulesDto": {
+    "additionalProperties": false,
+    "description": "How often each trigger emails: any change made, a form's response. One frequency per trigger (D564).",
+    "properties": {
+      "changes": {
+        "$ref": "#/components/schemas/NotificationRuleFrequency"
+      },
+      "form": {
+        "$ref": "#/components/schemas/NotificationRuleFrequency"
+      }
+    },
+    "required": [
+      "changes",
+      "form"
+    ],
+    "type": "object"
+  },
+  "NotificationRulesReadDto": {
+    "additionalProperties": false,
+    "description": "GET and PUT /api/documents/<id>/notification-rules: the rules and the address they email.",
+    "properties": {
+      "address": {
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "rules": {
+        "$ref": "#/components/schemas/NotificationRulesDto"
+      }
+    },
+    "required": [
+      "rules",
+      "address"
     ],
     "type": "object"
   },
@@ -17071,6 +17143,28 @@ export const COMPONENT_SCHEMAS: ComponentSchemas = {
       "count"
     ],
     "type": "string"
+  },
+  "SheetNoticeLinkDto": {
+    "additionalProperties": false,
+    "description": "What a spreadsheet email's signed link opens: GET, PUT and POST /api/notification-links/<token>.",
+    "properties": {
+      "documentName": {
+        "type": "string"
+      },
+      "kind": {
+        "const": "spreadsheet",
+        "type": "string"
+      },
+      "rules": {
+        "$ref": "#/components/schemas/NotificationRulesDto"
+      }
+    },
+    "required": [
+      "kind",
+      "documentName",
+      "rules"
+    ],
+    "type": "object"
   },
   "SheetObject": {
     "anyOf": [

@@ -1099,6 +1099,32 @@ export const ROUTE_MANIFEST: RouteSpec[] = [
     responseSchema: 'NoticeSettingDto',
     statuses: [200, 400, 401, 403, 404, 410],
   },
+  // A person's notification rules for a spreadsheet (docs/specs/029-sheets/settings.md "Notification rules").
+  {
+    method: 'GET',
+    path: '/documents/{id}/notification-rules',
+    segment: 'documents',
+    tag: 'Spreadsheets',
+    summary:
+      "The caller's notification rules for the spreadsheet (when any changes are made, when a form's response lands: never, right-away or daily) and the address they email. Only a signed-in account (403 account_required), only where email is configured (404 email_off), only on a spreadsheet (404 workbook_not_found); Edit access (403 for a Participant or Viewer).",
+    auth: 'session',
+    tokenUsable: true,
+    responseSchema: 'NotificationRulesReadDto',
+    statuses: [200, 401, 403, 404, 410],
+  },
+  {
+    method: 'PUT',
+    path: '/documents/{id}/notification-rules',
+    segment: 'documents',
+    tag: 'Spreadsheets',
+    summary:
+      "Keeps the caller's notification rules for the spreadsheet, replacing any before them; a rule hears the writes stored after it. 400 invalid_rules. Only a signed-in account (403 account_required), only where email is configured (404 email_off), only on a spreadsheet (404 workbook_not_found); Edit access (403 for a Participant or Viewer).",
+    auth: 'session',
+    tokenUsable: true,
+    requestSchema: 'NotificationRulesDto',
+    responseSchema: 'NotificationRulesReadDto',
+    statuses: [200, 400, 401, 403, 404, 410],
+  },
   // A PDF document's live changes (docs/specs/035-pdf-documents/live-editing-and-storage.md "Storage").
   {
     method: 'GET',
@@ -3330,16 +3356,17 @@ export const ROUTE_MANIFEST: RouteSpec[] = [
     responseSchema: 'TeamInviteDecline',
     statuses: [200, 404, 409, 429],
   },
-  // A text document email's signed settings link (docs/specs/034-text-documents/review.md "Notifications").
+  // A notification email's signed link: a text document's settings (docs/specs/034-text-documents/review.md
+  // "Notifications") or a spreadsheet's rules (docs/specs/029-sheets/settings.md "Notification rules").
   {
     method: 'GET',
     path: '/notification-links/{token}',
     segment: 'notification-links',
     tag: 'Text documents',
     summary:
-      "Read the document name and the notification setting a text document email's signed link names. No sign-in; never writes. 404 link_not_found (a bad token, a gone document, or email not configured).",
+      "Read the document name and the choices a notification email's signed link names, by its kind: a text document's setting or a spreadsheet's notification rules. No sign-in; never writes. 404 link_not_found (a bad token, a gone document, or email not configured).",
     auth: 'public',
-    responseSchema: 'NoticeLinkDto',
+    responseSchema: 'AnyNoticeLinkDto',
     statuses: [200, 404, 429],
   },
   {
@@ -3348,10 +3375,10 @@ export const ROUTE_MANIFEST: RouteSpec[] = [
     segment: 'notification-links',
     tag: 'Text documents',
     summary:
-      'Keep the notification setting the signed link names, for that person and document alone. No sign-in. 400 invalid_setting; 404 link_not_found.',
+      "Keep the choices the signed link names, for that person and document alone: a text document's setting (400 invalid_setting) or a spreadsheet's rules (400 invalid_rules). No sign-in. 404 link_not_found.",
     auth: 'public',
-    requestSchema: 'NoticeSettingDto',
-    responseSchema: 'NoticeLinkDto',
+    requestSchema: 'NoticeLinkWriteBody',
+    responseSchema: 'AnyNoticeLinkDto',
     statuses: [200, 400, 404, 429],
   },
   {
@@ -3360,9 +3387,9 @@ export const ROUTE_MANIFEST: RouteSpec[] = [
     segment: 'notification-links',
     tag: 'Text documents',
     summary:
-      "One-click unsubscribe (RFC 8058, List-Unsubscribe-Post): sets both of the signed link's settings to none. No sign-in. 404 link_not_found.",
+      "One-click unsubscribe (RFC 8058, List-Unsubscribe-Post): sets both of the signed link's choices to none (a spreadsheet's rules to never). No sign-in. 404 link_not_found.",
     auth: 'public',
-    responseSchema: 'NoticeLinkDto',
+    responseSchema: 'AnyNoticeLinkDto',
     statuses: [200, 404, 429],
   },
   {

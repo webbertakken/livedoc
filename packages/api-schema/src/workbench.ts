@@ -310,6 +310,8 @@ const WORKBENCH_ROUTES: readonly RouteShape[] = [
   shape('GET,PUT,POST', 'documents/:doc/text-documents/:p/versions/:p'),
   // Its notification setting (docs/specs/034-text-documents/review.md "Notifications").
   shape('GET,PUT', 'documents/:doc/notification-settings'),
+  // A spreadsheet's notification rules (docs/specs/029-sheets/settings.md "Notification rules").
+  shape('GET,PUT', 'documents/:doc/notification-rules'),
   shape('GET', 'documents/:doc/pdf-documents/:p/state'),
   shape('POST', 'documents/:doc/pdf-documents/:p/updates'),
   shape('GET', 'documents/:doc/files/:p'),

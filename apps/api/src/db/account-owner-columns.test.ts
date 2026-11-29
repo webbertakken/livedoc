@@ -87,6 +87,8 @@ const OWNER_COLUMNS: OwnerColumn[] = [
   // A text document's notification setting (docs/specs/034-text-documents/review.md "Notifications"): accounts only.
   { table: 'text_document_notice_settings', column: 'owner_id', migrate: { kind: 'account-only' } },
   { table: 'text_document_notice_sends', column: 'owner_id', migrate: { kind: 'account-only' } },
+  // A spreadsheet's notification rules (docs/specs/029-sheets/settings.md "Notification rules"): accounts only.
+  { table: 'sheet_notification_rules', column: 'owner_id', migrate: { kind: 'account-only' } },
   { table: 'team_members', column: 'user_id', migrate: { kind: 'account-only' } },
   // Google Drive mirror (docs/specs/022-drive-mirror/drive-mirror.md): signed-in only.
   { table: 'drive_connections', column: 'owner_id', migrate: { kind: 'account-only' } },
@@ -304,6 +306,13 @@ function seedAccountOnly(sql: DatabaseSync, id: string, peer: string) {
     comments: 'all',
     edits: 'none',
     updated_at: T0,
+  });
+  insert(sql, 'sheet_notification_rules', {
+    document_id: 'd-other',
+    owner_id: id,
+    changes: 'daily',
+    form: 'never',
+    saved_at: T0,
   });
   insert(sql, 'drive_connections', { owner_id: id, status: 'connected', connected_at: T0 });
   insert(sql, 'drive_items', {

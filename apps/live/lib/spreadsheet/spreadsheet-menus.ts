@@ -500,8 +500,8 @@ const TOOLS_MENU = menu('tools', 'Tools', [
     }),
   ]),
   submenu('notification-settings', 'Notification Settings', [
-    item('notification-rules', 'Notification Rules', 'edit'),
-    item('comment-notifications', 'Comment Notifications', 'participate'),
+    built('notification-rules', 'Notification Rules', 'edit'),
+    built('comment-notifications', 'Comment Notifications', 'participate'),
   ]),
   item('accessibility', 'Accessibility', 'view', { keywords: ['screen reader'] }),
   SEPARATOR,

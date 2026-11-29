@@ -178,6 +178,7 @@ export function SpreadsheetSurface({
             pushUndo={(step) => bridge?.pushUndo(step)}
             // The bridge says This Browser as its imports' access (useEditorState).
             local={bridge?.importAccess === 'offline'}
+            signedIn={review.selfUserId !== null}
           />
         </div>
         <LinkDocumentsContext.Provider value={documents ?? NO_DOCUMENTS}>
