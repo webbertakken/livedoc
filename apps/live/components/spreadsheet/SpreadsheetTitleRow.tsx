@@ -168,6 +168,7 @@ export function SpreadsheetTitleRow({
   // File › Version History (review.md "Version history"): an Editor's, the mode drawn over the whole window.
   const versions = useSpreadsheetVersionHistory({
     scope,
+    tabId,
     local,
     onClosed: () => keyScope.current?.focus(),
     pushUndo,

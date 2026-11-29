@@ -30,6 +30,7 @@ export function SpreadsheetVersionView({
   gone,
   record,
   changes,
+  openTabId,
   control,
   onSay,
 }: {
@@ -40,6 +41,8 @@ export function SpreadsheetVersionView({
   record: WorkbookRecord;
   /** The cells it changed, by sheet, in their writers' colours; null when Show changes is off. */
   changes: ReadonlyMap<string, ReadonlyMap<string, string>> | null;
+  /** The tab open in the editor: its sheet is shown first. */
+  openTabId: string;
   control: Ref<VersionViewControl>;
   onSay: (said: string) => void;
 }) {
@@ -51,7 +54,8 @@ export function SpreadsheetVersionView({
     [sheets, gone],
   );
   const [shown, setShown] = useState<string | null>(null);
-  const shownId = tabs.some((t) => t.id === shown) ? shown! : (tabs[0]?.id ?? null);
+  const opened = sheets.find((s) => s.tabId === openTabId)?.id;
+  const shownId = tabs.some((t) => t.id === shown) ? shown! : (opened ?? tabs[0]?.id ?? null);
   const wb = useMemo(() => workbookEngine(sheets.map(sheetFromJson), record), [sheets, record]);
   const sheet = sheets.find((s) => s.id === shownId) ?? null;
   const drawn = useMemo(

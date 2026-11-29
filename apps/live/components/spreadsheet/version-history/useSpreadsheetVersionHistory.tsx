@@ -78,12 +78,15 @@ const CLOSED: Opened = { versions: null, trimmed: null, failed: false };
 
 export function useSpreadsheetVersionHistory({
   scope,
+  tabId,
   local,
   onClosed,
   pushUndo,
   now = () => Date.now(),
 }: {
   scope: WorkbookScope;
+  /** The tab open in the editor: its sheet is drawn first. */
+  tabId: string;
   /** A spreadsheet in This Browser, which keeps no history. */
   local: boolean;
   /** The mode left: the grid takes the keyboard again. */
@@ -308,6 +311,7 @@ export function useSpreadsheetVersionHistory({
               record={drawing.record}
               changes={showChanges ? drawing.changes : null}
               control={view}
+              openTabId={tabId}
               onSay={setSaid}
             />
           ) : null}

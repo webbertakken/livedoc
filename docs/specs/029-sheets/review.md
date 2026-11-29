@@ -148,6 +148,8 @@ its versions read from the spreadsheet's [history](sheet-store.md#history), its 
   ([Plan links](plan-links.md), D507), the version's sheets as tabs under it to switch between, and the panel of
   versions, grouped by day, Current version first. Every sheet of the version shows, a hidden one too; one that was
   deleted for good since says "This sheet was deleted for good and can't be shown" (default copy, D552).
+- A version is drawn from the workbook's sheets read whole as the mode opens, never the live ones, each read again
+  when its rev moved since, with what changed since the version put back over a copy of them (default, D561).
 - **Show changes** (on by default, as Google's): each cell the chosen version changed since the version before it is
   filled with a tint of its writer's colour and outlined in it, the writer the last to change it in that span; a sheet
   tab holding any is marked with a dot. ⌘⌥ N then R and ⌘⌥ P then R go to the next and previous changed cell, in rows
@@ -225,6 +227,8 @@ Notes in the files take three more, D650 to D652, in [Standard mapping](standard
 - **D555** The trimmed history's copy in the panel and the edit history card (default).
 - **D556** An edit history step's text: the value as text, a formula as its `=` text in A1 from the sheet now,
   "Formatting changed", "Note changed", "Cleared" (default).
+- **D561** What a version is drawn from: the sheets read whole as the mode opens, not the editor's loaded rows, so a
+  version's formulas read every sheet as they were (default).
 - **D557** The edit history card: at most 100 steps, the arrows buttons, ← and → step, each step announced (default).
 - **D643** Escape in the note box: saves and returns to the grid, as Google's (default).
 - **D644** A cell with a note and an open comment: one triangle, the comment's colour; the hover card shows both,

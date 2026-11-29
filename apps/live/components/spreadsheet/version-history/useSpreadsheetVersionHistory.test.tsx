@@ -96,7 +96,13 @@ function Harness({
   pushUndo?: (step: ItemUndoStep) => void;
   onClosed?: () => void;
 }) {
-  const history = useSpreadsheetVersionHistory({ scope, local, onClosed, pushUndo });
+  const history = useSpreadsheetVersionHistory({
+    scope,
+    tabId: 'two-tab',
+    local,
+    onClosed,
+    pushUndo,
+  });
   const see = history.actions[SEE_VERSION_HISTORY]!;
   const name = history.actions[NAME_CURRENT_VERSION]!;
   return (
@@ -124,7 +130,7 @@ describe('useSpreadsheetVersionHistory', () => {
     const list: SheetVersionListDto = { versions: [version('v1')], trimmed: { at: 1, why: 'cap' } };
     api.list.mockReset().mockResolvedValue(list);
     api.base.mockReset().mockResolvedValue({
-      sheets: [sheet('one', 'Costs')],
+      sheets: [sheet('one', 'Costs'), sheet('two', 'Costs 2')],
       workbook: WorkbookRecord.create({ locale: 'en-GB', timeZone: 'Europe/London' }),
     });
     api.read.mockReset().mockResolvedValue(READ);
@@ -142,12 +148,14 @@ describe('useSpreadsheetVersionHistory', () => {
     expect(screen.getByText(VERSION_HISTORY_LOCAL_HINT)).toBeTruthy();
   });
 
-  it('opens on the workbook now, says its history was trimmed, and counts the opening', async () => {
+  it('opens on the workbook now at the sheet open in the editor, says its history was trimmed, and counts the opening', async () => {
     render(<Harness />);
     await open();
     expect(api.base).toHaveBeenCalledWith(scope, 'all');
-    expect(await screen.findByRole('tab', { name: 'Costs' })).toBeTruthy();
-    expect(screen.getByRole('img', { name: 'Costs · version' })).toBeTruthy();
+    // The sheet open in the editor first.
+    const open2 = await screen.findByRole('tab', { name: 'Costs 2' });
+    expect(open2.getAttribute('aria-selected')).toBe('true');
+    expect(screen.getByRole('img', { name: 'Costs 2 · version' })).toBeTruthy();
     expect(screen.getByText(TRIMMED_BY_CAP)).toBeTruthy();
     expect(tracked).toContainEqual(['Spreadsheet', 'Opened', 'VersionHistory']);
   });
