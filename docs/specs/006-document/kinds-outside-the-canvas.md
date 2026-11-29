@@ -117,8 +117,9 @@ kind**. The room stores each one the same way, the kind declaring only what is i
   `persisted`, `compacted`, `update-refused reason=`, `edit-refused limit=`.
 - <a id="the-revision"></a>**The revision** of a live tab moves with every change to its content and never goes back:
   its row's revision (a rename, a replacement) plus the number of updates the room has stored for it. Compaction
-  keeps the count whole by writing the updates it folds into the chunks' `rev`, so the count is the chunks' `rev`
-  plus the log's updates; a replacement keeps it too, a copy's tab starts its own at its stored state (one). The
+  and replacement add the updates they take out of the log to the tab's **folded count** (`live_tab_revisions`:
+  tab, folded; one row a tab, going with it), so the count is the folded count plus the log's updates and costs no
+  write per update; a copy's tab starts with none folded. The
   overview's `rev`, every view's `ETag` and the `ETag` of a file written from the state all answer it, read with
   the state they describe, so a [repository snapshot](../027-repositories/native-files.md#the-sync-record) names
   exactly the state it was written from. An update the room stores twice (a reconnecting surface's resend) counts
