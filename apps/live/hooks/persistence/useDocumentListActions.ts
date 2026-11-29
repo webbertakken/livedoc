@@ -21,7 +21,13 @@ import {
 } from '@/lib/api-client';
 import { duplicateDocument as duplicate } from '@/lib/duplicate-document';
 import { markDocumentDeleted, unmarkDocumentDeleted } from '@/lib/document-tombstones';
-import { handOffDeleteUndo, offerDeleteUndo, type DeletedTrash } from '@/lib/document-delete-undo';
+import {
+  handOffDeleteUndo,
+  offerDeletesUndo,
+  offerDeleteUndo,
+  type DeletedTrash,
+} from '@/lib/document-delete-undo';
+import { debugLog } from '@/lib/debug-log';
 import { logMoveFailure } from '@/lib/move-failure';
 import { DOCUMENT_FAILURE, FOLDER_FAILURE } from '@/lib/write-failure-copy';
 import {
@@ -240,6 +246,46 @@ export function useDocumentListActions(deps: DocumentListActionsDeps) {
     });
   };
 
+  // Delete a selection (docs/specs/013-workspace/explorer-selection.md "Acting on the selection"): no question, as for
+  // one; every row leaves at once, one toast says how many went with one Undo for all, and a refused one comes back.
+  const deleteDocuments = async (ids: readonly string[]) => {
+    if (!ownerId || ids.length === 0) return;
+    const before = documentList;
+    const trashOf = (id: string): DeletedTrash => {
+      const listed = before.find((d) => d.id === id);
+      return !listed ? 'Team' : listed.ownerId === OFFLINE_OWNER_ID ? 'Local' : 'Personal';
+    };
+    // Rows go back where they were: the earlier list's order, among the rows still there.
+    const putBack = (back: ReadonlySet<string>) =>
+      setDocumentList((prev) => {
+        const kept = new Set(prev.map((d) => d.id));
+        return before.filter((d) => kept.has(d.id) || back.has(d.id));
+      });
+    ids.forEach(markDocumentDeleted);
+    setDocumentList((prev) => prev.filter((d) => !ids.includes(d.id)));
+    const results = await Promise.allSettled(ids.map((id) => apiDeleteDocument(ownerId, id)));
+    const gone = ids.filter((_, n) => results[n]!.status === 'fulfilled');
+    const refused = ids.filter((_, n) => results[n]!.status === 'rejected');
+    debugLog(`[explorer-selection] action=trash count=${ids.length} refused=${refused.length}`);
+    if (refused.length > 0) {
+      refused.forEach(unmarkDocumentDeleted);
+      putBack(new Set(refused));
+      toast.error(
+        `${refused.length} ${refused.length === 1 ? 'document' : 'documents'} couldn't be moved to Trash. Try again.`,
+      );
+    }
+    if (gone.length === 0) return;
+    gone.forEach(() => track('Document', 'Deleted'));
+    offerDeletesUndo(toast, {
+      ownerId,
+      items: gone.map((id) => ({ id, trash: trashOf(id) })),
+      onRestored: (back) => {
+        back.forEach(unmarkDocumentDeleted);
+        putBack(new Set(back));
+      },
+    });
+  };
+
   // Delete a folder (docs/specs/013-workspace/folders.md "Deleting a folder"): confirm (naming
   // where the contents go, and warning when it is one of the reader's default folders), move its
   // direct documents up to its parent locally, then let useFolders handle the folder rows + the
@@ -361,6 +407,7 @@ export function useDocumentListActions(deps: DocumentListActionsDeps) {
     openDocument,
     renameDocument,
     deleteDocument,
+    deleteDocuments,
     deleteFolder,
     moveDocumentToFolder,
     duplicateDocument,

@@ -115,6 +115,52 @@ describe('deleteDocument from a list', () => {
   });
 });
 
+// docs/specs/013-workspace/explorer-selection.md "Acting on the selection": a selection goes to the Trash at once, said
+// once, with one Undo; a refusal puts its rows back and says how many stayed.
+describe('deleteDocuments', () => {
+  it('sends them all to the Trash, says so once, and puts every row back on Undo', async () => {
+    vi.mocked(apiDeleteDocument).mockResolvedValue(undefined);
+    vi.mocked(apiRestoreDocument).mockResolvedValue(null);
+    const { actions, toast, ids } = setup();
+    await actions.deleteDocuments(['a', 'c', 'gone']);
+    expect(ids()).toEqual(['b']);
+    expect(vi.mocked(track).mock.calls.filter(([c]) => c === 'Document')).toHaveLength(3);
+    const [spec] = toast.action.mock.calls[0]! as [
+      { message: string; actions: { onSelect: () => void }[] },
+    ];
+    expect(spec.message).toBe('3 documents moved to Trash');
+    spec.actions[0]!.onSelect();
+    await vi.waitFor(() => expect(toast.success).toHaveBeenCalledWith('3 documents restored'));
+    expect(ids()).toEqual(['a', 'b', 'c']);
+    expect(track).toHaveBeenCalledWith('Trash', 'Restored', 'Team');
+  });
+
+  it('puts back the rows of those it could not delete, and says how many', async () => {
+    vi.mocked(apiDeleteDocument)
+      .mockResolvedValueOnce(undefined)
+      .mockRejectedValueOnce(new Error('503'));
+    const { actions, toast, ids } = setup();
+    await actions.deleteDocuments(['a', 'b']);
+    expect(ids()).toEqual(['b', 'c']);
+    expect(isDocumentDeleted('b')).toBe(false);
+    expect(toast.error).toHaveBeenCalledWith("1 document couldn't be moved to Trash. Try again.");
+    expect((toast.action.mock.calls[0]![0] as { message: string }).message).toBe(
+      '1 document moved to Trash',
+    );
+  });
+
+  it('says nothing went when none could, and does nothing for none', async () => {
+    vi.mocked(apiDeleteDocument).mockRejectedValue(new Error('503'));
+    const { actions, toast, ids } = setup();
+    await actions.deleteDocuments(['a', 'b']);
+    expect(ids()).toEqual(['a', 'b', 'c']);
+    expect(toast.action).not.toHaveBeenCalled();
+    expect(toast.error).toHaveBeenCalledWith("2 documents couldn't be moved to Trash. Try again.");
+    await actions.deleteDocuments([]);
+    expect(apiDeleteDocument).toHaveBeenCalledTimes(2);
+  });
+});
+
 // docs/specs/013-workspace/folders.md "A move that fails says so".
 // trash.md "Deleting": the open document's delete leaves for the Explorer, which offers the Undo; one refused stays.
 describe('deleteDocument of the open document', () => {
