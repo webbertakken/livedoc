@@ -1,14 +1,13 @@
 'use client';
 
-// The version history's dialogs (docs/specs/034-text-documents/review.md "Version history"): File > Version history >
+// The version history's dialogs (docs/specs/012-collaboration/review-surfaces.md "Version history"; a text document's
+// and a spreadsheet's review.md "Version history"): File > Version history >
 // Name current version, a name for the document as it is now, the time as its placeholder, a refusal said in it while
 // it stays open, Save waiting for a name; and Restore this version, asked once before the document reverts (default copy, after Google's).
 import { useId, useState } from 'react';
 import { OfficeDialog } from '@/components/office/OfficeDialog';
 
 export const RESTORE_VERSION_TITLE = 'Restore this version?';
-export const RESTORE_VERSION_TEXT =
-  'Your current document will revert to this version. You can always restore the current version later.';
 
 export function NameCurrentVersionDialog({
   placeholder,
@@ -64,10 +63,13 @@ export function NameCurrentVersionDialog({
 }
 
 export function RestoreVersionDialog({
+  text,
   busy,
   onRestore,
   onClose,
 }: {
+  /** What reverts, said: RESTORE_VERSION_TEXT or RESTORE_SPREADSHEET_VERSION_TEXT. */
+  text: string;
   busy: boolean;
   onRestore: () => void;
   onClose: () => void;
@@ -79,7 +81,7 @@ export function RestoreVersionDialog({
       title={RESTORE_VERSION_TITLE}
       primary={{ label: 'Restore', onPress: onRestore, disabled: busy }}
     >
-      <p className="text-body">{RESTORE_VERSION_TEXT}</p>
+      <p className="text-body">{text}</p>
     </OfficeDialog>
   );
 }

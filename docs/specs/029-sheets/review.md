@@ -1,7 +1,7 @@
 # Review
 
-**Status: partly built.** Notes, and comments in the grid, in the files and through agents, are built; version
-history and a cell's edit history are specified.
+**Status: partly built.** Notes, comments in the grid, in the files and through agents, version history and a cell's
+edit history are built.
 
 Notes, comments, version history and a cell's edit history in a [spreadsheet](spreadsheet.md), through the review
 surfaces plan 0019 specifies and builds for every document kind outside the canvas (comment threads, version
@@ -140,7 +140,9 @@ mentions, assignees, reactions, resolve and reopen, the same thread 0019 specifi
 
 ## Version history
 
-**Status: specified.** The shell's mode ([Review surfaces](../012-collaboration/review-surfaces.md#version-history)),
+**Status: built** (`useSpreadsheetVersionHistory.test.tsx`, `workbook-versions-route.test.ts`,
+`workbook-version-restore.test.ts`, `spreadsheet-version-history.spec.ts`).
+The shell's mode ([Review surfaces](../012-collaboration/review-surfaces.md#version-history)),
 its versions read from the spreadsheet's [history](sheet-store.md#history), its drawing a sheet's read-only picture.
 
 - **File › Version History › See Version History** (Ctrl+Alt+Shift+H) opens the mode: the sheet open in the editor
@@ -148,6 +150,8 @@ its versions read from the spreadsheet's [history](sheet-store.md#history), its 
   ([Plan links](plan-links.md), D507), the version's sheets as tabs under it to switch between, and the panel of
   versions, grouped by day, Current version first. Every sheet of the version shows, a hidden one too; one that was
   deleted for good since says "This sheet was deleted for good and can't be shown" (default copy, D552).
+- A version is drawn from the workbook's sheets read whole as the mode opens, never the live ones, each read again
+  when its rev moved since, with what changed since the version put back over a copy of them (default, D561).
 - **Show changes** (on by default, as Google's): each cell the chosen version changed since the version before it is
   filled with a tint of its writer's colour and outlined in it, the writer the last to change it in that span; a sheet
   tab holding any is marked with a dot. ⌘⌥ N then R and ⌘⌥ P then R go to the next and previous changed cell, in rows
@@ -171,7 +175,8 @@ its versions read from the spreadsheet's [history](sheet-store.md#history), its 
 
 ## A cell's edit history
 
-**Status: specified.** Read from the spreadsheet's [history](sheet-store.md#history).
+**Status: built** (`useSpreadsheetEditHistory.test.tsx`, `spreadsheet-version-history.spec.ts`).
+Read from the spreadsheet's [history](sheet-store.md#history).
 
 - **Show Edit History** (a cell's menu, a single cell, a merged cell's its top-left): a card at the cell, as Google's,
   stepping back through the cell's values newest first, ◀ and ▶ between them: each step its writer's dot and name,
@@ -208,7 +213,8 @@ Up to 1,000 threads a sheet and 500 comments a thread, as cell threads today; a 
 
 `Spreadsheet · Changed · Note`; `Comment · Added · Spreadsheet`, `Comment · Resolved · Spreadsheet`,
 `Comment · Added · SpreadsheetReaction`, `UI · Opened · SpreadsheetPanelComments` and the mentions' and actions' own
-events, as a text document's; versions use the shell's events.
+events, as a text document's; `Spreadsheet · Opened · VersionHistory` and `EditHistory`, and
+`Spreadsheet · Changed · VersionNamed` and `VersionRestored`.
 
 ## Defaults
 
@@ -225,6 +231,8 @@ Notes in the files take three more, D650 to D652, in [Standard mapping](standard
 - **D555** The trimmed history's copy in the panel and the edit history card (default).
 - **D556** An edit history step's text: the value as text, a formula as its `=` text in A1 from the sheet now,
   "Formatting changed", "Note changed", "Cleared" (default).
+- **D561** What a version is drawn from: the sheets read whole as the mode opens, not the editor's loaded rows, so a
+  version's formulas read every sheet as they were (default).
 - **D557** The edit history card: at most 100 steps, the arrows buttons, ← and → step, each step announced (default).
 - **D643** Escape in the note box: saves and returns to the grid, as Google's (default).
 - **D644** A cell with a note and an open comment: one triangle, the comment's colour; the hover card shows both,

@@ -22,7 +22,7 @@ import {
   type SheetFromFile,
   type SheetsFromFile,
 } from './workbook-file';
-import { workbookEngine } from './write-workbook';
+import { workbookEngine } from '../workbook-engine';
 
 /** How a text file's values are split: by the separator it was written with (a `.csv`), or by tabs. */
 export type TextFileSplit = 'detect' | 'tab';

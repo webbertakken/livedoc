@@ -161,6 +161,8 @@ describe('restoring a spreadsheet’s version', () => {
     expect(kit.relayed).toContainEqual(
       expect.objectContaining({ kind: 'sheets', sheetId: 'bookSheet', refetch: true }),
     );
+    // And every open Version history panel to read the list again.
+    expect(kit.relayed).toContainEqual({ kind: 'sheet-versions' });
   });
 
   it('puts back the workbook’s settings', async () => {

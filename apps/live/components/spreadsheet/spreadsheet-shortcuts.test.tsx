@@ -52,6 +52,7 @@ function Row({
         keyScope={root}
         onWorkbook={undefined}
         pushUndo={vi.fn()}
+        local={false}
       />
     </div>
   );
@@ -102,7 +103,13 @@ const press = (surface: HTMLElement, { mods, code }: KeyStep) =>
 
 const BUILT = SPREADSHEET_SHORTCUTS.filter((row) => row.status === 'built');
 // Built rows the shell runs itself rather than through one of the sheet's items.
-const SHELL_ROWS = new Set(['tool-finder', 'open', 'show-common-keyboard-shortcuts']);
+const SHELL_ROWS = new Set([
+  'tool-finder',
+  'open',
+  'show-common-keyboard-shortcuts',
+  // The title row's own mode, whose opening by its keys the e2e proves (spreadsheet-version-history.spec.ts).
+  'open-revision-history',
+]);
 
 describe('the spreadsheet shortcut layer', () => {
   it.each(['pc', 'mac', 'chromeos'] as const)(

@@ -19,8 +19,15 @@ import { SHEET_VERSION_CHANGES_MAX, SHEET_VERSION_NAME_MAX_CHARS } from '@livedo
 import { listSheets } from '../db';
 import { isSpreadsheet } from '../db/workbook';
 import { forbidden, json, methodNotAllowed } from '../responses';
+import { relaySheetVersions } from '../room-client';
 import { readCellHistory } from '../sheet-history/cell-history';
-import { readChanges, readStateAt, type VersionShapeSheet } from '../sheet-history/read';
+import {
+  readChanges,
+  readStateAt,
+  type VersionDelta,
+  type VersionShapeSheet,
+} from '../sheet-history/read';
+import { readAxes } from '../db/sheet-axes';
 import {
   listVersions,
   nameCurrentVersion,
@@ -84,6 +91,7 @@ async function read(ctx: DocumentRouteContext, documentId: string, versionId: st
       : []
     ).map((s) => [s.id, s]),
   );
+  const orders = await ordersAsWere(ctx, documentId, delta);
   const sheets: Record<string, SheetVersionSheetDto> = {};
   for (const s of shape) {
     const d = delta.sheets[s.id];
@@ -94,7 +102,7 @@ async function read(ctx: DocumentRouteContext, documentId: string, versionId: st
       ...(whole.has(s.id) ? { stored: whole.get(s.id)! } : {}),
       ...(d?.title !== undefined ? { title: d.title } : {}),
       ...(d?.layout !== undefined ? { layout: d.layout } : {}),
-      ...(d?.axes ? { axes: d.axes } : {}),
+      ...(orders.get(s.id) ?? {}),
       cells: head ? (d?.cells ?? []) : [],
     };
   }
@@ -111,6 +119,38 @@ async function read(ctx: DocumentRouteContext, documentId: string, versionId: st
     changes: body.changes.length,
   });
   return json(body);
+}
+
+// Each order a version changed, whole as it was: the chunks stored now with each recorded one laid over them.
+async function ordersAsWere(
+  ctx: DocumentRouteContext,
+  documentId: string,
+  delta: VersionDelta,
+): Promise<Map<string, { rows?: string[]; cols?: string[] }>> {
+  const changed = Object.entries(delta.sheets).filter(([, d]) => d.axes);
+  const out = new Map<string, { rows?: string[]; cols?: string[] }>();
+  if (changed.length === 0) return out;
+  const now = await readAxes(
+    ctx.env,
+    documentId,
+    changed.map(([id]) => id),
+  );
+  for (const [id, d] of changed) {
+    const order: { rows?: string[]; cols?: string[] } = {};
+    for (const axis of ['r', 'c'] as const) {
+      const was = d.axes![axis];
+      if (Object.keys(was).length === 0) continue;
+      const chunks = new Map((now.get(id)?.[axis] ?? []).map((ch) => [ch.key, ch.ids]));
+      for (const [key, ids] of Object.entries(was)) {
+        if (ids === null) chunks.delete(Number(key));
+        else chunks.set(Number(key), JSON.parse(ids) as string[]);
+      }
+      const whole = [...chunks.entries()].sort(([a], [b]) => a - b).flatMap(([, ids]) => ids);
+      order[axis === 'r' ? 'rows' : 'cols'] = whole;
+    }
+    out.set(id, order);
+  }
+  return out;
 }
 
 async function nameCurrent(ctx: DocumentRouteContext, documentId: string, owner: string) {
@@ -145,6 +185,7 @@ async function answerVersion(
   const version = await readVersionRecord(ctx.env, documentId, versionId);
   if (!version) return refused('version_not_found', 404);
   console.info(`[sheet-history] ${change} document=${documentId}`);
+  ctx.waitUntil?.(relaySheetVersions(ctx.env, documentId));
   const body: SheetVersionWriteDto = { version: versionDto(version) };
   return json(body);
 }

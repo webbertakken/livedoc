@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, expect, it } from 'vitest';
-import { isEnterActivatedTarget, isTypingTarget } from './typing-target';
+import { isEnterActivatedTarget, isTextEntryTarget, isTypingTarget } from './typing-target';
 
 describe('isTypingTarget', () => {
   it('counts fields, textareas, selects and contentEditable', () => {
@@ -38,5 +38,26 @@ describe('isEnterActivatedTarget', () => {
     expect(isEnterActivatedTarget(document.createElement('a'))).toBe(false);
     expect(isEnterActivatedTarget(window)).toBe(false);
     expect(isEnterActivatedTarget(null)).toBe(false);
+  });
+});
+
+describe('isTextEntryTarget', () => {
+  const input = (type: string) => Object.assign(document.createElement('input'), { type });
+
+  it('takes text fields, textareas and contentEditables', () => {
+    expect(isTextEntryTarget(input('text'))).toBe(true);
+    expect(isTextEntryTarget(input('search'))).toBe(true);
+    expect(isTextEntryTarget(document.createElement('textarea'))).toBe(true);
+    const editable = document.createElement('div');
+    Object.defineProperty(editable, 'isContentEditable', { value: true });
+    expect(isTextEntryTarget(editable)).toBe(true);
+  });
+
+  it('leaves out inputs that take no typing, selects and the rest', () => {
+    for (const type of ['checkbox', 'radio', 'button', 'range'])
+      expect(isTextEntryTarget(input(type))).toBe(false);
+    expect(isTextEntryTarget(document.createElement('select'))).toBe(false);
+    expect(isTextEntryTarget(document.createElement('button'))).toBe(false);
+    expect(isTextEntryTarget(null)).toBe(false);
   });
 });

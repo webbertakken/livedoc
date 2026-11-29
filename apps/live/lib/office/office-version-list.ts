@@ -40,6 +40,16 @@ export type VersionGroup = { readonly label: string; readonly rows: readonly Ver
 export const VERSION_SOMEONE = 'Someone';
 /** A restore whose version has since been thinned away (default copy). */
 export const VERSION_EARLIER = 'an earlier version';
+/** A version that could not be read, named or restored (default copy). */
+export const VERSION_FAILED = 'That didn’t work. Try again.';
+/** Naming one more than the named versions a document keeps (default copy). */
+export const NAMED_VERSIONS_FULL =
+  'You can name up to 40 versions. Remove a name to name this one.';
+/** What Restore this version says, by kind (default copy, after Google's). */
+export const RESTORE_VERSION_TEXT =
+  'Your current document will revert to this version. You can always restore the current version later.';
+export const RESTORE_SPREADSHEET_VERSION_TEXT =
+  'Your current spreadsheet will revert to this version. You can always restore the current version later.';
 /** The neutral grey of an editor with no colour (default). */
 export const VERSION_NO_COLOUR = '#5f6368';
 const LOCALE = 'en-GB';

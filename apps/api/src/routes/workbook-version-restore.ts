@@ -21,7 +21,7 @@ import {
 import { sheetKeepStatement, sheetSettleStatements } from '../db/sheet-refs';
 import { documentTabOrder, readWorkbook, tabOrderStatements } from '../db/workbook';
 import { json } from '../responses';
-import { relayDocumentMeta, relayWorkbook } from '../room-client';
+import { relayDocumentMeta, relaySheetVersions, relayWorkbook } from '../room-client';
 import { readVersionMark, type VersionShapeSheet } from '../sheet-history/read';
 import { restoredTabOrder, versionRestoreStatements } from '../sheet-history/restore';
 import { historyStamp, takeVersionStatements } from '../sheet-history/stamp';
@@ -200,6 +200,7 @@ async function relayRestore(
   },
 ): Promise<void> {
   const { env } = ctx;
+  ctx.waitUntil?.(relaySheetVersions(env, documentId));
   const document = await getDocument(env, documentId);
   if (document) await relayDocumentMeta(env, documentId, document.name, document.tabs);
   const heads = new Map((await listSheetHeads(env, documentId)).map((h) => [h.id, h]));

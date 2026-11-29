@@ -7,13 +7,12 @@ import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-libra
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { CURRENT_VERSION } from '@/lib/office/office-version-list';
 import { ApiError } from '@/lib/api/core';
+import { NAME_CURRENT_VERSION, useTextDocumentVersionWrites } from './useTextDocumentVersionWrites';
 import {
-  NAME_CURRENT_VERSION,
   NAMED_VERSIONS_FULL,
-  useTextDocumentVersionWrites,
+  RESTORE_VERSION_TEXT,
   VERSION_FAILED,
-} from './useTextDocumentVersionWrites';
-import { RESTORE_VERSION_TEXT } from './TextDocumentVersionDialogs';
+} from '@/lib/office/office-version-list';
 import { VERSION_COPY_FAILED } from '@/lib/text-document/text-document-version-copy';
 
 const api = vi.hoisted(() => ({
@@ -190,7 +189,7 @@ describe('useTextDocumentVersionWrites', () => {
     api.read.mockReset().mockResolvedValue({ snapshot: 'c25hcA==' });
     api.copy.mockReset().mockResolvedValue('NEW');
     const { open } = setUp();
-    act(() => hooks.writes.copy('v1'));
+    act(() => hooks.writes.copy!('v1'));
     const field = screen.getByRole('textbox', { name: 'Name' });
     expect((field as HTMLInputElement).value).toBe('Copy of Plan');
     fireEvent.change(field, { target: { value: '' } });
@@ -214,7 +213,7 @@ describe('useTextDocumentVersionWrites', () => {
     api.read.mockReset().mockRejectedValueOnce(new Error('404'));
     api.copy.mockReset().mockResolvedValue(null);
     const { open } = setUp();
-    act(() => hooks.writes.copy('v1'));
+    act(() => hooks.writes.copy!('v1'));
     fireEvent.click(screen.getByRole('button', { name: 'Make a copy' }));
     expect((await screen.findByRole('alert')).textContent).toBe(VERSION_COPY_FAILED);
     api.read.mockResolvedValue({ snapshot: 'x' });
@@ -225,7 +224,7 @@ describe('useTextDocumentVersionWrites', () => {
     expect(screen.queryByRole('dialog')).toBeNull();
     cleanup();
     setUp(null, null);
-    act(() => hooks.writes.copy('v1'));
+    act(() => hooks.writes.copy!('v1'));
     fireEvent.click(screen.getByRole('button', { name: 'Make a copy' }));
     expect((await screen.findByRole('alert')).textContent).toBe(VERSION_COPY_FAILED);
     expect(open).not.toHaveBeenCalled();

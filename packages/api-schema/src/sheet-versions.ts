@@ -53,8 +53,9 @@ export type SheetVersionSheetDto = {
   title?: string;
   /** Its layout as it was (JSON, without its order). */
   layout?: string;
-  /** Its order chunks as they were (JSON arrays of ids); null for a chunk made since. */
-  axes?: { r: Record<string, string | null>; c: Record<string, string | null> };
+  /** Its row and column order as it was, each whole, where it changed since. */
+  rows?: string[];
+  cols?: string[];
   cells: SheetVersionCellDto[];
 };
 
@@ -101,3 +102,7 @@ export type SheetVersionError =
   | 'version_not_found'
   | 'restore_protected'
   | 'version_gone';
+
+/** A spreadsheet's versions changed (taken, named, restored): open Version history panels read the list again. No
+ *  content: the panel reads it through the api, an Editor's alone. */
+export type SheetVersionsRoomOp = { kind: 'sheet-versions' };

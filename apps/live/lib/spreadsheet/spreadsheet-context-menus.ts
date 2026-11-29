@@ -111,7 +111,7 @@ const CELL: readonly ContextEntrySpec[] = [
   'create-a-filter',
   own('filter-by-cell-value', 'Filter by Cell Value', 'edit', 'built'),
   SEPARATOR,
-  own('show-edit-history', 'Show Edit History', 'edit', 'comingSoon'),
+  own('show-edit-history', 'Show Edit History', 'edit', 'built'),
   SEPARATOR,
   ...VALIDATION,
   SEPARATOR,

@@ -72,6 +72,7 @@ function Row({
         keyScope={root}
         onWorkbook={undefined}
         pushUndo={pushed}
+        local={false}
       />
     </div>
   );

@@ -36,7 +36,8 @@ import {
 } from '@/lib/text-document/text-document-version-changes';
 import type { OfficeVersionChanges } from '@/components/office/review/OfficeVersionHistory';
 import type { VersionAuthorLabel } from '@/lib/api/text-document-versions';
-import { useTextDocumentVersionWrites, VERSION_FAILED } from './useTextDocumentVersionWrites';
+import { useTextDocumentVersionWrites } from './useTextDocumentVersionWrites';
+import { VERSION_FAILED } from '@/lib/office/office-version-list';
 
 // Drawn only when asked for: loaded on first use (performance.md "Loaded on first use").
 const OfficeVersionHistory = lazyPart('OfficeVersionHistory', () =>
@@ -48,7 +49,6 @@ export const SEE_VERSION_HISTORY = 'see-version-history';
 /** What a dimmed See version history says in This Browser (review.md "Version history", (default)). */
 export const VERSION_HISTORY_LOCAL_NOTE = 'LiveDoc only';
 export const VERSION_HISTORY_LOCAL_HINT = 'Version history is kept for documents saved in LiveDoc.';
-export { VERSION_FAILED };
 
 const NOBODY = versionAuthorship({ clients: {}, deletedBy: {} });
 

@@ -72,6 +72,16 @@ describe('a spreadsheet’s versions over the api', () => {
     });
   });
 
+  it('answers an order changed since whole, as it was', async () => {
+    const { version } = await (
+      await versions('', { method: 'POST', body: { name: 'Before' } })
+    ).json<SheetVersionWriteDto>();
+    await kit.write('book', { kind: 'layout', changes: [{ k: 'deleteRows', ids: [r1] }] });
+    const read = await (await versions(`/${version.id}`)).json<SheetVersionReadDto>();
+    expect(read.sheets['bookSheet']!.rows).toEqual(kit.layout.rows);
+    expect(read.sheets['bookSheet']!.cols).toBeUndefined();
+  });
+
   it('refuses a name too long, an empty current name and a version not the spreadsheet’s', async () => {
     const long = 'x'.repeat(SHEET_VERSION_NAME_MAX_CHARS + 1);
     expect((await versions('', { method: 'POST', body: { name: long } })).status).toBe(400);

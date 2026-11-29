@@ -529,7 +529,26 @@ export const SPREADSHEET_SHORTCUTS: readonly ShortcutRow[] = [
     'Ctrl+Alt+Shift+H',
     '⌘+Option+Shift+H',
     'Ctrl+Alt+Shift+H',
-    'specified',
+    'built',
+  ),
+  // In Version history, between the changes a version shows (review.md "Version history", D553).
+  row(
+    'move-to-next-edit',
+    'Navigate the spreadsheet',
+    'Move to next change in a version',
+    'Ctrl+Alt+N, R',
+    'Ctrl+⌘+N, R',
+    'Ctrl+Alt+N, R',
+    'built',
+  ),
+  row(
+    'move-to-previous-edit',
+    'Navigate the spreadsheet',
+    'Move to previous change in a version',
+    'Ctrl+Alt+P, R',
+    'Ctrl+⌘+P, R',
+    'Ctrl+Alt+P, R',
+    'built',
   ),
   row(
     'close-drawing-editor',

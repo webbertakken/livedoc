@@ -19,6 +19,7 @@ import {
 import {
   colWidth,
   layoutIndex,
+  splitCellKey,
   renderWindow,
   rowHeights,
   sheetChartTable,
@@ -72,6 +73,32 @@ function spanPx(
   return px;
 }
 
+// How strongly a changed cell is tinted in its writer's colour, under its outline in it (D553).
+export const CHANGE_TINT_OPACITY = 0.18;
+
+// A changed cell's marks: a tint of its writer's colour, then an outline in it.
+function changeMarks(
+  id: string,
+  colour: string,
+  box: { x: number; y: number; width: number; height: number },
+): ShapeElement[] {
+  const square = (part: string): ShapeElement => ({
+    ...createShape('square', box.x, box.y),
+    id: `change-${part}-${id}`,
+    width: box.width,
+    height: box.height,
+  });
+  return [
+    {
+      ...square('tint'),
+      fillColor: colour,
+      strokeColor: 'transparent',
+      opacity: CHANGE_TINT_OPACITY,
+    },
+    { ...square('line'), fillColor: 'transparent', strokeColor: colour, strokeWidth: 'medium' },
+  ];
+}
+
 // The cell's right and bottom line, left showing past a picture, as the grid draws one under its lines.
 const GRID_LINE = 1;
 
@@ -117,7 +144,12 @@ export function spreadsheetSheetImage(
   wb: Workbook,
   sheetId: string,
   tab: { id: string; name: string },
-  opts: { range?: GridRange; font?: string } = {},
+  opts: {
+    range?: GridRange;
+    font?: string;
+    // A version's changed cells (review.md "Version history", D553): by cell key, its writer's colour.
+    changes?: ReadonlyMap<string, string>;
+  } = {},
 ): SpreadsheetSheetImage | null {
   const sheet = wb.sheet(sheetId);
   if (!sheet) return null;
@@ -173,6 +205,25 @@ export function spreadsheetSheetImage(
   const left = SHEET_ROW_HEAD_W;
   const top = SHEET_HEADER_H + SHEET_COL_HEAD_H;
   const drawn: Element[] = [...cellPictures(model, window, left, top)];
+  if (opts.changes)
+    for (const [key, colour] of opts.changes) {
+      const { r, c } = splitCellKey(key);
+      const rp = ix.rowPos.get(r);
+      const cp = ix.colPos.get(c);
+      if (rp === undefined || cp === undefined || rp < origin.r || cp < origin.c) continue;
+      if (ix.hiddenRows.has(r) || ix.hiddenCols.has(c)) continue;
+      const x = spanPx(layout.cols, ix.hiddenCols, widthOf, origin.c, cp);
+      const y = spanPx(layout.rows, ix.hiddenRows, heightOf, origin.r, rp);
+      if (x >= window.width || y >= window.height) continue;
+      drawn.push(
+        ...changeMarks(`${r}-${c}`, colour, {
+          x: left + x,
+          y: top + y,
+          width: Math.min(widthOf(c), window.width - x),
+          height: Math.min(heightOf(r), window.height - y),
+        }),
+      );
+    }
   // Images under the charts, as the grid draws them; one drawn only when its corner is in the window.
   for (const image of images) {
     const at = placed(image);

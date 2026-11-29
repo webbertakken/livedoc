@@ -958,6 +958,13 @@ export const EXACT: Readonly<Record<string, string>> = {
   'Form|Reported|Other': 'Someone reported a form for another reason.',
   'Spreadsheet|Created|Blank': 'Someone made a blank spreadsheet.',
   'Spreadsheet|Created|Import': 'Someone made a spreadsheet by opening a file in LiveDoc.',
+  'Spreadsheet|Opened|VersionHistory':
+    'An editor opened a spreadsheet’s version history (File > Version History > See Version History, or its keys).',
+  'Spreadsheet|Opened|EditHistory': 'An editor opened a cell’s edit history from its menu.',
+  'Spreadsheet|Changed|VersionNamed':
+    'An editor named a version of a spreadsheet, in its version history or from File > Version History > Name Current Version.',
+  'Spreadsheet|Changed|VersionRestored':
+    'An editor restored a spreadsheet to one of its versions from the version history, or undid or redid a restore.',
   'Spreadsheet|Changed|Theme': 'An editor picked or customised a spreadsheet’s theme.',
   'Spreadsheet|Changed|Settings':
     'An editor saved a spreadsheet’s settings: locale, time zone, cards’ document or calculation.',
@@ -3176,7 +3183,9 @@ export const BY_ACTION: Readonly<Record<string, string>> = {
   'Spreadsheet|Exported': 'Someone downloaded a spreadsheet (the value says which file format).',
   'Spreadsheet|Added':
     'An editor inserted a chart into a spreadsheet (the value says which chart type).',
-  'Spreadsheet|Changed': 'An editor changed a spreadsheet’s look (the value says what).',
+  'Spreadsheet|Changed':
+    'An editor changed a spreadsheet’s look, settings or versions (the value says what).',
+  'Spreadsheet|Opened': 'An editor opened one of a spreadsheet’s histories (the value says which).',
   'Spreadsheet|Toggled':
     'Someone opened or closed part of a spreadsheet for themselves (the value says what).',
   'Spreadsheet|Converted':

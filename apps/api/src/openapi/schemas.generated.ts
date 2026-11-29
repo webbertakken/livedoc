@@ -18078,38 +18078,15 @@ export const COMPONENT_SCHEMAS: ComponentSchemas = {
         "description": "The sheet did not exist at the version.",
         "type": "boolean"
       },
-      "axes": {
-        "additionalProperties": false,
-        "description": "Its order chunks as they were (JSON arrays of ids); null for a chunk made since.",
-        "properties": {
-          "c": {
-            "additionalProperties": {
-              "type": [
-                "string",
-                "null"
-              ]
-            },
-            "type": "object"
-          },
-          "r": {
-            "additionalProperties": {
-              "type": [
-                "string",
-                "null"
-              ]
-            },
-            "type": "object"
-          }
-        },
-        "required": [
-          "r",
-          "c"
-        ],
-        "type": "object"
-      },
       "cells": {
         "items": {
           "$ref": "#/components/schemas/SheetVersionCellDto"
+        },
+        "type": "array"
+      },
+      "cols": {
+        "items": {
+          "type": "string"
         },
         "type": "array"
       },
@@ -18125,6 +18102,13 @@ export const COMPONENT_SCHEMAS: ComponentSchemas = {
       "rev": {
         "description": "Its rev now: a browser holding another reads the sheet again first.",
         "type": "number"
+      },
+      "rows": {
+        "description": "Its row and column order as it was, each whole, where it changed since.",
+        "items": {
+          "type": "string"
+        },
+        "type": "array"
       },
       "stored": {
         "$ref": "#/components/schemas/SheetDto",

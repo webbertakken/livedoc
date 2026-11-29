@@ -17,14 +17,21 @@
 const recording = (doc: string) =>
   `EXISTS (SELECT 1 FROM sheet_history_stamp s WHERE s.document_id = ${doc} AND s.recording = 1)`;
 
-// A sheet made since the window logs no cell made in it: no version before it has the sheet, so a seed, a file's
-// open or a Copy To costs nothing. Its cells' later changes are logged, so their edit history starts at once.
+// As SHEET_HISTORY_STEP first shipped: a sheet made since the window logged no cell made in it. Kept so a room
+// migrates through the steps as they were; SHEET_HISTORY_MADE_STEP narrows it to the write that made the sheet.
 const madeInWindow = (doc: string, sheet: string) =>
   `EXISTS (SELECT 1 FROM sheet_history_sheets h JOIN sheet_history_stamp s
             ON s.document_id = h.document_id AND s.window = h.window
            WHERE h.document_id = ${doc} AND h.sheet_id = ${sheet} AND h.existed = 0)`;
 
 // A cell's first record in a write is what the write replaced; a second change of it in the same write adds none.
+// A sheet's making logs none of its cells: no version before it has the sheet, so a seed, a file's open or a Copy To
+// costs nothing. A cell made by any later write is that write's, so its edit history starts with it (D562).
+const madeInThisWrite = (doc: string, sheet: string) =>
+  `EXISTS (SELECT 1 FROM sheet_history_sheets h JOIN sheet_history_stamp s
+            ON s.document_id = h.document_id AND s.window = h.window AND s.seq = h.seq
+           WHERE h.document_id = ${doc} AND h.sheet_id = ${sheet} AND h.existed = 0)`;
+
 const firstInWrite = (ref: 'OLD' | 'NEW') =>
   `NOT EXISTS (SELECT 1 FROM sheet_history_cells h JOIN sheet_history_stamp s
                 ON s.document_id = h.document_id AND s.seq = h.seq
@@ -230,5 +237,16 @@ BEGIN
     FROM sheet_history_stamp s WHERE s.document_id = OLD.document_id
      AND NOT EXISTS (SELECT 1 FROM sheet_history_workbook h WHERE h.document_id = s.document_id
                        AND h.window = s.window);
+END;
+`;
+
+// A cell made in a sheet logged unless the write made the sheet too (sheet-store.md "What it records", D562).
+export const SHEET_HISTORY_MADE_STEP = `
+DROP TRIGGER IF EXISTS sheet_history_cell_insert;
+CREATE TRIGGER sheet_history_cell_insert AFTER INSERT ON sheet_cells
+WHEN ${recording('NEW.document_id')} AND NOT ${madeInThisWrite('NEW.document_id', 'NEW.sheet_id')}
+ AND ${firstInWrite('NEW')}
+BEGIN
+  ${cellRow('NEW', 0)}
 END;
 `;

@@ -104,7 +104,6 @@ describe('the spreadsheet cell menu', () => {
       'Delete Cells',
       'Create a Filter',
       'Filter by Cell Value',
-      'Show Edit History',
       'Conditional Formatting',
       'Data Validation',
       'Insert Link',
@@ -113,7 +112,8 @@ describe('the spreadsheet cell menu', () => {
       'Convert to Table',
       'View More Cell Actions',
     ]);
-    expect(item('Show Edit History').getAttribute('aria-disabled')).toBe('true');
+    // Built, it shows only where it is bound: an Editor's, on a spreadsheet in LiveDoc (useSpreadsheetEditHistory).
+    expect(screen.queryByRole('menuitem', { name: 'Show Edit History' })).toBeNull();
     expect(item('Filter by Cell Value').getAttribute('aria-disabled')).toBeNull();
     expect(item('Cut').getAttribute('aria-disabled')).toBeNull();
     expect(track).toHaveBeenCalledWith('UI', 'Opened', 'SpreadsheetContextMenu');

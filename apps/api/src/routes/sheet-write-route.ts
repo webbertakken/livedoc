@@ -42,7 +42,7 @@ import {
 import { sheetTabRenameStatement } from '../db/tabs';
 import { isSpreadsheet } from '../db/workbook';
 import { forbidden, json } from '../responses';
-import { relayTabRename } from '../room-client';
+import { relaySheetVersions, relayTabRename } from '../room-client';
 import { axisWriteStatements } from '../db/sheet-axes';
 import { readCellWriteHead } from '../db/sheet-cell-head';
 import { shrinkFunctionsReading } from './workbook-functions-route';
@@ -318,7 +318,10 @@ export async function storeSheetWrite(
       console.info('[sheets] sheets.write.retry', { attempt });
       continue;
     }
-    if (versionTakenIn(results)) ctx.waitUntil?.(maintainSheetHistory(ctx.env, documentId, now));
+    if (versionTakenIn(results)) {
+      ctx.waitUntil?.(maintainSheetHistory(ctx.env, documentId, now));
+      ctx.waitUntil?.(relaySheetVersions(ctx.env, documentId));
+    }
     const keys = cells.map((ch) => cellKey(ch.r, ch.c));
     const answer: SheetWriteResponse = {
       applied,

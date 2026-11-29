@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { SHEET_VERSION_EVERY_MS } from '@livedoc/sheets';
 import { workbookKit, type WorkbookKit } from '../routes/workbook-test-kit';
+import { readCellHistory } from './cell-history';
 import { readVersion } from './read';
 import { listVersions, nameCurrentVersion } from './versions';
 
@@ -51,6 +52,20 @@ describe('the history of a spreadsheet', () => {
     await kit.write('book', { kind: 'cells', cells: [{ r: r0, c: c0, i: { n: 1 } }] });
     expect(rows('sheet_history_cells', 'book')).toEqual([]);
     expect(rows('sheet_history_writes', 'book')).toEqual(made);
+  });
+
+  // A sheet's making logs none of its cells; a cell made by a later write in the same window is that write's.
+  it('records a cell made after the write that made its sheet', async () => {
+    await make('book');
+    expect(rows('sheet_history_cells', 'book')).toEqual([]);
+    await kit.write('book', { kind: 'cells', cells: [{ r: r1, c: c1, i: { s: 'first' } }] });
+    await kit.write('book', { kind: 'cells', cells: [{ r: r1, c: c1, i: { s: 'second' } }] });
+    const history = await readCellHistory(env(), 'book', 'bookSheet', r1, c1);
+    expect(history.trimmed).toBe(false);
+    expect(history.steps.map((s) => [s.cell?.input, s.editor.name])).toEqual([
+      ['{"s":"second"}', 'Webber'],
+      ['{"s":"first"}', 'Webber'],
+    ]);
   });
 
   it('records nothing for a Plan Sheet', async () => {

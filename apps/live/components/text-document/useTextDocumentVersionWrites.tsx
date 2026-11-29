@@ -31,23 +31,23 @@ import {
 } from '@/lib/text-document/text-document-version-copy';
 
 // Drawn only when asked for: loaded on first use (performance.md "Loaded on first use").
+import {
+  NAMED_VERSIONS_FULL,
+  RESTORE_VERSION_TEXT,
+  VERSION_FAILED,
+} from '@/lib/office/office-version-list';
 const NameCurrentVersionDialog = lazyPart('NameCurrentVersionDialog', () =>
-  import('./TextDocumentVersionDialogs').then((m) => m.NameCurrentVersionDialog),
+  import('@/components/office/review/OfficeVersionDialogs').then((m) => m.NameCurrentVersionDialog),
 );
 const RestoreVersionDialog = lazyPart('RestoreVersionDialog', () =>
-  import('./TextDocumentVersionDialogs').then((m) => m.RestoreVersionDialog),
+  import('@/components/office/review/OfficeVersionDialogs').then((m) => m.RestoreVersionDialog),
 );
 const VersionCopyDialog = lazyPart('VersionCopyDialog', () =>
-  import('./TextDocumentVersionDialogs').then((m) => m.VersionCopyDialog),
+  import('@/components/office/review/OfficeVersionDialogs').then((m) => m.VersionCopyDialog),
 );
 
 /** File > Version history > Name current version. */
 export const NAME_CURRENT_VERSION = 'name-current-version';
-/** A version that could not be read, named or restored (default copy). */
-export const VERSION_FAILED = 'That didn’t work. Try again.';
-/** Naming one more than the named versions a document keeps (default copy). */
-export const NAMED_VERSIONS_FULL =
-  'You can name up to 40 versions. Remove a name to name this one.';
 
 const refusal = (error: unknown): string =>
   error instanceof ApiError && error.code === 'named_versions_full'
@@ -249,6 +249,7 @@ export function useTextDocumentVersionWrites({
       ) : null}
       {restoring ? (
         <RestoreVersionDialog
+          text={RESTORE_VERSION_TEXT}
           busy={restoring.busy}
           onRestore={() => void restore(restoring.id)}
           onClose={() => setRestoring(null)}
