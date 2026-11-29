@@ -30,7 +30,7 @@ globs = ["**/*.ttf", "**/*.otf"]
 [vars]
 # DO NOT MERGE: this branch's preview only, to measure the Sheets migration's dry run (docs/specs/029-sheets/
 # migration.md "Where it runs"). Previews do not apply the hosted profile, so the switch is set here.
-SHEETS_MIGRATION = "off"
+SHEETS_MIGRATION = "dry"
 
 # Origin allow-list for POST /api/ai (docs/specs/007-editor/ai-assistance.md). Stated HERE, not in the
 # Cloudflare dashboard: a dashboard-only value is invisible to code review, so
