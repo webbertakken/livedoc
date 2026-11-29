@@ -362,7 +362,7 @@ function ShellChrome({ children }: { children: ReactNode }) {
                 onPick={(dest) => {
                   if (moveTarget.kind === 'folder')
                     moveFolderToParent(moveTarget.id, dest.folderId);
-                  else if (moveTarget.kind === 'documents') moveDocumentsTo(ids, dest);
+                  else if (moveTarget.kind === 'documents') void moveDocumentsTo(ids, dest);
                   else moveDocumentTo(moveTarget.id, dest);
                 }}
                 onClose={() => setMoveTarget(null)}

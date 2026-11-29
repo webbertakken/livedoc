@@ -21,7 +21,6 @@ import { isOfflineIdSync } from '@/lib/offline/offline-store';
 import { useTimelineFeed } from './useTimelineFeed';
 import { useExplorerImport } from './useExplorerImport';
 import { usePaneFilePlace } from './file-drop/FileDropContext';
-import { SelectionBar, SHARED_IN_SELECTION } from './SelectionBar';
 import { usePaneSelection } from './usePaneSelection';
 import { explorerPathFor } from './routes';
 import { rowLocation } from './row-location';
@@ -91,6 +90,10 @@ const TimelinePane = dynamic(loadTimelinePane, { ssr: false });
 const HomePane = dynamic(loadHomePane, { ssr: false });
 const TagsPane = dynamic(loadTagsPane, { ssr: false });
 const InboxPane = dynamic(loadInboxPane, { ssr: false });
+// The selection bar shows only once two documents are selected (explorer-selection.md), so it loads then.
+const SelectionBar = dynamic(() => import('./SelectionBar').then((m) => m.SelectionBar), {
+  ssr: false,
+});
 
 // The right pane for whichever /explorer/<section> route is active:
 // PaneHeader (title, breadcrumb, contextual CTAs) + the section's
@@ -327,7 +330,7 @@ export function ExplorerPane() {
       {selection.size > 1 ? (
         <SelectionBar
           count={selection.size}
-          blockedReason={sharedInSelection ? SHARED_IN_SELECTION : null}
+          sharedInSelection={sharedInSelection}
           onMove={(anchor) => openMovePickerForDocuments(selection.ids, anchor)}
           onTrash={() => {
             const ids = selection.ids;

@@ -231,9 +231,9 @@ describe('making a folder from the picker', () => {
 // docs/specs/013-workspace/explorer-selection.md "Acting on the selection": a selection moves as one, each document by
 // its own route, said once for them all.
 describe('moving a selection', () => {
-  it('hands each personal document to the folder move with one batch, said once', () => {
+  it('hands each personal document to the folder move with one batch, said once', async () => {
     const { moves, toast, moveDocumentToFolder } = setup();
-    moves.moveDocumentsTo(['a', 'b'], { teamId: null, folderId: null });
+    await moves.moveDocumentsTo(['a', 'b'], { teamId: null, folderId: null });
     const batches = moveDocumentToFolder.mock.calls.map((c) => c[2]);
     expect(moveDocumentToFolder.mock.calls.map((c) => c.slice(0, 2))).toEqual([
       ['a', null],
@@ -249,7 +249,7 @@ describe('moving a selection', () => {
   it('moves team documents within their team once, with one Undo that moves them all back', async () => {
     vi.mocked(apiSetDocumentFolder).mockResolvedValue(undefined);
     const { moves, toast } = setup();
-    moves.moveDocumentsTo(['t1', 't2'], { teamId: 'team-1', folderId: 'tf1' });
+    void moves.moveDocumentsTo(['t1', 't2'], { teamId: 'team-1', folderId: 'tf1' });
     await vi.waitFor(() => expect(toast.action).toHaveBeenCalledOnce());
     const offer = toast.action.mock.calls[0]![0];
     expect(offer.message).toBe('2 documents moved to “Specs”');
@@ -262,7 +262,7 @@ describe('moving a selection', () => {
   it('says a selection sent into a team once, by the team, as one document says it with no Undo', async () => {
     vi.mocked(apiSetDocumentFolder).mockResolvedValue(undefined);
     const { moves, toast } = setup();
-    moves.moveDocumentsTo(['a', 'b'], { teamId: 'team-2', folderId: null });
+    void moves.moveDocumentsTo(['a', 'b'], { teamId: 'team-2', folderId: null });
     await vi.waitFor(() =>
       expect(toast.success).toHaveBeenCalledExactlyOnceWith('2 documents moved to “Research”'),
     );
@@ -272,7 +272,7 @@ describe('moving a selection', () => {
   it('says team documents moved out once, where they went', async () => {
     vi.mocked(apiSetDocumentFolder).mockResolvedValue(undefined);
     const { moves, toast } = setup();
-    moves.moveDocumentsTo(['t1', 't2'], { teamId: 'team-2', folderId: 'tf1' });
+    void moves.moveDocumentsTo(['t1', 't2'], { teamId: 'team-2', folderId: 'tf1' });
     await vi.waitFor(() =>
       expect(toast.success).toHaveBeenCalledExactlyOnceWith('2 documents moved to “Specs”'),
     );
@@ -287,7 +287,7 @@ describe('moving a selection', () => {
   ])('says team documents moved out to %s once', async (_, teamId, folderId, place) => {
     vi.mocked(apiSetDocumentFolder).mockResolvedValue(undefined);
     const { moves, toast } = setup();
-    moves.moveDocumentsTo(['t1', 't2'], { teamId, folderId });
+    void moves.moveDocumentsTo(['t1', 't2'], { teamId, folderId });
     await vi.waitFor(() =>
       expect(toast.success).toHaveBeenCalledExactlyOnceWith(`2 documents moved to ${place}`),
     );
@@ -300,7 +300,7 @@ describe('moving a selection', () => {
   ])('counts refusals %s once, with no toast per document', async (_, ids, dest) => {
     vi.mocked(apiSetDocumentFolder).mockRejectedValue(new Error('offline'));
     const { moves, toast } = setup();
-    moves.moveDocumentsTo(ids, dest);
+    void moves.moveDocumentsTo(ids, dest);
     await vi.waitFor(() =>
       expect(toast.error).toHaveBeenCalledExactlyOnceWith(
         "2 documents couldn't be moved. Try again.",

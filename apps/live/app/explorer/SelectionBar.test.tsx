@@ -8,9 +8,9 @@ import { SelectionBar, SHARED_IN_SELECTION } from './SelectionBar';
 
 afterEach(cleanup);
 
-const bar = (blockedReason: string | null = null) => {
+const bar = (sharedInSelection = false) => {
   const handlers = { onMove: vi.fn(), onTrash: vi.fn(), onClear: vi.fn() };
-  render(<SelectionBar count={3} blockedReason={blockedReason} {...handlers} />);
+  render(<SelectionBar count={3} sharedInSelection={sharedInSelection} {...handlers} />);
   return handlers;
 };
 
@@ -30,7 +30,7 @@ describe('SelectionBar', () => {
   });
 
   it('disables moving and deleting with a shared document in it, reachable and saying why', () => {
-    const { onMove, onTrash, onClear } = bar(SHARED_IN_SELECTION);
+    const { onMove, onTrash, onClear } = bar(true);
     for (const name of ['Move to…', 'Move to Trash']) {
       const button = screen.getByRole('button', { name });
       expect(button.getAttribute('aria-disabled')).toBe('true');

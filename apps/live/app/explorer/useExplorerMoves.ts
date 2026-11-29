@@ -16,7 +16,7 @@ import { OFFLINE_OWNER_ID } from '@/lib/offline/offline-store';
 import { track } from '@/lib/telemetry';
 import { documentMovedBackMessage, type MoveDestination } from '@/lib/document-toast-copy';
 import { offerMoveUndo } from '@/lib/document-move-undo';
-import { startMoveBatch, type MoveBatch } from '@/lib/document-move-batch';
+import type { MoveBatch } from '@/lib/document-move-batch';
 import type { useToast } from '@/hooks/ui/useToast';
 import type { TeamDocumentRow, TeamFolderRow } from '@/hooks/persistence/useTeamLibrariesSweep';
 
@@ -234,11 +234,13 @@ export function useExplorerMoves({
   };
 
   // A selection moves as one (docs/specs/013-workspace/explorer-selection.md "Acting on the selection"): each
-  // document by its own route, said once for them all, "3 documents moved to <place>", with one Undo.
-  const moveDocumentsTo = (
+  // document by its own route, said once for them all, "3 documents moved to <place>", with one Undo. Its code loads
+  // with the first batch, off the Explorer's first load.
+  const moveDocumentsTo = async (
     ids: readonly string[],
     dest: { teamId: string | null; folderId: string | null },
   ) => {
+    const { startMoveBatch } = await import('@/lib/document-move-batch');
     const batch = startMoveBatch(toast, ids);
     ids.forEach((id) => moveDocumentTo(id, dest, batch));
   };

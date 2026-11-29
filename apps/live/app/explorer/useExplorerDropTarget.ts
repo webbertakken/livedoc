@@ -43,7 +43,7 @@ export function moveDroppedDocuments(
     );
   }
   if (moving.length === 1) explorer.moveDocumentTo(moving[0]!, to);
-  else if (moving.length > 1) explorer.moveDocumentsTo(moving, to);
+  else if (moving.length > 1) void explorer.moveDocumentsTo(moving, to);
 }
 
 // What the drop zone calls a place: the folder by its name, else My Documents.

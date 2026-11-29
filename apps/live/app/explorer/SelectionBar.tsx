@@ -3,6 +3,7 @@
 // The selection bar (docs/specs/013-workspace/explorer-selection.md "Acting on the selection"): with more than one
 // document selected it stands where the filter row does: how many, Move to…, Move to Trash, and Clear. An action the
 // person may not take on every selected document is disabled, and says why: aria-disabled, so it stays reachable.
+// Its code loads with the first selection of two (ExplorerPane), off the Explorer's first load.
 
 /** (default) Why a selection holding a document shared with the person can be neither moved nor deleted. */
 export const SHARED_IN_SELECTION = "Documents shared with you can't be moved or deleted.";
@@ -12,19 +13,19 @@ const BUTTON =
 
 export function SelectionBar({
   count,
-  blockedReason,
+  sharedInSelection,
   onMove,
   onTrash,
   onClear,
 }: {
   count: number;
-  /** Why the actions are disabled; null when the person may take them. */
-  blockedReason: string | null;
+  /** Whether a document shared with the person is selected: then neither action may be taken. */
+  sharedInSelection: boolean;
   onMove: (anchor: HTMLElement) => void;
   onTrash: () => void;
   onClear: () => void;
 }) {
-  const blocked = blockedReason !== null;
+  const blocked = sharedInSelection;
   return (
     <div
       role="toolbar"
@@ -40,7 +41,7 @@ export function SelectionBar({
           id="explorer-selection-blocked"
           className="text-supporting text-slate-600 dark:text-slate-300"
         >
-          {blockedReason}
+          {SHARED_IN_SELECTION}
         </span>
       ) : null}
       <button
