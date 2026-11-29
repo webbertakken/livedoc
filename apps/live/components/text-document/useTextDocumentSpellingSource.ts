@@ -31,8 +31,11 @@ export type TextDocumentSpellingSource = ReturnType<typeof useTextDocumentSpelli
 
 export function useTextDocumentSpellingSource({
   textWrites,
+  language = null,
   checker = spellingChecker(),
 }: {
+  /** The document's language (File > Language), or null for the browser's. */
+  language?: string | null;
   /** Whether the person can change the text (Editing or Suggesting): only then do misspellings show. */
   textWrites: boolean;
   checker?: SpellingChecker;
@@ -51,9 +54,17 @@ export function useTextDocumentSpellingSource({
   const listeners = useRef(new Set<() => void>());
   const tell = useCallback(() => listeners.current.forEach((listener) => listener()), []);
 
+  // The document's language, read as each paragraph is checked: every paragraph read again when it changes.
+  const documentLanguage = useRef(language);
+  useLayoutEffect(() => {
+    if (documentLanguage.current === language) return;
+    documentLanguage.current = language;
+    tell();
+  }, [language, tell]);
+
   const [source] = useState<SpellingSource>(() => ({
     checker,
-    language: documentSpellingTag,
+    language: () => documentSpellingTag(documentLanguage.current),
     personal: () => personal.current,
     shown: () => shown.current,
     subscribe: (listener) => {

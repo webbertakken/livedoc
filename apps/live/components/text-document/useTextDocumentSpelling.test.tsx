@@ -108,6 +108,36 @@ afterEach(() => {
 });
 
 describe('useTextDocumentSpelling', () => {
+  // tools.md "Language": checked in the document's own language once it has one, every paragraph read again.
+  it('checks in the document’s language, read again when it changes', async () => {
+    const check = vi.spyOn(checker, 'check');
+    const hook = renderHook(
+      (props: { view: EditorView | null; language: string | null }) =>
+        useTextDocumentSpelling({
+          view: props.view,
+          textWrites: true,
+          spelling: useTextDocumentSpellingSource({
+            textWrites: true,
+            language: props.language,
+            checker,
+          }),
+          ownerId: null,
+        }),
+      { initialProps: { view: null as EditorView | null, language: null as string | null } },
+    );
+    const doc: PmNode = s.node('doc', null, [s.node('paragraph', null, [s.text('teh cat')])]);
+    const view = new EditorView(
+      document.body.appendChild(hosts[hosts.push(document.createElement('div')) - 1]!),
+      { state: EditorState.create({ doc, plugins: [spellingPlugin(hook.result.current.source)] }) },
+    );
+    hook.rerender({ view, language: null });
+    await settle();
+    expect(check.mock.calls.at(-1)?.[0]).toBe('nl');
+    hook.rerender({ view, language: 'fr-FR' });
+    await settle();
+    expect(check.mock.calls.at(-1)?.[0]).toBe('fr');
+  });
+
   it('opens the context menu on a misspelt word with its suggestions, Add to dictionary and Ignore', async () => {
     const { hook, view } = setUp('cat teh');
     await settle();

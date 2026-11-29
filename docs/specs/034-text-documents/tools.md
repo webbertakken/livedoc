@@ -107,7 +107,24 @@ journal article, …, with their fields), cite one at the caret, and insert a bi
 
 ## Language
 
-File > Language: the document's language, used for spelling, hyphenation and smart quotes; written to both formats.
+File > Language (Editors) sets the document's language: one BCP 47 tag, or none.
+
+- **The dialog** (an office dialog titled **Language**, look `(default)` until a capture): a search field, then a list of
+  languages, each named in the browser's own language (`Intl.DisplayNames`), sorted by that name; the one in force is
+  checked. The list is the ISO 639-1 languages the browser can name (`TEXT_DOCUMENT_LANGUAGES`, `(default)`: Google's
+  own list is not published). Choosing one sets it, kept as one write outside the writing's undo as the summary is,
+  and closes the dialog.
+- **Where it is kept**: the document's metadata (`language`), so both formats carry it as `dc:language`; a file's
+  arrives with it, and an HTML file's page language too ([Opening](files-and-print.md#opening)). A document with none
+  reads as the browser's language.
+- **What follows it**: spelling checks the document's language ([Which dictionary](#spelling-and-grammar)); the writing
+  carries it as its `lang`, for screen readers and the browser's own check (WCAG 3.1.2); downloads to the web and
+  EPUB name it. LiveDoc hyphenates nothing, so no hyphenation follows it.
+- **Smart quotes** stay `“ ” ‘ ’` in every language, as Google Docs's do (director, 2026-11-29; inferred, not captured:
+  a Workspace add-on exists only to localise Google Docs' quotes, and French users ask Google how to get guillemets).
+  Quotes in the document's language (German „“, French « »), as Word types them, are a possible later improvement,
+  not a parity gap.
+- Telemetry: `Tab · Changed · TextDocumentLanguage`, never the language chosen.
 
 ## Preferences
 

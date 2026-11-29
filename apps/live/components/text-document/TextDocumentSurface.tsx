@@ -152,6 +152,7 @@ import {
 import { TextDocumentTitleRow } from './TextDocumentTitleRow';
 import { TextDocumentRuler } from './TextDocumentRuler';
 import { useTextDocumentFullScreen } from './useTextDocumentFullScreen';
+import { useTextDocumentLanguage } from './useTextDocumentLanguage';
 import { sheetsFrame, TextDocumentSheets } from './TextDocumentSheets';
 import { useTextDocumentPageStories } from './useTextDocumentPageStories';
 import {
@@ -380,7 +381,15 @@ export function TextDocumentSurface({
   const textWrites = writes || suggests;
   const listWrites = writes || (suggests && canEdit);
   // Spelling (tools.md "Spelling and grammar"): what the body's, the headers' and the notes' checks read.
-  const spellingSource = useTextDocumentSpellingSource({ textWrites });
+  // File > Language (tools.md "Language"): spelling, the writing's lang and the downloads follow it.
+  const giveWritingKeys = useCallback(() => editorView?.focus(), [editorView]);
+  const language = useTextDocumentLanguage({
+    liveDoc,
+    ready: state === 'ready',
+    canEdit,
+    onClosed: giveWritingKeys,
+  });
+  const spellingSource = useTextDocumentSpellingSource({ textWrites, language: language.language });
   const suggesting = useTextDocumentSuggesting({ suggests, commenter });
   // A Participant in Suggesting sees an Editor's menus, with only what can be suggested running (office-shell.md "Modes").
   const proposals = useMemo(() => proposalsInMode(TEXT_DOCUMENT_MODES, level, mode), [level, mode]);
@@ -934,8 +943,7 @@ export function TextDocumentSurface({
   const ruler = useTextDocumentViewToggle(RULER_TOGGLE);
   // Hide the menus and View > Full screen (editing-surface.md "Compact and full screen").
   const compact = useTextDocumentViewToggle(COMPACT_TOGGLE);
-  const backToWriting = useCallback(() => editorView?.focus(), [editorView]);
-  const fullScreen = useTextDocumentFullScreen({ root, focusWriting: backToWriting });
+  const fullScreen = useTextDocumentFullScreen({ root, focusWriting: giveWritingKeys });
   useEffect(() => {
     leaveFullScreen.current = fullScreen.leave;
   }, [fullScreen.leave]);
@@ -1341,6 +1349,7 @@ export function TextDocumentSurface({
       ...ruler.actions,
       ...compact.actions,
       ...fullScreen.actions,
+      ...language.actions,
       ...marks.actions,
       ...textWidth.actions,
       [PRINT_LAYOUT_TOGGLE.item]: {
@@ -1413,6 +1422,7 @@ export function TextDocumentSurface({
       ruler.actions,
       compact.actions,
       fullScreen.actions,
+      language.actions,
       marks.actions,
       textWidth.actions,
       printLayout.actions,
@@ -1520,6 +1530,7 @@ export function TextDocumentSurface({
       )}
       {versionHistory.mode}
       {paragraphs.dialog}
+      {language.dialog}
       {clipboard.dialog}
       {pictures.dialog}
       {importReport.dialog}
@@ -1627,6 +1638,8 @@ export function TextDocumentSurface({
             // The pages are the main region, holding the body's text box (editing-surface.md "Accessibility").
             role="main"
             data-region="document"
+            // The writing in the document's language, for screen readers and the browser's own check (WCAG 3.1.2).
+            lang={language.language ?? undefined}
             // Pageless, the page's colour fills the document's whole area (page-layout.md "Pageless"). Its scroll padding
             // keeps what is scrolled into sight below the ruler standing over it.
             style={page.pageless ? pageBox(page.section.setup) : undefined}

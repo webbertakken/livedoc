@@ -263,6 +263,18 @@ export const TextDocumentState = {
     doc.transact(() => doc.getMap<unknown>(DOCUMENT_MAP).set('metadata', next), origin);
     return true;
   },
+  /** The document's language (tools.md "Language"): a BCP 47 tag, or null for none (the browser's then). */
+  language: (doc: Y.Doc): string | null => metadataOf(doc).language?.trim() || null,
+  /** Writes the language, removed for none, in one transaction with `origin`; false when it is unchanged. */
+  setLanguage: (doc: Y.Doc, tag: string | null, origin?: unknown): boolean => {
+    const held = tag?.trim() || null;
+    const metadata = metadataOf(doc);
+    if (held === (metadata.language?.trim() || null)) return false;
+    const { language: _, ...rest } = metadata;
+    const next = held ? { ...rest, language: held } : rest;
+    doc.transact(() => doc.getMap<unknown>(DOCUMENT_MAP).set('metadata', next), origin);
+    return true;
+  },
   /** The live state's document map (metadata, defaults, the first section), which the editor's undo also tracks. */
   metaType: (doc: Y.Doc): Y.Map<unknown> => doc.getMap<unknown>(DOCUMENT_MAP),
   /** The live state's list definitions by id (lists.md). */

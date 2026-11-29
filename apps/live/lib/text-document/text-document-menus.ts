@@ -173,7 +173,7 @@ export function textDocumentMenus(
       SEPARATOR,
       item('details', 'Details', 'view', BUILT),
       item('security-limitations', 'Security limitations', 'view', BUILT),
-      item('language', 'Language', 'edit'),
+      item('language', 'Language', 'edit', BUILT),
       SEPARATOR,
       item('page-setup', 'Page setup', 'edit', BUILT),
       item('print-preview', 'Print preview', 'view', BUILT),

@@ -24,7 +24,10 @@ describe('spellingLanguageFor', () => {
 });
 
 describe('documentSpellingTag', () => {
-  it('is the browser’s language', () => {
+  it('is the document’s own language, else the browser’s', () => {
+    expect(documentSpellingTag('nl-NL')).toBe('nl-NL');
     expect(documentSpellingTag()).toBe(navigator.language);
+    expect(documentSpellingTag(null)).toBe(navigator.language);
+    expect(documentSpellingTag('  ')).toBe(navigator.language);
   });
 });
