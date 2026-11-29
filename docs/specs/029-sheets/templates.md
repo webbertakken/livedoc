@@ -63,6 +63,16 @@ keep their ids, names and previews; what they make is a spreadsheet rather than 
 - **Agents**: a create whose one tab names a spreadsheet template and nothing else (the MCP's `create_document`, the
   CLI's `--template`, `POST /api/documents`) makes the spreadsheet: one sheet tab named as its sheet, the sheet, and
   a workbook in en-GB and UTC, as the templates are written (D522). It is filed as a spreadsheet.
+- **Agents elsewhere** (Director, 2026-11-29: the api makes and links): a spreadsheet template among other tabs of a
+  create, one an agent lands on a tab of a document (the MCP's `add_tab`, the CLI's `replace --template`), and a
+  companion template made by an agent each make the spreadsheet and link it, under the editor's own rule
+  ([Starts and tours](plan-links.md#starts-and-tours)), one shared rule rather than a second copy:
+  - **Who and where**: the same owner, folder and share roles the editor gives it; the same refusal for an actor who
+    may not make it (a Viewer, a Participant); an Editor through a share link gets what the editor gives them.
+  - **Order**: the spreadsheet is made first, then the create or changeset that links it is applied. When that
+    fails, the new spreadsheet is removed again and the failure logged (`[templates] spreadsheet.link_failed`); a
+    retry under the same idempotency key never makes a second spreadsheet.
+  - **Revert**: reverting the changeset removes the link, never the spreadsheet, as undo does in the editor.
 - **The editor's template picker** (a start's search, the Plan section, Popular) makes one as Start Planning's
   Spreadsheets do ([Starts and tours](plan-links.md#starts-and-tours)): the spreadsheet first, named as the template's
   sheet ("Budget") unless the tab has a name of its own, in the Plan document's folder; then linked from the tab
