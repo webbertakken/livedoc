@@ -38,22 +38,24 @@ function writeLine(action: Extract<SyncAction, { kind: 'write' }>, lc: LineConte
   return `~ ${head} · ${moved.map((t) => oneLine(t.name)).join(', ')} · rev ${revs}`;
 }
 
-// A native file's refusal: its change is kept, since folding a native file back is not built yet.
+// A native file's refusal: its change is kept, never written over (native-files.md "A text document").
 function nativeRefuseLine(
   action: Extract<SyncAction, { kind: 'refuse' }>,
   lc: LineContext,
 ): string {
   const p = lc.pathOf(action.path);
-  const kept = 'sending a native file back is not built yet; kept, never written over';
   switch (action.reason) {
-    case 'ahead':
-      return `! ${p}: changed here; ${kept}`;
+    // Only the file moved is sent; a change made while the pass ran is read as both moved.
     case 'diverged':
-      return `! ${p}: changed here and in LiveDoc; ${kept}`;
+      return `! ${p}: changed here and in LiveDoc; merging the two is not built yet, so it is kept, never written over. Keep one whole: livedoc sync --take file ${p}, or --take livedoc ${p}`;
     case 'gone-changed':
       return `! ${p}: gone from the link, but changed here; kept. Delete it to let it go`;
     case 'lowered-changed':
       return `! ${p}: level ${action.detail} keeps no native files, but this one changed here; kept. Delete it to let it go`;
+    case 'unreadable-file':
+      return `? ${p}: does not read as a text document (${action.detail}); kept, never written over`;
+    case 'not-sent':
+      return `? ${p}: not sent: ${action.detail}; kept, never written over`;
     default:
       return `! ${p}: not moved, ${lc.pathOf(action.detail!)} is already there and livedoc did not write it; kept. Move or rename that file, then livedoc sync`;
   }
@@ -66,9 +68,21 @@ function nativeWriteLine(
   const head = `${lc.pathOf(action.path)}  ${quoted(action.name)}`;
   const { from, to } = action.rev;
   if (action.reason === 'new') return `+ ${head} · rev ${to}`;
+  const taken = action.reason === 'take' ? [`LiveDoc's version over the file`] : [];
   const moved = action.from === null ? [] : [`from ${lc.pathOf(action.from)}`];
   const revs = from === to ? [] : [`rev ${from}→${to}`];
-  return [`~ ${head}`, ...moved, ...revs].join(' · ');
+  return [`~ ${head}`, ...taken, ...moved, ...revs].join(' · ');
+}
+
+// A changed file sent back whole (native-files.md "A text document").
+function nativeSendLine(
+  action: Extract<SyncAction, { kind: 'native-send' }>,
+  lc: LineContext,
+): string {
+  const head = `~ ${lc.pathOf(action.path)}  ${quoted(action.name)}`;
+  if (lc.dryRun) return `${head} · would be sent from the file`;
+  const moved = action.from === action.path ? [] : [`from ${lc.pathOf(action.from)}`];
+  return [head, 'from the file', ...moved, `rev ${action.rev.from}→${action.rev.to}`].join(' · ');
 }
 
 const REMOVED_BECAUSE = {
@@ -97,7 +111,8 @@ function refuseLine(action: Extract<SyncAction, { kind: 'refuse' }>, lc: LineCon
       return `! ${p}: synced from ${action.detail}, not this link's ${lc.linkHost}`;
     case 'duplicate':
       return `! ${p}: names the same document as ${lc.pathOf(action.detail!)}`;
-    case 'occupied':
+    // occupied: the native-only reasons never reach a mirror file.
+    default:
       return `! ${p}: not moved, ${lc.pathOf(action.detail!)} is already there and livedoc did not write it; kept. Move or rename that file, then livedoc sync --relocate`;
   }
 }
@@ -120,6 +135,8 @@ export function actionLine(action: SyncAction, lc: LineContext): string | null {
         : `» ${lc.pathOf(action.path)} would move to ${lc.pathOf(action.to)}: livedoc sync --relocate`;
     case 'native-write':
       return nativeWriteLine(action, lc);
+    case 'native-send':
+      return nativeSendLine(action, lc);
     case 'native-rebuild':
     case 'native-none':
       return null;
@@ -135,6 +152,8 @@ export function actionLine(action: SyncAction, lc: LineContext): string | null {
       return `- ${action.path === null ? '' : `${lc.pathOf(action.path)}  `}${quoted(action.name)} · ${why}`;
     }
     case 'report':
+      if (action.reason === 'take-unused')
+        return `? ${lc.pathOf(action.path!)}: nothing to take; the file is not changed here`;
       if (action.reason === 'deleted')
         return `? ${lc.pathOf(action.path!)}: deleted here; deletes are not sent yet. Put it back, or remove its record in .livedoc/main/ to write it again`;
       return action.reason === 'unreadable'

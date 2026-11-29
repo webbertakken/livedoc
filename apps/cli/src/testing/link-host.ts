@@ -116,6 +116,10 @@ export type LinkHost = {
   asked: string[];
   // What `POST /documents` and `POST /folders` answer instead of making one: a status and its error code.
   refuseCreate: { status: number; error: string } | null;
+  // Each text document file sent back whole: its document, its base revision and summary.
+  sent: { documentId: string; baseRev: number | null; summary: string }[];
+  // What a file sent back whole answers instead of replacing the tab.
+  refuseSend: { status: number; error: string } | null;
 };
 
 export function linkHost(
@@ -174,6 +178,8 @@ export function linkHost(
     teams,
     asked,
     refuseCreate: null,
+    sent: [],
+    refuseSend: null,
     doc: (id) => docs.find((d) => d.id === id)!,
     edit: (documentId, tabIndex = 0, elements) => {
       const tab = host.doc(documentId).tabs[tabIndex]!;
@@ -226,6 +232,34 @@ export function linkHost(
       if (typeof doc.state === 'number')
         return Response.json({ error: 'busy' }, { status: doc.state });
       const rest = match[2] ?? '';
+      // A text document file sent back whole (native-files.md "A text document"): its text becomes the tab's.
+      const changesets = /^\/tabs\/([^/]+)\/changesets$/.exec(rest);
+      if (changesets && request.method === 'POST') {
+        const body = (await request.json()) as { file: string; baseRev?: number; summary: string };
+        const t = doc.tabs.find((x) => x.id === decodeURIComponent(changesets[1]!))!;
+        host.sent.push({
+          documentId: doc.id,
+          baseRev: body.baseRev ?? null,
+          summary: body.summary,
+        });
+        if (host.refuseSend)
+          return Response.json(
+            { error: host.refuseSend.error },
+            { status: host.refuseSend.status },
+          );
+        if (body.baseRev !== undefined && body.baseRev !== t.rev)
+          return Response.json({ error: 'stale_tab' }, { status: 412 });
+        t.rev += 1;
+        const sentText = new TextDecoder().decode(
+          Uint8Array.from(atob(body.file), (c) => c.charCodeAt(0)),
+        );
+        t.text = `from file: ${sentText}`;
+        return Response.json({
+          dryRun: false,
+          changeset: { id: 'tc_1' },
+          results: ['replaced ¶1'],
+        });
+      }
       const tabIds = doc.tabs.map((t) => t.id);
       const plain = (t: HostTab, i: number) => ({
         id: t.id,

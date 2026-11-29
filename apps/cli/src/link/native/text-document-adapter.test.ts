@@ -149,4 +149,46 @@ describe('the text document adapter', () => {
       message: 'This file is protected by a password. Remove the password, then open it again.',
     });
   });
+
+  it('sends a changed file back whole, from its revision, and reads the answers', async () => {
+    const bodies: Record<string, unknown>[] = [];
+    const sent = contextOf(async (request) => {
+      bodies.push((await request.json()) as Record<string, unknown>);
+      return Response.json({ dryRun: false, changeset: { id: 'tc_1' }, results: [] });
+    });
+    const input = { bytes: new Uint8Array([1, 2]), baseRev: 4, summary: 'From docs/Plan.fodt' };
+    expect(await TEXT_DOCUMENT_ADAPTER.sendWhole(sent.ctx, ref, input)).toEqual({ ok: true });
+    expect(sent.asked).toEqual(['/api/documents/d%2F1/tabs/t%201/changesets']);
+    expect(bodies[0]).toEqual({ file: 'AQI=', baseRev: 4, summary: 'From docs/Plan.fodt' });
+    await TEXT_DOCUMENT_ADAPTER.sendWhole(sent.ctx, ref, { ...input, baseRev: null });
+    expect(bodies[1]).not.toHaveProperty('baseRev');
+
+    const stale = contextOf(() => Response.json({ error: 'stale_tab' }, { status: 412 }));
+    expect(await TEXT_DOCUMENT_ADAPTER.sendWhole(stale.ctx, ref, input)).toEqual({
+      ok: false,
+      stale: true,
+    });
+    const unread = contextOf(() => Response.json({ error: 'package_encrypted' }, { status: 400 }));
+    expect(await TEXT_DOCUMENT_ADAPTER.sendWhole(unread.ctx, ref, input)).toEqual({
+      ok: false,
+      stale: false,
+      status: 400,
+      message: 'This file is protected by a password. Remove the password, then open it again.',
+    });
+    for (const status of [401, 503]) {
+      const failing = contextOf(() => Response.json({ error: 'x' }, { status }));
+      await expect(TEXT_DOCUMENT_ADAPTER.sendWhole(failing.ctx, ref, input)).rejects.toMatchObject({
+        status,
+      });
+    }
+    const bare = contextOf(() => new Response('no', { status: 403 }));
+    expect(await TEXT_DOCUMENT_ADAPTER.sendWhole(bare.ctx, ref, input)).toMatchObject({
+      status: 403,
+      message: 'The api refused the file (http_403).',
+    });
+    const network = contextOf(() => {
+      throw new TypeError('fetch failed');
+    });
+    await expect(TEXT_DOCUMENT_ADAPTER.sendWhole(network.ctx, ref, input)).rejects.toThrow();
+  });
 });

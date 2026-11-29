@@ -6,9 +6,10 @@ moved with a rename or a form change, a missing or partial record rebuilt, names
 lowered; one that has gained tabs has a mirror file of the other tabs. Folders are directories of their names at
 `files`, mirror files included (moved once from their slugged directories), a folder that cannot be one holding its
 documents back. A `.fodt`, `.odt` or `.docx` added to the repository is adopted as a text document, in the folder
-its directories name; `[mirror] ignore` leaves paths alone. Ahead: pages, file documents and PDF documents as
-adapters (and so adopting them), folding back, deletes and moves from the repository, branches and git, and
-`--watch` on native files.
+its directories name; `[mirror] ignore` leaves paths alone. A text document file changed only here is sent back
+whole; one changed on both sides is kept and settled with `--take file|livedoc`. Ahead: merging a text document
+changed on both sides, pages, file documents and PDF documents as adapters (and so adopting and folding them
+back), deletes and moves from the repository, branches and git, and `--watch` on native files.
 
 A **native file** is a document in its own file form: a page as its `.md` file, a file document as its bytes, a PDF
 document as its `.pdf`, a [text document](../034-text-documents/text-document.md) as its `.fodt`, `.odt` or
@@ -135,8 +136,9 @@ and the document now. Beyond them:
 | `deleted`   | A recorded file is missing from the work tree, and no rename explains it           | See [Deletes](#deletes)                            |
 | `moved`     | A recorded file is missing and an unrecorded file is its rename                    | See [Renames and moves](#renames-and-moves)        |
 
-Until folding back is built, a native file changed here (`ahead`, `diverged`) is refused, naming the file: it is
-kept, never written over, and the rest of the sync proceeds. Until a kind's adapter is built, a `local-new` file only
+A text document file changed only here (`ahead`) is sent back whole ([A text document](#a-text-document)). Until
+merging is built, one changed here and in LiveDoc (`diverged`) is refused, naming the file and `--take`: it is kept,
+never written over, and the rest of the sync proceeds. Until a kind's adapter is built, a `local-new` file only
 that kind would adopt (a page, a PDF, a file document) is counted in one line and never created. Until deletes and moves are built, a `deleted` or `moved` file is reported and nothing of its
 document is written or removed; the file put back, or its record removed (the document is then `new` and written
 again), ends it.

@@ -59,6 +59,7 @@ const plan = (over: Partial<NativePlanInput>) =>
     records: new Map(),
     hashes: new Map([['Plan.fodt', HASH]]),
     scope: null,
+    takes: new Map(),
     ...over,
   });
 
@@ -173,7 +174,10 @@ describe('planNative below files', () => {
       ['E.docx', OTHER],
       ['F.fodt', null],
     ]);
-    expect(planNative({ level: 'index', docs: [], records, hashes, scope: null }).actions).toEqual([
+    expect(
+      planNative({ level: 'index', docs: [], records, hashes, scope: null, takes: new Map() })
+        .actions,
+    ).toEqual([
       {
         kind: 'native-remove',
         documentId: 'd',
@@ -192,7 +196,9 @@ describe('planNative below files', () => {
       { kind: 'native-remove', documentId: 'f', name: 'F.fodt', path: null, reason: 'lowered' },
     ]);
     const scope = { documents: new Set(['f']), paths: new Set<string>() };
-    expect(planNative({ level: 'none', docs: [], records, hashes, scope }).actions).toHaveLength(1);
+    expect(
+      planNative({ level: 'none', docs: [], records, hashes, scope, takes: new Map() }).actions,
+    ).toHaveLength(1);
   });
 });
 
@@ -202,5 +208,110 @@ describe('nameProblemText', () => {
     expect(nameProblemText({ kind: 'ending', character: '.' })).toBe('remove the trailing dot');
     expect(nameProblemText({ kind: 'character', character: '?' })).toBe('remove ?');
     expect(nameProblemText({ kind: 'reserved' })).toBe('a name Windows reserves: rename it');
+  });
+});
+
+describe('planNative, a file changed here', () => {
+  const changed = { hashes: new Map([['Plan.fodt', OTHER]]) };
+  const write = {
+    documentId: 'd',
+    name: 'Plan',
+    tabId: 'w',
+    extension: '.fodt',
+    adapter: 'text-document',
+  };
+
+  it('sends it whole from the record’s revision when only the file moved', () => {
+    expect(plan(changed).actions).toEqual([
+      {
+        kind: 'native-send',
+        ...write,
+        reason: 'ahead',
+        path: 'Plan.fodt',
+        from: 'Plan.fodt',
+        baseRev: 3,
+        rev: { from: 3, to: 3 },
+      },
+    ]);
+    expect(plan(changed).states.get('d')).toBe('ahead');
+  });
+
+  it('refuses it when LiveDoc moved too, until one side is taken', () => {
+    const both = { ...changed, docs: [doc({ fact: readable(4) })] };
+    expect(plan(both).actions).toEqual([
+      {
+        kind: 'refuse',
+        documentId: 'd',
+        path: 'Plan.fodt',
+        reason: 'diverged',
+        detail: null,
+        native: true,
+      },
+    ]);
+    expect(plan({ ...both, takes: new Map([['Plan.fodt', 'file']]) }).actions).toEqual([
+      expect.objectContaining({
+        kind: 'native-send',
+        reason: 'take',
+        baseRev: null,
+        rev: { from: 3, to: 4 },
+      }),
+    ]);
+    expect(plan({ ...both, takes: new Map([['Plan.fodt', 'livedoc']]) }).actions).toEqual([
+      {
+        kind: 'native-write',
+        ...write,
+        reason: 'take',
+        path: 'Plan.fodt',
+        from: null,
+        rev: { from: 3, to: 4 },
+      },
+    ]);
+  });
+
+  it('takes LiveDoc’s bytes at a new path when the document was renamed meanwhile', () => {
+    const renamed = { ...changed, docs: [doc({ name: 'Roadmap', fact: readable(4) })] };
+    expect(plan({ ...renamed, takes: new Map([['Plan.fodt', 'livedoc']]) }).actions).toEqual([
+      expect.objectContaining({
+        kind: 'native-write',
+        reason: 'take',
+        path: 'Roadmap.fodt',
+        from: 'Plan.fodt',
+      }),
+    ]);
+  });
+
+  it('says a take no changed file holds', () => {
+    expect(
+      plan({
+        takes: new Map([
+          ['Plan.fodt', 'file'],
+          ['Else.fodt', 'livedoc'],
+        ]),
+      }).actions,
+    ).toEqual([
+      expect.objectContaining({ kind: 'native-none' }),
+      { kind: 'report', reason: 'take-unused', documentId: null, path: 'Plan.fodt' },
+      { kind: 'report', reason: 'take-unused', documentId: null, path: 'Else.fodt' },
+    ]);
+  });
+
+  it('refuses a changed file whose new name another file holds', () => {
+    const renamed = {
+      hashes: new Map([
+        ['Plan.fodt', OTHER],
+        ['Roadmap.fodt', HASH],
+      ]),
+      docs: [doc({ name: 'Roadmap' })],
+    };
+    expect(plan(renamed).actions).toEqual([
+      {
+        kind: 'refuse',
+        documentId: 'd',
+        path: 'Plan.fodt',
+        reason: 'occupied',
+        detail: 'Roadmap.fodt',
+        native: true,
+      },
+    ]);
   });
 });

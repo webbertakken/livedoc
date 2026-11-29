@@ -58,7 +58,12 @@ export function linesOf(
     if (line !== null) lines.push(line);
     if (action.kind === 'none' || action.kind === 'native-none' || action.kind === 'native-rebuild')
       totals.inStep += 1;
-    if (action.kind === 'write' || action.kind === 'native-write' || action.kind === 'adopt')
+    if (
+      action.kind === 'write' ||
+      action.kind === 'native-write' ||
+      action.kind === 'adopt' ||
+      action.kind === 'native-send'
+    )
       totals.written += 1;
     if (action.kind === 'remove' || action.kind === 'lower' || action.kind === 'native-remove')
       totals.removed += 1;

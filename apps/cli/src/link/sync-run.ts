@@ -28,7 +28,7 @@ import { outlinePathOf } from './mirror-paths';
 import type { ScannedFile } from './mirror-scan';
 import { GENERATED_LINE_START, mirrorTree, type MirrorTree } from './mirror-tree';
 import { outlineFileText } from './outline-file';
-import { remoteTabsOf, type RemoteFact } from './remote';
+import { readRemoteFacts, remoteTabsOf, type RemoteFact } from './remote';
 import { totalsLine } from './sync-lines';
 import { exitOf, linesOf } from './sync-outcome';
 import type { PlanInput, SyncAction } from './sync-plan';
@@ -38,6 +38,7 @@ import { recordTree } from './sync-records';
 import {
   nativeRebuildAct,
   nativeRemoveAct,
+  nativeSendAct,
   nativeWriteAct,
   type NativeActing,
 } from './native/native-acts';
@@ -57,6 +58,8 @@ type PassOptions = {
   // A pass narrowed by `--watch`: the coverage it holds, and the documents and files to act on.
   coverage?: Coverage;
   scope?: PlanInput['scope'];
+  // `--take file|livedoc <path>`, by path relative to the link's dir.
+  takes?: ReadonlyMap<string, 'file' | 'livedoc'>;
 };
 
 export type PassResult = {
@@ -313,6 +316,8 @@ async function act(acting: Acting, actions: readonly SyncAction[]): Promise<Sync
   for (const [i, a] of actions.entries()) {
     if (a.kind === 'native-write') outcome[i] = await nativeWriteAct(native, a);
     if (a.kind === 'native-rebuild') outcome[i] = await nativeRebuildAct(native, a);
+    if (a.kind === 'native-send')
+      outcome[i] = await nativeSendAct(native, a, acting.options.link.mirror.dir);
     if (a.kind === 'native-none') {
       native.held.set(a.documentId, a.path);
       record(acting, a.documentId, a.name, { [a.tabId]: a.rev });
@@ -363,7 +368,10 @@ function plannedPaths(
 const plannedNatives = (actions: readonly SyncAction[]) =>
   new Map(
     actions.flatMap((a) =>
-      a.kind === 'native-write' || a.kind === 'native-rebuild' || a.kind === 'native-none'
+      a.kind === 'native-write' ||
+      a.kind === 'native-rebuild' ||
+      a.kind === 'native-none' ||
+      a.kind === 'native-send'
         ? [[a.documentId, a.path] as const]
         : [],
     ),
@@ -406,6 +414,12 @@ async function pass(options: PassOptions, stateDir: string): Promise<PassResult>
   const outcome = dryRun
     ? dryRunOf(plan.actions, options.relocate)
     : await act(acting, plan.actions);
+  // A file sent back moved its tab on: INDEX.md reads that document as it stands now.
+  const sent = outcome.flatMap((a) => (a.kind === 'native-send' && !dryRun ? [a.documentId] : []));
+  const current =
+    sent.length === 0
+      ? remote
+      : new Map([...remote, ...(await readRemoteFacts(ctx, host, sent, new Set()))]);
   const { lines, totals } = linesOf(outcome, options, pathOf);
   const exit = Math.max(EXIT.done, ...outcome.map(exitOf)) as ExitCode;
 
@@ -419,7 +433,11 @@ async function pass(options: PassOptions, stateDir: string): Promise<PassResult>
   } else {
     // A written document's state outlives a failed read only as the failure: its previous section stays.
     const states = new Map(plan.states);
-    for (const a of outcome) if (a.kind === 'transient') states.set(a.documentId, 'transient');
+    for (const a of outcome) {
+      if (a.kind === 'transient') states.set(a.documentId, 'transient');
+      // A file sent back and rewritten is in step with its tab now.
+      if (a.kind === 'native-send' && !dryRun) states.set(a.documentId, 'in-step');
+    }
     const text = indexFileText({
       linkFile: posix.relative(tree.abs('.'), link.path),
       host,
@@ -429,7 +447,7 @@ async function pass(options: PassOptions, stateDir: string): Promise<PassResult>
         level,
         coverage,
         states,
-        remote,
+        remote: current,
         mirrors: acting.mirrors,
         planned:
           dryRun && level === 'files' ? plannedPaths(outcome, scan, options.relocate) : new Map(),

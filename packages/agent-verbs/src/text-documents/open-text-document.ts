@@ -37,6 +37,10 @@ export type OpenedTextDocument =
   | { ok: true; documentId: string; tabId: string; name: string; format: 'odf' | 'ooxml' }
   | { ok: false; code: string; message: string };
 
+/** A refusal of a text document file in the words File › Open uses, or the code named. */
+export const textDocumentRefusalWords = (code: string): string =>
+  TEXT_DOCUMENT_OPEN_REFUSAL_WORDS[code] ?? `The api refused the file (${code}).`;
+
 const nameOf = (fileName: string) => fileName.replace(/\.[^./\\]+$/, '') || fileName;
 
 type TextDocumentPost = {
@@ -105,7 +109,7 @@ async function postTextDocument(
     return {
       ok: false,
       code,
-      message: TEXT_DOCUMENT_OPEN_REFUSAL_WORDS[code] ?? `The api refused the file (${code}).`,
+      message: textDocumentRefusalWords(code),
     };
   }
 }

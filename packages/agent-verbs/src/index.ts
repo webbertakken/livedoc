@@ -118,6 +118,7 @@ export {
   createTextDocument,
   openTextDocument,
   textDocumentFileTooLarge,
+  textDocumentRefusalWords,
   TEXT_DOCUMENT_FILE_BYTES_MAX,
   type OpenedTextDocument,
 } from './text-documents/open-text-document';
