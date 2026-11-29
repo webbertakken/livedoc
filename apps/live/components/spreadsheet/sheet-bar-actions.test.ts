@@ -29,6 +29,7 @@ function setup(
   const write = vi.fn((): string | null => null);
   const confirm = vi.fn(async () => true);
   const toast = vi.fn();
+  const fetchSheet = vi.fn(async (_: string) => {});
   const opened: string[] = [];
   let next = 0;
   const deps: SheetBarDeps = {
@@ -49,6 +50,7 @@ function setup(
             ]
           : [],
       write: write as never,
+      fetchSheet,
     }),
     pushUndo: (step) => steps.push(step),
     toast,
@@ -68,6 +70,7 @@ function setup(
     write,
     confirm,
     toast,
+    fetchSheet,
     steps,
     opened,
     setTabs: (t: Tab[]) => (tabs = t),
@@ -95,6 +98,22 @@ describe('adding a sheet', () => {
     expect(s.opened).toEqual(['new1']);
     expect(track).toHaveBeenCalledWith('Sheet', 'Changed', 'AddSheet');
     expect(s.steps).toHaveLength(1);
+  });
+
+  // sheet-store.md "Live for everyone": the step is the page's at once, so an undo straight after takes this add; the
+  // tab opens once the page holds its sheet, never on "no longer in this spreadsheet".
+  it('takes the step at once, and opens the new sheet once the page holds it', async () => {
+    const s = setup();
+    let held!: () => void;
+    s.fetchSheet.mockImplementationOnce(() => new Promise<void>((resolve) => (held = resolve)));
+    s.changes.add('end');
+    await settle();
+    expect(s.steps).toHaveLength(1);
+    expect(s.fetchSheet).toHaveBeenCalledWith('sheetNew1');
+    expect(s.opened).toEqual([]);
+    held();
+    await settle();
+    expect(s.opened).toEqual(['new1']);
   });
 
   it('adds after the open sheet from Insert › Sheet, and last when the open one is unknown', async () => {

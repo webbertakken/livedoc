@@ -52,25 +52,19 @@ export class SheetBarRefusal extends Error {
 }
 
 // `settle` lets this page's own writes reach the server first, so a copy holds what was just typed.
-/** The page's sheet store as the cloud bar reads it: its writes landed, and a sheet just made fetched. */
-export type CloudSheetBarStore = Pick<SheetStore, 'settle' | 'fetchSheet'>;
-
-export function cloudSheetBar(scope: WorkbookScope, store: CloudSheetBarStore): SheetBarBackend {
+export function cloudSheetBar(scope: WorkbookScope, settle: () => Promise<void>): SheetBarBackend {
   return {
     put: async ({ tabId, sheetId, name, after, copyOf, restore, seed }) => {
-      if (copyOf) await store.settle();
-      if (seed && !restore) await putSeeded(scope, { tabId, sheetId, name, after, seed });
-      else
-        await apiAddWorkbookSheet(scope, {
-          tabId,
-          sheetId,
-          after: after ?? '',
-          // A kept sheet comes back under its own name.
-          ...(restore ? {} : { name }),
-          ...(copyOf ? { copyOf } : {}),
-        });
-      // The bar opens the sheet next: the page holds it first, never waiting on the room's word that it was made.
-      await store.fetchSheet(sheetId);
+      if (copyOf) await settle();
+      if (seed && !restore) return putSeeded(scope, { tabId, sheetId, name, after, seed });
+      await apiAddWorkbookSheet(scope, {
+        tabId,
+        sheetId,
+        after: after ?? '',
+        // A kept sheet comes back under its own name.
+        ...(restore ? {} : { name }),
+        ...(copyOf ? { copyOf } : {}),
+      });
     },
     take: ({ sheetId }) => apiDeleteWorkbookSheet(scope, sheetId),
     move: ({ sheetId, after }) => apiMoveWorkbookSheet(scope, sheetId, after ?? ''),

@@ -58,7 +58,7 @@ export type SheetBarDeps = {
   tabs: () => readonly SheetBarTabRef[];
   openTabId: () => string;
   backend: () => SheetBarBackend;
-  store: () => Pick<SheetStore, 'sheetsOn' | 'write'> | null;
+  store: () => Pick<SheetStore, 'sheetsOn' | 'write' | 'fetchSheet'> | null;
   pushUndo: (step: ItemUndoStep) => void;
   toast: (message: string) => void;
   confirm: (ask: { title: string; message: string; confirmLabel: string }) => Promise<boolean>;
@@ -148,11 +148,16 @@ export function sheetBarChanges(deps: SheetBarDeps): SheetBarChanges {
       () => {
         debugLog(`[workbook] sheet bar ${kind}`, { tabId: p.tabId, sheetId: p.sheetId });
         track('Sheet', 'Changed', kind);
-        deps.open(p.tabId);
-        onPlaced?.({ tabId: p.tabId, sheetId: p.sheetId });
+        // The step is the page's at once, so an undo straight after takes this add.
         deps.pushUndo({
           undo: () => replay('undo add', () => take(p)),
           redo: () => replay('redo add', () => put(p, true)),
+        });
+        // Opened once the page holds its sheet, never waiting on the room's word that it was made
+        // (sheet-store.md "Live for everyone").
+        void (deps.store()?.fetchSheet(p.sheetId) ?? Promise.resolve()).then(() => {
+          deps.open(p.tabId);
+          onPlaced?.({ tabId: p.tabId, sheetId: p.sheetId });
         });
       },
       (e: unknown) => refused(kind, e),

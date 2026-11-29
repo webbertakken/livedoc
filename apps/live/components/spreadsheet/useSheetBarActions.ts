@@ -57,9 +57,6 @@ type Latest = {
   confirm: SheetBarDeps['confirm'];
 };
 
-// Without a page's store there is nothing to settle or fetch.
-const NO_STORE = { settle: async () => {}, fetchSheet: async () => {} };
-
 // The changes' view of the surface, read at their newest when a change runs, never during render.
 function depsOf(latest: RefObject<Latest>, pending: RefObject<string | null>): SheetBarDeps {
   return {
@@ -69,7 +66,9 @@ function depsOf(latest: RefObject<Latest>, pending: RefObject<string | null>): S
       const { bridge: b, scope: s, editTabs: edit } = latest.current;
       return isOfflineIdSync(s.documentId) && b
         ? offlineSheetBar(sheetStoreOf(b), edit)
-        : cloudSheetBar(s, b ? sheetStoreOf(b) : NO_STORE);
+        : cloudSheetBar(s, async () => {
+            if (b) await sheetStoreOf(b).settle();
+          });
     },
     store: () => (latest.current.bridge ? sheetStoreOf(latest.current.bridge) : null),
     pushUndo: (step) => latest.current.bridge?.pushUndo(step),

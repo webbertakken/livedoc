@@ -55,11 +55,9 @@ describe('useSheetBarActions', () => {
     const onSelectTab = vi.fn();
     const hook = mount(bridge(), onSelectTab);
     await act(async () => hook.result.current.add('end'));
-    // The bar reads the page's store: its writes landed, a sheet just made fetched.
-    expect(cloudSheetBar).toHaveBeenCalledWith(
-      scope,
-      expect.objectContaining({ settle: expect.any(Function), fetchSheet: expect.any(Function) }),
-    );
+    expect(cloudSheetBar).toHaveBeenCalledWith(scope, expect.any(Function));
+    // Its settle waits for the store's writes, and for nothing without a bridge.
+    await vi.mocked(cloudSheetBar).mock.calls[0]![1]();
     expect(onSelectTab).not.toHaveBeenCalled();
     const added = (put.mock.calls[0] as unknown as [{ tabId: string }])[0].tabId;
     hook.rerender({ tabs: [...one, { id: added, name: 'Sheet2' }] });
@@ -171,8 +169,6 @@ describe('useSheetBarActions', () => {
     // Landed without a bridge: no timeline to push to, no writes to wait for.
     await act(async () => none.result.current.add('end'));
     expect(put).toHaveBeenCalledTimes(2);
-    const bare = vi.mocked(cloudSheetBar).mock.lastCall![1];
-    await expect(bare.settle()).resolves.toBeUndefined();
-    await expect(bare.fetchSheet('sheetX')).resolves.toBeUndefined();
+    await vi.mocked(cloudSheetBar).mock.lastCall![1]();
   });
 });
