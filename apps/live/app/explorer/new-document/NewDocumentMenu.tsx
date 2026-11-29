@@ -153,7 +153,7 @@ export default function NewDocumentMenu({
                 onPointerMove={(e) => aim.onRowPointerMove(b.id, e)}
                 onFocus={() => setSelected(b.id)}
                 onClick={() => onChoose(b.id, 'blank', b.blank)}
-                className={`flex min-h-row w-full items-center gap-2 rounded-control px-2 text-left outline-none transition focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand-600 dark:focus-visible:outline-brand-400 ${
+                className={`flex min-h-row w-full items-center gap-2 rounded-control px-2 text-left outline-none transition focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-brand-600 dark:focus-visible:outline-brand-400 ${
                   isSelected
                     ? 'bg-slate-100 text-slate-900 dark:bg-slate-800 dark:text-white'
                     : 'text-slate-700 dark:text-slate-300'
@@ -184,7 +184,7 @@ export default function NewDocumentMenu({
                 role="menuitem"
                 tabIndex={-1}
                 onClick={onCreateFolder}
-                className="flex min-h-row w-full items-center gap-2 rounded-control px-2 text-left text-body text-slate-700 outline-none transition hover:bg-slate-100 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand-600 dark:text-slate-300 dark:hover:bg-slate-800 dark:focus-visible:outline-brand-400 [&_svg]:size-icon-row"
+                className="flex min-h-row w-full items-center gap-2 rounded-control px-2 text-left text-body text-slate-700 outline-none transition hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-brand-600 dark:text-slate-300 dark:hover:bg-slate-800 dark:focus-visible:outline-brand-400 [&_svg]:size-icon-row"
               >
                 <span aria-hidden className="w-3" />
                 <span aria-hidden className="text-slate-500 dark:text-slate-400">

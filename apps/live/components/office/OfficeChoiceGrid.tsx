@@ -106,7 +106,7 @@ export function OfficeChoiceGrid({
           onClose();
           actions[cell.id]?.run();
         }}
-        className={`flex rounded-control border outline-none hover:bg-(--office-menu-hover) focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-(--office-focus) ${
+        className={`flex rounded-control border outline-none hover:bg-(--office-menu-hover) focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-1 focus-visible:outline-(--office-focus) ${
           'badge' in cell
             ? 'min-h-11 items-stretch p-1'
             : 'picture' in cell

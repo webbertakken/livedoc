@@ -231,7 +231,7 @@ export function InboxPane({
           aria-activedescendant={selectedIndex >= 0 ? rowId(selectedIndex) : undefined}
           onKeyDown={onListKey}
           hidden={visible.length === 0}
-          className="min-h-0 flex-1 overflow-y-auto pb-2 outline-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand-600"
+          className="min-h-0 flex-1 overflow-y-auto pb-2 outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-brand-600"
         >
           <InboxRowList
             visible={visible}

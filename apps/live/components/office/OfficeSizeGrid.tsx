@@ -55,7 +55,7 @@ export function OfficeSizeGrid({
       data-office-item={item.id}
       onKeyDownCapture={onKeyDownCapture}
       onClick={insert}
-      className={`flex w-full flex-col items-start gap-2 px-4 py-2 outline-none focus-visible:bg-(--office-menu-hover) focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-(--office-focus) ${
+      className={`flex w-full flex-col items-start gap-2 px-4 py-2 outline-none focus-visible:bg-(--office-menu-hover) focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-(--office-focus) ${
         inert ? 'cursor-default opacity-50' : ''
       }`}
     >
