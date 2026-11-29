@@ -97,6 +97,9 @@ Built where its targets exist (Phase 16): with the switch at `run`, once Plan no
     it; one that does stays a plain column (default, D534: nothing typed is lost, and no other cell changes).
   - A sheet that would hold more objects than a sheet takes, or a chart that is not one, fails its document
     (`check=charts`) and nothing of it moves (default, D535).
+  - A sheet left (one no Sheet element shows) is set aside under a tab no document holds, as a spreadsheet's deleted
+    sheet is kept, so no sheet tab shows it and it expires (default, D541: in a spreadsheet a sheet tab is its sheet,
+    so one left on its tab would stay referenced beside the sheet the tab shows).
 - **Split**: the run first makes the spreadsheet "<Document> Sheets" through the create every document takes, as the
   document's owner, in the document's folder, with the workbook, the Cards From naming the document, and every moved
   sheet whole (cells, formats, layout) as in place. Its id is keyed by the document (default, D528: as D523's key, so
@@ -111,6 +114,8 @@ Built where its targets exist (Phase 16): with the switch at `run`, once Plan no
     re-pointed, names the same sheet by the spreadsheet alone).
   - The Dashboard is a new tab (default, D537: the Sheet tabs all go, so a link scoped to one is revoked as any
     removed tab's is, never left opening a Dashboard it was not given for).
+  - A document whose Sheets sat only on general tabs, with no Sheet tab, gains the Dashboard named "Sheets" right
+    after the first tab a moved Sheet element sat on (default, D542: beside where the Sheet was).
   - Before the document's half, the spreadsheet's own room reads back each sheet's cells by count and digest; one
     that differs fails its document (`check=copy`) and the spreadsheet goes to the Trash.
   - A create the owner is refused (their limits) fails the document (`spreadsheet_refused <status>`), nothing made.
