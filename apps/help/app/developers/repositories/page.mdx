@@ -53,6 +53,15 @@ Commit `livedoc.toml`. It holds ids and settings, never a credential: someone wi
 
 At `files`, each document gets a `.livedoc.json` snapshot (one element per line, so a change is a one-line diff) and a `.md` outline that an agent reads at a fraction of the size. The outline opens with a line saying it is generated and linking the document.
 
+A text document is written as its own file instead, named after the document inside its folder: `.fodt` for an OpenDocument one (one XML file, so a diff and a search read it), `.docx` for a Word one. Add this to `livedoc.toml` to write `.odt` files rather than `.fodt`:
+
+```toml
+[text-documents]
+form = "package"               # flat (.fodt, the default) | package (.odt)
+```
+
+Beside each one, `.livedoc/main/<document>.json` records which revision the file holds. Commit the `.livedoc` folder with the files. Renaming the document renames its file at the next sync. Changes made to these files are kept and named by the sync, never overwritten; sending them back to LiveDoc is coming.
+
 ## Sync
 
 ```bash

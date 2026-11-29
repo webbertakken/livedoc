@@ -1,6 +1,11 @@
 # Native files
 
-**Status: specified.** Nothing is built.
+**Status: first slice built.** At `files`, text documents are written as native files (`.fodt`, `.odt` under
+`[text-documents] form = "package"`, `.docx`) with main's sync records: written, rewritten as they move on,
+moved with a rename or a form change, a missing or partial record rebuilt, names held back, removed when gone or
+lowered. Ahead: pages, file documents and PDF documents as adapters, a gained tab's mirror file holding only the
+other tabs, adopting, folding back, deletes and moves from the repository, branches and git, and `--watch` on
+native files.
 
 A **native file** is a document in its own file form: a page as its `.md` file, a file document as its bytes, a PDF
 document as its `.pdf`, a [text document](../034-text-documents/text-document.md) as its `.fodt`, `.odt` or

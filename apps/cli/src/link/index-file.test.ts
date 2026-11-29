@@ -17,7 +17,7 @@ const entries = (withFiles: boolean): IndexEntry[] => [
     folderPath: ['screens'],
     section: {
       indexFolder: 'My documents/Minigames/Screens',
-      files: withFiles ? { mirror: 'screens/zeta.livedoc.json', outline: 'screens/zeta.md' } : null,
+      files: withFiles ? ['screens/zeta.livedoc.json', 'screens/zeta.md'] : null,
       tabs: [
         {
           name: 'Flow',
@@ -35,7 +35,7 @@ const entries = (withFiles: boolean): IndexEntry[] => [
     folderPath: [],
     section: {
       indexFolder: 'My documents/Minigames',
-      files: withFiles ? { mirror: 'home-screen.livedoc.json', outline: 'home-screen.md' } : null,
+      files: withFiles ? ['home-screen.livedoc.json', 'home-screen.md'] : null,
       tabs: [
         {
           name: 'Main',
@@ -60,7 +60,7 @@ const entries = (withFiles: boolean): IndexEntry[] => [
     folderPath: [],
     section: {
       indexFolder: 'Shared with me',
-      files: withFiles ? { mirror: 'alpha.livedoc.json', outline: 'alpha.md' } : null,
+      files: withFiles ? ['alpha.livedoc.json', 'alpha.md'] : null,
       tabs: [],
     },
   },

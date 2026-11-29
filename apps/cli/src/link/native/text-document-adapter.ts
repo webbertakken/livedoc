@@ -32,7 +32,7 @@ export const TEXT_DOCUMENT_ADAPTER: NativeAdapter = {
   },
 
   extensionOf: async (ctx, ref, link) => {
-    const tab = await ctx.api.json<{ format?: unknown }>(
+    const { tab } = await ctx.api.json<{ tab: { format?: unknown } }>(
       `${base(ref)}/tabs/${encodeURIComponent(ref.tabId)}`,
     );
     return textDocumentFormatOf(tab) === 'ooxml' ? OOXML_EXTENSION : odfExtension(link);

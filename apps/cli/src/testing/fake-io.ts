@@ -58,7 +58,7 @@ export type FakeIo = CliIo & {
   out: () => string;
   err: () => string;
   fileMap: Map<string, { data: string; mode: number }>;
-  // Files written as bytes.
+  // Files written as bytes; each is a file of fileMap too (its bytes decoded), as one disk holds both.
   byteMap: Map<string, Uint8Array>;
   requests: Request[];
   slept: number[];
@@ -114,6 +114,12 @@ export function fakeIo(
     Object.entries(options.files ?? {}).map(([k, v]) => [k, { data: v, mode: 0o600 }]),
   );
   const byteMap = new Map<string, Uint8Array>(Object.entries(options.bytes ?? {}));
+  for (const [path, bytes] of byteMap)
+    // A stand-in with only a length (a file too large to read) has no text.
+    fileMap.set(path, {
+      data: ArrayBuffer.isView(bytes) ? new TextDecoder().decode(bytes) : '',
+      mode: 0o644,
+    });
   const dirMap = new Set<string>();
   const linkMap = new Map(Object.entries(options.links ?? {}));
   const watchers = new Set<{ dir: string; onChange: (path: string) => void }>();
@@ -172,11 +178,24 @@ export function fakeIo(
       read: async (path) => fileMap.get(path)?.data ?? null,
       readBytes: async (path) => {
         const bytes = byteMap.get(path);
-        return bytes ? new Uint8Array(bytes) : null;
+        if (bytes) return new Uint8Array(bytes);
+        const file = fileMap.get(path);
+        return file ? new TextEncoder().encode(file.data) : null;
       },
-      size: async (path) => byteMap.get(path)?.length ?? null,
-      write: async (path, data, mode) => void fileMap.set(path, { data, mode: mode ?? 0o644 }),
-      writeBytes: async (path, data) => void byteMap.set(path, data),
+      size: async (path) => {
+        const file = fileMap.get(path);
+        return (
+          byteMap.get(path)?.length ?? (file ? new TextEncoder().encode(file.data).length : null)
+        );
+      },
+      write: async (path, data, mode) => {
+        byteMap.delete(path);
+        fileMap.set(path, { data, mode: mode ?? 0o644 });
+      },
+      writeBytes: async (path, data) => {
+        byteMap.set(path, data);
+        fileMap.set(path, { data: new TextDecoder().decode(data), mode: 0o644 });
+      },
       mkdir: async (path) => void dirMap.add(path),
       mode: async (path) => fileMap.get(path)?.mode ?? null,
       chmod: async (path, mode) => {
@@ -185,6 +204,7 @@ export function fakeIo(
       },
       remove: async (path) => {
         fileMap.delete(path);
+        byteMap.delete(path);
         if (![...fileMap.keys(), ...dirMap].some((p) => under(path, p))) dirMap.delete(path);
       },
       list: async (path) => {
@@ -205,6 +225,9 @@ export function fakeIo(
         if (!file) throw Object.assign(new Error(`ENOENT: ${from}`), { code: 'ENOENT' });
         fileMap.delete(from);
         fileMap.set(to, file);
+        const bytes = byteMap.get(from);
+        byteMap.delete(from);
+        if (bytes) byteMap.set(to, bytes);
       },
       createExclusive: async (path, data) => {
         if (fileMap.has(path)) return false;

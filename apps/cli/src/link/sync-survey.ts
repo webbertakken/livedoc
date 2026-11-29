@@ -9,7 +9,11 @@ import type { LinkFile } from './link-file';
 import { linkIdOf, readLinkState, type LinkState } from './local-state';
 import { scanMirrorDir, type ScannedFile } from './mirror-scan';
 import { readRemoteFacts, type RemoteFact } from './remote';
+import { mirrorTree } from './mirror-tree';
+import { planNative, type NativeDoc } from './native/native-plan';
+import { surveyNative } from './native/native-survey';
 import { planSync, type Plan, type PlanInput } from './sync-plan';
+import { readSyncRecords } from './sync-records';
 
 export type Survey = {
   state: LinkState;
@@ -17,6 +21,8 @@ export type Survey = {
   scan: ScannedFile[];
   remote: Map<string, RemoteFact>;
   plan: Plan;
+  // The native files the plan judged: each one's hash at survey time, by path relative to the link's dir.
+  native: { hashes: ReadonlyMap<string, string | null>; docs: readonly NativeDoc[] };
 };
 
 export async function surveyLink(input: {
@@ -37,12 +43,19 @@ export async function surveyLink(input: {
   const state = await readLinkState(io, input.stateDir, link.path);
   const coverage = input.coverage ?? (await readCoverage(ctx, link));
   const scan = await scanMirrorDir(io, link, host);
+  const records = await readSyncRecords(io, link, null);
+  for (const path of records.ignored) ctx.log(`record-ignored ${path}`);
+  for (const read of records.records.values())
+    if (read.kind === 'partial') ctx.log(`record-partial ${read.path} ${read.reason}`);
+  const recordedIds = [...records.records.values()].flatMap((r) =>
+    r.kind === 'valid' ? [r.record.document] : [],
+  );
   const scope = input.scope ?? null;
   const trackedIds = scan.flatMap((s) => (s.class === 'tracked' ? [s.file.document.id] : []));
   const wanted = [
     ...new Set([
       ...coverage.documents.map((d) => d.id),
-      ...(level === 'files' ? trackedIds : Object.keys(state.documents)),
+      ...(level === 'files' ? [...trackedIds, ...recordedIds] : Object.keys(state.documents)),
     ]),
   ].filter((id) => scope === null || scope.documents.has(id));
   const remote = await readRemoteFacts(
@@ -51,7 +64,44 @@ export async function surveyLink(input: {
     wanted,
     new Set(level === 'files' ? trackedIds : []),
   );
-  const plan = planSync({ level, scan, coverage, remote, recorded: state.documents, scope });
+  const native = await surveyNative({
+    io,
+    ctx,
+    link,
+    host,
+    tree: mirrorTree(io, link),
+    coverage,
+    remote,
+    records: records.records,
+  });
+  const mirrored = planSync({
+    level,
+    scan,
+    coverage,
+    remote,
+    recorded: state.documents,
+    scope,
+    nativeOnly: native.nativeOnly,
+  });
+  const natives = planNative({
+    level,
+    docs: native.docs,
+    records: records.records,
+    hashes: native.hashes,
+    scope,
+  });
+  const plan: Plan = {
+    actions: [...mirrored.actions, ...natives.actions],
+    states: new Map([...mirrored.states, ...natives.states]),
+    names: new Map([...mirrored.names, ...native.docs.map((d) => [d.documentId, d.name] as const)]),
+  };
   for (const [id, s] of plan.states) ctx.log(`state ${id} ${s}`);
-  return { state, coverage, scan, remote, plan };
+  return {
+    state,
+    coverage,
+    scan,
+    remote,
+    plan,
+    native: { hashes: native.hashes, docs: native.docs },
+  };
 }
