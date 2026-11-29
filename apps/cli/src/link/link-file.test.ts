@@ -29,6 +29,8 @@ describe('parseLinkFile', () => {
       'dir = "./docs\\\\diagrams/"',
       '[hooks]',
       'block = true',
+      '[text-documents]',
+      'form = "package"',
       '[[sources]]',
       'path = "docs/arch.excalidraw"',
       'anything = 1',
@@ -40,11 +42,12 @@ describe('parseLinkFile', () => {
       covers: { folder: 'fld_8k2m4q', documents: ['doc_3h9x2a', 'doc_7'] },
       mirror: { level: 'files', dir: 'docs/diagrams' },
       hooks: { block: true },
+      textDocuments: { form: 'package' },
       sources: [{ path: 'docs/arch.excalidraw', anything: 1 }],
     });
   });
 
-  it('applies the defaults: the profile’s host, level index, dir diagrams, no hooks or sources', () => {
+  it('applies the defaults: the profile’s host, level index, dir diagrams, flat text documents, no hooks or sources', () => {
     expect(parseLinkFile('[covers]\ndocuments = ["d1"]\n', PATH)).toEqual({
       path: PATH,
       root: '/repo',
@@ -52,6 +55,7 @@ describe('parseLinkFile', () => {
       covers: { folder: null, documents: ['d1'] },
       mirror: { level: 'index', dir: 'diagrams' },
       hooks: { block: false },
+      textDocuments: { form: 'flat' },
       sources: [],
     });
     expect(parseLinkFile('[covers]\nfolder = "f"\n[mirror]\ndir = "."\n', PATH).mirror).toEqual({
@@ -75,7 +79,7 @@ describe('parseLinkFile', () => {
       code: 'unknown_key',
       message: `${PATH}: unknown key "hots"`,
       lines: ['did you mean: host'],
-      hint: 'the top-level keys: host, covers, mirror, hooks, sources',
+      hint: 'the top-level keys: host, covers, mirror, hooks, text-documents, sources',
     });
     expect(failureOf('[covers]\nfolders = "f"\n')).toMatchObject({
       message: `${PATH}: unknown key "covers.folders"`,
@@ -91,6 +95,11 @@ describe('parseLinkFile', () => {
     expect(failureOf('[covers]\nfolder = "f"\n[hooks]\nblok = true\n')).toMatchObject({
       message: `${PATH}: unknown key "hooks.blok"`,
       hint: 'the keys of [hooks]: block',
+    });
+    expect(failureOf('[covers]\nfolder = "f"\n[text-documents]\nfrom = "flat"\n')).toMatchObject({
+      message: `${PATH}: unknown key "text-documents.from"`,
+      lines: ['did you mean: form'],
+      hint: 'the keys of [text-documents]: form',
     });
   });
 
@@ -112,6 +121,11 @@ describe('parseLinkFile', () => {
     wrong('[covers]\nfolder = "f"\n[mirror]\ndir = true\n', 'mirror.dir must be a string');
     wrong('hooks = 1\n[covers]\nfolder = "f"\n', 'hooks must be a table');
     wrong('[covers]\nfolder = "f"\n[hooks]\nblock = "no"\n', 'hooks.block must be a boolean');
+    wrong('text-documents = 1\n[covers]\nfolder = "f"\n', 'text-documents must be a table');
+    wrong(
+      '[covers]\nfolder = "f"\n[text-documents]\nform = 1\n',
+      'text-documents.form must be a string',
+    );
     wrong('sources = 1\n[covers]\nfolder = "f"\n', 'sources must be an array of tables');
     wrong('sources = [1]\n[covers]\nfolder = "f"\n', 'sources must be an array of tables');
     wrong('host = 1979-05-27\n[covers]\nfolder = "f"\n', 'host must be a string');
@@ -158,6 +172,10 @@ describe('parseLinkFile', () => {
     refused('[covers]\nfolder = "f"\n[mirror]\nlevel = "all"\n', {
       code: 'invalid_level',
       message: `${PATH}: mirror.level must be none, index or files, not "all"`,
+    });
+    refused('[covers]\nfolder = "f"\n[text-documents]\nform = "zip"\n', {
+      code: 'invalid_form',
+      message: `${PATH}: text-documents.form must be flat or package, not "zip"`,
     });
     for (const dir of ['/etc', '../up', 'a/../../b', 'a/../b', '', '  '])
       expect(failureOf(`[covers]\nfolder = "f"\n[mirror]\ndir = "${dir}"\n`)).toEqual({

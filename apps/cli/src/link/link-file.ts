@@ -8,9 +8,16 @@ import { parse, type TomlError } from 'smol-toml';
 import { didYouMean } from '../dispatch/did-you-mean';
 import { CliError } from '../output/cli-error';
 import { EXIT, type ExitCode } from '../output/exit-codes';
-import { LINK_ID_MAX, MIRROR_DEFAULT_DIR, MIRROR_DEFAULT_LEVEL } from './constants';
+import {
+  LINK_ID_MAX,
+  MIRROR_DEFAULT_DIR,
+  MIRROR_DEFAULT_LEVEL,
+  TEXT_DOCUMENT_DEFAULT_FORM,
+  TEXT_DOCUMENT_FORMS,
+} from './constants';
 
 export type MirrorLevel = (typeof MIRROR_LEVELS)[number];
+export type TextDocumentForm = (typeof TEXT_DOCUMENT_FORMS)[number];
 
 export type LinkFile = {
   // The real path of livedoc.toml.
@@ -24,15 +31,18 @@ export type LinkFile = {
   mirror: { level: MirrorLevel; dir: string };
   // Validated; read by the git slice.
   hooks: { block: boolean };
+  // How ODF text documents are written at `files` (native-files.md "A text document's form").
+  textDocuments: { form: TextDocumentForm };
   // [[sources]], owned by diagram-sources; unread in this slice.
   sources: Record<string, unknown>[];
 };
 
 const KEYS: Record<string, readonly string[]> = {
-  '': ['host', 'covers', 'mirror', 'hooks', 'sources'],
+  '': ['host', 'covers', 'mirror', 'hooks', 'text-documents', 'sources'],
   covers: ['folder', 'documents'],
   mirror: ['level', 'dir'],
   hooks: ['block'],
+  'text-documents': ['form'],
 };
 
 type Table = Record<string, unknown>;
@@ -188,6 +198,17 @@ function mirrorOf(table: Table, root: string, path: string): LinkFile['mirror'] 
   };
 }
 
+function textDocumentsOf(table: Table, path: string): LinkFile['textDocuments'] {
+  const form = stringAt(table, 'form', 'text-documents.form', path);
+  if (form !== null && !TEXT_DOCUMENT_FORMS.some((f) => f === form))
+    throw refuse(
+      EXIT.rejected,
+      'invalid_form',
+      `${path}: text-documents.form must be flat or package, not "${form}"`,
+    );
+  return { form: (form ?? TEXT_DOCUMENT_DEFAULT_FORM) as TextDocumentForm };
+}
+
 export function parseLinkFile(text: string, path: string): LinkFile {
   let raw: Table;
   try {
@@ -201,6 +222,7 @@ export function parseLinkFile(text: string, path: string): LinkFile {
   const covers = tableAt(raw, 'covers', path);
   const mirror = tableAt(raw, 'mirror', path);
   const hooks = tableAt(raw, 'hooks', path);
+  const textDocuments = tableAt(raw, 'text-documents', path);
   const sources = raw.sources;
   if (sources !== undefined && (!Array.isArray(sources) || !sources.every(isTable)))
     throw wrongType(path, 'sources', 'an array of tables');
@@ -214,6 +236,7 @@ export function parseLinkFile(text: string, path: string): LinkFile {
     covers: coversOf(covers, path),
     mirror: mirrorOf(mirror, root, path),
     hooks: { block: block ?? false },
+    textDocuments: textDocumentsOf(textDocuments, path),
     sources: sources ?? [],
   };
 }
