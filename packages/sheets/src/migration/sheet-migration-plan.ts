@@ -79,6 +79,9 @@ export type SheetMigrationPlan =
       readonly counts: SheetMigrationCounts;
     };
 
+/** A plan that moves something: in place, or split. */
+export type MovingSheetMigrationPlan = Exclude<SheetMigrationPlan, { kind: 'none' }>;
+
 export type SheetMigrationCounts = {
   // The tabs the sheets come from.
   readonly tabs: number;
