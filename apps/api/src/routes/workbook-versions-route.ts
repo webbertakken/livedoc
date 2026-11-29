@@ -19,6 +19,7 @@ import { SHEET_VERSION_CHANGES_MAX, SHEET_VERSION_NAME_MAX_CHARS } from '@livedo
 import { listSheets } from '../db';
 import { isSpreadsheet } from '../db/workbook';
 import { forbidden, json, methodNotAllowed } from '../responses';
+import { relaySheetVersions } from '../room-client';
 import { readCellHistory } from '../sheet-history/cell-history';
 import {
   readChanges,
@@ -184,6 +185,7 @@ async function answerVersion(
   const version = await readVersionRecord(ctx.env, documentId, versionId);
   if (!version) return refused('version_not_found', 404);
   console.info(`[sheet-history] ${change} document=${documentId}`);
+  ctx.waitUntil?.(relaySheetVersions(ctx.env, documentId));
   const body: SheetVersionWriteDto = { version: versionDto(version) };
   return json(body);
 }

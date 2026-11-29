@@ -102,3 +102,7 @@ export type SheetVersionError =
   | 'version_not_found'
   | 'restore_protected'
   | 'version_gone';
+
+/** A spreadsheet's versions changed (taken, named, restored): open Version history panels read the list again. No
+ *  content: the panel reads it through the api, an Editor's alone. */
+export type SheetVersionsRoomOp = { kind: 'sheet-versions' };

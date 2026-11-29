@@ -1,4 +1,5 @@
 import type { RemoteApply } from '@/hooks/canvas/history-replay';
+import { sheetVersionsSignal } from '@/lib/spreadsheet/sheet-versions-signal';
 import { LiveTabRoom } from '@/lib/live-tab/live-tab-bus';
 import { PdfDocumentBus, PdfStoredFiles } from '@/lib/pdf-document/pdf-document-bus';
 import {
@@ -685,6 +686,9 @@ export function useRoomConnection(opts: {
         // The type catalogue (docs/specs/026-plan/item-types.md). System-only: it changes only through
         // the api.
         if (from === 'system') receiveItemTypes(op);
+      } else if (op.kind === 'sheet-versions') {
+        // A spreadsheet's versions changed (docs/specs/029-sheets/sheet-store.md "The history's api"). System-only.
+        if (from === 'system') sheetVersionsSignal.emit();
       } else if (op.kind === 'workbook') {
         // A spreadsheet's settings (docs/specs/029-sheets/sheet-store.md "Changing the workbook"). System-only:
         // they change only through the api.

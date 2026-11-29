@@ -12,6 +12,7 @@ import type { TextChangesetRoomOp } from './text-changesets';
 import type { ItemsRoomOp, ItemTypesRoomOp } from './items';
 import type { SheetsRoomOp, SheetThreadRoomOp } from './sheets';
 import type { WorkbookRoomOp } from './workbook';
+import type { SheetVersionsRoomOp } from './sheet-versions';
 
 // ---------------------------------------------------------------------
 // Realtime room messages
@@ -246,6 +247,9 @@ export const SYSTEM_OP_KINDS = [
   // `workbook` (docs/specs/029-sheets/sheet-store.md "Changing the workbook"): a spreadsheet's settings the api saved.
   // They change only through the api, so a forged one would change how everyone's workbook calculates.
   'workbook',
+  // `sheet-versions` (docs/specs/029-sheets/sheet-store.md "The history's api"): a spreadsheet's versions changed, from
+  // the api alone; it carries nothing, and a tab-scoped session never hears it.
+  'sheet-versions',
   // `text-document-refused` (docs/specs/034-text-documents/live-editing-and-storage.md "Refused edits"): the room
   // telling one sender its edit was refused; a forged one would only show a notice, but it comes from the room alone.
   'text-document-refused',
@@ -823,6 +827,8 @@ export type RoomOp =
   // Viewer's.
   | SheetThreadRoomOp
   | WorkbookRoomOp
+  // A spreadsheet's versions changed (docs/specs/029-sheets/sheet-store.md "The history's api").
+  | SheetVersionsRoomOp
   // The document went to the Trash (docs/specs/013-workspace/trash.md). Every
   // session shows the deleted state; the room then closes every socket (4004).
   // Worker-originated, like share-revoked.

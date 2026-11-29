@@ -20,6 +20,7 @@ import type {
   ItemsRoomOp,
   ItemTypesRoomOp,
   SheetsRoomOp,
+  SheetVersionsRoomOp,
   SheetThreadRoomOp,
   WorkbookRoomOp,
 } from '@livedoc/api-schema';
@@ -569,6 +570,12 @@ export async function postLiveTabUpdate(
     });
     return { status: 503 };
   }
+}
+
+/** A spreadsheet's versions changed: open Version history panels read the list again. */
+export async function relaySheetVersions(env: Env, documentId: string): Promise<void> {
+  const op: SheetVersionsRoomOp = { kind: 'sheet-versions' };
+  await broadcastOp(env, documentId, op, 'sheet-versions', true);
 }
 
 export async function relayWorkbook(
