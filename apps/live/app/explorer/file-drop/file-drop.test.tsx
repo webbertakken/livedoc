@@ -17,7 +17,7 @@ import { DOCUMENT_DRAG_MIME } from '@/components/panels/explorer-drag-mime';
 import { ExplorerProvider } from '../ExplorerContext';
 import type { ExplorerStateValue } from '../useExplorerState';
 import { useExplorerDropTarget } from '../useExplorerDropTarget';
-import { FILES_NOT_HERE, FileDropProvider, usePaneFilePlace } from './FileDropContext';
+import { FILES_NOT_HERE, FileDropProvider, useFileDrop, usePaneFilePlace } from './FileDropContext';
 import { FileDropZone } from './FileDropZone';
 import { FILE_DROP_LIST_LINGER_MS, UploadList } from './UploadList';
 import { UploadListSlot } from './UploadListSlot';
@@ -27,6 +27,8 @@ import { FILE_DROP_MAX_FILES, tooManyFiles } from './useFileDropController';
 configure({ asyncUtilTimeout: 5_000 });
 
 vi.mock('@/lib/telemetry', () => ({ track: vi.fn() }));
+const auth = vi.hoisted(() => ({ offered: false }));
+vi.mock('@/lib/auth-config', () => ({ signInOfferedHere: () => auth.offered }));
 const toast = vi.hoisted(() => ({
   warning: vi.fn(),
   error: vi.fn(),
@@ -379,6 +381,63 @@ describe('more places', () => {
     ]);
   });
 });
+// docs/specs/013-workspace/explorer-file-drop.md: a guest whose root drop is kept in This Browser is told so before
+// the drop, and the upload list says where the files went.
+describe('a guest whose files are kept in This Browser', () => {
+  // The pane as ExplorerPane names its root: by where a drop there is kept.
+  function RootPane() {
+    usePaneFilePlace(useFileDrop()?.rootLabel ?? null, undefined);
+    return null;
+  }
+
+  function guest(outcomes: DroppedFileOutcome[]) {
+    auth.offered = true;
+    const open = vi.fn(
+      async (..._args: unknown[]): Promise<DroppedFileOutcome> =>
+        outcomes.shift() ?? { ok: true, documentId: 'dx' },
+    );
+    render(
+      <ExplorerProvider value={explorer}>
+        <FileDropProvider ownerId="ada" signedIn={false} refresh={async () => {}} open={open}>
+          <RootPane />
+          <Folder id={null} />
+          <Folder id="f1" />
+          <FileDropZone />
+          <UploadList />
+        </FileDropProvider>
+      </ExplorerProvider>,
+    );
+  }
+  afterEach(() => {
+    auth.offered = false;
+  });
+
+  it('names This Browser on the pane and the My Documents target, and a folder by its own name', () => {
+    guest([]);
+    dragOverPage();
+    expect(screen.getByRole('status').textContent).toBe('Drop files to add them to This Browser');
+    fireEvent.dragOver(screen.getByTestId('folder-root'), { dataTransfer: fileTransfer() });
+    expect(screen.getByRole('status').textContent).toBe('Drop files to add them to This Browser');
+    fireEvent.dragOver(screen.getByTestId('folder-f1'), { dataTransfer: fileTransfer() });
+    expect(screen.getByRole('status').textContent).toBe('Drop files to add them to Plans');
+  });
+
+  it('links the summary to This Browser once the batch is added there', async () => {
+    guest([{ ok: true, documentId: 'd1' }]);
+    dropOnPage(files('a.pdf'));
+    await waitFor(() => expect(screen.getByText('1 file added')).toBeTruthy());
+    const link = await screen.findByRole('link', { name: 'Open This Browser' });
+    expect(link.getAttribute('href')).toBe('/explorer/offline');
+  });
+
+  it('offers no such link to someone whose files are kept in LiveDoc', async () => {
+    setUp([{ ok: true, documentId: 'd1' }]);
+    dropOnPage(files('a.pdf'));
+    await waitFor(() => expect(screen.getByText('1 file added')).toBeTruthy());
+    expect(screen.queryByRole('link', { name: 'Open This Browser' })).toBeNull();
+  });
+});
+
 describe('a drop of too many files', () => {
   it('is refused whole and said, on the pane or on a folder', () => {
     const { open } = setUp([]);

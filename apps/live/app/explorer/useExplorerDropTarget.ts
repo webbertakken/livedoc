@@ -46,11 +46,9 @@ export function moveDroppedDocuments(
   else if (moving.length > 1) void explorer.moveDocumentsTo(moving, to);
 }
 
-// What the drop zone calls a place: the folder by its name, else My Documents.
-const placeLabel = (explorer: ExplorerStateValue, folderId: string | null) =>
-  folderId
-    ? (explorer.folders.find((f) => f.id === folderId)?.name ?? 'this folder')
-    : 'My Documents';
+// What the drop zone calls a place: the folder by its name, else where a drop on the root is kept.
+const placeLabel = (explorer: ExplorerStateValue, folderId: string | null, root: string) =>
+  folderId ? (explorer.folders.find((f) => f.id === folderId)?.name ?? 'this folder') : root;
 
 // A place on the Explorer page that takes a dragged document (docs/specs/013-workspace/folders.md
 // "Drag-and-drop"): a sidebar folder, My Documents, a team or team folder, a folder row or card in
@@ -75,7 +73,7 @@ export function useExplorerDropTarget(to: DropPlace, opts: { onLongHover?: () =>
             onDropFiles: (dropped: File[]) =>
               files.drop(dropped, to.folderId ? { folderId: to.folderId } : {}, 'folder'),
             onFilesHover: (over: boolean) =>
-              files.setHovered(over ? placeLabel(explorer, to.folderId) : null),
+              files.setHovered(over ? placeLabel(explorer, to.folderId, files.rootLabel) : null),
           }
         : {}),
       // A team's library lives on the server: no drop for a document only in this browser.

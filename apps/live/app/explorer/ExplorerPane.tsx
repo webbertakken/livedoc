@@ -20,7 +20,7 @@ import { DocumentHistoryDialog } from '@/components/panels/DocumentHistoryDialog
 import { isOfflineIdSync } from '@/lib/offline/offline-store';
 import { useTimelineFeed } from './useTimelineFeed';
 import { useExplorerImport } from './useExplorerImport';
-import { usePaneFilePlace } from './file-drop/FileDropContext';
+import { useFileDrop, usePaneFilePlace } from './file-drop/FileDropContext';
 import { usePaneSelection } from './usePaneSelection';
 import { explorerPathFor } from './routes';
 import { rowLocation } from './row-location';
@@ -232,11 +232,12 @@ export function ExplorerPane() {
   });
 
   // Files dropped on the pane land where a new document goes here (docs/specs/013-workspace/explorer-file-drop.md
-  // "Where it lands"); a view that takes no document takes no files.
+  // "Where it lands"); a view that takes no document takes no files. My Documents' root names where they will be kept.
+  const rootDropLabel = useFileDrop()?.rootLabel ?? 'My Documents';
   const dropLabel = newDocumentPlace
     ? folderId
       ? (folderById.get(folderId)?.name ?? 'this folder')
-      : 'My Documents'
+      : rootDropLabel
     : null;
   usePaneFilePlace(dropLabel, folderId ?? undefined);
 
@@ -245,6 +246,8 @@ export function ExplorerPane() {
   const { selection, selectionFor, clearSelection, sharedInSelection } = usePaneSelection(
     placeKey,
     paneContent.documents,
+    // Arrivals kept in This Browser are listed there: the Explorer follows them (explorer-file-drop.md).
+    () => go({ kind: 'offline' }),
   );
 
   // List, Card and Details take the SAME props (docs/specs/006-document/document-snapshots.md,

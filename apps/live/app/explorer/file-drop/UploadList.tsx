@@ -7,6 +7,8 @@ import Link from 'next/link';
 import { useEffect } from 'react';
 import { UploadQueue, type UploadEntry } from '@/lib/explorer-file-drop/upload-queue';
 import { useFileDrop } from './FileDropContext';
+import { THIS_BROWSER_PLACE_KEY } from './file-drop-words';
+import { explorerPathFor } from '../routes';
 
 /** (default) How long the list stays once every file is added. Safe range: 3,000 to 15,000 ms. */
 export const FILE_DROP_LIST_LINGER_MS = 6_000;
@@ -90,6 +92,7 @@ export function UploadList() {
   const settled = UploadQueue.isSettled(queue);
   const failures = UploadQueue.hasFailures(queue);
   const close = drop?.close;
+  const keptInThisBrowser = settled && drop?.arrivals?.placeKey === THIS_BROWSER_PLACE_KEY;
 
   useEffect(() => {
     if (!close || !title || !settled || failures) return undefined;
@@ -107,6 +110,15 @@ export function UploadList() {
         {/* The outcome is announced once, as the title changes. */}
         <div role="status" aria-live="polite">
           <h2 className="text-body text-slate-900 dark:text-slate-50">{title}</h2>
+          {/* Kept in this browser, they are listed in This Browser, not where they were dropped. */}
+          {keptInThisBrowser ? (
+            <Link
+              href={explorerPathFor({ kind: 'offline' })}
+              className="text-supporting text-brand-700 underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-brand-600 dark:text-brand-300"
+            >
+              Open This Browser
+            </Link>
+          ) : null}
         </div>
         <div className="flex items-center gap-1">
           {failures && settled && queue.entries.filter((e) => e.state === 'failed').length > 1 ? (

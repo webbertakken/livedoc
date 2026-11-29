@@ -12,6 +12,7 @@ import {
   filePlaceKey,
   FILE_DROP_NOT_READY,
   FILE_DROP_OWNER_WAIT_MS,
+  THIS_BROWSER_PLACE_KEY,
   type FileDropArrivals,
   type FileDropDeps,
   type FileDropPlace,
@@ -53,8 +54,9 @@ export function createFileDropStore(deps: () => FileDropDeps): FileDropStore {
     await refresh(ownerId);
     // Kept in this browser, they are listed in This Browser, not the place dropped on (save-locations.md).
     const keptHere = isOfflineLocation(newDocumentLocationFor(last.file.place, deps()));
-    const placeKey = keptHere ? 'offline' : filePlaceKey(last.file.place);
-    arrivals = { placeKey, ids, seq: (arrivals?.seq ?? 0) + 1 };
+    const droppedOn = filePlaceKey(last.file.place);
+    const placeKey = keptHere ? THIS_BROWSER_PLACE_KEY : droppedOn;
+    arrivals = { placeKey, droppedOn, ids, seq: (arrivals?.seq ?? 0) + 1 };
     tell();
     for (const { id, draw } of previews.splice(0)) {
       await draw();
