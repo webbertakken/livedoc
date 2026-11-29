@@ -144,7 +144,9 @@ describe('sync writing native files', () => {
     host.write('d-word', 'Moved on too');
     const both = await sync(io);
     expect(both.code).toBe(EXIT.done);
-    expect(both.out).toContain('~ docs/Launch plan.fodt  "Launch plan" · merged from the file · rev 2→4');
+    expect(both.out).toContain(
+      '~ docs/Launch plan.fodt  "Launch plan" · merged from the file · rev 2→4',
+    );
     // Merged from the bytes the send last wrote, kept as its base.
     expect(host.merges).toEqual([
       {

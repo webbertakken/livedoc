@@ -102,10 +102,7 @@ export function fakeIo(
     // The answers `readLine` gives, in order; null is the end of input; past the end, null.
     lines?: (string | null)[];
     // The answers `runTool` gives: a function of the command and its arguments.
-    tool?: (
-      command: string,
-      args: readonly string[],
-    ) => ToolRun | null | Promise<ToolRun | null>;
+    tool?: (command: string, args: readonly string[]) => ToolRun | null | Promise<ToolRun | null>;
   } = {},
 ): FakeIo {
   let out = '';
