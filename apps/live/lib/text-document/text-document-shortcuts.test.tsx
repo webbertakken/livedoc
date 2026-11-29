@@ -289,6 +289,8 @@ describe('the text document menus', () => {
         // Format > Borders & lines and the context menu's Format options (withAliasActions), bound by the surface.
         'borders-and-lines',
         'format-options',
+        // Extensions > Agents (useTextDocumentAgents), bound by the surface.
+        'agents',
         // File > Print and Print preview (useTextDocumentPrint), bound by the surface.
         PRINT_ITEM,
         PRINT_PREVIEW_ITEM,
