@@ -1,13 +1,13 @@
 // A document's dry run of the Sheets migration (docs/specs/029-sheets/migration.md "How it runs"), inside its room:
-// its tabs and stored sheets read into the planner's input, planned, and answered as counts. Writes nothing; never
-// content in its answer or its log.
+// its tabs and stored sheets read into the planner's input, planned, and answered as counts. It reads through the
+// room's read-only view, so it writes nothing; never content in its answer or its log.
 import {
   planSheetMigration,
   type MigrationInput,
   type MigrationTab,
   type SheetMigrationCounts,
 } from '@livedoc/sheets';
-import { listSheetHeads, tabBodiesInOrder } from '../db';
+import { listSheetHeads, listSheetHeadsBeforeAxes, tabBodiesInOrder, type SheetHead } from '../db';
 import { isSpreadsheet } from '../db/workbook';
 import type { DocumentEnv } from '../types';
 
@@ -20,6 +20,9 @@ export type SheetMigrationDry = {
   sheetsLeft: number;
 };
 
+/** A room's answer: the counts and the room's own Durable Object id, so its writes are read apart from other rooms'. */
+export type SheetRoomDry = SheetMigrationDry & { readonly room: string };
+
 // A document holds at most this many tabs to read in one dry run (its tab order is read in one query).
 const DRY_TABS_MAX = 10_000;
 
@@ -30,15 +33,31 @@ const NONE: SheetMigrationDry = {
   sheetsLeft: 0,
 };
 
+/** The tables a room holds; a room whose schema is behind lacks the newer ones, and a read asks only of those. */
+export type RoomTables = ReadonlySet<string>;
+
+function sheetHeads(
+  env: DocumentEnv,
+  documentId: string,
+  tables: RoomTables,
+): Promise<SheetHead[]> {
+  if (!tables.has('sheets')) return Promise.resolve([]);
+  return tables.has('sheet_axes')
+    ? listSheetHeads(env, documentId)
+    : listSheetHeadsBeforeAxes(env, documentId);
+}
+
 /** The planner's input as the room holds the document. */
 export async function readMigrationInput(
   env: DocumentEnv,
   documentId: string,
   documentName: string,
+  tables: RoomTables,
 ): Promise<MigrationInput> {
+  const hasTabs = tables.has('tabs') && tables.has('document_tabs');
   const [tabs, heads] = await Promise.all([
-    tabBodiesInOrder(env, documentId, 0, DRY_TABS_MAX),
-    listSheetHeads(env, documentId),
+    hasTabs ? tabBodiesInOrder(env, documentId, 0, DRY_TABS_MAX) : [],
+    sheetHeads(env, documentId, tables),
   ]);
   return {
     documentName,
@@ -66,10 +85,11 @@ export async function sheetMigrationDry(
   env: DocumentEnv,
   documentId: string,
   documentName: string,
+  tables: RoomTables,
 ): Promise<SheetMigrationDry> {
   // A spreadsheet is what the migration makes: nothing of it moves.
-  if (await isSpreadsheet(env, documentId)) return NONE;
-  const plan = planSheetMigration(await readMigrationInput(env, documentId, documentName));
+  if (tables.has('workbook') && (await isSpreadsheet(env, documentId))) return NONE;
+  const plan = planSheetMigration(await readMigrationInput(env, documentId, documentName, tables));
   if (plan.kind === 'none') return NONE;
   return {
     kind: plan.kind,

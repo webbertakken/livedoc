@@ -22,7 +22,6 @@ import {
   type SpreadsheetFormRow,
 } from '../forms/spreadsheet-response';
 import { fileBugReportInRoom, type BugReportFileOutcome } from '../bug-reports/room-file';
-import { sheetMigrationDry, type SheetMigrationDry } from '../sheets-migration/sheet-migration-dry';
 import type { DocumentEnv } from '../types';
 import { answerDocumentImage } from './document-image-request';
 import {
@@ -97,8 +96,6 @@ export type DocumentRoomRpc = {
     seenUpdatedAt: number,
   ): Promise<boolean>;
   receiveShares(documentId: string, from: string, messages: ShareMessage[]): Promise<ShareAnswer[]>;
-  // The Sheets migration's dry run (docs/specs/029-sheets/migration.md "How it runs"): counts, nothing written.
-  sheetMigrationDry(documentId: string, documentName: string): Promise<SheetMigrationDry>;
   // The content summary as the room would push it now (document-storage.md "Refreshing the summaries"): reads only.
   contentSummary(documentId: string): Promise<ContentSummary>;
 };
@@ -138,8 +135,6 @@ export function documentRpc(
     shareJoined: (documentId, tabId, member, seenUpdatedAt) =>
       recordShareJoin(env, documentId, tabId, member, seenUpdatedAt),
     receiveShares: (documentId, from, messages) => receiveShares(env, documentId, from, messages),
-    sheetMigrationDry: (documentId, documentName) =>
-      sheetMigrationDry(env, documentId, documentName),
     contentSummary: (documentId) => contentSummaryOf(env, documentId),
   };
 }

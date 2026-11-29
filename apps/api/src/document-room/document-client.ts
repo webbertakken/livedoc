@@ -24,7 +24,7 @@ import type { CreateOutcome, DocumentSeed } from './document-create';
 import { roomUnavailable, type RouteIdentity } from './document-route';
 import { askOnceMore, roomFailureMarks } from '../safe-read-retry';
 import type { DocumentRoomRpc } from './document-rpc';
-import type { SheetMigrationDry } from '../sheets-migration/sheet-migration-dry';
+import type { SheetRoomDry } from '../sheets-migration/sheet-migration-dry';
 import type { ShareAnswer, ShareMessage, SharedTabCopy } from './tab-shares';
 
 /** Names the document on every worker-to-room fetch. */
@@ -63,7 +63,7 @@ export type DocumentRoomClient = {
   // The sweep's move of the document's content into the room (content-move.ts); null when D1 has no row for it.
   move(): Promise<MoveOutcome | null>;
   // The Sheets migration's dry run (sheet-migration-dry.ts): what the document would become, as counts.
-  sheetMigrationDry(documentName: string): Promise<SheetMigrationDry>;
+  sheetMigrationDry(documentName: string): Promise<SheetRoomDry>;
   // The room's content summary as it would push it now (summary-refresh-sweep.ts); reads only.
   contentSummary(): Promise<ContentSummary>;
   // What the Pages migration would do (pages-migration-sweep.ts), as counts; reads only.
@@ -74,6 +74,7 @@ type RoomStub = DocumentRoomRpc & {
   fetch(input: Request | string, init?: RequestInit): Promise<Response>;
   move(documentId: string): Promise<MoveOutcome | null>;
   pagesMigrationDry(documentId: string): Promise<PagesRoomPlan>;
+  sheetMigrationDry(documentId: string, documentName: string): Promise<SheetRoomDry>;
 };
 
 export function documentRoom(

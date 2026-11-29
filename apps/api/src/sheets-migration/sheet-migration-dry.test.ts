@@ -6,6 +6,8 @@ import { sheetMigrationDry } from './sheet-migration-dry';
 // answers what it would become, as counts, writing nothing.
 
 let kit: WorkbookKit;
+// A room whose schema is current holds every table the dry run reads.
+const TABLES = new Set(['tabs', 'document_tabs', 'sheets', 'sheet_axes', 'workbook']);
 
 beforeEach(() => {
   kit = workbookKit();
@@ -30,7 +32,7 @@ describe('sheetMigrationDry', () => {
     (doc.tabs as { elements: unknown[] }[])[0]!.elements = [sheetElement('plan1Sheet')];
     expect((await kit.call({ path: '', body: doc })).status).toBe(201);
     const before = kit.sql.sql.prepare('SELECT COUNT(*) AS n FROM tabs').get();
-    expect(await sheetMigrationDry(kit.sql.env, 'plan1', 'Budget')).toEqual({
+    expect(await sheetMigrationDry(kit.sql.env, 'plan1', 'Budget', TABLES)).toEqual({
       kind: 'in-place',
       counts: { tabs: 1, sheets: 1, cells: 1, cardTables: 0, charts: 0 },
       tabsRemoved: 0,
@@ -41,7 +43,7 @@ describe('sheetMigrationDry', () => {
 
   it('counts a spreadsheet as nothing to move', async () => {
     expect((await kit.call({ path: '', body: kit.document('book1', true) })).status).toBe(201);
-    expect((await sheetMigrationDry(kit.sql.env, 'book1', 'Book')).kind).toBe('none');
+    expect((await sheetMigrationDry(kit.sql.env, 'book1', 'Book', TABLES)).kind).toBe('none');
   });
 
   it('counts a document with no Sheet as nothing to move', async () => {
@@ -51,7 +53,7 @@ describe('sheetMigrationDry', () => {
       tabs: [{ id: 'plaint', name: 'Tab 1', elements: [] }],
     };
     expect((await kit.call({ path: '', body: doc })).status).toBe(201);
-    expect(await sheetMigrationDry(kit.sql.env, 'plain', 'Plain')).toMatchObject({
+    expect(await sheetMigrationDry(kit.sql.env, 'plain', 'Plain', TABLES)).toMatchObject({
       kind: 'none',
       tabsRemoved: 0,
     });

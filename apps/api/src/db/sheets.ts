@@ -153,6 +153,19 @@ export async function listSheetHeads(
   return headsWithAxes(env, documentId, rows.results ?? []);
 }
 
+// The document's sheet heads in a room whose schema predates `sheet_axes`: each sheet's order is its layout's own.
+export async function listSheetHeadsBeforeAxes(
+  env: DocumentEnv,
+  documentId: string,
+): Promise<SheetHead[]> {
+  const rows = await env.DOCUMENT_DB.prepare(
+    `SELECT ${HEAD_COLUMNS} FROM sheets WHERE document_id = ? ORDER BY created_at, id`,
+  )
+    .bind(documentId)
+    .all<SheetRow>();
+  return (rows.results ?? []).map((row) => headFromRow(row));
+}
+
 // Whole sheets, cells included: a tab's, named ones, or the document's.
 export async function listSheets(
   env: DocumentEnv,
