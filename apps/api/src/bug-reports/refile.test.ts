@@ -3,7 +3,8 @@ import type { BugReportFiling } from '@livedoc/api-schema';
 import { listItems } from '../db';
 import { listDueBugReports, storeBugReport } from '../db/bug-reports';
 import { sqliteD1, type SqliteD1 } from '../test-sqlite-d1';
-import { BUG_REPORT_REFILE_BATCH, isBugReportRefileMinute, runBugReportRefile } from './refile';
+import { isReportRefileMinute, REPORT_REFILE_BATCH } from '../reports/refile';
+import { runBugReportRefile } from './refile';
 import { seedBugTracker } from './test-bug-tracker';
 
 // docs/specs/016-platform/bug-reports.md "Filing": the scheduled refile of stored reports.
@@ -56,22 +57,22 @@ describe('runBugReportRefile', () => {
   });
 
   it('files at most a batch a run', async () => {
-    for (let i = 0; i < BUG_REPORT_REFILE_BATCH + 2; i++) await store(`r${i}`, i);
+    for (let i = 0; i < REPORT_REFILE_BATCH + 2; i++) await store(`r${i}`, i);
     Object.assign(db.env, { BUG_REPORT_DOCUMENT_ID: 'tracker', BUG_REPORT_TAB_ID: 'board' });
-    expect((await runBugReportRefile(db.env, 100)).filed).toBe(BUG_REPORT_REFILE_BATCH);
+    expect((await runBugReportRefile(db.env, 100)).filed).toBe(REPORT_REFILE_BATCH);
     expect(await listDueBugReports(db.env, 50)).toHaveLength(2);
   });
 });
 
-describe('isBugReportRefileMinute', () => {
+describe('isReportRefileMinute', () => {
   it('is every fifteenth minute', () => {
     const at = (minute: number) => Date.UTC(2026, 9, 28, 10, minute);
-    expect([0, 15, 30, 45].map((m) => isBugReportRefileMinute(at(m)))).toEqual([
+    expect([0, 15, 30, 45].map((m) => isReportRefileMinute(at(m)))).toEqual([
       true,
       true,
       true,
       true,
     ]);
-    expect([1, 14, 59].map((m) => isBugReportRefileMinute(at(m)))).toEqual([false, false, false]);
+    expect([1, 14, 59].map((m) => isReportRefileMinute(at(m)))).toEqual([false, false, false]);
   });
 });

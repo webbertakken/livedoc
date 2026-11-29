@@ -11,7 +11,7 @@ import {
 import { storeBugReport } from '../db/bug-reports';
 import { json } from '../responses';
 import type { RouteContext } from '../routes/context';
-import { fileBugReport } from './file';
+import { fileReport } from '../reports/file';
 import { bugReportRateLimit } from './rate';
 import { resolveBugReporter } from './reporter';
 import { putBugScreenshot } from './screenshots';
@@ -87,7 +87,7 @@ export async function submitBugReport(ctx: RouteContext): Promise<Response> {
     }
   }
 
-  const outcome = await fileBugReport(ctx.env, filing);
+  const outcome = await fileReport(ctx.env, { kind: 'bug', filing });
   if (outcome.filed) {
     console.info('[bug-reports] report.filed', { number: outcome.number });
     const body: BugReportFiledResponse = { number: outcome.number };

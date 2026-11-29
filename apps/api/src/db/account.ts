@@ -164,6 +164,8 @@ export async function deleteAccount(
   // screenshot they sent, filed or not.
   await env.DB.prepare('DELETE FROM bug_reports WHERE owner_id = ?').bind(ownerId).run();
   await deleteBugScreenshotsOf(env, ownerId);
+  // abuse_reports (docs/specs/016-platform/abuse-reports.md "Privacy"): their abuse reports not yet filed.
+  await env.DB.prepare('DELETE FROM abuse_reports WHERE owner_id = ?').bind(ownerId).run();
   // agent_changesets (docs/specs/024-agents/agent-changesets.md, CS27): those on their own documents go with the
   // documents' rooms (purgeRooms). Those they wrote on other people's documents are in those documents' rooms, out of
   // reach of one D1 statement; they go with the changeset retention there.
@@ -316,6 +318,12 @@ export async function migrateOwnerId(
     // bug_reports (docs/specs/016-platform/bug-reports.md "Screenshots"): a guest's stored reports are the account's.
     bugReports: move(
       "UPDATE bug_reports SET owner_id = ?, reporter_kind = 'account' WHERE owner_id = ?",
+      toOwnerId,
+      fromOwnerId,
+    ),
+    // abuse_reports (docs/specs/016-platform/abuse-reports.md "Privacy"): a guest's stored reports are the account's.
+    abuseReports: move(
+      "UPDATE abuse_reports SET owner_id = ?, notifier_kind = 'account' WHERE owner_id = ?",
       toOwnerId,
       fromOwnerId,
     ),

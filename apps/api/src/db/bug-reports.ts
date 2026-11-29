@@ -8,18 +8,8 @@ import {
   type BugReporter,
   type WorkerIssue,
 } from '@livedoc/api-schema';
+import type { ReportStoreReason } from '../reports/report-kinds';
 import type { Env } from '../types';
-
-// Why the board did not take a report (the spec's reason table).
-export type BugReportStoreReason =
-  | 'unconfigured'
-  | 'document_missing'
-  | 'board_missing'
-  | 'type_missing'
-  | 'type_not_on_board'
-  | 'board_full'
-  | 'board_busy'
-  | 'room_unavailable';
 
 // Five reports per 600 s per visitor (docs/specs/016-platform/bug-reports.md "Filing" step 1).
 export const BUG_REPORT_WINDOW_MS = 600_000;
@@ -29,7 +19,7 @@ export type StoredBugReport = {
   id: string;
   filing: BugReportFiling;
   screenshotKey: string | null;
-  reason: BugReportStoreReason;
+  reason: ReportStoreReason;
   attempts: number;
   createdAt: number;
 };
@@ -44,7 +34,7 @@ type Row = {
   screenshot_key: string | null;
   screenshot_url: string | null;
   issue: string | null;
-  reason: BugReportStoreReason;
+  reason: ReportStoreReason;
   attempts: number;
   created_at: number;
 };
@@ -94,7 +84,7 @@ function toStored(row: Row): StoredBugReport {
 // Answers the new row's id.
 export async function storeBugReport(
   env: Env,
-  report: { filing: BugReportFiling; screenshotKey: string | null; reason: BugReportStoreReason },
+  report: { filing: BugReportFiling; screenshotKey: string | null; reason: ReportStoreReason },
   now: number,
 ): Promise<string> {
   const { filing, screenshotKey, reason } = report;
@@ -137,7 +127,7 @@ export async function listDueBugReports(env: Env, limit: number): Promise<Stored
 export async function noteBugReportAttempt(
   env: Env,
   id: string,
-  reason: BugReportStoreReason,
+  reason: ReportStoreReason,
   now: number,
 ): Promise<void> {
   await env.DB.prepare(

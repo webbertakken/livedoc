@@ -8,11 +8,10 @@
 // and the room share (a document read's outline) costs no hop there.
 
 import type { CopiedReviewChoice } from '@livedoc/text-documents';
-import type { BugReportFiling } from '@livedoc/api-schema';
 import type { ImportAnswer } from '@livedoc/sheets';
 import type { RangeReadQuery } from '../routes/sheet-range-read';
 import type { Item } from '@livedoc/items';
-import type { BugReportFileOutcome } from '../bug-reports/room-file';
+import type { ReportFileOutcome, RoomReport } from '../reports/report-kinds';
 import type { SheetRowOutcome } from '../forms/sheet-response';
 import type { SpreadsheetFormAsk, SpreadsheetFormRow } from '../forms/spreadsheet-response';
 import type { ContentSummary } from '../db/content-summary';
@@ -56,7 +55,7 @@ export type DocumentRoomClient = {
   // A form's sheet in this spreadsheet (forms/spreadsheet-response.ts): whether it holds, and a row written.
   formSheetThere(ask: SpreadsheetFormAsk): Promise<boolean>;
   writeFormResponse(row: SpreadsheetFormRow): Promise<SheetRowOutcome>;
-  fileBugReport(tabId: string, filing: BugReportFiling): Promise<BugReportFileOutcome>;
+  fileReport(tabId: string, report: RoomReport): Promise<ReportFileOutcome>;
   // A tab shared between documents (tab-shares.ts): the tab and its holders for one joining through this document,
   // the join recorded here, and what another holder (`from`) sends.
   sharedTabCopy(tabId: string): Promise<SharedTabCopy | null>;
@@ -128,7 +127,7 @@ export function documentRoom(
     readRange: (query, identity) => room.readRange(documentId, query, identity),
     formSheetThere: (ask) => room.formSheetThere(documentId, ask),
     writeFormResponse: (row) => room.writeFormResponse(documentId, row),
-    fileBugReport: (tabId, filing) => room.fileBugReport(documentId, tabId, filing),
+    fileReport: (tabId, report) => room.fileReport(documentId, tabId, report),
     sharedTabCopy: (tabId) => room.sharedTabCopy(documentId, tabId),
     shareJoined: (tabId, member, seen) => room.shareJoined(documentId, tabId, member, seen),
     receiveShares: (from, messages) => room.receiveShares(documentId, from, messages),

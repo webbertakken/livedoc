@@ -4,7 +4,6 @@
 // The worker calls these only through document-client.ts.
 
 import type { CopiedReviewChoice } from '@livedoc/text-documents';
-import type { BugReportFiling } from '@livedoc/api-schema';
 import type { ImportAnswer } from '@livedoc/sheets';
 import { answerRangeRead, type RangeReadQuery } from '../routes/sheet-range-read';
 import { nestedFrom } from '../routes/sheet-range-import';
@@ -21,7 +20,8 @@ import {
   type SpreadsheetFormAsk,
   type SpreadsheetFormRow,
 } from '../forms/spreadsheet-response';
-import { fileBugReportInRoom, type BugReportFileOutcome } from '../bug-reports/room-file';
+import type { ReportFileOutcome, RoomReport } from '../reports/report-kinds';
+import { fileReportInRoom } from '../reports/room-file';
 import type { DocumentEnv } from '../types';
 import { answerDocumentImage } from './document-image-request';
 import {
@@ -80,12 +80,9 @@ export type DocumentRoomRpc = {
   // land, and one written, through the form's connection; never reachable as an API path.
   formSheetThere(documentId: string, ask: SpreadsheetFormAsk): Promise<boolean>;
   writeFormResponse(documentId: string, row: SpreadsheetFormRow): Promise<SheetRowOutcome>;
-  // A bug report filed on the Bug Tracker board this document holds (docs/specs/016-platform/bug-reports.md).
-  fileBugReport(
-    documentId: string,
-    tabId: string,
-    filing: BugReportFiling,
-  ): Promise<BugReportFileOutcome>;
+  // A report filed on the board this document holds: a bug report on the Bug Tracker
+  // (docs/specs/016-platform/bug-reports.md), an abuse report on Abuse Reports (docs/specs/016-platform/abuse-reports.md).
+  fileReport(documentId: string, tabId: string, report: RoomReport): Promise<ReportFileOutcome>;
   // A tab shared between documents (tab-shares.ts): a joining document's copy, the join recorded, and what
   // another holder (`from`) sends.
   sharedTabCopy(documentId: string, tabId: string): Promise<SharedTabCopy | null>;
@@ -129,8 +126,8 @@ export function documentRpc(
     formSheetThere: (documentId, ask) => spreadsheetFormSheetThere(env, documentId, ask),
     writeFormResponse: (documentId, row) =>
       writeSpreadsheetFormRow(env, waitUntil, documentId, row),
-    fileBugReport: (documentId, tabId, filing) =>
-      fileBugReportInRoom(env, documentId, tabId, filing, waitUntil),
+    fileReport: (documentId, tabId, report) =>
+      fileReportInRoom(env, documentId, tabId, report, waitUntil),
     sharedTabCopy: (documentId, tabId) => sharedTabCopy(env, documentId, tabId),
     shareJoined: (documentId, tabId, member, seenUpdatedAt) =>
       recordShareJoin(env, documentId, tabId, member, seenUpdatedAt),

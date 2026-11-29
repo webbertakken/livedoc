@@ -1,12 +1,25 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { workerIssueFiling, type BugReportFiling } from '@livedoc/api-schema';
+import {
+  workerIssueFiling,
+  type AbuseReportFiling,
+  type BugReportFiling,
+} from '@livedoc/api-schema';
 import { ITEMS_MAX, statusColumn, type PlanBoardSetup } from '@livedoc/items';
 import { listItems } from '../db';
 import { sqliteD1, type SqliteD1 } from '../test-sqlite-d1';
 import type { Env } from '../types';
 import { withTestDocumentRooms } from '../test-document-room';
-import { fileBugReport } from './file';
-import { seedBugTracker, trackerBoard, writeTrackerBoards, type Relayed } from './test-bug-tracker';
+import {
+  abuseBoard,
+  seedAbuseBoard,
+  seedBugTracker,
+  trackerBoard,
+  writeBoardsOnTab,
+  writeTrackerBoards,
+  type Relayed,
+} from '../bug-reports/test-bug-tracker';
+import { fileReport } from './file';
+import type { RoomReport } from './report-kinds';
 
 let roomFails = false;
 vi.mock('../document-room/document-client', async (importOriginal) => {
@@ -16,14 +29,15 @@ vi.mock('../document-room/document-client', async (importOriginal) => {
     documentRoom: (...args: Parameters<typeof real.documentRoom>) => {
       const room = real.documentRoom(...args);
       return roomFails
-        ? { ...room, fileBugReport: () => Promise.reject(new Error('room down')) }
+        ? { ...room, fileReport: () => Promise.reject(new Error('room down')) }
         : room;
     },
   };
 });
 
-// docs/specs/016-platform/bug-reports.md "Filing" steps 5-6 and "The Bug Tracker board": a Bug Report card in the
-// first column of the first board that takes it, through the item store, or the reason the board did not take it.
+// docs/specs/016-platform/bug-reports.md "Filing" steps 5-6 and "The Bug Tracker board", and
+// docs/specs/016-platform/abuse-reports.md "Filing" steps 5-6 and "The Abuse Reports board": a card of the kind's type
+// in the first column of the first board that takes it, through the item store, or the reason the board did not take it.
 
 let db: SqliteD1;
 let relayed: Relayed[];
@@ -38,25 +52,38 @@ const filing: BugReportFiling = {
 
 // The env itself, never a copy: its rooms are bound to it.
 const env = (vars: Partial<Env> = {}) =>
-  Object.assign(db.env, { BUG_REPORT_DOCUMENT_ID: 'tracker', BUG_REPORT_TAB_ID: 'board' }, vars);
+  Object.assign(
+    db.env,
+    {
+      BUG_REPORT_DOCUMENT_ID: 'tracker',
+      BUG_REPORT_TAB_ID: 'board',
+      ABUSE_REPORT_DOCUMENT_ID: 'abuse',
+      ABUSE_REPORT_TAB_ID: 'abuse-board',
+    },
+    vars,
+  );
 
-const file = (vars: Partial<Env> = {}, what: BugReportFiling = filing) => {
+const fileAny = (vars: Partial<Env>, report: RoomReport) => {
   const pending: Promise<unknown>[] = [];
   const vared = env(vars);
   withTestDocumentRooms(vared, undefined, (p) => void pending.push(p));
-  return fileBugReport(vared, what).then(async (out) => {
+  return fileReport(vared, report).then(async (out) => {
     await Promise.all(pending);
     return out;
   });
 };
 
+const file = (vars: Partial<Env> = {}, what: BugReportFiling = filing) =>
+  fileAny(vars, { kind: 'bug', filing: what });
+
 beforeEach(() => {
   db = sqliteD1();
   roomFails = false;
   relayed = seedBugTracker(db);
+  seedAbuseBoard(db);
 });
 
-describe('fileBugReport', () => {
+describe('fileReport of a bug report', () => {
   it('makes a Bug Report card in the first column and relays it', async () => {
     expect(await file()).toEqual({ filed: true, number: 1 });
     const [card] = await listItems(db.env, 'tracker');
@@ -151,5 +178,59 @@ describe('fileBugReport', () => {
   it('stores it as room_unavailable when the room fails', async () => {
     roomFails = true;
     expect(await file()).toEqual({ filed: false, reason: 'room_unavailable' });
+  });
+});
+
+describe('fileReport of an abuse report', () => {
+  const abuse: AbuseReportFiling = {
+    documentId: 'doc_1',
+    documentName: 'Quarterly notes',
+    location: 'https://docs.nu/document/doc_1',
+    reason: 'privacy',
+    explanation: 'This page publishes my home address and phone number.',
+    name: 'Ada Lovelace',
+    email: 'ada@example.com',
+    identity: { kind: 'anonymous', id: null },
+  };
+  const fileAbuse = (vars: Partial<Env> = {}) => fileAny(vars, { kind: 'abuse', filing: abuse });
+
+  it('makes an Abuse Report card in the first column of the Abuse Reports board, never the Bug Tracker', async () => {
+    expect(await fileAbuse()).toEqual({ filed: true, number: 1 });
+    const [card] = await listItems(db.env, 'abuse');
+    expect(card).toMatchObject({
+      type: 'abuse-report',
+      key: 1,
+      fields: {
+        title: 'Privacy or personal data: Quarterly notes',
+        status: 'received',
+        'f-reason': 'Privacy or personal data',
+        'f-loc': 'https://docs.nu/document/doc_1',
+        'f-mail': 'ada@example.com',
+      },
+    });
+    expect(card?.createdBy).toMatchObject({ id: 'abuse-reports', name: 'Abuse reports' });
+    expect(await listItems(db.env, 'tracker')).toEqual([]);
+  });
+
+  it('files in the first column whatever the others are named', async () => {
+    writeBoardsOnTab(db, 'abuse-board', [
+      abuseBoard({ columns: [statusColumn('new', 'New'), statusColumn('security', 'Security')] }),
+    ]);
+    await fileAbuse();
+    expect((await listItems(db.env, 'abuse'))[0]?.fields['status']).toBe('new');
+  });
+
+  it.each([
+    ['unconfigured', { ABUSE_REPORT_DOCUMENT_ID: '' }],
+    ['unconfigured', { ABUSE_REPORT_TAB_ID: undefined }],
+    ['document_missing', { ABUSE_REPORT_DOCUMENT_ID: 'nope' }],
+    ['type_missing', { ABUSE_REPORT_DOCUMENT_ID: 'tracker', ABUSE_REPORT_TAB_ID: 'board' }],
+  ] as const)('stores the report as %s', async (reason, vars) => {
+    expect(await fileAbuse(vars)).toEqual({ filed: false, reason });
+  });
+
+  it('stores it as room_unavailable when the room fails', async () => {
+    roomFails = true;
+    expect(await fileAbuse()).toEqual({ filed: false, reason: 'room_unavailable' });
   });
 });

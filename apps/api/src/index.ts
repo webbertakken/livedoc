@@ -72,7 +72,9 @@ import { handleEvents } from './routes/events';
 import { handleFolders } from './routes/folders';
 import { handleForms } from './routes/forms';
 import { handleBugReports } from './bug-reports/route';
-import { isBugReportRefileMinute, runBugReportRefile } from './bug-reports/refile';
+import { runAbuseReportRefile } from './abuse-reports/refile';
+import { runBugReportRefile } from './bug-reports/refile';
+import { isReportRefileMinute } from './reports/refile';
 import { deleteOldBugReportWindows } from './db/bug-reports';
 import { handleWorkerIssues } from './worker-issues/route';
 import { refileHeldWorkerIssues } from './worker-issues/held-refile';
@@ -711,8 +713,9 @@ const worker = {
           console.error('[migrate-pages] dry sweep failed', err),
         ),
       );
-      // docs/specs/016-platform/bug-reports.md "Filing": every 15 minutes, stored bug reports are filed again.
-      if (isBugReportRefileMinute(event.scheduledTime)) {
+      // docs/specs/016-platform/bug-reports.md "Filing": every 15 minutes, stored bug reports are filed again; and
+      // stored abuse reports (docs/specs/016-platform/abuse-reports.md "Filing" step 6).
+      if (isReportRefileMinute(event.scheduledTime)) {
         // docs/specs/016-platform/worker-issues.md "Filing, storing and holding": the cards held while D1 was down
         // go first, into the board or D1, where the bug report refile picks up what is stored.
         ctx.waitUntil(
@@ -721,6 +724,11 @@ const worker = {
             .then(() => runBugReportRefile(env, Date.now()))
             .then(() => undefined)
             .catch((err: unknown) => console.error('[bug-reports] refile.failed', err)),
+        );
+        ctx.waitUntil(
+          runAbuseReportRefile(env, Date.now())
+            .then(() => undefined)
+            .catch((err: unknown) => console.error('[abuse-reports] refile.failed', err)),
         );
       }
     }
