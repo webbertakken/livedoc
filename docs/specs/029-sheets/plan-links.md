@@ -5,8 +5,7 @@ sheet of a spreadsheet, a Spreadsheet slot shows one's first sheet, and a form w
 `CARD` functions read the cards' document the settings name (File › Settings › Cards From), in the editor and in the
 api's downloads, links, views and pictures. Plan's starts, the palette, the draw tool, a dropped CSV, a slot's New
 Spreadsheet and the form starters make a spreadsheet, and a spreadsheet has its own
-[tour](spreadsheet-tour.md). Not yet: `IMPORTRANGE` of a card-reading spreadsheet, and a This Browser download of
-one, read Loading.
+[tour](spreadsheet-tour.md).
 
 What Plan reads from or writes to a sheet, re-homed onto the [spreadsheet](spreadsheet.md) (C4, ruled 2026-11-18:
 keep them; C6, ruled 2026-11-18: the card functions only).
@@ -136,7 +135,12 @@ C6 (ruled 2026-11-18: functions only):
   seconds while the spreadsheet is open and its page shown (D509); until the first answer the cells show
   **Loading…**. A reader who may not open the cards' document, or one since deleted, reads `#REF!` ("You don't have
   access to the cards' document"), never its cards.
-- Outside the editor (exports, images, agents), they read the cards' document with the asker's own access.
+- Outside the editor (exports, images, agents), they read the cards' document with the asker's own access:
+  - **Another spreadsheet's `IMPORTRANGE`** reads them with its reader's own access, in the source's room; an answer
+    reading cards is never kept, since the cards change without the source's version.
+  - **A This Browser spreadsheet's download**, written in the browser, asks for them once with the downloader's own
+    access before writing; an ask that fails (no network) is logged (`[workbook] offline cards failed`) and the file
+    holds them as the editor shows them before an answer, `#N/A` (Loading…).
 - In a file each is written by S5's convention with its cached value, in both formats, so other applications show
   the last value and LiveDoc reads it live again on return.
 - The **card table** is removed: its links, drafts, Save Card and Cancel Changes, the Controls column, Open Card,
@@ -150,8 +154,8 @@ Plan makes no Sheet tabs. Every place that made one makes a **spreadsheet** and 
 through a **Spreadsheet slot** (above), one rule for all of them (Director, 2026-11-28):
 
 - **The places**: Start Planning's **Spreadsheets** starts, a spreadsheet template picked in the editor's template
-  picker ([Spreadsheet templates](templates.md#where-they-show)), the palette's **Spreadsheet** tile (pressed, dropped or found
-  in Search), the draw tool's Sheet, a `.csv` or `.tsv` file dropped on a Plan tab, and a Dashboard slot's
+  picker ([Spreadsheet templates](templates.md#where-they-show)), the palette's **Spreadsheet** tile (pressed,
+  dropped or found in Search), the draw tool's Sheet, a `.csv` or `.tsv` file dropped on a Plan tab, and a Dashboard slot's
   **New Spreadsheet** (Add to Slot's category, which was New Sheet).
 - **What is made**: a spreadsheet of one sheet. **Empty Sheet** a blank one as **New › Spreadsheet** makes it
   (Sheet1, 1,000 rows by 26 columns); a sheet template filled from its design (its example data, formulas, Banded

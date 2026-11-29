@@ -20,6 +20,7 @@ import {
 import { readWorkbook } from '../db/workbook';
 import type { DocumentRouteContext } from './context';
 import { sheetCaller } from './sheet-route-kit';
+import { fillSpreadsheetCards } from './spreadsheet-cards';
 import { loadSpreadsheetSheets, workbookCellCount, workbookVersion } from './workbook-sheets-load';
 
 /** The spreadsheets a chain of IMPORTRANGEs reads at most, the asker first (D77). Safe range 2 to 8. */
@@ -34,8 +35,8 @@ export const RANGE_SOURCE_CELLS_MAX = 500_000;
 export const RANGE_MEMO_MAX = 64;
 
 // The room's last answers, by range and the source's version (workbookVersion and its settings): a page asking every
-// minute costs one cheap read while nothing changed. Only answers read without a chain are kept, since another
-// source's change would not show in this one's version.
+// minute costs one cheap read while nothing changed. Only answers read without a chain or cards are kept, since
+// another source's change, or the cards', would not show in this one's version.
 const memo = new Map<string, ImportAnswer>();
 
 function remember(key: string, answer: ImportAnswer): void {
@@ -117,6 +118,9 @@ export async function answerRangeRead(
     iteration: record.settings.iterate,
     imports: { access: 'allowed', web: false },
   });
+  // Card functions read the cards' document with the reader's own access, as the reader's page would (plan-links.md).
+  await fillSpreadsheetCards(wb, ctx, record);
+  const carded = wb.usesCards();
   const compiled = compileFormula(`=${query.range}`, wb.ctxFor(first.id));
   const range = compiled.ok ? wb.rangeOf(first.id, compiled.formula) : null;
   if (!range) {
@@ -148,9 +152,10 @@ export async function answerRangeRead(
     asks.forEach((ask, i) => wb.landImport(importKey(ask.request), answers[i]!));
     values = read();
   }
-  log(`read cells=${rows * cols} chained=${chained}`);
+  log(`read cells=${rows * cols} chained=${chained} cards=${carded}`);
   const answer: ImportAnswer = { values };
-  if (!chained) remember(key, answer);
+  // Cards change without the source's version, so an answer reading them is never kept.
+  if (!chained && !carded) remember(key, answer);
   return answer;
 }
 

@@ -674,6 +674,37 @@ describe('the sheet store client, edges', () => {
     expect(s.sheet('unknown1')).toBeUndefined();
   });
 
+  // A sheet made while its tab's load is in flight may be missing from that load's answer: once the load lands, the
+  // store fetches it, so a sheet bar listing it never opens on "no longer in this spreadsheet".
+  it('fetches a sheet made in the room while its tab is still loading, once the load lands', async () => {
+    let land!: (sheets: SheetJson[]) => void;
+    srv.api.fetchSheets.mockClear();
+    srv.api.fetchSheets.mockImplementationOnce(() => new Promise((resolve) => (land = resolve)));
+    const loading = s.loadTab('t2');
+    s.receive({ kind: 'sheets', sheetId: 'sheet0009', tabId: 't2', rev: 0, created: true });
+    srv.api.fetchSheets.mockResolvedValueOnce([
+      { ...sheetToJson(srv.sheet), id: 'sheet0009', tabId: 't2', title: 'New' },
+    ]);
+    land([]);
+    await loading;
+    await flush();
+    expect(srv.api.fetchSheets).toHaveBeenLastCalledWith(expect.anything(), { ids: ['sheet0009'] });
+    expect(s.sheet('sheet0009')?.title).toBe('New');
+  });
+
+  it('fetches a sheet just made once however many ask, and nothing for one it holds', async () => {
+    srv.api.fetchSheets.mockClear();
+    srv.api.fetchSheets.mockResolvedValueOnce([
+      { ...sheetToJson(srv.sheet), id: 'sheet0010', title: 'Made' },
+    ]);
+    await Promise.all([s.fetchSheet('sheet0010'), s.fetchSheet('sheet0010')]);
+    s.receive({ kind: 'sheets', sheetId: 'sheet0010', tabId: 't1', rev: 0, created: true });
+    await s.fetchSheet('sheet0010');
+    await flush();
+    expect(srv.api.fetchSheets).toHaveBeenCalledTimes(1);
+    expect(s.sheet('sheet0010')?.title).toBe('Made');
+  });
+
   it('drops a sheet a refetch no longer finds, and keeps it when the refetch fails', async () => {
     vi.useFakeTimers();
     srv.api.fetchSheets.mockRejectedValueOnce(new Error('offline'));

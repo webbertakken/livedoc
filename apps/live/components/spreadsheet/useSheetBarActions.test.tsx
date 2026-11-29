@@ -21,6 +21,7 @@ vi.mock('@/components/sheets/sheet-store-client', () => ({
     sheetsOn: (tabId: string) => [{ id: `sheet${tabId}`, layout: {} }],
     write,
     settle: async () => {},
+    fetchSheet: async () => {},
     orderSheets,
   })),
 }));

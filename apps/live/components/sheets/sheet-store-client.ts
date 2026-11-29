@@ -184,6 +184,8 @@ export class SheetStore {
   private readonly queues = new Map<string, Promise<void>>();
   // Each tab's load in flight (loadTab).
   private readonly loads = new Map<string, Promise<void>>();
+  // Sheets just made being fetched, by id, so a second ask waits for the same fetch.
+  private readonly fetching = new Map<string, Promise<void>>();
   private readonly listeners = new Set<() => void>();
   // Volatile formulas worked out again with nothing changed, while anyone reads the store.
   private readonly ticker = new VolatileTicker(
@@ -605,6 +607,30 @@ export class SheetStore {
     const pending = entry?.pending ?? [];
     this.entries.set(json.id, { confirmed, pending, view: this.rebase(confirmed, pending) });
     this.workbookUpdate(confirmed.tabId, json.id);
+  }
+
+  // A sheet made in the room on a loaded tab is fetched; on a tab still loading, once that load lands, as its answer
+  // may predate the sheet; on a tab not loaded, it comes with that tab's load.
+  private fetchCreated(sheetId: string, tabId: string): void {
+    const status = this.status(tabId);
+    if (status === 'ready') void this.fetchSheet(sheetId);
+    else if (status === 'loading') {
+      debugLog('[sheets] sheets.created.while_loading', {});
+      void this.loads.get(this.scopeOf(tabId))?.then(() => {
+        if (this.status(tabId) === 'ready') void this.fetchSheet(sheetId);
+      });
+    }
+  }
+
+  /** Fetches a sheet the store does not hold yet (one just made), once however many ask while it is on its way. */
+  fetchSheet(sheetId: string): Promise<void> {
+    if (this.entries.has(sheetId)) return Promise.resolve();
+    let fetching = this.fetching.get(sheetId);
+    if (!fetching) {
+      fetching = this.refetchSheet(sheetId).finally(() => this.fetching.delete(sheetId));
+      this.fetching.set(sheetId, fetching);
+    }
+    return fetching;
   }
 
   private async refetchSheet(sheetId: string): Promise<void> {
@@ -1043,7 +1069,7 @@ export class SheetStore {
       return;
     }
     if (op.created) {
-      if (!entry && this.status(op.tabId) === 'ready') void this.refetchSheet(op.sheetId);
+      if (!entry) this.fetchCreated(op.sheetId, op.tabId);
       return;
     }
     if (!entry) return;

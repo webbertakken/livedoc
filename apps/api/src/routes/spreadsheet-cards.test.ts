@@ -1,9 +1,9 @@
 // docs/specs/029-sheets/plan-links.md "The `CARD` functions": outside the editor (downloads, a sheet read by another
 // document, agents' views and pictures) the card functions read the cards' document the settings name, with the
 // asker's own access; none named, or one the asker may not open, reads #REF!.
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { WorkbookLinkResponse } from '@livedoc/api-schema';
-import { WorkbookRecord } from '@livedoc/sheets';
+import { importParams, WorkbookRecord, type ImportAnswer } from '@livedoc/sheets';
 import { spreadsheetSnapshotSvg } from '../spreadsheet-image';
 import { workbookKit, type WorkbookKit } from './workbook-test-kit';
 
@@ -102,6 +102,30 @@ describe('the card functions outside the editor', () => {
     const res = await kit.call({ method: 'GET', path: '/book1/workbook/link?sheet=book1Sheet' });
     const body = await res.json<WorkbookLinkResponse>();
     expect(JSON.stringify(body)).toContain('"i":{"n":2}');
+  });
+
+  it('read them for another spreadsheet’s IMPORTRANGE, with its reader’s access, never kept', async () => {
+    await nameCards('plan1');
+    expect((await kit.call({ path: '', body: kit.document('reader1', true) })).status).toBe(201);
+    const connect = await kit.call({
+      method: 'POST',
+      path: '/reader1/workbook/imports',
+      body: { sources: ['book1'] },
+    });
+    expect(connect.status).toBe(200);
+    const params = importParams({ kind: 'range', source: 'book1', range: 'A1:B1' }).toString();
+    const read = async (extra: { owner?: string; code?: string } = {}) =>
+      (
+        await kit.call({ method: 'GET', path: `/reader1/workbook/imports?${params}`, ...extra })
+      ).json<ImportAnswer>();
+    const info = vi.spyOn(console, 'info');
+    expect(await read()).toEqual({ values: [[2, 1]] });
+    expect(await read()).toEqual({ values: [[2, 1]] });
+    // The cards change without the source's version, so an answer reading them is worked out each time.
+    expect(info.mock.calls.some(([line]) => String(line).startsWith('[imports] range kept'))).toBe(
+      false,
+    );
+    info.mockRestore();
   });
 
   it('read them for an agent’s cells view and a sheet’s picture', async () => {
