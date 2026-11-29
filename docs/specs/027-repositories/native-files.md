@@ -251,13 +251,17 @@ LiveDoc moved since the record.
 - **Both moved** (`diverged`). A three-way merge of **text only**, by paragraph, then by character inside a paragraph
   both sides changed, of the base, the file and the tab as it stands, sent as one changeset "From <path>":
   - A paragraph added, removed or changed in its characters on one side is taken; the same change made on both sides
-    is taken once. An added paragraph takes the style of the paragraph before it.
+    is taken once. An added paragraph takes the style of the paragraph before it, and its text the plain formatting
+    of that style. The paragraphs merged are the first document tab's outside tables; a table, and the text in it,
+    is one of the file's other changes (below) until tables join the merge.
   - A stretch both sides changed differently keeps LiveDoc's text; the file's is a
     [lost local value](repository-link.md#merging), noted on the stretch as "Not applied from <path>: <the file's
     text>", by the person syncing, and reported:
-    `? <path>: ¶<n> changed here and in LiveDoc; LiveDoc's text kept, the file's noted on it`.
-  - **Every other kind of change** the file holds against the base (formatting, a table, a picture, a comment, a
-    section, a header or footer, a field) is not applied, and is never dropped in silence: the file is kept as it is,
+    `? <path>: ¶<n> changed here and in LiveDoc; LiveDoc's text kept, the file's noted on it`. `<n>` is LiveDoc's
+    paragraph, the one the note is on. A paragraph the file removed while LiveDoc changed it stays, noted "Not
+    applied from <path>: removed". A note already on a paragraph in the same words is not added again, so a later
+    sync notes nothing twice.
+  - **Every other kind of change** the file holds against the base is not applied, and is never dropped in silence: the file is kept as it is,
     its record unmoved, and the report lists each item under the file's line:
 
     ```text
@@ -266,6 +270,13 @@ LiveDoc moved since the record.
         a table · ¶7
     ```
 
+    Each item is one of `formatting` (a paragraph's style or its characters' formatting, the document's styles or
+    lists), `a table`, `a picture`, `an equation`, `a field`, `a note`, `a bookmark`, `a table of contents`, `a
+    section`, `a header or footer`, `page setup`, `a watermark`, `a comment`, `a document tab`, `document
+    properties` (title, subject, description, language) or `an element` (one the model keeps as it came), with the
+    file's paragraph where it has one. Who saved the file and when, and how the file is packaged, follow LiveDoc and
+    are never items: every save in an office app rewrites them.
+
     A later sync merges the text again, which is already there, and lists the same items, until one side is taken.
 
   - With nothing left unapplied, the sync writes the tab's bytes to the file and its record, and prints
@@ -273,9 +284,11 @@ LiveDoc moved since the record.
 - **`--take file <path>`** makes the file's whole model the tab's state, as when only the file moved; LiveDoc's state
   before it stays a version to restore. **`--take livedoc <path>`** writes the tab's bytes over the file; what the
   file held stays in git's history once committed.
-- **The base** of the merge is the snapshot nearest the file, as for a page ([A page](#a-page)): the bytes the sync
-  last wrote for it, which the CLI keeps beside its local sync state, and inside git the file as committed. Without
-  one the merge is baseless: LiveDoc's text stands, and every paragraph where the file differs is a lost local value.
+- **The base** of the merge is the snapshot nearest the file, as for a page ([A page](#a-page)): the bytes its record
+  names (their hash), found among the bases the CLI keeps in its local sync state (the latest `SYNC_BASES_KEPT` per
+  tab: each file the sync writes, and each file found matching its record), then inside git the file as committed
+  and as staged. Without one the merge is baseless: LiveDoc's text stands, every paragraph where the file differs
+  is a lost local value, and every other difference is an item not applied.
 - Later slices widen the merge of both moved: formatting, then tables and pictures, then comments.
 
 ## Renames and moves
