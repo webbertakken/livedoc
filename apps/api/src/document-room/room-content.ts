@@ -21,6 +21,7 @@ import {
 import { cellsDigests } from '../sheets-migration/sheet-migration-reads';
 import { markBorn, moveIntoRoom, storedMove, type MoveOutcome } from './content-move';
 import { DocumentDb } from './document-db';
+import { noteRoomEdit, readRoomEdits } from './room-edits';
 import { json } from '../responses';
 import { RETRY_AFTER_S } from './document-route';
 import { documentRoom } from './document-client';
@@ -103,6 +104,8 @@ export class RoomContent {
   private upkeepAt: number | null = null;
   private lastFlushAt = 0;
   private draining = false;
+  // Upkeep's own writes, as the drain's, are no edit (room-edits.ts).
+  private upkeeping = false;
 
   constructor(state: RoomState, env: Env | undefined, room: DocumentRoom, hooks: RoomContentHooks) {
     this.state = state;
@@ -204,6 +207,7 @@ export class RoomContent {
       documentName,
       now: Date.now(),
       newTabId: () => crypto.randomUUID(),
+      edits: () => readRoomEdits(this.state.storage.kv),
       spreadsheet,
     });
     return { ...run, room: this.state.id.toString() };
@@ -334,11 +338,14 @@ export class RoomContent {
     if (!env || !documentId || !this.schemaReady || !kv) return;
     kv.put(UPKEEP_AT_KEY, now);
     let next: number | null;
+    this.upkeeping = true;
     try {
       next = (await maintainRoom(env, documentId, now)).nextAt;
     } catch (error) {
       console.error(`[room-upkeep] failed id=${documentId}`, error);
       next = now + UPKEEP_INTERVAL_MS;
+    } finally {
+      this.upkeeping = false;
     }
     this.scheduleUpkeep(next);
   }
@@ -478,6 +485,8 @@ export class RoomContent {
   // and the shared tabs' sends on idle.
   private noteWrite(): void {
     if (!this.schemaReady) return;
+    const edits = this.state.storage.kv;
+    if (edits && !this.draining && !this.upkeeping) noteRoomEdit(edits, Date.now());
     let armed = false;
     const owes = !this.draining && this.owesD1();
     if (owes) noteOwed(this.state.storage.kv, Date.now());

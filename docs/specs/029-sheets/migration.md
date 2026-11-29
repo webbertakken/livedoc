@@ -78,6 +78,12 @@ Built where its targets exist (Phase 16): with the switch at `run`, once Plan no
 - **In the room**: the room plans its document again from what it holds now, through its gate (a run writes), and
   carries the plan out in one transaction: all of it lands, or none of it and the failure is named. A document already
   migrated, or a spreadsheet, answers `none`: the run is idempotent.
+- **Quiet rooms only** (default, D538): a room carries out a plan only when nothing but its own upkeep and drain has
+  written to it for 10 minutes (`SHEET_RUN_QUIET_MS`: a person at work writes within a minute or two, as the dry run's
+  one room written to showed, while the hourly retry still finds nearly every document quiet). A busy room answers
+  `failed busy` and is tried again after the hour. The room counts those writes; the run reads the count when it
+  plans and again inside its transaction, just before writing, and a write between fails it (`check=edited`). A split
+  carries the count from its first ask to its second, so an edit while its spreadsheet is made fails it too.
 - **In place**: the document gains its workbook (en-GB and UTC, as a spreadsheet the api makes from a template: no
   person's locale or time zone is stored, default, D527),
   and its Cards From names the document itself. Each Sheet tab keeps its id and order and loses its elements; each

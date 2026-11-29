@@ -17,6 +17,7 @@ import { listSheetHeads, tabBodiesInOrder, type SheetHead } from '../db';
 import { tabRowDeleteStatements, tabWriteStatements } from '../db/tabs';
 import { insertWorkbookStatement, isSpreadsheet, tabOrderStatements } from '../db/workbook';
 import type { DocumentDb } from '../document-room/document-db';
+import type { RoomEdits } from '../document-room/room-edits';
 import type { DocumentEnv } from '../types';
 import { backupStatements } from './sheet-migration-backup';
 import { checkedRun, SheetMigrationCheckError } from './sheet-migration-check';
@@ -51,6 +52,13 @@ export type SheetMigrationRun =
     }
   | { readonly outcome: 'split'; readonly seed: SheetSplitSeed }
   | SplitLanded;
+
+/**
+ * How long a room has had no write from outside before a run carries out its plan (D538): a person at work writes
+ * within a minute or two (the production dry run's one room written to wrote over three straight minutes), while the
+ * hourly retry still finds nearly every document quiet. Safe from about 5 to 60 minutes.
+ */
+export const SHEET_RUN_QUIET_MS = 10 * 60_000;
 
 /** A room's answer: its outcome and the room's own Durable Object id. */
 export type SheetRoomRun = SheetMigrationRun & { readonly room: string };
@@ -110,6 +118,8 @@ export type SheetMigrationRunInput = {
   readonly now: number;
   // A new tab's id.
   readonly newTabId: () => string;
+  // The room's writes from outside (room-edits.ts), read when the run plans and again just before it writes.
+  readonly edits: () => RoomEdits;
   // A split's second ask: the spreadsheet made from its seed.
   readonly spreadsheet?: SplitSpreadsheet | undefined;
 };
@@ -149,13 +159,17 @@ export async function sheetMigrationRun(input: SheetMigrationRunInput): Promise<
   if (plan.kind === 'none') return { outcome: 'none' };
   // A split makes a spreadsheet of its own (migration.md "Split"): the seed first, then the document's half.
   if (plan.kind === 'split' && input.spreadsheet) return landSplit(input, plan, input.spreadsheet);
+  // Only a quiet room is run (D538): one written to lately is tried again after the hour.
+  const edits = input.edits();
+  if (edits.at !== null && now - edits.at < SHEET_RUN_QUIET_MS)
+    return { outcome: 'failed', reason: 'busy' };
   const { conversion, headsById } = await convertNow(input, plan);
   if (!conversion.ok) {
     const { k, sheetId } = conversion.refusal;
     return { outcome: 'failed', reason: `check=charts ${k} sheet=${sheetId}` };
   }
   if (plan.kind === 'split') {
-    const seed = await splitSeed(env, documentId, plan, conversion);
+    const seed = await splitSeed(env, documentId, plan, conversion, edits.count);
     return 'reason' in seed
       ? { outcome: 'failed', reason: seed.reason }
       : { outcome: 'split', seed };
@@ -187,6 +201,7 @@ export async function sheetMigrationRun(input: SheetMigrationRunInput): Promise<
   ];
   const landed = checkedRun(() =>
     db.transaction((run) => {
+      if (input.edits().count !== edits.count) throw new SheetMigrationCheckError('edited');
       const before = conversion.sheets.map((s) => cellsDigestIn(env, run, documentId, s.sheetId));
       for (const statement of writes) run(statement);
       const after = conversion.sheets.map((s) => cellsDigestIn(env, run, documentId, s.sheetId));

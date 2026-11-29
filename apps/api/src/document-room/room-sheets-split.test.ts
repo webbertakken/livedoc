@@ -3,7 +3,9 @@ import { emptyLayout } from '@livedoc/sheets';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { NETWORK_T0, roomNetwork, tabSeed } from '../test-room-network';
 import type { SheetSplitSeed } from '../sheets-migration/sheet-migration-run';
+import { SHEET_RUN_QUIET_MS } from '../sheets-migration/sheet-migration-run';
 import { FLUSH_IDLE_MS } from './room-content';
+import { noteRoomEdit } from './room-edits';
 
 // docs/specs/029-sheets/migration.md "Split": the room is asked twice. First for its sheets as the spreadsheet takes
 // them, writing nothing; then, once the spreadsheet holds them, to carry its own half out in one checked transaction.
@@ -87,6 +89,8 @@ async function mixed() {
   expect(made).toMatchObject({ ok: true });
   vi.setSystemTime(NETWORK_T0 + FLUSH_IDLE_MS + 1);
   await handle.room.alarm();
+  // Past the quiet window (D538): the create was the last write.
+  vi.setSystemTime(NETWORK_T0 + FLUSH_IDLE_MS + 1 + SHEET_RUN_QUIET_MS);
   return handle;
 }
 
@@ -158,6 +162,8 @@ async function pointed() {
   expect(made).toMatchObject({ ok: true });
   vi.setSystemTime(NETWORK_T0 + FLUSH_IDLE_MS + 1);
   await handle.room.alarm();
+  // Past the quiet window (D538): the create was the last write.
+  vi.setSystemTime(NETWORK_T0 + FLUSH_IDLE_MS + 1 + SHEET_RUN_QUIET_MS);
   return handle;
 }
 
@@ -219,6 +225,7 @@ describe('a room splitting its document', () => {
       documentId: SPREADSHEET,
       name: seed.name,
       digests: seed.digests,
+      edits: seed.edits,
     });
 
     expect(run).toMatchObject({
@@ -270,6 +277,7 @@ describe('a room splitting its document', () => {
       documentId: SPREADSHEET,
       name: seed.name,
       digests: seed.digests,
+      edits: seed.edits,
     });
 
     expect(run).toMatchObject({ outcome: 'failed', reason: 'check=cells' });
@@ -286,6 +294,7 @@ describe('a room splitting its document', () => {
       documentId: SPREADSHEET,
       name: seed.name,
       digests: { costSheet: seed.digests.costSheet! },
+      edits: seed.edits,
     });
 
     expect(run).toMatchObject({ outcome: 'failed', reason: 'check=plan' });
@@ -305,6 +314,7 @@ describe('a room splitting its document', () => {
       documentId: SPREADSHEET,
       name: seed.name,
       digests: seed.digests,
+      edits: seed.edits,
     });
 
     expect(run).toMatchObject({ outcome: 'failed', reason: 'check=tabs' });
@@ -324,6 +334,7 @@ describe('a room splitting its document', () => {
       documentId: SPREADSHEET,
       name: asked.seed.name,
       digests: asked.seed.digests,
+      edits: asked.seed.edits,
     });
 
     expect(run).toMatchObject({ outcome: 'migrated', kind: 'split' });
@@ -362,10 +373,42 @@ describe('a room splitting its document', () => {
       documentId: SPREADSHEET,
       name: asked.seed.name,
       digests: asked.seed.digests,
+      edits: asked.seed.edits,
     });
 
     expect(run).toMatchObject({ outcome: 'failed', reason: 'check=repoint' });
     expect(rows(sql, 'SELECT * FROM tabs')).toEqual(before);
+  });
+
+  it('answers busy while the room was written to within the quiet window, writing nothing (D538)', async () => {
+    const { room, sql } = await mixed();
+    // The create wrote a moment ago.
+    vi.setSystemTime(NETWORK_T0 + FLUSH_IDLE_MS + 1 + SHEET_RUN_QUIET_MS - 2 * FLUSH_IDLE_MS);
+
+    expect(await room.sheetMigrationRun('A', 'Mixed')).toMatchObject({
+      outcome: 'failed',
+      reason: 'busy',
+    });
+    expect(rows(sql, 'SELECT * FROM sheet_migration_backup')).toEqual([]);
+  });
+
+  it('fails check=edited and writes nothing when the room is written to between the two asks', async () => {
+    const { room, sql, kv } = await mixed();
+    const seed = await seedOf(room);
+    // An edit while the spreadsheet is made.
+    noteRoomEdit({ get: (k) => kv.get(k) as never, put: (k, v) => kv.set(k, v) }, Date.now());
+    const before = rows(sql, 'SELECT * FROM tabs');
+
+    const run = await room.sheetMigrationRun('A', 'Mixed', {
+      documentId: SPREADSHEET,
+      name: seed.name,
+      digests: seed.digests,
+      edits: seed.edits,
+    });
+
+    expect(run).toMatchObject({ outcome: 'failed', reason: 'check=edited' });
+    expect(rows(sql, 'SELECT * FROM tabs')).toEqual(before);
+    expect(rows(sql, 'SELECT * FROM sheet_migration_backup')).toEqual([]);
   });
 
   it('answers each moved sheet digest as the spreadsheet room reads them back', async () => {
