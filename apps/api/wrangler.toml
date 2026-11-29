@@ -31,7 +31,7 @@ globs = ["**/*.ttf", "**/*.otf"]
 # DO NOT MERGE: this branch's preview only, to rehearse the Pages migration's run and way back (docs/specs/034-text-
 # documents/migration.md "The run"). Previews do not apply the hosted profile, so the switch is set here: off while
 # seeding, then run, then restore.
-PAGES_MIGRATION = "off"
+PAGES_MIGRATION = "run"
 
 # Origin allow-list for POST /api/ai (docs/specs/007-editor/ai-assistance.md). Stated HERE, not in the
 # Cloudflare dashboard: a dashboard-only value is invisible to code review, so
