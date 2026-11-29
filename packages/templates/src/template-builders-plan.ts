@@ -1,17 +1,12 @@
 // The Plan templates (docs/specs/026-plan/plan-templates.md, plan-tabs.md "Templates"): each makes one or more tabs of
-// the Plan kinds: a Board tab of each board, a Sheet tab of each Sheet, and a Dashboard of the template's plan views
-// and notes beside its Board and Sheet tabs. The tabs hold the set-up; the example cards a person's
+// the Plan kinds: a Board tab of each board and a Dashboard of the template's plan views and notes beside its Board
+// tabs. A spreadsheet template makes a spreadsheet instead (docs/specs/029-sheets/templates.md), whoever makes the tab
+// making and linking it: its tab here is empty. The tabs hold the set-up; the example cards a person's
 // copy opens with are plan-template-seeds.ts's.
 //
 // Pure: takes a centre (cx, cy), returns fresh Element[] per tab.
 
-import {
-  createShape,
-  newPlanSheetId,
-  type Element,
-  type ShapeElement,
-  type Tab,
-} from '@livedoc/document';
+import { createShape, type Element, type ShapeElement, type Tab } from '@livedoc/document';
 import { CARD_FIELDS, presetSetup, settleDoneColumns, type PlanBoardSetup } from '@livedoc/items';
 import { dashboardLayoutOf, dashboardViewElements } from './dashboard-builder';
 import {
@@ -19,12 +14,12 @@ import {
   PLAN_TEMPLATE_TABS,
   type BoardSpec,
   type PlanTemplateKind,
-  type SheetSpec,
 } from './plan-template-catalogue';
+import { isSpreadsheetTemplateKind } from './spreadsheet-template-kinds';
 
 export { PLAN_TEMPLATE_KINDS, PLAN_TEMPLATE_TABS, type PlanTemplateKind };
 
-// Every element a template tab holds is a shape: a board, a Sheet or a plan view.
+// Every element a template tab holds is a shape: a board or a plan view.
 type Box = ShapeElement;
 
 // The set-up a board starts with: its preset's, with the spec's set-up over it and its title.
@@ -59,23 +54,9 @@ function board(spec: BoardSpec, x: number, y: number): Box {
   };
 }
 
-// A Sheet not yet made: it names its start, and whatever makes the tabs makes its sheet (template-sheets.ts).
-function sheet(spec: SheetSpec, x: number, y: number): Box {
-  return {
-    ...createShape('plan-sheet', x, y),
-    width: spec.width,
-    height: spec.height,
-    planSheet: {
-      sheetId: newPlanSheetId(),
-      start: spec.start,
-      ...(spec.fillTab ? { fillTab: true as const } : {}),
-    },
-  };
-}
-
 // A template tab as the new Plan model makes it (docs/specs/026-plan/plan-tabs.md "Templates"): its name (null for a
 // template of one tab, which keeps the caller's name), its elements, and its tab fields, given every tab's id in order
-// (a Dashboard's slots name the template's Board and Sheet tabs).
+// (a Dashboard's slots name the template's Board tabs).
 type PlanTemplateTabDef = {
   name: string | null;
   build: (cx: number, cy: number) => Element[];
@@ -88,16 +69,15 @@ function noteOf(text: string): { title: string; text: string } {
   return { title, text: rest.join('\n') };
 }
 
-// A template's tabs in the new Plan model: a board's tab is a Board tab of the board alone, a Sheet's a Sheet tab,
-// and a tab of plan views a Dashboard. The views and notes that sat beside a board or Sheet join the template's
-// Dashboard (an Overview one, last, when it has none), which also shows each Board and Sheet tab; the rail's
+// A template's tabs in the new Plan model: a board's tab is a Board tab of the board alone, and a tab of plan views a
+// Dashboard. The views and notes that sat beside a board join the template's Dashboard (an Overview one, last, when it
+// has none), which also shows each Board tab; the rail's
 // facilitation tools are not kept. A tab of nothing (Blank Plan) stays empty, for Start Planning.
 export function planTemplateTabs(kind: PlanTemplateKind): PlanTemplateTabDef[] {
+  if (isSpreadsheetTemplateKind(kind)) return [{ name: null, build: () => [] }];
   const specs = PLAN_TEMPLATE_TABS[kind];
   const named = specs.length > 1;
-  const dashSpec = specs.find(
-    (s) => !s.board && !s.sheet && (s.metrics?.length || s.charts?.length),
-  );
+  const dashSpec = specs.find((s) => !s.board && (s.metrics?.length || s.charts?.length));
   // What a Dashboard gathers: every tab's metrics, charts and notes, in tab order.
   const metrics = specs.flatMap((s) => s.metrics ?? []);
   const charts = specs.flatMap((s) =>
@@ -119,9 +99,7 @@ export function planTemplateTabs(kind: PlanTemplateKind): PlanTemplateTabDef[] {
   const chartEls = views.charts;
   const dashboardTab = (ids: readonly string[]): Partial<Tab> => {
     const work = specs.flatMap((sp, i) =>
-      sp.board || sp.sheet
-        ? [{ tabId: ids[i]!, of: sp.board ? ('board' as const) : ('sheet' as const) }]
-        : [],
+      sp.board ? [{ tabId: ids[i]!, of: 'board' as const }] : [],
     );
     const { dashboard } = dashboardLayoutOf(
       { tabs: work, notes: notes.map(noteOf) },
@@ -138,7 +116,6 @@ export function planTemplateTabs(kind: PlanTemplateKind): PlanTemplateTabDef[] {
         build: (cx, cy) => [centred(board(spec.board!, 0, 0), cx, cy)],
         tab: () => ({ kind: 'board', opensIn: 'plan' }),
       };
-    if (spec.sheet) return sheetTabDef(name, spec.sheet);
     if (spec === dashSpec)
       return { name, build: () => [...metricEls, ...chartEls], tab: dashboardTab };
     return { name, build: () => [] };
@@ -146,16 +123,6 @@ export function planTemplateTabs(kind: PlanTemplateKind): PlanTemplateTabDef[] {
   if (wantsDashboard && !dashSpec)
     out.push({ name: 'Overview', build: () => [...metricEls, ...chartEls], tab: dashboardTab });
   return out;
-}
-
-// A Sheet tab of one Sheet (docs/specs/026-plan/plan-tabs.md "Board tab and Sheet tab"): a Plan template's, or the
-// companion Sheet a Diagram template makes after its drawing (template-companions.ts).
-export function sheetTabDef(name: string | null, spec: SheetSpec): PlanTemplateTabDef {
-  return {
-    name,
-    build: (cx, cy) => [centred(sheet(spec, 0, 0), cx, cy)],
-    tab: () => ({ kind: 'sheet', opensIn: 'plan' }),
-  };
 }
 
 function centred<T extends Box>(el: T, cx: number, cy: number): T {

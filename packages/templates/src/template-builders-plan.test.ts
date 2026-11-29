@@ -6,7 +6,7 @@ import {
   normaliseBoardSetup,
   presetSetup,
 } from '@livedoc/items';
-import { isValidElement, type Element } from '@livedoc/document';
+import { type Element } from '@livedoc/document';
 import { describe, expect, it } from 'vitest';
 import {
   PLAN_TEMPLATE_KINDS,
@@ -17,7 +17,12 @@ import {
   planTemplateTabs,
 } from './template-builders-plan';
 import { templateTabs } from './build-template';
-import { planTemplateTabCount } from './plan-template-catalogue';
+import {
+  PLAN_TABS_TEMPLATE_KINDS,
+  planTemplateTabCount,
+  type PlanTabsTemplateKind,
+} from './plan-template-catalogue';
+import { SPREADSHEET_TEMPLATE_KINDS } from './spreadsheet-template-kinds';
 
 // The Plan templates (docs/specs/026-plan/plan-templates.md): ways of working across tabs, no cards.
 
@@ -28,7 +33,7 @@ const SIDE_PADDING_PX = 12;
 
 // Every tab with something on it: Blank Plan's one tab is empty by design (its own test below).
 const everyTab = () =>
-  PLAN_TEMPLATE_KINDS.filter((kind) => kind !== 'blank-plan').flatMap((kind) =>
+  PLAN_TABS_TEMPLATE_KINDS.filter((kind) => kind !== 'blank-plan').flatMap((kind) =>
     PLAN_TEMPLATE_TABS[kind].map((spec) => ({ kind, spec, label: `${kind} › ${spec.name}` })),
   );
 
@@ -44,11 +49,10 @@ const viewsOf = (kind: (typeof PLAN_TEMPLATE_KINDS)[number]) =>
 describe('plan templates', () => {
   it('pins each template’s tabs, in order', () => {
     const names = Object.fromEntries(
-      PLAN_TEMPLATE_KINDS.map((k) => [k, PLAN_TEMPLATE_TABS[k].map((t) => t.name)]),
+      PLAN_TABS_TEMPLATE_KINDS.map((k) => [k, PLAN_TEMPLATE_TABS[k].map((t) => t.name)]),
     );
     expect(names).toEqual({
       'blank-plan': ['Board'],
-      'blank-spreadsheet': ['Sheet'],
       'blank-board': ['Board'],
       'project-planner': ['Roadmap', 'Backlog', 'Sprint', 'Daily Standup'],
       kanban: ['Board', 'Requests', 'Flow'],
@@ -60,18 +64,6 @@ describe('plan templates', () => {
       okrs: ['Objectives', 'Key Results'],
       'product-launch': ['Timeline', 'Checklist', 'Launch Day'],
       'feedback-board': ['Feedback', 'Delivery'],
-      'budget-planner': ['Budget'],
-      timesheet: ['Timesheet'],
-      'contact-list': ['Contacts'],
-      'task-tracker': ['Tracker'],
-      invoice: ['Invoice'],
-      'expense-report': ['Expense Report'],
-      'loan-calculator': ['Loan Calculator'],
-      'sales-pipeline': ['Sales Pipeline'],
-      inventory: ['Inventory'],
-      'guest-list': ['Guest List'],
-      'grade-book': ['Grade Book'],
-      'habit-tracker': ['Habit Tracker'],
     });
   });
 
@@ -126,7 +118,7 @@ describe('plan templates', () => {
   });
 
   it('name a status the same on every board of a template that shares it', () => {
-    for (const kind of PLAN_TEMPLATE_KINDS) {
+    for (const kind of PLAN_TABS_TEMPLATE_KINDS) {
       const names = new Map<string, string>();
       for (const spec of PLAN_TEMPLATE_TABS[kind]) {
         if (!spec.board) continue;
@@ -141,7 +133,7 @@ describe('plan templates', () => {
   });
 
   it('hand cards from one tab to the next through a shared status', () => {
-    const statuses = (kind: (typeof PLAN_TEMPLATE_KINDS)[number], tab: string) => {
+    const statuses = (kind: PlanTabsTemplateKind, tab: string) => {
       const spec = PLAN_TEMPLATE_TABS[kind].find((t) => t.name === tab)!;
       return boardSetup(spec.board!).columns.map((c) => c.status);
     };
@@ -213,9 +205,9 @@ describe('plan templates', () => {
   });
 
   it('carries every card handed off onto the board it lands on', () => {
-    const takes = (kind: (typeof PLAN_TEMPLATE_KINDS)[number], tab: string) =>
+    const takes = (kind: PlanTabsTemplateKind, tab: string) =>
       boardSetup(PLAN_TEMPLATE_TABS[kind].find((t) => t.name === tab)!.board!).addTypes ?? [];
-    const handOffs: [(typeof PLAN_TEMPLATE_KINDS)[number], string, string][] = [
+    const handOffs: [PlanTabsTemplateKind, string, string][] = [
       ['project-planner', 'Backlog', 'Sprint'],
       ['project-planner', 'Sprint', 'Daily Standup'],
       ['project-planner', 'Daily Standup', 'Sprint'],
@@ -230,7 +222,7 @@ describe('plan templates', () => {
   });
 
   it('gives each template the card types its work is made of', () => {
-    const takes = (kind: (typeof PLAN_TEMPLATE_KINDS)[number]) =>
+    const takes = (kind: PlanTabsTemplateKind) =>
       PLAN_TEMPLATE_TABS[kind].flatMap((t) => (t.board ? [boardSetup(t.board).addTypes] : []));
     expect(takes('hiring-pipeline')).toEqual([['role'], ['candidate'], ['onboarding-task']]);
     expect(takes('okrs')).toEqual([['objective'], ['key-result']]);
@@ -241,8 +233,8 @@ describe('plan templates', () => {
     expect(takes('product-launch')).toEqual([['project'], ['task'], ['launch-check']]);
   });
 
-  // docs/specs/026-plan/plan-tabs.md "Templates": a Board tab per board, a Sheet tab per Sheet, and a Dashboard.
-  it('makes a Board tab of each board alone and a Sheet tab of each Sheet alone', () => {
+  // docs/specs/026-plan/plan-tabs.md "Templates": a Board tab per board, and a Dashboard.
+  it('makes a Board tab of each board alone', () => {
     for (const kind of PLAN_TEMPLATE_KINDS) {
       const defs = planTemplateTabs(kind);
       const ids = defs.map((_, i) => `id${i}`);
@@ -257,11 +249,6 @@ describe('plan templates', () => {
           const el = els[0]!;
           if ('width' in el)
             expect(Math.abs(el.x + el.width / 2 - 100), label).toBeLessThanOrEqual(1);
-        } else if (fields.kind === 'sheet') {
-          expect(
-            els.map((e) => (e.type === 'shape' ? e.shape : e.type)),
-            label,
-          ).toEqual(['plan-sheet']);
         } else if (fields.kind === 'dashboard') {
           for (const el of els)
             expect(el.type === 'shape' && isPlanViewId(el.planView?.view), label).toBe(true);
@@ -273,8 +260,8 @@ describe('plan templates', () => {
     }
   });
 
-  it('gathers every view and note on the Dashboard, which shows each Board and Sheet tab', () => {
-    for (const kind of PLAN_TEMPLATE_KINDS) {
+  it('gathers every view and note on the Dashboard, which shows each Board tab', () => {
+    for (const kind of PLAN_TABS_TEMPLATE_KINDS) {
       const defs = planTemplateTabs(kind);
       const ids = defs.map((_, i) => `id${i}`);
       const dash = defs.findIndex((d) => d.tab?.(ids).kind === 'dashboard');
@@ -292,16 +279,14 @@ describe('plan templates', () => {
       const slots = layout.rows.flatMap((r) => r.slots);
       const els = defs[dash]!.build(0, 0);
       expect(els, kind).toHaveLength(viewCount);
-      // Every element is in a slot, every tab slot a Board or Sheet tab of the template.
+      // Every element is in a slot, every tab slot a Board tab of the template.
       for (const el of els)
         expect(
           slots.some((s) => s.content?.type === 'element' && s.content.elementId === el.id),
           kind,
         ).toBe(true);
       const shown = slots.flatMap((s) => (s.content?.type === 'tab' ? [s.content.tabId] : []));
-      const work = defs.flatMap((d, i) =>
-        ['board', 'sheet'].includes(d.tab?.(ids).kind ?? '') ? [ids[i]!] : [],
-      );
+      const work = defs.flatMap((d, i) => (d.tab?.(ids).kind === 'board' ? [ids[i]!] : []));
       expect(shown, kind).toEqual(work);
       expect(
         slots.filter((s) => s.content?.type === 'note'),
@@ -315,25 +300,22 @@ describe('plan templates', () => {
     expect(planTemplateTabs('blank-plan')[0]!.build(100, -50)).toEqual([]);
   });
 
-  // plan-templates.md "Spreadsheet templates": a Sheet naming its start.
-  it('builds each spreadsheet template’s Sheet, naming its start', () => {
-    const sheetOf = (kind: Parameters<typeof buildPlanTemplate>[0]) => {
-      const els = buildPlanTemplate(kind, 0, 0);
-      const sheets = els.filter((el) => el.type === 'shape' && el.shape === 'plan-sheet');
-      expect(sheets, kind).toHaveLength(1);
-      return sheets[0] as Extract<Element, { type: 'shape' }>;
-    };
-    expect(sheetOf('budget-planner').planSheet?.start).toBe('budget-planner');
-    expect(sheetOf('timesheet').planSheet?.start).toBe('timesheet');
-    expect(sheetOf('contact-list').planSheet?.start).toBe('contact-list');
-    expect(sheetOf('task-tracker').planSheet?.start).toBe('task-tracker');
-    // The tracker's how-to is a note on its Overview.
-    expect(planTemplateTabs('task-tracker').map((t) => t.name)).toEqual([null, 'Overview']);
-    // Every build is a fresh sheet.
-    expect(sheetOf('timesheet').planSheet?.sheetId).not.toBe(
-      sheetOf('timesheet').planSheet?.sheetId,
-    );
-    for (const el of buildPlanTemplate('contact-list', 0, 0)) expect(isValidElement(el)).toBe(true);
+  // docs/specs/029-sheets/templates.md: a spreadsheet template makes a spreadsheet, whoever makes the tab making and
+  // linking it; its tab here is empty, and no template builds a Plan Sheet.
+  it('builds a spreadsheet template one empty tab, and no template a Sheet', () => {
+    for (const kind of SPREADSHEET_TEMPLATE_KINDS) {
+      expect(
+        planTemplateTabs(kind).map((t) => t.name),
+        kind,
+      ).toEqual([null]);
+      expect(buildPlanTemplate(kind, 0, 0), kind).toEqual([]);
+    }
+    for (const kind of PLAN_TEMPLATE_KINDS)
+      for (const def of planTemplateTabs(kind))
+        expect(
+          def.build(0, 0).filter((el) => el.type === 'shape' && el.shape === 'plan-sheet'),
+          kind,
+        ).toEqual([]);
   });
 
   it('names the tabs of a template with several, and leaves a one-tab template’s name to the caller', () => {

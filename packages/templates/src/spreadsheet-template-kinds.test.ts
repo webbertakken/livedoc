@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { PLAN_TEMPLATE_KINDS, isSpreadsheetPlanTemplate } from './plan-template-catalogue';
+import { PLAN_TABS_TEMPLATE_KINDS, PLAN_TEMPLATE_KINDS } from './plan-template-catalogue';
 import {
   SPREADSHEET_TEMPLATE_KINDS,
   isSpreadsheetTemplateKind,
@@ -7,9 +7,11 @@ import {
 
 // docs/specs/029-sheets/templates.md "The templates"
 describe('SPREADSHEET_TEMPLATE_KINDS', () => {
-  it('names every Plan template of Sheets alone, in the catalogue’s order', () => {
+  it('names Plan templates, in the catalogue’s order, none of which sets up tabs', () => {
     expect([...SPREADSHEET_TEMPLATE_KINDS]).toEqual(
-      PLAN_TEMPLATE_KINDS.filter(isSpreadsheetPlanTemplate),
+      PLAN_TEMPLATE_KINDS.filter(
+        (k) => !(PLAN_TABS_TEMPLATE_KINDS as readonly string[]).includes(k),
+      ),
     );
   });
 

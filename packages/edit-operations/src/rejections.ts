@@ -154,6 +154,15 @@ export function planOnlyOutsidePlan(ids: readonly string[]): EditRejection {
   };
 }
 
+// A spreadsheet template replacing a tab not in Plan (docs/specs/029-sheets/templates.md "On a tab").
+export function spreadsheetTemplateOutsidePlan(): EditRejection {
+  return {
+    code: 'invalid_value',
+    details: ['a spreadsheet template goes only on a tab in Plan'],
+    hint: 'add it as a new tab with add_tab',
+  };
+}
+
 export function invalidResult(
   subject: string,
   kind: string | undefined,

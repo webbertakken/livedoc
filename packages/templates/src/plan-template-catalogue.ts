@@ -133,6 +133,11 @@ const SPRINT_TYPES = ['story', 'task', 'bug'];
 // (docs/specs/029-sheets/templates.md) and no tab of their own.
 export type PlanTabsTemplateKind = Exclude<PlanTemplateKind, SpreadsheetTemplateKind>;
 
+/** The Plan templates that set up tabs, in the catalogue's order. */
+export const PLAN_TABS_TEMPLATE_KINDS: readonly PlanTabsTemplateKind[] = PLAN_TEMPLATE_KINDS.filter(
+  (k): k is PlanTabsTemplateKind => !isSpreadsheetTemplateKind(k),
+);
+
 export const PLAN_TEMPLATE_TABS: Readonly<Record<PlanTabsTemplateKind, readonly PlanTabSpec[]>> = {
   // One tab, so it keeps the name the caller gives a new tab, and empty: the tab shows Plan's own Start with a
   // Board picker (docs/specs/026-plan/plan-mode.md "Starting a board").

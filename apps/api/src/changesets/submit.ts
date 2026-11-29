@@ -19,7 +19,6 @@ import { capStoredName } from '../names';
 import { personTagFor } from '../person-tag';
 import { readRoomSelections, type RoomSelection } from '../room-client';
 import type { DocumentDTO, DocumentEnv } from '../types';
-import { makeTemplateSheets } from './template-sheets';
 import { linkTemplateSpreadsheet, replacedSpreadsheetTemplate } from './template-spreadsheet';
 import type { SpreadsheetMaker } from '../linked-spreadsheets/spreadsheet-maker';
 import type { ChangesetBody } from './request';
@@ -127,22 +126,15 @@ export async function submitChangeset(args: SubmitArgs): Promise<SubmitResult> {
       });
     }
     const ruled = withServerRules(compiled.tab, stored, args.author);
-    // A spreadsheet template's spreadsheet (templates.md "Agents elsewhere"), else a template's Sheets a replace
-    // lands (sheet-store.md "Template starts"), made before the tab is written.
+    // A spreadsheet template's spreadsheet (templates.md "Agents elsewhere"), made before the tab is written.
     const spreadsheet = replacedSpreadsheetTemplate(request.body);
-    let next: Tab;
+    let next: Tab = ruled;
     if (spreadsheet !== undefined) {
       const named = stored !== null || (request.body.kind === 'replace' && !!request.body.name);
       const linked = await linkTemplateSpreadsheet(ruled, spreadsheet, args.spreadsheets, named);
       if ('status' in linked) return { status: linked.status, body: linked.body };
       next = linked;
-    } else if (request.body.kind === 'replace') {
-      next = await makeTemplateSheets(env, document.id, ruled, {
-        id: args.author.id ?? '',
-        name: args.author.name,
-        color: args.author.color,
-      });
-    } else next = ruled;
+    }
     const lint = lintResult(next, where, priorOf(request.body, stored));
     const outcome = await writeOrDiscard(args, {
       documentId: document.id,

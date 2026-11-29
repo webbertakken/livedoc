@@ -109,6 +109,22 @@ describe('a spreadsheet template an agent lands', () => {
     ]);
   });
 
+  // "On a tab": the replace is checked as any template's; a tab outside Plan refuses it.
+  it('refuses a tab outside Plan, making nothing', async () => {
+    expect(
+      (await call('POST', '/api/documents/D/tabs/t2/changesets', { replace: { template: 'swot' } }))
+        .status,
+    ).toBe(200);
+    const res = await land('t2', 'budget-planner');
+    expect(res.status).toBeGreaterThanOrEqual(400);
+    expect(await res.json<{ errors?: { details: string[] }[] }>()).toMatchObject({
+      error: 'invalid_value',
+      errors: [{ details: ['a spreadsheet template goes only on a tab in Plan'] }],
+    });
+    expect(spreadsheets()).toEqual([]);
+    expect(tabOf('t2').kind).toBe('diagram');
+  });
+
   it('makes Blank Spreadsheet a blank one', async () => {
     expect((await land('t-new', 'blank-spreadsheet')).status).toBe(200);
     const [made] = spreadsheets();

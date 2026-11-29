@@ -553,7 +553,7 @@ export const TEMPLATES: TemplateDescriptor[] = [
     kind: 'task-tracker',
     title: 'Task Tracker',
     description:
-      'A spreadsheet on the canvas: tasks with owners, status, priority, dates and how much is done, beside a how-to.',
+      'A spreadsheet of tasks with owners, status, priority, dates and how much is done.',
     extra: true,
   },
   {
@@ -1036,7 +1036,7 @@ export const TEMPLATES: TemplateDescriptor[] = [
     kind: 'threat-model',
     title: 'Threat Model',
     description:
-      'Two tabs: a data-flow diagram with its trust boundaries and STRIDE threats marked, then a live Threat Register.',
+      'A data-flow diagram with its trust boundaries and STRIDE threats marked, and a live Threat Register spreadsheet.',
     extra: true,
   },
   {
@@ -1050,7 +1050,7 @@ export const TEMPLATES: TemplateDescriptor[] = [
     kind: 'metric-tree',
     title: 'Metric Tree',
     description:
-      'Two tabs: a north-star metric broken into the inputs teams own, then a Driver Model sheet to try what-ifs on.',
+      'A north-star metric broken into the inputs teams own, and a Driver Model spreadsheet to try what-ifs on.',
     extra: true,
   },
   {
@@ -1078,7 +1078,7 @@ export const TEMPLATES: TemplateDescriptor[] = [
     kind: 'value-stream-map',
     title: 'Value Stream Map',
     description:
-      'Two tabs: idea to production with its waits, process times and kaizen bursts, then the Flow Data sheet.',
+      'Idea to production with its waits, process times and kaizen bursts, and a Flow Data spreadsheet.',
     extra: true,
   },
 
