@@ -277,6 +277,9 @@ Sheets follow the document's access ([Auth and guest access](../014-identity/aut
 
 ## History
 
+**Status: built** (`apps/api/src/sheet-history/`: `history.test.ts`, `trim.test.ts`, `trim-cap.test.ts`,
+`writer-census.test.ts`; `workbook-versions-route.test.ts`, `workbook-version-restore.test.ts`).
+
 <a id="history"></a>A spreadsheet's **history** is what its [version history](review.md#version-history) and a cell's
 [edit history](review.md#a-cells-edit-history) read: a log, in its room, of what each write replaced, and versions
 as marks in that log. It goes with the document: the Trash keeps it, a purge removes it. A copy (Make a copy, a
@@ -290,6 +293,8 @@ visitor's copy) and a branch start with none, as a text document's do; a spreads
   order and title as they were before the first write after the newest version, and the workbook's settings and named
   functions likewise. SQLite triggers on the stored rows write it, so every writer is recorded, whatever its route
   (a person's write, an agent's changeset, a form's response, an import, a shrink, a workbook change) (D544).
+- **A sheet's making** logs none of its cells (a seed, a file's open, a Copy To cost nothing: no version before it
+  has the sheet); a cell made by any later write is that write's, as any other change is (default, D562).
 - **Who and when**: a write's batch first stamps the room's **current write**: its number (`seq`, one more than the
   last), its time and its writer (the key, name and colour `SheetPerson` carries; the key says whose without saying
   who). A write whose writer the room cannot name (the sweep, the migration) is recorded as none: an unrecorded editor,
@@ -362,7 +367,8 @@ otherwise), under `/api/documents/:id/workbook/versions`; a version not the spre
 - `GET` lists the versions, newest first, each with its id, kind, name, time, who took it, what it was restored from
   and its editors (key, name, colour); and the trimmed mark (`{ at, why }`, or none).
 - `GET /:versionId` answers what the browser lays over the workbook it holds to draw the version: the version's shape,
-  and for each of its sheets its rev now, its title, layout and order where they differ now, and each cell that
+  and for each of its sheets its rev now, its title, layout and order where they differ now (an order whole, rows or
+  columns, never its chunks), and each cell that
   differs now, as it was (input, format, note, or empty); a sheet not in the workbook now comes whole. With it, the
   **changes**: each cell the version changed since the one before it, with its writer. A browser whose sheet's rev
   differs from the answer's reads it again first. The changes name at most `SHEET_VERSION_CHANGES_MAX` cells (D559).
@@ -589,6 +595,8 @@ The code cites each by its id.
 - **D559** The changed cells a version's read names, for Show changes: at most 50,000 (`SHEET_VERSION_CHANGES_MAX`),
   ten times a write's 5,000 cells, which reads in about 50 ms at the measured cost (default).
 - **D560** A restore that would leave no sheet shown shows the first sheet put back (default).
+- **D562** A sheet's making logs none of its cells; a cell made by any later write, in the same window too, is
+  that write's, so a new sheet's versions show and its cells' edit histories hold their first values (default).
 - **D5** Largest room op before clients refetch instead: 256 KB (default).
 - **D6** How much the daily expiry deletes per run: 25 sheets read a query, 100,000 cells a batch, 500,000 cells a run
   (default).

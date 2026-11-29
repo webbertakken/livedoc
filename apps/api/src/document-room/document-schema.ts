@@ -9,7 +9,7 @@
 // Made on first write, never on construction (document-db.ts `ensureSchema`): a room a stray id wakes stores
 // nothing. Versioned by `_document_schema`; a change appends a step and never edits one that has shipped.
 
-import { SHEET_HISTORY_STEP } from '../sheet-history/schema';
+import { SHEET_HISTORY_MADE_STEP, SHEET_HISTORY_STEP } from '../sheet-history/schema';
 import { liveTabSchemaStep } from '../live-tabs/live-tab-schema';
 import { LIVE_TAB_REVISION_STEP } from '../live-tabs/live-tab-revision';
 import { SHEET_MIGRATION_BACKUP_STEP } from '../sheets-migration/sheet-migration-backup';
@@ -901,6 +901,8 @@ export const DOCUMENT_SCHEMA_STEPS: readonly string[] = [
   SHEET_MIGRATION_BACKUP_STEP,
   // A spreadsheet's history (docs/specs/029-sheets/sheet-store.md "History").
   SHEET_HISTORY_STEP,
+  // A cell made after the write that made its sheet is logged (sheet-store.md "What it records").
+  SHEET_HISTORY_MADE_STEP,
 ];
 
 export const DOCUMENT_SCHEMA_VERSION = DOCUMENT_SCHEMA_STEPS.length;
