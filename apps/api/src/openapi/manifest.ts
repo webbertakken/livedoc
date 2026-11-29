@@ -1346,6 +1346,81 @@ export const ROUTE_MANIFEST: RouteSpec[] = [
     responseSchema: 'WorkbookSettingsResponse',
     statuses: [200, 400, 401, 403, 404, 410, 413],
   },
+  // A spreadsheet's versions and a cell's edit history (docs/specs/029-sheets/sheet-store.md "The history's api").
+  {
+    method: 'GET',
+    path: '/documents/{id}/workbook/versions',
+    segment: 'documents',
+    tag: 'Spreadsheets',
+    summary:
+      "A spreadsheet's versions, newest first: automatic and named, each with who took it, what it was restored from and its editors; and when and why its history was last trimmed. 404 workbook_not_found when the document is no spreadsheet. Edit access: Editors only, never on a tab-scoped link.",
+    auth: 'guest-or-session',
+    tokenUsable: true,
+    responseSchema: 'SheetVersionListDto',
+    statuses: [200, 401, 403, 404, 410],
+  },
+  {
+    method: 'POST',
+    path: '/documents/{id}/workbook/versions',
+    segment: 'documents',
+    tag: 'Spreadsheets',
+    summary:
+      'Names the current version: the newest version when nothing was written since it, else a version of now. 400 version_name_invalid or version_name_too_long; 409 named_versions_full; 404 workbook_not_found. Edit access: Editors only, never on a tab-scoped link.',
+    auth: 'guest-or-session',
+    tokenUsable: true,
+    requestSchema: 'SheetVersionNameBody',
+    responseSchema: 'SheetVersionWriteDto',
+    statuses: [200, 400, 401, 403, 404, 409, 410],
+  },
+  {
+    method: 'GET',
+    path: '/documents/{id}/workbook/versions/{versionId}',
+    segment: 'documents',
+    tag: 'Spreadsheets',
+    summary:
+      "One version as what differs from the workbook now: its sheets in tab order, each sheet's title, layout, order and cells as they were where they changed since (a sheet deleted since comes as stored; one deleted for good says so), the workbook's settings and named functions likewise, and the cells it changed since the version before it, each with the last to change it. 404 version_not_found or workbook_not_found. Edit access: Editors only, never on a tab-scoped link.",
+    auth: 'guest-or-session',
+    tokenUsable: true,
+    responseSchema: 'SheetVersionReadDto',
+    statuses: [200, 401, 403, 404, 410],
+  },
+  {
+    method: 'PUT',
+    path: '/documents/{id}/workbook/versions/{versionId}',
+    segment: 'documents',
+    tag: 'Spreadsheets',
+    summary:
+      'Names, renames or (an empty name) unnames one version. 400 version_name_invalid or version_name_too_long; 404 version_not_found or workbook_not_found; 409 named_versions_full. Edit access: Editors only, never on a tab-scoped link.',
+    auth: 'guest-or-session',
+    tokenUsable: true,
+    requestSchema: 'SheetVersionNameBody',
+    responseSchema: 'SheetVersionWriteDto',
+    statuses: [200, 400, 401, 403, 404, 409, 410],
+  },
+  {
+    method: 'POST',
+    path: '/documents/{id}/workbook/versions/{versionId}',
+    segment: 'documents',
+    tag: 'Spreadsheets',
+    summary:
+      'Restores one version as one write by the caller: a version of now is taken first (what Undo restores), every cell, layout, order and title changed since is put back, sheets deleted since come back in their places and sheets added since are removed (kept for Undo), the workbook settings and named functions likewise; then a version of the result, restored from it. Answers that version and the one taken before. 404 version_not_found or workbook_not_found; 409 restore_protected while a protection the caller is not admitted by holds, version_gone when every sheet of the version was deleted for good. Edit access: Editors only, never on a tab-scoped link.',
+    auth: 'guest-or-session',
+    tokenUsable: true,
+    responseSchema: 'SheetVersionRestoreDto',
+    statuses: [200, 401, 403, 404, 409, 410],
+  },
+  {
+    method: 'GET',
+    path: '/documents/{id}/sheets/{sheetId}/history',
+    segment: 'documents',
+    tag: 'Spreadsheets',
+    summary:
+      "A spreadsheet cell's edit history, by its row and column ids (`r` and `c`), newest first (at most 100 steps): each what a write left in it, who and when; and whether earlier edits are not kept. 400 write_invalid without both ids; 404 workbook_not_found. Edit access: Editors only, never on a tab-scoped link.",
+    auth: 'guest-or-session',
+    tokenUsable: true,
+    responseSchema: 'SheetCellHistoryDto',
+    statuses: [200, 400, 401, 403, 404, 410],
+  },
   // A spreadsheet's imports from the web (docs/specs/029-sheets/imports.md), and IMPORTRANGE's reads of other
   // spreadsheets (formulas.md "Other workbooks").
   {

@@ -323,6 +323,22 @@ export function sheetTabRenameStatement(
   ).bind(tab.name, tab.at, tab.tabId, landed.documentId, landed.sheetId, landed.nonce);
 }
 
+/** A spreadsheet's sheet tabs named as their sheets now are (a restore puts titles back in SQL): the name only, so
+ *  no image reference to keep. */
+export function sheetTabsNamedStatement(
+  env: DocumentEnv,
+  documentId: string,
+  tabIds: readonly string[],
+  at: number,
+): D1PreparedStatement {
+  return env.DOCUMENT_DB.prepare(
+    `UPDATE tabs SET name = (SELECT s.title FROM sheets s WHERE s.document_id = ? AND s.tab_id = tabs.id),
+            rev = rev + 1, updated_at = ?
+      WHERE id IN (SELECT value FROM json_each(?))
+        AND name IS NOT (SELECT s.title FROM sheets s WHERE s.document_id = ? AND s.tab_id = tabs.id)`,
+  ).bind(documentId, at, JSON.stringify(tabIds), documentId);
+}
+
 // Bulk-seed a fresh document's tabs in one batch (create path). The
 // per-tab upsertTab does three sequential writes each (tab body,
 // link row, and a redundant saved_at bump), so seeding K tabs that
