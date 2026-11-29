@@ -1,9 +1,8 @@
 'use client';
 
 import dynamic from 'next/dynamic';
-import { useState, useCallback, useEffect, useMemo, useRef } from 'react';
+import { useState, useCallback, useEffect, useMemo } from 'react';
 import { useExplorer } from './ExplorerContext';
-import { track } from '@/lib/telemetry';
 import { useDocumentEntryFor, useExplorerDocumentsById } from './useDocumentEntryFor';
 import type { HelpArticleKey } from '@/lib/help-articles';
 import { ListView, PaneHeader, SharedList, SkeletonRows, type PaneDocument } from './views';
@@ -21,8 +20,8 @@ import { DocumentHistoryDialog } from '@/components/panels/DocumentHistoryDialog
 import { isOfflineIdSync } from '@/lib/offline/offline-store';
 import { useTimelineFeed } from './useTimelineFeed';
 import { useExplorerImport } from './useExplorerImport';
-import { usePaneFilePlace, useFileDrop } from './file-drop/FileDropContext';
-import { useExplorerSelection } from './useExplorerSelection';
+import { usePaneFilePlace } from './file-drop/FileDropContext';
+import { usePaneSelection } from './usePaneSelection';
 import { explorerPathFor } from './routes';
 import { rowLocation } from './row-location';
 import { paneHeaderActions } from './pane-header-actions';
@@ -91,6 +90,10 @@ const TimelinePane = dynamic(loadTimelinePane, { ssr: false });
 const HomePane = dynamic(loadHomePane, { ssr: false });
 const TagsPane = dynamic(loadTagsPane, { ssr: false });
 const InboxPane = dynamic(loadInboxPane, { ssr: false });
+// The selection bar shows only once two documents are selected (explorer-selection.md), so it loads then.
+const SelectionBar = dynamic(() => import('./SelectionBar').then((m) => m.SelectionBar), {
+  ssr: false,
+});
 
 // The right pane for whichever /explorer/<section> route is active:
 // PaneHeader (title, breadcrumb, contextual CTAs) + the section's
@@ -131,8 +134,10 @@ export function ExplorerPane() {
     setRenamingDocumentId,
     renameDocument,
     deleteDocument,
+    deleteDocuments,
     duplicateDocument,
     openMovePickerForDocument,
+    openMovePickerForDocuments,
     folderActions,
     shared,
     dismissShared,
@@ -235,21 +240,12 @@ export function ExplorerPane() {
     : null;
   usePaneFilePlace(dropLabel, folderId ?? undefined);
 
-  // The selection of the place in view (docs/specs/013-workspace/explorer-selection.md); a drop's arrivals become it
-  // when they landed here.
+  // The selection of the place in view (docs/specs/013-workspace/explorer-selection.md).
   const placeKey = folderId ? `folder:${folderId}` : selected.kind;
-  const selection = useExplorerSelection(placeKey);
-  const arrivals = useFileDrop()?.arrivals ?? null;
-  const selectArrivals = selection.select;
-  // Each batch once, by its sequence number, and only where it landed.
-  const seenArrivals = useRef(0);
-  useEffect(() => {
-    if (!arrivals || arrivals.seq === seenArrivals.current) return;
-    seenArrivals.current = arrivals.seq;
-    if (arrivals.placeKey !== placeKey) return;
-    selectArrivals(arrivals.ids);
-    if (arrivals.ids.length > 1) track('Explorer', 'Selected', 'Selection.Drop');
-  }, [arrivals, placeKey, selectArrivals]);
+  const { selection, selectionFor, clearSelection, sharedInSelection } = usePaneSelection(
+    placeKey,
+    paneContent.documents,
+  );
 
   // List, Card and Details take the SAME props (docs/specs/006-document/document-snapshots.md,
   // docs/specs/013-workspace/explorer-details-view.md), so build them once and pick the component by the toggle. The
@@ -258,6 +254,7 @@ export function ExplorerPane() {
   const documentViewProps = {
     ownerId,
     isSelected: selection.isSelected,
+    selectionFor,
     // The list's place for Back is kept per view (explorer-structure.md "Back").
     listKey: `${selected.kind}:${'id' in selected ? (selected.id ?? '') : ''}`,
     onOpenFolder: (id: string) => go({ kind: 'folder', id }),
@@ -330,7 +327,19 @@ export function ExplorerPane() {
       {/* A view the app gathers explains itself under the breadcrumb. */}
       <ViewInfo selected={selected} />
       {/* The lens's chips and live region (explorer-filters.md "The chip row"). */}
-      {lens.view !== null ? (
+      {selection.size > 1 ? (
+        <SelectionBar
+          count={selection.size}
+          sharedInSelection={sharedInSelection}
+          onMove={(anchor) => openMovePickerForDocuments(selection.ids, anchor)}
+          onTrash={() => {
+            const ids = selection.ids;
+            selection.clear();
+            void deleteDocuments(ids);
+          }}
+          onClear={clearSelection}
+        />
+      ) : lens.view !== null ? (
         <PaneLensBar
           showIssues={!(lensResult.active && lensResult.shown === 0 && !lensResult.empty)}
         />

@@ -369,6 +369,7 @@ export function useExplorerState() {
   const {
     renameDocument: listRenameDocument,
     deleteDocument: listDeleteDocument,
+    deleteDocuments: listDeleteDocuments,
     deleteFolder: deleteFolderWithCascade,
     moveDocumentToFolder,
     duplicateDocument: listDuplicateDocument,
@@ -418,6 +419,13 @@ export function useExplorerState() {
     refreshIfTeamDocument(id);
   };
 
+  // A selection sent to the Trash at once (explorer-selection.md "Acting on the selection"); a team document among
+  // them is refreshed, as for one.
+  const deleteDocuments = async (ids: readonly string[]) => {
+    await listDeleteDocuments(ids);
+    ids.forEach(refreshIfTeamDocument);
+  };
+
   const duplicateDocument = async (id: string) => {
     await listDuplicateDocument(id);
     refreshIfTeamDocument(id);
@@ -435,7 +443,9 @@ export function useExplorerState() {
     moveTeamDocumentToFolder,
     moveTeamDocumentOut,
     moveDocumentTo,
+    moveDocumentsTo,
     openMovePickerForDocument,
+    openMovePickerForDocuments,
     openMovePickerForFolder,
     movePersonalFolders,
     moveTeamDests,
@@ -618,15 +628,18 @@ export function useExplorerState() {
     setRenamingDocumentId,
     renameDocument,
     deleteDocument,
+    deleteDocuments,
     duplicateDocument,
     moveDocumentToFolder,
     moveDocumentToTeam,
     moveTeamDocumentToFolder,
     moveTeamDocumentOut,
     moveDocumentTo,
+    moveDocumentsTo,
     moveFolderToParent,
     createMoveFolder,
     openMovePickerForDocument,
+    openMovePickerForDocuments,
     moveTarget,
     setMoveTarget,
     moveAnchorRef,

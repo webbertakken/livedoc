@@ -111,7 +111,7 @@ export function NewDocumentButton({
             openMenu();
           }
         }}
-        className="gap-2 rounded-r-none pr-3"
+        className="gap-2 rounded-r-none border-r border-white/25 pr-3"
       >
         <PlusIcon />
         {/* On a phone the name hides behind the blank's glyph; aria-label carries it. */}
@@ -127,7 +127,7 @@ export function NewDocumentButton({
         aria-haspopup="menu"
         aria-expanded={open}
         onClick={openMenu}
-        className="rounded-l-none border-l border-white/25 px-2!"
+        className="min-w-6 shrink-0 rounded-l-none px-2!"
       >
         <CaretDownIcon />
       </Button>

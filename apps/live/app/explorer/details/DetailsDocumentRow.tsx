@@ -19,6 +19,7 @@ import {
   hrefForDocument,
   SELECTED_ROW,
 } from '../document-row-shared';
+import { entrySelectionHandlers, SelectionCheckbox } from '../entry-selection';
 import { FavouriteMarker, FolderChip } from '../document-badges';
 import type { PaneDocument } from '../views';
 import {
@@ -48,6 +49,7 @@ export function DetailsDocumentRow(props: DocumentEntryProps) {
     favourite,
     folderChip,
     selected = false,
+    selection,
   } = props;
   const menu = useRowMenu({ disabled: renaming });
   const rowRef = useRef<HTMLTableRowElement>(null);
@@ -80,12 +82,14 @@ export function DetailsDocumentRow(props: DocumentEntryProps) {
       ref={attachRow}
       className={`group h-row transition hover:bg-slate-50 pointer-coarse:h-11 dark:hover:bg-slate-700/60${selected ? ` ${SELECTED_ROW}` : ''}`}
       {...documentEntryAttributes(doc.id, selected)}
+      {...entrySelectionHandlers(selection)}
       onContextMenu={menu.onContextMenu}
       {...(renaming ? {} : preview.rowProps)}
-      {...documentDragProps(doc, renaming)}
+      {...documentDragProps(doc, renaming, selection?.together)}
     >
       <td className={`${CELL_CLASS} max-w-0`}>
         <span className="flex min-w-0 items-center gap-2">
+          <SelectionCheckbox name={doc.name} selection={selection} />
           {favourite ? <FavouriteMarker /> : null}
           {renaming ? (
             <InlineRenameInput

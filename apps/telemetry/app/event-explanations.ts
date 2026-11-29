@@ -1010,6 +1010,10 @@ export const EXACT: Readonly<Record<string, string>> = {
     'Someone dropped files from their computer on a folder in the Explorer, landing in that folder.',
   'Explorer|Selected|Selection.Drop':
     'A drop of files on the Explorer made two or more documents, which became its selection together.',
+  'Explorer|Selected|Selection.Pointer':
+    'Someone selected two or more documents in the Explorer with the pointer: check boxes, Ctrl-click or Shift-click.',
+  'Explorer|Selected|Selection.Keyboard':
+    'Someone selected two or more documents in the Explorer from the keyboard: Space, Shift+arrows or Ctrl+A.',
   'Pdf|Imported|NewDocument':
     'Someone chose Open a PDF file in New Document, which opened the chosen PDF as a new PDF document.',
   'Pdf|Imported|Tab':

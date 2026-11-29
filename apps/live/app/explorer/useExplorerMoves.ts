@@ -16,6 +16,7 @@ import { OFFLINE_OWNER_ID } from '@/lib/offline/offline-store';
 import { track } from '@/lib/telemetry';
 import { documentMovedBackMessage, type MoveDestination } from '@/lib/document-toast-copy';
 import { offerMoveUndo } from '@/lib/document-move-undo';
+import type { MoveBatch } from '@/lib/document-move-batch';
 import type { useToast } from '@/hooks/ui/useToast';
 import type { TeamDocumentRow, TeamFolderRow } from '@/hooks/persistence/useTeamLibrariesSweep';
 
@@ -51,7 +52,7 @@ export function useExplorerMoves({
   refreshFolders: () => Promise<void>;
   refreshTeamLibraries: () => void;
   refreshPersonal: (ownerId: string) => Promise<void>;
-  moveDocumentToFolder: (id: string, folderId: string | null) => void;
+  moveDocumentToFolder: (id: string, folderId: string | null, batch?: MoveBatch) => void;
   toast: Pick<ReturnType<typeof useToast>, 'error' | 'success' | 'action' | 'dismissAction'>;
 }) {
   // Move picker target. The picker uses moveAnchorRef for placement.
@@ -63,7 +64,11 @@ export function useExplorerMoves({
   // shows the full destination tree and `moveDocumentTo` routes the
   // pick from the subject's current placement.
   const [moveTarget, setMoveTarget] = useState<
-    { kind: 'document'; id: string } | { kind: 'folder'; id: string } | null
+    | { kind: 'document'; id: string }
+    | { kind: 'folder'; id: string }
+    // A selection (docs/specs/013-workspace/explorer-selection.md "Acting on the selection"): one pick for them all.
+    | { kind: 'documents'; ids: readonly string[] }
+    | null
   >(null);
   const moveAnchorRef = useRef<HTMLElement | null>(null);
 
@@ -95,7 +100,12 @@ export function useExplorerMoves({
   // library (docs/specs/013-workspace/team-shared-documents.md) — straight into a team folder when the move
   // picker chose one, else the team's root. Leaves the personal
   // lists either way, so the local row is dropped optimistically.
-  const moveDocumentToTeam = (id: string, teamId: string, folderId: string | null = null) => {
+  const moveDocumentToTeam = (
+    id: string,
+    teamId: string,
+    folderId: string | null = null,
+    batch?: MoveBatch,
+  ) => {
     if (!ownerId) return;
     const row = liveDocs.find((d) => d.id === id) ?? null;
     // Re-sweep on success so the document appears under the team in
@@ -108,10 +118,12 @@ export function useExplorerMoves({
       .then(() => {
         refreshTeamLibraries();
         track('Team', 'Added', 'Document');
+        batch?.landed(id, teamDestination(teamId, folderId));
       })
       .catch((err: unknown) => {
         logMoveFailure('document-to-team', ` document=${id}`, err);
         if (row) setDocuments((prev) => (prev.some((d) => d.id === id) ? prev : [row, ...prev]));
+        if (batch) return batch.refused(id);
         toast.error(
           `Couldn’t move ${toastName(row?.name) ?? 'the document'} to the team. Try again.`,
         );
@@ -129,6 +141,7 @@ export function useExplorerMoves({
     teamId: string,
     folderId: string | null,
     undo = false,
+    batch?: MoveBatch,
   ) => {
     if (!ownerId) return;
     const row = teamDocuments.find((d) => d.id === id);
@@ -142,6 +155,11 @@ export function useExplorerMoves({
     void apiSetDocumentFolder(ownerId, id, folderId, teamId)
       .then(() => {
         refreshTeamLibraries();
+        if (batch) {
+          track('Team', 'Moved', undo ? 'Undo' : 'Document');
+          batch.landed(id, dest, (back) => moveTeamDocumentToFolder(id, teamId, from, true, back));
+          return;
+        }
         if (undo) {
           toast.success(documentMovedBackMessage(row?.name, dest));
           track('Team', 'Moved', 'Undo');
@@ -157,6 +175,7 @@ export function useExplorerMoves({
       })
       .catch((err: unknown) => {
         logMoveFailure('team-document', ` document=${id}`, err);
+        if (batch) return batch.refused(id);
         toast.error(DOCUMENT_FAILURE.move(teamDocuments.find((d) => d.id === id)?.name));
       });
   };
@@ -166,16 +185,26 @@ export function useExplorerMoves({
   // ownership to the mover, docs/specs/013-workspace/team-shared-documents.md) or on to another team
   // (toTeamId set). Refreshes both the team sweep (the row leaves /
   // moves) and the personal list (it lands there when going personal).
-  const moveTeamDocumentOut = (id: string, toTeamId: string | null, folderId: string | null) => {
+  const moveTeamDocumentOut = (
+    id: string,
+    toTeamId: string | null,
+    folderId: string | null,
+    batch?: MoveBatch,
+  ) => {
     if (!ownerId) return;
     void apiSetDocumentFolder(ownerId, id, folderId, toTeamId)
       .then(() => {
         refreshTeamLibraries();
         void refreshPersonal(ownerId);
         track('Team', toTeamId === null ? 'Removed' : 'Moved', 'Document');
+        batch?.landed(
+          id,
+          toTeamId === null ? personalDestination(folderId) : teamDestination(toTeamId, folderId),
+        );
       })
       .catch((err: unknown) => {
         logMoveFailure('team-document-out', ` document=${id}`, err);
+        if (batch) return batch.refused(id);
         const name = toastName(teamDocuments.find((d) => d.id === id)?.name);
         toast.error(`Couldn’t move ${name ?? 'the document'} out of the team. Try again.`);
       });
@@ -184,23 +213,54 @@ export function useExplorerMoves({
   // One entry point for the unified move picker (docs/specs/013-workspace/team-shared-documents.md): route a
   // pick to the right handler from the subject's CURRENT placement
   // (personal vs which team) and its destination.
-  const moveDocumentTo = (id: string, dest: { teamId: string | null; folderId: string | null }) => {
+  // A `batch` (a selection's move) hears how it went instead of a toast per document.
+  const moveDocumentTo = (
+    id: string,
+    dest: { teamId: string | null; folderId: string | null },
+    batch?: MoveBatch,
+  ) => {
     const fromTeamId = teamDocuments.find((d) => d.id === id)?.team.id ?? null;
     if (fromTeamId === null) {
       // Currently personal: file into a folder, or hand off to a team.
-      if (dest.teamId === null) moveDocumentToFolder(id, dest.folderId);
-      else moveDocumentToTeam(id, dest.teamId, dest.folderId);
+      if (dest.teamId === null) moveDocumentToFolder(id, dest.folderId, batch);
+      else moveDocumentToTeam(id, dest.teamId, dest.folderId, batch);
       return;
     }
     // Currently in a team: re-folder within it, or move it out
     // (to personal, or on to another team).
-    if (dest.teamId === fromTeamId) moveTeamDocumentToFolder(id, fromTeamId, dest.folderId);
-    else moveTeamDocumentOut(id, dest.teamId, dest.folderId);
+    if (dest.teamId === fromTeamId)
+      moveTeamDocumentToFolder(id, fromTeamId, dest.folderId, false, batch);
+    else moveTeamDocumentOut(id, dest.teamId, dest.folderId, batch);
   };
+
+  // A selection moves as one (docs/specs/013-workspace/explorer-selection.md "Acting on the selection"): each
+  // document by its own route, said once for them all, "3 documents moved to <place>", with one Undo. Its code loads
+  // with the first batch, off the Explorer's first load.
+  const moveDocumentsTo = async (
+    ids: readonly string[],
+    dest: { teamId: string | null; folderId: string | null },
+  ) => {
+    const { startMoveBatch } = await import('@/lib/document-move-batch');
+    const batch = startMoveBatch(toast, ids);
+    ids.forEach((id) => moveDocumentTo(id, dest, batch));
+  };
+
+  // Where a move landed, named as its toast says it.
+  const personalDestination = (folderId: string | null): MoveDestination =>
+    folderId ? { folder: folders.find((f) => f.id === folderId)?.name ?? '' } : 'my-documents';
+  const teamDestination = (teamId: string, folderId: string | null): MoveDestination =>
+    folderId
+      ? { folder: teamFolders.find((f) => f.id === folderId)?.name ?? '' }
+      : { team: teams.find((t) => t.id === teamId)?.name ?? '' };
 
   const openMovePickerForDocument = (id: string, anchor: HTMLElement | null) => {
     moveAnchorRef.current = anchor;
     setMoveTarget({ kind: 'document', id });
+  };
+
+  const openMovePickerForDocuments = (ids: readonly string[], anchor: HTMLElement | null) => {
+    moveAnchorRef.current = anchor;
+    setMoveTarget({ kind: 'documents', ids });
   };
 
   const openMovePickerForFolder = (id: string, anchor: HTMLElement | null) => {
@@ -226,8 +286,12 @@ export function useExplorerMoves({
   // server-side, so a team move could never land.
   const moveTeamDests = useMemo(() => {
     if (
-      moveTarget?.kind === 'document' &&
-      liveDocs.find((d) => d.id === moveTarget.id)?.ownerId === OFFLINE_OWNER_ID
+      (moveTarget?.kind === 'document' &&
+        liveDocs.find((d) => d.id === moveTarget.id)?.ownerId === OFFLINE_OWNER_ID) ||
+      (moveTarget?.kind === 'documents' &&
+        moveTarget.ids.some(
+          (id) => liveDocs.find((d) => d.id === id)?.ownerId === OFFLINE_OWNER_ID,
+        ))
     ) {
       return [];
     }
@@ -275,7 +339,9 @@ export function useExplorerMoves({
     moveTeamDocumentToFolder,
     moveTeamDocumentOut,
     moveDocumentTo,
+    moveDocumentsTo,
     openMovePickerForDocument,
+    openMovePickerForDocuments,
     openMovePickerForFolder,
     movePersonalFolders,
     moveTeamDests,

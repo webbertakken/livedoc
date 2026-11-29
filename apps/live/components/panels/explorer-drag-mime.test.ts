@@ -1,7 +1,11 @@
 import { describe, expect, it, vi } from 'vitest';
 import {
   DOCUMENT_DRAG_MIME,
+  DOCUMENT_LOCAL_ONLY_DRAG_MIME,
+  DOCUMENTS_DRAG_MIME,
   FOLDER_DRAG_MIME,
+  draggedDocumentIds,
+  startDocumentDrag,
   explorerDragKind,
   folderDragProps,
 } from './explorer-drag-mime';
@@ -31,5 +35,56 @@ describe('explorerDragKind', () => {
     expect(explorerDragKind([DOCUMENT_DRAG_MIME])).toBe('document');
     expect(explorerDragKind([FOLDER_DRAG_MIME])).toBe('folder');
     expect(explorerDragKind(['text/plain', 'Files'])).toBeNull();
+  });
+});
+
+// docs/specs/013-workspace/explorer-selection.md "Acting on the selection": dragging a selected document drags them all.
+describe('startDocumentDrag', () => {
+  const recorder = () => {
+    const data = new Map<string, string>();
+    const dataTransfer = {
+      setData: (t: string, v: string) => data.set(t, v),
+      effectAllowed: 'none',
+    } as unknown as DataTransfer;
+    return { data, dataTransfer };
+  };
+
+  it('carries one document under its type, and whether it lives only in this browser', () => {
+    const { data, dataTransfer } = recorder();
+    startDocumentDrag(dataTransfer, { id: 'd1', localOnly: true });
+    expect([...data.keys()]).toEqual([DOCUMENT_DRAG_MIME, DOCUMENT_LOCAL_ONLY_DRAG_MIME]);
+    expect(data.get(DOCUMENT_DRAG_MIME)).toBe('d1');
+    expect(dataTransfer.effectAllowed).toBe('move');
+  });
+
+  it('carries a selection together, the dragged one first, local-only if any is', () => {
+    const { data, dataTransfer } = recorder();
+    startDocumentDrag(dataTransfer, { id: 'b', localOnly: false }, [
+      { id: 'a', localOnly: false },
+      { id: 'b', localOnly: false },
+      { id: 'c', localOnly: true },
+    ]);
+    expect(data.get(DOCUMENT_DRAG_MIME)).toBe('b');
+    expect(data.get(DOCUMENTS_DRAG_MIME)).toBe('b\na\nc');
+    expect(data.has(DOCUMENT_LOCAL_ONLY_DRAG_MIME)).toBe(true);
+  });
+
+  it('carries one alone when the selection holds only it', () => {
+    const { data, dataTransfer } = recorder();
+    startDocumentDrag(dataTransfer, { id: 'a', localOnly: false }, [{ id: 'a', localOnly: false }]);
+    expect(data.has(DOCUMENTS_DRAG_MIME)).toBe(false);
+  });
+});
+
+describe('draggedDocumentIds', () => {
+  const reading = (data: Record<string, string>) =>
+    ({ getData: (t: string) => data[t] ?? '' }) as unknown as DataTransfer;
+
+  it('reads a selection, one document, or none', () => {
+    expect(
+      draggedDocumentIds(reading({ [DOCUMENTS_DRAG_MIME]: 'b\na', [DOCUMENT_DRAG_MIME]: 'b' })),
+    ).toEqual(['b', 'a']);
+    expect(draggedDocumentIds(reading({ [DOCUMENT_DRAG_MIME]: 'd1' }))).toEqual(['d1']);
+    expect(draggedDocumentIds(reading({}))).toEqual([]);
   });
 });

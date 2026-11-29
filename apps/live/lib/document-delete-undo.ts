@@ -4,6 +4,7 @@ import { apiRestoreDocument } from '@/lib/api/trash';
 import { track } from '@/lib/telemetry';
 import { toastName } from '@/lib/toast-name';
 import {
+  documentCount,
   documentDeletedMessage,
   documentRestoreFailedMessage,
   documentRestoredMessage,
@@ -45,6 +46,49 @@ export function offerDeleteUndo(
               toast.success(documentRestoredMessage(at.name));
             },
             () => toast.error(documentRestoreFailedMessage(at.name)),
+          );
+        },
+      },
+    ],
+  });
+}
+
+/**
+ * Say a selection went to the Trash, with one Undo that restores every document in it (explorer-selection.md
+ * "Acting on the selection"). `onRestored` gets the ids that came back, so the list can put their rows back.
+ */
+export function offerDeletesUndo(
+  toast: ReturnType<typeof useToast>,
+  at: {
+    ownerId: string;
+    items: readonly { id: string; trash: DeletedTrash }[];
+    onRestored?: (ids: string[]) => void;
+  },
+): void {
+  const key = `documents-deleted:${at.items.map((i) => i.id).join(',')}`;
+  toast.action({
+    key,
+    message: `${documentCount(at.items.length)} moved to Trash`,
+    actions: [
+      {
+        label: 'Undo',
+        ariaLabel: `Undo: restore ${documentCount(at.items.length)}`,
+        onSelect: () => {
+          toast.dismissAction(key);
+          void Promise.allSettled(at.items.map((i) => apiRestoreDocument(at.ownerId, i.id))).then(
+            (results) => {
+              const back = at.items.filter((_, n) => results[n]!.status === 'fulfilled');
+              back.forEach((i) => track('Trash', 'Restored', i.trash));
+              if (back.length > 0) {
+                at.onRestored?.(back.map((i) => i.id));
+                toast.success(`${documentCount(back.length)} restored`);
+              }
+              const stayed = at.items.length - back.length;
+              if (stayed > 0)
+                toast.error(
+                  `${documentCount(stayed)} couldn't be restored. ${stayed === 1 ? 'It is' : 'They are'} in the Trash.`,
+                );
+            },
           );
         },
       },

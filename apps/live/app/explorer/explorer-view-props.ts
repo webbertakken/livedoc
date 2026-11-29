@@ -1,3 +1,4 @@
+import type { EntrySelection } from './entry-selection';
 import type { Folder } from '@/lib/api-client';
 import type { FolderPreviewContents } from '@/app/explorer/folder-preview-tiles';
 import type { PaneDocument } from '@/app/explorer/views';
@@ -72,6 +73,8 @@ export type ExplorerViewProps = {
   folderContents?: (id: string) => FolderPreviewContents;
   /** Whether a document is in the selection (docs/specs/013-workspace/explorer-selection.md); none: no selection. */
   isSelected?: (id: string) => boolean;
+  /** What each document can do to the selection; none: the view takes no selection. */
+  selectionFor?: (id: string) => EntrySelection;
 };
 
 // CardView's two extras. Both are genuinely card-shaped, so they stay off the
@@ -131,6 +134,8 @@ export type DocumentEntryProps = {
   showVisibility?: boolean;
   /** In the Explorer's selection (docs/specs/013-workspace/explorer-selection.md). */
   selected?: boolean;
+  /** Its check box and gestures; none where the view takes no selection. */
+  selection?: EntrySelection;
 };
 
 /**
@@ -157,6 +162,7 @@ export function documentEntryPropsFor(
     folderChip: view.folderChipFor?.(d) ?? null,
     favourite: view.favouriteIds?.has(d.id) === true,
     selected: view.isSelected?.(d.id) === true,
+    ...(view.selectionFor ? { selection: view.selectionFor(d.id) } : {}),
     onToggleFavourite: view.onToggleFavourite ? () => view.onToggleFavourite!(d.id) : undefined,
     recentExcluded: view.recentExcludedIds?.includes(d.id) === true,
     onShowHistory: view.onShowHistory ? () => view.onShowHistory!(d.id) : undefined,

@@ -98,7 +98,11 @@ export function HelpArticleLink({
     );
   }
 
+  // A labelled link's name starts with the words it shows (WCAG 2.5.3 Label in Name), then says what it opens.
+  const named = (shown: string) => `${shown}: ${title}`;
+
   if (variant === 'button') {
+    const shown = label === 'Learn more' ? 'Help' : label;
     // A real button (help glyph + "Help" label) that matches a neighbouring
     // primary button's shape (e.g. the explorer "+ Create") but stays neutral
     // slate/white rather than brand, so it reads as a secondary action.
@@ -106,7 +110,7 @@ export function HelpArticleLink({
       <HoverCard title={title} description={description}>
         <a
           {...common}
-          aria-label={title}
+          aria-label={named(shown)}
           className={`optical-edges inline-flex min-h-row items-center gap-2 rounded-control border border-slate-200 bg-white px-3 text-body text-slate-600 shadow-sm transition hover:bg-slate-50 hover:text-slate-900 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700 dark:hover:text-white${
             className ? ` ${className}` : ''
           }`}
@@ -116,7 +120,7 @@ export function HelpArticleLink({
               label rules (docs/specs/004-interface-design/optical-alignment.md); without them the
               content sat over half a pixel right of centre. */}
           {icon ?? <HelpMarkIcon />}
-          <span className="text-optical-line">{label === 'Learn more' ? 'Help' : label}</span>
+          <span className="text-optical-line">{shown}</span>
         </a>
       </HoverCard>
     );
@@ -140,7 +144,7 @@ export function HelpArticleLink({
       <HoverCard title={title} description={description}>
         <a
           {...common}
-          aria-label={title}
+          aria-label={named('Help')}
           className={`relative touch-target inline-flex h-field shrink-0 items-center gap-1 rounded-control px-2 text-body text-slate-500 transition hover:bg-slate-100 hover:text-slate-800 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-100${
             className ? ` ${className}` : ''
           }`}

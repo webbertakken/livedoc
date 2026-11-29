@@ -81,7 +81,9 @@ export function ExplorerRail({
     </button>
   ) : null;
   const navRef = useRef<HTMLElement>(null);
-  const drop = useDocumentDropTarget(onDropToMyDocuments);
+  const drop = useDocumentDropTarget(
+    onDropToMyDocuments ? (ids) => ids.forEach((id) => onDropToMyDocuments(id)) : undefined,
+  );
   const onKeyDown = (e: KeyboardEvent) => {
     const keys = phone ? ['ArrowLeft', 'ArrowRight'] : ['ArrowUp', 'ArrowDown'];
     if (!keys.includes(e.key)) return;

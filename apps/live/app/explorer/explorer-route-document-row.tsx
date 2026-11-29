@@ -16,6 +16,7 @@ import {
   documentEntryAttributes,
   SELECTED_ROW,
 } from './document-row-shared';
+import { entrySelectionHandlers, SelectionCheckbox } from './entry-selection';
 import {
   FavouriteMarker,
   FolderChip,
@@ -49,6 +50,7 @@ export function DocumentRow(props: DocumentEntryProps) {
     folderChip,
     showVisibility = true,
     selected = false,
+    selection,
   } = props;
   const menu = useRowMenu({ disabled: renaming });
   const iconOnlyBadges = useIconOnlyBadges();
@@ -81,12 +83,14 @@ export function DocumentRow(props: DocumentEntryProps) {
         (selected ? ` ${SELECTED_ROW}` : '')
       }
       {...documentEntryAttributes(liveDoc.id, selected)}
+      {...entrySelectionHandlers(selection)}
       // Right-click anywhere on the row opens the same actions menu as the
       // ellipsis button (anchored to it).
       onContextMenu={menu.onContextMenu}
-      {...documentDragProps(liveDoc, renaming)}
+      {...documentDragProps(liveDoc, renaming, selection?.together)}
     >
       <span className="flex min-w-0 items-center gap-2">
+        <SelectionCheckbox name={liveDoc.name} selection={selection} />
         <DocumentThumbnail
           ownerId={ownerId}
           documentId={liveDoc.id}

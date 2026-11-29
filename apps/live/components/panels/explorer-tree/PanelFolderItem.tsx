@@ -55,9 +55,12 @@ export function PanelFolderItem({
   const markerWords = useDefaultFolderDescription(folder.id);
   const personal = !team;
   const fileHere = personal ? tree.onMoveDocumentToFolder : undefined;
-  const drop = useDocumentDropTarget(fileHere ? (id) => fileHere(id, folder.id) : undefined, {
-    onLongHover: () => tree.onOpenFolder?.(folder.id),
-  });
+  const drop = useDocumentDropTarget(
+    fileHere ? (ids) => ids.forEach((id) => fileHere(id, folder.id)) : undefined,
+    {
+      onLongHover: () => tree.onOpenFolder?.(folder.id),
+    },
+  );
 
   // A folder just created enters renaming in the render that finds it pending, and the tree is
   // told (an effect) so it clears the request.
