@@ -24,7 +24,8 @@ A tab's search text is, in reading order:
 - every element's texts that the agents' `find` view searches: label, note, table cells, entity fields, checklist
   items, chart nodes, code and comments ([Document views](../024-agents/document-views.md));
 - its articles' text, its pages' titles and its form's title, questions and choices;
-- on a Sheet tab, the inputs of its sheets' cells;
+- on a Sheet tab, the inputs of its sheets' cells; on a spreadsheet's sheet tab, the inputs of its sheet's cells
+  ([Spreadsheets](../029-sheets/spreadsheet.md#in-the-explorer));
 - on a text document tab, its writing (never its comments, which a Viewer must not find it by), then each of its drawing tabs' search texts but the name
   ([Drawings](../034-text-documents/objects.md#the-document-around-it)). A drawing tab has no search text of its own.
 
