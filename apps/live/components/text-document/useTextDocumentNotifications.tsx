@@ -10,10 +10,15 @@ import {
   apiWriteNoticeSetting,
   type NoticeSettingPlace,
 } from '@/lib/api/notification-settings';
+import { lazyPart } from '@/lib/lazy-part';
 import { debugLog } from '@/lib/debug-log';
 import type { OfficeActions } from '@/lib/office/office-catalogue';
 import { track } from '@/lib/telemetry';
-import { TextDocumentNotificationsDialog } from './TextDocumentNotificationsDialog';
+
+// Drawn only when asked for: loaded on first use (performance.md "Loaded on first use").
+const TextDocumentNotificationsDialog = lazyPart('TextDocumentNotificationsDialog', () =>
+  import('./TextDocumentNotificationsDialog').then((m) => m.TextDocumentNotificationsDialog),
+);
 
 export const NOTIFICATION_SETTINGS_ITEM = 'notification-settings';
 

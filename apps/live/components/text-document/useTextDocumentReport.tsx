@@ -13,7 +13,7 @@ import {
 } from 'react';
 import type * as Y from 'yjs';
 import { TextDocumentState } from '@livedoc/text-documents';
-import { OfficeReportDialog } from '@/components/office/OfficeReportDialog';
+import { lazyPart } from '@/lib/lazy-part';
 import { debugLog } from '@/lib/debug-log';
 import {
   dismissImportReport,
@@ -27,6 +27,11 @@ import {
   securityLimitationsView,
   type TextDocumentReportView,
 } from '@/lib/text-document/text-document-report';
+
+// Drawn only when asked for: loaded on first use (performance.md "Loaded on first use").
+const OfficeReportDialog = lazyPart('OfficeReportDialog', () =>
+  import('@/components/office/OfficeReportDialog').then((m) => m.OfficeReportDialog),
+);
 
 export const SECURITY_LIMITATIONS_ITEM = 'security-limitations';
 

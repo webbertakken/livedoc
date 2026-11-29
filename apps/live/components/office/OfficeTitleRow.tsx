@@ -7,6 +7,7 @@
 import { useCallback, useMemo, useState, type RefObject } from 'react';
 import type { AccessLevel } from '@livedoc/api-schema';
 import { Tooltip, useMediaQuery } from '@livedoc/ui';
+import { lazyPart } from '@/lib/lazy-part';
 import { BrandBack } from '@/components/chrome/lines/BrandBack';
 import { PHONE_MEDIA_QUERY } from '@/lib/responsive';
 import { OfficePhoneMore } from './OfficePhoneMore';
@@ -41,10 +42,14 @@ import type { OfficeSaveStatusSource } from './office-save-status';
 import { OfficeSaveStatusShown } from './OfficeSaveStatus';
 import { OfficeIconButton, OfficeTitleActions } from './OfficeTitleActions';
 import { OfficeContextMenu, type OfficeContextMenuSource } from './OfficeContextMenu';
-import { OfficeShortcutsDialog } from './OfficeShortcutsDialog';
 import { useOfficeContextMenu, type OfficeTelemetryKind } from './useOfficeContextMenu';
 import { OfficeToolFinder } from './OfficeToolFinder';
 import { useOfficeShortcuts, type ShortcutRun } from './useOfficeShortcuts';
+
+// Drawn only when asked for: loaded on first use (performance.md "Loaded on first use").
+const OfficeShortcutsDialog = lazyPart('OfficeShortcutsDialog', () =>
+  import('./OfficeShortcutsDialog').then((m) => m.OfficeShortcutsDialog),
+);
 
 // The registry rows the shell itself runs: `<menu>-menu` opens that menu (its access key), and the tool finder.
 const TOOL_FINDER = 'tool-finder';

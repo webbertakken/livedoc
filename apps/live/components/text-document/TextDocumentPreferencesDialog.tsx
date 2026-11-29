@@ -10,6 +10,7 @@ import {
   isKeepable,
   REPLACE_MAX,
   SUBSTITUTIONS_OWN_MAX,
+  TOO_MANY_SUBSTITUTIONS,
   TypingAids,
   WITH_MAX,
   type Substitution,
@@ -41,7 +42,6 @@ const CHECKBOX = 'size-icon-row shrink-0 accent-(--office-primary)';
 const FIELD =
   'h-field min-w-0 flex-1 rounded-control border border-(--office-line) bg-transparent px-2 text-body text-(--office-ink) outline-none focus-visible:ring-2 focus-visible:ring-(--office-focus)';
 
-export const TOO_MANY_SUBSTITUTIONS = 'Remove a substitution to add another.';
 export const UNKEEPABLE_SUBSTITUTION = `Fill in Replace (no spaces, up to ${REPLACE_MAX} characters) and With (up to ${WITH_MAX}).`;
 
 export function TextDocumentPreferencesDialog({

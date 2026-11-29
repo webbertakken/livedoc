@@ -36,7 +36,7 @@ import {
   useTextDocumentSpelling,
 } from './useTextDocumentSpelling';
 import { useTextDocumentSpellingSource } from './useTextDocumentSpellingSource';
-import { TOO_MANY_SUBSTITUTIONS } from './TextDocumentPreferencesDialog';
+import { TOO_MANY_SUBSTITUTIONS } from '@/lib/text-document/text-document-typing-aids';
 import {
   readTypingAids,
   saveTypingAids,

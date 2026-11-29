@@ -9,6 +9,7 @@ import type { EditorView } from 'prosemirror-view';
 import type * as Y from 'yjs';
 import type { TextDocumentFormat } from '@livedoc/document';
 import { TextDocumentState } from '@livedoc/text-documents';
+import { lazyPart } from '@/lib/lazy-part';
 import type { OfficeActions } from '@/lib/office/office-catalogue';
 import { track } from '@/lib/telemetry';
 import {
@@ -19,10 +20,12 @@ import {
   type PageNumberScope,
 } from '@/lib/text-document/text-document-page-numbers';
 import { SECTION_BREAK } from '@livedoc/text-documents';
-import {
-  TextDocumentPageNumbersDialog,
-  type PageNumberOptions,
-} from './TextDocumentPageNumbersDialog';
+import type { PageNumberOptions } from './TextDocumentPageNumbersDialog';
+
+// Drawn only when asked for: loaded on first use (performance.md "Loaded on first use").
+const TextDocumentPageNumbersDialog = lazyPart('TextDocumentPageNumbersDialog', () =>
+  import('./TextDocumentPageNumbersDialog').then((m) => m.TextDocumentPageNumbersDialog),
+);
 
 /** Insert > Page numbers' and Format's items (text-document-menus.ts). */
 export const PAGE_COUNT_ITEM = 'page-count';

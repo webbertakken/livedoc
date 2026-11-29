@@ -7,6 +7,7 @@
 // fonts. The families of My fonts from Google Fonts load as the menu opens. A kind with a fixed list of families (a
 // PDF's Text and Callout) lists those alone, with no More fonts and no recent ones, and is told as the menu opens.
 import { useCallback, useMemo, useState, useSyncExternalStore } from 'react';
+import { lazyPart } from '@/lib/lazy-part';
 import { track } from '@/lib/telemetry';
 import { loadGoogleFamilies } from '@/lib/document-fonts/google-families';
 import { googleFontLoads } from '@/lib/document-fonts/google-font-loading';
@@ -19,7 +20,11 @@ import {
 import { MyFonts, readMyFonts, writeMyFonts } from '@/lib/office/office-my-fonts';
 import { noteRecentFont, readRecentFonts } from '@/lib/office/office-recent-fonts';
 import { OfficeChoiceMenu } from './OfficeChoiceMenu';
-import { OfficeMoreFontsDialog } from './OfficeMoreFontsDialog';
+
+// Drawn only when asked for: loaded on first use (performance.md "Loaded on first use").
+const OfficeMoreFontsDialog = lazyPart('OfficeMoreFontsDialog', () =>
+  import('./OfficeMoreFontsDialog').then((m) => m.OfficeMoreFontsDialog),
+);
 
 /**
  * What the kind hands the font control: the family now (read by the toolbar as the caret changes), how to set one,

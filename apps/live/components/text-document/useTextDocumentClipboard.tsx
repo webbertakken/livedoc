@@ -5,8 +5,13 @@
 // that a paste left content kept from another file out.
 import { useEffect, useMemo, useState } from 'react';
 import type { EditorView } from 'prosemirror-view';
+import { lazyPart } from '@/lib/lazy-part';
 import { clipboardActions } from '@/lib/text-document/text-document-clipboard';
-import { TextDocumentClipboardDialog } from './TextDocumentClipboardDialog';
+
+// Drawn only when asked for: loaded on first use (performance.md "Loaded on first use").
+const TextDocumentClipboardDialog = lazyPart('TextDocumentClipboardDialog', () =>
+  import('./TextDocumentClipboardDialog').then((m) => m.TextDocumentClipboardDialog),
+);
 
 /** How long the note that a paste left kept content out stays (default). */
 export const PASTE_NOTICE_MS = 10_000;

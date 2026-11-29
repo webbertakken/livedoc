@@ -8,7 +8,7 @@ import { useCallback, useEffect, useMemo, useState, type RefObject } from 'react
 import type { EditorView } from 'prosemirror-view';
 import * as Y from 'yjs';
 import type { TextDocumentFormat } from '@livedoc/document';
-import { OfficeDetailsDialog } from '@/components/office/OfficeDetailsDialog';
+import { lazyPart } from '@/lib/lazy-part';
 import { formatBytes } from '@/app/explorer/details/details-format';
 import { apiReadTextDocumentLastEdit } from '@/lib/api/text-document-versions';
 import type { TextDocumentScope } from '@/lib/api/text-documents';
@@ -23,6 +23,11 @@ import {
 } from '@/lib/office/office-details';
 import { track } from '@/lib/telemetry';
 import { countWriting } from '@/lib/text-document/text-document-word-count';
+
+// Drawn only when asked for: loaded on first use (performance.md "Loaded on first use").
+const OfficeDetailsDialog = lazyPart('OfficeDetailsDialog', () =>
+  import('@/components/office/OfficeDetailsDialog').then((m) => m.OfficeDetailsDialog),
+);
 
 /** File > Details's item. */
 export const DETAILS_ITEM = 'details';

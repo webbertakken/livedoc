@@ -8,6 +8,7 @@
 import { useCallback, useMemo, useState, type ReactNode } from 'react';
 import { NAME_MAX_LENGTH, truncateName, type TextDocumentFormat } from '@livedoc/document';
 import { TEXT_DOCUMENT_VERSION_NAME_MAX_CHARS } from '@livedoc/text-documents';
+import { lazyPart } from '@/lib/lazy-part';
 import type { OfficeActions } from '@/lib/office/office-catalogue';
 import type { OfficeVersionWrites } from '@/components/office/review/OfficeVersionHistory';
 import { CURRENT_VERSION } from '@/components/office/review/OfficeVersionHistory';
@@ -28,11 +29,17 @@ import {
   VERSION_COPY_FAILED,
   versionCopyName,
 } from '@/lib/text-document/text-document-version-copy';
-import {
-  NameCurrentVersionDialog,
-  RestoreVersionDialog,
-  VersionCopyDialog,
-} from './TextDocumentVersionDialogs';
+
+// Drawn only when asked for: loaded on first use (performance.md "Loaded on first use").
+const NameCurrentVersionDialog = lazyPart('NameCurrentVersionDialog', () =>
+  import('./TextDocumentVersionDialogs').then((m) => m.NameCurrentVersionDialog),
+);
+const RestoreVersionDialog = lazyPart('RestoreVersionDialog', () =>
+  import('./TextDocumentVersionDialogs').then((m) => m.RestoreVersionDialog),
+);
+const VersionCopyDialog = lazyPart('VersionCopyDialog', () =>
+  import('./TextDocumentVersionDialogs').then((m) => m.VersionCopyDialog),
+);
 
 /** File > Version history > Name current version. */
 export const NAME_CURRENT_VERSION = 'name-current-version';

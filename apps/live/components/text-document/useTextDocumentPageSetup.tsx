@@ -8,6 +8,7 @@ import type { EditorView } from 'prosemirror-view';
 import type * as Y from 'yjs';
 import type { TextDocumentFormat } from '@livedoc/document';
 import { PageSetup, TextDocumentState } from '@livedoc/text-documents';
+import { lazyPart } from '@/lib/lazy-part';
 import type { OfficeActions } from '@/lib/office/office-catalogue';
 import { track } from '@/lib/telemetry';
 import { indentUnit } from '@/lib/text-document/indent-units';
@@ -25,8 +26,14 @@ import {
 } from '@/lib/text-document/text-document-page-setup';
 import type { DefaultPage } from '@/lib/text-document/text-document-page-defaults';
 import { startUndoStep, TEXT_DOCUMENT_PAGE_ORIGIN } from '@/lib/text-document/text-document-undo';
-import { TextDocumentPageOrientationDialog } from './TextDocumentPageOrientationDialog';
-import { TextDocumentPageSetupDialog } from './TextDocumentPageSetupDialog';
+
+// Drawn only when asked for: loaded on first use (performance.md "Loaded on first use").
+const TextDocumentPageSetupDialog = lazyPart('TextDocumentPageSetupDialog', () =>
+  import('./TextDocumentPageSetupDialog').then((m) => m.TextDocumentPageSetupDialog),
+);
+const TextDocumentPageOrientationDialog = lazyPart('TextDocumentPageOrientationDialog', () =>
+  import('./TextDocumentPageOrientationDialog').then((m) => m.TextDocumentPageOrientationDialog),
+);
 
 export const PAGE_SETUP_ITEM = 'page-setup';
 export const PAGE_ORIENTATION_ITEM = 'page-orientation';

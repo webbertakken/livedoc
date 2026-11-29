@@ -7,12 +7,12 @@ import {
   DEFAULT_SUBSTITUTIONS,
   SUBSTITUTIONS_OWN_MAX,
   TypingAids,
+  TOO_MANY_SUBSTITUTIONS,
 } from '@/lib/text-document/text-document-typing-aids';
 import { readUserPreferences } from '@/lib/user-preferences';
 import { track } from '@/lib/telemetry';
 import {
   TextDocumentPreferencesDialog,
-  TOO_MANY_SUBSTITUTIONS,
   UNKEEPABLE_SUBSTITUTION,
 } from './TextDocumentPreferencesDialog';
 import { PREFERENCES_ITEM, useTextDocumentPreferences } from './useTextDocumentPreferences';

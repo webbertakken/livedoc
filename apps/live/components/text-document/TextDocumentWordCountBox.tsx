@@ -3,7 +3,7 @@
 // The word count while typing (docs/specs/034-text-documents/tools.md "Word count", While typing): a small box at the
 // bottom left of the writing, "340 words" or "12 of 340 words" with a selection; a press shows the next count.
 import type { WordCounts } from '@/lib/text-document/text-document-word-count';
-import { countOf } from './TextDocumentWordCountDialog';
+import { countOf } from '@/lib/text-document/text-document-word-count';
 
 /** What the box shows, in the order a press steps through. */
 export const WORD_COUNT_SHOWS = [

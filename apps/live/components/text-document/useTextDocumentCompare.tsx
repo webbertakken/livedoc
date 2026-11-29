@@ -6,10 +6,16 @@
 import { useCallback, useMemo, useState, type ReactNode, type RefObject } from 'react';
 import type * as Y from 'yjs';
 import type { TextDocumentFormat } from '@livedoc/document';
+import { lazyPart } from '@/lib/lazy-part';
 import type { OfficeActions } from '@/lib/office/office-catalogue';
 import { makeComparison, type CompareOutcome } from '@/lib/text-document/text-document-compare';
-import { TextDocumentCompareDialog, type CompareChoice } from './TextDocumentCompareDialog';
+import type { CompareChoice } from './TextDocumentCompareDialog';
 import { apiListTextDocumentVersions } from '@/lib/api/text-document-versions';
+
+// Drawn only when asked for: loaded on first use (performance.md "Loaded on first use").
+const TextDocumentCompareDialog = lazyPart('TextDocumentCompareDialog', () =>
+  import('./TextDocumentCompareDialog').then((m) => m.TextDocumentCompareDialog),
+);
 
 /** The Tools item. */
 export const COMPARE_DOCUMENTS = 'compare-documents';

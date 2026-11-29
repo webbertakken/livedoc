@@ -5,6 +5,7 @@
 // replacement placed in the picture's place. An Editor's alone.
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { EditorView } from 'prosemirror-view';
+import { lazyPart } from '@/lib/lazy-part';
 import { debugLog } from '@/lib/debug-log';
 import type { OfficeActions } from '@/lib/office/office-catalogue';
 import { track } from '@/lib/telemetry';
@@ -15,9 +16,13 @@ import {
 } from '@/lib/text-document/text-document-picture-edit';
 import { startUndoStep } from '@/lib/text-document/text-document-undo';
 import { drawingOfPicture } from '@/lib/text-document/text-document-drawing-pictures';
-import { OfficeAltTextDialog } from '@/components/office/OfficeAltTextDialog';
 import type { Bringing } from './useTextDocumentPictures';
 import type { ImagePickerTab } from '@/components/panels/ImagePicker';
+
+// Drawn only when asked for: loaded on first use (performance.md "Loaded on first use").
+const OfficeAltTextDialog = lazyPart('OfficeAltTextDialog', () =>
+  import('@/components/office/OfficeAltTextDialog').then((m) => m.OfficeAltTextDialog),
+);
 
 type Selected = { pos: number; alt: string; decorative: boolean; drawing: boolean };
 
