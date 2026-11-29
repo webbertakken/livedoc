@@ -31,7 +31,7 @@ const EDITOR_ONLY = [
   // Format > Table's dialog, templates and the table of contents' options: kept as an Editor's (review.md "Not yet").
   /^table-(properties|templates|pin-header-rows|of-contents-options)$/,
   // Format > Image's: a picture's size, crop, colours and placing; putting one in can be suggested.
-  /^image-(?!upload$|search$|gallery$)/,
+  /^image-(?!upload$|search$|gallery$|by-url$)/,
   /^drawing-/,
   /^building-block-/,
   /^code-block-/,

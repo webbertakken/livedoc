@@ -1381,7 +1381,9 @@ export const TEXT_DOCUMENT_PICTURES = chart(
   'A picture put in a text document: uploaded, from the gallery or a web search, pasted or dropped; or a drawing from Insert > Drawing > New.',
   {
     types: [
-      ...['Upload', 'Gallery', 'Search', 'Paste', 'Drop'].map((from) => `TextDocumentImage${from}`),
+      ...['Upload', 'Gallery', 'Search', 'Paste', 'Drop', 'ByUrl'].map(
+        (from) => `TextDocumentImage${from}`,
+      ),
       'TextDocumentDrawing',
     ],
   },
