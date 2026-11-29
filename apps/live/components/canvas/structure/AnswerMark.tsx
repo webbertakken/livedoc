@@ -12,7 +12,7 @@ import type { ElementId } from '@livedoc/document';
 export const ANSWER_MARK_TARGET_PX = 28;
 
 const TARGET =
-  'flex size-7 items-center justify-center rounded-full outline-none focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-brand-600';
+  'flex size-7 items-center justify-center rounded-full outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-0 focus-visible:outline-brand-600';
 const DISC =
   'flex size-5 items-center justify-center rounded-full bg-emerald-700 text-white ring-2 ring-[var(--lvd-canvas-paper,#ffffff)]';
 

@@ -54,7 +54,7 @@ export function TextTemplatePane({
                   tabIndex={-1}
                   data-spot={spotAttr(spots[g]![i]!.row, spots[g]![i]!.col)}
                   onClick={() => onChoose(template.id)}
-                  className="scroll-mt-9 rounded-menu border border-slate-200 bg-white p-1 text-left outline-none transition hover:border-brand-400 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand-600 dark:border-slate-700 dark:bg-slate-800/60 dark:hover:border-brand-400 dark:focus-visible:outline-brand-400"
+                  className="scroll-mt-9 rounded-menu border border-slate-200 bg-white p-1 text-left outline-none transition hover:border-brand-400 focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-brand-600 dark:border-slate-700 dark:bg-slate-800/60 dark:hover:border-brand-400 dark:focus-visible:outline-brand-400"
                 >
                   <span className="block h-14 overflow-hidden rounded-control border border-slate-100 dark:border-slate-700">
                     <TextTemplatePicture picture={pictures?.get(template.id)} crop />

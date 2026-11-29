@@ -46,6 +46,9 @@ Four looks were drawn for D2, each in light and dark, desktop and phone; Webber 
 - A PDF's pages follow the scheme too, recoloured by [Dark pages](../035-pdf-documents/dark-pages.md), which a person
   may turn off for their own view.
 - Every token pair meets WCAG 2.2 AA in both schemes: 4.5:1 for text, 3:1 for a control's outline and focus ring.
+- Every control shows a focus ring when the keyboard reaches it (WCAG 2.4.7). A class list that hides the outline
+  (`outline-none`) and draws a ring names the ring's style too (`focus-visible:outline-solid`), as Tailwind 4's
+  `outline-none` sets the style a ring's width reads; the focus-ring guard (`@livedoc/tailwind-config`) holds it.
 - The shell's sizes are the source of LiveDoc's one [sizing scale](sizing.md), one step lower in height: its parts take
   the shared tokens (`packages/tailwind-config/theme.css`), and `office-shell.css` carries only the look's colours.
 - Where look C names a size the scale has no step for, the shell keeps it: the title row's 40 px pills and the

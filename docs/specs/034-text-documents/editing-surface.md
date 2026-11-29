@@ -190,7 +190,8 @@ Per person, per document, remembered in this browser (`livedoc:v2:text-document-
 `SURFACE_VIEW_MAX_ENTRIES` documents) `(default)`. The toolbar's zoom is a field with a list: Fit, 50%, 75%, 90%,
 100%, 125%, 150%, 200%; a typed whole number from 50 to 200 (with or without %) applies on Enter, anything else puts the
 value back. Fit fits the page width to the window, never above 200%. The pages scale; the chrome never does. ⌘+, ⌘− and ⌘0 are the
-browser's own (Google leaves them to the browser); pinch zoom on touch screens zooms the pages.
+browser's own (Google leaves them to the browser); pinch zoom on touch screens is the browser's own too: while a
+text document shows, its page drops the editor's pin on the viewport, as a PDF tab does (WCAG 1.4.4).
 
 ## Compact and full screen
 
@@ -255,6 +256,11 @@ What each role sees is stated with each control above; the server refuses every 
 - Every control reaches 44 px on touch and 24 px with a pointer, meets 3:1 for its outline and 4.5:1 for its text in
   both schemes, and shows a focus ring.
 - Reduced motion: menus and panels appear without sliding.
+- The ruler's margin and indent markers are smaller than 24 px, as an office ruler's are, each with a full-size
+  equivalent (WCAG 2.5.8, Equivalent): the margins in File > Page setup, the indents in Format > Align & indent >
+  Indentation options.
+- At 400% zoom (a window 320 px wide) the chrome reflows to the phone's and nothing scrolls sideways (WCAG 1.4.10).
+- The audit: axe finds no WCAG 2.2 AA violation in either scheme, idle, with a menu open and with a dialog open.
 
 ## Telemetry
 

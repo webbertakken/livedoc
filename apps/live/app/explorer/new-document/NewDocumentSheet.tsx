@@ -19,7 +19,7 @@ const GridIcon = lucideGlyph(lucideLayoutGrid, 16);
 const FileUpIcon = lucideGlyph(lucideFileUp, 16);
 
 const ROW =
-  'flex min-h-11 items-center gap-3 px-4 text-left outline-none transition focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand-600 dark:focus-visible:outline-brand-400';
+  'flex min-h-11 items-center gap-3 px-4 text-left outline-none transition focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-brand-600 dark:focus-visible:outline-brand-400';
 
 export default function NewDocumentSheet({
   anchor,

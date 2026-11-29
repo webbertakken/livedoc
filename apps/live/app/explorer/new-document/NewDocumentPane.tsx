@@ -84,7 +84,7 @@ export function NewDocumentPane({
                   tabIndex={-1}
                   data-spot={spotAttr(spots[g]![i]!.row, spots[g]![i]!.col)}
                   onClick={() => onChoose(kind)}
-                  className="scroll-mt-9 rounded-menu border border-slate-200 bg-white p-1 text-left outline-none transition hover:border-brand-400 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand-600 dark:border-slate-700 dark:bg-slate-800/60 dark:hover:border-brand-400 dark:focus-visible:outline-brand-400"
+                  className="scroll-mt-9 rounded-menu border border-slate-200 bg-white p-1 text-left outline-none transition hover:border-brand-400 focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-brand-600 dark:border-slate-700 dark:bg-slate-800/60 dark:hover:border-brand-400 dark:focus-visible:outline-brand-400"
                 >
                   <span className="block h-14 overflow-hidden rounded-control">
                     <TemplatePicture kind={kind} />
@@ -170,7 +170,7 @@ function KindCard({
       tabIndex={-1}
       data-spot={spot}
       onClick={onClick}
-      className="flex min-h-row items-center gap-2 rounded-menu border border-slate-200 bg-white px-3 py-2 text-left text-body text-slate-800 outline-none transition hover:border-brand-400 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand-600 dark:border-slate-700 dark:bg-slate-800/60 dark:text-slate-100 dark:hover:border-brand-400 dark:focus-visible:outline-brand-400"
+      className="flex min-h-row items-center gap-2 rounded-menu border border-slate-200 bg-white px-3 py-2 text-left text-body text-slate-800 outline-none transition hover:border-brand-400 focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-brand-600 dark:border-slate-700 dark:bg-slate-800/60 dark:text-slate-100 dark:hover:border-brand-400 dark:focus-visible:outline-brand-400"
     >
       <span aria-hidden className="flex shrink-0 text-slate-500 dark:text-slate-400">
         {glyph}
