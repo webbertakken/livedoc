@@ -861,6 +861,10 @@ export const COMPUTED_EMITTERS: Record<string, ComputedValues> = {
     values: DEFAULT_FOLDER_TYPES,
   },
   'apps/live/app/explorer/lens/lens-telemetry.ts Explorer·Selected': { values: LENS_FACETS },
+  // A dropped spreadsheet's format, as File > Open counts it (docs/specs/013-workspace/explorer-file-drop.md).
+  'apps/live/lib/explorer-file-drop/open-dropped-file.ts Spreadsheet·Imported': {
+    values: ['Ods', 'Fods', 'Xlsx', 'Csv', 'Tsv'],
+  },
   // The Google Drive mirror (docs/specs/022-drive-mirror/drive-mirror.md, "Telemetry"):
   // the inbound change types and the Open with outcomes, read from their unions.
   'apps/live/lib/drive/browser-engine.ts Drive·Applied': { values: DRIVE_INBOUND_TYPES },

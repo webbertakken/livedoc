@@ -813,7 +813,25 @@ export const EXPLORER_FILTERS_PICKED = chart(
   'Selected',
   'Explorer Filters Used',
   'A filter reached for in the Explorer, by kind: words, Opens in, Kind, Template, Made by AI, Edited, People or Space, from a chip, a suggestion or a typed token.',
-  { rising: 'good' },
+  { typeIn: (type) => !(type ?? '').startsWith('Selection.'), rising: 'good' },
+);
+
+// Files dropped from the computer (docs/specs/013-workspace/explorer-file-drop.md "Telemetry"): Explorer·Imported·
+// <Pane|Folder>, one per drop, and the documents a drop selects (Explorer·Selected·Selection.Drop). Never a file name.
+export const EXPLORER_FILES_DROPPED = chart(
+  'Explorer',
+  'Imported',
+  'Files Dropped on the Explorer',
+  'Files dragged from the computer and dropped on the Explorer: on the page, landing in the folder in view, or on a folder.',
+  { types: ['Pane', 'Folder'], rising: 'good' },
+);
+
+export const EXPLORER_SELECTIONS = chart(
+  'Explorer',
+  'Selected',
+  'Documents Selected Together',
+  'Two or more documents selected at once in the Explorer, by how: the documents a drop of files made.',
+  { typeIn: (type) => (type ?? '').startsWith('Selection.'), rising: 'neutral' },
 );
 
 // Tags (docs/specs/013-workspace/tags.md "Telemetry"): coloured labels people put on their documents. Never a name.
@@ -884,6 +902,8 @@ export const ORGANISATION: MetricStack = {
     TABS_UNFILED,
     EXPLORER_SIDEBAR_PICKS,
     EXPLORER_FILTERS_PICKED,
+    EXPLORER_FILES_DROPPED,
+    EXPLORER_SELECTIONS,
     EXPLORER_FIND_OPENED,
     TAGS_CREATED,
     TAGS_APPLIED,
