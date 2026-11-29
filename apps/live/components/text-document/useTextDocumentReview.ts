@@ -143,6 +143,7 @@ export function useTextDocumentReview({
     subscribe,
     preview,
     textWidth,
+    say,
   });
 
   const actions: OfficeActions = useMemo(

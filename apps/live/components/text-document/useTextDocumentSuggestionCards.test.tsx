@@ -185,6 +185,54 @@ describe('useTextDocumentSuggestionCards, going and settling', () => {
     w.view.destroy();
   });
 
+  // review.md "Merging and splitting cells": Reject of a merge whose cell changed says where its writing went.
+  it('says a merge’s writing went into its first cell when its cell changed while suggested', async () => {
+    const w = await writing();
+    const place = (column: number) => ({
+      row: 0,
+      column,
+      header: false,
+      attributes: { colwidth: [100] },
+      blocks: 1,
+    });
+    const cell = schema.nodes.table_cell!.create(
+      {
+        colspan: 2,
+        colwidth: [100, 100],
+        cellMerge: { id: 'm1', at: 1, author: ADA, before: { cells: [place(0), place(1)] } },
+      },
+      schema.nodes.paragraph!.create(null, schema.text('ab')),
+    );
+    w.view.dispatch(
+      w.view.state.tr.insert(
+        w.view.state.doc.content.size,
+        schema.nodes.table!.create(null, schema.nodes.table_row!.create(null, cell)),
+      ),
+    );
+    const say = vi.fn();
+    const { result } = renderHook(() =>
+      useTextDocumentSuggestionCards({
+        view: w.view,
+        doc: { current: w.doc },
+        ready: true,
+        rights: { accepts: true, ownKey: null },
+        subscribe: w.subscribe,
+        say,
+      }),
+    );
+    act(() => w.changed());
+    expect(result.current.cards.map((c) => [c.id, c.lines])).toContainEqual([
+      'm1',
+      ['Merge: Cells'],
+    ]);
+    act(() => result.current.reject('m1'));
+    expect(say).toHaveBeenCalledWith(
+      'The merged cell changed while suggested: its writing is in its first cell.',
+    );
+    expect(LiveSuggestions.read(w.doc).map((s) => s.id)).not.toContain('m1');
+    w.view.destroy();
+  });
+
   it('shows another tab first, and says a suggestion is gone when it never arrives', async () => {
     vi.useFakeTimers({ toFake: ['requestAnimationFrame', 'cancelAnimationFrame'] });
     const w = await writing();

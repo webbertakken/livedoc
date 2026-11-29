@@ -14,6 +14,7 @@ import {
   type ReviewCount,
 } from '@/lib/text-document/text-document-review';
 import {
+  CELL_REJECT_NOTICES,
   suggestionBeside,
   type SuggestionCard,
   type SuggestionRights,
@@ -38,6 +39,7 @@ export function useTextDocumentReviewPanel({
   subscribe,
   preview,
   textWidth,
+  say,
 }: {
   doc: RefObject<Y.Doc | null>;
   ready: boolean;
@@ -62,6 +64,8 @@ export function useTextDocumentReviewPanel({
   };
   /** The text's width in points: a table Accept all widens is fitted to it. */
   textWidth?: number;
+  /** Says a line in the status band: a merge Reject all cannot put back as it was. */
+  say?: (text: string) => void;
 }) {
   const [open, setOpen] = useState(false);
   const [list, setList] = useState<readonly TextDocumentSuggestion[]>([]);
@@ -119,6 +123,20 @@ export function useTextDocumentReviewPanel({
   const settleAll = (accept: boolean) => {
     const doc = ready ? docRef.current : null;
     if (!doc || (accept ? !offers.accept : offers.reject === null)) return;
+    const mine = offers.reject === 'mine';
+    // Read before rejecting: a merge Reject all cannot put back as it was says so.
+    const notices = accept
+      ? []
+      : LiveSuggestions.rejectNotices(
+          doc,
+          mine
+            ? new Set(
+                LiveSuggestions.read(doc)
+                  .filter((s) => s.author.key === rights.ownKey)
+                  .map((s) => s.id),
+              )
+            : undefined,
+        );
     const settled = LiveSuggestions.settleAll(doc, accept, TEXT_DOCUMENT_SUGGESTIONS_ORIGIN, {
       ...(offers.reject === 'mine' && !accept ? { only: rights.ownKey! } : {}),
       ...(accept && textWidth !== undefined ? { fit: { width: textWidth } } : {}),
@@ -126,9 +144,11 @@ export function useTextDocumentReviewPanel({
     debugLog('[text-document] suggestions settled all', {
       accept,
       settled,
-      mine: offers.reject === 'mine',
+      mine,
+      notices,
     });
     if (settled === 0) return;
+    if (notices[0]) say?.(CELL_REJECT_NOTICES[notices[0]]);
     cards.select(null);
     setList(LiveSuggestions.read(doc));
     track(

@@ -27,6 +27,13 @@ export const roundPoints = (value: number) => Math.round(value * 100) / 100;
  */
 export const TABLE_RESHAPE_META = 'textDocumentTableReshape';
 
+/**
+ * Set on a transaction merging or splitting cells: which, so that while suggesting, on anyone else's table, it is
+ * suggested (review.md "Merging and splitting cells").
+ */
+export const CELL_RESHAPE_META = 'textDocumentCellReshape';
+export type CellReshape = 'merge' | 'split';
+
 /** `tr` marked a reshape. */
 export const reshaping = (tr: Transaction): Transaction => tr.setMeta(TABLE_RESHAPE_META, true);
 
@@ -164,7 +171,7 @@ export const distributeRows =
 
 /** A table command whose cells' widths are set again from the columns' afterwards: the library's leave gaps. */
 const keepingWidths =
-  (command: Command): Command =>
+  (command: Command, cells?: CellReshape): Command =>
   (state, dispatch, view) => {
     const rect = rectOf(state);
     if (!rect) return false;
@@ -174,6 +181,7 @@ const keepingWidths =
       dispatch &&
         ((tr) => {
           setColumnWidths(tr, rect.tableStart, widths);
+          if (cells) tr.setMeta(CELL_RESHAPE_META, cells);
           dispatch(reshaping(tr));
         }),
       view,
@@ -182,10 +190,11 @@ const keepingWidths =
 
 /** Merge a selection of two or more cells forming a rectangle. */
 export const mergeTableCells: Command = (state, dispatch, view) =>
-  state.selection instanceof CellSelection && keepingWidths(mergeCells)(state, dispatch, view);
+  state.selection instanceof CellSelection &&
+  keepingWidths(mergeCells, 'merge')(state, dispatch, view);
 
 /** Split the caret's merged cell back into one cell per place. */
-export const unmergeTableCell: Command = keepingWidths(splitCell);
+export const unmergeTableCell: Command = keepingWidths(splitCell, 'split');
 
 /** The table's header rows: its leading rows whose cells are all header cells. */
 export function headerRowsOf(table: PmNode): number {

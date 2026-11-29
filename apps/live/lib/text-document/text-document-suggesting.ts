@@ -46,7 +46,13 @@ import {
   PARAGRAPH_FORMAT_ATTRIBUTES,
   paragraphMarkup,
 } from './text-document-suggesting-steps';
-import { TABLE_PARTS_META, type TablePartsDeleted } from './text-document-table-edits';
+import {
+  CELL_RESHAPE_META,
+  TABLE_PARTS_META,
+  type CellReshape,
+  type TablePartsDeleted,
+} from './text-document-table-edits';
+import { suggestCellReshape } from './text-document-suggesting-cells';
 
 /** Who suggests: their key, name and colour, the time, and a fresh id for a new suggestion. */
 export type Suggester = {
@@ -356,8 +362,12 @@ export function suggestTransaction(
   let placed: { pos: number; after: number } | undefined;
   // Whether every step changed one of the person's own suggested objects in place, so the transaction stands as it is.
   let ownObjectsOnly = true;
-  // Moving, sorting, distributing, merging or splitting anyone else's table: not yet.
-  if (reshapesOthers(tr, who.key)) return { refused: 'structure' };
+  // Merging or splitting anyone else's table's cells: suggested (review.md "Merging and splitting cells"). Moving,
+  // sorting or distributing it: not yet.
+  if (reshapesOthers(tr, who.key)) {
+    const cells = tr.getMeta(CELL_RESHAPE_META) as CellReshape | undefined;
+    return cells ? suggestCellReshape(state, tr, who, cells) : { refused: 'structure' };
+  }
   // Rows or columns deleted by the table's commands: marked, or one's own taken away, from the table as it stood.
   const parts = tr.getMeta(TABLE_PARTS_META) as TablePartsDeleted | undefined;
   if (parts) {

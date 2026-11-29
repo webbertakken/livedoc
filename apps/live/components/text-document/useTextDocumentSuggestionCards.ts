@@ -18,6 +18,7 @@ import {
   storyCards,
   suggestionBeside,
   suggestionCards,
+  CELL_REJECT_NOTICES,
   type StoryWriting,
   type SuggestionCard,
   type SuggestionRights,
@@ -130,6 +131,8 @@ export function useTextDocumentSuggestionCards({
       if (!doc || !card) return;
       const offers = cardOffers(card, rights);
       if (accept ? !offers.accept : !offers.reject) return;
+      // Read before rejecting: a merge Reject cannot put back as it was says so.
+      const notices = accept ? [] : LiveSuggestions.rejectNotices(doc, new Set([id]));
       const done = accept
         ? LiveSuggestions.accept(
             doc,
@@ -138,8 +141,9 @@ export function useTextDocumentSuggestionCards({
             textWidth === undefined ? undefined : { width: textWidth },
           )
         : LiveSuggestions.reject(doc, id, TEXT_DOCUMENT_SUGGESTIONS_ORIGIN);
-      debugLog('[text-document] suggestion settled', { suggestion: id, accept, done });
+      debugLog('[text-document] suggestion settled', { suggestion: id, accept, done, notices });
       if (!done) return;
+      if (notices[0]) say?.(CELL_REJECT_NOTICES[notices[0]]);
       onSettled?.(id);
       track(
         'Element',
@@ -148,7 +152,7 @@ export function useTextDocumentSuggestionCards({
       );
       setChosen((was) => (was === id ? null : was));
     },
-    [ready, docRef, cards, rights, onSettled, textWidth],
+    [ready, docRef, cards, rights, onSettled, textWidth, say],
   );
 
   const land = useCallback(

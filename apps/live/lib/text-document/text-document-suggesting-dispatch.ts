@@ -7,6 +7,8 @@ import { ReplaceStep } from 'prosemirror-transform';
 import type { EditorView } from 'prosemirror-view';
 import { ySyncPluginKey } from 'y-prosemirror';
 import {
+  CELL_MERGE,
+  CELL_SPLIT,
   DELETION_MARK,
   FORMAT_CHANGE_MARK,
   INSERTION_MARK,
@@ -32,7 +34,12 @@ export type SuggestingDispatch = {
 const fromSync = (tr: Transaction): boolean =>
   (tr.getMeta(ySyncPluginKey) as { isChangeOrigin?: boolean } | undefined)?.isChangeOrigin === true;
 
-/** The transaction with what its insertions copied of a suggestion left out: marks on new text, a new paragraph's. */
+const CELLS = new Set(['table_cell', 'table_header']);
+
+/**
+ * The transaction with what its insertions copied of a suggestion left out: marks on new text, a new paragraph's, and
+ * a new cell's (a split copies the cell's merge or split onto the cells it puts in).
+ */
 export function withoutCopiedSuggestions(tr: Transaction): Transaction {
   const ranges: [number, number][] = [];
   tr.steps.forEach((step, i) => {
@@ -48,10 +55,12 @@ export function withoutCopiedSuggestions(tr: Transaction): Transaction {
       tr.removeMark(from, to, schema.marks[name]);
     tr.doc.nodesBetween(from, to, (node, pos) => {
       const attrs = node.attrs as Record<string, unknown>;
+      const cell = CELLS.has(node.type.name);
       const copied = Boolean(
         attrs[INSERTION_MARK] ||
         attrs[DELETION_MARK] ||
-        (node.type.name === 'paragraph' && attrs[PARAGRAPH_FORMAT_CHANGE]),
+        (node.type.name === 'paragraph' && attrs[PARAGRAPH_FORMAT_CHANGE]) ||
+        (cell && (attrs[CELL_MERGE] || attrs[CELL_SPLIT])),
       );
       if (copied && pos >= from && !node.isText)
         tr.setNodeMarkup(pos, undefined, {
@@ -59,6 +68,7 @@ export function withoutCopiedSuggestions(tr: Transaction): Transaction {
           [INSERTION_MARK]: null,
           [DELETION_MARK]: null,
           ...(node.type.name === 'paragraph' ? { [PARAGRAPH_FORMAT_CHANGE]: null } : {}),
+          ...(cell ? { [CELL_MERGE]: null, [CELL_SPLIT]: null } : {}),
         });
       return true;
     });

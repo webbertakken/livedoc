@@ -157,6 +157,36 @@ describe('suggestionCards', () => {
     ).toEqual(['Add: Column']);
   });
 
+  // review.md "Merging and splitting cells": one line each, a split's new cells part of it.
+  it('reads a merge as Merge: Cells and a split as Split: Cell, its new cells part of it', () => {
+    const cell = (attrs: Record<string, unknown> = {}) =>
+      schema.nodes.table_cell!.create(attrs, p(['x']));
+    const table = schema.nodes.table!.create(null, [
+      schema.nodes.table_row!.create(null, [
+        cell({ colspan: 2, cellMerge: { ...mark('m1'), before: { cells: [] } } }),
+      ]),
+      schema.nodes.table_row!.create(null, [
+        cell({ cellSplit: { ...mark('s1', BEN), before: { attributes: {} } } }),
+        cell({ insertion: mark('s1', BEN) }),
+      ]),
+    ]);
+    expect(suggestionCards(docOf(table)).map((c) => [c.id, c.lines])).toEqual([
+      ['m1', ['Merge: Cells']],
+      ['s1', ['Split: Cell']],
+    ]);
+    expect(
+      cardLines(
+        cardPartsOf([
+          { kind: 'cell-split', text: 'table_cell', element: 'table_cell' },
+          { kind: 'block-insertion', text: 'table_cell', element: 'table_cell' },
+        ]),
+      ),
+    ).toEqual(['Split: Cell']);
+    expect(
+      cardLines(cardPartsOf([{ kind: 'cell-merge', text: 'table_cell', element: 'table_cell' }])),
+    ).toEqual(['Merge: Cells']);
+  });
+
   it('keeps the parts of one suggestion across paragraphs as one card, from its first part', () => {
     const doc = docOf(
       p(['ab', text('cd', ins(mark('s1')))]),
