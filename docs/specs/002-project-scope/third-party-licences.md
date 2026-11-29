@@ -141,10 +141,11 @@ The code cites each by its id.
   resolves to `https:` (default).
 - **D9** Opening the page from the editor: A new tab, as the neighbouring GitHub row does, so an open document stays put
   (default).
-- **D10** What "permissive and weak-copyleft" admits: The twenty ids in `LICENCE_ALLOWLIST`: today's shipped licences
+- **D10** What "permissive and weak-copyleft" admits: The twenty-two ids in `LICENCE_ALLOWLIST`: today's shipped licences
   plus common permissive peers (default). Four joined with the PDF engine's reader, each permissive and each the
   licence of a work compiled into it: `FTL` (FreeType), `IJG` (libjpeg-turbo), `libpng-2.0` (libpng) and
-  `Unicode-3.0` (ICU).
+  `Unicode-3.0` (ICU). Two joined with the English spelling dictionaries, ruled by Webber on 2026-11-30, which
+  SPDX does not list: `LicenseRef-SCOWL` (SCOWL's word lists) and `LicenseRef-Ispell` (Ispell's affix file).
 - **D11** Parallel or sequential analysis: Sequential: deterministic logs, bounded memory beside turbo's own parallel
   builds (default).
 - **D12** Footer placement: In the footer's Legal column, last (default).

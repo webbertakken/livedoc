@@ -65,6 +65,16 @@ export const TEXT_SOURCES: readonly TextSource[] = [
     sha256: '0c785aebc7aae8aa00b8163e9b3219a8785a9900b71e85475204e48a5651ced4',
   },
   {
+    file: 'dictionary-en-4.0.0-license.txt',
+    sources: ['https://unpkg.com/dictionary-en@4.0.0/license'],
+    sha256: '2a7e8d8ae9e8facc84818546ae2a8d83aec5e9c80a675ff789acd1c338b53b3d',
+  },
+  {
+    file: 'dictionary-en-gb-3.0.0-license.txt',
+    sources: ['https://unpkg.com/dictionary-en-gb@3.0.0/license'],
+    sha256: '81b644347b40804c25811267efbea024a30b2bb1642fefa9c9c50f7b0bbcb67f',
+  },
+  {
     file: 'resvg-js-2.6.2-LICENSE.txt',
     sources: ['https://raw.githubusercontent.com/yisibl/resvg-js/v2.6.2/LICENSE'],
     sha256: '1f256ecad192880510e84ad60474eab7589218784b9a50bc7ceee34c2b91f1d5',

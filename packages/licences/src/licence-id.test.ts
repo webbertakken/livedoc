@@ -70,6 +70,8 @@ describe('isLicenceAllowed', () => {
     'Apache-2.0 WITH LLVM-exception',
     'Apache-2.0+',
     'mit or isc',
+    // The English dictionaries (Webber, 2026-11-30): SCOWL's word lists and Ispell's affixes.
+    '(LicenseRef-SCOWL AND LicenseRef-Ispell)',
   ])('allows %s', (expr) => {
     expect(isLicenceAllowed(expr)).toBe(true);
   });
@@ -80,6 +82,8 @@ describe('isLicenceAllowed', () => {
     'LGPL-3.0-or-later',
     'MIT AND GPL-3.0-only',
     'Proprietary',
+    'LicenseRef-Unreviewed',
+    'MIT AND BSD',
     '(MIT',
     'MIT OR',
     'MIT)',
