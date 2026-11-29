@@ -1,7 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { SHEET_VERSION_EVERY_MS } from '@livedoc/sheets';
 import { workbookKit, type WorkbookKit } from '../routes/workbook-test-kit';
-import type { DocumentEnv } from '../types';
 import { readVersion } from './read';
 import { listVersions, nameCurrentVersion } from './versions';
 
@@ -10,7 +9,7 @@ import { listVersions, nameCurrentVersion } from './versions';
 
 let kit: WorkbookKit;
 let r0: string, r1: string, c0: string, c1: string;
-const env = () => kit.sql.env as unknown as DocumentEnv;
+const env = () => kit.sql.env;
 const WEBBER = { id: 'k-webber', name: 'Webber', color: '#3b82f6' };
 
 const rows = (table: string, id: string) =>
@@ -41,17 +40,17 @@ describe('the history of a spreadsheet', () => {
     const cells = rows('sheet_history_cells', 'book');
     expect(cells).toHaveLength(1);
     expect(cells[0]).toMatchObject({ row_id: r0, col_id: c0, existed: 1, input: '{"n":1}' });
-    const writes = rows('sheet_history_writes', 'book');
-    expect(writes).toEqual([
-      expect.objectContaining({ seq: cells[0]!.seq, by_name: 'Webber', by_color: '#3b82f6' }),
-    ]);
+    const writes = rows('sheet_history_writes', 'book').filter((w) => w.seq === cells[0]!.seq);
+    expect(writes).toEqual([expect.objectContaining({ by_name: 'Webber', by_color: '#3b82f6' })]);
   });
 
   it('keeps no writer for a write that changed nothing', async () => {
     await make('book');
+    // Making the sheet is its maker's write; writing what a cell holds already is no one's.
+    const made = rows('sheet_history_writes', 'book');
     await kit.write('book', { kind: 'cells', cells: [{ r: r0, c: c0, i: { n: 1 } }] });
     expect(rows('sheet_history_cells', 'book')).toEqual([]);
-    expect(rows('sheet_history_writes', 'book')).toEqual([]);
+    expect(rows('sheet_history_writes', 'book')).toEqual(made);
   });
 
   it('records nothing for a Plan Sheet', async () => {

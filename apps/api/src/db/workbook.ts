@@ -1,5 +1,6 @@
 // The workbook row of a spreadsheet's room (docs/specs/029-sheets/sheet-store.md "In a spreadsheet"): its file format
 // and settings. Present exactly when the document is a spreadsheet.
+import { historyStamp, type HistoryPerson } from '../sheet-history/stamp';
 import {
   readNamedFunctions,
   WorkbookForms,
@@ -181,12 +182,15 @@ export async function saveWorkbookSettings(
   documentId: string,
   settings: WorkbookSettings,
   now: number,
+  // Who saves them, to the history (docs/specs/029-sheets/sheet-store.md "History").
+  by: HistoryPerson,
 ): Promise<number | null> {
-  const row = await env.DOCUMENT_DB.prepare(
+  const save = env.DOCUMENT_DB.prepare(
     'UPDATE workbook SET settings = ?, rev = rev + 1, updated_at = ? WHERE document_id = ? RETURNING rev',
-  )
-    .bind(JSON.stringify(settings), now, documentId)
-    .first<{ rev: number }>();
+  ).bind(JSON.stringify(settings), now, documentId);
+  const stamp = historyStamp(env, documentId, by, now);
+  const results = await env.DOCUMENT_DB.batch([...stamp.start, save, ...stamp.end]);
+  const row = results[stamp.start.length]?.results[0] as { rev: number } | undefined;
   return row?.rev ?? null;
 }
 
@@ -199,13 +203,17 @@ export async function saveWorkbookFunctions(
   documentId: string,
   functions: readonly NamedFunction[],
   now: number,
+  // Who saves them, to the history (docs/specs/029-sheets/sheet-store.md "History").
+  by: HistoryPerson,
 ): Promise<{ workbook: WorkbookRecord; rev: number } | null> {
-  const row = await env.DOCUMENT_DB.prepare(
+  const save = env.DOCUMENT_DB.prepare(
     `UPDATE workbook SET functions = ?, rev = rev + 1, updated_at = ? WHERE document_id = ?
      RETURNING ${WORKBOOK_COLUMNS}, rev`,
-  )
-    .bind(functions.length > 0 ? JSON.stringify(functions) : null, now, documentId)
-    .first<WorkbookRow & { rev: number }>();
+  ).bind(functions.length > 0 ? JSON.stringify(functions) : null, now, documentId);
+  const stamp = historyStamp(env, documentId, by, now);
+  const results = await env.DOCUMENT_DB.batch([...stamp.start, save, ...stamp.end]);
+  const row = results[stamp.start.length]?.results[0] as
+    (WorkbookRow & { rev: number }) | undefined;
   const workbook = workbookFromRow(documentId, row ?? undefined);
   return row && workbook ? { workbook, rev: row.rev } : null;
 }

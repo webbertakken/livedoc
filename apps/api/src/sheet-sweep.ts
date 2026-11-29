@@ -4,6 +4,7 @@
 // its cost follows what expired, never how many tabs or sheets there are. Deleting a sheet deletes its cells (the
 // cascade), so a run is bounded by cells: a batch holds at most SHEET_EXPIRY_BATCH_CELLS (always at least one
 // sheet), a run at most SHEET_EXPIRY_CELLS_MAX, and what is left waits a day.
+import { historyRecordingStatement, historySheetGoneStatements } from './sheet-history/stamp';
 import type { DocumentEnv } from './types';
 import { DAY_MS } from '@livedoc/items';
 
@@ -43,13 +44,17 @@ export async function runSheetExpiry(
       batch.push(row);
       batchCells += row.cell_count;
     }
+    // A sheet deleted for good records nothing, and its history goes with it (sheet-store.md "History").
     await env.DOCUMENT_DB.batch(
-      batch.map((s) =>
+      batch.flatMap((s) => [
+        historyRecordingStatement(env, s.document_id, false),
         env.DOCUMENT_DB.prepare('DELETE FROM sheets WHERE document_id = ? AND id = ?').bind(
           s.document_id,
           s.id,
         ),
-      ),
+        ...historySheetGoneStatements(env, s.document_id, s.id),
+        historyRecordingStatement(env, s.document_id, true),
+      ]),
     );
     sheets += batch.length;
     cells += batchCells;

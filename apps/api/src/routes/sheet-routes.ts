@@ -4,6 +4,7 @@
 // writes (sheet-write-route.ts). People and agents use the same doors; every change reaches the room as an
 // ordered `sheets` op.
 
+import { stampedBatch } from '../sheet-history/stamp';
 import { submitSheetChangeset } from '../sheet-changesets/routes';
 import type { SheetCreateRequest, SheetResponse, SheetsResponse } from '@livedoc/api-schema';
 import {
@@ -152,14 +153,20 @@ async function makeSheet(
     const grid = spreadsheet ? await newGridProblem(ctx, documentId, id, source.layout) : null;
     if (grid) return grid;
     await ctx.env.DOCUMENT_DB.batch(
-      copySheetStatements(
+      stampedBatch(
         ctx.env,
         documentId,
-        create.copyOf,
-        { id, tabId: create.tabId, title: create.title, by },
+        by,
         now,
-        spreadsheet,
-        copiedTables(source.layout, await workbookHeads()),
+        copySheetStatements(
+          ctx.env,
+          documentId,
+          create.copyOf,
+          { id, tabId: create.tabId, title: create.title, by },
+          now,
+          spreadsheet,
+          copiedTables(source.layout, await workbookHeads()),
+        ),
       ),
     );
   } else {
@@ -192,7 +199,15 @@ async function makeSheet(
       return sheetRejected('sheets_full', 413);
     const grid = spreadsheet ? await newGridProblem(ctx, documentId, id, sheet.layout) : null;
     if (grid) return grid;
-    await ctx.env.DOCUMENT_DB.batch(insertSheetStatements(ctx.env, documentId, sheet, now));
+    await ctx.env.DOCUMENT_DB.batch(
+      stampedBatch(
+        ctx.env,
+        documentId,
+        by,
+        now,
+        insertSheetStatements(ctx.env, documentId, sheet, now),
+      ),
+    );
   }
   const [stored] = await listSheets(ctx.env, documentId, { ids: [id] });
   relaySheet(ctx, documentId, {

@@ -24,6 +24,13 @@ const madeInWindow = (doc: string, sheet: string) =>
             ON s.document_id = h.document_id AND s.window = h.window
            WHERE h.document_id = ${doc} AND h.sheet_id = ${sheet} AND h.existed = 0)`;
 
+// A cell's first record in a write is what the write replaced; a second change of it in the same write adds none.
+const firstInWrite = (ref: 'OLD' | 'NEW') =>
+  `NOT EXISTS (SELECT 1 FROM sheet_history_cells h JOIN sheet_history_stamp s
+                ON s.document_id = h.document_id AND s.seq = h.seq
+               WHERE h.document_id = ${ref}.document_id AND h.sheet_id = ${ref}.sheet_id
+                 AND h.row_id = ${ref}.row_id AND h.col_id = ${ref}.col_id)`;
+
 const cellRow = (ref: 'OLD' | 'NEW', existed: 0 | 1) =>
   existed
     ? `INSERT INTO sheet_history_cells (document_id, seq, sheet_id, row_id, col_id, existed, input, format, style_id, note)
@@ -34,17 +41,24 @@ const cellRow = (ref: 'OLD' | 'NEW', existed: 0 | 1) =>
        SELECT ${ref}.document_id, seq, ${ref}.sheet_id, ${ref}.row_id, ${ref}.col_id, 0
          FROM sheet_history_stamp WHERE document_id = ${ref}.document_id;`;
 
+// A window record is the first write's after the window: a later one adds none. Said as NOT EXISTS, never OR IGNORE,
+// since an upsert firing the trigger overrides the trigger's own conflict clause.
 const sheetRow = (ref: 'OLD' | 'NEW', existed: 0 | 1) =>
-  `INSERT OR IGNORE INTO sheet_history_sheets (document_id, window, sheet_id, existed, title, layout, seq)
-   SELECT ${ref}.document_id, window, ${ref}.id, ${existed}, ${existed ? `${ref}.title` : 'NULL'},
-          ${existed ? `${ref}.layout` : 'NULL'}, seq
-     FROM sheet_history_stamp WHERE document_id = ${ref}.document_id;`;
+  `INSERT INTO sheet_history_sheets (document_id, window, sheet_id, existed, title, layout, seq)
+   SELECT ${ref}.document_id, s.window, ${ref}.id, ${existed}, ${existed ? `${ref}.title` : 'NULL'},
+          ${existed ? `${ref}.layout` : 'NULL'}, s.seq
+     FROM sheet_history_stamp s WHERE s.document_id = ${ref}.document_id
+      AND NOT EXISTS (SELECT 1 FROM sheet_history_sheets h WHERE h.document_id = s.document_id
+                        AND h.window = s.window AND h.sheet_id = ${ref}.id);`;
 
 const axisRow = (ref: 'OLD' | 'NEW', existed: 0 | 1) =>
-  `INSERT OR IGNORE INTO sheet_history_axes (document_id, window, sheet_id, axis, chunk, existed, ids, seq)
-   SELECT ${ref}.document_id, window, ${ref}.sheet_id, ${ref}.axis, ${ref}.chunk, ${existed},
-          ${existed ? `${ref}.ids` : 'NULL'}, seq
-     FROM sheet_history_stamp WHERE document_id = ${ref}.document_id;`;
+  `INSERT INTO sheet_history_axes (document_id, window, sheet_id, axis, chunk, existed, ids, seq)
+   SELECT ${ref}.document_id, s.window, ${ref}.sheet_id, ${ref}.axis, ${ref}.chunk, ${existed},
+          ${existed ? `${ref}.ids` : 'NULL'}, s.seq
+     FROM sheet_history_stamp s WHERE s.document_id = ${ref}.document_id
+      AND NOT EXISTS (SELECT 1 FROM sheet_history_axes h WHERE h.document_id = s.document_id
+                        AND h.window = s.window AND h.sheet_id = ${ref}.sheet_id AND h.axis = ${ref}.axis
+                        AND h.chunk = ${ref}.chunk);`;
 
 export const SHEET_HISTORY_STEP = `
 CREATE TABLE IF NOT EXISTS sheet_history_stamp (
@@ -61,11 +75,19 @@ CREATE TABLE IF NOT EXISTS sheet_history_stamp (
 INSERT OR IGNORE INTO sheet_history_stamp (document_id) SELECT document_id FROM workbook;
 CREATE TRIGGER IF NOT EXISTS sheet_history_workbook_made AFTER INSERT ON workbook
 BEGIN
-  INSERT OR IGNORE INTO sheet_history_stamp (document_id) VALUES (NEW.document_id);
+  INSERT INTO sheet_history_stamp (document_id) SELECT NEW.document_id
+   WHERE NOT EXISTS (SELECT 1 FROM sheet_history_stamp WHERE document_id = NEW.document_id);
 END;
 CREATE TRIGGER IF NOT EXISTS sheet_history_workbook_gone AFTER DELETE ON workbook
 BEGIN
   DELETE FROM sheet_history_stamp WHERE document_id = OLD.document_id;
+  DELETE FROM sheet_history_writes WHERE document_id = OLD.document_id;
+  DELETE FROM sheet_history_cells WHERE document_id = OLD.document_id;
+  DELETE FROM sheet_history_sheets WHERE document_id = OLD.document_id;
+  DELETE FROM sheet_history_axes WHERE document_id = OLD.document_id;
+  DELETE FROM sheet_history_workbook WHERE document_id = OLD.document_id;
+  DELETE FROM sheet_versions WHERE document_id = OLD.document_id;
+  DELETE FROM sheet_history_trim WHERE document_id = OLD.document_id;
 END;
 
 CREATE TABLE IF NOT EXISTS sheet_history_writes (
@@ -150,18 +172,19 @@ CREATE TABLE IF NOT EXISTS sheet_history_trim (
 
 CREATE TRIGGER IF NOT EXISTS sheet_history_cell_insert AFTER INSERT ON sheet_cells
 WHEN ${recording('NEW.document_id')} AND NOT ${madeInWindow('NEW.document_id', 'NEW.sheet_id')}
+ AND ${firstInWrite('NEW')}
 BEGIN
   ${cellRow('NEW', 0)}
 END;
 CREATE TRIGGER IF NOT EXISTS sheet_history_cell_update AFTER UPDATE ON sheet_cells
-WHEN ${recording('NEW.document_id')}
+WHEN ${recording('NEW.document_id')} AND ${firstInWrite('OLD')}
  AND (OLD.input IS NOT NEW.input OR OLD.format IS NOT NEW.format OR OLD.style_id IS NOT NEW.style_id
       OR OLD.note IS NOT NEW.note)
 BEGIN
   ${cellRow('OLD', 1)}
 END;
 CREATE TRIGGER IF NOT EXISTS sheet_history_cell_delete AFTER DELETE ON sheet_cells
-WHEN ${recording('OLD.document_id')}
+WHEN ${recording('OLD.document_id')} AND ${firstInWrite('OLD')}
 BEGIN
   ${cellRow('OLD', 1)}
 END;
@@ -202,8 +225,10 @@ CREATE TRIGGER IF NOT EXISTS sheet_history_workbook_update AFTER UPDATE OF setti
 WHEN ${recording('NEW.document_id')}
  AND (OLD.settings IS NOT NEW.settings OR OLD.functions IS NOT NEW.functions)
 BEGIN
-  INSERT OR IGNORE INTO sheet_history_workbook (document_id, window, settings, functions, seq)
-  SELECT OLD.document_id, window, OLD.settings, OLD.functions, seq
-    FROM sheet_history_stamp WHERE document_id = OLD.document_id;
+  INSERT INTO sheet_history_workbook (document_id, window, settings, functions, seq)
+  SELECT OLD.document_id, s.window, OLD.settings, OLD.functions, s.seq
+    FROM sheet_history_stamp s WHERE s.document_id = OLD.document_id
+     AND NOT EXISTS (SELECT 1 FROM sheet_history_workbook h WHERE h.document_id = s.document_id
+                       AND h.window = s.window);
 END;
 `;

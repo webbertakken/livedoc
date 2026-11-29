@@ -35,6 +35,8 @@ import { afterChangeset } from '../changesets/after';
 import type { FrontDoor } from '../changesets/front-door';
 import type { Author } from '../changesets/write';
 import { relayTabRename } from '../room-client';
+import { historyStamp, versionTakenIn } from '../sheet-history/stamp';
+import { maintainSheetHistory } from '../sheet-history/trim';
 import type { DocumentRouteContext } from '../routes/context';
 import { SHEET_WRITE_RETRIES, relaySheetsInOrder } from '../routes/sheet-route-kit';
 import { capsProblem, deletes, gridProblem, titleProblem } from '../routes/sheet-write-checks';
@@ -183,7 +185,10 @@ export async function storeSheetChangeset(args: StoreArgs): Promise<SheetChanges
       previousRev: head.rev,
       counts: plan.counts,
     };
+    // The history's current write (docs/specs/029-sheets/sheet-store.md "History"): first and last in the batch.
+    const stamp = historyStamp(ctx.env, documentId, args.by, now);
     const statements = [
+      ...stamp.start,
       headWriteStatement(ctx.env, documentId, sheetId, head.rev, nonce, now, args.by, {
         steps,
         ...(layoutMoved ? { layout: plan.sheet.layout } : {}),
@@ -246,11 +251,13 @@ export async function storeSheetChangeset(args: StoreArgs): Promise<SheetChanges
         },
       ),
     );
+    statements.push(...stamp.end);
     const results = await ctx.env.DOCUMENT_DB.batch(statements);
-    if ((results[0]?.results ?? []).length === 0) {
+    if ((results[stamp.start.length]?.results ?? []).length === 0) {
       console.info('[sheet-changeset] retry', { ...where, attempt });
       continue;
     }
+    if (versionTakenIn(results)) ctx.waitUntil?.(maintainSheetHistory(ctx.env, documentId, now));
     const ops: SheetsRoomOp[] = plan.applied.map((applied, i) => ({
       kind: 'sheets',
       sheetId,

@@ -3,6 +3,7 @@
 // keeps the way back first (sheet-migration-backup.ts) and reads back what it wrote before it lands ("Its checks").
 // A split is asked twice (sheet-migration-split-room.ts). A document already a spreadsheet, or with nothing to move,
 // answers `none`: the run is idempotent.
+import { historyRecordingStatement, historyResetStatements } from '../sheet-history/stamp';
 import {
   convertSheetMigration,
   planSheetMigration,
@@ -177,6 +178,8 @@ export async function sheetMigrationRun(input: SheetMigrationRunInput): Promise<
   const writes: D1PreparedStatement[] = [
     ...backupStatements(env, documentId, now),
     insertWorkbookStatement(env, documentId, conversion.record, now),
+    // A spreadsheet made by the migration starts with no history (sheet-store.md "History"): none is recorded.
+    historyRecordingStatement(env, documentId, false),
     ...conversion.tabs.flatMap((tab, at) =>
       tabWriteStatements(
         env,
@@ -204,6 +207,7 @@ export async function sheetMigrationRun(input: SheetMigrationRunInput): Promise<
     ),
     ...styleCellsStatements(env, documentId, null),
     ...sheetSettleStatements(env, documentId, now),
+    ...historyResetStatements(env, documentId),
   ];
   const landed = checkedRun(() =>
     db.transaction((run) => {

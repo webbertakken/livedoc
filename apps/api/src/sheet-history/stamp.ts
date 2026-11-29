@@ -18,13 +18,13 @@ export type HistoryPerson = Pick<SheetPerson, 'id' | 'name' | 'color'> | null;
 const by = (p: HistoryPerson) => [p?.id ?? null, p?.name ?? null, p?.color ?? null];
 
 // The records a write left, by seq: whether any, and their bytes. Every record table carries `seq`.
-const RECORD_TABLES = [
+export const RECORD_TABLES = [
   'sheet_history_cells',
   'sheet_history_sheets',
   'sheet_history_axes',
   'sheet_history_workbook',
 ] as const;
-const RECORD_BYTES: Record<(typeof RECORD_TABLES)[number], string> = {
+export const RECORD_BYTES: Record<(typeof RECORD_TABLES)[number], string> = {
   // A cell's record weighs as measured (D545) plus what it holds past its ids.
   sheet_history_cells: `${SHEET_HISTORY_CELL_BYTES} + coalesce(length(input), 0) + coalesce(length(format), 0)
     + coalesce(length(note), 0)`,
@@ -175,4 +175,70 @@ export function historyStamp(
         .bind(documentId),
     ],
   };
+}
+
+/** A batch wrapped in the history's current write, by `writer`. */
+export function stampedBatch(
+  env: DocumentEnv,
+  documentId: string,
+  writer: HistoryPerson,
+  now: number,
+  statements: readonly D1PreparedStatement[],
+): D1PreparedStatement[] {
+  const stamp = historyStamp(env, documentId, writer, now);
+  return [...stamp.start, ...statements, ...stamp.end];
+}
+
+const HISTORY_TABLES = [
+  ...RECORD_TABLES,
+  'sheet_history_writes',
+  'sheet_versions',
+  'sheet_history_trim',
+] as const;
+
+/** Pauses (or resumes) the history: a writer no one made, whose writes no version should hold (the migration). */
+export function historyRecordingStatement(
+  env: DocumentEnv,
+  documentId: string,
+  on: boolean,
+): D1PreparedStatement {
+  return env.DOCUMENT_DB.prepare(
+    'UPDATE sheet_history_stamp SET recording = ? WHERE document_id = ?',
+  ).bind(on ? 1 : 0, documentId);
+}
+
+/** The history emptied and recording again: a spreadsheet made by the migration starts with none. */
+export function historyResetStatements(
+  env: DocumentEnv,
+  documentId: string,
+): D1PreparedStatement[] {
+  return [
+    ...HISTORY_TABLES.map((t) =>
+      env.DOCUMENT_DB.prepare(`DELETE FROM ${t} WHERE document_id = ?`).bind(documentId),
+    ),
+    env.DOCUMENT_DB.prepare(
+      `UPDATE sheet_history_stamp SET seq = 0, window = 0, at = 0, by_key = NULL, by_name = NULL, by_color = NULL,
+              recording = 1, bytes = 0
+        WHERE document_id = ?`,
+    ).bind(documentId),
+  ];
+}
+
+/** A sheet deleted for good takes its records with it; a version that held it reads without it. */
+export function historySheetGoneStatements(
+  env: DocumentEnv,
+  documentId: string,
+  sheetId: string,
+): D1PreparedStatement[] {
+  return (['sheet_history_cells', 'sheet_history_sheets', 'sheet_history_axes'] as const).map((t) =>
+    env.DOCUMENT_DB.prepare(`DELETE FROM ${t} WHERE document_id = ? AND sheet_id = ?`).bind(
+      documentId,
+      sheetId,
+    ),
+  );
+}
+
+/** Whether the batch, ending with a stamp's `end`, took an automatic version (its insert is third from the end). */
+export function versionTakenIn(results: readonly D1Result[]): boolean {
+  return (results[results.length - 3]?.meta.changes ?? 0) > 0;
 }
