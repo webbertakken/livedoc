@@ -18,12 +18,16 @@ vi.mock('@/lib/telemetry', () => ({ track: vi.fn() }));
 
 let a: ReturnType<typeof useSpreadsheetAccessibility>;
 const onClosed = vi.fn();
+const keep = (got: typeof a) => {
+  a = got;
+};
 function Harness() {
-  a = useSpreadsheetAccessibility({ ownerId: null, onClosed });
+  const got = useSpreadsheetAccessibility({ ownerId: null, onClosed });
+  keep(got);
   return (
     <>
-      {a.dialog}
-      {a.region}
+      {got.dialog}
+      {got.region}
     </>
   );
 }
