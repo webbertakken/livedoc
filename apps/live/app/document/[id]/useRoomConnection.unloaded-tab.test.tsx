@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { renderHook, waitFor } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
+import type { Tab } from '@livedoc/document';
 import type { RoomHandlers } from '@/lib/api-client';
 
 // A peer's element op for a tab this editor has not fetched yet (docs/specs/006-document/per-tab-storage.md):
@@ -18,12 +19,17 @@ vi.mock('@/lib/api-client', () => ({
 
 const { useRoomConnection } = await import('./useRoomConnection');
 
-async function mount() {
+async function mount(tabs: Tab[] = []) {
+  let shown = tabs;
   const fn = new Proxy({} as Record<string, ReturnType<typeof vi.fn>>, {
     get: (t, k: string) => (t[k] ??= vi.fn()),
   });
-  const applyRemoteOp = vi.fn();
+  // The editor's tabs, changed by each op as the editor changes them.
+  const applyRemoteOp = vi.fn((update: (prev: Tab[], replaying: boolean) => Tab[]) => {
+    shown = update(shown, false);
+  });
   const markTabLoaded = vi.fn();
+  const forgetTabsLoaded = vi.fn();
   const self = { id: 'user_1', name: 'Me', color: '#0ea5e9', status: 'online' as const };
   renderHook(() =>
     useRoomConnection({
@@ -38,7 +44,7 @@ async function mount() {
       lastSeenRef: { current: new Map() },
       selfParticipantRef: { current: self },
       saveBaseline: {
-        tabs: { current: [] },
+        tabs: { current: tabs },
         name: { current: '' },
         journal: { current: { entries: [] } as never },
       },
@@ -50,10 +56,11 @@ async function mount() {
       setDocumentName: vi.fn(),
       loadedTabIdsRef: { current: new Set(['loaded']) },
       markTabLoaded,
+      forgetTabsLoaded,
     }),
   );
   await waitFor(() => expect(room.handlers).not.toBeNull());
-  return { applyRemoteOp, markTabLoaded };
+  return { applyRemoteOp, markTabLoaded, forgetTabsLoaded, shown: () => shown };
 }
 
 const add = (tabId: string) =>
@@ -80,5 +87,22 @@ describe('useRoomConnection and tabs not fetched yet', () => {
       tab: { id: 'new', name: 'New', elements: [] },
     } as never);
     expect(markTabLoaded).toHaveBeenCalledWith('new');
+  });
+
+  // A sheet deleted, then put back by Undo: its id must load again, or it stays an empty placeholder.
+  it('forgets a loaded tab a peer’s tab list drops, so listed again it loads', async () => {
+    const tab = (id: string): Tab => ({ id, name: id, elements: [] });
+    const { forgetTabsLoaded, shown } = await mount([tab('loaded'), tab('other')]);
+    const meta = (ids: string[]) =>
+      ({
+        kind: 'document-meta',
+        name: 'Doc',
+        tabs: ids.map((id, orderIndex) => ({ id, name: id, orderIndex })),
+      }) as never;
+    room.handlers!.onOp('peer', meta(['other']));
+    expect(shown().map((t) => t.id)).toEqual(['other']);
+    expect(forgetTabsLoaded).toHaveBeenCalledWith(['loaded']);
+    room.handlers!.onOp('peer', meta(['other', 'loaded']));
+    expect(forgetTabsLoaded).toHaveBeenCalledTimes(1);
   });
 });

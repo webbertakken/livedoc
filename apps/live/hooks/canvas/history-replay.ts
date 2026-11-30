@@ -7,8 +7,10 @@ import type { Tab } from '@livedoc/document';
 // 20 ops against 500 steps of a 1,000-element board. Replayed in arrival order, a restored snapshot
 // holds exactly what it held when every op was applied to it on arrival.
 
-// A peer's op as a pure function over a tab list.
-export type RemoteApply = (tabs: Tab[]) => Tab[];
+// A peer's op as a pure function over a tab list. `replaying` is true when it runs on a snapshot
+// being restored, long after it arrived: the op's side effects (a dropped tab forgotten as loaded) were
+// taken then, on the present, and are not taken again.
+export type RemoteApply = (tabs: Tab[], replaying: boolean) => Tab[];
 
 // The ops since the stalest snapshot was taken: `ops[0]` is op number `first`. A snapshot stamped
 // `at` holds every op numbered below `at` and takes the rest when restored.
@@ -28,7 +30,7 @@ export const replayHead = (replay: Replay): number => replay.first + replay.ops.
 export function catchUp(tabs: Tab[], at: number, replay: Replay): Tab[] {
   let out = tabs;
   for (let i = Math.max(at - replay.first, 0); i < replay.ops.length; i++) {
-    out = replay.ops[i]!(out);
+    out = replay.ops[i]!(out, true);
   }
   return out;
 }
@@ -48,7 +50,9 @@ export function compactReplay(
 ): { tabs: Tab[][]; stamps: number[]; replay: Replay } {
   const oldest = replay.ops[0];
   if (replay.ops.length <= REPLAY_LIMIT || !oldest) return { ...snapshots, replay };
-  const tabs = snapshots.tabs.map((t, i) => (snapshots.stamps[i] === replay.first ? oldest(t) : t));
+  const tabs = snapshots.tabs.map((t, i) =>
+    snapshots.stamps[i] === replay.first ? oldest(t, true) : t,
+  );
   const stamps = snapshots.stamps.map((at) => (at === replay.first ? at + 1 : at));
   return { tabs, stamps, replay: { first: replay.first + 1, ops: replay.ops.slice(1) } };
 }

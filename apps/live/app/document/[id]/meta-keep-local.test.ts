@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Tab } from '@livedoc/document';
-import { keepUnsavedTabChanges } from './meta-keep-local';
+import { keepUnsavedTabChanges, tabsLeft } from './meta-keep-local';
 
 // docs/specs/012-collaboration/collab-race-hardening.md "Tab lists".
 const t = (id: string): Tab => ({ id, name: id, elements: [] });
@@ -29,5 +29,12 @@ describe('keepUnsavedTabChanges', () => {
     const tabs = [t('a'), t('b')];
     const list = [t('b'), t('a'), t('c')];
     expect(keepUnsavedTabChanges(tabs, list, tabs)).toBe(list);
+  });
+});
+
+describe('tabsLeft', () => {
+  it('names the tabs a list took off the screen, none for those kept or added', () => {
+    expect(tabsLeft([t('a'), t('b'), t('c')], [t('c'), t('d')])).toEqual(['a', 'b']);
+    expect(tabsLeft([t('a')], [t('a')])).toEqual([]);
   });
 });

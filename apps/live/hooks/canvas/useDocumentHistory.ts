@@ -271,7 +271,7 @@ export function historyApplyRemote(h: History, tabs: Tab[] | ((prev: Tab[]) => T
 // the op changes nothing there; with no snapshot to replay it onto, such an op leaves the history
 // itself, so nothing re-renders for it.
 export function historyApplyRemoteOp(h: History, apply: RemoteApply): History {
-  const present = apply(h.present);
+  const present = apply(h.present, false);
   if (h.past.length === 0 && h.future.length === 0) {
     return present === h.present ? h : { ...h, present, replay: undefined };
   }

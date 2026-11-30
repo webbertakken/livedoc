@@ -55,7 +55,7 @@ import {
 import type { RemoteSelection } from '@/lib/presence-rows';
 import { pruneMapToPresent } from './editor-page-helpers';
 import { applyRoomOpToTabs, type PendingIdeaIds } from './room-op-apply';
-import { keepUnsavedTabChanges } from './meta-keep-local';
+import { keepUnsavedTabChanges, tabsLeft } from './meta-keep-local';
 import { peerModeSwitchOf } from '@/lib/peer-mode-switch';
 import { migrateRoomOp } from './room-op-migrate';
 import { roomOpIsWellFormed } from './room-op-shape';
@@ -133,6 +133,8 @@ export function useRoomConnection(opts: {
   // for a tab still waiting on its first fetch is left to that fetch.
   loadedTabIdsRef: MutableRefObject<Set<string>>;
   markTabLoaded: (id: string) => void;
+  // Tabs a peer's list took away: no longer loaded, so listed again they load (meta-keep-local.ts tabsLeft).
+  forgetTabsLoaded: (ids: readonly string[]) => void;
   setLivePresence: Dispatch<SetStateAction<Participant[]>>;
   setLiveAgents: Dispatch<SetStateAction<AgentPresence[]>>;
   setRemoteSelections: Dispatch<SetStateAction<Map<string, RemoteSelection>>>;
@@ -245,6 +247,7 @@ export function useRoomConnection(opts: {
     pendingIdeaIds,
     loadedTabIdsRef,
     markTabLoaded,
+    forgetTabsLoaded,
     setLivePresence,
     setLiveAgents,
     setRemoteSelections,
@@ -489,11 +492,14 @@ export function useRoomConnection(opts: {
             ? pendingIdeaIds?.(op.tabId, op.elementId)
             : undefined;
         const pendingAtArrival = pendingIdeas && (() => pendingIdeas);
-        applyRemoteOp((prev) =>
-          op.kind === 'document-meta'
-            ? keepUnsavedTabChanges(prev, applyRoomOpToTabs(prev, op), savedBefore)
-            : applyRoomOpToTabs(prev, op, pendingAtArrival),
-        );
+        applyRemoteOp((prev, replaying) => {
+          if (op.kind !== 'document-meta')
+            return applyRoomOpToTabs(prev, op, pendingAtArrival);
+          const next = keepUnsavedTabChanges(prev, applyRoomOpToTabs(prev, op), savedBefore);
+          const left = replaying ? [] : tabsLeft(prev, next);
+          if (left.length > 0) forgetTabsLoaded(left);
+          return next;
+        });
         foldRemoteOpIntoBaseline(saveBaseline, op);
         const switched = peerModeSwitchOf(op);
         if (switched) {
