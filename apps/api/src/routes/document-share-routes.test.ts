@@ -634,6 +634,10 @@ describe('handleDocumentShareRoutes — copy out', () => {
       );
       expect(res!.status).toBe(400);
     }
+    const unreadable = await handleDocumentShareRoutes(
+      ctxFor('PUT', '/api/documents/d_1/share-copy-out', { rawBody: '{not json' }).ctx,
+    );
+    expect(unreadable!.status).toBe(400);
     const get = await handleDocumentShareRoutes(
       ctxFor('GET', '/api/documents/d_1/share-copy-out').ctx,
     );
