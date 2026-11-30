@@ -4,6 +4,7 @@ import { officeMenuItem } from './office-menus';
 // Spelling (docs/specs/034-text-documents/tools.md "Spelling and grammar"): where LiveDoc ships the language's
 // dictionary it underlines misspelt words itself and the browser's own check is off; a right-click on one offers its
 // suggestions, Add to personal dictionary and Ignore; elsewhere the browser's own check stays on and LiveDoc draws nothing.
+// English is checked as its country spells it: en-GB here takes English (UK).
 
 const BODY = '[role="textbox"][aria-label="Document body"]';
 const MISSPELT = '.text-document-misspelt';
@@ -175,6 +176,30 @@ test.describe('automatic correction, in Dutch', () => {
     // Not sure ("fiets" or "fietst"): left as typed, underlined.
     await page.keyboard.type('fietss ');
     await expect(body.locator(MISSPELT)).toHaveText(['hius', 'fietss']);
+    expectNoPageErrors(pageErrors);
+  });
+});
+
+test.describe('in British English', () => {
+  test.use({ locale: 'en-GB' });
+  // Automatic correction off, so "teh" stays as typed.
+  test.beforeEach(({ page }) => page.addInitScript(TYPED_AS_IS));
+
+  test('underlines American spelling and suggests "the" for "teh"', async ({
+    page,
+    pageErrors,
+  }) => {
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await page.goto('/new?kind=text-document');
+    await expect(page.locator('[data-text-document-surface="ready"]')).toBeVisible();
+    const body = page.locator(BODY);
+    await expect(body).toHaveAttribute('spellcheck', 'false');
+    await body.click();
+    await page.keyboard.type('The colour and color of teh sea.');
+    await expect(body.locator(MISSPELT)).toHaveText(['color', 'teh']);
+    await body.locator(MISSPELT).nth(1).click({ button: 'right' });
+    const menu = page.getByRole('menu', { name: 'Context menu' });
+    await expect(menu.getByRole('menuitem').first()).toHaveText(/^the/);
     expectNoPageErrors(pageErrors);
   });
 });
