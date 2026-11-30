@@ -406,6 +406,8 @@ otherwise), under `/api/documents/:id/workbook/versions`; a version not the spre
 - `GET /api/documents/:id/sheets/:sheetId/history?r=<rowId>&c=<colId>` answers the cell's steps, newest first (at
   most `SHEET_EDIT_HISTORY_MAX_STEPS`, 100, D557), each its writer, time and what it left, and whether earlier edits
   were trimmed.
+- `GET /api/documents/:id/workbook/activity` answers who edited, by their last edit, and when the kept history starts
+  ([Activity Dashboard](settings.md#activity-dashboard)).
 - Each change is relayed live (the versions list as a `sheet-versions` op; a restore as its tabs, the sheets it put
   back or removed, each sheet it changed, which every open editor reads again, and the workbook's settings) and
   logged `[sheet-history] <change> document=<id>`, never content.

@@ -64,6 +64,8 @@ As Google's: a new form whose responses land in a new sheet of this spreadsheet,
   **Open Form**.
 - The sheet starts empty: the first response writes its header row, as every responses sheet's
   ([Forms](../030-forms/forms.md)); its tab wears the form mark.
+- Making the form is no undo step: Undo never takes back the sheet a form writes to; deleting the sheet asks first,
+  as any delete does (default, D588).
 - **When a step fails** nothing half-made is left: the form's document is binned and the new sheet deleted, and the
   toast says "The form couldn't be made. Try again." (default, D584).
 - **This Browser**: dimmed with "Sync this spreadsheet to connect a form." (default, D585), as no form can connect
@@ -77,16 +79,18 @@ versions name.
 - **The dialog** "Activity Dashboard": **Editors**, each person who changed the spreadsheet in its kept history, the
   most recent first: their colour dot, name and "Last edited 3 hours ago" (the full time on hover and for a screen
   reader). Each writer counts once by their key; a write the room could not name (the sweep, the migration) is not
-  listed. Agents' writes list under the name their writes carry (default, D586).
+  listed. Agents' writes list under the name their writes carry; a writer with no name reads "Someone", as in
+  version history (default, D586).
 - **Empty**: "No edits are recorded yet." **Trimmed**: under the list, "Edits before 12 Nov 2026 aren't kept.", the
   date the history kept from (default copy, D587). **Failed**: "Couldn't load the activity." with **Retry**.
 - **Viewers are left out**: an open is private to the person who made it
   ([Opens](../013-workspace/explorer-home.md#opens)), so no one else is ever shown who opened a document. The
   dashboard lists edits alone and says nothing of views (Director, 2026-11-30).
 - **This Browser**: dimmed with "Sync this spreadsheet to see its activity." (default, D585).
-- The api: `GET /api/documents/:id/workbook/activity`, an Editor's: `{ editors: [{ key, name, color, lastEditedAt }],
-keptFrom }`, from the log's writes grouped by writer, and, for a writer whose writes were trimmed, the newest kept
-  version naming them (its time); `keptFrom` is the oldest kept write's time when the history was trimmed, else null.
+- The api: `GET /api/documents/:id/workbook/activity`, an Editor's, answers the editors and `keptFrom`.
+- Each editor is `{ key, name, color, lastEditedAt }`, from the log's writes grouped by writer, their newest write's.
+- A writer whose writes were trimmed takes the newest kept version naming them, at that version's time.
+- `keptFrom` is null unless the history was trimmed; then the oldest kept write's time, else the trim's own.
 
 ### Spelling
 
@@ -291,6 +295,7 @@ the person's own view except Freeze, Group and Hidden Sheets, which are the shee
 - **D586** Activity Dashboard lists editors only, by their last edit: no counts, since a write is a keystroke's
   commit to the room and a count of them reads as effort it does not measure.
 - **D587** Activity Dashboard's copy: the heading, "Last edited <relative>", the empty, trimmed and failed lines.
+- **D588** Create a New Form is no undo step, so Undo cannot leave a form writing to a sheet that is gone.
 
 ## Left out
 
