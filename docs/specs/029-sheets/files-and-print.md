@@ -51,6 +51,7 @@ format it arrived in ([Standard mapping](standard-mapping.md)).
   - The workbook takes the file's format, as Convert would; a CSV or TSV leaves it as it is.
   - Its name, settings, named functions and sharing stay the spreadsheet's.
   - It is one undo step: Undo puts the old sheets and format back and takes the file's sheets out.
+  - The open sheet stays until the file's are in, so a file's sheets past 199 are left out and listed.
 - **Replace Current Sheet**, **Append to Current Sheet** and **Replace Data at Selected Cell** take the file's first
   sheet's cells, as a paste of a sheet's own cells takes them (default, D593):
   - Each cell's value or formula, format and note; a formula shifted by the distance moved, reading the file's other
@@ -315,7 +316,8 @@ The code cites each by its id.
 - **D591** Insert New Sheet(s): after the active sheet in the file's order, names fitted, a taken named range left
   out, the file's named functions and kept content left out, one undo step (default).
 - **D592** Replace Spreadsheet: the file's sheets added, the old ones deleted, the file's format taken (a CSV's
-  none), the spreadsheet's own name, settings and named functions kept, one undo step (default).
+  none), the spreadsheet's own name, settings and named functions kept, at most 199 file sheets, one undo step
+  (default).
 - **D593** Replace Current Sheet, Append and Replace Data at Selected Cell: the first sheet's cells pasted as a
   sheet's own are; Replace Current Sheet empties cells and merges first; Append under the last row with a value or
   formula, from column A (default).
