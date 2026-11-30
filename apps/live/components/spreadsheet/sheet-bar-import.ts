@@ -112,6 +112,7 @@ async function run(
       throw error;
     }
     done.push(op);
+    debugLog('[workbook] import change', { change, k: op.k, tabId: op.p.tabId });
     onProgress(done.length / ops.length);
   }
 }
