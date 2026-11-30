@@ -33,3 +33,4 @@ Follow the references below only as needed; never upfront.
 - ./search-and-filters.md - when a search can also be narrowed by filters: one field, the filters as chips inside it (FilterSearchBox), never a filter row under the box
 - ./colour-picker.md - when adding or changing anything that chooses a colour: the one picker, its standard colours (strong and soft), Custom Colours, the custom colour editor, keyboard and skins; read before building anything colour-related, never a new picker
 - ./office-shell.md - when building the office kinds' frame: its look tokens, title row, menus and toolbar as data, side panels, dialogs, tool finder, shortcut layer
+- ./share-button.md - when placing or styling Share: one icon button in every document kind's chrome, its name, hover card, pressed state and roles

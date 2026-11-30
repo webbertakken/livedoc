@@ -9,11 +9,9 @@ import {
   lucideCopy,
   lucideFolderInput,
   lucideItalic,
-  lucideLock,
   lucideMessageSquareText,
   lucideSettings,
   lucideStar,
-  lucideUsers,
 } from '@livedoc/icons/lucide';
 import { lucideGlyph } from '@livedoc/ui';
 
@@ -22,9 +20,7 @@ export const OfficeMoveIcon = lucideGlyph(lucideFolderInput, 18);
 export const OfficeSettingsIcon = lucideGlyph(lucideSettings, 20);
 // Comment history (editing-surface.md "The title row"): a speech bubble with lines.
 export const OfficeCommentHistoryIcon = lucideGlyph(lucideMessageSquareText, 20);
-export const OfficeLockIcon = lucideGlyph(lucideLock, 16);
 export const OfficeCopyIcon = lucideGlyph(lucideCopy, 16);
-export const OfficeSharedIcon = lucideGlyph(lucideUsers, 16);
 // The watermark panel's Bold and Italic (page-layout.md "Watermark").
 export const OfficeBoldIcon = lucideGlyph(lucideBold, 18);
 export const OfficeItalicIcon = lucideGlyph(lucideItalic, 18);
