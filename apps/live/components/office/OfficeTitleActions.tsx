@@ -2,21 +2,16 @@
 
 // The right of the office title row (docs/specs/034-text-documents/editing-surface.md "The title row"): Comment
 // history where the kind has comments, Settings, Share or Make a copy, the people here, then Report a Bug and the
-// account at the far right, as Google places its account picture. On a phone Share and Make a copy keep their glyph
-// alone, and the rest moves into More (office-shell.md "Phone and tablet").
+// account at the far right, as Google places its account picture. Share is a round icon button (share-button.md);
+// on a phone Make a copy keeps its glyph alone, and the rest moves into More (office-shell.md "Phone and tablet").
 import type { ReactNode } from 'react';
 import { HoverCard } from '@livedoc/ui';
 import { AccountControls } from '@/components/chrome/AccountControls';
+import { ShareButton } from '@/components/chrome/ShareButton';
 import { TourOfferButton } from '@/components/tour/TourOfferButton';
 import type { OfficeChrome, OfficePerson } from './office-chrome';
 import type { OfficeActions } from '@/lib/office/office-catalogue';
-import {
-  OfficeCommentHistoryIcon,
-  OfficeCopyIcon,
-  OfficeLockIcon,
-  OfficeSettingsIcon,
-  OfficeSharedIcon,
-} from './office-icons';
+import { OfficeCommentHistoryIcon, OfficeCopyIcon, OfficeSettingsIcon } from './office-icons';
 import { OFFICE_ICON_BUTTON } from './office-icon-button';
 import { OfficeModeSwitch, type OfficeModeChoice } from './OfficeModeSwitch';
 import { OfficePeople } from './OfficePeople';
@@ -86,29 +81,7 @@ export function OfficeTitleActions({
       </OfficeIconButton>
       {mode ? <OfficeModeSwitch {...mode} /> : null}
       {chrome.share ? (
-        <HoverCard
-          title={chrome.share.shareable ? 'Shared' : 'Private to you'}
-          description={
-            chrome.share.shareable ? 'Manage its links.' : 'Invite collaborators with a link.'
-          }
-        >
-          <button
-            type="button"
-            data-office-share=""
-            onClick={chrome.share.onOpen}
-            aria-label="Share"
-            className={`${PILL} bg-(--office-share) text-(--office-share-ink) hover:brightness-95`}
-          >
-            {chrome.share.shareable ? (
-              <span className="hidden phone:contents">
-                <OfficeSharedIcon />
-              </span>
-            ) : (
-              <OfficeLockIcon />
-            )}
-            <span className="phone:sr-only">Share</span>
-          </button>
-        </HoverCard>
+        <ShareButton look="office" pressed={chrome.share.shareable} onOpen={chrome.share.onOpen} />
       ) : chrome.makeCopy ? (
         <HoverCard title="Make a copy" description="Copy this document into your own files.">
           <button

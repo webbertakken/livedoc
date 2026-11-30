@@ -181,10 +181,19 @@ describe('ActionsGroup', () => {
 describe('the document actions on a phone', () => {
   it('turn square where their label hides', async () => {
     const { TOOLBAR_SQUARE_ON_PHONE } = await import('@/components/chrome/toolbar-surface');
-    renderGroup();
-    const share = screen.getByRole('button', { name: /^Share/ });
-    expect(share.className.split(' ')).toEqual(
+    renderGroup({ present: { slideCount: 2, starting: false, onPresent: vi.fn() } });
+    const present = screen.getByRole('button', { name: 'Present' });
+    expect(present.className.split(' ')).toEqual(
       expect.arrayContaining(TOOLBAR_SQUARE_ON_PHONE.split(' ')),
     );
+  });
+
+  // docs/specs/004-interface-design/share-button.md: Share is an icon button like the chrome's, named by Button Labels.
+  it('draws Share as an icon button, named beside its icon only with Button Labels on', () => {
+    renderGroup();
+    expect(screen.getByRole('button', { name: 'Share' }).textContent).toBe('');
+    cleanup();
+    renderGroup({ labelled: true });
+    expect(screen.getByRole('button', { name: 'Share' }).textContent).toBe('Share');
   });
 });

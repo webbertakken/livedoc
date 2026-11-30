@@ -42,6 +42,9 @@ on two lines over the canvas, a top line and a bottom line, each a single row wh
   Report a Bug and the account control (Sign in, or the account menu) side by side
   ([Report a Bug entries](../004-interface-design/report-a-bug-entries.md#beside-the-account)); in a workbench frame,
   which draws no account, Report a Bug stays in the trio, after Search. Each keeps its own rule for who sees it ([Live app](live-app.md)).
+- **Share is an icon button** like Search, Settings and Report a Bug (Webber, 2026-11-29): the same size, the share glyph,
+  named "Share" in its hover card and accessible name, and beside its icon only when Button Labels is on
+  ([Share button](../004-interface-design/share-button.md)). Share Form, its form tab's stand-in, is the same button.
 
 ### The bottom line
 

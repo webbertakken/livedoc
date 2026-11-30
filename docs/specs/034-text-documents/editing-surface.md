@@ -83,7 +83,8 @@ The document's canvas chrome (palette, mode switch, minimap, zoom controls) is n
   plus), "Viewing" (eye); its menu lists the three with their one-line descriptions ([Review](review.md#editing-modes)).
   It sits after Settings, before Share. Descriptions: "Edit document directly", "Edits become suggestions",
   "Read or print final document". View > Mode and ⌘⌥⇧Z, ⌘⌥⇧X, ⌘⌥⇧C change it too.
-- **Share**: a filled pill, "Share", with a lock glyph when the document is private; opens LiveDoc's share dialog.
+- **Share**: a round icon button like Settings, the share glyph, "Share" its hover card and accessible name, filled
+  while the document is shared ([Share button](../004-interface-design/share-button.md)); opens LiveDoc's share dialog.
   It is for whoever may share the document (its owner or a member of its team); anyone else sees **Make a copy** in
   its place, an outlined pill that copies the document into their own files and opens the copy. File > Share > Share
   with others opens the same dialog; File > Make a copy is its own dialog ([Files and print](files-and-print.md)).
