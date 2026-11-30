@@ -1,7 +1,8 @@
 # Migration from Pages mode
 
-**Status: specified.** The dry run is built; the run and the way back are being built (plan 0031), scoped to what
-production holds (director, 2026-11-29).
+**Status: built and run.** The dry run, the run and the way back are built, the run scoped to what production holds
+(director, 2026-11-29). Production ran 2026-11-30 (see "On docs.nu"); the switch is off again. Removing Pages mode
+itself (C2) is still to come.
 
 Pages mode is removed whole (fork C2, ruled): the mode and its five page kinds, article, slide, infographic, logo and
 wireframe, with everything only they use. This spec says what becomes of the content stored in them, and what a person
@@ -123,6 +124,18 @@ by name and nothing of its document changes; nothing else in this section is dro
   The outcome becomes `restored` in `pages_migration_runs`, logged `[migrate-pages] restored <documentId>`.
 - The backup is kept in the document's room for 90 days (Articles: "A way back"), then expires in the room's upkeep,
   logged `[migrate-pages] backup.expired <documentId>`.
+
+## On docs.nu
+
+- Rehearsed on a preview first (#1070): seeded documents of every shape migrated as planned, the refusals named, every
+  document opened, and the way back put every tab back exactly. It found one gap, fixed before the run: a migrated link
+  takes a text document's link look (blue, underlined), as Insert > Link gives one.
+- Run 2026-11-30, 01:11 to 01:23 UTC (#1074, switched off by #1077): 176 documents asked, 7 migrated, 5 articles (on 14
+  pages) made 5 text documents, 2 infographic pages retired, none failed. Each migrated room passed its read-back,
+  logged its migration line and logged no error for 30 minutes after. One article the dry run counted had been deleted
+  by its owner before the run, so nothing of it remained to migrate.
+- `pages_migration_runs` keeps each outcome; each migrated document's backup is kept in its room until 90 days after
+  its run, for `restore`.
 
 ## Observability
 
