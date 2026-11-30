@@ -94,7 +94,16 @@ Fork C2, after the run (Webber, 2026-11-26): Pages mode goes whole, with no comp
 - **What goes**: the Pages editor mode and its five page kinds (article, slide, infographic, logo, wireframe), their
   editor, toolbars, faces and exports; Pages starts, blanks and templates (Start Making Pages); the Pages tour; the
   agent verbs and MCP tools for pages and articles; the help articles on Pages, each redirected to the text
-  document's help; marketing of Pages; and Pages telemetry. Their specs go with them.
+  document's help ([Editor modes](../007-editor/editor-modes.md#naming-in-the-interface)); marketing of Pages; and
+  Pages telemetry. Their specs go with them, into this section.
+- **What stays of it**: element data born in Pages is element data. A text element's wordmark type, a path's
+  contours (Combine's result), mirrored twins once drawn, Tab Windows and the elements a page layout built keep
+  rendering, validating and exporting everywhere; only their Pages-only controls go (the Wordmark section, Combine,
+  Mirror While Drawing, Tidy, guides, the logo kit). Their rules move into the elements' own specs
+  (009-elements). Page backgrounds stay for form covers and slides (`@livedoc/page-background`), their rules moving
+  to [Forms](../030-forms/forms.md) and [Presentation mode](../012-collaboration/presentation-mode.md); Present mode
+  stays and loses page slides: a deck slide stored for a page renders empty and stays in the panel for its owner to
+  delete, as a slide whose elements are all gone does ([Presentation mode](../012-collaboration/presentation-mode.md)).
 - **What stays until 2027-02-28**: the run and the way back above, and the pure article model they read ("Afterwards").
 - **A stored tab with pages**: its `pages`, `articles` and `pageOrientation` are read as nothing; its elements stay
   on the canvas where they are, as D8 rules for pages that are not articles; a tab stored opening in Pages opens in
@@ -102,6 +111,8 @@ Fork C2, after the run (Webber, 2026-11-26): Pages mode goes whole, with no comp
 - **Unmigrated pages on a host**: where a room finds a stored tab still holding pages or articles, the api logs once
   per room `[migrate-pages] unmigrated <documentId>`, naming the path: set `PAGES_MIGRATION=run` and let it run
   before upgrading past the last release that carries the migration (named in self-hosting.md once Phase 7 removes it).
+  [Self-hosting](../../operations/self-hosting.md) says so from the release that removes Pages mode: its pages are
+  unread there, and the migration still runs (`PAGES_MIGRATION=run`, its report read) until Phase 7's release.
 - **Guarded**: a test fails on a returning reference to Pages mode (its mode id, page kinds, routes, telemetry types,
   verbs and spec links).
 

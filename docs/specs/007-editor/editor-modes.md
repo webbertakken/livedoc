@@ -1,11 +1,11 @@
 # Editor modes
 
-> **Pages mode is being removed** (plan 0032; fork C2, ruled 2026-11-18; migrated on docs.nu 2026-11-30): Sketch and
-> Structured remain; writing is [text documents](../034-text-documents/text-document.md), and a stored tab's pages are
-> read as [Migration from Pages mode](../034-text-documents/migration.md#pages-mode-removed) says. Every rule below about
-> Pages is removed with its code.
+> **Pages mode is being removed** (plan 0032; fork C2, ruled 2026-11-18; migrated on docs.nu 2026-11-30): this spec
+> describes the two modes that remain, and the code follows it phase by phase. Writing is
+> [text documents](../034-text-documents/text-document.md); a tab stored in Pages is read as "Stored in Pages" below
+> and [Migration from Pages mode](../034-text-documents/migration.md#pages-mode-removed) say.
 
-A general tab is drawn on in one of three **editor modes**: **Sketch**, **Structured** and **Pages**. A mode decides
+A general tab is drawn on in one of two **editor modes**: **Sketch** and **Structured**. A mode decides
 which tools and rules are in focus; it never decides what the tab is. Like a drawing tool that switches between a
 pixel mode and a vector mode over the same picture, switching mode keeps every element exactly where it is and
 changes only how the next mark is made.
@@ -17,22 +17,21 @@ whichever mode the tab is in.
 
 ## Domain language
 
-| Term                 | Means                                                                                                                                                                                                       |
-| -------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **tab kind**         | What a tab **is** ([Document](../006-document/document.md)). Reserved for specific uses: an event-storming board, and the Plan tabs (Board, Sheet, Dashboard, Form).                                        |
-| **editor mode**      | How a general tab is **worked on** right now: `draw`, `diagram` or `pages` (`EditorMode`, the **switchable** modes `SWITCHABLE_EDITOR_MODES`). A Plan tab is worked on in `plan`, which nobody switches to. |
-| **Sketch mode**      | Freehand whiteboarding: the dock, preset pens, eraser, shape recognition ([Sketch mode](../023-draw-mode/draw-mode.md)). Stored and coded as `draw`.                                                        |
-| **Structured mode**  | Structured drawing: the palette, shapes, arrows, icons, templates, snapping and guides. Stored and coded as `diagram`.                                                                                      |
-| **Pages mode**       | Pages on the canvas, of four kinds: infographic pages to lay out, article pages to write, slide pages to present and logo pages to design a logo on ([Pages](pages-mode.md), [Logo pages](logo-pages.md)).  |
-| **Plan**             | The Plan tabs and how they are worked (`plan`): boards, sheets, dashboards and forms ([Plan tabs](../026-plan/plan-tabs.md)). Never a mode in the interface.                                                |
-| **Workshop control** | The toggle in the actions group that brings the session kit into the tab's mode (`Tab.workshop`, [Workshop control](../012-collaboration/workshop-mode.md)). Never a mode.                                  |
-| **mode switch**      | The control beside the menu button (and leading an empty tab's start) that changes the mode.                                                                                                                |
+| Term                 | Means                                                                                                                                                                                              |
+| -------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **tab kind**         | What a tab **is** ([Document](../006-document/document.md)). Reserved for specific uses: an event-storming board, and the Plan tabs (Board, Sheet, Dashboard, Form).                               |
+| **editor mode**      | How a general tab is **worked on** right now: `draw` or `diagram` (`EditorMode`, the **switchable** modes `SWITCHABLE_EDITOR_MODES`). A Plan tab is worked on in `plan`, which nobody switches to. |
+| **Sketch mode**      | Freehand whiteboarding: the dock, preset pens, eraser, shape recognition ([Sketch mode](../023-draw-mode/draw-mode.md)). Stored and coded as `draw`.                                               |
+| **Structured mode**  | Structured drawing: the palette, shapes, arrows, icons, templates, snapping and guides. Stored and coded as `diagram`.                                                                             |
+| **Plan**             | The Plan tabs and how they are worked (`plan`): boards, sheets, dashboards and forms ([Plan tabs](../026-plan/plan-tabs.md)). Never a mode in the interface.                                       |
+| **Workshop control** | The toggle in the actions group that brings the session kit into the tab's mode (`Tab.workshop`, [Workshop control](../012-collaboration/workshop-mode.md)). Never a mode.                         |
+| **mode switch**      | The control beside the menu button (and leading an empty tab's start) that changes the mode.                                                                                                       |
 
 - "Whiteboard" names the activity and Sketch mode's look, never a tab kind and
   never a type of document.
 - "Mode" on its own is ambiguous here (Zen mode, Presentation mode, Power user
-  mode); in specs and code say **editor mode**. The interface says **Sketch**,
-  **Structured** and **Pages**. The stored values and code keep their names (`draw`, `diagram`, `Tab.opensIn`,
+  mode); in specs and code say **editor mode**. The interface says **Sketch** and
+  **Structured**. The stored values and code keep their names (`draw`, `diagram`, `Tab.opensIn`,
   telemetry tokens such as `ModeDraw`): only the words people read changed.
 
 ## Kinds versus modes
@@ -81,7 +80,7 @@ whichever mode the tab is in.
     the canvas's own overlays nor runs off a phone's right edge.
   - The same for everyone, power user mode or not, on a phone as on a computer.
 - **The mode menu is a plain dropdown**, styled as the toolbar group's menus: one list, a row per mode in the order
-  **Sketch, Structured, Pages**. A row is the mode's mark, its name and, on the current mode, a check at the row's
+  **Sketch, Structured**. A row is the mode's mark, its name and, on the current mode, a check at the row's
   end. Nothing else: no descriptions, no preview, no tool chips, no tints.
   - The panel is 220px wide (the full width of the start's rail there), with 4px padding and a 12px radius on the
     menu surface; each row is 36px tall with a 6px radius, 10px across, its mark 16px.
@@ -90,7 +89,7 @@ whichever mode the tab is in.
     colour's, at least 3:1 against the menu (WCAG 2.2 AA).
 - **One switch, two places:** the chip beside the menu button and every start panel's rail open the same menu, by
   the same rules. The New Document wizard's cards are a choice of what to make, not a switch.
-- **One mode chosen:** Sketch, Structured or Pages. Exactly one is active.
+- **One mode chosen:** Sketch or Structured. Exactly one is active.
 - **Switching is instant and lossless:** no dialog, no reload, and no element changes (the tab's
   mode is the one field it writes, with what the mode brings: "Where the mode lives"); the
   selection is kept, an in-progress gesture or text edit is finished first, and the canvas
@@ -102,9 +101,9 @@ whichever mode the tab is in.
   Board, Sheet, Dashboard or Form tab, or a general tab stored in Plan (an empty one is the Plan start, Start
   Planning; one with content predates Plan tabs and keeps working as it is).
 - **Width:** the start's switch fills its row; the top chrome's chip takes only the width its content needs, so a
-  short name (Pages) leaves no empty space. The tab name beside it moves a little on a switch, which is the person's
+  short name (Sketch) leaves no empty space. The tab name beside it moves a little on a switch, which is the person's
   own choice.
-- **Shift+D** moves the tab to the next mode, Sketch, Structured, Pages and round again, shown in the chip's
+- **Shift+D** moves the tab to the other mode, Sketch to Structured and back, shown in the chip's
   `aria-keyshortcuts` and Settings › Keyboard; a switch by key is announced politely ("Sketch mode"). It works
   wherever the switch is offered, and obeys the character-key shortcuts setting.
 - **Accessible:** reachable by keyboard, its state exposed to assistive
@@ -117,10 +116,7 @@ whichever mode the tab is in.
   works in that mode at once: a view that differed from person to person would be inconsistent.
 - **Switching is a tab edit.** The switch beside the menu button, the start's switch, Shift+D and a start's
   template from another mode, used by an editor on a general, unlocked tab, set the tab's mode: **one tab edit** (one undo step,
-  synced to everyone). Everything the switch brings with it lands in the same edit: entering
-  Pages puts a board that does not fit its first page onto a page made around it
-  ([Pages](pages-mode.md) "Into pages"), and leaving Pages with **Turn Into
-  Pages** turns the articles into Page elements ([Article pages](article-pages.md#leaving-pages)).
+  synced to everyone).
 - **Undo switches back.** Undo after a switch puts the tab back exactly as it was, in the mode it
   was in, for everyone; Redo switches again. Undoing further back past a switch returns the tab to
   that earlier mode too.
@@ -142,6 +138,7 @@ whichever mode the tab is in.
   ([Workshop control](../012-collaboration/workshop-mode.md#existing-workshop-tabs)). A general tab stored with
   `opensIn: 'plan'` stays a Plan tab: empty, it shows Start Planning; with content, it keeps working as before
   (an old tab of boards and sheets alone converts to Plan tabs, [Plan tabs](../026-plan/plan-tabs.md#converting-old-plan-tabs)).
+  A general tab stored in Pages opens in Structured ("Stored in Pages").
 - **Nothing is remembered per person.** A mode chosen before this change and kept in a browser
   (`livedoc:v2:editor-mode:<tab>`) is no longer read: the tab's own mode wins. The keys are
   left in place and ignored.
@@ -152,15 +149,14 @@ whichever mode the tab is in.
   list's footer offers the same rows as **New Tab**, **New Board**, **New Sheet**, **New Dashboard**, **New Text
   Document** and **New PDF From a File**, and the command palette's **Create New Tab** is the first.
   - **Tab** makes a general tab straight away, after the others, in the mode of the tab its maker was on (the
-    active tab's mode, for everyone on the new tab): made from a Pages tab it is a Pages tab, from a Sketch tab a
-    Sketch tab, and from an event-storming board or a Plan tab a Structured tab. It carries the source's look
+    active tab's mode, for everyone on the new tab): made from a Sketch tab it is a Sketch tab, and from a
+    Structured tab, an event-storming board or a Plan tab a Structured tab. It carries the source's look
     ([Canvas and palette](../008-canvas/canvas-and-palette.md) "Selecting & adding") and the source's Workshop
     control (on when the source's is), never the source's kind.
   - **Board**, **Sheet** and **Dashboard** make a Plan tab after the others, opening on Start Planning at that
     choice (Boards, Spreadsheets or Dashboards on its rail) so the next pick makes the tab that kind
     ([Plan tabs](../026-plan/plan-tabs.md#the-kinds)).
-  - A new tab opens empty on its own start (Start Diagramming, Start Sketching, Start a Workshop, Start Making
-    Pages, Start Planning: [Template starts](start-diagramming.md), [Working in Plan](../026-plan/plan-mode.md#starting-a-board);
+  - A new tab opens empty on its own start (Start Diagramming, Start Sketching, Start a Workshop, Start Planning: [Template starts](start-diagramming.md), [Working in Plan](../026-plan/plan-mode.md#starting-a-board);
     `newTabOpening` in `apps/live/lib/new-tab-seed.ts`), whose search also finds every other start's templates.
     Only the template chosen for it changes that: every template opens as it was made to
     ([Templates by mode](templates-by-mode.md)), the **Whiteboard** in Sketch, Blank in Structured, a session
@@ -197,10 +193,8 @@ element in the same colour.
 - **Each mode's default canvas.** The canvas colour is the tab's in every mode; the pattern behind it suits the
   mode. Structured shows the tab's pattern (the theme's dot grid until someone picks another). Sketch shows the person's
   own board pattern (graph paper until chosen, [Sketch mode](../023-draw-mode/draw-mode.md#board-background)).
-  Pages shows a **plain** surround, because its pages are the paper and a pattern behind them competes with
-  the layout; a Plan tab shows a **blank canvas** too, so boards, sheets and dashboards carry the page. Pages mode's
-  and Plan's apply only while the tab keeps its theme's pattern: a pattern someone picked shows in every mode but
-  Sketch. None is stored, so exports, thumbnails and other people's modes keep the tab's own (`MODE_PATTERNS`,
+  A Plan tab shows a **blank canvas**, so boards, sheets and dashboards carry the page; this applies only while the
+  tab keeps its theme's pattern: a pattern someone picked shows on a Plan tab too. None is stored, so exports, thumbnails and other people's modes keep the tab's own (`MODE_PATTERNS`,
   `resolveViewBackdrop`).
 - **Off-white light canvas.** The Default theme's light canvas is the board's
   off-white (`#fbfaf7`); its dark canvas stays `#0d121a`.
@@ -258,23 +252,20 @@ element in the same colour.
     migrated whiteboard without it becomes `'wrap'`, as it hugged there.
 - **Entering Sketch mode**, by opening a tab or by switching, puts the active
   pen in hand on an empty tab and Select on a tab with content.
-- **Pages mode** is Structured mode drawn as pages, with the palette
-  narrowed (both below); every other rule, tool and shortcut is Structured mode's.
 - **A Plan tab** is worked as Structured mode is, with Plan boards taking input as a planning tool and no palette
   ([Working in Plan](../026-plan/plan-mode.md)).
-- **The Workshop control** adds the session kit to any of the three modes: the Session strip's three tools, and in
-  Structured and Pages the Collaborate categories and Stickers in the palette
+- **The Workshop control** adds the session kit to either mode: the Session strip's three tools, and in
+  Structured the Collaborate categories and Stickers in the palette
   ([Workshop control](../012-collaboration/workshop-mode.md)).
-- **Each mode's mark**: Sketch a marker, Structured a flowchart (two steps joined),
-  Pages a page with a little chart above two lines of writing (its first two
-  page kinds, infographic and article); the same glyph on the switch and the tab pill. The Plan start's is a board of
+- **Each mode's mark**: Sketch a marker, Structured a flowchart (two steps joined); the same glyph on the switch and
+  the tab pill. The Plan start's is a board of
   three columns with a raised card, and the Workshop control's a flipchart on an easel.
 - **No further cue:** the dock (in place of the palette) and the switch's
   own label say which mode is on; no tint, accent or notice is added.
 - **Leaving a mode puts its tool down**, as leaving a whiteboard did: a pen,
   the eraser or an armed shape never carries over into the other mode. A mode's tool can still
   be **picked up** in another on purpose: the Toolbar strip's Search offers Sketch mode's markers
-  in Structured, Pages and on Plan tabs ([Toolbar layout](toolbar-layout.md#search-every-element-type)),
+  in Structured and on Plan tabs ([Toolbar layout](toolbar-layout.md#search-every-element-type)),
   and one picked there is put down by a switch like any other.
 
 ## The tool a mode starts with
@@ -310,7 +301,7 @@ holds.
   and Components' collapsed groups); it
   renders whatever tiles the layout hands it. A category with no body of its
   own, such as Popular, is a tile grid.
-- **Every surface reads the layout:** the Toolbar strip, its category bar and flyouts (Pages, and Structured with
+- **Every surface reads the layout:** the Toolbar strip, its category bar and flyouts (Structured with
   the Workshop control on:
   [The category bar](toolbar-layout.md#the-category-bar), which shows the layout without Popular, with one-word
   names, Write and Draw apart, and, with the Workshop control on, the session tools as Ask and Session), and its
@@ -323,12 +314,9 @@ holds.
   and no **Collaborate**, though Search still finds and places them.
 
 Today the layouts differ as below. Within the shared categories,
-**Sankey** sits in **Concepts**, after the concept graphics, in Structured and Pages: a flow drawn as wide as
+**Sankey** sits in **Concepts**, after the concept graphics, in Structured: a flow drawn as wide as
 what it carries explains an idea the way a funnel or a cycle does.
-Pages's **Write** leaves out **Page** (the page is the canvas there) and
-**Annotation**, it offers **no Build** (mind maps, flowcharts, lanes and frames organise a diagram, not a visual
-page: its **Components** ends with the **Stack**, and its **Data** with the **Timeline** and the **Table**), and its
-**Components** leaves out **Entity**; Structured's
+Structured's
 **Media** leaves out the **Embed** group (YouTube, Vimeo, Loom, Figma, Google
 Docs, Website), keeping Image and Avatar; it offers Build's tiles as two categories, **Diagrams** (Mind node, Org
 chart, Flowchart, Sequence, Table and the **Entity**, also on Structured's Popular) and
@@ -339,31 +327,27 @@ sits apart from what it is laid out in ([Toolbar layout](toolbar-layout.md#the-c
 adds the **Callout** from Components (a headed note belongs to a diagram as much as a page) ahead of the Comment
 panel and Action card, which close it as their own Comments group.
 
-| Category          | Structured | Pages     | Plan tab | Workshop control on |
-| ----------------- | ---------- | --------- | -------- | ------------------- |
-| Popular           | yes        | yes       | no       | unchanged           |
-| Plan's seven      | no         | no        | yes      | unchanged           |
-| Logo              | no         | logo page | no       | unchanged           |
-| Shapes            | yes        | yes       | no       | unchanged           |
-| My shapes         | yes        | yes       | no       | unchanged           |
-| Write             | yes        | yes       | no       | unchanged           |
-| Draw              | yes        | no        | no       | unchanged           |
-| Build             | no         | no        | no       | unchanged           |
-| Diagrams          | yes        | no        | no       | unchanged           |
-| Layout            | yes        | no        | no       | unchanged           |
-| Components        | no         | yes       | no       | unchanged           |
-| Concepts          | yes        | yes       | no       | unchanged           |
-| Devices           | no         | yes       | no       | unchanged           |
-| Event Storming    | board      | no        | no       | unchanged           |
-| Icons             | yes        | yes       | no       | unchanged           |
-| Stickers          | no         | yes       | no       | added               |
-| Tech              | yes        | no        | no       | unchanged           |
-| Media             | yes        | yes       | no       | unchanged           |
-| Data              | no         | yes       | no       | unchanged           |
-| Collaborate's six | no         | no        | no       | added               |
+| Category          | Structured | Plan tab | Workshop control on |
+| ----------------- | ---------- | -------- | ------------------- |
+| Popular           | yes        | no       | unchanged           |
+| Plan's seven      | no         | yes      | unchanged           |
+| Shapes            | yes        | no       | unchanged           |
+| My shapes         | yes        | no       | unchanged           |
+| Write             | yes        | no       | unchanged           |
+| Draw              | yes        | no       | unchanged           |
+| Diagrams          | yes        | no       | unchanged           |
+| Layout            | yes        | no       | unchanged           |
+| Concepts          | yes        | no       | unchanged           |
+| Event Storming    | board      | no       | unchanged           |
+| Icons             | yes        | no       | unchanged           |
+| Stickers          | no         | no       | added               |
+| Tech              | yes        | no       | unchanged           |
+| Media             | yes        | no       | unchanged           |
+| Collaborate's six | no         | no       | added               |
 
-Pages offers **Logo** only while the tab has a logo page, and turns to it when one is added
-or pressed into ([Logo pages](logo-pages.md#the-logo-palette)).
+The Pages-only categories (**Logo**, **Components**, **Devices**, **Data**) and the unused **Build** go with Pages
+mode. Search finds every tile in every layout; where Pages-only tiles (the charts, the web blocks, Code, Checklist,
+the embeds, Tab Window) are offered in Structured is open (plan 0032, asked of the director).
 
 A Plan tab shows no palette: its boards, sheets and dashboards carry their own tools
 ([Working in Plan](../026-plan/plan-mode.md#no-palette)). The Workshop control is not offered there.
@@ -383,110 +367,29 @@ A Plan tab shows no palette: its boards, sheets and dashboards carry their own t
   ([Palette Favourites](../010-palette/palette-favourites.md), removed).
   - **Structured**: Square, Circle, Diamond, Text, Arrow, Frame, Mind node, Flowchart node, Sankey, Table, the
     **AWS** opener (Technology's AWS marks), Entity.
-  - **Pages**: Text, Square, Circle, Image, Speech bubble, Pie, Bar,
-    Donut, Stat row, Process, Timeline, Callout, each also reachable from
-    another category the mode offers.
 - Elements already on the canvas are untouched: narrowing the palette only
   changes what is offered to add.
 
-## The pages
+## Stored in Pages
 
-Pages mode draws **pages** on the canvas, in a row, like artboards in
-a design tool. What a page is and offers (sizes, backgrounds, layouts, page
-actions, snapping, export, putting content onto a page, page slides) is
-[Pages](pages-mode.md); this section is the basics.
+Pages mode is gone (Migration from Pages mode, "Pages mode removed"); what it stored is read, never rewritten:
 
-- **The pages** are sheets of paper (white in light chrome, slate-900 in dark)
-  with a soft shadow, under every element. The first is centred on the row
-  anchor (`Page.rowAt`, the canvas origin when absent; [Pages
-  pages](pages-mode.md) "A page"), so a board put onto a page keeps its
-  place; each further page sits **96** px (`PAGE_GAP`) to the right
-  of the one before, every page centred on the row's horizontal axis.
-  - A page is **A4** unless it has a size of its own: at 96 px per inch,
-    **794 x 1123** in portrait, **1123 x 794** in landscape (`A4_SHORT_SIDE`,
-    `A4_LONG_SIDE`, `packages/document/src/page.ts`); the other
-    sizes are in [Pages](pages-mode.md) "Sizes".
-  - The pages are the tab's (`Tab.pages`: `Page[]`, in row
-    order), so everyone lays out on the same ones. A tab with no `pages` has one
-    page, in its legacy `pageOrientation` (portrait when absent); the legacy
-    field is dropped the first time the pages change. At most **100** pages
-    (`MAX_PAGES`).
-- **The surround** is the tab's own canvas: its colour, and every canvas setting, apply behind the pages exactly
-  as in Structured mode. Its pattern is **plain** while the tab keeps its theme's pattern (see One look, "Each mode's
-  default canvas"); a pattern someone picked shows as it does in Structured mode.
-- **Each page's label** sits above its top-left corner (**A4 · Portrait** on an infographic page, or
-  **A4 · Landscape · Article**, its name first when it has one, never "Page n": the page
-  navigator shows its place), and
-  **its settings cog** above its top-right, both held at one screen size at any
-  zoom. The cog (tooltip **Page settings**, or **Page 2 settings**) opens the
-  **page panel** ([Pages](pages-mode.md) "The page panel").
-  A viewer who cannot edit (a view role, a locked tab) gets no cog and no add
-  button.
-- **Adding a page:** a round **+** sits in the gap's width to the right of the
-  last page, level with its middle, adding another page like the last; under it
-  a smaller button opens **Add a Page** to choose a page of any kind
-  ([Pages](pages-mode.md) "Adding a page"). The page goes after the last; both
-  are gone at the limit, and the view then frames the new page.
-- **Content moves with its page.** Turning, resizing, moving or deleting a page
-  moves the pages after it; every element whose centre lies on a page that
-  moves (and an arrow's free ends) moves with it, re-centred on the page's
-  centre (`withPages`); on an article page it keeps its place from
-  the page's top-left corner, where the writing starts. A deleted page takes its content with it; a
-  turned or resized page re-fits its own content
-  ([Pages](pages-mode.md) "Sizes"). Elements on no page stay
-  where they are. Each change is one tab edit (one undo step, synced to
-  everyone).
-- **Turning, adding and deleting animate:** the sheets ease to their new places
-  and shapes over 200 ms (none under reduced motion).
-- **Centred in the viewport:** entering Pages mode or opening a tab in it
-  fits the first page itself (`pageFitBox(page)`), never the whole row of
-  pages: the tab's own fit on landing, and the fit after a template or an import
-  lands on it, frame the first page too (only Fit to Screen fits everything), and going to a page
-  (its label, the page navigator, a new page) fits that page, so whatever its shape
-  (a landscape slide on a wide screen too) it fills the view; turning or resizing a
-  page re-fits it. Where the Toolbar strip lies over
-  the canvas's top edge, the page centres in the band below it
-  (`computeFitBelow`).
-- **Only the pages are drawn on.** A draw, tap-to-place or double-click-to-add
-  that starts off every page is ignored (`pressIsOffPage`); elements already on
-  the canvas still move freely, on or off the pages.
-- **Elements are cut off at the page edges.** Whatever part of an element hangs
-  off a page is hidden and cannot be pressed, as if the pages were the only
-  paper (`PageClip`, a layer clipped to the pages that holds the
-  element views). The selection handles are drawn above it, so an element
-  hanging off a page still shows all of them. Not in the isometric view, whose
-  3D stack a clip would flatten.
-- **The sheets are a view, never elements.** They take no pointer events (a
-  press on one is a press on the empty canvas). Thumbnails see the tab's own
-  backdrop and the elements whole; the Export dialog in Pages mode exports
-  the pages ([Pages](pages-mode.md) "Export").
-- The sheets are `apps/live/components/canvas/CanvasPages.tsx`; the pages'
-  edits and the centring are `apps/live/hooks/editor/usePagesMode.ts`.
-
-## Leaving Pages
-
-Structured and Sketch show no pages, so an editor's switch away from Pages on a tab that has
-something on it asks first:
-
-- **A tab with articles** asks Turn Articles Into Pages? (Convert, Keep as Articles, Cancel;
-  [Article pages](article-pages.md#leaving-pages)).
-- **A tab with content but no articles** asks a lighter question: a small card hanging from the
-  mode switch that asked (the one beside the menu button, `data-mode-switch`), pointing at it, below
-  it or above when there is no room below. A warning glyph in an amber disc, the title "Switch to
-  <Mode>?" and one sentence: "<Mode> mode doesn't show pages. Changes you make there may not fit
-  back onto your pages when you return to Pages." Its buttons are **Cancel** and **Switch** (the
-  target mode's glyph on it, focused). Escape or a press outside stays.
-  With no switch on screen (a Shift+D press, a start's template from another mode), the card sits centred near
-  the top of the screen.
-- An empty tab, a visitor or a locked tab switches straight away.
-- Confirming sends `Editor` · `Changed` · `LeavePagesConfirmed`, beside the switch's own
-  `ModeDiagram` / `ModeDraw`.
+- **A tab stored opening in Pages** (`opensIn: 'pages'`, or its older `'illustrate'` and `'infographic'`) opens
+  in Structured, for everyone (`parseEditorMode`); nothing is written until an editor next switches its mode.
+- **Its pages and articles** (`Tab.pages`, `Tab.articles`, `Tab.pageOrientation`) are read as nothing: no sheets, no
+  page clip, no page fit. Its elements stay on the canvas where they are, every one drawn, selectable and exported as
+  any element; an element that hung off a page shows whole.
+- **The same traces elsewhere** read as Structured: a recorded creation intent, a create's intent and a
+  `/new?mode=pages` link; a default-folder key `mode:pages` (or `mode:illustrate`, `mode:infographic`) is read as
+  no default (`parsePlacementDefaultKey`).
+- **Only the migration reads them** ([The run](../034-text-documents/migration.md#the-run)), until production's backups
+  expire.
 
 ## Every mode, always offered
 
-Every mode of the catalogue is offered to everyone who may switch: the mode switch always lists all three, and a
-tab always opens in its stored mode. Shift+D steps through all three. The template picker's filter offers what a
-template makes: the three modes, then **Workshop** (Structured with the Workshop control on) and **Plan** (Plan
+Every mode of the catalogue is offered to everyone who may switch: the mode switch always lists both, and a
+tab always opens in its stored mode. Shift+D moves between the two. The template picker's filter offers what a
+template makes: the two modes, then **Workshop** (Structured with the Workshop control on) and **Plan** (Plan
 tabs) ([Templates by mode](templates-by-mode.md)).
 
 Pages and Plan each had a switch in **Settings › Experimental** while they
@@ -509,21 +412,20 @@ dashboard ([Telemetry](../017-telemetry/telemetry.md) "Retired features").
 
 ## Telemetry ([Telemetry](../017-telemetry/telemetry.md))
 
-- `Editor` · `Changed` · `ModeDraw` (Sketch) / `ModeDiagram` (Structured) / `ModePages`, fired by
+- `Editor` · `Changed` · `ModeDraw` (Sketch) / `ModeDiagram` (Structured), fired by
   the switch and Shift+D before the mode applies (never by a collaborator's
   switch arriving, an undo or a redo). `ModePlan` and `ModeWorkshop` are no longer fired: Plan is tabs and Workshop
   a control (`Editor` · `Toggled` · `WorkshopOn` / `WorkshopOff`, [Workshop
-  control](../012-collaboration/workshop-mode.md#telemetry)). Their stored history stays on the dashboard.
+  control](../012-collaboration/workshop-mode.md#telemetry)), and `ModePages` went with Pages mode. Their stored
+  history stays on the dashboard.
 - `Tab` · `Created` · `TextDocument`, fired by the add menu's Text document row.
 - `Tab` · `Created` · `Pdf`, fired once the add menu's PDF from a file row has added its tab.
 - `Tab` · `Created` · `Board` / `Sheet` / `Dashboard`, fired by the add menu's Plan rows (a plain **Tab** stays
   `Tab` · `Created` with no type), and `UI` · `Opened` · `AddTabMenu` when **+** opens the add menu.
 - `Tab` · `Changed` · `OpensInDiagram` / `OpensInDraw` / `OpensInPages` / `OpensInPlan` were
   fired by the retired Opens in submenu, whose successor (the tab menu's Mode) is retired too.
-- `Tab` · `Changed` · `PagePortrait` / `PageLandscape`, fired by a page's
-  orientation in Pages mode, `PageAdded` (an infographic page; `SlidePageAdded`,
-  `ArticleAdded` and `LogoPageAdded` for the other kinds) by its add button, and `PageRemoved` by
-  Delete Page.
+- `Tab` · `Changed` · `PagePortrait` / `PageLandscape`, `PageAdded`, `SlidePageAdded`, `ArticleAdded`,
+  `LogoPageAdded` and `PageRemoved` were fired by Pages mode's pages; no longer fired, their history stays.
 - Sketch mode's own events are the **`Draw`** category (pens, shapes, eraser,
   recognition, background, snap colours,
   [Sketch mode](../023-draw-mode/draw-mode.md#telemetry-telemetry--public-transparency-dashboard)).
@@ -536,7 +438,7 @@ dashboard ([Telemetry](../017-telemetry/telemetry.md) "Retired features").
 
 ## Naming in the interface
 
-- The help article **Editor Modes** (`/help/canvas/editor-modes/`) explains the three modes, the
+- The help article **Editor Modes** (`/help/canvas/editor-modes/`) explains the two modes, the
   start's switch, the add menu and the Workshop control, and links to each mode's own article.
 - **Sketch** (stored `draw`) and **Structured** (stored `diagram`) are the modes' names everywhere a person reads
   them: the switch, the tab pill's name, Settings (the **Editor › Sketch** sub-category, Dock Position), the
@@ -545,26 +447,20 @@ dashboard ([Telemetry](../017-telemetry/telemetry.md) "Retired features").
   tools keep their names: they are tools, not the mode. Sketch mode's help article is **Sketch mode** at
   `/help/canvas/sketch-mode/`, the `/help/canvas/draw-mode/` address redirecting. Sketch's start is **Start
   Sketching** (it was Start Drawing); Structured's stays **Start Diagramming**, as a diagram is what it starts.
-- The template card is **Blank Whiteboard**, one of five blanks (Blank Whiteboard,
-  Blank Diagram, Blank Illustration, Blank Session, Blank Plan), one per choice of the template picker's filter,
+- The template card is **Blank Whiteboard**, one of four blanks (Blank Whiteboard,
+  Blank Diagram, Blank Session, Blank Plan), one per choice of the template picker's filter,
   that lead Popular
   ([Templates by mode](templates-by-mode.md)); the document it makes is named "Untitled
   Whiteboard", for the activity a person comes for.
-- **Pages** is the mode's name everywhere: the switch, Settings, the tab menu, the New Document
-  wizard, help, the marketing site and the agents' tools. Its template start is **Start Making
-  Pages**. It was called **Illustrate**, and before that **Infographic** while its pages were all
-  infographics. Every stored trace of either old name reads as Pages: `opensIn: 'illustrate'` or
-  `'infographic'`, a recorded creation intent, a create's intent and a `/new?mode=` link
-  (`parseEditorMode`), a default-folder key `mode:illustrate` or `mode:infographic`
-  (`parsePlacementDefaultKey`; clearing the default clears every name). Tab bodies are not
-  rewritten. The tour's preferences `illustrateTourSeen` and `illustrateTourKinds` are renamed
-  `pagesTourSeen` and `pagesTourKinds` (migration 0097 in D1, `upgradeLegacyPreferences` for any
-  older copy). The `infographicModeEnabled` and `illustrateModeEnabled` preferences went with the
-  mode's Settings switch (retired keys). "Infographic" now names a kind of page
-  ([Pages](pages-mode.md) "Page kinds"), and "illustration" stays a plain word (the **Blank
-  Illustration** template, help figures).
-  The help articles moved to `/help/canvas/pages-mode/`, the `/help/canvas/illustrate/` and
-  `/help/canvas/infographics/` addresses redirecting.
+- **Pages** names no mode any more (it was **Illustrate**, and **Infographic** before that): the switch, Settings, the
+  New Document wizard, the starts, help, the marketing site and the agents' tools no longer say it, and "Pages" is
+  left to the plain word (a PDF's pages, a text document's pages). Its stored traces read as "Stored in Pages" says.
+  The tour's preferences `pagesTourSeen` and `pagesTourKinds` (and the older `illustrateTourSeen`,
+  `illustrateTourKinds`) are retired keys ([User preferences](user-preferences.md) "Retired keys").
+  The help articles under `/help/canvas/pages-mode/` (and the older `/help/canvas/illustrate/` and
+  `/help/canvas/infographics/` addresses) redirect to **Text documents** at `/help/tabs/text-documents/`, the help
+  centre's article on the kind writing moved to; **Tab Windows**, an element on any canvas, moves to
+  `/help/palette/tab-windows/`, its old address redirecting ([Help app](../018-help/help-app.md) "Renamed articles").
 - **Workshop** names the control for running a session ([Workshop control](../012-collaboration/workshop-mode.md)),
   everywhere: the actions group, the New Document wizard, the template picker, help, the marketing site and the
   agents' tools. It was a mode until the Workshop control replaced it, and **Facilitate** before that. Its
@@ -583,7 +479,7 @@ dashboard ([Telemetry](../017-telemetry/telemetry.md) "Retired features").
 
 ## Non-goals
 
-- Further editor modes beyond these three until use asks for one.
+- Further editor modes beyond these two until use asks for one.
 - A mode for planning or for running a session: both are served without one (Plan tabs, the Workshop control).
 - A mode per element or per layer.
 - Converting content between modes (a stroke into a shape on switching).
@@ -613,8 +509,7 @@ The code cites each by its id.
 - **D21** How Ink is stored by name: `penColour` / `penTextColour: 'ink'`, a `PenColourName` beside the eight hued ones
   (default).
 - **D22** A migrated board's unpainted shape label: `penTextColour: 'ink'`, as the board drew it (default).
-- **D59** Whether a switch held by the Leave Pages question moves Opens in: Only once it goes ahead (Turn Into Pages or
-  Keep as Articles); Cancel writes nothing (default).
+- **D59** Whether a switch held by the Leave Pages question moves Opens in: retired with Pages mode (plan 0032).
 - **D103** The mode menu's measures beyond "36px rows, 6px radius": Mock-up B's: a 220 px panel (the chip's width when
   wider), 4 px padding, 12 px radius, 16 px marks, a 14 px brand check (default).
 - **D104** Whether the mode menu still shows Shift+D: Only as the chip's `aria-keyshortcuts` and in Settings › Keyboard;
@@ -632,10 +527,13 @@ The code cites each by its id.
   changes this tab to match.", empty-state line "Found elsewhere." (default).
 - **D111** Help addresses after the renames: `/help/canvas/sketch-mode/`, `/help/canvas/workshop/`,
   `/help/canvas/plan-tabs/`, each old address redirecting (default).
-- **D112** The order of the five blanks and the wizard's cards: The openings' order: Sketch, Structured, Pages,
-  Workshop, Plan (default).
+- **D112** The order of the four blanks and the wizard's cards: The openings' order: Sketch, Structured, Workshop,
+  Plan (default).
 - **D113** The tours named after a mode: Start Sketch Tour and Start Structured Tour (were Draw and Diagram); the
   Workshop and Plan tours keep their names (default).
 - **D114** Where the top line finds room for the Workshop control and the longer Structured: Under 1280px the mode chip
   shows its mark alone (name read out); the Workshop control is its mark alone unless Button Labels is on, so a 1024px
   laptop keeps the Palette strip on the top line and a 1440px one keeps it centred (default).
+- **D116** Where Pages mode's help addresses lead: every `/help/canvas/pages-mode/` article (and its older addresses)
+  to a new **Text documents** article at `/help/tabs/text-documents/` (the tabs category holds the kinds' articles);
+  Tab Windows to `/help/palette/tab-windows/`, beside the other elements' articles (default).
