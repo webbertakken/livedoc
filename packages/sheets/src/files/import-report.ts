@@ -47,6 +47,10 @@ export const REPORTED_KINDS = [
   'pivot_unwritten',
   'pivot_unread',
   'sheet_renamed',
+  'name_taken',
+  'workbook_left',
+  'threads_left',
+  'cells_only',
 ] as const;
 
 export type ReportedKind = (typeof REPORTED_KINDS)[number];
@@ -123,6 +127,19 @@ function entriesOf(loss: FileLoss): Entry[] {
       return [];
     case 'sheet_renamed':
       return [['sheet_renamed', 1, { from: loss.from, to: loss.to }]];
+    case 'name_taken':
+      return [['name_taken', 1, loss.name]];
+    // Counted by what is named, so the line names each (D591, D593).
+    case 'workbook_left':
+      return [['workbook_left', loss.parts.length, ...loss.parts]];
+    case 'threads_left':
+      return [['threads_left', loss.count, loss.sheet]];
+    case 'cells_only': {
+      const sheets =
+        loss.sheets > 0 ? [`${loss.sheets} other ${loss.sheets === 1 ? 'sheet' : 'sheets'}`] : [];
+      const names = [...sheets, ...loss.parts];
+      return names.length > 0 ? [['cells_only', names.length, ...names]] : [];
+    }
     case 'text_cut':
       return [['text_cut', loss.cells, loss.sheet]];
     case 'format_approximated':

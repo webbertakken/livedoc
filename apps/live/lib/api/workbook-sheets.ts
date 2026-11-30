@@ -5,6 +5,7 @@ import type {
   WorkbookSheetAddRequest,
   WorkbookSheetAddResponse,
   WorkbookSheetMoveRequest,
+  WorkbookSheetRenameRequest,
 } from '@livedoc/api-schema';
 import { API_BASE, apiFetch, apiHeaders, expectOk, expectOkVoid } from './core';
 import type { WorkbookScope } from './workbook';
@@ -40,6 +41,21 @@ export async function apiMoveWorkbookSheet(
     body: JSON.stringify(body),
   });
   await expectOkVoid(res, 'move sheet');
+}
+
+/** Names a sheet and its tab as one write, its own way, never a step of the person's (a Replace Spreadsheet's, D592). */
+export async function apiRenameWorkbookSheet(
+  scope: WorkbookScope,
+  sheetId: string,
+  name: string,
+): Promise<void> {
+  const body: WorkbookSheetRenameRequest = { name };
+  const res = await apiFetch(`${sheetsUrl(scope, sheetId)}/rename`, {
+    method: 'POST',
+    headers: await apiHeaders(scope.ownerId, { share: scope.shareCode, body: true }),
+    body: JSON.stringify(body),
+  });
+  await expectOkVoid(res, 'rename sheet');
 }
 
 /** Removes a sheet's tab; its sheet is kept for Undo until it expires. */

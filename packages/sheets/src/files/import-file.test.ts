@@ -350,6 +350,30 @@ describe('a CSV or TSV opened', () => {
       expect(port.events).toContain('[workbook] text file read');
     },
   );
+
+  it('reads with File › Import’s text options: a split chosen, every field kept as text (D590)', async () => {
+    const port = fakePort();
+    const file = {
+      ...text('Prices.tsv', 'Tea,=1+1\tx\n'),
+      text: { split: 'comma' as const, convert: false },
+    };
+    const opened = await importSpreadsheetFile(file, made(), port);
+    expect(opened).toMatchObject({ ok: true, imported: 'tsv' });
+    expect(port.created[0]!.sheets[0]!.cells.map((c) => c.i)).toEqual([
+      { s: 'Tea' },
+      { s: '=1+1\tx' },
+    ]);
+  });
+
+  it('splits as the name asks when told to detect', async () => {
+    const port = fakePort();
+    const file = {
+      ...text('Prices.tsv', 'a,b\tc\n'),
+      text: { split: 'detect' as const, convert: true },
+    };
+    await importSpreadsheetFile(file, made(), port);
+    expect(port.created[0]!.sheets[0]!.cells.map((c) => c.i)).toEqual([{ s: 'a,b' }, { s: 'c' }]);
+  });
 });
 
 describe('the words', () => {

@@ -167,7 +167,7 @@ function fileMenu(format: WorkbookFormat): OfficeMenu {
       item('new-from-template', 'From Template Gallery', 'view'),
     ]),
     built('open', 'Open', 'view', { shortcut: 'open' }),
-    item('import', 'Import', 'edit'),
+    built('import', 'Import', 'edit'),
     item('make-a-copy', 'Make a Copy', 'view'),
     SEPARATOR,
     submenu('share', 'Share', [

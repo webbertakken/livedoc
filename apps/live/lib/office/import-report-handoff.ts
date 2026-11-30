@@ -5,10 +5,14 @@
 // holds its own report and the wait only says that this person opened the file.
 import { debugLog } from '@/lib/debug-log';
 
-/** A report waiting to be shown: the document's name and the lines to list (none: the document holds them). */
-export type KeptImportReport = { name: string; lines: string[] };
+/**
+ * A report waiting to be shown: the document's name and the lines to list (none: the document holds them), and whether
+ * the file was imported into a document already open rather than opened as a new one.
+ */
+export type KeptImportReport = { name: string; lines: string[]; imported?: true };
 
 const KEY = (documentId: string) => `livedoc:import-report:${documentId}`;
+const listeners = new Set<() => void>();
 
 /** Leave the report for the document `documentId`; a page that refuses storage shows none, and says so. */
 export function keepImportReport(documentId: string, report: KeptImportReport): void {
@@ -16,14 +20,18 @@ export function keepImportReport(documentId: string, report: KeptImportReport): 
     sessionStorage.setItem(KEY(documentId), JSON.stringify(report));
   } catch (error) {
     debugLog('[office] import report not kept', { error: String(error) });
+    return;
   }
+  // A document already open shows it at once.
+  for (const listener of listeners) listener();
 }
 
 const isReport = (value: unknown): value is KeptImportReport => {
   if (typeof value !== 'object' || value === null) return false;
-  const { name, lines } = value as Partial<Record<keyof KeptImportReport, unknown>>;
+  const { name, lines, imported } = value as Partial<Record<keyof KeptImportReport, unknown>>;
   return (
     typeof name === 'string' &&
+    (imported === undefined || imported === true) &&
     Array.isArray(lines) &&
     lines.every((line) => typeof line === 'string')
   );
@@ -42,7 +50,6 @@ function parsed(stored: string, documentId: string): KeptImportReport | null {
 
 // The last value read, so a render reads the same report until the stored one changes.
 let last: { key: string; stored: string | null; report: KeptImportReport | null } | null = null;
-const listeners = new Set<() => void>();
 
 /** The report waiting for `documentId`, or null: the same object while it waits (a store's snapshot). */
 export function waitingImportReport(documentId: string): KeptImportReport | null {
@@ -70,7 +77,7 @@ export function dismissImportReport(documentId: string): void {
   for (const listener of listeners) listener();
 }
 
-/** Called when a report is closed. */
+/** Called when a report is kept or closed. */
 export function subscribeImportReports(listener: () => void): () => void {
   listeners.add(listener);
   return () => listeners.delete(listener);

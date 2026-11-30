@@ -15,7 +15,7 @@ import {
 } from './sheet';
 import { posRangeOf } from './layout';
 import { r1c1ToA1 } from './formula/r1c1-text';
-import { mapFormulaRefs, shiftForCopy } from './formula/stored';
+import { mapFormulaRefs, shiftForCopy, type SheetsCtx } from './formula/stored';
 import { readTypedInput } from './typed-input';
 import { FORMAT_KEYS, type FormatPatch } from './format';
 import type { SheetClip } from './clipboard';
@@ -115,6 +115,9 @@ export function pasteClip(
   // A view's drawn order (data-tools.md "The drawn order", D494): `sel`'s rows are drawn ones, each landing on the
   // stored row drawn there; the result's range is then drawn too.
   drawn: DrawnOrder | null = null,
+  // Where the copied cells' formulas resolve: their own sheet's, or a file's sheet imported (files-and-print.md
+  // "Import", D593).
+  from: SheetsCtx = wb.ctxFor(clip.from.sheetId),
 ): PasteResult | null {
   const sheet = wb.sheet(sheetId);
   if (!sheet) return null;
@@ -122,7 +125,6 @@ export function pasteClip(
   const turned = mode === 'transposed';
   const size = turned ? { rows: clip.cols, cols: clip.rows } : tiles(sel, clip.rows, clip.cols);
   const g = growGrid(wb, sheet, { r: sel.r1, c: sel.c1 }, size.rows, size.cols, rand);
-  const from = wb.ctxFor(clip.from.sheetId);
   const to = wb.ctxFor(sheetId);
   // The destination's layout after growing, so a formula shifted onto a new row encodes against it.
   const toCtx = g.changes.length

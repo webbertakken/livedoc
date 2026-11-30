@@ -11,6 +11,9 @@ export const IMPORT_REPORT_LEAD = 'Some of what the file holds is not in the spr
 /** The report's title: the file opened, by the spreadsheet's name. */
 export const importReportTitle = (name: string): string => `Opened “${name}”`;
 
+/** The report's title for a file imported into the open spreadsheet (D589). */
+export const importedReportTitle = (name: string): string => `Imported “${name}”`;
+
 const counted = (count: number, one: string, many: string) =>
   `${count.toLocaleString('en-GB')} ${count === 1 ? one : many}`;
 const verb = (count: number, one: string, many: string) => (count === 1 ? one : many);
@@ -189,6 +192,21 @@ export function importReportLine(loss: ReportedLoss): string {
       );
     case 'sheet_renamed':
       return `${counted(count, 'sheet name is', 'sheet names are')} changed to fit: ${renamed(loss.names)}`;
+    case 'name_taken':
+      return named(
+        `${counted(count, 'named range is', 'named ranges are')} left out, as the spreadsheet already has ${verb(count, 'its name', 'their names')}`,
+        loss,
+      );
+    case 'workbook_left':
+      return `The file’s ${listed(loss.names, count)} stay behind, as its sheets join this spreadsheet`;
+    case 'threads_left':
+      return named(
+        `${counted(count, 'comment is', 'comments are')} left out, as a spreadsheet in This Browser holds none`,
+        // Its names are the sheets, not the comments it counts.
+        { ...loss, count: loss.names.length },
+      );
+    case 'cells_only':
+      return `Only the first sheet’s cells are imported: ${listed(loss.names, count)} ${loss.names[0] === '1 other sheet' && count === 1 ? 'is' : 'are'} left out`;
   }
 }
 

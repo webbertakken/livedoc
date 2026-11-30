@@ -7,7 +7,7 @@ import { readWorkbook } from '@/components/sheets/read-workbook';
 import { FilterMenuContext } from '@/components/sheets/useFilterMenuShortcut';
 import { useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { DocumentFonts } from '@livedoc/document';
-import { tableAt } from '@livedoc/sheets';
+import { tableAt, type WorkbookRecord } from '@livedoc/sheets';
 import { useSheetController } from '@/components/sheets/sheet-controller';
 import { SheetGrid } from '@/components/sheets/SheetGrid';
 import { useFormulaInput } from '@/components/sheets/useFormulaInput';
@@ -47,6 +47,7 @@ import { useNumberFormatDialogs } from './useNumberFormatDialogs';
 import { useSortRangeDialog } from './useSortRangeDialog';
 import { useCleanUpTools } from './useCleanUpTools';
 import { useSplitText } from './useSplitText';
+import { useSpreadsheetImport } from './import/useSpreadsheetImport';
 import { SplitChipContext } from '@/components/sheets/sheet-split-chip-context';
 import { SheetFindBar } from '@/components/sheets/SheetFindBar';
 import { SheetFilterViewBar } from '@/components/sheets/SheetFilterViewBar';
@@ -93,7 +94,15 @@ import { useSpreadsheetPivots } from './pivots/useSpreadsheetPivots';
 import { usePivotGrouping } from './pivots/usePivotGrouping';
 import { useSheetBarActionsContext } from './useSheetBarActions';
 
-export function SpreadsheetSheetParts({ bridge }: { bridge: SheetsBridge }) {
+export function SpreadsheetSheetParts({
+  bridge,
+  record,
+  onWorkbook,
+}: {
+  bridge: SheetsBridge;
+  record: WorkbookRecord;
+  onWorkbook: ((workbook: WorkbookRecord) => void) | undefined;
+}) {
   const actions = useSheetActions();
   // Cells setting no font draw in the theme's (formatting.md "Themes").
   const { theme } = useSpreadsheetTheme();
@@ -108,6 +117,8 @@ export function SpreadsheetSheetParts({ bridge }: { bridge: SheetsBridge }) {
   const sortDialog = useSortRangeDialog(actions);
   const cleanUp = useCleanUpTools();
   const splitText = useSplitText();
+  // File › Import, and a file dropped on the grid (files-and-print.md "Import").
+  const importing = useSpreadsheetImport({ bridge, record, onWorkbook });
   const cleanUpActions = cleanUp.actions;
   const splitActions = splitText.actions;
   // Filter views (data-tools.md "Filters, filter views and slicers"): the view bar's and Data's items.
@@ -322,6 +333,7 @@ export function SpreadsheetSheetParts({ bridge }: { bridge: SheetsBridge }) {
       ...notes.actions,
       ...editHistory.actions,
       ...comments.actions,
+      ...importing.actions,
       ...(detailsHere
         ? { 'show-pivot-details': { run: () => void pivots.showDetails(active.r, active.c) } }
         : {}),
@@ -354,7 +366,11 @@ export function SpreadsheetSheetParts({ bridge }: { bridge: SheetsBridge }) {
       <div className="flex min-h-0 flex-1">
         <div className="flex min-w-0 flex-1 flex-col">
           <SpreadsheetFormulaBarRow actions={actions} input={input} />
-          <div data-region="document" className="relative flex min-h-0 flex-1 flex-col">
+          <div
+            data-region="document"
+            className="relative flex min-h-0 flex-1 flex-col"
+            {...importing.drop}
+          >
             <SheetFilterViewBar actions={viewActions} />
             <SplitChipContext.Provider value={splitText.chip}>
               <TableSettingsContext.Provider value={openTableSettings}>
@@ -417,6 +433,7 @@ export function SpreadsheetSheetParts({ bridge }: { bridge: SheetsBridge }) {
       {sortDialog.dialog}
       {cleanUp.dialog}
       {splitText.dialog}
+      {importing.dialog}
       {pivots.dialog}
       {grouping.dialog}
       {images.dialogs}

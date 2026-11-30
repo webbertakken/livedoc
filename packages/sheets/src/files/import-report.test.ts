@@ -70,6 +70,10 @@ describe('importReport', () => {
       { k: 'pivot_changed', sheet: 'Data' },
       { k: 'pivot_unread', sheet: 'Pivots' },
       { k: 'sheets_cut', kept: 200, had: 203 },
+      { k: 'cells_only', sheets: 1, parts: ['merges'] },
+      { k: 'threads_left', sheet: 'Data', count: 2 },
+      { k: 'workbook_left', parts: ['named functions'] },
+      { k: 'name_taken', name: 'Rate' },
     ];
     const report = importReport(losses);
     expect(report.map((line) => line.k)).toEqual(REPORTED_KINDS);
@@ -110,6 +114,10 @@ describe('importReport', () => {
       { k: 'pivot_unwritten', count: 1, names: ['Data'] },
       { k: 'pivot_unread', count: 1, names: ['Pivots'] },
       { k: 'sheet_renamed', count: 1, names: [{ from: 'Data', to: 'Data (2)' }] },
+      { k: 'name_taken', count: 1, names: ['Rate'] },
+      { k: 'workbook_left', count: 1, names: ['named functions'] },
+      { k: 'threads_left', count: 2, names: ['Data'] },
+      { k: 'cells_only', count: 2, names: ['1 other sheet', 'merges'] },
     ]);
   });
 
@@ -128,6 +136,26 @@ describe('importReport', () => {
       },
     ]);
     expect(report[0]!.names).toHaveLength(REPORT_NAMES_SHOWN);
+  });
+
+  it('lists what an import into a spreadsheet leaves behind after the sheet names (D591-D593)', () => {
+    expect(
+      importReport([
+        { k: 'cells_only', sheets: 2, parts: ['merges', 'charts and pictures'] },
+        { k: 'threads_left', sheet: 'Data', count: 3 },
+        { k: 'workbook_left', parts: ['named functions', 'kept content'] },
+        { k: 'name_taken', name: 'Rate' },
+        { k: 'name_taken', name: 'Mine' },
+        { k: 'sheet_renamed', from: 'Data', to: 'Data (2)' },
+        { k: 'cells_only', sheets: 0, parts: [] },
+      ]),
+    ).toEqual([
+      { k: 'sheet_renamed', count: 1, names: [{ from: 'Data', to: 'Data (2)' }] },
+      { k: 'name_taken', count: 2, names: ['Rate', 'Mine'] },
+      { k: 'workbook_left', count: 2, names: ['named functions', 'kept content'] },
+      { k: 'threads_left', count: 3, names: ['Data'] },
+      { k: 'cells_only', count: 3, names: ['2 other sheets', 'merges', 'charts and pictures'] },
+    ]);
   });
 
   it('leaves out a thumbnail and a count of none', () => {

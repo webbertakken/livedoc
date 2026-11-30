@@ -2,7 +2,7 @@
 
 // docs/specs/029-sheets/files-and-print.md "The import report" (D120): shown once on the spreadsheet a file made,
 // titled by it, its lines as a list, closed with OK; nothing when no report waits.
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { renderToString } from 'react-dom/server';
 import { afterEach, describe, expect, it } from 'vitest';
 import { keepImportReport } from '@/lib/office/import-report-handoff';
@@ -40,5 +40,12 @@ describe('ImportReportDialog', () => {
     cleanup();
     const { container } = render(<ImportReportDialog documentId="doc-1" />);
     expect(container.innerHTML).toBe('');
+  });
+
+  it('shows at once on the spreadsheet a file was imported into, titled Imported (D589)', () => {
+    render(<ImportReportDialog documentId="doc-1" />);
+    expect(screen.queryByRole('dialog')).toBeNull();
+    act(() => keepImportReport('doc-1', { name: 'Q3', lines: ['x'], imported: true }));
+    expect(screen.getByRole('dialog', { name: 'Imported “Q3”' })).toBeTruthy();
   });
 });

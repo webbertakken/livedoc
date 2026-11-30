@@ -25,16 +25,18 @@ describe('the import report’s hand-over', () => {
     const heard = vi.fn();
     const stop = subscribeImportReports(heard);
     keepImportReport('doc-1', REPORT);
+    // A document already open hears it at once (File › Import, D589).
+    expect(heard).toHaveBeenCalledTimes(1);
     expect(waitingImportReport('doc-2')).toBeNull();
     const waiting = waitingImportReport('doc-1');
     expect(waiting).toEqual(REPORT);
     expect(waitingImportReport('doc-1')).toBe(waiting);
     dismissImportReport('doc-1');
-    expect(heard).toHaveBeenCalledTimes(1);
+    expect(heard).toHaveBeenCalledTimes(2);
     expect(waitingImportReport('doc-1')).toBeNull();
     stop();
     dismissImportReport('doc-1');
-    expect(heard).toHaveBeenCalledTimes(1);
+    expect(heard).toHaveBeenCalledTimes(2);
   });
 
   it('shows none when storage refuses, and logs it', () => {

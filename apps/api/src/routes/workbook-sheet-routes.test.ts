@@ -333,6 +333,14 @@ describe('renaming a sheet', () => {
     expect(await res.json()).toMatchObject({ error: 'sheet_name_taken' });
   });
 
+  it('takes the name of a deleted sheet, kept for Undo, which counts no more', async () => {
+    const { sheet } = await (await add({ name: 'Costs' })).json<WorkbookSheetAddResponse>();
+    expect(
+      (await kit.call({ path: `/book1/workbook/sheets/${sheet.id}`, method: 'DELETE' })).status,
+    ).toBe(204);
+    expect((await rename('Costs')).status).toBe(200);
+  });
+
   it('refuses a sheet that is not there', async () => {
     const res = await rename('Budget', 'sheetNone');
     expect(res.status).toBe(404);

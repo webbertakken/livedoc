@@ -10,7 +10,7 @@ import { PACKAGE_MAX_BYTES, type PackageRejection } from '@livedoc/office-packag
 import type { IdThread } from './file-threads';
 import type { SheetWrite } from '../store';
 import { WorkbookRecord, type WorkbookFormat } from '../workbook-record';
-import { textFileSplitOf, sheetsFromText } from './csv-file';
+import { textFileSplitOf, sheetsFromText, type TextImport } from './csv-file';
 import { fileParts } from './file-parts';
 import { picturesPlaced, type PictureStore } from './import-pictures';
 import { importReport, type ReportedLoss } from './import-report';
@@ -51,7 +51,13 @@ export type SpreadsheetFilePort = {
   log(event: string, data: Record<string, unknown>): void;
 };
 
-export type SpreadsheetFile = { fileName: string; name: string; bytes: Uint8Array<ArrayBuffer> };
+export type SpreadsheetFile = {
+  fileName: string;
+  name: string;
+  bytes: Uint8Array<ArrayBuffer>;
+  // A CSV or TSV's text options (File › Import's, D590); absent, its name's split, read as typed.
+  text?: TextImport;
+};
 
 export type FileOpened =
   | {
@@ -75,20 +81,31 @@ export function nameFromFile(fileName: string): string {
 /** How far a file is sent, from 0 to 1 (files-and-print.md "A file sent in parts"). */
 export type FileProgress = (share: number) => void;
 
-type Read = { record: WorkbookRecord; imported: ImportedFormat; made: SheetsFromFile };
+/** A file read: the workbook row it makes, what it was, and its sheets in the model with what they left behind. */
+export type SpreadsheetFileRead = {
+  record: WorkbookRecord;
+  imported: ImportedFormat;
+  made: SheetsFromFile;
+};
 
-// The file's sheets in the model, or why it is refused.
-async function readFile(
+/**
+ * The file's sheets in the model, or why it is refused: what every import location reads (files-and-print.md
+ * "Import"); `made` is the workbook row of one made by its reader.
+ */
+export async function readSpreadsheetFile(
   file: SpreadsheetFile,
   made: WorkbookRecord,
-  port: SpreadsheetFilePort,
-): Promise<Read | FileOpenRejection> {
-  const split = textFileSplitOf(file.fileName);
-  if (split) {
-    // A CSV or TSV: one sheet, its values read as typed, in a new spreadsheet's format with Google's meaning (D117).
-    const text = sheetsFromText(file.bytes, split, file.name, made.settings.locale);
+  port: Pick<SpreadsheetFilePort, 'log'>,
+): Promise<SpreadsheetFileRead | FileOpenRejection> {
+  const named = textFileSplitOf(file.fileName);
+  if (named) {
+    // A CSV or TSV: one sheet, its values read as typed, in a new spreadsheet's format with Google's meaning (D117);
+    // Detect splits as its name asks (D590).
+    const split = !file.text || file.text.split === 'detect' ? named : file.text.split;
+    const options = { split, convert: file.text?.convert ?? true };
+    const text = sheetsFromText(file.bytes, options, file.name, made.settings.locale);
     port.log('[workbook] text file read', { encoding: text.encoding, split });
-    return { record: made, imported: split === 'tab' ? 'tsv' : 'csv', made: text };
+    return { record: made, imported: named === 'tab' ? 'tsv' : 'csv', made: text };
   }
   const read = await readWorkbookFile(file.bytes, made.settings.locale);
   if (!read.ok) {
@@ -121,7 +138,7 @@ export async function importSpreadsheetFile(
     port.log('[workbook] refused', { rejection: 'package_too_large', size: file.bytes.length });
     return { ok: false, rejection: 'package_too_large' };
   }
-  const read = await readFile(file, made, port);
+  const read = await readSpreadsheetFile(file, made, port);
   if (typeof read === 'string') return { ok: false, rejection: read };
   const losses = read.made.losses;
   if (losses.length > 0) port.log('[workbook] file read losses', { kinds: losses.map((l) => l.k) });

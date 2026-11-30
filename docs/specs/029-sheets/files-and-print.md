@@ -1,7 +1,7 @@
 # Files and print
 
-**Status: partly built.** File › Open, Download in `.ods`, `.fods` and `.xlsx`, and Convert; the rest is
-specified.
+**Status: partly built.** File › Open, File › Import (from the device), Download in `.ods`, `.fods` and `.xlsx`, and
+Convert; the rest is specified.
 
 How a [spreadsheet](spreadsheet.md) comes in, goes out, is printed, copied, shared and synced: Google Sheets' File
 menu on LiveDoc's own sharing. Both native formats are equals (C1, ruled 2026-11-18): a workbook keeps the file
@@ -10,6 +10,16 @@ format it arrived in ([Standard mapping](standard-mapping.md)).
 ## Import
 
 **File › Import** (and a file dropped on the grid): a file from the device or a LiveDoc document's file, then:
+
+- **Import File**, a dialog, first asks for the file: **Browse** (or a file dropped on the dialog), the formats below.
+  A LiveDoc document's file joins once [file tabs](../006-document/file-tab.md) are built.
+- Then it names the file and asks for the **Import Location**, one of the six below, **Insert New Sheet(s)** chosen
+  first (default, D589), the text options for a CSV or TSV, and **Import Data** with **Cancel**.
+- A file dropped on the grid opens the dialog with that file.
+- While the file is read and sent, the dialog says **Importing “<name>”… <n>%**; a file refused says why in the
+  dialog, as File › Open does, and nothing changes.
+- Anything the file leaves behind opens the [import report](#the-import-report) once the data is in; a new
+  spreadsheet shows it there, any other location on this spreadsheet.
 
 | Import location                   | Does                                                       |
 | --------------------------------- | ---------------------------------------------------------- |
@@ -22,12 +32,48 @@ format it arrived in ([Standard mapping](standard-mapping.md)).
 
 - CSV and TSV add **Separator Type** (Detect Automatically, Tab, Comma, Custom) and **Convert Text to Numbers, Dates
   and Formulas** (on by default); encoding detected (UTF-8, UTF-16 with a byte order mark, else Windows-1252).
+  - Detect Automatically splits a `.csv` as below and a `.tsv` and a `.txt` by tabs; a Custom separator is one
+    character, and **Import Data** waits for it (default, D590).
+  - Convert off keeps every field as its text, never a number, date or formula (an empty field stays empty).
+- **Insert New Sheet(s)** adds the file's sheets after the active one, in the file's order, each with its cells,
+  layout, pictures and comments, as Insert › Sheet adds one (default, D591):
+  - A name the spreadsheet already has takes the next number ("Data 2"), listed as the report's sheet names
+    are; a table takes a free name (D451).
+  - A named range whose name the spreadsheet already has is left out and listed.
+  - What the file holds for the whole workbook stays behind and is listed: its named functions and its kept content
+    ([Standard mapping](standard-mapping.md#unknown-content)); the spreadsheet keeps its own format and settings.
+  - Sheets past the spreadsheet's 200 are left out and listed; a part the api refuses takes every sheet the import
+    added back out and says the file could not be imported.
+  - The sheets added are one undo step: Undo takes them all back out.
+  - In a spreadsheet in This Browser, a file's comments are left out and listed, as such a spreadsheet holds none.
+- **Replace Spreadsheet** puts the file's sheets in place of every sheet, as Insert New Sheet(s) adds them, then
+  deletes the sheets that were there; each file sheet keeps its own name (default, D592):
+  - The workbook takes the file's format, as Convert would; a CSV or TSV leaves it as it is.
+  - Its name, settings, named functions and sharing stay the spreadsheet's.
+  - It is one undo step: Undo puts the old sheets and format back and takes the file's sheets out.
+  - The open sheet stays until the file's are in, so a file's sheets past 199 are left out and listed.
+- **Replace Current Sheet**, **Append to Current Sheet** and **Replace Data at Selected Cell** take the file's first
+  sheet's cells, as a paste of a sheet's own cells takes them (default, D593):
+  - Each cell's value or formula, format and note; a formula shifted by the distance moved, reading the file's other
+    sheets by their names.
+  - Replace Current Sheet first empties every cell of the active sheet (its value, format and note) and its merges,
+    then writes from A1; the sheet keeps its name, its sizes and everything else it holds.
+  - Append writes from column A of the row under the last row holding a value or formula (the first row of an
+    empty sheet).
+  - Replace Data at Selected Cell writes from the active cell.
+  - Past the grid the sheet grows up to its limits and the rest is cut, said as a paste's is.
+  - One undo step, as a paste is; a protected range refuses it as it refuses a paste.
+  - What the file holds beyond those cells is left out and listed in one line ("Only cells" below).
+- Telemetry: `Spreadsheet · Imported · <Format>`, and `Spreadsheet · Imported · <Location>`
+  (`NewSpreadsheet`, `InsertSheets`, `ReplaceSpreadsheet`, `ReplaceSheet`, `AppendRows`, `AtSelectedCell`).
+- File › Import is an Editor's; in a spreadsheet in This Browser, Create New Spreadsheet makes one on LiveDoc, as
+  File › Open does.
 - Files: `.ods`, `.fods`, `.xlsx`, `.xlsm` (an XLSX workbook, its macros dropped and reported, never run:
   [D85](standard-mapping.md#defaults)), `.xls` is refused ("Save it as .xlsx first", default), `.csv`, `.tsv`, `.txt`
   (as TSV).
 - Every guard of [Security](../../research/sheets-open-standard/security.md) applies, each with its named rejection.
-- Built for CSV and TSV: **File › Open** takes a `.csv`, `.tsv` or `.txt` as a new spreadsheet (Create New
-  Spreadsheet; the other ways come with File › Import):
+- **File › Open** takes a file as a new spreadsheet (Create New Spreadsheet) with the text options' defaults; a
+  `.csv`, `.tsv` or `.txt`:
   - Its text is read as UTF-8 (a byte order mark or none), as UTF-16 when a byte order mark says so, else, when it
     is not UTF-8, as Windows-1252 (default, D117).
   - A `.csv` is split by the separator it was written with, by the rules of [Sheet](sheet.md#csv) (comma,
@@ -38,7 +84,6 @@ format it arrived in ([Standard mapping](standard-mapping.md)).
   - It is read up to the workbook's limits, each cut named in the read's losses, as any file's.
   - The spreadsheet is made in the format a new one is ([Spreadsheet](spreadsheet.md#making-a-spreadsheet)), with
     Google's meaning, as its formulas are typed (default, D117).
-- Telemetry: `Spreadsheet · Imported · <Format>` with the location.
 
 ### A file sent in parts
 
@@ -63,6 +108,8 @@ format it arrived in ([Standard mapping](standard-mapping.md)).
   **OK** (default, D120).
 - It is shown once, to the person who opened the file, on the spreadsheet the file made; nothing left behind is
   silent, and a file that left nothing behind opens without it.
+- A file imported into this spreadsheet (File › Import's other locations) shows it here once the data is in, titled
+  **Imported “<name>”** (default, D589).
 - Its lines, in this order (default, D120):
   - **Sheets**: "3 sheets past the 200th are left out"; "1 chart sheet is left out: Chart1".
   - **Limits**: "1 sheet is cut to the spreadsheet's limits: Data"; "Cells past the first 2,000,000 are left out of
@@ -104,6 +151,14 @@ format it arrived in ([Standard mapping](standard-mapping.md)).
     was full: Data"
     ([Pictures in the file](standard-mapping.md#pictures-in-the-file), D628).
   - **Sheet names**: "2 sheet names are changed to fit: “Data” becomes “Data (2)”".
+  - **Named ranges taken**: "2 named ranges are left out, as the spreadsheet already has their names: Rate and Mine"
+    (Insert New Sheet(s), Replace Spreadsheet).
+  - **Workbook parts**: "The file's named functions and kept content stay behind, as its sheets join this
+    spreadsheet" (Insert New Sheet(s), Replace Spreadsheet).
+  - **Comments**: "3 comments are left out, as a spreadsheet in This Browser holds none: Data".
+  - **Only cells**: "Only the first sheet's cells are imported: 2 other sheets, merges and charts are left out",
+    naming up to three of other sheets, merges, sizes, charts and pictures, filters, rules, tables, named ranges,
+    protections, comments and kept content (Replace Current Sheet, Append, Replace Data at Selected Cell).
 - A file's preview picture (its thumbnail) is not listed: it shows nothing in the sheet, and LiveDoc's files carry
   none.
 
@@ -254,3 +309,15 @@ The code cites each by its id.
   4,000,000 (default).
 - **D122** One package entry's inflation ratio: No cap of its own; the shared byte budget bounds every entry
   (default).
+- **D589** File › Import: Insert New Sheet(s) chosen first, as Google's dialog; an import into this spreadsheet
+  reports here, titled Imported (default).
+- **D590** Import's text options: Detect reads a `.csv`'s separator and tabs for a `.tsv` or `.txt`; a Custom
+  separator is one character (default).
+- **D591** Insert New Sheet(s): after the active sheet in the file's order, names fitted, a taken named range left
+  out, the file's named functions and kept content left out, one undo step (default).
+- **D592** Replace Spreadsheet: the file's sheets added, the old ones deleted, the file's format taken (a CSV's
+  none), the spreadsheet's own name, settings and named functions kept, at most 199 file sheets, one undo step
+  (default).
+- **D593** Replace Current Sheet, Append and Replace Data at Selected Cell: the first sheet's cells pasted as a
+  sheet's own are; Replace Current Sheet empties cells and merges first; Append under the last row with a value or
+  formula, from column A (default).

@@ -19,6 +19,7 @@ import { track } from '@/lib/telemetry';
 import type { SheetStore } from '@/components/sheets/sheet-store-client';
 import { sheetRefusalMessage } from '@/components/sheets/sheet-refusals';
 import type { SheetBarBackend } from './sheet-bar-backend';
+import { importSheets, type SheetsImported } from './sheet-bar-import';
 
 export type SheetBarTabRef = { id: string; name: string };
 
@@ -59,6 +60,13 @@ export type SheetBarChanges = {
   // Hide never the last sheet shown; show then opens it.
   hide: (tabId: string) => void;
   show: (tabId: string) => void;
+  // A file's sheets after the open one, or in place of every sheet (File › Import, D591, D592); the step is the
+  // caller's to push. Throws the refusal after taking back what it made.
+  importSheets: (
+    sheets: readonly SheetFromFile[],
+    replacing: boolean,
+    onProgress?: (share: number) => void,
+  ) => Promise<SheetsImported>;
 };
 
 // The sheet's look the sheet bar writes: its tab's colour and whether it is hidden.
@@ -209,6 +217,18 @@ export function sheetBarChanges(deps: SheetBarDeps): SheetBarChanges {
   };
 
   return {
+    importSheets: (sheets, replacing, onProgress) =>
+      importSheets(
+        {
+          ...deps,
+          sheetOf,
+          fetchSheet: (id) => deps.store()?.fetchSheet(id) ?? Promise.resolve(),
+          refused: (change, e) => refused(change, e),
+        },
+        sheets,
+        replacing,
+        onProgress,
+      ),
     move,
     moveBy: (tabId, step) => {
       const to = moveByAfter(deps.tabs(), hiddenTabs(), tabId, step);

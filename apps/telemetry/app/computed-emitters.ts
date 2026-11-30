@@ -43,6 +43,13 @@ type ComputedValues = {
 const APPS = resolve(__dirname, '../..');
 const read = (path: string) => readFileSync(resolve(APPS, path), 'utf8');
 
+// A spreadsheet file's formats as telemetry names them, and File › Import's locations (apps/live
+// open-spreadsheet-file.ts SPREADSHEET_FILE_TELEMETRY, import-words.ts IMPORT_LOCATION_TELEMETRY).
+const telemetryNames = (path: string) =>
+  [...read(path).matchAll(/^ {2}[a-zA-Z]+: '([A-Z][A-Za-z]+)',$/gm)].map((m) => m[1]!);
+const SPREADSHEET_FILE_FORMATS = telemetryNames('live/lib/spreadsheet/open-spreadsheet-file.ts');
+const IMPORT_LOCATIONS = telemetryNames('live/lib/spreadsheet/import-words.ts');
+
 // Every quoted token in the first block that follows `marker`.
 function tokensAfter(source: string, marker: string, close: string): string[] {
   const start = source.indexOf(marker);
@@ -891,6 +898,17 @@ export const COMPUTED_EMITTERS: Record<string, ComputedValues> = {
   },
   'apps/live/app/explorer/lens/lens-telemetry.ts Explorer·Selected': { values: LENS_FACETS },
   'apps/live/app/explorer/useExplorerSelection.ts Explorer·Selected': { values: SELECTION_VIAS },
+  // A spreadsheet file's format, as File › Open counts it and File › Download names it (files-and-print.md).
+  'apps/live/components/spreadsheet/SpreadsheetTitleRow.tsx Spreadsheet·Imported': {
+    values: SPREADSHEET_FILE_FORMATS,
+  },
+  'apps/live/components/spreadsheet/SpreadsheetTitleRow.tsx Spreadsheet·Exported': {
+    values: SPREADSHEET_FILE_FORMATS,
+  },
+  // File › Import: the file's format and where it went (files-and-print.md "Import").
+  'apps/live/components/spreadsheet/import/useSpreadsheetImport.tsx Spreadsheet·Imported': {
+    values: [...SPREADSHEET_FILE_FORMATS, ...IMPORT_LOCATIONS],
+  },
   // A dropped spreadsheet's format, as File > Open counts it (docs/specs/013-workspace/explorer-file-drop.md).
   'apps/live/lib/explorer-file-drop/open-dropped-file.ts Spreadsheet·Imported': {
     values: ['Ods', 'Fods', 'Xlsx', 'Csv', 'Tsv'],

@@ -23,6 +23,8 @@ import {
   spreadsheetNameFor,
   openingNotice,
   openSpreadsheetFile,
+  SPREADSHEET_FILE_ACCEPT,
+  SPREADSHEET_FILE_TELEMETRY,
 } from '@/lib/spreadsheet/open-spreadsheet-file';
 import { UNTITLED_SPREADSHEET } from '@/lib/spreadsheet/spreadsheet-name';
 import {
@@ -63,28 +65,6 @@ const FORMAT_TITLE = {
   fods: 'OpenDocument format, flat',
   xlsx: 'Excel format',
 } as const;
-const TELEMETRY_FORMAT = {
-  ods: 'Ods',
-  fods: 'Fods',
-  xlsx: 'Xlsx',
-  csv: 'Csv',
-  tsv: 'Tsv',
-} as const;
-const OPEN_ACCEPT = [
-  '.ods',
-  '.fods',
-  '.xlsx',
-  '.xlsm',
-  '.csv',
-  '.tsv',
-  '.txt',
-  'application/vnd.oasis.opendocument.spreadsheet',
-  'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-  'text/csv',
-  'text/tab-separated-values',
-  'text/plain',
-].join(',');
-
 /** The session's level from the sheet's two permissions: a Participant writes cells, an Editor shapes the sheet. */
 export function spreadsheetLevel(canWrite: boolean, canShape: boolean): AccessLevel {
   if (!canWrite) return 'view';
@@ -184,7 +164,7 @@ export function SpreadsheetTitleRow({
     try {
       const { blob, fileName } = await apiDownloadWorkbook(scope, asked, tabId);
       downloadBlob(blob, fileName);
-      track('Spreadsheet', 'Exported', TELEMETRY_FORMAT[asked]);
+      track('Spreadsheet', 'Exported', SPREADSHEET_FILE_TELEMETRY[asked]);
     } catch (error) {
       setProblem('The file could not be downloaded. Try again.');
       debugLog('[workbook] download failed', { format: asked, error: String(error) });
@@ -283,7 +263,7 @@ export function SpreadsheetTitleRow({
     setOpening(null);
     if (!opened.ok) return setProblem(opened.message);
     track('Spreadsheet', 'Created', 'Import');
-    track('Spreadsheet', 'Imported', TELEMETRY_FORMAT[opened.imported]);
+    track('Spreadsheet', 'Imported', SPREADSHEET_FILE_TELEMETRY[opened.imported]);
     window.location.assign(`/document/${opened.documentId}`);
   };
   return (
@@ -299,7 +279,7 @@ export function SpreadsheetTitleRow({
         actions={actions}
         shortcuts={SPREADSHEET_SHORTCUTS}
         keyScope={keyScope}
-        opening={{ accept: OPEN_ACCEPT, onFile: (file) => void open(file) }}
+        opening={{ accept: SPREADSHEET_FILE_ACCEPT, onFile: (file) => void open(file) }}
         telemetryKind="Spreadsheet"
         chrome={chrome}
         // The title row's comment history opens the Comments panel (review.md "In the grid").

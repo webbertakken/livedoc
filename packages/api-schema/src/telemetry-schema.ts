@@ -631,6 +631,8 @@ export const SHEET_CHANGE_KINDS = [
   'Cleanup',
   'Randomise',
   'Split',
+  // A file's cells written into the open sheet by File › Import (docs/specs/029-sheets/files-and-print.md "Import").
+  'Import',
 ] as const;
 export type SheetChangeKind = (typeof SHEET_CHANGE_KINDS)[number];
 

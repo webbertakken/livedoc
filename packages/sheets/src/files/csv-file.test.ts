@@ -38,7 +38,7 @@ describe('sheetsFromText', () => {
   it('makes one sheet named after the file, at least a new sheet’s grid, each value read as typed', () => {
     const made = sheetsFromText(
       utf8('Item,Amount,When\nTea,"1,200.50",03/04/2026\nTotal,=SUM(B2:B2),50%\nCake,£5,\n'),
-      'detect',
+      { split: 'detect', convert: true },
       'Q3 budget',
       'en-GB',
       rand,
@@ -68,7 +68,7 @@ describe('sheetsFromText', () => {
     // "Café;3,50" in Windows-1252.
     const made = sheetsFromText(
       new Uint8Array([0x43, 0x61, 0x66, 0xe9, 0x3b, 0x33, 0x2c, 0x35, 0x30]),
-      'detect',
+      { split: 'detect', convert: true },
       'Prices',
       'en-GB',
       rand,
@@ -78,7 +78,13 @@ describe('sheetsFromText', () => {
   });
 
   it('splits a TSV by tabs whatever its first line holds, and keeps a formula that cannot be read as text', () => {
-    const made = sheetsFromText(utf8('a,b\tc\n=SUM(\t\n'), 'tab', 'Tabs', 'en-GB', rand);
+    const made = sheetsFromText(
+      utf8('a,b\tc\n=SUM(\t\n'),
+      { split: 'tab', convert: true },
+      'Tabs',
+      'en-GB',
+      rand,
+    );
     expect(cellsOf(made).map((c) => [c.at.join(), c.i])).toEqual([
       ['0,0', { s: 'a,b' }],
       ['0,1', { s: 'c' }],
@@ -89,7 +95,13 @@ describe('sheetsFromText', () => {
   it('names a sheet cut at the workbook’s columns, and text cut to what a cell holds', () => {
     const wide = Array.from({ length: WORKBOOK_COLS_MAX + 1 }, () => 'x').join(',');
     const long = 'y'.repeat(50_001);
-    const made = sheetsFromText(utf8(`${wide}\n${long}\n`), 'detect', 'Wide', 'en-GB', rand);
+    const made = sheetsFromText(
+      utf8(`${wide}\n${long}\n`),
+      { split: 'detect', convert: true },
+      'Wide',
+      'en-GB',
+      rand,
+    );
     expect(made.losses).toEqual([
       { k: 'sheet_cut', sheet: 'Wide', rows: 1000, cols: WORKBOOK_COLS_MAX },
       { k: 'text_cut', sheet: 'Wide', cells: 1 },
@@ -97,8 +109,48 @@ describe('sheetsFromText', () => {
     expect(made.sheets[0]!.cells.at(-1)!.i).toEqual({ s: 'y'.repeat(50_000) });
   });
 
+  it('splits by a comma, or by a custom character, whatever the text was written with (D590)', () => {
+    const comma = sheetsFromText(
+      utf8('a;b,c\n'),
+      { split: 'comma', convert: true },
+      'C',
+      'en-GB',
+      rand,
+    );
+    expect(cellsOf(comma).map((c) => c.i)).toEqual([{ s: 'a;b' }, { s: 'c' }]);
+    const custom = sheetsFromText(
+      utf8('a|b,c\n'),
+      { split: { custom: '|' }, convert: true },
+      'P',
+      'en-GB',
+      rand,
+    );
+    expect(cellsOf(custom).map((c) => c.i)).toEqual([{ s: 'a' }, { s: 'b,c' }]);
+  });
+
+  it('keeps every field as its text with Convert off, an empty field empty', () => {
+    const made = sheetsFromText(
+      utf8('12,=A1,,01/02/2024\n'),
+      { split: 'detect', convert: false },
+      'Plain',
+      'en-GB',
+      rand,
+    );
+    expect(cellsOf(made).map((c) => [c.at.join(), c.i, c.f])).toEqual([
+      ['0,0', { s: '12' }, undefined],
+      ['0,1', { s: '=A1' }, undefined],
+      ['0,3', { s: '01/02/2024' }, undefined],
+    ]);
+  });
+
   it('names the sheet of a file with no name Sheet1, and says so', () => {
-    const made = sheetsFromText(utf8('a\n'.repeat(3)), 'detect', '', 'en-GB', rand);
+    const made = sheetsFromText(
+      utf8('a\n'.repeat(3)),
+      { split: 'detect', convert: true },
+      '',
+      'en-GB',
+      rand,
+    );
     expect(made.sheets[0]!.title).toBe('Sheet1');
     expect(made.losses).toEqual([{ k: 'sheet_renamed', from: '', to: 'Sheet1' }]);
   });

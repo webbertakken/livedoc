@@ -262,7 +262,33 @@ export type FileLoss =
   // app's the model cannot hold, kept as the file's own (D609, reported).
   | { k: 'pivot_unwritten'; sheet: string }
   | { k: 'pivot_changed'; sheet: string }
-  | { k: 'pivot_unread'; sheet: string };
+  | { k: 'pivot_unread'; sheet: string }
+  // A file imported into a spreadsheet (files-and-print.md "Import", D591-D593): a named range whose name the
+  // spreadsheet has; what the file holds for the whole workbook; comments a spreadsheet in This Browser cannot hold;
+  // and, for the locations that take cells alone, the other sheets and the sheet's parts left out.
+  | { k: 'name_taken'; name: string }
+  | { k: 'workbook_left'; parts: WorkbookPartLeft[] }
+  | { k: 'threads_left'; sheet: string; count: number }
+  | { k: 'cells_only'; sheets: number; parts: SheetPartLeft[] };
+
+/** What a file holds for the whole workbook that stays behind when its sheets join a spreadsheet (D591). */
+export type WorkbookPartLeft = 'named functions' | 'kept content';
+
+/** A sheet's parts beyond its cells, left out where an import takes cells alone (D593), in the order they are named. */
+export const SHEET_PARTS_LEFT = [
+  'merges',
+  'sizes',
+  'charts and pictures',
+  'filters',
+  'rules',
+  'tables',
+  'named ranges',
+  'protections',
+  'comments',
+  'kept content',
+] as const;
+
+export type SheetPartLeft = (typeof SHEET_PARTS_LEFT)[number];
 
 export function fileValueOf(value: Scalar): FileValue | undefined {
   if (value === null) return undefined;

@@ -1,9 +1,9 @@
 'use client';
 
 // The import report (docs/specs/029-sheets/files-and-print.md "The import report", D120): on the spreadsheet a file
-// made, until closed, what the file held that the spreadsheet does not, a line a kind, with OK.
+// made (or imported into, D589), until closed, what the file held that the spreadsheet does not, a line a kind, with OK.
 import { useSyncExternalStore } from 'react';
-import { IMPORT_REPORT_LEAD, importReportTitle } from '@livedoc/sheets/files';
+import { IMPORT_REPORT_LEAD, importedReportTitle, importReportTitle } from '@livedoc/sheets/files';
 import { OfficeReportDialog } from '@/components/office/OfficeReportDialog';
 import {
   dismissImportReport,
@@ -21,7 +21,7 @@ export function ImportReportDialog({ documentId }: { documentId: string }) {
   if (!report || report.lines.length === 0) return null;
   return (
     <OfficeReportDialog
-      title={importReportTitle(report.name)}
+      title={(report.imported ? importedReportTitle : importReportTitle)(report.name)}
       sections={[{ lead: IMPORT_REPORT_LEAD, lines: report.lines }]}
       onClose={() => dismissImportReport(documentId)}
     />
