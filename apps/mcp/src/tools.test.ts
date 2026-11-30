@@ -285,7 +285,7 @@ const AUTHED = { authInfo: { token: 'tok_test' } };
 const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
 
 describe('registerTools', () => {
-  it('registers the thirty-seven documented tools, each with a description', () => {
+  it('registers the thirty-five documented tools, each with a description', () => {
     const { registered } = harness();
     const current = registered.filter((r) => !isDeprecated(r));
     expect(current.map((r) => r.name).sort()).toEqual([
@@ -298,7 +298,6 @@ describe('registerTools', () => {
       'change_card_types',
       'change_form',
       'change_items',
-      'change_pages',
       'change_sheet',
       'convert_spreadsheet',
       'create_document',
@@ -325,7 +324,6 @@ describe('registerTools', () => {
       'suggest_notes',
       'try_form',
       'update_document',
-      'write_article',
     ]);
     // The description is what the calling model reads to pick a tool, so an
     // undescribed tool is effectively unreachable.
@@ -459,10 +457,6 @@ describe('tool annotations', () => {
     // docs/specs/034-text-documents/agents-and-sync.md "Writing": an edit deletes text and replace the whole body.
     read_text_document: 'read',
     edit_text_document: 'destructive',
-    // docs/specs/024-agents/pages-for-agents.md: change_pages deletes pages and replaces their
-    // content; write_article replaces an article's text.
-    change_pages: 'destructive',
-    write_article: 'destructive',
     // docs/specs/030-forms/forms.md "Agents": change_form deletes questions and sections; share_form publishes.
     read_form: 'read',
     add_form: 'write',
@@ -548,12 +542,10 @@ describe('tool annotations', () => {
       'change_card_types',
       'change_form',
       'change_items',
-      'change_pages',
       'change_sheet',
       'delete_document',
       'edit_text_document',
       'update_document',
-      'write_article',
     ]);
   });
 });

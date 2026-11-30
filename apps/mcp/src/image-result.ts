@@ -19,13 +19,9 @@ import {
   canvasSurface,
   articlesOf,
   exportFontIds,
-  laidOutPagesOf,
   resolveArticleStyle,
   planBoardFitHeight,
   renderElementsToSvg,
-  renderPageToSvg,
-  renderPagesToSvg,
-  type LaidOutPage,
   type SheetRenderModel,
   type Tab,
 } from '@livedoc/document';
@@ -184,8 +180,6 @@ async function planContentFor(
 export async function tabPreview(
   tab: Tab,
   auth?: { env: Env; token: string; documentId?: string },
-  // One page of a Pages tab to draw alone (read_document's `page`); every page when absent.
-  page?: LaidOutPage,
   range?: string,
 ): Promise<(TextBlock | ImageBlock)[]> {
   // A spreadsheet's sheet tab draws its sheet as the api draws it (docs/specs/029-sheets/sheet-store.md "Agents in a
@@ -208,27 +202,6 @@ export async function tabPreview(
   // A Form tab draws as its form, as respondents see it.
   const form = await formPreview(tab);
   if (form) return [form];
-  // A Pages tab draws as its pages (svg-render-pages.ts), as the editor exports them.
-  if (laidOutPagesOf(tab).length > 0) {
-    // Its pictures, its Plan cards and sheets (a sheet or a sheet-linked chart on a page draws what it holds, as on any
-    // tab) and its faces, fetched together rather than one after another.
-    const [{ resolveImageHref, leftOut }, content, fonts, emoji] = await Promise.all([
-      auth ? buildImageResolver(auth.env, auth.token, tab) : NO_IMAGES,
-      planContentFor(tab, auth, undefined),
-      previewFonts(tabFontIds(tab)),
-      previewEmoji(emojiGlyphsOf(tab.elements)),
-    ]);
-    const { sheetJson, ...withContent } = content;
-    const live = sheetJson ? { ...tab, elements: chartsReadLive(tab.elements, sheetJson) } : tab;
-    const drawWith = { resolveImageHref, ...previewResolvers(emoji), ...withContent };
-    const svg = page ? renderPageToSvg(live, page, drawWith) : renderPagesToSvg(live, drawWith)!;
-    const image: ImageBlock = {
-      type: 'image',
-      data: await svgToPngBase64(svg, fonts),
-      mimeType: 'image/png',
-    };
-    return previewBlocks(image, leftOut);
-  }
   // A Plan tab as the editor exports it: a Dashboard laid out, its pictures drawn from the cards.
   const art = previewResolvers(await previewEmoji(emojiGlyphsOf(tab.elements)));
   const plain = (shown: Tab) => renderElementsToSvg(shown, art);

@@ -18,10 +18,6 @@ import type { PresentationOverlay as PresentationOverlayComponent } from '@/comp
 export const loadAvatarSpeechLayer = () =>
   import('@/components/canvas/AvatarSpeechLayer').then((m) => m.AvatarSpeechLayer);
 
-export const loadCanvasPages = () =>
-  import('@/components/canvas/CanvasPages').then((m) => m.CanvasPages);
-export const loadArticleFlows = () =>
-  import('@/components/canvas/article/ArticleFlows').then((m) => m.ArticleFlows);
 export const loadWhiteboardDock = () =>
   import('@/components/canvas/whiteboard/WhiteboardDock').then((m) => m.WhiteboardDock);
 export const loadTableView = () => import('@/components/canvas/TableView').then((m) => m.TableView);
@@ -56,8 +52,6 @@ export const loadBoardSceneLanding = () => import('@/lib/board-scene/land');
 export const loadBoardSceneImport = () => import('@/lib/board-scene-import');
 
 export const DOCUMENT_CONTENT_CODE = [
-  loadCanvasPages,
-  loadArticleFlows,
   loadWhiteboardDock,
   loadTableView,
   loadSequenceFace,

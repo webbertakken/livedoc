@@ -12,7 +12,6 @@ const REQUESTS: Record<TabViewName, ViewRequest> = {
   comments: { view: 'comments' },
   show: { view: 'show', ref: '146b' },
   find: { view: 'find', q: 'pay' },
-  pages: { view: 'pages' },
   cells: { view: 'cells' },
   text: { view: 'text' },
   structure: { view: 'structure' },

@@ -113,7 +113,7 @@ failed. Please try again."
   any id-shaped segment and what follows it are dropped; `/` when the path cannot be expressed safely. No document id,
   share code or query ever leaves the browser.
 - **from**: on `/report-a-bug`, the page the reporter came from (`?from=`), reduced the same way.
-- **mode** and **tabKind**: the editor mode (`diagram`, `draw`, `workshop`, `pages`, `plan`) and the open tab's kind,
+- **mode** and **tabKind**: the editor mode (`diagram`, `draw`, `workshop`, `plan`) and the open tab's kind,
   when an editor is open. The editor publishes them while mounted (`useBugReportPlace`).
 - **shareRole**: `owner` on one's own document, else the link's level (`edit`, `participate`, `view`), when a
   document is open.

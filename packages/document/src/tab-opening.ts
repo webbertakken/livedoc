@@ -36,13 +36,7 @@ export function isTabOpening(v: unknown): v is TabOpening {
 export function parseTabOpening(v: unknown): TabOpening | undefined {
   if (isTabOpening(v)) return v;
   if (isLegacyWorkshopOpensIn(v)) return 'workshop';
-  const mode = parseEditorMode(v);
-  return mode === undefined ? undefined : modeOpening(mode);
-}
-
-// A mode as the opening a tab in it was made as: a tab stored in Pages reads as Structured.
-function modeOpening(mode: EditorMode): TabOpening {
-  return mode === 'pages' ? 'diagram' : mode;
+  return parseEditorMode(v);
 }
 
 /** The mode a tab made as `opening` opens in: a Workshop opens in Structured. */
@@ -57,6 +51,6 @@ export function openingWorkshop(opening: TabOpening): boolean {
 
 /** What a tab is, as an opening: a Structured tab with the Workshop control on is a Workshop. */
 export function tabOpeningOf(tab: Parameters<typeof workshopOf>[0]): TabOpening {
-  const opening = modeOpening(opensInOf(tab));
+  const opening = opensInOf(tab);
   return opening === 'diagram' && workshopOf(tab) ? 'workshop' : opening;
 }

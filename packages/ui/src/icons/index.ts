@@ -18,7 +18,6 @@ export {
   PlusIcon,
   RefreshIcon,
   SideBySideIcon,
-  SplitPagesIcon,
   TrashIcon,
 } from './actions';
 export {
@@ -51,7 +50,6 @@ export {
   EDITOR_MODE_ICONS,
   TAB_OPENING_ICONS,
   FlowchartIcon,
-  PagesIcon,
   PlanCardsIcon,
   PlanIcon,
   FlipchartIcon,

@@ -17,14 +17,9 @@ import {
   builtInThemeSource,
   DEFAULT_SCHEME_ID,
   drawnCount,
-  elementsOnPage,
   formLook,
-  laidOutPagesOf,
   migrateStoredTab,
-  pagesOf,
   renderElementsToSvg,
-  renderPageToSvg,
-  pagesInAppearance,
   resolveFontStack,
   tabAsSeen,
   tabKindOf,
@@ -312,34 +307,13 @@ async function renderTabBodyToSvg(
   // Migrated like every other stored-tab read (docs/specs/011-theme/retired-schemes.md).
   const stored = migrateStoredTab({ id: liveDoc.id, name: liveDoc.name, ...parsed } as Tab);
   // In the viewer's half when there is one (docs/specs/006-document/document-snapshots.md "In the viewer's half"):
-  // its plain pages on that half's paper, its theme's colours in that half, as the canvas draws them for them.
+  // its theme's colours in that half, as the canvas draws them for them.
   const tab = opts.appearance
-    ? tabAsSeen(
-        pagesInAppearance(stored, opts.appearance),
-        opts.appearance,
-        await themeSourceOf(env, stored.theme),
-      )
+    ? tabAsSeen(stored, opts.appearance, await themeSourceOf(env, stored.theme))
     : stored;
-  // A Pages tab previews as its first page alone, drawn as an export draws it
-  // (docs/specs/006-document/document-snapshots.md "Pages tabs"): every page side by
-  // side on the canvas shrinks to a row of slivers nobody can read at thumbnail size.
-  const pages = laidOutPagesOf(tab);
-  const firstPage = pages[0];
   // Inline referenced image bitmaps (read from R2) so the preview / live
   // image renders the actual photos, matching the in-app PNG/SVG export.
-  // A first-page preview reads only that page's images: its elements' and its picture background.
-  const images = await loadEmbeddedImages(
-    env,
-    liveDoc.id,
-    firstPage
-      ? {
-          ...tab,
-          elements: elementsOnPage(tab.elements, pages, firstPage.id),
-          // Read as the pages are laid out (pagesOf), so a malformed stored entry is skipped.
-          pages: pagesOf(tab).filter((p) => p.id === firstPage.id),
-        }
-      : tab,
-  );
+  const images = await loadEmbeddedImages(env, liveDoc.id, tab);
   // A Plan board or card draws its document's items (docs/specs/026-plan/plan-board.md).
   const plan = tab.elements.some(
     (el) => el.type === 'shape' && (el.shape === 'plan-board' || el.shape === 'plan-card'),
@@ -384,7 +358,7 @@ async function renderTabBodyToSvg(
     // Custom types keep their colours (docs/specs/026-plan/item-types.md).
     itemTypes: plan ? typesOf(catalogue) : undefined,
   };
-  return firstPage ? renderPageToSvg(tab, firstPage, drawWith) : renderElementsToSvg(tab, drawWith);
+  return renderElementsToSvg(tab, drawWith);
 }
 
 // The tab's scheme as written, which its halves are drawn from: a built-in one (Default when it names none), else

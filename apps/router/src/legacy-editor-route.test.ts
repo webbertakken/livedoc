@@ -84,11 +84,16 @@ describe('legacyHelpRedirect', () => {
       ['/help/canvas/whiteboards/', '/help/canvas/sketch-mode/'],
       ['/help/canvas/draw-mode/', '/help/canvas/sketch-mode/'],
       ['/help/canvas/draw-mode/draw-tour/', '/help/canvas/sketch-mode/sketch-tour/'],
-      // Illustrate mode became Pages mode (docs/specs/007-editor/editor-modes.md "Naming in the interface").
-      ['/help/canvas/illustrate/', '/help/canvas/pages-mode/'],
-      ['/help/canvas/illustrate/illustrate-tour/', '/help/canvas/pages-mode/pages-tour/'],
-      ['/help/canvas/illustrate/slide-pages', '/help/canvas/pages-mode/slide-pages'],
-      ['/help/canvas/infographics/', '/help/canvas/pages-mode/'],
+      // Pages mode is gone, and Illustrate and Infographics before it (docs/specs/007-editor/editor-modes.md "Naming in
+      // the interface"): its articles lead to Text documents, Tab Windows to the palette.
+      ['/help/canvas/pages-mode/', '/help/tabs/text-documents/'],
+      ['/help/canvas/pages-mode/logo-pages/', '/help/tabs/text-documents/'],
+      ['/help/canvas/pages-mode/tab-windows/', '/help/palette/tab-windows/'],
+      ['/help/canvas/illustrate/', '/help/tabs/text-documents/'],
+      ['/help/canvas/illustrate/illustrate-tour/', '/help/tabs/text-documents/'],
+      ['/help/canvas/illustrate/slide-pages', '/help/tabs/text-documents'],
+      ['/help/canvas/illustrate/tab-windows/', '/help/palette/tab-windows/'],
+      ['/help/canvas/infographics/', '/help/tabs/text-documents/'],
       // Facilitate mode became Workshop mode, then the Workshop control (docs/specs/007-editor/editor-modes.md
       // "Naming in the interface").
       ['/help/canvas/facilitate-mode/', '/help/canvas/workshop/'],

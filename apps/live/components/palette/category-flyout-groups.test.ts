@@ -15,7 +15,7 @@ import type { PaletteTileDef } from './palette-tile-defs';
 
 // The category flyout's arrangement (docs/specs/007-editor/toolbar-layout.md "The category bar").
 
-const tiles = (mode: 'diagram' | 'pages', id: string): PaletteTileDef[] =>
+const tiles = (mode: 'diagram', id: string): PaletteTileDef[] =>
   paletteCategoriesFor(mode).find((c) => c.id === id)?.tiles ?? [];
 
 const tile = (id: string, dividerAfter = false): PaletteTileDef => ({
@@ -29,8 +29,7 @@ const tile = (id: string, dividerAfter = false): PaletteTileDef => ({
 });
 
 describe('the category bar', () => {
-  it('is Pages’s strip, and Structured’s with the Workshop control on, never a Plan tab’s or Sketch’s', () => {
-    expect(showsCategoryBar('pages', false)).toBe(true);
+  it('is Structured’s strip with the Workshop control on, never a Plan tab’s or Sketch’s', () => {
     expect(showsCategoryBar('diagram', true)).toBe(true);
     expect(showsCategoryBar('diagram', false)).toBe(false);
     expect(showsCategoryBar('plan', true)).toBe(false);
@@ -69,7 +68,7 @@ describe('a flyout’s layout', () => {
 });
 
 describe('a flyout’s groups', () => {
-  it('heads Shapes, Draw, Layout, Data and Components by the tile that starts each group', () => {
+  it('heads Shapes, Draw, Layout and Data by the tile that starts each group', () => {
     expect(flyoutGroups('shapes', tiles('diagram', 'shapes')).map((g) => g.title)).toEqual([
       'Basics',
       'Flowchart',
@@ -84,20 +83,9 @@ describe('a flyout’s groups', () => {
       'Containers',
       'Parts',
     ]);
-    expect(flyoutGroups('data', tiles('pages', 'data')).map((g) => g.title)).toEqual([
+    expect(flyoutGroups('data', tiles('diagram', 'data')).map((g) => g.title)).toEqual([
       'Charts',
       'Meters',
-      'Tables',
-    ]);
-    expect(flyoutGroups('components', tiles('pages', 'components')).map((g) => g.title)).toEqual([
-      'Layout',
-      'Page Blocks',
-      'Code and Lists',
-    ]);
-    expect(flyoutGroups('data', tiles('pages', 'data')).map((g) => g.title)).toEqual([
-      'Charts',
-      'Meters',
-      'Tables',
     ]);
   });
 

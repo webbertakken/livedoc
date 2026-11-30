@@ -35,21 +35,21 @@ export function AboutArt() {
           ))}
         </Window>
       </g>
-      {/* Pages: a page, tilted forward on the right. */}
+      {/* Document: a page of writing, tilted forward on the right. */}
       <g transform="rotate(7 308 120)">
-        <Window x={232} y={52} w={150} h={118} title="Pages">
-          <rect x={244} y={84} width={126} height={74} rx={6} className="fill-brand-500" />
-          <rect
-            x={254}
-            y={96}
-            width={70}
-            height={7}
-            rx={3.5}
-            className="fill-white help-art-as-drawn"
-          />
-          <rect x={254} y={110} width={50} height={4} rx={2} className="fill-brand-200" />
-          <circle cx={346} cy={136} r={14} className="fill-amber-300" />
-          <rect x={254} y={136} width={34} height={14} rx={3} className="fill-brand-600" />
+        <Window x={232} y={52} w={150} h={118} title="Document">
+          <rect x={254} y={84} width={80} height={7} rx={3.5} className="fill-brand-500" />
+          {[100, 110, 120, 136, 146].map((y, i) => (
+            <rect
+              key={y}
+              x={254}
+              y={y}
+              width={i === 2 || i === 4 ? 70 : 106}
+              height={4}
+              rx={2}
+              className="fill-slate-300"
+            />
+          ))}
         </Window>
       </g>
       {/* Diagram: in front, in the middle. */}
@@ -72,7 +72,7 @@ export function AboutArt() {
       <Chip x={118} y={12} label="Free for everyone" tone="emerald" h={20} size={10} />
       <Chip x={236} y={12} label="Open source" tone="violet" h={20} size={10} />
       <Label x={200} y={204} anchor="middle" size={9} weight={600} tone="muted">
-        Diagram · Draw · Plan · Workshop · Pages
+        Sketch · Structured · Plan · Workshop · Documents
       </Label>
     </Stage>
   );

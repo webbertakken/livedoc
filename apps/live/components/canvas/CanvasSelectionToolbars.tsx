@@ -307,7 +307,6 @@ export function CanvasSelectionToolbars({
                 .every((el) => el.locked === true)}
               selectedElements={elements.filter((el) => multiSelectedIds.has(el.id))}
               onDuplicate={props.onDuplicateMultiSelected}
-              onCombine={!readOnly && props.canCombine?.() ? props.onCombine : undefined}
               onConvertToText={
                 !readOnly && props.canConvertToText?.() ? props.onConvertToText : undefined
               }

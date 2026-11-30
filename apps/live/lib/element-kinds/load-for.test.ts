@@ -54,11 +54,6 @@ describe('loadKindFamiliesFor', () => {
     await loadKindFamiliesFor({ elements: [el({ type: 'text' })] }, 'tab');
     expect(asked).toEqual([]);
   });
-
-  it('asks for the pages family for a tab with articles, whatever its elements', async () => {
-    await loadKindFamiliesFor({ elements: [], articles: { a1: { blocks: [] } } }, 'tab');
-    expect(asked).toEqual([['pages-articles', 'tab']]);
-  });
 });
 
 describe('loadTabWithKindFamilies', () => {

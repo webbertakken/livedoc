@@ -228,7 +228,7 @@ that share their code, or a feature only some boards use. The plain diagram kind
 images, pen strokes, and the diagram furniture: badges, steps, boundaries, keys) are the base and always load, and so
 does what every board needs of any kind, whatever its family: its wire (validating, normalising and making one), its
 name, and its picture in a thumbnail or an export. A board needs a family by its elements' kinds, and a few by
-something else: a tab's articles, its kind, its finish or its pages. Which family a kind belongs to follows the
+something else: a tab's kind or its finish. Which family a kind belongs to follows the
 palette's grouping (default).
 
 - **Session controls**: the Behaviour tiles, but the Avatar Pad (Avatar mode's). Their menu setters load with them,
@@ -239,9 +239,9 @@ palette's grouping (default).
 - **Charts**: the pie, column and line charts (a chart drawn from a sheet range too) and the Sankey diagram. The Data
   tiles' legend is a key, and its progress bars, rings and ratings stay base with it. A dashboard is a tab, not a
   kind: its page already loads on demand, and its wire stays base (default).
-- **Pages and articles**: a page element and an article's margin note, and a tab with articles whatever its pages
-  hold. An article's writing, its zones, its margin notes and turning it into pages load with it; reading a tab's
-  pages and articles stays base.
+- **The Page element**: a page element ([The Page element](../009-elements/page-element.md)) draws with it. A tab's
+  stored pages and articles need no family: they are read as nothing
+  ([Migration](../034-text-documents/migration.md#pages-mode-removed)).
 - **Mind maps**: a mind node. Growing, laying out, connecting, converting, arranging, the outline and the root's halo
   load with it; reading a map (its order, its numbers and its groups' boxes, which an export and every change's
   settling read) stays base. Turning a shape into a mind node waits for the family as a palette press does.
@@ -265,8 +265,6 @@ palette's grouping (default).
   kind's element does. Drawing a body, an arrow, a face's parts and WebKit's still pictures of art by hand loads with
   it; the finishes' rules, their wobble filters and the export stay base. A finish picked (a tab's, a look's, an
   element's own) applies once its family is in, and pointing at one fetches it.
-- **Wireframes**: a tab with a wireframe page. Drawing the device's frame, its camera and its system bars loads with
-  it; the device's geometry, its screen and safe area and its frame's colours stay base.
 - **Embeds**: videos and link cards.
 - **Avatar mode** loads on first use rather than with a board: picking Avatar, a peer's character on the board, a
   reaction burst, or a board holding an Avatar Pad asks for it, and the character steps in, the burst plays and the pad

@@ -39,7 +39,7 @@ export function DashboardDiagramView({
 }) {
   const { openTab } = useDashboard();
   const slot = useSlotSettings();
-  // Waiting while its content is on its way (a Pages tab has its page before then), then while there is nothing to draw.
+  // Waiting while its content is on its way (a Form tab has its form before then), then while there is nothing to draw.
   const empty = !tabHasDrawing(tab) || (status !== 'loaded' && tab.elements.length === 0);
   return (
     <div className="flex h-full flex-col overflow-hidden rounded-surface border border-slate-900/[0.07] bg-white/[0.72] shadow-[0_1px_2px_rgba(15,23,42,0.04),0_12px_32px_-16px_rgba(15,23,42,0.22)] dark:border-white/[0.08] dark:bg-slate-900/60">

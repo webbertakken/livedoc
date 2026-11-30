@@ -30,8 +30,8 @@ export async function loadEmbeddedImages(
 ): Promise<Map<string, string>> {
   const images = env.IMAGES;
   if (!images) return new Map();
-  // The elements' images and any page's picture background, as embedTabImages reads them.
-  const ids = imageRefIds(tab.elements, tab.pages);
+  // The elements' images; a tab's stored pages are read as nothing (editor-modes.md "Stored in Pages").
+  const ids = imageRefIds(tab.elements);
   const servable = await servableImageIds(env, documentId, ids);
   if (servable.size < ids.length) {
     console.warn('[images] not servable by document', {

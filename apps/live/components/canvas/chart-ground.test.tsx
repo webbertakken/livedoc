@@ -4,25 +4,17 @@ import { render } from '@testing-library/react';
 import {
   contrastRatio,
   createShape,
-  layOutPages,
   CHART_MARK_CONTRAST,
   type ShapeElement,
 } from '@livedoc/document';
-import { useChartGround } from './CanvasSurfaceContext';
-import { PageClip } from './PageClip';
 import { LineChartView } from './LineChartView';
 import { PieChartView } from './PieChartView';
 import { exportChartInk } from '@/lib/export-chart-ink';
 
-// docs/specs/007-editor/pages-mode.md "Charts adapt as they are drawn": the canvas finds what
-// each chart on a filled page sits on and draws its series adapted to it, as the export does.
+// A chart view handed the tones it sits on draws its series adapted to them (chartFrame's ground).
 const DARK = '#0f172a';
-const pages = layOutPages([
-  { id: 'p', orientation: 'portrait', background: { fill: { kind: 'solid', color: DARK } } },
-]);
-const page = pages[0]!;
 const chart = {
-  ...createShape('line-chart', page.rect.x + 40, page.rect.y + 300),
+  ...createShape('line-chart', 40, 300),
   id: 'c',
   width: 300,
   height: 200,
@@ -30,29 +22,7 @@ const chart = {
   lineCategories: ['Jan', 'Feb', 'Mar'],
 } as ShapeElement;
 
-function Ground({ id }: { id: string }) {
-  return <span data-ground={(useChartGround(id) ?? []).join(',')} />;
-}
-
 describe('chart grounds on the canvas', () => {
-  it('the page clip hands each chart on a filled page its ground', () => {
-    const { container } = render(
-      <PageClip pages={pages} elements={[chart]}>
-        <Ground id="c" />
-      </PageClip>,
-    );
-    expect(container.querySelector('span')!.getAttribute('data-ground')).toBe(DARK);
-  });
-
-  it('outside Pages mode a chart has none', () => {
-    const { container } = render(
-      <PageClip pages={null} elements={[chart]}>
-        <Ground id="c" />
-      </PageClip>,
-    );
-    expect(container.querySelector('span')!.getAttribute('data-ground')).toBe('');
-  });
-
   it('a line chart on a dark ground draws its dark series light enough to read', () => {
     const { container } = render(
       <LineChartView element={chart} textColor="#e2e8f0" ground={[DARK]} />,
@@ -78,12 +48,7 @@ describe('chart grounds on the canvas', () => {
     expect(fills).toEqual(['#334155', '#1e293b']);
   });
 
-  it('the export takes the same grounds and the theme ramp the canvas draws in', () => {
-    const ink = exportChartInk({ elements: [chart], theme: undefined }, page);
-    expect(ink.chartGrounds?.get('c')).toEqual([DARK]);
-    expect(ink.chartPalette.length).toBeGreaterThan(0);
-    expect(exportChartInk({ elements: [chart], theme: undefined }, undefined).chartGrounds).toBe(
-      undefined,
-    );
+  it('the export takes the theme ramp the canvas draws in', () => {
+    expect(exportChartInk({ theme: undefined }).chartPalette.length).toBeGreaterThan(0);
   });
 });

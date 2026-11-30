@@ -28,12 +28,6 @@ import {
   addPhotoNotesOutput,
   addPhotoNotesShape,
 } from '../mcp/storm-schema';
-import {
-  changePagesOutput,
-  changePagesShape,
-  writeArticleOutput,
-  writeArticleShape,
-} from '../mcp/pages-schema';
 import { listImagesOutput, listImagesShape } from '../mcp/image-schema';
 import {
   addTabOutput,
@@ -480,37 +474,6 @@ export const mcpEditTextDocument = mcpTool('edit_text_document', {
   outputSchema: editTextDocumentOutput,
 });
 
-export const mcpChangePages = mcpTool('change_pages', {
-  behaviour: 'destructive',
-  title: 'Change pages',
-  description:
-    'Build a slide deck or presentation, an infographic or a logo: change the pages of a tab in Pages mode, in ' +
-    'order, as one edit. Each change is an object with its "op" (never a bare string): add {kind, layout, ...} an ' +
-    'infographic, slide or logo page, set {page, name, size, orientation, background, locked}, layout ' +
-    '{page, layout}, move {page, to}, duplicate {page}, delete {page}, apply_background_to_all {page} (every ' +
-    "other page of its kind, every slide say, takes that page's background). A tab in another mode, named by tabId, " +
-    'is switched into Pages. The answer gives every page with its rectangle in canvas coordinates, the ' +
-    "same as an element's x and y in update_document (the layout view prints positions from the content's " +
-    'corner instead). A layout fills a page with sample text: read_document view "pages" lists it, with each ' +
-    "list's items, to replace. A layout's colours are the tab's theme (create_document's and add_tab's theme: " +
-    'mocha, ocean, forest...), a page\u2019s background its own. Articles are written with write_article. ' +
-    'Everyone with the document open sees it at once.',
-  inputSchema: changePagesShape,
-  outputSchema: changePagesOutput,
-});
-
-export const mcpWriteArticle = mcpTool('write_article', {
-  behaviour: 'destructive',
-  title: 'Write an article',
-  description:
-    'Write an article (a document of text on pages, in Pages mode) from Markdown: a new one, or replace ' +
-    'or append to one named by id or title, with its look. The editor flows the text onto as many pages as ' +
-    'it needs. read_document with view "pages" shows each article as Markdown to edit and write back. Not for ' +
-    'slides: an article flows as running text, where a slide deck is slide pages, made with change_pages.',
-  inputSchema: writeArticleShape,
-  outputSchema: writeArticleOutput,
-});
-
 export const mcpReadForm = mcpTool('read_form', {
   behaviour: 'read',
   title: 'Read a form',
@@ -652,8 +615,6 @@ export const MCP_TOOL_VERBS: readonly McpToolVerb[] = [
   mcpConvertSpreadsheet,
   mcpReadTextDocument,
   mcpEditTextDocument,
-  mcpChangePages,
-  mcpWriteArticle,
   mcpListImages,
   mcpReadForm,
   mcpAddForm,

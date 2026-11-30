@@ -224,7 +224,6 @@ const TITLE_CASE: Record<
   comments: 'Comments',
   show: 'Show',
   find: 'Find',
-  pages: 'Pages',
   cells: 'Cells',
   text: 'Text',
   structure: 'Structure',

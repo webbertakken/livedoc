@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
-import { Switch, SwitchChip, SwitchRow } from './Switch';
+import { Switch, SwitchRow } from './Switch';
 
 describe('Switch', () => {
   it('is one switch, named and checked as given', () => {
@@ -206,9 +206,9 @@ describe('SwitchRow', () => {
     expect(row.firstElementChild!.hasAttribute('data-switch')).toBe(true);
     expect(container.querySelector('[data-switch]')!.getAttribute('data-switch-size')).toBe('xs');
     rerender(
-      <SwitchChip checked onChange={() => {}} className="chip">
+      <SwitchRow checked onChange={() => {}} className="chip" layout="" track="none">
         Grid
-      </SwitchChip>,
+      </SwitchRow>,
     );
     expect(container.querySelector('[data-switch]')).toBeNull();
     expect(screen.getByRole('switch', { name: 'Grid' }).className).toContain('chip');

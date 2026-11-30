@@ -148,7 +148,7 @@ const TAB_LIST_ROWS: TabListRow[] = [
     people: [SAMPLE_PEOPLE[1]!, SAMPLE_PEOPLE[2]!],
   },
   { kind: 'tab', name: 'Retro', mode: 'Structured', indent: true },
-  { kind: 'tab', name: 'Launch Deck', mode: 'Pages' },
+  { kind: 'tab', name: 'Launch Flow', mode: 'Structured' },
 ];
 
 /** The document group at the bottom right, and the tab list open above its tab stack: "Tabs" and the count, who is

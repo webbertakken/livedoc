@@ -5,8 +5,13 @@
 import { componentShapeKind, type EditorMode, type Element } from '@livedoc/document';
 import { paletteRank } from '@livedoc/icons';
 import { tileKeywords } from '@/lib/palette-tile-keywords';
-import { PALETTE_LAYOUTS, paletteCategoriesFor } from './palette-layouts';
-import { tileDisplayName, type PaletteTileDef, type PaletteTileSection } from './palette-tile-defs';
+import { PALETTE_LAYOUTS, SEARCH_ONLY_TILES, paletteCategoriesFor } from './palette-layouts';
+import {
+  tileById,
+  tileDisplayName,
+  type PaletteTileDef,
+  type PaletteTileSection,
+} from './palette-tile-defs';
 
 export type ElementTileSearch = {
   // The matches the current mode's palette offers, best first. On an empty query: the tiles whose
@@ -153,14 +158,16 @@ export function modeElementTiles(
   );
 }
 
-// Every mode's tiles, with the Workshop control's kit and the event-storming notation: a fixed set, so built once.
+// Every mode's tiles, with the Workshop control's kit and the event-storming notation, then the tiles only Search
+// offers (the web blocks): a fixed set, so built once.
 let everyModeTiles: PaletteTileDef[] | null = null;
 function allElementTiles(): PaletteTileDef[] {
-  everyModeTiles ??= unique(
-    (Object.keys(PALETTE_LAYOUTS) as EditorMode[]).flatMap((mode) =>
+  everyModeTiles ??= unique([
+    ...(Object.keys(PALETTE_LAYOUTS) as EditorMode[]).flatMap((mode) =>
       paletteCategoriesFor(mode, { esBoard: true, workshop: true }).flatMap((c) => c.tiles ?? []),
     ),
-  );
+    ...SEARCH_ONLY_TILES.flatMap((id) => tileById(id) ?? []),
+  ]);
   return everyModeTiles;
 }
 

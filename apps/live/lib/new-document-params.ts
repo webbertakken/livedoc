@@ -1,4 +1,4 @@
-import { parseEditorMode, parseTabOpening, type TabOpening } from '@livedoc/document';
+import { parseTabOpening, type TabOpening } from '@livedoc/document';
 import { templateKindOf, type TemplateKind } from '@livedoc/templates';
 import {
   isTextDocumentTemplateId,
@@ -76,10 +76,13 @@ export function galleryChoiceHref(
 // An unknown mode, or empty words, is ignored; a mode's old name (`?mode=illustrate`) reads as today's.
 export const SEARCH_PRESET_MAX = 60;
 
+// Pages mode's names, today's and its older ones (Illustrate, Infographic).
+const RETIRED_PAGES_MODES: ReadonlySet<string> = new Set(['pages', 'illustrate', 'infographic']);
+
 export function wizardPresetMode(search: string): TabOpening | null {
   const mode = new URLSearchParams(search).get('mode');
   // Pages is gone: a link naming it, by any of its names, preselects nothing (new-document-route.md).
-  if (parseEditorMode(mode) === 'pages') return null;
+  if (mode !== null && RETIRED_PAGES_MODES.has(mode)) return null;
   return parseTabOpening(mode) ?? null;
 }
 

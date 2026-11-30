@@ -6,11 +6,10 @@ import type { PaletteTileDef } from './palette-tile-defs';
 
 import type { EditorMode } from '@livedoc/document';
 
-/** Whether the strip is a category bar: in Pages, and in Structured while the Workshop control is on, as Workshop
- *  mode's was. Structured with the control off and a Plan tab keep the category picker and its tiles
+/** Whether the strip is a category bar: in Structured while the Workshop control is on, as Workshop mode's was. Structured with the control off and a Plan tab keep the category picker and its tiles
  *  (docs/specs/007-editor/toolbar-layout.md "The category bar", docs/specs/012-collaboration/workshop-mode.md). */
 export function showsCategoryBar(mode: EditorMode, workshop: boolean): boolean {
-  return mode === 'pages' || (mode === 'diagram' && workshop);
+  return mode === 'diagram' && workshop;
 }
 
 // The bar names every category in one word, so a name never wraps or crowds its neighbours: a layout's longer
@@ -74,7 +73,6 @@ const TAGLINES: Readonly<Record<string, string>> = {
   'collab-react': 'Celebrate on the canvas.',
   'collab-mode': 'Buttons that switch how everyone points.',
   'collab-navigate': 'Places to go, and things to sit at.',
-  logo: 'The tools a logo is made with.',
   components: 'Ready-made blocks that follow the theme.',
   devices: 'Frames to set a screen design in.',
 };
@@ -95,9 +93,6 @@ const GROUP_NAMES: Readonly<Record<string, string>> = {
   'tools:text': 'Text',
   'tools:sticky': 'Notes',
   'tools:pencil': 'Pens',
-  // Logo's Draw (palette-layouts PAGES_LOGO): the Pen first, then each person's markers as a group.
-  'logo:pen': 'Pens',
-  'draw:marker-main': 'Markers',
   'tools:polygon': 'Outlines',
   'tools:arrow': 'Connectors',
   'tools:mind-node': 'Diagrams',

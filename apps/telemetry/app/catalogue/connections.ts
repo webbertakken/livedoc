@@ -159,12 +159,6 @@ export const MCP_TOOL_METRICS: readonly Metric[] = [
     'Changing a text document with text operations, as one changeset.',
   ),
   mcpTool(
-    'ChangePages',
-    'Change Pages',
-    'Adding, changing, laying out, moving or deleting pages: slides, logos, infographics.',
-  ),
-  mcpTool('WriteArticle', 'Write Article', 'Writing an article on pages from Markdown.'),
-  mcpTool(
     'ReadForm',
     'Read Form',
     'Reading a form: its questions, where responses go, its state and link.',

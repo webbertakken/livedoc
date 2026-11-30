@@ -727,7 +727,6 @@ export * from './placement-defaults';
 export * from './content-search';
 export * from './home';
 export * from './drag-preview';
-export * from './article-caret';
 export * from './text-document-caret';
 export * from './text-document-versions';
 export * from './sheet-versions';
@@ -774,9 +773,6 @@ export * from './oauth-clients';
 // Workbench embeds (docs/specs/013-workspace/workbench-embeds.md).
 export * from './workbench';
 export * from './workbench-messages';
-export * from './pages';
-export * from './article-frames';
-export * from './pages-summary';
 export * from './mcp-origin';
 // Forms (docs/specs/030-forms/forms.md).
 export * from './forms';

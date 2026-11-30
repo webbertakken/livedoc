@@ -5,7 +5,7 @@
 export const KIND_FAMILY_LOADERS = {
   'session-controls': () => import('./families/session-controls'),
   'collab-panels': () => import('./families/collab-panels'),
-  'pages-articles': () => import('./families/pages-articles'),
+  'page-element': () => import('./families/page-element'),
   concepts: () => import('./families/concepts'),
   entities: () => import('./families/entities'),
   'web-components': () => import('./families/web-components'),
@@ -14,7 +14,6 @@ export const KIND_FAMILY_LOADERS = {
   charts: () => import('./families/charts'),
   'event-storming': () => import('./families/event-storming'),
   sketches: () => import('./families/sketches'),
-  wireframes: () => import('./families/wireframes'),
   'office-seating': () => import('./families/office-seating'),
   'avatar-mode': () => import('./families/avatar-mode'),
 } as const;

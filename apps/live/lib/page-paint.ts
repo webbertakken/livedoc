@@ -24,14 +24,6 @@ export { PAGE_GRADIENT_ANGLE, sameFill, withBackgroundPatch } from '@livedoc/doc
 
 type GradientPreset = { id: string; label: string; from: string; to: string };
 
-// The plain paper as the canvas shows it (a sheet with no fill: white, or slate in dark mode), for
-// what draws a page as it looks on screen (the Map, the Contents and Slides pictures). An export
-// prints it white.
-export const CANVAS_PAPER: Readonly<Record<'light' | 'dark', string>> = {
-  light: '#ffffff',
-  dark: '#0f172a',
-};
-
 export const PAGE_GRADIENT_PRESETS: readonly GradientPreset[] = [
   { id: 'sunrise', label: 'Sunrise', from: '#fde68a', to: '#fca5a5' },
   { id: 'peach', label: 'Peach', from: '#fed7aa', to: '#fecdd3' },

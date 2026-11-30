@@ -24,9 +24,6 @@ const DOCUMENT_SCOPE: Record<string, Decision> = {
   'GET /documents/{id}/changesets': 'allow',
   'GET /documents/{id}/changesets/{changesetId}': 'allow',
   'POST /documents/{id}/changesets/{changesetId}/revert': 'allow',
-  // An agent's pages write, never the editor's.
-  'POST /documents/{id}/tabs/{tabId}/pages': 'confined',
-  'POST /documents/{id}/tabs/{tabId}/illustrate': 'confined',
   'POST /documents/{id}/tabs/{tabId}/comments': 'allow',
   'DELETE /documents/{id}/tabs/{tabId}/comments/{commentId}': 'allow',
   'POST /documents/{id}/tabs/{tabId}/comments/{commentId}/reply': 'allow',

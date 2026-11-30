@@ -55,8 +55,10 @@ describe('loadTabImages accepts a raster data URL', () => {
   });
 });
 
-describe('loadTabImages loads a page’s picture', () => {
-  it('fetches a page background’s gallery picture with the element images, once each', async () => {
+// A tab stored in Pages draws no page (docs/specs/034-text-documents/migration.md "Pages mode removed"): its pages'
+// pictures are never fetched.
+describe('loadTabImages on a tab stored in Pages', () => {
+  it('fetches the element images alone, once each', async () => {
     vi.stubGlobal(
       'Image',
       class {
@@ -86,7 +88,7 @@ describe('loadTabImages loads a page’s picture', () => {
       ],
     } as unknown as Tab;
     const map = await loadTabImages(tab, { ownerId: 'o', documentId: 'd', shareCode: null });
-    expect([...map.keys()].sort()).toEqual(['bg', 'el']);
-    expect(vi.mocked(apiFetchImageDataUrl)).toHaveBeenCalledTimes(2);
+    expect([...map.keys()]).toEqual(['el']);
+    expect(vi.mocked(apiFetchImageDataUrl)).toHaveBeenCalledTimes(1);
   });
 });

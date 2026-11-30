@@ -92,14 +92,14 @@ describe('hover intent', () => {
   });
 
   it('moves an open flyout to the next category at once, and ignores a touch', () => {
-    show('pages');
+    show();
     fireEvent.pointerEnter(button('Shapes'), mouse);
     fireEvent.pointerMove(button('Shapes'), mouse);
     wait(HOVER_OPEN_MS);
     fireEvent.pointerEnter(button('Concepts'), mouse);
     fireEvent.pointerMove(button('Concepts'), mouse);
     expect(heading()).toBe('Concepts');
-    fireEvent.pointerEnter(button('Components'), { pointerType: 'touch' });
+    fireEvent.pointerEnter(button('Media'), { pointerType: 'touch' });
     expect(heading()).toBe('Concepts');
   });
 
@@ -220,7 +220,7 @@ describe('hover intent', () => {
 
 describe('minimal chrome (docs/specs/007-editor/power-user-mode.md)', () => {
   it('shows a picture tile’s icon alone, keeping its name, and a card its name', () => {
-    show('pages', { minimal: true });
+    show('workshop', { minimal: true });
     fireEvent.click(button('Shapes'), { detail: 1 });
     const square = within(flyout()!).getByRole('button', { name: 'Add Square' });
     expect(square.textContent).not.toContain('Square');
@@ -240,9 +240,9 @@ describe('the keyboard', () => {
     fireEvent.keyDown(button('Write'), { key: 'ArrowLeft' });
     fireEvent.keyDown(button('Shapes'), { key: 'ArrowLeft' });
     // Wraps round to the last.
-    expect(document.activeElement).toBe(button('Media'));
-    fireEvent.keyDown(button('Media'), { key: 'ArrowDown' });
-    expect(heading()).toBe('Media');
+    expect(document.activeElement).toBe(button('Data'));
+    fireEvent.keyDown(button('Data'), { key: 'ArrowDown' });
+    expect(heading()).toBe('Data');
     expect(document.activeElement?.hasAttribute('data-flyout-item')).toBe(true);
   });
 

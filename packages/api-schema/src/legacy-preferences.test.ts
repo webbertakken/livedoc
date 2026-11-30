@@ -30,6 +30,19 @@ describe('upgradeLegacyPreferences', () => {
     ).toEqual({ theme: 'dark' });
   });
 
+  // docs/specs/007-editor/user-preferences.md "Retired keys": Pages mode's own settings went with it.
+  it("drops Pages mode's logo guides and Contents placement", () => {
+    expect(
+      upgradeLegacyPreferences({
+        logoGuides: false,
+        logoGuidesHidden: ['grid'],
+        logoGuideStrength: 'faint',
+        contentsPlacement: 'button',
+        theme: 'dark',
+      }),
+    ).toEqual({ theme: 'dark' });
+  });
+
   // docs/specs/007-editor/editor-modes.md "Naming in the interface": Facilitate mode became Workshop mode.
   it("carries the Facilitate tour's seen-guard to the Workshop name", () => {
     expect(upgradeLegacyPreferences({ facilitateTourSeen: true, theme: 'dark' })).toEqual({

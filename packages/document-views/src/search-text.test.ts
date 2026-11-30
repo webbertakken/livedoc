@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { tabSearchText } from './search-text';
 
 describe('tabSearchText', () => {
-  it('reads the name, element texts, articles, page names and the form, in that order', () => {
+  it('reads the name, element texts and the form, in that order, and its stored articles and page names as nothing', () => {
     const tab = {
       id: 't',
       name: 'Sprint Retro',
@@ -53,9 +53,6 @@ describe('tabSearchText', () => {
       'Café talk',
       'Actions',
       'Ship it',
-      'Hello world',
-      'const x = 1',
-      'Cover',
       'Feedback',
       'Tell us',
       'About you',
@@ -77,19 +74,16 @@ describe('tabSearchText', () => {
   });
 });
 
-describe('tabSearchText on odd article and form parts', () => {
-  it('reads a run without text as nothing and skips options that are not text', () => {
+describe('tabSearchText on odd form parts', () => {
+  it('skips options that are not text', () => {
     const tab = {
       name: 'T',
       elements: [],
-      articles: {
-        f: { blocks: [{ id: 'b', type: 'paragraph', runs: [{ b: true }, { text: 'kept' }] }] },
-      },
       form: {
         heading: 'H',
         sections: [{ title: 'S', questions: [{ prompt: 'P', options: [3, 'Yes'] }] }],
       },
     };
-    expect(tabSearchText(tab).split('\n')).toEqual(['T', 'kept', 'H', 'S', 'P', 'Yes']);
+    expect(tabSearchText(tab).split('\n')).toEqual(['T', 'H', 'S', 'P', 'Yes']);
   });
 });

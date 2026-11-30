@@ -1,12 +1,11 @@
 import { ArticleLayout } from '@/components/ArticleLayout';
 import { getSubArticles } from '@/lib/articles';
 import { helpMetadata } from '@/lib/seo';
-import { DevicesCategory } from '@/components/illustrations/palette-pages-categories';
 
 export const metadata = helpMetadata({
   title: 'Devices',
   description:
-    'The palette Devices category holds device frames (browser, monitor, laptop, phone, tablet, foldable, and smartwatch) for wireframing and UI mockups.',
+    'Device frames (browser, monitor, laptop, phone, tablet, foldable, and smartwatch) for wireframing and UI mockups, added from the Search panel.',
   path: '/help/palette/devices/',
 });
 
@@ -18,17 +17,13 @@ export const metadata = helpMetadata({
   subArticles={getSubArticles("devices")}
 >
 
-The **Devices** category holds device frames for wireframing and UI mockups. Each is a realistic outline of a screen you can build a design inside.
+**Device frames** are for wireframing and UI mockups. Each is a realistic outline of a screen you can build a design inside.
 
 ## Finding them
 
-Devices are part of the [Pages mode](/help/canvas/pages-mode/) palette: rest on **Devices** on the palette strip, or click it: the desktop frames, then the mobile ones. Tap a frame to add it, or drag it to where you want it. The Structured mode palette doesn't offer the category, but the frames still work there: search for one by name in the editor's [Search panel](/help/search-panel/the-search-panel/search-add-to-canvas/) and add it from **Add to canvas**.
+Device frames sit in no category of the palette: type a frame's name, such as "phone" or "browser", in the editor's [Search panel](/help/search-panel/the-search-panel/search-add-to-canvas/) and add it from **Add to canvas**.
 
-<Figure caption="The Devices category lists each frame with a line on what it is for.">
-  <DevicesCategory />
-</Figure>
-
-## What the category contains
+## The frames
 
 - **Browser** for a desktop web page, with window dots, back, forward and reload, and an address bar.
 - **Monitor** for a full-screen desktop layout, on a stand.
@@ -48,8 +43,7 @@ A device frame is an ordinary element, not a container: dragging it does not car
 
 <Tip>
   Draw a [frame](/help/palette/build/frames/) around your finished mockup and its device, so the
-  screen and its contents move together when you rearrange the canvas. Pages mode's palette leaves
-  frames out, so add one from the Search panel there.
+  screen and its contents move together when you rearrange the canvas.
 </Tip>
 
 </ArticleLayout>

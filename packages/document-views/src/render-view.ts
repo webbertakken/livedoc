@@ -20,7 +20,6 @@ import { outlineView } from './outline';
 import { showView } from './show';
 import { selectedElements, showSelectedView } from './show-selected';
 import { SELECTED_REF } from './constants';
-import { pagesView } from './pages';
 import { CELLS_NOT_SPREADSHEET } from './workbook/cells';
 import { TEXT_VIEW_NOT_TEXT_DOCUMENT } from './text-document/reading';
 
@@ -174,8 +173,6 @@ export function renderView(
           refusal: { error: 'invalid_value', message: 'find needs q, the text to look for' },
         };
       return done(findView(model, request.q, { budget, door }));
-    case 'pages':
-      return done(pagesView(model, { budget, door }));
     case 'cells':
       // A spreadsheet's sheet is read by the door that holds its workbook (workbook/cells.ts); a tab alone holds no cells.
       return { ok: false, refusal: { error: 'invalid_value', message: CELLS_NOT_SPREADSHEET } };

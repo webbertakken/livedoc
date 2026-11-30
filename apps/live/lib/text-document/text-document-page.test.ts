@@ -10,7 +10,6 @@ import {
   TEXT_WIDTHS,
   pagelessSetup,
   setMargin,
-  textWidthOf,
 } from './text-document-page';
 
 const letter = PageSetup.of('letter');
@@ -25,7 +24,6 @@ describe('the page at its setup', () => {
       '--page-left': '72pt',
       '--page-right': '72pt',
     });
-    expect(textWidthOf(letter)).toBe(468);
   });
 
   it('holds a margin between the edge and an inch short of the other margin', () => {

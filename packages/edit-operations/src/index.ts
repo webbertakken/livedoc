@@ -56,4 +56,3 @@ export {
   type FieldChange,
   type ResultLine,
 } from '@livedoc/api-schema';
-export * from './pages';

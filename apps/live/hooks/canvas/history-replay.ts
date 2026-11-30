@@ -8,7 +8,7 @@ import type { Tab } from '@livedoc/document';
 // holds exactly what it held when every op was applied to it on arrival.
 
 // A peer's op as a pure function over a tab list. `replaying` is true when it runs on a snapshot
-// being restored, long after it arrived: the op's side effects (an article's growth mark) were
+// being restored, long after it arrived: the op's side effects (a dropped tab forgotten as loaded) were
 // taken then, on the present, and are not taken again.
 export type RemoteApply = (tabs: Tab[], replaying: boolean) => Tab[];
 

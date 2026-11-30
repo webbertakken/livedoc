@@ -1,7 +1,6 @@
 import { ArticleLayout } from '@/components/ArticleLayout';
 import { getSubArticles } from '@/lib/articles';
 import { helpMetadata } from '@/lib/seo';
-import { ComponentsCategory } from '@/components/illustrations/palette-pages-categories';
 
 export const metadata = helpMetadata({
   title: 'Components',
@@ -18,21 +17,13 @@ export const metadata = helpMetadata({
   subArticles={getSubArticles("components")}
 >
 
-The **Components** category holds ready-made web components. Instead of building a banner or a KPI row shape by shape, you drop one element that already knows how to lay itself out, then fill in your own words.
+**Components** are ready-made web components. Instead of building a banner or a KPI row shape by shape, you drop one element that already knows how to lay itself out, then fill in your own words.
 
 ## Finding them
 
-Components are part of the [Pages mode](/help/canvas/pages-mode/) palette: rest on **Components** on the palette strip, or click it, to see its three groups. **Layout** comes first, with the **Hero**, **Header** and **Banner** a page is laid out with and the **Stack** that lines blocks up. **Page Blocks** holds the **Card**, **Badge** and **Step Number** ([Cards and Callouts](/help/palette/cards-and-callouts/), [Badges and Step Numbers](/help/palette/badges-and-step-numbers/)), the **Callout**, the **Stat Row** and **Process**. **Code and Lists** holds **Code** (a syntax-highlighted code card) and the **Checklist** (tickable to-do rows). Tap one to add it, or drag it to where you want it.
+Components sit in no category of their own. In Structured mode the **Card**, **Badge** and **Step Number** are in the palette's **Layout** category ([Cards and Callouts](/help/palette/cards-and-callouts/), [Badges and Step Numbers](/help/palette/badges-and-step-numbers/)), and the **Callout** is in **Write**. The rest (the **Banner**, **Stat Row**, **Process**, **Hero** and **Header**) are found by search: type the component's name in the editor's [Search panel](/help/search-panel/the-search-panel/search-add-to-canvas/) and add it from **Add to canvas**.
 
-On a wireframe page, Components comes first on the strip, before **Elements**. The Card, the Badge and the Checklist are in Elements there, so Components leaves them out.
-
-<Figure caption="The Components category in Pages mode: Layout, then Page Blocks, then Code and Lists.">
-  <ComponentsCategory />
-</Figure>
-
-The Structured mode palette doesn't offer the category (its **Layout** category has the Card, Badge and Step Number, and **Write** has the Callout), but every component still works there: search for it by name in the editor's [Search panel](/help/search-panel/the-search-panel/search-add-to-canvas/) and add it from **Add to canvas**.
-
-## What the category contains
+## What there is
 
 - **Banner** is a themed title block: an accent bar with a title and a subtitle.
 - **Callout** is a soft note box with an icon badge, a heading, and a body. It is a [card](/help/palette/cards-and-callouts/) underneath, so it can take tags and a meta line too.
@@ -42,8 +33,6 @@ The Structured mode palette doesn't offer the category (its **Layout** category 
 - **Header** is a website-style bar with a logo, a brand name, and navigation links.
 
 Hero builds on an image, so it only appears when image upload is available.
-
-The [Entity](/help/palette/entities/) also belongs to this category, but Pages mode leaves it out of its palette; in Structured mode it is in **Diagrams**.
 
 ## Editing the text
 

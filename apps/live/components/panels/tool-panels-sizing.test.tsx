@@ -1,7 +1,6 @@
 // @vitest-environment jsdom
 import { cleanup, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
-import { PageSlidePicker } from './PageSlidePicker';
 import { ToolOptionRow } from './ToolOptionRow';
 
 afterEach(cleanup);
@@ -32,14 +31,5 @@ describe('tool and slide panels on the sizing scale', () => {
     expect(chosen).toContain('font-medium');
     expect(screen.getByRole('radio', { name: 'Large' }).className).not.toContain('font-medium');
     expect(document.body.innerHTML).not.toMatch(TRACKED_OR_HEAVY);
-  });
-
-  it('draws the page picker button as a 28 px row at the reading size', () => {
-    render(<PageSlidePicker pages={[{ id: 'p1', label: 'Page 1' }]} onAdd={() => {}} />);
-
-    for (const button of screen.getAllByRole('button')) {
-      expect(button.className).toContain('min-h-row');
-      expect(button.className).toContain('text-body');
-    }
   });
 });

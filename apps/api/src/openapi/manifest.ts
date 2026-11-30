@@ -631,33 +631,6 @@ export const ROUTE_MANIFEST: RouteSpec[] = [
     statuses: [200, 400, 401, 403, 404, 410],
   },
   {
-    method: 'POST',
-    path: '/documents/{id}/tabs/{tabId}/pages',
-    segment: 'documents',
-    tag: 'Documents',
-    summary:
-      'Change the pages of a tab (add, set, lay out, move, duplicate, delete; up to 50, as one edit) or write an article from Markdown. Switches the tab into Pages and reaches everyone with the document open. Answers each page with its rectangle on the canvas.',
-    auth: 'guest-or-session',
-    tokenUsable: true,
-    requestSchema: ref('PagesRequest'),
-    responseSchema: 'PagesAnswer',
-    statuses: [200, 400, 401, 403, 404, 409, 410, 413],
-  },
-  {
-    method: 'POST',
-    path: '/documents/{id}/tabs/{tabId}/illustrate',
-    segment: 'documents',
-    tag: 'Documents',
-    summary:
-      'The address of the pages call before Illustrate mode became Pages mode, kept for older clients. Use /documents/{id}/tabs/{tabId}/pages.',
-    auth: 'guest-or-session',
-    tokenUsable: true,
-    deprecated: true,
-    requestSchema: ref('PagesRequest'),
-    responseSchema: 'PagesAnswer',
-    statuses: [200, 400, 401, 403, 404, 409, 410, 413],
-  },
-  {
     method: 'DELETE',
     path: '/documents/{id}/tabs/{tabId}',
     segment: 'documents',
@@ -3256,7 +3229,7 @@ export const ROUTE_MANIFEST: RouteSpec[] = [
     segment: 'search',
     tag: 'Documents',
     summary:
-      'Documents the caller may open whose content matches `q` (tab text, comments, articles, forms, sheet inputs, cards), best first, one per document, at most 50, each with the tab it was found in and a line of its text with the matched stretches as ranges. Words of 3 or more characters forgive a typo; shorter words must start a word. 400 without `q`; 429 past 120 a minute; 503 `search_unavailable`.',
+      'Documents the caller may open whose content matches `q` (tab text, comments, forms, sheet inputs, cards), best first, one per document, at most 50, each with the tab it was found in and a line of its text with the matched stretches as ranges. Words of 3 or more characters forgive a typo; shorter words must start a word. 400 without `q`; 429 past 120 a minute; 503 `search_unavailable`.',
     auth: 'guest-or-session',
     responseSchema: { $ref: '#/components/schemas/ContentSearchDTO' },
     statuses: [200, 400, 429, 503],

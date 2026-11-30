@@ -1,8 +1,7 @@
 // Document views (docs/specs/024-agents/document-views.md): the view names, the query the api's two
 // doors take, and every view's JSON form, shared by the api, the MCP, the CLI and
 // `@livedoc/document-views` (docs/specs/024-agents/document-views.md, VW49).
-import type { EditorMode, Finish, PageKind, TabKind } from '@livedoc/document';
-import type { ArticleSummary, PageSummary } from './pages';
+import type { EditorMode, Finish, TabKind } from '@livedoc/document';
 
 // Every view. `lint` is answered by `@livedoc/diagram-lint` (docs/specs/024-agents/diagram-lint.md), not
 // by `renderView`; it takes only `json`.
@@ -16,7 +15,6 @@ export const VIEW_NAMES = [
   'find',
   'diff',
   'lint',
-  'pages',
   'storm',
   'cells',
   'text',
@@ -37,7 +35,6 @@ export const TAB_VIEW_NAMES = [
   'comments',
   'show',
   'find',
-  'pages',
   'cells',
   // A text document's writing and its structure (docs/specs/034-text-documents/agents-and-sync.md "Reading").
   'text',
@@ -86,7 +83,6 @@ export const VIEW_PARAMETERS: Readonly<
   comments: [...COMMON_PARAMETERS, 'all'],
   show: [...COMMON_PARAMETERS, 'ref'],
   find: [...COMMON_PARAMETERS, 'q'],
-  pages: COMMON_PARAMETERS,
   cells: [...COMMON_PARAMETERS, 'range'],
   text: [...COMMON_PARAMETERS, 'only', 'range', 'lines'],
   structure: [...COMMON_PARAMETERS, 'only'],
@@ -125,9 +121,6 @@ export type ViewHeader = {
   // (docs/specs/024-agents/document-views.md), so a reader knows a Draw tab or a sketch finish took.
   mode?: EditorMode;
   finish?: Finish;
-  // A Pages tab's pages, by kind (docs/specs/024-agents/pages-for-agents.md "Reading");
-  // absent on a tab in another mode.
-  pages?: { pages: number; kinds: Partial<Record<PageKind, number>> };
 };
 
 export type ViewEnd = { ref: string } | { arrow: string } | { free: { x: number; y: number } };
@@ -270,15 +263,3 @@ export function isTabViewName(value: string): value is TabViewName {
 export function isViewDoor(value: string): value is ViewDoor {
   return VIEW_DOORS.some((door) => door === value);
 }
-
-// The `pages` view (docs/specs/024-agents/pages-for-agents.md "Reading: the pages view"): an
-// a Pages tab's pages, the refs of what is on each, its articles as Markdown, and the layouts on
-// offer. `pages` and `articles` are empty on a tab in another mode.
-export type PagesView = {
-  header: ViewHeader;
-  pagesMode: boolean;
-  pages: (PageSummary & { refs: string[] })[];
-  articles: (ArticleSummary & { markdown: string })[];
-  layouts: { kind: PageKind; layouts: { id: string; label: string }[] }[];
-  elision: Elision;
-};

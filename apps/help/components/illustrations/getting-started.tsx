@@ -6,7 +6,8 @@
 import { Scene, Shape, Arrow, Dialog, Button, Label, Avatar } from './primitives';
 
 /** The New Document wizard, its one question: "What are you making today?", the
- *  five cards (Sketch, Structured, Pages, Workshop, Plan), three then two at one height (Structured chosen),
+ *  seven cards, the four openings (Sketch, Structured, Workshop, Plan) then the three kinds (Text document,
+ *  Spreadsheet, PDF document), four then three at one height (Structured chosen),
  *  each with its number key, and the footer's Skip and Create. Choosing a card
  *  creates the document there and then. */
 export function NewDocumentWelcome() {
@@ -29,13 +30,23 @@ export function NewDocumentWelcome() {
         <Label x={42} y={65} size={10.5} tone="muted">
           What are you making today?
         </Label>
-        {/* The five mode cards, three then two, every one the same build and height: a plate
+        {/* The seven cards, four then three, every one the same build and height: a plate
             on top, then the name and its number key. Structured, where most start, is chosen;
             its plate holds a small flow. */}
-        {(['Sketch', 'Structured', 'Pages', 'Workshop', 'Plan'] as const).map((mode, i) => {
-          const top = i < 3;
-          const w = top ? 106 : 164;
-          const x = 42 + (top ? i * (w + 9) : (i - 3) * (w + 8));
+        {(
+          [
+            'Sketch',
+            'Structured',
+            'Workshop',
+            'Plan',
+            'Text document',
+            'Spreadsheet',
+            'PDF document',
+          ] as const
+        ).map((mode, i) => {
+          const top = i < 4;
+          const w = top ? 78 : 106;
+          const x = 42 + (top ? i * (w + 8) : (i - 4) * (w + 9));
           const y = top ? 84 : 152;
           const chosen = i === 1;
           return (
@@ -60,11 +71,11 @@ export function NewDocumentWelcome() {
               {chosen ? (
                 <g>
                   <g className="fill-white stroke-brand-400" strokeWidth={1.5}>
-                    <rect x={x + 20} y={y + 14} width={22} height={13} rx={3} />
-                    <rect x={x + 64} y={y + 14} width={22} height={13} rx={3} />
+                    <rect x={x + 13} y={y + 14} width={18} height={13} rx={3} />
+                    <rect x={x + 47} y={y + 14} width={18} height={13} rx={3} />
                   </g>
                   <path
-                    d={`M${x + 42} ${y + 20.5} h18 m-4 -3.5 l4 3.5 l-4 3.5`}
+                    d={`M${x + 31} ${y + 20.5} h14 m-4 -3.5 l4 3.5 l-4 3.5`}
                     className="fill-none stroke-brand-400"
                     strokeWidth={1.5}
                     strokeLinecap="round"
@@ -81,7 +92,7 @@ export function NewDocumentWelcome() {
                   className="fill-brand-100"
                 />
               )}
-              <Label x={x + 9} y={y + 50} size={10} weight={chosen ? 700 : 600} tone="strong">
+              <Label x={x + 9} y={y + 50} size={9} weight={chosen ? 700 : 600} tone="strong">
                 {mode}
               </Label>
               {/* The card's number key, at the row's end. */}

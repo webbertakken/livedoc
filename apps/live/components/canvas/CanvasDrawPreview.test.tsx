@@ -5,10 +5,8 @@ import { ViewportStoreProvider } from '@/hooks/canvas/useViewportStore';
 import { canvasWrapperFixture, storeWithOriginAt } from '@/hooks/canvas/canvas-wrapper.fixture';
 import { describe, expect, it } from 'vitest';
 import type { PendingDraw } from '@/lib/draw-mode';
-import { DEFAULT_MIRROR, layOutPages, newLogoPage } from '@livedoc/document';
 import { EditorBoxContext, type EditorBox } from '@/hooks/ui/useEditorBox';
 import { CanvasDrawPreview } from './CanvasDrawPreview';
-import { draftMirrorMaps, toScreen } from './MirrorReflection';
 
 // docs/specs/023-draw-mode/draw-mode.md "Pens": what you see while drawing is what lands.
 // The overlay reads the view from the viewport store, at 2x here, canvas (0, 0) on the wrapper's corner.
@@ -152,36 +150,5 @@ describe('CanvasDrawPreview in the right pane of a split', () => {
     expect(container.querySelector('path')!.getAttribute('d')).toBe(
       `M 107 40 L ${107 + 60} 40 L ${107 + 60} ${40 + 60}`,
     );
-  });
-
-  it("places a mirrored page's twins from the pane's corner", () => {
-    const [laid] = layOutPages([newLogoPage('logo')]);
-    const page = laid!;
-    const mirrored = [{ ...page, mirror: { ...DEFAULT_MIRROR, axis: 'vertical' as const } }];
-    const { container } = inPane(
-      <CanvasDrawPreview
-        {...base}
-        wrapperRef={{ current: paneWrapper }}
-        drawDrag={{
-          startX: page.rect.x + 10,
-          startY: page.rect.y + 10,
-          currentX: page.rect.x + 40,
-          currentY: page.rect.y + 40,
-        }}
-        pendingDraw={{ type: 'shape', kind: 'square', board: true }}
-        mirrorPages={mirrored}
-      />,
-    );
-
-    // The reflection turns about the page's axis where the pane shows it: the canvas origin 107 px into the pane.
-    const [map] = draftMirrorMaps(mirrored, {
-      x: page.rect.x + 10,
-      y: page.rect.y + 10,
-      width: 30,
-      height: 30,
-    });
-    const m = toScreen(map!, { left: 107, top: 40 }, 2);
-    const twin = container.querySelector<HTMLElement>('[data-mirror-draft]')!;
-    expect(twin.style.transform).toBe(`matrix(${m.a}, ${m.b}, ${m.c}, ${m.d}, ${m.e}, ${m.f})`);
   });
 });

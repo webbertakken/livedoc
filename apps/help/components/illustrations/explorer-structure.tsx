@@ -981,7 +981,7 @@ export function UseAsDefaultScene() {
   const kinds = [
     'Diagrams',
     'Whiteboards',
-    'Pages documents',
+    'Text documents',
     'Plan boards',
     'Event Storming boards',
     'Retrospectives',

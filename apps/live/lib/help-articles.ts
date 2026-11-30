@@ -113,7 +113,7 @@ export const HELP_ARTICLES = {
   // The round-two element tours' closing cards (docs/specs/007-editor/element-tours.md).
   stacks: 'palette/stacks',
   entities: 'palette/entities',
-  tabWindows: 'canvas/pages-mode/tab-windows',
+  tabWindows: 'palette/tab-windows',
   lanes: 'palette/lanes',
   boundaries: 'palette/boundaries',
   diagramKeys: 'palette/diagram-keys',
@@ -130,7 +130,6 @@ export const HELP_ARTICLES = {
   yourFirstDiagram: 'getting-started/your-first-diagram',
   templates: 'canvas/templates',
   drawMode: 'canvas/sketch-mode',
-  logoPages: 'canvas/pages-mode/logo-pages',
   keyboardShortcuts: 'tips-and-tricks/keyboard-shortcuts',
   guestVsAccount: 'getting-started/guest-vs-account',
   // Load recovery (docs/specs/007-editor/load-recovery.md).
@@ -491,10 +490,6 @@ export const HELP_LINK_COPY: Record<HelpArticleKey, { title: string; description
   drawMode: {
     title: 'Learn about Draw mode',
     description: 'Switching modes, the dock, its pens and shapes, and where it sits.',
-  },
-  logoPages: {
-    title: 'Learn about logo pages',
-    description: 'Guides, mirror drawing, wordmarks, combining shapes and the logo kit.',
   },
   livePresence: {
     title: 'Learn about live presence',

@@ -66,26 +66,11 @@ This is **render-on-read**, not render-on-save, on purpose:
 - **Cheap steady state.** Once cached, reads are a straight R2 stream
   until the next save.
 
-### Pages tabs
+### Tabs stored in Pages
 
-A first tab in Pages (pages: infographics, slides, logos, articles)
-snapshots as **its first page alone**, drawn as the page export draws it
-(`renderPageToSvg`, [Pages](../007-editor/pages-mode.md) "Export"): the page's sheet and
-background, an article page's estimated writing, and the elements reaching
-onto it, cut at its edges, at the page's own size. Drawing the whole canvas
-instead put every page side by side, which at thumbnail size shrank to a
-row of slivers nobody could recognise; a deck is recognised by its cover.
-The same rule holds wherever this renderer serves a preview: the Explorer
-thumbnail, the default live image, a `?tab=` live image of a Pages
-tab. Only the first page's images are read for
-it (its elements' images and its picture background), so a long deck of
-photos costs one page's R2 reads.
-
-Measured on the renderer alone (Node, warm): a 12-slide deck of 10 shapes
-a slide drew in 1.33 ms as a 42 KB whole canvas and draws in 0.14 ms as a
-4 KB first page; a worst case of 60 slides of 25 shapes plus a 30-page,
-600-paragraph article drew in 6.5 ms at 528 KB and draws in 5.6 ms at
-9 KB (the article's writing estimate dominates either way).
+A first tab stored in Pages snapshots as any tab: its elements on its canvas, never its pages, their backgrounds or an
+article's writing, which are read as nothing ([Migration](../034-text-documents/migration.md#pages-mode-removed)). No
+page's picture is read for it.
 
 ### Spreadsheets
 
@@ -225,9 +210,7 @@ someone in the viewer's appearance opened and saved it.
   stored, as before.
 - The worker draws the first tab through `tabAsSeen` (`@livedoc/document`, the one the editor's exports use):
   the backdrop in that half of its theme (a colour someone picked stays), every theme colour mapped to the
-  same slot in that half, stock colours for that canvas, and labels re-inked where the half sank them. A plain
-  page of a Pages tab is laid on the dark paper in dark (`pagesInAppearance`, `PAGE_PAPER_DARK`), as the
-  canvas shows it. A Form tab's form is drawn by `formArt` in that half: the theme's backdrop and accent for
+  same slot in that half, stock colours for that canvas, and labels re-inked where the half sank them. A Form tab's form is drawn by `formArt` in that half: the theme's backdrop and accent for
   it, and the dark card colours the builder uses.
 - A custom theme is read from its saved row (`custom_themes`) and drawn the same way. One that is gone
   (`[thumbnail] theme not found`) or unreadable (`[thumbnail] theme unreadable`) leaves the tab drawn as

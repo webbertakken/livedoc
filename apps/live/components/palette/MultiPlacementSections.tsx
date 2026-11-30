@@ -1,8 +1,6 @@
 import { ShapeMorphPicker } from './ShapeMorphPicker';
 import { Switch } from '@livedoc/ui';
-import { CombineOpGlyph, CombineTiles } from '@/components/canvas/CombineMenu';
 import { ConvertToTextGlyph } from '@/components/canvas/ConvertToTextGlyph';
-import { MirrorCopyGlyph } from '@/components/canvas/logo-glyphs';
 import {
   rotationOf,
   supportsRotation,
@@ -68,21 +66,6 @@ export function MultiPlacementSections({
   const reference = turnReference(sel, new Set(sel.map((el) => el.id)));
   return (
     <>
-      {/* Combine (docs/specs/007-editor/logo-pages.md "Combine"): shapes on a logo page into one. */}
-      {props.onCombine ? (
-        <MenuAccordionSection
-          title="Combine"
-          icon={<CombineOpGlyph op="unite" size={16} />}
-          {...sectionProps('m-combine')}
-        >
-          <CombineTiles
-            onCombine={(op) => {
-              onClose();
-              props.onCombine!(op);
-            }}
-          />
-        </MenuAccordionSection>
-      ) : null}
       {/* Convert to Text (docs/specs/023-draw-mode/ink-to-text.md): the selected pen strokes read into text. */}
       {props.onConvertToText ? (
         <MenuActionRow
@@ -91,17 +74,6 @@ export function MultiPlacementSections({
           onClick={() => {
             onClose();
             props.onConvertToText!();
-          }}
-        />
-      ) : null}
-      {/* Mirror Copy on a logo page (docs/specs/007-editor/logo-pages.md "Mirror"). */}
-      {props.onMirrorCopy ? (
-        <MenuActionRow
-          icon={<MirrorCopyGlyph />}
-          label="Mirror Copy"
-          onClick={() => {
-            onClose();
-            props.onMirrorCopy!();
           }}
         />
       ) : null}

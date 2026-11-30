@@ -54,20 +54,7 @@ import {
   withWhiteboardDockPosition,
   type WhiteboardDockPosition,
 } from '@/lib/whiteboard-dock-position';
-import {
-  readContentsPlacement,
-  withContentsPlacement,
-  type ContentsPlacement,
-} from '@/lib/contents-placement';
 import type { SettingsIllustrationId } from './settings-illustrations';
-import {
-  LOGO_GUIDE_PARTS,
-  readLogoGuideParts,
-  readLogoGuideStrength,
-  withLogoGuidePart,
-  type LogoGuidePart,
-  type LogoGuideStrength,
-} from '@/lib/logo-guide-prefs';
 import type { PlacementDefaultKey } from '@livedoc/api-schema';
 import { DEFAULT_KEY_ENTRIES } from '@/lib/placement-defaults/default-key-entries';
 import {
@@ -75,22 +62,6 @@ import {
   CLOUD_SYNC_SECTION,
   type CloudSyncProviderId,
 } from '@/lib/cloud-sync/providers';
-
-// One logo guide's switch (docs/specs/007-editor/logo-pages.md "Construction guides"): a tile in
-// Settings > Editor > Pages mode's Guides Shown grid, as in a logo page's Guides popover. The token
-// is written out per guide so the telemetry dashboard reads it.
-function logoGuidePart(
-  part: LogoGuidePart,
-  event: SettingsToggleOptionSpec['event'],
-): SettingsToggleOptionSpec {
-  return {
-    key: `logoGuide-${part}`,
-    label: LOGO_GUIDE_PARTS.find((p) => p.id === part)!.label,
-    read: (p) => readLogoGuideParts(p).has(part),
-    write: (p, v) => withLogoGuidePart(p, part, v),
-    event,
-  };
-}
 
 // One email notification switch (docs/specs/014-identity/profile-and-email-notifications.md): only
 // where the deployment sends email AND the reader is signed in, since a guest has no address.
@@ -218,25 +189,6 @@ export type SettingsToggleRowSpec = RowBase & {
   event: { category: TelemetryCategory; on: string; off: string };
 };
 
-// One switch inside a toggle group: its own preference and telemetry, like a toggle row, drawn as a
-// tile in the group's grid under the group's heading and description.
-export type SettingsToggleOptionSpec = {
-  key: string;
-  label: string;
-  // Linked from the group's description by this switch's label.
-  helpArticle?: HelpArticleKey;
-  read: (prefs: UserPreferences) => boolean;
-  write: (prefs: UserPreferences, next: boolean) => UserPreferences;
-  event: { category: TelemetryCategory; on: string; off: string };
-};
-
-// Several related switches as one control (the guided tours): one heading and one description over a
-// grid of switch tiles, where separate rows would repeat the same paragraph each time.
-export type SettingsToggleGroupRowSpec = RowBase & {
-  kind: 'toggleGroup';
-  toggles: SettingsToggleOptionSpec[];
-};
-
 export type SettingsChoiceRowSpec = RowBase & {
   kind: 'choice';
   options: { id: string; label: string }[];
@@ -345,7 +297,6 @@ export type SettingsPlacementDefaultRowSpec = RowBase & {
 
 export type SettingsRowSpec =
   | SettingsToggleRowSpec
-  | SettingsToggleGroupRowSpec
   | SettingsChoiceRowSpec
   | SettingsSliderRowSpec
   | SettingsAppearanceRowSpec
@@ -740,105 +691,6 @@ export const SETTINGS_CATEGORIES: SettingsCategorySpec[] = [
         read: readWhiteboardDockPosition,
         write: (p, v) => withWhiteboardDockPosition(p, v as WhiteboardDockPosition),
         event: { category: 'UI', changed: 'WhiteboardDockPosition' },
-      },
-    ],
-  },
-  {
-    // Pages mode's own settings (docs/specs/007-editor/logo-pages.md "Construction guides"):
-    // the master switch, then how strong and which guides, nested under it.
-    id: 'pages',
-    label: 'Pages',
-    parent: 'editor',
-    rows: [
-      {
-        // docs/specs/007-editor/pages-mode.md "Contents": the sidebar's minimise and the
-        // popover's dock button write the same choice.
-        kind: 'choice',
-        key: 'contentsPlacement',
-        keywords:
-          'contents pages page list sidebar side bar left panel filmstrip slides navigator thumbnails minimise minimize maximise maximize dock button',
-        section: 'Pages',
-        label: 'Contents',
-        description:
-          'Where the list of pages sits on a computer: docked down the left, or tucked into its button. A phone always has the button.',
-        options: [
-          { id: 'sidebar', label: 'Sidebar' },
-          { id: 'button', label: 'Button' },
-        ],
-        read: readContentsPlacement,
-        write: (p, v) => withContentsPlacement(p, v as ContentsPlacement),
-        event: { category: 'UI', changed: 'ContentsPlacement' },
-      },
-      {
-        kind: 'toggle',
-        key: 'logoGuides',
-        keywords: 'logo guides construction grid keylines safe area centre lines snap artboard',
-        section: 'Logo Pages',
-        label: 'Logo Guides',
-        description:
-          'Draws centre lines, keylines, the safe area and a grid over a logo page; the keylines snap. A page you set on its own keeps its choice.',
-        helpArticle: 'logoPages',
-        alsoIn: "a logo page's Guides button",
-        read: (p) => p.logoGuides !== false,
-        write: (p, v) => ({ ...p, logoGuides: v }),
-        event: { category: 'UI', on: 'LogoGuidesOn', off: 'LogoGuidesOff' },
-      },
-      {
-        kind: 'choice',
-        key: 'logoGuideStrength',
-        keywords: 'logo guides strength opacity faint strong contrast',
-        section: 'Logo Pages',
-        parent: 'logoGuides',
-        label: 'Logo Guide Strength',
-        description: 'How strongly the guides show over the artwork.',
-        options: [
-          { id: 'faint', label: 'Faint' },
-          { id: 'medium', label: 'Medium' },
-          { id: 'strong', label: 'Strong' },
-        ],
-        read: readLogoGuideStrength,
-        write: (p, v) => ({ ...p, logoGuideStrength: v as LogoGuideStrength }),
-        event: { category: 'UI', changed: 'LogoGuideStrength' },
-      },
-      {
-        // One switch per guide (docs/specs/007-editor/logo-pages.md "Construction guides") as one
-        // grid; each event written out, so the telemetry dashboard reads its tokens.
-        kind: 'toggleGroup',
-        key: 'logoGuideParts',
-        keywords:
-          'logo guides centre lines diagonals safe area circles square grid construction keylines',
-        section: 'Logo Pages',
-        parent: 'logoGuides',
-        label: 'Guides Shown',
-        description: 'Which guides draw while they are on.',
-        toggles: [
-          logoGuidePart('centre', {
-            category: 'UI',
-            on: 'LogoGuideCentreLinesOn',
-            off: 'LogoGuideCentreLinesOff',
-          }),
-          logoGuidePart('diagonals', {
-            category: 'UI',
-            on: 'LogoGuideDiagonalsOn',
-            off: 'LogoGuideDiagonalsOff',
-          }),
-          logoGuidePart('safe', {
-            category: 'UI',
-            on: 'LogoGuideSafeAreaOn',
-            off: 'LogoGuideSafeAreaOff',
-          }),
-          logoGuidePart('circles', {
-            category: 'UI',
-            on: 'LogoGuideCirclesOn',
-            off: 'LogoGuideCirclesOff',
-          }),
-          logoGuidePart('square', {
-            category: 'UI',
-            on: 'LogoGuideSquareOn',
-            off: 'LogoGuideSquareOff',
-          }),
-          logoGuidePart('grid', { category: 'UI', on: 'LogoGuideGridOn', off: 'LogoGuideGridOff' }),
-        ],
       },
     ],
   },

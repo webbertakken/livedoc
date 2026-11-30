@@ -1,6 +1,6 @@
-// Editor modes (docs/specs/007-editor/editor-modes.md): how a general tab is worked on, Diagram,
-// Draw, Workshop, Pages or Plan. A mode tunes tools and rules; it never decides what the tab is (that is its kind). The
-// mode is the tab's, the same for everyone on it (`Tab.opensIn`, Diagram when absent).
+// Editor modes (docs/specs/007-editor/editor-modes.md): how a general tab is worked on, Structured (diagram), Sketch
+// (draw) or Plan. A mode tunes tools and rules; it never decides what the tab is (that is its kind). The mode is the
+// tab's, the same for everyone on it (`Tab.opensIn`, Diagram when absent).
 import type { Layer } from './layers';
 import { isEventStormingTab } from './event-storming';
 import { isPlanTabKind } from './tab-kind';
@@ -10,7 +10,6 @@ import { isPlanTabKind } from './tab-kind';
 export const EDITOR_MODE_CATALOGUE = [
   { id: 'draw', label: 'Sketch' },
   { id: 'diagram', label: 'Structured' },
-  { id: 'pages', label: 'Pages' },
   // How a Plan tab is worked (docs/specs/026-plan/plan-mode.md): never switched to, never in the mode menu.
   { id: 'plan', label: 'Plan' },
 ] as const satisfies readonly { id: string; label: string }[];
@@ -45,12 +44,13 @@ export function isEditorMode(v: unknown): v is EditorMode {
   return EDITOR_MODES.includes(v as EditorMode);
 }
 
-// Pages mode was called Illustrate mode, and Infographic mode before that; each was stored under its old id wherever a
-// mode is kept (a tab's opensIn, a remembered mode, a `/new?mode=` link). Workshop mode (Facilitate before it) is no
-// longer a mode: it reads as Structured, with the Workshop control on (workshopOf).
+// Pages mode (once Illustrate, and Infographic before that) is gone: a mode stored under any of its ids (a tab's
+// opensIn, a remembered mode, a `/new?mode=` link) reads as Structured (editor-modes.md "Stored in Pages"). Workshop mode (Facilitate
+// before it) is no longer a mode: it reads as Structured, with the Workshop control on (workshopOf).
 const LEGACY_EDITOR_MODES: Readonly<Record<string, EditorMode>> = {
-  illustrate: 'pages',
-  infographic: 'pages',
+  pages: 'diagram',
+  illustrate: 'diagram',
+  infographic: 'diagram',
   workshop: 'diagram',
   facilitate: 'diagram',
 };
@@ -96,7 +96,7 @@ export function opensInOf(tab: ModeTab | undefined): EditorMode {
 
 // The tab's mode set (docs/specs/007-editor/editor-modes.md "Where the mode lives"): the mode only.
 // The same tab when nothing changes; an event-storming board is always Diagram and is never given
-// a mode. A switch also brings what the mode brings: withEditorModeSwitched (editor-mode-switch.ts).
+// a mode.
 export function setTabOpensIn<T extends ModeTab & { id: string }>(tab: T, mode: EditorMode): T {
   const legacyWorkshop = isLegacyWorkshopOpensIn(tab.opensIn);
   if (!tabModeWritable(tab) || (opensInOf(tab) === mode && !legacyWorkshop)) return tab;
@@ -128,12 +128,6 @@ export function setTabWorkshop<T extends ModeTab & { id: string }>(tab: T, on: b
 // canvas pattern is the person's own (resolveViewBackdrop); everything else looks the same in both.
 export function hasBoardLook(mode: EditorMode): boolean {
   return mode === 'draw';
-}
-
-// Pages mode draws the canvas as pages on a surround (docs/specs/007-editor/editor-modes.md
-// "The pages"); a view of the tab, like the board look, never stored.
-export function hasPageLook(mode: EditorMode): boolean {
-  return mode === 'pages';
 }
 
 // Plan mode works Plan boards as a planning tool (docs/specs/026-plan/plan-mode.md): pressing a card

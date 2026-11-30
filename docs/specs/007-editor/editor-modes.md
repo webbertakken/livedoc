@@ -349,7 +349,8 @@ the charts and meters, after Media.
 
 The Pages-only categories (**Logo**, **Components**, **Devices**) and the unused **Build** go with Pages mode
 (director, 2026-11-30). Search finds every tile in every layout: the web blocks (Hero, Header, Banner, Stat, Process)
-are found by Search alone, and stored ones are drawn as ever.
+and the device frames (Browser, Monitor, Laptop, Phone, Tablet, Foldable, Watch) are found by Search alone, as
+Structured found them before, and stored ones are drawn as ever.
 
 A Plan tab shows no palette: its boards, sheets and dashboards carry their own tools
 ([Working in Plan](../026-plan/plan-mode.md#no-palette)). The Workshop control is not offered there.

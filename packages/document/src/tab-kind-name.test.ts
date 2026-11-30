@@ -40,7 +40,9 @@ describe('tabKindName', () => {
   it('names a general tab with the mode its glyph shows', () => {
     expect(tabKindName({ kind: 'diagram', opensIn: 'draw' })).toBe('Diagram tab, in Sketch mode');
     expect(tabKindName({})).toBe('Diagram tab, in Structured mode');
-    expect(tabKindName({ kind: 'diagram', opensIn: 'pages' })).toBe('Diagram tab, in Pages mode');
+    expect(tabKindName({ kind: 'diagram', opensIn: 'pages' })).toBe(
+      'Diagram tab, in Structured mode',
+    );
   });
 });
 

@@ -42,7 +42,7 @@ import { ChipFace } from '@/components/canvas/ChipFace';
 import { DiagramKeyFace } from '@/components/canvas/DiagramKeyFace';
 import { BoundaryFace } from '@/components/canvas/BoundaryFace';
 import type { BoxedElementViewProps } from './BoxedElementView.types';
-import { useElementSurface } from '@/components/canvas/CanvasSurfaceContext';
+import { useCanvasSurface } from '@/components/canvas/CanvasSurfaceContext';
 
 // Tables and sequence diagrams are on few boards, so their faces load on demand; their code is fetched as the
 // editor mounts (lib/editor-deferred-code.ts), so a board that has one finds it already in. A sequence diagram's
@@ -65,8 +65,7 @@ const TabWindowFace = familyFace('session-controls', 'TabWindowFace');
 const CollabFaceRouter = familyFace('collab-panels', 'CollabFaceRouter');
 const CommentPanelFace = familyFace('collab-panels', 'CommentPanelFace');
 const ActionPanelFace = familyFace('collab-panels', 'ActionPanelFace');
-const PageMasthead = familyFace('pages-articles', 'PageMasthead');
-const ArticleNoteFace = familyFace('pages-articles', 'ArticleNoteFace');
+const PageMasthead = familyFace('page-element', 'PageMasthead');
 const ConceptFace = familyFace('concepts', 'ConceptFace');
 const WebComponentFace = familyFace('web-components', 'WebComponentFace');
 const HeroCaptionCard = familyFace('web-components', 'HeroCaptionCard');
@@ -205,7 +204,7 @@ export function ElementFaceRouter({
   // The paper under this face, for colours the element doesn't carry (docs/specs/007-editor/live-app.md):
   // its page's when the page has a fill of its own (pages-mode.md "A dark page has
   // light ink"), as the label's ink already is, else the canvas's.
-  const surface = useElementSurface(element.id);
+  const surface = useCanvasSurface();
   // The shared settings `…` (docs/specs/008-canvas/canvas-and-palette.md), in the same corner on every Behaviours
   // element that has one: see carriesSharedSettingsMenu for who doesn't.
   const settingsButton =
@@ -418,8 +417,6 @@ export function ElementFaceRouter({
           // A locked window, or a read-only canvas (presenting, a viewer), keeps its tab: no Choose a Tab.
           canChoose={!readOnly && !isLocked}
         />
-      ) : element.type === 'annotation' && element.articleNote ? (
-        <ArticleNoteFace element={element} />
       ) : element.type === 'annotation' ? (
         <AnnotationGlyph
           stroke={remoteBorderColor ?? element.strokeColor ?? defaultStrokeColor(element, surface)}

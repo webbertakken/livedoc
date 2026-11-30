@@ -54,8 +54,6 @@ export function roomOpIsWellFormed(op: unknown): op is RoomOp {
       return isText(op.tabId) && isText(op.elementId) && isText(op.voter);
     case 'tab-meta':
       return isText(op.tabId) && isRecord(op.patch) && isOptionalList(op.clear);
-    case 'article':
-      return isText(op.tabId) && isText(op.flow);
     case 'text-document':
     case 'pdf':
       return isText(op.tabId) && ('stale' in op ? op.stale === true : isText(op.update));

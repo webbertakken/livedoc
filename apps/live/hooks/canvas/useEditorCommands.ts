@@ -43,8 +43,6 @@ const INERT_HANDLERS: CommandHandlers = {
   bringToFront: noop,
   sendToBack: noop,
   rotate: noop,
-  combine: noop,
-  mirrorCopy: noop,
   convertToText: noop,
   flip: noop,
   clearAnimation: noop,
@@ -141,11 +139,8 @@ export function useEditorCommands(open: boolean): {
     canvasTool,
     setCanvasTool,
     workbenchMode,
-    canCombine,
-    combineSelected,
     canConvertToText,
     convertToText,
-    pagesMode,
   } = ctx;
 
   // Offline documents (docs/specs/006-document/offline-mode.md) have nothing on the server to share, so the
@@ -165,8 +160,6 @@ export function useEditorCommands(open: boolean): {
   const singleTakesAttachments = single ? takesAttachments(single) : true;
   const singleIsShape = single?.type === 'shape';
   const singleRotates = single ? supportsRotation(single) : false;
-  const combinable = isMulti && canCombine();
-  const mirrorable = selectionCount > 0 && !!pagesMode?.logo?.canMirrorCopy();
   const convertible = selectionCount > 0 && canConvertToText();
   // A flip needs an unlocked member to mirror (docs/specs/008-canvas/selection-transforms.md).
   const flippable =
@@ -196,8 +189,6 @@ export function useEditorCommands(open: boolean): {
       singleIsBoxed,
       singleTakesAttachments,
       singleRotates,
-      canCombine: combinable,
-      canMirrorCopy: mirrorable,
       canConvertToText: convertible,
       canFlip: flippable,
       singleIsShape,
@@ -229,8 +220,6 @@ export function useEditorCommands(open: boolean): {
       singleIsBoxed,
       singleTakesAttachments,
       singleRotates,
-      combinable,
-      mirrorable,
       convertible,
       flippable,
       singleIsShape,
@@ -262,8 +251,6 @@ export function useEditorCommands(open: boolean): {
     bringToFront: bringSelectedToFront,
     sendToBack: sendSelectedToBack,
     rotate: setRotationSelected,
-    combine: (op) => void combineSelected(op),
-    mirrorCopy: () => pagesMode?.logo?.mirrorCopy(),
     convertToText: () => void convertToText(),
     flip: flipSelected,
     clearAnimation: () =>

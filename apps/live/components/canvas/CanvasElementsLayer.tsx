@@ -47,7 +47,6 @@ import { useOfferedPreview } from '@/hooks/canvas/useOfferedPreview';
 import { selectContexts } from '@/lib/context-selection';
 import { ARRANGE_KEY, useSuggestionView } from '@/lib/suggestion-view';
 import type { CanvasProps } from '@/components/canvas/Canvas.types';
-import { PageClip } from '@/components/canvas/PageClip';
 import {
   BoardOffers,
   ContextLayer,
@@ -60,7 +59,6 @@ import {
   useEventStormingFaces,
 } from '@/components/canvas/event-storming-faces';
 import { requireKindFamily } from '@/lib/element-kinds/store';
-import { WireframeOverlaysWhenReady } from '@/components/canvas/WireframeOverlaysWhenReady';
 import { CardVoteProvider, type CardVote } from '@/components/plan/CardVoteContext';
 import { MindHaloRootsProvider, MindNumbersProvider } from './MindMapLayer';
 import {
@@ -68,7 +66,6 @@ import {
   type SheetChartsValue,
 } from '@/components/sheets/sheet-charts-context';
 import { sheetDrawnChartIds, type LaneGutterEdge, type LaneLike } from '@livedoc/document';
-import { GifOmit } from './GifOmit';
 
 // What a drawn arrow resolves its ends against on a board with no arrows yet.
 const EMPTY_ELEMENT_INDEX: ElementIndex = new Map();
@@ -659,48 +656,36 @@ export function CanvasElementsLayer(props: CanvasElementsLayerProps) {
                   layers={tabLayers}
                 />
               ) : null}
-              {/* Pages mode cuts elements off at the page edges (PageClip); not in the
-          isometric view, whose 3D stack a clip would flatten. */}
-              <PageClip
-                pages={
-                  props.pagesMode && props.canvasTool !== 'isometric' ? props.pagesMode.pages : null
-                }
-                // A page under a layout preview shows only the preview.
-                hiddenPageId={props.pagesMode?.layoutPreview?.pageId ?? null}
-                elements={elements}
-                layers={tabLayers}
-              >
-                <CanvasElementList
-                  shownOrder={shownOrder}
-                  previewStore={previewStore}
-                  h={h}
-                  boxedShared={boxedShared}
-                  editingId={editingId}
-                  editCursorAtEnd={editCursorAtEnd}
-                  reshapingArrowId={props.reshapingArrowId}
-                  isPaintMode={isPaintMode}
-                  tabLocked={tabLocked}
-                  readOnly={readOnly}
-                  insertShift={insertShift}
-                  shiftDupGhostIds={shiftDupGhostIds}
-                  draftView={draftView}
-                  tabVote={tabVote}
-                  tabLayers={tabLayers}
-                  remoteSelectionsByElement={remoteSelectionsByElement}
-                  canMove={canMove}
-                  canWriteText={canWriteText}
-                  canResize={canResize}
-                  voteReview={voteReview}
-                  commentActionsFor={commentActionsFor}
-                  actionActionsFor={actionActionsFor}
-                  revealedIds={revealedIds}
-                  reactionBursts={reactionBursts}
-                  tabFont={tabFont}
-                  tabFinish={tabFinish}
-                  fontEpoch={fontEpoch}
-                  stackedIds={stackedIds}
-                />
-              </PageClip>
+              <CanvasElementList
+                shownOrder={shownOrder}
+                previewStore={previewStore}
+                h={h}
+                boxedShared={boxedShared}
+                editingId={editingId}
+                editCursorAtEnd={editCursorAtEnd}
+                reshapingArrowId={props.reshapingArrowId}
+                isPaintMode={isPaintMode}
+                tabLocked={tabLocked}
+                readOnly={readOnly}
+                insertShift={insertShift}
+                shiftDupGhostIds={shiftDupGhostIds}
+                draftView={draftView}
+                tabVote={tabVote}
+                tabLayers={tabLayers}
+                remoteSelectionsByElement={remoteSelectionsByElement}
+                canMove={canMove}
+                canWriteText={canWriteText}
+                canResize={canResize}
+                voteReview={voteReview}
+                commentActionsFor={commentActionsFor}
+                actionActionsFor={actionActionsFor}
+                revealedIds={revealedIds}
+                reactionBursts={reactionBursts}
+                tabFont={tabFont}
+                tabFinish={tabFinish}
+                fontEpoch={fontEpoch}
+                stackedIds={stackedIds}
+              />
               {/* Candidate contexts' names, in the middle of their shapes, over the notes. */}
               {esFaces ? (
                 <ContextLayer
@@ -726,16 +711,8 @@ export function CanvasElementsLayer(props: CanvasElementsLayerProps) {
                   onAnswer={readOnly || tabLocked ? undefined : props.structure?.saveAnswer}
                 />
               ) : null}
-              {/* A wireframe page's camera and system bars, over what is on its screen. */}
-              {props.pagesMode && props.canvasTool !== 'isometric' ? (
-                <WireframeOverlaysWhenReady
-                  pages={props.pagesMode.pages}
-                  frameTheme={props.pagesMode.frameTheme}
-                />
-              ) : null}
-
-              {/* Editor-only marks, left out of an animated GIF (GifOmit). */}
-              <GifOmit>
+              {/* Editor-only marks. */}
+              <>
                 {/* The line or arrow being drawn (docs/specs/023-draw-mode/draw-mode.md "Shapes"): the
           element the release lands, after every element, where it will land. */}
                 {drawDrag && props.pendingDraw?.type === 'arrow' && props.previewDrawnArrow ? (
@@ -770,7 +747,7 @@ export function CanvasElementsLayer(props: CanvasElementsLayerProps) {
                 {/* What a relayed changeset touched (docs/specs/024-agents/agent-changesets.md "In the editor"):
           above the elements, below the selection chrome. */}
                 <ChangesetRevealOverlay elements={elements} tabId={props.activeTabId ?? ''} />
-              </GifOmit>
+              </>
 
               {/* The grips layer (docs/specs/008-canvas/canvas-and-palette.md "Resize"): above every element, so
           no grip is ever covered. The canvas's own grips go in here; each element's are portalled in. */}
@@ -845,7 +822,6 @@ export function CanvasElementsLayer(props: CanvasElementsLayerProps) {
                     onAddRelatedEntity: h.onAddRelatedEntity,
                   }}
                   onBeginDrag={onBeginDrag}
-                  pages={props.pagesMode?.pages}
                 />
               </SelectionGripsLayer>
             </SelectionGripsContext.Provider>
