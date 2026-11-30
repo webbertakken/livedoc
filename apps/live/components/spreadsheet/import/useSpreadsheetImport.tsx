@@ -41,6 +41,7 @@ import {
   SPREADSHEET_FILE_TELEMETRY,
 } from '@/lib/spreadsheet/open-spreadsheet-file';
 import { track } from '@/lib/telemetry';
+import type { ImportStep } from '../sheet-bar-import';
 import { useSheetBarActionsContext } from '../useSheetBarActions';
 import { ImportFileDialog, type ImportChoice } from './ImportFileDialog';
 
@@ -146,7 +147,7 @@ export function useSpreadsheetImport({
       debugLog('[workbook] import refused', { location, error: String(error) });
       return say({ busy: null, problem: IMPORT_FAILED });
     }
-    const steps = [placed.step];
+    const steps: ImportStep[] = [placed.step];
     // A replaced spreadsheet takes the file's format; a CSV or TSV leaves it as it is (D592).
     const from = current.format;
     const to = imported === 'csv' || imported === 'tsv' ? null : record.format;
@@ -155,7 +156,7 @@ export function useSpreadsheetImport({
         onWorkbook?.((await apiConvertWorkbook(scope, format)).workbook);
       // An undo or a redo whose format did not change is said in the log; its sheets still moved.
       const replay = (format: typeof to) =>
-        void flip(format).catch((e: unknown) => {
+        flip(format).catch((e: unknown) => {
           debugLog('[workbook] import convert not replayed', { format, error: String(e) });
           c.toast(IMPORT_FAILED);
         });
@@ -168,13 +169,14 @@ export function useSpreadsheetImport({
           rejection: 'convert',
           error: String(error),
         });
-        placed.step.undo();
+        void placed.step.undo();
         return say({ busy: null, problem: IMPORT_FAILED });
       }
     }
     bridge.pushUndo({
-      undo: () => [...steps].reverse().forEach((s) => s.undo()),
-      redo: () => steps.forEach((s) => s.redo()),
+      // One after another, so the format and the sheets never cross.
+      undo: () => void [...steps].reverse().reduce((at, s) => at.then(s.undo), Promise.resolve()),
+      redo: () => void steps.reduce((at, s) => at.then(s.redo), Promise.resolve()),
     });
     // Each sheet's comments, once its cells are there ("Comments in the file").
     const losses: FileLoss[] = [...withPictures.losses, ...joining.losses];

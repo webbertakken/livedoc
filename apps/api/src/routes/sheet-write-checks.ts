@@ -14,6 +14,7 @@ import { documentSheetTotals, existingCells, listSheetHeads, type SheetHead } fr
 import { gridsWith, workbookGrids } from '../db/sheet-grids';
 import type { DocumentRouteContext } from './context';
 import { sheetRejected } from './sheet-route-kit';
+import { liveSheets } from './workbook-shown-sheets';
 
 export function deletes(write: SheetWrite): boolean {
   return (
@@ -91,8 +92,8 @@ export async function gridProblem(
   return sheetRejected(refusal, 413);
 }
 
-// A sheet's new title refused: a spreadsheet's against the sheet name's rules and its other sheets', a Plan Sheet's
-// against its tab's other sheets'.
+// A sheet's new title refused: a spreadsheet's against the sheet name's rules and its other live sheets' (a deleted
+// sheet kept for Undo names nothing, as adding a sheet counts it), a Plan Sheet's against its tab's other sheets'.
 export async function titleProblem(
   ctx: DocumentRouteContext,
   documentId: string,
@@ -101,9 +102,10 @@ export async function titleProblem(
   spreadsheet: boolean,
   scope: string | undefined,
 ): Promise<Response | null> {
-  const others = (await listSheetHeads(ctx.env, documentId, scope))
-    .filter((h) => h.id !== sheetId)
-    .map((h) => h.title);
+  const heads = spreadsheet
+    ? await liveSheets(ctx, documentId)
+    : await listSheetHeads(ctx.env, documentId, scope);
+  const others = heads.filter((h) => h.id !== sheetId).map((h) => h.title);
   const named = typeof title === 'string' ? title : '';
   if (spreadsheet) {
     const checked = SheetName.check(named, others);

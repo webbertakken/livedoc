@@ -6,7 +6,6 @@
 // them, never the room's tab list, which may not have caught up yet.
 import type { SheetFromFile } from '@livedoc/sheets/files';
 import { SheetName } from '@livedoc/sheets';
-import type { ItemUndoStep } from '@/hooks/plan/item-undo-journal';
 import { debugLog } from '@/lib/debug-log';
 import { landingAfter, tabsWithInserted } from '@/lib/spreadsheet/sheet-bar-places';
 import type { SheetBarBackend } from './sheet-bar-backend';
@@ -36,7 +35,10 @@ export type SheetImportDeps = {
   refused: (change: string, error: unknown) => void;
 };
 
-export type SheetsImported = { placed: SheetIds[]; step: ItemUndoStep };
+/** The sheets placed, and the change's undo and redo, each settled once it has run (a refusal said, never thrown). */
+export type SheetsImported = { placed: SheetIds[]; step: ImportStep };
+
+export type ImportStep = { undo: () => Promise<void>; redo: () => Promise<void> };
 
 const same = (a: string, b: string) => a.toLocaleLowerCase('en') === b.toLocaleLowerCase('en');
 
@@ -102,7 +104,7 @@ async function run(
 
 /**
  * The file's `sheets` (named as they should be) after the open tab, or in place of every tab when `replacing`; one
- * undo step, returned for the caller to push with its own (a format converted), never pushed here.
+ * undo step, returned for the caller to push with its own (a format converted, run after it), never pushed here.
  */
 export async function importSheets(
   deps: SheetImportDeps,
@@ -166,11 +168,9 @@ export async function importSheets(
     placed: made.map(({ tabId, sheetId }) => ({ tabId, sheetId })),
     step: {
       undo: () =>
-        void run(deps, back, false, `undo ${change}`).catch((e: unknown) =>
-          deps.refused(change, e),
-        ),
+        run(deps, back, false, `undo ${change}`).catch((e: unknown) => deps.refused(change, e)),
       redo: () =>
-        void run(deps, ops, false, `redo ${change}`).catch((e: unknown) => deps.refused(change, e)),
+        run(deps, ops, false, `redo ${change}`).catch((e: unknown) => deps.refused(change, e)),
     },
   };
 }
