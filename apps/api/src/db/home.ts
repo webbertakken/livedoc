@@ -5,14 +5,14 @@
 
 import {
   HOME_OPENED_EVENT_TYPE,
-  HOME_WITHIN_REACH_PER_ROW,
+  HOME_WITHIN_REACH_PER_GROUP,
   windowStartOf,
   withinReach,
   type HomeDocument,
   type HomeJumpBackInItem,
   type WithinReach,
 } from '@livedoc/api-schema';
-import { WHAT_HAPPENED_EVENT_TYPES, type WhatHappenedRow } from '../home/what-happened';
+import { RECENT_ACTIVITY_EVENT_TYPES, type RecentActivityRow } from '../home/recent-activity';
 import type { Env } from '../types';
 import { VISIBLE_DOCUMENTS_CTES } from './document-visibility';
 import { firstTabCountSql, isEmptyCount, spreadsheetSql } from './content-summary';
@@ -137,7 +137,7 @@ export async function readJumpBackIn(
   env: Env,
   personId: string,
   now: number,
-  n: number = HOME_WITHIN_REACH_PER_ROW,
+  n: number = HOME_WITHIN_REACH_PER_GROUP,
 ): Promise<WithinReach<HomeJumpBackInItem>> {
   const res = await env.DB.prepare(JUMP_BACK_IN_SQL)
     .bind(personId, now, windowStartOf(now), n, 2 * n)
@@ -153,9 +153,9 @@ export async function readJumpBackIn(
   return withinReach(items, n, (d) => ({ uses: d.useDays, lastUsedAt: d.lastUsedAt }));
 }
 
-// ---------- What happened ---------------------------------------------
+// ---------- Recent activity ---------------------------------------------
 
-const WHAT_HAPPENED_TYPES_SQL = WHAT_HAPPENED_EVENT_TYPES.map((t) => `'${t}'`).join(', ');
+const RECENT_ACTIVITY_TYPES_SQL = RECENT_ACTIVITY_EVENT_TYPES.map((t) => `'${t}'`).join(', ');
 
 /** The person's id and every identity they used to be. */
 export async function readMe(env: Env, personId: string): Promise<Set<string>> {
@@ -166,12 +166,7 @@ export async function readMe(env: Env, personId: string): Promise<Set<string>> {
 }
 
 // Exported for the query-plan guard in home-plans.test.ts.
-export const WHAT_HAPPENED_SQL = `WITH me(id) AS (
-       SELECT ?1
-       UNION
-       SELECT alias_id FROM owner_aliases WHERE owner_id = ?1
-     ),
-     ${VISIBLE_DOCUMENTS_CTES}
+export const RECENT_ACTIVITY_SQL = `WITH ${VISIBLE_DOCUMENTS_CTES}
      SELECT e.id AS event_id, e.event_type, e.actor_id, e.occurred_at, e.description, e.snapshot,
             ap.name AS actor_name, ap.color AS actor_color, ap.picture_url AS actor_picture,
             ${PLACE_COLUMNS}
@@ -183,22 +178,23 @@ export const WHAT_HAPPENED_SQL = `WITH me(id) AS (
        LEFT JOIN participants ap ON ap.id = e.actor_id
        ${PLACE_JOINS}
       WHERE v.scope_tab_id IS NULL
-        AND e.event_type IN (${WHAT_HAPPENED_TYPES_SQL})
+        AND e.event_type IN (${RECENT_ACTIVITY_TYPES_SQL})
         AND e.occurred_at >= ?3 AND e.occurred_at <= ?2
         AND e.actor_id IS NOT NULL
-        AND e.actor_id NOT IN (SELECT id FROM me)
+        -- A reconstructed edit may credit a teammate's save to the owner: never shown as anyone's action.
+        AND (e.event_type <> 'document_edited' OR ${REAL_EDIT})
       ORDER BY e.occurred_at DESC, e.id DESC
       LIMIT ?4`;
 
-/** Other people's actions on the documents the person can open, newest first, from `since`. A
+/** Everyone's actions on the documents the person can open, theirs included, newest first, from `since`. A
  *  tab-scoped share is left out: its actions name things on tabs the link does not reach. */
-export async function readWhatHappenedRows(
+export async function readRecentActivityRows(
   env: Env,
   personId: string,
   now: number,
   opts: { since: number; limit: number },
-): Promise<WhatHappenedRow[]> {
-  const res = await env.DB.prepare(WHAT_HAPPENED_SQL)
+): Promise<RecentActivityRow[]> {
+  const res = await env.DB.prepare(RECENT_ACTIVITY_SQL)
     .bind(personId, now, opts.since, opts.limit)
     .all<
       PlaceRow & {

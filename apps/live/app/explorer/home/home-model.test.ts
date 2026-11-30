@@ -6,6 +6,7 @@ import {
   groupsByDay,
   homeDocumentHref,
   jumpBackInSet,
+  latestByOthersAt,
   paneJumpBackIn,
   phoneOrder,
   stripFade,
@@ -194,6 +195,40 @@ describe('phoneOrder', () => {
     ]);
     expect(order(set([], ['r1', 'r2']))).toEqual(['r1:recent', 'r2:recent']);
     expect(order(set([], []))).toEqual([]);
+  });
+
+  // explorer-home.md "Jump Back In": a desktop's four rows hold 8 of each; a phone shows the 4 most used and the 4
+  // most recent, the set of 4 within the set of 8.
+  it('shows the four most used and the four most recent of a set of eight', () => {
+    const eight = (p: string) => Array.from({ length: 8 }, (_, i) => `${p}${i + 1}`);
+    const s = set(eight('m'), eight('r'));
+    expect([s.mostUsed.length, s.recent.length]).toEqual([8, 8]);
+    expect(order(s)).toEqual([
+      'm1:mostUsed',
+      'r1:recent',
+      'm2:mostUsed',
+      'r2:recent',
+      'm3:mostUsed',
+      'r3:recent',
+      'm4:mostUsed',
+      'r4:recent',
+    ]);
+  });
+});
+
+// explorer-home.md "Unread": the reader's own action is never new to them.
+describe('latestByOthersAt', () => {
+  const action = (id: string, personId: string, occurredAt: number) =>
+    ({ id, verb: 'edited', personId, occurredAt, detail: null, automation: false }) as const;
+  const people = [
+    { id: 'me', you: true, name: 'Me', color: null, pictureUrl: null },
+    { id: 'sam', you: false, name: 'Sam', color: null, pictureUrl: null },
+  ];
+  it('is the latest action by someone else, and null when only the reader acted', () => {
+    expect(
+      latestByOthersAt({ people, actions: [action('a', 'me', 3), action('b', 'sam', 2)] }),
+    ).toBe(2);
+    expect(latestByOthersAt({ people, actions: [action('a', 'me', 3)] })).toBeNull();
   });
 });
 

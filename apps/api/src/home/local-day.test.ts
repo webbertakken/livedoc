@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { localDay, parseTimeZone } from './local-day';
 
-// The reader's day (docs/specs/013-workspace/explorer-home.md "What happened"): groups and day
+// The reader's day (docs/specs/013-workspace/explorer-home.md "Recent activity"): groups and day
 // headings follow the person's time zone; opens are counted per UTC day.
 
 // 2023-11-14 22:13:20 UTC.

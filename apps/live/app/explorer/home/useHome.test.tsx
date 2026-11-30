@@ -35,7 +35,7 @@ const jump = (documentId: string, useDays: number) =>
   ({ ...place, documentId, useDays, lastUsedAt: 10 }) as HomeJumpBackInItem;
 const home = (over: Partial<HomeResponse> = {}): HomeResponse => ({
   jumpBackIn: [jump('s1', 1)],
-  whatHappened: [],
+  recentActivity: [],
   lastSeenAt: null,
   ...over,
 });

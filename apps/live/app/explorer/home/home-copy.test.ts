@@ -11,10 +11,11 @@ import {
   verbList,
 } from './home-copy';
 
-// Every word Home says (docs/specs/013-workspace/explorer-home.md "What Happened").
+// Every word Home says (docs/specs/013-workspace/explorer-home.md "Recent Activity").
 
-const person = (name: string | null): HomePerson => ({
+const person = (name: string | null, you = false): HomePerson => ({
   id: name ?? 'x',
+  you,
   name,
   color: null,
   pictureUrl: null,
@@ -45,14 +46,22 @@ describe('personName', () => {
 });
 
 describe('peopleList', () => {
+  // explorer-home.md "Recent Activity": the reader is You, and You lead a summary.
+  it('names the reader You, leading the people', () => {
+    expect(personName(person('Me', true))).toBe('You');
+    expect(peopleList([person('Priya'), person('Me', true), person('Sam')])).toBe(
+      'You, Priya and Sam',
+    );
+  });
+
   it('names up to three, then counts the others', () => {
     expect(peopleList([person('Priya')])).toBe('Priya');
     expect(peopleList([person('Priya'), person('Sam')])).toBe('Priya and Sam');
     expect(peopleList([person('Priya'), person('Sam'), person('Lee')])).toBe('Priya, Sam and Lee');
-    expect(peopleList(['Priya', 'Sam', 'Lee', 'Ana'].map(person))).toBe(
+    expect(peopleList(['Priya', 'Sam', 'Lee', 'Ana'].map((n) => person(n)))).toBe(
       'Priya, Sam, Lee and 1 other',
     );
-    expect(peopleList(['Priya', 'Sam', 'Lee', 'Ana', 'Bo'].map(person))).toBe(
+    expect(peopleList(['Priya', 'Sam', 'Lee', 'Ana', 'Bo'].map((n) => person(n)))).toBe(
       'Priya, Sam, Lee and 2 others',
     );
   });

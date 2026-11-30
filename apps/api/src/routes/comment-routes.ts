@@ -56,6 +56,7 @@ import {
   readBody,
   requireOwner,
   tabScopeOf,
+  viaOf,
   type DocumentRouteContext,
 } from './context';
 
@@ -183,6 +184,7 @@ export function afterCommentPosted(
         reply,
       },
       owner,
+      viaOf(ctx),
     ),
   );
   if (emailEnabled(ctx.env) && owner !== doc.ownerId)
@@ -305,7 +307,14 @@ async function threadVerb(
   if (written instanceof Response) return written;
   if (written.change && resolved)
     ctx.waitUntil?.(
-      recordCommentResolved(ctx.env, caller.doc, `${id}:${threadKey}`, opening, caller.owner),
+      recordCommentResolved(
+        ctx.env,
+        caller.doc,
+        `${id}:${threadKey}`,
+        opening,
+        caller.owner,
+        viaOf(ctx),
+      ),
     );
   console.info(
     `[comments] ${written.change ? (resolved ? 'resolved' : 'reopened') : `${verb} unchanged`}`,

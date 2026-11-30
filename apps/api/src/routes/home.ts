@@ -1,21 +1,21 @@
 // /api/home — Explorer Home's data (docs/specs/013-workspace/explorer-home.md;
 // docs/specs/013-workspace/explorer-home.md).
 //
-// GET /api/home  -> HomeResponse: Jump back in and What happened
+// GET /api/home  -> HomeResponse: Jump back in and Recent activity
 //
 // Read-only. Hybrid identity like the rest of the api: guests get their own Home, keyed to their
 // guest id. Opens are recorded on the tab read, not here (routes/document-subresource-routes.ts).
 
 import {
-  HOME_WHAT_HAPPENED_ACTION_MAX,
-  HOME_WHAT_HAPPENED_DAYS,
+  HOME_RECENT_ACTIVITY_ACTION_MAX,
+  HOME_RECENT_ACTIVITY_DAYS,
   type HomeRejection,
   type HomeResponse,
 } from '@livedoc/api-schema';
-import { readJumpBackIn, readMe, readWhatHappenedRows } from '../db/home';
+import { readJumpBackIn, readMe, readRecentActivityRows } from '../db/home';
 import { getScopeState, markScopeSeen } from '../db/timeline';
 import { isNewVisit } from '../timeline/seen';
-import { groupWhatHappened } from '../home/what-happened';
+import { groupRecentActivity } from '../home/recent-activity';
 import { parseTimeZone } from '../home/local-day';
 import { json, missingAuth, notFound, rateLimited } from '../responses';
 import { userScope } from '../timeline';
@@ -47,16 +47,16 @@ export async function handleHome(ctx: RouteContext): Promise<Response> {
   const [scopeState, set, rows, me] = await Promise.all([
     getScopeState(env, scope),
     readJumpBackIn(env, personId, now),
-    readWhatHappenedRows(env, personId, now, {
-      since: now - HOME_WHAT_HAPPENED_DAYS * DAY_MS,
-      limit: HOME_WHAT_HAPPENED_ACTION_MAX,
+    readRecentActivityRows(env, personId, now, {
+      since: now - HOME_RECENT_ACTIVITY_DAYS * DAY_MS,
+      limit: HOME_RECENT_ACTIVITY_ACTION_MAX,
     }),
     readMe(env, personId),
   ]);
-  if (rows.length >= HOME_WHAT_HAPPENED_ACTION_MAX) {
-    console.warn(`home: what-happened-capped max=${HOME_WHAT_HAPPENED_ACTION_MAX}`);
+  if (rows.length >= HOME_RECENT_ACTIVITY_ACTION_MAX) {
+    console.warn(`home: recent-activity-capped max=${HOME_RECENT_ACTIVITY_ACTION_MAX}`);
   }
-  const whatHappened = groupWhatHappened(rows, timeZone, me);
+  const recentActivity = groupRecentActivity(rows, timeZone, { id: personId, ids: me });
   // Most used, then recent: the view merges this browser's local documents in by the same rule.
   const jumpBackIn = [...set.mostUsed, ...set.recent];
 
@@ -72,8 +72,8 @@ export async function handleHome(ctx: RouteContext): Promise<Response> {
   }
 
   console.info(
-    `home: read jump=${jumpBackIn.length} used=${set.mostUsed.length} recent=${set.recent.length} groups=${whatHappened.length} actions=${rows.length}`,
+    `home: read jump=${jumpBackIn.length} used=${set.mostUsed.length} recent=${set.recent.length} groups=${recentActivity.length} actions=${rows.length}`,
   );
-  const body: HomeResponse = { jumpBackIn, whatHappened, lastSeenAt };
+  const body: HomeResponse = { jumpBackIn, recentActivity, lastSeenAt };
   return json(body);
 }

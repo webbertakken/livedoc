@@ -24,17 +24,17 @@ side's set and then the set of both, and loses nothing.
 
 ## Where it is used
 
-| Surface                                                                       | Item         | A use                                                                                                                                                                 | N   | Empty place                     |
-| ----------------------------------------------------------------------------- | ------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --- | ------------------------------- |
-| [Sketch mode: Shape slots](../023-draw-mode/draw-mode.md#shape-slots)         | A shape kind | A pick; counted for as long as it is kept                                                                                                                             | 3   | The next fallback kind          |
-| [Explorer Home: Jump Back In](../013-workspace/explorer-home.md#jump-back-in) | A document   | A day the person opened, edited or made it, over the last 90 days; a bulk import is no use ([Making a document](../013-workspace/explorer-home.md#making-a-document)) | 4   | Nothing: the place is not drawn |
+| Surface                                                                       | Item         | A use                                                                                                                                                                 | N                | Empty place                     |
+| ----------------------------------------------------------------------------- | ------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------- | ------------------------------- |
+| [Sketch mode: Shape slots](../023-draw-mode/draw-mode.md#shape-slots)         | A shape kind | A pick; counted for as long as it is kept                                                                                                                             | 3                | The next fallback kind          |
+| [Explorer Home: Jump Back In](../013-workspace/explorer-home.md#jump-back-in) | A document   | A day the person opened, edited or made it, over the last 90 days; a bulk import is no use ([Making a document](../013-workspace/explorer-home.md#making-a-document)) | 8 (4 on a phone) | Nothing: the place is not drawn |
 
 ## Presentation
 
 - The two groups carry **no titles**, on screen or for assistive technology: their order (most used first, then
   recent) is left to people's intuition ([Design principles: Calm by default](design-principles.md)). The items are
   one list.
-- Laid out as two rows, the most used take the first row and the recent the second.
+- Laid out in rows, the most used take the first rows and the recent the rows after them.
 - Where the two groups share one row (a phone's strip), they **alternate**: most used, recent, most used,
   recent, then whatever is left of the longer group.
 

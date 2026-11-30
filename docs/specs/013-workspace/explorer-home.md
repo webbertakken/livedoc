@@ -2,7 +2,7 @@
 
 **Home** is the Explorer's landing view and the first row of the sidebar's Overview group
 ([Explorer structure](explorer-structure.md)). It answers the two questions a returning person
-brings, in one screen: "what was I working on?" and "what happened while I was away?".
+brings, in one screen: "what was I working on?" and "what has been happening?".
 
 ## Route
 
@@ -12,7 +12,7 @@ brings, in one screen: "what was I working on?" and "what happened while I was a
   `/` page does the same where no worker is in front), so every Explorer view keeps one address under `/explorer`
   and one shell. The query string goes along.
 - The **Timeline** ([Timeline](timeline.md)) lives at `/explorer/timeline`, with a sidebar row of its own under the
-  Inbox ([Explorer structure](explorer-structure.md)). What Happened's **See Timeline** link also opens it; its
+  Inbox ([Explorer structure](explorer-structure.md)). Recent Activity's **See Timeline** link also opens it; its
   breadcrumb is its own (**Timeline**).
 
 ## Layout
@@ -24,14 +24,14 @@ Home is drawn like every other Explorer page: the header's search field
   title **Home** (the page's `h1`), its Help link ([Contextual help links](../018-help/contextual-help-links.md)),
   **New Document**, and, on a phone, the menu button that opens the
   [mobile drawer](explorer-structure.md#mobile-drawer). There is no banner above it.
-- **One column** under it, at every width: **Jump Back In**, then **What Happened**. It scrolls with the page.
+- **One column** under it, at every width: **Jump Back In**, then **Recent Activity**. It scrolls with the page.
 - Each section opens with its heading row: the title (16 px, semibold) and the section's quiet link at the right end
   (**See More**, **See Timeline**), a hairline rule under the row.
-- Jump Back In's documents are **thumbnails** ([Jump Back In](#jump-back-in)); What Happened's days are a plain
+- Jump Back In's documents are **thumbnails** ([Jump Back In](#jump-back-in)); Recent Activity's days are a plain
   list under small day labels, straight on the page.
 - Home has no import, no folder and no view switch.
-- The person's own history (what they created, updated or opened) is not on Home: Jump Back In holds what they
-  reach for, and the full record is the Timeline's.
+- The person's own actions are in Recent Activity beside everyone else's (Webber, 2026-11-29); their opens never are.
+  The full record is the Timeline's.
 
 ## First run
 
@@ -43,7 +43,7 @@ team they belong to, and none stored only in this browser. Until the lists load,
 Home stays the ordinary Home. The moment they have a document, Home is the ordinary Home again.
 
 The page header stays as it is (**Home**, Help, **New Document**). Under it, Home holds these sections in place of
-Jump Back In and What Happened:
+Jump Back In and Recent Activity:
 
 - **Start Blank**: the five blanks, one per mode (Blank Diagram, Blank Whiteboard, Blank Session, Blank
   Illustration, Blank Plan), five across from the `md` breakpoint (two on a phone, three from `sm`). Each is a tile:
@@ -66,7 +66,8 @@ them. It follows the share-role rule trivially: it is the person's own Home, wit
 ## Jump Back In
 
 Jump Back In is a **[Within reach](../004-interface-design/within-reach.md)** set of the person's documents:
-the **4 most used** and the **4 most recent**, no document twice.
+the **8 most used** and the **8 most recent**, no document twice (Webber, 2026-11-29: four rows on a desktop).
+A phone shows the set of 4: its 4 most used and 4 most recent, which the set of 8 always holds.
 
 - **Most Used**: the documents the person used on the most days in the **last 90 days**. A **use day** is a UTC
   day on which they opened the document ([Opens](#opens)), edited it (an edit needs an open, so the days before
@@ -118,26 +119,27 @@ the **4 most used** and the **4 most recent**, no document twice.
 
 ### Desktop and tablet
 
-- A **4 by 2 grid** of thumbnail tiles that never scrolls sideways: the top row holds the most used, the bottom row
-  the recent, each most used or newest first from the left. Each thumbnail is the column's width and 80 px high, on
+- A **4 by 4 grid** of thumbnail tiles that never scrolls sideways: the most used fill it from the top left, up to
+  two rows, and the recent start a row of their own under them, up to two rows, each most used or newest first. Each thumbnail is the column's width and 80 px high, on
   a hairline-bordered white ground, its edge darkening on hover, so the grid's height never depends on the width.
 
 ### Phone
 
-- One **sideways-scrolling strip** of at most **8** thumbnails: most used, recent, most used, recent, and so on;
+- One **sideways-scrolling strip** of at most **8** thumbnails, the set of 4: most used, recent, most used, recent,
+  and so on;
   when one group runs out, the rest of the other follows. Each tile is its thumbnail and name, as in the grid.
 - The strip ends in a **See More** tile, the same size as a thumbnail, that opens the Recent page.
 - The strip scrolls sideways (touch, trackpad, Shift+wheel, and keyboard focus moving through it). Its trailing
   edge fades to say there is more, and only while there is more.
 
-### Fewer than 8 documents
+### Fewer documents than places
 
-- Only the documents that exist are drawn: no empty boxes. A short group leaves the rest of its row blank; with no
-  most used document at all, the recent ones take the top row.
-- The grid keeps its two rows' height whatever lands in it, so nothing below moves when Home loads.
+- Only the documents that exist are drawn: no empty boxes. A short group leaves the rest of its last row blank; with
+  no most used document at all, the recent ones take the top rows.
+- The grid keeps its four rows' height whatever lands in it, so nothing below moves when Home loads.
 - With **no document at all** it looks as if it held one: a single slot the height of one tile, two columns wide
   (from the first column, a dashed edge), holding the empty state ("No documents yet", "The documents you use most and last
-  will gather here."). Only then is Jump Back In shorter than its reserved height: What Happened
+  will gather here."). Only then is Jump Back In shorter than its reserved height: Recent Activity
   sits under the one row.
 - On a phone with no document at all, the strip holds the small [empty state](../004-interface-design/empty-states.md)'s
   heading alone, the size of one tile, and no See More tile.
@@ -165,15 +167,24 @@ the **4 most used** and the **4 most recent**, no document twice.
 - A document stored only in this browser counts its making in this browser's record ([Opens](#opens)), by the same
   rule: a bulk import of local documents marks none of them used.
 
-## What Happened
+## Recent Activity
 
-- What **other people** did to documents the person can open, grouped under day headings (**Today**, **Yesterday**,
+- What **everyone** did to documents the person can open, **the person included** (Webber, 2026-11-29), grouped
+  under day headings (**Today**, **Yesterday**,
   then the date). The days are the person's own (their time zone), and the section covers the last **14 days**.
 - "Documents the person can open" are the ones they own, the ones in a team they have joined, and the ones shared
   with them through a link that is still live. A link scoped to one tab ([Tab-scoped share links](tab-scoped-share-links.md))
   shows nothing here: the actions name things on tabs the link does not reach.
-- "Other people" are everyone but the person, under any identity they have had (a guest id before sign-up counts as
-  theirs).
+- "Everyone" is every person with access who acted: other people under their names, the person as **You**, under any
+  identity they have had (a guest id before sign-up counts as theirs).
+- **Automation speaks for its person.** An action an [agent](../024-agents/README.md) took through the person's API
+  token (the MCP server, the CLI, a script) is that person's action, shown as them with a small **Automation** label
+  after their name; an agent is never a separate actor ([Domain language](../003-system-architecture/domain-language.md#agents)).
+  - The label is the event's own record of how it was written (`via`, [Timeline](timeline.md) §1); an event
+    recorded before `via` existed carries no label, and none is guessed.
+  - A day of automation edits is its own **edited** action beside the person's own day of edits: one person
+    editing a document by hand and through an agent on one day is two actions, the second labelled.
+  - The label is a word, never colour alone; its accessible text is "Automation".
 - The actions and their verbs are a closed set, in this order wherever several are named:
 
   | Action                                         | Verb phrase            |
@@ -190,14 +201,14 @@ the **4 most used** and the **4 most recent**, no document twice.
 - Opens are never listed here: whether someone looked at a document is theirs to know, not the reader's.
 - **No filter controls** sit in or above this section. It stays clean; the shared filters live on the other
   Explorer views ([Explorer filters](explorer-filters.md)).
-- **Nothing from anyone, no section.** When nobody else did anything in the window, What Happened is left out of the
+- **Nothing from anyone, no section.** When nobody, the person included, did anything in the window, Recent Activity is left out of the
   page entirely, heading included, rather than set a second empty state under Jump Back In's. While it loads, its
   heading and skeleton hold its place.
-- A quiet **See Timeline** link beside the section's heading opens the **Timeline**, shown only once What Happened
+- A quiet **See Timeline** link beside the section's heading opens the **Timeline**, shown only once Recent Activity
   has an entry (not while it loads, not when it is empty), where
-  everything that happened, the person's own doings included, can be filtered and paged.
+  everything that happened, account and team events included, can be filtered and paged.
 - Every entry is **spot on**. It names:
-  - who acted;
+  - who acted (**You** for the person), with the **Automation** label for an agent's action;
   - what they did, as a plain verb phrase (commented, replied, resolved a thread, edited, assigned you an action,
     shared);
   - which document;
@@ -219,7 +230,8 @@ the **4 most used** and the **4 most recent**, no document twice.
 - "Where the document lives" reads the team's name for a document in a team (whoever reaches it, its owner included)
   or **My Documents**, then `›` and the folder when it has one; a
   document shared with the person reads **Shared by** and the owner's name.
-- A person without a known name is **Someone**. A summary names at most three people, then "and N others".
+- A person without a known name is **Someone**. **You** leads a summary that includes the person ("You, Priya
+  and Sam edited"). A summary names at most three people, then "and N others".
 - Times are clock times in the person's own time zone and locale (`14:05`, `2:05 PM`), under the day heading that dates
   them.
 
@@ -229,8 +241,9 @@ Viewing Home counts as having looked: it moves the Timeline feed's unread mark e
 ([Timeline](timeline.md) §2.5), once per visit, and says where the mark stood before, so what is new to the person
 can be marked.
 
-- In What Happened, an entry newer than that mark carries a **New** pill, as the Timeline's cards do: the word,
-  never colour alone. A summary is new when its latest action is.
+- In Recent Activity, an entry by someone else newer than that mark carries a **New** pill (the person's own action
+  is never new to them), as the Timeline's cards do: the word,
+  never colour alone. A summary is new when its latest action by someone else is.
 - A person who has never looked sees none: marking a whole history new would be noise.
 - The mark is the one the first read of the visit reports; a retry does not move what is marked.
 - The sidebar's Home badge clears when Home has been read.
@@ -246,7 +259,7 @@ An **open** is the editor loading a document for a person to look at.
   document, which is what Recent reads.
 - These are **not** opens: a snapshot or thumbnail, an embed ([Read-only embeds](embeds.md)), a duplicate, Take
   Offline, the Google Drive mirror, and any read through the public API or an AI tool.
-- Opens are **private**. Only the person who opened a document ever sees that they did: in their Jump Back In, never in What Happened, a document's
+- Opens are **private**. Only the person who opened a document ever sees that they did: in their Jump Back In, never in Recent Activity, a document's
   History, a team's feed, or the Timeline feed ([Timeline](timeline.md)).
 - Offline Mode documents never reach the server, so the server records none of their opens. **This Browser counts
   them instead**: the editor opening a document stored only here adds the day to that document's own record in
@@ -270,16 +283,16 @@ An **open** is the editor loading a document for a person to look at.
 
 Every state keeps the layout it lands in: headings are in place from the first paint, and each section's skeleton
 has the size of what replaces it, so nothing shifts (CLS 0). The one exception is a person with no document at all:
-Jump Back In's single empty slot is shorter than the skeleton, so What Happened rises once, on a page with nothing
+Jump Back In's single empty slot is shorter than the skeleton, so Recent Activity rises once, on a page with nothing
 else on it.
 
-| State                 | What shows                                                                                                     |
-| --------------------- | -------------------------------------------------------------------------------------------------------------- |
-| Loading               | Each section's skeleton: both groups' tiles (the phone's strip), three entry rows                              |
-| Jump Back In, partial | What exists, no empty boxes (see [Fewer than 8 documents](#fewer-than-8-documents))                            |
-| Jump Back In, empty   | One tile-high slot: empty state "No documents yet": "The documents you use most and last will gather here."    |
-| What Happened, empty  | The section is left out: no heading, no link, no empty state. It is the page's last section, so nothing moves. |
-| Read failed           | "Home could not load. Check your connection and try again." with **Try again**, in place of the body           |
+| State                  | What shows                                                                                                     |
+| ---------------------- | -------------------------------------------------------------------------------------------------------------- |
+| Loading                | Each section's skeleton: both groups' tiles (the phone's strip), three entry rows                              |
+| Jump Back In, partial  | What exists, no empty boxes (see [Fewer documents than places](#fewer-documents-than-places))                  |
+| Jump Back In, empty    | One tile-high slot: empty state "No documents yet": "The documents you use most and last will gather here."    |
+| Recent Activity, empty | The section is left out: no heading, no link, no empty state. It is the page's last section, so nothing moves. |
+| Read failed            | "Home could not load. Check your connection and try again." with **Try again**, in place of the body           |
 
 Under reduced motion nothing animates: no skeleton pulse, no chevron turn, no smooth scrolling.
 
@@ -291,7 +304,8 @@ One-liners on the closed vocabulary ([Telemetry](../017-telemetry/telemetry.md))
 - `Home·Selected·JumpBackIn.MostUsed` / `JumpBackIn.Recent`: a document opened from Jump Back In, by the group it
   belongs to (most used or recent), wherever it sits.
 - `Home·Selected·JumpBackIn.SeeMore`: See More followed to the Recent page (the link or the phone's tile).
-- `Home·Selected·WhatHappened`: a document opened from What Happened.
+- `Home·Selected·WhatHappened`: a document opened from Recent Activity (the type keeps the section's earlier name, so
+  the series continues).
 - `Home·Opened·Group`: a summary entry expanded.
 - `Home·Loaded·Retry`: a failed read retried.
 - `Home·Opened·Welcome`: the first-run Home shown.
@@ -301,16 +315,16 @@ One-liners on the closed vocabulary ([Telemetry](../017-telemetry/telemetry.md))
 
 ## Help
 
-The help centre's [Home](../../../apps/help/app/explorer/timeline/page.mdx) article describes Home (Jump Back In, What Happened) and the Timeline.
+The help centre's [Home](../../../apps/help/app/explorer/timeline/page.mdx) article describes Home (Jump Back In, Recent Activity) and the Timeline.
 
 ## Accessibility
 
-- Each section is a landmark (`section`) named by its heading (**Jump Back In**, **What Happened**).
+- Each section is a landmark (`section`) named by its heading (**Jump Back In**, **Recent Activity**).
 - Jump Back In's documents are one list named **Jump Back In**; each document is one link named by its document's
   name (plus **This Browser** for a document stored only here). No row or group carries a label of its own.
 - A summary entry's expanded list is the region its disclosure button controls (`aria-controls`).
 - Keyboard order follows the reading order: See More (desktop and tablet), Jump Back In's documents in their order
-  (then the See More tile on a phone), then What Happened.
+  (then the See More tile on a phone), then Recent Activity.
 - WCAG 2.2 AA: contrast, visible focus, and targets of at least 24 by 24 px.
 
 ## Defaults
@@ -322,8 +336,8 @@ The code cites each by its id.
 - **D66** How the server tells an open from any other tab read: The editor's first-tab read carries `X-Document-Open: 1`,
   unless embedded; nothing else does (default). The editor's document read carries it too and answers the first tab
   itself ([API](../015-api/api.md)): the open is recorded once, by whichever read answers that tab.
-- **D67** Which day What Happened uses when no time zone is sent: UTC (default).
-- **D68** How many actions one What Happened read holds: 200, newest first; a capped read logs (default).
+- **D67** Which day Recent Activity uses when no time zone is sent: UTC (default).
+- **D68** How many actions one Recent Activity read holds: 200, newest first; a capped read logs (default).
 - **D69** Whether a shared document names its team and folder: No: the owner's filing is theirs; both are null for `via: 'shared'`
   (default).
 - **D70** Use days of a document opened as guest and as account: The days of either; a day under both counts once; the
@@ -353,21 +367,21 @@ The code cites each by its id.
 - **D101** The Timeline column's width: Retired: Home has no Timeline column (default).
 - **D102** Whether Home's header keeps the Help link: Yes: every section's header carries it; it is not an action on
   Home (default).
-- **D103** Where See Timeline sits: In What Happened's heading row, at its end, so it never moves when entries load
+- **D103** Where See Timeline sits: In Recent Activity's heading row, at its end, so it never moves when entries load
   (default).
 - **D104** Where this browser counts opens of its local documents: In the document's own IndexedDB record (`opens`), so
   the count goes wherever the record goes (default).
 - **D126** How most used is not empty on day one: A real edit day counts as a use day, always: the edit history reaches
   back a year, so no one-off seed (default).
 - **D127** Which migration number: 0065; 0064 is taken (default).
-- **D128** How wide the 4 by 2 grid grows: The section's full width, thumbnails a fixed 80 px high, as in the chosen
+- **D128** How wide the 4 by 4 grid grows: The section's full width, thumbnails a fixed 80 px high, as in the chosen
   mockup (default).
 - **D129** How a local record of the earlier `opens` shape reads: Its last open day and last open; the next open
   rewrites it in the new shape (default).
 - **D130** Where the Recent page's breadcrumb leads: Home › Recent: Recent is reached from Home and has no sidebar row
   (default).
-- **D131** How the grid keeps two rows' height with fewer documents: A fixed minimum height of two tile rows on the list
-  (default).
+- **D131** How the grid keeps its rows' height with fewer documents: A fixed minimum height of four tile rows on the
+  list (default).
 - **D132** Whether Hide from Recent leaves Jump Back In: No, as before: Hide from Recent tidies the Recent page; Jump
   Back In is what the person reaches for (default).
 - **D133** Whether making a document counts as a use: Retired: the spec decides (Making a document): a making is a use,
@@ -389,3 +403,8 @@ The code cites each by its id.
 - **D168** How Jump back in keeps its height with a short or empty group: Retired: the groups share one grid with no
   labels (`D131` holds its height) (default).
 - **D169** Which documents the hero's sheets show: Retired: Home has no hero (explorer-home.md "Layout") (default).
+- **D515** Whether Home's Recent Activity read keeps `whatHappened` as its wire field: No: the field is
+  `recentActivity`, one name for one section (default).
+- **D516** How the person's own actions are named in Recent Activity: **You**, as the Timeline's renderer does ([Timeline](timeline.md) §4.2) (default).
+- **D517** Where the Automation label sits: After the person's name, a small muted pill with the word, in one-person
+  entries and in each expanded action; a summary sentence names the person once, unlabelled (default).

@@ -10,7 +10,7 @@ import type { Item, ItemPerson } from '@livedoc/items';
 import { forbidden, json, methodNotAllowed, noContent } from '../responses';
 import { recordCommentResolved, retractComments } from '../timeline';
 import { afterCommentPosted, newComment } from './comment-routes';
-import { gateEdit, readBody, type DocumentRouteContext } from './context';
+import { gateEdit, readBody, viaOf, type DocumentRouteContext } from './context';
 import { itemCaller, type ItemCaller } from './item-route-kit';
 import { writeItem } from './item-routes';
 
@@ -124,6 +124,7 @@ async function setResolved(
         `${documentId}:item:${itemId}`,
         opening,
         caller.owner,
+        viaOf(ctx),
       ),
     );
   console.info(`[items] comments ${changed ? (resolved ? 'resolved' : 'reopened') : 'unchanged'}`, {

@@ -24,8 +24,9 @@ export const fixtureDoc: HomeDocument = {
   empty: false,
 };
 
-export const fixturePerson = (id: string, name: string | null = id): HomePerson => ({
+export const fixturePerson = (id: string, name: string | null = id, you = false): HomePerson => ({
   id,
+  you,
   name,
   color: '#0ea5e9',
   pictureUrl: null,
@@ -37,7 +38,8 @@ export const fixtureAction = (
   personId: string,
   occurredAt: number,
   detail: string | null = null,
-): HomeAction => ({ id, verb, personId, occurredAt, detail });
+  automation = false,
+): HomeAction => ({ id, verb, personId, occurredAt, detail, automation });
 
 export function fixtureGroup(
   over: Partial<HomeGroup> & Pick<HomeGroup, 'actions' | 'people'>,

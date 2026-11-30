@@ -11,7 +11,7 @@
 // a missing timeline row is cosmetic, a failed document save is not.
 
 import { HOME_OPENED_EVENT_TYPE } from '@livedoc/api-schema';
-import type { TimelineEvent, TimelineScopeRef } from '@livedoc/api-schema';
+import type { TimelineEvent, TimelineScopeRef, TimelineVia } from '@livedoc/api-schema';
 import type { Env } from '../types';
 import { VISIBLE_DOCUMENTS_CTES } from './document-visibility';
 
@@ -38,6 +38,13 @@ export type TimelineEventDraft = {
 // all of them or the same save writes two rows.
 export function dedupeKeyForDay(actorId: string | null, at: number): string {
   return `${actorId ?? 'system'}:${new Date(at).toISOString().slice(0, 10)}`;
+}
+
+// The coalesced editing event's key (docs/specs/013-workspace/timeline.md §4.2): a person's day of edits, and a
+// separate day for their agent's, so a day of both is two rows and the agent's carries the Automation label.
+export function dedupeKeyForEditDay(actorId: string, at: number, via: TimelineVia): string {
+  const day = dedupeKeyForDay(actorId, at);
+  return via === 'automation' ? `${day}:automation` : day;
 }
 
 // The dedupe key for an event that can happen to the same source MORE

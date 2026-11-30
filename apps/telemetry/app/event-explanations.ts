@@ -793,7 +793,7 @@ export const EXACT: Readonly<Record<string, string>> = {
     'Someone searched the help centre and got at least one matching article. Counted once per finished search; the search words are never recorded.',
   'Home|Loaded|Retry': 'Someone pressed "Try again" after Home failed to load.',
   'Home|Opened|Group':
-    "Someone expanded a summary of several people's work on one document in Home's What Happened, to see every action.",
+    "Someone expanded a summary of several people's work on one document in Home's Recent Activity, to see every action.",
   'Home|Opened|Landing':
     'Someone arrived at the Explorer with Home as the very section that loaded.',
   'Home|Opened|Nav': 'Someone went to Home from another section of the Explorer.',
@@ -828,7 +828,7 @@ export const EXACT: Readonly<Record<string, string>> = {
   'Home|Selected|JumpBackIn.SeeMore':
     "Someone followed See More from Home's Jump Back In to the Recent page.",
   'Home|Selected|WhatHappened':
-    "Someone opened a document from Home's What Happened, which lists what other people did to their documents.",
+    "Someone opened a document from Home's Recent Activity, which lists what everyone, themselves included, did to their documents.",
   'Layer|Added|': 'A new layer was added in the Layers panel.',
   'Layer|Changed|Opacity': "A layer's opacity was adjusted.",
   'Layer|Cleared|': 'A layer was emptied (its elements deleted, the layer kept).',

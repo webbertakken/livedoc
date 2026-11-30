@@ -5,8 +5,8 @@ import { recordTabSave } from '../timeline';
 import { makeTestRouteContext } from './test-route-context';
 import { handleDocuments } from './documents';
 
-// What What happened needs from the stored events (docs/specs/013-workspace/timeline.md §4.3;
-// docs/specs/013-workspace/explorer-home.md "What happened"): a comment says whether it replies,
+// What Recent activity needs from the stored events (docs/specs/013-workspace/timeline.md §4.3;
+// docs/specs/013-workspace/explorer-home.md "Recent activity"): a comment says whether it replies,
 // on both comment write paths, and an assignment names its assignee.
 
 let db: SqliteD1;
@@ -68,7 +68,7 @@ describe('the tab save', () => {
       shape('a', { commentThread: { comments: [comment('c1'), comment('c2')] } }),
       shape('b', { commentThread: { comments: [comment('c3')] } }),
     ];
-    await recordTabSave(db.env, DOC, 'priya', next, prev);
+    await recordTabSave(db.env, DOC, 'priya', next, prev, 'person');
     expect(snapshots('comment_added')).toEqual([
       expect.objectContaining({ id: 'c2', reply: true }),
       expect.objectContaining({ id: 'c3', reply: false }),
@@ -82,10 +82,35 @@ describe('the tab save', () => {
       status: 'open',
       assignee: { userId: 'me', name: 'Me' },
     };
-    await recordTabSave(db.env, DOC, 'priya', [shape('a', { action })], [shape('a')]);
+    await recordTabSave(db.env, DOC, 'priya', [shape('a', { action })], [shape('a')], 'person');
     expect(snapshots('action_assigned')).toEqual([
       expect.objectContaining({ id: 'act1', assigneeId: 'me', actionName: 'Fix' }),
     ]);
+  });
+});
+
+// docs/specs/013-workspace/timeline.md §1 `via`, §4.2: every event of a save says how it was written, and an agent's
+// day of edits is its own row beside the person's.
+describe("the tab save's via", () => {
+  it("stamps an agent's save automation on every event, and gives its edits a day of their own", async () => {
+    const action = {
+      id: 'act1',
+      name: 'Fix',
+      status: 'open',
+      assignee: { userId: 'me', name: 'Me' },
+    };
+    const next = [shape('a', { action, commentThread: { comments: [comment('c1')] } })];
+    await recordTabSave(db.env, DOC, 'priya', next, [shape('a')], 'automation');
+    await recordTabSave(db.env, DOC, 'priya', next, next, 'person');
+    expect(snapshots('comment_added').map((s) => s.via)).toEqual(['automation']);
+    expect(snapshots('action_assigned').map((s) => s.via)).toEqual(['automation']);
+    const edits = db.sql
+      .prepare(
+        "SELECT dedupe_key, json_extract(snapshot, '$.via') AS via FROM timeline_events WHERE event_type = 'document_edited' ORDER BY dedupe_key",
+      )
+      .all() as { dedupe_key: string; via: string }[];
+    expect(edits.map((e) => e.via)).toEqual(['person', 'automation']);
+    expect(edits[1]!.dedupe_key).toBe(`${edits[0]!.dedupe_key}:automation`);
   });
 });
 
@@ -104,7 +129,7 @@ describe("the tab save's comment authors and deletions", () => {
   it("records the saver's own comment as theirs and a peer's as nobody's until its author claims it", async () => {
     // Priya's save carries her own c1 and Bea's c2, which reached her live (no author id yet).
     const withBoth = [shape('a', { commentThread: { comments: [by('c1', 'priya'), by('c2')] } })];
-    await recordTabSave(db.env, DOC, 'priya', withBoth, [shape('a')]);
+    await recordTabSave(db.env, DOC, 'priya', withBoth, [shape('a')], 'person');
     expect(actors()).toEqual([
       { source_id: 'c1', actor_id: 'priya' },
       { source_id: 'c2', actor_id: null },
@@ -114,7 +139,7 @@ describe("the tab save's comment authors and deletions", () => {
     const claimed = [
       shape('a', { commentThread: { comments: [by('c1', 'priya'), by('c2', 'bea')] } }),
     ];
-    await recordTabSave(db.env, DOC, 'bea', claimed, withBoth);
+    await recordTabSave(db.env, DOC, 'bea', claimed, withBoth, 'person');
     expect(actors()).toEqual([
       { source_id: 'c1', actor_id: 'priya' },
       { source_id: 'c2', actor_id: 'bea' },
@@ -128,6 +153,7 @@ describe("the tab save's comment authors and deletions", () => {
       'priya',
       [shape('a', { commentThread: { comments: [by('c1', 'bea')] } })],
       [shape('a')],
+      'person',
     );
     expect(actors()).toEqual([{ source_id: 'c1', actor_id: null }]);
   });
@@ -139,12 +165,12 @@ describe("the tab save's comment authors and deletions", () => {
       }),
       shape('b', { commentThread: { resolved: false, comments: [by('c3', 'priya')] } }),
     ];
-    await recordTabSave(db.env, DOC, 'priya', open, []);
+    await recordTabSave(db.env, DOC, 'priya', open, [], 'person');
     const resolved = open.map((el) => ({
       ...el,
       commentThread: { ...(el as { commentThread: object }).commentThread, resolved: true },
     })) as Element[];
-    await recordTabSave(db.env, DOC, 'priya', resolved, open);
+    await recordTabSave(db.env, DOC, 'priya', resolved, open, 'person');
     const rows = () =>
       (
         db.sql
@@ -160,7 +186,7 @@ describe("the tab save's comment authors and deletions", () => {
     const after = [
       shape('a', { commentThread: { resolved: true, comments: [by('c1', 'priya')] } }),
     ];
-    await recordTabSave(db.env, DOC, 'priya', after, resolved);
+    await recordTabSave(db.env, DOC, 'priya', after, resolved, 'person');
     expect(rows()).toEqual(['comment_added:c1', 'comment_resolved:d1:a']);
   });
 });

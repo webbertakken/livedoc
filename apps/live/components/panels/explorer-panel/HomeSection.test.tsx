@@ -22,7 +22,7 @@ vi.mock('@/app/explorer/home/useHome', () => ({
   useHome: () => ({
     status: 'ready',
     jumpBackIn: home.current,
-    whatHappened: [],
+    recentActivity: [],
     retry: () => {},
   }),
 }));

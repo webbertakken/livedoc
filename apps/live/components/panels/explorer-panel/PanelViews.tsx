@@ -103,8 +103,8 @@ function JumpBackInCard({
   );
 }
 
-// One of What Happened's groups: the people, what they did and where, with the document's menu.
-function WhatHappenedRow({ group, onOpen }: { group: HomeGroup; onOpen: () => void }) {
+// One of Recent Activity's groups: the people, what they did and where, with the document's menu.
+function RecentActivityRow({ group, onOpen }: { group: HomeGroup; onOpen: () => void }) {
   const doc = usePanelTree().documentById?.(group.documentId);
   const menu = usePaneDocumentMenu(doc);
   const s = summarySentence(group);
@@ -223,10 +223,10 @@ export function HomeSection({
           />
         )}
       </PaneSection>
-      {/* Only when someone else did something: an empty "What Happened" says nothing worth the room. */}
-      {home.whatHappened.length ? (
+      {/* Only when someone did something: an empty "Recent Activity" says nothing worth the room. */}
+      {home.recentActivity.length ? (
         <PaneSection
-          title={HOME_COPY.whatHappened}
+          title={HOME_COPY.recentActivity}
           action={
             <button type="button" onClick={onSeeTimeline} className={PANE_LINK}>
               See Timeline
@@ -234,14 +234,14 @@ export function HomeSection({
           }
         >
           <div className="flex flex-col gap-3">
-            {groupsByDay(home.whatHappened, now).map((day) => (
+            {groupsByDay(home.recentActivity, now).map((day) => (
               <div key={day.day} className="flex flex-col gap-0.5">
                 <p className="px-2 pb-0.5 text-supporting text-slate-500 dark:text-slate-400">
                   {day.label}
                 </p>
                 <PaneList label={day.label}>
                   {day.groups.map((g) => (
-                    <WhatHappenedRow
+                    <RecentActivityRow
                       key={g.id}
                       group={g}
                       onOpen={() => onOpenDocument(g.documentId, g.shareCode ?? undefined)}

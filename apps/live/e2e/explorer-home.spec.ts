@@ -15,8 +15,8 @@ import {
 
 // Explorer Home (docs/specs/013-workspace/explorer-home.md), end to end against the real build and
 // api worker, as a guest, in dark mode: the Explorer lands on Home, its page header then one column of Jump
-// back in and What Happened, each opened by a heading with a rule; Jump Back In is a Within reach set (4
-// most used thumbnails on top, 4 recent below, one list with no group titles, none twice), or a phone strip that
+// back in and Recent Activity, each opened by a heading with a rule; Jump Back In is a Within reach set (8
+// most used thumbnails on top, 8 recent below, one list with no group titles, none twice), or a phone strip that
 // alternates, holds eight and ends in See More; See More opens Recent, under Home; nothing shifts as
 // Home lands.
 
@@ -46,7 +46,7 @@ const jumpBackIn = (page: Page) =>
 const names = async (list: Locator) =>
   list.getByRole('link').evaluateAll((links) => links.map((l) => l.getAttribute('aria-label')));
 
-test('the Explorer lands on Home: Jump Back In, then What Happened, no Timeline', async ({
+test('the Explorer lands on Home: Jump Back In, then Recent Activity, no Timeline', async ({
   page,
   baseURL,
   pageErrors,
@@ -66,7 +66,7 @@ test('the Explorer lands on Home: Jump Back In, then What Happened, no Timeline'
   await expect(page).toHaveTitle('Home | LiveDoc');
 
   const jump = page.getByRole('region', { name: 'Jump Back In' });
-  const happened = page.getByRole('region', { name: 'What Happened' });
+  const happened = page.getByRole('region', { name: 'Recent Activity' });
   await expect(jumpBackIn(page).getByRole('link')).toHaveCount(3);
   await expect(
     jumpBackIn(page).getByRole('link', { name: 'Payments architecture' }),
@@ -76,7 +76,7 @@ test('the Explorer lands on Home: Jump Back In, then What Happened, no Timeline'
   await expect(page.getByRole('tablist')).toHaveCount(0);
   await expect(jump.getByRole('heading', { level: 3 })).toHaveCount(0);
 
-  // One column: What Happened sits under Jump Back In, the same width.
+  // One column: Recent Activity sits under Jump Back In, the same width.
   const [a, b] = [await jump.boundingBox(), await happened.boundingBox()];
   expect(b!.y).toBeGreaterThan(a!.y + a!.height);
   expect(Math.round(b!.width)).toBe(Math.round(a!.width));
@@ -128,7 +128,7 @@ test('each section opens with a heading and a rule under it, in dark and light',
     );
     for (const [name, link] of [
       ['Jump Back In', 'See More'],
-      ['What Happened', 'See Timeline'],
+      ['Recent Activity', 'See Timeline'],
     ] as const) {
       const heading = page.getByRole('heading', { level: 2, name });
       const row = heading.locator('..');
@@ -155,7 +155,7 @@ test('each section opens with a heading and a rule under it, in dark and light',
   expectNoPageErrors(pageErrors);
 });
 
-test('Jump Back In is 4 most used thumbnails over 4 recent, untitled, none twice', async ({
+test('Jump Back In is 8 most used thumbnails over 8 recent, untitled, none twice', async ({
   page,
   baseURL,
   pageErrors,
@@ -167,7 +167,7 @@ test('Jump Back In is 4 most used thumbnails over 4 recent, untitled, none twice
   await seedWithinReach(page, origin, owner);
 
   const list = jumpBackIn(page);
-  await expect(list.getByRole('link')).toHaveCount(8);
+  await expect(list.getByRole('link')).toHaveCount(16);
   // One list, no group titles: the most used, then the recent.
   await expect(page.getByRole('region', { name: 'Jump Back In' }).getByRole('list')).toHaveCount(1);
   await expect(page.getByRole('heading', { name: 'Most Used' })).toHaveCount(0);
@@ -180,19 +180,30 @@ test('Jump Back In is 4 most used thumbnails over 4 recent, untitled, none twice
     'Server one',
     'Echo, This Browser',
     'Foxtrot, This Browser',
+    'Golf, This Browser',
+    'Hotel, This Browser',
+    'India, This Browser',
+    'Juliet, This Browser',
+    'Kilo, This Browser',
+    'Lima, This Browser',
+    'Mike, This Browser',
+    'November, This Browser',
   ]);
   // Atlas is both the most used and the newest: it shows once, among the most used.
   await expect(list.getByRole('link', { name: /^Atlas/ })).toHaveCount(1);
 
-  // A 4 by 2 grid: most used on top, recent below; no sideways scrolling.
+  // A 4 by 4 grid: the most used in the top two rows, the recent in the bottom two; no sideways scrolling.
   const tops = await list.evaluateAll((items) =>
     items.map((i) => Math.round(i.getBoundingClientRect().top)),
   );
-  expect(new Set(tops.slice(0, 4)).size).toBe(1);
-  expect(new Set(tops.slice(4)).size).toBe(1);
-  expect(tops[4]!).toBeGreaterThan(tops[0]!);
+  const rows = [0, 4, 8, 12].map((start) => new Set(tops.slice(start, start + 4)));
+  expect(rows.map((r) => r.size)).toEqual([1, 1, 1, 1]);
+  const rowTops = rows.map((r) => [...r][0]!);
+  expect([...rowTops].sort((a, b) => a - b)).toEqual(rowTops);
+  expect(new Set(rowTops).size).toBe(4);
   const region = page.getByRole('region', { name: 'Jump Back In' });
   expect(await region.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
+  await region.screenshot({ path: test.info().outputPath('jump-back-in.png') });
 
   // See More: the Recent page, under Home in the breadcrumb.
   await page
@@ -284,9 +295,9 @@ test('with fewer than eight, only what exists shows, and nothing shifts', async 
 
   const list = jumpBackIn(page);
   await expect(list).toHaveCount(1);
-  // The grid keeps two rows' height (D131): 2 × 100 px and the 12 px gap. What Happened never moves.
+  // The grid keeps four rows' height (D131): 4 × 100 px and three 12 px gaps. Recent Activity never moves.
   const grid = page.getByRole('region', { name: 'Jump Back In' }).getByRole('list');
-  expect(Math.round((await grid.boundingBox())!.height)).toBe(212);
+  expect(Math.round((await grid.boundingBox())!.height)).toBe(436);
   expect(await layoutShift(page)).toBe(0);
   expectNoPageErrors(pageErrors);
 });
@@ -339,10 +350,10 @@ test('what others did since the last look is marked New', async ({ page, baseURL
   await asGuest(page, owner);
 
   // The first look sets the mark; nothing is new to someone who never looked. With nothing from anyone
-  // yet, What Happened is left out (explorer-home.md "What happened").
+  // yet, Recent Activity is left out (explorer-home.md "Recent activity").
   await page.goto('/explorer/home');
   await expect(page.getByRole('region', { name: 'Jump Back In' })).toBeVisible();
-  await expect(page.getByRole('region', { name: 'What Happened' })).toHaveCount(0);
+  await expect(page.getByRole('region', { name: 'Recent Activity' })).toHaveCount(0);
 
   const lee = await person(page.request, 'Lee', '#14b8a6');
   await visitorSaves(page.request, lee, code, doc, [box('a', 'Launch day', 40, 40)]);

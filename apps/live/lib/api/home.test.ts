@@ -7,7 +7,7 @@ import { apiReadHome } from './home';
 
 const EMPTY: HomeResponse = {
   jumpBackIn: [],
-  whatHappened: [],
+  recentActivity: [],
   lastSeenAt: null,
 };
 

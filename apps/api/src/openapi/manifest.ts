@@ -3216,7 +3216,7 @@ export const ROUTE_MANIFEST: RouteSpec[] = [
     segment: 'home',
     tag: 'Account',
     summary:
-      "The Explorer's Home in one read: Jump back in (the caller's Within reach set: the 4 documents they used on the most days over the last 90, then the 4 they used most recently, none twice; most used first) and What happened (other people's actions on documents the caller can open over the last 14 days, one group per document per day in `tz`). Query: `tz` (IANA, default UTC). 400 `tz_invalid`.",
+      "The Explorer's Home in one read: Jump back in (the caller's Within reach set: the 8 documents they used on the most days over the last 90, then the 8 they used most recently, none twice; most used first) and Recent activity (everyone's actions on documents the caller can open over the last 14 days, the caller's own included, each marked when an agent took it with the caller's token, one group per document per day in `tz`). Query: `tz` (IANA, default UTC). 400 `tz_invalid`.",
     auth: 'guest-or-session',
     responseSchema: { $ref: '#/components/schemas/HomeResponse' },
     statuses: [200, 400, 401, 429],

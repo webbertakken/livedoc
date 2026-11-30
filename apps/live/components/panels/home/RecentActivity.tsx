@@ -1,7 +1,7 @@
 'use client';
 
-// What Happened (docs/specs/013-workspace/explorer-home.md "What Happened"): what other people did
-// to documents the person can open, under day headings, with no filter controls. A quiet See
+// Recent Activity (docs/specs/013-workspace/explorer-home.md "Recent Activity"): what everyone did to documents the
+// person can open, the person included as You, under day headings, with no filter controls. A quiet See
 // timeline link at the end of the section's heading row opens the Timeline; it
 // sits there so it never moves when the entries land.
 
@@ -10,13 +10,13 @@ import { isNewEvent } from '@livedoc/ui';
 import type { HomeGroup } from '@livedoc/api-schema';
 import { HOME_COPY } from '@/app/explorer/home/home-copy';
 import { useNow } from '@/hooks/ui/useNow';
-import { groupsByDay } from '@/app/explorer/home/home-model';
-import { WhatHappenedSkeleton } from './HomeSkeletons';
-import { ActionEntry, SummaryEntry } from './WhatHappenedEntry';
+import { groupsByDay, latestByOthersAt } from '@/app/explorer/home/home-model';
+import { RecentActivitySkeleton } from './HomeSkeletons';
+import { ActionEntry, SummaryEntry } from './RecentActivityEntry';
 import { HomeSection } from './HomeSection';
 import { MUTED } from './home-styles';
 
-export function WhatHappened({
+export function RecentActivity({
   groups,
   loading,
   lastSeenAt,
@@ -34,13 +34,15 @@ export function WhatHappened({
 }) {
   const now = useNow(false);
   const days = useMemo(() => groupsByDay(groups, now), [groups, now]);
+  // Only what someone else did is new to the reader (explorer-home.md "Unread").
+  const isNewTo = (at: number | null) => at !== null && isNewEvent(at, lastSeenAt, now);
   // Nothing from anyone: Home leaves the section out rather than show a second empty state
-  // (explorer-home.md "What Happened"). It is the page's last section, so nothing moves when it goes.
+  // (explorer-home.md "Recent Activity"). It is the page's last section, so nothing moves when it goes.
   if (!loading && days.length === 0) return null;
   return (
     <HomeSection
-      id="what-happened"
-      title={HOME_COPY.whatHappened}
+      id="recent-activity"
+      title={HOME_COPY.recentActivity}
       busy={loading}
       // See Timeline once the entries are in: an empty section is not drawn at all.
       link={
@@ -50,7 +52,7 @@ export function WhatHappened({
       }
     >
       {loading ? (
-        <WhatHappenedSkeleton />
+        <RecentActivitySkeleton />
       ) : (
         <div className="flex flex-col gap-3">
           {days.map((day) => (
@@ -65,7 +67,7 @@ export function WhatHappened({
                         <SummaryEntry
                           key={group.id}
                           group={group}
-                          isNew={isNewEvent(group.latestAt, lastSeenAt, now)}
+                          isNew={isNewTo(latestByOthersAt(group))}
                         />,
                       ]
                     : group.actions.map((action) => (
@@ -73,7 +75,10 @@ export function WhatHappened({
                           key={action.id}
                           group={group}
                           action={action}
-                          isNew={isNewEvent(action.occurredAt, lastSeenAt, now)}
+                          isNew={
+                            !group.people.find((p) => p.id === action.personId)?.you &&
+                            isNewTo(action.occurredAt)
+                          }
                         />
                       )),
                 )}

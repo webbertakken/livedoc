@@ -1,13 +1,15 @@
 // Explorer Home's data (docs/specs/013-workspace/explorer-home.md;
-// docs/specs/013-workspace/explorer-home.md): Jump back in and What happened. The api
+// docs/specs/013-workspace/explorer-home.md): Jump back in and Recent activity. The api
 // builds these from D1 and the editor renders them, so the shapes, the verbs, the limits and the
 // refusals live here once.
 
 import { utcDay } from './within-reach';
 import { DAY_MS } from '@livedoc/items';
 
-/** N of Jump back in's Within reach set: 4 most used and 4 recent (spec). */
-export const HOME_WITHIN_REACH_PER_ROW = 4;
+/** N of Jump back in's Within reach set: 8 most used and 8 recent, a desktop's four rows (spec). */
+export const HOME_WITHIN_REACH_PER_GROUP = 8;
+/** N of a phone's own Within reach set: its strip's 8 places, alternating (spec). */
+export const HOME_PHONE_PER_GROUP = 4;
 /** How many UTC days back, today included, a use day counts towards most used (spec). */
 export const WITHIN_REACH_USE_WINDOW_DAYS = 90;
 
@@ -16,10 +18,10 @@ export function windowStartOf(now: number): number {
   return Date.parse(`${utcDay(now - (WITHIN_REACH_USE_WINDOW_DAYS - 1) * DAY_MS)}T00:00:00.000Z`);
 }
 
-/** How many days back What happened reaches (spec). */
-export const HOME_WHAT_HAPPENED_DAYS = 14;
-/** The most actions one What happened read holds, newest first. */
-export const HOME_WHAT_HAPPENED_ACTION_MAX = 200;
+/** How many days back Recent activity reaches (spec). */
+export const HOME_RECENT_ACTIVITY_DAYS = 14;
+/** The most actions one Recent activity read holds, newest first. */
+export const HOME_RECENT_ACTIVITY_ACTION_MAX = 200;
 /** The longest time zone name accepted; the longest IANA name is 32 characters. */
 export const HOME_TZ_MAX_LENGTH = 64;
 
@@ -37,7 +39,7 @@ export function readDocumentOpen(value: string | null): boolean {
   return value === '1';
 }
 
-/** What other people did, in the order a summary sentence names them. */
+/** What people did, in the order a summary sentence names them. */
 export const HOME_VERBS = [
   'commented',
   'replied',
@@ -102,6 +104,8 @@ export type HomeJumpBackInItem = HomeDocument & {
 /** Somebody who acted. */
 export type HomePerson = {
   id: string;
+  /** The reader, under any identity they have had: named **You**. */
+  you: boolean;
   name: string | null;
   color: string | null;
   pictureUrl: string | null;
@@ -116,6 +120,8 @@ export type HomeAction = {
   occurredAt: number;
   /** The comment's words, the action's name, or the team's name; null for an edit. */
   detail: string | null;
+  /** An agent took it with the person's API token (the event's `via`): shown with the Automation label. */
+  automation: boolean;
 };
 
 export type HomeVerbCount = { verb: HomeVerb; count: number };
@@ -142,8 +148,8 @@ export type HomeGroup = HomeDocument & {
 export type HomeResponse = {
   /** The server's Within reach set: the most used, then the recent; at most twice the per-row N. */
   jumpBackIn: HomeJumpBackInItem[];
-  whatHappened: HomeGroup[];
+  recentActivity: HomeGroup[];
   /** The Timeline feed's unread mark as it stood before this read (the read moves it, once per visit);
-   *  null when the person had never looked. What happened after it is new to them. */
+   *  null when the person had never looked. Recent activity after it is new to them. */
   lastSeenAt: number | null;
 };

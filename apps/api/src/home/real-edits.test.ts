@@ -57,6 +57,7 @@ describe('the backfilled edit', () => {
       db.env,
       { id: 'd1', name: 'Payments', ownerId: 'owner', teamId: null },
       'owner',
+      'person',
     );
     await backfillUserScope(db.env, 'owner');
     expect(edits()).toEqual([null]);
@@ -69,6 +70,7 @@ describe('the backfilled edit', () => {
       db.env,
       { id: 'd1', name: 'Payments', ownerId: 'owner', teamId: null },
       'owner',
+      'person',
     );
     expect(edits()).toEqual([null]);
   });

@@ -42,7 +42,7 @@ function isHome(body: unknown): boolean {
   const home = body as HomeResponse;
   return (
     Array.isArray(home.jumpBackIn) &&
-    Array.isArray(home.whatHappened) &&
+    Array.isArray(home.recentActivity) &&
     (home.lastSeenAt === null || typeof home.lastSeenAt === 'number')
   );
 }

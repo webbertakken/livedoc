@@ -43,7 +43,15 @@ async function run(
 ): Promise<void> {
   const previous = w.stored?.elements ?? [];
   const work: Promise<unknown>[] = [
-    recordTabSave(env, w.document, w.author.id, w.next.elements, previous),
+    recordTabSave(
+      env,
+      w.document,
+      w.author.id,
+      w.next.elements,
+      previous,
+      // Only a token makes a changeset an agent's: its writes carry the Automation label.
+      w.agent ? 'automation' : 'person',
+    ),
   ];
   if (
     emailEnabled(env) &&

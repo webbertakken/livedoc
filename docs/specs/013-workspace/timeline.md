@@ -83,6 +83,12 @@ One thing that happened. Carries:
   warning. An owner id is a credential, so a `document:` scope (which a
   share-link visitor can read) returns only the reader's own id; every
   other actor goes out as `NULL` and renders by its snapshot name.
+- `snapshot.via` — how the actor did it: `person` (their own hands, in the editor or the app) or
+  `automation` (an [agent](../024-agents/README.md) with their API token: the MCP server, the CLI, a
+  script). Decided once, at write time, from whether the request presented an API token, and never
+  changed. The actor is the person either way; `automation` only adds the **Automation** label wherever
+  the action is shown (here and on [Explorer Home](explorer-home.md#recent-activity)). An event written
+  before `via` existed has none and is shown unlabelled; nothing is guessed for it.
 
 ### Scope
 
@@ -1220,10 +1226,12 @@ everything else even with stacking.
 
 - Emitted from the tab-save path (`upsertTab`), the one write every
   edit goes through.
-- `dedupe_key = "<actorId>:<YYYY-MM-DD>"` in UTC. The first save of the
+- `dedupe_key = "<actorId>:<YYYY-MM-DD>"` in UTC; an automation's edits (`via: automation`) take
+  `"<actorId>:<YYYY-MM-DD>:automation"`, so they are a day of their own beside the person's hand edits. The first save of the
   day inserts; every later save that day hits the `UNIQUE` constraint
   and **updates** `occurred_at` to now (with the title, description and
-  snapshot, so a rename shows). One row per person per document per day.
+  snapshot, so a rename shows). One row per person per document per day, and one more for their
+  automation's edits that day.
   The upsert and its scope rows are one D1 batch: the scopes attach to
   whichever row survived the upsert, found by its unique key.
 - Description is actor-relative at render time: "You worked on X" for
@@ -1311,7 +1319,7 @@ card's comments are recorded only by the comment routes.
 
 A `comment_added` snapshot carries `reply: true` when the comment is not the first of its thread, and an
 `action_assigned` snapshot carries the assignee's owner id as `assigneeId` (null for an invited member with no
-account yet). Both are what [Explorer Home](explorer-home.md)'s What Happened needs to say "replied" and "assigned
+account yet). Both are what [Explorer Home](explorer-home.md)'s Recent Activity needs to say "replied" and "assigned
 you an action"; rows written before them read as "commented" and "assigned an action".
 
 Assigned actions ([Assigned actions](../012-collaboration/assigned-actions.md)) are likewise element-JSON, diffed on save
@@ -1671,7 +1679,7 @@ touch last"). It has no sidebar row.
 ### 8.2 Sidebar
 
 The feed has a **Timeline** row in the sidebar's Overview group ([Explorer structure](explorer-structure.md)), under
-the Inbox, and Home's What Happened reaches it too, through its quiet **See Timeline** link. The row carries no badge:
+the Inbox, and Home's Recent Activity reaches it too, through its quiet **See Timeline** link. The row carries no badge:
 the feed's unread badge sits on the **Home** row, which opens Home:
 
 ```text

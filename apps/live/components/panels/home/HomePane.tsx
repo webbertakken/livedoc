@@ -2,7 +2,7 @@
 
 // Explorer Home (docs/specs/013-workspace/explorer-home.md; docs/specs/013-workspace/explorer-home.md). One
 // column at every width: Jump back
-// in, then What Happened, each its own section opened by a heading with a rule, space between
+// in, then Recent Activity, each its own section opened by a heading with a rule, space between
 // them, under the ordinary page header.
 
 import { lazy, Suspense, useEffect, type ReactNode } from 'react';
@@ -14,7 +14,7 @@ import { useFirstRun } from '@/app/explorer/home/useFirstRun';
 import { markExplorerSettled } from '@/app/explorer/explorer-settled';
 import type { DocumentEntryFor } from '@/app/explorer/useDocumentEntryFor';
 import { JumpBackIn } from './JumpBackIn';
-import { WhatHappened } from './WhatHappened';
+import { RecentActivity } from './RecentActivity';
 import { FOCUS_RING, MUTED } from './home-styles';
 import { GridSkeleton } from './HomeSkeletons';
 
@@ -76,7 +76,7 @@ export function HomePane({
     );
   }
 
-  // Nothing yet: starts in place of Jump Back In and What Happened, which would only be empty.
+  // Nothing yet: starts in place of Jump Back In and Recent Activity, which would only be empty.
   if (firstRun) {
     return (
       <Suspense fallback={<GridSkeleton />}>
@@ -96,8 +96,8 @@ export function HomePane({
         onSeeMore={onSeeMore}
         documentMenus={documentMenus}
       />
-      <WhatHappened
-        groups={home.whatHappened}
+      <RecentActivity
+        groups={home.recentActivity}
         loading={loading}
         lastSeenAt={home.lastSeenAt}
         timelineHref={timelineHref}

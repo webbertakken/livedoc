@@ -126,6 +126,29 @@ describe('document cards', () => {
     );
     expect(theirs.meta).toBe('by Priya');
   });
+
+  // timeline.md §1 `via`: an agent's action is its person's, with the Automation label; an older event has none.
+  it('labels an agent’s edit and comment Automation, after its person', () => {
+    const agent = (eventType: string, title: string) =>
+      render(
+        event({
+          eventType,
+          title,
+          actorId: 'priya',
+          snapshot: {
+            documentId: 'd1',
+            documentName: 'Payments',
+            authorName: 'Priya',
+            via: 'automation',
+          },
+        }),
+      );
+    expect(agent('document_edited', 'Document Updated').meta).toBe('by Priya · Automation');
+    expect(agent('comment_added', 'Comment Added').meta).toBe('Priya · Automation');
+    expect(render(event({ eventType: 'document_edited', title: 'Document Updated' })).meta).toBe(
+      'by you',
+    );
+  });
 });
 
 describe('team and account cards', () => {
