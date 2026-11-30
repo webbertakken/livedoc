@@ -4,8 +4,8 @@ import { describe, expect, it, vi } from 'vitest';
 import {
   NO_SPELLING_SUGGESTIONS,
   NO_SUGGESTIONS,
-  TextDocumentSpellingCard,
-} from './TextDocumentSpellingCard';
+  OfficeSpellingCard,
+} from '@/components/office/OfficeSpellingCard';
 
 // docs/specs/034-text-documents/tools.md "Spelling and grammar": the card.
 
@@ -18,12 +18,10 @@ const handlers = () => ({
   onClose: vi.fn(),
 });
 
-describe('TextDocumentSpellingCard', () => {
+describe('OfficeSpellingCard', () => {
   it('offers the word’s suggestions, the first chosen, and accepts the one chosen', () => {
     const on = handlers();
-    render(
-      <TextDocumentSpellingCard current={{ word: 'teh', suggestions: ['the', 'tea'] }} {...on} />,
-    );
+    render(<OfficeSpellingCard current={{ word: 'teh', suggestions: ['the', 'tea'] }} {...on} />);
     const card = screen.getByRole('dialog', { name: 'Spelling and grammar' });
     expect(card.textContent).toContain('Change teh to');
     expect(screen.getByRole('radio', { name: 'the' })).toHaveProperty('checked', true);
@@ -40,14 +38,12 @@ describe('TextDocumentSpellingCard', () => {
   it('chooses the first suggestion again for the next word', () => {
     const on = handlers();
     const { rerender } = render(
-      <TextDocumentSpellingCard current={{ word: 'teh', suggestions: ['the', 'tea'] }} {...on} />,
+      <OfficeSpellingCard current={{ word: 'teh', suggestions: ['the', 'tea'] }} {...on} />,
     );
     act(() => {
       fireEvent.click(screen.getByRole('radio', { name: 'tea' }));
     });
-    rerender(
-      <TextDocumentSpellingCard current={{ word: 'mta', suggestions: ['mat', 'map'] }} {...on} />,
-    );
+    rerender(<OfficeSpellingCard current={{ word: 'mta', suggestions: ['mat', 'map'] }} {...on} />);
     act(() => {
       fireEvent.click(screen.getByRole('button', { name: /^Accept$/ }));
     });
@@ -56,7 +52,7 @@ describe('TextDocumentSpellingCard', () => {
 
   it('ignores, adds, steps and closes', () => {
     const on = handlers();
-    render(<TextDocumentSpellingCard current={{ word: 'teh', suggestions: ['the'] }} {...on} />);
+    render(<OfficeSpellingCard current={{ word: 'teh', suggestions: ['the'] }} {...on} />);
     for (const [name, handler] of [
       [/^Ignore$/, on.onIgnore],
       [/^Add to personal dictionary$/, on.onAdd],
@@ -74,11 +70,11 @@ describe('TextDocumentSpellingCard', () => {
   it('takes the keyboard again for each word, and when none is left', () => {
     const on = handlers();
     const { rerender } = render(
-      <TextDocumentSpellingCard current={{ word: 'teh', suggestions: ['the'] }} {...on} />,
+      <OfficeSpellingCard current={{ word: 'teh', suggestions: ['the'] }} {...on} />,
     );
-    rerender(<TextDocumentSpellingCard current={{ word: 'mta', suggestions: ['mat'] }} {...on} />);
+    rerender(<OfficeSpellingCard current={{ word: 'mta', suggestions: ['mat'] }} {...on} />);
     expect(document.activeElement).toBe(screen.getByRole('radio', { name: 'mat' }));
-    rerender(<TextDocumentSpellingCard current={null} {...on} />);
+    rerender(<OfficeSpellingCard current={null} {...on} />);
     expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Close' }));
     act(() => {
       fireEvent.keyDown(document.activeElement!, { key: 'Escape' });
@@ -88,7 +84,7 @@ describe('TextDocumentSpellingCard', () => {
 
   it('closes on Escape', () => {
     const on = handlers();
-    render(<TextDocumentSpellingCard current={{ word: 'teh', suggestions: [] }} {...on} />);
+    render(<OfficeSpellingCard current={{ word: 'teh', suggestions: [] }} {...on} />);
     act(() => {
       fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' });
     });
@@ -96,13 +92,13 @@ describe('TextDocumentSpellingCard', () => {
   });
 
   it('cannot accept a word with no suggestion', () => {
-    render(<TextDocumentSpellingCard current={{ word: 'xqz', suggestions: [] }} {...handlers()} />);
+    render(<OfficeSpellingCard current={{ word: 'xqz', suggestions: [] }} {...handlers()} />);
     expect(screen.getByText(NO_SUGGESTIONS)).toBeTruthy();
     expect(screen.getByRole('button', { name: /^Accept$/ })).toHaveProperty('disabled', true);
   });
 
   it('says so when nothing is misspelt, with only Close', () => {
-    render(<TextDocumentSpellingCard current={null} {...handlers()} />);
+    render(<OfficeSpellingCard current={null} {...handlers()} />);
     expect(screen.getByRole('status').textContent).toBe(NO_SPELLING_SUGGESTIONS);
     expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Close' }));
     expect(

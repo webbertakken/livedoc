@@ -1473,6 +1473,23 @@ export const SPREADSHEET_HISTORY_OPENED = chart(
   { types: ['VersionHistory', 'EditHistory'], rising: 'good' },
 );
 
+// docs/specs/029-sheets/settings.md "Spelling": an Editor opened Spell Check, or changed a misspelt word with it.
+export const SPREADSHEET_SPELL_CHECK = chart(
+  'Spreadsheet',
+  'Opened',
+  'Spreadsheet Spell Check Opened',
+  'An editor opened Spell Check in a spreadsheet.',
+  { types: ['SpellCheck'], rising: 'good' },
+);
+
+export const SPREADSHEET_SPELLING_CHANGED = chart(
+  'Spreadsheet',
+  'Changed',
+  'Spreadsheet Spelling Changed',
+  'An editor changed a misspelt word from Spell Check in a spreadsheet.',
+  { types: ['SpellingChange'] },
+);
+
 export const SPREADSHEET_VERSIONS_CHANGED = chart(
   'Spreadsheet',
   'Changed',
@@ -1645,6 +1662,8 @@ export const SPREADSHEETS: MetricStack = {
     SPREADSHEET_SETTINGS_SAVED,
     SPREADSHEET_NOTIFICATION_RULES_SAVED,
     SPREADSHEET_HISTORY_OPENED,
+    SPREADSHEET_SPELL_CHECK,
+    SPREADSHEET_SPELLING_CHANGED,
     SPREADSHEET_VERSIONS_CHANGED,
     SPREADSHEETS_IMPORTS_ALLOWED,
     SPREADSHEET_CHARTS_ADDED,
