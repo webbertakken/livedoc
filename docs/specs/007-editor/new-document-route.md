@@ -201,8 +201,8 @@ From the Explorer, **New Document** makes the document and opens it in place, wi
 
 1. User clears the active tab's content (or opens a tab that was
    created empty).
-2. An Editor sees the empty canvas, the palette tray offering the mode's start (Start Diagramming,
-   Start a Workshop, Start Making Pages) one click away, or Start Planning on a Plan tab
+2. An Editor sees the empty canvas, the palette tray offering the mode's start (Start Sketching,
+   Start Diagramming, Start a Workshop) one click away, or Start Planning on a Plan tab
    ([Template starts](start-diagramming.md#when-it-shows));
    a Participant or Viewer the empty-canvas card ([The empty-canvas hint](#the-empty-canvas-hint)).
 
@@ -326,12 +326,12 @@ mode's own start ([Template starts](start-diagramming.md)); the marketing site's
 browsed before signing up.
 
 - **Heading:** "What are you making today?"
-- **Seven cards**: the openings in the order every opening list shows them (`TAB_OPENINGS` less Pages: Sketch,
+- **Seven cards**: the openings in the order every opening list shows them (`TAB_OPENINGS`: Sketch,
   Structured, Workshop, Plan), then the kinds (Text document, Spreadsheet, PDF document); four then three from 1024px, the dialog 58rem
   wide (a twelve-track grid: the first row's cards take three tracks each, the second row's four, `modeCardSpan`), two
   to a row from 640px with PDF document across its own, and one column on a phone. Every card has the same build and, across both rows, the same height (`auto-rows-fr`). The
-  cards carry no template names and no "Most Popular" badge. **Pages** is not offered: it is being retired
-  ([Text documents](../034-text-documents/migration.md)); `?mode=pages` preselects nothing.
+  cards carry no template names and no "Most Popular" badge. Pages mode is gone
+  ([Pages mode removed](../034-text-documents/migration.md#pages-mode-removed)); `?mode=pages` preselects nothing.
 - **Each card:** a fan of its own templates' previews on top (`PreviewFan`, the mode's Popular shelf less its blank)
   wider on hover (a kind, with no templates yet, shows a drawing of its own blank page instead, `KindPlate`), then the mode's mark, its name and its **number key** (1 to 7, a small key cap at the row's end,
   hidden on a phone, which has no keys), then a line on what it makes in the words of the work ("Flowcharts, mind
@@ -410,7 +410,7 @@ The **empty-canvas hint** is a calm **card in the middle of the canvas** (`Empty
 active tab has no elements to someone who cannot edit it: an Editor gets the palette tray's Show Templates instead
 ([Template starts](start-diagramming.md#bringing-it-back)). A **Viewer** reads "Nothing here yet. The owner can build it out, and your view
 updates live."; a **Participant** is pointed at a sticky, text or an image. It shows in Structured, the Workshop control on or off; Sketch
-(its dock is the hint, [Sketch mode](../023-draw-mode/draw-mode.md)), Pages and Plan show none. It offers no action
+(its dock is the hint, [Sketch mode](../023-draw-mode/draw-mode.md)) and Plan show none. It offers no action
 of its own: an Editor's empty tab shows its start instead, and **Help** on a desktop. It goes once the
 canvas has content, and a **Close** (×) in its top right corner closes it for good on that tab for this person in
 this browser (a per-browser list of the last 200 closed keys, `livedoc:v2:empty-card-dismissed` in localStorage,
@@ -685,8 +685,11 @@ theme for a new tab.
 - `/new?template=whiteboard` → no wizard; a document created whose tab opens
   in Sketch mode ([Editor modes](editor-modes.md)), the Ink pen in hand.
 - `/new?mode=draw` → the wizard, the Sketch card chosen; Create makes a Sketch tab.
-- `/new?mode=pages&q=article` → the wizard, Pages chosen; on the new document Start Making Pages
-  opens with its search reading "article".
+- `/new?mode=workshop&q=retro` → the wizard, Workshop chosen; on the new document Start a Workshop
+  opens with its search reading "retro".
+- `/new?mode=pages` → the plain wizard, no card chosen (Pages mode is gone).
+- `/new?template=wireframe-website` → the plain wizard: a retired template names none
+  ([Retired templates](templates-by-mode.md#retired-templates)).
 - `/new?mode=sideways` → the plain wizard, no card chosen.
 - `/new?browse=brainstorm` → the plain wizard: the Brainstorm collection (and `?browse=`) was
   removed with the landing hero's Brainstorm button, its only link; the Brainstorm category remains.

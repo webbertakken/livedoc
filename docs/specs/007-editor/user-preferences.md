@@ -283,12 +283,6 @@ type UserPreferences = {
   // The Avatar tour's taken record (docs/specs/008-canvas/avatar-tour.md), as `drawTourSeen`.
   // Surfaced in Settings as Tours › "Avatar Tour" (inverted). Missing / undefined === not seen.
   avatarTourSeen?: boolean;
-  // The Pages tour's seen record (docs/specs/007-editor/pages-tour.md), as `planTourSeen`: true counts every
-  // page kind's track as taken while Power user mode is on. Set with every kind by Power user mode.
-  pagesTourSeen?: boolean;
-  // The page kinds whose Pages tour track has been taken (completed or skipped; declined too, until 28 October
-  // 2026). Feeds Settings' row per kind (Slides Tour, ...), which adds or removes its own kind.
-  pagesTourKinds?: PageKind[];
   // Element tours (docs/specs/007-editor/element-tours.md): the opted-in element kinds whose Settings switch was
   // turned off since (until 28 October 2026 also Play or Cancel on the offer). Surfaced in Settings as Tours › Show
   // Me, one switch per kind (inverted); taking a tour adds nothing here.
@@ -473,6 +467,9 @@ Missing key === undefined === default behaviour. Concretely:
   `planModeEnabled` went with the Settings › Experimental category (removed
   2026-10-06, [Editor modes](editor-modes.md#every-mode-always-offered)):
   every mode is always offered, and a stored `false` is dropped the same way.
+  `pagesTourSeen` and `pagesTourKinds` (and their older names `illustrateTourSeen`, `illustrateTourKinds`)
+  went with the Pages tour when Pages mode was removed
+  ([Pages mode removed](../034-text-documents/migration.md#pages-mode-removed)); they are dropped the same way.
   `skipLocationStep` ("Always save new documents in <place> and skip this step") went with the New
   Document wizard's Location step ([New document route](new-document-route.md#one-step-wizard)): the wizard
   never asks where a document goes, so a stored place is dropped the same way and new documents follow the
@@ -800,8 +797,7 @@ and the dialog stays as the one complete, browsable index of them.
 
   **Tours** is a category of its own: one switch per guided tour, **Diagram
   Tour**, **Plan Tours** (over **Boards Tour**, **Sheets Tour** and **Dashboards Tour**), **Workshop Tour**,
-  **Sketch Tour**, **Forms Tour**, **Spreadsheets Tour**, **Avatar Tour** and **Pages Tours** (over **Slides Tour**, **Infographic Tour**,
-  **Article Tour** and **Logo Tour**), each with a line saying where it is on offer and a **Learn more**
+  **Sketch Tour**, **Forms Tour**, **Spreadsheets Tour** and **Avatar Tour**, each with a line saying where it is on offer and a **Learn more**
   to its article, under one **Offer Again** section note: switch one back on
   and close Settings to take it again, straight away if it is on offer where you
   are, otherwise from the actions group's Start Tour button when you get there. (Until
@@ -835,12 +831,9 @@ and the dialog stays as the one complete, browsable index of them.
   `workshopTourSeen` ([Workshop tour](../012-collaboration/workshop-tour.md)), **Sketch Tour** against
   `drawTourSeen` ([Sketch tour](../023-draw-mode/draw-tour.md)), **Forms Tour** against `formTourSeen` ([Forms](../030-forms/forms.md) "The Forms tour"), **Spreadsheets Tour**
   against `spreadsheetTourSeen` ([Spreadsheet tour](../029-sheets/spreadsheet-tour.md)), **Avatar Tour** against `avatarTourSeen`
-  ([Avatar tour](../008-canvas/avatar-tour.md)), and the Pages tour is built as the Plan tour's
-  rows are ([Pages tour](pages-tour.md)): **Pages Tours** over one row per page kind (**Slides Tour**,
-  **Infographic Tour**, **Article Tour**, **Logo Tour**); `pagesTourKinds` lists the kinds taken. Closing the dialog
-  with one turned on from off reruns it when it is on offer where you are. Power user mode's readout lists each
-  tour's switch over all its tracks (**Plan Tours**, **Pages Tours**). A multi-track tour's old single flag
-  (`planTourSeen`, `pagesTourSeen`) counts every track only while Power user mode is on.
+  ([Avatar tour](../008-canvas/avatar-tour.md)). Closing the dialog with one turned on from off reruns it when it is on
+  offer where you are. Power user mode's readout lists the Plan tour's switch over all its tracks (**Plan Tours**).
+  Its old single flag (`planTourSeen`) counts every track only while Power user mode is on.
 
   Below the mode tours, **Show Me** (element tours, named Show Me in the interface) is its own section, a closed
   accordion naming how many are on ([Element tours](element-tours.md#settings)): **Show Me on Every Element**, built
