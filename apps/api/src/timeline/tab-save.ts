@@ -7,6 +7,7 @@
 // because `record` swallows its own failures, a bad diff can't take a
 // save down with it.
 
+import type { TimelineVia } from '@livedoc/api-schema';
 import type { Element } from '@livedoc/document';
 import type { DocumentDTO, Env } from '../types';
 import {
@@ -34,11 +35,13 @@ export async function recordTabSave(
   actorId: string,
   next: Element[],
   prev: Element[],
+  // How the saver wrote it: by hand, or an agent with their token (timeline.md §1, `via`).
+  via: TimelineVia,
 ): Promise<void> {
   // The coalesced editing event fires on every save; the dedupe key
   // collapses a day of them into one row that walks its timestamp
   // forward (docs/specs/013-workspace/timeline.md §4.2).
-  await recordDocumentEdited(env, liveDoc, actorId);
+  await recordDocumentEdited(env, liveDoc, actorId, via);
 
   // A comment's actor is its author, never simply the saver: a save carries a peer's new comment
   // when it reached the saver live first, stored without an author id until the author's own save
@@ -56,6 +59,7 @@ export async function recordTabSave(
         reply: comment.reply,
       },
       comment.authorId === actorId ? actorId : null,
+      via,
     );
   }
 
@@ -74,7 +78,7 @@ export async function recordTabSave(
     // id of its own, it hangs off its element. Namespaced with the
     // document id so the same element id in two documents (a duplicate)
     // can't collide on the timeline UNIQUE key.
-    await recordCommentResolved(env, liveDoc, `${liveDoc.id}:${elementId}`, text, actorId);
+    await recordCommentResolved(env, liveDoc, `${liveDoc.id}:${elementId}`, text, actorId, via);
   }
 
   for (const action of newActions(next, prev)) {
@@ -88,10 +92,11 @@ export async function recordTabSave(
         assigneeName: action.assignee.name,
       },
       actorId,
+      via,
     );
   }
 
   for (const action of completedActions(next, prev)) {
-    await recordActionCompleted(env, liveDoc, { id: action.id, name: action.name }, actorId);
+    await recordActionCompleted(env, liveDoc, { id: action.id, name: action.name }, actorId, via);
   }
 }

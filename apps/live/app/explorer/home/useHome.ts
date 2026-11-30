@@ -20,15 +20,15 @@ type HomeStatus = 'loading' | 'ready' | 'error';
 type HomeData = {
   status: HomeStatus;
   jumpBackIn: JumpBackInSet;
-  whatHappened: HomeGroup[];
+  recentActivity: HomeGroup[];
   /** The unread mark before this visit's first read; undefined when the person never looked. */
   lastSeenAt: number | undefined;
   retry: () => void;
 };
 
-type Loaded = { jumpBackIn: JumpBackInSet; whatHappened: HomeGroup[] };
+type Loaded = { jumpBackIn: JumpBackInSet; recentActivity: HomeGroup[] };
 
-const EMPTY: Loaded = { jumpBackIn: { mostUsed: [], recent: [] }, whatHappened: [] };
+const EMPTY: Loaded = { jumpBackIn: { mostUsed: [], recent: [] }, recentActivity: [] };
 
 // The last successful read, one owner's only: a Home mounted again (the editor's Explorer, reopened) draws it at once
 // and refreshes behind it, rather than flashing its skeleton and jumping as the cards arrive.
@@ -79,7 +79,7 @@ export function useHome(ownerId: string | null, onSeen: () => void): HomeData {
         }
         const next = {
           jumpBackIn: jumpBackInSet(home.jumpBackIn, local, Date.now()),
-          whatHappened: home.whatHappened,
+          recentActivity: home.recentActivity,
         };
         lastRead = { ownerId, loaded: next };
         setLoaded(next);
@@ -102,7 +102,7 @@ export function useHome(ownerId: string | null, onSeen: () => void): HomeData {
   return {
     status,
     jumpBackIn: loaded.jumpBackIn,
-    whatHappened: loaded.whatHappened,
+    recentActivity: loaded.recentActivity,
     lastSeenAt: lastSeenAt?.at,
     retry,
   };

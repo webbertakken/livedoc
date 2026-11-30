@@ -6,7 +6,7 @@
 import { describe, expect, it } from 'vitest';
 import { sqliteD1 } from '../test-sqlite-d1';
 import { THREADS_SQL } from './collab-index';
-import { JUMP_BACK_IN_SQL, WHAT_HAPPENED_SQL } from './home';
+import { JUMP_BACK_IN_SQL, RECENT_ACTIVITY_SQL } from './home';
 
 // The outer query's loops, in order (the subqueries and CTE bodies are left out).
 function outerLoops(sql: string, ...args: (string | number)[]): string[] {
@@ -27,8 +27,8 @@ describe('reads that start from the reader’s documents', () => {
     expect(loops.filter((d) => /collab_threads_open_idx/.test(d))).toEqual([]);
   });
 
-  it('What happened: each document’s own events, by (scope_type, scope_id)', () => {
-    const loops = outerLoops(WHAT_HAPPENED_SQL, 'reader', 2, 1, 50);
+  it('Recent activity: each document’s own events, by (scope_type, scope_id)', () => {
+    const loops = outerLoops(RECENT_ACTIVITY_SQL, 'reader', 2, 1, 50);
     expect(loops[0]).toBe('SCAN vi');
     expect(loops.some((d) => /^SEARCH sc .*\(scope_type=\? AND scope_id=\?\)/.test(d))).toBe(true);
   });

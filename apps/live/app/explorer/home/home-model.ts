@@ -1,9 +1,10 @@
 // Home's pure view model (docs/specs/013-workspace/explorer-home.md;
 // docs/specs/013-workspace/explorer-home.md): Jump Back In's Within reach set and
-// its phone order, which day heads which What Happened entries, and when the strip fades.
+// its phone order, which day heads which Recent Activity entries, and when the strip fades.
 
 import {
-  HOME_WITHIN_REACH_PER_ROW,
+  HOME_PHONE_PER_GROUP,
+  HOME_WITHIN_REACH_PER_GROUP,
   windowStartOf,
   utcDay,
   withinReach,
@@ -40,6 +41,9 @@ export type JumpBackInGroup = 'mostUsed' | 'recent';
 
 export type JumpBackInSet = WithinReach<JumpBackInItem>;
 
+/** Within reach's measures of a Jump Back In document. */
+const measure = (d: JumpBackInItem) => ({ uses: d.useDays, lastUsedAt: d.lastUsedAt });
+
 /** Where activating a document goes: a shared one through its link, the rest on their path. */
 export function homeDocumentHref(doc: Pick<HomeDocument, 'documentId' | 'via' | 'shareCode'>) {
   const path = `/document/${encodeURIComponent(doc.documentId)}`;
@@ -54,7 +58,7 @@ export function jumpBackInSet(
   server: readonly HomeJumpBackInItem[],
   local: readonly LocalOpenDocument[],
   now: number,
-  n = HOME_WITHIN_REACH_PER_ROW,
+  n = HOME_WITHIN_REACH_PER_GROUP,
 ): JumpBackInSet {
   const from = utcDay(windowStartOf(now));
   const items: JumpBackInItem[] = [
@@ -85,7 +89,7 @@ export function jumpBackInSet(
     })),
   ];
   items.sort((a, b) => (a.documentId < b.documentId ? -1 : a.documentId > b.documentId ? 1 : 0));
-  return withinReach(items, n, (d) => ({ uses: d.useDays, lastUsedAt: d.lastUsedAt }));
+  return withinReach(items, n, measure);
 }
 
 /** The editor pane's Jump Back In: the set as one list, most used then recent, each document once, less the
@@ -101,13 +105,18 @@ export function paneJumpBackIn(
     .slice(0, n);
 }
 
-/** The phone's strip: most used, recent, alternating; the rest of the longer group after. */
+/** The phone's strip: the set's own Within reach set of 4 (its 4 most used and 4 most recent, which the set of 8
+ *  holds by the merge property), most used and recent alternating; the rest of the longer group after. */
 export function phoneOrder(set: JumpBackInSet): { item: JumpBackInItem; group: JumpBackInGroup }[] {
+  const items = [...set.mostUsed, ...set.recent].sort((a, b) =>
+    a.documentId < b.documentId ? -1 : a.documentId > b.documentId ? 1 : 0,
+  );
+  const four = withinReach(items, HOME_PHONE_PER_GROUP, measure);
   const out: { item: JumpBackInItem; group: JumpBackInGroup }[] = [];
-  const length = Math.max(set.mostUsed.length, set.recent.length);
+  const length = Math.max(four.mostUsed.length, four.recent.length);
   for (let i = 0; i < length; i += 1) {
-    const used = set.mostUsed[i];
-    const recent = set.recent[i];
+    const used = four.mostUsed[i];
+    const recent = four.recent[i];
     if (used) out.push({ item: used, group: 'mostUsed' });
     if (recent) out.push({ item: recent, group: 'recent' });
   }
@@ -128,7 +137,7 @@ export function dayHeading(day: string, now: number): string {
   return year && year !== String(new Date(now).getFullYear()) ? `${label} ${year}` : label;
 }
 
-/** What Happened under its day headings, in the order the api sent the groups. */
+/** Recent Activity under its day headings, in the order the api sent the groups. */
 export function groupsByDay(
   groups: readonly HomeGroup[],
   now: number,
@@ -143,6 +152,13 @@ export function groupsByDay(
     day.groups.push(group);
   }
   return days;
+}
+
+/** When a group is new to the reader: its latest action by someone else, as the reader's own is never new to them
+ *  (explorer-home.md "Unread"); null when only the reader acted. */
+export function latestByOthersAt(group: Pick<HomeGroup, 'actions' | 'people'>): number | null {
+  const you = new Set(group.people.filter((p) => p.you).map((p) => p.id));
+  return group.actions.find((a) => !you.has(a.personId))?.occurredAt ?? null;
 }
 
 /** Sub-pixel scroll widths leave the end a fraction short. */

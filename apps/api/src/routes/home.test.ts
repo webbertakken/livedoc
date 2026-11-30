@@ -190,7 +190,7 @@ describe('Jump back in', () => {
     });
   });
 
-  it('is the 4 most used then the 4 most recent, none twice', async () => {
+  it('is the 8 most used then the 8 most recent, none twice', async () => {
     for (let i = 0; i < 10; i += 1) addDoc(`m${i}`, ME);
     // m0..m3 on 5, 4, 3, 2 days; m0 also the newest of all, so it is both, and shows once.
     for (const [i, days] of [5, 4, 3, 2].entries()) {
@@ -205,6 +205,7 @@ describe('Jump back in', () => {
     }
 
     const { jumpBackIn } = await home();
+    // Most used fills its 8 (ties to the most recent), and recent takes the rest, newest first.
     expect(jumpBackIn.map((d) => d.documentId)).toEqual([
       'm0',
       'm1',
@@ -214,9 +215,11 @@ describe('Jump back in', () => {
       'm8',
       'm7',
       'm6',
+      'm5',
+      'm4',
     ]);
-    expect(jumpBackIn.map((d) => d.useDays)).toEqual([6, 4, 3, 2, 1, 1, 1, 1]);
-    expect(logs).toContain('home: read jump=8 used=4 recent=4 groups=0 actions=0');
+    expect(jumpBackIn.map((d) => d.useDays)).toEqual([6, 4, 3, 2, 1, 1, 1, 1, 1, 1]);
+    expect(logs).toContain('home: read jump=10 used=8 recent=2 groups=0 actions=0');
   });
 
   it('counts only the last 90 days towards most used, but keeps an older open recent', async () => {
@@ -235,15 +238,15 @@ describe('Jump back in', () => {
     // Days before opens were recorded still count, through their edits.
     for (const d of [4, 3]) {
       at(NOW - d * DAY);
-      await recordDocumentEdited(db.env, docs.own2!, ME);
+      await recordDocumentEdited(db.env, docs.own2!, ME, 'person');
     }
     await recordDocumentOpen(db.env, docs.own2!, ME, NOW - 3 * DAY - HOUR);
     // An edit after the day's open is the later use.
     await recordDocumentOpen(db.env, docs.own1!, ME, NOW - 5 * HOUR);
     at(NOW - HOUR);
-    await recordDocumentEdited(db.env, docs.own1!, ME);
+    await recordDocumentEdited(db.env, docs.own1!, ME, 'person');
     // Someone else's edit is not the person's use.
-    await recordDocumentEdited(db.env, docs.team1!, 'user_priya');
+    await recordDocumentEdited(db.env, docs.team1!, 'user_priya', 'person');
     at(NOW);
 
     const { jumpBackIn } = await home();
@@ -286,67 +289,83 @@ describe('Jump back in', () => {
   });
 });
 
-describe('What happened', () => {
-  async function emitOthers() {
+describe('Recent activity', () => {
+  async function emitActivity() {
     at(NOW - 4 * HOUR);
-    await recordTeamDocumentAdded(db.env, docs.team1!, 'Platform', 'user_sam');
+    await recordTeamDocumentAdded(db.env, docs.team1!, 'Platform', 'user_sam', 'person');
     at(NOW - 3 * HOUR);
     await recordCommentAdded(
       db.env,
       docs.team1!,
       { id: 'c1', text: 'Looks good', authorName: 'Priya', reply: false },
       'user_priya',
+      'person',
     );
     at(NOW - 2 * HOUR);
-    await recordDocumentEdited(db.env, docs.team1!, 'user_sam');
+    await recordDocumentEdited(db.env, docs.team1!, 'user_sam', 'person');
     at(NOW - HOUR);
     await recordActionAssigned(
       db.env,
       docs.team1!,
       { id: 'a1', name: 'Wire webhooks', assigneeId: 'guest-me', assigneeName: 'Me' },
       'user_priya',
+      'person',
     );
     at(NOW - HOUR - 60_000);
-    await recordDocumentEdited(db.env, docs.shared1!, 'user_lee');
-    // Not for the reader: on a tab-scoped share, by themself, an open, too old.
-    await recordDocumentEdited(db.env, docs.scoped!, 'user_lee');
+    await recordDocumentEdited(db.env, docs.shared1!, 'user_lee', 'person');
+    // Not for the reader: on a tab-scoped share, an open, too old.
+    await recordDocumentEdited(db.env, docs.scoped!, 'user_lee', 'person');
+    // The reader's own, under their account and their guest id: in it as You.
+    at(NOW - HOUR - 120_000);
     await recordCommentAdded(
       db.env,
       docs.team1!,
       { id: 'c2', text: 'Mine', authorName: 'Me', reply: true },
       ME,
+      'person',
     );
-    await recordDocumentEdited(db.env, docs.own1!, 'guest-me');
+    await recordDocumentEdited(db.env, docs.own1!, 'guest-me', 'person');
     await recordDocumentOpen(db.env, docs.team1!, 'user_sam', NOW - HOUR);
     at(NOW - 15 * DAY);
-    await recordDocumentEdited(db.env, docs.own2!, 'user_priya');
+    await recordDocumentEdited(db.env, docs.own2!, 'user_priya', 'person');
     at(NOW);
   }
 
-  it("groups other people's actions per document per day", async () => {
-    await emitOthers();
-    const { whatHappened } = await home();
-    expect(whatHappened.map((g) => g.id)).toEqual(['team1:2023-11-14', 'shared1:2023-11-14']);
+  it("groups everyone's actions per document per day, the reader's own as You", async () => {
+    await emitActivity();
+    const { recentActivity } = await home();
+    expect(recentActivity.map((g) => g.id)).toEqual([
+      'team1:2023-11-14',
+      'shared1:2023-11-14',
+      'own1:2023-11-14',
+    ]);
 
-    const [team, shared] = whatHappened;
+    const [team, shared] = recentActivity;
     expect(team).toMatchObject({
       documentId: 'team1',
       via: 'team',
       teamName: 'Platform',
       day: '2023-11-14',
       summary: true,
-      total: 4,
+      total: 5,
       latestAt: NOW - HOUR,
       verbs: [
         { verb: 'commented', count: 1 },
+        { verb: 'replied', count: 1 },
         { verb: 'edited', count: 1 },
         { verb: 'assigned_you', count: 1 },
         { verb: 'shared', count: 1 },
       ],
     });
-    expect(team!.people.map((p) => p.name)).toEqual(['Priya', 'Sam']);
+    // The reader is in it as You (explorer-home.md "Recent Activity").
+    expect(team!.people.map((p) => [p.name, p.you])).toEqual([
+      ['Priya', false],
+      [null, true],
+      ['Sam', false],
+    ]);
     expect(team!.actions.map((a) => [a.verb, a.personId, a.detail])).toEqual([
       ['assigned_you', 'user_priya', 'Wire webhooks'],
+      ['replied', ME, 'Mine'],
       ['edited', 'user_sam', null],
       ['commented', 'user_priya', 'Looks good'],
       ['shared', 'user_sam', 'Platform'],
@@ -360,15 +379,54 @@ describe('What happened', () => {
   });
 
   it("groups by the reader's day", async () => {
-    await emitOthers();
-    const { whatHappened } = await home('/api/home?tz=Pacific%2FAuckland');
-    expect(whatHappened.map((g) => g.day)).toEqual(['2023-11-15', '2023-11-15']);
+    await emitActivity();
+    const { recentActivity } = await home('/api/home?tz=Pacific%2FAuckland');
+    expect(recentActivity.map((g) => g.day)).toEqual(['2023-11-15', '2023-11-15', '2023-11-15']);
+  });
+
+  // explorer-home.md "Automation speaks for its person"; timeline.md §1 `via`, §4.2.
+  it("labels an agent's edit as automation, leaves a hand edit unlabelled, and keeps a day of both as two", async () => {
+    at(NOW - 2 * HOUR);
+    await recordDocumentEdited(db.env, docs.team1!, 'user_priya', 'automation');
+    await recordDocumentEdited(db.env, docs.team1!, 'user_sam', 'person');
+    at(NOW - HOUR);
+    // Priya by hand later the same day: her own day of edits beside her agent's.
+    await recordDocumentEdited(db.env, docs.team1!, 'user_priya', 'person');
+    // A second agent save the same day folds into its day.
+    at(NOW - HOUR + 60_000);
+    await recordDocumentEdited(db.env, docs.team1!, 'user_priya', 'automation');
+    at(NOW);
+    const [team] = (await home()).recentActivity;
+    expect(team!.actions.map((a) => [a.personId, a.verb, a.automation])).toEqual([
+      ['user_priya', 'edited', true],
+      ['user_priya', 'edited', false],
+      ['user_sam', 'edited', false],
+    ]);
+    // The agent is never a separate actor.
+    expect(team!.people.map((p) => p.id)).toEqual(['user_priya', 'user_sam']);
+  });
+
+  it('leaves an event from before via unlabelled', async () => {
+    const event = db.sql.prepare(
+      `INSERT INTO timeline_events (id, actor_id, source_type, source_id, event_type, title,
+         description, occurred_at, snapshot, created_at)
+       VALUES ('old', 'user_priya', 'document', 'team1', 'document_edited', 'Document Updated', 'x', ?1, '{}', 1)`,
+    );
+    event.run(NOW - 1000);
+    db.sql
+      .prepare(
+        `INSERT INTO timeline_event_scopes (event_id, scope_type, scope_id, added_at)
+         VALUES ('old', 'document', 'team1', 1)`,
+      )
+      .run();
+    const [team] = (await home()).recentActivity;
+    expect(team!.actions.map((a) => [a.id, a.automation])).toEqual([['old', false]]);
   });
 
   it("never shows anyone else the person's opens", async () => {
     await recordDocumentOpen(db.env, docs.team1!, ME, NOW);
     const priya = await home('/api/home', 'user_priya');
-    expect(priya.whatHappened).toEqual([]);
+    expect(priya.recentActivity).toEqual([]);
     expect(priya.jumpBackIn).toEqual([]);
   });
 
@@ -386,8 +444,8 @@ describe('What happened', () => {
     event.run('bad-shape', NOW - 2000, '[1, 2]');
     scope.run('bad-json');
     scope.run('bad-shape');
-    const { whatHappened } = await home();
-    expect(whatHappened[0]!.actions.map((a) => [a.id, a.verb])).toEqual([
+    const { recentActivity } = await home();
+    expect(recentActivity[0]!.actions.map((a) => [a.id, a.verb])).toEqual([
       ['bad-json', 'commented'],
       ['bad-shape', 'commented'],
     ]);
@@ -407,9 +465,9 @@ describe('What happened', () => {
       event.run(`n${i}`, `n${i}`, NOW - i * 1000);
       scope.run(`n${i}`);
     }
-    const { whatHappened } = await home();
-    expect(whatHappened[0]!.total).toBe(200);
-    expect(logs).toContain('home: what-happened-capped max=200');
+    const { recentActivity } = await home();
+    expect(recentActivity[0]!.total).toBe(200);
+    expect(logs).toContain('home: recent-activity-capped max=200');
   });
 });
 
@@ -418,7 +476,7 @@ describe('the read', () => {
     const body = await home('/api/home', 'guest-new');
     expect(body).toEqual({
       jumpBackIn: [],
-      whatHappened: [],
+      recentActivity: [],
       lastSeenAt: null,
     });
     expect(logs).toContain('home: read jump=0 used=0 recent=0 groups=0 actions=0');

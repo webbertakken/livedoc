@@ -1,6 +1,6 @@
 // Days for Home (docs/specs/013-workspace/explorer-home.md).
 //
-// What happened groups by the READER's calendar day, so its headings say Today and Yesterday the
+// Recent activity groups by the READER's calendar day, so its headings say Today and Yesterday the
 // way the reader means them; the zone comes from the client as an IANA name and Intl resolves each
 // instant's own offset, daylight saving included. Opens are counted per UTC day, the boundary every
 // coalesced timeline event uses, because one row is shared and must not split by who reads it.

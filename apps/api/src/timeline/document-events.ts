@@ -7,8 +7,13 @@
 // bubbles collapse into one honest stacked headline (docs/specs/013-workspace/timeline.md §2.1).
 
 import { HOME_OPENED_EVENT_TYPE, TIMELINE_COMMENT_MAX } from '@livedoc/api-schema';
-import type { TimelineScopeRef } from '@livedoc/api-schema';
-import { dedupeKeyForDay, dedupeKeyOnce, deleteCommentEvents } from '../db/timeline';
+import type { TimelineScopeRef, TimelineVia } from '@livedoc/api-schema';
+import {
+  dedupeKeyForDay,
+  dedupeKeyForEditDay,
+  dedupeKeyOnce,
+  deleteCommentEvents,
+} from '../db/timeline';
 import type { DocumentDTO, Env } from '../types';
 import { audienceForDocument, mergeScopes, userScope } from './audience';
 import { record, truncate } from './record';
@@ -109,6 +114,7 @@ export async function recordTeamDocumentAdded(
   liveDoc: DocumentRef,
   teamName: string,
   actorId: string,
+  via: TimelineVia,
 ): Promise<void> {
   await record(
     env,
@@ -120,7 +126,7 @@ export async function recordTeamDocumentAdded(
       dedupeKey: dedupeKeyOnce(),
       title: 'Shared with a Team',
       description: `${liveDoc.name} → ${teamName}`,
-      snapshot: { ...documentSnapshot(liveDoc), teamName },
+      snapshot: { ...documentSnapshot(liveDoc), teamName, via },
     },
     await audienceForDocument(env, liveDoc),
   );
@@ -174,6 +180,8 @@ export async function recordDocumentEdited(
   env: Env,
   liveDoc: DocumentRef,
   actorId: string,
+  // An agent's edits are a day of their own beside the person's (timeline.md §4.2).
+  via: TimelineVia,
 ): Promise<void> {
   const now = Date.now();
   await record(
@@ -183,14 +191,14 @@ export async function recordDocumentEdited(
       sourceType: 'document',
       sourceId: liveDoc.id,
       eventType: 'document_edited',
-      dedupeKey: dedupeKeyForDay(actorId, now),
+      dedupeKey: dedupeKeyForEditDay(actorId, now, via),
       title: 'Document Updated',
       // Actor-relative copy is resolved by the renderer ("You worked
       // on X" vs "Priya edited X"), so the stored description stays
       // viewer-agnostic and one row serves the whole audience.
       description: liveDoc.name,
       occurredAt: now,
-      snapshot: documentSnapshot(liveDoc),
+      snapshot: { ...documentSnapshot(liveDoc), via },
     },
     await audienceForDocument(env, liveDoc),
   );
@@ -203,6 +211,7 @@ export async function recordCommentAdded(
   comment: { id: string; text: string; authorName: string; authorColor?: string; reply: boolean },
   // Null for a peer's comment whose author is not yet known (claimedComments, tab-diff.ts).
   actorId: string | null,
+  via: TimelineVia,
 ): Promise<void> {
   await record(
     env,
@@ -221,6 +230,7 @@ export async function recordCommentAdded(
         authorName: comment.authorName,
         authorColor: comment.authorColor ?? null,
         reply: comment.reply,
+        via,
       },
     },
     await audienceForDocument(env, liveDoc),
@@ -234,6 +244,7 @@ export async function recordCommentResolved(
   // The thread's opening comment, so the feed can say what was resolved.
   text: string | null,
   actorId: string,
+  via: TimelineVia,
 ): Promise<void> {
   await record(
     env,
@@ -244,7 +255,7 @@ export async function recordCommentResolved(
       eventType: 'comment_resolved',
       title: 'Comment Resolved',
       description: text ? truncate(text, TIMELINE_COMMENT_MAX) : liveDoc.name,
-      snapshot: documentSnapshot(liveDoc),
+      snapshot: { ...documentSnapshot(liveDoc), via },
     },
     await audienceForDocument(env, liveDoc),
   );
@@ -282,6 +293,7 @@ export async function recordActionAssigned(
   liveDoc: DocumentRef,
   action: { id: string; name: string; assigneeId: string | null; assigneeName: string | null },
   actorId: string,
+  via: TimelineVia,
 ): Promise<void> {
   await record(
     env,
@@ -298,6 +310,7 @@ export async function recordActionAssigned(
         assigneeName: action.assigneeName,
         // Who it went to, so Explorer Home can say "assigned you an action" to them alone.
         assigneeId: action.assigneeId,
+        via,
       },
     },
     mergeScopes(
@@ -312,6 +325,7 @@ export async function recordActionCompleted(
   liveDoc: DocumentRef,
   action: { id: string; name: string },
   actorId: string,
+  via: TimelineVia,
 ): Promise<void> {
   await record(
     env,
@@ -322,7 +336,7 @@ export async function recordActionCompleted(
       eventType: 'action_completed',
       title: 'Action Completed',
       description: action.name,
-      snapshot: { ...documentSnapshot(liveDoc), actionName: action.name },
+      snapshot: { ...documentSnapshot(liveDoc), actionName: action.name, via },
     },
     await audienceForDocument(env, liveDoc),
   );

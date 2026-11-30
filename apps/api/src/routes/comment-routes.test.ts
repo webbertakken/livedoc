@@ -116,6 +116,27 @@ describe('add', () => {
     expect((await threadOf('a'))!.comments[0]).toMatchObject({ id: posted.id, tokenId: 'tok_1' });
   });
 
+  // docs/specs/013-workspace/timeline.md §1 `via`: an agent's comment is the person's, labelled Automation.
+  it("records a token's comment as the person's, via automation, and a hand comment via person", async () => {
+    seed([shape('a'), shape('b')]);
+    await call({
+      path: '/tabs/t1/comments',
+      body: { elementId: 'a', text: 'agent' },
+      token: 'tok_1',
+    });
+    await call({ path: '/tabs/t1/comments', body: { elementId: 'b', text: 'hand' } });
+    await Promise.all(pending);
+    const events = sql.sql
+      .prepare(
+        "SELECT actor_id, description, json_extract(snapshot, '$.via') AS via FROM timeline_events WHERE event_type = 'comment_added' ORDER BY description",
+      )
+      .all();
+    expect(events).toEqual([
+      { actor_id: 'owner', description: 'agent', via: 'automation' },
+      { actor_id: 'owner', description: 'hand', via: 'person' },
+    ]);
+  });
+
   it('refuses a missing element, an arrow, empty or long text, and a body that is not an object', async () => {
     seed([shape('a'), { id: 'ar', type: 'arrow' } as unknown as Element]);
     expect(

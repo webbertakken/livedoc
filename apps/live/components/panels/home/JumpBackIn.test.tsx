@@ -4,7 +4,7 @@ import { fireEvent, render, screen, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 // Jump Back In (docs/specs/013-workspace/explorer-home.md "Jump Back In"): on a desktop or tablet one
-// 4 by 2 grid with no group titles, most used on top and recent below, each tile its thumbnail and
+// 4 by 4 grid with no group titles, most used on top and recent below, each tile its thumbnail and
 // name, See More in the heading row; on a phone a strip that alternates and ends in a See More
 // tile. A local document carries the This Browser pill.
 
@@ -24,9 +24,10 @@ import { JumpBackIn } from './JumpBackIn';
 import type { JumpBackInSet } from '@/app/explorer/home/home-model';
 import { fixtureJumpItem as item } from './home-test-utils';
 
+// Each half carries the measures that place it (Within reach), as the phone works out its own set of 4 from them.
 const set = (mostUsed: string[], recent: string[]): JumpBackInSet => ({
-  mostUsed: mostUsed.map((id) => item(id)),
-  recent: recent.map((id) => item(id)),
+  mostUsed: mostUsed.map((id, i) => item(id, { useDays: 10 - i, lastUsedAt: 1 })),
+  recent: recent.map((id, i) => item(id, { useDays: 0, lastUsedAt: 100 - i })),
 });
 
 function renderIt(s: JumpBackInSet, onSeeMore = vi.fn()) {
@@ -75,7 +76,19 @@ describe('JumpBackIn, desktop and tablet', () => {
     expect(list.className).toContain('grid-cols-4');
   });
 
-  it('starts the recent on the second row, whatever the length of the first', () => {
+  // explorer-home.md "Desktop and tablet": four rows, the 8 most used over the 8 recent.
+  it('fills four rows: the eight most used, then the eight recent from the first column', () => {
+    const eight = (p: string) => Array.from({ length: 8 }, (_, i) => `${p}${i + 1}`);
+    renderIt(set(eight('m'), eight('r')));
+    const items = within(screen.getByRole('list', { name: 'Jump Back In' })).getAllByRole(
+      'listitem',
+    );
+    expect(items).toHaveLength(16);
+    expect(items[8]!.className).toContain('col-start-1');
+    expect(items[8]!.textContent).toContain('Doc r1');
+  });
+
+  it('starts the recent on a row of their own, whatever the length of the first', () => {
     renderIt(set(['m1', 'm2'], ['r1', 'r2']));
     const items = within(screen.getByRole('list', { name: 'Jump Back In' })).getAllByRole(
       'listitem',
@@ -109,10 +122,10 @@ describe('JumpBackIn, desktop and tablet', () => {
     expect(screen.queryByText(/^Used /)).toBeNull();
   });
 
-  it("keeps two rows' height whatever lands in it", () => {
+  it("keeps four rows' height whatever lands in it", () => {
     renderIt(set(['m1'], []));
     expect(screen.getByRole('list', { name: 'Jump Back In' }).className).toContain(
-      'min-h-[13.25rem]',
+      'min-h-[27.25rem]',
     );
   });
 

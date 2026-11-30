@@ -73,7 +73,7 @@ describe('newComments', () => {
   });
 
   it('says which new comments reply to a thread and which start one', () => {
-    // docs/specs/013-workspace/explorer-home.md "What happened": replied, not commented.
+    // docs/specs/013-workspace/explorer-home.md "Recent activity": replied, not commented.
     const prev = [shape('a', { commentThread: { comments: [comment('c1', 'old')] } })];
     const next = [
       shape('a', { commentThread: { comments: [comment('c1', 'old'), comment('c2', 're')] } }),

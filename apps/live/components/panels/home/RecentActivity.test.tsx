@@ -3,14 +3,14 @@
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-// What Happened (docs/specs/013-workspace/explorer-home.md): one person's actions are links that
+// Recent Activity (docs/specs/013-workspace/explorer-home.md): one person's actions are links that
 // open the document; several people collapse into a summary that expands; See Timeline leads
 // to the feed; no filter controls.
 
 const { track } = vi.hoisted(() => ({ track: vi.fn() }));
 vi.mock('@/lib/telemetry', () => ({ track }));
 
-import { WhatHappened } from './WhatHappened';
+import { RecentActivity } from './RecentActivity';
 import { fixtureAction, fixtureGroup, fixturePerson } from './home-test-utils';
 
 // A fixed afternoon, so every action is earlier today and Today is that day.
@@ -45,7 +45,7 @@ const busy = fixtureGroup({
 
 function renderIt(groups = [busy, solo], onSeeTimeline = vi.fn(), lastSeenAt?: number) {
   render(
-    <WhatHappened
+    <RecentActivity
       groups={groups}
       lastSeenAt={lastSeenAt}
       loading={false}
@@ -63,7 +63,7 @@ beforeEach(() => {
 });
 afterEach(() => vi.useRealTimers());
 
-describe('WhatHappened', () => {
+describe('RecentActivity', () => {
   it('shows one person’s actions as links naming who, what, which document and where', () => {
     renderIt();
     const comment = screen.getByRole('link', { name: /Sam commented on Onboarding/ });
@@ -73,6 +73,43 @@ describe('WhatHappened', () => {
     expect(screen.getByRole('link', { name: /Sam edited Onboarding/ })).toBeTruthy();
     fireEvent.click(comment);
     expect(track).toHaveBeenCalledWith('Home', 'Selected', 'WhatHappened');
+  });
+
+  // explorer-home.md "Automation speaks for its person", "Unread".
+  it("shows an agent's action as its person with the Automation label, and the reader's own as You, never new", () => {
+    const mine = fixtureGroup({
+      id: 'd3:day',
+      day: todayKey(),
+      documentId: 'd3',
+      name: 'Roadmap',
+      people: [fixturePerson('me', 'Me', true)],
+      actions: [
+        fixtureAction('m2', 'edited', 'me', today(13), null, true),
+        fixtureAction('m1', 'edited', 'me', today(12)),
+      ],
+    });
+    renderIt([mine], vi.fn(), today(8));
+    const agent = screen.getByRole('link', { name: /You\s*Automation edited Roadmap/ });
+    expect(within(agent).getByText('Automation')).toBeTruthy();
+    const hand = screen.getByRole('link', { name: /^You edited Roadmap/ });
+    expect(hand.querySelector('[data-automation-label]')).toBeNull();
+    expect(screen.queryByText('New')).toBeNull();
+  });
+
+  it('labels an agent action in an expanded summary, by name', () => {
+    const group = fixtureGroup({
+      id: 'd4:day',
+      day: todayKey(),
+      people: [fixturePerson('priya', 'Priya'), fixturePerson('sam', 'Sam')],
+      actions: [
+        fixtureAction('x2', 'edited', 'priya', today(13), null, true),
+        fixtureAction('x1', 'edited', 'sam', today(12)),
+      ],
+    });
+    renderIt([group]);
+    fireEvent.click(screen.getByRole('button', { name: /Priya and Sam edited/ }));
+    expect(screen.getByRole('link', { name: /^Priya \(Automation\) edited/ })).toBeTruthy();
+    expect(screen.getByRole('link', { name: /^Sam edited/ })).toBeTruthy();
   });
 
   it('collapses several people into one summary that expands to every action', () => {
@@ -132,7 +169,7 @@ describe('WhatHappened', () => {
 
   it('leaves the section out when nothing happened', () => {
     const { container } = render(
-      <WhatHappened
+      <RecentActivity
         groups={[]}
         loading={false}
         lastSeenAt={undefined}
@@ -145,7 +182,7 @@ describe('WhatHappened', () => {
 
   it('holds its heading and skeleton while it loads, without the link', () => {
     render(
-      <WhatHappened
+      <RecentActivity
         groups={[]}
         loading
         lastSeenAt={undefined}
@@ -153,7 +190,7 @@ describe('WhatHappened', () => {
         onSeeTimeline={() => {}}
       />,
     );
-    expect(screen.getByRole('heading', { level: 2, name: 'What Happened' })).toBeTruthy();
+    expect(screen.getByRole('heading', { level: 2, name: 'Recent Activity' })).toBeTruthy();
     expect(screen.queryByRole('link', { name: 'See Timeline' })).toBeNull();
   });
 

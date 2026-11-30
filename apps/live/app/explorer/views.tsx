@@ -78,7 +78,7 @@ export function sharedToPaneDocument(s: SharedWithItem): PaneDocument {
 // with no folder row behind them; `folder` is a real owned folder and
 // `team` a team the signed-in user belongs to (docs/specs/013-workspace/teams.md).
 export type SelectedNode =
-  // The landing view (docs/specs/013-workspace/explorer-home.md): Jump Back In, What Happened and
+  // The landing view (docs/specs/013-workspace/explorer-home.md): Jump Back In, Recent Activity and
   // the person's own Timeline.
   | { kind: 'home' }
   // The Timeline (docs/specs/013-workspace/timeline.md): the day-grouped feed of everything that

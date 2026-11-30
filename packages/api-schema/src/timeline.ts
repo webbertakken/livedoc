@@ -193,3 +193,13 @@ export type DocumentConversion = 'offline' | 'sync';
 export function readDocumentConversion(value: string | null): DocumentConversion | null {
   return value === 'offline' || value === 'sync' ? value : null;
 }
+
+/** How an event's actor did it (docs/specs/013-workspace/timeline.md §1, `snapshot.via`): by their own hands, or through
+ *  an agent holding their API token. Decided at write time; an event without one predates it and is unlabelled. */
+export const TIMELINE_VIA = ['person', 'automation'] as const;
+export type TimelineVia = (typeof TIMELINE_VIA)[number];
+
+/** True when an event's snapshot says an agent took it: the Automation label's one source. */
+export function isAutomation(snapshot: Readonly<Record<string, unknown>>): boolean {
+  return snapshot.via === 'automation';
+}

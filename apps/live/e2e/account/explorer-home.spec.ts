@@ -90,7 +90,7 @@ test('a teammate’s work on a team document reaches Home, named and placed', as
       .getByRole('region', { name: 'Jump Back In' })
       .getByRole('link', { name: 'Payments architecture' }),
   ).toHaveAttribute('href', `/document/${doc}`);
-  const happened = page.getByRole('region', { name: 'What Happened' });
+  const happened = page.getByRole('region', { name: 'Recent Activity' });
 
   // One teammate: each action its own entry, naming who, what, which document and where.
   const comment = happened.getByRole('link', { name: /^Bob commented on Payments architecture/ });
@@ -120,5 +120,51 @@ test('a teammate’s work on a team document reaches Home, named and placed', as
 
   await comment.click();
   await expect(page).toHaveURL(new RegExp(`/document/${doc}`));
+  expectNoPageErrors(pageErrors);
+});
+
+// explorer-home.md "Recent Activity", "Automation speaks for its person": the person's own actions are on Home as You,
+// and what their agent did with their API token is theirs too, with the Automation label, never another actor.
+test('Recent Activity names the person You, and labels their agent’s action Automation', async ({
+  page,
+  baseURL,
+  pageErrors,
+}) => {
+  const ann = await signIn(page.context(), { baseURL: baseURL!, name: 'Ann Tester' });
+  const doc = crypto.randomUUID();
+  const tab = crypto.randomUUID();
+  const shape = { id: 'a', type: 'shape', shape: 'square', x: 40, y: 40, width: 200, height: 100 };
+  await api(ann, 'POST', '/documents', {
+    id: doc,
+    name: 'Payments architecture',
+    tabs: [{ id: tab, name: 'Tab 1', elements: [{ ...shape, label: 'Ledger' }] }],
+  });
+  // By hand: a save with the session.
+  await api(ann, 'PUT', `/documents/${doc}/tabs/${tab}`, {
+    id: tab,
+    name: 'Tab 1',
+    elements: [{ ...shape, label: 'Ledger service' }],
+  });
+  // Through an agent: a comment with the person's API token.
+  const minted = await api(ann, 'POST', '/tokens', { name: 'agent' });
+  const { token } = (await minted.json()) as { token: string };
+  const res = await ann.request.post(`/api/documents/${doc}/tabs/${tab}/comments`, {
+    headers: { Authorization: `Bearer ${token}`, 'X-Livedoc-Client': 'cli' },
+    data: { elementId: 'a', text: 'Split the ledger out' },
+  });
+  expect(res.ok(), `agent comment failed: ${res.status()}`).toBe(true);
+
+  await page.goto('/explorer/home');
+  const activity = page.getByRole('region', { name: 'Recent Activity' });
+  const agent = activity.getByRole('link', { name: /^You\s*Automation commented on Payments/ });
+  await expect(agent).toContainText('“Split the ledger out”');
+  await expect(agent.getByText('Automation', { exact: true })).toBeVisible();
+  const hand = activity.getByRole('link', { name: /^You edited Payments architecture/ });
+  await expect(hand).toBeVisible();
+  await expect(hand.locator('[data-automation-label]')).toHaveCount(0);
+  // Never new to the person: their own actions.
+  await expect(activity.getByText('New', { exact: true })).toHaveCount(0);
+  await activity.screenshot({ path: test.info().outputPath('recent-activity.png') });
+  await page.screenshot({ path: test.info().outputPath('home.png'), fullPage: true });
   expectNoPageErrors(pageErrors);
 });

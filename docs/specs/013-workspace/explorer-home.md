@@ -67,7 +67,7 @@ them. It follows the share-role rule trivially: it is the person's own Home, wit
 
 Jump Back In is a **[Within reach](../004-interface-design/within-reach.md)** set of the person's documents:
 the **8 most used** and the **8 most recent**, no document twice (Webber, 2026-11-29: four rows on a desktop).
-A phone shows the first 4 of each.
+A phone shows the set of 4: its 4 most used and 4 most recent, which the set of 8 always holds.
 
 - **Most Used**: the documents the person used on the most days in the **last 90 days**. A **use day** is a UTC
   day on which they opened the document ([Opens](#opens)), edited it (an edit needs an open, so the days before
@@ -119,14 +119,14 @@ A phone shows the first 4 of each.
 
 ### Desktop and tablet
 
-- A **4 by 4 grid** of thumbnail tiles that never scrolls sideways: the top two rows hold the most used, the bottom
-  two rows the recent, each most used or newest first, from the left and then down. Each thumbnail is the column's width and 80 px high, on
+- A **4 by 4 grid** of thumbnail tiles that never scrolls sideways: the most used fill it from the top left, up to
+  two rows, and the recent start a row of their own under them, up to two rows, each most used or newest first. Each thumbnail is the column's width and 80 px high, on
   a hairline-bordered white ground, its edge darkening on hover, so the grid's height never depends on the width.
 
 ### Phone
 
-- One **sideways-scrolling strip** of at most **8** thumbnails, the first 4 of each group: most used, recent, most
-  used, recent, and so on;
+- One **sideways-scrolling strip** of at most **8** thumbnails, the set of 4: most used, recent, most used, recent,
+  and so on;
   when one group runs out, the rest of the other follows. Each tile is its thumbnail and name, as in the grid.
 - The strip ends in a **See More** tile, the same size as a thumbnail, that opens the Recent page.
 - The strip scrolls sideways (touch, trackpad, Shift+wheel, and keyboard focus moving through it). Its trailing
@@ -134,7 +134,7 @@ A phone shows the first 4 of each.
 
 ### Fewer documents than places
 
-- Only the documents that exist are drawn: no empty boxes. A short group leaves the rest of its two rows blank; with
+- Only the documents that exist are drawn: no empty boxes. A short group leaves the rest of its last row blank; with
   no most used document at all, the recent ones take the top rows.
 - The grid keeps its four rows' height whatever lands in it, so nothing below moves when Home loads.
 - With **no document at all** it looks as if it held one: a single slot the height of one tile, two columns wide

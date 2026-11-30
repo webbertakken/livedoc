@@ -420,7 +420,7 @@ function FolderChip({ x, y, label }: { x: number; y: number; label: string }) {
 
 // --- Scenes ------------------------------------------------------------------
 
-/** Home: Jump Back In (most used on top, last used below) and What Happened, with a summary entry. */
+/** Home: Jump Back In (most used on top, last used below) and Recent Activity, with a summary entry. */
 export function HomeOverview() {
   const tiles = [
     ['Roadmap', 'Payments', 'Onboarding', 'Data model'],
@@ -440,7 +440,7 @@ export function HomeOverview() {
           </g>
         )),
       )}
-      <SectionHeading y={168} title="What Happened" link="See Timeline" />
+      <SectionHeading y={168} title="Recent Activity" link="See Timeline" />
       <Label x={32} y={192} size={10} weight={700} tone="muted">
         Today
       </Label>

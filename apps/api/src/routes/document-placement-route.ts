@@ -24,6 +24,7 @@ import {
   requireOwner,
   type DocumentRouteContext,
   readBody,
+  viaOf,
 } from './context';
 
 // Returns null when the request isn't the placement route.
@@ -151,7 +152,9 @@ export async function handleDocumentPlacement(ctx: DocumentRouteContext): Promis
         if (teamId !== null && teamId !== existing.teamId) {
           const destination = await getTeam(env, teamId);
           if (destination) {
-            ctx.waitUntil?.(recordTeamDocumentAdded(env, moved, destination.name, owner));
+            ctx.waitUntil?.(
+              recordTeamDocumentAdded(env, moved, destination.name, owner, viaOf(ctx)),
+            );
           }
         } else if (movingOutToPersonal && leavingAudience) {
           // Leaving a team is its own event. It used to fall through to the

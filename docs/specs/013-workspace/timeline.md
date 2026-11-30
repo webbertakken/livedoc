@@ -1319,7 +1319,7 @@ card's comments are recorded only by the comment routes.
 
 A `comment_added` snapshot carries `reply: true` when the comment is not the first of its thread, and an
 `action_assigned` snapshot carries the assignee's owner id as `assigneeId` (null for an invited member with no
-account yet). Both are what [Explorer Home](explorer-home.md)'s What Happened needs to say "replied" and "assigned
+account yet). Both are what [Explorer Home](explorer-home.md)'s Recent Activity needs to say "replied" and "assigned
 you an action"; rows written before them read as "commented" and "assigned an action".
 
 Assigned actions ([Assigned actions](../012-collaboration/assigned-actions.md)) are likewise element-JSON, diffed on save
@@ -1679,7 +1679,7 @@ touch last"). It has no sidebar row.
 ### 8.2 Sidebar
 
 The feed has a **Timeline** row in the sidebar's Overview group ([Explorer structure](explorer-structure.md)), under
-the Inbox, and Home's What Happened reaches it too, through its quiet **See Timeline** link. The row carries no badge:
+the Inbox, and Home's Recent Activity reaches it too, through its quiet **See Timeline** link. The row carries no badge:
 the feed's unread badge sits on the **Home** row, which opens Home:
 
 ```text

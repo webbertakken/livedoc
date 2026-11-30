@@ -6,7 +6,7 @@
 export const SECTION_HEADER =
   'flex items-baseline justify-between gap-4 border-b border-slate-200 pb-2 dark:border-slate-700';
 
-/** A section's title: Jump Back In, What Happened. */
+/** A section's title: Jump Back In, Recent Activity. */
 export const SECTION_HEADING = 'text-panel-title text-slate-900 dark:text-slate-100';
 
 /** The quiet link at the end of a heading row: See More, See Timeline. Its line box is padded
@@ -21,7 +21,7 @@ export const MUTED = 'text-slate-500 dark:text-slate-400';
 export const FOCUS_RING =
   'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500';
 
-/** A row that opens something: a What Happened entry. */
+/** A row that opens something: a Recent Activity entry. */
 export const ROW =
   'rounded-control px-2 py-2 transition hover:bg-slate-100 dark:hover:bg-slate-800/70';
 
@@ -40,9 +40,9 @@ export const GRID_THUMB = 'h-20 w-full';
 /** The grid: four across, filled from the top left. */
 export const GRID = 'grid grid-cols-4 content-start gap-3';
 
-/** Two tile rows whatever lands in them (D131): 2 × 100 px and the 12 px gap. The grid and its skeleton
+/** Four tile rows whatever lands in them (D131): 4 × 100 px and three 12 px gaps. The grid and its skeleton
  *  both hold it, so fewer documents never shift what follows. */
-export const GRID_MIN_HEIGHT = 'min-h-[13.25rem]';
+export const GRID_MIN_HEIGHT = 'min-h-[27.25rem]';
 
 /** An empty list's one slot, the size of the tile it stands in for: a dashed edge. */
 export const EMPTY_SLOT =

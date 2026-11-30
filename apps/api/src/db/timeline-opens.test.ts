@@ -26,7 +26,7 @@ afterEach(() => {
 describe('opens and the Timeline feed', () => {
   it('leaves an open out of the feed but keeps the edit beside it', async () => {
     await recordDocumentOpen(db.env, DOC, 'owner', NOW);
-    await recordDocumentEdited(db.env, DOC, 'owner');
+    await recordDocumentEdited(db.env, DOC, 'owner', 'person');
     const page = await readTimeline(db.env, { scope, limit: 50 });
     expect(page.items.map((e) => e.eventType)).toEqual(['document_edited']);
   });

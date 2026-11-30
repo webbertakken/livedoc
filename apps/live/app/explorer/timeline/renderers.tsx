@@ -24,6 +24,7 @@ import type {
   TimelineRendererRegistry,
 } from '@livedoc/ui';
 import { SourceTypeIcon } from '@livedoc/ui';
+import { isAutomation } from '@livedoc/api-schema';
 import { DocumentThumbnail } from '@/components/panels/DocumentThumbnail';
 import { EVENT_ICONS } from './icons';
 import { requestOpenSettings } from '@/lib/open-settings';
@@ -35,8 +36,13 @@ function icon(event: TimelineEvent) {
   return EVENT_ICONS[event.eventType] ?? <SourceTypeIcon sourceType={event.sourceType} />;
 }
 
+// An agent's action names its person, then the Automation label (docs/specs/013-workspace/timeline.md §1 `via`).
+function withAutomation(meta: string, event: TimelineEvent): string {
+  return isAutomation(event.snapshot) ? `${meta} · Automation` : meta;
+}
+
 function byActor(event: TimelineEvent, ctx: TimelineRendererContext): string {
-  return isMine(event, ctx) ? 'by you' : `by ${actorName(event, ctx)}`;
+  return withAutomation(isMine(event, ctx) ? 'by you' : `by ${actorName(event, ctx)}`, event);
 }
 
 // The document's snapshot, filling the card's preview box. Reuses the
@@ -109,7 +115,11 @@ const documentRenderer: TimelineRenderer = (event, ctx) => {
       // reason to look, so it stays. The person goes in the meta,
       // because on a shared document "who" is the next thing worth
       // knowing.
-      return { ...base, meta: actorName(event, ctx), description: undefined };
+      return {
+        ...base,
+        meta: withAutomation(actorName(event, ctx), event),
+        description: undefined,
+      };
     case 'action_assigned': {
       // The action's name is what the card is really about, so it gets
       // the description line rather than the quiet meta; who it went to

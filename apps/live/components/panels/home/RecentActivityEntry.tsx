@@ -1,7 +1,7 @@
 'use client';
 
-// One What Happened entry (docs/specs/013-workspace/explorer-home.md "What Happened"). A group
-// with one person shows that person's actions, each a link that opens the document. A group with
+// One Recent Activity entry (docs/specs/013-workspace/explorer-home.md "Recent Activity"). A group
+// with one person shows that person's actions (the reader's as You, an agent's with the Automation label), each a link that opens the document. A group with
 // several people collapses into one summary: a disclosure button whose sentence names everyone
 // and everything, expanding (collapsed by default, never remembered) to every action, newest first.
 
@@ -12,6 +12,7 @@ import {
   actionDetail,
   actionPhrase,
   clockTime,
+  HOME_COPY,
   locationLabel,
   personName,
   summarySentence,
@@ -31,6 +32,19 @@ function NewPill() {
       className={`mr-1 inline-flex items-center rounded-full bg-brand-700 px-2 align-[1px] text-supporting text-white ${SOLID_BRAND_DARK}`}
     >
       <span className="text-optical-line">New</span>
+    </span>
+  );
+}
+
+/** An agent's action, after its person's name: the word, never colour alone (explorer-home.md "Automation speaks for
+ *  its person"). */
+export function AutomationLabel() {
+  return (
+    <span
+      data-automation-label=""
+      className="ml-1.5 inline-flex items-center rounded-full border border-slate-300 px-2 align-[1px] text-supporting text-slate-600 dark:border-slate-600 dark:text-slate-300"
+    >
+      <span className="text-optical-line">{HOME_COPY.automation}</span>
     </span>
   );
 }
@@ -61,8 +75,8 @@ export function ActionEntry({
           <span className="block text-body text-slate-700 dark:text-slate-300">
             <strong className="font-normal text-slate-900 dark:text-slate-100">
               {personName(person)}
-            </strong>{' '}
-            {actionPhrase(action.verb)}{' '}
+            </strong>
+            {action.automation ? <AutomationLabel /> : null} {actionPhrase(action.verb)}{' '}
             <strong className="font-normal text-slate-900 dark:text-slate-100">{group.name}</strong>
           </span>
           {detail ? (
@@ -134,15 +148,15 @@ export function SummaryEntry({ group, isNew }: { group: HomeGroup; isNew: boolea
                   <a
                     href={homeDocumentHref(group)}
                     onClick={openFromFeed}
-                    aria-label={`${personName(person)} ${VERB_PHRASES[action.verb]}, ${group.name}, ${clockTime(action.occurredAt)}`}
+                    aria-label={`${personName(person)}${action.automation ? ` (${HOME_COPY.automation})` : ''} ${VERB_PHRASES[action.verb]}, ${group.name}, ${clockTime(action.occurredAt)}`}
                     className={`flex min-h-row items-center gap-2 rounded-control px-2 py-1 text-body transition hover:bg-slate-100 dark:hover:bg-slate-800/70 ${FOCUS_RING}`}
                   >
                     <HomeAvatar person={person} size={20} />
                     <span className="min-w-0 flex-1 truncate text-slate-700 dark:text-slate-300">
                       <strong className="font-normal text-slate-900 dark:text-slate-100">
                         {personName(person)}
-                      </strong>{' '}
-                      {VERB_PHRASES[action.verb]}
+                      </strong>
+                      {action.automation ? <AutomationLabel /> : null} {VERB_PHRASES[action.verb]}
                     </span>
                     <span aria-hidden className={MUTED}>
                       <VerbGlyph verb={action.verb} />

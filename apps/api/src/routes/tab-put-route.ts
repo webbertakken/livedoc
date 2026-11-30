@@ -31,7 +31,7 @@ import { recordTabSave } from '../timeline';
 import type { TabSaveDocument } from '../db/tab-save-document';
 import { keepStoredStructure } from '../tab-structure';
 import { keepStoredFile, TAB_BLOB_STATUS, tabBlobRefusal } from '../blob-store/tab-blobs';
-import { readBody, type DocumentRouteContext } from './context';
+import { readBody, viaOf, type DocumentRouteContext } from './context';
 
 // Fields of the stored record, not of the tab body; a client echoing them back never stores them
 // (CS32).
@@ -188,7 +188,14 @@ export async function handleTabPut(
     // docs/specs/013-workspace/timeline.md: the coalesced "worked on" event plus anything the save
     // added that the feed cares about. Off the response path: this fires on every autosave.
     ctx.waitUntil?.(
-      recordTabSave(env, existing, owner, sanitised.elements, existingTab?.elements ?? []),
+      recordTabSave(
+        env,
+        existing,
+        owner,
+        sanitised.elements,
+        existingTab?.elements ?? [],
+        viaOf(ctx),
+      ),
     );
     // docs/specs/014-identity/transactional-email.md (#1): an edit-role visitor adding a comment
     // notifies the owner. Their own comment only, read from the authors the server just set.

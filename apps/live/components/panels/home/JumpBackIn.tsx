@@ -1,7 +1,7 @@
 'use client';
 
 // Jump Back In (docs/specs/013-workspace/explorer-home.md "Jump Back In"): the person's Within reach
-// set of documents. On a desktop or tablet a 4 by 2 grid of thumbnails, most used on top and recent below, each tile
+// set of documents. On a desktop or tablet a 4 by 4 grid of thumbnails, most used on top and recent below, each tile
 // its thumbnail and name, with See More in the heading row; on a phone the alternating strip that ends in its See More
 // tile. The two halves carry no titles: the documents are one list named Jump Back In (Calm by default). Each document carries its Explorer ⋯ menu when the Explorer has it,
 // and a document that leaves the Explorer's lists (moved to the Trash, taken off Shared With Me) leaves at once.
@@ -119,7 +119,7 @@ export function JumpBackIn({
               item={item}
               group="recent"
               menuFor={menuFor}
-              // The recent open the second row, whatever the length of the first.
+              // The recent open a row of their own under the most used, whatever their length.
               startsRow={i === 0 && set.mostUsed.length > 0}
             />
           ))}

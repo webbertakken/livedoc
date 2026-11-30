@@ -46,7 +46,7 @@ function actionsOf(el: Element): ElementAction[] {
 // Comments present in `next` whose id isn't in `prev`. Ordered as the
 // elements are, which for a single save is the order they were written.
 // `reply` says the comment is not the first of its thread, which is what
-// Explorer Home's What happened calls "replied" (docs/specs/013-workspace/explorer-home.md).
+// Explorer Home's Recent activity calls "replied" (docs/specs/013-workspace/explorer-home.md).
 export function newComments(next: Element[], prev: Element[]): (Comment & { reply: boolean })[] {
   const seen = new Set<string>();
   for (const { thread } of threadsOf(prev)) {

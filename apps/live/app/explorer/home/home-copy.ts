@@ -1,4 +1,4 @@
-// Every word Home says (docs/specs/013-workspace/explorer-home.md "Jump Back In", "What Happened",
+// Every word Home says (docs/specs/013-workspace/explorer-home.md "Jump Back In", "Recent Activity",
 // "States"; docs/specs/013-workspace/explorer-home.md). Pure, so the
 // sentences are tested once and every part of Home reads alike.
 
@@ -14,7 +14,11 @@ import { timeLabel } from '@livedoc/ui';
 
 export const HOME_COPY = {
   jumpBackIn: 'Jump Back In',
-  whatHappened: 'What Happened',
+  recentActivity: 'Recent Activity',
+  // The reader, in Recent Activity and its summaries.
+  you: 'You',
+  // An agent's action, after its person's name (explorer-home.md "Automation speaks for its person").
+  automation: 'Automation',
   seeMore: 'See More',
   seeTimeline: 'See Timeline',
   jumpBackInEmptyTitle: 'No documents yet',
@@ -67,6 +71,7 @@ const QUOTED: ReadonlySet<HomeVerb> = new Set([
 const SUMMARY_NAMES_MAX = 3;
 
 export function personName(person: HomePerson | undefined): string {
+  if (person?.you) return HOME_COPY.you;
   return person?.name?.trim() || 'Someone';
 }
 
@@ -75,9 +80,9 @@ function joinAnd(parts: readonly string[]): string {
   return `${parts.slice(0, -1).join(', ')} and ${parts[parts.length - 1]}`;
 }
 
-/** "Priya", "Priya and Sam", "Priya, Sam and Lee", "Priya, Sam, Lee and 2 others". */
+/** "Priya", "Priya and Sam", "Priya, Sam and Lee", "Priya, Sam, Lee and 2 others"; You lead when the reader acted. */
 export function peopleList(people: readonly HomePerson[]): string {
-  const names = people.map(personName);
+  const names = [...people.filter((p) => p.you), ...people.filter((p) => !p.you)].map(personName);
   if (names.length <= SUMMARY_NAMES_MAX) return joinAnd(names);
   const rest = names.length - SUMMARY_NAMES_MAX;
   return `${names.slice(0, SUMMARY_NAMES_MAX).join(', ')} and ${rest} ${rest === 1 ? 'other' : 'others'}`;

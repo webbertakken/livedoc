@@ -12,7 +12,8 @@ import {
   STRIP_TILE,
 } from './home-styles';
 
-const GRID_ITEMS = 8;
+// The grid's four rows of four (explorer-home.md "Desktop and tablet").
+const GRID_ITEMS = 16;
 const STRIP_ITEMS = 4;
 const ENTRY_ROWS = 3;
 
@@ -28,7 +29,7 @@ function TileSkeleton({ thumb }: { thumb: string }) {
   );
 }
 
-/** Jump Back In on a wide screen: the grid's two rows of tiles, in its reserved height. */
+/** Jump Back In on a wide screen: the grid's four rows of tiles, in its reserved height. */
 export function GridSkeleton() {
   return (
     <div aria-hidden className={`${GRID} ${GRID_MIN_HEIGHT}`}>
@@ -54,7 +55,7 @@ export function StripSkeleton() {
   );
 }
 
-export function WhatHappenedSkeleton() {
+export function RecentActivitySkeleton() {
   return (
     <div aria-hidden className="flex flex-col gap-1">
       <div className={`mt-px mb-[5px] h-2.5 w-16 ${SKELETON}`} />

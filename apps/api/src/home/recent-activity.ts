@@ -1,9 +1,11 @@
-// What happened (docs/specs/013-workspace/explorer-home.md):
-// other people's actions on documents the reader can open, one group per document per local day.
-// Pure: the read hands in rows newest first, already scoped and filtered to other people.
+// Recent activity (docs/specs/013-workspace/explorer-home.md):
+// everyone's actions on documents the reader can open, the reader's own included, one group per document per local
+// day. An agent's action is its person's, marked `automation` from the event's `via`.
+// Pure: the read hands in rows newest first, already scoped.
 
 import {
   HOME_VERBS,
+  isAutomation,
   type HomeAction,
   type HomeDocument,
   type HomeGroup,
@@ -12,8 +14,11 @@ import {
 } from '@livedoc/api-schema';
 import { localDay } from './local-day';
 
-/** One event of another person, as the read returns it. */
-export type WhatHappenedRow = {
+/** The reader: their id, and every id they have had (their aliases), so their guest-era actions are theirs too. */
+export type Reader = { id: string; ids: ReadonlySet<string> };
+
+/** One event, as the read returns it. */
+export type RecentActivityRow = {
   eventId: string;
   eventType: string;
   actorId: string;
@@ -21,11 +26,11 @@ export type WhatHappenedRow = {
   description: string | null;
   snapshot: Record<string, unknown>;
   document: HomeDocument;
-  actor: Omit<HomePerson, 'id'>;
+  actor: Omit<HomePerson, 'id' | 'you'>;
 };
 
-/** The event types What happened reads, the closed set the spec lists. */
-export const WHAT_HAPPENED_EVENT_TYPES = [
+/** The event types Recent activity reads, the closed set the spec lists. */
+export const RECENT_ACTIVITY_EVENT_TYPES = [
   'comment_added',
   'comment_resolved',
   'document_edited',
@@ -71,14 +76,14 @@ export function verbOf(
 const VERB_ORDER = new Map<HomeVerb, number>(HOME_VERBS.map((verb, i) => [verb, i]));
 
 /** Group rows (newest first) per document per day in `timeZone`; groups newest first. */
-export function groupWhatHappened(
-  rows: readonly WhatHappenedRow[],
+export function groupRecentActivity(
+  rows: readonly RecentActivityRow[],
   timeZone: string,
-  me: ReadonlySet<string>,
+  reader: Reader,
 ): HomeGroup[] {
   const groups = new Map<string, { group: HomeGroup; people: Map<string, HomePerson> }>();
   for (const row of rows) {
-    const mapped = verbOf(row.eventType, row.snapshot, row.description, me);
+    const mapped = verbOf(row.eventType, row.snapshot, row.description, reader.ids);
     if (!mapped) continue;
     const day = localDay(row.occurredAt, timeZone);
     const id = `${row.document.documentId}:${day}`;
@@ -100,16 +105,21 @@ export function groupWhatHappened(
       };
       groups.set(id, entry);
     }
+    // The reader is one person under every id they have had.
+    const you = reader.ids.has(row.actorId);
+    const personId = you ? reader.id : row.actorId;
     const action: HomeAction = {
       id: row.eventId,
-      verb: mapped.verb,
-      personId: row.actorId,
+      // The reader assigning themself reads "You assigned an action", never "You assigned you".
+      verb: you && mapped.verb === 'assigned_you' ? 'assigned' : mapped.verb,
+      personId,
       occurredAt: row.occurredAt,
       detail: mapped.detail,
+      automation: isAutomation(row.snapshot),
     };
     entry.group.actions.push(action);
-    if (!entry.people.has(row.actorId))
-      entry.people.set(row.actorId, { id: row.actorId, ...row.actor });
+    if (!entry.people.has(personId))
+      entry.people.set(personId, { id: personId, you, ...row.actor });
   }
   return [...groups.values()]
     .map(({ group, people }) => finish(group, [...people.values()]))

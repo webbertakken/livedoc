@@ -45,7 +45,7 @@ export function HomeSection({
   busy,
   children,
 }: {
-  /** `jump-back-in`, `what-happened`: the heading's id and the wrapper's data attribute. */
+  /** `jump-back-in`, `recent-activity`: the heading's id and the wrapper's data attribute. */
   id: string;
   title: string;
   link?: { href: string; label: string; onNavigate: () => void; onActivate?: () => void };

@@ -123,7 +123,7 @@ export async function asGuest(page: Page, owner: string): Promise<void> {
 
 /**
  * An owner whose Home has everything: three drawn documents opened today, and on the first one
- * two other people at work (Priya comments, Sam edits), so What Happened holds a summary.
+ * two other people at work (Priya comments, Sam edits), so Recent Activity holds a summary.
  */
 export async function seedBusyHome(
   request: APIRequestContext,
@@ -201,6 +201,12 @@ export async function seedWithinReach(page: Page, origin: string, owner: string)
     { name: 'Foxtrot', daysAgo: [5], lastOpenedIn: -5 * DAY_MS },
     { name: 'Golf', daysAgo: [6], lastOpenedIn: -6 * DAY_MS },
     { name: 'Hotel', daysAgo: [7], lastOpenedIn: -7 * DAY_MS },
+    { name: 'India', daysAgo: [8], lastOpenedIn: -8 * DAY_MS },
+    { name: 'Juliet', daysAgo: [9], lastOpenedIn: -9 * DAY_MS },
+    { name: 'Kilo', daysAgo: [10], lastOpenedIn: -10 * DAY_MS },
+    { name: 'Lima', daysAgo: [11], lastOpenedIn: -11 * DAY_MS },
+    { name: 'Mike', daysAgo: [12], lastOpenedIn: -12 * DAY_MS },
+    { name: 'November', daysAgo: [13], lastOpenedIn: -13 * DAY_MS },
   ]);
   await page.reload();
 }

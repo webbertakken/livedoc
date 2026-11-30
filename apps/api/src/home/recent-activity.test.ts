@@ -1,10 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import type { HomeDocument } from '@livedoc/api-schema';
-import { groupWhatHappened, verbOf, type WhatHappenedRow } from './what-happened';
+import { groupRecentActivity, verbOf, type RecentActivityRow } from './recent-activity';
 
-// What happened (docs/specs/013-workspace/explorer-home.md).
+// Recent activity (docs/specs/013-workspace/explorer-home.md).
 
 const ME = new Set(['me', 'guest-me']);
+const READER = { id: 'me', ids: ME };
 const HOUR = 60 * 60 * 1000;
 // 2023-11-14 22:13:20 UTC: 23:13 in Amsterdam, already the 15th in Auckland.
 const AT = 1_700_000_000_000;
@@ -26,7 +27,9 @@ function doc(id: string): HomeDocument {
   };
 }
 
-function row(over: Partial<WhatHappenedRow> & Pick<WhatHappenedRow, 'eventId'>): WhatHappenedRow {
+function row(
+  over: Partial<RecentActivityRow> & Pick<RecentActivityRow, 'eventId'>,
+): RecentActivityRow {
   return {
     eventType: 'document_edited',
     actorId: 'priya',
@@ -82,16 +85,16 @@ describe('verbOf', () => {
   });
 });
 
-describe('groupWhatHappened', () => {
+describe('groupRecentActivity', () => {
   it('groups one document per local day, newest group first', () => {
-    const groups = groupWhatHappened(
+    const groups = groupRecentActivity(
       [
         row({ eventId: 'e3', occurredAt: AT, document: doc('d2') }),
         row({ eventId: 'e2', occurredAt: AT - HOUR }),
         row({ eventId: 'e1', occurredAt: AT - 30 * HOUR }),
       ],
       'UTC',
-      ME,
+      READER,
     );
     expect(groups.map((g) => g.id)).toEqual(['d2:2023-11-14', 'd1:2023-11-14', 'd1:2023-11-13']);
     expect(groups[0]!.documentId).toBe('d2');
@@ -103,24 +106,24 @@ describe('groupWhatHappened', () => {
       row({ eventId: 'late', occurredAt: AT }),
       row({ eventId: 'early', occurredAt: AT - 12 * HOUR }),
     ];
-    expect(groupWhatHappened(rows, 'UTC', ME)).toHaveLength(1);
-    const auckland = groupWhatHappened(rows, 'Pacific/Auckland', ME);
+    expect(groupRecentActivity(rows, 'UTC', READER)).toHaveLength(1);
+    const auckland = groupRecentActivity(rows, 'Pacific/Auckland', READER);
     expect(auckland.map((g) => g.day)).toEqual(['2023-11-15', '2023-11-14']);
   });
 
   it('summarises only when more than one person acted', () => {
-    const one = groupWhatHappened(
+    const one = groupRecentActivity(
       [
         row({ eventId: 'a', eventType: 'comment_added', description: 'Hi' }),
         row({ eventId: 'b', occurredAt: AT - HOUR }),
       ],
       'UTC',
-      ME,
+      READER,
     );
     expect(one[0]!.summary).toBe(false);
     expect(one[0]!.people.map((p) => p.id)).toEqual(['priya']);
 
-    const many = groupWhatHappened(
+    const many = groupRecentActivity(
       [
         row({
           eventId: 'a',
@@ -130,17 +133,17 @@ describe('groupWhatHappened', () => {
         row({ eventId: 'b', occurredAt: AT - HOUR }),
       ],
       'UTC',
-      ME,
+      READER,
     );
     expect(many[0]!.summary).toBe(true);
     expect(many[0]!.people).toEqual([
-      { id: 'sam', name: 'Sam', color: null, pictureUrl: null },
-      { id: 'priya', name: 'Priya', color: '#f00', pictureUrl: null },
+      { id: 'sam', you: false, name: 'Sam', color: null, pictureUrl: null },
+      { id: 'priya', you: false, name: 'Priya', color: '#f00', pictureUrl: null },
     ]);
   });
 
   it('counts verbs in sentence order and keeps every action newest first', () => {
-    const [group] = groupWhatHappened(
+    const [group] = groupRecentActivity(
       [
         row({
           eventId: 'e4',
@@ -153,7 +156,7 @@ describe('groupWhatHappened', () => {
         row({ eventId: 'e1', occurredAt: AT - 3, eventType: 'comment_added', description: 'a' }),
       ],
       'UTC',
-      ME,
+      READER,
     );
     expect(group!.verbs).toEqual([
       { verb: 'commented', count: 2 },
@@ -169,12 +172,71 @@ describe('groupWhatHappened', () => {
       personId: 'priya',
       occurredAt: AT,
       detail: 'Fix',
+      automation: false,
     });
+  });
+
+  // explorer-home.md "Recent Activity": the reader's own actions are in it, as one person under every id they have had.
+  it('includes the reader as You, one person under their account and guest ids', () => {
+    const [group] = groupRecentActivity(
+      [
+        row({ eventId: 'a', actorId: 'me', actor: { name: 'Me', color: null, pictureUrl: null } }),
+        row({
+          eventId: 'b',
+          actorId: 'guest-me',
+          occurredAt: AT - HOUR,
+          eventType: 'comment_added',
+        }),
+      ],
+      'UTC',
+      READER,
+    );
+    expect(group!.summary).toBe(false);
+    expect(group!.people).toEqual([
+      { id: 'me', you: true, name: 'Me', color: null, pictureUrl: null },
+    ]);
+    expect(group!.actions.map((a) => a.personId)).toEqual(['me', 'me']);
+  });
+
+  it('says the reader assigned an action, never that they assigned themselves one as "you"', () => {
+    const [group] = groupRecentActivity(
+      [
+        row({
+          eventId: 'a',
+          actorId: 'me',
+          eventType: 'action_assigned',
+          snapshot: { assigneeId: 'me' },
+        }),
+      ],
+      'UTC',
+      READER,
+    );
+    expect(group!.actions[0]!.verb).toBe('assigned');
+  });
+
+  // explorer-home.md "Automation speaks for its person": the label is the event's own via, never a separate actor.
+  it("marks an agent's action as automation, by the person, and leaves a hand action and an unmarked one unlabelled", () => {
+    const [group] = groupRecentActivity(
+      [
+        row({ eventId: 'agent', snapshot: { via: 'automation' } }),
+        row({ eventId: 'hand', occurredAt: AT - 1, snapshot: { via: 'person' } }),
+        row({ eventId: 'old', occurredAt: AT - 2, eventType: 'comment_added' }),
+      ],
+      'UTC',
+      READER,
+    );
+    expect(group!.actions.map((a) => [a.id, a.personId, a.automation])).toEqual([
+      ['agent', 'priya', true],
+      ['hand', 'priya', false],
+      ['old', 'priya', false],
+    ]);
+    expect(group!.people.map((p) => p.id)).toEqual(['priya']);
+    expect(group!.summary).toBe(false);
   });
 
   it('drops a row it has no verb for rather than guessing', () => {
     expect(
-      groupWhatHappened([row({ eventId: 'x', eventType: 'document_opened' })], 'UTC', ME),
+      groupRecentActivity([row({ eventId: 'x', eventType: 'document_opened' })], 'UTC', READER),
     ).toEqual([]);
   });
 });

@@ -102,7 +102,7 @@ export const TELEMETRY_CATEGORIES = [
   'Timeline',
   // Explorer Home (docs/specs/013-workspace/explorer-home.md): the landing view. 'Opened' with
   // `type` 'Landing' | 'Nav' (the page the Explorer opened on, or a later visit) and 'Group' (a
-  // What happened summary expanded); 'Selected' with 'JumpBackIn.MostUsed' | 'JumpBackIn.Recent'
+  // Recent Activity summary expanded); 'Selected' with 'JumpBackIn.MostUsed' | 'JumpBackIn.Recent'
   // (a document opened from Jump back in, by the half it belongs to), 'JumpBackIn.SeeMore' (See
   // more followed to the Recent page) | 'WhatHappened' | 'Welcome.Blank' | 'Welcome.Template' |
   // 'Welcome.AllTemplates' | 'Welcome.SignIn' (a start taken from the first-run Home); 'Opened' with 'Welcome' (the

@@ -1,5 +1,5 @@
 // Home's marks (docs/specs/013-workspace/explorer-home.md): what kind of action an
-// expanded What Happened row is. Drawn from the Timeline's own glyphs, so a comment, an edit or a
+// expanded Recent Activity row is. Drawn from the Timeline's own glyphs, so a comment, an edit or a
 // share looks the same in Home and in the Timeline.
 
 import type { HomeVerb, KnownTimelineEventType } from '@livedoc/api-schema';

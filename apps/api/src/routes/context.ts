@@ -1,4 +1,4 @@
-import { objectOrEmpty, type WorkbenchRole } from '@livedoc/api-schema';
+import { objectOrEmpty, type TimelineVia, type WorkbenchRole } from '@livedoc/api-schema';
 // Shared per-request context for the route handlers. The worker's
 // `fetch` entry (src/index.ts) builds one of these after resolving the
 // caller's identity + running the cross-cutting gates (CORS, write
@@ -86,6 +86,13 @@ export type RouteContext = {
 // A RouteContext inside a document's room (docs/specs/006-document/document-storage.md): its env
 // carries the room's own SQLite as `DOCUMENT_DB`, so the handlers under /api/documents/:id/ reach the content.
 export type DocumentRouteContext = RouteContext & { env: DocumentEnv };
+
+// How the caller writes, for the Timeline's `via` (docs/specs/013-workspace/timeline.md §1): an API token is an agent
+// acting for its owner (the MCP server, the CLI, a script), so its writes are labelled Automation; a session, a guest
+// and a workbench session are the person's own hands.
+export function viaOf(ctx: Pick<RouteContext, 'token'>): TimelineVia {
+  return ctx.token ? 'automation' : 'person';
+}
 
 // Visitor share code carried on edit/view-link requests so a non-owner
 // can authorise against a document they don't own.

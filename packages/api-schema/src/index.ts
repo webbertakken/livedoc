@@ -723,7 +723,7 @@ export {
 // Default folders: the keys in force and the creation intent a create carries
 // (docs/specs/013-workspace/default-folders.md).
 export * from './placement-defaults';
-// Explorer Home: opens, Jump back in and What happened (docs/specs/013-workspace/explorer-home.md).
+// Explorer Home: opens, Jump back in and Recent activity (docs/specs/013-workspace/explorer-home.md).
 export * from './content-search';
 export * from './home';
 export * from './drag-preview';
