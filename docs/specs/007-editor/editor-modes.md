@@ -317,15 +317,16 @@ Today the layouts differ as below. Within the shared categories,
 **Sankey** sits in **Concepts**, after the concept graphics, in Structured: a flow drawn as wide as
 what it carries explains an idea the way a funnel or a cycle does.
 Structured's
-**Media** leaves out the **Embed** group (YouTube, Vimeo, Loom, Figma, Google
-Docs, Website), keeping Image and Avatar; it offers Build's tiles as two categories, **Diagrams** (Mind node, Org
+**Media** holds Image and Avatar, then the **Embed** group (YouTube, Vimeo, Loom, Figma, Google Docs, Website) and
+**Tab Window**; it offers Build's tiles as two categories, **Diagrams** (Mind node, Org
 chart, Flowchart, Sequence, Table and the **Entity**, also on Structured's Popular) and
 **Layout** (Lane, Frame, Stack, **Boundary**, Timeline, then Diagram key and the **Card**, **Badge** and **Step
 Number** from Components: [The card](../009-elements/card.md), [The badge](../009-elements/badge.md),
 [The step number](../009-elements/step-number.md), [The boundary](../009-elements/boundary.md)), so what is built
 sits apart from what it is laid out in ([Toolbar layout](toolbar-layout.md#the-category-bar)); and its **Write**
-adds the **Callout** from Components (a headed note belongs to a diagram as much as a page) ahead of the Comment
-panel and Action card, which close it as their own Comments group.
+adds the **Callout** from Components (a headed note belongs to a diagram as much as a page), then **Code** and the
+**Checklist**, ahead of the Comment panel and Action card, which close it as their own Comments group. **Data** holds
+the charts and meters, after Media.
 
 | Category          | Structured | Plan tab | Workshop control on |
 | ----------------- | ---------- | -------- | ------------------- |
@@ -343,11 +344,12 @@ panel and Action card, which close it as their own Comments group.
 | Stickers          | no         | no       | added               |
 | Tech              | yes        | no       | unchanged           |
 | Media             | yes        | no       | unchanged           |
+| Data              | yes        | no       | unchanged           |
 | Collaborate's six | no         | no       | added               |
 
-The Pages-only categories (**Logo**, **Components**, **Devices**, **Data**) and the unused **Build** go with Pages
-mode. Search finds every tile in every layout; where Pages-only tiles (the charts, the web blocks, Code, Checklist,
-the embeds, Tab Window) are offered in Structured is open (plan 0032, asked of the director).
+The Pages-only categories (**Logo**, **Components**, **Devices**) and the unused **Build** go with Pages mode
+(director, 2026-11-30). Search finds every tile in every layout: the web blocks (Hero, Header, Banner, Stat, Process)
+are found by Search alone, and stored ones are drawn as ever.
 
 A Plan tab shows no palette: its boards, sheets and dashboards carry their own tools
 ([Working in Plan](../026-plan/plan-mode.md#no-palette)). The Workshop control is not offered there.
