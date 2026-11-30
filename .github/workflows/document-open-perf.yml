@@ -1,0 +1,80 @@
+name: Document Open Performance
+
+# The nightly slow-device open of every kind of document (docs/specs/006-document/kinds-outside-the-canvas.md "The
+# editor's state"; apps/live/e2e/perf/document-open.perf.ts): a canvas document, a text document, a spreadsheet and a
+# PDF document opened afresh on 4x CPU and a slow network, three runs alternated. Its guard is a share of the canvas's
+# own open on the same runner, so a hosted runner's speed cancels out. A miss turns the run red, and main-red.yml
+# opens (or comments on) "Document Open Performance on main is red"; the next green run closes it.
+on:
+  schedule:
+    - cron: '30 3 * * *'
+  workflow_dispatch:
+  # A change to the probe or to this job runs it on its pull request too.
+  pull_request:
+    paths:
+      - .github/workflows/document-open-perf.yml
+      - apps/live/e2e/perf/document-open.perf.ts
+
+permissions:
+  contents: read
+
+concurrency:
+  group: document-open-perf
+  cancel-in-progress: false
+
+jobs:
+  probe:
+    name: Every kind's open
+    runs-on: ubuntu-latest
+    # Four kinds, three runs each, about 12 s an open: a few minutes, with room for the build.
+    timeout-minutes: 45
+    # The e2e image: Chromium and its libraries, the locked Playwright version (checked below).
+    container:
+      image: mcr.microsoft.com/playwright:v1.65.1-noble
+      options: --user 1001 --ipc=host
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Set up pnpm
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+
+      - name: Set up Node
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 26
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Check the image matches Playwright
+        run: |
+          locked="$(pnpm --filter @livedoc/live exec playwright --version | awk '{print $2}')"
+          image="$(grep -o 'mcr.microsoft.com/playwright:v[0-9.]*' .github/workflows/document-open-perf.yml | head -n 1)"
+          if [ "${image}" != "mcr.microsoft.com/playwright:v${locked}" ]; then
+            echo "::error::Set the document-open-perf.yml container image to v${locked}"
+            exit 1
+          fi
+
+      # As production builds it: no api base, so it calls same-origin /api, which the e2e stack proxies.
+      - name: Build live app
+        run: pnpm --filter @livedoc/live build
+
+      - name: Open every kind
+        working-directory: apps/live
+        env:
+          DOCUMENT_OPEN_PROBE: '1'
+          E2E_PERF: '1'
+        run: pnpm exec playwright test --project=perf e2e/perf/document-open.perf.ts --reporter=line
+
+      - name: Report
+        if: always()
+        working-directory: apps/live
+        run: |
+          report="$(find test-results -name document-open.json | head -n 1)"
+          if [ -n "${report}" ]; then
+            { echo '### Every kind of document opened on a slow device (medians, ms)'; echo; echo '```json'; cat "${report}"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo 'No report: the probe did not finish.' >> "$GITHUB_STEP_SUMMARY"
+          fi

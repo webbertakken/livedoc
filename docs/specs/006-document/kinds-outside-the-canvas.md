@@ -344,7 +344,9 @@ with the text document):
   - It logs `[plan-part] loaded ms=<since the page started> why=<trigger>` and
     `[plan-part] waited act=<act> ms=<wait>`.
 - **The target**: on a slow device (4x CPU, 4 Mbit/s, 100 ms) a text document opens in at most 80% of a canvas
-  document's time, opened the same way `(default)`, measured with `document-open.perf.ts`; the route's first-load
+  document's time, opened the same way `(default)`, measured with `document-open.perf.ts`, which runs every night
+  on CI (`document-open-perf.yml`) and turns `main` red, with an issue, when a text document opens in more than
+  95% of a canvas document's time on the same runner (its guard until the target holds); the route's first-load
   budget drops by what leaves it. A spreadsheet and a PDF document gain the same and are measured beside it.
 
 - The editor's shared state (`useEditorState`) still holds the canvas's state and loads with every document: about

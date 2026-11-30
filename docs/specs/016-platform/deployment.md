@@ -64,8 +64,8 @@ The cost is runner time: a merge on `main` is about a dozen jobs (CI's six, E2E'
 ### A red main
 
 Any failure on `main` is an issue, never only a red mark in the Actions tab. `.github/workflows/main-red.yml` follows
-every run on `main` of CI, E2E Smoke, CodeQL, Deploy Production, CLI publish, Publish MCP server to registry and
-Lucide re-vendor (`workflow_run`), whatever started it: a push, a schedule, a dispatch or the deploy's own trigger.
+every run on `main` of CI, E2E Smoke, CodeQL, Deploy Production, CLI publish, Publish MCP server to registry,
+Lucide re-vendor and Document Open Performance (`workflow_run`), whatever started it: a push, a schedule, a dispatch or the deploy's own trigger.
 Canvas Performance is left out; it reports through its own issue.
 
 - **One issue per workflow**, titled `<workflow> on main is red` and labelled `main-red` (made on first use).
