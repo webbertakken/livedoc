@@ -28,9 +28,10 @@ budget is that last result plus 3% `(default)`: room for a dependency's patch re
 that needs more moves something else to first use. Each later slice that loads less lowers it to its own result plus
 3%.
 
-The throttled open is measured with `apps/live/e2e/perf/text-document-open.perf.ts` (`E2E_PERF=1`, the `perf`
-project, never on a CI runner): a text document and a canvas document, each from a cold cache in its own browser
-context, alternated three times, from navigation to its content drawn; medians compared.
+The throttled open is measured with `apps/live/e2e/perf/document-open.perf.ts` (`E2E_PERF=1`, the `perf` project,
+never on a CI runner): every kind of document, each from a cold cache in its own browser context, alternated three
+times, from navigation to its content drawn; medians compared ([Kinds outside the canvas](../006-document/kinds-outside-the-canvas.md)
+"Not yet" holds every kind's).
 
 - It was first measured while a text document still loaded the canvas editor around its surface: 15.4 s against a
   canvas document's 15.9 s. [Kinds outside the canvas](../006-document/kinds-outside-the-canvas.md) took the canvas
