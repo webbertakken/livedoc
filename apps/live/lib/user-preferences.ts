@@ -21,7 +21,6 @@ export type MapSize = 'short' | 'medium' | 'tall';
 // render would otherwise be undone.
 
 import { upgradeLegacyPreferences } from '@livedoc/api-schema';
-import type { PageKind } from '@livedoc/document';
 import type { ElementTourKind } from './element-tours';
 import type { PlanTourTrack } from './plan-tour';
 import type { SwatchOverrideStore } from './swatch-overrides';
@@ -228,12 +227,6 @@ export type UserPreferences = {
   // The Avatar tour's seen-guard (docs/specs/008-canvas/avatar-tour.md), as `drawTourSeen`.
   // Surfaced in Settings as Tours › "Avatar Tour" (inverted). Missing / undefined === not seen.
   avatarTourSeen?: boolean;
-  // The Pages tour's seen record (docs/specs/007-editor/pages-tour.md), as `planTourSeen`: true counts every
-  // page kind's track as taken while Power user mode is on. Set with every kind by Power user mode.
-  pagesTourSeen?: boolean;
-  // The page kinds whose Pages tour track has been taken (completed or skipped). Feeds Settings' row per kind and
-  // which page a press of the Start Tour button prefers; it never hides the button.
-  pagesTourKinds?: PageKind[];
   // Element tours (docs/specs/007-editor/element-tours.md): the opted-in toured kinds whose Settings switch was turned
   // off since, so each is off the Start Tour button until switched on again. Surfaced in Settings as Tours › Show Me, one switch
   // per kind (inverted). Read through lib/element-tours.

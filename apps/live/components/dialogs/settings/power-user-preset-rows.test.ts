@@ -14,7 +14,6 @@ const ALL = new Set([
   'formTourSeen',
   'spreadsheetTourSeen',
   'avatarTourSeen',
-  'pagesTourSeen',
   'elementToursSeen',
   'aiSuggestedPrompts',
 ]);

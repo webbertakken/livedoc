@@ -2,7 +2,7 @@
 
 import { defaultCopyFolder } from '@livedoc/api-schema';
 import dynamic from 'next/dynamic';
-import { isPlanTabKind, pagesOf, readDashboard, type TabOpening } from '@livedoc/document';
+import { isPlanTabKind, readDashboard, type TabOpening } from '@livedoc/document';
 import type { TemplateKind } from '@livedoc/templates';
 import { useEditorContext } from '@/app/document/[id]/EditorContext';
 import { useSelectTab } from '@/app/document/[id]/useSelectTab';
@@ -69,7 +69,7 @@ export function EditorStartPanels() {
     mode: ctx.editorMode.mode,
     elementCount: activeTab.elements.length,
   });
-  // An editor's empty Sketch, Structured or Pages tab: its template start (docs/specs/007-editor/start-diagramming.md).
+  // An editor's empty Sketch or Structured tab: its template start (docs/specs/007-editor/start-diagramming.md).
   // A template picked from a start screen on a document /new just made goes to its default folder
   // (docs/specs/013-workspace/default-folders.md "A template picked after creation").
   const moveOnTemplatePick = useTemplatePickMove({
@@ -88,9 +88,6 @@ export function EditorStartPanels() {
     mode: ctx.editorMode.mode,
     workshop: ctx.editorMode.workshop,
     elementCount: activeTab.elements.length,
-    // Read only for an empty Pages tab: EditorView renders often, and a tab with content shows no start.
-    pages:
-      ctx.editorMode.mode === 'pages' && activeTab.elements.length === 0 ? pagesOf(activeTab) : [],
   });
   useStartFollowsMode(activeTab.id, templateStart);
   // An empty Plan tab: the board types, in the middle of the canvas. Anything already drawn (a board, a shape, a
@@ -213,7 +210,7 @@ export function EditorStartPanels() {
         ) : null}
         {/* Empty-canvas hint (docs/specs/007-editor/new-document-route.md): a calm card in the
       middle of an empty canvas, so a blank document reads as intentionally blank. */}
-        {/* An editor's empty Diagram, Workshop or Pages tab offers its template start, in
+        {/* An editor's empty Sketch, Structured or Workshop tab offers its template start, in
       the card's place (docs/specs/007-editor/start-diagramming.md). */}
         {templateStart ? (
           <>

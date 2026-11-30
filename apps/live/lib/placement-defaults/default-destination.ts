@@ -9,7 +9,7 @@ import {
   type PlacementDefaultKey,
   type SpecificTabKind,
 } from '@livedoc/api-schema';
-import type { EditorMode } from '@livedoc/document';
+import type { TabOpening } from '@livedoc/document';
 
 export type IndexedFolder = {
   id: string;
@@ -90,7 +90,7 @@ export function resolveDefaultFor(
  *  template opens in Diagram mode (D112). */
 export function representativeIntent(key: PlacementDefaultKey): CreationIntent {
   const [dimension, value] = key.split(':') as [string, string];
-  if (dimension === 'mode') return { mode: value as EditorMode, tabKind: 'diagram' };
+  if (dimension === 'mode') return { mode: value as TabOpening, tabKind: 'diagram' };
   if (dimension === 'kind') return { mode: 'diagram', tabKind: value as SpecificTabKind };
   return {
     mode: 'diagram',

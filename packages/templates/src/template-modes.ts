@@ -1,5 +1,5 @@
 // What each template opens as (docs/specs/007-editor/templates-by-mode.md "A template's mode"): Sketch, Structured,
-// Pages, a Workshop (Structured with the Workshop control on) or Plan. Declared once here, read by the starts, the
+// a Workshop (Structured with the Workshop control on) or Plan. Declared once here, read by the starts, the
 // template filters (and the glyph on every card) and by templateCanvasOverrides (the tab's `opensIn` and `workshop`),
 // so the two can never disagree.
 import type { TabOpening } from '@livedoc/document';
@@ -16,41 +16,6 @@ const TEMPLATE_OPENINGS: Partial<Record<TemplateKind, TabOpening>> = {
   'journey-doodle': 'draw',
   'pre-mortem': 'draw',
   'idea-garden': 'draw',
-  'blank-illustration': 'pages',
-  'blank-slide-deck': 'pages',
-  'blank-article': 'pages',
-  'blank-infographic': 'pages',
-  'blank-logo': 'pages',
-  'blank-wireframe-phone': 'pages',
-  'blank-wireframe-tablet': 'pages',
-  'blank-wireframe-browser': 'pages',
-  'blank-wireframe-laptop': 'pages',
-  'blank-wireframe-watch': 'pages',
-  'wireframe-mobile-app': 'pages',
-  'wireframe-website': 'pages',
-  'wireframe-dashboard': 'pages',
-  'wireframe-tablet-app': 'pages',
-  'wireframe-watch-app': 'pages',
-  article: 'pages',
-  'working-backwards': 'pages',
-  'slide-deck': 'pages',
-  'logo-design': 'pages',
-  'live-card': 'pages',
-  'event-poster': 'pages',
-  'year-in-review': 'pages',
-  resume: 'pages',
-  'recipe-card': 'pages',
-  'data-story': 'pages',
-  'how-it-works': 'pages',
-  versus: 'pages',
-  'social-carousel': 'pages',
-  'launch-keynote': 'pages',
-  'quarterly-review': 'pages',
-  'team-welcome': 'pages',
-  'workshop-kickoff': 'pages',
-  // Design templates (template-design-pages.ts): drawn on a page sized for what each is.
-  'floor-plan': 'pages',
-  storyboard: 'pages',
   // Plan templates (docs/specs/026-plan/plan-templates.md).
   'blank-plan': 'plan',
   'blank-spreadsheet': 'plan',
@@ -139,35 +104,25 @@ export function templateOpening(kind: TemplateKind): TabOpening {
   return TEMPLATE_OPENINGS[kind] ?? 'diagram';
 }
 
-/** Each opening's blank (docs/specs/007-editor/templates-by-mode.md "Five blanks"), in the openings' order. */
+/** Each opening's blank (docs/specs/007-editor/templates-by-mode.md "The blanks"), in the openings' order. */
 export const BLANK_TEMPLATE_FOR_OPENING: Readonly<Record<TabOpening, TemplateKind>> = {
   draw: 'whiteboard',
   diagram: 'blank',
-  pages: 'blank-illustration',
   workshop: 'blank-session',
   plan: 'blank-plan',
 };
 
 // The blanks beyond each mode's own (docs/specs/007-editor/templates-by-mode.md "The blanks"): Blank Brainstorm, a mind
-// map's central idea, beside Blank Diagram; Blank Spreadsheet, an empty Sheet, beside Blank Plan; the blanks of a page kind ("Blanks of a page kind"), one empty page of a chosen kind,
-// beside Blank Illustration, in the order the landing page's Blank Slate lists them.
+// map's central idea, beside Blank Diagram; Blank Spreadsheet, an empty Sheet, Blank
+// Board and Blank Form beside Blank Plan, in the order the landing page's Blank Slate lists them.
 export const EXTRA_BLANK_TEMPLATES: readonly TemplateKind[] = [
   'blank-brainstorm',
-  'blank-slide-deck',
-  'blank-article',
-  'blank-infographic',
-  'blank-logo',
-  'blank-wireframe-phone',
-  'blank-wireframe-tablet',
-  'blank-wireframe-browser',
-  'blank-wireframe-laptop',
-  'blank-wireframe-watch',
   'blank-spreadsheet',
   'blank-board',
   'blank-form',
 ];
 
-/** True for the blanks: each mode's, Blank Spreadsheet and the blanks of a page kind. Quick-picks on Popular, never on a category shelf or tile. */
+/** True for the blanks: each opening's and those beside them (EXTRA_BLANK_TEMPLATES). Quick-picks on Popular, never on a category shelf or tile. */
 export function isBlankTemplate(kind: TemplateKind): boolean {
   return (
     Object.values(BLANK_TEMPLATE_FOR_OPENING).includes(kind) || EXTRA_BLANK_TEMPLATES.includes(kind)

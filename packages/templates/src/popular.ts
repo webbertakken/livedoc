@@ -8,11 +8,10 @@ import { TEMPLATES, type TemplateKind } from './templates';
 type PopularChoice = 'all' | TabOpening;
 
 export const POPULAR_BY_MODE: Readonly<Record<PopularChoice, readonly TemplateKind[]>> = {
-  // The five blanks lead, one per opening in order (TAB_OPENINGS), so the picker needs no separate blank card.
+  // The four blanks lead, one per opening in order (TAB_OPENINGS), so the picker needs no separate blank card.
   all: [
     'whiteboard',
     'blank',
-    'blank-illustration',
     'blank-session',
     'blank-plan',
     'mindmap',
@@ -22,7 +21,6 @@ export const POPULAR_BY_MODE: Readonly<Record<PopularChoice, readonly TemplateKi
     'budget-planner',
     'orgchart',
     'sketchnote',
-    'article',
   ],
   diagram: [
     'blank',
@@ -40,14 +38,6 @@ export const POPULAR_BY_MODE: Readonly<Record<PopularChoice, readonly TemplateKi
     'comic-strip',
     'idea-garden',
     'rich-picture',
-  ],
-  pages: [
-    'blank-illustration',
-    'article',
-    'blank-slide-deck',
-    'event-poster',
-    'year-in-review',
-    'social-carousel',
   ],
   plan: [
     'blank-plan',

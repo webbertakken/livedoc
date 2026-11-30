@@ -9,11 +9,6 @@ import {
 } from '@livedoc/document';
 import { buildPageLayout } from './page-layout-build';
 import { WIREFRAME_LAYOUTS, wireframeLayoutsFor } from './wireframe-layouts';
-import {
-  buildWireframeFlow,
-  WIREFRAME_FLOWS,
-  wireframeFlowPages,
-} from './template-builders-wireframe-flows';
 import { layoutCatalogueFor } from './layout-catalogue';
 
 describe('wireframe layouts', () => {
@@ -53,20 +48,6 @@ describe('wireframe layouts', () => {
           ).toBe(true);
         }
         void box;
-      }
-    }
-  });
-
-  it('builds each flow on its own pages, one screen each', () => {
-    for (const kind of Object.keys(WIREFRAME_FLOWS) as (keyof typeof WIREFRAME_FLOWS)[]) {
-      const pages = layOutPages(wireframeFlowPages(kind));
-      expect(pages.every((p) => p.kind === 'wireframe' && p.name)).toBe(true);
-      const els = buildWireframeFlow(kind);
-      for (const p of pages) {
-        const on = els.filter(
-          (el) => isBoxed(el) && el.x >= p.rect.x && el.x <= p.rect.x + p.rect.width,
-        );
-        expect(on.length, `${kind} ${p.name}`).toBeGreaterThan(0);
       }
     }
   });

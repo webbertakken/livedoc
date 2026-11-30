@@ -41,10 +41,6 @@ const ElementTourHost = dynamic(() => import('./ElementTourHost').then((m) => m.
 const AvatarTourHost = dynamic(() => import('./AvatarTourHost').then((m) => m.AvatarTourHost), {
   ssr: false,
 });
-// The Pages tour (docs/specs/007-editor/pages-tour.md): loads the first time the person enters Pages.
-const PagesTourHost = dynamic(() => import('./PagesTourHost').then((m) => m.PagesTourHost), {
-  ssr: false,
-});
 
 // The editor's tours (docs/specs/007-editor/editor-tour.md), each mounted the first time its mode or kind is
 // worked in and kept mounted after (each offers itself on the Start Tour button only while it could run), so leaving mid-tour still runs its clean-up.
@@ -58,7 +54,6 @@ export function EditorTours() {
     surfaceOf(activeTab, documentWorkbook !== null) === 'spreadsheet',
   );
   const mountAvatarTour = useEverTrue(canvasTool === 'avatar');
-  const mountPagesTour = useEverTrue(editorMode.mode === 'pages');
   return (
     <>
       <TourHost />
@@ -76,7 +71,6 @@ export function EditorTours() {
       <PendingCompanionSpreadsheet />
       {/* The Avatar tour (docs/specs/008-canvas/avatar-tour.md): on the Start Tour button while walking as an avatar. */}
       {mountAvatarTour ? <AvatarTourHost /> : null}
-      {mountPagesTour ? <PagesTourHost /> : null}
       <ElementTourHost />
     </>
   );

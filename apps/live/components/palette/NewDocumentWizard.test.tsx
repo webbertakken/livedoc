@@ -1,14 +1,14 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import type { EditorMode } from '@livedoc/document';
+import type { TabOpening } from '@livedoc/document';
 import { NewDocumentWizard } from './NewDocumentWizard';
 
 // docs/specs/007-editor/new-document-route.md "One-step wizard": the wizard asks what you are making, and choosing a
 // mode creates the document at once; it never asks where the document goes or what it is called.
 afterEach(cleanup);
 
-function wizard(over: { busy?: boolean; initialMode?: EditorMode | null } = {}) {
+function wizard(over: { busy?: boolean; initialMode?: TabOpening | null } = {}) {
   const props = {
     onCreate: vi.fn(),
     onCreateKind: vi.fn(),
@@ -60,8 +60,8 @@ describe('NewDocumentWizard', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Create' }));
     expect(p.onCreate).toHaveBeenCalledWith('blank-plan');
     cleanup();
-    // Pages is no longer offered: its preset chooses nothing.
-    const q = wizard({ initialMode: 'pages' });
+    // No preset, no Pages card: Create makes a Blank Diagram.
+    const q = wizard();
     expect(screen.queryByRole('button', { name: /^Pages:/ })).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Create' }));
     expect(q.onCreate).toHaveBeenCalledWith('blank');

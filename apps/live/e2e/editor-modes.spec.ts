@@ -46,12 +46,12 @@ async function openInMode(page: Page, name: 'diagram' | 'draw' | 'plan') {
   await createInMode(page, name);
 }
 
-async function chooseOnStart(page: Page, name: 'Sketch' | 'Structured' | 'Pages') {
+async function chooseOnStart(page: Page, name: 'Sketch' | 'Structured') {
   await startSwitch(page).click();
   await page.getByRole('menuitemradio', { name }).click();
 }
 
-async function chooseBesideMenu(page: Page, name: 'Sketch' | 'Structured' | 'Pages') {
+async function chooseBesideMenu(page: Page, name: 'Sketch' | 'Structured') {
   await topSwitch(page).click();
   await page.getByRole('menuitemradio', { name }).click();
 }
@@ -78,7 +78,7 @@ async function drawWave(page: Page, from: { x: number; y: number }) {
 
 test.describe('editor modes', () => {
   // docs/specs/007-editor/editor-modes.md "The mode switch": beside the menu button and on an empty tab's start, the
-  // two always agreeing; a plain menu of Sketch, Structured and Pages; none in the tab menu.
+  // two always agreeing; a plain menu of Sketch and Structured; none in the tab menu.
   test("the switch beside the menu button agrees with the start's, and the tab menu offers none", async ({
     page,
     pageErrors,
@@ -89,18 +89,18 @@ test.describe('editor modes', () => {
     await expect(topSwitch(page)).toHaveAccessibleName('Editor mode: Structured');
 
     await topSwitch(page).click();
-    await expect(page.getByRole('menuitemradio')).toHaveText(['Sketch', 'Structured', 'Pages']);
+    await expect(page.getByRole('menuitemradio')).toHaveText(['Sketch', 'Structured']);
     await expect(page.getByRole('menuitemradio', { name: 'Structured' })).toHaveAttribute(
       'aria-checked',
       'true',
     );
-    await page.getByRole('menuitemradio', { name: 'Pages' }).click();
-    await expect(mode(page)).toHaveAttribute('data-editor-mode', 'pages');
-    await expect(startSwitch(page)).toHaveAccessibleName('Tab mode: Pages');
-    await expect(topSwitch(page)).toHaveAccessibleName('Editor mode: Pages');
-
-    await chooseOnStart(page, 'Sketch');
+    await page.getByRole('menuitemradio', { name: 'Sketch' }).click();
+    await expect(mode(page)).toHaveAttribute('data-editor-mode', 'draw');
+    await expect(startSwitch(page)).toHaveAccessibleName('Tab mode: Sketch');
     await expect(topSwitch(page)).toHaveAccessibleName('Editor mode: Sketch');
+
+    await chooseOnStart(page, 'Structured');
+    await expect(topSwitch(page)).toHaveAccessibleName('Editor mode: Structured');
 
     await page.keyboard.press('Escape');
     await page.getByRole('button', { name: 'Tab menu' }).click();
@@ -128,11 +128,9 @@ test.describe('editor modes', () => {
     await page.keyboard.press('Shift+D');
     await expect(mode(page)).toHaveAttribute('data-editor-mode', 'diagram');
 
-    await chooseBesideMenu(page, 'Pages');
-    await expect(mode(page)).toHaveAttribute('data-editor-mode', 'pages');
-    // Leaving Pages with something on the tab asks first (editor-modes.md "Leaving Pages").
+    await chooseBesideMenu(page, 'Sketch');
+    await expect(mode(page)).toHaveAttribute('data-editor-mode', 'draw');
     await chooseBesideMenu(page, 'Structured');
-    await page.getByRole('button', { name: 'Switch', exact: true }).click();
     await expect(mode(page)).toHaveAttribute('data-editor-mode', 'diagram');
     await expect(sketches(page)).toHaveCount(1);
 
@@ -144,18 +142,15 @@ test.describe('editor modes', () => {
     expectNoPageErrors(pageErrors);
   });
 
-  test('Shift+D steps Structured, Pages, Sketch and round again', async ({ page, pageErrors }) => {
+  test('Shift+D moves between Structured and Sketch', async ({ page, pageErrors }) => {
     await openInMode(page, 'diagram');
     await closeStart(page);
     await page.locator(CANVAS).click({ position: { x: 800, y: 500 } });
     await page.keyboard.press('Shift+D');
-    await expect(mode(page)).toHaveAttribute('data-editor-mode', 'pages');
-    // The empty Pages tab opens with its start closed (docs/specs/007-editor/start-diagramming.md), so the canvas keeps
-    // the keys.
-    await expect(page.getByRole('region', { name: 'Start Making Pages' })).toHaveCount(0);
-    await page.locator(CANVAS).click({ position: { x: 1500, y: 500 } });
-    await page.keyboard.press('Shift+D');
     await expect(mode(page)).toHaveAttribute('data-editor-mode', 'draw');
+    await page.keyboard.press('Escape');
+    await page.keyboard.press('Shift+D');
+    await expect(mode(page)).toHaveAttribute('data-editor-mode', 'diagram');
     expectNoPageErrors(pageErrors);
   });
 

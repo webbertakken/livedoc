@@ -14,7 +14,6 @@ export const POWER_USER_PRESET = {
   formTourSeen: { formTourSeen: true },
   spreadsheetTourSeen: { spreadsheetTourSeen: true },
   avatarTourSeen: { avatarTourSeen: true },
-  pagesTourSeen: { pagesTourSeen: true },
   elementToursSeen: { elementToursSeen: true },
   aiSuggestedPrompts: { aiSuggestedPrompts: false },
   minimalChrome: { minimalChrome: true },

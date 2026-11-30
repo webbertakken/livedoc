@@ -120,7 +120,6 @@ export function useTemplateFlow(opts: {
       isPlanTemplateKind,
       isSpreadsheetTemplateKind,
       sheetTemplateOfKind,
-      withBlankPageThemed,
       templateTabName,
     } = await import('@/lib/template-builders');
     // The first tab's template names a document still on a default name ("Untitled Flowchart",
@@ -190,9 +189,7 @@ export function useTemplateFlow(opts: {
           ...first!.tab?.(ids),
         };
         const withMode = { ...overrides, ...(opensIn ? { opensIn } : {}) };
-        // A blank infographic's page starts on the theme's default background, as an added page.
-        const themed = withBlankPageThemed(landed, kind, theme);
-        return { landed: themed, followers: templateFollowerTabs(themed, followers, withMode) };
+        return { landed, followers: templateFollowerTabs(landed, followers, withMode) };
       }),
     );
     for (const f of followers) markTabLoaded(f.id);

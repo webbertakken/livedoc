@@ -18,11 +18,10 @@ import {
 // lists, the creation intent a create carries, and the order a create's keys are tried in.
 
 describe('PLACEMENT_DEFAULT_KEYS', () => {
-  it('holds the ten keys in the order the list shows them', () => {
+  it('holds the nine keys in the order the list shows them', () => {
     expect(PLACEMENT_DEFAULT_KEYS).toEqual([
       'mode:draw',
       'mode:diagram',
-      'mode:pages',
       'mode:workshop',
       'mode:plan',
       'kind:event-storming',
@@ -151,11 +150,11 @@ describe('readCreationIntent', () => {
     });
   });
 
-  it("reads a mode by either of Pages mode's old names as Pages", () => {
-    for (const mode of ['illustrate', 'infographic'])
+  it('reads Pages mode, by any of its names, as Structured: the mode is gone', () => {
+    for (const mode of ['pages', 'illustrate', 'infographic'])
       expect(readCreationIntent({ mode })).toEqual({
         ok: true,
-        intent: { mode: 'pages', tabKind: 'diagram' },
+        intent: { mode: 'diagram', tabKind: 'diagram' },
       });
   });
 
@@ -196,10 +195,10 @@ describe('readCreationIntent', () => {
 });
 
 describe('parsePlacementDefaultKey', () => {
-  it("reads a key stored under either of Pages mode's old names as today's", () => {
-    expect(parsePlacementDefaultKey('mode:illustrate')).toBe('mode:pages');
-    expect(parsePlacementDefaultKey('mode:infographic')).toBe('mode:pages');
-    expect(parsePlacementDefaultKey('mode:pages')).toBe('mode:pages');
+  it("reads Pages mode's keys, by any of its names, as no key: the mode is gone", () => {
+    expect(parsePlacementDefaultKey('mode:pages')).toBeNull();
+    expect(parsePlacementDefaultKey('mode:illustrate')).toBeNull();
+    expect(parsePlacementDefaultKey('mode:infographic')).toBeNull();
     expect(parsePlacementDefaultKey('mode:pixel')).toBeNull();
   });
 
@@ -209,11 +208,8 @@ describe('parsePlacementDefaultKey', () => {
     expect(legacyPlacementDefaultKeys('mode:workshop')).toEqual(['mode:facilitate']);
   });
 
-  it('clears every old name with the key', () => {
-    expect(legacyPlacementDefaultKeys('mode:pages').sort()).toEqual([
-      'mode:illustrate',
-      'mode:infographic',
-    ]);
+  it('names no old names for a key never renamed', () => {
+    expect(legacyPlacementDefaultKeys('mode:diagram')).toEqual([]);
   });
 });
 
@@ -253,7 +249,6 @@ describe('placementDefaultTelemetryType', () => {
     expect(PLACEMENT_DEFAULT_KEYS.map(placementDefaultTelemetryType)).toEqual([
       'DefaultModeDraw',
       'DefaultModeDiagram',
-      'DefaultModePages',
       'DefaultModeWorkshop',
       'DefaultModePlan',
       'DefaultKindEventStorming',

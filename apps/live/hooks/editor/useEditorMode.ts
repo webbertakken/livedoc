@@ -45,7 +45,6 @@ export type EditorModeState = {
 const MODE_EVENT: Record<SwitchableEditorMode, string> = {
   draw: 'ModeDraw',
   diagram: 'ModeDiagram',
-  pages: 'ModePages',
 };
 
 /** Reports a switch into `next`, before it applies (docs/specs/007-editor/editor-modes.md
@@ -83,8 +82,8 @@ export function useEditorMode(
   const setMode = useCallback(
     (next: EditorMode, alsoChange?: (tab: Tab) => Tab) => {
       const { tab: seen, tabId, mode, canSwitch, commitTabs, toastInfo } = latest.current;
-      // Never into Plan: a Plan tab is added from +, never switched to (docs/specs/007-editor/editor-modes.md).
-      if (!canSwitch || !tabId || next === mode || next === 'plan') return;
+      // Never into Plan, a Plan tab added from +, nor into Pages, which is gone (docs/specs/007-editor/editor-modes.md).
+      if (!canSwitch || !tabId || next === mode || next === 'plan' || next === 'pages') return;
       trackModeSwitch(next);
       // Whether the board goes onto a page is read from the tab as it is, not from inside the commit's updater,
       // which React may run after this returns (the toast and its event would be lost). The switch worked out

@@ -21,8 +21,7 @@ import {
   type UserPreferences,
 } from '@/lib/user-preferences';
 import { isPowerUserMode, setPowerUserMode } from '@/lib/power-user-mode';
-import { PAGES_TOUR_KINDS, pagesKindSeen } from '@/lib/pages-tour';
-import { PLAN_TOUR_TRACKS, planTrackSeen } from '@/lib/plan-tour';
+import { PLAN_TOUR_TRACKS, planTrackSeen, type PlanTourTrack } from '@/lib/plan-tour';
 import {
   answerEveryElementTour,
   ELEMENT_TOUR_KINDS,
@@ -502,54 +501,48 @@ function elementToursSwitch(
 // Element tours are called Show Me wherever a person sees them (docs/specs/007-editor/element-tours.md "Naming").
 const ELEMENT_TOURS_SECTION = 'Show Me';
 
-// One track of a tour of several (lib/tour-tracks.ts), as its own row nested under the tour's switch over every track
-// (Plan Tours, Pages Tours): the Plan tour's Boards and Sheets, the Pages tour's page kinds
-// (docs/specs/007-editor/user-preferences.md "Tours"). On while the track is owed; off answers it, on forgets its
-// answer. Each track is named for itself ("Slides Tour"), never the mode. The tour's single seen flag (set by Power
-// user mode) is folded into the answered list first, so turning one track back on leaves the others as they were.
-function tourTrackSwitch<T extends string>(
-  key: 'planTourSeen' | 'pagesTourSeen',
-  tracksKey: 'planTourTracks' | 'pagesTourKinds',
-  tracks: readonly T[],
-  seen: (p: UserPreferences, track: T) => boolean,
-  track: T,
+// One track of the Plan tour (lib/tour-tracks.ts), as its own row nested under Plan Tours, the switch over every
+// track: Boards, Sheets and Dashboards (docs/specs/007-editor/user-preferences.md "Tours"). On while the track is owed;
+// off answers it, on forgets its answer. Each track is named for itself ("Boards Tour"), never the mode. The tour's
+// single seen flag (set by Power user mode) is folded into the answered list first, so turning one track back on
+// leaves the others as they were.
+function planTourTrackSwitch(
+  track: PlanTourTrack,
   row: Pick<SettingsToggleRowSpec, 'label' | 'description' | 'helpArticle' | 'keywords' | 'event'>,
 ): SettingsToggleRowSpec {
   return {
     kind: 'toggle',
-    key: `${key}-${track}`,
+    key: `planTourSeen-${track}`,
     section: 'Offer Again',
-    parent: key,
+    parent: 'planTourSeen',
     ...row,
-    read: (p) => !seen(p, track),
+    read: (p) => !planTrackSeen(p, track),
     write: (p, v) => {
-      const answered = tracks.filter((t) => seen(p, t) && (v ? t !== track : true));
+      const answered = PLAN_TOUR_TRACKS.filter(
+        (t) => planTrackSeen(p, t) && (v ? t !== track : true),
+      );
       return {
         ...p,
-        [key]: false,
-        [tracksKey]: v ? answered : [...new Set([...answered, track])],
+        planTourSeen: false,
+        planTourTracks: v ? answered : [...new Set([...answered, track])],
       };
     },
   };
 }
 
-function tourTracksSwitch(
-  key: 'planTourSeen' | 'pagesTourSeen',
-  tracksKey: 'planTourTracks' | 'pagesTourKinds',
-  tracks: readonly string[],
-  owed: (p: UserPreferences) => boolean,
+function planToursSwitch(
   row: Pick<SettingsToggleRowSpec, 'label' | 'description' | 'helpArticle' | 'keywords' | 'event'>,
   section?: string,
 ): SettingsToggleRowSpec {
   return {
-    ...tourSwitch(key, row, section),
+    ...tourSwitch('planTourSeen', row, section),
     // It only summarises its tracks: a track's own row stays offered while this reads off, so one can come back alone.
     summarisesChildren: true,
-    read: owed,
+    read: (p) => PLAN_TOUR_TRACKS.some((t) => !planTrackSeen(p, t)),
     write: (p, v) => {
-      if (!v) return { ...p, [key]: true, [tracksKey]: [...tracks] };
-      const { [tracksKey]: _answered, ...rest } = p;
-      return { ...rest, [key]: false };
+      if (!v) return { ...p, planTourSeen: true, planTourTracks: [...PLAN_TOUR_TRACKS] };
+      const { planTourTracks: _answered, ...rest } = p;
+      return { ...rest, planTourSeen: false };
     },
   };
 }
@@ -562,7 +555,6 @@ type TourSeenKey =
   | 'formTourSeen'
   | 'spreadsheetTourSeen'
   | 'avatarTourSeen'
-  | 'pagesTourSeen'
   | 'elementToursSeen';
 
 // A presenter setting's row (docs/specs/012-collaboration/presentation-mode.md "Settings"): read and written through
@@ -1237,7 +1229,7 @@ export const SETTINGS_CATEGORIES: SettingsCategorySpec[] = [
   },
   {
     // The guided tours (docs/specs/007-editor/user-preferences.md "Tours"), one switch each, a tour of several
-    // tracks one per track ("Boards Tour", "Slides Tour"). A tour starts from the bottom bar's Start Tour button
+    // tracks one per track ("Boards Tour", "Sheets Tour"). A tour starts from the bottom bar's Start Tour button
     // (docs/specs/007-editor/editor-tour.md "Where it appears"), and its switch turns itself off once taken.
     id: 'tours',
     label: 'Tours',
@@ -1261,28 +1253,22 @@ export const SETTINGS_CATEGORIES: SettingsCategorySpec[] = [
         helpArticle: 'diagramTour',
       }),
       // The Plan tour: one switch over both tracks, then each track's own row beneath it (docs/specs/026-plan/plan-tour.md).
-      tourTracksSwitch(
-        'planTourSeen',
-        'planTourTracks',
-        PLAN_TOUR_TRACKS,
-        (p) => PLAN_TOUR_TRACKS.some((t) => !planTrackSeen(p, t)),
-        {
-          label: 'Plan Tours',
-          event: { category: 'UI', on: 'PlanTourSeenOff', off: 'PlanTourSeenOn' },
-          keywords:
-            'tour walkthrough onboarding tutorial plan board kanban sheet spreadsheet all replay',
-          description: 'Every Plan tour at once: boards, sheets and dashboards.',
-          helpArticle: 'planTour',
-        },
-      ),
-      tourTrackSwitch('planTourSeen', 'planTourTracks', PLAN_TOUR_TRACKS, planTrackSeen, 'boards', {
+      planToursSwitch({
+        label: 'Plan Tours',
+        event: { category: 'UI', on: 'PlanTourSeenOff', off: 'PlanTourSeenOn' },
+        keywords:
+          'tour walkthrough onboarding tutorial plan board kanban sheet spreadsheet all replay',
+        description: 'Every Plan tour at once: boards, sheets and dashboards.',
+        helpArticle: 'planTour',
+      }),
+      planTourTrackSwitch('boards', {
         label: 'Boards Tour',
         event: { category: 'UI', on: 'BoardsTourSeenOff', off: 'BoardsTourSeenOn' },
         keywords: 'tour walkthrough onboarding tutorial plan board kanban cards columns replay',
         description: 'On a board in Plan: cards, columns, the card panel and card types.',
         helpArticle: 'planTour',
       }),
-      tourTrackSwitch('planTourSeen', 'planTourTracks', PLAN_TOUR_TRACKS, planTrackSeen, 'sheets', {
+      planTourTrackSwitch('sheets', {
         label: 'Sheets Tour',
         event: { category: 'UI', on: 'SheetsTourSeenOff', off: 'SheetsTourSeenOn' },
         keywords:
@@ -1290,20 +1276,13 @@ export const SETTINGS_CATEGORIES: SettingsCategorySpec[] = [
         description: 'On a sheet in Plan: cells, formulas, the toolbar and its settings.',
         helpArticle: 'planTour',
       }),
-      tourTrackSwitch(
-        'planTourSeen',
-        'planTourTracks',
-        PLAN_TOUR_TRACKS,
-        planTrackSeen,
-        'dashboards',
-        {
-          label: 'Dashboards Tour',
-          event: { category: 'UI', on: 'DashboardsTourSeenOff', off: 'DashboardsTourSeenOn' },
-          keywords: 'tour walkthrough onboarding tutorial plan dashboard slots rows replay',
-          description: 'On a dashboard in Plan: rows of slots, filling them, and its settings.',
-          helpArticle: 'planDashboards',
-        },
-      ),
+      planTourTrackSwitch('dashboards', {
+        label: 'Dashboards Tour',
+        event: { category: 'UI', on: 'DashboardsTourSeenOff', off: 'DashboardsTourSeenOn' },
+        keywords: 'tour walkthrough onboarding tutorial plan dashboard slots rows replay',
+        description: 'On a dashboard in Plan: rows of slots, filling them, and its settings.',
+        helpArticle: 'planDashboards',
+      }),
       tourSwitch('workshopTourSeen', {
         label: 'Workshop Tour',
         event: { category: 'UI', on: 'WorkshopTourSeenOff', off: 'WorkshopTourSeenOn' },
@@ -1340,64 +1319,6 @@ export const SETTINGS_CATEGORIES: SettingsCategorySpec[] = [
           'tour walkthrough onboarding tutorial avatar character walk speech message push replay',
         description: 'While you walk as an avatar.',
         helpArticle: 'avatarTour',
-      }),
-      // The Pages tour: one switch over every kind of page, then each kind's own row beneath it
-      // (docs/specs/007-editor/pages-tour.md).
-      tourTracksSwitch(
-        'pagesTourSeen',
-        'pagesTourKinds',
-        PAGES_TOUR_KINDS,
-        (p) => PAGES_TOUR_KINDS.some((k) => !pagesKindSeen(p, k)),
-        {
-          label: 'Pages Tours',
-          event: { category: 'UI', on: 'PagesTourSeenOff', off: 'PagesTourSeenOn' },
-          keywords:
-            'tour walkthrough onboarding tutorial pages slides infographic article logo all replay',
-          description: 'Every Pages tour at once: slides, infographics, articles and logos.',
-          helpArticle: 'pagesTour',
-        },
-      ),
-      tourTrackSwitch('pagesTourSeen', 'pagesTourKinds', PAGES_TOUR_KINDS, pagesKindSeen, 'slide', {
-        label: 'Slides Tour',
-        event: { category: 'UI', on: 'SlidesTourSeenOff', off: 'SlidesTourSeenOn' },
-        keywords: 'tour walkthrough onboarding tutorial pages slides deck present replay',
-        description: 'On a slide: layouts, backgrounds, the deck and presenting.',
-        helpArticle: 'pagesTour',
-      }),
-      tourTrackSwitch(
-        'pagesTourSeen',
-        'pagesTourKinds',
-        PAGES_TOUR_KINDS,
-        pagesKindSeen,
-        'infographic',
-        {
-          label: 'Infographic Tour',
-          event: { category: 'UI', on: 'InfographicTourSeenOff', off: 'InfographicTourSeenOn' },
-          keywords: 'tour walkthrough onboarding tutorial pages infographic poster layout replay',
-          description: 'On an infographic page: layouts, backgrounds, page size and presenting.',
-          helpArticle: 'pagesTour',
-        },
-      ),
-      tourTrackSwitch(
-        'pagesTourSeen',
-        'pagesTourKinds',
-        PAGES_TOUR_KINDS,
-        pagesKindSeen,
-        'article',
-        {
-          label: 'Article Tour',
-          event: { category: 'UI', on: 'ArticleTourSeenOff', off: 'ArticleTourSeenOn' },
-          keywords: 'tour walkthrough onboarding tutorial pages article document writing replay',
-          description: 'On an article: writing, the page toolbar, its style and fonts.',
-          helpArticle: 'pagesTour',
-        },
-      ),
-      tourTrackSwitch('pagesTourSeen', 'pagesTourKinds', PAGES_TOUR_KINDS, pagesKindSeen, 'logo', {
-        label: 'Logo Tour',
-        event: { category: 'UI', on: 'LogoTourSeenOff', off: 'LogoTourSeenOn' },
-        keywords: 'tour walkthrough onboarding tutorial pages logo artboard brand replay',
-        description: 'On a logo artboard: layouts, guides, mirroring and combining shapes.',
-        helpArticle: 'pagesTour',
       }),
       // Element tours (docs/specs/007-editor/element-tours.md "Settings"): their own closed section, one switch for
       // them all over one per toured kind.

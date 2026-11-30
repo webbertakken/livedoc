@@ -7,9 +7,12 @@ import { newTabOpening } from './new-tab-seed';
 describe('newTabOpening', () => {
   const tab = (over: Partial<Tab> = {}): Tab => ({ id: 's', name: 'S', elements: [], ...over });
 
-  it('opens a Tab added from Sketch or Pages in that mode', () => {
-    for (const mode of ['draw', 'pages'] as const)
-      expect(newTabOpening(tab({ opensIn: mode }), 'tab')).toEqual({ opensIn: mode });
+  it('opens a Tab added from Sketch in Sketch', () => {
+    expect(newTabOpening(tab({ opensIn: 'draw' }), 'tab')).toEqual({ opensIn: 'draw' });
+  });
+
+  it('opens a Tab added from a tab stored in Pages in Structured: the mode is gone', () => {
+    expect(newTabOpening(tab({ opensIn: 'pages' }), 'tab')).toEqual({});
   });
 
   it('opens a Tab added from Structured, an event-storming board or a Plan tab in Structured, writing no mode', () => {

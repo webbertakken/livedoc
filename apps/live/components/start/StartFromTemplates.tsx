@@ -1,21 +1,17 @@
 'use client';
 
-// An empty tab's template start (docs/specs/007-editor/start-diagramming.md): Start Diagramming on a Diagram tab, Start
-// Facilitating on a Workshop tab, Start Making Pages on a Pages tab, each a start panel (StartPanel) as Start
+// An empty tab's template start (docs/specs/007-editor/start-diagramming.md): Start Diagramming on a Structured tab,
+// Start Sketching on a Sketch tab, Start a Workshop on a Workshop tab, each a start panel (StartPanel) as Start
 // Planning is Plan's. Recommended (the mode's blank first) and its groups beside a grid of the mode's templates, each its
 // preview over its name and line; a search across them and every other mode's templates (otherModeMatches); the × starts
 // from nothing. Choosing a template lands it on the tab at once, another mode's switching the tab to that mode.
-import { DeviceGlyph } from '@/components/canvas/wireframe/DeviceGlyph';
 import { useEffect, useMemo } from 'react';
 import { lucideGlyph } from '@livedoc/ui';
 import {
   lucideClock,
   lucideCode,
-  lucideChartPie,
   lucideCoins,
   lucideDices,
-  lucideFileText,
-  lucideImage,
   lucideGrid3x3,
   lucideLayers,
   lucideLightbulb,
@@ -24,7 +20,6 @@ import {
   lucideNetwork,
   lucidePenTool,
   lucideRefreshCw,
-  lucideShapes,
   lucideShare2,
   lucideSquareKanban,
   lucideStar,
@@ -63,7 +58,6 @@ const RAIL_ICONS: Readonly<Record<string, ReturnType<typeof lucideGlyph>>> = {
   strategy: glyph(lucideMap),
   hierarchies: glyph(lucideNetwork),
   design: glyph(lucidePenTool),
-  presentations: glyph(lucideLayers),
   technical: glyph(lucideCode),
   games: glyph(lucideDices),
   retrospectives: glyph(lucideRefreshCw),
@@ -71,21 +65,10 @@ const RAIL_ICONS: Readonly<Record<string, ReturnType<typeof lucideGlyph>>> = {
   ideation: glyph(lucideStickyNote),
   exercises: glyph(lucideUsers),
   decisions: glyph(lucideVote),
-  slides: glyph(lucideLayers),
-  infographics: glyph(lucideChartPie),
-  articles: glyph(lucideFileText),
-  posters: glyph(lucideImage),
-  logos: glyph(lucideShapes),
-  // A phone, the device a wireframe is most often for (docs/specs/007-editor/wireframe-pages.md).
-  wireframes: WireframesIcon,
   'visual-notes': glyph(lucidePenTool),
   prototypes: glyph(lucideLayers),
 };
 const FALLBACK_ICON = glyph(lucideLightbulb);
-
-function WireframesIcon() {
-  return <DeviceGlyph device="iphone" size={16} />;
-}
 
 const COPY: Record<
   TemplateStartMode,
@@ -107,12 +90,6 @@ const COPY: Record<
     title: 'Start a Workshop',
     line: 'Pick a session format to run, or close this to start from a blank session.',
     noMatch: 'session templates',
-    help: 'templates',
-  },
-  pages: {
-    title: 'Start Making Pages',
-    line: 'Pick something to make, or close this to start from a blank page.',
-    noMatch: 'page templates',
     help: 'templates',
   },
 };

@@ -20,8 +20,8 @@ describe('useStartFollowsMode', () => {
   it('opens the next mode’s start when the mode changes while a start is open', () => {
     showStart('t:diagram');
     const view = mount('t', 'diagram');
-    view.rerender({ tabId: 't', mode: 'pages' });
-    expect(startShown('t:pages')).toBe(true);
+    view.rerender({ tabId: 't', mode: 'draw' });
+    expect(startShown('t:draw')).toBe(true);
     view.rerender({ tabId: 't', mode: 'workshop' });
     expect(startShown('t:workshop')).toBe(true);
   });
@@ -39,7 +39,7 @@ describe('useStartFollowsMode', () => {
     expect(startShown('u:draw')).toBe(false);
     showStart('u:draw');
     view.rerender({ tabId: 'u', mode: null });
-    view.rerender({ tabId: 'u', mode: 'pages' });
-    expect(startShown('u:pages')).toBe(false);
+    view.rerender({ tabId: 'u', mode: 'workshop' });
+    expect(startShown('u:workshop')).toBe(false);
   });
 });

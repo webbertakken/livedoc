@@ -50,8 +50,7 @@ export function NewDocumentWizard({
 }) {
   useModalGuard(true);
   const [chosen, setChosen] = useState<NewDocumentStepChoice | null>(null);
-  // Pages is no longer offered: its preset chooses nothing (new-document-route.md "Choosing a mode").
-  const mode = chosen ?? (initialMode === 'pages' ? null : initialMode);
+  const mode = chosen ?? initialMode;
   const create = (next: NewDocumentStepChoice | null, source: NewDocumentSource = 'blank') => {
     if (busy) return;
     // Open a PDF file chooses no card: the chooser may be left, and nothing is made then.

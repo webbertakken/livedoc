@@ -4,10 +4,6 @@
 // during the deploy). An opt-out must never be lost on the way.
 const RENAMED: Readonly<Record<string, string>> = {
   notifyDiagramJoin: 'notifyDocumentJoin',
-  // Illustrate mode became Pages mode (docs/specs/007-editor/editor-modes.md "Naming in the interface";
-  // migration 0097): a lost seen-guard would offer the tour again.
-  illustrateTourSeen: 'pagesTourSeen',
-  illustrateTourKinds: 'pagesTourKinds',
   // Facilitate mode became Workshop mode (migration 0098), for the same reason.
   facilitateTourSeen: 'workshopTourSeen',
 };
@@ -27,6 +23,12 @@ const RETIRED: ReadonlySet<string> = new Set([
   // "Always save new documents in <place> and skip this step": the New Document wizard has no Location step to skip
   // (docs/specs/007-editor/new-document-route.md "One-step wizard").
   'skipLocationStep',
+  // The Pages tour went with Pages mode (docs/specs/007-editor/editor-modes.md "Naming in the interface"), and its
+  // names from when Pages mode was Illustrate mode.
+  'pagesTourSeen',
+  'pagesTourKinds',
+  'illustrateTourSeen',
+  'illustrateTourKinds',
 ]);
 
 export function upgradeLegacyPreferences<T extends Record<string, unknown>>(prefs: T): T {

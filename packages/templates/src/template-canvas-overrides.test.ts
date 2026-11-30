@@ -10,10 +10,9 @@ describe('templateCanvasOverrides', () => {
     expect(templateCanvasOverrides('blank-session').workshop).toBe(true);
   });
 
-  it('opens a Sketch or Pages template in its mode, the control off', () => {
+  it('opens a Sketch template in its mode, the control off', () => {
     expect(templateCanvasOverrides('whiteboard')).toMatchObject({ opensIn: 'draw' });
     expect(templateCanvasOverrides('whiteboard').workshop).toBeUndefined();
-    expect(templateCanvasOverrides('slide-deck').opensIn).toBe('pages');
   });
 
   it('opens a Structured template with neither', () => {
