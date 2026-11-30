@@ -4,13 +4,7 @@ import type { ReactNode } from 'react';
 import { describe, expect, it } from 'vitest';
 
 import { THEMES } from '@livedoc/document';
-import {
-  LOGO_LAYOUTS,
-  PAGE_LAYOUTS,
-  SLIDE_LAYOUTS,
-  TEMPLATE_CATEGORIES,
-  TEMPLATES,
-} from '@livedoc/templates';
+import { TEMPLATE_CATEGORIES, TEMPLATES } from '@livedoc/templates';
 
 import { COMPETITOR_LOOK } from '@/components/compare/competitor-look';
 
@@ -19,9 +13,6 @@ import { LANDING_SECTIONS } from './landing-content';
 import {
   FAQ_CATEGORIES,
   faqAnswerText,
-  LOGO_LAYOUT_COUNT,
-  PAGE_LAYOUT_COUNT,
-  SLIDE_LAYOUT_COUNT,
   TEMPLATE_CATEGORY_COUNT,
   TEMPLATE_COUNT,
 } from './faq-content';
@@ -95,34 +86,19 @@ describe('theme counts in marketing copy', () => {
   });
 });
 
-// Slide layout counts are written out too, as digits or a word; each must match Pages mode's catalogue.
-describe('slide layout counts in marketing copy', () => {
-  const WORDS: Record<string, number> = { seventeen: 17 };
-  const countsIn = (copy: string) =>
-    [...copy.matchAll(/\b(\d+|[a-z]+teen) (?:ready-made )?layouts\b/gi)].map((m) =>
-      /^\d+$/.test(m[1]!) ? Number(m[1]) : WORDS[m[1]!.toLowerCase()],
+// Pages mode is gone (docs/specs/034-text-documents/migration.md "Pages mode removed"): no marketing copy names it, its
+// page kinds' layouts or its exports.
+describe('copy after Pages mode', () => {
+  it('names no Pages mode, page layouts or Pages exports anywhere', () => {
+    const copy = JSON.stringify([
+      FAQ_CATEGORIES.map((c) => c.items.map((i) => faqAnswerText(i))),
+      LANDING_SECTIONS.map((s) => [s.description, s.items.map((i) => i.description)]),
+      ALTERNATIVES,
+      Object.values(COMPETITOR_LOOK).map((l) => l.highlights),
+    ]);
+    expect(copy).not.toMatch(
+      /\bPages mode\b|switch a tab to Pages|in Pages\b|slide pages|ready-made layouts|logo (page|layouts|kit)|animated GIF|infographic/i,
     );
-
-  it('matches the catalogue in the FAQ', () => {
-    expect(SLIDE_LAYOUT_COUNT).toBe(SLIDE_LAYOUTS.length);
-  });
-
-  it('matches the infographic and logo catalogues in the FAQ', () => {
-    expect(PAGE_LAYOUT_COUNT).toBe(PAGE_LAYOUTS.length);
-    expect(LOGO_LAYOUT_COUNT).toBe(LOGO_LAYOUTS.length);
-  });
-
-  // Page and logo layouts went with Pages mode (docs/specs/034-text-documents/migration.md "Pages mode removed"): the
-  // landing page names none.
-  it('names no page or logo layouts on the landing page', () => {
-    const copy = JSON.stringify(LANDING_SECTIONS.map((s) => s.items.map((i) => i.description)));
-    expect(copy).not.toMatch(/ready-made pages|logo layouts|slide layouts/i);
-  });
-
-  it('matches the catalogue on every comparison page', () => {
-    const counts = countsIn(JSON.stringify(ALTERNATIVES));
-    expect(counts.length).toBeGreaterThan(0);
-    for (const n of counts) expect(n).toBe(SLIDE_LAYOUTS.length);
   });
 });
 
