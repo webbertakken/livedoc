@@ -93,8 +93,8 @@ test('the menus run what the grid does, and dim what is still to come', async ({
   await size.press('Enter');
   await select(page, 'A3');
   await expect(size).toHaveValue('14');
-  // Print is still to come; Insert Link (inserted-objects.md "Insert Link") and Insert Chart are built.
-  await expect(toolbar.getByRole('button', { name: 'Print' })).toHaveAttribute(
+  // Print (files-and-print.md "Print"), Insert Link (inserted-objects.md "Insert Link") and Insert Chart are built.
+  await expect(toolbar.getByRole('button', { name: 'Print' })).not.toHaveAttribute(
     'aria-disabled',
     'true',
   );
