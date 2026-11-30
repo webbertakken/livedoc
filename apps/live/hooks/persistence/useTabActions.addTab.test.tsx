@@ -11,11 +11,15 @@ import { useTabActions } from './useTabActions';
 vi.mock('@/lib/telemetry', () => ({ track: vi.fn() }));
 const chooser = vi.hoisted(() => ({ addPdfTabFromChooser: vi.fn(async () => {}) }));
 vi.mock('@/lib/pdf-document/pdf-tab-from-file', () => chooser);
+const tabsApi = vi.hoisted(() => ({ apiSaveTab: vi.fn(async () => {}) }));
+vi.mock('@/lib/api/tabs', async (actual) => ({ ...(await actual()), ...tabsApi }));
 
 afterEach(() => {
   clearPlanStartLandings();
   vi.mocked(track).mockClear();
   chooser.addPdfTabFromChooser.mockClear();
+  tabsApi.apiSaveTab.mockReset();
+  tabsApi.apiSaveTab.mockImplementation(async () => {});
 });
 
 const first = { id: 't1', name: 'Tab 1', elements: [] } as unknown as Tab;
@@ -44,8 +48,8 @@ function run(
   return { commitTabs };
 }
 
-function add(choice?: AddTabChoice, active: Tab = first) {
-  const { commitTabs } = run(choice, true, active);
+function add(choice?: AddTabChoice, active: Tab = first, more: Record<string, unknown> = {}) {
+  const { commitTabs } = run(choice, true, active, more);
   const update = commitTabs.mock.calls[0]![0] as (ts: Tab[]) => Tab[];
   return update([active]).at(-1)!;
 }
@@ -105,8 +109,16 @@ describe('adding a tab without the right to change tabs', () => {
 // docs/specs/006-document/kinds-outside-the-canvas.md "The tab strip": Text document adds a text document tab, born
 // ODF, carrying no canvas look or mode.
 describe('adding a Text document', () => {
+  const open = { ownerId: 'ada', documentId: 'doc-1', shareCode: 'share-1' };
+  const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
+
   it('adds a text document tab named Text document, born ODF', () => {
-    const added = add('text-document', { ...first, opensIn: 'draw', theme: 'slate' });
+    // A document still being made: its creation stores the tab, so it lands at once.
+    const added = add(
+      'text-document',
+      { ...first, opensIn: 'draw', theme: 'slate' },
+      { documentId: null },
+    );
     expect(added).toEqual({
       id: 't2',
       name: 'Text document',
@@ -119,6 +131,34 @@ describe('adding a Text document', () => {
 
   it('adds none for a session that cannot change the tabs', () => {
     expect(run('text-document', false).commitTabs).not.toHaveBeenCalled();
+  });
+
+  it('stores the tab first, and adds it once stored', async () => {
+    const { commitTabs } = run('text-document', true, first, open);
+    expect(commitTabs).not.toHaveBeenCalled();
+    expect(tabsApi.apiSaveTab).toHaveBeenCalledWith(
+      'ada',
+      'doc-1',
+      expect.objectContaining({ id: 't2', kind: 'text-document' }),
+      'share-1',
+    );
+    await flush();
+    const update = commitTabs.mock.calls[0]![0] as (ts: Tab[]) => Tab[];
+    expect(update([first]).at(-1)).toMatchObject({ id: 't2', kind: 'text-document' });
+    expect(track).toHaveBeenCalledWith('Tab', 'Created', 'TextDocument');
+  });
+
+  it('adds nothing when the store fails, and says so', async () => {
+    tabsApi.apiSaveTab.mockRejectedValueOnce(new Error('offline'));
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const toast = { error: vi.fn(), success: vi.fn(), info: vi.fn() };
+    const { commitTabs } = run('text-document', true, first, { ...open, toast });
+    await flush();
+    expect(commitTabs).not.toHaveBeenCalled();
+    expect(toast.error).toHaveBeenCalledWith(
+      'This text document tab couldn’t be added. Try again.',
+    );
+    expect(track).not.toHaveBeenCalled();
   });
 });
 
