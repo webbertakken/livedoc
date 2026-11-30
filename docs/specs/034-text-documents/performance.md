@@ -40,7 +40,8 @@ times, from navigation to its content drawn; medians compared ([Kinds outside th
   asked once the editor had hydrated, two seconds after the open read named the tab, while a canvas tab's code was
   asked at once. Asked at the open now ([Kinds outside the canvas](../006-document/kinds-outside-the-canvas.md) "The
   surface"), and with dialogs and panels loaded on first use, it takes 11.0 s against 11.9 s.
-- **Open:** "well below" a canvas document is not reached. Both still download about 4.5 MB of the document page's
+- **Open:** "well below" a canvas document is not reached; it is made a number, at most 80% of a canvas document's
+  time `(default)`, reached by moving the canvas state out of the shared state ([Kinds outside the canvas](../006-document/kinds-outside-the-canvas.md#the-editors-state)). Both still download about 4.5 MB of the document page's
   shared script before compression (the e2e stack serves it uncompressed, so its share carries over, not its
   seconds), most of it the editor's shared state that still holds the canvas's
   ([Kinds outside the canvas](../006-document/kinds-outside-the-canvas.md) "Not yet"). The budget holds what is
