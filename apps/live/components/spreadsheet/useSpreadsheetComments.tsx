@@ -133,19 +133,8 @@ export function useSpreadsheetComments(
   if (dismissed !== null && dismissed !== activeKey) setDismissed(null);
   const shown = !draftHere && here && dismissed !== activeKey && !c.editing ? here : null;
 
-  // The thread just started: its card takes the keys the moment it shows (the room's relay or the write's answer,
-  // whichever comes first), so Escape lets it go and J and K step on; never once the keys went elsewhere meanwhile.
+  // The thread just started, whose card takes the keys as it shows (below).
   const started = useRef<string | null>(null);
-  useEffect(() => {
-    if (!shown || started.current !== shown.id) return;
-    started.current = null;
-    const keys = document.activeElement;
-    if (keys && keys !== document.body) {
-      debugLog(`[sheets] thread card shown, keys kept elsewhere thread=${shown.id}`);
-      return;
-    }
-    setFocus((f) => ({ nonce: (f?.nonce ?? 0) + 1, to: 'card', thread: shown.id }));
-  }, [shown]);
 
   const { toast, focusGrid } = c;
   const sent = useCallback(
@@ -263,6 +252,18 @@ export function useSpreadsheetComments(
     focused.current = focus.nonce;
     moveKeys(focus.to);
   }, [focus, shownId, moveKeys]);
+  // The thread just started: its card takes the keys in the commit that shows it (the room's relay or the write's
+  // answer, whichever comes first), so Escape lets it go and J and K step on; never once the keys went elsewhere.
+  useLayoutEffect(() => {
+    if (shownId === null || started.current !== shownId) return;
+    started.current = null;
+    const keys = document.activeElement;
+    if (keys && keys !== document.body) {
+      debugLog(`[sheets] thread card shown, keys kept elsewhere thread=${shownId}`);
+      return;
+    }
+    moveKeys('card');
+  }, [shownId, moveKeys]);
   useEffect(() => {
     if (!focus) return;
     const frame = requestAnimationFrame(() => {
