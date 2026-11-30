@@ -19,7 +19,9 @@ const FOUR_MBIT = (4 * 1024 * 1024) / 8;
 /** The budget: a text document opens in at most this share of a canvas document's time (92% measured, 2026-11-29). */
 export const TEXT_DOCUMENT_OPEN_BUDGET = { shareOfCanvas: 0.95 } as const;
 
-const KINDS = ['canvas', 'text document', 'spreadsheet', 'pdf'] as const;
+// 'mixed': a text document with a canvas tab after it, opened on its writing (kinds-outside-the-canvas.md "The
+// editor's state": a document with a canvas tab waits for the canvas's code at the open).
+const KINDS = ['canvas', 'text document', 'spreadsheet', 'pdf', 'mixed'] as const;
 type Kind = (typeof KINDS)[number];
 
 const TEXT_BODY = '[role="textbox"][aria-label="Document body"]';
@@ -27,7 +29,7 @@ const SPREADSHEET_READY = '[data-spreadsheet-surface="ready"]';
 
 /** Makes one document of the kind, its content saved, and answers its address. */
 async function made(page: Page, kind: Kind): Promise<string> {
-  if (kind === 'text document') {
+  if (kind === 'text document' || kind === 'mixed') {
     await page.goto('/new?kind=text-document');
     await expect(page.locator('[data-text-document-surface="ready"]')).toBeVisible();
     await page.locator(TEXT_BODY).click();
@@ -35,6 +37,14 @@ async function made(page: Page, kind: Kind): Promise<string> {
     await expect(page.getByRole('button', { name: 'All changes saved' })).toBeVisible({
       timeout: 30_000,
     });
+    if (kind === 'mixed') {
+      await page.getByRole('button', { name: 'Add tab' }).click();
+      await page.locator('[data-add-tab-row="tab"]').click();
+      await expect(page.locator('[data-canvas-a11y-root]')).toBeVisible();
+      await page.getByRole('button', { name: /all tabs/ }).click();
+      await page.getByRole('dialog', { name: 'Tabs' }).getByText('Untitled document').click();
+      await expect(page.locator('[data-text-document-surface="ready"]')).toBeVisible();
+    }
   } else if (kind === 'spreadsheet') {
     await page.goto('/new?kind=spreadsheet');
     await page.waitForURL(/\/document\//);
@@ -79,7 +89,7 @@ async function made(page: Page, kind: Kind): Promise<string> {
 /** Waits for the kind's content drawn, and answers what a first interaction presses. */
 async function contentDrawn(page: Page, kind: Kind): Promise<() => Promise<void>> {
   const wait = { timeout: 120_000 };
-  if (kind === 'text document') {
+  if (kind === 'text document' || kind === 'mixed') {
     await page.getByText('Opened on a slow device').waitFor(wait);
     await page.locator('[data-text-document-surface="ready"]').waitFor(wait);
     return async () => {
