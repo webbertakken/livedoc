@@ -17,7 +17,6 @@ export function EmbedGroupIcon() {
   );
 }
 
-
 /** Behaviour → Reactions: a smile, the feeling every one of them throws. */
 export const ReactionGroupIcon = lucideGlyph(lucideSmile, 18);
 

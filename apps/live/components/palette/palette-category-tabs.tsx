@@ -20,7 +20,15 @@ import type { ShapeLibraryItem } from '@livedoc/api-schema';
 import { IconPickerTab } from '@/components/palette/IconPickerTab';
 import { StickerPickerTab } from '@/components/palette/StickerPickerTab';
 import { TechPickerTab } from '@/components/palette/TechPickerTab';
-import { PaletteCollaborateTab, PaletteDataTab, PaletteMediaTab, PaletteDrawTab, PaletteWriteTab, PaletteEventStormingTab, PaletteShapesTab } from '@/components/palette/palette-create-tabs';
+import {
+  PaletteCollaborateTab,
+  PaletteDataTab,
+  PaletteMediaTab,
+  PaletteDrawTab,
+  PaletteWriteTab,
+  PaletteEventStormingTab,
+  PaletteShapesTab,
+} from '@/components/palette/palette-create-tabs';
 import type { ComponentProps } from 'react';
 import type { PendingDraw } from '@/lib/draw-mode';
 import { PaletteTileGrid, type PaletteTileActions } from '@/components/palette/PaletteTileGrid';
