@@ -99,7 +99,7 @@ export function ImportFileDialog({
             </span>
             <button
               type="button"
-              className="touch-target rounded-full px-3 text-body text-(--office-primary) outline-none hover:bg-(--office-hover) focus-visible:ring-2 focus-visible:ring-(--office-focus)"
+              className="touch-target relative rounded-full px-3 text-body text-(--office-primary) outline-none hover:bg-(--office-hover) focus-visible:ring-2 focus-visible:ring-(--office-focus)"
               disabled={!!busy}
               onClick={choose}
             >
