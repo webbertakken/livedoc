@@ -403,8 +403,8 @@ The code cites each by its id.
 - **D168** How Jump back in keeps its height with a short or empty group: Retired: the groups share one grid with no
   labels (`D131` holds its height) (default).
 - **D169** Which documents the hero's sheets show: Retired: Home has no hero (explorer-home.md "Layout") (default).
-- **D170** Whether Home's Recent Activity read keeps `whatHappened` as its wire field: No: the field is
+- **D515** Whether Home's Recent Activity read keeps `whatHappened` as its wire field: No: the field is
   `recentActivity`, one name for one section (default).
-- **D171** How the person's own actions are named in Recent Activity: **You**, as the Timeline's renderer does ([Timeline](timeline.md) §4.2) (default).
-- **D172** Where the Automation label sits: After the person's name, a small muted pill with the word, in one-person
+- **D516** How the person's own actions are named in Recent Activity: **You**, as the Timeline's renderer does ([Timeline](timeline.md) §4.2) (default).
+- **D517** Where the Automation label sits: After the person's name, a small muted pill with the word, in one-person
   entries and in each expanded action; a summary sentence names the person once, unlabelled (default).
