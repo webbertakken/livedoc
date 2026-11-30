@@ -53,6 +53,7 @@ import {
 import { tableFormulaName } from '../tables/table';
 import { xlsxPivotParts } from './xlsx-pivots';
 import { xlsxTabColor } from './xlsx-tab-look';
+import { xlsxPrintOwn } from './xlsx-print';
 import { XlsxStyles } from './xlsx-styles';
 import { xlsxFormatRulesXml } from './xlsx-format-rules';
 import { xlsxValidationsXml } from './xlsx-validation';
@@ -336,6 +337,8 @@ function worksheetXml(
     parts.filters.record,
   );
   const ext = own === null && !parts.slicers ? null : `${own ?? ''}${parts.slicers?.ext ?? ''}`;
+  const printed = sheet.print ? xlsxPrintOwn(sheet.print) : null;
+  if (printed?.nearest) losses.push({ k: 'print_nearest', sheet: sheet.name });
   const children = [
     { name: 'dimension', xml: `<dimension ref="${extent}"/>` },
     ...(shape ? [{ name: 'sheetFormatPr', xml: shape.sheetFormatPr }] : []),
@@ -362,6 +365,8 @@ function worksheetXml(
           },
         ]
       : []),
+    // Its print settings (standard-mapping.md "Print settings in the file").
+    ...(printed?.own ?? []),
     // Its cells' links (standard-mapping.md "Links in the file").
     ...(parts.hyperlinks ? [{ name: 'hyperlinks', xml: parts.hyperlinks }] : []),
     // Its charts, through its drawing part (standard-mapping.md "Charts in the file").
@@ -381,7 +386,7 @@ function worksheetXml(
       index,
       children,
       rootNs,
-      sheetPrOwn(sheet.tabColour, shape?.outlinePr ?? null),
+      sheetPrOwn(sheet.tabColour, shape?.outlinePr ?? null, printed?.pageSetUpPr ?? null),
     ),
     '</worksheet>',
     '',
@@ -393,11 +398,13 @@ function worksheetXml(
 function sheetPrOwn(
   tabColour: string | undefined,
   outlinePr: string | null,
+  pageSetUpPr: ((prefix: string) => string) | null,
 ): ((prefix: string) => string) | null {
-  if (!tabColour && outlinePr === null) return null;
+  if (!tabColour && outlinePr === null && pageSetUpPr === null) return null;
   return (p) =>
     (tabColour ? xlsxTabColor(tabColour, p) : '') +
-    (outlinePr === null ? '' : `<${p}outlinePr${outlinePr}/>`);
+    (outlinePr === null ? '' : `<${p}outlinePr${outlinePr}/>`) +
+    (pageSetUpPr?.(p) ?? '');
 }
 
 // The workbook's sheets, a hidden one's state said; a first sheet hidden makes the first shown the open one, unless

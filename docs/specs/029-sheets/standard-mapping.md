@@ -43,6 +43,7 @@ native; a file keeps the format it arrived in). Research: [The standard](../../r
 | Charts                                                | `draw:frame` › `draw:object` holding a chart document (inline in `.fods`)                                                   | DrawingML chart parts through `xl/drawings`                                    |
 | Pivot tables ([below](#pivot-tables-in-the-file))     | `table:data-pilot-table`; LiveDoc's record in `livedoc:` attributes                                                         | pivot cache definition and table parts; LiveDoc's record in an `extLst` `ext`  |
 | Images                                                | `draw:frame` › `draw:image` (`Pictures/`)                                                                                   | `xl/media`, DrawingML pictures; in-cell images as rich values                  |
+| Print settings ([below](#print-settings-in-the-file)) | `style:master-page` › `style:page-layout`, header and footer regions                                                        | `pageSetup`, `pageMargins`, `printOptions`, `headerFooter`                     |
 | Settings: locale, time zone, recalculation, iteration | `table:calculation-settings` (`table:iteration`), meta and settings                                                         | `calcPr` (`iterate`, `iterateCount`, `iterateDelta`, `calcMode`)               |
 
 The table is the contract the readers and writers are tested against, one test per row and direction.
@@ -638,6 +639,42 @@ The table is the contract the readers and writers are tested against, one test p
   older `tableooo:tab-color` is read too.
 - A file hiding every sheet opens with its first shown, as a spreadsheet always shows one (default, D182).
 
+## Print settings in the file
+
+- A sheet's print settings ([Print](files-and-print.md#print), `SheetLayout.print`) are written and read both ways;
+  a sheet's custom page breaks, print ranges and repeated titles are kept until the model holds them.
+- What the file says is read as the standard means it: a sheet whose file says nothing prints as that suite would
+  (100%, no gridlines), not as a new LiveDoc sheet; the paper alone falls back to the workbook's locale's (D597).
+- **XLSX**: `pageSetup` (`paperSize`, `orientation`, `scale`, `fitToWidth`, `fitToHeight`, `pageOrder`),
+  `sheetPr/pageSetUpPr@fitToPage`, `pageMargins` (inches; `header` and `footer` 0.3), `printOptions`
+  (`gridLines`, `horizontalCentered`, `verticalCentered`) and `headerFooter`'s `oddHeader` and `oddFooter`.
+  - Paper: Letter 1, Tabloid 3, Legal 5, Statement 6, Executive 7, A3 8, A4 9, A5 11, Folio 14, B4 33, B5 34.
+  - Scale: Normal no fit and no `scale`; a Custom Number `scale`; a fit `fitToPage` with Fit to Width 1 by 0,
+    Fit to Height 0 by 1, Fit to Page 1 by 1.
+  - Alignment: Centre `horizontalCentered`, Middle `verticalCentered`; Right and Bottom have no XLSX form and are
+    written as Left and Top (`print_nearest`).
+  - Headers and footers: the places as `&L`, `&C`, `&R`, the fields as `&P`, `&N`, `&F`, `&A`, `&D`, `&T`, an
+    `&` as `&&`; a header or footer past Excel's 255 characters is cut at a place's end (`print_nearest`).
+  - An attribute of `pageSetup`, `pageMargins` or `printOptions` the model does not hold (`r:id`, `horizontalDpi`,
+    `firstPageNumber`, `headings`, ...) keeps that element as the file wrote it, and LiveDoc's own attributes are
+    written over it, so the rest comes back.
+  - A `headerFooter` the model cannot hold (a font, colour, picture or path code, different first or even pages,
+    `scaleWithDoc` or `alignWithMargins` off) is kept as the file wrote it and its words not read, until the sheet
+    gets a header or footer of its own, which replaces it.
+- **ODF**: the table's style names a master page (`style:master-page-name`; none, `Default`) whose page layout says
+  `fo:page-width`, `fo:page-height`, `style:print-orientation`, `fo:margin-*`, `style:scale-to` or
+  `style:scale-to-X` and `style:scale-to-Y`, `style:print` (`grid`), `style:print-page-order` (`ttb`, `ltr`) and
+  `style:table-centering`, and whose `style:header` and `style:footer` hold `style:region-left`, `-center` and
+  `-right` paragraphs with `text:page-number`, `text:page-count`, `text:title`, `text:sheet-name`, `text:date` and
+  `text:time`.
+  - LiveDoc writes one page layout (`pm1`, ...) and one master page (`Mpm1`, ...) per distinct setting, in
+    `styles.xml` (a flat file's own styles), the header and footer areas without height, so the margins are the
+    cells'; ODF has no Right or Bottom either (`print_nearest`).
+  - A paper is the size within 2 pt of its width and height; a master page's other content is left out.
+- Read as the nearest the model holds, and named (`print_nearest`, its sheet named): a paper the view does not offer
+  (the locale's), a fit to other page counts (Fit to Width with no rows, Fit to Height with no columns, else Fit to
+  Page), a scale or margin past its bounds (to the bound), a place's words past 200 characters (cut).
+
 ## Charts in the file
 
 **Status: built, written and read in both formats.** A sheet's [charts](charts.md#the-model) are written into both formats as
@@ -1040,11 +1077,13 @@ LibreOffice reads into its own pivot tables.
   view in XLSX that only ODF could hold) is kept with the workbook as the file's own XML, by where it sat, and written
   back untouched to the same format. Built in `@livedoc/sheets/files` (`KeptContent`).
 - Every construct the mappings above do not read yet is kept until its mapping is built (charts and pictures, notes
-  and comments, merges, names LiveDoc cannot read, validation and format rules, filters, protections LiveDoc does not read; XLSX's print settings), as
-  text documents keep theirs. Styles are not kept: a cell's style is read as [Cell styles in the file](#cell-styles-in-the-file)
-  maps it, and what it says beyond that, a row's or column's style over its empty cells, and ODF's `styles.xml`
-  (its page layouts, so its print settings, and the named styles a format rule applies) are left out; a file's read
-  names each sheet whose cells, rows or columns hold such a style (`styles_unread`) (default, D104).
+  and comments, merges, names LiveDoc cannot read, validation and format rules, filters, protections LiveDoc does not
+  read; a sheet's page breaks, print ranges and repeated titles), as text documents keep theirs.
+  Styles are not kept: a cell's style is read as [Cell styles in the file](#cell-styles-in-the-file) maps it, and
+  what it says beyond that, a row's or column's style over its empty cells, and ODF's `styles.xml` (its page layouts
+  and master pages beyond what [Print settings in the file](#print-settings-in-the-file) reads, and the named styles a
+  format rule applies) are left out; a file's read names each sheet whose cells, rows or columns hold such a style
+  (`styles_unread`) (default, D104).
   XLSX's differential formats (`dxfs`) and table styles are kept in its styles part, as kept format rules, tables and
   pivot tables name them by index (default, D110).
 - **Grains**, each kept as the file's own XML with the namespace bindings it needs
@@ -1055,8 +1094,8 @@ LibreOffice reads into its own pivot tables.
     name. XLSX's `workbook` children but `workbookPr` and `sheets`.
   - **Sheet**: ODF's `table:table` children but its columns and rows, each before or after them, and its attributes
     but `table:name` and `table:style-name`; XLSX's `worksheet` children but `dimension`, `sheetFormatPr`, `cols` and
-    `sheetData`, its `sheetPr` but its `outlinePr`, and its `sheet` element's attributes but `name`, `sheetId` and
-    `r:id`.
+    `sheetData` and the print settings it reads, its `sheetPr` but its `outlinePr`, `tabColor` and `pageSetUpPr`,
+    and its `sheet` element's attributes but `name`, `sheetId` and `r:id`.
   - **Cell** (ODF): a `table:table-cell`'s children but its paragraphs (a note, a drawing anchored to it) and its
     attributes but those the reader reads (its value, type, formula, style, repeats and array spans), so a merge or a
     validation stays on its cell. A repeated cell keeps them on each of its cells up to 1,000 cells; past that they
@@ -1384,3 +1423,6 @@ The code cites each by its id.
   its replies can no longer be told apart (default).
 - **D261** A sheet's own charts beside a drawing kept from its file: Not written, the sheet named (`charts_unwritten`),
   as a worksheet holds one drawing and ODF one `table:shapes` (default).
+- **D597** Print settings a file says nothing of: as its suite prints them (100%, no gridlines, Normal margins), the
+  paper the workbook's locale's; one it cannot hold read as the nearest and named (`print_nearest`), and Right and
+  Bottom alignment written as Left and Top, as neither standard has them (default).

@@ -17,6 +17,7 @@ import {
   type XmlBindings,
 } from '@livedoc/office-packages';
 import { declarations, OdsKeptWriter } from './ods-kept-write';
+import type { OdsPageStyles } from './ods-print';
 import { OdsStyles } from './ods-styles';
 import { odsFormatRulesXml } from './ods-format-rules';
 import {
@@ -76,7 +77,7 @@ const CONTENT_NAMESPACES: readonly Prefix[] = [
   'of',
 ];
 const META_NAMESPACES: readonly Prefix[] = ['office', 'meta', 'dc'];
-const STYLES_NAMESPACES: readonly Prefix[] = ['office', 'style', 'fo'];
+const STYLES_NAMESPACES: readonly Prefix[] = ['office', 'style', 'fo', 'text'];
 const SETTINGS_NAMESPACES: readonly Prefix[] = ['office'];
 const FLAT_NAMESPACES: readonly Prefix[] = [
   'office',
@@ -376,7 +377,7 @@ function tableXml(sheet: FileSheet, index: number, out: Omit<Out, 'sheet' | 'ind
   // Its filter's record (standard-mapping.md "Filters in the file").
   const filtered = odsFilterRecordAttributes(sheet, guarded !== '' || tabled !== '');
   return [
-    `<table:table table:name="${escapeXmlAttribute(sheet.name)}"${tableStyleAttribute(sheet, out.styles)}${guarded}${tabled}${filtered}${kept.tableAttributes(index, standardProtectionOf(sheet.protections) !== undefined)}>`,
+    `<table:table table:name="${escapeXmlAttribute(sheet.name)}"${tableStyleAttribute(sheet, out.styles, out.losses)}${guarded}${tabled}${filtered}${kept.tableAttributes(index, standardProtectionOf(sheet.protections) !== undefined)}>`,
     ...before,
     ...columnsXml(cols, colAxis),
     ...rowAxis.nest(runs, 'table-row-group'),
@@ -428,9 +429,12 @@ function withFormatRules(after: string[], own: string[]): string[] {
   return after.with(at, holder.slice(0, close) + own.join('') + holder.slice(close));
 }
 
-// A table's style, when its tab has a look (standard-mapping.md "Sheet name, hidden, tab colour").
-function tableStyleAttribute(sheet: FileSheet, styles: OdsStyles): string {
-  const name = styles.tableStyle(sheet);
+// A table's style, when its tab has a look (standard-mapping.md "Sheet name, hidden, tab colour") or it prints with a
+// master page ("Print settings in the file").
+function tableStyleAttribute(sheet: FileSheet, styles: OdsStyles, losses: FileLoss[]): string {
+  const master = sheet.print ? styles.pages.master(sheet.print) : null;
+  if (master?.nearest) losses.push({ k: 'print_nearest', sheet: sheet.name });
+  const name = styles.tableStyle(sheet, master?.name ?? null);
   return name ? ` table:style-name="${name}"` : '';
 }
 
@@ -458,7 +462,13 @@ function bodyXml(
   kept: OdsKeptWriter,
   common: XmlBindings,
   flat: boolean,
-): { body: string[]; common: string[]; charts: OdsChartObjects; pictures: OdsPictures } {
+): {
+  body: string[];
+  common: string[];
+  pages: OdsPageStyles;
+  charts: OdsChartObjects;
+  pictures: OdsPictures;
+} {
   const styles = new OdsStyles();
   const keptCommon = kept.commonStyles(common);
   styles.reserve(
@@ -494,9 +504,11 @@ function bodyXml(
     ...kept.workbook('scripts'),
     ...(flat ? commonXml : []),
     ...styles.automaticStyles(
-      kept.workbook('styles'),
+      [...kept.workbook('styles'), ...(flat ? styles.pages.layouts() : [])],
       file.sheets.some((s) => s.cells.some((c) => c.note !== undefined)),
     ),
+    // A flat file's master pages, after its automatic styles (standard-mapping.md "Print settings in the file").
+    ...(flat ? styles.pages.masterStyles() : []),
     '<office:body>',
     '<office:spreadsheet>',
     ...kept.spreadsheetBefore('before'),
@@ -507,7 +519,7 @@ function bodyXml(
     '</office:spreadsheet>',
     '</office:body>',
   ];
-  return { body, common: commonXml, charts, pictures };
+  return { body, common: commonXml, pages: styles.pages, charts, pictures };
 }
 
 // The kept content after the tables, the named ranges in its one `table:named-expressions` after the kept names; a
@@ -592,7 +604,7 @@ export function writeOds(file: WorkbookFile, title: string): FileWritten<Uint8Ar
   const prefixes = withRules(file, CONTENT_NAMESPACES);
   const own = bindings(prefixes);
   const kept = new OdsKeptWriter(file.kept, own);
-  const { body, common, charts, pictures } = bodyXml(
+  const { body, common, pages, charts, pictures } = bodyXml(
     file,
     losses,
     kept,
@@ -610,7 +622,15 @@ export function writeOds(file: WorkbookFile, title: string): FileWritten<Uint8Ar
     {
       name: 'styles.xml',
       mediaType: 'text/xml',
-      data: xml(root('document-styles', STYLES_NAMESPACES, common)),
+      data: xml(
+        root('document-styles', STYLES_NAMESPACES, [
+          ...common,
+          ...(pages.layouts().length
+            ? ['<office:automatic-styles>', ...pages.layouts(), '</office:automatic-styles>']
+            : []),
+          ...pages.masterStyles(),
+        ]),
+      ),
     },
     {
       name: 'meta.xml',

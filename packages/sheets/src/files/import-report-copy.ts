@@ -180,6 +180,11 @@ export function importReportLine(loss: ReportedLoss): string {
         // Its names are the sheets, not the charts it counts.
         { ...loss, count: loss.names.length },
       );
+    case 'print_nearest':
+      return named(
+        `${counted(count, 'sheet has', 'sheets have')} print settings LiveDoc or the format cannot hold, kept as the nearest it can`,
+        loss,
+      );
     case 'pivot_unwritten':
       return named(
         `${counted(count, 'pivot table whose source data was deleted is', 'pivot tables whose source data was deleted are')} left out`,

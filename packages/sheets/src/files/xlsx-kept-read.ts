@@ -87,10 +87,11 @@ function idsNamed(element: XmlElement, into: string[] = []): string[] {
   return into;
 }
 
-// A `sheetPr`'s children LiveDoc writes itself: its `outlinePr` (standard-mapping.md "Rows and columns in the file")
-// and its `tabColor` ("Sheet name, hidden, tab colour"); a tab colour it cannot read is named, not kept.
+// A `sheetPr`'s children LiveDoc writes itself: its `outlinePr` (standard-mapping.md "Rows and columns in the file"),
+// its `tabColor` ("Sheet name, hidden, tab colour") and its `pageSetUpPr` ("Print settings in the file"); a tab colour it cannot read is named, not kept.
 const sheetPrOwn = (e: XmlElement) =>
-  e.uri === SPREADSHEETML_NS && (e.local === 'outlinePr' || e.local === 'tabColor');
+  e.uri === SPREADSHEETML_NS &&
+  (e.local === 'outlinePr' || e.local === 'tabColor' || e.local === 'pageSetUpPr');
 const isSheetPr = (element: XmlElement) =>
   element.uri === SPREADSHEETML_NS && element.local === 'sheetPr';
 

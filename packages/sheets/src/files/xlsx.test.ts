@@ -14,6 +14,7 @@ import { dateStyles, isDateFormatCode, readCellStyles } from './xlsx-styles';
 import { fromXstring, readBlock, readCellAddress, SPREADSHEETML_NS, toXstring } from './xlsx-parts';
 import { readXlsx } from './xlsx-read';
 import { writeXlsx } from './xlsx-write';
+import { resolvePrint } from '../print/print-settings';
 import { writeFlatOds, writeOds } from './ods-write';
 import { xlsx } from '../testing/hand-files';
 
@@ -193,6 +194,17 @@ describe('readXlsx', () => {
             { r: 2, c: 1, value: { k: 'b', v: true } },
             { r: 2, c: 2, value: { k: 's', v: ' x\u0001' } },
           ],
+          // standard-mapping.md "Print settings in the file": every choice comes back.
+          print: {
+            ...resolvePrint(undefined, 'en-US'),
+            paper: 'a3',
+            landscape: true,
+            scale: 'page',
+            order: 'over',
+            align: { h: 'c', v: 'm' },
+            head: { c: '{sheet}' },
+            foot: { r: '{page} of {pages}' },
+          },
         },
       ],
     };
@@ -383,7 +395,21 @@ describe('readXlsx from other makers', () => {
     const workbook = `<workbook xmlns="${strict}" xmlns:r="http://purl.oclc.org/ooxml/officeDocument/relationships"><sheets><sheet sheetId="1" r:id="rId1"/></sheets></workbook>`;
     const bytes = xlsx([''], { workbook });
     const read = await cellsOf(bytes);
-    expect(read.file.sheets).toEqual([{ name: '', rows: 0, cols: 0, cells: [] }]);
+    // A worksheet saying nothing of print prints as Excel would (D597).
+    expect(read.file.sheets).toEqual([
+      {
+        name: '',
+        rows: 0,
+        cols: 0,
+        cells: [],
+        print: {
+          ...resolvePrint(undefined, 'en-US'),
+          scale: 'normal',
+          grid: false,
+          paperDefault: true,
+        },
+      },
+    ]);
   });
 
   it('refuses a workbook whose sheets it cannot find', async () => {

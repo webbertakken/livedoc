@@ -79,6 +79,7 @@ import { filteredOutRows } from '../filter';
 import type { KeptContent, StoredAt } from './kept-content';
 import { bandingRules } from '../rules/bandings';
 import { STANDARD_THEME, type SpreadsheetTheme } from '../themes/spreadsheet-theme';
+import { resolvePrint, storedPrint, type ResolvedPrint } from '../print/print-settings';
 import { fileFormatRulesOf, formatRulesFromFile, type FileFormatRule } from './file-format-rules';
 import {
   fileValidationRulesOf,
@@ -150,7 +151,13 @@ export type FileSheet = {
   filterViews?: FileFilterView[];
   // Its slicers in paint order ("Filters in the file", slicers).
   slicers?: FileSlicer[];
+  // Its print settings, every choice filled in (standard-mapping.md "Print settings in the file", D597).
+  print?: FilePrint;
 };
+
+// A sheet's print settings in a file, every choice filled in; `paperDefault` when its paper is the workbook's locale's
+// for want of one of its own, so a paper LiveDoc does not offer stays as the file had it (D597).
+export type FilePrint = ResolvedPrint & { readonly paperDefault?: true };
 
 /**
  * A workbook as a file holds it, what it holds that the model does not (standard-mapping.md "Unknown content"), its
@@ -220,6 +227,7 @@ export type FileLoss =
   | { k: 'chart_rewritten'; sheet: string }
   // A chart of a type no format holds, written as the nearest one that does, its original kept for LiveDoc (D290).
   | { k: 'chart_nearest_type'; sheet: string }
+  | { k: 'print_nearest'; sheet: string }
   // Formulas calling a function the spreadsheet's meaning and the format's standard answer differently (D100).
   | { k: 'answers_differ'; count: number; functions: string[] }
   // Formulas calling left-out functions, kept with the values the file cached (formulas.md "Left-out functions").
@@ -429,6 +437,10 @@ export function workbookFileOf(
         lines,
         ...(sheet.layout.tabColour ? { tabColour: sheet.layout.tabColour } : {}),
         ...(sheet.layout.hidden ? { hidden: true as const } : {}),
+        print: {
+          ...resolvePrint(sheet.layout.print, locale),
+          ...(sheet.layout.print?.paper ? {} : { paperDefault: true as const }),
+        },
         ...(formatRules ? { formatRules } : {}),
         ...(validations ? { validations } : {}),
         ...(charts.length ? { charts } : {}),
@@ -644,10 +656,16 @@ function hidesResolved(
   });
 }
 
+// A file's print settings as its sheet keeps them: only what differs from the defaults for `locale` (D596, D597).
+function printOf(print: FilePrint | undefined, locale: string): Pick<SheetLayout, 'print'> {
+  const stored = print && storedPrint(print, locale);
+  return stored ? { print: stored } : {};
+}
+
 // Each sheet's grid: at least a new sheet's, within a sheet's limits and the room every earlier sheet left in the
 // workbook (its rows and grid cells, files-and-print.md "A file sent in parts"). A sheet with no row left, and every
 // sheet after it, is cut.
-function madeSheets(file: WorkbookFile, rand: Rand, losses: FileLoss[]): Made[] {
+function madeSheets(file: WorkbookFile, locale: string, rand: Rand, losses: FileLoss[]): Made[] {
   const limits = SheetLimits.spreadsheet;
   const taken: string[] = [];
   const made: Made[] = [];
@@ -678,6 +696,7 @@ function madeSheets(file: WorkbookFile, rand: Rand, losses: FileLoss[]): Made[] 
         ...lines.layout,
         ...(isColour(sheet.tabColour) ? { tabColour: sheet.tabColour } : {}),
         ...(sheet.hidden ? { hidden: true as const } : {}),
+        ...printOf(sheet.print, locale),
       },
     });
   }
@@ -712,7 +731,7 @@ export function sheetsFromFile(
   rand: Rand = Math.random,
 ): SheetsFromFile {
   const losses: FileLoss[] = [];
-  const made = madeSheets(file, rand, losses);
+  const made = madeSheets(file, locale, rand, losses);
   // The file's names on the sheets they cover; one LiveDoc cannot hold is kept as it came (D343).
   const named = namesFromFile(
     file.names,

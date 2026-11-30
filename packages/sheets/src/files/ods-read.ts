@@ -31,6 +31,7 @@ import { odfHrefLink, type FileLink } from './file-links';
 import { keptOdfParts, keptSettings, OdsKeeper } from './ods-kept-read';
 import { odsLineStyles, readOdsLines, type OdsLineStyles } from './ods-lines';
 import { odsTabLooks, type OdsTabLook } from './ods-tab-look';
+import { odsPrints, type OdsPrintRead } from './ods-print';
 import { WORKBOOK_COLS_NEW, WORKBOOK_ROWS_NEW } from '../workbook-record';
 import { odsCellFormats, type OdsCellFormats } from './ods-styles';
 import { readOdsFormatRules, unreadStyleNames } from './ods-format-rules';
@@ -222,6 +223,8 @@ type Book = {
   looks: OdsCellLooks;
   lineStyles: OdsLineStyles;
   tabLooks: (style: string | undefined) => OdsTabLook;
+  // Each table style's print settings (standard-mapping.md "Print settings in the file").
+  prints: (style: string | undefined) => OdsPrintRead;
   keeper: OdsKeeper;
   // The named styles of the format rules left unread, kept with them.
   ruleStyles: Set<string>;
@@ -236,6 +239,8 @@ function readTable(table: XmlElement, index: number, book: Book): FileSheet {
   const plain = looks.of(undefined);
   const name = attributeOf(table, TABLE, 'name') ?? '';
   const rules = readOdsFormatRules(table, looks);
+  const printed = book.prints(attributeOf(table, TABLE, 'style-name'));
+  if (printed.nearest) losses.push({ k: 'print_nearest', sheet: name });
   keeper.table(table, index, rules.read);
   for (const name of unreadStyleNames(table, rules.read)) book.ruleStyles.add(name);
   const cutBefore = keeper.cut;
@@ -393,6 +398,7 @@ function readTable(table: XmlElement, index: number, book: Book): FileSheet {
     cells,
     ...(lines.r || lines.c ? { lines } : {}),
     ...book.tabLooks(attributeOf(table, TABLE, 'style-name')),
+    print: printed.print,
     ...(rules.rules.length ? { formatRules: rules.rules } : {}),
     ...(validations.rules.length ? { validations: validations.rules } : {}),
     ...(found.protections ? { protections: found.protections } : {}),
@@ -405,6 +411,7 @@ function readBody(
   stylesParsed: XmlParsed | null,
   keeper: OdsKeeper,
   parts: KeptPart[],
+  locale: string,
 ): FileRead {
   const root = parsed.root;
   const styleRoots = stylesParsed ? [stylesParsed.root] : [];
@@ -412,6 +419,7 @@ function readBody(
   const looks = odsCellLooks([...styleRoots, root]);
   const lineStyles = odsLineStyles([root, ...styleRoots]);
   const tabLooks = odsTabLooks([root, ...styleRoots]);
+  const prints = odsPrints([root, ...styleRoots], locale);
   const spreadsheet = childElement(
     childElement(root, OFFICE, 'body') ?? root,
     OFFICE,
@@ -446,6 +454,7 @@ function readBody(
     looks,
     lineStyles,
     tabLooks,
+    prints,
     keeper,
     ruleStyles,
     validations: validations.byName,
@@ -486,6 +495,7 @@ function readBody(
 export async function readOds(
   bytes: Uint8Array<ArrayBuffer>,
   budgets: PackageBudgets = PACKAGE_BUDGETS,
+  locale = 'en-US',
 ): Promise<FileRead> {
   if (looksLikeXml(bytes)) {
     // A flat file is under the package's own budget for its bytes (files-and-print.md "Import security").
@@ -495,7 +505,7 @@ export async function readOds(
     const mediaType = attributeOf(parsed.root, OFFICE, 'mimetype');
     if (!is(parsed.root, OFFICE, 'document') || mediaType !== ODF_MEDIA_TYPES.spreadsheet)
       return refuse('package_wrong_type');
-    return readBody(parsed, null, new OdsKeeper(parsed), []);
+    return readBody(parsed, null, new OdsKeeper(parsed), [], locale);
   }
   const opened = await readOdfPackage(bytes, budgets);
   if (!opened.ok) return opened;
@@ -510,7 +520,13 @@ export async function readOds(
   const styles = stylesEntry && parseXml(new TextDecoder().decode(stylesEntry), 'styles.xml');
   const keeper = new OdsKeeper(parsed);
   keeper.items.push(...keptSettings(pkg));
-  const read = readBody(parsed, styles && styles.ok ? styles : null, keeper, keptOdfParts(pkg));
+  const read = readBody(
+    parsed,
+    styles && styles.ok ? styles : null,
+    keeper,
+    keptOdfParts(pkg),
+    locale,
+  );
   // What the package dropped, as what may run or signs bytes LiveDoc rewrites, is named (D106).
   if (read.ok && pkg.dropped.length > 0)
     read.losses.push({ k: 'entries_dropped', entries: [...pkg.dropped] });

@@ -9,6 +9,7 @@ import {
   ODF_NS,
   type XmlElement,
 } from '@livedoc/office-packages';
+import { OdsPageStyles } from './ods-print';
 import { cellStyleKey, type CellStyle } from './cell-style';
 import type { FormatStyle } from '../sheet';
 import { odsStyleProperties } from './ods-cell-style';
@@ -24,6 +25,8 @@ export type OdsCellStyle = { name: string | null; unwritten: boolean };
 
 /** The cell styles a written file names, one per number format and look. */
 export class OdsStyles {
+  // The sheets' page layouts and master pages (standard-mapping.md "Print settings in the file").
+  readonly pages = new OdsPageStyles();
   private readonly data = new Map<string, string | null>();
   private readonly cells = new Map<string, OdsCellStyle>();
   private readonly xml: string[] = [];
@@ -129,17 +132,22 @@ export class OdsStyles {
   private readonly tables = new Map<string, string>();
   private readonly tableXml: string[] = [];
 
-  /** The automatic style of a table whose tab has a look (`ta1`, ... in order of first use), or null for none. */
-  tableStyle(look: OdsTabLook): string | null {
+  /**
+   * The automatic style of a table whose tab has a look or that prints with a master page (`ta1`, ... in order of
+   * first use), or null for neither.
+   */
+  tableStyle(look: OdsTabLook, master: string | null = null): string | null {
     const properties = odsTableProperties(look);
-    if (properties === null) return null;
-    const known = this.tables.get(properties);
+    if (properties === null && master === null) return null;
+    const key = `${master ?? ''}|${properties ?? ''}`;
+    const known = this.tables.get(key);
     if (known) return known;
     const name = `ta${this.tables.size + 1}`;
+    const printed = master === null ? '' : ` style:master-page-name="${master}"`;
     this.tableXml.push(
-      `<style:style style:name="${name}" style:family="table">${properties}</style:style>`,
+      `<style:style style:name="${name}" style:family="table"${printed}>${properties ?? ''}</style:style>`,
     );
-    this.tables.set(properties, name);
+    this.tables.set(key, name);
     return name;
   }
 

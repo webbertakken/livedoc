@@ -44,6 +44,7 @@ export const REPORTED_KINDS = [
   'picture_unread',
   'chart_rewritten',
   'chart_nearest_type',
+  'print_nearest',
   'pivot_unwritten',
   'pivot_unread',
   'sheet_renamed',
@@ -111,6 +112,7 @@ function entriesOf(loss: FileLoss): Entry[] {
     case 'picture_unread':
     case 'chart_rewritten':
     case 'chart_nearest_type':
+    case 'print_nearest':
     case 'pivot_unwritten':
     case 'pivot_unread':
       return [[loss.k, 1, loss.sheet]];
