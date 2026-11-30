@@ -4,7 +4,9 @@
 document becomes, worked out without touching it, and counted across documents behind `SHEETS_MIGRATION=dry`).
 The run is built in place and split (`sheetMigrationRun` in its room, `runSheetSplit` for the spreadsheet, the sweep at
 `run`), with its re-pointing, and its way back (`sheetMigrationRestore` in its room, the sweep at `restore`, the copy's
-expiry in the room's upkeep). Nothing is run.
+expiry in the room's upkeep). Run on docs.nu on 30 November 2026: 177 documents asked, 12 migrated in place, 1 split
+into a new spreadsheet, 164 with nothing to move, none failed; the switch is off again. The way back stays open for
+30 days.
 
 How the Plan Sheets already stored become spreadsheets (S3, ruled 2026-11-18: migrated once into the new model,
 with no compatibility layer beyond the 30-day way back).
