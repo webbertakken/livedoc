@@ -313,7 +313,8 @@ the pages on the left as they print, the settings on the right, and a bar above 
 ## Who may do what
 
 - **Import**, **Convert**, print settings: Editors. **Download**, **Print**, **Make a Copy**: anyone who may read,
-  unless the share link turns off downloading, printing and copying for Viewers (LiveDoc's sharing setting).
+  unless the document's sharing turns copying out off for Viewers and Participants
+  ([Copy out](../013-workspace/copy-out.md)).
 
 ## Limits
 

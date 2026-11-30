@@ -239,8 +239,8 @@ This Browser's store refuses by name too, with no status, being no request:
 | **Participant** | Read any blob it holds; store only what a participate-level change brings |
 | **Viewer**      | Read any blob it holds                                                    |
 
-The owner's setting that turns downloading off for Viewers and Participants hides the controls; it is no lock, since
-the bytes reach a browser to be shown.
+The sharing setting that turns copying out off for Viewers and Participants hides the controls; it is no lock, since
+the bytes reach a browser to be shown ([Copy out](../013-workspace/copy-out.md)).
 
 ## Observability
 

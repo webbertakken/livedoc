@@ -81,7 +81,8 @@ File > Download, in Google's order:
 | EPUB (.epub)              | EPUB 3, chapters split at Heading 1                                                                    |
 | Markdown (.md)            | CommonMark with GitHub's extensions                                                                    |
 
-Each download is named after the document. A Viewer may download unless the owner turned it off for Viewers.
+Each download is named after the document.
+A Viewer may download unless the document's sharing turns copying out off ([Copy out](../013-workspace/copy-out.md)).
 File > **Keep a PDF copy in LiveDoc**, an item beside Download, so a download gains no step (director, 2026-11-28),
 writes the PDF as Download as PDF does and stores it as a
 [PDF document](../035-pdf-documents/files-print-and-sync.md#other-kinds-meeting-a-pdf) named as its source, kept where
@@ -292,8 +293,9 @@ The item is drawn only for whoever may delete the document (its owner, or a memb
 
 ## Share roles
 
-Downloading, printing and copying are open to every level unless the owner turned them off for Viewers and
-Participants; converting, opening into a folder and trashing are an Editor's (trashing the owner's).
+Downloading, printing, making a copy and copying are open to every level unless the document's sharing turns them off
+for Viewers and Participants ([Copy out](../013-workspace/copy-out.md)); converting, opening into a folder and
+trashing are an Editor's (trashing the owner's).
 
 ## Telemetry
 
