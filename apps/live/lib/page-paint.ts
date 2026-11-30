@@ -108,14 +108,14 @@ export function themePresetAccent(presets: readonly ThemeBackgroundPreset[]): st
 }
 
 /** The Background section's categories (docs/specs/007-editor/pages-mode.md "Backgrounds"). */
-export type BackgroundCategory = 'solid' | 'gradient' | 'image' | 'animated';
+export type BackgroundCategory = 'solid' | 'gradient' | 'animated';
 
-/** The category a page's fill belongs to: Animated for a gradient with a motion, Gradient for any
- *  other gradient (a theme's, a preset or a custom one), Image for a picture, else Solid (the paper
- *  and every solid colour). */
+/** The category a fill belongs to: Animated for a gradient with a motion, Gradient for any other gradient (a
+ *  theme's, a preset or a custom one), else Solid (the paper and every solid colour). A cover holds no picture
+ *  (docs/specs/030-forms/forms.md "The form card"). */
 export function backgroundCategoryOf(fill: PageFill | undefined): BackgroundCategory {
   if (fill?.kind === 'gradient') return fill.motion ? 'animated' : 'gradient';
-  return fill?.kind === 'image' ? 'image' : 'solid';
+  return 'solid';
 }
 
 /** Whether the fill is a gradient no preset (of the catalogue or the theme) names: a custom one. */
