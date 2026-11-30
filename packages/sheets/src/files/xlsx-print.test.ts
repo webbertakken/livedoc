@@ -106,6 +106,7 @@ describe('reading XLSX print settings', () => {
     for (const hf of [
       '<headerFooter><oddHeader>&amp;"Arial,Bold"Title</oddHeader></headerFooter>',
       '<headerFooter differentFirst="1"><oddHeader>&amp;CA</oddHeader><firstHeader>B</firstHeader></headerFooter>',
+      '<headerFooter><oddHeader>&amp;CA</oddHeader><evenHeader>B</evenHeader></headerFooter>',
       '<headerFooter scaleWithDoc="0"><oddHeader>&amp;CA</oddHeader></headerFooter>',
       '<headerFooter><oddFooter>&amp;P+1</oddFooter></headerFooter>',
     ]) {

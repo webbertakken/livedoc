@@ -3,6 +3,7 @@ import { ODF_NS, writeOdfPackage } from '@livedoc/office-packages';
 import { readOds } from './ods-read';
 import { writeFlatOds, writeOds } from './ods-write';
 import type { WorkbookFile } from './workbook-file';
+import { resolvePrint } from '../print/print-settings';
 
 const encode = (text: string) => new TextEncoder().encode(text);
 
@@ -104,8 +105,33 @@ describe('writeFlatOds', () => {
 });
 
 describe('readOds', () => {
+  const shared = file;
   // standard-mapping.md: every written file reads back as the workbook it was.
   it('reads back what writeFlatOds and writeOds write', async () => {
+    // Its print settings too (standard-mapping.md "Print settings in the file").
+    const own = {
+      ...resolvePrint(undefined, 'en-US'),
+      paper: 'a5' as const,
+      landscape: true,
+      scale: { percent: 70 },
+      margins: { t: 1, r: 0.5, b: 1.25, l: 0.5 },
+      order: 'over' as const,
+      align: { h: 'c' as const, v: 'm' as const },
+      head: { l: '{title} & co', c: '{sheet}', r: '{date} {time}' },
+      foot: { r: '{page} of {pages}' },
+    };
+    const plain = {
+      ...resolvePrint(undefined, 'en-US'),
+      scale: 'height' as const,
+      paperDefault: true as const,
+    };
+    const file = {
+      ...shared,
+      sheets: [
+        { ...shared.sheets[0]!, print: own },
+        { ...shared.sheets[1]!, print: plain },
+      ],
+    };
     const back = {
       sheets: [
         { ...file.sheets[0]!, rows: 3 },
@@ -191,6 +217,13 @@ describe('readOds', () => {
         { r: 2, c: 0, value: { k: 'n', v: 7 } },
         { r: 2, c: 1, value: { k: 'n', v: 7 } },
       ],
+      // A file with no page layout prints as its suite would (D597).
+      print: {
+        ...resolvePrint(undefined, 'en-US'),
+        scale: 'normal',
+        grid: false,
+        paperDefault: true,
+      },
       // The row group's rows, one deep; ODF's controls sit after their groups (D167).
       lines: {
         r: {

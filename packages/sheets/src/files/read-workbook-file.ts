@@ -22,7 +22,9 @@ export async function readWorkbookFile(
 ): Promise<WorkbookFileRead> {
   const kind = packageKind(bytes);
   const read =
-    kind === 'ooxml' ? await readXlsx(bytes, locale, budgets) : await readOds(bytes, budgets);
+    kind === 'ooxml'
+      ? await readXlsx(bytes, locale, budgets)
+      : await readOds(bytes, budgets, locale);
   if (!read.ok) return read;
   const format: WorkbookFormat = kind === 'ooxml' ? 'xlsx' : kind === 'flat' ? 'fods' : 'ods';
   return { ...read, format };
