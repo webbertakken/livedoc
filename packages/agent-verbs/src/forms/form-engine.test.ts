@@ -124,7 +124,7 @@ describe('addForm', () => {
 
   it('makes a document of its own in one request when none is named', async () => {
     const { client, writes } = api();
-    const r = await addForm(client, { starter: 'rsvp', name: 'Summer Party' }, 'cli');
+    const r = await addForm(client, { starter: 'bug-report', name: 'Summer Party' }, 'cli');
     expect(r.ok).toBe(true);
     expect(writes).toHaveLength(1);
     const body = writes[0]!.body as {
@@ -135,7 +135,7 @@ describe('addForm', () => {
     expect(body).toMatchObject({ name: 'Summer Party', source: 'cli' });
     expect(body.tabs.map((t) => [t.kind, t.name])).toEqual([
       ['form', 'Summer Party'],
-      ['sheet', 'Summer Party Responses'],
+      ['board', 'Summer Party Responses'],
     ]);
   });
 
@@ -315,6 +315,29 @@ describe('a sheet form’s sheet', () => {
       { s: '=Score' },
       { s: "'Quoted" },
     ]);
+  });
+
+  it('writes nothing when the sheet has the new question’s header already', async () => {
+    const sheetForm = { ...bugForm(), sheet: { tabId: 'budget', sheetId: 'sheet_budget' } };
+    const server = sheetServer('doc', [
+      sheetJson({ id: 'sheet_budget', tabId: 'budget', title: 'Budget' }, [
+        ['#', 'Submitted', 'Summary', 'Severity', 'Can we contact you?', 'Email'],
+      ]),
+    ]);
+    const { client } = api(
+      null,
+      { '/documents/doc/tabs/form': { tab: formTabBody(sheetForm) } },
+      server.routes,
+    );
+    const r = await changeForm(
+      client,
+      'doc',
+      undefined,
+      [{ op: 'add_question', question: { type: 'email', prompt: 'Email' } }],
+      'mcp',
+    );
+    expect(r.ok).toBe(true);
+    expect(server.writes).toEqual([]);
   });
 
   it('is not read when no question is new to it', async () => {
@@ -589,27 +612,6 @@ describe('the calls’ every path', () => {
     expect(writes[0]!.body).not.toHaveProperty('itemTypes');
   });
 
-  it('writes a new responses sheet as a Sheet tab, its theme the form’s, and gives it its headers', async () => {
-    const server = sheetServer('doc', []);
-    const { client, writes } = api(null, {}, server.routes);
-    const r = await changeForm(
-      client,
-      'doc',
-      undefined,
-      [
-        { op: 'set_form', theme: 'ocean' },
-        { op: 'responds_to', to: 'sheet' },
-      ],
-      'mcp',
-    );
-    expect(r.ok).toBe(true);
-    const tab = writes.find(
-      (w) => (w.body as { replace?: { kind?: string } }).replace?.kind === 'sheet',
-    );
-    expect(tab).toBeDefined();
-    expect(r.ok && r.made.at(-1)).toBe('its header row is written by the first response');
-  });
-
   it('opens a closed form again and says when one already takes responses', async () => {
     const closed = api({ ...LINK, link: { ...LINK.link!, open: false } });
     expect(
@@ -652,7 +654,7 @@ describe('the last paths', () => {
     '/documents/doc/tabs/budget': { tab: { id: 'budget', kind: 'sheet', elements: [], rev: 1 } },
   });
 
-  it('adds one column, said as one, and nothing to a sheet that has every header', async () => {
+  it('adds one column, said as one', async () => {
     const server = sheetServer('doc', [
       sheetJson({ id: 'sheet_budget', tabId: 'budget', title: 'Budget' }, [
         ['#', 'Submitted', 'Summary', 'Severity', 'Can we contact you?'],
@@ -667,16 +669,6 @@ describe('the last paths', () => {
       'mcp',
     );
     expect(one.ok && one.lines.at(-1)).toBe('added the sheet\'s column "Email"');
-    const writes = server.writes.length;
-    const none = await changeForm(
-      client,
-      'doc',
-      undefined,
-      [{ op: 'responds_to', to: 'sheet', sheet: 'Budget' }],
-      'mcp',
-    );
-    expect(none.ok).toBe(true);
-    expect(server.writes.length).toBe(writes);
   });
 
   it('says the first response writes the columns when the sheet cannot be written', async () => {
@@ -707,6 +699,20 @@ describe('the last paths', () => {
     expect(writes.at(-1)!.body).toHaveProperty('itemTypes');
   });
 
+  it('makes a new responses board in the form’s theme', async () => {
+    const { client, writes } = api();
+    const r = await addForm(
+      client,
+      { documentId: 'doc', theme: 'ocean', questions: [{ type: 'short', prompt: 'Name' }] },
+      'mcp',
+    );
+    expect(r.ok).toBe(true);
+    const board = writes.find(
+      (w) => (w.body as { replace?: { kind?: string } }).replace?.kind === 'board',
+    );
+    expect((board!.body as { replace: { theme?: string } }).replace.theme).toBe('ocean');
+  });
+
   it('builds a change again when the card types moved first', async () => {
     let tries = 0;
     const { client } = api(null, {
@@ -726,66 +732,5 @@ describe('the last paths', () => {
     );
     expect(r.ok).toBe(true);
     expect(tries).toBe(2);
-  });
-});
-
-describe('a sheet the form makes or switches to', () => {
-  it('heads a new sheet, with no line said, and reads one that already has every header as done', async () => {
-    const server = sheetServer('doc', [
-      sheetJson({ id: 'sheet_budget', tabId: 'budget', title: 'Budget' }, [
-        ['#', 'Submitted', 'Summary', 'Severity', 'Can we contact you?'],
-      ]),
-    ]);
-    // A Sheet tab's changeset makes its sheet, as the api does for a marked Sheet element.
-    const newTab = /^\/documents\/doc\/tabs\/[0-9a-f-]{36}$/;
-    // A tab's changesets, not a sheet's (those are the sheet server's).
-    const tabChangesets = (k: string) => k.endsWith('/changesets') && k.includes('/tabs/');
-    const routes = new Proxy(server.routes, {
-      has: (t, k: string) => k in t || tabChangesets(k) || newTab.test(k),
-      get: (t, k: string) =>
-        newTab.test(k)
-          ? { tab: { id: k.split('/')[4], kind: 'sheet', elements: [], rev: 1 } }
-          : tabChangesets(k)
-            ? async (r: Request) => {
-                const body = (await r.json()) as {
-                  replace?: { kind?: string; elements?: { planSheet?: { sheetId: string } }[] };
-                };
-                const sheetId = body.replace?.elements?.[0]?.planSheet?.sheetId;
-                if (body.replace?.kind === 'sheet' && sheetId)
-                  server.sheets.push(
-                    sheetJson({ id: sheetId, tabId: k.split('/')[4]!, title: 'Sheet 1' }),
-                  );
-                return Response.json({ changeset: { id: 'cs_0000000002', rev: 1 } });
-              }
-            : t[k],
-    });
-    const { client } = api(
-      null,
-      {
-        '/documents/doc/tabs/budget': {
-          tab: { id: 'budget', kind: 'sheet', elements: [], rev: 1 },
-        },
-      },
-      routes,
-    );
-    const made = await changeForm(
-      client,
-      'doc',
-      undefined,
-      [{ op: 'responds_to', to: 'sheet' }],
-      'mcp',
-    );
-    expect(made.ok && made.made).toHaveLength(1);
-    expect(server.sheets.at(-1)!.title).toBe('Bug Report Responses');
-    const before = server.writes.length;
-    const switched = await changeForm(
-      client,
-      'doc',
-      undefined,
-      [{ op: 'responds_to', to: 'sheet', sheet: 'Budget' }],
-      'mcp',
-    );
-    expect(switched.ok).toBe(true);
-    expect(server.writes.length).toBe(before);
   });
 });

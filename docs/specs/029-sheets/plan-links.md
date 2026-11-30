@@ -119,7 +119,8 @@ keep them; C6, ruled 2026-11-18: the card functions only).
   couldn’t be made. Try again.". On a document kept only in This Browser, which no spreadsheet can connect to, the
   starter's form answers nowhere yet, as Blank Form's does, until its connect box chooses once the document is in
   the cloud.
-  Agents' forms move with [Plan agents](../026-plan/plan-agents.md).
+  Agents' forms answer into a spreadsheet the same way, made and connected before the form is written
+  ([Forms](../030-forms/forms.md#agents)); nothing makes a Sheet tab for a form's responses any more.
 
 ## The `CARD` functions
 

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { VerbRefusal } from '../define';
 import { contextOf, DOC_A, fakeApi, library, tabsOfA } from '../testing/fake-api';
+import { emptySheet, sheetToJson, WorkbookRecord, type SheetJson } from '@livedoc/sheets';
 import { sheetJson, sheetServer } from '../testing/sheets';
 import {
   sheetAdd,
@@ -138,6 +139,47 @@ describe('sheet add', () => {
     await expect(
       sheetAdd.run!(ctx, sheetAdd.input.parse({ doc: DOC_A, title: 'Costs' })),
     ).rejects.toMatchObject({ code: 'not_spreadsheet' });
+  });
+
+  it('adds a sheet to a spreadsheet, named as given or the next free SheetN, filled from a CSV', async () => {
+    const server = sheetServer(DOC_A, [costs()], {
+      workbook: WorkbookRecord.create({ locale: 'en-GB', timeZone: 'UTC' }),
+    });
+    const api = fakeApi(
+      Object.assign(server.routes, {
+        ...library,
+        ...tabsOfA,
+        [`/documents/${DOC_A}/workbook/sheets`]: async (r: Request) => {
+          const body = (await r.json()) as {
+            name: string;
+            sheetId: string;
+            seed: { layout: SheetJson['layout'] };
+          };
+          const made = sheetToJson(
+            emptySheet({
+              id: body.sheetId,
+              tabId: 'tab-new',
+              title: body.name,
+              layout: body.seed.layout,
+            }),
+          );
+          server.sheets.push(made);
+          return Response.json({
+            tab: { id: 'tab-new', name: body.name, orderIndex: 1 },
+            sheet: made,
+          });
+        },
+      }),
+    );
+    const ctx = contextOf(api, [], [], { readInput: async () => 'a,b' });
+    const named = await sheetAdd.run!(
+      ctx,
+      sheetAdd.input.parse({ doc: DOC_A, title: 'Rates', csv: '-', after: 'Costs' }),
+    );
+    expect(sheetAdd.text!(named)).toEqual(['+ sheet "Rates": A1:B1']);
+    const bare = await sheetAdd.run!(ctx, sheetAdd.input.parse({ doc: DOC_A }));
+    expect(sheetAdd.quiet!(bare)).toEqual([bare.sheetId]);
+    expect(sheetAdd.text!(bare)).toEqual(['+ sheet "Sheet3"']);
   });
 });
 

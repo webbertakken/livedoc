@@ -19,9 +19,9 @@ describe('setRespondsTo', () => {
   });
 
   it('refuses names that are not there, and a column for a new board', () => {
-    expect(setRespondsTo(formDraft(), { to: 'sheet', sheet: 'Nope' })).toMatchObject({
-      code: 'sheet_unknown',
-    });
+    expect(
+      setRespondsTo(formDraft(), { to: 'sheet', spreadsheetId: 'ss', sheet: 'Nope' }),
+    ).toMatchObject({ code: 'sheet_unknown' });
     expect(setRespondsTo(formDraft(), { to: 'board', board: 'Nope' })).toMatchObject({
       code: 'board_unknown',
     });
@@ -32,6 +32,66 @@ describe('setRespondsTo', () => {
     });
     expect(setRespondsTo(formDraft(), { to: 'board', column: 'New' })).toMatchObject({
       code: 'column_unknown',
+    });
+  });
+
+  // forms.md "Agents": an agent never makes nor chooses a Sheet tab, so a sheet is named in its spreadsheet.
+  it('refuses a sheet named without its spreadsheet, and a board given a spreadsheet', () => {
+    expect(setRespondsTo(formDraft(), { to: 'sheet', sheet: 'Budget' })).toMatchObject({
+      code: 'sheet_needs_spreadsheet',
+    });
+    expect(setRespondsTo(formDraft(), { to: 'board', spreadsheetId: 'ss' })).toMatchObject({
+      code: 'responds_to_mixed',
+    });
+  });
+
+  it('sends responses to a spreadsheet’s sheet by name or id, else its first, to connect', () => {
+    const named = formDraft();
+    expect(setRespondsTo(named, { to: 'sheet', spreadsheetId: 'ss', sheet: 'food' })).toBeNull();
+    expect(named.form.sheet).toEqual({ documentId: 'ss', sheetId: 'sheet_food' });
+    expect(named.spreadsheet).toEqual({ documentId: 'ss', sheetId: 'sheet_food', make: false });
+    expect(named.lines.at(-1)).toBe('responses go to the sheet "Food · Party", a row each');
+    const first = formDraft();
+    expect(setRespondsTo(first, { to: 'sheet', spreadsheetId: 'ss' })).toBeNull();
+    expect(first.form.sheet).toEqual({ documentId: 'ss', sheetId: 'sheet_guests' });
+    const byId = formDraft();
+    setRespondsTo(byId, { to: 'sheet', spreadsheetId: 'ss', sheet: 'sheet_food' });
+    expect(byId.spreadsheet?.sheetId).toBe('sheet_food');
+  });
+
+  it('makes a new responses spreadsheet under ids of its own, and no tab', () => {
+    const d = formDraft();
+    expect(setRespondsTo(d, { to: 'sheet' })).toBeNull();
+    expect(d.newTabs).toEqual([]);
+    expect(d.spreadsheet).toMatchObject({ make: true });
+    expect(d.form.sheet).toEqual({
+      documentId: d.spreadsheet!.documentId,
+      sheetId: d.spreadsheet!.sheetId,
+    });
+    expect(d.lines.at(-1)).toBe(
+      'responses go to a new spreadsheet "Bug Report Responses", a row each',
+    );
+    // Back to a board: nothing is left to make or connect.
+    expect(setRespondsTo(d, { to: 'board', board: 'Bugs' })).toBeNull();
+    expect(d.spreadsheet).toBeUndefined();
+    expect(d.form.sheet).toBeUndefined();
+  });
+
+  it('refuses a spreadsheet with no sheet to show', () => {
+    const d = formDraft();
+    d.world = {
+      ...d.world,
+      spreadsheets: new Map([['bare', { documentId: 'bare', name: 'Bare', sheets: [] }]]),
+    };
+    expect(setRespondsTo(d, { to: 'sheet', spreadsheetId: 'bare' })).toMatchObject({
+      code: 'sheet_unknown',
+      message: '"Bare" has no sheet to show: name another spreadsheet, or none for a new one.',
+    });
+    expect(setRespondsTo(d, { to: 'sheet', spreadsheetId: 'bare', sheet: 'X' })).toMatchObject({
+      message: '"Bare" has no sheet "X". Sheets: none.',
+    });
+    expect(setRespondsTo(d, { to: 'sheet', spreadsheetId: 'gone' })).toMatchObject({
+      code: 'spreadsheet_unknown',
     });
   });
 

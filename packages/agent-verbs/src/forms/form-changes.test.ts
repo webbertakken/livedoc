@@ -135,7 +135,7 @@ describe('where an answer goes', () => {
     });
     expect(
       run([
-        { op: 'responds_to', to: 'sheet', sheet: 'Budget' },
+        { op: 'responds_to', to: 'sheet' },
         { op: 'set_question', question: 'Summary', set: { goesTo: 'Notes' } },
       ]).refused,
     ).toMatchObject({ code: 'goes_to_on_sheet' });
@@ -257,19 +257,13 @@ describe('the form, its settings and where responses go', () => {
     expect(d.changedBoards.get('b1')?.types).toEqual(['bug', 'task']);
   });
 
-  it('sends responses to a new or named sheet, keeping the board for switching back', () => {
-    const named = run([{ op: 'responds_to', to: 'sheet', sheet: 'Budget' }]).d;
-    expect(named.form.sheet).toEqual({ tabId: 'budget', sheetId: 'sheet_budget' });
+  it('sends responses to a new or named spreadsheet, keeping the board for switching back', () => {
+    const named = run([{ op: 'responds_to', to: 'sheet', spreadsheetId: 'ss', sheet: 'Guests' }]).d;
+    expect(named.form.sheet).toEqual({ documentId: 'ss', sheetId: 'sheet_guests' });
     expect(named.form.destination).toBeDefined();
     const fresh = run([{ op: 'responds_to', to: 'sheet' }]).d;
-    const tab = fresh.newTabs[0]!;
-    expect(tab).toMatchObject({ kind: 'sheet', name: 'Bug Report Responses' });
-    // The api makes a sheet marked so as the tab is written, under the id the form names.
-    const el = tab.elements[0] as { planSheet: { sheetId: string; start: string } };
-    expect(el.planSheet).toEqual({
-      sheetId: fresh.form.sheet!.sheetId,
-      start: 'blank-spreadsheet',
-    });
+    expect(fresh.newTabs).toEqual([]);
+    expect(fresh.spreadsheet).toMatchObject({ make: true, sheetId: fresh.form.sheet!.sheetId });
   });
 
   it('makes a card type named after a form with none, its new board taking that type alone', () => {
