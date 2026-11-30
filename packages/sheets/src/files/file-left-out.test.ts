@@ -1,13 +1,16 @@
 // docs/specs/029-sheets/formulas.md "Left-out functions" (D578): an ODF file's left-out function keeps its formula and
 // the value the file cached, as Google's own export of it to XLSX does.
+// The file is the e2e's too (spreadsheet-left-out.spec.ts): A1 a GOOGLEFINANCE price cached as 123.45, B1 twice it.
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { LEFT_OUT_FODS } from '../testing/left-out-fods';
 import { readOds } from './ods-read';
 import { sheetsFromFile } from './workbook-file';
 
 describe('a file’s left-out function', () => {
   it('opens with its formula and the value the file cached, its report line said', async () => {
-    const read = await readOds(new TextEncoder().encode(LEFT_OUT_FODS));
+    const read = await readOds(
+      new Uint8Array(readFileSync(new URL('../testing/left-out.fods', import.meta.url))),
+    );
     if (!read.ok) throw new Error(read.rejection);
     expect(read.file.sheets[0]!.cells[0]).toMatchObject({
       formula: '=GOOGLEFINANCE("GOOG")',

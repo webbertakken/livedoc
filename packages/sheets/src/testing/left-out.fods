@@ -1,6 +1,4 @@
-// A flat ODF spreadsheet as Google Sheets' functions arrive (formulas.md "Left-out functions"): A1 a GOOGLEFINANCE price
-// cached as 123.45 under LiveDoc's S5 prefix, B1 doubling it. For the unit tests and the e2e alike.
-export const LEFT_OUT_FODS = `<?xml version="1.0" encoding="UTF-8"?>
+<?xml version="1.0" encoding="UTF-8"?>
 <office:document xmlns:office="urn:oasis:names:tc:opendocument:xmlns:office:1.0"
   xmlns:table="urn:oasis:names:tc:opendocument:xmlns:table:1.0"
   xmlns:text="urn:oasis:names:tc:opendocument:xmlns:text:1.0"
@@ -18,4 +16,3 @@ export const LEFT_OUT_FODS = `<?xml version="1.0" encoding="UTF-8"?>
     </office:spreadsheet>
   </office:body>
 </office:document>
-`;
