@@ -2185,6 +2185,58 @@ export const COMPONENT_SCHEMAS: ComponentSchemas = {
     ],
     "type": "object"
   },
+  "CachedValue": {
+    "anyOf": [
+      {
+        "additionalProperties": false,
+        "properties": {
+          "n": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "n"
+        ],
+        "type": "object"
+      },
+      {
+        "additionalProperties": false,
+        "properties": {
+          "s": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "s"
+        ],
+        "type": "object"
+      },
+      {
+        "additionalProperties": false,
+        "properties": {
+          "b": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "b"
+        ],
+        "type": "object"
+      },
+      {
+        "additionalProperties": false,
+        "properties": {
+          "e": {
+            "$ref": "#/components/schemas/ErrorCode"
+          }
+        },
+        "required": [
+          "e"
+        ],
+        "type": "object"
+      }
+    ]
+  },
   "CapabilitiesResponse": {
     "additionalProperties": false,
     "properties": {
@@ -7108,6 +7160,19 @@ export const COMPONENT_SCHEMAS: ComponentSchemas = {
       "fk",
       "pk-fk",
       "uk"
+    ],
+    "type": "string"
+  },
+  "ErrorCode": {
+    "enum": [
+      "#NULL!",
+      "#DIV/0!",
+      "#VALUE!",
+      "#REF!",
+      "#NAME?",
+      "#N/A",
+      "#NUM!",
+      "#ERROR!"
     ],
     "type": "string"
   },
@@ -18855,6 +18920,9 @@ export const COMPONENT_SCHEMAS: ComponentSchemas = {
   "StoredFormula": {
     "additionalProperties": false,
     "properties": {
+      "c": {
+        "$ref": "#/components/schemas/CachedValue"
+      },
       "r": {
         "items": {
           "$ref": "#/components/schemas/StoredRef"
