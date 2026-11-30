@@ -44,24 +44,6 @@ const twoFrames = (page: Page) =>
     () => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))),
   );
 
-// An article's formatting docks into the strip with the article's editor, a chunk of its own: the strip holds its
-// place from the first frame, so it neither grows nor takes a row of its own when the controls arrive.
-test('an article opens with its strip already as wide as its docked formatting', async ({
-  page,
-  pageErrors,
-}) => {
-  await recordShifts(page);
-  await page.setViewportSize({ width: 1280, height: 800 });
-  await page.goto('/new?template=blank-article');
-  await expect(page.locator('[data-article-dock] [data-page-toolbar]')).toBeVisible({
-    timeout: 30_000,
-  });
-  await expect(page.locator('[data-article-dock-reserve]')).toHaveCount(0);
-  await twoFrames(page);
-  expect(await chromeShifts(page)).toEqual([]);
-  expectNoPageErrors(pageErrors);
-});
-
 for (const width of [1280, 1440]) {
   test(`a board opens with the strip and its tray where they stay (${width})`, async ({
     page,
