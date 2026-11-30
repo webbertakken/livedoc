@@ -1473,7 +1473,7 @@ is while the rest of the tab is worked on.
 In Pages mode the Export dialog exports **pages**, not the tab's content bounds.
 
 - **Formats**: **PDF**, **PNG**, **SVG** and **GIF** (an animated GIF of the pages, moving as they
-  move on the canvas: [Animated GIF export](../020-import-export/animated-gif-export.md)), plus **JSON** (the tab
+  move on the canvas), plus **JSON** (the tab
   itself, a backup that imports back). The diagram-tool formats (Mermaid, Markdown, Excalidraw) are not offered: a page is not
   a diagram.
 - **Pages**: every format asks **All pages** or **One page** (a segmented control), and with One

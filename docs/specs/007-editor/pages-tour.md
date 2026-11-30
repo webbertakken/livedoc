@@ -179,4 +179,3 @@ is on) alongside the Diagram, Plan, Workshop and Sketch tours.
   its controls; `page-tour-steps.ts` picks a track's steps for a kind, loaded at the press so the
   copy stays out of the editor's first load.
 - `PagesTourHost.tsx`: when the tour is on the Start Tour button, the tour page and the taken record. `PageTour.tsx`: the page panel's Show Me.
-- `apps/live/lib/page-panel-request.ts`: how a tour opens or closes a page's panel on a tab from outside `CanvasPages`.
