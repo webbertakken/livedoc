@@ -1,5 +1,6 @@
 'use client';
 
+import { useCopyOutGuard } from '@/hooks/ui/useCopyOutGuard';
 import { useInkToText } from '@/hooks/canvas/useInkToText';
 import { useFocusNewPlanElement } from '@/hooks/plan/useFocusNewPlanElement';
 import { contentAddBlocked } from '@/lib/editor-capabilities';
@@ -934,6 +935,8 @@ export function useEditorState(opts: { surface?: EditorSurface } = {}) {
     previewLevel === 'participate' && canToggleRole ? previewAdderKey() : null,
     realtime.viewersCopyOut,
   );
+  // Copy out's guard (docs/specs/013-workspace/copy-out.md): the keys and clipboard events held while it is off.
+  useCopyOutGuard(participant.can.copyOut);
   // The document's structure (tabs, their order and folders, the name, the
   // deck) is read-only for a view link and for any tab-scoped link: a scoped
   // edit link edits its one tab's content, nothing around it

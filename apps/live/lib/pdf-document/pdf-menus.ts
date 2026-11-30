@@ -3,11 +3,12 @@
 // their order, at their level, and pdf-menus-spec.test.ts holds the two together. An item whose phase has not landed
 // is `comingSoon`, drawn dimmed; where the separators fall is this file's.
 import type { AccessLevel } from '@livedoc/api-schema';
-import type {
-  OfficeCatalogue,
-  OfficeEntry,
-  OfficeItem,
-  OfficeMenu,
+import {
+  copiesOut,
+  type OfficeCatalogue,
+  type OfficeEntry,
+  type OfficeItem,
+  type OfficeMenu,
 } from '@/lib/office/office-catalogue';
 
 type ItemOptions = Partial<Pick<OfficeItem, 'shortcut' | 'keywords' | 'checkable' | 'status'>>;
@@ -170,23 +171,29 @@ export const LINE_WIDTH_MENU = choices(
 export const PDF_MENUS: OfficeCatalogue = [
   menu('file', 'File', [
     item('open', 'Open', 'view'),
-    item('make-a-copy', 'Make a copy', 'view'),
+    // Copying out (docs/specs/013-workspace/copy-out.md): Make a copy, Email, Download, Open as a text document,
+    // Print, Copy.
+    copiesOut(item('make-a-copy', 'Make a copy', 'view')),
     SEPARATOR,
     submenu('share', 'Share', [
       item('share-with-others', 'Share with others', 'edit', BUILT),
       item('copy-link', 'Copy link', 'edit'),
     ]),
-    submenu('email', 'Email', [item('email-this-file', 'Email this file', 'view')]),
-    submenu('download', 'Download', [
-      item(DOWNLOAD_PDF, 'PDF', 'view', { status: 'built', keywords: ['save', 'export'] }),
-      item('download-pdf-flattened', 'PDF, flattened', 'view'),
-      item('download-pdf-without-comments', 'PDF without comments', 'view'),
-      item('download-pictures', 'Pages as pictures', 'view', { keywords: ['png', 'jpeg'] }),
-      item('download-text', 'Text', 'view'),
-      item('download-field-data', 'Field data', 'view', { keywords: ['fdf', 'form'] }),
-    ]),
+    copiesOut(submenu('email', 'Email', [item('email-this-file', 'Email this file', 'view')])),
+    copiesOut(
+      submenu('download', 'Download', [
+        item(DOWNLOAD_PDF, 'PDF', 'view', { status: 'built', keywords: ['save', 'export'] }),
+        item('download-pdf-flattened', 'PDF, flattened', 'view'),
+        item('download-pdf-without-comments', 'PDF without comments', 'view'),
+        item('download-pictures', 'Pages as pictures', 'view', { keywords: ['png', 'jpeg'] }),
+        item('download-text', 'Text', 'view'),
+        item('download-field-data', 'Field data', 'view', { keywords: ['fdf', 'form'] }),
+      ]),
+    ),
     item('replace-file', 'Replace file', 'edit'),
-    item('open-as-text-document', 'Open as a text document', 'view', { keywords: ['convert'] }),
+    copiesOut(
+      item('open-as-text-document', 'Open as a text document', 'view', { keywords: ['convert'] }),
+    ),
     SEPARATOR,
     item('rename', 'Rename', 'edit', BUILT),
     item('move', 'Move', 'edit', { keywords: ['folder'], status: 'built' }),
@@ -202,14 +209,14 @@ export const PDF_MENUS: OfficeCatalogue = [
     }),
     SEPARATOR,
     item('properties', 'Properties', 'view', { keywords: ['fonts', 'security', 'size'] }),
-    item(PRINT, 'Print', 'view', { shortcut: PRINT, status: 'built' }),
+    copiesOut(item(PRINT, 'Print', 'view', { shortcut: PRINT, status: 'built' })),
   ]),
   menu('edit', 'Edit', [
     item(UNDO, 'Undo', 'participate', { shortcut: 'undo', status: 'built' }),
     item(REDO, 'Redo', 'participate', { shortcut: 'redo', status: 'built' }),
     SEPARATOR,
     item('cut', 'Cut', 'participate'),
-    item(COPY, 'Copy', 'view', { shortcut: COPY, status: 'built' }),
+    copiesOut(item(COPY, 'Copy', 'view', { shortcut: COPY, status: 'built' })),
     item('paste', 'Paste', 'participate'),
     item(DELETE_MARKS, 'Delete', 'participate', { status: 'built' }),
     SEPARATOR,

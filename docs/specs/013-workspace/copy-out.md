@@ -27,8 +27,19 @@ document, not of a link.
 
 - An embed is a Viewer ([Embeds](embeds.md)) and follows the Viewer's row.
 - **Hide, never dead-end.** With the setting off, a control that copies out is not drawn for a Viewer or a
-  Participant: menu items, toolbar buttons, the context menu's Copy, and their shortcuts (⌘P, ⌘C, ⌘S where it
-  downloads) do nothing LiveDoc's own.
+  Participant: menu items, toolbar buttons, the context menu's Copy and the title row's Make a copy.
+- **The keys are held too.** ⌘C and ⌘X copy nothing from the document, ⌘P prints nothing and ⌘S saves nothing, as in
+  Google Docs; typing in a field of one's own (a comment, the find box) still copies.
+- **The browser's own Print** prints one line in place of the document: "Printing is turned off for this document.".
+
+## How the editor holds it
+
+- One flag, `can.copyOut`, in the document core every kind reads
+  ([Kinds outside the canvas](../006-document/kinds-outside-the-canvas.md#the-editors-state)).
+- **The office kinds** mark their copy-out entries in their menus as data (`copyOut: true` on an item or a submenu);
+  the office shell leaves a marked entry undrawn and unbound while the flag is off, so its shortcut runs nothing.
+- **One guard** for every kind and the canvas, held while the flag is off: it stops the document's copy and cut
+  events and ⌘P and ⌘S, and marks the page so the browser's print shows the line above.
 - Reading stays reading: selecting, finding, zooming and following are untouched.
 
 ## What it covers, by kind

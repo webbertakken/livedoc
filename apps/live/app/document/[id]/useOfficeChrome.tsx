@@ -131,10 +131,12 @@ export function useOfficeChrome(): { chrome: OfficeChrome | null; dialog: ReactN
             },
           }
         : null,
-      copy: openCopy,
+      // Make a copy is copying out (docs/specs/013-workspace/copy-out.md).
+      copy: can.copyOut ? openCopy : null,
       copyFolderId,
+      copyOut: can.copyOut,
       makeCopy:
-        !canShareDocument && hydrated
+        !canShareDocument && hydrated && can.copyOut
           ? openCopy
             ? { copying: copier.copying, run: openCopy }
             : { copying, run: () => void makeCopy() }
@@ -168,6 +170,7 @@ export function useOfficeChrome(): { chrome: OfficeChrome | null; dialog: ReactN
     openCopy,
     copier.copying,
     copyFolderId,
+    can.copyOut,
     setSettingsOpen,
     openSettingsOn,
     participantsByTab,

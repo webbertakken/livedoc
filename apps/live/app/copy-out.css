@@ -1,0 +1,14 @@
+/* Copy out (docs/specs/013-workspace/copy-out.md "Hide, never dead-end"): while the session may not copy the document
+   out, the browser's own print shows one line in place of the document. The mark is useCopyOutGuard's. */
+@media print {
+  html[data-copy-out='off'] body {
+    display: none;
+  }
+  html[data-copy-out='off']::before {
+    content: 'Printing is turned off for this document.';
+    display: block;
+    padding: 2rem;
+    font: 16px/1.5 sans-serif;
+    color: #000;
+  }
+}

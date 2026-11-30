@@ -34,6 +34,9 @@ export type OfficeItem = {
   // Drawn as a size grid of at most this size (office-shell.md "Menus as data", Insert > Table's); its binding's
   // `runSized` takes the size chosen.
   sizeGrid?: GridSize;
+  // Copies the document out (docs/specs/013-workspace/copy-out.md): Download, Print, Make a copy, Copy. Not drawn and
+  // not bound while the session may not copy out.
+  copyOut?: true;
 };
 
 export type OfficeSubmenu = {
@@ -46,6 +49,8 @@ export type OfficeSubmenu = {
   checkable?: 'radio';
   // Its label drawn in a look of its own, as an item's.
   faceStyle?: OfficeItem['faceStyle'];
+  // Every entry in it copies the document out (Download's formats), as an item's mark.
+  copyOut?: true;
 };
 
 export type OfficeEntry = OfficeItem | OfficeSubmenu | { kind: 'separator' };
@@ -87,13 +92,18 @@ const unchanged = (kept: readonly OfficeEntry[], all: readonly OfficeEntry[]) =>
 // Shown: at or below the session's level, and, once built, bound for this session (the binding is its permission).
 type Shown = (item: OfficeItem) => boolean;
 
-function visibleEntries(entries: readonly OfficeEntry[], shown: Shown): OfficeEntry[] {
+function visibleEntries(
+  entries: readonly OfficeEntry[],
+  shown: Shown,
+  copyOut: boolean,
+): OfficeEntry[] {
   const kept: OfficeEntry[] = [];
   for (const entry of entries) {
+    if (entry.kind !== 'separator' && entry.copyOut && !copyOut) continue;
     if (entry.kind === 'item') {
       if (shown(entry)) kept.push(entry);
     } else if (entry.kind === 'submenu') {
-      const inner = visibleEntries(entry.entries, shown);
+      const inner = visibleEntries(entry.entries, shown, copyOut);
       if (inner.length > 0)
         kept.push(unchanged(inner, entry.entries) ? entry : { ...entry, entries: inner });
     } else if (kept.length > 0 && kept[kept.length - 1]!.kind !== 'separator') {
@@ -105,16 +115,18 @@ function visibleEntries(entries: readonly OfficeEntry[], shown: Shown): OfficeEn
 }
 
 // What the session sees. Without `actions` the level alone decides (a list of every item a level could reach).
+// `copyOut` false leaves out every entry that copies the document out (docs/specs/013-workspace/copy-out.md).
 export function visibleMenus(
   catalogue: OfficeCatalogue,
   level: AccessLevel,
   actions?: OfficeActions,
+  copyOut = true,
 ): OfficeMenu[] {
   const shown: Shown = (item) =>
     levelAtLeast(level, item.level) &&
     (!actions || item.status === 'comingSoon' || actions[item.id] !== undefined);
   return catalogue.flatMap((menu) => {
-    const entries = visibleEntries(menu.entries, shown);
+    const entries = visibleEntries(menu.entries, shown, copyOut);
     if (entries.length === 0) return [];
     return [unchanged(entries, menu.entries) ? menu : { ...menu, entries }];
   });
@@ -152,6 +164,36 @@ export function contextualEntries(
   }
   if (kept.at(-1)?.kind === 'separator') kept.pop();
   return kept;
+}
+
+/** Marks an item or a submenu as copying the document out (docs/specs/013-workspace/copy-out.md). */
+export function copiesOut(entry: OfficeEntry): OfficeEntry {
+  return entry.kind === 'separator' ? entry : { ...entry, copyOut: true };
+}
+
+/** The ids of every item that copies the document out: marked, or inside a marked submenu. */
+export function copyOutIds(catalogue: OfficeCatalogue): ReadonlySet<string> {
+  const ids = new Set<string>();
+  const walk = (entries: readonly OfficeEntry[], marked: boolean) => {
+    for (const entry of entries) {
+      if (entry.kind === 'item' && (marked || entry.copyOut)) ids.add(entry.id);
+      if (entry.kind === 'submenu') walk(entry.entries, marked || entry.copyOut === true);
+    }
+  };
+  for (const menu of catalogue) walk(menu.entries, false);
+  return ids;
+}
+
+/** A kind's bindings less those that copy the document out, while the session may not (copy-out.md "How the editor
+ *  holds it"): unbound, an item is not drawn, its toolbar control is not drawn and its shortcut runs nothing. */
+export function withoutCopyOut(
+  actions: OfficeActions,
+  catalogue: OfficeCatalogue,
+  copyOut: boolean,
+): OfficeActions {
+  if (copyOut) return actions;
+  const ids = copyOutIds(catalogue);
+  return Object.fromEntries(Object.entries(actions).filter(([id]) => !ids.has(id)));
 }
 
 export function catalogueItems(catalogue: OfficeCatalogue): FoundItem[] {
