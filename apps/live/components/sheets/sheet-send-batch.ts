@@ -7,7 +7,9 @@ import { coalesceWrites, type SheetWrite } from '@livedoc/sheets';
 import { debugLog } from '@/lib/debug-log';
 
 export type SendFlags = { undo?: true; unchecked?: true };
-export type PendingWrite = { wid: string; write: SheetWrite };
+// A pending write keeps its flags, so a write kept in this browser goes again as it was made (sheet-store.md "Leaving
+// the page").
+export type PendingWrite = { wid: string; write: SheetWrite; flags?: SendFlags };
 
 export type SendBatchHost = {
   // The sheet's pending writes (the list itself, edited in place), or undefined once the sheet has gone.
@@ -18,7 +20,10 @@ export type SendBatchHost = {
   later: (go: () => void) => void;
 };
 
-type Queued = PendingWrite & { flags: SendFlags };
+type Queued = { wid: string; write: SheetWrite; flags: SendFlags };
+
+const withFlags = (wid: string, write: SheetWrite, flags: SendFlags): PendingWrite =>
+  flags.undo || flags.unchecked ? { wid, write, flags } : { wid, write };
 
 const sameFlags = (a: SendFlags, b: SendFlags): boolean =>
   a.undo === b.undo && a.unchecked === b.unchecked;
@@ -35,7 +40,7 @@ export class SendBatch {
   /** A write made now: pending at once, sent with the others made in the same moment. */
   add(sheetId: string, write: SheetWrite, flags: SendFlags): void {
     const wid = this.host.newWid();
-    this.host.pending(sheetId)?.push({ wid, write });
+    this.host.pending(sheetId)?.push(withFlags(wid, write, flags));
     const list = this.queued.get(sheetId) ?? [];
     list.push({ wid, write, flags });
     this.queued.set(sheetId, list);
@@ -75,7 +80,7 @@ export class SendBatch {
     }
     debugLog('[sheets] sheets.write.batched', { writes: run.length, sent: merged.length });
     const kept = pending.filter((p) => !wids.has(p.wid));
-    const sent = merged.map((write) => ({ wid: this.host.newWid(), write }));
+    const sent = merged.map((write) => withFlags(this.host.newWid(), write, flags));
     pending.splice(0, pending.length, ...kept.slice(0, at), ...sent, ...kept.slice(at));
     for (const s of sent) this.host.send(sheetId, s.wid, s.write, flags);
   }

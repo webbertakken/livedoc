@@ -75,7 +75,10 @@ import {
   type SheetsScope,
 } from '@/lib/api/sheets';
 import { RowPages } from './sheet-row-pages';
-import { SendBatch, type SendFlags } from './sheet-send-batch';
+import { SendBatch, type PendingWrite, type SendFlags } from './sheet-send-batch';
+import { SheetWriteKeeper } from './sheet-write-keeper';
+import { sheetSaveStatus, type SheetWriteWait } from './sheet-save-status';
+import type { LiveTabCopyStore } from '@/lib/live-tab/live-tab-copies';
 import type { ItemUndoStep } from '@/hooks/plan/item-undo-journal';
 
 // How a write is made: `undoable` false for an undo or redo itself (`undo` true then); `alongside`, a change outside
@@ -137,9 +140,11 @@ type SheetStoreDeps = {
   // The spreadsheets its IMPORTRANGEs may read (formulas.md "Connecting two spreadsheets").
   rangeSources?: readonly string[];
   fetchImport?: typeof fetchSheetImport;
+  // Where unsent writes are kept in this browser (sheet-store.md "Leaving the page"); injected in tests.
+  writeCopies?: LiveTabCopyStore;
 };
 
-type Pending = { wid: string; write: SheetWrite };
+type Pending = PendingWrite;
 // `onRefused` may take a create's refusal over (returning true): the default says it in a toast.
 export type CreateOpts = { onRefused?: (code: string | null) => boolean; onCreated?: () => void };
 // One sheet's part of an undo step; a deletion's also keeps the layout it was made on and what it did, to be undone
@@ -208,6 +213,12 @@ export class SheetStore {
   private readonly pages: RowPages;
   // The writes made in one moment, sent as fewer.
   private readonly batch: SendBatch;
+  // Unsent writes kept in this browser, and the page's going watched (sheet-store.md "Leaving the page", D579).
+  private readonly keeper: SheetWriteKeeper;
+  // Why each write waiting to be sent again waits, by wid, for the save status.
+  private readonly waiting = new Map<string, SheetWriteWait>();
+  // A spreadsheet's sheets as its workbook last opened, so writes kept for a sheet gone since are dropped.
+  private workbookSheets: ReadonlySet<string> | null = null;
   version = 0;
 
   constructor(deps: SheetStoreDeps) {
@@ -228,6 +239,18 @@ export class SheetStore {
         this.enqueue(sheetId, () => this.send(sheetId, wid, write, flags)),
       newWid,
       later: deps.later ?? ((go) => void setTimeout(go, 0)),
+    });
+    this.keeper = new SheetWriteKeeper({
+      documentId: deps.scope.documentId,
+      ...(deps.writeCopies ? { copies: deps.writeCopies } : {}),
+      onKept: (sheetIds) => {
+        for (const sheetId of sheetIds) {
+          if (this.entries.has(sheetId)) this.resendKept(sheetId);
+          else if (this.workbookSheets && !this.workbookSheets.has(sheetId))
+            this.forgetKept(sheetId);
+        }
+      },
+      leaving: { flush: () => this.batch.flush(), unsent: () => this.unsent() },
     });
     this.pages = new RowPages({
       fetchCells: (sheetId, rows) => this.api.fetchSheetCells(this.deps.scope, sheetId, rows),
@@ -527,6 +550,9 @@ export class SheetStore {
   }
 
   private notify(): void {
+    this.keeper.keep(
+      new Map([...this.entries].map(([sheetId, entry]) => [sheetId, entry.pending])),
+    );
     this.version++;
     for (const l of this.listeners) l();
   }
@@ -577,6 +603,8 @@ export class SheetStore {
     // Opened again after a reconnect: a sheet deleted meanwhile is in the workbook no longer.
     const answered = new Set(sheets.map((s) => s.id));
     for (const id of [...this.entries.keys()]) if (!answered.has(id)) this.drop(id);
+    this.workbookSheets = answered;
+    for (const id of this.keeper.keptSheets()) if (!answered.has(id)) this.forgetKept(id);
     const order = [
       ...sheets.filter((s) => s.tabId === tabId),
       ...sheets.filter((s) => s.tabId !== tabId),
@@ -607,6 +635,47 @@ export class SheetStore {
     const pending = entry?.pending ?? [];
     this.entries.set(json.id, { confirmed, pending, view: this.rebase(confirmed, pending) });
     this.workbookUpdate(confirmed.tabId, json.id);
+    this.resendKept(json.id);
+  }
+
+  // What the last page kept of a sheet's writes goes again, ahead of this page's, as made (D579).
+  private resendKept(sheetId: string): void {
+    const entry = this.entries.get(sheetId);
+    const kept = entry ? this.keeper.take(sheetId) : [];
+    if (!entry || kept.length === 0) return;
+    debugLog('[sheets] sheets.writes.resent', { sheet: sheetId, writes: kept.length });
+    entry.pending = [...kept, ...entry.pending];
+    entry.view = this.rebase(entry.confirmed, entry.pending);
+    for (const k of kept)
+      this.enqueue(sheetId, () => this.send(sheetId, k.wid, k.write, k.flags ?? {}));
+    this.workbookUpdate(entry.view.tabId, sheetId);
+    this.notify();
+  }
+
+  private forgetKept(sheetId: string): void {
+    const gone = this.keeper.take(sheetId);
+    if (gone.length > 0)
+      debugLog('[sheets] sheets.writes.dropped', {
+        sheet: sheetId,
+        writes: gone.length,
+        reason: 'sheet_gone',
+      });
+  }
+
+  /** How many of this person's writes the server has not stored or refused yet. */
+  unsent(): number {
+    let n = 0;
+    for (const entry of this.entries.values()) n += entry.pending.length;
+    return n;
+  }
+
+  /** The save status the unsent writes give (sheet-store.md "Leaving the page"). */
+  saveStatus(): ReturnType<typeof sheetSaveStatus> {
+    const wids = new Set<string>();
+    for (const entry of this.entries.values()) for (const p of entry.pending) wids.add(p.wid);
+    const waiting = new Set<SheetWriteWait>();
+    for (const [wid, why] of this.waiting) if (wids.has(wid)) waiting.add(why);
+    return sheetSaveStatus({ unsent: wids.size, waiting });
   }
 
   // A sheet made in the room on a loaded tab is fetched; on a tab still loading, once that load lands, as its answer
@@ -998,16 +1067,20 @@ export class SheetStore {
       // confirmed it (the server stored it and only the answer was lost), or the sheet is gone.
       if (isTransientWriteError(e)) {
         debugLog('[sheets] sheets.write.retrying', { attempt, status: errorStatus(e) });
+        this.waiting.set(wid, errorStatus(e) === 0 ? 'offline' : 'server');
+        this.notify();
         await this.wait(sheetWriteRetryMs(attempt));
         if (!this.entries.get(sheetId)?.pending.some((p) => p.wid === wid)) return;
         return this.send(sheetId, wid, write, flags, attempt + 1);
       }
+      this.waiting.delete(wid);
       this.refused(e, sheetId);
       const entry = this.entries.get(sheetId);
       if (entry) entry.pending = entry.pending.filter((p) => p.wid !== wid);
       await this.refetchSheet(sheetId);
       return;
     }
+    this.waiting.delete(wid);
     this.landed(sheetId, wid, answer.rev, answer.applied);
   }
 
@@ -1024,6 +1097,8 @@ export class SheetStore {
     if (!entry) return;
     if (rev <= entry.confirmed.rev) {
       if (wid) entry.pending = entry.pending.filter((p) => p.wid !== wid);
+      // Nothing to draw, but the unsent writes and the save status moved.
+      if (wid) this.notify();
       return;
     }
     const merged = mergeSheetChange(entry.confirmed, {
@@ -1036,6 +1111,7 @@ export class SheetStore {
       // A gap: someone else's writes came in between and their ops have not arrived; fetch the sheet.
       if (wid) entry.pending = entry.pending.filter((p) => p.wid !== wid);
       this.scheduleRefetch(sheetId);
+      this.notify();
       return;
     }
     entry.confirmed = merged.sheet;

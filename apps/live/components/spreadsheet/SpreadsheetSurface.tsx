@@ -19,6 +19,7 @@ import {
 import { SheetNavigationContext } from '@/components/sheets/sheet-navigation';
 import type { SheetStore } from '@/components/sheets/sheet-store-client';
 import { useAttachedSheetStore } from '@/components/sheets/useAttachedSheetStore';
+import { useSpreadsheetSaveStatus } from './useSpreadsheetSaveStatus';
 import { ShowFormulasContext, useShowFormulas } from '@/components/sheets/show-formulas';
 import { ShowProtectedContext, useShowProtected } from '@/components/sheets/show-protected';
 import { SheetImagesContext, useSheetImageLoader } from '@/components/sheets/sheet-images-context';
@@ -152,6 +153,7 @@ export function SpreadsheetSurface({
     editTabs,
     hiddenCount: hidden.size,
   });
+  const saveStatus = useSpreadsheetSaveStatus(bridge);
   return (
     <SpreadsheetReviewContext.Provider value={reviewHere}>
       <section
@@ -182,6 +184,7 @@ export function SpreadsheetSurface({
             // The bridge says This Browser as its imports' access (useEditorState).
             local={bridge?.importAccess === 'offline'}
             signedIn={review.selfUserId !== null}
+            saveStatus={saveStatus}
           />
         </div>
         <LinkDocumentsContext.Provider value={documents ?? NO_DOCUMENTS}>

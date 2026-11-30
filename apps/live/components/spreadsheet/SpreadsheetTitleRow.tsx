@@ -10,6 +10,7 @@ import { convertedFormat } from '@livedoc/sheets/files';
 import type { ItemUndoStep } from '@/hooks/plan/item-undo-journal';
 import { useEditorLines } from '@/components/chrome/lines/editor-lines-context';
 import { OfficeTitleRow } from '@/components/office/OfficeTitleRow';
+import type { OfficeSaveStatusSource } from '@/components/office/office-save-status';
 import type { OfficeZoom } from '@/components/office/OfficeZoomField';
 import type { ShowFormulas } from '@/components/sheets/show-formulas';
 import type { ShowProtected } from '@/components/sheets/show-protected';
@@ -105,6 +106,7 @@ export function SpreadsheetTitleRow({
   pushUndo,
   local,
   signedIn = false,
+  saveStatus = null,
 }: {
   scope: WorkbookScope;
   tabId: string;
@@ -131,6 +133,8 @@ export function SpreadsheetTitleRow({
   local: boolean;
   // A signed-in account: Tools › Notification Settings are an account's (settings.md "Notification rules").
   signedIn?: boolean;
+  // The save status, for whoever may edit (sheet-store.md "Leaving the page"); none for a Viewer.
+  saveStatus?: OfficeSaveStatusSource | null;
 }) {
   // The document's own parts in the shell's title row (office-shell.md "Title row").
   const chrome = useEditorLines()?.office ?? null;
@@ -284,6 +288,7 @@ export function SpreadsheetTitleRow({
         zoom={zoom}
         choices={choices}
         refresh={channel.subscribe}
+        saveStatus={saveStatus}
       />
       {versions.mode}
       {notifications.dialog}

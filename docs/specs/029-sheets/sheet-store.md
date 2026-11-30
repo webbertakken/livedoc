@@ -192,6 +192,32 @@ Built in the api; the sheet bar and File › Settings call it with the grid surf
   up to 30 seconds, until it lands or the room confirms it. Only a refusal (any other answer) drops it, with a
   toast, and fetches the sheet again.
 
+## Leaving the page
+
+**Status: built** (`sheet-write-copies.test.ts`, `sheet-save-status.test.ts`, `spreadsheet-leaving.spec.ts`).
+
+A write is **unsent** from the moment it is made until the server stores or refuses it: gathered for its moment,
+sent and not yet answered, or waiting to be sent again. Leaving the page never loses one.
+
+- **Kept in this browser**: each sheet's unsent writes are kept in this browser (IndexedDB, `livedoc-sheet-writes`)
+  as they are made, in order, with their flags, and the copy goes once none is left. A browser that cannot keep them
+  edits as before, logged `[sheets] sheets.writes.unkept`.
+- **Sent as the page goes**: when the page is hidden or goes (`visibilitychange` to hidden, `pagehide`), the writes
+  gathered for this moment are sent at once rather than at its end.
+- **Sent again on the next open**: opening the document in this browser again sends what was kept for each of its
+  sheets, in order, before any new write of that sheet, logged `[sheets] sheets.writes.resent` with the sheet and
+  the count.
+  A kept write may have landed with its answer lost, as a write sent again after a timeout may: it sets what it set
+  again (default, D579). A refusal drops it as any refusal does, with its toast; a kept write of a sheet that is
+  gone is dropped, logged `[sheets] sheets.writes.dropped`.
+- **Warned before going**: while a write is unsent, leaving the page (closing, reloading, navigating away) asks the
+  browser's own question first (`beforeunload`).
+- **Save status**: a spreadsheet's title row shows the office shell's save status to whoever may edit it
+  ([The title row](../034-text-documents/editing-surface.md#the-title-row)): **Saving** while a write is unsent,
+  **Saved** once none is, **Offline** while a write waits on no connection, **Failed** while a write waits on the
+  server (a timeout, a rate limit, a server error), and **This Browser** for a spreadsheet saved only here (default,
+  D579). A Plan document's Sheet elements keep their writes the same way and show no status of their own.
+
 ## Template starts
 
 A Plan Sheet element may name a **start** (`start`, a template start's id: `budget-planner`, `timesheet`,
@@ -616,3 +642,6 @@ The code cites each by its id.
 - **D274** An agent's import: the editor's File › Open flow, moved whole to `@livedoc/sheets/files`, read in the
   agents' locale (`en-GB`) and UTC as `create_spreadsheet`'s, its import report printed after the answer (default).
 - **D116** Kept content in a `.livedoc` file: Not carried (default).
+- **D579** Leaving the page: a kept write is sent again as a write after a timeout is, with no check that it landed,
+  as the api keeps no record of the writes it took; the save status maps a write waiting on no connection to Offline
+  and one waiting on the server to Failed, the words the text documents use.

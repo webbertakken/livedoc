@@ -25,6 +25,7 @@ import {
   SHEET_REFETCH_DEBOUNCE_MS,
 } from './sheet-store-client';
 import { inPlaceLink, type EngineLink } from './sheet-engine-link';
+import type { LiveTabCopy, LiveTabCopyStore } from '@/lib/live-tab/live-tab-copies';
 import { sheetRefusalMessage, writeRefusalMessage } from './sheet-refusals';
 
 const by = { id: 'me', name: 'Me', color: '#000000' };
@@ -126,6 +127,7 @@ function store(
     wait: (ms: number) => Promise<void>;
     functions: readonly NamedFunction[];
     changeFunctions: (change: FunctionsChange) => void;
+    writeCopies: LiveTabCopyStore;
   }> = {},
 ) {
   return new SheetStore({
@@ -138,6 +140,7 @@ function store(
     ...(extra.wait ? { wait: extra.wait } : {}),
     ...(extra.functions ? { functions: extra.functions } : {}),
     ...(extra.changeFunctions ? { changeFunctions: extra.changeFunctions } : {}),
+    ...(extra.writeCopies ? { writeCopies: extra.writeCopies } : {}),
   });
 }
 
@@ -1296,5 +1299,137 @@ describe('protections in the store', () => {
     s.setProtection({ owner: false, editor: true }, null);
     expect(s.write('sheet0001', setAt(srv, 0, 1), { unchecked: true })).toBeNull();
     expect(s.write('sheet0001', setAt(srv, 0, 2), { undoable: false })).toBeNull();
+  });
+});
+
+// sheet-store.md "Leaving the page" (D579): unsent writes kept in this browser and sent again on the next open; the
+// save status they give.
+describe('the sheet store leaving the page', () => {
+  function memoryCopies() {
+    let held: LiveTabCopy | null = null;
+    const store: LiveTabCopyStore = {
+      read: async () => held,
+      write: async (copy) => {
+        held = copy;
+      },
+      remove: async () => {
+        held = null;
+      },
+    };
+    return { store, held: () => held };
+  }
+  const kept = (copy: LiveTabCopy | null) =>
+    copy ? (JSON.parse(new TextDecoder().decode(copy.update)) as Record<string, unknown[]>) : null;
+
+  it('keeps an unsent write, says Saving, and Saved with the copy gone once it lands', async () => {
+    const srv = server(initial());
+    const copies = memoryCopies();
+    const s = store(srv.api, { writeCopies: copies.store });
+    await s.loadTab('t1');
+    const { rows, cols } = srv.sheet.layout;
+    srv.hold(true);
+    s.write('sheet0001', { kind: 'cells', cells: [{ r: rows[0]!, c: cols[0]!, i: { n: 7 } }] });
+    await flush();
+    expect(s.saveStatus()).toBe('saving');
+    expect(s.unsent()).toBe(1);
+    expect(kept(copies.held())?.sheet0001).toHaveLength(1);
+    srv.release();
+    await s.settle();
+    await flush();
+    expect(s.saveStatus()).toBe('saved');
+    expect(copies.held()).toBeNull();
+  });
+
+  it('sends what the last page kept when the sheet opens again, ahead of new writes', async () => {
+    const srv = server(initial());
+    const copies = memoryCopies();
+    const { rows, cols } = srv.sheet.layout;
+    const write: SheetWrite = {
+      kind: 'cells',
+      cells: [{ r: rows[1]!, c: cols[1]!, i: { s: 'Kept' } }],
+    };
+    await copies.store.write({
+      documentId: 'd1',
+      tabId: 'sheets',
+      update: new TextEncoder().encode(JSON.stringify({ sheet0001: [{ wid: 'wold', write }] })),
+      savedAt: 1,
+    });
+    const info = vi.spyOn(console, 'info').mockImplementation(() => {});
+    const s = store(srv.api, { writeCopies: copies.store });
+    await flush();
+    await s.loadTab('t1');
+    await s.settle();
+    await flush();
+    expect(srv.api.writeSheet).toHaveBeenCalledWith(
+      expect.anything(),
+      'sheet0001',
+      expect.objectContaining({ wid: 'wold', write }),
+      expect.anything(),
+    );
+    expect(s.workbook('t1').value('sheet0001', 1, 1)).toBe('Kept');
+    expect(info).toHaveBeenCalledWith('[sheets] sheets.writes.resent', {
+      sheet: 'sheet0001',
+      writes: 1,
+    });
+    expect(copies.held()).toBeNull();
+    info.mockRestore();
+  });
+
+  it('drops what was kept for a sheet the workbook no longer holds', async () => {
+    const srv = server(initial());
+    const copies = memoryCopies();
+    const write: SheetWrite = { kind: 'cells', cells: [{ r: 'r', c: 'c', i: { n: 1 } }] };
+    await copies.store.write({
+      documentId: 'd1',
+      tabId: 'sheets',
+      update: new TextEncoder().encode(JSON.stringify({ gone0001: [{ wid: 'w1', write }] })),
+      savedAt: 1,
+    });
+    const info = vi.spyOn(console, 'info').mockImplementation(() => {});
+    const s = new SheetStore({
+      scope: { documentId: 'd1', ownerId: 'o', shareCode: null, tabId: null },
+      oneWorkbook: true,
+      self: () => by,
+      locale: 'en-GB',
+      pushUndo: () => {},
+      toast: () => {},
+      api: srv.api,
+      writeCopies: copies.store,
+    });
+    await flush();
+    await s.loadTab('t1');
+    await flush();
+    expect(info).toHaveBeenCalledWith('[sheets] sheets.writes.dropped', {
+      sheet: 'gone0001',
+      writes: 1,
+      reason: 'sheet_gone',
+    });
+    expect(copies.held()).toBeNull();
+    info.mockRestore();
+  });
+
+  it('says Offline while a write waits on no connection, Failed while it waits on the server', async () => {
+    const srv = server(initial());
+    let go: () => void = () => {};
+    const s = store(srv.api, {
+      writeCopies: memoryCopies().store,
+      wait: () => new Promise<void>((r) => (go = r)),
+    });
+    await s.loadTab('t1');
+    const { rows, cols } = srv.sheet.layout;
+    srv.api.writeSheet
+      .mockRejectedValueOnce(new ApiError('sheet write', 0, null))
+      .mockRejectedValueOnce(new ApiError('sheet write', 503, null));
+    s.write('sheet0001', { kind: 'cells', cells: [{ r: rows[0]!, c: cols[0]!, i: { n: 1 } }] });
+    await flush();
+    await flush();
+    expect(s.saveStatus()).toBe('offline');
+    go();
+    await flush();
+    await flush();
+    expect(s.saveStatus()).toBe('failed');
+    go();
+    await s.settle();
+    expect(s.saveStatus()).toBe('saved');
   });
 });
