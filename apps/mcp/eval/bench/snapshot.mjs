@@ -38,7 +38,7 @@ async function readTab(client, documentId, tab) {
   if (first.startsWith('text-document '))
     return readTextDocumentTab(client, documentId, tab, outline);
   const header = parseTabHeader(first);
-  const { kind, mode } = header;
+  const { kind } = header;
   const out = {
     id: tab.id,
     name: tab.name,

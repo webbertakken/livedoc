@@ -1673,7 +1673,7 @@ export function useEditorState(opts: { surface?: EditorSurface } = {}) {
       );
       track('Element', 'Used', 'BringFocus');
     },
-    [broadcastFocusHere, livePresence, remoteViewports, activeId, activeTab, zoomRef, toast],
+    [broadcastFocusHere, livePresence, remoteViewports, activeId, zoomRef, toast],
   );
 
   // Slide deck (docs/specs/012-collaboration/presentation-mode.md). Owns the deck, the panel's editing verbs, and the
