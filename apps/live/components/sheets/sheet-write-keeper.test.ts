@@ -102,7 +102,7 @@ describe('SheetWriteKeeper', () => {
   });
 
   it('edits as before in a browser that cannot keep them, saying so once', async () => {
-    const info = vi.spyOn(console, 'info').mockImplementation(() => {});
+    const info = vi.spyOn(console, 'warn').mockImplementation(() => {});
     const store: LiveTabCopyStore = {
       read: async () => {
         throw new Error('IndexedDB unavailable');

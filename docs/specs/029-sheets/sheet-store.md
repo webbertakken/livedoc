@@ -205,10 +205,10 @@ sent and not yet answered, or waiting to be sent again. Leaving the page never l
 - **Sent as the page goes**: when the page is hidden or goes (`visibilitychange` to hidden, `pagehide`), the writes
   gathered for this moment are sent at once rather than at its end.
 - **Sent again on the next open**: opening the document in this browser again sends what was kept for each of its
-  sheets, in order, before any new write of that sheet, logged `[sheets] sheets.writes.resent sheet=<id> writes=<n>`.
+  sheets, in order, before any new write of that sheet, logged `[sheets] sheets.writes.resent` with the sheet and the count.
   A kept write may have landed with its answer lost, as a write sent again after a timeout may: it sets what it set
   again (default, D579). A refusal drops it as any refusal does, with its toast; a kept write of a sheet that is
-  gone is dropped.
+  gone is dropped, logged `[sheets] sheets.writes.dropped`.
 - **Warned before going**: while a write is unsent, leaving the page (closing, reloading, navigating away) asks the
   browser's own question first (`beforeunload`).
 - **Save status**: a spreadsheet's title row shows the office shell's save status to whoever may edit it

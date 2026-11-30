@@ -1367,7 +1367,10 @@ describe('the sheet store leaving the page', () => {
       expect.anything(),
     );
     expect(s.workbook('t1').value('sheet0001', 1, 1)).toBe('Kept');
-    expect(info).toHaveBeenCalledWith('[sheets] sheets.writes.resent sheet=sheet0001 writes=1');
+    expect(info).toHaveBeenCalledWith('[sheets] sheets.writes.resent', {
+      sheet: 'sheet0001',
+      writes: 1,
+    });
     expect(copies.held()).toBeNull();
     info.mockRestore();
   });
@@ -1396,9 +1399,11 @@ describe('the sheet store leaving the page', () => {
     await flush();
     await s.loadTab('t1');
     await flush();
-    expect(info).toHaveBeenCalledWith(
-      '[sheets] sheets.writes.dropped sheet=gone0001 writes=1 reason=sheet_gone',
-    );
+    expect(info).toHaveBeenCalledWith('[sheets] sheets.writes.dropped', {
+      sheet: 'gone0001',
+      writes: 1,
+      reason: 'sheet_gone',
+    });
     expect(copies.held()).toBeNull();
     info.mockRestore();
   });

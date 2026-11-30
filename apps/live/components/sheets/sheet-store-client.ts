@@ -643,7 +643,7 @@ export class SheetStore {
     const entry = this.entries.get(sheetId);
     const kept = entry ? this.keeper.take(sheetId) : [];
     if (!entry || kept.length === 0) return;
-    console.info(`[sheets] sheets.writes.resent sheet=${sheetId} writes=${kept.length}`);
+    debugLog('[sheets] sheets.writes.resent', { sheet: sheetId, writes: kept.length });
     entry.pending = [...kept, ...entry.pending];
     entry.view = this.rebase(entry.confirmed, entry.pending);
     for (const k of kept)
@@ -655,9 +655,11 @@ export class SheetStore {
   private forgetKept(sheetId: string): void {
     const gone = this.keeper.take(sheetId);
     if (gone.length > 0)
-      console.info(
-        `[sheets] sheets.writes.dropped sheet=${sheetId} writes=${gone.length} reason=sheet_gone`,
-      );
+      debugLog('[sheets] sheets.writes.dropped', {
+        sheet: sheetId,
+        writes: gone.length,
+        reason: 'sheet_gone',
+      });
   }
 
   /** How many of this person's writes the server has not stored or refused yet. */

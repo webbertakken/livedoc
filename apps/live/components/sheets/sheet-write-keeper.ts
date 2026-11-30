@@ -140,7 +140,7 @@ export class SheetWriteKeeper {
   private cannotKeep(error: unknown): void {
     if (this.unkept) return;
     this.unkept = true;
-    console.info('[sheets] sheets.writes.unkept', { error: String(error) });
+    console.warn('[sheets] sheets.writes.unkept', { error: String(error) });
   }
 }
 
