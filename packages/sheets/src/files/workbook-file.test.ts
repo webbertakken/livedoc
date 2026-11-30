@@ -195,6 +195,51 @@ describe('sheetsFromFile', () => {
     ]);
   });
 
+  // formulas.md "Left-out functions" (D578): the file's value stays with the formula; an array's block as plain values.
+  it('keeps a left-out function’s cached value, and says so', () => {
+    const made = sheetsFromFile(
+      {
+        sheets: [
+          {
+            name: 'S',
+            rows: 3,
+            cols: 2,
+            cells: [
+              { r: 0, c: 0, formula: '=GOOGLEFINANCE("GOOG")*2', value: { k: 'n', v: 200 } },
+              { r: 0, c: 1, formula: '=GOOGLETRANSLATE("hi")' },
+              {
+                r: 1,
+                c: 0,
+                formula: '=GOOGLEFINANCE("GOOG", "price", 1, 2)',
+                value: { k: 's', v: 'Date' },
+                spans: { rows: 2, cols: 2 },
+              },
+              { r: 1, c: 1, value: { k: 's', v: 'Close' } },
+              { r: 2, c: 0, value: { k: 'n', v: 46000 } },
+              { r: 2, c: 1, value: { k: 'n', v: 101.5 } },
+            ],
+          },
+        ],
+      },
+      'en-GB',
+      seeded(),
+    );
+    expect(made.sheets[0]!.cells.map((c) => c.i)).toEqual([
+      { f: { t: 'GOOGLEFINANCE("GOOG")*2', r: [], c: { n: 200 } } },
+      { f: { t: 'GOOGLETRANSLATE("hi")', r: [] } },
+      { f: { t: 'GOOGLEFINANCE("GOOG", "price", 1, 2)', r: [], c: { s: 'Date' } } },
+      { s: 'Close' },
+      { n: 46000 },
+      { n: 101.5 },
+    ]);
+    expect(made.losses).toContainEqual({
+      k: 'functions_left_out',
+      sheet: 'S',
+      count: 3,
+      functions: ['GOOGLEFINANCE', 'GOOGLETRANSLATE'],
+    });
+  });
+
   const file: WorkbookFile = {
     sheets: [
       {

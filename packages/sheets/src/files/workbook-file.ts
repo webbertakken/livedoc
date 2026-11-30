@@ -59,6 +59,7 @@ import { WORKBOOK_COLS_NEW, WORKBOOK_ROWS_NEW, workbookSheetLayout } from '../wo
 import { formatCodeOf, formatFromCode } from './number-format-code';
 import { cellStyleOf, type CellStyle } from './cell-style';
 import { storedKept } from './kept-anchors';
+import { callsLeftOut, leftOutLoss, leftOutTally, withCachedValue } from './file-left-out';
 import { fileFunctionsOf, functionsFromFile, type FileFunction } from './file-functions';
 import { fileNamesOf, namesFromFile, type FileRangeName } from './file-names';
 import { fileProtectionsOf, protectionsFromFile, type FileProtection } from './file-protections';
@@ -221,6 +222,8 @@ export type FileLoss =
   | { k: 'chart_nearest_type'; sheet: string }
   // Formulas calling a function the spreadsheet's meaning and the format's standard answer differently (D100).
   | { k: 'answers_differ'; count: number; functions: string[] }
+  // Formulas calling left-out functions, kept with the values the file cached (formulas.md "Left-out functions").
+  | { k: 'functions_left_out'; sheet: string; count: number; functions: string[] }
   // Named functions (standard-mapping.md "Named functions in the file"): one LiveDoc cannot hold, kept as it came
   // (D342); one a file leaves out (all in ODF, a name Excel refuses); one whose description or argument help is cut
   // (D340).
@@ -724,7 +727,9 @@ export function sheetsFromFile(
     };
     const ctx: SheetsCtx = { own, byTitle, byId, table };
     const cells: SheetFromFile['cells'] = [];
-    const cache = blockCachePositions(m.file.cells);
+    // A left-out function's block keeps the values its file cached, as plain values (D578).
+    const cache = blockCachePositions(m.file.cells.filter((cell) => !callsLeftOut(cell)));
+    const leftOut = leftOutTally();
     // A read pivot table's output is the engine's to work out again (D607).
     const pivotCache = pivotCachePositions(m.file.pivots);
     for (const cell of m.file.cells) {
@@ -738,7 +743,8 @@ export function sheetsFromFile(
       if (cell.formula !== undefined) {
         const compiled = compileFormula(cell.formula, { ...ctx, here: cell });
         // A table reference naming no table the file holds is unread: its value stays as the file had it.
-        if (compiled.ok && !readsUnknownTable(compiled.formula)) input = { f: compiled.formula };
+        if (compiled.ok && !readsUnknownTable(compiled.formula))
+          input = { f: withCachedValue(compiled.formula, cell.value, leftOut) };
         else losses.push({ k: 'formula_unread', sheet: m.title, r: cell.r, c: cell.c });
       }
       input ??= cell.value && !cell.readPicture ? literalInput(cell.value) : null;
@@ -756,6 +762,8 @@ export function sheetsFromFile(
           ...(note !== null ? { n: note } : {}),
         });
     }
+    const leftOutLine = leftOutLoss(m.title, leftOut);
+    if (leftOutLine) losses.push(leftOutLine);
     const formatRules = formatRulesFromFile(
       m.file.formatRules,
       m.layout,

@@ -2,6 +2,7 @@
 // with operators broadcasting over arrays as Sheets does. References resolve through the frame's layouts at
 // evaluation time, so a formula always reads the cells its ids name.
 import type { StoredRef } from '../sheet';
+import { LEFT_OUT_FUNCTIONS, leftOutWhy } from '../formula/left-out-functions';
 import type { Node } from '../formula/ast';
 import { deref, lift, tooBig, UNCALLED_LAMBDA, type Thunk } from '../formula/fn';
 import { budgetCalls, callLambda, plural } from '../formula/lambda';
@@ -238,7 +239,13 @@ export function evaluate(node: Node, refs: readonly StoredRef[], f: Frame): Eval
       const def = FUNCTIONS[node.name];
       if (!def || !Object.prototype.hasOwnProperty.call(FUNCTIONS, node.name)) {
         const named = f.ctx.fn?.(node.name);
-        if (!named) return err('#NAME?', `Unknown function ${node.name}`);
+        if (!named)
+          return err(
+            '#NAME?',
+            LEFT_OUT_FUNCTIONS.has(node.name)
+              ? leftOutWhy(node.name)
+              : `Unknown function ${node.name}`,
+          );
         return callNamed(
           named,
           node.args.map((a) => (a ? evaluate(a, refs, f) : null)),

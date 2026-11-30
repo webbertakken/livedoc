@@ -778,7 +778,7 @@ out (`IMPOWER("5+2i", 3)` is exactly `65+142i`), any other in polar form; `IMSQR
 
 ## Function catalogue
 
-Every function a [spreadsheet](spreadsheet.md) answers, the target of the overhaul: Google's 514, the 19
+Every function a [spreadsheet](spreadsheet.md) answers, the target of the overhaul: Google's 514 and its later `AI`, the 19
 OpenFormula functions Google lacks, and LiveDoc's four card functions (sources and method:
 [Function catalogue research](../../research/sheets-open-standard/function-catalogue.md)).
 
@@ -911,8 +911,29 @@ OpenFormula functions Google lacks, and LiveDoc's four card functions (sources a
   Excel asks for it, and S5's convention for the same Google-only names.
 - **Status**: **built** (in the engine today, re-proven against the oracle), **planned**, **planned (S4)**
   (fetches through the api Worker), **left out (C3)**, or left
-  out with a reason. A left-out function in an arriving file keeps its formula text and shows its cached value.
+  out with a reason. A left-out function in an arriving file keeps its formula text and shows its cached value
+  ([Left-out functions](#left-out-functions)).
 - Every built or planned row is proven by the oracle (below) before it reads built.
+
+### Left-out functions
+
+**Status: built** (`left-out-functions.test.ts`, `spreadsheet-left-out.spec.ts`).
+
+The left-out functions (`LEFT_OUT_FUNCTIONS`) are Google's own services and assistant, `AI`, `DETECTLANGUAGE`,
+`GOOGLEFINANCE` and `GOOGLETRANSLATE` (C3), and OpenFormula's `DDE` (no live source). LiveDoc never runs one.
+
+- A formula calling one, arriving in a file with the value the file last showed for it, keeps its text and shows that
+  value: recalculation never replaces it, cells reading it read it, and saving and every download write the formula
+  with it. The value is the formula's **cached value**, stored with it.
+- An array answer keeps its first value in the formula's own cell and the rest of its block as plain values, as the
+  file cached them (default, D578).
+- The cached value holds while the formula reads what it read: a copy of the sheet or the spreadsheet, and rows or
+  columns inserted around it, keep it; editing the cell, or a copy, fill, paste or sort that makes it read other
+  cells, or deleting a cell it reads, makes a formula without one (default, D578).
+- Without a cached value (typed, edited, moved to read elsewhere, or a file that cached none) the cell is `#NAME?`, "‹NAME› isn't
+  available in LiveDoc." (default, D578).
+- Opening a file holding one says so in its report: "2 formulas use functions LiveDoc leaves out and keep the values
+  the file last showed: GOOGLEFINANCE" ([Files and print](files-and-print.md)).
 
 | Name                  | Category    | Syntax (Google's)                                                                                              | Authority   | ODF name                         | Status                                                        |
 | --------------------- | ----------- | -------------------------------------------------------------------------------------------------------------- | ----------- | -------------------------------- | ------------------------------------------------------------- |
@@ -926,6 +947,7 @@ OpenFormula functions Google lacks, and LiveDoc's four card functions (sources a
 | `ADD`                 | Operator    | `ADD(value1, value2)`                                                                                          | Google      | S5                               | built                                                         |
 | `ADDRESS`             | Lookup      | `ADDRESS(row, column, [absolute_relative_mode], [use_a1_notation], [sheet])`                                   | Google      | `ADDRESS`                        | built                                                         |
 | `AMORLINC`            | Financial   | `AMORLINC(cost, purchase_date, first_period_end, salvage, period, rate, [basis])`                              | Google      | `AMORLINC`                       | built                                                         |
+| `AI`                  | Google      | `AI(prompt, [range])`                                                                                          | Google      | S5                               | left out (C3)                                                 |
 | `AND`                 | Logical     | `AND(logical_expression1, [logical_expression2, ...])`                                                         | Google      | `AND`                            | built                                                         |
 | `ARABIC`              | Text        | `ARABIC(roman_numeral)`                                                                                        | Google      | `ARABIC`                         | built                                                         |
 | `AREAS`               | OpenFormula |                                                                                                                | OpenFormula | `AREAS`                          | built                                                         |
@@ -1692,6 +1714,10 @@ The code cites each by its id.
   errors). Undo is the deletion's exact inverse (ruled by the Director, 2026-11-27): the deletion's undo step carries
   the definitions it shrank, named functions' and named ranges' alike, so undo puts each back as it was and redo
   shrinks it again; a definition someone else changed after the deletion keeps their change, as a cell's undo does.
+- **D578** Left-out functions (C3): a cached value is the formula's own, so a formula typed again or reading other
+  cells has none; an
+  array keeps its block as plain values beside its first; and a formula without one is `#NAME?` naming the function,
+  as an unknown name is, rather than a value LiveDoc cannot know.
 - **D603** GETPIVOTDATA reads as Google Sheets does: a value by its name or its column's (any name with one value),
   columns by their headers as shown, items case aside, and Google's words for each refusal (default).
 - The imports' defaults, D61 to D66 and D72 to D74, are kept in [Imports from the web](imports.md#defaults).

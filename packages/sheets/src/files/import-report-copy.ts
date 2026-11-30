@@ -93,6 +93,14 @@ export function importReportLine(loss: ReportedLoss): string {
       return `${counted(count, 'embedded object is', 'embedded objects are')} left out`;
     case 'kept':
       return `${counted(count, 'thing', 'things')} the file holds could not be kept`;
+    case 'functions_left_out':
+      return named(
+        count === 1
+          ? '1 formula uses a function LiveDoc leaves out and keeps the value the file last showed'
+          : `${counted(count, 'formula', 'formulas')} use functions LiveDoc leaves out and keep the values the file last showed`,
+        // Counted by formula, named by function: every function named is listed.
+        { count: loss.names.length, names: loss.names },
+      );
     case 'answers_differ':
       return named(`${counted(count, 'formula', 'formulas')} may answer differently`, loss);
     case 'format_unread':

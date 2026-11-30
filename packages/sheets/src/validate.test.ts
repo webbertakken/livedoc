@@ -20,6 +20,12 @@ describe('validateWrite', () => {
     ).toEqual({ ok: true });
     expect(v({ kind: 'title', title: 'Budget' })).toEqual({ ok: true });
     expect(
+      v({
+        kind: 'cells',
+        cells: [{ r: R(0), c: C(0), i: { f: { t: 'GOOGLEFINANCE("X")', r: [], c: { n: 9 } } } }],
+      }),
+    ).toEqual({ ok: true });
+    expect(
       v({ kind: 'layout', changes: [{ k: 'insertRows', after: null, ids: ['abcd12'] }] }),
     ).toEqual({ ok: true });
     expect(v({ kind: 'layout', changes: [{ k: 'deleteRows', ids: [R(0)] }] })).toEqual({
@@ -66,6 +72,32 @@ describe('validateWrite', () => {
     ],
     [
       { kind: 'cells', cells: [{ r: R(0), c: C(0), i: { f: { t: 'x'.repeat(8001), r: [] } } }] },
+      'input_too_long',
+    ],
+    // formulas.md "Left-out functions" (D578): a cached value is a scalar, kept only on a left-out function's formula.
+    [
+      {
+        kind: 'cells',
+        cells: [
+          { r: R(0), c: C(0), i: { f: { t: 'GOOGLEFINANCE("X")', r: [], c: { n: 1, s: 'x' } } } },
+        ],
+      },
+      'write_invalid',
+    ],
+    [
+      {
+        kind: 'cells',
+        cells: [{ r: R(0), c: C(0), i: { f: { t: 'SUM(1)', r: [], c: { n: 1 } } } }],
+      },
+      'formula_invalid',
+    ],
+    [
+      {
+        kind: 'cells',
+        cells: [
+          { r: R(0), c: C(0), i: { f: { t: 'AI("x")', r: [], c: { s: 'x'.repeat(10_001) } } } },
+        ],
+      },
       'input_too_long',
     ],
     [

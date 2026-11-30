@@ -84,6 +84,8 @@ format it arrived in ([Standard mapping](standard-mapping.md)).
   - **Named functions**: "1 named function LiveDoc cannot read is kept for Excel: TOOLONG"
     ([Named functions in the file](standard-mapping.md#named-functions-in-the-file)).
   - **Text**: "1 cell's text is cut to 50,000 characters".
+  - **Left-out functions**: "2 formulas use functions LiveDoc leaves out and keep the values the file last showed:
+    GOOGLEFINANCE" ([Left-out functions](formulas.md#left-out-functions)).
   - **What may run**: "The file's macros are removed and never run"; "The file's digital signature is removed, as
     LiveDoc changes what it signed"; "2 embedded objects are left out".
   - **Kept content**: "3 things the file holds could not be kept"
