@@ -17,8 +17,7 @@ import {
 } from '@livedoc/api-schema';
 import { SHEET_VERSION_CHANGES_MAX, SHEET_VERSION_NAME_MAX_CHARS } from '@livedoc/sheets';
 import { listSheets } from '../db';
-import { isSpreadsheet } from '../db/workbook';
-import { forbidden, json, methodNotAllowed } from '../responses';
+import { json, methodNotAllowed } from '../responses';
 import { relaySheetVersions } from '../room-client';
 import { readCellHistory } from '../sheet-history/cell-history';
 import {
@@ -38,22 +37,12 @@ import { versionDto } from './workbook-version-dto';
 import { restoreVersion } from './workbook-version-restore';
 import { readBody, type DocumentRouteContext } from './context';
 import { writer } from './item-route-kit';
-import { sheetCaller, workbookRefused } from './sheet-route-kit';
+import { historyEditor, workbookRefused } from './sheet-route-kit';
 
 const refused = (error: SheetVersionError, status: number) => {
   console.info('[sheet-history] refused', { error });
   return json({ error }, { status });
 };
-
-// An Editor of a spreadsheet, on no tab-scoped link: the caller, or the refusal.
-async function historyEditor(ctx: DocumentRouteContext, documentId: string) {
-  const caller = await sheetCaller(ctx, documentId, 'edit');
-  if (caller instanceof Response) return caller;
-  if (caller.scopeTab) return forbidden();
-  if (!(await isSpreadsheet(ctx.env, documentId)))
-    return workbookRefused('workbook_not_found', 404);
-  return caller;
-}
 
 async function list(ctx: DocumentRouteContext, documentId: string): Promise<Response> {
   const { versions, trimmed } = await listVersions(ctx.env, documentId);

@@ -481,7 +481,7 @@ const dataMenu = (views: readonly string[] | null) =>
 const DATA_MENU = dataMenu(null);
 
 const TOOLS_MENU = menu('tools', 'Tools', [
-  item('create-a-new-form', 'Create a New Form', 'edit'),
+  built('create-a-new-form', 'Create a New Form', 'edit'),
   SEPARATOR,
   submenu('spelling', 'Spelling', [
     built('spell-check', 'Spell Check', 'edit'),
@@ -501,7 +501,7 @@ const TOOLS_MENU = menu('tools', 'Tools', [
   ]),
   built('accessibility', 'Accessibility', 'view', { keywords: ['screen reader'] }),
   SEPARATOR,
-  item('activity-dashboard', 'Activity Dashboard', 'edit'),
+  built('activity-dashboard', 'Activity Dashboard', 'edit'),
 ]);
 
 const HELP_MENU = menu('help', 'Help', [

@@ -125,6 +125,7 @@ export function useSheetBarActions({
     const now = () => (made.current ??= sheetBarChanges(depsOf(latest, pending)));
     return {
       add: (place, opts) => now().add(place, opts),
+      withdraw: (ids) => now().withdraw(ids),
       duplicate: (id) => now().duplicate(id),
       rename: (id, name) => now().rename(id, name),
       remove: (id) => now().remove(id),

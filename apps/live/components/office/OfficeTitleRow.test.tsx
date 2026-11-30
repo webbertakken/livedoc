@@ -65,6 +65,7 @@ function chromeOf(over: Partial<OfficeChrome> = {}): OfficeChrome {
     share: { shareable: false, onOpen: vi.fn() },
     makeCopy: null,
     copy: null,
+    copyFolderId: null,
     onOpenSettings: vi.fn(),
     onOpenAccount: vi.fn(),
     people: [],

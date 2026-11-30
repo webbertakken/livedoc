@@ -7,6 +7,7 @@
 // move dialog, and a text document's Copy document dialog ("Make a copy"), are drawn by the page, beside the editor's
 // other dialogs.
 import { useMemo, useState, type ReactNode } from 'react';
+import { defaultCopyFolder } from '@livedoc/api-schema';
 import { isTextDocumentTab } from '@livedoc/document';
 import { useBackTarget } from '@/components/chrome/lines/BrandBack';
 import { useIsOfflineDocument } from '@/hooks/persistence/useIsOfflineDocument';
@@ -64,6 +65,13 @@ export function useOfficeChrome(): { chrome: OfficeChrome | null; dialog: ReactN
   const isOffline = useIsOfflineDocument(documentId);
   // A text document's copy asks its name, folder and review first; every other kind copies at once.
   const textDocument = isTextDocumentTab(activeTab);
+  // Where a copy, or a spreadsheet's new form, is filed by default: the document's own folder when its owner keeps it.
+  const copyFolderId = defaultCopyFolder({
+    isOwner,
+    teamId: documentTeamId ?? null,
+    folderId: documentList.find((d) => d.id === documentId)?.folderId ?? null,
+    folders,
+  });
   const copier = useOfficeCopy({
     documentId,
     documentName,
@@ -71,8 +79,7 @@ export function useOfficeChrome(): { chrome: OfficeChrome | null; dialog: ReactN
     shareCode: sessionShareCode,
     local: isOffline,
     isOwner,
-    teamId: documentTeamId ?? null,
-    folderId: documentList.find((d) => d.id === documentId)?.folderId ?? null,
+    defaultFolderId: copyFolderId,
     folders,
     viewer: can.level === 'view',
     onCreateFolder: ctx.createFolder,
@@ -125,6 +132,7 @@ export function useOfficeChrome(): { chrome: OfficeChrome | null; dialog: ReactN
           }
         : null,
       copy: openCopy,
+      copyFolderId,
       makeCopy:
         !canShareDocument && hydrated
           ? openCopy
@@ -159,6 +167,7 @@ export function useOfficeChrome(): { chrome: OfficeChrome | null; dialog: ReactN
     makeCopy,
     openCopy,
     copier.copying,
+    copyFolderId,
     setSettingsOpen,
     openSettingsOn,
     participantsByTab,

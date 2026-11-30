@@ -543,6 +543,7 @@ describe('a PDF document’s surface', () => {
         share: { shareable: true, onOpen: vi.fn() },
         makeCopy: null,
         copy: null,
+        copyFolderId: null,
         onOpenSettings: vi.fn(),
         onOpenAccount: vi.fn(),
         people: [],

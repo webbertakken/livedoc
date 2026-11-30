@@ -4,6 +4,7 @@
 import type { SheetError, SheetsRoomOp, WorkbookError } from '@livedoc/api-schema';
 import { SheetLimits, tablesForCopy, type SheetLayout, type SheetTable } from '@livedoc/sheets';
 import { getDocumentMeta } from '../db';
+import { isSpreadsheet } from '../db/workbook';
 import { gridsWith, workbookGrids } from '../db/sheet-grids';
 import { json } from '../responses';
 import { relaySheets } from '../room-client';
@@ -158,4 +159,17 @@ export function relaySheetsInOrder(
       Promise.resolve(),
     ),
   );
+}
+
+// An Editor of a spreadsheet, on no tab-scoped link (sheet-store.md "The history's api"): the caller, or the refusal.
+export async function historyEditor(
+  ctx: DocumentRouteContext,
+  documentId: string,
+): Promise<SheetCaller | Response> {
+  const caller = await sheetCaller(ctx, documentId, 'edit');
+  if (caller instanceof Response) return caller;
+  if (caller.scopeTab) return forbidden();
+  if (!(await isSpreadsheet(ctx.env, documentId)))
+    return workbookRefused('workbook_not_found', 404);
+  return caller;
 }

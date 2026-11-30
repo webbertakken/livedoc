@@ -1482,6 +1482,24 @@ export const SPREADSHEET_SPELL_CHECK = chart(
   { types: ['SpellCheck'], rising: 'good' },
 );
 
+// docs/specs/029-sheets/settings.md "Create a New Form", "Activity Dashboard": an Editor made a form from a spreadsheet,
+// or opened who edited it.
+export const SPREADSHEET_FORM_CREATED = chart(
+  'Spreadsheet',
+  'Created',
+  'Forms Made From Spreadsheets',
+  'An editor made a form from Tools, its responses landing in a new sheet.',
+  { types: ['Form'], rising: 'good' },
+);
+
+export const SPREADSHEET_ACTIVITY_OPENED = chart(
+  'Spreadsheet',
+  'Opened',
+  'Spreadsheet Activity Opened',
+  'An editor opened a spreadsheet’s Activity Dashboard.',
+  { types: ['ActivityDashboard'] },
+);
+
 export const SPREADSHEET_SPELLING_CHANGED = chart(
   'Spreadsheet',
   'Changed',
@@ -1663,6 +1681,8 @@ export const SPREADSHEETS: MetricStack = {
     SPREADSHEET_NOTIFICATION_RULES_SAVED,
     SPREADSHEET_HISTORY_OPENED,
     SPREADSHEET_SPELL_CHECK,
+    SPREADSHEET_FORM_CREATED,
+    SPREADSHEET_ACTIVITY_OPENED,
     SPREADSHEET_SPELLING_CHANGED,
     SPREADSHEET_VERSIONS_CHANGED,
     SPREADSHEETS_IMPORTS_ALLOWED,

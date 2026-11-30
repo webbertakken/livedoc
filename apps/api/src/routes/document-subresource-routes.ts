@@ -34,6 +34,7 @@ import { handlePdfDocumentRoutes } from './pdf-document-routes';
 import { handleDocumentFileRoutes } from './document-file-routes';
 import { handleWorkbookRoutes } from './workbook-routes';
 import { handleSheetCellHistory, handleWorkbookVersionRoutes } from './workbook-versions-route';
+import { handleWorkbookActivityRoute } from './workbook-activity-route';
 import { handleItemTypeRoutes } from './item-type-routes';
 import { handlePlanRoute } from './plan-route';
 import {
@@ -251,6 +252,9 @@ export async function handleDocumentSubresources(
   // Its versions (docs/specs/029-sheets/sheet-store.md "The history's api").
   const workbookVersions = await handleWorkbookVersionRoutes(ctx);
   if (workbookVersions) return workbookVersions;
+  // Who edited it (settings.md "Activity Dashboard").
+  const workbookActivity = await handleWorkbookActivityRoute(ctx);
+  if (workbookActivity) return workbookActivity;
   const workbook = await handleWorkbookRoutes(ctx);
   if (workbook) return workbook;
   // The document's type catalogue (docs/specs/026-plan/item-types.md).

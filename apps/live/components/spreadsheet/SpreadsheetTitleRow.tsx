@@ -49,6 +49,9 @@ import { useChannelBindings, type OfficeBindingsChannel } from './office-binding
 import { useWorkbookConversion } from './useWorkbookConversion';
 import { useSpreadsheetVersionHistory } from './version-history/useSpreadsheetVersionHistory';
 import { useSpreadsheetNotifications } from './notifications/useSpreadsheetNotifications';
+import { useSpreadsheetActivity } from './activity/useSpreadsheetActivity';
+import { useCreateNewForm } from './forms/useCreateNewForm';
+import type { SheetBarChanges } from './sheet-bar-actions';
 import { useCapabilities } from '@/hooks/persistence/useCapabilities';
 import { useSpreadsheetAccessibility } from './accessibility/useSpreadsheetAccessibility';
 import { useSheetSuggestionControls } from '@/lib/spreadsheet/sheet-suggestion-controls';
@@ -105,6 +108,8 @@ export function SpreadsheetTitleRow({
   onWorkbook,
   pushUndo,
   local,
+  sheetBar = null,
+  sheetNames = () => [],
   signedIn = false,
   saveStatus = null,
 }: {
@@ -135,6 +140,10 @@ export function SpreadsheetTitleRow({
   signedIn?: boolean;
   // The save status, for whoever may edit (sheet-store.md "Leaving the page"); none for a Viewer.
   saveStatus?: OfficeSaveStatusSource | null;
+  // The sheet bar's changes, an Editor's: Tools › Create a New Form's sheet (settings.md "Create a New Form").
+  sheetBar?: Pick<SheetBarChanges, 'add' | 'withdraw'> | null;
+  // The sheets' names now, for that sheet's number.
+  sheetNames?: () => readonly string[];
 }) {
   // The document's own parts in the shell's title row (office-shell.md "Title row").
   const chrome = useEditorLines()?.office ?? null;
@@ -205,6 +214,21 @@ export function SpreadsheetTitleRow({
     commentsOffered: emailEnabled && signedIn,
     onClosed: () => keyScope.current?.focus(),
   });
+  // Tools › Create a New Form and Activity Dashboard (settings.md "Create a New Form", "Activity Dashboard"): an
+  // Editor's, as version history is.
+  const newForm = useCreateNewForm({
+    scope,
+    local,
+    bar: level === 'edit' ? sheetBar : null,
+    sheetNames,
+    copyFolderId: chrome?.copyFolderId ?? null,
+    onWorkbook,
+  });
+  const activity = useSpreadsheetActivity({
+    scope,
+    local,
+    onClosed: () => keyScope.current?.focus(),
+  });
   // Tools › Suggestion Controls (settings.md "Suggestion controls"): the person's own switches.
   const suggestionControls = useSheetSuggestionControls();
   const actions: OfficeActions = {
@@ -239,6 +263,8 @@ export function SpreadsheetTitleRow({
           [CONVERT_ITEM_ID]: { run: () => conversion.open('convert', convertedFormat(format)) },
           [SETTINGS_ITEM_ID]: { run: () => setSettingsOpen(true) },
           ...versions.actions,
+          ...newForm,
+          ...activity.actions,
         }
       : {}),
   }; // The menus' choices, and the Borders panel for an Editor (formatting.md "Borders").
@@ -292,6 +318,7 @@ export function SpreadsheetTitleRow({
       />
       {versions.mode}
       {notifications.dialog}
+      {activity.dialog}
       {accessibility.dialog}
       {accessibility.region}
       <ConversionDialog
