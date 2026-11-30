@@ -240,6 +240,13 @@ with the text document):
   - Until it mounts, nothing it holds runs. So nothing that writes the document, or that other people's view relies
     on, lives in it: such a part stays in the core. Each part moved into it is listed, with why waiting for the
     first canvas tab is safe.
+  - What it holds is of two sorts. **Acts** run only when something on the canvas starts them (a tool, a menu, a
+    press on an element, a drag): they may write the document or tell the room, because before a canvas tab shows
+    nothing can start them. **Upkeep** runs by itself (an effect): only upkeep of this person's own canvas view and
+    selection lives here, never a write or a message to the room. Upkeep that writes (a Plan sweep, a board settled
+    onto lanes, an old Plan tab converted) or that the room relies on (presence, a published view) stays in the core.
+  - A part read outside the canvas stays in the core whatever its sort: the colour picker's custom colours serve
+    every picker, the spreadsheet's too.
   - The canvas reads the core and its own state together through `useCanvasEditor()`, which throws
     `[canvas-state] read outside the canvas` outside the provider; everything else reads the core through
     `useEditorContext()`. The canvas draws only inside the provider; before it mounts its place holds the tab's paper.
