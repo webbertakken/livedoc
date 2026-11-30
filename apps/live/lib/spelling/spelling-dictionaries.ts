@@ -5,6 +5,14 @@
 import type { SpellingLanguage } from './spelling-languages';
 
 export const SPELLING_DICTIONARY_FILES: Record<SpellingLanguage, { aff: URL; dic: URL }> = {
+  'en-US': {
+    aff: new URL('../../node_modules/dictionary-en/index.aff', import.meta.url),
+    dic: new URL('../../node_modules/dictionary-en/index.dic', import.meta.url),
+  },
+  'en-GB': {
+    aff: new URL('../../node_modules/dictionary-en-gb/index.aff', import.meta.url),
+    dic: new URL('../../node_modules/dictionary-en-gb/index.dic', import.meta.url),
+  },
   nl: {
     aff: new URL('../../node_modules/dictionary-nl/index.aff', import.meta.url),
     dic: new URL('../../node_modules/dictionary-nl/index.dic', import.meta.url),

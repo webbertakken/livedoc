@@ -4,6 +4,8 @@ import { createSpellingCore, oneEditApart } from './spelling-core';
 import type { SpellingLanguage } from './spelling-languages';
 
 const PACKAGES: Record<SpellingLanguage, string> = {
+  'en-US': 'dictionary-en',
+  'en-GB': 'dictionary-en-gb',
   nl: 'dictionary-nl',
   fr: 'dictionary-fr',
 };
@@ -65,6 +67,18 @@ describe('createSpellingCore', { timeout: 30_000 }, () => {
     const core = createSpellingCore(load);
     await expect(core.check('nl', ['hius'])).rejects.toThrow('offline');
     expect(await core.check('nl', ['hius'])).toEqual(['hius']);
+  });
+});
+
+// English is checked the way its country spells it (docs/specs/034-text-documents/tools.md "Spelling and grammar").
+describe('the English dictionaries', { timeout: 30_000 }, () => {
+  it('spell as their country does', async () => {
+    expect(await real.check('en-US', ['the', 'teh', 'color', 'colour'])).toEqual(['teh', 'colour']);
+    expect(await real.check('en-GB', ['color', 'colour', 'organise'])).toEqual(['color']);
+  });
+
+  it('suggest "the" for "teh" first', async () => {
+    expect((await real.suggest('en-US', 'teh', 5))[0]).toBe('the');
   });
 });
 

@@ -2,11 +2,23 @@ import { describe, expect, it } from 'vitest';
 import { documentSpellingTag, spellingLanguageFor, SPELLING_LANGUAGES } from './spelling-languages';
 
 describe('spellingLanguageFor', () => {
-  it('ships Dutch and French', () => {
-    expect(SPELLING_LANGUAGES).toEqual(['nl', 'fr']);
+  it('ships English (US and UK), Dutch and French', () => {
+    expect(SPELLING_LANGUAGES).toEqual(['en-US', 'en-GB', 'nl', 'fr']);
   });
 
   it.each([
+    ['en', 'en-US'],
+    ['en-US', 'en-US'],
+    ['en-CA', 'en-US'],
+    ['en_us', 'en-US'],
+    ['en-GB', 'en-GB'],
+    ['en-gb', 'en-GB'],
+    ['en-IE', 'en-GB'],
+    ['en-AU', 'en-GB'],
+    ['en-NZ', 'en-GB'],
+    ['en-ZA', 'en-GB'],
+    ['en-IN', 'en-GB'],
+    ['en-Latn-GB', 'en-GB'],
     ['nl', 'nl'],
     ['nl-BE', 'nl'],
     ['fr', 'fr'],
@@ -15,12 +27,9 @@ describe('spellingLanguageFor', () => {
     expect(spellingLanguageFor(tag)).toBe(language);
   });
 
-  it.each(['de', 'de-DE', 'es', 'en', 'en-GB', 'eng', '', null, undefined])(
-    'ships none for %s',
-    (tag) => {
-      expect(spellingLanguageFor(tag)).toBeNull();
-    },
-  );
+  it.each(['de', 'de-DE', 'es', 'eng', '', null, undefined])('ships none for %s', (tag) => {
+    expect(spellingLanguageFor(tag)).toBeNull();
+  });
 });
 
 describe('documentSpellingTag', () => {

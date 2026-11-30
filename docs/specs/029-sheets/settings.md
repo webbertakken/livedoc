@@ -97,9 +97,9 @@ versions name.
 - **One checker**: the text documents' ([Spelling and grammar](../034-text-documents/tools.md#spelling-and-grammar)):
   Hunspell dictionaries run by nspell in a Web Worker, each loaded the first time its language is checked, no outside
   service.
-- **Dictionaries**: Dutch and French, as text documents ship. English, `dictionary-en` and `dictionary-en-gb`, is
-  allowed (SCOWL's notice and Ispell's, Webber, 2026-11-30) and installed; it is checked once the shared checker
-  takes English, with the text documents' (D570).
+- **Dictionaries**: English (US and UK), Dutch and French, as text documents ship and choose them
+  ([Tools](../034-text-documents/tools.md) "Spelling and grammar"): an English locale of Britain, Ireland, Australia,
+  New Zealand, South Africa or India is checked in English (UK), any other English in English (US) (D570).
 - **Which dictionary**: the spreadsheet's locale ([Spreadsheet settings](#spreadsheet-settings)): any Dutch takes
   Dutch, any French French. A locale with none shipped, English among them: Spell Check's card says "Spell check
   isn't available in ‹language›." with its language's English name, and offers nothing else (default copy).
@@ -278,8 +278,8 @@ the person's own view except Freeze, Group and Hidden Sheets, which are the shee
 - **D568** A notification email names writers, sheets and counts, never a value, a note or a formula.
 - **D569** Comment Notifications open Settings at Notifications: a spreadsheet's comments email only by mention and
   assignment, which the account's switches govern.
-- **D570** A spreadsheet checks spelling in the dictionaries the shared checker takes, Dutch and French; English is
-  allowed and installed, and its locales are told Spell Check isn't available until the checker takes it.
+- **D570** A spreadsheet checks spelling in the dictionaries the shared checker takes: English (US and UK), Dutch and
+  French; any other locale is told Spell Check isn't available.
 - **D572** Autocomplete offers a text only when it is the one text of the column that fits: a guess among several
   is no completion.
 - **D573** Formula Suggestions and Formula Corrections are left out (C3, any assistant), their items not shown.

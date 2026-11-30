@@ -1,8 +1,8 @@
 # Tools
 
-**Status: being built.** Word count, spelling (Dutch and French, with the card, the personal dictionary and automatic
-correction), Preferences, screen reader support with the Accessibility menu, and Show live edits are built; the
-other parts below are still to come.
+**Status: being built.** Word count, spelling (English, Dutch and French, with the card, the personal dictionary and
+automatic correction), Preferences, screen reader support with the Accessibility menu, and Show live edits are built;
+the other parts below are still to come.
 
 Find and replace, word count, spelling and grammar, the dictionary, citations, preferences, accessibility settings,
 language and activity in a [text document](text-document.md), and what fork C3 (ruled: core only) leaves out.
@@ -44,10 +44,12 @@ fetched 2026-11-27); the look is (default) until a capture of Google’s dialog.
 
 - **One checker**: Hunspell dictionaries run by nspell (MIT) in a Web Worker, each loaded the first time text in its
   language is checked, never on the main thread ([Spelling](../../research/docs-open-standard/spelling.md)).
-- **Dictionaries shipped**: Dutch (BSD or CC-BY) and French (MPL-2.0), each listed with its licence on the licences
-  page. German and Spanish (GPL) are not shipped (director, 2026-11-27).
-- **Which dictionary**: text's language is the document's (File > Language), else the browser's; any Dutch takes
-  Dutch, any French French. A run that carries its own language follows it.
+- **Dictionaries shipped**: English (US) and English (UK) (`dictionary-en`, `dictionary-en-gb`: SCOWL's notice and
+  Ispell's, allowed by Webber 2026-11-30), Dutch (BSD or CC-BY) and French (MPL-2.0), each listed with its licence on
+  the licences page. German and Spanish (GPL) are not shipped (director, 2026-11-27).
+- **Which dictionary**: text's language is the document's (File > Language), else the browser's; English whose region
+  is Britain, Ireland, Australia, New Zealand, South Africa or India (`BRITISH_ENGLISH_REGIONS`) takes English (UK),
+  any other English, with or without a region, English (US) `(default)`; any Dutch takes Dutch, any French French. A run that carries its own language follows it.
 - **Underlines**: where a dictionary ships, LiveDoc draws its own wavy red underline under each misspelt word, and the
   browser's own check is off for that text (no double underlines); text in any other language keeps the browser's own
   check, underlines and right-click suggestions (director, 2026-11-27).

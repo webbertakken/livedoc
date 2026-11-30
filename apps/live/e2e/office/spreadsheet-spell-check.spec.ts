@@ -3,7 +3,7 @@ import { expect, expectNoPageErrors, test } from '../fixtures';
 import { officeMenuItem } from './office-menus';
 
 // Tools › Spelling (plan 0020 Phase 12 box 3; docs/specs/029-sheets/settings.md "Spelling", D570): an English
-// spreadsheet is told Spell Check isn't available; in Dutch the card walks the misspelt words from the active cell,
+// spreadsheet is checked in English, so a Dutch word is misspelt there; in Dutch the card walks the misspelt words from the active cell,
 // Change writes the suggestion, Add to Dictionary keeps a word in the Personal Dictionary, and none left says so.
 
 const READY = '[data-spreadsheet-surface="ready"]';
@@ -37,10 +37,11 @@ test('walks the misspelt words of a Dutch spreadsheet and changes one', async ({
   await typeIn(page, 'A2', 'goed');
   await typeIn(page, 'B3', 'Webberwoord');
 
-  // In English (the new spreadsheet's locale) the card says no dictionary is shipped.
+  // In English (the new spreadsheet's locale) the card checks English: the Dutch "een" is misspelt there.
+  await select(page, 'A1');
   await (await officeMenuItem(page, ['Tools', 'Spelling', 'Spell Check'])).click();
   const card = page.getByRole('dialog', { name: 'Spell Check' });
-  await expect(card.getByText("Spell check isn't available in English.")).toBeVisible();
+  await expect(card.getByText('een', { exact: true })).toBeVisible({ timeout: 20_000 });
   await card.getByRole('button', { name: 'Close' }).click();
 
   // File › Settings: Dutch.
