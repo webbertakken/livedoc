@@ -42,14 +42,18 @@ async function made(page: Page, kind: Kind): Promise<string> {
     const nameBox = page.getByRole('textbox', { name: 'Name box' });
     await nameBox.fill('A1');
     await nameBox.press('Enter');
+    // A spreadsheet shows no save status, and a write still in hand when the page goes is lost: wait for the cell's
+    // write to be answered, then prove it kept with a fresh load.
+    const written = page.waitForResponse(
+      (r) => r.url().includes('/writes') && r.request().method() === 'POST' && r.ok(),
+      { timeout: 30_000 },
+    );
     await page.keyboard.type('Opened');
     await page.keyboard.press('Enter');
     await expect(page.locator('[data-sheet-cells]')).toContainText('Opened');
-    // A spreadsheet shows no save status: kept once a fresh load reads the cell back.
-    await expect(async () => {
-      await page.reload();
-      await expect(page.locator('[data-sheet-cells]')).toContainText('Opened', { timeout: 5_000 });
-    }).toPass({ timeout: 60_000 });
+    await written;
+    await page.reload();
+    await expect(page.locator('[data-sheet-cells]')).toContainText('Opened', { timeout: 30_000 });
   } else if (kind === 'pdf') {
     await page.goto('/explorer/all');
     await dropPdf(page, 'Opened.pdf', await textPdf(3));
