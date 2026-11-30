@@ -466,6 +466,8 @@ function inverseLayout(before: SheetLayout, ch: LayoutChange, now: SheetLayout):
         { k: 'frule', id: ch.id, rule: at >= 0 ? list[at]! : null, ...(at >= 0 ? { at } : {}) },
       ];
     }
+    case 'print':
+      return [{ k: 'print', print: before.print ?? null }];
     case 'fruleOrder':
       return [{ k: 'fruleOrder', ids: (before.formatRules ?? []).map((x) => x.id) }];
     case 'filter':

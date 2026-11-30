@@ -264,15 +264,13 @@ export function renderWindow(
   };
 }
 
-// The grid a sheet's cells fill, in px (docs/specs/029-sheets/sheet.md "Exports and images"): its visible rows and
-// columns through the last that holds an input, a fill, a border, a merge or a spilled or pivot table value, and one
-// more of each so the grid reads as going on; null for a sheet with nothing in it. A Sheet tab's image grows its Sheet
-// to this, as the tab shows it.
-export function sheetContentSize(
+// The last row and column positions a sheet fills (sheetContentSize, files-and-print.md "Print"): the last that holds
+// an input, a fill, a border, a merge or a spilled or pivot table value, hidden or not; null for a sheet with nothing
+// in it.
+export function sheetContentExtent(
   wb: Workbook,
   sheetId: string,
-  font?: string,
-): { width: number; height: number } | null {
+): { lastRow: number; lastCol: number } | null {
   const sheet = wb.sheet(sheetId);
   if (!sheet) return null;
   const { layout } = sheet;
@@ -295,7 +293,23 @@ export function sheetContentSize(
   const shown = wb.shownExtent(sheetId);
   lastRow = Math.max(lastRow, shown.rows - 1);
   lastCol = Math.max(lastCol, shown.cols - 1);
-  if (lastRow < 0) return null;
+  return lastRow < 0 ? null : { lastRow, lastCol };
+}
+
+// The grid a sheet's cells fill, in px (docs/specs/029-sheets/sheet.md "Exports and images"): its visible rows and
+// columns through the last that holds an input, a fill, a border, a merge or a spilled or pivot table value, and one
+// more of each so the grid reads as going on; null for a sheet with nothing in it. A Sheet tab's image grows its Sheet
+// to this, as the tab shows it.
+export function sheetContentSize(
+  wb: Workbook,
+  sheetId: string,
+  font?: string,
+): { width: number; height: number } | null {
+  const extent = sheetContentExtent(wb, sheetId);
+  if (!extent) return null;
+  const { lastRow, lastCol } = extent;
+  const { layout } = wb.sheet(sheetId)!;
+  const ix = layoutIndex(layout);
   const span = (
     ids: readonly string[],
     hidden: ReadonlySet<string>,

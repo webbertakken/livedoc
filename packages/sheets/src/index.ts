@@ -148,6 +148,7 @@ export * from './formula/meaning';
 export {
   renderFrameWindow,
   renderModelsForTab,
+  sheetContentExtent,
   renderWindow,
   sheetContentSize,
   sheetFramesOf,
@@ -181,3 +182,5 @@ export * from './changesets/sheet-changeset';
 export * from './changesets/sheet-revert';
 export { cellText } from './engine/sheets-ctx';
 export { workbookEngine } from './workbook-engine';
+export * from './print/print-settings';
+export * from './print/print-pages';

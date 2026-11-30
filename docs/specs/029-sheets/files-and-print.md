@@ -189,6 +189,8 @@ Every case of [Security](../../research/sheets-open-standard/security.md) is a t
   the dialog before the download runs (**Download** and **Cancel**); the download is a converted copy, and the
   workbook keeps its own format.
 - CSV and TSV are injection-safe, as today ([Sheet](sheet.md#csv)).
+- **PDF (.pdf)** opens the print settings view ([Print](#print)) with **Export** in place of **Next**: Export
+  downloads the PDF Print would print, as `<spreadsheet>.pdf` (D594).
 - Built for CSV and TSV: the open sheet's every row and column up to its last filled cell or the last value a spill
   or pivot table shows, each value as shown, written by the api (in this browser for a spreadsheet in This Browser) as
   `<spreadsheet> - <sheet>.csv` (or `.tsv`), UTF-8; a TSV is a CSV with tabs for commas, quoted the same way, so it
@@ -252,15 +254,46 @@ Every case of [Security](../../research/sheets-open-standard/security.md) is a t
 
 ## Print
 
-**File › Print** (Ctrl+P) opens the print settings view over the grid, as Google's:
+**File › Print**, the toolbar's Print and Ctrl+P open the **print settings view** over the whole window, as Google's:
+the pages on the left as they print, the settings on the right, and a bar above with **Cancel** and **Next** (or
+**Export**, from Download › PDF).
 
-- Print: Current Sheet, Workbook, Selected Cells; Paper Size (Letter, A4, …, custom); Page Orientation; Scale
-  (Normal 100%, Fit to Width, Fit to Height, Fit to Page, Custom Number); Margins (Normal, Narrow, Wide, Custom);
-  **Set Custom Page Breaks** (drag the breaks); Formatting (Show Gridlines, Show Notes, Page Order, Alignment);
-  Headers and Footers (page numbers, title, sheet name, date, time, custom fields); repeated frozen rows and columns.
-- **Next** prints through the browser's print to a page made for it (a print view with `@page` rules), which is also
-  how PDF downloads are made.
-- Print settings are kept per sheet in the workbook, and in both formats where they hold them.
+- **Print**: Current Sheet, Workbook (every sheet not hidden, in the sheet bar's order), Selected Cells (the
+  selection's range on the open sheet; offered only when more than one cell is selected).
+- **Paper Size**: Letter, Tabloid, Legal, Statement, Executive, Folio, A3, A4, A5, B4, B5.
+- **Page Orientation**: Portrait, Landscape.
+- **Scale**: Normal (100%), Fit to Width, Fit to Height, Fit to Page, Custom Number (10% to 400%). A fit shrinks
+  the cells to the page's width, height or both, and never enlarges them.
+- **Margins**: Normal (0.75 in top and bottom, 0.7 in left and right), Narrow (0.25 in), Wide (1 in), Custom
+  Numbers (each side 0 in to 3 in, in inches).
+- **Set Custom Page Breaks**: the sheet with its breaks drawn, each dragged to another row or column line.
+- **Formatting**: Show Gridlines, Show Notes, Page Order (Down, Then Over; Over, Then Down), Alignment (Horizontal: Left,
+  Centre, Right; Vertical: Top, Middle, Bottom), each page's cells placed in its printable area by it.
+- **Headers and Footers**: Page Numbers (the footer's right, `1 of 3`), Workbook Title (the header's left), Sheet
+  Name (the header's centre), Current Date and Current Time (the header's right), drawn in the margin's middle;
+  **Edit Custom Fields** writes each of the six places' words, with the page number, page count, title, sheet name,
+  date and time as fields among them.
+- **Repeat Frozen Rows** and **Repeat Frozen Columns**: the sheet's frozen rows on top of every page, its frozen
+  columns at the left of every page.
+- What prints of a sheet: its cells from A1 to the last filled cell (a value, a format, a border or a spill) in
+  rows and columns not hidden, each drawn as the grid draws it (fills, borders, text as shown, its font, colour,
+  alignment and wrapping, merged cells), its charts, images over cells and pictures in cells, split into pages
+  along its rows and columns (D595).
+- Every page is drawn as it prints, and Next and Export make one PDF of them with LiveDoc's one PDF writer: Next
+  hands it to the browser's own print, and where the browser cannot print a PDF, its pages as pictures, as a text
+  document's print is ([Printing](../034-text-documents/files-and-print.md)); Export downloads it.
+- While the PDF is made, the bar says **Making the PDF…** with Next and Export off; a PDF that cannot be made says
+  "The PDF couldn’t be made. Try again." in the bar; a print the browser blocks says "Your browser blocked printing.
+  Export the PDF and print it from there."
+- A sheet still loading its rows says "The sheet is still loading. Try again in a moment." with Next and Export off.
+- A sheet with nothing to print shows one empty page; a print past 1,000 pages says "This print is longer than
+  1,000 pages. Print fewer cells, or scale them down." with Next and Export off.
+- Print settings are kept per sheet in the workbook: the view opens on the open sheet's, and Next or Export keeps
+  what changed on that sheet, one undo step, for an Editor (D596); a Workbook print lays out every sheet in the
+  view's settings. A Participant's or a Viewer's changes are for that print alone.
+- Escape is Cancel; the view gives the grid its keys back as it closes.
+- Telemetry: `Spreadsheet · Exported · Pdf` on Export, `Spreadsheet · Exported · Print` on Next, and the settings
+  kept as the sheet change `PrintSettings`.
 
 ## Copies, sharing and publishing
 
@@ -285,7 +318,7 @@ Every case of [Security](../../research/sheets-open-standard/security.md) is a t
 ## Limits
 
 A file up to 100 MB, read up to 2,000,000 cells (D121); the workbook's limits
-([Spreadsheet](spreadsheet.md#limits)); a print up to 1,000 pages.
+([Spreadsheet](spreadsheet.md#limits)); a print up to 1,000 pages (`SHEET_PRINT_PAGES_MAX`).
 
 ## Defaults
 
@@ -321,3 +354,12 @@ The code cites each by its id.
 - **D593** Replace Current Sheet, Append and Replace Data at Selected Cell: the first sheet's cells pasted as a
   sheet's own are; Replace Current Sheet empties cells and merges first; Append under the last row with a value or
   formula, from column A (default).
+- **D594** Download › PDF: the print settings view with Export in place of Next, one PDF for both, named
+  `<spreadsheet>.pdf` (default).
+- **D595** How a sheet splits into pages: whole columns into the page's width and whole rows into its height,
+  each page at least one line, a line too big for a page printed alone and cut at the page's edge; a merged cell
+  split by a break draws on its first page; the scale Fit to Width, Fit to Page applied before the split (default).
+- **D596** The print settings kept: on the open sheet when Next or Export runs, only for an Editor, one undo step;
+  a sheet without its own prints Letter for an `en-US`, `en-CA`, `es-MX` or `fr-CA` locale, else A4, Portrait,
+  Fit to Width, Normal margins, gridlines shown, Down, Then Over, top-left, no headers or footers, frozen rows and
+  columns repeated (default).

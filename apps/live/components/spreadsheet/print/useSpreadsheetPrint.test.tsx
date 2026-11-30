@@ -1,0 +1,232 @@
+// @vitest-environment jsdom
+// docs/specs/029-sheets/files-and-print.md "Print", "Download" (D594, D596): Print and Download › PDF open the print
+// settings view on the open sheet's settings; Next prints and Export downloads one PDF of its pages; an Editor's
+// changed settings are kept on the sheet; failures and a blocked print are said in the bar.
+import { act, cleanup, fireEvent, screen } from '@testing-library/react';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import {
+  makeSheet,
+  renderSheet,
+  stubResizeObserver,
+  type SheetHarness,
+  type SheetParts,
+} from '@/components/sheets/sheet-ui-test-utils';
+import type { OfficeActions } from '@/lib/office/office-catalogue';
+import type { PdfPrintContent, PrintOutcome } from '@/lib/pdf-document/print-frame';
+import { SpreadsheetPrintContext } from './spreadsheet-print-context';
+import {
+  DOWNLOAD_PDF_ITEM,
+  PRINT_ITEM,
+  useSpreadsheetPrint,
+  type SheetsPrintHand,
+} from './useSpreadsheetPrint';
+import {
+  PRINT_BLOCKED,
+  PRINT_FAILED,
+  PRINT_SETTINGS_TITLE,
+  PRINT_TOO_LONG,
+} from './PrintSettingsView';
+
+vi.mock('@/lib/telemetry', () => ({ track: vi.fn() }));
+import { track } from '@/lib/telemetry';
+
+beforeAll(stubResizeObserver);
+beforeEach(() => vi.mocked(track).mockClear());
+afterEach(cleanup);
+
+const BYTES = new Uint8Array([37, 80, 68, 70]);
+
+function fakeHand(opts: { written?: boolean; outcome?: PrintOutcome; printsPdf?: boolean } = {}) {
+  const frame = vi.fn(async (_content: PdfPrintContent) => opts.outcome ?? 'printed');
+  const download = vi.fn();
+  const write = vi.fn(async (doc: { count: number; page: (i: number) => unknown }) => {
+    for (let i = 0; i < doc.count; i++) doc.page(i);
+    return opts.written === false
+      ? ({ ok: false } as const)
+      : ({ ok: true, bytes: BYTES } as const);
+  });
+  const pictures = vi.fn(async () => ({ way: 'pictures' as const, pictures: [] }));
+  const hand: SheetsPrintHand = {
+    measure: (text, font) => text.length * font.px * 0.5,
+    write,
+    frame,
+    printsPdf: () => opts.printsPdf ?? true,
+    pictures,
+    download,
+    now: () => new Date(Date.UTC(2026, 10, 29, 12, 0)),
+  };
+  return { hand, frame, download, write, pictures };
+}
+
+async function setup(
+  hand: SheetsPrintHand,
+  opts: { canShape?: boolean; cells?: Record<string, string>; rows?: number; cols?: number } = {},
+) {
+  const h: SheetHarness = await makeSheet({
+    rows: opts.rows ?? 6,
+    cols: opts.cols ?? 4,
+    cells: opts.cells ?? { A1: 'Rent', B2: '12' },
+  });
+  let actions: OfficeActions = {};
+  function Printing({ c }: { c: SheetParts['c'] }) {
+    const print = useSpreadsheetPrint(c, hand);
+    actions = print.actions;
+    return print.view;
+  }
+  renderSheet(
+    h,
+    (p) => (
+      <SpreadsheetPrintContext.Provider value={{ name: 'Budget', tabOrder: [] }}>
+        <Printing c={p.c} />
+      </SpreadsheetPrintContext.Provider>
+    ),
+    { canEdit: true, ...(opts.canShape === undefined ? {} : { canShape: opts.canShape }) },
+  );
+  return { h, actions: () => actions };
+}
+
+const view = () => screen.queryByRole('dialog', { name: PRINT_SETTINGS_TITLE });
+const button = (name: string) => screen.getByRole('button', { name });
+
+describe('the print settings view', () => {
+  it('opens from Print with Next, previews the pages, and Next prints the PDF', async () => {
+    const fake = fakeHand();
+    const { actions } = await setup(fake.hand);
+    act(() => actions()[PRINT_ITEM]!.run());
+    expect(view()).not.toBeNull();
+    expect(screen.getByRole('img', { name: 'Page 1 of 1' })).toBeTruthy();
+    await act(async () => fireEvent.click(button('Next')));
+    expect(fake.write).toHaveBeenCalledTimes(1);
+    expect(fake.frame).toHaveBeenCalledWith({ way: 'pdf', bytes: BYTES });
+    expect(view()).toBeNull();
+    expect(track).toHaveBeenCalledWith('Spreadsheet', 'Exported', 'Print');
+  });
+
+  it('opens from Download › PDF with Export, which downloads the PDF by the spreadsheet’s name', async () => {
+    const fake = fakeHand();
+    const { actions } = await setup(fake.hand);
+    act(() => actions()[DOWNLOAD_PDF_ITEM]!.run());
+    await act(async () => fireEvent.click(button('Export')));
+    expect(fake.download).toHaveBeenCalledWith(expect.any(Blob), 'Budget.pdf');
+    expect(fake.frame).not.toHaveBeenCalled();
+    expect(track).toHaveBeenCalledWith('Spreadsheet', 'Exported', 'Pdf');
+    expect(view()).toBeNull();
+  });
+
+  it('keeps an Editor’s changed settings on the sheet, one change, and opens on them next time (D596)', async () => {
+    const fake = fakeHand();
+    const { h, actions } = await setup(fake.hand);
+    act(() => actions()[PRINT_ITEM]!.run());
+    fireEvent.click(screen.getByRole('radio', { name: 'Landscape' }));
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Page Numbers' }));
+    await act(async () => fireEvent.click(button('Next')));
+    await act(() => h.store.settle());
+    const printWrites = h.writes.filter(
+      (w) => w.kind === 'layout' && w.changes.some((ch) => ch.k === 'print'),
+    );
+    expect(printWrites).toHaveLength(1);
+    expect(h.ctl().sheet.layout.print).toEqual({
+      landscape: true,
+      foot: { r: '{page} of {pages}' },
+    });
+    act(() => actions()[PRINT_ITEM]!.run());
+    expect(screen.getByRole<HTMLInputElement>('radio', { name: 'Landscape' }).checked).toBe(true);
+    // Unchanged settings write nothing.
+    await act(async () => fireEvent.click(button('Next')));
+    await act(() => h.store.settle());
+    expect(h.writes.filter((w) => w.kind === 'layout')).toHaveLength(1);
+  });
+
+  it('keeps nothing for a Participant, whose changes are for that print alone', async () => {
+    const fake = fakeHand();
+    const { h, actions } = await setup(fake.hand, { canShape: false });
+    act(() => actions()[PRINT_ITEM]!.run());
+    fireEvent.click(screen.getByRole('radio', { name: 'Landscape' }));
+    await act(async () => fireEvent.click(button('Next')));
+    await act(() => h.store.settle());
+    expect(h.writes).toHaveLength(0);
+    expect(fake.frame).toHaveBeenCalled();
+  });
+
+  it('says a PDF that could not be made, and stays open', async () => {
+    const fake = fakeHand({ written: false });
+    const { actions } = await setup(fake.hand);
+    act(() => actions()[PRINT_ITEM]!.run());
+    await act(async () => fireEvent.click(button('Next')));
+    expect(screen.getByRole('status').textContent).toBe(PRINT_FAILED);
+    expect(view()).not.toBeNull();
+    expect(fake.frame).not.toHaveBeenCalled();
+  });
+
+  it('says a blocked print and offers Export of the same PDF', async () => {
+    const fake = fakeHand({ outcome: 'blocked' });
+    const { actions } = await setup(fake.hand);
+    act(() => actions()[PRINT_ITEM]!.run());
+    await act(async () => fireEvent.click(button('Next')));
+    expect(screen.getByRole('status').textContent).toBe(PRINT_BLOCKED);
+    await act(async () => fireEvent.click(button('Export')));
+    expect(fake.write).toHaveBeenCalledTimes(1);
+    expect(fake.download).toHaveBeenCalledWith(expect.any(Blob), 'Budget.pdf');
+  });
+
+  it('prints the pages as pictures where the browser cannot print a PDF', async () => {
+    const fake = fakeHand({ printsPdf: false });
+    const { actions } = await setup(fake.hand);
+    act(() => actions()[PRINT_ITEM]!.run());
+    await act(async () => fireEvent.click(button('Next')));
+    expect(fake.pictures).toHaveBeenCalledWith(BYTES);
+    expect(fake.frame).toHaveBeenCalledWith({ way: 'pictures', pictures: [] });
+  });
+
+  it('offers Selected Cells only for a range, and prints just it', async () => {
+    const fake = fakeHand();
+    const { h, actions } = await setup(fake.hand);
+    act(() => actions()[PRINT_ITEM]!.run());
+    const print = screen.getByRole<HTMLSelectElement>('combobox', { name: 'Print' });
+    expect([...print.options].map((o) => o.text)).toEqual(['Current Sheet', 'Workbook']);
+    fireEvent.click(button('Cancel'));
+    act(() => h.select('A1:B2'));
+    act(() => actions()[PRINT_ITEM]!.run());
+    const again = screen.getByRole<HTMLSelectElement>('combobox', { name: 'Print' });
+    expect([...again.options].map((o) => o.text)).toContain('Selected Cells');
+    fireEvent.change(again, { target: { value: 'selection' } });
+    expect(screen.getAllByRole('img', { name: /^Page / })).toHaveLength(1);
+  });
+
+  it('holds Next back on a print past 1,000 pages', async () => {
+    const fake = fakeHand();
+    const { actions } = await setup(fake.hand, {
+      cells: { A1: 'a', Z100: 'z' },
+      rows: 100,
+      cols: 26,
+    });
+    act(() => actions()[PRINT_ITEM]!.run());
+    fireEvent.change(screen.getByRole('combobox', { name: 'Scale' }), {
+      target: { value: 'custom' },
+    });
+    fireEvent.change(screen.getByRole('spinbutton', { name: 'Percent' }), {
+      target: { value: '400' },
+    });
+    fireEvent.change(screen.getByRole('combobox', { name: 'Margins' }), {
+      target: { value: 'custom' },
+    });
+    for (const side of ['Top (in)', 'Bottom (in)', 'Left (in)', 'Right (in)'])
+      fireEvent.change(screen.getByRole('spinbutton', { name: side }), { target: { value: '3' } });
+    fireEvent.change(screen.getByRole('combobox', { name: 'Paper Size' }), {
+      target: { value: 'statement' },
+    });
+    // No width left: each column a page of its own, two rows down each, 1,300 pages.
+    expect(screen.getByRole('status').textContent).toBe(PRINT_TOO_LONG);
+    expect(button('Next')).toHaveProperty('disabled', true);
+    expect(screen.queryAllByRole('img', { name: /^Page / })).toHaveLength(0);
+  });
+
+  it('cancels with Escape and gives the grid its keys back', async () => {
+    const fake = fakeHand();
+    const { actions } = await setup(fake.hand);
+    act(() => actions()[PRINT_ITEM]!.run());
+    fireEvent.keyDown(view()!, { key: 'Escape' });
+    expect(view()).toBeNull();
+    expect(fake.write).not.toHaveBeenCalled();
+  });
+});

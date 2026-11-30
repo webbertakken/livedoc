@@ -45,7 +45,7 @@ leaves it); `left out (C3)` (its function is a Google service, [Parity matrix](p
 | Fill right                     | `Ctrl+R`                       | `⌘+R`                        | `Ctrl+R`                 | the surface's (`spreadsheet-surface-shortcuts.test.ts`) |
 | Save                           | `Ctrl+S`                       | `⌘+S`                        | `Ctrl+S`                 | specified                                               |
 | Open                           | `Ctrl+O`                       | `⌘+O`                        | `Ctrl+O`                 | built (`spreadsheet-shortcuts.test.tsx`)                |
-| Print                          | `Ctrl+P`                       | `⌘+P`                        | `Ctrl+P`                 | specified                                               |
+| Print                          | `Ctrl+P`                       | `⌘+P`                        | `Ctrl+P`                 | built (`spreadsheet-print.spec.ts`)                     |
 | Copy                           | `Ctrl+C`                       | `⌘+C`                        | `Ctrl+C`                 | the browser's                                           |
 | Cut                            | `Ctrl+X`                       | `⌘+X`                        | `Ctrl+X`                 | the browser's                                           |
 | Paste                          | `Ctrl+V`                       | `⌘+V`                        | `Ctrl+V`                 | the browser's                                           |

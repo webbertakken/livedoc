@@ -30,6 +30,7 @@ import { shownTabs } from '@/lib/spreadsheet/sheet-bar-places';
 // The served document fonts' faces, which a cell's family draws in (formatting.md "Font").
 import '@/app/document-fonts.css';
 import type { SpreadsheetHistory } from '@/lib/spreadsheet/spreadsheet-menu-bindings';
+import { SpreadsheetPrintContext } from './print/spreadsheet-print-context';
 import { ImportReportDialog } from './ImportReportDialog';
 import { ImportAccessBar, type ImportSync } from './ImportAccessBar';
 import { RangeAccessBar } from './RangeAccessBar';
@@ -154,98 +155,107 @@ export function SpreadsheetSurface({
     hiddenCount: hidden.size,
   });
   const saveStatus = useSpreadsheetSaveStatus(bridge);
+  // The name and the sheet bar's order a print reads (files-and-print.md "Print").
+  const printSource = useMemo(
+    () => ({ name: documentName, tabOrder: allTabIds }),
+    [documentName, allTabIds],
+  );
   return (
     <SpreadsheetReviewContext.Provider value={reviewHere}>
-      <section
-        ref={root}
-        aria-label="Spreadsheet"
-        className="office-shell absolute inset-0 flex flex-col bg-white dark:bg-slate-950"
-      >
-        {/* Full Screen hides the title row, menus and toolbar, keeping them mounted: their keys and dialogs go on. */}
-        <div className={fullScreen.on ? 'hidden' : 'contents'}>
-          <SpreadsheetTitleRow
-            scope={scope}
-            tabId={tabId}
-            format={workbook.format}
-            settings={workbook.settings}
-            documentName={documentName}
-            level={
-              bridge ? spreadsheetLevel(bridge.canEdit, bridge.canEdit && bridge.canShape) : 'view'
-            }
-            history={history}
-            channel={channel}
-            zoom={zoom}
-            formulas={formulas}
-            protectedRanges={protectedShown}
-            onFullScreen={fullScreen.enter}
-            keyScope={root}
-            onWorkbook={onWorkbook}
-            pushUndo={(step) => bridge?.pushUndo(step)}
-            // The bridge says This Browser as its imports' access (useEditorState).
-            local={bridge?.importAccess === 'offline'}
-            signedIn={review.selfUserId !== null}
-            saveStatus={saveStatus}
-            sheetBar={bridge ? sheetBar : null}
-            sheetNames={() => tabs.map((t) => t.name)}
-          />
-        </div>
-        <LinkDocumentsContext.Provider value={documents ?? NO_DOCUMENTS}>
-          <SpreadsheetThemeProvider value={theme}>
-            <ProtectSheetContext.Provider value={protectSheet}>
-              <NamedFunctionsProvider value={namedFunctions}>
-                <SheetBarActionsContext.Provider value={sheetBar}>
-                  <OfficeBindingsContext.Provider value={channel}>
-                    <BorderLineContext.Provider value={borderLine}>
-                      <SummarySlotContext.Provider value={summarySlot}>
-                        <SpreadsheetZoomProvider value={scale}>
-                          <SheetStepContext.Provider value={stepSheet}>
-                            <SurfaceRedoContext.Provider value={history?.redo ?? null}>
-                              <ShowFormulasContext.Provider value={formulas.shown}>
-                                <ShowProtectedContext.Provider value={protectedShown.shown}>
-                                  <SpreadsheetFullScreenProvider value={fullScreen}>
-                                    <FindReplaceContext.Provider value={findReplace}>
-                                      <SpellCheckContext.Provider value={spellCheck}>
-                                        {bridge ? (
-                                          <OpenSheet
-                                            bridge={bridge}
-                                            tabId={tabId}
-                                            onSelectTab={onSelectTab}
-                                            sync={sync}
-                                            record={workbook}
-                                            onWorkbook={onWorkbook}
-                                          />
-                                        ) : (
-                                          <Status state="loading" />
-                                        )}
-                                      </SpellCheckContext.Provider>
-                                    </FindReplaceContext.Provider>
-                                  </SpreadsheetFullScreenProvider>
-                                </ShowProtectedContext.Provider>
-                              </ShowFormulasContext.Provider>
-                            </SurfaceRedoContext.Provider>
-                          </SheetStepContext.Provider>
-                        </SpreadsheetZoomProvider>
-                      </SummarySlotContext.Provider>
-                    </BorderLineContext.Provider>
-                  </OfficeBindingsContext.Provider>
-                  <SheetBar
-                    tabs={tabs}
-                    activeId={tabId}
-                    onSelect={onSelectTab}
-                    peers={sheetBarPeers}
-                    summarySlot={setSummarySlot}
-                    actions={bridge ? sheetBar : null}
-                    looks={looks}
-                    copyTo={copyTo}
-                    formLinks={formLinks}
-                  />
-                </SheetBarActionsContext.Provider>
-              </NamedFunctionsProvider>
-            </ProtectSheetContext.Provider>
-          </SpreadsheetThemeProvider>
-        </LinkDocumentsContext.Provider>
-        <ImportReportDialog documentId={scope.documentId} />
-      </section>
+      <SpreadsheetPrintContext.Provider value={printSource}>
+        <section
+          ref={root}
+          aria-label="Spreadsheet"
+          className="office-shell absolute inset-0 flex flex-col bg-white dark:bg-slate-950"
+        >
+          {/* Full Screen hides the title row, menus and toolbar, keeping them mounted: their keys and dialogs go on. */}
+          <div className={fullScreen.on ? 'hidden' : 'contents'}>
+            <SpreadsheetTitleRow
+              scope={scope}
+              tabId={tabId}
+              format={workbook.format}
+              settings={workbook.settings}
+              documentName={documentName}
+              level={
+                bridge
+                  ? spreadsheetLevel(bridge.canEdit, bridge.canEdit && bridge.canShape)
+                  : 'view'
+              }
+              history={history}
+              channel={channel}
+              zoom={zoom}
+              formulas={formulas}
+              protectedRanges={protectedShown}
+              onFullScreen={fullScreen.enter}
+              keyScope={root}
+              onWorkbook={onWorkbook}
+              pushUndo={(step) => bridge?.pushUndo(step)}
+              // The bridge says This Browser as its imports' access (useEditorState).
+              local={bridge?.importAccess === 'offline'}
+              signedIn={review.selfUserId !== null}
+              saveStatus={saveStatus}
+              sheetBar={bridge ? sheetBar : null}
+              sheetNames={() => tabs.map((t) => t.name)}
+            />
+          </div>
+          <LinkDocumentsContext.Provider value={documents ?? NO_DOCUMENTS}>
+            <SpreadsheetThemeProvider value={theme}>
+              <ProtectSheetContext.Provider value={protectSheet}>
+                <NamedFunctionsProvider value={namedFunctions}>
+                  <SheetBarActionsContext.Provider value={sheetBar}>
+                    <OfficeBindingsContext.Provider value={channel}>
+                      <BorderLineContext.Provider value={borderLine}>
+                        <SummarySlotContext.Provider value={summarySlot}>
+                          <SpreadsheetZoomProvider value={scale}>
+                            <SheetStepContext.Provider value={stepSheet}>
+                              <SurfaceRedoContext.Provider value={history?.redo ?? null}>
+                                <ShowFormulasContext.Provider value={formulas.shown}>
+                                  <ShowProtectedContext.Provider value={protectedShown.shown}>
+                                    <SpreadsheetFullScreenProvider value={fullScreen}>
+                                      <FindReplaceContext.Provider value={findReplace}>
+                                        <SpellCheckContext.Provider value={spellCheck}>
+                                          {bridge ? (
+                                            <OpenSheet
+                                              bridge={bridge}
+                                              tabId={tabId}
+                                              onSelectTab={onSelectTab}
+                                              sync={sync}
+                                              record={workbook}
+                                              onWorkbook={onWorkbook}
+                                            />
+                                          ) : (
+                                            <Status state="loading" />
+                                          )}
+                                        </SpellCheckContext.Provider>
+                                      </FindReplaceContext.Provider>
+                                    </SpreadsheetFullScreenProvider>
+                                  </ShowProtectedContext.Provider>
+                                </ShowFormulasContext.Provider>
+                              </SurfaceRedoContext.Provider>
+                            </SheetStepContext.Provider>
+                          </SpreadsheetZoomProvider>
+                        </SummarySlotContext.Provider>
+                      </BorderLineContext.Provider>
+                    </OfficeBindingsContext.Provider>
+                    <SheetBar
+                      tabs={tabs}
+                      activeId={tabId}
+                      onSelect={onSelectTab}
+                      peers={sheetBarPeers}
+                      summarySlot={setSummarySlot}
+                      actions={bridge ? sheetBar : null}
+                      looks={looks}
+                      copyTo={copyTo}
+                      formLinks={formLinks}
+                    />
+                  </SheetBarActionsContext.Provider>
+                </NamedFunctionsProvider>
+              </ProtectSheetContext.Provider>
+            </SpreadsheetThemeProvider>
+          </LinkDocumentsContext.Provider>
+          <ImportReportDialog documentId={scope.documentId} />
+        </section>
+      </SpreadsheetPrintContext.Provider>
     </SpreadsheetReviewContext.Provider>
   );
 }

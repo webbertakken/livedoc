@@ -191,7 +191,10 @@ describe('spreadsheetMenus', () => {
     expect(byLevel('view')).toEqual([
       'open',
       ...DOWNLOAD_ITEMS.map((i) => i.id),
+      // Download › PDF and Print: anyone who reads (files-and-print.md "Who may do what").
+      'download-pdf',
       ...SHEET_DOWNLOAD_ITEMS.map((i) => i.id),
+      'print',
       'copy',
       // Edit › Find and Replace: a Viewer's finds only (data-tools.md "Find and replace").
       'find-and-replace',

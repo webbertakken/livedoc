@@ -48,6 +48,7 @@ import { useSortRangeDialog } from './useSortRangeDialog';
 import { useCleanUpTools } from './useCleanUpTools';
 import { useSplitText } from './useSplitText';
 import { useSpreadsheetImport } from './import/useSpreadsheetImport';
+import { useSpreadsheetPrint } from './print/useSpreadsheetPrint';
 import { SplitChipContext } from '@/components/sheets/sheet-split-chip-context';
 import { SheetFindBar } from '@/components/sheets/SheetFindBar';
 import { SheetFilterViewBar } from '@/components/sheets/SheetFilterViewBar';
@@ -119,6 +120,8 @@ export function SpreadsheetSheetParts({
   const splitText = useSplitText();
   // File › Import, and a file dropped on the grid (files-and-print.md "Import").
   const importing = useSpreadsheetImport({ bridge, record, onWorkbook });
+  // File › Print, Ctrl+P and Download › PDF (files-and-print.md "Print").
+  const printing = useSpreadsheetPrint(c);
   const cleanUpActions = cleanUp.actions;
   const splitActions = splitText.actions;
   // Filter views (data-tools.md "Filters, filter views and slicers"): the view bar's and Data's items.
@@ -334,6 +337,7 @@ export function SpreadsheetSheetParts({
       ...editHistory.actions,
       ...comments.actions,
       ...importing.actions,
+      ...printing.actions,
       ...(detailsHere
         ? { 'show-pivot-details': { run: () => void pivots.showDetails(active.r, active.c) } }
         : {}),
@@ -434,6 +438,7 @@ export function SpreadsheetSheetParts({
       {cleanUp.dialog}
       {splitText.dialog}
       {importing.dialog}
+      {printing.view}
       {pivots.dialog}
       {grouping.dialog}
       {images.dialogs}

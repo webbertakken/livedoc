@@ -633,6 +633,8 @@ export const SHEET_CHANGE_KINDS = [
   'Split',
   // A file's cells written into the open sheet by File › Import (docs/specs/029-sheets/files-and-print.md "Import").
   'Import',
+  // A sheet's print settings kept by Print or Export (docs/specs/029-sheets/files-and-print.md "Print").
+  'PrintSettings',
 ] as const;
 export type SheetChangeKind = (typeof SHEET_CHANGE_KINDS)[number];
 

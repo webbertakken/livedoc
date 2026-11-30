@@ -10863,6 +10863,30 @@ export const COMPONENT_SCHEMAS: ComponentSchemas = {
           "object"
         ],
         "type": "object"
+      },
+      {
+        "additionalProperties": false,
+        "properties": {
+          "k": {
+            "const": "print",
+            "type": "string"
+          },
+          "print": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PrintSettings"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "k",
+          "print"
+        ],
+        "type": "object"
       }
     ]
   },
@@ -12342,6 +12366,22 @@ export const COMPONENT_SCHEMAS: ComponentSchemas = {
     ],
     "type": "string"
   },
+  "PaperSize": {
+    "enum": [
+      "letter",
+      "tabloid",
+      "legal",
+      "statement",
+      "executive",
+      "folio",
+      "a3",
+      "a4",
+      "a5",
+      "b4",
+      "b5"
+    ],
+    "type": "string"
+  },
   "ParticipantRecord": {
     "additionalProperties": false,
     "properties": {
@@ -13312,6 +13352,156 @@ export const COMPONENT_SCHEMAS: ComponentSchemas = {
       "text"
     ],
     "type": "string"
+  },
+  "PrintBand": {
+    "additionalProperties": false,
+    "description": "A header's or footer's three places: words, with `{page}`, `{pages}`, `{title}`, `{sheet}`, `{date}`, `{time}`.",
+    "properties": {
+      "c": {
+        "type": "string"
+      },
+      "l": {
+        "type": "string"
+      },
+      "r": {
+        "type": "string"
+      }
+    },
+    "type": "object"
+  },
+  "PrintFit": {
+    "enum": [
+      "normal",
+      "width",
+      "height",
+      "page"
+    ],
+    "type": "string"
+  },
+  "PrintMargins": {
+    "anyOf": [
+      {
+        "const": "normal",
+        "type": "string"
+      },
+      {
+        "const": "narrow",
+        "type": "string"
+      },
+      {
+        "const": "wide",
+        "type": "string"
+      },
+      {
+        "$ref": "#/components/schemas/PrintMarginsIn"
+      }
+    ]
+  },
+  "PrintMarginsIn": {
+    "additionalProperties": false,
+    "description": "Margins in inches.",
+    "properties": {
+      "b": {
+        "type": "number"
+      },
+      "l": {
+        "type": "number"
+      },
+      "r": {
+        "type": "number"
+      },
+      "t": {
+        "type": "number"
+      }
+    },
+    "required": [
+      "t",
+      "r",
+      "b",
+      "l"
+    ],
+    "type": "object"
+  },
+  "PrintScale": {
+    "anyOf": [
+      {
+        "$ref": "#/components/schemas/PrintFit"
+      },
+      {
+        "additionalProperties": false,
+        "properties": {
+          "percent": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "percent"
+        ],
+        "type": "object"
+      }
+    ]
+  },
+  "PrintSettings": {
+    "additionalProperties": false,
+    "description": "What a sheet keeps; each field absent is its default (D596).",
+    "properties": {
+      "align": {
+        "additionalProperties": false,
+        "properties": {
+          "h": {
+            "enum": [
+              "c",
+              "r"
+            ],
+            "type": "string"
+          },
+          "v": {
+            "enum": [
+              "m",
+              "b"
+            ],
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "foot": {
+        "$ref": "#/components/schemas/PrintBand"
+      },
+      "grid": {
+        "const": false,
+        "type": "boolean"
+      },
+      "head": {
+        "$ref": "#/components/schemas/PrintBand"
+      },
+      "landscape": {
+        "const": true,
+        "type": "boolean"
+      },
+      "margins": {
+        "$ref": "#/components/schemas/PrintMargins"
+      },
+      "order": {
+        "const": "over",
+        "type": "string"
+      },
+      "paper": {
+        "$ref": "#/components/schemas/PaperSize"
+      },
+      "repeatCols": {
+        "const": false,
+        "type": "boolean"
+      },
+      "repeatRows": {
+        "const": false,
+        "type": "boolean"
+      },
+      "scale": {
+        "$ref": "#/components/schemas/PrintScale"
+      }
+    },
+    "type": "object"
   },
   "ProgressAnim": {
     "enum": [
@@ -16381,6 +16571,9 @@ export const COMPONENT_SCHEMAS: ComponentSchemas = {
           "$ref": "#/components/schemas/SheetObject"
         },
         "type": "array"
+      },
+      "print": {
+        "$ref": "#/components/schemas/PrintSettings"
       },
       "protections": {
         "items": {

@@ -9,6 +9,7 @@ import { CellMap } from './cells/cell-map';
 import type { Rotation } from './text/rotation';
 import type { SheetObject } from './objects/sheet-objects';
 import type { SheetFilterView } from './filter-views';
+import type { PrintSettings } from './print/print-settings';
 
 // A reference in a stored formula, by ids. Absent corner ids mean a whole column (no
 // rows) or a whole row (no columns).
@@ -264,6 +265,9 @@ export type SheetLayout = {
   bands?: Banding[];
   // What floats over the cells, in paint order (charts.md "The model").
   objects?: SheetObject[];
+  // The print settings the sheet keeps (docs/specs/029-sheets/files-and-print.md "Print"): only what differs from
+  // the defaults (D596).
+  print?: PrintSettings;
 };
 
 // A named range: its name as given (looked up case aside) and its cells, as a merge's, by row and column ids.

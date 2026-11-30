@@ -77,11 +77,12 @@ describe('SPREADSHEET_TOOLBAR', () => {
     for (const c of controls) if (c.shortcut) expect(registry).toContain(c.shortcut);
   });
 
-  it('shows a Viewer Search the Menus, Zoom and the dimmed Print and Hide the Menus', () => {
+  it('shows a Viewer Search the Menus, Print where bound, Zoom and Hide the Menus', () => {
     const seen = visibleToolbar(
       SPREADSHEET_TOOLBAR,
       'view',
-      { 'search-the-menus': { run: () => {} } },
+      // Print, as useSpreadsheetPrint binds it for anyone who reads (files-and-print.md "Print").
+      { 'search-the-menus': { run: () => {} }, print: { run: () => {} } },
       ZOOM_ONLY,
     )
       .flatMap((g) => g.controls)
@@ -96,6 +97,7 @@ describe('SPREADSHEET_TOOLBAR', () => {
       'participate',
       {
         'search-the-menus': { run },
+        print: { run },
         undo: { run },
         redo: { run },
         // Insert Comment, as useSpreadsheetComments binds it for a commenter (review.md "In the grid").
