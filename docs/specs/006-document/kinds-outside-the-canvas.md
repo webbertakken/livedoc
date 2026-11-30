@@ -247,6 +247,12 @@ with the text document):
     onto lanes, an old Plan tab converted) or that the room relies on (presence, a published view) stays in the core.
   - A part read outside the canvas stays in the core whatever its sort: the colour picker's custom colours serve
     every picker, the spreadsheet's too.
+  - An act is reached only from inside the provider: nothing outside it (the keyboard shortcuts, search and the
+    command palette, a surface's menus and panels, split view's other pane, the handlers of what the room sends) can
+    call one. Two checks hold it: the canvas state shares no field with the core, so a reader of the core cannot
+    name an act; and no module the page reaches, at the open or on demand, other than through the canvas's code,
+    imports a module the canvas state holds. What an act sends the room, a peer applies in its own core, whichever
+    tab it shows.
   - The canvas reads the core and its own state together through `useCanvasEditor()`, which throws
     `[canvas-state] read outside the canvas` outside the provider; everything else reads the core through
     `useEditorContext()`. The canvas draws only inside the provider; before it mounts its place holds the tab's paper.

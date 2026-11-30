@@ -271,7 +271,6 @@ const CANVAS_STATE_MODULES: readonly string[] = [
   'hooks/plan/vote-tally.ts',
   'hooks/sheets/useSheetCsvDrop.ts',
   'lib/lane-name.ts',
-  'lib/next-note-add.ts',
   'lib/poll-capture.ts',
   'lib/whiteboard-erase.ts',
 ];
@@ -305,6 +304,40 @@ describe('the canvas’s state', () => {
     expect(page.has('components/canvas/state/canvas-state-context.ts')).toBe(false);
     expect(page.has('components/canvas/state/CanvasStateProvider.tsx')).toBe(false);
     expect(CANVAS_STATE_MODULES.filter((module) => page.has(module))).toEqual([]);
+  });
+
+  // Nothing outside the canvas reaches the canvas state's acts (director, 2026-11-30): no core or surface module (the
+  // shortcuts, the search and command palette, a surface's menus and panels, split view's other pane, the room's
+  // handlers) imports a module the canvas's state holds, statically or on demand.
+  it('holds modules only the canvas imports', () => {
+    const held = new Set(CANVAS_STATE_MODULES);
+    // Every import a module makes of another, on demand too; `import('…').Type` is a type and loads nothing.
+    const anyImports = (src: string) => [
+      ...staticImports(src),
+      ...reExports(src),
+      ...[...src.matchAll(/import\(\s*'([^']+)'\s*\)(?!\.[A-Z])/g)].map((m) => m[1]!),
+    ];
+    // What the page reaches, now or on demand, other than through the canvas's code.
+    const pageReach = new Set<string>(['app/document/[id]/page.tsx']);
+    const queue = [...pageReach];
+    while (queue.length > 0) {
+      const file = queue.pop()!;
+      for (const specifier of anyImports(read(file))) {
+        const next = resolveLocal(join(root, file), specifier);
+        if (!next || pageReach.has(next) || next === CANVAS_CODE_ENTRY) continue;
+        pageReach.add(next);
+        queue.push(next);
+      }
+    }
+    const outside = SOURCE_DIRS.flatMap(sourceFiles)
+      .filter((file) => pageReach.has(file) && !held.has(file))
+      .flatMap((file) =>
+        anyImports(read(file))
+          .map((specifier) => resolveLocal(join(root, file), specifier))
+          .filter((module): module is string => module !== null && held.has(module))
+          .map((module) => `${file} -> ${module}`),
+      );
+    expect(outside).toEqual([]);
   });
 });
 
