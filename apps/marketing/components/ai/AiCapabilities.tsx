@@ -1,5 +1,4 @@
 import {
-  lucidePresentation,
   lucideSearch,
   lucideShare2,
   lucideSquareKanban,
@@ -29,14 +28,9 @@ const CAPABILITIES = [
     body: 'Spreadsheets with formulas, formatting, dropdowns and sorting, built from rows or CSV and read back by cell.',
   },
   {
-    icon: lucideGlyph(lucidePresentation, 20),
-    title: 'Slides, posters and logos',
-    body: 'Decks from ready-made slide layouts, infographics and logo artboards, all on pages you can polish by hand.',
-  },
-  {
     icon: lucideGlyph(lucideFileText, 20),
-    title: 'Articles',
-    body: 'Written up in Markdown and flowed onto pages, then read back and revised whenever you ask.',
+    title: 'Text documents',
+    body: 'Written up from Markdown as a text document on real pages, then read back by paragraph and revised whenever you ask.',
   },
   {
     icon: lucideGlyph(lucideSearch, 20),

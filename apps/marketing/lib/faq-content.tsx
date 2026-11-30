@@ -36,11 +36,6 @@ const ICON = 18;
 export const TEMPLATE_COUNT = 118;
 // The template categories, pinned to TEMPLATE_CATEGORIES.length by faq-content.test.tsx the same way.
 export const TEMPLATE_CATEGORY_COUNT = 13;
-// Pages mode's slide layouts, pinned to the catalogue by faq-content.test.tsx like the template count.
-export const SLIDE_LAYOUT_COUNT = 61;
-// Pages mode's infographic page layouts and logo layouts, pinned the same way.
-export const PAGE_LAYOUT_COUNT = 92;
-export const LOGO_LAYOUT_COUNT = 25;
 
 export const FAQ_CATEGORIES: FaqCategory[] = [
   {
@@ -51,7 +46,7 @@ export const FAQ_CATEGORIES: FaqCategory[] = [
     items: [
       {
         q: 'What is LiveDoc?',
-        a: 'A free, real-time canvas for diagrams, whiteboards, illustrations and plans. Every document is a stack of tabs, and each tab is worked on in one of three modes: Sketch for freehand whiteboarding, Structured for shapes and arrows, and Pages for slides, articles, posters and logos. The Workshop control brings timers, votes and polls into any of them for a session with your team, and Plan tabs hold boards of cards, spreadsheets, dashboards and forms. Your team can join any of them live.',
+        a: 'A free, real-time workspace for diagrams, whiteboards, documents and plans. Every document is a stack of tabs. A canvas tab is worked on in one of two modes, Sketch for freehand whiteboarding and Structured for shapes and arrows, and a text document tab holds pages of writing, as in Google Docs. The Workshop control brings timers, votes and polls into any of them for a session with your team, and Plan tabs hold boards of cards, spreadsheets, dashboards and forms. Your team can join any of them live.',
       },
       {
         q: 'Do I need an account to use LiveDoc?',
@@ -69,7 +64,7 @@ export const FAQ_CATEGORIES: FaqCategory[] = [
       },
       {
         q: 'How do I start my first document?',
-        a: `Press Start drawing and choose what you are making: Sketch, Structured, Pages, Workshop or Plan. The document opens straight away on that choice's start, where you begin from a blank canvas or one of ${TEMPLATE_COUNT} templates, and a short tour offers to show you round.`,
+        a: `Press Start drawing and choose what you are making: Sketch, Structured, Workshop, Plan, or a text document, spreadsheet or PDF. The document opens straight away on that choice's start, where you begin from a blank canvas or one of ${TEMPLATE_COUNT} templates, and a short tour offers to show you round.`,
       },
       {
         q: 'Does it work on my phone or tablet?',
@@ -160,7 +155,7 @@ export const FAQ_CATEGORIES: FaqCategory[] = [
     items: [
       {
         q: 'What can I make with it?',
-        a: 'Flowcharts, mind maps, org charts, retrospectives in five formats, Lean Coffee and town hall Q&A boards, kanban and Plan boards, spreadsheets, roadmaps, story maps, SWOT grids, Business Model Canvases, timelines, Gantt charts, funnels, flywheels, infographics, posters, logos, tables, pie, bar and line charts, UML class, sequence and state diagrams, system architecture, event storming, incident postmortems, risk matrices, stakeholder maps, user personas, meeting agendas, UI wireframes, Sankey diagrams, forms and surveys, slide decks, articles and a to-scale floor plan.',
+        a: 'Flowcharts, mind maps, org charts, retrospectives in five formats, Lean Coffee and town hall Q&A boards, kanban and Plan boards, spreadsheets, roadmaps, story maps, SWOT grids, Business Model Canvases, timelines, Gantt charts, funnels, flywheels, tables, pie, bar and line charts, UML class, sequence and state diagrams, system architecture, event storming, incident postmortems, risk matrices, stakeholder maps, user personas, meeting agendas, Sankey diagrams, forms and surveys, and slide decks presented from any of them.',
       },
       {
         q: 'How many templates and themes are there?',
@@ -183,7 +178,7 @@ export const FAQ_CATEGORIES: FaqCategory[] = [
       },
       {
         q: 'What are the three modes?',
-        a: 'Sketch is a freehand whiteboard with pressure-sensitive markers. Structured is for shapes, connectors and layouts. Pages lays out designed pages like posters and slides. Pick one from the mode switch beside the menu button, or press Shift+D to cycle through them. A mode belongs to the tab, so everyone on it works in the same one, and each tab of a document can have its own. Two things sit beside the modes: the Workshop control, which brings timers, dot votes, polls and reveals into any of them for a session with your team, and Plan tabs (a Board, Sheet or Dashboard from the + button) for boards of cards with columns, WIP limits and quick add, beside spreadsheets with formulas.',
+        a: 'Sketch is a freehand whiteboard with pressure-sensitive markers. Structured is for shapes, connectors and layouts. Pick one from the mode switch beside the menu button, or press Shift+D to move between them. A mode belongs to the tab, so everyone on it works in the same one, and each tab of a document can have its own. Two things sit beside the modes: the Workshop control, which brings timers, dot votes, polls and reveals into any of them for a session with your team, and Plan tabs (a Board, Sheet or Dashboard from the + button) for boards of cards with columns, WIP limits and quick add, beside spreadsheets with formulas.',
       },
       {
         q: 'Can I organise a big document?',
@@ -280,28 +275,15 @@ export const FAQ_CATEGORIES: FaqCategory[] = [
         q: 'Can I write documents in it?',
         a: (
           <>
-            Yes. Switch a tab to Pages and write an article straight onto pages: Markdown shortcuts,
-            a / menu for every block, and clean paste from web pages, Google Docs and Word. Writing
-            flows onto new pages as it grows, pictures, charts and diagrams sit in the text, and
-            teammates comment on the words themselves. Pick one of five looks, then export every
-            page as a PDF. See <a href="/help/canvas/pages-mode/articles/">Articles</a>.
+            Yes. A text document works the way Google Docs does: menus, a toolbar and a ruler over
+            real pages. Write at the same time as your team, suggest changes for someone to accept,
+            comment beside the writing, add tables and pictures, and go back to any version. It is
+            kept as a Word (.docx) or OpenDocument (.odt) file, so it opens in any office suite. See{' '}
+            <a href="/help/tabs/text-documents/">Text Documents</a>.
           </>
         ),
         aText:
-          'Yes. Switch a tab to Pages and write an article straight onto pages: Markdown shortcuts, a / menu for every block, and clean paste from web pages, Google Docs and Word. Writing flows onto new pages as it grows, pictures, charts and diagrams sit in the text, and teammates comment on the words themselves. Pick one of five looks, then export every page as a PDF. See Articles.',
-      },
-      {
-        q: 'Can I design infographics, posters or a logo?',
-        a: (
-          <>
-            Yes, in Pages. Lay out pages in print sizes (A4, US Letter, A3) or social sizes,
-            starting from one of {PAGE_LAYOUT_COUNT} layouts, and export them print-ready as PDF,
-            PNG or SVG. A logo page is a square artboard with {LOGO_LAYOUT_COUNT} logo layouts,
-            construction guides, mirror drawing and wordmark type, and it exports a logo kit. See{' '}
-            <a href="/help/canvas/pages-mode/">Pages mode</a>.
-          </>
-        ),
-        aText: `Yes, in Pages. Lay out pages in print sizes (A4, US Letter, A3) or social sizes, starting from one of ${PAGE_LAYOUT_COUNT} layouts, and export them print-ready as PDF, PNG or SVG. A logo page is a square artboard with ${LOGO_LAYOUT_COUNT} logo layouts, construction guides, mirror drawing and wordmark type, and it exports a logo kit. See Pages mode.`,
+          'Yes. A text document works the way Google Docs does: menus, a toolbar and a ruler over real pages. Write at the same time as your team, suggest changes for someone to accept, comment beside the writing, add tables and pictures, and go back to any version. It is kept as a Word (.docx) or OpenDocument (.odt) file, so it opens in any office suite. See Text Documents.',
       },
       {
         q: 'Can I use it as a whiteboard?',
@@ -348,7 +330,7 @@ export const FAQ_CATEGORIES: FaqCategory[] = [
       },
       {
         q: 'Can I present from it?',
-        a: `Yes. Presentation mode builds a slide deck from elements across your tabs and runs it full screen. Slides point at the real elements, so editing a shape updates every slide it appears on. For designed slides, Pages adds 16:9 or 4:3 slide pages started from one of ${SLIDE_LAYOUT_COUNT} layouts, which join the same deck. Each slide can carry presenter notes and a time budget, transitions slide or fade between them, and a laser pointer and spotlight help you guide the room.`,
+        a: `Yes. Presentation mode builds a slide deck from elements across your tabs and runs it full screen. Slides point at the real elements, so editing a shape updates every slide it appears on. Each slide can carry presenter notes and a time budget, transitions slide or fade between them, and a laser pointer and spotlight help you guide the room.`,
       },
       {
         q: 'Can I undo a mistake?',
@@ -506,14 +488,14 @@ export const FAQ_CATEGORIES: FaqCategory[] = [
           <>
             Yes. LiveDoc runs an MCP server at mcp.docs.nu. Connect a compatible AI tool and, after
             a one-time authorisation, it can find, read, create and edit the documents in your
-            account, including writing articles, building slide decks and designing logos. Its
-            changes appear live for anyone on the tab, outlined so you can see them and undo them.{' '}
-            <a href="/about/ai">Build with AI</a> walks you through connecting Claude, ChatGPT,
-            Cursor and more.
+            account, including writing text documents, building diagrams and boards, and filling
+            spreadsheets. Its changes appear live for anyone on the tab, outlined so you can see
+            them and undo them. <a href="/about/ai">Build with AI</a> walks you through connecting
+            Claude, ChatGPT, Cursor and more.
           </>
         ),
         aText:
-          'Yes. LiveDoc runs an MCP server at mcp.docs.nu. Connect a compatible AI tool and, after a one-time authorisation, it can find, read, create and edit the documents in your account, including writing articles, building slide decks and designing logos. Its changes appear live for anyone on the tab, outlined so you can see them and undo them. Build with AI walks you through connecting Claude, ChatGPT, Cursor and more.',
+          'Yes. LiveDoc runs an MCP server at mcp.docs.nu. Connect a compatible AI tool and, after a one-time authorisation, it can find, read, create and edit the documents in your account, including writing text documents, building diagrams and boards, and filling spreadsheets. Its changes appear live for anyone on the tab, outlined so you can see them and undo them. Build with AI walks you through connecting Claude, ChatGPT, Cursor and more.',
       },
       {
         q: 'Is there AI built into the editor?',
@@ -558,7 +540,7 @@ export const FAQ_CATEGORIES: FaqCategory[] = [
     items: [
       {
         q: 'Can I export my work?',
-        a: 'Yes. Export a diagram or whiteboard tab as PNG, SVG, PDF, Mermaid, Markdown, Excalidraw or a portable JSON file, pages as PNG, SVG, one print-ready PDF or an animated GIF, a logo page as a logo kit, and a Plan board or a Sheet as CSV. Hidden layers stay out of image exports unless you switch them on.',
+        a: 'Yes. Export a diagram or whiteboard tab as PNG, SVG, PDF, Mermaid, Markdown, Excalidraw or a portable JSON file, a text document as Word, OpenDocument, PDF, EPUB or Markdown, and a Plan board or a Sheet as CSV. Hidden layers stay out of image exports unless you switch them on.',
       },
       {
         q: 'Does it work with Mermaid?',

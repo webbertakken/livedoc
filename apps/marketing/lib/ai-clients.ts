@@ -241,7 +241,7 @@ export const AI_CLIENTS: readonly AiClient[] = [
 type StarterPrompt = { title: string; prompt: string };
 
 // Each maps to a shipped MCP tool (docs/specs/015-api/mcp-server.md §4): create_document with a graph,
-// a Plan template, write_article, change_pages, find + read_document, add_sheet.
+// a Plan template, create_document with kind text-document, find + read_document, add_sheet.
 export const STARTER_PROMPTS: readonly StarterPrompt[] = [
   {
     title: 'Map a codebase',
@@ -259,14 +259,14 @@ export const STARTER_PROMPTS: readonly StarterPrompt[] = [
       'Create a LiveDoc kanban board for launching our new website, with cards for design, copy, build, testing and go-live, and share a link I can send the team.',
   },
   {
-    title: 'Build a deck',
+    title: 'Fill a spreadsheet',
     prompt:
-      'Build a five-slide LiveDoc deck that explains our product to a new hire: the problem, who it is for, how it works, what is next, and how to get help.',
+      'Make a LiveDoc spreadsheet of our team budget for next quarter: one row per cost, a column per month, and totals that add up.',
   },
   {
     title: 'Write it up',
     prompt:
-      'Write up the decisions from this conversation as a LiveDoc article, with a short summary first and a section per decision.',
+      'Write up the decisions from this conversation as a LiveDoc text document, with a short summary first and a section per decision.',
   },
   {
     title: 'Find and improve',

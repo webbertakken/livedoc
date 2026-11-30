@@ -143,7 +143,7 @@ export const ALTERNATIVES: Alternative[] = [
       {
         heading: 'A whiteboard that grows into more',
         paragraphs: [
-          'Sketch mode is a plain whiteboard, close to what Whiteboard users are used to: pick a marker, draw, erase, add text and shapes. But the same tab can switch to Structured mode when a sketch needs structure, with shapes and arrows that stay attached as you move things, and the Marker or Sketch finish keeps that structure looking hand-drawn. A document holds as many tabs as you need, grouped into folders, and Presentation mode turns elements from any tab into a slide deck, or Pages makes slides from ready-made layouts.',
+          'Sketch mode is a plain whiteboard, close to what Whiteboard users are used to: pick a marker, draw, erase, add text and shapes. But the same tab can switch to Structured mode when a sketch needs structure, with shapes and arrows that stay attached as you move things, and the Marker or Sketch finish keeps that structure looking hand-drawn. A document holds as many tabs as you need, grouped into folders, and Presentation mode turns elements from any tab into a slide deck.',
           'For sessions, turn on the Workshop control, which brings the session kit into any tab: there are templates for retrospectives, Lean Coffee and town hall Q&A, and a facilitator can run a shared timer, votes, polls and quizzes for the room, with the right answer revealed when the time is up.',
         ],
       },
@@ -198,7 +198,7 @@ export const ALTERNATIVES: Alternative[] = [
       { label: 'Real-time multiplayer', us: 'Yes', them: 'Yes' },
       {
         label: 'Import + export',
-        us: 'Excalidraw, draw.io, Microsoft Whiteboard, Mermaid + Markdown in; PNG, SVG, PDF, JSON, Mermaid + Excalidraw out, plus an animated GIF of a Pages tab; CSV both ways for Sheets',
+        us: 'Excalidraw, draw.io, Microsoft Whiteboard, Mermaid + Markdown in; PNG, SVG, PDF, JSON, Mermaid + Excalidraw out; Word and OpenDocument both ways for text documents; CSV both ways for Sheets',
         them: 'Broad import + export options',
       },
       {
@@ -208,7 +208,7 @@ export const ALTERNATIVES: Alternative[] = [
       },
       {
         label: 'Focus',
-        us: 'One document for whiteboards, diagrams, designed pages and slides, Workshop sessions, and Plan boards and Sheets',
+        us: 'One document for whiteboards, diagrams, text documents, slide decks, Workshop sessions, and Plan boards and Sheets',
         them: 'All-in-one visual workspace',
       },
     ],
@@ -222,7 +222,7 @@ export const ALTERNATIVES: Alternative[] = [
       "It's free and MIT-licensed, so you can self-host it instead of paying per seat.",
       'Open a link and draw, with no sign-up wall in front of the canvas, even to create a document.',
       'Real-time multiplayer, live cursors and comments come standard, not gated behind a plan.',
-      'Three ways to work one tab, Sketch for freehand whiteboarding, Structured for diagrams and Pages for slides, articles, posters and logos, plus the Workshop control for running a session with your team and Plan tabs for boards of cards, spreadsheets, forms and dashboards.',
+      'Two ways to work a canvas tab, Sketch for freehand whiteboarding and Structured for diagrams, beside text documents written as in Google Docs, plus the Workshop control for running a session with your team and Plan tabs for boards of cards, spreadsheets, forms and dashboards.',
       'Participant links let a workshop add stickies, write and vote without being able to reshape the board.',
       'Assign action items to teammates on the canvas itself, tracked beside comments in the Collaborate panel.',
       'Workshop tools built in: the Workshop control, a facilitator role, a shared timer, dot-voting, live polls, planning-poker estimate cards, temperature checks, quizzes, an anonymous idea box and a Q&A board.',
@@ -237,7 +237,7 @@ export const ALTERNATIVES: Alternative[] = [
       {
         heading: 'One workspace, five ways to work',
         paragraphs: [
-          'Miro grew into a broad workspace: boards, workshops, docs, tables, video walkthroughs and a marketplace of apps. LiveDoc covers the same ground in one document with tabs, and each tab works in one of three modes. Sketch for freehand whiteboarding with pressure-sensitive markers. Structured for diagrams, with arrows that stay attached and re-route as you move things. Pages for designed pages: infographics, written documents, slide decks and logos. The Workshop control brings the session itself into any of them: timers, dot votes, polls and reveals. Plan tabs hold boards of cards with WIP limits and swimlanes, beside Sheets with real formulas that can read the cards, forms whose responses arrive as cards or rows, and dashboards that bring them together.',
+          'Miro grew into a broad workspace: boards, workshops, docs, tables, video walkthroughs and a marketplace of apps. LiveDoc covers the same ground in one document with tabs, and a canvas tab works in one of two modes. Sketch for freehand whiteboarding with pressure-sensitive markers. Structured for diagrams, with arrows that stay attached and re-route as you move things. Text documents hold the written work, on real pages as in Google Docs. The Workshop control brings the session itself into any of them: timers, dot votes, polls and reveals. Plan tabs hold boards of cards with WIP limits and swimlanes, beside Sheets with real formulas that can read the cards, forms whose responses arrive as cards or rows, and dashboards that bring them together.',
           'Every tab also has a finish, the way it is drawn: Flexible by default, Professional for crisp, print-ready work, Sketch for pencil on paper and Marker for felt-tip on a whiteboard. A look sets the theme, finish, font and canvas pattern in one click, and switching it never changes the content underneath.',
           'Workshops are built in rather than bolted on. A facilitator can run the room with a shared timer, dot-voting, live polls, planning-poker estimate cards, quizzes, a Q&A board and responses kept hidden until the reveal, and templates cover retrospectives, Lean Coffee, town hall Q&A and event storming, including turning a photo of a sticky-note wall into notes. When the session ends, the actions it produced are assigned on the board and the plan picks up on the next tab.',
         ],
@@ -368,7 +368,7 @@ export const ALTERNATIVES: Alternative[] = [
         heading: 'One document for everything after the brainstorm',
         paragraphs: [
           'A mind map is usually the start of something: the ideas become a plan, the plan becomes a flowchart or a board of tasks. In XMind that next step usually happens in a different tool. In LiveDoc it happens on the next tab: one document holds the mind map, the flowchart, the timeline, and the wireframe side by side, with tabs grouped into folders and per-tab layers when things get big. A Board tab from the + button holds a board of cards with columns, WIP limits and quick add, so the follow-up work can live next to the map that produced it.',
-          'Templates cover the common shapes of that follow-up work (flowcharts, kanban, retros, org charts, timelines and more), and one-click themes restyle the whole canvas so everything stays visually consistent as the project grows. When it is time to walk people through it, Presentation mode turns elements from any tab into a slide deck, and a Pages tab adds designed slides from ready-made layouts.',
+          'Templates cover the common shapes of that follow-up work (flowcharts, kanban, retros, org charts, timelines and more), and one-click themes restyle the whole canvas so everything stays visually consistent as the project grows. When it is time to walk people through it, Presentation mode turns elements from any tab into a slide deck.',
         ],
       },
       {
@@ -426,7 +426,7 @@ export const ALTERNATIVES: Alternative[] = [
       },
       {
         label: 'Presentations',
-        us: 'Free: slides from your canvas or 61 layouts, presenter notes, transitions',
+        us: 'Free: slides from your canvas, presenter notes, transitions',
         them: 'On the Excalidraw+ hosted plan, with a presenter view',
       },
       {
@@ -449,8 +449,8 @@ export const ALTERNATIVES: Alternative[] = [
       'Sketch mode is a plain whiteboard: pressure-sensitive markers, an eraser and shapes on a plain, dotted or grid board, light or dark.',
       'Sketching tools beyond the marker: a Path tool for clean curves, optional shape recognition, an eraser that takes a whole stroke or just part of one, and Sketch templates such as Sketchnote, Rich Picture and Comic Strip.',
       'Paste an Excalidraw copy straight onto a tab, or import .excalidraw files as documents of their own.',
-      'Presentations free for everyone: build a deck from elements on any tab, or design slides from 61 layouts in Pages, then present with notes, time budgets, transitions, a laser pointer and a spotlight.',
-      'Animate a drawing so it draws itself on, or export a Pages tab as an animated GIF.',
+      'Presentations free for everyone: build a deck from elements on any tab, then present with notes, time budgets, transitions, a laser pointer and a spotlight.',
+      'Animate a drawing so it draws itself on, a title that types itself in, or a reveal that plays once and stays.',
       'Built-in charts, an icon library, comments and assigned actions, without add-ons.',
       'Smart alignment guides and snapping line everything up as you drag.',
       'Mermaid in and out: import flowchart, state and ER text, export flowcharts back to it.',
@@ -480,8 +480,8 @@ export const ALTERNATIVES: Alternative[] = [
       {
         heading: 'Presentations, free',
         paragraphs: [
-          'Presenting is one of the things Excalidraw+ adds on its paid plan. In LiveDoc it is part of the free product. Pick elements on any tab and make them a slide, so the deck points at the real diagram and changes when it does, or switch a tab to Pages and design 16:9 or 4:3 slides from 61 ready-made layouts, with a Tab Window that shows another tab live on a slide.',
-          'Present full screen with presenter notes, a time budget per slide, Slide or Fade transitions, auto-advance and loop, a laser pointer and a spotlight. Animate an element so a drawing draws itself on or a title types itself in, and export a Pages tab as PDF, PNG, SVG or an animated GIF.',
+          'Presenting is one of the things Excalidraw+ adds on its paid plan. In LiveDoc it is part of the free product. Pick elements on any tab and make them a slide, so the deck points at the real diagram and changes when it does.',
+          'Present full screen with presenter notes, a time budget per slide, Slide or Fade transitions, auto-advance and loop, a laser pointer and a spotlight. Animate an element so a drawing draws itself on or a title types itself in, and export any tab as PDF, PNG or SVG.',
         ],
       },
       {
@@ -513,7 +513,7 @@ export const ALTERNATIVES: Alternative[] = [
       },
       {
         q: 'Can I present from LiveDoc, like Excalidraw+?',
-        a: 'Yes, for free. Build a slide deck from elements on any tab, or design slides from 61 layouts in Pages, then present full screen with presenter notes, per-slide time budgets, transitions, auto-advance, a laser pointer and a spotlight. Slides made from the canvas point at the real elements, so the deck changes when the diagram does.',
+        a: 'Yes, for free. Build a slide deck from elements on any tab, then present full screen with presenter notes, per-slide time budgets, transitions, auto-advance, a laser pointer and a spotlight. Slides made from the canvas point at the real elements, so the deck changes when the diagram does.',
       },
       {
         q: 'When should I pick Excalidraw instead?',
@@ -630,9 +630,9 @@ export const ALTERNATIVES: Alternative[] = [
     name: 'Google Slides',
     title: 'Google Slides alternative · LiveDoc',
     description:
-      'A free, open-source Google Slides alternative: slide pages from ready-made layouts, decks built from your canvas, notes, timing and transitions.',
+      'A free, open-source Google Slides alternative: decks built from the work on your canvas, with presenter notes, timing and transitions.',
     h1: 'A free, open-source Google Slides alternative',
-    lede: 'Google Slides is the presentation tool most people already have open. LiveDoc makes decks differently: start a slide page from a ready-made layout, or build slides straight from the work on your canvas, so the deck, the write-up and the plan behind it live in one document that your team edits together.',
+    lede: 'Google Slides is the presentation tool most people already have open. LiveDoc makes decks differently: build slides straight from the work on your canvas, so the deck, the write-up and the plan behind it live in one document that your team edits together.',
     rows: [
       { label: 'Price', us: 'Free, every feature', them: 'Free with a Google account' },
       { label: 'Open source', us: 'Yes, MIT-licensed', them: 'No, proprietary' },
@@ -642,11 +642,6 @@ export const ALTERNATIVES: Alternative[] = [
         them: 'A Google account to create decks',
       },
       { label: 'Real-time multiplayer', us: 'Yes, live cursors and comments', them: 'Yes' },
-      {
-        label: 'Designed slides',
-        us: '16:9 or 4:3 slide pages from 61 layouts',
-        them: 'Themes, layouts and a large template gallery',
-      },
       {
         label: 'Slides from your work',
         us: 'Pick elements or a Plan board on any tab and it becomes a slide that stays in step',
@@ -659,12 +654,12 @@ export const ALTERNATIVES: Alternative[] = [
       },
       {
         label: 'Export',
-        us: 'PDF, PNG, SVG and an animated GIF of the deck',
+        us: 'Each tab as PDF, PNG or SVG; no deck export yet',
         them: 'PowerPoint, PDF and images',
       },
       {
         label: 'Beyond the deck',
-        us: 'Diagrams, whiteboards, written pages, Plan boards and spreadsheets in the same document',
+        us: 'Diagrams, whiteboards, text documents, Plan boards and spreadsheets in the same document',
         them: 'One of several Google Workspace apps',
       },
       { label: 'Self-hostable', us: 'Yes, on your own Cloudflare account', them: 'No' },
@@ -677,23 +672,20 @@ export const ALTERNATIVES: Alternative[] = [
     ],
     usBest: [
       'Slides straight from the work: select elements or a Plan board on any tab and present it, and editing a shape updates every slide it is on.',
-      'Slide pages when you want a designed deck: 16:9 or 4:3, started from 61 layouts (title, agenda, big numbers, roadmap and more).',
-      'One document for the whole story: the write-up as pages, the diagram, the plan and the spreadsheet beside the deck that presents them.',
+      'One document for the whole story: the write-up as a text document, the diagram, the plan and the spreadsheet beside the deck that presents them.',
       'Present with presenter notes, a time budget per slide, Slide or Fade transitions, a laser pointer and a spotlight; your screen moves, nobody else’s.',
       'Leave a deck running on a screen: auto-advance every 5 to 60 seconds and loop back to the start.',
-      'Animate any element: a title that types itself in, words that cascade, a drawing that draws itself, or a reveal that plays once and stays, over an animated page background if you like.',
-      'Put another tab on a slide, live: a Tab Window shows the diagram or board as it is now, so the slide follows every change.',
-      'Export the deck as an animated GIF, transitions and motion included, for a chat, an email or a README.',
+      'Animate any element: a title that types itself in, words that cascade, a drawing that draws itself, or a reveal that plays once and stays.',
       'Real-time editing with live cursors, comments and assigned actions, for anyone with the link, no account needed.',
-      'An AI assistant connected over MCP can build the deck for you from slide layouts.',
+      'An AI assistant connected over MCP can draw the diagrams and boards your slides are made from.',
       'Free, MIT-licensed and self-hostable.',
     ],
     sections: [
       {
-        heading: 'Two ways to make a deck',
+        heading: 'A deck made from the work',
         paragraphs: [
-          'In Google Slides a deck is its own file, built slide by slide. LiveDoc gives you two ways in. Switch a tab to Pages and add slide pages, 16:9 or 4:3, each started from one of 61 layouts (a title, an agenda, two columns, image and text, a timeline and more) and painted from your theme. Or build slides from what is already on your canvas: select a cluster of elements, or a Plan board, and make it a slide.',
-          'Slides made from the canvas point at the real elements rather than copying them, so the deck can never drift from the work: change a shape, a card or a label and every slide it is on changes with it. A Tab Window does the same for a whole tab: put one on a slide page and it shows that tab live, fitted to the frame. Both kinds of slide sit in one deck, ordered in the Slide Deck panel, saved with the document.',
+          'In Google Slides a deck is its own file, built slide by slide. In LiveDoc you build slides from what is already on your canvas: select a cluster of elements, or a Plan board, on any tab and make it a slide.',
+          'Slides point at the real elements rather than copying them, so the deck can never drift from the work: change a shape, a card or a label and every slide it is on changes with it. The slides sit in one deck, ordered in the Slide Deck panel, saved with the document.',
         ],
       },
       {
@@ -706,24 +698,24 @@ export const ALTERNATIVES: Alternative[] = [
       {
         heading: 'The deck and everything behind it',
         paragraphs: [
-          'A deck is usually the last step of something: a write-up, a plan, an architecture, a retro. In Workspace those live in Docs, Sheets and Slides as separate files. In LiveDoc they are tabs of one document: write the doc as pages, keep the plan on a Plan board with a Sheet beside it, sketch on a whiteboard, and present from all of it. Everyone edits live, with comments and assigned actions on the elements themselves.',
+          'A deck is usually the last step of something: a write-up, a plan, an architecture, a retro. In Workspace those live in Docs, Sheets and Slides as separate files. In LiveDoc they are tabs of one document: write the doc as a text document, keep the plan on a Plan board with a Sheet beside it, sketch on a whiteboard, and present from all of it. Everyone edits live, with comments and assigned actions on the elements themselves.',
         ],
       },
       {
         heading: 'Free, open and no account needed',
         paragraphs: [
-          'Slides is free with a Google account. LiveDoc needs no account at all: open the editor and start, and a guest’s document stays in their browser until they press Share, which syncs it in one step. The whole product is MIT-licensed with no paid tier, and you can run your own copy on your own Cloudflare account. Export any page as a PNG, SVG or a print-ready PDF when a deck has to travel, or the whole deck as an animated GIF.',
+          'Slides is free with a Google account. LiveDoc needs no account at all: open the editor and start, and a guest’s document stays in their browser until they press Share, which syncs it in one step. The whole product is MIT-licensed with no paid tier, and you can run your own copy on your own Cloudflare account. Export any tab as a PNG, SVG or PDF when the work has to travel.',
         ],
       },
     ],
     faqs: [
       {
         q: 'Can LiveDoc replace Google Slides?',
-        a: 'For many decks, yes: slide pages from ready-made layouts, slides built from your canvas, presenter notes, time budgets, transitions, a laser pointer and a spotlight, all edited live with your team. If you need click-by-click builds within a slide, PowerPoint files or audience Q&A, Google Slides is still the deeper presentation suite.',
+        a: 'For decks made from your work, yes: slides built from your canvas, presenter notes, time budgets, transitions, a laser pointer and a spotlight, all edited live with your team. If you need designed slides from a template gallery, click-by-click builds within a slide, PowerPoint files or audience Q&A, Google Slides is still the deeper presentation suite.',
       },
       {
         q: 'Can I import or export PowerPoint files?',
-        a: 'No. LiveDoc does not read or write .pptx. You can export each page as a PNG or SVG, every page as one PDF, or the deck as an animated GIF, and drop those into another deck.',
+        a: 'No. LiveDoc does not read or write .pptx. You can export each tab as a PNG, SVG or PDF and drop those into another deck.',
       },
       {
         q: 'Do my audience or co-editors need an account?',
@@ -763,12 +755,12 @@ export const ALTERNATIVES: Alternative[] = [
       { label: 'Real-time multiplayer', us: 'Yes', them: 'Yes' },
       {
         label: 'Focus',
-        us: 'Whiteboards and workshops, plus diagrams, designed pages, Plan boards and Sheets',
+        us: 'Whiteboards and workshops, plus diagrams, text documents, Plan boards and Sheets',
         them: 'Whiteboarding for teams that design in Figma',
       },
       {
         label: 'Import + export',
-        us: 'Excalidraw, draw.io, Microsoft Whiteboard, Mermaid + Markdown in; PNG, SVG, PDF, JSON, Mermaid + Excalidraw out, plus an animated GIF of a Pages tab',
+        us: 'Excalidraw, draw.io, Microsoft Whiteboard, Mermaid + Markdown in; PNG, SVG, PDF, JSON, Mermaid + Excalidraw out',
         them: 'Its own files; image and PDF export',
       },
       {
@@ -787,7 +779,7 @@ export const ALTERNATIVES: Alternative[] = [
       'Free with no file limits and no seats: every feature, for everyone.',
       'Open a link and start, no account needed, even to create a document.',
       'Structured diagrams that stay tidy: shapes and arrows that stay attached, alignment guides, 24 one-click themes and 118 templates.',
-      'Three ways to work one tab, Sketch for freehand whiteboarding, Structured for diagrams and Pages for slides, articles, posters and logos, plus the Workshop control for running a session with your team and Plan tabs for boards of cards, Sheets and forms.',
+      'Two ways to work a canvas tab, Sketch for freehand whiteboarding and Structured for diagrams, beside text documents written as in Google Docs, plus the Workshop control for running a session with your team and Plan tabs for boards of cards, Sheets and forms.',
       'Diagrams with a whiteboard feel: the Sketch and Marker finishes draw any tab by hand, and ready-made looks set theme, finish, font and pattern in one click.',
       'Meet on the board: everyone walks an avatar round a virtual office or team space, with speech bubbles and a status.',
       'Workshop tools built in: the Workshop control, a facilitator role, a shared timer, dot-voting, live polls, planning-poker estimate cards, temperature checks, quizzes, an anonymous idea box and a Q&A board.',
@@ -911,7 +903,7 @@ export const ALTERNATIVES: Alternative[] = [
         heading: 'The diagrams you need, ready to go',
         paragraphs: [
           'LiveDoc ships 118 templates, including flowcharts in four styles, swimlanes, org charts, mind maps, data-flow diagrams, system and cloud architecture, database schemas, Sankey flows, and sequence, class and state diagrams. Shapes and arrows stay attached and re-route as you move things, alignment guides and snapping keep layouts tidy, and themes restyle the whole canvas in one click. A finish sets how it is drawn: Professional for crisp, print-ready work, or Sketch and Marker when a review should feel like a whiteboard.',
-          'Bigger work splits across tabs inside one document, grouped into folders, with Photoshop-style layers on each tab. Presentation mode turns elements from any tab into a slide deck, so you can walk a room through a diagram without exporting it, and a Pages tab adds designed slides with a live window onto the diagram.',
+          'Bigger work splits across tabs inside one document, grouped into folders, with Photoshop-style layers on each tab. Presentation mode turns elements from any tab into a slide deck, so you can walk a room through a diagram without exporting it.',
         ],
       },
       {
