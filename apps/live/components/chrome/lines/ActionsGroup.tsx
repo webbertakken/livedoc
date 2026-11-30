@@ -2,7 +2,7 @@
 
 import { useUiScale } from '@/components/providers/ui-scale';
 import { uiScaleStyle } from '@/lib/ui-scale';
-import { AuthControls } from '@/components/chrome/AuthControls';
+import { AccountControls } from '@/components/chrome/AccountControls';
 import { ChromeControls } from '@/components/chrome/ChromeControls';
 import { ToolbarGroup, ToolbarPart } from '@/components/chrome/ToolbarGroup';
 import { WorkbenchOpenLink } from '@/components/chrome/WorkbenchChrome';
@@ -28,8 +28,8 @@ export type ActionsGroupProps = DocumentActionsProps & {
 };
 
 // The actions group, the top line's right (docs/specs/007-editor/toolbar-layout.md "The top line"): Search,
-// Settings, the appearance toggle, then the document actions that apply, then the account control, each part after
-// a divider. Each control keeps its own rule for who sees it (live-app.md). `data-toolbar-actions` is what the strip
+// Settings, the appearance toggle, then the document actions that apply, then Report a Bug and the account control,
+// each part after a divider. Each control keeps its own rule for who sees it (live-app.md). `data-toolbar-actions` is what the strip
 // measures to keep clear of it (lib/top-line-clearance).
 export function ActionsGroup({
   onOpenSearch,
@@ -72,6 +72,8 @@ export function ActionsGroup({
               github={false}
               appearance={!workbenchOpenHref}
               tourOffer={false}
+              // Report a Bug stands beside the account; a workbench frame draws none, so it keeps it here.
+              reportBug={!appSurroundings}
             />
           </ToolbarPart>
           <ToolbarPart>
@@ -85,7 +87,7 @@ export function ActionsGroup({
       ) : null}
       {appSurroundings ? (
         <ToolbarPart>
-          <AuthControls onOpenAccount={onOpenAccount} />
+          <AccountControls look="chrome" labelled={labelled} onOpenAccount={onOpenAccount} />
         </ToolbarPart>
       ) : null}
     </ToolbarGroup>

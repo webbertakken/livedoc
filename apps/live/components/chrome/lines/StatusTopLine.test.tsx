@@ -5,7 +5,7 @@
 import { cleanup, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-vi.mock('@/lib/auth-config', () => ({ useSignInAvailable: () => true }));
+vi.mock('@/lib/auth-config', () => ({ useSignInAvailable: () => true, useSignInMode: () => 'on' }));
 vi.mock('@/components/providers/deferred-auth', () => ({
   useDeferredAuth: () => ({ authLoaded: true, isSignedIn: false, user: null, signOut: vi.fn() }),
 }));

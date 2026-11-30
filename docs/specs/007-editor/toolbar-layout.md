@@ -38,8 +38,10 @@ on two lines over the canvas, a top line and a bottom line, each a single row wh
 - **Right: the actions group.** In order: Search, Settings, the appearance toggle (the `ChromeControls` trio, icon
   only; **Button Labels** names them, [User preferences](user-preferences.md)), a divider, the document actions that
   apply (Start Tour while offered, the **Workshop control** for an Editor on a general unlocked tab
-  ([Workshop control](../012-collaboration/workshop-mode.md#the-control)), Make a Copy, Present, Share or Share Form), then the account control (Sign in, or
-  the account menu). Each keeps its own rule for who sees it ([Live app](live-app.md)).
+  ([Workshop control](../012-collaboration/workshop-mode.md#the-control)), Make a Copy, Present, Share or Share Form), a divider, then
+  Report a Bug and the account control (Sign in, or the account menu) side by side
+  ([Report a Bug entries](../004-interface-design/report-a-bug-entries.md#beside-the-account)); in a workbench frame,
+  which draws no account, Report a Bug stays in the trio, after Search. Each keeps its own rule for who sees it ([Live app](live-app.md)).
 
 ### The bottom line
 
@@ -650,8 +652,8 @@ their bottom-row buttons. What changes to fit the width:
 
 ## Decided in review
 
-- **Button Labels is off by default** (decided by Webber): the actions group shows Search, Report a Bug, Settings and
-  the appearance toggle as icons, each named in its hover card, so the top line leaves the Palette strip its room;
+- **Button Labels is off by default** (decided by Webber): the actions group shows Search, Settings, the appearance toggle
+  and Report a Bug as icons, each named in its hover card, so the top line leaves the Palette strip its room;
   turning Button Labels on names them ([User preferences](user-preferences.md)).
 - **The strip opens on the mode's landing every time** (Structured's Popular, Plan's Cards)
   ([Editor modes](editor-modes.md#the-palette-per-mode)). It does not remember the last category across documents.

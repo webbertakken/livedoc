@@ -14,7 +14,7 @@ import type {
 } from '@/lib/office/office-catalogue';
 import type { ShortcutText } from '@/lib/office/shortcut-notation';
 import type { OfficeChrome } from './office-chrome';
-import { OFFICE_ICON_BUTTON } from './OfficeTitleActions';
+import { OFFICE_ICON_BUTTON } from './office-icon-button';
 import { OfficeMenuPanel } from './OfficeMenuPanel';
 
 const own = (id: string, label: string): OfficeItem => ({

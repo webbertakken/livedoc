@@ -5,14 +5,40 @@
 // leaves it out, and names the dialog it opens.
 import { BugIcon, Button, HoverCard, type ButtonSize } from '@livedoc/ui';
 import { ChromeLabel, useChromeButtonClass } from '@/components/chrome/chrome-button';
+import {
+  HEADER_ACTION_BTN,
+  HEADER_ACTION_TONE,
+  HeaderGlyph,
+} from '@/components/chrome/header-action';
+import { OFFICE_ICON_BUTTON } from '@/components/office/office-icon-button';
 import { BUG_REPORT_COPY as COPY } from './bug-report-copy';
 import { useOpenBugReport } from './BugReportProvider';
 
-// The chrome controls' icon button (ChromeControls): the editor's actions group, the Explorer's bottom bar, in the
-// style of the controls beside it.
-export function ReportBugButton({ labelled = false }: { labelled?: boolean }) {
+// The bar the icon button stands in, drawn in the style of the controls beside it:
+// - `chrome`: the chrome controls' button (ChromeControls, a toolbar group's flat button inside one);
+// - `header`: the Explorer header's full-height action, the glyph over its name;
+// - `office`: the office title row's round icon button.
+export type ReportBugLook = 'chrome' | 'header' | 'office';
+
+// The header glyphs' size (SignInIcon's), and the office title row's (OfficeSettingsIcon's).
+const HEADER_GLYPH_PX = 13;
+const OFFICE_GLYPH_PX = 20;
+
+export function ReportBugButton({
+  labelled = false,
+  look = 'chrome',
+}: {
+  labelled?: boolean;
+  look?: ReportBugLook;
+}) {
   const open = useOpenBugReport();
-  const buttonClass = useChromeButtonClass(labelled);
+  const chromeClass = useChromeButtonClass(labelled);
+  const className =
+    look === 'header'
+      ? `${HEADER_ACTION_BTN} ${HEADER_ACTION_TONE}`
+      : look === 'office'
+        ? OFFICE_ICON_BUTTON
+        : chromeClass;
   return (
     <HoverCard title={COPY.name} description={COPY.entryDescription}>
       <button
@@ -21,10 +47,23 @@ export function ReportBugButton({ labelled = false }: { labelled?: boolean }) {
         aria-haspopup="dialog"
         aria-label={COPY.name}
         onClick={(e) => open({ trigger: e.currentTarget })}
-        className={buttonClass}
+        className={className}
       >
-        <BugIcon />
-        <ChromeLabel show={labelled}>{COPY.name}</ChromeLabel>
+        {look === 'header' ? (
+          <>
+            <HeaderGlyph>
+              <BugIcon size={HEADER_GLYPH_PX} />
+            </HeaderGlyph>
+            <span>{COPY.name}</span>
+          </>
+        ) : look === 'office' ? (
+          <BugIcon size={OFFICE_GLYPH_PX} />
+        ) : (
+          <>
+            <BugIcon />
+            <ChromeLabel show={labelled}>{COPY.name}</ChromeLabel>
+          </>
+        )}
       </button>
     </HoverCard>
   );

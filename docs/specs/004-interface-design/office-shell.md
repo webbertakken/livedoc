@@ -100,7 +100,7 @@ reports. What each part is, its copy and who sees it:
   workspace frame, "Back"; in a frame with document scope, "Back to the Explorer (opens in a new tab)"), hover card,
   targets and logo assembly; only its hit area takes the title row's height and hover fill, a pill 40 px tall.
 - Left to right: Back, then the name line (name, format pill, star, move, save status) over the menu bar; on the
-  right, the kind's actions, Settings, Share or Make a copy, presence, the account. A kind with a tour of its own
+  right, the kind's actions, Settings, Share or Make a copy, presence, Report a Bug, the account. A kind with a tour of its own
   leads its actions with the Start Tour button, glyph only, drawn while a tour is on offer
   ([Spreadsheet tour](../029-sheets/spreadsheet-tour.md)).
 - The name field is an `input` sized to its text, never wider than the room the right side leaves; the right side
@@ -317,7 +317,7 @@ The kind's registry, shown: ⌘/ (Ctrl+/ elsewhere) or Help > Keyboard shortcuts
     glyph button, and **More** (⋮).
   - More opens a menu holding the kind's menus in the menu bar's order, each a submenu, then **Star** (or
     **Starred**), **Settings** and **Account** `(default)`. The menu bar, the format pill, the star and move buttons,
-    Settings, the people and the account are not drawn in the row.
+    Settings, the people, Report a Bug and the account are not drawn in the row.
   - The toolbar is one row that scrolls sideways, with no More and no zoom field (pinch zoom scales the pages).
   - While the on-screen keyboard is up, the toolbar docks just above it, so the writing's controls stay in reach.
 - **Tablet** (640 to 1024 px): the desktop layout; the name shortens before anything on the right does, and the

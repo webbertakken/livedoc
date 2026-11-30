@@ -38,7 +38,7 @@ async function sendReport(page: Page, title: string) {
   await expect(dialog).toHaveCount(0);
 }
 
-test('a guest reports a bug from the bottom bar, with a screenshot', async ({
+test('a guest reports a bug from beside the account, with a screenshot', async ({
   page,
   context,
   baseURL,
@@ -142,7 +142,8 @@ test('an error card offers Report a Bug beside Try again', async ({ page }) => {
     r.fulfill({ status: 503, body: '{}' }),
   );
   await page.goto(`/document/${crypto.randomUUID()}`);
-  const button = page.getByRole('button', { name: 'Report a Bug' });
+  // The card's own button, by its words: the top line keeps its icon entry beside the account as well.
+  const button = page.locator('button[data-bug-report-entry]', { hasText: 'Report a Bug' });
   await expect(page.getByRole('button', { name: 'Try again' })).toBeVisible({ timeout: 30_000 });
   await button.click();
   await expect(page.getByRole('dialog', { name: 'Report a Bug' })).toBeVisible();

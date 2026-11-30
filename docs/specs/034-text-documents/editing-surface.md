@@ -94,6 +94,8 @@ The document's canvas chrome (palette, mode switch, minimap, zoom controls) is n
   role (Webber, 2026-11-21). Google's Tools > Preferences is the document's, a different dialog.
 - **Account**: LiveDoc's account control at the far right, as Google's account picture: "Sign in" for a guest where
   sign-in is offered, the account picture with its menu once signed in, nothing on a host without sign-in.
+- **Report a Bug** (a bug glyph, "Report a Bug"), between the people and the account, a round icon button beside it
+  ([Report a Bug entries](../004-interface-design/report-a-bug-entries.md#beside-the-account)).
 - Over a text document the editor's bottom line keeps the tabs and Add tab but not the people: presence is here
   ([Kinds outside the canvas](../006-document/kinds-outside-the-canvas.md#the-tab-strip)).
 

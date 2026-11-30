@@ -31,8 +31,8 @@ context, which the form collects itself. Each entry is drawn in its neighbours' 
 
 | Where                                                                                           | Entry                                                     |
 | ----------------------------------------------------------------------------------------------- | --------------------------------------------------------- |
-| The editor's bottom bar and the Explorer's bottom bar (`ChromeControls`)                        | A bug icon button, labelled "Report a Bug" when labelled  |
-| The account menu (signed in)                                                                    | A "Report a Bug" item above "Sign out"                    |
+| Beside the account control on every page with one (`AccountControls`)                           | A bug icon button, labelled "Report a Bug" when labelled  |
+| A workbench frame's bars, which draw no account (`ChromeControls`)                              | A bug icon button, labelled "Report a Bug" when labelled  |
 | Every error card and crash panel (connection error, load error, area crash), the not-found card | A secondary "Report a Bug" button beside the retry action |
 | The root error page (`global-error`)                                                            | A "Report a Bug" link to `/report-a-bug`                  |
 | The help centre's home and contact page, and the shared site footer                             | A "Report a Bug" link to `/report-a-bug`                  |
