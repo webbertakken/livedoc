@@ -24,8 +24,22 @@ import {
 } from './workbook-file';
 import { workbookEngine } from '../workbook-engine';
 
-/** How a text file's values are split: by the separator it was written with (a `.csv`), or by tabs. */
-export type TextFileSplit = 'detect' | 'tab';
+/**
+ * How a text file's values are split: by the separator it was written with (a `.csv`), by tabs, by commas, or by one
+ * character of the person's (File › Import's Separator Type, D590).
+ */
+export type TextFileSplit = 'detect' | 'tab' | 'comma' | { custom: string };
+
+/** How a text file is read: its split, and whether its fields are read as typed (Convert Text, on by default). */
+export type TextImport = { split: TextFileSplit; convert: boolean };
+
+// The separator a split names; undefined to detect it.
+function separatorOf(split: TextFileSplit): string | undefined {
+  if (split === 'detect') return undefined;
+  if (split === 'tab') return '\t';
+  if (split === 'comma') return ',';
+  return split.custom;
+}
 
 /** The split a text file's name asks for: a `.csv` detected, a `.tsv` or `.txt` by tabs; null for no text file. */
 export function textFileSplitOf(fileName: string): TextFileSplit | null {
@@ -58,16 +72,26 @@ function typed(
   };
 }
 
-/** The one sheet a CSV or TSV makes, named `name`, each value read as typed in `locale`, what it lost named. */
+// A field kept as its text (Convert off): never a number, date or formula; an empty one stays empty.
+function literal(text: string): { i: CellInput; f?: CellFormat; cut: boolean } | null {
+  if (text === '') return null;
+  const max = SheetLimits.spreadsheet.input;
+  return { i: { s: text.slice(0, max) }, cut: text.length > max };
+}
+
+/**
+ * The one sheet a CSV or TSV makes, named `name`, each value read as typed in `locale` (or kept as its text with
+ * `convert` off), what it lost named.
+ */
 export function sheetsFromText(
   bytes: Uint8Array,
-  split: TextFileSplit,
+  { split, convert }: TextImport,
   name: string,
   locale: string,
   rand: Rand = Math.random,
 ): SheetsFromText {
   const { text, encoding } = decodeTextFile(bytes);
-  const parsed = parseCsv(text, split === 'tab' ? '\t' : undefined, {
+  const parsed = parseCsv(text, separatorOf(split), {
     rows: WORKBOOK_ROWS_MAX,
     cols: WORKBOOK_COLS_MAX,
     cells: FILE_READ_CELLS_MAX,
@@ -99,7 +123,7 @@ export function sheetsFromText(
   let cut = 0;
   for (const [r, row] of parsed.rows.slice(0, rows).entries())
     for (const [c, field] of row.slice(0, cols).entries()) {
-      const value = typed(field, locale, ctx);
+      const value = convert ? typed(field, locale, ctx) : literal(field);
       if (!value) continue;
       if (value.cut) cut++;
       cells.push({

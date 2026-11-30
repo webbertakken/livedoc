@@ -148,7 +148,12 @@ describe('import security', () => {
     );
     const excel = await read(xlsx([rows.join(''), rows.join('')]));
     expect(excel.file.sheets.map((s) => s.cells.length)).toEqual([100, 0]);
-    const text = sheetsFromText(encode('1,2,3\n'.repeat(50)), 'detect', 'Text', 'en-GB');
+    const text = sheetsFromText(
+      encode('1,2,3\n'.repeat(50)),
+      { split: 'detect', convert: true },
+      'Text',
+      'en-GB',
+    );
     expect(text.sheets[0]!.cells).toHaveLength(99);
     for (const losses of [odf.losses, excel.losses, text.losses])
       expect(importReport(losses).find((l) => l.k === 'cells_cut')).toBeDefined();

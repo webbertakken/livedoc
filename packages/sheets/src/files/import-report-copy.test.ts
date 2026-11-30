@@ -138,6 +138,26 @@ describe('the import report’s copy', () => {
         },
         '2 sheet names are changed to fit: “Data” becomes “Data (2)”, “A” becomes “B”',
       ],
+      [
+        { k: 'name_taken', count: 2, names: ['Rate', 'Mine'] },
+        '2 named ranges are left out, as the spreadsheet already has their names: Rate and Mine',
+      ],
+      [
+        { k: 'workbook_left', count: 2, names: ['named functions', 'kept content'] },
+        'The file’s named functions and kept content stay behind, as its sheets join this spreadsheet',
+      ],
+      [
+        { k: 'threads_left', count: 3, names: ['Data'] },
+        '3 comments are left out, as a spreadsheet in This Browser holds none: Data',
+      ],
+      [
+        { k: 'cells_only', count: 4, names: ['2 other sheets', 'merges', 'sizes'] },
+        'Only the first sheet’s cells are imported: 2 other sheets, merges, sizes and more are left out',
+      ],
+      [
+        { k: 'cells_only', count: 1, names: ['1 other sheet'] },
+        'Only the first sheet’s cells are imported: 1 other sheet is left out',
+      ],
     ];
     for (const [loss, words] of cases) expect(line(loss)).toBe(words);
   });
