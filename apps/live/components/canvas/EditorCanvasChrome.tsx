@@ -1,6 +1,6 @@
 'use client';
 
-import { useEditorContext } from '@/app/document/[id]/EditorContext';
+import { useCanvasEditor } from '@/components/canvas/state/canvas-state-context';
 import { BoardSceneNotice } from '@/components/canvas/BoardSceneNotice';
 import { QuickStyleHost } from '@/components/canvas/QuickStyleHost';
 import { EditorPhotoImport } from '@/components/chrome/EditorPhotoImport';
@@ -43,7 +43,7 @@ export function EditorCanvasChrome({
     canvasTool,
     formatSourceId,
     pendingDraw,
-  } = useEditorContext();
+  } = useCanvasEditor();
   if (part === 'overlays')
     return (
       <>

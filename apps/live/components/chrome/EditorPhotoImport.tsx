@@ -2,7 +2,7 @@
 
 import dynamic from 'next/dynamic';
 import { draftNotesOf } from '@livedoc/document';
-import { useEditorContext } from '@/app/document/[id]/EditorContext';
+import { useCanvasEditor } from '@/components/canvas/state/canvas-state-context';
 import { PhotoDraftBar } from '@/components/chrome/PhotoDraftBar';
 import { PhotoImportProgress } from '@/components/chrome/PhotoImportProgress';
 import { PHOTO_ACCEPT_ATTR } from '@/lib/photo-accept';
@@ -23,7 +23,7 @@ const PhotoReviewOverlay = dynamic(
 // the draft awaiting Add or Discard, and the one hidden file input behind it.
 export function EditorPhotoImport() {
   const { activeTab, photoDraft, photoImportAvailable, onPhotoPicked, photoPickerRef } =
-    useEditorContext();
+    useCanvasEditor();
   // The photo draft awaiting a decision, and the session-local view state
   // that goes with it (docs/specs/021-event-storming/event-storming.md Phase 8).
   const draftNotes = draftNotesOf(activeTab.elements);

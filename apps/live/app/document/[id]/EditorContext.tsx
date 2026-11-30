@@ -3,9 +3,11 @@
 import { createContext, useContext } from 'react';
 import type { useEditorState } from './useEditorState';
 
-// Derived from the page's orchestration hook so the value type stays in
-// lockstep with the provider + consumers, no hand-maintained field list.
-type EditorContextValue = ReturnType<typeof useEditorState>;
+// The document core (docs/specs/006-document/kinds-outside-the-canvas.md "The editor's state"): what every kind of tab
+// reads. Derived from the page's orchestration hook so the value type stays in lockstep with the provider and its
+// consumers. The canvas reads it with its own state through useCanvasEditor (components/canvas/state).
+export type DocumentCore = ReturnType<typeof useEditorState>;
+type EditorContextValue = DocumentCore;
 
 const EditorContext = createContext<EditorContextValue | null>(null);
 

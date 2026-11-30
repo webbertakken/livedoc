@@ -16,7 +16,7 @@ import { track } from '@/lib/telemetry';
 import { canEditSankey } from '@/lib/sankey-edit';
 import { canEditSequence } from '@/lib/sequence-edit';
 import { getTheme, themeChartPalette } from '@/lib/themes';
-import { useEditorContext } from '@/app/document/[id]/EditorContext';
+import { useCanvasEditor } from '@/components/canvas/state/canvas-state-context';
 import { useCloseVanishedDialogs } from '@/components/dialogs/useCloseVanishedDialogs';
 
 const LinkPickerDialog = dynamic(
@@ -89,7 +89,7 @@ export function EditorElementDialogs() {
     refreshRecentImages,
     workbenchMode,
     can,
-  } = useEditorContext();
+  } = useCanvasEditor();
   // The link picker's tabs: never a drawing tab (docs/specs/034-text-documents/objects.md "Not listed").
   const linkTabs = listedTabs(tabs).map((t) => ({ id: t.id, name: t.name }));
 

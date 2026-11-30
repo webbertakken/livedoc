@@ -229,6 +229,16 @@ with the text document):
   route's 1,530 KiB first load (compressed, the analyser's), 22%.
 - **The seam** is one provider: the canvas state's provider sits inside the canvas's own chunk and reads the core;
   the core never imports a canvas hook. A static import check holds it (as the canvas's code is held now).
+  - It mounts around the editor's pane once the canvas's code is in and the document has a canvas tab, whichever tab
+    shows, so the canvas's effects keep running under a surface tab. A document with a canvas tab waits for the
+    canvas's code at the open, so the provider is there from the first frame.
+  - The first canvas tab added to a document without one mounts it, rebuilding the editor's pane; the last one
+    deleted unmounts it. Adding a tab selects it, so the pane was changing anyway. Split view's other pane sits outside
+    the provider and stays as it is; a surface still keeps its view by restoring it on mount.
+  - The canvas reads the core and its own state together through `useCanvasEditor()`, which throws
+    `[canvas-state] read outside the canvas` outside the provider; everything else reads the core through
+    `useEditorContext()`. The canvas draws only inside the provider; before it mounts its place holds the tab's paper.
+  - It logs `[canvas-state] mounted ms=<since the page started>` and `[canvas-state] unmounted`.
 - **The target**: on a slow device (4x CPU, 4 Mbit/s, 100 ms) a text document opens in at most 80% of a canvas
   document's time, opened the same way `(default)`, measured with `document-open.perf.ts`; the route's first-load
   budget drops by what leaves it. A spreadsheet and a PDF document gain the same and are measured beside it.
@@ -258,6 +268,10 @@ with the text document):
 - The canvas's code is reachable from the document route only through its loader (a static import check), and the
   loader asks for it never for a document whose tabs all have a surface.
 - Switching between a canvas tab and a surface tab restores each one's view.
+- The canvas's state mounts only with the canvas's code and a canvas tab, around the editor's pane, and unmounts with
+  the last canvas tab; `useCanvasEditor()` throws outside it; nothing that loads with the page reads it (a static
+  check). Adding the first canvas tab beside a read-only text document in split view leaves that pane where it was
+  scrolled, and the writing keeps its words and caret across the add and back (e2e).
 - A one-tab surface document hides the active tab segment; a two-tab one and a one-tab canvas document show it.
 - The add menu's Text document row stores a text document tab, then adds it and selects it, its surface opening ready; a
   store that fails adds nothing and says so.

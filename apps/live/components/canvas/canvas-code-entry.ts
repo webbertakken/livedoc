@@ -3,3 +3,4 @@
 // app/document/[id]/document-lazy-load.test.ts fails if the document page imports any of it statically.
 export { EditorCanvasHost } from './EditorCanvasHost';
 export { EditorCanvasChrome } from './EditorCanvasChrome';
+export { CanvasStateProvider } from './state/CanvasStateProvider';

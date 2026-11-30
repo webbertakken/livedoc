@@ -24,7 +24,7 @@ import {
 import type { FlowchartMenuHandlers } from '@/components/flowchart/FlowchartMenuSections';
 import { track } from '@/lib/telemetry';
 import { mindSelectionMenu } from './mind-selection-menu';
-import { useEditorContext } from '@/app/document/[id]/EditorContext';
+import { useCanvasEditor } from '@/components/canvas/state/canvas-state-context';
 import { useColourPalette } from '@/hooks/ui/useColourPalette';
 import { getTheme, shapeColorPresets, tableColorPresets, themeChartPalette } from '@/lib/themes';
 import { canEditSankey } from '@/lib/sankey-edit';
@@ -238,7 +238,7 @@ export function EditorContextMenuHost() {
     suggestionActions,
     structureActions,
     esBoard,
-  } = useEditorContext();
+  } = useCanvasEditor();
   // The selection the menu acts on, read from the store while a menu is open: a closed menu never
   // renders for a selection change (docs/specs/008-canvas/canvas-performance.md).
   const menuOpen = !!contextMenu && contextMenu.mode !== 'canvas' && !isReadOnly;
