@@ -74,7 +74,7 @@ describe('a left-out function’s cached value moved', () => {
   it('stays while the formula reads what it read, and goes once a copy reads elsewhere', () => {
     const fixed = formula('GOOGLEFINANCE("GOOG")');
     expect(shiftForCopy(fixed, 3, 1, ctx)).toBe(fixed);
-    const relative = formula('GOOGLEFINANCE(@0)', [{ r: 's0r0', c: 's0c0' }]);
+    const relative = formula('GOOGLEFINANCE(@0)', [{ r1: 's0r0', c1: 's0c0' }]);
     expect(shiftForCopy(relative, 1, 0, ctx).c).toBeUndefined();
   });
 
