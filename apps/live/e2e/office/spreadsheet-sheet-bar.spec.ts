@@ -80,6 +80,10 @@ test('adds, renames, duplicates and deletes sheets, each undone in one step', as
   await page.locator('[data-sheet-grid]').click({ position: { x: 120, y: 60 } });
   await page.keyboard.press('Control+z');
   await expect.poll(() => tabNames(page)).toEqual(['Sheet1', 'Copy of Sheet1', 'Data']);
+  // The sheet put back opens as a spreadsheet again, its cells there, though this page had loaded it before.
+  await sheets(page).getByRole('tab', { name: 'Copy of Sheet1', exact: true }).click();
+  await expect(page.locator(READY)).toBeVisible();
+  await expect(page.locator('[data-sheet-grid]').getByText('n3', { exact: true })).toBeVisible();
 
   // Shift+F11 adds after the open sheet; Alt+1 renames the open one.
   await sheets(page).getByRole('tab', { name: 'Sheet1', exact: true }).click();
