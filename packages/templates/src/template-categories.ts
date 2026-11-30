@@ -94,7 +94,7 @@ const CATEGORY_LIST: readonly CategoryInfo[] = [
     id: 'design',
     label: 'Design',
     searchWords: 'ux',
-    description: 'Wireframes, prototypes, personas and journeys.',
+    description: 'Prototypes, personas, journeys and stories.',
   },
   {
     id: 'technical',
@@ -124,16 +124,6 @@ type BlankKind =
   | 'blank'
   | 'blank-brainstorm'
   | 'whiteboard'
-  | 'blank-illustration'
-  | 'blank-slide-deck'
-  | 'blank-article'
-  | 'blank-infographic'
-  | 'blank-logo'
-  | 'blank-wireframe-phone'
-  | 'blank-wireframe-tablet'
-  | 'blank-wireframe-browser'
-  | 'blank-wireframe-laptop'
-  | 'blank-wireframe-watch'
   | 'blank-plan'
   | 'blank-spreadsheet'
   | 'blank-board'

@@ -26,7 +26,7 @@ export function wizardBypassKind(search: string): TemplateKind | null {
   // A kind's blank (`?kind=text-document`, `?kind=spreadsheet`) skips the wizard as Start Blank does; its tab is
   // the kind's.
   if (wizardBypassTabKind(search)) return 'blank';
-  // A retired template's kind opens its replacement (templateKindOf).
+  // A retired template's kind names none, so the wizard shows (templateKindOf).
   return templateKindOf(params.get('template'));
 }
 

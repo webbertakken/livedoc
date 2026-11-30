@@ -63,8 +63,8 @@ describe('EditorModeSwitch', () => {
   });
 
   it('shows its icon alone on a phone, keeping its accessible name', () => {
-    renderSwitch('pages', {}, { iconOnly: true });
-    expect(chip().getAttribute('aria-label')).toBe('Editor mode: Pages');
+    renderSwitch('draw', {}, { iconOnly: true });
+    expect(chip().getAttribute('aria-label')).toBe('Editor mode: Sketch');
     expect(chip().textContent).toBe('');
     expect(chip().querySelectorAll('svg').length).toBeGreaterThan(0);
   });
@@ -94,13 +94,12 @@ describe('EditorModeSwitch', () => {
     expect(screen.queryByRole('menu')).not.toBeNull();
   });
 
-  it('switches a tab between the three modes, and offers no other', () => {
+  it('switches a tab between the two modes, and offers no other', () => {
     const { setMode } = renderSwitch('diagram');
     fireEvent.click(chip());
     expect(screen.getAllByRole('menuitemradio').map((r) => r.textContent)).toEqual([
       'Sketch',
       'Structured',
-      'Pages',
     ]);
     fireEvent.click(screen.getByRole('menuitemradio', { name: 'Sketch' }));
     expect(setMode).toHaveBeenCalledWith('draw');
@@ -136,8 +135,8 @@ describe('EditorModeSwitch beside the start switch', () => {
     expect(chip().getAttribute('aria-label')).toBe('Editor mode: Sketch');
     expect(start().getAttribute('aria-label')).toBe('Tab mode: Sketch');
     fireEvent.click(start());
-    fireEvent.click(screen.getByRole('menuitemradio', { name: /Pages/ }));
-    expect(chip().getAttribute('aria-label')).toBe('Editor mode: Pages');
-    expect(start().getAttribute('aria-label')).toBe('Tab mode: Pages');
+    fireEvent.click(screen.getByRole('menuitemradio', { name: /Structured/ }));
+    expect(chip().getAttribute('aria-label')).toBe('Editor mode: Structured');
+    expect(start().getAttribute('aria-label')).toBe('Tab mode: Structured');
   });
 });

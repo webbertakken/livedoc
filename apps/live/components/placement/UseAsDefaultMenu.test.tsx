@@ -63,7 +63,6 @@ describe('UseAsDefaultMenu', () => {
       // The openings in order (TAB_OPENINGS), then the kinds and template families.
       'Whiteboards',
       'Diagrams',
-      'Pages documents',
       'Sessions',
       'Plan boards',
       'Event Storming boards',
@@ -82,7 +81,6 @@ describe('UseAsDefaultMenu', () => {
       'false',
       'false',
       'false',
-      'false',
     ]);
   });
 
@@ -91,7 +89,7 @@ describe('UseAsDefaultMenu', () => {
     open({ isChecked: () => false, isDisabled: () => false, toggle });
     fireEvent.click(screen.getByRole('menuitemcheckbox', { name: 'Retrospectives' }));
     expect(toggle).toHaveBeenCalledWith('template:retrospective');
-    expect(screen.getAllByRole('menuitemcheckbox')).toHaveLength(10);
+    expect(screen.getAllByRole('menuitemcheckbox')).toHaveLength(9);
   });
 
   it('keeps a disabled entry in place and inert', () => {

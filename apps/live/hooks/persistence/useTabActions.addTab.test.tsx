@@ -56,9 +56,13 @@ describe('adding a Tab', () => {
     expect(add('tab').opensIn).toBeUndefined();
   });
 
-  it('from Pages or Sketch, opens in that same mode on its own start', () => {
-    for (const mode of ['pages', 'draw'] as const)
-      expect(add('tab', { ...first, opensIn: mode }).opensIn).toBe(mode);
+  it('from Sketch, opens in Sketch on its own start', () => {
+    expect(add('tab', { ...first, opensIn: 'draw' }).opensIn).toBe('draw');
+  });
+
+  // docs/specs/007-editor/editor-modes.md "Stored in Pages": a tab stored opening in Pages is a Structured tab.
+  it('from a tab stored in Pages, opens in Structured', () => {
+    expect(add('tab', { ...first, opensIn: 'pages' }).opensIn).toBeUndefined();
   });
 
   it('from a Plan tab, opens in Structured, a general tab carrying its look, never its kind', () => {

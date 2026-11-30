@@ -52,7 +52,6 @@ describe('HomeWelcome', () => {
     expect(links.map((l) => l.getAttribute('href'))).toEqual([
       '/new?template=whiteboard',
       '/new?template=blank',
-      '/new?template=blank-illustration',
       '/new?template=blank-session',
       '/new?template=blank-plan',
     ]);

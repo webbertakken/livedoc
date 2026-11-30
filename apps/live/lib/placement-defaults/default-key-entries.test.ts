@@ -19,7 +19,6 @@ describe('DEFAULT_KEY_ENTRIES', () => {
     expect(DEFAULT_KEY_ENTRIES.map((e) => e.label)).toEqual([
       'Whiteboards',
       'Diagrams',
-      'Pages documents',
       'Sessions',
       'Plan boards',
       'Event Storming boards',

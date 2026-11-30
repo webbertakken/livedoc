@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 
 // The mode switch on a start's rail (docs/specs/007-editor/editor-modes.md "The mode switch"): a named dropdown chip
-// opening the plain mode menu (Sketch, Structured, Pages), the same for everyone, reading the editor's
+// opening the plain mode menu (Sketch, Structured), the same for everyone, reading the editor's
 // resolved mode from EditorModeProvider; nothing where no switch is offered.
 
 import { useState } from 'react';
@@ -71,14 +71,14 @@ describe('StartModeSwitch chip', () => {
     expect(chip().querySelectorAll('svg').length).toBeGreaterThan(0);
   });
 
-  it('opens a menu of the three modes, in order, focusing the checked one', () => {
+  it('opens a menu of the two modes, in order, focusing the checked one', () => {
     renderSwitch('draw');
     fireEvent.click(chip());
     expect(chip().getAttribute('aria-expanded')).toBe('true');
     screen.getByRole('menu', { name: 'Editor mode' });
     const rows = screen.getAllByRole('menuitemradio');
-    expect(rows.map((row) => row.textContent)).toEqual(['Sketch', 'Structured', 'Pages']);
-    expect(rows.map((row) => row.getAttribute('aria-checked'))).toEqual(['true', 'false', 'false']);
+    expect(rows.map((row) => row.textContent)).toEqual(['Sketch', 'Structured']);
+    expect(rows.map((row) => row.getAttribute('aria-checked'))).toEqual(['true', 'false']);
     expect(document.activeElement).toBe(rows[0]);
   });
 
@@ -105,18 +105,18 @@ describe('StartModeSwitch chip', () => {
     renderSwitch('diagram');
     fireEvent.click(chip());
     const menu = screen.getByRole('menu');
-    const [sketch, structured, pages] = screen.getAllByRole('menuitemradio');
+    const [sketch, structured] = screen.getAllByRole('menuitemradio');
     expect(document.activeElement).toBe(structured);
-    fireEvent.keyDown(menu, { key: 'ArrowDown' });
-    expect(document.activeElement).toBe(pages);
     fireEvent.keyDown(menu, { key: 'ArrowDown' });
     expect(document.activeElement).toBe(sketch);
     fireEvent.keyDown(menu, { key: 'ArrowUp' });
-    expect(document.activeElement).toBe(pages);
-    fireEvent.keyDown(menu, { key: 'Home' });
+    expect(document.activeElement).toBe(structured);
+    fireEvent.keyDown(menu, { key: 'ArrowUp' });
     expect(document.activeElement).toBe(sketch);
     fireEvent.keyDown(menu, { key: 'End' });
-    expect(document.activeElement).toBe(pages);
+    expect(document.activeElement).toBe(structured);
+    fireEvent.keyDown(menu, { key: 'Home' });
+    expect(document.activeElement).toBe(sketch);
   });
 
   it.each([

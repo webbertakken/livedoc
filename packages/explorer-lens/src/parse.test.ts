@@ -38,11 +38,13 @@ describe('parseLens', () => {
     });
   });
 
-  // docs/specs/007-editor/editor-modes.md "Naming in the interface": a link from before a rename.
+  // docs/specs/007-editor/editor-modes.md "Naming in the interface" and "Stored in Pages": a link from before a
+  // rename, or naming Pages, which reads as Structured.
   it("reads a mode's old name as today's mode", () => {
     const { lens, issues } = parseLens('opens-in:facilitate,illustrate', aggregate);
     expect(issues).toEqual([]);
-    expect(lens.filters['opens-in']).toEqual(['pages', 'workshop']);
+    expect(lens.filters['opens-in']).toEqual(['diagram', 'workshop']);
+    expect(parseLens('opens-in:pages', aggregate).lens.filters['opens-in']).toEqual(['diagram']);
   });
 
   it('keeps free words as text, in order, as typed', () => {
