@@ -10,6 +10,8 @@ import { CanvasStateProvider } from './CanvasStateProvider';
 import { useCanvasEditor } from './canvas-state-context';
 
 vi.mock('@/lib/debug-log', () => ({ debugLog: vi.fn() }));
+// The canvas's own hooks need a whole editor; the seam is what is under test here.
+vi.mock('./useCanvasState', () => ({ useCanvasState: () => ({ keepPollResults: 'kept' }) }));
 
 afterEach(() => {
   cleanup();
@@ -31,6 +33,11 @@ describe('useCanvasEditor', () => {
     const { result } = renderHook(() => useCanvasEditor(), { wrapper: Editor });
     expect(result.current.documentId).toBe('doc-1');
     expect(result.current.documentName).toBe('Plans');
+  });
+
+  it('reads the canvas’s own state beside the core', () => {
+    const { result } = renderHook(() => useCanvasEditor(), { wrapper: Editor });
+    expect(result.current.keepPollResults).toBe('kept');
   });
 
   it('throws outside the canvas’s provider', () => {

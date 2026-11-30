@@ -249,8 +249,32 @@ describe('the canvas’s code', () => {
 
 // docs/specs/006-document/kinds-outside-the-canvas.md "The editor's state": the canvas's state mounts with the canvas's
 // code, so only the canvas's code reads it (`useCanvasEditor` throws outside its provider) and no module it holds
-// loads with the page. CANVAS_STATE_MODULES grows as the canvas's state leaves the document core.
-const CANVAS_STATE_MODULES: readonly string[] = [];
+// loads with the page. CANVAS_STATE_MODULES grows as the canvas's state leaves the document core: each module that
+// left the page's first load with it (plans/0027 Slice 2: the canvas's upkeep, collaboration, board acts and edits).
+const CANVAS_STATE_MODULES: readonly string[] = [
+  'app/document/[id]/useLoneRootLanding.ts',
+  'hooks/canvas/useCanvasEraser.ts',
+  'hooks/canvas/useCollabElements.ts',
+  'hooks/canvas/useContextActions.ts',
+  'hooks/canvas/useKeyboardAvoidance.ts',
+  'hooks/canvas/useLibraryShapeInsert.ts',
+  'hooks/canvas/useNoteActions.ts',
+  'hooks/canvas/usePathCommits.ts',
+  'hooks/canvas/usePruneInertSelection.ts',
+  'hooks/canvas/useQuizElements.ts',
+  'hooks/canvas/useStructureActions.ts',
+  'hooks/canvas/useSwatchOverrides.ts',
+  'hooks/collab/useDragPreviewBroadcast.ts',
+  'hooks/editor/useTagColourSetter.ts',
+  'hooks/plan/slot-elements.ts',
+  'hooks/plan/usePlanTabActions.ts',
+  'hooks/plan/vote-tally.ts',
+  'hooks/sheets/useSheetCsvDrop.ts',
+  'lib/lane-name.ts',
+  'lib/next-note-add.ts',
+  'lib/poll-capture.ts',
+  'lib/whiteboard-erase.ts',
+];
 const CANVAS_STATE_READER = /\buseCanvasEditor\(/;
 const SOURCE_DIRS = ['app', 'components', 'hooks', 'lib'];
 
