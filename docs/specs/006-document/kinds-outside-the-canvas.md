@@ -209,7 +209,26 @@ with the text document):
 - `Tab · Created · TextDocument` when the add menu adds a text document tab.
 - `Tab · Created · Pdf` and `Pdf · Imported · Tab` when the add menu adds a PDF tab.
 
-## Not yet
+## The editor's state
+
+**Status: specified.** The editor's shared state is two parts: what every kind reads, and what only the canvas does.
+
+- **The document core** every kind reads: who is here and what they may do (`selfParticipant`, `can`, the share
+  code, the account), the room and its live state, the tab list and the selected tab, history (undo, redo), the
+  document's name and the Explorer's lists and moves, comment mentions and thread arrivals, and the stored kinds'
+  own setters (a text document's format, a spreadsheet's workbook record). It loads with the document route, as now.
+  The surfaces read nothing else: a text document, a spreadsheet and a PDF document each read about 25 fields of the
+  shared state (2026-11-30), none of them the canvas's.
+- **The canvas state**: the canvas's hooks (drawing, selection, dragging, arrows, the palette's actions, mind maps,
+  slides, pages), the Plan board's, the Sheet's and the Form's on a canvas tab, and the element kinds' code they
+  reach. It loads with the canvas's code ([The canvas's code](#the-canvass-code)) and mounts with the canvas, so a
+  document whose tabs all have a surface never loads or runs it. Measured on `0b098f60bb` it is 339.5 KiB of the
+  route's 1,530 KiB first load (compressed, the analyser's), 22%.
+- **The seam** is one provider: the canvas state's provider sits inside the canvas's own chunk and reads the core;
+  the core never imports a canvas hook. A static import check holds it (as the canvas's code is held now).
+- **The target**: on a slow device (4x CPU, 4 Mbit/s, 100 ms) a text document opens in at most 80% of a canvas
+  document's time, opened the same way `(default)`, measured with `document-open.perf.ts`; the route's first-load
+  budget drops by what leaves it. A spreadsheet and a PDF document gain the same and are measured beside it.
 
 - The editor's shared state (`useEditorState`) still holds the canvas's state and loads with every document: about
   1.3 MB of the document route's first load before compression is shared code a surface does not use.

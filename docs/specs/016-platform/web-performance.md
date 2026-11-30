@@ -186,6 +186,9 @@ alongside the editor's code, so a template link waits for nothing extra.
 - **The canvas itself**: the canvas, its palette and toolbars, and the chrome only a canvas uses are one chunk
   (`lib/canvas-code`), asked for at the open when the opened tab is a canvas tab, and never for a document whose
   tabs all have a surface ([Kinds outside the canvas](../006-document/kinds-outside-the-canvas.md#the-canvass-code)).
+- **The canvas state**: the editor's state only a canvas reads (its hooks, the Plan board's, the Sheet's and the
+  Form's on a canvas tab) joins the canvas's chunk, mounted with it; the document core stays in the route
+  ([Kinds outside the canvas](../006-document/kinds-outside-the-canvas.md#the-editors-state)).
 - **Content a board may draw on open**: Pages mode's pages and their writing, the Draw dock, tables, sequence
   diagrams and the Map. Fetched with the canvas's code (`prefetchWhenIdle`), alongside the document request, so a
   board that has one finds its code already in, while the first load does not carry it. An element kind's own face
