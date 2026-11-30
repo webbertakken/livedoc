@@ -79,3 +79,51 @@ test('adding the first canvas tab mounts the canvas’s state and loses nothing'
   await expect(page.getByText('Beta here, still', { exact: true })).toBeVisible();
   expect(lines.filter((l) => l.startsWith('[canvas-state] unmounted'))).toEqual([]);
 });
+
+// A document opened on its writing waits for nothing of the canvas: its state mounts at the switch to its canvas tab
+// (director's ruling, 2026-11-30), and stays when the writing is shown again.
+test('a document opened on its writing mounts the canvas’s state only at its canvas tab', async ({
+  page,
+}) => {
+  test.setTimeout(120_000);
+  await page.addInitScript(() => localStorage.setItem('livedoc:debug', 'canvas-state'));
+  const lines: string[] = [];
+  page.on('console', (message) => {
+    if (message.text().startsWith('[canvas-state]')) lines.push(message.text());
+  });
+  const mounted = () => lines.filter((l) => l.startsWith('[canvas-state] mounted')).length;
+
+  await page.goto('/new?kind=text-document');
+  await page.waitForURL(/\/document\//);
+  await expect(page.locator(SURFACE_READY)).toBeVisible();
+  await addTab(page, 'tab');
+  await expect(page.locator(CANVAS)).toBeVisible();
+  await page.locator('[data-document-group] [data-tab-stack]').click();
+  await page
+    .getByRole('dialog', { name: 'Tabs' })
+    .getByText('Untitled document', { exact: true })
+    .click();
+  await expect(page.locator(SURFACE_READY)).toBeVisible();
+
+  // Opened again on its writing: nothing of the canvas mounts.
+  lines.length = 0;
+  await page.reload();
+  await expect(page.locator(SURFACE_READY)).toBeVisible();
+  await page.locator(`${SURFACE_READY} [role="textbox"]`).click();
+  await page.keyboard.type('Writing first');
+  await page.waitForTimeout(1_000);
+  expect(mounted()).toBe(0);
+
+  // Its canvas tab: the state mounts, the canvas draws; back to the writing, it stays.
+  await page.locator('[data-document-group] [data-tab-stack]').click();
+  await page.getByRole('dialog', { name: 'Tabs' }).getByText('Tab 2', { exact: true }).click();
+  await expect(page.locator(CANVAS)).toBeVisible();
+  await expect.poll(mounted).toBe(1);
+  await page.locator('[data-document-group] [data-tab-stack]').click();
+  await page
+    .getByRole('dialog', { name: 'Tabs' })
+    .getByText('Untitled document', { exact: true })
+    .click();
+  await expect(page.getByText('Writing first', { exact: true })).toBeVisible();
+  expect(lines.filter((l) => l.startsWith('[canvas-state] unmounted'))).toEqual([]);
+});

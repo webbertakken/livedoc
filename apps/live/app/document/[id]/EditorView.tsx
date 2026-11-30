@@ -6,7 +6,7 @@ import dynamic from 'next/dynamic';
 import { CommentBadgesContext } from '@/components/canvas/CommentBadgesContext';
 import { SuppressElementIndicators } from '@/components/canvas/ElementIndicatorStyleContext';
 import { EditorModeProvider } from '@/components/chrome/editor-mode/editor-mode-context';
-import { hasCanvasTab, listedTabs, surfaceOf, tabKindOf } from '@livedoc/document';
+import { listedTabs, surfaceOf, tabKindOf } from '@livedoc/document';
 import { TextDocumentHost } from '@/components/text-document/TextDocumentHost';
 import { PdfDocumentHost } from '@/components/pdf-document/PdfDocumentHost';
 import { applyDocumentRename } from './editor-page-helpers';
@@ -116,7 +116,6 @@ export function EditorView() {
   usePagesRetiredNotice(ctx.documentId, ctx.tabs);
   // The open tab's surface, or none for a canvas (docs/specs/006-document/kinds-outside-the-canvas.md "The surface").
   const surface = surfaceOf(ctx.activeTab, ctx.documentWorkbook !== null);
-  const needsCanvas = hasCanvasTab(ctx.tabs, ctx.documentWorkbook !== null);
   const {
     pasteFromClipboard,
     slideDeck,
@@ -528,7 +527,10 @@ export function EditorView() {
                                 {(splitShowing) => (
                                   // The canvas's state, around this pane only: split view's other pane stays as it is
                                   // when it mounts (kinds-outside-the-canvas.md "The editor's state").
-                                  <CanvasStateGate needsCanvas={needsCanvas}>
+                                  <CanvasStateGate
+                                    visit={ctx.documentId}
+                                    canvasShown={surface === null}
+                                  >
                                     <div
                                       // The open tab's editor mode, for the e2e helpers (e2e/fixtures.ts).
                                       data-editor-mode={ctx.editorMode.mode}

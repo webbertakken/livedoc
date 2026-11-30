@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 // docs/specs/006-document/kinds-outside-the-canvas.md "The canvas's code": the canvas's place holds the tab's paper
 // while its code loads, draws the canvas once it is in, and offers Try Again when a load fails. "The editor's state":
-// the canvas's state mounts with its code, for a document with a canvas tab, around everything that draws the canvas.
+// the canvas's state mounts with its code at the first canvas tab shown, around the pane, and stays for the visit.
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -35,7 +35,7 @@ describe('CanvasArea', () => {
     let land: (m: typeof fakeModule) => void = () => {};
     setCanvasCodeLoaderForTests(() => new Promise((resolve) => (land = resolve)));
     render(
-      <CanvasStateGate needsCanvas>
+      <CanvasStateGate visit="doc-1" canvasShown>
         <CanvasArea paper="#123456" />
       </CanvasStateGate>,
     );
@@ -55,7 +55,7 @@ describe('CanvasArea', () => {
     setCanvasCodeLoaderForTests(loader);
     vi.spyOn(console, 'warn').mockImplementation(() => {});
     render(
-      <CanvasStateGate needsCanvas>
+      <CanvasStateGate visit="doc-1" canvasShown>
         <CanvasArea paper="#ffffff" />
       </CanvasStateGate>,
     );
@@ -69,7 +69,7 @@ describe('CanvasArea', () => {
   it('holds the paper while the canvas’s state is not mounted, though the code is in', async () => {
     setCanvasCodeLoaderForTests(async () => fakeModule);
     render(
-      <CanvasStateGate needsCanvas={false}>
+      <CanvasStateGate visit="doc-1" canvasShown={false}>
         <CanvasArea paper="#000000" />
       </CanvasStateGate>,
     );
@@ -84,7 +84,7 @@ describe('CanvasChromeSlot', () => {
     let land: (m: typeof fakeModule) => void = () => {};
     setCanvasCodeLoaderForTests(() => new Promise((resolve) => (land = resolve)));
     render(
-      <CanvasStateGate needsCanvas>
+      <CanvasStateGate visit="doc-1" canvasShown>
         <CanvasArea paper="#000000" />
         <CanvasChromeSlot part="panel" splitShowing />
       </CanvasStateGate>,
@@ -98,7 +98,7 @@ describe('CanvasChromeSlot', () => {
   it('draws nothing while the canvas’s state is not mounted', async () => {
     setCanvasCodeLoaderForTests(async () => fakeModule);
     render(
-      <CanvasStateGate needsCanvas={false}>
+      <CanvasStateGate visit="doc-1" canvasShown={false}>
         <CanvasArea paper="#000000" />
         <CanvasChromeSlot part="panel" splitShowing={false} />
       </CanvasStateGate>,
@@ -110,7 +110,7 @@ describe('CanvasChromeSlot', () => {
 
 describe('CanvasStateGate', () => {
   const inside = () => (
-    <CanvasStateGate needsCanvas>
+    <CanvasStateGate visit="doc-1" canvasShown>
       <span data-testid="pane" />
     </CanvasStateGate>
   );
@@ -129,23 +129,36 @@ describe('CanvasStateGate', () => {
     expect(screen.getByTestId('canvas-state').contains(screen.getByTestId('pane'))).toBe(true);
   });
 
-  it('never mounts it for a document without a canvas tab, and unmounts it when the last one goes', async () => {
+  const gate = (visit: string, canvasShown: boolean) => (
+    <CanvasStateGate visit={visit} canvasShown={canvasShown}>
+      <span data-testid="pane" />
+    </CanvasStateGate>
+  );
+
+  it('mounts nothing while only surface tabs have shown, though the code is in', async () => {
     setCanvasCodeLoaderForTests(async () => fakeModule);
-    await act(async () => void (await loadCanvasCode('open')));
-    const { rerender } = render(
-      <CanvasStateGate needsCanvas={false}>
-        <span data-testid="pane" />
-      </CanvasStateGate>,
-    );
-    expect(screen.queryByTestId('canvas-state')).toBeNull();
-    rerender(inside());
-    expect(screen.getByTestId('canvas-state')).toBeTruthy();
-    rerender(
-      <CanvasStateGate needsCanvas={false}>
-        <span data-testid="pane" />
-      </CanvasStateGate>,
-    );
+    await act(async () => void (await loadCanvasCode('idle')));
+    render(gate('doc-1', false));
     expect(screen.queryByTestId('canvas-state')).toBeNull();
     expect(screen.getByTestId('pane')).toBeTruthy();
+  });
+
+  it('mounts at the first canvas tab shown, and stays for the visit once it is left', async () => {
+    setCanvasCodeLoaderForTests(async () => fakeModule);
+    await act(async () => void (await loadCanvasCode('idle')));
+    const { rerender } = render(gate('doc-1', false));
+    rerender(gate('doc-1', true));
+    expect(screen.getByTestId('canvas-state')).toBeTruthy();
+    rerender(gate('doc-1', false));
+    expect(screen.getByTestId('canvas-state').contains(screen.getByTestId('pane'))).toBe(true);
+  });
+
+  it('starts afresh for another document', async () => {
+    setCanvasCodeLoaderForTests(async () => fakeModule);
+    await act(async () => void (await loadCanvasCode('idle')));
+    const { rerender } = render(gate('doc-1', true));
+    expect(screen.getByTestId('canvas-state')).toBeTruthy();
+    rerender(gate('doc-2', false));
+    expect(screen.queryByTestId('canvas-state')).toBeNull();
   });
 });
