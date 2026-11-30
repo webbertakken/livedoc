@@ -107,7 +107,7 @@ in Plan, so one on a Sketch, Structured or Pages tab could never be worked there
   and pastes the rest. It says what it left out: "Boards and sheets stay on Plan tabs, so the board was left out"
   ("the sheet", "the boards", "the board and the sheets", ...). A paste holding nothing else pastes nothing, with the
   same notice. Logged as `[clipboard] plan work left out` with the counts.
-- **An agent** is refused: `add_board` and `add_sheet` onto a tab in another mode answer `tab_not_plan`, before
+- **An agent** is refused: `add_board` onto a tab in another mode answers `tab_not_plan`, before
   anything is made ([Plan agents](plan-agents.md), [Sheet store](../029-sheets/sheet-store.md#agents)), and any
   changeset (`update_document`, a template over an existing tab, the api) that would leave a new board or Sheet on
   such a tab is refused `invalid_value`, naming the elements, with the hint to add a Board or Sheet tab instead

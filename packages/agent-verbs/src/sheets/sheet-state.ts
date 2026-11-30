@@ -60,7 +60,8 @@ export function resolveSheet(
     return {
       ok: false,
       code: 'sheet_not_found',
-      message: 'This document has no sheets. Put one on a tab with add_sheet.',
+      message:
+        'This document has no sheets. Make a spreadsheet with create_spreadsheet, or add a sheet to one with add_sheet.',
     };
   const byId = sheets.find((s) => s.id === wanted);
   if (byId) return { ok: true, sheet: byId };

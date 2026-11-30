@@ -422,9 +422,8 @@ export const mcpAddSheet = mcpTool('add_sheet', {
   behaviour: 'write',
   title: 'Add a sheet',
   description:
-    'Add a sheet. In a spreadsheet (create_spreadsheet): a sheet tab, named as given, after the sheet "after" ' +
-    'names (last by default). In any other document: a new Sheet on a tab in Plan (any other tab is refused), ' +
-    'beside what the tab holds, titled uniquely on the tab. Blank, filled from A1 with rows of values or CSV text ' +
+    'Add a sheet to a spreadsheet (create_spreadsheet makes one): a sheet tab, named as given, after the sheet ' +
+    '"after" names (last by default); any other document is refused. Blank, filled from A1 with rows of values or CSV text ' +
     'read as typed, or laid out from a design as a template is (change_sheet’s design). Then read and change it ' +
     'with read_sheet and change_sheet.',
   inputSchema: addSheetShape,

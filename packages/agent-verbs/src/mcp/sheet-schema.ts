@@ -891,22 +891,13 @@ export const changeSheetShape = {
 
 export const addSheetShape = {
   documentId,
-  tabId: z
-    .string()
-    .optional()
-    .describe(
-      'The tab to put it on, which must be in Plan; defaults to the first tab with a sheet, else the first tab. Never in a spreadsheet, whose sheets are its tabs.',
-    ),
   title: z
     .string()
     .optional()
     .describe(
-      'The sheet’s title (made unique on the tab); "Sheet 1", "Sheet 2"... when left out. In a spreadsheet its name, unique in it ("Sheet2"... when left out).',
+      'The sheet’s name, unique in the spreadsheet; the next free "Sheet2"... when left out.',
     ),
-  after: z
-    .string()
-    .optional()
-    .describe('A spreadsheet only: the sheet it goes after, by name; last when left out.'),
+  after: z.string().optional().describe('The sheet it goes after, by name; last when left out.'),
   rows: rowsArg.optional().describe('Its first cells, from A1: rows of values, read as typed.'),
   csv: z
     .string()
@@ -1074,17 +1065,11 @@ export const changeSheetOutput = {
 };
 
 export const addSheetOutput = {
-  tabId: z.string().describe('The tab it was put on.'),
+  tabId: z.string().describe('Its sheet tab.'),
   sheetId: z.string().describe('The new sheet’s id.'),
-  elementId: z
-    .string()
-    .nullable()
-    .describe(
-      'The Sheet element that frames it; null in a spreadsheet, whose sheets are its tabs.',
-    ),
   title: z
     .string()
-    .describe('Its title, unique on the tab: what read_sheet and change_sheet take.'),
+    .describe('Its name, unique in the spreadsheet: what read_sheet and change_sheet take.'),
   filled: z.string().nullable().describe('The cells filled, in A1 form; null for a blank sheet.'),
   laidOut: z
     .string()
@@ -1093,11 +1078,7 @@ export const addSheetOutput = {
   truncated: z
     .boolean()
     .describe('Whether the first cells were cut at the sheet’s 10,000 rows or 200 columns.'),
-  changesetId: z
-    .string()
-    .nullable()
-    .describe('The changeset that placed the element (revertible).'),
-  rev: z.number().nullable().describe('The tab revision after it.'),
+  rev: z.number().nullable().describe('The sheet’s revision after its first cells.'),
   url,
 };
 

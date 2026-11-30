@@ -31,15 +31,10 @@ export async function addWorkbookSheet(
   api: ApiClient,
   documentId: string,
   sheets: readonly SheetJson[],
-  input: AddSheetInput & { after?: string },
+  input: AddSheetInput,
   client: 'mcp' | 'cli',
   rand: Rand,
 ): Promise<AddSheetResult> {
-  if (input.tabId !== undefined)
-    return refuse(
-      'write_invalid',
-      'A spreadsheet’s sheets are its tabs: name the sheet to add it after with "after", not a tabId.',
-    );
   const titles = sheets.map((s) => s.title);
   const named = input.title?.trim() ? SheetName.check(input.title, titles) : null;
   if (named && !named.ok)
@@ -69,7 +64,7 @@ export async function addWorkbookSheet(
     layout: workbookSheetLayout(),
   });
   const others = sheets.map(sheetFromJson);
-  const first = firstCells(input, others, blank, false, rand);
+  const first = firstCells(input, others, blank, rand);
   if ('ok' in first) return first;
   const body: WorkbookSheetAddRequest = {
     name,
@@ -105,12 +100,10 @@ export async function addWorkbookSheet(
     ok: true,
     tabId: made.tabId,
     sheetId: sheet.id,
-    elementId: null,
     title: made.title,
     filled: built.filled,
     ...(built.laidOut ? { laidOut: built.laidOut.line } : {}),
     truncated: built.truncated,
-    changesetId: null,
     rev: filled.rev,
   };
 }

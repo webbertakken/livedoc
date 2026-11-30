@@ -186,27 +186,19 @@ export const sheetSet = defineVerb({
 
 export const sheetAdd = defineVerb({
   id: 'sheet.add',
-  summary: 'Put a new Sheet on a tab, or a sheet in a spreadsheet',
+  summary: 'Add a sheet to a spreadsheet',
   description:
-    'Puts a new Sheet beside what a tab holds, titled uniquely on the tab, blank or filled from a CSV file (or stdin) from A1. In a spreadsheet it adds a sheet tab, named as given, after the sheet --after names (last by default).',
+    'Adds a sheet tab to a spreadsheet, named as given, after the sheet --after names (last by default), blank or filled from a CSV file (or stdin) from A1. Any other document is refused.',
   behaviour: 'write',
   input: z.object({
     doc: docArg,
-    tab: z
-      .string()
-      .optional()
-      .describe('The tab id, a tab in Plan; the first tab with a sheet, else the first tab'),
-    title: z
-      .string()
-      .optional()
-      .describe('The title (made unique on the tab); a spreadsheet\u2019s sheet name'),
+    title: z.string().optional().describe('The sheet\u2019s name, unique in the spreadsheet'),
     csv: z.string().optional().describe('A CSV file to fill it from, or - for stdin'),
-    after: z.string().optional().describe('In a spreadsheet: the sheet it goes after, by name'),
+    after: z.string().optional().describe('The sheet it goes after, by name'),
   }),
   output: z.object({
     tabId: z.string(),
     sheetId: z.string(),
-    elementId: z.string().nullable(),
     title: z.string(),
     filled: z.string().nullable(),
   }),
@@ -217,7 +209,6 @@ export const sheetAdd = defineVerb({
       ctx.api,
       document.id,
       {
-        ...(input.tab ? { tabId: input.tab } : {}),
         ...(input.title ? { title: input.title } : {}),
         ...(csv !== undefined ? { csv } : {}),
         ...(input.after ? { after: input.after } : {}),
@@ -226,8 +217,8 @@ export const sheetAdd = defineVerb({
     );
     if (!result.ok) throw refusal(result.code, result.message);
     if (result.truncated) ctx.notice('the CSV was cut at 10,000 rows or 200 columns');
-    const { tabId, sheetId, elementId, title, filled } = result;
-    return { tabId, sheetId, elementId, title, filled };
+    const { tabId, sheetId, title, filled } = result;
+    return { tabId, sheetId, title, filled };
   },
   text: ({ title, filled }) => [`+ sheet ${JSON.stringify(title)}${filled ? `: ${filled}` : ''}`],
   quiet: ({ sheetId }) => [sheetId],

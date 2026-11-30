@@ -133,33 +133,11 @@ describe('sheet set', () => {
 });
 
 describe('sheet add', () => {
-  it('puts a sheet on a tab, filled from a CSV, and says when it was cut', async () => {
-    const wide = Array.from({ length: 205 }, (_, i) => i).join(',');
-    const { ctx, notices } = ctxWith(wide);
-    const out = await sheetAdd.run!(
-      ctx,
-      sheetAdd.input.parse({ doc: DOC_A, title: 'Costs', csv: 'wide.csv' }),
-    );
-    expect(sheetAdd.text!(out)).toEqual([`+ sheet "Costs 2": ${out.filled}`]);
-    expect(sheetAdd.quiet!(out)).toEqual([out.sheetId]);
-    expect(notices).toEqual(['the CSV was cut at 10,000 rows or 200 columns']);
-    expect(sheetAdd.text!({ ...out, filled: null })).toEqual(['+ sheet "Costs 2"']);
-  });
-
-  it('puts a blank sheet on the tab named, with no notice', async () => {
-    const { ctx, notices } = ctxWith();
-    const out = await sheetAdd.run!(ctx, sheetAdd.input.parse({ doc: DOC_A, tab: ONE }));
-    expect(out).toMatchObject({ tabId: ONE, title: 'Sheet 1', filled: null });
-    expect(notices).toEqual([]);
-  });
-
-  it('refuses an unknown tab', async () => {
+  it('refuses a document that is no spreadsheet, saying how', async () => {
     const { ctx } = ctxWith();
     await expect(
-      sheetAdd.run!(ctx, sheetAdd.input.parse({ doc: DOC_A, tab: 'nope' })),
-    ).rejects.toMatchObject({
-      code: 'tab_not_found',
-    });
+      sheetAdd.run!(ctx, sheetAdd.input.parse({ doc: DOC_A, title: 'Costs' })),
+    ).rejects.toMatchObject({ code: 'not_spreadsheet' });
   });
 });
 

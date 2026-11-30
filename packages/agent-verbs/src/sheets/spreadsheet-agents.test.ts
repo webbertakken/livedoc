@@ -419,7 +419,7 @@ describe("a spreadsheet's sheet tabs", () => {
       'mcp',
       seeded(),
     );
-    expect(result).toMatchObject({ ok: true, title: 'Pareto', elementId: null, filled: 'A1:B2' });
+    expect(result).toMatchObject({ ok: true, title: 'Pareto', filled: 'A1:B2' });
     expect(adds).toEqual([
       expect.objectContaining({
         name: 'Pareto',
@@ -430,15 +430,47 @@ describe("a spreadsheet's sheet tabs", () => {
     expect(server.writes.at(-1)!.sheetId).toBe((adds[0] as { sheetId: string }).sheetId);
   });
 
-  it('refuses a taken name or a tabId in a spreadsheet before anything is made', async () => {
+  it('lays a design out on the new sheet, its charts the sheet’s own', async () => {
+    const { api, server } = book();
+    const wide = {
+      heading: 'Wide',
+      widths: Array.from({ length: 10 }, () => 200),
+      blocks: [
+        {
+          kind: 'table' as const,
+          head: Array.from({ length: 10 }, (_, i) => `C${i}`),
+          rows: [Array.from({ length: 10 }, (_, i) => i)],
+          chart: { type: 'line' as const },
+        },
+      ],
+    };
+    const result = await addSheet(api, DOC_A, { title: 'Wide', design: wide }, 'mcp', seeded(4));
+    if (!result.ok) throw new Error(result.message);
+    expect(result.laidOut).toMatch(/^laid out "Wide"/);
+    expect(result.filled).toBe('A1:J5');
+    expect(server.writes.flatMap((w) => objectsOf(w.write)).map((o) => o.object?.kind)).toContain(
+      'chart',
+    );
+  });
+
+  it('refuses a design it cannot lay out, making no sheet', async () => {
+    const { api, adds } = book();
+    expect(
+      await addSheet(
+        api,
+        DOC_A,
+        { design: { heading: 'x', blocks: [{ kind: 'table', head: ['a'], rows: [['=(']] }] } },
+        'mcp',
+      ),
+    ).toMatchObject({ ok: false, code: 'formula_invalid' });
+    expect(adds).toEqual([]);
+  });
+
+  it('refuses a taken name before anything is made', async () => {
     const { api, adds } = book();
     expect(await addSheet(api, DOC_A, { title: 'models' }, 'mcp')).toMatchObject({
       ok: false,
       code: 'sheet_name_taken',
-    });
-    expect(await addSheet(api, DOC_A, { tabId: 'tab-models' }, 'mcp')).toMatchObject({
-      ok: false,
-      code: 'write_invalid',
     });
     expect(adds).toEqual([]);
   });

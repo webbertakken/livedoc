@@ -88,6 +88,7 @@ export {
 } from './plan';
 export {
   addSheet,
+  NOT_SPREADSHEET_ADD,
   buildSheetChange,
   changeSheet,
   chartsReadLive,

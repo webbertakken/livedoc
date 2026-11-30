@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from 'vitest';
 import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import type { Env } from './env';
 import { ITEM_TYPES } from '@livedoc/items';
-import { emptySheet, sheetToJson } from '@livedoc/sheets';
+import { emptySheet, sheetToJson, WorkbookRecord } from '@livedoc/sheets';
 // `./image-result` reaches the resvg WASM renderer, which cannot load in the
 // plain-node test environment — the reason that file exists as its own module in
 // the first place (see its header). Stubbing it is what makes tools.ts
@@ -159,6 +159,14 @@ function okResponse(request: Request): Response {
   if (request.method === 'DELETE') return new Response(null, { status: 204 });
   const json = (body: unknown) => Response.json(body);
   if (path === '/documents' && request.method === 'GET') return json({ documents: [] });
+  // A spreadsheet (sp_1): its sheets with its workbook, and the workbook's door for a new sheet.
+  if (path === '/documents/sp_1/sheets' && request.method === 'GET')
+    return json({
+      sheets: [SHEET],
+      workbook: WorkbookRecord.create({ locale: 'en-GB', timeZone: 'UTC' }),
+    });
+  if (path === '/documents/sp_1/workbook/sheets' && request.method === 'POST')
+    return json({ tab: { id: SHEET.tabId, name: SHEET.title, orderIndex: 1 }, sheet: SHEET });
   if (path.endsWith('/sheets'))
     return request.method === 'POST' ? json({ sheet: SHEET }) : json({ sheets: [SHEET] });
   if (path === '/teams') return json({ teams: [] });
@@ -334,15 +342,18 @@ describe('registerTools', () => {
     const seen: Record<string, Emitted[]> = {};
     for (const tool of registered) {
       const before = emitted.length;
-      // A board or Sheet goes only on a tab in Plan: the Form tab is one, Tab 1 is in Pages.
-      const planOnly = tool.name === 'add_sheet' || tool.name === 'add_board';
+      // A board goes only on a tab in Plan: the Form tab is one, Tab 1 is in Pages. A sheet only in a spreadsheet.
+      const planOnly = tool.name === 'add_board';
+      const spreadsheetOnly = tool.name === 'add_sheet';
       // A text document tool reads and changes the text document tab, with operations as text.
       const textOnly = tool.name.endsWith('_text_document');
       const args = planOnly
         ? { ...ARGS, tabId: 'f_1' }
-        : textOnly
-          ? { ...ARGS, tabId: 'w_1', ops: 'append "x"' }
-          : ARGS;
+        : spreadsheetOnly
+          ? { ...ARGS, documentId: 'sp_1', tabId: undefined }
+          : textOnly
+            ? { ...ARGS, tabId: 'w_1', ops: 'append "x"' }
+            : ARGS;
       const result = (await tool.handler(args, AUTHED)) as { isError?: boolean };
       // Guards the harness itself: a tool that failed here would pass the
       // "no emit" half vacuously.

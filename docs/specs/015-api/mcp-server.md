@@ -921,11 +921,10 @@ valuesAsRows?, replace? }` and `clear_pivots` `{ id? }` ([pivot-tables.md](../02
   workbook's conversion route, after reading what that format cannot hold; with `check` it only reads them
   ([Built for agents in a spreadsheet](../029-sheets/sheet-store.md#built-for-agents-in-a-spreadsheet)). Answers
   `from`, `to`, `converted` and `losses[]`, a lead line then a line a loss.
-- **`add_sheet`** (write): in a spreadsheet, a sheet tab through the workbook route, `after` a sheet by name; a new sheet on a tab in Plan (the tab named, else the first with a sheet, else the first;
-  any other tab is refused `tab_not_plan` before a sheet is made, [Plan tabs](../026-plan/plan-tabs.md#only-in-plan)), titled
-  uniquely on the tab, blank or filled from A1 with `rows`, `csv` or a `design` (one of them), then a Sheet element
-  framing it placed beside what the tab holds, as `add_board` places a board, in one changeset with a design's charts.
-  The element is 960 x 560, grown to show every filled cell (up to 1,800 x 1,400).
+- **`add_sheet`** (write): a sheet tab of a spreadsheet through the workbook route, `after` a sheet by name (last when
+  absent), named as given or the next free `SheetN`, blank or filled from A1 with `rows`, `csv` or a `design` (one of
+  them), a design's charts the sheet's own. Any other document is refused `not_spreadsheet` before anything is made,
+  pointing at `create_spreadsheet`: a Sheet on a tab in Plan is retired ([Migration](../029-sheets/migration.md)).
 - **Previews**: a Sheet tab's image grows its Sheet to its filled cells and charts (`sheetContentSize`); a chart linked
   to a sheet draws what its cells hold now (`chartsReadLive`); a dropdown draws as the editor's chip, or its arrow.
 
@@ -1225,7 +1224,7 @@ says why by its status (no such tab, view only, the last tab).
 | `list_sheets`         | `sheets[]` of `{ id, title, tabId, tabName, rows, cols, filled, elementId, hidden?, charts? }`, `url`                                                                                                                         |
 | `read_sheet`          | `sheetId`, `title`, `tabId`, `range`, `rows`, `cols`, `cells[]` of `{ at, input, value, display }`, `truncated`, `note?`, `frozen { rows, cols }`, `merges[]`, `filter`, `charts[]?` and `images[]?` (a spreadsheet's), `url` |
 | `change_sheet`        | `sheetId`, `title`, `applied[]` (one line per change), `rev`, `changesetId`, `url`                                                                                                                                            |
-| `add_sheet`           | `tabId`, `sheetId`, `elementId` (null in a spreadsheet), `title`, `filled`, `truncated`, `changesetId`, `rev`, `url`                                                                                                          |
+| `add_sheet`           | `tabId`, `sheetId`, `title`, `filled`, `laidOut`, `truncated`, `rev`, `url`                                                                                                                                                   |
 | `create_spreadsheet`  | `documentId`, `name`, `sheets[]` of `{ name, sheetId, tabId, filled }`, `refusal?`, `url`                                                                                                                                     |
 | `convert_spreadsheet` | `from`, `to`, `converted`, `losses[]`, `url`                                                                                                                                                                                  |
 
