@@ -2,10 +2,6 @@
 // (docs/specs/007-editor/article-pages.md "Article style", "Type"): every field's default, and
 // the looks an article can start from. Pure; the editor turns the result into CSS variables and
 // the exports read the same numbers.
-import { articlesOf } from './article-flow';
-import { withArticleFlow } from './article-pages';
-import { pagesOf, withPages } from './page';
-import type { Tab } from './index';
 import type {
   ArticleLineSpacing,
   ArticleLookId,
@@ -136,83 +132,7 @@ export function resolveArticleStyle(style: ArticleStyle | undefined): ResolvedAr
   };
 }
 
-/** A look applied: every field it sets, keeping the article's accent, margins and page numbers. */
-function withArticleLook(style: ArticleStyle | undefined, look: ArticleLookId): ArticleStyle {
-  const { label: _label, ruled: _ruled, ...fields } = ARTICLE_LOOKS[look];
-  void _label;
-  void _ruled;
-  return {
-    ...(style?.accent ? { accent: style.accent } : {}),
-    ...(style?.margins ? { margins: style.margins } : {}),
-    ...(style?.pageNumbers !== undefined ? { pageNumbers: style.pageNumbers } : {}),
-    look,
-    ...fields,
-  };
-}
-
 /** An article's page margin, in canvas px. */
 export function articleMarginPx(style: ArticleStyle | undefined): number {
   return ARTICLE_MARGIN_PX[resolveArticleStyle(style).margins];
-}
-
-/** The least top margin an article page has, canvas px, whatever its margins: room for the page
- *  toolbar's card (44 px, 4 px clear) above the first line at 100% and below, so writing never
- *  starts under it (Narrow's 48 would). */
-export const ARTICLE_TOP_MIN_PX = 72;
-
-/** An article's top margin, in canvas px: its margin, never less than ARTICLE_TOP_MIN_PX. */
-export function articleTopMarginPx(style: ArticleStyle | undefined): number {
-  return Math.max(articleMarginPx(style), ARTICLE_TOP_MIN_PX);
-}
-
-/** The body text's line height in canvas px: the pitch ruled lines are drawn at. */
-export function articleBodyLinePx(style: ArticleStyle | undefined): number {
-  const r = resolveArticleStyle(style);
-  return ARTICLE_TEXT_SIZE_PX[r.textSize] * ARTICLE_LINE_HEIGHT[r.lineSpacing];
-}
-
-const sameFields = (was: ArticleStyle | undefined, patch: Partial<ArticleStyle>): boolean =>
-  (Object.keys(patch) as (keyof ArticleStyle)[]).every((k) => was?.[k] === patch[k]);
-
-/**
- * An article's style changed (docs/specs/007-editor/article-pages.md "Article style"): a look
- * sets every field it has (keeping the accent, margins and page numbers); one field changed is
- * that field alone, and the article no longer names a look. Choosing Notebook rules the article's
- * pages (their Lines pattern); leaving it takes the lines away again. One tab edit.
- */
-export function withArticleStyleChanged<
-  T extends Pick<Tab, 'elements'> & { pages?: unknown; articles?: unknown },
->(tab: T, flow: string, change: { look: ArticleLookId } | { patch: Partial<ArticleStyle> }): T {
-  const doc = articlesOf(tab)[flow];
-  if (!doc) return tab;
-  const was = doc.style;
-  // Already so (the look in force chosen again, a field set to what it is): the same tab back.
-  if ('look' in change ? was?.look === change.look : sameFields(was, change.patch)) return tab;
-  let style: ArticleStyle;
-  if ('look' in change) style = withArticleLook(was, change.look);
-  else {
-    const { look: _look, ...rest } = { ...was, ...change.patch };
-    void _look;
-    style = Object.fromEntries(Object.entries(rest).filter(([, v]) => v !== undefined));
-  }
-  let next: T = withArticleFlow(
-    tab,
-    flow,
-    Object.keys(style).length ? { blocks: doc.blocks, style } : { blocks: doc.blocks },
-  );
-  const ruledBefore = was?.look === 'notebook';
-  const ruledNow = 'look' in change && ARTICLE_LOOKS[change.look].ruled;
-  if (ruledNow !== ruledBefore && 'look' in change) {
-    const pages = pagesOf(next).map((p) => {
-      if (p.flow !== flow) return p;
-      const background = { ...p.background };
-      if (ruledNow) background.pattern = 'lines';
-      else if (background.pattern === 'lines') delete background.pattern;
-      const { background: _b, ...own } = p;
-      void _b;
-      return background.fill || background.pattern ? { ...own, background } : own;
-    });
-    next = withPages(next, pages);
-  }
-  return next;
 }

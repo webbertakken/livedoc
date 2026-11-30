@@ -21,18 +21,15 @@ export function TableChartView({
   fontFamily,
   textColor,
   palette,
-  ground,
 }: {
   element: ShapeElement;
   fontFamily?: string;
   textColor: string;
   palette?: readonly string[];
-  ground?: readonly string[];
 }) {
   const { w, h, colorAt, area, legend, titles } = chartFrame(
     { ...element, chartLegend: false, chartAxisTitles: undefined },
     palette,
-    ground,
   );
   const px = chartValueFontPx(element.textSize);
   const m = tableMarks(

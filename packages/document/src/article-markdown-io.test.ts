@@ -1,13 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { cpuBudgetMs, cpuNowMs } from '@livedoc/vitest-config/cpu-time';
 import { MAX_ARTICLE_BLOCK_TEXT, type ArticleBlock, type ArticleFlow } from './article-flow';
-import {
-  ARTICLE_MARKDOWN_MAX,
-  articleFromMarkdown,
-  articleTitleOf,
-  articleToMarkdown,
-  articleWordCount,
-} from './article-markdown-io';
+import { articleFromMarkdown, articleToMarkdown } from './article-markdown-io';
 import { parseInline } from './article-markdown';
 
 // docs/specs/024-agents/pages-for-agents.md "write_article", "Reading: the pages view".
@@ -284,35 +278,9 @@ describe('an article as Markdown', () => {
       articleToMarkdown({ blocks: [{ id: 'a', type: 'paragraph', runs: [{ text: 'a\nb' }] }] }),
     ).toBe('a b\n');
   });
-
-  it('counts words and names the article by its title, else its first heading', () => {
-    expect(articleWordCount(flow)).toBeGreaterThan(20);
-    expect(articleTitleOf(flow)).toBe('Brief');
-    expect(articleTitleOf({ blocks: [flow.blocks[2]!] })).toBe('Goals');
-    expect(articleTitleOf({ blocks: [] })).toBe('Untitled');
-  });
 });
 
 describe('worst case', () => {
-  it(`reads ${ARTICLE_MARKDOWN_MAX.toLocaleString('en')} characters of Markdown in budget`, () => {
-    const para =
-      'Some **bold** words, *some italic* and a [link](https://x.dev), then `code` and more text. ';
-    const lines: string[] = [];
-    let size = 0;
-    for (let i = 0; size < ARTICLE_MARKDOWN_MAX; i++) {
-      const line = i % 10 === 0 ? `## Heading ${i}` : i % 3 === 0 ? `- ${para}` : para;
-      lines.push(line, '');
-      size += line.length + 2;
-    }
-    const text = lines.join('\n').slice(0, ARTICLE_MARKDOWN_MAX);
-    const started = cpuNowMs();
-    const blocks = blocksOf(text);
-    const took = cpuNowMs() - started;
-    expect(blocks.length).toBeGreaterThan(1000);
-    // Measured 77 to 346 ms on a loaded machine; held at 1,000 ms for CI under load.
-    expect(took).toBeLessThan(cpuBudgetMs(1000));
-  });
-
   it('reads a block of unclosed backtick fences in budget', () => {
     // Every fence length up to 190, none closed: each fence scans the rest of the line once.
     const line = Array.from({ length: 190 }, (_, i) => '`'.repeat(i + 1) + 'x').join('');

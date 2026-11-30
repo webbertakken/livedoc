@@ -172,17 +172,3 @@ export function parseMarkdownBlocks(text: string): ArticleBlock[] {
   flush();
   return blocks;
 }
-
-/** Plain text, one paragraph per line (blank lines dropped). */
-export function plainTextBlocks(text: string): ArticleBlock[] {
-  const taken = new Set<string>();
-  return text
-    .replace(/\r\n?/g, '\n')
-    .split('\n')
-    .filter((l) => l.trim())
-    .map((line) => {
-      const blockId = nextArticleBlockId(taken);
-      taken.add(blockId);
-      return { id: blockId, type: 'paragraph' as const, runs: [{ text: line }] };
-    });
-}

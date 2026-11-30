@@ -31,12 +31,6 @@ export {
 } from './spreadsheet-template-kinds';
 export { sheetTemplateOfKind } from './spreadsheet-template-sheets';
 export { companionDiagramName, companionSheetOf } from './template-companions';
-export * from './page-layouts';
-export * from './slide-layouts';
-export * from './logo-layouts';
-export * from './layout-catalogue';
-export { buildPageLayout, buildPageLayoutOver } from './page-layout-build';
-export { carryPageContent, warmLayoutPlaceholders } from './page-layout-carry';
 export * from './template-tab';
 export * from './dashboard-builder';
 export { templateCatalogue } from './template-catalogue';

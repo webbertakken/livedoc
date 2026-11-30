@@ -30,8 +30,6 @@ type Props = {
   fontFamily?: string;
   textColor: string;
   palette?: readonly string[];
-  // What the chart sits on (chartPageGrounds): its series drawn adapted to it.
-  ground?: readonly string[];
 };
 
 // A chart of two or more series draws them side by side (D281); one series draws its slices.
@@ -43,8 +41,8 @@ export function BarChartView(props: Props) {
   );
 }
 
-function SingleSeriesBarChartView({ element, fontFamily, textColor, palette, ground }: Props) {
-  const { w, h, data, colorAt, area, legend, titles } = chartFrame(element, palette, ground);
+function SingleSeriesBarChartView({ element, fontFamily, textColor, palette }: Props) {
+  const { w, h, data, colorAt, area, legend, titles } = chartFrame(element, palette);
   const { hover, markProps } = useChartHover<number>();
   // Upright columns, or (the Bar chart type) bars to the right; laid out by the marks the export draws too.
   const horizontal = chartTypeOf(element) === 'bar';

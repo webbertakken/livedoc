@@ -9,7 +9,6 @@ import {
   bubbleValueLabels,
 } from './chart-bubble';
 import { chartFrame } from './chart-frame';
-import { chartTextInk } from './chart-ink';
 import { lineKeyItems } from './chart-marks';
 import { chartValueFontPx } from './chart-values';
 import { LINE_DEFAULT_CATEGORIES, LINE_DEFAULT_SERIES } from './data-shapes';
@@ -29,10 +28,9 @@ export function svgBubbleChart(
   labelColor: string,
   palette?: readonly string[],
   fontFamily?: string,
-  ground?: readonly string[],
 ): string {
-  const textColor = chartTextInk(labelColor, ground);
-  const { colorAt, area, legend, titles } = chartFrame(el, palette, ground);
+  const textColor = labelColor;
+  const { colorAt, area, legend, titles } = chartFrame(el, palette);
   const categories =
     el.lineCategories && el.lineCategories.length > 0 ? el.lineCategories : LINE_DEFAULT_CATEGORIES;
   const series = el.lineSeries && el.lineSeries.length > 0 ? el.lineSeries : LINE_DEFAULT_SERIES;

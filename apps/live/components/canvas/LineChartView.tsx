@@ -64,8 +64,6 @@ type Props = {
   fontFamily?: string;
   textColor: string;
   palette?: readonly string[];
-  // What the chart sits on (chartPageGrounds): its series drawn adapted to it.
-  ground?: readonly string[];
 };
 
 // A Radar chart draws around a centre (pie-chart.md "Radar"), a Bubble chart its sized circles ("Bubble"), a Candlestick or
@@ -86,8 +84,8 @@ export function LineChartView(props: Props) {
   );
 }
 
-function PlotLineChartView({ element, fontFamily, textColor, palette, ground }: Props) {
-  const { w, h, colorAt, area, legend, titles } = chartFrame(element, palette, ground);
+function PlotLineChartView({ element, fontFamily, textColor, palette }: Props) {
+  const { w, h, colorAt, area, legend, titles } = chartFrame(element, palette);
   const { hover, markProps } = useChartHover<{ s: number; i: number }>(
     (a, b) => a.s === b.s && a.i === b.i,
   );

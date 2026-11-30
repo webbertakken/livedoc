@@ -25,18 +25,15 @@ export function GaugeChartView({
   fontFamily,
   textColor,
   palette,
-  ground,
 }: {
   element: ShapeElement;
   fontFamily?: string;
   textColor: string;
   palette?: readonly string[];
-  ground?: readonly string[];
 }) {
   const { w, h, data, colorAt, area, legend, titles } = chartFrame(
     { ...element, chartLegend: false },
     palette,
-    ground,
   );
   const { hover, markProps } = useChartHover<number>();
   const m = gaugeMarks(area, data);

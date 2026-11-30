@@ -23,15 +23,13 @@ export function TreemapChartView({
   fontFamily,
   textColor,
   palette,
-  ground,
 }: {
   element: ShapeElement;
   fontFamily?: string;
   textColor: string;
   palette?: readonly string[];
-  ground?: readonly string[];
 }) {
-  const { w, h, data, colorAt, area, legend, titles } = chartFrame(element, palette, ground);
+  const { w, h, data, colorAt, area, legend, titles } = chartFrame(element, palette);
   const { hover, markProps } = useChartHover<number>();
   const tiles = treemapTiles(area, data);
   const valuePx = chartValueFontPx(element.textSize);

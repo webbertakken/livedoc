@@ -26,8 +26,6 @@ import {
 
 export type PageOrientation = 'portrait' | 'landscape';
 
-export const PAGE_ORIENTATIONS: readonly PageOrientation[] = ['portrait', 'landscape'];
-
 // A4 is 210 x 297 mm; at the CSS 96 px per inch that is 793.7 x 1122.5, rounded to whole pixels.
 export const A4_SHORT_SIDE = 794;
 export const A4_LONG_SIDE = 1123;
@@ -56,9 +54,6 @@ export type PageSizeId =
 // A logo page's artboard (docs/specs/007-editor/logo-pages.md "A logo page"): the common
 // app-icon master, square.
 export const LOGO_SIDE = 1024;
-
-// A logo page's margin, its safe area, as a share of its side (docs/specs/007-editor/logo-pages.md).
-export const LOGO_SAFE_FRACTION = 0.1;
 
 export const PAGE_SIZES: Readonly<
   Record<
@@ -128,8 +123,6 @@ export const PAGE_SIZES: Readonly<
     fitOnly: true,
   },
 };
-
-export const PAGE_SIZE_IDS = Object.keys(PAGE_SIZES) as PageSizeId[];
 
 // The sizes a slide page may take (docs/specs/007-editor/pages-mode.md "Sizes"), the first
 // its default.
@@ -377,47 +370,6 @@ export function pageKindOf(page: Pick<Page, 'kind'>): PageKind {
     : 'infographic';
 }
 
-/** A new wireframe page (docs/specs/007-editor/wireframe-pages.md "Choosing the device"): the
- *  device as it is held (upright, the iPhone Duo opened landscape), its frame Dark unless given, its system bars shown, on plain paper. */
-export function newWireframePage(
-  id: string,
-  device: WireframeDeviceId = DEFAULT_WIREFRAME_DEVICE,
-  frameLook?: WireframeFrameLook,
-): Page {
-  return {
-    id,
-    // A device held landscape by default (the iPhone Duo opened) starts turned.
-    orientation: WIREFRAME_DEVICES[device].landscape ? 'landscape' : 'portrait',
-    size: 'device',
-    kind: 'wireframe',
-    device,
-    ...(frameLook && frameLook !== 'theme' ? { frameLook } : {}),
-  };
-}
-
-/** A new logo page (docs/specs/007-editor/logo-pages.md "A logo page"): the 1024 artboard on
- *  plain paper. */
-export function newLogoPage(id: string): Page {
-  return { id, orientation: 'portrait', size: 'logo', kind: 'logo' };
-}
-
-/** A new slide page (docs/specs/007-editor/pages-mode.md "Page kinds"): landscape, in the
- *  given slide size (16:9 by default). */
-export function newSlidePage(id: string, size: PageSizeId = 'slide'): Page {
-  return {
-    id,
-    orientation: 'landscape',
-    size: SLIDE_PAGE_SIZE_IDS.includes(size) ? size : 'slide',
-    kind: 'slide',
-  };
-}
-
-export function isArticlePage(
-  page: Pick<Page, 'kind'>,
-): page is Pick<Page, 'kind'> & { kind: 'article'; flow: string } {
-  return page.kind === 'article';
-}
-
 /** Pages in an order where each document's pages sit together (docs/specs/007-editor/
  *  pages-mode.md "A page"): a flow's pages join its first page's run, in their order, and
  *  take its size, orientation and background. Same array back when nothing needed doing. */
@@ -524,76 +476,6 @@ export function pageDimensions(
     : { width: long, height: short };
 }
 
-/** Whether a page has an orientation to choose (a square page has none, nor a slide size; a
- *  wireframe page while its device turns). */
-export function pageHasOrientation(
-  page: Pick<Page, 'size'> & { device?: WireframeDeviceId },
-): boolean {
-  if (page.size === 'device')
-    return WIREFRAME_DEVICES[page.device ?? DEFAULT_WIREFRAME_DEVICE].turns;
-  const { short, long, landscapeOnly, fitOnly } = PAGE_SIZES[page.size ?? 'a4'];
-  return short !== long && !landscapeOnly && !fitOnly;
-}
-
-/** The size's name as this page shows it ("A4", "Slide (16:9)", a wireframe page's "iPhone"). */
-export function pageSizeLabel(
-  page: Pick<Page, 'orientation' | 'size'> & { device?: WireframeDeviceId },
-): string {
-  if (page.size === 'device')
-    return WIREFRAME_DEVICES[page.device ?? DEFAULT_WIREFRAME_DEVICE].label;
-  const size = PAGE_SIZES[page.size ?? 'a4'];
-  return size[size.landscapeOnly ? 'landscape' : page.orientation];
-}
-
-/** The label above a page: its name, or "Page n" once there are several, then its size, where it
- *  has one its orientation, and its kind but for an infographic page or where the size names it
- *  ("Page 2 · A4 · Landscape", "Launch · Square · Article", "Intro · Slide (16:9)"). */
-export function pageLabel(
-  page: Pick<Page, 'orientation' | 'size' | 'name' | 'kind' | 'device'>,
-  index: number,
-  count: number,
-): string {
-  const parts: string[] = [];
-  if (page.name) parts.push(page.name);
-  else if (count > 1) parts.push(`Page ${index + 1}`);
-  const sizeLabel = pageSizeLabel(page);
-  parts.push(sizeLabel);
-  const size = page.size ?? 'a4';
-  // A size whose name already says which way it faces (the social and wide formats) needs no
-  // orientation after it; nor does a square.
-  if (pageHasOrientation(page) && (size === 'a4' || size === 'letter' || size === 'a3')) {
-    parts.push(page.orientation === 'portrait' ? 'Portrait' : 'Landscape');
-  }
-  // A turned device says so; upright is how a device is seen.
-  if (size === 'device' && page.orientation === 'landscape' && pageHasOrientation(page))
-    parts.push('Landscape');
-  // The kind closes it, but for an infographic page, the plain page: its title bar keeps the room. Nor where the size
-  // already names it: a slide's sizes say Slide, and "Slide (16:9) · Slide" said it twice.
-  const kind = pageKindOf(page);
-  const kindLabel = PAGE_KIND_LABEL[kind];
-  if (kind !== 'infographic' && !sizeLabel.toLowerCase().includes(kindLabel.toLowerCase()))
-    parts.push(kindLabel);
-  return parts.join(' · ');
-}
-
-const PAGE_KIND_LABEL: Record<PageKind, string> = {
-  infographic: 'Infographic',
-  article: 'Article',
-  slide: 'Slide',
-  logo: 'Logo',
-  wireframe: 'Wireframe',
-};
-
-/** The page's own margin, in canvas px: what layouts keep clear and snapping offers. */
-export function pageMargin(page: Pick<Page, 'orientation' | 'size' | 'fit'>): number {
-  const { width, height } = pageDimensions(page);
-  const fraction = page.size === 'logo' ? LOGO_SAFE_FRACTION : PAGE_MARGIN_FRACTION;
-  return Math.round(Math.min(width, height) * fraction);
-}
-
-// A page's margin as a share of its short side (docs/specs/007-editor/pages-mode.md).
-const PAGE_MARGIN_FRACTION = 0.07;
-
 /** Where each page sits: the first centred on the origin, each further one a gap to the right,
  *  every page centred on the row's horizontal axis (y = 0). */
 export function layOutPages(pages: readonly Page[]): LaidOutPage[] {
@@ -606,21 +488,6 @@ export function layOutPages(pages: readonly Page[]): LaidOutPage[] {
     x += width + PAGE_GAP;
     return { ...page, index, rect };
   });
-}
-
-/** The box the view fits to frame a page (the first by default): the page itself, so it fills the
- *  screen whatever its shape (a landscape slide on a wide screen too). With no page, a square of
- *  an A4 long side at the origin. */
-export function pageFitBox(page?: Pick<LaidOutPage, 'rect'>): PageRect {
-  if (!page) {
-    return {
-      x: -A4_LONG_SIDE / 2,
-      y: -A4_LONG_SIDE / 2,
-      width: A4_LONG_SIDE,
-      height: A4_LONG_SIDE,
-    };
-  }
-  return page.rect;
 }
 
 function contains(r: PageRect, p: { x: number; y: number }): boolean {
@@ -650,17 +517,6 @@ export function rowPageAt(
   }
   const page = row[lo];
   return page && contains(page.rect, point) ? page : undefined;
-}
-
-/** A new page's id: never one a page has had before, so a page slide (Slide.pageId) of a deleted
- *  page stays empty rather than finding a new page under its old id. Random, checked against the
- *  tab's pages. */
-export function nextPageId(pages: readonly Page[]): string {
-  const taken = new Set(pages.map((p) => p.id));
-  let id: string;
-  do id = `page-${crypto.randomUUID().slice(0, 8)}`;
-  while (taken.has(id));
-  return id;
 }
 
 /** `next` carrying the row anchor `current` carries: handed to its first page when the page that

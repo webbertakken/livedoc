@@ -14,9 +14,6 @@ import {
 } from './article-flow';
 import { closesFence, fenceOpening, parseMarkdownBlocks, spaceWrapped } from './article-markdown';
 
-// The most Markdown one write takes: 5,000 blocks of ~80 characters, far inside a tab's row.
-export const ARTICLE_MARKDOWN_MAX = 400_000;
-
 const FRONT_MATTER = /^---[ \t]*\n([\s\S]*?)\n---[ \t]*(?:\n|$)/;
 const ZONE_LINE = /^\[zone ([^\]\s]{1,64})\]$/;
 const PAGE_BREAK_LINE = /^\\pagebreak$/;
@@ -299,16 +296,6 @@ export function articleToMarkdown(flow: ArticleFlow): string {
   }
   while (lines.length && lines[lines.length - 1] === '') lines.pop();
   return lines.join('\n') + (lines.length ? '\n' : '');
-}
-
-/** The words of an article's writing (its runs and code), as the answers count them. */
-export function articleWordCount(flow: ArticleFlow): number {
-  let words = 0;
-  for (const b of flow.blocks) {
-    const text = 'runs' in b ? b.runs.map((r) => r.text).join('') : b.type === 'code' ? b.text : '';
-    words += text.split(/\s+/).filter(Boolean).length;
-  }
-  return words;
 }
 
 /** An article's title: its first title block's text, else its first heading's, else "Untitled". */

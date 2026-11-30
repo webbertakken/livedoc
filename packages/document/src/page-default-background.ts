@@ -5,9 +5,9 @@
 // every path that makes a page (adding one, choosing the first page's kind, a template, an AI
 // tool) lands the same background.
 import { shade } from './colour-math';
-import { pagesOf, pageKindOf, type PageBackground } from './page';
+import { type PageBackground } from './page';
 import { PAGE_GRADIENT_ANGLE } from './page-paint';
-import type { Tab, ThemeDefinition } from './index';
+import type { ThemeDefinition } from './index';
 
 // The accent a theme without its own stroke paints in (the brand blue).
 export const FALLBACK_THEME_ACCENT = '#0ea5e9';
@@ -62,31 +62,4 @@ export function defaultPageBackground(
       ? [STEEL_GRADIENT.from, STEEL_GRADIENT.to]
       : [shade(a, DUSK_TOP_SHADE), shade(b, DUSK_BOTTOM_SHADE)];
   return { fill: { kind: 'gradient', from, to, angle: PAGE_GRADIENT_ANGLE } };
-}
-
-/** The tab with every new page that has no background of its own given the theme's default, when
- *  `ids` names it (the pages just made): an infographic page always, a slide only as a new slide
- *  document's (the tab's one page), so a deck on paper keeps its paper. The same tab when none
- *  changes. */
-export function withDefaultPageBackgrounds<T extends Partial<Pick<Tab, 'pages'>>>(
-  tab: T,
-  theme: Partial<Pick<ThemeDefinition, 'elementStroke' | 'palette'>>,
-  ids?: ReadonlySet<string>,
-): T {
-  const pages = pagesOf(tab);
-  let changed = false;
-  const next = pages.map((p) => {
-    const kind = pageKindOf(p);
-    const themed = kind === 'infographic' || (kind === 'slide' && pages.length === 1);
-    if (p.background || p.flow || !themed) return p;
-    if (ids && !ids.has(p.id)) return p;
-    // An unchosen first page (no kind yet) waits for its choice.
-    if (p.kind === undefined && !ids) return p;
-    changed = true;
-    return {
-      ...p,
-      background: defaultPageBackground(theme, kind === 'slide' ? 'slide' : 'infographic'),
-    };
-  });
-  return changed ? { ...tab, pages: next } : tab;
 }

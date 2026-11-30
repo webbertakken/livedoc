@@ -31,15 +31,13 @@ export function BarGroupChartView({
   fontFamily,
   textColor,
   palette,
-  ground,
 }: {
   element: ShapeElement;
   fontFamily?: string;
   textColor: string;
   palette?: readonly string[];
-  ground?: readonly string[];
 }) {
-  const { w, h, colorAt, area, legend, titles } = chartFrame(element, palette, ground);
+  const { w, h, colorAt, area, legend, titles } = chartFrame(element, palette);
   const { hover, markProps } = useChartHover<Mark>(sameMark);
   const horizontal = chartTypeOf(element) === 'bar';
   const categories = element.lineCategories ?? [];
