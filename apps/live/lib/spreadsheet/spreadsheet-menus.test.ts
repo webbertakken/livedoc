@@ -76,6 +76,18 @@ describe('spreadsheetMenus', () => {
     ]);
   });
 
+  // settings.md "Accessibility settings" (D576): after Help only while screen reader support is on.
+  it('adds the Accessibility menu after Help while screen reader support is on', () => {
+    const on = spreadsheetMenus('ods', 'en-GB', [], null, true);
+    expect(on.at(-1)!.label).toBe('Accessibility');
+    expect(on.at(-2)!.label).toBe('Help');
+    expect(on.at(-1)!.entries.flatMap((e) => (e.kind === 'item' ? [e.id] : []))).toEqual([
+      'read-row',
+      'read-column',
+      'accessibility-settings',
+    ]);
+  });
+
   it('holds one entry per planned matrix row, in its order, and none for a row left out (D125, D126)', () => {
     expect(ROWS.length).toBeGreaterThan(90);
     for (const menu of menus) {
@@ -173,6 +185,8 @@ describe('spreadsheetMenus', () => {
       'delete-values',
       // Insert › Comment: an Editor's and a Participant's (review.md "Who may do what").
       'insert-comment',
+      // Tools › Notification Settings › Comment Notifications: Settings at Notifications (settings.md, D569).
+      'comment-notifications',
     ]);
     expect(byLevel('view')).toEqual([
       'open',
@@ -200,6 +214,13 @@ describe('spreadsheetMenus', () => {
       'named-ranges',
       'named-functions',
       'column-stats',
+      // Tools › Spelling › Personal Dictionary: each person's own words (settings.md "Spelling").
+      'personal-dictionary',
+      // Tools › Suggestion Controls: each person's own switches (settings.md "Suggestion controls").
+      'enable-autocomplete',
+      'enable-named-function-suggestions',
+      // Tools › Accessibility: anyone's (settings.md "Accessibility settings").
+      'accessibility',
       'search-the-menus',
       'keyboard-shortcuts',
     ]);

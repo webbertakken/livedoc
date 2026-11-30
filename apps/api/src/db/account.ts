@@ -111,10 +111,11 @@ export async function deleteAccount(
   // no row carrying their flags.
   await env.DB.prepare('DELETE FROM user_preferences WHERE owner_id = ?').bind(ownerId).run();
   // text_document_notice_settings (docs/specs/034-text-documents/review.md "Notifications"): their settings on
-  // others' documents go too (their own documents' went with them), and the count of emails sent them.
+  // others' documents go too (their own documents' went with them), and the count of emails sent them; so do their
+  // spreadsheets' notification rules (docs/specs/029-sheets/settings.md "Notification rules").
   await env.DB.batch(
-    ['text_document_notice_settings', 'text_document_notice_sends'].map((table) =>
-      env.DB.prepare(`DELETE FROM ${table} WHERE owner_id = ?`).bind(ownerId),
+    ['text_document_notice_settings', 'text_document_notice_sends', 'sheet_notification_rules'].map(
+      (table) => env.DB.prepare(`DELETE FROM ${table} WHERE owner_id = ?`).bind(ownerId),
     ),
   );
   // custom_themes (docs/specs/011-theme/custom-themes.md): this owner's saved themes go too.

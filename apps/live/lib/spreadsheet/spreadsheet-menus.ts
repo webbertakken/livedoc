@@ -484,26 +484,22 @@ const TOOLS_MENU = menu('tools', 'Tools', [
   item('create-a-new-form', 'Create a New Form', 'edit'),
   SEPARATOR,
   submenu('spelling', 'Spelling', [
-    item('spell-check', 'Spell Check', 'edit'),
-    item('personal-dictionary', 'Personal Dictionary', 'edit'),
+    built('spell-check', 'Spell Check', 'edit'),
+    // Each person's own words, whatever their role (settings.md "Spelling").
+    built('personal-dictionary', 'Personal Dictionary', 'view'),
   ]),
+  // Formula Suggestions and Formula Corrections are left out (settings.md "Suggestion controls", D573).
   submenu('suggestion-controls', 'Suggestion Controls', [
-    item('enable-autocomplete', 'Enable Autocomplete', 'participate', { checkable: 'checkbox' }),
-    item('enable-formula-suggestions', 'Enable Formula Suggestions', 'participate', {
-      checkable: 'checkbox',
-    }),
-    item('enable-formula-corrections', 'Enable Formula Corrections', 'participate', {
-      checkable: 'checkbox',
-    }),
-    item('enable-named-function-suggestions', 'Enable Named Function Suggestions', 'participate', {
+    built('enable-autocomplete', 'Enable Autocomplete', 'view', { checkable: 'checkbox' }),
+    built('enable-named-function-suggestions', 'Enable Named Function Suggestions', 'view', {
       checkable: 'checkbox',
     }),
   ]),
   submenu('notification-settings', 'Notification Settings', [
-    item('notification-rules', 'Notification Rules', 'edit'),
-    item('comment-notifications', 'Comment Notifications', 'participate'),
+    built('notification-rules', 'Notification Rules', 'edit'),
+    built('comment-notifications', 'Comment Notifications', 'participate'),
   ]),
-  item('accessibility', 'Accessibility', 'view', { keywords: ['screen reader'] }),
+  built('accessibility', 'Accessibility', 'view', { keywords: ['screen reader'] }),
   SEPARATOR,
   item('activity-dashboard', 'Activity Dashboard', 'edit'),
 ]);
@@ -538,12 +534,22 @@ export const SPREADSHEET_GRID_MENUS: OfficeCatalogue = [
  * The spreadsheet's menus for its file's format, the Number menu's examples drawn in its locale (D190), its recently
  * used codes after Duration (D194).
  */
+// The Accessibility menu (settings.md "Accessibility settings", D576), after Help only while screen reader support is on.
+const ACCESSIBILITY_MENU = menu('accessibility', 'Accessibility', [
+  built('read-row', 'Read Row', 'view', { shortcut: 'read-row' }),
+  built('read-column', 'Read Column', 'view', { shortcut: 'read-column' }),
+  SEPARATOR,
+  built('accessibility-settings', 'Accessibility Settings', 'view'),
+]);
+
 export function spreadsheetMenus(
   format: WorkbookFormat,
   locale: string,
   recentCodes: readonly string[] = [],
   // The open sheet's filter views by name for Data › Change View; null hides it.
   filterViews: readonly string[] | null = null,
+  // Screen reader support on: the Accessibility menu shows after Help.
+  screenReader = false,
 ): OfficeCatalogue {
   return [
     fileMenu(format),
@@ -554,5 +560,6 @@ export function spreadsheetMenus(
     dataMenu(filterViews),
     TOOLS_MENU,
     HELP_MENU,
+    ...(screenReader ? [ACCESSIBILITY_MENU] : []),
   ];
 }

@@ -1,6 +1,7 @@
 'use client';
 
-// Tools > Spelling and grammar > Personal dictionary (docs/specs/034-text-documents/tools.md "Spelling and grammar"):
+// Tools > Spelling and grammar > Personal dictionary (docs/specs/034-text-documents/tools.md "Spelling and grammar"),
+// and a spreadsheet's Tools › Spelling › Personal Dictionary (docs/specs/029-sheets/settings.md "Spelling"):
 // a field and Add, then the person's words in alphabetical order, each with its remove button. Each change is kept at
 // once, so the dialog has no OK.
 import { useId, useState } from 'react';
@@ -27,12 +28,15 @@ const REFUSALS: Record<PersonalDictionaryRefusal, string> = {
 
 const alphabetical = new Intl.Collator(undefined, { sensitivity: 'base' });
 
-export function TextDocumentPersonalDictionaryDialog({
+export function OfficePersonalDictionaryDialog({
+  title = 'Personal dictionary',
   words,
   onAdd,
   onRemove,
   onClose,
 }: {
+  /** The dialog's title, as the kind's menu names it. */
+  title?: string;
   words: readonly string[];
   /** Keeps the word; says why not, or null once kept. */
   onAdd: (word: string) => PersonalDictionaryRefusal | null;
@@ -52,7 +56,7 @@ export function TextDocumentPersonalDictionaryDialog({
   };
 
   return (
-    <OfficeDialog open onClose={onClose} title="Personal dictionary">
+    <OfficeDialog open onClose={onClose} title={title}>
       <div className="flex flex-col gap-3 pt-1">
         <div className="flex items-center gap-2">
           <input

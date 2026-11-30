@@ -1,7 +1,7 @@
 'use client';
 
-// The Spelling and grammar card (docs/specs/034-text-documents/tools.md "Spelling and grammar"): ⌘⌥X's card at the top
-// right of the writing, walking its misspellings one at a time: the word, its suggestions to choose from, Accept,
+// The spelling card (docs/specs/034-text-documents/tools.md "Spelling and grammar", docs/specs/029-sheets/settings.md
+// "Spelling"): a text document's ⌘⌥X card at the top right of the writing, a spreadsheet's Spell Check over its grid, walking its misspellings one at a time: the word, its suggestions to choose from, Accept,
 // Ignore, Add to personal dictionary, Previous, Next and Close. The look and copy are (default) until a capture.
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react';
 import { lucideChevronDown, lucideChevronUp, lucideX } from '@livedoc/icons/lucide';
@@ -17,7 +17,21 @@ export const NO_SUGGESTIONS = 'No suggestions';
 
 export type SpellingCardWord = { readonly word: string; readonly suggestions: readonly string[] };
 
-export function TextDocumentSpellingCard({
+/** Each kind's words for the card: a text document's are the defaults, a spreadsheet's Google Sheets' own. */
+export type SpellingCardWords = {
+  readonly title: string;
+  readonly accept: string;
+  readonly add: string;
+};
+export const TEXT_DOCUMENT_SPELLING_WORDS: SpellingCardWords = {
+  title: 'Spelling and grammar',
+  accept: 'Accept',
+  add: 'Add to personal dictionary',
+};
+
+export function OfficeSpellingCard({
+  words = TEXT_DOCUMENT_SPELLING_WORDS,
+  notice,
   current,
   onAccept,
   onIgnore,
@@ -26,6 +40,9 @@ export function TextDocumentSpellingCard({
   onPrevious,
   onClose,
 }: {
+  words?: SpellingCardWords;
+  /** Said in place of the walk (a language with no dictionary), with Close alone. */
+  notice?: string;
   /** The misspelling shown, or null with none left. */
   current: SpellingCardWord | null;
   onAccept: (suggestion: string) => void;
@@ -64,13 +81,13 @@ export function TextDocumentSpellingCard({
     <div
       ref={card}
       role="dialog"
-      aria-label="Spelling and grammar"
+      aria-label={words.title}
       onKeyDown={keys}
       className="office-shell absolute top-2 right-4 z-20 flex w-72 flex-col gap-2 rounded-control border border-(--office-line) bg-(--office-dialog) p-3 text-(--office-ink) shadow-lg"
     >
       <div className="flex items-center gap-1">
-        <h2 className="min-w-0 flex-1 text-body font-medium">Spelling and grammar</h2>
-        {current ? (
+        <h2 className="min-w-0 flex-1 text-body font-medium">{words.title}</h2>
+        {current && !notice ? (
           <>
             <OfficeIconButton label="Previous" onClick={onPrevious}>
               <PreviousIcon />
@@ -84,7 +101,11 @@ export function TextDocumentSpellingCard({
           <CloseIcon />
         </OfficeIconButton>
       </div>
-      {current ? (
+      {notice ? (
+        <p role="status" className="text-body text-(--office-muted)">
+          {notice}
+        </p>
+      ) : current ? (
         <>
           <p id={`${id}-change`} className="text-body">
             Change <span className="font-medium text-document-misspelt">{current.word}</span> to
@@ -112,13 +133,13 @@ export function TextDocumentSpellingCard({
               onClick={() => suggestion !== undefined && onAccept(suggestion)}
               disabled={suggestion === undefined}
             >
-              Accept
+              {words.accept}
             </Button>
             <Button variant="secondary" onClick={onIgnore}>
               Ignore
             </Button>
             <Button variant="ghost" onClick={onAdd}>
-              Add to personal dictionary
+              {words.add}
             </Button>
           </div>
         </>

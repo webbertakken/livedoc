@@ -28,6 +28,8 @@ import {
 export type InternalRoom = {
   broadcastSystemOp: (op: unknown) => void;
   broadcastOrderedSystemOp: (op: unknown) => void;
+  // After an ordered op is relayed: what follows a stored write (a spreadsheet's notice windows, settings.md).
+  afterOrderedOp: () => Promise<void>;
   closeSessionsOfChangedLink: (op: unknown) => void;
   closeAllIfTrashed: (op: unknown) => void;
   clearAgentsFor: (op: unknown) => Promise<void>;
@@ -102,8 +104,10 @@ export async function answerInternal(
     // `ordered` asks for a seq + a catch-up log slot: a system op that
     // changes the document (a Q&A board write, docs/specs/012-collaboration/qa-board.md) must replay to a
     // peer whose socket blipped, the same as a peer's own mutation would.
-    if (body.ordered === true) room.broadcastOrderedSystemOp(op);
-    else room.broadcastSystemOp(op);
+    if (body.ordered === true) {
+      room.broadcastOrderedSystemOp(op);
+      await room.afterOrderedOp();
+    } else room.broadcastSystemOp(op);
     room.closeSessionsOfChangedLink(op);
     room.closeAllIfTrashed(op);
     await room.clearAgentsFor(op);

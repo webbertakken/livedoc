@@ -8,7 +8,8 @@
 // "Accessibility").
 import type { DrawnPivots } from '@/lib/spreadsheet/pivot-sliced';
 import { memo } from 'react';
-import { cellKey, formatA1, type Sheet, type Workbook } from '@livedoc/sheets';
+import { cellEditText, cellKey, formatA1, type Sheet, type Workbook } from '@livedoc/sheets';
+import { FORMULA_SAID } from '@/lib/spreadsheet/sheet-announce-formula';
 import { mergeAt, type Geometry } from './sheet-geometry';
 import { readWorkbook } from './read-workbook';
 import { cellSpokenValue, COMMENTED, NOTED } from './sheet-cell-speech';
@@ -31,6 +32,8 @@ type Props = {
   activeC: number;
   // The cells an open comment thread is anchored to, by `cellKey` (review.md "In the grid"); absent, none.
   commented?: ReadonlyMap<string, unknown> | undefined;
+  // Announce formula on cell focus (settings.md "Accessibility settings", D575): the active cell says its formula.
+  formulaSaid?: boolean;
 };
 
 /** The id of a cell in the mirror, as the grid's aria-activedescendant names it. */
@@ -87,7 +90,8 @@ function SheetGridMirrorInner(p: Props) {
               colId !== undefined &&
               !!p.commented?.has(cellKey(rowId, colId));
             const cellId = mirrorCellId(p.elementId, r, c);
-            const said = `${formatA1(r, c)} ${cellSpokenValue(p.sheet, p.workbook, p.locale, r, c, p.drawn)}`;
+            const value = `${formatA1(r, c)} ${cellSpokenValue(p.sheet, p.workbook, p.locale, r, c, p.drawn)}`;
+            const said = active && p.formulaSaid ? withFormula(value, p, rowId, colId) : value;
             return (
               <span
                 key={c}
@@ -110,6 +114,19 @@ function SheetGridMirrorInner(p: Props) {
       )}
     </div>
   ));
+}
+
+// The active cell's words with its formula as typed after its value, when it holds one.
+function withFormula(
+  said: string,
+  p: Props,
+  rowId: string | undefined,
+  colId: string | undefined,
+): string {
+  const cell = rowId && colId ? p.sheet.cells.get(cellKey(rowId, colId)) : undefined;
+  if (!cell?.input || !('f' in cell.input)) return said;
+  const typed = cellEditText(cell, p.workbook.ctxFor(p.sheet.id), p.locale);
+  return `${said.trimEnd()}${FORMULA_SAID}${typed}`;
 }
 
 export const SheetGridMirror = memo(SheetGridMirrorInner);

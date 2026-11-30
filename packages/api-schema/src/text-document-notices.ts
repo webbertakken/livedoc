@@ -41,4 +41,8 @@ export function noticeSettingType(setting: NoticeSettingDto): string {
 }
 
 /** What an email's signed settings link opens: GET, PUT and POST /api/notification-links/<token>. */
-export type NoticeLinkDto = { documentName: string; setting: NoticeSettingDto };
+export type NoticeLinkDto = {
+  kind: 'text-document';
+  documentName: string;
+  setting: NoticeSettingDto;
+};

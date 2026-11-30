@@ -1,7 +1,7 @@
 # Keyboard shortcuts
 
 **Status: partly built.** A row reads `built` or `the surface's` once its keys run its action, with the test that
-proves it.
+proves it; `not needed` where LiveDoc does without the switch.
 
 Every shortcut of Google's [Keyboard shortcuts for Google Sheets](https://support.google.com/docs/answer/181110)
 (retrieved 2026-11-25), for PC, Mac and ChromeOS, one row per action. The spreadsheet's registry holds exactly these
@@ -149,7 +149,7 @@ leaves it); `left out (C3)` (its function is a Google service, [Parity matrix](p
 | Form menu                              | `Alt+M (Chrome) or Alt+Shift+M (other browsers)` | `Ctrl+Option+M`          | `Alt+M`                     | specified                                               |
 | Add-ons menu                           | `Alt+N (Chrome) or Alt+Shift+N (other browsers)` | `Ctrl+Option+N`          | `Alt+N`                     | left out (C3)                                           |
 | Help menu                              | `Alt+H (Chrome) or Alt+Shift+H (other browsers)` | `Ctrl+Option+H`          | `Alt+H`                     | built (`spreadsheet-shortcuts.test.tsx`)                |
-| Accessibility menu                     | `Alt+A (Chrome) or Alt+Shift+A (other browsers)` | `Ctrl+Option+A`          | `Alt+A`                     | specified                                               |
+| Accessibility menu                     | `Alt+A (Chrome) or Alt+Shift+A (other browsers)` | `Ctrl+Option+A`          | `Alt+A`                     | built (`spreadsheet-accessibility.spec.ts`)             |
 | Sheet menu                             | `Alt+Shift+S`                                    | `Option+Shift+S`         | `Ctrl+Shift+S`              | specified                                               |
 | Context menu                           | `Ctrl+Shift+\ or Shift+F10`                      | `⌘+Shift+\ or Shift+F10` | `Ctrl+Shift+\ or Shift+F10` | the surface's (`spreadsheet-surface-shortcuts.test.ts`) |
 | Table column menu                      | `Ctrl+Alt+\`                                     | `⌘+Option+\`             | `Ctrl+Alt+\`                | built (`SheetTablesLayer.test.tsx`)                     |
@@ -191,8 +191,8 @@ leaves it); `left out (C3)` (its function is a Google service, [Parity matrix](p
 
 | Action                        | PC                 | Mac                | ChromeOS           | Status                                                  |
 | ----------------------------- | ------------------ | ------------------ | ------------------ | ------------------------------------------------------- |
-| Turn on screen reader support | `Ctrl+Alt+Z`       | `⌘+Option+Z`       | `Ctrl+Alt+Z`       | specified                                               |
-| Enable braille support        | `Ctrl+Alt+H`       | `⌘+Option+H`       | `Ctrl+Alt+H`       | specified                                               |
+| Turn on screen reader support | `Ctrl+Alt+Z`       | `⌘+Option+Z`       | `Ctrl+Alt+Z`       | built (`spreadsheet-accessibility.spec.ts`)             |
+| Enable braille support        | `Ctrl+Alt+H`       | `⌘+Option+H`       | `Ctrl+Alt+H`       | not needed                                              |
 | Read column                   | `Ctrl+Alt+Shift+C` | `⌘+Option+Shift+C` | `Ctrl+Alt+Shift+C` | the surface's (`spreadsheet-surface-shortcuts.test.ts`) |
 | Read row                      | `Ctrl+Alt+Shift+R` | `⌘+Option+Shift+R` | `Ctrl+Alt+Shift+R` | the surface's (`spreadsheet-surface-shortcuts.test.ts`) |
 

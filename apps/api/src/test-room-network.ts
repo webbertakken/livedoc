@@ -69,7 +69,11 @@ export type RoomNetwork = {
   calls: [string, string][];
 };
 
-export function roomNetwork(ids: readonly string[]): RoomNetwork {
+// `lazy`: a room no one named is made the first time it is asked, as the runtime makes one (a document the api creates).
+export function roomNetwork(
+  ids: readonly string[],
+  { lazy = false }: { lazy?: boolean } = {},
+): RoomNetwork {
   const d1 = sqliteD1({}, { keepD1Content: true });
   const rooms = new Map<string, ReturnType<typeof testDocumentRoom>>();
   const offline = new Set<string>();
@@ -93,6 +97,7 @@ export function roomNetwork(ids: readonly string[]): RoomNetwork {
               calls.push([name, String(prop)]);
               if (offline.has(name) || offline.has(`${name}.${String(prop)}`))
                 throw new Error(`room ${name} unreachable`);
+              if (lazy && !rooms.has(name)) rooms.set(name, testDocumentRoom(env, name));
               const room = rooms.get(name)?.room as unknown as Record<
                 string,
                 (...a: unknown[]) => Promise<unknown>

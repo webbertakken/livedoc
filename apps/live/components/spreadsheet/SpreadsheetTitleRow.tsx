@@ -47,6 +47,11 @@ import { SpreadsheetSettings } from './SpreadsheetSettings';
 import { useChannelBindings, type OfficeBindingsChannel } from './office-bindings-channel';
 import { useWorkbookConversion } from './useWorkbookConversion';
 import { useSpreadsheetVersionHistory } from './version-history/useSpreadsheetVersionHistory';
+import { useSpreadsheetNotifications } from './notifications/useSpreadsheetNotifications';
+import { useCapabilities } from '@/hooks/persistence/useCapabilities';
+import { useSpreadsheetAccessibility } from './accessibility/useSpreadsheetAccessibility';
+import { useSheetSuggestionControls } from '@/lib/spreadsheet/sheet-suggestion-controls';
+import { suggestionControlActions } from '@/lib/spreadsheet/suggestion-control-actions';
 
 const FORMAT_PILL = { ods: '.ODS', fods: '.FODS', xlsx: '.XLSX' } as const;
 const FORMAT_TITLE = {
@@ -99,6 +104,7 @@ export function SpreadsheetTitleRow({
   onWorkbook,
   pushUndo,
   local,
+  signedIn = false,
 }: {
   scope: WorkbookScope;
   tabId: string;
@@ -123,6 +129,8 @@ export function SpreadsheetTitleRow({
   pushUndo: (step: ItemUndoStep) => void;
   // A spreadsheet in This Browser, which keeps no version history (review.md D558).
   local: boolean;
+  // A signed-in account: Tools › Notification Settings are an account's (settings.md "Notification rules").
+  signedIn?: boolean;
 }) {
   // The document's own parts in the shell's title row (office-shell.md "Title row").
   const chrome = useEditorLines()?.office ?? null;
@@ -131,9 +139,21 @@ export function SpreadsheetTitleRow({
   const [settingsOpen, setSettingsOpen] = useState(false);
   const { locale } = settings;
   const grid = useChannelBindings(channel);
+  // Tools › Accessibility (settings.md "Accessibility settings"): the dialog, the key and the Accessibility menu.
+  const accessibility = useSpreadsheetAccessibility({
+    ownerId: scope.ownerId,
+    onClosed: () => keyScope.current?.focus(),
+  });
   const catalogue = useMemo(
-    () => spreadsheetMenus(format, locale, grid.recentCodes, grid.filterViews ?? null),
-    [format, locale, grid.recentCodes, grid.filterViews],
+    () =>
+      spreadsheetMenus(
+        format,
+        locale,
+        grid.recentCodes,
+        grid.filterViews ?? null,
+        accessibility.on,
+      ),
+    [format, locale, grid.recentCodes, grid.filterViews, accessibility.on],
   );
   const fontSize = useMemo(
     () => (grid.fontSize === null ? null : { read: () => grid.fontSize, set: grid.setFontSize }),
@@ -173,8 +193,21 @@ export function SpreadsheetTitleRow({
     onClosed: () => keyScope.current?.focus(),
     pushUndo,
   });
+  // Tools › Notification Settings (settings.md "Notification rules", D563, D569): where email is configured.
+  const { emailEnabled } = useCapabilities();
+  const notifications = useSpreadsheetNotifications({
+    place: { ...scope, tabId },
+    rulesOffered: emailEnabled && signedIn && !local && level === 'edit',
+    commentsOffered: emailEnabled && signedIn,
+    onClosed: () => keyScope.current?.focus(),
+  });
+  // Tools › Suggestion Controls (settings.md "Suggestion controls"): the person's own switches.
+  const suggestionControls = useSheetSuggestionControls();
   const actions: OfficeActions = {
     ...grid.actions,
+    ...suggestionControlActions(suggestionControls, scope.ownerId),
+    ...notifications.actions,
+    ...accessibility.actions,
     ...historyBindings(history, level !== 'view'),
     ...zoomBindings(zoom),
     'show-formulas': { run: formulas.toggle, checked: formulas.shown },
@@ -253,6 +286,9 @@ export function SpreadsheetTitleRow({
         refresh={channel.subscribe}
       />
       {versions.mode}
+      {notifications.dialog}
+      {accessibility.dialog}
+      {accessibility.region}
       <ConversionDialog
         state={conversion.state}
         onConfirm={conversion.confirm}

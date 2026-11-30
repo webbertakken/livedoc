@@ -2,15 +2,12 @@
 // caret's style whose bottom border runs across the text width, put in at the caret, the paragraph split around it.
 import type { EditorView } from 'prosemirror-view';
 import { Selection, type Command } from 'prosemirror-state';
-import type { BorderLine } from '@livedoc/text-documents';
+import { HORIZONTAL_LINE } from '@livedoc/text-documents';
 import { debugLog } from '@/lib/debug-log';
 import { track } from '@/lib/telemetry';
 import type { OfficeActions } from '@/lib/office/office-catalogue';
 import { caretParagraph } from './text-document-breaks';
 import { startUndoStep } from './text-document-undo';
-
-/** The line: solid, 1 pt wide, grey, 1 pt below its empty paragraph (default). */
-export const HORIZONTAL_LINE: BorderLine = { width: 1, dash: 'solid', color: '#a6a6a6', space: 1 };
 
 /** The menu item that puts one in. */
 export const HORIZONTAL_LINE_ITEM = 'horizontal-line';

@@ -5,10 +5,10 @@
 import { describe, expect, it, vi } from 'vitest';
 import { EditorState, TextSelection } from 'prosemirror-state';
 import type { Node as PmNode } from 'prosemirror-model';
+import { LINK_COLOUR } from '@livedoc/text-documents';
 import { textDocumentSchema as schema } from './text-document-schema';
 import {
   LINK_ADDRESS_MAX,
-  LINK_COLOUR,
   LINK_REFUSED,
   LINK_TOO_LONG,
   applyLink,

@@ -14,7 +14,8 @@ import { debugLog } from '@/lib/debug-log';
 import { keepImportReport } from '@/lib/office/import-report-handoff';
 import { track } from '@/lib/telemetry';
 import type { PdfImportEngine } from './import-pdf-file';
-import { newTextDocumentTab, UNTITLED_TEXT_DOCUMENT } from './text-document-tab';
+import { newTextDocumentTab } from '@livedoc/document';
+import { UNTITLED_TEXT_DOCUMENT } from './text-document-tab';
 
 export type OpenedTextDocument = { ok: true; documentId: string } | { ok: false; message: string };
 

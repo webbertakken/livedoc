@@ -36,3 +36,15 @@ export function dropdownMatches(
   if (found.length === 1 && found[0]!.toLowerCase() === q) return null;
   return found.length ? found.map((o) => ({ label: o, value: `${before}${o}` })) : null;
 }
+
+/** Whether the cell at `at` is a dropdown's (a list or a range rule): it offers its options, never a completion. */
+export function isDropdownCell(
+  wb: Workbook,
+  sheetId: string,
+  at: { r: number; c: number },
+): boolean {
+  const sheet = wb.sheet(sheetId);
+  if (!sheet || !hasValidation(sheet.layout)) return false;
+  const rule = validationRuleAt(sheet.layout, at.r, at.c);
+  return rule?.is === 'list' || rule?.is === 'range';
+}

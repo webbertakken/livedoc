@@ -20,6 +20,8 @@ import {
   ALL_TIMING_TYPES,
   LEVEL_TELEMETRY_TYPE,
   NOTICE_COMMENT_CHOICES,
+  NOTIFICATION_RULE_FREQUENCIES,
+  notificationRulesType,
   NOTICE_EDIT_CHOICES,
   noticeSettingType,
   PLACEMENT_DEFAULT_KEYS,
@@ -547,6 +549,23 @@ export const COMPUTED_EMITTERS: Record<string, ComputedValues> = {
     values: NOTICE_COMMENT_CHOICES.flatMap((comments) =>
       NOTICE_EDIT_CHOICES.map(
         (edits) => `TextDocumentNotices${noticeSettingType({ comments, edits })}`,
+      ),
+    ),
+  },
+  // A spreadsheet's notification rules saved (docs/specs/029-sheets/settings.md "Notification rules"), in the editor
+  // and through an email's link.
+  'apps/live/components/spreadsheet/notifications/useSpreadsheetNotifications.tsx Spreadsheet·Changed':
+    {
+      values: NOTIFICATION_RULE_FREQUENCIES.flatMap((changes) =>
+        NOTIFICATION_RULE_FREQUENCIES.map(
+          (form) => `NotificationRules${notificationRulesType({ changes, form })}`,
+        ),
+      ),
+    },
+  'apps/live/components/notifications/NoticeLinkSettings.tsx Spreadsheet·Changed': {
+    values: NOTIFICATION_RULE_FREQUENCIES.flatMap((changes) =>
+      NOTIFICATION_RULE_FREQUENCIES.map(
+        (form) => `NotificationRules${notificationRulesType({ changes, form })}`,
       ),
     ),
   },

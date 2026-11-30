@@ -1453,6 +1453,16 @@ export const SPREADSHEET_SETTINGS_SAVED = chart(
   { types: ['Settings'] },
 );
 
+// docs/specs/029-sheets/settings.md "Notification rules": someone saved their rules, in the editor or through an
+// email's link; the two frequencies as one type, never who or which spreadsheet.
+export const SPREADSHEET_NOTIFICATION_RULES_SAVED = chart(
+  'Spreadsheet',
+  'Changed',
+  'Spreadsheet Notification Rules Saved',
+  'Someone saved a spreadsheet’s Notification Rules: how often it emails them of its changes and its form responses.',
+  { typeIn: (t) => t?.startsWith('NotificationRules') ?? false, rising: 'neutral' },
+);
+
 // docs/specs/029-sheets/review.md "Version history", "A cell's edit history": an Editor opened a spreadsheet's version
 // history or a cell's edit history, named a version or restored one.
 export const SPREADSHEET_HISTORY_OPENED = chart(
@@ -1461,6 +1471,23 @@ export const SPREADSHEET_HISTORY_OPENED = chart(
   'Spreadsheet History Opened',
   'An editor opened a spreadsheet’s version history (File or its keys), or a cell’s edit history.',
   { types: ['VersionHistory', 'EditHistory'], rising: 'good' },
+);
+
+// docs/specs/029-sheets/settings.md "Spelling": an Editor opened Spell Check, or changed a misspelt word with it.
+export const SPREADSHEET_SPELL_CHECK = chart(
+  'Spreadsheet',
+  'Opened',
+  'Spreadsheet Spell Check Opened',
+  'An editor opened Spell Check in a spreadsheet.',
+  { types: ['SpellCheck'], rising: 'good' },
+);
+
+export const SPREADSHEET_SPELLING_CHANGED = chart(
+  'Spreadsheet',
+  'Changed',
+  'Spreadsheet Spelling Changed',
+  'An editor changed a misspelt word from Spell Check in a spreadsheet.',
+  { types: ['SpellingChange'] },
 );
 
 export const SPREADSHEET_VERSIONS_CHANGED = chart(
@@ -1565,6 +1592,25 @@ export const SPREADSHEET_GROUPS_TOGGLED = chart(
   { types: ['GroupByViewGroup'] },
 );
 
+// docs/specs/029-sheets/settings.md "Suggestion controls", "Accessibility settings": someone turned one of their own
+// spreadsheet tools over.
+export const SPREADSHEET_TOOLS_TOGGLED = chart(
+  'Spreadsheet',
+  'Toggled',
+  'Spreadsheet Tools Toggled',
+  'Someone turned their spreadsheet autocomplete, named function suggestions, screen reader support or formula announcement on or off.',
+  {
+    types: [
+      'Autocomplete',
+      'NamedFunctionSuggestions',
+      'ScreenReaderSupportOn',
+      'ScreenReaderSupportOff',
+      'AnnounceFormulaOn',
+      'AnnounceFormulaOff',
+    ],
+  },
+);
+
 // docs/specs/029-sheets/data-tools.md "Named ranges and named functions": an Editor made, changed or removed a named
 // function in Data › Named Functions.
 export const SPREADSHEET_NAMED_FUNCTIONS = chart(
@@ -1614,7 +1660,10 @@ export const SPREADSHEETS: MetricStack = {
     SPREADSHEETS_CONVERTED,
     SPREADSHEETS_THEMED,
     SPREADSHEET_SETTINGS_SAVED,
+    SPREADSHEET_NOTIFICATION_RULES_SAVED,
     SPREADSHEET_HISTORY_OPENED,
+    SPREADSHEET_SPELL_CHECK,
+    SPREADSHEET_SPELLING_CHANGED,
     SPREADSHEET_VERSIONS_CHANGED,
     SPREADSHEETS_IMPORTS_ALLOWED,
     SPREADSHEET_CHARTS_ADDED,
@@ -1625,6 +1674,7 @@ export const SPREADSHEETS: MetricStack = {
     SPREADSHEET_NOTES_CHANGED,
     SPREADSHEET_FILTER_VIEWS_ADDED,
     SPREADSHEET_GROUPS_TOGGLED,
+    SPREADSHEET_TOOLS_TOGGLED,
     SPREADSHEET_GROUP_AGGREGATIONS,
     SPREADSHEET_NAMED_FUNCTIONS,
     SPREADSHEET_REPLACED,

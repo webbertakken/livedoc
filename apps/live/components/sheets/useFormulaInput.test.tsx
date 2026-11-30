@@ -11,6 +11,7 @@ import { SheetCellEditor } from './SheetCellEditor';
 import { functionHelpHidden } from './function-help-pref';
 import type { SheetActions } from './useSheetActions';
 import type { FormulaInput } from './useFormulaInput';
+import { writeSheetSuggestionControl } from '@/lib/spreadsheet/sheet-suggestion-controls';
 
 vi.mock('@/lib/telemetry', () => ({ track: vi.fn() }));
 
@@ -256,3 +257,70 @@ describe('the formula input', () => {
 function editorLike() {
   return document.createElement('textarea');
 }
+
+// settings.md "Suggestion controls": Enable Autocomplete offers the column's one fitting text (D572), and Enable
+// Named Function Suggestions lists the spreadsheet's named functions; each the person's own.
+describe('the suggestion controls', () => {
+  let h: SheetHarness;
+  beforeEach(async () => {
+    localStorage.clear();
+    h = await makeSheet({ cells: { B1: 'Banana', B3: 'Cherry', B4: 'Cherry pie', C1: 'Bandit' } });
+  });
+  const type = (text: string) => {
+    act(() => actions.startEdit('type', ''));
+    fireEvent.change(editor(), { target: { value: text, selectionStart: text.length } });
+  };
+  const offered = () => document.querySelector('[data-autocomplete]')?.textContent ?? null;
+
+  it('shows the rest of the column’s one fitting text, and Enter saves it as the column writes it', () => {
+    show(h);
+    type('ban');
+    expect(offered()).toBe('ana');
+    expect(screen.getByText('Autocomplete, Enter to accept: Banana')).toBeTruthy();
+    key('Enter');
+    expect(h.value('B2')).toBe('Banana');
+    expect(active(h)).toEqual({ r: 2, c: 1 });
+  });
+
+  it('takes the offer on Tab too, moving right', () => {
+    show(h);
+    type('Cherry ');
+    key('Tab');
+    expect(h.value('B2')).toBe('Cherry pie');
+    expect(active(h)).toEqual({ r: 1, c: 2 });
+  });
+
+  it('offers nothing when two texts fit, and saves what was typed', () => {
+    show(h);
+    type('Che');
+    expect(offered()).toBeNull();
+    key('Enter');
+    expect(h.value('B2')).toBe('Che');
+  });
+
+  it('drops the offer on Backspace until the next change', () => {
+    show(h);
+    type('ban');
+    key('Backspace');
+    expect(offered()).toBeNull();
+    expect(draft(h)).toBe('ban');
+    key('Enter');
+    expect(h.value('B2')).toBe('ban');
+  });
+
+  it('offers nothing with Enable Autocomplete off', () => {
+    writeSheetSuggestionControl('autocomplete', false, null);
+    show(h);
+    type('ban');
+    expect(offered()).toBeNull();
+  });
+
+  it('lists named functions only with Enable Named Function Suggestions on', async () => {
+    h.store.workbook('t1').setFunctions([{ name: 'DOUBLE', params: ['x'], body: '=x*2' }]);
+    show(h);
+    type('=DOU');
+    expect(screen.getByRole('option', { name: /DOUBLE/ })).toBeTruthy();
+    act(() => writeSheetSuggestionControl('namedFunctionSuggestions', false, null));
+    expect(screen.queryByRole('option', { name: /DOUBLE/ })).toBeNull();
+  });
+});

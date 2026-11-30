@@ -22,7 +22,7 @@ import { createBeside, placementOf } from '@/lib/create-beside';
 import { createIdsFor } from '@/lib/new-document/create-failure';
 import { debugLog } from '@/lib/debug-log';
 import { track } from '@/lib/telemetry';
-import { newTextDocumentTab } from './text-document-tab';
+import { newTextDocumentTab } from '@livedoc/document';
 
 /** Why no comparison was made. */
 export type CompareRefusal = 'not-copyable' | 'unreadable' | 'too-long' | 'too-many' | 'not-stored';

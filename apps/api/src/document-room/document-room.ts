@@ -1,3 +1,6 @@
+import type { ArticleWritingDigest } from '@livedoc/text-documents';
+import type { PagesRoomRun, PagesRunLanding } from '../pages-migration/pages-migration-run';
+import type { PagesRoomRestore } from '../pages-migration/pages-migration-restore';
 import type { CopiedReviewChoice } from '@livedoc/text-documents';
 import { DurableObject } from 'cloudflare:workers';
 import { DOCUMENT_ID_HEADER } from './document-client';
@@ -57,6 +60,7 @@ import {
   type VersionWrite,
 } from '../text-documents/room-text-document-versions';
 import { RoomTextDocumentNotices } from '../text-documents/room-text-document-notices';
+import { RoomSheetNotices } from '../sheet-notices/room-sheet-notices';
 import {
   applyTextDocumentVersionWrite,
   type TextDocumentVersionWriteRequest,
@@ -252,6 +256,8 @@ export class DocumentRoom extends DurableObject<Env | undefined> {
   private readonly textDocumentVersions: RoomTextDocumentVersions | null;
   // Their notification windows (review.md "Notifications"); none in a room without storage.
   private readonly textDocumentNotices: RoomTextDocumentNotices | null;
+  // A spreadsheet's notice windows (settings.md "Notification rules"); none in a room without storage.
+  private readonly sheetNotices: RoomSheetNotices | null;
   // The text document tabs' Viewer copies (live-editing-and-storage.md "A Viewer's copy"); none without storage.
   private readonly viewerCopies: RoomViewerCopies | null;
   // What Viewers receive in place of each sequenced op (room-viewer-ops.ts), and which sockets are a Viewer's.
@@ -303,6 +309,13 @@ export class DocumentRoom extends DurableObject<Env | undefined> {
         })
       : null;
     const notices = this.textDocumentNotices;
+    this.sheetNotices = roomEnv
+      ? new RoomSheetNotices({
+          env: roomEnv,
+          kv: () => this.state.storage.kv,
+          documentId: () => this.content.boundId,
+        })
+      : null;
     this.viewerCopies = roomEnv
       ? new RoomViewerCopies({
           env: roomEnv,
@@ -368,6 +381,10 @@ export class DocumentRoom extends DurableObject<Env | undefined> {
     this.internal = {
       broadcastSystemOp: (op) => this.broadcastSystemOp(op),
       broadcastOrderedSystemOp: (op) => this.broadcastOrderedSystemOp(op),
+      afterOrderedOp: async () => {
+        await this.sheetNotices?.afterWrite();
+        this.armAlarm();
+      },
       closeSessionsOfChangedLink: (op) => this.closeSessionsOfChangedLink(op),
       closeAllIfTrashed: (op) => this.closeAllIfTrashed(op),
       clearAgentsFor: (op) => this.clearAgentsFor(op),
@@ -1280,6 +1297,7 @@ export class DocumentRoom extends DurableObject<Env | undefined> {
       this.agents.nextExpiry() ?? undefined,
       this.content.deadline() ?? undefined,
       this.textDocumentNotices?.deadline() ?? undefined,
+      this.sheetNotices?.deadline() ?? undefined,
     ].filter((d): d is number => d !== undefined);
     const at = deadlines.length === 0 ? null : Math.min(...deadlines);
     if (at === this.armedAt) return;
@@ -1307,6 +1325,7 @@ export class DocumentRoom extends DurableObject<Env | undefined> {
       });
       await alarmPart(id, 'baton', () => this.baton.alarm());
       await alarmPart(id, 'notices', () => this.textDocumentNotices?.alarm(Date.now()));
+      await alarmPart(id, 'sheet-notices', () => this.sheetNotices?.alarm(Date.now()));
       await this.content.alarm(Date.now());
     } finally {
       this.armAlarm();
@@ -1611,6 +1630,33 @@ export class DocumentRoom extends DurableObject<Env | undefined> {
   // summaries' refresh reads, never through `rpc`.
   async pagesMigrationDry(documentId: string): Promise<PagesRoomPlan> {
     return this.content.pagesMigrationDry(documentId);
+  }
+
+  // The Pages migration's run and way back (docs/specs/034-text-documents/migration.md "The run", "The way back"):
+  // through the gate. A landing or a restore ends every session, so each editor loads the document as it now is.
+  async pagesMigrationRun(
+    documentId: string,
+    documentName: string,
+    landing?: PagesRunLanding,
+  ): Promise<PagesRoomRun> {
+    const run = await this.content.pagesMigrationRun(documentId, documentName, landing);
+    if (run.outcome === 'migrated') this.closeSessionsOfPagesMigration(documentId);
+    return run;
+  }
+
+  async pagesMigrationRestore(documentId: string): Promise<PagesRoomRestore> {
+    const restored = await this.content.pagesMigrationRestore(documentId);
+    if (restored.outcome === 'restored') this.closeSessionsOfPagesMigration(documentId);
+    return restored;
+  }
+
+  private closeSessionsOfPagesMigration(documentId: string): void {
+    const count = this.closeSockets(() => [DOCUMENT_MIGRATED_CLOSE, DOCUMENT_MIGRATED_REASON]);
+    console.info(`[migrate-pages] sessions.closed ${documentId} count=${count}`);
+  }
+
+  async textDocumentWriting(documentId: string, tabId: string): Promise<ArticleWritingDigest> {
+    return this.content.textDocumentWriting(documentId, tabId);
   }
 
   // The sweep's move (docs/specs/006-document/document-storage-move.md "The sweep"): the room's move

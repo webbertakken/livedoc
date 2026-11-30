@@ -7,6 +7,9 @@
 // Inside the room itself the same call is a plain method call (DocumentRoom's local namespace), so code the worker
 // and the room share (a document read's outline) costs no hop there.
 
+import type { ArticleWritingDigest } from '@livedoc/text-documents';
+import type { PagesRoomRun, PagesRunLanding } from '../pages-migration/pages-migration-run';
+import type { PagesRoomRestore } from '../pages-migration/pages-migration-restore';
 import type { CopiedReviewChoice } from '@livedoc/text-documents';
 import type { ImportAnswer } from '@livedoc/sheets';
 import type { RangeReadQuery } from '../routes/sheet-range-read';
@@ -76,12 +79,25 @@ export type DocumentRoomClient = {
   contentSummary(): Promise<ContentSummary>;
   // What the Pages migration would do (pages-migration-sweep.ts), as counts; reads only.
   pagesMigrationDry(): Promise<PagesRoomPlan>;
+  // The Pages migration's run (pages-migration-run.ts): the seed first, then the landing with the text documents made.
+  pagesMigrationRun(documentName: string, landing?: PagesRunLanding): Promise<PagesRoomRun>;
+  // The Pages migration's way back (pages-migration-restore.ts).
+  pagesMigrationRestore(): Promise<PagesRoomRestore>;
+  // A text document's writing as stored, for the Pages migration's read back.
+  textDocumentWriting(tabId: string): Promise<ArticleWritingDigest>;
 };
 
 type RoomStub = DocumentRoomRpc & {
   fetch(input: Request | string, init?: RequestInit): Promise<Response>;
   move(documentId: string): Promise<MoveOutcome | null>;
   pagesMigrationDry(documentId: string): Promise<PagesRoomPlan>;
+  pagesMigrationRun(
+    documentId: string,
+    documentName: string,
+    landing?: PagesRunLanding,
+  ): Promise<PagesRoomRun>;
+  pagesMigrationRestore(documentId: string): Promise<PagesRoomRestore>;
+  textDocumentWriting(documentId: string, tabId: string): Promise<ArticleWritingDigest>;
   sheetMigrationDry(documentId: string, documentName: string): Promise<SheetRoomDry>;
   sheetMigrationRun(
     documentId: string,
@@ -139,6 +155,10 @@ export function documentRoom(
     sheetCellsDigests: (sheetIds) => room.sheetCellsDigests(documentId, sheetIds),
     contentSummary: () => room.contentSummary(documentId),
     pagesMigrationDry: () => room.pagesMigrationDry(documentId),
+    pagesMigrationRun: (documentName, landing) =>
+      room.pagesMigrationRun(documentId, documentName, landing),
+    pagesMigrationRestore: () => room.pagesMigrationRestore(documentId),
+    textDocumentWriting: (tabId) => room.textDocumentWriting(documentId, tabId),
   };
 }
 

@@ -15,7 +15,7 @@ import { keepImportReport } from '@/lib/office/import-report-handoff';
 import { PDF_REFUSAL_COPY } from '@/lib/pdf-document/pdf-refusals';
 import { track } from '@/lib/telemetry';
 import { pdfImportPages, type RgbaToPng } from './pdf-import-pages';
-import { newTextDocumentTab } from './text-document-tab';
+import { newTextDocumentTab } from '@livedoc/document';
 
 /** An engine of its own for one import, ended once it is read. */
 export type PdfImportEngine = PdfEngine & { readonly terminate: () => void };

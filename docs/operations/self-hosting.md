@@ -308,6 +308,13 @@ with the others, and a form link is served by the live worker (`/form/<code>`) a
   per network. Without the binding every request is allowed; the per-form cap of 500 responses an hour still holds.
 - The new-response and suspension emails go only where email is configured (`RESEND_API_KEY`).
 
+## Spreadsheet notification rules
+
+A spreadsheet's Tools › Notification Settings › Notification Rules
+([Settings](../specs/029-sheets/settings.md#notification-rules)) appear only where email is configured and sign-in is
+on. Migration `0129_sheet_notification_rules.sql` keeps the rules; each document's room sends the emails on its own
+alarm, so no cron or binding is needed. Without email the menu item is absent and rooms open no notice windows.
+
 ## Workbenches (optional, needs sign-in)
 
 A workbench is a developer tool that frames the editor signed in, beside an agent ([Workbench embeds](../specs/013-workspace/workbench-embeds.md)). It needs API tokens, so it exists only where sign-in is on; without sign-in the routes answer as for any caller without a token and nothing breaks.
