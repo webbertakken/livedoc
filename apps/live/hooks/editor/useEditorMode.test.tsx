@@ -51,33 +51,15 @@ describe('useEditorMode', () => {
     expect(h.hook.result.current.mode).toBe('draw');
   });
 
-  it('puts a board that does not fit onto a page in the same edit as entering Pages', () => {
+  // Pages is gone (docs/specs/007-editor/editor-modes.md "Stored in Pages"): a switch asked for into it, from a stale
+  // caller or a stored token, changes nothing, says nothing and reports nothing.
+  it('ignores a switch into Pages', () => {
     const h = setup({ id: 't', name: 'T', elements: [sticky('a', -1500), sticky('b', 1500)] });
     act(() => h.hook.result.current.setMode('pages'));
-    expect(h.commitTabs).toHaveBeenCalledTimes(1);
-    expect(h.tab()).toMatchObject({ opensIn: 'pages', pages: [{ size: 'fit' }] });
-    expect(h.toastInfo).toHaveBeenCalledWith(
-      'Put onto a page that fits it. Undo switches back to Structured.',
-    );
-    expect(events).toContainEqual(['Tab', 'Changed', 'PageFitToContent']);
-  });
-
-  it('says the board went onto a page even when the commit runs later', () => {
-    tabs = [{ id: 't', name: 'T', elements: [sticky('a', -1500), sticky('b', 1500)] }];
-    const later: ((ts: Tab[]) => Tab[])[] = [];
-    const toastInfo = vi.fn();
-    const hook = renderHook(() =>
-      useEditorMode(tabs[0], {
-        canEdit: true,
-        commitTabs: (map) => void later.push(map),
-        toastInfo,
-      }),
-    );
-    act(() => hook.result.current.setMode('pages'));
-    expect(toastInfo).toHaveBeenCalledTimes(1);
-    expect(events).toContainEqual(['Tab', 'Changed', 'PageFitToContent']);
-    tabs = later[0]!(tabs);
-    expect(tabs[0]).toMatchObject({ opensIn: 'pages', pages: [{ size: 'fit' }] });
+    expect(h.commitTabs).not.toHaveBeenCalled();
+    expect(h.toastInfo).not.toHaveBeenCalled();
+    expect(h.tab().opensIn).toBeUndefined();
+    expect(events).toEqual([]);
   });
 
   it('applies what leaving a mode brings in the same edit', () => {

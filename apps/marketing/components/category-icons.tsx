@@ -41,13 +41,6 @@ export const CATEGORY_ICONS: Record<string, Icon> = {
       <path d="M2 14c1.5-1 3-1 4.5 0s3 1 4.5 0" />
     </>,
   ),
-  // Infographics: a page with a title and a bar chart.
-  infographics: glyph(
-    <>
-      <rect x="3.5" y="1.5" width="9" height="13" rx="1" />
-      <path d="M5.5 4h5M6 12V9.5M8 12V8M10 12v-1.5" />
-    </>,
-  ),
   // Slide decks: a slide on its stand, a play mark on it.
   slides: glyph(
     <>

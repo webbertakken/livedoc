@@ -26,8 +26,9 @@ describe('wizardBypassKind (docs/specs/007-editor/new-document-route.md)', () =>
     expect(wizardBypassKind('?team=t1&template=er-diagram')).toBe('er-diagram');
   });
 
-  it('opens a retired template’s replacement (a stale link)', () => {
-    expect(wizardBypassKind('?template=browser-wireframe')).toBe('wireframe-website');
+  it('opens nothing for a retired template (a stale link): the wizard shows', () => {
+    expect(wizardBypassKind('?template=browser-wireframe')).toBeNull();
+    expect(wizardBypassKind('?template=wireframe-website')).toBeNull();
   });
 
   it('falls back to the wizard for an unknown kind or no bypass', () => {
@@ -66,8 +67,10 @@ describe('choosePlacementAgainUrl (docs/specs/007-editor/new-document-route.md)'
 describe('wizardPresetMode / wizardPresetQuery', () => {
   it('reads a known mode, and ignores an unknown one', () => {
     expect(wizardPresetMode('?mode=draw')).toBe('draw');
-    expect(wizardPresetMode('?folder=f1&mode=pages&via=Home.HeroBuild')).toBe('pages');
-    expect(wizardPresetMode('?mode=illustrate')).toBe('pages');
+    expect(wizardPresetMode('?folder=f1&mode=plan&via=Home.HeroBuild')).toBe('plan');
+    // Pages is gone: a link naming it, by any of its names, preselects nothing.
+    expect(wizardPresetMode('?mode=pages')).toBeNull();
+    expect(wizardPresetMode('?mode=illustrate')).toBeNull();
     expect(wizardPresetMode('?mode=sideways')).toBeNull();
     expect(wizardPresetMode('')).toBeNull();
   });

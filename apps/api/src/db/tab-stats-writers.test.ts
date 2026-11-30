@@ -99,7 +99,8 @@ describe('seedTabs', () => {
     await seedTabs(db.env, 'A', [tab('t1', undefined, 1), tab('t2', 'pages')]);
     expect(statsRow(db.sql, 't1')).toEqual(expected(db.sql, 't1'));
     expect(statsRow(db.sql, 't2')).toEqual(expected(db.sql, 't2'));
-    expect(statsRow(db.sql, 't2')?.mode).toBe('pages');
+    // A tab stored opening in Pages counts as Structured (docs/specs/007-editor/editor-modes.md "Stored in Pages").
+    expect(statsRow(db.sql, 't2')?.mode).toBe('diagram');
   });
 });
 

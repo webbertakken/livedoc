@@ -119,16 +119,8 @@ cog).
 
 ### Show Me
 
-The panel is headed by **Show Me** ([Show Me](show-me.md)) and **Help** (the labelled Help link, to the Logo Pages
-article), above the name, on a logo page only. Show Me runs a guided tour of the logo tools, on the page it was
-pressed for; it is never offered or started on its own. The same steps run as the [Pages tour](pages-tour.md)'s Logo track
-from the actions group's **Start Pages Tour** button. Each step rings a real control of that page, which stays
-usable. The steps: **Start From a Logo Layout** (the panel, reopened on Layouts; closed again on leaving the step),
-**Draw on Guides** (the Guides button), **Mirror As You Draw** (the Mirror button), **Combine Shapes** (a square and a
-circle the tour places overlapping on the page, selected so Combine shows), **Four Ways to Combine** (its menu
-opened), **One Shape** (the two united, as Unite does; they go when the tour ends), then a closing card, **That Is a Logo Page**, which points at Export's Logo Kit and links
-the Logo Pages article. Only someone who may edit the page has its cog, so only they see Show Me. Telemetry:
-`UI` · `Started` · `LogoTour`, and `UI` · `Ended` · `LogoTourCompleted` or `LogoTourSkipped`.
+Gone with the Pages tour ([Pages mode removed](../034-text-documents/migration.md#pages-mode-removed)): the panel has
+no Show Me and no Help link.
 
 ## Logo layouts
 
@@ -378,8 +370,7 @@ clean, as one edit:
 `LogoMirrorOff`; `UI · Changed · LogoGuideStrength<Faint|Medium|Strong>`,
 `LogoMirrorAxis<Vertical|Horizontal|Both|Radial>`, `LogoMirrorCopies<3|4|5|6|8>`,
 `LogoMirrorMergeOn` / `LogoMirrorMergeOff`;
-`Document · Exported · LogoKit`; `UI · Started · LogoTour`, `UI · Ended · LogoTourCompleted` / `LogoTourSkipped`
-([Show Me](#show-me)). Never a colour, name or text.
+`Document · Exported · LogoKit`. Never a colour, name or text.
 
 ## Non-goals
 

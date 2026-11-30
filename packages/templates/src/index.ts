@@ -40,7 +40,6 @@ export { carryPageContent, warmLayoutPlaceholders } from './page-layout-carry';
 export * from './template-tab';
 export * from './dashboard-builder';
 export { templateCatalogue } from './template-catalogue';
-export { withBlankPageThemed } from './blank-page-templates';
 
 export * from './form-templates';
 export * from './form-start';

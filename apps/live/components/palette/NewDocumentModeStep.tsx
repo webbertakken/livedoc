@@ -26,9 +26,8 @@ import { useLatest } from '@/hooks/ui/useLatest';
 import { isTypingTarget } from '@/lib/typing-target';
 import { Spinner } from './template-picker-icons';
 
-// The openings in the order every list of what to make shows them (TAB_OPENINGS), Pages no longer offered (it is being
-// retired): Sketch, Structured, Workshop, Plan.
-export const NEW_DOCUMENT_MODES: readonly TabOpening[] = TAB_OPENINGS.filter((m) => m !== 'pages');
+// The openings in the order every list of what to make shows them (TAB_OPENINGS): Sketch, Structured, Workshop, Plan.
+export const NEW_DOCUMENT_MODES: readonly TabOpening[] = TAB_OPENINGS;
 
 /** A choice of the step: an opening, or a document kind. */
 export type NewDocumentStepChoice = TabOpening | NewDocumentKind;
@@ -46,7 +45,6 @@ export type NewDocumentSource = 'blank' | 'file';
 const PITCH: Record<TabOpening, string> = {
   diagram: 'Flowcharts, mind maps, org charts and architecture, snapped neatly into place.',
   draw: 'A freehand whiteboard: pens, highlighters and shapes that tidy themselves.',
-  pages: 'Infographics, slides, articles and logos, laid out to print, post or present.',
   plan: 'Boards and dashboards for the work in motion.',
   workshop: 'Run a collaborative session with your team, from workshops to retros.',
 };

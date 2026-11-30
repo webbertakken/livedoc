@@ -3,7 +3,7 @@
 // emptied and made the Dashboard linking a spreadsheet made from the template (`linkSpreadsheet`, the editor's rule).
 import { linkSpreadsheet, spreadsheetNameFromTab, type Tab } from '@livedoc/document';
 import type { SheetTemplateId } from '@livedoc/sheets';
-import { isSpreadsheetTemplateKind, sheetTemplateOfKind, templateKindOf } from '@livedoc/templates';
+import { isSpreadsheetTemplateKind, sheetTemplateOfKind } from '@livedoc/templates';
 import {
   isRefusal,
   sheetTemplateName,
@@ -18,9 +18,8 @@ export function replacedSpreadsheetTemplate(
 ): SheetTemplateId | null | undefined {
   if (body.kind !== 'replace' || !('template' in body.replace)) return undefined;
   const given = (body.replace as { template: unknown }).template;
-  const kind = templateKindOf(given) ?? given;
-  if (!isSpreadsheetTemplateKind(kind)) return undefined;
-  return sheetTemplateOfKind(kind) ?? null;
+  if (!isSpreadsheetTemplateKind(given)) return undefined;
+  return sheetTemplateOfKind(given) ?? null;
 }
 
 /**

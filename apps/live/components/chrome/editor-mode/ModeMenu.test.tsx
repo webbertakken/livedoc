@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 
-// The mode menu (docs/specs/007-editor/editor-modes.md "The mode switch"): a plain dropdown of the three modes,
-// Sketch, Structured and Pages, each its mark and its name, a check on the current one. No preview, no
+// The mode menu (docs/specs/007-editor/editor-modes.md "The mode switch"): a plain dropdown of the two modes,
+// Sketch and Structured, each its mark and its name, a check on the current one. No preview, no
 // descriptions, no tool chips. It opens from the switch's chip and keeps the menu keyboard.
 
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
@@ -22,16 +22,16 @@ const rows = () => screen.getAllByRole('menuitemradio');
 const row = (name: string) => screen.getByRole('menuitemradio', { name });
 
 describe('ModeMenu', () => {
-  it('lists Sketch, Structured and Pages, in that order, by name alone', () => {
+  it('lists Sketch and Structured, in that order, by name alone', () => {
     open('diagram');
-    expect(rows().map((r) => r.textContent)).toEqual(['Sketch', 'Structured', 'Pages']);
-    expect(rows().map((r) => r.dataset.modeRow)).toEqual(['draw', 'diagram', 'pages']);
+    expect(rows().map((r) => r.textContent)).toEqual(['Sketch', 'Structured']);
+    expect(rows().map((r) => r.dataset.modeRow)).toEqual(['draw', 'diagram']);
   });
 
   it('checks the current mode only, and draws its check', () => {
-    open('pages');
-    expect(rows().map((r) => r.getAttribute('aria-checked'))).toEqual(['false', 'false', 'true']);
-    expect(row('Pages').querySelector('[data-mode-check]')).not.toBeNull();
+    open('diagram');
+    expect(rows().map((r) => r.getAttribute('aria-checked'))).toEqual(['false', 'true']);
+    expect(row('Structured').querySelector('[data-mode-check]')).not.toBeNull();
     expect(row('Sketch').querySelector('[data-mode-check]')).toBeNull();
   });
 
@@ -72,18 +72,18 @@ describe('ModeMenu', () => {
     const onChange = open('diagram');
     expect(document.activeElement).toBe(row('Structured'));
     fireEvent.keyDown(document.activeElement!, { key: 'ArrowDown' });
-    expect(document.activeElement).toBe(row('Pages'));
-    fireEvent.keyDown(document.activeElement!, { key: 'ArrowDown' });
     expect(document.activeElement).toBe(row('Sketch'));
     fireEvent.keyDown(document.activeElement!, { key: 'Enter' });
     expect(onChange).toHaveBeenCalledWith('draw');
   });
 
   it('closes on Escape, returning focus to the chip', () => {
-    open('pages');
+    open('draw');
     fireEvent.keyDown(document.activeElement!, { key: 'Escape' });
     expect(screen.queryByRole('menu')).toBeNull();
-    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Editor mode: Pages' }));
+    expect(document.activeElement).toBe(
+      screen.getByRole('button', { name: 'Editor mode: Sketch' }),
+    );
   });
 
   it('opens from the named chip, which says Shift+D and is what the Leave Pages card hangs from', () => {

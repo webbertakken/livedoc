@@ -51,7 +51,15 @@ describe('every key earns its place', () => {
   // would block an honest change.
   it('is referenced by at least one surface outside the map', () => {
     const SRC = fileURLToPath(new URL('..', import.meta.url));
-    const skip = new Set(['node_modules', '.next', '.next-dev', 'out', 'dist', '.turbo']);
+    const skip = new Set([
+      'node_modules',
+      '.next',
+      '.next-dev',
+      'out',
+      'dist',
+      '.turbo',
+      'coverage',
+    ]);
     const sources: string[] = [];
     const walk = (dir: string) => {
       for (const entry of readdirSync(dir, { withFileTypes: true })) {

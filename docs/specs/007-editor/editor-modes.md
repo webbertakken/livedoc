@@ -381,9 +381,10 @@ Pages mode is gone (Migration from Pages mode, "Pages mode removed"); what it st
 - **Its pages and articles** (`Tab.pages`, `Tab.articles`, `Tab.pageOrientation`) are read as nothing: no sheets, no
   page clip, no page fit. Its elements stay on the canvas where they are, every one drawn, selectable and exported as
   any element; an element that hung off a page shows whole.
-- **The same traces elsewhere** read as Structured: a recorded creation intent, a create's intent and a
-  `/new?mode=pages` link; a default-folder key `mode:pages` (or `mode:illustrate`, `mode:infographic`) is read as
-  no default (`parsePlacementDefaultKey`).
+- **The same traces elsewhere**: a recorded creation intent and a create's intent read as Structured
+  (`parseTabOpening`); a `/new?mode=pages` link preselects nothing ([New document route](new-document-route.md));
+  a default-folder key `mode:pages` (or `mode:illustrate`, `mode:infographic`) is read as no default
+  (`parsePlacementDefaultKey`).
 - **Only the migration reads them** ([The run](../034-text-documents/migration.md#the-run)), until production's backups
   expire.
 

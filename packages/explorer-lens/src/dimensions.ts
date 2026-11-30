@@ -72,7 +72,6 @@ export const VALUE_LABELS = {
   'opens-in': {
     draw: 'Sketch',
     diagram: 'Structured',
-    pages: 'Pages',
     workshop: 'Workshop',
     plan: 'Plan',
   },

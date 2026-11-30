@@ -1,9 +1,8 @@
 # Pages tour ("Start Pages Tour")
 
-> **Retiring.** Pages mode is removed whole, with its five page kinds and everything only they use (plan 0019, fork
-> C2, ruled 2026-11-18). Articles become [text documents](../034-text-documents/text-document.md); what becomes of
-> stored pages is [Migration from Pages mode](../034-text-documents/migration.md). This spec describes what is built
-> until the removal runs, and is deleted with it.
+> **Removed.** The Pages tour went with Pages mode's creation flows ([Pages mode removed](../034-text-documents/migration.md#pages-mode-removed)):
+> nothing offers or runs it, its Settings rows are gone and its preferences are retired ([User preferences](user-preferences.md)).
+> What follows describes the tour as it was, for the anchors the Pages surfaces still carry; it is deleted with them.
 
 A short, optional guided tour of one [page kind](pages-mode.md#page-kinds) in Pages mode: a slide, an
 infographic, an article or a logo. Like every tour it is started from the actions group's **Start Pages Tour** button

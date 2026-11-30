@@ -17,7 +17,6 @@ export type TemplateCategory =
   | 'strategy'
   | 'hierarchies'
   | 'design'
-  | 'presentations'
   | 'technical'
   | 'games';
 
@@ -95,13 +94,7 @@ const CATEGORY_LIST: readonly CategoryInfo[] = [
     id: 'design',
     label: 'Design',
     searchWords: 'ux',
-    description: 'Wireframes, prototypes, personas and journeys.',
-  },
-  {
-    id: 'presentations',
-    label: 'Presentations',
-    searchWords: 'content',
-    description: 'Slides, articles, posters and social posts.',
+    description: 'Prototypes, personas, journeys and stories.',
   },
   {
     id: 'technical',
@@ -131,16 +124,6 @@ type BlankKind =
   | 'blank'
   | 'blank-brainstorm'
   | 'whiteboard'
-  | 'blank-illustration'
-  | 'blank-slide-deck'
-  | 'blank-article'
-  | 'blank-infographic'
-  | 'blank-logo'
-  | 'blank-wireframe-phone'
-  | 'blank-wireframe-tablet'
-  | 'blank-wireframe-browser'
-  | 'blank-wireframe-laptop'
-  | 'blank-wireframe-watch'
   | 'blank-plan'
   | 'blank-spreadsheet'
   | 'blank-board'
@@ -241,7 +224,6 @@ const TEMPLATE_CATEGORY: Record<Exclude<TemplateKind, BlankKind>, TemplateCatego
   'rich-picture': 'strategy',
   'wardley-map': 'strategy',
   'value-proposition-canvas': 'strategy',
-  'working-backwards': 'strategy',
   // Org and Structure: top-down structure.
   orgchart: 'hierarchies',
   pyramid: 'hierarchies',
@@ -252,38 +234,13 @@ const TEMPLATE_CATEGORY: Record<Exclude<TemplateKind, BlankKind>, TemplateCatego
   'family-tree': 'hierarchies',
   // Design and UX: screens, research and the spaces people move through.
   'paper-prototype': 'design',
-  storyboard: 'design',
+  'comic-strip': 'design',
   journey: 'design',
   'journey-doodle': 'design',
   'user-persona': 'design',
   'empathy-map': 'design',
   'user-story-map': 'design',
-  'floor-plan': 'design',
   'service-blueprint': 'design',
-  // Presentations and Content: pages made to be read or shared.
-  'slide-deck': 'presentations',
-  article: 'presentations',
-  'how-it-works': 'presentations',
-  'data-story': 'presentations',
-  'year-in-review': 'presentations',
-  versus: 'presentations',
-  'social-carousel': 'presentations',
-  'launch-keynote': 'presentations',
-  'quarterly-review': 'presentations',
-  'team-welcome': 'presentations',
-  'workshop-kickoff': 'presentations',
-  'event-poster': 'presentations',
-  'logo-design': 'presentations',
-  // Design: the wireframe flows sit with the other wireframes.
-  'wireframe-mobile-app': 'design',
-  'wireframe-website': 'design',
-  'wireframe-dashboard': 'design',
-  'wireframe-tablet-app': 'design',
-  'wireframe-watch-app': 'design',
-  resume: 'presentations',
-  'recipe-card': 'presentations',
-  'live-card': 'presentations',
-  'comic-strip': 'presentations',
   // Technical: developer diagrams.
   'system-architecture': 'technical',
   'cloud-architecture': 'technical',
@@ -348,9 +305,8 @@ export const TEMPLATE_ALSO_IN: Readonly<
   // A blueprint and a value stream are processes across lanes and steps.
   'service-blueprint': ['flowcharts'],
   'value-stream-map': ['flowcharts'],
-  // A value proposition is product design; a PR/FAQ is a document to share.
+  // A value proposition is product design.
   'value-proposition-canvas': ['design'],
-  'working-backwards': ['presentations'],
   // A companion sheet on its own shows beside its drawing (docs/specs/029-sheets/templates.md D525).
   'threat-register': ['technical'],
   'driver-model': ['strategy'],

@@ -1,0 +1,27 @@
+/* The Document scene's own keyframes and classes (components/hero-text-document-board.tsx); the shared hm-*
+   build lives in ../hero-mode-animations.css. */
+
+/* A caret where someone is writing: blinks once it has landed. */
+.hd-caret {
+  opacity: 0;
+  animation: hd-caret 1s steps(1, end) var(--d, 0s) infinite;
+}
+@keyframes hd-caret {
+  0% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0;
+  }
+}
+
+.hero-static .hd-caret {
+  animation: none;
+  opacity: 1;
+}
+@media (prefers-reduced-motion: reduce) {
+  .hd-caret {
+    animation: none;
+    opacity: 1;
+  }
+}

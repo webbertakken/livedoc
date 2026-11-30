@@ -127,8 +127,8 @@ describe('the editor mode catalogue', () => {
     expect(EDITOR_MODES.map(editorModeLabel)).toEqual(['Sketch', 'Structured', 'Pages', 'Plan']);
   });
 
-  it('offers Sketch, Structured and Pages to switch between, in that order', () => {
-    expect(SWITCHABLE_EDITOR_MODES).toEqual(['draw', 'diagram', 'pages']);
+  it('offers Sketch and Structured to switch between, in that order', () => {
+    expect(SWITCHABLE_EDITOR_MODES).toEqual(['draw', 'diagram']);
   });
 });
 
@@ -154,23 +154,20 @@ describe('setTabOpensIn', () => {
   });
 });
 
-// Shift+D walks the three switchable modes (docs/specs/007-editor/editor-modes.md "The mode switch").
+// Shift+D moves between the two switchable modes (docs/specs/007-editor/editor-modes.md "The mode switch").
 describe('nextEditorMode', () => {
-  it('moves forward through Sketch, Structured and Pages, wrapping at the end', () => {
+  it('moves from Sketch to Structured and back', () => {
     expect(nextEditorMode('draw')).toBe('diagram');
-    expect(nextEditorMode('diagram')).toBe('pages');
-    expect(nextEditorMode('pages')).toBe('draw');
-  });
-
-  it('moves backward with a negative step, wrapping at the start', () => {
-    expect(nextEditorMode('draw', -1)).toBe('pages');
-    expect(nextEditorMode('pages', -1)).toBe('diagram');
+    expect(nextEditorMode('diagram')).toBe('draw');
+    expect(nextEditorMode('draw', -1)).toBe('diagram');
     expect(nextEditorMode('diagram', -1)).toBe('draw');
   });
 
-  it('never steps into Plan, and from Plan steps to an end of the three', () => {
+  it('never steps into Plan or Pages, and from either steps to an end of the two', () => {
     expect(nextEditorMode('plan')).toBe('draw');
-    expect(nextEditorMode('plan', -1)).toBe('pages');
+    expect(nextEditorMode('plan', -1)).toBe('diagram');
+    expect(nextEditorMode('pages')).toBe('draw');
+    expect(nextEditorMode('pages', -1)).toBe('diagram');
   });
 });
 

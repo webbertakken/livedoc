@@ -24,7 +24,8 @@ const ROOT = fileURLToPath(new URL('../../..', import.meta.url));
 // Every printed spelling per lowercase key: two surfaces can print one name
 // in different case (a dialog's title and its own aria-label, say), and an article matching either is right.
 function uiLabels(): Map<string, Set<string>> {
-  const skip = new Set(['node_modules', '.next', '.next-dev', 'out', 'dist', '.turbo']);
+  // Generated output is no surface: `coverage` is rewritten by another workspace's coverage run while this one walks.
+  const skip = new Set(['node_modules', '.next', '.next-dev', 'out', 'dist', '.turbo', 'coverage']);
   const byLower = new Map<string, Set<string>>();
   const add = (label: string) => {
     const key = label.toLowerCase();
@@ -74,7 +75,7 @@ function articles(): { path: string; source: string }[] {
 // all", so a control named in a tooltip, a JSX text node or a catalogue entry
 // counts as evidence. A narrower corpus would flag correct articles.
 function editorSource(): string {
-  const skip = new Set(['node_modules', '.next', '.next-dev', 'out', 'dist', '.turbo']);
+  const skip = new Set(['node_modules', '.next', '.next-dev', 'out', 'dist', '.turbo', 'coverage']);
   let all = '';
   const walk = (dir: string) => {
     for (const entry of readdirSync(dir)) {
@@ -92,7 +93,7 @@ function editorSource(): string {
 // canvas's "Edit Link", a text document's "Edit link"), and a label can reach its control by a path uiLabels() does
 // not read (a ternary, a constant); an article spelling a name exactly as a literal holds it names a real control.
 function editorLiterals(): Set<string> {
-  const skip = new Set(['node_modules', '.next', '.next-dev', 'out', 'dist', '.turbo']);
+  const skip = new Set(['node_modules', '.next', '.next-dev', 'out', 'dist', '.turbo', 'coverage']);
   const out = new Set<string>();
   const walk = (dir: string) => {
     for (const entry of readdirSync(dir)) {

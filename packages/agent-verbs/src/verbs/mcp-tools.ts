@@ -190,9 +190,8 @@ export const mcpCreateDocument = mcpTool('create_document', {
   title: 'Create a document',
   description:
     'Create a new document: a diagram (flowchart, architecture, org chart, mind map, sequence, ER), a whiteboard, a ' +
-    'slide deck or presentation (a tab from the "blank-slide-deck" template, then change_pages adds the slides), an ' +
-    'article or report (write_article), an infographic, a Plan board or a spreadsheet; with kind "text-document" a ' +
-    'text document, its body from markdown, in place of tabs. Each tab takes a "graph" ' +
+    'Plan board or a spreadsheet; with kind "text-document" a text document (an article, report, letter or brief), ' +
+    'its body from markdown, in place of tabs. Each tab takes a "graph" ' +
     '(nodes and edges, laid out in the template look: ' +
     'sizes, elbows, side exits, loops round the outside, title and key), "mermaid", raw "elements" (the full ' +
     'format is documented inline on the "tabs" argument below) or a "template". ' +

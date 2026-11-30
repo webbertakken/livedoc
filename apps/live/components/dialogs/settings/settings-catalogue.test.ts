@@ -1,5 +1,4 @@
 import { PLAN_TOUR_TRACKS } from '@/lib/plan-tour';
-import { PAGES_TOUR_KINDS } from '@/lib/pages-tour';
 import { setPowerUserMode } from '@/lib/power-user-mode';
 import { describe, expect, it } from 'vitest';
 import { HELP_ARTICLES } from '@/lib/help-articles';
@@ -190,11 +189,6 @@ describe('settings catalogue', () => {
       ['formTourSeen', 'toggle', 'Forms Tour', 'planForms'],
       ['spreadsheetTourSeen', 'toggle', 'Spreadsheets Tour', 'planSheets'],
       ['avatarTourSeen', 'toggle', 'Avatar Tour', 'avatarTour'],
-      ['pagesTourSeen', 'toggle', 'Pages Tours', 'pagesTour'],
-      ['pagesTourSeen-slide', 'toggle', 'Slides Tour', 'pagesTour'],
-      ['pagesTourSeen-infographic', 'toggle', 'Infographic Tour', 'pagesTour'],
-      ['pagesTourSeen-article', 'toggle', 'Article Tour', 'pagesTour'],
-      ['pagesTourSeen-logo', 'toggle', 'Logo Tour', 'pagesTour'],
       // Element tours (docs/specs/007-editor/element-tours.md): one switch over them all, then one per element,
       // linking that element's article.
       ['elementToursSeen', 'toggle', 'Show Me on Every Element', undefined],
@@ -240,11 +234,6 @@ describe('settings catalogue', () => {
         ['FormTourSeenOff', 'FormTourSeenOn'],
         ['SpreadsheetTourSeenOff', 'SpreadsheetTourSeenOn'],
         ['AvatarTourSeenOff', 'AvatarTourSeenOn'],
-        ['PagesTourSeenOff', 'PagesTourSeenOn'],
-        ['SlidesTourSeenOff', 'SlidesTourSeenOn'],
-        ['InfographicTourSeenOff', 'InfographicTourSeenOn'],
-        ['ArticleTourSeenOff', 'ArticleTourSeenOn'],
-        ['LogoTourSeenOff', 'LogoTourSeenOn'],
         ['ElementToursSeenOff', 'ElementToursSeenOn'],
         ['SankeyTourSeenOff', 'SankeyTourSeenOn'],
         ['LayerStackTourSeenOff', 'LayerStackTourSeenOn'],
@@ -327,11 +316,6 @@ describe('settings catalogue', () => {
       'planTourSeen-boards': ['planTourSeen', 'planTourTracks'],
       'planTourSeen-sheets': ['planTourSeen', 'planTourTracks'],
       'planTourSeen-dashboards': ['planTourSeen', 'planTourTracks'],
-      pagesTourSeen: ['pagesTourSeen', 'pagesTourKinds'],
-      'pagesTourSeen-slide': ['pagesTourSeen', 'pagesTourKinds'],
-      'pagesTourSeen-infographic': ['pagesTourSeen', 'pagesTourKinds'],
-      'pagesTourSeen-article': ['pagesTourSeen', 'pagesTourKinds'],
-      'pagesTourSeen-logo': ['pagesTourSeen', 'pagesTourKinds'],
       // Turned on from nothing, it opts every kind in; there is no answer to forget.
       elementToursSeen: ['elementToursSeen', 'elementTourOffers'],
       // One element's tour writes the answered list alone (lib/element-tours.ts).
@@ -368,22 +352,6 @@ describe('settings catalogue', () => {
       const presenting = row.key.startsWith('presentation-') ? ['presentation'] : undefined;
       expect(changed, row.key).toEqual(own[row.key] ?? presenting ?? [row.key]);
     }
-  });
-
-  // docs/specs/007-editor/pages-tour.md "Where it appears": one switch over every page kind's track.
-  it('gives each kind of page its own tour row, turned back on alone', () => {
-    // docs/specs/007-editor/pages-tour.md: Slides Tour, Infographic Tour, Article Tour, Logo Tour.
-    const slides = TOGGLES.find((r) => r.key === 'pagesTourSeen-slide')!;
-    const logo = TOGGLES.find((r) => r.key === 'pagesTourSeen-logo')!;
-    const seen: UserPreferences = { pagesTourKinds: ['slide', 'infographic', 'article', 'logo'] };
-    expect(slides.read(seen)).toBe(false);
-    const next = slides.write(seen, true);
-    expect(next).toEqual({
-      pagesTourSeen: false,
-      pagesTourKinds: ['infographic', 'article', 'logo'],
-    });
-    expect(slides.read(next)).toBe(true);
-    expect(logo.read(next)).toBe(false);
   });
 
   it('keeps row keys and telemetry tokens unique', () => {
@@ -437,15 +405,14 @@ describe('settings catalogue', () => {
     expect(layers?.rows.filter((r) => r.parent).length ?? 0).toBe(0);
   });
 
-  // docs/specs/007-editor/user-preferences.md "Tours": Plan Tours and Pages Tours switch every track at once, and
+  // docs/specs/007-editor/user-preferences.md "Tours": Plan Tours switches every track at once, and
   // "one track back on leaves the others taken", so a track's own row stays offered once every track is taken.
-  it('offers each Plan and Pages track switch once every track is taken', () => {
+  it('offers each Plan track switch once every track is taken', () => {
     const ctx = {
       emailEnabled: true,
       signedIn: true,
       preferences: {
         planTourTracks: [...PLAN_TOUR_TRACKS],
-        pagesTourKinds: [...PAGES_TOUR_KINDS],
       },
     };
     const tours = visibleCategories(false, ctx).find((c) => c.id === 'tours')!;
@@ -455,8 +422,6 @@ describe('settings catalogue', () => {
     };
     expect(read('planTourSeen')).toBe(false);
     expect(read('planTourSeen-sheets')).toBe(false);
-    expect(read('pagesTourSeen')).toBe(false);
-    expect(read('pagesTourSeen-slide')).toBe(false);
   });
 
   it('hides the AI category until the worker advertises the capability', () => {

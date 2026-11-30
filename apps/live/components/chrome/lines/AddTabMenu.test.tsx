@@ -15,7 +15,7 @@ afterEach(() => {
   vi.mocked(track).mockClear();
 });
 
-function open(tabMode: 'draw' | 'diagram' | 'pages' = 'diagram') {
+function open(tabMode: 'draw' | 'diagram' = 'diagram') {
   const onAdd = vi.fn();
   render(<AddTabMenu onAdd={onAdd} tabMode={tabMode} />);
   fireEvent.click(screen.getByRole('button', { name: 'Add tab' }));

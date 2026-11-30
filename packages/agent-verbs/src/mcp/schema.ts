@@ -315,7 +315,7 @@ use a unique "id" per element, make nodes "shape" elements (a labelled box) NOT
 and the theme owns colours (a sticky keeps its own). Stickies, tables, code blocks,
 entities, lanes and charts carry content fields, documented on each tool's
 element argument. For a standard artefact that is not a node/edge graph (kanban, swot,
-gantt, wireframe-website, retrospective, ...) list_templates has hand-tuned scaffolds: pass its kind as
+gantt, sitemap, retrospective, ...) list_templates has hand-tuned scaffolds: pass its kind as
 "template" on create_document / add_tab, then fill in real labels with
 update_document. search_icons finds icon ids for "iconId" and a graph node's "icon". Plan boards hold cards (items), which have their own tools:
 list_items reads a document's boards, their columns by name, its cards and its
@@ -336,21 +336,9 @@ and add_sheet adds a sheet (a spreadsheet's tab, or a Sheet on a tab in Plan), b
 from rows or CSV text.
 A text document (like a Google Docs file) is made by create_document with kind "text-document", its body from
 "markdown"; read_text_document reads it by paragraph number and edit_text_document changes it with text operations.
-Tabs in Pages mode hold pages: infographics, slides, logo artboards and articles
-(documents of text on pages). change_pages adds, changes, lays out (from a
-ready-made layout), moves, copies and deletes infographic, slide and logo pages
-and answers each page's rectangle on the canvas, where update_document puts
-elements; write_article writes an article from Markdown, new or over an existing
-one, and the editor flows it onto pages. Asked to write a document, a letter, a
-report or a brief, make a text document; asked for a deck, add slide pages; asked
-for a logo, add a logo page. A new document for pages starts with create_document and one
-tab whose template is "blank-slide-deck" for a deck (one empty slide; change_pages
-adds the rest, each change an object such as {"op": "add", "kind": "slide",
-"layout": ...}) or "blank-illustration" otherwise (then write_article or
-change_pages on it); the Pages templates (article, slide-deck, logo-design, ...) start
-from ready-made pages. A layout's elements hold sample text: read_document with
-view "pages" lists each page's elements with their refs and text, to replace
-with update_document. It also shows each article as Markdown.
+Asked to write a document, a letter, a report or a brief, make a text document. Pages mode is gone:
+a tab stored in Pages opens in Structured with its elements on the canvas, and change_pages and write_article are
+left only for pages already stored; never start new work with them.
 Form tabs hold forms (like Google Forms): questions anyone fills in from a link,
 without an account, each response a card on a Board tab or a row in a sheet.
 add_form makes one (from a starter or questions, in a document of its own when

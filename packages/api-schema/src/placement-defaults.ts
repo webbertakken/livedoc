@@ -84,11 +84,10 @@ export function isPlacementDefaultKey(value: unknown): value is PlacementDefault
   return isMember(PLACEMENT_DEFAULT_KEYS, value);
 }
 
-// Keys stored under a name since retired: Pages mode was Illustrate mode, and Infographic mode before;
-// Workshop mode was Facilitate mode.
+// Keys stored under a name since retired: Workshop mode was Facilitate mode. Pages mode's keys (`mode:pages`, and
+// `mode:illustrate` and `mode:infographic` before it) name no default: the mode is gone (docs/specs/007-editor/
+// editor-modes.md "Stored in Pages").
 const LEGACY_PLACEMENT_DEFAULT_KEYS: Readonly<Record<string, PlacementDefaultKey>> = {
-  'mode:illustrate': 'mode:pages',
-  'mode:infographic': 'mode:pages',
   'mode:facilitate': 'mode:workshop',
 };
 

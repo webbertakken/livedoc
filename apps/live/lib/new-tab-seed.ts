@@ -32,5 +32,5 @@ export function newTabMode(
 ): SwitchableEditorMode {
   if (!source || !editorModeSwitchable(source)) return 'diagram';
   const mode = opensInOf(source);
-  return mode === 'draw' || mode === 'pages' ? mode : 'diagram';
+  return mode === 'draw' ? mode : 'diagram';
 }

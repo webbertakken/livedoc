@@ -14,7 +14,6 @@ const ALL = new Set([
   'formTourSeen',
   'spreadsheetTourSeen',
   'avatarTourSeen',
-  'pagesTourSeen',
   'elementToursSeen',
   'aiSuggestedPrompts',
 ]);
@@ -33,7 +32,6 @@ describe('presetSummaryLines', () => {
       ['Forms Tour', 'Off', 'Tours'],
       ['Spreadsheets Tour', 'Off', 'Tours'],
       ['Avatar Tour', 'Off', 'Tours'],
-      ['Pages Tours', 'Off', 'Tours'],
       ['Show Me on Every Element', 'Off', 'Tours'],
       ['Suggested Prompts', 'Off', 'AI Tools'],
     ]);

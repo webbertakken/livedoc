@@ -18,7 +18,6 @@ import {
   isSpreadsheetTemplateKind,
   sheetTemplateOfKind,
   isTemplateKind,
-  templateKindOf,
   templateFamilyOf,
   templateTabName,
 } from '@livedoc/templates';
@@ -56,7 +55,7 @@ const TEMPLATE_WORKBOOK = { locale: 'en-GB', timeZone: 'UTC' } as const;
 function spreadsheetSeed(tabs: readonly unknown[], documentId: string): CompiledSeed | null {
   const raw = tabs.length === 1 ? tabs[0] : null;
   if (!isRecord(raw) || typeof raw.id !== 'string' || !sourceOf(raw)) return null;
-  const template = templateKindOf(raw.template) ?? raw.template;
+  const template = raw.template;
   if (!isSpreadsheetTemplateKind(template)) return null;
   const sheet = spreadsheetTemplateSheet(template, raw.id, Date.now());
   if (!sheet) {
@@ -103,9 +102,7 @@ export function compileSeededTabs(tabs: readonly unknown[], documentId: string):
       continue;
     }
     const tabId = raw.id as string;
-    const { graph: _g, mermaid: _m, template: given, ...rest } = raw;
-    // A retired template's kind makes its replacement (templateKindOf).
-    const template = templateKindOf(given) ?? given;
+    const { graph: _g, mermaid: _m, template, ...rest } = raw;
     // A spreadsheet template among other tabs: an empty tab, linking the spreadsheet the route makes.
     if (isSpreadsheetTemplateKind(template)) {
       const sheet = sheetTemplateOfKind(template);

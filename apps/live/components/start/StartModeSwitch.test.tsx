@@ -31,14 +31,14 @@ describe('StartModeSwitch', () => {
     expect(chip.textContent).toContain('Structured');
     fireEvent.click(chip);
     expect(screen.getByRole('menu').className).toMatch(/top-full/);
-    fireEvent.click(screen.getByRole('menuitemradio', { name: /Pages/ }));
-    expect(setMode).toHaveBeenCalledWith('pages');
+    fireEvent.click(screen.getByRole('menuitemradio', { name: /Sketch/ }));
+    expect(setMode).toHaveBeenCalledWith('draw');
   });
 
   it('switches inside a start-mode transition, so the start cross-fades', () => {
     const setMode = mount('diagram');
     fireEvent.click(screen.getByRole('button', { name: /^Tab mode: Structured/ }));
-    fireEvent.click(screen.getByRole('menuitemradio', { name: /Pages/ }));
+    fireEvent.click(screen.getByRole('menuitemradio', { name: /Sketch/ }));
     expect(transition).toHaveBeenCalledWith('start-mode', expect.any(Function));
     expect(setMode).toHaveBeenCalledOnce();
   });

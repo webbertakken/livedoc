@@ -19390,7 +19390,6 @@ export const COMPONENT_SCHEMAS: ComponentSchemas = {
     "enum": [
       "draw",
       "diagram",
-      "pages",
       "workshop",
       "plan"
     ],

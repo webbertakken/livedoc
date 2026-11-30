@@ -41,13 +41,7 @@ describe('isFirstRun', () => {
 
 describe('the starts', () => {
   it('offers each opening its blank, in order', () => {
-    expect(WELCOME_BLANKS).toEqual([
-      'whiteboard',
-      'blank',
-      'blank-illustration',
-      'blank-session',
-      'blank-plan',
-    ]);
+    expect(WELCOME_BLANKS).toEqual(['whiteboard', 'blank', 'blank-session', 'blank-plan']);
   });
 
   it('offers the first four Popular templates, none of them a blank', () => {

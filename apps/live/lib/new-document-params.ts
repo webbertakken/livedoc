@@ -1,4 +1,4 @@
-import { parseTabOpening, type TabOpening } from '@livedoc/document';
+import { parseEditorMode, parseTabOpening, type TabOpening } from '@livedoc/document';
 import { templateKindOf, type TemplateKind } from '@livedoc/templates';
 import {
   isTextDocumentTemplateId,
@@ -26,7 +26,7 @@ export function wizardBypassKind(search: string): TemplateKind | null {
   // A kind's blank (`?kind=text-document`, `?kind=spreadsheet`) skips the wizard as Start Blank does; its tab is
   // the kind's.
   if (wizardBypassTabKind(search)) return 'blank';
-  // A retired template's kind opens its replacement (templateKindOf).
+  // A retired template's kind names none, so the wizard shows (templateKindOf).
   return templateKindOf(params.get('template'));
 }
 
@@ -78,6 +78,8 @@ export const SEARCH_PRESET_MAX = 60;
 
 export function wizardPresetMode(search: string): TabOpening | null {
   const mode = new URLSearchParams(search).get('mode');
+  // Pages is gone: a link naming it, by any of its names, preselects nothing (new-document-route.md).
+  if (parseEditorMode(mode) === 'pages') return null;
   return parseTabOpening(mode) ?? null;
 }
 

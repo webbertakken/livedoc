@@ -10,17 +10,12 @@ import type { TabDef } from './hero-editor-window';
 import type { HeroMode } from './hero-mode-palette';
 import type { PlanTab } from './hero-plan-bars';
 
+// What a scene's window draws: the canvas editor in one of the openings, or a text document, which has no mode and no
+// canvas chrome (docs/specs/034-text-documents/editing-surface.md).
+export type HeroSurface = HeroMode | 'text-document';
+
 export type HeroSceneKey =
-  | 'diagram'
-  | 'draw'
-  | 'mindmap'
-  | 'infographic'
-  | 'slides'
-  | 'article'
-  | 'plan'
-  | 'sheet'
-  | 'form'
-  | 'townhall';
+  'diagram' | 'draw' | 'mindmap' | 'slides' | 'document' | 'plan' | 'sheet' | 'form' | 'townhall';
 
 export type HeroSceneData = {
   key: HeroSceneKey;
@@ -35,7 +30,8 @@ export type HeroSceneData = {
   // Where its Build yours button goes: the template step narrowed to this kind
   // (docs/specs/007-editor/new-document-route.md "?mode= and ?q=").
   build: string;
-  mode: HeroMode;
+  // The opening its window wears, or a text document's office shell (hero-text-document-window.tsx).
+  mode: HeroSurface;
   // A Plan scene's tab, whose own bar the window draws where the Palette would be.
   planTab?: PlanTab;
   tabs: TabDef[];
@@ -43,13 +39,11 @@ export type HeroSceneData = {
   // The landscape viewBox, when the scene reaches past the shared 600 by 400 one (LANDSCAPE_VIEWBOX):
   // as tall, so the hero's height-bound canvas draws it at the same scale, only wider.
   landscapeViewBox?: string;
-  // The portrait viewBox a phone draws it in: taller than wide, the pages' scenes taller still so
-  // two pages stack.
+  // The portrait viewBox a phone draws it in: taller than wide.
   portraitViewBox: string;
 };
 
 const PORTRAIT = '0 -40 360 520';
-const PORTRAIT_PAGES = '10 -40 360 680';
 
 // In the order the hero's stage plays them.
 export const HERO_SCENE_DATA: HeroSceneData[] = [
@@ -100,41 +94,28 @@ export const HERO_SCENE_DATA: HeroSceneData[] = [
     portraitViewBox: PORTRAIT,
   },
   {
-    key: 'infographic',
-    word: 'Pages',
-    build: '/new?mode=pages',
-    short: 'Infographic',
-    title: 'Year in review',
-    label: 'Infographic: lay out pages of numbers, charts and quotes, ready to print or share',
-    mode: 'pages',
-    tabs: [{ name: 'Infographic', color: '#8b5cf6', active: true }],
-    shared: true,
-    landscapeViewBox: '-24 -60 690 400',
-    portraitViewBox: PORTRAIT_PAGES,
-  },
-  {
     key: 'slides',
     word: 'Present',
-    build: '/new?mode=pages&q=slide',
+    build: '/new?mode=diagram',
     short: 'Slides',
     title: 'Board update',
-    label: 'Slides: build a deck from ready-made layouts, then present it full screen',
-    mode: 'pages',
+    label: 'Slides: make a slide from what you drew, then present the deck full screen',
+    mode: 'diagram',
     tabs: [{ name: 'Deck', color: '#0284c7', active: true }],
     shared: true,
     portraitViewBox: PORTRAIT,
   },
   {
-    key: 'article',
+    key: 'document',
     word: 'Document',
-    build: '/new?mode=pages&q=article',
-    short: 'Article',
+    build: '/new?kind=text-document',
+    short: 'Document',
     title: 'Field notes',
-    label: 'Article: write long reads on pages, with images, headings and pull quotes',
-    mode: 'pages',
-    tabs: [{ name: 'Draft', color: '#0ea5e9', active: true }],
+    label: 'Document: write on pages together, with suggestions and comments beside the writing',
+    mode: 'text-document',
+    tabs: [{ name: 'Field notes', color: '#0ea5e9', active: true }],
     shared: true,
-    portraitViewBox: PORTRAIT_PAGES,
+    portraitViewBox: PORTRAIT,
   },
   {
     key: 'plan',

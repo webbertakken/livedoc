@@ -20,12 +20,8 @@ export type EditorMode = (typeof EDITOR_MODE_CATALOGUE)[number]['id'];
 export const EDITOR_MODES: readonly EditorMode[] = EDITOR_MODE_CATALOGUE.map((m) => m.id);
 
 // The modes the mode switch offers, in its order (docs/specs/007-editor/editor-modes.md "The mode switch"): Sketch,
-// Structured, Pages.
-export const SWITCHABLE_EDITOR_MODES = [
-  'draw',
-  'diagram',
-  'pages',
-] as const satisfies readonly EditorMode[];
+// Structured.
+export const SWITCHABLE_EDITOR_MODES = ['draw', 'diagram'] as const satisfies readonly EditorMode[];
 export type SwitchableEditorMode = (typeof SWITCHABLE_EDITOR_MODES)[number];
 
 /** "Sketch": the mode's name as the interface shows it. */
@@ -35,7 +31,7 @@ export function editorModeLabel(mode: EditorMode): string {
 
 export const DEFAULT_EDITOR_MODE: EditorMode = 'diagram';
 
-/** The switchable mode `step` places from `mode` (Shift+D: Sketch, Structured, Pages and round again), wrapping
+/** The switchable mode `step` places from `mode` (Shift+D: Sketch to Structured and back), wrapping
  *  at either end. A mode that is not switchable steps as if just before the first. */
 export function nextEditorMode(mode: EditorMode, step: 1 | -1 = 1): SwitchableEditorMode {
   const modes: readonly EditorMode[] = SWITCHABLE_EDITOR_MODES;
