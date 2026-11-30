@@ -493,8 +493,7 @@ export function useRoomConnection(opts: {
             : undefined;
         const pendingAtArrival = pendingIdeas && (() => pendingIdeas);
         applyRemoteOp((prev, replaying) => {
-          if (op.kind !== 'document-meta')
-            return applyRoomOpToTabs(prev, op, pendingAtArrival);
+          if (op.kind !== 'document-meta') return applyRoomOpToTabs(prev, op, pendingAtArrival);
           const next = keepUnsavedTabChanges(prev, applyRoomOpToTabs(prev, op), savedBefore);
           const left = replaying ? [] : tabsLeft(prev, next);
           if (left.length > 0) forgetTabsLoaded(left);
