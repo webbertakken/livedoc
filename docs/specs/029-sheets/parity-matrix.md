@@ -32,7 +32,7 @@ Ruled by Webber, 2026-11-18 (C3): three are built on LiveDoc's own, the rest lef
 | Row                                           | Ruled                                                                                         |
 | --------------------------------------------- | --------------------------------------------------------------------------------------------- |
 | Tools › Create a New Form                     | **Built**: a LiveDoc form whose responses land in a new sheet ([Settings](settings.md#tools)) |
-| Tools › Activity Dashboard                    | **Built**: who viewed and edited, from the Timeline ([Settings](settings.md#tools))           |
+| Tools › Activity Dashboard                    | **Built**: who edited, from its history; viewers left out ([Settings](settings.md#tools))     |
 | Chart › Publish Chart                         | **Built**: LiveDoc's share link to a chart and its embed ([Charts](charts.md))                |
 | File › Email; Email Collaborators             | Left out (C3)                                                                                 |
 | File › Move; Add Shortcut to Drive            | Left out (C3); the Explorer moves documents                                                   |

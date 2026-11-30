@@ -48,6 +48,45 @@ A [spreadsheet](spreadsheet.md)'s own settings and the Tools and View items arou
   else depends on it ([Notification rules](#notification-rules)). **Comment Notifications** are LiveDoc's own: they
   open Settings at **Notifications**, where the account's mention and assignment emails are switched (D569).
 - **Accessibility**: [Accessibility settings](#accessibility-settings).
+- **Create a New Form** and **Activity Dashboard**: an Editor's, below.
+
+### Create a New Form
+
+As Google's: a new form whose responses land in a new sheet of this spreadsheet, the form opened to build.
+
+- **What it makes**, in order: a document "Untitled Form" holding one Form tab, a blank form
+  ([Forms](../030-forms/forms.md#starting-a-form)), filed in the spreadsheet's folder as Make a Copy files a copy
+  ([Files and print](files-and-print.md)); a sheet "Form Responses N" after the last sheet (N the lowest number no
+  sheet's name takes, as Google numbers them); then the form connected to that sheet
+  ([Plan's links](plan-links.md#form-responses), D506), so its responses land there from the first.
+- The sheet bar then shows the new sheet, and the form's document opens in a new browser tab, reserved as the item
+  is chosen so a pop-up blocker lets it through (default, D583). A blocked tab leaves the toast "Form made." with
+  **Open Form**.
+- The sheet starts empty: the first response writes its header row, as every responses sheet's
+  ([Forms](../030-forms/forms.md)); its tab wears the form mark.
+- **When a step fails** nothing half-made is left: the form's document is binned and the new sheet deleted, and the
+  toast says "The form couldn't be made. Try again." (default, D584).
+- **This Browser**: dimmed with "Sync this spreadsheet to connect a form." (default, D585), as no form can connect
+  to a spreadsheet kept only here.
+
+### Activity Dashboard
+
+Who edited the spreadsheet and when, read from its [history](sheet-store.md#history): the writers its log and its
+versions name.
+
+- **The dialog** "Activity Dashboard": **Editors**, each person who changed the spreadsheet in its kept history, the
+  most recent first: their colour dot, name and "Last edited 3 hours ago" (the full time on hover and for a screen
+  reader). Each writer counts once by their key; a write the room could not name (the sweep, the migration) is not
+  listed. Agents' writes list under the name their writes carry (default, D586).
+- **Empty**: "No edits are recorded yet." **Trimmed**: under the list, "Edits before 12 Nov 2026 aren't kept.", the
+  date the history kept from (default copy, D587). **Failed**: "Couldn't load the activity." with **Retry**.
+- **Viewers are left out**: an open is private to the person who made it
+  ([Opens](../013-workspace/explorer-home.md#opens)), so no one else is ever shown who opened a document. The
+  dashboard lists edits alone and says nothing of views (Director, 2026-11-30).
+- **This Browser**: dimmed with "Sync this spreadsheet to see its activity." (default, D585).
+- The api: `GET /api/documents/:id/workbook/activity`, an Editor's: `{ editors: [{ key, name, color, lastEditedAt }],
+keptFrom }`, from the log's writes grouped by writer, and, for a writer whose writes were trimmed, the newest kept
+  version naming them (its time); `keptFrom` is the oldest kept write's time when the history was trimmed, else null.
 
 ### Spelling
 
@@ -243,18 +282,27 @@ the person's own view except Freeze, Group and Hidden Sheets, which are the shee
   announcement.
 - **D575** Announce formula on cell focus is off until turned on, and heard only with screen reader support on.
 - **D576** The Accessibility menu holds the grid's own reading commands, Read Row and Read Column, then the dialog.
+- **D583** Create a New Form opens the form's document in a new browser tab, as Google's opens the form editor, the
+  tab reserved as the item is chosen; the spreadsheet stays where it was, on the new sheet.
+- **D584** Create a New Form makes the document, then the sheet, then the connection, and takes back what it made when
+  a later step fails, so a failed form leaves no orphan sheet or document.
+- **D585** Create a New Form and Activity Dashboard on a spreadsheet in This Browser are dimmed with their reason,
+  as version history is (D558): neither has a server history or connection there.
+- **D586** Activity Dashboard lists editors only, by their last edit: no counts, since a write is a keystroke's
+  commit to the room and a count of them reads as effort it does not measure.
+- **D587** Activity Dashboard's copy: the heading, "Last edited <relative>", the empty, trimmed and failed lines.
 
 ## Left out
 
-Tools › **Create a New Form** makes a LiveDoc form whose responses land in a new sheet of this workbook, and
-**Activity Dashboard** shows who viewed and edited, from the Timeline (an Editor's); Conditional Notifications are
-left out (C3 list, ruled 2026-11-18). Extensions
+Tools › Conditional Notifications is left out (C3 list, ruled 2026-11-18); Activity Dashboard's viewers are left
+out as [Activity Dashboard](#activity-dashboard) says. Extensions
 (Add-ons, Macros, Apps Script, AppSheet) is left out (C3) ([Parity matrix](parity-matrix.md)).
 
 ## Who may do what
 
-Spreadsheet settings: Editors. Notification Rules: Editors, for their own email (D563). Tools and View: everyone,
-for their own view.
+Spreadsheet settings: Editors. Notification Rules: Editors, for their own email (D563). Create a New Form and
+Activity Dashboard: Editors, as version history is; a Participant and a Viewer are not offered them. Other Tools and
+View: everyone, for their own view.
 
 ## Telemetry
 
@@ -262,4 +310,5 @@ for their own view.
 the change is saved: `Autocomplete`, `NamedFunctionSuggestions`, `ScreenReaderSupportOn` or `Off`, `AnnounceFormulaOn`
 or `Off`. `Spreadsheet · Opened · SpellCheck` and `Spreadsheet · Changed · SpellingChange` for Spell Check. `Spreadsheet · Changed · NotificationRules<Changes><Form>` when a person saves their rules, the
 two frequencies as one type (`NotificationRulesRightAwayNever`, ...), never who or which spreadsheet; `Email · Sent ·
-SpreadsheetChanges` per email sent.
+SpreadsheetChanges` per email sent. `Spreadsheet · Created · Form` when Create a New Form makes one;
+`Spreadsheet · Opened · ActivityDashboard`.
