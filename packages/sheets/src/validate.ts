@@ -6,6 +6,7 @@ import { isColour, validFormatPatch, validFormat } from './format';
 import { isAxisId, isSheetId } from './ids';
 import { OUTLINE_DEPTH_MAX } from './limits';
 import { storedAst } from './formula/stored';
+import { leftOutCalls, readCachedValue } from './formula/left-out-functions';
 import { isStoredRef } from './formula/stored-ref-shape';
 import { tokenize } from './formula/tokens';
 import {
@@ -126,7 +127,8 @@ export function validInput(v: unknown): v is CellInput {
     const f = o.f as Record<string, unknown>;
     if (typeof f !== 'object' || f === null || typeof f.t !== 'string' || !Array.isArray(f.r))
       return false;
-    if (Object.keys(f).some((k) => k !== 't' && k !== 'r')) return false;
+    if (Object.keys(f).some((k) => k !== 't' && k !== 'r' && k !== 'c')) return false;
+    if ('c' in f && readCachedValue(f.c) === null) return false;
     return f.r.every(isStoredRef);
   }
   return false;
@@ -142,7 +144,12 @@ function inputProblem(input: CellInput, limits: SheetLimits): SheetRejection | n
       .map((t) => Number(t.v));
     if (used.some((i) => i >= input.f.r.length)) return 'formula_invalid';
     if (new Set(used).size !== input.f.r.length) return 'formula_invalid';
-    if (storedAst(input.f) === null) return 'formula_invalid';
+    const ast = storedAst(input.f);
+    if (ast === null) return 'formula_invalid';
+    // A cached value belongs to a left-out function's formula alone (formulas.md "Left-out functions", D578).
+    const { c } = input.f;
+    if (c && leftOutCalls(ast).length === 0) return 'formula_invalid';
+    if (c && 's' in c && c.s.length > limits.input) return 'input_too_long';
   }
   return null;
 }

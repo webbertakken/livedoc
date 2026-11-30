@@ -24,6 +24,7 @@ export const REPORTED_KINDS = [
   'function_unread',
   'formula_unwritten',
   'text_cut',
+  'functions_left_out',
   'macros',
   'signature',
   'objects',
@@ -133,6 +134,8 @@ function entriesOf(loss: FileLoss): Entry[] {
     case 'kept_too_large':
     case 'parts_left':
       return [['kept', loss.count]];
+    case 'functions_left_out':
+      return [['functions_left_out', loss.count, ...loss.functions]];
     case 'answers_differ':
       return [['answers_differ', loss.count, ...loss.functions.slice(0, REPORT_NAMES_SHOWN)]];
     case 'entries_dropped':

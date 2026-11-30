@@ -40,7 +40,9 @@ export function sheetCopyOf(
 ): SheetCopy {
   const carried = (f: StoredFormula) =>
     mapFormulaRefs(f, (ref) => (ref.s === undefined ? ref : refByTitle(ref, ctx)));
-  const input = (i: CellInput): CellInput => ('f' in i ? { f: carried(i.f) } : i);
+  // A copy reads what its source read, so a left-out function's cached value goes with it (D578).
+  const input = (i: CellInput): CellInput =>
+    'f' in i ? { f: i.f.c ? { ...carried(i.f), c: i.f.c } : carried(i.f) } : i;
   // Its protections stay behind, as its names do (data-tools.md "Protected ranges", D348).
   const {
     names: _names,

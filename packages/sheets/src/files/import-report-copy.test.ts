@@ -61,6 +61,14 @@ describe('the import report’s copy', () => {
         'The file’s digital signature is removed, as LiveDoc changes what it signed',
       ],
       [{ k: 'objects', count: 2, names: ['a.bin'] }, '2 embedded objects are left out'],
+      [
+        { k: 'functions_left_out', count: 2, names: ['GOOGLEFINANCE'] },
+        '2 formulas use functions LiveDoc leaves out and keep the values the file last showed: GOOGLEFINANCE',
+      ],
+      [
+        { k: 'functions_left_out', count: 1, names: ['AI'] },
+        '1 formula uses a function LiveDoc leaves out and keeps the value the file last showed: AI',
+      ],
       [{ k: 'kept', count: 3, names: [] }, '3 things the file holds could not be kept'],
       [
         { k: 'answers_differ', count: 2, names: ['CEILING', 'SORT'] },

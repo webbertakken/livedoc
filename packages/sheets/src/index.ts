@@ -131,6 +131,7 @@ export * from './formula/ast';
 export * from './formula/tokens';
 export * from './formula/parse';
 export * from './formula/stored';
+export * from './formula/left-out-functions';
 export * from './formula/locale-syntax';
 export * from './formula/registry';
 export * from './formula/function-docs';

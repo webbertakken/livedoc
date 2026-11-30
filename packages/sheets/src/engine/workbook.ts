@@ -4,6 +4,7 @@
 // out first, from the top, and the read is tried again. Cells are held by number (cell-numbers.ts), their values and
 // dependencies in typed columns (cell-values.ts, dependencies.ts).
 import type { CardSource } from '../cards';
+import { cachedScalar } from '../formula/left-out-functions';
 import { STANDARD_THEME, type SpreadsheetTheme } from '../themes/spreadsheet-theme';
 import { workbookClock, type ArrayDialect, type WorkbookOptions } from './workbook-options';
 import { SheetLimits, type GridSize } from '../sheet-limits';
@@ -1144,7 +1145,10 @@ export class Workbook {
     const visit = this.loops.enter(no);
     let value: Value;
     try {
-      if (formula) {
+      if (formula?.c) {
+        // A left-out function's formula shows the value its file cached, reading nothing (formulas.md, D578).
+        value = cachedScalar(formula.c);
+      } else if (formula) {
         const ast = storedAst(formula);
         if (!ast) value = err('#ERROR!');
         else {

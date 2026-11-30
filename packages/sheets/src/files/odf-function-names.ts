@@ -113,6 +113,7 @@ export const ODF_FUNCTION_NAMES: Readonly<Record<string, string>> = {
 // prefix, with the value they last showed cached beside them.
 export const GOOGLE_ONLY_FUNCTIONS: ReadonlySet<string> = new Set([
   'ADD',
+  'AI',
   'ARRAYFORMULA',
   'ARRAY_CONSTRAIN',
   'AVERAGE.WEIGHTED',

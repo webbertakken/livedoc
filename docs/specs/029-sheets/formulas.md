@@ -927,12 +927,13 @@ The left-out functions (`LEFT_OUT_FUNCTIONS`) are Google's own services and assi
   with it. The value is the formula's **cached value**, stored with it.
 - An array answer keeps its first value in the formula's own cell and the rest of its block as plain values, as the
   file cached them (default, D578).
-- The cached value goes with that formula alone: a copy of the spreadsheet or the sheet keeps it, while editing the
-  cell, or a copy, fill or paste of it that moves its references, makes a formula without one (default, D578).
-- Without a cached value (typed, edited, copied, or a file that cached none) the cell is `#NAME?`, "‹NAME› isn't
+- The cached value holds while the formula reads what it read: a copy of the sheet or the spreadsheet, and rows or
+  columns inserted around it, keep it; editing the cell, or a copy, fill, paste or sort that makes it read other
+  cells, or deleting a cell it reads, makes a formula without one (default, D578).
+- Without a cached value (typed, edited, moved to read elsewhere, or a file that cached none) the cell is `#NAME?`, "‹NAME› isn't
   available in LiveDoc." (default, D578).
-- Opening a file holding one says so in its report ([Files and print](files-and-print.md)): "‹n› formulas use
-  functions LiveDoc leaves out (‹names›): they keep the values the file last showed." (default copy).
+- Opening a file holding one says so in its report: "2 formulas use functions LiveDoc leaves out and keep the values
+  the file last showed: GOOGLEFINANCE" ([Files and print](files-and-print.md)).
 
 | Name                  | Category    | Syntax (Google's)                                                                                              | Authority   | ODF name                         | Status                                                        |
 | --------------------- | ----------- | -------------------------------------------------------------------------------------------------------------- | ----------- | -------------------------------- | ------------------------------------------------------------- |
@@ -1713,7 +1714,8 @@ The code cites each by its id.
   errors). Undo is the deletion's exact inverse (ruled by the Director, 2026-11-27): the deletion's undo step carries
   the definitions it shrank, named functions' and named ranges' alike, so undo puts each back as it was and redo
   shrinks it again; a definition someone else changed after the deletion keeps their change, as a cell's undo does.
-- **D578** Left-out functions (C3): a cached value is the formula's own, so a new or moved formula has none; an
+- **D578** Left-out functions (C3): a cached value is the formula's own, so a formula typed again or reading other
+  cells has none; an
   array keeps its block as plain values beside its first; and a formula without one is `#NAME?` naming the function,
   as an unknown name is, rather than a value LiveDoc cannot know.
 - **D603** GETPIVOTDATA reads as Google Sheets does: a value by its name or its column's (any name with one value),

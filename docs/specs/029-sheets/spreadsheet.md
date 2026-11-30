@@ -195,9 +195,10 @@ Share roles as every feature decides them ([Gate a feature by share role](../../
 ## Left out
 
 Scripting, macros, add-ons, any assistant, smart chips and Google's own services (`GOOGLEFINANCE`,
-`GOOGLETRANSLATE`, data connectors, AppSheet) are left out (C3, ruled 2026-11-18); each has its parity row. What an
-arriving file holds of them (a macro, a chip, such a formula) is kept and written back, never run: a formula keeps
-its text and shows its cached value.
+`GOOGLETRANSLATE`, data connectors, AppSheet) are left out (C3, ruled 2026-11-18); each has its parity row. Nothing
+an arriving file holds of them runs: its macros, scripts and signatures are dropped and reported
+([Files and print](files-and-print.md), D85), and a formula calling a left-out function keeps its text and shows
+its cached value ([Left-out functions](formulas.md#left-out-functions)).
 
 ## Limits
 

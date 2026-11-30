@@ -1,5 +1,6 @@
 // The sheet model (docs/specs/029-sheets/sheet-store.md "What a sheet is").
 // Cells are keyed by row id and column id, never by position: a row's place is only its index in the layout.
+import type { ErrorCode } from './formula/values';
 import type { Protection } from './protection';
 import type { SheetTable } from './tables/table';
 import { makeAxisIds, type Rand } from './ids';
@@ -37,8 +38,12 @@ export type StoredRef = {
   ta?: number;
 };
 
-// A formula as stored: its text with each reference replaced by `@<index>` into `r`.
-export type StoredFormula = { t: string; r: StoredRef[] };
+// The value a file last showed for a formula calling a left-out function (formulas.md "Left-out functions", D578).
+export type CachedValue = { n: number } | { s: string } | { b: boolean } | { e: ErrorCode };
+
+// A formula as stored: its text with each reference replaced by `@<index>` into `r`; `c`, its cached value, only on a
+// formula calling a left-out function.
+export type StoredFormula = { t: string; r: StoredRef[]; c?: CachedValue };
 
 // A picture of the gallery held as the cell's value (inserted-objects.md "Images in a cell", D630): the gallery image's
 // id and its alt text.
