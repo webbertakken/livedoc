@@ -32,6 +32,10 @@ import { EditorContext } from './EditorContext';
 import { EditorView } from './EditorView';
 import { useEditorState } from './useEditorState';
 import { takeAccessEnded } from '@/lib/access-notice';
+import {
+  endTextDocumentVisit,
+  keepTextDocumentTabs,
+} from '@/lib/text-document/held-text-documents';
 import { surfaceFlags, type EditorSurface } from './editor-surface';
 import { MentionContext } from '@/components/canvas/collab/comment/MentionContext';
 import { isEditorPath } from '@/lib/legacy-editor-path';
@@ -95,6 +99,17 @@ export default function LivePage({ surface = 'app' }: { surface?: EditorSurface 
   useEffect(() => {
     if (!state.documentId) return;
     return () => requestDriveFlush();
+  }, [state.documentId]);
+  // Its text document tabs' live state and undo, held while this document is open (live-editing-and-storage.md "Kept
+  // across tab switches"): a deleted tab's let go, and all of them when another document opens or the page goes.
+  const tabIds = useMemo(() => new Set(state.tabs.map((tab) => tab.id)), [state.tabs]);
+  useEffect(() => {
+    if (state.documentId && !state.loadingDocument) keepTextDocumentTabs(state.documentId, tabIds);
+  }, [state.documentId, state.loadingDocument, tabIds]);
+  useEffect(() => {
+    if (!state.documentId) return;
+    const documentId = state.documentId;
+    return () => endTextDocumentVisit(documentId);
   }, [state.documentId]);
   // The modes chosen on its office surfaces, kept while this document is open; another document starts afresh.
   const modeMemory = useMemo<OfficeModeMemory>(() => new Map(), []);

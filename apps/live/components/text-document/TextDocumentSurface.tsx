@@ -40,7 +40,8 @@ import {
   apiPostTextDocumentUpdate,
 } from '@/lib/api/text-documents';
 import { debugLog } from '@/lib/debug-log';
-import { openRoomYjs } from '@/lib/text-document/room-yjs-provider';
+import { openRoomYjs, type RoomYjsDeps } from '@/lib/text-document/room-yjs-provider';
+import { holdTextDocument } from '@/lib/text-document/held-text-documents';
 import { TextDocumentCopies } from '@/lib/text-document/text-document-copies';
 import { openingFailure, resettingOnCopyChange } from '@/lib/text-document/viewer-copy-reading';
 import { paintFormatPlugin } from '@/lib/text-document/text-document-paint-format';
@@ -222,6 +223,7 @@ import {
 import { nonPrintingPlugin, setNonPrinting } from '@/lib/text-document/text-document-non-printing';
 import {
   TEXT_DOCUMENT_LISTS_ORIGIN,
+  textDocumentUndoManager,
   textDocumentUndoPlugins,
 } from '@/lib/text-document/text-document-undo';
 import { documentTextStyle } from '@/lib/document-fonts/document-text-style';
@@ -269,6 +271,13 @@ type SurfaceState = 'loading' | 'ready' | 'failed';
 const NO_DOCUMENTS: readonly LinkDocument[] = [];
 const NO_DRAWING = () => false;
 const NO_PEERS: readonly TextDocumentPeer[] = [];
+
+// What a held state reaches the surface showing it through (live-editing-and-storage.md "Kept across tab switches").
+type HeldSurfaceLink = {
+  readonly sends: boolean;
+  sequence: RoomYjsDeps['sequence'];
+  copyChanged: () => void;
+};
 
 export function TextDocumentSurface({
   scope,
@@ -467,45 +476,60 @@ export function TextDocumentSurface({
         return live.current.canEdit || live.current.commenter !== null;
       },
     };
-    // Load, then bind: the editor never sees an empty state, so it never invents a first paragraph.
-    const opening = local
-      ? openLocalYjs({
-          documentId,
-          tabId,
-          get canEdit() {
-            return gate.sends;
-          },
-          load: () => offlineTextDocumentState(documentId, tabId),
-          save: (update) => offlineSaveTextDocumentState(documentId, tabId, update),
-        })
-      : openRoomYjs({
-          documentId,
-          tabId,
-          get canEdit() {
-            return gate.sends;
-          },
-          sequence: (op) => live.current.sequence(op),
-          post: (update) => apiPostTextDocumentUpdate(where, update),
-          loadState: () => apiLoadTextDocumentState(where),
-          // A Viewer whose copy the room let go opens the tab again from the new one (viewer-copy-reading.ts).
-          loadSince: resettingOnCopyChange(
-            (vector) => apiLoadTextDocumentStateSince(where, vector),
-            () => {
-              debugLog('[text-document] viewer copy changed', { documentId, tabId });
-              setState('loading');
-              setAttempt((n) => n + 1);
-            },
-          ),
-          copies: TextDocumentCopies,
-        });
-    opening
+    // What the held state reaches this surface through, while it shows (it outlives the surface: the link is moved
+    // to the next surface holding it).
+    const link: HeldSurfaceLink = {
+      get sends() {
+        return gate.sends;
+      },
+      sequence: (op) => live.current.sequence(op),
+      copyChanged: () => {
+        debugLog('[text-document] viewer copy changed', { documentId, tabId });
+        held.drop('reopened');
+        setState('loading');
+        setAttempt((n) => n + 1);
+      },
+    };
+    // Load, then bind: the editor never sees an empty state, so it never invents a first paragraph. The state and its
+    // undo are held for the visit (live-editing-and-storage.md "Kept across tab switches"): coming back takes them.
+    const held = holdTextDocument({
+      documentId,
+      tabId,
+      fingerprint: `${ownerId ?? ''}|${shareCode ?? ''}|${local ? 'local' : 'room'}`,
+      link,
+      open: (to) =>
+        local
+          ? openLocalYjs({
+              documentId,
+              tabId,
+              get canEdit() {
+                return to.current.sends;
+              },
+              load: () => offlineTextDocumentState(documentId, tabId),
+              save: (update) => offlineSaveTextDocumentState(documentId, tabId, update),
+            })
+          : openRoomYjs({
+              documentId,
+              tabId,
+              get canEdit() {
+                return to.current.sends;
+              },
+              sequence: (op) => to.current.sequence(op),
+              post: (update) => apiPostTextDocumentUpdate(where, update),
+              loadState: () => apiLoadTextDocumentState(where),
+              // A Viewer whose copy the room let go opens the tab again from the new one (viewer-copy-reading.ts).
+              loadSince: resettingOnCopyChange(
+                (vector) => apiLoadTextDocumentStateSince(where, vector),
+                () => to.current.copyChanged(),
+              ),
+              copies: TextDocumentCopies,
+            }),
+    });
+    teardown = () => held.release();
+    held.binding
       .then((binding) => {
         const { doc } = binding;
-        if (cancelled || !mount.current) {
-          binding.close();
-          doc.destroy();
-          return;
-        }
+        if (cancelled || !mount.current) return;
         // A text document just made here starts in its maker's default styles and page setup (page-layout.md).
         startInMakersDefaults(doc, { tabId, format: live.current.format, canEdit: gate.canEdit });
         const readFormatting = () => ({
@@ -560,7 +584,12 @@ export function TextDocumentSurface({
           // Cells selected together, tables kept whole as they are edited (tables.md "In the editor").
           tableEditing(),
           changes.plugin,
-          ...textDocumentUndoPlugins(),
+          // The live body's undo manager is held with the state, so undo outlives this editor; a preview's copy has
+          // its own.
+          ...textDocumentUndoPlugins({
+            undoManager:
+              body.doc === doc ? held.undoFor(body, () => textDocumentUndoManager(body)) : null,
+          }),
           textDocumentLimitPlugin({ onRefused: () => setLimitReached('characters') }),
           // Several stretches selected at once (text-and-paragraphs.md "Selection").
           stretchesPlugin(),
@@ -692,7 +721,7 @@ export function TextDocumentSurface({
             schema: textDocumentSchema,
             plugins: pluginsFor(TextDocumentState.tabBody(doc, tab)),
           });
-        const firstTab = initialTab(liveTabList(doc), window.location.search);
+        const firstTab = initialTab(liveTabList(doc), window.location.search, held.shownTab);
         const view = new EditorView(mount.current, {
           state: stateFor(firstTab),
           editable: () => live.current.textWrites,
@@ -745,6 +774,7 @@ export function TextDocumentSurface({
         editor.current = view;
         setEditorView(view);
         setShownTab(firstTab);
+        held.showTab(firstTab);
         // Another document tab shown: the editor bound to its body, the caret at its start, its top in view.
         showTab.current = (tab) => {
           view.updateState(stateFor(tab));
@@ -752,6 +782,7 @@ export function TextDocumentSurface({
           scroller.current?.scrollTo?.({ top: 0 });
           changes.touch();
           setShownTab(tab);
+          held.showTab(tab);
         };
         setSaveFacts(binding.saveFacts);
         liveDoc.current = doc;
@@ -773,8 +804,7 @@ export function TextDocumentSurface({
           setTabsStore(null);
           liveDoc.current = null;
           view.destroy();
-          binding.close();
-          doc.destroy();
+          held.release();
         };
         setState('ready');
         debugLog('[text-document] surface ready', {

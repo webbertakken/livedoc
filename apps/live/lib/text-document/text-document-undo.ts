@@ -5,7 +5,14 @@
 // a suggestion accepted or rejected with TEXT_DOCUMENT_SUGGESTIONS_ORIGIN.
 import { Plugin } from 'prosemirror-state';
 import type { EditorView } from 'prosemirror-view';
-import { yUndoPlugin, yUndoPluginKey } from 'y-prosemirror';
+import { UndoManager, type XmlFragment } from 'yjs';
+import {
+  defaultDeleteFilter,
+  defaultProtectedNodes,
+  yUndoPlugin,
+  yUndoPluginKey,
+  ySyncPluginKey,
+} from 'y-prosemirror';
 import { TEXT_DOCUMENT_UNDO_GROUP_MS, TextDocumentState } from '@livedoc/text-documents';
 
 /** The origin a person's change to the document's styles is made with, so undo takes it back. */
@@ -18,12 +25,28 @@ export const TEXT_DOCUMENT_SUGGESTIONS_ORIGIN = Symbol('text-document-suggestion
 export const TEXT_DOCUMENT_LISTS_ORIGIN = Symbol('text-document-lists');
 
 /**
- * The body's undo, or with `story` a header's or footer's own (page-layout.md "Editing headers and footers"): its
- * writing alone, the document's styles, lists and page setup staying on the body's.
+ * A body's undo manager made to outlive its editor (live-editing-and-storage.md "Kept across tab switches"), tracking
+ * what y-prosemirror's own tracks; handed to textDocumentUndoPlugins, it is its maker's to destroy.
  */
-export function textDocumentUndoPlugins({ story = false }: { story?: boolean } = {}): Plugin[] {
+export function textDocumentUndoManager(body: XmlFragment): UndoManager {
+  return new UndoManager(body, {
+    trackedOrigins: new Set([ySyncPluginKey]),
+    deleteFilter: (item) => defaultDeleteFilter(item, defaultProtectedNodes),
+    captureTransaction: (tr) => tr.meta.get('addToHistory') !== false,
+  });
+}
+
+/**
+ * The body's undo, or with `story` a header's or footer's own (page-layout.md "Editing headers and footers"): its
+ * writing alone, the document's styles, lists and page setup staying on the body's. With `undoManager`, the body's
+ * held undo manager (textDocumentUndoManager), kept when the editor goes.
+ */
+export function textDocumentUndoPlugins({
+  story = false,
+  undoManager = null,
+}: { story?: boolean; undoManager?: UndoManager | null } = {}): Plugin[] {
   return [
-    yUndoPlugin(),
+    yUndoPlugin({ undoManager }),
     // The undo manager is made with the editor's state; its grouping and scope are set once the view holds it.
     new Plugin({
       view: (view) => {
