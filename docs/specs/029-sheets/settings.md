@@ -2,7 +2,7 @@
 
 **Status: specified; the dialog is built.** The settings are stored with the workbook and saved through the api
 ([Sheet store](sheet-store.md#changing-the-workbook)); the locale and time zone are applied as
-[Formulas](formulas.md#locale) says. The dialog's default font, Spelling, Suggestion Controls, Accessibility and View are not built.
+[Formulas](formulas.md#locale) says; so is the dialog's Default Font (`spreadsheet-settings.spec.ts`). Spelling, Suggestion Controls, Accessibility and View are not built.
 
 A [spreadsheet](spreadsheet.md)'s own settings and the Tools and View items around them.
 
@@ -12,7 +12,7 @@ A [spreadsheet](spreadsheet.md)'s own settings and the Tools and View items arou
 
 - **General**: **Locale** (how numbers, dates and currency read and show, and function argument separators as typed),
   **Time Zone** (what `NOW` and `TODAY` read, and edit history's times), **Display Language** for functions (English
-  only to start; names are always stored in English), the default font, and **Cards From** (the Plan document the `CARD` functions read,
+  only to start; names are always stored in English), **Default Font**, and **Cards From** (the Plan document the `CARD` functions read,
   [Plan's links](plan-links.md#the-card-functions)).
 - **Calculation**: **Recalculation** (On Change; On Change and Every Minute; On Change and Every Hour: how often
   `NOW`, `TODAY`, `RAND` and `RANDBETWEEN` recalculate), **Iterative Calculation** (off; on with **Max Number of
@@ -23,6 +23,10 @@ A [spreadsheet](spreadsheet.md)'s own settings and the Tools and View items arou
 - **Locale** offers a fixed list of locales by their English names (`English (United Kingdom)`), the spreadsheet's own
   added when it is not among them (D510). **Time Zone** offers every zone the browser knows, as Google writes them:
   `(GMT+01:00) Amsterdam`, ordered by offset, then name (D511).
+- **Default Font** is the theme's font ([Formatting](formatting.md#themes)), the font of every cell that sets none.
+  It offers the Font menu's families, Customise's list, the theme's own first when it is none of them. Another family
+  saves the theme customised with it, named **Custom**, as Customise's Font does; choosing the theme's own again
+  keeps the theme as it was (default, D577).
 - **Cards From** offers **None** and the Editor's own documents that are neither spreadsheets nor text documents,
   newest first; a document named by someone else that is not theirs shows as **Another Document** and stays chosen
   until changed (D512).
@@ -218,6 +222,8 @@ the person's own view except Freeze, Group and Hidden Sheets, which are the shee
   city, as Google labels them; the offset is today's, so it follows daylight saving.
 - **D512** Cards From lists the Editor's own documents, as Copy To lists spreadsheets (D183), since the api lists no
   document by when the person last opened it.
+- **D577** Default Font is the theme's font, not a second font beside it: one font draws every cell that sets none,
+  and the files write one default font.
 - **D563** Notification rules are an Editor's: an email names who changed where, which only an Editor's version
   history shows.
 - **D564** One frequency per trigger, never Google's list of rules: a second rule for a trigger adds nothing.

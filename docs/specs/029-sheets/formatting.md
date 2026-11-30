@@ -184,8 +184,9 @@ theme restyles it.
 - Alternating colours and format rules keep colours of their own (default, D217).
 - The theme's **font** is the font of every cell that sets none (Standard's Arial, D201): drawn and measured in it,
   shown by the toolbar's Font, and written as the files' default font; choosing it in Font sets none.
-- A theme change is the workbook's, not a cell's: Undo does not take it back, as File › Settings' do not (default,
-  D217).
+- A theme change in the Themes panel is the workbook's, not a cell's: Undo does not take it back (default, D217).
+  File › Settings' **Default Font** sets the theme's font with the other settings, one undo step
+  ([Settings](settings.md#spreadsheet-settings), D577).
 - Telemetry: `UI · Opened · SpreadsheetPanelThemes`; `Spreadsheet · Changed · Theme` for each pick or customisation.
 
 ## Conditional formatting

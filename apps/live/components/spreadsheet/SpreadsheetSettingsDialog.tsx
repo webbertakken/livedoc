@@ -1,11 +1,11 @@
 'use client';
 
 // File › Settings (docs/specs/029-sheets/settings.md "Spreadsheet settings"): Google's Settings for This Spreadsheet,
-// General (Locale, Time Zone, Display Language, Cards From) and Calculation (Recalculation, Iterative Calculation)
+// General (Locale, Time Zone, Display Language, Default Font, Cards From) and Calculation (Recalculation, Iterative Calculation)
 // tabs. It opens with the settings as they are; nothing changes until Save Settings, which waits on a field out of
 // range and stays open, saying so, when the save fails.
 import { useId, useMemo, useState } from 'react';
-import type { WorkbookRecalc, WorkbookSettings } from '@livedoc/sheets';
+import { themeOf, type WorkbookRecalc, type WorkbookSettings } from '@livedoc/sheets';
 import { OfficeDialog } from '@/components/office/OfficeDialog';
 import { OfficeDialogSelect } from '@/components/office/OfficeDialogFields';
 import { OfficeDialogTabs, officeTabPanel } from '@/components/office/OfficeDialogTabs';
@@ -18,6 +18,7 @@ import {
   timeZoneOptions,
   type SettingsOption,
 } from '@/lib/spreadsheet/spreadsheet-settings';
+import { themeFontOptions } from '@/lib/spreadsheet/theme-fonts';
 
 export const SETTINGS_NOT_SAVED = 'The settings couldn’t be saved. Try again.';
 
@@ -123,6 +124,9 @@ export function SpreadsheetSettingsDialog({
   const set = (next: Partial<WorkbookSettings>) =>
     setDraft((d) => ({ ...d, settings: { ...d.settings, ...next } }));
   const cards = draft.settings.cardsDocument ?? NO_CARDS_DOCUMENT;
+  const defaultFont = SettingsDraft.defaultFont(draft);
+  // The opened theme's font stays listed, so a file's own family can be chosen again after another.
+  const fonts = useMemo(() => themeFontOptions(themeOf(settings.theme).font), [settings.theme]);
   const save = async () => {
     if (!ready || saving) return;
     setSaving(true);
@@ -164,6 +168,13 @@ export function SpreadsheetSettingsDialog({
               value="English"
               options={['English']}
               onChange={() => {}}
+              width="w-72 max-w-full"
+            />
+            <OfficeDialogSelect
+              label="Default Font"
+              value={defaultFont}
+              options={fonts}
+              onChange={(font) => setDraft((d) => SettingsDraft.withDefaultFont(d, font))}
               width="w-72 max-w-full"
             />
             <Choice

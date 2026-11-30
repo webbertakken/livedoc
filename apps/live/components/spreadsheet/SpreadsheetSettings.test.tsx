@@ -5,7 +5,7 @@
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { DocumentSummary } from '@livedoc/api-schema';
-import { WorkbookRecord } from '@livedoc/sheets';
+import { customisedTheme, STANDARD_THEME, WorkbookRecord } from '@livedoc/sheets';
 import { apiListDocuments } from '@/lib/api/documents';
 import { apiSaveWorkbookSettings } from '@/lib/api/workbook';
 import { MAX_ITERATIONS_INVALID } from '@/lib/spreadsheet/spreadsheet-settings';
@@ -73,6 +73,36 @@ describe('SpreadsheetSettings', () => {
     step.redo();
     await waitFor(() =>
       expect(apiSaveWorkbookSettings).toHaveBeenLastCalledWith(SCOPE, saved.settings),
+    );
+  });
+
+  it('saves Default Font as the theme’s font, customised and named Custom (D577)', async () => {
+    vi.mocked(apiListDocuments).mockResolvedValue([]);
+    vi.mocked(apiSaveWorkbookSettings).mockResolvedValue({ workbook: RECORD, rev: 2 });
+    const { dialog, onClose } = open();
+    const font = within(dialog).getByRole('combobox', { name: 'Default Font' });
+    expect((font as HTMLSelectElement).value).toBe('Arial');
+    fireEvent.change(font, { target: { value: 'Roboto' } });
+    save(dialog);
+    await waitFor(() => expect(onClose).toHaveBeenCalled());
+    expect(apiSaveWorkbookSettings).toHaveBeenCalledWith(SCOPE, {
+      ...SETTINGS,
+      theme: customisedTheme(STANDARD_THEME, { font: 'Roboto' }),
+    });
+  });
+
+  it('keeps a file’s own font listed after another is chosen, and saves its theme back as it was', async () => {
+    vi.mocked(apiListDocuments).mockResolvedValue([]);
+    vi.mocked(apiSaveWorkbookSettings).mockResolvedValue({ workbook: RECORD, rev: 2 });
+    const calibri = { ...STANDARD_THEME, font: 'Calibri' };
+    const { dialog } = open({ ...SETTINGS, theme: calibri });
+    const font = within(dialog).getByRole('combobox', { name: 'Default Font' });
+    fireEvent.change(font, { target: { value: 'Roboto' } });
+    expect(within(font).getAllByRole('option')[0]!.textContent).toBe('Calibri');
+    fireEvent.change(font, { target: { value: 'Calibri' } });
+    save(dialog);
+    await waitFor(() =>
+      expect(apiSaveWorkbookSettings).toHaveBeenCalledWith(SCOPE, { ...SETTINGS, theme: calibri }),
     );
   });
 

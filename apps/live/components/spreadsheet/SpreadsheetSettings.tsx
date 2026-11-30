@@ -55,6 +55,7 @@ export function SpreadsheetSettings({
           timeZone: next.timeZone,
           recalc: next.recalc,
           cards: next.cardsDocument ?? null,
+          font: next.theme?.font ?? null,
         });
         return true;
       } catch (error) {
