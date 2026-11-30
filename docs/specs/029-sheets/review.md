@@ -92,6 +92,8 @@ mentions, assignees, reactions, resolve and reopen, the same thread 0019 specifi
   new thread's card on the selection (the selection's last range is its anchor), or the active cell's thread when it
   has an open one. The card sits to the right of the anchor, as Google's: the comment field with `@` and `+` mentions
   and **Assign To**, **Comment** and **Cancel**.
+- **Comment** shows the new thread's card the moment it is kept, the room's word or the write's answer, whichever
+  comes first, with the keys in it; keys that went elsewhere meanwhile (the name box) stay there.
 - **The marker**: the anchor's top-left cell of an open thread shows an orange triangle in its top-right corner
   (`#f59e0b`, the comment colour, 6 px, as a note's), drawn with the cells. A cell with a note and an open thread
   shows the comment's triangle alone; the hover card shows the note first, then the thread (D644). A resolved thread

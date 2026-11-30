@@ -131,6 +131,20 @@ export function useSpreadsheetComments(
   if (dismissed !== null && dismissed !== activeKey) setDismissed(null);
   const shown = !draftHere && here && dismissed !== activeKey && !c.editing ? here : null;
 
+  // The thread just started: its card takes the keys the moment it shows (the room's relay or the write's answer,
+  // whichever comes first), so Escape lets it go and J and K step on; never once the keys went elsewhere meanwhile.
+  const started = useRef<string | null>(null);
+  useEffect(() => {
+    if (!shown || started.current !== shown.id) return;
+    started.current = null;
+    const keys = document.activeElement;
+    if (keys && keys !== document.body) {
+      debugLog(`[sheets] thread card shown, keys kept elsewhere thread=${shown.id}`);
+      return;
+    }
+    setFocus((f) => ({ nonce: (f?.nonce ?? 0) + 1, to: 'card' }));
+  }, [shown]);
+
   const { toast, focusGrid } = c;
   const sent = useCallback(
     async (thread: string | null, threadSheet: string, op: SheetThreadOp): Promise<boolean> => {
@@ -190,10 +204,12 @@ export function useSpreadsheetComments(
         ...(assignee ? { assignee } : {}),
       };
       setDraft(null);
+      started.current = op.id;
       void sent(null, draftHere.sheetId, op).then((ok) => {
-        if (!ok) return;
-        // The keys stay with the new thread's card: Escape lets it go, J and K step on.
-        setFocus((f) => ({ nonce: (f?.nonce ?? 0) + 1, to: 'card' }));
+        if (!ok) {
+          started.current = null;
+          return;
+        }
         track('Comment', 'Added', 'Spreadsheet');
         mentioned(text, mentions, assignee);
       });

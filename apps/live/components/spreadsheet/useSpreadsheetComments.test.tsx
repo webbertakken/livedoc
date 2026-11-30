@@ -32,6 +32,8 @@ import {
 } from '@/lib/spreadsheet/sheet-comments';
 import { SpreadsheetReviewContext, type SpreadsheetReview } from './spreadsheet-review-context';
 import { SHEET_COMMENTS_FULL, useSpreadsheetComments } from './useSpreadsheetComments';
+import { postSheetThread } from '@/lib/api/sheet-threads';
+import { sheetThreadsFor } from '@/components/sheets/sheet-threads-store';
 
 vi.mock('@/lib/telemetry', () => ({ track: vi.fn() }));
 import { track } from '@/lib/telemetry';
@@ -41,6 +43,8 @@ const server = vi.hoisted(() => ({
   threads: new Map<string, unknown>(),
   axes: { rows: [] as string[], cols: [] as string[] },
   refuse: null as string | null,
+  // A write held until released: the room's relay of it can come first.
+  held: null as Promise<void> | null,
   reads: 0,
   writer: { key: 'k-ada', name: 'Ada', colour: '#0284c7', edits: true },
 }));
@@ -50,6 +54,7 @@ vi.mock('@/lib/api/sheet-threads', () => ({
     return [...server.threads.values()];
   }),
   postSheetThread: vi.fn(async (_scope: unknown, sheetId: string, op: SheetThreadOp) => {
+    if (server.held) await server.held;
     if (server.refuse) throw new ApiError('sheet thread', 413, server.refuse);
     const name = op.op === 'start' ? op.id : op.thread;
     const res = applyThreadOp(
@@ -74,6 +79,7 @@ beforeEach(() => {
   vi.mocked(track).mockClear();
   server.threads.clear();
   server.refuse = null;
+  server.held = null;
   server.reads = 0;
   server.writer = { key: 'k-ada', name: 'Ada', colour: '#0284c7', edits: true };
 });
@@ -195,6 +201,43 @@ describe('Insert › Comment', () => {
     const startedCard = screen.getByRole('group', { name: 'Comment by Ada on B2:C3' });
     await vi.waitFor(() => expect(document.activeElement).toBe(startedCard));
     expect(h.writes).toEqual([]);
+  });
+
+  it('puts the keys in the new thread’s card once it shows, never back after they moved on', async () => {
+    const { h, out } = await setup();
+    let release = () => {};
+    server.held = new Promise((done) => (release = done));
+    act(() => h.select('B2'));
+    act(() => out.actions[INSERT_COMMENT]!.run());
+    await say('Held');
+    // The room relays the new thread before the write's own answer: its card shows with the keys in it.
+    const [id] = vi.mocked(postSheetThread).mock.calls.at(-1)!.slice(2) as [SheetThreadOp];
+    const started = id.op === 'start' ? id.id : '';
+    const made = applyThreadOp(
+      { sheetId: SHEET_ID, thread: null, count: 0, axes: server.axes },
+      id,
+      { ...server.writer, now: 5 },
+    );
+    act(() =>
+      sheetThreadsFor(h.store, scope).receive({
+        kind: 'sheet-thread',
+        sheetId: SHEET_ID,
+        tabId: 't1',
+        id: started,
+        thread: made.ok ? made.thread : null,
+      }),
+    );
+    const startedCard = screen.getByRole('group', { name: 'Comment by Ada on B2' });
+    await vi.waitFor(() => expect(document.activeElement).toBe(startedCard));
+    // The person moves on (the name box) before the answer lands: the keys stay where they went.
+    const elsewhere = document.body.appendChild(document.createElement('input'));
+    elsewhere.focus();
+    await act(async () => {
+      release();
+      await new Promise((done) => requestAnimationFrame(() => done(null)));
+    });
+    expect(document.activeElement).toBe(elsewhere);
+    elsewhere.remove();
   });
 
   it('drops the draft when the active cell moves, and Cancel drops it too', async () => {
