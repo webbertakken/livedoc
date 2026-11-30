@@ -3,6 +3,7 @@ import { tmpdir } from 'node:os';
 import { join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
+  isArrayLiteralExpression,
   isCallExpression,
   isIdentifier,
   isObjectLiteralExpression,
@@ -14,13 +15,13 @@ import {
 import { parseSourceFiles } from '@livedoc/source-ast';
 import { describe, expect, it } from 'vitest';
 
-// Plan makes no Sheet tabs (docs/specs/029-sheets/plan-links.md "Starts and tours", D515): every start makes a
-// spreadsheet and links it through a Spreadsheet slot, so the migration can move the Sheets documents hold without
-// new ones arriving behind it. This guard reads the editor's source and the packages it makes Plan tabs from, and
-// fails when code makes a Sheet element (`createShape('plan-sheet', …)`, `placeNewSheet(…)`) or a tab of kind
-// `sheet` (an object literal with `kind: 'sheet'` and `elements`) outside a spreadsheet's own code.
+// Nothing makes a Plan Sheet (docs/specs/029-sheets/spreadsheet.md "The workbook shape", plan-links.md "Starts and
+// tours", D515): Plan's starts, forms and agents make spreadsheets, and the migration's way back is the only source of
+// one. This guard reads every app's and package's source and fails when code makes a Sheet element
+// (`createShape('plan-sheet', …)`, `placeNewSheet(…)`) or a tab of kind `sheet` holding elements (an object literal
+// with `kind: 'sheet'` and `elements` that is no empty array) outside a spreadsheet's own code.
 const REPO = fileURLToPath(new URL('../../../..', import.meta.url));
-const ROOTS = ['apps/live', 'packages/templates/src', 'packages/forms/src'];
+const ROOTS = ['apps', 'packages'];
 const NOT_SOURCE_DIRS = new Set([
   'node_modules',
   '.next',
@@ -35,10 +36,10 @@ const NOT_SOURCE_DIRS = new Set([
 const SPREADSHEET_CODE = /^apps\/live\/lib\/spreadsheet\//;
 // Where placeNewSheet is defined.
 const DEFINES_PLACE = 'apps/live/lib/sheet-seeds.ts';
-// Places that still make a Sheet, each moving in its own change; the list only shrinks.
-const STILL_MOVING: Record<string, string> = {
-  // Agents' forms answering into a sheet (responsesSheetTab, Plan agents).
-  'packages/templates/src/form-start.ts': 'form starters',
+// Code that draws a Sheet element and never stores it, by why.
+const DRAWS_ONLY: Record<string, string> = {
+  'packages/plan-art/src/spreadsheet-sheet-image.ts':
+    "a spreadsheet sheet's picture, framed as a Sheet",
 };
 
 function sourceFiles(dir: string, acc: string[] = []): string[] {
@@ -68,6 +69,13 @@ function propertyNamed(o: Node, name: string): Node | undefined {
   });
 }
 
+// A tab's `elements` that may hold a Sheet element: anything but an empty array (a spreadsheet's sheet tab holds none).
+function holdsElements(p: Node | undefined): boolean {
+  if (!p) return false;
+  if (!isPropertyAssignment(p)) return true;
+  return !(isArrayLiteralExpression(p.initializer) && p.initializer.elements.length === 0);
+}
+
 /** What `file` makes that is a Sheet element or a Sheet tab. */
 function sheetMakers(file: SourceFile, path: string): string[] {
   const out: string[] = [];
@@ -91,7 +99,7 @@ function sheetMakers(file: SourceFile, path: string): string[] {
         isPropertyAssignment(kind) &&
         isStringLiteral(kind.initializer) &&
         kind.initializer.text === 'sheet' &&
-        propertyNamed(node, 'elements')
+        holdsElements(propertyNamed(node, 'elements'))
       )
         out.push('Sheet tab');
     }
@@ -105,7 +113,7 @@ function sheetMakers(file: SourceFile, path: string): string[] {
 const MAY_MAKE_SHEET = /plan-sheet|placeNewSheet|['"`]sheet['"`]/;
 const mayMakeSheet = (text: string): boolean => MAY_MAKE_SHEET.test(text);
 
-describe('Plan makes no Sheet tabs', () => {
+describe('nothing makes a Plan Sheet', () => {
   it('finds no Sheet element or Sheet tab made outside a spreadsheet’s code', () => {
     const paths = ROOTS.flatMap((root) => sourceFiles(join(REPO, root))).filter((path) =>
       mayMakeSheet(readFileSync(path, 'utf8')),
@@ -117,7 +125,7 @@ describe('Plan makes no Sheet tabs', () => {
       const made = sheetMakers(file, path);
       if (made.length > 0) found[path] = made;
     });
-    expect(Object.keys(found).sort()).toEqual(Object.keys(STILL_MOVING).sort());
+    expect(Object.keys(found).sort()).toEqual(Object.keys(DRAWS_ONLY).sort());
   });
 
   it('parses only the files whose text could make one', () => {
@@ -138,7 +146,8 @@ describe('Plan makes no Sheet tabs', () => {
         "const a = createShape('plan-sheet', 0, 0);",
         "const b = createShape('plan-board', 0, 0);",
         'const c = placeNewSheet({});',
-        "const d = { id: 't', name: 'S', kind: 'sheet', elements: [] };",
+        "const d = { id: 't', name: 'S', kind: 'sheet', elements: [a] };",
+        "const f = { id: 't', name: 'S', kind: 'sheet', elements: [] };",
         "const e = { kind: 'sheet', step: 1 };",
       ].join('\n'),
     );

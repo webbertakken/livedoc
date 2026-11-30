@@ -48,6 +48,9 @@ Each sheet is a tab of the document, and a document that holds sheets holds only
   actions say "A spreadsheet holds only sheets." and change nothing (default).
 - Until Plan's Sheet tabs are migrated, a `sheet` tab is a spreadsheet's exactly when its document has a workbook
   row, and a Plan Sheet tab otherwise; only a spreadsheet refuses other kinds (default).
+- Nothing makes a Plan Sheet any more: Plan's starts, forms and agents make spreadsheets, and the migration's
+  [way back](migration.md#the-way-back) is the only source of one until its copies expire; a guard over the source
+  fails on a new maker (`no-sheet-tabs.guard.test.ts`).
 - The document's tab strip is drawn as the **sheet bar** at the foot of the grid ([Surface](surface.md#sheet-bar)),
   never at the top, even with one sheet; tab folders are not offered in a spreadsheet.
 - References between sheets are references between the document's tabs. A reference to another spreadsheet is
