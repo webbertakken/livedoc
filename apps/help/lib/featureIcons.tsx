@@ -1356,6 +1356,15 @@ export const FEATURE_ICONS: Record<string, ReactNode> = {
     </Glyph>
   ),
   // Two panes side by side, a tab on each, and the seam between them: the split, not a single tab.
+  // A page of writing with a pen on it: a text document.
+  'text-documents': (
+    <Glyph>
+      <path d="M6 2.5h8l4 4v8" />
+      <path d="M14 2.5v4h4M8.5 9.5h6M8.5 12.5h4" />
+      <path d="M6 2.5v19h7" />
+      <path d="M15.5 21.5l.5-2.5 4.5-4.5 2 2-4.5 4.5z" />
+    </Glyph>
+  ),
   'side-by-side': (
     <Glyph>
       <rect x="2.5" y="4.5" width="19" height="15" rx="2" />

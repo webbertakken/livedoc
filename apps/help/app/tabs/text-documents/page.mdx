@@ -1,0 +1,57 @@
+import { ArticleLayout } from '@/components/ArticleLayout';
+import { getSubArticles } from '@/lib/articles';
+import { helpMetadata } from '@/lib/seo';
+
+export const metadata = helpMetadata({
+  title: 'Text Documents',
+  description:
+    'Write a LiveDoc text document as in Google Docs: real pages and a ruler, writing together live, suggestions and comments, kept as a .docx or .odt.',
+  path: '/help/tabs/text-documents/',
+});
+
+<ArticleLayout title="Text Documents" description="Pages of writing you edit together, kept as a Word or OpenDocument file." categoryTitle="Tabs" categorySlug="tabs" subArticles={getSubArticles("text-documents")}>
+
+A text document is a tab of writing on pages: a brief, a letter, a report or meeting notes. It works the way Google Docs does, with menus, a toolbar and a ruler over the page, and it is kept as a real Word (`.docx`) or OpenDocument (`.odt`) file, so it opens in any office suite.
+
+## Starting one
+
+- In the Explorer, open **New Document** and choose **Text document** for a blank one, or pick one of its templates (a letter, a resume, a project brief and more).
+- Open a `.docx` or `.odt` from your computer with **File** > **Open**. It stays that file: a Word document stays Word and an OpenDocument file stays OpenDocument.
+- Add a text document as a tab of any document, beside its diagrams, boards and sheets.
+
+A document with only one tab hides the tab strip, so the page has the whole window.
+
+## The page
+
+Along the top sit the document's name and its format, then the **File**, **Edit**, **View**, **Insert**, **Format** and **Tools** menus. Under them, the toolbar holds the styles, fonts, sizes, bold and italic, colours, links, pictures, alignment and lists, and the ruler sets the margins, the indents and tab stops.
+
+- **File** > **Page setup** sets the paper, its orientation and margins, or switches to **Pageless** so the writing runs without page breaks.
+- **Insert** > **Table** picks a size from the grid. Merge, sort and shade the table from its menu; its header rows repeat on every page.
+- **Insert** > **Image** puts a picture in the line. Choose **Wrap text** to let the writing flow round it, and crop, size or turn it as you like.
+- **View** > **Show outline** lists the headings, so a long document is one press from any part of it.
+
+## Writing together
+
+Everyone with edit access can type in the document at the same time. Each person's caret shows in their colour with their name, and their avatar sits at the top right.
+
+If you lose your connection, keep writing: your edits are kept in this browser and join everyone else's when you are back. The save status beside the name says which it is, from **All changes saved** to **Offline**.
+
+## Suggesting and comments
+
+The mode switch at the top right has three modes:
+
+- **Editing** changes the document directly.
+- **Suggesting** turns your edits into suggestions: what you delete is struck through and what you add is written in, in your colour, for someone to accept or reject. Each waits on a card beside the writing. **Tools** > **Review suggested edits** goes through them one by one, or accepts or rejects them all at once.
+- **Viewing** shows the document as a reader sees it.
+
+To comment, select some words and press the comment button on the toolbar. Comments sit in the margin beside what they are about. Reply, react, mention a teammate with @ or assign the comment to them; whoever is named hears about it by email. **Comment history** at the top right lists every thread.
+
+## Files
+
+**File** > **Download** saves the document as Microsoft Word (`.docx`), OpenDocument (`.odt`), PDF, Rich Text, Plain Text, a web page, EPUB or Markdown. **File** > **Print** prints it, and **File** > **Make a copy** copies it, with or without its comments and suggestions.
+
+## Version history
+
+LiveDoc keeps every version. Open **File** > **Version history** to see the document as it was at any point and who changed what. **Name current version** marks the ones that matter, such as "Sent to the client", and you can go back to any version in a click.
+
+</ArticleLayout>

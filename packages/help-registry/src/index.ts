@@ -198,7 +198,7 @@ export const categories: Category[] = [
     title: 'Tabs',
     description:
       'Keep a whole project in one document: organise, link, and move between multiple boards with tabs.',
-    articleCount: 9,
+    articleCount: 10,
     kind: 'feature',
   },
   {
@@ -1927,6 +1927,16 @@ export const articles: Article[] = [
       'Drag a tab to the right edge to open it beside the one you are on; the toolbars follow you.',
     keywords:
       'split view split screen two tabs compare beside next to dual pane panes side-by-side drag tab right edge reference resize divider close',
+    category: 'Tabs',
+    categorySlug: 'tabs',
+  },
+  {
+    slug: 'text-documents',
+    title: 'Text Documents',
+    description:
+      'Write on pages together, suggest and comment, and keep it as a .docx or .odt that opens anywhere.',
+    keywords:
+      'text document doc docs word docx odt opendocument google docs writing write page pages letter report brief article suggest suggesting suggestions track changes comments review version history download pdf print pageless ruler table picture image wrap',
     category: 'Tabs',
     categorySlug: 'tabs',
   },
