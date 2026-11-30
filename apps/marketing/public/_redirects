@@ -28,3 +28,6 @@
 /about/features/reliability/ /about 301
 /about/features/foundations /about 301
 /about/features/foundations/ /about 301
+# Infographics went with Pages mode: its charts, concept graphics and stats are canvas elements, on Diagrams.
+/about/features/infographics /about/features/diagrams 301
+/about/features/infographics/ /about/features/diagrams 301

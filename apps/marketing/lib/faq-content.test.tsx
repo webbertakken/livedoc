@@ -112,12 +112,11 @@ describe('slide layout counts in marketing copy', () => {
     expect(LOGO_LAYOUT_COUNT).toBe(LOGO_LAYOUTS.length);
   });
 
-  it('matches the infographic and logo catalogues on the landing page', () => {
-    // Written as words in the cards; a catalogue change fails here until the copy follows it.
-    const WORD: Record<number, string> = { 25: 'twenty-five', 92: 'Ninety-two' };
+  // Page and logo layouts went with Pages mode (docs/specs/034-text-documents/migration.md "Pages mode removed"): the
+  // landing page names none.
+  it('names no page or logo layouts on the landing page', () => {
     const copy = JSON.stringify(LANDING_SECTIONS.map((s) => s.items.map((i) => i.description)));
-    expect(copy).toContain(`${WORD[PAGE_LAYOUTS.length]} ready-made pages`);
-    expect(copy).toContain(`${WORD[LOGO_LAYOUTS.length]} logo layouts`);
+    expect(copy).not.toMatch(/ready-made pages|logo layouts|slide layouts/i);
   });
 
   it('matches the catalogue on every comparison page', () => {

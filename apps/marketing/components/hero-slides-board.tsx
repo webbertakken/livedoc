@@ -1,17 +1,17 @@
 import { FONT, YOU, at } from '@/components/art-tokens';
 import { CursorMark } from '@/components/hero-cursor';
 
-// The hero's Slide Decks window (docs/specs/019-marketing/marketing-site.md "Hero"): a 16:9 slide page in Pages
-// (docs/specs/007-editor/pages-mode.md) builds up, its title typed and three big numbers landing, the deck's
-// pages filling the strip under it; then you press Present and the slide takes the screen, its page count and Notes
-// at its foot. Every piece plays at its own --d (hero-mode-animations.css); a phone draws the same deck smaller.
+// The Slide Decks scene (docs/specs/019-marketing/marketing-site.md "Feature scenes"): a frame on the canvas builds
+// up, its title typed and three big numbers landing, and made a slide (docs/specs/012-collaboration/presentation-mode.md
+// "What a slide is"), the deck's slides filling the Slide Deck panel's strip under it; then you press Present and the
+// slide takes the screen, its count and Notes at its foot. Every piece plays at its own --d (hero-mode-animations.css); a phone draws the same deck smaller.
 
 // The script, in seconds.
 const T = {
   slide: 0.2,
   title: 0.6,
   stats: [1.6, 1.9, 2.2],
-  strip: 2.8, // first page; the rest follow 0.15s apart
+  strip: 2.8, // first slide; the rest follow 0.15s apart
   present: 4.2, // the Present button lands
   cursor: 5.0,
   press: 5.9,
@@ -100,7 +100,7 @@ function Slide({ id, build }: { id: string; build: boolean }) {
   );
 }
 
-// A small page in the strip under the slide, ringed while it is the one shown.
+// A slide in the strip under it, ringed while it is the one shown.
 function Thumb({ x, y, i, active }: { x: number; y: number; i: number; active: boolean }) {
   return (
     <g className="hm-pop" style={at(T.strip + i * 0.15)}>
@@ -137,7 +137,7 @@ function Deck() {
   const strip = sy + SLIDE.h + 18;
   return (
     <>
-      {/* The page on the canvas, its drop shadow under it. */}
+      {/* The frame on the canvas that makes the slide, its drop shadow under it. */}
       <g className="hm-fade" style={at(T.slide)}>
         <rect
           x={sx + 2}
@@ -163,7 +163,7 @@ function Deck() {
       >
         Slide 1
       </text>
-      {/* The deck's pages, the shown one ringed. */}
+      {/* The deck's slides, the shown one ringed. */}
       {[0, 1, 2, 3].map((i) => (
         <Thumb key={i} x={sx + 34 + i * 80} y={strip} i={i} active={i === 0} />
       ))}

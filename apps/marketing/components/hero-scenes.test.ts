@@ -7,7 +7,7 @@ import { HERO_SCENES } from './hero-scenes';
 // docs/specs/012-collaboration/workshop-mode.md), so the mock never wears a mode the editor
 // would not show.
 describe('hero scenes', () => {
-  it.each(HERO_SCENES.map((s) => [s.key, s] as const))(
+  it.each(HERO_SCENES.filter((s) => s.mode !== 'text-document').map((s) => [s.key, s] as const))(
     '%s links to the mode its window shows',
     (_, scene) => {
       const url = new URL(scene.build, 'https://docs.nu');
@@ -15,6 +15,13 @@ describe('hero scenes', () => {
       expect(url.searchParams.get('mode')).toBe(scene.mode);
     },
   );
+
+  // docs/specs/034-text-documents/starting-and-finding.md "Starting one": a text document has no mode.
+  it('links a text document scene to a new text document', () => {
+    const scenes = HERO_SCENES.filter((s) => s.mode === 'text-document');
+    expect(scenes.map((s) => s.key)).toEqual(['document']);
+    for (const scene of scenes) expect(scene.build).toBe('/new?kind=text-document');
+  });
 
   it.each(
     HERO_SCENES.filter((s) => new URL(s.build, 'https://docs.nu').searchParams.has('q')).map(

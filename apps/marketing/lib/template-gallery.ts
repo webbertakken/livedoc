@@ -55,29 +55,17 @@ export function toGallery(t: TemplateDescriptor): GalleryTemplate {
 
 // Every listed template on a category shelf: hidden templates never appear in a listing, and the
 // blanks are only ever on Blank Slate, never on a category shelf
-// (docs/specs/007-editor/templates-by-mode.md "Five blanks").
+// (docs/specs/007-editor/templates-by-mode.md "The blanks").
 export function galleryTemplates(): GalleryTemplate[] {
   return TEMPLATES.filter((t) => !t.hidden && !isBlankTemplate(t.kind)).map(toGallery);
 }
 
-// Blanks the row already shows by another name: Blank Infographic is Blank Illustration's own
-// empty infographic page, so it is left off rather than shown twice.
-const SHOWN_AS_ANOTHER_BLANK: readonly string[] = [
-  'blank-infographic',
-  // One blank wireframe stands for all five (docs/specs/007-editor/templates-by-mode.md "Wireframe templates").
-  'blank-wireframe-tablet',
-  'blank-wireframe-browser',
-  'blank-wireframe-laptop',
-  'blank-wireframe-watch',
-];
-
-// Blank Slate's blanks in the openings' order (Sketch, Structured, Pages, Workshop, Plan), Blank Spreadsheet beside
-// Blank Plan.
+// Blank Slate's blanks in the openings' order (Sketch, Structured, Workshop, Plan), each opening's own first and the
+// blanks beside it after (Blank Brainstorm beside Blank Diagram; Blank Spreadsheet, Blank Board and Blank Form beside
+// Blank Plan).
 const BLANK_SLATE_KINDS = TAB_OPENINGS.flatMap((mode) => [
   BLANK_TEMPLATE_FOR_OPENING[mode],
-  ...EXTRA_BLANK_TEMPLATES.filter(
-    (k) => templateOpening(k) === mode && !SHOWN_AS_ANOTHER_BLANK.includes(k),
-  ),
+  ...EXTRA_BLANK_TEMPLATES.filter((k) => templateOpening(k) === mode),
 ]);
 
 // Blank Slate: every blank and nothing else, in its fixed order.

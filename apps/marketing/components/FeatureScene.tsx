@@ -4,6 +4,7 @@ import dynamic from 'next/dynamic';
 import { useEffect, useRef, useState, type ComponentType } from 'react';
 import { PREFERS_REDUCED_MOTION, useMediaQuery } from '@livedoc/ui';
 import { EditorWindow } from './hero-editor-window';
+import { TextDocumentWindow } from './hero-text-document-window';
 import { heroSceneData, type HeroSceneKey } from './hero-scene-data';
 
 // One hero scene in its editor window, for a landing beat or a feature category page's hero
@@ -23,9 +24,8 @@ const BOARD_LOADERS: Record<HeroSceneKey, () => Promise<ComponentType>> = {
   diagram: () => import('./hero-diagram-board').then((m) => m.DiagramBoard),
   draw: () => import('./hero-draw-board').then((m) => m.DrawBoard),
   mindmap: () => import('./hero-mindmap-board').then((m) => m.MindMapBoard),
-  infographic: () => import('./hero-page').then((m) => m.InfographicPages),
   slides: () => import('./hero-slides-board').then((m) => m.SlidesBoard),
-  article: () => import('./hero-article-page').then((m) => m.ArticlePage),
+  document: () => import('./hero-text-document-board').then((m) => m.TextDocumentBoard),
   plan: () => import('./hero-plan-board').then((m) => m.PlanBoard),
   sheet: () => import('./hero-sheet-board').then((m) => m.SheetBoard),
   form: () => import('./hero-form-board').then((m) => m.FormBoard),
@@ -35,9 +35,8 @@ const BOARDS: Record<HeroSceneKey, ComponentType> = {
   diagram: dynamic(BOARD_LOADERS.diagram, { ssr: false }),
   draw: dynamic(BOARD_LOADERS.draw, { ssr: false }),
   mindmap: dynamic(BOARD_LOADERS.mindmap, { ssr: false }),
-  infographic: dynamic(BOARD_LOADERS.infographic, { ssr: false }),
   slides: dynamic(BOARD_LOADERS.slides, { ssr: false }),
-  article: dynamic(BOARD_LOADERS.article, { ssr: false }),
+  document: dynamic(BOARD_LOADERS.document, { ssr: false }),
   plan: dynamic(BOARD_LOADERS.plan, { ssr: false }),
   sheet: dynamic(BOARD_LOADERS.sheet, { ssr: false }),
   form: dynamic(BOARD_LOADERS.form, { ssr: false }),
@@ -107,6 +106,23 @@ export function FeatureScene({ scene: key }: { scene: HeroSceneKey }) {
   const drawn = playing || done || reduceMotion;
   const veil = playing ? (cycle === 0 ? VEIL_FIRST : VEIL_REPLAY) : VEIL_NONE;
   const Board = BOARDS[key];
+  const document = drawn ? <Board /> : null;
+  if (scene.mode === 'text-document') {
+    return (
+      <div ref={ref} aria-hidden>
+        <TextDocumentWindow
+          key={cycle}
+          title={scene.title}
+          format="DOCX"
+          shared={scene.shared}
+          playing={playing}
+          veil={veil}
+          document={document}
+          canvasClassName={CANVAS_ASPECT}
+        />
+      </div>
+    );
+  }
   return (
     <div ref={ref} aria-hidden>
       <EditorWindow
@@ -119,7 +135,7 @@ export function FeatureScene({ scene: key }: { scene: HeroSceneKey }) {
         viewBox={scene.landscapeViewBox}
         playing={playing}
         veil={veil}
-        document={drawn ? <Board /> : null}
+        document={document}
         canvasClassName={CANVAS_ASPECT}
       />
     </div>

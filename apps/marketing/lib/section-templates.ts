@@ -5,10 +5,14 @@ import { toGallery, type GalleryTemplate } from '@/lib/template-gallery';
 // category pages"): the templates most worth starting from once you have read about the feature, best
 // first, so a visitor can dive straight into one. A hand-picked list per `LANDING_SECTIONS` id, never
 // more than SECTION_TEMPLATES_MAX (three rows of three); a category with fewer good fits lists fewer
-// rather than padding. section-templates.test.ts holds every id to a list and every kind to a listed
-// template.
+// rather than padding, and one with none (SECTIONS_WITHOUT_TEMPLATES) shows no band. section-templates.test.ts holds
+// every id to a list and every kind to a listed template.
 
 export const SECTION_TEMPLATES_MAX = 9;
+
+// The categories no canvas template starts: Slide decks (a deck is made from what you drew) and Documents (a text
+// document's templates are in its own gallery, docs/specs/034-text-documents/starting-and-finding.md).
+export const SECTIONS_WITHOUT_TEMPLATES: readonly string[] = ['slides', 'documents'];
 
 export const SECTION_TEMPLATE_KINDS: Readonly<Record<string, readonly TemplateKind[]>> = {
   collaboration: [
@@ -44,27 +48,9 @@ export const SECTION_TEMPLATE_KINDS: Readonly<Record<string, readonly TemplateKi
     'doodle-warmup',
     'whiteboard',
   ],
-  infographics: [
-    'data-story',
-    'how-it-works',
-    'event-poster',
-    'versus',
-    'social-carousel',
-    'logo-design',
-    'resume',
-    'recipe-card',
-    'live-card',
-  ],
-  slides: [
-    'slide-deck',
-    'launch-keynote',
-    'quarterly-review',
-    'team-welcome',
-    'workshop-kickoff',
-    'social-carousel',
-    'blank-slide-deck',
-  ],
-  documents: ['article', 'working-backwards', 'year-in-review', 'blank-article'],
+  // A deck is made from what you drew and a text document from its own gallery, so neither has a band.
+  slides: [],
+  documents: [],
   plan: [
     'kanban',
     'project-planner',
