@@ -2,7 +2,8 @@
 // read_form, add_form, change_form and share_form and the CLI's form commands. Each reads the document's plan once
 // (its tabs, boards and sheets named without their bodies) and the Form tab's own body, builds the whole change on a
 // draft, and writes only once every change has been checked: card types first, then the form (a new Form tab by a
-// changeset, an existing form through its route), then the tabs its responses go to.
+// changeset, an existing form through its route), then the tabs its responses go to. A responses spreadsheet is made
+// and connected before the form is written (form-spreadsheet.ts), so a form never names one it is not connected to.
 import type { ApiClient } from '@livedoc/api-client';
 import {
   CLIENT_HEADER,
@@ -22,6 +23,7 @@ import {
   isSpreadsheetSheet,
   newFormPartId,
   readForm as readStoredForm,
+  responsesSpreadsheetName,
   sheetHeaders,
   starterBaseType,
   type FormDefinition,
@@ -43,6 +45,16 @@ import {
   type SectionRuleInput,
 } from './form-changes';
 import { draftOf, setRespondsTo, type FormDraft, type RespondsToInput } from './form-draft';
+import {
+  binDocument,
+  connectResponses,
+  makeResponsesSpreadsheet,
+  placeResponses,
+  spreadsheetLeft,
+  spreadsheetsNamed,
+  takeBackConnection,
+  unplaceResponses,
+} from './form-spreadsheet';
 import { refuse, resolveFormTab, type FormRefusal } from './form-names';
 import type { QuestionInput } from './form-question';
 import { readFormOf, type FormReading } from './form-read';
@@ -175,17 +187,17 @@ async function saveTypes(api: ApiClient, d: FormDraft): Promise<'saved' | 'stale
 
 // A sheet form's sheet holds a header for every question, as a response would leave it: the ones it lacks are
 // written after its last header (bold), never over one, so the columns answers already fill keep their meaning. A new
-// sheet also freezes its header row and takes its tab's name, so it reads as the form's before anyone answers.
+// responses spreadsheet's sheet also freezes its header row, so it reads as the form's before anyone answers.
 async function syncSheetHeaders(
   api: ApiClient,
   d: FormDraft,
-  sheetId: string,
-  fresh: { title: string } | null,
+  at: { documentId: string; sheetId: string },
+  fresh: boolean,
   client: Client,
 ): Promise<void> {
   const read = fresh
     ? null
-    : await readSheet(api, d.world.documentId, { sheet: sheetId, range: 'A1:ZZ1' });
+    : await readSheet(api, at.documentId, { sheet: at.sheetId, range: 'A1:ZZ1' });
   const cells = read && read.ok ? read.cells : [];
   const have = new Set(cells.map((c) => c.display.trim().toLowerCase()).filter(Boolean));
   const lastCol = cells.reduce((n, c) => Math.max(n, columnIndex(c.at.replace(/\d+$/, '')) + 1), 0);
@@ -203,9 +215,9 @@ async function syncSheetHeaders(
     // Widths fitted to the headers, so a long question never runs over the column beside it.
     changes.push({ op: 'resize', cols: `${from}:${to}`, fit: true });
   }
-  if (fresh) changes.push({ op: 'freeze', rows: 1 }, { op: 'rename', title: fresh.title });
+  if (fresh) changes.push({ op: 'freeze', rows: 1 });
   if (!changes.length) return;
-  const done = await changeSheet(api, d.world.documentId, { sheet: sheetId, changes }, client);
+  const done = await changeSheet(api, at.documentId, { sheet: at.sheetId, changes }, client);
   // The sheet engine answers a refusal rather than throwing: a miss all the same.
   if (done.refusal) throw new Error(done.refusal.message);
   if (missing.length && !fresh)
@@ -214,17 +226,35 @@ async function syncSheetHeaders(
     );
 }
 
-// The responses tabs a draft makes, after what the document holds (made already when a new document carried them),
-// each new sheet given its headers; then the boards that now take the form's card type.
+// What a draft makes after the form is written: the responses boards, after what the document holds (made already
+// when a new document carried them); a new responses spreadsheet's header row; the old spreadsheet's connection taken
+// back; then the boards that now take the form's card type.
 async function writeAround(
   api: ApiClient,
   d: FormDraft,
+  formTabId: string,
   client: Client,
   tabsMade: boolean,
   // The form as it was read, when it was changed: its sheet is synced only when a header is new to it.
   before: FormDefinition | null = null,
 ): Promise<string[]> {
   const made: string[] = [];
+  const to = d.spreadsheet;
+  if (to?.make) {
+    made.push(`spreadsheet "${responsesSpreadsheetName(d.form.heading)}" (${to.documentId})`);
+    // The headers are a head start: the first response writes any it finds missing, so a miss is said, not fatal.
+    await syncSheetHeaders(api, d, to, true, client).catch(() =>
+      made.push(`its header row is written by the first response`),
+    );
+  }
+  const left = spreadsheetLeft(before, d.form);
+  if (left) {
+    const missed = await takeBackConnection(api, left, {
+      documentId: d.world.documentId,
+      tabId: formTabId,
+    });
+    if (missed) made.push(missed);
+  }
   for (const tab of d.newTabs) {
     if (!tabsMade)
       await postChangeset(
@@ -234,7 +264,7 @@ async function writeAround(
         {
           replace: {
             elements: tab.elements,
-            kind: tab.kind === 'sheet' ? 'sheet' : 'board',
+            kind: 'board',
             name: tab.name,
             ...(tab.theme ? { theme: tab.theme } : {}),
             layout: 'preserve',
@@ -243,30 +273,23 @@ async function writeAround(
         },
         client,
       );
-    made.push(`${tab.kind === 'sheet' ? 'Sheet' : 'Board'} tab "${tab.name}" (${tab.id})`);
-    const sheet = d.sheets.find((s) => s.tabId === tab.id);
-    // The headers are a head start: the first response writes any it finds missing, so a miss here is said, not fatal.
-    if (sheet)
-      await syncSheetHeaders(api, d, sheet.sheetId, { title: tab.name }, client).catch(() =>
-        made.push(`its header row is written by the first response`),
-      );
+    made.push(`Board tab "${tab.name}" (${tab.id})`);
   }
-  // A sheet form's existing sheet gains a column for each question it lacks one for, read only when the form now asks
-  // for a header it did not (a sheet read loads the document's sheets).
+  // A form whose responses go to a Sheet tab (a document the migration's way back put back) has that sheet gain a
+  // column for each question it lacks one for, read only when the form now asks for a header it did not (a sheet read
+  // loads the document's sheets).
   const target = d.form.sheet;
   const had = new Set(before ? sheetHeaders(before).map((h) => h.header.toLowerCase()) : []);
   const newHeader = sheetHeaders(d.form).some((h) => !had.has(h.header.toLowerCase()));
-  const switched = before?.sheet?.sheetId !== target?.sheetId;
-  // A spreadsheet's sheet is another document's: its first response writes the headers it lacks.
-  if (
-    target &&
-    !isSpreadsheetSheet(target) &&
-    (newHeader || switched) &&
-    !d.newTabs.some((t) => t.id === target.tabId)
-  )
-    await syncSheetHeaders(api, d, target.sheetId, null, client).catch(() =>
-      made.push(`the sheet's new columns are written by the first response`),
-    );
+  // A spreadsheet's sheet is another document's: its first response writes the headers it lacks (D581).
+  if (target && !isSpreadsheetSheet(target) && newHeader)
+    await syncSheetHeaders(
+      api,
+      d,
+      { documentId: d.world.documentId, sheetId: target.sheetId },
+      false,
+      client,
+    ).catch(() => made.push(`the sheet's new columns are written by the first response`));
   for (const board of d.changedBoards.values()) {
     const changed = await changeBoard(
       api,
@@ -402,6 +425,7 @@ const NO_DOCUMENT: Omit<FormWorld, 'documentId'> = {
   tabs: [],
   boards: [],
   sheets: [],
+  spreadsheets: new Map(),
   types: [],
   statuses: [],
   itemTypesRev: 0,
@@ -413,10 +437,12 @@ export async function addForm(
   client: Client,
 ): Promise<FormCallResult> {
   return guarded(async () => {
+    const spreadsheets = await spreadsheetsNamed(api, [input.respondsTo]);
+    if (!(spreadsheets instanceof Map)) return spreadsheets;
     for (let attempt = 1; ; attempt += 1) {
       const world: FormWorld = input.documentId
-        ? await readFormWorld(api, input.documentId)
-        : { documentId: crypto.randomUUID(), ...NO_DOCUMENT };
+        ? { ...(await readFormWorld(api, input.documentId)), spreadsheets }
+        : { documentId: crypto.randomUUID(), ...NO_DOCUMENT, spreadsheets };
       const tabId = crypto.randomUUID();
       const theme = input.theme ?? world.tabs[0]?.theme;
       const formTab = { id: tabId, name: input.name ?? '', ...(theme ? { theme } : {}) };
@@ -440,44 +466,72 @@ export async function addForm(
         ...(tabTheme ? { theme: tabTheme } : {}),
       };
       const documentId = world.documentId;
+      const formRef = { documentId, tabId };
+      const to = d.spreadsheet;
       if (!input.documentId) {
-        // A document of its own: made whole in one request, the Form tab first and its responses after.
-        await api.json('/documents', {
-          method: 'POST',
-          body: JSON.stringify({
-            id: documentId,
-            name: d.form.heading,
-            tabs: [tab, ...d.newTabs],
-            source: client,
-            ...(d.typesChanged
-              ? { itemTypes: { version: ITEM_TYPE_CATALOGUE_VERSION, types: d.types } }
-              : {}),
-          }),
-        });
+        // A document of its own: made whole in one request, the Form tab first and its responses board after. A
+        // responses spreadsheet is made before it and connected once it is there (the connection needs both).
+        if (to?.make) {
+          const refused = await makeResponsesSpreadsheet(api, to, d.form.heading, null, client);
+          if (refused) return refused;
+        }
+        try {
+          await api.json('/documents', {
+            method: 'POST',
+            body: JSON.stringify({
+              id: documentId,
+              name: d.form.heading,
+              tabs: [tab, ...d.newTabs],
+              source: client,
+              ...(d.typesChanged
+                ? { itemTypes: { version: ITEM_TYPE_CATALOGUE_VERSION, types: d.types } }
+                : {}),
+            }),
+          });
+        } catch (err) {
+          if (to?.make) await binDocument(api, to.documentId);
+          throw err;
+        }
+        if (to) {
+          const refused = await connectResponses(api, to, formRef);
+          if (refused) {
+            await binDocument(api, documentId);
+            return refused;
+          }
+        }
         const made = [
           `document "${d.form.heading}" (${documentId})`,
-          ...(await writeAround(api, d, client, true)),
+          ...(await writeAround(api, d, tabId, client, true)),
         ];
         return doneFrom(d, tabId, null, made);
       }
       if ((await saveTypes(api, d)) === 'stale' && attempt < CARD_TYPES_SAVE_ATTEMPTS) continue;
-      await postChangeset(
-        api,
-        documentId,
-        tabId,
-        {
-          replace: {
-            form: d.form as unknown as Record<string, unknown>,
-            name: d.form.heading,
-            ...(tabTheme ? { theme: tabTheme } : {}),
+      if (to) {
+        const refused = await placeResponses(api, to, d.form.heading, formRef, client);
+        if (refused) return refused;
+      }
+      try {
+        await postChangeset(
+          api,
+          documentId,
+          tabId,
+          {
+            replace: {
+              form: d.form as unknown as Record<string, unknown>,
+              name: d.form.heading,
+              ...(tabTheme ? { theme: tabTheme } : {}),
+            },
+            summary: `Add the ${d.form.heading} form`,
           },
-          summary: `Add the ${d.form.heading} form`,
-        },
-        client,
-      );
+          client,
+        );
+      } catch (err) {
+        if (to) await unplaceResponses(api, to, formRef, null);
+        throw err;
+      }
       const made = [
         `Form tab "${d.form.heading}" (${tabId})`,
-        ...(await writeAround(api, d, client, false)),
+        ...(await writeAround(api, d, tabId, client, false)),
       ];
       return doneFrom(d, tabId, null, made);
     }
@@ -498,10 +552,15 @@ export async function changeForm(
   if (changes.length > FORM_CHANGES_MAX)
     return refuse('too_many_changes', `At most ${FORM_CHANGES_MAX} changes a call.`);
   return guarded(async () => {
+    const spreadsheets = await spreadsheetsNamed(
+      api,
+      changes.map((c) => (c.op === 'responds_to' ? c : undefined)),
+    );
+    if (!(spreadsheets instanceof Map)) return spreadsheets;
     for (let attempt = 1; ; attempt += 1) {
       const read = await readingOf(api, documentId, tabRef);
       if (!read.ok) return read;
-      const d = draftOf(read.world, read.tab, read.form, newId);
+      const d = draftOf({ ...read.world, spreadsheets }, read.tab, read.form, newId);
       const refused = applyFormChanges(d, changes);
       if (refused) return refused;
       // A form taking responses keeps everything but its settings (its route refuses the rest too).
@@ -511,16 +570,27 @@ export async function changeForm(
           'This form is taking responses, so only its settings can change. Close it with share_form (action "close") first: its link stays, and publish opens it again.',
         );
       if ((await saveTypes(api, d)) === 'stale' && attempt < CARD_TYPES_SAVE_ATTEMPTS) continue;
-      await api.json(`${tabPath(documentId, read.tab.id)}/form`, {
-        method: 'POST',
-        headers: { [CLIENT_HEADER]: client },
-        body: JSON.stringify({
-          form: d.form,
-          rev: read.tab.rev,
-          ...(d.themeChanged && d.formTab.theme ? { theme: d.formTab.theme } : {}),
-        }),
-      });
-      const made = await writeAround(api, d, client, false, read.form);
+      const formRef = { documentId, tabId: read.tab.id };
+      const to = d.spreadsheet;
+      if (to) {
+        const refused = await placeResponses(api, to, d.form.heading, formRef, client);
+        if (refused) return refused;
+      }
+      try {
+        await api.json(`${tabPath(documentId, read.tab.id)}/form`, {
+          method: 'POST',
+          headers: { [CLIENT_HEADER]: client },
+          body: JSON.stringify({
+            form: d.form,
+            rev: read.tab.rev,
+            ...(d.themeChanged && d.formTab.theme ? { theme: d.formTab.theme } : {}),
+          }),
+        });
+      } catch (err) {
+        if (to) await unplaceResponses(api, to, formRef, read.form);
+        throw err;
+      }
+      const made = await writeAround(api, d, read.tab.id, client, false, read.form);
       return doneFrom(d, read.tab.id, read.link, made);
     }
   });

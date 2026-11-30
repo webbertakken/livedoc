@@ -9,6 +9,7 @@ import {
   sheetFromJson,
   sheetToJson,
   Workbook,
+  WorkbookRecord,
   writeRows,
   type SheetJson,
   type SheetWrite,
@@ -265,6 +266,14 @@ async function api(request: Request): Promise<Response> {
     return request.method === 'POST'
       ? json({ workbook: {}, rev: 1 })
       : json({ from: 'ods', to: 'xlsx', losses: [{ k: 'text_cut', count: 1 }] });
+  // A spreadsheet (sp_1): its sheets with its workbook, and the workbook's door for a new sheet.
+  if (path === '/documents/sp_1/sheets' && request.method === 'GET')
+    return json({
+      sheets: [SHEET],
+      workbook: WorkbookRecord.create({ locale: 'en-GB', timeZone: 'UTC' }),
+    });
+  if (path === '/documents/sp_1/workbook/sheets' && request.method === 'POST')
+    return json({ tab: { id: SHEET.tabId, name: SHEET.title, orderIndex: 1 }, sheet: SHEET });
   if (path.endsWith('/sheets'))
     return request.method === 'POST'
       ? json({ sheet: { ...SHEET, id: (await request.json<{ id: string }>()).id, cells: [] } })
@@ -495,8 +504,8 @@ const CALLS: { tool: string; output: keyof typeof outputs; args: Record<string, 
   {
     tool: 'add_sheet',
     output: 'addSheetOutput',
-    // A Sheet goes only on a tab in Plan: the Form tab is one.
-    args: { documentId: 'd1', tabId: 'f1', title: 'Costs', csv: 'a,b\n1,2' },
+    // A sheet goes only in a spreadsheet.
+    args: { documentId: 'sp_1', title: 'Pareto', csv: 'a,b\n1,2' },
   },
   {
     tool: 'create_spreadsheet',

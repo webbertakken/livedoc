@@ -447,12 +447,11 @@ otherwise), under `/api/documents/:id/workbook/versions`; a version not the spre
     **`read_sheet`** (a range's non-empty cells by A1: input, value and what it shows; plus freeze, merges and
     filter, validation rules and format rules), **`change_sheet`** (changes in order: set cells by A1 from rows of
     inputs; clear or format a range; insert or delete rows and columns; sort; freeze; rename; set or clear validation
-    rules and format rules) and **`add_sheet`** (place a Sheet element on a tab in
-    Plan, optionally filled from rows or CSV text: the tab named, else the first tab holding a sheet, else the first
-    tab in Plan; a named tab in another mode, or a document with no tab in Plan, is refused `tab_not_plan` before
-    any sheet is made, pointing at `add_tab` with a Sheet template; [Plan tabs](../026-plan/plan-tabs.md#only-in-plan)).
+    rules and format rules) and **`add_sheet`** (a sheet of a spreadsheet, as
+    [Built for agents in a spreadsheet](#built-for-agents-in-a-spreadsheet) says; any other document is refused
+    `not_spreadsheet` before anything is made, pointing at `create_spreadsheet`).
   - CLI: `sheet ls <doc>`, `sheet get <doc> <sheet> [range]`, `sheet set <doc> <sheet> <A1> <value…>` (or `--csv`
-    from a file or stdin), `sheet add <doc> [--tab] [--title] [--csv]`, `sheet insert-rows`, `sheet insert-cols`,
+    from a file or stdin), `sheet add <doc> [--title] [--after] [--csv]`, `sheet insert-rows`, `sheet insert-cols`,
     `sheet rm-rows`, `sheet rm-cols`.
 - **Shaping a sheet**: `change_sheet` also resizes columns (`resize`: px, or `fit` to what the cells show) and rows
   (`resize`: px, which makes a row sized, or `fit`, which hands sized rows back to automatic; every other row fits
@@ -514,8 +513,8 @@ tells them.
   attributed to its agent and revertable as one.
 - **MCP tools**: `list_sheets`, `read_sheet` and `change_sheet` take a spreadsheet and a sheet name; `add_sheet` adds
   a sheet tab to a spreadsheet; `create_spreadsheet` makes a spreadsheet, optionally from a template,
-  CSV text or rows; `convert_spreadsheet` changes its file format. `add_sheet`'s Plan-only refusal (`tab_not_plan`)
-  is retired with the Plan Sheet.
+  CSV text or rows; `convert_spreadsheet` changes its file format. `add_sheet` refuses any other document
+  (`not_spreadsheet`): nothing makes a Plan Sheet any more.
 - **CLI**: `livedoc sheet ls|get|set|add|insert-rows|insert-cols|rm-rows|rm-cols` as today on a spreadsheet, and
   `livedoc spreadsheet new|import|download|convert`; downloads in the workbook's format by default.
 - **Previews**: a sheet's range drawn as a PNG through `render-png`, as Plan previews are.
@@ -532,8 +531,7 @@ tells them.
   spreadsheet made and says which sheets were filled. It answers the document, its link and each sheet's name and id.
 - **`add_sheet` in a spreadsheet** adds a sheet tab, named as given (else the next free `SheetN`), after the sheet
   `after` names (by name; last when absent), through the workbook's own door, then fills it as on a Plan tab, the room checking the caps (a refused filling
-  deletes the new tab again); a
-  `tabId` is refused there (`write_invalid`).
+  deletes the new tab again).
 - **`change_sheet` in a spreadsheet** also:
   - `move`: the sheet after the sheet `after` names, or first for `null`; `hide` with `hidden` true or false, never
     the last shown sheet (`sheet_last_visible`). On a Plan Sheet both are refused (`not_spreadsheet`).

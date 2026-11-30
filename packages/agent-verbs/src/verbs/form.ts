@@ -63,7 +63,7 @@ const respondsLine = (r: Record<string, string>) =>
   r['to'] === 'board'
     ? `responses: ${r['cardType']} cards in ${r['column']} on ${r['board']}`
     : r['to'] === 'sheet'
-      ? `responses: rows in ${r['sheet']}`
+      ? `responses: rows in ${r['sheet']}${r['spreadsheet'] ? ` of spreadsheet ${r['spreadsheet']}` : ''}`
       : 'responses: nowhere yet';
 
 const textOf = (o: ReadingOutput) => [

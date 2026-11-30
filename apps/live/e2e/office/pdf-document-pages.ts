@@ -36,7 +36,14 @@ export async function dropPdf(
   page: Page,
   name: string,
   bytes: Uint8Array,
-  { asTheFileSays = true }: { asTheFileSays?: boolean } = {},
+  {
+    asTheFileSays = true,
+    beforeOpen,
+  }: {
+    asTheFileSays?: boolean;
+    // Run once the drop's preview has settled and before the document opens: what watches the open surface alone.
+    beforeOpen?: () => Promise<unknown>;
+  } = {},
 ): Promise<void> {
   if (asTheFileSays) await page.evaluate(keepPagesAsTheyAre);
   const transfer = await page.evaluateHandle(
@@ -59,6 +66,7 @@ export async function dropPdf(
   await expect(added).toBeVisible({ timeout: 30_000 });
   // Its preview settled, sent or not: the document opens with its thumbnail as it will stay.
   await expect(added).toHaveAttribute('data-upload-preview', 'done', { timeout: 60_000 });
+  await beforeOpen?.();
   // The list's own link opens it, wherever it landed (a guest's is kept in This Browser, not the pane in view).
   await added.getByRole('link', { name, exact: true }).click();
 }

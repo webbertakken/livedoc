@@ -66,12 +66,14 @@ test('an Editor’s open PDF sends its first page, marks included, for the lists
   await page.goto('/explorer/all');
   await expect(page.getByRole('heading', { name: 'My Documents' }).first()).toBeVisible();
   // The drop draws the first page as the document's preview (explorer-file-drop.md "After the drop"); the open
-  // surface's own picture is watched from here.
-  await dropPdf(page, `${NAME}.pdf`, await textPdf(2));
-  await page.route('**/pdf-documents/*/thumbnail', async (route) => {
-    asked.push(route.request().method());
-    if (route.request().method() === 'GET') await held;
-    await route.continue();
+  // surface's own picture is watched from before it opens, since it asks at once, which a route set later can miss.
+  await dropPdf(page, `${NAME}.pdf`, await textPdf(2), {
+    beforeOpen: () =>
+      page.route('**/pdf-documents/*/thumbnail', async (route) => {
+        asked.push(route.request().method());
+        if (route.request().method() === 'GET') await held;
+        await route.continue();
+      }),
   });
   await page.waitForURL(/\/document\//, { timeout: 30_000 });
   const first = await pageOneDrawn(page);

@@ -113,12 +113,12 @@ describe('the form verbs, every path', () => {
       link: null,
       responses: 0,
       lines: [],
-      made: ['Sheet tab "RSVP Responses" (t1)'],
+      made: ['spreadsheet "RSVP Responses" (ss1)'],
       problems: ['Add a question: a form needs at least one.'],
     };
     const sheet = formGet.text!({
       ...base,
-      respondsTo: { to: 'sheet', sheet: 'RSVP Responses' },
+      respondsTo: { to: 'sheet', sheet: 'sheet_a', spreadsheet: 'ss1' },
       sections: [
         { id: 's1', place: 1, questions: [] },
         {
@@ -131,9 +131,9 @@ describe('the form verbs, every path', () => {
       ],
     });
     expect(sheet).toEqual([
-      '+ Sheet tab "RSVP Responses" (t1)',
+      '+ spreadsheet "RSVP Responses" (ss1)',
       'RSVP  not_published  0 responses',
-      'responses: rows in RSVP Responses',
+      'responses: rows in sheet_a of spreadsheet ss1',
       'section 1',
       'section 2 More (shown when Coming? is Yes or Maybe)',
       '  q2  short  Name',
@@ -148,6 +148,16 @@ describe('the form verbs, every path', () => {
         sections: [],
       })[1],
     ).toBe('responses: nowhere yet');
+    // A Sheet tab of a document the migration's way back put back names no spreadsheet.
+    expect(
+      formGet.text!({
+        ...base,
+        made: [],
+        problems: [],
+        respondsTo: { to: 'sheet', sheet: 'Budget' },
+        sections: [],
+      })[1],
+    ).toBe('responses: rows in Budget');
     expect(formGet.quiet!({ ...base, respondsTo: {}, sections: [] })).toEqual([]);
     expect(formShare.quiet!({ ...base, respondsTo: {}, sections: [] })).toEqual([]);
     expect(
@@ -185,8 +195,8 @@ describe('the form verbs, every path', () => {
     );
     expect(fromFile.heading).toBe('Lunch');
     expect(formAdd.quiet!(fromFile)).toEqual([fromFile.tabId]);
-    const starter = await formAdd.run!(ctx, formAdd.input.parse({ starter: 'rsvp' }));
-    expect(starter.heading).toBe('Event RSVP');
+    const starter = await formAdd.run!(ctx, formAdd.input.parse({ starter: 'contact' }));
+    expect(starter.heading).toBe('Contact');
     expect(formChange.quiet!(starter)).toEqual([starter.tabId]);
   });
 });

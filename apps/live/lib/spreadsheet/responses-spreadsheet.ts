@@ -2,14 +2,12 @@
 // with one sheet, "Form Responses 1", as Google names it, connected to the form with the maker's own access before
 // anything names it. A spreadsheet made but not connected is binned, so nothing half-made is left behind. The form
 // builder's New Spreadsheet and the starters that answer into a sheet share it.
+import { RESPONSES_SHEET_NAME, responsesSpreadsheetName } from '@livedoc/forms';
 import { makeSheetId, workbookSheetLayout } from '@livedoc/sheets';
 import { apiDeleteDocument } from '@/lib/api-client';
 import { connectFormToSheet } from '@/lib/api/workbook-link';
 import { debugLog } from '@/lib/debug-log';
 import { createSpreadsheet, type SpreadsheetPlace } from './create-spreadsheet';
-
-/** A new responses spreadsheet's one sheet, as Google names it. */
-export const RESPONSES_SHEET_NAME = 'Form Responses 1';
 
 /** Where a form's responses go once connected: the spreadsheet and its sheet. */
 export type ResponsesSheet = { documentId: string; sheetId: string };
@@ -28,7 +26,7 @@ export async function makeResponsesSpreadsheet(
 ): Promise<ResponsesSheet> {
   const sheetId = makeSheetId();
   const documentId = await createSpreadsheet(ownerId, {
-    name: `${heading} Responses`,
+    name: responsesSpreadsheetName(heading),
     sheet: { id: sheetId, title: RESPONSES_SHEET_NAME, layout: workbookSheetLayout() },
     place,
   });

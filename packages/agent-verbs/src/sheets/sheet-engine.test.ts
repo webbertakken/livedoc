@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
 import type { ApiClient } from '@livedoc/api-client';
-import { PLACED_BOARD_GAP } from '@livedoc/items';
 import {
   DOCUMENT_CELLS_MAX,
   SHEET_ROWS_MAX,
@@ -8,8 +7,8 @@ import {
   WorkbookRecord,
 } from '@livedoc/sheets';
 import { DOC_A, fakeApi, tabsOfA } from '../testing/fake-api';
-import { seeded, sheetJson, sheetServer, type SheetServer } from '../testing/sheets';
-import { addSheet } from './add-sheet';
+import { sheetJson, sheetServer, type SheetServer } from '../testing/sheets';
+import { addSheet, NOT_SPREADSHEET_ADD } from './add-sheet';
 import { changeSheet } from './change-sheet';
 import { formatPatchOf } from './sheet-change-build';
 import { listSheets } from './sheet-listing';
@@ -628,152 +627,29 @@ describe('changing a sheet', () => {
   });
 });
 
+// A Sheet on a tab in Plan is retired (migration.md): add_sheet takes a spreadsheet alone.
 describe('adding a sheet', () => {
-  it('makes the sheet, fills it from CSV, and places its element beside the tab’s content', async () => {
+  it('refuses a document that is no spreadsheet before making anything, saying how', async () => {
     const { api, server, sent } = setup();
-    const result = await addSheet(
-      api,
-      DOC_A,
-      { title: 'Costs', csv: 'a,b\n1,=A2*2' },
-      'mcp',
-      seeded(3),
-    );
-    expect(result).toMatchObject({
-      ok: true,
-      tabId: ONE,
-      title: 'Costs 2',
-      filled: 'A1:B2',
-      truncated: false,
-    });
-    if (!result.ok) return;
-    expect(server.creates).toEqual([
-      expect.objectContaining({ id: result.sheetId, tabId: ONE, title: 'Costs 2' }),
-    ]);
-    expect(sent[0]).toMatchObject({
-      operations: [
-        {
-          op: 'add',
-          element: {
-            id: result.elementId,
-            shape: 'plan-sheet',
-            x: 960 + PLACED_BOARD_GAP,
-            y: 0,
-            width: 960,
-            height: 560,
-            planSheet: { sheetId: result.sheetId },
-          },
-        },
-      ],
-      base: { rev: 3 },
-    });
-    expect(valueAt(await read(api, result.sheetId), 'B2')).toBe(2);
-  });
-
-  it('names a blank one Sheet n on the tab asked for', async () => {
-    const { api, server } = setup();
-    const result = await addSheet(api, DOC_A, { tabId: TWO, rows: [] }, 'cli');
-    expect(result).toMatchObject({ ok: true, tabId: TWO, title: 'Sheet 1', filled: null });
-    expect(server.writes).toEqual([]);
-    // An empty CSV fills nothing either.
-    expect(await addSheet(api, DOC_A, { tabId: TWO, csv: '' }, 'cli')).toMatchObject({
-      ok: true,
-      filled: null,
-      truncated: false,
-    });
-  });
-
-  it('takes the first tab holding a sheet, tabs with no order kept as listed', async () => {
-    const { api, server } = setup();
-    server.routes[`/documents/${DOC_A}`] = {
-      document: {
-        id: DOC_A,
-        name: 'Auth flow',
-        tabs: [
-          { id: TWO, name: 'Details' },
-          { id: ONE, name: 'Overview' },
-        ],
-      },
-    };
-    expect(await addSheet(api, DOC_A, {}, 'mcp')).toMatchObject({
-      ok: true,
-      tabId: TWO,
-      title: 'Sheet 1',
-      changesetId: null,
-    });
-  });
-
-  it('refuses a document with no tabs, and lets an api failure that is not a refusal throw', async () => {
-    const { api, server } = setup();
-    server.routes[`/documents/${DOC_A}`] = { document: { id: DOC_A, name: 'Empty', tabs: [] } };
-    expect(await addSheet(api, DOC_A, {}, 'mcp')).toEqual({
+    expect(await addSheet(api, DOC_A, { title: 'Costs', csv: 'a,b' }, 'mcp')).toEqual({
       ok: false,
-      code: 'tab_not_found',
-      message: 'That document has no tabs.',
+      code: 'not_spreadsheet',
+      message: NOT_SPREADSHEET_ADD,
     });
-    server.routes[`/documents/${DOC_A}`] = () => Response.json({ error: 'boom' }, { status: 500 });
+    expect(server.creates).toEqual([]);
+    expect(sent).toEqual([]);
+  });
+
+  it('lets an api failure that is not a refusal throw', async () => {
+    const { api, server } = setup();
+    server.routes[`/documents/${DOC_A}/workbook`] = () =>
+      Response.json({ error: 'boom' }, { status: 500 });
+    server.routes[`/documents/${DOC_A}/sheets`] = () =>
+      Response.json({ error: 'boom' }, { status: 500 });
     await expect(addSheet(api, DOC_A, {}, 'mcp')).rejects.toThrow();
-  });
-
-  it('refuses a tab not in Plan before making anything', async () => {
-    const { api, server } = setup();
-    const diagram = { tab: { id: TWO, name: 'Details', opensIn: 'draw', elements: [], rev: 1 } };
-    server.routes[`/documents/${DOC_A}/tabs/${TWO}`] = diagram;
-    expect(await addSheet(api, DOC_A, { tabId: TWO, rows: [['a']] }, 'mcp')).toEqual({
-      ok: false,
-      code: 'tab_not_plan',
-      message:
-        '"Details" is not a Plan tab, and a Sheet goes only on a tab in Plan. Add a Sheet tab with add_tab and template "blank-spreadsheet", then fill it with change_sheet.',
-    });
-    // A tab with no mode is in Diagram, so the first tab is refused when none is named.
-    server.routes[`/documents/${DOC_A}/tabs/${ONE}`] = {
-      tab: { id: ONE, name: 'Overview', elements: [SHEET_EL], rev: 3 },
-    };
-    expect(await addSheet(api, DOC_A, {}, 'mcp')).toMatchObject({ code: 'tab_not_plan' });
-    expect(server.creates).toEqual([]);
-    expect(server.writes).toEqual([]);
-  });
-
-  it('refuses an unknown tab, and a formula it cannot read before making anything', async () => {
-    const { api, server } = setup();
-    expect(await addSheet(api, DOC_A, { tabId: 'nope' }, 'mcp')).toMatchObject({
-      code: 'tab_not_found',
-    });
-    expect(await addSheet(api, DOC_A, { rows: [['=(']] }, 'mcp')).toMatchObject({
-      code: 'formula_invalid',
-    });
-    expect(server.creates).toEqual([]);
-  });
-
-  it('answers an api refusal in words', async () => {
-    const server = sheetServer(DOC_A, []);
-    const api = fakeApi(
-      Object.assign(server.routes, {
-        ...tabsOfA,
-        [`/documents/${DOC_A}/tabs/${ONE}`]: {
-          tab: { id: ONE, opensIn: 'plan', elements: [], rev: 1 },
-        },
-        [`/documents/${DOC_A}/sheets`]: (r: Request) =>
-          r.method === 'POST'
-            ? Response.json({ error: 'sheets_full' }, { status: 413 })
-            : Response.json({ sheets: [] }),
-      }),
-    );
-    expect(await addSheet(api, DOC_A, {}, 'mcp')).toMatchObject({ ok: false, code: 'sheets_full' });
-  });
-
-  it('fills a sheet on the tab asked for, counting the document’s cells first', async () => {
-    const { api, server } = setup();
-    const result = await addSheet(api, DOC_A, { tabId: TWO, rows: [['a', 1]] }, 'cli', seeded(7));
-    expect(result).toMatchObject({ ok: true, tabId: TWO, title: 'Sheet 1', filled: 'A1:B1' });
-    expect(server.writes).toHaveLength(1);
   });
 });
 
-// A change goes to the api in parts of at most 5,000 cells, each checked on its own there; checked whole here first,
-// so a later part's refusal cannot leave half a change stored and reported as nothing
-// (docs/specs/029-sheets/sheet-store.md "Agents").
-// docs/specs/029-sheets/spreadsheet.md "The workbook shape", "Limits": a spreadsheet's sheets are one workbook, held to
-// its limits, so an agent's formulas read across its tabs and its sheets grow past a Plan Sheet's.
 describe('in a spreadsheet', () => {
   const book = WorkbookRecord.create({ locale: 'en-GB', timeZone: 'Europe/London' });
   const sheets = () => [
@@ -860,63 +736,6 @@ describe('changes larger than one write', () => {
     expect(result.refusal?.code).toBe('sheet_busy');
     expect(result.rev).toBeNull();
     expect(server.sheets[0]!.rev).toBe(1);
-  });
-
-  it('add_sheet refuses first cells past the document’s cells without making a sheet', async () => {
-    const { api, server } = setup([costs(), crowded(DOCUMENT_CELLS_MAX - 10)]);
-    expect(await addSheet(api, DOC_A, { tabId: TWO, rows: grid(1, 20) }, 'mcp')).toMatchObject({
-      ok: false,
-      code: 'sheets_full',
-    });
-    expect(server.creates).toEqual([]);
-  });
-
-  it('add_sheet deletes the sheet it made when filling it fails, and places nothing', async () => {
-    const { api, server, sent } = setup(undefined, { refuse: 'sheet_busy', refuseAfter: 1 });
-    const result = await addSheet(api, DOC_A, { rows: grid(300, 20) }, 'mcp', seeded(5));
-    expect(result).toMatchObject({ ok: false, code: 'sheet_busy' });
-    expect(server.creates).toHaveLength(1);
-    expect(server.deletes).toEqual([(server.creates[0] as { id: string }).id]);
-    expect(sent).toEqual([]);
-  });
-
-  it('add_sheet deletes the sheet it made when placing it is refused', async () => {
-    const { api, server } = setup();
-    server.routes[`/documents/${DOC_A}/tabs/${ONE}/changesets`] = () =>
-      Response.json({ error: 'conflict' }, { status: 409 });
-    await expect(addSheet(api, DOC_A, { rows: [['a']] }, 'mcp')).resolves.toMatchObject({
-      ok: false,
-    });
-    expect(server.deletes).toEqual([(server.creates[0] as { id: string }).id]);
-  });
-
-  it('add_sheet still answers the placing refusal when deleting the sheet it made fails', async () => {
-    const { api, server } = setup();
-    server.routes[`/documents/${DOC_A}/tabs/${ONE}/changesets`] = () =>
-      Response.json({ error: 'conflict' }, { status: 409 });
-    const offline: ApiClient = {
-      ...api,
-      fetch: (path, init) =>
-        init?.method === 'DELETE'
-          ? Promise.reject(new TypeError('offline'))
-          : api.fetch(path, init),
-    };
-    expect(await addSheet(offline, DOC_A, { rows: [['a']] }, 'mcp')).toMatchObject({
-      ok: false,
-      code: 'conflict',
-    });
-    expect(server.creates).toHaveLength(1);
-    expect(server.deletes).toEqual([]);
-  });
-
-  it('add_sheet keeps the sheet it made when placing it never answered, since its element may have landed', async () => {
-    const { api, server } = setup();
-    server.routes[`/documents/${DOC_A}/tabs/${ONE}/changesets`] = () => {
-      throw new TypeError('network down');
-    };
-    await expect(addSheet(api, DOC_A, { rows: [['a']] }, 'mcp')).rejects.toThrow('network down');
-    expect(server.creates).toHaveLength(1);
-    expect(server.deletes).toEqual([]);
   });
 });
 

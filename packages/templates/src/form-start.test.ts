@@ -79,7 +79,6 @@ describe('planFormStart', () => {
       typeId: plan.type.id,
       status: setup.columns[0]!.status,
     });
-    expect(plan.newSheet).toBeNull();
   });
 
   // The user's call (2026-10-15): a Blank form makes nothing that might not be wanted, as a sheet may be.
@@ -95,7 +94,6 @@ describe('planFormStart', () => {
     expect(plan.form.destination).toBeUndefined();
     expect(plan.form.sheet).toBeUndefined();
     expect(plan.newBoardTab).toBeNull();
-    expect(plan.newSheet).toBeNull();
     expect(plan.saveType).toBe(false);
   });
 
@@ -116,22 +114,22 @@ describe('planFormStart', () => {
     expect(plan.saveType).toBe(false);
   });
 
-  it('names the form and its Responses tab after a name the tab gave it', () => {
+  it('names the form after a name the tab gave it', () => {
     const plan = planFormStart({
-      starter: formStarter('rsvp'),
+      starter: formStarter('contact'),
       formTab,
       tabs: [formTab],
       types: [],
       statusNames: [],
       random,
-      newSheetId: () => 'AAAAAAAAAAA1',
       heading: 'Summer Party',
     });
     expect(plan.form.heading).toBe('Summer Party');
-    expect(plan.newSheet!.tab.name).toBe('Summer Party Responses');
+    expect(plan.newBoardTab!.name).toBe('Summer Party Responses');
   });
 
-  it('sends a sheet starter’s responses to a new Sheet tab after the form, in its theme', () => {
+  // A sheet starter answers into a spreadsheet the editor makes and connects first (forms.md "Starting a form").
+  it('makes no tab for a sheet starter, whose spreadsheet the editor makes', () => {
     const plan = planFormStart({
       starter: formStarter('rsvp'),
       formTab,
@@ -139,15 +137,8 @@ describe('planFormStart', () => {
       types: [...ITEM_TYPES],
       statusNames: [],
       random,
-      newSheetId: () => 'AAAAAAAAAAA1',
     });
-    expect(plan.newSheet).toMatchObject({ sheetId: 'AAAAAAAAAAA1', title: 'Event RSVP Responses' });
-    expect(plan.newSheet!.tab).toMatchObject({
-      kind: 'sheet',
-      name: 'Event RSVP Responses',
-      theme: 'ocean',
-    });
-    expect(plan.form.sheet).toEqual({ tabId: plan.newSheet!.tab.id, sheetId: 'AAAAAAAAAAA1' });
+    expect(plan.form.sheet).toBeUndefined();
     expect(plan.form.destination).toBeUndefined();
     expect(plan.newBoardTab).toBeNull();
     expect(plan.saveType).toBe(false);

@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import {
+  RESPONSES_SHEET_NAME,
   SHEET_PREVIEW_MARK,
+  responsesSpreadsheetName,
   responseRowWrite,
   sheetHeaders,
   submittedText,
@@ -45,6 +47,15 @@ const base = (over: Partial<SheetRowInput> = {}): SheetRowInput => ({
   usedRows: new Set(),
   rand,
   ...over,
+});
+
+// plan-links.md "Form responses": "<Form> Responses", its one sheet named as Google names it.
+describe('a responses spreadsheet', () => {
+  it('is named after the form, cut to a document name’s 80 characters', () => {
+    expect(responsesSpreadsheetName('Party')).toBe('Party Responses');
+    expect(responsesSpreadsheetName('x'.repeat(80))).toHaveLength(80);
+    expect(RESPONSES_SHEET_NAME).toBe('Form Responses 1');
+  });
 });
 
 describe('sheetHeaders', () => {

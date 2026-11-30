@@ -162,12 +162,18 @@ const respondsTo = z
       .string()
       .optional()
       .describe('An existing board’s column, by name. Absent: its first.'),
+    spreadsheetId: z
+      .string()
+      .optional()
+      .describe(
+        'An existing spreadsheet you may edit, by id. Absent: a new spreadsheet "<Form> Responses" whose one sheet, ' +
+          '"Form Responses 1", gets its header row at once, a column per question.',
+      ),
     sheet: z
       .string()
       .optional()
       .describe(
-        'An existing sheet, by its Sheet tab’s name. Absent: a new Sheet tab "<Form> Responses", its header row a ' +
-          'column per question.',
+        'With spreadsheetId: its sheet, by name or id. Absent: its first visible sheet. Never without spreadsheetId.',
       ),
   })
   .describe('Where each response goes.');
@@ -294,7 +300,7 @@ export const readFormOutput = {
   respondsTo: z
     .record(z.string(), z.string())
     .describe(
-      'Where responses go: {to: "board", board, cardType, column}, {to: "sheet", sheet} or {to: "nowhere"}.',
+      'Where responses go: {to: "board", board, cardType, column}, {to: "sheet", sheet, spreadsheet} or {to: "nowhere"}.',
     ),
   respondsToProblem: z.string().optional().describe('Why responses cannot land there now.'),
   sections: z

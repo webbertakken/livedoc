@@ -28,13 +28,13 @@ export const sheetChangesetsPath = (documentId: string, sheetId: string) =>
 // A refusal a sheet tool words itself, with what there is.
 export type SheetRefusal = { ok: false; code: string; message: string };
 
-// Every sheet of the document, cells included (one request), or one tab's.
+// One tab's sheets, cells included (one request).
 export async function readSheets(
   api: ApiClient,
   documentId: string,
-  tabId?: string,
+  tabId: string,
 ): Promise<SheetJson[]> {
-  const query = tabId ? `?tabId=${encodeURIComponent(tabId)}` : '';
+  const query = `?tabId=${encodeURIComponent(tabId)}`;
   return (await api.json<SheetsResponse>(`${sheetsPath(documentId)}${query}`)).sheets;
 }
 
@@ -60,7 +60,8 @@ export function resolveSheet(
     return {
       ok: false,
       code: 'sheet_not_found',
-      message: 'This document has no sheets. Put one on a tab with add_sheet.',
+      message:
+        'This document has no sheets. Make a spreadsheet with create_spreadsheet, or add a sheet to one with add_sheet.',
     };
   const byId = sheets.find((s) => s.id === wanted);
   if (byId) return { ok: true, sheet: byId };

@@ -4,7 +4,12 @@ import type { PlanResponse } from '@livedoc/api-schema';
 import type { FormDefinition } from '@livedoc/forms';
 import { ITEM_TYPES, READY_MADE_CARD_TYPES, presetSetup, type ItemTypeDef } from '@livedoc/items';
 import { draftOf, type FormDraft } from '../forms/form-draft';
-import { worldOf, type FormTabBody, type FormWorld } from '../forms/form-world';
+import {
+  worldOf,
+  type FormTabBody,
+  type FormWorld,
+  type SpreadsheetRef,
+} from '../forms/form-world';
 
 const READY_BUG = READY_MADE_CARD_TYPES.find((t) => t.id === 'bug')!;
 export const BUG: ItemTypeDef = {
@@ -64,7 +69,20 @@ export function formPlan(): PlanResponse {
   };
 }
 
-export const formWorld = (): FormWorld => worldOf('doc', formPlan());
+// A spreadsheet the person may edit, "Party", its sheets Guests and Food.
+export const PARTY: SpreadsheetRef = {
+  documentId: 'ss',
+  name: 'Party',
+  sheets: [
+    { sheetId: 'sheet_guests', title: 'Guests' },
+    { sheetId: 'sheet_food', title: 'Food' },
+  ],
+};
+
+export const formWorld = (): FormWorld => ({
+  ...worldOf('doc', formPlan()),
+  spreadsheets: new Map([[PARTY.documentId, PARTY]]),
+});
 
 export const formTabBody = (form: FormDefinition = bugForm()): FormTabBody => ({
   id: 'form',

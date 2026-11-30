@@ -927,8 +927,8 @@ not in Sheet Settings, not anywhere.
 ## Only in Plan
 
 A Sheet element is placed only on a tab in Plan, as a board is ([Plan tabs](../026-plan/plan-tabs.md#only-in-plan)):
-a paste onto a tab in another mode leaves out its Sheets and the charts they draw, and an agent's `add_sheet` or
-changeset onto one is refused. Its grid takes no input outside Plan, and a double-click there offers nothing.
+a paste onto a tab in another mode leaves out its Sheets and the charts they draw, and an agent's changeset onto one
+is refused. No Sheet element is made any more: `add_sheet` takes a spreadsheet alone ([Migration](migration.md)). Its grid takes no input outside Plan, and a double-click there offers nothing.
 
 - A Sheet element is never added to another document by a tab's **Add to Document**, as a board's tab is not.
 

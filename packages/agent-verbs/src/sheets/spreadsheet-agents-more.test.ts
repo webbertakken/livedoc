@@ -306,7 +306,21 @@ describe('the CLI', () => {
       ctx,
       sheetAdd.input.parse({ doc: DOC_A, title: 'Pareto', after: 'Models' }),
     );
-    expect(out).toMatchObject({ title: 'Pareto', elementId: null });
+    expect(out).toMatchObject({ title: 'Pareto', filled: null });
     expect(server.sheets.map((s) => s.title)).toContain('Pareto');
+  });
+
+  it('fills a sheet from a CSV with sheet add, saying when it was cut', async () => {
+    const { api } = book();
+    const wide = Array.from({ length: 205 }, (_, i) => i).join(',');
+    const ctx = contextOf(api, [], [], { readInput: async () => wide });
+    const out = await sheetAdd.run!(
+      ctx,
+      sheetAdd.input.parse({ doc: DOC_A, title: 'Costs', csv: 'wide.csv' }),
+    );
+    expect(sheetAdd.text!(out)).toEqual([`+ sheet "Costs": ${out.filled}`]);
+    expect(sheetAdd.quiet!(out)).toEqual([out.sheetId]);
+    expect(ctx.notices).toEqual(['the CSV was cut at 10,000 rows or 200 columns']);
+    expect(sheetAdd.text!({ ...out, filled: null })).toEqual(['+ sheet "Costs"']);
   });
 });

@@ -7,8 +7,7 @@ import { changeSheetShape } from '../mcp/sheet-schema';
 import type { ApiClient } from '@livedoc/api-client';
 import type { SheetJson } from '@livedoc/sheets';
 import { DOC_A, fakeApi, tabsOfA } from '../testing/fake-api';
-import { seeded, sheetJson, sheetServer, type SheetServer } from '../testing/sheets';
-import { addSheet } from './add-sheet';
+import { sheetJson, sheetServer, type SheetServer } from '../testing/sheets';
 import { changeSheet } from './change-sheet';
 import type { SheetDesignInput } from './sheet-design';
 
@@ -390,51 +389,6 @@ describe('a sheet’s charts through later changes', () => {
       'mcp',
     );
     expect(bad.refusal).toMatchObject({ code: 'range_invalid' });
-  });
-});
-
-describe('a design through add_sheet', () => {
-  it('makes a Sheet as large as its cells, with its charts in the same changeset', async () => {
-    const { api, sent } = setup();
-    const wide: SheetDesignInput = {
-      heading: 'Wide',
-      widths: Array.from({ length: 10 }, () => 200),
-      blocks: [
-        {
-          kind: 'table',
-          head: Array.from({ length: 10 }, (_, i) => `C${i}`),
-          rows: [Array.from({ length: 10 }, (_, i) => i)],
-          chart: { type: 'line' },
-        },
-      ],
-    };
-    const result = await addSheet(
-      api,
-      DOC_A,
-      { tabId: ONE, title: 'Wide', design: wide },
-      'mcp',
-      seeded(4),
-    );
-    if (!result.ok) throw new Error(result.message);
-    expect(result.laidOut).toMatch(/^laid out "Wide"/);
-    expect(result.filled).toBe('A1:J5');
-    const ops = sent[0]!.operations;
-    expect(ops.map((o) => o.element.shape)).toEqual(['plan-sheet', 'line-chart']);
-    // Ten columns of 200 px and one more, past its row numbers, is past the largest a new Sheet is made.
-    expect(ops[0]!.element.width).toBe(1800);
-    expect(ops[1]!.element).toMatchObject({ chartSource: { sheetId: result.sheetId } });
-  });
-
-  it('refuses a design it cannot lay out, making no sheet', async () => {
-    const { api } = setup();
-    expect(
-      await addSheet(
-        api,
-        DOC_A,
-        { design: { heading: 'x', blocks: [{ kind: 'table', head: ['a'], rows: [['=(']] }] } },
-        'mcp',
-      ),
-    ).toMatchObject({ ok: false, code: 'formula_invalid' });
   });
 });
 

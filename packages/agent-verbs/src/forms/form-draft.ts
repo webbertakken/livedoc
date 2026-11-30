@@ -2,7 +2,7 @@
 // the card types as they will be saved, the boards and sheets it may send responses to, and the tabs to make or boards
 // to change beside it, built up change by change and written only once every change has been checked. Where responses
 // go and where each answer goes are decided here, as Responses Go To and Answer Goes To decide them.
-import { newPlanSheetId, type Element, type Tab } from '@livedoc/document';
+import type { Element, Tab } from '@livedoc/document';
 import {
   MAPPABLE_KINDS,
   QUESTION_TYPE_NAMES,
@@ -30,13 +30,10 @@ import {
   type ItemTypeDef,
   withArticle,
 } from '@livedoc/items';
-import {
-  boardsOf,
-  responsesBoardTab,
-  responsesSheetTab,
-  uniqueTypeLabel,
-} from '@livedoc/templates';
-import { refuse, resolveBoard, resolveColumn, resolveSheet, type FormRefusal } from './form-names';
+import { makeSheetId } from '@livedoc/sheets';
+import { boardsOf, responsesBoardTab, uniqueTypeLabel } from '@livedoc/templates';
+import { refuse, resolveBoard, resolveColumn, type FormRefusal } from './form-names';
+import { resolveSpreadsheetSheet, type ResponsesSpreadsheet } from './form-spreadsheet';
 import type { BoardRef, FormWorld, SheetRef } from './form-world';
 
 export interface RespondsToInput {
@@ -44,11 +41,10 @@ export interface RespondsToInput {
   board?: string;
   cardType?: string;
   column?: string;
+  // A spreadsheet the person may edit, by id, and its sheet by name or id (its first visible one when absent).
+  spreadsheetId?: string;
   sheet?: string;
 }
-
-// The template mark that has the api make a new Sheet tab's sheet as the tab is written.
-const BLANK_SHEET_START = 'blank-spreadsheet';
 
 export interface FormDraft {
   world: FormWorld;
@@ -61,6 +57,8 @@ export interface FormDraft {
   sheets: SheetRef[];
   // Responses tabs to make after the Form tab, in order.
   newTabs: Tab[];
+  // The spreadsheet responses go to, to make and connect (or connect) before the form is written.
+  spreadsheet?: ResponsesSpreadsheet;
   // Existing boards that now take the form's card type, by element id, with every type they take.
   changedBoards: Map<string, BoardRef>;
   // What was done, a line a change, as the answer says it.
@@ -138,38 +136,45 @@ export function setRespondsTo(
     if (r.board || r.cardType || r.column)
       return refuse(
         'responds_to_mixed',
-        'A sheet takes no board, card type or column: name a sheet, or none for a new one.',
+        'A sheet takes no board, card type or column: name a spreadsheet, or none for a new one.',
       );
-    let sheet: SheetRef;
-    if (r.sheet) {
-      const found = resolveSheet(d.sheets, r.sheet);
+    if (r.sheet && !r.spreadsheetId)
+      return refuse(
+        'sheet_needs_spreadsheet',
+        'Name the spreadsheet the sheet is in (spreadsheetId), or leave both out for a new spreadsheet "<Form> Responses".',
+      );
+    let line: string;
+    if (r.spreadsheetId) {
+      const spreadsheet = d.world.spreadsheets.get(r.spreadsheetId);
+      // The call reads every spreadsheet its changes name before the draft: one it did not is none it may use.
+      if (!spreadsheet)
+        return refuse('spreadsheet_unknown', `No spreadsheet "${r.spreadsheetId}" was found.`);
+      const found = resolveSpreadsheetSheet(spreadsheet, r.sheet);
       if (!found.ok) return found;
-      sheet = found.sheet;
+      d.spreadsheet = {
+        documentId: spreadsheet.documentId,
+        sheetId: found.sheet.sheetId,
+        make: false,
+      };
+      line = `responses go to the sheet "${found.sheet.title} · ${spreadsheet.name}", a row each`;
     } else {
-      const sheetId = newPlanSheetId();
-      const tab = responsesSheetTab(d.form.heading, d.formTab as Tab, sheetId);
-      // The tab holds the one Sheet element responsesSheetTab made.
-      tab.elements = tab.elements.map(
-        (el) =>
-          ({
-            ...el,
-            planSheet: { ...(el as { planSheet: object }).planSheet, start: BLANK_SHEET_START },
-          }) as Element,
-      );
-      d.newTabs.push(tab);
-      sheet = { tabId: tab.id, sheetId, name: tab.name };
-      d.sheets.push(sheet);
+      d.spreadsheet = { documentId: crypto.randomUUID(), sheetId: makeSheetId(), make: true };
+      line = `responses go to a new spreadsheet "${d.form.heading} Responses", a row each`;
     }
     // Switching keeps the board settings, for switching back.
-    d.form = { ...d.form, sheet: { tabId: sheet.tabId, sheetId: sheet.sheetId } };
-    d.lines.push(`responses go to the sheet "${sheet.name}", a row each`);
+    d.form = {
+      ...d.form,
+      sheet: { documentId: d.spreadsheet.documentId, sheetId: d.spreadsheet.sheetId },
+    };
+    d.lines.push(line);
     return null;
   }
-  if (r.sheet)
+  if (r.sheet || r.spreadsheetId)
     return refuse(
       'responds_to_mixed',
-      'A board takes no sheet: name a board, or none for a new one.',
+      'A board takes no sheet or spreadsheet: name a board, or none for a new one.',
     );
+  delete d.spreadsheet;
   const own = prefer ?? destinationType(d.form.destination, d.types);
   let type = r.cardType ? typeNamed(d, r.cardType) : undefined;
   let board: BoardRef;

@@ -673,9 +673,17 @@ with the ones there are. Question types go by their ids (`short`, `paragraph`, `
     alone, so it shows only responses; with
     `board`, an existing one, its first column unless `column` names one, its card type `cardType` (by name) or the
     board's first;
-  - `{ to: "sheet" }`: to a new Sheet tab "<Form> Responses" (until Plan's starts move to spreadsheets), its sheet named after the tab and
-    given its header row at once (`#`, `Submitted`, each question; bold, frozen), as the first response would write
-    it, so it reads as the form's before anyone answers; with `sheet`, an existing one;
+  - `{ to: "sheet" }`: to a new spreadsheet "<Form> Responses", as the builder's New Spreadsheet makes it
+    ([Plan's links](../029-sheets/plan-links.md#form-responses)): its one sheet "Form Responses 1" is given its header
+    row at once (`#`, `Submitted`, each question; bold, frozen), as the first response would write it, so it reads as
+    the form's before anyone answers; it is filed in the form's folder when that is a folder of the person's own, else
+    where `create_spreadsheet` files one (default, D580);
+    with `spreadsheetId`, a spreadsheet the person may edit, its sheet named by `sheet` (its name or id) or else its
+    first visible one, which gains no headers until the first response writes them (default, D581); `sheet` without
+    `spreadsheetId` is refused (`sheet_needs_spreadsheet`), as an agent never makes nor chooses a Sheet tab;
+    the form is connected to the spreadsheet before the form is written, and one that cannot be made or connected
+    writes nothing and is refused in the builder's words (`spreadsheet_not_made`, `spreadsheet_not_editable`); a form
+    moving off a spreadsheet takes its connection there back (default, D582);
   - left out: a starter's own way; for questions, a new board.
     A board form's card type is the one named (one the document lacks is the ready-made type of that name, brought in,
     else a new type of that name), or a new type named after the form (as + New Card Type), which a board confining
@@ -697,8 +705,8 @@ showIf? }` (`showIf: null` is Always), `delete_section` (its questions join the 
   clears one) and `responds_to` (as `add_form`'s). Each is checked as the builder checks it (limits, unique options,
   a mapping that fits: never a Rating field on a shorter scale than the question's, out of 5 when it names none,
   nor a field the card type hides; a rule on an earlier choice; a Multiple Choice's least and most picks count Other as
-  one, as the builder does, and 0 clears either), and a refusal writes nothing and names the change. A sheet
-  form's sheet gains a header for each question it lacks one for, after its last header (bold, its width fitted, written as text so a
+  one, as the builder does, and 0 clears either), and a refusal writes nothing and names the change. A form
+  whose responses go to a Sheet tab (a document the migration's way back put back) has its sheet gain a header for each question it lacks one for, after its last header (bold, its width fitted, written as text so a
   question worded `2024`, `TRUE` or `=Score` stays that text), as a response would write it; it is read for this only when the form now asks for a header it did not. `read_form` names each
   question's sheet column (`column`) on a sheet form.
 - **`share_form`** (write): `publish` (makes the form link; on a closed form, opens it again), `close`, or
@@ -727,8 +735,9 @@ showIf? }` (`showIf: null` is Always), `delete_section` (its questions join the 
   replaced through its own route, `POST /api/documents/:id/tabs/:tabId/form` `{ form, rev }`, at the revision the
   agent read (409 `form_changed` when someone changed it since), relayed to open editors as an editor's own edit;
   a changeset never replaces an existing form (it writes and relays elements, and a form is none). Card types are
-  saved as `change_card_types` saves them, at their revision; a new responses board or sheet is a changeset that
-  makes a Board or Sheet tab (`replace` of elements with `kind`), its sheet made under the id the form names. Every
+  saved as `change_card_types` saves them, at their revision; a new responses board is a changeset that makes a
+  Board tab (`replace` of elements with `kind`), and a new responses spreadsheet is made as `create_spreadsheet`
+  makes one, under the ids the form names, then connected (`POST /api/documents/:spreadsheet/workbook/link`). Every
   check is made before anything is written, so a refusal leaves the document as it was.
 - **The CLI**: `form get`, `form add` (`--starter`, or `--from` a JSON file of `add_form` input), `form change` (a
   JSON file of changes, or stdin), `form share` (`publish`, `close`, `delete_link`) and `form try` (a JSON file of
@@ -796,3 +805,11 @@ The code cites each by its id.
   full: the first fix unblocks the rest (default).
 - **D17** Whether Share Form publishes after a sync: No: it shows Publish Form, held while the link is first read;
   publishing stays one press (default).
+- **D580** Where an agent's responses spreadsheet is filed: In the form's folder when it is one of the person's
+  own folders, as the builder's New Spreadsheet files it; a team's document, one at the root or a folder the api will
+  not file into gets the spreadsheet where `create_spreadsheet` files one (default).
+- **D581** Whether an agent's form writes headers into an existing spreadsheet's sheet: No: the sheet is another
+  document's, and the first response writes the headers it lacks, as the builder leaves it (default).
+- **D582** What an agent's form does with its old spreadsheet connection: Takes it back once the form names another
+  destination, as the builder does; a take-back that fails is said, never fatal, as the response checks the form too
+  (default).

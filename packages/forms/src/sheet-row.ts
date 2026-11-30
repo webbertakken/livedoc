@@ -16,6 +16,12 @@ import { promptOf, questionsOf, type FormDefinition, type FormQuestion } from '.
 
 const SHEET_NUMBER_HEADER = '#';
 const SHEET_SUBMITTED_HEADER = 'Submitted';
+// A form's new responses spreadsheet (docs/specs/029-sheets/plan-links.md "Form responses"): "<Form> Responses",
+// cut to a document name's 80 characters, its one sheet named as Google names it. The builder and agents share them.
+export const RESPONSES_SHEET_NAME = 'Form Responses 1';
+const DOCUMENT_NAME_MAX = 80;
+export const responsesSpreadsheetName = (heading: string): string =>
+  `${heading} Responses`.slice(0, DOCUMENT_NAME_MAX);
 // What a preview's "#" cell reads.
 export const SHEET_PREVIEW_MARK = 'Preview';
 

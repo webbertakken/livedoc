@@ -29,13 +29,21 @@ import { sendSheetWrite } from './change-sheet';
 import { rowsRefusal } from './sheet-refusals';
 import type { SheetRefusal } from './sheet-state';
 
-export type SpreadsheetSheetInput = { name: string; rows?: AgentValue[][]; csv?: string };
+// `id`: the sheet's id when the caller names it first (a form's responses sheet), else a new one.
+export type SpreadsheetSheetInput = {
+  name: string;
+  rows?: AgentValue[][];
+  csv?: string;
+  id?: string;
+};
 
 export type CreateSpreadsheetInput = {
   name: string;
   sheets?: SpreadsheetSheetInput[];
   // A folder of the person's, or null for the root; absent files it as create_document files a document.
   folderId?: string | null;
+  // The new document's id when the caller names it first (a form's responses spreadsheet), else a new one.
+  documentId?: string;
 };
 
 export type CreateSpreadsheetResult =
@@ -59,7 +67,9 @@ type Planned = { sheet: Sheet; writes: SheetWrite[]; filled: string | null };
 // Each sheet blank, named and checked, and its first cells as writes against a workbook of every sheet (a formula may
 // read a sheet named after it).
 function plan(input: CreateSpreadsheetInput, rand: Rand): Planned[] | SheetRefusal {
-  const given = input.sheets?.length ? input.sheets : [{ name: WORKBOOK_FIRST_SHEET_NAME }];
+  const given: SpreadsheetSheetInput[] = input.sheets?.length
+    ? input.sheets
+    : [{ name: WORKBOOK_FIRST_SHEET_NAME }];
   if (given.length > CREATE_SPREADSHEET_SHEETS_MAX)
     return refuse(
       'sheets_full',
@@ -77,9 +87,9 @@ function plan(input: CreateSpreadsheetInput, rand: Rand): Planned[] | SheetRefus
       );
     names.push(named.name);
   }
-  const blanks = names.map((title) =>
+  const blanks = names.map((title, i) =>
     emptySheet({
-      id: makeSheetId(rand),
+      id: given[i]!.id ?? makeSheetId(rand),
       tabId: crypto.randomUUID(),
       title,
       layout: workbookSheetLayout(),
@@ -122,7 +132,7 @@ export async function createSpreadsheet(
     kind: 'sheet',
     elements: [],
   }));
-  const documentId = crypto.randomUUID();
+  const documentId = input.documentId ?? crypto.randomUUID();
   try {
     await api.json<DocumentResponse>('/documents', {
       method: 'POST',

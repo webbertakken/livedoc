@@ -34,11 +34,21 @@ export interface SheetRef {
   name: string;
 }
 
+// A spreadsheet responses may go to (forms.md "Agents", `spreadsheetId`): its name and its visible sheets, in its tab
+// order, read before the draft so the draft names a sheet without a read of its own.
+export interface SpreadsheetRef {
+  documentId: string;
+  name: string;
+  sheets: { sheetId: string; title: string }[];
+}
+
 export interface FormWorld {
   documentId: string;
   tabs: TabRef[];
   boards: BoardRef[];
   sheets: SheetRef[];
+  // The spreadsheets the call names, by id.
+  spreadsheets: ReadonlyMap<string, SpreadsheetRef>;
   types: readonly ItemTypeDef[];
   statuses: readonly PlanStatusName[];
   itemTypesRev: number;
@@ -79,6 +89,7 @@ export function worldOf(documentId: string, plan: PlanResponse): FormWorld {
         columns: b.columns.map((c) => ({ status: c.status, name: c.name })),
       })),
     sheets: sheetRefsOf(tabs),
+    spreadsheets: new Map(),
     types: plan.types,
     statuses: plan.statuses,
     itemTypesRev: plan.itemTypesRev,

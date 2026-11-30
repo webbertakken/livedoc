@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { emptySheet, sheetToJson } from '@livedoc/sheets';
+import { NOT_SPREADSHEET_ADD } from '@livedoc/agent-verbs';
 // The resvg WASM renderer cannot load in plain node (see tools.test.ts); the sheet tools never render.
 vi.mock('./image-result', () => ({ imageResult: () => ({ content: [] }) }));
 
@@ -100,10 +101,10 @@ describe('the sheet tools', () => {
     expect((await call(handler, 'add_sheet', { csv: 'a', design })).content[0]!.text).toBe(words);
   });
 
-  it('refuse a new sheet on a tab the document lacks', async () => {
+  it('refuse a new sheet in a document that is no spreadsheet, saying how', async () => {
     const { handler } = api();
-    const result = await call(handler, 'add_sheet', { tabId: 'nope' });
+    const result = await call(handler, 'add_sheet', { title: 'Costs' });
     expect(result.isError).toBe(true);
-    expect(result.content[0]!.text).toBe('No tab "nope". Tabs: Tab 1 (t1).');
+    expect(result.content[0]!.text).toBe(NOT_SPREADSHEET_ADD);
   });
 });
