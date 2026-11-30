@@ -40,7 +40,11 @@ import {
 import { apiLinkTab } from '@/lib/api-client';
 import { newTabOpening, type AddTabChoice } from '@/lib/new-tab-seed';
 import { newTextDocumentTab } from '@livedoc/document';
-import { TEXT_DOCUMENT_TAB_NAME } from '@/lib/text-document/text-document-tab';
+import {
+  TEXT_DOCUMENT_TAB_NAME,
+  TEXT_DOCUMENT_TAB_NOT_STORED,
+} from '@/lib/text-document/text-document-tab';
+import { apiSaveTab } from '@/lib/api/tabs';
 import { noteTextDocumentMade } from '@/lib/text-document/text-document-made';
 import { addPdfTabFromChooser } from '@/lib/pdf-document/pdf-tab-from-file';
 import { PLAN_START_LANDING, setPlanStartLanding } from '@/lib/plan-start-landing';
@@ -229,12 +233,30 @@ export function useTabActions(deps: TabActionsDeps) {
     if (refusedInSpreadsheet('add')) return;
     // A text document tab (docs/specs/006-document/kinds-outside-the-canvas.md "The tab strip"): born ODF, its writing
     // held by the room, never by the tab; it opens on its own surface.
+    // Its row is stored before it lands: its surface reads the tab's state at once, which the room holds only for a
+    // tab it knows. A document still being made stores it with the rest.
     if (choice === 'text-document') {
       const tab = newTextDocumentTab(createTab(TEXT_DOCUMENT_TAB_NAME).id, TEXT_DOCUMENT_TAB_NAME);
       noteTextDocumentMade(tab.id);
-      landSurfaceTab(tab);
-      track('Tab', 'Created', 'TextDocument');
-      debugLog('[tabs] added', { tabId: tab.id, choice });
+      const land = () => {
+        landSurfaceTab(tab);
+        track('Tab', 'Created', 'TextDocument');
+        debugLog('[tabs] added', { tabId: tab.id, choice });
+      };
+      if (!documentId) {
+        land();
+        return;
+      }
+      void apiSaveTab(ownerId, documentId, tab, deps.shareCode ?? null).then(
+        land,
+        (error: unknown) => {
+          console.warn('[tabs] text document tab not stored', {
+            tabId: tab.id,
+            error: String(error),
+          });
+          toast.error(TEXT_DOCUMENT_TAB_NOT_STORED);
+        },
+      );
       return;
     }
     // A PDF from a file (docs/specs/035-pdf-documents/pdf-document.md "A PDF tab from a file"): chosen, stored and

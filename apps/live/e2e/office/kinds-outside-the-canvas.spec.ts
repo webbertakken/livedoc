@@ -60,3 +60,40 @@ test('a text document hosts its surface alone, and keeps its place across a canv
   await expect(page.getByText('Line 30 (here)', { exact: true })).toBeVisible();
   await page.screenshot({ path: test.info().outputPath('back-to-the-writing.png') });
 });
+
+// The add menu's Text document row (kinds-outside-the-canvas.md "The tab strip"): the tab is stored, then added and
+// selected, so its surface opens ready and keeps what is written in it.
+test('a text document tab added beside another opens ready and keeps its writing', async ({
+  page,
+}) => {
+  test.setTimeout(90_000);
+  await page.setViewportSize({ width: 1280, height: 860 });
+  // The save status's trace lines (lib/debug-log.ts), to know the writing is stored before reloading.
+  await page.addInitScript(() => localStorage.setItem('livedoc:debug', 'text-document'));
+  const saved: string[] = [];
+  page.on('console', (message) => {
+    if (message.text().includes('[text-document] save-status')) saved.push(message.text());
+  });
+  await page.goto('/new?kind=text-document');
+  await page.waitForURL(/\/document\//);
+  await expect(page.locator(SURFACE_READY)).toBeVisible();
+
+  await page.getByRole('button', { name: 'Add tab' }).click();
+  await page.locator('[data-add-tab-row="text-document"]').click();
+  await expect(page.getByRole('button', { name: /all tabs \(2\)/ })).toBeVisible();
+  await expect(page.locator(SURFACE_READY)).toBeVisible();
+  await expect(page.getByText('This text document could not be opened.')).toHaveCount(0);
+  await page.locator(BODY).click();
+  saved.length = 0;
+  await page.keyboard.type('Second tab');
+  await expect.poll(() => saved.some((line) => line.includes('saved'))).toBe(true);
+
+  await page.reload();
+  await page.getByRole('button', { name: /all tabs \(2\)/ }).click();
+  await page
+    .getByRole('dialog', { name: 'Tabs' })
+    .getByText('Text document', { exact: true })
+    .click();
+  await expect(page.locator(SURFACE_READY)).toBeVisible();
+  await expect(page.getByText('Second tab', { exact: true })).toBeVisible();
+});

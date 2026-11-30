@@ -75,7 +75,10 @@ How the editor, the tab strip, split view and the Explorer host a tab kind that 
 - With **two or more tabs**, the segment shows as for any document, over the surface.
 - **Add tab** stays for whoever may add tabs, and its add menu offers **Text document** after the Plan rows (the tab
   list's footer: **New Text Document**): it adds a text document tab after the others, born ODF
-  ([Text document](../034-text-documents/text-document.md)), named **Text document**, selected at once.
+  ([Text document](../034-text-documents/text-document.md)), named **Text document**, selected once its row is
+  stored: its surface reads the tab's state at once, and the room holds no state for a tab it does not know. A store
+  that fails adds nothing and says "This text document tab couldn’t be added. Try again." (`[tabs] text document tab
+not stored`). A document not stored yet (still being made) takes it at once: its creation stores every tab.
   It is offered only in a document stored on LiveDoc: This Browser does not hold a text document yet
   ([Live editing and storage](../034-text-documents/live-editing-and-storage.md) "Offline").
 - The add menu offers **PDF from a file** after Text document (the tab list's footer: **New PDF From a File**): it
@@ -256,7 +259,8 @@ with the text document):
   loader asks for it never for a document whose tabs all have a surface.
 - Switching between a canvas tab and a surface tab restores each one's view.
 - A one-tab surface document hides the active tab segment; a two-tab one and a one-tab canvas document show it.
-- The add menu's Text document row adds a text document tab and selects it.
+- The add menu's Text document row stores a text document tab, then adds it and selects it, its surface opening ready; a
+  store that fails adds nothing and says so.
 - The add menu's PDF from a file row is offered only where the document is stored on LiveDoc and the host stores
   files; a chosen PDF is sent for the document's owner, its tab stored, added after the others and selected; a
   refusal adds nothing and is said; a chooser left adds nothing.
