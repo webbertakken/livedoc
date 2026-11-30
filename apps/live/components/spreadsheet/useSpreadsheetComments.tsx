@@ -19,6 +19,7 @@ import { cellKey, formatRange, threadAnchorAt, type GridRange } from '@livedoc/s
 import {
   useCallback,
   useEffect,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -62,7 +63,8 @@ export const SHEET_COMMENTS_FULL = 'This sheet holds the most comments it can';
 
 type Draft = { sheetId: string; cell: string; range: GridRange; anchor: SheetThreadAnchor };
 // A request to move the keys into the card: its reply field, or the card itself (J and K).
-type Focus = { nonce: number; to: 'reply' | 'card' };
+// Where the keys go next, and the thread whose card takes them (none: whichever card shows).
+type Focus = { nonce: number; to: 'reply' | 'card'; thread: string | null };
 
 const newId = () => crypto.randomUUID();
 
@@ -142,7 +144,7 @@ export function useSpreadsheetComments(
       debugLog(`[sheets] thread card shown, keys kept elsewhere thread=${shown.id}`);
       return;
     }
-    setFocus((f) => ({ nonce: (f?.nonce ?? 0) + 1, to: 'card' }));
+    setFocus((f) => ({ nonce: (f?.nonce ?? 0) + 1, to: 'card', thread: shown.id }));
   }, [shown]);
 
   const { toast, focusGrid } = c;
@@ -174,7 +176,7 @@ export function useSpreadsheetComments(
     if (!commenter || activeKey === null) return;
     if (here) {
       setDismissed(null);
-      setFocus((f) => ({ nonce: (f?.nonce ?? 0) + 1, to: 'reply' }));
+      setFocus((f) => ({ nonce: (f?.nonce ?? 0) + 1, to: 'reply', thread: here.id }));
       debugLog(`[sheets] thread card opened thread=${here.id}`);
       return;
     }
@@ -230,7 +232,7 @@ export function useSpreadsheetComments(
       const next = steppedThread(ordered, { r: at.r, c: at.c }, forward);
       if (!next) return;
       goTo(next.range);
-      if (to) setFocus((f) => ({ nonce: (f?.nonce ?? 0) + 1, to }));
+      if (to) setFocus((f) => ({ nonce: (f?.nonce ?? 0) + 1, to, thread: next.thread.id }));
       debugLog(`[sheets] thread stepped forward=${forward} thread=${next.thread.id}`);
     },
     [c, byCell, at.r, at.c, goTo],
@@ -244,15 +246,32 @@ export function useSpreadsheetComments(
 
   const reply = useRef<HTMLTextAreaElement>(null);
   const cardEl = useRef<HTMLDivElement>(null);
-  // The keys move into the card once it is drawn and placed, a frame on.
+  // The keys move into the card in the commit that draws it, placed (OfficePopup places it before paint), so no key
+  // pressed straight after (Escape after J) lands outside it; a card drawn later than that takes them a frame on.
+  const focused = useRef(0);
+  const moveKeys = useCallback((to: Focus['to']) => {
+    if (to === 'reply') reply.current?.focus({ preventScroll: true });
+    else
+      cardEl.current
+        ?.querySelector<HTMLElement>('[data-thread-card]')
+        ?.focus({ preventScroll: true });
+  }, []);
+  const shownId = shown?.id ?? null;
+  useLayoutEffect(() => {
+    if (!focus || focused.current === focus.nonce) return;
+    if (focus.thread !== null && focus.thread !== shownId) return;
+    focused.current = focus.nonce;
+    moveKeys(focus.to);
+  }, [focus, shownId, moveKeys]);
   useEffect(() => {
     if (!focus) return;
     const frame = requestAnimationFrame(() => {
-      if (focus.to === 'reply') reply.current?.focus();
-      else cardEl.current?.querySelector<HTMLElement>('[data-thread-card]')?.focus();
+      if (focused.current === focus.nonce) return;
+      focused.current = focus.nonce;
+      moveKeys(focus.to);
     });
     return () => cancelAnimationFrame(frame);
-  }, [focus]);
+  }, [focus, moveKeys]);
 
   // A press on a Comments panel row, or an Inbox row: the thread's sheet open, its anchor selected, its card open with
   // the keys in it. A thread whose cell was deleted opens its sheet alone (D653).
@@ -266,7 +285,8 @@ export function useSpreadsheetComments(
       if (thread.sheetId === sheetId) goTo(range);
       else openSheetAt?.(thread.sheetId, range);
       setDismissed(null);
-      if (!('deleted' in at)) setFocus((f) => ({ nonce: (f?.nonce ?? 0) + 1, to: 'card' }));
+      if (!('deleted' in at))
+        setFocus((f) => ({ nonce: (f?.nonce ?? 0) + 1, to: 'card', thread: threadId }));
       debugLog(
         `[sheets] thread opened thread=${threadId} sheet=${thread.sheetId} deleted=${'deleted' in at}`,
       );
@@ -297,7 +317,7 @@ export function useSpreadsheetComments(
   // Ctrl+Alt+E, C: the keys into the active cell's thread card, shown again if it was let go.
   const enterHere = useCallback(() => {
     setDismissed(null);
-    setFocus((f) => ({ nonce: (f?.nonce ?? 0) + 1, to: 'card' }));
+    setFocus((f) => ({ nonce: (f?.nonce ?? 0) + 1, to: 'card', thread: null }));
   }, []);
 
   const actions = useMemo((): OfficeActions => {

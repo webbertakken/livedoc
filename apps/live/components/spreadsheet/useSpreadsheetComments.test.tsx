@@ -374,6 +374,23 @@ describe('a thread’s card', () => {
     expect((server.threads.get('th1') as SheetThread).comments).toHaveLength(1);
   });
 
+  it('has the keys in the next thread’s card as J draws it, so an Escape straight after lets it go', async () => {
+    const { h } = await setup({
+      threads: (key) => [thread(key, 'a', 'A1', 'first'), thread(key, 'b', 'C3', 'second')],
+    });
+    act(() => h.select('A1'));
+    act(() => {
+      fireEvent.keyDown(screen.getByRole('group', { name: 'Comment by Bo on A1' }), { key: 'j' });
+    });
+    // No frame has passed: the card J moved to already has the keys.
+    const next = screen.getByRole('group', { name: 'Comment by Bo on C3' });
+    expect(document.activeElement).toBe(next);
+    act(() => {
+      fireEvent.keyDown(next, { key: 'Escape' });
+    });
+    expect(card()).toBeNull();
+  });
+
   it('moves to the next thread on J, the keys in its card, and toasts a refused reply', async () => {
     const { h } = await setup({
       threads: (key) => [thread(key, 'a', 'A1', 'first'), thread(key, 'b', 'C3', 'second')],
