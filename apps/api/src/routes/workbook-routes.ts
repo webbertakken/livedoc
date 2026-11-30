@@ -7,6 +7,7 @@
 // document's room.
 //   GET /api/documents/<id>/workbook/file?format=csv|tsv&tab=<tabId>  the open sheet as CSV or TSV, values as shown.
 //   GET /api/documents/<id>/workbook/link?sheet=<sheetId>  a sheet read by another document (workbook-link-route.ts).
+import { refuseCopyOut } from './copy-out-gate';
 import { WorkbookRecord, type WorkbookFormat } from '@livedoc/sheets';
 import { workbookEngine } from '@livedoc/sheets';
 import { writeSheetText, writeWorkbook } from '@livedoc/sheets/files';
@@ -52,6 +53,13 @@ async function file(ctx: DocumentRouteContext, documentId: string): Promise<Resp
   const caller = await sheetCaller(ctx, documentId, 'read');
   if (caller instanceof Response) return caller;
   if (caller.scopeTab) return forbidden();
+  // Every file of the workbook, a sheet's CSV and TSV too, is copying out (copy-out.md).
+  const refused = await refuseCopyOut(
+    ctx,
+    { id: documentId, ownerId: caller.ownerId, teamId: caller.teamId },
+    'workbook-file',
+  );
+  if (refused) return refused;
   const record = await readWorkbook(ctx.env, documentId);
   if (!record) return workbookRefused('workbook_not_found', 404);
   const asked = ctx.url.searchParams.get('format') ?? record.format;

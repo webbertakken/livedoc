@@ -27,6 +27,8 @@ const { db } = vi.hoisted(() => ({
     retractTimelineWarning: vi.fn(),
     setDocumentShare: vi.fn(),
     setDocumentSharePassword: vi.fn(),
+    readViewersCopyOut: vi.fn(),
+    setViewersCopyOut: vi.fn(),
   },
 }));
 vi.mock('../db', () => db);
@@ -99,6 +101,7 @@ beforeEach(() => {
   db.getDocument.mockResolvedValue({ id: 'd_1', ownerId: 'user_1', tabs: [] });
   db.listShareLinks.mockResolvedValue([]);
   db.getDocumentSharePassword.mockResolvedValue(null);
+  db.readViewersCopyOut.mockResolvedValue(true);
   db.generateShareCode.mockReturnValue('CODE1234');
   db.createShareLink.mockImplementation(
     async (_env: Env, documentId: string, code: string, role: string) => ({
@@ -236,7 +239,11 @@ describe('GET /api/documents/:id/share', () => {
     db.getDocumentSharePassword.mockResolvedValue('pbkdf2-sha256$100000$c2FsdA$aGFzaA');
     const { ctx } = ctxFor('GET', '/api/documents/d_1/share');
     const body = await (await handleDocumentShareRoutes(ctx))!.json();
-    expect(body).toEqual({ links: [{ code: 'c1', role: 'view' }], passwordSet: true });
+    expect(body).toEqual({
+      links: [{ code: 'c1', role: 'view' }],
+      passwordSet: true,
+      viewersCopyOut: true,
+    });
     expect(JSON.stringify(body)).not.toContain('pbkdf2');
   });
 
@@ -247,6 +254,7 @@ describe('GET /api/documents/:id/share', () => {
     expect(await (await handleDocumentShareRoutes(ctx))!.json()).toEqual({
       links: [],
       passwordSet: false,
+      viewersCopyOut: true,
     });
   });
 });
@@ -597,5 +605,44 @@ describe('POST /api/documents/:id/share/:code/extend (docs/specs/013-workspace/s
     db.extendShareLink.mockResolvedValue(null);
     const { ctx } = ctxFor('POST', '/api/documents/d_1/share/c1/extend', { body: {} });
     expect((await handleDocumentShareRoutes(ctx))!.status).toBe(400);
+  });
+});
+
+// docs/specs/013-workspace/copy-out.md "The api": whoever may share the document turns copying out on or off.
+describe('handleDocumentShareRoutes — copy out', () => {
+  it('lists the setting with the links, on by default', async () => {
+    const res = await handleDocumentShareRoutes(ctxFor('GET', '/api/documents/d_1/share').ctx);
+    expect(await res!.json()).toMatchObject({ viewersCopyOut: true });
+  });
+
+  it.each([true, false])('stores open=%s for the owner and says so in the log', async (open) => {
+    const info = vi.spyOn(console, 'info').mockImplementation(() => undefined);
+    const res = await handleDocumentShareRoutes(
+      ctxFor('PUT', '/api/documents/d_1/share-copy-out', { body: { open } }).ctx,
+    );
+    expect(res!.status).toBe(200);
+    expect(await res!.json()).toEqual({ viewersCopyOut: open });
+    expect(db.setViewersCopyOut).toHaveBeenCalledWith(expect.anything(), 'd_1', open);
+    expect(info).toHaveBeenCalledWith(`[copy-out] set documentId=d_1 open=${open}`);
+    info.mockRestore();
+  });
+
+  it('refuses anything but a boolean, another verb, and a caller who may not share', async () => {
+    for (const body of [{}, { open: 'no' }, { open: 0 }]) {
+      const res = await handleDocumentShareRoutes(
+        ctxFor('PUT', '/api/documents/d_1/share-copy-out', { body }).ctx,
+      );
+      expect(res!.status).toBe(400);
+    }
+    const get = await handleDocumentShareRoutes(
+      ctxFor('GET', '/api/documents/d_1/share-copy-out').ctx,
+    );
+    expect(get!.status).toBe(405);
+    db.getDocument.mockResolvedValue({ id: 'd_1', ownerId: 'someone-else', tabs: [] });
+    const stranger = await handleDocumentShareRoutes(
+      ctxFor('PUT', '/api/documents/d_1/share-copy-out', { body: { open: false } }).ctx,
+    );
+    expect(stranger!.status).toBe(403);
+    expect(db.setViewersCopyOut).not.toHaveBeenCalled();
   });
 });

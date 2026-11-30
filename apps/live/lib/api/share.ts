@@ -22,7 +22,7 @@ import {
 import { shareRead } from './open-path-requests';
 import { expectReaderFromOpen, participantOf } from './self';
 import { clientTabOf } from './tabs';
-import { parseStoredLevel } from '@livedoc/api-schema';
+import { parseStoredLevel, type CopyOutRequest } from '@livedoc/api-schema';
 
 // Resolve a share code to a full document + the role granted by that
 // code. Visitors landing on `/document/shared?s=<code>` use
@@ -112,12 +112,15 @@ export function apiLoadShared(
 async function _apiListShareLinks(
   ownerId: string,
   id: string,
-): Promise<{ links: ShareLink[]; passwordSet: boolean }> {
+): Promise<{ links: ShareLink[]; passwordSet: boolean; viewersCopyOut: boolean }> {
   const res = await apiFetch(`${API_BASE}/documents/${id}/share`, {
     headers: await apiHeaders(ownerId),
   });
-  const { links, passwordSet } = await expectOk<ShareLinksResponse>(res, 'list share links');
-  return { links, passwordSet: passwordSet === true };
+  const { links, passwordSet, viewersCopyOut } = await expectOk<ShareLinksResponse>(
+    res,
+    'list share links',
+  );
+  return { links, passwordSet: passwordSet === true, viewersCopyOut: viewersCopyOut !== false };
 }
 export const apiListShareLinks = dedupeInFlight(
   _apiListShareLinks,
@@ -144,6 +147,22 @@ export async function apiSetSharePassword(
     (code) => code === 'password_too_short',
   );
   return passwordSet === true;
+}
+
+// Turn copying out on or off for the document's Viewers and Participants (docs/specs/013-workspace/copy-out.md), by
+// whoever may share it. Resolves to the stored setting.
+export async function apiSetViewersCopyOut(
+  ownerId: string,
+  id: string,
+  open: boolean,
+): Promise<boolean> {
+  const res = await apiFetch(`${API_BASE}/documents/${id}/share-copy-out`, {
+    method: 'PUT',
+    headers: await apiHeaders(ownerId, { body: true }),
+    body: JSON.stringify({ open } satisfies CopyOutRequest),
+  });
+  const { viewersCopyOut } = await expectOk<{ viewersCopyOut: boolean }>(res, 'set copy out');
+  return viewersCopyOut;
 }
 
 export async function apiCreateShareLink(

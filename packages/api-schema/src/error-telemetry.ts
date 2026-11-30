@@ -173,6 +173,7 @@ const API_ROUTE_WORDS: ReadonlySet<string> = new Set([
   'ws',
   'thumbnail',
   'share-password',
+  'share-copy-out',
   'notify-action',
   'library',
   'folder',

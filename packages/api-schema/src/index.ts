@@ -77,6 +77,9 @@ export type LiveDoc = {
   // hiding the badge in that case.
   ownerName: string | null;
   ownerColor: string | null;
+  // Copy out (docs/specs/013-workspace/copy-out.md): whether Viewers and Participants may download, print, make a copy
+  // and copy. Absent (an older api, a create's echo) reads as on, the default.
+  viewersCopyOut?: boolean;
 } & RecordedIntent;
 
 // The creation intent recorded on a document when it was created, written once by the create and
@@ -768,6 +771,7 @@ export * from './agent-presence';
 export * from './document-paths';
 // Share-link previews (docs/specs/013-workspace/share-link-previews.md).
 export * from './share-preview';
+export * from './copy-out';
 export * from './http-errors';
 export * from './oauth-clients';
 // Workbench embeds (docs/specs/013-workspace/workbench-embeds.md).

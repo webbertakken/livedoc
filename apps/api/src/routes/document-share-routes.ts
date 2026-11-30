@@ -21,14 +21,16 @@ import {
   getDocumentSharePassword,
   getShareLinkIncludingExpired,
   listShareLinks,
+  readViewersCopyOut,
   rescopeShareLink,
   retractTimelineWarning,
   setDocumentShare,
   setDocumentSharePassword,
+  setViewersCopyOut,
 } from '../db';
 import { emailEnabled } from '../email/client';
 import { notifyFirstShare } from '../email/notifications';
-import { badRequest, json, noContent, notFound } from '../responses';
+import { badRequest, json, methodNotAllowed, noContent, notFound } from '../responses';
 import type { ShareRole } from '../types';
 import { hashSharePassword, verifySharePassword } from '../auth/share-password-hash';
 import { closeShareCodeSessions } from '../room-access-client';
@@ -56,7 +58,9 @@ export async function handleDocumentShareRoutes(
       // only its hash (docs/specs/013-workspace/share-password.md).
       const links = await listShareLinks(env, id);
       const passwordSet = (await getDocumentSharePassword(env, id)) !== null;
-      return json({ links, passwordSet });
+      // Copy out (docs/specs/013-workspace/copy-out.md), the dialog's switch.
+      const viewersCopyOut = await readViewersCopyOut(env, id);
+      return json({ links, passwordSet, viewersCopyOut });
     }
     if (request.method === 'POST') {
       const read = await readOptionalBody(request);
@@ -173,6 +177,25 @@ export async function handleDocumentShareRoutes(
       }
       return json({ passwordSet: stored !== null });
     }
+  }
+
+  // /api/documents/<id>/share-copy-out — whoever may share the document turns copying out on or off for its Viewers and
+  // Participants (docs/specs/013-workspace/copy-out.md). PUT body { open: boolean }.
+  if (segments.length === 4 && segments[3] === 'share-copy-out') {
+    const id = segments[2]!;
+    const access = await requireManagedDocument(ctx, id);
+    if (access instanceof Response) return access;
+    if (request.method !== 'PUT') return methodNotAllowed();
+    const read = await readOptionalBody(request);
+    if (read instanceof Response) return read;
+    const open = (read as { open?: unknown }).open;
+    if (typeof open !== 'boolean') {
+      console.info(`[copy-out] invalid documentId=${id}`);
+      return badRequest('invalid open');
+    }
+    await setViewersCopyOut(env, id, open);
+    console.info(`[copy-out] set documentId=${id} open=${open}`);
+    return json({ viewersCopyOut: open });
   }
 
   // /api/documents/<id>/share/<code> — revoke one specific link.

@@ -82,7 +82,8 @@ Each kind's spec names its own controls and links here for the rule; none restat
 - A switch row (`SettingsToggleRow`) under Password: **Viewers and Participants Can Download, Print and Copy**, with
   the hint "Turn off to hide download, print, make a copy and copy from them. What they can see, they can still read."
 - Switching it saves at once; a failed save puts the switch back and says "Could not change the setting. Try again.".
-- Telemetry: `Share·Changed·CopyOutOn` / `CopyOutOff`, fired before the write, as every settings flip is.
+- Telemetry: `Document·Shared·CopyOutOn` / `CopyOutOff`, fired before the write, as every settings flip is.
+- A change holds on the api at once; a visitor's open document draws its controls by it the next time it loads (CO4).
 
 ## Observability
 
@@ -106,3 +107,5 @@ The code cites each by its id.
   share password; Google lets editors too, but an Editor through a link manages no sharing here (default).
 - **CO2** Whether a copy keeps the setting: No: a copy starts on, its sharing its maker's (default).
 - **CO3** Which status a refusal carries: `403 copy_out_closed`, a permission refusal, not a missing document (default).
+- **CO4** When an open visitor's controls follow a change: At their next load; the api's doors refuse at once, so no
+  file or copy is served meanwhile from a door the api answers (default).

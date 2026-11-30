@@ -503,7 +503,7 @@ export const ROUTE_MANIFEST: RouteSpec[] = [
     segment: 'documents',
     tag: 'Documents',
     summary:
-      "Duplicate a document into the caller's files. With folderId, filed in one of the caller's own folders (404 for any other). For a text document, comments: false leaves out every comment thread and rejects every pending suggestion; resolved: false leaves out resolved threads. Neither given: everything is kept. share: true (the owner only, else 403) shares the copy with the same people: a new link for each active link of the source, and each signed-in person reached through one a Shared-with-you row; the answer then says shared, false when sharing failed and the copy stayed private. 400 for a choice of the wrong type.",
+      "Duplicate a document into the caller's files. With folderId, filed in one of the caller's own folders (404 for any other). For a text document, comments: false leaves out every comment thread and rejects every pending suggestion; resolved: false leaves out resolved threads. Neither given: everything is kept. share: true (the owner only, else 403) shares the copy with the same people: a new link for each active link of the source, and each signed-in person reached through one a Shared-with-you row; the answer then says shared, false when sharing failed and the copy stayed private. 400 for a choice of the wrong type. 403 `copy_out_closed` for a Viewer or Participant while the document’s sharing turns copying out off (docs/specs/013-workspace/copy-out.md).",
     auth: 'guest-or-session',
     tokenUsable: true,
     requestSchema: {
@@ -958,7 +958,7 @@ export const ROUTE_MANIFEST: RouteSpec[] = [
     segment: 'documents',
     tag: 'Text documents',
     summary:
-      'A text document as a file, written from its live state and named after the document: odt, fodt or docx (the other format’s a converted copy, X-Conversion-Losses counting what it could not hold), or txt, md, html (zipped with its pictures), epub and rtf written with suggestions accepted, X-Pictures-Left-Out counting pictures it could not read. 400 file_type_unknown. Read access.',
+      'A text document as a file, written from its live state and named after the document: odt, fodt or docx (the other format’s a converted copy, X-Conversion-Losses counting what it could not hold), or txt, md, html (zipped with its pictures), epub and rtf written with suggestions accepted, X-Pictures-Left-Out counting pictures it could not read. 400 file_type_unknown. Read access. 403 `copy_out_closed` for a Viewer or Participant while the document’s sharing turns copying out off (docs/specs/013-workspace/copy-out.md).',
     auth: 'guest-or-session',
     tokenUsable: true,
     query: [
@@ -1200,7 +1200,7 @@ export const ROUTE_MANIFEST: RouteSpec[] = [
     segment: 'documents',
     tag: 'Spreadsheets',
     summary:
-      "A spreadsheet as a file, written from its sheets with every formula's value cached beside it and named after the document: ods, fods or xlsx; in the other standard than the workbook's, a converted copy (the workbook keeps its format). csv or tsv write the sheet on the tab named (tab) as its values as shown, injection-safe, named '<spreadsheet> - <sheet>'. 404 workbook_not_found when the document is no spreadsheet, sheet_not_found when no sheet is on that tab; 400 file_type_unknown. Read access; never on a tab-scoped link.",
+      "A spreadsheet as a file, written from its sheets with every formula's value cached beside it and named after the document: ods, fods or xlsx; in the other standard than the workbook's, a converted copy (the workbook keeps its format). csv or tsv write the sheet on the tab named (tab) as its values as shown, injection-safe, named '<spreadsheet> - <sheet>'. 404 workbook_not_found when the document is no spreadsheet, sheet_not_found when no sheet is on that tab; 400 file_type_unknown. Read access; never on a tab-scoped link. 403 `copy_out_closed` for a Viewer or Participant while the document’s sharing turns copying out off (docs/specs/013-workspace/copy-out.md).",
     auth: 'guest-or-session',
     tokenUsable: true,
     query: [
@@ -1963,6 +1963,22 @@ export const ROUTE_MANIFEST: RouteSpec[] = [
       required: ['password'],
     },
     statuses: [200, 400, 401, 403, 404, 410],
+  },
+  {
+    method: 'PUT',
+    path: '/documents/{id}/share-copy-out',
+    segment: 'documents',
+    tag: 'Sharing',
+    summary:
+      "Turn copying out (download, print, make a copy, copy) on or off for a document's Viewers and Participants, by whoever may share it. 400 `bad_request` for anything but a boolean `open`.",
+    auth: 'guest-or-session',
+    tokenUsable: true,
+    requestSchema: {
+      type: 'object',
+      properties: { open: { type: 'boolean' } },
+      required: ['open'],
+    },
+    statuses: [200, 400, 401, 403, 404, 405, 410],
   },
   {
     method: 'DELETE',

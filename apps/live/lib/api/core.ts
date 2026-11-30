@@ -174,7 +174,12 @@ export type CreateTokenResponse = {
 // clear. `password` is null when the document has no password.
 // The share password itself is never returned, only whether one is set: the
 // api keeps a hash (docs/specs/013-workspace/share-password.md).
-export type ShareLinksResponse = { links: ShareLink[]; passwordSet: boolean };
+export type ShareLinksResponse = {
+  links: ShareLink[];
+  passwordSet: boolean;
+  // Copy out (docs/specs/013-workspace/copy-out.md); absent from an older api, which reads as on.
+  viewersCopyOut?: boolean;
+};
 export type SharePasswordResponse = { passwordSet: boolean };
 // GET /api/participants/<id>. `null` when you ask for your own id before you have saved a profile
 // (docs/specs/015-api/api.md); another absent id is a 404.

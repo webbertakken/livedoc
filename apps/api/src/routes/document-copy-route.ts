@@ -6,6 +6,7 @@
 // upgrade. The largest resource: every sub-path
 // under a document id lives here.
 
+import { refuseCopyOut } from './copy-out-gate';
 import type { CopiedReviewChoice } from '@livedoc/text-documents';
 import { parseStoredLevel } from '@livedoc/api-schema';
 import { sharePasswordOk } from '../auth/share-access';
@@ -100,6 +101,17 @@ export async function handleDocumentCopy(ctx: RouteContext): Promise<Response> {
           scope = { tabScope: sharedRow.tabId, role: sharedRow.role };
       }
       if (!scope) return forbidden();
+      // Make a copy is copying out (copy-out.md): refused below Editor while the setting is off.
+      // The setting came with the document read: absent (an older row shape) is the default, on.
+      const refused = await refuseCopyOut(
+        ctx,
+        { ...source, viewersCopyOut: source.viewersCopyOut !== false },
+        'document-copy',
+        {
+          role: parseStoredLevel(scope.role),
+        },
+      );
+      if (refused) return refused;
       // A body is optional here, and a JSON `null` is as good as none.
       const body = ((await request.json().catch(() => null)) ?? {}) as Record<string, unknown>;
       const chosen = copyChoices(body);

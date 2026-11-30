@@ -119,6 +119,7 @@ export function EditorTabDialogs() {
       {shareDialogOpen ? (
         <ShareDialog
           participant={selfParticipant}
+          documentId={documentId}
           links={shareLinks}
           sharePasswordSet={sharePasswordSet}
           shareUrlFor={shareUrlFor}
