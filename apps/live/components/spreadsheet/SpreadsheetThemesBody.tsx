@@ -4,7 +4,7 @@
 // then every theme as a card, a press applying it at once; Customise changes the font and the nine colours, each
 // applied at once as a theme named Custom, and Done returns to the list.
 import { useState } from 'react';
-import { DOCUMENT_FONTS, DocumentFonts } from '@livedoc/document';
+import { DocumentFonts } from '@livedoc/document';
 import { Button, Select } from '@livedoc/ui';
 import {
   customisedTheme,
@@ -16,12 +16,11 @@ import {
 import { ColourSwatchButton } from '@/components/colour/ColourSwatchButton';
 import { OFFICE_COLOUR_ROWS } from '@/components/office/OfficeColourControl';
 import { useDocumentColours } from '@/hooks/ui/useDocumentColours';
+import { themeFontOptions } from '@/lib/spreadsheet/theme-fonts';
 import { useSpreadsheetTheme } from './spreadsheet-theme-context';
 
 export const THEME_NOT_SAVED = 'The theme could not be saved. Try again.';
 
-// The families Customise offers: the Font menu's served ones, Arial first.
-const THEME_FONTS = ['Arial', ...DOCUMENT_FONTS.filter((f) => f.menu).map((f) => f.name)];
 // The picker without a theme row: a theme's colours are what it sets.
 const NO_THEME: readonly never[] = [];
 
@@ -82,13 +81,11 @@ export function SpreadsheetThemesBody() {
             value={theme.font}
             onChange={(e) => apply(customisedTheme(theme, { font: e.target.value }))}
           >
-            {(THEME_FONTS.includes(theme.font) ? THEME_FONTS : [theme.font, ...THEME_FONTS]).map(
-              (font) => (
-                <option key={font} value={font}>
-                  {font}
-                </option>
-              ),
-            )}
+            {themeFontOptions(theme.font).map((font) => (
+              <option key={font} value={font}>
+                {font}
+              </option>
+            ))}
           </Select>
         </label>
         <div role="group" aria-label="Theme Colours" className="grid grid-cols-3 gap-2">

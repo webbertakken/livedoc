@@ -4,6 +4,8 @@
 // draws it.
 import type { DocumentSummary } from '@livedoc/api-schema';
 import {
+  customisedTheme,
+  themeOf,
   WORKBOOK_ITERATIONS_MAX,
   type WorkbookRecalc,
   type WorkbookSettings,
@@ -155,11 +157,12 @@ export function cardsDocumentOptions(
   return [{ value: NO_CARDS_DOCUMENT, label: 'None' }, ...kept, ...own];
 }
 
-/** The dialog's draft: the settings, with the iteration numbers as typed. */
+/** The dialog's draft: the settings, with the iteration numbers as typed and the theme it opened with. */
 export type SettingsDraft = {
   settings: WorkbookSettings;
   max: string;
   threshold: string;
+  opened: WorkbookSettings['theme'];
 };
 
 export const MAX_ITERATIONS_INVALID = 'Enter a whole number from 1 to 1,000';
@@ -170,7 +173,20 @@ export const SettingsDraft = {
     settings,
     max: String(settings.iterate.max),
     threshold: String(settings.iterate.threshold),
+    opened: settings.theme,
   }),
+
+  /** Default Font as it reads: the theme's font (D577). */
+  defaultFont: (draft: SettingsDraft): string => themeOf(draft.settings.theme).font,
+
+  /** Default Font chosen (D577): the opened theme's own font keeps that theme as it was; another customises it. */
+  withDefaultFont: (draft: SettingsDraft, font: string): SettingsDraft => {
+    const { theme: _, ...rest } = draft.settings;
+    const opened = themeOf(draft.opened);
+    if (font === opened.font)
+      return { ...draft, settings: draft.opened ? { ...rest, theme: draft.opened } : rest };
+    return { ...draft, settings: { ...rest, theme: customisedTheme(opened, { font }) } };
+  },
 
   /** What is wrong with each iteration field; none while iterative calculation is off. */
   problems: (draft: SettingsDraft): { max?: string; threshold?: string } => {

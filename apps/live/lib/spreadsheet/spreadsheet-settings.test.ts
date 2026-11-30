@@ -1,7 +1,12 @@
 // docs/specs/029-sheets/settings.md "Spreadsheet settings" (D510 to D512): what File › Settings offers and checks.
 import { describe, expect, it } from 'vitest';
 import type { DocumentSummary } from '@livedoc/api-schema';
-import { WorkbookRecord } from '@livedoc/sheets';
+import {
+  customisedTheme,
+  SPREADSHEET_THEMES,
+  STANDARD_THEME,
+  WorkbookRecord,
+} from '@livedoc/sheets';
 import {
   ANOTHER_DOCUMENT,
   cardsDocumentOptions,
@@ -110,5 +115,31 @@ describe('SettingsDraft', () => {
     const draft = { ...SettingsDraft.of(settings), max: 'x' };
     expect(SettingsDraft.problems(draft)).toEqual({});
     expect(SettingsDraft.settings(draft)).toEqual(settings);
+  });
+});
+
+describe('SettingsDraft.withDefaultFont (D577)', () => {
+  const paper = SPREADSHEET_THEMES.find((t) => t.id === 'paper')!;
+
+  it('customises Standard with another family, named Custom', () => {
+    const draft = SettingsDraft.withDefaultFont(SettingsDraft.of(settings), 'Roboto');
+    expect(draft.settings.theme).toEqual(customisedTheme(STANDARD_THEME, { font: 'Roboto' }));
+    expect(SettingsDraft.defaultFont(draft)).toBe('Roboto');
+  });
+
+  it('keeps the theme as it was when its own family is chosen again', () => {
+    const opened = { ...settings, theme: paper };
+    const there = SettingsDraft.withDefaultFont(SettingsDraft.of(opened), 'Lexend');
+    expect(there.settings.theme?.name).toBe('Custom');
+    const back = SettingsDraft.withDefaultFont(there, 'Merriweather');
+    expect(back.settings.theme).toBe(paper);
+    expect(SettingsDraft.settings(back)).toEqual(opened);
+  });
+
+  it('leaves a workbook without a theme without one on Arial', () => {
+    const draft = SettingsDraft.withDefaultFont(SettingsDraft.of(settings), 'Arial');
+    expect(draft.settings).toEqual(settings);
+    expect('theme' in draft.settings).toBe(false);
+    expect(SettingsDraft.defaultFont(draft)).toBe('Arial');
   });
 });
