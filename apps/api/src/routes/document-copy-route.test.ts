@@ -94,3 +94,26 @@ describe('Share it with the same people', () => {
     error.mockRestore();
   });
 });
+
+// docs/specs/013-workspace/copy-out.md: Make a copy is copying out, refused below Editor while the setting is off.
+describe('copying out', () => {
+  it.each(['view', 'participate'] as const)(
+    'refuses a %s visitor a copy while copying out is off, and makes one while it is on',
+    async (role) => {
+      resolveDocumentGrant.mockResolvedValue({ role, tabScope: null, shareCode: 'CODE' });
+      db.getDocument.mockResolvedValue({ ...SOURCE, viewersCopyOut: false });
+      const refused = await copy('visitor', {});
+      expect(refused.status).toBe(403);
+      expect(await refused.json()).toMatchObject({ error: 'copy_out_closed' });
+      expect(db.copyDocument).not.toHaveBeenCalled();
+      db.getDocument.mockResolvedValue({ ...SOURCE, viewersCopyOut: true });
+      expect((await copy('visitor', {})).status).toBe(201);
+    },
+  );
+
+  it('lets the owner copy whatever the setting', async () => {
+    resolveDocumentGrant.mockResolvedValue({ role: 'edit', tabScope: null, shareCode: null });
+    db.getDocument.mockResolvedValue({ ...SOURCE, viewersCopyOut: false });
+    expect((await copy('owner-1', {})).status).toBe(201);
+  });
+});

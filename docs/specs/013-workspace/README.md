@@ -8,6 +8,7 @@ Follow the references below only as needed; never upfront.
 - ./explorer-selection.md - when working on selecting several documents in the Explorer: the selection model, pointer and keyboard gestures, the selection bar and its bulk actions
 - ./folders.md - when working on Folders: Nested folders for documents in the Explorer; documents with no folder sit at the root of their space; deleting a folder moves its contents up to its parent
 - ./share-roles.md - when working on what a share link, embed or API token may do: Viewer, Participant, Editor; ownership powers
+- ./copy-out.md - when working on the sharing setting that lets Viewers and Participants download, print, make a copy and copy, or not
 - ./share-password.md - when working on Share password: Optional per-document password gating share-link view + edit access; the visitor's per-share-code password cache in localStorage
 - ./teams.md - when working on Teams: Teams with Admin/Member roles, email invites, Explorer section
 - ./embeds.md - when working on Read-only embeds (`/embed`): Iframe-able `/embed` share view + Copy-embed-code in Share

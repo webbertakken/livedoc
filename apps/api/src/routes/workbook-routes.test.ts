@@ -353,6 +353,29 @@ describe('downloading a spreadsheet', () => {
     expect(scoped.status).toBe(403);
   });
 
+  // docs/specs/013-workspace/copy-out.md: a file is copying out, refused below Editor while the setting is off.
+  it.each(['', '?format=csv&tab=tab1'])(
+    'refuses a Viewer and a Participant the file%s while copying out is off, and serves an Editor',
+    async (query) => {
+      sql.sql.exec(
+        "INSERT INTO share_links (code, document_id, role, level, tab_id, created_at) VALUES ('VIEW1', 'book1', 'view', 'view', NULL, 1), ('PART1', 'book1', 'view', 'participate', NULL, 1), ('EDIT1', 'book1', 'edit', 'edit', NULL, 1);",
+      );
+      const as = (code: string) =>
+        call({ method: 'GET', path: `/book1/workbook/file${query}`, owner: `v-${code}`, code });
+      expect((await as('VIEW1')).status).toBe(200);
+      sql.sql.exec("UPDATE documents SET viewers_copy_out = 0 WHERE id = 'book1'");
+      for (const code of ['VIEW1', 'PART1']) {
+        const res = await as(code);
+        expect(res.status).toBe(403);
+        expect(await res.json()).toMatchObject({ error: 'copy_out_closed' });
+      }
+      expect((await as('EDIT1')).status).toBe(200);
+      expect((await call({ method: 'GET', path: `/book1/workbook/file${query}` })).status).toBe(
+        200,
+      );
+    },
+  );
+
   it('answers only its own doors', async () => {
     expect((await call({ method: 'POST', path: '/book1/workbook/file' })).status).toBe(405);
     expect((await call({ method: 'GET', path: '/book1/workbook/other' })).status).toBe(404);

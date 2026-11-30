@@ -131,6 +131,7 @@ const DOCUMENT_SCOPE: Record<string, Decision> = {
   'POST /documents/{id}/share': 'confined',
   'DELETE /documents/{id}/share': 'confined',
   'PUT /documents/{id}/share-password': 'confined',
+  'PUT /documents/{id}/share-copy-out': 'confined',
   'PUT /documents/{id}/share/{code}': 'confined',
   'DELETE /documents/{id}/share/{code}': 'confined',
   'POST /documents/{id}/share/{code}/extend': 'confined',

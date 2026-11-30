@@ -68,8 +68,10 @@ File > Download, the Explorer's row menu and an agent's `pdf.download`:
   "Preparing the PDF…" with a progress bar and **Cancel**.
 - Dark pages never reaches a download ([Dark pages](dark-pages.md)).
 - A protected PDF is downloaded protected as it was; **Remove protection** is an Editor's document tool.
-- Downloading, printing and copying are open to every level unless the owner turned them off for Viewers and
-  Participants in the share dialog, when the controls are not drawn. That setting is no lock.
+- Downloading, printing, making a copy and copying are open to every level unless the document's sharing turns
+  copying out off for Viewers and Participants, when the controls are not drawn
+  ([Copy out](../013-workspace/copy-out.md)).
+  That setting is no lock.
 - Other formats (Word, Excel, PowerPoint, HTML, RTF) are not written from a PDF document; **Open as a text
   document** is the way to an editable office file ([Other kinds meeting a PDF](#other-kinds-meeting-a-pdf)).
 

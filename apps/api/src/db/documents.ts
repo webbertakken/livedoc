@@ -49,7 +49,12 @@ type DocumentRow = {
 } & RecordedIntentRow;
 
 // The document read's row: its owner's name and colour ride along (OWNER_COLS), null with no participant row.
-type OpenedDocumentRow = DocumentRow & { owner_name?: string | null; owner_color?: string | null };
+type OpenedDocumentRow = DocumentRow & {
+  owner_name?: string | null;
+  owner_color?: string | null;
+  // Copy out (docs/specs/013-workspace/copy-out.md): 1 on, 0 off.
+  viewers_copy_out?: number;
+};
 
 export type SummaryRow = DocumentRow & {
   first_tab_count: number | null;
@@ -83,6 +88,7 @@ async function rowToDocument(env: Env, row: OpenedDocumentRow): Promise<Document
     createdAt: row.created_at,
     ownerName: row.owner_name ?? null,
     ownerColor: row.owner_color ?? null,
+    viewersCopyOut: row.viewers_copy_out !== 0,
     ...readRecordedIntent(row),
   };
 }
@@ -95,7 +101,7 @@ const SHARE_CODE_EXPR =
   '(SELECT code FROM share_links WHERE share_links.document_id = documents.id ORDER BY created_at ASC LIMIT 1) AS share_code';
 // `opens_in`, `tab_kind`, `template_family`: the recorded creation intent (migration 0062).
 const INTENT_COLS = 'opens_in, tab_kind, template_family';
-const DOCUMENT_COLS = `id, owner_id, name, shareable, folder_id, team_id, source, ${INTENT_COLS}, saved_at, created_at, ${SHARE_CODE_EXPR}`;
+const DOCUMENT_COLS = `id, owner_id, name, shareable, folder_id, team_id, source, ${INTENT_COLS}, saved_at, created_at, viewers_copy_out, ${SHARE_CODE_EXPR}`;
 // The owner's name and colour, each a seek on the participant's primary key, in the document's own read rather than
 // a second round trip after it (docs/specs/016-platform/web-performance.md "The api").
 const OWNER_COLS =
@@ -124,6 +130,21 @@ export async function getDocumentMeta(env: Env, id: string): Promise<DocumentMet
   return row
     ? { id: row.id, ownerId: row.owner_id, teamId: row.team_id ?? null, name: row.name }
     : null;
+}
+
+// Copy out (docs/specs/013-workspace/copy-out.md): whether the document's Viewers and Participants may download, print,
+// make a copy and copy. A document missing (or trashed) reads as on: its door refuses it on its own terms first.
+export async function readViewersCopyOut(env: Env, id: string): Promise<boolean> {
+  const row = await env.DB.prepare('SELECT viewers_copy_out FROM documents WHERE id = ?1')
+    .bind(id)
+    .first<{ viewers_copy_out: number }>();
+  return row?.viewers_copy_out !== 0;
+}
+
+export async function setViewersCopyOut(env: Env, id: string, open: boolean): Promise<void> {
+  await env.DB.prepare('UPDATE documents SET viewers_copy_out = ?2 WHERE id = ?1')
+    .bind(id, open ? 1 : 0)
+    .run();
 }
 
 // Thumbnail projection (docs/specs/006-document/document-snapshots.md): what the

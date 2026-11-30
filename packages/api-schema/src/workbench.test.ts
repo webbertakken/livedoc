@@ -172,6 +172,7 @@ describe('workbenchRouteVerdict', () => {
     ['GET', 'documents/doc1/share'],
     ['POST', 'documents/doc1/share'],
     ['PUT', 'documents/doc1/share-password'],
+    ['PUT', 'documents/doc1/share-copy-out'],
     ['DELETE', 'documents/doc1/share/abc'],
     ['GET', 'bug-reports/screenshots/tag/file.webp'],
     ['PUT', 'documents/doc1/thumbnail'],

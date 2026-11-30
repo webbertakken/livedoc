@@ -320,6 +320,10 @@ export const EXACT: Readonly<Record<string, string>> = {
   'Document|Renamed|': 'A document was renamed.',
   'Document|Reverted|':
     "Someone reverted a single change from a tab's activity log, in the since-removed Activity panel.",
+  'Document|Shared|CopyOutOff':
+    "Someone turned off download, print and copy for a document's Viewers and Participants.",
+  'Document|Shared|CopyOutOn':
+    "Someone turned download, print and copy back on for a document's Viewers and Participants.",
   'Document|Shared|Edit': 'Someone generated an edit-role share link for a document.',
   'Document|Shared|ExpiryWeek':
     'Someone set a share link to expire after a week, when creating it.',

@@ -669,8 +669,8 @@ pan-y`); **two fingers** pan, what was under their middle staying under it, at t
 
 - The surface is the same for every role; an item, a control or a panel action above the session's level is not
   drawn, and a `built` item is never shown dimmed for a level ([Office shell](../004-interface-design/office-shell.md)).
-- A Viewer has the Viewing toolbar, every View item, Find, Copy, Download and Print unless the owner turned those
-  off for Viewers and Participants, when they are not drawn.
+- A Viewer has the Viewing toolbar, every View item, Find, Copy, Download and Print unless the document's sharing
+  turns copying out off ([Copy out](../013-workspace/copy-out.md)), when they are not drawn.
 - A Participant has Reviewing's menus and toolbar; an Editor all of it ([Editing modes](editing-modes.md#share-roles)).
 
 ## Accessibility

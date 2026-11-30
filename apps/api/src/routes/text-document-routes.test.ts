@@ -339,6 +339,33 @@ describe('the text document doors', () => {
     expect(await md.text()).toBe('First\n\n\\# second\n');
   });
 
+  // docs/specs/013-workspace/copy-out.md: a download is copying out, refused below Editor while the setting is off.
+  it('refuse a Viewer and a Participant a file while copying out is off, never the owner', async () => {
+    const db = sqliteD1();
+    await create(db);
+    db.sql.exec(
+      "INSERT INTO share_links (code, document_id, role, level, tab_id, created_at) VALUES ('VIEW1', 'D', 'view', 'view', NULL, 1), ('PART1', 'D', 'view', 'participate', NULL, 1);",
+    );
+    const as = (code: string) =>
+      handleDocuments(
+        makeTestRouteContext('GET', '/api/documents/D/text-documents/t1/file?type=txt', {
+          env: db.env,
+          owner: `v-${code}`,
+          headers: { 'X-Share-Code': code },
+        }),
+      );
+    expect((await as('VIEW1')).status).not.toBe(403);
+    db.sql.exec("UPDATE documents SET viewers_copy_out = 0 WHERE id = 'D'");
+    for (const code of ['VIEW1', 'PART1']) {
+      const res = await as(code);
+      expect(res.status).toBe(403);
+      expect(await res.json()).toMatchObject({ error: 'copy_out_closed' });
+    }
+    expect((await call(db, 'GET', '/api/documents/D/text-documents/t1/file?type=txt')).status).toBe(
+      200,
+    );
+  });
+
   it('refuse a caller without access', async () => {
     const db = sqliteD1();
     await create(db);

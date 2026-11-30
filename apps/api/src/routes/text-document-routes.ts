@@ -4,6 +4,7 @@
 //   POST /api/documents/<id>/text-documents/<tabId>/updates  one Yjs update too large for a frame ("Sending")
 // The reads are gated as the tab is (a tab-scoped link on its own tab only), the update as an edit of the tab.
 // Answered inside the document's room.
+import { refuseCopyOut } from './copy-out-gate';
 import type { TextDocumentFormat } from '@livedoc/document';
 import {
   base64OfBytes,
@@ -85,6 +86,11 @@ export async function handleTextDocumentRoutes(
     return deniedOnTab(ctx, meta);
   const tab = await storedTextDocumentTab(env, documentId, tabId);
   if (!tab) return notTextDocument();
+  // A file is copying out (copy-out.md); the state is looking.
+  if (segments[5] === 'file') {
+    const refused = await refuseCopyOut(ctx, meta, 'text-document-file', grant);
+    if (refused) return refused;
+  }
   const started = Date.now();
   // A Viewer reads a copy without comments or authors (review.md "What a Viewer receives").
   const viewer = grant.role === 'view';

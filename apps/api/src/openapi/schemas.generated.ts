@@ -6116,6 +6116,9 @@ export const COMPONENT_SCHEMAS: ComponentSchemas = {
           }
         ]
       },
+      "viewersCopyOut": {
+        "type": "boolean"
+      },
       "workbook": {
         "anyOf": [
           {

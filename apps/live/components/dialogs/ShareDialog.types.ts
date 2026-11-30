@@ -3,6 +3,8 @@ import type { Participant } from '@/lib/identity';
 
 export type ShareDialogProps = {
   participant: Participant;
+  // The document shared: the copy out switch reads and saves its setting (docs/specs/013-workspace/copy-out.md).
+  documentId?: string | null;
   links: ShareLink[];
   // Whether the document has a share password (docs/specs/013-workspace/share-password.md). The
   // password itself is never shown: the api keeps only its hash.

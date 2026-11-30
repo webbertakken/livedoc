@@ -1,5 +1,6 @@
 'use client';
 
+import { ShareCopyOutSection } from './ShareCopyOutSection';
 import { use, useEffect, useRef, useState } from 'react';
 import { browser } from 'react-dom';
 import { Button, useCopiedFlash, DialogCloseButton, DialogHeader } from '@livedoc/ui';
@@ -30,10 +31,11 @@ const PASS_HIGHLIGHT_MS = 1400;
 // status line saying who can open the document right now, the composer that
 // issues (and copies) a pass, the live passes, the expired ones
 // (docs/specs/013-workspace/share-link-expiry.md), the password switch
-// (docs/specs/013-workspace/share-password.md), and a footer carrying the
-// guest's "Sharing as" name.
+// (docs/specs/013-workspace/share-password.md), the copy out switch (docs/specs/013-workspace/copy-out.md), and a
+// footer carrying the guest's "Sharing as" name.
 export function ShareDialog({
   participant,
+  documentId,
   links,
   sharePasswordSet,
   shareUrlFor,
@@ -261,6 +263,9 @@ export function ShareDialog({
           busy={busy}
           setBusy={setBusy}
         />
+        {documentId ? (
+          <ShareCopyOutSection ownerId={participant.id} documentId={documentId} busy={busy} />
+        ) : null}
       </div>
 
       <DialogFooter>
