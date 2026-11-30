@@ -75,10 +75,10 @@ describe('importSheets', () => {
     ]);
     expect(progress).toEqual([1 / 3, 2 / 3, 1]);
     expect(s.opened).toEqual(['new1']);
-    done.step.undo();
+    await done.step.undo();
     await flush();
     expect(s.names()).toEqual(['Data', 'Totals', 'Notes']);
-    done.step.redo();
+    await done.step.redo();
     await flush();
     expect(s.names()).toEqual(['Data', 'Totals', 'Q1', 'Q2', 'Notes']);
     expect(s.calls.slice(-2)).toEqual(['put Q1 (back) after t2', 'put Q2 (back) after new1']);
@@ -98,10 +98,10 @@ describe('importSheets', () => {
       'take Totals 2',
     ]);
     expect(s.names()).toEqual(['Totals', 'Q2']);
-    done.step.undo();
+    await done.step.undo();
     await flush();
     expect(s.names()).toEqual(['Data', 'Totals', 'Notes']);
-    done.step.redo();
+    await done.step.redo();
     await flush();
     expect(s.names()).toEqual(['Totals', 'Q2']);
   });
@@ -119,7 +119,7 @@ describe('importSheets', () => {
     const s = setup(START, 't1', (call) => refuseNow && call.includes('(back)'));
     const done = await importSheets(s.deps, [seed('a', 'Q1')], true);
     refuseNow = true;
-    done.step.undo();
+    await done.step.undo();
     await flush();
     expect(s.refused).toHaveBeenCalledWith('ReplaceSpreadsheet', expect.anything());
   });
