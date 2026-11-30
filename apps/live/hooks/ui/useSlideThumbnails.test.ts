@@ -53,5 +53,4 @@ describe('useSlideThumbnails', () => {
     rerender({ p: { ...plan, items: new Map() } });
     expect(result.current).toBe(first);
   });
-
 });
