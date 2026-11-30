@@ -73,11 +73,7 @@ test('adding the first canvas tab mounts the canvas’s state and loses nothing'
   // Back to the writing: its words, and its caret where it was left.
   await page.locator('[data-document-group] [data-tab-stack]').click();
   const list = page.getByRole('dialog', { name: 'Tabs' });
-  await list
-    .getByRole('button')
-    .filter({ hasText: /document/i })
-    .last()
-    .click();
+  await list.getByText('Text document', { exact: true }).click();
   await expect(page.locator(SURFACE_READY).filter({ hasText: 'Beta here' })).toBeVisible();
   await page.keyboard.type(', still');
   await expect(page.getByText('Beta here, still', { exact: true })).toBeVisible();
