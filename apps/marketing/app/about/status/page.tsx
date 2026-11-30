@@ -1,6 +1,7 @@
 import { BreadcrumbJsonLd } from '@/components/BreadcrumbJsonLd';
 import { Footer } from '@/components/Footer';
 import { Header } from '@/components/Header';
+import { PAST_NOTICES } from '@/lib/past-notices';
 import { CONTACT_FORM_URL, pageMetadata, REPO_URL } from '@livedoc/ui';
 
 const STATUS_TITLE = 'Status · LiveDoc';
@@ -103,7 +104,7 @@ export default function StatusPage() {
               All systems operational
             </p>
             <p className="text-supporting text-emerald-800/80 dark:text-emerald-200/80">
-              No incidents reported. If you can read this page, the marketing site is up.
+              No open incidents. If you can read this page, the marketing site is up.
             </p>
           </div>
         </div>
@@ -130,6 +131,27 @@ export default function StatusPage() {
             </li>
           ))}
         </ul>
+
+        <section aria-labelledby="past-notices" className="mt-12">
+          <h2 id="past-notices" className="text-dialog-title text-slate-900 dark:text-slate-100">
+            Past notices
+          </h2>
+          <ul className="mt-4 space-y-4">
+            {PAST_NOTICES.map((n) => (
+              <li
+                key={n.id}
+                id={n.id}
+                className="rounded-surface border border-slate-200 bg-white px-6 py-4 dark:border-slate-700 dark:bg-slate-900"
+              >
+                <h3 className="text-body text-slate-800 dark:text-slate-100">{n.title}</h3>
+                <p className="mt-0.5 text-supporting text-slate-500 dark:text-slate-400">
+                  Resolved <time dateTime={n.resolved.iso}>{n.resolved.words}</time>
+                </p>
+                <p className="mt-2 text-supporting text-slate-600 dark:text-slate-300">{n.body}</p>
+              </li>
+            ))}
+          </ul>
+        </section>
 
         <p className="mt-8 text-supporting text-slate-500 dark:text-slate-400">
           This page reflects the latest deployed state. Spotted something wrong? Tell us through the{' '}
