@@ -8,7 +8,7 @@ import {
   apiDeleteWorkbookSheet,
   apiMoveWorkbookSheet,
 } from '@/lib/api/workbook-sheets';
-import type { CreateOpts } from '@/components/sheets/sheet-store-client';
+import type { CreateOpts, StoreRejection } from '@/components/sheets/sheet-store-client';
 import { sendFileParts } from '@/lib/spreadsheet/send-file-parts';
 import { cloudSheetBar, offlineSheetBar } from './sheet-bar-backend';
 
@@ -120,6 +120,7 @@ function offline(answer: 'made' | 'refused' = 'made') {
     }),
     sheet: vi.fn((id: string) => (id === source.id ? sheetFromJson(source) : undefined)),
     layoutsOn: vi.fn((_tabId: string) => [source.layout]),
+    write: vi.fn((): StoreRejection | null => null),
   };
   const bar = offlineSheetBar(store, (map) => (tabs = map(tabs)));
   return { bar, store, names: () => tabs.map((t) => t.name) };

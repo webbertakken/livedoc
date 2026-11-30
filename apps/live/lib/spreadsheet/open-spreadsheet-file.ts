@@ -12,6 +12,7 @@ import {
   threadBatches,
   type ImportedFormat,
   type SpreadsheetFilePort,
+  type TextImport,
 } from '@livedoc/sheets/files';
 import { apiCreateDocument, apiDeleteDocument } from '@/lib/api-client';
 import { writeSheet, type SheetsScope } from '@/lib/api/sheets';
@@ -22,6 +23,31 @@ import { keepImportReport } from '@/lib/office/import-report-handoff';
 import { newSheetTab, workbookMadeHere } from './spreadsheet-document';
 import { spreadsheetPictureStore } from './spreadsheet-picture-store';
 import { UNTITLED_SPREADSHEET } from './spreadsheet-name';
+
+/** What File › Open and File › Import take: the formats a spreadsheet opens from (files-and-print.md "Import"). */
+export const SPREADSHEET_FILE_ACCEPT = [
+  '.ods',
+  '.fods',
+  '.xlsx',
+  '.xlsm',
+  '.csv',
+  '.tsv',
+  '.txt',
+  'application/vnd.oasis.opendocument.spreadsheet',
+  'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+  'text/csv',
+  'text/tab-separated-values',
+  'text/plain',
+].join(',');
+
+/** A file format as telemetry names it (`Spreadsheet · Imported`, `Exported`). */
+export const SPREADSHEET_FILE_TELEMETRY = {
+  ods: 'Ods',
+  fods: 'Fods',
+  xlsx: 'Xlsx',
+  csv: 'Csv',
+  tsv: 'Tsv',
+} as const;
 
 export type OpenedSpreadsheet =
   | { ok: true; documentId: string; format: WorkbookFormat; imported: ImportedFormat }
@@ -94,7 +120,8 @@ export async function openSpreadsheetFile(
   ownerId: string,
   file: File,
   onProgress: OpenProgress = () => {},
-  place: { folderId?: string } = {},
+  // Where Plan's starts file it, and File › Import's text options (D590).
+  opts: { folderId?: string; text?: TextImport } = {},
 ): Promise<OpenedSpreadsheet> {
   // A file past the package's budget is refused before its bytes are read (files-and-print.md "Import security").
   if (file.size > SPREADSHEET_FILE_BYTES_MAX) {
@@ -103,10 +130,15 @@ export async function openSpreadsheetFile(
   }
   const name = spreadsheetNameFor(file.name);
   const opened = await importSpreadsheetFile(
-    { fileName: file.name, name, bytes: new Uint8Array(await file.arrayBuffer()) },
+    {
+      fileName: file.name,
+      name,
+      bytes: new Uint8Array(await file.arrayBuffer()),
+      ...(opts.text ? { text: opts.text } : {}),
+    },
     // Its locale reads the formats a file leaves to the reader's (Excel's short date).
     workbookMadeHere(),
-    browserPort(ownerId, place),
+    browserPort(ownerId, opts),
     onProgress,
   );
   if (!opened.ok) return { ok: false, message: fileOpenRefusalWords(opened.rejection) };

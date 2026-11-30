@@ -83,6 +83,7 @@ function bar(over: Partial<SheetBarActions> = {}): SheetBarActions {
     colour: vi.fn(),
     hide: vi.fn(),
     show: vi.fn(),
+    importSheets: vi.fn(),
     listing: false,
     listSheets: vi.fn(),
     hiddenCount: 0,

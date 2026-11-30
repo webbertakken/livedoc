@@ -1414,8 +1414,26 @@ export const SPREADSHEETS_IMPORTED = chart(
   'Spreadsheet',
   'Imported',
   'Spreadsheets Opened From Files',
-  'A file opened as a new spreadsheet, by the format it keeps.',
+  'A file opened as a new spreadsheet or imported into one, by its format.',
   { types: ['Ods', 'Fods', 'Xlsx', 'Csv', 'Tsv'] },
+);
+
+// files-and-print.md "Import": where File › Import put a file.
+export const SPREADSHEET_IMPORT_LOCATIONS = chart(
+  'Spreadsheet',
+  'Imported',
+  'Spreadsheet Imports by Location',
+  'An editor imported a file through File › Import, by where it went.',
+  {
+    types: [
+      'NewSpreadsheet',
+      'InsertSheets',
+      'ReplaceSpreadsheet',
+      'ReplaceSheet',
+      'AppendRows',
+      'AtSelectedCell',
+    ],
+  },
 );
 
 export const SPREADSHEETS_EXPORTED = chart(
@@ -1674,6 +1692,7 @@ export const SPREADSHEETS: MetricStack = {
   members: [
     SPREADSHEETS_CREATED,
     SPREADSHEETS_IMPORTED,
+    SPREADSHEET_IMPORT_LOCATIONS,
     SPREADSHEETS_EXPORTED,
     SPREADSHEETS_CONVERTED,
     SPREADSHEETS_THEMED,

@@ -14,6 +14,7 @@ import {
   apiAddWorkbookSheet,
   apiDeleteWorkbookSheet,
   apiMoveWorkbookSheet,
+  apiRenameWorkbookSheet,
 } from '@/lib/api/workbook-sheets';
 import { debugLog } from '@/lib/debug-log';
 import { sendFileParts } from '@/lib/spreadsheet/send-file-parts';
@@ -41,6 +42,8 @@ export type SheetBarBackend = {
   put: (entry: SheetBarEntry) => Promise<void>;
   take: (entry: Pick<SheetBarEntry, 'tabId' | 'sheetId'>) => Promise<void>;
   move: (entry: Pick<SheetBarEntry, 'tabId' | 'sheetId' | 'after'>) => Promise<void>;
+  // A sheet and its tab named, never a step of its own (File › Import's Replace Spreadsheet, D592).
+  rename: (entry: Pick<SheetBarEntry, 'tabId' | 'sheetId' | 'name'>) => Promise<void>;
 };
 
 export class SheetBarRefusal extends Error {
@@ -68,6 +71,7 @@ export function cloudSheetBar(scope: WorkbookScope, settle: () => Promise<void>)
     },
     take: ({ sheetId }) => apiDeleteWorkbookSheet(scope, sheetId),
     move: ({ sheetId, after }) => apiMoveWorkbookSheet(scope, sheetId, after ?? ''),
+    rename: ({ sheetId, name }) => apiRenameWorkbookSheet(scope, sheetId, name),
   };
 }
 
@@ -100,7 +104,7 @@ async function putSeeded(
 
 type OfflineStore = Pick<
   SheetStore,
-  'create' | 'release' | 'restoreReleased' | 'sheet' | 'layoutsOn'
+  'create' | 'release' | 'restoreReleased' | 'sheet' | 'layoutsOn' | 'write'
 >;
 
 export function offlineSheetBar(
@@ -161,6 +165,11 @@ export function offlineSheetBar(
     take: async ({ tabId, sheetId }) => {
       without(tabId);
       store.release([sheetId]);
+    },
+    // The store's title write names the tab too, quietly; a refusal is thrown as the others are.
+    rename: async ({ sheetId, name }) => {
+      const refused = store.write(sheetId, { kind: 'title', title: name }, { undoable: false });
+      if (refused) throw new SheetBarRefusal(refused);
     },
     move: async ({ tabId, after }) => {
       editTabs((ts) => {

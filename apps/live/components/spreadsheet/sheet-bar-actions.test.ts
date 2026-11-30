@@ -25,7 +25,8 @@ function setup(
   const put = vi.fn(async (_: SheetBarEntry) => {});
   const take = vi.fn(async (_: Pick<SheetBarEntry, 'tabId' | 'sheetId'>) => {});
   const move = vi.fn(async (_: Pick<SheetBarEntry, 'tabId' | 'sheetId' | 'after'>) => {});
-  const backend: SheetBarBackend = { put, take, move };
+  const rename = vi.fn(async (_: Pick<SheetBarEntry, 'tabId' | 'sheetId' | 'name'>) => {});
+  const backend: SheetBarBackend = { put, take, move, rename };
   const write = vi.fn((): string | null => null);
   const confirm = vi.fn(async () => true);
   const toast = vi.fn();

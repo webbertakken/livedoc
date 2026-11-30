@@ -11,6 +11,9 @@ export const IMPORT_REPORT_LEAD = 'Some of what the file holds is not in the spr
 /** The report's title: the file opened, by the spreadsheet's name. */
 export const importReportTitle = (name: string): string => `Opened “${name}”`;
 
+/** The report's title for a file imported into the open spreadsheet (D589). */
+export const importedReportTitle = (name: string): string => `Imported “${name}”`;
+
 const counted = (count: number, one: string, many: string) =>
   `${count.toLocaleString('en-GB')} ${count === 1 ? one : many}`;
 const verb = (count: number, one: string, many: string) => (count === 1 ? one : many);

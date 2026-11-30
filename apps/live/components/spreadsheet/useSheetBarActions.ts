@@ -134,6 +134,8 @@ export function useSheetBarActions({
       colour: (id, colour) => now().colour(id, colour),
       hide: (id) => now().hide(id),
       show: (id) => now().show(id),
+      importSheets: (sheets, replacing, onProgress) =>
+        now().importSheets(sheets, replacing, onProgress),
     };
   }, [latest]);
   return useMemo(

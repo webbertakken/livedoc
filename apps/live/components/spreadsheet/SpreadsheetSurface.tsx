@@ -211,6 +211,7 @@ export function SpreadsheetSurface({
                                             tabId={tabId}
                                             onSelectTab={onSelectTab}
                                             sync={sync}
+                                            record={workbook}
                                             onWorkbook={onWorkbook}
                                           />
                                         ) : (
@@ -282,12 +283,14 @@ function OpenSheet({
   tabId,
   onSelectTab,
   sync,
+  record,
   onWorkbook,
 }: {
   bridge: SheetsBridge;
   tabId: string;
   onSelectTab: (tabId: string) => void;
   sync: ImportSync | undefined;
+  record: WorkbookRecord;
   onWorkbook: ((workbook: WorkbookRecord) => void) | undefined;
 }) {
   const { store, version } = useAttachedSheetStore(bridge);
@@ -317,6 +320,7 @@ function OpenSheet({
       bridge={bridge}
       onSelectTab={onSelectTab}
       sync={sync}
+      record={record}
       onWorkbook={onWorkbook}
     />
   );
@@ -330,6 +334,7 @@ function SheetWorkspace({
   bridge,
   onSelectTab,
   sync,
+  record,
   onWorkbook,
 }: {
   store: SheetStore;
@@ -339,6 +344,7 @@ function SheetWorkspace({
   bridge: SheetsBridge;
   onSelectTab: (tabId: string) => void;
   sync: ImportSync | undefined;
+  record: WorkbookRecord;
   onWorkbook: ((workbook: WorkbookRecord) => void) | undefined;
 }) {
   const palette = planPalette(useCanvasSurface());
@@ -415,7 +421,7 @@ function SheetWorkspace({
                 onAllowed={onWorkbook}
               />
             ) : null}
-            <SpreadsheetSheetParts bridge={bridge} />
+            <SpreadsheetSheetParts bridge={bridge} record={record} onWorkbook={onWorkbook} />
             {protectionWarning}
             {/* The grid's own words (Read Row, Read Column); the title row speaks its settings through its own. */}
             <p aria-live="polite" className="sr-only" data-grid-announcer>
