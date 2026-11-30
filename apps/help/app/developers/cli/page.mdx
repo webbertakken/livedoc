@@ -162,18 +162,19 @@ livedoc watch "Shop"                         # stream changes until you stop it
 
 `wait` blocks until someone comments or the document changes (a burst of edits counts as one change), prints it and exits, which lets an agent respond to the people working beside it. Comments the CLI adds are yours.
 
-## Pages and Articles
+## Text Documents
 
-[Pages](/help/canvas/pages-mode/) tabs hold pages (infographics, slides and logos) and articles, which have their own commands:
+A [text document](/help/tabs/text-documents/) has its own commands, which read it by paragraph and change it by its words:
 
 ```bash
-livedoc page ls "Pitch deck"                                  # each page, its refs, articles and layouts
-livedoc page set "Pitch deck" --add slide --layout slide-title  # add, lay out, move, copy or delete pages
-livedoc article get "Project brief" > brief.md                # an article as Markdown
-livedoc article set "Project brief" brief.md                  # write it back, or a new one
+livedoc text view "Project brief"                        # its outline: document tabs and headings
+livedoc text view "Project brief" --as text --range 4..9 # paragraphs 4 to 9 as Markdown
+livedoc text edit "Project brief" edit '"Q3"' '"Q4"'     # one changeset: all its lines land or none
+livedoc text download "Project brief" --format docx      # as Word, OpenDocument, Markdown and more
+livedoc text import brief.docx                           # a file opened as a text document
 ```
 
-`page set` makes one change from its flags, or up to 50 from a JSON list with `--changes`. `article set` writes over the article you name with `--article`, adds after its last block with `--append`, or starts another with `--new`, and the editor flows the text onto as many pages as it needs.
+`text edit` takes one operation a line, from its arguments or `--file`, and finds each text in the document as it is now, so a read minutes ago still lands where the words are; `--dry-run` checks the lines without writing.
 
 ## Forms
 

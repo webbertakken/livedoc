@@ -83,7 +83,7 @@ export function ShortcutsToggle() {
   );
 }
 
-/** The palette strip across the top of the canvas as the category bar (Workshop, Pages), with the brand group (Back,
+/** The palette strip across the top of the canvas as the category bar (Workshop), with the brand group (Back,
  *  the menu button and the mode switch) to its left. */
 export function CommandPalette() {
   return (

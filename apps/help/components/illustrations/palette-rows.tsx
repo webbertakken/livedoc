@@ -1,5 +1,5 @@
 // The palette's row-style categories (docs/specs/010-palette/palette-top-level-categories.md):
-// Write, Draw, Build, Components, Media and Data render as a column of rows, each a
+// Write, Draw and Data render as a column of rows, each a
 // glyph chip, the tile's caption, a one-line blurb and, where it has one, its key.
 // The captions, blurbs and keys are copied from PALETTE_TILES
 // (apps/live/components/palette/palette-tile-defs.tsx), so the picture reads the
@@ -9,8 +9,7 @@ import { Scene, Panel, Label } from './primitives';
 
 type Row = { caption: string; blurb: string; key?: string };
 
-// One entry per row-style category, in the order the editor lists its tiles.
-// Components and Media end in a collapsed group row (Web Elements, Embed).
+// One entry per row-style category the articles draw, in the order the editor lists its tiles.
 const CATEGORY_ROWS: Record<string, Row[]> = {
   Write: [
     { caption: 'Page', blurb: 'A paper-shaped page for prose' },
@@ -26,18 +25,6 @@ const CATEGORY_ROWS: Record<string, Row[]> = {
     { caption: 'Arrow', blurb: 'A connector you place by hand', key: 'A' },
     { caption: 'Line', blurb: 'A plain line, no pointers' },
   ],
-  Build: [
-    { caption: 'Mind Node', blurb: 'Tab adds a child, Enter a sibling' },
-    { caption: 'Table', blurb: 'An editable grid of cells' },
-    { caption: 'Lane', blurb: 'A titled band that carries its steps' },
-    { caption: 'Frame', blurb: 'A labelled box that groups a section', key: 'F' },
-    { caption: 'Timeline', blurb: 'A track for sequencing events' },
-  ],
-  Components: [
-    { caption: 'Code', blurb: 'Syntax-highlighted code card' },
-    { caption: 'Checklist', blurb: 'Tickable to-do rows' },
-    { caption: 'Web Elements', blurb: 'Themed page sections' },
-  ],
   Data: [
     { caption: 'Pie', blurb: 'Proportions of a whole' },
     { caption: 'Bar', blurb: 'Compare values side by side' },
@@ -46,10 +33,6 @@ const CATEGORY_ROWS: Record<string, Row[]> = {
     { caption: 'Progress', blurb: 'How far along something is' },
     { caption: 'Donut', blurb: 'The same, as a donut meter' },
     { caption: 'Rating', blurb: 'A score out of five stars' },
-  ],
-  Media: [
-    { caption: 'Image', blurb: 'Place an uploaded picture', key: '9' },
-    { caption: 'Avatar', blurb: 'A circular photo of a person' },
   ],
 };
 

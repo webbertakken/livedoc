@@ -1,17 +1,17 @@
-// Editor-mode illustrations for the Canvas articles on the editor modes, Sketch mode and Pages Mode
+// Editor-mode illustrations for the Canvas articles on the editor modes and Sketch mode
 // (docs/specs/018-help/help-app.md): the mode switch at the top of an empty tab's start with its menu open
 // (chrome/editor-mode/ModeMenu.tsx), and Sketch mode's dock across the top of the canvas
-// (canvas/whiteboard/WhiteboardDock.tsx). Real labels throughout: the three modes, the dock's tools and their keys.
+// (canvas/whiteboard/WhiteboardDock.tsx). Real labels throughout: the two modes, the dock's tools and their keys.
 
 import type { ReactNode } from 'react';
 import { Scene, Label } from './primitives';
 import { ModeMark, type Mode } from './mode-mark';
 
 // The modes in the switch's order.
-const MODES: Mode[] = ['Sketch', 'Structured', 'Pages'];
+const MODES: Mode[] = ['Sketch', 'Structured'];
 
 /** The mode switch leading Start Diagramming's rail (start/StartModeSwitch.tsx), its menu open: a plain
- *  dropdown of the three modes, each its mark and name, the current one, Structured, checked, and the
+ *  dropdown of the two modes, each its mark and name, the current one, Structured, checked, and the
  *  row under the pointer, Sketch, highlighted. */
 export function ModeSwitchScene() {
   const mx = 13;

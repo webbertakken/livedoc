@@ -599,13 +599,7 @@ export const FEATURE_ICONS: Record<string, ReactNode> = {
       <path d="M13 3.5h8v5.5h-4.5l-2.5 2v-2h-1z" fill="currentColor" />
     </Glyph>
   ),
-  // A page with a title and a bar chart: the poster an infographic becomes.
-  // A page split into ready-made blocks: a layout to start from.
-  // A square artboard with a keyline circle and its centre lines: a logo built on its guides.
-  // A phone with a screen being wireframed: a header bar, a picture block and a button.
-  // A page of writing: a title over lines of text, a short last line where a paragraph ends.
-  // Two pages, the front one heading out: every page as its own sheet.
-  // A slide with a window onto a small diagram: another tab shown live inside it.
+  // A window onto a small diagram: another tab shown live inside it.
   'tab-windows': (
     <Glyph>
       <rect x="2.5" y="4" width="19" height="16" rx="1.5" />
