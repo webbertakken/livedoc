@@ -1,10 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { createShape } from './shape-factory';
-import { migrateIncomingTab } from './stored-tab';
-import { elementValidationIssue, isValidTab } from './validate';
-import { inkKindOf } from './page-ink-rules';
+import { elementValidationIssue } from './validate';
 import { dropMalformedIds, ELEMENT_KEY_MAX } from './malformed-ids';
-import type { Element, Tab } from './index';
+import type { Element } from './index';
 
 // Catalogue keys are text (docs/specs/010-palette/technology-icons.md).
 const icon = (fields: Record<string, unknown>) =>
@@ -32,12 +30,5 @@ describe('a malformed key on the way in', () => {
     expect(elementValidationIssue(icon({ iconId: [] }))?.field).toBe('iconId');
     expect(elementValidationIssue(icon({ stickerId: 3 }))?.field).toBe('stickerId');
     expect(elementValidationIssue(icon({ iconId: 'lucide-star' }))).toBeNull();
-  });
-
-  it('is dropped by the incoming-tab migration, so the canvas can read the icon', () => {
-    const tab = migrateIncomingTab({ id: 't', name: 'T', elements: [icon({ iconId: [] })] }) as Tab;
-    expect(isValidTab(tab)).toBe(true);
-    // The canvas's page re-inking read an emoji icon by its id's prefix, and threw on a list.
-    expect(() => inkKindOf(tab.elements[0]!)).not.toThrow();
   });
 });

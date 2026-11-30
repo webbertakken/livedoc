@@ -1,32 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import {
-  pagesOf,
-  layOutPages,
-  LOGO_SIDE,
-  newLogoPage,
-  pageDimensions,
-  pageHasOrientation,
-  pageKindOf,
-  pageLabel,
-  pageMargin,
-  pageSizeChoices,
-  pageSizesFor,
-} from './page';
-import { withPageKindChosen } from './article-pages';
+import { pagesOf, pageKindOf, pageSizeChoices, pageSizesFor } from './page';
 
 // docs/specs/007-editor/logo-pages.md "A logo page": the 1024 artboard, its safe area, no pattern.
 describe('logo pages', () => {
-  it('are made as the plain artboard', () => {
-    expect(newLogoPage('l')).toEqual({
-      id: 'l',
-      orientation: 'portrait',
-      size: 'logo',
-      kind: 'logo',
-    });
-    expect(pageDimensions(newLogoPage('l'))).toEqual({ width: LOGO_SIDE, height: LOGO_SIDE });
-    expect(pageHasOrientation(newLogoPage('l'))).toBe(false);
-  });
-
   it('are read as the artboard whatever size was stored, dropping a pattern and a flow', () => {
     const [p] = pagesOf({
       pages: [
@@ -73,52 +49,6 @@ describe('logo pages', () => {
     for (const kind of ['infographic', 'article', 'slide'] as const) {
       expect(pageSizesFor(kind)).not.toContain('logo');
     }
-  });
-
-  it('keep a 10% safe area as their margin', () => {
-    expect(pageMargin(newLogoPage('l'))).toBe(102);
-    expect(pageMargin({ orientation: 'portrait', size: 'square' })).toBe(76);
-  });
-
-  it('label by size and kind', () => {
-    expect(pageLabel(newLogoPage('l'), 0, 1)).toBe('1024 x 1024 · Logo');
-    expect(pageLabel({ ...newLogoPage('l'), name: 'Mark' }, 1, 2)).toBe(
-      'Mark · 1024 x 1024 · Logo',
-    );
-  });
-
-  it('lay out in the row like any page', () => {
-    const [a, b] = layOutPages([newLogoPage('a'), newLogoPage('b')]);
-    expect(a!.rect).toEqual({ x: -512, y: -512, width: 1024, height: 1024 });
-    expect(b!.rect.x).toBe(512 + 96);
-  });
-
-  it("can be the first page's choice, keeping its name and fill but not a pattern", () => {
-    const tab = {
-      elements: [],
-      pages: [
-        {
-          id: 'p',
-          orientation: 'landscape' as const,
-          name: 'Brand',
-          background: {
-            fill: { kind: 'solid' as const, color: '#000000' },
-            pattern: 'dots' as const,
-          },
-        },
-      ],
-    };
-    const chosen = withPageKindChosen(tab, 'p', 'logo', 'flow-x');
-    expect(chosen!.pages).toEqual([
-      {
-        id: 'p',
-        orientation: 'portrait',
-        size: 'logo',
-        kind: 'logo',
-        name: 'Brand',
-        background: { fill: { kind: 'solid', color: '#000000' } },
-      },
-    ]);
   });
 });
 

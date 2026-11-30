@@ -19,18 +19,15 @@ export function ScorecardChartView({
   fontFamily,
   textColor,
   palette,
-  ground,
 }: {
   element: ShapeElement;
   fontFamily?: string;
   textColor: string;
   palette?: readonly string[];
-  ground?: readonly string[];
 }) {
   const { w, h, colorAt, area, legend, titles } = chartFrame(
     { ...element, chartLegend: false },
     palette,
-    ground,
   );
   const m = scorecardMarks(
     area,
@@ -71,7 +68,7 @@ export function ScorecardChartView({
     >
       {m.key ? line(m.key, textColor, true) : null}
       {line(m.name, textColor)}
-      {m.change ? line(m.change, scorecardChangeInk(m.change.tone, textColor, ground)) : null}
+      {m.change ? line(m.change, scorecardChangeInk(m.change.tone, textColor)) : null}
     </ChartSurface>
   );
 }

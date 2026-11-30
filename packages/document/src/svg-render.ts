@@ -10,7 +10,6 @@
 
 import type { Item, ItemTypeDef } from '@livedoc/items';
 import { svgPlanSheet, type SheetRenderModel } from './svg-render-plan-sheet';
-import { PAGE_EXPORT_PAPER, withinPageFrame, type PageExportFrame } from './page-frame';
 import { svgPlanBoard, svgPlanCard, svgPlanView } from './svg-render-plan';
 import { svgTabWindow, type ResolveTabWindow } from './tab-window';
 import {
@@ -370,7 +369,6 @@ function svgBoxedFace(source: BoxedElement, opts: BoxedExportOptions): string {
       stroke: shape.stroke,
       fill: shape.fill,
       chartPalette: opts.chartPalette,
-      chartGround: opts.chartGrounds?.get(el.id),
       label: label?.text ?? el.label ?? '',
       surface,
       resolveIconArt: opts.resolveIconArt,
@@ -612,51 +610,39 @@ export function renderElementsToSvg(
     resolvePlanArt?: ResolvePlanArt;
     // Each tab window's tab (docs/specs/009-elements/tab-window.md "Exports"); its frame named for its tab without.
     resolveTabWindow?: ResolveTabWindow;
-    // One page as an export draws it (page-frame.ts): the drawing is the
-    // page's rect, painted with its background, its elements inked for it; only the elements reaching it are drawn.
-    // `writingSvg` goes over the page and under every element (an article's writing).
-    frame?: PageExportFrame & { writingSvg?: string };
   } = {},
 ): string {
-  const frame = opts.frame;
-  const padding = frame ? 0 : (opts.padding ?? EXPORT_PADDING);
-  const visible = visibleLayerElements(tab.elements, tab.layers).filter(
-    (el) => !frame || frame.reaches(el, tab.elements),
-  );
+  const padding = opts.padding ?? EXPORT_PADDING;
+  const visible = visibleLayerElements(tab.elements, tab.layers);
   // Shapes something sits on keep a solid fill under Sketch (sketch-backdrop.ts), as on the canvas.
   const backdrops = sketchBackdropIds(visible, tab.finish);
   // Every caption laid out once, in document order, so labels see each other.
   const labels = arrowLabelPass(tab.elements, {
     fontFamilyOf: (a) => arrowLabelFontStack(a, tab.font, tab.finish),
   });
-  const bg = frame ? PAGE_EXPORT_PAPER : (opts.background ?? tab.backgroundColor ?? EXPORT_BG);
+  const bg = opts.background ?? tab.backgroundColor ?? EXPORT_BG;
   // What you export is what you see: an element with no colours of its own is
   // drawn in the ink of the paper it is being exported onto (docs/specs/007-editor/live-app.md), so a
   // dark canvas exports dark-canvas elements rather than pale ones.
-  const surface = frame ? frame.surface : canvasSurface(bg);
+  const surface = canvasSurface(bg);
   // Kept candidate contexts, drawn beneath the notes (docs/specs/021-event-storming/candidate-contexts.md), and how
   // far their outlines reach past them.
   const contexts = svgCandidateContexts(tab.elements, visible, surface, bg);
   // The tape of each pivotal event (docs/specs/021-event-storming/board-structure.md "Pivotal events"), beneath the
   // notes too.
   const structure = svgPivotalTapes(tab.elements, visible, surface);
-  const bounds = frame
-    ? frame.bounds
-    : withContextReach(
-        withContextReach(contentBounds(visible, labels), contexts.bounds),
-        structure.bounds,
-      );
+  const bounds = withContextReach(
+    withContextReach(contentBounds(visible, labels), contexts.bounds),
+    structure.bounds,
+  );
   const vbX = bounds.x - padding;
   const vbY = bounds.y - padding;
   const vbW = bounds.w + padding * 2;
   const vbH = bounds.h + padding * 2;
   const parts: string[] = [
     `<svg xmlns="http://www.w3.org/2000/svg" width="${r2(vbW)}" height="${r2(vbH)}" viewBox="${r2(vbX)} ${r2(vbY)} ${r2(vbW)} ${r2(vbH)}">`,
-    frame
-      ? frame.backgroundSvg
-      : `<rect x="${r2(vbX)}" y="${r2(vbY)}" width="${r2(vbW)}" height="${r2(vbH)}" fill="${xmlEscape(bg)}"/>`,
+    `<rect x="${r2(vbX)}" y="${r2(vbY)}" width="${r2(vbW)}" height="${r2(vbH)}" fill="${xmlEscape(bg)}"/>`,
   ];
-  if (frame?.writingSvg) parts.push(frame.writingSvg);
   // Webfont declarations for the faces this tab uses (docs/specs/004-interface-design/fonts.md), including
   // the one the event-storming notation asks for on its notes.
   // The categorical ramp the tab's theme gives its charts (docs/specs/009-elements/pie-chart.md), which is
@@ -677,8 +663,6 @@ export function renderElementsToSvg(
   // A dimmed layer wraps its band in a <g opacity>.
   // The tab's tag colours (docs/specs/009-elements/tag-colours.md): a mapped card's edge and chips.
   const tagColours = tagColoursOf(tab);
-  // A wireframe page's elements are cut to its screen, its system bars over them (withinPageFrame).
-  const bandsStart = parts.length;
   if (contexts.lines) parts.push(contexts.lines);
   if (structure.tapes) parts.push(structure.tapes);
   // Numbered mind nodes are led by their number (docs/specs/009-elements/mind-node.md "Numbered nodes"); a group is a
@@ -686,10 +670,7 @@ export function renderElementsToSvg(
   const numbered = new Map(withMindNumberLabels(tab.elements).map((el) => [el.id, el]));
   const haloRoots = mindHaloRoots(tab.elements);
   for (const band of layerBands(tab.elements, tab.layers)) {
-    const shown = frame
-      ? band.elements.filter((el) => frame.reaches(el, tab.elements))
-      : band.elements;
-    const inner = shown.map((original) => {
+    const inner = band.elements.map((original) => {
       const el = numbered.get(original.id) ?? original;
       return el.type === 'arrow'
         ? svgArrow(el, tab.elements, surface, tab.font, labels, undefined, visible, bg, tab.finish)
@@ -720,12 +701,6 @@ export function renderElementsToSvg(
   }
   // Their names over the notes.
   if (contexts.names) parts.push(contexts.names);
-  if (frame?.clipId)
-    parts.splice(
-      bandsStart,
-      parts.length - bandsStart,
-      withinPageFrame(frame, parts.slice(bandsStart).join('\n')),
-    );
   parts.push('</svg>');
   return parts.join('\n');
 }

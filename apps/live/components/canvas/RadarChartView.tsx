@@ -29,15 +29,13 @@ export function RadarChartView({
   fontFamily,
   textColor,
   palette,
-  ground,
 }: {
   element: ShapeElement;
   fontFamily?: string;
   textColor: string;
   palette?: readonly string[];
-  ground?: readonly string[];
 }) {
-  const { w, h, colorAt, area, legend, titles } = chartFrame(element, palette, ground);
+  const { w, h, colorAt, area, legend, titles } = chartFrame(element, palette);
   const { hover, markProps } = useChartHover<{ s: number; i: number }>(
     (a, b) => a.s === b.s && a.i === b.i,
   );

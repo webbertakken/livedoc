@@ -2,7 +2,6 @@
 // colour, its name (and with Show Values its value) inside when it fits, the pie's key, from the tiles the canvas draws
 // too (chart-treemap.ts).
 import { chartFrame } from './chart-frame';
-import { chartTextInk } from './chart-ink';
 import { treemapLabels, treemapTiles } from './chart-treemap';
 import { chartValueFontPx } from './chart-values';
 import { r2, xmlEscape } from './svg-render-primitives';
@@ -13,10 +12,9 @@ export function svgTreemapChart(
   labelColor: string,
   palette?: readonly string[],
   fontFamily?: string,
-  ground?: readonly string[],
 ): string {
-  const textColor = chartTextInk(labelColor, ground);
-  const { data, colorAt, area, legend, titles } = chartFrame(el, palette, ground);
+  const textColor = labelColor;
+  const { data, colorAt, area, legend, titles } = chartFrame(el, palette);
   const tiles = treemapTiles(area, data, el.x, el.y);
   const rects = tiles
     .map((t, i) =>

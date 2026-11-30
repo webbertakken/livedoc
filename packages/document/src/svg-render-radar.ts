@@ -3,7 +3,6 @@
 // draws too (chart-radar.ts).
 import { AXIS_TICK_FONT_PX, AXIS_TICK_GAP } from './chart-axis';
 import { chartFrame } from './chart-frame';
-import { chartTextInk } from './chart-ink';
 import { lineKeyItems } from './chart-marks';
 import { radarMarks } from './chart-radar';
 import { chartValueFontPx, lineValueLabels } from './chart-values';
@@ -23,10 +22,9 @@ export function svgRadarChart(
   labelColor: string,
   palette?: readonly string[],
   fontFamily?: string,
-  ground?: readonly string[],
 ): string {
-  const textColor = chartTextInk(labelColor, ground);
-  const { colorAt, area, legend, titles } = chartFrame(el, palette, ground);
+  const textColor = labelColor;
+  const { colorAt, area, legend, titles } = chartFrame(el, palette);
   const categories =
     el.lineCategories && el.lineCategories.length > 0 ? el.lineCategories : LINE_DEFAULT_CATEGORIES;
   const series = el.lineSeries && el.lineSeries.length > 0 ? el.lineSeries : LINE_DEFAULT_SERIES;

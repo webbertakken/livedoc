@@ -7,8 +7,6 @@ import type { PathNode, PathPoint } from './element-types';
 import type { BoxedElement } from './index';
 import { decodeStrokePoints } from './stroke-points-cache';
 import { encodeStrokePoints } from './stroke-points';
-import { logoPageAt } from './logo-page';
-import type { LaidOutPage } from './page';
 
 // An element whose centre is this close to the axis (a share of the artboard's width) already
 // sits on it: mirroring it would only stack a copy on itself.
@@ -63,38 +61,4 @@ export function reflectElement<T extends BoxedElement>(el: T, axis: ReflectionAx
     return { ...moved, packedPoints: encodeStrokePoints(points, pressures) };
   }
   return moved;
-}
-
-type MirrorUse = 'drawing' | 'copy';
-
-/**
- * The twin an element gets on the logo page under its centre, or null: off every logo page, on
- * the axis already, or (when drawing) not a stroke, path or shape. Mirror Copy also takes text and
- * images. Arrows never mirror.
- */
-/** The centre line a box drawn here reflects across: its logo page's, unless the box sits on the
- *  line already (it would be its own twin); null off a logo page. Shared by the twin a release
- *  adds and the twin previewed while drawing, so the two always agree. */
-function mirrorAxisFor(
-  pages: readonly LaidOutPage[],
-  box: { x: number; y: number; width: number; height: number },
-): number | null {
-  const cx = box.x + box.width / 2;
-  const page = logoPageAt(pages, { x: cx, y: box.y + box.height / 2 });
-  if (!page) return null;
-  const axisX = page.rect.x + page.rect.width / 2;
-  return Math.abs(cx - axisX) <= MIRROR_AXIS_TOLERANCE * page.rect.width ? null : axisX;
-}
-
-export function twinFor(
-  el: BoxedElement,
-  pages: readonly LaidOutPage[],
-  use: MirrorUse,
-): BoxedElement | null {
-  const drawn = el.type === 'freehand' || el.type === 'path' || el.type === 'shape';
-  if (!drawn && !(use === 'copy' && (el.type === 'text' || el.type === 'image'))) return null;
-  const axisX = mirrorAxisFor(pages, el);
-  if (axisX === null) return null;
-  const twin = mirrorElement(el, axisX);
-  return use === 'copy' ? { ...twin, locked: false } : twin;
 }

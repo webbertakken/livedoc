@@ -28,18 +28,15 @@ export function StockChartView({
   fontFamily,
   textColor,
   palette,
-  ground,
 }: {
   element: ShapeElement;
   fontFamily?: string;
   textColor: string;
   palette?: readonly string[];
-  ground?: readonly string[];
 }) {
   const { w, h, colorAt, area, legend, titles } = chartFrame(
     { ...element, chartLegend: false },
     palette,
-    ground,
   );
   const { hover, markProps } = useChartHover<number>((a, b) => a === b);
   const categories =

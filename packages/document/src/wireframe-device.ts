@@ -5,8 +5,6 @@
 //
 // A LEAF module: nothing from './page' (which reads the geometry here for a page's sides).
 
-import { kebabSlug } from './kebab-slug';
-
 export type WireframeDeviceId =
   | 'iphone'
   | 'iphone-duo'
@@ -23,20 +21,6 @@ export type WireframeDeviceClass = 'phone' | 'tablet' | 'computer' | 'watch';
 // How the frame is drawn: in the tab's Theme (absent), Dark, Light, or Outline (a line drawing,
 // no fill).
 export type WireframeFrameLook = 'theme' | 'dark' | 'light' | 'outline';
-
-export const WIREFRAME_FRAME_LOOKS: readonly WireframeFrameLook[] = [
-  'theme',
-  'dark',
-  'light',
-  'outline',
-];
-
-export const WIREFRAME_FRAME_LOOK_LABEL: Record<WireframeFrameLook, string> = {
-  theme: 'Theme',
-  dark: 'Dark',
-  light: 'Light',
-  outline: 'Outline',
-};
 
 // The device a wireframe page without one is read as.
 export const DEFAULT_WIREFRAME_DEVICE: WireframeDeviceId = 'iphone';
@@ -109,30 +93,6 @@ export const WIREFRAME_DEVICES: Readonly<Record<WireframeDeviceId, DeviceInfo>> 
     screen: { width: 198, height: 242 },
     turns: false,
   },
-};
-
-export const WIREFRAME_DEVICE_IDS = Object.keys(WIREFRAME_DEVICES) as WireframeDeviceId[];
-
-// The device tiles' groups, in order (the Device popover, Choose a Device).
-export const WIREFRAME_DEVICE_GROUPS: readonly {
-  deviceClass: WireframeDeviceClass;
-  label: string;
-  devices: readonly WireframeDeviceId[];
-}[] = [
-  { deviceClass: 'phone', label: 'Phones', devices: ['iphone', 'iphone-duo', 'android'] },
-  { deviceClass: 'tablet', label: 'Tablets', devices: ['ipad', 'android-tablet'] },
-  { deviceClass: 'computer', label: 'Computers', devices: ['laptop', 'desktop', 'browser'] },
-  { deviceClass: 'watch', label: 'Watch', devices: ['watch'] },
-];
-
-// The gutter each side of the safe area, by class (docs/specs/007-editor/wireframe-pages.md
-// "The screen"): the room a screen's content keeps from its edges.
-export const WIREFRAME_GUTTER: Record<WireframeDeviceClass, number> = {
-  phone: 16,
-  tablet: 24,
-  computer: 32,
-  // A watch face's corners are deep: its content keeps further in.
-  watch: 12,
 };
 
 export function isWireframeDeviceId(v: unknown): v is WireframeDeviceId {
@@ -377,54 +337,3 @@ export const WATCH = {
 // A turned phone: the home indicator's room at its foot, and the room its camera side keeps.
 const PHONE_LANDSCAPE_HOME = 21;
 const PHONE_LANDSCAPE_CAMERA = 48;
-
-/** The screen's safe area: the screen less the system bars (while shown) and the class's gutter,
- *  from the page's top-left. */
-export function deviceSafeArea(g: DeviceGeometry, systemBars: boolean): Rect {
-  const gutter = WIREFRAME_GUTTER[WIREFRAME_DEVICES[g.device].deviceClass];
-  const b = systemBars ? g.bars : { top: 0, right: 0, bottom: 0, left: 0 };
-  // A turned phone's camera side is kept clear with or without the bars: the camera is always there.
-  const camera = g.landscape ? g.bars.left : 0;
-  const left = Math.max(b.left, camera) + gutter;
-  const top = b.top + gutter;
-  return {
-    x: g.screen.x + left,
-    y: g.screen.y + top,
-    width: Math.max(0, g.screen.width - left - b.right - gutter),
-    height: Math.max(0, g.screen.height - top - b.bottom - gutter),
-  };
-}
-
-/** Whether the device has system bars to show (a phone, a tablet, the watch). */
-export function deviceHasSystemBars(device: WireframeDeviceId): boolean {
-  return WIREFRAME_DEVICES[device].deviceClass !== 'computer';
-}
-
-/** A rounded rectangle's outline as SVG path data (radii clockwise from the top-left), each
- *  radius kept to half the shorter side. */
-export function roundedRectPath(r: Rect, radii: CornerRadii): string {
-  const max = Math.min(r.width, r.height) / 2;
-  const [tl, tr, br, bl] = radii.map((v) => Math.max(0, Math.min(v, max)));
-  const x2 = r.x + r.width;
-  const y2 = r.y + r.height;
-  const n = (v: number) => Math.round(v * 100) / 100;
-  const arc = (rad: number, x: number, y: number) =>
-    rad > 0 ? `A${n(rad)} ${n(rad)} 0 0 1 ${n(x)} ${n(y)}` : `L${n(x)} ${n(y)}`;
-  return (
-    `M${n(r.x + tl!)} ${n(r.y)}H${n(x2 - tr!)}${arc(tr!, x2, r.y + tr!)}` +
-    `V${n(y2 - br!)}${arc(br!, x2 - br!, y2)}H${n(r.x + bl!)}${arc(bl!, r.x, y2 - bl!)}` +
-    `V${n(r.y + tl!)}${arc(tl!, r.x + tl!, r.y)}Z`
-  );
-}
-
-/** The screen's outline as SVG path data, at the page's top-left (`ox`, `oy`). */
-export function deviceScreenPath(g: DeviceGeometry, ox = 0, oy = 0): string {
-  return roundedRectPath({ ...g.screen, x: g.screen.x + ox, y: g.screen.y + oy }, g.radii);
-}
-
-/** A browser page's address (docs/specs/007-editor/wireframe-pages.md "Browser toolbar"): the
- *  page's name in lower case with dashes after the domain, or the domain alone. */
-export function wireframeAddress(name: string | undefined): string {
-  const slug = kebabSlug(name ?? '').slice(0, 40);
-  return slug ? `example.com/${slug}` : 'example.com';
-}

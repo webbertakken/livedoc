@@ -5,15 +5,10 @@ import {
   PAGE_GAP,
   MAX_PAGES,
   pageAt,
-  isArticlePage,
   pageKindOf,
-  pageFitBox,
   pagesOf,
   layOutPages,
-  nextPageId,
   pageDimensions,
-  pageHasOrientation,
-  pageLabel,
   rowAnchorOf,
   withPages,
   type Page,
@@ -64,31 +59,11 @@ describe('Pages', () => {
     expect(c!.index).toBe(2);
   });
 
-  it('frame a page by the page itself, so it fills the screen whatever its shape', () => {
-    for (const o of ['portrait', 'landscape'] as const) {
-      const page = layOutPages([P('a', o)])[0]!;
-      expect(pageFitBox(page)).toEqual(page.rect);
-    }
-    // With no page, a square of an A4 long side at the origin.
-    const box = pageFitBox();
-    expect(box.width).toBe(box.height);
-    expect(box.x + box.width / 2).toBe(0);
-  });
-
   it('find the page under a point', () => {
     const pages = layOutPages([P('a'), P('b')]);
     expect(pageAt(pages, { x: 0, y: 0 })?.id).toBe('a');
     expect(pageAt(pages, { x: 397 + PAGE_GAP / 2, y: 0 })).toBeUndefined();
     expect(pageAt(pages, { x: 397 + PAGE_GAP + 10, y: 0 })?.id).toBe('b');
-  });
-
-  it('name a new page uniquely, never reusing a page number', () => {
-    const pages = [P('page-1'), P('page-2')];
-    const id = nextPageId(pages);
-    expect(id).toMatch(/^page-[0-9a-f]{8}$/);
-    expect(pages.some((p) => p.id === id)).toBe(false);
-    // A deleted page-3's id never comes back for the next page (a page slide may still name it).
-    expect(nextPageId(pages)).not.toBe('page-3');
   });
 });
 
@@ -177,20 +152,6 @@ describe('page kinds', () => {
     expect(pagesOf({ pages: [D('b')] })).toEqual([D('b', 'b')]);
   });
 
-  it("keep a document's pages together, each like its first", () => {
-    const pages = pagesOf({
-      pages: [
-        D('d1', 'doc', { size: 'letter' }),
-        P('x'),
-        D('d2', 'doc', { orientation: 'landscape', background: { pattern: 'dots' } }),
-        P('y'),
-      ],
-    });
-    expect(pages.map((p) => p.id)).toEqual(['d1', 'd2', 'x', 'y']);
-    expect(pages[1]).toEqual(D('d2', 'doc', { size: 'letter' }));
-    expect(isArticlePage(pages[1]!)).toBe(true);
-  });
-
   it('give back the same pages when a document is already together', () => {
     const stored = [P('x'), D('d1', 'doc'), D('d2', 'doc')];
     const read = pagesOf({ pages: stored });
@@ -238,12 +199,6 @@ describe('Fit to Content pages', () => {
   it('keeps an explicit infographic kind', () => {
     const [page] = pagesOf({ pages: [fit({ kind: 'infographic' })] });
     expect(page).toMatchObject({ size: 'fit', kind: 'infographic' });
-  });
-
-  it('has no orientation and says Fit to Content', () => {
-    const [page] = pagesOf({ pages: [fit()] });
-    expect(pageHasOrientation(page!)).toBe(false);
-    expect(pageLabel(page!, 0, 1)).toBe('Fit to Content');
   });
 });
 

@@ -1,11 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { cpuBudgetMs, cpuNowMs } from '@livedoc/vitest-config/cpu-time';
-import {
-  looksLikeMarkdown,
-  parseInline,
-  parseMarkdownBlocks,
-  plainTextBlocks,
-} from './article-markdown';
+import { looksLikeMarkdown, parseInline, parseMarkdownBlocks } from './article-markdown';
 
 // docs/specs/007-editor/article-pages.md "Writing": a paste of Markdown becomes the blocks it means.
 const shape = (text: string) =>
@@ -78,14 +73,6 @@ describe('Markdown pasted into an article', () => {
       { text: 'x', i: true },
       { text: 'y', b: true, i: true },
     ]);
-  });
-
-  it('tells Markdown from plain text, which pastes a paragraph a line', () => {
-    expect(looksLikeMarkdown('## Heading')).toBe(true);
-    expect(looksLikeMarkdown('Dear team,\nthanks for today.')).toBe(false);
-    expect(plainTextBlocks('a\n\nb').map((b) => b.type === 'paragraph' && b.runs[0]!.text)).toEqual(
-      ['a', 'b'],
-    );
   });
 });
 

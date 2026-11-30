@@ -31,15 +31,13 @@ export function WaterfallChartView({
   fontFamily,
   textColor,
   palette,
-  ground,
 }: {
   element: ShapeElement;
   fontFamily?: string;
   textColor: string;
   palette?: readonly string[];
-  ground?: readonly string[];
 }) {
-  const { w, h, colorAt, area, legend, titles } = chartFrame(element, palette, ground);
+  const { w, h, colorAt, area, legend, titles } = chartFrame(element, palette);
   const { hover, markProps } = useChartHover<number>();
   const categories =
     element.lineCategories && element.lineCategories.length > 0

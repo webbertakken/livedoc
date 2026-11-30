@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { FreehandElement, PathElement, ShapeElement, TextElement } from './element-types';
-import { layOutPages, newLogoPage } from './page';
-import { mirrorElement, reflectElement, twinFor } from './element-mirror';
+import { mirrorElement, reflectElement } from './element-mirror';
 import { decodeStrokePoints } from './stroke-points-cache';
 import { encodeStrokePoints } from './stroke-points';
 
@@ -66,37 +65,6 @@ describe('mirrorElement', () => {
     expect(pts.nx[0]).toBeCloseTo(1);
     expect(pts.nx[1]).toBeCloseTo(0.75);
     expect(pts.pressures).not.toBeNull();
-  });
-});
-
-describe('twinFor', () => {
-  const pages = layOutPages([newLogoPage('l')]);
-  const shape = (x: number): ShapeElement => ({
-    id: 's',
-    type: 'shape',
-    shape: 'circle',
-    x,
-    y: -50,
-    width: 100,
-    height: 100,
-  });
-  const text: TextElement = { id: 't', type: 'text', x: -300, y: 0, width: 100, height: 20 };
-
-  it('reflects across the logo page centre', () => {
-    expect(twinFor(shape(-300), pages, 'drawing')?.x).toBe(200);
-  });
-
-  it('gives nothing on the axis, off the page, or for text while drawing', () => {
-    expect(twinFor(shape(-55), pages, 'drawing')).toBeNull();
-    expect(twinFor(shape(5000), pages, 'drawing')).toBeNull();
-    expect(twinFor(text, pages, 'drawing')).toBeNull();
-  });
-
-  it('copies text and images, unlocked, with Mirror Copy', () => {
-    expect(twinFor({ ...text, locked: true }, pages, 'copy')).toMatchObject({
-      x: 200,
-      locked: false,
-    });
   });
 });
 

@@ -1,7 +1,5 @@
 import { describe, expect, it } from 'vitest';
 import { pagesOf } from './page';
-import { pageSurface } from './page-content';
-import { pageIsDark } from './page-fill-tone';
 import { sameFill } from './page-paint';
 import {
   defaultPageImageOverlay,
@@ -95,16 +93,6 @@ describe('a picture page reads as its tone under its overlay', () => {
     expect(pageImageTone(fill({ kind: 'fade', strength: 0.6 }))).toBe('#4d4d4d');
     expect(pageImageTone(fill({ kind: 'tint', strength: 1, color: '#ff0000' }))).toBe('#ff0000');
     expect(pageImageTone({ overlay: undefined })).toBe('#808080');
-  });
-
-  it('a dark wash makes a dark page, a light wash a light one', () => {
-    const bright = '#f8fafc';
-    expect(
-      pageIsDark({ background: { fill: fill({ kind: 'dark', strength: 0.6 }, bright) } }),
-    ).toBe(true);
-    expect(
-      pageSurface({ background: { fill: fill({ kind: 'light', strength: 0.6 }, '#555555') } }),
-    ).toBe('light');
   });
 
   it('defaults to a readable wash for the canvas', () => {

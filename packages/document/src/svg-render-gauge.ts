@@ -3,7 +3,6 @@
 // from the marks the canvas draws too (chart-gauge.ts).
 import { AXIS_TICK_FONT_PX } from './chart-axis';
 import { chartFrame } from './chart-frame';
-import { chartTextInk } from './chart-ink';
 import { gaugeArcWidth, gaugeMarks, GAUGE_NEEDLE, GAUGE_TRACK } from './chart-gauge';
 import { chartValueFontPx } from './chart-values';
 import { EXPORT_DEFAULT_FONT } from './svg-render-labels';
@@ -15,16 +14,11 @@ export function svgGaugeChart(
   labelColor: string,
   palette?: readonly string[],
   fontFamily?: string,
-  ground?: readonly string[],
 ): string {
-  const ink = chartTextInk(labelColor, ground);
+  const ink = labelColor;
   const textColor = xmlEscape(ink);
   // Each dial names itself: no legend takes room.
-  const { data, colorAt, area, titles } = chartFrame(
-    { ...el, chartLegend: false },
-    palette,
-    ground,
-  );
+  const { data, colorAt, area, titles } = chartFrame({ ...el, chartLegend: false }, palette);
   const m = gaugeMarks(area, data, el.x, el.y);
   const font = ` font-family="${xmlEscape(fontFamily ?? EXPORT_DEFAULT_FONT)}"`;
   const px = chartValueFontPx(el.textSize);

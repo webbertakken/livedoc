@@ -32,7 +32,6 @@ type Props = {
   fontFamily?: string;
   textColor: string;
   palette?: readonly string[];
-  ground?: readonly string[];
 };
 
 // A Treemap draws its slices as tiles (pie-chart.md "Treemap"), a Gauge as dials ("Gauge"); a pie or doughnut its wedges.
@@ -50,7 +49,6 @@ function WedgeChartView({
   fontFamily,
   textColor,
   palette,
-  ground,
 }: {
   element: ShapeElement;
   fontFamily?: string;
@@ -58,18 +56,8 @@ function WedgeChartView({
   // Default slice colours (theme-derived, docs/specs/009-elements/pie-chart.md). Falls back to the built-in
   // categorical palette when absent (e.g. an export with no theme context).
   palette?: readonly string[];
-  // What the chart sits on (chartPageGrounds): its series drawn adapted to it.
-  ground?: readonly string[];
 }) {
-  const {
-    w,
-    h,
-    data: slices,
-    colorAt,
-    area,
-    legend,
-    titles,
-  } = chartFrame(element, palette, ground);
+  const { w, h, data: slices, colorAt, area, legend, titles } = chartFrame(element, palette);
   const { hover, markProps } = useChartHover<number>();
   // The pie (or doughnut) fills the chart area chartFrame leaves after the legend strip, laid out by the marks the
   // export draws too.
