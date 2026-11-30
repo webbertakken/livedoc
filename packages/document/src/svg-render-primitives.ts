@@ -99,6 +99,8 @@ export function wrapLabel(
 // (docs/specs/024-agents/diagram-lint.md, LN4). Headless renders and the diagram lint both wrap
 // with it, so the lint judges the text an agent's preview shows.
 export const LABEL_ESTIMATE_CHAR_EM = 0.55;
+// How much wider bold text sets than regular, for the same headless estimate (a graph's titles and cards).
+export const BOLD_EM = 1.06;
 export function estimatedLabelMeasure(size: number): (s: string) => number {
   return (s) => s.length * size * LABEL_ESTIMATE_CHAR_EM;
 }

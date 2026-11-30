@@ -13,7 +13,7 @@
 // referencing an unknown node id is dropped rather than producing an arrow
 // to nowhere.
 
-import { BOLD_EM } from './article-layout-estimate';
+import { BOLD_EM } from './svg-render-primitives';
 import { personCardText } from './person-card';
 import type { ErShape } from './er-heads';
 import { SHAPE_DEFAULT_SIZE } from './factories';
@@ -305,7 +305,7 @@ export function graphToElements(
     const role = n.role?.trim();
     const hasIcon = !!(n as { icon?: string }).icon || !!role;
     // A person card is as wide as its wider line, each measured as it is drawn (personRuns): the name bold at md (the
-    // headless estimate's bold widening, BOLD_EM), the role at the card's own size; and a line taller than one.
+    // headless bold widening, BOLD_EM), the role at the card's own size; and a line taller than one.
     const sized = role
       ? labelBoxSize(
           n.label,
