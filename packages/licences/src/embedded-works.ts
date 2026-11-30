@@ -28,7 +28,8 @@ const TFJS_CARRIER = '@tensorflow/tfjs-backend-wasm (WebAssembly)';
 
 const text = (file: string): TextRef[] => [{ label: 'LICENSE', file }];
 
-// The spelling check's Hunspell dictionaries (docs/specs/034-text-documents/tools.md "Spelling and grammar"): each
+// The spelling check's Hunspell dictionaries (docs/specs/034-text-documents/tools.md "Spelling and grammar",
+// docs/specs/029-sheets/settings.md "Spelling"): each
 // package's .aff and .dic, emitted by the editor as hashed files the spelling worker fetches. They ship together, so
 // any of them names them all.
 const DICTIONARY_FILES = /^index\.[\w-]+\.(aff|dic)$/;
@@ -47,6 +48,20 @@ const dictionary = (id: string, name: string, version: string, licence: string):
 export const EMBEDDED_WORKS: readonly EmbeddedWork[] = [
   dictionary('nl', 'Dutch dictionary', '2.0.0', '(BSD-3-Clause OR CC-BY-3.0)'),
   dictionary('fr', 'French dictionary', '3.0.0', 'MPL-2.0'),
+  // English for Spell Check (D570): SCOWL's word lists and Ispell's affix file, named as their own licences, which
+  // the packages' `(MIT AND BSD)` only approximates; allowed by Webber, 2026-11-30 (third-party-licences.md D10).
+  dictionary(
+    'en',
+    'English (American) dictionary',
+    '4.0.0',
+    '(LicenseRef-SCOWL AND LicenseRef-Ispell)',
+  ),
+  dictionary(
+    'en-gb',
+    'English (British) dictionary',
+    '3.0.0',
+    '(LicenseRef-SCOWL AND LicenseRef-Ispell)',
+  ),
   // The TensorFlow.js WASM backend, built from tfjs-v4.22.0's WORKSPACE.
   {
     id: 'xnnpack',

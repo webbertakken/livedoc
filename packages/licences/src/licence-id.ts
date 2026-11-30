@@ -73,6 +73,10 @@ const LICENCE_ALLOWLIST: ReadonlySet<string> = new Set([
   'IJG',
   'ISC',
   'libpng-2.0',
+  // The English dictionaries' two licences, which SPDX does not list (Webber, 2026-11-30): SCOWL's word lists, a
+  // permission notice with no fee, and Ispell's affix file, BSD-style; both texts pinned and on the licences page.
+  'LicenseRef-Ispell',
+  'LicenseRef-SCOWL',
   'MIT',
   'MIT-0',
   'MPL-2.0',
