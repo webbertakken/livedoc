@@ -1,8 +1,9 @@
 # Editor modes
 
-> **Pages mode is retiring** (plan 0019, fork C2, ruled 2026-11-18): Sketch and Structured remain; writing moves to
-> [text documents](../034-text-documents/text-document.md) and stored pages as
-> [Migration from Pages mode](../034-text-documents/migration.md) says. Every rule below about Pages is removed with it.
+> **Pages mode is being removed** (plan 0032; fork C2, ruled 2026-11-18; migrated on docs.nu 2026-11-30): Sketch and
+> Structured remain; writing is [text documents](../034-text-documents/text-document.md), and a stored tab's pages are
+> read as [Migration from Pages mode](../034-text-documents/migration.md#pages-mode-removed) says. Every rule below about
+> Pages is removed with its code.
 
 A general tab is drawn on in one of three **editor modes**: **Sketch**, **Structured** and **Pages**. A mode decides
 which tools and rules are in focus; it never decides what the tab is. Like a drawing tool that switches between a
