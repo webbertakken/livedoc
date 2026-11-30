@@ -4,7 +4,7 @@
 // where they were dropped; the list keeps each one's progress and outcome; a settled batch refreshes the list, selects
 // its arrivals and draws their previews; a failure is retried in place.
 import { configure, act, renderHook, waitFor } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { track } from '@/lib/telemetry';
 import type { DroppedFileOutcome } from '@/lib/explorer-file-drop/open-dropped-file';
 import {
@@ -56,6 +56,11 @@ function setUp(over: Partial<FileDropDeps> = {}) {
 const entries = (h: ReturnType<typeof setUp>['hook']) =>
   h.result.current.queue.entries.map((e) => `${e.file.name}:${e.state}`);
 
+// The first drop loads the store's module graph (a dynamic import): load it once here, so that cost (over a second,
+// several on a loaded machine) never counts against the first test's own time.
+beforeAll(async () => {
+  await import('./file-drop-store');
+});
 beforeEach(() => vi.spyOn(console, 'info').mockImplementation(() => {}));
 afterEach(() => {
   vi.useRealTimers();
