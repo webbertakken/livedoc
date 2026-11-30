@@ -12,7 +12,7 @@ const shape = (extra: Record<string, unknown> = {}) =>
 
 describe('resolveEditorCapabilities', () => {
   it('gives an Editor everything', () => {
-    const can = resolveEditorCapabilities({ level: 'edit', adderKey: null });
+    const can = resolveEditorCapabilities({ level: 'edit', adderKey: null, viewersCopyOut: true });
     expect(can.takePart && can.addContent && can.planCards && can.sheetCells).toBe(true);
     // Suggestions are an Editor's alone (docs/specs/021-event-storming/suggestions.md "Share roles").
     expect(can.suggestions).toBe(true);
@@ -23,9 +23,10 @@ describe('resolveEditorCapabilities', () => {
     expect(can.remove(shape()) && can.move(shape()) && can.recolour(shape())).toBe(true);
   });
 
-  // Locks the role in as capabilities are added: every flag and every per-element check is false for a Viewer.
+  // Locks the role in as capabilities are added: every flag and every per-element check is false for a Viewer (with
+  // copying out off, the one thing the sharing may give it, docs/specs/013-workspace/copy-out.md).
   it('gives a Viewer nothing at all, whatever the element', () => {
-    const can = resolveEditorCapabilities({ level: 'view', adderKey: ME });
+    const can = resolveEditorCapabilities({ level: 'view', adderKey: ME, viewersCopyOut: false });
     const els = [sticky(), sticky({ addedBy: ME }), shape(), shape({ shape: 'mind-node' })];
     for (const [key, value] of Object.entries(can)) {
       if (key === 'level') continue;
@@ -36,7 +37,7 @@ describe('resolveEditorCapabilities', () => {
   });
 
   it('gives a Viewer nothing', () => {
-    const can = resolveEditorCapabilities({ level: 'view', adderKey: ME });
+    const can = resolveEditorCapabilities({ level: 'view', adderKey: ME, viewersCopyOut: true });
     expect(
       can.takePart || can.addContent || can.planCards || can.sheetCells || can.suggestions,
     ).toBe(false);
@@ -46,7 +47,11 @@ describe('resolveEditorCapabilities', () => {
   });
 
   it('lets a Participant write anywhere, move and recolour stickies, remove only its own', () => {
-    const can = resolveEditorCapabilities({ level: 'participate', adderKey: ME });
+    const can = resolveEditorCapabilities({
+      level: 'participate',
+      adderKey: ME,
+      viewersCopyOut: true,
+    });
     // A Participant who moves a note changes no context (candidate-contexts.md "Share roles").
     expect(can.contexts).toBe(false);
     // Marking, answering and naming a lane each reshape the board (board-structure.md "Share roles").
@@ -80,7 +85,7 @@ describe('resolveEditorCapabilities', () => {
   // `pdfEdits`. Ruling F7 gives a Participant all of Reviewing; the room checks what a Participant's update touches.
   it('gives Reviewing a PDF to a Participant, and Editing it to an Editor alone', () => {
     const can = (level: 'edit' | 'participate' | 'view') =>
-      resolveEditorCapabilities({ level, adderKey: ME });
+      resolveEditorCapabilities({ level, adderKey: ME, viewersCopyOut: true });
     expect([can('edit').pdfReviews, can('edit').pdfEdits]).toEqual([true, true]);
     expect([can('participate').pdfReviews, can('participate').pdfEdits]).toEqual([true, false]);
     expect([can('view').pdfReviews, can('view').pdfEdits]).toEqual([false, false]);
@@ -89,13 +94,17 @@ describe('resolveEditorCapabilities', () => {
   // docs/specs/034-text-documents/review.md "Threads in the margin", Who: an Editor or a Participant comments with its key.
   it('signs comments with the adder key for an Editor and a Participant, never for a Viewer', () => {
     const key = (level: 'edit' | 'participate' | 'view', adderKey: string | null = ME) =>
-      resolveEditorCapabilities({ level, adderKey }).commentKey;
+      resolveEditorCapabilities({ level, adderKey, viewersCopyOut: true }).commentKey;
     expect([key('edit'), key('participate'), key('view')]).toEqual([ME, ME, null]);
     expect([key('edit', null), key('participate', null)]).toEqual([null, null]);
   });
 
   it('adds nothing before the room has handed over its adder key', () => {
-    const can = resolveEditorCapabilities({ level: 'participate', adderKey: null });
+    const can = resolveEditorCapabilities({
+      level: 'participate',
+      adderKey: null,
+      viewersCopyOut: true,
+    });
     expect(can.addContent).toBe(false);
     expect(can.remove(sticky({ addedBy: ME }))).toBe(false);
     expect(can.writeText(sticky())).toBe(true);
@@ -123,5 +132,22 @@ describe('contentAddBlocked', () => {
   it('keeps a Viewer shut, and lets an Editor through on the structural guard', () => {
     expect(contentAddBlocked(base)).toBe(true);
     expect(contentAddBlocked({ ...base, structureBlocked: false })).toBe(false);
+  });
+});
+
+// docs/specs/013-workspace/copy-out.md "Who may copy out": an Editor always; a Participant or a Viewer while the
+// document's sharing leaves copying out on.
+describe('copy out', () => {
+  it.each([
+    ['edit', true, true],
+    ['edit', false, true],
+    ['participate', true, true],
+    ['participate', false, false],
+    ['view', true, true],
+    ['view', false, false],
+  ] as const)('lets %s copy out with the setting %s: %s', (level, viewersCopyOut, copyOut) => {
+    expect(resolveEditorCapabilities({ level, adderKey: 'k', viewersCopyOut }).copyOut).toBe(
+      copyOut,
+    );
   });
 });

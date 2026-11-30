@@ -104,6 +104,8 @@ export function useIdentityBootstrap(opts: {
     setDocumentOpenedDates: SetState<DocumentOpenedDates | null>;
     setDocumentShareable: SetState<boolean>;
     setDocumentTeamId: SetState<string | null>;
+    // Copy out (docs/specs/013-workspace/copy-out.md), from the document read.
+    setViewersCopyOut: SetState<boolean>;
     setDocumentServerStored: SetState<boolean>;
     setDocumentShareCode: SetState<string | null>;
     setHydrated: SetState<boolean>;
@@ -185,6 +187,7 @@ export function useIdentityBootstrap(opts: {
       setDocumentShareable,
       setDocumentShareCode,
       setDocumentTeamId,
+      setViewersCopyOut,
       setDocumentServerStored,
       setHydrated,
       setIsOwner,
@@ -226,6 +229,7 @@ export function useIdentityBootstrap(opts: {
       setDocumentShareable,
       setDocumentShareCode,
       setDocumentTeamId,
+      setViewersCopyOut,
       setLoadedExistingDocument,
       setLoadedTabIds,
     });

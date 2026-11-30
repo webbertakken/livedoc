@@ -11,7 +11,7 @@ const theirs = { id: 'a', type: 'sticky', ...box, addedBy: 'b'.repeat(32) };
 
 describe('useParticipantSession', () => {
   it('lets an Editor commit anything, untouched', () => {
-    const { result } = renderHook(() => useParticipantSession('edit'));
+    const { result } = renderHook(() => useParticipantSession('edit', undefined, null, true));
     const after = tab([]);
     expect(result.current.guardCommit(tab([theirs]), after)).toBe(after);
     expect(result.current.can.remove(theirs as never)).toBe(true);
@@ -19,7 +19,7 @@ describe('useParticipantSession', () => {
 
   it("stamps a Participant's add once its key is held, and holds back the rest with one notice", () => {
     const notify = vi.fn();
-    const { result } = renderHook(() => useParticipantSession('participate', notify));
+    const { result } = renderHook(() => useParticipantSession('participate', notify, null, true));
     const added = tab([theirs, { id: 'n', type: 'sticky', ...box }]);
     // No key yet: an add is held back.
     expect(result.current.guardCommit(tab([theirs]), added)).toBeNull();
@@ -38,7 +38,7 @@ describe('useParticipantSession', () => {
   // the room hands the Editor its own (share-roles.md "Integrity"), so no real key matches what the preview adds.
   it("takes the preview key while previewing, over the room's", () => {
     const { result } = renderHook(() =>
-      useParticipantSession('participate', undefined, 'preview-p1'),
+      useParticipantSession('participate', undefined, 'preview-p1', true),
     );
     expect(result.current.adderKey).toBe('preview-p1');
     expect(result.current.can.addContent).toBe(true);

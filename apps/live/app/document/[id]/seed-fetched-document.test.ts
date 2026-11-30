@@ -63,6 +63,7 @@ function seed(
   resetTabs = vi.fn(),
   setActiveId = vi.fn(),
   setDocumentOpenedDates = vi.fn(),
+  setViewersCopyOut = vi.fn(),
 ) {
   const noop = vi.fn();
   return makeSeedFetchedDocument({
@@ -85,6 +86,7 @@ function seed(
     setDocumentShareable: noop,
     setDocumentShareCode: noop,
     setDocumentTeamId: noop,
+    setViewersCopyOut,
     setLoadedExistingDocument: noop,
     setLoadedTabIds: noop,
   });
@@ -113,6 +115,27 @@ describe('seedFetchedDocument and Details', () => {
     const set = vi.fn();
     await seed(true, vi.fn(), vi.fn(), vi.fn(), vi.fn(), set)('me', fetched, 'CODE', null);
     expect(set).toHaveBeenCalledWith({ createdAt: fetched.createdAt, savedAt: fetched.savedAt });
+  });
+});
+
+// docs/specs/013-workspace/copy-out.md "The api": the setting rides on the document read; absent (an older api) is on.
+describe('seedFetchedDocument and copy out', () => {
+  it.each([
+    [false, false],
+    [true, true],
+    [undefined, true],
+  ])('hands on viewersCopyOut %s as %s', async (sent, held) => {
+    const set = vi.fn();
+    await seed(
+      true,
+      vi.fn(),
+      vi.fn(),
+      vi.fn(),
+      vi.fn(),
+      vi.fn(),
+      set,
+    )('me', { ...fetched, ...(sent === undefined ? {} : { viewersCopyOut: sent }) }, 'CODE', null);
+    expect(set).toHaveBeenCalledWith(held);
   });
 });
 

@@ -49,6 +49,8 @@ export function makeSeedFetchedDocument(deps: {
   setDocumentShareable: SetState<boolean>;
   setDocumentShareCode: SetState<string | null>;
   setDocumentTeamId: SetState<string | null>;
+  // Copy out (docs/specs/013-workspace/copy-out.md): absent from an older api reads as on.
+  setViewersCopyOut: SetState<boolean>;
   setLoadedExistingDocument: SetState<boolean>;
   setLoadedTabIds: SetState<Set<string>>;
 }) {
@@ -72,6 +74,7 @@ export function makeSeedFetchedDocument(deps: {
     setDocumentShareable,
     setDocumentShareCode,
     setDocumentTeamId,
+    setViewersCopyOut,
     setLoadedExistingDocument,
     setLoadedTabIds,
   } = deps;
@@ -170,6 +173,7 @@ export function makeSeedFetchedDocument(deps: {
     setDocumentShareCode(fetched.shareCode);
     setDocumentOwnerId(fetched.ownerId);
     setDocumentOwnerName(fetched.ownerName ?? null);
+    setViewersCopyOut(fetched.viewersCopyOut !== false);
     setDocumentOwnerColor(fetched.ownerColor ?? null);
     setDocumentOpenedDates({ createdAt: fetched.createdAt, savedAt: fetched.savedAt });
     // Telemetry (docs/specs/017-telemetry/telemetry.md): an existing document was opened — every open,

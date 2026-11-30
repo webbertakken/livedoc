@@ -932,6 +932,7 @@ export function useEditorState(opts: { surface?: EditorSurface } = {}) {
     workbench?.ended ? 'view' : previewLevel,
     toast.info,
     previewLevel === 'participate' && canToggleRole ? previewAdderKey() : null,
+    realtime.viewersCopyOut,
   );
   // The document's structure (tabs, their order and folders, the name, the
   // deck) is read-only for a view link and for any tab-scoped link: a scoped
@@ -1100,6 +1101,7 @@ export function useEditorState(opts: { surface?: EditorSurface } = {}) {
       setDocumentShareCode,
       setDocumentTeamId,
       setDocumentServerStored: realtime.setDocumentServerStored,
+      setViewersCopyOut: realtime.setViewersCopyOut,
       setHydrated,
       setIsOwner,
       setLoadedExistingDocument,

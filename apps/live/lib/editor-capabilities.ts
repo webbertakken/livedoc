@@ -13,7 +13,7 @@ import {
   participantWritesOn,
   type Element,
 } from '@livedoc/document';
-import type { AccessLevel } from '@livedoc/api-schema';
+import { mayCopyOut, type AccessLevel } from '@livedoc/api-schema';
 
 export type EditorCapabilities = {
   level: AccessLevel;
@@ -52,6 +52,10 @@ export type EditorCapabilities = {
   // event marked, a hotspot answered and a lane named by an Editor alone, since each reshapes the board; everyone
   // sees them.
   structure: boolean;
+  // Copy out (docs/specs/013-workspace/copy-out.md): download, print, make a copy and copy. An Editor's always; a
+  // Participant's and a Viewer's while the document's sharing leaves it on. Every kind and the canvas hide their
+  // controls by it.
+  copyOut: boolean;
 };
 
 const never = () => false;
@@ -64,8 +68,11 @@ export function resolveEditorCapabilities(input: {
   level: AccessLevel;
   // This Participant's adder key, from its room ticket; null until one is held.
   adderKey: string | null;
+  // The document's copy out setting (LiveDoc `viewersCopyOut`).
+  viewersCopyOut: boolean;
 }): EditorCapabilities {
   const { level, adderKey } = input;
+  const copyOut = mayCopyOut(level, input.viewersCopyOut);
   if (level === 'edit') {
     return {
       level,
@@ -85,6 +92,7 @@ export function resolveEditorCapabilities(input: {
       suggestions: true,
       contexts: true,
       structure: true,
+      copyOut,
     };
   }
   if (level === 'view') {
@@ -106,6 +114,7 @@ export function resolveEditorCapabilities(input: {
       suggestions: false,
       contexts: false,
       structure: false,
+      copyOut,
     };
   }
   const own = (el: Element) => addedByAdder(el, adderKey);
@@ -129,6 +138,7 @@ export function resolveEditorCapabilities(input: {
     suggestions: false,
     contexts: false,
     structure: false,
+    copyOut,
   };
 }
 
