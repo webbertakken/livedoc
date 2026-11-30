@@ -213,6 +213,19 @@ with the text document):
 
 - The editor's shared state (`useEditorState`) still holds the canvas's state and loads with every document: about
   1.3 MB of the document route's first load before compression is shared code a surface does not use.
+  Every kind opened on a slow device (4x CPU, 4 Mbit/s, 100 ms; `apps/live/e2e/perf/document-open.perf.ts`, medians
+  of three cold opens, load under 5, 2026-11-30 on `main` at `49730c98a5`), the before of the split:
+
+  | Kind          | Open      | LCP      | First interaction | Script (uncompressed) |
+  | ------------- | --------- | -------- | ----------------- | --------------------- |
+  | Canvas        | 11,884 ms | 2,136 ms | 64 ms             | 5,270 KiB             |
+  | Text document | 11,089 ms | 2,144 ms | 32 ms             | 4,531 KiB             |
+  | Spreadsheet   | 13,271 ms | 2,132 ms | 48 ms             | 5,627 KiB             |
+  | PDF document  | 9,907 ms  | 2,132 ms | 40 ms             | 4,219 KiB             |
+
+  LCP is the shell's and the same for every kind; the open is the content drawn, and the script each kind runs differs
+  by what its surface adds to the shared state every kind carries.
+
 - The spreadsheet's read-only view for the other pane.
 - **PDF from a file** in a This Browser document, which holds a PDF document but takes no PDF tab from the add menu.
 
