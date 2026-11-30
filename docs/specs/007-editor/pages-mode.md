@@ -616,9 +616,8 @@ given in one go rather than page by page.
   `apply_background_to_all` ([Pages for agents](../024-agents/pages-for-agents.md)).
 - **Share roles**: as any background, an Editor's alone. A Participant's or a Viewer's press on a
   page with the Format tool is an empty-canvas press, and they see no Apply to All.
-- The pure edits are `pageBackgroundSpread` and `pageBackgroundCopied`
-  (`packages/document/src/pages-background-copy.ts`), shared by the panel, the Format tool and
-  the agents.
+- The pure edits were `pageBackgroundSpread` and `pageBackgroundCopied`, shared by the panel, the Format tool
+  and the agents (removed with Pages mode).
 
 ### Beside the cog
 

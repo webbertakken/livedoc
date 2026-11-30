@@ -47,8 +47,8 @@ it. Every character has a stable identity, so edits commute.
 
 ### B. A block tree over room ops
 
-Today's article: blocks with ids, a diff into `put` and `remove` ops, last commit wins per block (verified:
-`packages/document/src/article-flow-ops.ts`).
+Today's article: blocks with ids, a diff into `put` and `remove` ops, last commit wins per block (verified in
+the article's block ops, since removed with Pages mode).
 
 - Two people in one paragraph lose one person's words (verified: `article-pages.md` "Collaboration" says so).
 - Offline edits replay as whole-block puts over newer text (inferred).
