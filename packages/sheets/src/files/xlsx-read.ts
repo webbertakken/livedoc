@@ -43,6 +43,7 @@ import { allRead, WORKBOOK_READ, WORKSHEET_READ, XlsxKeeper } from './xlsx-kept-
 import { readXlsxDxfs, readXlsxFormatRules } from './xlsx-format-rules';
 import { readXlsxValidations } from './xlsx-validation';
 import { liveDocExtOf, readXlsxProtection } from './xlsx-protection';
+import { readXlsxPrint } from './xlsx-print';
 import { keptTables, readXlsxTableRecord, readXlsxTables } from './xlsx-tables';
 import {
   isFilterName,
@@ -471,6 +472,9 @@ export async function readXlsx(
     const threads = threadsWithinLimits(
       threaded.threads.filter((t) => t.r2 < ROWS_MAX && t.c2 < COLS_MAX),
     ).threads;
+    // Its print settings (standard-mapping.md "Print settings in the file", D597).
+    const printed = readXlsxPrint(worksheet.root, ns, locale);
+    if (printed.nearest) book.losses.push({ k: 'print_nearest', sheet: name });
     const legacy = childElement(worksheet.root, ns, 'legacyDrawing');
     const read = new Set([
       ...(legacy ? [legacy] : []),
@@ -479,6 +483,7 @@ export async function readXlsx(
       ...protection.read,
       ...filtered.read,
       ...hyperlinks.read,
+      ...printed.read,
     ]);
     tableRecords.push(readXlsxTableRecord(liveDocExtOf(worksheet.root, ns)));
     keeper?.sheetEntry(sheet, sheets.length);
@@ -510,6 +515,7 @@ export async function readXlsx(
       ...(validations.rules.length ? { validations: validations.rules } : {}),
       ...(found.protections ? { protections: found.protections } : {}),
       ...(threads.length ? { threads } : {}),
+      print: printed.print,
     });
   }
   // Its cells' pictures (standard-mapping.md "Pictures in a cell").

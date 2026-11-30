@@ -17,6 +17,7 @@ import {
   type KeptPart,
 } from './kept-content';
 import { withSheetPrOwn } from './xlsx-lines';
+import { xlsxPrintMerged } from './xlsx-print';
 import { keptRunsText } from './xlsx-cell-text';
 import { SPREADSHEETML_NS } from './xlsx-parts';
 
@@ -85,7 +86,14 @@ const WORKSHEET_ORDER = [
 ];
 
 /** One of LiveDoc's own children of a root, by its element name, and its XML. */
-export type OwnChild = { name: string; xml: string };
+export type OwnChild = {
+  name: string;
+  xml: string;
+  // Its attributes a kept element of its name keeps as it has them, or not at all (a paper LiveDoc does not offer).
+  keptWins?: readonly string[];
+  // The values its attributes left out mean, written over a kept element's own.
+  defaults?: Readonly<Record<string, string>>;
+};
 
 // Kept children and LiveDoc's own in the schema's order: a kept child the schema does not name (another suite's,
 // such as Excel's revision pointer) stays after the kept child it followed in the file.
@@ -121,7 +129,18 @@ const COUNTED: Readonly<Record<string, RegExp>> = {
   tableParts: /<(?:[\w.-]+:)?tablePart[\s/>]/g,
 };
 // The worksheet's children LiveDoc's own replaces, kept or not.
-const REPLACED: ReadonlySet<string> = new Set(['sheetProtection', 'autoFilter', 'hyperlinks']);
+const REPLACED: ReadonlySet<string> = new Set([
+  'sheetProtection',
+  'autoFilter',
+  'hyperlinks',
+  'headerFooter',
+]);
+// The print elements LiveDoc writes its own attributes over, kept or not (standard-mapping.md "Print settings in the file").
+const ATTRIBUTES_MERGED: ReadonlySet<string> = new Set([
+  'printOptions',
+  'pageMargins',
+  'pageSetup',
+]);
 
 // A kept child with LiveDoc's own of the same name inside it, after its children; a `dataValidations`' or a
 // `tableParts`' count made its children's again.
@@ -342,6 +361,11 @@ export class XlsxKeptWriter {
     const kept = items.map((item) => {
       const xml = keptXmlWithin(item, rootNs);
       const local = keptLocalName(xml);
+      const over = ATTRIBUTES_MERGED.has(local) && own.find((child) => child.name === local);
+      if (over && !merged.has(local)) {
+        merged.add(local);
+        return xlsxPrintMerged(xml, over);
+      }
       if (MERGED.has(local) && !merged.has(local)) {
         merged.add(local);
         return mergedChild(xml, own.find((child) => child.name === local)?.xml ?? null);

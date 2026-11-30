@@ -70,7 +70,7 @@ export const SHEET_VIEWS =
 export const MERGES = '<mergeCells count="1"><mergeCell ref="A1:B1"/></mergeCells>';
 export const LINKS = '<hyperlinks><hyperlink ref="A2" r:id="rId3"/></hyperlinks>';
 export const MARGINS =
-  '<pageMargins left="0.7" right="0.7" top="0.75" bottom="0.75" header="0.3" footer="0.3"/>';
+  '<pageMargins left="0.7" right="0.7" top="0.75" bottom="0.75" header="0.5" footer="0.3"/>';
 export const DRAWING = '<drawing r:id="rId1"/>';
 export const CONTROLS = '<controls><control shapeId="1" r:id="rId8"/></controls>';
 export const RULES =

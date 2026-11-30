@@ -5,6 +5,7 @@ import { makeSheets } from '../testing/book';
 import { cellKey, type Sheet } from '../sheet';
 import { sheetsFromFile, workbookFileOf, type WorkbookFile } from './workbook-file';
 import { fileLinesOf } from './file-lines';
+import { resolvePrint } from '../print/print-settings';
 
 function seeded(n = 7): () => number {
   let x = n;
@@ -60,12 +61,15 @@ describe('workbookFileOf', () => {
       },
       { rows: 5, cols: 6 },
     );
+    // Each sheet's print settings, filled in for the locale (standard-mapping.md "Print settings in the file").
+    const print = { ...resolvePrint(undefined, 'en-GB'), paperDefault: true };
     const engine = new Workbook({ sheets, locale: 'en-GB' });
     expect(workbookFileOf(engine, sheets, 'en-GB')).toEqual({
       sheets: [
         {
           name: 'Budget',
           lines: fileLinesOf(sheets[0]!.layout),
+          print,
           rows: 5,
           cols: 6,
           cells: [
@@ -83,6 +87,7 @@ describe('workbookFileOf', () => {
           cols: 6,
           cells: [{ r: 0, c: 0, value: { k: 'n', v: 40 } }],
           lines: fileLinesOf(sheets[1]!.layout),
+          print,
         },
       ],
     });
@@ -362,5 +367,22 @@ describe('sheetsFromFile', () => {
     expect(
       sheetsFromFile({ sheets: [{ name: 'S', rows: 1, cols: 1, cells: [] }] }, 'en-GB').sheets,
     ).toHaveLength(1);
+  });
+
+  // standard-mapping.md "Print settings in the file" (D596, D597): a sheet keeps only what differs from the defaults.
+  it("keeps a file sheet's print settings as only what differs for the locale", () => {
+    const sheet = (print: object) => ({
+      name: 'S',
+      rows: 1,
+      cols: 1,
+      cells: [],
+      print: { ...resolvePrint(undefined, 'en-GB'), ...print },
+    });
+    const [own, plain] = sheetsFromFile(
+      { sheets: [sheet({ paper: 'a3', grid: false }), sheet({ paperDefault: true })] },
+      'en-GB',
+    ).sheets;
+    expect(own!.layout.print).toEqual({ paper: 'a3', grid: false });
+    expect(plain!.layout.print).toBeUndefined();
   });
 });
