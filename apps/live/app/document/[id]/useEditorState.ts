@@ -882,6 +882,17 @@ export function useEditorState(opts: { surface?: EditorSurface } = {}) {
     loadedTabIdsRef.current.add(id);
     setLoadedTabIds((prev) => (prev.has(id) ? prev : new Set(prev).add(id)));
   };
+  // Tabs a peer's tab list took away are no longer loaded: one listed again (a deleted sheet put back by Undo) is a
+  // placeholder usePerTabLoad fetches, never one that stays empty (meta-keep-local.ts tabsLeft).
+  const forgetTabsLoaded = (ids: readonly string[]) => {
+    for (const id of ids) loadedTabIdsRef.current.delete(id);
+    setLoadedTabIds((prev) => {
+      if (!ids.some((id) => prev.has(id))) return prev;
+      const next = new Set(prev);
+      for (const id of ids) next.delete(id);
+      return next;
+    });
+  };
   // Re-attempt the active tab's failed lazy fetch. Clear its error so
   // the overlay swaps from the error card to the spinner, drop it from
   // the loaded-set so the effect actually refetches, then bump the nonce
@@ -1402,6 +1413,7 @@ export function useEditorState(opts: { surface?: EditorSurface } = {}) {
     pendingIdeaIds: ideaPosts.pendingIdeaIds,
     loadedTabIdsRef,
     markTabLoaded,
+    forgetTabsLoaded,
     setLivePresence,
     setLiveAgents,
     setRemoteSelections,

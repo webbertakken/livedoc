@@ -26,3 +26,12 @@ export function keepUnsavedTabChanges(
   });
   return out.length === after.length && out.every((t, i) => t === after[i]) ? after : out;
 }
+
+/**
+ * The tabs a peer's list took off the screen: their ids are no longer loaded here, so a tab listed again (a deleted
+ * sheet put back by Undo) arrives as a placeholder that loads, never one that stays empty. Pure.
+ */
+export function tabsLeft(before: readonly Tab[], after: readonly Tab[]): string[] {
+  const kept = new Set(after.map((t) => t.id));
+  return before.filter((t) => !kept.has(t.id)).map((t) => t.id);
+}
