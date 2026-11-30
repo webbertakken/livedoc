@@ -63,6 +63,10 @@ Ruled (director, 2026-11-20): a background job behind a Worker variable, as the 
 - **The operator's read** (built): `scripts/sheets-migration.ts dry (--local | --remote)` in `apps/api` reads those
   rows through wrangler, never writing, prints the totals by kind and every failure, and exits non-zero until every
   document is planned and none failed. Run on preview, then production, before any write, with Webber's yes.
+- **The run's read** (built): `scripts/sheets-migration.ts run (--local | --remote)` reads `sheet_migration_runs` the
+  same way: the documents by outcome (none, in place, split, failed, restored, not run yet), each migrated document
+  with its room (and a split's spreadsheet), and every failure; it exits non-zero until every document has run and
+  none failed.
 
 ## The run
 
@@ -72,7 +76,9 @@ Built where its targets exist (Phase 16): with the switch at `run`, once Plan no
   (default, D526: a run writes whole documents, so fewer a minute than a count). Every document is asked, not only
   those the dry run planned, so a document copied since is migrated too. Each outcome is written to D1's
   `sheet_migration_runs` (none, migrated, failed, restored; the plan's counts; the spreadsheet a split made; when):
-  logged `[sheets-migrate] <documentId> kind=<kind> tabs=<n> sheets=<n> cells=<n> room=<roomId>`, a document with
+  logged `[sheets-migrate] <documentId> kind=<kind> tabs=<n> sheets=<n> cells=<n> room=<roomId> checks=passed` (a
+  split's adding `spreadsheet=<id> copy=passed`: written only once its checks held, so each line is its room's proof),
+  a document with
   nothing to move `[sheets-migrate] none <documentId>`, a failure `[sheets-migrate] failed <documentId> <reason>`, tried
   again after an hour. One document is run at a time. The links scoped to a tab a run removed are revoked, as a removed
   tab's are, logged `[sheets-migrate] links.revoked <documentId> tab=<tabId> count=<n>`.

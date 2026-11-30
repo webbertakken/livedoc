@@ -59,8 +59,10 @@ async function runOne(env: SweepEnv, doc: SplitDocument, now: number): Promise<S
     const run = asked.outcome === 'split' ? await runSheetSplit(env, doc, asked.seed, now) : asked;
     if (run.outcome === 'migrated') {
       const { tabs, sheets, cells } = run.counts;
+      // Migrated only once the room's read-back held, and a split's spreadsheet read back its cells: said, as the proof.
+      const copy = run.kind === 'split' ? ` spreadsheet=${run.spreadsheetId} copy=passed` : '';
       console.info(
-        `[sheets-migrate] ${id} kind=${run.kind} tabs=${tabs} sheets=${sheets} cells=${cells} room=${run.room}`,
+        `[sheets-migrate] ${id} kind=${run.kind} tabs=${tabs} sheets=${sheets} cells=${cells} room=${run.room} checks=passed${copy}`,
       );
     } else if (run.outcome === 'none') console.info(`[sheets-migrate] none ${id}`);
     else console.error(`[sheets-migrate] failed ${id} ${run.reason}`);

@@ -96,7 +96,7 @@ describe('sweepSheetMigrationRun', () => {
       room_id: 'room-a',
     });
     expect(info).toHaveBeenCalledWith(
-      '[sheets-migrate] a kind=in-place tabs=2 sheets=3 cells=40 room=room-a',
+      '[sheets-migrate] a kind=in-place tabs=2 sheets=3 cells=40 room=room-a checks=passed',
     );
     // Run once: never asked again.
     expect(await sweepSheetMigrationRun(s.env, NOW + SHEET_RUN_RETRY_MS * 2)).toMatchObject({
@@ -128,7 +128,7 @@ describe('sweepSheetMigrationRun', () => {
       spreadsheet_id: 'sp-1',
     });
     expect(info).toHaveBeenCalledWith(
-      '[sheets-migrate] a kind=split tabs=2 sheets=3 cells=40 room=room-a',
+      '[sheets-migrate] a kind=split tabs=2 sheets=3 cells=40 room=room-a checks=passed spreadsheet=sp-1 copy=passed',
     );
   });
 
