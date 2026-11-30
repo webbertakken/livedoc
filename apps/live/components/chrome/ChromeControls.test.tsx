@@ -49,6 +49,19 @@ describe('ChromeControls order', () => {
     expect(controls()).not.toContain('Start Draw Tour');
   });
 
+  // docs/specs/004-interface-design/report-a-bug-entries.md: after Search, unless the host draws it beside the account.
+  it('holds Report a Bug after Search unless the host draws it beside the account', () => {
+    render(<Bar />);
+    expect(controls().slice(0, 2)).toEqual(['Search', 'Report a Bug']);
+    cleanup();
+    render(
+      <div data-testid="bar">
+        <ChromeControls onOpenSearch={() => {}} reportBug={false} appearance={false} />
+      </div>,
+    );
+    expect(controls()).not.toContain('Report a Bug');
+  });
+
   it('keeps offering a tour after it is taken, so it can be taken again', () => {
     let starts = 0;
     render(<Bar />);

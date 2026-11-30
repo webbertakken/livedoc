@@ -24,7 +24,9 @@ The sidebar holds navigation only. It carries no greeting, no search field, no N
   account control, searches and filters the documents of the current view, Home included. The bottom bar's Search
   opens the app-wide search panel.
 - **New folder** and **New Document** live in the page header of the view they create in, Home's included.
-- The account is reached from the header's account menu.
+- The account is reached from the header's account menu, with Report a Bug right beside it
+  ([Report a Bug entries](../004-interface-design/report-a-bug-entries.md#beside-the-account)); the bottom bar draws
+  Report a Bug only in a workbench frame, which has no header.
 
 ## Look
 

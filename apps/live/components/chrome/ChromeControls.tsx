@@ -20,6 +20,7 @@ export function ChromeControls({
   github = true,
   appearance = true,
   tourOffer = true,
+  reportBug = true,
 }: {
   onOpenSearch?: () => void;
   onOpenSettings?: () => void;
@@ -36,6 +37,8 @@ export function ChromeControls({
   appearance?: boolean;
   // The Start Tour button leads the controls; the editor's actions group draws it with the document actions instead.
   tourOffer?: boolean;
+  // Report a Bug; withheld where the host draws it beside the account (AccountControls, report-a-bug-entries.md).
+  reportBug?: boolean;
 }) {
   const BTN = useChromeButtonClass(labelled);
   return (
@@ -52,8 +55,8 @@ export function ChromeControls({
           </button>
         </HoverCard>
       ) : null}
-      {/* Report a Bug (docs/specs/004-interface-design/report-a-bug-entries.md): after Search, kept on a phone. */}
-      <ReportBugButton labelled={labelled} />
+      {/* Report a Bug (docs/specs/004-interface-design/report-a-bug-entries.md): after Search where no account is drawn. */}
+      {reportBug ? <ReportBugButton labelled={labelled} /> : null}
       {github ? (
         <>
           {/* Open-source repo link (the codebase is public + MIT, docs/specs/002-project-scope/open-source-and-business-model.md). An

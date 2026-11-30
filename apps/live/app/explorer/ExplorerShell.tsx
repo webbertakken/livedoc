@@ -6,7 +6,7 @@ import { dropSettingsLink } from '@/lib/settings-link';
 import { usePathname } from 'next/navigation';
 import { useEffect, type ReactNode } from 'react';
 import { Brand, ProductNavLinks } from '@livedoc/ui';
-import { AuthControls } from '@/components/chrome/AuthControls';
+import { AccountControls } from '@/components/chrome/AccountControls';
 import { LensField } from './lens/LensField';
 import { LensAnnouncer } from './lens/LensStates';
 import { ChromeControls } from '@/components/chrome/ChromeControls';
@@ -198,7 +198,7 @@ function ShellChrome({ children }: { children: ReactNode }) {
             />
           </div>
           <div className="flex h-14 items-stretch lg:col-start-3 lg:justify-self-end">
-            <AuthControls onOpenAccount={() => openSettingsOn('account')} />
+            <AccountControls look="header" onOpenAccount={() => openSettingsOn('account')} />
           </div>
         </header>
       ) : (
@@ -277,6 +277,8 @@ function ShellChrome({ children }: { children: ReactNode }) {
           onOpenSearch={() => setSearchOpen(true)}
           onOpenSettings={surface.settings ? () => setSettingsOpen(true) : undefined}
           github={surface.appLinks}
+          // Report a Bug sits beside the header's account; a workspace frame has no header, so it keeps it here.
+          reportBug={!surface.appHeader}
           appearance={surface.appearance}
         />
         {/* A workspace frame's Open in LiveDoc: this view in a full tab. */}

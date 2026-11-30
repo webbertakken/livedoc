@@ -1,12 +1,12 @@
 'use client';
 
 // The right of the office title row (docs/specs/034-text-documents/editing-surface.md "The title row"): Comment
-// history where the kind has comments, Settings, Share or Make a copy, the people here, and the account at the far
-// right, as Google places its account picture. On a phone Share and Make a copy keep their glyph alone, and the rest
-// moves into More (office-shell.md "Phone and tablet").
+// history where the kind has comments, Settings, Share or Make a copy, the people here, then Report a Bug and the
+// account at the far right, as Google places its account picture. On a phone Share and Make a copy keep their glyph
+// alone, and the rest moves into More (office-shell.md "Phone and tablet").
 import type { ReactNode } from 'react';
 import { HoverCard } from '@livedoc/ui';
-import { AuthControls } from '@/components/chrome/AuthControls';
+import { AccountControls } from '@/components/chrome/AccountControls';
 import { TourOfferButton } from '@/components/tour/TourOfferButton';
 import type { OfficeChrome, OfficePerson } from './office-chrome';
 import type { OfficeActions } from '@/lib/office/office-catalogue';
@@ -17,12 +17,9 @@ import {
   OfficeSettingsIcon,
   OfficeSharedIcon,
 } from './office-icons';
+import { OFFICE_ICON_BUTTON } from './office-icon-button';
 import { OfficeModeSwitch, type OfficeModeChoice } from './OfficeModeSwitch';
 import { OfficePeople } from './OfficePeople';
-
-// A round icon button of the title row: 32 px, 44 px reach on touch.
-export const OFFICE_ICON_BUTTON =
-  'relative flex size-field shrink-0 items-center justify-center rounded-full text-(--office-icon) outline-none touch-target hover:bg-(--office-hover) focus-visible:ring-2 focus-visible:ring-(--office-focus) aria-pressed:text-(--office-ink)';
 
 const PILL =
   'relative flex h-10 shrink-0 touch-target items-center gap-2 rounded-full px-6 phone:size-10 phone:justify-center phone:px-0 text-body font-medium outline-none focus-visible:ring-2 focus-visible:ring-(--office-focus) focus-visible:ring-offset-2 focus-visible:ring-offset-(--office-chrome) disabled:cursor-wait disabled:opacity-60';
@@ -129,7 +126,7 @@ export function OfficeTitleActions({
       ) : null}
       <div className="contents phone:hidden">
         <OfficePeople people={chrome.people} onFollow={onFollow} />
-        <AuthControls onOpenAccount={chrome.onOpenAccount} />
+        <AccountControls look="office" onOpenAccount={chrome.onOpenAccount} />
       </div>
     </div>
   );

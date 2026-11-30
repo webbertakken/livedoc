@@ -2,13 +2,13 @@
 
 // The actions group, the top line's right (docs/specs/007-editor/toolbar-layout.md "The top line"): Search,
 // Settings, the appearance toggle, a divider, the document actions that apply (Start Tour while offered, Make a Copy,
-// Present, Share or Share Form), then the account control.
+// Present, Share or Share Form), then Report a Bug and the account control.
 
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import type { ComponentProps } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-vi.mock('@/lib/auth-config', () => ({ useSignInAvailable: () => true }));
+vi.mock('@/lib/auth-config', () => ({ useSignInAvailable: () => true, useSignInMode: () => 'on' }));
 vi.mock('@/components/providers/deferred-auth', () => ({
   useDeferredAuth: () => ({
     authLoaded: true,
@@ -58,18 +58,13 @@ const parts = () =>
     .filter((names) => names.length > 0);
 
 describe('ActionsGroup', () => {
-  it('holds the chrome trio, the document actions, then the account, each a part', () => {
+  it('holds the chrome trio, the document actions, then Report a Bug and the account, each a part', () => {
     renderGroup({ present: { slideCount: 2, starting: false, onPresent: vi.fn() } });
     const [trio, actions, account] = parts();
-    // Report a Bug rides with Search (docs/specs/004-interface-design/report-a-bug-entries.md).
-    expect(trio).toEqual([
-      'Search',
-      'Report a Bug',
-      'Application settings',
-      expect.stringMatching(/^Appearance/),
-    ]);
+    expect(trio).toEqual(['Search', 'Application settings', expect.stringMatching(/^Appearance/)]);
     expect(actions).toEqual(['Present', 'Share']);
-    expect(account).toEqual(['Account menu']);
+    // Report a Bug stands beside the account (docs/specs/004-interface-design/report-a-bug-entries.md).
+    expect(account).toEqual(['Report a Bug', 'Account menu']);
   });
 
   // docs/specs/012-collaboration/workshop-mode.md "The control": first among the document actions, only when offered.
@@ -145,12 +140,12 @@ describe('ActionsGroup', () => {
     expect(parts()[1]![0]).toBe('Start Diagram Tour');
   });
 
-  it('through the welcome flow, holds the account control alone', () => {
+  it('through the welcome flow, holds the account control and Report a Bug alone', () => {
     renderGroup({
       documentActions: false,
       present: { slideCount: 1, starting: false, onPresent: vi.fn() },
     });
-    expect(parts()).toEqual([['Account menu']]);
+    expect(parts()).toEqual([['Report a Bug', 'Account menu']]);
   });
 
   // docs/specs/013-workspace/workbench-embeds.md: a workbench frame has no app surroundings (no Share, no
