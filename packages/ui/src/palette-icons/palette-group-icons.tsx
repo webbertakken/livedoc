@@ -17,17 +17,6 @@ export function EmbedGroupIcon() {
   );
 }
 
-/** Components → Web Elements: a page with a header band and stacked sections. */
-export function WebGroupIcon() {
-  return (
-    <Glyph size={18} units={24}>
-      <rect x="3" y="3" width="18" height="18" rx="2.5" />
-      <path d="M3 8h18" />
-      <rect x="6" y="11" width="12" height="3.5" rx="1" fill="currentColor" stroke="none" />
-      <path d="M6 17.5h7" />
-    </Glyph>
-  );
-}
 
 /** Behaviour → Reactions: a smile, the feeling every one of them throws. */
 export const ReactionGroupIcon = lucideGlyph(lucideSmile, 18);

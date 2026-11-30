@@ -4,7 +4,7 @@ import type { PendingDraw } from '@/lib/draw-mode';
 import { PaletteTileGrid, type PaletteTileActions } from './PaletteTileGrid';
 import { PaletteToolRows } from './PaletteToolRows';
 import { PaletteTileGroup } from './PaletteTileGroup';
-import { EmbedGroupIcon, WebGroupIcon } from '@livedoc/ui';
+import { EmbedGroupIcon } from '@livedoc/ui';
 import type { PaletteTileDef } from './palette-tile-defs';
 import { EventStormingBoardRows, type EsBoardControls } from './EventStormingBoardRows';
 
@@ -29,15 +29,6 @@ type TabProps = {
 
 export function PaletteShapesTab({ pendingDraw, actions, tiles }: TabProps) {
   return <PaletteTileGrid tiles={tiles} actions={actions} pendingDraw={pendingDraw} />;
-}
-
-// The structural elements (docs/specs/010-palette/build-category.md): Mind node, Lane, Frame, Timeline, Table.
-// Rows with a blurb rather than a bare icon grid: these are all "a container
-// that holds other work", so the picture alone doesn't separate them — "Tab
-// adds a child, Enter a sibling" vs "A titled band that carries its steps" is
-// the thing you are choosing between.
-export function PaletteBuildTab({ pendingDraw, actions, tiles }: TabProps) {
-  return <PaletteToolRows tiles={tiles} actions={actions} pendingDraw={pendingDraw} />;
 }
 
 // The wordy elements (docs/specs/010-palette/palette-top-level-categories.md): Page, Text, Sticky Note, Annotation.
@@ -119,39 +110,4 @@ export function PaletteMediaTab({ pendingDraw, actions, tiles: media }: TabProps
       ) : null}
     </div>
   );
-}
-
-// The website composites (Banner, Hero, Header, Callout, Stat row, Process)
-// collapse behind one Web Elements row, the same way Media's embeds do: they
-// are six of the eleven tiles here and were crowding out the diagram content
-// that moved in beside them (docs/specs/010-palette/palette-top-level-categories.md).
-export function PaletteComponentsTab({ pendingDraw, actions, tiles: components }: TabProps) {
-  return (
-    <div className="flex flex-col gap-0.5">
-      <PaletteToolRows
-        tiles={components.filter((t) => !t.tileGroup)}
-        actions={actions}
-        pendingDraw={pendingDraw}
-      />
-      {/* A layout that leaves the whole group out leaves its row out too. */}
-      {components.some((t) => t.tileGroup === 'web') ? (
-        <PaletteTileGroup
-          title="Web Elements"
-          blurb="Themed page sections"
-          icon={<WebGroupIcon />}
-          tiles={components.filter((t) => t.tileGroup === 'web')}
-          actions={actions}
-          pendingDraw={pendingDraw}
-        />
-      ) : null}
-    </div>
-  );
-}
-
-// Wireframing device-frame primitives (browser / monitor / laptop / phone /
-// tablet / smartwatch) — see docs/specs/008-canvas/canvas-and-palette.md "Devices". Rows with a blurb: the frames
-// are six grey rectangles of slightly different proportions, so the name and
-// what it is for do the work the outline cannot.
-export function DevicePickerTab({ pendingDraw, actions, tiles }: TabProps) {
-  return <PaletteToolRows tiles={tiles} actions={actions} pendingDraw={pendingDraw} />;
 }
