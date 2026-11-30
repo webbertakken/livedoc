@@ -92,3 +92,45 @@ index dccfb76918c8c70fe5a5b12372cdabcc9d8c58dd..14d90aa089aaf2453f8b10fe08019c9d
      }, ySyncPluginKey)
    }
  
+diff --git a/src/plugins/undo-plugin.js b/src/plugins/undo-plugin.js
+index 7c9448ba4215a9904390468d8d22d5d7b6656435..cbd35692a26528ee1019ee69b86f3c327d1d2de3 100644
+--- a/src/plugins/undo-plugin.js
++++ b/src/plugins/undo-plugin.js
+@@ -103,22 +103,29 @@ export const yUndoPlugin = ({ protectedNodes = defaultProtectedNodes, trackedOri
+   },
+   view: view => {
+     const ystate = ySyncPluginKey.getState(view.state)
+-    const undoManager = yUndoPluginKey.getState(view.state).undoManager
+-    undoManager.on('stack-item-added', ({ stackItem }) => {
++    const _undoManager = yUndoPluginKey.getState(view.state).undoManager
++    // A step's selection is kept under the type it was made in, so an undo manager handed in, which outlives this
++    // editor, puts the caret back in the next editor bound to the same type.
++    const onAdded = ({ stackItem }) => {
+       const binding = ystate.binding
+       if (binding) {
+-        stackItem.meta.set(binding, yUndoPluginKey.getState(view.state).prevSel)
++        stackItem.meta.set(binding.type, yUndoPluginKey.getState(view.state).prevSel)
+       }
+-    })
+-    undoManager.on('stack-item-popped', ({ stackItem }) => {
++    }
++    const onPopped = ({ stackItem }) => {
+       const binding = ystate.binding
+       if (binding) {
+-        binding.beforeTransactionSelection = stackItem.meta.get(binding) || binding.beforeTransactionSelection
++        binding.beforeTransactionSelection = stackItem.meta.get(binding.type) || binding.beforeTransactionSelection
+       }
+-    })
++    }
++    _undoManager.on('stack-item-added', onAdded)
++    _undoManager.on('stack-item-popped', onPopped)
+     return {
+       destroy: () => {
+-        undoManager.destroy()
++        _undoManager.off('stack-item-added', onAdded)
++        _undoManager.off('stack-item-popped', onPopped)
++        // An undo manager handed in is its caller's to destroy (yjs/y-prosemirror#102); the one made here goes with it.
++        if (undoManager === null) _undoManager.destroy()
+       }
+     }
+   }

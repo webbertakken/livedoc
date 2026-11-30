@@ -35,6 +35,14 @@ describe('text document tabs', () => {
     expect(initialTab(list, '')).toBe('t.0');
   });
 
+  // live-editing-and-storage.md "Kept across tab switches": coming back shows the document tab last shown.
+  it('opens on the tab last shown when the link names none, and on the link’s when it names one', () => {
+    expect(initialTab(list, '', 't.b')).toBe('t.b');
+    expect(initialTab(list, '', 't.gone')).toBe('t.0');
+    expect(initialTab(list, '?doctab=t.a', 't.b')).toBe('t.a');
+    expect(initialTab(list, '?doctab=t.gone', 't.b')).toBe('t.b');
+  });
+
   it('steps to the next or previous tab in the outline’s order, nowhere at either end', () => {
     expect(stepTab(list, 't.0', 1)).toBe('t.a');
     expect(stepTab(list, 't.a', 1)).toBe('t.b');

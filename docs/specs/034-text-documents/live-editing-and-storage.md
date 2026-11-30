@@ -98,6 +98,30 @@ changes ([Text and paragraphs](text-and-paragraphs.md#update-to-match)).
   gathered, though it is kept out of undo: `patches/y-prosemirror@1.3.7.patch` ends it only for a change to the
   writing, so typing stays one step while comments, pages and peers redraw between keys.
 
+### Kept across tab switches
+
+A text document tab's undo lives as long as the visit to its document, not as long as its surface: switching to
+another tab of the document (a canvas tab, another text document, a spreadsheet) and back, or moving it between
+split view's panes, finds Undo and Redo where they were, as a word processor's window keeps them.
+
+- **What is held**: for each text document tab shown during the visit, its live state bound to the room (or to This
+  Browser) and the body's undo manager, kept after its surface unmounts. A surface mounting again takes the held
+  state at once (no second read of the state, so it opens without its loading wait) and binds the editor to it
+  with the same undo manager; while hidden, the held state keeps hearing the room, so it is current when shown.
+- **The document tab shown** inside it is held too: coming back shows the document tab last shown, unless the address
+  names one ([Links and navigation](links-and-navigation.md#document-tabs-in-the-outline)). Showing another document
+  tab starts that tab's undo afresh, as now: one undo manager per text document tab, for the body it shows.
+- **Released**, closing the binding (an unconfirmed edit kept in the local copy first, as any close), when: the visit
+  ends (another document opened, the Explorer, the page left); the tab is deleted; the surface opens it again for a
+  reason the held state cannot serve (a Viewer's copy changed, a failed opening tried again, This Browser and the
+  room swapped, a different share code or reader); or more than `TEXT_DOCUMENT_HELD_TABS` (4, `(default)`) are held,
+  the one hidden longest going first.
+- **The undo manager outlives the editor**: y-prosemirror's undo plugin destroys the undo manager it makes when its
+  editor goes; one handed to it is the caller's to destroy, and the plugin removes only its own listeners
+  (`patches/y-prosemirror@1.3.7.patch`, as y-prosemirror's maintainers proposed in yjs/y-prosemirror#102). A step's
+  caret is kept under the body it was made in, so Undo after coming back puts the caret back too.
+- **Logs**: `[text-document] held` (tab, reused or opened), `[text-document] released` (tab, why) ([Observability](#observability)).
+
 ## Storage
 
 - The **room** holds the text document's CRDT and is the **one writer** of its storage: it applies every edit (a
@@ -362,32 +386,33 @@ viewer_copy_unavailable`, and the Viewer sees the error state, never the real do
 
 ## Limits
 
-| Constant                               | Value     | Why                                                                                                                                 |
-| -------------------------------------- | --------- | ----------------------------------------------------------------------------------------------------------------------------------- |
-| `TEXT_DOCUMENT_CHUNK_BYTES`            | 1,900,000 | Under the room's 2,000,000-byte row cap with room for the row's other columns                                                       |
-| `TEXT_DOCUMENT_LOG_BYTES`              | 4,000,000 | (default) Compaction keeps the log to a couple of chunks                                                                            |
-| `TEXT_DOCUMENT_LOG_UPDATES`            | 500       | (default) A log of keystrokes merges in about 10 ms at 500 updates, 0.3 s at 5,000 and 5 s at 20,000                                |
-| `TEXT_DOCUMENT_MAX_STATE_BYTES`        | 64 MB     | (default) The encoded state with every deleted item kept (versions need them); past it, edits are refused with `document_too_large` |
-| `TEXT_DOCUMENT_CARET_MAX_CHARS`        | 256       | (default) A relative position's base64 is a few dozen characters; anything longer is no caret                                       |
-| `TEXT_DOCUMENT_CARET_FRESH_MS`         | 1,500     | (default) As long as an article's caret shows its name                                                                              |
-| `TEXT_DOCUMENT_WORDS_PER_PAGE`         | 500       | (default) A page of 11 pt Arial at single spacing, for counts that need no layout                                                   |
-| A frame of edits                       | 256 KB    | The room's message cap                                                                                                              |
-| `TEXT_DOCUMENT_FRAME_CHARS`            | 200,000   | The most base64 one `text-document` op carries: inside the room's 256 KB message cap with room for the envelope                     |
-| `TEXT_DOCUMENT_UPDATE_MAX_BYTES`       | 8 MB      | The api's body cap; an update sent by the door past it is refused `update_too_large` and stays in the local copy                    |
-| `TEXT_DOCUMENT_LOCAL_SAVE_MS`          | 500       | (default) As long as Google groups typing for undo; an edit the room confirms sooner is never written                               |
-| `TEXT_DOCUMENT_UNDO_GROUP_MS`          | 500       | Typing within it is one undo step, as Google groups it                                                                              |
-| `TEXT_DOCUMENT_VERSION_EVERY_MS`       | 1,800,000 | (default) Google's 30 minutes of edits                                                                                              |
-| `TEXT_DOCUMENT_VERSION_EVERY_UPDATES`  | 1,000     | (default) A burst of edits gets a version before its 30 minutes are up                                                              |
-| `TEXT_DOCUMENT_VERSION_KEEP_ALL_DAYS`  | 30        | (default) After it, one automatic version a day                                                                                     |
-| `TEXT_DOCUMENT_AUTO_VERSIONS_MAX`      | 1,000     | (default) 30 days of non-stop editing takes 1,440; about 2 KB each, 2 MB at the cap                                                 |
-| `TEXT_DOCUMENT_VERSIONS_MAX_BYTES`     | 8 MB      | (default) A backstop: a tab's versions measure a few hundred KB near the character limit                                            |
-| `TEXT_DOCUMENT_NAMED_VERSIONS_MAX`     | 40        | Google's limit of named versions a document                                                                                         |
-| `TEXT_DOCUMENT_VERSION_NAME_MAX_CHARS` | 100       | (default) A name fits the panel's row in two lines                                                                                  |
-| `VIEWER_COPY_BUILD_BUDGET_MS`          | 1,000     | CPU to make a copy of the largest state: nine times the 111 ms measured on a 1.2 MB state with 1,600 suggestions                    |
-| `VIEWER_COPY_APPLY_BUDGET_MS`          | 25        | CPU to copy one update over: thirty times the slowest measured (0.84 ms)                                                            |
-| `VIEWER_COPY_STATE_MAX_BYTES`          | 1,900,000 | A copy past it is let go: about 60 MB of heap, and it compacts into one row under the row cap                                       |
-| `VIEWER_COPY_SOURCE_MAX_BYTES`         | 16 MB     | A stored state past it, history included, is not copied, before any of it is decoded                                                |
-| `VIEWER_COPY_LOG_UPDATES`              | 500       | (default) The copy's log compacts into one row past it, as the state's does                                                         |
+| Constant                               | Value     | Why                                                                                                                                   |
+| -------------------------------------- | --------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| `TEXT_DOCUMENT_CHUNK_BYTES`            | 1,900,000 | Under the room's 2,000,000-byte row cap with room for the row's other columns                                                         |
+| `TEXT_DOCUMENT_LOG_BYTES`              | 4,000,000 | (default) Compaction keeps the log to a couple of chunks                                                                              |
+| `TEXT_DOCUMENT_LOG_UPDATES`            | 500       | (default) A log of keystrokes merges in about 10 ms at 500 updates, 0.3 s at 5,000 and 5 s at 20,000                                  |
+| `TEXT_DOCUMENT_MAX_STATE_BYTES`        | 64 MB     | (default) The encoded state with every deleted item kept (versions need them); past it, edits are refused with `document_too_large`   |
+| `TEXT_DOCUMENT_CARET_MAX_CHARS`        | 256       | (default) A relative position's base64 is a few dozen characters; anything longer is no caret                                         |
+| `TEXT_DOCUMENT_CARET_FRESH_MS`         | 1,500     | (default) As long as an article's caret shows its name                                                                                |
+| `TEXT_DOCUMENT_WORDS_PER_PAGE`         | 500       | (default) A page of 11 pt Arial at single spacing, for counts that need no layout                                                     |
+| A frame of edits                       | 256 KB    | The room's message cap                                                                                                                |
+| `TEXT_DOCUMENT_FRAME_CHARS`            | 200,000   | The most base64 one `text-document` op carries: inside the room's 256 KB message cap with room for the envelope                       |
+| `TEXT_DOCUMENT_UPDATE_MAX_BYTES`       | 8 MB      | The api's body cap; an update sent by the door past it is refused `update_too_large` and stays in the local copy                      |
+| `TEXT_DOCUMENT_LOCAL_SAVE_MS`          | 500       | (default) As long as Google groups typing for undo; an edit the room confirms sooner is never written                                 |
+| `TEXT_DOCUMENT_UNDO_GROUP_MS`          | 500       | Typing within it is one undo step, as Google groups it                                                                                |
+| `TEXT_DOCUMENT_HELD_TABS`              | 4         | (default) Tabs whose state and undo a visit holds while hidden; the largest state takes about 60 MB of heap, so four stay near 250 MB |
+| `TEXT_DOCUMENT_VERSION_EVERY_MS`       | 1,800,000 | (default) Google's 30 minutes of edits                                                                                                |
+| `TEXT_DOCUMENT_VERSION_EVERY_UPDATES`  | 1,000     | (default) A burst of edits gets a version before its 30 minutes are up                                                                |
+| `TEXT_DOCUMENT_VERSION_KEEP_ALL_DAYS`  | 30        | (default) After it, one automatic version a day                                                                                       |
+| `TEXT_DOCUMENT_AUTO_VERSIONS_MAX`      | 1,000     | (default) 30 days of non-stop editing takes 1,440; about 2 KB each, 2 MB at the cap                                                   |
+| `TEXT_DOCUMENT_VERSIONS_MAX_BYTES`     | 8 MB      | (default) A backstop: a tab's versions measure a few hundred KB near the character limit                                              |
+| `TEXT_DOCUMENT_NAMED_VERSIONS_MAX`     | 40        | Google's limit of named versions a document                                                                                           |
+| `TEXT_DOCUMENT_VERSION_NAME_MAX_CHARS` | 100       | (default) A name fits the panel's row in two lines                                                                                    |
+| `VIEWER_COPY_BUILD_BUDGET_MS`          | 1,000     | CPU to make a copy of the largest state: nine times the 111 ms measured on a 1.2 MB state with 1,600 suggestions                      |
+| `VIEWER_COPY_APPLY_BUDGET_MS`          | 25        | CPU to copy one update over: thirty times the slowest measured (0.84 ms)                                                              |
+| `VIEWER_COPY_STATE_MAX_BYTES`          | 1,900,000 | A copy past it is let go: about 60 MB of heap, and it compacts into one row under the row cap                                         |
+| `VIEWER_COPY_SOURCE_MAX_BYTES`         | 16 MB     | A stored state past it, history included, is not copied, before any of it is decoded                                                  |
+| `VIEWER_COPY_LOG_UPDATES`              | 500       | (default) The copy's log compacts into one row past it, as the state's does                                                           |
 
 A refused edit names its limit; nothing is half applied.
 
@@ -409,4 +434,4 @@ A refused edit names its limit; nothing is half applied.
 Fingerprints, each with the document and tab ids and never text: `[text-document] persisted` (revision, bytes,
 chunks, ms), `[text-document] compacted`, `[text-document] digest` (characters, words, ms), `[text-document] merge-offline` (updates, bytes), `[text-document]
 edit-refused` (limit), `[text-document] branch-merged` (unmerged count), `[text-document] version-taken` (version, kind, trigger, bytes, ms), `[text-document] versions-thinned` (count, bytes), `[text-document] version-too-large` (bytes), `[text-document] version-failed` (error: a window's version not taken), `[text-document] version-named` (version), `[text-document] version-restored` (from, to, bytes, ms), `[text-document] author-conflict` (client), `[text-document] author-record-failed` (error), `[viewer-copy] built` (bytes, ms), `[viewer-copy] restored` (updates, ms), `[viewer-copy] compacted` (bytes), `[viewer-copy] dropped` (reason: idle, failed, too-large), `[viewer-copy] failed` (reason, closed Viewers), `[viewer-copy] refused` (since: another copy); in the browser `[text-document] caught-up`
-(bytes sent), `[text-document] sent-by-door` (bytes), `[text-document] local-copy saved|cleared|failed` (bytes).
+(bytes sent), `[text-document] sent-by-door` (bytes), `[text-document] local-copy saved|cleared|failed` (bytes), `[text-document] held` (reused or opened, held count), `[text-document] released` (why: visit-ended, tab-deleted, reopened, over-cap).

@@ -21,6 +21,9 @@ export const TEXT_DOCUMENT_LOCAL_SAVE_MS = 500;
 export const TEXT_DOCUMENT_SAVE_RETRY_MS = 5000;
 /** Typing within this is one undo step, as Google groups it. */
 export const TEXT_DOCUMENT_UNDO_GROUP_MS = 500;
+/** (default) Text document tabs whose live state and undo a visit holds while hidden: the largest state takes about
+ *  60 MB of heap, so four stay near 250 MB (live-editing-and-storage.md "Kept across tab switches"). */
+export const TEXT_DOCUMENT_HELD_TABS = 4;
 /** (default) The update log's count past which compaction folds it into chunks: merging many small updates costs more
  *  than their count (5,000 keystrokes ~0.3 s, 20,000 ~5 s), and every state read and digest merges the log. */
 export const TEXT_DOCUMENT_LOG_UPDATES = 500;

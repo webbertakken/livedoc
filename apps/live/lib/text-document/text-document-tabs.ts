@@ -30,10 +30,19 @@ export function tabAddress(href: string, id: string): string {
 export const tabOfSearch = (search: string): string | null =>
   new URLSearchParams(search).get(DOCUMENT_TAB_PARAM);
 
-/** The tab a text document opens on: the one its link names when listed, else the first. */
-export function initialTab(list: readonly DocumentTab[], search: string): string {
-  const named = tabOfSearch(search);
-  return list.find((t) => t.id === named)?.id ?? list[0]?.id ?? DocumentTabs.firstHead().id;
+/**
+ * The tab a text document opens on: the one its link names when listed, else the one last shown in this visit when
+ * listed (live-editing-and-storage.md "Kept across tab switches"), else the first.
+ */
+export function initialTab(
+  list: readonly DocumentTab[],
+  search: string,
+  lastShown: string | null = null,
+): string {
+  const listed = (id: string | null) => list.find((t) => t.id === id)?.id;
+  return (
+    listed(tabOfSearch(search)) ?? listed(lastShown) ?? list[0]?.id ?? DocumentTabs.firstHead().id
+  );
 }
 
 /** The tab after (`1`) or before (`-1`) this one in the outline's order; null at either end. */

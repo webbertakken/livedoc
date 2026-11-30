@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { EditorState } from 'prosemirror-state';
 import { EditorView } from 'prosemirror-view';
 import { undo, ySyncPlugin, yUndoPluginKey } from 'y-prosemirror';
@@ -17,6 +17,7 @@ import {
   TEXT_DOCUMENT_PAGE_ORIGIN,
   TEXT_DOCUMENT_STYLES_ORIGIN,
   TEXT_DOCUMENT_SUGGESTIONS_ORIGIN,
+  textDocumentUndoManager,
   textDocumentUndoPlugins,
 } from './text-document-undo';
 
@@ -198,5 +199,76 @@ describe('undoing a settle of every suggestion', () => {
     undo(view.state);
     expect(LiveSuggestions.read(doc).map((s) => s.id)).toEqual(['s1', 's2']);
     view.destroy();
+  });
+});
+
+// live-editing-and-storage.md "Kept across tab switches": an undo manager handed in outlives its editor, so the next
+// editor bound to the same body undoes and redoes what the last one did, with the caret put back.
+describe('textDocumentUndoPlugins with an undo manager handed in', () => {
+  const editorOn = (doc: Y.Doc, undoManager?: Y.UndoManager) =>
+    new EditorView(document.createElement('div'), {
+      state: EditorState.create({
+        schema: textDocumentSchema,
+        plugins: [
+          ySyncPlugin(TextDocumentState.body(doc)),
+          ...textDocumentUndoPlugins({ undoManager }),
+        ],
+      }),
+    });
+  const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
+
+  it('keeps undo and redo for the next editor on the same body', async () => {
+    const doc = TextDocumentState.load();
+    const undoManager = textDocumentUndoManager(TextDocumentState.body(doc));
+    const first = editorOn(doc, undoManager);
+    await settle();
+    first.dispatch(first.state.tr.insertText('kept', 1));
+    first.destroy();
+
+    const second = editorOn(doc, undoManager);
+    await settle();
+    expect(second.state.doc.textContent).toBe('kept');
+    expect(undo(second.state)).toBe(true);
+    expect(second.state.doc.textContent).toBe('');
+    expect(undoManager.redo()).not.toBeNull();
+    expect(second.state.doc.textContent).toBe('kept');
+    // Still tracking: what the second editor types is a step of its own.
+    undoManager.stopCapturing();
+    second.dispatch(second.state.tr.insertText('!', 5));
+    expect(undo(second.state)).toBe(true);
+    expect(second.state.doc.textContent).toBe('kept');
+    second.destroy();
+    undoManager.destroy();
+  });
+
+  // y-prosemirror puts the caret back only in a focused editor (none in jsdom): the step keeps its caret under the
+  // body, which the next editor finds (the e2e of coming back undoes with the caret).
+  it('keeps each step’s caret under the body it was made in, for the next editor', async () => {
+    const doc = TextDocumentState.load();
+    const body = TextDocumentState.body(doc);
+    const undoManager = textDocumentUndoManager(body);
+    const first = editorOn(doc, undoManager);
+    await settle();
+    first.dispatch(first.state.tr.insertText('abc', 1));
+    first.destroy();
+    expect(undoManager.undoStack[0]!.meta.get(body)).toBeTruthy();
+    undoManager.destroy();
+  });
+
+  it('leaves the undo manager handed in to its caller, and destroys the one it made', async () => {
+    const doc = TextDocumentState.load();
+    const handedIn = textDocumentUndoManager(TextDocumentState.body(doc));
+    const kept = vi.spyOn(handedIn, 'destroy');
+    const view = editorOn(doc, handedIn);
+    await settle();
+    view.destroy();
+    expect(kept).not.toHaveBeenCalled();
+
+    const own = editorOn(doc);
+    await settle();
+    const made = vi.spyOn(yUndoPluginKey.getState(own.state)!.undoManager, 'destroy');
+    own.destroy();
+    expect(made).toHaveBeenCalled();
+    handedIn.destroy();
   });
 });
