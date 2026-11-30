@@ -18,13 +18,17 @@ type Placed = SheetIds & { name: string; earlier: string[]; seed?: SheetFromFile
 type Op =
   | { k: 'put'; p: Placed }
   | { k: 'take'; p: Placed }
-  | { k: 'rename'; p: Placed; from: string; to: string };
+  | { k: 'rename'; p: Placed; from: string; to: string }
+  // The sheet opened once the page holds it (its inverse opens the one that was open).
+  | { k: 'open'; p: Placed; back: Placed | null };
 
 export type SheetImportDeps = {
   tabs: () => readonly { id: string; name: string }[];
   openTabId: () => string;
   // The sheet on a tab, as the store holds it.
   sheetOf: (tabId: string) => { id: string } | undefined;
+  // Loads a sheet into the page, so it opens without waiting on the room (sheet-store.md "Live for everyone").
+  fetchSheet: (sheetId: string) => Promise<void>;
   backend: () => SheetBarBackend;
   newIds: () => SheetIds;
   open: (tabId: string) => void;
@@ -40,6 +44,7 @@ const same = (a: string, b: string) => a.toLocaleLowerCase('en') === b.toLocaleL
 function inverse(op: Op): Op {
   if (op.k === 'put') return { k: 'take', p: op.p };
   if (op.k === 'take') return { k: 'put', p: op.p };
+  if (op.k === 'open') return op.back ? { k: 'open', p: op.back, back: op.p } : op;
   return { k: 'rename', p: op.p, from: op.to, to: op.from };
 }
 
@@ -59,7 +64,10 @@ async function run(
   const apply = async (op: Op, restore: boolean) => {
     const backend = deps.backend();
     const { tabId, sheetId, name, earlier, seed } = op.p;
-    if (op.k === 'take') {
+    if (op.k === 'open') {
+      await deps.fetchSheet(sheetId);
+      deps.open(tabId);
+    } else if (op.k === 'take') {
       await backend.take({ tabId, sheetId });
       order = order.filter((t) => t.id !== tabId);
     } else if (op.k === 'rename') {
@@ -140,10 +148,17 @@ export async function importSheets(
     }
   }
   for (const p of made) ops.push({ k: 'put', p });
+  // The first opened before the open sheet goes, so the page never shows a sheet that is gone.
+  const openNow = deps.openTabId();
+  const openSheet = deps.sheetOf(openNow);
+  const wasOpen: Placed | null = keep
+    ? keep.p
+    : openSheet
+      ? { tabId: openNow, sheetId: openSheet.id, name: '', earlier: [] }
+      : null;
+  if (made[0]) ops.push({ k: 'open', p: made[0], back: wasOpen });
   if (keep) ops.push({ k: 'take', p: keep.p });
   const change = replacing ? 'ReplaceSpreadsheet' : 'InsertSheets';
-  // Opened once the tab list holds it, before the open sheet goes.
-  if (made[0]) deps.open(made[0].tabId);
   await run(deps, ops, true, change, onProgress);
   debugLog(`[workbook] import ${change}`, { sheets: made.length, ops: ops.length });
   const back = [...ops].reverse().map(inverse);

@@ -70,7 +70,7 @@ test('a CSV appends under the last row and joins as a new sheet, each one undo s
 
   await importFile(page, csv, 'Insert New Sheet(s)');
   await expect(page.getByRole('tab', { name: 'Rows', selected: true })).toBeVisible();
-  const grid = page.getByRole('grid', { name: 'Rows grid' });
+  const grid = page.locator(READY).getByRole('grid');
   await expect(grid.locator('[data-sheet-cells]')).toContainText('cake');
   await page.screenshot({ path: test.info().outputPath('import-new-sheet.png') });
   await page.keyboard.press('ControlOrMeta+z');

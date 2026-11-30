@@ -219,7 +219,12 @@ export function sheetBarChanges(deps: SheetBarDeps): SheetBarChanges {
   return {
     importSheets: (sheets, replacing, onProgress) =>
       importSheets(
-        { ...deps, sheetOf, refused: (change, e) => refused(change, e) },
+        {
+          ...deps,
+          sheetOf,
+          fetchSheet: (id) => deps.store()?.fetchSheet(id) ?? Promise.resolve(),
+          refused: (change, e) => refused(change, e),
+        },
         sheets,
         replacing,
         onProgress,

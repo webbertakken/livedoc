@@ -45,6 +45,7 @@ function setup(start: Tab[], open: string, refuse?: (call: string) => boolean) {
     tabs: () => start,
     openTabId: () => open,
     sheetOf: (tabId) => ({ id: `s-${tabId}` }),
+    fetchSheet: async () => {},
     backend: () => backend,
     newIds: () => ({ tabId: `new${++n}`, sheetId: `unused${n}` }),
     open: (id) => opened.push(id),
@@ -72,7 +73,7 @@ describe('importSheets', () => {
       { tabId: 'new1', sheetId: 'a' },
       { tabId: 'new2', sheetId: 'b' },
     ]);
-    expect(progress).toEqual([0.5, 1]);
+    expect(progress).toEqual([1 / 3, 2 / 3, 1]);
     expect(s.opened).toEqual(['new1']);
     done.step.undo();
     await flush();
@@ -81,6 +82,8 @@ describe('importSheets', () => {
     await flush();
     expect(s.names()).toEqual(['Data', 'Totals', 'Q1', 'Q2', 'Notes']);
     expect(s.calls.slice(-2)).toEqual(['put Q1 (back) after t2', 'put Q2 (back) after new1']);
+    // The first opened, the one open before back on Undo, and the first again on Redo.
+    expect(s.opened).toEqual(['new1', 't2', 'new1']);
   });
 
   it('replaces every sheet, the open one last, named aside when a file sheet takes its name (D592)', async () => {
