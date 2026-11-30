@@ -55,6 +55,7 @@ import { useFilterViewAddress } from '@/components/sheets/useFilterViewAddress';
 import { filterViewMenuActions } from '@/components/sheets/filter-view-menu';
 import { useLatest } from '@/hooks/ui/useLatest';
 import { FindReplaceDialog } from './FindReplaceDialog';
+import { useSpreadsheetSpelling } from './spelling/useSpreadsheetSpelling';
 import { useFindReplace } from './find-replace-state';
 import { SheetChartsContext } from '@/components/sheets/sheet-charts-context';
 import {
@@ -299,6 +300,8 @@ export function SpreadsheetSheetParts({ bridge }: { bridge: SheetsBridge }) {
   const detailsHere = readWorkbook(c.version, () =>
     c.workbook.pivotValueCellAt(c.sheet.id, active.r, active.c),
   );
+  // Tools › Spelling (settings.md "Spelling"): Spell Check's card and the Personal Dictionary.
+  const spelling = useSpreadsheetSpelling({ ownerId, actions });
   const office = useGridMenuBindings(
     actions,
     {
@@ -309,6 +312,7 @@ export function SpreadsheetSheetParts({ bridge }: { bridge: SheetsBridge }) {
     },
     {
       ...bandingActions,
+      ...spelling.actions,
       // Grouping a pivot table's items from its cells (pivot-tables.md "Grouping in the grid"): an Editor's.
       ...grouping.actions,
       ...images.actions,
@@ -424,6 +428,8 @@ export function SpreadsheetSheetParts({ bridge }: { bridge: SheetsBridge }) {
       {editHistory.card}
       {comments.card}
       {findReplace?.open ? <FindReplaceDialog state={findReplace} /> : null}
+      {spelling.card}
+      {spelling.dialog}
       <SheetBarSummary />
     </div>
   );

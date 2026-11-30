@@ -2,9 +2,9 @@
 
 **Status: specified; the dialog is built.** The settings are stored with the workbook and saved through the api
 ([Sheet store](sheet-store.md#changing-the-workbook)); the locale and time zone are applied as
-[Formulas](formulas.md#locale) says. Default Font, Suggestion Controls and Accessibility are built
-(`spreadsheet-settings.spec.ts`, `spreadsheet-suggestion-controls.spec.ts`, `spreadsheet-accessibility.spec.ts`);
-Spelling and View are not.
+[Formulas](formulas.md#locale) says. Default Font, Spelling, Suggestion Controls and Accessibility are built
+(`spreadsheet-settings.spec.ts`, `spreadsheet-spell-check.spec.ts`, `spreadsheet-suggestion-controls.spec.ts`,
+`spreadsheet-accessibility.spec.ts`); View is not.
 
 A [spreadsheet](spreadsheet.md)'s own settings and the Tools and View items around them.
 
@@ -54,14 +54,11 @@ A [spreadsheet](spreadsheet.md)'s own settings and the Tools and View items arou
 - **One checker**: the text documents' ([Spelling and grammar](../034-text-documents/tools.md#spelling-and-grammar)):
   Hunspell dictionaries run by nspell in a Web Worker, each loaded the first time its language is checked, no outside
   service.
-- **Dictionaries**: Dutch and French, as text documents ship, and English: no browser lets a page check text it walks
-  itself against the browser's own dictionaries, so a spreadsheet ships `dictionary-en` (American) and
-  `dictionary-en-gb` (British), both MIT and BSD, each listed with its licence on the licences page; text documents
-  keep the browser's own check for English (default, D570).
+- **Dictionaries**: Dutch and French, as text documents ship. English needs `dictionary-en` and `dictionary-en-gb`, whose
+  licence (SCOWL's notice and Ispell's) waits on Webber's ruling; until it is allowed, no English is shipped (D570).
 - **Which dictionary**: the spreadsheet's locale ([Spreadsheet settings](#spreadsheet-settings)): any Dutch takes
-  Dutch, any French French; English of the United Kingdom, Ireland, Australia, New Zealand, India and South Africa
-  British, any other English American (default, D571). A locale with none shipped: Spell Check's card says "Spell
-  check isn't available in ‹language›." with its language's English name, and offers nothing else (default copy).
+  Dutch, any French French. A locale with none shipped, English among them: Spell Check's card says "Spell check
+  isn't available in ‹language›." with its language's English name, and offers nothing else (default copy).
 - **What is read**: each cell's text as typed, never a formula, a number, a date, a time or a true or false; on every
   sheet but a hidden one, leaving out hidden rows and columns; words as a text document reads them (none with a
   digit, `_`, `@` or `/`, no addresses, none in capitals only). The grid draws no underlines, as Google's draws none,
@@ -74,7 +71,8 @@ A [spreadsheet](spreadsheet.md)'s own settings and the Tools and View items arou
     the button is pressed: a word no longer there is left alone and the card moves on.
   - **Ignore** sets the word aside, every time it appears, in this spreadsheet until the page is closed; **Add to
     Dictionary** keeps it in the person's personal dictionary; each moves on.
-  - With none left the card says "No spelling suggestions"; a word with none says "No suggestions" and cannot be
+  - While it looks for the first one the card says "Checking spelling…" (default copy). With none left it says "No
+    spelling suggestions"; a word with none says "No suggestions" and cannot be
     changed. Escape or Close returns focus to the grid.
   - A write the cell refuses (a protected range, a validation rule that rejects) says so as an edit there does, and
     the word stays.
@@ -236,10 +234,8 @@ the person's own view except Freeze, Group and Hidden Sheets, which are the shee
 - **D568** A notification email names writers, sheets and counts, never a value, a note or a formula.
 - **D569** Comment Notifications open Settings at Notifications: a spreadsheet's comments email only by mention and
   assignment, which the account's switches govern.
-- **D570** A spreadsheet ships English dictionaries (American and British, MIT and BSD): no browser checks text a
-  page walks itself; text documents keep the browser's check for English.
-- **D571** British English for the locales of the United Kingdom, Ireland, Australia, New Zealand, India and South
-  Africa; American for any other English.
+- **D570** A spreadsheet checks spelling in the dictionaries already allowed, Dutch and French; English waits on the
+  licence ruling, its locales told Spell Check isn't available.
 - **D572** Autocomplete offers a text only when it is the one text of the column that fits: a guess among several
   is no completion.
 - **D573** Formula Suggestions and Formula Corrections are left out (C3, any assistant), their items not shown.
@@ -264,6 +260,6 @@ for their own view.
 
 `Spreadsheet · Changed · Settings`; `Spreadsheet · Toggled · <Setting>` for the person's own switches, fired before
 the change is saved: `Autocomplete`, `NamedFunctionSuggestions`, `ScreenReaderSupportOn` or `Off`, `AnnounceFormulaOn`
-or `Off`. `Spreadsheet · Changed · NotificationRules<Changes><Form>` when a person saves their rules, the
+or `Off`. `Spreadsheet · Opened · SpellCheck` and `Spreadsheet · Changed · SpellingChange` for Spell Check. `Spreadsheet · Changed · NotificationRules<Changes><Form>` when a person saves their rules, the
 two frequencies as one type (`NotificationRulesRightAwayNever`, ...), never who or which spreadsheet; `Email · Sent ·
 SpreadsheetChanges` per email sent.

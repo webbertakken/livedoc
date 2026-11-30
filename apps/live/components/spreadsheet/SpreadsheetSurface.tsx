@@ -63,6 +63,7 @@ import {
 } from './spreadsheet-theme-context';
 import { NamedFunctionsProvider, useNamedFunctionsState } from './named-functions-state';
 import { FindReplaceContext, useFindReplace, useFindReplaceState } from './find-replace-state';
+import { SpellCheckContext, useSpellCheckState } from './spelling/spell-check-state';
 
 const NO_DOCUMENTS: readonly LinkDocument[] = [];
 
@@ -127,6 +128,8 @@ export function SpreadsheetSurface({
   const allTabIds = useMemo(() => tabs.map((t) => t.id), [tabs]);
   const shownTabIds = useMemo(() => shown.map((t) => t.id), [shown]);
   const findReplace = useFindReplaceState(shownTabIds, allTabIds);
+  // Spell Check, walking the shown sheets (settings.md "Spelling"): its card stays open across them.
+  const spellCheck = useSpellCheckState(shownTabIds);
   // Who comments, and the sheet bar's order the Comments panel lists sheets in (review.md "In the grid").
   const reviewHere = useMemo(() => ({ ...review, tabOrder: allTabIds }), [review, allTabIds]);
   // The sheet bar's changes, from the sheet bar, its tabs' menus and the menus (spreadsheet.md).
@@ -196,17 +199,19 @@ export function SpreadsheetSurface({
                                 <ShowProtectedContext.Provider value={protectedShown.shown}>
                                   <SpreadsheetFullScreenProvider value={fullScreen}>
                                     <FindReplaceContext.Provider value={findReplace}>
-                                      {bridge ? (
-                                        <OpenSheet
-                                          bridge={bridge}
-                                          tabId={tabId}
-                                          onSelectTab={onSelectTab}
-                                          sync={sync}
-                                          onWorkbook={onWorkbook}
-                                        />
-                                      ) : (
-                                        <Status state="loading" />
-                                      )}
+                                      <SpellCheckContext.Provider value={spellCheck}>
+                                        {bridge ? (
+                                          <OpenSheet
+                                            bridge={bridge}
+                                            tabId={tabId}
+                                            onSelectTab={onSelectTab}
+                                            sync={sync}
+                                            onWorkbook={onWorkbook}
+                                          />
+                                        ) : (
+                                          <Status state="loading" />
+                                        )}
+                                      </SpellCheckContext.Provider>
                                     </FindReplaceContext.Provider>
                                   </SpreadsheetFullScreenProvider>
                                 </ShowProtectedContext.Provider>
