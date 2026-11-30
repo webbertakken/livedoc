@@ -53,8 +53,7 @@ const SOURCE: Source = {
   shareCode: null,
   local: false,
   isOwner: true,
-  teamId: null,
-  folderId: 'f1',
+  defaultFolderId: 'f1',
   folders,
   viewer: false,
 };
@@ -94,13 +93,13 @@ beforeEach(() => {
 afterEach(cleanup);
 
 describe('useOfficeCopy', () => {
-  it('starts in the source’s folder for its owner, and in My Documents for anyone else', () => {
+  it('starts in the default folder the page works out, and in My Documents for none', () => {
     expect(openDialog().querySelector('[data-office-copy-folder]')!.textContent).toContain(
       'Reports',
     );
     cleanup();
     expect(
-      openDialog({ isOwner: false }).querySelector('[data-office-copy-folder]')!.textContent,
+      openDialog({ defaultFolderId: null }).querySelector('[data-office-copy-folder]')!.textContent,
     ).toContain('My Documents');
   });
 

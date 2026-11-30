@@ -195,6 +195,70 @@ describe('adding a sheet', () => {
   });
 });
 
+describe('adding a form’s sheet', () => {
+  // settings.md "Create a New Form" (D584, D588): the caller's ids, no undo step, told of a refusal, withdrawn quietly.
+  it('adds under the ids given, takes no step, and says where it landed', async () => {
+    const s = setup();
+    const placed = vi.fn();
+    const ids = { tabId: 'formTab', sheetId: 'formSheet' };
+    expect(
+      s.changes.add('end', { name: 'Form Responses 1', ids, step: false, onPlaced: placed }),
+    ).toEqual(ids);
+    await settle();
+    expect(s.put.mock.calls[0]![0]).toMatchObject({
+      ...ids,
+      name: 'Form Responses 1',
+      after: 't2',
+    });
+    expect(s.steps).toHaveLength(0);
+    expect(s.opened).toEqual(['formTab']);
+    expect(placed).toHaveBeenCalledWith(ids);
+  });
+
+  it('tells the caller of a refusal after saying it', async () => {
+    const s = setup();
+    const refused = vi.fn();
+    s.put.mockRejectedValueOnce({ code: 'sheets_full' });
+    s.changes.add('end', { onRefused: refused });
+    await settle();
+    expect(s.toast).toHaveBeenCalledWith('A spreadsheet holds up to 200 sheets');
+    expect(refused).toHaveBeenCalledOnce();
+  });
+
+  it('withdraws a sheet without asking or a step, opening another first when it is open', async () => {
+    const s = setup([
+      { id: 't1', name: 'Sheet1' },
+      { id: 'f', name: 'Form Responses 1' },
+    ]);
+    s.setOpen('f');
+    await s.changes.withdraw({ tabId: 'f', sheetId: 'sf' });
+    expect(s.confirm).not.toHaveBeenCalled();
+    expect(s.opened).toEqual(['t1']);
+    expect(s.take).toHaveBeenCalledWith({ tabId: 'f', sheetId: 'sf' });
+    expect(s.steps).toHaveLength(0);
+    s.setOpen('t1');
+    await s.changes.withdraw({ tabId: 'gone', sheetId: 'sg' });
+    expect(s.opened).toEqual(['t1']);
+  });
+
+  it('withdraws the only sheet open without opening another, and opens a sheet added with no store at once', async () => {
+    const s = setup([{ id: 'f', name: 'Form Responses 1' }]);
+    s.setOpen('f');
+    await s.changes.withdraw({ tabId: 'f', sheetId: 'sf' });
+    expect(s.opened).toEqual([]);
+    s.deps.store = () => null;
+    s.changes.add('end');
+    await settle();
+    expect(s.opened).toEqual(['new1']);
+  });
+
+  it('throws a refused withdrawal to its caller', async () => {
+    const s = setup();
+    s.take.mockRejectedValueOnce({ code: 'x' });
+    await expect(s.changes.withdraw({ tabId: 't2', sheetId: 's' })).rejects.toEqual({ code: 'x' });
+  });
+});
+
 describe('duplicating a sheet', () => {
   it('copies it after itself as Copy of <name>, opened, one undo step (D171)', async () => {
     const s = setup();

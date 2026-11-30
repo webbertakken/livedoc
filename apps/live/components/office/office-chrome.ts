@@ -25,6 +25,8 @@ export type OfficeChrome = {
   // File > Make a copy's Copy document dialog, for anyone once the document is up, where the kind asks before copying
   // (files-and-print.md "Make a copy"); null elsewhere.
   copy: (() => void) | null;
+  // Where a copy, or a spreadsheet's new form, is filed by default (`defaultCopyFolder`): null, My Documents.
+  copyFolderId: string | null;
   onOpenSettings: () => void;
   onOpenAccount: () => void;
   people: readonly PersonOnTab[];

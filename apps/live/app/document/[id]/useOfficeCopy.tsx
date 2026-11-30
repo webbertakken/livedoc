@@ -8,8 +8,8 @@ import type { Folder } from '@/lib/api-client';
 import { MoveToFolderDialog } from '@/components/dialogs/MoveToFolderDialog';
 import dynamic from 'next/dynamic';
 import type { OfficeCopyChoice } from '@/components/office/OfficeCopyDialog';
-import { defaultCopyFolder } from '@livedoc/api-schema';
 import { copyOpenDocument } from '@/lib/office/office-copy';
+import { openBlankTab } from '@/lib/browser-tab';
 import { track } from '@/lib/telemetry';
 import { useToast } from '@/hooks/ui/useToast';
 import { COPY_DOES_NOT_FIT, COPY_FAILED, COPY_NOT_SHARED } from '@/lib/write-failure-copy';
@@ -28,9 +28,8 @@ export type OfficeCopySource = {
   // In This Browser: copied there, with no folder row.
   local: boolean;
   isOwner: boolean;
-  teamId: string | null;
-  // The source's own folder in the person's list, where it has one.
-  folderId: string | null;
+  // Where a copy goes unless the person picks (`defaultCopyFolder`, worked out once by the page): null, My Documents.
+  defaultFolderId: string | null;
   // The person's own folders, the only places a copy goes.
   folders: readonly Folder[];
   // A Viewer is offered no review choice: they receive no comment or suggestion.
@@ -41,13 +40,6 @@ export type OfficeCopySource = {
 type Phase =
   { kind: 'closed' } | { kind: 'open'; picking: boolean; copying: boolean; failure: string | null };
 
-// The new browser tab, opened at the press so no pop-up blocker stops it, cut from this page.
-function openBlankTab(): Window | null {
-  const tab = window.open('', '_blank');
-  if (tab) tab.opener = null;
-  return tab;
-}
-
 export function useOfficeCopy(source: OfficeCopySource): {
   open: () => void;
   copying: boolean;
@@ -57,12 +49,9 @@ export function useOfficeCopy(source: OfficeCopySource): {
   const toast = useToast();
   // The folder the person picked; undefined until they pick, so the default follows the source.
   const [picked, setPicked] = useState<string | null | undefined>(undefined);
-  const { documentId, documentName, ownerId, shareCode, local, isOwner, teamId, folders } = source;
+  const { documentId, documentName, ownerId, shareCode, local, isOwner, folders } = source;
   const createFolder = source.onCreateFolder;
-  const folderId =
-    picked !== undefined
-      ? picked
-      : defaultCopyFolder({ isOwner, teamId, folderId: source.folderId, folders });
+  const folderId = picked !== undefined ? picked : source.defaultFolderId;
 
   const open = useCallback(() => {
     if (!documentId) return;

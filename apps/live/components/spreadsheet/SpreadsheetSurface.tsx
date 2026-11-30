@@ -185,6 +185,8 @@ export function SpreadsheetSurface({
             local={bridge?.importAccess === 'offline'}
             signedIn={review.selfUserId !== null}
             saveStatus={saveStatus}
+            sheetBar={bridge ? sheetBar : null}
+            sheetNames={() => tabs.map((t) => t.name)}
           />
         </div>
         <LinkDocumentsContext.Provider value={documents ?? NO_DOCUMENTS}>

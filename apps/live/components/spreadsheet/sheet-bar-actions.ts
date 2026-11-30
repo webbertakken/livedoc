@@ -30,12 +30,22 @@ export type SheetPlace = 'end' | 'afterOpen';
 export type SheetAddOpts = {
   name?: string;
   seed?: SheetFromFile;
-  onPlaced?: (ids: { tabId: string; sheetId: string }) => void;
+  onPlaced?: (ids: SheetIds) => void;
+  // A form's sheet (settings.md "Create a New Form"): made under the caller's ids, no undo step (D588), the caller
+  // told of a refusal after it is said.
+  ids?: SheetIds;
+  step?: false;
+  onRefused?: () => void;
 };
+
+export type SheetIds = { tabId: string; sheetId: string };
 
 export type SheetBarChanges = {
   // The new sheet's ids, before it lands.
   add: (place: SheetPlace, opts?: SheetAddOpts) => { tabId: string; sheetId: string };
+  // A sheet a failed making leaves taken back: no question and no step, another opened first when it is open; throws
+  // when refused.
+  withdraw: (ids: SheetIds) => Promise<void>;
   duplicate: (tabId: string) => void;
   // Whether the sheet now has the name (true for an unchanged one); a refused name says why.
   rename: (tabId: string, name: string) => boolean;
@@ -99,7 +109,7 @@ export function sheetBarChanges(deps: SheetBarDeps): SheetBarChanges {
       ...(restore ? { restore: true as const } : {}),
     });
   };
-  const take = (p: Placed) => deps.backend().take({ tabId: p.tabId, sheetId: p.sheetId });
+  const take = (p: SheetIds) => deps.backend().take({ tabId: p.tabId, sheetId: p.sheetId });
   // An undo or a redo: said when refused, never a step of its own.
   const replay = (change: string, run: () => Promise<void>) => {
     run().then(
@@ -142,25 +152,29 @@ export function sheetBarChanges(deps: SheetBarDeps): SheetBarChanges {
   const placeNew = (
     p: Placed,
     kind: 'AddSheet' | 'DuplicateSheet',
-    onPlaced?: SheetAddOpts['onPlaced'],
+    opts: Pick<SheetAddOpts, 'onPlaced' | 'step' | 'onRefused'> = {},
   ) => {
     put(p, false).then(
       () => {
         debugLog(`[workbook] sheet bar ${kind}`, { tabId: p.tabId, sheetId: p.sheetId });
         track('Sheet', 'Changed', kind);
         // The step is the page's at once, so an undo straight after takes this add.
-        deps.pushUndo({
-          undo: () => replay('undo add', () => take(p)),
-          redo: () => replay('redo add', () => put(p, true)),
-        });
+        if (opts.step !== false)
+          deps.pushUndo({
+            undo: () => replay('undo add', () => take(p)),
+            redo: () => replay('redo add', () => put(p, true)),
+          });
         // Opened once the page holds its sheet, never waiting on the room's word that it was made
         // (sheet-store.md "Live for everyone").
         void (deps.store()?.fetchSheet(p.sheetId) ?? Promise.resolve()).then(() => {
           deps.open(p.tabId);
-          onPlaced?.({ tabId: p.tabId, sheetId: p.sheetId });
+          opts.onPlaced?.({ tabId: p.tabId, sheetId: p.sheetId });
         });
       },
-      (e: unknown) => refused(kind, e),
+      (e: unknown) => {
+        refused(kind, e);
+        opts.onRefused?.();
+      },
     );
   };
 
@@ -224,7 +238,7 @@ export function sheetBarChanges(deps: SheetBarDeps): SheetBarChanges {
       const tabs = deps.tabs();
       const open = tabs.findIndex((t) => t.id === deps.openTabId());
       const upTo = place === 'end' || open < 0 ? tabs.length : open + 1;
-      const ids = deps.newIds();
+      const ids = opts.ids ?? deps.newIds();
       placeNew(
         {
           ...ids,
@@ -233,9 +247,17 @@ export function sheetBarChanges(deps: SheetBarDeps): SheetBarChanges {
           ...(opts.seed ? { seed: opts.seed } : {}),
         },
         'AddSheet',
-        opts.onPlaced,
+        opts,
       );
       return ids;
+    },
+    withdraw: async (ids) => {
+      if (deps.openTabId() === ids.tabId) {
+        const next = openInstead(deps.tabs(), hiddenTabs(), ids.tabId);
+        if (next) deps.open(next);
+      }
+      await take(ids);
+      debugLog('[workbook] sheet bar withdrawn', ids);
     },
     duplicate: (tabId) => {
       const tabs = deps.tabs();

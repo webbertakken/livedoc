@@ -74,6 +74,7 @@ function bar(over: Partial<SheetBarActions> = {}): SheetBarActions {
     startRename: vi.fn(),
     renameOpen: vi.fn(),
     add: vi.fn(),
+    withdraw: vi.fn(),
     duplicate: vi.fn(),
     rename: vi.fn(() => true),
     remove: vi.fn(),

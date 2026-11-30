@@ -55,6 +55,10 @@ export const VERSION_NO_COLOUR = '#5f6368';
 const LOCALE = 'en-GB';
 const COLOUR = /^#[0-9a-f]{6}$/i;
 
+/** An editor's colour to draw: theirs when it is one, else the neutral grey. */
+export const editorColour = (color: string | null): string =>
+  color && COLOUR.test(color) ? color : VERSION_NO_COLOUR;
+
 const dayOf = (at: number) => {
   const d = new Date(at);
   return new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
@@ -95,7 +99,7 @@ function editorsOf(version: OfficeVersion): VersionRowEditor[] {
     seen.add(id);
     out.push({
       name,
-      colour: editor.color && COLOUR.test(editor.color) ? editor.color : VERSION_NO_COLOUR,
+      colour: editorColour(editor.color),
     });
   }
   return out;

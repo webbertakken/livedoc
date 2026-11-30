@@ -28,6 +28,7 @@ function chromeOf(): OfficeChrome {
     share: null,
     makeCopy: null,
     copy: null,
+    copyFolderId: null,
     onOpenSettings: vi.fn(),
     onOpenAccount: vi.fn(),
     people: [],

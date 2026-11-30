@@ -2,6 +2,7 @@
 // differs now, naming the current one or any, restoring one, a cell's edit history, and the sheets a version is laid
 // over. Editors only, never on a tab-scoped link; the api refuses others.
 import type {
+  SheetActivityDto,
   SheetCellHistoryDto,
   SheetsResponse,
   SheetVersionListDto,
@@ -108,4 +109,9 @@ export async function apiReadVersionBase(
     workbook ??= read.workbook ?? null;
   }
   return { sheets, workbook };
+}
+
+/** Who edited the spreadsheet, the most recent first, and when its kept history starts. */
+export function apiReadSpreadsheetActivity(scope: WorkbookScope): Promise<SheetActivityDto> {
+  return call(scope, `${documentUrl(scope)}/workbook/activity`, 'spreadsheet activity');
 }
