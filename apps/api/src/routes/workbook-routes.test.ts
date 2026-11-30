@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { DocumentResponse } from '@livedoc/api-schema';
-import { emptyLayout, WorkbookRecord } from '@livedoc/sheets';
+import { emptyLayout, resolvePrint, WorkbookRecord } from '@livedoc/sheets';
 import { readOds, readXlsx } from '@livedoc/sheets/files';
 import { sqliteD1, type SqliteD1 } from '../test-sqlite-d1';
 import { makeTestRouteContext } from './test-route-context';
@@ -252,6 +252,8 @@ describe('downloading a spreadsheet', () => {
           r: { lines: new Map(), collapsed: [], size: expect.closeTo(28, 2) },
           c: { lines: new Map(), collapsed: [], size: expect.closeTo(120, 2) },
         },
+        // Its print settings, a new sheet's (standard-mapping.md "Print settings in the file").
+        print: { ...resolvePrint(undefined, 'en-US'), paperDefault: true },
       },
     ]);
   });
