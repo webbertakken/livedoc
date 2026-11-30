@@ -498,7 +498,7 @@ const TOOLS_MENU = menu('tools', 'Tools', [
     built('notification-rules', 'Notification Rules', 'edit'),
     built('comment-notifications', 'Comment Notifications', 'participate'),
   ]),
-  item('accessibility', 'Accessibility', 'view', { keywords: ['screen reader'] }),
+  built('accessibility', 'Accessibility', 'view', { keywords: ['screen reader'] }),
   SEPARATOR,
   item('activity-dashboard', 'Activity Dashboard', 'edit'),
 ]);
@@ -533,12 +533,22 @@ export const SPREADSHEET_GRID_MENUS: OfficeCatalogue = [
  * The spreadsheet's menus for its file's format, the Number menu's examples drawn in its locale (D190), its recently
  * used codes after Duration (D194).
  */
+// The Accessibility menu (settings.md "Accessibility settings", D576), after Help only while screen reader support is on.
+const ACCESSIBILITY_MENU = menu('accessibility', 'Accessibility', [
+  built('read-row', 'Read Row', 'view', { shortcut: 'read-row' }),
+  built('read-column', 'Read Column', 'view', { shortcut: 'read-column' }),
+  SEPARATOR,
+  built('accessibility-settings', 'Accessibility Settings', 'view'),
+]);
+
 export function spreadsheetMenus(
   format: WorkbookFormat,
   locale: string,
   recentCodes: readonly string[] = [],
   // The open sheet's filter views by name for Data › Change View; null hides it.
   filterViews: readonly string[] | null = null,
+  // Screen reader support on: the Accessibility menu shows after Help.
+  screenReader = false,
 ): OfficeCatalogue {
   return [
     fileMenu(format),
@@ -549,5 +559,6 @@ export function spreadsheetMenus(
     dataMenu(filterViews),
     TOOLS_MENU,
     HELP_MENU,
+    ...(screenReader ? [ACCESSIBILITY_MENU] : []),
   ];
 }

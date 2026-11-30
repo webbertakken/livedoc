@@ -12,6 +12,7 @@ import { SPREADSHEET_SHORTCUTS } from '@/lib/spreadsheet/spreadsheet-shortcuts';
 import { createOfficeBindingsChannel } from './office-bindings-channel';
 import type { ShowFormulas } from '@/components/sheets/show-formulas';
 import { SpreadsheetTitleRow } from './SpreadsheetTitleRow';
+import { readScreenReaderSupport } from '@/lib/office/screen-reader-support';
 import { useSpreadsheetZoom } from './spreadsheet-zoom';
 
 vi.mock('@/lib/telemetry', () => ({ track: vi.fn() }));
@@ -109,6 +110,8 @@ const SHELL_ROWS = new Set([
   'show-common-keyboard-shortcuts',
   // The title row's own mode, whose opening by its keys the e2e proves (spreadsheet-version-history.spec.ts).
   'open-revision-history',
+  // The title row's own accessibility settings (settings.md "Accessibility settings"), proven below.
+  'screen-reader-support',
 ]);
 
 describe('the spreadsheet shortcut layer', () => {
@@ -135,7 +138,11 @@ describe('the spreadsheet shortcut layer', () => {
     (platform) => {
       const { surface } = renderOn(platform);
       // The menu bar's menus; the table column menu opens on a table (SheetTablesLayer.test.tsx).
-      const menuBar = BUILT.filter((r) => r.id.endsWith('-menu') && r.id !== 'table-column-menu');
+      // The Accessibility menu shows only with screen reader support on (below).
+      const menuBar = BUILT.filter(
+        (r) =>
+          r.id.endsWith('-menu') && r.id !== 'table-column-menu' && r.id !== 'accessibility-menu',
+      );
       for (const row of menuBar) {
         // jsdom is not Chrome: the other browsers' way.
         const way = parseShortcut(row.keys[platform]).find((w) => w.browser !== 'chrome')!;
@@ -148,6 +155,21 @@ describe('the spreadsheet shortcut layer', () => {
       }
     },
   );
+
+  it('turns screen reader support over by Ctrl+Alt+Z (settings.md "Accessibility settings")', () => {
+    localStorage.clear();
+    const { surface } = renderOn('pc');
+    act(() => {
+      press(surface, { mods: ['ctrl', 'alt'], code: 'KeyZ' });
+    });
+    expect(readScreenReaderSupport()).toBe(true);
+    // Its menu shows after Help, opened by its Alt key (Alt+Shift+A outside Chrome).
+    act(() => {
+      press(surface, { mods: ['alt', 'shift'], code: 'KeyA' });
+    });
+    expect(screen.getByRole('menu', { name: 'Accessibility' })).toBeTruthy();
+    localStorage.clear();
+  });
 
   it('opens the tool finder, the file picker and the shortcuts dialog by their keys', () => {
     const { surface } = renderOn('pc');

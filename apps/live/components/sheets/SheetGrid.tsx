@@ -48,6 +48,7 @@ import { cellBox, inWindow, scrollToReveal, totalSize, visibleWindow } from './s
 import { useSheetGridKeys, type SheetSurfaceKeys } from './useSheetGridKeys';
 import { domScrollOf, keepScrollRoom, scrollRoom, sheetScrollOf } from './sheet-scroll-room';
 import { mirrorCellId, SheetGridMirror } from './SheetGridMirror';
+import { useFormulaAnnounced } from '@/lib/spreadsheet/sheet-announce-formula';
 import { refSpans, spanRange } from './formula-assist';
 import { useSheetPointer, type PointRef } from './useSheetPointer';
 import { useSheetClipboard } from './useSheetClipboard';
@@ -86,6 +87,8 @@ export function SheetGrid({
   surfaceKeys,
 }: Props) {
   const c = useSheetController();
+  // Announce formula on cell focus, heard only with screen reader support on (settings.md, D575).
+  const formulaSaid = useFormulaAnnounced();
   // A spreadsheet's open comment threads, drawn as markers and said with their cells (review.md "In the grid").
   const threadMarks = useSheetThreadMarks();
   // View › Show › Formulas, the spreadsheet surface's (D141); off in a Plan Sheet.
@@ -482,6 +485,7 @@ export function SheetGrid({
                 activeR={c.selection.active.r}
                 activeC={c.selection.active.c}
                 commented={threadMarks?.byCell}
+                formulaSaid={formulaSaid}
               />
             </div>
             {/* The editor is the active cell's, so it sits in that cell's row: the grid owns only rows. */}

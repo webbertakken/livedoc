@@ -49,6 +49,7 @@ import { useWorkbookConversion } from './useWorkbookConversion';
 import { useSpreadsheetVersionHistory } from './version-history/useSpreadsheetVersionHistory';
 import { useSpreadsheetNotifications } from './notifications/useSpreadsheetNotifications';
 import { useCapabilities } from '@/hooks/persistence/useCapabilities';
+import { useSpreadsheetAccessibility } from './accessibility/useSpreadsheetAccessibility';
 import { useSheetSuggestionControls } from '@/lib/spreadsheet/sheet-suggestion-controls';
 import { suggestionControlActions } from '@/lib/spreadsheet/suggestion-control-actions';
 
@@ -138,9 +139,21 @@ export function SpreadsheetTitleRow({
   const [settingsOpen, setSettingsOpen] = useState(false);
   const { locale } = settings;
   const grid = useChannelBindings(channel);
+  // Tools › Accessibility (settings.md "Accessibility settings"): the dialog, the key and the Accessibility menu.
+  const accessibility = useSpreadsheetAccessibility({
+    ownerId: scope.ownerId,
+    onClosed: () => keyScope.current?.focus(),
+  });
   const catalogue = useMemo(
-    () => spreadsheetMenus(format, locale, grid.recentCodes, grid.filterViews ?? null),
-    [format, locale, grid.recentCodes, grid.filterViews],
+    () =>
+      spreadsheetMenus(
+        format,
+        locale,
+        grid.recentCodes,
+        grid.filterViews ?? null,
+        accessibility.on,
+      ),
+    [format, locale, grid.recentCodes, grid.filterViews, accessibility.on],
   );
   const fontSize = useMemo(
     () => (grid.fontSize === null ? null : { read: () => grid.fontSize, set: grid.setFontSize }),
@@ -194,6 +207,7 @@ export function SpreadsheetTitleRow({
     ...grid.actions,
     ...suggestionControlActions(suggestionControls, scope.ownerId),
     ...notifications.actions,
+    ...accessibility.actions,
     ...historyBindings(history, level !== 'view'),
     ...zoomBindings(zoom),
     'show-formulas': { run: formulas.toggle, checked: formulas.shown },
@@ -273,6 +287,8 @@ export function SpreadsheetTitleRow({
       />
       {versions.mode}
       {notifications.dialog}
+      {accessibility.dialog}
+      {accessibility.region}
       <ConversionDialog
         state={conversion.state}
         onConfirm={conversion.confirm}
