@@ -67,6 +67,9 @@ export function useEditorRealtime(seed: Pick<EditorSeed, 'ownerId' | 'teamId'> |
   // badge would hide.
   const [documentOwnerName, setDocumentOwnerName] = useState<string | null>(null);
   const [documentOwnerColor, setDocumentOwnerColor] = useState<string | null>(null);
+  // Copy out (docs/specs/013-workspace/copy-out.md), from the document read: whether its Viewers and Participants may
+  // download, print, make a copy and copy. On until the read says otherwise, the setting's default.
+  const [viewersCopyOut, setViewersCopyOut] = useState(true);
   // The document's dates as it was read, for File > Details (docs/specs/034-text-documents/files-and-print.md).
   const [documentOpenedDates, setDocumentOpenedDates] = useState<DocumentOpenedDates | null>(null);
   // Visitor-side "Make a copy" loading flag. Header button disables
@@ -137,6 +140,8 @@ export function useEditorRealtime(seed: Pick<EditorSeed, 'ownerId' | 'teamId'> |
     setDocumentOwnerColor,
     documentOpenedDates,
     setDocumentOpenedDates,
+    viewersCopyOut,
+    setViewersCopyOut,
     copying,
     setCopying,
     shareLinks,
