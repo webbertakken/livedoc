@@ -87,7 +87,7 @@ export const SPREADSHEET_SHORTCUTS: readonly ShortcutRow[] = [
   row('fill-right', 'Common actions', 'Fill right', 'Ctrl+R', '⌘+R', 'Ctrl+R', 'surface'),
   row('save', 'Common actions', 'Save', 'Ctrl+S', '⌘+S', 'Ctrl+S', 'specified'),
   row('open', 'Common actions', 'Open', 'Ctrl+O', '⌘+O', 'Ctrl+O', 'built'),
-  row('print', 'Common actions', 'Print', 'Ctrl+P', '⌘+P', 'Ctrl+P', 'specified'),
+  row('print', 'Common actions', 'Print', 'Ctrl+P', '⌘+P', 'Ctrl+P', 'built'),
   row('copy', 'Common actions', 'Copy', 'Ctrl+C', '⌘+C', 'Ctrl+C', 'browser'),
   row('cut', 'Common actions', 'Cut', 'Ctrl+X', '⌘+X', 'Ctrl+X', 'browser'),
   row('paste', 'Common actions', 'Paste', 'Ctrl+V', '⌘+V', 'Ctrl+V', 'browser'),

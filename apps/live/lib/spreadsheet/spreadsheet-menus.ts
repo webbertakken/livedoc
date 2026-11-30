@@ -176,7 +176,7 @@ function fileMenu(format: WorkbookFormat): OfficeMenu {
     ]),
     submenu('download', 'Download', [
       ...DOWNLOAD_ITEMS.map(({ id, label }) => built(id, label, 'view')),
-      item('download-pdf', 'PDF (.pdf)', 'view'),
+      built('download-pdf', 'PDF (.pdf)', 'view'),
       item('download-html', 'Web Page (.html, zipped)', 'view'),
       ...SHEET_DOWNLOAD_ITEMS.map(({ id, label }) => built(id, label, 'view')),
     ]),
@@ -201,7 +201,7 @@ function fileMenu(format: WorkbookFormat): OfficeMenu {
       keywords: ['locale', 'time zone', 'calculation', 'cards'],
     }),
     SEPARATOR,
-    item('print', 'Print', 'view', { shortcut: 'print' }),
+    built('print', 'Print', 'view', { shortcut: 'print' }),
   ]);
 }
 

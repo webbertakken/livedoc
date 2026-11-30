@@ -51,6 +51,7 @@ import { isFilterCondition } from './filter';
 import { storedFilterClashes } from './tables/table-filter';
 import { FILTER_VIEWS_MAX, isSheetFilterView } from './filter-views';
 import { SheetLimits } from './sheet-limits';
+import { isPrintSettings } from './print/print-settings';
 import { WORKBOOK_COLS_MAX } from './workbook/workbook-limits';
 import {
   NOBODY,
@@ -402,6 +403,8 @@ function layoutChangeProblem(ch: LayoutChange, layout: SheetLayout): Validation 
       return typeof ch.id === 'string' && (ch.object === null || isSheetObject(ch.object, ch.id))
         ? OK
         : no('write_invalid');
+    case 'print':
+      return ch.print === null || isPrintSettings(ch.print) ? OK : no('write_invalid');
     case 'fruleOrder':
       return Array.isArray(ch.ids) && ch.ids.length <= FORMAT_RULES_MAX && ch.ids.every(isAxisId)
         ? OK
@@ -680,7 +683,9 @@ export function validateSheetCreate(
         ))) ||
     (layout.objects !== undefined &&
       (!Array.isArray(layout.objects) ||
-        !layout.objects.every((x) => isSheetObject(x, (x as { id?: string })?.id ?? ''))))
+        !layout.objects.every((x) => isSheetObject(x, (x as { id?: string })?.id ?? '')))) ||
+    // The print settings a seed carries (a copied sheet's), held to what a write may set.
+    (layout.print !== undefined && !isPrintSettings(layout.print))
   )
     return no('write_invalid');
   // The look a seed carries (Sheet Settings), held to what a write may set.

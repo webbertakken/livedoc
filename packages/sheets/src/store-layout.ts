@@ -24,6 +24,7 @@ import { ruleRectangles } from './rules/rule-ranges';
 import { applyOutlineChange, outlineAfterDelete, outlineInPlace } from './outline-store';
 import { objectsWith, type SheetObject } from './objects/sheet-objects';
 import { objectsAfterDelete } from './objects/objects-after-delete';
+import type { PrintSettings } from './print/print-settings';
 
 export type Axis = 'r' | 'c';
 
@@ -78,7 +79,9 @@ export type LayoutChange =
   | { k: 'frule'; id: string; rule: FormatRule | null; at?: number }
   | { k: 'fruleOrder'; ids: string[] }
   // An object (a chart) set whole (in place, else on top) or removed (null), by id (charts.md "The model").
-  | { k: 'object'; id: string; object: SheetObject | null };
+  | { k: 'object'; id: string; object: SheetObject | null }
+  // The sheet's print settings set whole, or taken back to the defaults (null) (files-and-print.md "Print").
+  | { k: 'print'; print: PrintSettings | null };
 
 function sameRange(a: IdRange, b: IdRange): boolean {
   return a.r1 === b.r1 && a.c1 === b.c1 && a.r2 === b.r2 && a.c2 === b.c2;
@@ -438,6 +441,8 @@ export function applyLayoutChange(layout: SheetLayout, ch: LayoutChange): SheetL
       }
       return clean({ ...layout, formatRules: next.length ? next : undefined });
     }
+    case 'print':
+      return clean({ ...layout, print: ch.print ?? undefined });
     case 'fruleOrder': {
       const list = layout.formatRules ?? [];
       if (!list.length) return layout;

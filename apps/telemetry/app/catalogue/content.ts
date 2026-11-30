@@ -1440,8 +1440,8 @@ export const SPREADSHEETS_EXPORTED = chart(
   'Spreadsheet',
   'Exported',
   'Spreadsheets Downloaded',
-  'A spreadsheet downloaded as a file, by its format.',
-  { types: ['Ods', 'Fods', 'Xlsx', 'Csv', 'Tsv', 'Pdf', 'Html'] },
+  'A spreadsheet downloaded as a file, by its format, or printed.',
+  { types: ['Ods', 'Fods', 'Xlsx', 'Csv', 'Tsv', 'Pdf', 'Html', 'Print'] },
 );
 
 // files-and-print.md "Converting": a spreadsheet converted to the other file format, by the format it went to.
