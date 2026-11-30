@@ -8,7 +8,7 @@ const base = {
   embed: false,
   readOnly: false,
   drawToolArmed: false,
-  mode: 'diagram' as 'diagram' | 'draw' | 'pages' | 'plan',
+  mode: 'diagram' as 'diagram' | 'draw' | 'plan',
   workshop: false,
   elementCount: 0,
 };
@@ -21,11 +21,6 @@ describe('templateStartMode', () => {
 
   it('keeps Sketch its own start with the Workshop control on', () => {
     expect(templateStartMode({ ...base, mode: 'draw', workshop: true })).toBe('draw');
-  });
-
-  // docs/specs/007-editor/editor-modes.md "Stored in Pages": no start is made for Pages any more.
-  it('offers no start on a tab still stored in Pages', () => {
-    expect(templateStartMode({ ...base, mode: 'pages' })).toBeNull();
   });
 
   it('offers Start Sketching with the pen in hand, and none on a Plan start (Start Planning is its own)', () => {

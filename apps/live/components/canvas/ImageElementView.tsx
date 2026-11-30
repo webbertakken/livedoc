@@ -3,7 +3,7 @@
 import { memo, useMemo, useState } from 'react';
 import { imageCornerPx, type ImageElement } from '@livedoc/document';
 import { useElementFinish } from '@/components/canvas/CanvasFinishContext';
-import { useCanvasTheme, useElementSurface } from '@/components/canvas/CanvasSurfaceContext';
+import { useCanvasTheme, useCanvasSurface } from '@/components/canvas/CanvasSurfaceContext';
 import { ImageEmptyFace } from '@/components/canvas/ImageEmptyFace';
 import { ImageBrokenFace } from '@/components/canvas/ImageBrokenFace';
 import {
@@ -81,7 +81,7 @@ function ImageElementViewImpl({
 
   // The paper under the element (its page's fill, else the canvas), never the app's chrome: a
   // light page in dark chrome keeps dark ink (docs/specs/009-elements/images.md "Placeholder rendering").
-  const surface = useElementSurface(element.id);
+  const surface = useCanvasSurface();
   // Dressed in the tab's theme where it has colours of its own, kept legible on this paper.
   const theme = useCanvasTheme();
   const tone = useMemo(

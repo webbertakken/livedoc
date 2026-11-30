@@ -16,8 +16,6 @@
 // editor, the api and the MCP worker can all reach for the same answers.
 
 import { contentBounds } from './content-bounds';
-import { pagesOf, layOutPages } from './page';
-import { elementIdsOnPage } from './page-content';
 import type { Element, ElementId, Tab, TabId } from './index';
 
 export type Slide = {
@@ -92,12 +90,9 @@ export function slideName(slide: Slide, index: number): string {
  * restack the drawing.
  */
 export function resolveSlide(slide: Slide, tab: Tab | undefined): Element[] {
-  if (!tab || slide.itemId) return [];
-  if (slide.pageId) {
-    const pages = layOutPages(pagesOf(tab));
-    const on = elementIdsOnPage(tab.elements, pages, slide.pageId);
-    return tab.elements.filter((el) => on.has(el.id));
-  }
+  // A slide stored for a page shows nothing: stored pages are read as nothing (docs/specs/034-text-documents/
+  // migration.md "Pages mode removed"); it stays in the deck for its owner to delete.
+  if (!tab || slide.itemId || slide.pageId) return [];
   const wanted = new Set(slide.elementIds);
   if (wanted.size === 0) return [];
   const chosen = tab.elements.filter((el) => wanted.has(el.id));
@@ -148,18 +143,11 @@ export function slideBounds(
   return contentBounds(elements);
 }
 
-/**
- * The rectangle a slide is framed to: a page slide's page, exactly (when the page is still there),
- * else slideBounds of what it shows.
- */
+/** The rectangle a slide is framed to: slideBounds of what it shows. */
 export function slideFrame(
   slide: Slide,
   tab: Tab | undefined,
 ): { x: number; y: number; w: number; h: number } | null {
-  if (slide.pageId && tab) {
-    const page = layOutPages(pagesOf(tab)).find((p) => p.id === slide.pageId);
-    if (page) return { x: page.rect.x, y: page.rect.y, w: page.rect.width, h: page.rect.height };
-  }
   return slideBounds(resolveSlide(slide, tab));
 }
 

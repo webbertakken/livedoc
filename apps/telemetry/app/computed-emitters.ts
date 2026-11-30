@@ -772,14 +772,6 @@ export const COMPUTED_EMITTERS: Record<string, ComputedValues> = {
   'apps/live/components/dialogs/settings/settings-catalogue.ts UI·Changed': {
     values: PRESENTATION_SETTINGS.changed,
   },
-  // ARTICLE_BLOCK_INSERT_EVENT (apps/live/lib/article/article-telemetry.ts): a block put into an
-  // article from the page toolbar's Insert or the slash menu.
-  'apps/live/components/canvas/article/PageToolbar.tsx Element·Added': {
-    values: ['ArticleDivider', 'ArticlePageBreak', 'ArticleQuote', 'ArticleCode'],
-  },
-  'apps/live/components/canvas/article/ArticleEditor.tsx Element·Added': {
-    values: ['ArticleDivider', 'ArticlePageBreak', 'ArticleQuote', 'ArticleCode'],
-  },
   'apps/live/app/document/[id]/useTemplateFlow.ts Template·Used': {
     values: TEMPLATES,
     open: TEMPLATE_WHY,
@@ -1022,21 +1014,6 @@ export const COMPUTED_EMITTERS: Record<string, ComputedValues> = {
     open: 'titleCaseType(pattern): a background pattern',
   },
   'apps/live/hooks/canvas/useTabTheme.ts Theme·Changed': { values: THEMES, open: THEME_WHY },
-  'apps/live/hooks/editor/useLogoTools.ts UI·Toggled': {
-    values: [
-      'LogoGuidesOn',
-      'LogoGuidesOff',
-      'LogoMirrorOn',
-      'LogoMirrorOff',
-      ...['CentreLines', 'Diagonals', 'SafeArea', 'Circles', 'Square', 'Grid'].flatMap((p) => [
-        `LogoGuide${p}On`,
-        `LogoGuide${p}Off`,
-      ]),
-    ],
-  },
-  'apps/live/hooks/editor/useLogoTools.ts UI·Changed': {
-    values: ['LogoGuideStrengthFaint', 'LogoGuideStrengthMedium', 'LogoGuideStrengthStrong'],
-  },
   'apps/live/hooks/canvas/useStylePreview.ts Element·Changed': {
     // The wordmark fields, and the types the element menu's generic style ops pass through it
     // (apps/live/lib/element-style-ops.ts): the accent edge, card slots and chip looks.

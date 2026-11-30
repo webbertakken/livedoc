@@ -35,25 +35,26 @@ describe('elementTileSections', () => {
 
   it('puts the tiles only another mode offers in the other section, never in both', () => {
     const { here, elsewhere } = elementTileSections({ mode: 'diagram', hasImage: true });
-    // Charts and devices are Pages mode's; the event-storming notation is a board's.
+    // The web blocks are Search's alone; the event-storming notation is a board's.
     expect(ids(elsewhere)).toEqual(
-      expect.arrayContaining(['data:pie', 'devices:phone', 'tools:es-domain-event']),
+      expect.arrayContaining(['components:hero', 'components:stat', 'tools:es-domain-event']),
     );
-    expect(ids(here)).not.toContain('data:pie');
+    expect(ids(here)).toContain('data:pie');
+    expect(ids(here)).not.toContain('components:hero');
     const mine = new Set(ids(here));
     expect(elsewhere.filter((t) => mine.has(t.id))).toEqual([]);
   });
 
   it('flips with the mode', () => {
-    const { here, elsewhere } = elementTileSections({ mode: 'pages', hasImage: true });
-    expect(ids(here)).toContain('data:pie');
-    expect(ids(elsewhere)).not.toContain('data:pie');
+    const { here, elsewhere } = elementTileSections({ mode: 'plan', hasImage: true });
+    expect(ids(here)).not.toContain('data:pie');
+    expect(ids(elsewhere)).toContain('data:pie');
   });
 
   it('covers every tile of every mode between its two sections', () => {
     const { here, elsewhere } = elementTileSections({ mode: 'plan', hasImage: true });
     const all = new Set([...ids(here), ...ids(elsewhere)]);
-    for (const mode of ['diagram', 'pages', 'plan'] as const) {
+    for (const mode of ['diagram', 'plan'] as const) {
       for (const t of modeElementTiles(mode)) expect(all.has(t.id), t.id).toBe(true);
     }
   });
@@ -68,7 +69,6 @@ describe('elementTileSections', () => {
     const planOwn = (t: { section: string }) => t.section.startsWith('plan-');
     for (const [mode, workshop] of [
       ['diagram', false],
-      ['pages', false],
       ['diagram', true],
     ] as const) {
       const { here, elsewhere, unavailable } = elementTileSections({
@@ -116,11 +116,22 @@ describe('searchElementTiles', () => {
   it("finds another mode's tile in the other section", () => {
     const { here, elsewhere } = searchElementTiles({
       query: 'pie',
-      mode: 'diagram',
+      mode: 'plan',
       hasImage: true,
     });
     expect(ids(here)).toEqual([]);
     expect(ids(elsewhere)).toEqual(['data:pie']);
+  });
+
+  // docs/specs/007-editor/editor-modes.md "The palette per mode": the web blocks are found by Search alone.
+  it('finds a web block, which no category holds, in the other section', () => {
+    const { here, elsewhere } = searchElementTiles({
+      query: 'hero',
+      mode: 'diagram',
+      hasImage: true,
+    });
+    expect(ids(here)).toEqual([]);
+    expect(ids(elsewhere)).toContain('components:hero');
   });
 
   it('finds nothing for nonsense, in either section', () => {
@@ -144,8 +155,8 @@ describe('searchElementTiles', () => {
       ],
     });
     // Layout order (Popular first), each type once.
-    expect(ids(here)).toEqual(['shapes:circle', 'tools:sticky']);
-    expect(ids(elsewhere)).toEqual(['data:pie']);
+    expect(ids(here)).toEqual(['shapes:circle', 'tools:sticky', 'data:pie']);
+    expect(ids(elsewhere)).toEqual([]);
   });
 
   it('lists nothing before typing on an empty tab', () => {

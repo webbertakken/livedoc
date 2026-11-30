@@ -42,10 +42,7 @@ describe('searchCatalogueTiles', () => {
   });
 
   it("puts a catalogue the mode does not offer in the other modes' section", () => {
-    // Pages offers Icons and Stickers but not Technology; Plan offers none of them.
-    const pages = searchCatalogueTiles({ query: 'database', mode: 'pages' });
-    expect(from(pages.here, 'tech:')).toEqual([]);
-    expect(from(pages.elsewhere, 'tech:').length).toBeGreaterThan(0);
+    // Plan offers none of the catalogues.
     const plan = searchCatalogueTiles({ query: 'database', mode: 'plan' });
     expect(plan.here).toEqual([]);
   });

@@ -1,4 +1,3 @@
-import { mirroredLogoPages } from '@/hooks/editor/useLogoTools';
 import { useEditorModeState } from '@/components/chrome/editor-mode/editor-mode-context';
 import { useViewportStore } from '@/hooks/canvas/useViewportStore';
 import { ViewZoomControls } from '@/components/canvas/view-readers';
@@ -30,22 +29,13 @@ import { useCentreOwnRow } from '@/hooks/ui/centre-row-store';
 import { useEditorLines } from '@/components/chrome/lines/editor-lines-context';
 import { ToolbarGroup } from '@/components/chrome/ToolbarGroup';
 import { getTheme } from '@/lib/themes';
-import { showsSlidesButton, SlidesClusterSegment } from '@/components/canvas/SlidesClusterSegment';
 import { PlanCardsClusterStrip } from '@/components/canvas/PlanCardsClusterStrip';
 import { showsCards } from '@/hooks/plan/tab-shows-cards';
-import {
-  SessionClusterStrip,
-  sessionStripTools,
-  stripCanStart,
-} from '@/components/canvas/SessionClusterStrip';
+import { SessionClusterStrip, sessionStripTools } from '@/components/canvas/SessionClusterStrip';
 import { useCardTypesOpener } from '@/hooks/plan/useCardTypesOpener';
 import { usePublishCardTypesTaken } from '@/hooks/plan/card-types-taken';
 import { usePlanVoting } from '@/hooks/plan/usePlanVoting';
 import { toolbarTopClearancePx } from '@/lib/canvas-chrome';
-import { CONTENTS_SIDEBAR_WIDTH, contentsSidebarClearancePx } from '@/lib/contents-placement';
-import { ContentsClusterSegment } from './ContentsClusterSegment';
-import { PagesClusterStrip } from './PagesClusterStrip';
-import { PageNavigatorClusterStrip } from './PageNavigatorClusterStrip';
 import { LayersThemeStrip } from '@/components/canvas/LayersThemeStrip';
 import { UndoRedoClusterStrip } from '@/components/canvas/UndoRedoClusterStrip';
 import type { CanvasProps } from '@/components/canvas/Canvas.types';
@@ -268,13 +258,9 @@ export function CanvasChrome(props: CanvasChromeProps) {
   // buttons with them (Undo / Redo stay). Read once here and handed to
   // useCanvasChromePanels, so a button and its panel share one value.
   const panelsOn = {
-    // Not in Pages mode: a page is laid out by its pages, not layers
-    // (docs/specs/007-editor/pages-mode.md). Not in Plan mode either: a board is worked by its
-    // columns and cards, not a stacking order (docs/specs/026-plan/plan-mode.md).
-    layers:
-      panelEnabled(settings, 'layersPanelEnabled') &&
-      !props.pagesMode &&
-      props.editorMode !== 'plan',
+    // Not in Plan mode: a board is worked by its columns and cards, not a stacking order
+    // (docs/specs/026-plan/plan-mode.md).
+    layers: panelEnabled(settings, 'layersPanelEnabled') && props.editorMode !== 'plan',
     collaborate: panelEnabled(settings, 'collaboratePanelEnabled'),
   };
 
@@ -388,16 +374,11 @@ export function CanvasChrome(props: CanvasChromeProps) {
     explorerEl,
     layersEl,
     collaborateEl,
-    slidesPopoverEl,
     cardTypesPopoverEl,
     trashPopoverEl,
     newCardPopoverEl,
     cardFinderPopoverEl,
     sessionPopoverEl,
-    contentsPopoverEl,
-    contentsSidebarEl,
-    contentsDocked,
-    contentsSide,
     avatarPopoverEl,
     paletteTint,
   } = useCanvasChromePanels({
@@ -412,10 +393,7 @@ export function CanvasChrome(props: CanvasChromeProps) {
   // UI scale (docs/specs/007-editor/ui-scale.md): the strip, the panels and the
   // tools group are drawn at it, so the clearances around them follow.
   const toolbarScale = useUiScale('toolbar');
-  const panelScale = useUiScale('panels');
   const cornerScale = useUiScale('cornerButtons');
-  // Beside Pages mode's Contents sidebar when it is pinned (useContentsChrome), never under it.
-  const contentsWidth = CONTENTS_SIDEBAR_WIDTH * panelScale;
   // The centre toolbar (the strip, or Draw's dock at the top) on a row of its own under the top line: always on a
   // phone, and wherever it does not fit between the side groups (docs/specs/007-editor/toolbar-layout.md "When a line
   // runs out of room"; the toolbar reports it).
@@ -458,10 +436,6 @@ export function CanvasChrome(props: CanvasChromeProps) {
                       toolbarTopClearancePx(toolbarScale) +
                       (centreOwnRow ? toolbarTopClearancePx(toolbarScale) - 12 : 0),
                   }),
-              // Beside Pages mode's Contents sidebar, never under it.
-              ...(contentsDocked && corner.endsWith(contentsSide)
-                ? { [contentsSide]: contentsSidebarClearancePx(panelScale) }
-                : undefined),
             }}
             className={`pointer-events-none absolute flex gap-4 ${DOCK_CORNER_CLASS[corner]}`}
           >
@@ -533,9 +507,6 @@ export function CanvasChrome(props: CanvasChromeProps) {
         pendingDraw={pendingDraw}
         stamp={stamp}
         whiteboardInk={whiteboard ? props.whiteboardInk : undefined}
-        mirrorPages={
-          props.pagesMode ? mirroredLogoPages(props.pagesMode.pages, props.pagesMode.logo) : null
-        }
         wrapperRef={wrapperRef}
         mainSize={props.mainSize}
       />
@@ -557,13 +528,10 @@ export function CanvasChrome(props: CanvasChromeProps) {
       {/* The Collaborate popover (docs/specs/012-collaboration/assigned-actions.md §5): it positions
           against the canvas, so it renders outside the corner layer, as Layers does. */}
       {zenMode ? null : collaborateEl}
-      {zenMode ? null : slidesPopoverEl}
       {zenMode ? null : cardTypesPopoverEl}
       {zenMode ? null : trashPopoverEl}
       {zenMode ? null : newCardPopoverEl}
       {zenMode ? null : cardFinderPopoverEl}
-      {contentsSidebarEl}
-      {contentsPopoverEl}
       {avatarPopoverEl}
       {/* The Session strip's popover, in Zen too, as its strip is (docs/specs/012-collaboration/session-tools.md). */}
       {sessionPopoverEl}
@@ -617,18 +585,13 @@ export function CanvasChrome(props: CanvasChromeProps) {
 
       {/* The bottom line (docs/specs/007-editor/toolbar-layout.md "The bottom line"): the tools group at the left, the
           document group at the right. The tools group, left to right: the Undo / Redo strip, the Session strip (Timer,
-          Vote, Poll), the mode's own strip (Slides, Plan), the Collaborate button (only while the tab has a thread or an
+          Vote, Poll), the mode's own strip (Plan), the Collaborate button (only while the tab has a thread or an
           action), the Layers and Theme & Canvas strip, then the Zoom controls, each a part after a divider. The buttons
           open their panels as popovers above them (docs/specs/007-editor/live-app.md). Presenting hides the line
           (docs/specs/012-collaboration/presentation-mode.md): zen keeps the zoom controls as its one way back out. A
           maximised or tab-filling board or Sheet ends above it, the line staying where it is
-          (docs/specs/026-plan/plan-board.md "It respects the chrome"); beside Pages' pinned Contents, never under. */}
+          (docs/specs/026-plan/plan-board.md "It respects the chrome"). */}
       <BottomLine
-        inset={{
-          left: contentsDocked && contentsSide === 'left' ? contentsWidth : 0,
-          right: contentsDocked && contentsSide === 'right' ? contentsWidth : 0,
-          bottom: 0,
-        }}
         document={zenMode ? null : lines?.document}
         dockKey={dockShown ? (props.whiteboardDock?.position ?? '') : ''}
         tools={
@@ -658,15 +621,6 @@ export function CanvasChrome(props: CanvasChromeProps) {
                     canRedo={canRedo}
                   />
                 ) : null}
-                {/* The page navigator (docs/specs/007-editor/pages-mode.md "Getting around the pages"): right of Undo /
-                Redo, for every role, while the tab has two pages or more; not on a phone, whose row has no room
-                for it (a swipe moves between pages there). */}
-                {!zenMode && !isMobile && props.pagesMode && props.pagesMode.pages.length > 1 ? (
-                  <PageNavigatorClusterStrip
-                    pageIds={props.pagesMode.pages.map((p) => p.id)}
-                    onGo={props.pagesMode.focusPage}
-                  />
-                ) : null}
                 {/* Avatar (docs/specs/008-canvas/avatar-mode.md "The Avatar Panel"): beside Undo / Redo while the mode
                 is on, for every role, Zen included: it is the mode's one piece of chrome. */}
                 {props.canvasTool === 'avatar' ? (
@@ -679,7 +633,7 @@ export function CanvasChrome(props: CanvasChromeProps) {
                 {/* The Session strip (docs/specs/012-collaboration/session-tools.md "The Session strip"): left of
                 Layers, or of the mode's own strip. Kept in Zen: a running session is the one piece of
                 chrome a facilitator still needs there. With the Workshop control on, all three in any mode;
-                Plan its Timer and Vote, Pages a running Vote or Poll only; Structured and Sketch with the
+                Plan its Timer and Vote; Structured and Sketch with the
                 control off keep their bottom bar to their own tools. */}
                 {props.sessionTools && stripTools ? (
                   <div className="contents">
@@ -699,7 +653,7 @@ export function CanvasChrome(props: CanvasChromeProps) {
                       voteReviewing={!!props.voteReview}
                       voteButtonRef={voteButtonRef}
                       pollRunning={!!props.pollPanel}
-                      canStart={stripCanStart(stripTools, !!readOnly)}
+                      canStart={!readOnly}
                       offersTimer={stripTools.timer}
                       offersPoll={stripTools.poll}
                       open={
@@ -712,39 +666,6 @@ export function CanvasChrome(props: CanvasChromeProps) {
                       onToggle={(segment, button) => handleDockButtonClick(segment, button, true)}
                     />
                   </div>
-                ) : null}
-                {/* Contents and Slides (docs/specs/007-editor/pages-mode.md "Contents", "Slides"): in Pages
-                mode, one strip where Layers would be. Contents for every role and on a phone too; Slides on a
-                desktop only, as the Slide Deck itself is, and an Editor's, since building and presenting a deck
-                runs the session (docs/specs/013-workspace/share-roles.md), once a page is a slide: before that
-                the deck has nothing to hold. */}
-                {!zenMode && props.pagesMode ? (
-                  <PagesClusterStrip
-                    contents={
-                      // Docked as the sidebar, Contents has no button (useContentsChrome).
-                      contentsDocked ? null : (
-                        <ContentsClusterSegment
-                          popoverOpen={activeDockPanel === 'contents'}
-                          onTogglePopover={(button) =>
-                            handleDockButtonClick('contents', button, true)
-                          }
-                        />
-                      )
-                    }
-                    slides={
-                      !isMobile &&
-                      !readOnly &&
-                      showsSlidesButton(props.pagesMode.pages) &&
-                      props.slideDeck ? (
-                        <SlidesClusterSegment
-                          popoverOpen={activeDockPanel === 'slides'}
-                          onTogglePopover={(button) =>
-                            handleDockButtonClick('slides', button, true)
-                          }
-                        />
-                      ) : null
-                    }
-                  />
                 ) : null}
                 {/* Find a Card and Card Types (docs/specs/026-plan/items.md "Finding a card", item-types.md): in Plan
                 mode, one strip where Layers would be, while the tab has something that shows cards ("The Plan

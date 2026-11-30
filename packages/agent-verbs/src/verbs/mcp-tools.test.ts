@@ -21,8 +21,6 @@ describe('the MCP tool verbs', () => {
       'convert_spreadsheet',
       'read_text_document',
       'edit_text_document',
-      'change_pages',
-      'write_article',
       'list_images',
       'read_form',
       'add_form',

@@ -11,9 +11,7 @@ export type ExportFormatKey =
   | 'pdf'
   | 'png'
   | 'svg'
-  | 'gif'
   | 'file'
-  | 'logo-kit'
   // An Event Storming board's domain export (docs/specs/021-event-storming/domain-export.md "The zip").
   | 'domain-model';
 

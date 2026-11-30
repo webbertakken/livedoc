@@ -1,20 +1,17 @@
 'use client';
 
-// The page panel's sections (docs/specs/007-editor/pages-mode.md "Sizes"): size tiles and
-// the orientation switch (the Background section is page-background-section.tsx). Each hover previews on the page
+// The page panel's sections: the section frame and the size tiles (the Background section is
+// page-background-section.tsx). Each hover previews on the page
 // itself (`onPreview`), and a press commits; leaving the section drops the preview.
 import type { ReactNode } from 'react';
 import {
   PAGE_SIZES,
   pageDimensions,
-  pageHasOrientation,
   pageSizeChoices,
   type Page,
-  type PageOrientation,
   type PageSizeId,
 } from '@livedoc/document';
-import { ACTIVE_SEGMENT, Glyph, SEGMENT_TRACK, Tooltip } from '@livedoc/ui';
-import { SegmentSlider } from '@/components/primitives/SegmentSlider';
+import { Tooltip } from '@livedoc/ui';
 
 export function PanelSection({ title, children }: { title: string; children: ReactNode }) {
   return (
@@ -97,59 +94,6 @@ export function SizeSection({ page, onSize }: { page: Page; onSize: (size: PageS
             </button>
           </Tooltip>
         ))}
-      </div>
-    </PanelSection>
-  );
-}
-
-export function OrientationSection({
-  page,
-  onOrientation,
-}: {
-  page: Page;
-  onOrientation: (o: PageOrientation) => void;
-}) {
-  if (!pageHasOrientation(page)) return null;
-  return (
-    <PanelSection title="Orientation">
-      <div
-        role="radiogroup"
-        aria-label="Orientation"
-        className={`relative grid grid-cols-2 rounded-menu p-0.5 ${SEGMENT_TRACK}`}
-      >
-        <SegmentSlider
-          count={2}
-          index={page.orientation === 'portrait' ? 0 : 1}
-          className={ACTIVE_SEGMENT}
-        />
-        {(['portrait', 'landscape'] as const).map((o) => {
-          const on = page.orientation === o;
-          return (
-            <button
-              key={o}
-              type="button"
-              role="radio"
-              aria-checked={on}
-              onClick={() => onOrientation(o)}
-              className={`relative z-10 flex items-center justify-center gap-2 rounded-control py-1 text-supporting transition-colors focus-visible:outline-2 focus-visible:outline-brand-600 ${
-                on
-                  ? 'text-white'
-                  : 'text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-100'
-              }`}
-            >
-              <Glyph size={14} units={16}>
-                <rect
-                  x={o === 'portrait' ? 4 : 1.5}
-                  y={o === 'portrait' ? 1.5 : 4}
-                  width={o === 'portrait' ? 8 : 13}
-                  height={o === 'portrait' ? 13 : 8}
-                  rx={1.2}
-                />
-              </Glyph>
-              {o === 'portrait' ? 'Portrait' : 'Landscape'}
-            </button>
-          );
-        })}
       </div>
     </PanelSection>
   );

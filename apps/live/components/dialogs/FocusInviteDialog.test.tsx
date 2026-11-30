@@ -17,14 +17,8 @@ describe('FocusInviteDialog', () => {
     expect(screen.getByText(/keeping your zoom/)).toBeTruthy();
   });
 
-  it('promises the page fitted to your screen for a page', () => {
-    render(<FocusInviteDialog from="Sam" toPage onAccept={vi.fn()} onDismiss={vi.fn()} />);
-    expect(screen.getByText(/the page they are pointing at, fitted to your screen/)).toBeTruthy();
-    expect(screen.queryByText(/keeping your zoom/)).toBeNull();
-  });
-
   it('renders nothing without an invitation', () => {
-    render(<FocusInviteDialog from={null} toPage onAccept={vi.fn()} onDismiss={vi.fn()} />);
+    render(<FocusInviteDialog from={null} onAccept={vi.fn()} onDismiss={vi.fn()} />);
     expect(screen.queryByText(/wants you to look/)).toBeNull();
   });
 });

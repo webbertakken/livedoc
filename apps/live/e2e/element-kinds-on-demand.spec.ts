@@ -97,17 +97,10 @@ test('a board draws every family’s face in its first frame', async ({ page, pa
   expectNoPageErrors(pageErrors);
 });
 
-test('a wireframe page draws its device in its first frame', async ({ page, pageErrors }) => {
+// docs/specs/034-text-documents/migration.md "Pages mode removed": a tab stored in Pages draws its elements, never its
+// pages, and asks for no family for them.
+test('a tab stored in Pages draws its elements and no page', async ({ page, pageErrors }) => {
   await openStartBlank(page);
-  await holdBackOnDemandCode(page);
-  await page.addInitScript(() => {
-    const w = window as unknown as { __overFirst?: boolean };
-    new MutationObserver(() => {
-      if (w.__overFirst !== undefined || !document.querySelector('[data-element-id]')) return;
-      w.__overFirst = !!document.querySelector('[data-wireframe-over]');
-    }).observe(document, { subtree: true, childList: true });
-  });
-
   await seedTab(page, [box('on-screen', 'square', 40)], {
     opensIn: 'pages',
     pages: [
@@ -115,10 +108,8 @@ test('a wireframe page draws its device in its first frame', async ({ page, page
     ],
   });
 
-  await expect(page.locator('[data-wireframe-over="phone"]')).toHaveCount(1);
-  expect(
-    await page.evaluate(() => (window as unknown as { __overFirst?: boolean }).__overFirst),
-  ).toBe(true);
+  await expect(page.locator('[data-element-id="on-screen"]')).toHaveCount(1);
+  await expect(page.locator('[data-wireframe-over]')).toHaveCount(0);
   expectNoPageErrors(pageErrors);
 });
 

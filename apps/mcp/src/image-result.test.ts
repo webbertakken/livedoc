@@ -174,7 +174,7 @@ describe('a spreadsheet tab’s preview', () => {
     expect(await tabPreview(tab, auth)).toEqual([
       { type: 'image', data: 'cG5n', mimeType: 'image/png' },
     ]);
-    await tabPreview(tab, auth, undefined, 'A1:D9');
+    await tabPreview(tab, auth, 'A1:D9');
     expect(fetched).toEqual([
       '/documents/doc%201/tabs/sheet%20tab/render.svg',
       '/documents/doc%201/tabs/sheet%20tab/render.svg?range=A1%3AD9',

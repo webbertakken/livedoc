@@ -337,8 +337,7 @@ from rows or CSV text.
 A text document (like a Google Docs file) is made by create_document with kind "text-document", its body from
 "markdown"; read_text_document reads it by paragraph number and edit_text_document changes it with text operations.
 Asked to write a document, a letter, a report or a brief, make a text document. Pages mode is gone:
-a tab stored in Pages opens in Structured with its elements on the canvas, and change_pages and write_article are
-left only for pages already stored; never start new work with them.
+a tab stored in Pages opens in Structured with its elements on the canvas.
 Form tabs hold forms (like Google Forms): questions anyone fills in from a link,
 without an account, each response a card on a Board tab or a row in a sheet.
 add_form makes one (from a starter or questions, in a document of its own when
@@ -741,15 +740,7 @@ export const readDocumentShape = {
   image: z
     .boolean()
     .optional()
-    .describe(
-      'Also attach a PNG preview of the tab (costs about a thousand tokens). A Pages tab draws as its pages, each as it exports: its background, what reaches onto it, cut at its edges.',
-    ),
-  page: z
-    .union([z.string(), z.number().int().min(1)])
-    .optional()
-    .describe(
-      'With image, on a Pages tab: draw only this page, at its own size (its id, its place 1 first, or its name). Without it every page is drawn, in rows.',
-    ),
+    .describe('Also attach a PNG preview of the tab (costs about a thousand tokens).'),
 };
 
 // A document or tab name (docs/specs/006-document/name-length.md). Shortened with

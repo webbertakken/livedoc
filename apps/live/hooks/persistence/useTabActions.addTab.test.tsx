@@ -62,7 +62,7 @@ describe('adding a Tab', () => {
 
   // docs/specs/007-editor/editor-modes.md "Stored in Pages": a tab stored opening in Pages is a Structured tab.
   it('from a tab stored in Pages, opens in Structured', () => {
-    expect(add('tab', { ...first, opensIn: 'pages' }).opensIn).toBeUndefined();
+    expect(add('tab', { ...first, opensIn: 'pages' as never }).opensIn).toBeUndefined();
   });
 
   it('from a Plan tab, opens in Structured, a general tab carrying its look, never its kind', () => {

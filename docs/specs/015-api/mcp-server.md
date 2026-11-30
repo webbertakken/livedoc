@@ -182,8 +182,8 @@ page counts it as `Token·Created·Runa`, and on a failed hand-over tells him to
 
 ## 4. Tools
 
-Thirty-seven tools: thirteen for documents, five for Plan boards ([§4.9b](#49b-the-plan-tools)), six for sheets
-and spreadsheets ([§4.9c](#49c-the-sheet-tools)), two for text documents ([§4.9g](#49g-the-text-document-tools)), two for pages and articles ([§4.9d](#49d-the-pages-tools)), five
+Thirty-five tools: thirteen for documents, five for Plan boards ([§4.9b](#49b-the-plan-tools)), six for sheets
+and spreadsheets ([§4.9c](#49c-the-sheet-tools)), two for text documents ([§4.9g](#49g-the-text-document-tools)), five
 for forms ([§4.9e](#49e-the-form-tools)) and four for Event Storming boards ([§4.9f](#49f-the-event-storming-tools)), besides the deprecated names ([§4.18](#418-deprecated-tool-names)). The search/view capability is two tools (find, then read); create,
 add_tab, and update are separate because their inputs and intent differ;
 list_templates exposes the template catalogue ([§4.5](#45-list_templates)), search_icons the icon catalogue
@@ -232,7 +232,7 @@ the refs the edit tools take (`format: "json"` returns the elements instead), pl
 ([§5](#5-visualise--inline-image-render)); without it a read costs no image tokens. So "show me my auth-flow diagram" → `find_documents` →
 `read_document` with `image: true` renders it inline. Its structured result carries the tab's `rev`,
 which `update_document` takes back as the base of its ops ([§4.4](#44-update_document)).
-It also takes `view` (`outline`, `graph`, `layout`, `comments`, `show`, `find`, `pages`, `cells`, `text`,
+It also takes `view` (`outline`, `graph`, `layout`, `comments`, `show`, `find`, `cells`, `text`,
 `structure`), `budget` (8,000 tokens unless given), `only`, `ref`, `q`, `range`, `lines`, `coarse`, `all` and `style`;
 a ref that names nothing or several comes back as a correctable result naming the candidates. On a spreadsheet's tab
 the outline is its workbook and `cells` reads the sheet ([A spreadsheet's views](../024-agents/document-views.md#a-spreadsheets-views));
@@ -791,7 +791,7 @@ starts from the `whiteboard` template, a tab in Sketch mode, and that any box ma
 
 **Found by search.** A client that searches tools by text finds a tool by its name, description and schema, and
 ranks long ones down or leaves the largest out. So `create_document` leads with what it makes (a slide deck among
-them, and how to start one), `change_pages` and `write_article` say which is for slides, and the single-`tab` alias
+them, and how to start one), and the single-`tab` alias
 is checked against the tab shape by the tool rather than repeating that shape (the whole element format) in the
 schema: the definition halved, from about 41 KB to 21 KB, the size of `update_document` and `add_tab`.
 
@@ -927,27 +927,6 @@ valuesAsRows?, replace? }` and `clear_pivots` `{ id? }` ([pivot-tables.md](../02
   pointing at `create_spreadsheet`: a Sheet on a tab in Plan is retired ([Migration](../029-sheets/migration.md)).
 - **Previews**: a Sheet tab's image grows its Sheet to its filled cells and charts (`sheetContentSize`); a chart linked
   to a sheet draws what its cells hold now (`chartsReadLive`); a dropdown draws as the editor's chip, or its arrow.
-
-### 4.9d The Pages tools
-
-The pages of a tab in Pages mode and the articles written on them ([Pages for agents](../024-agents/pages-for-agents.md)).
-Pages are named by id, place (`2`) or name; articles by flow id or title. Both tools go through one api route
-(`POST /api/documents/:id/tabs/:tabId/pages`, `apps/mcp/src/pages-tools.ts` over
-`packages/agent-verbs/src/pages/`) and the editor's own page edits, switch the tab into Pages when it is
-not, and reach open editors at once.
-
-- **`change_pages`** (destructive, as it deletes and replaces page content): up to 50 page changes in order,
-  `add` `{ kind, size, orientation, name, background, layout, at }` (infographic, slide or logo), `set`
-  `{ page, name, size, orientation, background, locked }`, `layout` `{ page, layout }`, `move` `{ page, to }`,
-  `duplicate` `{ page }`, `delete` `{ page }` and `apply_background_to_all` `{ page }` (every other page of its kind
-  takes its background), written as one edit; a refusal writes nothing and names the
-  change. The answer lists each page with its rectangle on the canvas, where `update_document` puts elements.
-- **`write_article`** (destructive, as a replace drops the old text): an article's text from Markdown (front
-  matter `title:` / `subtitle:`, headings, lists, to-dos, quotes, code, dividers, `\pagebreak`), `replace` or
-  `append`, a new article or a named one, with an optional look, accent and page numbers. The editor flows it
-  onto as many pages as it needs.
-- **Reading**: `read_document` with `view: "pages"` lists the pages, the elements on each, the layouts on offer
-  and each article as Markdown in the form `write_article` takes.
 
 ### 4.9e The form tools
 
@@ -1117,7 +1096,7 @@ Three behaviours cover every tool, and each is a preset in
 | --------------- | -------------- | ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | **read**        | `true`         | (not applicable)  | `find_documents`, `read_document`, `list_templates`, `search_icons`, `list_images`, `list_trash`, `list_items`, `list_sheets`, `read_sheet`, `read_text_document`, `read_form`, `read_event_storming`, `export_event_storming`                         |
 | **write**       | `false`        | `false`           | `create_document`, `add_tab`, `share_document`, `rename_document`, `restore_document`, `add_board`, `change_board`, `add_sheet`, `create_spreadsheet`, `convert_spreadsheet`, `add_form`, `share_form`, `try_form`, `suggest_notes`, `add_photo_notes` |
-| **destructive** | `false`        | `true`            | `update_document`, `delete_document`, `change_items`, `change_card_types`, `change_sheet`, `edit_text_document`, `change_pages`, `write_article`, `change_form`                                                                                        |
+| **destructive** | `false`        | `true`            | `update_document`, `delete_document`, `change_items`, `change_card_types`, `change_sheet`, `edit_text_document`, `change_form`                                                                                                                         |
 
 The split mirrors §4.11's read-only-token boundary exactly (what a
 `read_only = 1` token can still reach is what `read` annotates), so the hint a
@@ -1272,20 +1251,12 @@ name>: ...`).
 The output literals that named the container changed with it: `renamed`, `deleted` and `restored` report `document` where they reported `diagram`.
 <!-- /legacy-names -->
 
-- **Previews**: `read_document` with `image` draws a Pages tab as its pages, each as the editor exports it
-  (`svg-render-pages.ts` over `page-frame.ts`): its background, gradient, pattern or picture, the elements
-  reaching onto it cut at its edges, in rows (two slides or three tall pages to a row) with each page's place and name
-  under it; `page` (an id, place or name) draws one page alone at its own size. An article page draws its writing as
-  estimated without a browser (`article-layout-estimate.ts`: each block set as the editor's stylesheet sets it,
-  wrapped at an estimated width, flowed down the article's pages), with the pages the editor would add after its last
-  shown and labelled as such. An emoji icon, sticker or reaction pad, which needs a colour-emoji font a Worker lacks,
+- **Previews**: `read_document` with `image` draws a tab stored in Pages as any tab, its elements on its canvas, never
+  its pages or their writing. An emoji icon, sticker or reaction pad, which needs a colour-emoji font a Worker lacks,
   draws from its Twemoji SVG (release 15.1.0 on jsDelivr, CC-BY 4.0, in `THIRD_PARTY_NOTICES.md`), fetched by its
   code points when the preview is made (`preview-emoji.ts`: at most `PREVIEW_EMOJI_MAX` (40) a preview, within
   `PREVIEW_EMOJI_TIMEOUT_MS` (2.5 s), each file at most 64 kB and kept in the Cache API, alongside the fonts). One
   that cannot be fetched in time draws as a disc labelled emoji (`previewResolvers` in `@livedoc/icons/resolve`).
-- Article summaries (`write_article`, `change_pages`, the `pages` view) carry `estimatedPages`, the pages the writing
-  reaches once laid out, from the same estimate; `write_article`'s last line says it in words ("It takes about 2 pages
-  once laid out"), so an agent asked for one page sees at once that it ran over.
 
 ## 5. Visualise — inline image render
 

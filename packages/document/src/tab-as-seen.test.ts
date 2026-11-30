@@ -2,14 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { DARK_CANVAS_BACKGROUND_COLOR, DEFAULT_BACKGROUND_COLOR } from './canvas-colors';
 import { DEFAULT_SCHEME_LIGHT, THEMES } from './themes';
 import { themeHalf } from './theme-halves';
-import {
-  PAGE_PAPER_DARK,
-  builtInThemeSource,
-  labelsFollowCanvas,
-  pageInAppearance,
-  pagesInAppearance,
-  tabAsSeen,
-} from './tab-as-seen';
+import { builtInThemeSource, tabAsSeen } from './tab-as-seen';
 import type { Tab } from './index';
 import type { Page } from './page';
 
@@ -25,14 +18,6 @@ describe('builtInThemeSource', () => {
   it('names nothing for no id or an unknown one', () => {
     expect(builtInThemeSource(undefined)).toBeUndefined();
     expect(builtInThemeSource('custom:gone')).toBeUndefined();
-  });
-});
-
-describe('labelsFollowCanvas', () => {
-  it('follows the canvas on every tab but a Pages one', () => {
-    expect(labelsFollowCanvas({})).toBe(true);
-    expect(labelsFollowCanvas({ opensIn: 'pages' })).toBe(false);
-    expect(labelsFollowCanvas({ pages: [{ id: 'p', orientation: 'portrait' }] })).toBe(false);
   });
 });
 
@@ -94,32 +79,27 @@ describe('tabAsSeen', () => {
       (dark as { strokeColor?: string }).strokeColor,
     );
   });
-});
 
-describe('pageInAppearance', () => {
-  const plain: Page = { id: 'p', orientation: 'portrait' };
-  const filled: Page = { ...plain, background: { fill: { kind: 'solid', color: '#fde68a' } } };
-
-  it('lays a plain page on the dark paper in dark chrome', () => {
-    expect(pageInAppearance(plain, 'dark').background?.fill).toEqual({
-      kind: 'solid',
-      color: PAGE_PAPER_DARK,
-    });
-  });
-
-  it('leaves a plain page in light chrome, and a page with its own fill in either', () => {
-    expect(pageInAppearance(plain, 'light')).toBe(plain);
-    expect(pageInAppearance(filled, 'dark')).toBe(filled);
-  });
-
-  it('lays every page of a tab, and leaves a tab with none', () => {
-    const pages = tab({ pages: [plain, filled] });
-    expect(pagesInAppearance(pages, 'dark').pages?.map((p) => p.background?.fill)).toEqual([
-      { kind: 'solid', color: PAGE_PAPER_DARK },
-      filled.background!.fill,
-    ]);
-    expect(pagesInAppearance(pages, 'light')).toBe(pages);
-    const none = tab();
-    expect(pagesInAppearance(none, 'dark')).toBe(none);
+  // docs/specs/007-editor/editor-modes.md "Stored in Pages": its pages are read as nothing, its elements drawn as any.
+  it('draws a tab stored in Pages as the same tab without its pages', () => {
+    const filled: Page = {
+      id: 'p',
+      orientation: 'portrait',
+      background: { fill: { kind: 'solid', color: '#0f172a' } },
+    };
+    const el = {
+      id: 's',
+      type: 'rectangle',
+      x: 0,
+      y: 0,
+      width: 40,
+      height: 40,
+      label: 'Hi',
+    } as unknown as Tab['elements'][number];
+    const plain = tab({ elements: [el] });
+    const stored = tab({ elements: [el], opensIn: 'pages' as Tab['opensIn'], pages: [filled] });
+    expect(tabAsSeen(stored, 'dark', DEFAULT_SCHEME_LIGHT).elements).toEqual(
+      tabAsSeen(plain, 'dark', DEFAULT_SCHEME_LIGHT).elements,
+    );
   });
 });

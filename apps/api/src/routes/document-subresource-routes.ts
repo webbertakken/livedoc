@@ -17,7 +17,6 @@ import { handleTabPut, refuseTokenTabPut } from './tab-put-route';
 import { handleTabLink } from './tab-link-route';
 import { handleTabRename } from './tab-name-route';
 import { handleTabForm } from './tab-form-route';
-import { handleTabPages } from './tab-pages-route';
 import { handleStormExport } from './storm-export-route';
 import { handleTextDocumentPagePreviews } from './text-document-page-previews-route';
 import { handleChangesetRoutes } from './changesets';
@@ -80,17 +79,6 @@ export async function handleDocumentSubresources(
   //            through the existing row, or appends when new.
   //   DELETE — remove one tab.
   //   PUT / DELETE are writes: owner or edit-role only.
-  // /api/documents/<id>/tabs/<tabId>/name: a tab rename (docs/specs/024-agents/agent-changesets.md).
-  if (
-    segments.length === 6 &&
-    segments[3] === 'tabs' &&
-    // `illustrate`: the address before Illustrate mode became Pages mode, still sent by older
-    // CLI and MCP builds (docs/specs/024-agents/pages-for-agents.md).
-    (segments[5] === 'pages' || segments[5] === 'illustrate') &&
-    ctx.request.method === 'POST'
-  ) {
-    return handleTabPages(ctx, segments[2]!, segments[4]!);
-  }
   // /api/documents/<id>/tabs/<tabId>/page-previews: a text document's pages drawn for agents
   // (docs/specs/034-text-documents/agents-and-sync.md "Page previews").
   const previews = await handleTextDocumentPagePreviews(ctx);
@@ -109,6 +97,7 @@ export async function handleDocumentSubresources(
   ) {
     return handleTabForm(ctx, segments[2]!, segments[4]!);
   }
+  // /api/documents/<id>/tabs/<tabId>/name: a tab rename (docs/specs/024-agents/agent-changesets.md).
   if (
     segments.length === 6 &&
     segments[3] === 'tabs' &&

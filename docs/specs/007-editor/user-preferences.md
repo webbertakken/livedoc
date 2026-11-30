@@ -352,10 +352,6 @@ type UserPreferences = {
   // or Grid, as last chosen from the dock's Settings; never stored on a tab. Unset, or
   // anything else, is Grid (lib/whiteboard-dock-prefs).
   drawPattern?: 'blank' | 'grid' | 'graph';
-  // Where Pages mode's Contents sits on a desktop (./pages-mode.md "Contents"):
-  // docked as a sidebar beside the canvas, or minimised to its cluster button.
-  // Unset, or anything but 'button', is the sidebar (lib/contents-placement).
-  contentsPlacement?: 'sidebar' | 'button';
 
   // Power user mode (docs/specs/007-editor/power-user-mode.md). True while the mode is on.
   // Switching it on applies the preset once; see powerUserBaseline.
@@ -407,15 +403,6 @@ Missing key === undefined === default behaviour. Concretely:
   ignored: there is one panel layout ([Toolbar layout](toolbar-layout.md#one-layout)).
 - `whiteboardDockPosition` undefined → a whiteboard's dock at the bottom (the
   default). Only `'top'` moves it to the top.
-- `contentsPlacement` undefined → Pages mode's Contents docked as a sidebar
-  flush against the canvas's edge on a desktop, with more than one page (the
-  default). `'button'` minimises it to its cluster button; a phone always has
-  the button. Which edge (left or right) is per device, kept in the browser
-  alone, never here
-  ([Pages](pages-mode.md#contents)). Written by the sidebar's
-  Minimise, the popover's Dock as Sidebar and Settings › Editor › Pages ›
-  Contents; emits `UI`/`Changed`/`ContentsPlacementSidebar` or
-  `ContentsPlacementButton`.
 - `elementIndicatorStyle` undefined → Top: an element's link, note, action
   and comment glyphs sit inside it along its top, top-right on a box and centred
   on a round or pointed shape (the default). `'footer'` moves them to a labelled
@@ -468,8 +455,10 @@ Missing key === undefined === default behaviour. Concretely:
   2026-10-06, [Editor modes](editor-modes.md#every-mode-always-offered)):
   every mode is always offered, and a stored `false` is dropped the same way.
   `pagesTourSeen` and `pagesTourKinds` (and their older names `illustrateTourSeen`, `illustrateTourKinds`)
-  went with the Pages tour when Pages mode was removed
-  ([Pages mode removed](../034-text-documents/migration.md#pages-mode-removed)); they are dropped the same way.
+  went with the Pages tour when Pages mode was removed, and Pages mode's own settings with it: `logoGuides`,
+  `logoGuidesHidden`, `logoGuideStrength` (a logo page's construction guides) and `contentsPlacement` (where its
+  Contents sat) ([Pages mode removed](../034-text-documents/migration.md#pages-mode-removed)); they are dropped the
+  same way.
   `skipLocationStep` ("Always save new documents in <place> and skip this step") went with the New
   Document wizard's Location step ([New document route](new-document-route.md#one-step-wizard)): the wizard
   never asks where a document goes, so a stored place is dropped the same way and new documents follow the
@@ -635,9 +624,7 @@ and the dialog stays as the one complete, browsable index of them.
   element indicators; a **Mouse** section: quick-add on hover, middle-mouse
   pan; then **Power User**: power user mode, with Minimal chrome and the preset
   readout nested under it while the mode is on; with the sub-categories
-  **Draw** (dock position, Top or Bottom) and **Pages** (a **Pages**
-  section: Contents, Sidebar or Button; then a **Logo Pages** section: Logo Guides, with Logo Guide Strength and the Guides Shown chips
-  nested under it) and **Presenting** (the presenter settings: Slides, Playback and While Presenting,
+  **Draw** (dock position, Top or Bottom) and **Presenting** (the presenter settings: Slides, Playback and While Presenting,
   [Presentation mode](../012-collaboration/presentation-mode.md) "Presenter settings")), **Appearance** (theme, then an **Interface** section:
   Button Labels, and UI scale with a slider per part nested under it), **Keyboard**
   (the Keyboard Shortcuts on/off switch, then the full shortcut catalogue as
@@ -677,8 +664,7 @@ and the dialog stays as the one complete, browsable index of them.
   A category can hold **sub-categories** (`parent` on the sub-category's
   spec). **Editor** holds one per editor mode whose settings apply only to
   that mode ([Editor modes](editor-modes.md)): **Draw** holds Dock Position,
-  since only Sketch mode has a dock; **Pages** holds Contents and the logo
-  guides. A setting that applies in both modes
+  since only Sketch mode has a dock. A setting that applies in both modes
   stays on Editor itself; quick-add on hover, alignment guides, auto-attach
   arrows, middle-mouse pan and power user mode all act in both. There is no
   **Diagram** sub-category while no setting applies only to Structured mode: a
@@ -754,15 +740,14 @@ and the dialog stays as the one complete, browsable index of them.
 
   Row kinds: `toggle`, `choice` (a segmented control, e.g.
   the theme and the minimap size), `slider` (panel opacity, UI scale, committing on
-  release so one drag is not one PUT per pixel), `toggleGroup` (several
-  switches as one row of chips, see **Toggle groups** below), `appearance` (the one row
+  release so one drag is not one PUT per pixel), `appearance` (the one row
   backed by the device-local store, not `UserPreferences`), and `tokens` (the
   API token manager).
   A toggle row's control is the shared `Switch` at size `sm`, one `role="switch"`
   button named by the label (`aria-labelledby`) and described by the description;
   `coversRow` stretches it over the whole cell so a click anywhere on the row flips
   it, while the help link and the illustration sit above that layer and keep their
-  own clicks. A toggle group's chips are `SwitchChip`s.
+  own clicks.
 
   Settings whose effect is **visual** carry a small **before/after
   illustration** drawn from the real editor, which **rings the state
@@ -844,14 +829,6 @@ and the dialog stays as the one complete, browsable index of them.
   need no relaunch: the button offers an opted-in kind's tour the moment such an element is selected. A category
   may mark any section
   closed this way (`collapsedSections`); Settings opened on one of its rows opens it.
-
-  **Toggle groups.** Several related switches that share one description are
-  one `toggleGroup` row: the label and description over a row of **chips**, one
-  per switch, ticked and tinted while on, each its own preference with its own
-  telemetry. Chips rather than a grid of switches, so short names fit without
-  truncating. Pages mode's **Guides Shown** (one chip per logo guide) is the one
-  today; six near-identical rows each saying "Shows the X among a logo page's
-  construction guides" read as clutter.
 
   **Button Labels** (Appearance › Interface, `dockButtonNames`, off by default, as
   Webber decided, so the top line leaves the Palette strip its room) names the actions group's

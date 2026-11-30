@@ -384,24 +384,11 @@ describe('ToolbarPalette', () => {
   });
 
   // The palette per mode (docs/specs/007-editor/editor-modes.md "The palette per mode").
-  it('offers the mock-up kit and the charts in Pages mode only', () => {
-    show();
+  it('offers the charts as Data, and no mock-up kit', () => {
+    show({ mode: 'workshop' });
+    expect(barNames()).toContain('Data');
     expect(barNames()).not.toContain('Devices');
     expect(barNames()).not.toContain('Components');
-    expect(barNames()).not.toContain('Data');
-    cleanup();
-    show({ mode: 'pages' });
-    expect(barNames()).toEqual([
-      'Shapes',
-      'Write',
-      'Concepts',
-      'Components',
-      'Devices',
-      'Icons',
-      'Stickers',
-      'Media',
-      'Data',
-    ]);
   });
 
   // The Workshop control (docs/specs/012-collaboration/workshop-mode.md "The palette").
@@ -409,8 +396,9 @@ describe('ToolbarPalette', () => {
     show();
     fireEvent.click(screen.getByRole('button', { name: 'Palette category' }));
     const offered = (id: string) => document.querySelector(`[data-option-id="${id}"]`) !== null;
-    for (const id of ['stickers', 'data', ...COLLAB_IDS]) expect(offered(id), id).toBe(false);
+    for (const id of ['stickers', ...COLLAB_IDS]) expect(offered(id), id).toBe(false);
     expect(offered('icons')).toBe(true);
+    expect(offered('data')).toBe(true);
     expect(offered('technology')).toBe(true);
     cleanup();
     show({ mode: 'workshop' });
@@ -427,6 +415,7 @@ describe('ToolbarPalette', () => {
       'Stickers',
       'Tech',
       'Media',
+      'Data',
     ]);
     // The other Collaborate categories are Session's groups, not buttons of their own.
     expect(COLLAB_IDS.length).toBeGreaterThan(0);
@@ -568,7 +557,7 @@ describe('ToolbarPalette', () => {
       });
 
     it("ends the strip in every mode's palette, and not on an event-storming board", () => {
-      for (const mode of ['diagram', 'pages', 'plan'] as const) {
+      for (const mode of ['diagram', 'workshop', 'plan'] as const) {
         show({ mode });
         const buttons = within(strip()).getAllByRole('button');
         expect(buttons.at(-1)?.getAttribute('aria-label'), mode).toBe('Search elements');
@@ -591,19 +580,19 @@ describe('ToolbarPalette', () => {
       expect(document.querySelector('[data-toolbar-search]')).toBeNull();
     });
 
+    // The web blocks are Search's alone (docs/specs/007-editor/editor-modes.md "The palette per mode").
     it("keeps other modes' elements in a closed accordion until asked", () => {
       const { h } = show();
       const popover = openSearch();
-      // A pie chart's other name: the Diagram icons include a pie chart glyph, which `pie chart` finds here.
-      type(popover, 'doughnut');
-      expect(within(popover).queryByRole('button', { name: 'Add Pie Chart' })).toBeNull();
-      expect(popover.textContent).toContain('No Structured elements match “doughnut”');
+      type(popover, 'hero');
+      expect(within(popover).queryByRole('button', { name: 'Add Hero' })).toBeNull();
+      expect(popover.textContent).toContain('No Structured elements match “hero”');
       expect(popover.textContent).toContain('Other modes have');
       const accordion = within(popover).getByRole('button', { name: /Elements From Other Modes/ });
       expect(accordion.getAttribute('aria-expanded')).toBe('false');
       fireEvent.click(accordion);
-      fireEvent.click(within(popover).getByRole('button', { name: 'Add Pie Chart' }));
-      expect(h.onAddShape).toHaveBeenCalledWith('pie-chart', expect.anything());
+      fireEvent.click(within(popover).getByRole('button', { name: 'Add Hero' }));
+      expect(h.onAddHero).toHaveBeenCalled();
     });
 
     it("shows Plan's own elements in other modes, but never adds them", () => {
@@ -709,7 +698,7 @@ describe('ToolbarPalette', () => {
     it('starts afresh each time it opens', () => {
       show();
       let popover = openSearch();
-      type(popover, 'pie chart');
+      type(popover, 'hero');
       fireEvent.click(within(popover).getByRole('button', { name: /Elements From Other Modes/ }));
       fireEvent.click(screen.getByRole('button', { name: 'Search elements' }));
       popover = openSearch();

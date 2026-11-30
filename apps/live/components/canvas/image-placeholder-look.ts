@@ -12,7 +12,7 @@ import {
 // rendering"): the empty placeholder, the broken-image state and the loading skeleton.
 //
 // Inked for the paper the element sits on (its page's where the page has a fill of its own, else
-// the canvas's: useElementSurface), never for the app's light or dark chrome. A Tailwind `dark:`
+// the canvas's: useCanvasSurface), never for the app's light or dark chrome. A Tailwind `dark:`
 // variant follows the chrome, so in dark chrome a light page (or a light-themed canvas) got the
 // dark look: white text on a see-through grey over cream, all but invisible.
 //

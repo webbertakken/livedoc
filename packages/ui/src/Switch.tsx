@@ -10,8 +10,6 @@ import type { ButtonHTMLAttributes, KeyboardEvent, MouseEvent, ReactNode } from 
 //   `<label htmlFor>` beside it flips it too.
 // - `SwitchRow`, a row (or pill) that is itself the switch, its words and the track inside one button, so it is one
 //   hit target and one announcement.
-// - `SwitchChip`, a chip that flips, for a row of short names where a track each would crowd (Settings' toggle
-//   groups, a photo tool's option chips).
 //
 // A `presentational` Switch is the picture alone (aria-hidden), for a row that owns the press and its own semantics.
 //
@@ -246,9 +244,9 @@ const ROW_LAYOUT = 'flex w-full items-center justify-between gap-3 rounded-contr
  * A row that is itself the switch: its words and the track (a presentational Switch) inside one `role="switch"`
  * button, named by its words (or `aria-label`), so it is one hit target and one announcement. `layout` replaces the
  * default row layout (a pill, a toolbar chip); `className` adds to it. `track` puts the switch before or after the
- * words (held in a `min-w-0` span, so they can shrink), or leaves it out (see SwitchChip). An `onClick` the caller
- * passes runs first (to stop a press reaching the canvas); the row then flips, unless that handler called
- * `preventDefault`. Enter and Space are the button's own.
+ * words (held in a `min-w-0` span, so they can shrink), or leaves it out (`track="none"`, a chip that flips). An
+ * `onClick` the caller passes runs first (to stop a press reaching the canvas); the row then flips, unless that
+ * handler called `preventDefault`. Enter and Space are the button's own.
  */
 export function SwitchRow({
   checked,
@@ -308,15 +306,4 @@ export function SwitchRow({
       {track === 'end' ? picture : null}
     </button>
   );
-}
-
-/**
- * A chip that flips: a `role="switch"` button with no track, whose look (tinted while on) is the caller's, through
- * `className`. For a row of short names where a track each would crowd.
- */
-export function SwitchChip({
-  layout = '',
-  ...props
-}: Omit<Parameters<typeof SwitchRow>[0], 'track' | 'size' | 'onColor' | 'offColor' | 'knob'>) {
-  return <SwitchRow {...props} layout={layout} track="none" />;
 }

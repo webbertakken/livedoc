@@ -24,7 +24,7 @@ import {
   requestDomainExport,
 } from '@/lib/domain-export';
 import { downloadBlob } from '@/lib/export-tab';
-import { sanitizeFilename } from '@/lib/export-pages';
+import { sanitizeFilename } from '@/lib/export-filename';
 import { track } from '@/lib/telemetry';
 
 // What each refusal says, in the person's words, with what to do next.

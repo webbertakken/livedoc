@@ -73,9 +73,6 @@ import { useStripPlacement } from './useStripPlacement';
 import { SessionBrowse } from './session-category';
 import { barCategoriesFor } from './bar-categories';
 import { CategoryBarButtons, CategoryBarFlyout, useCategoryBar } from './CategoryBar';
-import { usePaletteKindMotion } from './usePaletteKindMotion';
-import { ArticleDockSlot } from './ArticleDockSlot';
-import { usePaletteKind } from '@/lib/palette-kind';
 
 // The Toolbar layout's Palette (docs/specs/007-editor/toolbar-layout.md): one horizontal strip pinned to the
 // top centre of the canvas, the way Excalidraw's tool bar works. Selection
@@ -226,16 +223,11 @@ export function ToolbarPalette(props: Props) {
   // A Dashboard opens on its Popular (palette-layouts DASHBOARD) and offers no selection modes: its page covers the
   // canvas, so there is nothing for a mode to act on (docs/specs/026-plan/plan-tabs.md).
   const dashboardTab = usePlanTabKind() === 'dashboard';
-  // Workshop and Pages show their categories on the strip, each opening a flyout of its tiles, rather than one
+  // Workshop shows its categories on the strip, each opening a flyout of its tiles, rather than one
   // category's tiles (docs/specs/007-editor/toolbar-layout.md "The category bar"). Not on an event-storming board, whose
   // notation is the palette, nor for a Participant, whose palette is one category.
   const categoryBar =
     showsCategoryBar(editorMode, workshop) && !esBoard && !participant && !dashboardTab;
-  // In Pages mode with the palette's kind Article, the strip holds the article's formatting in place of the bar.
-  const paletteKind = usePaletteKind();
-  const articleDock = categoryBar && editorMode === 'pages' && paletteKind === 'article';
-  // A change of kind cascades its categories in (usePaletteKindMotion).
-  usePaletteKindMotion(editorMode === 'pages' ? paletteKind : editorMode, rootRef);
   const defaultId = participant
     ? 'participate'
     : dashboardTab
@@ -358,8 +350,7 @@ export function ToolbarPalette(props: Props) {
   // the top line only: the phone's row is its own, and turning the measuring on as the window grows out of a phone's
   // width measures the strip the computer's layout draws, not the phone's it last saw. Re-measured in the commit
   // what it draws changes, so tiles dropping as the editor opens never leave it on a row it no longer needs.
-  // The palette's kind is part of it: an article's strip draws its docked formatting (or the place held for it).
-  const stripDrawn = `${paletteKind}|${articleDock}|${category?.id ?? defaultId}|${tiles.map((t) => t.id).join(',')}|${groups?.length ?? ''}|${showMore}|${barLabels}`;
+  const stripDrawn = `${category?.id ?? defaultId}|${tiles.map((t) => t.id).join(',')}|${groups?.length ?? ''}|${showMore}|${barLabels}`;
   // What it draws changes its own chrome (dropping a tile brings in More): the count is fitted again in that commit.
   useLayoutEffect(refitStripTiles, [stripDrawn, refitStripTiles]);
   const { crowded, shift } = useStripPlacement(cardRef, !phoneRow, stripDrawn);
@@ -565,10 +556,7 @@ export function ToolbarPalette(props: Props) {
                             {swipe ? null : <Divider />}
                           </>
                         )}
-                        {articleDock ? (
-                          // The article's formatting, docked (lib/article/article-dock.ts).
-                          <ArticleDockSlot />
-                        ) : categoryBar ? (
+                        {categoryBar ? (
                           <CategoryBarButtons
                             bar={bar}
                             categories={barCategories}

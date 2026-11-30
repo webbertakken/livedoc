@@ -25,7 +25,7 @@ const SHAPE_FAMILIES: Partial<Record<ShapeKind, KindFamilyId>> = {
   quiz: 'collab-panels',
   'comment-pin': 'collab-panels',
   'action-card': 'collab-panels',
-  page: 'pages-articles',
+  page: 'page-element',
   'layer-stack': 'concepts',
   pyramid: 'concepts',
   cycle: 'concepts',
@@ -68,8 +68,6 @@ export function kindFamilyOf(element: Element): KindFamilyId | null {
   switch (element.type) {
     case 'shape':
       return kindFamilyOfShape(element.shape);
-    case 'annotation':
-      return element.articleNote ? 'pages-articles' : null;
     case 'image':
       return element.heroCaption ? 'web-components' : null;
     case 'video':
@@ -85,18 +83,6 @@ export function kindFamilyOf(element: Element): KindFamilyId | null {
 // isHandDrawn, so the early reads can ask without the model's code; kind-family-of.test.ts holds it to isHandDrawn.
 export function finishFamilyOf(finish: unknown): KindFamilyId | null {
   return finish === 'sketch' || finish === 'marker' ? 'sketches' : null;
-}
-
-// Whether a tab's pages (any value shaped like them) hold a wireframe page, drawn as a device
-// (docs/specs/007-editor/wireframe-pages.md); kind-family-of.test.ts holds it to isWireframePage.
-export function holdsWireframePage(pages: unknown): boolean {
-  return (
-    Array.isArray(pages) &&
-    pages.some(
-      (page: unknown) =>
-        !!page && typeof page === 'object' && (page as { kind?: unknown }).kind === 'wireframe',
-    )
-  );
 }
 
 // The layers an Event Storming board authored before tabs carried a kind is known by (event-storming.ts
@@ -121,28 +107,13 @@ function isEventStormingTab(tab: { kind?: unknown; layers?: unknown }): boolean 
   );
 }
 
-// A tab's families beyond its elements': an article's writing is the pages family's, whatever elements its pages
-// hold (an article's text lives on the tab, not in an element); an Event Storming board is its family's by its kind;
-// a board in a hand-drawn finish is the sketches family's; a board with a wireframe page is the wireframes family's.
-function tabFamilies(tab: {
-  articles?: unknown;
-  kind?: unknown;
-  layers?: unknown;
-  finish?: unknown;
-  pages?: unknown;
-}): KindFamilyId[] {
+// A tab's families beyond its elements': an Event Storming board is its family's by its kind; a board in a
+// hand-drawn finish is the sketches family's.
+function tabFamilies(tab: { kind?: unknown; layers?: unknown; finish?: unknown }): KindFamilyId[] {
   const finishFamily = finishFamilyOf(tab.finish);
-  const { articles } = tab;
-  const hasArticles =
-    !!articles &&
-    typeof articles === 'object' &&
-    !Array.isArray(articles) &&
-    Object.keys(articles).length > 0;
   return [
-    ...(hasArticles ? (['pages-articles'] as const) : []),
     ...(isEventStormingTab(tab) ? (['event-storming'] as const) : []),
     ...(finishFamily ? [finishFamily] : []),
-    ...(holdsWireframePage(tab.pages) ? (['wireframes'] as const) : []),
   ];
 }
 
@@ -150,11 +121,9 @@ function tabFamilies(tab: {
 // tab, a read straight off the wire included.
 export function kindFamiliesOfTab(tab: {
   elements?: unknown;
-  articles?: unknown;
   kind?: unknown;
   layers?: unknown;
   finish?: unknown;
-  pages?: unknown;
 }): KindFamilyId[] {
   const elements = Array.isArray(tab.elements) ? (tab.elements as Element[]) : [];
   return [...new Set([...kindFamiliesOf(elements), ...tabFamilies(tab)])];

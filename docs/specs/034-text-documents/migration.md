@@ -92,7 +92,8 @@ is migrated in its room, in one transaction; a failure leaves that document unto
 Fork C2, after the run (Webber, 2026-11-26): Pages mode goes whole, with no compatibility layer.
 
 - **What goes**: the Pages editor mode and its five page kinds (article, slide, infographic, logo, wireframe), their
-  editor, toolbars, faces and exports; Pages starts, blanks and templates (Start Making Pages); the Pages tour; the
+  editor, toolbars, faces and exports (page PDF, PNG and SVG, the Logo Kit, and the animated GIF, which only Pages
+  offered); Pages starts, blanks and templates (Start Making Pages); the Pages tour; the
   agent verbs and MCP tools for pages and articles; the help articles on Pages, each redirected to the text
   document's help ([Editor modes](../007-editor/editor-modes.md#naming-in-the-interface)); marketing of Pages; and
   Pages telemetry. Their specs go with them, into this section.

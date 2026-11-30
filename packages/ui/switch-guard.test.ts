@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 
 // One switch (docs/specs/004-interface-design/design-principles.md, "One switch"): every on/off switch in every app
-// is drawn by src/Switch.tsx (Switch, SwitchRow, SwitchChip), so it is the only source that may write
+// is drawn by src/Switch.tsx (Switch, SwitchRow), so it is the only source that may write
 // `role="switch"`. A second hand-drawn switch drifts in size, colour, focus ring and keyboard; reach for the shared
 // one (`size="sm"` for a dense row, `presentational` for a row that keeps its own semantics) instead.
 

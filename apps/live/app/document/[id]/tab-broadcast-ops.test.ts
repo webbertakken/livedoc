@@ -184,42 +184,20 @@ describe('comment author ids stay off the wire (docs/specs/012-collaboration/col
   });
 });
 
-describe('tabBroadcastOps: articles (docs/specs/007-editor/article-pages.md "Collaboration")', () => {
+// docs/specs/034-text-documents/migration.md "Pages mode removed": the articles Pages mode stored are read as nothing,
+// never sent, and kept as stored.
+describe('tabBroadcastOps: stored articles', () => {
   const P = (id: string, text = id) => ({ id, type: 'paragraph' as const, runs: [{ text }] });
   const withDoc = (...blocks: ReturnType<typeof P>[]) => tab({ articles: { f: { blocks } } });
 
-  it('sends the writing as block ops, never in a tab-meta patch', () => {
-    const before = withDoc(P('a'), P('b'));
-    const after = withDoc(P('a', 'A!'), P('b'));
-    expect(tabBroadcastOps(before, after)).toEqual([
-      {
-        kind: 'article',
-        tabId: 't1',
-        flow: 'f',
-        // In its place: no position, so a collaborator's neighbour keeps its own.
-        ops: [{ kind: 'put', block: P('a', 'A!') }],
-      },
+  it('sends nothing for a change to them alone', () => {
+    expect(tabBroadcastOps(withDoc(P('a')), withDoc(P('a', 'A!')))).toEqual([]);
+  });
+
+  it('keeps them out of a whole-tab op', () => {
+    expect(tabBroadcastOps(undefined, withDoc(P('a')))).toEqual([
+      { kind: 'tab', tabId: 't1', tab: tab() },
     ]);
-  });
-
-  it('says a removed article by name', () => {
-    expect(tabBroadcastOps(withDoc(P('a')), tab())).toEqual([
-      { kind: 'article', tabId: 't1', flow: 'f', removed: true },
-    ]);
-  });
-
-  it('keeps the writing out of a whole-tab op, sending it as block ops after', () => {
-    const after = withDoc(P('a'));
-    const ops = tabBroadcastOps(undefined, after);
-    expect(ops[0]).toEqual({ kind: 'tab', tabId: 't1', tab: tab() });
-    expect(ops[1]).toMatchObject({ kind: 'article', flow: 'f', ops: [{ kind: 'put' }] });
-  });
-
-  it('splits a large change into frames the room will carry', () => {
-    const big = Array.from({ length: 30 }, (_, i) => P(`b${i}`, 'x'.repeat(19_000)));
-    const ops = tabBroadcastOps(tab(), withDoc(...big));
-    expect(ops.length).toBeGreaterThan(1);
-    for (const op of ops) expect(JSON.stringify(op).length).toBeLessThan(256 * 1024);
   });
 
   it("keeps the receiver's writing through a whole-tab merge", () => {

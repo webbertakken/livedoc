@@ -24,10 +24,6 @@ export function setMargin(setup: PageSetup, side: MarginSide, pt: number): PageS
   return { ...setup, margins: { ...setup.margins, [side]: held } };
 }
 
-/** The text area's width. */
-export const textWidthOf = (setup: PageSetup): number =>
-  setup.width - setup.margins.left - setup.margins.right;
-
 /** The page's sides, margins and colour as CSS variables, read by the page's classes (a phone keeps its own). */
 export function pageBox(setup: PageSetup): CSSProperties {
   const m = setup.margins;

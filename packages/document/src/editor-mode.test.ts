@@ -9,7 +9,6 @@ import {
   editorModeSwitchable,
   tabModeWritable,
   hasBoardLook,
-  hasPageLook,
   hasPlanInput,
   isEditorMode,
   nextEditorMode,
@@ -23,15 +22,15 @@ import type { Tab } from './index';
 
 // Editor modes (docs/specs/007-editor/editor-modes.md): how a general tab is worked on.
 describe('editor modes', () => {
-  it('are Sketch, Structured, Pages and Plan (never switched to), Structured by default', () => {
-    expect(EDITOR_MODES).toEqual(['draw', 'diagram', 'pages', 'plan']);
+  it('are Sketch, Structured and Plan (never switched to), Structured by default', () => {
+    expect(EDITOR_MODES).toEqual(['draw', 'diagram', 'plan']);
     expect(DEFAULT_EDITOR_MODE).toBe('diagram');
   });
 
   it('recognises a mode and nothing else', () => {
     expect(isEditorMode('diagram')).toBe(true);
     expect(isEditorMode('draw')).toBe(true);
-    expect(isEditorMode('pages')).toBe(true);
+    expect(isEditorMode('pages')).toBe(false);
     expect(isEditorMode('plan')).toBe(true);
     expect(isEditorMode('workshop')).toBe(false);
     expect(isEditorMode('whiteboard')).toBe(false);
@@ -54,11 +53,12 @@ describe('opensInOf', () => {
     expect(opensInOf({ kind: 'diagram', opensIn: 'draw' })).toBe('draw');
   });
 
-  // docs/specs/007-editor/editor-modes.md "Naming in the interface": Pages was Illustrate, and Infographic.
-  it('reads either old name of Pages mode as Pages', () => {
-    expect(opensInOf({ opensIn: 'illustrate' })).toBe('pages');
-    expect(opensInOf({ opensIn: 'infographic' })).toBe('pages');
-    expect(parseEditorMode('illustrate')).toBe('pages');
+  // docs/specs/007-editor/editor-modes.md "Stored in Pages": Pages mode (once Illustrate, and Infographic) is gone.
+  it('reads a tab stored in Pages, by any of its names, as Structured', () => {
+    expect(opensInOf({ opensIn: 'pages' })).toBe('diagram');
+    expect(opensInOf({ opensIn: 'illustrate' })).toBe('diagram');
+    expect(opensInOf({ opensIn: 'infographic' })).toBe('diagram');
+    expect(parseEditorMode('pages')).toBe('diagram');
     expect(parseEditorMode('Illustrate')).toBeUndefined();
   });
 
@@ -124,7 +124,7 @@ describe('hasBoardLook', () => {
 describe('the editor mode catalogue', () => {
   it('lists every mode once, in order, with the words the interface shows', () => {
     expect(EDITOR_MODE_CATALOGUE.map((m) => m.id)).toEqual(EDITOR_MODES);
-    expect(EDITOR_MODES.map(editorModeLabel)).toEqual(['Sketch', 'Structured', 'Pages', 'Plan']);
+    expect(EDITOR_MODES.map(editorModeLabel)).toEqual(['Sketch', 'Structured', 'Plan']);
   });
 
   it('offers Sketch and Structured to switch between, in that order', () => {
@@ -163,18 +163,14 @@ describe('nextEditorMode', () => {
     expect(nextEditorMode('diagram', -1)).toBe('draw');
   });
 
-  it('never steps into Plan or Pages, and from either steps to an end of the two', () => {
+  it('never steps into Plan, and from it steps to an end of the two', () => {
     expect(nextEditorMode('plan')).toBe('draw');
     expect(nextEditorMode('plan', -1)).toBe('diagram');
-    expect(nextEditorMode('pages')).toBe('draw');
-    expect(nextEditorMode('pages', -1)).toBe('diagram');
   });
 });
 
-// Pages mode's page (docs/specs/007-editor/editor-modes.md "The pages").
-describe('hasPageLook', () => {
-  it('draws the page in Pages mode only', () => {
-    expect(EDITOR_MODES.filter(hasPageLook)).toEqual(['pages']);
+describe('hasPlanInput', () => {
+  it('takes input the Plan way in Plan mode only', () => {
     // Plan mode (docs/specs/026-plan/plan-mode.md) takes input the Plan way; nothing else does.
     expect(EDITOR_MODES.filter(hasPlanInput)).toEqual(['plan']);
   });
@@ -196,8 +192,8 @@ describe('workshopOf', () => {
     expect(isLegacyWorkshopOpensIn('diagram')).toBe(false);
   });
 
-  it('is on in any of the three modes', () => {
-    for (const opensIn of ['draw', 'diagram', 'pages'] as const)
+  it('is on in either mode', () => {
+    for (const opensIn of ['draw', 'diagram'] as const)
       expect(workshopOf({ opensIn, workshop: true })).toBe(true);
   });
 
@@ -212,10 +208,10 @@ describe('setTabWorkshop', () => {
   const general: Tab = { id: 't', name: 'T', elements: [] };
 
   it('turns it on and off, leaving the mode alone', () => {
-    const on = setTabWorkshop({ ...general, opensIn: 'pages' }, true);
-    expect(on).toMatchObject({ opensIn: 'pages', workshop: true });
+    const on = setTabWorkshop({ ...general, opensIn: 'draw' }, true);
+    expect(on).toMatchObject({ opensIn: 'draw', workshop: true });
     const off = setTabWorkshop(on, false);
-    expect(off.opensIn).toBe('pages');
+    expect(off.opensIn).toBe('draw');
     expect('workshop' in off).toBe(false);
   });
 
@@ -243,6 +239,6 @@ describe('setTabWorkshop', () => {
     const on = { ...general, workshop: true as const };
     expect(setTabOpensIn(on, 'draw')).toMatchObject({ opensIn: 'draw', workshop: true });
     const legacy = { ...general, opensIn: 'workshop' } as unknown as Tab;
-    expect(setTabOpensIn(legacy, 'pages')).toMatchObject({ opensIn: 'pages', workshop: true });
+    expect(setTabOpensIn(legacy, 'draw')).toMatchObject({ opensIn: 'draw', workshop: true });
   });
 });

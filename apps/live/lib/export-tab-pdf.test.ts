@@ -1,5 +1,5 @@
 import { beforeAll, describe, expect, it, vi } from 'vitest';
-import type { LaidOutPage, Tab } from '@livedoc/document';
+import type { Tab } from '@livedoc/document';
 import { PDF_MAX_PAGE_POINTS, type PdfEngine } from '@livedoc/pdf-documents';
 import { createPdfEngine } from '@livedoc/pdf-documents/engine';
 import { readerWasm } from '@livedoc/pdf-documents/testing';
@@ -22,11 +22,10 @@ vi.mock('./export-tab', () => ({
   renderedExportScale: (canvas: { scale: number }) => canvas.scale,
 }));
 
-const { exportPagesAsPdf, exportTabAsPdf, singlePageMedia } = await import('./export-tab-pdf');
+const { exportTabAsPdf, singlePageMedia } = await import('./export-tab-pdf');
 
 const TAB = { name: 'Roadmap' } as Tab;
 const MOST = PDF_MAX_PAGE_POINTS;
-const page = (width: number, height: number) => ({ rect: { width, height } }) as LaidOutPage;
 const filled = (width: number, height: number, rgba: readonly number[]) =>
   Array.from({ length: width * height }, () => rgba).flat();
 
@@ -89,30 +88,7 @@ describe('a tab exported as a PDF', () => {
   });
 });
 
-// pages-mode.md "Export": every page in row order, one PDF page each at its own size in print points.
-describe('a Pages tab exported as a PDF', () => {
-  it('is a page a sheet, each its own size and orientation, in order', async () => {
-    rendered = [
-      { width: 2, height: 2, scale: 1, pixels: filled(2, 2, [0, 128, 0, 255]) },
-      { width: 2, height: 1, scale: 1, pixels: filled(2, 1, [0, 0, 255, 255]) },
-    ];
-    const pdf = await opened(await exportPagesAsPdf(TAB, [page(794, 1123), page(1123, 794)]));
-    expect(pdf.pages.map((p) => [p.width, p.height])).toEqual([
-      [595.5, 842.25],
-      [842.25, 595.5],
-    ]);
-    expect([...(await engine.drawPage(0, 0.05))!.rgba.slice(0, 4)]).toEqual([0, 128, 0, 255]);
-    expect([...(await engine.drawPage(1, 0.05))!.rgba.slice(0, 4)]).toEqual([0, 0, 255, 255]);
-  });
-
-  it('says so in the dialog’s words where there is no page, or a page no PDF can hold', async () => {
-    await expect(exportPagesAsPdf(TAB, [])).rejects.toThrow('There is no page to export.');
-    rendered = [{ width: 1, height: 1, scale: 1, pixels: [0, 0, 0, 255] }];
-    await expect(exportPagesAsPdf(TAB, [page(30_000, 100)])).rejects.toThrow(
-      'A page is larger than a PDF page can be.',
-    );
-  });
-
+describe('a tab whose canvas gives no pixels', () => {
   it('fails by name where the canvas has no pixels to give', async () => {
     const { renderTabToCanvas } = await import('./export-tab');
     vi.mocked(renderTabToCanvas).mockResolvedValueOnce({

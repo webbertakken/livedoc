@@ -213,7 +213,6 @@ describe('StartModeSwitch in the editor', () => {
     const editorMode = useEditorMode(tabs[0], {
       canEdit,
       commitTabs: (map) => setTabs((ts) => map(ts)),
-      toastInfo: () => {},
     });
     return (
       <EditorModeProvider value={editorMode}>

@@ -2,31 +2,29 @@ import { describe, expect, it } from 'vitest';
 import type { Tab } from '@livedoc/document';
 import { getTheme, themeChartPalette } from './themes';
 import { slideThumbFor } from './slide-thumb';
-import { CANVAS_PAPER } from './page-paint';
 
-// docs/specs/007-editor/pages-mode.md "Contents": a page's picture is the page as the canvas shows it.
+// docs/specs/012-collaboration/presentation-mode.md "The Slide Deck panel": a slide's picture is its elements.
 describe('slideThumbFor', () => {
-  const tab = (background?: object) =>
-    ({
+  // A slide stored for a page (docs/specs/034-text-documents/migration.md "Pages mode removed") shows nothing, so it
+  // has no picture: not its page's fill, nor what lies on the page.
+  it('draws no picture for a slide stored for a page', () => {
+    const box = { id: 'b', type: 'shape', shape: 'square', x: 20, y: 20, width: 100, height: 60 };
+    const tab = {
       id: 't',
       name: 'T',
-      elements: [],
-      pages: [{ id: 'p', orientation: 'portrait', ...(background ? { background } : {}) }],
-    }) as unknown as Tab;
-  const slide = { id: 's', tabId: 't', elementIds: [], pageId: 'p' };
-
-  it('draws a page with no fill on the canvas’s own paper: white, or slate in dark mode', () => {
-    const light = slideThumbFor(slide, tab(), { iconsLoaded: true })!;
-    expect(light.markup).toContain(`fill="${CANVAS_PAPER.light}"`);
-    const dark = slideThumbFor(slide, tab(), { iconsLoaded: true, surface: 'dark' })!;
-    expect(dark.markup).toContain(`fill="${CANVAS_PAPER.dark}"`);
-    expect(dark.markup).not.toContain(`fill="${CANVAS_PAPER.light}"`);
-  });
-
-  it('draws a page’s own fill whatever the canvas', () => {
-    const filled = tab({ fill: { kind: 'solid', color: '#fef3c7' } });
-    const dark = slideThumbFor(slide, filled, { iconsLoaded: true, surface: 'dark' })!;
-    expect(dark.markup).toContain('#fef3c7');
+      elements: [box],
+      pages: [
+        {
+          id: 'p',
+          orientation: 'portrait',
+          background: { fill: { kind: 'solid', color: '#fef3c7' } },
+        },
+      ],
+    } as unknown as Tab;
+    const thumb = slideThumbFor({ id: 's', tabId: 't', elementIds: [], pageId: 'p' }, tab, {
+      iconsLoaded: true,
+    });
+    expect(thumb).toBeNull();
   });
 
   it('draws a chart in the tab theme’s colours, as the canvas does, not the built-in ramp', () => {

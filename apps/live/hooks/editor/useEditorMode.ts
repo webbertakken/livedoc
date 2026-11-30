@@ -11,16 +11,15 @@
 // - `workshop` is the tab's Workshop control (workshopOf), and `setWorkshop(on)` turns it as one tab edit, fired as
 //   `Editor · Toggled · WorkshopOn | WorkshopOff` first, under the same gate as a switch
 //   (docs/specs/012-collaboration/workshop-mode.md).
-// - `setMode(next, alsoChange?)` fires `Editor · Changed · Mode<Next>` and then commits ONE tab edit:
-//   `alsoChange` (what leaving a mode brings, such as articles turned into pages), then the mode
-//   with what entering it brings (withEditorModeSwitched). One undo puts the tab back in the mode
-//   it was in, for everyone. A no-op when the switch is not offered or `next` is already the mode.
+// - `setMode(next)` fires `Editor · Changed · Mode<Next>` and then commits ONE tab edit, the tab's mode
+//   (setTabOpensIn). One undo puts the tab back in the mode it was in, for everyone. A no-op when the switch is not
+//   offered or `next` is already the mode.
 import { useCallback, useMemo } from 'react';
 import { useLatest } from '@/hooks/ui/useLatest';
 import {
-  editorModeLabel,
+  SWITCHABLE_EDITOR_MODES,
+  setTabOpensIn,
   setTabWorkshop,
-  withEditorModeSwitched,
   workshopOf,
   type EditorMode,
   type SwitchableEditorMode,
@@ -32,7 +31,7 @@ import { track } from '@/lib/telemetry';
 
 export type EditorModeState = {
   mode: EditorMode;
-  setMode: (next: EditorMode, alsoChange?: (tab: Tab) => Tab) => void;
+  setMode: (next: EditorMode) => void;
   canSwitch: boolean;
   canEdit: boolean;
   // The Workshop control (docs/specs/012-collaboration/workshop-mode.md): on or off for the tab, turned by an Editor
@@ -53,53 +52,32 @@ export function trackModeSwitch(next: SwitchableEditorMode): void {
   track('Editor', 'Changed', MODE_EVENT[next]);
 }
 
-/** The tab switched as one edit: `alsoChange` first, then the mode and what it brings. Whether
- *  entering Pages put the board onto a page comes back with it. */
-export function switchedTab(
-  tab: Tab,
-  next: EditorMode,
-  alsoChange?: (tab: Tab) => Tab,
-): { tab: Tab; pagedContent: boolean } {
-  return withEditorModeSwitched(alsoChange ? alsoChange(tab) : tab, next);
-}
+const isSwitchable = (mode: EditorMode): mode is SwitchableEditorMode =>
+  (SWITCHABLE_EDITOR_MODES as readonly EditorMode[]).includes(mode);
 
 export function useEditorMode(
   tab: Tab | undefined,
   deps: {
     canEdit: boolean;
     commitTabs: (map: (ts: Tab[]) => Tab[]) => void;
-    toastInfo: (message: string) => void;
   },
 ): EditorModeState {
-  const { canEdit, commitTabs, toastInfo } = deps;
+  const { canEdit, commitTabs } = deps;
   const tabId = tab?.id;
   const { mode, canSwitch } = resolveEditorMode({ tab, canEdit });
   const workshop = workshopOf(tab);
   // The tab and the editor's handlers as they are now, read when a switch is asked for: the setters keep their
   // identity, so the mode's context around the canvas holds still while the editor re-renders
   // (docs/specs/008-canvas/canvas-performance.md "The contexts around the element layer hold still").
-  const latest = useLatest({ tab, tabId, mode, canSwitch, workshop, commitTabs, toastInfo });
+  const latest = useLatest({ tabId, mode, canSwitch, workshop, commitTabs });
   const setMode = useCallback(
-    (next: EditorMode, alsoChange?: (tab: Tab) => Tab) => {
-      const { tab: seen, tabId, mode, canSwitch, commitTabs, toastInfo } = latest.current;
-      // Never into Plan, a Plan tab added from +, nor into Pages, which is gone (docs/specs/007-editor/editor-modes.md).
-      if (!canSwitch || !tabId || next === mode || next === 'plan' || next === 'pages') return;
+    (next: EditorMode) => {
+      const { tabId, mode, canSwitch, commitTabs } = latest.current;
+      // Only into Structured or Sketch: a Plan tab is added from +, and Pages is gone (docs/specs/007-editor/editor-modes.md).
+      if (!canSwitch || !tabId || next === mode || !isSwitchable(next)) return;
       trackModeSwitch(next);
-      // Whether the board goes onto a page is read from the tab as it is, not from inside the commit's updater,
-      // which React may run after this returns (the toast and its event would be lost). The switch worked out
-      // here is the one committed, unless the tab moved on meanwhile: a board's transform, layout and fit once.
-      const out = seen ? switchedTab(seen, next, alsoChange) : null;
-      const paged = !!out?.pagedContent;
-      commitTabs((ts) =>
-        ts.map((t) =>
-          t.id !== tabId ? t : t === seen && out ? out.tab : switchedTab(t, next, alsoChange).tab,
-        ),
-      );
-      if (paged) {
-        toastInfo(`Put onto a page that fits it. Undo switches back to ${editorModeLabel(mode)}.`);
-        track('Tab', 'Changed', 'PageFitToContent');
-      }
-      debugLog('[editor-mode] switched', { tabId, from: mode, to: next, paged });
+      commitTabs((ts) => ts.map((t) => (t.id === tabId ? setTabOpensIn(t, next) : t)));
+      debugLog('[editor-mode] switched', { tabId, from: mode, to: next });
     },
     [latest],
   );

@@ -8,7 +8,6 @@
 // context menu / toolbar / header calls), so behaviour + telemetry can't
 // drift between entry points.
 
-import type { CombineOp } from './combine/combine';
 import {
   AUTO_LAYOUT_CHOICES,
   AUTO_LAYOUT_STYLE_IDS,
@@ -44,11 +43,6 @@ export type CommandContext = {
   // True when the single selection can be rotated (`supportsRotation`): boxed, minus an
   // annotation marker (docs/specs/009-elements/annotations.md). Gates the Rotate commands.
   singleRotates: boolean;
-  // True when the selection is combinable shapes on one logo page
-  // (docs/specs/007-editor/logo-pages.md "Combine"). Gates the four Combine commands.
-  canCombine?: boolean;
-  // True when the selection has an element on a logo page to reflect (Mirror Copy).
-  canMirrorCopy?: boolean;
   // Convert to Text (docs/specs/023-draw-mode/ink-to-text.md): the selection is pen strokes an Editor may convert.
   canConvertToText?: boolean;
   // True when the selection has an unlocked member to flip (docs/specs/008-canvas/selection-transforms.md).
@@ -112,8 +106,6 @@ export type CommandHandlers = {
   bringToFront: () => void;
   sendToBack: () => void;
   rotate: (deg: number) => void;
-  combine: (op: CombineOp) => void;
-  mirrorCopy: () => void;
   convertToText: () => void;
   flip: (direction: FlipDirection) => void;
   clearAnimation: () => void;

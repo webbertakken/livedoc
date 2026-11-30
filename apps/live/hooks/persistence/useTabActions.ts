@@ -163,7 +163,7 @@ export function useTabActions(deps: TabActionsDeps) {
   };
 
   // The add menu's choice (docs/specs/007-editor/editor-modes.md "+ adds a tab or a Plan tab"): a Tab in the active
-  // tab's mode, so a Pages tab's + makes a Pages tab, or a Board, Sheet or Dashboard, a Plan start landing on that
+  // tab's mode, so a Sketch tab's + makes a Sketch tab, or a Board, Sheet or Dashboard, a Plan start landing on that
   // choice (newTabOpening, plan-start-landing.ts).
   // A drawing tab of a text document tab (docs/specs/034-text-documents/objects.md "A drawing tab"): empty, named Drawing
   // N, in Structured mode (no opensIn), the text document tab's look; opened at once. `from`: a canvas's elements to

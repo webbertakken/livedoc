@@ -11,11 +11,10 @@ import './families/entities';
 import './families/event-storming';
 import './families/mind-maps';
 import './families/office-seating';
-import './families/pages-articles';
+import './families/page-element';
 import './families/session-controls';
 import './families/sketches';
 import './families/web-components';
-import './families/wireframes';
 import { KIND_FAMILY_IDS } from './families';
 import { loadKindFamily } from './store';
 

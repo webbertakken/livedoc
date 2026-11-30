@@ -7,7 +7,6 @@ import {
   FINISHES,
   isEntity,
   isEventStormingTab,
-  isWireframePage,
   isHandDrawn,
   isOfficeShape,
   isSeatingShape,
@@ -27,7 +26,6 @@ import {
   kindFamilyOf,
   kindFamilyOfShape,
   finishFamilyOf,
-  holdsWireframePage,
 } from './kind-family-of';
 
 const shape = (kind: string, extra: object = {}) =>
@@ -63,7 +61,7 @@ describe('kindFamilyOfShape', () => {
       : isCollabPanelShape(k) || kind === 'comment-pin' || kind === 'action-card'
         ? 'collab-panels'
         : kind === 'page'
-          ? 'pages-articles'
+          ? 'page-element'
           : isConceptShape(k)
             ? 'concepts'
             : isEntity(shape(kind))
@@ -97,7 +95,8 @@ describe('kindFamilyOfShape', () => {
 
 describe('kindFamilyOf', () => {
   it.each([
-    [of({ type: 'annotation', articleNote: 'comment' }), 'pages-articles'],
+    // A margin note stored from an article draws as a plain annotation.
+    [of({ type: 'annotation', articleNote: 'comment' }), null],
     [of({ type: 'annotation' }), null],
     [of({ type: 'image', heroCaption: { title: 'Hi' } }), 'web-components'],
     [of({ type: 'image' }), null],
@@ -132,22 +131,6 @@ describe('kindFamiliesOf', () => {
 });
 
 describe('kindFamiliesOfTab', () => {
-  it('adds the pages family for a tab whose articles hold writing, after its elements’', () => {
-    expect(
-      kindFamiliesOfTab({ elements: [of({ type: 'video' })], articles: { a1: { blocks: [] } } }),
-    ).toEqual(['embeds', 'pages-articles']);
-  });
-
-  it('names the pages family once when a page element holds it too', () => {
-    expect(
-      kindFamiliesOfTab({ elements: [shape('page')], articles: { a1: { blocks: [] } } }),
-    ).toEqual(['pages-articles']);
-  });
-
-  it.each([undefined, null, {}, [], 'article'])('reads articles %j as none', (articles) => {
-    expect(kindFamiliesOfTab({ elements: [], articles })).toEqual([]);
-  });
-
   it('reads a tab with no element list as holding none', () => {
     expect(kindFamiliesOfTab({ elements: 'x' })).toEqual([]);
   });
@@ -202,23 +185,14 @@ describe('finishFamilyOf', () => {
   });
 });
 
-describe('holdsWireframePage', () => {
-  it.each(['wireframe', 'sheet', 'slide', undefined])(
-    'reads a %s page as the model does',
-    (kind) => {
-      const page = { id: 'p', ...(kind ? { kind } : {}) };
-      expect(holdsWireframePage([page])).toBe(isWireframePage(page as never));
-    },
-  );
-
-  it.each([undefined, 'x', [null], [{}]])('reads pages %j as holding none', (pages) => {
-    expect(holdsWireframePage(pages)).toBe(false);
-  });
-
-  it('adds the wireframes family for a tab with a wireframe page', () => {
-    expect(
-      kindFamiliesOfTab({ elements: [], pages: [{ kind: 'sheet' }, { kind: 'wireframe' }] }),
-    ).toEqual(['wireframes']);
-    expect(kindFamiliesOfTab({ elements: [], pages: [{ kind: 'sheet' }] })).toEqual([]);
+// A tab stored in Pages loads no family for its pages: they are not drawn.
+describe('kindFamiliesOfTab with stored pages', () => {
+  it('adds no family for stored articles or a wireframe page', () => {
+    const stored = {
+      elements: [],
+      articles: { a1: { blocks: [] } },
+      pages: [{ kind: 'wireframe' }],
+    };
+    expect(kindFamiliesOfTab(stored as never)).toEqual([]);
   });
 });

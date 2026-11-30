@@ -5,7 +5,6 @@ import {
   estimateArticle,
   wrapEstimated,
 } from './article-layout-estimate';
-import { pagesWithWriting, renderPagesToSvg } from './svg-render-pages';
 import { layOutPages, pagesOf } from './page';
 import type { Tab } from './index';
 
@@ -151,7 +150,7 @@ describe('an article estimated', () => {
     expect(op).toMatchObject({ color: '#e2e8f0' });
   });
 
-  it('flows onto its next page, starts one at a page break, and adds the pages the editor would', () => {
+  it('flows onto its next page, starts one at a page break, and adds the pages it needs', () => {
     const long = Array.from({ length: 80 }, (_, i) =>
       p(`Paragraph ${i + 1} with some words in it to wrap.`),
     );
@@ -163,9 +162,6 @@ describe('an article estimated', () => {
     expect(est.pagesUsed).toBeGreaterThan(1);
     expect(est.added[0]).toMatchObject({ id: 'a1~1' });
     expect(texts(est.ops, 'a1~1').length).toBeGreaterThan(0);
-    const drawn = pagesWithWriting(grown);
-    expect(drawn.pages.map((pg) => pg.id)).toEqual(['a1', ...est.added.map((pg) => pg.id)]);
-    expect(renderPagesToSvg(grown)).toContain('(added as the writing is laid out)');
   });
 
   it('stops at the most pages an estimate grows to, and reads nothing of an article or page it lacks', () => {

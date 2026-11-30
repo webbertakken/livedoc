@@ -371,7 +371,7 @@ export type Tab = {
   size?: number;
   // The tab's editor mode, the same for everyone on it and the mode it opens in
   // (docs/specs/007-editor/editor-modes.md "Where the mode lives"). Absent = 'diagram' (read via
-  // `opensInOf`); a switch sets it as one tab edit (withEditorModeSwitched). A tab stored in Workshop mode keeps
+  // `opensInOf`); a switch sets it as one tab edit (setTabOpensIn). A tab stored in Workshop mode keeps
   // 'workshop' (or 'facilitate') here until next written: read as Structured with the Workshop control on.
   opensIn?: EditorMode;
   // The Workshop control (docs/specs/012-collaboration/workshop-mode.md): true while on, absent while off, the same for
@@ -563,7 +563,6 @@ export * from './page-ink-contrast';
 export * from './page-ink-ground';
 export * from './page-ink-rules';
 export * from './paginate';
-export * from './editor-mode-switch';
 export * from './article-flow';
 export * from './article-flow-ops';
 export * from './article-pages';
@@ -1029,7 +1028,6 @@ export * from './document-fonts';
 // helpers a presentation is built from. Kept here rather than in apps/live
 // because the api and the MCP worker can answer the same questions.
 export * from './slide-deck';
-export * from './slide-deck-pages';
 export * from './lane-seam-snapping';
 // Refs, slug ids, kind words, derived containment and the style keys (docs/specs/024-agents/document-views.md):
 // how views, edit operations and the lint name and place elements alike.
@@ -1043,7 +1041,6 @@ export * from './dashboard-cards';
 export * from './dashboard-card-style';
 export * from './tab-names';
 export { planBoardFitHeight } from './svg-render-plan';
-export * from './svg-render-pages';
 export * from './article-draw-ops';
 export * from './article-layout-estimate';
 export { agendaFitHeight } from './svg-render-agenda';

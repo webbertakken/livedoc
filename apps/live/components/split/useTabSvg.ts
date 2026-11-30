@@ -37,7 +37,7 @@ export type TabSvg = {
 // `planOpts` adds what a Plan tab's picture needs beyond its cards (usePlanImageExport): its Sheets' cells and its
 // plan views' pictures. A tab window passes them, so it draws a Board, Sheet or Dashboard tab as laid out.
 //
-// Drawn by renderTabDrawingSvg: a Pages tab as its pages and a Form tab as its form, any other tab as its canvas, so a
+// Drawn by renderTabDrawingSvg: a Form tab as its form, any other tab as its canvas, so a
 // window, the other pane and a Diagram slot all show a tab the same way.
 export function useTabSvg(
   tab: Tab | undefined,

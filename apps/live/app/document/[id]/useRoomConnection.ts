@@ -26,7 +26,6 @@ import { setRemoteBesideTab, syncRemoteBesideTabs } from '@/lib/split-presence';
 import { noteAccessEnded } from '@/lib/access-notice';
 import type { EditorMode, QaNote } from '@livedoc/document';
 import {
-  parseArticleCaret,
   parsePdfDraft,
   parsePdfPresence,
   parseTextDocumentCaret,
@@ -71,11 +70,6 @@ import {
 } from '@/hooks/collab/peer-drag-previews';
 import { joinRefusedBecauseTrashed } from './room-refusal';
 import { receivePeerSay, resetSpeechBubbles } from '@/lib/avatar-speech-store';
-import {
-  receiveArticleCaret,
-  resetArticlePeers,
-  syncArticlePeople,
-} from '@/lib/article/article-carets-store';
 import {
   receiveTextDocumentCaret,
   resetTextDocumentPeers,
@@ -405,9 +399,6 @@ export function useRoomConnection(opts: {
       // sticking after a tab close or network drop.
       const present = new Set(participants.map((p) => p.id));
       prunePeerDragPreviews(present);
-      // Collaborators' carets in the writing take their names and colours from here, and go with
-      // whoever left (docs/specs/007-editor/article-pages.md "Collaboration").
-      syncArticlePeople(participants);
       syncTextDocumentPeople(participants);
       // Where each person is in a PDF document is named from here too, and whoever joined hears where we are
       // (docs/specs/035-pdf-documents/live-editing-and-storage.md "Presence").
@@ -465,7 +456,6 @@ export function useRoomConnection(opts: {
         op.kind === 'vote' ||
         op.kind === 'el-delta' ||
         op.kind === 'tab-meta' ||
-        op.kind === 'article' ||
         op.kind === 'document-meta'
       ) {
         // A document change from a peer: a whole tab, one element (docs/specs/012-collaboration/realtime-conflict-resolution.md),
@@ -499,10 +489,10 @@ export function useRoomConnection(opts: {
             ? pendingIdeaIds?.(op.tabId, op.elementId)
             : undefined;
         const pendingAtArrival = pendingIdeas && (() => pendingIdeas);
-        applyRemoteOp((prev, replaying) =>
+        applyRemoteOp((prev) =>
           op.kind === 'document-meta'
             ? keepUnsavedTabChanges(prev, applyRoomOpToTabs(prev, op), savedBefore)
-            : applyRoomOpToTabs(prev, op, pendingAtArrival, { replaying }),
+            : applyRoomOpToTabs(prev, op, pendingAtArrival),
         );
         foldRemoteOpIntoBaseline(saveBaseline, op);
         const switched = peerModeSwitchOf(op);
@@ -570,11 +560,6 @@ export function useRoomConnection(opts: {
         // "Presence"), checked field by field; drawn by that tab's surface, never written.
         const caret = parseTextDocumentCaret(op);
         if (caret) receiveTextDocumentCaret(from, caret);
-      } else if (op.kind === 'article-caret') {
-        // A collaborator's caret in an article's writing (docs/specs/007-editor/article-pages.md
-        // "Collaboration"), checked field by field; drawn by that article's writing, never written.
-        const caret = parseArticleCaret(op);
-        if (caret) receiveArticleCaret(from, caret);
       } else if (op.kind === 'laser') {
         // Same coalescing as cursors; points accumulate in the buffer
         // and land in one Map commit per frame.
@@ -765,7 +750,6 @@ export function useRoomConnection(opts: {
       setLiveAgents([]);
       setRemoteSelections(new Map());
       prunePeerDragPreviews(new Set());
-      resetArticlePeers();
       resetTextDocumentPeers();
       resetPdfPresencePeers();
       resetPdfDrafts();
@@ -847,7 +831,6 @@ export function useRoomConnection(opts: {
     roomRef.current = openedRoom;
     return () => {
       presence.cancel();
-      resetArticlePeers();
       resetTextDocumentPeers();
       resetPdfPresencePeers();
       resetPdfDrafts();

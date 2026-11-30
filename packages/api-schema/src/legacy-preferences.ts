@@ -29,6 +29,11 @@ const RETIRED: ReadonlySet<string> = new Set([
   'pagesTourKinds',
   'illustrateTourSeen',
   'illustrateTourKinds',
+  // Pages mode's own settings: a logo page's construction guides, and where its Contents sat.
+  'logoGuides',
+  'logoGuidesHidden',
+  'logoGuideStrength',
+  'contentsPlacement',
 ]);
 
 export function upgradeLegacyPreferences<T extends Record<string, unknown>>(prefs: T): T {

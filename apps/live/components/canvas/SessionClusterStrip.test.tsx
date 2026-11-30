@@ -7,12 +7,7 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { TabTimer } from '@livedoc/document';
-import {
-  SessionClusterStrip,
-  sessionStripTools,
-  stripCanStart,
-  stripSegmentGone,
-} from './SessionClusterStrip';
+import { SessionClusterStrip, sessionStripTools, stripSegmentGone } from './SessionClusterStrip';
 
 afterEach(cleanup);
 
@@ -107,38 +102,10 @@ describe('SessionClusterStrip', () => {
   });
 });
 
-describe('Pages: a running Vote or Poll only', () => {
-  // Pages passes canStart false and offersTimer false (sessionStripTools runningOnly).
-  const pages = { canStart: false, offersTimer: false } as const;
-
-  it('shows nothing while nothing runs, even to an editor', () => {
-    strip(pages);
-    expect(screen.queryByRole('button')).toBeNull();
-  });
-
-  it('shows the running vote and poll so they can be controlled', () => {
-    strip({ ...pages, voteRunning: true, pollRunning: true });
-    expect(screen.getByRole('button', { name: 'Open Vote' })).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Open Poll' })).toBeTruthy();
-    expect(screen.queryByRole('button', { name: /Timer/ })).toBeNull();
-  });
-
-  it('shows only the one that runs', () => {
-    strip({ ...pages, pollRunning: true });
-    expect(screen.getByRole('button', { name: 'Open Poll' })).toBeTruthy();
-    expect(screen.queryByRole('button', { name: /Vote/ })).toBeNull();
-  });
-
-  it('never shows a Timer, running or not', () => {
-    strip({ ...pages, timer: paused });
-    expect(screen.queryByRole('button')).toBeNull();
-  });
-});
-
 // docs/specs/012-collaboration/workshop-mode.md "The Session strip".
 describe('sessionStripTools', () => {
   it('offers all three in any mode with the Workshop control on', () => {
-    for (const mode of ['draw', 'diagram', 'pages'] as const)
+    for (const mode of ['draw', 'diagram'] as const)
       expect(sessionStripTools(mode, { workshop: true })).toEqual({
         timer: true,
         vote: true,
@@ -158,15 +125,6 @@ describe('sessionStripTools', () => {
     expect(sessionStripTools('draw')).toBeNull();
   });
 
-  it('offers Pages a running Vote or Poll only', () => {
-    expect(sessionStripTools('pages')).toEqual({
-      timer: false,
-      vote: true,
-      poll: true,
-      runningOnly: true,
-    });
-  });
-
   it('keeps all three on an event-storming board, a workshop that is always Structured', () => {
     expect(sessionStripTools('diagram', { esBoard: true })).toEqual({
       timer: true,
@@ -176,18 +134,9 @@ describe('sessionStripTools', () => {
   });
 });
 
-describe('stripCanStart', () => {
-  it('offers the idle tools to an editor, never in a running-only strip or to a view role', () => {
-    expect(stripCanStart(sessionStripTools('diagram', { workshop: true })!, false)).toBe(true);
-    expect(stripCanStart(sessionStripTools('diagram', { workshop: true })!, true)).toBe(false);
-    expect(stripCanStart(sessionStripTools('pages')!, false)).toBe(false);
-  });
-});
-
 describe('stripSegmentGone', () => {
   const idle = { timer: false, vote: false, poll: false };
   const all = { timer: true, vote: true, poll: true };
-  const pages = sessionStripTools('pages');
   const workshop = sessionStripTools('diagram', { workshop: true });
 
   it('keeps nothing open when no popover is', () => {
@@ -202,7 +151,6 @@ describe('stripSegmentGone', () => {
     expect(
       stripSegmentGone({ ...at, segment: 'session-poll', tools: sessionStripTools('plan') }),
     ).toBe(true);
-    expect(stripSegmentGone({ ...at, segment: 'session-timer', tools: pages })).toBe(true);
   });
 
   it("keeps an editor's idle popover open where the strip offers starting one", () => {
@@ -210,14 +158,6 @@ describe('stripSegmentGone', () => {
       expect(stripSegmentGone({ segment, tools: workshop, readOnly: false, running: idle })).toBe(
         false,
       );
-  });
-
-  it("closes an editor's Vote and Poll in Pages when the activity ends, never offering the set-up", () => {
-    const at = { tools: pages, readOnly: false };
-    expect(stripSegmentGone({ ...at, segment: 'session-vote', running: all })).toBe(false);
-    expect(stripSegmentGone({ ...at, segment: 'session-vote', running: idle })).toBe(true);
-    expect(stripSegmentGone({ ...at, segment: 'session-poll', running: all })).toBe(false);
-    expect(stripSegmentGone({ ...at, segment: 'session-poll', running: idle })).toBe(true);
   });
 
   it("closes a view role's popover when its tool ends", () => {

@@ -1,10 +1,8 @@
 import type { Element } from '@livedoc/document';
 import { DuplicateIcon, EllipsisIcon, LockIcon, TrashIcon, HoverCard, Glyph } from '@livedoc/ui';
-import type { CombineOp } from '@/lib/combine/combine';
 import type { MindArrangeState } from '@/components/canvas/mind-arrange-state';
 import { familyFace } from '@/lib/element-kinds/react';
 import type { MindArrangeActions } from '@/hooks/canvas/useMindMapSetters';
-import { CombineMenuButton } from '@/components/canvas/CombineMenu';
 import { ConvertToTextGlyph } from '@/components/canvas/ConvertToTextGlyph';
 import { buildFilterGroups, SelectionFilterMenu } from '@/components/canvas/SelectionFilterMenu';
 import { TOOLBAR_BTN, TOOLBAR_BTN_ON } from '@/components/canvas/toolbar-buttons';
@@ -23,9 +21,6 @@ type MultiSelectionToolbarProps = {
   // per-kind buckets.
   selectedElements: Element[];
   onDuplicate: () => void;
-  // Combine (docs/specs/007-editor/logo-pages.md "Combine"): shown only while the selection can be
-  // combined.
-  onCombine?: (op: CombineOp) => void;
   // Convert to Text (docs/specs/023-draw-mode/ink-to-text.md): shown only while the selection is pen strokes.
   onConvertToText?: () => void;
   onDelete: () => void;
@@ -49,7 +44,6 @@ export function MultiSelectionToolbar({
   allLocked,
   selectedElements,
   onDuplicate,
-  onCombine,
   onConvertToText,
   onDelete,
   onToggleLock,
@@ -112,7 +106,6 @@ export function MultiSelectionToolbar({
           <DuplicateIcon size={14} />
         </button>
       </HoverCard>
-      {onCombine ? <CombineMenuButton onCombine={onCombine} /> : null}
       {onConvertToText ? (
         <HoverCard title="Convert to Text" description="Read the handwriting into typed text.">
           <button

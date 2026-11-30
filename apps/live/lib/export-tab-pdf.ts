@@ -1,8 +1,8 @@
-// PDF export (docs/specs/013-workspace/folders.md export menu): the rendered canvas as a PDF of one page, or one
-// per page, each page one picture. The pixels are packed without loss and the file is written by the repository's
+// PDF export (docs/specs/013-workspace/folders.md export menu): the rendered canvas as a PDF of one page, one
+// picture. The pixels are packed without loss and the file is written by the repository's
 // one PDF writer (docs/specs/035-pdf-documents/files-print-and-sync.md "One writer"), which loads when a PDF is
 // asked for and never with the editor: nothing of it is imported here but its types.
-import type { LaidOutPage, Tab } from '@livedoc/document';
+import type { Tab } from '@livedoc/document';
 import type { PicturePage, PicturePagesRefusal } from '@livedoc/pdf-documents/pictures';
 import { renderedExportScale, renderTabToCanvas, type ImageExportOpts } from './export-tab';
 
@@ -38,28 +38,6 @@ export function singlePageMedia(
   const fit = Math.min(1, mostPoints / Math.max(w, h, 1));
   const pt = (n: number) => Math.max(1, Math.round(n * fit * 100) / 100);
   return { mediaW: pt(w), mediaH: pt(h) };
-}
-
-/** A Pages tab's pages as one PDF (docs/specs/007-editor/pages-mode.md "Export"):
- *  every page in row order, one PDF page each at its own size and orientation in print points,
- *  each exactly its sheet. */
-export async function exportPagesAsPdf(
-  tab: Tab,
-  pages: readonly LaidOutPage[],
-  opts: ImageExportOpts = {},
-): Promise<Blob> {
-  const out: PicturePage[] = [];
-  // A deck often repeats one animated background: paint it once for the whole PDF.
-  const motionFrames = opts.motionFrames ?? new Map();
-  for (const page of pages) {
-    const canvas = await renderTabToCanvas(tab, { ...opts, page, motionFrames });
-    out.push({
-      ...pictureOf(canvas),
-      pageWidth: Math.round(page.rect.width * PT_PER_PX * 100) / 100,
-      pageHeight: Math.round(page.rect.height * PT_PER_PX * 100) / 100,
-    });
-  }
-  return picturesAsPdf(out, tab);
 }
 
 // The canvas's pixels as RGB, alpha composited onto white: a PDF's /DeviceRGB carries no alpha, and

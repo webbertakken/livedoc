@@ -2,7 +2,6 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   DARK_CANVAS_BACKGROUND_COLOR,
   DEFAULT_BACKGROUND_COLOR,
-  PAGE_PAPER_DARK,
   PEN_INK,
   THEMES,
   formLook,
@@ -482,8 +481,8 @@ describe('getDocumentThumbnailSvg', () => {
 
 // Retired schemes (docs/specs/011-theme/retired-schemes.md): the thumbnail parses `tabs.data` itself,
 // so it runs the same stored-tab migration as every other read.
-// docs/specs/006-document/document-snapshots.md "Pages tabs": the first page alone, as an export draws it.
-describe('a thumbnail of a Pages tab', () => {
+// docs/specs/007-editor/editor-modes.md "Stored in Pages": its pages are read as nothing, its elements drawn as any.
+describe('a thumbnail of a tab stored in Pages', () => {
   const A4 = { orientation: 'portrait', size: 'a4', kind: 'infographic' };
   const PICTURE = 'b'.repeat(32);
   const ON_FIRST = 'c'.repeat(32);
@@ -541,39 +540,26 @@ describe('a thumbnail of a Pages tab', () => {
     return { images, env: { IMAGES: images } as unknown as DocumentEnv };
   }
 
-  it('draws the first page alone, at its own size', async () => {
+  it('draws its elements as any tab’s, every one of them', async () => {
     const { env } = setup();
     const out = (await getDocumentThumbnailSvg(env, liveDoc()))!;
     expect(out).toContain('Cover');
-    expect(out).not.toContain('Later');
-    // The page's own frame, not the bounds of everything on the canvas, nor the grid of every page.
-    expect(out).toMatch(/^<svg [^>]*width="794" height="1123"/);
+    expect(out).toContain('Later');
   });
 
-  it("reads only the first page's images, its picture background among them", async () => {
+  it('reads the elements’ images and never a stored page’s picture background', async () => {
     const { env, images } = setup();
     await getDocumentThumbnailSvg(env, liveDoc());
     const read = images.get.mock.calls.map(([key]) => key as string);
-    expect(read).toEqual(expect.arrayContaining([ON_FIRST, PICTURE]));
-    expect(read).not.toContain(ON_SECOND);
+    expect(read).toEqual(expect.arrayContaining([ON_FIRST, ON_SECOND]));
+    expect(read).not.toContain(PICTURE);
   });
 
-  it('skips a malformed stored page rather than failing the thumbnail', async () => {
-    const { env } = setup();
-    const parsed = JSON.parse(tabData) as { pages: unknown[] };
-    db.getTabBody.mockResolvedValue(
-      stored(JSON.stringify({ ...parsed, pages: [null, 5, ...parsed.pages] }), 4),
-    );
-    const out = (await getDocumentThumbnailSvg(env, liveDoc()))!;
-    expect(out).toContain('Cover');
-    expect(out).not.toContain('Later');
-  });
-
-  it('draws the first page for a tab image too', async () => {
+  it('draws a tab image the same way', async () => {
     const { env } = setup();
     const tabImage = (await getDocumentTabImageSvg(env, liveDoc(), 't1'))!;
     expect(tabImage).toContain('Cover');
-    expect(tabImage).not.toContain('Later');
+    expect(tabImage).toContain('Later');
   });
 });
 
@@ -805,19 +791,5 @@ describe('a thumbnail in the viewer’s half', () => {
     const dark = await getDocumentThumbnailSvg(env, liveDoc(), { appearance: 'dark' });
     expect(dark).toContain(`fill="${look.backdrop.dark}"`);
     expect(dark).not.toContain(`fill="${look.backdrop.light}"`);
-  });
-
-  it('lays a plain first page on the dark paper', async () => {
-    const page = { id: 'p1', orientation: 'portrait', size: 'a4', kind: 'infographic' };
-    const { env } = setup(
-      JSON.stringify({
-        opensIn: 'pages',
-        pages: [page],
-        elements: [{ ...ink, id: 'e1', x: 40, y: 40 }],
-      }),
-    );
-    const dark = await getDocumentThumbnailSvg(env, liveDoc(), { appearance: 'dark' });
-    expect(dark).toContain(PAGE_PAPER_DARK);
-    expect(dark).toContain(PEN_INK.dark);
   });
 });

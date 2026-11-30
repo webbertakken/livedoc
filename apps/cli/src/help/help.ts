@@ -34,8 +34,6 @@ const NAMED_ONLY = [
   'sheet',
   'spreadsheet',
   'text-document',
-  'page',
-  'article',
   'form',
   'type',
   'template',

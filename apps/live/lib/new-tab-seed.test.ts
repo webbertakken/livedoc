@@ -12,7 +12,7 @@ describe('newTabOpening', () => {
   });
 
   it('opens a Tab added from a tab stored in Pages in Structured: the mode is gone', () => {
-    expect(newTabOpening(tab({ opensIn: 'pages' }), 'tab')).toEqual({});
+    expect(newTabOpening(tab({ opensIn: 'pages' as never }), 'tab')).toEqual({});
   });
 
   it('opens a Tab added from Structured, an event-storming board or a Plan tab in Structured, writing no mode', () => {

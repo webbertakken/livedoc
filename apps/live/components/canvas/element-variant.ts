@@ -25,7 +25,6 @@ import {
 } from '@livedoc/document';
 import { isCssNativeBorderStyle } from '@/components/canvas/border-css';
 import { isSvgRenderedShape } from '@/components/canvas/shape-svg-overlay';
-import { NOTE_INK } from '@/lib/article/article-note-look';
 
 // The wrapper className + inline style for a boxed element, derived purely
 // from the element + its selection state. Encodes the per-type styling
@@ -275,22 +274,6 @@ export function describeVariant(
       };
     }
     case 'annotation': {
-      // An article's margin note (docs/specs/007-editor/article-pages.md "Comments and actions"): a
-      // chip in its note's fixed colours, round for a comment and a rounded square (a checkbox) for
-      // an action, so the two part by outline as well as colour and glyph.
-      if (element.articleNote) {
-        const ink = NOTE_INK[element.articleNote === 'action' ? 'action' : 'comment'];
-        return {
-          className: `shadow-sm transition-shadow hover:shadow-md ${`${singleRing('ring-2 ring-brand-200')} ${multiRing}`.trim()}`,
-          style: {
-            borderRadius: element.articleNote === 'action' ? 8 : '50%',
-            backgroundColor: ink.chip,
-            borderColor: remoteBorderColor ?? ink.rim,
-            borderWidth: remoteBorderColor ? remoteBorderWidth : 1.5,
-            borderStyle: 'solid',
-          },
-        };
-      }
       // A themed circle marker (docs/specs/009-elements/annotations.md): fill + ring from the element's
       // colours, fully round. The note glyph paints as the child content.
       const ring = `${singleRing('ring-2 ring-brand-200')} ${multiRing}`.trim();

@@ -3,13 +3,11 @@
 // theme (useTabTheme.setTheme) and picking a look (useTabCanvas.applyTabLook) both run it, so a look's theme lands
 // exactly as picking that theme does.
 import {
-  labelsFollowCanvas,
   viewElementInTheme,
   withReadableLabelInks,
   type Appearance,
   type Tab,
 } from '@livedoc/document';
-import { withPageBackgroundsFollowingTheme } from './page-theme-follow';
 import { getResolvedAppearance } from '@livedoc/ui';
 import {
   getTheme,
@@ -75,23 +73,16 @@ export function withThemeApplied(
   // theme change instead of being reset to the theme's backdrop.
   const backdrop = switchThemeBackdrop(t, prevTheme, theme);
   // A label the pick sank into what is behind it gets an ink that reads there (docs/specs/011-theme/light-and-dark.md
-  // "A theme never sinks a label into what is behind it"); not on pages, which have their own paper.
-  const elements = labelsFollowCanvas(t)
-    ? [
-        ...withReadableLabelInks(
-          t.elements,
-          viewedCanvas(t.backgroundColor ?? prevTheme.backgroundColor, viewMap),
-          switched,
-          backdrop.backgroundColor,
-        ),
-      ]
-    : switched;
-  // Pages on a fill of the old theme's own take the new theme's (page-theme-follow).
-  return withPageBackgroundsFollowingTheme(
-    { ...t, elements, theme: id, ...backdrop },
-    prevTheme,
-    theme,
-  );
+  // "A theme never sinks a label into what is behind it").
+  const elements = [
+    ...withReadableLabelInks(
+      t.elements,
+      viewedCanvas(t.backgroundColor ?? prevTheme.backgroundColor, viewMap),
+      switched,
+      backdrop.backgroundColor,
+    ),
+  ];
+  return { ...t, elements, theme: id, ...backdrop };
 }
 
 // A stored canvas colour as the applier sees it: the theme's, in their half; any other colour as it is.

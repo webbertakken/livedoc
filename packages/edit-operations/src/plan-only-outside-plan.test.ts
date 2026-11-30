@@ -50,7 +50,7 @@ describe('operations', () => {
   });
 
   it('refuses it in every mode, and on a tab with the Workshop control on', () => {
-    for (const opensIn of ['draw', 'diagram', 'pages'] as const)
+    for (const opensIn of ['draw', 'diagram'] as const)
       expect(refused(run({ ...checkoutFlow(), opensIn }, [addSheet('s1')])).code).toBe(
         'invalid_value',
       );

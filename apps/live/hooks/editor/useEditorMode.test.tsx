@@ -23,9 +23,8 @@ function setup(tab: Tab, canEdit = true) {
   const commitTabs = vi.fn((map: (ts: Tab[]) => Tab[]) => {
     tabs = map(tabs);
   });
-  const toastInfo = vi.fn();
-  const hook = renderHook(() => useEditorMode(tabs[0], { canEdit, commitTabs, toastInfo }));
-  return { hook, commitTabs, toastInfo, tab: () => tabs[0]! };
+  const hook = renderHook(() => useEditorMode(tabs[0], { canEdit, commitTabs }));
+  return { hook, commitTabs, tab: () => tabs[0]! };
 }
 
 // docs/specs/007-editor/editor-modes.md "Where the mode lives" and "Telemetry".
@@ -52,31 +51,22 @@ describe('useEditorMode', () => {
   });
 
   // Pages is gone (docs/specs/007-editor/editor-modes.md "Stored in Pages"): a switch asked for into it, from a stale
-  // caller or a stored token, changes nothing, says nothing and reports nothing.
+  // caller or a stored token, changes nothing and reports nothing.
   it('ignores a switch into Pages', () => {
     const h = setup({ id: 't', name: 'T', elements: [sticky('a', -1500), sticky('b', 1500)] });
-    act(() => h.hook.result.current.setMode('pages'));
+    act(() => h.hook.result.current.setMode('pages' as never));
     expect(h.commitTabs).not.toHaveBeenCalled();
-    expect(h.toastInfo).not.toHaveBeenCalled();
     expect(h.tab().opensIn).toBeUndefined();
     expect(events).toEqual([]);
   });
 
-  it('applies what leaving a mode brings in the same edit', () => {
-    const h = setup({ id: 't', name: 'T', opensIn: 'pages', elements: [] });
-    act(() => h.hook.result.current.setMode('diagram', (t) => ({ ...t, name: 'Converted' })));
+  // A tab stored in Pages opens in Structured: a switch from there is a switch from Structured.
+  it('switches a tab stored in Pages as a Structured one', () => {
+    const h = setup({ id: 't', name: 'T', opensIn: 'pages' as never, elements: [] });
+    expect(h.hook.result.current.mode).toBe('diagram');
+    act(() => h.hook.result.current.setMode('draw'));
     expect(h.commitTabs).toHaveBeenCalledTimes(1);
-    expect(h.tab()).toMatchObject({ opensIn: 'diagram', name: 'Converted' });
-  });
-
-  // docs/specs/003-system-architecture/react-state-and-effects.md "A handler decides before it commits": the switch
-  // worked out to decide the toast is the one committed, so a board's conversion runs once, not twice.
-  it('works the switch out once and commits that one', () => {
-    const h = setup({ id: 't', name: 'T', opensIn: 'pages', elements: [] });
-    const convert = vi.fn((t: Tab) => ({ ...t, name: 'Converted' }));
-    act(() => h.hook.result.current.setMode('diagram', convert));
-    expect(convert).toHaveBeenCalledTimes(1);
-    expect(h.tab()).toMatchObject({ opensIn: 'diagram', name: 'Converted' });
+    expect(h.tab().opensIn).toBe('draw');
   });
 
   // docs/specs/007-editor/editor-modes.md "The mode switch": Plan is tabs from +, never switched to or from.
@@ -102,9 +92,9 @@ describe('useEditorMode', () => {
   });
 
   it('refuses a switch from a visitor, on a locked tab, or on an event-storming board', () => {
-    const visitor = setup({ id: 't', name: 'T', opensIn: 'pages', elements: [] }, false);
-    expect(visitor.hook.result.current).toMatchObject({ mode: 'pages', canSwitch: false });
-    act(() => visitor.hook.result.current.setMode('draw'));
+    const visitor = setup({ id: 't', name: 'T', opensIn: 'draw', elements: [] }, false);
+    expect(visitor.hook.result.current).toMatchObject({ mode: 'draw', canSwitch: false });
+    act(() => visitor.hook.result.current.setMode('diagram'));
     expect(visitor.commitTabs).not.toHaveBeenCalled();
     const locked = setup({ id: 't', name: 'T', locked: true, elements: [] });
     act(() => locked.hook.result.current.setMode('draw'));
@@ -122,9 +112,7 @@ describe('useEditorMode identity', () => {
   it('keeps the same value when only the editor handlers change, and switches with the newest', () => {
     tabs = [{ id: 't', name: 'T', elements: [] }];
     let commitTabs = vi.fn();
-    const hook = renderHook(() =>
-      useEditorMode(tabs[0], { canEdit: true, commitTabs, toastInfo: vi.fn() }),
-    );
+    const hook = renderHook(() => useEditorMode(tabs[0], { canEdit: true, commitTabs }));
     const before = hook.result.current;
     commitTabs = vi.fn((map: (ts: Tab[]) => Tab[]) => {
       tabs = map(tabs);

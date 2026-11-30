@@ -98,7 +98,6 @@ describe('tab fixes', () => {
     ...PAGE_DRAWINGS.map((elements): Tab => ({
       id: 't',
       name: 'T',
-      opensIn: 'pages',
       elements,
     })),
   ].flatMap((tab) => lint(tab).findings.map((finding) => ({ finding, tab })));

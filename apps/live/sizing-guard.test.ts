@@ -12,7 +12,6 @@ const SIZING_EXCEPTIONS = [
   // Content: what is drawn on the canvas at its zoom, the elements' faces, labels, marks and overlays.
   'components/canvas/collab',
   'components/canvas/web',
-  'components/canvas/wireframe',
   'components/canvas/structure',
   'components/canvas/entity',
   'components/canvas/contexts',
@@ -44,11 +43,9 @@ const SIZING_EXCEPTIONS = [
   'components/canvas/ImageBrokenFace.tsx',
   'components/canvas/ImageElementView.tsx',
   'components/canvas/ImageEmptyFace.tsx',
-  'components/canvas/infographic-layout-thumb.tsx',
   'components/canvas/InlineTextLine.tsx',
   'components/canvas/IsometricDepthLayer.tsx',
   'components/canvas/label-style.ts',
-  'components/canvas/layout-render-thumb.tsx',
   'components/canvas/LegendView.tsx',
   'components/canvas/LinkCardView.tsx',
   'components/canvas/ModeButtonFace.tsx',
@@ -76,9 +73,7 @@ const SIZING_EXCEPTIONS = [
   'components/canvas/TurnReadout.tsx',
   'components/canvas/useRichTextSession.ts',
   'components/canvas/VideoView.tsx',
-  // Content on an article page or a board at its zoom: a note's face, a flow's drop guide, a suggestion's marks.
-  'components/canvas/article/ArticleFlows.tsx',
-  'components/canvas/article/ArticleNoteFace.tsx',
+  // Content on a board at its zoom: a suggestion's marks.
   'components/canvas/suggestions/ChangeCaption.tsx',
   'components/canvas/suggestions/NoteChangeMark.tsx',
   'components/canvas/suggestions/SuggestionPeekTab.tsx',

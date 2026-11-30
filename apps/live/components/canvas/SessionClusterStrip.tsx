@@ -19,17 +19,14 @@ import { ClusterPopoverSegment, ClusterStrip } from './ClusterPopoverButton';
 export type SessionSegment = 'session-timer' | 'session-vote' | 'session-poll';
 
 // Which tools a tab's strip offers (docs/specs/012-collaboration/workshop-mode.md "The Session strip"): all three
-// wherever the Workshop control is on (Sketch, Structured or Pages), and on an event-storming board, a workshop that is
+// wherever the Workshop control is on (Sketch or Structured), and on an event-storming board, a workshop that is
 // always Structured and has no control; Timer and Vote on a Plan tab, where cards take the dots, only while
-// `planVoting` (usePlanVoting: a board on the tab made for voting, or a session running); with the control off, in
-// Pages, Vote and Poll only while one runs (`runningOnly`), so a vote or poll started from a session button there can
-// be watched and ended; none in Structured or Sketch, even while a tool runs.
+// `planVoting` (usePlanVoting: a board on the tab made for voting, or a session running); none in Structured or
+// Sketch with the control off, even while a tool runs.
 export type SessionStripTools = {
   timer: boolean;
   vote: boolean;
   poll: boolean;
-  // Only the buttons of tools that are running, for everyone: nothing is started from the strip.
-  runningOnly?: boolean;
 };
 
 export function sessionStripTools(
@@ -42,19 +39,12 @@ export function sessionStripTools(
 ): SessionStripTools | null {
   if (mode === 'plan') return planVoting ? { timer: true, vote: true, poll: false } : null;
   if (workshop || esBoard) return { timer: true, vote: true, poll: true };
-  if (mode === 'pages') return { timer: false, vote: true, poll: true, runningOnly: true };
   return null;
-}
-
-// Whether this strip offers its idle tools, to start one: an editor's, outside a running-only strip. The one
-// rule both the strip's buttons and its popovers' closing read, so they never disagree about what is there.
-export function stripCanStart(tools: SessionStripTools, readOnly: boolean): boolean {
-  return !readOnly && !tools.runningOnly;
 }
 
 // Has the button under an open strip popover gone? Then the popover closes rather than float with nothing
 // under it: the mode offers no strip or not that tool (a mode switch), or the strip shows only running tools
-// (a view-role visitor's, or Pages mode's for everyone) and that tool's activity has ended. `running.poll`
+// (a view-role visitor's) and that tool's activity has ended. `running.poll`
 // is a poll whose results are ours to see, which is when its button shows.
 export function stripSegmentGone({
   segment,
@@ -72,7 +62,8 @@ export function stripSegmentGone({
   if (!tools) return true;
   if (segment === 'session-poll' && !tools.poll) return true;
   if (segment === 'session-timer' && !tools.timer) return true;
-  if (stripCanStart(tools, readOnly)) return false;
+  // An editor's strip offers its idle tools, to start one: the popover stays.
+  if (!readOnly) return false;
   if (segment === 'session-timer') return !running.timer;
   if (segment === 'session-vote') return !running.vote;
   return !running.poll;
