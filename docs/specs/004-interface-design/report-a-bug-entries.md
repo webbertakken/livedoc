@@ -40,6 +40,7 @@ Every chrome entry's hover card reads "Report a Bug" / "Tell us what went wrong.
 - It appears with the account control, once the session is read, so neither moves when the other arrives.
 - On a host without sign-in there is no account control, and Report a Bug stands alone where the account would be.
 - The account menu holds no Report a Bug item: the entry is right beside it.
+- An error screen with an account control holds both: the icon beside the account, and the card's own button.
 - The bottom bars carry Report a Bug only where no account control is drawn: a workbench frame.
 - On a phone the Explorer header and the editor actions group keep it, as reporting is mid-task.
 - On a phone the office title row folds it into More with the account; Help > Help improve LiveDoc opens the same form.
