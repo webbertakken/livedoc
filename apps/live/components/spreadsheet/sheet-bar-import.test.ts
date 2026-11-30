@@ -41,8 +41,8 @@ function setup(start: Tab[], open: string, refuse?: (call: string) => boolean) {
   const opened: string[] = [];
   const refused = vi.fn();
   const deps: SheetImportDeps = {
-    // The room's tab list, which never catches up here: the changes place sheets by their own reckoning.
-    tabs: () => start,
+    // The room's tab list, caught up at once; the changes still place sheets by their own reckoning.
+    tabs: () => tabs,
     openTabId: () => open,
     sheetOf: (tabId) => ({ id: `s-${tabId}` }),
     fetchSheet: async () => {},

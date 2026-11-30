@@ -40,6 +40,19 @@ export type SheetsImported = { placed: SheetIds[]; step: ImportStep };
 
 export type ImportStep = { undo: () => Promise<void>; redo: () => Promise<void> };
 
+// How long a sheet opened waits for its tab to reach the page's tab list, the room's word, before the open sheet
+// goes: taken first, the page would hold no tab it knows. Safe range 1,000..10,000 ms, polled every 50 ms.
+const TAB_LISTED_WAIT_MS = 5_000;
+const TAB_LISTED_POLL_MS = 50;
+
+async function listed(deps: SheetImportDeps, tabId: string): Promise<void> {
+  for (let waited = 0; waited < TAB_LISTED_WAIT_MS; waited += TAB_LISTED_POLL_MS) {
+    if (deps.tabs().some((t) => t.id === tabId)) return;
+    await new Promise((resolve) => setTimeout(resolve, TAB_LISTED_POLL_MS));
+  }
+  debugLog('[workbook] import tab not listed', { tabId, waited: TAB_LISTED_WAIT_MS });
+}
+
 const same = (a: string, b: string) => a.toLocaleLowerCase('en') === b.toLocaleLowerCase('en');
 
 // The inverse of a change: a put taken back, a take put back (under its ids), a rename named back.
@@ -68,6 +81,7 @@ async function run(
     const { tabId, sheetId, name, earlier, seed } = op.p;
     if (op.k === 'open') {
       await deps.fetchSheet(sheetId);
+      await listed(deps, tabId);
       deps.open(tabId);
     } else if (op.k === 'take') {
       await backend.take({ tabId, sheetId });

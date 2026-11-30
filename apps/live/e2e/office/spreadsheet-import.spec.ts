@@ -104,9 +104,12 @@ test('an Excel file replaces every sheet and the format, and Undo puts both back
   await expect(page.getByRole('tab', { name: 'Sheet1', selected: true })).toBeVisible();
   await expect(page.getByRole('tab')).toHaveCount(1);
   expect(await inputOf(page, 'A1')).toBe('from Excel');
+  await page.screenshot({ path: test.info().outputPath('import-replaced.png') });
 
   await page.keyboard.press('ControlOrMeta+z');
   await expect(pill).toHaveText('.ODS');
+  await expect(page.getByRole('tab', { name: 'Sheet1', selected: true })).toBeVisible();
   await expect.poll(() => inputOf(page, 'A1')).toBe('still here');
+  await page.screenshot({ path: test.info().outputPath('import-replaced-undone.png') });
   expectNoPageErrors(pageErrors);
 });
