@@ -4,6 +4,8 @@
 import { act, fireEvent, within } from '@testing-library/react';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { installGridDom, mountGrid } from './sheet-grid-test-utils';
+import { writeScreenReaderSupport } from '@/lib/office/screen-reader-support';
+import { writeAnnounceFormula } from '@/lib/spreadsheet/sheet-announce-formula';
 
 vi.mock('@/lib/telemetry', () => ({ track: vi.fn() }));
 
@@ -198,5 +200,30 @@ describe('Read Row and Read Column', () => {
     });
     vi.useRealTimers();
     expect(h.announced.at(-1)).toBe('Row 3: A3 Merged, D3 Here');
+  });
+});
+
+// settings.md "Accessibility settings" (D575): Announce formula on cell focus, heard with screen reader support on.
+describe('the formula announcement', () => {
+  const activeSaid = (h: Mounted) =>
+    h.grid.ownerDocument.getElementById(h.grid.getAttribute('aria-activedescendant')!)!.textContent;
+
+  it('says the active cell’s formula after its value only with both settings on', async () => {
+    localStorage.clear();
+    const h = await mountGrid({ cells: { A1: '2', A2: '=A1*3' } });
+    select(h, 1, 0);
+    expect(activeSaid(h)).toBe('A2 6');
+    act(() => {
+      writeScreenReaderSupport(true, null);
+      writeAnnounceFormula(true, null);
+    });
+    expect(activeSaid(h)).toBe('A2 6, formula =A1*3');
+    // A cell with no formula says its value alone.
+    select(h, 0, 0);
+    expect(activeSaid(h)).toBe('A1 2');
+    // Screen reader support off: the formula is not heard.
+    act(() => writeScreenReaderSupport(false, null));
+    select(h, 1, 0);
+    expect(activeSaid(h)).toBe('A2 6');
   });
 });

@@ -12,12 +12,14 @@ import { track } from '@/lib/telemetry';
 import {
   ACCESSIBILITY_ITEM,
   ACCESSIBILITY_SETTINGS_ITEM,
+  SCREEN_READER_KEY,
+} from '@/lib/text-document/text-document-screen-reader';
+import {
   NATIVE_SUPPORT_SENTENCE,
   SCREEN_READER_DISABLED,
   SCREEN_READER_ENABLED,
-  SCREEN_READER_KEY,
   writeScreenReaderSupport,
-} from '@/lib/text-document/text-document-screen-reader';
+} from '@/lib/office/screen-reader-support';
 import { NO_COMMENT_HERE, NOT_IN_A_TABLE } from '@/lib/text-document/text-document-verbalise';
 import { useTextDocumentScreenReader, VERBALISE_ITEMS } from './useTextDocumentScreenReader';
 
