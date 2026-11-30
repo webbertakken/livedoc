@@ -3,17 +3,13 @@ name: Document Open Performance
 # The nightly slow-device open of every kind of document (docs/specs/006-document/kinds-outside-the-canvas.md "The
 # editor's state"; apps/live/e2e/perf/document-open.perf.ts): a canvas document, a text document, a spreadsheet and a
 # PDF document opened afresh on 4x CPU and a slow network, three runs alternated. Its guard is a share of the canvas's
-# own open on the same runner, so a hosted runner's speed cancels out. A miss turns the run red, and main-red.yml
-# opens (or comments on) "Document Open Performance on main is red"; the next green run closes it.
+# own open on the same runner, so a hosted runner's speed cancels out. Scheduled only, never a pull request's check:
+# a miss turns the night's run red, and main-red.yml opens (or comments on) "Document Open Performance on main is
+# red"; the next green run closes it.
 on:
   schedule:
     - cron: '30 3 * * *'
   workflow_dispatch:
-  # A change to the probe or to this job runs it on its pull request too.
-  pull_request:
-    paths:
-      - .github/workflows/document-open-perf.yml
-      - apps/live/e2e/perf/document-open.perf.ts
 
 permissions:
   contents: read
