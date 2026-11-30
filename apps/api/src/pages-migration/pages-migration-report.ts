@@ -67,3 +67,89 @@ export function formatPagesDryReport(report: PagesDryReport): string {
   ];
   return lines.join('\n');
 }
+
+/** The run's two reads, both SELECT only: each document's outcome, and the documents not run yet. */
+export const PAGES_RUN_REPORT_QUERIES = [
+  `SELECT document_id, outcome, tabs, articles, article_pages, infographic_pages, text_documents, error, room_id,
+          restore_error
+     FROM pages_migration_runs ORDER BY document_id`,
+  `SELECT COUNT(*) AS n FROM documents d
+     LEFT JOIN pages_migration_runs r ON r.document_id = d.id WHERE r.document_id IS NULL`,
+] as const;
+
+export type PagesRunRow = {
+  document_id: string;
+  outcome: 'none' | 'migrated' | 'failed' | 'restored';
+  tabs: number;
+  articles: number;
+  article_pages: number;
+  infographic_pages: number;
+  text_documents: string | null;
+  error: string | null;
+  room_id: string | null;
+  restore_error: string | null;
+};
+
+export type PagesRunReport = {
+  run: number;
+  migrated: { documentId: string; room: string | null; textDocuments: string[] }[];
+  restored: number;
+  totals: {
+    articles: number;
+    articlePages: number;
+    infographicPages: number;
+    textDocuments: number;
+  };
+  failed: { documentId: string; error: string }[];
+  notRun: number;
+  // Every document run, none failed: the run is whole.
+  complete: boolean;
+};
+
+export function pagesRunReportOf(rows: readonly PagesRunRow[], notRun: number): PagesRunReport {
+  const migrated: PagesRunReport['migrated'] = [];
+  const failed: PagesRunReport['failed'] = [];
+  const totals = { articles: 0, articlePages: 0, infographicPages: 0, textDocuments: 0 };
+  let restored = 0;
+  for (const row of rows) {
+    if (row.outcome === 'failed') {
+      failed.push({ documentId: row.document_id, error: row.error ?? 'unknown' });
+      continue;
+    }
+    if (row.outcome === 'restored') restored++;
+    if (row.outcome !== 'migrated') continue;
+    const textDocuments = JSON.parse(row.text_documents ?? '[]') as string[];
+    migrated.push({ documentId: row.document_id, room: row.room_id, textDocuments });
+    totals.articles += row.articles;
+    totals.articlePages += row.article_pages;
+    totals.infographicPages += row.infographic_pages;
+    totals.textDocuments += textDocuments.length;
+  }
+  return {
+    run: rows.length - failed.length,
+    migrated,
+    restored,
+    totals,
+    failed,
+    notRun,
+    complete: failed.length === 0 && notRun === 0,
+  };
+}
+
+/** The run's report as the script prints it: each migrated document, its room and text documents, the totals. */
+export function formatPagesRunReport(report: PagesRunReport): string {
+  return [
+    `documents run: ${report.run}`,
+    `migrated: ${report.migrated.length}`,
+    `restored: ${report.restored}`,
+    `articles ${report.totals.articles}`,
+    `article_pages ${report.totals.articlePages}`,
+    `infographic_pages ${report.totals.infographicPages}`,
+    `text_documents ${report.totals.textDocuments}`,
+    ...report.migrated.map(
+      (m) => `  ${m.documentId} room=${m.room ?? '-'} text=${m.textDocuments.join(',') || '-'}`,
+    ),
+    ...report.failed.map((f) => `failed ${f.documentId} ${f.error}`),
+    `not run yet: ${report.notRun}`,
+  ].join('\n');
+}

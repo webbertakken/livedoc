@@ -118,7 +118,7 @@ test('a screen reader reads the cells in view, and a row or column on request', 
 
   await nameBox.fill('B3');
   await nameBox.press('Enter');
-  const said = page.locator('p[aria-live="polite"]');
+  const said = page.locator('p[data-grid-announcer]');
   await page.keyboard.press('Control+Alt+Shift+KeyC');
   await expect(said).toHaveText('Column B: B1 Price, B2 blank, B3 12');
   await page.keyboard.press('Control+Alt+Shift+KeyR');

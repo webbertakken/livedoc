@@ -9,7 +9,7 @@ import type { Node as PmNode } from 'prosemirror-model';
 import type { Style } from '@livedoc/text-documents';
 import { textDocumentSchema as schema } from './text-document-schema';
 import { headingIdOf } from './text-document-heading-links';
-import { LINK_COLOUR } from './text-document-links';
+import { LINK_COLOUR } from '@livedoc/text-documents';
 import {
   CONTENTS_LOOK_ITEMS,
   contentsHeadings,

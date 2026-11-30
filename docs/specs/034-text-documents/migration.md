@@ -1,6 +1,7 @@
 # Migration from Pages mode
 
-**Status: specified.** Nothing is built.
+**Status: specified.** The dry run is built; the run and the way back are being built (plan 0031), scoped to what
+production holds (director, 2026-11-29).
 
 Pages mode is removed whole (fork C2, ruled): the mode and its five page kinds, article, slide, infographic, logo and
 wireframe, with everything only they use. This spec says what becomes of the content stored in them, and what a person
@@ -46,6 +47,10 @@ labels go, and the tab opens in Structured.
 - A document that held other pages opens with: "Pages mode has been retired. Your pages' content is still here on
   the canvas."
 - Help articles on Pages mode redirect to the text document's help ([Help app](../018-help/help-app.md)).
+- The landing records on each tab it changed what became of its pages (`pagesRetired`: each article's title and text
+  document, and how many other pages went); the notice shows once in each browser for each document (kept in this
+  browser by document id), on the tab that holds the record. The Link card is a link card whose link names the text
+  document (`{ kind: 'document' }`), its size a link card's own.
 
 ## Running it
 
@@ -73,14 +78,64 @@ is migrated in its room, in one transaction; a failure leaves that document unto
   through wrangler, never writing. It prints for its environment the documents, how many are counted, how many hold
   pages, the totals of every count, and every failure with its reason, and exits non-zero until every document is
   counted and none failed.
-- **The run** and **the way back** are specified above (Articles) and built after the dry run's counts are in.
+- **The run** and **the way back**: below.
 - **Afterwards**: once production's counts are read, a change of its own turns the switch back off; the rows stay,
   the counts Webber's yes to the run is given on. `pages_migration_plans` is emptied when the run is complete, or
   when Webber declines it, by a migration in the change that removes Pages (C2), which also removes the switch and the
   sweep. A preview's rows go with its preview.
 
+## The run
+
+Webber's yes, 2026-11-29, on the dry run's counts (175 documents, 6 articles of 965 blocks, 2 infographic pages, no
+zones, no margin notes). Scoped to what production holds (director): an article with a zone or a margin note is refused
+by name and nothing of its document changes; nothing else in this section is dropped from the Articles rules above.
+
+- **Which documents**: with the switch at `run`, each minute up to 5 documents not run yet, oldest first, are asked by
+  their rooms to migrate (D671, as the Sheets migration's D526); every document is asked, not only those the dry run
+  counted. One at a time. Each outcome is written to D1's `pages_migration_runs` (`none`, `migrated`, `failed`,
+  `restored`; the articles, pages and text documents; when; the room), a failure tried again after an hour.
+- **Quiet rooms only**: a room migrates only when nothing but its own upkeep has written to it for 10 minutes, and a
+  write between its plan and its transaction fails it (`check=edited`), as the Sheets migration's D538.
+- **Two asks**: first the room reads, writing nothing, what each article becomes: its title, the text document's name
+  and its file (an ODF text document, its model mapped as Articles says), each one's plain text and block count, and
+  the room's count of writes. Then the worker makes each text document through the create every document takes, as
+  the document's owner, in the document's folder, under an id keyed by the document and the article (D672: a retry
+  finds the one made before and never makes a second), and reads each back from its own room: its plain text and block
+  count must equal the article's (`check=copy`), else the made ones go to the Trash and nothing else changes. Then
+  the room lands its half in one transaction, which reads itself back before it commits.
+- **The landing**: the document's tabs as they were are kept (the way back); each article's pages and the article go,
+  a Link card naming the text document placed where its first page was; infographic pages go and their elements stay
+  on the canvas where they are (D8), and any other page kind is refused (`check=kind`: production holds none); a
+  tab opening in Pages opens in Structured; the tab records what became of its pages for the notice. A document
+  already migrated, or with no pages, answers `none`: the run is idempotent.
+- **Refusals**, each named and changing nothing: `check=zones` (an object or drawing zone), `check=notes` (a margin
+  note), `check=kind`, `check=copy`, `check=edited`, `check=plan` (the landing read back is not what was planned),
+  `busy` (not quiet), `owner_missing`.
+- **The operator's read**: `scripts/pages-migration.ts run (--local | --remote)` prints each document's outcome and its
+  text documents, the totals, every failure with its reason; it exits non-zero until every document has run and none
+  failed.
+
+## The way back
+
+- With the switch at `restore`, each minute up to 5 migrated documents are put back by their rooms: every tab exactly
+  as the backup kept it, in one transaction that reads itself back; the backup goes, so a document is put back once.
+  Its text documents go to the Trash (D673: anything written in them since is kept there, restorable, never deleted).
+  The outcome becomes `restored` in `pages_migration_runs`, logged `[migrate-pages] restored <documentId>`.
+- The backup is kept in the document's room for 90 days (Articles: "A way back"), then expires in the room's upkeep,
+  logged `[migrate-pages] backup.expired <documentId>`.
+
 ## Observability
 
 `[migrate-pages] dry <documentId> ...` (counts), `[migrate-pages] dry sweep found=<n> counted=<n> failed=<n>`,
-`[migrate-pages] failed <documentId> <reason>`, `[migrate-pages] article-migrated` (document, article, new document, blocks),
-`[migrate-pages] article-refused` (the difference found), `[migrate-pages] pages-retired` (document, pages by kind).
+`[migrate-pages] failed <documentId> <reason>`, `[migrate-pages] article-migrated <documentId> article=<id>
+text=<newDocumentId> blocks=<n>`, `[migrate-pages] article-refused <documentId> <check>`, `[migrate-pages] migrated
+<documentId> articles=<n> pages=<n> infographics=<n> room=<roomId>` (the room's read-back passed), `[migrate-pages]
+none <documentId>`, `[migrate-pages] run sweep found=<n> migrated=<n> failed=<n>`, `[migrate-pages] restored
+<documentId>`, `[migrate-pages] backup.expired <documentId>`.
+
+## Defaults
+
+- **D671** The run's pace: 5 documents a minute, one at a time (default, as D526).
+- **D672** A made text document's id is keyed by its document and article, so a retry never makes a second (default,
+  as D528).
+- **D673** The way back sends the made text documents to the Trash, never deletes them (default).

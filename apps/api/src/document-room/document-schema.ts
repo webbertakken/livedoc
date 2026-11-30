@@ -13,6 +13,7 @@ import { SHEET_HISTORY_MADE_STEP, SHEET_HISTORY_STEP } from '../sheet-history/sc
 import { liveTabSchemaStep } from '../live-tabs/live-tab-schema';
 import { LIVE_TAB_REVISION_STEP } from '../live-tabs/live-tab-revision';
 import { SHEET_MIGRATION_BACKUP_STEP } from '../sheets-migration/sheet-migration-backup';
+import { PAGES_MIGRATION_BACKUP_STEP } from '../pages-migration/pages-migration-backup';
 import { PDF_LIVE_TAB } from '../pdf-documents/pdf-live-tab';
 import { PDF_PREVIOUS_STEP } from '../pdf-documents/pdf-previous';
 import { outboxTrigger } from './outbox-trigger';
@@ -903,6 +904,8 @@ export const DOCUMENT_SCHEMA_STEPS: readonly string[] = [
   SHEET_HISTORY_STEP,
   // A cell made after the write that made its sheet is logged (sheet-store.md "What it records").
   SHEET_HISTORY_MADE_STEP,
+  // The Pages migration's copies for its way back (docs/specs/034-text-documents/migration.md "The way back").
+  PAGES_MIGRATION_BACKUP_STEP,
 ];
 
 export const DOCUMENT_SCHEMA_VERSION = DOCUMENT_SCHEMA_STEPS.length;

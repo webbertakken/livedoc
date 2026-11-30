@@ -412,7 +412,8 @@ function SheetWorkspace({
             ) : null}
             <SpreadsheetSheetParts bridge={bridge} />
             {protectionWarning}
-            <p aria-live="polite" className="sr-only">
+            {/* The grid's own words (Read Row, Read Column); the title row speaks its settings through its own. */}
+            <p aria-live="polite" className="sr-only" data-grid-announcer>
               {announcement}
             </p>
           </div>

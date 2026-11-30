@@ -28,7 +28,7 @@ export type SplitRun =
   | { outcome: 'failed'; reason: string; room?: undefined };
 
 // The owner's own request context: the create runs as they would make it, from no request of theirs.
-async function ownerRouteContext(env: Env, ownerId: string): Promise<RouteContext> {
+export async function ownerRouteContext(env: Env, ownerId: string): Promise<RouteContext> {
   const url = new URL('https://api.internal/api/documents');
   const account = (await accountExists(env, ownerId)) ? ownerId : null;
   return {

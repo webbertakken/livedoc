@@ -7,7 +7,8 @@ import { PICTURE } from '@livedoc/text-documents';
 import type { Node as PmNode } from 'prosemirror-model';
 import { baseKeymap } from 'prosemirror-commands';
 import { textDocumentSchema as schema } from './text-document-schema';
-import { HORIZONTAL_LINE, insertHorizontalLine } from './text-document-horizontal-line';
+import { HORIZONTAL_LINE } from '@livedoc/text-documents';
+import { insertHorizontalLine } from './text-document-horizontal-line';
 
 const p = (text: string, attrs: Record<string, unknown> = {}) =>
   schema.nodes.paragraph!.create(attrs, text ? [schema.text(text)] : []);

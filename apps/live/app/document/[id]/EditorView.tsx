@@ -64,6 +64,7 @@ import { useIsOfflineDocument } from '@/hooks/persistence/useIsOfflineDocument';
 import { useEditorAccent } from '@/hooks/ui/useEditorAccent';
 import { useAppearance } from '@/hooks/ui/useAppearance';
 import { useEditorContext } from './EditorContext';
+import { usePagesRetiredNotice } from '@/lib/pages-retired/usePagesRetiredNotice';
 import { useOfficeChrome } from './useOfficeChrome';
 import { useSelectTab } from './useSelectTab';
 import { useRoleIndicator } from './useRoleIndicator';
@@ -111,6 +112,8 @@ export function EditorView() {
   useEffect(() => registerUnsavedWork(hasUnsavedChanges), [hasUnsavedChanges]);
   // F6 moves between the header, palette, canvas, controls and tab bar (canvas-accessibility.md).
   useRegionCycle();
+  // A document the Pages migration changed says so once (docs/specs/034-text-documents/migration.md).
+  usePagesRetiredNotice(ctx.documentId, ctx.tabs);
   // The open tab's surface, or none for a canvas (docs/specs/006-document/kinds-outside-the-canvas.md "The surface").
   const surface = surfaceOf(ctx.activeTab, ctx.documentWorkbook !== null);
   const {
