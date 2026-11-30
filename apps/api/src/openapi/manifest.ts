@@ -1386,6 +1386,18 @@ export const ROUTE_MANIFEST: RouteSpec[] = [
     statuses: [200, 401, 403, 404, 410],
   },
   {
+    method: 'GET',
+    path: '/documents/{id}/workbook/activity',
+    segment: 'documents',
+    tag: 'Spreadsheets',
+    summary:
+      'Who edited a spreadsheet, the most recent first: each writer its history names once, with their name, colour and last edit (a writer whose writes were trimmed at the newest kept version naming them); and when the kept history starts, null when nothing was trimmed. Never who viewed it. 404 workbook_not_found when the document is no spreadsheet. Edit access: Editors only, never on a tab-scoped link.',
+    auth: 'guest-or-session',
+    tokenUsable: true,
+    responseSchema: 'SheetActivityDto',
+    statuses: [200, 401, 403, 404, 405, 410],
+  },
+  {
     method: 'POST',
     path: '/documents/{id}/workbook/versions',
     segment: 'documents',

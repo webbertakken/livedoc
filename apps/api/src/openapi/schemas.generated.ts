@@ -16261,6 +16261,60 @@ export const COMPONENT_SCHEMAS: ComponentSchemas = {
     ],
     "type": "object"
   },
+  "SheetActivityDto": {
+    "additionalProperties": false,
+    "description": "Who edited a spreadsheet, the most recent first, and when its kept history starts (null: kept whole).",
+    "properties": {
+      "editors": {
+        "items": {
+          "$ref": "#/components/schemas/SheetActivityEditorDto"
+        },
+        "type": "array"
+      },
+      "keptFrom": {
+        "type": [
+          "number",
+          "null"
+        ]
+      }
+    },
+    "required": [
+      "editors",
+      "keptFrom"
+    ],
+    "type": "object"
+  },
+  "SheetActivityEditorDto": {
+    "additionalProperties": false,
+    "description": "One person who edited a spreadsheet, by their last edit (settings.md \"Activity Dashboard\").",
+    "properties": {
+      "color": {
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "key": {
+        "type": "string"
+      },
+      "lastEditedAt": {
+        "type": "number"
+      },
+      "name": {
+        "type": [
+          "string",
+          "null"
+        ]
+      }
+    },
+    "required": [
+      "key",
+      "name",
+      "color",
+      "lastEditedAt"
+    ],
+    "type": "object"
+  },
   "SheetAnchor": {
     "additionalProperties": false,
     "properties": {

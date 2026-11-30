@@ -169,6 +169,7 @@ export const ROOT_TYPES = [
   'TextDocumentVersionReadDto',
   'TextDocumentVersionNameBody',
   'SheetVersionListDto',
+  'SheetActivityDto',
   'SheetVersionNameBody',
   'SheetVersionWriteDto',
   'SheetVersionRestoreDto',

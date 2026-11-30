@@ -106,3 +106,17 @@ export type SheetVersionError =
 /** A spreadsheet's versions changed (taken, named, restored): open Version history panels read the list again. No
  *  content: the panel reads it through the api, an Editor's alone. */
 export type SheetVersionsRoomOp = { kind: 'sheet-versions' };
+
+/** One person who edited a spreadsheet, by their last edit (settings.md "Activity Dashboard"). */
+export type SheetActivityEditorDto = {
+  key: string;
+  name: string | null;
+  color: string | null;
+  lastEditedAt: number;
+};
+
+/** Who edited a spreadsheet, the most recent first, and when its kept history starts (null: kept whole). */
+export type SheetActivityDto = {
+  editors: SheetActivityEditorDto[];
+  keptFrom: number | null;
+};
