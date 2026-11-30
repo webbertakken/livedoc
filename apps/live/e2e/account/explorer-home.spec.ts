@@ -154,6 +154,8 @@ test('Recent Activity names the person You, and labels their agent’s action Au
   });
   expect(res.ok(), `agent comment failed: ${res.status()}`).toBe(true);
 
+  // Tall enough that the sticky bottom bar never covers the entries in the screenshots.
+  await page.setViewportSize({ width: 1280, height: 1000 });
   await page.goto('/explorer/home');
   const activity = page.getByRole('region', { name: 'Recent Activity' });
   const agent = activity.getByRole('link', { name: /^You\s*Automation commented on Payments/ });
