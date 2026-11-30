@@ -134,6 +134,16 @@ describe('searchElementTiles', () => {
     expect(ids(elsewhere)).toContain('components:hero');
   });
 
+  it('finds a device frame, which no category holds, in the other section', () => {
+    const { here, elsewhere } = searchElementTiles({
+      query: 'phone',
+      mode: 'diagram',
+      hasImage: true,
+    });
+    expect(ids(here)).not.toContain('devices:phone');
+    expect(ids(elsewhere)).toContain('devices:phone');
+  });
+
   it('finds nothing for nonsense, in either section', () => {
     expect(searchElementTiles({ query: 'zzqqxx', mode: 'diagram', hasImage: true })).toEqual({
       here: [],

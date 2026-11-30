@@ -215,14 +215,21 @@ const PLAN: PaletteLayout = {
   ],
 };
 
-// The web blocks (docs/specs/007-editor/editor-modes.md "The palette per mode"): in no category of any layout, found by
-// Search alone; a stored one is drawn as ever.
+// The web blocks and the device frames (docs/specs/007-editor/editor-modes.md "The palette per mode"): in no category
+// of any layout, found by Search alone; a stored one is drawn as ever.
 export const SEARCH_ONLY_TILES: readonly string[] = [
   'components:hero',
   'components:header',
   'components:banner',
   'components:stat',
   'components:process',
+  'devices:browser',
+  'devices:monitor',
+  'devices:laptop',
+  'devices:phone',
+  'devices:tablet',
+  'devices:foldable',
+  'devices:smartwatch',
 ];
 
 export const PALETTE_LAYOUTS = {

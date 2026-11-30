@@ -82,19 +82,6 @@
   }
 }
 
-/* Pages mode's page clip (components/canvas/PageClip.tsx): the layer covers the
-   canvas world without taking presses itself, so a press on the empty canvas still reaches the
-   canvas; the element views inside take them as anywhere else. Zero specificity, in the base layer,
-   so an element's own pointer-events utility still wins. */
-@layer base {
-  [data-page-clip] {
-    pointer-events: none;
-  }
-  :where([data-page-clip]) > * {
-    pointer-events: auto;
-  }
-}
-
 /* A label's words pick their element (docs/specs/023-draw-mode/draw-mode.md "Selecting"): while an element's box
    lets pointers through (`data-words-pick`, an unselected stroke, line or outline-picked shape on a whiteboard), its
    words catch them as its drawn line does (components/canvas/LabelWords.tsx). */
