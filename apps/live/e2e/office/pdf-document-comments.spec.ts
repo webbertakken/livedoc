@@ -378,7 +378,7 @@ test("a file's own comments are threads from the file, and a reply joins one", a
   await expect(panel.getByRole('button', { name: /^Reopen comment by / })).toHaveCount(0);
   await page.screenshot({ path: test.info().outputPath('pdf-file-threads-panel.png') });
 
-  await panel.getByRole('button', { name: /^Go to comment by Kim on “.+page 1”$/ }).click();
+  await panel.getByRole('button', { name: 'Go to comment by Kim on “on an area, page 1”' }).click();
   const card = page.getByRole('group', { name: /^Comment by Kim/ });
   await expect(card).toContainText('About the box');
   await expect(card).toContainText('From the file');
@@ -389,12 +389,9 @@ test("a file's own comments are threads from the file, and a reply joins one", a
   await expect(card.getByRole('button', { name: 'Resolve' })).toBeVisible();
   await page.screenshot({ path: test.info().outputPath('pdf-file-threads-reply.png') });
 
-  // Opened again, the reply is LiveDoc's, after the file's comment.
+  // Opened again, the reply is LiveDoc's, after the file's comment, its card in the margin with every open thread.
   await page.reload();
   await pageOneDrawn(page);
-  await page.locator('[data-pdf-pages]').first().focus();
-  await page.keyboard.press('Control+Alt+Shift+KeyA');
-  await panel.getByRole('button', { name: /^Go to comment by Kim on “.+page 1”$/ }).click();
   await expect(card).toContainText(/About the box[\s\S]*Agreed, the box goes\./);
   expectNoPageErrors(pageErrors);
 });
