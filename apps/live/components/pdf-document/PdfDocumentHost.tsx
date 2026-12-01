@@ -36,7 +36,23 @@ export function PdfDocumentHost({ tab, readOnly = false }: { tab: Tab; readOnly?
       }),
     [can.commentKey, can.level, selfParticipant, local, canReview],
   );
-  const { accountId } = ctx;
+  // Who reads the comments, the emails a comment asks for (comments.md "Notifications"), and an Inbox row's thread on
+  // this tab, for the editor's pane alone (inbox.md §1.8).
+  const { accountId, commentMentions, threadArrival } = ctx;
+  const notify = useMemo(
+    () => ({
+      onMentioned: commentMentions.notifyMentioned,
+      onAssigned: commentMentions.notifyAssigned,
+    }),
+    [commentMentions.notifyMentioned, commentMentions.notifyAssigned],
+  );
+  const arrival = useMemo(
+    () =>
+      !readOnly && threadArrival?.tabId === tab.id
+        ? { threadId: threadArrival.threadId, n: threadArrival.n }
+        : null,
+    [readOnly, threadArrival, tab.id],
+  );
   if (!documentId) return null;
   // The key a mark made here carries (marks.md "Share roles"): the room ticket's, or in This Browser, where there is
   // no room, the person's own participant key.
@@ -59,6 +75,8 @@ export function PdfDocumentHost({ tab, readOnly = false }: { tab: Tab; readOnly?
       authorKey={authorKey}
       commenter={commenter}
       selfUserId={accountId ?? null}
+      notify={notify}
+      arrival={arrival}
       chrome={readOnly ? null : office}
       // A person is on one tab: the other pane of a split says nothing of where they are ("Presence").
       present={!readOnly}

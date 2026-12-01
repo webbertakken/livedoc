@@ -4,10 +4,11 @@
 // "Errors" (a full thread), "Telemetry and observability".
 import { act, renderHook } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import type { BlobKey } from '@livedoc/document';
+import type { BlobKey, CommentMention } from '@livedoc/document';
 import { Mark, PageName, PdfLiveChanges, PdfThreads, type PageInfo } from '@livedoc/pdf-documents';
 import { debugLog } from '@/lib/debug-log';
 import type { OfficeCommenter } from '@/lib/office/review/office-commenter';
+import type { CommentNotifySend } from '@/lib/office/review/useCommentNotify';
 import { track } from '@/lib/telemetry';
 import { pdfChangeableStore } from './pdf-changeable-marks';
 import { PDF_THREADS_ORIGIN } from './pdf-comment';
@@ -52,10 +53,12 @@ function threadsHook({
   commenter = ADA,
   selectedText = SELECTED,
   noteTool = null,
+  notify,
 }: {
   commenter?: OfficeCommenter | null;
   selectedText?: PdfTextSelected | null;
   noteTool?: PdfNoteTool | null;
+  notify?: CommentNotifySend;
 } = {}) {
   const doc = PdfLiveChanges.load();
   const undo = pdfUndo(doc);
@@ -81,6 +84,7 @@ function threadsHook({
         showPage,
         onProblem,
         noteTool,
+        notify,
       }),
     { initialProps: { chosen: [] as readonly string[], text: selectedText } },
   );
@@ -450,5 +454,76 @@ describe('a Note', () => {
     act(() => current().send('A note', []));
     expect(onProblem).toHaveBeenCalledWith(TOO_MANY_MARKS_COPY);
     expect(PdfThreads.read(doc)).toEqual([]);
+  });
+});
+
+// comments.md "Notifications": once a comment is added (a thread begun on selected text, on a mark, a Note's, a reply),
+// those it mentions are emailed; once it assigns its thread, Action · Created · PdfComment and its assignee emailed; an
+// edit, a refused reply and a session with no commenter email nobody.
+describe('notifying', () => {
+  const sam = { userId: 'u-sam', memberId: 'm-sam', name: 'Sam Lee', handle: 'sam-lee' };
+  const sending = () => ({
+    onMentioned: vi.fn<(text: string, mentions: readonly CommentMention[]) => void>(),
+    onAssigned: vi.fn<(text: string, assignee: CommentMention) => void>(),
+  });
+
+  it('emails those a thread on selected text mentions, and counts and emails its assignee', () => {
+    const notify = sending();
+    const { current } = threadsHook({ notify });
+    act(() => current().actions[INSERT_COMMENT]!.run());
+    act(() => current().send('@sam-lee check', [sam], sam));
+    expect(notify.onMentioned).toHaveBeenCalledWith('@sam-lee check', [sam]);
+    expect(notify.onAssigned).toHaveBeenCalledWith('@sam-lee check', sam);
+    expect(track).toHaveBeenCalledWith('Action', 'Created', 'PdfComment');
+  });
+
+  it('emails those a thread begun on a mark and a Note mention', () => {
+    const notify = sending();
+    const { current, doc } = threadsHook({
+      selectedText: null,
+      notify,
+      noteTool: { inHand: true, take: vi.fn(), done: vi.fn() },
+    });
+    PdfLiveChanges.addMark(
+      doc,
+      Mark.shape('rectangle', {
+        id: 'm1',
+        page: PAGES[0]!.name,
+        rect: [0, 0, 50, 50],
+        width: 1,
+        opacity: 1,
+        author: 'Ada',
+        createdAt: 1,
+        colour: '#123456',
+      })!,
+    );
+    act(() => current().press('m1'));
+    act(() => current().send('@sam-lee box', [sam]));
+    act(() => current().noting!.onStamp(0, { x: 100, y: 500 }, [0, 0, 612, 792]));
+    act(() => current().send('@sam-lee note', [sam]));
+    expect(notify.onMentioned.mock.calls.map(([text]) => text)).toEqual([
+      '@sam-lee box',
+      '@sam-lee note',
+    ]);
+    expect(notify.onAssigned).not.toHaveBeenCalled();
+  });
+
+  it('emails those a reply mentions, never on an edit or a refused reply', () => {
+    const notify = sending();
+    const { current, begin } = threadsHook({ notify });
+    const mark = begin();
+    act(() => current().reply(mark, '@sam-lee see', [sam]));
+    expect(notify.onMentioned).toHaveBeenCalledTimes(1);
+    const reply = current().threads[0]!.comments[1]!;
+    act(() => current().edit(mark, reply.id, '@sam-lee again'));
+    act(() => current().reply('no-such-mark', '@sam-lee lost', [sam]));
+    expect(notify.onMentioned).toHaveBeenCalledTimes(1);
+  });
+
+  it('emails nobody where nothing is sent', () => {
+    const notify = sending();
+    const { current } = threadsHook({ notify, selectedText: null, commenter: null });
+    act(() => current().send('@sam-lee', [sam]));
+    expect(notify.onMentioned).not.toHaveBeenCalled();
   });
 });

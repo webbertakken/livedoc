@@ -2,8 +2,8 @@
 
 **Status: specified; partly built.** Built: how a thread is kept and judged, commenting on selected text, every open
 thread's card and the draft's in the margin, stacked, a count on each mark with a thread and a press on it opening
-the thread, a thread begun on any mark from its card, the Note (a point's anchor, its glyph), and the comments
-panel's list with its whose and which filters.
+the thread, a thread begun on any mark from its card, the Note (a point's anchor, its glyph), the comments panel's
+list with its whose and which filters, and mentions, assigned actions and the Inbox.
 
 A **comment** on a [PDF document](pdf-document.md) is a thread on a [mark](marks.md): the mark says where, the thread
 says what. Threads are LiveDoc's own comments, so mentions, reactions, assigned actions and the Inbox work as
@@ -152,6 +152,18 @@ host has it configured and the person asked for it
 ([Profile and email notifications](../014-identity/profile-and-email-notifications.md)). Nothing is sent to someone
 who cannot open the document.
 
+- **Once a comment is added** (a thread begun, a Note's first comment, a reply), the people it mentions are emailed,
+  as a text document's are ([Mentions](../034-text-documents/review.md#mentions)); an edit emails nobody.
+- **Once a comment assigns its thread**, the assignee is emailed as an assigned action's
+  ([Assigning](../034-text-documents/review.md#assigning)).
+- **The Inbox**: the room pushes each thread to the collaboration index with anchor `mark`, its assigned comment as
+  an action, open while the thread is, done once it is resolved
+  ([Inbox §2.7](../013-workspace/inbox.md#27-text-document-and-pdf-threads)). A Viewer gets these rows, as a Viewer
+  reads the threads. A PDF in This Browser has no room, so none of its threads reach the Inbox.
+- **Opening a row** goes to its thread as a press in the comments panel does; a thread the PDF no longer holds says
+  "This comment is gone" ([Inbox §1.8](../013-workspace/inbox.md#18-opening-a-row)). The Inbox offers Open alone:
+  a PDF's thread is answered and resolved in the PDF.
+
 ## Limits
 
 | Constant                        | Value     | Why                                                                        |
@@ -179,12 +191,12 @@ A comment's own length is LiveDoc's comments' limit.
 ## Telemetry and observability
 
 - `Comment · Added · Pdf`, `Comment · Resolved · Pdf`, `Comment · Unresolved · Pdf`; `Comment · Mentioned` untyped, as
-  every kind's mention email counts it; `Pdf · Imported · Comments`, `Pdf · Exported · <Comments|CommentsSummary>`.
+  every kind's mention email counts it; `Action · Created · PdfComment` for a comment that assigns its thread; `Pdf · Imported · Comments`, `Pdf · Exported · <Comments|CommentsSummary>`.
   Never a comment's words or an author's name.
 - Fingerprints: `[pdf] threads-read count=<n> replies=<n> from-file=<n>`, `[pdf] comments-imported count=<n>
 skipped=<n>`, `[pdf] thread-begun`, `[pdf] thread-replied`, `[pdf] thread-resolved`, `[pdf] comment-edited`,
   `[pdf] comment-deleted`, `[pdf] comment-reacted`, `[pdf] thread-refused`, `[pdf] thread-draft-opened`,
-  `[pdf] thread-gone-to`.
+  `[pdf] thread-gone-to`, `[pdf] thread-arrived mark=<id> found=<bool>`.
 
 ## Errors
 

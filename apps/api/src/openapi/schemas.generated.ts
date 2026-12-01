@@ -3078,7 +3078,8 @@ export const COMPONENT_SCHEMAS: ComponentSchemas = {
     "enum": [
       "element",
       "text",
-      "cell"
+      "cell",
+      "mark"
     ],
     "type": "string"
   },

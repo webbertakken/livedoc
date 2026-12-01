@@ -207,4 +207,21 @@ describe('PdfThreadMargin', () => {
     const none = draw(state({ threads: [threadOn('m1')] }), null);
     expect(cardTop(none.container, 'm1').className).toContain('invisible');
   });
+
+  // A PDF opened with threads already in it: the threads are read before the pages draw their marks, and nothing
+  // scrolls; the card stands level with its mark once it is drawn.
+  it('places a card once its mark is drawn after the threads came', async () => {
+    const pages = pagesWith('<svg></svg>');
+    const { container } = draw(state({ threads: [threadOn('m1')] }), pages);
+    flush();
+    expect(cardTop(container, 'm1').className).toContain('invisible');
+    const control = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
+    control.setAttribute('data-pdf-mark-control', 'm1');
+    control.getBoundingClientRect = () => rect(20, 90, 40, 10);
+    pages.querySelector('svg')!.appendChild(control);
+    await act(() => Promise.resolve());
+    flush();
+    expect(cardTop(container, 'm1').className).not.toContain('invisible');
+    expect(cardTop(container, 'm1').style.top).toBe('90px');
+  });
 });

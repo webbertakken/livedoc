@@ -56,6 +56,12 @@ test('a comment on selected text is a highlight with its thread, in the margin a
   await expect(card).toContainText('Yes, from the March report.');
   await page.screenshot({ path: test.info().outputPath('pdf-comments-thread.png') });
 
+  // Opened again, the thread already in it: its card stands in the margin once the page draws its mark.
+  await page.reload();
+  await pageOneDrawn(page);
+  await expect(card).toBeVisible();
+  await expect(card).toContainText('Yes, from the March report.');
+
   // ⌘⌥⇧A opens the comments panel: the thread by its anchor, with its reply counted.
   await page.locator('[data-pdf-pages]').first().focus();
   await page.keyboard.press('Control+Alt+Shift+KeyA');

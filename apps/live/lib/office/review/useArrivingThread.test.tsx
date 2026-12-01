@@ -1,16 +1,13 @@
 // @vitest-environment jsdom
 import { renderHook } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
-import {
-  useTextDocumentThreadArrival,
-  type TextDocumentThreadArrival,
-} from './useTextDocumentThreadArrival';
+import { useArrivingThread, type ArrivingThread } from './useArrivingThread';
 
 // inbox.md §1.8: the surface goes to an Inbox row's thread once it is ready, once per ask.
-describe('useTextDocumentThreadArrival', () => {
-  function arriving(initial: { arrival: TextDocumentThreadArrival | null; ready: boolean }) {
+describe('useArrivingThread', () => {
+  function arriving(initial: { arrival: ArrivingThread | null; ready: boolean }) {
     const arrive = vi.fn();
-    const hook = renderHook((p: typeof initial) => useTextDocumentThreadArrival({ ...p, arrive }), {
+    const hook = renderHook((p: typeof initial) => useArrivingThread({ ...p, arrive }), {
       initialProps: initial,
     });
     return { arrive, hook };

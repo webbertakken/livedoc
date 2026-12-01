@@ -95,7 +95,10 @@ import { PdfMarkPropertiesPanel } from './PdfMarkPropertiesPanel';
 import { PdfCommentsPanel } from './PdfCommentsPanel';
 import { PdfThreadMargin } from './PdfThreadMargin';
 import type { OfficeCommenter } from '@/lib/office/review/office-commenter';
+import type { ArrivingThread } from '@/lib/office/review/useArrivingThread';
+import type { CommentNotifySend } from '@/lib/office/review/useCommentNotify';
 import { usePdfThreads } from '@/lib/pdf-document/usePdfThreads';
+import { usePdfThreadArrival } from '@/lib/pdf-document/usePdfThreadArrival';
 import { noteDraftOf, openThreadCounts } from '@/lib/pdf-document/pdf-page-threads';
 import { COMMENTS_PANEL } from '@/lib/pdf-document/pdf-panels';
 
@@ -117,6 +120,8 @@ export function PdfDocumentSurface({
   authorKey,
   commenter = null,
   selfUserId = null,
+  notify,
+  arrival = null,
   chrome,
   present,
   sequence,
@@ -136,6 +141,10 @@ export function PdfDocumentSurface({
   commenter?: OfficeCommenter | null;
   // The reader's account: a thread assigned to them reads "Assigned to you".
   selfUserId?: string | null;
+  // The emails a comment added here asks for (comments.md "Notifications"); none where the session sends none.
+  notify?: CommentNotifySend;
+  // An Inbox row's thread to go to (inbox.md §1.8); none in the other pane of a split.
+  arrival?: ArrivingThread | null;
   // The document's own parts in the title row; null where another pane shows them.
   chrome: OfficeChrome | null;
   // Whether this is the tab the person is on: the other pane of a split says nothing of where they are.
@@ -458,6 +467,13 @@ export function PdfDocumentSurface({
     showPage,
     onProblem: setProblem,
     noteTool,
+    notify,
+  });
+  usePdfThreadArrival({
+    arrival,
+    doc: ready?.binding.doc ?? null,
+    go: threads.go,
+    onProblem: setProblem,
   });
   const { threads: threadList, selected: threadSelected, press: pressThread } = threads;
   const commenting = marking && commenter !== null;

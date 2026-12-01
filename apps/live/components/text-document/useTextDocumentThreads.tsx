@@ -28,6 +28,7 @@ import {
 import type { OfficeCommenter } from '@/lib/office/review/office-commenter';
 import { reactorNames } from '@/lib/office/review/comment-reactions';
 import { sharedComment } from '@/lib/office/review/office-comments';
+import { useCommentNotify } from '@/lib/office/review/useCommentNotify';
 
 /** The menu item, toolbar button and context menu item that add a comment (Insert > Comment, ⌘⌥M). */
 export const COMMENT_ITEM = 'comment';
@@ -41,6 +42,7 @@ export const NOTHING_TO_COMMENT_ON = 'Select some text to comment on';
 export const COMMENTS_FULL = 'This document holds the most comments it can';
 
 const NO_STRETCHES: readonly ThreadStretch[] = [];
+const countAssigned = () => track('Action', 'Created', 'TextDocumentComment');
 
 /** A draft: the stretch Add comment took, kept by its anchors until it is sent or dropped. */
 export type ThreadDraft = {
@@ -156,17 +158,8 @@ export function useTextDocumentThreads({
     [commenter],
   );
 
-  // Once a comment with mentions is added: counted, and those it names emailed (never on an edit); once one assigns
-  // the thread, the action counted and its assignee emailed.
-  const mentioned = useCallback(
-    (text: string, mentions: readonly CommentMention[], assignee?: CommentMention) => {
-      if (mentions.length) onMentioned?.(text, mentions);
-      if (!assignee) return;
-      track('Action', 'Created', 'TextDocumentComment');
-      onAssigned?.(text, assignee);
-    },
-    [onMentioned, onAssigned],
-  );
+  // Once a comment is added, never on an edit: those it mentions emailed, an assignment counted and emailed.
+  const mentioned = useCommentNotify({ onMentioned, onAssigned }, countAssigned);
 
   const send = useCallback(
     (text: string, mentions: readonly CommentMention[] = [], assignee?: CommentMention) => {

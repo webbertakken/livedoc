@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 import type { DocumentCommentThread } from '@livedoc/api-schema';
 import type { InboxEntry } from './inbox-entries';
-import { readThread } from './inbox-verbs';
+import { keptInLiveState, readThread } from './inbox-verbs';
 
 // The chosen thread's comments for the reading pane (docs/specs/013-workspace/inbox.md §1.4): read only once the
 // choice has rested, so moving through the list with j/k asks nothing on the way, and kept (bounded), so coming back
@@ -26,9 +26,11 @@ export function useInboxThread(
   entry: InboxEntry | undefined,
   bump: number,
 ): DocumentCommentThread | null | undefined {
-  // A text document's thread is read from nowhere (inbox.md D229): the pane shows its latest comment.
+  // A text document's or a PDF's thread is read from nowhere (inbox.md D229): the pane shows its latest comment.
   const row =
-    entry?.kind === 'Thread' && !entry.row.local && entry.row.anchor !== 'text' ? entry.row : null;
+    entry?.kind === 'Thread' && !entry.row.local && !keptInLiveState(entry.row.anchor)
+      ? entry.row
+      : null;
   const key = row && entry ? `${ownerId}|${entry.key}@${entry.at}:${bump}` : null;
   const [held, setHeld] = useState<{ key: string; value: DocumentCommentThread | null } | null>(
     null,

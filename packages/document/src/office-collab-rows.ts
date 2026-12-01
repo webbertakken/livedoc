@@ -2,6 +2,7 @@
 // a row per thread with a comment, and an action row per thread a comment assigns (034-text-documents/review.md
 // "Assigning"); a text document's and a spreadsheet's alike (029-sheets/review.md "Mentions, assignees and the
 // Inbox"). Pure. Authors stay adder keys here: the api turns them into the identities they were made from.
+import { cutAtWord } from './cut-at-word';
 import { actionNameOf } from './element-action';
 import type { CollabActionRow, CollabIndexRows, CollabThreadRow } from './collab-index-rows';
 import type { CommentMention } from './comment-mentions';
@@ -14,6 +15,15 @@ export type OfficeIndexThread = {
   readonly resolved: boolean;
   readonly comments: readonly OfficeComment[];
 };
+
+/** The longest label a thread's row carries (inbox.md D231). */
+export const INBOX_QUOTE_MAX = 100;
+
+/** The words a thread is on, as its row's label: on one line, cut at a word to `INBOX_QUOTE_MAX`; '' for none. */
+export function inboxQuote(quote: string): string {
+  const line = quote.replace(/\s+/g, ' ').trim();
+  return line ? cutAtWord(line, INBOX_QUOTE_MAX) : '';
+}
 
 const text = (value: unknown): value is string => typeof value === 'string' && value !== '';
 

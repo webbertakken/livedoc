@@ -68,7 +68,7 @@ export function useCollabDeepLink({
   openActionPopover: (elementId: string) => void;
   openComments: (elementId: string) => void;
   openItem: (itemId: string) => void;
-  /** The active tab is a text document's or a spreadsheet's sheet, whose threads are kept apart from its elements. */
+  /** The active tab is a text document, a PDF or a spreadsheet's sheet, whose threads are kept apart from elements. */
   activeKeepsThreads: boolean;
   openThread: (tabId: string, threadId: string) => void;
 }): (target: CollabDeepLink) => void {

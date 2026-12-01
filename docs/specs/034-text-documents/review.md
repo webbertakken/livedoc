@@ -170,7 +170,7 @@ office kinds; this spec says what a text document puts in them.
   those it names, the way a comment on a canvas does
   ([Comment mentions](../012-collaboration/comment-mentions.md#the-email)): "{author} mentioned you in {document}",
   the comment quoted, **Open the document**; best effort, honouring each person's setting, only where email is
-  configured. The [Inbox](../013-workspace/inbox.md#27-text-document-threads) lists the thread for whom it mentions,
+  configured. The [Inbox](../013-workspace/inbox.md#27-text-document-and-pdf-threads) lists the thread for whom it mentions,
   for whom wrote in it and for the document's owner, while it is open; its Open goes to the thread.
 - **In the files**: `livedoc:mentions` on the comment (ODF's `office:annotation`, Word's `w:comment`), a JSON array
   of each mention's name and handle, never its account or member id, which say who someone is beyond this document
@@ -196,7 +196,7 @@ office kinds; this spec says what a text document puts in them.
   action's ([Assigned actions](../012-collaboration/assigned-actions.md#4-email-notification)): the action's name is
   the comment's first line, cut at a word to 200 characters with an ellipsis, its description the whole comment
   (default); best effort, honouring the assignee's setting, only where email is configured. The
-  [Inbox](../013-workspace/inbox.md#27-text-document-threads) lists it as an action under My Actions for the
+  [Inbox](../013-workspace/inbox.md#27-text-document-and-pdf-threads) lists it as an action under My Actions for the
   assignee and Assigned by Me for whoever assigned it, until it is marked done.
 - **In the files**: `livedoc:assignee` on the comment, a JSON object of the assignee's name and handle, never an id
   (default) ([Standard mapping](standard-mapping.md#extensions)); a file read back draws "Assigned to <name>" and
@@ -690,7 +690,7 @@ Comments and edits reach people by email, chosen per document per person, as Goo
 settings ([Google Docs Editors Help 91588](https://support.google.com/docs/answer/91588), fetched 2026-11-27;
 director, 2026-11-27). Only where the host has email configured
 ([Transactional email](../014-identity/transactional-email.md)); where it is not, nothing is offered or sent and the
-[Inbox](../013-workspace/inbox.md#27-text-document-threads) carries the threads.
+[Inbox](../013-workspace/inbox.md#27-text-document-and-pdf-threads) carries the threads.
 
 ### The setting
 

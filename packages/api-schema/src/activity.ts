@@ -10,8 +10,9 @@
 // (docs/specs/013-workspace/timeline.md) records that an action WAS assigned, this says whether it
 // is still open.
 
-// An element, a stretch of a text document's writing, or a spreadsheet's cell or range (029-sheets/review.md).
-export type CollabAnchor = 'element' | 'text' | 'cell';
+// An element, a stretch of a text document's writing, a spreadsheet's cell or range (029-sheets/review.md), or a PDF's
+// mark (035-pdf-documents/comments.md "Notifications").
+export type CollabAnchor = 'element' | 'text' | 'cell' | 'mark';
 
 // Where a row lives, and how the reader reaches it. `via` is how the
 // document is visible to them (their own, a joined team's library, or
@@ -29,8 +30,8 @@ export type ActivityPlace = {
   // The element's list name (its label, a table's first cell, or
   // "Untitled"), per `elementDisplayLabel` in @livedoc/document; a text document's thread's quote (inbox.md §2.7).
   elementLabel: string;
-  // What the row hangs off: an element, or a stretch of a text document's writing (inbox.md §2.7), whose row the
-  // page offers Open alone and lands on the thread.
+  // What the row hangs off: an element, a stretch of a text document's writing or a PDF's mark (inbox.md §2.7), whose
+  // row the page offers Open alone and lands on the thread; or a sheet's cells.
   anchor: CollabAnchor;
 };
 

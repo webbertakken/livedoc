@@ -8,7 +8,7 @@ import type { OfficeCommenter } from '@/lib/office/review/office-commenter';
 import type { DrawingTabs } from '@/lib/text-document/text-document-drawing-open-plugin';
 import type { LinkDocument } from '@/lib/text-document/text-document-links';
 import type { OfficeChrome } from '@/components/office/office-chrome';
-import type { TextDocumentThreadArrival } from './useTextDocumentThreadArrival';
+import type { ArrivingThread } from '@/lib/office/review/useArrivingThread';
 
 export type TextDocumentSurfaceProps = {
   scope: TextDocumentScope;
@@ -38,7 +38,7 @@ export type TextDocumentSurfaceProps = {
   // Who reads the comments, and the email a comment's mentions ask for (review.md "Mentions"); absent outside an editor.
   mentions?: TextDocumentMentions | null;
   // The thread an Inbox row asked to go to (docs/specs/013-workspace/inbox.md §1.8); absent outside an editor.
-  arrival?: TextDocumentThreadArrival | null;
+  arrival?: ArrivingThread | null;
   // Names the tab's format after a conversion (standard-mapping.md "Conversion"); absent where it may not be converted.
   setFormat?: ((format: TextDocumentFormat) => void) | null;
 };

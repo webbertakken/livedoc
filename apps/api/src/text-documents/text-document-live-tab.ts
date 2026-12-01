@@ -17,6 +17,7 @@ export const TEXT_DOCUMENT_LIVE_TAB = liveTabKind({
   tabKind: 'text-document',
   frame: 'text-document',
   tag: '[text-document]',
+  threads: { anchor: 'text', log: 'text-threads' },
   tables: {
     updates: 'text_document_updates',
     chunks: 'text_document_chunks',

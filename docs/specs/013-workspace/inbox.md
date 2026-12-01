@@ -72,8 +72,8 @@ Four kinds of row, each told apart by **why it is here**:
   is @-mentioned in it ([Comment mentions](../012-collaboration/comment-mentions.md)), or the thread is on a document
   the reader **owns** (owners already hear about every new comment by email,
   [Transactional & lifecycle email (Resend)](../014-identity/transactional-email.md)). A Plan card's thread lists
-  here too (§2.5), by the same rules, and so does a thread on a stretch of a text document's writing (§2.7), whose
-  assigned comment lists under My Actions and Assigned by Me as an action does.
+  here too (§2.5), by the same rules, and so does a thread on a stretch of a text document's writing or on a PDF's
+  mark (§2.7), whose assigned comment lists under My Actions and Assigned by Me as an action does.
 - **Form Responses**: forms with responses the reader has not seen, in documents they own or reach through a team
   ([Forms](../030-forms/forms.md#hearing-about-responses)). The Inbox badge does not count them.
 
@@ -92,7 +92,7 @@ Each row is three lines:
    **Form Responses**, where no one person stands behind the row. The name is semibold when the row asks something
    of the reader: theirs to do, a mention, a thread on their document, new responses.
 2. **What it is**: the action's name; the card's **#key title**; the element a thread is on (its label, a table's
-   first cell, or "Untitled"); the text a text document's thread is on (§2.7); the form's heading.
+   first cell, or "Untitled"); the text a text document's thread is on, or what a PDF's thread is on (§2.7); the form's heading.
 3. **Why it is here**, as an icon and words: **To Do**, **Waiting on Bo** (the assignee's first name, else "a
    teammate"), **Mentioned You** (a mention wins), **On Your Document** (until the reader comments),
    **You Commented**, or **6 New Responses**; then a **document chip** naming the document (a team document's chip
@@ -141,9 +141,9 @@ kind. The rest are offered only where the page can carry them out, row by row:
 - **Mark Done** (e) on an **action**, only in the editor's Explorer panel and only for an action on the tab the
   editor has open, through the canvas's own Mark Done, offered when the editor offers it (an action's status has no
   route of its own). `Activity·Resolved·Action`.
-- Nothing more on a **text document's thread** or its assigned comment (§2.7): its comments live in the document's
-  live state, which the comment routes do not reach, so it is answered, resolved and marked done in the document
-  (D229). The pane shows the row's latest comment, as it does when a read fails, and reads nothing.
+- Nothing more on a **text document's or a PDF's thread** or its assigned comment (§2.7): its comments live in the
+  document's live state, which the comment routes do not reach, so it is answered, resolved and marked done in the
+  document (D229). The pane shows the row's latest comment, as it does when a read fails, and reads nothing.
 - Nothing more on a **This Browser** row (no page here reaches the browser's store but the editor), on a **Plan
   card** or its thread (done is its board's column; a card thread is answered on the card), or on a **form**.
 
@@ -200,6 +200,11 @@ A text document's row (§2.7) names its thread as the element: once the tab's wr
 as a press in the comments panel goes ([Review](../034-text-documents/review.md#the-comments-panel)): its document tab
 shown, an open thread selected in the margin with its card given the keyboard, a resolved one's text selected. A
 thread the document no longer holds says "This comment's text is gone" and leaves the tab open.
+
+A PDF's row (§2.7) names its thread's mark as the element: once the tab's pages are there, the thread is gone to as
+a press in the comments panel goes ([Comments](../035-pdf-documents/comments.md#the-comments-panel)): its page in
+view and, while it is open, its card shown. A thread the PDF no longer holds says "This comment is gone" and leaves
+the tab open (D707).
 
 A card row's link names the board it is on (§2.4): the editor selects
 the board, scrolls it into view and opens the card in the item panel
@@ -267,7 +272,7 @@ CREATE TABLE collab_actions (
   assigner_id TEXT NOT NULL, assigner_name TEXT,
   team_id TEXT,
   created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL,
-  anchor TEXT NOT NULL DEFAULT 'element',  -- 'element' | 'text' (§2.7)
+  anchor TEXT NOT NULL DEFAULT 'element',  -- 'element' | 'text' | 'cell' | 'mark' (§2.7)
   PRIMARY KEY (tab_id, element_id, action_id),
   FOREIGN KEY (tab_id) REFERENCES tabs(id) ON DELETE CASCADE
 );
@@ -281,7 +286,7 @@ CREATE TABLE collab_threads (
   mentioned_ids TEXT NOT NULL DEFAULT '[]', -- JSON array of @-mentioned user ids + member ids
   latest_text TEXT NOT NULL, latest_author_name TEXT NOT NULL, latest_author_color TEXT NOT NULL,
   first_at INTEGER NOT NULL, latest_at INTEGER NOT NULL,
-  anchor TEXT NOT NULL DEFAULT 'element',  -- 'element' | 'text' (§2.7)
+  anchor TEXT NOT NULL DEFAULT 'element',  -- 'element' | 'text' | 'cell' | 'mark' (§2.7)
   PRIMARY KEY (tab_id, element_id),
   FOREIGN KEY (tab_id) REFERENCES tabs(id) ON DELETE CASCADE
 );
@@ -472,7 +477,7 @@ the server's rows (`readOfflineActivity`, `apps/live/lib/offline/offline-activit
   the page's failed state stays the server read's. A browser with no documents in This Browser reads nothing more than the
   index of ids it already holds.
 
-### 2.7 Text document threads
+### 2.7 Text document and PDF threads
 
 A [text document](../034-text-documents/text-document.md)'s comment threads are kept in its live state, not in its
 tab's elements ([Review](../034-text-documents/review.md#how-a-comment-is-kept)). The tab's push reads them from the
@@ -503,11 +508,22 @@ element tab's are (`textDocumentCollabRows` in `packages/text-documents`):
   team of the document, created at that comment's time and updated at the thread's latest; **open** while the thread
   is open, **done** once it is resolved (Mark as done).
 - **Where it anchors**: `collab_threads.anchor` and `collab_actions.anchor` (migration 0116) read `element` for every
-  row above them and `text` for a text document's. The read hands it to the page as `anchor`, which offers such a
-  row Open alone (§1.5) and lands it on the thread (§1.8).
+  row above them, `text` for a text document's and `mark` for a PDF's. The read hands it to the page as `anchor`,
+  which offers such a row Open alone (§1.5) and lands it on the thread (§1.8).
 
-A text document in This Browser has no room and no push; its threads are not read by the browser's Inbox read
-(§2.6) (D230).
+A [PDF document](../035-pdf-documents/pdf-document.md)'s threads are kept in its live state the same way, by their
+marks ([Comments](../035-pdf-documents/comments.md#how-a-thread-is-kept)), and make their rows by the same rules
+(`pdfCollabRows` in `packages/pdf-documents`), with these differences:
+
+- **The label**: a stretch of text's words on one line, cut at a word to `INBOX_QUOTE_MAX` (100) characters with an
+  ellipsis; **Note** for a Note; **Comment** for any other mark. Never a page number: the room does not read the
+  stored file, which alone orders its pages (D708).
+- **A Viewer** gets a PDF's rows, as a Viewer reads a PDF's threads
+  ([Comments](../035-pdf-documents/comments.md#share-roles)); a text document's and a sheet's are kept from them.
+- **The push's lines** are `[outbox] pdf-threads` and `[outbox] pdf-threads-unmatched`, as a text document's.
+
+A text document or a PDF in This Browser has no room and no push; its threads are not read by the browser's Inbox
+read (§2.6) (D230).
 
 ## 3. API
 
@@ -613,7 +629,8 @@ live. Only then is the involvement test applied:
   (or be an All Cards board).
 - a text document's threads and assigned comments (anchor `text`) are never a Viewer's: a document reached
   through a `view` link lists none of them, as a Viewer sees no comments there
-  ([What a Viewer receives](../034-text-documents/review.md#what-a-viewer-receives)).
+  ([What a Viewer receives](../034-text-documents/review.md#what-a-viewer-receives)). A PDF's (anchor `mark`) are,
+  as a Viewer reads a PDF's threads.
 
 That order is the security boundary: a name can never leak a row from
 a document the reader has lost access to, and it is what keeps the
@@ -705,10 +722,12 @@ Never an action name, comment text, document name, or any identity.
 - `collab-index-rows.test.ts` and `plan-board-rows.test.ts` live in `packages/document` with the functions.
 - `live-thread-index.test.ts` (`packages/text-documents`): a text document's rows (§2.7): labels, counts, latest,
   keys, mentions, a file's comment, the current assignee's action and its status.
+- `collab-rows.test.ts` (`packages/pdf-documents`): a PDF's rows (§2.7): each kind of mark's label, a thread on a
+  gone mark, an assigned thread's action.
 - `document-outbox.test.ts`: a text document tab's push writes its rows with `anchor` `text`, its keys turned into
   the owner's, a team member's, a share visitor's and an alias's identities, an unknown key left out.
 - `inbox-verbs.test.ts` and `useCollabDeepLink.test.tsx`: a text row offered Open alone and read from nowhere; its
-  link handed to the text document, which goes to the thread.
+  link handed to the text document, which goes to the thread; a PDF's row the same, and kept for a Viewer.
 - Help: the registry / icon / colour / articleCount tests pick the new
   article up automatically.
 
@@ -743,3 +762,7 @@ The code cites each by its id.
   which the Inbox's read in the browser does not load (default).
 - **D231** What a text document's thread is called in a row: its quote on one line, cut at a word to 100 characters
   with an ellipsis, or "Comment" for a comment on no text (default).
+- **D707** What opening a PDF's row whose thread is gone does: says "This comment is gone" and leaves the tab open, as
+  a text document's gone thread does (default).
+- **D708** What a PDF's thread is called in a row: a stretch of text's words, cut as D231; "Note" for a Note;
+  "Comment" for any other mark; never a page number, which the room cannot know without the stored file (default).
