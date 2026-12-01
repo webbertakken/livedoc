@@ -4,6 +4,7 @@
 // thread, a small count of its comments at the mark's top right; the selected thread's mark outlined in the focus
 // colour, drawn stronger. Shown, never pressed: the card carries the words, so they are hidden from screen readers.
 import { Mark, type PageMatrix } from '@livedoc/pdf-documents';
+import { Chip } from '@livedoc/ui';
 import { linkBox, percentStyle } from './PdfPageLinks';
 
 export function PdfPageThreadCounts({
@@ -37,15 +38,15 @@ export function PdfPageThreadCounts({
           style={percentStyle(box)}
         />
       ) : null,
-      <span
+      <Chip
         key={mark.id}
         aria-hidden
         data-pdf-thread-count={mark.id}
-        className="pointer-events-none absolute flex h-4 min-w-4 -translate-y-1/2 items-center justify-center rounded-full bg-(--office-primary) px-1 text-glyph font-semibold text-(--office-primary-ink)"
+        className="pointer-events-none absolute h-icon-row min-w-icon-row -translate-y-1/2 justify-center bg-(--office-primary) px-1 text-glyph font-medium text-(--office-primary-ink)"
         style={{ left: `${box.left + box.width}%`, top: `${box.top}%` }}
       >
         {count}
-      </span>,
+      </Chip>,
     ];
   });
 }
