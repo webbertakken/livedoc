@@ -58,6 +58,8 @@ import { useCapabilities } from '@/hooks/persistence/useCapabilities';
 import { useSpreadsheetAccessibility } from './accessibility/useSpreadsheetAccessibility';
 import { useSheetSuggestionControls } from '@/lib/spreadsheet/sheet-suggestion-controls';
 import { suggestionControlActions } from '@/lib/spreadsheet/suggestion-control-actions';
+import type { SpreadsheetPublishSource } from '@/lib/spreadsheet/publish-to-web';
+import { usePublishToWeb } from './usePublishToWeb';
 
 const FORMAT_PILL = { ods: '.ODS', fods: '.FODS', xlsx: '.XLSX' } as const;
 const FORMAT_TITLE = {
@@ -90,6 +92,7 @@ export function SpreadsheetTitleRow({
   local,
   sheetBar = null,
   sheetNames = () => [],
+  publish = null,
   signedIn = false,
   saveStatus = null,
 }: {
@@ -124,6 +127,11 @@ export function SpreadsheetTitleRow({
   sheetBar?: Pick<SheetBarChanges, 'add' | 'withdraw'> | null;
   // The sheets' names now, for that sheet's number.
   sheetNames?: () => readonly string[];
+  // File › Share › Publish to Web (files-and-print.md, D704): the links, for whoever may share, and the shown sheets.
+  publish?: {
+    source: SpreadsheetPublishSource;
+    sheets: readonly { id: string; name: string }[];
+  } | null;
 }) {
   // The document's own parts in the shell's title row (office-shell.md "Title row").
   const chrome = useEditorLines()?.office ?? null;
@@ -211,11 +219,13 @@ export function SpreadsheetTitleRow({
   });
   // Tools › Suggestion Controls (settings.md "Suggestion controls"): the person's own switches.
   const suggestionControls = useSheetSuggestionControls();
+  const publishing = usePublishToWeb(publish?.source ?? null, publish?.sheets ?? []);
   const actions: OfficeActions = {
     ...grid.actions,
     ...suggestionControlActions(suggestionControls, scope.ownerId),
     ...notifications.actions,
     ...accessibility.actions,
+    ...publishing.actions,
     ...historyBindings(history, level !== 'view'),
     ...zoomBindings(zoom),
     'show-formulas': { run: formulas.toggle, checked: formulas.shown },
@@ -300,6 +310,7 @@ export function SpreadsheetTitleRow({
       {notifications.dialog}
       {activity.dialog}
       {accessibility.dialog}
+      {publishing.dialog}
       {accessibility.region}
       <ConversionDialog
         state={conversion.state}

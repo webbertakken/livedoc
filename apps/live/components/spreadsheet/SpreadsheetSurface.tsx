@@ -66,6 +66,9 @@ import {
 import { NamedFunctionsProvider, useNamedFunctionsState } from './named-functions-state';
 import { FindReplaceContext, useFindReplace, useFindReplaceState } from './find-replace-state';
 import { SpellCheckContext, useSpellCheckState } from './spelling/spell-check-state';
+import { SpreadsheetEmbedProvider } from './spreadsheet-embed';
+import { EmbedOpenBadge } from '@/components/chrome/EmbedChrome';
+import type { SpreadsheetPublishSource } from '@/lib/spreadsheet/publish-to-web';
 
 const NO_DOCUMENTS: readonly LinkDocument[] = [];
 
@@ -82,6 +85,8 @@ export function SpreadsheetSurface({
   history = null,
   documents,
   review = NO_REVIEW,
+  publish = null,
+  embed = null,
 }: {
   scope: WorkbookScope;
   tabId: string;
@@ -101,6 +106,10 @@ export function SpreadsheetSurface({
   documents?: readonly LinkDocument[];
   // Who comments in this session (review.md "Comments"); absent, nobody.
   review?: SpreadsheetReview;
+  // The editor's share links, for whoever may share (files-and-print.md "Copies, sharing and publishing").
+  publish?: SpreadsheetPublishSource | null;
+  // In an embed (surface.md "Layout", D705): the grid and the sheet bar alone, the badge linking to this share code.
+  embed?: { shareCode: string | null } | null;
 }) {
   const bridge = useSheetsBridgeContext();
   const sheetBarPeers = useSheetBarPeers(bridge);
@@ -129,6 +138,11 @@ export function SpreadsheetSurface({
   // Find and Replace, open across sheets: Find steps through the shown tabs, Replace All reaches every one.
   const allTabIds = useMemo(() => tabs.map((t) => t.id), [tabs]);
   const shownTabIds = useMemo(() => shown.map((t) => t.id), [shown]);
+  // Publish to Web's Opens on: the sheets the sheet bar shows, in its order.
+  const publishing = useMemo(
+    () => (publish ? { source: publish, sheets: tabs.filter((t) => !hidden.has(t.id)) } : null),
+    [publish, tabs, hidden],
+  );
   const findReplace = useFindReplaceState(shownTabIds, allTabIds);
   // Spell Check, walking the shown sheets (settings.md "Spelling"): its card stays open across them.
   const spellCheck = useSpellCheckState(shownTabIds);
@@ -169,7 +183,8 @@ export function SpreadsheetSurface({
           className="office-shell absolute inset-0 flex flex-col bg-white dark:bg-slate-950"
         >
           {/* Full Screen hides the title row, menus and toolbar, keeping them mounted: their keys and dialogs go on. */}
-          <div className={fullScreen.on ? 'hidden' : 'contents'}>
+          {/* An embed draws neither (surface.md "Layout", D705). */}
+          <div className={fullScreen.on || embed ? 'hidden' : 'contents'}>
             <SpreadsheetTitleRow
               scope={scope}
               tabId={tabId}
@@ -196,6 +211,7 @@ export function SpreadsheetSurface({
               saveStatus={saveStatus}
               sheetBar={bridge ? sheetBar : null}
               sheetNames={() => tabs.map((t) => t.name)}
+              publish={publishing}
             />
           </div>
           <LinkDocumentsContext.Provider value={documents ?? NO_DOCUMENTS}>
@@ -212,22 +228,24 @@ export function SpreadsheetSurface({
                                 <ShowFormulasContext.Provider value={formulas.shown}>
                                   <ShowProtectedContext.Provider value={protectedShown.shown}>
                                     <SpreadsheetFullScreenProvider value={fullScreen}>
-                                      <FindReplaceContext.Provider value={findReplace}>
-                                        <SpellCheckContext.Provider value={spellCheck}>
-                                          {bridge ? (
-                                            <OpenSheet
-                                              bridge={bridge}
-                                              tabId={tabId}
-                                              onSelectTab={onSelectTab}
-                                              sync={sync}
-                                              record={workbook}
-                                              onWorkbook={onWorkbook}
-                                            />
-                                          ) : (
-                                            <Status state="loading" />
-                                          )}
-                                        </SpellCheckContext.Provider>
-                                      </FindReplaceContext.Provider>
+                                      <SpreadsheetEmbedProvider value={embed !== null}>
+                                        <FindReplaceContext.Provider value={findReplace}>
+                                          <SpellCheckContext.Provider value={spellCheck}>
+                                            {bridge ? (
+                                              <OpenSheet
+                                                bridge={bridge}
+                                                tabId={tabId}
+                                                onSelectTab={onSelectTab}
+                                                sync={sync}
+                                                record={workbook}
+                                                onWorkbook={onWorkbook}
+                                              />
+                                            ) : (
+                                              <Status state="loading" />
+                                            )}
+                                          </SpellCheckContext.Provider>
+                                        </FindReplaceContext.Provider>
+                                      </SpreadsheetEmbedProvider>
                                     </SpreadsheetFullScreenProvider>
                                   </ShowProtectedContext.Provider>
                                 </ShowFormulasContext.Provider>
@@ -247,6 +265,7 @@ export function SpreadsheetSurface({
                       looks={looks}
                       copyTo={copyTo}
                       formLinks={formLinks}
+                      trailing={embed ? <EmbedOpenBadge shareCode={embed.shareCode} /> : null}
                     />
                   </SheetBarActionsContext.Provider>
                 </NamedFunctionsProvider>

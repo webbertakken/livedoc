@@ -315,6 +315,8 @@ export const EXACT: Readonly<Record<string, string>> = {
   'Document|Moved|TakenOffline':
     'Someone took a document offline, moving it out of their account into this browser only.',
   'Document|Redone|': 'Someone hit Redo on a document edit.',
+  'Document|Removed|Publish':
+    'Someone stopped publishing a spreadsheet to the web, turning off its view links.',
   'Document|Removed|ShareLink':
     "Someone revoked a share link from a document's Share dialog, so it stops working.",
   'Document|Renamed|': 'A document was renamed.',
@@ -331,6 +333,8 @@ export const EXACT: Readonly<Record<string, string>> = {
     'Someone re-armed an expiring share link for another full round of its original lifetime.',
   'Document|Shared|Participate':
     'Someone generated a Participant share link: people take part and write without reshaping the board.',
+  'Document|Shared|Publish':
+    'Someone published a spreadsheet to the web from File › Share › Publish to Web.',
   'Document|Shared|PasswordCleared': "Someone removed the password from a document's share link.",
   'Document|Shared|PasswordSet': "Someone set a password on a document's share link.",
   'Document|Shared|View': 'Someone generated a view-role share link for a document.',

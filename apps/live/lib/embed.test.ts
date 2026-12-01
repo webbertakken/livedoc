@@ -28,3 +28,15 @@ describe('buildEmbedSnippet', () => {
     expect(snippet.endsWith('</iframe>')).toBe(true);
   });
 });
+
+// docs/specs/029-sheets/files-and-print.md "Copies, sharing and publishing" (D704): Opens on a sheet.
+describe('opening on a tab', () => {
+  it('pins the tab the embed opens on with #t=', () => {
+    expect(embedUrlFor('https://docs.nu', 'abc', 'tab 2')).toBe(
+      'https://docs.nu/embed?s=abc#t=tab%202',
+    );
+    expect(buildEmbedSnippet('https://docs.nu', 'abc', 't2')).toContain(
+      'src="https://docs.nu/embed?s=abc#t=t2"',
+    );
+  });
+});

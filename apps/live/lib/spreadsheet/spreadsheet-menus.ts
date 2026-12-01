@@ -174,7 +174,7 @@ function fileMenu(format: WorkbookFormat): OfficeMenu {
     SEPARATOR,
     submenu('share', 'Share', [
       built('share-with-others', 'Share with Others', 'edit'),
-      item('publish-to-web', 'Publish to Web', 'edit'),
+      built('publish-to-web', 'Publish to Web', 'edit'),
     ]),
     copiesOut(
       submenu('download', 'Download', [

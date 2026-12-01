@@ -609,7 +609,8 @@ export function EditorView() {
                                       </AreaErrorBoundary>
                                       {/* A drawing tab's bar (docs/specs/034-text-documents/objects.md "Inserting and editing"). */}
                                       {activeTab.drawingOf ? <TextDocumentDrawingBar /> : null}
-                                      {embedMode ? (
+                                      {embedMode && surface !== 'spreadsheet' ? (
+                                        // A spreadsheet's embed holds its badge in its sheet bar (docs/specs/029-sheets/surface.md "Layout").
                                         // Embed chrome (docs/specs/013-workspace/embeds.md): the link-out badge + a minimal tab
                                         // switcher replace the full TabBar. Same selection clears as
                                         // the TabBar's onSelect so element state never leaks across a

@@ -10,6 +10,7 @@ import { useIsOfflineDocument } from '@/hooks/persistence/useIsOfflineDocument';
 import { commenterOf } from '@/lib/office/review/office-commenter';
 import { SURFACE_CODE } from '@/lib/surface-code';
 import type { SpreadsheetReview } from './spreadsheet-review-context';
+import type { SpreadsheetPublishSource } from '@/lib/spreadsheet/publish-to-web';
 
 const SpreadsheetSurface = dynamic(SURFACE_CODE.spreadsheet, { ssr: false });
 
@@ -34,6 +35,13 @@ export function SpreadsheetHost({ tabId }: { tabId: string }) {
     accountId,
     commentMentions,
     threadArrival,
+    canShareDocument,
+    hydrated,
+    embedMode,
+    shareLinks,
+    sharePasswordSet,
+    createShareLink,
+    revokeShareLink,
   } = useEditorContext();
   // Who comments (review.md "Comments"): the room ticket's key, never in This Browser (D656), never a Viewer (D655).
   const local = useIsOfflineDocument(documentId);
@@ -70,6 +78,32 @@ export function SpreadsheetHost({ tabId }: { tabId: string }) {
       tabId,
     ],
   );
+  // Publish to Web (files-and-print.md "Copies, sharing and publishing", D704): the links, for whoever may share.
+  const publish = useMemo(
+    (): SpreadsheetPublishSource | null =>
+      canShareDocument && hydrated && !embedMode
+        ? {
+            links: shareLinks,
+            passwordSet: sharePasswordSet,
+            create: () => createShareLink('view', 'never', null),
+            revoke: revokeShareLink,
+          }
+        : null,
+    [
+      canShareDocument,
+      hydrated,
+      embedMode,
+      shareLinks,
+      sharePasswordSet,
+      createShareLink,
+      revokeShareLink,
+    ],
+  );
+  // An embed draws the grid and the sheet bar alone (surface.md "Layout", D705).
+  const embed = useMemo(
+    () => (embedMode ? { shareCode: sessionShareCode } : null),
+    [embedMode, sessionShareCode],
+  );
   if (!documentId || !documentWorkbook) return null;
   return (
     <SpreadsheetSurface
@@ -86,6 +120,8 @@ export function SpreadsheetHost({ tabId }: { tabId: string }) {
       history={{ undo: () => void undo(), redo: () => void redo(), canUndo, canRedo }}
       documents={documentList}
       review={review}
+      publish={publish}
+      embed={embed}
     />
   );
 }

@@ -6,8 +6,14 @@
 
 // The embed route reads the share code client-side from `?s=`, the
 // same query form the share view uses (docs/specs/013-workspace/embeds.md "URL shape").
-export function embedUrlFor(origin: string, code: string): string {
-  return `${origin}/embed?s=${encodeURIComponent(code)}`;
+// `tabId` pins the tab it opens on (`#t=`), as the editor's own address does.
+export function embedUrlFor(origin: string, code: string, tabId: string | null = null): string {
+  return `${origin}/embed?s=${encodeURIComponent(code)}${tabPin(tabId)}`;
+}
+
+/** The `#t=` pin of a tab an address opens on; nothing for the document's first. */
+export function tabPin(tabId: string | null): string {
+  return tabId ? `#t=${encodeURIComponent(tabId)}` : '';
 }
 
 // Default size picked for docs / wiki columns: wide enough that a
@@ -16,9 +22,13 @@ export function embedUrlFor(origin: string, code: string): string {
 // a hole in the host page. allowfullscreen because the embed's
 // ZoomControls dock stays available and full-screening a document is
 // the natural "let me read this properly" gesture.
-export function buildEmbedSnippet(origin: string, code: string): string {
+export function buildEmbedSnippet(
+  origin: string,
+  code: string,
+  tabId: string | null = null,
+): string {
   return (
-    `<iframe src="${embedUrlFor(origin, code)}" width="800" height="500" ` +
+    `<iframe src="${embedUrlFor(origin, code, tabId)}" width="800" height="500" ` +
     `style="border:1px solid #e2e8f0;border-radius:8px" allowfullscreen></iframe>`
   );
 }

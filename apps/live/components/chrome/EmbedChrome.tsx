@@ -46,8 +46,25 @@ type EmbedChromeProps = {
   shareCode: string | null;
 };
 
-export function EmbedChrome({ tabs, activeId, onSelectTab, shareCode }: EmbedChromeProps) {
+// The link out to the full share view for the same code; the app root when there is none, so it is never dead. A
+// spreadsheet's embed draws it at its sheet bar's end (docs/specs/029-sheets/surface.md "Layout").
+export function EmbedOpenBadge({ shareCode }: { shareCode: string | null }) {
   const openUrl = shareCode ? `/document/shared?s=${encodeURIComponent(shareCode)}` : '/new';
+  return (
+    <a
+      href={openUrl}
+      target="_blank"
+      rel="noopener noreferrer"
+      data-embed-open=""
+      className="pointer-events-auto flex shrink-0 items-center gap-2 rounded-full bg-white/90 px-3 py-1.5 text-body text-slate-700 shadow-sm transition hover:bg-white hover:text-slate-900 dark:bg-slate-900/90 dark:text-slate-200 dark:hover:bg-slate-900 dark:hover:text-white"
+    >
+      <OpenExternalIcon />
+      Open in LiveDoc
+    </a>
+  );
+}
+
+export function EmbedChrome({ tabs, activeId, onSelectTab, shareCode }: EmbedChromeProps) {
   // A menu button (docs/specs/004-interface-design/menus.md); Escape and the keys come from the hooks.
   const {
     open: menuOpen,
@@ -67,15 +84,7 @@ export function EmbedChrome({ tabs, activeId, onSelectTab, shareCode }: EmbedChr
       className="pointer-events-none fixed bottom-3 left-3 z-[var(--z-chrome)] flex items-center gap-2"
       onPointerDown={(e) => e.stopPropagation()}
     >
-      <a
-        href={openUrl}
-        target="_blank"
-        rel="noopener noreferrer"
-        className="pointer-events-auto flex shrink-0 items-center gap-2 rounded-full bg-white/90 px-3 py-1.5 text-body text-slate-700 shadow-sm transition hover:bg-white hover:text-slate-900 dark:bg-slate-900/90 dark:text-slate-200 dark:hover:bg-slate-900 dark:hover:text-white"
-      >
-        <OpenExternalIcon />
-        Open in LiveDoc
-      </a>
+      <EmbedOpenBadge shareCode={shareCode} />
       {tabs.length > 1 ? (
         <div ref={menuRef} className="pointer-events-auto relative">
           <button
