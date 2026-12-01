@@ -350,6 +350,9 @@ who cannot open the document.
 | `PDF_THREAD_MAX_COMMENTS`       | 500       | `(default)` Comments in one thread; a longer one is closed for new replies |
 | `PDF_IMPORT_COMMENTS_MAX_BYTES` | 8,000,000 | `(default)` An FDF or XFDF file; the api's body cap                        |
 | `PDF_IMPORT_COMMENTS_MAX`       | 10,000    | `(default)` Annotations one import reads; the rest are counted as skipped  |
+| `PDF_FDF_MAX_DEPTH`             | 32        | `(default)` Arrays and dictionaries one inside another in an FDF file      |
+| `PDF_FDF_MAX_OBJECTS`           | 30,000    | `(default)` Objects in an FDF file: an annotation and its pop-up each      |
+| `PDF_FDF_MAX_STRING_BYTES`      | 1,000,000 | `(default)` One string in an FDF file                                      |
 | `PDF_READING_DOCUMENTS_MAX`     | 50        | `(default)` PDFs whose read state and ticks one browser keeps              |
 
 A comment's own length is LiveDoc's comments' limit.
