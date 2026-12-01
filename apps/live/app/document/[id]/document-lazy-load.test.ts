@@ -616,6 +616,30 @@ describe('the Plan part', () => {
   });
 });
 
+// docs/specs/006-document/kinds-outside-the-canvas.md "The editor's state": the document package's modules only the
+// canvas runs load with the canvas's code (plans/0027 Slice 5). Each pattern names a family and the act that needs it.
+describe('the document package', () => {
+  const page = reachableFrom('app/document/[id]/page.tsx');
+  const CANVAS_ONLY_DOCUMENT_MODULES: Record<string, RegExp> = {
+    'growth and the chart settle':
+      /^(auto-layout|flowchart-(layout|grow|settle|spread)$|lane-gutter$)/,
+  };
+  const takenFromDocument = [...page].flatMap((file) =>
+    [...packageImports(read(file)), ...packageReExports(read(file))]
+      .filter(({ from }) => from === '@livedoc/document')
+      .map(({ name }) => name),
+  );
+  const reached = [...packageModules('@livedoc/document')!.reachedBy(takenFromDocument)];
+
+  it.each(Object.entries(CANVAS_ONLY_DOCUMENT_MODULES))(
+    'keeps the modules of %s out of the page’s first load',
+    (_family, modules) => {
+      expect(reached.length).toBeGreaterThan(0);
+      expect(reached.filter((m) => modules.test(m))).toEqual([]);
+    },
+  );
+});
+
 describe('the document core', () => {
   // The core reads none of the Plan part's values while rendering (plans/0027 Slice 4): its acts reach the part when
   // they run, so a change in the part never re-renders the core.

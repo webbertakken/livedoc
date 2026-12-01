@@ -66,5 +66,3 @@ function sameBoxes(a: Element[], b: Element[]): boolean {
     return el.x === o.x && el.y === o.y;
   });
 }
-
-export { lockedElementIds };

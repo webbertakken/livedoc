@@ -1,7 +1,7 @@
 'use client';
 
 import { isBoxed, surfaceOf } from '@livedoc/document';
-import type { DocumentCore } from '@/app/document/[id]/EditorContext';
+import type { CanvasCore } from './canvas-tiers';
 import { useSelectionEditing } from '@/app/document/[id]/useSelectionEditing';
 import { useCloseVanishedDialogs } from '@/components/dialogs/useCloseVanishedDialogs';
 import { useCanvasA11y } from '@/hooks/canvas/useCanvasA11y';
@@ -14,7 +14,7 @@ import { usePortalSetters } from '@/hooks/canvas/usePortalSetters';
 // accessibility upkeep (useCanvasA11y: Tab between elements while the canvas has the focus, and the selection
 // announced). The acts run when the canvas calls them; the upkeep listens only while a canvas tab shows and only moves
 // this person's own selection.
-export function useCanvasEditing(core: DocumentCore) {
+export function useCanvasEditing(core: CanvasCore) {
   const {
     activeId,
     activeTab,
