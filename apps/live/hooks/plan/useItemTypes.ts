@@ -34,7 +34,7 @@ import {
 import { ItemTypesStaleError, saveItemTypes, type SavedItemTypes } from '@/lib/api/item-types';
 import { debugLog } from '@/lib/debug-log';
 import { useLatest } from '@/hooks/ui/useLatest';
-import type { ItemUndoStep } from './item-undo-journal';
+import type { ItemUndoStep } from '../editor/item-undo-journal';
 
 // How many times one change is sent: the first, and again after each change of someone else's that landed first.
 const ITEM_TYPES_SAVE_ATTEMPTS = 3;

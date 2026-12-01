@@ -1,4 +1,4 @@
-import type { RemoteApply } from '@/hooks/canvas/history-replay';
+import type { RemoteApply } from '@/hooks/editor/history-replay';
 import { sheetVersionsSignal } from '@/lib/spreadsheet/sheet-versions-signal';
 import { LiveTabRoom } from '@/lib/live-tab/live-tab-bus';
 import { PdfDocumentBus, PdfStoredFiles } from '@/lib/pdf-document/pdf-document-bus';

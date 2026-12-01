@@ -8,7 +8,7 @@ import type { NamedFunction, WorkbookRecord } from '@livedoc/sheets';
 import { apiSaveWorkbookFunctions, type WorkbookScope } from '@/lib/api/workbook';
 import { ApiError } from '@/lib/api/core';
 import { debugLog } from '@/lib/debug-log';
-import type { ItemUndoStep } from '@/hooks/plan/item-undo-journal';
+import type { ItemUndoStep } from '@/hooks/editor/item-undo-journal';
 
 export const FUNCTIONS_NOT_SAVED = 'The named functions could not be saved. Try again.';
 export const FUNCTIONS_REFUSED = 'LiveDoc refused those named functions.';

@@ -32,7 +32,7 @@ import { usePlanTabSweep } from '@/hooks/plan/usePlanTabSweep';
 import { useTeamPeople } from '@/hooks/plan/useTeamPeople';
 import { useItemTypes } from '@/hooks/plan/useItemTypes';
 import { PLAN_LEFT_OUT_TOOLS, useModeDefaultTool } from '@/hooks/editor/useModeDefaultTool';
-import { useItemUndo } from '@/hooks/plan/useItemUndo';
+import { useItemUndo } from '@/hooks/editor/useItemUndo';
 import {
   usePlanSpreadsheetStarts,
   spreadsheetPlaceOf,
@@ -108,16 +108,16 @@ import { usePublishPicture } from '@/hooks/persistence/usePublishedPicture';
 import { useCommentPicturesLoader } from '@/lib/comment-pictures';
 import { useBoardSceneInsert } from '@/hooks/canvas/useBoardSceneInsert';
 import { useClipboard } from '@/hooks/canvas/useClipboard';
-import { useDocumentActions } from '@/hooks/canvas/useDocumentActions';
+import { useDocumentActions } from '@/hooks/editor/useDocumentActions';
 import { useEditorContextMenu } from '@/hooks/canvas/useEditorContextMenu';
 import { useEditorPreferences } from '@/hooks/persistence/useEditorPreferences';
 import { previewAdderKey, useViewPreview } from './useViewPreview';
 import { useParticipantSession } from './useParticipantSession';
 import { usePowerUserOffer } from '@/hooks/ui/usePowerUserOffer';
-import { useDocumentHistory } from '@/hooks/canvas/useDocumentHistory';
+import { useDocumentHistory } from '@/hooks/editor/useDocumentHistory';
 import { useCanvasA11y } from '@/hooks/canvas/useCanvasA11y';
 import { useLaneSettle } from '@/hooks/canvas/useLaneSettle';
-import { useBurstCheckpoint } from '@/hooks/canvas/useBurstCheckpoint';
+import { useBurstCheckpoint } from '@/hooks/editor/useBurstCheckpoint';
 import { useNudgeSelection } from '@/hooks/canvas/useNudgeSelection';
 import { useFolders } from '@/hooks/persistence/useFolders';
 import { useConfirm } from '@/hooks/ui/useConfirm';

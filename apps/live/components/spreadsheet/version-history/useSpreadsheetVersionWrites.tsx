@@ -8,7 +8,7 @@
 import { useCallback, useMemo, useState, type ReactNode } from 'react';
 import { SHEET_VERSION_NAME_MAX_CHARS } from '@livedoc/sheets';
 import type { SheetVersionRestoreDto } from '@livedoc/api-schema';
-import type { ItemUndoStep } from '@/hooks/plan/item-undo-journal';
+import type { ItemUndoStep } from '@/hooks/editor/item-undo-journal';
 import { lazyPart } from '@/lib/lazy-part';
 import type { OfficeActions } from '@/lib/office/office-catalogue';
 import type { OfficeVersionWrites } from '@/components/office/review/OfficeVersionHistory';

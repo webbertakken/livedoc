@@ -7,7 +7,7 @@ import { useMemo, useState, type RefObject } from 'react';
 import type { AccessLevel } from '@livedoc/api-schema';
 import { WorkbookRecord, type WorkbookFormat, type WorkbookSettings } from '@livedoc/sheets';
 import { convertedFormat } from '@livedoc/sheets/files';
-import type { ItemUndoStep } from '@/hooks/plan/item-undo-journal';
+import type { ItemUndoStep } from '@/hooks/editor/item-undo-journal';
 import { useEditorLines } from '@/components/chrome/lines/editor-lines-context';
 import { OfficeTitleRow } from '@/components/office/OfficeTitleRow';
 import type { OfficeSaveStatusSource } from '@/components/office/office-save-status';

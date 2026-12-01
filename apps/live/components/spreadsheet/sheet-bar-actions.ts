@@ -6,7 +6,7 @@
 // before it and is still there. The changes land through a SheetBarBackend (sheet-bar-backend.ts).
 import { SheetName } from '@livedoc/sheets';
 import type { SheetFromFile } from '@livedoc/sheets/files';
-import type { ItemUndoStep } from '@/hooks/plan/item-undo-journal';
+import type { ItemUndoStep } from '@/hooks/editor/item-undo-journal';
 import { debugLog } from '@/lib/debug-log';
 import {
   duplicateName,

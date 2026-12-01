@@ -6,7 +6,7 @@
 import { useRef, useState } from 'react';
 import type { WorkbookFormat, WorkbookRecord } from '@livedoc/sheets';
 import type { ConversionLoss } from '@livedoc/sheets/files';
-import type { ItemUndoStep } from '@/hooks/plan/item-undo-journal';
+import type { ItemUndoStep } from '@/hooks/editor/item-undo-journal';
 import { apiConvertWorkbook, apiWorkbookConversion, type WorkbookScope } from '@/lib/api/workbook';
 import { debugLog } from '@/lib/debug-log';
 import type { ConversionPurpose } from '@livedoc/sheets/files';

@@ -38,7 +38,7 @@ import {
 } from '@/lib/api/items';
 import { track } from '@/lib/telemetry';
 import { useAssignRef, useLatest } from '@/hooks/ui/useLatest';
-import type { ItemUndoStep } from './item-undo-journal';
+import type { ItemUndoStep } from '../editor/item-undo-journal';
 
 // A burst of revision gaps refetches once.
 const ITEM_REFETCH_DEBOUNCE_MS = 400;

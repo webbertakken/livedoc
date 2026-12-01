@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ITEM_TYPES, type ItemTypeCatalogue, type ItemTypeDef } from '@livedoc/items';
 import type { SavedItemTypes } from '@/lib/api/item-types';
-import type { ItemUndoStep } from './item-undo-journal';
+import type { ItemUndoStep } from '../editor/item-undo-journal';
 
 // docs/specs/026-plan/item-types.md "Storage and sync": card type changes never overwrite each other. A change made
 // to a catalogue another editor changed meanwhile is made again to theirs; a failed save drops only its own change;

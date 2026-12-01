@@ -5,7 +5,7 @@
 import { act, renderHook, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { WorkbookRecord } from '@livedoc/sheets';
-import type { ItemUndoStep } from '@/hooks/plan/item-undo-journal';
+import type { ItemUndoStep } from '@/hooks/editor/item-undo-journal';
 import { apiConvertWorkbook, apiWorkbookConversion } from '@/lib/api/workbook';
 import { track } from '@/lib/telemetry';
 import {

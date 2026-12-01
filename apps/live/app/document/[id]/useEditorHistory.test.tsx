@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { act, renderHook } from '@testing-library/react';
 import type { Tab } from '@livedoc/document';
-import type { ItemUndoStep } from '@/hooks/plan/item-undo-journal';
+import type { ItemUndoStep } from '@/hooks/editor/item-undo-journal';
 import type { Selection } from '@/lib/selection-store';
 import { describe, expect, it, vi } from 'vitest';
 import { createSelectionStore } from '@/lib/selection-store';

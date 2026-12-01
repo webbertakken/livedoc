@@ -3,7 +3,7 @@ import type { Element, Tab } from '@livedoc/document';
 import { announce } from '@/lib/announcer';
 import { track } from '@/lib/telemetry';
 import { useLatest } from '@/hooks/ui/useLatest';
-import type { ItemUndoStep } from '@/hooks/plan/item-undo-journal';
+import type { ItemUndoStep } from '@/hooks/editor/item-undo-journal';
 import { debugLog } from '@/lib/debug-log';
 import {
   EMPTY_SELECTION,

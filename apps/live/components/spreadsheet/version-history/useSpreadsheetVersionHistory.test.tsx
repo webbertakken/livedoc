@@ -11,7 +11,7 @@ import type {
   SheetVersionReadDto,
 } from '@livedoc/api-schema';
 import { WorkbookRecord, type SheetJson } from '@livedoc/sheets';
-import type { ItemUndoStep } from '@/hooks/plan/item-undo-journal';
+import type { ItemUndoStep } from '@/hooks/editor/item-undo-journal';
 import { ApiError } from '@/lib/api/core';
 import { sheetVersionsSignal } from '@/lib/spreadsheet/sheet-versions-signal';
 import {

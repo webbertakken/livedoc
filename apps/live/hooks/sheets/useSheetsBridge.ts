@@ -17,7 +17,7 @@ import type {
 } from '@livedoc/sheets';
 import type { BoxedElement, Element } from '@livedoc/document';
 import type { SheetsScope } from '@/lib/api/sheets';
-import type { ItemUndoStep } from '@/hooks/plan/item-undo-journal';
+import type { ItemUndoStep } from '@/hooks/editor/item-undo-journal';
 import { useLatest } from '@/hooks/ui/useLatest';
 import type { FunctionsChange } from '@/components/sheets/functions-shrink';
 
