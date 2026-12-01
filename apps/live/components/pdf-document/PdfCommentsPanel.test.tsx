@@ -161,12 +161,7 @@ describe('PdfCommentsPanel', () => {
       <PdfCommentsPanel
         panels={panels}
         threads={state}
-        filters={
-          {
-            ...filters(),
-            filters: { ...ReviewFilters.initial, state: 'bare' },
-          } as PdfCommentFiltersState
-        }
+        filters={{ ...filters(), filters: { ...ReviewFilters.initial, state: 'bare' } }}
         reading={reading}
         choosing={{ choose } as unknown as PdfPageChoosing}
         pages={PAGES}
