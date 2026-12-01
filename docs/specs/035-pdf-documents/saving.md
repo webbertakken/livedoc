@@ -32,6 +32,9 @@ holding every change, and a PDF nobody changed leaves byte for byte as it came. 
 - **Empty live changes are never baked.** The download of a PDF nobody changed streams the stored file itself; no
   engine touches it.
 - The test is a SHA-256 over the download, equal to the tab's `blob`.
+- **A stored file that holds threads a bake wrote is never unchanged** `(default)`: a thread deleted since leaves
+  nothing in the live changes, and only a bake takes it out of the file
+  ([Comments](comments.md#in-the-file)).
 - Reading changes nothing: opening, scrolling, finding, selecting, Dark pages, a person's zoom and a PDF layer shown
   or hidden for one person make no live change.
 

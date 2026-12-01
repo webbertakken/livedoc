@@ -91,6 +91,17 @@ describe('PdfLiveChanges', () => {
     expect(PdfLiveChanges.isEmpty(doc)).toBe(true);
   });
 
+  it('is a change, with no thread left, over a stored file that holds threads LiveDoc wrote', () => {
+    // saving.md "An unchanged file": a thread deleted since is taken out of the file by a bake.
+    const doc = PdfLiveChanges.load();
+    PdfLiveChanges.setStored(doc, { blob: BLOB, pages: 2, holdsThreads: true });
+    expect(PdfLiveChanges.stored(doc)).toEqual({ blob: BLOB, pages: 2, holdsThreads: true });
+    expect(PdfLiveChanges.isEmpty(doc)).toBe(false);
+    // Whoever names the stored file first, as every change does, keeps what the room said of it.
+    PdfLiveChanges.setStored(doc, { blob: BLOB, pages: 2 });
+    expect(PdfLiveChanges.stored(doc)?.holdsThreads).toBe(true);
+  });
+
   it('reads no stored file from a key or a page count that is not one', () => {
     const doc = PdfLiveChanges.load();
     doc.getMap('stored').set('blob', 'not a key');

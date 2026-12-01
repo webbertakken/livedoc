@@ -3,22 +3,16 @@
 // the stored file is rewritten first; what Reviewing added is then appended as one incremental update. With
 // writer.ts, the only files that drive the writer. Deterministic: every date, id and order comes from the changes,
 // never the clock.
-import {
-  PdfArray,
-  PdfDict,
-  PdfName,
-  PdfRef,
-  PdfString,
-  type PDF,
-  type PdfObject,
-  type PDFPage,
-} from '@libpdf/core';
+import { PdfName, PdfString, type PDF, type PdfObject, type PDFPage } from '@libpdf/core';
 import type { FieldValue } from '../field-value';
 import type { Mark } from '../mark';
 import { PageName } from '../page-name';
 import { PdfDate } from '../pdf-date';
 import type { RemovedKind } from '../pdf-change';
+import type { PdfThread } from '../threads';
 import { annotate, type MarkFaceWriting, type MarkWriting } from './annotate';
+import { holdList, listApart, nameOf } from './page-annotations';
+import { writeThreads, type ThreadsWritten } from './write-threads';
 import { embeddedFaces } from './embedded-faces';
 import type { Typesetter } from './typesetter';
 import { openWriter } from './writer';
@@ -31,6 +25,8 @@ export type BakeChanges = {
   readonly turns: ReadonlyMap<PageName, 0 | 90 | 180 | 270>;
   /** Each picture the marks name, by key: a custom stamp's (custom-stamps.md "Placing one"). */
   readonly pictures?: ReadonlyMap<string, Uint8Array>;
+  /** The comment threads, each on its mark (comments.md "In the file"); none where there are none. */
+  readonly threads?: readonly PdfThread[];
 };
 
 export type Written =
@@ -42,6 +38,8 @@ export type Written =
       readonly fieldsLost: number;
       /** Characters no mark face has, set as the missing box (marks.md "Words in every script"). */
       readonly glyphsMissing: number;
+      /** The threads written into the file, their replies, and those whose mark it lacks. */
+      readonly threadsWritten: ThreadsWritten;
     }
   | { readonly ok: false; readonly refusal: 'cannot-append' | 'unreadable' };
 
@@ -63,33 +61,6 @@ function turn(pages: Pages, turns: BakeChanges['turns']): number {
     else lost += 1;
   }
   return lost;
-}
-
-/** A page's list of marks and fields where the page names it as an object of its own; null where it holds it. */
-function listApart(pdf: PDF, page: PDFPage): PdfArray | null {
-  const named = page.dict.get('Annots');
-  const list = named instanceof PdfRef ? pdf.getObject(named) : null;
-  return list instanceof PdfArray ? list : null;
-}
-
-/**
- * Holds a page's list of marks and fields in the page itself, before anything is added to it or removed from it.
- * Most software writes the list as an object of its own, and the writer then sees no list at all: it would write a
- * new one holding only what was added, so every mark and field the page had would be gone from it, and it would
- * find nothing to remove (saving.md "What is kept untouched").
- */
-function holdList(pdf: PDF, page: PDFPage): void {
-  const list = listApart(pdf, page);
-  if (list) page.dict.set('Annots', PdfArray.of(...list));
-}
-
-/** A mark as the reader names it: its own name, else its object. */
-function nameOf(pdf: PDF, entry: PdfObject): string | null {
-  const mark = entry instanceof PdfRef ? pdf.getObject(entry) : entry;
-  if (!(mark instanceof PdfDict)) return null;
-  const own = mark.getString('NM')?.asString();
-  if (own) return own;
-  return entry instanceof PdfRef ? `o:${entry.objectNumber}` : null;
 }
 
 /** Appends each mark to its page as one annotation (marks.md "In the file"); answers how many have no page. */
@@ -239,6 +210,7 @@ export async function bakeChanges(
     pictures: changes.pictures ?? new Map(),
   });
   groupMarks(pdf, pages, changes.marks);
+  const threadsWritten = writeThreads(pdf, pages, changes.threads ?? [], changes.marks);
   const glyphsMissing = faces?.finish().missing ?? 0;
   const fieldsLost = changes.fieldValues.filter((value) => !fillField(pdf, value)).length;
   const bytes = (await pdf.save({ incremental: true })) as Uint8Array<ArrayBuffer>;
@@ -250,5 +222,6 @@ export async function bakeChanges(
     anchorsLost,
     fieldsLost,
     glyphsMissing,
+    threadsWritten,
   };
 }

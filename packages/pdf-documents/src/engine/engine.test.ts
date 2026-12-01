@@ -813,6 +813,7 @@ describe('baking', () => {
       anchorsLost: 0,
       fieldsLost: 0,
       glyphsMissing: 0,
+      threadsWritten: { count: 0, replies: 0, lost: 0 },
     }));
     await wrongPages.open(stored);
     expect(await wrongPages.bake(changes)).toEqual({ ok: false, refusal: 'reopen' });
@@ -823,6 +824,7 @@ describe('baking', () => {
       anchorsLost: 0,
       fieldsLost: 0,
       glyphsMissing: 0,
+      threadsWritten: { count: 0, replies: 0, lost: 0 },
     }));
     await garbage.open(stored);
     expect(await garbage.bake(changes)).toEqual({ ok: false, refusal: 'reopen' });

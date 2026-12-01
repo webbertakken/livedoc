@@ -174,6 +174,15 @@ export async function roomSocketUrl(
  * budget: the page downloads its bake, stores it, and asks the room with the fingerprint of the live changes. Answers
  * the new stored file's key.
  */
+/** The file File, Download, PDF hands out. */
+export async function downloadedPdf(page: Page): Promise<Buffer> {
+  const downloadItem = await officeMenuItem(page, ['File', 'Download', 'PDF']);
+  const [download] = await Promise.all([page.waitForEvent('download'), downloadItem.click()]);
+  const file = join(mkdtempSync(join(tmpdir(), 'pdf-downloaded-')), 'baked.pdf');
+  await download.saveAs(file);
+  return readFileSync(file);
+}
+
 export async function replaceStoredFile(
   page: Page,
   where: {
@@ -186,11 +195,7 @@ export async function replaceStoredFile(
   },
 ): Promise<string> {
   const { id, tabId, headers } = where;
-  const downloadItem = await officeMenuItem(page, ['File', 'Download', 'PDF']);
-  const [download] = await Promise.all([page.waitForEvent('download'), downloadItem.click()]);
-  const file = join(mkdtempSync(join(tmpdir(), 'pdf-replaced-')), 'baked.pdf');
-  await download.saveAs(file);
-  const baked = readFileSync(file);
+  const baked = await downloadedPdf(page);
   const blob = sha256(baked);
   const put = await page.request.put(`${apiBase}/files/${blob}?document=${id}`, {
     headers: { ...headers, 'Content-Type': 'application/octet-stream' },

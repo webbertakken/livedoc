@@ -1,8 +1,9 @@
 import { createHash } from 'node:crypto';
-import { textPdf } from '@livedoc/pdf-documents/testing';
+import { fileAnnotationsOf, textPdf } from '@livedoc/pdf-documents/testing';
 import { expect, expectNoPageErrors, pageOwnerHeaders, test } from '../fixtures';
 import { officeMenuItem } from './office-menus';
 import {
+  downloadedPdf,
   dragAcrossFirstLine,
   dropPdf,
   PAGE_ONE,
@@ -340,5 +341,14 @@ test('a thread outlives a replacement of the stored file, on the mark the new fi
   await expect(kept).toBeVisible();
   await expect(kept).toContainText('Yes, from the March report.');
   await page.screenshot({ path: test.info().outputPath('pdf-comments-after-replacement.png') });
+
+  // comments.md "A bake over a file LiveDoc wrote": downloaded again, the file holds each comment once, the first in
+  // its highlight's words and the reply answering it.
+  const written = await fileAnnotationsOf(await downloadedPdf(page));
+  const highlight = written.find((annotation) => annotation.kind === 'Highlight');
+  expect(highlight?.contents).toBe('Is this the latest figure?');
+  expect(written.filter((annotation) => annotation.kind === 'Text')).toEqual([
+    expect.objectContaining({ contents: 'Yes, from the March report.', answers: highlight!.name }),
+  ]);
   expectNoPageErrors(pageErrors);
 });

@@ -502,6 +502,33 @@ export async function signedPdf(reason = 'I approve'): Promise<Uint8Array<ArrayB
 }
 export { taggedPdf } from './tagged';
 
+/** An annotation of a file as a test reads it: its name, kind, words, and the name of the annotation it answers. */
+export type FileAnnotation = {
+  readonly name: string | null;
+  readonly kind: string | undefined;
+  readonly contents: string | undefined;
+  readonly answers: string | null;
+};
+
+/** Every annotation of the file's pages, page by page: what a test checks a baked file holds (comments.md "In the
+ *  file"). */
+export async function fileAnnotationsOf(bytes: Uint8Array): Promise<FileAnnotation[]> {
+  const pdf = await PDF.load(bytes.slice());
+  return pdf.getPages().flatMap((page) => {
+    const annotations = page.getAnnotations();
+    return annotations.map((annotation) => {
+      const irt = annotation.dict.getRef('IRT');
+      const answered = irt && annotations.find((a) => a.ref?.objectNumber === irt.objectNumber);
+      return {
+        name: annotation.name,
+        kind: annotation.dict.getName('Subtype')?.value,
+        contents: annotation.dict.getString('Contents')?.asString(),
+        answers: answered ? answered.name : null,
+      };
+    });
+  });
+}
+
 /** The text of each page of a PDF, as the writer reads it: what a test checks a made file holds. */
 export async function pageTextsOf(bytes: Uint8Array): Promise<string[]> {
   const pdf = await PDF.load(bytes);
