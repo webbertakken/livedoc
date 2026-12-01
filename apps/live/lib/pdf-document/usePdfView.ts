@@ -2,7 +2,8 @@
 
 // A person's view of a PDF document's pages (docs/specs/035-pdf-documents/reading-surface.md "The pages", "The page
 // bar"): the page display, the zoom and the row shown, where every page then lies (pdf-page-layout.ts), the page in
-// view, and the moves between pages. The view is the person's own, kept while the surface is open and never stored.
+// view, and the moves between pages. The view is the person's own, never stored: kept while the surface is open, and
+// for the page's life once it closes, so the tab shown again opens on it (kept-pdf-views.ts).
 // A change that lays the pages out again keeps a place where it was: the page in view for a change of display, the
 // point under the pointer for a wheel's zoom, the middle of the view for any other.
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
@@ -12,6 +13,7 @@ import { track } from '@/lib/telemetry';
 import { PdfPageLayout, type PdfPoint, type PdfRow, type PdfViewport } from './pdf-page-layout';
 import type { PdfLayoutRect } from './pdf-tiles';
 import { PdfView, type PdfPageDisplayName, type PdfZoom } from './pdf-view';
+import { KeptPdfViews } from './kept-pdf-views';
 
 /** How a zoom was asked for, as telemetry names it (reading-surface.md "Telemetry"). */
 export type PdfZoomWay = 'FitWidth' | 'FitPage' | 'Actual' | 'In' | 'Out' | 'Custom';
@@ -49,12 +51,15 @@ export type PdfViewStore = {
 const firstOf = (row: PdfRow | undefined): number | null =>
   row?.find((index): index is number => index !== null) ?? null;
 
-export function usePdfView(pages: readonly PageInfo[]) {
+/** `tabId`: the tab the view is kept for once the surface closes, and opens on when it is shown again. */
+export function usePdfView(pages: readonly PageInfo[], tabId?: string) {
+  // The view this tab was left on, read once: the surface opens on it.
+  const [left] = useState(() => (tabId ? KeptPdfViews.of(tabId) : undefined));
   const [element, setElement] = useState<HTMLDivElement | null>(null);
-  const [view, setView] = useState<PdfView>(PdfView.initial);
+  const [view, setView] = useState<PdfView>(() => left?.view ?? PdfView.initial());
   const [viewport, setViewport] = useState<PdfViewport>({ width: 0, height: 0 });
-  const [shownRow, setShownRow] = useState(0);
-  const [page, setPage] = useState(0);
+  const [shownRow, setShownRow] = useState(left?.shownRow ?? 0);
+  const [page, setPage] = useState(left?.place.index ?? 0);
 
   useEffect(() => {
     if (!element) return;
@@ -91,11 +96,13 @@ export function usePdfView(pages: readonly PageInfo[]) {
   // The scroller's offsets as last set or scrolled to: read before a layout changes, with no read of the page's layout.
   const scroll = useRef<Scroll>({ left: 0, top: 0 });
   const anchor = useRef<Anchor | null>(null);
+  // The place the view was left on, put back at the view's top left once the pages are first laid out at a size.
+  const restore = useRef(left?.place ?? null);
   // The layout last laid out at a size, and the latest of what the handlers read.
   const laid = useRef<PdfPageLayout | null>(null);
-  const latest = useRef({ layout, viewport, rows, shown, page, extent, view });
+  const latest = useRef({ layout, viewport, rows, shown, shownRow, page, extent, view });
   useLayoutEffect(() => {
-    latest.current = { layout, viewport, rows, shown, page, extent, view };
+    latest.current = { layout, viewport, rows, shown, shownRow, page, extent, view };
   });
 
   // The part of the layout in view, for whoever draws only what shows (a page's tiles): told on every scroll and
@@ -170,6 +177,16 @@ export function usePdfView(pages: readonly PageInfo[]) {
   // Every commit: a new layout keeps its anchor's place; an anchor whose change laid nothing out again is spent.
   useLayoutEffect(() => {
     const before = laid.current;
+    const back = restore.current;
+    if (back && viewport.width > 0 && pages.length > 0) {
+      restore.current = null;
+      // A place on a page the PDF no longer holds goes to its last page.
+      anchor.current = {
+        kind: 'page',
+        index: Math.min(back.index, pages.length - 1),
+        at: { across: back.across, down: back.down },
+      };
+    }
     const next = anchor.current;
     anchor.current = null;
     if (before === layout || viewport.width === 0) return;
@@ -352,6 +369,16 @@ export function usePdfView(pages: readonly PageInfo[]) {
     anchor.current = { kind: 'page', index: now.page };
     setView(next);
   }, []);
+
+  // The view kept for the tab as the surface closes; one never laid out keeps what was kept before.
+  useEffect(() => {
+    if (!tabId) return;
+    return () => {
+      const now = latest.current;
+      const place = restore.current ?? PdfPageLayout.placeInView(now.layout, scroll.current);
+      if (place) KeptPdfViews.keep(tabId, { view: now.view, shownRow: now.shownRow, place });
+    };
+  }, [tabId]);
 
   const attach = useCallback((node: HTMLDivElement | null) => {
     scroller.current = node;

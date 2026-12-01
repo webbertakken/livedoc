@@ -227,7 +227,7 @@ export function PdfDocumentSurface({
   );
   const pages = ready?.pages ?? null;
   // "The pages", "The page bar": the person's own view of the pages, and what moves it.
-  const viewer = usePdfView(pages ?? NO_PAGES);
+  const viewer = usePdfView(pages ?? NO_PAGES, tabId);
   const pagesInput = usePdfPagesInput(viewer);
   const pageField = useRef<HTMLInputElement | null>(null);
   const labels = useMemo(() => (pages ?? NO_PAGES).map((page) => page.label), [pages]);

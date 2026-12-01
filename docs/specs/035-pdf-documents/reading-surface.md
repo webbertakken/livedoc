@@ -456,6 +456,11 @@ A press on a bookmark, or on a link of a page ([Security](security.md#links-and-
     keep what is under the pointer.
 - **The view is the person's** `(default)`: page display, zoom and the turn of Rotate view are kept while the surface
   is open, per tab, never stored and never another person's. A PDF opens in Continuous at Fit width.
+  - A tab shown again in the same page (another tab of its document shown in between) opens on the view it was left
+    on: its page display, zoom, turn and the place at the view's top left, the page in view with it. A place on a page
+    the PDF no longer holds goes to its last page.
+  - The views are kept in memory for the page's life, for the last `PDF_KEPT_VIEWS_MAX` (50) PDF tabs left, the
+    oldest let go first; a reload or another browser opens a PDF afresh `(default)`.
 - **Rotate view** turns every page a quarter for this person only; rotating a page in the file is a page operation.
   - The engine draws each page turned, so a mark, a selection and a pointer meet the page where the turned picture
     shows it; nothing is turned by the browser over an upright picture.
