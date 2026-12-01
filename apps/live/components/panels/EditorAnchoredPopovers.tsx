@@ -5,18 +5,12 @@ import dynamic from 'next/dynamic';
 import { apiSetDocumentFolder } from '@/lib/api-client';
 import { elementActions, isBoxed, threadAt } from '@livedoc/document';
 
-import { track } from '@/lib/telemetry';
-import { canonicalNote, noteFieldsEqual } from '@/lib/note-value';
 import { commentPersisters } from '@/lib/comment-persistence';
 import { useEditorContext } from '@/app/document/[id]/EditorContext';
 import { cellCommentAnchorSelector } from '@/hooks/sheets/sheet-comments-context';
 
 const CommentThreadPopover = dynamic(
   () => import('@/components/panels/CommentThreadPopover').then((m) => m.CommentThreadPopover),
-  { ssr: false },
-);
-const NotePopover = dynamic(
-  () => import('@/components/notes/NotePopover').then((m) => m.NotePopover),
   { ssr: false },
 );
 const ActionPopover = dynamic(
@@ -48,9 +42,6 @@ export function EditorAnchoredPopovers() {
     resolveThread,
     unresolveThread,
     closeComments,
-    noteOpenId,
-    setNote,
-    closeNote,
     actionPopoverOpenId,
     closeActionPopover,
     assignActionFor,
@@ -91,7 +82,6 @@ export function EditorAnchoredPopovers() {
     [commentThreadOpenId, closeComments, isBoxed],
     [actionPopoverOpenId, closeActionPopover, (el) => isBoxed(el) && !!el.action],
     [assignActionFor, closeAssignActionDialog, isBoxed],
-    [noteOpenId, closeNote, isBoxed],
   ]);
 
   return (
@@ -241,34 +231,6 @@ export function EditorAnchoredPopovers() {
                     : undefined
                 }
                 onClose={closeAssignActionDialog}
-              />
-            );
-          })()
-        : null}
-      {noteOpenId !== null
-        ? (() => {
-            const target = activeTab.elements.find((el) => el.id === noteOpenId && isBoxed(el));
-            if (!target || !isBoxed(target)) return null;
-            return (
-              <NotePopover
-                elementId={target.id}
-                initial={target.note ?? ''}
-                initialRuns={target.noteRich}
-                readOnly={isReadOnly}
-                onCommit={(next, runs) => {
-                  // Compare the CANONICAL forms (the same normalisation
-                  // `setNote` stores), so reopening a note and clicking away
-                  // reports nothing, and a formatting-only edit — which
-                  // leaves the plain mirror identical — still reports.
-                  const prev = canonicalNote(target.note ?? '', target.noteRich);
-                  const now = canonicalNote(next, runs);
-                  setNote(target.id, next, runs);
-                  if (noteFieldsEqual(prev, now)) return;
-                  if (!prev.note) track('Note', 'Added');
-                  else if (!now.note) track('Note', 'Deleted');
-                  else track('Note', 'Changed');
-                }}
-                onClose={closeNote}
               />
             );
           })()

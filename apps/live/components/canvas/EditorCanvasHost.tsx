@@ -1,5 +1,6 @@
 'use client';
 
+import { CanvasNotePopover } from '@/components/notes/CanvasNotePopover';
 import { TagColoursProvider } from '@/components/canvas/TagColoursContext';
 import { usePointerNoteSetters } from '@/hooks/canvas/usePointerNoteSetters';
 import { SuppressElementIndicators } from '@/components/canvas/ElementIndicatorStyleContext';
@@ -680,6 +681,8 @@ export function EditorCanvasHost() {
               mayWrite={can.structure && !createBlocked}
             />
           ) : null}
+          {/* An element's note (docs/specs/009-elements/rich-text-notes.md). */}
+          <CanvasNotePopover />
           <SuppressElementIndicators when={presentingElements != null}>
             <Canvas
               tabName={activeTab.name}

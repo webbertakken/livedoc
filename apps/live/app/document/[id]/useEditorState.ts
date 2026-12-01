@@ -135,7 +135,6 @@ import { usePhotoPicker } from '@/hooks/canvas/usePhotoPicker';
 import { warmBoundaryModel } from '@/lib/photo-model/client';
 import { usePhotoDraft } from '@/hooks/canvas/usePhotoDraft';
 import { useEditorImages } from '@/hooks/canvas/useEditorImages';
-import { useEditorNotes } from '@/hooks/canvas/useEditorNotes';
 import { useElementLinks } from '@/hooks/canvas/useElementLinks';
 import { useElementStyle } from '@/hooks/canvas/useElementStyle';
 import { useStylePreview } from '@/hooks/canvas/useStylePreview';
@@ -685,10 +684,6 @@ export function useEditorState(opts: { surface?: EditorSurface } = {}) {
       recentExcludedIds: toggleRecentExcluded(latest, documentId),
     });
   };
-
-  // Per-element note popover (state + open/close/setNote handlers)
-  // lives in useEditorNotes. Invoked further down, after `commit`
-  // exists.
 
   // Right-click context menu state (cursor position + element-scoped
   // vs tab-scoped mode). See useEditorContextMenu.
@@ -2850,11 +2845,6 @@ export function useEditorState(opts: { surface?: EditorSurface } = {}) {
     sessionShareCode,
   });
 
-  // Per-element note popover (single plain-text paragraph; see
-  // packages/document BoxedElement.note). State + handlers in
-  // useEditorNotes.
-  const { noteOpenId, openNote, closeNote, setNote } = useEditorNotes({ commit });
-
   // --- Element CRUD --------------------------------------------------------
 
   // Mind-map growth (docs/specs/009-elements/mind-node.md) and flowchart growth
@@ -3493,7 +3483,6 @@ export function useEditorState(opts: { surface?: EditorSurface } = {}) {
     closeComments,
     closeContextMenu,
     closeImagePicker,
-    closeNote,
     commentRows,
     commentThreadOpenId,
     commentThreadOpenCell,
@@ -3580,10 +3569,8 @@ export function useEditorState(opts: { surface?: EditorSurface } = {}) {
     prevVoteResult,
     doneVoteReview,
     newDocument,
-    noteOpenId,
     openComments,
     openDocument,
-    openNote,
     participantsByTab,
     pollCollaborators,
     redo,
@@ -3786,7 +3773,6 @@ export function useEditorState(opts: { surface?: EditorSurface } = {}) {
     setFillColorSelected,
     setLinkPickerOpenForId,
     setLoadingDocument,
-    setNote,
     setOpacitySelected,
     setShadowSelected,
     setPaddingSelected,
