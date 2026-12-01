@@ -1,7 +1,6 @@
 'use client';
 
 import { useCopyOutGuard } from '@/hooks/ui/useCopyOutGuard';
-import { useInkToText } from '@/hooks/canvas/useInkToText';
 import { contentAddBlocked } from '@/lib/editor-capabilities';
 import { useMergeDuplicateStatuses } from '@/hooks/plan/useMergeDuplicateStatuses';
 import { usePresetCardTypes } from '@/hooks/plan/usePresetCardTypes';
@@ -72,9 +71,7 @@ import {
   type Tab,
 } from '@livedoc/document';
 
-import { useWhiteboard } from '@/hooks/canvas/useWhiteboard';
-import { useSnapColours } from '@/hooks/canvas/useSnapColours';
-import { isPathEditing } from '@/lib/path-edit';
+import { useArrowConnect } from './useArrowConnect';
 import { useCanvasTool } from '@/hooks/canvas/useCanvasTool';
 import { useCommentMentions } from '@/hooks/collab/useCommentMentions';
 import { isMobileViewportSync } from '@/lib/responsive';
@@ -149,7 +146,6 @@ import { useElementLinks } from '@/hooks/canvas/useElementLinks';
 import { useElementSelectionActions } from '@/hooks/canvas/useElementSelectionActions';
 import { useElementStyle } from '@/hooks/canvas/useElementStyle';
 import { useStylePreview } from '@/hooks/canvas/useStylePreview';
-import { useShapeDrawing } from '@/hooks/canvas/useShapeDrawing';
 import { useShareLinks } from '@/hooks/persistence/useShareLinks';
 import { useTabActions } from '@/hooks/persistence/useTabActions';
 import { useTeamLibrariesSweep } from '@/hooks/persistence/useTeamLibrariesSweep';
@@ -211,7 +207,6 @@ import { usePresenceRows } from './usePresenceRows';
 import { usePresenceState } from './usePresenceState';
 import { useEditorDialogs } from './useEditorDialogs';
 import { useElementHelpers } from './useElementHelpers';
-import { useElementCreation } from './useElementCreation';
 import { useMindGrowth } from './useMindGrowth';
 import { useFlowchartGrowth } from './useFlowchartGrowth';
 import { routeGrowth } from './growth-routing';
@@ -2697,8 +2692,15 @@ export function useEditorState(opts: { surface?: EditorSurface } = {}) {
 
   // Template and identity actions. See useTemplateFlow. confirmName
   // stays in the page (also wired into useShareLinks) and is passed in.
-  // The draw slice comes later in this hook, so the template flow reaches its cancel through a ref.
-  const putToolDownRef = useRef<() => void>(() => {});
+  // A draw armed on the canvas is the canvas state's (useCanvasDrawing): it registers how to put it down, and choosing
+  // a template puts it down with the tool.
+  const drawCancelRef = useRef<(() => void) | null>(null);
+  const registerDrawCancel = useCallback((cancel: () => void) => {
+    drawCancelRef.current = cancel;
+    return () => {
+      if (drawCancelRef.current === cancel) drawCancelRef.current = null;
+    };
+  }, []);
   const { chooseTemplate, confirmIdentity, cancelIdentity } = useTemplateFlow({
     activeId,
     tabs,
@@ -2713,7 +2715,10 @@ export function useEditorState(opts: { surface?: EditorSurface } = {}) {
     setSelfParticipant,
     setIdentityPromptOpen,
     requestFit,
-    putToolDown: () => putToolDownRef.current(),
+    putToolDown: () => {
+      drawCancelRef.current?.();
+      setCanvasTool('select');
+    },
     markTabLoaded,
     bringCardTypes: presetCardTypes.bring,
     seedCards: (creates) => void plan.context.addItems?.(creates),
@@ -2863,63 +2868,6 @@ export function useEditorState(opts: { surface?: EditorSurface } = {}) {
 
   // --- Element CRUD --------------------------------------------------------
 
-  // Draw-to-size + freehand pen tooling (pendingDraw state machine +
-  // commit handlers). beginDrawIfEnabled short-circuits the palette
-  // adds below into draw mode; the rest is consumed by the Canvas +
-  // keyboard hook. See useShapeDrawing.
-  // Convert to Text (docs/specs/023-draw-mode/ink-to-text.md): selected pen strokes read into a text element.
-  const inkToText = useInkToText({
-    activeTab,
-    selectionIds: currentSelectionIds,
-    layerLockedIds,
-    commit,
-    readOnly: isReadOnly,
-    createBlocked,
-    aiEnabled: aiCapable,
-    ownerId: selfParticipant.id,
-    toast,
-    selectOnly: (id) => {
-      setMultiSelectedIds(new Set());
-      setSelectedId(id);
-    },
-  });
-  const {
-    pendingDraw,
-    beginDraw,
-    commitDraw,
-    cancelDrawShape,
-    beginFreehand,
-    beginHighlighter,
-    beginMarker,
-    beginShapePen,
-    beginPolygon,
-    beginPath,
-    commitFreehand,
-    commitPolygon,
-    highlighter,
-  } = useShapeDrawing({
-    editsBlocked: createBlocked,
-    readSelection,
-    canvasTool,
-    setCanvasTool,
-    activeTab,
-    drawMode,
-    commit,
-    setSelectedId,
-    setMultiSelectedIds,
-    setEditingId,
-    zoomRef,
-    styleNewElement: styleMemory.styleNewElement,
-    onPlanCardPlace: placePaletteCard,
-    joinsContexts: participant.can.contexts,
-  });
-  useEffect(() => {
-    putToolDownRef.current = () => {
-      cancelDrawShape();
-      setCanvasTool('select');
-    };
-  });
-
   // Mind-map growth (docs/specs/009-elements/mind-node.md) and flowchart growth
   // (docs/specs/009-elements/flowchart.md): Tab / Enter / the "+" ring, routed through one API
   // (growth-routing.ts) so the keyboard and label-editor plumbing serves both.
@@ -2956,48 +2904,15 @@ export function useEditorState(opts: { surface?: EditorSurface } = {}) {
     commitTabs,
   });
 
-  // Palette element-creation handlers. See useElementCreation.
-  const {
-    addShape,
-    addIcon,
-    addSticker,
-    addTechIcon,
-    addTable,
-    addAnnotation,
-    addLinkCard,
-    addVideo,
-    addImage,
-    addBanner,
-    addHero,
-    addHeader,
-    addCallout,
-    addStatRow,
-    addProcess,
-    addFlowchart,
-    addAvatar,
-    dropPaletteItem,
-    addText,
-    addSticky,
-    addArrow,
-    handleCanvasDoubleClick,
-    connectSourceId,
-    connectArrowTo,
-    cancelConnect,
-  } = useElementCreation({
+  // Click-to-connect (docs/specs/008-canvas/canvas-and-palette.md): the armed source, completed on the next element
+  // click or abandoned. The drag reads it; the canvas state's Arrow and Line arm it (useElementCreation).
+  const { connectSourceId, armConnect, cancelConnect, connectArrowTo } = useArrowConnect({
     editsBlocked: createBlocked,
-    imagesBlocked: embedMode,
     activeId,
     activeTab,
-    readSelection,
-    commitTabs,
     setSelectedId,
-    setEditingId,
-    addBoxed,
-    addBoxedAt,
-    beginDraw,
+    commitTabs,
     styleNewElement: styleMemory.styleNewElement,
-    onPlanCardPlace: placePaletteCard,
-    onPlanSheetPlace: (start) => planSpreadsheets.make({ start }),
   });
 
   // Inline-icon attach/detach mutators (a shape's single inline icon).
@@ -3094,35 +3009,6 @@ export function useEditorState(opts: { surface?: EditorSurface } = {}) {
     lockedByOther,
     layerLockedIds,
     layerInertIds,
-  });
-
-  // Snap colours (docs/specs/023-draw-mode/draw-mode.md "Snap colours"): one commit, one undo step.
-  const snapColours = useSnapColours({
-    elements: activeTab.elements,
-    inertIds: layerInertIds,
-    editsBlocked: structureBlocked,
-    commit,
-  });
-
-  // The whiteboard dock (docs/specs/023-draw-mode/draw-mode.md): device-local pens, recognition and
-  // eraser mode, and the dock presses turned into ordinary editor calls.
-  const whiteboardDock = useWhiteboard({
-    activeTab,
-    drawMode,
-    canvasTool,
-    pendingDraw,
-    editsBlocked: structureCreateBlocked,
-    setCanvasTool,
-    selectCanvasTool,
-    beginDraw,
-    cancelDraw: cancelDrawShape,
-    pathEditing: isPathEditing(activeTab.elements, editingId),
-    leavePathEdit: () => setEditingId(null),
-    snapColours,
-    userPreferences,
-    setUserPreferences,
-    writeUserPreferences,
-    ownerId: selfParticipant.id,
   });
 
   // Element styling / layering actions (lock, layer order, text size /
@@ -3681,9 +3567,6 @@ export function useEditorState(opts: { surface?: EditorSurface } = {}) {
     focusBounds,
     // The person's editor mode on the active tab, for the mode switch and the canvas.
     editorMode,
-    canConvertToText: inkToText.canConvertToText,
-    convertToText: inkToText.convertToText,
-    whiteboardDock,
     // Whether anything edited is still unsaved: the new version prompt reloads only once it is not
     // (docs/specs/016-platform/new-version-prompt.md).
     hasUnsavedChanges,
@@ -3783,34 +3666,21 @@ export function useEditorState(opts: { surface?: EditorSurface } = {}) {
     // onto the picked layer.
     moveSelectedToLayer: (layerId: string) =>
       layersState.moveSelectionToLayer(currentSelectionIds(), layerId),
-    addArrow,
     addComment,
     replaceCommentId,
-    addIcon,
-    addSticker,
-    addTechIcon,
     connectSourceId,
     connectArrowTo,
     cancelConnect,
+    // What the canvas state's drawing reads (components/canvas/state/useCanvasDrawing.ts): the connect's arming, the
+    // selection's ids, a Plan card placed from the palette, the tool picked from the dock, and its draw's put-down.
+    armConnect,
+    currentSelectionIds,
+    placePaletteCard,
+    selectCanvasTool,
+    registerDrawCancel,
     dropIconOnElement,
     removeIconFromElement,
-    addImage,
     addImageFromGallery,
-    addShape,
-    addSticky,
-    addTable,
-    addAnnotation,
-    addLinkCard,
-    addVideo,
-    addBanner,
-    addHero,
-    addHeader,
-    addCallout,
-    addStatRow,
-    addProcess,
-    addFlowchart,
-    addAvatar,
-    dropPaletteItem,
     // The empty Plan tab's board picker places its board in the middle of the view.
     getViewportCenter,
     addTab,
@@ -3819,7 +3689,6 @@ export function useEditorState(opts: { surface?: EditorSurface } = {}) {
     removeDrawingTabs,
     // Who is in which tab, by participant id: a text document keeps a drawing someone is in (objects.md "Deleting").
     remoteTabFocus,
-    addText,
     aiCapable,
     anyWelcomeOpen,
     applyAiElements,
@@ -3857,12 +3726,6 @@ export function useEditorState(opts: { surface?: EditorSurface } = {}) {
     pressArmedAction,
     beginEdit,
     beginEndpointDrag,
-    beginFreehand,
-    beginHighlighter,
-    beginMarker,
-    beginShapePen,
-    beginPolygon,
-    beginPath,
     bringSelectedToFront,
     broadcastAvatar,
     broadcastAvatarPush,
@@ -3876,7 +3739,6 @@ export function useEditorState(opts: { surface?: EditorSurface } = {}) {
     canvasPointerRef,
     canRedo,
     canUndo,
-    cancelDrawShape,
     cancelEdit,
     canvasMainRef,
     // Side by side (docs/specs/007-editor/split-view.md) hands the editor a tab already aimed.
@@ -3895,9 +3757,6 @@ export function useEditorState(opts: { surface?: EditorSurface } = {}) {
     commentRows,
     commentThreadOpenId,
     commentThreadOpenCell,
-    commitDraw,
-    commitFreehand,
-    commitPolygon,
     styleNewElement: styleMemory.styleNewElement,
     commitLabel,
     commitTable,
@@ -3931,7 +3790,6 @@ export function useEditorState(opts: { surface?: EditorSurface } = {}) {
     fitToScreen,
     folders,
     followLink,
-    handleCanvasDoubleClick,
     hydrated,
     identityOnlyScreenOpen,
     imageContext,
@@ -3998,7 +3856,6 @@ export function useEditorState(opts: { surface?: EditorSurface } = {}) {
     openDocument,
     openNote,
     participantsByTab,
-    pendingDraw,
     pollCollaborators,
     redo,
     refreshRecentImages,
@@ -4303,7 +4160,6 @@ export function useEditorState(opts: { surface?: EditorSurface } = {}) {
     editsBlocked,
     endVoteUntallied: endVote,
     eraserSettings,
-    highlighter,
     ideaPosts,
     liveActiveElements,
     markCheckpoint,

@@ -18,14 +18,12 @@ function connect(toId: string) {
       editsBlocked: false,
       activeId: 't',
       activeTab: tab,
-      readSelection: () => ({ selectedId: 's', multiSelectedIds: new Set() }) as never,
       setSelectedId: vi.fn(),
-      beginDraw: vi.fn(),
       commitTabs,
       styleNewElement: (el) => el,
     }),
   );
-  act(() => hook.result.current.addArrow());
+  act(() => hook.result.current.armConnect('s', 'to'));
   act(() => hook.result.current.connectArrowTo(toId));
   return { commitTabs, armed: hook.result.current.connectSourceId };
 }
@@ -39,5 +37,40 @@ describe('useArrowConnect', () => {
 
   it('draws nothing back to the element it started from', () => {
     expect(connect('s').commitTabs).not.toHaveBeenCalled();
+  });
+
+  it('draws the armed heads: none for the Line tool', () => {
+    const commitTabs = vi.fn();
+    const hook = renderHook(() =>
+      useArrowConnect({
+        editsBlocked: false,
+        activeId: 't',
+        activeTab: tab,
+        setSelectedId: vi.fn(),
+        commitTabs,
+        styleNewElement: (el) => el,
+      }),
+    );
+    act(() => hook.result.current.armConnect('s', 'none'));
+    expect(hook.result.current.connectSourceId).toBe('s');
+    act(() => hook.result.current.connectArrowTo('far'));
+    const [[update]] = commitTabs.mock.calls as [[(tabs: Tab[]) => Tab[]]];
+    expect(update([tab])[0]!.elements.at(-1)).toMatchObject({ type: 'arrow', arrowEnds: 'none' });
+  });
+
+  it('forgets the armed source on cancel', () => {
+    const hook = renderHook(() =>
+      useArrowConnect({
+        editsBlocked: false,
+        activeId: 't',
+        activeTab: tab,
+        setSelectedId: vi.fn(),
+        commitTabs: vi.fn(),
+        styleNewElement: (el) => el,
+      }),
+    );
+    act(() => hook.result.current.armConnect('s', 'to'));
+    act(() => hook.result.current.cancelConnect());
+    expect(hook.result.current.connectSourceId).toBeNull();
   });
 });

@@ -1,16 +1,16 @@
 'use client';
 
 import { surfaceOf } from '@livedoc/document';
-import type { DocumentCore } from '@/app/document/[id]/EditorContext';
 import { useCanvasKeyboardShortcuts } from '@/hooks/canvas/useCanvasKeyboardShortcuts';
 import { useNudgeSelection } from '@/hooks/canvas/useNudgeSelection';
 import { isCanvasCovered } from '@/hooks/plan/plan-cover-store';
 import { selectAllIds } from '@/lib/select-all-ids';
+import type { DrawingEditor } from './useCanvasDrawing';
 
 // The canvas's keys (docs/specs/006-document/kinds-outside-the-canvas.md "The editor's state"; the keymap in
 // docs/specs/008-canvas/canvas-and-palette.md "Keyboard shortcuts"): they listen only while a canvas tab shows, so on
 // a surface tab no canvas key acts, and while they listen they take the document's keys too, in the canvas's order.
-export function useCanvasKeys(core: DocumentCore): void {
+export function useCanvasKeys(core: DrawingEditor): void {
   const {
     activeTab,
     documentWorkbook,

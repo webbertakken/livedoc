@@ -1,6 +1,7 @@
 import type { DocumentCore } from '@/app/document/[id]/EditorContext';
 import { useBoardActions } from './useBoardActions';
 import { useCanvasCollab } from './useCanvasCollab';
+import { useCanvasDrawing } from './useCanvasDrawing';
 import { useCanvasEdits } from './useCanvasEdits';
 import { useCanvasKeys } from './useCanvasKeys';
 import { useCanvasSearch } from './useCanvasSearch';
@@ -14,14 +15,18 @@ import { useCanvasUpkeep } from './useCanvasUpkeep';
 // person's own view. The canvas's fields leave the document core for it slice by slice (plans/0027).
 export function useCanvasState(core: DocumentCore) {
   useCanvasUpkeep(core);
-  useCanvasKeys(core);
-  useCanvasSearch(core);
+  // The tool's upkeep before drawing's: a mode's tool is set before the dock picks up its pen on entering Draw mode.
   const tool = useCanvasToolUpkeep(core);
+  // Drawing before the keys, search and the canvas's edits: they read its acts with the core.
+  const drawing = useCanvasDrawing(core);
+  const withDrawing = { ...core, ...drawing };
+  useCanvasKeys(withDrawing);
+  useCanvasSearch(withDrawing);
   const collab = useCanvasCollab(core);
   const boards = useBoardActions(core);
-  const edits = useCanvasEdits(core);
+  const edits = useCanvasEdits(withDrawing);
   const laser = useCanvasLaser(core);
-  return { ...tool, ...collab, ...boards, ...edits, ...laser };
+  return { ...drawing, ...tool, ...collab, ...boards, ...edits, ...laser };
 }
 
 export type CanvasState = ReturnType<typeof useCanvasState>;

@@ -29,7 +29,10 @@ export type CommandContextRead = {
 
 /** The catalogue's context, and the selection it was read with (a command acts on it). `open`: the search is showing;
  *  only then does the context follow the selection (docs/specs/008-canvas/canvas-performance.md). */
-export function useCommandContext(ctx: DocumentCore, open: boolean): CommandContextRead {
+export function useCommandContext(
+  ctx: DocumentCore & { canConvertToText?: () => boolean },
+  open: boolean,
+): CommandContextRead {
   const { selectedId, multiSelectedIds } = useSelectionOf(
     useCallback((s: Selection) => (open ? s : EMPTY_SELECTION), [open]),
   );
@@ -69,7 +72,8 @@ export function useCommandContext(ctx: DocumentCore, open: boolean): CommandCont
   const singleTakesAttachments = single ? takesAttachments(single) : true;
   const singleIsShape = single?.type === 'shape';
   const singleRotates = single ? supportsRotation(single) : false;
-  const convertible = selectionCount > 0 && canConvertToText();
+  // Convert to Text is the canvas's (useCanvasDrawing): the document's commands never offer it.
+  const convertible = selectionCount > 0 && (canConvertToText?.() ?? false);
   // A flip needs an unlocked member to mirror (docs/specs/008-canvas/selection-transforms.md).
   const flippable =
     selectionCount > 0 &&

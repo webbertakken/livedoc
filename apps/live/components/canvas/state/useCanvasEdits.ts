@@ -1,7 +1,6 @@
 'use client';
 
 import { DEFAULT_SCHEME_ID } from '@livedoc/document';
-import type { DocumentCore } from '@/app/document/[id]/EditorContext';
 import { useCanvasEraser } from '@/hooks/canvas/useCanvasEraser';
 import { useLibraryShapeInsert } from '@/hooks/canvas/useLibraryShapeInsert';
 import { usePathCommits } from '@/hooks/canvas/usePathCommits';
@@ -11,11 +10,12 @@ import { useTagColourSetter } from '@/hooks/editor/useTagColourSetter';
 import { usePlanTabActions } from '@/hooks/plan/usePlanTabActions';
 import { useSheetCsvDrop } from '@/hooks/sheets/useSheetCsvDrop';
 import { writeUserPreferences } from '@/lib/user-preferences';
+import type { DrawingEditor } from './useCanvasDrawing';
 
 // The canvas's edits that its own tools, palette and panels call (docs/specs/008-canvas/): a tag's colour, the Path tool, the
 // eraser, Quick Style, a file dropped, a library shape placed, a Board or Dashboard tab started. Each runs only when
 // called from the canvas, so none has anything to do before a canvas tab shows.
-export function useCanvasEdits(core: DocumentCore) {
+export function useCanvasEdits(core: DrawingEditor) {
   const {
     activeId,
     activeTab,
