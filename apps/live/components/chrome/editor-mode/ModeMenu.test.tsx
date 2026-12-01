@@ -86,10 +86,9 @@ describe('ModeMenu', () => {
     );
   });
 
-  it('opens from the named chip, which says Shift+D and is what the Leave Pages card hangs from', () => {
+  it('opens from the named chip, which says Shift+D', () => {
     open('draw', false);
     const chip = screen.getByRole('button', { name: 'Tab mode: Sketch' });
-    expect(chip.hasAttribute('data-mode-switch')).toBe(true);
     expect(chip.getAttribute('aria-keyshortcuts')).toBe('Shift+D');
     expect(chip.getAttribute('aria-expanded')).toBe('true');
   });

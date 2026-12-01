@@ -109,7 +109,7 @@ Fork C2, after the run (Webber, 2026-11-26): Pages mode goes whole, with no comp
 - **A stored tab with pages**: its `pages`, `articles` and `pageOrientation` are read as nothing; its elements stay
   on the canvas where they are, as D8 rules for pages that are not articles; a tab stored opening in Pages opens in
   Structured. Nothing stored is deleted by the removal.
-- **Unmigrated pages on a host**: where a room finds a stored tab still holding pages or articles, the api logs once
+- **Unmigrated pages on a host**: where a room reads a stored tab still holding pages or articles, the api logs once
   per room `[migrate-pages] unmigrated <documentId>`, naming the path: set `PAGES_MIGRATION=run` and let it run
   before upgrading past the last release that carries the migration (named in self-hosting.md once Phase 7 removes it).
   [Self-hosting](../../operations/self-hosting.md) says so from the release that removes Pages mode: its pages are

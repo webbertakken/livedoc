@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import type { Tab } from '@livedoc/document';
 import { sqliteD1, type SqliteD1 } from '../test-sqlite-d1';
 import { copyDocument } from './documents';
@@ -189,5 +189,48 @@ describe('tab revisions', () => {
     expect(() => db.sql.exec("UPDATE tabs SET data = '{}' WHERE id = 't1'")).toThrow(
       'tab_rev_stale',
     );
+  });
+});
+
+// docs/specs/034-text-documents/migration.md "Pages mode removed": a tab still holding pages or articles names its
+// document once, with the path, so a host that skipped the migration hears of it before upgrading past it.
+describe('a tab read with unmigrated pages', () => {
+  function documentWith(id: string, data: Record<string, unknown>): SqliteD1 {
+    const db = sqliteD1();
+    db.sql.exec(`INSERT INTO documents (id, owner_id, name, shareable, saved_at, created_at)
+                 VALUES ('${id}', 'o', 'Doc', 0, 1, 1)`);
+    db.sql.exec(
+      `INSERT INTO tabs (id, name, data, updated_at) VALUES ('t1', 'Board', '${JSON.stringify(data)}', 1)`,
+    );
+    db.sql.exec(
+      `INSERT INTO document_tabs (document_id, tab_id, order_index, added_at) VALUES ('${id}', 't1', 0, 1)`,
+    );
+    return db;
+  }
+
+  it('warns once per document, naming the way to migrate', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const db = documentWith('P1', { elements: [], pages: [{ id: 'p', kind: 'article' }] });
+    await getTab(db.env, 'P1', 't1');
+    await getTab(db.env, 'P1', 't1');
+    expect(warn).toHaveBeenCalledTimes(1);
+    expect(warn.mock.calls[0]![0]).toMatch(
+      /^\[migrate-pages\] unmigrated P1 .*PAGES_MIGRATION=run/,
+    );
+    warn.mockRestore();
+  });
+
+  it('warns of stored articles too, and of nothing for a tab without them', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    await getTab(
+      documentWith('P2', { elements: [], articles: { a: { blocks: [] } } }).env,
+      'P2',
+      't1',
+    );
+    await getTab(documentWith('P3', { elements: [], pages: [], articles: {} }).env, 'P3', 't1');
+    expect(warn.mock.calls.map((c) => String(c[0]).split(' ').slice(0, 3).join(' '))).toEqual([
+      '[migrate-pages] unmigrated P2',
+    ]);
+    warn.mockRestore();
   });
 });
