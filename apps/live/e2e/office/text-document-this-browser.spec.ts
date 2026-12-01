@@ -48,8 +48,13 @@ test('a text document in This Browser keeps its writing across a reload and down
   await expect(page.locator(READY)).toBeVisible();
   await page.locator(BODY).click();
   await page.keyboard.type('Written with no server.');
-  // Saved in this browser a moment after the typing stops.
-  await expect.poll(() => page.evaluate(savedStates, id)).toBe(1);
+  // Saved in this browser a moment after the typing stops: the status says so once nothing is left to write. A count
+  // of saved states alone let a save made mid-typing pass on a slow machine, and the reload lost the rest.
+  await expect(page.locator('[data-save-status]')).toHaveAttribute(
+    'data-save-status',
+    'this-browser',
+  );
+  await expect.poll(() => page.evaluate(savedStates, id)).toBeGreaterThanOrEqual(1);
 
   await page.reload();
   await expect(page.locator(READY)).toBeVisible();
