@@ -191,6 +191,24 @@ Every case of [Security](../../research/sheets-open-standard/security.md) is a t
 - CSV and TSV are injection-safe, as today ([Sheet](sheet.md#csv)).
 - **PDF (.pdf)** opens the print settings view ([Print](#print)) with **Export** in place of **Next**: Export
   downloads the PDF Print would print, as `<spreadsheet>.pdf` (D594).
+- **Web Page (.html, zipped)** downloads `<spreadsheet>.zip`, as Google's: a page `<sheet>.html` for each sheet not
+  hidden, in the sheet bar's order, and a `resources` folder with `sheet.css` and the pictures the pages show
+  (D702).
+  - A page is the sheet as a table under its name: its column letters and row numbers, then its cells from A1 to the
+    last filled cell or the last cell a chart or an image over cells covers, in rows and columns not hidden, each as
+    the grid draws it (its text as shown, font, size, colour, fill, alignment, wrapping, borders, merged cells, a link
+    by an allowed scheme, a sparkline, a dropdown chip, a picture in a cell kept in proportion), at the grid's
+    column widths and row heights.
+  - Its images over cells and its charts sit over the cells where they sit in the grid, images under charts; a
+    chart is drawn on its card in light colours, as an SVG in the page.
+  - A page is HTML and CSS alone: no script, no address outside the zip.
+  - A file name is the sheet's name with `\ / : * ? " < > |` and control characters made `_`; a name taken twice
+    over, ignoring case, gets ` (2)`, ` (3)` and so on.
+  - A picture that cannot be read is left out of its page; the zip still downloads.
+  - While the zip is made a notice says "Making the web page…"; one that cannot be made says "The web page
+    couldn’t be made. Try again."; a workbook whose pages hold more than 500,000 cells says "This workbook is too
+    large for a web page. Download it as Excel instead." (`SHEET_WEB_PAGE_CELLS_MAX`).
+  - Telemetry: `Spreadsheet · Exported · Html`.
 - Built for CSV and TSV: the open sheet's every row and column up to its last filled cell or the last value a spill
   or pivot table shows, each value as shown, written by the api (in this browser for a spreadsheet in This Browser) as
   `<spreadsheet> - <sheet>.csv` (or `.tsv`), UTF-8; a TSV is a CSV with tabs for commas, quoted the same way, so it
@@ -397,6 +415,9 @@ The code cites each by its id.
   across a page break; the repeated frozen rows and columns carry their part only on the first pages, so it prints
   once; a whole-sheet print reaches the last cell one covers; a chart and a cut picture drawn as a picture at twice
   its printed size (default).
+- **D702** Web Page (.html, zipped): Google's zip of one page per sheet and a `resources` folder; each page the
+  sheet's table with its letters and numbers, its objects placed over it, made in the browser so a spreadsheet in
+  This Browser downloads it too; at most 500,000 cells in all (default).
 - **D598** Custom page breaks: Google's way, the breaks a print makes dragged, each one moved custom; a custom break
   starts a page in every scale, the fit worked out on the whole sheet first, and a page still too big splits where it
   runs out, as Excel's manual breaks do; the view draws the sheet's pages at the print scale, each drawn as it nears

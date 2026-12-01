@@ -3,8 +3,7 @@
 // crosses goes on over the next page; the repeated frozen rows and columns carry their part only on the first pages.
 // Images under charts, as the grid draws them; a chart on its card, in light colours, as an SVG of its own. Placement
 // and drawing are the sheet image's (@livedoc/plan-art). Pure.
-import { renderElementsToSvg } from '@livedoc/document';
-import { sheetChartElements, sheetObjectPlacer, sheetOverCellObjects } from '@livedoc/plan-art';
+import { sheetChartSvg, sheetObjectPlacer, sheetOverCellObjects } from '@livedoc/plan-art';
 import {
   colWidth,
   PX_PER_POINT,
@@ -44,15 +43,6 @@ type Block = {
   readonly y: number;
   readonly carries: boolean;
 };
-
-/** A chart as an SVG of its own, its view its card's box from (0, 0). */
-export function chartSvg(wb: Workbook, sheetId: string, chart: SheetChart): string {
-  const elements = sheetChartElements(wb, sheetId, chart, { x: 0, y: 0 }, 0, 0);
-  return renderElementsToSvg(
-    { id: `print-${chart.id}`, name: chart.title ?? 'Chart', kind: 'sheet', elements },
-    { padding: 0, background: 'transparent' },
-  );
-}
 
 export function printObjects(input: {
   readonly wb: Workbook;
@@ -145,7 +135,7 @@ export function printObjects(input: {
     draw(image, () => ({ kind: 'image', imageId: image.imageId, fit: 'fill' }));
   for (const chart of charts) {
     let svg: string | undefined;
-    draw(chart, () => ({ kind: 'chart', svg: (svg ??= chartSvg(wb, page.sheetId, chart)) }));
+    draw(chart, () => ({ kind: 'chart', svg: (svg ??= sheetChartSvg(wb, page.sheetId, chart)) }));
   }
   return out;
 }

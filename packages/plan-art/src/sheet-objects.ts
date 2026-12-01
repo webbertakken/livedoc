@@ -5,6 +5,7 @@
 import {
   createShape,
   planPalette,
+  renderElementsToSvg,
   type Element,
   type ImageElement,
   type ShapeElement,
@@ -126,4 +127,13 @@ export function sheetChartElements(
     : null;
   const el = sheetChartElement(chart, sheetId, table, at);
   return [chartCard(chart, x, y), { ...el, x, y }];
+}
+
+/** A chart as an SVG of its own, its view its card's box from (0, 0). */
+export function sheetChartSvg(wb: Workbook, sheetId: string, chart: SheetChart): string {
+  const elements = sheetChartElements(wb, sheetId, chart, { x: 0, y: 0 }, 0, 0);
+  return renderElementsToSvg(
+    { id: `chart-${chart.id}`, name: chart.title ?? 'Chart', elements },
+    { padding: 0, background: 'transparent' },
+  );
 }
