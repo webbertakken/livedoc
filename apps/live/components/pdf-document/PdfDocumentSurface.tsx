@@ -17,7 +17,6 @@ import {
 } from 'react';
 import type { AccessLevel } from '@livedoc/api-schema';
 import { Mark, type PageInfo } from '@livedoc/pdf-documents';
-import type { ReviewThreadRow } from '@/lib/office/review/comment-filters';
 import type { OfficeChrome } from '@/components/office/office-chrome';
 import { OfficePanelLayout } from '@/components/office/OfficePanel';
 import { OfficeTitleRow } from '@/components/office/OfficeTitleRow';
@@ -38,15 +37,11 @@ import type { BindPdfLiveChanges } from '@/lib/pdf-document/pdf-live-binding';
 import { pdfLocalBinding } from '@/lib/pdf-document/pdf-local-binding';
 import { lookControls } from '@/lib/pdf-document/pdf-look-controls';
 import { pdfChangeableStore } from '@/lib/pdf-document/pdf-changeable-marks';
-import { marksOnPage, pdfMarksStore } from '@/lib/pdf-document/pdf-marks-store';
+import { pdfMarksStore } from '@/lib/pdf-document/pdf-marks-store';
 import { usePdfFileMarksHidden } from '@/lib/pdf-document/usePdfFileMarksHidden';
 import { droppedChangeCopy, lostChangesCopy } from '@/lib/pdf-document/pdf-surface-copy';
 import { usePdfDownload } from '@/lib/pdf-document/usePdfDownload';
-import {
-  usePdfCommentsSummary,
-  writeSummaryPdf,
-  type SummaryFormat,
-} from '@/lib/pdf-document/usePdfCommentsSummary';
+import { usePdfSurfacePrint } from '@/lib/pdf-document/usePdfSurfacePrint';
 import { usePdfDarkPages } from '@/lib/pdf-document/usePdfDarkPages';
 import { usePdfMarkRestyle } from '@/lib/pdf-document/usePdfMarkRestyle';
 import { usePdfMarkSelection } from '@/lib/pdf-document/usePdfMarkSelection';
@@ -57,7 +52,6 @@ import { usePdfFullScreen } from '@/lib/pdf-document/usePdfFullScreen';
 import { PdfLookContext } from '@/lib/pdf-document/pdf-look';
 import { PdfStampPicturesContext } from '@/lib/pdf-document/pdf-stamp-pictures';
 import { usePdfReadMode } from '@/lib/pdf-document/usePdfReadMode';
-import { usePdfPrint, type PdfPrintSource } from '@/lib/pdf-document/usePdfPrint';
 import { pdfPresencePeersOf, usePdfPresencePeers } from '@/lib/pdf-document/pdf-presence-store';
 import { usePdfPresencePlace } from '@/lib/pdf-document/usePdfPresencePlace';
 import { settlePdfDrafts, usePdfDraftPeers } from '@/lib/pdf-document/pdf-draft-store';
@@ -472,46 +466,17 @@ export function PdfDocumentSurface({
     go: threads.go,
     onProblem: setProblem,
   });
-  // comments.md "Summary": the threads by page, downloaded or printed after the pages.
-  const summary = usePdfCommentsSummary({
+  // "Printing", comments.md "Summary": Print, and the threads by page downloaded or printed after the pages.
+  const { printing, summaryActions, panelSummary } = usePdfSurfacePrint({
+    ready,
+    marks,
+    readStored,
+    readPicture: readStampPicture,
+    threads,
     documentName,
-    rows: threads.rows,
-    marks: threads.marks,
-    pages: ready?.pages ?? NO_PAGES,
+    copyOut: chrome?.copyOut ?? true,
     onProblem: setProblem,
   });
-  const printSource = useMemo<PdfPrintSource | null>(
-    () =>
-      ready && marks && readStored
-        ? {
-            engine: ready.engine,
-            doc: ready.binding.doc,
-            pages: ready.pages,
-            permissions: ready.permissions,
-            marksOn: (page) => marksOnPage(marks.get(), page.name),
-            readStored,
-            readPicture: readStampPicture,
-            summary: { offered: summary.any, of: summary.forPrint, write: writeSummaryPdf },
-          }
-        : null,
-    [ready, marks, readStored, readStampPicture, summary.any, summary.forPrint],
-  );
-  const printing = usePdfPrint({
-    source: printSource,
-    documentName,
-    onProblem: setProblem,
-  });
-  // The comments panel's Print with comments and Download a summary: a copy out (copy-out.md).
-  const copiesOut = chrome?.copyOut ?? true;
-  const panelSummary = useMemo(
-    () => ({
-      offer: { copyOut: copiesOut, printable: printing.allowed, threads: summary.any },
-      download: (listed: readonly ReviewThreadRow[], as: SummaryFormat) =>
-        void summary.download(listed, as),
-      print: printing.openWithSummary,
-    }),
-    [copiesOut, printing.allowed, printing.openWithSummary, summary],
-  );
   const { threads: threadList, selected: threadSelected, press: pressThread } = threads;
   const commenting = marking && commenter !== null;
   const pageThreads = useMemo(
@@ -538,7 +503,7 @@ export function PdfDocumentSurface({
     () => ({
       ...modeActions,
       ...(storedFile ? { [DOWNLOAD_PDF]: { run: () => void download() } } : {}),
-      ...(ready ? summary.actions : {}),
+      ...(ready ? summaryActions : {}),
       ...(ready
         ? {
             ...viewChrome.actions,
@@ -584,7 +549,7 @@ export function PdfDocumentSurface({
       modeActions,
       storedFile,
       download,
-      summary.actions,
+      summaryActions,
       ready,
       viewChrome,
       panels.actions,
