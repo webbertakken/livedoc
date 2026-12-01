@@ -4,7 +4,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { PDF_STORED_FILE_HEADER } from '@livedoc/api-schema';
 import { blobKeyOf, FILE_PREVIOUS_VERSION_DAYS, type BlobKey } from '@livedoc/document';
-import { Mark, PageName, PdfLiveChanges, type Quad } from '@livedoc/pdf-documents';
+import { Mark, PageName, PdfLiveChanges, PdfThreads, type Quad } from '@livedoc/pdf-documents';
 import { base64OfBytes } from '@livedoc/text-documents';
 import { keepStoredFile, tabBlobHolds } from '../blob-store/tab-blobs';
 import { testFilesBucket } from '../blob-store/test-files-bucket';
@@ -240,6 +240,26 @@ describe('replacing the stored file', () => {
     expect(console.info).toHaveBeenCalledWith(
       `[pdf] stored-file-replaced reason=budget from=${first.slice(0, 8)} to=${second.slice(0, 8)} document=D tab=t1`,
     );
+  });
+
+  // live-editing-and-storage.md "Replacing the stored file", saving.md "When the stored file is replaced": the comment
+  // threads stay, whole, by their marks' ids, which the new file names its marks by.
+  it('keeps the comment threads, every comment, reaction and state, by their marks’ ids', async () => {
+    const { tabs } = room();
+    const doc = PdfLiveChanges.load([highlightUpdate('m1', first)]);
+    const author = { key: 'k-ada', name: 'Ada', colour: '#112233' };
+    PdfThreads.begin(doc, 'm1', { id: 'c1', text: 'Why?', at: 1, author }, null);
+    PdfThreads.reply(doc, 'm1', { id: 'c2', text: 'Because', at: 2, author }, null);
+    PdfThreads.react(doc, 'm1', 'c1', { emoji: '👍', key: 'k-bo', on: true }, null);
+    PdfThreads.begin(doc, 'gone', { id: 'c3', text: 'Orphan', at: 3, author }, null);
+    PdfThreads.resolve(doc, 'gone', true, null);
+    expect(await tabs.accept(editor, frame(PdfLiveChanges.encode(doc), first))).toBe(true);
+    const kept = PdfThreads.read(doc);
+    expect(await tabs.replace(editor, await asking(), 9)).toBe(true);
+    const state = PdfLiveChanges.load([await readLiveTabState(db.env, PDF_LIVE_TAB, 't1')]);
+    expect(PdfThreads.read(state)).toEqual(kept);
+    expect(PdfLiveChanges.marks(state)).toEqual([]);
+    expect(PdfLiveChanges.stored(state)).toEqual({ blob: second, pages: 2 });
   });
 
   it.each([

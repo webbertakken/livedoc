@@ -6,13 +6,18 @@
 import * as Y from 'yjs';
 import { canonical } from './canonical';
 import { PdfChange, type PdfChangeRoot, type PdfEntry } from './pdf-change';
+import { PdfThreads } from './threads';
+import { carryThread, isThreadEntry, type ThreadEntry } from './unconfirmed-threads';
 
 /** The roots an unconfirmed change is read from, in the layout's order. */
 const ROOTS: readonly PdfChangeRoot[] = ['marks', 'fieldValues', 'pages', 'removed'];
 
-/** An entry this browser holds otherwise than the room is known to hold it. */
+/** Where an unconfirmed change is read from: a root of entries, or the comment threads, carried comment by comment. */
+export type UnconfirmedRoot = PdfChangeRoot | 'threads';
+
+/** An entry this browser holds otherwise than the room is known to hold it; a thread's as `ThreadEntry`. */
 export type UnconfirmedChange = {
-  readonly root: PdfChangeRoot;
+  readonly root: UnconfirmedRoot;
   readonly id: string;
   /** What the room is known to hold there; null where it holds nothing. */
   readonly held: PdfEntry | null;
@@ -37,7 +42,8 @@ export type PdfCarried = {
   readonly lost: readonly UnconfirmedChange[];
 };
 
-const entryOf = (doc: Y.Doc, root: PdfChangeRoot, id: string): PdfEntry | null => {
+const entryOf = (doc: Y.Doc, root: UnconfirmedRoot, id: string): PdfEntry | null => {
+  if (root === 'threads') return PdfThreads.one(doc, id);
   const entry = doc.getMap<unknown>(root).get(id);
   return entry instanceof Y.Map ? entry.toJSON() : null;
 };
@@ -48,10 +54,10 @@ const isEntry = (value: unknown): value is PdfEntry =>
 const same = (one: unknown, other: unknown): boolean => canonical(one) === canonical(other);
 
 /** The properties `made` holds otherwise than `held`, set; those it no longer holds, unset. */
-function changed(change: UnconfirmedChange, held: PdfEntry, made: PdfEntry): PdfChange {
+function changed(root: PdfChangeRoot, id: string, held: PdfEntry, made: PdfEntry): PdfChange {
   return {
-    root: change.root,
-    id: change.id,
+    root,
+    id,
     set: Object.fromEntries(Object.entries(made).filter(([key, value]) => !same(held[key], value))),
     unset: Object.keys(held).filter((key) => !(key in made)),
   };
@@ -64,9 +70,10 @@ function carriedAs(
   anchors: PdfAnchors,
 ): PdfChange | 'already' | 'lost' | null {
   const { root, id, held, made } = change;
+  if (root === 'threads') return null;
   const now = entryOf(doc, root, id);
   if (made) {
-    if (held && now) return changed(change, held, made);
+    if (held && now) return changed(root, id, held, made);
     if (root === 'marks') {
       // The file's own under this id: the replacement wrote it in. A look given it since has nowhere to go yet.
       if (anchors.fileMarks.has(id)) return held ? 'lost' : 'already';
@@ -89,7 +96,7 @@ export const PdfUnconfirmed = {
    * changed or removed here and not yet confirmed, by root and then by id.
    */
   read: (room: Y.Doc, live: Y.Doc): UnconfirmedChange[] =>
-    ROOTS.flatMap((root) => {
+    [...ROOTS, 'threads' as const].flatMap((root) => {
       const ids = new Set([...room.getMap(root).keys(), ...live.getMap(root).keys()]);
       return [...ids].sort().flatMap((id): UnconfirmedChange[] => {
         const held = entryOf(room, root, id);
@@ -103,9 +110,14 @@ export const PdfUnconfirmed = {
     (Array.isArray(value) ? value : []).flatMap((item: unknown): UnconfirmedChange[] => {
       if (!isEntry(item)) return [];
       const { root, id, held, made } = item;
-      if (!ROOTS.includes(root as PdfChangeRoot) || typeof id !== 'string') return [];
+      if (typeof id !== 'string' || (held === null && made === null)) return [];
+      if (root === 'threads') {
+        if ((held !== null && !isThreadEntry(held)) || (made !== null && !isThreadEntry(made)))
+          return [];
+        return [{ root, id, held, made }];
+      }
+      if (!ROOTS.includes(root as PdfChangeRoot)) return [];
       if ((held !== null && !isEntry(held)) || (made !== null && !isEntry(made))) return [];
-      if (held === null && made === null) return [];
       return [{ root: root as PdfChangeRoot, id, held, made }];
     }),
 
@@ -125,6 +137,19 @@ export const PdfUnconfirmed = {
     if (changes.length === 0) return { carried, already, lost };
     doc.transact(() => {
       for (const change of changes) {
+        if (change.root === 'threads') {
+          const thread = carryThread(
+            doc,
+            change.id,
+            change.held as ThreadEntry | null,
+            change.made as ThreadEntry | null,
+            origin,
+          );
+          if (thread === 'carried') carried += 1;
+          else if (thread === 'already') already += 1;
+          else lost.push(change);
+          continue;
+        }
         const as = carriedAs(doc, change, anchors);
         if (as === 'already') already += 1;
         else if (as === 'lost') lost.push(change);

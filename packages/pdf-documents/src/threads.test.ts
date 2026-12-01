@@ -46,3 +46,22 @@ describe('PdfThreads', () => {
     expect(PdfThreads.read(doc)).toEqual([]);
   });
 });
+
+// live-editing-and-storage.md "Replacing the stored file": the threads made again on the new state, whole.
+describe('PdfThreads.copy', () => {
+  it('makes every thread again, its comments, reactions and state, and leaves one the target holds', () => {
+    const from = PdfLiveChanges.load();
+    PdfThreads.begin(from, 'm1', comment('a', 1), null);
+    PdfThreads.reply(from, 'm1', comment('b', 2), null);
+    PdfThreads.react(from, 'm1', 'a', { emoji: '👍', key: 'k-bo', on: true }, null);
+    PdfThreads.resolve(from, 'm1', true, null);
+    PdfThreads.begin(from, 'm2', comment('c', 3), null);
+    const to = PdfLiveChanges.load();
+    PdfThreads.begin(to, 'm2', comment('own', 9), null);
+    PdfThreads.copy(from, to, null);
+    expect(PdfThreads.read(to)).toEqual([
+      PdfThreads.read(from)[0],
+      { mark: 'm2', resolved: false, comments: [comment('own', 9)] },
+    ]);
+  });
+});
