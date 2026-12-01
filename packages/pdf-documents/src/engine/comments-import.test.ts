@@ -67,6 +67,22 @@ describe('importComments', () => {
     expect(threads.get('sq2')!.page).toBe(pages[1]!.info.name);
   });
 
+  it("reads another PDF's comments exported as FDF as it reads XFDF", async () => {
+    const pages = pagesOf(await textPdf(2));
+    const fdf = (await exportComments(await reviewedPdf(), 'fdf', null, 'a.pdf', null))!;
+    const xfdfFile = (await exportComments(await reviewedPdf(), 'xfdf', null, 'a.pdf', null))!;
+    const fromFdf = await importComments(fdf.bytes, 'fdf', pages, pdfium);
+    const fromXfdf = await importComments(xfdfFile.bytes, 'xfdf', pages, pdfium);
+    if (!fromFdf.ok || !fromXfdf.ok) throw new Error('refused');
+    expect(fromFdf.marks.map((m) => [m.id, m.kind])).toEqual(
+      fromXfdf.marks.map((m) => [m.id, m.kind]),
+    );
+    expect(fromFdf.threads.map((t) => [t.mark, t.resolved, t.comments.length])).toEqual(
+      fromXfdf.threads.map((t) => [t.mark, t.resolved, t.comments.length]),
+    );
+    expect(fromFdf.threads.length).toBeGreaterThan(0);
+  });
+
   it('skips and counts an annotation for a page this PDF lacks, and a kind LiveDoc does not make', async () => {
     const pages = pagesOf(await textPdf(1));
     const imported = await importComments(
@@ -141,7 +157,7 @@ describe('importComments', () => {
     expect(imported.ok && imported.marks.map((m) => m.page)).toEqual([pages[0]!.info.name]);
   });
 
-  it('refuses a file past the cap, one that is not XFDF, one not UTF-8, and one holding none', async () => {
+  it('refuses a file past the cap, one it cannot read, one not UTF-8, and one holding none', async () => {
     const pages = pagesOf(await textPdf(1));
     const big = new Uint8Array(PDF_IMPORT_COMMENTS_MAX_BYTES + 1);
     expect(await importComments(big, 'xfdf', pages, pdfium)).toEqual({
@@ -156,11 +172,9 @@ describe('importComments', () => {
       ok: false,
       refusal: 'format',
     });
-    expect(
-      await importComments(new TextEncoder().encode('%FDF-1.2'), 'fdf', pages, pdfium),
-    ).toEqual({
-      ok: false,
-      refusal: 'format',
-    });
+    const fdf = (text: string) =>
+      importComments(new TextEncoder().encode(text), 'fdf', pages, pdfium);
+    expect(await fdf('%FDF-1.2\n(open')).toEqual({ ok: false, refusal: 'format' });
+    expect(await fdf('%FDF-1.2\n%%EOF')).toEqual({ ok: false, refusal: 'empty' });
   });
 });

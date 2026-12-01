@@ -19,6 +19,7 @@ import type {
   ImportedAnnotation,
 } from '../comments-file';
 import { canonical } from '../canonical';
+import { readFdf } from '../comments-fdf-read';
 import { readXfdf } from '../comments-xfdf-read';
 import type { PageInfo } from '../engine-contract';
 import type { Mark } from '../mark';
@@ -32,9 +33,9 @@ export type ImportPage = {
   readonly box: readonly [number, number, number, number];
 };
 
-/** The comments file read, by its format. FDF is read from 6d2c on; until then it is not a format LiveDoc reads. */
+/** The comments file read, by its format: FDF as PDF syntax, XFDF as UTF-8 XML. */
 function readFile(bytes: Uint8Array, format: CommentsFileFormat): CommentsFileRead {
-  if (format !== 'xfdf') return { ok: false, refusal: 'format' };
+  if (format === 'fdf') return readFdf(bytes);
   try {
     return readXfdf(new TextDecoder('utf-8', { fatal: true }).decode(bytes));
   } catch {

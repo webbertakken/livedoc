@@ -273,3 +273,10 @@ export const PDF_IMPORT_COMMENTS_MAX_BYTES = 8_000_000;
 /** (default) Annotations one import reads; the rest are counted as skipped (comments.md "Limits"). Safe range: 1,000
  *  to 50,000. */
 export const PDF_IMPORT_COMMENTS_MAX = 10_000;
+/** (default) Arrays and dictionaries one inside another in an FDF file (comments.md "Limits"). Safe range: 8 to 256. */
+export const PDF_FDF_MAX_DEPTH = 32;
+/** (default) Objects in an FDF file: an annotation and its pop-up each (comments.md "Limits"). Safe range: 2,000 to
+ *  100,000. */
+export const PDF_FDF_MAX_OBJECTS = 30_000;
+/** (default) One string in an FDF file (comments.md "Limits"). Safe range: 10,000 to 8,000,000. */
+export const PDF_FDF_MAX_STRING_BYTES = 1_000_000;
