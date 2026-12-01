@@ -72,15 +72,39 @@ export function webPageFileNames(names: readonly string[]): string[] {
 }
 
 /** The window of a sheet a page shows, in px: A1 to its last filled cell or the last under a chart or an image. */
-function pageWindow(wb: Workbook, sheetId: string, font: string) {
-  const sheet = wb.sheet(sheetId);
-  if (!sheet) return null;
+// The last row and column a sheet's page shows: its content's and its objects' reach; null for no sheet, none for
+// an empty one.
+function pageReach(wb: Workbook, sheetId: string, font: string) {
+  if (!wb.sheet(sheetId)) return null;
   const extent = sheetContentExtent(wb, sheetId);
   const reach = sheetObjectsReach(wb, sheetId, font);
-  if (!extent && !reach) return { width: 0, height: 0 };
-  const lastRow = Math.max(extent?.lastRow ?? 0, reach?.lastRow ?? 0);
-  const lastCol = Math.max(extent?.lastCol ?? 0, reach?.lastCol ?? 0);
-  const { layout } = sheet;
+  if (!extent && !reach) return 'none' as const;
+  return {
+    lastRow: Math.max(extent?.lastRow ?? 0, reach?.lastRow ?? 0),
+    lastCol: Math.max(extent?.lastCol ?? 0, reach?.lastCol ?? 0),
+  };
+}
+
+/** The cells a sheet's page shows, counted from its reach without laying the page out: its shown rows by columns. */
+function pageCells(wb: Workbook, sheetId: string, font: string): number {
+  const reach = pageReach(wb, sheetId, font);
+  if (!reach || reach === 'none') return 0;
+  const { layout } = wb.sheet(sheetId)!;
+  const ix = layoutIndex(layout);
+  const shown = (ids: readonly string[], hidden: ReadonlySet<string>, last: number) =>
+    ids.slice(0, last + 1).filter((id) => !hidden.has(id)).length;
+  return (
+    shown(layout.rows, ix.hiddenRows, reach.lastRow) *
+    shown(layout.cols, ix.hiddenCols, reach.lastCol)
+  );
+}
+
+function pageWindow(wb: Workbook, sheetId: string, font: string) {
+  const reach = pageReach(wb, sheetId, font);
+  if (!reach) return null;
+  if (reach === 'none') return { width: 0, height: 0 };
+  const { lastRow, lastCol } = reach;
+  const { layout } = wb.sheet(sheetId)!;
   const ix = layoutIndex(layout);
   const heightOf = rowHeights(wb, sheetId, font);
   return {
@@ -295,15 +319,13 @@ export function spreadsheetWebPage(
     readonly pictures: ReadonlyMap<string, string>;
   },
 ): SpreadsheetWebPage {
+  // Counted before any page is laid out: a sheet past the limit costs its count, never its model.
+  const cells = sheetIds.reduce((total, id) => total + pageCells(wb, id, opts.font), 0);
+  if (cells > SHEET_WEB_PAGE_CELLS_MAX) return { ok: false, cells };
   const sheets = sheetIds.flatMap((id) => {
     const model = modelOf(wb, id, opts.font);
     return model ? [{ id, model }] : [];
   });
-  const cells = sheets.reduce(
-    (total, { model }) => total + model.colWidths.length * model.rowHeights.length,
-    0,
-  );
-  if (cells > SHEET_WEB_PAGE_CELLS_MAX) return { ok: false, cells };
   const names = webPageFileNames(sheets.map(({ id }) => wb.sheet(id)!.title));
   return {
     ok: true,
