@@ -76,6 +76,17 @@ overlap:
 - **Reactions**: emoji on a comment.
 - **Unread**: a thread with comments the person has not seen is marked in the margin and the panel; opening it marks
   it read; **Mark as unread** puts it back. Read state is one person's, never in the file.
+  - **Unread** is a thread holding a comment the person did not write and has not seen: a comment of another's or of
+    the file's. Their own comments are never unread; a thread they never opened holds every other comment unread.
+  - **Seen** is every comment of a thread while its card is the selected one, those arriving while it is selected
+    too. Gone to from the panel, or pressed on its mark or its card, the thread is seen.
+  - An unread thread's card carries a dot and "Unread" after its label; its panel row the same dot `(default)`.
+  - **Mark as unread** is a button on a read thread's card that holds another's comment: it makes every other
+    comment unread again, and lets the thread go so it stays unread `(default)`.
+- **Where a person's read state and ticks are kept** `(default)`: in their browser, by the document, never in the
+  room, the file or the server, so no one else sees them, a Viewer's and a guest's as anyone's. Another browser
+  starts with every other comment unread and nothing ticked. A browser keeps them for its `PDF_READING_DOCUMENTS_MAX`
+  latest PDFs, and for each only its threads that still are; storage it cannot write keeps them for the visit.
 - **Review state**, where a file's reviewers set one (Accepted, Rejected, Cancelled, Completed), is shown as a chip
   on the thread and set from the thread's menu; Completed and Accepted read as resolved.
 - A thread at the far side of a zoomed page stays reachable: the margin holds it level with its mark, and where the
@@ -115,7 +126,14 @@ The shell's side panel (⌘⌥⇧A):
   - The filters, the search and the sort last while the panel closes and opens again, as the PDF stays open.
 - **A tick** (⇧K): a person's own check mark on a thread, to keep track of what they have dealt with; it is theirs
   alone, never in the file, and is not resolving.
+  - ⇧K on a selected card ticks it or takes the tick back; so does **Tick** on the card, a pressed button while
+    ticked `(default)`. A ticked thread's panel row carries a tick beside its first comment.
+  - A tick stays while the thread is resolved, reopened or replied to; it goes with the thread.
 - **Marks without words** are listed under their own filter, so every mark is reachable from the panel.
+  - **Which** reads All, Open, Resolved, Unread, Ticked and Marks without comments `(default)`: All, Open and
+    Resolved list threads; Unread and Ticked the threads that are; Marks without comments every mark with no thread,
+    by page and place, labelled by its anchor, a press going to it and choosing it.
+  - **Unread** sorts the unread threads first, each part in page order.
 - A press goes to the thread's mark; arrow keys move between threads; the keys of a selected thread are R reply, E
   resolve, J next, K previous, Escape to leave.
 - The panel's menu: **Resolve all**, **Delete all** (an Editor's, asked first), **Import comments**, **Export
@@ -237,6 +255,7 @@ who cannot open the document.
 | ------------------------------- | --------- | -------------------------------------------------------------------------- |
 | `PDF_THREAD_MAX_COMMENTS`       | 500       | `(default)` Comments in one thread; a longer one is closed for new replies |
 | `PDF_IMPORT_COMMENTS_MAX_BYTES` | 8,000,000 | `(default)` An FDF or XFDF file; the api's body cap                        |
+| `PDF_READING_DOCUMENTS_MAX`     | 50        | `(default)` PDFs whose read state and ticks one browser keeps              |
 
 A comment's own length is LiveDoc's comments' limit.
 
@@ -260,13 +279,15 @@ A comment's own length is LiveDoc's comments' limit.
 - `Comment · Added · Pdf`, `Comment · Resolved · Pdf`, `Comment · Unresolved · Pdf`; `Comment · Mentioned` untyped, as
   every kind's mention email counts it; `Action · Created · PdfComment` for a comment that assigns its thread; `Pdf · Imported · Comments`, `Pdf · Exported · <Comments|CommentsSummary>`.
   The panel: `Comment · Searched · Pdf` as a search first holds words, `Comment · Changed ·
-PdfFilter.<Author|Kind|Colour|Pages>` as a filter is set, `Comment · Changed · PdfSort.<Page|Author|Date|Kind|Colour>`
-  and `Comment · Cleared · PdfFilters` `(default)`.
+PdfFilter.<Author|Kind|Colour|Pages>` as a filter is set, `Comment · Changed · PdfSort.<Page|Author|Date|Kind|Unread|Colour>`
+  and `Comment · Cleared · PdfFilters` `(default)`; `Comment · Toggled · PdfTick.<On|Off>` and
+  `Comment · Changed · PdfUnread` (Mark as unread) `(default)`.
   Never a comment's words or an author's name.
 - Fingerprints: `[pdf] threads-read count=<n> replies=<n> from-file=<n>`, `[pdf] comments-imported count=<n>
 skipped=<n>`, `[pdf] thread-begun`, `[pdf] thread-replied`, `[pdf] thread-resolved`, `[pdf] comment-edited`,
   `[pdf] comment-deleted`, `[pdf] comment-reacted`, `[pdf] thread-refused`, `[pdf] thread-draft-opened`,
-  `[pdf] thread-gone-to`, `[pdf] thread-arrived mark=<id> found=<bool>`.
+  `[pdf] thread-gone-to`, `[pdf] thread-arrived mark=<id> found=<bool>`, `[pdf] thread-ticked mark=<id> on=<bool>`,
+  `[pdf] thread-marked-unread mark=<id>`, `[pdf] reading-not-kept`.
 
 ## Errors
 

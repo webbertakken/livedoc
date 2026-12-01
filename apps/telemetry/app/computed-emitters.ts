@@ -662,6 +662,7 @@ export const COMPUTED_EMITTERS: Record<string, ComputedValues> = {
       'PdfSort.Author',
       'PdfSort.Date',
       'PdfSort.Kind',
+      'PdfSort.Unread',
       'PdfSort.Colour',
     ],
   },

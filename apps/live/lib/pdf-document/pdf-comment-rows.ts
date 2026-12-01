@@ -50,7 +50,7 @@ const NO_FILE_PAGES: ReadonlyMap<string, PageName> = new Map();
 /**
  * The panel's rows: each thread with its mark (`marks`, by id) on a page of this PDF (`pageOf`, a page name's number
  * from 1) in page order, a file's thread whose mark is not read yet by its page (`filePages`), then those whose mark
- * or page is gone, by their first comment's time.
+ * or page is gone, by their first comment's time. Every mark with no thread is a bare row among them, in its place.
  */
 export function pdfCommentRows(
   threads: readonly PdfThread[],
@@ -91,6 +91,27 @@ export function pdfCommentRows(
         at: [unread, PAGE_TOP, 0],
       });
     else gone.push({ ...base, label: '', deleted: true });
+  }
+  // Every mark with no thread, as a row of its own for Marks without comments ("The comments panel").
+  const threaded = new Set(threads.map((t) => t.mark));
+  for (const mark of marks.values()) {
+    const page = threaded.has(mark.id) ? null : pageOf(mark.page);
+    if (page === null) continue;
+    placed.push({
+      row: {
+        id: mark.id,
+        label: anchorLabel(mark, page),
+        deleted: false,
+        resolved: false,
+        group: '',
+        comments: [],
+        bare: true,
+        place: page,
+        anchorKind: MARK_KIND_LABELS[mark.kind],
+        colour: colourName(mark.colour),
+      },
+      at: placeOf(mark, page),
+    });
   }
   placed.sort((a, b) => before(a.at, b.at));
   return [...placed.map((p) => p.row), ...gone];

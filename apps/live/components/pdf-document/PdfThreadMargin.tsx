@@ -11,6 +11,7 @@ import { isFileComment } from '@/lib/office/review/office-comments';
 import { OfficeDraftCard, OfficeThreadCard } from '@/components/office/review/OfficeThreadCard';
 import type { OfficeCommenter } from '@/lib/office/review/office-commenter';
 import { stackCards, type CardWanted } from '@/lib/office/review/stack-cards';
+import type { PdfReadingState } from '@/lib/pdf-document/usePdfReading';
 import type { PdfThreadsState } from '@/lib/pdf-document/usePdfThreads';
 import type { PdfViewStore } from '@/lib/pdf-document/usePdfView';
 
@@ -100,8 +101,11 @@ export function PdfThreadMargin({
   pages,
   view,
   onExit,
+  reading,
 }: {
   threads: PdfThreadsState;
+  /** The reader's own read state and ticks (comments.md "Threads"); none where the host keeps none. */
+  reading?: PdfReadingState;
   commenter: OfficeCommenter | null;
   /** The reader's account, so a thread assigned to them reads "Assigned to you". */
   selfUserId: string | null;
@@ -211,6 +215,7 @@ export function PdfThreadMargin({
               selfUserId={selfUserId}
               onlyInFile={thread.comments.every(PdfFileThreads.isFiles)}
               keptAsWritten={isFileComment}
+              reading={reading?.cardReading(thread.mark)}
             />
           </div>
         </div>

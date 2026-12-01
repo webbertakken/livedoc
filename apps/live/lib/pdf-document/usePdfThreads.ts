@@ -373,7 +373,7 @@ export function usePdfThreads({
   /** J and K: the next or the previous open thread in the panel's order, from the one shown. */
   const step = useCallback(
     (forward: boolean) => {
-      const open = rows.filter((row) => !row.resolved && !row.deleted);
+      const open = rows.filter((row) => !row.resolved && !row.deleted && !row.bare);
       if (open.length === 0) return;
       const at = open.findIndex((row) => row.id === selected);
       const next = at < 0 ? 0 : (at + (forward ? 1 : open.length - 1)) % open.length;

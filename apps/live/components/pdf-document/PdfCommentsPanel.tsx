@@ -14,6 +14,10 @@ import { ON_DELETED_CONTENT } from '@/lib/pdf-document/pdf-comment-rows';
 import { COMMENTS_PANEL } from '@/lib/pdf-document/pdf-panels';
 import { CLEAR_COMMENT_FILTERS, PDF_SHORTCUTS } from '@/lib/pdf-document/pdf-shortcuts';
 import type { PdfCommentFiltersState } from '@/lib/pdf-document/usePdfCommentFilters';
+import type { PdfPageChoosing } from '@/lib/pdf-document/usePdfMarkSelection';
+import type { PdfReadingState } from '@/lib/pdf-document/usePdfReading';
+import type { ReviewState } from '@/lib/office/review/comment-filters';
+import type { PageInfo } from '@livedoc/pdf-documents';
 import type { PdfThreadsState } from '@/lib/pdf-document/usePdfThreads';
 
 const NO_KEYS = { shown: '', aria: '' };
@@ -21,6 +25,16 @@ const NO_KEYS = { shown: '', aria: '' };
 /** Clear all's keys on this platform (keyboard-shortcuts.md "Selections, marks and comments"). */
 export const clearKeys = () =>
   shortcutTextOf(PDF_SHORTCUTS, currentOfficePlatform())(CLEAR_COMMENT_FILTERS) ?? NO_KEYS;
+
+/** The Which choices a PDF offers (comments.md "The comments panel"). */
+export const PDF_COMMENT_STATES: readonly ReviewState[] = [
+  'all',
+  'open',
+  'resolved',
+  'unread',
+  'ticked',
+  'bare',
+];
 
 /** How a comment is added, said in the panel when there are none (comments.md "Anchors", (default) copy). */
 export const addHint = (): string =>
@@ -30,17 +44,32 @@ export function PdfCommentsPanel({
   panels,
   threads,
   filters,
-  pageCount,
+  reading,
+  choosing,
+  pages,
   commenter,
   selfUserId,
 }: {
   panels: OfficePanelsState;
   threads: PdfThreadsState;
   filters: PdfCommentFiltersState;
-  pageCount: number;
+  /** The reader's read state and ticks: each row's unread and tick (comments.md "Threads"). */
+  reading: PdfReadingState;
+  /** Chooses a mark: a press on a mark without comments goes to it and chooses it; none for a Viewer. */
+  choosing: PdfPageChoosing | null;
+  /** The PDF's pages: the range's bound, and where a mark is. */
+  pages: readonly PageInfo[];
   commenter: OfficeCommenter | null;
   selfUserId: string | null;
 }) {
+  const rows = reading.decorate(threads.rows);
+  // A mark without comments is gone to and chosen; a thread is gone to.
+  const go = (id: string) => {
+    threads.go(id);
+    const mark = rows.find((row) => row.id === id)?.bare ? threads.marks.get(id) : undefined;
+    const index = mark ? pages.findIndex((page) => page.name === mark.page) : -1;
+    if (mark && index >= 0) choosing?.choose(index, mark.id, false);
+  };
   return (
     <OfficePanel
       spec={COMMENTS_PANEL}
@@ -51,13 +80,14 @@ export function PdfCommentsPanel({
       focusNonce={panels.focusNonce}
     >
       <OfficeCommentsPanel
-        rows={threads.rows}
+        rows={rows}
+        states={PDF_COMMENT_STATES}
         groups={[]}
         self={{ key: commenter?.key ?? '', userId: selfUserId }}
         canComment={commenter !== null}
         filters={filters.filters}
         onFilters={filters.setFilters}
-        onGo={threads.go}
+        onGo={go}
         onReopen={threads.reopen}
         addHint={addHint()}
         noteOf={commentNoteOf}
@@ -65,7 +95,7 @@ export function PdfCommentsPanel({
         refine={{
           value: filters.refine,
           onChange: filters.setRefine,
-          pageCount,
+          pageCount: pages.length,
           clearKeys: clearKeys(),
           onClearAll: filters.clearAll,
         }}

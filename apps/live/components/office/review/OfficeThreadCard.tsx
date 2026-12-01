@@ -29,16 +29,20 @@ import {
 import { ConfirmDialog } from '@/components/dialogs/ConfirmDialog';
 import { Button } from '@livedoc/ui';
 import type { OfficeCommenter } from '@/lib/office/review/office-commenter';
+import { OfficeThreadReading, type OfficeThreadReadingState } from './OfficeThreadReading';
 
-/** What a key on a selected card does (review.md "Keys on a selected comment"): J, K, U or Escape, E, R. */
+/** What a key on a selected card does (review.md "Keys on a selected comment"): J, K, U or Escape, E, R; ⇧K. */
 export function threadCardKey(event: {
   readonly key: string;
   readonly metaKey: boolean;
   readonly ctrlKey: boolean;
   readonly altKey: boolean;
-}): 'next' | 'previous' | 'exit' | 'resolve' | 'reply' | null {
+  readonly shiftKey?: boolean;
+}): 'next' | 'previous' | 'exit' | 'resolve' | 'reply' | 'tick' | null {
   if (event.metaKey || event.ctrlKey || event.altKey) return null;
   const key = event.key.toLowerCase();
+  // ⇧K ticks (035-pdf-documents/comments.md "The comments panel"); K alone is the previous thread.
+  if (key === 'k' && event.shiftKey) return 'tick';
   if (key === 'j') return 'next';
   if (key === 'k') return 'previous';
   if (key === 'u' || key === 'escape') return 'exit';
@@ -75,6 +79,7 @@ export function OfficeThreadCard({
   selfUserId = null,
   onlyInFile = false,
   keptAsWritten,
+  reading,
 }: {
   thread: OfficeCardThread;
   /** How the card names itself to a screen reader. */
@@ -105,6 +110,8 @@ export function OfficeThreadCard({
   onlyInFile?: boolean;
   /** A comment kept as its file wrote it (a PDF's): never deleted, edited or reacted to in the card. */
   keptAsWritten?: (comment: Comment) => boolean;
+  /** Its reader's own reading, where the kind keeps one (a PDF's): Unread, Tick and Mark as unread. */
+  reading?: OfficeThreadReadingState;
 }) {
   const [confirming, setConfirming] = useState(false);
   const assignee = threadAssignee(thread);
@@ -114,7 +121,9 @@ export function OfficeThreadCard({
   // comment"); R and E only for whoever may comment.
   const onKeyDown = (event: KeyboardEvent) => {
     if (event.target !== event.currentTarget) return;
-    const key = threadCardKey(event);
+    const read = threadCardKey(event);
+    // A card that keeps no reading hears ⇧K as K.
+    const key = read === 'tick' && !reading ? 'previous' : read;
     const run =
       key === 'next' || key === 'previous'
         ? () => onStep(key === 'next')
@@ -125,14 +134,16 @@ export function OfficeThreadCard({
                 onResolve(true);
                 onExit();
               }
-            : key === 'reply' && commenter
-              ? () => {
-                  if (selected) return replyField.current?.focus();
-                  // Reply shows once the thread is selected, a frame on.
-                  onSelect();
-                  requestAnimationFrame(() => replyField.current?.focus());
-                }
-              : null;
+            : key === 'tick' && reading
+              ? reading.onTick
+              : key === 'reply' && commenter
+                ? () => {
+                    if (selected) return replyField.current?.focus();
+                    // Reply shows once the thread is selected, a frame on.
+                    onSelect();
+                    requestAnimationFrame(() => replyField.current?.focus());
+                  }
+                : null;
     if (!run) return;
     event.preventDefault();
     event.stopPropagation();
@@ -147,7 +158,7 @@ export function OfficeThreadCard({
       role="group"
       aria-label={label}
       aria-current={selected ? 'true' : undefined}
-      aria-keyshortcuts={commenter ? (onlyInFile ? 'R J K U' : 'R J K E U') : 'J K U'}
+      aria-keyshortcuts={`${commenter ? (onlyInFile ? 'R J K U' : 'R J K E U') : 'J K U'}${reading ? ' Shift+K' : ''}`}
       tabIndex={-1}
       data-thread-card={thread.id}
       onClick={() => !selected && onSelect()}
@@ -155,8 +166,9 @@ export function OfficeThreadCard({
       className={`${THREAD_CARD_CLASS} outline-none focus-visible:ring-2 focus-visible:ring-(--office-focus) ${selected ? 'shadow-lg ring-1 ring-brand-400/40' : 'cursor-pointer'}`}
     >
       {deleted}
-      {assignee || commenter ? (
+      {assignee || commenter || reading ? (
         <div className="flex items-center justify-end gap-2 px-1 pt-1">
+          {reading ? <OfficeThreadReading reading={reading} /> : null}
           {assignee ? (
             <p className="min-w-0 flex-1 px-2 text-supporting break-words text-slate-600 dark:text-slate-300">
               {assignedLabel(assignee, selfUserId)}

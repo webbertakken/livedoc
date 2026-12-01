@@ -149,6 +149,14 @@ export const COMMENT_FILTERS_CLEARED = chart(
   { rising: 'neutral' },
 );
 
+export const COMMENT_TICKS = chart(
+  'Comment',
+  'Toggled',
+  'Comment Ticks',
+  "A reader's own tick put on a PDF's thread, or taken back.",
+  { rising: 'neutral' },
+);
+
 export const FACILITATOR_CONTROLS = chart(
   'Facilitator',
   'Changed',
@@ -592,6 +600,7 @@ export const DISCUSSION: MetricStack = {
     COMMENTS_SEARCHED,
     COMMENT_FILTERS_CHANGED,
     COMMENT_FILTERS_CLEARED,
+    COMMENT_TICKS,
   ],
   headline: COMMENTS_ADDED,
 };

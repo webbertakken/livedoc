@@ -2987,6 +2987,7 @@ export const BY_ACTION: Readonly<Record<string, string>> = {
   'Comment|Searched': "Someone began a search in a PDF's comments panel.",
   'Comment|Changed':
     "Someone narrowed a PDF's comments panel by a filter, or sorted it another way.",
+  'Comment|Toggled': "Someone ticked a PDF's thread for themselves, or took the tick back.",
   'Comment|Cleared': "Someone cleared every filter and the search in a PDF's comments panel.",
   'Comment|Notified':
     'A text document emailed someone its new comments, as their Notification settings ask. The type says whether it held one comment, two to five, or six or more; it never says who or which document.',

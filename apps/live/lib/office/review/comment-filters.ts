@@ -26,10 +26,19 @@ export type ReviewThreadRow = {
   readonly anchorKind?: string;
   /** Its anchor's colour by name ("Yellow", "#a1b2c3"); absent where it has none. */
   readonly colour?: string;
+  /** It holds a comment the reader has not seen (a PDF's, 035-pdf-documents/comments.md "Threads"). */
+  readonly unread?: boolean;
+  /** The reader's own tick is on it (a PDF's, comments.md "The comments panel"). */
+  readonly ticked?: boolean;
+  /** Not a thread: a mark with no comments, listed under Marks without comments alone; its comments are none. */
+  readonly bare?: true;
 };
 
 export type ReviewWho = 'all' | 'for-you';
-export type ReviewState = 'all' | 'open' | 'resolved';
+export type ReviewState = 'all' | 'open' | 'resolved' | 'unread' | 'ticked' | 'bare';
+
+/** The Which choices every kind offers; a kind that keeps a reader's reading (a PDF) offers more. */
+export const REVIEW_STATES: readonly ReviewState[] = ['all', 'open', 'resolved'];
 
 export type ReviewFilters = {
   readonly who: ReviewWho;
@@ -59,6 +68,14 @@ export function forYou(row: ReviewThreadRow, self: ReviewSelf): boolean {
   return first >= 0 && row.comments.slice(first + 1).some((c) => c.authorId !== self.key);
 }
 
+const inState = (row: ReviewThreadRow, state: ReviewState): boolean => {
+  if (state === 'bare') return row.bare === true;
+  if (row.bare) return false;
+  if (state === 'unread') return row.unread === true;
+  if (state === 'ticked') return row.ticked === true;
+  return state === 'all' || row.resolved === (state === 'resolved');
+};
+
 /** The rows the filters let through, in the order given. */
 export function filterRows(
   rows: readonly ReviewThreadRow[],
@@ -67,7 +84,7 @@ export function filterRows(
 ): ReviewThreadRow[] {
   return rows.filter(
     (row) =>
-      (filters.state === 'all' || row.resolved === (filters.state === 'resolved')) &&
+      inState(row, filters.state) &&
       (filters.group === null || row.group === filters.group) &&
       (filters.who === 'all' || forYou(row, self)),
   );
@@ -77,6 +94,12 @@ export function filterRows(
 export const repliesLabel = (replies: number): string =>
   replies === 0 ? '' : replies === 1 ? '1 reply' : `${replies} replies`;
 
-/** What the panel says it lists. */
-export const countLabel = (count: number): string =>
-  count === 1 ? '1 comment' : `${count} comments`;
+/** What the panel says it lists: comments, or under Marks without comments, marks. */
+export const countLabel = (count: number, state: ReviewState = 'all'): string =>
+  state === 'bare'
+    ? count === 1
+      ? '1 mark'
+      : `${count} marks`
+    : count === 1
+      ? '1 comment'
+      : `${count} comments`;

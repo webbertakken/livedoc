@@ -98,6 +98,7 @@ import type { OfficeCommenter } from '@/lib/office/review/office-commenter';
 import type { ArrivingThread } from '@/lib/office/review/useArrivingThread';
 import type { CommentNotifySend } from '@/lib/office/review/useCommentNotify';
 import { usePdfCommentFilters } from '@/lib/pdf-document/usePdfCommentFilters';
+import { usePdfReading } from '@/lib/pdf-document/usePdfReading';
 import { usePdfThreads } from '@/lib/pdf-document/usePdfThreads';
 import { usePdfThreadArrival } from '@/lib/pdf-document/usePdfThreadArrival';
 import { noteDraftOf, openThreadCounts } from '@/lib/pdf-document/pdf-page-threads';
@@ -472,6 +473,14 @@ export function PdfDocumentSurface({
     noteTool,
     notify,
   });
+  // comments.md "Threads": the reader's own read state and ticks, kept in this browser.
+  const threadReading = usePdfReading({
+    documentId,
+    threads: threads.threads,
+    selected: threads.selected,
+    selfKey: marking ? (commenter?.key ?? '') : '',
+    letGo: threads.letGo,
+  });
   usePdfThreadArrival({
     arrival,
     doc: ready?.binding.doc ?? null,
@@ -677,7 +686,9 @@ export function PdfDocumentSurface({
                     panels={panels}
                     threads={threads}
                     filters={commentFilters}
-                    pageCount={ready.pages.length}
+                    reading={threadReading}
+                    choosing={markSelection.choosing}
+                    pages={ready.pages}
                     commenter={marking ? commenter : null}
                     selfUserId={selfUserId}
                   />
@@ -725,6 +736,7 @@ export function PdfDocumentSurface({
                 />
                 <PdfThreadMargin
                   threads={threads}
+                  reading={threadReading}
                   commenter={marking ? commenter : null}
                   selfUserId={selfUserId}
                   pages={pagesElement}

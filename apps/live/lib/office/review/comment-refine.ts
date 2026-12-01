@@ -6,7 +6,7 @@ import type { Comment } from '@livedoc/document';
 import { isFileComment } from './office-comments';
 import type { ReviewThreadRow } from './comment-filters';
 
-export const REVIEW_SORTS = ['place', 'author', 'date', 'kind', 'colour'] as const;
+export const REVIEW_SORTS = ['place', 'author', 'date', 'kind', 'unread', 'colour'] as const;
 export type ReviewSort = (typeof REVIEW_SORTS)[number];
 
 /** Each sort by name: the panel's list and its telemetry. Place reads "Page", the one kind that sorts by place being a
@@ -16,6 +16,7 @@ export const REVIEW_SORT_WORDS: Readonly<Record<ReviewSort, string>> = {
   author: 'Author',
   date: 'Date',
   kind: 'Kind',
+  unread: 'Unread',
   colour: 'Colour',
 };
 
@@ -116,6 +117,7 @@ const ORDERS: Record<
   author: byName((row) => row.comments[0]?.authorName),
   date: (a, b) => latest(b) - latest(a),
   kind: byName((row) => row.anchorKind),
+  unread: (a, b) => Number(b.unread === true) - Number(a.unread === true),
   colour: byName((row) => row.colour),
 };
 
@@ -157,6 +159,6 @@ export const kindChoices = (rows: readonly ReviewThreadRow[]): ReviewChoice[] =>
 export const colourChoices = (rows: readonly ReviewThreadRow[]): ReviewChoice[] =>
   facetChoices(rows.map((row) => row.colour));
 
-/** How many the panel shows of how many: "3 of 12 comments". */
-export const shownLabel = (shown: number, total: number): string =>
-  `${shown} of ${total} ${total === 1 ? 'comment' : 'comments'}`;
+/** How many the panel shows of how many: "3 of 12 comments", or under Marks without comments, "2 of 5 marks". */
+export const shownLabel = (shown: number, total: number, marks = false): string =>
+  `${shown} of ${total} ${marks ? (total === 1 ? 'mark' : 'marks') : total === 1 ? 'comment' : 'comments'}`;

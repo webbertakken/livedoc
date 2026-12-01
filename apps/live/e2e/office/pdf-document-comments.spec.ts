@@ -452,3 +452,60 @@ test('the comments panel searches, filters, sorts and expands', async ({ page, p
   await expect(panel.getByRole('list', { name: 'Replies' })).toHaveCount(0);
   expectNoPageErrors(pageErrors);
 });
+
+// comments.md "Threads" (Unread until opened; Mark as unread; kept in this browser) and "The comments panel" (A tick by
+// ⇧K; Which: Unread, Ticked, Marks without comments).
+test('a thread reads unread until opened, is ticked by ⇧K, and a mark without words is listed', async ({
+  page,
+  pageErrors,
+}) => {
+  test.setTimeout(120_000);
+  await page.setViewportSize({ width: 1400, height: 900 });
+  await page.goto('/explorer/all');
+  await expect(page.getByRole('heading', { name: 'My Documents' }).first()).toBeVisible();
+  await dropPdf(page, 'Reviewed.pdf', await reviewedPdf());
+  await page.waitForURL(/\/document\//, { timeout: 30_000 });
+  await pageOneDrawn(page);
+
+  await page.locator('[data-pdf-pages]').first().focus();
+  await page.keyboard.press('Control+Alt+Shift+KeyA');
+  const panel = page.getByRole('complementary', { name: 'Comments' });
+  const rows = panel.getByRole('button', { name: /^Go to comment by / });
+  const which = panel.getByLabel('Which comments');
+
+  // Every comment the file holds is another's: each thread unread until opened.
+  await which.selectOption('unread');
+  await expect(rows).toHaveCount(4);
+  await panel.getByRole('button', { name: 'Go to comment by Kim on “on an area, page 1”' }).click();
+  const card = page.getByRole('group', { name: /^Comment by Kim/ });
+  await expect(card).toBeVisible();
+  await expect(rows).toHaveCount(3);
+
+  // ⇧K on the selected card ticks it; Ticked lists it.
+  await card.focus();
+  await page.keyboard.press('Shift+K');
+  await expect(card.getByRole('button', { name: 'Tick' })).toHaveAttribute('aria-pressed', 'true');
+  await which.selectOption('ticked');
+  await expect(rows).toHaveCount(1);
+  await page.screenshot({ path: test.info().outputPath('pdf-comments-ticked.png') });
+
+  // Mark as unread puts it back among the unread.
+  await card.getByRole('button', { name: 'Mark as unread' }).click();
+  await which.selectOption('unread');
+  await expect(rows).toHaveCount(4);
+
+  // Opened again, this browser keeps the tick.
+  await page.reload();
+  await pageOneDrawn(page);
+  await expect(panel).toBeVisible();
+  await panel.getByLabel('Which comments').selectOption('ticked');
+  await expect(rows).toHaveCount(1);
+
+  // Marks without comments: the file's text boxes and its empty shape, each named by its kind.
+  await panel.getByLabel('Which comments').selectOption('bare');
+  const marks = panel.getByRole('button', { name: /^Go to (Text|Rectangle) on / });
+  await expect(marks.first()).toBeVisible();
+  await page.screenshot({ path: test.info().outputPath('pdf-comments-bare.png') });
+  await marks.first().click();
+  expectNoPageErrors(pageErrors);
+});
