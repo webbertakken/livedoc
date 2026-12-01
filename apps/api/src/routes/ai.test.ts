@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { handleAi } from './ai';
 import type { RouteContext } from './context';
 import type { Env } from '../types';
+import { sqliteD1 } from '../test-sqlite-d1';
 
 // These tests pin the two spend-DoS gates on POST /api/ai (docs/specs/007-editor/ai-assistance.md):
 //
@@ -211,5 +212,64 @@ describe('handleAi with the provider unreachable', () => {
     } finally {
       vi.useRealTimers();
     }
+  });
+});
+
+describe('handleAi daily allowance (docs/specs/007-editor/ai-assistance.md, "Daily allowance")', () => {
+  const caps = { AI_DAILY_REQUESTS_PER_IP: '1', AI_DAILY_REQUESTS_PER_ACCOUNT: '2' };
+
+  function callFrom(
+    db: Env,
+    from: { ip: string; owner?: string; account?: string | null; origin?: string },
+  ): RouteContext {
+    const headers = new Headers({ 'CF-Connecting-IP': from.ip });
+    if (from.origin) headers.set('Origin', from.origin);
+    const request = new Request('https://api.example.com/api/ai', {
+      method: 'POST',
+      headers,
+      body: JSON.stringify({ mode: 'ask', prompt: 'p', elements: [], tabName: 't' }),
+    });
+    const account = from.account ?? null;
+    return {
+      request,
+      env: { ...db, OPENAI_API_KEY: 'test-key', ...caps },
+      url: new URL(request.url),
+      segments: ['api', 'ai'],
+      sessionAccountId: account,
+      verifiedAccountId: account,
+      accountEmail: null,
+      resolveOwner: () => account ?? from.owner ?? 'owner-anon',
+    };
+  }
+
+  it("refuses a guest whose IP has used today's allowance, whatever owner id it sends", async () => {
+    const { env } = sqliteD1();
+    await handleAi(callFrom(env, { ip: '203.0.113.7', owner: 'guest-a' }));
+
+    const res = await handleAi(callFrom(env, { ip: '203.0.113.7', owner: 'guest-b' }));
+
+    expect(res.status).toBe(429);
+    expect(await res.json()).toEqual({ error: 'ai_daily_limit', limit: 'ip' });
+    expect(globalThis.fetch).toHaveBeenCalledTimes(1);
+  });
+
+  it('counts a signed-in caller by account, across addresses', async () => {
+    const { env } = sqliteD1();
+    await handleAi(callFrom(env, { ip: '203.0.113.7', account: 'acct_1' }));
+    await handleAi(callFrom(env, { ip: '198.51.100.9', account: 'acct_1' }));
+
+    const res = await handleAi(callFrom(env, { ip: '192.0.2.1', account: 'acct_1' }));
+
+    expect(res.status).toBe(429);
+    expect(await res.json()).toEqual({ error: 'ai_daily_limit', limit: 'account' });
+  });
+
+  it('takes no allowance for a request an earlier gate refused', async () => {
+    const { env } = sqliteD1({ AI_ALLOWED_ORIGINS: 'https://docs.nu' });
+    await handleAi(callFrom(env, { ip: '203.0.113.7', origin: 'https://evil.example' }));
+
+    const res = await handleAi(callFrom(env, { ip: '203.0.113.7', origin: 'https://docs.nu' }));
+
+    expect(res.status).toBe(200);
   });
 });

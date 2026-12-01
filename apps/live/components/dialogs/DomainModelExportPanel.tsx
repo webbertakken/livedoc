@@ -26,6 +26,7 @@ import {
 import { downloadBlob } from '@/lib/export-tab';
 import { sanitizeFilename } from '@/lib/export-filename';
 import { track } from '@/lib/telemetry';
+import { AI_DAILY_LIMIT_TEXT } from '@/lib/ai-daily-limit';
 
 // What each refusal says, in the person's words, with what to do next.
 const ERRORS: Record<string, string> = {
@@ -38,7 +39,10 @@ const ERRORS: Record<string, string> = {
   ai_failed: 'The model could not write the spec and the types this time.',
   ai_not_configured: 'This deployment has no model to write the spec and the types.',
   rate_limited: 'Too many exports at once. Try again in a minute.',
+  ai_daily_limit: AI_DAILY_LIMIT_TEXT,
 };
+// Refusals of the model alone: the board reading needs no model, so it is still offered.
+const MODEL_REFUSALS = new Set(['ai_failed', 'ai_daily_limit']);
 const errorText = (code: string) => ERRORS[code] ?? 'The export failed. Try again.';
 
 const storage = () => (typeof localStorage === 'undefined' ? null : localStorage);
@@ -187,7 +191,7 @@ export function DomainModelExportPanel({
           className="flex flex-col gap-2 text-body text-rose-700 dark:text-rose-400"
         >
           <p>{errorText(run.error)}</p>
-          {run.error === 'ai_failed' ? (
+          {MODEL_REFUSALS.has(run.error) ? (
             <div>
               <Button size="sm" variant="secondary" onClick={() => void exportZip(false)}>
                 Download the Board Reading Only

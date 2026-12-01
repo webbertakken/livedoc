@@ -593,6 +593,12 @@ export type AiConversationTurn = { role: 'user' | 'assistant'; content: string }
 export const AI_MAX_PROMPT_CHARS = 1000;
 export const AI_MAX_ELEMENTS = 200;
 
+// Every model route's refusal once a daily allowance is used up (docs/specs/007-editor/ai-assistance.md "Daily
+// allowance"): `429 { error: AI_DAILY_LIMIT_ERROR, limit }`, `limit` naming the allowance that refused.
+export const AI_DAILY_LIMIT_ERROR = 'ai_daily_limit';
+export type AiDailyLimit = 'ip' | 'account' | 'total';
+export type AiDailyLimitResponse = { error: typeof AI_DAILY_LIMIT_ERROR; limit: AiDailyLimit };
+
 // Request body for POST /api/ai.
 export type AiRequest = {
   mode: AiMode;

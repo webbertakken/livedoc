@@ -15,6 +15,21 @@ describe('PhotoDraftBar', () => {
     expect(screen.getByText(/5 read · 3 new · 2 already on the board/)).toBeTruthy();
   });
 
+  it('says when the daily AI allowance stopped the reader', () => {
+    render(
+      <PhotoDraftBar
+        {...base}
+        draftCount={2}
+        read={2}
+        readError="ai_daily_limit"
+        matchedCount={0}
+      />,
+    );
+    expect(
+      screen.getByText(/2 found · today’s AI allowance is used up · type the words in yourself/),
+    ).toBeTruthy();
+  });
+
   it('says the reader failed and the words are the author’s to type', () => {
     render(
       <PhotoDraftBar {...base} draftCount={4} read={4} readError="ai_quota" matchedCount={0} />,

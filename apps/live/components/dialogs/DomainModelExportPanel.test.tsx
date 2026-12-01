@@ -3,6 +3,7 @@ import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Tab } from '@livedoc/document';
 import { reviewBoardElements } from '@/lib/review-board.fixture';
+import { AI_DAILY_LIMIT_TEXT } from '@/lib/ai-daily-limit';
 import { DomainModelExportPanel } from './DomainModelExportPanel';
 
 // The Export dialog's Domain Model panel (docs/specs/021-event-storming/domain-export.md "The zip").
@@ -133,6 +134,14 @@ describe('DomainModelExportPanel', () => {
     );
     expect(request.mock.calls[1]![0].bundleOnly).toBe(true);
     expect(download).toHaveBeenCalled();
+  });
+
+  it('says the daily AI allowance is used up, and offers the board reading alone', async () => {
+    request.mockResolvedValueOnce({ ok: false, error: 'ai_daily_limit' });
+    draw();
+    await act(async () => fireEvent.click(exportButton()));
+    expect(screen.getByRole('alert').textContent).toContain(AI_DAILY_LIMIT_TEXT);
+    expect(screen.getByRole('button', { name: 'Download the Board Reading Only' })).toBeTruthy();
   });
 
   it('names an unknown refusal plainly, and a failed request too', async () => {

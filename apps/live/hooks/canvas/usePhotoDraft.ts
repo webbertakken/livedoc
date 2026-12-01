@@ -28,6 +28,7 @@ import { detectorTelemetryType } from '@/lib/photo-model/telemetry';
 import { debugLog } from '@/lib/debug-log';
 import { loadKindFamily, requireKindFamily } from '@/lib/element-kinds/store';
 import { track } from '@/lib/telemetry';
+import { AI_DAILY_LIMIT_TEXT } from '@/lib/ai-daily-limit';
 import { useLatest } from '@/hooks/ui/useLatest';
 
 // A photo import, as ONE long gesture (docs/specs/021-event-storming/event-storming.md Phase 8, Phase 9).
@@ -204,6 +205,7 @@ const ERROR_TOASTS: Record<string, string> = {
   origin_not_allowed: 'Reading photos is not available from here.',
   rate_limited: 'Too many photos just now. Wait a moment and try again.',
   ai_quota: 'The model key is out of quota. Try later, or raise its limit.',
+  ai_daily_limit: AI_DAILY_LIMIT_TEXT,
   ai_error: 'The reader could not finish. Try again in a moment.',
 };
 

@@ -1,4 +1,8 @@
-import { FEATURE_OFF_ERROR } from '@livedoc/api-schema';
+import {
+  AI_DAILY_LIMIT_ERROR,
+  FEATURE_OFF_ERROR,
+  type AiDailyLimitResponse,
+} from '@livedoc/api-schema';
 import {
   forbidden,
   json,
@@ -8,6 +12,7 @@ import {
   signInRequired,
 } from '../responses';
 import { clientRateKey } from '../client-ip';
+import { aiDailyCaps, takeAiDailyAllowance, type AiCaller } from '../ai-daily-allowance';
 import { resolveAiProvider, type AiFeature } from '../ai-provider';
 import type { RouteContext } from './context';
 
@@ -17,8 +22,8 @@ import type { RouteContext } from './context';
 // event-storming photo reader, docs/specs/021-event-storming/event-storming.md Phase 8). One answer to "who may spend
 // the operator's model budget", not two that drift — and the order matters as
 // much as the checks: the origin allow-list runs BEFORE auth so a third-party
-// site cannot even probe the endpoint for state, and the rate limiter runs
-// last so a refused caller never consumes anyone's budget.
+// site cannot even probe the endpoint for state, and the rate limiter and the
+// daily allowance run last so a refused caller never consumes anyone's budget.
 //
 // Returns the Response to send, or null when the caller is admitted.
 export async function aiGate(ctx: RouteContext, feature: AiFeature): Promise<Response | null> {
@@ -57,10 +62,22 @@ export async function aiGate(ctx: RouteContext, feature: AiFeature): Promise<Res
 
   if (request.method !== 'POST') return methodNotAllowed();
 
+  const ip = clientRateKey(request, 'unknown');
   if (env.AI_RATE_LIMITER) {
-    const ip = clientRateKey(request, 'unknown');
     const { success } = await env.AI_RATE_LIMITER.limit({ key: ip });
     if (!success) return rateLimited();
+  }
+
+  // The daily allowance (docs/specs/007-editor/ai-assistance.md "Daily allowance"): a verified account by its id,
+  // a guest by its address, never by the owner id it mints for free.
+  const caller: AiCaller = ctx.verifiedAccountId
+    ? { kind: 'account', id: ctx.verifiedAccountId }
+    : { kind: 'ip', key: ip };
+  const allowance = await takeAiDailyAllowance(env, aiDailyCaps(env), caller, Date.now());
+  if (!allowance.ok) {
+    console.warn('[ai-quota] refused', { feature, limit: allowance.limit });
+    const body: AiDailyLimitResponse = { error: AI_DAILY_LIMIT_ERROR, limit: allowance.limit };
+    return json(body, { status: 429 });
   }
 
   return null;
