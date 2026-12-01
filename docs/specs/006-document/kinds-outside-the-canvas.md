@@ -320,6 +320,26 @@ with the text document):
     `[canvas-state] read outside the canvas` outside the provider; everything else reads the core through
     `useEditorContext()`. The canvas draws only inside the provider; before it mounts its place holds the tab's paper.
   - It logs `[canvas-state] mounted ms=<since the page started>` and `[canvas-state] unmounted`.
+- **The Plan part** (director, 2026-12-01): Plan's state is a part of its own, loaded on demand and mounted beside
+  the core, not inside the canvas state: the document's items and item types with their writes and undo, statuses,
+  card types, linked action cards, the team's people, the Plan slice the boards read, the forms' acts, Plan tab
+  import and conversion, the board's delete guard and whose hands are on which card. A document without Plan never
+  loads it.
+  - It loads from the document's data, whichever tab shows: as soon as the document has a Plan tab or Plan items (a
+    Plan board, card, view or Sheet on the open tab, a tab opening in Plan, an Actions board, a card slide), so it is
+    in before any upkeep that writes could need it.
+  - Upkeep that writes (the Plan tab sweep, status merging, an old Plan tab converted, the Plan tour's leftovers) runs
+    only in the part, once it has loaded, and is never skipped because it was late: each runs on the document as it
+    is when the part mounts, as it would have on the first render.
+  - Adding a Plan tab, choosing a Plan template or opening the palette's Cards loads the part first: the act waits for
+    it, what was pressed shows it is pending, and the act runs once the part is in. No click is lost, and a second
+    press while pending starts nothing more.
+  - A delete guard that needs Plan (a tab or an element holding cards) waits for the part when the document has Plan
+    content and it is not in yet; without Plan content there are no cards to guard.
+  - Everything else reads it through the core as a value that is absent until it loads (the editor's view, split view,
+    the tours, the tab dialogs, a Form's popovers, the canvas state) and draws nothing of Plan meanwhile.
+  - It logs `[plan-part] loaded ms=<since the page started> why=<trigger>` and
+    `[plan-part] waited act=<act> ms=<wait>`.
 - **The target**: on a slow device (4x CPU, 4 Mbit/s, 100 ms) a text document opens in at most 80% of a canvas
   document's time, opened the same way `(default)`, measured with `document-open.perf.ts`; the route's first-load
   budget drops by what leaves it. A spreadsheet and a PDF document gain the same and are measured beside it.

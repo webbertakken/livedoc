@@ -58,6 +58,8 @@ Plan must cost nothing to a document that does not use it:
   board, card or view, opens in Plan (so its Cards and Trash panels list strays before it has a board), or its
   deck has a card slide; from then on it keeps them for the session. A room join or resync
   refetches only items already loaded.
+- **Plan's state loads with Plan content**: the items, types and Plan acts are a part that loads only once the
+  document has a Plan tab or Plan items ([The Plan part](../006-document/kinds-outside-the-canvas.md#the-editors-state)).
 - **Plan's UI loads when drawn**: boards, cards, the item panel, the type editor, the Card Types panel, the board
   menu, the Cards category and card slides are separate chunks, fetched the first time one appears. The
   [Plan tour](plan-tour.md) loads the first time the person enters Plan and stays loaded for the session, so
