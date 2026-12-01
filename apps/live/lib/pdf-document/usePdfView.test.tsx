@@ -7,6 +7,7 @@ import { PageName, type PageInfo } from '@livedoc/pdf-documents';
 import { track } from '@/lib/telemetry';
 import { PdfPageLayout } from './pdf-page-layout';
 import { PdfView } from './pdf-view';
+import { KeptPdfViews, PDF_KEPT_VIEWS_MAX } from './kept-pdf-views';
 import { usePdfView } from './usePdfView';
 
 vi.mock('@/lib/telemetry', () => ({ track: vi.fn() }));
@@ -33,11 +34,11 @@ class SizedObserver {
   disconnect() {}
 }
 
-function viewing() {
+function viewing(tabId?: string, pages: readonly PageInfo[] = PAGES) {
   const scroller = document.createElement('div');
   Object.defineProperty(scroller, 'clientWidth', { value: VIEW.width });
   Object.defineProperty(scroller, 'clientHeight', { value: VIEW.height });
-  const hook = renderHook(() => usePdfView(PAGES));
+  const hook = renderHook(() => usePdfView(pages, tabId));
   act(() => hook.result.current.attach(scroller));
   /** The pages scrolled as a person scrolls them. */
   const scrollTo = (top: number, left = 0) => {
@@ -68,6 +69,7 @@ beforeEach(() => {
   });
   vi.stubGlobal('cancelAnimationFrame', () => {});
 });
+beforeEach(() => KeptPdfViews.clear());
 afterEach(() => {
   vi.unstubAllGlobals();
   vi.mocked(track).mockClear();
@@ -266,5 +268,51 @@ describe('a display of one row at a time', () => {
     act(() => at.now().turn(-1, true));
     expect(at.now().page).toBe(0);
     expect(at.scroller.scrollTop).toBeCloseTo(at.now().layout.height - VIEW.height, 6);
+  });
+});
+
+// reading-surface.md "The view is the person's": a tab shown again opens on the view it was left on, for the page's
+// life, the last PDF_KEPT_VIEWS_MAX tabs.
+describe('a view kept across tab switches', () => {
+  it('opens a tab shown again on its zoom, display and place, the page in view with it', () => {
+    const first = viewing('tab1');
+    act(() => first.now().zoomTo(1.5, 'Custom'));
+    act(() => first.now().goToPage(3));
+    const top = first.scroller.scrollTop;
+    first.hook.unmount();
+
+    const again = viewing('tab1');
+    expect(again.now().view.zoom).toBe(1.5);
+    expect(again.now().page).toBe(3);
+    expect(again.scroller.scrollTop).toBeCloseTo(top, 0);
+    // Another tab opens afresh.
+    const other = viewing('tab2');
+    expect(other.now().view.zoom).toBe('fit-width');
+    expect(other.now().page).toBe(0);
+  });
+
+  it('goes to the last page where the page it was left on is gone', () => {
+    const first = viewing('tab1');
+    act(() => first.now().goToPage(5));
+    first.hook.unmount();
+    const fewer = viewing('tab1', PAGES.slice(0, 3));
+    expect(fewer.now().page).toBe(2);
+  });
+
+  it('keeps a view never laid out as it was kept before', () => {
+    const first = viewing('tab1');
+    act(() => first.now().goToPage(4));
+    first.hook.unmount();
+    // Shown again and closed before its pages are laid out at a size.
+    const hook = renderHook(() => usePdfView(PAGES, 'tab1'));
+    hook.unmount();
+    expect(KeptPdfViews.of('tab1')?.place.index).toBe(4);
+  });
+
+  it('keeps no view without a tab, and only the last tabs', () => {
+    viewing().hook.unmount();
+    for (let n = 0; n <= PDF_KEPT_VIEWS_MAX; n++) viewing(`tab${n}`).hook.unmount();
+    expect(KeptPdfViews.of('tab0')).toBeUndefined();
+    expect(KeptPdfViews.of(`tab${PDF_KEPT_VIEWS_MAX}`)).toBeDefined();
   });
 });
