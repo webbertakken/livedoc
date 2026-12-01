@@ -29,13 +29,23 @@ vi.mock('@/app/document/[id]/EditorContext', () => ({
     openSettingsAt: vi.fn(),
   }),
 }));
-vi.mock('@/hooks/canvas/useEditorCommands', () => ({
-  useEditorCommands: () => ({ commandItems: [], runCommand: vi.fn() }),
+const runDocumentCommand = vi.hoisted(() => vi.fn((id: string) => id === 'undo'));
+vi.mock('@/hooks/editor/useDocumentCommands', () => ({
+  useDocumentCommands: () => ({
+    items: [
+      { id: 'undo', name: 'Undo', keywords: 'undo', rank: 5 },
+      { id: 'settings', name: 'Open Settings', keywords: 'settings', rank: 20 },
+    ],
+    run: runDocumentCommand,
+  }),
 }));
-vi.mock('@/hooks/ui/useIconCatalogs', () => ({ useIconCatalogs: () => undefined }));
-vi.mock('@/components/palette/useEditorTileActions', () => ({ useEditorTileActions: () => ({}) }));
 
 import { takeDrawingReveal } from '@/lib/text-document/text-document-drawing-reveal';
+import { act } from '@testing-library/react';
+import {
+  registerCanvasSearch,
+  type CanvasSearchEntry,
+} from '@/hooks/editor/canvas-search-registry';
 import { EditorSearchPanel } from './EditorSearchPanel';
 
 afterEach(() => vi.unstubAllGlobals());
@@ -70,5 +80,61 @@ describe('EditorSearchPanel', () => {
     expect(ctx.setActiveId).toHaveBeenLastCalledWith('w');
     expect(ctx.setSelectedId).toHaveBeenLastCalledWith(null);
     expect(takeDrawingReveal('w')).toBe('d1');
+  });
+});
+
+// docs/specs/006-document/kinds-outside-the-canvas.md "The editor's state": the canvas's commands and adds are what the
+// canvas state registered, listed and run only while they apply, in one list with the document's.
+describe('EditorSearchPanel and the canvas’s entries', () => {
+  const entry = (applies: boolean, run = vi.fn()): CanvasSearchEntry => ({
+    applies,
+    commands: [{ id: 'tool:pan', name: 'Hand Tool', keywords: 'hand', rank: 10 }],
+    paletteItems: [
+      {
+        id: 'shape:square',
+        name: 'Square',
+        keywords: 'square',
+        add: { type: 'shape', shapeKind: 'square' },
+      },
+    ],
+    run,
+  });
+  const ids = () =>
+    ((panelProps.current?.commandItems as { id: string }[] | undefined) ?? []).map((c) => c.id);
+
+  it('lists the canvas’s commands in the catalogue’s order, and its adds, while they apply', () => {
+    const release = registerCanvasSearch(entry(true));
+    render(<EditorSearchPanel />);
+    expect(ids()).toEqual(['undo', 'tool:pan', 'settings']);
+    expect(panelProps.current?.paletteItems).toHaveLength(1);
+    act(() => release());
+    expect(ids()).toEqual(['undo', 'settings']);
+    expect(panelProps.current?.paletteItems).toBeUndefined();
+  });
+
+  it('lists none of them on a surface tab', () => {
+    const release = registerCanvasSearch(entry(false));
+    render(<EditorSearchPanel />);
+    expect(ids()).toEqual(['undo', 'settings']);
+    expect(panelProps.current?.paletteItems).toBeUndefined();
+    expect(panelProps.current?.onAddPaletteItem).toBeUndefined();
+    release();
+  });
+
+  it('runs a document command itself and a canvas one through the entry', () => {
+    const run = vi.fn();
+    const release = registerCanvasSearch(entry(true, run));
+    render(<EditorSearchPanel />);
+    const onRun = panelProps.current?.onRunCommand as (id: string) => void;
+    onRun('undo');
+    expect(run).not.toHaveBeenCalled();
+    onRun('tool:pan');
+    expect(run).toHaveBeenCalledWith({ kind: 'command', id: 'tool:pan' });
+    (panelProps.current!.onAddPaletteItem as (add: unknown) => void)({
+      type: 'shape',
+      shapeKind: 'square',
+    });
+    expect(run).toHaveBeenCalledWith({ kind: 'add', add: { type: 'shape', shapeKind: 'square' } });
+    release();
   });
 });

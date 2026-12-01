@@ -1,7 +1,7 @@
 // The contextual command catalogue for the SearchPanel "Actions" group
 // (docs/specs/008-canvas/canvas-and-palette.md "Search panel"). A pure, handler-injected builder so the
 // applicability logic (which commands apply to the current selection /
-// document) is unit-testable without React; `useEditorCommands` binds the
+// document) is unit-testable without React; `useDocumentCommands` and `useCanvasSearch` bind the
 // handlers to the live editor and matching/capping happens in `lib/search.ts`.
 //
 // Every command maps 1:1 to an existing editor action (the same handler the
@@ -99,7 +99,7 @@ export type CommandContext = {
   photoImportAvailable: boolean;
 };
 
-// The handlers the commands call. Injected by useEditorCommands; each is the
+// The handlers the commands call. Injected by useDocumentCommands (the document's) and useCanvasSearch (the canvas's); each is the
 // editor's existing action for that verb.
 export type CommandHandlers = {
   deleteSelection: () => void;
@@ -456,4 +456,89 @@ export function buildEditorCommands(ctx: CommandContext, h: CommandHandlers): Ed
   out.push(...viewSafe);
 
   return out;
+}
+
+// Who runs a command (docs/specs/006-document/kinds-outside-the-canvas.md "The editor's state"): the document's
+// commands are the core's and apply on every tab; every other command is the canvas's, registered by the canvas state
+// (hooks/editor/canvas-search-registry.ts) and offered only while a canvas tab shows. A command left out of this set is
+// the canvas's, so a new one is never offered on a surface by accident.
+export type CommandOwner = 'document' | 'canvas';
+const DOCUMENT_COMMAND_IDS: ReadonlySet<string> = new Set([
+  'zen',
+  'export',
+  'collaborators',
+  'undo',
+  'redo',
+  'create-tab',
+  'rename-tab',
+  'rename-document',
+  'delete-document',
+  'share',
+  'import',
+  'settings',
+  'shortcuts',
+]);
+
+export function commandOwner(id: string): CommandOwner {
+  return DOCUMENT_COMMAND_IDS.has(id) ? 'document' : 'canvas';
+}
+
+const DOCUMENT_HANDLER_KEYS = [
+  'toggleZen',
+  'openExport',
+  'openCollaborators',
+  'undo',
+  'redo',
+  'createTab',
+  'renameTab',
+  'renameDocument',
+  'deleteDocument',
+  'openShare',
+  'openImport',
+  'openSettings',
+  'openShortcuts',
+] as const;
+export type DocumentCommandHandlers = Pick<CommandHandlers, (typeof DOCUMENT_HANDLER_KEYS)[number]>;
+export type CanvasCommandHandlers = Omit<CommandHandlers, keyof DocumentCommandHandlers>;
+
+/** A command with its place in the whole catalogue, so the two owners' lists merge back into one order. */
+export type RankedCommand = EditorCommand & { rank: number };
+/** What a ranked command shows in search: plain data, no `run`. */
+export type RankedCommandItem = CommandSearchItem & { rank: number };
+
+const inert = () => {};
+
+function ownedCommands(
+  ctx: CommandContext,
+  handlers: Partial<CommandHandlers>,
+  owner: CommandOwner,
+): RankedCommand[] {
+  // Which commands exist, and their words, depend on the context alone: the other owner's handlers are never run, so
+  // they are inert here.
+  const h = new Proxy(handlers, {
+    get: (t, k) => t[k as keyof CommandHandlers] ?? inert,
+  }) as CommandHandlers;
+  return buildEditorCommands(ctx, h)
+    .map((command, rank) => ({ ...command, rank }))
+    .filter((command) => commandOwner(command.id) === owner);
+}
+
+/** The document's commands (the core's, on every tab), each with its rank in the whole catalogue. */
+export function documentCommands(ctx: CommandContext, h: DocumentCommandHandlers): RankedCommand[] {
+  return ownedCommands(ctx, h, 'document');
+}
+
+/** The canvas's commands (registered by the canvas state), each with its rank in the whole catalogue. */
+export function canvasCommands(ctx: CommandContext, h: CanvasCommandHandlers): RankedCommand[] {
+  return ownedCommands(ctx, h, 'canvas');
+}
+
+/** The searchable shape of ranked commands, in rank order; the two owners' lists merged into one. */
+export function commandItems(
+  ...lists: readonly (readonly RankedCommandItem[])[]
+): CommandSearchItem[] {
+  return lists
+    .flat()
+    .sort((a, b) => a.rank - b.rank)
+    .map(({ id, name, keywords }) => ({ id, name, keywords }));
 }

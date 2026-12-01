@@ -247,12 +247,20 @@ with the text document):
     onto lanes, an old Plan tab converted) or that the room relies on (presence, a published view) stays in the core.
   - A part read outside the canvas stays in the core whatever its sort: the colour picker's custom colours serve
     every picker, the spreadsheet's too.
-  - An act is reached only from inside the provider: nothing outside it (the keyboard shortcuts, search and the
-    command palette, a surface's menus and panels, split view's other pane, the handlers of what the room sends) can
-    call one. Two checks hold it: the canvas state shares no field with the core, so a reader of the core cannot
-    name an act; and no module the page reaches, at the open or on demand, other than through the canvas's code,
-    imports a module the canvas state holds. What an act sends the room, a peer applies in its own core, whichever
-    tab it shows.
+  - Nothing outside the provider can name an act (the keyboard shortcuts, search and the command palette, a
+    surface's menus and panels, split view's other pane, the handlers of what the room sends). Two checks hold it:
+    the canvas state shares no field with the core, so a reader of the core cannot name an act; and no module the
+    page reaches, at the open or on demand, other than through the canvas's code, imports a module the canvas state
+    holds. What an act sends the room, a peer applies in its own core, whichever tab it shows.
+  - Search and the command palette reach the canvas only through what the canvas state registers with the core
+    (director, 2026-12-01): its commands and its "Add to canvas" results, as plain data and one typed callback,
+    registered on mount and taken away on unmount. As the canvas state stays mounted once shown, the entry also says
+    whether it applies: only while a canvas tab shows. On a surface tab the panel lists none of it and the callback
+    runs nothing. The document's commands (undo, redo, Zen, export, collaborators, tabs, rename, delete, share,
+    import, settings, shortcuts) are the core's, on every tab, and both owners' commands merge into one
+    keyboard-navigable list in the catalogue's order. Before, a text document tab's search offered the canvas's
+    results: Square armed a draw that the diagram tab later dropped, and Hand Tool changed the diagram tab's tool
+    (2026-12-01).
   - The keyboard is two listeners. **The document's keys** are the core's and work on every tab: undo, redo,
     search (`⌘K`, `⌘.`), Zen (`Z`, and `Escape` out of it) and the mode switch (`⇧D`), the keys that also work while
     a Plan board covers the canvas. **The canvas's keys** (tools, element adds, delete, nudge, the selection's

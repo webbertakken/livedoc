@@ -3,6 +3,7 @@ import { useBoardActions } from './useBoardActions';
 import { useCanvasCollab } from './useCanvasCollab';
 import { useCanvasEdits } from './useCanvasEdits';
 import { useCanvasKeys } from './useCanvasKeys';
+import { useCanvasSearch } from './useCanvasSearch';
 import { useCanvasToolUpkeep } from './useCanvasToolUpkeep';
 import { useCanvasLaser } from './useCanvasLaser';
 import { useCanvasUpkeep } from './useCanvasUpkeep';
@@ -14,6 +15,7 @@ import { useCanvasUpkeep } from './useCanvasUpkeep';
 export function useCanvasState(core: DocumentCore) {
   useCanvasUpkeep(core);
   useCanvasKeys(core);
+  useCanvasSearch(core);
   const tool = useCanvasToolUpkeep(core);
   const collab = useCanvasCollab(core);
   const boards = useBoardActions(core);

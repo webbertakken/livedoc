@@ -3,15 +3,12 @@
 import dynamic from 'next/dynamic';
 import { searchPanelSources } from '@/components/panels/search-panel-sources';
 
-import { buildPaletteSearchItems } from '@/lib/palette-search';
 import { HELP_SEARCH_ITEMS } from '@/lib/help-search';
 import { SETTINGS_SEARCH_ITEMS } from '@/lib/settings-search-items';
 import { useEditorContext } from '@/app/document/[id]/EditorContext';
-import { useEditorCommands } from '@/hooks/canvas/useEditorCommands';
-import { useIconCatalogs } from '@/hooks/ui/useIconCatalogs';
-import { PALETTE_TILES } from '@/components/palette/palette-tile-defs';
-import { tileHandler } from '@/components/palette/PaletteTileGrid';
-import { useEditorTileActions } from '@/components/palette/useEditorTileActions';
+import { useDocumentCommands } from '@/hooks/editor/useDocumentCommands';
+import { useCanvasSearchEntry } from '@/hooks/editor/canvas-search-registry';
+import { commandItems } from '@/lib/editor-commands';
 import { explorerPathFor } from '@/app/explorer/routes';
 import { assignAppLocation } from '@/lib/app-location';
 import { revealDrawingPicture } from '@/lib/text-document/text-document-drawing-reveal';
@@ -23,8 +20,10 @@ const SearchPanel = dynamic(
 
 // The editor's search panel (docs/specs/008-canvas/canvas-and-palette.md "Search panel" + docs/specs/007-editor/command-palette.md): searches documents, folders, shared +
 // team documents, tabs/elements, and exposes palette adds, commands, and help.
-// Reads everything from EditorContext (commands come from useEditorCommands,
-// itself context-driven), so EditorView just renders <EditorSearchPanel />.
+// Reads the document's state from EditorContext and its commands from useDocumentCommands; the canvas's commands and
+// "Add to canvas" come from what the canvas state registered, listed and run only while it applies (a canvas tab
+// shows: docs/specs/006-document/kinds-outside-the-canvas.md "The editor's state"). One list: the two owners' commands
+// merge back into the catalogue's order.
 export function EditorSearchPanel() {
   const {
     searchOpen,
@@ -39,24 +38,12 @@ export function EditorSearchPanel() {
     openDocument,
     setActiveId,
     setSelectedId,
-    isReadOnly,
-    addShape,
-    addIcon,
-    addSticker,
-    addTechIcon,
-    addImage,
     setSearchOpen,
     openSettingsAt,
   } = useEditorContext();
-  const { commandItems, runCommand } = useEditorCommands(searchOpen);
-  const tileActions = useEditorTileActions();
-  // The icon catalogues load async (lib/icon-registry.ts); subscribing here
-  // re-renders the panel — and rebuilds the palette items below — the moment
-  // they land, so "Add to canvas" results go from shapes-only to the full
-  // shapes + icons + tech list without a reopen. (In practice the editor page
-  // kicked the load at mount, so by the time anyone opens search the data is
-  // almost always already in.)
-  const cataloguesLoaded = useIconCatalogs();
+  const documentCommands = useDocumentCommands(searchOpen);
+  const canvas = useCanvasSearchEntry();
+  const commands = commandItems(documentCommands.items, canvas?.commands ?? []);
 
   if (!searchOpen) return null;
 
@@ -100,34 +87,14 @@ export function EditorSearchPanel() {
         setActiveId(tabId);
         setSelectedId(drawingTabId ? null : elementId);
       }}
-      paletteItems={
-        isReadOnly
-          ? undefined
-          : buildPaletteSearchItems({ hasImage: !!addImage, catalogues: cataloguesLoaded })
-      }
+      paletteItems={canvas?.paletteItems ? [...canvas.paletteItems] : undefined}
       onAddPaletteItem={
-        isReadOnly
-          ? undefined
-          : (add) => {
-              if (add.type === 'shape')
-                addShape(add.shapeKind, {
-                  session: add.session,
-                  reaction: add.reaction,
-                  mode: add.mode,
-                  estimateScale: add.estimateScale,
-                  plan: add.plan,
-                  variant: add.variant,
-                });
-              else if (add.type === 'icon') addIcon(add.iconId);
-              else if (add.type === 'sticker') addSticker(add.stickerId);
-              else if (add.type === 'tile') {
-                const def = PALETTE_TILES.find((t) => t.id === add.tileId);
-                if (def) tileHandler(def, tileActions)();
-              } else addTechIcon(add.iconId);
-            }
+        canvas?.paletteItems ? (add) => canvas.run({ kind: 'add', add }) : undefined
       }
-      commandItems={commandItems}
-      onRunCommand={runCommand}
+      commandItems={commands.length > 0 ? commands : undefined}
+      onRunCommand={(id) => {
+        if (!documentCommands.run(id)) canvas?.run({ kind: 'command', id });
+      }}
       helpItems={HELP_SEARCH_ITEMS}
       settingItems={SETTINGS_SEARCH_ITEMS}
       onSelectSetting={openSettingsAt}

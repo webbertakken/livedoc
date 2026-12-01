@@ -253,6 +253,7 @@ describe('the canvas’s code', () => {
 // left the page's first load with it (plans/0027 Slice 2: the canvas's upkeep, collaboration, board acts and edits).
 const CANVAS_STATE_MODULES: readonly string[] = [
   'app/document/[id]/useLoneRootLanding.ts',
+  'components/palette/useEditorTileActions.ts',
   'hooks/canvas/editor-shortcut-keys.ts',
   'hooks/canvas/useCanvasEraser.ts',
   'hooks/canvas/useCanvasKeyboardShortcuts.ts',
