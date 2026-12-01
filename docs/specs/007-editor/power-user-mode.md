@@ -26,12 +26,11 @@ Switching the mode **on** writes these values, once:
 | Forms tour           | `formTourSeen`        | seen  |
 | Spreadsheet tour     | `spreadsheetTourSeen` | seen  |
 | Avatar tour          | `avatarTourSeen`      | seen  |
-| Pages tour           | `pagesTourSeen`       | seen  |
 | Element tours        | `elementToursSeen`    | seen  |
 | AI suggested prompts | `aiSuggestedPrompts`  | off   |
 | Minimal chrome       | `minimalChrome`       | on    |
 
-The Plan and Pages tours record each of their tracks once taken (`planTourTracks`, `pagesTourKinds`); their seen
+The Plan tour records each of its tracks once taken (`planTourTracks`); its seen
 flag counts every track as taken only while the mode is on, so switching it off gives back every Settings row not
 yet taken. Marking a tour seen only changes its Settings row (and which Plan track the actions group's Start Tour
 button names): every mode tour stays on the button ([Structured tour](editor-tour.md) "Where it appears"). An

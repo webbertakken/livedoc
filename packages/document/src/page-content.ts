@@ -1,5 +1,5 @@
 // What sits on a page, and the page edits that touch it
-// (docs/specs/007-editor/pages-mode.md): duplicating a page with everything on it, and
+// (docs/specs/034-text-documents/migration.md "Pages mode removed": duplicating a page with everything on it, and
 // replacing a page's content with a layout. Plus the page's own surface, so elements with no colour
 // of their own are inked for a dark page (re-inking colours of their own is page-ink.ts). Pure: tab in, tab out, one tab edit each.
 import { contrastRatio, isLightColor, shade, tint } from './colour-math';

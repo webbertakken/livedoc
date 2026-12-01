@@ -159,7 +159,7 @@ describe('page kinds', () => {
   });
 });
 
-// docs/specs/007-editor/pages-mode.md "A page", "Sizes": Fit to Content and the row anchor.
+// docs/specs/034-text-documents/migration.md "Pages mode removed", "Sizes": Fit to Content and the row anchor.
 describe('Fit to Content pages', () => {
   const fit = (extra: Record<string, unknown> = {}) => ({
     id: 'f',

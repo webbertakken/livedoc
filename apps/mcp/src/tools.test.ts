@@ -72,7 +72,7 @@ const BOARD = {
     hideWriting: false,
   },
 };
-// In Pages mode, so the Pages tools find it (docs/specs/024-agents/pages-for-agents.md).
+// In Pages mode, so the Pages tools find it (docs/specs/034-text-documents/migration.md "Pages mode removed".
 const TAB = { id: 't_1', name: 'Tab 1', rev: 1, opensIn: 'pages', elements: [BOARD] };
 const PLAN = {
   boards: [
@@ -175,7 +175,7 @@ function okResponse(request: Request): Response {
   if (path.endsWith('/share')) {
     return json({ link: { code: 'abc', role: 'view', expiresAt: null } });
   }
-  // A Pages edit (docs/specs/024-agents/pages-for-agents.md "The route").
+  // A Pages edit (docs/specs/034-text-documents/migration.md "Pages mode removed").
   if (path.endsWith('/pages')) {
     const article = { flow: 'art-1', title: 'A', pages: [1], blocks: 1, words: 1, look: null };
     return json({

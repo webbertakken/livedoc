@@ -134,7 +134,7 @@ export function withVariantColours<T extends ShapeElement>(el: T, variant: strin
   return { ...rest, strokeColor } as T;
 }
 
-// The Wireframe palette's parts (docs/specs/007-editor/wireframe-pages.md "The Wireframe palette"):
+// The Wireframe palette's parts (docs/specs/034-text-documents/migration.md "Pages mode removed"):
 // one shape placed as a screen's part, at a real interface's size, in wireframe greys (their
 // colours are the part, so placing keeps them, withVariantColours).
 const WF_INK = '#0f172a';

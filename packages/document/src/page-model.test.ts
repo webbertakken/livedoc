@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { PAGE_GAP, pagesOf, layOutPages, withPages, type Page } from './page';
 import type { Element } from './index';
 
-// docs/specs/007-editor/pages-mode.md: a page's size, background and name, and the edits
+// docs/specs/034-text-documents/migration.md "Pages mode removed": a page's size, background and name, and the edits
 // that carry its content.
 const box = (id: string, cx: number, cy: number) =>
   ({

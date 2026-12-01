@@ -9,7 +9,7 @@ import {
 } from './page-paint';
 import { fillCss, pageSheetStyle } from './page-sheet-style';
 
-// docs/specs/007-editor/pages-mode.md "Backgrounds".
+// docs/specs/030-forms/cover-backgrounds.md "Backgrounds".
 const page = (background?: Page['background']): Page => ({
   id: 'p',
   orientation: 'portrait',

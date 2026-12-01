@@ -1,5 +1,5 @@
 // An article's style resolved to the values its writing is drawn with
-// (docs/specs/007-editor/article-pages.md "Article style", "Type"): every field's default, and
+// (docs/specs/034-text-documents/migration.md "Pages mode removed", "Type"): every field's default, and
 // the looks an article can start from. Pure; the editor turns the result into CSS variables and
 // the exports read the same numbers.
 import type {
@@ -53,7 +53,7 @@ type LookFields = Omit<ResolvedArticleStyle, 'accent' | 'margins' | 'pageNumbers
   ruled: boolean;
 };
 
-// The looks (docs/specs/007-editor/article-pages.md "Article style"), in the order the Style tab
+// The looks (docs/specs/034-text-documents/migration.md "Pages mode removed"), in the order the Style tab
 // shows them. Clean is also what an article with no style reads as.
 export const ARTICLE_LOOKS: Readonly<Record<ArticleLookId, { label: string } & LookFields>> = {
   clean: {

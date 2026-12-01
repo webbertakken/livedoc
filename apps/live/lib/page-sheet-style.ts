@@ -1,4 +1,4 @@
-// The CSS a sheet takes from its page's background (docs/specs/007-editor/pages-mode.md
+// The CSS a sheet takes from its page's background (docs/specs/034-text-documents/migration.md "Pages mode removed"
 // "Backgrounds"): its fill, its pattern inked for the fill, and its picture under its overlay. A slide,
 // a page's picture and a form's cover band paint with it, so it reaches the document model's fill tone
 // alone, never its export frame (docs/specs/016-platform/web-performance.md "Nothing heavy in what
@@ -59,7 +59,7 @@ function patternLayers(pattern: PagePattern): { image: string; size: string } {
  */
 export function pageSheetStyle(
   background: PageBackground | undefined,
-  // An article page's ruling (docs/specs/007-editor/article-pages.md "Article style"): its Lines
+  // An article page's ruling (docs/specs/034-text-documents/migration.md "Pages mode removed"): its Lines
   // drawn at its body line pitch inside its margins, on the writing's baselines.
   ruling?: { pitch: number; inset: number; top: number },
   resolveImage?: (imageId: string) => string | undefined,

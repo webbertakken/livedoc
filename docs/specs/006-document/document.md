@@ -21,7 +21,7 @@ changing what the document is.
 | **document**             | The top-level container: its name, owner, location, share links and tabs.                                        |
 | **tab**                  | One page of a document, with its own canvas, layers and elements.                                                |
 | **tab kind**             | What a tab is for (`TabKind`, `packages/document/src/tab-kind.ts`).                                              |
-| **diagram**              | The general tab kind: every element type, worked on in Sketch, Structured or Pages mode.                         |
+| **diagram**              | The general tab kind: every element type, worked on in Sketch or Structured mode.                                |
 | **event-storming board** | The tab kind for event storming ([Event storming](../021-event-storming/event-storming.md)).                     |
 | **text document**        | The tab kind holding pages of writing in ODF or OOXML ([Text document](../034-text-documents/text-document.md)). |
 | **markdown**             | The tab kind holding one markdown text ([Markdown tab](../031-markdown/markdown-tab.md)).                        |

@@ -8,7 +8,7 @@ import {
   pageImageSrc,
 } from './page-image-paint';
 
-// docs/specs/007-editor/pages-mode.md "Image backgrounds": the overlay, the crop, and the
+// docs/specs/034-text-documents/migration.md "Pages mode removed": the overlay, the crop, and the
 // same paint on the sheet and in the exports.
 const fill = (over: Partial<PageImageFill> = {}): PageImageFill => ({
   kind: 'image',

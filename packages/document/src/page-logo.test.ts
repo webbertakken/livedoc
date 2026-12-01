@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { pagesOf, pageKindOf, pageSizeChoices, pageSizesFor } from './page';
 
-// docs/specs/007-editor/logo-pages.md "A logo page": the 1024 artboard, its safe area, no pattern.
+// docs/specs/034-text-documents/migration.md "Pages mode removed": the 1024 artboard, its safe area, no pattern.
 describe('logo pages', () => {
   it('are read as the artboard whatever size was stored, dropping a pattern and a flow', () => {
     const [p] = pagesOf({
@@ -52,7 +52,7 @@ describe('logo pages', () => {
   });
 });
 
-// docs/specs/007-editor/pages-mode.md "Sizes": no two size tiles of one shape.
+// docs/specs/034-text-documents/migration.md "Pages mode removed": no two size tiles of one shape.
 describe('pageSizeChoices', () => {
   it('never offers a slide size on an infographic page, unless it is still on one', () => {
     const landscape = { orientation: 'landscape' as const };

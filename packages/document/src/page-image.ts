@@ -1,4 +1,4 @@
-// A page painted with a picture (docs/specs/007-editor/pages-mode.md "Image backgrounds"):
+// A page painted with a picture (docs/specs/034-text-documents/migration.md "Pages mode removed"):
 // the fill's shape, how a stored one is read, the tone the page reads as under its overlay, and the
 // gallery images a tab's pages name. Pure, shared by the editor, the exports, the api's image
 // reference index and the agents' page summaries.

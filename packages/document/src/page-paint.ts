@@ -1,7 +1,7 @@
-// What a page's background edit is (docs/specs/007-editor/pages-mode.md
+// What a page's background edit is (docs/specs/034-text-documents/migration.md "Pages mode removed"
 // "Backgrounds"): a patch laid over the page's background, fills compared by value, and the angle the
 // page panel's gradients run at. Pure, shared by the page panel and the agents' page changes
-// (docs/specs/024-agents/pages-for-agents.md); how a sheet is painted stays with the editor.
+// (docs/specs/034-text-documents/migration.md "Pages mode removed"; how a sheet is painted stays with the editor.
 import type { Page, PageBackground, PageFill } from './page';
 import { samePageImage } from './page-image';
 

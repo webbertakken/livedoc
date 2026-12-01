@@ -1,4 +1,4 @@
-// What a page's fill reads as (docs/specs/007-editor/pages-mode.md "Backgrounds"): its tone, whether it is
+// What a page's fill reads as (docs/specs/030-forms/cover-backgrounds.md "Backgrounds"): its tone, whether it is
 // dark, and the ink its pattern takes. A leaf of the document model: a form's cover band paints a fill and
 // its pattern with these, and needs neither the page's export frame nor the elements on it
 // (docs/specs/016-platform/web-performance.md "Nothing heavy in what every route ships"). Pure.

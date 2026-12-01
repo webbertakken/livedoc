@@ -4,7 +4,7 @@ import { mirrorElement, reflectElement } from './element-mirror';
 import { decodeStrokePoints } from './stroke-points-cache';
 import { encodeStrokePoints } from './stroke-points';
 
-// docs/specs/007-editor/logo-pages.md "Mirror".
+// docs/specs/034-text-documents/migration.md "Pages mode removed".
 describe('mirrorElement', () => {
   it('reflects a shape box across the axis and turns it the other way', () => {
     const s: ShapeElement = {

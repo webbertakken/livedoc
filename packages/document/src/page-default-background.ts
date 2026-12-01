@@ -1,5 +1,4 @@
-// The background a new page starts on (docs/specs/007-editor/pages-mode.md "A new page's
-// background"): an infographic page the tab theme's Dusk gradient (its accent deepened into its
+// The background a new page starts on (docs/specs/034-text-documents/migration.md "Pages mode removed"): an infographic page the tab theme's Dusk gradient (its accent deepened into its
 // second colour), a new slide document's slide the Steel gradient (a cool light grey), so a fresh
 // page looks designed rather than bare. Pure:
 // every path that makes a page (adding one, choosing the first page's kind, a template, an AI

@@ -381,7 +381,7 @@ export type Tab = {
   // in row order, each portrait or landscape, that everyone lays the tab out on. Absent = one page
   // (read via `pagesOf`).
   pages?: Page[];
-  // The writing of the tab's article pages, by flow id (docs/specs/007-editor/article-pages.md):
+  // The writing of the tab's article pages, by flow id (docs/specs/034-text-documents/migration.md "Pages mode removed":
   // each document's blocks and style, shared by its pages (`Page.flow`). Read via
   // `articlesOf`; synced block by block (the `article` room op), never in a `tab-meta` patch.
   articles?: Record<string, ArticleFlow>;

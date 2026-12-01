@@ -110,7 +110,7 @@ export function FormHeaderCard({ sections }: { sections: number }) {
               ) : null}
             </div>
             <div className="overflow-y-auto px-4 py-3">
-              {/* A slide's Background and Pattern (docs/specs/007-editor/pages-mode.md "Backgrounds"), no picture. */}
+              {/* A slide's Background and Pattern (docs/specs/030-forms/cover-backgrounds.md "Backgrounds"), no picture. */}
               <BackgroundSection
                 page={coverPage}
                 themePresets={themePresets}

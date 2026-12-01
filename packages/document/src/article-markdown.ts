@@ -1,4 +1,4 @@
-// Pasted text read as writing (docs/specs/007-editor/article-pages.md "Writing", Paste): Markdown
+// Pasted text read as writing (docs/specs/034-text-documents/migration.md "Pages mode removed", Paste): Markdown
 // (headings, lists by indent, to-dos, quotes, code fences, dividers; bold, italic, strikethrough,
 // inline code and links) becomes the blocks it means; other plain text becomes one paragraph per
 // line. Pure: text in, blocks out (ids fresh).

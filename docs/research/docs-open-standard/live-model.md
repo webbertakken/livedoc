@@ -50,7 +50,7 @@ it. Every character has a stable identity, so edits commute.
 Today's article: blocks with ids, a diff into `put` and `remove` ops, last commit wins per block (verified in
 the article's block ops, since removed with Pages mode).
 
-- Two people in one paragraph lose one person's words (verified: `article-pages.md` "Collaboration" says so).
+- Two people in one paragraph lose one person's words (verified at the time in the article pages spec's "Collaboration", since removed with Pages mode).
 - Offline edits replay as whole-block puts over newer text (inferred).
 - Branch merges by block, not by character: the branch spec's rule cannot hold (inferred).
 - Simple, already built, no new dependency.

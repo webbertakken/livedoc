@@ -18,7 +18,7 @@ import {
   PAGE_MOTION_COLOURINGS,
 } from './page-motion';
 
-// docs/specs/007-editor/pages-mode.md "Animated backgrounds".
+// docs/specs/030-forms/cover-backgrounds.md "Animated backgrounds".
 const theme = getBuiltInTheme('ocean');
 
 describe('animated backgrounds', () => {

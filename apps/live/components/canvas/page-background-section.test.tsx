@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-// The Background section (docs/specs/007-editor/pages-mode.md "Backgrounds").
+// The Background section (docs/specs/030-forms/cover-backgrounds.md "Backgrounds").
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { penColourHex, standardColours, type Page, type PageFill } from '@livedoc/document';

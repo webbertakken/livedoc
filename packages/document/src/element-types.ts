@@ -716,7 +716,7 @@ export type TextElement = {
   // Multiplier on the label size, set by a Shift resize of a whiteboard text box
   // (docs/specs/023-draw-mode/draw-mode.md "Text boxes"). Absent = 1.
   textScale?: number;
-  // Wordmark type (docs/specs/007-editor/logo-pages.md "Wordmark type"), drawn wherever the text
+  // Wordmark type (docs/specs/008-canvas/canvas-and-palette.md "Wordmark type"), drawn wherever the text
   // is. Tracking: em added between letters, -0.2 to 1; absent is none.
   letterSpacing?: number;
   // The weight it paints in; wins over `textBold` while set. Absent follows `textBold`.
@@ -1236,7 +1236,7 @@ export type PathElement = {
   nodes: PathNode[];
   closed: boolean;
   // Further contours after `nodes`, closed or open as the path is (docs/specs/007-editor/
-  // logo-pages.md "Combine", "Mirror"): a combined shape's islands and holes, filled even-odd, or a
+  // docs/specs/023-draw-mode/path-tool.md "The path element", "Mirror"): a combined shape's islands and holes, filled even-odd, or a
   // mirrored line's two halves. Such a path moves and restyles as a whole and its points are not
   // edited one by one.
   subpaths?: PathNode[][];
@@ -1306,7 +1306,7 @@ export type AnnotationElement = {
   // always === runsPlainText(noteRich). Absent = an unformatted note, which
   // renders exactly as it always did.
   noteRich?: TextRun[];
-  // A margin note of an article (docs/specs/007-editor/article-pages.md "Comments and actions"):
+  // A margin note of an article (docs/specs/034-text-documents/migration.md "Pages mode removed"):
   // the marker in a page's margin beside the text its comment thread or action is on, kept beside
   // that text as the writing moves. Its glyph says which: a speech bubble, or a tick for an action.
   articleNote?: 'comment' | 'action';

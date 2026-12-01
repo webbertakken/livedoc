@@ -16,7 +16,7 @@ export function PopularTabIcon() {
   );
 }
 
-// Logo (docs/specs/007-editor/logo-pages.md "The Logo palette"): a pen nib, what a mark is drawn with.
+// Logo (docs/specs/034-text-documents/migration.md "Pages mode removed"): a pen nib, what a mark is drawn with.
 export function LogoTabIcon() {
   return (
     <Glyph size={18} units={24}>

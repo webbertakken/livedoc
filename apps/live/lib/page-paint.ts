@@ -1,4 +1,4 @@
-// What a page is painted with (docs/specs/007-editor/pages-mode.md
+// What a page is painted with (docs/specs/034-text-documents/migration.md "Pages mode removed"
 // "Backgrounds"): the panel's preset catalogue. The CSS a sheet takes from its background is
 // page-sheet-style's; the export paints the same background onto its own canvas (export-page).
 import {
@@ -66,7 +66,7 @@ const FALLBACK_ACCENT = FALLBACK_THEME_ACCENT;
 const isHex = (c: string | null | undefined): c is string => !!c && /^#[0-9a-f]{6}$/i.test(c);
 
 /**
- * Gradients drawn from the tab's theme (docs/specs/007-editor/pages-mode.md "Backgrounds"),
+ * Gradients drawn from the tab's theme (docs/specs/030-forms/cover-backgrounds.md "Backgrounds"),
  * the Gradient category's Theme row: fourteen, seven light then seven bold and deep, from its
  * accent, its second colour and its third (a multi-colour theme's next branches, else the accent
  * deepened). Its solid colours are the Solid category's Theme Palette. Pure: theme in, presets out.
@@ -107,7 +107,7 @@ export function themePresetAccent(presets: readonly ThemeBackgroundPreset[]): st
   return bright?.kind === 'gradient' && isHex(bright.from) ? bright.from : FALLBACK_ACCENT;
 }
 
-/** The Background section's categories (docs/specs/007-editor/pages-mode.md "Backgrounds"). */
+/** The Background section's categories (docs/specs/030-forms/cover-backgrounds.md "Backgrounds"). */
 export type BackgroundCategory = 'solid' | 'gradient' | 'animated';
 
 /** The category a fill belongs to: Animated for a gradient with a motion, Gradient for any other gradient (a

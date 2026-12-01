@@ -1,9 +1,9 @@
-// The writing of an article page (docs/specs/007-editor/article-pages.md): an article's blocks in
+// The writing of an article page (docs/specs/034-text-documents/migration.md "Pages mode removed": an article's blocks in
 // order and its style, stored once per article on the tab (`Tab.articles[flow]`), shared by every
 // page of the article (`Page.flow`). Pure data and its reading: whatever is stored is
 // read defensively, so a malformed block, run or field is dropped rather than trusted.
 
-// Block and article limits (docs/specs/007-editor/article-pages.md "Blocks"). An article this
+// Block and article limits (docs/specs/034-text-documents/migration.md "Pages mode removed"). An article this
 // large is ~250 pages of text, far inside a tab's row (MAX_TAB_BYTES, 1.99 MB) only when the
 // text is too: the tab's own cap still has the last word on a save.
 export const MAX_ARTICLE_BLOCKS = 5000;
@@ -54,7 +54,7 @@ export type ArticleRun = {
   // Hex colours from the article's swatches.
   color?: string;
   hl?: string;
-  // A margin note on this text (docs/specs/007-editor/article-pages.md "Comments and actions"):
+  // A margin note on this text (docs/specs/034-text-documents/migration.md "Pages mode removed"):
   // the id of the marker element in the page's margin that carries its comment thread or action,
   // and which of the two it is (`nk`: 'action'; a comment when absent).
   note?: string;
@@ -98,7 +98,7 @@ export type ArticleZoneBlock = {
   height: number;
   // Where the zone was last laid out: the page it fell on and its top-left from that page's
   // top-left corner (canvas px). Elements whose centre is inside it there are its elements
-  // (docs/specs/007-editor/article-pages.md "Zones"). Absent until first laid out.
+  // (docs/specs/034-text-documents/migration.md "Pages mode removed"). Absent until first laid out.
   at?: ArticleZoneAt;
 };
 
@@ -127,7 +127,7 @@ export type ArticleParagraphSpacing = 'none' | 'normal' | 'wide';
 export type ArticleRules = 'none' | 'title' | 'headings';
 export type ArticleMargins = 'narrow' | 'normal' | 'wide';
 
-/** An article's look (docs/specs/007-editor/article-pages.md "Article style"). Every field is
+/** An article's look (docs/specs/034-text-documents/migration.md "Pages mode removed"). Every field is
  *  optional, absent being its default (`resolveArticleStyle`). */
 export type ArticleStyle = {
   look?: ArticleLookId;

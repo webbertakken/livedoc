@@ -65,7 +65,7 @@ export function pathOfContours(
   };
 }
 
-/** Whether the path is a combined shape of several contours (docs/specs/007-editor/logo-pages.md
+/** Whether the path is a combined shape of several contours (docs/specs/034-text-documents/migration.md "Pages mode removed"
  *  "Combine"): filled even-odd, edited as a whole. */
 export function isCompoundPath(el: Pick<PathElement, 'subpaths'>): boolean {
   return (el.subpaths?.length ?? 0) > 0;

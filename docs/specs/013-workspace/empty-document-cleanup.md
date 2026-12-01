@@ -13,10 +13,9 @@ the database clean without anyone having to tidy up.
 
 ## Which documents
 
-A document is **empty** when none of its tabs holds an element, an article, a form or a filled dashboard slot. An
-article's writing is stored on its tab beside the elements, not as elements
-([Article pages](../007-editor/article-pages.md)), so a tab with any article, even
-one still blank, keeps its document: someone made it to write in. A Form tab's form is
+A document is **empty** when none of its tabs holds an element, an article, a form or a filled dashboard slot. A
+tab still holding an article stored by Pages mode, even a blank one, keeps its document, so the
+[Pages migration](../034-text-documents/migration.md#pages-mode-removed) still finds it. A Form tab's form is
 stored the same way ([Forms](../030-forms/forms.md)), so a tab holding a form keeps its
 document too, even a form with no questions yet. A Dashboard tab's slots are stored on its tab too
 ([Plan tabs](../026-plan/plan-tabs.md#dashboard-tab)), so a dashboard with any slot holding something (a note, a

@@ -19,8 +19,8 @@ A new kind is added only when no mode can serve the use
 ([Domain language](../003-system-architecture/domain-language.md#kind)). None can here:
 
 - Writing that people send as files (letters, reports, proposals, minutes) has to leave as a file other suites open
-  as it looks here, and come back from them. A canvas tab's pages hold elements laid out in canvas pixels, and an
-  [article](../007-editor/article-pages.md) holds blocks a canvas lays out; neither is a word-processing document, so
+  as it looks here, and come back from them. A canvas tab holds elements laid out in canvas pixels, and Pages mode's articles
+  ([since removed](migration.md#pages-mode-removed)) held blocks a canvas laid out; neither is a word-processing document, so
   every file round trip would be a conversion with losses.
 - Google Docs' functions (sections, headers and footers, footnotes, columns, tables across pages, suggestions kept as
   tracked changes, version history) belong to a document model, not to elements on a canvas.
