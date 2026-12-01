@@ -509,3 +509,51 @@ test('a thread reads unread until opened, is ticked by ⇧K, and a mark without 
   await marks.first().click();
   expectNoPageErrors(pageErrors);
 });
+
+// comments.md "The comments panel": the panel's menu acts on the threads it lists. Resolve all resolves the listed
+// open threads; Delete all, an Editor's, asks first and deletes LiveDoc's part, the file's comments staying.
+test('Resolve all and Delete all act on the listed threads', async ({ page, pageErrors }) => {
+  test.setTimeout(120_000);
+  await page.setViewportSize({ width: 1400, height: 900 });
+  await page.goto('/explorer/all');
+  await expect(page.getByRole('heading', { name: 'My Documents' }).first()).toBeVisible();
+  await dropPdf(page, 'Reviewed.pdf', await reviewedPdf());
+  await page.waitForURL(/\/document\//, { timeout: 30_000 });
+  await pageOneDrawn(page);
+
+  await page.locator('[data-pdf-pages]').first().focus();
+  await page.keyboard.press('Control+Alt+Shift+KeyA');
+  const panel = page.getByRole('complementary', { name: 'Comments' });
+  const rows = panel.getByRole('button', { name: /^Go to comment by / });
+  await expect(rows).toHaveCount(4);
+
+  // A reply begins LiveDoc's thread on the file's box thread: one thread LiveDoc holds a part of.
+  await panel.getByRole('button', { name: 'Go to comment by Kim on “on an area, page 1”' }).click();
+  const card = page.getByRole('group', { name: /^Comment by Kim/ });
+  await card.getByRole('textbox', { name: 'Add a comment' }).fill('Agreed.');
+  await card.getByRole('button', { name: 'Comment', exact: true }).click();
+  await expect(card).toContainText('Agreed.');
+
+  // Resolve all resolves it; the threads only the file holds stay as the file has them.
+  const more = panel.getByRole('button', { name: 'More comment actions' });
+  await more.click();
+  await page.getByRole('menuitem', { name: 'Resolve all' }).click();
+  const which = panel.getByLabel('Which comments');
+  await which.selectOption('open');
+  // The loose note and page two's square: open, and only the file holds them.
+  await expect(rows).toHaveCount(2);
+  await expect(panel).not.toContainText('About the box');
+  await which.selectOption('all');
+
+  // Delete all asks first, then deletes LiveDoc's reply; the file's comment stays.
+  await more.click();
+  await page.screenshot({ path: test.info().outputPath('pdf-comments-menu.png') });
+  await page.getByRole('menuitem', { name: 'Delete all' }).click();
+  const ask = page.getByRole('dialog', { name: 'Delete 1 comment thread?' });
+  await expect(ask).toBeVisible();
+  await ask.getByRole('button', { name: 'Delete' }).click();
+  await expect(rows).toHaveCount(4);
+  await expect(panel).not.toContainText('Agreed.');
+  await expect(panel).toContainText('About the box');
+  expectNoPageErrors(pageErrors);
+});

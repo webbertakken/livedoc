@@ -30,6 +30,7 @@ import {
   sortRows,
 } from '@/lib/office/review/comment-refine';
 import { debugLog } from '@/lib/debug-log';
+import { OfficeCommentsMenu, type OfficeCommentsMenuItem } from './OfficeCommentsMenu';
 import { OfficeCommentsRefine } from './OfficeCommentsRefine';
 import { CommentsPanelRow, GO } from './OfficeCommentsPanelRow';
 
@@ -76,6 +77,7 @@ export function OfficeCommentsPanel({
   groupWords = TAB_GROUPS,
   refine,
   states = REVIEW_STATES,
+  menu,
 }: {
   rows: readonly ReviewThreadRow[];
   /** The kind's own filter's choices (document tabs); its list shows only with more than one. */
@@ -100,6 +102,11 @@ export function OfficeCommentsPanel({
   refine?: OfficeCommentsRefining;
   /** The Which choices: every kind's three, or more where the kind keeps a reader's reading (a PDF's). */
   states?: readonly ReviewState[];
+  /** The panel's menu, where the kind has one: its items for the threads listed, and what choosing one does to them. */
+  menu?: {
+    readonly itemsFor: (listed: readonly ReviewThreadRow[]) => readonly OfficeCommentsMenuItem[];
+    readonly onChoose: (id: string, listed: readonly ReviewThreadRow[]) => void;
+  };
 }) {
   // A filter naming a group that went reads as every group.
   const group = groups.some((g) => g.id === filters.group) ? filters.group : null;
@@ -108,6 +115,8 @@ export function OfficeCommentsPanel({
   const marks = filters.state === 'bare';
   const pool = rows.filter((row) => (row.bare === true) === marks);
   const shown = refine ? sortRows(refineRows(filtered, refine.value), refine.value.sort) : filtered;
+  // The threads listed, which the menu acts on: never a mark without comments.
+  const listed = shown.filter((row) => !row.bare);
   // Which rows show their replies: the panel's own, lasting while it is open.
   const [opened, setOpened] = useState<ReadonlySet<string>>(NOTHING_OPEN);
   const withReplies = shown.filter((row) => row.comments.length > 1);
@@ -177,6 +186,12 @@ export function OfficeCommentsPanel({
             </option>
           ))}
         </select>
+        {menu ? (
+          <OfficeCommentsMenu
+            items={menu.itemsFor(listed)}
+            onChoose={(id) => menu.onChoose(id, listed)}
+          />
+        ) : null}
       </div>
       {groups.length > 1 ? (
         <div className="px-2">

@@ -688,6 +688,7 @@ export function PdfDocumentSurface({
                     filters={commentFilters}
                     reading={threadReading}
                     choosing={markSelection.choosing}
+                    doc={ready.binding.doc}
                     pages={ready.pages}
                     commenter={marking ? commenter : null}
                     selfUserId={selfUserId}
