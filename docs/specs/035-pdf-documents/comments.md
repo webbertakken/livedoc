@@ -171,7 +171,8 @@ A comment's own length is LiveDoc's comments' limit.
   author's name.
 - Fingerprints: `[pdf] threads-read count=<n> replies=<n> from-file=<n>`, `[pdf] comments-imported count=<n>
 skipped=<n>`, `[pdf] thread-begun`, `[pdf] thread-replied`, `[pdf] thread-resolved`, `[pdf] comment-edited`,
-  `[pdf] comment-deleted`, `[pdf] comment-reacted`, `[pdf] thread-refused`.
+  `[pdf] comment-deleted`, `[pdf] comment-reacted`, `[pdf] thread-refused`, `[pdf] thread-draft-opened`,
+  `[pdf] thread-gone-to`.
 
 ## Errors
 

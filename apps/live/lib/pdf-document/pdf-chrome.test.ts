@@ -30,6 +30,8 @@ import {
   PAGE_DISPLAY_SINGLE,
   PAGE_DISPLAY_TWO,
   PAGE_DISPLAY_TWO_CONTINUOUS,
+  INSERT_COMMENT,
+  PANEL_COMMENTS,
   PANEL_EMBEDDED_FILES,
   PANEL_LAYERS,
   PANEL_OUTLINE,
@@ -204,6 +206,9 @@ describe("a PDF document's menus and toolbar", () => {
     PANEL_OUTLINE,
     PANEL_EMBEDDED_FILES,
     PANEL_LAYERS,
+    // pdf-panels.ts, usePdfThreads.ts: the comments panel and Comment on the selection (comments.md).
+    PANEL_COMMENTS,
+    INSERT_COMMENT,
     // usePdfReadMode.ts, usePdfFullScreen.ts: one person's room for the pages.
     READ_MODE,
     FULL_SCREEN,
@@ -297,6 +302,7 @@ describe("a PDF document's menus and toolbar", () => {
       PRINT,
       FIND,
       TOOL_SELECT,
+      INSERT_COMMENT,
       TEXT_MARK_TOOLS,
       TYPED_TOOLS,
       DRAWING_TOOLS,

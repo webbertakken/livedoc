@@ -7,10 +7,12 @@
 // live-editing-and-storage.md "A PDF document in This Browser"): a sync or a Take Offline in place mounts the surface
 // afresh on its new home.
 import dynamic from 'next/dynamic';
+import { useMemo } from 'react';
 import type { Tab } from '@livedoc/document';
 import { useEditorContext } from '@/app/document/[id]/EditorContext';
 import { useEditorLines } from '@/components/chrome/lines/editor-lines-context';
 import { useIsOfflineDocument } from '@/hooks/persistence/useIsOfflineDocument';
+import { commenterOf } from '@/lib/office/review/office-commenter';
 import { SURFACE_CODE } from '@/lib/surface-code';
 
 const PdfDocumentSurface = dynamic(SURFACE_CODE.pdf, { ssr: false });
@@ -21,8 +23,21 @@ export function PdfDocumentHost({ tab, readOnly = false }: { tab: Tab; readOnly?
   // The document's own parts in the title row, for the editor's pane alone.
   const office = useEditorLines()?.office ?? null;
   const local = useIsOfflineDocument(documentId);
-  if (!documentId) return null;
   const canReview = !readOnly && can.pdfReviews;
+  // Who comments here (comments.md "How a thread is kept"): one value while the person and their key stay.
+  const commenter = useMemo(
+    () =>
+      commenterOf({
+        commentKey: can.commentKey,
+        level: can.level,
+        self: selfParticipant,
+        local,
+        readOnly: !canReview,
+      }),
+    [can.commentKey, can.level, selfParticipant, local, canReview],
+  );
+  const { accountId } = ctx;
+  if (!documentId) return null;
   // The key a mark made here carries (marks.md "Share roles"): the room ticket's, or in This Browser, where there is
   // no room, the person's own participant key.
   const authorKey = local ? (selfParticipant.key ?? null) : can.commentKey;
@@ -42,6 +57,8 @@ export function PdfDocumentHost({ tab, readOnly = false }: { tab: Tab; readOnly?
       canReview={canReview}
       author={selfParticipant.name}
       authorKey={authorKey}
+      commenter={commenter}
+      selfUserId={accountId ?? null}
       chrome={readOnly ? null : office}
       // A person is on one tab: the other pane of a split says nothing of where they are ("Presence").
       present={!readOnly}

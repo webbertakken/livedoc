@@ -92,9 +92,15 @@ import { PdfPrintDialog } from './PdfPrintDialog';
 import { PdfFindBar } from './PdfFindBar';
 import { PdfFindResults } from './PdfFindResults';
 import { PdfMarkPropertiesPanel } from './PdfMarkPropertiesPanel';
+import { PdfCommentsPanel } from './PdfCommentsPanel';
+import { PdfThreadMargin } from './PdfThreadMargin';
+import type { OfficeCommenter } from '@/lib/office/review/office-commenter';
+import { usePdfThreads } from '@/lib/pdf-document/usePdfThreads';
+import { COMMENTS_PANEL } from '@/lib/pdf-document/pdf-panels';
 
 const NO_STEPS: PdfUndoState = { canUndo: false, canRedo: false };
 const NO_PAGES: readonly PageInfo[] = [];
+const NO_IDS: readonly string[] = [];
 const neverChanges = () => () => {};
 
 const typesText = (target: EventTarget | null): boolean =>
@@ -108,6 +114,8 @@ export function PdfDocumentSurface({
   canReview,
   author,
   authorKey,
+  commenter = null,
+  selfUserId = null,
   chrome,
   present,
   sequence,
@@ -123,6 +131,10 @@ export function PdfDocumentSurface({
   author: string;
   // The key a mark made here carries, which makes it this person's own (marks.md "Share roles"); none for no key.
   authorKey: string | null;
+  // Who comments in this session (comments.md "How a thread is kept"); none reads the threads alone.
+  commenter?: OfficeCommenter | null;
+  // The reader's account: a thread assigned to them reads "Assigned to you".
+  selfUserId?: string | null;
   // The document's own parts in the title row; null where another pane shows them.
   chrome: OfficeChrome | null;
   // Whether this is the tab the person is on: the other pane of a split says nothing of where they are.
@@ -424,6 +436,17 @@ export function PdfDocumentSurface({
     marking,
     chosen: markSelection.chosen,
   });
+  // comments.md: the threads, Comment on the selection, the margin's card and the comments panel's rows.
+  const threads = usePdfThreads({
+    ready,
+    commenter: marking ? commenter : null,
+    marks: changeable,
+    selectedText: textSelection.selected,
+    clearSelection: textSelection.clear,
+    chosen: markSelection.chosen?.ids ?? NO_IDS,
+    showPage,
+    onProblem: setProblem,
+  });
   const zoomToColumn = usePdfColumnZoom(viewer, textSelection.texts);
   // "Read mode", "Full screen": one person's room for the pages.
   const readMode = usePdfReadMode();
@@ -455,6 +478,7 @@ export function PdfDocumentSurface({
             ...tools.lineActions,
             ...markProperties.actions,
             ...markTurns,
+            ...threads.actions,
             [GO_TO_PAGE]: { run: focusPageField },
           }
         : {}),
@@ -502,6 +526,7 @@ export function PdfDocumentSurface({
       tools.lineActions,
       markProperties.actions,
       markTurns,
+      threads.actions,
     ],
   );
 
@@ -602,7 +627,14 @@ export function PdfDocumentSurface({
                 )
               }
               right={
-                readMode.on ? null : findListShown ? (
+                readMode.on ? null : panels.open.right === COMMENTS_PANEL.id ? (
+                  <PdfCommentsPanel
+                    panels={panels}
+                    threads={threads}
+                    commenter={marking ? commenter : null}
+                    selfUserId={selfUserId}
+                  />
+                ) : findListShown ? (
                   <PdfFindResults find={find} pages={ready.pages} focusNonce={0} />
                 ) : markProperties.open ? (
                   <PdfMarkPropertiesPanel properties={markProperties} />
@@ -642,6 +674,14 @@ export function PdfDocumentSurface({
                   onDoubleTap={zoomToColumn}
                   peers={peers}
                   drafts={drafts}
+                />
+                <PdfThreadMargin
+                  threads={threads}
+                  commenter={marking ? commenter : null}
+                  selfUserId={selfUserId}
+                  pages={pagesElement}
+                  view={viewer.viewStore}
+                  onExit={focusPagesElement}
                 />
                 <PdfSelectionBar
                   selected={textSelection.selected}

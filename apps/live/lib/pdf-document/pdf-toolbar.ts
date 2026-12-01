@@ -164,7 +164,10 @@ const OWN: Readonly<Record<PdfMode, OfficeToolbar>> = {
   ],
   reviewing: [
     group('comment', 'Comment', [
-      button(INSERT_COMMENT, 'Comment', 'participate', lucideMessageSquarePlus),
+      button(INSERT_COMMENT, 'Comment', 'participate', lucideMessageSquarePlus, {
+        ...BUILT,
+        shortcut: INSERT_COMMENT,
+      }),
     ]),
     group('marks', 'Marks', [
       {
