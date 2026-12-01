@@ -25,7 +25,7 @@ vi.mock('@/lib/shared-tabs-notice', () => ({ fetchSharedTabsNotice: async () => 
 
 import { EditorContext } from '@/app/document/[id]/EditorContext';
 import { ExplorerProvider } from '@/app/explorer/ExplorerContext';
-import { SyncStillSavingError } from '@/lib/offline/offline-convert';
+import { SyncStillSavingError } from '@/lib/offline/sync-failures';
 import { useOfflineConversion } from './useOfflineConversion';
 
 const reload = vi.fn();

@@ -1,4 +1,4 @@
-import { SyncStillSavingError, takeCloudOffline } from '@/lib/offline/offline-convert';
+import { SyncStillSavingError } from '@/lib/offline/sync-failures';
 import { dismissLocalMove } from '@/lib/offline/local-move-dismissal';
 import { offlineListDocuments } from '@/lib/offline/offline-store';
 import { handTemplatePick, readTemplatePick } from '@/lib/placement-defaults/template-pick-handoff';
@@ -31,6 +31,8 @@ export function useTakeOfflineInPlace(deps: {
       if (Date.now() > deadline) throw new SyncStillSavingError();
       await new Promise((r) => setTimeout(r, SAVE_POLL_MS));
     }
+    // Take Offline's code loads only when someone takes a document offline.
+    const { takeCloudOffline } = await import('@/lib/offline/offline-convert');
     latest.current.setDocumentServerStored(false);
     try {
       await takeCloudOffline(documentId, ownerId, null);

@@ -10,6 +10,7 @@
 // resolves to an existing row (a retry after a half-finished sync) never re-seeds those stores.
 
 import { pdfTabOf } from '@livedoc/document';
+import { OfflineSyncIncompleteError } from './sync-failures';
 import { storeAsCreates } from '@livedoc/items';
 import { DOCUMENT_CONVERSION_HEADER } from '@livedoc/api-schema';
 import { apiCreateDocument, apiSetFavourite } from '@/lib/api-client';
@@ -31,17 +32,6 @@ import {
 // change during the upload costs one more upload; three covers a person still typing for a few
 // seconds after choosing Sync Document, without retrying forever against a busy other tab.
 const SYNC_UPLOAD_ATTEMPTS = 3;
-
-// Why a sync stopped with the local copy kept: it changed during every upload, or the cloud copy
-// came up short of its cards or sheets.
-export class OfflineSyncIncompleteError extends Error {
-  readonly reason: 'kept_changing' | 'stores_short';
-  constructor(reason: 'kept_changing' | 'stores_short') {
-    super(`offline sync incomplete: ${reason}`);
-    this.reason = reason;
-    this.name = 'OfflineSyncIncompleteError';
-  }
-}
 
 // What the upload carried, as far as a later write would change it: every edit stamps savedAt
 // (tabs, name, deck, folder, card types), a card write moves itemsRev, a sheet write its rev.

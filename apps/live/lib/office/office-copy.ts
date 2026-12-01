@@ -3,7 +3,6 @@
 import type { CopiedReviewChoice } from '@livedoc/text-documents';
 import { apiCopyDocument } from '@/lib/api-client';
 import { ApiError } from '@/lib/api/core';
-import { duplicateDocument } from '@/lib/duplicate-document';
 
 /** One of the person's own folders, as the dialog names it. */
 export type CopyFolder = { id: string; name: string };
@@ -33,7 +32,15 @@ export async function copyOpenDocument(request: CopyRequest): Promise<CopyOutcom
   const { ownerId, documentId, shareCode, local, folderId, review, share } = request;
   const name = request.name.trim() || undefined;
   if (local) {
-    const id = await duplicateDocument(ownerId, documentId, undefined, { name, review });
+    // A This Browser copy's code (with the items it carries) loads only when one is made.
+    const id = await import('@/lib/duplicate-document').then(
+      ({ duplicateDocument }) =>
+        duplicateDocument(ownerId, documentId, undefined, { name, review }),
+      (error: unknown) => {
+        console.error('[office-copy] copy code failed to load', error);
+        return null;
+      },
+    );
     return id ? { ok: true, id, shared: null } : { ok: false, reason: 'failed' };
   }
   try {

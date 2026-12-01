@@ -39,3 +39,5 @@ export const PLAN_COLUMNS_MAX = 12;
 export const PLAN_COLUMN_NAME_MAX = 40;
 export const PLAN_WIP_MAX = 99;
 export const PLAN_TITLE_MAX = 80;
+// A plan view's own title (a Visualisation tab's chart named with its tab; docs/specs/026-plan/plan-views.md).
+export const PLAN_VIEW_TITLE_MAX = 80;

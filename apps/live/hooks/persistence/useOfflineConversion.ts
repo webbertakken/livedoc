@@ -10,10 +10,9 @@ import {
   ConversionInProgressError,
   conversionInProgress,
   saveOfflineToCloud,
-  syncFailureMessage,
   takeCloudOffline,
-  takeOfflineFailureMessage,
 } from '@/lib/offline/offline-convert';
+import { syncFailureMessage, takeOfflineFailureMessage } from '@/lib/offline/sync-failures';
 
 // Shared Offline Mode conversion handlers (docs/specs/006-document/offline-mode.md) for the Explorer's row and
 // card menus, on the Explorer page and in the editor's Explorer panel. `syncToCloud` uploads an offline document to

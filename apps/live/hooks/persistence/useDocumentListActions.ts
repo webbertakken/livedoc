@@ -19,7 +19,6 @@ import {
   type DocumentListItem,
   type SharedWithItem,
 } from '@/lib/api-client';
-import { duplicateDocument as duplicate } from '@/lib/duplicate-document';
 import { markDocumentDeleted, unmarkDocumentDeleted } from '@/lib/document-tombstones';
 import {
   handOffDeleteUndo,
@@ -391,7 +390,15 @@ export function useDocumentListActions(deps: DocumentListActionsDeps) {
   const duplicateDocument = async (id: string) => {
     if (!ownerId) return;
     const name = documentList.find((d) => d.id === id)?.name;
-    const newId = await duplicate(ownerId, id);
+    // The copy's code (with the items it carries) loads only when someone makes one; a load that fails is a failed
+    // copy, said as one.
+    const newId = await import('@/lib/duplicate-document').then(
+      ({ duplicateDocument: duplicate }) => duplicate(ownerId, id),
+      (error: unknown) => {
+        console.error('[document] duplicate code failed to load', error);
+        return null;
+      },
+    );
     if (newId) {
       track('Document', 'Duplicated');
       // Surfaces that stay put (the pages) get a confirmation; the
