@@ -37,8 +37,9 @@ export function useCanvasSearch(core: DocumentCore): void {
     open,
   );
   const tileActions = useEditorTileActions();
-  // The icon catalogues load async: the adds go from shapes-only to the full list the moment they land.
-  const cataloguesLoaded = useIconCatalogs();
+  // The icon catalogues load async: the adds go from shapes-only to the full list the moment they land. Listened to
+  // only while search is open, so a catalogue landing never re-renders the canvas.
+  const cataloguesLoaded = useIconCatalogs(open);
 
   const handlers: CanvasCommandHandlers = {
     deleteSelection: () => (isMulti ? core.deleteMultiSelected() : core.deleteSelected()),
@@ -108,15 +109,16 @@ export function useCanvasSearch(core: DocumentCore): void {
   };
 
   const live = useLatest({ cmdCtx, handlers, add, canvasShown });
+  // Listed only while search is open: closed, nothing reads them.
   const commands = useMemo(
     () =>
-      canvasCommands(cmdCtx, INERT).map(({ id, name, keywords, rank }) => ({
+      (open ? canvasCommands(cmdCtx, INERT) : []).map(({ id, name, keywords, rank }) => ({
         id,
         name,
         keywords,
         rank,
       })),
-    [cmdCtx],
+    [open, cmdCtx],
   );
   const readOnly = core.isReadOnly;
   const hasImage = !!core.addImage;
