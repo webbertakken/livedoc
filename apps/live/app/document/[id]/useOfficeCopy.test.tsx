@@ -47,6 +47,7 @@ const folder = (id: string, name: string) => ({
 const folders = [folder('f1', 'Reports'), folder('f2', 'Letters')];
 
 const SOURCE: Source = {
+  kind: 'text-document',
   documentId: 'd1',
   documentName: 'Plan',
   ownerId: 'me',
@@ -209,5 +210,33 @@ describe('useOfficeCopy', () => {
       'The copy was made but isn’t shared. Share it from the copy.',
     );
     expect(console.warn).toHaveBeenCalledWith('[text-document] copy not shared');
+  });
+
+  // docs/specs/029-sheets/files-and-print.md "Copies, sharing and publishing" (D703): a spreadsheet's copy.
+  describe('of a spreadsheet', () => {
+    it("counts and logs it as a spreadsheet's", async () => {
+      copyMock.mockResolvedValueOnce({ ok: false, reason: 'failed' });
+      openDialog({ kind: 'spreadsheet' });
+      fireEvent.click(screen.getByRole('button', { name: 'Make a copy' }));
+      await flush();
+      expect(console.warn).toHaveBeenCalledWith('[spreadsheet] copy refused name=failed');
+      copyMock.mockResolvedValueOnce({ ok: true, id: 'd2', shared: false });
+      fireEvent.click(screen.getByRole('button', { name: 'Make a copy' }));
+      await flush();
+      expect(trackMock).toHaveBeenCalledExactlyOnceWith('Document', 'Duplicated', 'Spreadsheet');
+      expect(console.warn).toHaveBeenCalledWith('[spreadsheet] copy not shared');
+    });
+
+    it('offers Copy comments for a stored one, never in This Browser, which holds none (D656)', () => {
+      expect(
+        openDialog({ kind: 'spreadsheet' }).querySelector('[data-office-copy-comments]'),
+      ).not.toBeNull();
+      cleanup();
+      expect(
+        openDialog({ kind: 'spreadsheet', local: true }).querySelector(
+          '[data-office-copy-comments]',
+        ),
+      ).toBeNull();
+    });
   });
 });

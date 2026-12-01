@@ -4,8 +4,9 @@
 // EditorLinesContext (docs/specs/034-text-documents/editing-surface.md "The title row"): rename, star, move, Share or
 // Make a copy, Settings, the account, the people here, Move to trash, and the facts File > Details says
 // (files-and-print.md "Details", "Trash"). Each part is null where the session may not use it. The
-// move dialog, and a text document's Copy document dialog ("Make a copy"), are drawn by the page, beside the editor's
-// other dialogs.
+// move dialog, and the Copy document dialog of a text document ("Make a copy") or a spreadsheet
+// (docs/specs/029-sheets/files-and-print.md "Copies, sharing and publishing"), are drawn by the page, beside the
+// editor's other dialogs.
 import { useMemo, useState, type ReactNode } from 'react';
 import { defaultCopyFolder } from '@livedoc/api-schema';
 import { isTextDocumentTab } from '@livedoc/document';
@@ -20,6 +21,7 @@ import { applyDocumentRename } from './editor-page-helpers';
 import { useEditorContext } from './EditorContext';
 import { useSelectTab } from './useSelectTab';
 import { useOfficeCopy } from './useOfficeCopy';
+import type { OfficeCopyKind } from '@/components/office/OfficeCopyDialog';
 
 export function useOfficeChrome(): { chrome: OfficeChrome | null; dialog: ReactNode } {
   const ctx = useEditorContext();
@@ -63,8 +65,12 @@ export function useOfficeChrome(): { chrome: OfficeChrome | null; dialog: ReactN
   } = ctx;
   const selectTab = useSelectTab();
   const isOffline = useIsOfflineDocument(documentId);
-  // A text document's copy asks its name, folder and review first; every other kind copies at once.
-  const textDocument = isTextDocumentTab(activeTab);
+  // A text document's or a spreadsheet's copy asks its name, folder and review first; every other kind copies at once.
+  const copyKind: OfficeCopyKind | null = isTextDocumentTab(activeTab)
+    ? 'text-document'
+    : ctx.documentWorkbook !== null
+      ? 'spreadsheet'
+      : null;
   // Where a copy, or a spreadsheet's new form, is filed by default: the document's own folder when its owner keeps it.
   const copyFolderId = defaultCopyFolder({
     isOwner,
@@ -73,6 +79,7 @@ export function useOfficeChrome(): { chrome: OfficeChrome | null; dialog: ReactN
     folders,
   });
   const copier = useOfficeCopy({
+    kind: copyKind ?? 'text-document',
     documentId,
     documentName,
     ownerId: selfParticipant.id,
@@ -84,7 +91,7 @@ export function useOfficeChrome(): { chrome: OfficeChrome | null; dialog: ReactN
     viewer: can.level === 'view',
     onCreateFolder: ctx.createFolder,
   });
-  const openCopy = textDocument && hydrated ? copier.open : null;
+  const openCopy = copyKind && hydrated ? copier.open : null;
 
   const chrome = useMemo((): OfficeChrome | null => {
     if (embedMode || !documentId) return null;

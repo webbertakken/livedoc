@@ -1,7 +1,8 @@
 'use client';
 
-// File > Make a copy's dialog (docs/specs/034-text-documents/files-and-print.md "Make a copy"), Google's Copy document:
-// the copy's name, its folder, and what it keeps of the review. The page owns where the copy goes and making it; this
+// File > Make a copy's dialog (docs/specs/034-text-documents/files-and-print.md "Make a copy"; a spreadsheet's,
+// docs/specs/029-sheets/files-and-print.md "Copies, sharing and publishing"), Google's Copy document: the copy's
+// name, its folder, and what it keeps of the review. The page owns where the copy goes and making it; this
 // draws the choices and says how the copy went.
 import { useEffect, useId, useRef, useState } from 'react';
 import type { CopiedReviewChoice } from '@livedoc/text-documents';
@@ -13,6 +14,18 @@ const FIELD =
 const CHANGE =
   'touch-target relative rounded-control px-3 py-1 text-body text-(--office-primary) outline-none hover:bg-(--office-hover) focus-visible:ring-2 focus-visible:ring-(--office-focus)';
 
+/** What is copied: a text document or a spreadsheet, whose review holds no suggestion. */
+export type OfficeCopyKind = 'text-document' | 'spreadsheet';
+
+// The two review choices' words, by kind (D703 for a spreadsheet's, after Google Sheets').
+const REVIEW_LABELS: Record<OfficeCopyKind, { comments: string; resolved: string }> = {
+  'text-document': {
+    comments: 'Copy comments and suggestions',
+    resolved: 'Include resolved comments and suggestions',
+  },
+  spreadsheet: { comments: 'Copy comments', resolved: 'Include resolved comments' },
+};
+
 /** What the person chose: the name as typed, the review where it was offered, and whether to share it alike. */
 export type OfficeCopyChoice = {
   name: string;
@@ -21,6 +34,7 @@ export type OfficeCopyChoice = {
 };
 
 export function OfficeCopyDialog({
+  kind,
   open,
   documentName,
   folder,
@@ -31,6 +45,7 @@ export function OfficeCopyDialog({
   onCopy,
   onClose,
 }: {
+  kind: OfficeCopyKind;
   // False while the folder picker stands in for it; what was typed and ticked stays.
   open: boolean;
   documentName: string;
@@ -53,6 +68,7 @@ export function OfficeCopyDialog({
   const [share, setShare] = useState(false);
   const [comments, setComments] = useState(false);
   const [resolved, setResolved] = useState(false);
+  const labels = REVIEW_LABELS[kind];
   // The name selected once, as the dialog first opens, so typing replaces it.
   const selected = useRef(false);
   useEffect(() => {
@@ -128,7 +144,7 @@ export function OfficeCopyDialog({
               checked={comments}
               onChange={(event) => setComments(event.target.checked)}
             />
-            Copy comments and suggestions
+            {labels.comments}
           </label>
         ) : null}
         {offerReview && comments ? (
@@ -140,7 +156,7 @@ export function OfficeCopyDialog({
               checked={resolved}
               onChange={(event) => setResolved(event.target.checked)}
             />
-            Include resolved comments and suggestions
+            {labels.resolved}
           </label>
         ) : null}
         {failure ? (

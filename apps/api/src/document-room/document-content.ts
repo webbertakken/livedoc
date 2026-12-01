@@ -121,6 +121,8 @@ export type DocumentCopy = {
   workbook: Row | null;
   // A spreadsheet's kept content of the copied sheets and the workbook's own (sheet-store.md "Copies and exports").
   kept?: KeptContent<StoredAt> | null;
+  // The copied sheets' comment threads the review choice keeps (files-and-print.md "Copies, sharing and publishing").
+  threads?: Row[];
   // Each copied live tab's whole state, by its source id (docs/specs/006-document/kinds-outside-the-canvas.md
   // "Live state").
   liveStates: { tabId: string; state: Uint8Array }[];
@@ -230,6 +232,7 @@ export async function exportDocumentCopy(
       )
       .bind(documentId),
   ]);
+  const threads = await threadsOfCopy(env, documentId, tabIds, viewer ? null : review);
   const doc = head?.results?.[0] as
     { item_types: string | null; items_rev: number; items_next_key: number } | undefined;
   const liveStates = await Promise.all(
@@ -247,6 +250,7 @@ export async function exportDocumentCopy(
       : liveStates
     ).map((s) => withReviewCopied(s, tabs, review)),
     kept: keptOfSheets(await readKept(env, documentId), copiedSheets),
+    threads,
     itemTypes: doc?.item_types ?? null,
     itemsRev: doc?.items_rev ?? 0,
     itemsNextKey: doc?.items_next_key ?? 1,
@@ -258,6 +262,25 @@ export async function exportDocumentCopy(
     axes: (axes?.results ?? []) as Row[],
     workbook: ((workbook?.results ?? [])[0] as Row | undefined) ?? null,
   };
+}
+
+// A spreadsheet's comment threads as a copy takes them (files-and-print.md "Copies, sharing and publishing", D703):
+// none without Copy comments (D654) or for a Viewer (D655), the resolved ones only with Include resolved comments.
+async function threadsOfCopy(
+  env: DocumentEnv,
+  documentId: string,
+  tabIds: string,
+  review: CopiedReviewChoice | null,
+): Promise<Row[]> {
+  if (!review?.comments) return [];
+  const rows = await env.DOCUMENT_DB.prepare(
+    `SELECT t.sheet_id, t.id, t.r1, t.c1, t.r2, t.c2, t.resolved, t.comments, t.v
+       FROM sheet_threads t JOIN sheets s ON s.document_id = t.document_id AND s.id = t.sheet_id
+      WHERE t.document_id = ? AND s.tab_id IN (SELECT value FROM json_each(?))${review.resolved ? '' : ' AND t.resolved = 0'}`,
+  )
+    .bind(documentId, tabIds)
+    .all<Row>();
+  return rows.results;
 }
 
 // Kept content as a copy takes it: the workbook's own, and its copied sheets'; null for none.
@@ -428,6 +451,29 @@ export async function importDocumentCopy(
           'INSERT INTO sheet_axes (document_id, sheet_id, axis, chunk, ids) VALUES (?, ?, ?, ?, ?)',
         )
         .bind(documentId, axis.sheet_id, axis.axis, axis.chunk, axis.ids),
+    );
+  }
+  // Its comment threads after their sheets, on the same cells (files-and-print.md "Copies, sharing and publishing").
+  for (const thread of copy.threads ?? []) {
+    stmts.push(
+      db
+        .prepare(
+          `INSERT INTO sheet_threads (document_id, sheet_id, id, r1, c1, r2, c2, resolved, comments, v, updated_at)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        )
+        .bind(
+          documentId,
+          thread.sheet_id,
+          thread.id,
+          thread.r1,
+          thread.c1,
+          thread.r2,
+          thread.c2,
+          thread.resolved,
+          thread.comments,
+          thread.v,
+          now,
+        ),
     );
   }
   // A spreadsheet's kept content, after its workbook row and its sheets, which it names.
