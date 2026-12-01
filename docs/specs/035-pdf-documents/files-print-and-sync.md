@@ -1,7 +1,7 @@
 # Files, print and sync
 
 **Status: specified; a first slice is built.** Built: a PDF dropped on the Explorer (one or several), kept in This
-Browser for a guest where sign-in is offered, the add menu's PDF from a file, and File > Download > PDF. A file sent to LiveDoc is sent before the
+Browser for a guest where sign-in is offered, the add menu's PDF from a file, File > Download > PDF and the comments summary, and Print with or without a comments summary. A file sent to LiveDoc is sent before the
 document opens. A canvas tab's and a Pages tab's
 Download as PDF are written by the one writer, with a guard that finds a second. Every other way in and out is not
 built.
@@ -52,16 +52,16 @@ A file whose bytes are a PDF ([What becomes a PDF document](pdf-document.md#what
 
 File > Download, the Explorer's row menu and an agent's `pdf.download`:
 
-| As                       | Is                                                                                              |
-| ------------------------ | ----------------------------------------------------------------------------------------------- |
-| **PDF**                  | The bake: every live change in the file. Unchanged, the stored file itself                      |
-| **PDF, flattened**       | The bake with marks and fields written into the page content, a copy; the document is unchanged |
-| **PDF without comments** | The bake without comment threads and their replies; marks that carry no words stay              |
-| **PDF, pages…**          | A page range ("1-3, 8") of the bake, as a new PDF                                               |
-| **Pages as pictures**    | PNG or JPEG, one a page or the pages chosen, at 72 to 600 dpi, zipped when more than one        |
-| **Text**                 | The text by page as `.txt`, in reading order                                                    |
-| **Field data**           | The field values as FDF or XFDF ([Fields](fields.md#field-data))                                |
-| **Comments summary**     | The threads by page as a PDF or `.txt` ([Comments](comments.md#summary))                        |
+| As                       | Is                                                                                                 |
+| ------------------------ | -------------------------------------------------------------------------------------------------- |
+| **PDF**                  | The bake: every live change in the file. Unchanged, the stored file itself                         |
+| **PDF, flattened**       | The bake with marks and fields written into the page content, a copy; the document is unchanged    |
+| **PDF without comments** | The bake without comment threads and their replies; marks that carry no words stay                 |
+| **PDF, pages…**          | A page range ("1-3, 8") of the bake, as a new PDF                                                  |
+| **Pages as pictures**    | PNG or JPEG, one a page or the pages chosen, at 72 to 600 dpi, zipped when more than one           |
+| **Text**                 | The text by page as `.txt`, in reading order                                                       |
+| **Field data**           | The field values as FDF or XFDF ([Fields](fields.md#field-data))                                   |
+| **Comments summary**     | The threads by page, two items: Comments summary as PDF, as text ([Comments](comments.md#summary)) |
 
 - The file is named as the document is, with `.pdf`.
 - A download is made in the browser that asks for it, from the stored file it already holds; a large one shows
@@ -81,15 +81,22 @@ File > Download, the Explorer's row menu and an agent's `pdf.download`:
   resolution, with the browser's dialog for copies, sides, pages a sheet, scale and paper.
 - Before it, LiveDoc's own small dialog asks only what the browser cannot know:
 
-| Choice     | Options                                                                             |
-| ---------- | ----------------------------------------------------------------------------------- |
-| **Pages**  | All; Current page; Pages ("1-3, 8"); Selected thumbnails                            |
-| **Marks**  | Document and marks (default); Document only; Document, marks and a comments summary |
-| **Fields** | With their values (default); Blank                                                  |
+| Choice    | Options                                                                             |
+| --------- | ----------------------------------------------------------------------------------- |
+| **Pages** | All; Current page; Pages ("1-3, 8"); Selected thumbnails                            |
+| **Marks** | Document and marks (default); Document only; Document, marks and a comments summary |
+
+- **Document, marks and a comments summary** prints the bake and then the comments summary
+  ([Comments](comments.md#summary)) of the threads on the pages printed, and, where all are, those whose mark is gone
+  `(default)`.
+  - Printed as a PDF, the summary's own pages follow the chosen pages in the one file the browser is handed.
+  - Printed as pictures, the summary follows them as text on the browser's own paper `(default)`.
+  - With no thread on the pages printed, it prints the bake alone.
+    | **Fields** | With their values (default); Blank |
 
 - The dialog offers what LiveDoc can make now `(default)`: **Selected thumbnails** once thumbnails can be selected,
-  the comments summary once comments are built, and **Fields** once a PDF's fields are drawn; until then a print is
-  with the fields' values, as the bake is.
+  the comments summary where the PDF holds a thread, and **Fields** once a PDF's fields are drawn; until then a print
+  is with the fields' values, as the bake is.
 - **Pages** takes a range as Download's does: numbers from 1 and runs "1-3", joined by commas, in any order, each
   page once, in the file's order; anything else, or a page past the last, says "Pages like 1-3, 8, from 1 to
   <n>." under the field and prints nothing `(default)`.
@@ -104,7 +111,8 @@ File > Download, the Explorer's row menu and an agent's `pdf.download`:
   - Each page is one picture filling one sheet of its own size; nothing else is in the document.
 - Print and ⌘P run Print; with the dialog open, Enter prints and Escape closes it.
 - A print that cannot be made says "This PDF couldn't be printed." and leaves the document as it was.
-- Logged `[pdf] printed pages=<n> marks=<yes|no> way=<pdf|pictures>`, `[pdf] print-failed step=<bake|cut|draw|frame>`,
+- Logged `[pdf] printed pages=<n> marks=<yes|no|summary> way=<pdf|pictures>`,
+  `[pdf] print-failed step=<bake|cut|summary|draw|frame>`,
   `[pdf] print-refused`; counted as `Pdf · Exported · Print`.
 - Print is always light paper as the file says. Dark pages, selections, presence and LiveDoc's chrome never print.
 - A PDF whose permissions forbid printing dims Print with the reason until the permissions password is given
@@ -226,4 +234,5 @@ CommentsSummary|Print|Email|KeptFromTextDocument|KeptFromSpreadsheet|KeptFromCan
 | The upload is refused after the pages show | The refusal's copy, with **Download** of the local bytes; nothing is stored |
 | A download or print's bake fails           | "This PDF couldn't be written. Your changes are safe." **Try again**        |
 | A download's mark font does not load       | [Marks](marks.md#loading)' copy, with **Try again**                         |
+| A comments summary cannot be made          | "The comments summary couldn't be made." Nothing is downloaded              |
 | The browser blocks the download            | "Your browser blocked the download." **Download again**                     |

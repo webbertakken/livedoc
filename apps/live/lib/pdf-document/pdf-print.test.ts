@@ -18,6 +18,8 @@ vi.mock('@/lib/debug-log', () => ({ debugLog: vi.fn() }));
 const STORED = Uint8Array.of(1, 1, 1);
 const BAKED = Uint8Array.of(2, 2, 2);
 const CUT = Uint8Array.of(3, 3, 3);
+const JOINED = Uint8Array.of(4, 4, 4);
+const SUMMARY_PDF = Uint8Array.of(5, 5, 5);
 const page = (at: number): PageInfo => ({
   name: PageName.ofObject(at + 3),
   width: 612,
@@ -60,6 +62,7 @@ function deps(over: Partial<PdfPrintDeps> = {}): PdfPrintDeps {
         fieldsLost: 0,
       })),
       cutPages: vi.fn(async () => CUT),
+      appendPdf: vi.fn(async () => JOINED),
       drawPage: vi.fn(async () => BITMAP),
     },
     doc: changedDoc(),
@@ -98,6 +101,7 @@ describe('makePrint', () => {
       engine: {
         bake: async () => ({ ok: false as const, refusal: 'reopen' as const }),
         cutPages: async () => CUT,
+        appendPdf: async () => null,
         drawPage: async () => BITMAP,
       },
     });
@@ -109,6 +113,7 @@ describe('makePrint', () => {
       engine: {
         bake: async () => ({ ok: false as const, refusal: 'reopen' as const }),
         cutPages: async () => null,
+        appendPdf: async () => null,
         drawPage: async () => BITMAP,
       },
     });
@@ -146,6 +151,7 @@ describe('makePrint', () => {
       engine: {
         bake: async () => ({ ok: false as const, refusal: 'reopen' as const }),
         cutPages: async () => null,
+        appendPdf: async () => null,
         drawPage: async () => null,
       },
     });
@@ -157,6 +163,59 @@ describe('makePrint', () => {
     expect(await makePrint({ pages: [0], marks: true }, unencoded)).toEqual({
       ok: false,
       step: 'draw',
+    });
+  });
+
+  // "Printing": Document, marks and a comments summary prints the summary after the pages.
+  describe('with a comments summary', () => {
+    const SUMMARY = { title: 'Comments on Lease', count: '1 comment thread', sections: [] };
+
+    it('appends the summary’s own pages to the one PDF, of the threads on the pages printed', async () => {
+      const summaryOf = vi.fn(() => SUMMARY);
+      const writeSummary = vi.fn(async () => SUMMARY_PDF);
+      const given = deps({ summaryOf, writeSummary });
+      const made = await makePrint({ pages: [1], marks: true, summary: true }, given);
+      expect(summaryOf).toHaveBeenCalledWith([1]);
+      expect(writeSummary).toHaveBeenCalledWith(SUMMARY);
+      expect(given.engine.appendPdf).toHaveBeenCalledWith(CUT, SUMMARY_PDF);
+      expect(made).toEqual({ ok: true, way: 'pdf', bytes: JOINED });
+      expect(debugLog).toHaveBeenCalledWith('[pdf] printed pages=1 marks=summary way=pdf');
+    });
+
+    it('writes the summary as text after the pictures', async () => {
+      const made = await makePrint(
+        { pages: null, marks: true, summary: true },
+        deps({ pictures: true, summaryOf: () => SUMMARY }),
+      );
+      expect(made).toMatchObject({
+        ok: true,
+        way: 'pictures',
+        summary: 'Comments on Lease\n1 comment thread\n',
+      });
+    });
+
+    it('prints the pages alone where no thread is on them', async () => {
+      const made = await makePrint(
+        { pages: null, marks: true, summary: true },
+        deps({ summaryOf: () => null }),
+      );
+      expect(made).toEqual({ ok: true, way: 'pdf', bytes: BAKED });
+      expect(debugLog).toHaveBeenCalledWith('[pdf] printed pages=3 marks=yes way=pdf');
+    });
+
+    it('fails at the summary where it cannot be written or joined', async () => {
+      const unwritten = deps({ summaryOf: () => SUMMARY, writeSummary: async () => null });
+      expect(await makePrint({ pages: null, marks: true, summary: true }, unwritten)).toEqual({
+        ok: false,
+        step: 'summary',
+      });
+      const unjoined = deps({ summaryOf: () => SUMMARY, writeSummary: async () => SUMMARY_PDF });
+      unjoined.engine.appendPdf = async () => null;
+      expect(await makePrint({ pages: null, marks: true, summary: true }, unjoined)).toEqual({
+        ok: false,
+        step: 'summary',
+      });
+      expect(debugLog).toHaveBeenCalledWith('[pdf] print-failed step=summary');
     });
   });
 });

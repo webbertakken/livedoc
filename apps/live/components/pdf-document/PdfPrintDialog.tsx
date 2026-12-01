@@ -2,13 +2,15 @@
 
 // LiveDoc's own small dialog before the browser's (docs/specs/035-pdf-documents/files-print-and-sync.md "Printing"):
 // only what the browser cannot know. Pages: all, the current one, or a range; Marks: the document with LiveDoc's marks,
-// or as it arrived. Enter prints, Escape closes; a range that is none says so under its field and prints nothing.
+// or as it arrived, or with the comments summary after them where the PDF holds a thread. Enter prints, Escape
+// closes; a range that is none says so under its field and prints nothing.
 import { useId, useState } from 'react';
 import { OfficeDialog } from '@/components/office/OfficeDialog';
 import { pageRangeProblem, parsePageRange } from '@/lib/pdf-document/pdf-page-range';
 import type { PdfPrintChoice } from '@/lib/pdf-document/pdf-print';
 
 type Pages = 'all' | 'current' | 'range';
+type Marks = 'yes' | 'no' | 'summary';
 
 const RADIO = 'size-icon-row shrink-0 accent-(--office-primary)';
 const OPTION = 'flex min-h-row items-center gap-3 text-body pointer-coarse:min-h-11';
@@ -19,6 +21,8 @@ export function PdfPrintDialog({
   current,
   onClose,
   onPrint,
+  summaryOffered = false,
+  summaryChosen = false,
 }: {
   open: boolean;
   // The pages in the file, and the one in view, by its index.
@@ -26,19 +30,35 @@ export function PdfPrintDialog({
   current: number;
   onClose: () => void;
   onPrint: (choice: PdfPrintChoice) => void;
+  /** The PDF holds a thread: Document, marks and a comments summary is offered. */
+  summaryOffered?: boolean;
+  /** Opened by Print with comments: the summary is chosen. */
+  summaryChosen?: boolean;
 }) {
   const name = useId();
   const problemId = useId();
   const [pages, setPages] = useState<Pages>('all');
   const [range, setRange] = useState('');
-  const [marks, setMarks] = useState(true);
+  const [chosenMarks, setMarks] = useState<Marks>(summaryChosen ? 'summary' : 'yes');
+  // Print with comments chooses the summary each time it opens the dialog.
+  const [wasOpen, setWasOpen] = useState(open);
+  if (open !== wasOpen) {
+    setWasOpen(open);
+    if (open && summaryChosen) setMarks('summary');
+  }
+  const marks: Marks = chosenMarks === 'summary' && !summaryOffered ? 'yes' : chosenMarks;
+  const choice = (chosen: readonly number[] | null): PdfPrintChoice => ({
+    pages: chosen,
+    marks: marks !== 'no',
+    ...(marks === 'summary' ? { summary: true as const } : {}),
+  });
   const [problem, setProblem] = useState<string | null>(null);
 
   const print = () => {
-    if (pages !== 'range') return onPrint({ pages: pages === 'all' ? null : [current], marks });
+    if (pages !== 'range') return onPrint(choice(pages === 'all' ? null : [current]));
     const chosen = parsePageRange(range, count);
     if (!chosen) return setProblem(pageRangeProblem(count));
-    onPrint({ pages: chosen, marks });
+    onPrint(choice(chosen));
   };
 
   return (
@@ -109,8 +129,8 @@ export function PdfPrintDialog({
             type="radio"
             name={`${name}-marks`}
             className={RADIO}
-            checked={marks}
-            onChange={() => setMarks(true)}
+            checked={marks === 'yes'}
+            onChange={() => setMarks('yes')}
           />
           Document and marks
         </label>
@@ -119,11 +139,23 @@ export function PdfPrintDialog({
             type="radio"
             name={`${name}-marks`}
             className={RADIO}
-            checked={!marks}
-            onChange={() => setMarks(false)}
+            checked={marks === 'no'}
+            onChange={() => setMarks('no')}
           />
           Document only
         </label>
+        {summaryOffered ? (
+          <label className={OPTION}>
+            <input
+              type="radio"
+              name={`${name}-marks`}
+              className={RADIO}
+              checked={marks === 'summary'}
+              onChange={() => setMarks('summary')}
+            />
+            Document, marks and a comments summary
+          </label>
+        ) : null}
       </fieldset>
     </OfficeDialog>
   );

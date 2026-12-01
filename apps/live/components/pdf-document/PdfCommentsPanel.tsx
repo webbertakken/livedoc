@@ -20,9 +20,14 @@ import type { ReviewState, ReviewThreadRow } from '@/lib/office/review/comment-f
 import {
   DELETE_ALL,
   deleteAllCopy,
+  DOWNLOAD_SUMMARY_PDF_ITEM,
+  DOWNLOAD_SUMMARY_TEXT_ITEM,
+  PRINT_WITH_COMMENTS,
   RESOLVE_ALL,
   usePdfCommentActions,
+  type PdfSummaryOffer,
 } from '@/lib/pdf-document/usePdfCommentActions';
+import type { SummaryFormat } from '@/lib/pdf-document/usePdfCommentsSummary';
 import { ConfirmDialog } from '@/components/dialogs/ConfirmDialog';
 import { useState } from 'react';
 import type * as Y from 'yjs';
@@ -59,6 +64,7 @@ export function PdfCommentsPanel({
   doc,
   commenter,
   selfUserId,
+  summary = null,
 }: {
   panels: OfficePanelsState;
   threads: PdfThreadsState;
@@ -73,14 +79,23 @@ export function PdfCommentsPanel({
   doc: Y.Doc | null;
   commenter: OfficeCommenter | null;
   selfUserId: string | null;
+  /** The comments summary (comments.md "Summary"): what is offered, the listed threads' download, and Print with comments. */
+  summary?: {
+    readonly offer: PdfSummaryOffer;
+    readonly download: (listed: readonly ReviewThreadRow[], as: SummaryFormat) => void;
+    readonly print: () => void;
+  } | null;
 }) {
   const rows = reading.decorate(threads.rows);
-  const actions = usePdfCommentActions(doc, commenter);
+  const actions = usePdfCommentActions(doc, commenter, summary?.offer ?? null);
   // Delete all's threads while it asks first.
   const [asking, setAsking] = useState<readonly ReviewThreadRow[] | null>(null);
   const choose = (id: string, listed: readonly ReviewThreadRow[]) => {
     if (id === RESOLVE_ALL) actions.resolveAll(listed);
     if (id === DELETE_ALL) setAsking(actions.livedocs(listed));
+    if (id === PRINT_WITH_COMMENTS) summary?.print();
+    if (id === DOWNLOAD_SUMMARY_PDF_ITEM) summary?.download(listed, 'pdf');
+    if (id === DOWNLOAD_SUMMARY_TEXT_ITEM) summary?.download(listed, 'txt');
   };
   const asked = deleteAllCopy(asking?.length ?? 0);
   // A mark without comments is gone to and chosen; a thread is gone to.

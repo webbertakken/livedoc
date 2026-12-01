@@ -4,8 +4,9 @@
 thread's card and the draft's in the margin, stacked, a count on each mark with a thread and a press on it opening
 the thread, a thread begun on any mark from its card, the Note (a point's anchor, its glyph), the comments panel's
 list with its whose and which filters, its search, its filters by author, kind, colour and page range, its sorts and
-its Expand all, mentions, assigned actions and the Inbox, and threads written into the file and a file's own comments
-read as threads.
+its Expand all, unread, ticks and marks without comments, its menu's Resolve all and Delete all, the comments summary
+downloaded and printed, mentions, assigned actions and the Inbox, and threads written into the file and a file's own
+comments read as threads.
 
 A **comment** on a [PDF document](pdf-document.md) is a thread on a [mark](marks.md): the mark says where, the thread
 says what. Threads are LiveDoc's own comments, so mentions, reactions, assigned actions and the Inbox work as
@@ -138,6 +139,9 @@ The shell's side panel (⌘⌥⇧A):
   resolve, J next, K previous, Escape to leave.
 - The panel's menu: **Resolve all**, **Delete all** (an Editor's, asked first), **Import comments**, **Export
   comments** (all, or the selected threads), **Print with comments**, **Download a summary**.
+  - **Download a summary** is two items, **Download a summary as PDF** and **Download a summary as text**; **Print
+    with comments** opens Print with Marks set to "Document, marks and a comments summary" ([Summary](#summary))
+    `(default)`.
   - The menu is a ⋮ button, "More comment actions", beside Which; it lists what the person may do, and is not shown
     where they may do none of it `(default)`.
   - **Resolve all** and **Delete all** act on the threads the panel lists, its filters and search applied, so a
@@ -242,6 +246,34 @@ The shell's side panel (⌘⌥⇧A):
 **Download a summary** writes the threads by page, each with its anchor's text, authors, times and state, as a PDF or
 `.txt`. **Print with comments** prints the pages with the summary after them
 ([Files, print and sync](files-print-and-sync.md#printing)).
+
+- Which threads: the panel's menu writes the threads it lists, its filters and search applied, as Resolve all acts on
+  them; File > Download and a print write every thread `(default)`. Marks without comments are never in it.
+- It opens with the document's name, "Comments on Q3 report", and the count, "12 comment threads" `(default)`.
+- Then a heading for each page that has a thread, "Page 3" ("Page 3 (iv)" where the file labels it), in page
+  order; threads whose mark is gone come last under "On deleted content" `(default)`.
+- Each thread, in the panel's page order: its mark's kind and anchor, "Highlight on 'quarterly results'" with the
+  whole text the mark covers, "Rectangle" for an area, "Note" for a point, "Comment" where the mark is gone or not
+  read yet; and its state, Open or Resolved `(default)`.
+- Under it each comment, oldest first: its author and time, "Kim · 12 Nov 2026, 14:02", then its words.
+  - A file's author reads "Kim (from the file)", a nameless one "From the file"; a comment the file gives no date
+    shows no time.
+  - Times are in the downloader's own language and time zone `(default)`.
+- The `.txt` is UTF-8 with Unix line ends: headings on their own lines, a blank line between threads, each comment's
+  words indented by four spaces, line for line as written `(default)`.
+- The PDF is A4 portrait with margins of 56 points, set in the mark faces at 11 point, headings bold `(default)`.
+  - Noto Sans for Latin and each other script in its own face, as a mark's words are
+    ([Marks](marks.md#words-in-every-script)).
+  - Lines wrap at spaces; a word longer than a line is broken; a page heading never ends a sheet alone.
+  - It is tagged, each page heading a bookmark, titled as its first line, and written by LiveDoc's one PDF writer
+    ([Files, print and sync](files-print-and-sync.md#other-kinds-meeting-a-pdf)).
+- It is named as the document is, with " comments" and `.pdf` or `.txt`: "Q3 report comments.pdf" `(default)`.
+- It is offered where there is a thread to write: the panel's items are dimmed with none listed, File > Download's
+  with none in the PDF `(default)`.
+- It is a copy out: offered to every level, and to a Viewer or Participant only where the document's sharing lets
+  them copy out ([Copy out](../013-workspace/copy-out.md)).
+- Made in the browser that asks for it, from the threads it holds; a summary that cannot be made says "The comments
+  summary couldn't be made." and nothing is downloaded `(default)`.
 
 ## Notifications
 

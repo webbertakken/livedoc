@@ -37,10 +37,11 @@ import type { BindPdfLiveChanges } from '@/lib/pdf-document/pdf-live-binding';
 import { pdfLocalBinding } from '@/lib/pdf-document/pdf-local-binding';
 import { lookControls } from '@/lib/pdf-document/pdf-look-controls';
 import { pdfChangeableStore } from '@/lib/pdf-document/pdf-changeable-marks';
-import { marksOnPage, pdfMarksStore } from '@/lib/pdf-document/pdf-marks-store';
+import { pdfMarksStore } from '@/lib/pdf-document/pdf-marks-store';
 import { usePdfFileMarksHidden } from '@/lib/pdf-document/usePdfFileMarksHidden';
 import { droppedChangeCopy, lostChangesCopy } from '@/lib/pdf-document/pdf-surface-copy';
 import { usePdfDownload } from '@/lib/pdf-document/usePdfDownload';
+import { usePdfSurfacePrint } from '@/lib/pdf-document/usePdfSurfacePrint';
 import { usePdfDarkPages } from '@/lib/pdf-document/usePdfDarkPages';
 import { usePdfMarkRestyle } from '@/lib/pdf-document/usePdfMarkRestyle';
 import { usePdfMarkSelection } from '@/lib/pdf-document/usePdfMarkSelection';
@@ -51,7 +52,6 @@ import { usePdfFullScreen } from '@/lib/pdf-document/usePdfFullScreen';
 import { PdfLookContext } from '@/lib/pdf-document/pdf-look';
 import { PdfStampPicturesContext } from '@/lib/pdf-document/pdf-stamp-pictures';
 import { usePdfReadMode } from '@/lib/pdf-document/usePdfReadMode';
-import { usePdfPrint, type PdfPrintSource } from '@/lib/pdf-document/usePdfPrint';
 import { pdfPresencePeersOf, usePdfPresencePeers } from '@/lib/pdf-document/pdf-presence-store';
 import { usePdfPresencePlace } from '@/lib/pdf-document/usePdfPresencePlace';
 import { settlePdfDrafts, usePdfDraftPeers } from '@/lib/pdf-document/pdf-draft-store';
@@ -327,27 +327,6 @@ export function PdfDocumentSurface({
     onProblem: setProblem,
   });
 
-  const printSource = useMemo<PdfPrintSource | null>(
-    () =>
-      ready && marks && readStored
-        ? {
-            engine: ready.engine,
-            doc: ready.binding.doc,
-            pages: ready.pages,
-            permissions: ready.permissions,
-            marksOn: (page) => marksOnPage(marks.get(), page.name),
-            readStored,
-            readPicture: readStampPicture,
-          }
-        : null,
-    [ready, marks, readStored, readStampPicture],
-  );
-  const printing = usePdfPrint({
-    source: printSource,
-    documentName,
-    onProblem: setProblem,
-  });
-
   // "Selecting text", "Copy", "Find", "The context menu": the person's own reading of the pages' text.
   const reading = usePdfReadingText({
     engine: ready?.engine ?? null,
@@ -487,6 +466,17 @@ export function PdfDocumentSurface({
     go: threads.go,
     onProblem: setProblem,
   });
+  // "Printing", comments.md "Summary": Print, and the threads by page downloaded or printed after the pages.
+  const { printing, summaryActions, panelSummary } = usePdfSurfacePrint({
+    ready,
+    marks,
+    readStored,
+    readPicture: readStampPicture,
+    threads,
+    documentName,
+    copyOut: chrome?.copyOut ?? true,
+    onProblem: setProblem,
+  });
   const { threads: threadList, selected: threadSelected, press: pressThread } = threads;
   const commenting = marking && commenter !== null;
   const pageThreads = useMemo(
@@ -513,6 +503,7 @@ export function PdfDocumentSurface({
     () => ({
       ...modeActions,
       ...(storedFile ? { [DOWNLOAD_PDF]: { run: () => void download() } } : {}),
+      ...(ready ? summaryActions : {}),
       ...(ready
         ? {
             ...viewChrome.actions,
@@ -558,6 +549,7 @@ export function PdfDocumentSurface({
       modeActions,
       storedFile,
       download,
+      summaryActions,
       ready,
       viewChrome,
       panels.actions,
@@ -692,6 +684,7 @@ export function PdfDocumentSurface({
                     pages={ready.pages}
                     commenter={marking ? commenter : null}
                     selfUserId={selfUserId}
+                    summary={panelSummary}
                   />
                 ) : findListShown ? (
                   <PdfFindResults find={find} pages={ready.pages} focusNonce={0} />

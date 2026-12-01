@@ -7,7 +7,13 @@ import { PdfLiveChanges, PdfThreads } from '@livedoc/pdf-documents';
 import type { ReviewThreadRow } from '@/lib/office/review/comment-filters';
 import { track } from '@/lib/telemetry';
 import { debugLog } from '@/lib/debug-log';
-import { deleteAllCopy, usePdfCommentActions } from './usePdfCommentActions';
+import {
+  deleteAllCopy,
+  DOWNLOAD_SUMMARY_PDF_ITEM,
+  DOWNLOAD_SUMMARY_TEXT_ITEM,
+  PRINT_WITH_COMMENTS,
+  usePdfCommentActions,
+} from './usePdfCommentActions';
 
 vi.mock('@/lib/telemetry', () => ({ track: vi.fn() }));
 vi.mock('@/lib/debug-log', () => ({ debugLog: vi.fn() }));
@@ -71,6 +77,46 @@ describe('usePdfCommentActions', () => {
     expect(deleteAllCopy(1)).toEqual({
       title: 'Delete 1 comment thread?',
       message: 'It and its replies are deleted for everyone. Comments from the file stay.',
+    });
+  });
+
+  // comments.md "The comments panel": Print with comments and Download a summary, a copy out for every level.
+  describe('the summary', () => {
+    const summary = { copyOut: true, printable: true, threads: true };
+    const ids = (items: readonly { id: string; disabled?: boolean }[]) =>
+      items.map((item) => `${item.id}${item.disabled ? ' (dimmed)' : ''}`);
+
+    it('offers a reader Print with comments and Download a summary, after what a commenter may do', () => {
+      const reader = renderHook(() => usePdfCommentActions(doc(), null, summary)).result.current;
+      expect(ids(reader.itemsFor([row('m')]))).toEqual([
+        PRINT_WITH_COMMENTS,
+        DOWNLOAD_SUMMARY_PDF_ITEM,
+        DOWNLOAD_SUMMARY_TEXT_ITEM,
+      ]);
+      const ada = renderHook(() => usePdfCommentActions(doc(), ADA, summary)).result.current;
+      expect(ids(ada.itemsFor([row('m')]))[0]).toBe('resolve-all');
+    });
+
+    it('dims the downloads with no thread listed, and Print with comments with none to print', () => {
+      const { result } = renderHook(() =>
+        usePdfCommentActions(doc(), null, { ...summary, threads: false }),
+      );
+      expect(ids(result.current.itemsFor([{ ...row('e'), bare: true }]))).toEqual([
+        `${PRINT_WITH_COMMENTS} (dimmed)`,
+        `${DOWNLOAD_SUMMARY_PDF_ITEM} (dimmed)`,
+        `${DOWNLOAD_SUMMARY_TEXT_ITEM} (dimmed)`,
+      ]);
+      const unprintable = renderHook(() =>
+        usePdfCommentActions(doc(), null, { ...summary, printable: false }),
+      ).result.current;
+      expect(ids(unprintable.itemsFor([row('m')]))[0]).toBe(`${PRINT_WITH_COMMENTS} (dimmed)`);
+    });
+
+    it('offers none of it where the document’s sharing turns copying out off', () => {
+      const { result } = renderHook(() =>
+        usePdfCommentActions(doc(), null, { ...summary, copyOut: false }),
+      );
+      expect(result.current.itemsFor([row('m')])).toEqual([]);
     });
   });
 });

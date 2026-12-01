@@ -119,6 +119,27 @@ describe('printInFrame', () => {
     expect(revoked).toEqual(['blob:made-1', 'blob:made-2']);
   });
 
+  // files-print-and-sync.md "Printing": printed as pictures, the comments summary follows them as text.
+  it('writes a comments summary as text after the pictures, never as markup', () => {
+    const host = document.body.appendChild(document.createElement('div'));
+    host.append = (frame) => {
+      HTMLElement.prototype.append.call(host, frame);
+      const view = (frame as HTMLIFrameElement).contentWindow as unknown as typeof window;
+      view.HTMLImageElement.prototype.decode = async () => {};
+    };
+    const summary = 'Comments on <b>Lease</b>\n1 comment thread\n';
+    void printInFrame(
+      { way: 'pictures', pictures: [{ jpeg: Uint8Array.of(1), width: 612, height: 792 }], summary },
+      host,
+    );
+    const sheet = frameIn(host).contentDocument!;
+    const text = sheet.querySelector('.summary')!;
+    expect(text.textContent).toBe(summary);
+    expect(text.querySelector('b')).toBeNull();
+    expect(sheet.body.lastElementChild).toBe(text);
+    expect(sheet.querySelector('style')!.textContent).toContain('.summary{white-space:pre-wrap');
+  });
+
   it('lets the frame go, and says so, where the browser refuses to print it', async () => {
     const host = document.body.appendChild(document.createElement('div'));
     const done = printInFrame({ way: 'pdf', bytes: Uint8Array.of(37) }, host);

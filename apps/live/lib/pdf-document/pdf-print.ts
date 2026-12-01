@@ -1,15 +1,29 @@
 // What File > Print hands the browser (docs/specs/035-pdf-documents/files-print-and-sync.md "Printing"): the bake, or
 // the stored file as it arrived, cut to the pages chosen; or, where the browser cannot print a PDF it is handed, the
 // chosen pages drawn at PDF_PRINT_DPI with the live marks over them. Always light paper: nothing of Dark pages, of a
-// selection or of anyone's presence. The browser's canvas encodes the pictures, so that half is proven in a browser.
+// selection or of anyone's presence. A comments summary follows the pages: its own pages in the one PDF, or its
+// text after the pictures. The browser's canvas encodes the pictures, so that half is proven in a browser.
 import type * as Y from 'yjs';
-import { PDF_PRINT_DPI, type Mark, type PageInfo, type PdfEngine } from '@livedoc/pdf-documents';
+import {
+  CommentsSummary,
+  PDF_PRINT_DPI,
+  type Mark,
+  type PageInfo,
+  type PdfEngine,
+} from '@livedoc/pdf-documents';
 import { debugLog } from '@/lib/debug-log';
 import { bakeForDownload, type ReadPicture } from './download-pdf';
 import type { PdfThumbnailPicture } from './pdf-thumbnail';
 
-/** What a person chose: the pages by index (null for all) and whether the live marks print. */
-export type PdfPrintChoice = { readonly pages: readonly number[] | null; readonly marks: boolean };
+/**
+ * What a person chose: the pages by index (null for all), whether the live marks print, and whether the comments summary
+ * follows them (marks too).
+ */
+export type PdfPrintChoice = {
+  readonly pages: readonly number[] | null;
+  readonly marks: boolean;
+  readonly summary?: true;
+};
 
 /** One page drawn for print: its picture as a JPEG and the page's size in points. */
 export type PdfPrintPicture = {
@@ -20,15 +34,21 @@ export type PdfPrintPicture = {
 
 export type PdfPrintMade =
   | { readonly ok: true; readonly way: 'pdf'; readonly bytes: Uint8Array<ArrayBuffer> }
-  | { readonly ok: true; readonly way: 'pictures'; readonly pictures: readonly PdfPrintPicture[] }
-  | { readonly ok: false; readonly step: 'bake' | 'cut' | 'draw' };
+  | {
+      readonly ok: true;
+      readonly way: 'pictures';
+      readonly pictures: readonly PdfPrintPicture[];
+      /** The comments summary as text, after the pictures. */
+      readonly summary?: string;
+    }
+  | { readonly ok: false; readonly step: 'bake' | 'cut' | 'summary' | 'draw' };
 
 // A printed picture's JPEG quality: past what a print shows.
 const PRINT_QUALITY = 0.92;
 const POINTS_AN_INCH = 72;
 
 export type PdfPrintDeps = {
-  engine: Pick<PdfEngine, 'bake' | 'cutPages' | 'drawPage'>;
+  engine: Pick<PdfEngine, 'bake' | 'cutPages' | 'appendPdf' | 'drawPage'>;
   doc: Y.Doc | null;
   documentName: string;
   readStored: () => Promise<Uint8Array<ArrayBuffer>>;
@@ -39,6 +59,10 @@ export type PdfPrintDeps = {
   pictures: boolean;
   /** The live marks on a page. */
   marksOn: (page: PageInfo) => readonly Mark[];
+  /** The comments summary of the pages printed (null for all), or null with no thread on them. */
+  summaryOf?: (printed: readonly number[] | null) => CommentsSummary | null;
+  /** The summary written as a PDF; null where it cannot be. */
+  writeSummary?: (summary: CommentsSummary) => Promise<Uint8Array<ArrayBuffer> | null>;
   /** A page and its marks as a JPEG (pdf-thumbnail-canvas.ts). */
   encode: (
     picture: PdfThumbnailPicture,
@@ -48,15 +72,30 @@ export type PdfPrintDeps = {
 
 export async function makePrint(choice: PdfPrintChoice, deps: PdfPrintDeps): Promise<PdfPrintMade> {
   const chosen = choice.pages ?? deps.pages.map((_, index) => index);
+  const summary = choice.summary ? (deps.summaryOf?.(choice.pages) ?? null) : null;
   const made = deps.pictures
     ? await drawn(chosen, choice, deps)
     : await filed(chosen, choice, deps);
+  const withSummary = made.ok && summary ? await summed(made, summary, deps) : made;
+  const marks = summary ? 'summary' : choice.marks ? 'yes' : 'no';
   debugLog(
-    made.ok
-      ? `[pdf] printed pages=${chosen.length} marks=${choice.marks ? 'yes' : 'no'} way=${made.way}`
-      : `[pdf] print-failed step=${made.step}`,
+    withSummary.ok
+      ? `[pdf] printed pages=${chosen.length} marks=${marks} way=${withSummary.way}`
+      : `[pdf] print-failed step=${withSummary.step}`,
   );
-  return made;
+  return withSummary;
+}
+
+// The summary after the pages: its own pages in the one PDF, or its text after the pictures.
+async function summed(
+  made: Extract<PdfPrintMade, { ok: true }>,
+  summary: CommentsSummary,
+  deps: PdfPrintDeps,
+): Promise<PdfPrintMade> {
+  if (made.way === 'pictures') return { ...made, summary: CommentsSummary.text(summary) };
+  const written = await deps.writeSummary?.(summary);
+  const joined = written ? await deps.engine.appendPdf(made.bytes, written) : null;
+  return joined ? { ok: true, way: 'pdf', bytes: joined } : { ok: false, step: 'summary' };
 }
 
 async function filed(

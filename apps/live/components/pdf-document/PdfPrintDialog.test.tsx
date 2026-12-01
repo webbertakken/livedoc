@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 // docs/specs/035-pdf-documents/files-print-and-sync.md "Printing": the dialog asks Pages (all, the current page, a
-// range) and Marks (document and marks, document only); a range that is none says so under its field and prints
+// range) and Marks (document and marks, document only, with a comments summary); a range that is none says so under its field and prints
 // nothing; Enter prints.
 import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
@@ -56,5 +56,47 @@ describe('PdfPrintDialog', () => {
     expect(screen.queryByRole('alert')).toBeNull();
     print();
     expect(onPrint).toHaveBeenCalledWith({ pages: [1], marks: true });
+  });
+
+  // "Printing": the comments summary is offered where the PDF holds a thread; Print with comments chooses it.
+  describe('the comments summary', () => {
+    const SUMMARY = 'Document, marks and a comments summary';
+
+    it('is not offered where the PDF holds no thread', () => {
+      dialog();
+      expect(screen.queryByRole('radio', { name: SUMMARY })).toBeNull();
+    });
+
+    it('prints the summary after the pages where it is chosen', () => {
+      const onPrint = vi.fn();
+      render(
+        <PdfPrintDialog
+          open
+          count={10}
+          current={4}
+          onClose={vi.fn()}
+          onPrint={onPrint}
+          summaryOffered
+        />,
+      );
+      fireEvent.click(screen.getByRole('radio', { name: SUMMARY }));
+      fireEvent.click(screen.getByRole('button', { name: 'Print' }));
+      expect(onPrint).toHaveBeenCalledWith({ pages: null, marks: true, summary: true });
+    });
+
+    it('is chosen each time Print with comments opens the dialog, and never once it is not offered', () => {
+      const onPrint = vi.fn();
+      const props = { count: 10, current: 4, onClose: vi.fn(), onPrint, summaryOffered: true };
+      const { rerender } = render(<PdfPrintDialog {...props} open={false} summaryChosen />);
+      rerender(<PdfPrintDialog {...props} open summaryChosen />);
+      expect(screen.getByRole<HTMLInputElement>('radio', { name: SUMMARY }).checked).toBe(true);
+      fireEvent.click(screen.getByRole('radio', { name: 'Document only' }));
+      rerender(<PdfPrintDialog {...props} open={false} summaryChosen />);
+      rerender(<PdfPrintDialog {...props} open summaryChosen />);
+      expect(screen.getByRole<HTMLInputElement>('radio', { name: SUMMARY }).checked).toBe(true);
+      rerender(<PdfPrintDialog {...props} open summaryChosen summaryOffered={false} />);
+      fireEvent.click(screen.getByRole('button', { name: 'Print' }));
+      expect(onPrint).toHaveBeenCalledWith({ pages: null, marks: true });
+    });
   });
 });

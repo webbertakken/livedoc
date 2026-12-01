@@ -10,6 +10,7 @@ import { PdfLiveChanges } from '../live-changes';
 import { PdfThreads } from '../threads';
 import type { FileThread } from '../file-threads';
 import { bakeChanges } from './bake';
+import { appendPdf } from './append-pdf';
 import { cutPages } from './cut-pages';
 import { readThreads } from './read-threads';
 import { PdfReader, type Pdfium } from './reader';
@@ -257,6 +258,7 @@ export function pdfEngineOver(
     repaired: async () => (await writer())?.recoveredViaBruteForce ?? false,
     bake,
     cutPages: async (bytes, indexes) => cutPages(bytes, indexes, password),
+    appendPdf: async (first, more) => appendPdf(first, more, password),
     heldBytes: async () => reader.heldBytes(),
     close: async () => {
       dropView();
