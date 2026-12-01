@@ -93,7 +93,7 @@ const CHANGESET = {
   warnings: [],
   lint: null,
 };
-// What the pages route answers (docs/specs/024-agents/pages-for-agents.md "The route").
+// What the pages route answers (docs/specs/034-text-documents/migration.md "Pages mode removed").
 const ARTICLE = { flow: 'art-1', title: 'Brief', pages: [2], blocks: 3, words: 9, look: null };
 const PAGES = {
   tab: { id: 't1', rev: 4 },

@@ -1159,6 +1159,23 @@ type TextElement = {
 };
 ```
 
+### Wordmark type
+
+A text element can carry four fields of wordmark type, stored by an earlier editor (Pages mode's logo pages,
+[Migration](../034-text-documents/migration.md#pages-mode-removed)). No control sets them now; wherever the text is
+drawn (every mode, every export) they render, and the document's validation refuses a value out of its range as any
+malformed field.
+
+- **Tracking** (`letterSpacing`): the space added between letters, in em, from -0.2 to 1 (absent is 0).
+- **Weight** (`fontWeight`): 400, 500 or 700. When present it wins over `textBold`; the Bold button sets `textBold`
+  and clears `fontWeight`.
+- **Case** (`textCase`): absent (as typed), `upper` or `lower`. The text keeps what was typed; only its display changes.
+- **Arc** (`textArc`): bends the text along a circle, from -360 to 360 degrees (absent is flat). Positive bows **up**
+  (letters outward over the top), negative bows **down** (letters upright along the bottom). Under 180 degrees the
+  arc's ends meet the box's sides; from 180 its circle is the largest that fits the box; at 360 the text may run the
+  whole circle, centred on the arc's midpoint. Arched text is one line: line breaks read as spaces and per-range
+  formatting yields to the element's own. Editing shows it flat; the arc returns when editing ends.
+
 ## Sticky note element
 
 A yellow sticky-note element for short notes / annotations on the canvas.
@@ -1202,7 +1219,6 @@ The painter is the **Format** canvas tool in the palette tool dropdown (next to 
 - **Done** on the banner, **clicking the empty canvas**, pressing **Escape**, or switching to any other tool exits; leaving the tool **disarms** the source and **restores the tool that was active before Format** (falling back to Select). Clicking the source itself is a no-op but keeps the mode going.
 - The cursor is the copy cursor in both phases, on boxed elements and arrows alike.
 - Mechanically the click handler routes through `useEditorDrag` (`formatToolActive`) for boxed elements and through `selectElement` (`useSelectionEditing`) for arrows (arrows have no drag starter in format mode, their clicks land as selections), and both call the same `applyFormatFromSource`, which reads the Format Panel's mode to decide whether the source survives the apply.
-- **Pages** are painted too: in Pages mode a press on a page's paper arms its background, and later presses on other pages paint it ([Copying a background](../007-editor/pages-mode.md#copying-a-background)).
 - **Arrows work in both phases**: an arrow can be the **source** (copying its line + label look) and the **target** of another arrow's style. A cross-kind tap (arrow base → boxed target or vice versa) is a no-op that keeps the base armed: the two kinds share almost no formattable fields.
 
 ### Properties copied

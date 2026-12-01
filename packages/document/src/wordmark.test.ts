@@ -11,7 +11,7 @@ import {
   wordmarkDisplayText,
 } from './wordmark';
 
-// docs/specs/007-editor/logo-pages.md "Wordmark type".
+// docs/specs/008-canvas/canvas-and-palette.md "Wordmark type".
 describe('wordmark type', () => {
   it('is present when any of its four fields is', () => {
     expect(hasWordmarkType({})).toBe(false);

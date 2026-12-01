@@ -1,7 +1,7 @@
 # Editor modes
 
-> **Pages mode is being removed** (plan 0032; fork C2, ruled 2026-11-18; migrated on docs.nu 2026-11-30): this spec
-> describes the two modes that remain, and the code follows it phase by phase. Writing is
+> **Pages mode is removed** (plan 0032; fork C2, ruled 2026-11-18; migrated on docs.nu 2026-11-30): this spec
+> describes the two modes that remain. Writing is
 > [text documents](../034-text-documents/text-document.md); a tab stored in Pages is read as "Stored in Pages" below
 > and [Migration from Pages mode](../034-text-documents/migration.md#pages-mode-removed) say.
 

@@ -1,4 +1,4 @@
-// Mirroring across a logo page's vertical centre line (docs/specs/007-editor/logo-pages.md
+// Mirroring across a logo page's vertical centre line (docs/specs/034-text-documents/migration.md "Pages mode removed"
 // "Mirror"), and a selection's flip across either axis (docs/specs/008-canvas/selection-transforms.md):
 // an element reflected. A path's points and a stroke's points are reflected; a
 // shape takes the reflected box; text, an image and anything else move to the reflected place

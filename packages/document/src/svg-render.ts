@@ -465,7 +465,7 @@ function svgBoxedFace(source: BoxedElement, opts: BoxedExportOptions): string {
     !label || selfLabelled(el)
       ? ''
       : el.type === 'text' && hasWordmarkType(el)
-        ? // Tracking, weight, case and arc (docs/specs/007-editor/logo-pages.md "Wordmark type").
+        ? // Tracking, weight, case and arc (docs/specs/008-canvas/canvas-and-palette.md "Wordmark type").
           svgWordmarkLabel(el, label)
         : label.runs
           ? svgRichWrappedLabel(

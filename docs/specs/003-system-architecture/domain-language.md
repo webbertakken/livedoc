@@ -40,7 +40,7 @@ interchangeable. These are design decisions, taken before any feature that uses 
 - **Text document** is a kind outside the canvas, worked on in no mode: pages of writing in ODF or OOXML, as Google
   Docs works ([Text document](../034-text-documents/text-document.md)). Its **editing mode** (Editing, Suggesting,
   Viewing) is one person's, never the tab's, so it is never called a mode alone. Its **format** is ODF or OOXML, the
-  one it arrived in. Pages mode is retiring (plan 0019, C2); "article" leaves the language with it.
+  one it arrived in. Pages mode is removed (plan 0032, C2), and "article" left the language with it.
 - A **drawing tab** is a general tab that belongs to one text document tab (`Tab.drawingOf`), never listed,
   drawn in the writing as a picture ([Drawings](../034-text-documents/objects.md#drawings)); never a kind, never
   "drawing" alone where a drawing element could be meant.

@@ -130,11 +130,10 @@ previewing), the help link and the form's **cog**.
 ### The form card, top to bottom
 
 - **Cover**: a band 160 px tall (96 on a phone) across the top of the column, painted with a slide background in
-  colour, picked and drawn exactly as a slide's ([Pages](../007-editor/pages-mode.md)
-  "Backgrounds", "Animated backgrounds"): the slide's **Background** section with **Solid**, **Gradient** (the tab
-  theme's gradients first) and **Animated** (the slide motions, moving on screen; still under reduced motion), then
-  **Pattern**. No **Image**: a cover takes no picture. Stored as `form.cover` (`{ fill?, pattern? }`, the
-  `@livedoc/page-background` shape a slide's colours share). A hover previews on the band; a press sets it.
+  colour ([A form cover's background](cover-backgrounds.md)): its **Background** section with **Solid**, **Gradient**
+  (the tab theme's gradients first) and **Animated** (twenty-four motions, moving on screen; still under reduced
+  motion), then **Pattern**. No **Image**: a cover takes no picture. Stored as `form.cover` (`{ fill?, pattern? }`,
+  `@livedoc/page-background`'s shape). A hover previews on the band; a press sets it.
   Without a cover, a 10 px band of the form colour. **Add Cover** / **Change Cover** on hover (always shown on a
   touch screen, which has no hover) opens the cover popover, with **Remove Cover**.
 - **Heading**: the form's name (1 to 80 characters), edited in place (renaming it renames the board or sheet its

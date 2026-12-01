@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { Page } from './page';
 import { PAGE_GRADIENT_ANGLE, sameFill, withBackgroundPatch } from './page-paint';
 
-// docs/specs/007-editor/pages-mode.md "Backgrounds".
+// docs/specs/030-forms/cover-backgrounds.md "Backgrounds".
 const page = (background?: Page['background']): Page => ({
   id: 'p',
   orientation: 'portrait',

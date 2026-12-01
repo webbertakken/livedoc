@@ -4,7 +4,7 @@ import { getBuiltInTheme, THEMES } from './themes';
 import { PEN_INK } from './pen-colours';
 import { defaultPageBackground, STEEL_GRADIENT, themeAccent } from './page-default-background';
 
-// docs/specs/007-editor/pages-mode.md "A new page's background".
+// docs/specs/034-text-documents/migration.md "Pages mode removed".
 describe("a new infographic page's background", () => {
   it("is the theme's Dusk gradient, dark enough that light ink reads on every built-in theme", () => {
     for (const t of THEMES) {

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { PageImageFill } from './page-image';
 import { pageImageSvg } from './page-frame';
 
-// docs/specs/007-editor/pages-mode.md "Export": one page as an export draws it, shared by the editor's exports
+// docs/specs/034-text-documents/migration.md "Pages mode removed": one page as an export draws it, shared by the editor's exports
 // and an agent's previews.
 const fill = (over: Partial<PageImageFill> = {}): PageImageFill => ({
   kind: 'image',

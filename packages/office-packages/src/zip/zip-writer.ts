@@ -1,4 +1,4 @@
-// A minimal Zip writer: downloads of several files (docs/specs/007-editor/pages-mode.md "Export") and the office
+// A minimal Zip writer: downloads of several files (docs/specs/034-text-documents/migration.md "Pages mode removed") and the office
 // packages (docs/specs/020-import-export/office-packages.md "Writing a package"). Stored entries only: pictures are
 // already compressed, and a stored entry is what ODF asks of `mimetype`. Pure and browser-safe; the counterpart of
 // zip-reader.ts.

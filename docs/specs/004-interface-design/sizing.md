@@ -170,8 +170,8 @@ A surface names the token, never the number, so the scale changes in one place.
 - Draw's dock holds drawing tools wherever it sits, so its controls are 32 px at the bottom too.
 - The selection toolbar, an element's menus, the Sheet toolbar and a Dashboard's Settings cog are toolbars too: 28 px
   controls; their dividers the chip step.
-- The canvas's own panels are chrome on the scale: pages, presentation controls, an article page's toolbar, the
-  layout gallery, suggestions and Ask; what is drawn on the canvas or a page at its zoom (a note's face, a
+- The canvas's own panels are chrome on the scale: presentation controls, the layout gallery, suggestions and Ask;
+  what is drawn on the canvas at its zoom (a note's face, a
   suggestion's mark and placeholder, a flow's drop guide) is content.
 - A workshop element's face (a poll, a quiz, Q&A, an estimate, an idea box, a roll call) is content too, drawn at the
   canvas's zoom; the dialogs and panels around them (a quiz's editor, the board review) are chrome on the scale.

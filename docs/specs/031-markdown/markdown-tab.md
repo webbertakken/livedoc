@@ -15,9 +15,9 @@ as a page; a text document may be downloaded as Markdown, and a page is never tu
 A new kind is added only when no mode can serve the use
 ([Domain language](../003-system-architecture/domain-language.md#kind)). None can here:
 
-- An [article](../007-editor/article-pages.md) holds blocks and runs and is laid out on pages. Reading markdown into
-  it and writing markdown out of it reformats the text: emphasis markers, list bullets, blank lines and line wraps
-  come back the way the serialiser likes them, not the way the author wrote them.
+- An article (Pages mode's, [since removed](../034-text-documents/migration.md#pages-mode-removed)) held blocks and runs laid out on pages. Reading markdown into
+  it and writing markdown out of it reformatted the text: emphasis markers, list bullets, blank lines and line wraps
+  came back the way the serialiser liked them, not the way the author wrote them.
 - A markdown file is read by `rg`, `cat`, GitHub, static site generators and agents. Each of them sees the bytes, so
   the bytes are the content. A tab that holds anything other than the text cannot promise that a page leaves as it
   arrived.
@@ -40,8 +40,6 @@ So the markdown tab holds **the text itself**, and every view of it, the editor 
 - "Page" is the word for people; code and specs say markdown tab when the tab is meant, document when the container
   is. A page is never called a note: Note is an item type of Plan
   ([Domain language](../003-system-architecture/domain-language.md#items)).
-- "Pages" with a capital P stays the editor mode ([Pages mode](../007-editor/pages-mode.md)); a markdown tab has no
-  mode.
 
 ## What it holds
 
@@ -145,7 +143,7 @@ Whatever the surface, these hold:
 - **Formatting commands insert markdown.** Bold wraps the selection in `**`, a heading command adds or changes the
   `#` run at the start of the line, a list command adds the marker the surrounding list already uses (`-`, `*` or
   `1.`). The commands are the editor's: the toolbar, the slash menu and the keyboard shortcuts of
-  [Article pages](../007-editor/article-pages.md) where they exist, with the same names.
+  a [text document](../034-text-documents/text-document.md) where they exist, with the same names.
 - **Paste.** Plain text is inserted as it is. Rich text (HTML on the clipboard) is converted to markdown for the
   pasted part only, in the text's predominant ending; the text around it is not touched.
 - **Images.** Pasting or dropping an image uploads it as a [file document](../006-document/file-tab.md) in the page's
@@ -183,7 +181,7 @@ Everyone on the page edits the same text at once, as on every tab kind
   not to an offset, so an insertion made while someone else deletes above it lands where its author put it.
 - **Typing inside a deletion survives.** Text one person deletes while another types inside it is deleted; the
   characters typed into it stay, at the place the deletion left.
-- **Carets and selections** travel as presence, as on an [article](../007-editor/article-pages.md#collaboration):
+- **Carets and selections** travel as presence, as in a [text document](../034-text-documents/text-document.md):
   each person's caret in their colour, with their name for a moment after it moves, never stored or replayed.
 - **Offline and reconnecting.** Edits made while disconnected, or in an [offline document](../006-document/offline-mode.md),
   merge by the same rule when the connection returns. No edit is lost to a reconnect.

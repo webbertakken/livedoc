@@ -71,7 +71,7 @@ export function SizeSection({ page, onSize }: { page: Page; onSize: (size: PageS
   const current = page.size ?? 'a4';
   // A slide page offers only the slide sizes; the tiles sit four to a row. A logo page has its
   // one artboard, so no choice to show. Fit to Content is offered only on a page already in it,
-  // first, and no two tiles share a shape (docs/specs/007-editor/pages-mode.md "Sizes").
+  // first, and no two tiles share a shape (docs/specs/034-text-documents/migration.md "Pages mode removed").
   const sizes = pageSizeChoices(page);
   if (sizes.length < 2) return null;
   return (

@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 
 // Pages mode is removed (docs/specs/034-text-documents/migration.md "Pages mode removed"): its names, routes, agent
-// verbs and telemetry stay gone. This guard fails on a returning reference in a tracked file under the code roots.
+// verbs, telemetry and specs stay gone. This guard fails on a returning reference in a tracked file under the code roots.
 //
 // Outside its reach, on purpose: `docs/` (specs may tell the history), tests (which may name what is gone to prove it
 // gone), CHANGELOG files, applied migrations, and what the removal itself keeps until plan 0032 Phase 7 or for good:
@@ -27,6 +27,18 @@ const NAMES = [
   ['Wireframe', 'Page'],
   ['Mirror', 'WhileDrawing'],
 ].map((parts) => parts.join(''));
+
+// The removed Pages specs; migration.md "Pages mode removed" is their one record.
+const SPECS = [
+  'pages-mode',
+  'logo-pages',
+  'wireframe-pages',
+  'article-pages',
+  'pages-tour',
+  'pages-for',
+].map((name) => `${name}${name === 'pages-for' ? '-agents' : ''}.md`);
+// Docs that may name them: the record itself, and plans and research, which tell history.
+const DOC_ROOTS = ['docs/specs', 'docs/development', 'docs/operations'];
 
 const ROOT = fileURLToPath(new URL('../../..', import.meta.url));
 const CODE_ROOTS = ['apps', 'packages', '.github', 'scripts'];
@@ -91,6 +103,20 @@ describe('Pages mode, removed', () => {
       return NAMES.filter((name) => path.includes(name) || text.includes(name)).map(
         (name) => `${path}: ${name}`,
       );
+    });
+    expect(hits).toEqual([]);
+  });
+
+  it('is linked by no code and no spec', () => {
+    const docs = execFileSync('git', ['ls-files', '-z', '--', ...DOC_ROOTS], {
+      cwd: ROOT,
+      encoding: 'utf8',
+    })
+      .split('\0')
+      .filter((path) => path.endsWith('.md'));
+    const hits = [...files, ...docs].flatMap((path) => {
+      const text = read(path);
+      return SPECS.filter((spec) => text.includes(spec)).map((spec) => `${path}: ${spec}`);
     });
     expect(hits).toEqual([]);
   });

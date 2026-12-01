@@ -1,4 +1,4 @@
-// One page as an export draws it (docs/specs/007-editor/pages-mode.md "Export"): exactly its
+// One page as an export draws it (docs/specs/034-text-documents/migration.md "Pages mode removed"): exactly its
 // sheet. The frame is the page's rect with no padding; the background is the page's own paint (the paper exports
 // white): a fill, a gradient, a picture with its overlay, and a pattern; the elements are those that reach onto
 // the page, cut off at its edges by the frame itself; and every element without colours of its own is inked for the

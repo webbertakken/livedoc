@@ -26,7 +26,7 @@ export type Slide = {
   tabId: TabId;
   elementIds: ElementId[];
   /**
-   * A page slide (docs/specs/007-editor/pages-mode.md "Slides"): the slide IS this
+   * A page slide (docs/specs/034-text-documents/migration.md "Pages mode removed"): the slide IS this
    * Page of the tab, resolved live: whatever is on the page, framed to the page.
    * `elementIds` is empty and ignored. Added from the slide panel's page picker.
    */

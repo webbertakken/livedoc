@@ -93,7 +93,7 @@ A turn or a flip never takes a selection apart; its members keep where they sit 
 ## Implementation
 
 - The transforms are pure: `turnSelection` and `flipSelection` in `packages/document`
-  (`selection-transform.ts`), reusing `mirrorElement`'s reflection rules from [Logo pages](../007-editor/logo-pages.md).
+  (`selection-transform.ts`), reusing `mirrorElement`'s reflection rules (`element-mirror.ts`).
 - The rotate zones are `RotateZones` (`apps/live/components/canvas/RotateZones.tsx`), inside a frame marked
   `data-turn-frame` whose on-screen centre is the pivot the press reads (`apps/live/lib/turn-frame.ts`).
 - The drag is a boxed drag in `rotate` mode, resolved by `resolveBoxedTurn`

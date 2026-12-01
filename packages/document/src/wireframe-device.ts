@@ -1,4 +1,4 @@
-// A wireframe page's device (docs/specs/007-editor/wireframe-pages.md "The devices"): what the
+// A wireframe page's device (docs/specs/034-text-documents/migration.md "Pages mode removed"): what the
 // page is framed as, its screen at the device's logical resolution, and the frame round it. The
 // page's rect is the whole frame; the screen sits inset in it. Pure data and geometry: the canvas,
 // every export and the agents' previews read it, so a frame changes in one place.

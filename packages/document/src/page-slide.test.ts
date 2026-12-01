@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { pagesOf, pageKindOf, pageSizesFor } from './page';
 
-// docs/specs/007-editor/pages-mode.md "Page kinds", "A page", "Sizes": a slide page is
+// docs/specs/034-text-documents/migration.md "Pages mode removed", "A page", "Sizes": a slide page is
 // always landscape, in a slide size.
 describe('slide pages', () => {
   it('are read landscape in a slide size, whatever was stored, and never carry a flow', () => {

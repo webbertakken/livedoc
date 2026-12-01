@@ -107,7 +107,7 @@ export type LabelTextStyle = {
   // author's casing, and the live editor wears the same rule so typing
   // shows the note as it will read.
   uppercase?: boolean;
-  // Wordmark type (docs/specs/007-editor/logo-pages.md "Wordmark type"): shown in lower case,
+  // Wordmark type (docs/specs/008-canvas/canvas-and-palette.md "Wordmark type"): shown in lower case,
   // tracked (em between letters), and painted in its own weight over bold's.
   lowercase?: boolean;
   letterSpacing?: number;
@@ -140,8 +140,7 @@ export function wordmarkTextCss(style: LabelTextStyle): React.CSSProperties {
   };
 }
 
-/** A text element's wordmark type as label style (docs/specs/007-editor/logo-pages.md "Wordmark
- *  type"); empty for every other element. The display label and the live editor both wear it, so
+/** A text element's wordmark type as label style (docs/specs/034-text-documents/migration.md "Pages mode removed"); empty for every other element. The display label and the live editor both wear it, so
  *  editing never shifts the text. */
 export function wordmarkTextStyle(el: BoxedElement): LabelTextStyle {
   if (el.type !== 'text') return {};

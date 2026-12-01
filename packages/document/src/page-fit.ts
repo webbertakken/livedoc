@@ -1,5 +1,5 @@
 // A Fit to Content page's sides and the row anchor as stored (docs/specs/007-editor/
-// pages-mode.md "A page", "Sizes"): their types, limits and how a stored value is read. Kept
+// docs/specs/034-text-documents/migration.md "Pages mode removed", "Sizes"): their types, limits and how a stored value is read. Kept
 // apart from page.ts, which reads every page through these.
 
 // A Fit to Content page's own sides, whole canvas px.

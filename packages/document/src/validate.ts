@@ -391,7 +391,7 @@ const TEXT_FIELD_CHECKS: readonly FieldCheck[] = [
     valid: (v) => isNum(v) && v >= TEXT_SCALE_MIN && v <= TEXT_SCALE_MAX,
     rule: `a number from ${TEXT_SCALE_MIN} to ${TEXT_SCALE_MAX}`,
   },
-  // Wordmark type (docs/specs/007-editor/logo-pages.md "Wordmark type").
+  // Wordmark type (docs/specs/008-canvas/canvas-and-palette.md "Wordmark type").
   {
     field: 'letterSpacing',
     valid: (v) => isNum(v) && v >= LETTER_SPACING_MIN && v <= LETTER_SPACING_MAX,
@@ -435,7 +435,7 @@ function pathIssue(el: Record<string, unknown>): ElementValidationIssue | null {
   if (!boundedArray(el.nodes, MAX_PATH_NODES) || el.nodes.length < 2)
     return issue('nodes', nodesRule);
   if (!el.nodes.every(isPathNode)) return issue('nodes', nodesRule);
-  // A path's further contours (docs/specs/007-editor/logo-pages.md "Combine", "Mirror"): each
+  // A path's further contours (docs/specs/023-draw-mode/path-tool.md "The path element", "Mirror"): each
   // closed like the path (three nodes or more) or open (two or more), every contour's nodes within
   // the one budget.
   if (el.subpaths !== undefined) {

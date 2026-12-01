@@ -1,6 +1,6 @@
 import { defineProject } from '@livedoc/vitest-config';
 
-// Pure and small: every line and branch is covered (docs/specs/007-editor/pages-mode.md "Backgrounds").
+// Pure and small: every line and branch is covered (docs/specs/030-forms/cover-backgrounds.md "Backgrounds").
 export default defineProject({
   test: {
     coverage: {

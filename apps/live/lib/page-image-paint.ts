@@ -1,4 +1,4 @@
-// How a page's picture is painted (docs/specs/007-editor/pages-mode.md "Image backgrounds"):
+// How a page's picture is painted (docs/specs/034-text-documents/migration.md "Pages mode removed"):
 // its overlay and crop as CSS layers for the sheet, and as SVG for the exports, so the canvas and
 // the files paint it the same. Pure.
 import {

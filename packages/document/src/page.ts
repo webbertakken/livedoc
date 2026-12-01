@@ -1,5 +1,5 @@
 // The pages Pages mode draws on the canvas (docs/specs/007-editor/editor-modes.md "The
-// pages", docs/specs/007-editor/pages-mode.md): sheets in a row, each its own size
+// pages", docs/specs/034-text-documents/migration.md "Pages mode removed": sheets in a row, each its own size
 // (A4 unless it says otherwise), orientation, background and name. The first is centred on the
 // row anchor (the canvas origin unless a page carries one) and each further one sits a gap to the right of the one before. The pages are the
 // tab's (`Tab.pages`), so everyone lays out on the same ones; the sheets themselves are a view,
@@ -33,11 +33,11 @@ export const A4_LONG_SIDE = 1123;
 // The space between two pages in the row, in canvas px.
 export const PAGE_GAP = 96;
 
-// The most pages a tab holds (docs/specs/007-editor/pages-mode.md "Page actions"): room
+// The most pages a tab holds (docs/specs/034-text-documents/migration.md "Pages mode removed"): room
 // for a long document's pages beside a set of infographic ones.
 export const MAX_PAGES = 100;
 
-// A page's format (docs/specs/007-editor/pages-mode.md "Sizes"): its short and long side.
+// A page's format (docs/specs/034-text-documents/migration.md "Pages mode removed"): its short and long side.
 export type PageSizeId =
   | 'a4'
   | 'letter'
@@ -51,7 +51,7 @@ export type PageSizeId =
   | 'device'
   | 'fit';
 
-// A logo page's artboard (docs/specs/007-editor/logo-pages.md "A logo page"): the common
+// A logo page's artboard (docs/specs/034-text-documents/migration.md "Pages mode removed"): the common
 // app-icon master, square.
 export const LOGO_SIDE = 1024;
 
@@ -124,7 +124,7 @@ export const PAGE_SIZES: Readonly<
   },
 };
 
-// The sizes a slide page may take (docs/specs/007-editor/pages-mode.md "Sizes"), the first
+// The sizes a slide page may take (docs/specs/034-text-documents/migration.md "Pages mode removed"), the first
 // its default.
 export const SLIDE_PAGE_SIZE_IDS: readonly PageSizeId[] = ['slide', 'slide-classic'];
 const PAPER_AND_SCREEN_SIZE_IDS: readonly PageSizeId[] = [
@@ -136,9 +136,9 @@ const PAPER_AND_SCREEN_SIZE_IDS: readonly PageSizeId[] = [
   'wide',
 ];
 
-// The one size a logo page takes (docs/specs/007-editor/logo-pages.md "A logo page").
+// The one size a logo page takes (docs/specs/034-text-documents/migration.md "Pages mode removed").
 const LOGO_PAGE_SIZE_IDS: readonly PageSizeId[] = ['logo'];
-// A wireframe page's one size is its device (docs/specs/007-editor/wireframe-pages.md).
+// A wireframe page's one size is its device (docs/specs/034-text-documents/migration.md "Pages mode removed".
 const WIREFRAME_PAGE_SIZE_IDS: readonly PageSizeId[] = ['device'];
 
 /** The sizes a page of this kind offers in its panel: a slide page only the slide sizes, a logo
@@ -173,7 +173,7 @@ function isPageSizeId(v: unknown): v is PageSizeId {
   return typeof v === 'string' && v in PAGE_SIZES;
 }
 
-// What a page is painted with (docs/specs/007-editor/pages-mode.md "Backgrounds"): a fill
+// What a page is painted with (docs/specs/030-forms/cover-backgrounds.md "Backgrounds"): a fill
 // (absent is the paper: a colour, a gradient or a picture, "Image backgrounds") and a pattern over it. The colours,
 // patterns and motions live in @livedoc/page-background, which a form's cover shares; re-exported here.
 export {
@@ -192,9 +192,8 @@ export type PageBackground = { fill?: PageFill; pattern?: PagePattern };
 // The longest page name kept: a label, not a caption.
 export const PAGE_NAME_MAX = 60;
 
-// What a page is for, fixed when it is made (docs/specs/007-editor/pages-mode.md "Page
-// kinds"): an infographic page to lay out, an article page to write on, a slide of a deck, or a
-// logo's artboard, or a wireframe's device (docs/specs/007-editor/wireframe-pages.md).
+// What a page is for, fixed when it is made (docs/specs/034-text-documents/migration.md "Pages mode removed"): an infographic page to lay out, an article page to write on, a slide of a deck, or a
+// logo's artboard, or a wireframe's device (docs/specs/034-text-documents/migration.md "Pages mode removed".
 export type PageKind = 'infographic' | 'article' | 'slide' | 'logo' | 'wireframe';
 
 export type Page = {
@@ -204,7 +203,7 @@ export type Page = {
   size?: PageSizeId;
   // A Fit to Content page's own sides, whole canvas px; present exactly when `size` is 'fit'.
   fit?: PageSides;
-  // The row anchor (docs/specs/007-editor/pages-mode.md "A page"): where the first page's
+  // The row anchor (docs/specs/034-text-documents/migration.md "Pages mode removed"): where the first page's
   // centre sits, whole canvas px. A property of the row, carried by one page (any one); absent on
   // every page is the canvas origin.
   rowAt?: RowAt;
@@ -219,7 +218,7 @@ export type Page = {
   kind?: PageKind;
   // The article an article page belongs to (`Tab.articles[flow]`); present exactly on article pages.
   flow?: string;
-  // Locked (docs/specs/007-editor/pages-mode.md "Locking a page"): it and what is on it stay
+  // Locked (docs/specs/034-text-documents/migration.md "Pages mode removed"): it and what is on it stay
   // as they are. Absent is unlocked.
   locked?: true;
   // A wireframe page's device, frame look (absent is Dark) and system bars (absent is shown);
@@ -306,7 +305,7 @@ function parsePageFields(v: unknown): Page | undefined {
       ...lock,
     };
   }
-  // A logo page is the artboard, never patterned nor pictured (docs/specs/007-editor/logo-pages.md).
+  // A logo page is the artboard, never patterned nor pictured (docs/specs/034-text-documents/migration.md "Pages mode removed".
   if (kindFields.kind === 'logo') {
     const fill = background?.fill?.kind === 'image' ? undefined : background?.fill;
     return {
@@ -320,7 +319,7 @@ function parsePageFields(v: unknown): Page | undefined {
     };
   }
   // A wireframe page is its device: a device this build does not know is the iPhone, a turn on one
-  // that does not turn is upright (docs/specs/007-editor/wireframe-pages.md "The devices").
+  // that does not turn is upright (docs/specs/034-text-documents/migration.md "Pages mode removed").
   if (kindFields.kind === 'wireframe') {
     const device = isWireframeDeviceId(p.device) ? p.device : DEFAULT_WIREFRAME_DEVICE;
     const turns = WIREFRAME_DEVICES[device].turns;
@@ -371,7 +370,7 @@ export function pageKindOf(page: Pick<Page, 'kind'>): PageKind {
 }
 
 /** Pages in an order where each document's pages sit together (docs/specs/007-editor/
- *  pages-mode.md "A page"): a flow's pages join its first page's run, in their order, and
+ *  docs/specs/034-text-documents/migration.md "Pages mode removed"): a flow's pages join its first page's run, in their order, and
  *  take its size, orientation and background. Same array back when nothing needed doing. */
 function withArticlesTogether(pages: Page[]): Page[] {
   const byFlow = new Map<string, Page[]>();
@@ -557,7 +556,7 @@ export function withPages<T extends Pick<Tab, 'elements'>>(
     const moved = page && after.get(page.id);
     if (!page || !moved) return null;
     // An article page's content keeps its place from the page's top-left corner, where its
-    // writing starts and its zones are measured from (docs/specs/007-editor/article-pages.md
+    // writing starts and its zones are measured from (docs/specs/034-text-documents/migration.md "Pages mode removed"
     // "Zones"); an infographic page's is re-centred on the page's centre, so a page that turned
     // keeps its content about its middle.
     const doc = page.kind === 'article';

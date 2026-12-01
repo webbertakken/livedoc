@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { cpuBudgetMs, cpuNowMs } from '@livedoc/vitest-config/cpu-time';
 import { looksLikeMarkdown, parseInline, parseMarkdownBlocks } from './article-markdown';
 
-// docs/specs/007-editor/article-pages.md "Writing": a paste of Markdown becomes the blocks it means.
+// docs/specs/034-text-documents/migration.md "Pages mode removed": a paste of Markdown becomes the blocks it means.
 const shape = (text: string) =>
   parseMarkdownBlocks(text).map(({ id: _id, ...b }) => {
     void _id;

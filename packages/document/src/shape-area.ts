@@ -1,4 +1,4 @@
-// The area a shape covers, as closed rings (docs/specs/007-editor/logo-pages.md "Combine"): what
+// The area a shape covers, as closed rings (docs/specs/023-draw-mode/path-tool.md "The path element"): what
 // combining shapes works on. Unlike the hit outline (shape-hit.ts), which traces the border's
 // centre line, this is the whole drawn area out to the box's edge, its curves traced finely enough
 // that no ring strays more than `tolerance` px from the shape. In the element's local, unrotated px.

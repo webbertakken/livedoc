@@ -19,8 +19,8 @@ The editable text stays one ProseMirror DOM; a layout pass measures its lines (`
 content to the next page by inserting page gaps (widgets or margins) where a page fills. Headers, footers and
 footnotes are drawn in each page's margin as views.
 
-- LiveDoc's articles did this at line granularity (verified at the time: `article-pages.md` "Flowing onto pages";
-  the article editor went with Pages mode).
+- LiveDoc's articles did this at line granularity (verified at the time in the article pages spec's "Flowing onto pages"; the
+  article editor went with Pages mode).
 - Accessibility comes from the DOM: the text is real, selectable, and read by screen readers and the browser's spell
   check (inferred).
 - Tables across pages and footnotes need the measured layout to split a node visually, which a single contenteditable

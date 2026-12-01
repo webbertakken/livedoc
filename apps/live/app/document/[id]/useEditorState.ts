@@ -4358,7 +4358,7 @@ export function useEditorState(opts: { surface?: EditorSurface } = {}) {
     // instead of the tab's elements while it is non-null, which is what makes
     // a slide a slide.
     presentingElements,
-    // The page a page slide is presenting (docs/specs/007-editor/pages-mode.md "Slides"):
+    // The page a page slide is presenting (docs/specs/034-text-documents/migration.md "Pages mode removed"):
     // the canvas then shows that sheet alone, as it shows the slide's elements alone.
     livePresence,
     // Live poll (docs/specs/012-collaboration/live-poll.md) — the whole ephemeral surface in one object

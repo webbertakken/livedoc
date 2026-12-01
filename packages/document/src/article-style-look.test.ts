@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { resolveArticleStyle } from './article-style';
 
-// docs/specs/007-editor/article-pages.md "Article style": a look named alone (an agent's write) sets every field it
+// docs/specs/034-text-documents/migration.md "Pages mode removed": a look named alone (an agent's write) sets every field it
 // has; a field the article sets itself wins.
 describe('an article’s look', () => {
   it('is the base its fields resolve over', () => {
