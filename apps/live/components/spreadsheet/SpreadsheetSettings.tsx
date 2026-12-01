@@ -7,7 +7,7 @@ import { useCallback, useMemo } from 'react';
 import type { DocumentSummary } from '@livedoc/api-schema';
 import type { WorkbookRecord, WorkbookSettings } from '@livedoc/sheets';
 import { useOwnDocuments } from '@/components/dialogs/useOwnDocuments';
-import type { ItemUndoStep } from '@/hooks/plan/item-undo-journal';
+import type { ItemUndoStep } from '@/hooks/editor/item-undo-journal';
 import { apiSaveWorkbookSettings, type WorkbookScope } from '@/lib/api/workbook';
 import { debugLog } from '@/lib/debug-log';
 import {

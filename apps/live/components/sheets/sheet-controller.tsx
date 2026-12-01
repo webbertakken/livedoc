@@ -7,7 +7,7 @@
 import { slicedPivotsOf, type DrawnPivots } from '@/lib/spreadsheet/pivot-sliced';
 import type { ChartPick, PlaceChartOpts } from './sheet-charts';
 import type { ChartType, SheetAnchor } from '@livedoc/document';
-import type { ItemUndoStep } from '@/hooks/plan/item-undo-journal';
+import type { ItemUndoStep } from '@/hooks/editor/item-undo-journal';
 import { createContext, useCallback, useContext, useMemo, useRef, useState } from 'react';
 import {
   filteredOutRows,

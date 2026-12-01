@@ -23,7 +23,7 @@ import {
   type Workbook,
 } from '@livedoc/sheets';
 import type { SheetsBridge } from '@/hooks/sheets/useSheetsBridge';
-import type { ItemUndoStep } from '@/hooks/plan/item-undo-journal';
+import type { ItemUndoStep } from '@/hooks/editor/item-undo-journal';
 import { track } from '@/lib/telemetry';
 import { rowTop, type Geometry } from './sheet-geometry';
 

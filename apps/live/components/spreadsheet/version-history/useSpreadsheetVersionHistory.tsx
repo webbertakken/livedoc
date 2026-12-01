@@ -10,7 +10,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } fro
 import { createPortal } from 'react-dom';
 import type { SheetHistoryTrimDto, SheetVersionDto } from '@livedoc/api-schema';
 import type { SheetJson, WorkbookRecord } from '@livedoc/sheets';
-import type { ItemUndoStep } from '@/hooks/plan/item-undo-journal';
+import type { ItemUndoStep } from '@/hooks/editor/item-undo-journal';
 import { lazyPart } from '@/lib/lazy-part';
 import type { OfficeActions } from '@/lib/office/office-catalogue';
 import type { WorkbookScope } from '@/lib/api/workbook';

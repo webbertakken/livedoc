@@ -16,7 +16,7 @@ const timing = vi.hoisted(() => ({ endAfterPaint: vi.fn(), cancel: vi.fn(), end:
 const startEditorTiming = vi.hoisted(() => vi.fn(() => timing));
 vi.mock('@/lib/timing', () => ({ startEditorTiming }));
 
-import { historyApplyRemoteOp, historyUndo, type History } from '@/hooks/canvas/useDocumentHistory';
+import { historyApplyRemoteOp, historyUndo, type History } from '@/hooks/editor/useDocumentHistory';
 import { usePerTabLoad } from './usePerTabLoad';
 
 // A failed tab load retries only on Retry (the nonce) or a genuine change.

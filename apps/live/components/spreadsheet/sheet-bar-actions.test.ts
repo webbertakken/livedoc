@@ -1,7 +1,7 @@
 // docs/specs/029-sheets/spreadsheet.md "Sheets in the sheet bar": add, duplicate, rename and delete, each one step on
 // the person's one timeline, undone and redone with the sheet's ids (D170, D171, D173).
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import type { ItemUndoStep } from '@/hooks/plan/item-undo-journal';
+import type { ItemUndoStep } from '@/hooks/editor/item-undo-journal';
 import { track } from '@/lib/telemetry';
 import { sheetBarChanges, type SheetBarDeps } from './sheet-bar-actions';
 import type { SheetBarBackend, SheetBarEntry } from './sheet-bar-backend';

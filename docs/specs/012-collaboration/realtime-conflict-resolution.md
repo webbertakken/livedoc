@@ -196,7 +196,7 @@ the editor until a reload, and nothing says so. The client therefore checks its 
    resync's re-read content replaces only what is on screen. The ops a
    snapshot has yet to take are held until every kept snapshot has them; past
    `REPLAY_LIMIT` (1,000) the oldest goes to the snapshots that lack it
-   (`apps/live/hooks/canvas/history-replay.ts`).
+   (`apps/live/hooks/editor/history-replay.ts`).
 2. **The room's SQLite is the system of record.** The room holds the document's content in its SQLite
    ([Document storage](../006-document/document-storage.md)) beside its ordering and collaboration state (epoch +
    seq, the op log, the collaboration ledger, the live poll, the facilitator baton). REST reads, exports and

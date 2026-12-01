@@ -79,7 +79,7 @@ import { SendBatch, type PendingWrite, type SendFlags } from './sheet-send-batch
 import { SheetWriteKeeper } from './sheet-write-keeper';
 import { sheetSaveStatus, type SheetWriteWait } from './sheet-save-status';
 import type { LiveTabCopyStore } from '@/lib/live-tab/live-tab-copies';
-import type { ItemUndoStep } from '@/hooks/plan/item-undo-journal';
+import type { ItemUndoStep } from '@/hooks/editor/item-undo-journal';
 
 // How a write is made: `undoable` false for an undo or redo itself (`undo` true then); `alongside`, a change outside
 // the sheet made with it (Clear Sheet taking the Sheet's charts), undone and redone with it as one step.

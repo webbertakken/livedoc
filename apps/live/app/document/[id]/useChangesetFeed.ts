@@ -1,4 +1,4 @@
-import type { RemoteApply } from '@/hooks/canvas/history-replay';
+import type { RemoteApply } from '@/hooks/editor/history-replay';
 import { useCallback, useEffect, useRef, useState, type MutableRefObject } from 'react';
 import {
   CHANGESET_REVEAL_MS,

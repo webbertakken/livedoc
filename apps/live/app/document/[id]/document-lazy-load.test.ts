@@ -274,6 +274,53 @@ const CANVAS_STATE_MODULES: readonly string[] = [
   'lib/poll-capture.ts',
   'lib/whiteboard-erase.ts',
 ];
+// The canvas's hooks the document core still runs (plans/0027 Slice 3: each waits for its cut, which takes it off this
+// list). The core's own hooks (history, item undo, document actions) live in hooks/editor; hooks/canvas is the
+// canvas's, so a hook added to the core from it, or one that went coming back, fails here.
+const CORE_CANVAS_HOOKS_AWAITING_CUT: readonly string[] = [
+  'useAskActions',
+  'useBehaviourElements',
+  'useBoardSceneInsert',
+  'useCanvasA11y',
+  'useCanvasPinchZoom',
+  'useCanvasTool',
+  'useCellLinkPicker',
+  'useChangeActions',
+  'useClipboard',
+  'useDesktopOnlyToolExit',
+  'useEditorContextMenu',
+  'useEditorDrag',
+  'useEditorImages',
+  'useEditorKeyboardShortcuts',
+  'useEditorNotes',
+  'useEditorViewport',
+  'useElementLinks',
+  'useElementSelectionActions',
+  'useElementStyle',
+  'useEntityActions',
+  'useEraserConfig',
+  'useFlowchartSetters',
+  'useFormatConfig',
+  'useInkToText',
+  'useLaneActions',
+  'useLaneSettle',
+  'useLaserConfig',
+  'useNudgeSelection',
+  'usePhotoDraft',
+  'usePhotoPicker',
+  'usePortalSetters',
+  'useQaBoard',
+  'useReactionBursts',
+  'useReviewActions',
+  'useShapeDrawing',
+  'useSnapColours',
+  'useStyleMemory',
+  'useStylePreview',
+  'useSuggestionActions',
+  'useTabCanvas',
+  'useVoteReview',
+  'useWhiteboard',
+];
 const CANVAS_STATE_READER = /\buseCanvasEditor\(/;
 const SOURCE_DIRS = ['app', 'components', 'hooks', 'lib'];
 
@@ -393,5 +440,14 @@ describe('the element kind families', () => {
       const reached = modules.reachedBy(taken);
       expect(own.filter((m) => reached.has(m!))).toEqual([]);
     }
+  });
+});
+
+describe('the document core', () => {
+  it('runs only the canvas hooks still waiting for their cut', () => {
+    const fromCanvas = importsOf('app/document/[id]/useEditorState.ts')
+      .filter((module) => module.startsWith('@/hooks/canvas/'))
+      .map((module) => module.slice('@/hooks/canvas/'.length));
+    expect([...new Set(fromCanvas)].toSorted()).toEqual(CORE_CANVAS_HOOKS_AWAITING_CUT);
   });
 });

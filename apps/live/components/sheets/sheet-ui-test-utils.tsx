@@ -1,7 +1,7 @@
 // A Sheet's working parts over a real store with a fake api, for the component tests of the toolbar, menus,
 // header, find bar, formula bar and cell editor: the controller is the real one, the actions are the real ones,
 // and every write lands in the store's view at once (and in `writes` once the queue has sent it).
-import type { ItemUndoStep } from '@/hooks/plan/item-undo-journal';
+import type { ItemUndoStep } from '@/hooks/editor/item-undo-journal';
 import { act, render, type RenderResult } from '@testing-library/react';
 import { useSyncExternalStore, type ReactNode } from 'react';
 import { vi, type Mock } from 'vitest';
