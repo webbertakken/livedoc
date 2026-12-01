@@ -2,7 +2,7 @@
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { DetectedSticky } from '@livedoc/sticky-vision';
-import type { PhotoReview } from '@/hooks/canvas/usePhotoDraft';
+import type { PhotoReview } from '@/hooks/editor/usePhotoDraft';
 import { track } from '@/lib/telemetry';
 import { PhotoReviewOverlay } from '@/components/chrome/PhotoReviewOverlay';
 import { photoReviewTourSteps } from './photo-review-tour-steps';

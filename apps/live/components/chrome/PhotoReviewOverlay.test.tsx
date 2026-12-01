@@ -2,7 +2,7 @@
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { DetectedSticky } from '@livedoc/sticky-vision';
-import type { PhotoReview } from '@/hooks/canvas/usePhotoDraft';
+import type { PhotoReview } from '@/hooks/editor/usePhotoDraft';
 import { PhotoReviewOverlay } from './PhotoReviewOverlay';
 import { anyModalOpen } from '@/lib/modal-guard';
 

@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { DetectedSticky } from '@livedoc/sticky-vision';
-import type { PhotoReview } from '@/hooks/canvas/usePhotoDraft';
+import type { PhotoReview } from '@/hooks/editor/usePhotoDraft';
 import { NoteBox, sizeOf } from './photo/NoteBox';
 import { PhotoStatus } from './photo/PhotoStatus';
 import { TruthExport } from './photo/TruthExport';
