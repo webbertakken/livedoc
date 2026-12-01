@@ -68,7 +68,7 @@ Acrobat has a key for a function LiveDoc has, the key is Acrobat's, unless the b
 | Hand; the hand while held                            | H; Space         | The same                 | Every     | specified |
 | Zoom to a dragged area                               | Z                | The same                 | Every     | specified |
 | Return to Select                                     | Escape           | The same                 | Every     | built     |
-| Comment (a note)                                     | S                | The same                 | Reviewing | specified |
+| Comment (a note)                                     | S                | The same                 | Reviewing | built     |
 | Highlight; cycle Highlight, Underline, Strikethrough | U; ⇧U            | The same                 | Reviewing | built     |
 | Text; the other of Text and Callout                  | X; ⇧X            | X; none                  | Reviewing | built     |
 | Drawing                                              | D                | The same                 | Reviewing | built     |

@@ -9,6 +9,7 @@ import { markLooks, resetMarkLooks } from './pdf-mark-looks';
 import {
   angleShown,
   angleTyped,
+  changeGlyph,
   changeSubject,
   defaultLook,
   mayDefaultLook,
@@ -152,5 +153,30 @@ describe('defaultLook', () => {
     expect(markLooks().highlight.colour).toBe(BLUE.hex.toLowerCase());
     expect(mayDefaultLook(stamp)).toBe(false);
     expect(mayDefaultLook(box)).toBe(true);
+  });
+});
+
+// marks.md "Changing a mark": a Note's glyph is one of the standard's, Comment held as none, changed as one change.
+describe('changeGlyph', () => {
+  const note = Mark.note({ ...BASE, id: 'n', rect: [0, 0, 20, 20] })!;
+
+  it('gives a Note its glyph as one change, Comment taking it back to none', () => {
+    const doc = PdfLiveChanges.load();
+    PdfLiveChanges.addMark(doc, note);
+    const origins: unknown[] = [];
+    doc.on('update', (_update: Uint8Array, origin: unknown) => origins.push(origin));
+    expect(changeGlyph(doc, 'n', 'help', T + 1, new Map())).toBe(true);
+    expect(PdfLiveChanges.mark(doc, 'n')).toMatchObject({ glyph: 'help', modifiedAt: T + 1 });
+    expect(origins).toEqual([PDF_LOCAL_ORIGIN]);
+    expect(changeGlyph(doc, 'n', 'help', T + 2, new Map())).toBe(false);
+    expect(changeGlyph(doc, 'n', 'comment', T + 3, new Map())).toBe(true);
+    expect(PdfLiveChanges.mark(doc, 'n')).not.toHaveProperty('glyph');
+  });
+
+  it('changes nothing of a mark that is no Note, or is gone', () => {
+    const doc = PdfLiveChanges.load();
+    PdfLiveChanges.addMark(doc, box);
+    expect(changeGlyph(doc, 'r', 'help', T, new Map())).toBe(false);
+    expect(changeGlyph(doc, 'gone', 'help', T, new Map())).toBe(false);
   });
 });

@@ -51,10 +51,15 @@ function placeOf(
   draftMark: string | null,
 ): Place | null {
   const mark = anchor === DRAFT ? draftMark : anchor;
+  // A Note's draft is drawn as the overlay's draft; a text draft as the selection.
+  const note =
+    anchor === DRAFT && mark === null ? pages.querySelectorAll('[data-pdf-draft="note"]') : null;
   const drawn =
-    mark === null
-      ? [...pages.querySelectorAll('[data-pdf-text-selection] polygon')]
-      : [...pages.querySelectorAll(`[data-pdf-mark-control="${CSS.escape(mark)}"]`)];
+    note && note.length > 0
+      ? [...note]
+      : mark === null
+        ? [...pages.querySelectorAll('[data-pdf-text-selection] polygon')]
+        : [...pages.querySelectorAll(`[data-pdf-mark-control="${CSS.escape(mark)}"]`)];
   if (drawn.length === 0) return null;
   const rects = drawn.map((el) => el.getBoundingClientRect());
   const top = Math.min(...rects.map((r) => r.top));

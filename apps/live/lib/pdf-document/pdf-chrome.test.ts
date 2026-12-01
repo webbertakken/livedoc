@@ -51,6 +51,7 @@ import {
   STAMP_STANDARD,
   TOOL_ARROW,
   TOOL_CALLOUT,
+  TOOL_NOTE,
   TOOL_DRAWING,
   TOOL_ERASE,
   TOOL_ELLIPSE,
@@ -161,6 +162,7 @@ describe("a PDF document's menus and toolbar", () => {
     TOOL_ERASE,
     TOOL_TEXT,
     TOOL_CALLOUT,
+    TOOL_NOTE,
     // usePdfToolControl.ts: the shape tools.
     TOOL_LINE,
     TOOL_ARROW,
@@ -321,7 +323,7 @@ describe("a PDF document's menus and toolbar", () => {
     expect(labels('editing')).not.toContain('Highlight');
   });
 
-  // keyboard-shortcuts.md "Tools": Select V, Highlight U, Drawing D, Text X, Stamp K, Cloud Q; the modes' keys are a text document's.
+  // keyboard-shortcuts.md "Tools": Select V, Highlight U, Drawing D, Text X, Stamp K, Cloud Q, Note S; the modes' keys are a text document's.
   it('keeps the tools’ own keys and the modes’ shared ones', () => {
     expect(PDF_TOOL_KEYS).toEqual({
       select: 'v',
@@ -330,6 +332,7 @@ describe("a PDF document's menus and toolbar", () => {
       text: 'x',
       stamp: 'k',
       cloud: 'q',
+      note: 's',
     });
     const keys = Object.fromEntries(PDF_SHORTCUTS.map((row) => [row.id, row.keys.pc]));
     expect(keys['switch-to-reviewing']).toBe('Ctrl+Alt+Shift+X');

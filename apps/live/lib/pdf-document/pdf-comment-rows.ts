@@ -16,8 +16,10 @@ const quoted = (text: string): string => {
   return words.length > QUOTE_SHOWN ? `${words.slice(0, QUOTE_SHOWN)}…` : words;
 };
 
-/** A thread's anchor in words: "on 'quarterly results', page 3", "on an area, page 3" (comments.md "Anchors"). */
+/** A thread's anchor in words: "on 'quarterly results', page 3", "on an area, page 3", a Note's "on page 3"
+ *  (comments.md "Anchors"). */
 export function anchorLabel(mark: Mark, page: number): string {
+  if (mark.kind === 'note') return `on page ${page}`;
   if (Mark.isText(mark) && mark.text.trim()) return `on '${quoted(mark.text)}', page ${page}`;
   return `on an area, page ${page}`;
 }

@@ -31,6 +31,16 @@ describe('anchorLabel', () => {
     expect(anchorLabel(highlight('h'), 3)).toBe("on 'quarterly results', page 3");
     expect(anchorLabel(ellipse('e'), 2)).toBe('on an area, page 2');
     expect(anchorLabel(highlight('w', P1, 700, '  \n '), 1)).toBe('on an area, page 1');
+    const note = Mark.note({
+      id: 'n',
+      page: P1,
+      rect: [0, 0, 20, 20],
+      colour: '#fdf1a9',
+      opacity: 1,
+      author: 'A',
+      createdAt: 1,
+    })!;
+    expect(anchorLabel(note, 4)).toBe('on page 4');
   });
 
   it('cuts a long quote with an ellipsis and folds its spaces', () => {

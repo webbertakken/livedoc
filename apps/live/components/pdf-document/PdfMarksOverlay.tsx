@@ -113,7 +113,7 @@ export function PdfMarkWords({
 }
 
 /** What a mark draws, as SVG in view space: a shape's fill in its own colour (stepped on Dark pages), its fills, then
- *  its lines, a closed line a polygon, a styled line dashed by its pattern. */
+ *  its lines (a Note's in its ink), a closed line a polygon, a styled line dashed by its pattern. */
 export function MarkShapes({
   matrix,
   shape,
@@ -123,7 +123,8 @@ export function MarkShapes({
   shape: MarkShape;
   dark?: boolean;
 }) {
-  const { fills, strokes, fill } = MarkDrawing.of(shape);
+  const { fills, strokes, fill, ink } = MarkDrawing.of(shape);
+  const inked = ink ? (dark ? DarkPages.hex(ink) : ink) : undefined;
   return (
     <>
       {fill ? (
@@ -143,6 +144,7 @@ export function MarkShapes({
           strokeLinecap: stroke.round ? ('round' as const) : undefined,
           strokeLinejoin: stroke.round ? ('round' as const) : undefined,
           strokeDasharray: stroke.dash?.join(' '),
+          ...(inked ? { stroke: inked } : {}),
         };
         return stroke.closed ? (
           <polygon key={`s${at}`} fill="none" {...look} />

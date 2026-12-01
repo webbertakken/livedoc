@@ -103,7 +103,7 @@ export async function encodePdfThumbnail(
   context.scale(bitmap.width / size.width, bitmap.height / size.height);
   context.globalCompositeOperation = 'multiply';
   for (const mark of marks) {
-    const { fills, strokes, fill } = MarkDrawing.of(mark);
+    const { fills, strokes, fill, ink } = MarkDrawing.of(mark);
     // A turned mark is drawn upright, turned into place (marks.md "Changing a mark": Rotate).
     const toView = MarkTurn.drawnIn(bitmap.toView, mark);
     context.globalAlpha = mark.opacity;
@@ -115,7 +115,7 @@ export async function encodePdfThumbnail(
       context.fill();
     }
     context.fillStyle = mark.colour;
-    context.strokeStyle = mark.colour;
+    context.strokeStyle = ink ?? mark.colour;
     for (const points of fills) {
       trace(context, toView, points);
       context.closePath();

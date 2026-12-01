@@ -4,7 +4,8 @@
 Squiggly underline), made with the tool in hand by dragging across a line's text or from a text selection; the
 Drawing, made by freehand strokes, and Erase; the Line, Arrow, Rectangle and Ellipse, made by a drag; the Polygon,
 Cloud and Connected lines, made a corner a press; the Text and Callout,
-typed onto the page; and the standard and dynamic stamps, placed by a press; each live in the document's changes once made, drawn over the page, written into the file as
+typed onto the page; the standard and dynamic stamps, placed by a press; and the Note, placed by a press with its
+thread's first comment, its glyph chosen in Properties; each live in the document's changes once made, drawn over the page, written into the file as
 standard annotations under their own ids and read back by them; each tool's colour, chosen from the one colour picker
 and remembered; and the engine reads every mark a file holds, of any kind, as the file says it; a stroke shown to others as it is
 drawn and words as they are typed; a face for every script; and the room's own-marks check. A tool's other looks,
@@ -654,7 +655,7 @@ Gated on the session's `can` (`pdfReviews`), and checked by the room.
   the tool `Tool.Erase`.
 - Fingerprints: `[pdf] mark-added kind=<kind>`, `[pdf] mark-refused name=<name>`,
   `[pdf] marks-moved count=<n>` (a drag or a key press), `[pdf] marks-boxed count=<n>` (a box drawn from empty space), `[pdf] mark-resized kind=<kind>`,
-  `[pdf] marks-restyled count=<n> look=<colour|opacity|width|style|fill|end|size|align|font>` (a pick or a choice),
+  `[pdf] marks-restyled count=<n> look=<colour|opacity|width|style|fill|end|size|align|font|glyph>` (a pick or a choice),
   `[pdf] marks-deleted count=<n>`, `[pdf] marks-grouped count=<n>`, `[pdf] marks-ungrouped count=<n>`, `[pdf] tool-look kind=<kind> look=<width|style|fill>` (a tool's line chosen),
   `[pdf] marks-read count=<n> unknown=<n>` (per open), `[pdf] drawing-joined strokes=<n>` (a stroke joined to a
   Drawing), `[pdf] typing-dropped kind=<kind>` (a Note, Text or Callout ended with nothing typed),

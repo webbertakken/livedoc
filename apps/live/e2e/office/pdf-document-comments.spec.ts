@@ -23,11 +23,6 @@ test('a comment on selected text is a highlight with its thread, in the margin a
   const first = await pageOneDrawn(page);
   const highlights = page.locator(`${PAGE_ONE} [data-pdf-mark-kind="highlight"]`);
 
-  // Nothing selected: Comment is dimmed (the Note is not built yet).
-  const comment = await officeMenuItem(page, ['Insert', 'Comment']);
-  await expect(comment).toHaveAttribute('aria-disabled', 'true');
-  await page.keyboard.press('Escape');
-
   // Text selected, ⌘⌥M (Ctrl+Alt+M here): the draft opens beside the page, its field focused.
   await dragAcrossFirstLine(page, first, { from: 2, to: 120 });
   await expect(page.locator(`${PAGE_ONE} [data-pdf-text-selection]`)).toHaveCount(1);
@@ -210,6 +205,70 @@ test('a mark with no thread gains one from its card, and a Viewer’s press open
   await expect(viewer.getByRole('textbox', { name: 'Add a comment' })).toHaveCount(0);
   await viewer.screenshot({ path: test.info().outputPath('pdf-comments-viewer-press.png') });
   await viewer.context().close();
+
+  expectNoPageErrors(pageErrors);
+});
+
+// marks.md "Making a mark" (a Note), comments.md "Anchors" (a point): Comment with nothing selected takes the Note tool;
+// a press places its glyph and opens its draft, focused; sent, the Note and its thread stand on the page and Select is
+// in hand again; its glyph changes in Properties.
+test('a Note is placed by a press with its thread, and its glyph changes', async ({
+  page,
+  pageErrors,
+}) => {
+  test.setTimeout(120_000);
+  await page.setViewportSize({ width: 1400, height: 900 });
+  await page.goto('/explorer/all');
+  await expect(page.getByRole('heading', { name: 'My Documents' }).first()).toBeVisible();
+  await dropPdf(page, 'Lease.pdf', await textPdf(2));
+  await page.waitForURL(/\/document\//, { timeout: 30_000 });
+  const first = await pageOneDrawn(page);
+
+  // Comment with nothing selected: the Note tool in hand.
+  await (await officeMenuItem(page, ['Insert', 'Comment'])).click();
+  await expect(page.locator('[data-pdf-tool]')).toHaveAttribute('data-pdf-tool', 'note');
+
+  // A press: the glyph where it will stand, and its draft beside it, focused.
+  const box = (await first.boundingBox())!;
+  await page.mouse.click(box.x + box.width * 0.3, box.y + box.height * 0.3);
+  const ghost = page.locator(`${PAGE_ONE} [data-pdf-draft="note"]`);
+  await expect(ghost).toHaveCount(1);
+  const draft = page.getByRole('group', { name: 'New comment' });
+  const field = draft.getByRole('textbox', { name: 'Add a comment' });
+  await expect(field).toBeFocused();
+  await page.screenshot({ path: test.info().outputPath('pdf-note-draft.png') });
+
+  // Sent: the Note and its card, "on page 1"; Select in hand again.
+  await field.fill('Sign here, please.');
+  await draft.getByRole('button', { name: 'Comment', exact: true }).click();
+  await expect(page.locator(`${PAGE_ONE} [data-pdf-mark-kind="note"]`)).toHaveCount(1);
+  const card = page.getByRole('group', { name: /^Comment by .+ on page 1$/ });
+  await expect(card).toContainText('Sign here, please.');
+  await expect(page.locator('[data-pdf-tool]')).toHaveAttribute('data-pdf-tool', 'select');
+  await page.screenshot({ path: test.info().outputPath('pdf-note-thread.png') });
+
+  // S takes the tool again; Escape in the draft makes nothing and gives Select back.
+  await page.locator('[data-pdf-pages]').first().focus();
+  await page.keyboard.press('s');
+  await expect(page.locator('[data-pdf-tool]')).toHaveAttribute('data-pdf-tool', 'note');
+  await page.mouse.click(box.x + box.width * 0.6, box.y + box.height * 0.4);
+  await expect(field).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(draft).toHaveCount(0);
+  await expect(page.locator(`${PAGE_ONE} [data-pdf-mark-kind="note"]`)).toHaveCount(1);
+  await expect(page.locator('[data-pdf-tool]')).toHaveAttribute('data-pdf-tool', 'select');
+
+  // Chosen and its Properties opened: its glyph changes.
+  const note = page.getByRole('button', { name: /^Note by / });
+  const at = (await page.locator(`${PAGE_ONE} [data-pdf-mark-kind="note"]`).boundingBox())!;
+  await page.mouse.click(at.x + at.width / 2, at.y + at.height / 2);
+  await expect(note).toHaveAttribute('aria-pressed', 'true');
+  await (await officeMenuItem(page, ['Format', 'Properties'])).click();
+  const glyph = page.getByRole('combobox', { name: 'Glyph' });
+  await expect(glyph).toHaveValue('comment');
+  await glyph.selectOption('help');
+  await expect(glyph).toHaveValue('help');
+  await page.screenshot({ path: test.info().outputPath('pdf-note-glyph.png') });
 
   expectNoPageErrors(pageErrors);
 });

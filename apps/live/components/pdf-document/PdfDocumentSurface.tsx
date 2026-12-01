@@ -96,7 +96,7 @@ import { PdfCommentsPanel } from './PdfCommentsPanel';
 import { PdfThreadMargin } from './PdfThreadMargin';
 import type { OfficeCommenter } from '@/lib/office/review/office-commenter';
 import { usePdfThreads } from '@/lib/pdf-document/usePdfThreads';
-import { openThreadCounts } from '@/lib/pdf-document/pdf-page-threads';
+import { noteDraftOf, openThreadCounts } from '@/lib/pdf-document/pdf-page-threads';
 import { COMMENTS_PANEL } from '@/lib/pdf-document/pdf-panels';
 
 const NO_STEPS: PdfUndoState = { canUndo: false, canRedo: false };
@@ -437,6 +437,16 @@ export function PdfDocumentSurface({
     marking,
     chosen: markSelection.chosen,
   });
+  // The Note tool as the threads see it (marks.md "Making a mark"): Comment with nothing selected takes it.
+  const { inHand, pickTool } = tools;
+  const noteTool = useMemo(
+    () => ({
+      inHand: inHand === 'note',
+      take: () => pickTool('note'),
+      done: () => pickTool('select'),
+    }),
+    [inHand, pickTool],
+  );
   // comments.md: the threads, Comment on the selection, the margin's card and the comments panel's rows.
   const threads = usePdfThreads({
     ready,
@@ -447,6 +457,7 @@ export function PdfDocumentSurface({
     chosen: markSelection.chosen?.ids ?? NO_IDS,
     showPage,
     onProblem: setProblem,
+    noteTool,
   });
   const { threads: threadList, selected: threadSelected, press: pressThread } = threads;
   const commenting = marking && commenter !== null;
@@ -456,8 +467,9 @@ export function PdfDocumentSurface({
       selected: threadSelected,
       commenting,
       press: pressThread,
+      note: noteDraftOf(threads.draft),
     }),
-    [threadList, threadSelected, commenting, pressThread],
+    [threadList, threadSelected, commenting, pressThread, threads.draft],
   );
   const zoomToColumn = usePdfColumnZoom(viewer, textSelection.texts);
   // "Read mode", "Full screen": one person's room for the pages.
@@ -673,7 +685,7 @@ export function PdfDocumentSurface({
                   onMark={tools.make}
                   ink={tools.ink}
                   shaping={tools.shaping}
-                  stamping={tools.stamping}
+                  stamping={tools.stamping ?? threads.noting}
                   erasing={tools.erasing}
                   typing={tools.typing}
                   selection={textSelection.selected}

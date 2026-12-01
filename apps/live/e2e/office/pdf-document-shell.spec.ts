@@ -64,7 +64,8 @@ test('a PDF’s title row, menus and toolbar are its own, and follow the editing
 
   // "The toolbar": every mode's groups, then Reviewing's own.
   await expect(toolbar(page, 'Highlight')).toHaveAttribute('aria-pressed', 'false');
-  await expect(toolbar(page, 'Comment')).toHaveAttribute('aria-disabled', 'true');
+  // Comment with nothing selected takes the Note tool (comments.md "Anchors"): offered, never dimmed.
+  await expect(toolbar(page, 'Comment')).not.toHaveAttribute('aria-disabled', 'true');
   await expect(page.getByRole('button', { name: /^Page display/ })).toHaveCount(0);
 
   // Viewing: a Viewer's menus, and the reading tools in place of the marking ones, on a bar of the same height.

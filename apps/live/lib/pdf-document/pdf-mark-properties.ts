@@ -11,6 +11,7 @@ import {
   PdfChange,
   type LineStyle,
   type Mark,
+  type NoteGlyph,
 } from '@livedoc/pdf-documents';
 import { colourName } from '@/components/colour/colour-options';
 import { adopting, changeAsOne, markIn } from './pdf-mark-change';
@@ -128,4 +129,32 @@ export function defaultLook(mark: Mark): void {
   if (width !== undefined) setMarkLine(mark.kind, { width });
   setMarkLine(mark.kind, { lineStyle: lineStyleOf(mark) ?? 'solid' });
   if (isFilledKind(mark.kind)) setMarkLine(mark.kind, { fill: fillOf(mark) ?? null });
+}
+
+/** Each Note glyph as a person reads it (marks.md "Changing a mark"). */
+export const NOTE_GLYPH_LABELS: Readonly<Record<NoteGlyph, string>> = {
+  comment: 'Comment',
+  note: 'Note',
+  help: 'Help',
+  key: 'Key',
+  insert: 'Insert',
+  paragraph: 'Paragraph',
+  'new-paragraph': 'New paragraph',
+};
+
+/** A Note's glyph changed as one change, `now` its time of change, Comment held as none; whether it changed. */
+export function changeGlyph(
+  doc: Y.Doc,
+  id: string,
+  glyph: NoteGlyph,
+  now: number,
+  fileOwn: ReadonlyMap<string, Mark>,
+): boolean {
+  const mark = markIn(doc, id, fileOwn);
+  if (!mark || mark.kind !== 'note' || (mark.glyph ?? 'comment') === glyph) return false;
+  const change: PdfChange =
+    glyph === 'comment'
+      ? { root: 'marks', id, set: { modifiedAt: now }, unset: ['glyph'] }
+      : PdfChange.changeMark(id, { glyph, modifiedAt: now });
+  return changeAsOne(doc, [...adopting(doc, mark), change]);
 }

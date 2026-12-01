@@ -30,6 +30,7 @@ import {
 } from './pdf-context-menu';
 import {
   TOOL_HIGHLIGHT,
+  TOOL_NOTE,
   TOOL_SELECT,
   TOOL_SQUIGGLY,
   TOOL_STRIKETHROUGH,
@@ -311,6 +312,7 @@ export function usePdfMarkTools({
       [TOOL_SELECT]: { run: () => pickTool('select'), checked: inHand === 'select' },
     };
     if (!marking) return select;
+    const note = { [TOOL_NOTE]: { run: () => pickTool('note'), checked: inHand === 'note' } };
     const tools = Object.fromEntries(
       (Object.keys(TOOL_ITEMS) as TextMarkKind[]).map((kind) => [
         TOOL_ITEMS[kind],
@@ -324,6 +326,7 @@ export function usePdfMarkTools({
       : {};
     return {
       ...select,
+      ...note,
       ...tools,
       ...onSelection,
       ...shapeTools.actions,
@@ -424,6 +427,7 @@ export function usePdfMarkTools({
       if (event.shiftKey) typedTools.cycle();
       else pickTool(typedTools.pick);
     } else if (key === PDF_TOOL_KEYS.stamp && marking && !event.shiftKey) pickTool('stamp');
+    else if (key === PDF_TOOL_KEYS.note && marking && !event.shiftKey) pickTool('note');
     else if (key === PDF_TOOL_KEYS.cloud && marking && !event.shiftKey) pickTool('cloud');
     else if ((key === PDF_TOOL_KEYS.select || key === 'escape') && inHand !== 'select')
       pickTool('select');
@@ -434,6 +438,7 @@ export function usePdfMarkTools({
 
   return {
     inHand,
+    pickTool,
     make,
     ink,
     shaping,

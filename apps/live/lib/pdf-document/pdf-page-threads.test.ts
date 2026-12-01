@@ -2,7 +2,7 @@
 // opens the thread, or on any mark a draft for one who comments; a resolved thread shows none.
 import { describe, expect, it } from 'vitest';
 import { Mark, PageName } from '@livedoc/pdf-documents';
-import { openThreadCounts, pressedMark } from './pdf-page-threads';
+import { noteDraftOf, openThreadCounts, pressedMark } from './pdf-page-threads';
 
 const PAGE = PageName.ofObject(3);
 const shape = (id: string, left: number) =>
@@ -39,5 +39,17 @@ describe('pressedMark', () => {
   it('finds any mark a press reaches for one who comments', () => {
     expect(pressedMark(marks, counts, true, { x: 1, y: 101 }, 4)?.id).toBe('a');
     expect(pressedMark(marks, counts, true, { x: 400, y: 400 }, 4)).toBeNull();
+  });
+});
+
+describe('noteDraftOf', () => {
+  it('shows a Note’s draft where it will be placed, and nothing for any other draft', () => {
+    const box: [number, number, number, number] = [0, 0, 612, 792];
+    expect(noteDraftOf({ page: 1, at: { x: 100, y: 500 }, box })).toEqual({
+      page: 1,
+      rect: [100, 480, 120, 500],
+    });
+    expect(noteDraftOf({ mark: 'a', focus: false })).toBeNull();
+    expect(noteDraftOf(null)).toBeNull();
   });
 });

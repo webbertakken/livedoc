@@ -24,6 +24,7 @@ function panel(over: Partial<PdfMarkProperties> = {}) {
     close: vi.fn(),
     mark: ellipse,
     setSubject: vi.fn(),
+    setGlyph: null,
     setAngle: vi.fn(),
     makeDefault: vi.fn(),
     actions: {},
@@ -97,5 +98,36 @@ describe('the Properties panel', () => {
     panel({ mark: null, makeDefault: null });
     expect(screen.getByText(NO_MARK_COPY)).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Make this look the default' })).toBeNull();
+  });
+});
+
+// marks.md "Changing a mark": a Note's glyph is chosen in Properties, one of the standard's seven.
+describe('a Note’s Properties', () => {
+  it('offers its glyph, the one it shows chosen, and changes it', () => {
+    const note = Mark.note({
+      id: 'n',
+      page: PageName.ofObject(3),
+      rect: [0, 0, 20, 20],
+      colour: '#fdf1a9',
+      opacity: 1,
+      author: 'Ada',
+      createdAt: 1,
+      glyph: 'help',
+    })!;
+    const setGlyph = vi.fn();
+    panel({ mark: note, setGlyph });
+    const glyph = screen.getByRole<HTMLSelectElement>('combobox', { name: 'Glyph' });
+    expect(glyph.value).toBe('help');
+    expect([...glyph.options].map((option) => option.textContent)).toEqual([
+      'Comment',
+      'Note',
+      'Help',
+      'Key',
+      'Insert',
+      'Paragraph',
+      'New paragraph',
+    ]);
+    fireEvent.change(glyph, { target: { value: 'key' } });
+    expect(setGlyph).toHaveBeenCalledWith('key');
   });
 });
