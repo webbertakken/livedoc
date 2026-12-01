@@ -4,26 +4,40 @@
 import type { OfficeComment } from '@livedoc/document';
 import { byFirstComment } from '@livedoc/live-updates';
 import type { PageName } from './page-name';
+import type { PdfThreadState } from './thread-states';
 import type { PdfThread } from './threads';
 
 /** A comment as the file holds it, and whether a bake of LiveDoc's wrote it (its private entry). */
 export type FileThreadComment = { readonly comment: OfficeComment; readonly written: boolean };
 
-/** A thread the file holds: its mark's id as the reader names it, the page it is on, its state and comments. */
+/** A state as the file holds it, and whether a bake of LiveDoc's wrote it (its private entry). */
+export type FileThreadState = { readonly state: PdfThreadState; readonly written: boolean };
+
+/** A thread the file holds: its mark's id as the reader names it, the page it is on, whether resolved, its comments
+ *  and its states, oldest first. */
 export type FileThread = {
   readonly mark: string;
   readonly page: PageName;
   readonly resolved: boolean;
   readonly comments: readonly FileThreadComment[];
+  readonly states: readonly FileThreadState[];
 };
+
+/** States by time, those at one time in the order given. */
+const byTime = (states: readonly PdfThreadState[]): PdfThreadState[] =>
+  states
+    .map((state, at) => ({ state, at }))
+    .sort((a, b) => a.state.at - b.state.at || a.at - b.at)
+    .map((s) => s.state);
 
 const byFirst = (a: PdfThread, b: PdfThread): number =>
   byFirstComment({ id: a.mark, comments: a.comments }, { id: b.mark, comments: b.comments });
 
 export const PdfFileThreads = {
   /**
-   * One list of threads: a mark's in both shows the file's comments, then LiveDoc's, resolved as LiveDoc says, and
-   * leaves out what a bake wrote, which LiveDoc's thread holds; a thread only the file holds is all the file's.
+   * One list of threads: a mark's in both shows the file's comments, then LiveDoc's, resolved as LiveDoc says, its
+   * states the file's and LiveDoc's by time, and leaves out what a bake wrote, which LiveDoc's thread holds; a thread
+   * only the file holds is all the file's.
    */
   merge: (live: readonly PdfThread[], file: readonly FileThread[]): readonly PdfThread[] => {
     if (file.length === 0) return live;
@@ -32,7 +46,13 @@ export const PdfFileThreads = {
       const held = fileBy.get(thread.mark);
       if (!held) return thread;
       const own = held.comments.filter((c) => !c.written).map((c) => c.comment);
-      return own.length === 0 ? thread : { ...thread, comments: [...own, ...thread.comments] };
+      const ownStates = held.states.filter((s) => !s.written).map((s) => s.state);
+      if (own.length === 0 && ownStates.length === 0) return thread;
+      return {
+        ...thread,
+        comments: [...own, ...thread.comments],
+        states: ownStates.length === 0 ? thread.states : byTime([...ownStates, ...thread.states]),
+      };
     });
     const liveMarks = new Set(live.map((thread) => thread.mark));
     for (const thread of file)
@@ -41,6 +61,7 @@ export const PdfFileThreads = {
           mark: thread.mark,
           resolved: thread.resolved,
           comments: thread.comments.map((c) => c.comment),
+          states: thread.states.map((s) => s.state),
         });
     return merged.sort(byFirst);
   },

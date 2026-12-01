@@ -124,7 +124,15 @@ export {
   type PdfRoot,
   type PdfStored,
 } from './live-changes';
-export { PDF_THREAD_MAX_COMMENTS, PdfThreads, type PdfThread } from './threads';
+export { PDF_THREAD_MAX_COMMENTS, PdfThreads, type PdfThread, type PdfThreadBody } from './threads';
+export {
+  PDF_REVIEW_STATES,
+  PDF_THREAD_MAX_STATES,
+  PdfThreadStates,
+  type PdfReviewState,
+  type PdfStateGiver,
+  type PdfThreadState,
+} from './thread-states';
 export { PdfFileThreads, type FileThread, type FileThreadComment } from './file-threads';
 export {
   CommentsSummary,

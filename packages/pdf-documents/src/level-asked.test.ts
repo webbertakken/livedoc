@@ -296,6 +296,36 @@ describe('pdfLevelAsked', () => {
       expect(pdfLevelAsked(mine, owner.last(), BLOB, KEY)).toBe('participate');
     });
 
+    it('lets a Participant give another’s thread a state of their own, never one in another’s name', () => {
+      const theirs = begun();
+      const person = onState(theirs);
+      const state = { id: 's1', state: 'Accepted', at: 2, by: { name: 'Me', key: KEY } } as const;
+      PdfThreads.give(person.doc, 'm1', state, null);
+      expect(pdfLevelAsked(theirs, person.last(), BLOB, KEY)).toBe('participate');
+      const forger = onState(theirs);
+      PdfThreads.give(forger.doc, 'm1', { ...state, by: { name: 'Them', key: ANOTHER } }, null);
+      expect(pdfLevelAsked(theirs, forger.last(), BLOB, KEY)).toBe('edit');
+    });
+
+    it('asks an Editor before another’s state is taken back', () => {
+      const given = stateOf((doc) => {
+        PdfLiveChanges.addMark(doc, highlight('m1', ANOTHER));
+        PdfThreads.begin(doc, 'm1', said('c1', ANOTHER), null);
+        PdfThreads.give(
+          doc,
+          'm1',
+          { id: 's1', state: 'Rejected', at: 2, by: { name: 'Them', key: ANOTHER } },
+          null,
+        );
+      });
+      const person = onState(given);
+      person.doc.transact(() => {
+        const thread = person.doc.getMap<Y.Map<unknown>>('threads').get('m1')!;
+        (thread.get('states') as Y.Array<unknown>).delete(0, 1);
+      });
+      expect(pdfLevelAsked(given, person.last(), BLOB, KEY)).toBe('edit');
+    });
+
     it('asks an Editor before another’s comment is edited or deleted, or a thread begun in another’s name', () => {
       const theirs = begun();
       const editing = onState(theirs);
@@ -322,7 +352,7 @@ describe('pdfLevelAsked', () => {
     });
 
     it('asks an Editor once the threads outnumber the marks a PDF may hold', () => {
-      const thread = { mark: 'm1', resolved: false, comments: [said('c1', KEY)] };
+      const thread = { mark: 'm1', resolved: false, comments: [said('c1', KEY)], states: [] };
       expect(threadsOwn([], [thread], KEY)).toBe(true);
       expect(
         threadsOwn(

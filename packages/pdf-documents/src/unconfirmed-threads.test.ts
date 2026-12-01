@@ -37,12 +37,14 @@ describe('carrying a thread’s unconfirmed changes', () => {
     expect(PdfUnconfirmed.parse(JSON.parse(JSON.stringify(changes)))).toEqual(changes);
   });
 
-  it('carries a reply, an edit, a reaction and resolving onto the state that kept the thread', () => {
+  it('carries a reply, an edit, a reaction and a state given onto the state that kept the thread', () => {
     const { room, live, next } = three();
     PdfThreads.reply(live, 'm1', comment('b', 2), null);
     PdfThreads.edit(live, 'm1', 'a', { text: 'Changed', at: 5 }, null);
     PdfThreads.react(live, 'm1', 'a', { emoji: '👍', key: 'k-ada', on: true }, null);
-    PdfThreads.resolve(live, 'm1', true, null);
+    const by = { name: 'Ada', key: 'k-ada' };
+    PdfThreads.give(live, 'm1', { id: 's1', state: 'Rejected', at: 6, by }, null);
+    PdfThreads.give(live, 'm1', { id: 's2', state: 'Completed', at: 7, by }, null);
     // Someone else's reply, confirmed before the replacement, stays.
     PdfThreads.reply(next, 'm1', comment('z', 3), null);
     const carried = PdfUnconfirmed.carry(next, PdfUnconfirmed.read(room, live), NO_ANCHORS);
@@ -51,6 +53,15 @@ describe('carrying a thread’s unconfirmed changes', () => {
     expect(thread!.resolved).toBe(true);
     expect(thread!.comments.map((c) => c.id)).toEqual(['a', 'b', 'z']);
     expect(thread!.comments[0]).toMatchObject({ text: 'Changed', reactions: { '👍': ['k-ada'] } });
+    expect(thread!.states.map((given) => given.id)).toEqual(['s1', 's2']);
+  });
+
+  it('carries resolving from a copy kept before threads held states', () => {
+    const { room, live, next } = three();
+    PdfThreads.resolve(live, 'm1', true, null);
+    const carried = PdfUnconfirmed.carry(next, PdfUnconfirmed.read(room, live), NO_ANCHORS);
+    expect(carried).toEqual({ carried: 1, already: 0, lost: [] });
+    expect(PdfThreads.read(next)[0]).toMatchObject({ resolved: true, states: [] });
   });
 
   it('begins a thread made here, and removes a comment removed here', () => {

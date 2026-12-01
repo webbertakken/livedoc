@@ -1,7 +1,7 @@
 // A PDF's threads written into the baked file as Acrobat writes them (docs/specs/035-pdf-documents/comments.md "In
 // the file"): the first comment in its mark's `Contents` where the mark has no words of its own there and its maker
 // wrote it, else the first reply; every reply a `Text` answering the mark, kept off the page by an empty appearance; a
-// resolved thread a hidden state reply; LiveDoc's mark given a closed `Popup`. Deterministic: every date and name comes
+// state given a hidden state reply, and a thread resolved with none given a Completed one; LiveDoc's mark given a closed `Popup`. Deterministic: every date and name comes
 // from the threads. A thread whose mark is not in the file is not written, and counted.
 import {
   PdfArray,
@@ -40,7 +40,8 @@ export type ThreadsWritten = {
 };
 
 /** LiveDoc's private entry in an annotation it writes for a thread: `Comment` names the comment a reply or a mark's
- *  `Contents` holds, `Resolved` marks a state reply (comments.md "In the file"). Other readers ignore and keep it. */
+ *  `Contents` holds, `State` the state a state reply writes, `Resolved` marks a resolving one given no state
+ *  (comments.md "In the file"). Other readers ignore and keep it. */
 export const LIVEDOC_ENTRY = 'LiveDoc';
 
 type Annotation = { readonly page: PDFPage; readonly ref: PdfRef; readonly dict: PdfDict };
@@ -220,7 +221,21 @@ export function writeThreads(
       });
       replies += 1;
     }
-    if (thread.resolved) {
+    for (const given of thread.states) {
+      const name = `${thread.mark}/state/${given.id}`;
+      write(anchor, name, STATE_FLAGS, {
+        RT: PdfName.of('R'),
+        Name: PdfName.of('Comment'),
+        NM: PdfString.fromString(name),
+        StateModel: PdfString.fromString('Review'),
+        State: PdfString.fromString(given.state),
+        T: PdfString.fromString(given.by.name),
+        CreationDate: date(given.at),
+        M: date(given.at),
+        [LIVEDOC_ENTRY]: PdfDict.of({ State: PdfString.fromString(given.id) }),
+      });
+    }
+    if (thread.resolved && thread.states.length === 0) {
       const latest = Math.max(...thread.comments.map((c) => c.at));
       write(anchor, `${thread.mark}/resolved`, STATE_FLAGS, {
         RT: PdfName.of('R'),

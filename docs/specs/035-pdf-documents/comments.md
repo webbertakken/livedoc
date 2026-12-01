@@ -57,11 +57,20 @@ A PDF's range anchor is a mark, of three shapes:
   document's comment is kept ([How a comment is kept](../034-text-documents/review.md#how-a-comment-is-kept)): its
   text, time, edit time, author (adder key, name, colour), mentions, assignee and reactions. The two kinds read and
   write one shape through one shared module.
+- **A thread's states** are a PDF thread's own field beside that shape, as a text document's anchor is its own
+  `(default)`: each state the thread was given, in order, with the state (Accepted, Rejected, Cancelled, Completed or
+  None), who gave it (adder key and name, or the file's name for one a file gave) and when.
+  - Resolving gives a thread Completed and reopening gives it None, so its history holds every resolve and reopen.
+  - A state and whether the thread is resolved change in one change: Completed and Accepted resolve it, Rejected,
+    Cancelled and None leave it open.
+  - A thread keeps its latest `PDF_THREAD_MAX_STATES` states; one more lets the oldest go.
+  - A thread resolved before it kept states has none; it stays resolved until a state is given.
 - **The first comment** removed removes the thread; a mark deleted leaves its thread
   ([When the mark goes](#when-the-mark-goes)).
 - **The room judges a Participant's update** to `threads` as a text document's: comments carrying the sender's own
   key added, edited or deleted (the first deleting its thread), threads begun with only their own comments, open,
-  any thread resolved or reopened, and their own key added to or taken from a reaction; anything else is refused
+  any thread resolved or reopened, states given under their own key on any thread (the oldest let go past the cap,
+  none other changed), and their own key added to or taken from a reaction; anything else is refused
   whole with `level_too_low`. A thread past `PDF_THREAD_MAX_COMMENTS` comments, a comment past LiveDoc's comments'
   length, or more threads than `PDF_MAX_MARKS` are refused the same way.
 
@@ -92,6 +101,11 @@ overlap:
   latest PDFs, and for each only its threads that still are; storage it cannot write keeps them for the visit.
 - **Review state**, where a file's reviewers set one (Accepted, Rejected, Cancelled, Completed), is shown as a chip
   on the thread and set from the thread's menu; Completed and Accepted read as resolved.
+  - The chip names the thread's latest state, LiveDoc's or the file's, where it is not None `(default)`.
+  - **State** is a button on the card's top row, beside Resolve, for whoever comments; its menu offers Accepted,
+    Rejected, Cancelled, Completed and None, the latest checked `(default)`. A thread only the file holds offers none.
+  - Giving Accepted or Completed resolves the thread, so its card lets go, as Resolve does; giving Rejected, Cancelled
+    or None to a resolved thread reopens it `(default)`.
 - A thread at the far side of a zoomed page stays reachable: the margin holds it level with its mark, and where the
   margin is off screen the thread opens as a popover on its mark.
 
@@ -175,7 +189,7 @@ The shell's side panel (⌘⌥⇧A):
 | The first comment                         | The mark's `Contents`, `T` (the author's name), `M` and `CreationDate`                  | The same                                                                  |
 | A reply                                   | A text annotation with `IRT` to the mark and `RT` `R`                                   | The same; replies are ordered by date                                     |
 | Resolved                                  | A state reply: `StateModel` `Review`, `State` `Completed`                               | `Completed` or `Accepted` reads as resolved                               |
-| A review state                            | A state reply with that state                                                           | The same                                                                  |
+| A review state                            | A state reply with that state, one for each state the thread was given                  | The same, each a state of the thread's history                            |
 | A mention                                 | Its text, as written (`@Name`)                                                          | Plain text; never resolved to a person                                    |
 | Formatting in a comment                   | The plain words in `Contents`, the rich form in the annotation's rich text entry        | Rich text read as LiveDoc's own inline formatting; anything else as plain |
 | A reaction, an assignment, edits' history | A private entry of LiveDoc's own in the annotation, which other readers ignore and keep | Read back from that entry; absent in a file from elsewhere                |
@@ -194,19 +208,25 @@ The shell's side panel (⌘⌥⇧A):
 - **A resolved thread** is a state reply as Acrobat writes one `(default)`: a `Text` with `IRT` to the mark,
   `StateModel` `Review`, `State` `Completed`, hidden (flags 30), its `NM` the mark's id with `/resolved`, its `M`
   the thread's latest comment's time. It names no one: LiveDoc keeps no one as who resolved it. An open thread has
-  none.
+  none. It is written only for a thread resolved with no state kept.
+- **Each state a thread was given** is a state reply as Acrobat writes one `(default)`: a `Text` with `IRT` to the
+  mark, `RT` `R`, `Name` `Comment`, `StateModel` `Review`, `State` the state, hidden (flags 30), `NM` the mark's id
+  with `/state/` and the state's id, `T` its giver's name, `CreationDate` and `M` its time; written in order, so a
+  reader's latest is LiveDoc's latest.
 - A thread whose mark is gone, or whose mark's page the file lacks, is not written; the bake counts it with the
   anchors lost (`[pdf] threads-written count=<n> replies=<n> lost=<n>`).
 - A pop-up note other readers show for a mark is the mark's own `Popup`, written closed, for a LiveDoc mark with a
   thread: its `Rect` 180 by 120 points at the mark's top right, held inside the page `(default)`. A mark that has a
   `Popup` keeps it; a second is never written.
 - **Each thing LiveDoc writes for a thread carries LiveDoc's private entry** `(default)`: a reply and a mark holding
-  the first comment name the comment, a state reply names its thread's resolving.
+  the first comment name the comment, a state reply names its thread's resolving or its state.
 - **A bake over a file LiveDoc wrote writes each comment once** `(default)`: a file whose marks and threads were
   written by an earlier bake, and then became the stored file, is baked as the threads now are.
   - A reply already in the file, by its `NM`, is written over in place; a new one is added.
   - The first comment already in its mark's `Contents`, by the private entry, stays there, its words updated.
   - The state reply is added when resolved, written over while resolved, and removed when reopened.
+  - A state's reply already in the file, by its `NM`, is written over in place; one whose state was let go past the
+    cap is removed.
   - What LiveDoc wrote for a comment or a thread no longer there is removed, its words gone from the mark's
     `Contents`; a reply the file's own software wrote, without the private entry, is never removed.
 - **A file's own threads are read once the file opens** `(default)`, from every page's annotations, no page drawn:
@@ -216,11 +236,15 @@ The shell's side panel (⌘⌥⇧A):
   - A comment with neither `CreationDate` nor `M` has no time: its card and its panel row show none, and it sorts
     last by date `(default)`.
   - Its latest state reply in the `Review` model resolves it where it says `Completed` or `Accepted`.
+  - Each of its state replies in the `Review` model is a state of its history: the state, the file's `T` as its
+    giver, its `CreationDate` else `M` as its time; a state no reader names (outside the five) is not read
+    `(default)`.
   - Each comment read is "From the file": the file's `T` as its name, no key, never a person ([Authors](#authors)).
   - Counted once a file: `[pdf] threads-read count=<threads> replies=<replies> from-file=<comments>`; a file whose
     threads cannot be read shows none of them, never one made up, and says `[pdf] threads-read failed`.
 - **A mark with a thread both in LiveDoc and in the file shows one thread** `(default)`: the file's comments, then
-  LiveDoc's; whether it is resolved is LiveDoc's. What a bake wrote, with LiveDoc's private entry, is not read again
+  LiveDoc's; whether it is resolved is LiveDoc's; its states are the file's and LiveDoc's, by time. What a bake wrote,
+  with LiveDoc's private entry, is not read again
   while the room holds the thread; with no thread in the room (a downloaded file opened anew) it is the file's.
 - **Replying to a thread only the file holds** begins LiveDoc's thread on the mark with the reply `(default)`. A
   file's comment is never edited, deleted or reacted to, and a thread only the file holds is never resolved, in its
@@ -263,7 +287,7 @@ no pages of their own.
   that syntax, bounded as the engine bounds a PDF ([Security](security.md)) `(default)`.
 - Each annotation is read as a file's mark is read ([Marks](marks.md#in-the-file)): a kind LiveDoc makes becomes a
   LiveDoc mark on that page, its words and replies its thread, every comment "From the file" with the file's `T` as
-  its name and no key ([Authors](#authors)); its state replies resolve it as a file's do `(default)`.
+  its name and no key ([Authors](#authors)); its state replies are its states and resolve it as a file's do `(default)`.
   - Read through the engine itself: the annotations are written onto blank pages the size of this PDF's into a PDF
     held only in memory, which a second engine reads as it reads any file, so an import is bounded and judged as an
     opened file is `(default)`.
@@ -350,6 +374,7 @@ who cannot open the document.
 | Constant                        | Value     | Why                                                                        |
 | ------------------------------- | --------- | -------------------------------------------------------------------------- |
 | `PDF_THREAD_MAX_COMMENTS`       | 500       | `(default)` Comments in one thread; a longer one is closed for new replies |
+| `PDF_THREAD_MAX_STATES`         | 100       | `(default)` States one thread keeps; one more lets the oldest go           |
 | `PDF_IMPORT_COMMENTS_MAX_BYTES` | 8,000,000 | `(default)` An FDF or XFDF file; the api's body cap                        |
 | `PDF_IMPORT_COMMENTS_MAX`       | 10,000    | `(default)` Annotations one import reads; the rest are counted as skipped  |
 | `PDF_FDF_MAX_DEPTH`             | 32        | `(default)` Arrays and dictionaries one inside another in an FDF file      |
@@ -361,11 +386,11 @@ A comment's own length is LiveDoc's comments' limit.
 
 ## Share roles
 
-| Role            | Comments                                                                                               |
-| --------------- | ------------------------------------------------------------------------------------------------------ |
-| **Editor**      | All: add, reply, resolve, reopen, react, mention, assign; delete anyone's; import, export; resolve all |
-| **Participant** | Add, reply, resolve, reopen, react, mention, assign; edit and delete their own; export                 |
-| **Viewer**      | Read threads and the panel; no composer                                                                |
+| Role            | Comments                                                                                                             |
+| --------------- | -------------------------------------------------------------------------------------------------------------------- |
+| **Editor**      | All: add, reply, resolve, reopen, give a state, react, mention, assign; delete anyone's; import, export; resolve all |
+| **Participant** | Add, reply, resolve, reopen, give a state, react, mention, assign; edit and delete their own; export                 |
+| **Viewer**      | Read threads and the panel; no composer                                                                              |
 
 ## Keyboard and accessibility
 
@@ -381,12 +406,14 @@ A comment's own length is LiveDoc's comments' limit.
   The panel: `Comment · Searched · Pdf` as a search first holds words, `Comment · Changed ·
 PdfFilter.<Author|Kind|Colour|Pages>` as a filter is set, `Comment · Changed · PdfSort.<Page|Author|Date|Kind|Unread|Colour>`
   and `Comment · Cleared · PdfFilters` `(default)`; `Comment · Resolved · PdfAll`, `Comment · Deleted · PdfAll`, `Comment · Toggled · PdfTick.<On|Off>` and
-  `Comment · Changed · PdfUnread` (Mark as unread) `(default)`.
+  `Comment · Changed · PdfUnread` (Mark as unread) and `Comment · Changed · PdfState.<Accepted|Rejected|Cancelled|Completed|None>`
+  (a state given from the thread's menu) `(default)`.
   Never a comment's words or an author's name.
 - Fingerprints: `[pdf] threads-read count=<n> replies=<n> from-file=<n>`, `[pdf] comments-imported count=<n>
 skipped=<n>`, `[pdf] comments-import-refused reason=<format|size|empty>`,
   `[pdf] comments-exported as=<xfdf|fdf> count=<n>`, `[pdf] comments-export-failed`, `[pdf] thread-begun`,
-  `[pdf] thread-replied`, `[pdf] thread-resolved`, `[pdf] comment-edited`,
+  `[pdf] thread-replied`, `[pdf] thread-resolved`, `[pdf] thread-state mark=<id> state=<state> done=<bool>`,
+  `[pdf] comment-edited`,
   `[pdf] comment-deleted`, `[pdf] comment-reacted`, `[pdf] thread-refused`, `[pdf] thread-draft-opened`,
   `[pdf] thread-gone-to`, `[pdf] thread-arrived mark=<id> found=<bool>`, `[pdf] threads-resolved-all count=<n>`,
   `[pdf] threads-deleted-all count=<n>`, `[pdf] thread-ticked mark=<id> on=<bool>`,
