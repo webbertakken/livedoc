@@ -2,7 +2,9 @@
 // opens the thread, or on any mark a draft for one who comments; a resolved thread shows none.
 import { describe, expect, it } from 'vitest';
 import { Mark, PageName } from '@livedoc/pdf-documents';
-import { noteDraftOf, openThreadCounts, pressedMark } from './pdf-page-threads';
+import { INSERT_LOOK } from './pdf-insert-text';
+import { NOTE_LOOK } from './pdf-note';
+import { openThreadCounts, placedDraftOf, pressedMark } from './pdf-page-threads';
 
 const PAGE = PageName.ofObject(3);
 const shape = (id: string, left: number) =>
@@ -42,14 +44,32 @@ describe('pressedMark', () => {
   });
 });
 
-describe('noteDraftOf', () => {
-  it('shows a Note’s draft where it will be placed, and nothing for any other draft', () => {
+// marks.md "Making a mark": a Note's or an Insert text's draft shows its glyph where it will be placed.
+describe('placedDraftOf', () => {
+  it('shows a Note’s draft where it will be placed, in its first look', () => {
     const box: [number, number, number, number] = [0, 0, 612, 792];
-    expect(noteDraftOf({ page: 1, at: { x: 100, y: 500 }, box })).toEqual({
+    expect(placedDraftOf({ page: 1, at: { x: 100, y: 500 }, box })).toEqual({
       page: 1,
-      rect: [100, 480, 120, 500],
+      shape: { kind: 'note', rect: [100, 480, 120, 500], colour: NOTE_LOOK.colour },
+      ...NOTE_LOOK,
     });
-    expect(noteDraftOf({ mark: 'a', focus: false })).toBeNull();
-    expect(noteDraftOf(null)).toBeNull();
+  });
+
+  it('shows an Insert text’s draft at its place, in its first look', () => {
+    expect(
+      placedDraftOf({ page: 2, insert: { rect: [98, 696, 102, 700], text: 'Hello' } }),
+    ).toEqual({
+      page: 2,
+      shape: { kind: 'insert', rect: [98, 696, 102, 700] },
+      ...INSERT_LOOK,
+    });
+  });
+
+  it('shows nothing for any other draft', () => {
+    expect(placedDraftOf({ mark: 'a', focus: false })).toBeNull();
+    expect(
+      placedDraftOf({ page: 0, selection: { text: 'x', quads: [] }, replace: true }),
+    ).toBeNull();
+    expect(placedDraftOf(null)).toBeNull();
   });
 });

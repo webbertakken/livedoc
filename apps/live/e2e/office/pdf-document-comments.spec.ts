@@ -289,6 +289,75 @@ test('a Note is placed by a press with its thread, and its glyph changes', async
   expectNoPageErrors(pageErrors);
 });
 
+// marks.md "Making a mark": Insert text placed by a press between two characters, Replace text made on a selection,
+// each with its thread; "Changing a mark": a group answered as one; "In the file": a Caret, and a StrikeOut grouped
+// with it.
+test('Insert text and Replace text are marks with their threads, written as carets', async ({
+  page,
+  pageErrors,
+}) => {
+  test.setTimeout(120_000);
+  await page.setViewportSize({ width: 1400, height: 900 });
+  await page.goto('/explorer/all');
+  await expect(page.getByRole('heading', { name: 'My Documents' }).first()).toBeVisible();
+  await dropPdf(page, 'Lease.pdf', await textPdf(2));
+  await page.waitForURL(/\/document\//, { timeout: 30_000 });
+  const first = await pageOneDrawn(page);
+  const draft = page.getByRole('group', { name: 'New comment' });
+  const field = draft.getByRole('textbox', { name: 'Add a comment' });
+  const inserts = page.locator(`${PAGE_ONE} [data-pdf-mark-kind="insert"]`);
+
+  // Insert > Insert text, then a press on the first line: the caret where it will stand, its draft focused.
+  await (await officeMenuItem(page, ['Insert', 'Insert text'])).click();
+  await expect(page.locator('[data-pdf-tool]')).toHaveAttribute('data-pdf-tool', 'insert');
+  const box = (await first.boundingBox())!;
+  const scale = box.width / 612;
+  await page.mouse.click(box.x + (72 + 40) * scale, box.y + (792 - 720 - 4) * scale);
+  await expect(page.locator(`${PAGE_ONE} [data-pdf-draft="insert"]`)).toHaveCount(1);
+  await expect(field).toBeFocused();
+  await page.screenshot({ path: test.info().outputPath('pdf-insert-draft.png') });
+
+  // Sent: the Insert text and its card, quoting the word before it; Select in hand again.
+  await field.fill('really');
+  await draft.getByRole('button', { name: 'Comment', exact: true }).click();
+  await expect(inserts).toHaveCount(1);
+  await expect(page.getByRole('group', { name: /^Comment by .+ on '.+', page 1$/ })).toContainText(
+    'really',
+  );
+  await expect(page.locator('[data-pdf-tool]')).toHaveAttribute('data-pdf-tool', 'select');
+
+  // Text selected, Insert > Replace text: a Strikethrough and an Insert text at its end, the thread on the insert.
+  await dragAcrossFirstLine(page, first, { from: 2, to: 120 });
+  await expect(page.locator(`${PAGE_ONE} [data-pdf-text-selection]`)).toHaveCount(1);
+  await (await officeMenuItem(page, ['Insert', 'Replace text'])).click();
+  await expect(field).toBeFocused();
+  await field.fill('the revised terms');
+  await draft.getByRole('button', { name: 'Comment', exact: true }).click();
+  const struck = page.locator(`${PAGE_ONE} [data-pdf-mark-kind="strikeout"]`);
+  await expect(struck).toHaveCount(1);
+  await expect(inserts).toHaveCount(2);
+  const replaced = page.getByRole('group', { name: /^Comment by .+ on '.+', page 1$/ }).filter({
+    hasText: 'the revised terms',
+  });
+  await expect(replaced).toBeVisible();
+  await page.screenshot({ path: test.info().outputPath('pdf-replace-thread.png') });
+
+  // A press on the Strikethrough answers as the group: the Replace text's card is the one raised.
+  await page.mouse.click(box.x + 10, box.y + box.height - 10);
+  const at = (await struck.boundingBox())!;
+  await page.mouse.click(at.x + at.width / 2, at.y + at.height / 2);
+  await expect(replaced).toHaveAttribute('aria-current', 'true');
+
+  // Downloaded: each Insert text a Caret with its words; the Strikethrough answering the Replace text's caret.
+  const written = await fileAnnotationsOf(await downloadedPdf(page));
+  const carets = written.filter((annotation) => annotation.kind === 'Caret');
+  expect(carets.map((caret) => caret.contents).toSorted()).toEqual(['really', 'the revised terms']);
+  const replace = carets.find((caret) => caret.contents === 'the revised terms')!;
+  expect(written.find((annotation) => annotation.kind === 'StrikeOut')?.answers).toBe(replace.name);
+
+  expectNoPageErrors(pageErrors);
+});
+
 // live-editing-and-storage.md "Replacing the stored file": a replacement keeps the comment threads, by their marks'
 // ids, which the new file names its marks by; the mark is the file's own now, and its thread stands beside it.
 test('a thread outlives a replacement of the stored file, on the mark the new file holds', async ({

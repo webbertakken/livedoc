@@ -13,10 +13,11 @@ export const NOTE_LABEL = 'Note';
 /** What a thread on any other mark, or on a mark gone or not LiveDoc's, is called in a row (inbox.md D231). */
 export const POINT_LABEL = 'Comment';
 
-/** A thread's row label: a stretch of text's words, "Note" for a Note, else "Comment". */
+/** A thread's row label: a stretch of text's words (an Insert text's its text), "Note" for a Note, else "Comment". */
 export function pdfThreadLabel(mark: Mark | undefined): string {
   if (mark?.kind === 'note') return NOTE_LABEL;
-  return (mark && Mark.isText(mark) && inboxQuote(mark.text)) || POINT_LABEL;
+  const quoted = mark && (Mark.isText(mark) || mark.kind === 'insert') ? inboxQuote(mark.text) : '';
+  return quoted || POINT_LABEL;
 }
 
 /** The rows the threads make, by their marks (`marks`, by id); `teamId` the document's team, for the action rows. */

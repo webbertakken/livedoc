@@ -24,6 +24,7 @@ describe('a page’s context menu', () => {
       'Highlight',
       'Underline',
       'Strikethrough',
+      'Replace text',
       'Find',
       '—',
       'Go to',

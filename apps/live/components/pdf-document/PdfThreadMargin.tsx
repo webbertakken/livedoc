@@ -54,9 +54,11 @@ function placeOf(
   draftMark: string | null,
 ): Place | null {
   const mark = anchor === DRAFT ? draftMark : anchor;
-  // A Note's draft is drawn as the overlay's draft; a text draft as the selection.
+  // A Note's or an Insert text's draft is drawn as the overlay's draft; a text draft as the selection.
   const note =
-    anchor === DRAFT && mark === null ? pages.querySelectorAll('[data-pdf-draft="note"]') : null;
+    anchor === DRAFT && mark === null
+      ? pages.querySelectorAll('[data-pdf-draft="note"], [data-pdf-draft="insert"]')
+      : null;
   const drawn =
     note && note.length > 0
       ? [...note]

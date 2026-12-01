@@ -3,6 +3,7 @@
 // not read yet by its page alone; a thread whose mark is gone reads "On deleted content" and comes last. Pure.
 import {
   Mark,
+  MarkGroups,
   MARK_KIND_LABELS,
   PdfFileThreads,
   type PageName,
@@ -23,11 +24,12 @@ const quoted = (text: string): string => {
   return words.length > QUOTE_SHOWN ? `${words.slice(0, QUOTE_SHOWN)}…` : words;
 };
 
-/** A thread's anchor in words: "on 'quarterly results', page 3", "on an area, page 3", a Note's "on page 3"
- *  (comments.md "Anchors"). */
+/** A thread's anchor in words: "on 'quarterly results', page 3", "on an area, page 3", a Note's "on page 3"; an
+ *  Insert text's its text's, or a Note's where it has none (comments.md "Anchors"). */
 export function anchorLabel(mark: Mark, page: number): string {
-  if (mark.kind === 'note') return `on page ${page}`;
-  if (Mark.isText(mark) && mark.text.trim()) return `on '${quoted(mark.text)}', page ${page}`;
+  const text = Mark.isText(mark) || mark.kind === 'insert' ? mark.text.trim() : '';
+  if (text) return `on '${quoted(text)}', page ${page}`;
+  if (mark.kind === 'note' || mark.kind === 'insert') return `on page ${page}`;
   return `on an area, page ${page}`;
 }
 
@@ -92,10 +94,13 @@ export function pdfCommentRows(
       });
     else gone.push({ ...base, label: '', deleted: true });
   }
-  // Every mark with no thread, as a row of its own for Marks without comments ("The comments panel").
+  // Every mark with no thread, as a row of its own for Marks without comments ("The comments panel"); a group once,
+  // by its head (marks.md "Changing a mark": answered as one).
   const threaded = new Set(threads.map((t) => t.mark));
+  const all = [...marks.values()];
   for (const mark of marks.values()) {
-    const page = threaded.has(mark.id) ? null : pageOf(mark.page);
+    const listed = !threaded.has(mark.id) && MarkGroups.head(all, mark.id) === mark.id;
+    const page = listed ? pageOf(mark.page) : null;
     if (page === null) continue;
     placed.push({
       row: {

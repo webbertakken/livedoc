@@ -58,6 +58,11 @@ function reaches(mark: Mark, p: PagePoint, reach: number): boolean {
     return reaches({ ...mark, turn: undefined } as Mark, MarkTurn.toFrame(p, mark), reach);
   if (Mark.isText(mark)) return mark.quads.some((quad) => inQuad(p, quad));
   if (Mark.isTyped(mark) && inBox(p, mark.rect)) return true;
+  // An Insert text's caret is small: it is reached as a line is, within `reach` of its box.
+  if (mark.kind === 'insert') {
+    const [left, bottom, right, top] = mark.rect;
+    return inBox(p, [left - reach, bottom - reach, right + reach, top + reach]);
+  }
   if ((mark.kind === 'stamp' || mark.kind === 'note') && inBox(p, mark.rect)) return true;
   if (mark.kind === 'text' || mark.kind === 'stamp' || mark.kind === 'note') return false;
   const drawing = MarkDrawing.of(mark);

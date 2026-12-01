@@ -101,7 +101,7 @@ import { usePdfCommentFilters } from '@/lib/pdf-document/usePdfCommentFilters';
 import { usePdfReading } from '@/lib/pdf-document/usePdfReading';
 import { usePdfThreads } from '@/lib/pdf-document/usePdfThreads';
 import { usePdfThreadArrival } from '@/lib/pdf-document/usePdfThreadArrival';
-import { noteDraftOf, openThreadCounts } from '@/lib/pdf-document/pdf-page-threads';
+import { openThreadCounts, placedDraftOf } from '@/lib/pdf-document/pdf-page-threads';
 import { COMMENTS_PANEL } from '@/lib/pdf-document/pdf-panels';
 
 const NO_STEPS: PdfUndoState = { canUndo: false, canRedo: false };
@@ -427,12 +427,13 @@ export function PdfDocumentSurface({
     marking,
     chosen: markSelection.chosen,
   });
-  // The Note tool as the threads see it (marks.md "Making a mark"): Comment with nothing selected takes it.
+  // The Note's and the Insert text's tools as the threads see them (marks.md "Making a mark"): Comment with nothing
+  // selected takes the Note.
   const { inHand, pickTool } = tools;
-  const noteTool = useMemo(
+  const placingTools = useMemo(
     () => ({
-      inHand: inHand === 'note',
-      take: () => pickTool('note'),
+      inHand: inHand === 'note' || inHand === 'insert' ? inHand : null,
+      takeNote: () => pickTool('note'),
       done: () => pickTool('select'),
     }),
     [inHand, pickTool],
@@ -449,7 +450,8 @@ export function PdfDocumentSurface({
     chosen: markSelection.chosen?.ids ?? NO_IDS,
     showPage,
     onProblem: setProblem,
-    noteTool,
+    tools: placingTools,
+    texts: textSelection.texts,
     notify,
   });
   // comments.md "Threads": the reader's own read state and ticks, kept in this browser.
@@ -485,7 +487,7 @@ export function PdfDocumentSurface({
       selected: threadSelected,
       commenting,
       press: pressThread,
-      note: noteDraftOf(threads.draft),
+      placed: placedDraftOf(threads.draft),
     }),
     [threadList, threadSelected, commenting, pressThread, threads.draft],
   );
@@ -714,7 +716,7 @@ export function PdfDocumentSurface({
                   onMark={tools.make}
                   ink={tools.ink}
                   shaping={tools.shaping}
-                  stamping={tools.stamping ?? threads.noting}
+                  stamping={tools.stamping ?? threads.placing}
                   erasing={tools.erasing}
                   typing={tools.typing}
                   selection={textSelection.selected}

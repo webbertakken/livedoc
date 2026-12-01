@@ -16,6 +16,20 @@ const LINE: Quad = [100, 716, 200, 716, 100, 700, 200, 700];
 const SLANTED: Quad = [100, 716, 200, 726, 100, 700, 200, 710];
 
 describe('MarkDrawing', () => {
+  // marks.md "Making a mark": Insert text, a caret filling its box, its point at the top middle.
+  it('fills an Insert text’s caret, its point at its box’s top middle', () => {
+    expect(MarkDrawing.of({ kind: 'insert', rect: [98, 696, 102, 700] })).toEqual({
+      fills: [
+        [
+          { x: 98, y: 696 },
+          { x: 102, y: 696 },
+          { x: 100, y: 700 },
+        ],
+      ],
+      strokes: [],
+    });
+  });
+
   // marks.md "Making a mark": a Highlight fills each glyph quadrilateral.
   it('fills a highlight’s quads around their edge', () => {
     expect(MarkDrawing.of({ kind: 'highlight', quads: [LINE] })).toEqual({

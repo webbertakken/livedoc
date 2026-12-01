@@ -6,6 +6,8 @@ import type { PdfDocumentRefusal } from './pdf-document-bus';
 /** "This PDF holds the most marks LiveDoc keeps for one file (20,000)." (marks.md "Errors"). */
 export const TOO_MANY_MARKS_COPY =
   'This PDF holds the most marks LiveDoc keeps for one file (20,000).';
+/** "This page has no text to insert into." (marks.md "Errors"): an Insert text pressed where a page has none. */
+export const NO_TEXT_TO_INSERT_COPY = 'This page has no text to insert into.';
 /** Said once a change the room refused for a limit has been dropped. */
 const CHANGES_DO_NOT_FIT_COPY = 'This PDF has more unsaved changes than fit.';
 /** Said once a change to another person's mark has been dropped (marks.md "Errors"). */

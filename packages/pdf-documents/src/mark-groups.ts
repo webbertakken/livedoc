@@ -14,6 +14,13 @@ export const MarkGroups = {
       .map((each) => each.id);
     return group.length > 1 ? group : [id];
   },
+  /** The head of `id`'s group (marks.md "Changing a mark": answered as one): the member the group is named for, else
+   *  its first in the order given; `id` where it has none, is alone in it, or is gone. */
+  head: (marks: readonly Mark[], id: string): string => {
+    const members = MarkGroups.members(marks, id);
+    const group = marks.find((each) => each.id === id)?.group;
+    return members.find((member) => member === group) ?? members[0]!;
+  },
   /** The ids, each widened to its whole group, each once, in the order first met. */
   widen: (marks: readonly Mark[], ids: readonly string[]): readonly string[] => [
     ...new Set(ids.flatMap((id) => [id, ...MarkGroups.members(marks, id)])),

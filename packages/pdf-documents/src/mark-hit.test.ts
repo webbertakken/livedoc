@@ -47,7 +47,8 @@ const stamp = Mark.stamp({
   stamp: 'approved',
   lines: ['APPROVED'],
 })!;
-const ALL = [underline, drawing, rectangle, ellipse, text, callout, stamp];
+const insert = Mark.insert({ ...BASE, id: 'i', rect: [500, 500, 504, 504], text: 'x' })!;
+const ALL = [underline, drawing, rectangle, ellipse, text, callout, stamp, insert];
 
 const at = (x: number, y: number) => MarkHit.at(ALL, { x, y }, REACH)?.id ?? null;
 
@@ -63,6 +64,13 @@ describe('MarkHit', () => {
     expect(at(30, 10 + 1 + REACH)).toBe('d');
     expect(at(30, 10 + 1 + REACH + 0.5)).toBeNull();
     expect(at(82, 82)).toBe('d');
+  });
+
+  // marks.md "Making a mark": an Insert text's caret is small, reached within reach of its box as a line is.
+  it('reaches an Insert text within reach of its box', () => {
+    expect(at(502, 502)).toBe('i');
+    expect(at(504 + REACH, 500 - REACH)).toBe('i');
+    expect(at(504 + REACH + 0.5, 502)).toBeNull();
   });
 
   // A box drawn round a paragraph leaves its text to select.

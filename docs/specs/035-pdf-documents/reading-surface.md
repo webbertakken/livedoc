@@ -141,6 +141,8 @@ Editing. Shortcuts are in [Keyboard shortcuts](keyboard-shortcuts.md).
 | ------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- | ----------- | --------- |
 | Comment                                                 | A comment on the selection, or a note where the next press lands                                                                              | participate | Reviewing |
 | Note                                                    | The Note tool: a note where the next press lands ([Marks](marks.md#making-a-mark))                                                            | participate | Reviewing |
+| Insert text                                             | The Insert text tool: an insert where the next press lands, between two characters ([Marks](marks.md#making-a-mark))                          | participate | Reviewing |
+| Replace text                                            | Strikes the selection and inserts after it ([Marks](marks.md#making-a-mark))                                                                  | participate | Reviewing |
 | Highlight, Underline, Strikethrough, Squiggly underline | A text mark on the selection                                                                                                                  | participate | Reviewing |
 | Text, Callout                                           | A text mark ([Marks](marks.md))                                                                                                               | participate | Reviewing |
 | Drawing                                                 | Freehand                                                                                                                                      | participate | Reviewing |
@@ -510,7 +512,8 @@ A press on a bookmark, or on a link of a page ([Security](security.md#links-and-
   - At most `PDF_VIEW_HISTORY_MAX` places are kept, the oldest let go first; a place kept twice in a row is kept once.
   - Previous view and Next view are dimmed with nowhere to go; ⌥← and ⌥→ are heard outside a field.
   - Logged `[pdf] view-history way=<back|forward> page=<n>`.
-- **The context menu** on a page: Copy, Select all, Add comment, Highlight, Underline, Strikethrough, Find "…",
+- **The context menu** on a page: Copy, Select all, Add comment, Highlight, Underline, Strikethrough, Replace text,
+  Find "…",
   Go to ▸, Rotate view, and the items of whatever is under the pointer (a mark, a field, an object), each only for
   the level that may.
   - It is the shell's ([Office shell](../004-interface-design/office-shell.md#context-menus)): a right-click on the

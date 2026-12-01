@@ -15,6 +15,7 @@ import {
   LINE_ENDS,
   LINE_STYLES,
   TEXT_ALIGNS,
+  MARK_KIND_LABELS,
   Mark,
   type DrawingInput,
   type HighlightInput,
@@ -24,6 +25,7 @@ import {
   type PolyInput,
   type ShapeInput,
   type NoteInput,
+  type InsertInput,
   type StampInput,
   type TextBoxInput,
 } from './mark';
@@ -658,5 +660,44 @@ describe('a Note', () => {
     expect(Mark.note(note({ glyph: 'skull' }) as unknown as NoteInput)).toBeNull();
     expect(Mark.note(note({ rect: [120, 600, 100, 620] }) as unknown as NoteInput)).toBeNull();
     expect(Mark.note(note({ rect: [100, 600, 120] }) as unknown as NoteInput)).toBeNull();
+  });
+});
+
+describe('an Insert text', () => {
+  const insert = (over: Record<string, unknown> = {}) => ({
+    id: 'i1',
+    page: 'p:4',
+    rect: [98, 596, 102, 600],
+    text: 'quarterly',
+    colour: '#d1242f',
+    opacity: 1,
+    author: 'Ada',
+    createdAt: 1_795_000_000_000,
+    ...over,
+  });
+
+  // marks.md "Making a mark": Insert text, its glyph's box and its text; moved, never resized or turned.
+  it('makes an Insert text of its box and text, read back unchanged, bounded by its box, never turned', () => {
+    const mark = Mark.insert(insert() as unknown as InsertInput)!;
+    expect(mark).toEqual({ ...insert(), kind: 'insert', modifiedAt: insert().createdAt });
+    expect(Mark.parse(JSON.parse(JSON.stringify(mark)))).toEqual(mark);
+    expect(Mark.bounds(mark)).toEqual([98, 596, 102, 600]);
+    expect(Mark.turns(mark)).toBeNull();
+    expect(MARK_KIND_LABELS.insert).toBe('Insert text');
+  });
+
+  // marks.md "In the file": a file's Caret has no text.
+  it('holds no text as empty, and cuts a text past the most a mark holds', () => {
+    expect(Mark.insert(insert({ text: '' }) as unknown as InsertInput)?.text).toBe('');
+    const long = 'w'.repeat(PDF_MARK_TEXT_MAX_CHARS + 5);
+    expect(Mark.insert(insert({ text: long }) as unknown as InsertInput)?.text).toHaveLength(
+      PDF_MARK_TEXT_MAX_CHARS,
+    );
+  });
+
+  it('refuses a box turned inside out, a box of three numbers and a text that is no string', () => {
+    expect(Mark.insert(insert({ rect: [102, 596, 98, 600] }) as unknown as InsertInput)).toBeNull();
+    expect(Mark.insert(insert({ rect: [98, 596, 102] }) as unknown as InsertInput)).toBeNull();
+    expect(Mark.insert(insert({ text: 7 }) as unknown as InsertInput)).toBeNull();
   });
 });

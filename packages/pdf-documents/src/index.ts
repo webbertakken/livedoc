@@ -34,6 +34,8 @@ export {
   type DrawingInput,
   type DrawingMark,
   type HighlightInput,
+  type InsertInput,
+  type InsertMark,
   type LineInput,
   type LineMark,
   type LineEnd,
@@ -194,5 +196,6 @@ export {
 export { PageText, type TextBox } from './page-text';
 export type { PagePicture, PagePictureBytes, PagePictures } from './page-pictures';
 export { TextRange, type TextSpan } from './text-range';
+export { InsertPlace, type InsertPlacing } from './insert-place';
 export { TextFind, type TextFindOptions } from './text-find';
 export { DARK_INK, DARK_PAPER, DarkPages, type PixelBox } from './dark-pages';

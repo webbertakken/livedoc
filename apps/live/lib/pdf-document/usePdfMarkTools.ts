@@ -31,6 +31,7 @@ import {
 import {
   TOOL_HIGHLIGHT,
   TOOL_NOTE,
+  TOOL_INSERT_TEXT,
   TOOL_SELECT,
   TOOL_SQUIGGLY,
   TOOL_STRIKETHROUGH,
@@ -129,6 +130,7 @@ const toolName = (tool: PdfPageTool): string => {
   if (tool === 'erase') return 'Erase';
   if (tool === 'stamp') return 'Stamp';
   if (tool === 'note') return 'Note';
+  if (tool === 'insert') return 'Insert';
   if (isShapeTool(tool)) return SHAPE_NAMES[tool];
   if (isTypedTool(tool)) return TYPED_NAMES[tool];
   return TEXT_MARK_NAMES[tool];
@@ -312,7 +314,10 @@ export function usePdfMarkTools({
       [TOOL_SELECT]: { run: () => pickTool('select'), checked: inHand === 'select' },
     };
     if (!marking) return select;
-    const note = { [TOOL_NOTE]: { run: () => pickTool('note'), checked: inHand === 'note' } };
+    const note = {
+      [TOOL_NOTE]: { run: () => pickTool('note'), checked: inHand === 'note' },
+      [TOOL_INSERT_TEXT]: { run: () => pickTool('insert'), checked: inHand === 'insert' },
+    };
     const tools = Object.fromEntries(
       (Object.keys(TOOL_ITEMS) as TextMarkKind[]).map((kind) => [
         TOOL_ITEMS[kind],

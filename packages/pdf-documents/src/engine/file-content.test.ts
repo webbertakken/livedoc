@@ -103,7 +103,14 @@ describe("a file's marks", () => {
         answers: { mark: 'hl-1', grouped: false },
         state: { model: 'Review', state: 'Accepted' },
       },
-      { ...unsaid, id: 'ca-1', subtype: 'caret', answers: { mark: 'hl-1', grouped: true } },
+      // A Caret is an Insert text, grouped with the mark it answers so.
+      {
+        ...unsaid,
+        id: 'ca-1',
+        subtype: 'caret',
+        answers: { mark: 'hl-1', grouped: true },
+        mark: expect.objectContaining({ kind: 'insert', id: 'ca-1', group: 'hl-1', text: '' }),
+      },
       // A box past the page's reach is held within it; a colour that names no colour is none; an opacity past 1 is 1.
       {
         ...unsaid,
