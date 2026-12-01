@@ -26,6 +26,7 @@ function harness(editingId: string | null) {
   const setEditingId = vi.fn();
   renderHook(() =>
     useClipboard({
+      listening: true,
       isReadOnly: false,
       embedMode: false,
       readSelection: () => ({ selectedId: 'open', multiSelectedIds: new Set<string>() }),

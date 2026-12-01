@@ -5,6 +5,7 @@ import { useArrowConnect } from '@/app/document/[id]/useArrowConnect';
 import { useEditorDrag } from '@/hooks/canvas/useEditorDrag';
 import { useElementSelectionActions } from '@/hooks/canvas/useElementSelectionActions';
 import { useEntityActions } from '@/hooks/canvas/useEntityActions';
+import type { CanvasClipboard } from './useCanvasClipboard';
 
 // Acting on what is selected on the canvas (docs/specs/006-document/kinds-outside-the-canvas.md "The editor's state"):
 // the drag in all its forms (useEditorDrag), click-to-connect (useArrowConnect), the entity's verbs (useEntityActions)
@@ -134,5 +135,5 @@ export function useCanvasSelection(core: DocumentCore) {
 }
 
 export type CanvasSelection = ReturnType<typeof useCanvasSelection>;
-/** The core with the canvas's selection acts: what the canvas's drawing reads. */
-export type SelectionEditor = DocumentCore & CanvasSelection;
+/** The core with the canvas's selection acts and clipboard: what the canvas's drawing reads. */
+export type SelectionEditor = DocumentCore & CanvasSelection & CanvasClipboard;

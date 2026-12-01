@@ -227,6 +227,7 @@ describe('copying and pasting a Sheet', () => {
     const setSelectedId = vi.fn();
     const { result } = renderHook(() =>
       useClipboard({
+        listening: true,
         isReadOnly: false,
         embedMode: false,
         readSelection: () => ({ selectedId: 'sheet', multiSelectedIds: new Set() }),

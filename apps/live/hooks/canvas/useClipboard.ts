@@ -88,6 +88,9 @@ type ImageDescriptor = {
 };
 
 type ClipboardDeps = {
+  // Whether a canvas tab shows (docs/specs/006-document/kinds-outside-the-canvas.md "The editor's state"): the paste
+  // listeners attach only then, so a paste on a surface tab is never the canvas's.
+  listening: boolean;
   isReadOnly: boolean;
   // True while new elements can't land: edits are blocked, or the active layer
   // is hidden or locked (docs/specs/006-document/layers.md). A paste adds
@@ -145,6 +148,7 @@ type ClipboardDeps = {
 
 export function useClipboard(deps: ClipboardDeps) {
   const {
+    listening,
     isReadOnly,
     createBlocked = false,
     explainCreateBlocked,
@@ -462,7 +466,7 @@ export function useClipboard(deps: ClipboardDeps) {
   // is left to the browser's default (let users paste text into a
   // label / comment composer the normal way).
   useEffect(() => {
-    if (typeof document === 'undefined') return;
+    if (typeof document === 'undefined' || !listening) return;
     const onPaste = (e: ClipboardEvent) => {
       // A modal dialog owns paste while open — Cmd+V with a dialog up
       // must not drop elements on the canvas behind it.
@@ -614,7 +618,7 @@ export function useClipboard(deps: ClipboardDeps) {
     };
     document.addEventListener('paste', onPaste);
     return () => document.removeEventListener('paste', onPaste);
-  }, [isReadOnly, editingId, pasteRef]);
+  }, [listening, isReadOnly, editingId, pasteRef]);
 
   // Copied ELEMENTS pasted while a label on the canvas is open for typing. The
   // clipboard carries them as JSON text, and every label editor pastes plain
@@ -623,7 +627,7 @@ export function useClipboard(deps: ClipboardDeps) {
   // land on the canvas, exactly as if the note had not been open.
   useEffect(() => {
     if (typeof document === 'undefined') return;
-    if (isReadOnly || editingId === null) return;
+    if (!listening || isReadOnly || editingId === null) return;
     const onPasteIntoLabel = (e: ClipboardEvent) => {
       if (anyModalOpen()) return;
       if (primaryPaste.current?.isPrimarySelectionPaste()) return;
@@ -653,7 +657,7 @@ export function useClipboard(deps: ClipboardDeps) {
     };
     document.addEventListener('paste', onPasteIntoLabel, true);
     return () => document.removeEventListener('paste', onPasteIntoLabel, true);
-  }, [isReadOnly, editingId, setEditingId, pasteRef]);
+  }, [listening, isReadOnly, editingId, setEditingId, pasteRef]);
 
   // `hasClipboard` backs the canvas menu's Paste row (docs/specs/008-canvas/canvas-and-palette.md): the row is
   // always THERE — a menu that changes shape with invisible state is a menu

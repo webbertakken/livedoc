@@ -60,6 +60,7 @@ function harness(start: Element[]) {
   const toast = { error: vi.fn(), info: vi.fn() };
   const { result } = renderHook(() =>
     useClipboard({
+      listening: true,
       isReadOnly: false,
       embedMode: false,
       readSelection: () => ({

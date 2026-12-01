@@ -63,6 +63,7 @@ function copied(
 ): string[] {
   const { result } = renderHook(() =>
     useClipboard({
+      listening: true,
       isReadOnly: false,
       embedMode: false,
       readSelection: () => ({ selectedId: selected, multiSelectedIds: new Set() }),

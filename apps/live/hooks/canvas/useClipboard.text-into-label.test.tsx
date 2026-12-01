@@ -39,6 +39,7 @@ function harness({
   const pasteTextIntoSelected = vi.fn((_id: string, _text: string) => takes);
   const { result } = renderHook(() =>
     useClipboard({
+      listening: true,
       isReadOnly,
       embedMode: false,
       readSelection: () => ({ selectedId, multiSelectedIds: new Set(multi) }),
