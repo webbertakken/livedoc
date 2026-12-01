@@ -4,8 +4,20 @@
 // "Errors" (a full thread), "Telemetry and observability".
 import { act, renderHook } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import type { BlobKey, CommentMention } from '@livedoc/document';
-import { Mark, PageName, PdfLiveChanges, PdfThreads, type PageInfo } from '@livedoc/pdf-documents';
+import {
+  FILE_AUTHOR_COLOUR,
+  type BlobKey,
+  type CommentMention,
+  type OfficeComment,
+} from '@livedoc/document';
+import {
+  Mark,
+  PageName,
+  PdfLiveChanges,
+  PdfThreads,
+  type FileThread,
+  type PageInfo,
+} from '@livedoc/pdf-documents';
 import { debugLog } from '@/lib/debug-log';
 import type { OfficeCommenter } from '@/lib/office/review/office-commenter';
 import type { CommentNotifySend } from '@/lib/office/review/useCommentNotify';
@@ -54,11 +66,13 @@ function threadsHook({
   selectedText = SELECTED,
   noteTool = null,
   notify,
+  fileThreads = [],
 }: {
   commenter?: OfficeCommenter | null;
   selectedText?: PdfTextSelected | null;
   noteTool?: PdfNoteTool | null;
   notify?: CommentNotifySend;
+  fileThreads?: readonly FileThread[];
 } = {}) {
   const doc = PdfLiveChanges.load();
   const undo = pdfUndo(doc);
@@ -67,6 +81,7 @@ function threadsHook({
     storedFile: 'a'.repeat(64) as BlobKey,
     binding: { doc } as never,
     undo,
+    engine: { fileThreads: () => Promise.resolve(fileThreads) },
   };
   const marks = pdfChangeableStore(doc, pdfMarksStore(doc));
   const clearSelection = vi.fn();
@@ -525,5 +540,55 @@ describe('notifying', () => {
     const { current } = threadsHook({ notify, selectedText: null, commenter: null });
     act(() => current().send('@sam-lee', [sam]));
     expect(notify.onMentioned).not.toHaveBeenCalled();
+  });
+});
+
+// comments.md "In the file": the file's own threads beside LiveDoc's, a reply to one only the file holds beginning
+// LiveDoc's thread on its mark, and one on a page not read yet listed by its page.
+describe("usePdfThreads with the file's own threads", () => {
+  const kim = (id: string, at: number): OfficeComment => ({
+    id,
+    text: `${id} words`,
+    at,
+    author: { name: 'Kim', colour: FILE_AUTHOR_COLOUR, fromFile: true },
+  });
+  const onPageTwo: FileThread = {
+    mark: 'o:40',
+    page: PAGES[1]!.name,
+    resolved: false,
+    comments: [
+      { comment: kim('o:40', 1), written: false },
+      { comment: kim('r1', 2), written: false },
+    ],
+  };
+
+  it('lists a thread only the file holds by its page until its mark is read, never to be reopened', async () => {
+    const { current } = threadsHook({ fileThreads: [onPageTwo] });
+    await act(async () => {});
+    expect(current().threads.map((t) => t.mark)).toEqual(['o:40']);
+    expect(current().rows).toEqual([
+      expect.objectContaining({ id: 'o:40', label: 'on page 2', deleted: false, onlyInFile: true }),
+    ]);
+  });
+
+  it("begins LiveDoc's thread on the mark with a reply, the file's comments first", async () => {
+    const { current, doc } = threadsHook({ fileThreads: [onPageTwo] });
+    await act(async () => {});
+    act(() => current().reply('o:40', 'Agreed', []));
+    expect(PdfThreads.read(doc).map((t) => t.comments.map((c) => c.text))).toEqual([['Agreed']]);
+    expect(current().threads[0]!.comments.map((c) => c.text)).toEqual([
+      'o:40 words',
+      'r1 words',
+      'Agreed',
+    ]);
+    expect(current().rows[0]!.onlyInFile).toBeUndefined();
+    expect(debugLog).toHaveBeenCalledWith('[pdf] thread-begun mark=o:40 mentions=0 on=file');
+  });
+
+  it('goes to a thread on a page not read yet by its page', async () => {
+    const { current, showPage } = threadsHook({ fileThreads: [onPageTwo] });
+    await act(async () => {});
+    act(() => current().go('o:40'));
+    expect(showPage).toHaveBeenCalledWith(1);
   });
 });

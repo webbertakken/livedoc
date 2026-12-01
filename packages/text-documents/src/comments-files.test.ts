@@ -17,7 +17,7 @@ import { docx, fodt, W_P, W_R } from './testing/packages';
 import { TextDocumentState } from './text-document-state';
 import { LiveThreads, TEXT_DOCUMENT_REACTIONS_MAX } from './live/live-threads';
 import { MENTIONS_MAX } from '@livedoc/document';
-import { FILE_AUTHOR_COLOUR } from './live/live-thread-files';
+import { FILE_AUTHOR_COLOUR } from '@livedoc/document';
 import { wholeOf } from './testing/compare';
 import { keptCommentIds, ooxmlCommentIds } from './ooxml/ooxml-comments';
 import { odfAnnotationNames } from './odf/odf-comments';

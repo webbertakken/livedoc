@@ -135,6 +135,13 @@ describe('OfficeCommentsPanel', () => {
     expect(screen.queryByRole('button', { name: /Reopen/ })).toBeNull();
   });
 
+  // 035-pdf-documents/comments.md "In the file": a thread only its file holds is never resolved or reopened here.
+  it('offers no Reopen on a thread only its file holds', () => {
+    panel({}, [{ ...ROWS[1]!, onlyInFile: true }]);
+    expect(goButtons()).toHaveLength(1);
+    expect(screen.queryByRole('button', { name: /Reopen/ })).toBeNull();
+  });
+
   it('moves between rows with Up, Down, Home and End', () => {
     panel();
     const [first, second] = goButtons();

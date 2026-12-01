@@ -16,7 +16,7 @@ import { CONSTRUCTS } from './testing/constructs';
 import { convertTextDocument } from './convert';
 import { TextDocumentState } from './text-document-state';
 import { LiveSuggestions } from './live/live-suggestions';
-import { FILE_AUTHOR_COLOUR } from './live/live-thread-files';
+import { FILE_AUTHOR_COLOUR } from '@livedoc/document';
 
 async function read(bytes: Uint8Array) {
   const result = await readTextDocumentFile(bytes);

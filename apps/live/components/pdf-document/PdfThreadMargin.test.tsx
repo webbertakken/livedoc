@@ -2,7 +2,8 @@
 // docs/specs/035-pdf-documents/comments.md "Anchors" (the draft's card level with the selection), "Threads" (every
 // open thread's card in the margin beside the page level with its mark, stacked where they would overlap, the selected
 // one level with its mark; over the page's edge without room; out of view, hidden), "Keyboard and accessibility" (a
-// card named by its anchor).
+// card named by its anchor), "In the file" (a file's comments kept as written; a thread only the file holds never
+// resolved in its card, a reply offered).
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { OfficeCommenter } from '@/lib/office/review/office-commenter';
@@ -223,5 +224,44 @@ describe('PdfThreadMargin', () => {
     flush();
     expect(cardTop(container, 'm1').className).not.toContain('invisible');
     expect(cardTop(container, 'm1').style.top).toBe('90px');
+  });
+
+  describe("the file's own comments", () => {
+    const kim = (id: string) => ({
+      id,
+      text: `${id} words`,
+      at: 1,
+      author: { name: 'Kim', colour: '#6b7280', fromFile: true as const },
+    });
+    const card = () => screen.getByRole('group', { name: /^Comment by Kim/ });
+
+    it('keeps them as written, and offers a reply but no Resolve on a thread only the file holds', () => {
+      const threads = state({
+        threads: [{ mark: 'm1', resolved: false, comments: [kim('m1'), kim('r1')] }],
+        selected: 'm1',
+      });
+      draw(threads, pagesWithMarks({ m1: 60 }));
+      flush();
+      expect(card().getAttribute('aria-keyshortcuts')).toBe('R J K U');
+      expect(screen.queryByRole('button', { name: /resolve/i })).toBeNull();
+      expect(screen.queryByRole('button', { name: /delete/i })).toBeNull();
+      expect(screen.queryByRole('button', { name: /edit/i })).toBeNull();
+      expect(screen.queryByRole('button', { name: /react/i })).toBeNull();
+      expect(screen.getAllByText('From the file')).toHaveLength(2);
+      expect(screen.getByRole('textbox', { name: 'Add a comment' })).toBeTruthy();
+    });
+
+    it("offers Resolve once LiveDoc holds a comment in it, the file's still kept as written", () => {
+      const own = threadOn('m1').comments[0]!;
+      const threads = state({
+        threads: [{ mark: 'm1', resolved: false, comments: [kim('m1'), own] }],
+      });
+      draw(threads, pagesWithMarks({ m1: 60 }));
+      flush();
+      expect(screen.getByRole('button', { name: /resolve/i })).toBeTruthy();
+      expect(screen.getAllByRole('button', { name: /delete/i })).toHaveLength(1);
+      expect(screen.getAllByRole('button', { name: /edit/i })).toHaveLength(1);
+      expect(screen.getAllByRole('button', { name: /react/i })).toHaveLength(1);
+    });
   });
 });

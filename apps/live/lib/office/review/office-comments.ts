@@ -41,3 +41,6 @@ export const authorNoteOf = (author: NotedAuthor): string | null =>
 
 /** The line under a comment's author: "From the file" or "From the comparison", else none. */
 export const commentNoteOf = (c: Comment): string | null => authorNoteOf(c as NotedAuthor);
+
+/** Whether a comment in the shared shape is a file's: no LiveDoc person wrote it. */
+export const isFileComment = (c: Comment): boolean => (c as NotedAuthor).fromFile === true;

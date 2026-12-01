@@ -2,6 +2,7 @@
 // boundary", opening.md "What is read", saving.md): the surface, the api and the CLI speak only this, never the
 // library beneath it. Every value that crosses it is typed and bounded; nothing of a file crosses as markup.
 import type { EmbeddedFiles } from './embedded-file';
+import type { FileThread } from './file-threads';
 import type { PageField } from './file-field';
 import type { FileSignature } from './file-signature';
 import type { LinkTarget } from './link-target';
@@ -266,6 +267,8 @@ export type PdfEngine = {
   selectText(index: number, from: PagePoint, to: PagePoint): Promise<TextSelection | null>;
   /** The marks the file itself holds on a page. */
   fileMarks(index: number): Promise<readonly FileMark[]>;
+  /** The comment threads the file itself holds, every page's, no page drawn (comments.md "In the file"). */
+  fileThreads(): Promise<readonly FileThread[]>;
   /** The places on a page where the file's fields show, each with its field's value. */
   fields(index: number): Promise<readonly PageField[]>;
   /** The certificate signatures the file holds, as read: none is checked here. */

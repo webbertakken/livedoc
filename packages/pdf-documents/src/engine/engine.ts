@@ -8,8 +8,10 @@ import { FileSignature } from '../file-signature';
 import { DARK_PAGES_LOG_EVERY } from '../limits';
 import { PdfLiveChanges } from '../live-changes';
 import { PdfThreads } from '../threads';
+import type { FileThread } from '../file-threads';
 import { bakeChanges } from './bake';
 import { cutPages } from './cut-pages';
+import { readThreads } from './read-threads';
 import { PdfReader, type Pdfium } from './reader';
 import { signerOf } from './signer';
 import { loadTypesetter, markRunsOf, type MarkFaceSource, type Typesetter } from './typesetter';
@@ -52,6 +54,22 @@ export function pdfEngineOver(
   let written: Promise<PDF | null> | null = null;
   const writer = (): Promise<PDF | null> =>
     stored ? (written ??= openWriter(stored, password)) : Promise.resolve(null);
+  // The file's own threads, read once a file and only when asked (comments.md "In the file").
+  let threadsRead: Promise<readonly FileThread[]> | null = null;
+  const readFileThreads = async (): Promise<readonly FileThread[]> => {
+    const pdf = await writer();
+    const threads = pdf
+      ? readThreads(
+          pdf,
+          pages.map((page) => page.name),
+        )
+      : [];
+    const comments = threads.reduce((sum, thread) => sum + thread.comments.length, 0);
+    // A thread's replies are its comments after its first.
+    const replies = comments - threads.length;
+    log(`[pdf] threads-read count=${threads.length} replies=${replies} from-file=${comments}`);
+    return threads;
+  };
 
   // A person's layers (reading-surface.md "Layers"): pages drawn from a copy of the file whose layers are set so,
   // read by a reader of its own, made when asked and kept while the same layers are asked. The stored file and the
@@ -90,6 +108,7 @@ export function pdfEngineOver(
     password = opened.ok ? given : null;
     waiting = !opened.ok && opened.needsPassword ? bytes : null;
     written = null;
+    threadsRead = null;
     dropView();
     // Another file hides none of its marks until asked.
     marksHidden = [];
@@ -204,6 +223,7 @@ export function pdfEngineOver(
     pagePictures: async (index) => said(reader.pagePictures(index)),
     selectText: async (index, from, to) => said(reader.selectText(index, from, to)),
     fileMarks: async (index) => said(reader.fileMarks(index)),
+    fileThreads: () => (threadsRead ??= readFileThreads()),
     fields: async (index) => said(reader.fields(index)),
     signatures: async () => {
       const bytes = stored?.length ?? 0;
@@ -241,7 +261,7 @@ export function pdfEngineOver(
     close: async () => {
       dropView();
       reader.close();
-      stored = waiting = password = written = null;
+      stored = waiting = password = written = threadsRead = null;
       pages = [];
     },
   };

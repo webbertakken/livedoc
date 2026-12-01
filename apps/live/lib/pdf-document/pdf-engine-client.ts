@@ -14,6 +14,7 @@ import type {
   EmbeddedFileRead,
   EmbeddedFiles,
   FileMark,
+  FileThread,
   FileSignature,
   Outline,
   PageBitmap,
@@ -80,6 +81,7 @@ const STOPPED = {
   pagePictures: null,
   selectText: null,
   fileMarks: [] as readonly FileMark[],
+  fileThreads: [] as readonly FileThread[],
   fields: [] as readonly PageField[],
   signatures: [] as readonly FileSignature[],
   embeddedFiles: { files: [], cut: false } satisfies EmbeddedFiles,
@@ -184,6 +186,7 @@ export function pdfEngineClient(
     selectText: (index, from, to) =>
       ask<TextSelection | null>({ method: 'selectText', args: [index, from, to] }),
     fileMarks: (index) => ask<readonly FileMark[]>({ method: 'fileMarks', args: [index] }),
+    fileThreads: () => ask<readonly FileThread[]>({ method: 'fileThreads', args: [] }),
     fields: (index) => ask<readonly PageField[]>({ method: 'fields', args: [index] }),
     signatures: () => ask<readonly FileSignature[]>({ method: 'signatures', args: [] }),
     embeddedFiles: () => ask<EmbeddedFiles>({ method: 'embeddedFiles', args: [] }),
