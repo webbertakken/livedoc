@@ -2,7 +2,8 @@
 // column's style for its size (a row's own only when not at its text's height), `table:visibility="collapse"` for a
 // hidden line, and `table:table-row-group` / `table:table-column-group` nesting a line's groups, `table:display="false"`
 // on a collapsed one. The size most lines carry within the grid is the sheet's own (D124); ODF says nothing of
-// the controls' side, read as after (D167).
+// the controls' side, read as after (D167). A line whose style says `fo:break-before="page"` starts a printed page
+// (standard-mapping.md "Print settings in the file", D598).
 import {
   attributeOf,
   childElement,
@@ -21,18 +22,21 @@ import {
 } from './file-lines';
 import { pxFromOdfLength } from './line-units';
 
-const { office: OFFICE, style: STYLE, table: TABLE } = ODF_NS;
+const { office: OFFICE, style: STYLE, table: TABLE, fo: FO } = ODF_NS;
 
 /** A file's row and column styles' sizes, by style name. */
 export type OdsLineStyles = {
   width: (style: string | undefined) => number | undefined;
   // A row's height, and whether it is its text's (`style:use-optimal-row-height`).
   height: (style: string | undefined) => { px: number; optimal: boolean } | undefined;
+  // Whether a row or column of the style starts a printed page.
+  pageBreak: (style: string | undefined) => boolean;
 };
 
 export function odsLineStyles(roots: readonly XmlElement[]): OdsLineStyles {
   const widths = new Map<string, number>();
   const heights = new Map<string, { px: number; optimal: boolean }>();
+  const breaking = new Set<string>();
   for (const root of roots)
     for (const local of ['automatic-styles', 'styles']) {
       const container = childElement(root, OFFICE, local);
@@ -46,11 +50,15 @@ export function odsLineStyles(roots: readonly XmlElement[]): OdsLineStyles {
         const height = pxFromOdfLength((row && attributeOf(row, STYLE, 'row-height')) ?? '');
         const optimal = row && attributeOf(row, STYLE, 'use-optimal-row-height') === 'true';
         if (height !== null) heights.set(name, { px: height, optimal: optimal === true });
+        for (const properties of [column, row])
+          if (properties && attributeOf(properties, FO, 'break-before') === 'page')
+            breaking.add(name);
       }
     }
   return {
     width: (style) => (style === undefined ? undefined : widths.get(style)),
     height: (style) => (style === undefined ? undefined : heights.get(style)),
+    pageBreak: (style) => style !== undefined && breaking.has(style),
   };
 }
 
@@ -64,6 +72,8 @@ type Run = {
   // Hidden by the sheet's filter (`table:visibility="filter"`), LibreOffice's own.
   filtered: boolean;
   depth: number;
+  // Each line starts a printed page.
+  pageBreak: boolean;
 };
 
 const AXIS = {
@@ -117,6 +127,7 @@ function runsOf(table: XmlElement, axis: 'r' | 'c', styles: OdsLineStyles, max: 
           hidden,
           filtered,
           depth,
+          pageBreak: styles.pageBreak(style),
         });
         at += n;
       } else if (child.local === names.group) {
@@ -171,11 +182,28 @@ export function readOdsLines(
   return out;
 }
 
-/** The style a line of a written file names for its size: `co1`, `ro1`, ... (ods-styles.ts). */
+/** The lines of a table that start a printed page, up to `max` of each (D598). */
+export function odsPageBreaks(
+  table: XmlElement,
+  styles: OdsLineStyles,
+  max: { rows: number; cols: number },
+): { rows: number[]; cols: number[] } {
+  const at = (axis: 'r' | 'c') =>
+    runsOf(table, axis, styles, axis === 'r' ? max.rows : max.cols).runs.flatMap((run) =>
+      run.pageBreak ? Array.from({ length: run.n }, (_, i) => run.from + i) : [],
+    );
+  return { rows: at('r'), cols: at('c') };
+}
+
+/**
+ * The style a line of a written file names for its size (none: its text's height) and whether it starts a printed
+ * page: `co1`, `ro1`, ... (ods-styles.ts).
+ */
 export type LineStyleOf = (
   family: 'table-row' | 'table-column',
-  px: number,
+  px: number | undefined,
   optimal: boolean,
+  pageBreak: boolean,
 ) => string;
 
 // A line's attributes in a written file: its style and whether it is hidden; and its depth.
@@ -187,32 +215,36 @@ export class OdsAxisOut {
   private readonly folded: Set<number>;
   private readonly opens: Map<string, boolean>;
   private readonly plain: string;
-  private readonly style: (px: number | undefined) => string;
+  private readonly style: (px: number | undefined, pageBreak: boolean) => string;
+  private readonly pageBreaks: ReadonlySet<number>;
 
   constructor(
     axis: FileAxisLines | undefined,
     family: 'table-row' | 'table-column',
     styleOf: LineStyleOf,
+    pageBreaks: readonly number[] = [],
   ) {
     this.axis = axis ?? { lines: new Map(), collapsed: [] };
+    this.pageBreaks = new Set(pageBreaks);
     const groups = fileGroups(this.axis);
     this.folded = collapsedLines(groups);
     this.opens = new Map(groups.map((g) => [`${g.depth}:${g.from}`, g.collapsed]));
     const own = this.axis.size;
     // A row with no size of its own is written at its text's height; a column at the sheet's width.
-    this.style = (px) =>
+    this.style = (px, pageBreak) =>
       px === undefined
-        ? own === undefined
+        ? own === undefined && !pageBreak
           ? ''
-          : ` table:style-name="${styleOf(family, own, family === 'table-row')}"`
-        : ` table:style-name="${styleOf(family, px, false)}"`;
-    this.plain = this.style(undefined);
+          : ` table:style-name="${styleOf(family, own, family === 'table-row', pageBreak)}"`
+        : ` table:style-name="${styleOf(family, px, false, pageBreak)}"`;
+    this.plain = this.style(undefined, false);
   }
 
   /** The positions where a line's attributes may change: where one with its own starts and ends. */
   breaks(): number[] {
     const out = new Set<number>();
-    for (const p of [...this.axis.lines.keys(), ...this.folded]) out.add(p).add(p + 1);
+    for (const p of [...this.axis.lines.keys(), ...this.folded, ...this.pageBreaks])
+      out.add(p).add(p + 1);
     return [...out];
   }
 
@@ -224,7 +256,9 @@ export class OdsAxisOut {
         : line?.filtered
           ? ' table:visibility="filter"'
           : '';
-    const attrs = line?.size === undefined ? this.plain : this.style(line.size);
+    const pageBreak = this.pageBreaks.has(p);
+    const attrs =
+      line?.size === undefined && !pageBreak ? this.plain : this.style(line?.size, pageBreak);
     return { attrs: attrs + hidden, depth: line?.depth ?? 0 };
   }
 

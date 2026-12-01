@@ -6,6 +6,7 @@ import {
   SHEET_PRINT_PAGES_MAX,
   sheetPrintLayout,
   type PrintArea,
+  type PrintBreaks,
   type PrintPage,
   type ResolvedPrint,
   type Workbook,
@@ -33,6 +34,8 @@ export function printDocument(input: {
   /** The selection on the open sheet, for Selected Cells. */
   readonly selection: PrintArea | null;
   readonly resolved: ResolvedPrint;
+  /** One sheet's custom page breaks as drafted, in place of its own (D598). */
+  readonly breaks?: { readonly sheetId: string; readonly breaks: PrintBreaks };
   readonly font: string;
   /** The spreadsheet's name, the date and the time the header and footer read. */
   readonly title: string;
@@ -45,8 +48,10 @@ export function printDocument(input: {
   let count = 0;
   for (const sheetId of input.sheetIds) {
     const area = what === 'selection' && input.selection ? input.selection : undefined;
+    const drafted = input.breaks?.sheetId === sheetId ? input.breaks.breaks : undefined;
     const laid = sheetPrintLayout(wb, sheetId, resolved, {
       ...(area ? { area } : {}),
+      ...(drafted ? { breaks: drafted } : {}),
       font,
       budget: Math.max(0, SHEET_PRINT_PAGES_MAX - count),
     });

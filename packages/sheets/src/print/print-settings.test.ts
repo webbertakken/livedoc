@@ -6,6 +6,7 @@ import {
   pageGeometry,
   printFieldOn,
   resolvePrint,
+  SHEET_PRINT_BREAKS_MAX,
   storedPrint,
   withPrintField,
 } from './print-settings';
@@ -57,6 +58,17 @@ describe('resolvePrint', () => {
       repeatRows: false,
       repeatCols: false,
     });
+  });
+
+  it('keeps a sheet its custom page breaks, and none when it has none (D598)', () => {
+    const r = resolvePrint(undefined, 'en-GB');
+    expect(storedPrint(r, 'en-GB', { rows: ['r5'], cols: [] })).toEqual({
+      breaks: { rows: ['r5'] },
+    });
+    expect(storedPrint(r, 'en-GB', { rows: [], cols: ['c2', 'c9'] })).toEqual({
+      breaks: { cols: ['c2', 'c9'] },
+    });
+    expect(storedPrint(r, 'en-GB', { rows: [] })).toBeUndefined();
   });
 });
 
@@ -131,6 +143,12 @@ describe('isPrintSettings', () => {
       }),
     ).toBe(true);
     expect(isPrintSettings({ scale: 'page', margins: 'wide' })).toBe(true);
+    expect(isPrintSettings({ breaks: { rows: ['row1', 'row2'], cols: ['col1'] } })).toBe(true);
+    expect(
+      isPrintSettings({
+        breaks: { rows: Array.from({ length: SHEET_PRINT_BREAKS_MAX }, (_, i) => `row${i}`) },
+      }),
+    ).toBe(true);
   });
 
   it('refuses anything else', () => {
@@ -159,6 +177,13 @@ describe('isPrintSettings', () => {
       { repeatRows: true },
       { repeatCols: true },
       { other: 1 },
+      { breaks: [] },
+      { breaks: { rows: 'row1' } },
+      { breaks: { rows: [''] } },
+      { breaks: { rows: ['row1', 'row1'] } },
+      { breaks: { cols: [3] } },
+      { breaks: { pages: ['row1'] } },
+      { breaks: { rows: Array.from({ length: SHEET_PRINT_BREAKS_MAX + 1 }, (_, i) => `row${i}`) } },
     ])
       expect(isPrintSettings(bad), JSON.stringify(bad)).toBe(false);
   });

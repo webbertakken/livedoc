@@ -3,12 +3,14 @@
 // File › Print, the toolbar's Print, Ctrl+P and Download › PDF (docs/specs/029-sheets/files-and-print.md "Print",
 // "Download", D594, D596): the print settings view on the open sheet's settings; Next or Export keeps what changed on
 // the sheet for an Editor (one undo step), makes one PDF of the pages with LiveDoc's one writer, and either hands it
-// to the browser's print (its pages as pictures where the browser cannot print a PDF) or downloads it.
+// to the browser's print (its pages as pictures where the browser cannot print a PDF) or downloads it. Set Custom
+// Page Breaks drafts the open sheet's breaks in the break view (D598), kept with the rest.
 import { useCallback, useMemo, useState, type ReactNode } from 'react';
 import {
   resolvePrint,
   storedPrint,
   type PrintArea,
+  type PrintBreaks,
   type ResolvedPrint,
   type Sheet,
 } from '@livedoc/sheets';
@@ -28,6 +30,9 @@ import { printDocument, type PrintWhat } from '@/lib/spreadsheet/print/print-doc
 import { canvasMeasure, writeSheetsPdf, type SheetsPdf } from '@/lib/spreadsheet/print/print-pdf';
 import type { PrintMeasure } from '@/lib/spreadsheet/print/print-page-items';
 import { track } from '@/lib/telemetry';
+import { sheetBreaks } from '@/lib/spreadsheet/print/print-breaks';
+import { printPageItems } from '@/lib/spreadsheet/print/print-page-items';
+import { PrintBreaksView } from './PrintBreaksView';
 import { PrintSettingsPanel } from './PrintSettingsPanel';
 import { PrintSettingsView, type PrintSaid } from './PrintSettingsView';
 import { useSpreadsheetPrintSource } from './spreadsheet-print-context';
@@ -64,7 +69,24 @@ type Open = {
   readonly draft: ResolvedPrint;
   readonly what: PrintWhat;
   readonly said: PrintSaid;
+  /** The open sheet's custom page breaks, drafted (D598). */
+  readonly breaks: PrintBreaks;
+  /** The break view's own draft while it is open. */
+  readonly breaking: PrintBreaks | null;
 };
+
+// The breaks with ids no longer on the sheet left out.
+const breaksOn = (sheet: Sheet, breaks: PrintBreaks): PrintBreaks => {
+  const rows = new Set(sheet.layout.rows);
+  const cols = new Set(sheet.layout.cols);
+  return {
+    rows: (breaks.rows ?? []).filter((id) => rows.has(id)),
+    cols: (breaks.cols ?? []).filter((id) => cols.has(id)),
+  };
+};
+// A tile of the break view drawn as the sheet at the print's scale: no margins, header, footer or placing.
+const TILE_MARGINS = { t: 0, r: 0, b: 0, l: 0 };
+const NO_FIELDS = { title: '', sheet: '', date: '', time: '' };
 
 /** The selection's range, when it covers more than one cell: what Selected Cells prints. */
 function selectedArea(c: SheetController): PrintArea | null {
@@ -110,6 +132,8 @@ export function useSpreadsheetPrint(
         draft: resolvePrint(c.sheet.layout.print, locale),
         what: 'sheet',
         said: null,
+        breaks: c.sheet.layout.print?.breaks ?? {},
+        breaking: null,
       });
     },
     [c.sheet.layout.print, locale],
@@ -144,6 +168,7 @@ export function useSpreadsheetPrint(
           sheetIds: ids.split(','),
           selection,
           resolved: draft,
+          breaks: { sheetId: c.sheet.id, breaks: open?.breaks ?? {} },
           font,
           title,
           date,
@@ -161,9 +186,9 @@ export function useSpreadsheetPrint(
   const say = (said: PrintSaid) => setOpen((now) => (now ? { ...now, said } : now));
 
   // An Editor's changed settings kept on the open sheet before the PDF is made (D596).
-  const keep = (draft: ResolvedPrint) => {
+  const keep = (draft: ResolvedPrint, breaks: PrintBreaks) => {
     if (!c.canShape) return;
-    const next = storedPrint(draft, locale);
+    const next = storedPrint(draft, locale, breaksOn(c.sheet, breaks));
     if (JSON.stringify(next ?? null) === JSON.stringify(c.sheet.layout.print ?? null)) return;
     if (
       c.write({ kind: 'layout', changes: [{ k: 'print', print: next ?? null }] }, 'PrintSettings')
@@ -190,7 +215,7 @@ export function useSpreadsheetPrint(
   const [blocked, setBlocked] = useState<Uint8Array<ArrayBuffer> | null>(null);
   const confirm = async () => {
     if (!open) return;
-    keep(open.draft);
+    keep(open.draft, open.breaks);
     if (open.purpose === 'export') return exportPdf();
     const pdf = await made();
     if (!pdf.ok) return;
@@ -215,6 +240,68 @@ export function useSpreadsheetPrint(
     track('Spreadsheet', 'Exported', 'Print');
   };
 
+  // The break view: the open sheet laid out with the drafted breaks, each tile drawn at the print's scale.
+  const sheetId = c.sheet.id;
+  const breaking = open?.breaking ?? null;
+  const laid = useMemo(
+    () =>
+      draft && breaking
+        ? readWorkbook(version, () => sheetBreaks(workbook, sheetId, draft, font, breaking))
+        : null,
+    [version, workbook, sheetId, draft, font, breaking],
+  );
+  const scale = laid?.scale ?? 1;
+  const drawTile = useCallback(
+    (rows: readonly number[], cols: readonly number[]) =>
+      readWorkbook(version, () =>
+        printPageItems({
+          wb: workbook,
+          page: { sheetId, rows, cols, repeatRows: [], repeatCols: [] },
+          resolved: {
+            ...draft!,
+            margins: TILE_MARGINS,
+            head: {},
+            foot: {},
+            align: { h: 'l', v: 't' },
+          },
+          scale,
+          font,
+          number: 1,
+          count: 1,
+          fields: NO_FIELDS,
+          measure,
+        }),
+      ),
+    [version, workbook, sheetId, draft, scale, font, measure],
+  );
+  const setBreaking = (next: PrintBreaks | null) =>
+    setOpen((now) => (now ? { ...now, breaking: next } : now));
+  const breaksView =
+    open && laid && breaking ? (
+      <PrintBreaksView
+        breaks={breaking}
+        laid={laid}
+        ids={{ rows: c.sheet.layout.rows, cols: c.sheet.layout.cols }}
+        draw={drawTile}
+        onBreaks={setBreaking}
+        onCancel={() => setBreaking(null)}
+        onReset={() => {
+          debugLog('[sheets-print] breaks reset', { sheetId });
+          setBreaking({});
+        }}
+        onConfirm={() => {
+          const kept = breaksOn(c.sheet, breaking);
+          debugLog('[sheets-print] breaks', {
+            rows: kept.rows?.length ?? 0,
+            cols: kept.cols?.length ?? 0,
+          });
+          setOpen({ ...open, breaks: kept, breaking: null, said: null });
+        }}
+      />
+    ) : null;
+  const custom = (open?.breaks.rows?.length ?? 0) + (open?.breaks.cols?.length ?? 0) > 0;
+  const breaksOffered = what === 'sheet' && printed?.ok === true && (printed.count > 1 || custom);
+
   const frozen = {
     rows: (c.sheet.layout.frozenRows ?? 0) > 0,
     cols: (c.sheet.layout.frozenCols ?? 0) > 0,
@@ -230,6 +317,7 @@ export function useSpreadsheetPrint(
         onCancel={close}
         onConfirm={() => void confirm()}
         onExport={() => void exportPdf(blocked ?? undefined)}
+        breaking={breaksView}
         panel={
           <PrintSettingsPanel
             draft={open.draft}
@@ -238,6 +326,7 @@ export function useSpreadsheetPrint(
             onWhat={(next) => setOpen({ ...open, what: next, said: null })}
             selectionOffered={selection !== null}
             frozen={frozen}
+            {...(breaksOffered ? { onSetBreaks: () => setBreaking(open.breaks) } : {})}
           />
         }
       />

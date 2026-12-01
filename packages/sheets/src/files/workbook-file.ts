@@ -79,7 +79,12 @@ import { filteredOutRows } from '../filter';
 import type { KeptContent, StoredAt } from './kept-content';
 import { bandingRules } from '../rules/bandings';
 import { STANDARD_THEME, type SpreadsheetTheme } from '../themes/spreadsheet-theme';
-import { resolvePrint, storedPrint, type ResolvedPrint } from '../print/print-settings';
+import {
+  resolvePrint,
+  SHEET_PRINT_BREAKS_MAX,
+  storedPrint,
+  type ResolvedPrint,
+} from '../print/print-settings';
 import { fileFormatRulesOf, formatRulesFromFile, type FileFormatRule } from './file-format-rules';
 import {
   fileValidationRulesOf,
@@ -156,8 +161,16 @@ export type FileSheet = {
 };
 
 // A sheet's print settings in a file, every choice filled in; `paperDefault` when its paper is the workbook's locale's
-// for want of one of its own, so a paper LiveDoc does not offer stays as the file had it (D597).
-export type FilePrint = ResolvedPrint & { readonly paperDefault?: true };
+// for want of one of its own, so a paper LiveDoc does not offer stays as the file had it (D597); its custom page
+// breaks by the positions a page starts at, none when it has none (D598).
+export type FilePrint = ResolvedPrint & {
+  readonly paperDefault?: true;
+  readonly breaks?: FilePrintBreaks;
+};
+export type FilePrintBreaks = {
+  readonly rows: readonly number[];
+  readonly cols: readonly number[];
+};
 
 /**
  * A workbook as a file holds it, what it holds that the model does not (standard-mapping.md "Unknown content"), its
@@ -437,10 +450,7 @@ export function workbookFileOf(
         lines,
         ...(sheet.layout.tabColour ? { tabColour: sheet.layout.tabColour } : {}),
         ...(sheet.layout.hidden ? { hidden: true as const } : {}),
-        print: {
-          ...resolvePrint(sheet.layout.print, locale),
-          ...(sheet.layout.print?.paper ? {} : { paperDefault: true as const }),
-        },
+        print: filePrintOf(sheet.layout, locale),
         ...(formatRules ? { formatRules } : {}),
         ...(validations ? { validations } : {}),
         ...(charts.length ? { charts } : {}),
@@ -656,9 +666,39 @@ function hidesResolved(
   });
 }
 
-// A file's print settings as its sheet keeps them: only what differs from the defaults for `locale` (D596, D597).
-function printOf(print: FilePrint | undefined, locale: string): Pick<SheetLayout, 'print'> {
-  const stored = print && storedPrint(print, locale);
+// A sheet's print settings as its file says them: every choice filled in, its custom page breaks by position (D598).
+function filePrintOf(layout: SheetLayout, locale: string): FilePrint {
+  const positions = (ids: readonly string[], broken: readonly string[] | undefined) => {
+    const at = new Map(ids.map((id, p) => [id, p]));
+    return (broken ?? []).flatMap((id) => (at.has(id) ? [at.get(id)!] : [])).sort((a, b) => a - b);
+  };
+  const breaks = {
+    rows: positions(layout.rows, layout.print?.breaks?.rows),
+    cols: positions(layout.cols, layout.print?.breaks?.cols),
+  };
+  return {
+    ...resolvePrint(layout.print, locale),
+    ...(layout.print?.paper ? {} : { paperDefault: true as const }),
+    ...(breaks.rows.length || breaks.cols.length ? { breaks } : {}),
+  };
+}
+
+// A file's print settings as its sheet keeps them: only what differs from the defaults for `locale` (D596, D597), its
+// custom page breaks by the ids of the lines at their positions, those past the made grid left out (D598).
+function printOf(
+  print: FilePrint | undefined,
+  locale: string,
+  layout: Pick<SheetLayout, 'rows' | 'cols'>,
+): Pick<SheetLayout, 'print'> {
+  if (!print) return {};
+  const ids = (lines: readonly string[], at: readonly number[] | undefined) =>
+    (at ?? [])
+      .flatMap((p) => (p > 0 && lines[p] !== undefined ? [lines[p]] : []))
+      .slice(0, SHEET_PRINT_BREAKS_MAX);
+  const stored = storedPrint(print, locale, {
+    rows: ids(layout.rows, print.breaks?.rows),
+    cols: ids(layout.cols, print.breaks?.cols),
+  });
   return stored ? { print: stored } : {};
 }
 
@@ -696,7 +736,7 @@ function madeSheets(file: WorkbookFile, locale: string, rand: Rand, losses: File
         ...lines.layout,
         ...(isColour(sheet.tabColour) ? { tabColour: sheet.tabColour } : {}),
         ...(sheet.hidden ? { hidden: true as const } : {}),
-        ...printOf(sheet.print, locale),
+        ...printOf(sheet.print, locale, layout),
       },
     });
   }

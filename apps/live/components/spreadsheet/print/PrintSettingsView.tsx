@@ -29,6 +29,7 @@ export function PrintSettingsView({
   said,
   loading,
   panel,
+  breaking = null,
   onCancel,
   onConfirm,
   onExport,
@@ -40,6 +41,8 @@ export function PrintSettingsView({
   /** A sheet the print covers is still loading its rows. */
   readonly loading: boolean;
   readonly panel: ReactNode;
+  /** The break view, shown in place of the pages and the settings while open. */
+  readonly breaking?: ReactNode;
   readonly onCancel: () => void;
   /** Next, or Export. */
   readonly onConfirm: () => void;
@@ -79,51 +82,55 @@ export function PrintSettingsView({
         data-print-settings={purpose}
         className="office-shell fixed inset-0 z-40 flex flex-col bg-(--office-ground) text-(--office-ink) outline-none"
       >
-        <div className="flex min-h-14 shrink-0 flex-wrap items-center gap-3 border-b border-(--office-line) px-4 py-2">
-          <h1 className="min-w-0 flex-1 truncate text-name">{PRINT_SETTINGS_TITLE}</h1>
-          <p
-            role="status"
-            aria-live="polite"
-            className={message ? 'text-supporting text-(--office-muted)' : 'sr-only'}
-          >
-            {message ?? ''}
-          </p>
-          {said === 'blocked' ? (
-            <Button size="sm" variant="secondary" onClick={onExport}>
-              Export
-            </Button>
-          ) : null}
-          <Button size="sm" variant="secondary" onClick={onCancel}>
-            Cancel
-          </Button>
-          <Button size="sm" variant="primary" disabled={held} onClick={onConfirm}>
-            {purpose === 'export' ? 'Export' : 'Next'}
-          </Button>
-        </div>
-        <div className="flex min-h-0 flex-1 flex-row phone:flex-col">
-          <div
-            className="flex min-h-0 flex-1 flex-col items-center gap-6 overflow-y-auto bg-(--office-toolbar) p-6"
-            data-print-pages={printed.ok ? printed.count : 0}
-          >
-            {printed.ok
-              ? Array.from({ length: printed.count }, (_, index) => (
-                  <PrintPagePreview
-                    key={index}
-                    number={index + 1}
-                    count={printed.count}
-                    size={size}
-                    draw={printed.page}
-                  />
-                ))
-              : null}
-          </div>
-          <section
-            aria-label="Settings"
-            className="flex w-80 shrink-0 flex-col overflow-y-auto border-l border-(--office-line) bg-(--office-menu) phone:max-h-[45vh] phone:w-full phone:border-t phone:border-l-0"
-          >
-            {panel}
-          </section>
-        </div>
+        {breaking ?? (
+          <>
+            <div className="flex min-h-14 shrink-0 flex-wrap items-center gap-3 border-b border-(--office-line) px-4 py-2">
+              <h1 className="min-w-0 flex-1 truncate text-name">{PRINT_SETTINGS_TITLE}</h1>
+              <p
+                role="status"
+                aria-live="polite"
+                className={message ? 'text-supporting text-(--office-muted)' : 'sr-only'}
+              >
+                {message ?? ''}
+              </p>
+              {said === 'blocked' ? (
+                <Button size="sm" variant="secondary" onClick={onExport}>
+                  Export
+                </Button>
+              ) : null}
+              <Button size="sm" variant="secondary" onClick={onCancel}>
+                Cancel
+              </Button>
+              <Button size="sm" variant="primary" disabled={held} onClick={onConfirm}>
+                {purpose === 'export' ? 'Export' : 'Next'}
+              </Button>
+            </div>
+            <div className="flex min-h-0 flex-1 flex-row phone:flex-col">
+              <div
+                className="flex min-h-0 flex-1 flex-col items-center gap-6 overflow-y-auto bg-(--office-toolbar) p-6"
+                data-print-pages={printed.ok ? printed.count : 0}
+              >
+                {printed.ok
+                  ? Array.from({ length: printed.count }, (_, index) => (
+                      <PrintPagePreview
+                        key={index}
+                        number={index + 1}
+                        count={printed.count}
+                        size={size}
+                        draw={printed.page}
+                      />
+                    ))
+                  : null}
+              </div>
+              <section
+                aria-label="Settings"
+                className="flex w-80 shrink-0 flex-col overflow-y-auto border-l border-(--office-line) bg-(--office-menu) phone:max-h-[45vh] phone:w-full phone:border-t phone:border-l-0"
+              >
+                {panel}
+              </section>
+            </div>
+          </>
+        )}
       </div>
     </Portal>
   );

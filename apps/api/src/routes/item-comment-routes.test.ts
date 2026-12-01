@@ -1,8 +1,8 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { sentJson } from '@livedoc/vitest-config/sent-request';
 import type { ItemCommentAddResponse, ItemResponse, ItemsResponse } from '@livedoc/api-schema';
-import type { CommentThread } from '@livedoc/document';
-import type { Item } from '@livedoc/items';
+import { createComment, type CommentThread } from '@livedoc/document';
+import { ITEM_COMMENTS_MAX, type Item } from '@livedoc/items';
 import { sqliteD1, type SqliteD1 } from '../test-sqlite-d1';
 import * as db from '../db';
 import { makeTestRouteContext } from './test-route-context';
@@ -120,8 +120,15 @@ describe('adding', () => {
     expect(patch).toMatchObject({ status: 400, body: { error: 'comments_read_only' } });
   });
 
+  // The thread is filled in D1 at once: two hundred requests outlast a test's time on a loaded runner.
   it('refuses a comment past a full thread', async () => {
-    for (let i = 0; i < 200; i++) await post(`c${i}`);
+    const comments = Array.from({ length: ITEM_COMMENTS_MAX }, (_, i) =>
+      createComment(`c${i}`, { id: 'owner', name: 'Webber', color: '#3b82f6' }),
+    );
+    const fields = { ...item.fields, comments: { comments, resolved: false } };
+    sql.sql
+      .prepare('UPDATE items SET fields = ? WHERE id = ?')
+      .run(JSON.stringify(fields), item.id);
     expect((await post('one more')).body).toMatchObject({ error: 'comments_full' });
   });
 

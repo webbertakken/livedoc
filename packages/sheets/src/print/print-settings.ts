@@ -1,6 +1,7 @@
 // A sheet's print settings (docs/specs/029-sheets/files-and-print.md "Print", D596): what the print settings view
 // keeps on a sheet, stored on its layout as only what differs from the defaults; resolved, every choice filled in for
 // the workbook's locale. Pure.
+import { isAxisId } from '../ids';
 
 /** The paper sizes the view offers, as Google's do. */
 export const PAPER_SIZES = [
@@ -40,6 +41,8 @@ export const PRINT_PERCENT_MAX = 400;
 export const PRINT_MARGIN_MAX_IN = 3;
 /** The most words a header's or footer's place holds. */
 export const PRINT_FIELD_MAX_CHARS = 200;
+/** The most custom page breaks a sheet holds each way: Excel's (spec "Set Custom Page Breaks"). */
+export const SHEET_PRINT_BREAKS_MAX = 1026;
 
 export type PrintFit = 'normal' | 'width' | 'height' | 'page';
 export type PrintScale = PrintFit | { readonly percent: number };
@@ -54,6 +57,9 @@ export type PrintMargins = 'normal' | 'narrow' | 'wide' | PrintMarginsIn;
 /** A header's or footer's three places: words, with `{page}`, `{pages}`, `{title}`, `{sheet}`, `{date}`, `{time}`. */
 export type PrintBand = { readonly l?: string; readonly c?: string; readonly r?: string };
 
+/** A sheet's custom page breaks (D598): the rows and columns, by id, a new page starts at. */
+export type PrintBreaks = { readonly rows?: readonly string[]; readonly cols?: readonly string[] };
+
 /** What a sheet keeps; each field absent is its default (D596). */
 export type PrintSettings = {
   readonly paper?: PaperSize;
@@ -67,9 +73,10 @@ export type PrintSettings = {
   readonly foot?: PrintBand;
   readonly repeatRows?: false;
   readonly repeatCols?: false;
+  readonly breaks?: PrintBreaks;
 };
 
-/** Every choice filled in. */
+/** Every choice filled in but the breaks, which are each sheet's own: a Workbook print lays every sheet out with its own. */
 export type ResolvedPrint = {
   readonly paper: PaperSize;
   readonly landscape: boolean;
@@ -125,8 +132,24 @@ const bandOf = (band: PrintBand): PrintBand | undefined => {
   return Object.keys(out).length ? out : undefined;
 };
 
-/** What a sheet keeps of `resolved`: only what differs from the defaults for `locale`; undefined when nothing does. */
-export function storedPrint(resolved: ResolvedPrint, locale: string): PrintSettings | undefined {
+const breaksOf = (breaks: PrintBreaks | undefined): PrintBreaks | undefined => {
+  const out = {
+    ...(breaks?.rows?.length ? { rows: breaks.rows } : {}),
+    ...(breaks?.cols?.length ? { cols: breaks.cols } : {}),
+  };
+  return Object.keys(out).length ? out : undefined;
+};
+
+/**
+ * What a sheet keeps of `resolved` and its custom page `breaks`: only what differs from the defaults for `locale`;
+ * undefined when nothing does.
+ */
+export function storedPrint(
+  resolved: ResolvedPrint,
+  locale: string,
+  breaks?: PrintBreaks,
+): PrintSettings | undefined {
+  const kept = breaksOf(breaks);
   const head = bandOf(resolved.head);
   const foot = bandOf(resolved.foot);
   const align = {
@@ -145,6 +168,7 @@ export function storedPrint(resolved: ResolvedPrint, locale: string): PrintSetti
     ...(foot ? { foot } : {}),
     ...(resolved.repeatRows ? {} : { repeatRows: false as const }),
     ...(resolved.repeatCols ? {} : { repeatCols: false as const }),
+    ...(kept ? { breaks: kept } : {}),
   };
   return Object.keys(out).length ? out : undefined;
 }
@@ -260,6 +284,24 @@ function isMargins(v: unknown): boolean {
   );
 }
 
+function isBreakList(v: unknown): boolean {
+  return (
+    Array.isArray(v) &&
+    v.length <= SHEET_PRINT_BREAKS_MAX &&
+    v.every(isAxisId) &&
+    new Set(v).size === v.length
+  );
+}
+
+function isBreaks(v: unknown): boolean {
+  return (
+    isRecord(v) &&
+    only(v, ['rows', 'cols']) &&
+    (v.rows === undefined || isBreakList(v.rows)) &&
+    (v.cols === undefined || isBreakList(v.cols))
+  );
+}
+
 /** Whether `v` is print settings a write or a seed may set. */
 export function isPrintSettings(v: unknown): v is PrintSettings {
   if (!isRecord(v)) return false;
@@ -275,6 +317,7 @@ export function isPrintSettings(v: unknown): v is PrintSettings {
     'foot',
     'repeatRows',
     'repeatCols',
+    'breaks',
   ];
   if (!only(v, keys)) return false;
   const align = v.align;
@@ -293,6 +336,7 @@ export function isPrintSettings(v: unknown): v is PrintSettings {
     (v.head === undefined || isBand(v.head)) &&
     (v.foot === undefined || isBand(v.foot)) &&
     (v.repeatRows === undefined || v.repeatRows === false) &&
-    (v.repeatCols === undefined || v.repeatCols === false)
+    (v.repeatCols === undefined || v.repeatCols === false) &&
+    (v.breaks === undefined || isBreaks(v.breaks))
   );
 }

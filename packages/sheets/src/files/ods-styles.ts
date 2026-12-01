@@ -110,18 +110,25 @@ export class OdsStyles {
 
   /**
    * The automatic style of a row or a column of `px` (standard-mapping.md "Rows and columns in the file"): `ro1`,
-   * `co1`, ... in order of first use; a row's at its text's height when `optimal`.
+   * `co1`, ... in order of first use; a row's at its text's height when `optimal`; one starting a printed page with
+   * `fo:break-before` (D598).
    */
-  lineStyle(family: 'table-row' | 'table-column', px: number, optimal: boolean): string {
-    const key = `${family}|${px}|${optimal}`;
+  lineStyle(
+    family: 'table-row' | 'table-column',
+    px: number | undefined,
+    optimal: boolean,
+    pageBreak = false,
+  ): string {
+    const key = `${family}|${px}|${optimal}|${pageBreak}`;
     const known = this.lines.get(key);
     if (known) return known;
     const row = family === 'table-row';
     const name = `${row ? 'ro' : 'co'}${[...this.lines.keys()].filter((k) => k.startsWith(family + '|')).length + 1}`;
-    const size = odfLengthFromPx(px);
+    const brk = pageBreak ? ' fo:break-before="page"' : '';
+    const size = px === undefined ? '' : odfLengthFromPx(px);
     const properties = row
-      ? `<style:table-row-properties style:row-height="${size}" style:use-optimal-row-height="${optimal}"/>`
-      : `<style:table-column-properties style:column-width="${size}"/>`;
+      ? `<style:table-row-properties${brk}${size ? ` style:row-height="${size}"` : ''} style:use-optimal-row-height="${optimal}"/>`
+      : `<style:table-column-properties${brk}${size ? ` style:column-width="${size}"` : ''}/>`;
     this.lineXml.push(
       `<style:style style:name="${name}" style:family="${family}">${properties}</style:style>`,
     );

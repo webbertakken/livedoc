@@ -119,6 +119,8 @@ describe('readOds', () => {
       align: { h: 'c' as const, v: 'm' as const },
       head: { l: '{title} & co', c: '{sheet}', r: '{date} {time}' },
       foot: { r: '{page} of {pages}' },
+      // Its custom page breaks, on its lines' styles (D598).
+      breaks: { rows: [2], cols: [1] },
     };
     const plain = {
       ...resolvePrint(undefined, 'en-US'),

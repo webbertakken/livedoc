@@ -266,7 +266,8 @@ export class OdsPageStyles {
   /** The master page printing `print`, and whether it is the nearest ODF holds (Right, Bottom). */
   master(print: FilePrint): { name: string; nearest: boolean } {
     const nearest = print.align.h === 'r' || print.align.v === 'b';
-    const key = JSON.stringify({ ...print, paperDefault: undefined });
+    // The page breaks are on the sheet's lines, not its page.
+    const key = JSON.stringify({ ...print, paperDefault: undefined, breaks: undefined });
     const known = this.byKey.get(key);
     if (known) return { name: known, nearest };
     const n = this.byKey.size + 1;

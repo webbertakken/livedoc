@@ -13372,6 +13372,25 @@ export const COMPONENT_SCHEMAS: ComponentSchemas = {
     },
     "type": "object"
   },
+  "PrintBreaks": {
+    "additionalProperties": false,
+    "description": "A sheet's custom page breaks (D598): the rows and columns, by id, a new page starts at.",
+    "properties": {
+      "cols": {
+        "items": {
+          "type": "string"
+        },
+        "type": "array"
+      },
+      "rows": {
+        "items": {
+          "type": "string"
+        },
+        "type": "array"
+      }
+    },
+    "type": "object"
+  },
   "PrintFit": {
     "enum": [
       "normal",
@@ -13467,6 +13486,9 @@ export const COMPONENT_SCHEMAS: ComponentSchemas = {
           }
         },
         "type": "object"
+      },
+      "breaks": {
+        "$ref": "#/components/schemas/PrintBreaks"
       },
       "foot": {
         "$ref": "#/components/schemas/PrintBand"

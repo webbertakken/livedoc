@@ -1,10 +1,10 @@
 'use client';
 
 // The print settings view's settings (docs/specs/029-sheets/files-and-print.md "Print"): what prints, the paper, its
-// orientation, the scale, the margins, the formatting, the headers and footers, and the frozen lines repeated; each
-// change redraws the pages at once. A custom number is kept within its bounds as it is typed.
+// orientation, the scale, the margins, Set Custom Page Breaks, the formatting, the headers and footers, and the frozen
+// lines repeated; each change redraws the pages at once. A custom number is kept within its bounds as it is typed.
 import { useId, type ReactNode } from 'react';
-import { TextInput } from '@livedoc/ui';
+import { Button, TextInput } from '@livedoc/ui';
 import {
   PAPER_SIZES,
   PRINT_MARGIN_MAX_IN,
@@ -147,6 +147,7 @@ export function PrintSettingsPanel({
   onWhat,
   selectionOffered,
   frozen,
+  onSetBreaks,
 }: {
   readonly draft: ResolvedPrint;
   readonly onDraft: (next: ResolvedPrint) => void;
@@ -155,6 +156,8 @@ export function PrintSettingsPanel({
   readonly selectionOffered: boolean;
   /** Whether the open sheet freezes rows, columns: the repeat choices shown only then. */
   readonly frozen: { readonly rows: boolean; readonly cols: boolean };
+  /** Opens the break view; absent where it is not offered (D598). */
+  readonly onSetBreaks?: () => void;
 }) {
   const ids = useId();
   const set = (patch: Partial<ResolvedPrint>) => onDraft({ ...draft, ...patch });
@@ -244,6 +247,13 @@ export function PrintSettingsPanel({
             ))
           : null}
       </Section>
+      {onSetBreaks ? (
+        <div className="border-t border-(--office-line) px-4 py-3">
+          <Button size="sm" variant="secondary" onClick={onSetBreaks}>
+            Set Custom Page Breaks
+          </Button>
+        </div>
+      ) : null}
       <Section title="Formatting">
         <Check label="Show Gridlines" checked={draft.grid} onChange={(grid) => set({ grid })} />
         <p className={LEGEND}>Page Order</p>

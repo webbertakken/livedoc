@@ -266,7 +266,19 @@ the pages on the left as they print, the settings on the right, and a bar above 
   the cells to the page's width, height or both, and never enlarges them.
 - **Margins**: Normal (0.75 in top and bottom, 0.7 in left and right), Narrow (0.25 in), Wide (1 in), Custom
   Numbers (each side 0 in to 3 in, in inches).
-- **Set Custom Page Breaks**: the sheet with its breaks drawn, each dragged to another row or column line.
+- **Set Custom Page Breaks** (Current Sheet only, offered while it prints on more than one page): the pages give way
+  to the sheet at its print scale, every page break drawn across it, a custom one solid and an automatic one dashed,
+  and the bar says **Cancel**, **Reset Breaks** and **Confirm Breaks** (D598).
+  - A break dragged, or moved a line at a time with the arrow keys once focused, to another row or column line between
+    the breaks on either side becomes a custom break there; the breaks after it are worked out again.
+  - A custom break starts a new page in every scale, the fit worked out on the whole sheet first; a page still too
+    big for the paper gets an automatic break where it runs out (D598).
+  - **Reset Breaks** drops every custom break; **Confirm Breaks** takes the pages back with the breaks drawn;
+    **Cancel** and Escape take them back as they were. The breaks are kept with the other settings (D596).
+  - Each break is a separator named "Page break before row 12" (or "column D"); the frozen rows and columns a page
+    repeats are drawn once, at the top and left, and take no break.
+  - A custom break before a hidden line starts its page at the next line shown; one whose line is deleted goes with
+    it; a sheet holds at most 1,026 custom breaks each way, Excel's (`SHEET_PRINT_BREAKS_MAX`).
 - **Formatting**: Show Gridlines, Show Notes, Page Order (Down, Then Over; Over, Then Down), Alignment (Horizontal: Left,
   Centre, Right; Vertical: Top, Middle, Bottom), each page's cells placed in its printable area by it.
 - **Headers and Footers**: Page Numbers (the footer's right, `1 of 3`), Workbook Title (the header's left), Sheet
@@ -364,3 +376,7 @@ The code cites each by its id.
   a sheet without its own prints Letter for an `en-US`, `en-CA`, `es-MX` or `fr-CA` locale, else A4, Portrait,
   Fit to Width, Normal margins, gridlines shown, Down, Then Over, top-left, no headers or footers, frozen rows and
   columns repeated (default).
+- **D598** Custom page breaks: Google's way, the breaks a print makes dragged, each one moved custom; a custom break
+  starts a page in every scale, the fit worked out on the whole sheet first, and a page still too big splits where it
+  runs out, as Excel's manual breaks do; the view draws the sheet's pages at the print scale, each drawn as it nears
+  the view (default).

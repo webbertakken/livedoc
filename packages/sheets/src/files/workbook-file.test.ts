@@ -385,4 +385,39 @@ describe('sheetsFromFile', () => {
     expect(own!.layout.print).toEqual({ paper: 'a3', grid: false });
     expect(plain!.layout.print).toBeUndefined();
   });
+
+  // standard-mapping.md "Print settings in the file" (D598): custom page breaks by the ids of their lines, both ways.
+  it("keeps a file sheet's custom page breaks by its lines' ids, and writes them back by position", () => {
+    const [made] = sheetsFromFile(
+      {
+        sheets: [
+          {
+            name: 'S',
+            rows: 30,
+            cols: 4,
+            cells: [],
+            print: {
+              ...resolvePrint(undefined, 'en-GB'),
+              paperDefault: true,
+              breaks: { rows: [0, 12, 5000], cols: [3] },
+            },
+          },
+        ],
+      },
+      'en-GB',
+    ).sheets;
+    const { layout } = made!;
+    expect(layout.print).toEqual({ breaks: { rows: [layout.rows[12]], cols: [layout.cols[3]] } });
+    const [sheet] = makeSheets({ S: { A1: '1' } }, { rows: 30, cols: 4 }) as [Sheet];
+    const rows = sheet.layout.rows;
+    const broken: Sheet = {
+      ...sheet,
+      layout: { ...sheet.layout, print: { breaks: { rows: [rows[12]!, 'gone', rows[4]!] } } },
+    };
+    const engine = new Workbook({ sheets: [broken], locale: 'en-GB' });
+    expect(workbookFileOf(engine, [broken], 'en-GB').sheets[0]!.print?.breaks).toEqual({
+      rows: [4, 12],
+      cols: [],
+    });
+  });
 });

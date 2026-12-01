@@ -341,8 +341,10 @@ function tableXml(sheet: FileSheet, index: number, out: Omit<Out, 'sheet' | 'ind
   let rowCount = Math.max(1, sheet.rows);
   for (const r of rows.keys()) rowCount = Math.max(rowCount, r + 1);
   const lineStyle = out.styles.lineStyle.bind(out.styles);
-  const rowAxis = new OdsAxisOut(sheet.lines?.r, 'table-row', lineStyle);
-  const colAxis = new OdsAxisOut(sheet.lines?.c, 'table-column', lineStyle);
+  // Its custom page breaks on its lines' styles (standard-mapping.md "Print settings in the file", D598).
+  const pageBreaks = sheet.print?.breaks;
+  const rowAxis = new OdsAxisOut(sheet.lines?.r, 'table-row', lineStyle, pageBreaks?.rows);
+  const colAxis = new OdsAxisOut(sheet.lines?.c, 'table-column', lineStyle, pageBreaks?.cols);
   // A row with cells is a run of its own; rows between are runs of empty rows, split where their attributes change.
   // Each validation rule's first row and the row after its last start runs too, so a run's rows share their rules.
   const ruled = out.validations[index] ?? [];

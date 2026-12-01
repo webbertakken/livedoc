@@ -134,6 +134,8 @@ const REPLACED: ReadonlySet<string> = new Set([
   'autoFilter',
   'hyperlinks',
   'headerFooter',
+  'rowBreaks',
+  'colBreaks',
 ]);
 // The print elements LiveDoc writes its own attributes over, kept or not (standard-mapping.md "Print settings in the file").
 const ATTRIBUTES_MERGED: ReadonlySet<string> = new Set([
