@@ -40,7 +40,7 @@ import {
   type StartCategory,
   type StartItem,
 } from './start-planning-items';
-import { takePlanStartLanding } from '@/lib/plan-start-landing';
+import { forgetPlanStartLanding, peekPlanStartLanding } from '@/lib/plan-start-landing';
 import { useStartPalette } from '@/components/start/useStartPalette';
 
 const RAIL_ICONS: Record<StartCategory, ReturnType<typeof lucideGlyph>> = {
@@ -174,7 +174,11 @@ export function StartPlanning({
   const palette = useStartPalette();
   // Where it lands (docs/specs/026-plan/plan-mode.md "Start Planning lands where it was asked for"): the add menu's
   // Board, Sheet or Dashboard, once, else Recommended.
-  const [landing] = useState(() => (tabId ? takePlanStartLanding(tabId) : undefined));
+  // Read in the render, let go once on screen: a render thrown away (a busy main thread interrupting it) reads it again.
+  const [landing] = useState(() => (tabId ? peekPlanStartLanding(tabId) : undefined));
+  useEffect(() => {
+    if (tabId) forgetPlanStartLanding(tabId);
+  }, [tabId]);
   const plan = usePlan();
   // Fetched as the panel opens; the effect returns nothing (the fetch is a promise).
   useEffect(() => {
