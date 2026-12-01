@@ -18,7 +18,7 @@ import {
 
 const ANY = '';
 const TEXT_BUTTON =
-  'touch-target rounded-control px-1 text-supporting text-(--office-primary) outline-none hover:underline focus-visible:ring-2 focus-visible:ring-(--office-focus)';
+  'relative touch-target rounded-control px-1 text-supporting text-(--office-primary) outline-none hover:underline focus-visible:ring-2 focus-visible:ring-(--office-focus)';
 
 /** How many of the four filters are in force: Author, Kind, Colour and Pages. */
 export const filtersInForce = (refine: ReviewRefine): number =>
@@ -135,7 +135,7 @@ export function OfficeCommentsRefine({
           aria-expanded={open}
           aria-controls={region}
           onClick={() => setOpen(!open)}
-          className="touch-target inline-flex shrink-0 items-center gap-1 rounded-control px-2 text-body text-(--office-ink) outline-none hover:bg-(--office-hover) focus-visible:ring-2 focus-visible:ring-(--office-focus)"
+          className="relative touch-target inline-flex shrink-0 items-center gap-1 rounded-control px-2 text-body text-(--office-ink) outline-none hover:bg-(--office-hover) focus-visible:ring-2 focus-visible:ring-(--office-focus)"
         >
           {inForce > 0 ? `Filters (${inForce})` : 'Filters'}
           <ChevronDownIcon size={14} aria-hidden className={open ? 'rotate-180' : undefined} />

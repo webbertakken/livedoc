@@ -39,10 +39,15 @@ export const EMITTED_EVENT_PAIRS: readonly string[] = [
   'Canvas·Used',
   'Canvas·Zoomed',
   'Comment·Added',
+  // A PDF's comments panel (docs/specs/035-pdf-documents/comments.md "Telemetry and observability"): a filter or the
+  // sort changed, Clear all, a search begun.
+  'Comment·Changed',
+  'Comment·Cleared',
   'Comment·Deleted',
   'Comment·Mentioned',
   'Comment·Opened',
   'Comment·Resolved',
+  'Comment·Searched',
   'Comment·Unresolved',
   // Landing funnel (docs/specs/019-marketing/landing-funnel.md): a public-page CTA brought somebody to /new
   // ('Opened'), and that visit created a document ('Created'). `type` is the

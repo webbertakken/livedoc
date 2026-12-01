@@ -315,6 +315,16 @@ function CommentsPanelRow({
           ) : replies ? (
             <p className="mt-1 text-supporting text-slate-500 dark:text-slate-400">{replies}</p>
           ) : null}
+          {shownReplies?.open && row.comments.length > 1 ? (
+            // In the first comment's column, so the replies line up under its words.
+            <ul id={repliesId} aria-label="Replies" className="mt-2 flex flex-col gap-2">
+              {row.comments.slice(1).map((reply) => (
+                <li key={reply.id}>
+                  <CommentSummary comment={reply} note={noteOf?.(reply) ?? null} />
+                </li>
+              ))}
+            </ul>
+          ) : null}
           {row.resolved ? (
             <div className="mt-1 flex items-center gap-2 text-supporting text-slate-600 dark:text-slate-300">
               <CheckIcon size={12} aria-hidden />
@@ -332,15 +342,6 @@ function CommentsPanelRow({
             </div>
           ) : null}
         </CommentSummary>
-      ) : null}
-      {shownReplies?.open && row.comments.length > 1 ? (
-        <ul id={repliesId} aria-label="Replies" className="mt-2 flex flex-col gap-2 pl-8">
-          {row.comments.slice(1).map((reply) => (
-            <li key={reply.id}>
-              <CommentSummary comment={reply} note={noteOf?.(reply) ?? null} />
-            </li>
-          ))}
-        </ul>
       ) : null}
     </li>
   );
