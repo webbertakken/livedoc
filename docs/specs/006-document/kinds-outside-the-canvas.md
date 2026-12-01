@@ -261,6 +261,10 @@ with the text document):
     canvas's order (type-to-edit before `Z`, a tool or a selection before `Escape` out of Zen), and the core's
     listener stands aside for them. So on a surface tab no canvas key acts: before, `R` pressed with the focus
     outside a text document's editor armed a draw that the next press on a canvas tab dropped (2026-12-01).
+  - The canvas tool in hand is the core's: the search panel, the command palette, the tours and the presentation
+    read it on any tab. What keeps it right is the canvas state's upkeep: the tool a mode starts with, Slide Deck put
+    down on a phone, and the Format tool's boundary and Done. Each only sets this person's own tool, and before a
+    canvas tab shows no tool has anything to act on.
   - The canvas reads the core and its own state together through `useCanvasEditor()`, which throws
     `[canvas-state] read outside the canvas` outside the provider; everything else reads the core through
     `useEditorContext()`. The canvas draws only inside the provider; before it mounts its place holds the tab's paper.

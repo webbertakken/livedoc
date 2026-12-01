@@ -9,12 +9,7 @@ import { useEffect, useRef } from 'react';
 import type { EditorMode } from '@livedoc/document';
 import type { CanvasTool } from '@/components/palette/palette.types';
 import { isMobileViewportSync } from '@/lib/responsive';
-
-export const PLAN_LEFT_OUT_TOOLS: ReadonlySet<string> = new Set(['eraser', 'format']);
-
-export function modeDefaultTool(mode: EditorMode, mobile: boolean): CanvasTool {
-  return mobile || mode === 'plan' ? 'pan' : 'select';
-}
+import { modeDefaultTool, PLAN_LEFT_OUT_TOOLS } from '@/lib/mode-default-tool';
 
 export function useModeDefaultTool(
   mode: EditorMode,

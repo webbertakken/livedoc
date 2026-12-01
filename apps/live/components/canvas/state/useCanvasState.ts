@@ -3,6 +3,7 @@ import { useBoardActions } from './useBoardActions';
 import { useCanvasCollab } from './useCanvasCollab';
 import { useCanvasEdits } from './useCanvasEdits';
 import { useCanvasKeys } from './useCanvasKeys';
+import { useCanvasToolUpkeep } from './useCanvasToolUpkeep';
 import { useCanvasLaser } from './useCanvasLaser';
 import { useCanvasUpkeep } from './useCanvasUpkeep';
 
@@ -13,11 +14,12 @@ import { useCanvasUpkeep } from './useCanvasUpkeep';
 export function useCanvasState(core: DocumentCore) {
   useCanvasUpkeep(core);
   useCanvasKeys(core);
+  const tool = useCanvasToolUpkeep(core);
   const collab = useCanvasCollab(core);
   const boards = useBoardActions(core);
   const edits = useCanvasEdits(core);
   const laser = useCanvasLaser(core);
-  return { ...collab, ...boards, ...edits, ...laser };
+  return { ...tool, ...collab, ...boards, ...edits, ...laser };
 }
 
 export type CanvasState = ReturnType<typeof useCanvasState>;

@@ -16,7 +16,7 @@ export function useFormatTool({
   canvasTool: CanvasTool;
   setCanvasTool: (tool: CanvasTool) => void;
   setFormatSourceId: (id: string | null) => void;
-}) {
+}): { exitFormatTool: () => void } {
   const formatToolActive = canvasTool === 'format';
   const prevCanvasToolRef = useRef(canvasTool);
   // The tool that was active when Format was entered, so wrapping up the
@@ -36,5 +36,5 @@ export function useFormatTool({
     const prev = preFormatToolRef.current;
     setCanvasTool(prev === 'format' ? 'select' : prev);
   };
-  return { formatToolActive, exitFormatTool };
+  return { exitFormatTool };
 }
