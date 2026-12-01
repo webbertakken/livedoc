@@ -71,11 +71,10 @@ import {
   type Tab,
 } from '@livedoc/document';
 
-import { useCanvasTool } from '@/hooks/canvas/useCanvasTool';
+import { useCanvasTool } from '@/hooks/editor/useCanvasTool';
 import { useCommentMentions } from '@/hooks/collab/useCommentMentions';
 import { isMobileViewportSync } from '@/lib/responsive';
-import { useFormatConfig } from '@/hooks/canvas/useFormatConfig';
-import { useStyleMemory } from '@/hooks/canvas/useStyleMemory';
+import { useFormatConfig } from '@/hooks/editor/useFormatConfig';
 import { getTheme } from '@/lib/themes';
 import { isPdfTab, isTextDocumentTab, opensInOf, settleFlowcharts } from '@livedoc/document';
 import { settleChipsInTabs } from '@/lib/settle-tabs';
@@ -85,7 +84,7 @@ import { editorModeShortcut } from '@/hooks/editor/editor-mode-shortcut';
 import { announce } from '@/lib/announcer';
 import { peerModeSwitchMessage } from '@/lib/peer-mode-switch';
 import { useAddCustomColour } from '@/hooks/editor/useAddCustomColour';
-import { useQaBoard } from '@/hooks/canvas/useQaBoard';
+import { useQaBoard } from '@/hooks/editor/useQaBoard';
 import { useFollowMe } from '@/hooks/collab/useFollowMe';
 import { useShowFollowersMyView } from '@/hooks/collab/useShowFollowersMyView';
 import { useFacilitator } from '@/hooks/collab/useFacilitator';
@@ -102,7 +101,7 @@ import { previewAdderKey, useViewPreview } from './useViewPreview';
 import { useParticipantSession } from './useParticipantSession';
 import { usePowerUserOffer } from '@/hooks/ui/usePowerUserOffer';
 import { useDocumentHistory } from '@/hooks/editor/useDocumentHistory';
-import { useLaneSettle } from '@/hooks/canvas/useLaneSettle';
+import { useLaneSettle } from '@/hooks/editor/useLaneSettle';
 import { useBurstCheckpoint } from '@/hooks/editor/useBurstCheckpoint';
 import { useFolders } from '@/hooks/persistence/useFolders';
 import { useConfirm } from '@/hooks/ui/useConfirm';
@@ -122,19 +121,17 @@ import { useFavourites } from '@/hooks/persistence/useFavourites';
 import { useShortcutsEnabled } from '@/hooks/ui/useShortcutsEnabled';
 import { useEditorComments } from '@/hooks/collab/useEditorComments';
 import { type Selection } from '@/lib/selection-store';
-import { usePhotoPicker } from '@/hooks/canvas/usePhotoPicker';
-import { warmBoundaryModel } from '@/lib/photo-model/client';
-import { usePhotoDraft } from '@/hooks/canvas/usePhotoDraft';
-import { useEditorImages } from '@/hooks/canvas/useEditorImages';
+import { usePhotoDraft } from '@/hooks/editor/usePhotoDraft';
+import { useEditorImages } from '@/hooks/editor/useEditorImages';
 import { useShareLinks } from '@/hooks/persistence/useShareLinks';
 import { useTabActions } from '@/hooks/persistence/useTabActions';
 import { useTeamLibrariesSweep } from '@/hooks/persistence/useTeamLibrariesSweep';
 import { useTeams } from '@/hooks/persistence/useTeams';
 import { useTabFolders } from '@/hooks/persistence/useTabFolders';
-import { useTabCanvas } from '@/hooks/canvas/useTabCanvas';
+import { useTabCanvas } from '@/hooks/editor/useTabCanvas';
 import { useTabSession } from '@/hooks/persistence/useTabSession';
 import { useDocumentKeys } from '@/hooks/editor/useDocumentKeys';
-import { useEditorViewport } from '@/hooks/canvas/useEditorViewport';
+import { useEditorViewport } from '@/hooks/editor/useEditorViewport';
 import { useSlideDeck } from './useSlideDeck';
 import { slideFitOptions } from '@/lib/presentation-config';
 import { useCapabilities } from '@/hooks/persistence/useCapabilities';
@@ -171,7 +168,7 @@ import { createRemoteOpJournal, type RemoteOpJournal } from './save-baseline';
 import { useIdeaPosts } from '@/hooks/collab/useIdeaPosts';
 import { useElementDeltas } from '@/hooks/collab/useElementDeltas';
 import { usePerTabLoad } from './usePerTabLoad';
-import { useReactionBursts } from '@/hooks/canvas/useReactionBursts';
+import { useReactionBursts } from '@/hooks/editor/useReactionBursts';
 import { useRoomConnection } from './useRoomConnection';
 import { useRoomResync } from './useRoomResync';
 import { useIdentityBootstrap } from './useIdentityBootstrap';
@@ -2079,29 +2076,9 @@ export function useEditorState(opts: { surface?: EditorSurface } = {}) {
     commitTabs((ts) => ts.map((t) => (t.id === activeId ? mapTab(t) : t)));
   };
 
-  // Style memory (docs/specs/008-canvas/quick-style-panel.md): what the panel or the context menu last
-  // chose per element kind, applied to the next element the user draws. The
-  // style hooks below get `commit` / `tickTabs` wrapped to record into it.
   const activeTheme = getTheme(activeTab.theme);
-  const styleMemory = useStyleMemory({
-    documentId,
-    theme: activeTheme,
-    board: drawMode,
-  });
   const liveActiveElements = () =>
     (tabsRef.current.find((t) => t.id === activeId) ?? activeTab).elements;
-  const rememberingCommit = (mapElements: (els: Element[]) => Element[]) => {
-    const before = liveActiveElements();
-    commit(mapElements);
-    if (!editsBlocked) styleMemory.recordEdit(before, mapElements(before));
-  };
-  const rememberingTickTabs = (mapTabs: (ts: Tab[]) => Tab[]) => {
-    const beforeTabs = tabsRef.current;
-    tickTabs(mapTabs);
-    const before = beforeTabs.find((t) => t.id === activeId)?.elements;
-    const after = mapTabs(beforeTabs).find((t) => t.id === activeId)?.elements;
-    if (before && after && !editsBlocked) styleMemory.recordEdit(before, after);
-  };
 
   // Layers domain slice (docs/specs/006-document/layers.md): the active layer, the panel /
   // context-menu ops, and the hidden / locked element-id sets every
@@ -2384,7 +2361,6 @@ export function useEditorState(opts: { surface?: EditorSurface } = {}) {
     fitToBounds,
     toastError: toast.error,
   });
-  // The hidden file input the palette row and the command-palette entry open.
   // Keep the history-ownership ref (declared beside `commit`) in step with
   // whether a draft is actually open.
   // While a photo draft is open it OWNS the history (docs/specs/021-event-storming/event-storming.md Phase 8): the
@@ -2393,31 +2369,9 @@ export function useEditorState(opts: { surface?: EditorSurface } = {}) {
   // A ref, because `commit` / `markCheckpoint` are defined long before the
   // draft hook and read it at call time.
   const photoDraftOpenRef = useLatest(photoDraft.draftOpen);
+  // Its entry points (the palette row, the command palette's entry, a photo dropped or pasted on the board) are the
+  // canvas state's (components/canvas/state/useCanvasPhotoImport.ts).
   const photoImportAvailable = esBoard;
-  // One draft at a time: while one is open the entry points say so rather
-  // than starting a second import over the first.
-  const photoImportBlocked = createBlocked || photoDraft.draftOpen;
-  // A photo dropped or pasted on one of these boards is a piece of WALL, not
-  // a picture element: it goes straight to the reader, and nothing on the
-  // canvas becomes an image.
-  const readPhotoFile =
-    photoImportAvailable && !photoImportBlocked
-      ? (file: File) => {
-          void photoDraft.startFromFile(file);
-        }
-      : undefined;
-  // One input, rendered once beside the canvas, so the camera-capture attribute
-  // and the accepted-type list live in exactly one place. The picker guards the
-  // dialog itself: a stray second click (a double-click in the file dialog)
-  // must not replace the chooser that is already returning a file.
-  const photoPicker = usePhotoPicker({
-    canOpen: () => photoImportAvailable && !photoImportBlocked,
-    onFiles: (files) => {
-      if (photoImportAvailable && !photoImportBlocked) void photoDraft.startFromFiles(files);
-    },
-    onOpen: warmBoundaryModel,
-  });
-  const openPhotoImport = photoPicker.open;
 
   // --- Tab actions ---------------------------------------------------------
 
@@ -2991,14 +2945,10 @@ export function useEditorState(opts: { surface?: EditorSurface } = {}) {
     // would refuse.
     createBlocked,
     // Suggestion acts (docs/specs/021-event-storming/suggestions.md "Applying and dismissing").
-    // Photo import (docs/specs/021-event-storming/event-storming.md Phase 8): the draft run, whether the entry
-    // points may be offered, and the hidden file input they open.
+    // Photo import (docs/specs/021-event-storming/event-storming.md Phase 8): the draft run and whether its entry
+    // points may be offered.
     photoDraft,
     photoImportAvailable,
-    photoImportBlocked,
-    openPhotoImport,
-    onPhotoPicked: photoPicker.onChange,
-    readPhotoFile,
     layerHiddenIds,
     layerLockedIds,
     layerInertIds,
@@ -3041,11 +2991,9 @@ export function useEditorState(opts: { surface?: EditorSurface } = {}) {
     // The canvas state's label edits: a layer named by its first label.
     adoptLayerNameFromLabel: layersState.adoptLayerNameFromLabel,
     // The canvas state's styling (components/canvas/state/useCanvasStyling.ts): the selection's primary element, the
-    // commits that record into style memory, the active tab's commit, a burst's checkpoint, the tabs as last written,
+    // active tab's commit, a burst's checkpoint, the tabs as last written,
     // and the preview flag history reads.
     selectionPrimary,
-    rememberingCommit,
-    rememberingTickTabs,
     commitActiveTab,
     checkpointBurst,
     tabsRef,
@@ -3115,7 +3063,6 @@ export function useEditorState(opts: { surface?: EditorSurface } = {}) {
     commentRows,
     commentThreadOpenId,
     commentThreadOpenCell,
-    styleNewElement: styleMemory.styleNewElement,
     contextMenu,
     createFolder,
     createShareLink,
@@ -3301,7 +3248,6 @@ export function useEditorState(opts: { surface?: EditorSurface } = {}) {
     markCheckpoint,
     markTabLoaded,
     participant,
-    photoPicker,
     planItems,
     presetCardTypes,
     reactions,
@@ -3311,7 +3257,6 @@ export function useEditorState(opts: { surface?: EditorSurface } = {}) {
     sheetChartIds,
     structureBlocked,
     structureCreateBlocked,
-    styleMemory,
     tick,
     toast,
     zoomRef,

@@ -7,8 +7,10 @@ import { useCanvasElements } from './useCanvasElements';
 import { useCanvasDrawing } from './useCanvasDrawing';
 import { useCanvasEdits } from './useCanvasEdits';
 import { useCanvasKeys } from './useCanvasKeys';
+import { useCanvasPhotoImport } from './useCanvasPhotoImport';
 import { useCanvasSearch } from './useCanvasSearch';
 import { useCanvasSelection } from './useCanvasSelection';
+import { useCanvasStyleMemory } from './useCanvasStyleMemory';
 import { useCanvasStyling } from './useCanvasStyling';
 import { useCanvasToolUpkeep } from './useCanvasToolUpkeep';
 import { useCanvasLaser } from './useCanvasLaser';
@@ -23,15 +25,20 @@ export function useCanvasState(core: DocumentCore) {
   useCanvasUpkeep(core);
   // The tool's upkeep before drawing's: a mode's tool is set before the dock picks up its pen on entering Draw mode.
   const tool = useCanvasToolUpkeep(core);
-  // The tiers (canvas-tiers.ts). First what reads only the core: editing (the clipboard pastes text into a label
+  // The tiers (canvas-tiers.ts). First what the canvas keeps beside the core: style memory, which styling records into
+  // and drawing reads, and Add from Photo's entry points, which the clipboard and search read. Then what reads only that:
+  // editing (the clipboard pastes text into a label
   // through its type-to-edit), styling, the elements' acts and the view (the drag reads the pinch). Then the
   // selection's acts, the clipboard and the board's acts, then drawing (the Arrow arms the connect), then the keys,
   // search and the canvas's edits, which read all of it with the core.
-  const editing = useCanvasEditing(core);
-  const styling = useCanvasStyling(core);
-  const elements = useCanvasElements(core);
-  const view = useCanvasView(core);
-  const withActs = { ...core, ...editing, ...styling, ...elements, ...view };
+  const memory = useCanvasStyleMemory(core);
+  const photo = useCanvasPhotoImport(core);
+  const canvasCore = { ...core, ...memory, ...photo };
+  const editing = useCanvasEditing(canvasCore);
+  const styling = useCanvasStyling(canvasCore);
+  const elements = useCanvasElements(canvasCore);
+  const view = useCanvasView(canvasCore);
+  const withActs = { ...canvasCore, ...editing, ...styling, ...elements, ...view };
   const selection = useCanvasSelection(withActs);
   const clipboard = useCanvasClipboard(withActs);
   const boards = useBoardActions(withActs);
@@ -44,6 +51,8 @@ export function useCanvasState(core: DocumentCore) {
   const edits = useCanvasEdits(withDrawing);
   const laser = useCanvasLaser(core);
   return {
+    ...memory,
+    ...photo,
     ...editing,
     ...styling,
     ...elements,

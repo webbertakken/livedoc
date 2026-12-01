@@ -2,7 +2,7 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { DetectedSticky } from '@livedoc/sticky-vision';
-import type { PhotoReview, PhotoWall, ReviewedPhoto } from '@/hooks/canvas/usePhotoDraft';
+import type { PhotoReview, PhotoWall, ReviewedPhoto } from '@/hooks/editor/usePhotoDraft';
 import { PhotoWallReview } from './PhotoWallReview';
 
 // One review for the whole wall (docs/specs/021-event-storming/event-storming.md Phase 11 "What a person does"): a

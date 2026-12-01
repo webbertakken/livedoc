@@ -12,7 +12,7 @@
 // Same slot and visual language as PhotoDraftBar, because the two are the same
 // strip at different moments of one gesture and never show at once.
 
-import type { PhotoDraftState } from '@/hooks/canvas/usePhotoDraft';
+import type { PhotoDraftState } from '@/hooks/editor/usePhotoDraft';
 
 export function PhotoImportProgress({
   state,

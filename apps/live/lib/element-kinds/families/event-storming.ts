@@ -3,7 +3,7 @@
 // structure (pivotal tapes, hotspot answers); suggestions, asks and the board's review, their faces
 // (components/canvas/event-storming-faces.ts) and their verbs (hooks/canvas/*-verbs.ts, reached through
 // useSuggestionActions, useChangeActions, useLaneActions, useAskActions and useReviewActions). Loaded with an Event
-// Storming tab, and by a photo import before its photos go up (hooks/canvas/usePhotoDraft.ts); never imported
+// Storming tab, and by a photo import before its photos go up (hooks/editor/usePhotoDraft.ts); never imported
 // statically.
 export { boardNotesOfElements, stitchWall } from '@livedoc/document';
 export { SuggestionLayer } from '@/components/canvas/suggestions/SuggestionLayer';

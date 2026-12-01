@@ -1017,22 +1017,22 @@ export const COMPUTED_EMITTERS: Record<string, ComputedValues> = {
     values: ['Square', 'Circle', 'Diamond', 'Triangle'],
     open: 'the shape the Shape Pen recognised',
   },
-  'apps/live/hooks/canvas/useDebouncedCanvasTelemetry.ts Canvas·Changed': {
+  'apps/live/hooks/editor/useDebouncedCanvasTelemetry.ts Canvas·Changed': {
     values: Object.keys(CANVAS_CONTROLS),
   },
-  'apps/live/hooks/canvas/usePhotoDraft.ts AI·Used': { values: PHOTO_DETECTORS },
+  'apps/live/hooks/editor/usePhotoDraft.ts AI·Used': { values: PHOTO_DETECTORS },
   'apps/live/hooks/canvas/useShapeDrawing.ts Element·Added': {
     values: ['Banner', 'Callout', 'Image', 'Video', 'LinkCard'],
     open: 'a drawn component or media kind',
   },
-  'apps/live/hooks/canvas/useTabCanvas.ts Tab·Aligned': {
+  'apps/live/hooks/editor/useTabCanvas.ts Tab·Aligned': {
     values: ['Smart', 'FlowchartDown', 'FlowchartRight', 'Tree', 'Mindmap'],
   },
-  'apps/live/hooks/canvas/useTabCanvas.ts Canvas·Changed': {
+  'apps/live/hooks/editor/useTabCanvas.ts Canvas·Changed': {
     values: ['Blank', 'Grid', 'Dots', 'Graph'],
     open: 'titleCaseType(pattern): a background pattern',
   },
-  'apps/live/hooks/canvas/useTabTheme.ts Theme·Changed': { values: THEMES, open: THEME_WHY },
+  'apps/live/hooks/editor/useTabTheme.ts Theme·Changed': { values: THEMES, open: THEME_WHY },
   'apps/live/hooks/canvas/useStylePreview.ts Element·Changed': {
     // The types the element menu's generic style ops pass through it (apps/live/lib/element-style-ops.ts): the
     // accent edge, card slots and chip looks.

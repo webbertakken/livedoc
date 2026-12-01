@@ -3,7 +3,7 @@
 import { useCallback, useMemo, useState, type ComponentProps } from 'react';
 import { stitchWall, type PhotoNote } from '@livedoc/document';
 import { toNormalised } from '@livedoc/sticky-vision';
-import type { PhotoReview, PhotoWall, ReviewedPhoto } from '@/hooks/canvas/usePhotoDraft';
+import type { PhotoReview, PhotoWall, ReviewedPhoto } from '@/hooks/editor/usePhotoDraft';
 import { PhotoReviewOverlay } from '../PhotoReviewOverlay';
 import type { ReviewSnapshot } from './PhotoWallStrip';
 

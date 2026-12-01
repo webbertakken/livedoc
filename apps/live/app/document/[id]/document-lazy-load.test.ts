@@ -31,8 +31,8 @@ describe('the document page’s first load', () => {
     ['components/canvas/PresentationHost.tsx', '@/components/canvas/PresentationOverlay'],
     ['components/canvas/SessionTimerFace.tsx', '@/components/canvas/SessionElementSettings'],
     ['components/canvas/SessionSettingsMenu.tsx', '@/components/canvas/SessionElementSettings'],
-    ['hooks/canvas/usePhotoDraft.ts', '@/lib/photo-detect'],
-    ['hooks/canvas/usePhotoReread.ts', '@/lib/photo-detect'],
+    ['hooks/editor/usePhotoDraft.ts', '@/lib/photo-detect'],
+    ['hooks/editor/usePhotoReread.ts', '@/lib/photo-detect'],
     ['components/canvas/view-readers.tsx', '@/components/canvas/Minimap'],
     ['components/canvas/ElementFaceRouter.tsx', '@/components/canvas/SequenceFace'],
     ['hooks/canvas/useBoardSceneInsert.ts', '@/lib/board-scene/land'],
@@ -252,7 +252,7 @@ describe('the canvas’s code', () => {
 // loads with the page. CANVAS_STATE_MODULES grows as the canvas's state leaves the document core: each module that
 // left the page's first load with it (plans/0027 Slice 2: the canvas's upkeep, collaboration, board acts and edits;
 // Slice 3: the keys, the tool's upkeep, search's entries, drawing, the selection's acts, the clipboard, editing, notes,
-// styling, the elements' acts and the view, the board's acts).
+// styling, the elements' acts and the view, the board's acts, style memory and Add from Photo's entry points).
 const CANVAS_STATE_MODULES: readonly string[] = [
   'app/document/[id]/useArrowConnect.ts',
   'app/document/[id]/useElementCreation.ts',
@@ -317,6 +317,7 @@ const CANVAS_STATE_MODULES: readonly string[] = [
   'hooks/canvas/useNoteActions.ts',
   'hooks/canvas/useNudgeSelection.ts',
   'hooks/canvas/usePathCommits.ts',
+  'hooks/canvas/usePhotoPicker.ts',
   'hooks/canvas/usePortalSetters.ts',
   'hooks/canvas/usePruneInertSelection.ts',
   'hooks/canvas/useQuizElements.ts',
@@ -328,6 +329,7 @@ const CANVAS_STATE_MODULES: readonly string[] = [
   'hooks/canvas/useSnapColours.ts',
   'hooks/canvas/useSnapGuideState.ts',
   'hooks/canvas/useStructureActions.ts',
+  'hooks/canvas/useStyleMemory.ts',
   'hooks/canvas/useStylePreview.ts',
   'hooks/canvas/useSuggestionActions.ts',
   'hooks/canvas/useSwatchOverrides.ts',
@@ -368,26 +370,11 @@ const CANVAS_STATE_MODULES: readonly string[] = [
   'lib/recognition-preview.ts',
   'lib/reset-colours.ts',
   'lib/shape-morph.ts',
+  'lib/style-memory.ts',
   'lib/style-presets.ts',
   'lib/turn-frame.ts',
   'lib/turn-readout.ts',
   'lib/whiteboard-erase.ts',
-];
-// The canvas's hooks the document core still runs (plans/0027 Slice 3: each waits for its cut, which takes it off this
-// list). The core's own hooks (history, item undo, document actions) live in hooks/editor; hooks/canvas is the
-// canvas's, so a hook added to the core from it, or one that went coming back, fails here.
-const CORE_CANVAS_HOOKS_AWAITING_CUT: readonly string[] = [
-  'useCanvasTool',
-  'useEditorImages',
-  'useEditorViewport',
-  'useFormatConfig',
-  'useLaneSettle',
-  'usePhotoDraft',
-  'usePhotoPicker',
-  'useQaBoard',
-  'useReactionBursts',
-  'useStyleMemory',
-  'useTabCanvas',
 ];
 const CANVAS_STATE_READER = /\buseCanvasEditor\(/;
 const SOURCE_DIRS = ['app', 'components', 'hooks', 'lib'];
@@ -512,10 +499,13 @@ describe('the element kind families', () => {
 });
 
 describe('the document core', () => {
-  it('runs only the canvas hooks still waiting for their cut', () => {
-    const fromCanvas = importsOf('app/document/[id]/useEditorState.ts')
-      .filter((module) => module.startsWith('@/hooks/canvas/'))
-      .map((module) => module.slice('@/hooks/canvas/'.length));
-    expect([...new Set(fromCanvas)].toSorted()).toEqual(CORE_CANVAS_HOOKS_AWAITING_CUT);
+  // The core's own hooks (history, item undo, document actions, the tool, the view, the tab's canvas, the photo draft)
+  // live in hooks/editor; hooks/canvas is the canvas's, run by the canvas state (plans/0027 Slice 3), so a canvas hook
+  // added to the core fails here.
+  it('runs no canvas hook', () => {
+    const fromCanvas = importsOf('app/document/[id]/useEditorState.ts').filter((module) =>
+      module.startsWith('@/hooks/canvas/'),
+    );
+    expect(fromCanvas).toEqual([]);
   });
 });
