@@ -81,6 +81,31 @@ export const PdfThreads = {
   resolve: (doc: Y.Doc, mark: string, resolved: boolean, origin: unknown): boolean =>
     CommentThreads.resolve(threadsOf(doc), mark, resolved, origin),
 
+  /** Resolve all (comments.md "The comments panel"): every open thread of the marks named, in one change; how many. */
+  resolveAll: (doc: Y.Doc, marks: readonly string[], origin: unknown): number => {
+    let done = 0;
+    doc.transact(() => {
+      for (const mark of marks) {
+        const body = PdfThreads.one(doc, mark);
+        if (body && !body.resolved && PdfThreads.resolve(doc, mark, true, origin)) done += 1;
+      }
+    }, origin);
+    return done;
+  },
+
+  /** Delete all (comments.md "The comments panel"): every thread of the marks named, replies and all, in one change;
+   *  how many. */
+  removeAll: (doc: Y.Doc, marks: readonly string[], origin: unknown): number => {
+    let done = 0;
+    doc.transact(() => {
+      for (const mark of marks) {
+        const first = PdfThreads.one(doc, mark)?.comments[0];
+        if (first && PdfThreads.remove(doc, mark, first.id, origin)) done += 1;
+      }
+    }, origin);
+    return done;
+  },
+
   /** Adds or takes back one reactor's emoji on a comment; false where it cannot (comment-threads.ts `react`). */
   react: (
     doc: Y.Doc,

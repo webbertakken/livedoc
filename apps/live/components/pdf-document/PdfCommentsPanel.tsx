@@ -16,7 +16,16 @@ import { CLEAR_COMMENT_FILTERS, PDF_SHORTCUTS } from '@/lib/pdf-document/pdf-sho
 import type { PdfCommentFiltersState } from '@/lib/pdf-document/usePdfCommentFilters';
 import type { PdfPageChoosing } from '@/lib/pdf-document/usePdfMarkSelection';
 import type { PdfReadingState } from '@/lib/pdf-document/usePdfReading';
-import type { ReviewState } from '@/lib/office/review/comment-filters';
+import type { ReviewState, ReviewThreadRow } from '@/lib/office/review/comment-filters';
+import {
+  DELETE_ALL,
+  deleteAllCopy,
+  RESOLVE_ALL,
+  usePdfCommentActions,
+} from '@/lib/pdf-document/usePdfCommentActions';
+import { ConfirmDialog } from '@/components/dialogs/ConfirmDialog';
+import { useState } from 'react';
+import type * as Y from 'yjs';
 import type { PageInfo } from '@livedoc/pdf-documents';
 import type { PdfThreadsState } from '@/lib/pdf-document/usePdfThreads';
 
@@ -47,6 +56,7 @@ export function PdfCommentsPanel({
   reading,
   choosing,
   pages,
+  doc,
   commenter,
   selfUserId,
 }: {
@@ -59,10 +69,20 @@ export function PdfCommentsPanel({
   choosing: PdfPageChoosing | null;
   /** The PDF's pages: the range's bound, and where a mark is. */
   pages: readonly PageInfo[];
+  /** The live changes the threads are kept in: the menu changes them; none before the PDF is open. */
+  doc: Y.Doc | null;
   commenter: OfficeCommenter | null;
   selfUserId: string | null;
 }) {
   const rows = reading.decorate(threads.rows);
+  const actions = usePdfCommentActions(doc, commenter);
+  // Delete all's threads while it asks first.
+  const [asking, setAsking] = useState<readonly ReviewThreadRow[] | null>(null);
+  const choose = (id: string, listed: readonly ReviewThreadRow[]) => {
+    if (id === RESOLVE_ALL) actions.resolveAll(listed);
+    if (id === DELETE_ALL) setAsking(actions.livedocs(listed));
+  };
+  const asked = deleteAllCopy(asking?.length ?? 0);
   // A mark without comments is gone to and chosen; a thread is gone to.
   const go = (id: string) => {
     threads.go(id);
@@ -99,6 +119,17 @@ export function PdfCommentsPanel({
           clearKeys: clearKeys(),
           onClearAll: filters.clearAll,
         }}
+        menu={{ itemsFor: actions.itemsFor, onChoose: choose }}
+      />
+      <ConfirmDialog
+        open={asking !== null}
+        title={asked.title}
+        message={asked.message}
+        onConfirm={() => {
+          if (asking) actions.deleteAll(asking);
+          setAsking(null);
+        }}
+        onCancel={() => setAsking(null)}
       />
     </OfficePanel>
   );

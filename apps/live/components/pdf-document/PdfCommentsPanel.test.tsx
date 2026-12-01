@@ -2,10 +2,10 @@
 // docs/specs/035-pdf-documents/comments.md "The comments panel": every thread by its anchor's label, a press going to
 // it, a resolved one reopened by whoever may comment, how to add one when there are none, and the search, filters and
 // Clear all (⌘8) the PDF turns on.
-import { fireEvent, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import type { OfficePanelsState } from '@/lib/office/useOfficePanels';
-import { PageName, type PageInfo } from '@livedoc/pdf-documents';
+import { PageName, PdfLiveChanges, PdfThreads, type PageInfo } from '@livedoc/pdf-documents';
 import { ReviewFilters, type ReviewThreadRow } from '@/lib/office/review/comment-filters';
 import type { PdfPageChoosing } from '@/lib/pdf-document/usePdfMarkSelection';
 import type { PdfReadingState } from '@/lib/pdf-document/usePdfReading';
@@ -72,6 +72,7 @@ describe('PdfCommentsPanel', () => {
         reading={reading}
         choosing={null}
         pages={PAGES}
+        doc={null}
         commenter={ADA}
         selfUserId={null}
       />,
@@ -93,6 +94,7 @@ describe('PdfCommentsPanel', () => {
         reading={reading}
         choosing={null}
         pages={PAGES}
+        doc={null}
         commenter={ADA}
         selfUserId={null}
       />,
@@ -107,6 +109,7 @@ describe('PdfCommentsPanel', () => {
         reading={reading}
         choosing={null}
         pages={PAGES}
+        doc={null}
         commenter={null}
         selfUserId={null}
       />,
@@ -124,6 +127,7 @@ describe('PdfCommentsPanel', () => {
         reading={reading}
         choosing={null}
         pages={PAGES}
+        doc={null}
         commenter={ADA}
         selfUserId={null}
       />,
@@ -165,6 +169,7 @@ describe('PdfCommentsPanel', () => {
         reading={reading}
         choosing={{ choose } as unknown as PdfPageChoosing}
         pages={PAGES}
+        doc={null}
         commenter={ADA}
         selfUserId={null}
       />,
@@ -172,5 +177,70 @@ describe('PdfCommentsPanel', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Go to Rectangle on an area, page 2' }));
     expect(state.go).toHaveBeenCalledWith('b');
     expect(choose).toHaveBeenCalledWith(1, 'b', false);
+  });
+});
+
+// comments.md "The comments panel": the menu's Resolve all (anyone who may comment) and Delete all (an Editor's, asked
+// first) act on the listed threads; a thread only the file holds stays as the file has it.
+describe('PdfCommentsPanel, the menu', () => {
+  const live = () => {
+    const doc = PdfLiveChanges.load();
+    for (const mark of ['m1', 'm2'])
+      PdfThreads.begin(
+        doc,
+        mark,
+        { id: `c${mark}`, text: 'Why?', at: 1, author: { key: 'k', name: 'Ada', colour: '#123' } },
+        null,
+      );
+    return doc;
+  };
+  const show = (doc: ReturnType<typeof live>, commenter: typeof ADA | null) =>
+    render(
+      <PdfCommentsPanel
+        panels={panels}
+        threads={threads([row('m1', false), row('m2', false), row('file', false)])}
+        filters={filters()}
+        reading={reading}
+        choosing={null}
+        pages={PAGES}
+        doc={doc}
+        commenter={commenter}
+        selfUserId={null}
+      />,
+    );
+  const more = () => screen.getByRole('button', { name: 'More comment actions' });
+
+  it('resolves every listed thread LiveDoc holds', () => {
+    const doc = live();
+    show(doc, ADA);
+    fireEvent.click(more());
+    expect(screen.queryByRole('menuitem', { name: 'Delete all' })).toBeNull();
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Resolve all' }));
+    expect(PdfThreads.read(doc).every((t) => t.resolved)).toBe(true);
+    cleanup();
+    show(doc, ADA);
+    fireEvent.click(more());
+    expect(
+      screen.getByRole('menuitem', { name: 'Resolve all' }).getAttribute('aria-disabled'),
+    ).toBe('true');
+  });
+
+  it('deletes every listed thread for an Editor, once asked', () => {
+    const doc = live();
+    show(doc, { ...ADA, mayDeleteAny: true });
+    fireEvent.click(more());
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Delete all' }));
+    expect(screen.getByText('Delete 2 comment threads?')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+    expect(PdfThreads.read(doc)).toHaveLength(2);
+    fireEvent.click(more());
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Delete all' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Delete' }));
+    expect(PdfThreads.read(doc)).toHaveLength(0);
+  });
+
+  it('offers a reader no menu', () => {
+    show(live(), null);
+    expect(screen.queryByRole('button', { name: 'More comment actions' })).toBeNull();
   });
 });

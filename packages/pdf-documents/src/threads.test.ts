@@ -65,3 +65,36 @@ describe('PdfThreads.copy', () => {
     ]);
   });
 });
+
+// comments.md "The comments panel": Resolve all and Delete all, each one change for everyone.
+describe('PdfThreads.resolveAll and removeAll', () => {
+  const three = () => {
+    const doc = PdfLiveChanges.load();
+    PdfThreads.begin(doc, 'm1', comment('a', 1), null);
+    PdfThreads.begin(doc, 'm2', comment('b', 2), null);
+    PdfThreads.reply(doc, 'm2', comment('c', 3), null);
+    PdfThreads.begin(doc, 'm3', comment('d', 4), null);
+    PdfThreads.resolve(doc, 'm3', true, null);
+    return doc;
+  };
+
+  it('resolves every open thread named, in one update, passing over one resolved or absent', () => {
+    const doc = three();
+    let updates = 0;
+    doc.on('update', () => (updates += 1));
+    expect(PdfThreads.resolveAll(doc, ['m1', 'm2', 'm3', 'file-only'], 'o')).toBe(2);
+    expect(updates).toBe(1);
+    expect(PdfThreads.read(doc).map((t) => t.resolved)).toEqual([true, true, true]);
+    expect(PdfThreads.resolveAll(doc, ['m1'], 'o')).toBe(0);
+  });
+
+  it('removes every thread named with its replies, in one update, passing over one absent', () => {
+    const doc = three();
+    let updates = 0;
+    doc.on('update', () => (updates += 1));
+    expect(PdfThreads.removeAll(doc, ['m2', 'm3', 'file-only'], 'o')).toBe(2);
+    expect(updates).toBe(1);
+    expect(PdfThreads.read(doc).map((t) => t.mark)).toEqual(['m1']);
+    expect(PdfThreads.removeAll(doc, [], 'o')).toBe(0);
+  });
+});

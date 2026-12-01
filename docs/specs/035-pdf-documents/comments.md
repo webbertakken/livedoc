@@ -138,6 +138,17 @@ The shell's side panel (⌘⌥⇧A):
   resolve, J next, K previous, Escape to leave.
 - The panel's menu: **Resolve all**, **Delete all** (an Editor's, asked first), **Import comments**, **Export
   comments** (all, or the selected threads), **Print with comments**, **Download a summary**.
+  - The menu is a ⋮ button, "More comment actions", beside Which; it lists what the person may do, and is not shown
+    where they may do none of it `(default)`.
+  - **Resolve all** and **Delete all** act on the threads the panel lists, its filters and search applied, so a
+    person narrows first to act on a part `(default)`.
+  - **Resolve all**, for anyone who may comment, resolves every listed open thread at once, unasked; a thread only
+    the file holds stays as the file has it. Offered where a listed thread is open and LiveDoc's `(default)`.
+  - **Delete all**, an Editor's, asks first: "Delete 12 comment threads?", "They and their replies are deleted for
+    everyone. Comments from the file stay.", **Delete** and **Cancel**. It deletes LiveDoc's part of every listed
+    thread: a thread only the file holds stays, and one both hold keeps the file's comments, as the file keeps them
+    `(default)`. Offered where a listed thread holds a comment of LiveDoc's.
+  - Each is one change for everyone, never a step of anyone's undo, as a thread's every change is.
 
 ## Authors
 
@@ -282,13 +293,14 @@ A comment's own length is LiveDoc's comments' limit.
   every kind's mention email counts it; `Action · Created · PdfComment` for a comment that assigns its thread; `Pdf · Imported · Comments`, `Pdf · Exported · <Comments|CommentsSummary>`.
   The panel: `Comment · Searched · Pdf` as a search first holds words, `Comment · Changed ·
 PdfFilter.<Author|Kind|Colour|Pages>` as a filter is set, `Comment · Changed · PdfSort.<Page|Author|Date|Kind|Unread|Colour>`
-  and `Comment · Cleared · PdfFilters` `(default)`; `Comment · Toggled · PdfTick.<On|Off>` and
+  and `Comment · Cleared · PdfFilters` `(default)`; `Comment · Resolved · PdfAll`, `Comment · Deleted · PdfAll`, `Comment · Toggled · PdfTick.<On|Off>` and
   `Comment · Changed · PdfUnread` (Mark as unread) `(default)`.
   Never a comment's words or an author's name.
 - Fingerprints: `[pdf] threads-read count=<n> replies=<n> from-file=<n>`, `[pdf] comments-imported count=<n>
 skipped=<n>`, `[pdf] thread-begun`, `[pdf] thread-replied`, `[pdf] thread-resolved`, `[pdf] comment-edited`,
   `[pdf] comment-deleted`, `[pdf] comment-reacted`, `[pdf] thread-refused`, `[pdf] thread-draft-opened`,
-  `[pdf] thread-gone-to`, `[pdf] thread-arrived mark=<id> found=<bool>`, `[pdf] thread-ticked mark=<id> on=<bool>`,
+  `[pdf] thread-gone-to`, `[pdf] thread-arrived mark=<id> found=<bool>`, `[pdf] threads-resolved-all count=<n>`,
+  `[pdf] threads-deleted-all count=<n>`, `[pdf] thread-ticked mark=<id> on=<bool>`,
   `[pdf] thread-marked-unread mark=<id>`, `[pdf] reading-not-kept`.
 
 ## Errors
