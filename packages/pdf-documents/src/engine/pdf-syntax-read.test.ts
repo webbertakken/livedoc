@@ -1,7 +1,7 @@
 // docs/specs/035-pdf-documents/comments.md "Import comments" (FDF read by LiveDoc's own bounded reader of PDF syntax),
 // "Limits"; security.md "Abuse cases": nesting, strings and objects bounded, anything unreadable refused by name.
 import { describe, expect, it } from 'vitest';
-import { PDF_FDF_MAX_DEPTH, PDF_FDF_MAX_OBJECTS, PDF_FDF_MAX_STRING_BYTES } from './limits';
+import { PDF_FDF_MAX_DEPTH, PDF_FDF_MAX_OBJECTS, PDF_FDF_MAX_STRING_BYTES } from '../limits';
 import { readPdfSyntax, textOfBytes, type SyntaxValue } from './pdf-syntax-read';
 
 const bytes = (text: string) => Uint8Array.from([...text].map((c) => c.charCodeAt(0)));

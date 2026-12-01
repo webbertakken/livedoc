@@ -1,9 +1,9 @@
 // docs/specs/035-pdf-documents/comments.md "Import comments": XFDF read as XML in its own namespace, each annotation a
 // bounded record; refused where it is not XFDF or holds none; security.md "Abuse cases": a hostile file is bounded.
 import { describe, expect, it } from 'vitest';
-import { blankAnnotation, XFDF_NAMESPACE } from './comments-file';
+import { blankAnnotation, XFDF_NAMESPACE } from '../comments-file';
 import { boundedNumber, colourOf, flagsOf, numberList, readXfdf } from './comments-xfdf-read';
-import { PDF_IMPORT_COMMENTS_MAX, PDF_MAX_COORDINATE, PDF_NAME_MAX_CHARS } from './limits';
+import { PDF_IMPORT_COMMENTS_MAX, PDF_MAX_COORDINATE, PDF_NAME_MAX_CHARS } from '../limits';
 
 const xfdf = (annots: string, root = `xmlns="${XFDF_NAMESPACE}"`) =>
   `<?xml version="1.0" encoding="UTF-8"?><xfdf ${root} xml:space="preserve"><annots>${annots}</annots></xfdf>`;

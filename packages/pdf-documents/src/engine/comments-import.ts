@@ -19,8 +19,8 @@ import type {
   ImportedAnnotation,
 } from '../comments-file';
 import { canonical } from '../canonical';
-import { readFdf } from '../comments-fdf-read';
-import { readXfdf } from '../comments-xfdf-read';
+import { readFdf } from './comments-fdf-read';
+import { readXfdf } from './comments-xfdf-read';
 import type { PageInfo } from '../engine-contract';
 import type { Mark } from '../mark';
 import { PDF_IMPORT_COMMENTS_MAX_BYTES } from '../limits';

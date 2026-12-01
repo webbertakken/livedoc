@@ -2,9 +2,9 @@
 // `/FDF /Annots` into the same records as XFDF; security.md "Abuse cases": a reference loop, a huge count, a value of
 // the wrong kind are bounded or skipped, never followed for ever.
 import { describe, expect, it } from 'vitest';
-import { blankAnnotation } from './comments-file';
+import { blankAnnotation } from '../comments-file';
 import { isFdf, readFdf } from './comments-fdf-read';
-import { PDF_IMPORT_COMMENTS_MAX, PDF_MAX_COORDINATE } from './limits';
+import { PDF_IMPORT_COMMENTS_MAX, PDF_MAX_COORDINATE } from '../limits';
 
 const fdf = (objects: string, root = '1 0 R') =>
   new TextEncoder().encode(`%FDF-1.2\n${objects}\ntrailer\n<</Root ${root}>>\n%%EOF\n`);

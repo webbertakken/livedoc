@@ -7,8 +7,8 @@ import {
   type CommentsFileKind,
   type CommentsFileRead,
   type ImportedAnnotation,
-} from './comments-file';
-import { cutText, withinReach } from './comments-bounds';
+} from '../comments-file';
+import { cutText, withinReach } from '../comments-bounds';
 import {
   PDF_DRAWING_MAX_POINTS,
   PDF_IMPORT_COMMENTS_MAX,
@@ -16,7 +16,7 @@ import {
   PDF_MARK_TEXT_MAX_CHARS,
   PDF_NAME_MAX_CHARS,
   PDF_POLYGON_MAX_CORNERS,
-} from './limits';
+} from '../limits';
 import { readPdfSyntax, textOfBytes, type SyntaxDict, type SyntaxValue } from './pdf-syntax-read';
 
 /** How many references in a row are followed before a value is read as none. */

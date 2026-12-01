@@ -2,7 +2,7 @@
 // (docs/specs/035-pdf-documents/comments.md "Import comments", security.md "Abuse cases"). It reads objects
 // (`n g obj … endobj`) and a trailer, never a cross-reference, never a stream's body; every string, nesting and count
 // bounded, and anything it cannot read refused by name. Pure: bytes in, values out.
-import { PDF_FDF_MAX_DEPTH, PDF_FDF_MAX_OBJECTS, PDF_FDF_MAX_STRING_BYTES } from './limits';
+import { PDF_FDF_MAX_DEPTH, PDF_FDF_MAX_OBJECTS, PDF_FDF_MAX_STRING_BYTES } from '../limits';
 
 export type SyntaxValue =
   | { readonly kind: 'number'; readonly value: number }
