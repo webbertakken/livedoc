@@ -4,6 +4,7 @@
 // mark"): a box of the page's true size from the first frame, the engine's picture of it once it is near view, and
 // LiveDoc's marks drawn over that picture from the live changes. The file's own marks are in the picture. Nothing of
 // the file reaches the page as markup: pixels, and geometry LiveDoc draws itself.
+import { noteOpenedContentDrawn } from '@/lib/open-path/opened-content';
 import {
   memo,
   useCallback,
@@ -208,6 +209,10 @@ export const PdfPage = memo(function PdfPage({
     null,
   );
   const drawnBy = drawn?.by ?? null;
+  // A page is drawn: what is fetched ahead may come now (lib/open-path/opened-content.ts).
+  useEffect(() => {
+    if (drawnBy) noteOpenedContentDrawn('pdf');
+  }, [drawnBy]);
   useEffect(() => {
     if (!drawnBy || links?.by === drawnBy) return;
     let gone = false;

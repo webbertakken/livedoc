@@ -196,11 +196,15 @@ alongside the editor's code, so a template link waits for nothing extra.
 - **Surfaces someone opens**: the Explorer and Layers popovers (mounted from their first opening on,
   then kept, so their state survives), search, the quick style panel, the tool panels, presenting and
   session settings, and the landing of another tool's board (`lib/board-scene/land`, `lib/board-scene-import`)
-  that a paste, a drop or an import runs. Fetched once the opened document has rendered and the page has
-  gone quiet (no long task for `QUIET_MS = 500`, or at most `QUIET_MAX_WAIT_MS = 10000` after; `prefetchOnceQuiet`),
-  then on idle, the canvas's own only for a document with a canvas tab; a paste or an opening before then waits for
+  that a paste, a drop or an import runs. Fetched once the opened tab's content is drawn (a text document's
+  writing, a spreadsheet's sheet, a PDF's first page, the board; `lib/open-path/opened-content.ts`, or at most
+  `OPENED_CONTENT_MAX_WAIT_MS = 15000` after it asks) and the page has then gone quiet (no long task for
+  `QUIET_MS = 500`, or at most `QUIET_MAX_WAIT_MS = 10000` after; `prefetchOnceQuiet`), then on idle, the canvas's own only for a document with a canvas tab; a paste or an opening before then waits for
   it. Evaluating that code runs as long tasks of its own: fetched at the first idle moment, they landed among the
-  opening's last tasks and kept a large board from settling (docs/specs/008-canvas/canvas-performance.md).
+  opening's last tasks and kept a large board from settling (docs/specs/008-canvas/canvas-performance.md). Waiting
+  for the document's details alone was not enough: on a slow network the wait for the opened tab's own code and data
+  has no long task, so the page read as quiet and a document with a canvas tab fetched the canvas's code (about 1 MB)
+  over its text document's writing.
 - **At the press**: the photo import's detection pipeline (and the sticky detector in it) loads when a
   photo is picked; a template's canvas overrides, its catalogue and its tab's name load with its builders
   (`lib/template-builders`) when one is applied.
