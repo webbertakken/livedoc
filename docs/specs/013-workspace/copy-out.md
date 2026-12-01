@@ -81,6 +81,15 @@ Each kind's spec names its own controls and links here for the rule; none restat
 - Reading the document's state for its own display (a tab, a room, a blob, a page preview) is never refused: that is
   looking, not copying out.
 
+## The CLI and the MCP server
+
+- A token acts as its person, and reaches a document as its owner or a team member: an Editor, never refused.
+- **The CLI's share links:** `livedoc pull` through a share link writes the document to a file, so it is copying out.
+  While the document's sharing turns it off, a link below Editor is refused before anything is read: exit 1,
+  `copy_out_closed`, "‹name› is shared with you without download, print or copy". The CLI's downloads ask the api's
+  doors, which refuse on their own.
+- **The MCP server** sends no share code, so it never reaches a document as a Viewer or a Participant.
+
 ## Data and lifecycle
 
 - The setting is part of the document's row: it survives the Trash and a restore, and an ownership move keeps it.

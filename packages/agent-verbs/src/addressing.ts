@@ -3,6 +3,7 @@
 // with the nearest names or the candidates, never a guess.
 
 import type { ApiClient } from '@livedoc/api-client';
+import { mayCopyOut, parseStoredLevel } from '@livedoc/api-schema';
 import { listAllDocuments, type FoundDocument } from './find-documents';
 import { REF_MIN_PREFIX, shortestUniquePrefixes } from './refs';
 
@@ -87,7 +88,14 @@ export function parseDocumentUrl(input: string, host: string): DocumentUrl | nul
   return { id: decodeURIComponent(parts[1]) };
 }
 
-export type ResolvedDocument = { id: string; name: string; shareCode?: string };
+export type ResolvedDocument = {
+  id: string;
+  name: string;
+  shareCode?: string;
+  // Reached through a share link: whether the link's level may copy the document out
+  // (docs/specs/013-workspace/copy-out.md). Absent for a document reached as the token's person.
+  copyOut?: boolean;
+};
 
 const nearest = (all: readonly FoundDocument[], input: string) => {
   const q = input.toLowerCase();
@@ -105,10 +113,16 @@ export async function resolveDocument(
   const url = parseDocumentUrl(input, host);
   if (url && 'shareCode' in url) {
     log('address document url 1 matches');
-    const shared = await api.json<{ document: { id: string; name: string } }>(
-      `/share/${encodeURIComponent(url.shareCode)}`,
-    );
-    return { id: shared.document.id, name: shared.document.name, shareCode: url.shareCode };
+    const shared = await api.json<{
+      document: { id: string; name: string; viewersCopyOut?: boolean };
+      role?: string;
+    }>(`/share/${encodeURIComponent(url.shareCode)}`);
+    return {
+      id: shared.document.id,
+      name: shared.document.name,
+      shareCode: url.shareCode,
+      copyOut: mayCopyOut(parseStoredLevel(shared.role), shared.document.viewersCopyOut !== false),
+    };
   }
   const id = url?.id ?? (FULL_ID.test(input) ? input : null);
   if (id) {
