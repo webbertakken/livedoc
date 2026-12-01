@@ -6,7 +6,6 @@ import * as Y from 'yjs';
 import { FILE_AUTHOR_COLOUR, type OfficeComment } from '@livedoc/document';
 import type { FileThread } from './file-threads';
 import { ImportedComments } from './imported-comments';
-import { PDF_MAX_MARKS } from './limits';
 import { PdfLiveChanges } from './live-changes';
 import { Mark } from './mark';
 import { PageName } from './page-name';
@@ -42,7 +41,7 @@ const ORIGIN = 'import-test';
 describe('ImportedComments.apply', () => {
   it('adds the marks and their threads in one change, counting each mark and reply', () => {
     const doc = PdfLiveChanges.load();
-    const changes = vi.fn();
+    const changes = vi.fn<(transaction: Y.Transaction) => void>();
     doc.on('afterTransaction', changes);
     const applied = ImportedComments.apply(
       doc,
@@ -88,9 +87,8 @@ describe('ImportedComments.apply', () => {
 
   it('counts a mark refused past the cap, without its thread', () => {
     const doc = new Y.Doc();
-    doc.transact(() => {
-      for (let n = 0; n < PDF_MAX_MARKS; n += 1) PdfLiveChanges.addMark(doc, square(`m${n}`));
-    });
+    // The live changes hold PDF_MAX_MARKS already.
+    vi.spyOn(PdfLiveChanges, 'addMark').mockReturnValueOnce('pdf_too_many_marks');
     const applied = ImportedComments.apply(
       doc,
       { marks: [square('over')], threads: [thread('over', false, said('o', 'x', 1))] },

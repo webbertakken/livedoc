@@ -44,6 +44,8 @@ function readFile(bytes: Uint8Array, format: CommentsFileFormat): CommentsFileRe
 
 const numbers = (values: readonly number[]) => PdfArray.of(...values.map((n) => PdfNumber.of(n)));
 const text = (value: string) => PdfString.fromString(value);
+const number = (value: number) => PdfNumber.of(value);
+const asName = (value: string) => PdfName.of(value);
 
 /** An annotation's entries as PDF writes them, but what it answers: that is set once every one is in the file. */
 export function entriesOf(a: ImportedAnnotation, name: string): PdfDict {
@@ -59,7 +61,7 @@ export function entriesOf(a: ImportedAnnotation, name: string): PdfDict {
   };
   set('C', a.colour, numbers);
   set('IC', a.interior, numbers);
-  set('CA', a.opacity, PdfNumber.of);
+  set('CA', a.opacity, number);
   set('T', a.title, text);
   set('Subj', a.subject, text);
   set('Contents', a.contents, text);
@@ -67,16 +69,16 @@ export function entriesOf(a: ImportedAnnotation, name: string): PdfDict {
   set('CreationDate', a.created, text);
   set('State', a.state, text);
   set('StateModel', a.stateModel, text);
-  set('Name', a.icon, PdfName.of);
+  set('Name', a.icon, asName);
   set('QuadPoints', a.quads, numbers);
   set('InkList', a.ink, (strokes) => PdfArray.of(...strokes.map(numbers)));
   set('L', a.line, numbers);
   set('LE', a.ends, (ends) => PdfArray.of(...ends.map((end) => PdfName.of(end))));
   set('Vertices', a.vertices, numbers);
-  set('Q', a.justification, PdfNumber.of);
+  set('Q', a.justification, number);
   set('DA', a.appearance, text);
   set('DS', a.textStyle, text);
-  set('Rotate', a.rotation, PdfNumber.of);
+  set('Rotate', a.rotation, number);
   if (a.width !== null || a.style !== null || a.dashes !== null) {
     const border: Record<string, PdfObject> = {};
     if (a.width !== null) border.W = PdfNumber.of(a.width);

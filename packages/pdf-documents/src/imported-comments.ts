@@ -50,7 +50,8 @@ export const ImportedComments = {
         const [first, ...rest] = thread.comments.map((c) => c.comment);
         if (!first || !added.has(thread.mark)) continue;
         if (!PdfThreads.begin(doc, thread.mark, first, origin)) continue;
-        for (const reply of rest) if (PdfThreads.reply(doc, thread.mark, reply, origin)) replies += 1;
+        for (const reply of rest)
+          if (PdfThreads.reply(doc, thread.mark, reply, origin)) replies += 1;
         if (thread.resolved) PdfThreads.resolve(doc, thread.mark, true, origin);
         threads += 1;
       }

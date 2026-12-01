@@ -48,7 +48,10 @@ export function boundedNumber(text: string | undefined): number | null {
 /** Numbers separated by commas, semicolons or spaces, at most `most`; null where any is not a number. */
 export function numberList(text: string | undefined, most: number): number[] | null {
   if (text === undefined) return null;
-  const parts = text.split(/[\s,;]+/).filter(Boolean).slice(0, most);
+  const parts = text
+    .split(/[\s,;]+/)
+    .filter(Boolean)
+    .slice(0, most);
   const numbers = parts.map(boundedNumber);
   return numbers.some((n) => n === null) ? null : (numbers as number[]);
 }
@@ -63,7 +66,10 @@ export function colourOf(text: string | undefined): number[] | null {
 /** XFDF's flag names as the bits they set; a name it does not know sets none. */
 export function flagsOf(text: string | undefined): number {
   const names = new Set((text ?? '').split(/[\s,]+/).map((name) => name.toLowerCase()));
-  return XFDF_FLAG_NAMES.reduce((bits, name, bit) => (names.has(name) ? bits | (1 << bit) : bits), 0);
+  return XFDF_FLAG_NAMES.reduce(
+    (bits, name, bit) => (names.has(name) ? bits | (1 << bit) : bits),
+    0,
+  );
 }
 
 const cut = (text: string | undefined, most: number): string | null =>

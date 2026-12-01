@@ -82,7 +82,10 @@ describe('readXfdf', () => {
       dashes: [3, 1],
       interior: [128 / 255, 128 / 255, 128 / 255],
     });
-    expect(ink!.ink).toEqual([[1, 2, 3, 4], [6, 7]]);
+    expect(ink!.ink).toEqual([
+      [1, 2, 3, 4],
+      [6, 7],
+    ]);
     expect(polygon!.vertices).toEqual([1, 1, 2, 2, 3, 3]);
     expect(box).toMatchObject({
       justification: 1,
@@ -133,7 +136,9 @@ describe('readXfdf', () => {
 
   it('cuts every string at its bound', () => {
     const long = 'x'.repeat(PDF_NAME_MAX_CHARS + 5);
-    const [square] = read(`<square page="0" rect="0,0,1,1" title="${long}" name="${long}"/>`).annotations;
+    const [square] = read(
+      `<square page="0" rect="0,0,1,1" title="${long}" name="${long}"/>`,
+    ).annotations;
     expect(square!.title).toHaveLength(PDF_NAME_MAX_CHARS);
     expect(square!.name).toHaveLength(PDF_NAME_MAX_CHARS);
   });
