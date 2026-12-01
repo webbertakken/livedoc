@@ -6,9 +6,8 @@
 // thread, its replies, edits, deletions, resolving and reactions made beside the marks, never an undo step; and the
 // comments panel's rows and filters. A session with no commenter reads the threads alone.
 import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 'react';
-import { mentionsInText, sanitizeMentions, type CommentMention } from '@livedoc/document';
+import type { CommentMention } from '@livedoc/document';
 import {
-  PDF_THREAD_MAX_COMMENTS,
   PdfThreads,
   type Mark,
   type Box,
@@ -29,13 +28,13 @@ import type { PdfChangeableStore } from './pdf-changeable-marks';
 import { addCommentedHighlight, PDF_THREADS_ORIGIN } from './pdf-comment';
 import { pdfCommentRows } from './pdf-comment-rows';
 import { addNote } from './pdf-note';
+import { usePdfThreadReplies } from './usePdfThreadReplies';
 import type { PdfPageStamping } from './usePdfStampTool';
 import { INSERT_COMMENT } from './pdf-menus';
 import type { PdfDocumentOpen } from './usePdfDocument';
 import type { PdfTextSelected } from './usePdfTextSelection';
 
-/** What is said when a thread holds the most comments it may (comments.md "Errors"). */
-export const THREAD_FULL_COPY = 'This thread is full. Start a new comment.';
+export { THREAD_FULL_COPY } from './usePdfThreadReplies';
 
 /** A draft: the selected text Comment took, on its page; a mark with no thread, its field focused or not; or a Note
  *  to be placed where the Note tool was pressed, in its page's box. Kept until it is sent or dropped. */
@@ -312,83 +311,18 @@ export function usePdfThreads({
     endNote();
   }, [held, openDraft, endNote]);
 
-  const reply = useCallback(
-    (
-      mark: string,
-      text: string,
-      mentions: readonly CommentMention[] = [],
-      assignee?: CommentMention,
-    ) => {
-      if (!doc || !commenter) return;
-      const thread = threads.find((t) => t.mark === mark);
-      if (thread && thread.comments.length >= PDF_THREAD_MAX_COMMENTS) {
-        debugLog('[pdf] thread-refused reason=thread_full');
-        return onProblem(THREAD_FULL_COPY);
-      }
-      if (!PdfThreads.reply(doc, mark, comment(text, mentions, assignee), PDF_THREADS_ORIGIN))
-        return;
-      track('Comment', 'Added', 'Pdf');
-      debugLog(`[pdf] thread-replied mark=${mark} mentions=${mentions.length}`);
-    },
-    [doc, commenter, threads, comment, onProblem],
+  const letGoOf = useCallback(
+    (mark: string) => setPicked((was) => (was === mark ? null : was)),
+    [],
   );
-
-  const edit = useCallback(
-    (mark: string, commentId: string, text: string) => {
-      if (!doc || !commenter) return;
-      // An edit keeps the mentions whose handle is still in its text, and adds none.
-      const held = threads
-        .find((t) => t.mark === mark)
-        ?.comments.find((c) => c.id === commentId)?.mentions;
-      const kept = held ? mentionsInText(text, sanitizeMentions(held) ?? []) : undefined;
-      const done = PdfThreads.edit(
-        doc,
-        mark,
-        commentId,
-        { text, at: Date.now(), ...(kept ? { mentions: kept } : {}) },
-        PDF_THREADS_ORIGIN,
-      );
-      debugLog(`[pdf] comment-edited mark=${mark} done=${done}`);
-    },
-    [doc, commenter, threads],
-  );
-
-  const remove = useCallback(
-    (mark: string, commentId: string) => {
-      if (!doc || !commenter) return;
-      const done = PdfThreads.remove(doc, mark, commentId, PDF_THREADS_ORIGIN);
-      if (done) track('Comment', 'Deleted', 'Pdf');
-      debugLog(`[pdf] comment-deleted mark=${mark} done=${done}`);
-    },
-    [doc, commenter],
-  );
-
-  const resolve = useCallback(
-    (mark: string, resolved: boolean) => {
-      if (!doc || !commenter) return;
-      if (!PdfThreads.resolve(doc, mark, resolved, PDF_THREADS_ORIGIN)) return;
-      if (resolved) setPicked((was) => (was === mark ? null : was));
-      track('Comment', resolved ? 'Resolved' : 'Unresolved', 'Pdf');
-      debugLog(`[pdf] thread-resolved mark=${mark} resolved=${resolved}`);
-    },
-    [doc, commenter],
-  );
-
-  const react = useCallback(
-    (mark: string, commentId: string, emoji: string, on: boolean) => {
-      if (!doc || !commenter) return;
-      const done = PdfThreads.react(
-        doc,
-        mark,
-        commentId,
-        { emoji, key: commenter.key, on },
-        PDF_THREADS_ORIGIN,
-      );
-      if (done && on) track('Comment', 'Added', 'PdfReaction');
-      debugLog(`[pdf] comment-reacted mark=${mark} on=${on} done=${done}`);
-    },
-    [doc, commenter],
-  );
+  const { reply, edit, remove, resolve, react } = usePdfThreadReplies({
+    doc,
+    commenter,
+    threads,
+    comment,
+    onProblem,
+    onResolved: letGoOf,
+  });
 
   /** Goes to a thread: its page in view and its card shown. */
   const go = useCallback(

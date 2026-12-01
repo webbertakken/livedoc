@@ -96,7 +96,8 @@ test('a mark made here is selected, moved by a drag and the arrow keys, and dele
   await rectangle.focus();
   await expect(outlines).toHaveCount(1);
   const box = (await first.boundingBox())!;
-  await page.mouse.click(box.x + box.width * 0.85, box.y + box.height * 0.38);
+  // Left of the marks: the chosen mark's comment card stands at the right (comments.md "Anchors").
+  await page.mouse.click(box.x + box.width * 0.1, box.y + box.height * 0.38);
   await expect(outlines).toHaveCount(0);
 
   // A box drawn from empty space (the top margin) selects every mark it touches; ⇧ with one adds to the selection.
