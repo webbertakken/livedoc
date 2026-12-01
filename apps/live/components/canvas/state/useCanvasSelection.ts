@@ -4,6 +4,7 @@ import { useArrowConnect } from '@/app/document/[id]/useArrowConnect';
 import { useEditorDrag } from '@/hooks/canvas/useEditorDrag';
 import { useElementSelectionActions } from '@/hooks/canvas/useElementSelectionActions';
 import { useEntityActions } from '@/hooks/canvas/useEntityActions';
+import { planStateFor } from '@/hooks/plan-part/plan-part-store';
 import type { BoardActions } from './useBoardActions';
 import type { CanvasClipboard } from './useCanvasClipboard';
 import type { CoreWithActs } from './canvas-tiers';
@@ -39,7 +40,6 @@ export function useCanvasSelection(core: CoreWithActs) {
     lockedByOther,
     markCheckpoint,
     participant,
-    plan,
     readSelection,
     setEditingId,
     setFormatSourceId,
@@ -103,7 +103,15 @@ export function useCanvasSelection(core: CoreWithActs) {
     markCheckpoint,
     cancelToCheckpoint,
     onIconElementDroppedOnShape: editsBlocked ? undefined : dropIconElementOnShape,
-    onPlanCardDroppedOnBoard: editsBlocked ? undefined : plan.dropPlanCardOnBoard,
+    // A Plan card is only on the canvas while the Plan part is in: its drop is the part's, read as it lands.
+    onPlanCardDroppedOnBoard: editsBlocked
+      ? undefined
+      : (card, status, boardId) =>
+          (core.documentId ? planStateFor(core.documentId) : null)?.plan.dropPlanCardOnBoard(
+            card,
+            status,
+            boardId,
+          ),
     autoRebindArrowsRef,
     styleNewElement: styleMemory.styleNewElement,
     alignmentGuidesRef,

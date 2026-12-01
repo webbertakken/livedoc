@@ -34,6 +34,7 @@ async function land(tab: Tab): Promise<Tab> {
       markTabLoaded: vi.fn(),
       bringCardTypes: vi.fn(),
       seedCards: vi.fn(),
+      awaitPlan: async () => true,
     }),
   );
   await act(async () => {

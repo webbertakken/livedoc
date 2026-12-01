@@ -17,7 +17,7 @@ vi.mock('@/lib/offline/offline-convert', async (orig) => ({
 }));
 vi.mock('@/lib/telemetry', () => ({ track }));
 
-import { SyncStillSavingError } from '@/lib/offline/offline-convert';
+import { SyncStillSavingError } from '@/lib/offline/sync-failures';
 import { SYNC_SAVE_WAIT_MS, useSyncInPlace } from './useSyncInPlace';
 
 const DATA = 'data:image/png;base64,AAAA';

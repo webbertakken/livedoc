@@ -58,7 +58,7 @@ export const addHint = (): string =>
   `Select some text and press ${currentOfficePlatform().platform === 'mac' ? '⌘⌥M' : 'Ctrl+Alt+M'} to comment.`;
 
 /** The files Import comments offers to choose (comments.md "Import comments"). */
-export const COMMENTS_FILE_ACCEPT = '.xfdf,application/vnd.adobe.xfdf';
+export const COMMENTS_FILE_ACCEPT = '.xfdf,.fdf,application/vnd.adobe.xfdf,application/vnd.fdf';
 
 export function PdfCommentsPanel({
   panels,

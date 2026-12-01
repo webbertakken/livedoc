@@ -18,16 +18,16 @@ import {
   type CommentsFileKind,
   type CommentsFileRead,
   type ImportedAnnotation,
-} from './comments-file';
+} from '../comments-file';
+import { cutText, withinReach } from '../comments-bounds';
 import {
   PDF_DRAWING_MAX_POINTS,
   PDF_IMPORT_COMMENTS_MAX,
   PDF_MARK_MAX_QUADS,
   PDF_MARK_TEXT_MAX_CHARS,
-  PDF_MAX_COORDINATE,
   PDF_NAME_MAX_CHARS,
   PDF_POLYGON_MAX_CORNERS,
-} from './limits';
+} from '../limits';
 
 /** Each kind by its XFDF element: its PDF name in lower case. */
 const KIND_OF: ReadonlyMap<string, CommentsFileKind> = new Map(
@@ -41,8 +41,7 @@ const STYLE_OF: ReadonlyMap<string, string> = new Map(
 /** A number from the file, held within a page's reach; null where it is none. */
 export function boundedNumber(text: string | undefined): number | null {
   if (text === undefined || text.trim() === '') return null;
-  const n = Number(text);
-  return Number.isFinite(n) ? Math.max(-PDF_MAX_COORDINATE, Math.min(PDF_MAX_COORDINATE, n)) : null;
+  return withinReach(Number(text));
 }
 
 /** Numbers separated by commas, semicolons or spaces, at most `most`; null where any is not a number. */
@@ -72,8 +71,7 @@ export function flagsOf(text: string | undefined): number {
   );
 }
 
-const cut = (text: string | undefined, most: number): string | null =>
-  text === undefined ? null : text.slice(0, most);
+const cut = cutText;
 
 const pairOf = (text: string | undefined): [number, number] | null => {
   const pair = numberList(text, 2);

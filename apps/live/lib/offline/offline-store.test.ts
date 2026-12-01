@@ -32,8 +32,8 @@ import { nextLocalOpens } from './offline-opens';
 afterEach(() => __setOfflineBackend(null));
 
 describe('offline transforms', () => {
-  it('projects a record into a valid, unshared document', () => {
-    const d = recordToDocument(rec({ tabs: [tab('t1', { folder: 'A' })] }));
+  it('projects a record into a valid, unshared document', async () => {
+    const d = await recordToDocument(rec({ tabs: [tab('t1', { folder: 'A' })] }));
     expect(d).toMatchObject({
       id: 'd1',
       ownerId: OFFLINE_OWNER_ID,
@@ -48,10 +48,10 @@ describe('offline transforms', () => {
   });
 
   // docs/specs/029-sheets/sheet-store.md "Offline documents": an offline spreadsheet opens as one.
-  it("projects a spreadsheet's workbook row, and none for another document", () => {
+  it("projects a spreadsheet's workbook row, and none for another document", async () => {
     const workbook = { format: 'ods', settings: {} } as never;
-    expect(recordToDocument(rec({ workbook })).workbook).toBe(workbook);
-    expect(recordToDocument(rec())).not.toHaveProperty('workbook');
+    expect((await recordToDocument(rec({ workbook }))).workbook).toBe(workbook);
+    expect(await recordToDocument(rec())).not.toHaveProperty('workbook');
   });
 
   it('makes a spreadsheet in this browser with its workbook row', async () => {

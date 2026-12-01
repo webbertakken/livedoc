@@ -104,6 +104,7 @@ export function DocumentGroup({
           {readOnly || tabs.spreadsheet ? null : (
             <AddTabMenu
               onAdd={tabs.onAdd}
+              pending={tabs.addPending === true}
               tabMode={newTabMode(activeTab)}
               offers={tabs.addTabOffers}
             />

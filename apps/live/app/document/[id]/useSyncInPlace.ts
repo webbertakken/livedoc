@@ -1,6 +1,6 @@
 import type { Dispatch, MutableRefObject, SetStateAction } from 'react';
 import type { Tab } from '@livedoc/document';
-import { saveOfflineToCloud, SyncStillSavingError } from '@/lib/offline/offline-convert';
+import { SyncStillSavingError } from '@/lib/offline/sync-failures';
 import { rewriteImageIds } from '@/lib/offline/offline-images';
 import { track } from '@/lib/telemetry';
 import { debugLog } from '@/lib/debug-log';
@@ -37,6 +37,8 @@ export function useSyncInPlace(deps: {
       if (Date.now() > deadline) throw new SyncStillSavingError();
       await new Promise((r) => setTimeout(r, SYNC_SAVE_POLL_MS));
     }
+    // The sync's code (with the items and sheets it carries) loads only when someone syncs.
+    const { saveOfflineToCloud } = await import('@/lib/offline/offline-convert');
     const { imageIds } = await saveOfflineToCloud(documentId, ownerId);
     const now = latest.current;
     if (imageIds.size > 0) {

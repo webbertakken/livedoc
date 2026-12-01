@@ -17,7 +17,7 @@ import {
 } from './board';
 import { GANTT_NAMES_MAX_PX, GANTT_NAMES_MIN_PX } from './plan-view-gantt';
 import { isGanttRowOrder } from './gantt-row-order';
-import { ITEM_TYPE_PATTERN } from './limits';
+import { ITEM_TYPE_PATTERN, PLAN_VIEW_TITLE_MAX } from './limits';
 import { doneColumnsOf } from './done-columns';
 import { ITEM_TYPES, LEGACY_PARENT_GROUPING, type ItemTypeDef } from './item-types';
 import { isCardSearchFilters } from './card-search';
@@ -134,8 +134,6 @@ export function isPlanViewSettings(value: unknown): boolean {
     return false;
   return true;
 }
-
-export const PLAN_VIEW_TITLE_MAX = 80;
 
 // The fields a card type must offer to feed a view (docs/specs/026-plan/plan-views.md "Card types"): a Gantt
 // chart draws Start to Due, a Due Calendar places by Due and a Start Calendar by Start, Priority by Status counts by Priority, and a metric reads

@@ -33,7 +33,7 @@ import { track } from '@/lib/telemetry';
 import { useTeamFolderActions } from '@/hooks/ui/useTeamFolderActions';
 import { getTheme, themeChartPalette, themeViewMap, type ThemeId } from '@/lib/themes';
 import { resolveViewBackdrop } from '@/lib/view-backdrop';
-import { readDrawPattern } from '@/lib/whiteboard-dock-prefs';
+import { readDrawPattern } from '@/lib/draw-pattern';
 import { useAppearance } from '@/hooks/ui/useAppearance';
 import { useIsLandscapePhone } from '@/hooks/ui/useIsMobileViewport';
 import {
@@ -274,7 +274,7 @@ export function EditorCanvasHost() {
     openAssignActionDialog,
     completeAction,
     reopenAction,
-    linkedActions,
+    openActionsBoard,
     openCellLinkPicker,
     openComments,
     openDocument,
@@ -845,9 +845,7 @@ export function EditorCanvasHost() {
                       configure: openAssignActionDialog,
                       complete: completeAction,
                       reopen: reopenAction,
-                      ...(linkedActions.openOnBoard
-                        ? { openBoard: () => linkedActions.openOnBoard?.() }
-                        : {}),
+                      ...(openActionsBoard ? { openBoard: () => openActionsBoard() } : {}),
                     }
               }
               // Everyone sees what a Picker holds; only an Editor spins it (ElementFaceRouter, share-roles.md).

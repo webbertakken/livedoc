@@ -54,6 +54,9 @@ export function useTemplateFlow(opts: {
   seedCards: (creates: readonly ItemCreate[]) => void;
   // A form template starts its form on the tab, as Start Planning's Forms do (docs/specs/030-forms/forms.md).
   startForm?: (starter: StarterId) => void;
+  // A Plan or form template is the Plan part's to make (docs/specs/006-document/kinds-outside-the-canvas.md "The Plan
+  // part"): whether it may go ahead, once the part is in; false for a second pick while the first waits.
+  awaitPlan: (act: string) => Promise<boolean>;
   // A spreadsheet template makes a spreadsheet linked from the tab, as Start Planning's Spreadsheets do
   // (docs/specs/029-sheets/templates.md "Where they show"): its sheet template, none for Blank Spreadsheet; a
   // companion template's is named and linked after its drawing, the drawing kept open.
@@ -83,6 +86,7 @@ export function useTemplateFlow(opts: {
     seedCards,
     startForm,
     startSpreadsheet,
+    awaitPlan,
   } = opts;
 
   // The visitor name prompt: Join keeps the name typed (or the one they had), Cancel the one they had.
@@ -122,6 +126,9 @@ export function useTemplateFlow(opts: {
       sheetTemplateOfKind,
       templateTabName,
     } = await import('@/lib/template-builders');
+    // Its boards, cards and form are the Plan part's: the pick waits for it, pending meanwhile.
+    if ((isPlanTemplateKind(kind) || isFormTemplateKind(kind)) && !(await awaitPlan('template')))
+      return;
     // The first tab's template names a document still on a default name ("Untitled Flowchart",
     // docs/specs/007-editor/templates-by-mode.md "The document's name"); a name someone gave it stays.
     if (tabs[0]?.id === activeId && isDefaultDocumentName(documentName)) {

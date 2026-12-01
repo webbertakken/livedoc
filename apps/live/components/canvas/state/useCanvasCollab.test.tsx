@@ -14,6 +14,12 @@ vi.mock('@/hooks/canvas/useCollabElements', () => ({
 vi.mock('@/hooks/canvas/useQuizElements', () => ({ useQuizElements: () => ({}) }));
 vi.mock('@/hooks/collab/useDragPreviewBroadcast', () => ({ useDragPreviewBroadcast: vi.fn() }));
 vi.mock('@/hooks/plan/vote-tally', () => ({ voteTallies: vi.fn() }));
+// The Plan part, in: a tally is its items' write.
+const writeQuiet = vi.hoisted(() => vi.fn(async () => true));
+vi.mock('@/hooks/plan-part/plan-part-store', () => ({
+  withPlanPart: (_doc: string | null, _act: string, run: (part: unknown) => void) =>
+    run({ planItems: { writeQuiet } }),
+}));
 vi.mock('@/lib/poll-capture', () => ({ pollResultElement: vi.fn(() => ({ id: 'chart' })) }));
 vi.mock('@/lib/telemetry', () => ({ track: vi.fn() }));
 
@@ -30,7 +36,6 @@ function coreWith(over: Record<string, unknown>): DocumentCore {
     ideaPosts: { post: vi.fn() },
     livePoll: { poll: null, answers: new Map() },
     livePresence: [],
-    planItems: { writeQuiet: vi.fn(async () => undefined) },
     reactions: { play: vi.fn() },
     toast: { info: vi.fn() },
     zoomRef: { current: 1 },
@@ -48,9 +53,7 @@ describe('useCanvasCollab', () => {
     result.current.endVote();
 
     expect(voteTallies).toHaveBeenCalledWith(vote);
-    await waitFor(() =>
-      expect(core.planItems.writeQuiet).toHaveBeenCalledWith({ kind: 'tally', tallies }),
-    );
+    await waitFor(() => expect(writeQuiet).toHaveBeenCalledWith({ kind: 'tally', tallies }));
   });
 
   it('tallies nothing when the end was refused', () => {

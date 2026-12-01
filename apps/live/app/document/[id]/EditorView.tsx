@@ -1,6 +1,7 @@
 'use client';
 
 import { usePublishDocumentVisibility } from '@/hooks/editor/document-visibility-store';
+import { usePlanStateField } from '@/hooks/plan-part/plan-part-store';
 import { CanvasFocusProvider } from '@/hooks/canvas/useCanvasFocus';
 import dynamic from 'next/dynamic';
 import { CommentBadgesContext } from '@/components/canvas/CommentBadgesContext';
@@ -23,7 +24,7 @@ import { useOwnerControlsWatch } from './owner-controls-watch';
 import { canvasSurface } from '@livedoc/document';
 import { resolveViewBackdrop } from '@/lib/view-backdrop';
 import { CanvasPatternContext } from '@/components/canvas/canvas-pattern-context';
-import { readDrawPattern } from '@/lib/whiteboard-dock-prefs';
+import { readDrawPattern } from '@/lib/draw-pattern';
 import { CanvasSurfaceProvider } from '@/components/canvas/CanvasSurfaceContext';
 import { CanvasFinishProvider } from '@/components/canvas/CanvasFinishContext';
 import { SketchFilterDefs } from '@/components/canvas/SketchFilterDefs';
@@ -104,6 +105,8 @@ const TextDocumentDrawingBar = dynamic(
 // scope changed from the page's locals to the destructured context.
 export function EditorView() {
   const ctx = useEditorContext();
+  // Plan's slice, absent until the Plan part is in: Plan boards and cards draw nothing of it meanwhile.
+  const plan = usePlanStateField('plan');
   // Offline Mode (docs/specs/006-document/offline-mode.md): a document saved only in this browser. Drives the
   // "This Browser" header badge and hides server-only actions (Share).
   const isOffline = useIsOfflineDocument(ctx.documentId);
@@ -421,6 +424,7 @@ export function EditorView() {
               activeTabHasContent: activeTab.elements.length > 0,
               onSelect: selectTab,
               onAdd: (choice) => addTab(choice),
+              addPending: ctx.planActPending === 'add-tab',
               onRename: renameTab,
               onDuplicate: duplicateTab,
               onDelete: deleteTab,
@@ -502,7 +506,7 @@ export function EditorView() {
               <SketchFilterDefs />
               {/* Plan boards and cards, and the dialogs that draw them (exports), read the items and
               their actions here (docs/specs/026-plan/plan-board.md). */}
-              <PlanProvider value={ctx.plan.context}>
+              <PlanProvider value={plan?.context}>
                 <FormBoardContext.Provider value={formBoard}>
                   {/* The sheets bridge, and cell comments (docs/specs/029-sheets/sheet.md "Cell comments"): every Sheet
                 opens its cells' threads through the editor's one comment popover. */}
@@ -598,8 +602,8 @@ export function EditorView() {
                                             </CommentBadgesContext.Provider>
                                           </AgentFocusContext.Provider>
                                         </ChangesetRevealContext.Provider>
-                                        {ctx.plan.openItemId || ctx.plan.editingType ? (
-                                          <PlanSheetsHost plan={ctx.plan} />
+                                        {plan && (plan.openItemId || plan.editingType) ? (
+                                          <PlanSheetsHost plan={plan} />
                                         ) : null}
                                       </AreaErrorBoundary>
                                       {/* Presenting (docs/specs/012-collaboration/presentation-mode.md) renders over everything and takes the keyboard.

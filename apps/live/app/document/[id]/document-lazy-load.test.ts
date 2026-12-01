@@ -503,6 +503,88 @@ describe('the element kind families', () => {
 describe('the Plan part', () => {
   const page = reachableFrom('app/document/[id]/page.tsx');
 
+  // The modules of the items and forms packages the page may still reach, each a leaf of its own (plans/0027 Slice 4,
+  // phase f): everything else of Plan's loads with the part, a This Browser document or the act that needs it.
+  const ITEMS_KEPT: Record<string, string> = {
+    limits: 'bounds and id patterns: a tab name, a form and the api check them',
+    person:
+      'this person as items and sheets name them (useItemPerson): a spreadsheet needs it without Plan',
+    sha256: 'the one-way hash person.ts and a Q&A board take',
+    slug: 'the slug of an element reference (element-refs in the document package)',
+    'item-types':
+      'the default card types a card slide draws while the Plan part is out (PresentationHost)',
+    'collecting-board': 'whether the document has an Actions board: the part loads for it',
+  };
+  const FORMS_KEPT: Record<string, string> = {
+    read: 'a Form tab renamed or duplicated takes the name as its heading (lib/form-tab)',
+    model: 'the form shapes read.ts reads',
+    limits: 'the heading bound',
+  };
+  const taken = (pkg: string, files: Iterable<string>, readFile: (f: string) => string) =>
+    [...files].flatMap((file) =>
+      packageImports(readFile(file))
+        .filter(({ from }) => from === pkg)
+        .map(({ name }) => name),
+    );
+
+  it('reaches only the leaves of the forms package it keeps', () => {
+    const forms = packageModules('@livedoc/forms')!;
+    const reached = forms.reachedBy(taken('@livedoc/forms', page, read));
+    expect([...reached].filter((m) => !(m in FORMS_KEPT))).toEqual([]);
+  });
+
+  // The modules of the document package the page reaches that still take Plan's code from the items package: its
+  // element validator (a Plan board's set-up, a card's item id), its shape factory (a board's preset) and a board's
+  // patch as an element delta applies it (its set-up read). Cut with the document package's canvas-only modules in
+  // plans/0027 Slice 5, which empties this list.
+  const DOCUMENT_ITEMS_AWAITING_SLICE_5: readonly string[] = [
+    'validate-shape',
+    'shape-factory',
+    'plan-board-patch',
+  ];
+  const documentDir = join(repoRoot, 'packages', 'document', 'src');
+  const readDocument = (m: string) => readFileSync(join(documentDir, `${m}.ts`), 'utf8');
+
+  it('reaches only the leaves of the items package it keeps, through the forms and document packages too', () => {
+    const forms = packageModules('@livedoc/forms')!;
+    const formsDir = join(repoRoot, 'packages', 'forms', 'src');
+    const viaForms = taken(
+      '@livedoc/items',
+      forms.reachedBy(taken('@livedoc/forms', page, read)),
+      (m) => readFileSync(join(formsDir, `${m}.ts`), 'utf8'),
+    );
+    // The document package passes some of the items package's names on from its index.
+    const takenFromDocument = taken('@livedoc/document', page, read);
+    const passedOn = packageReExports(readDocument('index'))
+      .filter(({ from, name }) => from === '@livedoc/items' && takenFromDocument.includes(name))
+      .map(({ name }) => name);
+    const documentModules = [...packageModules('@livedoc/document')!.reachedBy(takenFromDocument)];
+    const viaDocument = taken(
+      '@livedoc/items',
+      documentModules.filter((m) => !DOCUMENT_ITEMS_AWAITING_SLICE_5.includes(m)),
+      readDocument,
+    );
+    const items = packageModules('@livedoc/items')!;
+    const reached = items.reachedBy([
+      ...taken('@livedoc/items', page, read),
+      ...viaForms,
+      ...viaDocument,
+      ...passedOn,
+    ]);
+    expect([...reached].filter((m) => !(m in ITEMS_KEPT))).toEqual([]);
+  });
+
+  it('names only document modules the page still reaches as awaiting Slice 5', () => {
+    const documentModules = new Set(
+      packageModules('@livedoc/document')!.reachedBy(taken('@livedoc/document', page, read)),
+    );
+    const takingItems = [...documentModules].filter(
+      (m) => taken('@livedoc/items', [m], readDocument).length > 0,
+    );
+    expect(DOCUMENT_ITEMS_AWAITING_SLICE_5.filter((m) => !documentModules.has(m))).toEqual([]);
+    expect(DOCUMENT_ITEMS_AWAITING_SLICE_5.every((m) => takingItems.includes(m))).toBe(true);
+  });
+
   it('is imported on demand by its store', () => {
     expect(read('hooks/plan-part/plan-part-store.ts')).toContain(
       "import('@/components/plan/part/PlanPartHost')",
@@ -516,6 +598,18 @@ describe('the Plan part', () => {
     'hooks/plan/usePlanItems.ts',
     'hooks/plan/useItemTypes.ts',
     'hooks/plan/usePlanPresence.ts',
+    'hooks/plan/usePlanSlice.ts',
+    'hooks/plan/useLinkedActionCards.ts',
+    'hooks/plan/usePresetCardTypes.ts',
+    'hooks/plan/useTeamPeople.ts',
+    'hooks/forms/useFormActions.ts',
+    'hooks/forms/useStarterSpreadsheet.ts',
+    'hooks/plan/usePlanTabSweep.ts',
+    'hooks/plan/useMergeDuplicateStatuses.ts',
+    'hooks/plan/usePlanTabConversion.ts',
+    'hooks/plan/usePlanTourLeftovers.ts',
+    'hooks/plan/useBoardDeleteGuard.ts',
+    'hooks/plan/usePlanTabImport.ts',
   ])('keeps %s out of the page’s first load', (module) => {
     expect(page.has('hooks/plan-part/plan-part-store.ts')).toBe(true);
     expect(page.has(module)).toBe(false);
@@ -523,6 +617,12 @@ describe('the Plan part', () => {
 });
 
 describe('the document core', () => {
+  // The core reads none of the Plan part's values while rendering (plans/0027 Slice 4): its acts reach the part when
+  // they run, so a change in the part never re-renders the core.
+  it('subscribes to nothing of the Plan part', () => {
+    expect(read('app/document/[id]/useEditorState.ts')).not.toMatch(/usePlanState(Field)?\(/);
+  });
+
   // The core's own hooks (history, item undo, document actions, the tool, the view, the tab's canvas, the photo draft)
   // live in hooks/editor; hooks/canvas is the canvas's, run by the canvas state (plans/0027 Slice 3), so a canvas hook
   // added to the core fails here.

@@ -1,5 +1,4 @@
 import type { WorkbookRecord } from '@livedoc/sheets';
-import { readItemTypeCatalogue } from '@livedoc/items';
 import type { SavedItemTypes } from '@/lib/api/item-types';
 import type { Dispatch, MutableRefObject, SetStateAction } from 'react';
 import type { Tab } from '@livedoc/document';
@@ -147,8 +146,9 @@ export function makeSeedFetchedDocument(deps: {
     lastSavedNameRef.current = fetched.name;
     setDocumentName(fetched.name);
     setDocumentPresentation(fetched.presentation ?? null);
+    // As stored: the Plan part reads it (useItemTypes), keeping it only when valid.
     setDocumentItemTypes({
-      itemTypes: readItemTypeCatalogue(fetched.itemTypes ?? null),
+      itemTypes: fetched.itemTypes ?? null,
       itemTypesRev: fetched.itemTypesRev ?? 0,
     });
     setDocumentWorkbook(fetched.workbook ?? null);

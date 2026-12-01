@@ -144,15 +144,10 @@ const keptApi = await import('../api/workbook-kept');
 const pdfConversion = await import('./offline-pdf-conversion');
 const partings = await import('./offline-partings');
 const { LocalBlobRefused } = await import('../blob-store/local-blob-store');
-const {
-  ConversionInProgressError,
-  SyncStillSavingError,
-  conversionInProgress,
-  saveOfflineToCloud,
-  syncFailureMessage,
-  takeCloudOffline,
-  takeOfflineFailureMessage,
-} = await import('./offline-convert');
+const { ConversionInProgressError, conversionInProgress, saveOfflineToCloud, takeCloudOffline } =
+  await import('./offline-convert');
+const { SyncStillSavingError, syncFailureMessage, takeOfflineFailureMessage } =
+  await import('./sync-failures');
 
 beforeEach(() => {
   calls.length = 0;
@@ -722,7 +717,7 @@ describe('syncFailureMessage', () => {
   });
 
   it('says the local copy is safe when the sync stopped itself', async () => {
-    const { OfflineSyncIncompleteError } = await import('./offline-sync');
+    const { OfflineSyncIncompleteError } = await import('./sync-failures');
     expect(syncFailureMessage(new OfflineSyncIncompleteError('kept_changing'))).toMatch(
       /kept changing/i,
     );

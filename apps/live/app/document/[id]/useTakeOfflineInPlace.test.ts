@@ -22,7 +22,7 @@ vi.mock('@/lib/offline/local-move-dismissal', () => dismissal);
 vi.mock('@/lib/placement-defaults/template-pick-handoff', () => handoff);
 vi.mock('@/lib/telemetry', () => ({ track }));
 
-import { SyncStillSavingError } from '@/lib/offline/offline-convert';
+import { SyncStillSavingError } from '@/lib/offline/sync-failures';
 import { SYNC_SAVE_WAIT_MS } from './useSyncInPlace';
 import { useTakeOfflineInPlace } from './useTakeOfflineInPlace';
 

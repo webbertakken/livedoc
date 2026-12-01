@@ -32,6 +32,7 @@ function flow() {
       markTabLoaded: vi.fn(),
       bringCardTypes: vi.fn(),
       seedCards: vi.fn(),
+      awaitPlan: async () => true,
     }),
   );
   return { result, confirmName, setSelfParticipant, setIdentityPromptOpen };

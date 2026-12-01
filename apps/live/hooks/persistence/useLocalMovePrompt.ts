@@ -3,7 +3,6 @@
 import { useEffect, useState } from 'react';
 import { formatRelativeTime } from '@livedoc/ui';
 import { offlineIdCount, offlineListDocuments } from '@/lib/offline/offline-store';
-import { saveOfflineToCloud } from '@/lib/offline/offline-convert';
 import { dismissLocalMove, shouldOfferLocalMove } from '@/lib/offline/local-move-dismissal';
 import { track } from '@/lib/telemetry';
 import { debugLog } from '@/lib/debug-log';
@@ -86,6 +85,8 @@ export function useLocalMovePrompt(opts: {
     for (const [i, row] of picked.entries()) {
       setPhase({ kind: 'moving', done: i, total: picked.length });
       try {
+        // The move's code (with the items it carries) loads only when someone moves a document.
+        const { saveOfflineToCloud } = await import('@/lib/offline/offline-convert');
         await saveOfflineToCloud(row.key, accountId);
         track('Document', 'Moved', 'SavedToCloud');
       } catch (err) {

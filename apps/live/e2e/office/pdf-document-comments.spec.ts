@@ -694,7 +694,7 @@ test('Export comments writes the listed threads as XFDF and as FDF', async ({
 
 // Import comments (docs/specs/035-pdf-documents/comments.md "Import comments"): one PDF's comments exported as XFDF and
 // imported by an Editor into another PDF become its marks and threads, every comment "From the file"; importing the
-// same file again adds nothing and says so.
+// same comments again, as FDF, adds nothing and says so.
 test('Import comments reads an exported XFDF file onto another PDF', async ({
   page,
   pageErrors,
@@ -715,6 +715,12 @@ test('Import comments reads an exported XFDF file onto another PDF', async ({
     page.getByRole('menuitem', { name: 'Export comments as XFDF' }).click(),
   ]);
   const exported = await xfdf.path();
+  await panel.getByRole('button', { name: 'More comment actions' }).click();
+  const [fdf] = await Promise.all([
+    page.waitForEvent('download'),
+    page.getByRole('menuitem', { name: 'Export comments as FDF' }).click(),
+  ]);
+  const exportedFdf = await fdf.path();
 
   // A fresh PDF of two pages, with no comments of its own.
   await page.goto('/explorer/all');
@@ -748,7 +754,8 @@ test('Import comments reads an exported XFDF file onto another PDF', async ({
     page.waitForEvent('filechooser'),
     page.getByRole('menuitem', { name: 'Import comments…' }).click(),
   ]);
-  await again.setFiles(exported);
+  // The same comments as FDF: every one is here already.
+  await again.setFiles(exportedFdf);
   await expect(page.getByText('Those comments are here already.')).toBeVisible();
   await expect(rows).toHaveCount(3);
   expectNoPageErrors(pageErrors);

@@ -43,6 +43,10 @@ vi.mock('@/app/document/[id]/EditorContext', () => ({
   useEditorContext: () => ctx.current,
   useOptionalEditorContext: () => ctx.current,
 }));
+// The Plan part, in for this document: its slice is the editor's `plan` below.
+vi.mock('@/hooks/plan-part/plan-part-store', () => ({
+  planStateFor: () => ({ plan: ctx.current.plan }),
+}));
 
 const setUserPreferences = vi.fn();
 const writeUserPreferences = vi.fn();
@@ -67,6 +71,7 @@ const editor = (over: Record<string, unknown> = {}) => {
     setUserPreferences,
     writeUserPreferences,
     selfParticipant: { id: 'me' },
+    documentId: 'doc-1',
     plan: { openItemId: null, showItem, closeItem },
     tickTabs,
     scrollIntoView,

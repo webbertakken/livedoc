@@ -14,6 +14,13 @@ import type { PlanTabChoice } from './plan-start-landing';
 // (docs/specs/006-document/kinds-outside-the-canvas.md "The tab strip").
 export type AddTabChoice = 'tab' | PlanTabChoice | 'text-document' | 'pdf';
 
+// The Plan tabs among them: each is the Plan part's to draw, so adding one waits for it.
+export const PLAN_ADD_CHOICES: ReadonlySet<AddTabChoice> = new Set<PlanTabChoice>([
+  'board',
+  'sheet',
+  'dashboard',
+]);
+
 // How a new tab opens for its maker (docs/specs/007-editor/editor-modes.md "+ adds a tab or a Plan tab"). A **Tab**
 // opens in the mode of `source`, the tab its maker was on, for everyone: a Pages tab's + makes a Pages tab, a Sketch
 // tab's a Sketch tab; from Structured, an event-storming board or a Plan tab it opens in Structured, left unwritten

@@ -7,7 +7,7 @@ import { Button } from '@livedoc/ui';
 import { allowSheetImports } from '@/lib/api/sheet-imports';
 import type { SheetsScope } from '@/lib/api/sheets';
 import { debugLog } from '@/lib/debug-log';
-import { syncFailureMessage } from '@/lib/offline/offline-convert';
+import { syncFailureMessage } from '@/lib/offline/sync-failures';
 import { track } from '@/lib/telemetry';
 
 export const IMPORT_ACCESS_WORDS = {

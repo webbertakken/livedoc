@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { newItemId } from '@livedoc/items';
+import { planStateFor } from '@/hooks/plan-part/plan-part-store';
 import { useEditorContext } from '@/app/document/[id]/EditorContext';
 import { useLatest } from '@/hooks/ui/useLatest';
 import { debugLog } from '@/lib/debug-log';
@@ -63,6 +64,8 @@ const NO_SUBJECT: Subject = { boardId: null, sheetId: null };
 export function PlanTourHost() {
   const ctx = useEditorContext();
   const [subject, setSubject] = useState<Subject>(NO_SUBJECT);
+  // The Plan part's slice, read when a step acts (its boards are on screen, so the part is in).
+  const planNow = () => (ctx.documentId ? planStateFor(ctx.documentId)?.plan : undefined);
 
   // The Boards track's example card, while it is on the board (writeQuiet: no undo step, so Undo never brings it
   // back), recorded as a leftover so a reload mid-tour still takes it away (usePlanTourLeftovers).
@@ -75,8 +78,8 @@ export function PlanTourHost() {
     const id = tourCardRef.current;
     if (!id) return;
     tourCardRef.current = null;
-    if (ctx.plan.openItemId === id) ctx.plan.closeItem();
-    void ctx.plan.writeQuiet({ kind: 'delete', id }, { silent: true });
+    if (planNow()?.openItemId === id) planNow()?.closeItem();
+    void planNow()?.writeQuiet({ kind: 'delete', id }, { silent: true });
     writeLeftover(null);
   };
   const removeTourCardRef = useLatest(removeTourCard);
@@ -99,7 +102,7 @@ export function PlanTourHost() {
       const id = newItemId();
       tourCardRef.current = id;
       writeLeftover({ documentId: ctx.documentId, elementId: '', itemIds: [id] });
-      const ok = await ctx.plan.writeQuiet(
+      const ok = await planNow()?.writeQuiet(
         {
           kind: 'create',
           creates: [
@@ -125,14 +128,14 @@ export function PlanTourHost() {
       const id = tourCardRef.current;
       const next = boardSetup()?.columns[1];
       if (!id || !next) return;
-      void ctx.plan.writeQuiet(
+      void planNow()?.writeQuiet(
         { kind: 'move', id, move: { status: next.status } },
         { silent: true },
       );
     },
     openTourCard: () => {
       const id = tourCardRef.current ?? firstCardOn(subject.boardId);
-      if (id && ctx.plan.openItemId !== id) ctx.plan.showItem(id);
+      if (id && planNow()?.openItemId !== id) planNow()?.showItem(id);
     },
     tourCardId: () => tourCardRef.current,
     boardId: () => subject.boardId,
@@ -140,10 +143,10 @@ export function PlanTourHost() {
     firstCardId: () => firstCardOn(subject.boardId),
     openCard: () => {
       const id = firstCardOn(subject.boardId);
-      if (id && ctx.plan.openItemId !== id) ctx.plan.showItem(id);
+      if (id && planNow()?.openItemId !== id) planNow()?.showItem(id);
     },
     closeCard: () => {
-      if (ctx.plan.openItemId !== null) ctx.plan.closeItem();
+      if (planNow()?.openItemId !== null) planNow()?.closeItem();
     },
     // A subject on the canvas but out of the window is panned into view (zoomed out only if it is too big to fit,
     // scrollIntoView); one maximised or filling its tab is already on screen. Nothing is placed or moved.

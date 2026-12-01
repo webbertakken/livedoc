@@ -288,7 +288,7 @@ describe('PdfCommentsPanel, the menu', () => {
     fireEvent.click(more());
     fireEvent.click(screen.getByRole('menuitem', { name: 'Import comments…' }));
     expect(click).toHaveBeenCalled();
-    expect(chooser.accept).toBe('.xfdf,application/vnd.adobe.xfdf');
+    expect(chooser.accept).toBe('.xfdf,.fdf,application/vnd.adobe.xfdf,application/vnd.fdf');
     const chosen = new File(['<xfdf/>'], 'c.xfdf');
     fireEvent.change(chooser, { target: { files: [chosen] } });
     expect(onImport).toHaveBeenCalledWith(chosen);

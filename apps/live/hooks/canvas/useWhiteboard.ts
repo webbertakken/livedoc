@@ -32,7 +32,7 @@ import {
   type WhiteboardShapeKey,
 } from '@/lib/whiteboard-shape-catalogue';
 import { useWhiteboardDockPrefs, type WhiteboardDockPrefsDeps } from './useWhiteboardDockPrefs';
-import { DRAW_PATTERNS } from '@/lib/whiteboard-dock-prefs';
+import { DRAW_PATTERNS } from '@/lib/draw-pattern';
 import type { SnapColoursApi } from './useSnapColours';
 
 type Deps = {

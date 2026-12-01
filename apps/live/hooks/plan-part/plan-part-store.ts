@@ -22,7 +22,12 @@ type Snapshot = {
 let snapshot: Snapshot = { wantedFor: null, Host: null, state: null };
 let hostLoad: Promise<void> | null = null;
 const listeners = new Set<() => void>();
-const waiting = new Set<(state: PlanState) => void>();
+type Waiter = {
+  documentId: string;
+  settle: (state: PlanState) => void;
+  fail: (error: unknown) => void;
+};
+const waiting = new Set<Waiter>();
 
 function update(next: Partial<Snapshot>): void {
   snapshot = { ...snapshot, ...next };
@@ -54,26 +59,59 @@ export function requestPlanPart(documentId: string, why: string): Promise<void> 
   return loadHost(why);
 }
 
-/** The part's state once it is in, requesting it first: an act that needs Plan awaits this. */
+/**
+ * The part's state once it is in for this document, requesting it first: an act that needs Plan awaits this. It fails
+ * when the part's code fails to load, so the act can say so and be tried again.
+ */
 export function whenPlanPart(documentId: string, act: string): Promise<PlanState> {
-  if (snapshot.wantedFor === documentId && snapshot.state) return Promise.resolve(snapshot.state);
+  const now = planStateFor(documentId);
+  if (now) return Promise.resolve(now);
   const started = performance.now();
-  const arrived = new Promise<PlanState>((resolve) => {
-    const settle = (state: PlanState) => {
-      waiting.delete(settle);
-      debugLog(`[plan-part] waited act=${act} ms=${Math.round(performance.now() - started)}`);
-      resolve(state);
+  const arrived = new Promise<PlanState>((resolve, reject) => {
+    const waiter: Waiter = {
+      documentId,
+      settle: (state) => {
+        waiting.delete(waiter);
+        debugLog(`[plan-part] waited act=${act} ms=${Math.round(performance.now() - started)}`);
+        resolve(state);
+      },
+      fail: (error) => {
+        waiting.delete(waiter);
+        reject(error);
+      },
     };
-    waiting.add(settle);
+    waiting.add(waiter);
   });
-  void requestPlanPart(documentId, act).catch(() => undefined);
+  requestPlanPart(documentId, act).catch((error: unknown) => {
+    for (const waiter of [...waiting]) if (waiter.documentId === documentId) waiter.fail(error);
+  });
   return arrived;
 }
 
-/** The host publishes its state (null as it unmounts); whoever waits for it is answered once it is there. */
+/**
+ * Runs an act of Plan's for this document: at once when the part is in, else once it is, so a press made before the
+ * part loads is kept rather than lost. A part that fails to load runs nothing (the store has logged it).
+ */
+export function withPlanPart(
+  documentId: string | null,
+  act: string,
+  run: (state: PlanState) => void,
+): void {
+  if (!documentId) {
+    debugLog('[plan-part] act without a document', { act });
+    return;
+  }
+  const now = planStateFor(documentId);
+  if (now) return run(now);
+  whenPlanPart(documentId, act).then(run, () => debugLog('[plan-part] act dropped', { act }));
+}
+
+/** The host publishes its state (null as it unmounts); whoever waits for its document is answered once it is there. */
 export function publishPlanState(state: PlanState | null): void {
   update({ state });
-  if (state) for (const settle of [...waiting]) settle(state);
+  if (!state) return;
+  for (const waiter of [...waiting])
+    if (waiter.documentId === snapshot.wantedFor) waiter.settle(state);
 }
 
 /** The published state when the part is in for this document, else null: read at call time, never while rendering. */
@@ -92,6 +130,18 @@ const none: Snapshot = { wantedFor: null, Host: null, state: null };
 /** Plan's state, null until the part is in: a reader outside the part draws nothing of Plan meanwhile. */
 export function usePlanState(): PlanState | null {
   return useSyncExternalStore(subscribe, now, () => none).state;
+}
+
+/**
+ * One field of Plan's state, null until the part is in: its reader re-renders only when that field changes. The core
+ * reads only this way, since the host re-renders with the core and publishes fresh fields of its own each time.
+ */
+export function usePlanStateField<K extends keyof PlanState>(key: K): PlanState[K] | null {
+  return useSyncExternalStore(
+    subscribe,
+    () => snapshot.state?.[key] ?? null,
+    () => null,
+  );
 }
 
 /** The host to mount for this document, once it is wanted for it and its code is in. */
