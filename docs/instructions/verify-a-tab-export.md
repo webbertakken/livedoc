@@ -114,7 +114,8 @@ write, after a change to a writer, a reader, the formats or the engine.
    right; LibreOffice's engine is no judge (it draws `TEXT(date; "d-m-y")` as `11-10-y`, its own file says `11-10-52`).
 6. Compare `.csv` and `.tsv` with LibreOffice's CSV of the source made "as shown" (the ninth option `true`), after
    taking out the carriage returns: ours end lines with CRLF, as Google's do.
-7. Test the Web Page with `unzip -tq`: one `<sheet>.html` a sheet shown, and the stylesheet `sheet.css` in its `resources` folder.
+7. Test the Web Page with `unzip -tq`: one `<sheet>.html` a sheet shown, and the stylesheet `sheet.css` in its
+   `resources` folder.
 8. Read the PDF with poppler: `pdfinfo` says `Producer: LiveDoc` and the paper the print settings chose; `pdffonts`
    says `yes` under `emb` for every font; `pdftotext -layout` gives the open sheet's cells as shown;
    `pdfimages -list` lists its pictures.
