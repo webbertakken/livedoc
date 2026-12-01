@@ -4,7 +4,8 @@
 // "Threads", "The comments panel"): the threads read from the live changes as anyone changes them; Comment on the
 // selected text opening a draft, its sending making the highlight and the thread as one undo step; the selected
 // thread, its replies, edits, deletions, resolving and reactions made beside the marks, never an undo step; those a
-// comment added mentions or assigns told ("Notifications"); and the comments panel's rows and filters. A session with no commenter reads the threads alone.
+// comment added mentions or assigns told ("Notifications"); and the comments panel's rows, its filters being
+// usePdfCommentFilters'. A session with no commenter reads the threads alone.
 import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import type { CommentMention } from '@livedoc/document';
 import {
@@ -20,7 +21,6 @@ import {
 } from '@livedoc/pdf-documents';
 import { debugLog } from '@/lib/debug-log';
 import type { OfficeActions } from '@/lib/office/office-catalogue';
-import { ReviewFilters } from '@/lib/office/review/comment-filters';
 import { reactorNames } from '@/lib/office/review/comment-reactions';
 import type { OfficeCommenter } from '@/lib/office/review/office-commenter';
 import { sharedComment } from '@/lib/office/review/office-comments';
@@ -112,7 +112,6 @@ export function usePdfThreads({
   const [held, setDraft] = useState<PdfThreadDraft | null>(null);
   // Whether words were typed in the draft: a press elsewhere drops only an untyped mark's draft.
   const [typedIn, typed] = useState(false);
-  const [filters, setFilters] = useState<ReviewFilters>(ReviewFilters.initial);
 
   // The threads, read again whenever any of them changes, by anyone.
   useEffect(() => {
@@ -419,8 +418,6 @@ export function usePdfThreads({
     marks: markById,
     selected,
     draft,
-    filters,
-    setFilters,
     actions,
     send,
     noting,

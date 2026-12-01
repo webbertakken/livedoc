@@ -18,6 +18,9 @@ import {
   SELECT_ALL,
 } from './pdf-menus';
 
+/** Clear the comments panel's filters (keyboard-shortcuts.md "Selections, marks and comments"): no menu item's. */
+export const CLEAR_COMMENT_FILTERS = 'clear-comment-filters';
+
 /** Find's next and previous result: no menu item's, the surface binds them under these ids. */
 export const FIND_NEXT = 'find-next';
 export const FIND_PREVIOUS = 'find-previous';
@@ -134,6 +137,13 @@ const SELECTIONS: readonly ShortcutRow[] = [
     group: 'Selections, marks and comments',
     action: 'Comment on the selection',
     keys: { pc: 'Ctrl+Alt+M', mac: '⌘+Option+M', chromeos: 'Ctrl+Alt+M' },
+    status: 'built',
+  },
+  {
+    id: CLEAR_COMMENT_FILTERS,
+    group: 'Selections, marks and comments',
+    action: "Clear the comments panel's filters",
+    keys: { pc: 'Ctrl+8', mac: '⌘+8', chromeos: 'Ctrl+8' },
     status: 'built',
   },
 ];

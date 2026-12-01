@@ -1,7 +1,14 @@
 // A PDF's threads as the comments panel lists them (docs/specs/035-pdf-documents/comments.md "Anchors", "The comments
 // panel", "In the file"): by page and place, each labelled by its anchor's shape and page; a file's thread whose page is
 // not read yet by its page alone; a thread whose mark is gone reads "On deleted content" and comes last. Pure.
-import { Mark, PdfFileThreads, type PageName, type PdfThread } from '@livedoc/pdf-documents';
+import {
+  Mark,
+  MARK_KIND_LABELS,
+  PdfFileThreads,
+  type PageName,
+  type PdfThread,
+} from '@livedoc/pdf-documents';
+import { colourName } from '@/components/colour/colour-options';
 import type { ReviewThreadRow } from '@/lib/office/review/comment-filters';
 import { sharedComment, threadAssignee } from '@/lib/office/review/office-comments';
 
@@ -68,12 +75,19 @@ export function pdfCommentRows(
     const unread = filePage === undefined || filePage === null ? null : pageOf(filePage);
     if (mark && page !== null)
       placed.push({
-        row: { ...base, label: anchorLabel(mark, page), deleted: false },
+        row: {
+          ...base,
+          label: anchorLabel(mark, page),
+          deleted: false,
+          place: page,
+          anchorKind: MARK_KIND_LABELS[mark.kind],
+          colour: colourName(mark.colour),
+        },
         at: placeOf(mark, page),
       });
     else if (unread !== null)
       placed.push({
-        row: { ...base, label: `on page ${unread}`, deleted: false },
+        row: { ...base, label: `on page ${unread}`, deleted: false, place: unread },
         at: [unread, PAGE_TOP, 0],
       });
     else gone.push({ ...base, label: '', deleted: true });

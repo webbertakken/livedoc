@@ -395,3 +395,60 @@ test("a file's own comments are threads from the file, and a reply joins one", a
   await expect(card).toContainText(/About the box[\s\S]*Agreed, the box goes\./);
   expectNoPageErrors(pageErrors);
 });
+
+// comments.md "The comments panel"; keyboard-shortcuts.md ⌘8: the search keeps the threads whose comments hold the
+// words and says how many of how many; ⌘8 clears it; Filters opens Author, Kind and Pages; Clear all puts them back;
+// the sort by Date puts the newest first; Expand all opens every thread's replies.
+test('the comments panel searches, filters, sorts and expands', async ({ page, pageErrors }) => {
+  test.setTimeout(120_000);
+  await page.setViewportSize({ width: 1400, height: 900 });
+  await page.goto('/explorer/all');
+  await expect(page.getByRole('heading', { name: 'My Documents' }).first()).toBeVisible();
+  await dropPdf(page, 'Reviewed.pdf', await reviewedPdf());
+  await page.waitForURL(/\/document\//, { timeout: 30_000 });
+  await pageOneDrawn(page);
+
+  await page.locator('[data-pdf-pages]').first().focus();
+  await page.keyboard.press('Control+Alt+Shift+KeyA');
+  const panel = page.getByRole('complementary', { name: 'Comments' });
+  const rows = panel.getByRole('button', { name: /^Go to comment by / });
+  await expect(rows).toHaveCount(4);
+
+  // Search: words in any comment, the count beside it; ⌘8 (Ctrl+8 here) in the field clears it.
+  const search = panel.getByRole('searchbox', { name: 'Search comments' });
+  await search.fill('BOX');
+  await expect(rows).toHaveCount(1);
+  await expect(panel).toContainText('1 of 4 comments');
+  await page.screenshot({ path: test.info().outputPath('pdf-comments-search.png') });
+  await page.keyboard.press('Control+8');
+  await expect(search).toHaveValue('');
+  await expect(rows).toHaveCount(4);
+
+  // Filters: by a file's author, then the pages from 2; Clear all puts both back.
+  await panel.getByRole('button', { name: 'Filters', exact: true }).click();
+  await panel.getByLabel('Author').selectOption({ label: 'Lee (from the file)' });
+  await expect(rows).toHaveCount(2);
+  await panel.getByLabel('From page').fill('2');
+  await expect(rows).toHaveCount(1);
+  await expect(rows.first()).toHaveAccessibleName(/page 2”$/);
+  await expect(panel.getByRole('button', { name: 'Filters (2)' })).toBeVisible();
+  await page.screenshot({ path: test.info().outputPath('pdf-comments-filters.png') });
+  await panel.getByRole('button', { name: 'Clear all' }).click();
+  await expect(rows).toHaveCount(4);
+  await panel.getByLabel('Kind').selectOption('Text');
+  await expect(rows).toHaveCount(1);
+  await expect(rows.first()).toHaveAccessibleName(/on an area, page 1”$/);
+  await panel.getByLabel('Kind').selectOption({ label: 'Any kind' });
+
+  // Sort by Date: the newest comment first, the thread with no date last.
+  await panel.getByRole('combobox', { name: 'Sort comments by' }).selectOption('date');
+  await expect(rows.last()).toHaveAccessibleName(/page 2”$/);
+
+  // Expand all: every listed thread's replies under its first comment; Collapse all closes them.
+  await panel.getByRole('button', { name: 'Expand all' }).click();
+  await expect(panel.getByRole('list', { name: 'Replies' }).first()).toContainText('Fixed now');
+  await page.screenshot({ path: test.info().outputPath('pdf-comments-expanded.png') });
+  await panel.getByRole('button', { name: 'Collapse all' }).click();
+  await expect(panel.getByRole('list', { name: 'Replies' })).toHaveCount(0);
+  expectNoPageErrors(pageErrors);
+});

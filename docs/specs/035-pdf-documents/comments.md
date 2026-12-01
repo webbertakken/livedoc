@@ -3,8 +3,9 @@
 **Status: specified; partly built.** Built: how a thread is kept and judged, commenting on selected text, every open
 thread's card and the draft's in the margin, stacked, a count on each mark with a thread and a press on it opening
 the thread, a thread begun on any mark from its card, the Note (a point's anchor, its glyph), the comments panel's
-list with its whose and which filters, mentions, assigned actions and the Inbox, and threads written into the file and
-a file's own comments read as threads.
+list with its whose and which filters, its search, its filters by author, kind, colour and page range, its sorts and
+its Expand all, mentions, assigned actions and the Inbox, and threads written into the file and a file's own comments
+read as threads.
 
 A **comment** on a [PDF document](pdf-document.md) is a thread on a [mark](marks.md): the mark says where, the thread
 says what. Threads are LiveDoc's own comments, so mentions, reactions, assigned actions and the Inbox work as
@@ -87,8 +88,31 @@ The shell's side panel (⌘⌥⇧A):
 - Every thread, by page and place, each with its anchor label, first comment, reply count and state.
 - **Filters**: All, For you, Open, Resolved, Unread, Ticked; by author; by kind of mark; by colour; by page range;
   **Clear all** (⌘8). **Search** finds words in comments and shows the count.
+  - **Search** is a field under Whose and Which: it keeps the threads where any comment holds the words, case and
+    accents aside, each word anywhere in one comment `(default)`.
+  - **Filters** is a button beside the search, naming how many filters are in force, that opens the four filters
+    under it `(default)`: **Author**, **Kind**, **Colour** and **Pages** (from and to, either left blank).
+  - Author keeps the threads where that person wrote any comment `(default)`: a LiveDoc person by their key, under
+    their latest name; a file's author by the file's name, "Name (from the file)", never matched to a person.
+  - Kind keeps the threads on one kind of mark, by its name (Highlight, Note, Stamp); Colour those on marks of one
+    colour, by the colour's name; Pages those whose mark is on the pages from and to. A thread whose mark is gone has
+    no kind, colour or page, so any of these leaves it out.
+  - Each of Author, Kind and Colour lists only what the threads hold, and shows where it has two choices or more;
+    Pages shows on a PDF of more than one page `(default)`.
+  - Where the search or a filter narrows the list, it says how many it shows of how many, "3 of 12 comments", with
+    a **Clear all** button beside it `(default)`.
+  - **Clear all** (⌘8, or its button) puts Whose, Which, the four filters and the search back to all; the sort stays
+    `(default)`.
 - **Sort**: by page (default), author, date, kind, unread or colour. **Expand all** and **Collapse all** open and
   close every thread's replies.
+  - Sort is a list beside the count: **Page** in page and place order; **Author** by the first comment's author,
+    A to Z; **Date** by the latest comment, newest first; **Kind** and **Colour** by their names, A to Z `(default)`.
+    Threads that tie keep page order; a thread whose mark is gone comes after those with one under Page, Kind and
+    Colour.
+  - A thread's reply count ("3 replies") opens and closes its replies under its first comment; **Expand all** opens
+    every listed thread's and then reads **Collapse all**, shown where a listed thread has a reply `(default)`. What
+    is open lasts while the panel is open `(default)`.
+  - The filters, the search and the sort last while the panel closes and opens again, as the PDF stays open.
 - **A tick** (⇧K): a person's own check mark on a thread, to keep track of what they have dealt with; it is theirs
   alone, never in the file, and is not resolving.
 - **Marks without words** are listed under their own filter, so every mark is reachable from the panel.
@@ -235,6 +259,9 @@ A comment's own length is LiveDoc's comments' limit.
 
 - `Comment · Added · Pdf`, `Comment · Resolved · Pdf`, `Comment · Unresolved · Pdf`; `Comment · Mentioned` untyped, as
   every kind's mention email counts it; `Action · Created · PdfComment` for a comment that assigns its thread; `Pdf · Imported · Comments`, `Pdf · Exported · <Comments|CommentsSummary>`.
+  The panel: `Comment · Searched · Pdf` as a search first holds words, `Comment · Changed ·
+PdfFilter.<Author|Kind|Colour|Pages>` as a filter is set, `Comment · Changed · PdfSort.<Page|Author|Date|Kind|Colour>`
+  and `Comment · Cleared · PdfFilters` `(default)`.
   Never a comment's words or an author's name.
 - Fingerprints: `[pdf] threads-read count=<n> replies=<n> from-file=<n>`, `[pdf] comments-imported count=<n>
 skipped=<n>`, `[pdf] thread-begun`, `[pdf] thread-replied`, `[pdf] thread-resolved`, `[pdf] comment-edited`,
