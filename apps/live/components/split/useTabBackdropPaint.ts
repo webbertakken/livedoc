@@ -9,7 +9,7 @@ import { useEditorContext } from '@/app/document/[id]/EditorContext';
 import { tabBackgroundStyle } from '@/lib/canvas-backgrounds';
 import { resolveEditorMode } from '@/lib/editor-mode-store';
 import { resolveViewBackdrop } from '@/lib/view-backdrop';
-import { readDrawPattern } from '@/lib/whiteboard-dock-prefs';
+import { readDrawPattern } from '@/lib/draw-pattern';
 import { useAppearance } from '@/hooks/ui/useAppearance';
 
 /** Paints a canvas whose origin sits at `origin` (px in the box painted) at zoom `k`. */

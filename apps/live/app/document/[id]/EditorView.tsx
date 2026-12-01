@@ -24,7 +24,7 @@ import { useOwnerControlsWatch } from './owner-controls-watch';
 import { canvasSurface } from '@livedoc/document';
 import { resolveViewBackdrop } from '@/lib/view-backdrop';
 import { CanvasPatternContext } from '@/components/canvas/canvas-pattern-context';
-import { readDrawPattern } from '@/lib/whiteboard-dock-prefs';
+import { readDrawPattern } from '@/lib/draw-pattern';
 import { CanvasSurfaceProvider } from '@/components/canvas/CanvasSurfaceContext';
 import { CanvasFinishProvider } from '@/components/canvas/CanvasFinishContext';
 import { SketchFilterDefs } from '@/components/canvas/SketchFilterDefs';

@@ -13,7 +13,7 @@ import {
 } from '@livedoc/document';
 import { getResolvedAppearance } from '@livedoc/ui';
 import { getTheme, resolveTabBackdrop, type ResolvedBackdrop } from './themes';
-import type { DrawPattern } from './whiteboard-dock-prefs';
+import type { DrawPattern } from './draw-pattern';
 
 // Each mode's default canvas (editor-modes.md "One look"): Plan is a blank canvas, so boards, sheets and
 // dashboards carry the page.
