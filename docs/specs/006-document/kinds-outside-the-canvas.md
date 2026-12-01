@@ -295,6 +295,10 @@ with the text document):
     the tab strip draws the canvas menu from it, and the canvas opens it.
   - Styling is the canvas state's: the selection's look and layering, a mind map's arrange, the flowchart's setters and
     the style presets' hover preview. Style memory, which every commit of a style records into, stays the core's.
+  - What the canvas's elements do is the canvas state's: an element's and a table cell's link, picked and followed; the
+    Behaviour elements' session acts (a session button pressed, a reveal uncovered for this person, a picker rolled),
+    which send what the core's session sends; and a vote's results walked through. So are this person's pinch to zoom
+    and the eraser's settings.
   - The canvas reads the core and its own state together through `useCanvasEditor()`, which throws
     `[canvas-state] read outside the canvas` outside the provider; everything else reads the core through
     `useEditorContext()`. The canvas draws only inside the provider; before it mounts its place holds the tab's paper.

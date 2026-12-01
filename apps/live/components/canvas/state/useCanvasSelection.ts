@@ -5,13 +5,13 @@ import { useEditorDrag } from '@/hooks/canvas/useEditorDrag';
 import { useElementSelectionActions } from '@/hooks/canvas/useElementSelectionActions';
 import { useEntityActions } from '@/hooks/canvas/useEntityActions';
 import type { CanvasClipboard } from './useCanvasClipboard';
-import type { EditingEditor } from './useCanvasEditing';
+import type { CoreWithActs } from './canvas-tiers';
 
 // Acting on what is selected on the canvas (docs/specs/006-document/kinds-outside-the-canvas.md "The editor's state"):
 // the drag in all its forms (useEditorDrag), click-to-connect (useArrowConnect), the entity's verbs (useEntityActions)
 // and the structural selection actions: delete, duplicate, lock, stacking, marquee (useElementSelectionActions). Each
 // is an act a press, a drag, a menu or a key on the canvas starts; the selection itself stays the core's.
-export function useCanvasSelection(core: EditingEditor) {
+export function useCanvasSelection(core: CoreWithActs) {
   const {
     activeId,
     activeTab,
@@ -136,4 +136,4 @@ export function useCanvasSelection(core: EditingEditor) {
 
 export type CanvasSelection = ReturnType<typeof useCanvasSelection>;
 /** The core with the canvas's selection acts and clipboard: what the canvas's drawing reads. */
-export type SelectionEditor = EditingEditor & CanvasSelection & CanvasClipboard;
+export type SelectionEditor = CoreWithActs & CanvasSelection & CanvasClipboard;
