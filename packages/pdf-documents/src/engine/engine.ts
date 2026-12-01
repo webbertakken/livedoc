@@ -11,6 +11,7 @@ import { PdfThreads } from '../threads';
 import type { FileThread } from '../file-threads';
 import { bakeChanges } from './bake';
 import { appendPdf } from './append-pdf';
+import { exportComments } from './comments-export';
 import { cutPages } from './cut-pages';
 import { readThreads } from './read-threads';
 import { PdfReader, type Pdfium } from './reader';
@@ -259,6 +260,8 @@ export function pdfEngineOver(
     bake,
     cutPages: async (bytes, indexes) => cutPages(bytes, indexes, password),
     appendPdf: async (first, more) => appendPdf(first, more, password),
+    exportComments: async (bytes, format, marks, pdfName) =>
+      exportComments(bytes, format, marks, pdfName, password),
     heldBytes: async () => reader.heldBytes(),
     close: async () => {
       dropView();

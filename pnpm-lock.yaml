@@ -1779,6 +1779,9 @@ importers:
       '@livedoc/live-updates':
         specifier: workspace:*
         version: link:../live-updates
+      '@livedoc/office-packages':
+        specifier: workspace:*
+        version: link:../office-packages
       asn1js:
         specifier: ^4.0.0
         version: 4.1.0

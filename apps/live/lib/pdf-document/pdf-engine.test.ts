@@ -134,6 +134,10 @@ describe('the engine over a worker thread', () => {
     // Printing with a comments summary: another file's pages after the cut's.
     const appended = await engine.appendPdf(cut!, stored);
     expect(new TextDecoder().decode(appended!.subarray(0, 5))).toBe('%PDF-');
+    // Export comments: a file without marks writes an empty comments file.
+    const exported = await engine.exportComments(stored, 'fdf', null, 'a.pdf');
+    expect(exported?.count).toBe(0);
+    expect(new TextDecoder().decode(exported!.bytes.subarray(0, 8))).toBe('%FDF-1.2');
     await engine.close();
     expect(engine.stopped).toBe(false);
   });
@@ -200,6 +204,7 @@ describe('the engine over a worker thread', () => {
     expect(await engine.bake(Uint8Array.of(0, 0))).toEqual({ ok: false, refusal: 'unreadable' });
     expect(await engine.cutPages(Uint8Array.of(0), [0])).toBeNull();
     expect(await engine.appendPdf(Uint8Array.of(0), Uint8Array.of(0))).toBeNull();
+    expect(await engine.exportComments(Uint8Array.of(0), 'xfdf', null, 'a.pdf')).toBeNull();
     expect(await engine.heldBytes()).toBe(0);
     expect(stopped.mock.calls).toEqual([['trap']]);
     expect(logged()).toEqual(['[pdf] worker-restarted reason=trap detail=RangeError']);

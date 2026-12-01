@@ -3,6 +3,12 @@
 export * from './limits';
 export * from './custom-stamp';
 export { isPdfBytes } from './sniff';
+export {
+  COMMENTS_FILE_FORMATS,
+  COMMENTS_FILE_TYPES,
+  type CommentsExported,
+  type CommentsFileFormat,
+} from './comments-file';
 export { PageName } from './page-name';
 export { PdfDate } from './pdf-date';
 export {

@@ -10,6 +10,7 @@ import {
   PDF_WORKER_PHONE_MAX_BYTES,
 } from '@livedoc/pdf-documents';
 import type {
+  CommentsExported,
   BakeResult,
   EmbeddedFileRead,
   EmbeddedFiles,
@@ -94,6 +95,7 @@ const STOPPED = {
   bake: { ok: false, refusal: 'unreadable' } satisfies BakeResult,
   cutPages: null,
   appendPdf: null,
+  exportComments: null,
   heldBytes: 0,
   close: undefined,
 } as const;
@@ -203,6 +205,11 @@ export function pdfEngineClient(
       ask<Uint8Array<ArrayBuffer> | null>({ method: 'cutPages', args: [bytes, indexes] }),
     appendPdf: (first, more) =>
       ask<Uint8Array<ArrayBuffer> | null>({ method: 'appendPdf', args: [first, more] }),
+    exportComments: (bytes, format, marks, pdfName) =>
+      ask<CommentsExported | null>({
+        method: 'exportComments',
+        args: [bytes, format, marks, pdfName],
+      }),
     heldBytes: () => ask<number>({ method: 'heldBytes', args: [] }),
     close: () => ask<void>({ method: 'close', args: [] }),
     terminate: () => stop(null),
