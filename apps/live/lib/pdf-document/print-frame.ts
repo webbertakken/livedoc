@@ -1,8 +1,8 @@
 // Handing a print to the browser (docs/specs/035-pdf-documents/files-print-and-sync.md "Printing"): the file in a frame
 // of its own, out of sight, printed once it has loaded, so the browser's own print path draws it with its own dialog.
 // Pictures go in a print-only document of their own, written with the DOM, each page one picture on a sheet of its
-// own size. The frame and what it was handed go once the print dialog closes, or after PDF_PRINT_FRAME_MS where the
-// browser never says.
+// own size, a comments summary as text after them. The frame and what it was handed go once the print dialog closes,
+// or after PDF_PRINT_FRAME_MS where the browser never says.
 import { PDF_PRINT_FRAME_MS } from '@livedoc/pdf-documents';
 import { debugLog } from '@/lib/debug-log';
 import type { PdfPrintPicture } from './pdf-print';
@@ -10,11 +10,20 @@ import type { PdfPrintPicture } from './pdf-print';
 /** What is printed: a PDF's bytes, or pages as pictures. */
 export type PdfPrintContent =
   | { readonly way: 'pdf'; readonly bytes: Uint8Array<ArrayBuffer> }
-  | { readonly way: 'pictures'; readonly pictures: readonly PdfPrintPicture[] };
+  | {
+      readonly way: 'pictures';
+      readonly pictures: readonly PdfPrintPicture[];
+      /** The comments summary as text, after the pictures on the browser's own paper. */
+      readonly summary?: string;
+    };
 
 // Out of sight, yet laid out: a frame not drawn never loads a PDF in some browsers.
 const HIDDEN =
   'position:fixed;right:0;bottom:0;width:1px;height:1px;border:0;opacity:0;pointer-events:none';
+
+/** The summary's text: as written, wrapped, in the browser's own sans-serif on its own paper. */
+const SUMMARY_STYLE =
+  '.summary{white-space:pre-wrap;overflow-wrap:anywhere;font:11pt/1.35 sans-serif;color:#202124}';
 
 /** The print-only document's style: each picture a sheet of its page's size, nothing else on it. */
 export function picturesStyle(sizes: readonly { width: number; height: number }[]): string {
@@ -24,7 +33,7 @@ export function picturesStyle(sizes: readonly { width: number; height: number }[
         `@page p${at}{size:${width}pt ${height}pt;margin:0}.p${at}{page:p${at};width:${width}pt;height:${height}pt}`,
     )
     .join('');
-  return `html,body{margin:0}img{display:block;break-after:page}${pages}`;
+  return `@page{margin:56pt}html,body{margin:0}img{display:block;break-after:page}${SUMMARY_STYLE}${pages}`;
 }
 
 // The pictures written into the frame's own empty document with the DOM, no markup parsed (trusted-types.md); ready
@@ -33,6 +42,7 @@ async function writePictures(
   frame: HTMLIFrameElement,
   urls: readonly string[],
   sizes: readonly PdfPrintPicture[],
+  summary: string | undefined,
 ) {
   const sheet = frame.contentDocument!;
   const style = sheet.createElement('style');
@@ -46,6 +56,12 @@ async function writePictures(
     return image;
   });
   sheet.body.append(...images);
+  if (summary) {
+    const text = sheet.createElement('div');
+    text.className = 'summary';
+    text.textContent = summary;
+    sheet.body.append(text);
+  }
   await Promise.all(images.map((image) => image.decode().catch(() => undefined)));
 }
 
@@ -129,6 +145,6 @@ export function printInFrame(
       return;
     }
     host.append(frame);
-    void writePictures(frame, urls, content.pictures).then(print);
+    void writePictures(frame, urls, content.pictures, content.summary).then(print);
   });
 }

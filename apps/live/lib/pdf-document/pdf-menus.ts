@@ -61,6 +61,9 @@ const ONE_OF = { checkable: 'radio' } as const;
 
 /** File > Download > PDF: the bake, every live change in the file (files-print-and-sync.md "Downloading"). */
 export const DOWNLOAD_PDF = 'download-pdf';
+/** File > Download > Comments summary, as a PDF or as text (comments.md "Summary"). */
+export const DOWNLOAD_SUMMARY_PDF = 'download-summary-pdf';
+export const DOWNLOAD_SUMMARY_TEXT = 'download-summary-text';
 export const UNDO = 'undo';
 export const REDO = 'redo';
 /** Edit > Delete: the selected marks (marks.md "Changing a mark"). */
@@ -191,6 +194,14 @@ export const PDF_MENUS: OfficeCatalogue = [
         item('download-pictures', 'Pages as pictures', 'view', { keywords: ['png', 'jpeg'] }),
         item('download-text', 'Text', 'view'),
         item('download-field-data', 'Field data', 'view', { keywords: ['fdf', 'form'] }),
+        item(DOWNLOAD_SUMMARY_PDF, 'Comments summary as PDF', 'view', {
+          status: 'built',
+          keywords: ['comments', 'report'],
+        }),
+        item(DOWNLOAD_SUMMARY_TEXT, 'Comments summary as text', 'view', {
+          status: 'built',
+          keywords: ['comments', 'report', 'txt'],
+        }),
       ]),
     ),
     item('replace-file', 'Replace file', 'edit'),

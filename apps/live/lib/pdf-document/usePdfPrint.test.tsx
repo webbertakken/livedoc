@@ -34,7 +34,7 @@ const PAGE: PageInfo = {
 
 function source(permissions = PdfPermissions.all()): PdfPrintSource {
   return {
-    engine: { bake: vi.fn(), cutPages: vi.fn(), drawPage: vi.fn() },
+    engine: { bake: vi.fn(), cutPages: vi.fn(), appendPdf: vi.fn(), drawPage: vi.fn() },
     doc: PdfLiveChanges.load(),
     pages: [PAGE],
     permissions,
@@ -153,5 +153,34 @@ describe('usePdfPrint', () => {
     expect(none.hook.result.current.onKey(key())).toBe(false);
     await act(async () => none.hook.result.current.dialog.onPrint({ pages: null, marks: true }));
     expect(makePrint).not.toHaveBeenCalled();
+  });
+
+  // comments.md "The comments panel": Print with comments opens Print with the comments summary chosen.
+  it('opens the dialog with the comments summary chosen, and hands the print the summary', async () => {
+    vi.mocked(makePrint).mockResolvedValue({ ok: true, way: 'pdf', bytes: Uint8Array.of(7) });
+    const summary = { offered: true, of: vi.fn(() => null), write: vi.fn(async () => null) };
+    const { hook } = printing({ ...source(), summary });
+    expect(hook.result.current.dialog).toMatchObject({
+      summaryOffered: true,
+      summaryChosen: false,
+    });
+    act(() => hook.result.current.openWithSummary());
+    expect(hook.result.current.dialog).toMatchObject({ open: true, summaryChosen: true });
+    await act(() =>
+      hook.result.current.dialog.onPrint({ pages: null, marks: true, summary: true }),
+    );
+    expect(vi.mocked(makePrint).mock.calls[0]![1]).toMatchObject({
+      summaryOf: summary.of,
+      writeSummary: summary.write,
+    });
+    expect(hook.result.current.dialog.open).toBe(false);
+  });
+
+  it('offers no summary without threads, and Print with comments says why a file will not print', () => {
+    const { hook, onProblem } = printing(source({ ...PdfPermissions.all(), print: false }));
+    expect(hook.result.current.dialog.summaryOffered).toBe(false);
+    act(() => hook.result.current.openWithSummary());
+    expect(hook.result.current.dialog.open).toBe(false);
+    expect(onProblem).toHaveBeenCalledWith(PRINT_REFUSED_COPY);
   });
 });

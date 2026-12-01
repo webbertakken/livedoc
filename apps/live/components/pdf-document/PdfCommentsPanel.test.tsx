@@ -194,7 +194,11 @@ describe('PdfCommentsPanel, the menu', () => {
       );
     return doc;
   };
-  const show = (doc: ReturnType<typeof live>, commenter: typeof ADA | null) =>
+  const show = (
+    doc: ReturnType<typeof live>,
+    commenter: typeof ADA | null,
+    summary: Parameters<typeof PdfCommentsPanel>[0]['summary'] = null,
+  ) =>
     render(
       <PdfCommentsPanel
         panels={panels}
@@ -206,6 +210,7 @@ describe('PdfCommentsPanel, the menu', () => {
         doc={doc}
         commenter={commenter}
         selfUserId={null}
+        summary={summary}
       />,
     );
   const more = () => screen.getByRole('button', { name: 'More comment actions' });
@@ -242,5 +247,31 @@ describe('PdfCommentsPanel, the menu', () => {
   it('offers a reader no menu', () => {
     show(live(), null);
     expect(screen.queryByRole('button', { name: 'More comment actions' })).toBeNull();
+  });
+
+  // comments.md "The comments panel", "Summary": Print with comments and Download a summary, for a reader too.
+  it('prints with comments, and downloads a summary of the listed threads, for a reader', () => {
+    const summary = {
+      offer: { copyOut: true, printable: true, threads: true },
+      download: vi.fn(),
+      print: vi.fn(),
+    };
+    show(live(), null, summary);
+    fireEvent.click(more());
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Print with comments' }));
+    expect(summary.print).toHaveBeenCalled();
+    fireEvent.click(more());
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Download a summary as PDF' }));
+    expect(summary.download).toHaveBeenLastCalledWith(
+      [
+        expect.objectContaining({ id: 'm1' }),
+        expect.objectContaining({ id: 'm2' }),
+        expect.objectContaining({ id: 'file' }),
+      ],
+      'pdf',
+    );
+    fireEvent.click(more());
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Download a summary as text' }));
+    expect(summary.download).toHaveBeenLastCalledWith(expect.any(Array), 'txt');
   });
 });

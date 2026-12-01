@@ -5,7 +5,13 @@
 // not to be printed dims Print with the reason, and ⌘P says it; ⌘P is never the browser's print of LiveDoc's page.
 import { useCallback, useMemo, useState, type KeyboardEvent } from 'react';
 import type * as Y from 'yjs';
-import type { Mark, PageInfo, PdfEngine, PdfPermissions } from '@livedoc/pdf-documents';
+import type {
+  CommentsSummary,
+  Mark,
+  PageInfo,
+  PdfEngine,
+  PdfPermissions,
+} from '@livedoc/pdf-documents';
 import type { OfficeActions } from '@/lib/office/office-catalogue';
 import { debugLog } from '@/lib/debug-log';
 import { track } from '@/lib/telemetry';
@@ -23,7 +29,7 @@ export const PRINT_REFUSED_COPY = 'This PDF asks not to be printed.';
 export const PRINT_FAILED_COPY = 'This PDF couldn’t be printed.';
 
 export type PdfPrintSource = {
-  engine: Pick<PdfEngine, 'bake' | 'cutPages' | 'drawPage'>;
+  engine: Pick<PdfEngine, 'bake' | 'cutPages' | 'appendPdf' | 'drawPage'>;
   doc: Y.Doc;
   pages: readonly PageInfo[];
   permissions: PdfPermissions;
@@ -32,7 +38,19 @@ export type PdfPrintSource = {
   readStored: () => Promise<Uint8Array<ArrayBuffer>>;
   /** A picture a mark names (a custom stamp's), read from where the document holds it. */
   readPicture?: ReadPicture;
+  /**
+   * The comments summary a print may end with (comments.md "Summary"): offered where the PDF holds a thread; the threads
+   * on the pages printed (null for all), or null where none is on them; and the summary written as a PDF.
+   */
+  summary?: {
+    readonly offered: boolean;
+    readonly of: (printed: readonly number[] | null) => CommentsSummary | null;
+    readonly write: (summary: CommentsSummary) => Promise<Uint8Array<ArrayBuffer> | null>;
+  };
 };
+
+/** How the dialog opens: as Print does, or with the comments summary chosen (the comments panel's Print with comments). */
+type Asking = 'no' | 'print' | 'with-summary';
 
 /** Whether this browser draws a PDF it is handed; one that says it does not prints pictures (files-print-and-sync.md). */
 const printsPdf = (): boolean => navigator.pdfViewerEnabled !== false;
@@ -47,22 +65,28 @@ export function usePdfPrint({
   documentName: string;
   onProblem: (problem: string) => void;
 }) {
-  const [asking, setAsking] = useState(false);
+  const [asking, setAsking] = useState<Asking>('no');
   const allowed = source?.permissions.print ?? false;
 
   // Reached only with a PDF open: the action and ⌘P are there only then.
-  const open = useCallback(() => {
-    if (!allowed) {
-      debugLog('[pdf] print-refused');
-      onProblem(PRINT_REFUSED_COPY);
-      return;
-    }
-    setAsking(true);
-  }, [allowed, onProblem]);
+  const openAs = useCallback(
+    (as: Exclude<Asking, 'no'>) => {
+      if (!allowed) {
+        debugLog('[pdf] print-refused');
+        onProblem(PRINT_REFUSED_COPY);
+        return;
+      }
+      setAsking(as);
+    },
+    [allowed, onProblem],
+  );
+  const open = useCallback(() => openAs('print'), [openAs]);
+  /** Print with comments: the dialog with the comments summary chosen. */
+  const openWithSummary = useCallback(() => openAs('with-summary'), [openAs]);
 
   const print = useCallback(
     async (choice: PdfPrintChoice) => {
-      setAsking(false);
+      setAsking('no');
       if (!source) return;
       const made = await makePrint(choice, {
         engine: source.engine,
@@ -73,6 +97,9 @@ export function usePdfPrint({
         pages: source.pages,
         pictures: !source.permissions.printSharp || !printsPdf(),
         marksOn: source.marksOn,
+        ...(source.summary
+          ? { summaryOf: source.summary.of, writeSummary: source.summary.write }
+          : {}),
         encode: encodePdfThumbnail,
       }).catch((error: unknown) => {
         debugLog('[pdf] print-failed step=bake', String(error));
@@ -117,6 +144,14 @@ export function usePdfPrint({
   return {
     actions,
     onKey,
-    dialog: { open: asking, onClose: () => setAsking(false), onPrint: print },
+    openWithSummary,
+    allowed,
+    dialog: {
+      open: asking !== 'no',
+      onClose: () => setAsking('no'),
+      onPrint: print,
+      summaryOffered: source?.summary?.offered ?? false,
+      summaryChosen: asking === 'with-summary',
+    },
   };
 }

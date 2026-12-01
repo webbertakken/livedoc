@@ -85,20 +85,20 @@ Editing. Shortcuts are in [Keyboard shortcuts](keyboard-shortcuts.md).
 
 ### File
 
-| Item                        | Does                                                                                                                               | Level       |
-| --------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- | ----------- |
-| Open                        | A LiveDoc document, or a PDF from the computer as a new PDF document                                                               | view        |
-| Make a copy                 | [Copies](live-editing-and-storage.md#copies-the-trash-and-versions)                                                                | view        |
-| Share ▸                     | Share with others; Copy link. Drawn for who may share the document                                                                 | edit        |
-| Email ▸                     | Email this file. Where the host has email ([Files, print and sync](files-print-and-sync.md#email))                                 | view        |
-| Download ▸                  | PDF; PDF, flattened; PDF without comments; Pages as pictures; Text; Field data. [Downloading](files-print-and-sync.md#downloading) | view        |
-| Replace file                | Another PDF's bytes become the stored file ([Files, print and sync](files-print-and-sync.md#replacing))                            | edit        |
-| Open as a text document     | A copy, through the text document's import                                                                                         | view        |
-| Rename, Move, Move to trash | The document's own                                                                                                                 | edit        |
-| Version history ▸           | Name current version; See version history; Previous versions                                                                       | participate |
-| Make available offline      | Keeps the stored file in this browser                                                                                              | view        |
-| Properties                  | Description, Security, Fonts, Size ([Document tools](document-tools.md#properties))                                                | view        |
-| Print                       | [Printing](files-print-and-sync.md#printing)                                                                                       | view        |
+| Item                        | Does                                                                                                                                                                                  | Level       |
+| --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------- |
+| Open                        | A LiveDoc document, or a PDF from the computer as a new PDF document                                                                                                                  | view        |
+| Make a copy                 | [Copies](live-editing-and-storage.md#copies-the-trash-and-versions)                                                                                                                   | view        |
+| Share ▸                     | Share with others; Copy link. Drawn for who may share the document                                                                                                                    | edit        |
+| Email ▸                     | Email this file. Where the host has email ([Files, print and sync](files-print-and-sync.md#email))                                                                                    | view        |
+| Download ▸                  | PDF; PDF, flattened; PDF without comments; Pages as pictures; Text; Field data; Comments summary as PDF; Comments summary as text. [Downloading](files-print-and-sync.md#downloading) | view        |
+| Replace file                | Another PDF's bytes become the stored file ([Files, print and sync](files-print-and-sync.md#replacing))                                                                               | edit        |
+| Open as a text document     | A copy, through the text document's import                                                                                                                                            | view        |
+| Rename, Move, Move to trash | The document's own                                                                                                                                                                    | edit        |
+| Version history ▸           | Name current version; See version history; Previous versions                                                                                                                          | participate |
+| Make available offline      | Keeps the stored file in this browser                                                                                                                                                 | view        |
+| Properties                  | Description, Security, Fonts, Size ([Document tools](document-tools.md#properties))                                                                                                   | view        |
+| Print                       | [Printing](files-print-and-sync.md#printing)                                                                                                                                          | view        |
 
 ### Edit
 

@@ -93,6 +93,7 @@ const STOPPED = {
   repaired: false,
   bake: { ok: false, refusal: 'unreadable' } satisfies BakeResult,
   cutPages: null,
+  appendPdf: null,
   heldBytes: 0,
   close: undefined,
 } as const;
@@ -200,6 +201,8 @@ export function pdfEngineClient(
       ask<BakeResult>({ method: 'bake', args: pictures ? [liveChanges, pictures] : [liveChanges] }),
     cutPages: (bytes, indexes) =>
       ask<Uint8Array<ArrayBuffer> | null>({ method: 'cutPages', args: [bytes, indexes] }),
+    appendPdf: (first, more) =>
+      ask<Uint8Array<ArrayBuffer> | null>({ method: 'appendPdf', args: [first, more] }),
     heldBytes: () => ask<number>({ method: 'heldBytes', args: [] }),
     close: () => ask<void>({ method: 'close', args: [] }),
     terminate: () => stop(null),

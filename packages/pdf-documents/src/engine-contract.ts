@@ -230,6 +230,11 @@ export type PdfEngine = {
     look?: PageLook,
   ): Promise<PageBitmap | null>;
   /**
+   * `first` (the open file, or a bake or cut of it) with every page of `more` after its own, as a new PDF; null where
+   * either cannot be read (files-print-and-sync.md "Printing": a comments summary after the pages printed).
+   */
+  appendPdf(first: Uint8Array, more: Uint8Array): Promise<Uint8Array<ArrayBuffer> | null>;
+  /**
    * A tile: the part `rect` of the page drawn at `scale` and turned `turns` quarters, as the same pixels of the
    * whole page would be (reading-surface.md "The pages"). Null where there is no such page or part.
    */
