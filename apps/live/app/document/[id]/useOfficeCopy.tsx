@@ -20,10 +20,10 @@ const OfficeCopyDialog = dynamic(
   { ssr: false },
 );
 
-// Each kind's log prefix and telemetry type.
-const COPY_KIND: Record<OfficeCopyKind, { log: string; telemetry: string }> = {
-  'text-document': { log: '[text-document]', telemetry: 'TextDocument' },
-  spreadsheet: { log: '[spreadsheet]', telemetry: 'Spreadsheet' },
+// Each kind's log prefix.
+const COPY_KIND: Record<OfficeCopyKind, { log: string }> = {
+  'text-document': { log: '[text-document]' },
+  spreadsheet: { log: '[spreadsheet]' },
 };
 
 export type OfficeCopySource = {
@@ -88,7 +88,8 @@ export function useOfficeCopy(source: OfficeCopySource): {
       setPhase({ kind: 'open', picking: false, copying: false, failure });
       return;
     }
-    track('Document', 'Duplicated', COPY_KIND[source.kind].telemetry);
+    if (source.kind === 'spreadsheet') track('Document', 'Duplicated', 'Spreadsheet');
+    else track('Document', 'Duplicated', 'TextDocument');
     // Made, but left private: said, as the copy opens.
     if (made.shared === false) {
       console.warn(`${COPY_KIND[source.kind].log} copy not shared`);
