@@ -1,4 +1,5 @@
 import { PencilIcon, TrashIcon } from '@/components/primitives/explorer-icons';
+import { useCopyOut } from '@/hooks/ui/useCopyOut';
 import type { TabDataRows } from './tab-data-rows';
 import { useEffect, useLayoutEffect, useRef, useState, useCallback } from 'react';
 import { useReposition } from '@/hooks/canvas/useReposition';
@@ -105,6 +106,8 @@ export function PortalMenu({
   // the outside-click dismisser below; the modal owns its own dismissal
   // and closes the whole menu with it.
   const [view, setView] = useState<'actions' | 'copyTo' | 'folder'>('actions');
+  // Export is copying out (docs/specs/013-workspace/copy-out.md).
+  const copyOut = useCopyOut();
   // Delete asks nothing (undo brings a tab back), except for what an undo cannot take back (deleteTabWarning) and
   // for a last tab holding content, which takes its document with it (tabDeletion): then an inline popover anchored to the Delete row, rendered so the outside-click handler treats it as "inside".
   const [confirmingDelete, setConfirmingDelete] = useState(false);
@@ -397,7 +400,9 @@ export function PortalMenu({
         onClick={dataRows ? () => (dataRows.onImport?.(), onClose()) : onImport}
         disabled={locked || (!!dataRows && !dataRows.onImport)}
       />
-      <MenuActionRow icon={<FileExportIcon />} label="Export" onClick={onExport} />
+      {copyOut ? (
+        <MenuActionRow icon={<FileExportIcon />} label="Export" onClick={onExport} />
+      ) : null}
       <MenuActionRow
         icon={<ClearIcon />}
         label="Clear"

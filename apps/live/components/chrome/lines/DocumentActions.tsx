@@ -1,5 +1,6 @@
 'use client';
 
+import { useCopyOut } from '@/hooks/ui/useCopyOut';
 import { Glyph, HoverCard } from '@livedoc/ui';
 import { useFormShareHost } from '@/lib/form-share-store';
 import { TOOLBAR_BUTTON, TOOLBAR_SQUARE_ON_PHONE } from '@/components/chrome/toolbar-surface';
@@ -42,12 +43,14 @@ export function DocumentActions({
   onOpenShare,
 }: DocumentActionsProps) {
   const formShare = useFormShareHost();
+  // Make a Copy is copying out (docs/specs/013-workspace/copy-out.md).
+  const copyOut = useCopyOut();
   return (
     <>
       {workshop ? (
         <WorkshopControl on={workshop.on} onToggle={workshop.onToggle} labelled={labelled} />
       ) : null}
-      {onMakeCopy ? (
+      {onMakeCopy && copyOut ? (
         <HoverCard title="Make a copy" description="Duplicate this document into your own files.">
           <button
             type="button"

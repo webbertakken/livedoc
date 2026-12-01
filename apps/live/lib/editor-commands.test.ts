@@ -595,3 +595,12 @@ describe('the Review Board command', () => {
     expect(h.reviewBoard).toHaveBeenCalledTimes(1);
   });
 });
+
+// docs/specs/013-workspace/copy-out.md: Export is copying out, withheld while the session may not.
+describe('buildEditorCommands and copy out', () => {
+  it('offers Export while the session may copy out, and withholds it while it may not', () => {
+    expect(ids({ ...base, isReadOnly: true })).toContain('export');
+    expect(ids({ ...base, isReadOnly: true, copyOut: false })).not.toContain('export');
+    expect(ids({ ...base, copyOut: false })).not.toContain('export');
+  });
+});

@@ -182,6 +182,7 @@ export function useEditorCommands(open: boolean): {
   const cmdCtx = useMemo<CommandContext>(
     () => ({
       isReadOnly,
+      copyOut: ctx.can.copyOut,
       canUndo,
       canRedo,
       zenMode,
@@ -213,6 +214,7 @@ export function useEditorCommands(open: boolean): {
     }),
     [
       isReadOnly,
+      ctx.can.copyOut,
       canUndo,
       canRedo,
       zenMode,

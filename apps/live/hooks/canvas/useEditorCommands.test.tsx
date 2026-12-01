@@ -31,6 +31,7 @@ const run = (open = true) => {
 function editor(over: Record<string, unknown> = {}) {
   return {
     isReadOnly: false,
+    can: { copyOut: true },
     canShareDocument: true,
     canCombine: () => false,
     canConvertToText: () => false,

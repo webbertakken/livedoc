@@ -197,3 +197,17 @@ describe('the document actions on a phone', () => {
     expect(screen.getByRole('button', { name: 'Share' }).textContent).toBe('Share');
   });
 });
+
+// docs/specs/013-workspace/copy-out.md: Make a Copy is copying out, not drawn while the session may not.
+describe('the actions group and copy out', () => {
+  it('draws no Make a Copy while the session may not copy out', async () => {
+    const { EditorContext } = await import('@/app/document/[id]/EditorContext');
+    const value = { can: { copyOut: false } } as unknown as React.ContextType<typeof EditorContext>;
+    render(
+      <EditorContext.Provider value={value}>
+        <ActionsGroup {...base} showShare={false} onMakeCopy={vi.fn()} />
+      </EditorContext.Provider>,
+    );
+    expect(screen.queryByRole('button', { name: 'Copy' })).toBeNull();
+  });
+});

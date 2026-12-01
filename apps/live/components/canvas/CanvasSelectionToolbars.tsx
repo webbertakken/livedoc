@@ -1,4 +1,5 @@
 import { useCallback } from 'react';
+import { useCopyOut } from '@/hooks/ui/useCopyOut';
 import { useCommentBadges } from './CommentBadgesContext';
 import { useViewportOf } from '@/hooks/canvas/useViewportStore';
 import type { View } from '@/lib/viewport-store';
@@ -55,6 +56,8 @@ export function CanvasSelectionToolbars({
   // popover fades out (kept mounted) so it animates away and back.
   quickRingOpen: boolean;
 }) {
+  // Export is copying out (docs/specs/013-workspace/copy-out.md).
+  const copyOut = useCopyOut();
   const {
     selected,
     selectionBounds,
@@ -313,7 +316,7 @@ export function CanvasSelectionToolbars({
               onDelete={props.onDeleteMultiSelected}
               onToggleLock={props.onToggleLockMultiSelected}
               onFilter={readOnly ? undefined : props.onFilterMultiSelected}
-              onExport={props.onExportMultiSelected}
+              onExport={copyOut ? props.onExportMultiSelected : undefined}
               onOpenContextMenu={readOnly ? undefined : onOpenMultiContextMenu}
               mindArrange={
                 props.mindArrangeActions && multiArrange
