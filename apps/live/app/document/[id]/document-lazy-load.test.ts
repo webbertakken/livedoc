@@ -522,6 +522,10 @@ describe('the Plan part', () => {
     'hooks/plan/useTeamPeople.ts',
     'hooks/forms/useFormActions.ts',
     'hooks/forms/useStarterSpreadsheet.ts',
+    'hooks/plan/usePlanTabSweep.ts',
+    'hooks/plan/useMergeDuplicateStatuses.ts',
+    'hooks/plan/usePlanTabConversion.ts',
+    'hooks/plan/usePlanTourLeftovers.ts',
   ])('keeps %s out of the page’s first load', (module) => {
     expect(page.has('hooks/plan-part/plan-part-store.ts')).toBe(true);
     expect(page.has(module)).toBe(false);
