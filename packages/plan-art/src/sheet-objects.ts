@@ -133,7 +133,7 @@ export function sheetChartElements(
 export function sheetChartSvg(wb: Workbook, sheetId: string, chart: SheetChart): string {
   const elements = sheetChartElements(wb, sheetId, chart, { x: 0, y: 0 }, 0, 0);
   return renderElementsToSvg(
-    { id: `chart-${chart.id}`, name: chart.title ?? 'Chart', kind: 'sheet', elements },
+    { id: `chart-${chart.id}`, name: chart.title ?? 'Chart', elements },
     { padding: 0, background: 'transparent' },
   );
 }
