@@ -13,11 +13,21 @@ import { useLatest } from '@/hooks/ui/useLatest';
 type Peer = { id: string; name: string; color: string };
 type Hold = { tabId: string; itemId: string; state: 'drag' | 'view' };
 
+export type PlanPresence = {
+  presence: ReadonlyMap<string, PlanCardPresence>;
+  receive: (
+    from: string,
+    op: { tabId: string; itemId: string | null; state?: 'drag' | 'view' },
+  ) => void;
+  publish: (itemId: string | null, state: 'drag' | 'view') => void;
+  reannounce: () => void;
+};
+
 export function usePlanPresence(opts: {
   activeTabId: string;
   peers: readonly Peer[];
   send: (op: RoomOp) => void;
-}) {
+}): PlanPresence {
   const { activeTabId, peers } = opts;
   // Read at send time, so the publisher keeps one identity across renders.
   const send = useLatest(opts.send);
@@ -91,5 +101,8 @@ export function usePlanPresence(opts: {
     return byItem;
   }, [holds, peers, activeTabId]);
 
-  return { presence, receive, publish, reannounce };
+  return useMemo(
+    () => ({ presence, receive, publish, reannounce }),
+    [presence, receive, publish, reannounce],
+  );
 }

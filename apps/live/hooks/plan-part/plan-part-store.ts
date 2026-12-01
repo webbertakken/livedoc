@@ -76,6 +76,11 @@ export function publishPlanState(state: PlanState | null): void {
   if (state) for (const settle of [...waiting]) settle(state);
 }
 
+/** The published state when the part is in for this document, else null: read at call time, never while rendering. */
+export function planStateFor(documentId: string): PlanState | null {
+  return snapshot.wantedFor === documentId ? snapshot.state : null;
+}
+
 function subscribe(listener: () => void): () => void {
   listeners.add(listener);
   return () => listeners.delete(listener);
