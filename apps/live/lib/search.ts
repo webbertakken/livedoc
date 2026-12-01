@@ -149,7 +149,7 @@ type PaletteItem = { kind: 'palette'; id: string; name: string; add: PaletteAdd 
 // A synthetic command result — performing it changes the document / a
 // selection rather than navigating somewhere. Modelled like a palette item
 // (an intent the panel hands back to the editor): the panel returns the
-// `id` and the editor's `useEditorCommands` dispatcher runs the matching
+// `id` and the editor's dispatcher (useDocumentCommands, or the canvas's registered entry) runs the matching
 // handler. The catalogue (which commands apply to the current selection /
 // document) is the editor's concern — this lib only matches + caps + groups
 // what it's handed. Replaces the old single-purpose create-tab "action",

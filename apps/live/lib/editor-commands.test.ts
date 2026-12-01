@@ -1,5 +1,13 @@
 import { describe, expect, it, vi } from 'vitest';
-import { buildEditorCommands, type CommandContext, type CommandHandlers } from './editor-commands';
+import {
+  buildEditorCommands,
+  canvasCommands,
+  commandItems,
+  commandOwner,
+  documentCommands,
+  type CommandContext,
+  type CommandHandlers,
+} from './editor-commands';
 
 // A no-op handler set with spies, so a test can assert a command runs the
 // handler it claims to.
@@ -602,5 +610,48 @@ describe('buildEditorCommands and copy out', () => {
     expect(ids({ ...base, isReadOnly: true })).toContain('export');
     expect(ids({ ...base, isReadOnly: true, copyOut: false })).not.toContain('export');
     expect(ids({ ...base, copyOut: false })).not.toContain('export');
+  });
+});
+
+// docs/specs/006-document/kinds-outside-the-canvas.md "The editor's state": the document's commands are the core's,
+// the rest the canvas's, registered by the canvas state; merged by rank they are the whole catalogue, in its order.
+describe('the two owners', () => {
+  const selected = {
+    ...base,
+    selectionCount: 1,
+    singleIsBoxed: true,
+    canUndo: true,
+    canRedo: true,
+  };
+
+  it('together make the whole catalogue, in its order', () => {
+    const merged = commandItems(
+      documentCommands(selected, handlers()),
+      canvasCommands(selected, handlers()),
+    ).map((c) => c.id);
+    expect(merged).toEqual(ids(selected));
+  });
+
+  it('give the document the history, tabs, sharing and settings, and the canvas the rest', () => {
+    expect(documentCommands(selected, handlers()).map((c) => c.id)).toEqual(
+      expect.arrayContaining(['undo', 'redo', 'create-tab', 'share', 'settings', 'zen', 'export']),
+    );
+    expect(commandOwner('delete')).toBe('canvas');
+    expect(commandOwner('tool:pan')).toBe('canvas');
+    expect(commandOwner('fit-to-screen')).toBe('canvas');
+    // A command nobody classified is the canvas's: never offered on a surface by accident.
+    expect(commandOwner('something-new')).toBe('canvas');
+  });
+
+  it('run their own handlers', () => {
+    const h = handlers();
+    canvasCommands(selected, h)
+      .find((c) => c.id === 'delete')
+      ?.run();
+    expect(h.deleteSelection).toHaveBeenCalledTimes(1);
+    documentCommands(selected, h)
+      .find((c) => c.id === 'undo')
+      ?.run();
+    expect(h.undo).toHaveBeenCalledTimes(1);
   });
 });

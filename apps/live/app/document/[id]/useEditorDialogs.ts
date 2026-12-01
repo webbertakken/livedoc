@@ -88,7 +88,7 @@ export function useEditorDialogs() {
   }, []);
   const closeCollaborators = useCallback(() => setCollaborators(null), []);
 
-  // Rename-request nonces. The command palette (useEditorCommands) can't reach
+  // Rename-request nonces. The command palette (useDocumentCommands) can't reach
   // into EditorHeader / TabBar's local inline-rename state, so it bumps a
   // monotonic counter that each component watches via an effect to enter edit
   // mode. A number (not a boolean) so a repeated request always re-triggers.

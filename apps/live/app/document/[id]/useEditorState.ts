@@ -31,7 +31,7 @@ import { usePlanCoverWiring } from '@/hooks/plan/usePlanCoverWiring';
 import { usePlanTabSweep } from '@/hooks/plan/usePlanTabSweep';
 import { useTeamPeople } from '@/hooks/plan/useTeamPeople';
 import { useItemTypes } from '@/hooks/plan/useItemTypes';
-import { PLAN_LEFT_OUT_TOOLS, useModeDefaultTool } from '@/hooks/editor/useModeDefaultTool';
+import { PLAN_LEFT_OUT_TOOLS } from '@/lib/mode-default-tool';
 import { useItemUndo } from '@/hooks/editor/useItemUndo';
 import {
   usePlanSpreadsheetStarts,
@@ -77,7 +77,6 @@ import { useSnapColours } from '@/hooks/canvas/useSnapColours';
 import { isPathEditing } from '@/lib/path-edit';
 import { useCanvasTool } from '@/hooks/canvas/useCanvasTool';
 import { useCommentMentions } from '@/hooks/collab/useCommentMentions';
-import { useDesktopOnlyToolExit } from '@/hooks/canvas/useDesktopOnlyToolExit';
 import { isMobileViewportSync } from '@/lib/responsive';
 import { useEraserConfig } from '@/hooks/canvas/useEraserConfig';
 import { useFormatConfig } from '@/hooks/canvas/useFormatConfig';
@@ -223,7 +222,6 @@ import { useLayersState } from './useLayersState';
 import { useInlineIconMutators } from './useInlineIconMutators';
 import { usePresenceBroadcast } from './usePresenceBroadcast';
 import { useSelectionEditing } from './useSelectionEditing';
-import { useFormatTool } from './useFormatTool';
 import { useTabEntryEffects } from './useTabEntryEffects';
 import { useCollabDeepLink, useCollabDeepLinkCapture } from './useCollabDeepLink';
 import { useThreadArrival } from './useThreadArrival';
@@ -491,14 +489,10 @@ export function useEditorState(opts: { surface?: EditorSurface } = {}) {
     useCanvasTool({
       defaultPan: embedMode,
     });
-  useDesktopOnlyToolExit(canvasTool, setCanvasTool);
-  // Persistent Format painter tool (docs/specs/008-canvas/canvas-and-palette.md): the mode-boundary reset +
-  // the exit that restores the pre-Format tool. See useFormatTool.
-  const { formatToolActive, exitFormatTool } = useFormatTool({
-    canvasTool,
-    setCanvasTool,
-    setFormatSourceId,
-  });
+  // The persistent Format painter (docs/specs/008-canvas/canvas-and-palette.md). The tool's upkeep (the tool a mode
+  // starts with, Slide Deck put down on a phone, the Format boundary and Done) is the canvas state's
+  // (components/canvas/state/useCanvasToolUpkeep.ts).
+  const formatToolActive = canvasTool === 'format';
   // identityPromptOpen (from useEditorUiState) gates the derived
   // `identityOnlyScreenOpen` chrome flag; it closes through useTemplateFlow's
   // `confirmIdentity` / `cancelIdentity`.
@@ -532,7 +526,7 @@ export function useEditorState(opts: { surface?: EditorSurface } = {}) {
   // on exit. Wraps the tracked selectCanvasTool so every entry point (palette
   // dropdown, keyboard) routes through it; internal auto-switches keep using
   // the raw setCanvasTool and are unaffected.
-  // Plan mode leaves Eraser and Format out (useModeDefaultTool); set once the mode is known, below.
+  // Plan mode leaves Eraser and Format out (lib/mode-default-tool.ts); set once the mode is known, below.
   const planModeRef = useRef(false);
   const pickCanvasTool = (tool: CanvasTool) => {
     if (planModeRef.current && PLAN_LEFT_OUT_TOOLS.has(tool)) return;
@@ -1489,9 +1483,6 @@ export function useEditorState(opts: { surface?: EditorSurface } = {}) {
   // A colour picked with + joins the tab's custom colours, which every picker offers (the spreadsheet's too).
   const addCustomColour = useAddCustomColour({ activeId: activeTab.id, canEdit, tickTabs });
   const drawMode = editorMode.mode === 'draw';
-  // The tool a mode starts with: Select, or Hand in Plan and on a phone; Plan leaves Eraser and Format
-  // out (docs/specs/007-editor/editor-modes.md).
-  useModeDefaultTool(editorMode.mode, canvasTool, setCanvasTool, embedMode);
   useAssignRef(planModeRef, editorMode.mode === 'plan');
   // A palette card goes into the board column at the point, or nowhere (docs/specs/026-plan/plan-mode.md
   // "The palette"): never a card on the canvas. A miss or a refusal is said.
@@ -3892,7 +3883,7 @@ export function useEditorState(opts: { surface?: EditorSurface } = {}) {
     skipTabFitRef,
     canvasTool,
     exitAvatarTool,
-    exitFormatTool,
+    setCanvasToolUntracked: setCanvasTool,
     chooseTemplate,
     clearTabContent,
     accountDisplayName,

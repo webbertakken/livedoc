@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { modeDefaultTool } from './useModeDefaultTool';
+import { modeDefaultTool } from './mode-default-tool';
 
 // docs/specs/007-editor/editor-modes.md "The tool a mode starts with".
 describe('modeDefaultTool', () => {
