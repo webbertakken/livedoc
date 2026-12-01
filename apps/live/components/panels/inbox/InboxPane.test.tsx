@@ -66,7 +66,7 @@ function Harness({
     ),
     dismiss: (key) => setGone((g) => [...g, key]),
   });
-  return <InboxPane feed={feed} ownerId="me" compact={compact} done={done} />;
+  return <InboxPane feed={feed} ownerId={owner} compact={compact} done={done} />;
 }
 
 const list = () => screen.getByRole('listbox');
@@ -74,7 +74,14 @@ const options = () => within(list()).getAllByRole('option');
 const chosen = () => options().find((o) => o.getAttribute('aria-selected') === 'true');
 const pane = () => document.querySelector<HTMLElement>('[data-inbox-reader]');
 
+// Each test reads as its own person: the pane keeps threads it read by person and row for the page's life
+// (useInboxThread), so a test slow enough for its read to land would otherwise hand its answer to the next.
+let owner = 'me';
+let tests = 0;
+
 beforeEach(() => {
+  tests += 1;
+  owner = `me-${tests}`;
   media.narrow = false;
   track.mockReset();
   for (const fn of Object.values(api)) fn.mockReset();
@@ -145,7 +152,7 @@ describe('the filter bar', () => {
     expect(
       within(bar).getByRole('button', { name: 'Comments 1' }).getAttribute('aria-pressed'),
     ).toBe('true');
-    expect(localStorage.getItem('livedoc:explorer-inbox-filter:me')).toBe('comments');
+    expect(localStorage.getItem(`livedoc:explorer-inbox-filter:${owner}`)).toBe('comments');
     expect(track).toHaveBeenCalledWith('Activity', 'Changed', 'Comments');
     expect(document.querySelector('[data-inbox-live]')?.textContent).toBe('Comments: 1 row');
   });
@@ -181,7 +188,7 @@ describe('the verbs', () => {
     fireEvent.change(field, { target: { value: 'On it' } });
     fireEvent.keyDown(field, { key: 'Enter', ctrlKey: true });
     await waitFor(() => expect(track).toHaveBeenCalledWith('Activity', 'Added', 'Reply'));
-    expect(api.apiAddComment).toHaveBeenCalledWith('me', 'd1', 't1', 'e9', 'On it', null);
+    expect(api.apiAddComment).toHaveBeenCalledWith(owner, 'd1', 't1', 'e9', 'On it', null);
     expect((field as HTMLTextAreaElement).value).toBe('');
     expect(screen.getByText('On it')).toBeTruthy();
   });
@@ -192,7 +199,7 @@ describe('the verbs', () => {
     render(<Harness initial={rows()} />);
     fireEvent.keyDown(list(), { key: 'e' });
     await waitFor(() => expect(track).toHaveBeenCalledWith('Activity', 'Resolved', 'Thread'));
-    expect(api.apiSetThreadResolved).toHaveBeenCalledWith('me', 'd1', 't1', 'c-first', true, null);
+    expect(api.apiSetThreadResolved).toHaveBeenCalledWith(owner, 'd1', 't1', 'c-first', true, null);
     expect(options().map((o) => o.dataset.inboxRow)).toEqual(['Action', 'Card', 'FormResponses']);
     expect(document.querySelector('[data-inbox-live]')?.textContent).toBe('Resolved Gateway');
   });

@@ -59,8 +59,6 @@ export function ModeMenuChip({
       <button
         ref={setTrigger}
         type="button"
-        // What the Leave Pages confirmation hangs from (LeavePagesConfirm).
-        data-mode-switch=""
         aria-haspopup="menu"
         aria-expanded={open}
         // The rail's is named for the tab it sets; the top chrome's for the editor.

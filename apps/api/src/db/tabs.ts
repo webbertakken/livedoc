@@ -3,6 +3,7 @@
 
 import { capElementActions, drawnCount, type Tab } from '@livedoc/document';
 import { rowToTab, type TabRow } from '../tab-row';
+import { noteUnmigratedPages } from '../pages-migration/pages-unmigrated';
 
 // The kind a body names, as its row's `kind` column keeps it (docs/specs/006-document/kinds-outside-the-canvas.md "The
 // surface"): written with the body, never parsed back out of it.
@@ -46,6 +47,7 @@ export async function getTab(
   )
     .bind(tabId, documentId)
     .first<TabRow>();
+  if (row) noteUnmigratedPages(documentId, row.data);
   return row ? rowToTab(row) : null;
 }
 
