@@ -4,7 +4,13 @@ import { SPARKLINE_POINTS_MAX } from '../limits';
 import { book } from '../testing/book';
 import { renderWindow } from '../engine/render';
 import { readSparkline, type Sparkline } from './sparkline-read';
-import { SPARK_ACCENT, SPARK_MUTED, sparklineShapes, type SparkShape } from './sparkline-shapes';
+import {
+  SPARK_ACCENT,
+  SPARK_MUTED,
+  sparkPathPoints,
+  sparklineShapes,
+  type SparkShape,
+} from './sparkline-shapes';
 
 const chart = (data: unknown[][], options: unknown[][] = []) =>
   readSparkline(data as never, options as never) as Sparkline;
@@ -367,3 +373,42 @@ describe('a SPARKLINE in a rendered window', () => {
 });
 
 const round = (n: number) => Math.round(n * 10) / 10;
+
+describe('sparkPathPoints', () => {
+  it('reads back the points of every path the shapes draw', () => {
+    const [line] = sparklineShapes(chart([[0, 10, 5]]), 104, 24);
+    expect(sparkPathPoints(line!)).toEqual([
+      [2, 22],
+      [52, 2],
+      [102, 12],
+    ]);
+    const [tick] = sparklineShapes(chart([[4]]), 104, 24);
+    expect(sparkPathPoints(tick!)).toEqual([
+      [52, 12],
+      [52.1, 12],
+    ]);
+    const axis = sparklineShapes(
+      chart(
+        [[1, -1]],
+        [
+          ['charttype', 'column'],
+          ['axis', true],
+        ],
+      ),
+      104,
+      24,
+    )
+      .filter((s) => s.k === 'path')
+      .map(sparkPathPoints);
+    expect(axis).toEqual([
+      [
+        [2, 12],
+        [102, 12],
+      ],
+    ]);
+  });
+
+  it('reads no points from a rect', () => {
+    expect(sparkPathPoints({ k: 'rect', x: 0, y: 0, w: 1, h: 1, paint: SPARK_ACCENT })).toEqual([]);
+  });
+});

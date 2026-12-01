@@ -27,12 +27,19 @@ import {
 import { startPdfEngineWorker } from '@/lib/pdf-document/pdf-engine-client';
 import { pdfPagesAsPictures } from '@/lib/text-document/print/print-pictures';
 import { printDocument, type PrintWhat } from '@/lib/spreadsheet/print/print-document';
-import { canvasMeasure, writeSheetsPdf, type SheetsPdf } from '@/lib/spreadsheet/print/print-pdf';
+import {
+  browserObjectDrawing,
+  canvasMeasure,
+  writeSheetsPdf,
+  type PrintImageAccess,
+  type SheetsPdf,
+} from '@/lib/spreadsheet/print/print-pdf';
 import type { PrintMeasure } from '@/lib/spreadsheet/print/print-page-items';
 import { track } from '@/lib/telemetry';
 import { sheetBreaks } from '@/lib/spreadsheet/print/print-breaks';
 import { printPageItems } from '@/lib/spreadsheet/print/print-page-items';
 import { PrintBreaksView } from './PrintBreaksView';
+import { PrintImageAccessContext } from './PrintObjectView';
 import { PrintSettingsPanel } from './PrintSettingsPanel';
 import { PrintSettingsView, type PrintSaid } from './PrintSettingsView';
 import { useSpreadsheetPrintSource } from './spreadsheet-print-context';
@@ -44,6 +51,8 @@ export const DOWNLOAD_PDF_ITEM = 'download-pdf';
 export type SheetsPrintHand = {
   readonly measure: PrintMeasure;
   readonly write: typeof writeSheetsPdf;
+  /** How the PDF's charts and images are drawn, their gallery images read with the access. */
+  readonly drawing: typeof browserObjectDrawing;
   readonly frame: (content: PdfPrintContent) => Promise<PrintOutcome>;
   readonly printsPdf: () => boolean;
   readonly pictures: (bytes: Uint8Array<ArrayBuffer>) => Promise<PdfPrintContent | null>;
@@ -54,6 +63,7 @@ export type SheetsPrintHand = {
 const browserHand = (): SheetsPrintHand => ({
   measure: canvasMeasure(),
   write: writeSheetsPdf,
+  drawing: browserObjectDrawing,
   frame: (content) => printInFrame(content),
   printsPdf: () => navigator.pdfViewerEnabled !== false,
   pictures: async (bytes) => {
@@ -114,6 +124,7 @@ function sheetsOf(c: SheetController, what: PrintWhat, tabOrder: readonly string
 
 export function useSpreadsheetPrint(
   c: SheetController,
+  access: PrintImageAccess,
   hand: SheetsPrintHand | null = null,
 ): { readonly actions: OfficeActions; readonly view: ReactNode } {
   const [open, setOpen] = useState<Open | null>(null);
@@ -199,7 +210,7 @@ export function useSpreadsheetPrint(
   const made = async (): Promise<SheetsPdf> => {
     if (!printed?.ok) return { ok: false };
     say('making');
-    const pdf = await use.write(printed, title);
+    const pdf = await use.write(printed, title, use.drawing(access));
     if (!pdf.ok) say('failed');
     return pdf;
   };
@@ -256,7 +267,7 @@ export function useSpreadsheetPrint(
       readWorkbook(version, () =>
         printPageItems({
           wb: workbook,
-          page: { sheetId, rows, cols, repeatRows: [], repeatCols: [] },
+          page: { sheetId, rows, cols, repeatRows: [], repeatCols: [], band: { r: 0, c: 0 } },
           resolved: {
             ...draft!,
             margins: TILE_MARGINS,
@@ -331,5 +342,10 @@ export function useSpreadsheetPrint(
         }
       />
     ) : null;
-  return { actions, view };
+  return {
+    actions,
+    view: view ? (
+      <PrintImageAccessContext.Provider value={access}>{view}</PrintImageAccessContext.Provider>
+    ) : null,
+  };
 }

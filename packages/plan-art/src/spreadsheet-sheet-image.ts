@@ -9,7 +9,6 @@ import {
   SHEET_HEADER_H,
   SHEET_ROW_HEAD_W,
   createShape,
-  planPalette,
   type Element,
   type ImageElement,
   type ShapeElement,
@@ -22,14 +21,17 @@ import {
   splitCellKey,
   renderWindow,
   rowHeights,
-  sheetChartTable,
   sheetContentSize,
   type GridRange,
-  type SheetChart,
-  type SheetImage,
   type Workbook,
 } from '@livedoc/sheets';
-import { sheetChartElement } from './sheet-chart-element';
+import {
+  sheetChartElements,
+  sheetImageElement,
+  sheetObjectPlacer,
+  sheetOverCellObjects,
+  shownSpanPx as spanPx,
+} from './sheet-objects';
 
 // The most an image is on either side, in px, as a Plan Sheet tab's (plan-export-tab.ts).
 export const SHEET_PREVIEW_MAX = 4000;
@@ -38,40 +40,12 @@ const EMPTY_WINDOW = { width: 400, height: 200 };
 // The room kept round a chart at the window's edge.
 const EDGE = 24;
 
-// The card a chart sits on, as the spreadsheet draws it over its cells (SheetChartsLayer's card): the light paper's
-// surface and border. A chart draws only its marks, so without it the grid's lines showed through.
-function chartCard(chart: SheetChart, x: number, y: number): ShapeElement {
-  const paper = planPalette('light');
-  return {
-    ...createShape('square', x, y),
-    id: `card-${chart.id}`,
-    width: chart.width,
-    height: chart.height,
-    fillColor: paper.surface,
-    strokeColor: paper.border,
-    strokeWidth: 'thin',
-  };
-}
-
 export type SpreadsheetSheetImage = {
   // The sheet laid out as a Plan Sheet tab: its Sheet, then its charts.
   tab: Tab;
   // The Sheet's cells, by sheet id, as renderElementsToSvg takes them (`sheets`).
   sheets: ReadonlyMap<string, SheetRenderModel>;
 };
-
-// px along an axis from the position `from` up to `to` (exclusive), hidden lines taking none.
-function spanPx(
-  ids: readonly string[],
-  hidden: ReadonlySet<string>,
-  size: (id: string) => number,
-  from: number,
-  to: number,
-): number {
-  let px = 0;
-  for (let i = from; i < to; i++) if (!hidden.has(ids[i]!)) px += size(ids[i]!);
-  return px;
-}
 
 // How strongly a changed cell is tinted in its writer's colour, under its outline in it (D553).
 export const CHANGE_TINT_OPACITY = 0.18;
@@ -160,17 +134,11 @@ export function spreadsheetSheetImage(
   const range = opts.range;
   const origin = { r: range?.r1 ?? 0, c: range?.c1 ?? 0 };
   // An object's px from the window's top-left: its cell's corner and its offsets.
-  const placed = (chart: SheetChart | SheetImage) => {
-    const r = ix.rowPos.get(chart.at.r);
-    const c = ix.colPos.get(chart.at.c);
-    if (r === undefined || c === undefined || r < origin.r || c < origin.c) return null;
-    return {
-      x: spanPx(layout.cols, ix.hiddenCols, widthOf, origin.c, c) + chart.at.dx,
-      y: spanPx(layout.rows, ix.hiddenRows, heightOf, origin.r, r) + chart.at.dy,
-    };
-  };
-  const charts = (layout.objects ?? []).filter((x): x is SheetChart => x.kind === 'chart');
-  const images = (layout.objects ?? []).filter((x): x is SheetImage => x.kind === 'image');
+  const placed = sheetObjectPlacer(wb, sheetId, {
+    origin,
+    ...(opts.font ? { font: opts.font } : {}),
+  })!;
+  const { images, charts } = sheetOverCellObjects(layout);
   let window: { width: number; height: number };
   if (range) {
     window = {
@@ -228,33 +196,13 @@ export function spreadsheetSheetImage(
   for (const image of images) {
     const at = placed(image);
     if (!at || at.x >= window.width || at.y >= window.height) continue;
-    const el: ImageElement = {
-      id: `image-${image.id}`,
-      type: 'image',
-      x: left + at.x,
-      y: top + at.y,
-      width: image.width,
-      height: image.height,
-      imageId: image.imageId,
-      ...(image.alt ? { alt: image.alt } : {}),
-    };
-    drawn.push(el);
+    drawn.push(sheetImageElement(image, left + at.x, top + at.y));
   }
   for (const chart of charts) {
     const at = placed(chart);
     // A chart drawn only when its corner is in the window.
     if (!at || at.x >= window.width || at.y >= window.height) continue;
-    const table = chart.range
-      ? sheetChartTable(
-          wb,
-          { sheetId, range: chart.range, ...(chart.cols ? { cols: chart.cols } : {}) },
-          wb.locale,
-        )
-      : null;
-    const el = sheetChartElement(chart, sheetId, table, at);
-    const x = left + at.x;
-    const y = top + at.y;
-    drawn.push(chartCard(chart, x, y), { ...el, x, y });
+    drawn.push(...sheetChartElements(wb, sheetId, chart, at, left + at.x, top + at.y));
   }
   return {
     tab: { id: tab.id, name: tab.name, kind: 'sheet', elements: [frame, ...drawn] },

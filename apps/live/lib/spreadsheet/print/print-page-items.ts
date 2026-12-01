@@ -24,7 +24,9 @@ import type {
 import { printFaceOf } from '@/lib/text-document/print/print-faces';
 import { sheetFontStack } from '@/lib/spreadsheet/spreadsheet-fonts';
 import { bandItems, PRINT_INK as INK } from './print-bands';
-import { gridLines } from './print-grid-lines';
+import { cellMarks } from './print-cell-marks';
+import { borderItems, gridLines } from './print-grid-lines';
+import { printObjects, type PrintObject } from './print-objects';
 
 /** How wide `text` draws in px, in a CSS font stack at a px size. */
 export type PrintMeasure = (
@@ -59,10 +61,17 @@ const LINE_HEIGHT_EM = 1.3;
 const SAFE_LINK = /^(https?:|mailto:)/i;
 
 type Cell = SheetRenderModel['cells'][number];
-type Border = NonNullable<NonNullable<Cell['borders']>['t']>;
 
-/** The items and the faces they name; faces are listed once each by id. */
-export type DrawnPage = { readonly page: LaidOutPage; readonly faces: readonly LaidOutFace[] };
+/**
+ * The items and the faces they name, faces listed once each by id; and the pictures the app draws (pictures in cells,
+ * images over cells, charts), which go among the items at `objectsAt`, over the cells and under the header and footer.
+ */
+export type DrawnPage = {
+  readonly page: LaidOutPage;
+  readonly faces: readonly LaidOutFace[];
+  readonly objects: readonly PrintObject[];
+  readonly objectsAt: number;
+};
 
 /** One block of the page: a rectangle of the sheet's positions, at an offset in sheet px from the block's corner. */
 type Region = {
@@ -88,6 +97,7 @@ export function printPageItems(input: {
   const geometry = pageGeometry(resolved);
   const { margins } = geometry;
   const items: LaidOutItem[] = [];
+  const objects: PrintObject[] = [];
   const faces = new Map<string, LaidOutFace>();
   const faceOf = (stack: string, bold: boolean, italic: boolean) => {
     const face = printFaceOf(stack, bold ? 700 : 400, italic);
@@ -126,9 +136,10 @@ export function printPageItems(input: {
     ].filter((region) => region.rows.length && region.cols.length);
     const fills: LaidOutItem[] = [];
     const grid: LaidOutItem[] = [];
+    const marks: LaidOutItem[] = [];
     const words: LaidOutItem[] = [];
     const lines: LaidOutItem[] = [];
-    for (const region of regions) {
+    for (const [index, region] of regions.entries()) {
       const model = renderWindow(
         wb,
         page.sheetId,
@@ -180,9 +191,15 @@ export function printPageItems(input: {
             height: pt(b.h),
             colour: cell.fill,
           });
+        const inkOf = cell.error ? ERROR_INK : (cell.color ?? (cell.link ? LINK_INK : INK));
+        const drawn = cellMarks(cell, b, { X, Y, pt }, inkOf);
+        marks.push(...drawn.items);
+        if (drawn.picture) objects.push({ ...drawn.picture, id: `${index}-${drawn.picture.id}` });
+        const place = drawn.text;
         if (cell.text) {
-          let room = b.w - CELL_PAD * 2;
-          if ((cell.wrap ?? 'o') === 'o' && cell.align === 'l' && !cell.lines) {
+          let room = b.w - CELL_PAD * 2 - (place?.kind === 'arrow' ? place.rightInset : 0);
+          if (place?.kind === 'chip') room = place.room;
+          else if ((cell.wrap ?? 'o') === 'o' && cell.align === 'l' && !cell.lines) {
             let c = cell.c + (cell.colSpan ?? 1);
             while (c < xs.length - 1 && !filled.has(`${cell.r},${c}`)) {
               room += xs[c + 1]! - xs[c]!;
@@ -193,11 +210,11 @@ export function printPageItems(input: {
           const px = cell.size ? Math.round((cell.size * 4) / 3) : 13;
           const style = { stack, px, bold: cell.bold === true, italic: cell.italic === true };
           const face = faceOf(stack, style.bold, style.italic);
-          const colour = cell.error ? ERROR_INK : (cell.color ?? (cell.link ? LINK_INK : INK));
+          const colour = place?.kind === 'chip' ? (place.colour ?? inkOf) : inkOf;
           const textLines =
             cell.lines && cell.lines.length > 1 ? cell.lines : [cell.text.split('\n')[0]!];
           const lineH = Math.round(px * LINE_HEIGHT_EM);
-          if (cell.turn) {
+          if (cell.turn && !place) {
             words.push(
               ...turnedText(cell, b, textLines, lineH, (text) => measure(text, style)).map(
                 (at): LaidOutText => ({
@@ -226,11 +243,13 @@ export function printPageItems(input: {
               if (!text) return;
               const width = measure(text, style);
               const x =
-                cell.align === 'r'
-                  ? b.x + b.w - CELL_PAD - width
-                  : cell.align === 'c'
-                    ? b.x + b.w / 2 - width / 2
-                    : b.x + CELL_PAD;
+                place?.kind === 'chip'
+                  ? place.x
+                  : cell.align === 'r'
+                    ? b.x + b.w - CELL_PAD - (place?.rightInset ?? 0) - width
+                    : cell.align === 'c'
+                      ? b.x + b.w / 2 - width / 2
+                      : b.x + CELL_PAD;
               const baseline = base + i * lineH;
               const item: LaidOutText = {
                 kind: 'text',
@@ -267,54 +286,19 @@ export function printPageItems(input: {
             });
           }
         }
-        const edgesOf = cell.borders;
-        const border = (
-          x1: number,
-          y1: number,
-          x2: number,
-          y2: number,
-          line: Border | undefined,
-        ) => {
-          if (!line) return;
-          const width = pt(line.w);
-          const dash = line.s === 'dashed' || line.s === 'dotted' ? { dash: line.s } : {};
-          if (line.s === 'double') {
-            const [dx, dy] = y1 === y2 ? [0, 1] : [1, 0];
-            for (const side of [-1, 1])
-              lines.push({
-                kind: 'line',
-                x1: X(x1 + dx * side),
-                y1: Y(y1 + dy * side),
-                x2: X(x2 + dx * side),
-                y2: Y(y2 + dy * side),
-                width: pt(1),
-                colour: line.c,
-              });
-            return;
-          }
-          lines.push({
-            kind: 'line',
-            x1: X(x1),
-            y1: Y(y1),
-            x2: X(x2),
-            y2: Y(y2),
-            width,
-            colour: line.c,
-            ...dash,
-          });
-        };
-        border(b.x, b.y, b.x + b.w, b.y, edgesOf?.t);
-        border(b.x, b.y + b.h, b.x + b.w, b.y + b.h, edgesOf?.b);
-        border(b.x, b.y, b.x, b.y + b.h, edgesOf?.l);
-        border(b.x + b.w, b.y, b.x + b.w, b.y + b.h, edgesOf?.r);
+        lines.push(...borderItems(cell.borders, b, { X, Y, pt }));
       }
     }
-    items.push(...fills, ...grid, ...words, ...lines);
+    items.push(...fills, ...grid, ...marks, ...words, ...lines);
+    objects.push(...printObjects({ wb, page, scale, font, left, top }));
   }
+  const objectsAt = items.length;
   items.push(...bandItems(input, geometry, faceOf));
   return {
     page: { width: geometry.width, height: geometry.height, items },
     faces: [...faces.values()],
+    objects,
+    objectsAt,
   };
 }
 

@@ -136,5 +136,7 @@ export function notePageItems(
   return {
     page: { width: geometry.width, height: geometry.height, items },
     faces: [...faces.values()],
+    objects: [],
+    objectsAt: items.length,
   };
 }

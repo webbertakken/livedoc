@@ -30,6 +30,8 @@ export type PrintPage = {
   readonly cols: readonly number[];
   readonly repeatRows: readonly number[];
   readonly repeatCols: readonly number[];
+  /** Its row and column band, 0 the first: the repeated rows and columns carry objects only on the first (D701). */
+  readonly band: { readonly r: number; readonly c: number };
 };
 
 /** A note a print lists: its cell's positions and its words. */
@@ -111,10 +113,23 @@ export function sheetPrintLayout(
   const ix = layoutIndex(layout);
   const heightOf = rowHeights(wb, sheetId, opts.font);
   const extent = sheetContentExtent(wb, sheetId);
-  const area =
-    opts.area ??
-    (extent ? { r1: 0, c1: 0, r2: extent.lastRow, c2: Math.max(0, extent.lastCol) } : null);
-  const empty: PrintPage = { sheetId, rows: [], cols: [], repeatRows: [], repeatCols: [] };
+  const reach = sheetObjectsReach(wb, sheetId, opts.font);
+  const last =
+    extent || reach
+      ? {
+          r: Math.max(extent?.lastRow ?? 0, reach?.lastRow ?? 0),
+          c: Math.max(extent?.lastCol ?? 0, reach?.lastCol ?? 0),
+        }
+      : null;
+  const area = opts.area ?? (last ? { r1: 0, c1: 0, r2: last.r, c2: last.c } : null);
+  const empty: PrintPage = {
+    sheetId,
+    rows: [],
+    cols: [],
+    repeatRows: [],
+    repeatCols: [],
+    band: { r: 0, c: 0 },
+  };
   if (!area)
     return {
       sheetId,
@@ -184,24 +199,80 @@ export function sheetPrintLayout(
   const pageCount = across * down;
   if (pageCount > (opts.budget ?? SHEET_PRINT_PAGES_MAX))
     return { sheetId, scale, pageCount, pages: [], bands: bandsAt, notes };
-  const page = (rows: readonly Line[], cols: readonly Line[]): PrintPage => ({
+  const page = (r: number, c: number): PrintPage => ({
     sheetId,
-    rows: at(rows),
-    cols: at(cols),
+    rows: at(rowBands[r] ?? []),
+    cols: at(colBands[c] ?? []),
     repeatRows: at(repeatRows),
     repeatCols: at(repeatCols),
+    band: { r, c },
   });
-  const rowsAt = (i: number) => rowBands[i] ?? [];
-  const colsAt = (i: number) => colBands[i] ?? [];
   const pages: PrintPage[] = [];
   if (resolved.order === 'down') {
-    for (let c = 0; c < across; c++)
-      for (let r = 0; r < down; r++) pages.push(page(rowsAt(r), colsAt(c)));
+    for (let c = 0; c < across; c++) for (let r = 0; r < down; r++) pages.push(page(r, c));
   } else {
-    for (let r = 0; r < down; r++)
-      for (let c = 0; c < across; c++) pages.push(page(rowsAt(r), colsAt(c)));
+    for (let r = 0; r < down; r++) for (let c = 0; c < across; c++) pages.push(page(r, c));
   }
   return { sheetId, scale, pageCount, pages, bands: bandsAt, notes };
+}
+
+/**
+ * The last row and column positions a chart or an image over cells covers: the line its far corner falls in, from its
+ * anchor and offset, hidden lines taking none (D701); null without one.
+ */
+export function sheetObjectsReach(
+  wb: Workbook,
+  sheetId: string,
+  font?: string,
+): { lastRow: number; lastCol: number } | null {
+  const sheet = wb.sheet(sheetId);
+  const objects = (sheet?.layout.objects ?? []).filter(
+    (object) => object.kind === 'chart' || object.kind === 'image',
+  );
+  if (!sheet || !objects.length) return null;
+  const { layout } = sheet;
+  const ix = layoutIndex(layout);
+  const heightOf = rowHeights(wb, sheetId, font);
+  // The line `far` px on from the start of the line at `from` falls in: the last when it runs past the sheet.
+  const lineAt = (
+    ids: readonly string[],
+    hidden: ReadonlySet<string>,
+    size: (id: string) => number,
+    from: number,
+    far: number,
+  ) => {
+    let left = far;
+    for (let at = from; at < ids.length; at++) {
+      if (hidden.has(ids[at]!)) continue;
+      const px = size(ids[at]!);
+      if (left <= px) return at;
+      left -= px;
+    }
+    return ids.length - 1;
+  };
+  let lastRow = -1;
+  let lastCol = -1;
+  for (const object of objects) {
+    if (object.kind !== 'chart' && object.kind !== 'image') continue;
+    const r = ix.rowPos.get(object.at.r);
+    const c = ix.colPos.get(object.at.c);
+    if (r === undefined || c === undefined) continue;
+    lastRow = Math.max(
+      lastRow,
+      lineAt(layout.rows, ix.hiddenRows, heightOf, r, object.at.dy + object.height),
+    );
+    lastCol = Math.max(
+      lastCol,
+      lineAt(
+        layout.cols,
+        ix.hiddenCols,
+        (id) => colWidth(layout, id),
+        c,
+        object.at.dx + object.width,
+      ),
+    );
+  }
+  return lastRow < 0 || lastCol < 0 ? null : { lastRow, lastCol };
 }
 
 // The notes of the cells in printed rows and columns, row by row, a note of only white space left out.

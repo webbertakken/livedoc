@@ -210,3 +210,38 @@ test('Show Notes and a custom footer print in the exported PDF', async ({ page, 
   expect(notes).toContain('Draft for');
   expectNoPageErrors(pageErrors);
 });
+
+// files-and-print.md "What prints of a sheet" (D701): a chart and a sparkline print as the grid draws them, the chart
+// as a picture on its page.
+test('a chart and a sparkline print on the pages', async ({ page, pageErrors }) => {
+  test.setTimeout(120_000);
+  await newSpreadsheet(page);
+  await type(page, 'A3', 'Food');
+  await type(page, 'B3', '400');
+  await type(page, 'D2', '=SPARKLINE({1,3,2,5})');
+  const nameBox = page.getByRole('textbox', { name: 'Name box' });
+  await nameBox.fill('A2');
+  await nameBox.press('Enter');
+  await (await officeMenuItem(page, ['Insert', 'Chart'])).click();
+  await expect(page.locator('[data-sheet-chart]')).toHaveCount(1);
+
+  await (await officeMenuItem(page, ['File', 'Download', 'PDF (.pdf)'])).click();
+  const view = page.getByRole('dialog', { name: VIEW });
+  const first = view.locator('[data-print-page="1"]');
+  await expect(first.locator('[data-print-object="chart"]')).toHaveCount(1);
+  await expect(first.locator('svg polyline').first()).toBeVisible();
+  await page.screenshot({ path: test.info().outputPath('print-chart.png') });
+  const [download] = await Promise.all([
+    page.waitForEvent('download'),
+    view.getByRole('button', { name: 'Export' }).click(),
+  ]);
+  const path = test.info().outputPath('chart.pdf');
+  await download.saveAs(path);
+
+  const engine = await createPdfEngine({ wasm: readerWasm() });
+  const opened = await engine.open(new Uint8Array(readFileSync(path)));
+  expect(opened.ok).toBe(true);
+  if (!opened.ok) return;
+  expect((await engine.pagePictures(0))!.pictures.length).toBeGreaterThanOrEqual(1);
+  expectNoPageErrors(pageErrors);
+});
