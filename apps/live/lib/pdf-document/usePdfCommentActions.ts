@@ -57,7 +57,7 @@ export function usePdfCommentActions(
   );
 
   const itemsFor = useCallback(
-    (listed: readonly ReviewThreadRow[]): OfficeCommentsMenuItem[] => {
+    (listed: readonly ReviewThreadRow[], exported = listed.length): OfficeCommentsMenuItem[] => {
       const none = !listed.some((row) => !row.bare);
       const summaries: OfficeCommentsMenuItem[] = summary?.copyOut
         ? [
@@ -78,12 +78,12 @@ export function usePdfCommentActions(
             {
               id: EXPORT_COMMENTS_XFDF,
               label: 'Export comments as XFDF',
-              disabled: listed.length === 0,
+              disabled: exported === 0,
             },
             {
               id: EXPORT_COMMENTS_FDF,
               label: 'Export comments as FDF',
-              disabled: listed.length === 0,
+              disabled: exported === 0,
             },
           ]
         : [];

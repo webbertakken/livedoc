@@ -105,14 +105,17 @@ export function PdfCommentsPanel({
   const chooser = useRef<HTMLInputElement>(null);
   // Delete all's threads while it asks first.
   const [asking, setAsking] = useState<readonly ReviewThreadRow[] | null>(null);
+  // What Export comments writes: the listed threads, and every mark without comments where nothing narrows the list.
+  const exported = (listed: readonly ReviewThreadRow[]) =>
+    filters.narrowed ? listed : [...listed, ...rows.filter((row) => row.bare)];
   const choose = (id: string, listed: readonly ReviewThreadRow[]) => {
     if (id === RESOLVE_ALL) actions.resolveAll(listed);
     if (id === DELETE_ALL) setAsking(actions.livedocs(listed));
     if (id === PRINT_WITH_COMMENTS) summary?.print();
     if (id === DOWNLOAD_SUMMARY_PDF_ITEM) summary?.download(listed, 'pdf');
     if (id === DOWNLOAD_SUMMARY_TEXT_ITEM) summary?.download(listed, 'txt');
-    if (id === EXPORT_COMMENTS_XFDF) summary?.exportComments(listed, 'xfdf');
-    if (id === EXPORT_COMMENTS_FDF) summary?.exportComments(listed, 'fdf');
+    if (id === EXPORT_COMMENTS_XFDF) summary?.exportComments(exported(listed), 'xfdf');
+    if (id === EXPORT_COMMENTS_FDF) summary?.exportComments(exported(listed), 'fdf');
     if (id === IMPORT_COMMENTS) chooser.current?.click();
   };
   const asked = deleteAllCopy(asking?.length ?? 0);
@@ -152,7 +155,10 @@ export function PdfCommentsPanel({
           clearKeys: clearKeys(),
           onClearAll: filters.clearAll,
         }}
-        menu={{ itemsFor: actions.itemsFor, onChoose: choose }}
+        menu={{
+          itemsFor: (listed) => actions.itemsFor(listed, exported(listed).length),
+          onChoose: choose,
+        }}
       />
       {onImport ? (
         <input

@@ -3,6 +3,7 @@
 // the engine, its marks and threads put in as one change no undo tracks; it says how it went, counts and logs; a file
 // past the cap is never read; one holding nothing LiveDoc reads, or whose comments are here already, says so.
 import { act, renderHook } from '@testing-library/react';
+import type * as Y from 'yjs';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   Mark,
@@ -43,7 +44,12 @@ const square = (id: string) =>
     width: 1,
   })!;
 const comment = (id: string, text: string) => ({
-  comment: { id, text, at: 1, author: { name: 'Kim', colour: FILE_AUTHOR_COLOUR, fromFile: true as const } },
+  comment: {
+    id,
+    text,
+    at: 1,
+    author: { name: 'Kim', colour: FILE_AUTHOR_COLOUR, fromFile: true as const },
+  },
   written: false,
 });
 const read = (more: Partial<Extract<CommentsImported, { ok: true }>> = {}): CommentsImported => ({
@@ -80,13 +86,13 @@ beforeEach(() => vi.clearAllMocks());
 describe('usePdfCommentsImport', () => {
   it('puts the marks and threads in, says how many, counts and logs', async () => {
     const { hook, doc, importComments } = importing(read());
-    const changes = vi.fn();
+    const changes = vi.fn<(transaction: Y.Transaction) => void>();
     doc.on('afterTransaction', changes);
     await act(() => hook.result.current(file('<xfdf/>')));
     expect(importComments).toHaveBeenCalledWith(expect.any(Uint8Array), 'xfdf');
     expect(PdfLiveChanges.marks(doc).map((m) => m.id)).toEqual(['a']);
     expect(PdfThreads.read(doc)[0]!.comments.map((c) => c.text)).toEqual(['Why?', 'Fixed']);
-    expect(changes.mock.calls.map(([t]) => t.origin)).toEqual(['pdf-threads']);
+    expect(changes.mock.calls.map(([t]): unknown => t.origin)).toEqual(['pdf-threads']);
     expect(toast.success).toHaveBeenCalledWith('2 comments imported.');
     expect(track).toHaveBeenCalledWith('Pdf', 'Imported', 'Comments');
     expect(debugLog).toHaveBeenCalledWith('[pdf] comments-imported count=2 skipped=0');

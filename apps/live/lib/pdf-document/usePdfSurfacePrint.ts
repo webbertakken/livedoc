@@ -107,6 +107,9 @@ export function usePdfSurfacePrint({
     engine: ready?.engine ?? null,
     doc: ready?.binding.doc ?? null,
   });
-  const panelImport = ready ? importComments : null;
+  const panelImport = useMemo(
+    () => (ready ? (file: File) => void importComments(file) : null),
+    [ready, importComments],
+  );
   return { printing, summaryActions: summary.actions, panelSummary, panelImport };
 }

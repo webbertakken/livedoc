@@ -242,7 +242,7 @@ no pages of their own.
 ### Export comments
 
 - It writes the listed threads, the panel's filters and search applied, as Resolve all acts on them; every mark
-  without comments is written too where Which reads All `(default)`.
+  without comments is written too where nothing narrows the list (Which reads All, no search or filter) `(default)`.
 - What is written is what the bake writes ([In the file](#in-the-file)): each mark as its annotation, `NM` its id, its
   first comment in `Contents` or as the first reply, each reply with `IRT` to the mark, a resolved thread's state
   reply; the file's own threads as the file has them `(default)`.

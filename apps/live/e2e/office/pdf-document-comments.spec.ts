@@ -601,6 +601,8 @@ test('Export comments writes the listed threads as XFDF and as FDF', async ({
     /<text page="0" [^>]*inreplyto="box2" replyType="reply"[^>]*><contents>Agreed\.<\/contents>/,
   );
   expect(xml).toMatch(/<square page="1" [^>]*name="sq2"/);
+  // Nothing narrows the list: the marks without comments are written too.
+  expect(xml).toMatch(/<square page="0" [^>]*name="empty"/);
 
   // Narrowed to page two's thread, FDF holds it alone.
   await panel.getByRole('searchbox', { name: 'Search comments' }).fill('page two');
@@ -651,9 +653,9 @@ test('Import comments reads an exported XFDF file onto another PDF', async ({
   await dropPdf(page, 'Fresh.pdf', await textPdf(2));
   await page.waitForURL(/\/document\//, { timeout: 30_000 });
   await pageOneDrawn(page);
-  await page.locator('[data-pdf-pages]').first().focus();
-  await page.keyboard.press('Control+Alt+Shift+KeyA');
+  // The panel stays open from the PDF before.
   panel = page.getByRole('complementary', { name: 'Comments' });
+  await expect(panel).toBeVisible();
   const rows = panel.getByRole('button', { name: /^Go to comment by / });
   await expect(rows).toHaveCount(0);
 
