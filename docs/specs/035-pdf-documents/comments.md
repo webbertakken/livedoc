@@ -41,7 +41,8 @@ A PDF's range anchor is a mark, of three shapes:
   document's comment is kept ([How a comment is kept](../034-text-documents/review.md#how-a-comment-is-kept)): its
   text, time, edit time, author (adder key, name, colour), mentions, assignee and reactions. The two kinds read and
   write one shape through one shared module.
-- **The first comment** removed removes the thread; a mark deleted leaves its thread ([When the mark goes](#when-the-mark-goes)).
+- **The first comment** removed removes the thread; a mark deleted leaves its thread
+  ([When the mark goes](#when-the-mark-goes)).
 - **The room judges a Participant's update** to `threads` as a text document's: comments carrying the sender's own
   key added, edited or deleted (the first deleting its thread), threads begun with only their own comments, open,
   any thread resolved or reopened, and their own key added to or taken from a reaction; anything else is refused
