@@ -32,6 +32,7 @@ import { AgentFocusContext } from '@/components/canvas/AgentFocusOverlay';
 import { SelectionStoreProvider } from '@/hooks/canvas/useSelectionStore';
 import { ViewportStoreProvider } from '@/hooks/canvas/useViewportStore';
 import { CanvasArea, CanvasChromeSlot } from '@/components/canvas/CanvasArea';
+import { CanvasStateGate } from '@/components/canvas/CanvasStateGate';
 import { PlanProvider } from '@/components/plan/PlanContext';
 import { FormBoardContext } from '@/components/forms/form-board-context';
 import { useFormBoardValue } from '@/hooks/forms/useFormBoardValue';
@@ -524,163 +525,177 @@ export function EditorView() {
                             <EditorLinesContext.Provider value={lines}>
                               <SplitViewFrame>
                                 {(splitShowing) => (
-                                  <div
-                                    // The open tab's editor mode, for the e2e helpers (e2e/fixtures.ts).
-                                    data-editor-mode={ctx.editorMode.mode}
-                                    data-workshop={ctx.editorMode.workshop ? 'on' : undefined}
-                                    className="flex h-dvh flex-col"
+                                  // The canvas's state, around this pane only: split view's other pane stays as it is
+                                  // when it mounts (kinds-outside-the-canvas.md "The editor's state").
+                                  <CanvasStateGate
+                                    visit={ctx.documentId}
+                                    canvasShown={surface === null}
                                   >
-                                    <AreaErrorBoundary area="TabDialogs">
-                                      <EditorTabDialogs />
-                                    </AreaErrorBoundary>
-                                    <AreaErrorBoundary area="Collaborators">
-                                      <CollaboratorsHost />
-                                    </AreaErrorBoundary>
-                                    {/* At the canvas's top edge, under the header. */}
-                                    {landscapeBarsHandle}
-                                    <AreaErrorBoundary
-                                      area="Canvas"
-                                      fallback="panel"
-                                      fallbackClassName="flex-1"
+                                    <div
+                                      // The open tab's editor mode, for the e2e helpers (e2e/fixtures.ts).
+                                      data-editor-mode={ctx.editorMode.mode}
+                                      data-workshop={ctx.editorMode.workshop ? 'on' : undefined}
+                                      className="flex h-dvh flex-col"
                                     >
-                                      {/* The outlines relayed changesets draw (docs/specs/024-agents/agent-changesets.md). */}
-                                      <ChangesetRevealContext.Provider value={ctx.changesetReveals}>
-                                        {/* The focus rings of the agents present (docs/specs/024-agents/agent-presence.md). */}
-                                        <AgentFocusContext.Provider value={ctx.agentFocusByElement}>
-                                          {/* No comment badges for a viewer in an embed (docs/specs/013-workspace/embeds.md). */}
-                                          <CommentBadgesContext.Provider
-                                            value={!(embedMode && isReadOnly)}
-                                          >
-                                            {/* Indicators are editor chrome: an embed never draws them (docs/specs/008-canvas/element-indicators.md). */}
-                                            <SuppressElementIndicators when={embedMode}>
-                                              {/* A tab with a surface is its surface, never the canvas, whose code loads only for a
-                                              canvas tab (docs/specs/006-document/kinds-outside-the-canvas.md). */}
-                                              {surface === 'text-document' ? (
-                                                // The editor's document group floats over the writing as it does over a canvas: the tabs, the people here and
-                                                // Add tab (docs/specs/006-document/kinds-outside-the-canvas.md "The tab strip").
-                                                <div className="relative flex min-h-0 flex-1 flex-col">
-                                                  <TextDocumentHost tab={activeTab} />
-                                                  {documentGroup ? (
-                                                    <BottomLine
-                                                      tools={null}
-                                                      document={documentGroup}
-                                                    />
-                                                  ) : null}
-                                                </div>
-                                              ) : surface === 'pdf' ? (
-                                                // A PDF's pages, with the document group floating over them as over a text document.
-                                                <div className="relative flex min-h-0 flex-1 flex-col">
-                                                  <PdfDocumentHost tab={activeTab} />
-                                                  {documentGroup ? (
-                                                    <BottomLine
-                                                      tools={null}
-                                                      document={documentGroup}
-                                                    />
-                                                  ) : null}
-                                                </div>
-                                              ) : surface === 'spreadsheet' ? (
-                                                <SpreadsheetHost tabId={activeTab.id} />
-                                              ) : (
-                                                <CanvasArea paper={backdrop.backgroundColor} />
-                                              )}
-                                            </SuppressElementIndicators>
-                                          </CommentBadgesContext.Provider>
-                                        </AgentFocusContext.Provider>
-                                      </ChangesetRevealContext.Provider>
-                                      {ctx.plan.openItemId || ctx.plan.editingType ? (
-                                        <PlanSheetsHost plan={ctx.plan} />
-                                      ) : null}
-                                    </AreaErrorBoundary>
-                                    {/* Presenting (docs/specs/012-collaboration/presentation-mode.md) renders over everything and takes the keyboard.
-          Nothing at all when no deck is running. */}
-                                    <AreaErrorBoundary area="Presentation">
-                                      <PresentationHost />
-                                    </AreaErrorBoundary>
-                                    {/* A drawing tab's bar (docs/specs/034-text-documents/objects.md "Inserting and editing"). */}
-                                    {activeTab.drawingOf ? <TextDocumentDrawingBar /> : null}
-                                    {embedMode ? (
-                                      // Embed chrome (docs/specs/013-workspace/embeds.md): the link-out badge + a minimal tab
-                                      // switcher replace the full TabBar. Same selection clears as
-                                      // the TabBar's onSelect so element state never leaks across a
-                                      // tab switch.
-                                      <EmbedChrome
-                                        tabs={shownTabs}
-                                        activeId={activeId}
-                                        shareCode={sessionShareCode}
-                                        onSelectTab={selectTab}
-                                      />
-                                    ) : null}
-                                    {workbench ? (
-                                      // The workbench's Reconnect line; its Open in LiveDoc sits in the tab bar.
-                                      <WorkbenchReconnectLine
-                                        workbenchName={workbench.workbenchName}
-                                        ended={workbench.ended}
-                                      />
-                                    ) : null}
-                                    {/* The canvas's own chrome: the connect hint and the quick style panel. */}
-                                    {surface === null ? (
-                                      <CanvasChromeSlot part="panel" splitShowing={splitShowing} />
-                                    ) : null}
-                                    {ctx.searchOpen ? (
-                                      <AreaErrorBoundary area="Search">
-                                        <EditorSearchPanel />
+                                      <AreaErrorBoundary area="TabDialogs">
+                                        <EditorTabDialogs />
                                       </AreaErrorBoundary>
-                                    ) : null}
-                                    {/* Live poll (docs/specs/012-collaboration/live-poll.md). The prompt is shown to EVERY participant
+                                      <AreaErrorBoundary area="Collaborators">
+                                        <CollaboratorsHost />
+                                      </AreaErrorBoundary>
+                                      {/* At the canvas's top edge, under the header. */}
+                                      {landscapeBarsHandle}
+                                      <AreaErrorBoundary
+                                        area="Canvas"
+                                        fallback="panel"
+                                        fallbackClassName="flex-1"
+                                      >
+                                        {/* The outlines relayed changesets draw (docs/specs/024-agents/agent-changesets.md). */}
+                                        <ChangesetRevealContext.Provider
+                                          value={ctx.changesetReveals}
+                                        >
+                                          {/* The focus rings of the agents present (docs/specs/024-agents/agent-presence.md). */}
+                                          <AgentFocusContext.Provider
+                                            value={ctx.agentFocusByElement}
+                                          >
+                                            {/* No comment badges for a viewer in an embed (docs/specs/013-workspace/embeds.md). */}
+                                            <CommentBadgesContext.Provider
+                                              value={!(embedMode && isReadOnly)}
+                                            >
+                                              {/* Indicators are editor chrome: an embed never draws them (docs/specs/008-canvas/element-indicators.md). */}
+                                              <SuppressElementIndicators when={embedMode}>
+                                                {/* A tab with a surface is its surface, never the canvas, whose code loads only for a
+                                              canvas tab (docs/specs/006-document/kinds-outside-the-canvas.md). */}
+                                                {surface === 'text-document' ? (
+                                                  // The editor's document group floats over the writing as it does over a canvas: the tabs, the people here and
+                                                  // Add tab (docs/specs/006-document/kinds-outside-the-canvas.md "The tab strip").
+                                                  <div className="relative flex min-h-0 flex-1 flex-col">
+                                                    <TextDocumentHost tab={activeTab} />
+                                                    {documentGroup ? (
+                                                      <BottomLine
+                                                        tools={null}
+                                                        document={documentGroup}
+                                                      />
+                                                    ) : null}
+                                                  </div>
+                                                ) : surface === 'pdf' ? (
+                                                  // A PDF's pages, with the document group floating over them as over a text document.
+                                                  <div className="relative flex min-h-0 flex-1 flex-col">
+                                                    <PdfDocumentHost tab={activeTab} />
+                                                    {documentGroup ? (
+                                                      <BottomLine
+                                                        tools={null}
+                                                        document={documentGroup}
+                                                      />
+                                                    ) : null}
+                                                  </div>
+                                                ) : surface === 'spreadsheet' ? (
+                                                  <SpreadsheetHost tabId={activeTab.id} />
+                                                ) : (
+                                                  <CanvasArea paper={backdrop.backgroundColor} />
+                                                )}
+                                              </SuppressElementIndicators>
+                                            </CommentBadgesContext.Provider>
+                                          </AgentFocusContext.Provider>
+                                        </ChangesetRevealContext.Provider>
+                                        {ctx.plan.openItemId || ctx.plan.editingType ? (
+                                          <PlanSheetsHost plan={ctx.plan} />
+                                        ) : null}
+                                      </AreaErrorBoundary>
+                                      {/* Presenting (docs/specs/012-collaboration/presentation-mode.md) renders over everything and takes the keyboard.
+          Nothing at all when no deck is running. */}
+                                      <AreaErrorBoundary area="Presentation">
+                                        <PresentationHost />
+                                      </AreaErrorBoundary>
+                                      {/* A drawing tab's bar (docs/specs/034-text-documents/objects.md "Inserting and editing"). */}
+                                      {activeTab.drawingOf ? <TextDocumentDrawingBar /> : null}
+                                      {embedMode ? (
+                                        // Embed chrome (docs/specs/013-workspace/embeds.md): the link-out badge + a minimal tab
+                                        // switcher replace the full TabBar. Same selection clears as
+                                        // the TabBar's onSelect so element state never leaks across a
+                                        // tab switch.
+                                        <EmbedChrome
+                                          tabs={shownTabs}
+                                          activeId={activeId}
+                                          shareCode={sessionShareCode}
+                                          onSelectTab={selectTab}
+                                        />
+                                      ) : null}
+                                      {workbench ? (
+                                        // The workbench's Reconnect line; its Open in LiveDoc sits in the tab bar.
+                                        <WorkbenchReconnectLine
+                                          workbenchName={workbench.workbenchName}
+                                          ended={workbench.ended}
+                                        />
+                                      ) : null}
+                                      {/* The canvas's own chrome: the connect hint and the quick style panel. */}
+                                      {surface === null ? (
+                                        <CanvasChromeSlot
+                                          part="panel"
+                                          splitShowing={splitShowing}
+                                        />
+                                      ) : null}
+                                      {ctx.searchOpen ? (
+                                        <AreaErrorBoundary area="Search">
+                                          <EditorSearchPanel />
+                                        </AreaErrorBoundary>
+                                      ) : null}
+                                      {/* Live poll (docs/specs/012-collaboration/live-poll.md). The prompt is shown to EVERY participant
           including view-role; the results panel unlocks once you've
           responded (or if you're the host). Both vanish with the poll —
           nothing here is persisted. */}
-                                    <PollPromptSheet
-                                      // Keyed on the poll so a second poll starts with a clean free-text
-                                      // box rather than inheriting the first one's half-typed answer.
-                                      key={livePoll.poll?.id ?? 'no-poll'}
-                                      // Asked of whoever may answer (docs/specs/013-workspace/share-roles.md): a Viewer only looks.
-                                      poll={
-                                        ctx.can.takePart && livePoll.poll && !livePoll.myAnswer
-                                          ? livePoll.poll
-                                          : null
-                                      }
-                                      onAnswer={livePoll.answerPoll}
-                                    />
-                                    {/* Bring Focus (docs/specs/012-collaboration/bring-focus.md). A dialog like the poll prompt above, and for
+                                      <PollPromptSheet
+                                        // Keyed on the poll so a second poll starts with a clean free-text
+                                        // box rather than inheriting the first one's half-typed answer.
+                                        key={livePoll.poll?.id ?? 'no-poll'}
+                                        // Asked of whoever may answer (docs/specs/013-workspace/share-roles.md): a Viewer only looks.
+                                        poll={
+                                          ctx.can.takePart && livePoll.poll && !livePoll.myAnswer
+                                            ? livePoll.poll
+                                            : null
+                                        }
+                                        onAnswer={livePoll.answerPoll}
+                                      />
+                                      {/* Bring Focus (docs/specs/012-collaboration/bring-focus.md). A dialog like the poll prompt above, and for
           the same reason: it is a question addressed to you, not a status
           line. Shown to view-role visitors too. */}
-                                    <FocusInviteDialog
-                                      from={
-                                        focusInvite.invite
-                                          ? (livePresence.find(
-                                              (p) => p.id === focusInvite.invite!.from,
-                                            )?.name ?? 'Someone')
-                                          : null
-                                      }
-                                      onAccept={focusInvite.acceptFocus}
-                                      onDismiss={focusInvite.dismissFocus}
-                                    />
-                                    <AreaErrorBoundary area="Modals">
-                                      {office.dialog}
-                                      <EditorModals />
-                                    </AreaErrorBoundary>
-                                    <AreaErrorBoundary area="Popovers">
-                                      <EditorAnchoredPopovers />
-                                    </AreaErrorBoundary>
-                                    {/* Interactive editor tour (docs/specs/007-editor/editor-tour.md): renders nothing unless the /new
-          wizard's "Show me around" handoff flag is pending. */}
-                                    <AreaErrorBoundary area="Tour">
-                                      <EditorTours />
-                                    </AreaErrorBoundary>
-
-                                    {/* The canvas's menus, dialogs, notices, starts and hints: none on a surface. */}
-                                    {surface === null ? (
-                                      <CanvasChromeSlot
-                                        part="overlays"
-                                        splitShowing={splitShowing}
+                                      <FocusInviteDialog
+                                        from={
+                                          focusInvite.invite
+                                            ? (livePresence.find(
+                                                (p) => p.id === focusInvite.invite!.from,
+                                              )?.name ?? 'Someone')
+                                            : null
+                                        }
+                                        onAccept={focusInvite.acceptFocus}
+                                        onDismiss={focusInvite.dismissFocus}
                                       />
-                                    ) : null}
+                                      <AreaErrorBoundary area="Modals">
+                                        {office.dialog}
+                                        <EditorModals />
+                                      </AreaErrorBoundary>
+                                      <AreaErrorBoundary area="Popovers">
+                                        <EditorAnchoredPopovers />
+                                      </AreaErrorBoundary>
+                                      {/* Interactive editor tour (docs/specs/007-editor/editor-tour.md): renders nothing unless the /new
+          wizard's "Show me around" handoff flag is pending. */}
+                                      <AreaErrorBoundary area="Tour">
+                                        <EditorTours />
+                                      </AreaErrorBoundary>
 
-                                    {/* An editor older than the server's document format offers a reload, once its edits
+                                      {/* The canvas's menus, dialogs, notices, starts and hints: none on a surface. */}
+                                      {surface === null ? (
+                                        <CanvasChromeSlot
+                                          part="overlays"
+                                          splitShowing={splitShowing}
+                                        />
+                                      ) : null}
+
+                                      {/* An editor older than the server's document format offers a reload, once its edits
             are saved (docs/specs/016-platform/new-version-prompt.md). */}
-                                    <NewVersionPrompt hasUnsavedChanges={ctx.hasUnsavedChanges} />
-                                  </div>
+                                      <NewVersionPrompt hasUnsavedChanges={ctx.hasUnsavedChanges} />
+                                    </div>
+                                  </CanvasStateGate>
                                 )}
                               </SplitViewFrame>
                             </EditorLinesContext.Provider>

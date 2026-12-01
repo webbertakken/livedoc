@@ -2,7 +2,7 @@
 
 import { useMemo } from 'react';
 import type { SessionToolsProps } from '@/components/chrome/session-tools-props';
-import { useEditorContext } from '@/app/document/[id]/EditorContext';
+import { useCanvasEditor } from '@/components/canvas/state/canvas-state-context';
 
 // The session-tools bundle (session-tools-props.ts) read off the editor, for the bottom-right
 // cluster's Session strip (docs/specs/012-collaboration/session-tools.md "The Session strip").
@@ -26,7 +26,7 @@ export function useSessionTools(): SessionToolsProps {
     pollCollaborators,
     layers,
     activeLayerId,
-  } = useEditorContext();
+  } = useCanvasEditor();
   // Who is running the session when it is not us (docs/specs/012-collaboration/facilitator.md): the roster's
   // name, so a rename reads correctly, else as last seen while an absent holder keeps the baton; null when we hold it.
   const facilitatedBy =

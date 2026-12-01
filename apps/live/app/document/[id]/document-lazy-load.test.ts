@@ -247,6 +247,43 @@ describe('the canvas’s code', () => {
   });
 });
 
+// docs/specs/006-document/kinds-outside-the-canvas.md "The editor's state": the canvas's state mounts with the canvas's
+// code, so only the canvas's code reads it (`useCanvasEditor` throws outside its provider) and no module it holds
+// loads with the page. CANVAS_STATE_MODULES grows as the canvas's state leaves the document core.
+const CANVAS_STATE_MODULES: readonly string[] = [];
+const CANVAS_STATE_READER = /\buseCanvasEditor\(/;
+const SOURCE_DIRS = ['app', 'components', 'hooks', 'lib'];
+
+function sourceFiles(dir: string): string[] {
+  return readdirSync(join(root, dir), { withFileTypes: true }).flatMap((entry) => {
+    const path = `${dir}/${entry.name}`;
+    if (entry.isDirectory()) return sourceFiles(path);
+    return /\.tsx?$/.test(entry.name) && !/\.(test|spec)\.tsx?$/.test(entry.name) ? [path] : [];
+  });
+}
+
+describe('the canvas’s state', () => {
+  const page = reachableFrom('app/document/[id]/page.tsx');
+  const canvas = reachableFrom(CANVAS_CODE_ENTRY);
+  const readers = SOURCE_DIRS.flatMap(sourceFiles).filter(
+    (file) => !file.startsWith('components/canvas/state/') && CANVAS_STATE_READER.test(read(file)),
+  );
+
+  it('is read by the canvas’s code', () => {
+    expect(readers).toContain('components/canvas/EditorCanvasHost.tsx');
+  });
+
+  it('is read only by the canvas’s code, never by a module that loads with the page', () => {
+    expect(readers.filter((file) => !canvas.has(file) || page.has(file))).toEqual([]);
+  });
+
+  it('holds no module that loads with the page', () => {
+    expect(page.has('components/canvas/state/canvas-state-context.ts')).toBe(false);
+    expect(page.has('components/canvas/state/CanvasStateProvider.tsx')).toBe(false);
+    expect(CANVAS_STATE_MODULES.filter((module) => page.has(module))).toEqual([]);
+  });
+});
+
 describe('the element kind families', () => {
   const familiesDir = 'lib/element-kinds/families';
   const families = readdirSync(join(root, familiesDir)).filter((f) => f.endsWith('.ts'));

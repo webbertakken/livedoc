@@ -4,7 +4,7 @@ import { defaultCopyFolder } from '@livedoc/api-schema';
 import dynamic from 'next/dynamic';
 import { isPlanTabKind, readDashboard, type TabOpening } from '@livedoc/document';
 import type { TemplateKind } from '@livedoc/templates';
-import { useEditorContext } from '@/app/document/[id]/EditorContext';
+import { useCanvasEditor } from '@/components/canvas/state/canvas-state-context';
 import { useSelectTab } from '@/app/document/[id]/useSelectTab';
 import { EmptyCanvasBanner } from '@/components/canvas/EmptyCanvasBanner';
 import { track } from '@/lib/telemetry';
@@ -42,7 +42,7 @@ const DashboardPage = dynamic(
 // board picker, an editor's template start, or the empty-canvas card. Always mounted, so the template-pick handoff
 // (useTemplatePickMove) keeps watching the tab.
 export function EditorStartPanels() {
-  const ctx = useEditorContext();
+  const ctx = useCanvasEditor();
   const {
     hydrated,
     zenMode,

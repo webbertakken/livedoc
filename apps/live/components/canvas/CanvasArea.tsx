@@ -5,25 +5,23 @@ import { Button } from '@livedoc/ui';
 import {
   canvasCodeFailed,
   loadCanvasCode,
-  loadedCanvasCode,
   retryCanvasCode,
   subscribeCanvasCode,
 } from '@/lib/canvas-code/canvas-code';
+import { useCanvasCodeModule } from '@/lib/canvas-code/useCanvasCodeModule';
+import { useCanvasStateMounted } from './CanvasStateGate';
 import type { CanvasChromePart } from './EditorCanvasChrome';
 
 // Where the canvas meets the editor (docs/specs/006-document/kinds-outside-the-canvas.md "The canvas's code"): the
 // canvas's code is its own chunk, read synchronously once in, so a board opened at the open (whose seed waited for
-// it) draws in its first frame; a canvas tab chosen before it is in holds its paper until it lands.
+// it) draws in its first frame; a canvas tab chosen before it is in holds its paper until it lands. It draws inside the
+// canvas's state only (CanvasStateGate), which mounts with the code.
 
 const neverFailed = () => false;
-const notLoaded = () => null;
-
-function useCanvasCodeModule() {
-  return useSyncExternalStore(subscribeCanvasCode, loadedCanvasCode, notLoaded);
-}
 
 export function CanvasArea({ paper }: { paper: string }) {
   const module = useCanvasCodeModule();
+  const mounted = useCanvasStateMounted();
   const failed = useSyncExternalStore(subscribeCanvasCode, canvasCodeFailed, neverFailed);
   const [retrying, setRetrying] = useState(false);
   useEffect(() => {
@@ -36,7 +34,7 @@ export function CanvasArea({ paper }: { paper: string }) {
     window.addEventListener('online', onOnline);
     return () => window.removeEventListener('online', onOnline);
   }, [failed]);
-  if (module) return <module.EditorCanvasHost />;
+  if (module && mounted) return <module.EditorCanvasHost />;
   if (failed)
     return (
       <div
@@ -68,7 +66,7 @@ export function CanvasArea({ paper }: { paper: string }) {
   );
 }
 
-// The chrome only a canvas uses (EditorCanvasChrome), once the canvas's code is in; nothing before.
+// The chrome only a canvas uses (EditorCanvasChrome), once the canvas's code is in and its state mounted; nothing before.
 export function CanvasChromeSlot({
   part,
   splitShowing,
@@ -77,5 +75,8 @@ export function CanvasChromeSlot({
   splitShowing: boolean;
 }) {
   const module = useCanvasCodeModule();
-  return module ? <module.EditorCanvasChrome part={part} splitShowing={splitShowing} /> : null;
+  const mounted = useCanvasStateMounted();
+  return module && mounted ? (
+    <module.EditorCanvasChrome part={part} splitShowing={splitShowing} />
+  ) : null;
 }

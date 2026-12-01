@@ -42,7 +42,7 @@ import {
 } from '@/components/canvas/event-storming-faces';
 import { Canvas } from '@/components/canvas/Canvas';
 import { useStableObject } from '@/hooks/ui/useStableObject';
-import { useEditorContext } from '@/app/document/[id]/EditorContext';
+import { useCanvasEditor } from '@/components/canvas/state/canvas-state-context';
 import { useSessionTools } from '@/components/chrome/useSessionTools';
 import { useShapeLibraries } from '@/components/primitives/ShapeLibraryProvider';
 import type { LibraryShapeRef } from '@/lib/shape-library-dnd';
@@ -378,7 +378,7 @@ export function EditorCanvasHost() {
     loadedTabIds,
     isOutOfScope,
     tabLoadErrors,
-  } = useEditorContext();
+  } = useCanvasEditor();
   // A pointer note's tip handle (docs/specs/009-elements/pointer-note.md).
   const { setPointerTip } = usePointerNoteSetters(commitElements, activeTab.elements);
   // The viewer's editor mode (docs/specs/007-editor/editor-modes.md): Draw brings the dock and its
