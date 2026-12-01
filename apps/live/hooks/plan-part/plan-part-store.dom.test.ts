@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { renderHook } from '@testing-library/react';
+import { act, renderHook } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const Host = () => null;
@@ -99,5 +99,48 @@ describe('the Plan part’s store', () => {
       expect.objectContaining({ why: 'plan-tab' }),
     );
     error.mockRestore();
+  });
+});
+
+describe('one field of the Plan part’s state', () => {
+  it('re-renders its reader only when that field changes', async () => {
+    const forms = {};
+    let renders = 0;
+    const { result } = renderHook(() => {
+      renders += 1;
+      return store.usePlanStateField('forms');
+    });
+    expect(result.current).toBeNull();
+
+    await act(async () => store.publishPlanState({ forms, plan: {} } as unknown as PlanState));
+    const afterIn = renders;
+    await act(async () => store.publishPlanState({ forms, plan: {} } as unknown as PlanState));
+
+    expect(result.current).toBe(forms);
+    expect(renders).toBe(afterIn);
+  });
+});
+
+describe('an act of the Plan part', () => {
+  it('runs once the part is in, and at once after', async () => {
+    const run = vi.fn();
+    const state = aState();
+    store.withPlanPart('doc-1', 'start-form', run);
+    expect(run).not.toHaveBeenCalled();
+
+    store.publishPlanState(state);
+    await vi.waitFor(() => expect(run).toHaveBeenCalledWith(state));
+
+    store.withPlanPart('doc-1', 'start-form', run);
+    await vi.waitFor(() => expect(run).toHaveBeenCalledTimes(2));
+  });
+
+  it('runs nothing without a document', async () => {
+    const run = vi.fn();
+    store.withPlanPart(null, 'start-form', run);
+    store.publishPlanState(aState());
+    await Promise.resolve();
+
+    expect(run).not.toHaveBeenCalled();
   });
 });

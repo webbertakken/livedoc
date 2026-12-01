@@ -1,33 +1,64 @@
 'use client';
 
-import { useLayoutEffect } from 'react';
+import { useLayoutEffect, useMemo, useRef } from 'react';
 import type { DocumentCore } from '@/app/document/[id]/EditorContext';
+import { useFormActions } from '@/hooks/forms/useFormActions';
+import { useStarterSpreadsheet } from '@/hooks/forms/useStarterSpreadsheet';
 import { useItemTypes } from '@/hooks/plan/useItemTypes';
+import { useLinkedActionCards, type LinkedActions } from '@/hooks/plan/useLinkedActionCards';
 import { usePlanItems } from '@/hooks/plan/usePlanItems';
 import { usePlanPresence } from '@/hooks/plan/usePlanPresence';
+import { usePlanSlice } from '@/hooks/plan/usePlanSlice';
+import { usePlanStatuses } from '@/hooks/plan/usePlanStatusNames';
+import { usePresetCardTypes } from '@/hooks/plan/usePresetCardTypes';
+import { useTeamPeople } from '@/hooks/plan/useTeamPeople';
 import { takeHeldPlanOps } from '@/hooks/plan-part/plan-room';
+import { useAssignRef } from '@/hooks/ui/useLatest';
 import { debugLog } from '@/lib/debug-log';
+import { announce } from '@/lib/announcer';
 
 // Plan's state (docs/specs/006-document/kinds-outside-the-canvas.md "The Plan part"): run by the host, loaded on
 // demand once the document has a Plan tab or Plan items. Plan's hooks move in phase by phase (plans/0027 Slice 4).
 export function usePlanPart(core: DocumentCore) {
   const {
+    accountId,
+    actionsBoard,
     activeId,
+    arriveAtLink,
+    commitElements,
+    commitTabs,
     documentId,
     documentItemTypes,
+    editorMode,
     hydrated,
+    isReadOnly,
+    isStructureReadOnly,
     livePresence,
-    noteOwnItemWrite,
+    loadAllTabs,
+    loadedTabIds,
+    markTabLoaded,
     notifyCardMentions,
+    participant,
     planNeeded,
     pushItemUndo,
+    retitleSheets,
     roomRef,
     selfParticipant,
     sessionShareCode,
     sessionTabScope,
+    setActiveId,
     setDocumentItemTypes,
+    setSelectedId,
+    slideDeck,
+    spreadsheetPlace,
+    tabs,
+    tickTabs,
     toast,
+    workbenchMode,
   } = core;
+
+  // The Actions board (useLinkedActionCards, below): the items report each of this person's writes to it.
+  const linkedActionsRef = useRef<LinkedActions | null>(null);
 
   // The document's items (docs/specs/026-plan/items.md): what Plan boards and Plan cards draw, loaded only for a
   // document with Plan content (docs/specs/026-plan/plan-mode.md "Cost").
@@ -43,7 +74,7 @@ export function usePlanPart(core: DocumentCore) {
     onError: (message) => toast.error(message),
     // A card comment's mentions reach people as a canvas comment's do (docs/specs/026-plan/items.md "Comments").
     onMentioned: notifyCardMentions,
-    onOwnWrite: noteOwnItemWrite,
+    onOwnWrite: (write, before) => linkedActionsRef.current?.noteOwnWrite(write, before),
   });
 
   // The document's item types (docs/specs/026-plan/item-types.md): what cards, panels and the palette's Cards
@@ -81,7 +112,106 @@ export function usePlanPart(core: DocumentCore) {
       });
   }, [documentId, receiveItemTypes, receivePresence]);
 
-  return { planItems, itemTypes, planPresence };
+  // The tab's status names, read only where Plan is in play (docs/specs/026-plan/plan-mode.md "Cost").
+  const typeIds = useMemo(() => itemTypes.types.map((t) => t.id), [itemTypes.types]);
+  const statuses = usePlanStatuses(tabs, activeId, planNeeded, typeIds);
+
+  // A newly placed board brings its preset's card types (a Bug Triage board, Bug). See usePresetCardTypes.
+  const presetCardTypes = usePresetCardTypes({
+    tabs,
+    activeId,
+    enabled: planNeeded && hydrated && !isReadOnly,
+    canBring: hydrated && !isReadOnly,
+    itemsReady: planItems.status === 'ready',
+    catalogue: itemTypes.catalogue,
+    saveCatalogue: itemTypes.saveCatalogue,
+  });
+
+  // The Actions board (docs/specs/026-plan/linked-boards.md): every action has a card on it, kept together.
+  const editorLevel = hydrated && participant.can.level === 'edit' && !workbenchMode;
+  const linkedActions = useLinkedActionCards({
+    tabs,
+    loadedTabIds,
+    board: actionsBoard,
+    items: planItems,
+    canHeal: editorLevel,
+    canMakeBoard: editorLevel && !isStructureReadOnly,
+    statusNames: statuses.names,
+    commitTabs,
+    tickTabs,
+    markTabLoaded,
+    bringCardTypes: presetCardTypes.bring,
+    loadTabs: loadAllTabs,
+    arrive: (link) => {
+      if (link.at) setActiveId(link.at.tabId);
+      arriveAtLink(link);
+    },
+    announceBoard: (message, open) =>
+      toast.action({
+        key: 'actions-board',
+        message,
+        actions: [{ label: 'Open Board', onSelect: open }],
+      }),
+  });
+  useAssignRef(linkedActionsRef, linkedActions);
+  const linkedPlan = useMemo(
+    () => ({ placeOf: linkedActions.placeOf, showOnCanvas: linkedActions.showOnCanvas }),
+    [linkedActions.placeOf, linkedActions.showOnCanvas],
+  );
+
+  // Assignees: the members of your teams (docs/specs/026-plan/items.md "Who may do what").
+  const teamPeople = useTeamPeople(selfParticipant.id, planNeeded && !workbenchMode, !!accountId);
+
+  // A sheet starter's responses spreadsheet (docs/specs/029-sheets/plan-links.md "Form responses").
+  const starterSpreadsheet = useStarterSpreadsheet({
+    ownerId: selfParticipant.id,
+    documentId,
+    place: spreadsheetPlace,
+    toast: (message) => toast.error(message),
+  });
+  // Form tabs (docs/specs/030-forms/forms.md): starting one and every builder edit.
+  const forms = useFormActions({
+    activeId,
+    tabs,
+    commitTabs,
+    tickTabs,
+    itemTypes,
+    statusNames: statuses.names,
+    markTabLoaded,
+    openTab: setActiveId,
+    ...(starterSpreadsheet ? { responsesSpreadsheet: starterSpreadsheet } : {}),
+    retitleSheets,
+  });
+
+  // Plan boards and cards (docs/specs/026-plan/): the item panel, board set-up and every action a board takes, handed
+  // to the canvas through PlanContext.
+  const plan = usePlanSlice({
+    planItems,
+    itemTypes,
+    editorMode: editorMode.mode,
+    canEdit: !isReadOnly,
+    canEditCards: participant.can.planCards,
+    // Card votes and card comments are a Participant's (docs/specs/013-workspace/share-roles.md).
+    canVote: hydrated && participant.can.takePart,
+    teamPeople,
+    presence: planPresence.presence,
+    publishPresence: planPresence.publish,
+    commit: commitElements,
+    commitTabs,
+    select: setSelectedId,
+    announce,
+    addItemSlide: slideDeck.newItemSlide,
+    statusNames: statuses.names,
+    statusPhases: statuses.phases,
+    statusTypes: statuses.types,
+    statusBoards: statuses.boards,
+    notify: toast.info,
+    // A form is an Editor's to make (docs/specs/030-forms/forms.md "Who may do what").
+    newFormFor: participant.can.level === 'edit' ? forms.newFormFor : undefined,
+    linkedActions: linkedPlan,
+  });
+
+  return { planItems, itemTypes, planPresence, presetCardTypes, linkedActions, forms, plan };
 }
 
 export type PlanState = ReturnType<typeof usePlanPart>;

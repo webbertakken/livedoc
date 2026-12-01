@@ -1,6 +1,7 @@
 'use client';
 
 import { defaultCopyFolder } from '@livedoc/api-schema';
+import { usePlanStateField, withPlanPart } from '@/hooks/plan-part/plan-part-store';
 import dynamic from 'next/dynamic';
 import { isPlanTabKind, readDashboard, type TabOpening } from '@livedoc/document';
 import type { TemplateKind } from '@livedoc/templates';
@@ -124,7 +125,9 @@ export function EditorStartPanels() {
     });
   };
   // A Form tab's page (docs/specs/030-forms/forms.md), for everyone who opens it.
-  const showForm = hydrated && activeTab.kind === 'form' && !!activeTab.form;
+  // Its actions are the Plan part's: the page waits for them (a Form tab loads the part).
+  const forms = usePlanStateField('forms');
+  const showForm = hydrated && activeTab.kind === 'form' && !!activeTab.form && forms !== null;
   return (
     <>
       {showDashboard ? (
@@ -151,7 +154,7 @@ export function EditorStartPanels() {
           tabs={tabs}
           // A locked tab's form reads as a Viewer's does.
           canEdit={ctx.can.level === 'edit' && !ctx.activeTabLocked}
-          actions={ctx.forms}
+          actions={forms}
           openTab={selectTab}
           loadTabs={loadAllTabs}
           documentId={ctx.documentId}
@@ -205,7 +208,9 @@ export function EditorStartPanels() {
             loadTabs={loadAllTabs}
             onSuggestedDashboard={ctx.planTabs.startSuggestedDashboard}
             onVisualisation={ctx.planTabs.startVisualisationTab}
-            onForm={ctx.forms.startForm}
+            onForm={(starter) =>
+              withPlanPart(ctx.documentId, 'start-form', (part) => part.forms.startForm(starter))
+            }
           />
         ) : null}
         {/* Empty-canvas hint (docs/specs/007-editor/new-document-route.md): a calm card in the

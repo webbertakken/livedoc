@@ -8,6 +8,11 @@ import { PendingFormStart } from './PendingFormStart';
 
 const ctx = vi.hoisted(() => ({ current: {} as Record<string, unknown> }));
 vi.mock('@/app/document/[id]/EditorContext', () => ({ useEditorContext: () => ctx.current }));
+// The form starts as the Plan part's act: here the part is in at once.
+vi.mock('@/hooks/plan-part/plan-part-store', () => ({
+  withPlanPart: (_doc: string | null, _act: string, run: (part: unknown) => void) =>
+    run({ forms: ctx.current.forms }),
+}));
 
 afterEach(() => {
   cleanup();
@@ -20,6 +25,7 @@ const editor = (startForm: () => void, over: Record<string, unknown> = {}) => {
     isReadOnly: false,
     can: { level: 'edit' },
     activeTab: { id: 'tab1', locked: false },
+    documentId: 'doc-1',
     forms: { startForm },
     ...over,
   };

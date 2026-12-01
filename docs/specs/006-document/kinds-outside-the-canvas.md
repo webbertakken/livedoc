@@ -339,8 +339,12 @@ with the text document):
     A write to items or card types made meanwhile waits for the part and runs there.
   - A delete guard that needs Plan (a tab or an element holding cards) waits for the part when the document has Plan
     content and it is not in yet; without Plan content there are no cards to guard.
-  - Everything else reads it through the core as a value that is absent until it loads (the editor's view, split view,
-    the tours, the tab dialogs, a Form's popovers, the canvas state) and draws nothing of Plan meanwhile.
+  - Everything else reads it as a value that is absent until it loads (the editor's view, split view, the tours, the
+    tab dialogs, a Form's popovers, the canvas state) and draws nothing of Plan meanwhile. The core reads only the
+    items and card types (for the upkeep and guards still its own), each a value of its own, so a change elsewhere in
+    the part never re-renders the core; an act of the part the core starts (open a card, a template's cards and form,
+    an Editor's first action making the Actions board) waits for the part. Placing elements with no board or Gantt
+    chart never loads it.
   - It logs `[plan-part] loaded ms=<since the page started> why=<trigger>` and
     `[plan-part] waited act=<act> ms=<wait>`.
 - **The target**: on a slow device (4x CPU, 4 Mbit/s, 100 ms) a text document opens in at most 80% of a canvas

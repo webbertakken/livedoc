@@ -70,6 +70,22 @@ export function whenPlanPart(documentId: string, act: string): Promise<PlanState
   return arrived;
 }
 
+/**
+ * Runs an act of Plan's once the part is in for this document (on the next tick when it already is): a press made
+ * before the part loads waits for it rather than being lost.
+ */
+export function withPlanPart(
+  documentId: string | null,
+  act: string,
+  run: (state: PlanState) => void,
+): void {
+  if (!documentId) {
+    debugLog('[plan-part] act without a document', { act });
+    return;
+  }
+  void whenPlanPart(documentId, act).then(run);
+}
+
 /** The host publishes its state (null as it unmounts); whoever waits for it is answered once it is there. */
 export function publishPlanState(state: PlanState | null): void {
   update({ state });
@@ -92,6 +108,18 @@ const none: Snapshot = { wantedFor: null, Host: null, state: null };
 /** Plan's state, null until the part is in: a reader outside the part draws nothing of Plan meanwhile. */
 export function usePlanState(): PlanState | null {
   return useSyncExternalStore(subscribe, now, () => none).state;
+}
+
+/**
+ * One field of Plan's state, null until the part is in: its reader re-renders only when that field changes. The core
+ * reads only this way, since the host re-renders with the core and publishes fresh fields of its own each time.
+ */
+export function usePlanStateField<K extends keyof PlanState>(key: K): PlanState[K] | null {
+  return useSyncExternalStore(
+    subscribe,
+    () => snapshot.state?.[key] ?? null,
+    () => null,
+  );
 }
 
 /** The host to mount for this document, once it is wanted for it and its code is in. */

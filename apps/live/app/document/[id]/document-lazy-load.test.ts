@@ -516,6 +516,12 @@ describe('the Plan part', () => {
     'hooks/plan/usePlanItems.ts',
     'hooks/plan/useItemTypes.ts',
     'hooks/plan/usePlanPresence.ts',
+    'hooks/plan/usePlanSlice.ts',
+    'hooks/plan/useLinkedActionCards.ts',
+    'hooks/plan/usePresetCardTypes.ts',
+    'hooks/plan/useTeamPeople.ts',
+    'hooks/forms/useFormActions.ts',
+    'hooks/forms/useStarterSpreadsheet.ts',
   ])('keeps %s out of the page’s first load', (module) => {
     expect(page.has('hooks/plan-part/plan-part-store.ts')).toBe(true);
     expect(page.has(module)).toBe(false);
