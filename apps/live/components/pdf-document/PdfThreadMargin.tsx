@@ -138,10 +138,14 @@ export function PdfThreadMargin({
     const resized = new ResizeObserver(measure);
     resized.observe(host);
     resized.observe(own);
+    // A mark drawn after the threads came (a PDF opened with threads in it): its card placed then, nothing scrolled.
+    const drawn = new MutationObserver(measure);
+    drawn.observe(pages, { childList: true, subtree: true });
     return () => {
       cancelAnimationFrame(frame);
       stop();
       resized.disconnect();
+      drawn.disconnect();
     };
   }, [key, pages, view, raised, draftMark]);
 
