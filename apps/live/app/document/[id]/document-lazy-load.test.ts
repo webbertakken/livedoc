@@ -498,6 +498,26 @@ describe('the element kind families', () => {
   });
 });
 
+// Plan's state is a part loaded on demand (docs/specs/006-document/kinds-outside-the-canvas.md "The Plan part"): the
+// page reaches its host only through the store's on-demand import, so a document without Plan never loads it.
+describe('the Plan part', () => {
+  const page = reachableFrom('app/document/[id]/page.tsx');
+
+  it('is imported on demand by its store', () => {
+    expect(read('hooks/plan-part/plan-part-store.ts')).toContain(
+      "import('@/components/plan/part/PlanPartHost')",
+    );
+  });
+
+  it.each(['components/plan/part/PlanPartHost.tsx', 'components/plan/part/usePlanPart.ts'])(
+    'keeps %s out of the page’s first load',
+    (module) => {
+      expect(page.has('hooks/plan-part/plan-part-store.ts')).toBe(true);
+      expect(page.has(module)).toBe(false);
+    },
+  );
+});
+
 describe('the document core', () => {
   // The core's own hooks (history, item undo, document actions, the tool, the view, the tab's canvas, the photo draft)
   // live in hooks/editor; hooks/canvas is the canvas's, run by the canvas state (plans/0027 Slice 3), so a canvas hook
