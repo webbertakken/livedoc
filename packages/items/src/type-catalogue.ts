@@ -103,7 +103,6 @@ export function requiredFieldsOf(typeId: string | undefined): readonly string[] 
   return own ? [...REQUIRED_TYPE_FIELDS, ...own] : REQUIRED_TYPE_FIELDS;
 }
 
-
 // What is stored: the catalogue whole, with a version for later shapes.
 export interface ItemTypeCatalogue {
   version: number;
