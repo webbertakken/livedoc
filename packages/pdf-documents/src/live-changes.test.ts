@@ -258,7 +258,7 @@ describe('pdfDigest', () => {
       doc,
       Mark.pinned({
         id: 'p',
-        page: 'p:1' as never,
+        page: 'p:1',
         rect: [0, 0, 20, 20],
         colour: '#fdf1a9',
         opacity: 1,
