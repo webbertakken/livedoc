@@ -128,12 +128,12 @@ describe('Activity: canComment', () => {
 
 // review.md "What a Viewer receives"; inbox.md §4: a text document's threads and assigned comments are never a Viewer's.
 describe("Activity: a text document's comments", () => {
-  async function textDocument(level: 'view' | 'participate' | null) {
+  async function textDocument(level: 'view' | 'participate' | null, anchor = 'text') {
     const db = await seed();
     if (level) await shareAt(db, level);
-    // The room's rows land first (the drain runs before a read), then become a text document's.
+    // The room's rows land first (the drain runs before a read), then become a text document's (or a PDF's).
     await readActivity(db.env, 'reader', { limit: 1 });
-    db.sql.prepare("UPDATE collab_threads SET anchor = 'text'").run();
+    db.sql.prepare('UPDATE collab_threads SET anchor = ?').run(anchor);
     insert(db.sql, 'collab_actions', {
       document_id: 'D',
       tab_id: 't1',
@@ -150,7 +150,7 @@ describe("Activity: a text document's comments", () => {
       status: 'open',
       created_at: T0,
       updated_at: T0,
-      anchor: 'text',
+      anchor,
     });
     return readActivity(db.env, 'reader', { limit: 10 });
   }
@@ -159,6 +159,13 @@ describe("Activity: a text document's comments", () => {
     const read = await textDocument('view');
     expect(read.threads).toEqual([]);
     expect(read.actions).toEqual([]);
+  });
+
+  // comments.md "Share roles", "Notifications": a Viewer reads a PDF's threads, so its rows are theirs too.
+  it("lists a PDF's (anchor mark) through a view link", async () => {
+    const read = await textDocument('view', 'mark');
+    expect(read.threads).toMatchObject([{ anchor: 'mark' }]);
+    expect(read.actions).toMatchObject([{ anchor: 'mark' }]);
   });
 
   it('lists them through a participate link', async () => {

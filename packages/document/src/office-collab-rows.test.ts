@@ -3,6 +3,8 @@ import { describe, expect, it } from 'vitest';
 import type { OfficeComment } from './office-comment';
 import {
   drawnMentions,
+  inboxQuote,
+  INBOX_QUOTE_MAX,
   officeCollabRows,
   threadAssignment,
   type OfficeIndexThread,
@@ -150,5 +152,21 @@ describe('officeCollabRows', () => {
       null,
     );
     expect(rows.actions[0]).toMatchObject({ assignerId: '', assignerName: 'Ada (file)' });
+  });
+});
+
+describe('inboxQuote', () => {
+  it('puts a quote on one line and keeps a short one whole', () => {
+    expect(inboxQuote('  quarterly\n results ')).toBe('quarterly results');
+  });
+
+  it('cuts a long quote at a word to INBOX_QUOTE_MAX', () => {
+    const quote = inboxQuote('word '.repeat(60));
+    expect(quote.length).toBeLessThanOrEqual(INBOX_QUOTE_MAX);
+    expect(quote.endsWith('…')).toBe(true);
+  });
+
+  it('answers nothing for a quote of white space', () => {
+    expect(inboxQuote(' \n ')).toBe('');
   });
 });

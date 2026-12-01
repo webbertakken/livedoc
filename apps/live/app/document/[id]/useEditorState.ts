@@ -78,7 +78,7 @@ import { useEraserConfig } from '@/hooks/canvas/useEraserConfig';
 import { useFormatConfig } from '@/hooks/canvas/useFormatConfig';
 import { useStyleMemory } from '@/hooks/canvas/useStyleMemory';
 import { getTheme } from '@/lib/themes';
-import { isTextDocumentTab, opensInOf, settleFlowcharts } from '@livedoc/document';
+import { isPdfTab, isTextDocumentTab, opensInOf, settleFlowcharts } from '@livedoc/document';
 import { settleChipsInTabs } from '@/lib/settle-tabs';
 import { lockedElementIds } from '@/lib/tab-cleanup';
 import { useEditorMode } from '@/hooks/editor/useEditorMode';
@@ -2046,8 +2046,10 @@ export function useEditorState(opts: { surface?: EditorSurface } = {}) {
     openComments,
     // Read when the link lands, after this render has made the Plan slice below.
     openItem: (itemId) => plan.context.openItem(itemId),
-    // A spreadsheet's sheet keeps its comment threads in the sheet store (029-sheets review.md "Comments").
-    activeKeepsThreads: isTextDocumentTab(activeTab) || persistence.documentWorkbook !== null,
+    // A text document and a PDF keep their comment threads in their live state, a spreadsheet's sheet in the sheet store
+    // (029-sheets review.md "Comments"; 035-pdf-documents comments.md "Notifications").
+    activeKeepsThreads:
+      isTextDocumentTab(activeTab) || isPdfTab(activeTab) || persistence.documentWorkbook !== null,
     openThread,
   });
 

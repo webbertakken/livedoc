@@ -5,6 +5,7 @@ import { pdfDigest } from './digest';
 import { PDF_MAX_MARKS } from './limits';
 import { PDF_ROOTS, PdfLiveChanges } from './live-changes';
 import { Mark, type Quad } from './mark';
+import { PdfThreads } from './threads';
 
 const BLOB = 'a'.repeat(64) as BlobKey;
 const QUAD: Quad = [72, 716, 300, 716, 72, 700, 300, 700];
@@ -204,6 +205,7 @@ describe('pdfDigest', () => {
       searchText: '',
       marks: 0,
       blobKeys: [],
+      collab: { actions: [], threads: [] },
     });
     PdfLiveChanges.setStored(doc, { blob: BLOB, pages: 14 });
     PdfLiveChanges.addMark(doc, highlight('a', 'trace trees'));
@@ -214,6 +216,27 @@ describe('pdfDigest', () => {
       searchText: 'trace trees\ntype maps',
       marks: 3,
     });
+  });
+
+  // inbox.md §2.7: the threads' rows in the collaboration index, by their marks, keys left for the api.
+  it('gives its threads’ rows, labelled by their marks, with no team', () => {
+    const doc = PdfLiveChanges.load();
+    PdfLiveChanges.addMark(doc, highlight('a', 'trace trees'));
+    PdfThreads.begin(
+      doc,
+      'a',
+      { id: 'c1', text: 'Why?', at: 5, author: { key: 'k-ada', name: 'Ada', colour: '#112233' } },
+      null,
+    );
+    const { collab } = pdfDigest(doc);
+    expect(collab.threads).toEqual([
+      expect.objectContaining({
+        elementId: 'a',
+        elementLabel: 'trace trees',
+        participantIds: ['k-ada'],
+      }),
+    ]);
+    expect(collab.actions).toEqual([]);
   });
 
   // blob-store.md "Holds and retention": a PDF tab holds the pictures its marks name.

@@ -3,8 +3,8 @@
 // A PDF's comment threads in the surface (docs/specs/035-pdf-documents/comments.md "Anchors", "How a thread is kept",
 // "Threads", "The comments panel"): the threads read from the live changes as anyone changes them; Comment on the
 // selected text opening a draft, its sending making the highlight and the thread as one undo step; the selected
-// thread, its replies, edits, deletions, resolving and reactions made beside the marks, never an undo step; and the
-// comments panel's rows and filters. A session with no commenter reads the threads alone.
+// thread, its replies, edits, deletions, resolving and reactions made beside the marks, never an undo step; those a
+// comment added mentions or assigns told ("Notifications"); and the comments panel's rows and filters. A session with no commenter reads the threads alone.
 import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import type { CommentMention } from '@livedoc/document';
 import {
@@ -22,6 +22,7 @@ import { ReviewFilters } from '@/lib/office/review/comment-filters';
 import { reactorNames } from '@/lib/office/review/comment-reactions';
 import type { OfficeCommenter } from '@/lib/office/review/office-commenter';
 import { sharedComment } from '@/lib/office/review/office-comments';
+import { useCommentNotify, type CommentNotifySend } from '@/lib/office/review/useCommentNotify';
 import { track } from '@/lib/telemetry';
 import { TOO_MANY_MARKS_COPY } from './pdf-surface-copy';
 import type { PdfChangeableStore } from './pdf-changeable-marks';
@@ -54,6 +55,8 @@ export type PdfNoteTool = {
 const NO_THREADS: readonly PdfThread[] = [];
 const neverChanges = () => () => {};
 const NO_MARKS = new Map<never, never>();
+const NO_SEND: CommentNotifySend = {};
+const countAssigned = () => track('Action', 'Created', 'PdfComment');
 
 type PdfReady = Extract<PdfDocumentOpen, { phase: 'ready' }>;
 
@@ -67,6 +70,7 @@ export function usePdfThreads({
   showPage,
   onProblem,
   noteTool = null,
+  notify: emails = NO_SEND,
 }: {
   ready: Pick<PdfReady, 'binding' | 'pages' | 'storedFile' | 'undo'> | null;
   /** Who comments in this session; none reads the threads alone (office-commenter.ts). */
@@ -83,7 +87,10 @@ export function usePdfThreads({
   onProblem: (problem: string | null) => void;
   /** The Note tool: Comment with nothing selected takes it, and its press opens a Note's draft. */
   noteTool?: PdfNoteTool | null;
+  /** The emails a comment added asks for; none where the session sends none. */
+  notify?: CommentNotifySend;
 }) {
+  const notify = useCommentNotify(emails, countAssigned);
   const doc = ready?.binding.doc ?? null;
   const [threads, setThreads] = useState<readonly PdfThread[]>(NO_THREADS);
   const [picked, setPicked] = useState<string | null>(null);
@@ -224,7 +231,8 @@ export function usePdfThreads({
     (
       draft: { readonly page: number; readonly at: PagePoint; readonly box: Box },
       first: ReturnType<typeof comment>,
-      mentioned: number,
+      mentions: readonly CommentMention[],
+      assignee: CommentMention | undefined,
     ) => {
       const page = ready?.pages[draft.page];
       endNote();
@@ -253,9 +261,10 @@ export function usePdfThreads({
       track('Pdf', 'Added', 'Mark.Note');
       track('Comment', 'Added', 'Pdf');
       debugLog('[pdf] mark-added kind=note');
-      debugLog(`[pdf] thread-begun mark=${id} mentions=${mentioned}`);
+      debugLog(`[pdf] thread-begun mark=${id} mentions=${mentions.length}`);
+      notify(first.text, mentions, assignee);
     },
-    [ready, commenter, endNote, onProblem],
+    [ready, commenter, endNote, onProblem, notify],
   );
 
   const send = useCallback(
@@ -275,9 +284,11 @@ export function usePdfThreads({
         setPicked(draft.mark);
         onProblem(null);
         track('Comment', 'Added', 'Pdf');
-        return debugLog(`[pdf] thread-begun mark=${draft.mark} mentions=${mentions.length}`);
+        debugLog(`[pdf] thread-begun mark=${draft.mark} mentions=${mentions.length}`);
+        return notify(text, mentions, assignee);
       }
-      if ('at' in draft) return sendNote(draft, comment(text, mentions, assignee), mentions.length);
+      if ('at' in draft)
+        return sendNote(draft, comment(text, mentions, assignee), mentions, assignee);
       const page = ready.pages[draft.page];
       if (!page) return;
       const id = crypto.randomUUID();
@@ -301,8 +312,9 @@ export function usePdfThreads({
       onProblem(null);
       track('Comment', 'Added', 'Pdf');
       debugLog(`[pdf] thread-begun mark=${id} mentions=${mentions.length}`);
+      notify(text, mentions, assignee);
     },
-    [ready, draft, commenter, comment, clearSelection, onProblem, openDraft, sendNote],
+    [ready, draft, commenter, comment, clearSelection, onProblem, openDraft, sendNote, notify],
   );
 
   const cancel = useCallback(() => {
@@ -322,6 +334,7 @@ export function usePdfThreads({
     comment,
     onProblem,
     onResolved: letGoOf,
+    notify,
   });
 
   /** Goes to a thread: its page in view and its card shown. */

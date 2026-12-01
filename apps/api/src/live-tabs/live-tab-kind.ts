@@ -2,7 +2,7 @@
 // content is a live state of merged updates, stored by its room the same way for every kind. The kind declares only
 // what is its own: its tab and frame kinds, its tables, how its updates merge, its sizes, limits and digest; and, where
 // it has them, the level an update asks, what its state stands on, and how the state is replaced with its row.
-import type { AccessLevel } from '@livedoc/api-schema';
+import type { AccessLevel, CollabAnchor } from '@livedoc/api-schema';
 import type { BlobKey, CollabIndexRows } from '@livedoc/document';
 import type { DocumentEnv } from '../types';
 
@@ -75,6 +75,13 @@ export type LiveTabReplace = {
   readonly judge: (asked: LiveTabReplacementAsked) => Promise<LiveTabReplacement>;
 };
 
+/** Where a kind's comment threads anchor in the collaboration index, and the outbox's line naming them (inbox.md
+ *  §2.7): a text document's on its writing, a PDF's on its marks. */
+export type LiveTabThreads = {
+  readonly anchor: Extract<CollabAnchor, 'text' | 'mark'>;
+  readonly log: 'text-threads' | 'pdf-threads';
+};
+
 export type LiveTabKind = {
   /** The tab kind, as a tab's body names it (`kind`). */
   readonly tabKind: string;
@@ -127,6 +134,8 @@ export type LiveTabKind = {
   readonly standsOn?: (tab: Readonly<Record<string, unknown>>) => string | null;
   /** How the state is replaced together with its row, where the kind allows it. */
   readonly replace?: LiveTabReplace;
+  /** Its comment threads' anchor and line, where its digest gives rows to the collaboration index. */
+  readonly threads?: LiveTabThreads;
 };
 
 /** The limits an update is checked against. */

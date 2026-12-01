@@ -18,6 +18,7 @@ import { PDF_REPLACEMENT } from './pdf-replacement';
 export const PDF_LIVE_TAB = liveTabKind({
   tabKind: 'pdf',
   frame: 'pdf',
+  threads: { anchor: 'mark', log: 'pdf-threads' },
   tag: '[pdf]',
   tables: { updates: 'pdf_updates', chunks: 'pdf_chunks', digest: 'pdf_digest' },
   state: {

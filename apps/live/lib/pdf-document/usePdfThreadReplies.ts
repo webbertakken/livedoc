@@ -1,7 +1,8 @@
 'use client';
 
 // A thread's comments changed beside the marks (docs/specs/035-pdf-documents/comments.md "How a thread is kept",
-// "Threads", "Errors"): a reply (refused past PDF_THREAD_MAX_COMMENTS), an edit keeping the mentions still named, a
+// "Threads", "Errors", "Notifications"): a reply (refused past PDF_THREAD_MAX_COMMENTS; once added, those it mentions
+// and its assignee told), an edit keeping the mentions still named, a
 // deletion, resolving and reopening, and reactions; never a step of anyone's undo, each counted and logged. A session
 // with no commenter changes nothing.
 import { useCallback } from 'react';
@@ -15,6 +16,7 @@ import {
 import { PDF_THREAD_MAX_COMMENTS, PdfThreads, type PdfThread } from '@livedoc/pdf-documents';
 import { debugLog } from '@/lib/debug-log';
 import type { OfficeCommenter } from '@/lib/office/review/office-commenter';
+import type { CommentNotify } from '@/lib/office/review/useCommentNotify';
 import { track } from '@/lib/telemetry';
 import { PDF_THREADS_ORIGIN } from './pdf-comment';
 
@@ -28,6 +30,7 @@ export function usePdfThreadReplies({
   comment,
   onProblem,
   onResolved,
+  notify,
 }: {
   doc: Y.Doc | null;
   commenter: OfficeCommenter | null;
@@ -41,6 +44,8 @@ export function usePdfThreadReplies({
   onProblem: (problem: string | null) => void;
   /** A thread resolved: its card lets go. */
   onResolved: (mark: string) => void;
+  /** A comment added: those it mentions, and its assignee, told. */
+  notify: CommentNotify;
 }) {
   const reply = useCallback(
     (
@@ -59,8 +64,9 @@ export function usePdfThreadReplies({
         return;
       track('Comment', 'Added', 'Pdf');
       debugLog(`[pdf] thread-replied mark=${mark} mentions=${mentions.length}`);
+      notify(text, mentions, assignee);
     },
-    [doc, commenter, threads, comment, onProblem],
+    [doc, commenter, threads, comment, onProblem, notify],
   );
 
   const edit = useCallback(

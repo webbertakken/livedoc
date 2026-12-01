@@ -7,6 +7,7 @@
 // Every D1 write is guarded by the document's D1 row (G2), so a drain racing a purge writes nothing. Every unit is a
 // full replace of what it derives, so D1's rows are safe to drop and refill.
 
+import type { CollabAnchor } from '@livedoc/api-schema';
 import {
   collabIndexRowsFromElements,
   type BlobKey,
@@ -180,7 +181,7 @@ type TabUnitInput = {
 };
 
 // A tab's collaboration rows: an element tab's from its elements, a live tab's from its state (inbox.md §2.7).
-type TabCollab = { readonly rows: CollabIndexRows; readonly anchor: 'element' | 'text' | 'cell' };
+type TabCollab = { readonly rows: CollabIndexRows; readonly anchor: CollabAnchor };
 
 function parseBody(data: string): Record<string, unknown> {
   try {
@@ -465,21 +466,26 @@ async function tabCollab(
     const elements = Array.isArray(body.elements) ? (body.elements as Element[]) : [];
     return { rows: collabIndexRowsFromElements(elements), anchor: 'element' };
   }
+  // Where the kind's threads anchor and the line naming them: a text document's writing, a PDF's marks (§2.7).
+  // A live kind with no comments gives no rows.
+  const threads = liveTabKindOfTab(body)?.threads;
+  if (!threads) return { rows: { actions: [], threads: [] }, anchor: 'element' };
+  const { anchor, log } = threads;
   const rows = digest.collab ?? { actions: [], threads: [] };
-  if (rows.threads.length === 0) return { rows, anchor: 'text' };
+  if (rows.threads.length === 0) return { rows, anchor };
   const keys = rowKeys(rows);
   const owners = await keyOwners(env, documentId, keys);
   const teamId = rows.actions.length > 0 ? await documentTeam(env, documentId) : null;
   console.info(
-    `[outbox] text-threads document=${documentId} tab=${tabId} threads=${rows.threads.length} actions=${rows.actions.length} keys=${keys.size} resolved=${owners.size}`,
+    `[outbox] ${log} document=${documentId} tab=${tabId} threads=${rows.threads.length} actions=${rows.actions.length} keys=${keys.size} resolved=${owners.size}`,
   );
   // A key none of the document's people make: its author is left out of the row; said, so the gap shows (§2.7).
   const unmatched = [...keys].filter((key) => !owners.has(key));
   if (unmatched.length > 0)
     console.warn(
-      `[outbox] text-threads-unmatched document=${documentId} tab=${tabId} count=${unmatched.length} keys=${unmatched.join(',')}`,
+      `[outbox] ${log}-unmatched document=${documentId} tab=${tabId} count=${unmatched.length} keys=${unmatched.join(',')}`,
     );
-  return { rows: resolveCollabKeys(rows, owners, teamId), anchor: 'text' };
+  return { rows: resolveCollabKeys(rows, owners, teamId), anchor };
 }
 
 async function documentTeam(env: DocumentEnv, documentId: string): Promise<string | null> {

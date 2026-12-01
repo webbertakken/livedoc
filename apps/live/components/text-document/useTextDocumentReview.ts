@@ -14,10 +14,7 @@ import type { OfficeCommenter } from '@/lib/office/review/office-commenter';
 import type { SuggestionRights } from '@/lib/text-document/text-document-suggestion-cards';
 import { useTextDocumentThreads } from './useTextDocumentThreads';
 import { useTextDocumentThreadKeys } from './useTextDocumentThreadKeys';
-import {
-  useTextDocumentThreadArrival,
-  type TextDocumentThreadArrival,
-} from './useTextDocumentThreadArrival';
+import { useArrivingThread, type ArrivingThread } from '@/lib/office/review/useArrivingThread';
 import { useTextDocumentCommentsPanel } from './useTextDocumentCommentsPanel';
 import {
   useTextDocumentSuggestionCards,
@@ -63,7 +60,7 @@ export function useTextDocumentReview({
   /** The comments panel is open. */
   panelOpen: boolean;
   /** The thread an Inbox row asked to go to. */
-  arrival: TextDocumentThreadArrival | null;
+  arrival: ArrivingThread | null;
   /** Told when the writing changed. */
   subscribe: (listener: () => void) => () => void;
   onMentioned?: (text: string, mentions: readonly CommentMention[]) => void;
@@ -101,7 +98,7 @@ export function useTextDocumentReview({
   });
   // Going to a thread and the keys between them (review.md "The comments panel", "Keys on a selected comment").
   const threadKeys = useTextDocumentThreadKeys({ view, threads, tab, showTab });
-  useTextDocumentThreadArrival({ arrival, ready, arrive: threadKeys.arrive });
+  useArrivingThread({ arrival, ready, arrive: threadKeys.arrive });
   // The comments panel's rows and filters (review.md "The comments panel").
   const commentsPanel = useTextDocumentCommentsPanel({
     open: panelOpen,

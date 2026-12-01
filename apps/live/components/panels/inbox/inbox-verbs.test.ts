@@ -75,14 +75,16 @@ describe('offeredVerbs', () => {
     expect(offeredVerbs(localAction, done)).toEqual([]);
   });
 
-  it('offers nothing on a text document’s thread or assigned comment (D229)', () => {
-    const text = only(feedOf({ threads: [{ kind: 'thread', ...thread({ anchor: 'text' }) }] }));
-    expect(offeredVerbs(text, done)).toEqual([]);
-    const assigned = only(
-      feedOf({ assignedToMe: [{ kind: 'action', ...action({ anchor: 'text' }) }] }),
-    );
-    expect(offeredVerbs(assigned, done)).toEqual([]);
-  });
+  // A text document's (anchor text) and a PDF's (anchor mark, inbox.md §2.7) live in the document's live state.
+  it.each(['text', 'mark'] as const)(
+    'offers nothing on a %s thread or assigned comment (D229)',
+    (anchor) => {
+      const live = only(feedOf({ threads: [{ kind: 'thread', ...thread({ anchor }) }] }));
+      expect(offeredVerbs(live, done)).toEqual([]);
+      const assigned = only(feedOf({ assignedToMe: [{ kind: 'action', ...action({ anchor }) }] }));
+      expect(offeredVerbs(assigned, done)).toEqual([]);
+    },
+  );
 
   it('offers nothing on a Plan card, a card thread or a form', () => {
     expect(

@@ -38,6 +38,7 @@ import type { OfficeActions } from '@/lib/office/office-catalogue';
 import { reactorNames } from '@/lib/office/review/comment-reactions';
 import { ReviewFilters } from '@/lib/office/review/comment-filters';
 import { sharedComment } from '@/lib/office/review/office-comments';
+import { useCommentNotify } from '@/lib/office/review/useCommentNotify';
 import {
   anchorOfRange,
   INSERT_COMMENT,
@@ -57,6 +58,7 @@ import { SheetThreadPopup } from './SheetThreadPopup';
 import { useSpreadsheetReview } from './spreadsheet-review-context';
 
 const NO_THREADS: ReadonlyMap<string, SheetThread> = new Map();
+const countAssigned = () => track('Action', 'Created', 'SpreadsheetComment');
 
 /** What the sheets say when the sheet holds the most threads it can (review.md "Limits"). */
 export const SHEET_COMMENTS_FULL = 'This sheet holds the most comments it can';
@@ -149,17 +151,9 @@ export function useSpreadsheetComments(
     [store, toast],
   );
 
-  // Once a comment with mentions is added: counted, and those it names emailed; once one assigns the thread, the
-  // action counted and its assignee emailed (034 review.md "Mentions", "Assigning").
-  const mentioned = useCallback(
-    (text: string, mentions: readonly CommentMention[], assignee?: CommentMention) => {
-      if (mentions.length) onMentioned?.(text, mentions);
-      if (!assignee) return;
-      track('Action', 'Created', 'SpreadsheetComment');
-      onAssigned?.(text, assignee);
-    },
-    [onMentioned, onAssigned],
-  );
+  // Once a comment is added: those it mentions emailed, an assignment counted and emailed (034 review.md "Mentions",
+  // "Assigning").
+  const mentioned = useCommentNotify({ onMentioned, onAssigned }, countAssigned);
 
   const openHere = useCallback(() => {
     if (!commenter || activeKey === null) return;

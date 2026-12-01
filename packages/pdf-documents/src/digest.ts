@@ -2,9 +2,11 @@
 // (docs/specs/035-pdf-documents/live-editing-and-storage.md "The digest"). Pure; built from a loaded state when the
 // outbox drains the tab. The file's own text reaches search from the api Worker, never from the room.
 import type * as Y from 'yjs';
-import type { BlobKey } from '@livedoc/document';
+import type { BlobKey, CollabIndexRows } from '@livedoc/document';
+import { pdfCollabRows } from './collab-rows';
 import { PdfLiveChanges } from './live-changes';
 import { Mark } from './mark';
+import { PdfThreads } from './threads';
 
 export type PdfDigest = {
   readonly characters: number;
@@ -19,6 +21,8 @@ export type PdfDigest = {
   /** The pictures its marks name (a custom stamp's), each once, in order: what the tab holds of the blob store
    *  besides its stored file (blob-store.md "Holds and retention"). */
   readonly blobKeys: readonly BlobKey[];
+  /** The threads' rows in the collaboration index, authors as adder keys, no team (inbox.md §2.7). */
+  readonly collab: CollabIndexRows;
 };
 
 export function pdfDigest(doc: Y.Doc): PdfDigest {
@@ -38,5 +42,10 @@ export function pdfDigest(doc: Y.Doc): PdfDigest {
         marks.flatMap((mark) => (mark.kind === 'stamp' && mark.picture ? [mark.picture.key] : [])),
       ),
     ].sort(),
+    collab: pdfCollabRows(
+      PdfThreads.read(doc),
+      new Map(marks.map((mark) => [mark.id, mark])),
+      null,
+    ),
   };
 }
