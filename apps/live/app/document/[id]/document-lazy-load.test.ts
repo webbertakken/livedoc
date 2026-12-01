@@ -250,10 +250,13 @@ describe('the canvas’s code', () => {
 // docs/specs/006-document/kinds-outside-the-canvas.md "The editor's state": the canvas's state mounts with the canvas's
 // code, so only the canvas's code reads it (`useCanvasEditor` throws outside its provider) and no module it holds
 // loads with the page. CANVAS_STATE_MODULES grows as the canvas's state leaves the document core: each module that
-// left the page's first load with it (plans/0027 Slice 2: the canvas's upkeep, collaboration, board acts and edits).
+// left the page's first load with it (plans/0027 Slice 2: the canvas's upkeep, collaboration, board acts and edits;
+// Slice 3: the keys, the tool's upkeep, search's entries, drawing).
 const CANVAS_STATE_MODULES: readonly string[] = [
+  'app/document/[id]/useElementCreation.ts',
   'app/document/[id]/useLoneRootLanding.ts',
-  'components/palette/useEditorTileActions.ts',
+  'components/palette/drawing-tile-actions.ts',
+  'hooks/canvas/commit-freehand.ts',
   'hooks/canvas/editor-shortcut-keys.ts',
   'hooks/canvas/useCanvasEraser.ts',
   'hooks/canvas/useCanvasKeyboardShortcuts.ts',
@@ -261,6 +264,7 @@ const CANVAS_STATE_MODULES: readonly string[] = [
   'hooks/canvas/useContextActions.ts',
   'hooks/canvas/useDesktopOnlyToolExit.ts',
   'hooks/canvas/useFormatTool.ts',
+  'hooks/canvas/useInkToText.ts',
   'hooks/canvas/useKeyboardAvoidance.ts',
   'hooks/canvas/useLaserConfig.ts',
   'hooks/canvas/useLibraryShapeInsert.ts',
@@ -270,16 +274,26 @@ const CANVAS_STATE_MODULES: readonly string[] = [
   'hooks/canvas/usePathCommits.ts',
   'hooks/canvas/usePruneInertSelection.ts',
   'hooks/canvas/useQuizElements.ts',
+  'hooks/canvas/useShapeDrawing.ts',
+  'hooks/canvas/useSnapColours.ts',
   'hooks/canvas/useStructureActions.ts',
   'hooks/canvas/useSwatchOverrides.ts',
+  'hooks/canvas/useWhiteboard.ts',
+  'hooks/canvas/useWhiteboardDockPrefs.ts',
   'hooks/collab/useDragPreviewBroadcast.ts',
   'hooks/editor/useTagColourSetter.ts',
   'hooks/plan/slot-elements.ts',
   'hooks/plan/usePlanTabActions.ts',
   'hooks/plan/vote-tally.ts',
   'hooks/sheets/useSheetCsvDrop.ts',
+  'lib/draw-mode.ts',
+  'lib/ink-to-text/ink-selection.ts',
   'lib/lane-name.ts',
+  'lib/path-edit.ts',
+  'lib/pen-smoothing.ts',
+  'lib/plan-board-placement.ts',
   'lib/poll-capture.ts',
+  'lib/recognition-preview.ts',
   'lib/whiteboard-erase.ts',
 ];
 // The canvas's hooks the document core still runs (plans/0027 Slice 3: each waits for its cut, which takes it off this
@@ -307,7 +321,6 @@ const CORE_CANVAS_HOOKS_AWAITING_CUT: readonly string[] = [
   'useEraserConfig',
   'useFlowchartSetters',
   'useFormatConfig',
-  'useInkToText',
   'useLaneActions',
   'useLaneSettle',
   'usePhotoDraft',
@@ -316,14 +329,11 @@ const CORE_CANVAS_HOOKS_AWAITING_CUT: readonly string[] = [
   'useQaBoard',
   'useReactionBursts',
   'useReviewActions',
-  'useShapeDrawing',
-  'useSnapColours',
   'useStyleMemory',
   'useStylePreview',
   'useSuggestionActions',
   'useTabCanvas',
   'useVoteReview',
-  'useWhiteboard',
 ];
 const CANVAS_STATE_READER = /\buseCanvasEditor\(/;
 const SOURCE_DIRS = ['app', 'components', 'hooks', 'lib'];

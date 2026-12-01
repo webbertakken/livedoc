@@ -5,7 +5,7 @@
 // pressed again while held, it opens Draw mode's own flyout for it (colour and width), as the
 // whiteboard dock's marker does. A change re-arms the held marker, so the next stroke is in it.
 import { useContext, useState } from 'react';
-import { EditorContext } from '@/app/document/[id]/EditorContext';
+import { CanvasStateContext } from '@/components/canvas/state/canvas-state-context';
 import { PenFlyoutBody, penFlyoutLabel } from '@/components/canvas/whiteboard/dock-flyouts';
 import { WhiteboardFlyout } from '@/components/canvas/whiteboard/WhiteboardFlyout';
 import type { WhiteboardDockModel } from '@/hooks/canvas/useWhiteboard';
@@ -24,7 +24,8 @@ export function MarkerPaletteTile({
   pendingDraw: PendingDraw | null | undefined;
   compact?: boolean;
 }) {
-  const editor = useContext(EditorContext);
+  // The dock is the canvas state's (useCanvasDrawing); outside the canvas there is none, and the tile only picks up.
+  const editor = useContext(CanvasStateContext);
   const [open, setOpen] = useState(false);
   const a = def.action;
   const model = editor?.whiteboardDock;

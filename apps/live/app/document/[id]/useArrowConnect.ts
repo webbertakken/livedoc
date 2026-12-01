@@ -1,4 +1,3 @@
-import type { Selection } from '@/lib/selection-store';
 import { useState } from 'react';
 import {
   bestAnchorTowards,
@@ -14,10 +13,8 @@ import { track } from '@/lib/telemetry';
 // CLICK-TO-CONNECT (docs/specs/008-canvas/canvas-and-palette.md): pick the arrow tool with a shape selected and
 // the next element you click is joined to it by a pinned arrow.
 //
-// Split out of useElementCreation, which is otherwise a catalogue of small
-// "add one of these" handlers. This is the one thing in it that is a GESTURE:
-// it owns state between two clicks, and its three parts only make sense
-// together — arm the source, complete to a target, or abandon.
+// The gesture owns state between two clicks, and its three parts only make sense together: arm the source, complete
+// to a target, or abandon. The palette's Arrow and Line (useElementCreation's addArrow) arm it from the selection.
 //
 // The armed id is returned rather than kept private because two surfaces need
 // to see it: EditorView shows the "click a shape to connect" bar while it is
@@ -28,19 +25,14 @@ export function useArrowConnect({
   editsBlocked,
   activeId,
   activeTab,
-  readSelection,
   setSelectedId,
-  beginDraw,
   commitTabs,
   styleNewElement,
 }: {
   editsBlocked: boolean;
   activeId: string;
   activeTab: Tab;
-  // Read when an arrow is armed (docs/specs/008-canvas/canvas-performance.md).
-  readSelection: () => Selection;
   setSelectedId: (id: string | null) => void;
-  beginDraw: (intent: { type: 'arrow'; ends?: ArrowEnds }) => void;
   commitTabs: (fn: (tabs: Tab[]) => Tab[]) => void;
   // Style memory (docs/specs/008-canvas/quick-style-panel.md): the connecting arrow is user-drawn.
   styleNewElement: <T extends Element>(el: T) => T;
@@ -55,22 +47,10 @@ export function useArrowConnect({
   const [connectEnds, setConnectEnds] = useState<ArrowEnds>('to');
   const cancelConnect = () => setConnectSourceId(null);
 
-  // Arm connect-from-selection when a shape is selected; otherwise fall
-  // back to the draw-to-place connector (free endpoints, dragged onto
-  // shapes later). The palette + the A shortcut both route here.
-  // `ends`: the Arrow tool's pointer at its end by default, `'none'` for the Line tool. Guarded,
-  // because a button can hand its click event in as the first argument.
-  const addArrow = (ends?: ArrowEnds) => {
-    if (editsBlocked) return;
-    const heads: ArrowEnds = typeof ends === 'string' ? ends : 'to';
-    const { selectedId } = readSelection();
-    const sel = selectedId ? activeTab.elements.find((e) => e.id === selectedId) : null;
-    if (sel && isBoxed(sel)) {
-      setConnectSourceId(sel.id);
-      setConnectEnds(heads);
-      return;
-    }
-    beginDraw({ type: 'arrow', ends: heads });
+  // Arm the connect from `sourceId`, drawing `ends`: the Arrow tool's pointer at its end, the Line tool's none.
+  const armConnect = (sourceId: string, ends: ArrowEnds) => {
+    setConnectSourceId(sourceId);
+    setConnectEnds(ends);
   };
 
   // Complete the connect gesture: draw a pinned arrow from the armed
@@ -116,5 +96,5 @@ export function useArrowConnect({
     setSelectedId(arrow.id);
     track('Element', 'Added', connectEnds === 'none' ? 'Line' : 'Arrow');
   };
-  return { connectSourceId, cancelConnect, addArrow, connectArrowTo };
+  return { connectSourceId, armConnect, cancelConnect, connectArrowTo };
 }
