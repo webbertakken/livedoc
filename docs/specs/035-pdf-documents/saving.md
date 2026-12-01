@@ -93,8 +93,9 @@ kept and written back.
 
 ## When the stored file is replaced
 
-Replacing bakes the file, stores the result as the new stored file and empties the live changes, in one step for
-everyone on the document; every client reloads the pages it shows, keeping its place.
+Replacing bakes the file, stores the result as the new stored file and empties the live changes but for the comment
+threads, which stay by their marks' ids, in one step for everyone on the document; every client reloads the pages it
+shows, keeping its place ([Live editing and storage](live-editing-and-storage.md#replacing-the-stored-file)).
 
 | Trigger                                                         | Why it cannot wait                                                          |
 | --------------------------------------------------------------- | --------------------------------------------------------------------------- |

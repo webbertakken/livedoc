@@ -7,6 +7,7 @@ import {
   byFirstComment,
   CommentThreads,
   THREAD_COMMENTS_MAX,
+  type CommentThreadBody,
   type CommentThreadsRoot,
   type LiveThread,
 } from '@livedoc/live-updates';
@@ -34,6 +35,25 @@ export const PdfThreads = {
     return threads.sort((a, b) =>
       byFirstComment({ id: a.mark, comments: a.comments }, { id: b.mark, comments: b.comments }),
     );
+  },
+
+  /** A mark's thread as it stands, or null where it has none. */
+  one: (doc: Y.Doc, mark: string): CommentThreadBody | null => {
+    const thread = threadsOf(doc).get(mark);
+    return thread ? CommentThreads.body(thread) : null;
+  },
+
+  /**
+   * Every thread of `from` made again on `to`, whole: each comment as it stands, its reactions and the thread's state,
+   * by its mark's id (live-editing-and-storage.md "Replacing the stored file").
+   */
+  copy: (from: Y.Doc, to: Y.Doc, origin: unknown): void => {
+    for (const { mark, resolved, comments } of PdfThreads.read(from)) {
+      const [first, ...replies] = comments;
+      if (!first || !PdfThreads.begin(to, mark, first, origin)) continue;
+      for (const reply of replies) PdfThreads.reply(to, mark, reply, origin);
+      if (resolved) PdfThreads.resolve(to, mark, true, origin);
+    }
   },
 
   /** Begins the thread on a mark with its first comment; false where the mark has one. */

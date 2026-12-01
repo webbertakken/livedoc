@@ -11,7 +11,7 @@ import {
   type PdfStoredReason,
 } from '@livedoc/api-schema';
 import { FILE_TAB_MAX_BYTES, isBlobKey, pdfTabOf, type BlobKey } from '@livedoc/document';
-import { PDF_MAX_PAGES, PdfLiveChanges } from '@livedoc/pdf-documents';
+import { PDF_MAX_PAGES, PdfLiveChanges, PdfThreads } from '@livedoc/pdf-documents';
 import { documentOwnerBlobSize } from '../db/blobs';
 import type {
   LiveTabReplace,
@@ -59,14 +59,16 @@ async function judge(asking: LiveTabReplacementAsked): Promise<LiveTabReplacemen
   const file = pdfTabOf(tab);
   if (!file || file.blob !== asked.from) return refused('stored_file_changed');
   // Nothing the room holds may be missing from the new file: a change stored since the bake is not in it.
-  const held = await PdfLiveChanges.fingerprint(PdfLiveChanges.load(asking.stored));
-  if (held !== asked.at) return refused('live_changes_moved');
+  const before = PdfLiveChanges.load(asking.stored);
+  if ((await PdfLiveChanges.fingerprint(before)) !== asked.at) return refused('live_changes_moved');
   if (!env.FILES) return refused('files_unavailable');
   if ((await documentOwnerBlobSize(env, documentId, asked.blob)) !== asked.size)
     return refused('blob_missing');
-  // The live changes stand on the new file from here: nothing but its name and its pages.
+  // The live changes stand on the new file from here: its name and its pages, and the comment threads, kept whole by
+  // their marks' ids, which the new file names its marks by.
   const state = PdfLiveChanges.load();
   PdfLiveChanges.setStored(state, { blob: asked.blob, pages: asked.pages });
+  PdfThreads.copy(before, state, null);
   const { blob, size, pages, reason, from } = asked;
   return {
     tab: { ...tab, blob, size },

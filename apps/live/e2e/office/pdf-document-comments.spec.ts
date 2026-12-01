@@ -1,7 +1,15 @@
+import { createHash } from 'node:crypto';
 import { textPdf } from '@livedoc/pdf-documents/testing';
 import { expect, expectNoPageErrors, pageOwnerHeaders, test } from '../fixtures';
 import { officeMenuItem } from './office-menus';
-import { dragAcrossFirstLine, dropPdf, PAGE_ONE, pageOneDrawn, peerOn } from './pdf-document-pages';
+import {
+  dragAcrossFirstLine,
+  dropPdf,
+  PAGE_ONE,
+  pageOneDrawn,
+  peerOn,
+  replaceStoredFile,
+} from './pdf-document-pages';
 
 const apiBase = process.env.NEXT_PUBLIC_API_BASE ?? '/api';
 
@@ -276,5 +284,61 @@ test('a Note is placed by a press with its thread, and its glyph changes', async
   await expect(glyph).toHaveValue('help');
   await page.screenshot({ path: test.info().outputPath('pdf-note-glyph.png') });
 
+  expectNoPageErrors(pageErrors);
+});
+
+// live-editing-and-storage.md "Replacing the stored file": a replacement keeps the comment threads, by their marks'
+// ids, which the new file names its marks by; the mark is the file's own now, and its thread stands beside it.
+test('a thread outlives a replacement of the stored file, on the mark the new file holds', async ({
+  page,
+  baseURL,
+  pageErrors,
+}) => {
+  test.setTimeout(150_000);
+  await page.setViewportSize({ width: 1400, height: 900 });
+  await page.goto('/explorer/all');
+  await expect(page.getByRole('heading', { name: 'My Documents' }).first()).toBeVisible();
+  const stored = await textPdf(2);
+  await dropPdf(page, 'Lease.pdf', stored);
+  await page.waitForURL(/\/document\//, { timeout: 30_000 });
+  const first = await pageOneDrawn(page);
+  const id = new URL(page.url()).pathname.split('/')[2]!;
+  const origin = new URL(baseURL!).origin;
+  const headers = await pageOwnerHeaders(page, { Origin: origin });
+  const tabId = (
+    (await (await page.request.get(`${apiBase}/documents/${id}`, { headers })).json()) as {
+      document: { tabs: { id: string }[] };
+    }
+  ).document.tabs[0]!.id;
+
+  await dragAcrossFirstLine(page, first, { from: 2, to: 120 });
+  await page.keyboard.press('Control+Alt+M');
+  const draft = page.getByRole('group', { name: 'New comment' });
+  await draft.getByRole('textbox', { name: 'Add a comment' }).fill('Is this the latest figure?');
+  await draft.getByRole('button', { name: 'Comment', exact: true }).click();
+  const card = page.getByRole('group', { name: /^Comment by .+ on '.+', page 1$/ });
+  await card.getByRole('textbox', { name: 'Add a comment' }).fill('Yes, from the March report.');
+  await card.getByRole('button', { name: 'Comment', exact: true }).click();
+  await expect(card).toContainText('Yes, from the March report.');
+
+  await replaceStoredFile(page, {
+    origin,
+    id,
+    tabId,
+    headers,
+    from: createHash('sha256').update(stored).digest('hex'),
+    pages: 2,
+  });
+  // The highlight is the file's own now; its thread stays beside it, here and after a reload.
+  await expect(page.locator(`${PAGE_ONE} [data-pdf-mark-kind="highlight"]`)).toHaveCount(0, {
+    timeout: 30_000,
+  });
+  const kept = page.getByRole('group', { name: /^Comment by .+, page 1$/ });
+  await expect(kept).toContainText('Is this the latest figure?');
+  await page.reload();
+  await pageOneDrawn(page);
+  await expect(kept).toBeVisible();
+  await expect(kept).toContainText('Yes, from the March report.');
+  await page.screenshot({ path: test.info().outputPath('pdf-comments-after-replacement.png') });
   expectNoPageErrors(pageErrors);
 });
