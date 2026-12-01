@@ -7,6 +7,7 @@
 import { LinkDocumentsContext } from './link-documents-context';
 import type { LinkDocument } from '@/lib/text-document/text-document-links';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { noteOpenedContentDrawn } from '@/lib/open-path/opened-content';
 import { planPalette, type Tab } from '@livedoc/document';
 import type { GridRange, WorkbookRecord } from '@livedoc/sheets';
 import { Button } from '@livedoc/ui';
@@ -376,6 +377,8 @@ function SheetWorkspace({
   record: WorkbookRecord;
   onWorkbook: ((workbook: WorkbookRecord) => void) | undefined;
 }) {
+  // The sheet is drawn: what is fetched ahead may come now (lib/open-path/opened-content.ts).
+  useEffect(() => noteOpenedContentDrawn('spreadsheet'), []);
   const palette = planPalette(useCanvasSurface());
   const findReplace = useFindReplace();
   const [announcement, setAnnouncement] = useState('');

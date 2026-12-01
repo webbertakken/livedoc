@@ -2,8 +2,14 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { prefetchOnceQuiet, prefetchWhenIdle } from './idle-prefetch';
 import { QUIET_MS } from './page-quiet';
+import {
+  noteOpenedContentDrawn,
+  OPENED_CONTENT_MAX_WAIT_MS,
+  resetOpenedContentForTests,
+} from './open-path/opened-content';
 
 afterEach(() => {
+  resetOpenedContentForTests();
   vi.useRealTimers();
   vi.unstubAllGlobals();
 });
@@ -38,7 +44,7 @@ describe('prefetchWhenIdle', () => {
 });
 
 describe('prefetchOnceQuiet', () => {
-  it('waits for the page to go quiet, then for an idle moment', () => {
+  it('waits for the opened content, then for the page to go quiet, then for an idle moment', () => {
     vi.useFakeTimers();
     vi.stubGlobal('PerformanceObserver', undefined);
     let idle: () => void = () => {};
@@ -46,9 +52,26 @@ describe('prefetchOnceQuiet', () => {
     vi.stubGlobal('cancelIdleCallback', () => {});
     const load = vi.fn(async () => ({}));
     prefetchOnceQuiet([load]);
+    vi.advanceTimersByTime(QUIET_MS);
+    idle();
+    expect(load).not.toHaveBeenCalled();
+    noteOpenedContentDrawn('text-document');
     idle();
     expect(load).not.toHaveBeenCalled();
     vi.advanceTimersByTime(QUIET_MS);
+    idle();
+    expect(load).toHaveBeenCalledOnce();
+  });
+
+  it('waits no longer than its longest wait for content that never says it is drawn', () => {
+    vi.useFakeTimers();
+    vi.stubGlobal('PerformanceObserver', undefined);
+    let idle: () => void = () => {};
+    vi.stubGlobal('requestIdleCallback', (cb: () => void) => ((idle = cb), 1));
+    vi.stubGlobal('cancelIdleCallback', () => {});
+    const load = vi.fn(async () => ({}));
+    prefetchOnceQuiet([load]);
+    vi.advanceTimersByTime(OPENED_CONTENT_MAX_WAIT_MS + QUIET_MS);
     idle();
     expect(load).toHaveBeenCalledOnce();
   });
@@ -59,6 +82,7 @@ describe('prefetchOnceQuiet', () => {
     const cancelIdle = vi.fn();
     vi.stubGlobal('requestIdleCallback', () => 7);
     vi.stubGlobal('cancelIdleCallback', cancelIdle);
+    noteOpenedContentDrawn('canvas');
     const early = vi.fn(async () => ({}));
     prefetchOnceQuiet([early])();
     vi.advanceTimersByTime(QUIET_MS);

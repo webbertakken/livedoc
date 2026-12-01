@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useMemo, type ReactNode } from 'react';
+import { noteOpenedContentDrawn } from '@/lib/open-path/opened-content';
 import { useEditorContext } from '@/app/document/[id]/EditorContext';
 import { debugLog } from '@/lib/debug-log';
 import { CanvasStateContext } from './canvas-state-context';
@@ -16,6 +17,8 @@ export function CanvasStateProvider({ children }: { children: ReactNode }) {
   const value = useMemo(() => ({ ...core, ...canvas }), [core, canvas]);
   useEffect(() => {
     debugLog(`[canvas-state] mounted ms=${Math.round(performance.now())}`);
+    // The board is drawn with it: what is fetched ahead may come now (lib/open-path/opened-content.ts).
+    noteOpenedContentDrawn('canvas');
     return () => debugLog('[canvas-state] unmounted');
   }, []);
   return <CanvasStateContext.Provider value={value}>{children}</CanvasStateContext.Provider>;

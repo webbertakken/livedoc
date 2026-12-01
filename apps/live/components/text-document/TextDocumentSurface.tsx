@@ -5,6 +5,7 @@
 // page on its ground, and the body, edited live through the room; the shell's look tokens colour it all. One surface
 // is one tab: its host keys it by the tab, so another tab mounts a fresh one.
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { noteOpenedContentDrawn } from '@/lib/open-path/opened-content';
 import { EditorState, Plugin, Selection, TextSelection } from 'prosemirror-state';
 import { EditorView } from 'prosemirror-view';
 import type * as Y from 'yjs';
@@ -807,6 +808,8 @@ export function TextDocumentSurface({
           held.release();
         };
         setState('ready');
+        // The writing is in: what is fetched ahead may come now (lib/open-path/opened-content.ts).
+        noteOpenedContentDrawn('text-document');
         debugLog('[text-document] surface ready', {
           documentId,
           tabId,

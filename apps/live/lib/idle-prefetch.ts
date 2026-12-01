@@ -1,3 +1,4 @@
+import { afterOpenedContent } from './open-path/opened-content';
 import { afterPageQuiet } from './page-quiet';
 
 // Fetch the code of surfaces the editor loads on demand (docs/specs/016-platform/web-performance.md) once the
@@ -26,14 +27,19 @@ export function prefetchWhenIdle(loaders: readonly (() => Promise<unknown>)[]): 
 }
 
 // The code of surfaces someone opens (docs/specs/016-platform/web-performance.md "Surfaces someone opens"): fetched
-// as above, but only once the opened page has gone quiet (lib/page-quiet.ts), so evaluating it never lands among the
-// opening's own tasks. Returns a cancel for an effect's cleanup.
+// as above, but only once the opened tab's content is drawn (lib/open-path/opened-content.ts) and the page has then gone
+// quiet (lib/page-quiet.ts), so neither fetching it nor evaluating it lands among the opening's own work. Returns a
+// cancel for an effect's cleanup.
 export function prefetchOnceQuiet(loaders: readonly (() => Promise<unknown>)[]): () => void {
+  let cancelQuiet: () => void = () => {};
   let cancelIdle: () => void = () => {};
-  const cancelQuiet = afterPageQuiet(() => {
-    cancelIdle = prefetchWhenIdle(loaders);
+  const cancelOpened = afterOpenedContent(() => {
+    cancelQuiet = afterPageQuiet(() => {
+      cancelIdle = prefetchWhenIdle(loaders);
+    });
   });
   return () => {
+    cancelOpened();
     cancelQuiet();
     cancelIdle();
   };
