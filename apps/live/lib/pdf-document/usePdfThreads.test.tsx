@@ -116,11 +116,10 @@ describe('usePdfThreads', () => {
     expect(current().threads).toEqual([]);
   });
 
-  it('counts a draft sent with mentions as mentioned', () => {
+  it('keeps a draft’s mentions on its first comment', () => {
     const { current } = threadsHook();
     act(() => current().actions[INSERT_COMMENT]!.run());
     act(() => current().send('@bo look', [{ userId: 'u', name: 'Bo', handle: 'bo' }]));
-    expect(track).toHaveBeenCalledWith('Comment', 'Mentioned', 'Pdf');
     expect(current().threads[0]!.comments[0]!.mentions).toHaveLength(1);
   });
 

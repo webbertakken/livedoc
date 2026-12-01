@@ -166,9 +166,9 @@ A comment's own length is LiveDoc's comments' limit.
 
 ## Telemetry and observability
 
-- `Comment · Added · Pdf`, `Comment · Resolved · Pdf`, `Comment · Unresolved · Pdf`, `Comment · Mentioned · Pdf`,
-  `Pdf · Imported · Comments`, `Pdf · Exported · <Comments|CommentsSummary>`. Never a comment's words or an
-  author's name.
+- `Comment · Added · Pdf`, `Comment · Resolved · Pdf`, `Comment · Unresolved · Pdf`; `Comment · Mentioned` untyped, as
+  every kind's mention email counts it; `Pdf · Imported · Comments`, `Pdf · Exported · <Comments|CommentsSummary>`.
+  Never a comment's words or an author's name.
 - Fingerprints: `[pdf] threads-read count=<n> replies=<n> from-file=<n>`, `[pdf] comments-imported count=<n>
 skipped=<n>`, `[pdf] thread-begun`, `[pdf] thread-replied`, `[pdf] thread-resolved`, `[pdf] comment-edited`,
   `[pdf] comment-deleted`, `[pdf] comment-reacted`, `[pdf] thread-refused`, `[pdf] thread-draft-opened`,

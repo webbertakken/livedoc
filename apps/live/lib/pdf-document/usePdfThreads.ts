@@ -154,7 +154,6 @@ export function usePdfThreads({
       setPicked(id);
       onProblem(null);
       track('Comment', 'Added', 'Pdf');
-      if (mentions.length) track('Comment', 'Mentioned', 'Pdf');
       debugLog(`[pdf] thread-begun mark=${id} mentions=${mentions.length}`);
     },
     [ready, draft, commenter, comment, clearSelection, onProblem],
@@ -178,7 +177,6 @@ export function usePdfThreads({
       if (!PdfThreads.reply(doc, mark, comment(text, mentions, assignee), PDF_THREADS_ORIGIN))
         return;
       track('Comment', 'Added', 'Pdf');
-      if (mentions.length) track('Comment', 'Mentioned', 'Pdf');
       debugLog(`[pdf] thread-replied mark=${mark} mentions=${mentions.length}`);
     },
     [doc, commenter, threads, comment, onProblem],
