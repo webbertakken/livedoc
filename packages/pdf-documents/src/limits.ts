@@ -267,3 +267,9 @@ export const DARK_PAGES_PICTURE_MIN_SIDE = 64;
 /** (default) Dark pages' steps logged: the first, then one in this many (dark-pages.md "Telemetry and
  *  observability"). Safe range: 1 to 1,000. */
 export const DARK_PAGES_LOG_EVERY = 50;
+/** (default) The largest comments file Import comments reads: the api's body cap (comments.md "Limits"). Safe range:
+ *  1,000,000 to 8,000,000. */
+export const PDF_IMPORT_COMMENTS_MAX_BYTES = 8_000_000;
+/** (default) Annotations one import reads; the rest are counted as skipped (comments.md "Limits"). Safe range: 1,000
+ *  to 50,000. */
+export const PDF_IMPORT_COMMENTS_MAX = 10_000;

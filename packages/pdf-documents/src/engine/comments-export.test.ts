@@ -5,7 +5,7 @@ import { attributeOf, childElements, parseXml, textContent } from '@livedoc/offi
 import { describe, expect, it } from 'vitest';
 import { protectedPdf, reviewedPdf, textPdf } from '../testing/fixtures';
 import { exportComments, exportedAnnotations } from './comments-export';
-import { XFDF_NAMESPACE } from './comments-xfdf-write';
+import { XFDF_NAMESPACE } from '../comments-file';
 
 const decode = (bytes: Uint8Array) => new TextDecoder().decode(bytes);
 

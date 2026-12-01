@@ -620,3 +620,65 @@ test('Export comments writes the listed threads as XFDF and as FDF', async ({
   expect(syntax).not.toContain('Agreed.');
   expectNoPageErrors(pageErrors);
 });
+
+// Import comments (docs/specs/035-pdf-documents/comments.md "Import comments"): one PDF's comments exported as XFDF and
+// imported by an Editor into another PDF become its marks and threads, every comment "From the file"; importing the
+// same file again adds nothing and says so.
+test('Import comments reads an exported XFDF file onto another PDF', async ({
+  page,
+  pageErrors,
+}) => {
+  test.setTimeout(150_000);
+  await page.setViewportSize({ width: 1400, height: 900 });
+  await page.goto('/explorer/all');
+  await expect(page.getByRole('heading', { name: 'My Documents' }).first()).toBeVisible();
+  await dropPdf(page, 'Reviewed.pdf', await reviewedPdf());
+  await page.waitForURL(/\/document\//, { timeout: 30_000 });
+  await pageOneDrawn(page);
+  await page.locator('[data-pdf-pages]').first().focus();
+  await page.keyboard.press('Control+Alt+Shift+KeyA');
+  let panel = page.getByRole('complementary', { name: 'Comments' });
+  await panel.getByRole('button', { name: 'More comment actions' }).click();
+  const [xfdf] = await Promise.all([
+    page.waitForEvent('download'),
+    page.getByRole('menuitem', { name: 'Export comments as XFDF' }).click(),
+  ]);
+  const exported = await xfdf.path();
+
+  // A fresh PDF of two pages, with no comments of its own.
+  await page.goto('/explorer/all');
+  await expect(page.getByRole('heading', { name: 'My Documents' }).first()).toBeVisible();
+  await dropPdf(page, 'Fresh.pdf', await textPdf(2));
+  await page.waitForURL(/\/document\//, { timeout: 30_000 });
+  await pageOneDrawn(page);
+  await page.locator('[data-pdf-pages]').first().focus();
+  await page.keyboard.press('Control+Alt+Shift+KeyA');
+  panel = page.getByRole('complementary', { name: 'Comments' });
+  const rows = panel.getByRole('button', { name: /^Go to comment by / });
+  await expect(rows).toHaveCount(0);
+
+  const more = panel.getByRole('button', { name: 'More comment actions' });
+  await more.click();
+  const [chooser] = await Promise.all([
+    page.waitForEvent('filechooser'),
+    page.getByRole('menuitem', { name: 'Import comments…' }).click(),
+  ]);
+  await chooser.setFiles(exported);
+  await expect(page.getByText(/^\d+ comments imported\.$/)).toBeVisible();
+  // The box's thread, the loose note and page two's square; the highlight names no glyphs, so is not read.
+  await expect(rows).toHaveCount(3);
+  await expect(panel).toContainText('About the box');
+  await expect(panel).toContainText('On page two');
+  await expect(panel.getByText('From the file').first()).toBeVisible();
+  await page.screenshot({ path: test.info().outputPath('pdf-comments-imported.png') });
+
+  await more.click();
+  const [again] = await Promise.all([
+    page.waitForEvent('filechooser'),
+    page.getByRole('menuitem', { name: 'Import comments…' }).click(),
+  ]);
+  await again.setFiles(exported);
+  await expect(page.getByText('Those comments are here already.')).toBeVisible();
+  await expect(rows).toHaveCount(3);
+  expectNoPageErrors(pageErrors);
+});

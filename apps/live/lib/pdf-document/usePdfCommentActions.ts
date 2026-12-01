@@ -6,7 +6,7 @@
 // thread is open and LiveDoc's; Delete all an Editor's, where a listed thread holds a comment of LiveDoc's. A thread
 // only the file holds is the file's, and each leaves it as the file has it. Never an undo step. Print with comments
 // and the summary's downloads are a copy out, every level's where the document's sharing lets them copy out; Export
-// comments is a copy out too, for anyone who may comment.
+// comments is a copy out too, for anyone who may comment; Import comments an Editor's.
 import { useCallback } from 'react';
 import type * as Y from 'yjs';
 import { PdfThreads } from '@livedoc/pdf-documents';
@@ -22,6 +22,7 @@ export const DELETE_ALL = 'delete-all';
 export const PRINT_WITH_COMMENTS = 'print-with-comments';
 export const DOWNLOAD_SUMMARY_PDF_ITEM = 'download-summary-pdf';
 export const DOWNLOAD_SUMMARY_TEXT_ITEM = 'download-summary-text';
+export const IMPORT_COMMENTS = 'import-comments';
 export const EXPORT_COMMENTS_XFDF = 'export-comments-xfdf';
 export const EXPORT_COMMENTS_FDF = 'export-comments-fdf';
 
@@ -45,6 +46,8 @@ export function usePdfCommentActions(
   doc: Y.Doc | null,
   commenter: OfficeCommenter | null,
   summary: PdfSummaryOffer | null = null,
+  /** Import comments can be offered: the surface reads a chosen file. */
+  importable = false,
 ) {
   /** The listed threads LiveDoc holds a part of: the ones Resolve all and Delete all can change. */
   const livedocs = useCallback(
@@ -89,11 +92,14 @@ export function usePdfCommentActions(
         ...(commenter.mayDeleteAny
           ? [{ id: DELETE_ALL, label: 'Delete all', disabled: ours.length === 0 }]
           : []),
+        ...(commenter.mayDeleteAny && importable
+          ? [{ id: IMPORT_COMMENTS, label: 'Import comments…' }]
+          : []),
         ...exports,
         ...summaries,
       ];
     },
-    [doc, commenter, livedocs, summary],
+    [doc, commenter, livedocs, summary, importable],
   );
 
   const resolveAll = useCallback(

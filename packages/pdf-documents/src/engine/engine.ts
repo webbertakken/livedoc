@@ -12,6 +12,7 @@ import type { FileThread } from '../file-threads';
 import { bakeChanges } from './bake';
 import { appendPdf } from './append-pdf';
 import { exportComments } from './comments-export';
+import { importComments, type ImportPage } from './comments-import';
 import { cutPages } from './cut-pages';
 import { readThreads } from './read-threads';
 import { PdfReader, type Pdfium } from './reader';
@@ -262,6 +263,21 @@ export function pdfEngineOver(
     appendPdf: async (first, more) => appendPdf(first, more, password),
     exportComments: async (bytes, format, marks, pdfName) =>
       exportComments(bytes, format, marks, pdfName, password),
+    importComments: async (bytes, format) => {
+      const boxes = (await writer())?.getPages() ?? [];
+      const laid = pages.map((info, at): ImportPage => {
+        const box = boxes[at]?.getMediaBox();
+        const turned = info.rotation === 90 || info.rotation === 270;
+        return {
+          info,
+          box: box
+            ? [box.x, box.y, box.x + box.width, box.y + box.height]
+            : [0, 0, turned ? info.height : info.width, turned ? info.width : info.height],
+        };
+      });
+      const held = new Set(pages.flatMap((_, at) => reader.fileMarks(at).map((mark) => mark.id)));
+      return said(await importComments(bytes, format, laid, pdfium, held));
+    },
     heldBytes: async () => reader.heldBytes(),
     close: async () => {
       dropView();

@@ -138,6 +138,12 @@ describe('the engine over a worker thread', () => {
     const exported = await engine.exportComments(stored, 'fdf', null, 'a.pdf');
     expect(exported?.count).toBe(0);
     expect(new TextDecoder().decode(exported!.bytes.subarray(0, 8))).toBe('%FDF-1.2');
+    // Import comments: an XFDF file's square read onto page one, as a mark of its own.
+    const xfdf = new TextEncoder().encode(
+      '<xfdf xmlns="http://ns.adobe.com/xfdf/"><annots><square page="0" rect="10,10,50,50" name="s"/></annots></xfdf>',
+    );
+    const imported = await engine.importComments(xfdf, 'xfdf');
+    expect(imported.ok && imported.marks.map((mark) => mark.id)).toEqual(['s']);
     await engine.close();
     expect(engine.stopped).toBe(false);
   });
@@ -205,6 +211,10 @@ describe('the engine over a worker thread', () => {
     expect(await engine.cutPages(Uint8Array.of(0), [0])).toBeNull();
     expect(await engine.appendPdf(Uint8Array.of(0), Uint8Array.of(0))).toBeNull();
     expect(await engine.exportComments(Uint8Array.of(0), 'xfdf', null, 'a.pdf')).toBeNull();
+    expect(await engine.importComments(Uint8Array.of(0), 'xfdf')).toEqual({
+      ok: false,
+      refusal: 'format',
+    });
     expect(await engine.heldBytes()).toBe(0);
     expect(stopped.mock.calls).toEqual([['trap']]);
     expect(logged()).toEqual(['[pdf] worker-restarted reason=trap detail=RangeError']);

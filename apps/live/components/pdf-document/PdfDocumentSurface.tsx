@@ -467,7 +467,7 @@ export function PdfDocumentSurface({
     onProblem: setProblem,
   });
   // "Printing", comments.md "Summary": Print, and the threads by page downloaded or printed after the pages.
-  const { printing, summaryActions, panelSummary } = usePdfSurfacePrint({
+  const { printing, summaryActions, panelSummary, panelImport } = usePdfSurfacePrint({
     ready,
     marks,
     readStored,
@@ -685,6 +685,7 @@ export function PdfDocumentSurface({
                     commenter={marking ? commenter : null}
                     selfUserId={selfUserId}
                     summary={panelSummary}
+                    onImport={panelImport}
                   />
                 ) : findListShown ? (
                   <PdfFindResults find={find} pages={ready.pages} focusNonce={0} />

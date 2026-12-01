@@ -1,7 +1,7 @@
 // The one interface a PDF is read, drawn and written through (docs/specs/035-pdf-documents/security.md "The
 // boundary", opening.md "What is read", saving.md): the surface, the api and the CLI speak only this, never the
 // library beneath it. Every value that crosses it is typed and bounded; nothing of a file crosses as markup.
-import type { CommentsExported, CommentsFileFormat } from './comments-file';
+import type { CommentsExported, CommentsFileFormat, CommentsImported } from './comments-file';
 import type { EmbeddedFiles } from './embedded-file';
 import type { FileThread } from './file-threads';
 import type { PageField } from './file-field';
@@ -330,6 +330,11 @@ export type PdfEngine = {
     marks: readonly string[] | null,
     pdfName: string,
   ): Promise<CommentsExported | null>;
+  /**
+   * A comments file (`bytes`, in `format`) read onto the open file's pages as marks and threads, through a reader of
+   * its own; refused where it is past the cap, not that format, or holds none (comments.md "Import comments").
+   */
+  importComments(bytes: Uint8Array, format: CommentsFileFormat): Promise<CommentsImported>;
   /**
    * How many bytes of memory the engine's reader holds. It grows as a file asks and never shrinks, so whoever
    * started the engine ends it past a ceiling (opening.md "Limits").

@@ -198,6 +198,7 @@ describe('PdfCommentsPanel, the menu', () => {
     doc: ReturnType<typeof live>,
     commenter: typeof ADA | null,
     summary: Parameters<typeof PdfCommentsPanel>[0]['summary'] = null,
+    onImport: Parameters<typeof PdfCommentsPanel>[0]['onImport'] = null,
   ) =>
     render(
       <PdfCommentsPanel
@@ -211,6 +212,7 @@ describe('PdfCommentsPanel, the menu', () => {
         commenter={commenter}
         selfUserId={null}
         summary={summary}
+        onImport={onImport}
       />,
     );
   const more = () => screen.getByRole('button', { name: 'More comment actions' });
@@ -275,6 +277,23 @@ describe('PdfCommentsPanel, the menu', () => {
     fireEvent.click(screen.getByRole('menuitem', { name: 'Download a summary as text' }));
     expect(summary.download).toHaveBeenLastCalledWith(expect.any(Array), 'txt');
     expect(screen.queryByRole('menuitem', { name: /Export comments/ })).toBeNull();
+  });
+
+  // comments.md "Import comments": an Editor chooses a file, which is handed on, and the chooser is cleared.
+  it('imports the comments file an Editor chooses', () => {
+    const onImport = vi.fn();
+    show(live(), { ...ADA, mayDeleteAny: true }, null, onImport);
+    const chooser = screen.getByLabelText<HTMLInputElement>('Comments file to import');
+    const click = vi.spyOn(chooser, 'click');
+    fireEvent.click(more());
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Import comments…' }));
+    expect(click).toHaveBeenCalled();
+    expect(chooser.accept).toBe('.xfdf,application/vnd.adobe.xfdf');
+    const chosen = new File(['<xfdf/>'], 'c.xfdf');
+    fireEvent.change(chooser, { target: { files: [chosen] } });
+    expect(onImport).toHaveBeenCalledWith(chosen);
+    fireEvent.change(chooser, { target: { files: [] } });
+    expect(onImport).toHaveBeenCalledTimes(1);
   });
 
   // comments.md "Importing and exporting": Export comments, for anyone who may comment, of the listed threads.

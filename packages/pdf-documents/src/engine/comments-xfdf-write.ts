@@ -3,38 +3,15 @@
 // is written comes from the annotations alone.
 import { PdfArray, PdfDict, PdfName, PdfNumber, PdfString, type PdfObject } from '@libpdf/core';
 import { escapeXmlAttribute, escapeXmlText, XML_DECLARATION } from '@livedoc/office-packages';
+import {
+  XFDF_FLAG_NAMES,
+  XFDF_JUSTIFICATIONS,
+  XFDF_NAMESPACE,
+  XFDF_STYLE_NAMES,
+} from '../comments-file';
 import type { ExportedAnnotation } from './comments-export';
 
-/** XFDF's own namespace. */
-export const XFDF_NAMESPACE = 'http://ns.adobe.com/xfdf/';
-
 type Resolve = Parameters<PdfDict['get']>[1];
-
-/** The annotation flags XFDF names, bit by bit from the lowest. */
-const FLAG_NAMES = [
-  'invisible',
-  'hidden',
-  'print',
-  'nozoom',
-  'norotate',
-  'noview',
-  'readonly',
-  'locked',
-  'togglenoview',
-  'lockedcontents',
-] as const;
-
-/** A border's style as XFDF names it. */
-const STYLE_NAMES: Readonly<Record<string, string>> = {
-  S: 'solid',
-  D: 'dash',
-  B: 'bevelled',
-  I: 'inset',
-  U: 'underline',
-  C: 'cloudy',
-};
-
-const JUSTIFICATIONS = ['left', 'centered', 'right'] as const;
 
 /** A number as XFDF writes it: at most four decimals, no trailing zeros. */
 export const xfdfNumber = (n: number): string => String(Math.round(n * 10_000) / 10_000);
@@ -70,7 +47,7 @@ export function xfdfColour(components: readonly number[]): string | undefined {
 
 /** The flags XFDF names, comma separated; none where no flag is set. */
 export function xfdfFlags(bits: number): string | undefined {
-  const named = FLAG_NAMES.filter((_, bit) => (bits & (1 << bit)) !== 0);
+  const named = XFDF_FLAG_NAMES.filter((_, bit) => (bits & (1 << bit)) !== 0);
   return named.length > 0 ? named.join(',') : undefined;
 }
 
@@ -124,14 +101,14 @@ function attributesOf(a: ExportedAnnotation, resolve: Resolve): [string, string 
       dict.has('QuadPoints') ? list(numbersOf(dict.get('QuadPoints', resolve))) : undefined,
     ],
     ['width', width === undefined ? undefined : xfdfNumber(width)],
-    ['style', style === undefined ? undefined : STYLE_NAMES[style]],
+    ['style', style === undefined ? undefined : XFDF_STYLE_NAMES[style]],
     ['dashes', dashes.length > 0 ? list(dashes) : undefined],
     ['start', line.length === 4 ? points(line.slice(0, 2)) : undefined],
     ['end', line.length === 4 ? points(line.slice(2)) : undefined],
     ['head', endName(0)],
     ['tail', endName(1)],
     ['rotation', dict.has('Rotate') ? xfdfNumber(dict.getNumber('Rotate')?.value ?? 0) : undefined],
-    ['justification', justification === undefined ? undefined : JUSTIFICATIONS[justification]],
+    ['justification', justification === undefined ? undefined : XFDF_JUSTIFICATIONS[justification]],
   ];
 }
 

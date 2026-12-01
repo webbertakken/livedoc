@@ -13,6 +13,7 @@ import {
   DOWNLOAD_SUMMARY_TEXT_ITEM,
   EXPORT_COMMENTS_FDF,
   EXPORT_COMMENTS_XFDF,
+  IMPORT_COMMENTS,
   PRINT_WITH_COMMENTS,
   usePdfCommentActions,
 } from './usePdfCommentActions';
@@ -146,6 +147,28 @@ describe('usePdfCommentActions', () => {
         DOWNLOAD_SUMMARY_PDF_ITEM,
         DOWNLOAD_SUMMARY_TEXT_ITEM,
       ]);
+    });
+
+    it('offers Import comments to an Editor alone, where the surface reads a file', () => {
+      const editor = { ...ADA, mayDeleteAny: true };
+      const offered = renderHook(() => usePdfCommentActions(doc(), editor, summary, true)).result
+        .current;
+      expect(ids(offered.itemsFor([]))).toEqual([
+        'resolve-all (dimmed)',
+        'delete-all (dimmed)',
+        IMPORT_COMMENTS,
+        `${EXPORT_COMMENTS_XFDF} (dimmed)`,
+        `${EXPORT_COMMENTS_FDF} (dimmed)`,
+        `${PRINT_WITH_COMMENTS}`,
+        `${DOWNLOAD_SUMMARY_PDF_ITEM} (dimmed)`,
+        `${DOWNLOAD_SUMMARY_TEXT_ITEM} (dimmed)`,
+      ]);
+      const participant = renderHook(() => usePdfCommentActions(doc(), ADA, summary, true)).result
+        .current;
+      expect(ids(participant.itemsFor([]))).not.toContain(IMPORT_COMMENTS);
+      const unreadable = renderHook(() => usePdfCommentActions(doc(), editor, summary)).result
+        .current;
+      expect(ids(unreadable.itemsFor([]))).not.toContain(IMPORT_COMMENTS);
     });
 
     it('offers it with only a mark without words listed, and dims it with nothing listed', () => {

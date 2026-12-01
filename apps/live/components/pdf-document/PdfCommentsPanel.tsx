@@ -24,6 +24,7 @@ import {
   DOWNLOAD_SUMMARY_TEXT_ITEM,
   EXPORT_COMMENTS_FDF,
   EXPORT_COMMENTS_XFDF,
+  IMPORT_COMMENTS,
   PRINT_WITH_COMMENTS,
   RESOLVE_ALL,
   usePdfCommentActions,
@@ -31,7 +32,7 @@ import {
 } from '@/lib/pdf-document/usePdfCommentActions';
 import type { SummaryFormat } from '@/lib/pdf-document/usePdfCommentsSummary';
 import { ConfirmDialog } from '@/components/dialogs/ConfirmDialog';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import type * as Y from 'yjs';
 import type { CommentsFileFormat, PageInfo } from '@livedoc/pdf-documents';
 import type { PdfThreadsState } from '@/lib/pdf-document/usePdfThreads';
@@ -56,6 +57,9 @@ export const PDF_COMMENT_STATES: readonly ReviewState[] = [
 export const addHint = (): string =>
   `Select some text and press ${currentOfficePlatform().platform === 'mac' ? '⌘⌥M' : 'Ctrl+Alt+M'} to comment.`;
 
+/** The files Import comments offers to choose (comments.md "Import comments"). */
+export const COMMENTS_FILE_ACCEPT = '.xfdf,application/vnd.adobe.xfdf';
+
 export function PdfCommentsPanel({
   panels,
   threads,
@@ -67,6 +71,7 @@ export function PdfCommentsPanel({
   commenter,
   selfUserId,
   summary = null,
+  onImport = null,
 }: {
   panels: OfficePanelsState;
   threads: PdfThreadsState;
@@ -92,9 +97,12 @@ export function PdfCommentsPanel({
       format: CommentsFileFormat,
     ) => void;
   } | null;
+  /** Import comments (comments.md "Import comments"): reads the file an Editor chooses; none where it is not offered. */
+  onImport?: ((file: File) => void) | null;
 }) {
   const rows = reading.decorate(threads.rows);
-  const actions = usePdfCommentActions(doc, commenter, summary?.offer ?? null);
+  const actions = usePdfCommentActions(doc, commenter, summary?.offer ?? null, onImport !== null);
+  const chooser = useRef<HTMLInputElement>(null);
   // Delete all's threads while it asks first.
   const [asking, setAsking] = useState<readonly ReviewThreadRow[] | null>(null);
   const choose = (id: string, listed: readonly ReviewThreadRow[]) => {
@@ -105,6 +113,7 @@ export function PdfCommentsPanel({
     if (id === DOWNLOAD_SUMMARY_TEXT_ITEM) summary?.download(listed, 'txt');
     if (id === EXPORT_COMMENTS_XFDF) summary?.exportComments(listed, 'xfdf');
     if (id === EXPORT_COMMENTS_FDF) summary?.exportComments(listed, 'fdf');
+    if (id === IMPORT_COMMENTS) chooser.current?.click();
   };
   const asked = deleteAllCopy(asking?.length ?? 0);
   // A mark without comments is gone to and chosen; a thread is gone to.
@@ -145,6 +154,20 @@ export function PdfCommentsPanel({
         }}
         menu={{ itemsFor: actions.itemsFor, onChoose: choose }}
       />
+      {onImport ? (
+        <input
+          ref={chooser}
+          type="file"
+          accept={COMMENTS_FILE_ACCEPT}
+          aria-label="Comments file to import"
+          className="hidden"
+          onChange={(event) => {
+            const chosen = event.currentTarget.files?.[0];
+            event.currentTarget.value = '';
+            if (chosen) onImport(chosen);
+          }}
+        />
+      ) : null}
       <ConfirmDialog
         open={asking !== null}
         title={asked.title}

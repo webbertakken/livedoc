@@ -11,6 +11,7 @@ import {
 } from '@livedoc/pdf-documents';
 import type {
   CommentsExported,
+  CommentsImported,
   BakeResult,
   EmbeddedFileRead,
   EmbeddedFiles,
@@ -96,6 +97,7 @@ const STOPPED = {
   cutPages: null,
   appendPdf: null,
   exportComments: null,
+  importComments: { ok: false, refusal: 'format' } satisfies CommentsImported,
   heldBytes: 0,
   close: undefined,
 } as const;
@@ -210,6 +212,8 @@ export function pdfEngineClient(
         method: 'exportComments',
         args: [bytes, format, marks, pdfName],
       }),
+    importComments: (bytes, format) =>
+      ask<CommentsImported>({ method: 'importComments', args: [bytes, format] }),
     heldBytes: () => ask<number>({ method: 'heldBytes', args: [] }),
     close: () => ask<void>({ method: 'close', args: [] }),
     terminate: () => stop(null),
