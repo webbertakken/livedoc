@@ -3,240 +3,86 @@
 // bundles the engine, fetched from LiveDoc's own origin only when a bake's marks need it.
 
 export const MARK_FACE_URLS: Readonly<Record<string, () => URL>> = {
-  'noto-sans/files/noto-sans-latin-400-normal.woff': () =>
-    new URL('@fontsource/noto-sans/files/noto-sans-latin-400-normal.woff', import.meta.url),
-  'noto-sans/files/noto-sans-latin-ext-400-normal.woff': () =>
-    new URL('@fontsource/noto-sans/files/noto-sans-latin-ext-400-normal.woff', import.meta.url),
-  'noto-sans/files/noto-sans-vietnamese-400-normal.woff': () =>
-    new URL('@fontsource/noto-sans/files/noto-sans-vietnamese-400-normal.woff', import.meta.url),
-  'noto-sans/files/noto-sans-greek-400-normal.woff': () =>
-    new URL('@fontsource/noto-sans/files/noto-sans-greek-400-normal.woff', import.meta.url),
-  'noto-sans/files/noto-sans-greek-ext-400-normal.woff': () =>
-    new URL('@fontsource/noto-sans/files/noto-sans-greek-ext-400-normal.woff', import.meta.url),
-  'noto-sans/files/noto-sans-cyrillic-400-normal.woff': () =>
-    new URL('@fontsource/noto-sans/files/noto-sans-cyrillic-400-normal.woff', import.meta.url),
-  'noto-sans/files/noto-sans-cyrillic-ext-400-normal.woff': () =>
-    new URL('@fontsource/noto-sans/files/noto-sans-cyrillic-ext-400-normal.woff', import.meta.url),
-  'noto-sans/files/noto-sans-devanagari-400-normal.woff': () =>
-    new URL('@fontsource/noto-sans/files/noto-sans-devanagari-400-normal.woff', import.meta.url),
-  'noto-sans/files/noto-sans-latin-700-normal.woff': () =>
-    new URL('@fontsource/noto-sans/files/noto-sans-latin-700-normal.woff', import.meta.url),
-  'noto-sans/files/noto-sans-latin-ext-700-normal.woff': () =>
-    new URL('@fontsource/noto-sans/files/noto-sans-latin-ext-700-normal.woff', import.meta.url),
-  'noto-sans/files/noto-sans-vietnamese-700-normal.woff': () =>
-    new URL('@fontsource/noto-sans/files/noto-sans-vietnamese-700-normal.woff', import.meta.url),
-  'noto-sans/files/noto-sans-greek-700-normal.woff': () =>
-    new URL('@fontsource/noto-sans/files/noto-sans-greek-700-normal.woff', import.meta.url),
-  'noto-sans/files/noto-sans-greek-ext-700-normal.woff': () =>
-    new URL('@fontsource/noto-sans/files/noto-sans-greek-ext-700-normal.woff', import.meta.url),
-  'noto-sans/files/noto-sans-cyrillic-700-normal.woff': () =>
-    new URL('@fontsource/noto-sans/files/noto-sans-cyrillic-700-normal.woff', import.meta.url),
-  'noto-sans/files/noto-sans-cyrillic-ext-700-normal.woff': () =>
-    new URL('@fontsource/noto-sans/files/noto-sans-cyrillic-ext-700-normal.woff', import.meta.url),
-  'noto-sans/files/noto-sans-devanagari-700-normal.woff': () =>
-    new URL('@fontsource/noto-sans/files/noto-sans-devanagari-700-normal.woff', import.meta.url),
-  'noto-sans-hebrew/files/noto-sans-hebrew-hebrew-400-normal.woff': () =>
-    new URL(
-      '@fontsource/noto-sans-hebrew/files/noto-sans-hebrew-hebrew-400-normal.woff',
-      import.meta.url,
-    ),
-  'noto-sans-arabic/files/noto-sans-arabic-arabic-400-normal.woff': () =>
-    new URL(
-      '@fontsource/noto-sans-arabic/files/noto-sans-arabic-arabic-400-normal.woff',
-      import.meta.url,
-    ),
-  'noto-sans-armenian/files/noto-sans-armenian-armenian-400-normal.woff': () =>
-    new URL(
-      '@fontsource/noto-sans-armenian/files/noto-sans-armenian-armenian-400-normal.woff',
-      import.meta.url,
-    ),
-  'noto-sans-georgian/files/noto-sans-georgian-georgian-400-normal.woff': () =>
-    new URL(
-      '@fontsource/noto-sans-georgian/files/noto-sans-georgian-georgian-400-normal.woff',
-      import.meta.url,
-    ),
-  'noto-sans-thai/files/noto-sans-thai-thai-400-normal.woff': () =>
-    new URL(
-      '@fontsource/noto-sans-thai/files/noto-sans-thai-thai-400-normal.woff',
-      import.meta.url,
-    ),
-  'noto-sans-lao/files/noto-sans-lao-lao-400-normal.woff': () =>
-    new URL('@fontsource/noto-sans-lao/files/noto-sans-lao-lao-400-normal.woff', import.meta.url),
-  'noto-sans-khmer/files/noto-sans-khmer-khmer-400-normal.woff': () =>
-    new URL(
-      '@fontsource/noto-sans-khmer/files/noto-sans-khmer-khmer-400-normal.woff',
-      import.meta.url,
-    ),
-  'noto-sans-myanmar/files/noto-sans-myanmar-myanmar-400-normal.woff': () =>
-    new URL(
-      '@fontsource/noto-sans-myanmar/files/noto-sans-myanmar-myanmar-400-normal.woff',
-      import.meta.url,
-    ),
-  'noto-sans-ethiopic/files/noto-sans-ethiopic-ethiopic-400-normal.woff': () =>
-    new URL(
-      '@fontsource/noto-sans-ethiopic/files/noto-sans-ethiopic-ethiopic-400-normal.woff',
-      import.meta.url,
-    ),
-  'noto-sans-sinhala/files/noto-sans-sinhala-sinhala-400-normal.woff': () =>
-    new URL(
-      '@fontsource/noto-sans-sinhala/files/noto-sans-sinhala-sinhala-400-normal.woff',
-      import.meta.url,
-    ),
-  'noto-sans-bengali/files/noto-sans-bengali-bengali-400-normal.woff': () =>
-    new URL(
-      '@fontsource/noto-sans-bengali/files/noto-sans-bengali-bengali-400-normal.woff',
-      import.meta.url,
-    ),
-  'noto-sans-gujarati/files/noto-sans-gujarati-gujarati-400-normal.woff': () =>
-    new URL(
-      '@fontsource/noto-sans-gujarati/files/noto-sans-gujarati-gujarati-400-normal.woff',
-      import.meta.url,
-    ),
-  'noto-sans-gurmukhi/files/noto-sans-gurmukhi-gurmukhi-400-normal.woff': () =>
-    new URL(
-      '@fontsource/noto-sans-gurmukhi/files/noto-sans-gurmukhi-gurmukhi-400-normal.woff',
-      import.meta.url,
-    ),
-  'noto-sans-kannada/files/noto-sans-kannada-kannada-400-normal.woff': () =>
-    new URL(
-      '@fontsource/noto-sans-kannada/files/noto-sans-kannada-kannada-400-normal.woff',
-      import.meta.url,
-    ),
-  'noto-sans-malayalam/files/noto-sans-malayalam-malayalam-400-normal.woff': () =>
-    new URL(
-      '@fontsource/noto-sans-malayalam/files/noto-sans-malayalam-malayalam-400-normal.woff',
-      import.meta.url,
-    ),
-  'noto-sans-oriya/files/noto-sans-oriya-oriya-400-normal.woff': () =>
-    new URL(
-      '@fontsource/noto-sans-oriya/files/noto-sans-oriya-oriya-400-normal.woff',
-      import.meta.url,
-    ),
-  'noto-sans-tamil/files/noto-sans-tamil-tamil-400-normal.woff': () =>
-    new URL(
-      '@fontsource/noto-sans-tamil/files/noto-sans-tamil-tamil-400-normal.woff',
-      import.meta.url,
-    ),
-  'noto-sans-telugu/files/noto-sans-telugu-telugu-400-normal.woff': () =>
-    new URL(
-      '@fontsource/noto-sans-telugu/files/noto-sans-telugu-telugu-400-normal.woff',
-      import.meta.url,
-    ),
-  'noto-sans-symbols/files/noto-sans-symbols-symbols-400-normal.woff': () =>
-    new URL(
-      '@fontsource/noto-sans-symbols/files/noto-sans-symbols-symbols-400-normal.woff',
-      import.meta.url,
-    ),
-  'noto-sans-symbols-2/files/noto-sans-symbols-2-symbols-400-normal.woff': () =>
-    new URL(
-      '@fontsource/noto-sans-symbols-2/files/noto-sans-symbols-2-symbols-400-normal.woff',
-      import.meta.url,
-    ),
-  'noto-sans-symbols-2/files/noto-sans-symbols-2-math-400-normal.woff': () =>
-    new URL(
-      '@fontsource/noto-sans-symbols-2/files/noto-sans-symbols-2-math-400-normal.woff',
-      import.meta.url,
-    ),
-  'noto-emoji/files/noto-emoji-0-400-normal.woff': () =>
-    new URL('@fontsource/noto-emoji/files/noto-emoji-0-400-normal.woff', import.meta.url),
-  'noto-emoji/files/noto-emoji-1-400-normal.woff': () =>
-    new URL('@fontsource/noto-emoji/files/noto-emoji-1-400-normal.woff', import.meta.url),
-  'noto-emoji/files/noto-emoji-2-400-normal.woff': () =>
-    new URL('@fontsource/noto-emoji/files/noto-emoji-2-400-normal.woff', import.meta.url),
-  'noto-emoji/files/noto-emoji-3-400-normal.woff': () =>
-    new URL('@fontsource/noto-emoji/files/noto-emoji-3-400-normal.woff', import.meta.url),
-  'noto-emoji/files/noto-emoji-4-400-normal.woff': () =>
-    new URL('@fontsource/noto-emoji/files/noto-emoji-4-400-normal.woff', import.meta.url),
-  'noto-emoji/files/noto-emoji-5-400-normal.woff': () =>
-    new URL('@fontsource/noto-emoji/files/noto-emoji-5-400-normal.woff', import.meta.url),
-  'noto-emoji/files/noto-emoji-6-400-normal.woff': () =>
-    new URL('@fontsource/noto-emoji/files/noto-emoji-6-400-normal.woff', import.meta.url),
-  'noto-emoji/files/noto-emoji-7-400-normal.woff': () =>
-    new URL('@fontsource/noto-emoji/files/noto-emoji-7-400-normal.woff', import.meta.url),
-  'noto-emoji/files/noto-emoji-8-400-normal.woff': () =>
-    new URL('@fontsource/noto-emoji/files/noto-emoji-8-400-normal.woff', import.meta.url),
-  'noto-emoji/files/noto-emoji-9-400-normal.woff': () =>
-    new URL('@fontsource/noto-emoji/files/noto-emoji-9-400-normal.woff', import.meta.url),
-  'noto-emoji/files/noto-emoji-10-400-normal.woff': () =>
-    new URL('@fontsource/noto-emoji/files/noto-emoji-10-400-normal.woff', import.meta.url),
-  'amatic-sc/files/amatic-sc-latin-400-normal.woff': () =>
-    new URL('@fontsource/amatic-sc/files/amatic-sc-latin-400-normal.woff', import.meta.url),
-  'amatic-sc/files/amatic-sc-latin-ext-400-normal.woff': () =>
-    new URL('@fontsource/amatic-sc/files/amatic-sc-latin-ext-400-normal.woff', import.meta.url),
-  'caveat/files/caveat-latin-400-normal.woff': () =>
-    new URL('@fontsource/caveat/files/caveat-latin-400-normal.woff', import.meta.url),
-  'caveat/files/caveat-latin-ext-400-normal.woff': () =>
-    new URL('@fontsource/caveat/files/caveat-latin-ext-400-normal.woff', import.meta.url),
-  'comfortaa/files/comfortaa-latin-400-normal.woff': () =>
-    new URL('@fontsource/comfortaa/files/comfortaa-latin-400-normal.woff', import.meta.url),
-  'comfortaa/files/comfortaa-latin-ext-400-normal.woff': () =>
-    new URL('@fontsource/comfortaa/files/comfortaa-latin-ext-400-normal.woff', import.meta.url),
-  'eb-garamond/files/eb-garamond-latin-400-normal.woff': () =>
-    new URL('@fontsource/eb-garamond/files/eb-garamond-latin-400-normal.woff', import.meta.url),
-  'eb-garamond/files/eb-garamond-latin-ext-400-normal.woff': () =>
-    new URL('@fontsource/eb-garamond/files/eb-garamond-latin-ext-400-normal.woff', import.meta.url),
-  'lexend/files/lexend-latin-400-normal.woff': () =>
-    new URL('@fontsource/lexend/files/lexend-latin-400-normal.woff', import.meta.url),
-  'lexend/files/lexend-latin-ext-400-normal.woff': () =>
-    new URL('@fontsource/lexend/files/lexend-latin-ext-400-normal.woff', import.meta.url),
-  'lobster/files/lobster-latin-400-normal.woff': () =>
-    new URL('@fontsource/lobster/files/lobster-latin-400-normal.woff', import.meta.url),
-  'lobster/files/lobster-latin-ext-400-normal.woff': () =>
-    new URL('@fontsource/lobster/files/lobster-latin-ext-400-normal.woff', import.meta.url),
-  'lora/files/lora-latin-400-normal.woff': () =>
-    new URL('@fontsource/lora/files/lora-latin-400-normal.woff', import.meta.url),
-  'lora/files/lora-latin-ext-400-normal.woff': () =>
-    new URL('@fontsource/lora/files/lora-latin-ext-400-normal.woff', import.meta.url),
-  'merriweather/files/merriweather-latin-400-normal.woff': () =>
-    new URL('@fontsource/merriweather/files/merriweather-latin-400-normal.woff', import.meta.url),
-  'merriweather/files/merriweather-latin-ext-400-normal.woff': () =>
-    new URL(
-      '@fontsource/merriweather/files/merriweather-latin-ext-400-normal.woff',
-      import.meta.url,
-    ),
-  'montserrat/files/montserrat-latin-400-normal.woff': () =>
-    new URL('@fontsource/montserrat/files/montserrat-latin-400-normal.woff', import.meta.url),
-  'montserrat/files/montserrat-latin-ext-400-normal.woff': () =>
-    new URL('@fontsource/montserrat/files/montserrat-latin-ext-400-normal.woff', import.meta.url),
-  'nunito/files/nunito-latin-400-normal.woff': () =>
-    new URL('@fontsource/nunito/files/nunito-latin-400-normal.woff', import.meta.url),
-  'nunito/files/nunito-latin-ext-400-normal.woff': () =>
-    new URL('@fontsource/nunito/files/nunito-latin-ext-400-normal.woff', import.meta.url),
-  'oswald/files/oswald-latin-400-normal.woff': () =>
-    new URL('@fontsource/oswald/files/oswald-latin-400-normal.woff', import.meta.url),
-  'oswald/files/oswald-latin-ext-400-normal.woff': () =>
-    new URL('@fontsource/oswald/files/oswald-latin-ext-400-normal.woff', import.meta.url),
-  'pacifico/files/pacifico-latin-400-normal.woff': () =>
-    new URL('@fontsource/pacifico/files/pacifico-latin-400-normal.woff', import.meta.url),
-  'pacifico/files/pacifico-latin-ext-400-normal.woff': () =>
-    new URL('@fontsource/pacifico/files/pacifico-latin-ext-400-normal.woff', import.meta.url),
-  'playfair-display/files/playfair-display-latin-400-normal.woff': () =>
-    new URL(
-      '@fontsource/playfair-display/files/playfair-display-latin-400-normal.woff',
-      import.meta.url,
-    ),
-  'playfair-display/files/playfair-display-latin-ext-400-normal.woff': () =>
-    new URL(
-      '@fontsource/playfair-display/files/playfair-display-latin-ext-400-normal.woff',
-      import.meta.url,
-    ),
-  'roboto/files/roboto-latin-400-normal.woff': () =>
-    new URL('@fontsource/roboto/files/roboto-latin-400-normal.woff', import.meta.url),
-  'roboto/files/roboto-latin-ext-400-normal.woff': () =>
-    new URL('@fontsource/roboto/files/roboto-latin-ext-400-normal.woff', import.meta.url),
-  'roboto-mono/files/roboto-mono-latin-400-normal.woff': () =>
-    new URL('@fontsource/roboto-mono/files/roboto-mono-latin-400-normal.woff', import.meta.url),
-  'roboto-mono/files/roboto-mono-latin-ext-400-normal.woff': () =>
-    new URL('@fontsource/roboto-mono/files/roboto-mono-latin-ext-400-normal.woff', import.meta.url),
-  'roboto-serif/files/roboto-serif-latin-400-normal.woff': () =>
-    new URL('@fontsource/roboto-serif/files/roboto-serif-latin-400-normal.woff', import.meta.url),
-  'roboto-serif/files/roboto-serif-latin-ext-400-normal.woff': () =>
-    new URL(
-      '@fontsource/roboto-serif/files/roboto-serif-latin-ext-400-normal.woff',
-      import.meta.url,
-    ),
-  'spectral/files/spectral-latin-400-normal.woff': () =>
-    new URL('@fontsource/spectral/files/spectral-latin-400-normal.woff', import.meta.url),
-  'spectral/files/spectral-latin-ext-400-normal.woff': () =>
-    new URL('@fontsource/spectral/files/spectral-latin-ext-400-normal.woff', import.meta.url),
+  'noto-sans/files/noto-sans-latin-400-normal.woff': () => new URL('@fontsource/noto-sans/files/noto-sans-latin-400-normal.woff', import.meta.url),
+  'noto-sans/files/noto-sans-latin-ext-400-normal.woff': () => new URL('@fontsource/noto-sans/files/noto-sans-latin-ext-400-normal.woff', import.meta.url),
+  'noto-sans/files/noto-sans-vietnamese-400-normal.woff': () => new URL('@fontsource/noto-sans/files/noto-sans-vietnamese-400-normal.woff', import.meta.url),
+  'noto-sans/files/noto-sans-greek-400-normal.woff': () => new URL('@fontsource/noto-sans/files/noto-sans-greek-400-normal.woff', import.meta.url),
+  'noto-sans/files/noto-sans-greek-ext-400-normal.woff': () => new URL('@fontsource/noto-sans/files/noto-sans-greek-ext-400-normal.woff', import.meta.url),
+  'noto-sans/files/noto-sans-cyrillic-400-normal.woff': () => new URL('@fontsource/noto-sans/files/noto-sans-cyrillic-400-normal.woff', import.meta.url),
+  'noto-sans/files/noto-sans-cyrillic-ext-400-normal.woff': () => new URL('@fontsource/noto-sans/files/noto-sans-cyrillic-ext-400-normal.woff', import.meta.url),
+  'noto-sans/files/noto-sans-devanagari-400-normal.woff': () => new URL('@fontsource/noto-sans/files/noto-sans-devanagari-400-normal.woff', import.meta.url),
+  'noto-sans/files/noto-sans-latin-700-normal.woff': () => new URL('@fontsource/noto-sans/files/noto-sans-latin-700-normal.woff', import.meta.url),
+  'noto-sans/files/noto-sans-latin-ext-700-normal.woff': () => new URL('@fontsource/noto-sans/files/noto-sans-latin-ext-700-normal.woff', import.meta.url),
+  'noto-sans/files/noto-sans-vietnamese-700-normal.woff': () => new URL('@fontsource/noto-sans/files/noto-sans-vietnamese-700-normal.woff', import.meta.url),
+  'noto-sans/files/noto-sans-greek-700-normal.woff': () => new URL('@fontsource/noto-sans/files/noto-sans-greek-700-normal.woff', import.meta.url),
+  'noto-sans/files/noto-sans-greek-ext-700-normal.woff': () => new URL('@fontsource/noto-sans/files/noto-sans-greek-ext-700-normal.woff', import.meta.url),
+  'noto-sans/files/noto-sans-cyrillic-700-normal.woff': () => new URL('@fontsource/noto-sans/files/noto-sans-cyrillic-700-normal.woff', import.meta.url),
+  'noto-sans/files/noto-sans-cyrillic-ext-700-normal.woff': () => new URL('@fontsource/noto-sans/files/noto-sans-cyrillic-ext-700-normal.woff', import.meta.url),
+  'noto-sans/files/noto-sans-devanagari-700-normal.woff': () => new URL('@fontsource/noto-sans/files/noto-sans-devanagari-700-normal.woff', import.meta.url),
+  'noto-sans-hebrew/files/noto-sans-hebrew-hebrew-400-normal.woff': () => new URL('@fontsource/noto-sans-hebrew/files/noto-sans-hebrew-hebrew-400-normal.woff', import.meta.url),
+  'noto-sans-arabic/files/noto-sans-arabic-arabic-400-normal.woff': () => new URL('@fontsource/noto-sans-arabic/files/noto-sans-arabic-arabic-400-normal.woff', import.meta.url),
+  'noto-sans-armenian/files/noto-sans-armenian-armenian-400-normal.woff': () => new URL('@fontsource/noto-sans-armenian/files/noto-sans-armenian-armenian-400-normal.woff', import.meta.url),
+  'noto-sans-georgian/files/noto-sans-georgian-georgian-400-normal.woff': () => new URL('@fontsource/noto-sans-georgian/files/noto-sans-georgian-georgian-400-normal.woff', import.meta.url),
+  'noto-sans-thai/files/noto-sans-thai-thai-400-normal.woff': () => new URL('@fontsource/noto-sans-thai/files/noto-sans-thai-thai-400-normal.woff', import.meta.url),
+  'noto-sans-lao/files/noto-sans-lao-lao-400-normal.woff': () => new URL('@fontsource/noto-sans-lao/files/noto-sans-lao-lao-400-normal.woff', import.meta.url),
+  'noto-sans-khmer/files/noto-sans-khmer-khmer-400-normal.woff': () => new URL('@fontsource/noto-sans-khmer/files/noto-sans-khmer-khmer-400-normal.woff', import.meta.url),
+  'noto-sans-myanmar/files/noto-sans-myanmar-myanmar-400-normal.woff': () => new URL('@fontsource/noto-sans-myanmar/files/noto-sans-myanmar-myanmar-400-normal.woff', import.meta.url),
+  'noto-sans-ethiopic/files/noto-sans-ethiopic-ethiopic-400-normal.woff': () => new URL('@fontsource/noto-sans-ethiopic/files/noto-sans-ethiopic-ethiopic-400-normal.woff', import.meta.url),
+  'noto-sans-sinhala/files/noto-sans-sinhala-sinhala-400-normal.woff': () => new URL('@fontsource/noto-sans-sinhala/files/noto-sans-sinhala-sinhala-400-normal.woff', import.meta.url),
+  'noto-sans-bengali/files/noto-sans-bengali-bengali-400-normal.woff': () => new URL('@fontsource/noto-sans-bengali/files/noto-sans-bengali-bengali-400-normal.woff', import.meta.url),
+  'noto-sans-gujarati/files/noto-sans-gujarati-gujarati-400-normal.woff': () => new URL('@fontsource/noto-sans-gujarati/files/noto-sans-gujarati-gujarati-400-normal.woff', import.meta.url),
+  'noto-sans-gurmukhi/files/noto-sans-gurmukhi-gurmukhi-400-normal.woff': () => new URL('@fontsource/noto-sans-gurmukhi/files/noto-sans-gurmukhi-gurmukhi-400-normal.woff', import.meta.url),
+  'noto-sans-kannada/files/noto-sans-kannada-kannada-400-normal.woff': () => new URL('@fontsource/noto-sans-kannada/files/noto-sans-kannada-kannada-400-normal.woff', import.meta.url),
+  'noto-sans-malayalam/files/noto-sans-malayalam-malayalam-400-normal.woff': () => new URL('@fontsource/noto-sans-malayalam/files/noto-sans-malayalam-malayalam-400-normal.woff', import.meta.url),
+  'noto-sans-oriya/files/noto-sans-oriya-oriya-400-normal.woff': () => new URL('@fontsource/noto-sans-oriya/files/noto-sans-oriya-oriya-400-normal.woff', import.meta.url),
+  'noto-sans-tamil/files/noto-sans-tamil-tamil-400-normal.woff': () => new URL('@fontsource/noto-sans-tamil/files/noto-sans-tamil-tamil-400-normal.woff', import.meta.url),
+  'noto-sans-telugu/files/noto-sans-telugu-telugu-400-normal.woff': () => new URL('@fontsource/noto-sans-telugu/files/noto-sans-telugu-telugu-400-normal.woff', import.meta.url),
+  'noto-sans-symbols/files/noto-sans-symbols-symbols-400-normal.woff': () => new URL('@fontsource/noto-sans-symbols/files/noto-sans-symbols-symbols-400-normal.woff', import.meta.url),
+  'noto-sans-symbols-2/files/noto-sans-symbols-2-symbols-400-normal.woff': () => new URL('@fontsource/noto-sans-symbols-2/files/noto-sans-symbols-2-symbols-400-normal.woff', import.meta.url),
+  'noto-sans-symbols-2/files/noto-sans-symbols-2-math-400-normal.woff': () => new URL('@fontsource/noto-sans-symbols-2/files/noto-sans-symbols-2-math-400-normal.woff', import.meta.url),
+  'noto-emoji/files/noto-emoji-0-400-normal.woff': () => new URL('@fontsource/noto-emoji/files/noto-emoji-0-400-normal.woff', import.meta.url),
+  'noto-emoji/files/noto-emoji-1-400-normal.woff': () => new URL('@fontsource/noto-emoji/files/noto-emoji-1-400-normal.woff', import.meta.url),
+  'noto-emoji/files/noto-emoji-2-400-normal.woff': () => new URL('@fontsource/noto-emoji/files/noto-emoji-2-400-normal.woff', import.meta.url),
+  'noto-emoji/files/noto-emoji-3-400-normal.woff': () => new URL('@fontsource/noto-emoji/files/noto-emoji-3-400-normal.woff', import.meta.url),
+  'noto-emoji/files/noto-emoji-4-400-normal.woff': () => new URL('@fontsource/noto-emoji/files/noto-emoji-4-400-normal.woff', import.meta.url),
+  'noto-emoji/files/noto-emoji-5-400-normal.woff': () => new URL('@fontsource/noto-emoji/files/noto-emoji-5-400-normal.woff', import.meta.url),
+  'noto-emoji/files/noto-emoji-6-400-normal.woff': () => new URL('@fontsource/noto-emoji/files/noto-emoji-6-400-normal.woff', import.meta.url),
+  'noto-emoji/files/noto-emoji-7-400-normal.woff': () => new URL('@fontsource/noto-emoji/files/noto-emoji-7-400-normal.woff', import.meta.url),
+  'noto-emoji/files/noto-emoji-8-400-normal.woff': () => new URL('@fontsource/noto-emoji/files/noto-emoji-8-400-normal.woff', import.meta.url),
+  'noto-emoji/files/noto-emoji-9-400-normal.woff': () => new URL('@fontsource/noto-emoji/files/noto-emoji-9-400-normal.woff', import.meta.url),
+  'noto-emoji/files/noto-emoji-10-400-normal.woff': () => new URL('@fontsource/noto-emoji/files/noto-emoji-10-400-normal.woff', import.meta.url),
+  'amatic-sc/files/amatic-sc-latin-400-normal.woff': () => new URL('@fontsource/amatic-sc/files/amatic-sc-latin-400-normal.woff', import.meta.url),
+  'amatic-sc/files/amatic-sc-latin-ext-400-normal.woff': () => new URL('@fontsource/amatic-sc/files/amatic-sc-latin-ext-400-normal.woff', import.meta.url),
+  'caveat/files/caveat-latin-400-normal.woff': () => new URL('@fontsource/caveat/files/caveat-latin-400-normal.woff', import.meta.url),
+  'caveat/files/caveat-latin-ext-400-normal.woff': () => new URL('@fontsource/caveat/files/caveat-latin-ext-400-normal.woff', import.meta.url),
+  'comfortaa/files/comfortaa-latin-400-normal.woff': () => new URL('@fontsource/comfortaa/files/comfortaa-latin-400-normal.woff', import.meta.url),
+  'comfortaa/files/comfortaa-latin-ext-400-normal.woff': () => new URL('@fontsource/comfortaa/files/comfortaa-latin-ext-400-normal.woff', import.meta.url),
+  'eb-garamond/files/eb-garamond-latin-400-normal.woff': () => new URL('@fontsource/eb-garamond/files/eb-garamond-latin-400-normal.woff', import.meta.url),
+  'eb-garamond/files/eb-garamond-latin-ext-400-normal.woff': () => new URL('@fontsource/eb-garamond/files/eb-garamond-latin-ext-400-normal.woff', import.meta.url),
+  'lexend/files/lexend-latin-400-normal.woff': () => new URL('@fontsource/lexend/files/lexend-latin-400-normal.woff', import.meta.url),
+  'lexend/files/lexend-latin-ext-400-normal.woff': () => new URL('@fontsource/lexend/files/lexend-latin-ext-400-normal.woff', import.meta.url),
+  'lobster/files/lobster-latin-400-normal.woff': () => new URL('@fontsource/lobster/files/lobster-latin-400-normal.woff', import.meta.url),
+  'lobster/files/lobster-latin-ext-400-normal.woff': () => new URL('@fontsource/lobster/files/lobster-latin-ext-400-normal.woff', import.meta.url),
+  'lora/files/lora-latin-400-normal.woff': () => new URL('@fontsource/lora/files/lora-latin-400-normal.woff', import.meta.url),
+  'lora/files/lora-latin-ext-400-normal.woff': () => new URL('@fontsource/lora/files/lora-latin-ext-400-normal.woff', import.meta.url),
+  'merriweather/files/merriweather-latin-400-normal.woff': () => new URL('@fontsource/merriweather/files/merriweather-latin-400-normal.woff', import.meta.url),
+  'merriweather/files/merriweather-latin-ext-400-normal.woff': () => new URL('@fontsource/merriweather/files/merriweather-latin-ext-400-normal.woff', import.meta.url),
+  'montserrat/files/montserrat-latin-400-normal.woff': () => new URL('@fontsource/montserrat/files/montserrat-latin-400-normal.woff', import.meta.url),
+  'montserrat/files/montserrat-latin-ext-400-normal.woff': () => new URL('@fontsource/montserrat/files/montserrat-latin-ext-400-normal.woff', import.meta.url),
+  'nunito/files/nunito-latin-400-normal.woff': () => new URL('@fontsource/nunito/files/nunito-latin-400-normal.woff', import.meta.url),
+  'nunito/files/nunito-latin-ext-400-normal.woff': () => new URL('@fontsource/nunito/files/nunito-latin-ext-400-normal.woff', import.meta.url),
+  'oswald/files/oswald-latin-400-normal.woff': () => new URL('@fontsource/oswald/files/oswald-latin-400-normal.woff', import.meta.url),
+  'oswald/files/oswald-latin-ext-400-normal.woff': () => new URL('@fontsource/oswald/files/oswald-latin-ext-400-normal.woff', import.meta.url),
+  'pacifico/files/pacifico-latin-400-normal.woff': () => new URL('@fontsource/pacifico/files/pacifico-latin-400-normal.woff', import.meta.url),
+  'pacifico/files/pacifico-latin-ext-400-normal.woff': () => new URL('@fontsource/pacifico/files/pacifico-latin-ext-400-normal.woff', import.meta.url),
+  'playfair-display/files/playfair-display-latin-400-normal.woff': () => new URL('@fontsource/playfair-display/files/playfair-display-latin-400-normal.woff', import.meta.url),
+  'playfair-display/files/playfair-display-latin-ext-400-normal.woff': () => new URL('@fontsource/playfair-display/files/playfair-display-latin-ext-400-normal.woff', import.meta.url),
+  'roboto/files/roboto-latin-400-normal.woff': () => new URL('@fontsource/roboto/files/roboto-latin-400-normal.woff', import.meta.url),
+  'roboto/files/roboto-latin-ext-400-normal.woff': () => new URL('@fontsource/roboto/files/roboto-latin-ext-400-normal.woff', import.meta.url),
+  'roboto-mono/files/roboto-mono-latin-400-normal.woff': () => new URL('@fontsource/roboto-mono/files/roboto-mono-latin-400-normal.woff', import.meta.url),
+  'roboto-mono/files/roboto-mono-latin-ext-400-normal.woff': () => new URL('@fontsource/roboto-mono/files/roboto-mono-latin-ext-400-normal.woff', import.meta.url),
+  'roboto-serif/files/roboto-serif-latin-400-normal.woff': () => new URL('@fontsource/roboto-serif/files/roboto-serif-latin-400-normal.woff', import.meta.url),
+  'roboto-serif/files/roboto-serif-latin-ext-400-normal.woff': () => new URL('@fontsource/roboto-serif/files/roboto-serif-latin-ext-400-normal.woff', import.meta.url),
+  'spectral/files/spectral-latin-400-normal.woff': () => new URL('@fontsource/spectral/files/spectral-latin-400-normal.woff', import.meta.url),
+  'spectral/files/spectral-latin-ext-400-normal.woff': () => new URL('@fontsource/spectral/files/spectral-latin-ext-400-normal.woff', import.meta.url),
 };
