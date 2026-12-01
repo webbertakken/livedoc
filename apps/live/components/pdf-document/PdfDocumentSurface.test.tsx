@@ -124,7 +124,11 @@ function show(
   home: 'room' | 'this-browser' = 'room',
   chrome: OfficeChrome | null = null,
 ) {
-  open.now = now;
+  // Every engine here reads no thread of its file's own unless a test says so.
+  open.now =
+    now.phase === 'ready'
+      ? { ...now, engine: { fileThreads: async () => [], ...(now.engine as object) } as never }
+      : now;
   return render(
     <PdfDocumentSurface
       scope={scope}
@@ -264,7 +268,7 @@ describe('a PDF document’s surface', () => {
     const now = await ready();
     show(now, 'participate', true, 'this-browser');
     expect(thumbnail.usePdfThumbnail).toHaveBeenLastCalledWith(
-      now,
+      open.now,
       expect.objectContaining({ get: expect.any(Function) }),
       scope,
       'this-browser',

@@ -1,14 +1,14 @@
 'use client';
 
-import type { DocumentCore } from '@/app/document/[id]/EditorContext';
 import { useElementStyle } from '@/hooks/canvas/useElementStyle';
 import { useFlowchartSetters } from '@/hooks/canvas/useFlowchartSetters';
 import { useStylePreview } from '@/hooks/canvas/useStylePreview';
+import type { CanvasCore } from './canvas-tiers';
 
 // Styling on the canvas (docs/specs/006-document/kinds-outside-the-canvas.md "The editor's state"): the selection's
 // look and layering (useElementStyle), a mind map's arrange, the flowchart's setters (useFlowchartSetters) and the
 // style presets' hover preview (useStylePreview). Each is an act the canvas's menus, toolbars and tiles start.
-export function useCanvasStyling(core: DocumentCore) {
+export function useCanvasStyling(core: CanvasCore) {
   const {
     activeId,
     activeTab,

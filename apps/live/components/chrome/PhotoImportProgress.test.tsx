@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
-import type { PhotoDraftState } from '@/hooks/canvas/usePhotoDraft';
+import type { PhotoDraftState } from '@/hooks/editor/usePhotoDraft';
 import { PhotoImportProgress } from './PhotoImportProgress';
 
 const idle: PhotoDraftState = { stage: 'idle', found: 0, readSoFar: 0, error: null };

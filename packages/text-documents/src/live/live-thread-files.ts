@@ -3,6 +3,7 @@
 // in `threads`, its edges as positions that follow the text. Written, each marker's place is noted as the writing is
 // built and anchored once it is in the document; read, each thread's anchor puts its markers back where it stands.
 import * as Y from 'yjs';
+import { FILE_AUTHOR_COLOUR } from '@livedoc/document';
 import { Comments, type CommentMark, type FileMention, type FileThread } from '../model/comments';
 import type { Block } from '../model/blocks';
 import { FIRST_DOCUMENT_TAB_ID } from '../model/document-tabs';
@@ -15,9 +16,6 @@ import {
 import { tabFragment } from './live-root';
 import { liveTabIds } from './live-tabs';
 import { PARAGRAPH } from './live-names';
-
-/** The colour a file's comment author is drawn in: neutral, never a person's (review.md, "From the file"). */
-export const FILE_AUTHOR_COLOUR = '#6b7280';
 
 /** A type of the live state a position sits in. */
 type LiveType = Y.AbsolutePosition['type'];

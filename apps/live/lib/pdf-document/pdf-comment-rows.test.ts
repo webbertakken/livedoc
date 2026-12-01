@@ -1,5 +1,5 @@
 // docs/specs/035-pdf-documents/comments.md "Anchors" (each shape's label), "The comments panel" (by page and place),
-// "When the mark goes" (On deleted content).
+// "When the mark goes" (On deleted content), "In the file" (a file's thread on a page not read yet, by its page).
 import { describe, expect, it } from 'vitest';
 import { Mark, PageName, type PdfThread } from '@livedoc/pdf-documents';
 import { anchorLabel, pdfCommentRows, QUOTE_SHOWN } from './pdf-comment-rows';
@@ -103,5 +103,43 @@ describe('pdfCommentRows', () => {
       'a',
       'a2',
     ]);
+  });
+});
+
+describe("pdfCommentRows with the file's own threads", () => {
+  const fileThread = (mark: string): PdfThread => ({
+    mark,
+    resolved: true,
+    comments: [
+      {
+        id: mark,
+        text: 'Kim says',
+        at: 1,
+        author: { name: 'Kim', colour: '#6b7280', fromFile: true },
+      },
+    ],
+  });
+  const pageOf = (name: PageName) => (name === P1 ? 1 : name === P2 ? 2 : null);
+
+  it("lists a file's thread whose mark is not read yet by its page, first on it, never to be reopened", () => {
+    const marks = new Map([[highlight('high', P2).id, highlight('high', P2)]]);
+    const rows = pdfCommentRows(
+      [thread('high'), fileThread('o:9')],
+      marks,
+      pageOf,
+      new Map([['o:9', P2]]),
+    );
+    expect(rows.map((r) => [r.id, r.label, r.deleted, r.onlyInFile])).toEqual([
+      ['o:9', 'on page 2', false, true],
+      ['high', "on 'quarterly results', page 2", false, undefined],
+    ]);
+  });
+
+  it("labels a file's thread by its mark once read, and as gone where neither is known", () => {
+    const marks = new Map([[ellipse('o:9', P1).id, ellipse('o:9', P1)]]);
+    expect(
+      pdfCommentRows([fileThread('o:9')], marks, pageOf, new Map([['o:9', P2]]))[0]!.label,
+    ).toBe('on an area, page 1');
+    expect(pdfCommentRows([fileThread('o:8')], marks, pageOf)[0]!.deleted).toBe(true);
   });
 });

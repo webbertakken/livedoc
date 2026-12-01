@@ -3,7 +3,8 @@
 **Status: specified; partly built.** Built: how a thread is kept and judged, commenting on selected text, every open
 thread's card and the draft's in the margin, stacked, a count on each mark with a thread and a press on it opening
 the thread, a thread begun on any mark from its card, the Note (a point's anchor, its glyph), the comments panel's
-list with its whose and which filters, and mentions, assigned actions and the Inbox.
+list with its whose and which filters, mentions, assigned actions and the Inbox, and threads written into the file and
+a file's own comments read as threads.
 
 A **comment** on a [PDF document](pdf-document.md) is a thread on a [mark](marks.md): the mark says where, the thread
 says what. Threads are LiveDoc's own comments, so mentions, reactions, assigned actions and the Inbox work as
@@ -149,6 +150,22 @@ The shell's side panel (⌘⌥⇧A):
   - The state reply is added when resolved, written over while resolved, and removed when reopened.
   - What LiveDoc wrote for a comment or a thread no longer there is removed, its words gone from the mark's
     `Contents`; a reply the file's own software wrote, without the private entry, is never removed.
+- **A file's own threads are read once the file opens** `(default)`, from every page's annotations, no page drawn:
+  - A markup annotation begins a thread where it has words in `Contents` (a Note's, a highlight's, a shape's), or
+    where a reply answers it; a Text box's, a Callout's and a stamp's words are their own, never a comment.
+  - A `Text` answering it with `RT` `R`, or with no `RT`, is a reply; replies are ordered by `CreationDate`, else `M`.
+  - Its latest state reply in the `Review` model resolves it where it says `Completed` or `Accepted`.
+  - Each comment read is "From the file": the file's `T` as its name, no key, never a person ([Authors](#authors)).
+  - Counted once a file: `[pdf] threads-read count=<threads> replies=<replies> from-file=<comments>`; a file whose
+    threads cannot be read shows none of them, never one made up, and says `[pdf] threads-read failed`.
+- **A mark with a thread both in LiveDoc and in the file shows one thread** `(default)`: the file's comments, then
+  LiveDoc's; whether it is resolved is LiveDoc's. What a bake wrote, with LiveDoc's private entry, is not read again
+  while the room holds the thread; with no thread in the room (a downloaded file opened anew) it is the file's.
+- **Replying to a thread only the file holds** begins LiveDoc's thread on the mark with the reply `(default)`. A
+  file's comment is never edited, deleted or reacted to, and a thread only the file holds is never resolved, in its
+  card `(default)`: they are the file's, kept as it wrote them.
+- **A file's thread on a page not drawn yet** is listed in the panel by its page, "on page 3", until its page is
+  read; a mark LiveDoc does not read as one keeps that label `(default)`.
 - **Import comments** reads an FDF or XFDF file's annotations onto this PDF as marks and threads, each "From the
   file"; one whose page is absent is listed and skipped. **Export comments** writes every mark and thread as XFDF
   (or FDF), for another reader.

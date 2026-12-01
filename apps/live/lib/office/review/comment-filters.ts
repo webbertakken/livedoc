@@ -18,6 +18,8 @@ export type ReviewThreadRow = {
   readonly assignee?: CommentMention | null;
   /** A suggestion's row (review.md "Suggestion cards"): its first comment is the suggestion itself. */
   readonly kind?: 'suggestion';
+  /** A thread only its file holds (a PDF's, 035-pdf-documents/comments.md "In the file"): never reopened here. */
+  readonly onlyInFile?: true;
 };
 
 export type ReviewWho = 'all' | 'for-you';

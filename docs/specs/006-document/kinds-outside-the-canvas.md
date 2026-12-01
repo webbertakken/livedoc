@@ -294,7 +294,10 @@ with the text document):
     focus, the selection announced), which listens only while a canvas tab shows. Which menu is open is the core's:
     the tab strip draws the canvas menu from it, and the canvas opens it.
   - Styling is the canvas state's: the selection's look and layering, a mind map's arrange, the flowchart's setters and
-    the style presets' hover preview. Style memory, which every commit of a style records into, stays the core's.
+    the style presets' hover preview. So is style memory: what this person last chose per element kind, kept in their
+    own browser, which every commit of a style records into and drawing reads to dress the next element. It loads at
+    the first canvas tab shown and writes what is pending when the canvas state unmounts; before it mounts no style is
+    committed and nothing is drawn.
   - What the canvas's elements do is the canvas state's: an element's and a table cell's link, picked and followed; the
     Behaviour elements' session acts (a session button pressed, a reveal uncovered for this person, a picker rolled),
     which send what the core's session sends; and a vote's results walked through. So are this person's pinch to zoom
@@ -302,6 +305,17 @@ with the text document):
   - An event-storming board's acts are the canvas state's: its notes, contexts and structure, suggestions and suggested
     changes, lane plans and arranging, asks, and the Review panel's writes. The board's menus, panels and popovers start
     them.
+  - Add from Photo's entry points are the canvas state's: the palette row and the command palette's entry that open
+    the photo picker, and a photo dropped or pasted on the board. The draft they start is the core's: while one is
+    open it owns the history (the core's commit, checkpoint and cancel read it), so its reading, review and draft stay
+    where the history is.
+  - What the canvas reads that the core keeps, each read outside the canvas, relied on by the room or upkeep that
+    writes: the tool (above); the view (split view, the tours and the editor's pane read it; following someone, the
+    presentation and arriving at a link move it); images (the image picker, which split view and a text document's
+    drawings open too); the tab's canvas (theme and background, which the theme dialog sets); an older board settled
+    onto its lanes (upkeep that writes); the format painter's settings (the core's selection applies the painter with them); the Q&A
+    board and reaction bursts (the room's messages apply them); and the photo draft. Their hooks are the core's
+    (`hooks/editor`); the core runs no hook of the canvas's (`hooks/canvas`), and a static check holds it.
   - The canvas reads the core and its own state together through `useCanvasEditor()`, which throws
     `[canvas-state] read outside the canvas` outside the provider; everything else reads the core through
     `useEditorContext()`. The canvas draws only inside the provider; before it mounts its place holds the tab's paper.

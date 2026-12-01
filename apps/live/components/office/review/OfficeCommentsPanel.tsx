@@ -236,7 +236,7 @@ function CommentsPanelRow({
             <div className="mt-1 flex items-center gap-2 text-supporting text-slate-600 dark:text-slate-300">
               <CheckIcon size={12} aria-hidden />
               <span>Resolved</span>
-              {canComment ? (
+              {canComment && !row.onlyInFile ? (
                 <button
                   type="button"
                   aria-label={`Reopen comment by ${first.authorName || 'someone'}`}

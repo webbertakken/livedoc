@@ -6,7 +6,7 @@
 // file's author, the kind's line for a deleted anchor, Resolve for whoever may comment, Edit on one's own comments,
 // Delete on one's own (an Editor's on any), and Reply while the thread is selected. Deleting the first comment asks
 // first: it takes the thread.
-import type { CommentMention, OfficeComment } from '@livedoc/document';
+import type { Comment, CommentMention, OfficeComment } from '@livedoc/document';
 import {
   useEffect,
   useRef,
@@ -73,6 +73,8 @@ export function OfficeThreadCard({
   onReact,
   names,
   selfUserId = null,
+  onlyInFile = false,
+  keptAsWritten,
 }: {
   thread: OfficeCardThread;
   /** How the card names itself to a screen reader. */
@@ -98,6 +100,11 @@ export function OfficeThreadCard({
   names: ReadonlyMap<string, string>;
   /** The reader's account, so a thread assigned to them reads "Assigned to you" (review.md "Assigning"). */
   selfUserId?: string | null;
+  /** A thread only its file holds (a PDF's, comments.md "In the file"): its comments kept as written, never resolved
+   *  here, a reply the one thing offered. */
+  onlyInFile?: boolean;
+  /** A comment kept as its file wrote it (a PDF's): never deleted, edited or reacted to in the card. */
+  keptAsWritten?: (comment: Comment) => boolean;
 }) {
   const [confirming, setConfirming] = useState(false);
   const assignee = threadAssignee(thread);
@@ -113,7 +120,7 @@ export function OfficeThreadCard({
         ? () => onStep(key === 'next')
         : key === 'exit'
           ? onExit
-          : key === 'resolve' && commenter
+          : key === 'resolve' && commenter && !onlyInFile
             ? () => {
                 onResolve(true);
                 onExit();
@@ -140,7 +147,7 @@ export function OfficeThreadCard({
       role="group"
       aria-label={label}
       aria-current={selected ? 'true' : undefined}
-      aria-keyshortcuts={commenter ? 'R J K E U' : 'J K U'}
+      aria-keyshortcuts={commenter ? (onlyInFile ? 'R J K U' : 'R J K E U') : 'J K U'}
       tabIndex={-1}
       data-thread-card={thread.id}
       onClick={() => !selected && onSelect()}
@@ -155,7 +162,7 @@ export function OfficeThreadCard({
               {assignedLabel(assignee, selfUserId)}
             </p>
           ) : null}
-          {commenter ? (
+          {commenter && !onlyInFile ? (
             <CommentResolveToggle
               resolved={thread.resolved}
               resolveLabel={assignee ? 'Mark as done' : undefined}
@@ -181,6 +188,7 @@ export function OfficeThreadCard({
           )
         }
         onReact={commenter ? onReact : undefined}
+        keptAsWritten={keptAsWritten}
         className="max-h-96 overflow-y-auto px-3 py-1"
       />
       {selected && commenter ? (

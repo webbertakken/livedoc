@@ -1,7 +1,7 @@
 // A PDF's threads as the comments panel lists them (docs/specs/035-pdf-documents/comments.md "Anchors", "The comments
-// panel"): by page and place, each labelled by its anchor's shape and page; a thread whose mark is gone reads "On
-// deleted content" and comes last. Pure.
-import { Mark, type PageName, type PdfThread } from '@livedoc/pdf-documents';
+// panel", "In the file"): by page and place, each labelled by its anchor's shape and page; a file's thread whose page is
+// not read yet by its page alone; a thread whose mark is gone reads "On deleted content" and comes last. Pure.
+import { Mark, PdfFileThreads, type PageName, type PdfThread } from '@livedoc/pdf-documents';
 import type { ReviewThreadRow } from '@/lib/office/review/comment-filters';
 import { sharedComment, threadAssignee } from '@/lib/office/review/office-comments';
 
@@ -35,14 +35,21 @@ const before = (a: readonly number[], b: readonly number[]): number => {
   return 0;
 };
 
+/** Where a file's thread whose mark is not read yet is placed: first on its page. */
+const PAGE_TOP = -1e9;
+
+const NO_FILE_PAGES: ReadonlyMap<string, PageName> = new Map();
+
 /**
  * The panel's rows: each thread with its mark (`marks`, by id) on a page of this PDF (`pageOf`, a page name's number
- * from 1) in page order, then those whose mark or page is gone, by their first comment's time.
+ * from 1) in page order, a file's thread whose mark is not read yet by its page (`filePages`), then those whose mark
+ * or page is gone, by their first comment's time.
  */
 export function pdfCommentRows(
   threads: readonly PdfThread[],
   marks: ReadonlyMap<string, Mark>,
   pageOf: (page: PageName) => number | null,
+  filePages: ReadonlyMap<string, PageName> = NO_FILE_PAGES,
 ): ReviewThreadRow[] {
   const placed: { row: ReviewThreadRow; at: readonly number[] }[] = [];
   const gone: ReviewThreadRow[] = [];
@@ -55,11 +62,19 @@ export function pdfCommentRows(
       group: '',
       comments: thread.comments.map(sharedComment),
       assignee: threadAssignee(thread),
+      ...(thread.comments.every(PdfFileThreads.isFiles) ? { onlyInFile: true as const } : {}),
     };
+    const filePage = mark ? null : filePages.get(thread.mark);
+    const unread = filePage === undefined || filePage === null ? null : pageOf(filePage);
     if (mark && page !== null)
       placed.push({
         row: { ...base, label: anchorLabel(mark, page), deleted: false },
         at: placeOf(mark, page),
+      });
+    else if (unread !== null)
+      placed.push({
+        row: { ...base, label: `on page ${unread}`, deleted: false },
+        at: [unread, PAGE_TOP, 0],
       });
     else gone.push({ ...base, label: '', deleted: true });
   }

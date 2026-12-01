@@ -1,6 +1,10 @@
 // A comment of an office document's thread (docs/specs/034-text-documents/review.md "How a comment is kept";
 // docs/specs/029-sheets/review.md "Comments"): the one shape a text document's and a spreadsheet's threads hold, so
-// the thread parts, the Inbox rows and the files read them alike. A LEAF module: types only.
+// the thread parts, the Inbox rows and the files read them alike. A LEAF module: types and one constant.
+
+/** The colour a file's comment author is drawn in: neutral, never a person's (034-text-documents/review.md and
+ *  035-pdf-documents/comments.md, "From the file"). */
+export const FILE_AUTHOR_COLOUR = '#6b7280';
 
 /** Who wrote a comment: their adder key on the document, or a file's name for them with no key. */
 export type OfficeCommentAuthor = {

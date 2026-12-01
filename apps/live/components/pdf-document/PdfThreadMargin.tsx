@@ -6,6 +6,8 @@
 // selected one level with its mark and the others making room. Placed from what the pages draw, again on every scroll
 // and layout; a card whose mark is not drawn or is out of view is not shown.
 import { useEffect, useRef, useState } from 'react';
+import { PdfFileThreads } from '@livedoc/pdf-documents';
+import { isFileComment } from '@/lib/office/review/office-comments';
 import { OfficeDraftCard, OfficeThreadCard } from '@/components/office/review/OfficeThreadCard';
 import type { OfficeCommenter } from '@/lib/office/review/office-commenter';
 import { stackCards, type CardWanted } from '@/lib/office/review/stack-cards';
@@ -207,6 +209,8 @@ export function PdfThreadMargin({
               onReact={(comment, emoji, on) => threads.react(thread.mark, comment, emoji, on)}
               names={threads.names}
               selfUserId={selfUserId}
+              onlyInFile={thread.comments.every(PdfFileThreads.isFiles)}
+              keptAsWritten={isFileComment}
             />
           </div>
         </div>

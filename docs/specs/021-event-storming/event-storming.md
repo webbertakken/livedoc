@@ -777,7 +777,7 @@ geometry is `packages/document/src/event-storming-lanes.ts` (including
 that lands notes without a drag is `packages/document/src/event-storming-lane-landing.ts`
 (`landArrivals`, `settleNotesOnLanes`, rows to lanes) and, for a photograph,
 `event-storming-photo-place.ts`; the editor wires them in `lib/paste-placement.ts`,
-`lib/canvas-pointer.ts`, `hooks/canvas/useLaneSettle.ts`, `useNudgeSelection` and
+`lib/canvas-pointer.ts`, `hooks/editor/useLaneSettle.ts`, `useNudgeSelection` and
 `useElementDuplication`, and the MCP worker and the edit-operations engine in `landWorkshopArrivals`. The
 overlay's ink is the ALIGNMENT GUIDES' own derivation
 (`elementStroke ?? deriveTextColorForBg(backgroundColor)`) rather than a second
@@ -1630,7 +1630,7 @@ Stitching uses what a sequence knows instead:
 ### Where it lives
 
 - Stitching: `packages/document/src/event-storming-photo-wall.ts` (`stitchWall`, `naturalCompare`, the `WALL_*` constants).
-- Picking: `apps/live/lib/photo-wall-files.ts`; the run and the one confirm: `apps/live/hooks/canvas/usePhotoDraft.ts`.
+- Picking: `apps/live/lib/photo-wall-files.ts`; the run and the one confirm: `apps/live/hooks/editor/usePhotoDraft.ts`.
 - Review: `apps/live/components/chrome/photo/PhotoWallReview.tsx` and `PhotoWallStrip.tsx` over the one-photo review.
 - Agents: the `wall` edit operation (`packages/edit-operations/src/operations/wall.ts`), the MCP tool
   `add_photo_notes` (`packages/agent-verbs`, `apps/mcp/src/storm-tools.ts`).

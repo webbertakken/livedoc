@@ -1,6 +1,6 @@
 // The view Fit to Screen lands on (docs/specs/008-canvas/canvas-and-palette.md "Zoom & pan"): every boxed element on
 // the tab in view, clear of the Palette strip over the canvas's top and clear of the Map (docs/specs/008-canvas/minimap.md "Fit leaves the Map clear"). Shared by
-// the Fit button (hooks/canvas/useEditorViewport) and a double-tap's fit back out to the whole tab
+// the Fit button (hooks/editor/useEditorViewport) and a double-tap's fit back out to the whole tab
 // (hooks/canvas/useDoubleTapZoom), so both land on the same view.
 
 import { isBoxed, unionBoxedBounds, type Element } from '@livedoc/document';
