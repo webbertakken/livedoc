@@ -6,6 +6,7 @@ import {
   PDF_MARK_TEXT_MAX_CHARS,
   PDF_MARK_WIDTH_MAX_PT,
   PDF_MARK_WIDTH_MIN_PT,
+  PDF_PINNED_FILE_MAX_BYTES,
   PDF_POLYGON_MAX_CORNERS,
   PDF_STAMP_LINE_MAX_CHARS,
   PDF_TEXT_SIZE_MAX_PT,
@@ -26,6 +27,7 @@ import {
   type ShapeInput,
   type NoteInput,
   type InsertInput,
+  type PinnedFileInput,
   type StampInput,
   type TextBoxInput,
 } from './mark';
@@ -699,5 +701,49 @@ describe('an Insert text', () => {
     expect(Mark.insert(insert({ rect: [102, 596, 98, 600] }) as unknown as InsertInput)).toBeNull();
     expect(Mark.insert(insert({ rect: [98, 596, 102] }) as unknown as InsertInput)).toBeNull();
     expect(Mark.insert(insert({ text: 7 }) as unknown as InsertInput)).toBeNull();
+  });
+});
+
+describe('a Pinned file', () => {
+  const KEY = 'c'.repeat(64);
+  const pinned = (over: Record<string, unknown> = {}, file: Record<string, unknown> = {}) => ({
+    id: 'f1',
+    page: 'p:4',
+    rect: [100, 600, 120, 620],
+    colour: '#fdf1a9',
+    opacity: 1,
+    author: 'Ada',
+    createdAt: 1_795_000_000_000,
+    file: { key: KEY, name: 'terms.pdf', size: 1200, type: 'application/pdf', ...file },
+    ...over,
+  });
+  const make = (over?: Record<string, unknown>, file?: Record<string, unknown>) =>
+    Mark.pinned(pinned(over, file) as unknown as PinnedFileInput);
+
+  // marks.md "Making a mark": A Pinned file holds its file's key, its name, size and type; moved, never turned.
+  it('makes a Pinned file of its box and file, read back unchanged, bounded by its box, never turned', () => {
+    const mark = make()!;
+    expect(mark).toEqual({ ...pinned(), kind: 'pinned', modifiedAt: pinned().createdAt });
+    expect(Mark.parse(JSON.parse(JSON.stringify(mark)))).toEqual(mark);
+    expect(Mark.bounds(mark)).toEqual([100, 600, 120, 620]);
+    expect(Mark.turns(mark)).toBeNull();
+    expect(MARK_KIND_LABELS.pinned).toBe('Pinned file');
+  });
+
+  // security.md "Embedded files": its name cleaned as an embedded file's; a type not written as one is none.
+  it('cleans its name and its type', () => {
+    expect(make({}, { name: 'in\u202Evoice/x.pdf', type: 'Not A Type' })?.file).toMatchObject({
+      name: 'invoicex.pdf',
+      type: '',
+    });
+  });
+
+  it('refuses no key, a name of nothing, a size past the most a Pinned file holds, and a box inside out', () => {
+    expect(make({}, { key: 'nope' })).toBeNull();
+    expect(make({}, { name: ' / ' })).toBeNull();
+    expect(make({}, { size: PDF_PINNED_FILE_MAX_BYTES + 1 })).toBeNull();
+    expect(make({}, { size: 1.5 })).toBeNull();
+    expect(make({ rect: [120, 600, 100, 620] })).toBeNull();
+    expect(make({ file: null })).toBeNull();
   });
 });

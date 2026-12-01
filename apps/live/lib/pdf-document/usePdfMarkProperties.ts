@@ -5,6 +5,7 @@
 // page, and so is its Angle (Rotate); "Make this look the default" gives its kind's tool its look. Marks are Reviewing's: outside it the panel is
 // closed and Format > Properties is not offered. Find's results opening on the right closes it, as it closes them.
 import { useMemo, useState } from 'react';
+import type { BlobKey } from '@livedoc/document';
 import type { Mark, NoteGlyph } from '@livedoc/pdf-documents';
 import { debugLog } from '@/lib/debug-log';
 import type { OfficeActions } from '@/lib/office/office-catalogue';
@@ -13,6 +14,7 @@ import type { PdfChangeableStore } from './pdf-changeable-marks';
 import { MARK_KIND_NAMES } from './pdf-mark-change';
 import { changeGlyph, changeSubject, defaultLook, mayDefaultLook } from './pdf-mark-properties';
 import { MARK_PROPERTIES } from './pdf-menus';
+import { savePinnedFile } from './pdf-pinned-file';
 import { turnMarksOn } from './pdf-mark-turn-step';
 import type { PdfDocumentOpen } from './usePdfDocument';
 import { usePdfChosenMarks } from './usePdfChosenMarks';
@@ -38,6 +40,8 @@ export type PdfMarkProperties = {
   readonly setAngle: (to: number) => void;
   // "Make this look the default"; null where the mark's kind takes none.
   readonly makeDefault: (() => void) | null;
+  /** A Pinned file's Save file: its bytes saved under its name; answers whether they were. Null for any other mark. */
+  readonly saveFile: (() => Promise<boolean>) | null;
   readonly actions: OfficeActions;
   // Changes each time a person opens the panel: focus moves into it.
   readonly focusNonce: number;
@@ -50,7 +54,10 @@ export function usePdfMarkProperties({
   chosen,
   covered,
   onOpen,
+  readFile = null,
 }: {
+  // Reads a blob the document holds by its key: a Pinned file's bytes; null where none can be read.
+  readFile?: ((key: BlobKey) => Promise<Uint8Array<ArrayBuffer>>) | null;
   ready: Ready | null;
   marks: PdfChangeableStore | null;
   // Whether marks may be changed now: Reviewing, for a session that reviews.
@@ -128,6 +135,14 @@ export function usePdfMarkProperties({
             track('Pdf', 'Changed', `LookDefault.${MARK_KIND_NAMES[mark.kind]}`);
           }
         : null;
+    const saveFile =
+      mark?.kind === 'pinned' && readFile
+        ? async () => {
+            const saved = await savePinnedFile(mark.file, readFile);
+            if (saved) track('Pdf', 'Exported', 'PinnedFile');
+            return saved;
+          }
+        : null;
     const actions: OfficeActions =
       ready && marking
         ? {
@@ -151,8 +166,9 @@ export function usePdfMarkProperties({
       setGlyph,
       setAngle,
       makeDefault,
+      saveFile,
       actions,
       focusNonce,
     };
-  }, [ready, marking, page, mark, chosen, byPage, opened, open, onOpen, focusNonce]);
+  }, [ready, marking, page, mark, chosen, byPage, opened, open, onOpen, focusNonce, readFile]);
 }

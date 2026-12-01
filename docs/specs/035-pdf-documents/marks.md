@@ -6,7 +6,8 @@ Drawing, made by freehand strokes, and Erase; the Line, Arrow, Rectangle and Ell
 Cloud and Connected lines, made a corner a press; the Text and Callout,
 typed onto the page; the standard and dynamic stamps, placed by a press; and the Note, placed by a press with its
 thread's first comment, its glyph chosen in Properties; the Insert text, placed by a press between two characters,
-and the Replace text, made on a selection, each with its thread's first comment; each live in the document's changes once made, drawn over the page, written into the file as
+and the Replace text, made on a selection, each with its thread's first comment; the Pinned file, a file chosen then
+placed by a press, saved again from it; each live in the document's changes once made, drawn over the page, written into the file as
 standard annotations under their own ids and read back by them; each tool's colour, chosen from the one colour picker
 and remembered; and the engine reads every mark a file holds, of any kind, as the file says it; a stroke shown to others as it is
 drawn and words as they are typed; a face for every script; and the room's own-marks check. A tool's other looks,
@@ -149,6 +150,23 @@ written into the file as a standard annotation, so any reader shows it. The rese
     `(default)`.
   - A press on a page with no text makes nothing and says why ([Errors](#errors)).
   - Its colour and opacity change (Format, Properties); it is moved, never resized or turned `(default)`.
+- **A Pinned file** is made with Insert > Pinned file…: a file of any type is chosen, at most
+  `PDF_PINNED_FILE_MAX_BYTES`, and sent to the blob store as the person's own, as a custom stamp's picture is
+  ([Custom stamps](custom-stamps.md)); then the Pinned file tool is in hand holding it, and a press places its
+  paperclip, `PDF_NOTE_SIZE_PT` square, its top left at the press, held on the page, one step of undo, Select in hand
+  again `(default)`.
+  - Escape before the press lets the file go and makes nothing; its blob, held by nothing, is swept as any is
+    `(default)`.
+  - **It holds** the file's key, its name as the browser gives it, cleaned as an embedded file's is
+    ([Security](security.md#embedded-files)), its size and its type `(default)`.
+  - **Its first look** is the comment colour at full opacity, as a Note's `(default)`. Its colour and opacity change;
+    it is moved, never resized or turned. Its thread begins as any mark's does.
+  - **Save file** (in Properties) saves its bytes under its name, a file
+    that runs on a computer carrying the embedded file's warning line; it is never opened. Anyone who may read the
+    document saves it `(default)`.
+  - The Embedded files panel lists each Pinned file with its page and Save, below the file's own embedded files: those
+    of the document's changes `(default)` ([Document tools](document-tools.md#embedded-files)).
+  - A file too large, files full, or a send that fails makes nothing and says why ([Errors](#errors)).
 - **Replace text** is made from a text selection (Insert > Replace text, or the context menu's Replace text): its
   draft card opens level with the selection, as Comment on selected text does, for the replacing words
   `(default)`.
@@ -566,6 +584,12 @@ question mark. The research is [Every script in a mark's words](../../research/p
   `Rect` less its `RD`, its text none `(default)`.
   - **Evidence**: a Replace text grouped as a `Caret` head and a `StrikeOut` answering it is how other readers list it as
     one entry; which of the two Acrobat makes the head is unverified, and either is read as one group.
+- **A Pinned file** is written as a `FileAttachment` with `Name` `Paperclip`, `Rect` its box, its appearance
+  drawn by LiveDoc, and `FS` a file specification: `F` and `UF` its name, `EF` `F` an embedded file stream of its
+  bytes with `Subtype` its type and `Params` `Size`; LiveDoc's private entry names its key. Its words are its
+  thread's. A file's `FileAttachment` is read as a Pinned file only where LiveDoc's entry names the key of the bytes
+  it embeds; any other is the file's own, drawn as the file says and its file listed in the Embedded files panel
+  `(default)`.
 - **A stamp** is written as a `Stamp` with `Name` the standard's name for it (`Approved`, `NotApproved`, `Draft`,
   `Final`, `Confidential`, `ForComment`, `ForPublicRelease`, `NotForPublicRelease`, `AsIs`, `Expired`,
   `Experimental`, `Departmental`, `Sold`, `TopSecret`), or LiveDoc's own name for the rest (`SignHere`,
@@ -681,7 +705,7 @@ Gated on the session's `can` (`pdfReviews`), and checked by the room.
   `Pdf · Created · CustomStamp`, `Pdf · Changed · StampIdentity.<Title|Organisation|Unit|Email>` (a field kept, counted
   before it is kept; never its words), `Pdf · Changed · ToolColour` (a tool's colour chosen or reset), `Pdf · Changed · ToolLine` (a tool's line
   width, line style or fill chosen). A stamp placed is
-  counted as `Stamp.<…>` alone, never also as `Mark.Stamp`; a Replace text once, as `Mark.Replace`, never also as its
+  counted as `Stamp.<…>` alone, never also as `Mark.Stamp`; a Pinned file saved as `Pdf · Exported · PinnedFile`; a Replace text once, as `Mark.Replace`, never also as its
   Strikethrough and Insert text; the tool taken in hand is `Tool.Stamp`. Never a mark's
   words, a stamp's name or a file's name.
 - A move is counted once a drag or a key press, `Mark.Moved`; a resize the same, `Mark.Resized`; a restyle once a
@@ -694,6 +718,9 @@ Gated on the session's `can` (`pdfReviews`), and checked by the room.
   `[pdf] marks-read count=<n> unknown=<n>` (per open), `[pdf] drawing-joined strokes=<n>` (a stroke joined to a
   Drawing), `[pdf] typing-dropped kind=<kind>` (a Note, an Insert text, a Replace text, a Text or a Callout ended with nothing typed),
   `[pdf] insert-refused reason=no_text page=<n>` (an Insert text pressed where the page has no text),
+  `[pdf] pinned-file-chosen bytes=<n>`, `[pdf] pinned-file-let-go` (the tool let go holding a file), `[pdf] pinned-file-refused reason=<too_large|files_full|failed>`,
+  `[pdf] pinned-file-saved` (Save file), `[pdf] pinned-file-send-failed` and `[pdf] pinned-file-save-failed` (with the
+  error),
   `[pdf] marks-hidden count=<n>` (the file's own marks the pages are drawn without, each time they change),
   `[pdf] marks-hidden-failed reason=<reason>` (the engine was not told), `[pdf] poly-ended kind=<kind> corners=<n>`
   (a Polygon, a Cloud or Connected lines ended, before it is made), `[pdf] poly-let-go kind=<kind>` (one let go by
@@ -710,6 +737,10 @@ Gated on the session's `can` (`pdfReviews`), and checked by the room.
 | ------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
 | A text tool is used where the page has no text    | "This page has no text to mark. Drag to highlight an area, or recognise its text."               |
 | Insert text is pressed where the page has no text | "This page has no text to insert into."                                                          |
+| A file to pin is past `PDF_PINNED_FILE_MAX_BYTES` | "Files of up to 25 MB can be pinned."                                                            |
+| A file to pin finds the person's files full       | "Your files are full. Free some space, then try again."                                          |
+| A file to pin could not be sent                   | "That file couldn't be pinned. Check your connection, then try again."                           |
+| A Pinned file could not be read to save           | "That file couldn't be saved. Check your connection, then try again."                            |
 | The mark limit is reached                         | "This PDF holds the most marks LiveDoc keeps for one file (20,000)."                             |
 | A Participant changes another person's mark       | The change is dropped: "You can change your own marks."                                          |
 | A stamp identity could not be kept                | "Your identity couldn't be saved. It applies until you close this PDF."                          |

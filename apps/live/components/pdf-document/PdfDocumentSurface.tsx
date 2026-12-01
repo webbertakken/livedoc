@@ -420,6 +420,7 @@ export function PdfDocumentSurface({
     chosen: markSelection.chosen,
     covered: findListShown,
     onOpen: useCallback(() => setListOpen(false), [setListOpen]),
+    readFile: readStampPicture,
   });
   const markTurns = usePdfMarkTurns({
     ready,

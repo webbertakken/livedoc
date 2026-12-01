@@ -91,6 +91,8 @@ export const TOOL_NOTE = 'tool-note';
 export const TOOL_INSERT_TEXT = 'tool-insert-text';
 /** Insert > Replace text: strikes the selected text and inserts after it (marks.md "Making a mark"). */
 export const REPLACE_TEXT = 'replace-text';
+/** Insert > Pinned file…: a file chosen, then placed by a press (marks.md "Making a mark"). */
+export const TOOL_PINNED_FILE = 'tool-pinned-file';
 export const TOOL_TEXT = 'tool-text';
 export const TOOL_CALLOUT = 'tool-callout';
 export const TOOL_DRAWING = 'tool-drawing';
@@ -358,6 +360,11 @@ export const PDF_MENUS: OfficeCatalogue = [
     item(REPLACE_TEXT, 'Replace text', 'participate', {
       ...BUILT,
       keywords: ['replace', 'cross out and insert'],
+    }),
+    item(TOOL_PINNED_FILE, 'Pinned file…', 'participate', {
+      ...ONE_OF,
+      ...BUILT,
+      keywords: ['attach', 'attachment', 'paperclip', 'file'],
     }),
     item(TOOL_HIGHLIGHT, 'Highlight', 'participate', {
       checkable: 'radio',

@@ -63,8 +63,15 @@ function reaches(mark: Mark, p: PagePoint, reach: number): boolean {
     const [left, bottom, right, top] = mark.rect;
     return inBox(p, [left - reach, bottom - reach, right + reach, top + reach]);
   }
-  if ((mark.kind === 'stamp' || mark.kind === 'note') && inBox(p, mark.rect)) return true;
-  if (mark.kind === 'text' || mark.kind === 'stamp' || mark.kind === 'note') return false;
+  const boxed = mark.kind === 'stamp' || mark.kind === 'note' || mark.kind === 'pinned';
+  if (boxed && inBox(p, mark.rect)) return true;
+  if (
+    mark.kind === 'text' ||
+    mark.kind === 'stamp' ||
+    mark.kind === 'note' ||
+    mark.kind === 'pinned'
+  )
+    return false;
   const drawing = MarkDrawing.of(mark);
   if (drawing.fill && inOutline(p, drawing.fill.points)) return true;
   return drawing.strokes.some((stroke) => nearStroke(p, stroke, reach));

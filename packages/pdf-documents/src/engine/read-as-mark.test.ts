@@ -6,7 +6,8 @@ import type { FileMark, PdfEngine, PdfOpened } from '../engine-contract';
 import { PdfLiveChanges } from '../live-changes';
 import { Mark } from '../mark';
 import { PdfChange, PdfChangeset } from '../pdf-change';
-import { markFaceFiles, rawPdf, readerWasm, textPdf } from '../testing/fixtures';
+import { blobKeyOf } from '@livedoc/document';
+import { markFaceFiles, rawPdf, readerWasm, stream, textPdf } from '../testing/fixtures';
 import { createPdfEngine } from './index';
 
 let engine: PdfEngine;
@@ -314,6 +315,55 @@ describe('a Replace text saved here, opened again', () => {
       text: '',
       colour: '#0000ff',
     });
+  });
+});
+
+// marks.md "In the file": a Pinned file is a FileAttachment embedding its bytes, LiveDoc's entry naming their key; read
+// back as the mark it was only where the bytes it embeds are those of the key.
+describe('a Pinned file saved here, opened again', () => {
+  it('is read back as the mark it was, its file embedded whole', async () => {
+    const bytes = new TextEncoder().encode('The terms, as agreed.');
+    const key = await blobKeyOf(bytes);
+    const page = opened(await engine.open(await textPdf(1)))[0]!.name;
+    const mark = Mark.parse({
+      id: 'pf',
+      kind: 'pinned',
+      page,
+      rect: [100, 600, 120, 620],
+      colour: '#fdf1a9',
+      opacity: 1,
+      author: 'Ada',
+      createdAt: at,
+      modifiedAt: later,
+      file: { key, name: 'terms.txt', size: bytes.byteLength, type: 'text/plain' },
+    })!;
+    const doc = PdfLiveChanges.load();
+    const made = PdfChangeset.apply(doc, [PdfChange.addMark(mark)]);
+    if (!made.ok) throw new Error(made.refusal);
+    expect(await engine.bake(PdfLiveChanges.encode(doc))).toEqual({
+      ok: false,
+      refusal: 'pictures-unavailable',
+    });
+    const baked = await engine.bake(PdfLiveChanges.encode(doc), new Map([[key, bytes]]));
+    if (!baked.ok) throw new Error(baked.refusal);
+
+    opened(await engine.open(baked.bytes));
+    const [read] = await engine.fileMarks(0);
+    near(read?.mark, mark, 'pf');
+  });
+
+  it('is the file’s own where the bytes it embeds are not those of the key it names', async () => {
+    const forged = 'f'.repeat(64);
+    opened(
+      await engine.open(
+        pageWith([
+          `<< /Type /Annot /Subtype /FileAttachment /NM (fa) /Rect [100 600 120 620] /LDk (${forged}) /FS << /Type /Filespec /F (x.txt) /EF << /F 5 0 R >> >> >>`,
+          stream('/Type /EmbeddedFile', 'not the bytes'),
+        ]),
+      ),
+    );
+    const [read] = await engine.fileMarks(0);
+    expect(read).toMatchObject({ id: 'fa', subtype: 'fileattachment', mark: null });
   });
 });
 

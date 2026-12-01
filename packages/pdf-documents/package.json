@@ -73,6 +73,7 @@
     "@fontsource/spectral": "5.3.0",
     "@libpdf/core": "^0.5.3",
     "@livedoc/document": "workspace:*",
+    "@livedoc/items": "workspace:*",
     "@livedoc/live-updates": "workspace:*",
     "@livedoc/office-packages": "workspace:*",
     "asn1js": "^4.0.0",

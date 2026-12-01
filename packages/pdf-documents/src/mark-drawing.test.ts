@@ -16,6 +16,16 @@ const LINE: Quad = [100, 716, 200, 716, 100, 700, 200, 700];
 const SLANTED: Quad = [100, 716, 200, 726, 100, 700, 200, 710];
 
 describe('MarkDrawing', () => {
+  // marks.md "Making a mark": a Pinned file, a Note's body in its colour and a paperclip in the ink, within its box.
+  it('draws a Pinned file’s body in its colour and its paperclip in the ink, inside its box', () => {
+    const drawn = MarkDrawing.of({ kind: 'pinned', rect: [100, 600, 120, 620], colour: '#fdf1a9' });
+    expect(drawn.fill?.colour).toBe('#fdf1a9');
+    expect(drawn.ink).toBe('#1f2937');
+    expect(drawn.strokes).toHaveLength(2);
+    const points = drawn.strokes.flatMap((stroke) => stroke.points);
+    expect(points.every(({ x, y }) => x >= 100 && x <= 120 && y >= 600 && y <= 620)).toBe(true);
+  });
+
   // marks.md "Making a mark": Insert text, a caret filling its box, its point at the top middle.
   it('fills an Insert text’s caret, its point at its box’s top middle', () => {
     expect(MarkDrawing.of({ kind: 'insert', rect: [98, 696, 102, 700] })).toEqual({

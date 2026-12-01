@@ -64,6 +64,7 @@ export const FIRST_LOOKS: MarkLooks = {
   callout: TYPED_LOOK,
   note: NOTE_LOOK,
   insert: INSERT_LOOK,
+  pinned: NOTE_LOOK,
 };
 
 const LOOKS_KEY = 'livedoc:v2:pdf-mark-looks';

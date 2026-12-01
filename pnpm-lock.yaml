@@ -1776,6 +1776,9 @@ importers:
       '@livedoc/document':
         specifier: workspace:*
         version: link:../document
+      '@livedoc/items':
+        specifier: workspace:*
+        version: link:../items
       '@livedoc/live-updates':
         specifier: workspace:*
         version: link:../live-updates

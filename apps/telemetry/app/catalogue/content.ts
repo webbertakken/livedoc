@@ -1754,6 +1754,7 @@ export const PDF_MARKS_ADDED = chart(
       'Mark.Note',
       'Mark.Insert',
       'Mark.Replace',
+      'Mark.PinnedFile',
       'Stamp.Standard',
       'Stamp.Dynamic',
       'Stamp.Custom',
@@ -1787,6 +1788,7 @@ export const PDF_TOOLS_SELECTED = chart(
       'Tool.Stamp',
       'Tool.Note',
       'Tool.Insert',
+      'Tool.PinnedFile',
     ],
     rising: 'neutral',
   },
@@ -1843,7 +1845,7 @@ export const PDFS_EXPORTED = chart(
   'Exported',
   'PDFs Downloaded and Printed',
   'A PDF document downloaded or printed, or a file it carries saved, by what left LiveDoc.',
-  { types: ['Pdf', 'Print', 'EmbeddedFile', 'CommentsSummary', 'Comments'] },
+  { types: ['Pdf', 'Print', 'EmbeddedFile', 'CommentsSummary', 'Comments', 'PinnedFile'] },
 );
 
 export const PDF_UNDOS = chart(
@@ -1937,6 +1939,7 @@ export const PDF_MARKS_DELETED = chart(
       'Mark.Stamp',
       'Mark.Note',
       'Mark.Insert',
+      'Mark.PinnedFile',
     ],
     rising: 'neutral',
   },

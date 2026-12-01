@@ -66,9 +66,20 @@ export function readEmbeddedFile(
   at: number,
   most = PDF_EMBEDDED_FILE_MAX_BYTES,
 ): EmbeddedFileRead {
-  const { p } = file;
   const attachment = attachmentAt(file, at);
-  if (!attachment) return { ok: false, refusal: 'unreadable' };
+  return attachment
+    ? attachmentBytes(file, attachment, most)
+    : { ok: false, refusal: 'unreadable' };
+}
+
+/** An attachment's bytes, by its handle: a document's embedded file's or a Pinned file's (marks.md "In the file");
+ *  refused unread where the PDF says it is past `most`, and refused where it reads past `most`. */
+export function attachmentBytes(
+  file: ReaderFile,
+  attachment: number,
+  most: number,
+): EmbeddedFileRead {
+  const { p } = file;
   const out = file.alloc(4);
   try {
     if (

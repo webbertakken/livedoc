@@ -23,6 +23,7 @@ import {
   type LookedKind,
 } from './pdf-mark-looks';
 import { fillOf, lineStyleOf, widthOf } from './pdf-mark-restyle';
+import { pdfSizeText } from './pdf-pill';
 import { stampWhen } from './pdf-stamp';
 
 /** One row the panel reads: its label and its value, as a person reads it. */
@@ -73,6 +74,12 @@ export function propertyRows(mark: Mark): {
       ...(style === undefined ? [] : [{ label: 'Line style', value: STYLE_NAMES[style] }]),
       ...(fill === undefined ? [] : [{ label: 'Fill', value: fill ? colourName(fill) : 'None' }]),
       ...(words === null ? [] : [{ label: 'Words', value: words }]),
+      ...(mark.kind === 'pinned'
+        ? [
+            { label: 'File', value: mark.file.name },
+            { label: 'Size', value: pdfSizeText(mark.file.size) },
+          ]
+        : []),
     ],
   };
 }
