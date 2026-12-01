@@ -252,7 +252,7 @@ describe('the canvas’s code', () => {
 // loads with the page. CANVAS_STATE_MODULES grows as the canvas's state leaves the document core: each module that
 // left the page's first load with it (plans/0027 Slice 2: the canvas's upkeep, collaboration, board acts and edits;
 // Slice 3: the keys, the tool's upkeep, search's entries, drawing, the selection's acts, the clipboard, editing, notes,
-// styling).
+// styling, the elements' acts and the view).
 const CANVAS_STATE_MODULES: readonly string[] = [
   'app/document/[id]/useArrowConnect.ts',
   'app/document/[id]/useElementCreation.ts',
@@ -280,11 +280,14 @@ const CANVAS_STATE_MODULES: readonly string[] = [
   'hooks/canvas/shift-duplicate-swap.ts',
   'hooks/canvas/useArrowDragHandlers.ts',
   'hooks/canvas/useArrowStyleSetters.ts',
+  'hooks/canvas/useBehaviourElements.ts',
   'hooks/canvas/useBoardSceneInsert.ts',
   'hooks/canvas/useBoxedDragHandlers.ts',
   'hooks/canvas/useCanvasA11y.ts',
   'hooks/canvas/useCanvasEraser.ts',
   'hooks/canvas/useCanvasKeyboardShortcuts.ts',
+  'hooks/canvas/useCanvasPinchZoom.ts',
+  'hooks/canvas/useCellLinkPicker.ts',
   'hooks/canvas/useChartSetters.ts',
   'hooks/canvas/useClipboard.ts',
   'hooks/canvas/useCollabElements.ts',
@@ -295,9 +298,11 @@ const CANVAS_STATE_MODULES: readonly string[] = [
   'hooks/canvas/useEditorDrag.ts',
   'hooks/canvas/useEditorNotes.ts',
   'hooks/canvas/useElementDuplication.ts',
+  'hooks/canvas/useElementLinks.ts',
   'hooks/canvas/useElementSelectionActions.ts',
   'hooks/canvas/useElementStyle.ts',
   'hooks/canvas/useEntityActions.ts',
+  'hooks/canvas/useEraserConfig.ts',
   'hooks/canvas/useFlowchartSetters.ts',
   'hooks/canvas/useFormatTool.ts',
   'hooks/canvas/useInkToText.ts',
@@ -322,6 +327,7 @@ const CANVAS_STATE_MODULES: readonly string[] = [
   'hooks/canvas/useStylePreview.ts',
   'hooks/canvas/useSwatchOverrides.ts',
   'hooks/canvas/useTextStyleSetters.ts',
+  'hooks/canvas/useVoteReview.ts',
   'hooks/canvas/useWebComponentSetters.ts',
   'hooks/canvas/useWhiteboard.ts',
   'hooks/canvas/useWhiteboardDockPrefs.ts',
@@ -348,6 +354,7 @@ const CANVAS_STATE_MODULES: readonly string[] = [
   'lib/note-value.ts',
   'lib/paste-placement.ts',
   'lib/path-edit.ts',
+  'lib/pen-presence.ts',
   'lib/pen-smoothing.ts',
   'lib/plan-board-placement.ts',
   'lib/poll-capture.ts',
@@ -366,15 +373,10 @@ const CANVAS_STATE_MODULES: readonly string[] = [
 // canvas's, so a hook added to the core from it, or one that went coming back, fails here.
 const CORE_CANVAS_HOOKS_AWAITING_CUT: readonly string[] = [
   'useAskActions',
-  'useBehaviourElements',
-  'useCanvasPinchZoom',
   'useCanvasTool',
-  'useCellLinkPicker',
   'useChangeActions',
   'useEditorImages',
   'useEditorViewport',
-  'useElementLinks',
-  'useEraserConfig',
   'useFormatConfig',
   'useLaneActions',
   'useLaneSettle',
@@ -386,7 +388,6 @@ const CORE_CANVAS_HOOKS_AWAITING_CUT: readonly string[] = [
   'useStyleMemory',
   'useSuggestionActions',
   'useTabCanvas',
-  'useVoteReview',
 ];
 const CANVAS_STATE_READER = /\buseCanvasEditor\(/;
 const SOURCE_DIRS = ['app', 'components', 'hooks', 'lib'];

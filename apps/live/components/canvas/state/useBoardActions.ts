@@ -5,11 +5,11 @@ import { useContextActions } from '@/hooks/canvas/useContextActions';
 import { useNoteActions } from '@/hooks/canvas/useNoteActions';
 import { useStructureActions } from '@/hooks/canvas/useStructureActions';
 import { useAssignRef } from '@/hooks/ui/useLatest';
-import type { EditingEditor } from './useCanvasEditing';
+import type { CoreWithActs } from './canvas-tiers';
 
 // An event-storming board's acts (docs/specs/021-event-storming/): the board's own menus call them, so they wait for
 // the canvas.
-export function useBoardActions(core: EditingEditor) {
+export function useBoardActions(core: CoreWithActs) {
   const {
     activeTab,
     addBoxedAt,

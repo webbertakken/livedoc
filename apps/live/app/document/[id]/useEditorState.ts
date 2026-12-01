@@ -74,7 +74,6 @@ import {
 import { useCanvasTool } from '@/hooks/canvas/useCanvasTool';
 import { useCommentMentions } from '@/hooks/collab/useCommentMentions';
 import { isMobileViewportSync } from '@/lib/responsive';
-import { useEraserConfig } from '@/hooks/canvas/useEraserConfig';
 import { useFormatConfig } from '@/hooks/canvas/useFormatConfig';
 import { useStyleMemory } from '@/hooks/canvas/useStyleMemory';
 import { getTheme } from '@/lib/themes';
@@ -86,7 +85,6 @@ import { editorModeShortcut } from '@/hooks/editor/editor-mode-shortcut';
 import { announce } from '@/lib/announcer';
 import { peerModeSwitchMessage } from '@/lib/peer-mode-switch';
 import { useAddCustomColour } from '@/hooks/editor/useAddCustomColour';
-import { useBehaviourElements } from '@/hooks/canvas/useBehaviourElements';
 import { useQaBoard } from '@/hooks/canvas/useQaBoard';
 import { useFollowMe } from '@/hooks/collab/useFollowMe';
 import { useShowFollowersMyView } from '@/hooks/collab/useShowFollowersMyView';
@@ -94,7 +92,6 @@ import { useFacilitator } from '@/hooks/collab/useFacilitator';
 import { useFocusLanding } from '@/hooks/collab/useFocusLanding';
 import { useFocusInvite } from '@/hooks/collab/useFocusInvite';
 import type { CanvasTool } from '@/components/palette/palette.types';
-import { useCellLinkPicker } from '@/hooks/canvas/useCellLinkPicker';
 import { useAccountApiBootstrap } from '@/hooks/persistence/useAccountApiBootstrap';
 import { usePublishPicture } from '@/hooks/persistence/usePublishedPicture';
 import { useCommentPicturesLoader } from '@/lib/comment-pictures';
@@ -135,11 +132,9 @@ import { usePhotoPicker } from '@/hooks/canvas/usePhotoPicker';
 import { warmBoundaryModel } from '@/lib/photo-model/client';
 import { usePhotoDraft } from '@/hooks/canvas/usePhotoDraft';
 import { useEditorImages } from '@/hooks/canvas/useEditorImages';
-import { useElementLinks } from '@/hooks/canvas/useElementLinks';
 import { useShareLinks } from '@/hooks/persistence/useShareLinks';
 import { useTabActions } from '@/hooks/persistence/useTabActions';
 import { useTeamLibrariesSweep } from '@/hooks/persistence/useTeamLibrariesSweep';
-import { useVoteReview } from '@/hooks/canvas/useVoteReview';
 import { useTeams } from '@/hooks/persistence/useTeams';
 import { useTabFolders } from '@/hooks/persistence/useTabFolders';
 import { useTabCanvas } from '@/hooks/canvas/useTabCanvas';
@@ -148,7 +143,6 @@ import { useDocumentKeys } from '@/hooks/editor/useDocumentKeys';
 import { useEditorViewport } from '@/hooks/canvas/useEditorViewport';
 import { useSlideDeck } from './useSlideDeck';
 import { slideFitOptions } from '@/lib/presentation-config';
-import { useCanvasPinchZoom } from '@/hooks/canvas/useCanvasPinchZoom';
 import { useCapabilities } from '@/hooks/persistence/useCapabilities';
 import { participantKey, type Participant } from '@/lib/identity';
 import { markNameConfirmed } from '@/lib/local-identity';
@@ -459,9 +453,6 @@ export function useEditorState(opts: { surface?: EditorSurface } = {}) {
   // serves the user-facing pickers.
   // The laser pen (docs/specs/008-canvas/laser-panel.md): persisted per browser, published with every
   // laser sample, and edited from the Laser Panel.
-  // The eraser's settings (docs/specs/008-canvas/eraser-panel.md): read by the erase gesture below and
-  // edited from the Eraser Panel.
-  const eraserSettings = useEraserConfig();
   // The format painter's settings (docs/specs/008-canvas/format-panel.md): which parts of a copied style
   // travel, read by the paint and edited from the Format Panel.
   const formatSettings = useFormatConfig();
@@ -1782,12 +1773,6 @@ export function useEditorState(opts: { surface?: EditorSurface } = {}) {
   // A workbench offers no AI: the person's agent sits beside it.
   const aiCapable = capabilities.aiEnabled && !workbenchMode;
 
-  // Pinch-to-zoom on touch screens + trackpad pinch (Ctrl+wheel).
-  const { isPinchingRef } = useCanvasPinchZoom({
-    canvasMainRef,
-    viewport,
-  });
-
   // Capture an Inbox element deep link BEFORE the tab-entry
   // effect below rewrites the hash to the plain #t= pin (docs/specs/013-workspace/inbox.md §1).
   // Consumed further down by useCollabDeepLink once the tab is ready.
@@ -2792,27 +2777,6 @@ export function useEditorState(opts: { surface?: EditorSurface } = {}) {
       }),
   });
 
-  // The interactive Behaviour elements that act on the SESSION rather than the
-  // document (docs/specs/012-collaboration/session-button.md, /106, /107): the session button's press, the reveal
-  // zone's local uncover, and the picker's roll.
-  const { pressSessionButton, revealedIds, toggleRevealForMe, pickerFor, setSessionConfigFor } =
-    useBehaviourElements({
-      activeId,
-      commitTabs,
-      tickTabs,
-      editsBlocked,
-      sessionToolsBlocked: runsBlocked,
-      selfParticipant,
-      livePresence,
-      activeTimer: activeTab.timer,
-      activeVote: activeTab.vote,
-      startTimer,
-      pauseTimer,
-      resumeTimer,
-      startVote,
-      startPoll: livePoll.startPoll,
-    });
-
   // Image domain (picker state, recent-images list, placement + fill
   // handlers). Lives in its own hook so the page no longer carries
   // that state or its six handlers — see useEditorImages + docs/specs/009-elements/images.md.
@@ -2887,13 +2851,6 @@ export function useEditorState(opts: { surface?: EditorSurface } = {}) {
   const { dropIconOnElement, removeIconFromElement, dropIconElementOnShape } =
     useInlineIconMutators({ editsBlocked, commit, tick, elements: activeTab.elements });
 
-  // Per-cell table links (docs/specs/008-canvas/canvas-and-palette.md). Which cell's link picker is open +
-  // the history-committed write into that cell's style. See
-  // useCellLinkPicker; the shared LinkPickerDialog renders against it
-  // in EditorView.
-  const { cellLinkPickerOpenFor, setCellLinkPickerOpenFor, openCellLinkPicker, applyCellLink } =
-    useCellLinkPicker({ editsBlocked, commit });
-
   // Deleting a Sheet asks before taking its sheet (docs/specs/029-sheets/sheet-store.md "Deleting a sheet").
   const readTabsForSheets = useCallback(() => tabsRef.current, []);
   const sheetDeleteGuard = useSheetDeleteGuard({
@@ -2947,44 +2904,6 @@ export function useEditorState(opts: { surface?: EditorSurface } = {}) {
     () => chainDeleteGuards(sheetDeleteGuard, boardDeleteGuard),
     [sheetDeleteGuard, boardDeleteGuard],
   );
-
-  // Element link picker state + the link read/write/follow handlers.
-  // See useElementLinks.
-  const {
-    linkPickerOpenForId,
-    setLinkPickerOpenForId,
-    linkPickerInitialMode,
-    openLinkPicker,
-    applyElementLink,
-    followLink,
-  } = useElementLinks({
-    currentSelectionIds,
-    commit,
-    tabs,
-    setActiveId,
-    setSelectedId,
-    setEditingId,
-    setFormatSourceId,
-    openDocument,
-  });
-
-  // Vote-results review (docs/specs/012-collaboration/session-tools.md): the local walkthrough of revealed top
-  // picks — focus highlight + Previous / Next / Done in the vote banner.
-  const {
-    voteReview,
-    voteResults,
-    jumpToVoteResult,
-    nextVoteResult,
-    prevVoteResult,
-    doneVoteReview,
-  } = useVoteReview({
-    activeTab,
-    selfId: voteSelfId,
-    facilitating: facilitator.isFacilitator,
-    scrollIntoView,
-    clearVote,
-    setVoteReviewIndex,
-  });
 
   // Drag state machine + its global pointer-move / pointer-up
   // listeners live in useEditorDrag (see apps/live/hooks/useEditorDrag.ts).
@@ -3203,6 +3122,8 @@ export function useEditorState(opts: { surface?: EditorSurface } = {}) {
     checkpointBurst,
     tabsRef,
     previewingRef,
+    // The canvas state's elements (components/canvas/state/useCanvasElements.ts): a vote review's step setter.
+    setVoteReviewIndex,
     getViewportCanvasRect,
     dropIconOnElement,
     removeIconFromElement,
@@ -3288,7 +3209,6 @@ export function useEditorState(opts: { surface?: EditorSurface } = {}) {
     rescopeShareLink,
     fitToScreen,
     folders,
-    followLink,
     hydrated,
     identityOnlyScreenOpen,
     imageContext,
@@ -3297,7 +3217,6 @@ export function useEditorState(opts: { surface?: EditorSurface } = {}) {
     importTextIntoActiveTab,
     importSceneIntoActiveTab,
     importScenesAsNewDocuments,
-    isPinchingRef,
     isReadOnly,
     // What this session may do (docs/specs/013-workspace/share-roles.md): a Participant's content gestures.
     can: participant.can,
@@ -3307,14 +3226,6 @@ export function useEditorState(opts: { surface?: EditorSurface } = {}) {
     remoteLaserTrails,
     cursorsHidden,
     linkActiveTabTo,
-    linkPickerOpenForId,
-    linkPickerInitialMode,
-    openLinkPicker,
-    applyElementLink,
-    cellLinkPickerOpenFor,
-    setCellLinkPickerOpenFor,
-    openCellLinkPicker,
-    applyCellLink,
     activeTabLoadState,
     // Slide deck (docs/specs/012-collaboration/presentation-mode.md): the whole surface in one object, like livePoll —
     // nothing outside the panel and the overlay reads into it.
@@ -3342,12 +3253,6 @@ export function useEditorState(opts: { surface?: EditorSurface } = {}) {
     moveDocumentToFolder,
     moveDocumentTo,
     nameConfirmed,
-    voteReview,
-    voteResults,
-    jumpToVoteResult,
-    nextVoteResult,
-    prevVoteResult,
-    doneVoteReview,
     newDocument,
     openComments,
     openDocument,
@@ -3387,22 +3292,14 @@ export function useEditorState(opts: { surface?: EditorSurface } = {}) {
     addMindParent,
     abandonMindNode,
     mindOutline,
-    pressSessionButton,
-    revealedIds,
-    toggleRevealForMe,
-    setSessionConfigFor,
-    pickerFor,
     qaBoard,
     setCanvasTool: pickCanvasTool,
-    eraserConfig: eraserSettings.config,
-    onChangeEraserField: eraserSettings.setField,
     formatConfig: formatSettings.config,
     onToggleFormatGroup: formatSettings.toggleGroup,
     onSetFormatMode: formatSettings.setMode,
     pressModeButton,
     setContextMenu,
     setDocumentSharePassword,
-    setLinkPickerOpenForId,
     setLoadingDocument,
     setPatternColor,
     setShortcutsEnabled,
@@ -3471,7 +3368,6 @@ export function useEditorState(opts: { surface?: EditorSurface } = {}) {
     drawMode,
     editsBlocked,
     endVoteUntallied: endVote,
-    eraserSettings,
     ideaPosts,
     liveActiveElements,
     markCheckpoint,
