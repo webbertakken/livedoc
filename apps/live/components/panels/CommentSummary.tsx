@@ -9,7 +9,7 @@ import type { Comment } from '@livedoc/document';
 import { AuthorDisc } from '@/components/primitives/AuthorDisc';
 import { MentionText } from '@/components/primitives/MentionText';
 import { initialsOf } from '@/lib/identity';
-import { formatRelativeTimeCompact, useRelativeNow } from '@/lib/relative-time';
+import { formatRelativeTimeCompact, hasKnownTime, useRelativeNow } from '@/lib/relative-time';
 
 export function CommentSummary({
   comment,
@@ -40,12 +40,14 @@ export function CommentSummary({
       <div className="min-w-0 flex-1">
         <div className="flex items-baseline gap-1 text-body">
           <span className="truncate text-slate-900 dark:text-slate-50">{comment.authorName}</span>
-          <time
-            dateTime={new Date(comment.createdAt).toISOString()}
-            className="shrink-0 text-supporting text-slate-500 dark:text-slate-400"
-          >
-            {formatRelativeTimeCompact(now - comment.createdAt)}
-          </time>
+          {hasKnownTime(comment.createdAt) ? (
+            <time
+              dateTime={new Date(comment.createdAt).toISOString()}
+              className="shrink-0 text-supporting text-slate-500 dark:text-slate-400"
+            >
+              {formatRelativeTimeCompact(now - comment.createdAt)}
+            </time>
+          ) : null}
         </div>
         {note ? <p className="text-supporting text-slate-500 dark:text-slate-400">{note}</p> : null}
         <p className="mt-0.5 line-clamp-3 whitespace-pre-wrap break-words text-body text-slate-700 dark:text-slate-200">
