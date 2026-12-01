@@ -403,7 +403,7 @@ test('A Pinned file is placed, saved again, and written into the file', async ({
     page.getByRole('button', { name: 'Save terms.txt' }).click(),
   ]);
   expect(saved.suggestedFilename()).toBe('terms.txt');
-  expect(await readFile((await saved.path())!, 'utf8')).toBe('The terms, as agreed.');
+  expect(await readFile(await saved.path(), 'utf8')).toBe('The terms, as agreed.');
 
   // Downloaded: a FileAttachment.
   const written = await fileAnnotationsOf(await downloadedPdf(page));

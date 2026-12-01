@@ -3,7 +3,7 @@
 // The Pinned file tool (docs/specs/035-pdf-documents/marks.md "Making a mark": A Pinned file): Insert > Pinned file…
 // asks for a file, sends it as the person's own, then takes the tool in hand holding it; a press places its paperclip,
 // one step of undo, and Select is in hand again. Taking any other tool, or Escape, lets the file go, nothing made.
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import type { Box, PagePoint, PinnedFile } from '@livedoc/pdf-documents';
 import { debugLog } from '@/lib/debug-log';
 import type { OfficeActions } from '@/lib/office/office-catalogue';
@@ -75,12 +75,10 @@ export function usePdfPinnedFileTool({
   const [held, setHeld] = useState<PinnedFile | null>(null);
   // Another tool taken, or Escape: the file let go, nothing made.
   const holding = inHand === 'pinned' && held !== null;
-  useEffect(() => {
-    if (inHand !== 'pinned' && held) {
-      setHeld(null);
-      debugLog('[pdf] pinned-file-let-go');
-    }
-  }, [inHand, held]);
+  if (inHand !== 'pinned' && held) {
+    setHeld(null);
+    debugLog('[pdf] pinned-file-let-go');
+  }
 
   const take = useCallback(async () => {
     if (!home) return;
