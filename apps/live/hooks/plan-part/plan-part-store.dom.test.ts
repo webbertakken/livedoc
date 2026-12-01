@@ -7,6 +7,9 @@ const load = vi.fn();
 const failNext = { value: false };
 
 type Store = typeof import('./plan-part-store');
+type PlanState = import('./plan-part-store').PlanState;
+// The store never looks inside the state it holds.
+const aState = (): PlanState => ({}) as PlanState;
 let store: Store;
 
 beforeEach(async () => {
@@ -45,7 +48,7 @@ describe('the Plan part’s store', () => {
 
   it('answers a waiting act once the host publishes its state', async () => {
     const waited = store.whenPlanPart('doc-1', 'add-plan-tab');
-    const state = {};
+    const state = aState();
 
     store.publishPlanState(state);
 
@@ -54,7 +57,7 @@ describe('the Plan part’s store', () => {
 
   it('answers at once when the state is already in', async () => {
     await store.requestPlanPart('doc-1', 'plan-tab');
-    const state = {};
+    const state = aState();
     store.publishPlanState(state);
 
     await expect(store.whenPlanPart('doc-1', 'delete-tab')).resolves.toBe(state);
@@ -62,7 +65,7 @@ describe('the Plan part’s store', () => {
 
   it('starts another document afresh', async () => {
     await store.requestPlanPart('doc-1', 'plan-tab');
-    store.publishPlanState({});
+    store.publishPlanState(aState());
 
     await store.requestPlanPart('doc-2', 'plan-content');
 
@@ -73,7 +76,7 @@ describe('the Plan part’s store', () => {
     const { result, rerender } = renderHook(() => store.usePlanState());
     expect(result.current).toBeNull();
 
-    const state = {};
+    const state = aState();
     store.publishPlanState(state);
     rerender();
     expect(result.current).toBe(state);

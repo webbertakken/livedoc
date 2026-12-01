@@ -15,14 +15,21 @@ import { usePlanTourLeftovers } from '@/hooks/plan/usePlanTourLeftovers';
 import { openSearchWithPrefetch } from '@/lib/open-search';
 import { planHidesCursors } from '@/lib/plan-cursors';
 import { useTourSquare } from '@/hooks/editor/useTourSquare';
-import { usePlanPresence } from '@/hooks/plan/usePlanPresence';
 import { boardClientPoint, dropPlanCardAt, PLAN_CARD_MISSED } from '@/hooks/plan/plan-card-drop';
 import { debugLog } from '@/lib/debug-log';
-import { usePlanItems } from '@/hooks/plan/usePlanItems';
 import { useLinkedActionCards, type LinkedActions } from '@/hooks/plan/useLinkedActionCards';
 import { actionsBoardIn } from '@/hooks/plan/linked-actions';
 import { usePlanNeeded } from '@/hooks/plan/usePlanNeeded';
 import { usePlanPartTrigger } from '@/hooks/plan-part/usePlanPartTrigger';
+import { usePlanPartView } from '@/hooks/plan-part/usePlanPartView';
+import {
+  deliverItems,
+  deliverItemTypes,
+  deliverPlanPresence,
+  planRoomRejoined,
+} from '@/hooks/plan-part/plan-room';
+import { useItemPerson } from '@/hooks/editor/useItemPerson';
+import type { ItemStoreState, ItemWrite } from '@livedoc/items';
 import { usePlanStatuses } from '@/hooks/plan/usePlanStatusNames';
 import { useFormActions } from '@/hooks/forms/useFormActions';
 import { useStarterSpreadsheet } from '@/hooks/forms/useStarterSpreadsheet';
@@ -30,7 +37,6 @@ import { usePlanTabConversion } from '@/hooks/plan/usePlanTabConversion';
 import { usePlanCoverWiring } from '@/hooks/plan/usePlanCoverWiring';
 import { usePlanTabSweep } from '@/hooks/plan/usePlanTabSweep';
 import { useTeamPeople } from '@/hooks/plan/useTeamPeople';
-import { useItemTypes } from '@/hooks/plan/useItemTypes';
 import { PLAN_LEFT_OUT_TOOLS } from '@/lib/mode-default-tool';
 import { useItemUndo } from '@/hooks/editor/useItemUndo';
 import {
@@ -1186,40 +1192,27 @@ export function useEditorState(opts: { surface?: EditorSurface } = {}) {
   );
   // Plan's state is a part loaded on demand (docs/specs/006-document/kinds-outside-the-canvas.md "The Plan part").
   usePlanPartTrigger(documentId, tabs, planNeeded);
-  const planItems = usePlanItems({
+  // The items, item types and card presence are the Plan part's; the core reads them as the part publishes them, with
+  // stand-ins until it is in whose writes wait for it (usePlanPartView).
+  const { planItems, itemTypes, planPresence } = usePlanPartView({
     documentId,
-    ready: hydrated && planNeeded,
     ownerId: selfParticipant.id,
-    name: selfParticipant.name,
-    color: selfParticipant.color,
-    shareCode: sessionShareCode,
-    tabScope: sessionTabScope,
-    pushUndo: itemUndo.push,
-    onError: (message) => toast.error(message),
-    // A card comment's mentions reach people as a canvas comment's do (docs/specs/026-plan/items.md "Comments").
-    onMentioned: (text, mentions, itemId, commentId) =>
+    storedItemTypes: documentItemTypes.itemTypes,
+  });
+  // What the part's items report back to the core: a card comment's mentions reach people as a canvas comment's do
+  // (docs/specs/026-plan/items.md "Comments"), and a person's own write reaches the Actions board.
+  const notifyCardMentions = useCallback(
+    (text: string, mentions: CommentMention[], itemId: string, commentId?: string) =>
       mentionNotifyRef.current(text, mentions, itemId, commentId),
-    onOwnWrite: (write, before) => linkedActionsRef.current?.noteOwnWrite(write, before),
-  });
-
-  // The document's item types (docs/specs/026-plan/item-types.md): what cards, panels and the palette's
-  // Cards category draw from, and the Card Types panel changes.
-  const itemTypes = useItemTypes({
-    documentId,
-    ownerId: selfParticipant.id,
-    shareCode: sessionShareCode,
-    stored: documentItemTypes,
-    setStored: setDocumentItemTypes,
-    pushUndo: itemUndo.push,
-    onError: (message) => toast.error(message),
-  });
-
-  // Whose hands are on which Plan card (docs/specs/026-plan/plan-board.md): sent and heard through the room.
-  const planPresence = usePlanPresence({
-    activeTabId: activeId,
-    peers: livePresence,
-    send: (op) => roomRef.current?.send({ kind: 'op', op }),
-  });
+    [],
+  );
+  const noteOwnItemWrite = useCallback(
+    (write: ItemWrite, before: ItemStoreState) =>
+      linkedActionsRef.current?.noteOwnWrite(write, before),
+    [],
+  );
+  // This person as sheets name them (the same one-way id as items).
+  const itemSelf = useItemPerson(selfParticipant.id, selfParticipant.name, selfParticipant.color);
 
   // The sheet store's bridge (docs/specs/029-sheets/sheet-store.md "Live for everyone"): the room's sheet ops reach
   // the lazily loaded sheet chunk through it, once a Sheet is drawn.
@@ -1261,7 +1254,7 @@ export function useEditorState(opts: { surface?: EditorSurface } = {}) {
             : {}),
         }
       : {}),
-    self: planItems.self,
+    self: itemSelf,
     // A Participant writes cells; only an Editor shapes the Sheet (docs/specs/013-workspace/share-roles.md).
     canEdit: participant.can.sheetCells,
     canShape: canEdit,
@@ -1344,29 +1337,30 @@ export function useEditorState(opts: { surface?: EditorSurface } = {}) {
     receiveQa: qaBoard.receiveQa,
     receiveDocumentTrashed: () => documentTrashed.setDocumentTrashed(true),
     resyncFromServer: async () => {
-      planItems.refetch();
+      if (documentId) planRoomRejoined(documentId, 'resync');
       sheets.resync();
       await resyncFromServer();
     },
     receiveChangeset: changesetFeed.receiveChangeset,
     receiveTextChangeset: changesetFeed.receiveTextChangeset,
-    receiveItems: planItems.receive,
-    receiveItemTypes: itemTypes.receive,
+    // The Plan part's room ops reach it when it is in (hooks/plan-part/plan-room.ts).
+    receiveItems: (op) => documentId && deliverItems(documentId, op),
+    receiveItemTypes: (op) => documentId && deliverItemTypes(documentId, op),
     receiveWorkbook: (op) => {
       debugLog('[workbook] settings received', { rev: op.rev });
       setDocumentWorkbook(op.workbook);
     },
-    receivePlanPresence: planPresence.receive,
+    receivePlanPresence: (from, op) => documentId && deliverPlanPresence(documentId, from, op),
     receiveSheets: sheets.receiveSheets,
     receiveSheetThread: sheets.receiveSheetThread,
     receiveSheetPresence: sheets.receiveSheetPresence,
     onRoomJoined: () => {
       void changesetFeed.checkSinceLoad();
-      planItems.refetch();
       sheets.resync();
       sheets.reannounce();
-      // A rejoined connection has a new presence id, which carries no hold until it is said again.
-      planPresence.reannounce();
+      // The items fetched again, and a hold said again: a rejoined connection has a new presence id, which carries no
+      // hold until it is said again.
+      if (documentId) planRoomRejoined(documentId, 'joined');
     },
   });
 
@@ -3263,5 +3257,12 @@ export function useEditorState(opts: { surface?: EditorSurface } = {}) {
     tick,
     toast,
     zoomRef,
+    // What the Plan part reads besides the fields above (components/plan/part/usePlanPart.ts).
+    documentItemTypes,
+    noteOwnItemWrite,
+    notifyCardMentions,
+    planNeeded,
+    pushItemUndo: itemUndo.push,
+    setDocumentItemTypes,
   };
 }

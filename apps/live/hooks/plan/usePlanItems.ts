@@ -17,7 +17,6 @@ import {
   applyItemWrite,
   asUndoWrite,
   inverseItemWrites,
-  itemPersonId,
   itemIdsOfWrite,
   mergeItemChanges,
   refetchedItemStore,
@@ -39,6 +38,7 @@ import {
 import { track } from '@/lib/telemetry';
 import { useAssignRef, useLatest } from '@/hooks/ui/useLatest';
 import type { ItemUndoStep } from '../editor/item-undo-journal';
+import { useItemPerson } from '../editor/useItemPerson';
 
 // A burst of revision gaps refetches once.
 const ITEM_REFETCH_DEBOUNCE_MS = 400;
@@ -125,7 +125,6 @@ export function usePlanItems(opts: {
   });
   const [store, setStore] = useState<ItemStoreState>(EMPTY_ITEM_STORE);
   const [status, setStatus] = useState<PlanItemsStatus>('loading');
-  const [personId, setPersonId] = useState<string | null>(null);
   // The newest store, which an optimistic write also moves on at once (before React renders it).
   const storeRef = useRef(store);
   useAssignRef(storeRef, store);
@@ -136,18 +135,7 @@ export function usePlanItems(opts: {
   // Items whose last write was refused or failed: the next load takes the server's copy of them as it is.
   const unconfirmedRef = useRef(new Set<string>());
 
-  useEffect(() => {
-    let live = true;
-    void itemPersonId(ownerId).then((id) => live && setPersonId(id));
-    return () => {
-      live = false;
-    };
-  }, [ownerId]);
-
-  const self = useMemo<ItemPerson | null>(
-    () => (personId ? { id: personId, name, color } : null),
-    [personId, name, color],
-  );
+  const self = useItemPerson(ownerId, name, color);
   const selfRef = useLatest(self);
 
   const scope = useMemo<ItemsScope | null>(
@@ -384,5 +372,9 @@ export function usePlanItems(opts: {
 
   const items = useMemo(() => new Map(store.items.map((i) => [i.id, i])), [store.items]);
 
-  return { store, items, status, self, write, writeQuiet, receive, refetch, comment, ownerId };
+  // One identity while nothing in it changed: the Plan part publishes it only when it did.
+  return useMemo(
+    () => ({ store, items, status, self, write, writeQuiet, receive, refetch, comment, ownerId }),
+    [store, items, status, self, write, writeQuiet, receive, refetch, comment, ownerId],
+  );
 }

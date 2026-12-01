@@ -509,13 +509,17 @@ describe('the Plan part', () => {
     );
   });
 
-  it.each(['components/plan/part/PlanPartHost.tsx', 'components/plan/part/usePlanPart.ts'])(
-    'keeps %s out of the page’s first load',
-    (module) => {
-      expect(page.has('hooks/plan-part/plan-part-store.ts')).toBe(true);
-      expect(page.has(module)).toBe(false);
-    },
-  );
+  // The host, and the hooks that moved into it (plans/0027 Slice 4): only the part runs them.
+  it.each([
+    'components/plan/part/PlanPartHost.tsx',
+    'components/plan/part/usePlanPart.ts',
+    'hooks/plan/usePlanItems.ts',
+    'hooks/plan/useItemTypes.ts',
+    'hooks/plan/usePlanPresence.ts',
+  ])('keeps %s out of the page’s first load', (module) => {
+    expect(page.has('hooks/plan-part/plan-part-store.ts')).toBe(true);
+    expect(page.has(module)).toBe(false);
+  });
 });
 
 describe('the document core', () => {
