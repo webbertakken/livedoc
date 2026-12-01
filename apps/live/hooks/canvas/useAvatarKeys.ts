@@ -45,7 +45,7 @@ export function useAvatarKeys({
 }) {
   // The listeners attach once per mode entry, so they must reach the LATEST
   // callbacks rather than the closures from the render that attached them
-  // (the same live-ref convention useEditorKeyboardShortcuts documents).
+  // (the same live-ref convention useCanvasKeyboardShortcuts documents).
   const liveRef = useLatest({ onSteer, onJump });
 
   useEffect(() => {

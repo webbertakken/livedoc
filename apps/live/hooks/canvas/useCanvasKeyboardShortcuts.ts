@@ -1,5 +1,7 @@
-// Global keyboard shortcuts for the editor route, lifted out of
-// editor-page.tsx so the page file stays focused on orchestration.
+// The canvas's keyboard shortcuts (docs/specs/006-document/kinds-outside-the-canvas.md "The editor's state"), run by
+// the canvas's state (components/canvas/state/useCanvasKeys.ts) while a canvas tab shows. While they listen they take
+// the document's keys too (undo, redo, search, Zen, the mode switch), in the canvas's order, and the core's listener
+// (hooks/editor/useDocumentKeys.ts) stands aside: the main listener claims the keyboard for as long as it is attached.
 //
 // The callbacks (undo, redo, deleteSelected, copy, paste, setCanvasTool,
 // add*, beginEdit, etc.) and the per-render selection / isReadOnly /
@@ -23,7 +25,6 @@ import { isMobileViewportSync } from '@/lib/responsive';
 import {
   EDIT_KEYS,
   runModShortcut,
-  coveredKeyRole,
   PARTICIPANT_KEYS,
   VIEW_TOOL_KEYS,
   WHITEBOARD_EDIT_KEYS,
@@ -35,11 +36,9 @@ import { isTypingTarget, passesHistoryChords } from '@/lib/typing-target';
 import { avatarActionForKey } from '@/lib/avatar-action-keys';
 import { altGraphHeld } from '@/lib/composed-key';
 import { restingTool, toolInHand } from '@/lib/escape-ladder';
+import { claimCanvasKeys, coveredKeyRole } from '@/hooks/editor/document-keys';
 
-// Re-exported so existing importers (the unit test) keep resolving.
-export { EDIT_KEYS, VIEW_TOOL_KEYS, type ShortcutAction } from './editor-shortcut-keys';
-
-export function useEditorKeyboardShortcuts(deps: EditorKeyboardShortcutsDeps): void {
+export function useCanvasKeyboardShortcuts(deps: EditorKeyboardShortcutsDeps): void {
   // Single mutable ref the keydown listeners read from. Repointed
   // on every render so a stale closure can't reach an outdated
   // callback. This is the React canon for "I want fresh references
@@ -431,7 +430,11 @@ export function useEditorKeyboardShortcuts(deps: EditorKeyboardShortcutsDeps): v
       if (!claimed && e.defaultPrevented) liveRef.current.onShortcutUsed?.();
     };
     window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
+    const release = claimCanvasKeys();
+    return () => {
+      release();
+      window.removeEventListener('keydown', onKey);
+    };
   }, [deps.enabled, liveRef]);
 
   // Space-tap on a selected element enters label edit mode. Held-

@@ -126,3 +126,23 @@ export const STROKE_HIT_SCREEN_PX = 6;
 export function strokeHitWidth(penWidth: number, zoom: number): number {
   return penWidth + (2 * STROKE_HIT_SCREEN_PX) / (zoom || 1);
 }
+
+// The key each whiteboard dock tool shows (and announces in aria-keyshortcuts); the canvas's keys bind them
+// (hooks/canvas/editor-shortcut-keys.ts WHITEBOARD_VIEW_KEYS / WHITEBOARD_EDIT_KEYS).
+export const WHITEBOARD_TOOL_KEYS = {
+  select: 'V',
+  main: '1',
+  second: '2',
+  third: '3',
+  path: 'P',
+  eraser: 'E',
+  sticky: 'N',
+  text: 'T',
+  rectangle: 'R',
+  ellipse: 'O',
+  diamond: 'D',
+  cylinder: 'C',
+  line: 'L',
+  arrow: 'A',
+  shapes: 'S',
+} as const;

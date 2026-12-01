@@ -8,7 +8,7 @@ import { isTypingTarget } from '@/lib/typing-target';
 
 // The Search panel's shortcut, Cmd/Ctrl+K or Cmd/Ctrl+. (docs/specs/007-editor/command-palette.md
 // "Shortcut"), for surfaces outside the editor. The editor binds the same chords inside its own
-// shortcut table (hooks/canvas/editor-shortcut-keys.ts); this hook is the Explorer page's.
+// document keys (hooks/editor/document-keys.ts runDocumentChord); this hook is the Explorer page's.
 // Like the editor it stands down when the Keyboard Shortcuts setting is off, while typing in a
 // text field (the editor's chords skip text fields too), while a dialog is open, and for a key another handler
 // already took. A dialog is one counted by the modal guard or any `aria-modal` element in the page, so an ad-hoc

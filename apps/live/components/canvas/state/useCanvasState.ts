@@ -2,6 +2,7 @@ import type { DocumentCore } from '@/app/document/[id]/EditorContext';
 import { useBoardActions } from './useBoardActions';
 import { useCanvasCollab } from './useCanvasCollab';
 import { useCanvasEdits } from './useCanvasEdits';
+import { useCanvasKeys } from './useCanvasKeys';
 import { useCanvasLaser } from './useCanvasLaser';
 import { useCanvasUpkeep } from './useCanvasUpkeep';
 
@@ -11,6 +12,7 @@ import { useCanvasUpkeep } from './useCanvasUpkeep';
 // person's own view. The canvas's fields leave the document core for it slice by slice (plans/0027).
 export function useCanvasState(core: DocumentCore) {
   useCanvasUpkeep(core);
+  useCanvasKeys(core);
   const collab = useCanvasCollab(core);
   const boards = useBoardActions(core);
   const edits = useCanvasEdits(core);

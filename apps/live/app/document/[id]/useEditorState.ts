@@ -87,7 +87,6 @@ import { isTextDocumentTab, opensInOf, settleFlowcharts } from '@livedoc/documen
 import { settleChipsInTabs } from '@/lib/settle-tabs';
 import { lockedElementIds } from '@/lib/tab-cleanup';
 import { useEditorMode } from '@/hooks/editor/useEditorMode';
-import { selectAllIds } from '@/lib/select-all-ids';
 import { editorModeShortcut } from '@/hooks/editor/editor-mode-shortcut';
 import { announce } from '@/lib/announcer';
 import { peerModeSwitchMessage } from '@/lib/peer-mode-switch';
@@ -117,7 +116,6 @@ import { useDocumentHistory } from '@/hooks/editor/useDocumentHistory';
 import { useCanvasA11y } from '@/hooks/canvas/useCanvasA11y';
 import { useLaneSettle } from '@/hooks/canvas/useLaneSettle';
 import { useBurstCheckpoint } from '@/hooks/editor/useBurstCheckpoint';
-import { useNudgeSelection } from '@/hooks/canvas/useNudgeSelection';
 import { useFolders } from '@/hooks/persistence/useFolders';
 import { useConfirm } from '@/hooks/ui/useConfirm';
 import { useToast } from '@/hooks/ui/useToast';
@@ -161,7 +159,7 @@ import { useTeams } from '@/hooks/persistence/useTeams';
 import { useTabFolders } from '@/hooks/persistence/useTabFolders';
 import { useTabCanvas } from '@/hooks/canvas/useTabCanvas';
 import { useTabSession } from '@/hooks/persistence/useTabSession';
-import { useEditorKeyboardShortcuts } from '@/hooks/canvas/useEditorKeyboardShortcuts';
+import { useDocumentKeys } from '@/hooks/editor/useDocumentKeys';
 import { useEditorViewport } from '@/hooks/canvas/useEditorViewport';
 import { useSlideDeck } from './useSlideDeck';
 import { slideFitOptions } from '@/lib/presentation-config';
@@ -596,7 +594,7 @@ export function useEditorState(opts: { surface?: EditorSurface } = {}) {
   // safe to publish, rather than the owner id, which is a guest's credential.
   const voteSelfId = participantKey(selfParticipant);
   // Keyboard-shortcut catalog modal + per-device disable toggle.
-  // The toggle gates EVERY shortcut in useEditorKeyboardShortcuts
+  // The toggle gates EVERY shortcut, the document's (useDocumentKeys) and the canvas's,
   // below; the modal opens from a button in the TabBar.
   const { enabled: shortcutsEnabled, setEnabled: setShortcutsEnabled } = useShortcutsEnabled();
   // Sharing, session-permission and realtime-room infrastructure: the
@@ -2286,7 +2284,7 @@ export function useEditorState(opts: { surface?: EditorSurface } = {}) {
   // Assignees: the members of your teams (docs/specs/026-plan/items.md "Who may do what").
   const teamPeople = useTeamPeople(selfParticipant.id, planNeeded && !workbenchMode, !!accountId);
   // Whether a Plan board covers the canvas (docs/specs/026-plan/plan-board.md "Fill Tab"): see usePlanCoverWiring.
-  const planCover = usePlanCoverWiring({ activeTab, tabs });
+  usePlanCoverWiring({ activeTab, tabs });
   // Plan's starts make a spreadsheet and link it (docs/specs/029-sheets/plan-links.md "Starts and tours"), filed
   // beside this document when its owner keeps it.
   // A spreadsheet made from here is filed beside this document when its owner keeps it, as a copy is.
@@ -3480,20 +3478,6 @@ export function useEditorState(opts: { surface?: EditorSurface } = {}) {
     setVoteReviewIndex,
   });
 
-  // Keyboard nudge (docs/specs/008-canvas/canvas-and-palette.md Move). See useNudgeSelection for the
-  // burst-coalescing + auto-rebind behaviour; this hook also owns
-  // the timer-cleanup-on-unmount that the prior inline version
-  // didn't have.
-  const nudgeSelection = useNudgeSelection({
-    isReadOnly,
-    readSelection,
-    activeTab,
-    laneBoard: esBoard,
-    markCheckpoint,
-    tick,
-    autoRebindArrowsRef,
-  });
-
   // Drag state machine + its global pointer-move / pointer-up
   // listeners live in useEditorDrag (see apps/live/hooks/useEditorDrag.ts).
   // The hook owns the drag state and the four `begin*` dispatchers.
@@ -3628,99 +3612,23 @@ export function useEditorState(opts: { surface?: EditorSurface } = {}) {
     panelLayout.setZenMode(next);
   };
 
-  // Global keyboard shortcuts (Escape cancels modes / deselects, Delete /
-  // Backspace wipes selection, Cmd-Z / Cmd-Shift-Z undo / redo, Cmd-X / -C
-  // / -V cut / copy / paste, Cmd-D duplicate, V / H / K canvas-tool switch,
-  // Z zen, z-order + fit-to-screen). The full keymap + rationale lives in
-  // useEditorKeyboardShortcuts and is catalogued in docs/specs/008-canvas/canvas-and-palette.md.
-  useEditorKeyboardShortcuts({
-    canvasCovered: planCover.canvasCovered,
-    formatSourceId,
-    setFormatSourceId,
-    readSelection,
-    editingId,
+  // The keyboard (docs/specs/006-document/kinds-outside-the-canvas.md "The editor's state"): the document's keys
+  // (undo, redo, search, Zen, the mode switch) are the core's, on every tab; the canvas's keys are the canvas
+  // state's (components/canvas/state/useCanvasKeys.ts), listening only while a canvas tab shows. The keymap is
+  // catalogued in docs/specs/008-canvas/canvas-and-palette.md "Keyboard shortcuts".
+  const cycleEditorMode = editorModeShortcut(editorMode, announce);
+  const openSearch = () => openSearchWithPrefetch(dialogs.setSearchOpen, loadAllTabs);
+  useDocumentKeys({
     isReadOnly,
     participant: participant.participating,
-    deleteSelected,
-    deleteMultiSelected,
     undo,
     redo,
-    copySelection,
-    setCanvasTool: pickCanvasTool,
-    canvasTool,
-    addShape,
-    addText,
-    addSticky,
-    addArrow,
-    onAddImage: addImage ?? null,
-    onBeginFreehand: beginFreehand,
-    canGrowMindNode,
-    onGrowMindNode: growMindNode,
-    onEscapeMindNode: escapeGrownMindNode,
-    onBeginShapePen: beginShapePen,
-    onBeginEditSelected: beginEdit,
-    onNudgeSelection: nudgeSelection,
-    onTypeIntoSelected: typeIntoSelected,
-    pendingDraw,
-    onCancelDraw: cancelDrawShape,
-    onToggleLock: () => {
-      if (readSelection().multiSelectedIds.size > 0) {
-        toggleLockMultiSelected();
-      } else {
-        toggleLockSelected();
-      }
-    },
-    onSelectAll: () => {
-      // Hidden / locked layers are left out.
-      const allIds = selectAllIds(activeTab, layerInertIds);
-      if (allIds.size === 0) return;
-      setSelectedId(null);
-      setMultiSelectedIds(allIds);
-    },
-    onDuplicate: () => {
-      if (readSelection().multiSelectedIds.size > 0) {
-        duplicateMultiSelected();
-      } else {
-        duplicateSelected();
-      }
-    },
-    onCut: () => {
-      // Copy to the in-app clipboard, then delete: the two halves the
-      // editor already exposes, composed into one undo-friendly action.
-      copySelection({ cut: true });
-      if (readSelection().multiSelectedIds.size > 0) {
-        deleteMultiSelected({ cut: true });
-      } else {
-        deleteSelected({ cut: true });
-      }
-    },
-    onBringToFront: bringSelectedToFront,
-    onSendToBack: sendSelectedToBack,
-    onFitToScreen: fitToScreen,
-    onCycleEditorMode: editorModeShortcut(editorMode, announce),
-    onFlipSelection: flipSelected,
-    onDeselect: deselect,
-    onZoomIn: () => setViewportZoom((z) => Math.min(5, Math.round((z + 0.1) * 10) / 10)),
-    onZoomOut: () => setViewportZoom((z) => Math.max(0.1, Math.round((z - 0.1) * 10) / 10)),
-    onZoomReset: () => setViewportZoom(1),
+    onOpenSearch: openSearch,
     zenMode: panelLayout.zenMode,
     onToggleZen: toggleZenMode,
-    onOpenSearch: () => openSearchWithPrefetch(dialogs.setSearchOpen, loadAllTabs),
+    onCycleEditorMode: cycleEditorMode,
     onShortcutUsed: powerUserOffer.onShortcutUsed,
     enabled: keyboardEnabled,
-    // A whiteboard's keys are its dock's (docs/specs/023-draw-mode/draw-mode.md "Keyboard shortcuts").
-    whiteboard: whiteboardDock.whiteboard
-      ? {
-          pickSelect: whiteboardDock.pickSelect,
-          pickPen: whiteboardDock.pickPen,
-          pickEraser: whiteboardDock.pickEraser,
-          pickSticky: whiteboardDock.pickSticky,
-          pickText: whiteboardDock.pickText,
-          pickShape: whiteboardDock.pickShape,
-          pickPath: whiteboardDock.pickPath,
-          openShapes: whiteboardDock.openShapes,
-        }
-      : null,
   });
 
   // The workbench's side of the conversation, and the ends the editor learns of.
@@ -3824,6 +3732,15 @@ export function useEditorState(opts: { surface?: EditorSurface } = {}) {
     // write to zen state, so exiting a presentation restores whatever zen the
     // user actually had.
     zenMode: panelLayout.zenMode || slideDeck.presentingAt !== null,
+    // The canvas's keys (components/canvas/state/useCanvasKeys.ts): what they read of the core.
+    keyboardEnabled,
+    cycleEditorMode,
+    openSearch,
+    onShortcutUsed: powerUserOffer.onShortcutUsed,
+    escapeGrownMindNode,
+    canGrowMindNode,
+    typeIntoSelected,
+    autoRebindArrowsRef,
     ...dialogs,
     ...uiState,
     ...persistence,

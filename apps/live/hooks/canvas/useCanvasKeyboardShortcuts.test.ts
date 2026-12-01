@@ -1,6 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { EDIT_KEYS, VIEW_TOOL_KEYS, type ShortcutAction } from './useEditorKeyboardShortcuts';
-import { runModShortcut } from './editor-shortcut-keys';
+import {
+  EDIT_KEYS,
+  VIEW_TOOL_KEYS,
+  runModShortcut,
+  type ShortcutAction,
+} from './editor-shortcut-keys';
 
 // The hook's keydown effect needs jsdom + window event dispatch, which
 // this workspace's node-env vitest doesn't run (see docs/specs/003-system-architecture/testing.md).

@@ -62,7 +62,7 @@ function pressOf(step: KeyStep, platform: OfficePlatform): Press {
   };
 }
 
-// What the editor's history keys run for a press, as useEditorKeyboardShortcuts hands them on.
+// What the editor's history keys run for a press, as useDocumentKeys and the canvas's keys hand them on (runDocumentChord).
 function historyOf(press: Press): string | null {
   if (!press.ctrlKey && !press.metaKey) return null;
   let ran: string | null = null;

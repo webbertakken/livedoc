@@ -73,7 +73,7 @@ type IconButtonProps = {
   // Single-key shortcut letter (e.g. "R"). Renders a corner badge
   // whenever the user is holding Cmd/Ctrl, so the palette becomes a
   // self-documenting cheat sheet without permanent visual clutter.
-  // The shortcut itself is bound centrally in useEditorKeyboardShortcuts;
+  // The shortcut itself is bound in useCanvasKeyboardShortcuts;
   // this prop is purely the visual reveal.
   shortcut?: string;
   // Optional HTML5 drag source. Used by the icon tiles so an icon can be

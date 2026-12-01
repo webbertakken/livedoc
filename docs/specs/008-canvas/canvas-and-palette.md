@@ -818,7 +818,7 @@ The same pill also **offers** a modifier the user may not know about, which is t
 
 ## Keyboard shortcuts
 
-The editor's global shortcuts are bound centrally in `useEditorKeyboardShortcuts` (wired from `useEditorState`) and catalogued for the user in the **Keyboard Shortcuts** dialog (`ShortcutsDialog.tsx`). The dialog also carries a per-device on/off toggle (`useShortcutsEnabled`, localStorage) so a screen-reader user can hand every key back to the system. The bindings track the conventions shared by Excalidraw, tldraw, Figma / FigJam, and Miro so muscle memory carries over; where we diverge it is called out below. `⌘` = Cmd on macOS, Ctrl on Windows / Linux.
+The editor's shortcuts are two listeners ([The editor's state](../006-document/kinds-outside-the-canvas.md#the-editors-state)): the document's keys (undo, redo, search, Zen, the mode switch) in `useDocumentKeys`, the core's, on every tab; the canvas's keys in `useCanvasKeyboardShortcuts`, run by the canvas's state (`useCanvasKeys`) only while a canvas tab shows, so on a text document, spreadsheet or PDF tab no tool, element or selection key acts. Both are catalogued for the user in the **Keyboard Shortcuts** dialog (`ShortcutsDialog.tsx`). The dialog also carries a per-device on/off toggle (`useShortcutsEnabled`, localStorage) so a screen-reader user can hand every key back to the system. The bindings track the conventions shared by Excalidraw, tldraw, Figma / FigJam, and Miro so muscle memory carries over; where we diverge it is called out below. `⌘` = Cmd on macOS, Ctrl on Windows / Linux.
 
 **Tools** (plain key, no modifier — non-mutating tools work for view-role visitors too):
 

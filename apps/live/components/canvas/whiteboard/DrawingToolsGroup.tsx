@@ -13,7 +13,7 @@ import {
 import { penColourCss } from '@livedoc/document';
 import { penLabel } from '@/lib/whiteboard-prefs';
 import { useCanvasSurface } from '@/components/canvas/CanvasSurfaceContext';
-import { WHITEBOARD_TOOL_KEYS } from '@/hooks/canvas/editor-shortcut-keys';
+import { WHITEBOARD_TOOL_KEYS } from '@/lib/whiteboard-tool';
 import type { WhiteboardDockModel } from '@/hooks/canvas/useWhiteboard';
 import { DockButton, DockToolbar } from './DockToolbar';
 import { ToolbarDivider } from '@/components/chrome/ToolbarGroup';
