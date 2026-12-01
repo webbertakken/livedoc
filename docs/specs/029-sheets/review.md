@@ -65,7 +65,8 @@ mentions, assignees, reactions, resolve and reopen, the same thread 0019 specifi
   with no marker; undoing the deletion brings the row or column back with its id, and the marker with it (default,
   D653). A merged area's thread is its top-left cell's.
 - **Copies**: copying cells, Duplicate, Copy To and Make a Copy of a sheet carry no threads: a thread is a
-  conversation about the original's cells, as a pasted element leaves its own behind (default, D654).
+  conversation about the original's cells, as a pasted element leaves its own behind (default, D654). File › Make a
+  Copy of the spreadsheet carries them only when Copy comments is ticked ([Files and print](files-and-print.md), D703).
 - **A spreadsheet in This Browser** holds no comments: a comment needs an author on the document, which only a synced
   spreadsheet has; Insert › Comment and its keys are dimmed there, each hint saying to sync (default, D656).
 - **Limits**: up to 1,000 threads a sheet (`SHEET_THREADS_MAX`) and 500 comments a thread
