@@ -86,3 +86,38 @@ LiveDoc did not write, after a change to a writer, a reader or the model.
    (`SampleDoc.docx`'s body, Calibri by its theme, in Carlito), and one it does not carry in its fallback (Arial
    Black in Arimo), as the editor draws them. Anything else that differs is a bug, written up with the file that
    shows it.
+
+## Spreadsheets
+
+A spreadsheet has no Export dialog either: File › Download writes each format
+([Files and print](../specs/029-sheets/files-and-print.md#download)). Prove every format with readers LiveDoc did not
+write, after a change to a writer, a reader, the formats or the engine.
+
+1. Run the office project's stack and write a throwaway Playwright spec under `apps/live/e2e/office/`; delete it
+   afterwards. Read the corpus from `process.cwd()` (`../../packages/sheets/corpus`): the specs are ES modules, so
+   `__dirname` is not there.
+2. Open real files with File › Open on a new spreadsheet, never one typed for the test alone:
+   `excel/SampleSS.xlsx` (three sheets, a colour), `excel/Formatting.xlsx` (dates in many formats),
+   `excel/WithDrawing.xlsx` (pictures) and `libreoffice/DateFormatTests.ods` (`TEXT` over every date code). Wait for
+   the grid, then close the import report if one shows.
+3. Download each item of File › Download in turn: `.xlsx`, `.ods`, `.fods`, `.csv` and `.tsv` (the open sheet), the
+   zipped Web Page, and PDF (the print settings view's **Export**). The other standard's download asks first: press
+   the dialog's **Download**.
+4. Read the workbooks with LibreOffice, under a CPU slot and with a profile of its own, every sheet to CSV:
+   `soffice -env:UserInstallation=file:///tmp/lo-verify-sheets --headless --convert-to "csv:Text - txt - csv (StarCalc):44,34,76,1,,0,false,true,false,false,false,-1" --outdir <dir> <files>`.
+   Convert the source file the same way and compare sheet by sheet: `.xlsx`, `.ods` and `.fods` each hold the source's
+   values exactly.
+5. LibreOffice recalculates a file it did not write, so step 4 checks the values and LibreOffice's own engine,
+   never our answers to formulas. Read those from the files: our cached values (`<v>` after each `<f>` in an `.xlsx`
+   sheet) against the source's (`office:string-value` in its `content.xml`, `<v>` in an `.xlsx`), cell by cell. Where
+   they differ, [Google's tokens](https://developers.google.com/workspace/sheets/api/guides/formats) decide which is
+   right; LibreOffice's engine is no judge (it draws `TEXT(date; "d-m-y")` as `11-10-y`, its own file says `11-10-52`).
+6. Compare `.csv` and `.tsv` with LibreOffice's CSV of the source made "as shown" (the ninth option `true`), after
+   taking out the carriage returns: ours end lines with CRLF, as Google's do.
+7. Test the Web Page with `unzip -tq`: one `<sheet>.html` a sheet shown, and `resources/sheet.css`.
+8. Read the PDF with poppler: `pdfinfo` says `Producer: LiveDoc` and the paper the print settings chose; `pdffonts`
+   says `yes` under `emb` for every font; `pdftotext -layout` gives the open sheet's cells as shown;
+   `pdfimages -list` lists its pictures.
+9. A drawing holding anything LiveDoc cannot draw (an EMF or WMF picture, as in `WithDrawing.xlsx`) is kept whole and
+   shows no picture ([Standard mapping](../specs/029-sheets/standard-mapping.md), D275, D628): its downloads still
+   carry it, so check the `.xlsx` lists the source's `xl/media` parts rather than expect pictures on the grid.

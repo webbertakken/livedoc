@@ -158,3 +158,14 @@ describe('readDataStyle', () => {
     expect(read('J')).toBeNull();
   });
 });
+
+// formatting.md "Number formats" (D706): a year of `y` is two digits, of `yyy` four.
+describe('a year of one or three letters', () => {
+  it('writes y as a short year and yyy as a long one', () => {
+    expect(dataStyleXml('Y', 'd-m-y')!.join('')).toContain('<number:year/>');
+    expect(dataStyleXml('Y', 'd-m-y')!.join('')).not.toContain('<number:text>y');
+    expect(dataStyleXml('Y', 'ddd-mmm-yyy')!.join('')).toContain(
+      '<number:year number:style="long"/>',
+    );
+  });
+});

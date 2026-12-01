@@ -74,7 +74,9 @@ describe('TEXT format codes', () => {
     [46303, 'mmmmm', 'O'],
     [46303.6, 'hh:mm', '14:24'],
     [46303.6, 'h:mm AM/PM', '2:24 PM'],
-    [46303.25, 'h:mm a/p', '6:00 A'],
+    // a/p in the case it is written (Google's token table, D706).
+    [46303.25, 'h:mm a/p', '6:00 a'],
+    [46303.25, 'h:mm A/P', '6:00 A'],
     [1.5, '[h]:mm', '36:00'],
     [0.5, '[mm]:ss', '720:00'],
     [0.5, '[ss]', '43200'],
