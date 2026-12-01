@@ -3,7 +3,7 @@
 // a unit square scaled to the Note's box, y up as page space is; curves are runs of points, so the overlay, a thumbnail
 // and the appearance a bake writes draw it alike. Pure geometry.
 import type { PagePoint } from './engine-contract';
-import type { Box, NoteGlyph, NoteMark } from './mark';
+import type { NoteGlyph, NoteMark } from './mark';
 
 /** Each glyph as the standard's `Name` for a `Text` (marks.md "In the file"). */
 export const NOTE_FILE_NAMES = {
@@ -197,7 +197,7 @@ export function noteDrawing({ rect, glyph, colour }: NoteShape): {
     readonly closed: boolean;
   }[];
 } {
-  const [left, bottom, right, top] = rect as Box;
+  const [left, bottom, right, top] = rect;
   const side = Math.min(right - left, top - bottom);
   const at = ([u, v]: Unit): PagePoint => ({
     x: left + u * (right - left),
