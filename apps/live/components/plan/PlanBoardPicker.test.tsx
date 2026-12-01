@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import { Suspense, use } from 'react';
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { PlanBoardPicker } from './PlanBoardPicker';
 
@@ -221,7 +222,39 @@ describe('Start Planning, opened from the add menu', () => {
     expect(rail(name).getAttribute('aria-current')).toBe('true');
   });
 
-  it('lands on Recommended the next time, and with no landing asked for', () => {
+  // A render React throws away (a busy main thread interrupting it, a sibling that suspends) reads no less: the
+  // landing is let go only once the start is on screen.
+  it('lands where asked when its first render is thrown away', async () => {
+    const { setPlanStartLanding } = await import('@/lib/plan-start-landing');
+    setPlanStartLanding('p1', 'boards');
+    let arrive = () => {};
+    const ready = new Promise<void>((resolve) => {
+      arrive = resolve;
+    });
+    const Sibling = () => {
+      use(ready);
+      return null;
+    };
+    await act(async () => {
+      render(
+        <Suspense fallback={null}>
+          <PlanBoardPicker onPick={vi.fn()} tabId="p1" />
+          <Sibling />
+        </Suspense>,
+      );
+    });
+    await act(async () => {
+      arrive();
+      await ready;
+    });
+    expect(rail(/^Boards/).getAttribute('aria-current')).toBe('true');
+  });
+
+  it('lands on Recommended the next time, and with no landing asked for', async () => {
+    const { setPlanStartLanding } = await import('@/lib/plan-start-landing');
+    setPlanStartLanding('p1', 'sheets');
+    show({ tabId: 'p1' });
+    cleanup();
     show({ tabId: 'p1' });
     expect(rail(/^Recommended/).getAttribute('aria-current')).toBe('true');
   });

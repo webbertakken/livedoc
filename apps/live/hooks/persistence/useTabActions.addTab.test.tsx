@@ -3,7 +3,7 @@ import { renderHook } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { Tab } from '@livedoc/document';
 import { track } from '@/lib/telemetry';
-import { clearPlanStartLandings, takePlanStartLanding } from '@/lib/plan-start-landing';
+import { clearPlanStartLandings, peekPlanStartLanding } from '@/lib/plan-start-landing';
 import type { AddTabChoice } from '@/lib/new-tab-seed';
 import { useTabActions } from './useTabActions';
 
@@ -92,7 +92,7 @@ describe('adding a Board, Sheet or Dashboard', () => {
     const added = add(choice, { ...first, opensIn: 'draw' });
     expect(added.opensIn).toBe('plan');
     expect(added.kind).toBeUndefined();
-    expect(takePlanStartLanding(added.id)).toBe(landing);
+    expect(peekPlanStartLanding(added.id)).toBe(landing);
     expect(track).toHaveBeenCalledWith('Tab', 'Created', type);
   });
 });
