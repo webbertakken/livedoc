@@ -242,7 +242,7 @@ no pages of their own.
 ### Export comments
 
 - It writes the listed threads, the panel's filters and search applied, as Resolve all acts on them; every mark
-  without comments is written too where Which reads All `(default)`.
+  without comments is written too where nothing narrows the list (Which reads All, no search or filter) `(default)`.
 - What is written is what the bake writes ([In the file](#in-the-file)): each mark as its annotation, `NM` its id, its
   first comment in `Contents` or as the first reply, each reply with `IRT` to the mark, a resolved thread's state
   reply; the file's own threads as the file has them `(default)`.
@@ -267,12 +267,18 @@ no pages of their own.
     opened file is `(default)`.
 - Skipped, and counted: an annotation for a page this PDF does not have; a kind LiveDoc does not make (a caret, a
   sound, a file attachment); a mark already here by its `NM`, so importing one file twice adds nothing `(default)`.
+  - A mark the file names by its object, or not at all, takes a name made from all the file says of it, the same
+    each time `(default)`.
 - An import is one change for everyone, as Resolve all is, never a step of anyone's undo `(default)`.
   - Its marks are LiveDoc's from then on: moved, restyled and deleted as any mark.
   - Its threads are the room's: replied to, resolved and reopened as LiveDoc's, deleted by Delete all or with their
     mark; each imported comment is kept as the file wrote it, never edited, deleted or reacted to.
 - It says how it went: "12 comments imported.", "12 comments imported. 3 were for pages this PDF doesn't have.";
   one with nothing to import says "That file holds no comments LiveDoc can read." `(default)`.
+  - It counts as readers do, every annotation a comment: each mark it adds and each reply in its thread; a state
+    reply is none `(default)`.
+  - One whose every comment is here already says "Those comments are here already." `(default)`.
+  - A file past the cap says "That file is too large: comments files of up to 8 MB can be imported." `(default)`.
 
 ## When the mark goes
 
@@ -343,6 +349,7 @@ who cannot open the document.
 | ------------------------------- | --------- | -------------------------------------------------------------------------- |
 | `PDF_THREAD_MAX_COMMENTS`       | 500       | `(default)` Comments in one thread; a longer one is closed for new replies |
 | `PDF_IMPORT_COMMENTS_MAX_BYTES` | 8,000,000 | `(default)` An FDF or XFDF file; the api's body cap                        |
+| `PDF_IMPORT_COMMENTS_MAX`       | 10,000    | `(default)` Annotations one import reads; the rest are counted as skipped  |
 | `PDF_READING_DOCUMENTS_MAX`     | 50        | `(default)` PDFs whose read state and ticks one browser keeps              |
 
 A comment's own length is LiveDoc's comments' limit.
@@ -382,10 +389,12 @@ skipped=<n>`, `[pdf] comments-import-refused reason=<format|size|empty>`,
 
 ## Errors
 
-| When                                 | A person sees                                                   |
-| ------------------------------------ | --------------------------------------------------------------- |
-| An import's file is not FDF or XFDF  | "That file holds no comments LiveDoc can read."                 |
-| An import names pages this PDF lacks | "12 comments imported. 3 were for pages this PDF doesn't have." |
-| An export cannot be made             | "The comments couldn't be exported."                            |
-| A thread is full                     | "This thread is full. Start a new comment."                     |
-| A comment cannot be sent             | It stays in the composer: "Not sent. Try again."                |
+| When                                 | A person sees                                                           |
+| ------------------------------------ | ----------------------------------------------------------------------- |
+| An import's file is not FDF or XFDF  | "That file holds no comments LiveDoc can read."                         |
+| An import names pages this PDF lacks | "12 comments imported. 3 were for pages this PDF doesn't have."         |
+| An import's file is past the cap     | "That file is too large: comments files of up to 8 MB can be imported." |
+| An import's comments are here        | "Those comments are here already."                                      |
+| An export cannot be made             | "The comments couldn't be exported."                                    |
+| A thread is full                     | "This thread is full. Start a new comment."                             |
+| A comment cannot be sent             | It stays in the composer: "Not sent. Try again."                        |

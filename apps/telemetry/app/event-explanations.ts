@@ -1051,6 +1051,8 @@ export const EXACT: Readonly<Record<string, string>> = {
     'Someone chose Open a PDF file in New Document, which opened the chosen PDF as a new PDF document.',
   'Pdf|Imported|Tab':
     'Someone chose a PDF from their computer in the + menu, which added it to the document as a PDF tab.',
+  'Pdf|Imported|Comments':
+    'Someone imported an XFDF or FDF comments file onto a PDF document, its comments becoming marks and threads.',
   'Pdf|Imported|EmbeddedFile':
     'Someone opened a PDF carried inside a PDF document as a new PDF document of its own.',
   'Pdf|Exported|EmbeddedFile':

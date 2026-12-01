@@ -1726,8 +1726,8 @@ export const PDFS_IMPORTED = chart(
   'Pdf',
   'Imported',
   'PDFs Opened From Files',
-  'A PDF from the computer, or one carried inside a PDF, opened as a new PDF document or added as a PDF tab, by the way it arrived.',
-  { types: ['Explorer', 'Tab', 'EmbeddedFile', 'NewDocument'] },
+  'A PDF from the computer, or one carried inside a PDF, opened as a new PDF document or added as a PDF tab, by the way it arrived; and a comments file read onto a PDF.',
+  { types: ['Explorer', 'Tab', 'EmbeddedFile', 'NewDocument', 'Comments'] },
 );
 
 export const PDF_MARKS_ADDED = chart(

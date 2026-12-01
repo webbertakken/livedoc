@@ -60,7 +60,7 @@ export function usePdfCommentFilters() {
     [clearAll, narrowed],
   );
 
-  return { filters, setFilters, refine, setRefine, clearAll, actions };
+  return { filters, setFilters, refine, setRefine, clearAll, actions, narrowed };
 }
 
 export type PdfCommentFiltersState = ReturnType<typeof usePdfCommentFilters>;

@@ -8,7 +8,10 @@ export {
   COMMENTS_FILE_TYPES,
   type CommentsExported,
   type CommentsFileFormat,
+  type CommentsImported,
+  type CommentsImportRefusal,
 } from './comments-file';
+export { ImportedComments, type ImportedCommentsApplied } from './imported-comments';
 export { PageName } from './page-name';
 export { PdfDate } from './pdf-date';
 export {

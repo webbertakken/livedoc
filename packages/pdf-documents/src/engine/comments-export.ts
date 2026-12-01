@@ -2,32 +2,18 @@
 // read back as annotations for a comments file. The marks asked for, every reply, state and member answering them,
 // each naming its page from 0. Popups, links and fields are never comments; neither is what XFDF cannot name.
 import { PdfDict, PdfRef, type PDF } from '@libpdf/core';
-import type { CommentsExported, CommentsFileFormat } from '../comments-file';
+import {
+  COMMENTS_FILE_KINDS,
+  type CommentsExported,
+  type CommentsFileFormat,
+} from '../comments-file';
 import { PDF_PAGE_MAX_MARKS } from '../limits';
 import { writeFdf } from './comments-fdf-write';
 import { writeXfdf } from './comments-xfdf-write';
 import { nameOf } from './page-annotations';
 import { openWriter } from './writer';
 
-/** The annotation kinds a comments file carries: every markup kind both formats name, sounds and attachments aside. */
-export const EXPORTED_KINDS = [
-  'Text',
-  'FreeText',
-  'Line',
-  'Square',
-  'Circle',
-  'Polygon',
-  'PolyLine',
-  'Highlight',
-  'Underline',
-  'Squiggly',
-  'StrikeOut',
-  'Stamp',
-  'Caret',
-  'Ink',
-] as const;
-
-const EXPORTED = new Set<string>(EXPORTED_KINDS);
+const EXPORTED = new Set<string>(COMMENTS_FILE_KINDS);
 
 /** An annotation as a comments file writes it: its page from 0, its name, its entries, the name of what it answers. */
 export type ExportedAnnotation = {
