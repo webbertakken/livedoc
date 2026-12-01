@@ -121,6 +121,7 @@ describe('readOds', () => {
       foot: { r: '{page} of {pages}' },
       // Its custom page breaks, on its lines' styles (D598).
       breaks: { rows: [2], cols: [1] },
+      notes: true,
     };
     const plain = {
       ...resolvePrint(undefined, 'en-US'),

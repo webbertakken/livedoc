@@ -164,3 +164,49 @@ test('Set Custom Page Breaks drags a break, and the pages follow it', async ({
   ).toHaveAttribute('aria-valuetext', /custom$/);
   expectNoPageErrors(pageErrors);
 });
+
+// files-and-print.md "Show Notes" (D599) and "Edit Custom Fields" (D700): the notes print on a page of their own
+// after the cells, and a custom footer's words and fields print on every page.
+test('Show Notes and a custom footer print in the exported PDF', async ({ page, pageErrors }) => {
+  test.setTimeout(120_000);
+  await newSpreadsheet(page);
+  const nameBox = page.getByRole('textbox', { name: 'Name box' });
+  await nameBox.fill('B2');
+  await nameBox.press('Enter');
+  await page.getByRole('grid').focus();
+  await page.keyboard.press('Shift+F2');
+  await expect(page.getByRole('textbox', { name: 'Note' })).toBeFocused();
+  await page.keyboard.type('Checked by finance');
+  await page.keyboard.press('Escape');
+
+  await (await officeMenuItem(page, ['File', 'Download', 'PDF (.pdf)'])).click();
+  const view = page.getByRole('dialog', { name: VIEW });
+  await view.getByRole('checkbox', { name: 'Show Notes' }).check();
+  await expect(view.locator('[data-print-pages]')).toHaveAttribute('data-print-pages', '2');
+  await view.getByRole('button', { name: 'Edit Custom Fields' }).click();
+  const footer = view.getByRole('textbox', { name: 'Footer Left' });
+  await footer.fill('Draft for ');
+  await view.getByRole('combobox', { name: 'Insert Field' }).selectOption('title');
+  await expect(footer).toHaveValue('Draft for {title}');
+  await view.locator('[data-print-page="2"]').scrollIntoViewIfNeeded();
+  await expect(view.locator('[data-print-page="2"] svg text').first()).toBeVisible();
+  await page.screenshot({ path: test.info().outputPath('print-notes.png') });
+  const [download] = await Promise.all([
+    page.waitForEvent('download'),
+    view.getByRole('button', { name: 'Export' }).click(),
+  ]);
+  const path = test.info().outputPath('notes.pdf');
+  await download.saveAs(path);
+
+  const engine = await createPdfEngine({ wasm: readerWasm() });
+  const opened = await engine.open(new Uint8Array(readFileSync(path)));
+  expect(opened.ok).toBe(true);
+  if (!opened.ok) return;
+  expect(opened.pages).toHaveLength(2);
+  const notes = (await engine.pageText(1))!.text.replace(/\s+/g, ' ');
+  expect(notes).toContain('Notes');
+  expect(notes).toContain('B2');
+  expect(notes).toContain('Checked by finance');
+  expect(notes).toContain('Draft for');
+  expectNoPageErrors(pageErrors);
+});

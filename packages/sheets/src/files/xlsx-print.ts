@@ -55,6 +55,7 @@ export const XLSX_PRINT_HELD: Readonly<Record<string, ReadonlySet<string>>> = {
     'fitToWidth',
     'fitToHeight',
     'pageOrder',
+    'cellComments',
   ]),
   pageMargins: new Set(['left', 'right', 'top', 'bottom', 'header', 'footer']),
   printOptions: new Set(['gridLines', 'gridLinesSet', 'horizontalCentered', 'verticalCentered']),
@@ -209,6 +210,9 @@ export function readXlsxPrint(root: XmlElement, ns: string, locale: string): Xls
   );
   const at = (local: string) => (setup ? attributeOf(setup, '', local) : undefined);
 
+  // Show Notes (D599): Excel's notes as shown on the cells print as LiveDoc's at the end.
+  const comments = at('cellComments');
+  if (comments === 'asDisplayed') nearest = true;
   const code = at('paperSize');
   const paper = code === undefined ? undefined : PAPER_OF_CODE.get(Number(code));
   // Excel's 0 is no paper of the file's own, the printer's.
@@ -253,6 +257,7 @@ export function readXlsxPrint(root: XmlElement, ns: string, locale: string): Xls
       },
       head: take(bandWithin(bands?.head ?? {})),
       foot: take(bandWithin(bands?.foot ?? {})),
+      notes: comments === 'atEnd' || comments === 'asDisplayed',
       ...(breaks.rows.length || breaks.cols.length ? { breaks } : {}),
     },
     read,
@@ -332,13 +337,14 @@ export function xlsxPrintOwn(print: FilePrint): XlsxPrintOwn {
         ...(print.paperDefault ? ['paperSize'] : []),
         ...(fit ? [] : ['fitToWidth', 'fitToHeight']),
       ],
-      defaults: { scale: '100', pageOrder: 'downThenOver' },
+      defaults: { scale: '100', pageOrder: 'downThenOver', cellComments: 'none' },
       xml: `<pageSetup${attrs([
         ['paperSize', XLSX_PAPER_CODES[print.paper]],
         ['scale', typeof print.scale === 'object' ? print.scale.percent : null],
         ['fitToWidth', fit ? wide : null],
         ['fitToHeight', fit ? tall : null],
         ['pageOrder', print.order === 'over' ? 'overThenDown' : null],
+        ['cellComments', print.notes ? 'atEnd' : null],
         ['orientation', print.landscape ? 'landscape' : 'portrait'],
       ])}/>`,
     },

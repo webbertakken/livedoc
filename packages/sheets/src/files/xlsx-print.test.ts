@@ -116,6 +116,14 @@ describe('reading XLSX print settings', () => {
     }
   });
 
+  it('reads Show Notes, the notes as shown on their cells as the nearest (D599)', () => {
+    const atEnd = read('<pageSetup cellComments="atEnd"/>');
+    expect([atEnd.print.notes, atEnd.nearest, atEnd.read]).toEqual([true, false, ['pageSetup']]);
+    const shown = read('<pageSetup cellComments="asDisplayed"/>');
+    expect([shown.print.notes, shown.nearest]).toEqual([true, true]);
+    expect(read('<pageSetup cellComments="none"/>').print.notes).toBe(false);
+  });
+
   it('reads the custom page breaks, not the automatic ones, and claims them (D598)', () => {
     const out = read(
       '<rowBreaks count="3" manualBreakCount="2"><brk id="10" max="16383" man="1"/>' +
@@ -164,6 +172,13 @@ describe('writing XLSX print settings', () => {
     expect(out.own[0]!.xml).toBe('<printOptions/>');
     expect(out.own[2]!.xml).toBe('<pageSetup paperSize="9" scale="80" orientation="portrait"/>');
     expect(out.pageSetUpPr).toBeNull();
+  });
+
+  it('writes Show Notes as at the end of the sheet (D599)', () => {
+    const out = xlsxPrintOwn({ ...resolvePrint(undefined, 'en-GB'), notes: true });
+    expect(out.own[2]!.xml).toBe(
+      '<pageSetup paperSize="9" fitToWidth="1" fitToHeight="0" cellComments="atEnd" orientation="portrait"/>',
+    );
   });
 
   it('writes the custom page breaks across the whole sheet (D598)', () => {

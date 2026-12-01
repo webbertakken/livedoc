@@ -76,6 +76,8 @@ export type LaidOutText = {
   readonly colour: Colour;
   /** It reads right to left. */
   readonly rtl?: boolean;
+  /** Turned counter-clockwise about its start on the baseline, in degrees. */
+  readonly turn?: number;
 };
 
 export type LaidOutPicture = {
@@ -176,6 +178,15 @@ type Resources = {
   readonly state: (opacity: number) => string;
 };
 
+// The text matrix at (x, y) in PDF space, turned `turn` degrees counter-clockwise; whole quarter turns exact.
+function textMatrix(turn: number, x: number, y: number): string {
+  const rad = (turn * Math.PI) / 180;
+  const exact = (n: number) => (Math.abs(n) < 1e-9 ? 0 : n);
+  const cos = exact(Math.cos(rad));
+  const sin = exact(Math.sin(rad));
+  return `${num(cos)} ${num(sin)} ${num(-sin)} ${num(cos)} ${num(x)} ${num(y)} Tm`;
+}
+
 function textContent(
   item: LaidOutText,
   runs: TextRuns,
@@ -203,7 +214,7 @@ function textContent(
     'BT',
     `${rgbOf(item.colour)} rg`,
     `${num(scale)} Tz`,
-    `1 0 0 1 ${num(x)} ${num(height - item.baseline)} Tm`,
+    textMatrix(item.turn ?? 0, x, height - item.baseline),
   ];
   for (const run of [...body, ...tail]) {
     out.push(

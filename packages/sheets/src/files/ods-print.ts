@@ -179,6 +179,7 @@ function printOf(
       scale,
       margins,
       grid: printed.includes('grid'),
+      notes: printed.includes('annotations'),
       order: at(STYLE, 'print-page-order') === 'ltr' ? 'over' : 'down',
       align: {
         h: centring === 'horizontal' || centring === 'both' ? 'c' : 'l',
@@ -250,7 +251,7 @@ export function odsPageLayoutXml(name: string, print: FilePrint): string {
     ` style:print-orientation="${print.landscape ? 'landscape' : 'portrait'}"` +
     ` fo:margin-top="${inches(m.t)}" fo:margin-bottom="${inches(m.b)}"` +
     ` fo:margin-left="${inches(m.l)}" fo:margin-right="${inches(m.r)}"` +
-    ` style:print="${print.grid ? 'grid ' : ''}charts drawings objects zero-values"` +
+    ` style:print="${print.grid ? 'grid ' : ''}${print.notes ? 'annotations ' : ''}charts drawings objects zero-values"` +
     ` style:print-page-order="${print.order === 'over' ? 'ltr' : 'ttb'}"` +
     ` style:table-centering="${centring}" ${scale}/>` +
     `${area('header')}${area('footer')}</style:page-layout>`

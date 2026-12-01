@@ -73,6 +73,8 @@ export type PrintSettings = {
   readonly foot?: PrintBand;
   readonly repeatRows?: false;
   readonly repeatCols?: false;
+  /** Show Notes (D599). */
+  readonly notes?: true;
   readonly breaks?: PrintBreaks;
 };
 
@@ -89,6 +91,7 @@ export type ResolvedPrint = {
   readonly foot: PrintBand;
   readonly repeatRows: boolean;
   readonly repeatCols: boolean;
+  readonly notes: boolean;
 };
 
 /** The named margins, in inches (spec "Margins"). */
@@ -120,6 +123,7 @@ export function resolvePrint(settings: PrintSettings | undefined, locale: string
     foot: s.foot ?? {},
     repeatRows: s.repeatRows !== false,
     repeatCols: s.repeatCols !== false,
+    notes: s.notes === true,
   };
 }
 
@@ -168,6 +172,7 @@ export function storedPrint(
     ...(foot ? { foot } : {}),
     ...(resolved.repeatRows ? {} : { repeatRows: false as const }),
     ...(resolved.repeatCols ? {} : { repeatCols: false as const }),
+    ...(resolved.notes ? { notes: true as const } : {}),
     ...(kept ? { breaks: kept } : {}),
   };
   return Object.keys(out).length ? out : undefined;
@@ -317,6 +322,7 @@ export function isPrintSettings(v: unknown): v is PrintSettings {
     'foot',
     'repeatRows',
     'repeatCols',
+    'notes',
     'breaks',
   ];
   if (!only(v, keys)) return false;
@@ -337,6 +343,7 @@ export function isPrintSettings(v: unknown): v is PrintSettings {
     (v.foot === undefined || isBand(v.foot)) &&
     (v.repeatRows === undefined || v.repeatRows === false) &&
     (v.repeatCols === undefined || v.repeatCols === false) &&
+    (v.notes === undefined || v.notes === true) &&
     (v.breaks === undefined || isBreaks(v.breaks))
   );
 }

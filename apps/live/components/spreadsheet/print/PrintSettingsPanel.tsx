@@ -20,6 +20,7 @@ import {
 } from '@livedoc/sheets';
 import { OfficeDialogSelect } from '@/components/office/OfficeDialogFields';
 import type { PrintWhat } from '@/lib/spreadsheet/print/print-document';
+import { PrintCustomFields } from './PrintCustomFields';
 
 const BOX = 'size-icon-row shrink-0 accent-(--office-primary)';
 const OPTION = 'flex min-h-row items-center gap-2 text-body pointer-coarse:min-h-11';
@@ -256,6 +257,7 @@ export function PrintSettingsPanel({
       ) : null}
       <Section title="Formatting">
         <Check label="Show Gridlines" checked={draft.grid} onChange={(grid) => set({ grid })} />
+        <Check label="Show Notes" checked={draft.notes} onChange={(notes) => set({ notes })} />
         <p className={LEGEND}>Page Order</p>
         {(['down', 'over'] as const).map((order) => (
           <label key={order} className={OPTION}>
@@ -293,6 +295,7 @@ export function PrintSettingsPanel({
             onChange={(on) => onDraft(withPrintField(draft, field, on))}
           />
         ))}
+        <PrintCustomFields draft={draft} onDraft={onDraft} />
         {frozen.rows ? (
           <Check
             label="Repeat Frozen Rows"

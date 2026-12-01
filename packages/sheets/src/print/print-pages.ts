@@ -1,11 +1,13 @@
 // A sheet split into printed pages (docs/specs/029-sheets/files-and-print.md "Print", D595): its cells from A1 to the
 // last filled one, or a range, in rows and columns not hidden, scaled as the settings ask, then cut into whole
 // columns across a page's width and whole rows down its height; the frozen rows and columns repeated on every page
-// where the settings say. Each page names the row and column positions it shows. Pure.
+// where the settings say. Each page names the row and column positions it shows; with Show Notes, the notes of the
+// cells it covers, row by row (D599). Pure.
 import { colWidth, layoutIndex } from '../layout';
 import { rowHeights } from '../row-fit';
 import { sheetContentExtent } from '../engine/render';
 import type { Workbook } from '../engine/workbook';
+import { splitCellKey } from '../sheet';
 import { pageGeometry, type PrintBreaks, type ResolvedPrint } from './print-settings';
 
 /** The most pages one print makes (spec "Limits"). */
@@ -30,6 +32,9 @@ export type PrintPage = {
   readonly repeatCols: readonly number[];
 };
 
+/** A note a print lists: its cell's positions and its words. */
+export type PrintNote = { readonly r: number; readonly c: number; readonly text: string };
+
 /**
  * A sheet's pages, the scale its cells print at, and how many pages it makes (none listed past `budget`); and the
  * bands its lines fall in, each the positions of one page's rows (or columns), the repeated ones aside.
@@ -40,6 +45,8 @@ export type SheetPrintLayout = {
   readonly pageCount: number;
   readonly pages: readonly PrintPage[];
   readonly bands: { readonly rows: readonly number[][]; readonly cols: readonly number[][] };
+  /** The notes its pages list after them, row by row; none without Show Notes. */
+  readonly notes: readonly PrintNote[];
 };
 
 /** A line's position and its size in px. */
@@ -109,7 +116,14 @@ export function sheetPrintLayout(
     (extent ? { r1: 0, c1: 0, r2: extent.lastRow, c2: Math.max(0, extent.lastCol) } : null);
   const empty: PrintPage = { sheetId, rows: [], cols: [], repeatRows: [], repeatCols: [] };
   if (!area)
-    return { sheetId, scale: 1, pageCount: 1, pages: [empty], bands: { rows: [], cols: [] } };
+    return {
+      sheetId,
+      scale: 1,
+      pageCount: 1,
+      pages: [empty],
+      bands: { rows: [], cols: [] },
+      notes: [],
+    };
   const linesOf = (
     ids: readonly string[],
     hidden: ReadonlySet<string>,
@@ -157,11 +171,19 @@ export function sheetPrintLayout(
     startsOf(layout.rows, breaks?.rows),
   );
   const bandsAt = { rows: rowBands.map(at), cols: colBands.map(at) };
+  const notes = resolved.notes
+    ? notesIn(
+        sheet.cells,
+        layout,
+        new Set([...repeatRows, ...bodyRows].map((line) => line.at)),
+        new Set([...repeatCols, ...bodyCols].map((line) => line.at)),
+      )
+    : [];
   const across = Math.max(1, colBands.length);
   const down = Math.max(1, rowBands.length);
   const pageCount = across * down;
   if (pageCount > (opts.budget ?? SHEET_PRINT_PAGES_MAX))
-    return { sheetId, scale, pageCount, pages: [], bands: bandsAt };
+    return { sheetId, scale, pageCount, pages: [], bands: bandsAt, notes };
   const page = (rows: readonly Line[], cols: readonly Line[]): PrintPage => ({
     sheetId,
     rows: at(rows),
@@ -179,5 +201,26 @@ export function sheetPrintLayout(
     for (let r = 0; r < down; r++)
       for (let c = 0; c < across; c++) pages.push(page(rowsAt(r), colsAt(c)));
   }
-  return { sheetId, scale, pageCount, pages, bands: bandsAt };
+  return { sheetId, scale, pageCount, pages, bands: bandsAt, notes };
+}
+
+// The notes of the cells in printed rows and columns, row by row, a note of only white space left out.
+function notesIn(
+  cells: Iterable<[string, { readonly note?: string }]>,
+  layout: { readonly rows: readonly string[]; readonly cols: readonly string[] },
+  rows: ReadonlySet<number>,
+  cols: ReadonlySet<number>,
+): PrintNote[] {
+  const rowAt = new Map(layout.rows.map((id, p) => [id, p]));
+  const colAt = new Map(layout.cols.map((id, p) => [id, p]));
+  const out: PrintNote[] = [];
+  for (const [key, cell] of cells) {
+    if (!cell.note?.trim()) continue;
+    const ids = splitCellKey(key);
+    const r = rowAt.get(ids.r);
+    const c = colAt.get(ids.c);
+    if (r !== undefined && c !== undefined && rows.has(r) && cols.has(c))
+      out.push({ r, c, text: cell.note });
+  }
+  return out.sort((a, b) => a.r - b.r || a.c - b.c);
 }

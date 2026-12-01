@@ -658,6 +658,7 @@ The table is the contract the readers and writers are tested against, one test p
   - An attribute of `pageSetup`, `pageMargins` or `printOptions` the model does not hold (`r:id`, `horizontalDpi`,
     `firstPageNumber`, `headings`, ...) keeps that element as the file wrote it, and LiveDoc's own attributes are
     written over it, so the rest comes back.
+  - Show Notes: `pageSetup@cellComments` `atEnd`; `asDisplayed` is read as Show Notes (`print_nearest`).
   - Custom page breaks: `rowBreaks` and `colBreaks`, a `brk` a break before the zero-based line its `id` names,
     written `man="1"` across the whole sheet (`max` 16383 for a row, 1048575 for a column) with `count` and
     `manualBreakCount`; a break the file marks automatic (no `man`) is the suite's own reckoning and not read, and
@@ -675,6 +676,7 @@ The table is the contract the readers and writers are tested against, one test p
     `styles.xml` (a flat file's own styles), the header and footer areas without height, so the margins are the
     cells'; ODF has no Right or Bottom either (`print_nearest`).
   - A paper is the size within 2 pt of its width and height; a master page's other content is left out.
+  - Show Notes: `annotations` among `style:print`'s words.
   - Custom page breaks: `fo:break-before="page"` on a row's or column's style (`style:table-row-properties`,
     `style:table-column-properties`); LiveDoc writes the line's style with it, `auto` for the others never written.
 - Read as the nearest the model holds, and named (`print_nearest`, its sheet named): a paper the view does not offer
