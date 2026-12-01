@@ -64,6 +64,7 @@ import { useIsOfflineDocument } from '@/hooks/persistence/useIsOfflineDocument';
 import { useEditorAccent } from '@/hooks/ui/useEditorAccent';
 import { useAppearance } from '@/hooks/ui/useAppearance';
 import { useEditorContext } from './EditorContext';
+import { useCanvasMenuEntry } from '@/hooks/editor/canvas-menu-registry';
 import { usePagesRetiredNotice } from '@/lib/pages-retired/usePagesRetiredNotice';
 import { useOfficeChrome } from './useOfficeChrome';
 import { useSelectTab } from './useSelectTab';
@@ -116,10 +117,10 @@ export function EditorView() {
   usePagesRetiredNotice(ctx.documentId, ctx.tabs);
   // The open tab's surface, or none for a canvas (docs/specs/006-document/kinds-outside-the-canvas.md "The surface").
   const surface = surfaceOf(ctx.activeTab, ctx.documentWorkbook !== null);
+  // The canvas menu's Paste, registered by the canvas state while it is mounted (hooks/editor/canvas-menu-registry.ts).
+  const canvasMenu = useCanvasMenuEntry();
   const {
-    pasteFromClipboard,
     slideDeck,
-    hasClipboard,
     activeId,
     activeTab,
     addTab,
@@ -457,11 +458,10 @@ export function EditorView() {
               canvasActions: {
                 // Paste straight from the empty-canvas right-click (docs/specs/008-canvas/canvas-and-palette.md).
                 onPaste: () =>
-                  pasteFromClipboard(
-                    undefined,
+                  canvasMenu?.paste(
                     contextMenu?.mode === 'canvas' ? (contextMenu.canvasPoint ?? null) : null,
                   ),
-                canPaste: hasClipboard,
+                canPaste: canvasMenu?.canPaste ?? false,
               },
             }}
             // Over a text document its title row shows the people (kinds-outside-the-canvas.md "The tab strip").

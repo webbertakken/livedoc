@@ -251,7 +251,7 @@ describe('the canvas’s code', () => {
 // code, so only the canvas's code reads it (`useCanvasEditor` throws outside its provider) and no module it holds
 // loads with the page. CANVAS_STATE_MODULES grows as the canvas's state leaves the document core: each module that
 // left the page's first load with it (plans/0027 Slice 2: the canvas's upkeep, collaboration, board acts and edits;
-// Slice 3: the keys, the tool's upkeep, search's entries, drawing, the selection's acts).
+// Slice 3: the keys, the tool's upkeep, search's entries, drawing, the selection's acts, the clipboard).
 const CANVAS_STATE_MODULES: readonly string[] = [
   'app/document/[id]/useArrowConnect.ts',
   'app/document/[id]/useElementCreation.ts',
@@ -276,9 +276,11 @@ const CANVAS_STATE_MODULES: readonly string[] = [
   'hooks/canvas/plan-card-canvas-drop.ts',
   'hooks/canvas/shift-duplicate-swap.ts',
   'hooks/canvas/useArrowDragHandlers.ts',
+  'hooks/canvas/useBoardSceneInsert.ts',
   'hooks/canvas/useBoxedDragHandlers.ts',
   'hooks/canvas/useCanvasEraser.ts',
   'hooks/canvas/useCanvasKeyboardShortcuts.ts',
+  'hooks/canvas/useClipboard.ts',
   'hooks/canvas/useCollabElements.ts',
   'hooks/canvas/useContextActions.ts',
   'hooks/canvas/useDesktopOnlyToolExit.ts',
@@ -311,17 +313,22 @@ const CANVAS_STATE_MODULES: readonly string[] = [
   'hooks/plan/vote-tally.ts',
   'hooks/sheets/useSheetCsvDrop.ts',
   'hooks/ui/useValueStore.ts',
+  'lib/clipboard-payload.ts',
   'lib/dom-hit-test.ts',
   'lib/drag-geometry.ts',
   'lib/draw-mode.ts',
+  'lib/drop-import-hint.ts',
+  'lib/excalidraw-paste.ts',
   'lib/ink-to-text/ink-selection.ts',
   'lib/insertion-preview.ts',
   'lib/lane-name.ts',
   'lib/lane-preview.ts',
+  'lib/paste-placement.ts',
   'lib/path-edit.ts',
   'lib/pen-smoothing.ts',
   'lib/plan-board-placement.ts',
   'lib/poll-capture.ts',
+  'lib/primary-selection-paste.ts',
   'lib/quick-add-placement.ts',
   'lib/recognition-preview.ts',
   'lib/turn-frame.ts',
@@ -334,13 +341,11 @@ const CANVAS_STATE_MODULES: readonly string[] = [
 const CORE_CANVAS_HOOKS_AWAITING_CUT: readonly string[] = [
   'useAskActions',
   'useBehaviourElements',
-  'useBoardSceneInsert',
   'useCanvasA11y',
   'useCanvasPinchZoom',
   'useCanvasTool',
   'useCellLinkPicker',
   'useChangeActions',
-  'useClipboard',
   'useEditorContextMenu',
   'useEditorImages',
   'useEditorNotes',

@@ -31,6 +31,7 @@ function paste(source: Element[], tab: Element[]): Element[] {
   let landed: Element[] = tab;
   const { result } = renderHook(() =>
     useClipboard({
+      listening: true,
       isReadOnly: false,
       embedMode: false,
       readSelection: () => ({ selectedId: null, multiSelectedIds: new Set() }),

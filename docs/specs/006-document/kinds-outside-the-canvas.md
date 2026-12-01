@@ -282,6 +282,12 @@ with the text document):
     Line, completed by the next element pressed), the entity's verbs, and delete, duplicate, lock, stacking and the
     marquee. The selection itself is the core's. A delete still asks the core's delete guards first (a Sheet's cells,
     a board's cards), which also guard deleting a tab.
+  - The clipboard is the canvas state's: copy, cut and paste of elements, images, photos and other tools' board
+    scenes. Its paste listens only while a canvas tab shows, so a paste on a surface tab is never the canvas's: before,
+    a paste on a text document tab with the focus outside its editor was claimed by the canvas (2026-12-01). The
+    tab strip's canvas menu (right-clicking the empty canvas) is the core's and reaches Paste only through what the
+    canvas state registers while mounted: whether the in-app copy holds anything, and one callback to paste it at the
+    point.
   - The canvas reads the core and its own state together through `useCanvasEditor()`, which throws
     `[canvas-state] read outside the canvas` outside the provider; everything else reads the core through
     `useEditorContext()`. The canvas draws only inside the provider; before it mounts its place holds the tab's paper.

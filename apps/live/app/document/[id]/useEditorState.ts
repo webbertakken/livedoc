@@ -99,8 +99,6 @@ import { useCellLinkPicker } from '@/hooks/canvas/useCellLinkPicker';
 import { useAccountApiBootstrap } from '@/hooks/persistence/useAccountApiBootstrap';
 import { usePublishPicture } from '@/hooks/persistence/usePublishedPicture';
 import { useCommentPicturesLoader } from '@/lib/comment-pictures';
-import { useBoardSceneInsert } from '@/hooks/canvas/useBoardSceneInsert';
-import { useClipboard } from '@/hooks/canvas/useClipboard';
 import { useDocumentActions } from '@/hooks/editor/useDocumentActions';
 import { useEditorContextMenu } from '@/hooks/canvas/useEditorContextMenu';
 import { useEditorPreferences } from '@/hooks/persistence/useEditorPreferences';
@@ -3312,53 +3310,10 @@ export function useEditorState(opts: { surface?: EditorSurface } = {}) {
 
   // Drag state machine + its global pointer-move / pointer-up
   // listeners live in useEditorDrag (see apps/live/hooks/useEditorDrag.ts).
-  // Copy / paste (in-app element clipboard + OS-clipboard image
-  // paste). `copySelection` feeds the keyboard hook below; paste is
-  // driven by a native `paste` listener the hook owns. See
-  // useClipboard.
-  // The pointer's canvas position while it is over the canvas, null
-  // otherwise. Written by the canvas host on every pointer move; read by paste
-  // (docs/specs/021-event-storming/event-storming.md "Always on a lane": a paste lands at the pointer).
+  // The pointer's canvas position while it is over the canvas, null otherwise. Written by the canvas host on every
+  // pointer move; read by the canvas state's paste and board-scene insert (docs/specs/021-event-storming/event-storming.md
+  // "Always on a lane": a paste lands at the pointer).
   const canvasPointerRef = useRef<{ x: number; y: number } | null>(null);
-  const { copySelection, pasteFromClipboard, dropBoardFile, hasClipboard } = useClipboard({
-    isReadOnly,
-    createBlocked,
-    explainCreateBlocked: layersState.explainCreateBlocked,
-    embedMode,
-    readSelection,
-    editingId,
-    setEditingId,
-    activeTab,
-    layerLockedIds,
-    commit,
-    setSelectedId,
-    setMultiSelectedIds,
-    addImageFromGallery,
-    ownerId: selfParticipant.id,
-    documentId,
-    toast,
-    onPastePhoto: readPhotoFile,
-    canvasPointerRef,
-    getViewportCanvasRect,
-    // An Excalidraw copy or file lands through the board-scene insert below (called at paste time).
-    insertBoardScene: (scene, at) => void boardSceneInsert.insertScene(scene, at),
-    // Text pasted onto one selected shape is type-to-edit with the whole text (docs/specs/008-canvas/canvas-and-palette.md "Clipboard").
-    pasteTextIntoSelected: typeIntoSelected,
-  });
-  // Board scenes pasted or dropped from another tool (docs/specs/020-import-export/board-scene.md
-  // "In the editor"): one commit at the pointer, selected, with its notice.
-  const boardSceneInsert = useBoardSceneInsert({
-    activeTab,
-    drawMode,
-    editsBlocked: structureBlocked,
-    commit,
-    setSelectedId,
-    setMultiSelectedIds,
-    canvasPointerRef,
-    getViewportCenter,
-    ownerId: selfParticipant.id,
-    documentId,
-  });
 
   // Zen / focus mode (docs/specs/007-editor/zen-mode.md). Flips the chrome-hidden flag and emits
   // the toggle telemetry BEFORE the state change (matches the dark-mode /
@@ -3476,10 +3431,6 @@ export function useEditorState(opts: { surface?: EditorSurface } = {}) {
     confirm,
     // Clipboard copy, also exposed to the event-storming note menu (docs/specs/021-event-storming/event-storming.md),
     // plus paste + its enabled flag for the canvas menu's Paste row.
-    copySelection,
-    pasteFromClipboard,
-    hasClipboard,
-    boardSceneInsert,
     ...panelLayout,
     // Presenting wears the zen chrome treatment (docs/specs/012-collaboration/presentation-mode.md → docs/specs/007-editor/zen-mode.md): header,
     // tab bar, panels and palette all gone, so a projector shows the document
@@ -3561,6 +3512,9 @@ export function useEditorState(opts: { surface?: EditorSurface } = {}) {
     cancelToCheckpoint,
     dropIconElementOnShape,
     alignmentGuidesRef,
+    // The canvas state's clipboard: why a paste was refused, and the canvas-coord rectangle on screen.
+    explainCreateBlocked: layersState.explainCreateBlocked,
+    getViewportCanvasRect,
     dropIconOnElement,
     removeIconFromElement,
     addImageFromGallery,
@@ -4013,7 +3967,6 @@ export function useEditorState(opts: { surface?: EditorSurface } = {}) {
     commitTabs,
     documentShareable,
     drawMode,
-    clipboardFileDrop: dropBoardFile,
     editsBlocked,
     endVoteUntallied: endVote,
     eraserSettings,

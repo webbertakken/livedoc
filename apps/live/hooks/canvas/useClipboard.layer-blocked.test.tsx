@@ -28,6 +28,7 @@ function harness(createBlocked: boolean) {
   const onPastePhoto = vi.fn();
   const { result } = renderHook(() =>
     useClipboard({
+      listening: true,
       isReadOnly: false,
       createBlocked,
       explainCreateBlocked,
