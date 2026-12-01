@@ -4,6 +4,7 @@ import { useArrowConnect } from '@/app/document/[id]/useArrowConnect';
 import { useEditorDrag } from '@/hooks/canvas/useEditorDrag';
 import { useElementSelectionActions } from '@/hooks/canvas/useElementSelectionActions';
 import { useEntityActions } from '@/hooks/canvas/useEntityActions';
+import type { BoardActions } from './useBoardActions';
 import type { CanvasClipboard } from './useCanvasClipboard';
 import type { CoreWithActs } from './canvas-tiers';
 
@@ -136,4 +137,4 @@ export function useCanvasSelection(core: CoreWithActs) {
 
 export type CanvasSelection = ReturnType<typeof useCanvasSelection>;
 /** The core with the canvas's selection acts and clipboard: what the canvas's drawing reads. */
-export type SelectionEditor = CoreWithActs & CanvasSelection & CanvasClipboard;
+export type SelectionEditor = CoreWithActs & CanvasSelection & CanvasClipboard & BoardActions;

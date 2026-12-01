@@ -299,6 +299,9 @@ with the text document):
     Behaviour elements' session acts (a session button pressed, a reveal uncovered for this person, a picker rolled),
     which send what the core's session sends; and a vote's results walked through. So are this person's pinch to zoom
     and the eraser's settings.
+  - An event-storming board's acts are the canvas state's: its notes, contexts and structure, suggestions and suggested
+    changes, lane plans and arranging, asks, and the Review panel's writes. The board's menus, panels and popovers start
+    them.
   - The canvas reads the core and its own state together through `useCanvasEditor()`, which throws
     `[canvas-state] read outside the canvas` outside the provider; everything else reads the core through
     `useEditorContext()`. The canvas draws only inside the provider; before it mounts its place holds the tab's paper.

@@ -252,7 +252,7 @@ describe('the canvas’s code', () => {
 // loads with the page. CANVAS_STATE_MODULES grows as the canvas's state leaves the document core: each module that
 // left the page's first load with it (plans/0027 Slice 2: the canvas's upkeep, collaboration, board acts and edits;
 // Slice 3: the keys, the tool's upkeep, search's entries, drawing, the selection's acts, the clipboard, editing, notes,
-// styling, the elements' acts and the view).
+// styling, the elements' acts and the view, the board's acts).
 const CANVAS_STATE_MODULES: readonly string[] = [
   'app/document/[id]/useArrowConnect.ts',
   'app/document/[id]/useElementCreation.ts',
@@ -280,6 +280,7 @@ const CANVAS_STATE_MODULES: readonly string[] = [
   'hooks/canvas/shift-duplicate-swap.ts',
   'hooks/canvas/useArrowDragHandlers.ts',
   'hooks/canvas/useArrowStyleSetters.ts',
+  'hooks/canvas/useAskActions.ts',
   'hooks/canvas/useBehaviourElements.ts',
   'hooks/canvas/useBoardSceneInsert.ts',
   'hooks/canvas/useBoxedDragHandlers.ts',
@@ -288,6 +289,7 @@ const CANVAS_STATE_MODULES: readonly string[] = [
   'hooks/canvas/useCanvasKeyboardShortcuts.ts',
   'hooks/canvas/useCanvasPinchZoom.ts',
   'hooks/canvas/useCellLinkPicker.ts',
+  'hooks/canvas/useChangeActions.ts',
   'hooks/canvas/useChartSetters.ts',
   'hooks/canvas/useClipboard.ts',
   'hooks/canvas/useCollabElements.ts',
@@ -307,6 +309,7 @@ const CANVAS_STATE_MODULES: readonly string[] = [
   'hooks/canvas/useFormatTool.ts',
   'hooks/canvas/useInkToText.ts',
   'hooks/canvas/useKeyboardAvoidance.ts',
+  'hooks/canvas/useLaneActions.ts',
   'hooks/canvas/useLaserConfig.ts',
   'hooks/canvas/useLibraryShapeInsert.ts',
   'hooks/canvas/useMindMapSetters.ts',
@@ -317,6 +320,7 @@ const CANVAS_STATE_MODULES: readonly string[] = [
   'hooks/canvas/usePortalSetters.ts',
   'hooks/canvas/usePruneInertSelection.ts',
   'hooks/canvas/useQuizElements.ts',
+  'hooks/canvas/useReviewActions.ts',
   'hooks/canvas/useSankeySetters.ts',
   'hooks/canvas/useSequenceSetters.ts',
   'hooks/canvas/useShapeDrawing.ts',
@@ -325,6 +329,7 @@ const CANVAS_STATE_MODULES: readonly string[] = [
   'hooks/canvas/useSnapGuideState.ts',
   'hooks/canvas/useStructureActions.ts',
   'hooks/canvas/useStylePreview.ts',
+  'hooks/canvas/useSuggestionActions.ts',
   'hooks/canvas/useSwatchOverrides.ts',
   'hooks/canvas/useTextStyleSetters.ts',
   'hooks/canvas/useVoteReview.ts',
@@ -372,21 +377,16 @@ const CANVAS_STATE_MODULES: readonly string[] = [
 // list). The core's own hooks (history, item undo, document actions) live in hooks/editor; hooks/canvas is the
 // canvas's, so a hook added to the core from it, or one that went coming back, fails here.
 const CORE_CANVAS_HOOKS_AWAITING_CUT: readonly string[] = [
-  'useAskActions',
   'useCanvasTool',
-  'useChangeActions',
   'useEditorImages',
   'useEditorViewport',
   'useFormatConfig',
-  'useLaneActions',
   'useLaneSettle',
   'usePhotoDraft',
   'usePhotoPicker',
   'useQaBoard',
   'useReactionBursts',
-  'useReviewActions',
   'useStyleMemory',
-  'useSuggestionActions',
   'useTabCanvas',
 ];
 const CANVAS_STATE_READER = /\buseCanvasEditor\(/;
