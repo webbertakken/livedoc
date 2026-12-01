@@ -25,8 +25,8 @@ export function useCanvasState(core: DocumentCore) {
   const tool = useCanvasToolUpkeep(core);
   // The tiers (canvas-tiers.ts). First what reads only the core: editing (the clipboard pastes text into a label
   // through its type-to-edit), styling, the elements' acts and the view (the drag reads the pinch). Then the
-  // selection's acts and the clipboard, then drawing (the Arrow arms the connect), then the keys, search and the
-  // canvas's edits, which read all of it with the core.
+  // selection's acts, the clipboard and the board's acts, then drawing (the Arrow arms the connect), then the keys,
+  // search and the canvas's edits, which read all of it with the core.
   const editing = useCanvasEditing(core);
   const styling = useCanvasStyling(core);
   const elements = useCanvasElements(core);
@@ -34,13 +34,13 @@ export function useCanvasState(core: DocumentCore) {
   const withActs = { ...core, ...editing, ...styling, ...elements, ...view };
   const selection = useCanvasSelection(withActs);
   const clipboard = useCanvasClipboard(withActs);
-  const withSelection = { ...withActs, ...selection, ...clipboard };
+  const boards = useBoardActions(withActs);
+  const withSelection = { ...withActs, ...selection, ...clipboard, ...boards };
   const drawing = useCanvasDrawing(withSelection);
   const withDrawing = { ...withSelection, ...drawing };
   useCanvasKeys(withDrawing);
   useCanvasSearch(withDrawing);
   const collab = useCanvasCollab(core);
-  const boards = useBoardActions(withActs);
   const edits = useCanvasEdits(withDrawing);
   const laser = useCanvasLaser(core);
   return {
