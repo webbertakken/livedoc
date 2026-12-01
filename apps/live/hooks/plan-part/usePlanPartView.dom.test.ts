@@ -58,7 +58,9 @@ describe('the core’s view of Plan', () => {
       store.publishPlanState(published);
     });
 
-    expect(result.current).toBe(published);
+    expect(result.current.planItems).toBe(published.planItems);
+    expect(result.current.itemTypes).toBe(published.itemTypes);
+    expect(result.current.planPresence).toBe(published.planPresence);
   });
 
   it('holds a write made while the part is out until it is in, then runs it there', async () => {

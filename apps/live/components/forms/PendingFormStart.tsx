@@ -5,6 +5,7 @@
 // the form is started on it as Start Planning's Forms start one. Renders nothing.
 import { useEffect } from 'react';
 import { useEditorContext } from '@/app/document/[id]/EditorContext';
+import { withPlanPart } from '@/hooks/plan-part/plan-part-store';
 import { hasPendingFormStart, takePendingFormStart } from '@/lib/pending-form-start';
 
 export function PendingFormStart() {
@@ -15,7 +16,9 @@ export function PendingFormStart() {
   useEffect(() => {
     if (!ready || !hasPendingFormStart(tabId)) return;
     const starter = takePendingFormStart(tabId);
-    if (starter) ctx.forms.startForm(starter);
-  }, [ready, tabId, ctx.forms]);
+    // The form is the Plan part's act: it runs once the part is in.
+    if (starter)
+      withPlanPart(ctx.documentId, 'pending-form-start', (part) => part.forms.startForm(starter));
+  }, [ready, tabId, ctx.documentId]);
   return null;
 }

@@ -6,6 +6,7 @@
 // or sheet the form feeds and comes back to the form after; any other move away ends it.
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { addQuestion, deleteQuestion, newFormPartId, questionsOf, readForm } from '@livedoc/forms';
+import { planStateFor } from '@/hooks/plan-part/plan-part-store';
 import { useEditorContext } from '@/app/document/[id]/EditorContext';
 import { useSelectTab } from '@/app/document/[id]/useSelectTab';
 import { useStartPanelOpen } from '@/components/start/start-panel-open';
@@ -29,6 +30,8 @@ const TOUR_QUESTION_PROMPT = 'What should we call you?';
 
 export function FormTourHost() {
   const ctx = useEditorContext();
+  // The Plan part's form acts, read when a step acts (the Form tab is open, so the part is in).
+  const formsNow = () => (ctx.documentId ? planStateFor(ctx.documentId)?.forms : undefined);
   const selectTab = useSelectTab();
   const tab = ctx.activeTab;
   const onForm = tab.kind === 'form';
@@ -51,13 +54,13 @@ export function FormTourHost() {
     const id = questionRef.current;
     if (!id) return;
     questionRef.current = null;
-    ctx.forms.changeFormQuietly((f) => deleteQuestion(f, id));
+    formsNow()?.changeFormQuietly((f) => deleteQuestion(f, id));
   };
   const apiRef = useLatest<FormTourApi>({
     addQuestion: () => {
       if (questionRef.current) return questionRef.current;
       const id = newFormPartId('q');
-      ctx.forms.changeFormQuietly((f) => {
+      formsNow()?.changeFormQuietly((f) => {
         const last = questionsOf(f).at(-1)?.id ?? null;
         const added = addQuestion(f, 'short', last, () => id).form;
         return {

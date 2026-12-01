@@ -274,7 +274,7 @@ export function EditorCanvasHost() {
     openAssignActionDialog,
     completeAction,
     reopenAction,
-    linkedActions,
+    openActionsBoard,
     openCellLinkPicker,
     openComments,
     openDocument,
@@ -845,9 +845,7 @@ export function EditorCanvasHost() {
                       configure: openAssignActionDialog,
                       complete: completeAction,
                       reopen: reopenAction,
-                      ...(linkedActions.openOnBoard
-                        ? { openBoard: () => linkedActions.openOnBoard?.() }
-                        : {}),
+                      ...(openActionsBoard ? { openBoard: () => openActionsBoard() } : {}),
                     }
               }
               // Everyone sees what a Picker holds; only an Editor spins it (ElementFaceRouter, share-roles.md).

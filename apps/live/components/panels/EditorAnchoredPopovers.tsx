@@ -52,7 +52,7 @@ export function EditorAnchoredPopovers() {
     completeAction,
     reopenAction,
     wontDoAction,
-    linkedActions,
+    openActionsBoard,
     deleteAction,
     teams,
     accountId,
@@ -153,10 +153,10 @@ export function EditorAnchoredPopovers() {
                 onReopen={() => reopenAction(target.id)}
                 onWontDo={() => wontDoAction(target.id)}
                 onOpenBoard={
-                  linkedActions.openOnBoard
+                  openActionsBoard
                     ? () => {
                         closeActionPopover();
-                        linkedActions.openOnBoard?.(actionId);
+                        openActionsBoard(actionId);
                       }
                     : undefined
                 }

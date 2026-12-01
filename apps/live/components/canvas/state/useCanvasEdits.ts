@@ -36,7 +36,7 @@ export function useCanvasEdits(core: DrawingEditor) {
     participant,
     pendingDraw,
     planSpreadsheets,
-    presetCardTypes,
+    bringCardTypes,
     selfParticipant,
     setEditingId,
     setMultiSelectedIds,
@@ -58,7 +58,7 @@ export function useCanvasEdits(core: DrawingEditor) {
     activeId,
     commitTabs,
     tickTabs,
-    bringCardTypes: presetCardTypes.bring,
+    bringCardTypes,
     markTabLoaded,
     newSpreadsheet: planSpreadsheets.make,
   });

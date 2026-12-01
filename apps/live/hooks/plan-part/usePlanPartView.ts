@@ -6,7 +6,7 @@ import type { PlanItems } from '@/hooks/plan/usePlanItems';
 import type { ItemTypesSlice } from '@/hooks/plan/useItemTypes';
 import type { PlanCardPresence } from '@/components/plan/PlanContext';
 import type { PlanPresence } from '@/hooks/plan/usePlanPresence';
-import { usePlanState, whenPlanPart, type PlanState } from './plan-part-store';
+import { usePlanStateField, whenPlanPart, type PlanState } from './plan-part-store';
 import { deliverItemTypes } from './plan-room';
 
 const NO_ITEMS: PlanItems['items'] = new Map();
@@ -23,7 +23,9 @@ export function usePlanPartView(opts: {
   ownerId: string;
   storedItemTypes: ItemTypeCatalogue | null;
 }): { planItems: PlanItems; itemTypes: ItemTypesSlice; planPresence: PlanPresence } {
-  const part = usePlanState();
+  const planItems = usePlanStateField('planItems');
+  const itemTypes = usePlanStateField('itemTypes');
+  const planPresence = usePlanStateField('planPresence');
   const { documentId, ownerId, storedItemTypes } = opts;
   const standIn = useMemo(() => {
     // A write waits for the part and runs there; false when there is no document to write to.
@@ -70,5 +72,12 @@ export function usePlanPartView(opts: {
     };
     return { planItems, itemTypes, planPresence };
   }, [documentId, ownerId, storedItemTypes]);
-  return part ?? standIn;
+  return useMemo(
+    () => ({
+      planItems: planItems ?? standIn.planItems,
+      itemTypes: itemTypes ?? standIn.itemTypes,
+      planPresence: planPresence ?? standIn.planPresence,
+    }),
+    [planItems, itemTypes, planPresence, standIn],
+  );
 }

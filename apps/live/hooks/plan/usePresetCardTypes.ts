@@ -15,12 +15,11 @@ import type { Tab } from '@livedoc/document';
 import { catalogueWithBoardTypes, type ItemTypeCatalogue } from '@livedoc/items';
 import { debugLog } from '@/lib/debug-log';
 import { useLatest } from '@/hooks/ui/useLatest';
+import { bringsCardTypes } from './brings-card-types';
 
 type Elements = Tab['elements'];
 
-// What can bring card types: boards, and Gantt charts (boardTypeIdsOf).
-const brings = (el: Elements[number]) =>
-  el.type === 'shape' && (el.shape === 'plan-board' || el.shape === 'plan-view');
+const brings = bringsCardTypes;
 
 function boardsOf(tab: Tab | undefined): Elements {
   return (tab?.elements ?? []).filter(brings);

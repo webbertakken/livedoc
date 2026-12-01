@@ -3,9 +3,7 @@
 import { useCopyOutGuard } from '@/hooks/ui/useCopyOutGuard';
 import { contentAddBlocked } from '@/lib/editor-capabilities';
 import { useMergeDuplicateStatuses } from '@/hooks/plan/useMergeDuplicateStatuses';
-import { usePresetCardTypes } from '@/hooks/plan/usePresetCardTypes';
 import { usePlanTabImport } from '@/hooks/plan/usePlanTabImport';
-import { usePlanSlice } from '@/hooks/plan/usePlanSlice';
 import { useWorkbenchDocumentSession } from '@/components/providers/workbench-session-context';
 import { surfaceFlags, type EditorSurface } from './editor-surface';
 import { useTabRevisions } from './useTabRevisions';
@@ -17,11 +15,12 @@ import { planHidesCursors } from '@/lib/plan-cursors';
 import { useTourSquare } from '@/hooks/editor/useTourSquare';
 import { boardClientPoint, dropPlanCardAt, PLAN_CARD_MISSED } from '@/hooks/plan/plan-card-drop';
 import { debugLog } from '@/lib/debug-log';
-import { useLinkedActionCards, type LinkedActions } from '@/hooks/plan/useLinkedActionCards';
 import { actionsBoardIn } from '@/hooks/plan/linked-actions';
 import { usePlanNeeded } from '@/hooks/plan/usePlanNeeded';
 import { usePlanPartTrigger } from '@/hooks/plan-part/usePlanPartTrigger';
 import { usePlanPartView } from '@/hooks/plan-part/usePlanPartView';
+import { planStateFor, withPlanPart } from '@/hooks/plan-part/plan-part-store';
+import { bringsCardTypes } from '@/hooks/plan/brings-card-types';
 import {
   deliverItems,
   deliverItemTypes,
@@ -29,14 +28,9 @@ import {
   planRoomRejoined,
 } from '@/hooks/plan-part/plan-room';
 import { useItemPerson } from '@/hooks/editor/useItemPerson';
-import type { ItemStoreState, ItemWrite } from '@livedoc/items';
-import { usePlanStatuses } from '@/hooks/plan/usePlanStatusNames';
-import { useFormActions } from '@/hooks/forms/useFormActions';
-import { useStarterSpreadsheet } from '@/hooks/forms/useStarterSpreadsheet';
 import { usePlanTabConversion } from '@/hooks/plan/usePlanTabConversion';
 import { usePlanCoverWiring } from '@/hooks/plan/usePlanCoverWiring';
 import { usePlanTabSweep } from '@/hooks/plan/usePlanTabSweep';
-import { useTeamPeople } from '@/hooks/plan/useTeamPeople';
 import { PLAN_LEFT_OUT_TOOLS } from '@/lib/mode-default-tool';
 import { useItemUndo } from '@/hooks/editor/useItemUndo';
 import {
@@ -611,9 +605,6 @@ export function useEditorState(opts: { surface?: EditorSurface } = {}) {
   const mentionNotifyRef = useRef<
     (text: string, mentions: CommentMention[], itemId?: string, commentId?: string) => void
   >(() => {});
-  // The Actions board (useLinkedActionCards, below): declared first because the item store and the actions hook
-  // report to it before it exists.
-  const linkedActionsRef = useRef<LinkedActions | null>(null);
   // Comment-thread state + handlers. The open-id drives the
   // dynamic <CommentThreadPopover> JSX gate further down; the
   // action callbacks bind to the selection popover + the popover
@@ -1194,25 +1185,43 @@ export function useEditorState(opts: { surface?: EditorSurface } = {}) {
   usePlanPartTrigger(documentId, tabs, planNeeded);
   // The items, item types and card presence are the Plan part's; the core reads them as the part publishes them, with
   // stand-ins until it is in whose writes wait for it (usePlanPartView).
-  const { planItems, itemTypes, planPresence } = usePlanPartView({
+  const { planItems, itemTypes } = usePlanPartView({
     documentId,
     ownerId: selfParticipant.id,
     storedItemTypes: documentItemTypes.itemTypes,
   });
-  // What the part's items report back to the core: a card comment's mentions reach people as a canvas comment's do
-  // (docs/specs/026-plan/items.md "Comments"), and a person's own write reaches the Actions board.
+  // A card comment's mentions reach people as a canvas comment's do (docs/specs/026-plan/items.md "Comments").
   const notifyCardMentions = useCallback(
     (text: string, mentions: CommentMention[], itemId: string, commentId?: string) =>
       mentionNotifyRef.current(text, mentions, itemId, commentId),
     [],
   );
-  const noteOwnItemWrite = useCallback(
-    (write: ItemWrite, before: ItemStoreState) =>
-      linkedActionsRef.current?.noteOwnWrite(write, before),
-    [],
-  );
   // This person as sheets name them (the same one-way id as items).
   const itemSelf = useItemPerson(selfParticipant.id, selfParticipant.name, selfParticipant.color);
+  // Placed boards bring their preset's card types (usePresetCardTypes), in the Plan part: elements with no board or
+  // Gantt chart bring none, so they never load it.
+  const bringCardTypes = useCallback(
+    (elements: Tab['elements']) => {
+      if (!elements.some(bringsCardTypes)) return;
+      withPlanPart(documentId, 'bring-card-types', (part) => part.presetCardTypes.bring(elements));
+    },
+    [documentId],
+  );
+  // Whether this person may make the Actions board (docs/specs/026-plan/linked-boards.md): an Editor's first action
+  // makes it.
+  // The Actions board opened on an action's card ("Where it went"), the Plan part's act; absent with no board.
+  const openActionsBoard = useMemo(
+    () =>
+      actionsBoard
+        ? (actionId?: string) =>
+            withPlanPart(documentId, 'open-actions-board', (part) =>
+              part.linkedActions.openOnBoard?.(actionId),
+            )
+        : null,
+    [actionsBoard, documentId],
+  );
+  const mayMakeActionsBoard =
+    hydrated && participant.can.level === 'edit' && !workbenchMode && !isStructureReadOnly;
 
   // The sheet store's bridge (docs/specs/029-sheets/sheet-store.md "Live for everyone"): the room's sheet ops reach
   // the lazily loaded sheet chunk through it, once a Sheet is drawn.
@@ -1866,7 +1875,13 @@ export function useEditorState(opts: { surface?: EditorSurface } = {}) {
   } = useEditorActions({
     activeId,
     tickTabs,
-    onCreated: () => linkedActionsRef.current?.noteActionAdded(activeId),
+    // An Editor's first action makes the Actions board (docs/specs/026-plan/linked-boards.md): the Plan part's act.
+    onCreated: () => {
+      if (mayMakeActionsBoard)
+        withPlanPart(documentId, 'action-added', (part) =>
+          part.linkedActions.noteActionAdded(activeId),
+        );
+    },
     getAction: (elementId, actionId) => {
       const el = activeTab.elements.find((e) => e.id === elementId);
       if (!el || !isBoxed(el)) return undefined;
@@ -2010,7 +2025,8 @@ export function useEditorState(opts: { surface?: EditorSurface } = {}) {
     openActionPopover,
     openComments,
     // Read when the link lands, after this render has made the Plan slice below.
-    openItem: (itemId) => plan.context.openItem(itemId),
+    openItem: (itemId) =>
+      withPlanPart(documentId, 'open-card', (part) => part.plan.context.openItem(itemId)),
     // A text document and a PDF keep their comment threads in their live state, a spreadsheet's sheet in the sheet store
     // (029-sheets review.md "Comments"; 035-pdf-documents comments.md "Notifications").
     activeKeepsThreads:
@@ -2139,20 +2155,6 @@ export function useEditorState(opts: { surface?: EditorSurface } = {}) {
     commit((existingEls) => mergeAiElements(existingEls, elements, mode));
   };
 
-  // Plan boards and cards (docs/specs/026-plan/): the item panel, board set-up and every action a board
-  // takes, handed to the canvas through PlanContext. See usePlanSlice.
-  // The tab's status names, read only where Plan is in play (docs/specs/026-plan/plan-mode.md "Cost").
-  const {
-    names: planStatusNames,
-    phases: planStatusPhases,
-    types: planStatusTypes,
-    boards: planStatusBoards,
-  } = usePlanStatuses(
-    tabs,
-    activeId,
-    planNeeded,
-    itemTypes.types.map((t) => t.id),
-  );
   // One name, one state: duplicate states merge into the first. See useMergeDuplicateStatuses.
   useMergeDuplicateStatuses({
     tabs,
@@ -2162,49 +2164,6 @@ export function useEditorState(opts: { surface?: EditorSurface } = {}) {
     tickTabs,
     writeQuiet: planItems.writeQuiet,
   });
-  // A newly placed board brings its preset's card types (a Bug Triage board, Bug). See usePresetCardTypes.
-  const presetCardTypes = usePresetCardTypes({
-    tabs,
-    activeId,
-    enabled: planNeeded && hydrated && !isReadOnly,
-    canBring: hydrated && !isReadOnly,
-    itemsReady: planItems.status === 'ready',
-    catalogue: itemTypes.catalogue,
-    saveCatalogue: itemTypes.saveCatalogue,
-  });
-  // The Actions board (docs/specs/026-plan/linked-boards.md): every action has a card on it, kept together.
-  const editorLevel = hydrated && participant.can.level === 'edit' && !workbenchMode;
-  const linkedActions = useLinkedActionCards({
-    tabs,
-    loadedTabIds,
-    board: actionsBoard,
-    items: planItems,
-    canHeal: editorLevel,
-    canMakeBoard: editorLevel && !isStructureReadOnly,
-    statusNames: planStatusNames,
-    commitTabs,
-    tickTabs,
-    markTabLoaded,
-    bringCardTypes: presetCardTypes.bring,
-    loadTabs: loadAllTabs,
-    arrive: (link) => {
-      if (link.at) setActiveId(link.at.tabId);
-      arriveAtLink(link);
-    },
-    announceBoard: (message, open) =>
-      toast.action({
-        key: 'actions-board',
-        message,
-        actions: [{ label: 'Open Board', onSelect: open }],
-      }),
-  });
-  useAssignRef(linkedActionsRef, linkedActions);
-  const linkedPlan = useMemo(
-    () => ({ placeOf: linkedActions.placeOf, showOnCanvas: linkedActions.showOnCanvas }),
-    [linkedActions.placeOf, linkedActions.showOnCanvas],
-  );
-  // Assignees: the members of your teams (docs/specs/026-plan/items.md "Who may do what").
-  const teamPeople = useTeamPeople(selfParticipant.id, planNeeded && !workbenchMode, !!accountId);
   // Whether a Plan board covers the canvas (docs/specs/026-plan/plan-board.md "Fill Tab"): see usePlanCoverWiring.
   usePlanCoverWiring({ activeTab, tabs });
   // Plan's starts make a spreadsheet and link it (docs/specs/029-sheets/plan-links.md "Starts and tours"), filed
@@ -2228,26 +2187,6 @@ export function useEditorState(opts: { surface?: EditorSurface } = {}) {
     openTab: setActiveId,
     markTabLoaded,
   });
-  // A sheet starter's responses spreadsheet (docs/specs/029-sheets/plan-links.md "Form responses").
-  const starterSpreadsheet = useStarterSpreadsheet({
-    ownerId: selfParticipant.id,
-    documentId,
-    place: spreadsheetPlace,
-    toast: (message) => toast.error(message),
-  });
-  // Form tabs (docs/specs/030-forms/forms.md): starting one and every builder edit.
-  const forms = useFormActions({
-    activeId,
-    tabs,
-    commitTabs,
-    tickTabs,
-    itemTypes,
-    statusNames: planStatusNames,
-    markTabLoaded,
-    openTab: setActiveId,
-    ...(starterSpreadsheet ? { responsesSpreadsheet: starterSpreadsheet } : {}),
-    retitleSheets: sheets.retitleSheets,
-  });
   // Old Plan tabs become the Plan kinds when an Editor opens them (docs/specs/026-plan/plan-tabs.md).
   usePlanTabConversion({
     activeTab,
@@ -2256,31 +2195,6 @@ export function useEditorState(opts: { surface?: EditorSurface } = {}) {
     commitTabs,
     createTab,
     markTabLoaded,
-  });
-  const plan = usePlanSlice({
-    planItems,
-    itemTypes,
-    editorMode: editorMode.mode,
-    canEdit: !isReadOnly,
-    canEditCards: participant.can.planCards,
-    // Card votes and card comments are a Participant's (docs/specs/013-workspace/share-roles.md).
-    canVote: hydrated && participant.can.takePart,
-    teamPeople,
-    presence: planPresence.presence,
-    publishPresence: planPresence.publish,
-    commit,
-    commitTabs,
-    select: setSelectedId,
-    announce,
-    addItemSlide: slideDeck.newItemSlide,
-    statusNames: planStatusNames,
-    statusPhases: planStatusPhases,
-    statusTypes: planStatusTypes,
-    statusBoards: planStatusBoards,
-    notify: toast.info,
-    // A form is an Editor's to make (docs/specs/030-forms/forms.md "Who may do what").
-    newFormFor: participant.can.level === 'edit' ? forms.newFormFor : undefined,
-    linkedActions: linkedPlan,
   });
   // The Plan tour's example board and cards, or sheet (docs/specs/026-plan/plan-tour.md "Tour content").
   const tourSquare = useTourSquare({ activeId, tickTabs });
@@ -2569,9 +2483,11 @@ export function useEditorState(opts: { surface?: EditorSurface } = {}) {
       setCanvasTool('select');
     },
     markTabLoaded,
-    bringCardTypes: presetCardTypes.bring,
-    seedCards: (creates) => void plan.context.addItems?.(creates),
-    startForm: forms.startForm,
+    bringCardTypes,
+    seedCards: (creates) =>
+      withPlanPart(documentId, 'template', (part) => void part.plan.context.addItems?.(creates)),
+    startForm: (starter) =>
+      withPlanPart(documentId, 'template', (part) => part.forms.startForm(starter)),
     startSpreadsheet: planSpreadsheets.make,
   });
 
@@ -2755,7 +2671,9 @@ export function useEditorState(opts: { surface?: EditorSurface } = {}) {
     allTabsLoaded,
     types: itemTypes.types,
     items: planItems.items,
-    trashItems: plan.context.trashItems,
+    // Read when the guard asks: the cards it finds are the part's, so the part is in by then.
+    trashItems: (ids) =>
+      (documentId ? planStateFor(documentId)?.plan.context.trashItems(ids) : 0) ?? 0,
     deleteType: itemTypes.deleteType,
   });
   // Deleting a tab with boards on it offers, as deleting a board does, to delete the card types no other tab's board or
@@ -2861,7 +2779,6 @@ export function useEditorState(opts: { surface?: EditorSurface } = {}) {
   return {
     pendingCreate,
     planSpreadsheets,
-    forms,
     surface,
     tourSquare,
     addCustomColour,
@@ -2872,7 +2789,6 @@ export function useEditorState(opts: { surface?: EditorSurface } = {}) {
     changesetReveals: changesetFeed.reveals,
     // What the agents present name in focus on the active tab, for the focus rings.
     agentFocusByElement,
-    plan,
     // The sheet store's bridge, provided to Sheet elements (components/sheets).
     sheetsBridge: sheets.bridge,
     // A Dashboard slot's Clear or Remove deleting its Sheet's cells too (plan-tabs.md).
@@ -3207,7 +3123,7 @@ export function useEditorState(opts: { surface?: EditorSurface } = {}) {
     openAssignActionDialog,
     reopenAction,
     wontDoAction,
-    linkedActions,
+    openActionsBoard,
     saveAction,
     teamFolders,
     teamDocuments,
@@ -3246,7 +3162,7 @@ export function useEditorState(opts: { surface?: EditorSurface } = {}) {
     markTabLoaded,
     participant,
     planItems,
-    presetCardTypes,
+    bringCardTypes,
     reactions,
     remoteViewports,
     roomRef,
@@ -3258,11 +3174,14 @@ export function useEditorState(opts: { surface?: EditorSurface } = {}) {
     toast,
     zoomRef,
     // What the Plan part reads besides the fields above (components/plan/part/usePlanPart.ts).
+    actionsBoard,
+    arriveAtLink,
     documentItemTypes,
-    noteOwnItemWrite,
     notifyCardMentions,
     planNeeded,
     pushItemUndo: itemUndo.push,
+    retitleSheets: sheets.retitleSheets,
     setDocumentItemTypes,
+    spreadsheetPlace,
   };
 }
