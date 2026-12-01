@@ -16,7 +16,7 @@ platform's [web performance](../016-platform/web-performance.md) rules.
 | Opening, 4x CPU, 4 Mbit/s, 100 ms                    | At most 95% of a canvas document's time, opened the same way `(default)`                      | 11.0 s; a canvas document 11.9 s (92%)     |
 | Layout shift while opening                           | CLS under 0.1                                                                                 | 0.005                                      |
 | What opening one loads beyond the route's first load | Under 539 KiB gzipped, held by `text-document-weight.spec.ts` (below)                         | 523.5 KiB in 29 files                      |
-| The document route's first load                      | Within its budget in `apps/live/first-load-budget.json`; Yjs and the file mapping never in it | 1,044 KiB of 1,064 (2026-11-29); no canvas |
+| The document route's first load                      | Within its budget in `apps/live/first-load-budget.json`; Yjs and the file mapping never in it | 969 KiB of 1,051 (2026-12-01, plan 0027 Slice 2); no canvas state before a canvas tab shows |
 
 The budget for what opening a text document loads replaces the first thin build's "the surface's own code under
 48 KiB" (34 KiB then): the kind has since grown to its parity. Measured with `text-document-weight.spec.ts` (the
