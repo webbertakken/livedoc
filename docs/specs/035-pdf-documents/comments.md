@@ -227,9 +227,52 @@ The shell's side panel (⌘⌥⇧A):
   read; a mark LiveDoc does not read as one keeps that label `(default)`.
 - **Import comments** reads an FDF or XFDF file's annotations onto this PDF as marks and threads, each "From the
   file"; one whose page is absent is listed and skipped. **Export comments** writes every mark and thread as XFDF
-  (or FDF), for another reader.
+  (or FDF), for another reader ([Importing and exporting](#importing-and-exporting)).
 - "Send for review", review trackers and shared review servers are not built: a LiveDoc document is reviewed live,
   by sharing it ([Parity matrix](parity-matrix.md)).
+
+## Importing and exporting
+
+Comments travel between readers as XFDF (XML) and FDF (PDF syntax): the annotations alone, each naming its page, with
+no pages of their own.
+
+- The panel's menu holds them: **Import comments…**, an Editor's, and **Export comments as XFDF** and **Export
+  comments as FDF**, an Editor's and a Participant's where the document's sharing lets them copy out `(default)`.
+
+### Export comments
+
+- It writes the listed threads, the panel's filters and search applied, as Resolve all acts on them; every mark
+  without comments is written too where Which reads All `(default)`.
+- What is written is what the bake writes ([In the file](#in-the-file)): each mark as its annotation, `NM` its id, its
+  first comment in `Contents` or as the first reply, each reply with `IRT` to the mark, a resolved thread's state
+  reply; the file's own threads as the file has them `(default)`.
+- Each annotation names its page from 0, as both formats count; a mark whose page or thread whose mark is gone is
+  not written `(default)`.
+- The file is named as the document is, with `.xfdf` or `.fdf`, and names the PDF it is for (`f`, `/F`) by the
+  document's name with `.pdf` `(default)`.
+- Made in the browser that asks for it, from a bake of the open PDF; one that cannot be made says "The comments
+  couldn't be exported." and nothing is downloaded `(default)`.
+
+### Import comments
+
+- An Editor chooses a `.xfdf` or `.fdf` file of at most `PDF_IMPORT_COMMENTS_MAX_BYTES`; the file is read in the
+  browser, never sent anywhere as it is.
+- XFDF is read as XML in its own namespace; FDF as PDF syntax, from its `%FDF-` header, by LiveDoc's own reader of
+  that syntax, bounded as the engine bounds a PDF ([Security](security.md)) `(default)`.
+- Each annotation is read as a file's mark is read ([Marks](marks.md#in-the-file)): a kind LiveDoc makes becomes a
+  LiveDoc mark on that page, its words and replies its thread, every comment "From the file" with the file's `T` as
+  its name and no key ([Authors](#authors)); its state replies resolve it as a file's do `(default)`.
+  - Read through the engine itself: the annotations are written onto blank pages the size of this PDF's into a PDF
+    held only in memory, which a second engine reads as it reads any file, so an import is bounded and judged as an
+    opened file is `(default)`.
+- Skipped, and counted: an annotation for a page this PDF does not have; a kind LiveDoc does not make (a caret, a
+  sound, a file attachment); a mark already here by its `NM`, so importing one file twice adds nothing `(default)`.
+- An import is one change for everyone, as Resolve all is, never a step of anyone's undo `(default)`.
+  - Its marks are LiveDoc's from then on: moved, restyled and deleted as any mark.
+  - Its threads are the room's: replied to, resolved and reopened as LiveDoc's, deleted by Delete all or with their
+    mark; each imported comment is kept as the file wrote it, never edited, deleted or reacted to.
+- It says how it went: "12 comments imported.", "12 comments imported. 3 were for pages this PDF doesn't have.";
+  one with nothing to import says "That file holds no comments LiveDoc can read." `(default)`.
 
 ## When the mark goes
 
@@ -329,7 +372,9 @@ PdfFilter.<Author|Kind|Colour|Pages>` as a filter is set, `Comment · Changed ·
   `Comment · Changed · PdfUnread` (Mark as unread) `(default)`.
   Never a comment's words or an author's name.
 - Fingerprints: `[pdf] threads-read count=<n> replies=<n> from-file=<n>`, `[pdf] comments-imported count=<n>
-skipped=<n>`, `[pdf] thread-begun`, `[pdf] thread-replied`, `[pdf] thread-resolved`, `[pdf] comment-edited`,
+skipped=<n>`, `[pdf] comments-import-refused reason=<format|size|empty>`,
+  `[pdf] comments-exported as=<xfdf|fdf> count=<n>`, `[pdf] comments-export-failed`, `[pdf] thread-begun`,
+  `[pdf] thread-replied`, `[pdf] thread-resolved`, `[pdf] comment-edited`,
   `[pdf] comment-deleted`, `[pdf] comment-reacted`, `[pdf] thread-refused`, `[pdf] thread-draft-opened`,
   `[pdf] thread-gone-to`, `[pdf] thread-arrived mark=<id> found=<bool>`, `[pdf] threads-resolved-all count=<n>`,
   `[pdf] threads-deleted-all count=<n>`, `[pdf] thread-ticked mark=<id> on=<bool>`,
@@ -341,5 +386,6 @@ skipped=<n>`, `[pdf] thread-begun`, `[pdf] thread-replied`, `[pdf] thread-resolv
 | ------------------------------------ | --------------------------------------------------------------- |
 | An import's file is not FDF or XFDF  | "That file holds no comments LiveDoc can read."                 |
 | An import names pages this PDF lacks | "12 comments imported. 3 were for pages this PDF doesn't have." |
+| An export cannot be made             | "The comments couldn't be exported."                            |
 | A thread is full                     | "This thread is full. Start a new comment."                     |
 | A comment cannot be sent             | It stays in the composer: "Not sent. Try again."                |
