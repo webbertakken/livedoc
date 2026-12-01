@@ -2,9 +2,9 @@ name: Preview
 
 # One complete, isolated copy of docs.nu per pull request, at
 # https://<branch>.preview.docs.nu (docs/specs/016-platform/preview-deployments.md). Deployed on every push to the
-# pull request, deleted when it closes. Pull requests from forks get none: they
-# run without this repository's secrets, and a preview would deploy their code
-# with our Cloudflare token.
+# pull request, deleted when it closes. Pull requests from forks and Dependabot get
+# none: their runs have none of this repository's secrets, and a fork's preview
+# would deploy its code with our Cloudflare token.
 on:
   pull_request:
     types: [opened, synchronize, reopened, closed]
@@ -40,7 +40,8 @@ jobs:
     name: Deploy preview
     if: >-
       github.event.action != 'closed' &&
-      github.event.pull_request.head.repo.full_name == github.repository
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      github.event.pull_request.user.login != 'dependabot[bot]'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     environment:
@@ -99,7 +100,8 @@ jobs:
     name: Delete preview
     if: >-
       github.event.action == 'closed' &&
-      github.event.pull_request.head.repo.full_name == github.repository
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      github.event.pull_request.user.login != 'dependabot[bot]'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
