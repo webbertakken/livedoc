@@ -2,14 +2,12 @@
 
 import { useCopyOutGuard } from '@/hooks/ui/useCopyOutGuard';
 import { contentAddBlocked } from '@/lib/editor-capabilities';
-import { useMergeDuplicateStatuses } from '@/hooks/plan/useMergeDuplicateStatuses';
 import { usePlanTabImport } from '@/hooks/plan/usePlanTabImport';
 import { useWorkbenchDocumentSession } from '@/components/providers/workbench-session-context';
 import { surfaceFlags, type EditorSurface } from './editor-surface';
 import { useTabRevisions } from './useTabRevisions';
 import { useWorkbenchEnd } from './useWorkbenchEnd';
 import { useWorkbenchMessages } from './useWorkbenchMessages';
-import { usePlanTourLeftovers } from '@/hooks/plan/usePlanTourLeftovers';
 import { openSearchWithPrefetch } from '@/lib/open-search';
 import { planHidesCursors } from '@/lib/plan-cursors';
 import { useTourSquare } from '@/hooks/editor/useTourSquare';
@@ -28,9 +26,7 @@ import {
   planRoomRejoined,
 } from '@/hooks/plan-part/plan-room';
 import { useItemPerson } from '@/hooks/editor/useItemPerson';
-import { usePlanTabConversion } from '@/hooks/plan/usePlanTabConversion';
 import { usePlanCoverWiring } from '@/hooks/plan/usePlanCoverWiring';
-import { usePlanTabSweep } from '@/hooks/plan/usePlanTabSweep';
 import { PLAN_LEFT_OUT_TOOLS } from '@/lib/mode-default-tool';
 import { useItemUndo } from '@/hooks/editor/useItemUndo';
 import {
@@ -1402,8 +1398,6 @@ export function useEditorState(opts: { surface?: EditorSurface } = {}) {
     applyLoaded: applyRemoteOp,
     noteChangesetSeen: realtime.changesetSeen.noteSeen,
   });
-  // A Plan document's statuses are read from every tab: load the rest once (usePlanTabSweep).
-  usePlanTabSweep(hydrated && planNeeded, tabs.length, loadAllTabs);
 
   // Teams the signed-in user belongs to (docs/specs/013-workspace/teams.md), surfaced in the
   // search panel. Fetched lazily the first time search opens so
@@ -2155,15 +2149,6 @@ export function useEditorState(opts: { surface?: EditorSurface } = {}) {
     commit((existingEls) => mergeAiElements(existingEls, elements, mode));
   };
 
-  // One name, one state: duplicate states merge into the first. See useMergeDuplicateStatuses.
-  useMergeDuplicateStatuses({
-    tabs,
-    enabled: canEdit && planNeeded && tabs.every((t) => loadedTabIds.has(t.id)),
-    itemsReady: planItems.status === 'ready',
-    items: planItems.items,
-    tickTabs,
-    writeQuiet: planItems.writeQuiet,
-  });
   // Whether a Plan board covers the canvas (docs/specs/026-plan/plan-board.md "Fill Tab"): see usePlanCoverWiring.
   usePlanCoverWiring({ activeTab, tabs });
   // Plan's starts make a spreadsheet and link it (docs/specs/029-sheets/plan-links.md "Starts and tours"), filed
@@ -2187,24 +2172,8 @@ export function useEditorState(opts: { surface?: EditorSurface } = {}) {
     openTab: setActiveId,
     markTabLoaded,
   });
-  // Old Plan tabs become the Plan kinds when an Editor opens them (docs/specs/026-plan/plan-tabs.md).
-  usePlanTabConversion({
-    activeTab,
-    loaded: loadedTabIds.has(activeId),
-    canReshape: !isStructureReadOnly,
-    commitTabs,
-    createTab,
-    markTabLoaded,
-  });
   // The Plan tour's example board and cards, or sheet (docs/specs/026-plan/plan-tour.md "Tour content").
   const tourSquare = useTourSquare({ activeId, tickTabs });
-  usePlanTourLeftovers({
-    documentId,
-    hydrated,
-    tickTabs,
-    planItems,
-    releaseSheets: sheets.releaseSheets,
-  });
 
   // Undo / redo handlers. See useEditorHistory.
   const editorHistory = useEditorHistory({

@@ -12,6 +12,11 @@ import { usePlanSlice } from '@/hooks/plan/usePlanSlice';
 import { usePlanStatuses } from '@/hooks/plan/usePlanStatusNames';
 import { usePresetCardTypes } from '@/hooks/plan/usePresetCardTypes';
 import { useTeamPeople } from '@/hooks/plan/useTeamPeople';
+import { useMergeDuplicateStatuses } from '@/hooks/plan/useMergeDuplicateStatuses';
+import { usePlanTabConversion } from '@/hooks/plan/usePlanTabConversion';
+import { usePlanTabSweep } from '@/hooks/plan/usePlanTabSweep';
+import { usePlanTourLeftovers } from '@/hooks/plan/usePlanTourLeftovers';
+import { createTab } from '@/app/document/[id]/editor-page-helpers';
 import { takeHeldPlanOps } from '@/hooks/plan-part/plan-room';
 import { useAssignRef } from '@/hooks/ui/useLatest';
 import { debugLog } from '@/lib/debug-log';
@@ -24,7 +29,9 @@ export function usePlanPart(core: DocumentCore) {
     accountId,
     actionsBoard,
     activeId,
+    activeTab,
     arriveAtLink,
+    canEdit,
     commitElements,
     commitTabs,
     documentId,
@@ -41,6 +48,7 @@ export function usePlanPart(core: DocumentCore) {
     participant,
     planNeeded,
     pushItemUndo,
+    releaseSheets,
     retitleSheets,
     roomRef,
     selfParticipant,
@@ -210,6 +218,31 @@ export function usePlanPart(core: DocumentCore) {
     newFormFor: participant.can.level === 'edit' ? forms.newFormFor : undefined,
     linkedActions: linkedPlan,
   });
+
+  // Upkeep that writes (docs/specs/006-document/kinds-outside-the-canvas.md "The Plan part"): each runs here once the
+  // part is in, on the document as it is then, so a late load still runs it rather than skipping it.
+  // A Plan document's statuses are read from every tab: load the rest once.
+  usePlanTabSweep(hydrated && planNeeded, tabs.length, loadAllTabs);
+  // One name, one state: duplicate states merge into the first.
+  useMergeDuplicateStatuses({
+    tabs,
+    enabled: canEdit && planNeeded && tabs.every((t) => loadedTabIds.has(t.id)),
+    itemsReady: planItems.status === 'ready',
+    items: planItems.items,
+    tickTabs,
+    writeQuiet: planItems.writeQuiet,
+  });
+  // Old Plan tabs become the Plan kinds when an Editor opens them (docs/specs/026-plan/plan-tabs.md).
+  usePlanTabConversion({
+    activeTab,
+    loaded: loadedTabIds.has(activeId),
+    canReshape: !isStructureReadOnly,
+    commitTabs,
+    createTab,
+    markTabLoaded,
+  });
+  // What an older Plan tour left behind (docs/specs/026-plan/plan-tour.md), tidied once.
+  usePlanTourLeftovers({ documentId, hydrated, tickTabs, planItems, releaseSheets });
 
   return { planItems, itemTypes, planPresence, presetCardTypes, linkedActions, forms, plan };
 }
