@@ -714,9 +714,11 @@ Never a query, a page's text or a name.
 
 Fingerprints: `[pdf] view-display display=<name>`, `[pdf] view-zoomed zoom=<zoom> way=<way>`,
 `[pdf] view-went-to page=<n>`, `[pdf] view-kept page=<n> zoom=<zoom>`, `[pdf] view-turned turns=<0-3>`,
-`[pdf] tile-failed page=<n> again=<yes|no>`, `[pdf] thumbnail-failed page=<n>`, `[pdf] outline-failed`, `[pdf] link-opened scheme=<scheme>`,
+`[pdf] tile-failed page=<n> again=<yes|no>`, `[pdf] thumbnail-failed page=<n>`,
+`[pdf] outline-failed`, `[pdf] link-opened scheme=<scheme>`,
 `[pdf] link-refused kind=<kind>`, `[pdf] text-copied chars=<n>`, `[pdf] text-copy-refused`, `[pdf] text-copy-failed`,
-`[pdf] page-text-failed page=<n>`, `[pdf] view-history way=<back|forward> page=<n>`, `[pdf] find-searched pages=<n> results=<n>`,
+`[pdf] page-text-failed page=<n>`, `[pdf] view-history way=<back|forward> page=<n>`,
+`[pdf] find-searched pages=<n> results=<n>`,
 `[pdf] view-double-tapped column=<yes|no> back=<yes|no>`, `[pdf] text-long-pressed page=<n> selected=<yes|no>`,
 `[pdf] read-mode on=<yes|no>`, `[pdf] full-screen on=<yes|no>`, `[pdf] full-screen-refused`.
 `Pdf · Toggled · ReadMode` and `FullScreen` are sent on entering, never on leaving `(default)`.
