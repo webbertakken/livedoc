@@ -23,9 +23,7 @@ const rows = (cursorsHidden: boolean) =>
       remoteTabFocus: new Map([['peer', 't1']]),
       remoteCursors: new Map([['peer', { tabId: 't1', x: 10, y: 20 }]]),
       remoteSelections: new Map(),
-      remoteLaserTrails: new Map([['peer', { tabId: 't1', points: [{ x: 1, y: 2, t: 1 }] }]]),
       remoteAvatars: new Map(),
-      localLaserTrail: [{ x: 3, y: 4, t: 1 }],
       cursorsHidden,
     }),
   ).result.current;
@@ -33,17 +31,12 @@ const rows = (cursorsHidden: boolean) =>
 // The hide-cursors vote (docs/specs/012-collaboration/session-tools.md) and presenting
 // (docs/specs/012-collaboration/presentation-mode.md) both set cursorsHidden.
 describe('usePresenceRows cursorsHidden', () => {
-  it("shows a peer's cursor and laser normally", () => {
-    const r = rows(false);
-    expect(r.remoteCursorRows.map((c) => c.id)).toEqual(['peer']);
-    expect(r.laserTrailRows).toHaveLength(2);
+  it("shows a peer's cursor normally", () => {
+    expect(rows(false).remoteCursorRows.map((c) => c.id)).toEqual(['peer']);
   });
 
-  it("withholds a peer's cursor and laser but keeps our own laser", () => {
-    const r = rows(true);
-    expect(r.remoteCursorRows).toEqual([]);
-    expect(r.laserTrailRows).toHaveLength(1);
-    expect(r.laserTrailRows[0]?.points).toEqual([{ x: 3, y: 4, t: 1 }]);
+  it("withholds a peer's cursor", () => {
+    expect(rows(true).remoteCursorRows).toEqual([]);
   });
 });
 
@@ -65,9 +58,7 @@ describe('usePresenceRows remoteSelectionsByElement', () => {
     remoteTabFocus: new Map([['peer', 't1']]),
     remoteCursors: new Map(),
     remoteSelections,
-    remoteLaserTrails: new Map(),
     remoteAvatars: new Map(),
-    localLaserTrail: [],
     cursorsHidden: false,
   });
 

@@ -441,8 +441,8 @@ While `vote.active`, peer **cursors**, peer **laser trails**, and peer
 nor sent:
 
 - **Render:** `usePresenceRows` returns empty `remoteCursorRows` and
-  `remoteAvatarRows` and drops remote laser rows, so nothing reaches the canvas
-  overlays.
+  `remoteAvatarRows`, and the canvas's `useCanvasLaser` drops remote laser rows, so
+  nothing reaches the canvas overlays.
 - **Wire:** `useEditorBroadcast` stops emitting `cursor`, `laser`, and `avatar`
   room ops
   altogether. Suppressing the send (not just the paint) is the point — a

@@ -2,6 +2,7 @@ import type { DocumentCore } from '@/app/document/[id]/EditorContext';
 import { useBoardActions } from './useBoardActions';
 import { useCanvasCollab } from './useCanvasCollab';
 import { useCanvasEdits } from './useCanvasEdits';
+import { useCanvasLaser } from './useCanvasLaser';
 import { useCanvasUpkeep } from './useCanvasUpkeep';
 
 // The canvas's state (docs/specs/006-document/kinds-outside-the-canvas.md "The editor's state"): what only a canvas
@@ -13,7 +14,8 @@ export function useCanvasState(core: DocumentCore) {
   const collab = useCanvasCollab(core);
   const boards = useBoardActions(core);
   const edits = useCanvasEdits(core);
-  return { ...collab, ...boards, ...edits };
+  const laser = useCanvasLaser(core);
+  return { ...collab, ...boards, ...edits, ...laser };
 }
 
 export type CanvasState = ReturnType<typeof useCanvasState>;

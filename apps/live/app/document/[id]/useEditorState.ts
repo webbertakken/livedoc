@@ -79,7 +79,6 @@ import { useCanvasTool } from '@/hooks/canvas/useCanvasTool';
 import { useCommentMentions } from '@/hooks/collab/useCommentMentions';
 import { useDesktopOnlyToolExit } from '@/hooks/canvas/useDesktopOnlyToolExit';
 import { isMobileViewportSync } from '@/lib/responsive';
-import { useLaserConfig } from '@/hooks/canvas/useLaserConfig';
 import { useEraserConfig } from '@/hooks/canvas/useEraserConfig';
 import { useFormatConfig } from '@/hooks/canvas/useFormatConfig';
 import { useStyleMemory } from '@/hooks/canvas/useStyleMemory';
@@ -484,7 +483,6 @@ export function useEditorState(opts: { surface?: EditorSurface } = {}) {
   // serves the user-facing pickers.
   // The laser pen (docs/specs/008-canvas/laser-panel.md): persisted per browser, published with every
   // laser sample, and edited from the Laser Panel.
-  const laserPen = useLaserConfig();
   // The eraser's settings (docs/specs/008-canvas/eraser-panel.md): read by the erase gesture below and
   // edited from the Eraser Panel.
   const eraserSettings = useEraserConfig();
@@ -791,13 +789,6 @@ export function useEditorState(opts: { surface?: EditorSurface } = {}) {
   } = usePresenceState();
   // Who we follow, for the room connection to say again on a new socket; filled once useFollowMe exists below.
   const followingRef = useRef<string | null>(null);
-  // Local laser trail — held in state so the overlay re-renders when
-  // we append a point, but mutations stay cheap by always producing a
-  // bounded array.
-  // `localLaserTrail` now comes from useEditorBroadcast, declared
-  // further down once the WS gates (roomRef, documentShareable...)
-  // are in scope. Editor-page still reads it for the laserTrailRows
-  // aggregator that Canvas consumes.
   // Dismissing a "shared with you" row lives in useDocumentListActions
   // (via useDocumentActions below), shared with /explorer and /new.
   // Tab ids whose full payload has been fetched. Hydration loads the
@@ -1851,15 +1842,17 @@ export function useEditorState(opts: { surface?: EditorSurface } = {}) {
     skipFitForTabRef: skipTabFitRef,
   });
 
-  // Derived realtime presence rows (avatars per tab, remote cursors,
-  // laser trails, per-element selections) and the concurrent-selection
-  // lock (docs/specs/007-editor/live-app.md). Pure derivation over the usePresenceState values +
-  // the local laser trail. See usePresenceRows.
+  // A presenter sees nobody else's cursor, laser or character: it is their screen on a projector
+  // (docs/specs/012-collaboration/presentation-mode.md). Inbound only; our own laser still broadcasts. The canvas's
+  // laser rows read it too (useCanvasLaser).
+  const cursorsHidden = voteCursorsHidden || presenting;
+  // Derived realtime presence rows (avatars per tab, remote cursors, per-element selections) and the
+  // concurrent-selection lock (docs/specs/007-editor/live-app.md). Pure derivation over the usePresenceState values.
+  // See usePresenceRows; the laser's trails are the canvas's (useCanvasLaser).
   const {
     participantsByTab,
     remoteCursorRows,
     remoteAvatarRows,
-    laserTrailRows,
     remoteSelectionsByElement,
     agentFocusByElement,
     lockedByOther,
@@ -1875,13 +1868,8 @@ export function useEditorState(opts: { surface?: EditorSurface } = {}) {
     remoteTabFocus,
     remoteCursors,
     remoteSelections,
-    remoteLaserTrails,
     remoteAvatars,
-    localLaserTrail,
-    selfLaserConfig: laserPen.config,
-    // A presenter sees nobody else's cursor, laser or character: it is their screen on a projector
-    // (docs/specs/012-collaboration/presentation-mode.md). Inbound only; our own laser still broadcasts.
-    cursorsHidden: voteCursorsHidden || presenting,
+    cursorsHidden,
   });
   // Everyone in the document, as poll candidates (docs/specs/012-collaboration/live-poll.md). Self first, then
   // whoever is present on any tab — the order the Collaborators modal uses, so
@@ -4049,7 +4037,10 @@ export function useEditorState(opts: { surface?: EditorSurface } = {}) {
     // What this session may do (docs/specs/013-workspace/share-roles.md): a Participant's content gestures.
     can: participant.can,
     participating: participant.participating,
-    laserTrailRows,
+    // The laser's samples and whether peers' are hidden, for the canvas's laser rows (useCanvasLaser).
+    localLaserTrail,
+    remoteLaserTrails,
+    cursorsHidden,
     linkActiveTabTo,
     linkPickerOpenForId,
     linkPickerInitialMode,
@@ -4301,8 +4292,6 @@ export function useEditorState(opts: { surface?: EditorSurface } = {}) {
     setIconAnimationRepeatSelected,
     setFlowRepeatSelected,
     setCanvasTool: pickCanvasTool,
-    laserConfig: laserPen.config,
-    onChangeLaserField: laserPen.setField,
     eraserConfig: eraserSettings.config,
     onChangeEraserField: eraserSettings.setField,
     formatConfig: formatSettings.config,
