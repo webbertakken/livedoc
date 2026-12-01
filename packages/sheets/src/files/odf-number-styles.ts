@@ -125,7 +125,8 @@ function numberSection(parts: Part[]): { kind: string; xml: string[] } | null {
   return { kind: percent ? 'percentage-style' : 'number-style', xml };
 }
 
-const DATE_PART = /^(\[h+\]|yyyy|yy|mmmmm|mmmm|mmm|mm|m|dddd|ddd|dd|d|hh|h|ss|s|am\/pm|a\/p|\.0+)/i;
+const DATE_PART =
+  /^(\[h+\]|yyyy|yyy|yy|y|mmmmm|mmmm|mmm|mm|m|dddd|ddd|dd|d|hh|h|ss|s|am\/pm|a\/p|\.0+)/i;
 
 // The elements of a date or time section; `m` after an hour or before a second is minutes.
 function dateSection(parts: Part[]): { kind: string; xml: string[]; elapsed: boolean } | null {
@@ -168,8 +169,9 @@ function dateSection(parts: Part[]): { kind: string; xml: string[]; elapsed: boo
         `<number:month${v.length >= 3 ? ' number:textual="true"' : ''}${v.length === 2 || v.length === 4 ? ' number:style="long"' : ''}/>`,
       );
     } else if (v.startsWith('y')) {
+      // `y` and `yy` two digits, `yyy` and `yyyy` four (formatting.md, D706).
       date = true;
-      xml.push(`<number:year${long(4)}/>`);
+      xml.push(`<number:year${long(3)}/>`);
     } else if (v === 'ddd' || v === 'dddd') {
       date = true;
       xml.push(`<number:day-of-week${long(4)}/>`);

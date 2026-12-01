@@ -109,3 +109,41 @@ describe('a Custom format drawn', () => {
     expect(displayValue(1, { nf: 'custom', nc: '0' }, 'en-GB')).not.toHaveProperty('colour');
   });
 });
+
+// formatting.md "Number formats" (D706): what LibreOffice's DateFormatTests.ods holds as its cached values.
+describe('a date code as Excel and LibreOffice draw it', () => {
+  // 11 October 1952, 14:35:27, as the file stores it (a hair under the second).
+  const when = 19278.607951388887;
+
+  it('reads y as two digits of the year and yyy as four, any case', () => {
+    expect(formatCodeText(when, 'd-m-y')).toBe('11-10-52');
+    expect(formatCodeText(when, 'D-M-Y')).toBe('11-10-52');
+    expect(formatCodeText(when, 'ddd-mmm-yyy')).toBe('Sat-Oct-1952');
+    expect(formatCodeText(when, 'DDD-MMM-YYY')).toBe('Sat-Oct-1952');
+    expect(formatCodeText(when, 'd-m-yy yyyy')).toBe('11-10-52 1952');
+  });
+
+  it('draws a/p in the case its code is written in', () => {
+    expect(formatCodeText(when, 'HH:MM:SS a/p')).toBe('02:35:27 p');
+    expect(formatCodeText(when, 'HH:MM:SS A/P')).toBe('02:35:27 P');
+    expect(formatCodeText(when - 0.5, 'h a/p')).toBe('2 a');
+  });
+
+  it("draws Google's own example: 4:08:53.528 PM as 4:08:53.53 p", () => {
+    const google = 42465 + (16 * 3600 + 8 * 60 + 53.528) / 86_400;
+    expect(formatCodeText(google, 'h:mm:ss.00 a/p')).toBe('4:08:53.53 p');
+    expect(formatCodeText(google, 'hh:mm A/P".M."')).toBe('04:08 P.M.');
+  });
+
+  it('rounds a second with decimals to the digits shown, carried into the second', () => {
+    expect(formatCodeText(when, 'h:m:s.000 A/P')).toBe('2:35:27.000 P');
+    expect(formatCodeText(when, 'hh:mm:ss.00')).toBe('14:35:27.00');
+    // 27.6 seconds: 27.6 with one digit, 28 without.
+    const later = when + 0.6 / 86_400;
+    expect(formatCodeText(later, 'hh:mm:ss.0')).toBe('14:35:27.6');
+    expect(formatCodeText(later, 'hh:mm:ss')).toBe('14:35:28');
+    // 59.96 seconds carries into the minute and the hour.
+    const edge = 19278 + (14 * 3600 + 59 * 60 + 59.96) / 86_400;
+    expect(formatCodeText(edge, 'hh:mm:ss.0')).toBe('15:00:00.0');
+  });
+});

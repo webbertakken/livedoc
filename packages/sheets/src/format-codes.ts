@@ -38,7 +38,7 @@ export function splitSections(code: string): string[] {
 }
 
 const DATE_RE =
-  /^(\[h+\]|\[m+\]|\[s+\]|yyyy|yy|mmmmm|mmmm|mmm|mm|m|dddd|ddd|dd|d|hh|h|ss|s|am\/pm|a\/p|\.0+)/i;
+  /^(\[h+\]|\[m+\]|\[s+\]|yyyy|yyy|yy|y|mmmmm|mmmm|mmm|mm|m|dddd|ddd|dd|d|hh|h|ss|s|am\/pm|a\/p|\.0+)/i;
 
 function tokenize(section: string, dateMode: boolean): Tok[] {
   const out: Tok[] = [];
@@ -224,8 +224,17 @@ function formatNumberSection(n: number, toks: Tok[]): string {
   return `${prefix}${body}${suffix}`;
 }
 
+// The most decimals any second of the section shows: the time is rounded to them before it is split (D706).
+const secondDecimals = (toks: Tok[]) =>
+  Math.max(0, ...toks.map((t) => (t.k === 'date' && t.v.startsWith('.') ? t.v.length - 1 : 0)));
+
 function formatDateSection(serial: number, toks: Tok[]): string {
-  const p = dateFromSerial(serial);
+  // The time in units of the finest decimal shown, so 27.9999 seconds draws 28.000, never 27.999 (D706).
+  const decimals = secondDecimals(toks);
+  const units = Math.round(serial * 86_400 * 10 ** decimals);
+  const whole = Math.floor(units / 10 ** decimals);
+  const fraction = units - whole * 10 ** decimals;
+  const p = dateFromSerial(decimals > 0 ? whole / 86_400 : serial);
   const hasAmPm = toks.some((t) => t.k === 'date' && /^(am\/pm|a\/p)$/i.test(t.v));
   let out = '';
   toks.forEach((t, i) => {
@@ -247,10 +256,10 @@ function formatDateSection(serial: number, toks: Tok[]): string {
     const h12 = p.h % 12 === 0 ? 12 : p.h % 12;
     const hour = hasAmPm ? h12 : p.h;
     switch (true) {
-      case v === 'yyyy':
+      case v === 'yyyy' || v === 'yyy':
         out += String(p.y).padStart(4, '0');
         break;
-      case v === 'yy':
+      case v === 'yy' || v === 'y':
         out += String(p.y % 100).padStart(2, '0');
         break;
       case v === 'mmmmm':
@@ -295,8 +304,9 @@ function formatDateSection(serial: number, toks: Tok[]): string {
       case v === 'am/pm':
         out += p.h < 12 ? 'AM' : 'PM';
         break;
+      // In the case the code writes it (D706).
       case v === 'a/p':
-        out += p.h < 12 ? 'A' : 'P';
+        out += t.v[0] === 'a' ? (p.h < 12 ? 'a' : 'p') : p.h < 12 ? 'A' : 'P';
         break;
       case /^\[h+\]$/.test(v):
         out += String(Math.floor(serial * 24)).padStart(v.length - 2, '0');
@@ -309,8 +319,7 @@ function formatDateSection(serial: number, toks: Tok[]): string {
         break;
       case v.startsWith('.'): {
         const digits = v.length - 1;
-        const frac = (serial * 86_400) % 1;
-        out += `.${Math.floor(frac * 10 ** digits)
+        out += `.${Math.floor(fraction / 10 ** (decimals - digits))
           .toString()
           .padStart(digits, '0')}`;
         break;

@@ -15,4 +15,4 @@ Instruction sets are reusable process memory: how a process is done, step by ste
 - ./run-the-isms-review.md - when the yearly ISMS management review is due
 - ./test-a-restore.md - when the 6-monthly restore test is due, or data must be brought back to an earlier minute
 - ./trace-a-canvas-gesture.md - when measuring what a click, drag or pan costs on a large board
-- ./verify-a-tab-export.md - when checking what Export really produces for a tab kind or element (images, JSON, Markdown)
+- ./verify-a-tab-export.md - when checking what Export or File › Download really produces (tab kinds, text documents, spreadsheets)

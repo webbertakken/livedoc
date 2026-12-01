@@ -71,6 +71,10 @@ themes, conditional formatting and alternating colours, as Google Sheets does. I
 - A section's **colour** (`[Black]`, `[White]`, `[Red]`, `[Green]`, `[Blue]`, `[Yellow]`, `[Magenta]`, `[Cyan]`, any
   case) draws its text in that colour over the cell's own text colour; a met conditional format's colour draws over
   both (default, D192). `TEXT` takes the section, never the colour.
+- A date or time section reads `y` and `yy` as a year of two digits and `yyy` and `yyyy` as one of four, any case;
+  `a/p` draws `a` or `p` and `A/P` draws `A` or `P`; a second with decimals is rounded to the digits shown, carried
+  into the second, as Google Sheets ([its tokens](https://developers.google.com/workspace/sheets/api/guides/formats)),
+  Excel and LibreOffice draw them (D706).
 - A code that cannot be read is refused with why: "`[` is not closed", "`"` is not closed", "More than four
   sections", "`[Purple]` is not a colour or a condition", "Longer than 255 characters".
 - Format codes map to ODF data styles and to XLSX `numFmts` both ways; this mapping is a shared piece used by
@@ -288,6 +292,8 @@ Convert to Table is a data tool ([Data tools](data-tools.md#tables)); its look i
 - **D217** Themes: eight of LiveDoc's own, Standard first (Arial, Google Sheets' colours); a cell's theme colour stored
   by name and drawn in the theme; alternating colours and format rules keep their own colours; a theme change is not
   undone by Undo (default).
+- **D706** A date code's `y`, `yyy` and `a/p`, and decimal seconds: as Google's token table and the cached values of
+  LibreOffice's `DateFormatTests.ods` give them (default).
 
 ## Telemetry
 
