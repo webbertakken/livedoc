@@ -503,6 +503,48 @@ describe('the element kind families', () => {
 describe('the Plan part', () => {
   const page = reachableFrom('app/document/[id]/page.tsx');
 
+  // The modules of the items and forms packages the page may still reach, each a leaf of its own (plans/0027 Slice 4,
+  // phase f): everything else of Plan's loads with the part, a This Browser document or the act that needs it.
+  const ITEMS_KEPT: Record<string, string> = {
+    limits: 'bounds and id patterns: a tab name, a form and the api check them',
+    person:
+      'this person as items and sheets name them (useItemPerson): a spreadsheet needs it without Plan',
+    sha256: 'the one-way hash person.ts takes',
+    'item-types':
+      'the default card types a card slide draws while the Plan part is out (PresentationHost)',
+    'collecting-board': 'whether the document has an Actions board: the part loads for it',
+  };
+  const FORMS_KEPT: Record<string, string> = {
+    read: 'a Form tab renamed or duplicated takes the name as its heading (lib/form-tab)',
+    model: 'the form shapes read.ts reads',
+    limits: 'the heading bound',
+  };
+  const taken = (pkg: string, files: Iterable<string>, readFile: (f: string) => string) =>
+    [...files].flatMap((file) =>
+      packageImports(readFile(file))
+        .filter(({ from }) => from === pkg)
+        .map(({ name }) => name),
+    );
+
+  it('reaches only the leaves of the forms package it keeps', () => {
+    const forms = packageModules('@livedoc/forms')!;
+    const reached = forms.reachedBy(taken('@livedoc/forms', page, read));
+    expect([...reached].filter((m) => !(m in FORMS_KEPT))).toEqual([]);
+  });
+
+  it('reaches only the leaves of the items package it keeps, through the forms package too', () => {
+    const forms = packageModules('@livedoc/forms')!;
+    const formsDir = join(repoRoot, 'packages', 'forms', 'src');
+    const viaForms = taken(
+      '@livedoc/items',
+      forms.reachedBy(taken('@livedoc/forms', page, read)),
+      (m) => readFileSync(join(formsDir, `${m}.ts`), 'utf8'),
+    );
+    const items = packageModules('@livedoc/items')!;
+    const reached = items.reachedBy([...taken('@livedoc/items', page, read), ...viaForms]);
+    expect([...reached].filter((m) => !(m in ITEMS_KEPT))).toEqual([]);
+  });
+
   it('is imported on demand by its store', () => {
     expect(read('hooks/plan-part/plan-part-store.ts')).toContain(
       "import('@/components/plan/part/PlanPartHost')",

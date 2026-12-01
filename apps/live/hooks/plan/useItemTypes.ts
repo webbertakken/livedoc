@@ -72,7 +72,14 @@ export function useItemTypes(opts: {
   pushUndo: (step: ItemUndoStep) => void;
   onError: (message: string) => void;
 }): ItemTypesSlice {
-  const { stored, setStored } = opts;
+  const { setStored } = opts;
+  // The catalogue as stored is read here, kept only when valid (readItemTypeCatalogue): the document's seed hands it
+  // over as the api had it, so a damaged value never stops a document opening.
+  const raw = opts.stored;
+  const stored = useMemo<SavedItemTypes>(
+    () => ({ itemTypes: readItemTypeCatalogue(raw.itemTypes), itemTypesRev: raw.itemTypesRev }),
+    [raw],
+  );
   const latest = useLatest(opts);
   // This editor's changes not yet saved, in the order they were made.
   const [pending, setPending] = useState<readonly Pending[]>([]);

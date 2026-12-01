@@ -60,6 +60,15 @@ const sent = (call: number) => ({
 beforeEach(() => vi.clearAllMocks());
 
 describe('useItemTypes', () => {
+  // The seed hands the catalogue over as the api had it: only a valid one is kept, so a damaged value opens as none.
+  it('reads a stored catalogue, keeping it only when valid', () => {
+    expect(
+      ids(render({ itemTypes: cat('bug'), itemTypesRev: 1 }).hook.result.current.slice.catalogue),
+    ).toEqual(['bug']);
+    const damaged = { itemTypes: { version: 1, types: 'nope' } as never, itemTypesRev: 1 };
+    expect(render(damaged).hook.result.current.slice.catalogue).toBeNull();
+  });
+
   it('shows a change at once and saves it naming the revision it changed', async () => {
     answering();
     const { hook } = render({ itemTypes: cat('task'), itemTypesRev: 3 });

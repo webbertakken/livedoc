@@ -4,7 +4,8 @@
 import type { Item } from './item';
 import type { CustomFieldKind, ItemTypeDef } from './item-types';
 import { PRIORITIES } from './fields';
-import { CUSTOM_FIELD_ID_PATTERN, customFieldOf } from './type-catalogue';
+import { customFieldOf } from './type-catalogue';
+import { CUSTOM_FIELD_ID_PATTERN } from './limits';
 import { isObj } from './validate';
 import { statusKey } from './status-names';
 
