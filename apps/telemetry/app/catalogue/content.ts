@@ -6,7 +6,6 @@ import { FORM_STARTERS, QUESTION_TYPE_TELEMETRY } from '@livedoc/forms';
 import { canonicalElementType, PALETTE_KINDS, type PaletteTab } from '../palette-types';
 import type { Metric, MetricStack } from '../metric-series';
 import { chart } from './helpers';
-import { LOGO_TOOL_TYPES } from '../logo-types';
 import {
   LOCAL_MOVE_OFFERED,
   TEXT_DOCUMENT_PARAGRAPH_FORMATTING,
@@ -739,7 +738,6 @@ export const ELEMENTS_CHANGED = chart(
       t !== 'TextDocumentLink' &&
       t !== 'TextDocumentTab' &&
       !(t ?? '').startsWith('TextDocumentSuggestion') &&
-      !LOGO_TOOL_TYPES.includes(t ?? '') &&
       !DATA_MODEL_CHANGED.includes(t ?? ''),
   },
 );
@@ -2147,6 +2145,15 @@ export const FORM_REPORTS = chart(
   { types: ['Spam', 'Phishing', 'Offensive', 'Other'] },
 );
 
+// A form cover's animated background (docs/specs/030-forms/forms.md "The form card"), sent as a page background.
+export const FORM_COVER_BACKGROUNDS = chart(
+  'Tab',
+  'Changed',
+  'Animated Backgrounds Set',
+  "A form cover's animated background chosen, or its speed changed.",
+  { types: ['PageBackgroundAnimated', 'PageBackgroundAnimatedSpeed'] },
+);
+
 export const FORMS: MetricStack = {
   stack: true,
   title: 'Forms',
@@ -2155,6 +2162,7 @@ export const FORMS: MetricStack = {
   members: [
     FORMS_CREATED,
     FORM_QUESTIONS_ADDED,
+    FORM_COVER_BACKGROUNDS,
     FORMS_CONNECTED,
     FORMS_PUBLISHED,
     FORMS_OPENED_CLOSED,

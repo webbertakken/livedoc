@@ -1,4 +1,5 @@
 import type { TelemetrySummary, TelemetryWindow } from '@livedoc/api-schema';
+import { PAGES_MODE_EVENTS } from './retired-pages-events';
 
 // Events of features that no longer exist (docs/specs/017-telemetry/telemetry.md "Retired features").
 // The stored rows stay in D1 until retention ages them out, but the dashboard
@@ -81,6 +82,7 @@ const SIGN_IN_BANNER_UI = new Set(
 );
 
 export function isRetiredEvent(category: string, action: string, type: string | null): boolean {
+  if (PAGES_MODE_EVENTS.has(`${category}|${action}|${type ?? ''}`)) return true;
   if (category === 'Document' && action === 'Reverted') return true;
   if (category === 'UI' && PALETTE_FAVOURITES_UI.has(`${action}|${type ?? ''}`)) return true;
   if (category === 'UI' && EXPERIMENTAL_SETTINGS_UI.has(`${action}|${type ?? ''}`)) return true;

@@ -62,7 +62,6 @@ describe('isRetiredEvent', () => {
   it("retires the Tidy Up button's opening, not the tidiers it ran", () => {
     expect(isRetiredEvent('UI', 'Opened', 'TidyUp')).toBe(true);
     expect(isRetiredEvent('Tab', 'Aligned', 'Smart')).toBe(false);
-    expect(isRetiredEvent('Tab', 'Aligned', 'PageTidyUp')).toBe(false);
     expect(isRetiredEvent('UI', 'Opened', 'Layers')).toBe(false);
   });
 
@@ -74,6 +73,20 @@ describe('isRetiredEvent', () => {
     }
     expect(isRetiredEvent('UI', 'Opened', 'ActionSignInNudge')).toBe(false);
     expect(isRetiredEvent('Home', 'Selected', 'Welcome.SignIn')).toBe(false);
+  });
+
+  it('retires Pages mode, not what outlived it', () => {
+    expect(isRetiredEvent('Editor', 'Changed', 'ModePages')).toBe(true);
+    expect(isRetiredEvent('Tab', 'Changed', 'PageAdded')).toBe(true);
+    expect(isRetiredEvent('Element', 'Added', 'ArticleImage')).toBe(true);
+    expect(isRetiredEvent('Document', 'Exported', 'LogoKit')).toBe(true);
+    expect(isRetiredEvent('UI', 'Started', 'PagesTour')).toBe(true);
+    // An infographic page tidied, which outlived the Tidy Up button, went with the pages.
+    expect(isRetiredEvent('Tab', 'Aligned', 'PageTidyUp')).toBe(true);
+    // A form cover's animated background, the other modes and the PDF's dark pages carry on.
+    expect(isRetiredEvent('Tab', 'Changed', 'PageBackgroundAnimated')).toBe(false);
+    expect(isRetiredEvent('Editor', 'Changed', 'ModeDiagram')).toBe(false);
+    expect(isRetiredEvent('Pdf', 'Toggled', 'DarkPagesOn')).toBe(false);
   });
 
   it('keeps everything that still exists', () => {
