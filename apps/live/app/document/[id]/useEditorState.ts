@@ -22,6 +22,7 @@ import { usePlanItems } from '@/hooks/plan/usePlanItems';
 import { useLinkedActionCards, type LinkedActions } from '@/hooks/plan/useLinkedActionCards';
 import { actionsBoardIn } from '@/hooks/plan/linked-actions';
 import { usePlanNeeded } from '@/hooks/plan/usePlanNeeded';
+import { usePlanPartTrigger } from '@/hooks/plan-part/usePlanPartTrigger';
 import { usePlanStatuses } from '@/hooks/plan/usePlanStatusNames';
 import { useFormActions } from '@/hooks/forms/useFormActions';
 import { useStarterSpreadsheet } from '@/hooks/forms/useStarterSpreadsheet';
@@ -1183,6 +1184,8 @@ export function useEditorState(opts: { surface?: EditorSurface } = {}) {
     documentPresentation,
     opensInOf(planOpenTab) === 'plan' || actionsBoard !== null,
   );
+  // Plan's state is a part loaded on demand (docs/specs/006-document/kinds-outside-the-canvas.md "The Plan part").
+  usePlanPartTrigger(documentId, tabs, planNeeded);
   const planItems = usePlanItems({
     documentId,
     ready: hydrated && planNeeded,

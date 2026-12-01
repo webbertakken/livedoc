@@ -1,6 +1,7 @@
 'use client';
 
 import dynamic from 'next/dynamic';
+import { PlanPartSlot } from '@/components/plan/part/PlanPartSlot';
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { setSessionSharePassword } from '@/lib/api-client';
 import { ensureIconCatalogs } from '@/lib/icon-registry';
@@ -304,6 +305,8 @@ export default function LivePage({ surface = 'app' }: { surface?: EditorSurface 
       {/* Moving this browser's documents in This Browser after signing in
           (docs/specs/014-identity/auth-and-guest-access.md); never inside someone else's page. */}
       {appChrome ? <LocalMovePrompt /> : null}
+      {/* Plan's state, mounted once the document wants it (docs/specs/006-document/kinds-outside-the-canvas.md). */}
+      <PlanPartSlot documentId={state.documentId} />
     </EditorContext.Provider>
   );
 }
