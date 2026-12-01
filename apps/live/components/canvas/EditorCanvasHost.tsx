@@ -1,6 +1,7 @@
 'use client';
 
 import { CanvasNotePopover } from '@/components/notes/CanvasNotePopover';
+import { mergeAiElements } from '@/lib/ai-merge';
 import { TagColoursProvider } from '@/components/canvas/TagColoursContext';
 import { usePointerNoteSetters } from '@/hooks/canvas/usePointerNoteSetters';
 import { SuppressElementIndicators } from '@/components/canvas/ElementIndicatorStyleContext';
@@ -14,6 +15,7 @@ import {
   DEFAULT_BACKGROUND_COLOR,
   DEFAULT_BUTTON_MODE,
   PEN_INK,
+  type Element,
 } from '@livedoc/document';
 import { createStockColourProjector } from '@/lib/stock-colour-projector';
 import { drawnArrowAsShown } from '@/lib/drawn-arrow-preview';
@@ -160,7 +162,6 @@ export function EditorCanvasHost() {
     anyWelcomeOpen,
     appendTableColumnSelected,
     appendTableRowSelected,
-    applyAiElements,
     beginAnchorDrag,
     beginArrowCurveDrag,
     beginArrowCurvePointDrag,
@@ -380,6 +381,9 @@ export function EditorCanvasHost() {
     isOutOfScope,
     tabLoadErrors,
   } = useCanvasEditor();
+  // AI-returned elements applied as one undo block (docs/specs/007-editor/ai-assistance.md): see lib/ai-merge.ts.
+  const applyAiElements = (elements: Element[], mode: 'generate' | 'clean') =>
+    commitElements((existing) => mergeAiElements(existing, elements, mode));
   // A pointer note's tip handle (docs/specs/009-elements/pointer-note.md).
   const { setPointerTip } = usePointerNoteSetters(commitElements, activeTab.elements);
   // The viewer's editor mode (docs/specs/007-editor/editor-modes.md): Draw brings the dock and its
