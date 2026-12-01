@@ -293,6 +293,8 @@ with the text document):
     and the canvas's accessibility upkeep (Tab between elements while the canvas has the
     focus, the selection announced), which listens only while a canvas tab shows. Which menu is open is the core's:
     the tab strip draws the canvas menu from it, and the canvas opens it.
+  - Styling is the canvas state's: the selection's look and layering, a mind map's arrange, the flowchart's setters and
+    the style presets' hover preview. Style memory, which every commit of a style records into, stays the core's.
   - The canvas reads the core and its own state together through `useCanvasEditor()`, which throws
     `[canvas-state] read outside the canvas` outside the provider; everything else reads the core through
     `useEditorContext()`. The canvas draws only inside the provider; before it mounts its place holds the tab's paper.

@@ -7,6 +7,7 @@ import { useCloseVanishedDialogs } from '@/components/dialogs/useCloseVanishedDi
 import { useCanvasA11y } from '@/hooks/canvas/useCanvasA11y';
 import { useEditorNotes } from '@/hooks/canvas/useEditorNotes';
 import { usePortalSetters } from '@/hooks/canvas/usePortalSetters';
+import type { CanvasStyling } from './useCanvasStyling';
 
 // Editing on the canvas (docs/specs/006-document/kinds-outside-the-canvas.md "The editor's state"): a label's edit,
 // type-to-edit, click and shift-click select (useSelectionEditing), the portal and session setters of the element's menu
@@ -123,5 +124,5 @@ export function useCanvasEditing(core: DocumentCore) {
 }
 
 export type CanvasEditing = ReturnType<typeof useCanvasEditing>;
-/** The core with the canvas's editing: what the canvas state's other parts read. */
-export type EditingEditor = DocumentCore & CanvasEditing;
+/** The core with the canvas's editing and styling: what the canvas state's other parts read. */
+export type EditingEditor = DocumentCore & CanvasEditing & CanvasStyling;
