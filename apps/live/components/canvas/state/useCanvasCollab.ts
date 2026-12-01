@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback } from 'react';
+import { withPlanPart } from '@/hooks/plan-part/plan-part-store';
 import type { ShapeElement } from '@livedoc/document';
 import type { DocumentCore } from '@/app/document/[id]/EditorContext';
 import { useCollabElements } from '@/hooks/canvas/useCollabElements';
@@ -32,7 +33,6 @@ export function useCanvasCollab(core: DocumentCore) {
     ideaPosts,
     livePoll,
     livePresence,
-    planItems,
     reactions,
     remoteViewports,
     roomRef,
@@ -139,7 +139,11 @@ export function useCanvasCollab(core: DocumentCore) {
     const vote = activeTab.vote;
     if (!endVote() || !vote) return;
     void voteTallies(vote).then((tallies) => {
-      if (tallies.length) void planItems.writeQuiet({ kind: 'tally', tallies });
+      // Tallies are Plan cards' (the Plan part's), written once it is in.
+      if (tallies.length)
+        withPlanPart(documentId, 'vote-tally', (part) => {
+          void part.planItems.writeQuiet({ kind: 'tally', tallies });
+        });
     });
   };
 

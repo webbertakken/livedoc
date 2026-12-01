@@ -83,8 +83,11 @@ export function AddTabMenu({
   onAdd,
   tabMode,
   offers = NO_ADD_TAB_OFFERS,
+  pending = false,
 }: {
   onAdd: (choice: AddTabChoice) => void;
+  // A Plan tab chosen is waiting for the Plan part to load: the button says so until the tab lands.
+  pending?: boolean;
   // The mode a Tab added now opens in (newTabOpening), whose mark the Tab row wears.
   tabMode: SwitchableEditorMode;
   // The tabs outside the canvas this document can take (addTabRows).
@@ -103,6 +106,8 @@ export function AddTabMenu({
         aria-haspopup="menu"
         aria-expanded={open}
         data-tour-id="add-tab"
+        aria-busy={pending || undefined}
+        data-plan-pending={pending ? '' : undefined}
         onClick={() => {
           if (!open) track('UI', 'Opened', 'AddTabMenu');
           toggle();
@@ -112,7 +117,7 @@ export function AddTabMenu({
             track('UI', 'Opened', 'AddTabMenu');
           onTriggerKeyDown(event);
         }}
-        className={`${TOOLBAR_ICON_BUTTON} text-name leading-none`}
+        className={`${TOOLBAR_ICON_BUTTON} text-name leading-none${pending ? ' motion-safe:animate-pulse' : ''}`}
       >
         +
       </button>

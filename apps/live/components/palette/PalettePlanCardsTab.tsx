@@ -2,9 +2,14 @@
 
 // The palette's Cards category (docs/specs/026-plan/item-types.md "Where types show"): card tiles
 // drawn from the document's item types, so a type someone adds shows here and a renamed or deleted
-// one changes or goes. Outside the editor (no PlanContext) the default types stand.
+// one changes or goes. Outside the editor (no PlanContext) the default types stand. In the editor the types are the Plan
+// part's: opening Cards loads it, and until it is in the category says it is loading (docs/specs/006-document/
+// kinds-outside-the-canvas.md "The Plan part").
 import { ITEM_TYPES } from '@livedoc/items';
+import { useEffect } from 'react';
 import { usePlan } from '@/components/plan/PlanContext';
+import { useOptionalEditorContext } from '@/app/document/[id]/EditorContext';
+import { requestPlanPart } from '@/hooks/plan-part/plan-part-store';
 import { PaletteTileGrid } from './PaletteTileGrid';
 import { planCardTile } from './palette-plan-tiles';
 import { openCardTypes } from '@/hooks/plan/card-types-opener';
@@ -14,6 +19,25 @@ type GridProps = Omit<React.ComponentProps<typeof PaletteTileGrid>, 'tiles'>;
 
 export function PalettePlanCardsTab(props: GridProps) {
   const plan = usePlan();
+  const documentId = useOptionalEditorContext()?.documentId ?? null;
+  // In the editor, before the Plan part is in.
+  const waiting = documentId !== null && !plan;
+  useEffect(() => {
+    if (!waiting || !documentId) return;
+    // A failed load is logged by the store; the next opening tries again.
+    requestPlanPart(documentId, 'cards').catch(() => undefined);
+  }, [waiting, documentId]);
+  if (waiting)
+    return (
+      <p
+        role="status"
+        aria-busy="true"
+        data-plan-pending=""
+        className="px-1 py-2 text-supporting text-slate-500 dark:text-slate-400"
+      >
+        Loading cards…
+      </p>
+    );
   const types = plan?.types ?? ITEM_TYPES;
   return (
     <>

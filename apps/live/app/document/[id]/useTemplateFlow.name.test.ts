@@ -37,6 +37,7 @@ async function pick(kind: TemplateKind, documentName: string, onTab = 't1') {
       markTabLoaded: vi.fn(),
       bringCardTypes: vi.fn(),
       seedCards: vi.fn(),
+      awaitPlan: async () => true,
       startForm: vi.fn(),
     }),
   );

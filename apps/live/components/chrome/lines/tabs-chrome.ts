@@ -38,6 +38,8 @@ export type TabsChromeProps = {
   onSelect: (id: string) => void;
   // The add menu's choice (docs/specs/007-editor/editor-modes.md "+ adds a tab or a Plan tab").
   onAdd: (choice: AddTabChoice) => void;
+  // A Plan tab asked for waits for the Plan part: the add button shows it is pending until the tab lands.
+  addPending?: boolean;
   onRename: (id: string, name: string) => void;
   onDuplicate: (id: string) => void;
   onDelete: (id: string) => void;

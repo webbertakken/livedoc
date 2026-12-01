@@ -32,6 +32,7 @@ async function pick(kind: TemplateKind): Promise<ReturnType<typeof vi.fn>> {
       markTabLoaded: vi.fn(),
       bringCardTypes: vi.fn(),
       seedCards: vi.fn(),
+      awaitPlan: async () => true,
     }),
   );
   await act(async () => {

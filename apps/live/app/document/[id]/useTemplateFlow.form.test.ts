@@ -32,6 +32,7 @@ describe('chooseTemplate with a form template', () => {
         markTabLoaded: vi.fn(),
         bringCardTypes: vi.fn(),
         seedCards: vi.fn(),
+        awaitPlan: async () => true,
         startForm,
       }),
     );

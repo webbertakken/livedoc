@@ -27,3 +27,38 @@ test('a document loads the Plan part only once it has a Plan tab', async ({ page
   await expect.poll(() => lines.some((line) => line.startsWith('[plan-part] mounted'))).toBe(true);
   expect(lines.find((line) => line.startsWith('[plan-part] loaded'))).toMatch(/why=plan-tab$/);
 });
+
+// Adding a Plan tab waits for the part (docs/specs/006-document/kinds-outside-the-canvas.md "The Plan part"): the add
+// button shows the press is pending, a second press while it waits adds nothing more, and the tab lands once.
+test('a Board added while the Plan part loads lands once, however often it is pressed', async ({
+  page,
+}) => {
+  await page.goto('/new?kind=text-document');
+  await page.waitForURL(/\/document\//);
+  await expect(page.locator(SURFACE_READY)).toBeVisible();
+  const stack = page.locator('[data-document-group] [data-tab-stack]');
+  await expect(stack).toHaveAttribute('aria-label', /all tabs \(1\)$/);
+
+  // Every script asked for from here on waits until released: the Plan part's code among them.
+  const held: (() => Promise<void>)[] = [];
+  let holding = true;
+  await page.route('**/_next/static/chunks/**', async (route) => {
+    if (!holding) return route.continue();
+    held.push(() => route.continue());
+  });
+
+  const add = page.locator('[data-document-group]').getByRole('button', { name: 'Add tab' });
+  await add.click();
+  await page.locator('[data-add-tab-row="board"]').click();
+  await expect(add).toHaveAttribute('aria-busy', 'true');
+  await add.click();
+  await page.locator('[data-add-tab-row="board"]').click();
+  await expect(stack).toHaveAttribute('aria-label', /all tabs \(1\)$/);
+
+  holding = false;
+  for (const release of held.splice(0)) await release();
+
+  await expect(stack).toHaveAttribute('aria-label', /all tabs \(2\)$/);
+  await expect(add).not.toHaveAttribute('aria-busy');
+  await page.unrouteAll({ behavior: 'ignoreErrors' });
+});

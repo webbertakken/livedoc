@@ -144,3 +144,24 @@ describe('an act of the Plan part', () => {
     expect(run).not.toHaveBeenCalled();
   });
 });
+
+describe('waiting for the Plan part', () => {
+  it('fails when the part fails to load, for that document only', async () => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    failNext.value = true;
+
+    await expect(store.whenPlanPart('doc-1', 'add-tab')).rejects.toThrow();
+    error.mockRestore();
+  });
+
+  it('answers only the acts waiting for the document the part is in for', async () => {
+    const other = vi.fn();
+    void store.whenPlanPart('doc-1', 'add-tab').then(other);
+    await store.requestPlanPart('doc-2', 'plan-tab');
+
+    store.publishPlanState(aState());
+    await Promise.resolve();
+
+    expect(other).not.toHaveBeenCalled();
+  });
+});
