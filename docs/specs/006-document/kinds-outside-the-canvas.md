@@ -334,6 +334,9 @@ with the text document):
   - Adding a Plan tab, choosing a Plan template or opening the palette's Cards loads the part first: the act waits for
     it, what was pressed shows it is pending, and the act runs once the part is in. No click is lost, and a second
     press while pending starts nothing more.
+  - The room's Plan ops reach the part once it is in. While it is out, an item write is dropped (the part fetches the
+    items as it mounts), and the newest card types and each peer's hold on a card are kept for it to take as it mounts.
+    A write to items or card types made meanwhile waits for the part and runs there.
   - A delete guard that needs Plan (a tab or an element holding cards) waits for the part when the document has Plan
     content and it is not in yet; without Plan content there are no cards to guard.
   - Everything else reads it through the core as a value that is absent until it loads (the editor's view, split view,
