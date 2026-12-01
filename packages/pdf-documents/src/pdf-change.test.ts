@@ -265,3 +265,45 @@ describe('what the live changes hold', () => {
     expect(PdfLiveChanges.fieldValues(doc).map((value) => value.field)).toEqual(['a', 'b', 'c']);
   });
 });
+
+// marks.md "Changing a mark": Lock. A locked mark is not moved, changed or deleted until unlocked; its lock alone
+// changes, refused whole otherwise, nothing written.
+describe('a locked mark', () => {
+  const locked = () => {
+    const doc = PdfLiveChanges.load();
+    made(doc, PdfChange.addMark({ ...highlight('m1'), locked: true }));
+    return doc;
+  };
+
+  it('refuses a change to anything but its lock, and its deletion, writing nothing', () => {
+    const doc = locked();
+    const before = state(doc);
+    expect(PdfChange.apply(doc, PdfChange.changeMark('m1', { colour: '#000000' }))).toBe(
+      'pdf_mark_locked',
+    );
+    expect(PdfChange.apply(doc, PdfChange.removeMark('m1'))).toBe('pdf_mark_locked');
+    expect(
+      PdfChangeset.apply(doc, [
+        PdfChange.addMark(highlight('m2')),
+        PdfChange.changeMark('m1', { opacity: 0.5 }),
+      ]),
+    ).toEqual({ ok: false, refusal: 'pdf_mark_locked', at: 1 });
+    expect(state(doc)).toEqual(before);
+  });
+
+  it('is unlocked by unsetting its lock with its time of change, then changes again', () => {
+    const doc = locked();
+    expect(
+      PdfChange.apply(doc, {
+        root: 'marks',
+        id: 'm1',
+        set: { modifiedAt: 5 },
+        unset: ['locked'],
+      }),
+    ).toBeNull();
+    expect(PdfLiveChanges.mark(doc, 'm1')).not.toHaveProperty('locked');
+    expect(PdfChange.apply(doc, PdfChange.changeMark('m1', { colour: '#000000' }))).toBeNull();
+    expect(PdfChange.apply(doc, PdfChange.changeMark('m1', { locked: true }))).toBeNull();
+    expect(PdfLiveChanges.mark(doc, 'm1')).toMatchObject({ locked: true });
+  });
+});

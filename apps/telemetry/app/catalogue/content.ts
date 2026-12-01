@@ -1907,6 +1907,8 @@ export const PDF_MARKS_CHANGED = chart(
       'Mark.Restyled',
       'Mark.Grouped',
       'Mark.Ungrouped',
+      'Mark.Locked',
+      'Mark.Unlocked',
       'Mark.Erased',
       'Mark.Subject',
       'Mark.Turned',

@@ -74,6 +74,7 @@ export function propertyRows(mark: Mark): {
       ...(style === undefined ? [] : [{ label: 'Line style', value: STYLE_NAMES[style] }]),
       ...(fill === undefined ? [] : [{ label: 'Fill', value: fill ? colourName(fill) : 'None' }]),
       ...(words === null ? [] : [{ label: 'Words', value: words }]),
+      { label: 'Locked', value: mark.locked ? 'Yes' : 'No' },
       ...(mark.kind === 'pinned'
         ? [
             { label: 'File', value: mark.file.name },

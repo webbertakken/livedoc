@@ -522,3 +522,45 @@ test('two marks grouped are selected and moved as one, and ungrouped', async ({
   await expect(outlines).toHaveCount(1);
   expectNoPageErrors(pageErrors);
 });
+
+// marks.md "Changing a mark": Lock. Format > Lock locks the chosen mark: a key that would move it or delete it is
+// refused and the title row says why; Properties read Locked; unlocked, it is deleted again; "In the file": the flag.
+test('a locked mark is not moved or deleted until unlocked', async ({ page, pageErrors }) => {
+  test.setTimeout(120_000);
+  await page.setViewportSize({ width: 1280, height: 860 });
+  await page.goto('/explorer/all');
+  await expect(page.getByRole('heading', { name: 'My Documents' }).first()).toBeVisible();
+  await dropPdf(page, 'Locked.pdf', await textPdf(1));
+  await page.waitForURL(/\/document\//, { timeout: 30_000 });
+  const first = await pageOneDrawn(page);
+  const rectangles = page.locator(`${PAGE_ONE} [data-pdf-mark-kind="rectangle"]`);
+
+  await (await officeMenuItem(page, ['Insert', 'Shape', 'Rectangle'])).click();
+  await drag(page, first, [0.5, 0.15], [0.75, 0.25]);
+  await page.locator('[data-pdf-pages]').focus();
+  await page.keyboard.press('v');
+  await page.mouse.click(...(await leftEdge(rectangles)));
+  const rectangle = page.getByRole('button', { name: /^Rectangle by / });
+  await expect(rectangle).toHaveAttribute('aria-pressed', 'true');
+
+  // Locked: an arrow key and Delete change nothing, and the title row says why.
+  await (await officeMenuItem(page, ['Format', 'Lock'])).click();
+  await rectangle.focus();
+  const before = (await rectangles.boundingBox())!;
+  await page.keyboard.press('Shift+ArrowRight');
+  await expect(page.getByText('This mark is locked. Unlock it to change it.')).toBeVisible();
+  expect((await rectangles.boundingBox())!.x).toBeCloseTo(before.x, 0);
+  await page.keyboard.press('Delete');
+  await expect(rectangles).toHaveCount(1);
+  await (await officeMenuItem(page, ['Format', 'Properties'])).click();
+  await expect(page.locator('[data-pdf-mark-properties]')).toContainText('Yes');
+  await page.screenshot({ path: test.info().outputPath('pdf-mark-locked.png') });
+
+  // Unlocked: Delete deletes it.
+  await (await officeMenuItem(page, ['Format', 'Lock'])).click();
+  await rectangle.focus();
+  await page.keyboard.press('Delete');
+  await expect(rectangles).toHaveCount(0);
+
+  expectNoPageErrors(pageErrors);
+});

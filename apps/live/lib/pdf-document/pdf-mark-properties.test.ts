@@ -73,6 +73,7 @@ describe('propertyRows', () => {
         { label: 'Line width', value: '4 pt' },
         { label: 'Line style', value: 'Dashed' },
         { label: 'Fill', value: OTHER },
+        { label: 'Locked', value: 'No' },
       ],
     });
   });
@@ -81,7 +82,18 @@ describe('propertyRows', () => {
     const rows = propertyRows({ ...highlight, author: ' ' });
     expect(rows.before[1]).toEqual({ label: 'Author', value: 'Unknown' });
     expect(rows.after.map((row) => row.label)).toEqual(['Made', 'Changed', 'Colour', 'Opacity']);
-    expect(rows.last).toEqual([{ label: 'Words', value: 'Lease' }]);
+    expect(rows.last).toEqual([
+      { label: 'Words', value: 'Lease' },
+      { label: 'Locked', value: 'No' },
+    ]);
+  });
+
+  // marks.md "Changing a mark": Properties reads Locked.
+  it('reads a locked mark as Locked', () => {
+    expect(propertyRows({ ...highlight, locked: true }).last.at(-1)).toEqual({
+      label: 'Locked',
+      value: 'Yes',
+    });
   });
 });
 

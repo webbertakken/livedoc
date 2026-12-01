@@ -367,6 +367,48 @@ describe('a Pinned file saved here, opened again', () => {
   });
 });
 
+// marks.md "In the file": a locked mark carries the standard's Locked flag, and a file's flag is its lock.
+describe('a locked mark', () => {
+  it('is written with the Locked flag and read back locked', async () => {
+    const page = opened(await engine.open(await textPdf(1)))[0]!.name;
+    const mark = Mark.parse({
+      id: 'lk',
+      kind: 'rectangle',
+      page,
+      rect: [100, 600, 200, 700],
+      width: 2,
+      colour: '#1a73e8',
+      opacity: 1,
+      author: 'Ada',
+      locked: true,
+      createdAt: at,
+      modifiedAt: later,
+    })!;
+    const doc = PdfLiveChanges.load();
+    const made = PdfChangeset.apply(doc, [PdfChange.addMark(mark)]);
+    if (!made.ok) throw new Error(made.refusal);
+    const baked = await engine.bake(PdfLiveChanges.encode(doc));
+    if (!baked.ok) throw new Error(baked.refusal);
+    opened(await engine.open(baked.bytes));
+    const [read] = await engine.fileMarks(0);
+    near(read?.mark, mark, 'lk');
+  });
+
+  it('reads a file’s Locked flag as its lock, and no flag as none', async () => {
+    opened(
+      await engine.open(
+        pageWith([
+          '<< /Type /Annot /Subtype /Text /NM (locked) /F 132 /Rect [100 600 120 620] /C [1 1 0] >>',
+          '<< /Type /Annot /Subtype /Text /NM (free) /F 4 /Rect [200 600 220 620] /C [1 1 0] >>',
+        ]),
+      ),
+    );
+    const read = new Map((await engine.fileMarks(0)).map((m) => [m.id, m.mark]));
+    expect(read.get('locked')).toMatchObject({ locked: true });
+    expect(read.get('free')).not.toHaveProperty('locked');
+  });
+});
+
 /** One page holding the annotations given, as objects 4 on. */
 const pageWith = (annotations: readonly string[]) =>
   rawPdf([

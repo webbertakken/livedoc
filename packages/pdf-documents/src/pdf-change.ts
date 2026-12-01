@@ -38,7 +38,11 @@ export type PdfChange =
   | { readonly root: PdfChangeRoot; readonly id: string; readonly remove: true };
 
 /** Why a change was refused whole, writing nothing. */
-export type PdfChangeRefusal = 'pdf_change_target_missing' | 'pdf_too_many_marks';
+export type PdfChangeRefusal =
+  | 'pdf_change_target_missing'
+  | 'pdf_too_many_marks'
+  /** A change to a locked mark other than its lock (marks.md "Changing a mark": Lock). */
+  | 'pdf_mark_locked';
 
 /** What a mark's maker may change of its look afterwards (marks.md "Changing a mark"). */
 export type MarkLook = Partial<
@@ -64,6 +68,8 @@ export type MarkLook = Partial<
       readonly subject: string;
       /** A Note's glyph other than Comment (marks.md "Changing a mark"); Comment again by unsetting it. */
       readonly glyph: Exclude<NoteGlyph, 'comment'>;
+      /** Locked (marks.md "Changing a mark": Lock); unlocked by unsetting it. */
+      readonly locked: true;
     }
 >;
 
@@ -115,9 +121,24 @@ function setProperty(
   else entry.set(key, value);
 }
 
+/** What of a locked mark may still change: its lock, and its time of change with it. */
+const WHILE_LOCKED: ReadonlySet<string> = new Set(['locked', 'modifiedAt']);
+
+/** Whether a change touches a locked mark past its lock: a deletion, or a property other than the lock. */
+function touchesLocked(entry: Y.Map<unknown> | undefined, change: PdfChange): boolean {
+  if (entry?.get('locked') !== true) return false;
+  if ('remove' in change) return true;
+  return (
+    'set' in change &&
+    [...Object.keys(change.set), ...change.unset].some((key) => !WHILE_LOCKED.has(key))
+  );
+}
+
 function refusalOf(doc: Y.Doc, change: PdfChange): PdfChangeRefusal | null {
   const entries = entriesOf(doc, change.root);
   const there = entries.has(change.id);
+  if (change.root === 'marks' && touchesLocked(entries.get(change.id), change))
+    return 'pdf_mark_locked';
   if ('set' in change && !there) return 'pdf_change_target_missing';
   if ('put' in change && change.root === 'marks' && !there && entries.size >= PDF_MAX_MARKS)
     return 'pdf_too_many_marks';

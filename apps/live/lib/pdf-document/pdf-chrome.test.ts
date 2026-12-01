@@ -57,6 +57,7 @@ import {
   TOOL_INSERT_TEXT,
   REPLACE_TEXT,
   TOOL_PINNED_FILE,
+  LOCK_MARKS,
   TOOL_DRAWING,
   TOOL_ERASE,
   TOOL_ELLIPSE,
@@ -174,6 +175,7 @@ describe("a PDF document's menus and toolbar", () => {
     TOOL_INSERT_TEXT,
     REPLACE_TEXT,
     TOOL_PINNED_FILE,
+    LOCK_MARKS,
     // usePdfToolControl.ts: the shape tools.
     TOOL_LINE,
     TOOL_ARROW,

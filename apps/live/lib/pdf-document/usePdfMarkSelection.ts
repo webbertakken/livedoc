@@ -26,13 +26,14 @@ import {
   NO_FILE_MARKS,
   reshapeMark,
   ungroupMarks,
+  lockMarks,
 } from './pdf-mark-change';
 import {
   changeableOnPage,
   type PdfChangeableByPage,
   type PdfChangeableStore,
 } from './pdf-changeable-marks';
-import { DELETE_MARKS, GROUP_MARKS, UNGROUP_MARKS } from './pdf-menus';
+import { DELETE_MARKS, GROUP_MARKS, LOCK_MARKS, UNGROUP_MARKS } from './pdf-menus';
 import type { PdfDocumentOpen } from './usePdfDocument';
 import type { PdfTextSelected } from './usePdfTextSelection';
 import { turnMarksOn } from './pdf-mark-turn-step';
@@ -248,7 +249,8 @@ export function usePdfMarkSelection({
     );
     debugLog(`[pdf] marks-deleted count=${kinds.length}`);
     for (const kind of kinds) track('Pdf', 'Deleted', `Mark.${MARK_KIND_NAMES[kind]}`);
-    setHeld(null);
+    // A deletion refused (a locked mark) keeps the marks chosen.
+    if (kinds.length > 0) setHeld(null);
     focusPages();
   }, [ready, chosen, focusPages, fileOwnOn]);
 
@@ -280,6 +282,17 @@ export function usePdfMarkSelection({
     track('Pdf', 'Changed', 'Mark.Ungrouped');
   }, [ready, chosen, fileOwnOn]);
 
+  const lock = useCallback(() => {
+    const page = chosen ? ready?.pages[chosen.page] : undefined;
+    if (!ready || !chosen || !page) return;
+    const done = ready.undo.step({ page: page.name }, () =>
+      lockMarks(ready.binding.doc, chosen.ids, Date.now(), fileOwnOn(chosen.page)),
+    );
+    if (!done) return;
+    debugLog(`[pdf] marks-locked count=${done.count} locked=${done.locked}`);
+    track('Pdf', 'Changed', done.locked ? 'Mark.Locked' : 'Mark.Unlocked');
+  }, [ready, chosen, fileOwnOn]);
+
   const changing = marking && ready !== null;
   const choosing = useMemo<PdfPageChoosing | null>(
     () =>
@@ -287,6 +300,9 @@ export function usePdfMarkSelection({
     [changing, mayChange, choose, chooseAll, letGo, leave, move, reshape, turn, remove],
   );
   const grouped = chosen !== null && MarkGroups.anyGrouped(marksOn(chosen.page), chosen.ids);
+  const allLocked =
+    chosen !== null &&
+    chosen.ids.every((id) => marksOn(chosen.page).some((mark) => mark.id === id && mark.locked));
   const actions = useMemo<OfficeActions>(
     () =>
       changing
@@ -294,9 +310,10 @@ export function usePdfMarkSelection({
             [DELETE_MARKS]: { run: remove, disabled: chosen === null },
             [GROUP_MARKS]: { run: group, disabled: (chosen?.ids.length ?? 0) < 2 },
             [UNGROUP_MARKS]: { run: ungroup, disabled: !grouped },
+            [LOCK_MARKS]: { run: lock, disabled: chosen === null, checked: allLocked },
           }
         : {},
-    [changing, remove, group, ungroup, chosen, grouped],
+    [changing, remove, group, ungroup, lock, chosen, grouped, allLocked],
   );
 
   return { chosen, choosing, actions };

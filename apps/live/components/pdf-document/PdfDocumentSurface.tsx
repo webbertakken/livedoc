@@ -102,6 +102,7 @@ import { usePdfReading } from '@/lib/pdf-document/usePdfReading';
 import { usePdfThreads } from '@/lib/pdf-document/usePdfThreads';
 import { usePdfThreadArrival } from '@/lib/pdf-document/usePdfThreadArrival';
 import { openThreadCounts, placedDraftOf } from '@/lib/pdf-document/pdf-page-threads';
+import { usePdfLockedRefusals } from '@/lib/pdf-document/pdf-locked-refusals';
 import { COMMENTS_PANEL } from '@/lib/pdf-document/pdf-panels';
 
 const NO_STEPS: PdfUndoState = { canUndo: false, canRedo: false };
@@ -233,6 +234,7 @@ export function PdfDocumentSurface({
 
   usePdfThumbnail(ready, marks, scope, home, level);
 
+  usePdfLockedRefusals(ready?.binding.doc ?? null, setProblem);
   const onDropped = ready?.onDropped ?? null;
   useEffect(
     () => onDropped?.((refusal) => setProblem(droppedChangeCopy(refusal, live.current.level))),
