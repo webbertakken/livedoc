@@ -96,10 +96,28 @@ test('a text document in This Browser keeps words typed just before a reload', a
   await page.goto(`/document/${id}`);
   await expect(page.locator(READY)).toBeVisible();
   await page.locator(BODY).click();
-  await page.keyboard.type('Gone at once.');
-  // Within TEXT_DOCUMENT_LOCAL_SAVE_MS: nothing is saved yet.
-  await expect(page.locator('[data-save-status]')).toHaveAttribute('data-save-status', 'saving');
-  await page.reload();
+  // The page reloads itself the moment the save status reads "saving": within TEXT_DOCUMENT_LOCAL_SAVE_MS, before
+  // anything is saved. Polled from the test instead, a loaded machine could finish the save before the poll saw it.
+  await page.evaluate(() => {
+    const leaveWhileSaving = () => {
+      if (
+        document.querySelector('[data-save-status]')?.getAttribute('data-save-status') !== 'saving'
+      )
+        return;
+      sessionStorage.setItem('left-while', 'saving');
+      location.reload();
+    };
+    new MutationObserver(leaveWhileSaving).observe(document.body, {
+      subtree: true,
+      childList: true,
+      attributes: true,
+      attributeFilter: ['data-save-status'],
+    });
+  });
+  const reloaded = page.waitForEvent('load');
+  await page.keyboard.insertText('Gone at once.');
+  await reloaded;
+  expect(await page.evaluate(() => sessionStorage.getItem('left-while'))).toBe('saving');
   await expect(page.locator(READY)).toBeVisible();
   await expect(page.locator(BODY)).toHaveText('Gone at once.');
   expectNoPageErrors(pageErrors);

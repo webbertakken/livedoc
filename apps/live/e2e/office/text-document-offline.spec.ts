@@ -103,7 +103,8 @@ test('what is typed before closing the tab offline arrives when it is opened aga
   await link.restore();
   const again = await joinShared(ctx, code);
   const typed = 'Agenda. Kept in this browser.';
-  await expect(again.locator(BODY)).toHaveText(typed);
+  // The reopened tab loads the document over the link just restored, then merges the kept copy.
+  await expect(again.locator(BODY)).toHaveText(typed, { timeout: 30_000 });
   await expect(page.locator(BODY)).toHaveText(typed, { timeout: 30_000 });
   await ctx.close();
   expectNoPageErrors(pageErrors);
