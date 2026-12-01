@@ -1,6 +1,8 @@
 # Comments
 
-**Status: specified.** Nothing is built.
+**Status: specified; a first slice is built.** Built: how a thread is kept and judged, commenting on selected text,
+the selected thread's card and the draft's in the margin, and the comments panel's list with its whose and which
+filters.
 
 A **comment** on a [PDF document](pdf-document.md) is a thread on a [mark](marks.md): the mark says where, the thread
 says what. Threads are LiveDoc's own comments, so mentions, reactions, assigned actions and the Inbox work as
@@ -19,10 +21,32 @@ A PDF's range anchor is a mark, of three shapes:
 | **An area**           | A shape, a drawing, an area highlight, a stamp, a Text mark, a callout | "on an area, page 3"             |
 | **A point**           | A note                                                                 | "on page 3"                      |
 
-- **Commenting on selected text** (⌘⌥M, the selection bar's Comment, Insert > Comment) makes a highlight in the
-  comment colour and opens its thread; commenting with nothing selected takes the Note tool.
+- **Commenting on selected text** (⌘⌥M, the selection bar's Comment, Insert > Comment, the toolbar's Comment) opens a
+  draft card in the margin level with the selection, its field focused, **Comment** and **Cancel**; the selection
+  stays tinted while the draft is open. Comment makes a highlight in the comment colour over the selection and
+  begins its thread, as one step of the person's undo: Undo takes back both `(default)`. Cancel or Escape drops it.
+- **The comment colour** is the highlight's first look, the soft yellow, as Acrobat's comment highlight is
+  `(default)`.
+- Commenting with nothing selected takes the Note tool; until the Note is built, Comment is dimmed with nothing
+  selected `(default)`.
 - **Any mark may gain a thread**: pressing a mark and typing in its thread's composer starts one.
 - A mark with a thread shows a small count beside it; the selected thread's mark is drawn stronger.
+
+## How a thread is kept
+
+- **Beside the marks, never in them**: the live changes' `threads` map holds each thread by its mark's id
+  ([The layout](live-editing-and-storage.md#the-layout)); one mark has at most one thread. Replying, editing,
+  resolving, reacting and deleting a comment are never a step of anyone's undo, as a text document's are not.
+- **A thread** holds whether it is resolved, its first comment's id and its comments by id, each as a text
+  document's comment is kept ([How a comment is kept](../034-text-documents/review.md#how-a-comment-is-kept)): its
+  text, time, edit time, author (adder key, name, colour), mentions, assignee and reactions. The two kinds read and
+  write one shape through one shared module.
+- **The first comment** removed removes the thread; a mark deleted leaves its thread ([When the mark goes](#when-the-mark-goes)).
+- **The room judges a Participant's update** to `threads` as a text document's: comments carrying the sender's own
+  key added, edited or deleted (the first deleting its thread), threads begun with only their own comments, open,
+  any thread resolved or reopened, and their own key added to or taken from a reaction; anything else is refused
+  whole with `level_too_low`. A thread past `PDF_THREAD_MAX_COMMENTS` comments, a comment past LiveDoc's comments'
+  length, or more threads than `PDF_MAX_MARKS` are refused the same way.
 
 ## Threads
 
@@ -146,7 +170,8 @@ A comment's own length is LiveDoc's comments' limit.
   `Pdf · Imported · Comments`, `Pdf · Exported · <Comments|CommentsSummary>`. Never a comment's words or an
   author's name.
 - Fingerprints: `[pdf] threads-read count=<n> replies=<n> from-file=<n>`, `[pdf] comments-imported count=<n>
-skipped=<n>`.
+skipped=<n>`, `[pdf] thread-begun`, `[pdf] thread-replied`, `[pdf] thread-resolved`, `[pdf] comment-edited`,
+  `[pdf] comment-deleted`, `[pdf] comment-reacted`, `[pdf] thread-refused`.
 
 ## Errors
 

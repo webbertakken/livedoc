@@ -2,11 +2,15 @@
 // live-editing-and-storage.md "The room's op kinds"): the room judges a Participant's update by what it touches,
 // never by what its sender says. Read by applying the update to the stored state and asking Yjs which roots it
 // landed in; `marks`, `removed` and `stored` are judged by what they hold, before against after. A Participant changes
-// only their own marks (marks.md "Share roles"): those carrying the adder key their session holds.
+// only their own marks (marks.md "Share roles"): those carrying the adder key their session holds; and in `threads`
+// only their own comments, as a text document's (comments.md "How a thread is kept").
 import type * as Y from 'yjs';
-import { touchedRoots } from '@livedoc/live-updates';
+import { ownThreadChange, ownThreadStart, touchedRoots } from '@livedoc/live-updates';
 import { canonical } from './canonical';
+import { PDF_MAX_MARKS } from './limits';
 import { PdfLiveChanges, type PdfRoot } from './live-changes';
+import { Mark } from './mark';
+import { PdfThreads, type PdfThread } from './threads';
 
 /**
  * The least level an update needs; that it changes a mark not its sender's own (`not_your_mark`); or that it stands on
@@ -56,6 +60,32 @@ function marksOwn(before: Held, after: Held, key: string | null): boolean {
   return true;
 }
 
+/**
+ * Whether the threads changed only as `key`'s holder may change them: no more than one a mark, each on a mark's id,
+ * every change to a thread their own (comment-thread-owners.ts); none for a session with no key.
+ */
+export function threadsOwn(
+  before: readonly PdfThread[],
+  after: readonly PdfThread[],
+  key: string | null,
+): boolean {
+  if (key === null || after.length > PDF_MAX_MARKS) return false;
+  const was = new Map(before.map((t) => [t.mark, t]));
+  const now = new Set(after.map((t) => t.mark));
+  for (const thread of before)
+    if (!now.has(thread.mark) && thread.comments[0]!.author.key !== key) return false;
+  for (const thread of after) {
+    const held = was.get(thread.mark);
+    if (
+      held
+        ? !ownThreadChange(held, thread, key)
+        : !Mark.isId(thread.mark) || !ownThreadStart(thread, key)
+    )
+      return false;
+  }
+  return true;
+}
+
 /** A Participant may name the stored file once, as the tab names it; after that it must read as it did. */
 function storedAsksEdit(doc: Y.Doc, before: Held, after: Held, tabBlob: string | null): boolean {
   if (canonical(before) === canonical(after)) return false;
@@ -82,6 +112,10 @@ export function pdfLevelAsked(
   const marksBefore: Held = marksRoot.toJSON();
   const storedBefore: Held = storedRoot.toJSON();
   const removedBefore: Held = removedRoot.toJSON();
+  const threadsRoot = doc.getMap<unknown>('threads');
+  const threadsBefore = PdfThreads.read(doc);
+  // Entries holding no comment, which no thread begun here leaves: one more of them asks an Editor.
+  const hollowBefore = threadsRoot.size - threadsBefore.length;
   const touched = touchedRoots(doc, update);
   if (touched === 'unreadable') return 'unreadable';
   const reviewing: readonly string[] = PDF_REVIEWING_ROOTS;
@@ -93,5 +127,10 @@ export function pdfLevelAsked(
   // What is left of `removed` is a file's own mark changed or deleted: nobody's own.
   if (canonical(removedBefore) !== canonical(removedRoot.toJSON())) return 'not_your_mark';
   if (!marksOwn(marksBefore, marksRoot.toJSON(), adderKey)) return 'not_your_mark';
+  if (touched.has('threads')) {
+    const after = PdfThreads.read(doc);
+    if (threadsRoot.size - after.length > hollowBefore) return 'edit';
+    if (!threadsOwn(threadsBefore, after, adderKey)) return 'edit';
+  }
   return 'participate';
 }

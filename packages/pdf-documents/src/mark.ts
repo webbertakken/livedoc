@@ -533,6 +533,9 @@ const TURNS_BY = {
 } as const satisfies Partial<Record<MarkKind, 'box' | 'points'>>;
 
 export const Mark = {
+  /** Whether `id` is in the form a mark's id takes: a fresh one, or a file's own object name. */
+  isId: (id: unknown): id is string => typeof id === 'string' && ID.test(id),
+
   /** A mark of text of the kind given, over the quads given, or null when what is given is no such mark. */
   ofText: (kind: TextMarkKind, input: HighlightInput): TextMark | null =>
     Mark.parse({ ...input, kind, modifiedAt: input.createdAt }) as TextMark | null,

@@ -1,0 +1,48 @@
+// A PDF's threads (docs/specs/035-pdf-documents/comments.md "How a thread is kept"): one a mark, by its id, in the
+// live kinds' one shape; a thread outlives its mark.
+import { describe, expect, it } from 'vitest';
+import * as Y from 'yjs';
+import type { OfficeComment } from '@livedoc/document';
+import { PdfLiveChanges } from './live-changes';
+import { PdfThreads } from './threads';
+
+const comment = (id: string, at: number): OfficeComment => ({
+  id,
+  text: `words ${id}`,
+  at,
+  author: { key: 'k-ada', name: 'Ada', colour: '#112233' },
+});
+
+describe('PdfThreads', () => {
+  it('begins one thread a mark and reads them by their first comment’s time', () => {
+    const doc = PdfLiveChanges.load();
+    expect(PdfThreads.begin(doc, 'm2', comment('a', 2), null)).toBe(true);
+    expect(PdfThreads.begin(doc, 'm1', comment('b', 1), null)).toBe(true);
+    expect(PdfThreads.begin(doc, 'm1', comment('c', 3), null)).toBe(false);
+    doc.getMap('threads').set('hollow', new Y.Map());
+    expect(PdfThreads.read(doc).map((t) => t.mark)).toEqual(['m1', 'm2']);
+    expect(PdfThreads.read(doc)[0]).toEqual({
+      mark: 'm1',
+      resolved: false,
+      comments: [comment('b', 1)],
+    });
+  });
+
+  it('replies, edits, reacts, resolves and removes by the mark’s id', () => {
+    const doc = PdfLiveChanges.load();
+    PdfThreads.begin(doc, 'm1', comment('a', 1), null);
+    expect(PdfThreads.reply(doc, 'm1', comment('b', 2), null)).toBe(true);
+    expect(PdfThreads.edit(doc, 'm1', 'b', { text: 'new', at: 5 }, null)).toBe(true);
+    expect(PdfThreads.react(doc, 'm1', 'a', { emoji: '👍', key: 'k-bob', on: true }, null)).toBe(
+      true,
+    );
+    expect(PdfThreads.resolve(doc, 'm1', true, null)).toBe(true);
+    const [thread] = PdfThreads.read(doc);
+    expect(thread!.resolved).toBe(true);
+    expect(thread!.comments[1]).toMatchObject({ text: 'new', edited: 5 });
+    expect(thread!.comments[0]!.reactions).toEqual({ '👍': ['k-bob'] });
+    expect(PdfThreads.remove(doc, 'm1', 'b', null)).toBe(true);
+    expect(PdfThreads.remove(doc, 'm1', 'a', null)).toBe(true);
+    expect(PdfThreads.read(doc)).toEqual([]);
+  });
+});

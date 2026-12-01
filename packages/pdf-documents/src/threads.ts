@@ -1,0 +1,72 @@
+// A PDF document's comment threads (docs/specs/035-pdf-documents/comments.md "How a thread is kept"): the live
+// changes' `threads` map holds each thread by its mark's id, one a mark, in every live kind's one shape
+// (@livedoc/live-updates comment-threads.ts). A thread outlives its mark: the mark says where, the thread says what.
+import type * as Y from 'yjs';
+import type { OfficeComment } from '@livedoc/document';
+import {
+  byFirstComment,
+  CommentThreads,
+  THREAD_COMMENTS_MAX,
+  type CommentThreadsRoot,
+  type LiveThread,
+} from '@livedoc/live-updates';
+
+/** (default) Comments in one thread; a longer one is closed for new replies (comments.md "Limits"). */
+export const PDF_THREAD_MAX_COMMENTS = THREAD_COMMENTS_MAX;
+
+/** A thread: its mark's id, whether it is resolved, its comments, the first first. */
+export type PdfThread = {
+  readonly mark: string;
+  readonly resolved: boolean;
+  readonly comments: readonly OfficeComment[];
+};
+
+const threadsOf = (doc: Y.Doc): CommentThreadsRoot => doc.getMap<LiveThread>('threads');
+
+export const PdfThreads = {
+  /** Every thread with comments, by its first comment's time, then its mark's id. */
+  read: (doc: Y.Doc): PdfThread[] => {
+    const threads: PdfThread[] = [];
+    for (const [mark, thread] of threadsOf(doc).entries()) {
+      const body = CommentThreads.body(thread);
+      if (body) threads.push({ mark, ...body });
+    }
+    return threads.sort((a, b) =>
+      byFirstComment({ id: a.mark, comments: a.comments }, { id: b.mark, comments: b.comments }),
+    );
+  },
+
+  /** Begins the thread on a mark with its first comment; false where the mark has one. */
+  begin: (doc: Y.Doc, mark: string, comment: OfficeComment, origin: unknown): boolean =>
+    CommentThreads.begin(threadsOf(doc), mark, {}, comment, origin),
+
+  /** Adds a comment to a mark's thread; false where it has none. */
+  reply: (doc: Y.Doc, mark: string, comment: OfficeComment, origin: unknown): boolean =>
+    CommentThreads.reply(threadsOf(doc), mark, comment, origin),
+
+  /** A comment's new text, its edit's time noted, and the mentions kept; false where it is not there. */
+  edit: (
+    doc: Y.Doc,
+    mark: string,
+    comment: string,
+    change: { readonly text: string; readonly at: number; readonly mentions?: readonly unknown[] },
+    origin: unknown,
+  ): boolean => CommentThreads.edit(threadsOf(doc), mark, comment, change, origin),
+
+  /** Removes a comment; the first removes the thread. False where it is not there. */
+  remove: (doc: Y.Doc, mark: string, comment: string, origin: unknown): boolean =>
+    CommentThreads.remove(threadsOf(doc), mark, comment, origin),
+
+  /** Resolves or reopens a mark's thread; false where it has none. */
+  resolve: (doc: Y.Doc, mark: string, resolved: boolean, origin: unknown): boolean =>
+    CommentThreads.resolve(threadsOf(doc), mark, resolved, origin),
+
+  /** Adds or takes back one reactor's emoji on a comment; false where it cannot (comment-threads.ts `react`). */
+  react: (
+    doc: Y.Doc,
+    mark: string,
+    comment: string,
+    reaction: { readonly emoji: string; readonly key: string; readonly on: boolean },
+    origin: unknown,
+  ): boolean => CommentThreads.react(threadsOf(doc), mark, comment, { ...reaction }, origin),
+} as const;

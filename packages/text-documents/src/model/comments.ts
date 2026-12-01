@@ -7,6 +7,7 @@ import type { TextDocument } from './text-document';
 import { DocumentTabs } from './document-tabs';
 import type { ReportBuilder } from '../report';
 import { MENTION_FIELD_MAX, MENTIONS_MAX } from '@livedoc/document';
+import { REACTION_EMOJI_MAX, REACTIONS_MAX } from '@livedoc/live-updates';
 
 /** One edge of a thread's stretch in the writing. */
 export type CommentMark = {
@@ -56,10 +57,9 @@ function fileMentionOf(entry: unknown): FileMention | undefined {
   return field(name) && field(handle) ? { name, handle } : undefined;
 }
 
-/** (default) The most different emoji one comment holds as reactions (review.md "Reactions"). */
-export const TEXT_DOCUMENT_REACTIONS_MAX = 20;
-/** The longest emoji a reaction holds, in UTF-16 code units: a family or flag sequence fits. */
-export const REACTION_EMOJI_MAX = 16;
+/** (default) The most different emoji one comment holds as reactions (review.md "Reactions"): every live kind's. */
+export const TEXT_DOCUMENT_REACTIONS_MAX = REACTIONS_MAX;
+export { REACTION_EMOJI_MAX };
 // A reactor key: the room's adder key, hex (share-roles.md SR4).
 const REACTOR_KEY = /^[0-9a-f]{1,64}$/;
 
