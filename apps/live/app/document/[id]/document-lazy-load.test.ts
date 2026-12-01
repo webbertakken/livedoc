@@ -251,11 +251,12 @@ describe('the canvas’s code', () => {
 // code, so only the canvas's code reads it (`useCanvasEditor` throws outside its provider) and no module it holds
 // loads with the page. CANVAS_STATE_MODULES grows as the canvas's state leaves the document core: each module that
 // left the page's first load with it (plans/0027 Slice 2: the canvas's upkeep, collaboration, board acts and edits;
-// Slice 3: the keys, the tool's upkeep, search's entries, drawing, the selection's acts, the clipboard).
+// Slice 3: the keys, the tool's upkeep, search's entries, drawing, the selection's acts, the clipboard, editing).
 const CANVAS_STATE_MODULES: readonly string[] = [
   'app/document/[id]/useArrowConnect.ts',
   'app/document/[id]/useElementCreation.ts',
   'app/document/[id]/useLoneRootLanding.ts',
+  'app/document/[id]/useSelectionEditing.ts',
   'components/palette/drawing-tile-actions.ts',
   'hooks/canvas/arrow-avoidance-apply.ts',
   'hooks/canvas/arrow-control-resolve.ts',
@@ -278,6 +279,7 @@ const CANVAS_STATE_MODULES: readonly string[] = [
   'hooks/canvas/useArrowDragHandlers.ts',
   'hooks/canvas/useBoardSceneInsert.ts',
   'hooks/canvas/useBoxedDragHandlers.ts',
+  'hooks/canvas/useCanvasA11y.ts',
   'hooks/canvas/useCanvasEraser.ts',
   'hooks/canvas/useCanvasKeyboardShortcuts.ts',
   'hooks/canvas/useClipboard.ts',
@@ -297,6 +299,7 @@ const CANVAS_STATE_MODULES: readonly string[] = [
   'hooks/canvas/useNoteActions.ts',
   'hooks/canvas/useNudgeSelection.ts',
   'hooks/canvas/usePathCommits.ts',
+  'hooks/canvas/usePortalSetters.ts',
   'hooks/canvas/usePruneInertSelection.ts',
   'hooks/canvas/useQuizElements.ts',
   'hooks/canvas/useShapeDrawing.ts',
@@ -318,6 +321,7 @@ const CANVAS_STATE_MODULES: readonly string[] = [
   'lib/drag-geometry.ts',
   'lib/draw-mode.ts',
   'lib/drop-import-hint.ts',
+  'lib/element-names.ts',
   'lib/excalidraw-paste.ts',
   'lib/ink-to-text/ink-selection.ts',
   'lib/insertion-preview.ts',
@@ -341,12 +345,10 @@ const CANVAS_STATE_MODULES: readonly string[] = [
 const CORE_CANVAS_HOOKS_AWAITING_CUT: readonly string[] = [
   'useAskActions',
   'useBehaviourElements',
-  'useCanvasA11y',
   'useCanvasPinchZoom',
   'useCanvasTool',
   'useCellLinkPicker',
   'useChangeActions',
-  'useEditorContextMenu',
   'useEditorImages',
   'useEditorNotes',
   'useEditorViewport',
@@ -359,7 +361,6 @@ const CORE_CANVAS_HOOKS_AWAITING_CUT: readonly string[] = [
   'useLaneSettle',
   'usePhotoDraft',
   'usePhotoPicker',
-  'usePortalSetters',
   'useQaBoard',
   'useReactionBursts',
   'useReviewActions',

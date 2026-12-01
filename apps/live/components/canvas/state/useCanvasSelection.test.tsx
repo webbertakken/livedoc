@@ -5,7 +5,7 @@
 import { act, renderHook } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import type { Element, Tab } from '@livedoc/document';
-import type { DocumentCore } from '@/app/document/[id]/EditorContext';
+import type { EditingEditor } from './useCanvasEditing';
 import { useCanvasSelection } from './useCanvasSelection';
 
 vi.mock('@/lib/telemetry', () => ({ track: vi.fn() }));
@@ -53,7 +53,7 @@ function coreWith(guard: (ids: Set<string>) => Promise<unknown> | null) {
     styleMemory: { styleNewElement: <T,>(el: T) => el },
     tick: vi.fn(),
     zoomRef: { current: 1 },
-  } as unknown as DocumentCore;
+  } as unknown as EditingEditor;
   return { core, commitElements, commitTabs, elementDeleteGuard };
 }
 

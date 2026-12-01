@@ -2,17 +2,17 @@
 
 import { useEffect } from 'react';
 import { surfaceOf } from '@livedoc/document';
-import type { DocumentCore } from '@/app/document/[id]/EditorContext';
 import { useBoardSceneInsert } from '@/hooks/canvas/useBoardSceneInsert';
 import { useClipboard } from '@/hooks/canvas/useClipboard';
 import { registerCanvasMenu } from '@/hooks/editor/canvas-menu-registry';
 import { useLatest } from '@/hooks/ui/useLatest';
+import type { EditingEditor } from './useCanvasEditing';
 
 // The canvas's clipboard (docs/specs/006-document/kinds-outside-the-canvas.md "The editor's state";
 // docs/specs/008-canvas/canvas-and-palette.md "Clipboard"): copy, cut and paste of elements, images, photos and board
 // scenes from other tools. Its paste listeners attach only while a canvas tab shows, so a paste on a surface tab is
 // never the canvas's. The tab strip's canvas menu, the core's, reaches Paste through what this registers.
-export function useCanvasClipboard(core: DocumentCore) {
+export function useCanvasClipboard(core: EditingEditor) {
   const {
     activeTab,
     addImageFromGallery,

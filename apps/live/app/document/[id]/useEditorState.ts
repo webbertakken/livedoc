@@ -86,7 +86,6 @@ import { editorModeShortcut } from '@/hooks/editor/editor-mode-shortcut';
 import { announce } from '@/lib/announcer';
 import { peerModeSwitchMessage } from '@/lib/peer-mode-switch';
 import { useAddCustomColour } from '@/hooks/editor/useAddCustomColour';
-import { usePortalSetters } from '@/hooks/canvas/usePortalSetters';
 import { useBehaviourElements } from '@/hooks/canvas/useBehaviourElements';
 import { useQaBoard } from '@/hooks/canvas/useQaBoard';
 import { useFollowMe } from '@/hooks/collab/useFollowMe';
@@ -100,13 +99,12 @@ import { useAccountApiBootstrap } from '@/hooks/persistence/useAccountApiBootstr
 import { usePublishPicture } from '@/hooks/persistence/usePublishedPicture';
 import { useCommentPicturesLoader } from '@/lib/comment-pictures';
 import { useDocumentActions } from '@/hooks/editor/useDocumentActions';
-import { useEditorContextMenu } from '@/hooks/canvas/useEditorContextMenu';
+import { useEditorContextMenu } from '@/hooks/editor/useEditorContextMenu';
 import { useEditorPreferences } from '@/hooks/persistence/useEditorPreferences';
 import { previewAdderKey, useViewPreview } from './useViewPreview';
 import { useParticipantSession } from './useParticipantSession';
 import { usePowerUserOffer } from '@/hooks/ui/usePowerUserOffer';
 import { useDocumentHistory } from '@/hooks/editor/useDocumentHistory';
-import { useCanvasA11y } from '@/hooks/canvas/useCanvasA11y';
 import { useLaneSettle } from '@/hooks/canvas/useLaneSettle';
 import { useBurstCheckpoint } from '@/hooks/editor/useBurstCheckpoint';
 import { useFolders } from '@/hooks/persistence/useFolders';
@@ -210,7 +208,6 @@ import { useMindOutline } from './useMindOutline';
 import { useLayersState } from './useLayersState';
 import { useInlineIconMutators } from './useInlineIconMutators';
 import { usePresenceBroadcast } from './usePresenceBroadcast';
-import { useSelectionEditing } from './useSelectionEditing';
 import { useTabEntryEffects } from './useTabEntryEffects';
 import { useCollabDeepLink, useCollabDeepLinkCapture } from './useCollabDeepLink';
 import { useThreadArrival } from './useThreadArrival';
@@ -443,9 +440,7 @@ export function useEditorState(opts: { surface?: EditorSurface } = {}) {
     readSelection,
     selectionStore,
     setSelectedId,
-    editingId,
     setEditingId,
-    setEditCursorAtEnd,
     formatSourceId,
     setFormatSourceId,
     setMultiSelectedIds,
@@ -3112,28 +3107,6 @@ export function useEditorState(opts: { surface?: EditorSurface } = {}) {
     notify: (tone, message) => toast[tone](message),
   });
 
-  // Portal links (docs/specs/009-elements/portal-element.md) live off the style hook: a link can point at a
-  // portal on ANOTHER tab, so these setters need the whole tab list and a
-  // tabs-wide commit rather than the active tab's element mapper.
-  const {
-    setPortalTargetSelected,
-    setPortalNameSelected,
-    createLinkedPortal,
-    setSessionConfigSelected,
-    setRevealedSelected,
-    setPickerSourceSelected,
-    setReactionSelected,
-    setPickerOptionsSelected,
-  } = usePortalSetters({
-    currentSelectionIds,
-    contextTargetId: contextMenu?.mode === 'element' ? contextMenu.elementId : null,
-    commitTabs,
-    tabs,
-    activeId,
-    setSelectedId,
-    sessionToolsBlocked: facilitator.sessionToolsBlocked,
-  });
-
   // Hover-to-preview for the style-preset tiles (docs/specs/010-palette/style-presets.md): hovering a preset on
   // a desktop pointer shows it live; the change only sticks on click. See
   // useStylePreview — preview/revert go through tickTabs (no history), the
@@ -3232,62 +3205,6 @@ export function useEditorState(opts: { surface?: EditorSurface } = {}) {
     setEditingId,
     setFormatSourceId,
     openDocument,
-  });
-
-  // Selection-editing handlers (label edit, type-to-edit,
-  // single + shift-click select). See useSelectionEditing.
-  const {
-    beginEdit,
-    commitLabel,
-    commitTable,
-    commitHeaderSize,
-    cancelEdit,
-    typeIntoSelected,
-    selectElement,
-    toggleInMultiSelect,
-  } = useSelectionEditing({
-    readSelection,
-    isReadOnly,
-    tabLocked: activeTabLocked,
-    canWriteText: participant.can.writeText,
-    layerInertIds,
-    adoptLayerName: layersState.adoptLayerNameFromLabel,
-    formatSourceId,
-    formatToolActive,
-    documentName,
-    tabs,
-    activeTab,
-    drawMode,
-    editingId,
-    commit,
-    discardLastStep: cancelToCheckpoint,
-    tickTabs,
-    applyFormatFromSource,
-    lockedByOther,
-    set: {
-      setFormatSourceId,
-      setSelectedId,
-      setEditingId,
-      setEditCursorAtEnd,
-      setMultiSelectedIds,
-      setDocumentName,
-      setContextMenu,
-    },
-  });
-
-  // Canvas accessibility baseline (docs/specs/004-interface-design/canvas-accessibility.md): Tab / Shift+Tab element
-  // traversal while the canvas surface is focused, plus SR live-region
-  // announcements on selection changes. See useCanvasA11y.
-  useCanvasA11y({
-    enabled: keyboardEnabled,
-    elements: activeTab.elements,
-    selection: selectionStore,
-    editingId,
-    selectElement,
-    lockedByOther,
-    layerInertIds,
-    scrollIntoView,
-    ownsTabKey: canGrowMindNode,
   });
 
   // Vote-results review (docs/specs/012-collaboration/session-tools.md): the local walkthrough of revealed top
@@ -3445,7 +3362,6 @@ export function useEditorState(opts: { surface?: EditorSurface } = {}) {
     onShortcutUsed: powerUserOffer.onShortcutUsed,
     escapeGrownMindNode,
     canGrowMindNode,
-    typeIntoSelected,
     autoRebindArrowsRef,
     ...dialogs,
     ...uiState,
@@ -3514,6 +3430,8 @@ export function useEditorState(opts: { surface?: EditorSurface } = {}) {
     alignmentGuidesRef,
     // The canvas state's clipboard: why a paste was refused, and the canvas-coord rectangle on screen.
     explainCreateBlocked: layersState.explainCreateBlocked,
+    // The canvas state's label edits: a layer named by its first label.
+    adoptLayerNameFromLabel: layersState.adoptLayerNameFromLabel,
     getViewportCanvasRect,
     dropIconOnElement,
     removeIconFromElement,
@@ -3549,7 +3467,6 @@ export function useEditorState(opts: { surface?: EditorSurface } = {}) {
     clearVote,
     castVote,
     retractVote,
-    beginEdit,
     bringSelectedToFront,
     broadcastAvatar,
     broadcastAvatarPush,
@@ -3563,7 +3480,6 @@ export function useEditorState(opts: { surface?: EditorSurface } = {}) {
     canvasPointerRef,
     canRedo,
     canUndo,
-    cancelEdit,
     canvasMainRef,
     // Side by side (docs/specs/007-editor/split-view.md) hands the editor a tab already aimed.
     skipTabFitRef,
@@ -3582,9 +3498,6 @@ export function useEditorState(opts: { surface?: EditorSurface } = {}) {
     commentThreadOpenId,
     commentThreadOpenCell,
     styleNewElement: styleMemory.styleNewElement,
-    commitLabel,
-    commitTable,
-    commitHeaderSize,
     contextMenu,
     createFolder,
     createShareLink,
@@ -3759,7 +3672,6 @@ export function useEditorState(opts: { surface?: EditorSurface } = {}) {
     retryActiveTabLoad,
     revokeShareLink,
     lockedByOther,
-    selectElement,
     selfParticipant,
     sendSelectedToBack,
     setArrowEndsSelected,
@@ -3822,14 +3734,6 @@ export function useEditorState(opts: { surface?: EditorSurface } = {}) {
     setChairFacingSelected,
     setRoomDoorSelected,
     setButtonModeSelected,
-    setPortalTargetSelected,
-    setPortalNameSelected,
-    createLinkedPortal,
-    setSessionConfigSelected,
-    setRevealedSelected,
-    setPickerSourceSelected,
-    setReactionSelected,
-    setPickerOptionsSelected,
     pressSessionButton,
     revealedIds,
     toggleRevealForMe,
@@ -3940,7 +3844,6 @@ export function useEditorState(opts: { surface?: EditorSurface } = {}) {
     toggleActiveTabLock,
     toggleZenMode,
     toggleAspectLockSelected,
-    toggleInMultiSelect,
     toggleLockSelected,
     toggleTextStyleSelected,
     deselect,
