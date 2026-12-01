@@ -251,7 +251,7 @@ describe('the canvas’s code', () => {
 // code, so only the canvas's code reads it (`useCanvasEditor` throws outside its provider) and no module it holds
 // loads with the page. CANVAS_STATE_MODULES grows as the canvas's state leaves the document core: each module that
 // left the page's first load with it (plans/0027 Slice 2: the canvas's upkeep, collaboration, board acts and edits;
-// Slice 3: the keys, the tool's upkeep, search's entries, drawing, the selection's acts, the clipboard, editing).
+// Slice 3: the keys, the tool's upkeep, search's entries, drawing, the selection's acts, the clipboard, editing, notes).
 const CANVAS_STATE_MODULES: readonly string[] = [
   'app/document/[id]/useArrowConnect.ts',
   'app/document/[id]/useElementCreation.ts',
@@ -287,6 +287,7 @@ const CANVAS_STATE_MODULES: readonly string[] = [
   'hooks/canvas/useContextActions.ts',
   'hooks/canvas/useDesktopOnlyToolExit.ts',
   'hooks/canvas/useEditorDrag.ts',
+  'hooks/canvas/useEditorNotes.ts',
   'hooks/canvas/useElementDuplication.ts',
   'hooks/canvas/useElementSelectionActions.ts',
   'hooks/canvas/useEntityActions.ts',
@@ -327,6 +328,7 @@ const CANVAS_STATE_MODULES: readonly string[] = [
   'lib/insertion-preview.ts',
   'lib/lane-name.ts',
   'lib/lane-preview.ts',
+  'lib/note-value.ts',
   'lib/paste-placement.ts',
   'lib/path-edit.ts',
   'lib/pen-smoothing.ts',
@@ -350,7 +352,6 @@ const CORE_CANVAS_HOOKS_AWAITING_CUT: readonly string[] = [
   'useCellLinkPicker',
   'useChangeActions',
   'useEditorImages',
-  'useEditorNotes',
   'useEditorViewport',
   'useElementLinks',
   'useElementStyle',

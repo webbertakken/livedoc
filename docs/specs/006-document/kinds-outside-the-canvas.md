@@ -289,7 +289,8 @@ with the text document):
     canvas state registers while mounted: whether the in-app copy holds anything, and one callback to paste it at the
     point.
   - Editing is the canvas state's: a label's edit, type-to-edit, click and shift-click select, the element menu's
-    portal and session setters, and the canvas's accessibility upkeep (Tab between elements while the canvas has the
+    portal and session setters, an element's note (its popover drawn by the canvas, closed once its element is gone),
+    and the canvas's accessibility upkeep (Tab between elements while the canvas has the
     focus, the selection announced), which listens only while a canvas tab shows. Which menu is open is the core's:
     the tab strip draws the canvas menu from it, and the canvas opens it.
   - The canvas reads the core and its own state together through `useCanvasEditor()`, which throws
