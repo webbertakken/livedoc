@@ -2,10 +2,12 @@
 
 // A printed page in the print settings view (docs/specs/029-sheets/files-and-print.md "Print"): the very items the PDF
 // is written from, drawn as an SVG on white paper, so what the view shows is what prints. A page is drawn only once it
-// nears the view; until then it is an empty sheet of its size, so a long print costs only what is looked at.
+// nears the view; until then it is an empty sheet of its size, so a long print costs only what is looked at. Its charts
+// and pictures are drawn among the items where the PDF draws them (PrintObjectView).
 import { useEffect, useMemo, useRef, useState, type RefObject } from 'react';
 import type { LaidOutItem } from '@livedoc/pdf-documents/laid-out';
 import type { DrawnPage } from '@/lib/spreadsheet/print/print-page-items';
+import { PrintObjectView } from './PrintObjectView';
 
 /** How far ahead of the view a page is drawn, in px. */
 const DRAW_AHEAD_PX = 800;
@@ -44,8 +46,14 @@ export function PrintItemsSvg({ drawn }: { readonly drawn: DrawnPage }) {
       fontFamily="Arimo, Arial, sans-serif"
       aria-hidden="true"
     >
-      {drawn.page.items.map((item, at) => (
+      {drawn.page.items.slice(0, drawn.objectsAt).map((item, at) => (
         <Item key={at} item={item} bold={(face) => bold.has(face)} />
+      ))}
+      {drawn.objects.map((object) => (
+        <PrintObjectView key={object.id} object={object} />
+      ))}
+      {drawn.page.items.slice(drawn.objectsAt).map((item, at) => (
+        <Item key={drawn.objectsAt + at} item={item} bold={(face) => bold.has(face)} />
       ))}
     </svg>
   );
@@ -55,7 +63,26 @@ function Item({ item, bold }: { item: LaidOutItem; bold: (face: string) => boole
   switch (item.kind) {
     case 'box':
       return (
-        <rect x={item.x} y={item.y} width={item.width} height={item.height} fill={item.colour} />
+        <rect
+          x={item.x}
+          y={item.y}
+          width={item.width}
+          height={item.height}
+          fill={item.colour}
+          {...(item.radius ? { rx: item.radius } : {})}
+          {...(item.opacity !== undefined ? { fillOpacity: item.opacity } : {})}
+        />
+      );
+    case 'path':
+      return (
+        <polyline
+          points={item.points.map(([x, y]) => `${x},${y}`).join(' ')}
+          fill="none"
+          stroke={item.colour}
+          strokeWidth={item.width}
+          strokeLinejoin="round"
+          strokeLinecap="round"
+        />
       );
     case 'line':
       return (

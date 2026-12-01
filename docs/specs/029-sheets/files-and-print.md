@@ -1,8 +1,7 @@
 # Files and print
 
 **Status: partly built.** File › Open, File › Import (from the device), Download in `.ods`, `.fods`, `.xlsx`, CSV,
-TSV and PDF, Print with its settings (charts, images and pictures on the pages still to come), and Convert; the rest
-is specified.
+TSV and PDF, Print with its settings, and Convert; the rest is specified.
 
 How a [spreadsheet](spreadsheet.md) comes in, goes out, is printed, copied, shared and synced: Google Sheets' File
 menu on LiveDoc's own sharing. Both native formats are equals (C1, ruled 2026-11-18): a workbook keeps the file
@@ -295,11 +294,16 @@ the pages on the left as they print, the settings on the right, and a bar above 
     the checkboxes above follow what the boxes say (D700).
 - **Repeat Frozen Rows** and **Repeat Frozen Columns**: the sheet's frozen rows on top of every page, its frozen
   columns at the left of every page.
-- What prints of a sheet: its cells from A1 to the last filled cell (a value, a format, a border or a spill) in
-  rows and columns not hidden, each drawn as the grid draws it (fills, borders, text as shown, its font, colour,
-  alignment and wrapping, merged cells, turned text at its angle, stacked text a character a line), its charts,
-  images over cells and pictures in cells, split into pages
-  along its rows and columns (D595).
+- What prints of a sheet: its cells from A1 to the last filled cell (a value, a format, a border or a spill) or the
+  last cell a chart or an image over cells covers, in rows and columns not hidden, each drawn as the grid draws it
+  (fills, borders, text as shown, its font, colour, alignment and wrapping, merged cells, turned text at its angle,
+  stacked text a character a line, sparklines, dropdown chips and arrows, pictures in cells kept in proportion in
+  their cells), then its images over cells and its charts over them, split into pages along its rows and columns
+  (D595).
+  - A chart or an image over cells prints where it sits over the cells, at the print's scale, a chart on its card in
+    light colours; each page prints the part of it over that page's cells, so one a page break crosses goes on over
+    the next page, and the repeated frozen rows and columns carry their part only on the first pages (D701).
+  - A picture that cannot be read (deleted, or out of reach) is left out of the pages; the PDF is still made.
 - Every page is drawn as it prints, and Next and Export make one PDF of them with LiveDoc's one PDF writer: Next
   hands it to the browser's own print, and where the browser cannot print a PDF, its pages as pictures, as a text
   document's print is ([Printing](../034-text-documents/files-and-print.md)); Export downloads it.
@@ -389,6 +393,10 @@ The code cites each by its id.
   LibreOffice's comments print, each `A1` and its words wrapped to the page, row by row; off for a new sheet (default).
 - **D700** Edit Custom Fields: six boxes and Insert Field, the fields written in braces as the checkboxes write them,
   as Google's custom fields are edited (default).
+- **D701** Charts and images on printed pages: each page prints the part over its cells, as Excel splits a picture
+  across a page break; the repeated frozen rows and columns carry their part only on the first pages, so it prints
+  once; a whole-sheet print reaches the last cell one covers; a chart and a cut picture drawn as a picture at twice
+  its printed size (default).
 - **D598** Custom page breaks: Google's way, the breaks a print makes dragged, each one moved custom; a custom break
   starts a page in every scale, the fit worked out on the whole sheet first, and a page still too big splits where it
   runs out, as Excel's manual breaks do; the view draws the sheet's pages at the print scale, each drawn as it nears

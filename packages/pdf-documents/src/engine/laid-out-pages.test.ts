@@ -468,6 +468,52 @@ describe('writeLaidOutPages', () => {
     expect(pdf.getPageCount()).toBe(1);
   });
 
+  it('draws a rounded box as curves and a path as one stroked polyline, round at its joins', async () => {
+    const { bytes } = await written(
+      documentOf([
+        {
+          ...A4,
+          items: [
+            { kind: 'box', x: 72, y: 100, width: 60, height: 20, colour: '#ff0000', radius: 10 },
+            {
+              kind: 'path',
+              points: [
+                [72, 200],
+                [80, 190],
+                [90, 205],
+              ],
+              width: 1.5,
+              colour: '#00ff00',
+            },
+          ],
+        },
+      ]),
+    );
+    const content = await contentOf(bytes);
+    // Four corners, each a curve; the straight runs between them.
+    expect(content.match(/ c\n?/g)?.length).toBe(4);
+    expect(content).toContain('1 j 1 J');
+    expect(content).toContain('72 641.89 m 80 651.89 l 90 636.89 l S');
+  });
+
+  it('leaves out a path of fewer than two points, and keeps a radius within half the box', async () => {
+    const { bytes } = await written(
+      documentOf([
+        {
+          ...A4,
+          items: [
+            { kind: 'path', points: [[72, 200]], width: 1, colour: '#000000' },
+            { kind: 'box', x: 72, y: 100, width: 10, height: 4, colour: '#ff0000', radius: 50 },
+          ],
+        },
+      ]),
+    );
+    const content = await contentOf(bytes);
+    expect(content).not.toContain(' S');
+    // The radius is cut to 2 (half the height): the top edge runs from 74 to 80.
+    expect(content).toContain('74 741.89 m');
+  });
+
   it('sets a face it was never told of in the mark faces', async () => {
     const { bytes, missing } = await written(
       documentOf([{ ...A4, items: [word('Unknown', 72, 100, 50, 'nobody')] }]),

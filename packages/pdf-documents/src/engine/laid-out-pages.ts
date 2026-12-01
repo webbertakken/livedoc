@@ -46,6 +46,8 @@ export type LaidOutBox = {
   readonly height: number;
   readonly colour: Colour;
   readonly opacity?: number;
+  /** Its corners rounded by this much, at most half its shorter side: a chip's pill. */
+  readonly radius?: number;
 };
 
 /** A straight line: a border, a rule, an underline, a strike. */
@@ -58,6 +60,14 @@ export type LaidOutLine = {
   readonly width: number;
   readonly colour: Colour;
   readonly dash?: 'dashed' | 'dotted';
+};
+
+/** Straight runs through points, stroked as one line, round at its joins and ends: a sparkline, a chevron. */
+export type LaidOutPath = {
+  readonly kind: 'path';
+  readonly points: readonly (readonly [number, number])[];
+  readonly width: number;
+  readonly colour: Colour;
 };
 
 /**
@@ -104,7 +114,8 @@ export type LaidOutLink = {
   readonly to: LaidOutLinkTarget;
 };
 
-export type LaidOutItem = LaidOutBox | LaidOutLine | LaidOutText | LaidOutPicture | LaidOutLink;
+export type LaidOutItem =
+  LaidOutBox | LaidOutLine | LaidOutPath | LaidOutText | LaidOutPicture | LaidOutLink;
 
 /** A page: its size in points and what is drawn on it, in order. */
 export type LaidOutPage = {
@@ -226,6 +237,29 @@ function textContent(
   return out;
 }
 
+// How far a quarter circle's control points sit along its tangents, as a share of its radius.
+const KAPPA = 0.5523;
+
+/** A filled box from (x, y), its bottom left in PDF space, its corners rounded by `radius` (at most half a side). */
+function roundedBox(x: number, y: number, w: number, h: number, radius: number): string {
+  const r = Math.min(radius, w / 2, h / 2);
+  const k = r * KAPPA;
+  const [right, top] = [x + w, y + h];
+  const p = (...xy: number[]) => xy.map((n) => num(n)).join(' ');
+  return [
+    `${p(x + r, top)} m`,
+    `${p(right - r, top)} l`,
+    `${p(right - r + k, top, right, top - r + k, right, top - r)} c`,
+    `${p(right, y + r)} l`,
+    `${p(right, y + r - k, right - r + k, y, right - r, y)} c`,
+    `${p(x + r, y)} l`,
+    `${p(x + r - k, y, x, y + r - k, x, y + r)} c`,
+    `${p(x, top - r)} l`,
+    `${p(x, top - r + k, x + r - k, top, x + r, top)} c`,
+    'h f',
+  ].join(' ');
+}
+
 function itemContent(
   item: Exclude<LaidOutItem, LaidOutLink>,
   height: number,
@@ -239,11 +273,21 @@ function itemContent(
           ? [`/${resources.state(item.opacity)} gs`]
           : [];
       const y = height - item.y - item.height;
+      const shape = item.radius
+        ? roundedBox(item.x, y, item.width, item.height, item.radius)
+        : `${num(item.x)} ${num(y)} ${num(item.width)} ${num(item.height)} re f`;
+      return ['q', ...state, `${rgbOf(item.colour)} rg`, shape, 'Q'];
+    }
+    case 'path': {
+      if (item.points.length < 2) return [];
+      const run = item.points
+        .map(([x, y], at) => `${num(x)} ${num(height - y)} ${at ? 'l' : 'm'}`)
+        .join(' ');
       return [
         'q',
-        ...state,
-        `${rgbOf(item.colour)} rg`,
-        `${num(item.x)} ${num(y)} ${num(item.width)} ${num(item.height)} re f`,
+        `${num(item.width)} w 1 j 1 J [] 0 d`,
+        `${rgbOf(item.colour)} RG`,
+        `${run} S`,
         'Q',
       ];
     }

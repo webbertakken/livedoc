@@ -120,8 +120,13 @@ export function SpreadsheetSheetParts({
   const splitText = useSplitText();
   // File › Import, and a file dropped on the grid (files-and-print.md "Import").
   const importing = useSpreadsheetImport({ bridge, record, onWorkbook });
-  // File › Print, Ctrl+P and Download › PDF (files-and-print.md "Print").
-  const printing = useSpreadsheetPrint(c);
+  const { ownerId, documentId, shareCode } = bridge.scope;
+  const imageAccess = useMemo(
+    () => ({ ownerId, documentId, shareCode }),
+    [ownerId, documentId, shareCode],
+  );
+  // File › Print, Ctrl+P and Download › PDF (files-and-print.md "Print"), its charts and images read with the access.
+  const printing = useSpreadsheetPrint(c, imageAccess);
   const cleanUpActions = cleanUp.actions;
   const splitActions = splitText.actions;
   // Filter views (data-tools.md "Filters, filter views and slicers"): the view bar's and Data's items.
@@ -210,11 +215,6 @@ export function SpreadsheetSheetParts({
   );
   const { addSlicer } = slicers;
   // Images over cells (inserted-objects.md "Images over cells"): Insert Image over Cells and each image's menu.
-  const { ownerId, documentId, shareCode } = bridge.scope;
-  const imageAccess = useMemo(
-    () => ({ ownerId, documentId, shareCode }),
-    [ownerId, documentId, shareCode],
-  );
   const images = useSpreadsheetImages(c, imageAccess);
   // Pictures in cells (inserted-objects.md "Images in a cell"): Insert Image in Cell and a picture cell's items.
   const cellPictures = useSpreadsheetCellPictures(c, imageAccess, images.placing);

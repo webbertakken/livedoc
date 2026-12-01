@@ -140,3 +140,17 @@ export function sparklineShapes(
   if (chart.kind === 'bar') return bar(chart, w, h);
   return columns(chart, w, h);
 }
+
+/** A path shape's points, as its `d` runs them (`M`, `L`, `H` and `h`); none for a rect. */
+export function sparkPathPoints(shape: SparkShape): [number, number][] {
+  if (shape.k !== 'path') return [];
+  const out: [number, number][] = [];
+  for (const [, op, args] of shape.d.matchAll(/([MLHh])([^MLHh]*)/g)) {
+    const [a, b] = args!.trim().split(/\s+/).map(Number) as [number, number];
+    const [x, y] = out.at(-1) ?? [0, 0];
+    if (op === 'M' || op === 'L') out.push([a, b]);
+    else if (op === 'H') out.push([a, y]);
+    else out.push([round(x + a), y]);
+  }
+  return out;
+}

@@ -94,9 +94,67 @@ const GLYPH_EM = 0.56;
 // A line's height in font sizes, as the editor draws a cell's text and the engine measures it.
 const LINE_HEIGHT_EM = 1.3;
 
-// A dropdown's chevron, pointing down, centred at (cx, cy).
+// A dropdown's chevron's stroke width, in px.
+export const SHEET_CHEVRON_WIDTH = 1.5;
+// How far a chevron's centre sits from the right of its chip or cell, in px.
+export const SHEET_CHEVRON_FROM_RIGHT = 10;
+
+/** A dropdown's chevron, pointing down, centred at (cx, cy): its three points. */
+export function sheetChevronPoints(cx: number, cy: number): [number, number][] {
+  return [
+    [cx - 3.5, cy - 1.5],
+    [cx, cy + 2],
+    [cx + 3.5, cy - 1.5],
+  ];
+}
+
 function chevron(cx: number, cy: number, ink: string): string {
-  return `<path d="M${r2(cx - 3.5)} ${r2(cy - 1.5)} L${r2(cx)} ${r2(cy + 2)} L${r2(cx + 3.5)} ${r2(cy - 1.5)}" fill="none" stroke="${ink}" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" opacity="0.8"/>`;
+  const [a, b, c] = sheetChevronPoints(cx, cy).map(([x, y]) => `${r2(x)} ${r2(y)}`);
+  return `<path d="M${a} L${b} L${c}" fill="none" stroke="${ink}" stroke-width="${SHEET_CHEVRON_WIDTH}" stroke-linecap="round" stroke-linejoin="round" opacity="0.8"/>`;
+}
+
+/** A dropdown chip in its cell's box: the pill, its fill, its text's ink when the fill is its own, where the text
+ *  starts and where its chevron sits. The pill is sized to the text by an average glyph, without measuring. */
+export function sheetChipPlace(
+  cell: {
+    readonly text: string;
+    readonly size?: number;
+    readonly chip: { readonly color?: string };
+  },
+  box: { readonly x: number; readonly y: number; readonly w: number; readonly h: number },
+  column: string,
+): {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+  fill: string;
+  ink?: string;
+  textX: number;
+  chevron: { cx: number; cy: number };
+} {
+  const size = cell.size ? Math.round((cell.size * 4) / 3) : 13;
+  const h = Math.min(box.h - 4, Math.round(size * 1.3) + 6);
+  const w = Math.min(
+    box.w - CHIP_INSET * 2,
+    Math.max(
+      CHIP_ARROW + 8,
+      cell.text.length * size * GLYPH_EM * 1.1 + CHIP_TEXT_ROOM + CHIP_ARROW,
+    ),
+  );
+  const fill = cell.chip.color ?? column;
+  const y = box.y + (box.h - h) / 2;
+  const x = box.x + CHIP_INSET;
+  return {
+    x,
+    y,
+    w,
+    h,
+    fill,
+    ...(cell.chip.color ? { ink: bestInk(fill, '#1f2937', '#ffffff') } : {}),
+    textX: x + 8,
+    chevron: { cx: x + w - SHEET_CHEVRON_FROM_RIGHT, cy: y + h / 2 },
+  };
 }
 
 function dash(s: RenderBorder['s'], w: number): string {
@@ -186,23 +244,17 @@ export function svgPlanSheet(
     let textX: number | null = null;
     if (cell.chip && cell.text) {
       // The value on a pill in its option's colour (the sheet's column tint without one), its ink black or white.
-      const size = cell.size ? Math.round((cell.size * 4) / 3) : 13;
-      const chipH = Math.min(ch - 4, Math.round(size * 1.3) + 6);
-      const chipW = Math.min(
-        cw - CHIP_INSET * 2,
-        Math.max(
-          CHIP_ARROW + 8,
-          cell.text.length * size * GLYPH_EM * 1.1 + CHIP_TEXT_ROOM + CHIP_ARROW,
-        ),
+      const chip = sheetChipPlace(
+        { ...cell, chip: cell.chip },
+        { x: cx, y: cy, w: cw, h: ch },
+        p.column,
       );
-      const fill = cell.chip.color ?? p.column;
-      if (cell.chip.color) ink = bestInk(fill, '#1f2937', '#ffffff');
-      const top = cy + (ch - chipH) / 2;
-      out += `<rect x="${r2(cx + CHIP_INSET)}" y="${r2(top)}" width="${r2(chipW)}" height="${r2(chipH)}" rx="${r2(chipH / 2)}" fill="${fill}"/>`;
-      out += chevron(cx + CHIP_INSET + chipW - 10, top + chipH / 2, ink);
-      textX = cx + CHIP_INSET + 8;
+      if (chip.ink) ink = chip.ink;
+      out += `<rect x="${r2(chip.x)}" y="${r2(chip.y)}" width="${r2(chip.w)}" height="${r2(chip.h)}" rx="${r2(chip.h / 2)}" fill="${chip.fill}"/>`;
+      out += chevron(chip.chevron.cx, chip.chevron.cy, ink);
+      textX = chip.textX;
     }
-    if (cell.arrow) out += chevron(cx + cw - 10, cy + ch / 2, p.muted);
+    if (cell.arrow) out += chevron(cx + cw - SHEET_CHEVRON_FROM_RIGHT, cy + ch / 2, p.muted);
     if (cell.text) {
       const size = cell.size ? Math.round((cell.size * 4) / 3) : 13;
       // Turned text is placed as the box it turns to, by the cell's alignment, and turned about that box's centre.

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { book } from '../testing/book';
 import { cellKey, type SheetLayout } from '../sheet';
 import { resolvePrint, type PrintSettings } from './print-settings';
-import { PX_PER_POINT, sheetPrintLayout } from './print-pages';
+import { PX_PER_POINT, sheetObjectsReach, sheetPrintLayout } from './print-pages';
 
 // docs/specs/029-sheets/files-and-print.md "Print", D595. A4 portrait, Normal margins: 494.2 pt by 734 pt of room,
 // 658.9 px by 978.7 px at 100%: five 120 px columns across, thirty-four 28 px rows down.
@@ -37,6 +37,61 @@ describe('sheetPrintLayout', () => {
       [0, 33, 10, 11],
       [34, 39, 10, 11],
     ]);
+  });
+
+  it('names the row and column band of each page', () => {
+    const { wb, id } = sheetWith('L40');
+    const laid = sheetPrintLayout(wb, id, print())!;
+    expect(laid.pages.map((p) => [p.band.r, p.band.c])).toEqual([
+      [0, 0],
+      [1, 0],
+      [0, 1],
+      [1, 1],
+      [0, 2],
+      [1, 2],
+    ]);
+  });
+
+  it('reaches the last cell a chart or an image over cells covers (D701)', () => {
+    const { wb, id } = sheetWith('B2', (layout) => ({
+      ...layout,
+      objects: [
+        {
+          id: 'img1',
+          kind: 'image',
+          at: { r: layout.rows[3]!, c: layout.cols[1]!, dx: 10, dy: 0 },
+          width: 400,
+          height: 60,
+          imageId: 'pic',
+        },
+      ],
+    }));
+    const laid = sheetPrintLayout(wb, id, print())!;
+    // 10 + 400 px from B's left edge ends in E (120 px columns); 60 px from row 4's top ends in row 6.
+    expect(laid.pages[0]!.cols.at(-1)).toBe(4);
+    expect(laid.pages[0]!.rows.at(-1)).toBe(5);
+    expect(sheetObjectsReach(wb, id)).toEqual({ lastRow: 5, lastCol: 4 });
+  });
+
+  it('reaches nothing without objects, and past hidden lines', () => {
+    const { wb, id } = sheetWith('B2');
+    expect(sheetObjectsReach(wb, id)).toBeNull();
+    const hidden = sheetWith('B2', (layout) => ({
+      ...layout,
+      hiddenCols: [layout.cols[2]!],
+      objects: [
+        {
+          id: 'img1',
+          kind: 'image',
+          at: { r: layout.rows[0]!, c: layout.cols[1]!, dx: 0, dy: 0 },
+          width: 130,
+          height: 10,
+          imageId: 'pic',
+        },
+      ],
+    }));
+    // C is hidden: 130 px from B's left edge runs through B and ends in D.
+    expect(sheetObjectsReach(hidden.wb, hidden.id)).toEqual({ lastRow: 0, lastCol: 3 });
   });
 
   it('goes over then down when the settings say', () => {
@@ -170,7 +225,14 @@ describe('sheetPrintLayout', () => {
     const { wb, id } = sheetWith('L40');
     const laid = sheetPrintLayout(wb, id, print(), { area: { r1: 4, c1: 2, r2: 6, c2: 3 } })!;
     expect(laid.pages).toEqual([
-      { sheetId: id, rows: [4, 5, 6], cols: [2, 3], repeatRows: [], repeatCols: [] },
+      {
+        sheetId: id,
+        rows: [4, 5, 6],
+        cols: [2, 3],
+        repeatRows: [],
+        repeatCols: [],
+        band: { r: 0, c: 0 },
+      },
     ]);
   });
 
@@ -181,7 +243,9 @@ describe('sheetPrintLayout', () => {
       sheetId: id,
       scale: 1,
       pageCount: 1,
-      pages: [{ sheetId: id, rows: [], cols: [], repeatRows: [], repeatCols: [] }],
+      pages: [
+        { sheetId: id, rows: [], cols: [], repeatRows: [], repeatCols: [], band: { r: 0, c: 0 } },
+      ],
       bands: { rows: [], cols: [] },
       notes: [],
     });

@@ -71,6 +71,32 @@ const texts = (items: readonly LaidOutItem[]) =>
   items.filter((item): item is LaidOutText => item.kind === 'text');
 
 describe('printPageItems', () => {
+  it('lists its images over cells for the app to draw, over the cells and under the bands (D701)', () => {
+    const wb = book(
+      { A1: { s: 'Rent' } },
+      {
+        objects: [
+          {
+            id: 'pic1',
+            kind: 'image',
+            at: { r: 'r2', c: 'c2', dx: 0, dy: 0 },
+            width: 40,
+            height: 20,
+            imageId: 'gallery-1',
+          },
+        ],
+      },
+    );
+    const drawn = draw(wb, { head: { l: '{title}' } });
+    expect(drawn.objects.map((object) => object.draw)).toEqual([
+      { kind: 'image', imageId: 'gallery-1', fit: 'fill' },
+    ]);
+    const bands = texts(drawn.page.items).filter((t) => t.text === 'Budget');
+    expect(bands).toHaveLength(1);
+    expect(drawn.page.items.indexOf(bands[0]!)).toBeGreaterThanOrEqual(drawn.objectsAt);
+    expect(texts(drawn.page.items.slice(0, drawn.objectsAt)).map((t) => t.text)).toEqual(['Rent']);
+  });
+
   it('draws a cell’s text at its place in the printable area, in its font, in points', () => {
     const drawn = draw(
       book({ A1: { s: 'Rent' }, B2: { s: 'Food', f: { b: true, fc: '#ff0000' } } }),
@@ -161,7 +187,14 @@ describe('printPageItems', () => {
     const resolved = resolvePrint({ foot: { c: '{page}' } }, 'en-GB');
     const drawn = printPageItems({
       wb,
-      page: { sheetId: 'gone', rows: [0], cols: [0], repeatRows: [], repeatCols: [] },
+      page: {
+        sheetId: 'gone',
+        rows: [0],
+        cols: [0],
+        repeatRows: [],
+        repeatCols: [],
+        band: { r: 0, c: 0 },
+      },
       resolved,
       scale: 1,
       font: 'Arial',

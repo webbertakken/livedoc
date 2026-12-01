@@ -13,6 +13,7 @@ import {
 } from '@/components/sheets/sheet-ui-test-utils';
 import type { OfficeActions } from '@/lib/office/office-catalogue';
 import type { PdfPrintContent, PrintOutcome } from '@/lib/pdf-document/print-frame';
+import type { ObjectDrawing } from '@/lib/spreadsheet/print/print-object-pictures';
 import { SpreadsheetPrintContext } from './spreadsheet-print-context';
 import {
   DOWNLOAD_PDF_ITEM,
@@ -35,20 +36,35 @@ beforeEach(() => vi.mocked(track).mockClear());
 afterEach(cleanup);
 
 const BYTES = new Uint8Array([37, 80, 68, 70]);
+const ACCESS = { ownerId: 'owner1', documentId: 'doc1', shareCode: null };
+const DRAWING: ObjectDrawing = {
+  image: async () => undefined,
+  decode: () => Promise.reject(new Error('none')),
+  canvas: () => {
+    throw new Error('none');
+  },
+};
 
 function fakeHand(opts: { written?: boolean; outcome?: PrintOutcome; printsPdf?: boolean } = {}) {
   const frame = vi.fn(async (_content: PdfPrintContent) => opts.outcome ?? 'printed');
   const download = vi.fn();
-  const write = vi.fn(async (doc: { count: number; page: (i: number) => unknown }) => {
-    for (let i = 0; i < doc.count; i++) doc.page(i);
-    return opts.written === false
-      ? ({ ok: false } as const)
-      : ({ ok: true, bytes: BYTES } as const);
-  });
+  const write = vi.fn(
+    async (
+      doc: { count: number; page: (i: number) => unknown },
+      _title?: string,
+      _drawing?: ObjectDrawing,
+    ) => {
+      for (let i = 0; i < doc.count; i++) doc.page(i);
+      return opts.written === false
+        ? ({ ok: false } as const)
+        : ({ ok: true, bytes: BYTES } as const);
+    },
+  );
   const pictures = vi.fn(async () => ({ way: 'pictures' as const, pictures: [] }));
   const hand: SheetsPrintHand = {
     measure: (text, font) => text.length * font.px * 0.5,
     write,
+    drawing: () => DRAWING,
     frame,
     printsPdf: () => opts.printsPdf ?? true,
     pictures,
@@ -76,7 +92,7 @@ async function setup(
   });
   let actions: OfficeActions = {};
   function Printing({ c }: { c: SheetParts['c'] }) {
-    const print = useSpreadsheetPrint(c, hand);
+    const print = useSpreadsheetPrint(c, ACCESS, hand);
     actions = print.actions;
     return print.view;
   }
@@ -104,6 +120,7 @@ describe('the print settings view', () => {
     expect(screen.getByRole('img', { name: 'Page 1 of 1' })).toBeTruthy();
     await act(async () => fireEvent.click(button('Next')));
     expect(fake.write).toHaveBeenCalledTimes(1);
+    expect(fake.write.mock.calls[0]![2]).toBe(DRAWING);
     expect(fake.frame).toHaveBeenCalledWith({ way: 'pdf', bytes: BYTES });
     expect(view()).toBeNull();
     expect(track).toHaveBeenCalledWith('Spreadsheet', 'Exported', 'Print');
