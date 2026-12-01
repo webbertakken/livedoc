@@ -238,7 +238,7 @@ export function svgPlanSheet(
     const ch = (ys[Math.min(cell.r + (cell.rowSpan ?? 1), ys.length - 1)] ?? cy) - cy;
     if (cell.fill || cell.colSpan || cell.rowSpan)
       out += `<rect x="${r2(cx + 0.5)}" y="${r2(cy + 0.5)}" width="${r2(Math.max(0, cw - 1))}" height="${r2(Math.max(0, ch - 1))}" fill="${cell.fill ?? p.surface}"/>`;
-    if (cell.spark) out += sparkSvg(cell.spark, cx, cy, p.focus, p.muted);
+    if (cell.spark) out += sheetSparkSvg(cell.spark, cx, cy, p.focus, p.muted);
     // A link takes the sheet's accent unless the cell has its own text colour (formulas.md "Text").
     let ink = cell.error ? ERROR_INK : (cell.color ?? (cell.link ? p.focus : p.text));
     let textX: number | null = null;
@@ -347,7 +347,7 @@ export function svgPlanSheet(
 }
 
 // A sparkline in its cell at (x, y): the paint tokens take the sheet's accent and muted ink; colours are escaped.
-function sparkSvg(
+export function sheetSparkSvg(
   shapes: readonly SparkShape[],
   x: number,
   y: number,

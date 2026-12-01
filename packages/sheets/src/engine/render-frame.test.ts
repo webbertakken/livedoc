@@ -116,3 +116,27 @@ describe('renderWindow rows and lines', () => {
     expect(renderFrameWindow(b.wb, frame, 'gone-font')!.font).toBe('inter');
   });
 });
+
+// sheet.md "Merging": a merge spans the lines the window shows of it, a hidden line inside it taking no place.
+describe('renderWindow merges', () => {
+  it('spans only the shown lines of a merge', () => {
+    const b = book({ A1: 'Wide' });
+    const s = b.sheets[0]!;
+    const { layout } = s;
+    b.wb.updateSheet(
+      {
+        ...s,
+        layout: {
+          ...layout,
+          hiddenCols: [layout.cols[1]!],
+          merges: [
+            { r1: layout.rows[0]!, c1: layout.cols[0]!, r2: layout.rows[1]!, c2: layout.cols[2]! },
+          ],
+        },
+      },
+      [],
+    );
+    const model = renderWindow(b.wb, s.id, { width: 800, height: 200 }, 'en-GB')!;
+    expect(model.cells[0]).toMatchObject({ text: 'Wide', colSpan: 2, rowSpan: 2 });
+  });
+});

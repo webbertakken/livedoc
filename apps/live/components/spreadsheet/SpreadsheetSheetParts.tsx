@@ -70,6 +70,7 @@ import { SheetSlicersContext } from '@/components/sheets/slicers/slicers-context
 import { SheetImagesOverCellsContext } from '@/components/sheets/sheet-images-over-cells-context';
 import { SheetPictureAccessContext } from '@/components/sheets/sheet-picture-access-context';
 import { useSpreadsheetImages } from './images/useSpreadsheetImages';
+import { useSpreadsheetWebPage } from './useSpreadsheetWebPage';
 import { useSpreadsheetCellPictures } from './images/useSpreadsheetCellPictures';
 import { useSpreadsheetEmoji } from './useSpreadsheetEmoji';
 import { useSpreadsheetLinks } from './useSpreadsheetLinks';
@@ -127,6 +128,8 @@ export function SpreadsheetSheetParts({
   );
   // File › Print, Ctrl+P and Download › PDF (files-and-print.md "Print"), its charts and images read with the access.
   const printing = useSpreadsheetPrint(c, imageAccess);
+  // Download › Web Page (.html, zipped) (files-and-print.md "Download", D702).
+  const webPage = useSpreadsheetWebPage(c, imageAccess);
   const cleanUpActions = cleanUp.actions;
   const splitActions = splitText.actions;
   // Filter views (data-tools.md "Filters, filter views and slicers"): the view bar's and Data's items.
@@ -338,6 +341,7 @@ export function SpreadsheetSheetParts({
       ...comments.actions,
       ...importing.actions,
       ...printing.actions,
+      ...webPage.actions,
       ...(detailsHere
         ? { 'show-pivot-details': { run: () => void pivots.showDetails(active.r, active.c) } }
         : {}),

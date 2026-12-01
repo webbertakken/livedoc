@@ -4,6 +4,7 @@ import { createPdfEngine } from '@livedoc/pdf-documents/engine';
 import { readerWasm } from '@livedoc/pdf-documents/testing';
 import { expect, expectNoPageErrors, test } from '../fixtures';
 import { officeMenuItem } from './office-menus';
+import { ByteBudget, listZip, readZipEntry } from '@livedoc/office-packages';
 
 // Print and Download › PDF (plan 0020 Phase 13; docs/specs/029-sheets/files-and-print.md "Print", "Download",
 // D594-D596): Ctrl+P opens the print settings view, never the browser's print of the page; Next hands the browser one
@@ -243,5 +244,62 @@ test('a chart and a sparkline print on the pages', async ({ page, pageErrors }) 
   expect(opened.ok).toBe(true);
   if (!opened.ok) return;
   expect((await engine.pagePictures(0))!.pictures.length).toBeGreaterThanOrEqual(1);
+  expectNoPageErrors(pageErrors);
+});
+
+// files-and-print.md "Download", Web Page (D702): a zip of a page per sheet and its style sheet, the page the cells'
+// table with the chart over it.
+test('Download › Web Page zips the sheet as a page, its chart drawn over it', async ({
+  page,
+  pageErrors,
+}) => {
+  test.setTimeout(120_000);
+  await newSpreadsheet(page);
+  const nameBox = page.getByRole('textbox', { name: 'Name box' });
+  await nameBox.fill('A2');
+  await nameBox.press('Enter');
+  await (await officeMenuItem(page, ['Insert', 'Chart'])).click();
+  await expect(page.locator('[data-sheet-chart]')).toHaveCount(1);
+  const [download] = await Promise.all([
+    page.waitForEvent('download'),
+    (await officeMenuItem(page, ['File', 'Download', 'Web Page (.html, zipped)'])).click(),
+  ]);
+  expect(download.suggestedFilename()).toMatch(/\.zip$/);
+  const path = test.info().outputPath('sheet.zip');
+  await download.saveAs(path);
+  const bytes = new Uint8Array(readFileSync(path));
+  const listed = listZip(bytes);
+  expect(listed.ok).toBe(true);
+  if (!listed.ok) return;
+  const names = listed.entries.map((entry) => entry.name);
+  expect(names).toContain('resources/sheet.css');
+  const html = names.find((name) => name.endsWith('.html'))!;
+  const read = await readZipEntry(bytes, listed.entries[names.indexOf(html)]!, new ByteBudget(5e6));
+  expect(read.ok).toBe(true);
+  if (!read.ok) return;
+  const text = new TextDecoder().decode(read.bytes);
+  expect(text).toContain('Quarterly costs');
+  expect(text).toContain('Paid in March');
+  expect(text).toMatch(/<div class="object" role="img"[^>]*><svg/);
+  expect(text).not.toContain('<script');
+  // The page opens as a page of its own, away from the app: its table and chart shown.
+  const css = await readZipEntry(
+    bytes,
+    listed.entries[names.indexOf('resources/sheet.css')]!,
+    new ByteBudget(5e6),
+  );
+  if (!css.ok) return;
+  const viewer = await page.context().newPage();
+  await viewer.setViewportSize({ width: 1100, height: 520 });
+  await viewer.setContent(
+    text.replace(
+      '<link rel="stylesheet" href="resources/sheet.css">',
+      `<style>${new TextDecoder().decode(css.bytes)}</style>`,
+    ),
+  );
+  await expect(viewer.getByRole('cell', { name: 'Quarterly costs' })).toBeVisible();
+  await expect(viewer.getByRole('img', { name: 'Chart' })).toBeVisible();
+  await viewer.screenshot({ path: test.info().outputPath('web-page.png') });
+  await viewer.close();
   expectNoPageErrors(pageErrors);
 });

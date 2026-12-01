@@ -17,3 +17,4 @@ export * from './form-art';
 export * from './sheet-chart-element';
 export * from './sheet-objects';
 export * from './spreadsheet-sheet-image';
+export * from './spreadsheet-web-page';

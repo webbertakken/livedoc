@@ -37,6 +37,7 @@ import {
 import type { PrintMeasure } from '@/lib/spreadsheet/print/print-page-items';
 import { track } from '@/lib/telemetry';
 import { sheetBreaks } from '@/lib/spreadsheet/print/print-breaks';
+import { sheetsInBarOrder } from '@/lib/spreadsheet/sheets-in-bar-order';
 import { printPageItems } from '@/lib/spreadsheet/print/print-page-items';
 import { PrintBreaksView } from './PrintBreaksView';
 import { PrintImageAccessContext } from './PrintObjectView';
@@ -113,13 +114,7 @@ function selectedArea(c: SheetController): PrintArea | null {
 
 /** The sheets a print covers: the open one, or every sheet not hidden in the sheet bar's order. */
 function sheetsOf(c: SheetController, what: PrintWhat, tabOrder: readonly string[]): Sheet[] {
-  if (what !== 'workbook') return [c.sheet];
-  const sheets = c.workbook.sheetList().filter((sheet) => !sheet.layout.hidden);
-  const at = (sheet: Sheet) => {
-    const index = tabOrder.indexOf(sheet.tabId);
-    return index < 0 ? tabOrder.length : index;
-  };
-  return sheets.sort((a, b) => at(a) - at(b));
+  return what === 'workbook' ? sheetsInBarOrder(c.workbook, tabOrder) : [c.sheet];
 }
 
 export function useSpreadsheetPrint(

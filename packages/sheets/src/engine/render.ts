@@ -93,6 +93,13 @@ function visible(
   return out;
 }
 
+// How many of the window's lines lie from `from` up to `to` (exclusive), positions ascending.
+function shownIn(lines: readonly number[], from: number, to: number): number {
+  let n = 0;
+  for (const at of lines) if (at >= from && at < to) n++;
+  return Math.max(1, n);
+}
+
 // `font` is the tab's font id: what a cell with no font of its own is measured in (row-fit.ts). `origin` is the
 // top-left position the window starts at (a range's preview, docs/specs/029-sheets/sheet-store.md "Agents in a
 // spreadsheet"); A1 by default, frozen rows and columns then drawn as frozen.
@@ -235,9 +242,10 @@ export function renderWindow(
       if (f.ff) out.font = f.ff;
       if (f.fs) out.size = f.fs;
       if (f.wr) out.wrap = f.wr;
+      // A merge spans the lines the window shows of it: a hidden line inside it takes no place.
       if (span) {
-        out.rowSpan = span.rowSpan;
-        out.colSpan = span.colSpan;
+        out.rowSpan = shownIn(rows, r, r + span.rowSpan);
+        out.colSpan = shownIn(cols, c, c + span.colSpan);
       }
       if (f.bt || f.br || f.bb || f.bl)
         out.borders = {

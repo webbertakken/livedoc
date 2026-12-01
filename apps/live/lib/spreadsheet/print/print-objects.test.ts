@@ -12,7 +12,8 @@ import {
   type SheetImage,
   type SheetLayout,
 } from '@livedoc/sheets';
-import { chartSvg, printObjects } from './print-objects';
+import { sheetChartSvg } from '@livedoc/plan-art';
+import { printObjects } from './print-objects';
 
 const ROWS = Array.from({ length: 60 }, (_, i) => `row${i}`);
 const COLS = Array.from({ length: 20 }, (_, i) => `col${i}`);
@@ -121,7 +122,8 @@ describe('printObjects', () => {
     const wb = sheetOf({ objects: [chart, image(0, 0)] });
     const [first] = pages(wb);
     expect(first!.objects.map((o) => o.draw.kind)).toEqual(['image', 'chart']);
-    const svg = chartSvg(wb, 'sheetA', chart);
+    const svg = sheetChartSvg(wb, 'sheetA', chart);
     expect(svg).toContain('viewBox="0 0 300 200"');
+    expect(svg).not.toContain('@import');
   });
 });
