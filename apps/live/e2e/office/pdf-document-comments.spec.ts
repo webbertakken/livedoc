@@ -80,3 +80,51 @@ test('a comment on selected text is a highlight with its thread, in the margin a
 
   expectNoPageErrors(pageErrors);
 });
+
+// comments.md "Anchors", "Threads": every open thread stands in the margin, stacked where two would overlap, each
+// mark with a thread counted beside it; a press on a thread's mark raises its card level with it.
+test('every open thread stands in the margin, stacked, and a press on a mark raises its card', async ({
+  page,
+  pageErrors,
+}) => {
+  test.setTimeout(120_000);
+  await page.setViewportSize({ width: 1400, height: 900 });
+  await page.goto('/explorer/all');
+  await expect(page.getByRole('heading', { name: 'My Documents' }).first()).toBeVisible();
+  await dropPdf(page, 'Lease.pdf', await textPdf(2));
+  await page.waitForURL(/\/document\//, { timeout: 30_000 });
+  const first = await pageOneDrawn(page);
+
+  // Two comments on one line: their cards would overlap, so the second stacks under the first.
+  for (const [range, words] of [
+    [{ from: 2, to: 60 }, 'First'],
+    [{ from: 70, to: 130 }, 'Second'],
+  ] as const) {
+    await dragAcrossFirstLine(page, first, range);
+    await page.keyboard.press('Control+Alt+M');
+    const draft = page.getByRole('group', { name: 'New comment' });
+    await draft.getByRole('textbox', { name: 'Add a comment' }).fill(words);
+    await draft.getByRole('button', { name: 'Comment', exact: true }).click();
+    await expect(draft).toHaveCount(0);
+  }
+  const cards = page.locator('[data-pdf-thread-card]');
+  await expect(cards).toHaveCount(2);
+  const [one, two] = [(await cards.nth(0).boundingBox())!, (await cards.nth(1).boundingBox())!];
+  const [upper, lower] = one.y < two.y ? [one, two] : [two, one];
+  expect(lower.y).toBeGreaterThanOrEqual(upper.y + upper.height);
+  await expect(page.locator(`${PAGE_ONE} [data-pdf-thread-count]`)).toHaveCount(2);
+  await expect(page.locator(`${PAGE_ONE} [data-pdf-thread-count]`).first()).toHaveText('1');
+  await page.screenshot({ path: test.info().outputPath('pdf-comments-stacked.png') });
+
+  // A press on the first highlight raises its card, level with it, and rings its mark.
+  await page.keyboard.press('Escape');
+  const firstMark = page.locator(`${PAGE_ONE} [data-pdf-mark-kind="highlight"]`).first();
+  const markBox = (await firstMark.boundingBox())!;
+  await page.mouse.click(markBox.x + 5, markBox.y + markBox.height / 2);
+  const raised = page.locator('[data-pdf-thread-card] [aria-current="true"]');
+  await expect(raised).toHaveCount(1);
+  await expect(page.locator(`${PAGE_ONE} [data-pdf-thread-selected]`)).toHaveCount(1);
+  expect(Math.abs((await raised.boundingBox())!.y - markBox.y)).toBeLessThan(4);
+
+  expectNoPageErrors(pageErrors);
+});

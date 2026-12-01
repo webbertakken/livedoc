@@ -41,6 +41,7 @@ import {
 } from '@/lib/pdf-document/pdf-presence-held';
 import type { PdfPresencePeer } from '@/lib/pdf-document/pdf-presence-store';
 import type { PdfPeerDraft } from '@/lib/pdf-document/pdf-draft-store';
+import type { PdfPageThreads } from '@/lib/pdf-document/pdf-page-threads';
 
 const NOTHING_SELECTED: readonly Quad[] = [];
 const NO_MARKS_CHOSEN: readonly string[] = [];
@@ -77,6 +78,7 @@ export function PdfPages({
   onDoubleTap,
   peers,
   drafts,
+  threads = null,
 }: {
   // Hands the scroller to the view that lays the pages out and scrolls them.
   attach: (element: HTMLDivElement | null) => void;
@@ -124,6 +126,8 @@ export function PdfPages({
   peers: readonly PdfPresencePeer[];
   // Collaborators' Drawing strokes as they are drawn (live-editing-and-storage.md "A mark as it is made").
   drafts: readonly PdfPeerDraft[];
+  // The threads on the marks (comments.md "Anchors"): counts, the one selected, how a press opens one.
+  threads?: PdfPageThreads | null;
 }) {
   const scroller = useRef<HTMLDivElement | null>(null);
   const ref = useCallback(
@@ -235,6 +239,7 @@ export function PdfPages({
                   holds={holds.get(page.name) ?? NO_HOLDS}
                   peerTexts={peerTexts.get(page.name) ?? NO_TEXTS}
                   peerDrafts={draftsByPage.get(page.name) ?? NO_DRAFTS}
+                  threads={threads}
                 />
               );
             })

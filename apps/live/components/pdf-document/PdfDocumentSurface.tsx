@@ -96,6 +96,7 @@ import { PdfCommentsPanel } from './PdfCommentsPanel';
 import { PdfThreadMargin } from './PdfThreadMargin';
 import type { OfficeCommenter } from '@/lib/office/review/office-commenter';
 import { usePdfThreads } from '@/lib/pdf-document/usePdfThreads';
+import { openThreadCounts } from '@/lib/pdf-document/pdf-page-threads';
 import { COMMENTS_PANEL } from '@/lib/pdf-document/pdf-panels';
 
 const NO_STEPS: PdfUndoState = { canUndo: false, canRedo: false };
@@ -447,6 +448,11 @@ export function PdfDocumentSurface({
     showPage,
     onProblem: setProblem,
   });
+  const { threads: threadList, selected: threadSelected, select: openThread } = threads;
+  const pageThreads = useMemo(
+    () => ({ counts: openThreadCounts(threadList), selected: threadSelected, open: openThread }),
+    [threadList, threadSelected, openThread],
+  );
   const zoomToColumn = usePdfColumnZoom(viewer, textSelection.texts);
   // "Read mode", "Full screen": one person's room for the pages.
   const readMode = usePdfReadMode();
@@ -674,6 +680,7 @@ export function PdfDocumentSurface({
                   onDoubleTap={zoomToColumn}
                   peers={peers}
                   drafts={drafts}
+                  threads={pageThreads}
                 />
                 <PdfThreadMargin
                   threads={threads}

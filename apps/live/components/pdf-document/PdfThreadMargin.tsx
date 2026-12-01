@@ -1,12 +1,14 @@
 'use client';
 
-// A PDF's comments in the margin (docs/specs/035-pdf-documents/comments.md "Anchors", "Threads"): the draft's card
-// level with the selected text it comments on, and the selected thread's card level with its mark, in a column beside
-// the page, or over the page's right edge where the window has no room for it. Placed from what the pages draw, again
-// on every scroll and layout; hidden while its anchor is out of view.
+// A PDF's comments in the margin (docs/specs/035-pdf-documents/comments.md "Anchors", "Threads"): every open thread's
+// card level with its mark and the draft's level with the selected text it comments on, in a column beside the page,
+// or over the page's right edge where the window has no room for it; stacked down where two would overlap, the
+// selected one level with its mark and the others making room. Placed from what the pages draw, again on every scroll
+// and layout; a card whose mark is not drawn or is out of view is not shown.
 import { useEffect, useRef, useState } from 'react';
 import { OfficeDraftCard, OfficeThreadCard } from '@/components/office/review/OfficeThreadCard';
 import type { OfficeCommenter } from '@/lib/office/review/office-commenter';
+import { stackCards, type CardWanted } from '@/lib/office/review/stack-cards';
 import type { PdfThreadsState } from '@/lib/pdf-document/usePdfThreads';
 import type { PdfViewStore } from '@/lib/pdf-document/usePdfView';
 
@@ -14,11 +16,13 @@ import type { PdfViewStore } from '@/lib/pdf-document/usePdfView';
 export const PDF_MARGIN_WIDTH_PX = 280;
 export const PDF_MARGIN_GAP_PX = 16;
 
-/** How a card names itself to a screen reader: its first author and its anchor ("on an area, page 3"). */
-export const cardLabel = (author: string | undefined, anchor: string | undefined): string =>
-  `Comment by ${author || 'someone'}${anchor ? ` ${anchor}` : ''}`;
+/** The draft's card's id in the column. */
+const DRAFT = 'draft';
 
 type Place = { readonly left: number; readonly top: number };
+type Layout = { readonly left: number; readonly tops: ReadonlyMap<string, number> };
+
+const NO_LAYOUT: Layout = { left: 0, tops: new Map() };
 
 /** Where the card goes in the host, level with `anchor`'s top, beside its page; null where the anchor is out of view. */
 export function marginPlace(
@@ -35,21 +39,44 @@ export function marginPlace(
   };
 }
 
-// What the card is level with: the draft's selected text, or the selected thread's mark, as the pages draw them.
-function anchorOf(pages: HTMLElement, draft: boolean, mark: string | null): Element[] {
-  if (draft) return [...pages.querySelectorAll('[data-pdf-text-selection] polygon')];
-  return mark ? [...pages.querySelectorAll(`[data-pdf-mark="${CSS.escape(mark)}"]`)] : [];
-}
+/** How a card names itself to a screen reader: its first author and its anchor ("on an area, page 3"). */
+export const cardLabel = (author: string | undefined, anchor: string | undefined): string =>
+  `Comment by ${author || 'someone'}${anchor ? ` ${anchor}` : ''}`;
 
-function placeOf(host: HTMLElement, pages: HTMLElement, draft: boolean, mark: string | null) {
-  const drawn = anchorOf(pages, draft, mark);
+// Where one anchor is, as the pages draw it: the draft's selected text, or a thread's mark.
+function placeOf(host: HTMLElement, pages: HTMLElement, anchor: string): Place | null {
+  const drawn =
+    anchor === DRAFT
+      ? [...pages.querySelectorAll('[data-pdf-text-selection] polygon')]
+      : [...pages.querySelectorAll(`[data-pdf-mark-control="${CSS.escape(anchor)}"]`)];
   if (drawn.length === 0) return null;
   const rects = drawn.map((el) => el.getBoundingClientRect());
   const top = Math.min(...rects.map((r) => r.top));
   const bottom = Math.max(...rects.map((r) => r.bottom));
-  const anchor = new DOMRect(rects[0]!.left, top, rects[0]!.width, bottom - top);
+  const box = new DOMRect(rects[0]!.left, top, rects[0]!.width, bottom - top);
   const page = drawn[0]!.closest('[data-pdf-page]')?.getBoundingClientRect() ?? null;
-  return marginPlace(host.getBoundingClientRect(), anchor, page);
+  return marginPlace(host.getBoundingClientRect(), box, page);
+}
+
+/** The column's layout: each shown card's top, stacked, the raised one level with its anchor; the column's left. */
+function layoutOf(
+  host: HTMLElement,
+  pages: HTMLElement,
+  column: HTMLElement,
+  anchors: readonly string[],
+  raised: string | null,
+): Layout {
+  const height = (id: string) =>
+    column.querySelector<HTMLElement>(`[data-thread-card="${CSS.escape(id)}"]`)?.offsetHeight ?? 0;
+  const wanted: (CardWanted & { left: number })[] = [];
+  for (const id of anchors) {
+    const place = placeOf(host, pages, id);
+    if (place) wanted.push({ id, top: place.top, height: height(id), left: place.left });
+  }
+  // In the anchors' order down the pages; the draft before a card level with it.
+  wanted.sort((a, b) => a.top - b.top || (a.id === DRAFT ? -1 : b.id === DRAFT ? 1 : 0));
+  const pivot = wanted.find((w) => w.id === raised) ?? wanted[0];
+  return { left: pivot?.left ?? 0, tops: stackCards(wanted, pivot?.id ?? null) };
 }
 
 export function PdfThreadMargin({
@@ -72,75 +99,96 @@ export function PdfThreadMargin({
   onExit: () => void;
 }) {
   const column = useRef<HTMLDivElement | null>(null);
-  const [place, setPlace] = useState<Place | null>(null);
+  const [layout, setLayout] = useState<Layout>(NO_LAYOUT);
   const { draft, selected } = threads;
-  const thread = selected ? threads.threads.find((t) => t.mark === selected) : undefined;
-  const shown = draft !== null || thread !== undefined;
+  const open = threads.threads.filter((t) => !t.resolved);
+  const drafting = draft !== null && commenter !== null;
+  const anchors = [...(drafting ? [DRAFT] : []), ...open.map((t) => t.mark)];
+  const key = anchors.join(' ');
+  const raised = drafting ? DRAFT : selected;
 
   useEffect(() => {
     const host = column.current?.parentElement;
-    if (!shown || !pages || !host) return undefined;
+    const own = column.current;
+    if (!key || !pages || !host || !own) return undefined;
+    const ids = key.split(' ');
     let frame = 0;
-    // Read once the pages have drawn what changed.
+    // Read once the pages have drawn what changed, and again once the cards' heights are known.
     const measure = () => {
       cancelAnimationFrame(frame);
-      frame = requestAnimationFrame(() => setPlace(placeOf(host, pages, draft !== null, selected)));
+      frame = requestAnimationFrame(() => setLayout(layoutOf(host, pages, own, ids, raised)));
     };
     measure();
     const stop = view.subscribe(measure);
     const resized = new ResizeObserver(measure);
     resized.observe(host);
+    resized.observe(own);
     return () => {
       cancelAnimationFrame(frame);
       stop();
       resized.disconnect();
     };
-  }, [shown, pages, view, draft, selected]);
+  }, [key, pages, view, raised]);
 
-  if (!shown) return null;
+  if (!key) return null;
+  const at = (id: string) => {
+    const top = layout.tops.get(id);
+    return top === undefined
+      ? { className: 'invisible absolute', style: { top: 0, width: PDF_MARGIN_WIDTH_PX } }
+      : { className: 'absolute', style: { top, width: PDF_MARGIN_WIDTH_PX } };
+  };
   return (
     <div
       ref={column}
       data-pdf-thread-margin=""
-      className={`absolute z-20 ${place ? '' : 'invisible'}`}
-      style={{ width: PDF_MARGIN_WIDTH_PX, ...(place ?? { left: 0, top: 0 }) }}
+      className="pointer-events-none absolute inset-y-0 z-20"
+      style={{ left: layout.left, width: PDF_MARGIN_WIDTH_PX }}
     >
-      {draft && commenter ? (
-        <OfficeDraftCard
-          commenter={commenter}
-          placed={place !== null}
-          onSend={threads.send}
-          onCancel={() => {
-            threads.cancel();
-            onExit();
-          }}
-        />
-      ) : thread ? (
-        <OfficeThreadCard
-          thread={{ id: thread.mark, resolved: thread.resolved, comments: thread.comments }}
-          label={cardLabel(
-            thread.comments[0]?.author.name,
-            threads.rows.find((r) => r.id === thread.mark)?.label,
-          )}
-          selected
-          commenter={commenter}
-          onSelect={() => threads.go(thread.mark)}
-          onReply={(text, mentions, assignee) =>
-            threads.reply(thread.mark, text, mentions, assignee)
-          }
-          onEdit={(comment, text) => threads.edit(thread.mark, comment, text)}
-          onRemove={(comment) => threads.remove(thread.mark, comment)}
-          onResolve={(resolved) => threads.resolve(thread.mark, resolved)}
-          onStep={threads.step}
-          onExit={() => {
-            threads.letGo();
-            onExit();
-          }}
-          onReact={(comment, emoji, on) => threads.react(thread.mark, comment, emoji, on)}
-          names={threads.names}
-          selfUserId={selfUserId}
-        />
+      {drafting ? (
+        <div {...at(DRAFT)} data-pdf-thread-card={DRAFT}>
+          <div className="pointer-events-auto">
+            <OfficeDraftCard
+              commenter={commenter}
+              placed={layout.tops.has(DRAFT)}
+              onSend={threads.send}
+              onCancel={() => {
+                threads.cancel();
+                onExit();
+              }}
+            />
+          </div>
+        </div>
       ) : null}
+      {open.map((thread) => (
+        <div key={thread.mark} {...at(thread.mark)} data-pdf-thread-card={thread.mark}>
+          <div className="pointer-events-auto">
+            <OfficeThreadCard
+              thread={{ id: thread.mark, resolved: thread.resolved, comments: thread.comments }}
+              label={cardLabel(
+                thread.comments[0]?.author.name,
+                threads.rows.find((r) => r.id === thread.mark)?.label,
+              )}
+              selected={!drafting && selected === thread.mark}
+              commenter={commenter}
+              onSelect={() => threads.select(thread.mark)}
+              onReply={(text, mentions, assignee) =>
+                threads.reply(thread.mark, text, mentions, assignee)
+              }
+              onEdit={(comment, text) => threads.edit(thread.mark, comment, text)}
+              onRemove={(comment) => threads.remove(thread.mark, comment)}
+              onResolve={(resolved) => threads.resolve(thread.mark, resolved)}
+              onStep={threads.step}
+              onExit={() => {
+                threads.letGo();
+                onExit();
+              }}
+              onReact={(comment, emoji, on) => threads.react(thread.mark, comment, emoji, on)}
+              names={threads.names}
+              selfUserId={selfUserId}
+            />
+          </div>
+        </div>
+      ))}
     </div>
   );
 }

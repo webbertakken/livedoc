@@ -1,7 +1,8 @@
 // @vitest-environment jsdom
-// docs/specs/035-pdf-documents/comments.md "Anchors" (the draft's card level with the selection), "Threads" (the
-// selected thread's card in the margin beside the page level with its mark, over the page's edge without room; out of
-// view, hidden), "Keyboard and accessibility" (a card named by its anchor).
+// docs/specs/035-pdf-documents/comments.md "Anchors" (the draft's card level with the selection), "Threads" (every
+// open thread's card in the margin beside the page level with its mark, stacked where they would overlap, the selected
+// one level with its mark; over the page's edge without room; out of view, hidden), "Keyboard and accessibility" (a
+// card named by its anchor).
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { OfficeCommenter } from '@/lib/office/review/office-commenter';
@@ -13,13 +14,13 @@ const rect = (left: number, top: number, width: number, height: number) =>
   new DOMRect(left, top, width, height);
 
 const ADA: OfficeCommenter = { key: 'k-ada', name: 'Ada', colour: '#123456', mayDeleteAny: false };
-const THREAD = {
-  mark: 'm1',
-  resolved: false,
+const threadOn = (mark: string, resolved = false) => ({
+  mark,
+  resolved,
   comments: [
-    { id: 'c1', text: 'Why?', at: 1, author: { key: 'k-ada', name: 'Ada', colour: '#123' } },
+    { id: `c-${mark}`, text: 'Why?', at: 1, author: { key: 'k-ada', name: 'Ada', colour: '#123' } },
   ],
-};
+});
 
 describe('marginPlace', () => {
   const host = rect(0, 100, 1000, 600);
@@ -87,8 +88,11 @@ describe('PdfThreadMargin', () => {
 
   const state = (over: Partial<PdfThreadsState>): PdfThreadsState =>
     ({
-      threads: [THREAD],
-      rows: [{ id: 'm1', label: 'on an area, page 1' }],
+      threads: [],
+      rows: [
+        { id: 'm1', label: 'on an area, page 1' },
+        { id: 'm2', label: 'on an area, page 1' },
+      ],
       draft: null,
       selected: null,
       names: new Map(),
@@ -102,6 +106,7 @@ describe('PdfThreadMargin', () => {
       go: vi.fn(),
       step: vi.fn(),
       letGo: vi.fn(),
+      select: vi.fn(),
       ...over,
     }) as unknown as PdfThreadsState;
 
@@ -122,49 +127,84 @@ describe('PdfThreadMargin', () => {
     );
   }
 
-  it('draws nothing with no draft and no thread selected', () => {
-    const { container } = draw(state({}), pagesWith(''));
+  // Each mark drawn at its top, read as it is now; every card 40 px tall.
+  function pagesWithMarks(tops: Record<string, number>) {
+    const pages = pagesWith(
+      `<svg>${Object.keys(tops)
+        .map((id) => `<rect data-pdf-mark-control="${id}" />`)
+        .join('')}</svg>`,
+    );
+    for (const id of Object.keys(tops))
+      pages.querySelector(`[data-pdf-mark-control="${id}"]`)!.getBoundingClientRect = () =>
+        rect(20, tops[id]!, 40, 10);
+    return pages;
+  }
+  const cardTop = (container: HTMLElement, id: string) =>
+    container.querySelector<HTMLElement>(`[data-pdf-thread-card="${id}"]`)!;
+  beforeEach(() => {
+    Object.defineProperty(HTMLElement.prototype, 'offsetHeight', {
+      configurable: true,
+      get: () => 40,
+    });
+  });
+
+  it('draws nothing with no draft and no open thread', () => {
+    const { container } = draw(state({ threads: [threadOn('m1', true)] }), pagesWith(''));
     expect(container.querySelector('[data-pdf-thread-margin]')).toBeNull();
   });
 
   it('places the draft’s card level with the selection, Cancel dropping it and giving back the keys', () => {
     const pages = pagesWith('<svg><g data-pdf-text-selection="true"><polygon /></g></svg>');
     pages.querySelector('polygon')!.getBoundingClientRect = () => rect(20, 40, 100, 12);
-    const threads = state({ draft: { page: 0, selection: { text: 'x', quads: [] } } });
+    const threads = state({ threads: [], draft: { page: 0, selection: { text: 'x', quads: [] } } });
     const onExit = vi.fn();
     const { container } = draw(threads, pages, onExit);
     flush();
-    const margin = container.querySelector<HTMLElement>('[data-pdf-thread-margin]')!;
-    expect(margin.className).not.toContain('invisible');
+    flush();
+    expect(cardTop(container, 'draft').style.top).toBe('40px');
+    expect(cardTop(container, 'draft').className).not.toContain('invisible');
     expect(screen.getByRole('group', { name: 'New comment' })).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
     expect(threads.cancel).toHaveBeenCalled();
     expect(onExit).toHaveBeenCalled();
   });
 
-  it('places the selected thread’s card by its mark and follows the pages as they move', () => {
-    const pages = pagesWith('<svg><rect data-pdf-mark="m1" /></svg>');
-    let top = 60;
-    pages.querySelector('rect')!.getBoundingClientRect = () => rect(20, top, 40, 10);
-    const threads = state({ selected: 'm1' });
+  it('places every open thread by its mark, stacked 8 px apart, and follows the pages as they move', () => {
+    const tops = { m1: 60, m2: 70 };
+    const pages = pagesWithMarks(tops);
+    const threads = state({ threads: [threadOn('m1'), threadOn('m2'), threadOn('m3', true)] });
     const { container } = draw(threads, pages);
     flush();
-    const margin = container.querySelector<HTMLElement>('[data-pdf-thread-margin]')!;
-    expect(screen.getByRole('group', { name: 'Comment by Ada on an area, page 1' })).toBeTruthy();
-    expect(margin.style.top).toBe('60px');
-    top = 90;
+    expect(cardTop(container, 'm1').style.top).toBe('60px');
+    expect(cardTop(container, 'm2').style.top).toBe('108px');
+    expect(container.querySelector('[data-pdf-thread-card="m3"]')).toBeNull();
+    expect(
+      screen.getAllByRole('group', { name: 'Comment by Ada on an area, page 1' }),
+    ).toHaveLength(2);
+    tops.m1 = 90;
+    tops.m2 = 300;
     act(() => listeners.forEach((l) => l()));
     flush();
-    expect(margin.style.top).toBe('90px');
+    expect(cardTop(container, 'm1').style.top).toBe('90px');
+    expect(cardTop(container, 'm2').style.top).toBe('300px');
   });
 
-  it('stays hidden while its mark is not drawn, and with no pages to read', () => {
-    const { container } = draw(state({ selected: 'm1' }), pagesWith(''));
+  it('raises the selected thread level with its mark, the one above making room; a press selects', () => {
+    const pages = pagesWithMarks({ m1: 60, m2: 70 });
+    const threads = state({ threads: [threadOn('m1'), threadOn('m2')], selected: 'm2' });
+    const { container } = draw(threads, pages);
     flush();
-    expect(container.querySelector('[data-pdf-thread-margin]')!.className).toContain('invisible');
-    const none = draw(state({ selected: 'm1' }), null);
-    expect(none.container.querySelector('[data-pdf-thread-margin]')!.className).toContain(
-      'invisible',
-    );
+    expect(cardTop(container, 'm2').style.top).toBe('70px');
+    expect(cardTop(container, 'm1').style.top).toBe('22px');
+    fireEvent.click(screen.getAllByRole('group', { name: /^Comment by Ada/ })[0]!);
+    expect(threads.select).toHaveBeenCalledWith('m1');
+  });
+
+  it('hides a card whose mark is not drawn, and every card with no pages to read', () => {
+    const { container } = draw(state({ threads: [threadOn('m1')] }), pagesWith(''));
+    flush();
+    expect(cardTop(container, 'm1').className).toContain('invisible');
+    const none = draw(state({ threads: [threadOn('m1')] }), null);
+    expect(cardTop(none.container, 'm1').className).toContain('invisible');
   });
 });

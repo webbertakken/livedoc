@@ -18,6 +18,7 @@ import {
   Mark as Marks,
   PageView,
   PDF_MARK_OUTLINE_PX,
+  PDF_MARK_REACH_PX,
   PDF_ROTATE_HANDLE_GAP_PX,
   type LinkTarget,
   type Mark,
@@ -65,6 +66,8 @@ import type { PdfPageTyping as Typing } from '@/lib/pdf-document/usePdfTyping';
 import { screenBoxOf } from '@/lib/pdf-document/pdf-shape';
 import { PdfPageTyping } from './PdfPageTyping';
 import { PdfPageMarks } from './PdfPageMarks';
+import { PdfPageThreadCounts } from './PdfPageThreadCounts';
+import { threadAt, type PdfPageThreads } from '@/lib/pdf-document/pdf-page-threads';
 import { usePdfPageBoxing } from '@/lib/pdf-document/usePdfPageBoxing';
 import type { PdfPageChoosing } from '@/lib/pdf-document/usePdfMarkSelection';
 import { usePdfPageMarkPress } from '@/lib/pdf-document/usePdfPageMarkPress';
@@ -115,6 +118,7 @@ export const PdfPage = memo(function PdfPage({
   holds,
   peerTexts,
   peerDrafts,
+  threads = null,
 }: {
   index: number;
   count: number;
@@ -177,6 +181,8 @@ export const PdfPage = memo(function PdfPage({
   peerTexts: readonly PdfPeerText[];
   // Collaborators' Drawing strokes on the page as they are drawn.
   peerDrafts: readonly PdfPeerDraft[];
+  // The threads on this page's marks: their counts, the one selected, and how a press opens one (comments.md).
+  threads?: PdfPageThreads | null;
 }) {
   // The mark being typed is its box's while it is typed (live-editing-and-storage.md "A mark as it is made").
   const typingId = typing?.id ?? null;
@@ -377,6 +383,12 @@ export const PdfPage = memo(function PdfPage({
   const onPointerDown = (event: PointerEvent<HTMLElement>) => {
     fingers.down(event);
     if (erase.down(event) || inking.down(event)) return;
+    // A press on a mark with a thread opens it, for anyone who reads; what the press does besides goes on.
+    if (threads && selectingText(event)) {
+      const at = pagePoint(event);
+      const hit = at && threadAt(marks, threads.counts, at, PDF_MARK_REACH_PX / cssPerPoint);
+      if (hit) threads.open(hit.id);
+    }
     if (markPress.down(event)) return;
     if (selectingText(event)) {
       const at = pagePoint(event);
@@ -519,6 +531,16 @@ export const PdfPage = memo(function PdfPage({
           choosing={tool === 'select' ? choosing : null}
           onNudge={markPress.nudge}
           onResize={resizeBy}
+        />
+      ) : null}
+      {matrix && threads && threads.counts.size > 0 ? (
+        <PdfPageThreadCounts
+          matrix={matrix}
+          width={shown.width}
+          height={shown.height}
+          marks={marks}
+          counts={threads.counts}
+          selected={threads.selected}
         />
       ) : null}
       {matrix && boxing.box ? (

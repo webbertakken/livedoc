@@ -17,7 +17,6 @@ import { textDocumentSchema } from './text-document-schema';
 import {
   anchorsOf,
   setThreadHighlight,
-  stackCards,
   stretchToComment,
   threadAt,
   threadBeside,
@@ -112,31 +111,6 @@ describe('anchorsOf', () => {
   it('quotes the stretch, across paragraphs too', async () => {
     const { view } = await writing(['one', 'two']);
     expect(anchorsOf(view.state, 2, 8)?.quote).toBe('ne\ntw');
-  });
-});
-
-describe('stackCards', () => {
-  const card = (id: string, top: number, height = 50) => ({ id, top, height });
-
-  it('keeps cards level with their stretches where they fit, and pushes overlapping ones down 8 px apart', () => {
-    expect([...stackCards([card('a', 0), card('b', 20), card('c', 200)], null)]).toEqual([
-      ['a', 0],
-      ['b', 58],
-      ['c', 200],
-    ]);
-  });
-
-  it('sets the selected card level with its stretch, moving those above it up', () => {
-    expect([...stackCards([card('a', 0), card('b', 20), card('c', 40)], 'b')]).toEqual([
-      ['b', 20],
-      ['c', 78],
-      ['a', -38],
-    ]);
-  });
-
-  it('stacks nothing for no cards, and from the first for a selection not among them', () => {
-    expect(stackCards([], 'x').size).toBe(0);
-    expect(stackCards([card('a', 5)], 'x').get('a')).toBe(5);
   });
 });
 
