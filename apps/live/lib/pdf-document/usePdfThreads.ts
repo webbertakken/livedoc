@@ -33,8 +33,11 @@ import type { PdfTextSelected } from './usePdfTextSelection';
 /** What is said when a thread holds the most comments it may (comments.md "Errors"). */
 export const THREAD_FULL_COPY = 'This thread is full. Start a new comment.';
 
-/** A draft: the selected text Comment took, on its page, kept until it is sent or dropped. */
-export type PdfThreadDraft = { readonly page: number; readonly selection: TextSelection };
+/** A draft: the selected text Comment took, on its page, or a mark with no thread, its field focused or not; kept
+ *  until it is sent or dropped. */
+export type PdfThreadDraft =
+  | { readonly page: number; readonly selection: TextSelection }
+  | { readonly mark: string; readonly focus: boolean };
 
 const NO_THREADS: readonly PdfThread[] = [];
 const neverChanges = () => () => {};
@@ -69,7 +72,9 @@ export function usePdfThreads({
   const doc = ready?.binding.doc ?? null;
   const [threads, setThreads] = useState<readonly PdfThread[]>(NO_THREADS);
   const [picked, setPicked] = useState<string | null>(null);
-  const [draft, setDraft] = useState<PdfThreadDraft | null>(null);
+  const [held, setDraft] = useState<PdfThreadDraft | null>(null);
+  // Whether words were typed in the draft: a press elsewhere drops only an untyped mark's draft.
+  const [typedIn, typed] = useState(false);
   const [filters, setFilters] = useState<ReviewFilters>(ReviewFilters.initial);
 
   // The threads, read again whenever any of them changes, by anyone.
@@ -98,6 +103,16 @@ export function usePdfThreads({
     () => new Map((pages ?? []).map((page: PageInfo, at) => [page.name, at])),
     [pages],
   );
+  // A mark's draft is hidden while its mark is gone, and nothing is sent (comments.md "Anchors").
+  const draft = held && 'mark' in held && !markById.has(held.mark) ? null : held;
+  const gone = held !== null && draft === null ? (held as { mark: string }).mark : null;
+  useEffect(() => {
+    if (gone) debugLog(`[pdf] thread-refused reason=mark_gone mark=${gone}`);
+  }, [gone]);
+  const openDraft = useCallback((next: PdfThreadDraft | null) => {
+    setDraft(next);
+    typed(false);
+  }, []);
   const rows = useMemo(
     () => pdfCommentRows(threads, markById, (name) => (pageIndex.get(name) ?? -1) + 1 || null),
     [threads, markById, pageIndex],
@@ -120,20 +135,69 @@ export function usePdfThreads({
     [commenter],
   );
 
+  // The one chosen mark Comment opens a draft on, where nothing is selected: one with no thread at all.
+  const chosenBare =
+    chosen.length === 1 && !threads.some((t) => t.mark === chosen[0]) ? chosen[0]! : null;
+
   const addComment = useCallback(() => {
-    if (!commenter || !selectedText) return;
-    setPicked(null);
-    setDraft({
-      page: selectedText.page,
-      selection: { text: selectedText.text, quads: selectedText.quads },
-    });
-    debugLog(`[pdf] thread-draft-opened page=${selectedText.page + 1}`);
-  }, [commenter, selectedText]);
+    if (!commenter) return;
+    if (selectedText) {
+      setPicked(null);
+      openDraft({
+        page: selectedText.page,
+        selection: { text: selectedText.text, quads: selectedText.quads },
+      });
+      debugLog(`[pdf] thread-draft-opened page=${selectedText.page + 1}`);
+    } else if (chosenBare) {
+      setPicked(null);
+      openDraft({ mark: chosenBare, focus: true });
+      debugLog(`[pdf] thread-draft-opened mark=${chosenBare}`);
+    }
+  }, [commenter, selectedText, chosenBare, openDraft]);
+
+  /** A press with Select in hand, on a mark or on none: a mark's open thread shown, a draft opened on a mark with no
+   *  thread for one who comments; a press on none drops a mark's draft nothing was typed in. */
+  const press = useCallback(
+    (mark: string | null) => {
+      const thread = mark === null ? undefined : threads.find((t) => t.mark === mark);
+      if (mark === null || thread?.resolved || (!thread && !commenter)) {
+        if (held && 'mark' in held && !typedIn) openDraft(null);
+        return;
+      }
+      if (thread) {
+        if (!typedIn) openDraft(null);
+        setPicked(mark);
+        return;
+      }
+      if (held && 'mark' in held && held.mark === mark) return;
+      setPicked(null);
+      openDraft({ mark, focus: false });
+      debugLog(`[pdf] thread-draft-opened mark=${mark}`);
+    },
+    [threads, commenter, held, typedIn, openDraft],
+  );
 
   const send = useCallback(
     (text: string, mentions: readonly CommentMention[] = [], assignee?: CommentMention) => {
-      const page = draft ? ready?.pages[draft.page] : undefined;
-      if (!ready || !draft || !page || !commenter) return;
+      if (!ready || !draft || !commenter) return;
+      if ('mark' in draft) {
+        openDraft(null);
+        if (
+          !PdfThreads.begin(
+            ready.binding.doc,
+            draft.mark,
+            comment(text, mentions, assignee),
+            PDF_THREADS_ORIGIN,
+          )
+        )
+          return debugLog(`[pdf] thread-refused reason=thread_exists mark=${draft.mark}`);
+        setPicked(draft.mark);
+        onProblem(null);
+        track('Comment', 'Added', 'Pdf');
+        return debugLog(`[pdf] thread-begun mark=${draft.mark} mentions=${mentions.length}`);
+      }
+      const page = ready.pages[draft.page];
+      if (!page) return;
       const id = crypto.randomUUID();
       const made = ready.undo.step({ page: page.name }, () =>
         addCommentedHighlight(
@@ -144,7 +208,7 @@ export function usePdfThreads({
           comment(text, mentions, assignee),
         ),
       );
-      setDraft(null);
+      openDraft(null);
       clearSelection();
       if (!made.ok) {
         debugLog(`[pdf] thread-refused reason=${made.reason}`);
@@ -156,10 +220,10 @@ export function usePdfThreads({
       track('Comment', 'Added', 'Pdf');
       debugLog(`[pdf] thread-begun mark=${id} mentions=${mentions.length}`);
     },
-    [ready, draft, commenter, comment, clearSelection, onProblem],
+    [ready, draft, commenter, comment, clearSelection, onProblem, openDraft],
   );
 
-  const cancel = useCallback(() => setDraft(null), []);
+  const cancel = useCallback(() => openDraft(null), [openDraft]);
 
   const reply = useCallback(
     (
@@ -245,11 +309,11 @@ export function usePdfThreads({
       const at = markById.get(mark);
       const index = at ? pageIndex.get(at.page) : undefined;
       if (index !== undefined) showPage(index);
-      setDraft(null);
+      openDraft(null);
       setPicked(mark);
       debugLog(`[pdf] thread-gone-to mark=${mark} placed=${index !== undefined}`);
     },
-    [markById, pageIndex, showPage],
+    [markById, pageIndex, showPage, openDraft],
   );
 
   /** J and K: the next or the previous open thread in the panel's order, from the one shown. */
@@ -267,10 +331,13 @@ export function usePdfThreads({
   const reopen = useCallback((mark: string) => resolve(mark, false), [resolve]);
   const letGo = useCallback(() => setPicked(null), []);
   /** Shows a thread already in view (its card pressed): no page moves. */
-  const select = useCallback((mark: string) => {
-    setDraft(null);
-    setPicked(mark);
-  }, []);
+  const select = useCallback(
+    (mark: string) => {
+      openDraft(null);
+      setPicked(mark);
+    },
+    [openDraft],
+  );
 
   // Who reacted, by key: each author's latest name in this PDF.
   const names = useMemo(
@@ -279,8 +346,11 @@ export function usePdfThreads({
   );
 
   const actions: OfficeActions = useMemo(
-    () => (commenter ? { [INSERT_COMMENT]: { run: addComment, disabled: !selectedText } } : {}),
-    [commenter, addComment, selectedText],
+    () =>
+      commenter
+        ? { [INSERT_COMMENT]: { run: addComment, disabled: !selectedText && !chosenBare } }
+        : {},
+    [commenter, addComment, selectedText, chosenBare],
   );
 
   return {
@@ -294,6 +364,8 @@ export function usePdfThreads({
     actions,
     send,
     cancel,
+    press,
+    typed,
     reply,
     edit,
     remove,

@@ -245,6 +245,111 @@ describe('usePdfThreads', () => {
   });
 });
 
+// comments.md "Anchors": any mark may gain a thread, its composer's card opened by a press or by Comment.
+describe('a mark gaining a thread', () => {
+  const drawn = (doc: ReturnType<typeof PdfLiveChanges.load>, id = 'm1') => {
+    PdfLiveChanges.addMark(
+      doc,
+      Mark.shape('rectangle', {
+        id,
+        page: PAGES[0]!.name,
+        rect: [0, 0, 50, 50],
+        width: 1,
+        opacity: 1,
+        author: 'Ada',
+        createdAt: 1,
+        colour: '#123456',
+      })!,
+    );
+    return id;
+  };
+
+  it('opens an unfocused card on a pressed mark, and sends a thread on it outside any undo step', () => {
+    const { current, doc, undo } = threadsHook({ selectedText: null });
+    const mark = drawn(doc);
+    act(() => current().press(mark));
+    expect(current().draft).toEqual({ mark, focus: false });
+    act(() => current().send('Why this box?', []));
+    expect(current().draft).toBeNull();
+    expect(current().selected).toBe(mark);
+    expect(PdfThreads.read(doc)[0]).toMatchObject({ mark, resolved: false });
+    expect(track).toHaveBeenCalledWith('Comment', 'Added', 'Pdf');
+    expect(debugLog).toHaveBeenCalledWith(`[pdf] thread-begun mark=${mark} mentions=0`);
+    expect(undo.get().canUndo).toBe(false);
+  });
+
+  it('drops an untyped card on a press elsewhere, and keeps one with words', () => {
+    const { current, doc } = threadsHook({ selectedText: null });
+    const mark = drawn(doc);
+    act(() => current().press(mark));
+    act(() => current().press(null));
+    expect(current().draft).toBeNull();
+    act(() => current().press(mark));
+    act(() => current().typed(true));
+    act(() => current().press(null));
+    expect(current().draft).toEqual({ mark, focus: false });
+  });
+
+  it('selects a mark’s open thread, and opens nothing on a resolved one or for a reader', () => {
+    const { current, doc } = threadsHook({ selectedText: null });
+    const mark = drawn(doc);
+    act(() => current().press(mark));
+    act(() => current().send('first', []));
+    act(() => current().letGo());
+    act(() => current().press(mark));
+    expect(current().selected).toBe(mark);
+    expect(current().draft).toBeNull();
+    act(() => current().resolve(mark, true));
+    act(() => current().press(mark));
+    expect(current().draft).toBeNull();
+    const reader = threadsHook({ commenter: null, selectedText: null });
+    act(() => reader.current().press(drawn(reader.doc)));
+    expect(reader.current().draft).toBeNull();
+  });
+
+  it('opens the one chosen mark’s card focused on Comment, the selected text first', () => {
+    const { hook, current, doc } = threadsHook({ selectedText: null });
+    const mark = drawn(doc);
+    expect(current().actions[INSERT_COMMENT]!.disabled).toBe(true);
+    hook.rerender({ chosen: [mark], text: null });
+    expect(current().actions[INSERT_COMMENT]!.disabled).toBe(false);
+    act(() => current().actions[INSERT_COMMENT]!.run());
+    expect(current().draft).toEqual({ mark, focus: true });
+    hook.rerender({ chosen: [mark], text: SELECTED });
+    act(() => current().actions[INSERT_COMMENT]!.run());
+    expect(current().draft).toMatchObject({ page: 1 });
+  });
+
+  it('drops the card, sending nothing, when its mark is deleted', () => {
+    const { current, doc } = threadsHook({ selectedText: null });
+    const mark = drawn(doc);
+    act(() => current().press(mark));
+    act(() => current().typed(true));
+    act(() => PdfLiveChanges.removeMark(doc, mark));
+    expect(current().draft).toBeNull();
+    expect(debugLog).toHaveBeenCalledWith(`[pdf] thread-refused reason=mark_gone mark=${mark}`);
+    act(() => current().send('late', []));
+    expect(PdfThreads.read(doc)).toEqual([]);
+  });
+
+  it('sends nothing over a thread someone else began on the mark meanwhile', () => {
+    const { current, doc } = threadsHook({ selectedText: null });
+    const mark = drawn(doc);
+    act(() => current().press(mark));
+    act(() => {
+      PdfThreads.begin(
+        doc,
+        mark,
+        { id: 'c', text: 'mine', at: 1, author: { key: 'k-bo', name: 'Bo', colour: '#1' } },
+        null,
+      );
+    });
+    act(() => current().send('late', []));
+    expect(PdfThreads.read(doc)[0]!.comments.map((c) => c.text)).toEqual(['mine']);
+    expect(debugLog).toHaveBeenCalledWith(`[pdf] thread-refused reason=thread_exists mark=${mark}`);
+  });
+});
+
 it('reads a file’s own mark as a thread’s anchor too', () => {
   const doc = PdfLiveChanges.load();
   const marks = pdfChangeableStore(doc, pdfMarksStore(doc));

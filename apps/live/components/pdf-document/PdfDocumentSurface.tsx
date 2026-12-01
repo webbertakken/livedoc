@@ -448,10 +448,16 @@ export function PdfDocumentSurface({
     showPage,
     onProblem: setProblem,
   });
-  const { threads: threadList, selected: threadSelected, select: openThread } = threads;
+  const { threads: threadList, selected: threadSelected, press: pressThread } = threads;
+  const commenting = marking && commenter !== null;
   const pageThreads = useMemo(
-    () => ({ counts: openThreadCounts(threadList), selected: threadSelected, open: openThread }),
-    [threadList, threadSelected, openThread],
+    () => ({
+      counts: openThreadCounts(threadList),
+      selected: threadSelected,
+      commenting,
+      press: pressThread,
+    }),
+    [threadList, threadSelected, commenting, pressThread],
   );
   const zoomToColumn = usePdfColumnZoom(viewer, textSelection.texts);
   // "Read mode", "Full screen": one person's room for the pages.

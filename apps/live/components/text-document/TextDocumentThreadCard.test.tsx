@@ -323,7 +323,29 @@ describe('OfficeDraftCard', () => {
     expect(onCancel).toHaveBeenCalledTimes(2);
   });
 
-  // review.md "Mentions": the draft lists the document's people after @ and sends whom it names.
+  // 035 comments.md "Anchors": a draft opened by a press on a mark leaves the focus where it is, and says when typed.
+  it('leaves the focus alone where its host asks, and tells whether its field holds words', async () => {
+    const onTyped = vi.fn();
+    render(
+      <OfficeDraftCard
+        commenter={as(ADA)}
+        placed
+        focusOnPlace={false}
+        onTyped={onTyped}
+        onSend={vi.fn()}
+        onCancel={vi.fn()}
+      />,
+    );
+    const field = screen.getByRole('textbox', { name: 'Add a comment' });
+    await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+    expect(document.activeElement).not.toBe(field);
+    fireEvent.input(field, { target: { value: 'Why?' } });
+    expect(onTyped).toHaveBeenLastCalledWith(true);
+    fireEvent.input(field, { target: { value: '  ' } });
+    expect(onTyped).toHaveBeenLastCalledWith(false);
+  });
+
+  // review.md "Mentions": the draft lists the document’s people after @ and sends whom it names.
   it('lists the document’s people after @ and sends the mention', async () => {
     const onSend = vi.fn();
     const priya = {

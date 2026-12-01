@@ -43,12 +43,18 @@ export function marginPlace(
 export const cardLabel = (author: string | undefined, anchor: string | undefined): string =>
   `Comment by ${author || 'someone'}${anchor ? ` ${anchor}` : ''}`;
 
-// Where one anchor is, as the pages draw it: the draft's selected text, or a thread's mark.
-function placeOf(host: HTMLElement, pages: HTMLElement, anchor: string): Place | null {
+// Where one anchor is, as the pages draw it: the draft's selected text or mark, or a thread's mark.
+function placeOf(
+  host: HTMLElement,
+  pages: HTMLElement,
+  anchor: string,
+  draftMark: string | null,
+): Place | null {
+  const mark = anchor === DRAFT ? draftMark : anchor;
   const drawn =
-    anchor === DRAFT
+    mark === null
       ? [...pages.querySelectorAll('[data-pdf-text-selection] polygon')]
-      : [...pages.querySelectorAll(`[data-pdf-mark-control="${CSS.escape(anchor)}"]`)];
+      : [...pages.querySelectorAll(`[data-pdf-mark-control="${CSS.escape(mark)}"]`)];
   if (drawn.length === 0) return null;
   const rects = drawn.map((el) => el.getBoundingClientRect());
   const top = Math.min(...rects.map((r) => r.top));
@@ -65,12 +71,13 @@ function layoutOf(
   column: HTMLElement,
   anchors: readonly string[],
   raised: string | null,
+  draftMark: string | null,
 ): Layout {
   const height = (id: string) =>
     column.querySelector<HTMLElement>(`[data-thread-card="${CSS.escape(id)}"]`)?.offsetHeight ?? 0;
   const wanted: (CardWanted & { left: number })[] = [];
   for (const id of anchors) {
-    const place = placeOf(host, pages, id);
+    const place = placeOf(host, pages, id, draftMark);
     if (place) wanted.push({ id, top: place.top, height: height(id), left: place.left });
   }
   // In the anchors' order down the pages; the draft before a card level with it.
@@ -103,6 +110,7 @@ export function PdfThreadMargin({
   const { draft, selected } = threads;
   const open = threads.threads.filter((t) => !t.resolved);
   const drafting = draft !== null && commenter !== null;
+  const draftMark = draft && 'mark' in draft ? draft.mark : null;
   const anchors = [...(drafting ? [DRAFT] : []), ...open.map((t) => t.mark)];
   const key = anchors.join(' ');
   const raised = drafting ? DRAFT : selected;
@@ -116,7 +124,9 @@ export function PdfThreadMargin({
     // Read once the pages have drawn what changed, and again once the cards' heights are known.
     const measure = () => {
       cancelAnimationFrame(frame);
-      frame = requestAnimationFrame(() => setLayout(layoutOf(host, pages, own, ids, raised)));
+      frame = requestAnimationFrame(() =>
+        setLayout(layoutOf(host, pages, own, ids, raised, draftMark)),
+      );
     };
     measure();
     const stop = view.subscribe(measure);
@@ -128,7 +138,7 @@ export function PdfThreadMargin({
       stop();
       resized.disconnect();
     };
-  }, [key, pages, view, raised]);
+  }, [key, pages, view, raised, draftMark]);
 
   if (!key) return null;
   const at = (id: string) => {
@@ -148,8 +158,11 @@ export function PdfThreadMargin({
         <div {...at(DRAFT)} data-pdf-thread-card={DRAFT}>
           <div className="pointer-events-auto">
             <OfficeDraftCard
+              key={draftMark ?? DRAFT}
               commenter={commenter}
               placed={layout.tops.has(DRAFT)}
+              focusOnPlace={!(draft && 'mark' in draft && !draft.focus)}
+              onTyped={threads.typed}
               onSend={threads.send}
               onCancel={() => {
                 threads.cancel();

@@ -1,7 +1,9 @@
 import { textPdf } from '@livedoc/pdf-documents/testing';
-import { expect, expectNoPageErrors, test } from '../fixtures';
+import { expect, expectNoPageErrors, pageOwnerHeaders, test } from '../fixtures';
 import { officeMenuItem } from './office-menus';
-import { dragAcrossFirstLine, dropPdf, PAGE_ONE, pageOneDrawn } from './pdf-document-pages';
+import { dragAcrossFirstLine, dropPdf, PAGE_ONE, pageOneDrawn, peerOn } from './pdf-document-pages';
+
+const apiBase = process.env.NEXT_PUBLIC_API_BASE ?? '/api';
 
 // A thread on selected text end to end (docs/specs/035-pdf-documents/comments.md "Anchors", "How a thread is kept",
 // "Threads", "The comments panel"; keyboard-shortcuts.md ⌘⌥M, ⌘⌥⇧A): text selected and Comment pressed opens a
@@ -125,6 +127,89 @@ test('every open thread stands in the margin, stacked, and a press on a mark rai
   await expect(raised).toHaveCount(1);
   await expect(page.locator(`${PAGE_ONE} [data-pdf-thread-selected]`)).toHaveCount(1);
   expect(Math.abs((await raised.boundingBox())!.y - markBox.y)).toBeLessThan(4);
+
+  expectNoPageErrors(pageErrors);
+});
+
+// comments.md "Anchors": any mark may gain a thread. A press on a mark with none shows its composer's card, its field
+// not focused, so the keys still move the mark; sent, the mark is counted. A Viewer's press on it opens the thread.
+test('a mark with no thread gains one from its card, and a Viewer’s press opens it', async ({
+  page,
+  browser,
+  baseURL,
+  pageErrors,
+}) => {
+  test.setTimeout(150_000);
+  await page.setViewportSize({ width: 1400, height: 900 });
+  await page.goto('/explorer/all');
+  await expect(page.getByRole('heading', { name: 'My Documents' }).first()).toBeVisible();
+  await dropPdf(page, 'Lease.pdf', await textPdf(2));
+  await page.waitForURL(/\/document\//, { timeout: 30_000 });
+  const first = await pageOneDrawn(page);
+
+  // A rectangle, then Select (V).
+  await (await officeMenuItem(page, ['Insert', 'Shape', 'Rectangle'])).click();
+  const box = (await first.boundingBox())!;
+  await page.mouse.move(box.x + box.width * 0.5, box.y + box.height * 0.15);
+  await page.mouse.down();
+  await page.mouse.move(box.x + box.width * 0.75, box.y + box.height * 0.25, { steps: 6 });
+  await page.mouse.up();
+  const rectangle = page.locator(`${PAGE_ONE} [data-pdf-mark-kind="rectangle"]`);
+  await expect(rectangle).toHaveCount(1);
+  await page.locator('[data-pdf-pages]').focus();
+  await page.keyboard.press('v');
+
+  // A press on its line: the mark is chosen and keeps the keys; its card waits beside it, unfocused.
+  const edge = async (): Promise<[number, number]> => {
+    const at = (await rectangle.boundingBox())!;
+    return [at.x + 1, at.y + at.height / 4];
+  };
+  await page.mouse.click(...(await edge()));
+  await expect(page.getByRole('button', { name: /^Rectangle by / })).toBeFocused();
+  const draft = page.getByRole('group', { name: 'New comment' });
+  await expect(draft).toBeVisible();
+  const field = draft.getByRole('textbox', { name: 'Add a comment' });
+  await expect(field).not.toBeFocused();
+  // Level with the mark as the pages hold it: its control, the reach around its line.
+  const control = page.locator(`${PAGE_ONE} [data-pdf-mark-control]`);
+  const markTop = (await control.boundingBox())!.y;
+  expect(Math.abs((await draft.boundingBox())!.y - markTop)).toBeLessThan(4);
+  await page.screenshot({ path: test.info().outputPath('pdf-comments-mark-draft.png') });
+
+  // A press on empty page lets the untyped card go; a press on the mark brings it back.
+  await page.mouse.click(box.x + box.width * 0.2, box.y + box.height * 0.4);
+  await expect(draft).toHaveCount(0);
+  await page.mouse.click(...(await edge()));
+  await expect(draft).toBeVisible();
+
+  // Typed and sent: the thread's card, and the mark counted.
+  await field.fill('Should this box be bigger?');
+  await draft.getByRole('button', { name: 'Comment', exact: true }).click();
+  const card = page.getByRole('group', { name: /^Comment by .+ on an area, page 1$/ });
+  await expect(card).toContainText('Should this box be bigger?');
+  await expect(page.locator(`${PAGE_ONE} [data-pdf-thread-count]`)).toHaveText('1');
+  await page.screenshot({ path: test.info().outputPath('pdf-comments-mark-thread.png') });
+
+  // A Viewer reads the card; their press on the mark raises it, with no composer.
+  const id = new URL(page.url()).pathname.split('/')[2]!;
+  const headers = await pageOwnerHeaders(page, { Origin: new URL(baseURL!).origin });
+  const share = await page.request.post(`${apiBase}/documents/${id}/share`, {
+    headers,
+    data: { role: 'view' },
+  });
+  const code = ((await share.json()) as { link: { code: string } }).link.code;
+  const viewer = await peerOn(browser, baseURL!, code);
+  await pageOneDrawn(viewer);
+  const theirs = viewer.locator(`${PAGE_ONE} [data-pdf-mark-kind="rectangle"]`);
+  await expect(theirs).toHaveCount(1);
+  const at = (await theirs.boundingBox())!;
+  await viewer.mouse.click(at.x + 1, at.y + at.height / 4);
+  const raised = viewer.locator('[data-pdf-thread-card] [aria-current="true"]');
+  await expect(raised).toHaveCount(1);
+  await expect(raised).toContainText('Should this box be bigger?');
+  await expect(viewer.getByRole('textbox', { name: 'Add a comment' })).toHaveCount(0);
+  await viewer.screenshot({ path: test.info().outputPath('pdf-comments-viewer-press.png') });
+  await viewer.context().close();
 
   expectNoPageErrors(pageErrors);
 });

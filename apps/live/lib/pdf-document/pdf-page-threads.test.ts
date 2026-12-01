@@ -1,8 +1,8 @@
 // docs/specs/035-pdf-documents/comments.md "Anchors": a mark with an open thread shows its count, and a press on it
-// opens the thread; a resolved thread shows none.
+// opens the thread, or on any mark a draft for one who comments; a resolved thread shows none.
 import { describe, expect, it } from 'vitest';
 import { Mark, PageName } from '@livedoc/pdf-documents';
-import { openThreadCounts, threadAt } from './pdf-page-threads';
+import { openThreadCounts, pressedMark } from './pdf-page-threads';
 
 const PAGE = PageName.ofObject(3);
 const shape = (id: string, left: number) =>
@@ -28,12 +28,16 @@ describe('openThreadCounts', () => {
   });
 });
 
-describe('threadAt', () => {
+describe('pressedMark', () => {
   const marks = [shape('a', 0), shape('b', 200)];
   const counts = new Map([['b', 1]]);
-  it('finds the mark with a thread a press reaches, and none on a mark without one', () => {
-    expect(threadAt(marks, counts, { x: 201, y: 101 }, 4)?.id).toBe('b');
-    expect(threadAt(marks, counts, { x: 1, y: 101 }, 4)).toBeNull();
-    expect(threadAt(marks, counts, { x: 400, y: 400 }, 4)).toBeNull();
+  it('finds the mark with a thread a press reaches, and none on a mark without one for a reader', () => {
+    expect(pressedMark(marks, counts, false, { x: 201, y: 101 }, 4)?.id).toBe('b');
+    expect(pressedMark(marks, counts, false, { x: 1, y: 101 }, 4)).toBeNull();
+    expect(pressedMark(marks, counts, false, { x: 400, y: 400 }, 4)).toBeNull();
+  });
+  it('finds any mark a press reaches for one who comments', () => {
+    expect(pressedMark(marks, counts, true, { x: 1, y: 101 }, 4)?.id).toBe('a');
+    expect(pressedMark(marks, counts, true, { x: 400, y: 400 }, 4)).toBeNull();
   });
 });

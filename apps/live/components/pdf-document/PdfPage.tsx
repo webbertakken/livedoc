@@ -67,7 +67,7 @@ import { screenBoxOf } from '@/lib/pdf-document/pdf-shape';
 import { PdfPageTyping } from './PdfPageTyping';
 import { PdfPageMarks } from './PdfPageMarks';
 import { PdfPageThreadCounts } from './PdfPageThreadCounts';
-import { threadAt, type PdfPageThreads } from '@/lib/pdf-document/pdf-page-threads';
+import { pressedMark, type PdfPageThreads } from '@/lib/pdf-document/pdf-page-threads';
 import { usePdfPageBoxing } from '@/lib/pdf-document/usePdfPageBoxing';
 import type { PdfPageChoosing } from '@/lib/pdf-document/usePdfMarkSelection';
 import { usePdfPageMarkPress } from '@/lib/pdf-document/usePdfPageMarkPress';
@@ -383,11 +383,13 @@ export const PdfPage = memo(function PdfPage({
   const onPointerDown = (event: PointerEvent<HTMLElement>) => {
     fingers.down(event);
     if (erase.down(event) || inking.down(event)) return;
-    // A press on a mark with a thread opens it, for anyone who reads; what the press does besides goes on.
+    // A press on a mark opens its thread for anyone who reads, or its draft for one who comments; a press on none lets
+    // an untyped draft go. What the press does besides goes on.
     if (threads && selectingText(event)) {
       const at = pagePoint(event);
-      const hit = at && threadAt(marks, threads.counts, at, PDF_MARK_REACH_PX / cssPerPoint);
-      if (hit) threads.open(hit.id);
+      const reach = PDF_MARK_REACH_PX / cssPerPoint;
+      const hit = at && pressedMark(marks, threads.counts, threads.commenting, at, reach);
+      threads.press(hit ? hit.id : null);
     }
     if (markPress.down(event)) return;
     if (selectingText(event)) {
