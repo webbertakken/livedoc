@@ -420,15 +420,20 @@ function FolderChip({ x, y, label }: { x: number; y: number; label: string }) {
 
 // --- Scenes ------------------------------------------------------------------
 
-/** Home: Jump Back In (most used on top, last used below) and Recent Activity, with a summary entry. */
+/** Home: Jump Back In (four rows: the most used on top, the last used below) and Recent Activity, with a summary
+ *  entry and the reader's own action through an agent, labelled Automation
+ *  (docs/specs/013-workspace/explorer-home.md). */
 export function HomeOverview() {
   const tiles = [
     ['Roadmap', 'Payments', 'Onboarding', 'Data model'],
+    ['Pricing', 'Hiring plan', 'Launch', 'Q3 goals'],
     ['Retro', 'Auth flow', 'Sprint 12', 'Brainstorm'],
+    ['Wiki', 'Budget', 'Interviews', 'Ideas'],
   ];
+  const activity = 272;
   return (
-    <Scene w={420} h={262} bg="plain">
-      <Pane h={238} />
+    <Scene w={420} h={400} bg="plain">
+      <Pane h={376} />
       <SectionHeading y={30} title="Jump Back In" link="See More" />
       {tiles.map((row, r) =>
         row.map((name, c) => (
@@ -440,28 +445,50 @@ export function HomeOverview() {
           </g>
         )),
       )}
-      <SectionHeading y={168} title="Recent Activity" link="See Timeline" />
-      <Label x={32} y={192} size={10} weight={700} tone="muted">
+      <SectionHeading y={activity} title="Recent Activity" link="See Timeline" />
+      <Label x={32} y={activity + 24} size={10} weight={700} tone="muted">
         Today
       </Label>
-      <Avatar cx={58} cy={212} r={9} initial="L" colour="amber" />
-      <Avatar cx={47} cy={212} r={9} initial="S" colour="emerald" />
-      <Avatar cx={36} cy={212} r={9} initial="P" colour="violet" />
-      <Label x={76} y={207} size={10.5} tone="strong">
+      <Avatar cx={58} cy={activity + 44} r={9} initial="L" colour="amber" />
+      <Avatar cx={47} cy={activity + 44} r={9} initial="S" colour="emerald" />
+      <Avatar cx={36} cy={activity + 44} r={9} initial="P" colour="violet" />
+      <Label x={76} y={activity + 39} size={10.5} tone="strong">
         Priya, Sam and Lee commented and edited in <tspan fontWeight={700}>Payments</tspan>
       </Label>
-      <Label x={76} y={222} size={10} tone="muted">
+      <Label x={76} y={activity + 54} size={10} tone="muted">
         Platform team · 5 updates · 14:05
       </Label>
-      <SolidPill x={256} y={215} w={30} label="New" />
+      <SolidPill x={256} y={activity + 47} w={30} label="New" />
       <path
-        d="M380 206 l4 4 l4 -4"
+        d={`M380 ${activity + 38} l4 4 l4 -4`}
         className="stroke-slate-400"
         strokeWidth={1.6}
         fill="none"
         strokeLinecap="round"
         strokeLinejoin="round"
       />
+      <Avatar cx={36} cy={activity + 84} r={9} initial="Y" colour="violet" />
+      <Label x={52} y={activity + 79} size={10.5} tone="strong">
+        You
+      </Label>
+      <rect
+        x={74}
+        y={activity + 71}
+        width={62}
+        height={15}
+        rx={7.5}
+        className="fill-white stroke-slate-300"
+        strokeWidth={1}
+      />
+      <Label x={105} y={activity + 79} anchor="middle" size={9.5} tone="body">
+        Automation
+      </Label>
+      <Label x={142} y={activity + 79} size={10.5} tone="strong">
+        edited <tspan fontWeight={700}>Roadmap</tspan>
+      </Label>
+      <Label x={52} y={activity + 94} size={10} tone="muted">
+        My Documents · 13:20
+      </Label>
     </Scene>
   );
 }
