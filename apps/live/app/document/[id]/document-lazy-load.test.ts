@@ -249,8 +249,31 @@ describe('the canvas’s code', () => {
 
 // docs/specs/006-document/kinds-outside-the-canvas.md "The editor's state": the canvas's state mounts with the canvas's
 // code, so only the canvas's code reads it (`useCanvasEditor` throws outside its provider) and no module it holds
-// loads with the page. CANVAS_STATE_MODULES grows as the canvas's state leaves the document core.
-const CANVAS_STATE_MODULES: readonly string[] = [];
+// loads with the page. CANVAS_STATE_MODULES grows as the canvas's state leaves the document core: each module that
+// left the page's first load with it (plans/0027 Slice 2: the canvas's upkeep, collaboration, board acts and edits).
+const CANVAS_STATE_MODULES: readonly string[] = [
+  'app/document/[id]/useLoneRootLanding.ts',
+  'hooks/canvas/useCanvasEraser.ts',
+  'hooks/canvas/useCollabElements.ts',
+  'hooks/canvas/useContextActions.ts',
+  'hooks/canvas/useKeyboardAvoidance.ts',
+  'hooks/canvas/useLibraryShapeInsert.ts',
+  'hooks/canvas/useNoteActions.ts',
+  'hooks/canvas/usePathCommits.ts',
+  'hooks/canvas/usePruneInertSelection.ts',
+  'hooks/canvas/useQuizElements.ts',
+  'hooks/canvas/useStructureActions.ts',
+  'hooks/canvas/useSwatchOverrides.ts',
+  'hooks/collab/useDragPreviewBroadcast.ts',
+  'hooks/editor/useTagColourSetter.ts',
+  'hooks/plan/slot-elements.ts',
+  'hooks/plan/usePlanTabActions.ts',
+  'hooks/plan/vote-tally.ts',
+  'hooks/sheets/useSheetCsvDrop.ts',
+  'lib/lane-name.ts',
+  'lib/poll-capture.ts',
+  'lib/whiteboard-erase.ts',
+];
 const CANVAS_STATE_READER = /\buseCanvasEditor\(/;
 const SOURCE_DIRS = ['app', 'components', 'hooks', 'lib'];
 
@@ -281,6 +304,40 @@ describe('the canvas’s state', () => {
     expect(page.has('components/canvas/state/canvas-state-context.ts')).toBe(false);
     expect(page.has('components/canvas/state/CanvasStateProvider.tsx')).toBe(false);
     expect(CANVAS_STATE_MODULES.filter((module) => page.has(module))).toEqual([]);
+  });
+
+  // Nothing outside the canvas reaches the canvas state's acts (director, 2026-11-30): no core or surface module (the
+  // shortcuts, the search and command palette, a surface's menus and panels, split view's other pane, the room's
+  // handlers) imports a module the canvas's state holds, statically or on demand.
+  it('holds modules only the canvas imports', () => {
+    const held = new Set(CANVAS_STATE_MODULES);
+    // Every import a module makes of another, on demand too; `import('…').Type` is a type and loads nothing.
+    const anyImports = (src: string) => [
+      ...staticImports(src),
+      ...reExports(src),
+      ...[...src.matchAll(/import\(\s*'([^']+)'\s*\)(?!\.[A-Z])/g)].map((m) => m[1]!),
+    ];
+    // What the page reaches, now or on demand, other than through the canvas's code.
+    const pageReach = new Set<string>(['app/document/[id]/page.tsx']);
+    const queue = [...pageReach];
+    while (queue.length > 0) {
+      const file = queue.pop()!;
+      for (const specifier of anyImports(read(file))) {
+        const next = resolveLocal(join(root, file), specifier);
+        if (!next || pageReach.has(next) || next === CANVAS_CODE_ENTRY) continue;
+        pageReach.add(next);
+        queue.push(next);
+      }
+    }
+    const outside = SOURCE_DIRS.flatMap(sourceFiles)
+      .filter((file) => pageReach.has(file) && !held.has(file))
+      .flatMap((file) =>
+        anyImports(read(file))
+          .map((specifier) => resolveLocal(join(root, file), specifier))
+          .filter((module): module is string => module !== null && held.has(module))
+          .map((module) => `${file} -> ${module}`),
+      );
+    expect(outside).toEqual([]);
   });
 });
 

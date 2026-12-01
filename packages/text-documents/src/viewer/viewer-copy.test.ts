@@ -386,7 +386,13 @@ describe('ViewerCopy', () => {
   });
 });
 
-describe('ViewerCopy on a large document', () => {
+/**
+ * Building 3,000 paragraphs takes seconds of wall-clock time under coverage on a shared runner; the CPU budgets
+ * below are the assertions, so the test is given room to finish rather than Vitest's 5 s default.
+ */
+const LARGE_DOCUMENT_TEST_TIMEOUT_MS = 30_000;
+
+describe('ViewerCopy on a large document', { timeout: LARGE_DOCUMENT_TEST_TIMEOUT_MS }, () => {
   it('builds and copies updates over within its budgets', () => {
     const real = TextDocumentState.load();
     const body = real.getXmlFragment('body');

@@ -1,7 +1,7 @@
 {
   "budgets": [
     { "page": "^/embed/workbench(/|$)", "kib": 270 },
-    { "page": "^/(document|embed)(/|$)", "kib": 1064 },
+    { "page": "^/(document|embed)(/|$)", "kib": 1051 },
     { "page": "^/new$", "kib": 560 },
     { "page": "^/explorer(/|$)", "kib": 650 },
     { "page": "^/drive/open$", "kib": 410 },

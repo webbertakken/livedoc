@@ -2,9 +2,7 @@
 
 import { useCopyOutGuard } from '@/hooks/ui/useCopyOutGuard';
 import { useInkToText } from '@/hooks/canvas/useInkToText';
-import { useFocusNewPlanElement } from '@/hooks/plan/useFocusNewPlanElement';
 import { contentAddBlocked } from '@/lib/editor-capabilities';
-import { voteTallies } from '@/hooks/plan/vote-tally';
 import { useMergeDuplicateStatuses } from '@/hooks/plan/useMergeDuplicateStatuses';
 import { usePresetCardTypes } from '@/hooks/plan/usePresetCardTypes';
 import { usePlanTabImport } from '@/hooks/plan/usePlanTabImport';
@@ -28,7 +26,6 @@ import { usePlanNeeded } from '@/hooks/plan/usePlanNeeded';
 import { usePlanStatuses } from '@/hooks/plan/usePlanStatusNames';
 import { useFormActions } from '@/hooks/forms/useFormActions';
 import { useStarterSpreadsheet } from '@/hooks/forms/useStarterSpreadsheet';
-import { usePlanTabActions } from '@/hooks/plan/usePlanTabActions';
 import { usePlanTabConversion } from '@/hooks/plan/usePlanTabConversion';
 import { usePlanCoverWiring } from '@/hooks/plan/usePlanCoverWiring';
 import { usePlanTabSweep } from '@/hooks/plan/usePlanTabSweep';
@@ -36,7 +33,6 @@ import { useTeamPeople } from '@/hooks/plan/useTeamPeople';
 import { useItemTypes } from '@/hooks/plan/useItemTypes';
 import { PLAN_LEFT_OUT_TOOLS, useModeDefaultTool } from '@/hooks/editor/useModeDefaultTool';
 import { useItemUndo } from '@/hooks/plan/useItemUndo';
-import { useSheetCsvDrop } from '@/hooks/sheets/useSheetCsvDrop';
 import {
   usePlanSpreadsheetStarts,
   spreadsheetPlaceOf,
@@ -49,7 +45,6 @@ import { useBoardDeleteGuard } from '@/hooks/plan/useBoardDeleteGuard';
 import { chainDeleteGuards } from '@/lib/delete-guards';
 import { useSheetDeleteGuard } from '@/hooks/sheets/useSheetDeleteGuard';
 import type { View } from '@/lib/viewport-store';
-import { useKeyboardAvoidance } from '@/hooks/canvas/useKeyboardAvoidance';
 import {
   use,
   useCallback,
@@ -74,15 +69,12 @@ import {
   type BoxedElement,
   type CommentMention,
   type Element,
-  type ShapeElement,
   type Tab,
 } from '@livedoc/document';
 
 import { useWhiteboard } from '@/hooks/canvas/useWhiteboard';
 import { useSnapColours } from '@/hooks/canvas/useSnapColours';
 import { isPathEditing } from '@/lib/path-edit';
-import { usePathCommits } from '@/hooks/canvas/usePathCommits';
-import { useCanvasEraser } from '@/hooks/canvas/useCanvasEraser';
 import { useCanvasTool } from '@/hooks/canvas/useCanvasTool';
 import { useCommentMentions } from '@/hooks/collab/useCommentMentions';
 import { useDesktopOnlyToolExit } from '@/hooks/canvas/useDesktopOnlyToolExit';
@@ -91,15 +83,8 @@ import { useLaserConfig } from '@/hooks/canvas/useLaserConfig';
 import { useEraserConfig } from '@/hooks/canvas/useEraserConfig';
 import { useFormatConfig } from '@/hooks/canvas/useFormatConfig';
 import { useStyleMemory } from '@/hooks/canvas/useStyleMemory';
-import type { QuickStyleDeps } from '@/hooks/canvas/useQuickStyle';
-import { useSwatchOverrides } from '@/hooks/canvas/useSwatchOverrides';
 import { getTheme } from '@/lib/themes';
-import {
-  DEFAULT_SCHEME_ID,
-  isTextDocumentTab,
-  opensInOf,
-  settleFlowcharts,
-} from '@livedoc/document';
+import { isTextDocumentTab, opensInOf, settleFlowcharts } from '@livedoc/document';
 import { settleChipsInTabs } from '@/lib/settle-tabs';
 import { lockedElementIds } from '@/lib/tab-cleanup';
 import { useEditorMode } from '@/hooks/editor/useEditorMode';
@@ -108,25 +93,20 @@ import { editorModeShortcut } from '@/hooks/editor/editor-mode-shortcut';
 import { announce } from '@/lib/announcer';
 import { peerModeSwitchMessage } from '@/lib/peer-mode-switch';
 import { useAddCustomColour } from '@/hooks/editor/useAddCustomColour';
-import { useTagColourSetter } from '@/hooks/editor/useTagColourSetter';
 import { usePortalSetters } from '@/hooks/canvas/usePortalSetters';
 import { useBehaviourElements } from '@/hooks/canvas/useBehaviourElements';
-import { useCollabElements } from '@/hooks/canvas/useCollabElements';
-import { useQuizElements } from '@/hooks/canvas/useQuizElements';
 import { useQaBoard } from '@/hooks/canvas/useQaBoard';
 import { useFollowMe } from '@/hooks/collab/useFollowMe';
 import { useShowFollowersMyView } from '@/hooks/collab/useShowFollowersMyView';
 import { useFacilitator } from '@/hooks/collab/useFacilitator';
 import { useFocusLanding } from '@/hooks/collab/useFocusLanding';
 import { useFocusInvite } from '@/hooks/collab/useFocusInvite';
-import { FOCUS_PRESS_MESSAGE, focusPressOutcome } from '@/lib/focus-audience';
 import type { CanvasTool } from '@/components/palette/palette.types';
 import { useCellLinkPicker } from '@/hooks/canvas/useCellLinkPicker';
 import { useAccountApiBootstrap } from '@/hooks/persistence/useAccountApiBootstrap';
 import { usePublishPicture } from '@/hooks/persistence/usePublishedPicture';
 import { useCommentPicturesLoader } from '@/lib/comment-pictures';
 import { useBoardSceneInsert } from '@/hooks/canvas/useBoardSceneInsert';
-import { useLibraryShapeInsert } from '@/hooks/canvas/useLibraryShapeInsert';
 import { useClipboard } from '@/hooks/canvas/useClipboard';
 import { useDocumentActions } from '@/hooks/canvas/useDocumentActions';
 import { useEditorContextMenu } from '@/hooks/canvas/useEditorContextMenu';
@@ -151,22 +131,18 @@ import {
 import type { PollCandidate } from '@/lib/poll-collaborators';
 import { withoutAgentRows } from '@/lib/agent-presence-rows';
 import { track } from '@/lib/telemetry';
-import { pollResultElement } from '@/lib/poll-capture';
 import { useEditorBroadcast } from '@/hooks/collab/useEditorBroadcast';
 import { useLivePoll } from '@/hooks/collab/useLivePoll';
 import { useFavourites } from '@/hooks/persistence/useFavourites';
 import { useShortcutsEnabled } from '@/hooks/ui/useShortcutsEnabled';
 import { useEditorComments } from '@/hooks/collab/useEditorComments';
 import { useEditorDrag } from '@/hooks/canvas/useEditorDrag';
-import { useNoteActions } from '@/hooks/canvas/useNoteActions';
 import { useSuggestionActions } from '@/hooks/canvas/useSuggestionActions';
 import { useChangeActions } from '@/hooks/canvas/useChangeActions';
 import { useLaneActions } from '@/hooks/canvas/useLaneActions';
 import { useAskActions } from '@/hooks/canvas/useAskActions';
 import { contextSelectionFor } from '@/lib/context-selection';
 import { selectionIds, type Selection } from '@/lib/selection-store';
-import { useContextActions } from '@/hooks/canvas/useContextActions';
-import { useStructureActions } from '@/hooks/canvas/useStructureActions';
 import { useReviewActions } from '@/hooks/canvas/useReviewActions';
 import { usePhotoPicker } from '@/hooks/canvas/usePhotoPicker';
 import { warmBoundaryModel } from '@/lib/photo-model/client';
@@ -239,7 +215,6 @@ import { usePresenceRows } from './usePresenceRows';
 import { usePresenceState } from './usePresenceState';
 import { useEditorDialogs } from './useEditorDialogs';
 import { useElementHelpers } from './useElementHelpers';
-import { usePruneInertSelection } from '@/hooks/canvas/usePruneInertSelection';
 import { useElementCreation } from './useElementCreation';
 import { useMindGrowth } from './useMindGrowth';
 import { useFlowchartGrowth } from './useFlowchartGrowth';
@@ -255,7 +230,6 @@ import { useFormatTool } from './useFormatTool';
 import { useTabEntryEffects } from './useTabEntryEffects';
 import { useCollabDeepLink, useCollabDeepLinkCapture } from './useCollabDeepLink';
 import { useThreadArrival } from './useThreadArrival';
-import { useLoneRootLanding } from './useLoneRootLanding';
 import { useEditorUiState } from './editor-ui-state';
 import { useTabScope } from './useTabScope';
 import { useEditorPersistence } from './editor-persistence';
@@ -267,7 +241,6 @@ import { useAssignRef, useLatest } from '@/hooks/ui/useLatest';
 import { boundsOfElements } from '@/lib/changeset-reveals';
 import { useChangesetFeed } from './useChangesetFeed';
 import { activeElementsCommit } from './active-elements-commit';
-import { useDragPreviewBroadcast } from '@/hooks/collab/useDragPreviewBroadcast';
 import { useTextDocumentCaretBroadcast } from '@/hooks/collab/useTextDocumentCaretBroadcast';
 import { usePdfPresenceBroadcast } from '@/hooks/collab/usePdfPresenceBroadcast';
 import { usePdfDraftBroadcast } from '@/hooks/collab/usePdfDraftBroadcast';
@@ -1524,10 +1497,8 @@ export function useEditorState(opts: { surface?: EditorSurface } = {}) {
   // Plan asks nothing on leaving: a board outside Plan is an element like any other
   // (docs/specs/026-plan/plan-mode.md "Switching modes keeps the tab").
   const editorMode = useEditorMode(activeTab, { canEdit, commitTabs });
-  // A colour picked with + joins the tab's custom colours, which every picker offers.
+  // A colour picked with + joins the tab's custom colours, which every picker offers (the spreadsheet's too).
   const addCustomColour = useAddCustomColour({ activeId: activeTab.id, canEdit, tickTabs });
-  // A card tag's colour for the tab (docs/specs/009-elements/tag-colours.md).
-  const setTagColour = useTagColourSetter({ activeTab, canEdit, commitTabs });
   const drawMode = editorMode.mode === 'draw';
   // The tool a mode starts with: Select, or Hand in Plan and on a phone; Plan leaves Eraser and Format
   // out (docs/specs/007-editor/editor-modes.md).
@@ -1578,12 +1549,6 @@ export function useEditorState(opts: { surface?: EditorSurface } = {}) {
     // A vote hides them, and so does a Plan tab other than a Dashboard (plan-cursors.ts).
     cursorsHidden: voteCursorsHidden || planHidesCursors(activeTab),
   });
-  // Our drags, live for collaborators (docs/specs/008-canvas/drag-preview.md), whenever the room is open.
-  useDragPreviewBroadcast({
-    roomRef,
-    live: hydrated && !!documentId && (documentShareable || !!documentTeamId),
-    activeId,
-  });
   // Where we are writing in a text document, live for collaborators (034-text-documents/live-editing-and-storage.md).
   useTextDocumentCaretBroadcast({
     roomRef,
@@ -1602,29 +1567,6 @@ export function useEditorState(opts: { surface?: EditorSurface } = {}) {
     live: hydrated && !!documentId && (documentShareable || !!documentTeamId),
     hidden: voteCursorsHidden,
   });
-  // Viewport state (pan offset, zoom, the canvas wrapper ref the
-  // measurements read through, and a parallel zoomRef the drag hook
-  // reads each pointer-move) lives in useEditorViewport. The hook
-  // is invoked further down, once `activeTab` is in scope; it
-  // also owns `getViewportCenter` and `fitToScreen`.
-
-  // Open or collapse a comment panel (docs/specs/012-collaboration/comment-pin.md). Persisted rather than local,
-  // so a facilitator opening the thread they want discussed opens it for the
-  // room instead of only for themselves.
-  // Set a reaction pad off (docs/specs/009-elements/reaction-pad.md): play it here, then tell the room.
-  //
-  // Local-first rather than round-tripping through the server: the press has
-  // to feel instant, and a burst is not shared state that could disagree — it
-  // is the same animation run independently on every machine.
-  const { play: playReaction } = reactions;
-  const fireReaction = useCallback(
-    (element: ShapeElement) => {
-      const played = playReaction(element.id, element.reaction);
-      broadcastReaction(element.id, played);
-      track('Element', 'Used', 'ReactionPad');
-    },
-    [playReaction, broadcastReaction],
-  );
 
   // Same trick for selfParticipant — the WS effect intentionally
   // omits selfParticipant from its dep list (re-opening the socket
@@ -1659,39 +1601,6 @@ export function useEditorState(opts: { surface?: EditorSurface } = {}) {
     isCentredOn,
     scrollIntoView,
   } = useEditorViewport({ activeTab, readSelection });
-  // A phone's keyboard never hides the caret on the canvas (useKeyboardAvoidance).
-  useKeyboardAvoidance({ canvasMainRef, zoomRef, setViewportOffset });
-
-  // Bring Focus (docs/specs/012-collaboration/bring-focus.md): ask everyone else to come and look at this
-  // element, on our tab, each at their own zoom.
-  //
-  // Sends the element's CENTRE rather than our pan: two people rarely have the
-  // same window size, so copying a pan lands the element off-centre for anyone
-  // whose canvas is a different shape. Our own view does not move — we are
-  // already looking at it.
-  const pressFocusButton = useCallback(
-    (element: ShapeElement) => {
-      const at = { x: element.x + element.width / 2, y: element.y + element.height / 2 };
-      const sent = broadcastFocusHere(at, zoomRef.current);
-      // A press that moves nobody is invisible from this side, so say which
-      // kind of nobody it was: an empty room, or a room already looking at it.
-      // `livePresence` is peers ONLY (the room excludes the asker from every
-      // presence list it sends), so one other person is length 1.
-      toast.info(
-        FOCUS_PRESS_MESSAGE[
-          focusPressOutcome({
-            sent,
-            peerIds: livePresence.map((p) => p.id),
-            viewports: remoteViewports,
-            tabId: activeId,
-            at,
-          })
-        ],
-      );
-      track('Element', 'Used', 'BringFocus');
-    },
-    [broadcastFocusHere, livePresence, remoteViewports, activeId, zoomRef, toast],
-  );
 
   // Slide deck (docs/specs/012-collaboration/presentation-mode.md). Owns the deck, the panel's editing verbs, and the
   // presentation Start runs. Placed after the viewport because presenting
@@ -1940,15 +1849,6 @@ export function useEditorState(opts: { surface?: EditorSurface } = {}) {
       focusLanding.afterTabFit(activeId);
     },
     skipFitForTabRef: skipTabFitRef,
-  });
-  // A brainstorm about to start lands with its central idea selected (mind-node.md "A lone root opens selected").
-  useLoneRootLanding({
-    hydrated,
-    activeId,
-    tabLoaded: loadedTabIds.has(activeId),
-    elements: activeTab.elements,
-    mayWrite: participant.can.writeText,
-    select: setSelectedId,
   });
 
   // Derived realtime presence rows (avatars per tab, remote cursors,
@@ -2320,10 +2220,6 @@ export function useEditorState(opts: { surface?: EditorSurface } = {}) {
     toastInfo: toast.info,
   });
 
-  // A layer turning hidden or locked drops its elements from the live selection (layers.md).
-  // A chart its Sheet draws stays selected while its element menu acts on it (sheet.md "Charts").
-  usePruneInertSelection(layerInertIds, selectionStore, sheetChartIds);
-
   // Apply AI-returned elements as a single undo block (docs/specs/007-editor/ai-assistance.md).
   // Generate handles both modifications and additions in one pass:
   //   - Elements whose ID matches an existing element → replace in place
@@ -2430,15 +2326,6 @@ export function useEditorState(opts: { surface?: EditorSurface } = {}) {
     documentId,
     place: spreadsheetPlace,
     toast: (message) => toast.error(message),
-  });
-  // Board and Dashboard tabs (docs/specs/026-plan/plan-tabs.md).
-  const planTabs = usePlanTabActions({
-    activeId,
-    commitTabs,
-    tickTabs,
-    bringCardTypes: presetCardTypes.bring,
-    markTabLoaded,
-    newSpreadsheet: planSpreadsheets.make,
   });
   // Form tabs (docs/specs/030-forms/forms.md): starting one and every builder edit.
   const forms = useFormActions({
@@ -2596,18 +2483,8 @@ export function useEditorState(opts: { surface?: EditorSurface } = {}) {
     },
     onOpen: warmBoundaryModel,
   });
-  const photoPickerRef = photoPicker.inputRef;
   const openPhotoImport = photoPicker.open;
 
-  // Note acts on an event-storming board (docs/specs/021-event-storming/event-storming.md): add the next note beside
-  // one, change a note's kind.
-  const noteActions = useNoteActions({
-    activeTab,
-    createBlocked,
-    layerInertIds,
-    commit,
-    addBoxedAt,
-  });
   // Suggestions on an event-storming board (docs/specs/021-event-storming/suggestions.md): apply and dismiss; and
   // the changes suggested to what is already there (docs/specs/021-event-storming/suggested-changes.md): names for
   // a context, changes to a note. A dismissal commits the tab, so it is remembered as declined in the same step.
@@ -2659,18 +2536,6 @@ export function useEditorState(opts: { surface?: EditorSurface } = {}) {
     ...laneActions,
     ...askActions,
   };
-  // Kept candidate contexts (docs/specs/021-event-storming/candidate-contexts.md): rename, delete, notes in and out.
-  const contextActions = useContextActions({ activeTab, createBlocked, commit });
-  // The board's structure (docs/specs/021-event-storming/board-structure.md): a pivotal event marked, a lane named,
-  // a hotspot answered. An Editor's alone.
-  const beginEditRef = useRef<((id: string) => void) | null>(null);
-  const structureActions = useStructureActions({
-    activeTab,
-    blocked: createBlocked || !participant.can.structure,
-    commit,
-    addBoxedAt,
-    startEditing: (id) => beginEditRef.current?.(id),
-  });
   // The Review panel's writes (docs/specs/021-event-storming/board-review.md "Share roles"): Add and Rename Term,
   // an Editor's alone.
   const reviewActions = useReviewActions({
@@ -2983,50 +2848,6 @@ export function useEditorState(opts: { surface?: EditorSurface } = {}) {
       startPoll: livePoll.startPoll,
     });
 
-  // The collaboration elements (docs/specs/012-collaboration/participant-responses.md to docs/specs/012-collaboration/roll-call.md). Sibling of the
-  // behaviour hook above: these write to the document through `tickTabs`,
-  // which does NOT push undo history, so one person's Ctrl+Z can never
-  // retract another person's answer (docs/specs/012-collaboration/collab-race-hardening.md). Scatter alone commits.
-  const collabElements = useCollabElements({
-    activeId,
-    commitTabs,
-    tickTabs,
-    applyElementDelta,
-    postIdea: ideaPosts.post,
-    activeElements: activeTab.elements,
-    editsBlocked,
-    sessionToolsBlocked: runsBlocked,
-    selfParticipant,
-    livePresence,
-    startTimer,
-  });
-  // A checklist tick is a room press like an answer (docs/specs/012-collaboration/collab-race-hardening.md).
-  const { toggleChecklistItem } = collabElements;
-  // The Quiz (docs/specs/012-collaboration/quiz.md): its own verbs, on the same facilitator-gated patch.
-  const quiz = useQuizElements({
-    activeId,
-    commitTabs,
-    applyElementDelta,
-    patchAsFacilitator: collabElements.patchAsFacilitator,
-    editsBlocked,
-    sessionToolsBlocked: runsBlocked,
-    selfParticipant,
-  });
-
-  // Keeping a poll's results (docs/specs/012-collaboration/poll-result-capture.md). Ends the poll for the room through
-  // the SAME `endPoll` the plain End uses — one op, so a participant sees no
-  // difference and no new op kind exists — and additionally drops the tallies
-  // onto the canvas as an ordinary, undoable element.
-  // Keep Results (docs/specs/012-collaboration/poll-result-capture.md): drop a chart of the tallies so far onto the
-  // active tab. The poll keeps running, so it can be kept again later
-  // (a second chart), and End is still the only thing that ends it.
-  const keepPollResults = () => {
-    const poll = livePoll.poll;
-    if (!poll) return;
-    addBoxed((x, y) => pollResultElement(poll, livePoll.answers, x, y));
-    track('Element', 'Added', 'PollResult');
-  };
-
   // Image domain (picker state, recent-images list, placement + fill
   // handlers). Lives in its own hook so the page no longer carries
   // that state or its six handlers — see useEditorImages + docs/specs/009-elements/images.md.
@@ -3120,14 +2941,6 @@ export function useEditorState(opts: { surface?: EditorSurface } = {}) {
       cancelDrawShape();
       setCanvasTool('select');
     };
-  });
-  // The Path tool (docs/specs/023-draw-mode/path-tool.md): a drawn path, a continued one, an edit.
-  const { commitPath, commitPathEdit } = usePathCommits({
-    editsBlocked: structureCreateBlocked,
-    commit,
-    elements: () => activeTab.elements,
-    styleNewElement: styleMemory.styleNewElement,
-    setSelectedId,
   });
 
   // Mind-map growth (docs/specs/009-elements/mind-node.md) and flowchart growth
@@ -3335,22 +3148,6 @@ export function useEditorState(opts: { surface?: EditorSurface } = {}) {
     ownerId: selfParticipant.id,
   });
 
-  // Eraser canvas tool (docs/specs/008-canvas/canvas-and-palette.md): press / drag to delete any element the
-  // pointer touches, as a single-undo gesture. Canvas calls beginErase
-  // from its capture-phase pointerdown. See useCanvasEraser.
-  const { beginErase } = useCanvasEraser({
-    config: eraserSettings.config,
-    whiteboard: whiteboardDock.whiteboard ? { mode: whiteboardDock.prefs.eraserMode } : null,
-    editsBlocked: structureBlocked,
-    layerInertIds,
-    activeId,
-    activeTab,
-    tick,
-    markCheckpoint,
-    setSelectedId,
-    setEditingId,
-  });
-
   // Element styling / layering actions (lock, layer order, text size /
   // align / style, fill / stroke / text colour, opacity, padding, the
   // arrow + border presets, shape-kind morph, reset-to-theme). All
@@ -3498,34 +3295,6 @@ export function useEditorState(opts: { surface?: EditorSurface } = {}) {
     editsBlocked,
     notify: (tone, message) => toast[tone](message),
   });
-
-  // The quick style panel (docs/specs/008-canvas/quick-style-panel.md): its view of the selection and one
-  // action per choice. The panel itself decides where and whether it shows.
-  const swatchOverrides = useSwatchOverrides({
-    themeId: activeTab.theme ?? DEFAULT_SCHEME_ID,
-    userPreferences,
-    setUserPreferences,
-    writeUserPreferences,
-    ownerId: selfParticipant.id,
-  });
-  // Every input of the Quick Style view but the selection, which QuickStyleHost reads from the store.
-  const quickStyleDeps: QuickStyleDeps = {
-    activeTab,
-    drawMode,
-    theme: activeTheme,
-    editsBlocked: structureBlocked,
-    canStyle: participant.participating ? participant.can.recolour : undefined,
-    liveElements: liveActiveElements,
-    commit,
-    memory: styleMemory,
-    swatchOverrides,
-    pen: {
-      held: whiteboardDock.tool === 'pen' ? whiteboardDock.activePen : null,
-      update: whiteboardDock.updatePen,
-    },
-    highlighter,
-    toolIntent: pendingDraw,
-  };
 
   // Portal links (docs/specs/009-elements/portal-element.md) live off the style hook: a link can point at a
   // portal on ANOTHER tab, so these setters need the whole tab list and a
@@ -3689,7 +3458,6 @@ export function useEditorState(opts: { surface?: EditorSurface } = {}) {
       setContextMenu,
     },
   });
-  useAssignRef(beginEditRef, beginEdit);
 
   // Canvas accessibility baseline (docs/specs/004-interface-design/canvas-accessibility.md): Tab / Shift+Tab element
   // traversal while the canvas surface is focused, plus SR live-region
@@ -3723,17 +3491,6 @@ export function useEditorState(opts: { surface?: EditorSurface } = {}) {
     clearVote,
     setVoteReviewIndex,
   });
-
-  // Ending a vote adds its Plan cards' dots to the cards (docs/specs/026-plan/items.md "Tally"): the host's editor,
-  // once, after the end lands. Undo does not take it back. Only when endVote really ended it: a vote's starter
-  // while somebody else facilitates is refused there, and tallying anyway counted the cards twice.
-  const endVoteAndTally = () => {
-    const vote = activeTab.vote;
-    if (!endVote() || !vote) return;
-    void voteTallies(vote).then((tallies) => {
-      if (tallies.length) void planItems.writeQuiet({ kind: 'tally', tallies });
-    });
-  };
 
   // Keyboard nudge (docs/specs/008-canvas/canvas-and-palette.md Move). See useNudgeSelection for the
   // burst-coalescing + auto-rebind behaviour; this hook also owns
@@ -3858,13 +3615,6 @@ export function useEditorState(opts: { surface?: EditorSurface } = {}) {
     // Text pasted onto one selected shape is type-to-edit with the whole text (docs/specs/008-canvas/canvas-and-palette.md "Clipboard").
     pasteTextIntoSelected: typeIntoSelected,
   });
-  // A CSV file dropped in Plan makes a spreadsheet of it (docs/specs/029-sheets/plan-links.md "Starts and tours").
-  const dropFileOnCanvas = useSheetCsvDrop({
-    planMode: editorMode.mode === 'plan',
-    blocked: structureCreateBlocked,
-    makeSpreadsheet: (file) => planSpreadsheets.make({ file }),
-    dropOther: dropBoardFile,
-  });
   // Board scenes pasted or dropped from another tool (docs/specs/020-import-export/board-scene.md
   // "In the editor"): one commit at the pointer, selected, with its notice.
   const boardSceneInsert = useBoardSceneInsert({
@@ -3878,16 +3628,6 @@ export function useEditorState(opts: { surface?: EditorSurface } = {}) {
     getViewportCenter,
     ownerId: selfParticipant.id,
     documentId,
-  });
-  // Shapes placed from the palette's My shapes (docs/specs/013-workspace/shape-libraries.md): like a
-  // paste, one commit, selected.
-  const insertLibraryShape = useLibraryShapeInsert({
-    activeTab,
-    editsBlocked: structureBlocked,
-    commit,
-    setSelectedId,
-    setMultiSelectedIds,
-    getViewportCenter,
   });
 
   // Zen / focus mode (docs/specs/007-editor/zen-mode.md). Flips the chrome-hidden flag and emits
@@ -4019,14 +3759,6 @@ export function useEditorState(opts: { surface?: EditorSurface } = {}) {
     (b: { x: number; y: number; w: number; h: number }) => focusOn(b, FOCUS_ZOOM_MAX),
     [focusOn],
   );
-  // A board, visualisation or Sheet this person just added glides into view, as Focus does.
-  const selectedNow = useCallback(() => readSelection().selectedId, [readSelection]);
-  useFocusNewPlanElement({
-    tabId: activeId,
-    elements: activeTab.elements,
-    selectedId: selectedNow,
-    focus: focusBounds,
-  });
 
   // The sheets bridge's way back into the editor (hooks/sheets/useSheetsBridge.ts): assigned last, once every
   // slice it reaches exists.
@@ -4041,13 +3773,11 @@ export function useEditorState(opts: { surface?: EditorSurface } = {}) {
   });
   return {
     pendingCreate,
-    planTabs,
     planSpreadsheets,
     forms,
     surface,
     tourSquare,
     addCustomColour,
-    setTagColour,
     workbenchMode,
     appChrome,
     workbench,
@@ -4097,10 +3827,8 @@ export function useEditorState(opts: { surface?: EditorSurface } = {}) {
     // plus paste + its enabled flag for the canvas menu's Paste row.
     copySelection,
     pasteFromClipboard,
-    dropBoardFile: dropFileOnCanvas,
     hasClipboard,
     boardSceneInsert,
-    insertLibraryShape,
     ...panelLayout,
     // Presenting wears the zen chrome treatment (docs/specs/012-collaboration/presentation-mode.md → docs/specs/007-editor/zen-mode.md): header,
     // tab bar, panels and palette all gone, so a projector shows the document
@@ -4125,15 +3853,8 @@ export function useEditorState(opts: { surface?: EditorSurface } = {}) {
     // insert-between preview (docs/specs/021-event-storming/event-storming.md) never offers a slot the drop
     // would refuse.
     createBlocked,
-    quickStyleDeps,
-    // Note acts on an event-storming board (docs/specs/021-event-storming/event-storming.md).
-    ...noteActions,
     // Suggestion acts (docs/specs/021-event-storming/suggestions.md "Applying and dismissing").
     suggestionActions,
-    // Candidate context acts (docs/specs/021-event-storming/candidate-contexts.md).
-    contextActions,
-    // Board structure acts (docs/specs/021-event-storming/board-structure.md).
-    structureActions,
     reviewActions,
     // Photo import (docs/specs/021-event-storming/event-storming.md Phase 8): the draft run, whether the entry
     // points may be offered, and the hidden file input they open.
@@ -4141,7 +3862,6 @@ export function useEditorState(opts: { surface?: EditorSurface } = {}) {
     photoImportAvailable,
     photoImportBlocked,
     openPhotoImport,
-    photoPickerRef,
     onPhotoPicked: photoPicker.onChange,
     readPhotoFile,
     layerHiddenIds,
@@ -4223,7 +3943,6 @@ export function useEditorState(opts: { surface?: EditorSurface } = {}) {
     extendTimer,
     clearTimer,
     startVote,
-    endVote: endVoteAndTally,
     revealVote,
     clearVote,
     castVote,
@@ -4253,8 +3972,6 @@ export function useEditorState(opts: { surface?: EditorSurface } = {}) {
     broadcastAvatarPush,
     broadcastAvatarSay,
     avatarShove,
-    fireReaction,
-    pressFocusButton,
     focusInvite,
     reactionBursts: reactions.bursts,
     clearReactionBurst: reactions.clear,
@@ -4271,7 +3988,6 @@ export function useEditorState(opts: { surface?: EditorSurface } = {}) {
     canvasTool,
     exitAvatarTool,
     exitFormatTool,
-    beginErase,
     chooseTemplate,
     clearTabContent,
     accountDisplayName,
@@ -4286,8 +4002,6 @@ export function useEditorState(opts: { surface?: EditorSurface } = {}) {
     commitDraw,
     commitFreehand,
     commitPolygon,
-    commitPath,
-    commitPathEdit,
     styleNewElement: styleMemory.styleNewElement,
     commitLabel,
     commitTable,
@@ -4364,7 +4078,6 @@ export function useEditorState(opts: { surface?: EditorSurface } = {}) {
     // Live poll (docs/specs/012-collaboration/live-poll.md) — the whole ephemeral surface in one object
     // rather than a dozen flattened keys, since nothing else reads into it.
     livePoll,
-    keepPollResults,
     followMe,
     loadAllTabs,
     loadedTabIds,
@@ -4517,7 +4230,6 @@ export function useEditorState(opts: { surface?: EditorSurface } = {}) {
     tidyMindBranchesSelected,
     tidyMindMap,
     mindArrangeActions,
-    toggleChecklistItem,
     setPageHeading,
     setWebRows,
     appendWebRowTo,
@@ -4553,8 +4265,6 @@ export function useEditorState(opts: { surface?: EditorSurface } = {}) {
     toggleRevealForMe,
     setSessionConfigFor,
     pickerFor,
-    collabElements,
-    quiz,
     qaBoard,
     setRatingSelected,
     setRatingAnimSelected,
@@ -4681,5 +4391,40 @@ export function useEditorState(opts: { surface?: EditorSurface } = {}) {
     toggleFavourite,
     viewport,
     writeUserPreferences,
+    // What the canvas's state reads besides the fields above (components/canvas/state/useCanvasState.ts).
+    activeTheme,
+    addBoxed,
+    addBoxedAt,
+    applyElementDelta,
+    broadcastFocusHere,
+    broadcastReaction,
+    canEdit,
+    commitTabs,
+    documentShareable,
+    drawMode,
+    clipboardFileDrop: dropBoardFile,
+    editsBlocked,
+    endVoteUntallied: endVote,
+    eraserSettings,
+    highlighter,
+    ideaPosts,
+    liveActiveElements,
+    markCheckpoint,
+    markTabLoaded,
+    participant,
+    photoPicker,
+    planItems,
+    presetCardTypes,
+    reactions,
+    remoteViewports,
+    roomRef,
+    runsBlocked,
+    sheetChartIds,
+    structureBlocked,
+    structureCreateBlocked,
+    styleMemory,
+    tick,
+    toast,
+    zoomRef,
   };
 }
