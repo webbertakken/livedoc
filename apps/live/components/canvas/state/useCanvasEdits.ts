@@ -12,9 +12,9 @@ import { useSheetCsvDrop } from '@/hooks/sheets/useSheetCsvDrop';
 import { writeUserPreferences } from '@/lib/user-preferences';
 import type { DrawingEditor } from './useCanvasDrawing';
 
-// The canvas's edits that its own tools, palette and panels call (docs/specs/008-canvas/): a tag's colour, the Path tool, the
-// eraser, Quick Style, a file dropped, a library shape placed, a Board or Dashboard tab started. Each runs only when
-// called from the canvas, so none has anything to do before a canvas tab shows.
+// The canvas's edits that its own tools, palette and panels call (docs/specs/008-canvas/): a tag's colour, the Path
+// tool, the eraser, Quick Style, a file dropped, a library shape placed, a Board or Dashboard tab started. Each runs
+// only when called from the canvas, so none has anything to do before a canvas tab shows.
 export function useCanvasEdits(core: DrawingEditor) {
   const {
     activeId,

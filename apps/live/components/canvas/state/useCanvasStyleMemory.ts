@@ -4,11 +4,12 @@ import type { Element, Tab } from '@livedoc/document';
 import type { DocumentCore } from '@/app/document/[id]/EditorContext';
 import { useStyleMemory } from '@/hooks/canvas/useStyleMemory';
 
-// Style memory on the canvas (docs/specs/008-canvas/quick-style-panel.md; docs/specs/006-document/kinds-outside-the-canvas.md
-// "The editor's state"): what the panel or the context menu last chose per element kind, kept in this person's own
-// browser and applied to the next element they draw. Only styling records into it and only drawing reads it, so it
-// lives with them; it loads at the first canvas tab shown and writes what is pending when the canvas state unmounts.
-// The style setters get `commit` / `tickTabs` wrapped to record into it.
+// Style memory on the canvas (docs/specs/008-canvas/quick-style-panel.md;
+// docs/specs/006-document/kinds-outside-the-canvas.md "The editor's state"): what the panel or the context menu last
+// chose per element kind, kept in this person's own browser and applied to the next element they draw. Only styling
+// records into it and only drawing reads it, so it lives with them; it loads at the first canvas tab shown and writes
+// what is pending when the canvas state unmounts. The style setters get `commit` / `tickTabs` wrapped to record into
+// it.
 export function useCanvasStyleMemory(core: DocumentCore) {
   const {
     activeId,

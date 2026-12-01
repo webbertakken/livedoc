@@ -9,11 +9,11 @@ import { useEditorNotes } from '@/hooks/canvas/useEditorNotes';
 import { usePortalSetters } from '@/hooks/canvas/usePortalSetters';
 
 // Editing on the canvas (docs/specs/006-document/kinds-outside-the-canvas.md "The editor's state"): a label's edit,
-// type-to-edit, click and shift-click select (useSelectionEditing), the portal and session setters of the element's menu
-// (usePortalSetters), an element's note (useEditorNotes, its popover drawn by the canvas), and the canvas's
-// accessibility upkeep (useCanvasA11y: Tab between elements while the canvas has
-// the focus, and the selection announced). The acts run when the canvas calls them; the upkeep listens only while a
-// canvas tab shows and only moves this person's own selection.
+// type-to-edit, click and shift-click select (useSelectionEditing), the portal and session setters of the element's
+// menu (usePortalSetters), an element's note (useEditorNotes, its popover drawn by the canvas), and the canvas's
+// accessibility upkeep (useCanvasA11y: Tab between elements while the canvas has the focus, and the selection
+// announced). The acts run when the canvas calls them; the upkeep listens only while a canvas tab shows and only moves
+// this person's own selection.
 export function useCanvasEditing(core: DocumentCore) {
   const {
     activeId,

@@ -26,11 +26,10 @@ export function useCanvasState(core: DocumentCore) {
   // The tool's upkeep before drawing's: a mode's tool is set before the dock picks up its pen on entering Draw mode.
   const tool = useCanvasToolUpkeep(core);
   // The tiers (canvas-tiers.ts). First what the canvas keeps beside the core: style memory, which styling records into
-  // and drawing reads, and Add from Photo's entry points, which the clipboard and search read. Then what reads only that:
-  // editing (the clipboard pastes text into a label
-  // through its type-to-edit), styling, the elements' acts and the view (the drag reads the pinch). Then the
-  // selection's acts, the clipboard and the board's acts, then drawing (the Arrow arms the connect), then the keys,
-  // search and the canvas's edits, which read all of it with the core.
+  // and drawing reads, and Add from Photo's entry points, which the clipboard and search read. Then what reads only
+  // that: editing (the clipboard pastes text into a label through its type-to-edit), styling, the elements' acts and
+  // the view (the drag reads the pinch). Then the selection's acts, the clipboard and the board's acts, then drawing
+  // (the Arrow arms the connect), then the keys, search and the canvas's edits, which read all of it with the core.
   const memory = useCanvasStyleMemory(core);
   const photo = useCanvasPhotoImport(core);
   const canvasCore = { ...core, ...memory, ...photo };
