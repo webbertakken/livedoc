@@ -34,6 +34,9 @@ a spreadsheet in use); each band below is checked against it.
     anyone who forgets the key (default, D187).
   - It is the person's own view, open to a Viewer: never saved, sent or undone, and off each time the spreadsheet
     opens; it is not the browser's full screen (default, D188).
+- **In an embed** ([Embeds](../013-workspace/embeds.md)) a spreadsheet draws its grid and its sheet bar alone, as
+  Google's embedded sheet: no title row, menu bar, toolbar or formula bar, and no Exit Full Screen. The sheet bar is
+  the embed's tab switcher, and **Open in LiveDoc** sits at its right end, clear of the sheets (default, D705).
 
 ## Menu bar
 

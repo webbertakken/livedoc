@@ -18,6 +18,10 @@ The embed route mounts the same editor page component with an `embed` flag. The 
 - **Suppresses the visitor identity screen.** A "what's your name" card inside a README iframe is wrong; embed sessions keep their default guest identity silently. They still join the realtime room like any view-role visitor, so embedded documents **live-update** as the document is edited (the room's whole-tab ops; [API app](../015-api/api.md)). If the WebSocket can't connect, the embed simply shows the fetch-time content, which is the existing degradation path.
 - Renders, bottom-left, an **"Open in LiveDoc" badge** linking to the full share view (`/document/shared?s=<code>`, new tab; the acquisition loop) and, only when the document has more than one tab, an **embed tab switcher**. The switcher is a compact hamburger button showing the current tab's name; tapping it opens a dropdown **above** listing the tabs. A fixed-width button (rather than a horizontal pill row) keeps the chrome from stretching across the canvas and colliding with the bottom-right ZoomControls dock when a document has many tabs.
 
+A spreadsheet's embed draws its grid and sheet bar alone, the sheet bar standing for the tab switcher and holding
+the badge ([Surface](../029-sheets/surface.md#layout)); File › Share › Publish to Web hands out its link and iframe
+([Files and print](../029-sheets/files-and-print.md#copies-sharing-and-publishing)).
+
 The share-password gate ([Share password](share-password.md)) renders inside the iframe exactly as it does on the share view. Browsers partition third-party iframe storage, so the cached password is per-embedding-site: visitors enter it once per site, which is acceptable for a password-protected artifact. NotFound (revoked code) and the API-error card render minimal versions inside the frame, without the app header or Explorer.
 
 ## Frame headers

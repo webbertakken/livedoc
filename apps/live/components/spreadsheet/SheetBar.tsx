@@ -6,7 +6,7 @@
 // them, as a tab list's do; each tab has its menu (spreadsheet.md "Sheets in the sheet bar"). Each tab shows who else
 // is on that sheet, in their colour (sheet-store.md "Live for everyone"). Its end keeps room for the selection's
 // summary, drawn there by the open sheet (SheetBarSummary).
-import { useContext, useRef, useState, type KeyboardEvent } from 'react';
+import { useContext, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { lucideMenu, lucidePlus } from '@livedoc/icons/lucide';
 import { Tooltip, lucideGlyph } from '@livedoc/ui';
 import { shownTabs } from '@/lib/spreadsheet/sheet-bar-places';
@@ -41,6 +41,7 @@ export function SheetBar({
   looks = NO_LOOKS,
   copyTo = null,
   formLinks = null,
+  trailing = null,
 }: {
   // Every sheet tab, hidden ones too (All Sheets lists them).
   tabs: readonly SheetBarTab[];
@@ -58,6 +59,8 @@ export function SheetBar({
   copyTo?: SheetCopyTo | null;
   // The sheets forms write to, and Unlink Form (plan-links.md "Form responses").
   formLinks?: SheetFormLinks | null;
+  // What sits at its right end, after the summary: an embed's Open in LiveDoc (surface.md "Layout", D705).
+  trailing?: ReactNode;
 }) {
   const list = useRef<HTMLDivElement | null>(null);
   const [menu, setMenu] = useState<SheetTabMenuAt | null>(null);
@@ -160,6 +163,7 @@ export function SheetBar({
         ))}
       </div>
       <div ref={summarySlot} data-sheet-summary className="ml-auto flex shrink-0 items-center" />
+      {trailing}
       {menu && menuTab && actions ? (
         <SheetTabMenu
           at={menu}

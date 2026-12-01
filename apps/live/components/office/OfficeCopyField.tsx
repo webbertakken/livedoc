@@ -8,7 +8,16 @@ import { debugLog } from '@/lib/debug-log';
 
 type Copy = 'idle' | 'copied' | 'refused';
 
-export function OfficeCopyField({ label, value }: { label: string; value: string }) {
+export function OfficeCopyField({
+  label,
+  value,
+  onCopied,
+}: {
+  label: string;
+  value: string;
+  // Told once the browser has the value (telemetry).
+  onCopied?: () => void;
+}) {
   const id = useId();
   const field = useRef<HTMLInputElement | null>(null);
   const [copy, setCopy] = useState<Copy>('idle');
@@ -16,6 +25,7 @@ export function OfficeCopyField({ label, value }: { label: string; value: string
     try {
       await navigator.clipboard.writeText(value);
       setCopy('copied');
+      onCopied?.();
     } catch (error) {
       debugLog('[office] copy refused', { label, error: String(error) });
       field.current?.select();

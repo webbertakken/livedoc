@@ -353,8 +353,25 @@ the pages on the left as they print, the settings on the right, and a bar above 
     none (D656).
   - A refusal is logged `[spreadsheet] copy refused`, a copy left private `[spreadsheet] copy not shared`; a copy made
     sends `Document · Duplicated · Spreadsheet`.
-- **Share** is LiveDoc's share dialog; **Publish to the Web** is LiveDoc's public link to a read-only view of the
-  workbook or one sheet, and an embed; neither names Google.
+- **Share** is LiveDoc's share dialog; neither it nor Publish to Web names Google.
+- **File › Share › Publish to Web** (default, D704) is LiveDoc's public view of the whole workbook, through its own
+  sharing: published is an active view link to All tabs ([Share roles](../013-workspace/share-roles.md)). It is the
+  owner's, as every share link is; nobody else sees the item.
+  - The **Publish to the web** dialog says "Anyone with the link can see this spreadsheet, without signing in. It
+    stays up to date as the spreadsheet changes." Under it, **Link** and **Embed** tabs.
+  - **Opens on**: **First sheet**, or a sheet shown in the sheet bar; a sheet adds `#t=<its tab>` to the link and the
+    embed. It reads "Every sheet is visible." under it, whichever is chosen: a choice of start, never a scope.
+  - Not yet published, the primary is **Publish**: it makes the view link, as Share's Anyone with the link does.
+  - Published, the Link tab shows the share view's address (`/document/shared?s=<code>`) and the Embed tab the
+    embed's `<iframe>` ([Embeds](../013-workspace/embeds.md#share-dialog)), each in a read-only field with
+    **Copy**; **Stop publishing** turns off every active view link to All tabs, in Share too, as the dialog says.
+  - With a share password, it says "People are asked for the share password."
+    ([Share password](../013-workspace/share-password.md)).
+  - A refusal is said in the dialog ("Publishing didn't work. Try again."); logged `[spreadsheet] published`,
+    `[spreadsheet] unpublished`, `[spreadsheet] publish failed`; telemetry `Document · Shared · Publish`,
+    `Document · Removed · Publish`, and Copy's `UI · Copied · ShareLink` or `EmbedCode`.
+  - **One sheet alone is not published (gap)**: a sheet's formulas read the others, and formulas are worked out in
+    the browser, so a view of one sheet that hides the rest needs values worked out on the server first.
 - **Rename**, **Move to Bin**, **Details**, **Make Available Offline** are the Explorer's and offline mode's own.
 
 ## Repositories
@@ -435,3 +452,7 @@ The code cites each by its id.
   the view (default).
 - **D703** Make a Copy: the text document's Copy document dialog, its review choices named Copy comments and Include
   resolved comments; with them, a copied sheet's threads go as they are, resolved ones only when asked (default).
+- **D704** Publish to Web: the whole workbook through an active view link to All tabs, the owner's; Opens on a
+  sheet by `#t=`, saying every sheet is visible; Stop publishing turns off every such link (default).
+- **D705** A spreadsheet's embed: the grid and the sheet bar alone, Open in LiveDoc at the sheet bar's end
+  ([Surface](surface.md#layout)) (default).
