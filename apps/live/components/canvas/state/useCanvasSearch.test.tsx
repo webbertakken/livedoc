@@ -91,6 +91,12 @@ describe('useCanvasSearch', () => {
     expect(ids()).toContain('tool:format');
   });
 
+  it('builds the adds only while search is open', () => {
+    ctx = editor({ searchOpen: false });
+    mount();
+    expect(canvasSearchNow()?.paletteItems).toBeUndefined();
+  });
+
   it('withholds a read-only session’s adds', () => {
     ctx = editor({ isReadOnly: true });
     mount();

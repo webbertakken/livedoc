@@ -120,10 +120,13 @@ export function useCanvasSearch(core: DocumentCore): void {
   );
   const readOnly = core.isReadOnly;
   const hasImage = !!core.addImage;
+  // Built only while search is open, as before: the canvas's open never pays for the palette's catalogue.
   const paletteItems = useMemo(
     () =>
-      readOnly ? undefined : buildPaletteSearchItems({ hasImage, catalogues: cataloguesLoaded }),
-    [readOnly, hasImage, cataloguesLoaded],
+      readOnly || !open
+        ? undefined
+        : buildPaletteSearchItems({ hasImage, catalogues: cataloguesLoaded }),
+    [readOnly, open, hasImage, cataloguesLoaded],
   );
 
   useEffect(
