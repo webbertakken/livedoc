@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { createPinnedArrow, createShape, type Element, type Layer } from '@livedoc/document';
-import { cleanupElements, lockedElementIds } from './tab-cleanup';
+import { lockedElementIds } from './locked-element-ids';
+import { cleanupElements } from './tab-cleanup';
 
 // docs/specs/008-canvas/layout-cleanup.md "Locked elements stay put": neither cleanup moves or
 // resizes a locked element, or anything on a locked layer.

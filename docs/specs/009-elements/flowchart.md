@@ -111,7 +111,9 @@ steps of the same chart joins the chart (a merge or a loop) and the chart is lai
 
 The chart is laid out **every time its structure changes**: a step added, removed or retyped, a
 connector between two of its steps added or removed, its direction changed, or a lane added, removed
-or reassigned. One change is one commit and one undo step, layout included.
+or reassigned. One change is one commit and one undo step, layout included. The layout comes with the canvas's
+code: the canvas lays a chart out again through the commit, and nothing else changes a chart's structure
+([Kinds outside the canvas](../006-document/kinds-outside-the-canvas.md#the-editors-state) "Growth").
 
 It is the **layered** layout Auto Layout already uses (Flowchart down / right in
 [Layout cleanup](../008-canvas/layout-cleanup.md)): steps in ranks along the flow, each rank one past
@@ -245,8 +247,8 @@ The code cites each by its id.
 - **D169** How far steps sit from a lane's border: `FLOWCHART_LANE_PAD` = 32 on every side of a lane's body (default).
 - **D170** How short a lane may be: `FLOWCHART_LANE_MIN_LENGTH` = 600 along the flow (default).
 - **D171** How generic edits (an arrow drawn, a delete, a drag into a lane) reach the layout:
-  `flowchartStructureChanged(before, after)` in the commit path; each affected chart is laid out in the same commit
-  (default).
+  `flowchartStructureChanged(before, after)` in the commit path, as the canvas state registers it with the core while
+  mounted; each affected chart is laid out in the same commit (default).
 - **D172** What a copied step belongs to: A new chart per source chart; the copied anchor's new id, else the first
   copy's (default).
 - **D173** Where a step goes when its lane is deleted: The first remaining lane, read at the next layout (`flowLaneId`

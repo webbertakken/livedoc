@@ -75,9 +75,10 @@ import { useCommentMentions } from '@/hooks/collab/useCommentMentions';
 import { isMobileViewportSync } from '@/lib/responsive';
 import { useFormatConfig } from '@/hooks/editor/useFormatConfig';
 import { getTheme } from '@/lib/themes';
-import { isPdfTab, isTextDocumentTab, opensInOf, settleFlowcharts } from '@livedoc/document';
+import { isPdfTab, isTextDocumentTab, opensInOf } from '@livedoc/document';
+import { settleCharts } from '@/hooks/editor/chart-settle-registry';
 import { settleChipsInTabs } from '@/lib/settle-tabs';
-import { lockedElementIds } from '@/lib/tab-cleanup';
+import { lockedElementIds } from '@/lib/locked-element-ids';
 import { useEditorMode } from '@/hooks/editor/useEditorMode';
 import { editorModeShortcut } from '@/hooks/editor/editor-mode-shortcut';
 import { announce } from '@/lib/announcer';
@@ -180,10 +181,6 @@ import { usePresenceRows } from './usePresenceRows';
 import { usePresenceState } from './usePresenceState';
 import { useEditorDialogs } from './useEditorDialogs';
 import { useElementHelpers } from './useElementHelpers';
-import { useMindGrowth } from './useMindGrowth';
-import { useFlowchartGrowth } from './useFlowchartGrowth';
-import { routeGrowth } from './growth-routing';
-import { useMindOutline } from './useMindOutline';
 import { useLayersState } from './useLayersState';
 import { useInlineIconMutators } from './useInlineIconMutators';
 import { usePresenceBroadcast } from './usePresenceBroadcast';
@@ -318,12 +315,13 @@ export function useEditorState(opts: { surface?: EditorSurface } = {}) {
       const before = new Set<Tab>(ts);
       // Flowcharts (docs/specs/009-elements/flowchart.md "The layout"): a chart whose structure this
       // commit changed (an arrow drawn between steps, a step deleted, a step dragged into another
-      // lane) is laid out again in the same commit, whichever path made the change.
+      // lane) is laid out again in the same commit, whichever path made the change, by the settle the canvas state
+      // registers (hooks/editor/chart-settle-registry.ts): only the canvas changes a chart.
       const mapped = mapTabs(ts).map((t) => {
         if (before.has(t)) return t;
         const prev = ts.find((p) => p.id === t.id);
         const settled = prev
-          ? settleFlowcharts(prev.elements, t.elements, () =>
+          ? settleCharts(t.id, prev.elements, t.elements, () =>
               lockedElementIds(t.elements, t.layers),
             )
           : t.elements;
@@ -2581,42 +2579,6 @@ export function useEditorState(opts: { surface?: EditorSurface } = {}) {
 
   // --- Element CRUD --------------------------------------------------------
 
-  // Mind-map growth (docs/specs/009-elements/mind-node.md) and flowchart growth
-  // (docs/specs/009-elements/flowchart.md): Tab / Enter / the "+" ring, routed through one API
-  // (growth-routing.ts) so the keyboard and label-editor plumbing serves both.
-  const growthOpts = {
-    // A Participant grows a mind map or a flowchart (docs/specs/013-workspace/share-roles.md): branches
-    // and steps are content.
-    editsBlocked: contentAddBlocked({
-      participating: participant.participating,
-      canAddContent: participant.can.addContent,
-      blocked: createBlocked,
-      structureBlocked: structureCreateBlocked,
-    }),
-    participating: participant.participating,
-    activeId,
-    activeTab,
-    commitTabs,
-    setSelectedId,
-    setEditingId,
-    scrollIntoView,
-  };
-  const flowchartGrowth = useFlowchartGrowth(growthOpts);
-  const mindGrowth = useMindGrowth(growthOpts);
-  const { addMindParent } = mindGrowth;
-  const { canGrowMindNode, growMindNode, abandonMindNode, escapeGrownMindNode } = routeGrowth(
-    mindGrowth,
-    flowchartGrowth,
-  );
-
-  // Edit Outline (docs/specs/009-elements/mind-node.md "Edit Outline"). See useMindOutline.
-  const mindOutline = useMindOutline({
-    editsBlocked: structureCreateBlocked,
-    activeId,
-    activeTab,
-    commitTabs,
-  });
-
   // Inline-icon attach/detach mutators (a shape's single inline icon).
   // Cohesive slice extracted to useInlineIconMutators: editsBlocked, commit and the elements.
   const { dropIconOnElement, removeIconFromElement, dropIconElementOnShape } =
@@ -2819,8 +2781,6 @@ export function useEditorState(opts: { surface?: EditorSurface } = {}) {
     cycleEditorMode,
     openSearch,
     onShortcutUsed: powerUserOffer.onShortcutUsed,
-    escapeGrownMindNode,
-    canGrowMindNode,
     autoRebindArrowsRef,
     ...dialogs,
     ...uiState,
@@ -3057,10 +3017,6 @@ export function useEditorState(opts: { surface?: EditorSurface } = {}) {
     setBackgroundPattern,
     setTabFont,
     setTabDefaultTextSize,
-    growMindNode,
-    addMindParent,
-    abandonMindNode,
-    mindOutline,
     qaBoard,
     setCanvasTool: pickCanvasTool,
     formatConfig: formatSettings.config,

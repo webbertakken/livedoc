@@ -11,7 +11,7 @@ import {
   type FlowchartStepType,
   type Tab,
 } from '@livedoc/document';
-import { lockedElementIds } from '@/lib/tab-cleanup';
+import { lockedElementIds } from '@/lib/locked-element-ids';
 import { track } from '@/lib/telemetry';
 import { debugLog } from '@/lib/debug-log';
 

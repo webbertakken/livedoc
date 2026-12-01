@@ -11,7 +11,7 @@ import {
   type Tab,
 } from '@livedoc/document';
 import { dressFlowchartConnector, dressFlowchartStep } from '@/lib/flowchart-dress';
-import { lockedElementIds } from '@/lib/tab-cleanup';
+import { lockedElementIds } from '@/lib/locked-element-ids';
 import { useLatest } from '@/hooks/ui/useLatest';
 import type { GrowOptions, HandoffActions } from '@/lib/mind-handoff';
 import {

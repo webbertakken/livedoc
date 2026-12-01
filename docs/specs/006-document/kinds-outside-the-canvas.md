@@ -298,6 +298,13 @@ with the text document):
     own browser, which every commit of a style records into and drawing reads to dress the next element. It loads at
     the first canvas tab shown and writes what is pending when the canvas state unmounts; before it mounts no style is
     committed and nothing is drawn.
+  - Growth is the canvas state's: a mind map's or a flowchart's next element grown by Tab, Enter or the "+" ring, Add
+    Parent, an empty grown element taken back by Escape, and Edit Outline. So is laying a flowchart out again when a
+    commit changes its structure ([Flowchart](../009-elements/flowchart.md#the-layout)): the canvas state registers
+    that settle with the core while mounted, and the core's commit runs it. Before it mounts nothing on a canvas can
+    change a chart, and whatever else commits one (a template, an import) brings it laid out; a commit that changes a
+    tab holding a chart while no settle is registered keeps the chart as it came and logs
+    `[canvas-state] chart settle absent tab=<id>`. The auto layout they need leaves the first load with them.
   - What the canvas's elements do is the canvas state's: an element's and a table cell's link, picked and followed; the
     Behaviour elements' session acts (a session button pressed, a reveal uncovered for this person, a picker rolled),
     which send what the core's session sends; and a vote's results walked through. So are this person's pinch to zoom
