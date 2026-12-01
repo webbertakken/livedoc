@@ -94,14 +94,14 @@ Acrobat has a key for a function LiveDoc has, the key is Acrobat's, unless the b
 | Move the text caret                                  | Arrow keys; ⌥ by word; ⌘ by line | Arrow keys               | specified |
 | Extend the text selection                            | ⇧ with the caret keys            | The same                 | specified |
 | Copy; select all                                     | ⌘C; ⌘A                           | The same                 | built     |
-| Comment on the selection                             | ⌘⌥M                              | None (a text document's) | specified |
+| Comment on the selection                             | ⌘⌥M                              | None (a text document's) | built     |
 | Next, previous mark, link or field                   | Tab, ⇧Tab                        | The same                 | specified |
 | Open the focused mark's comment                      | Enter                            | The same                 | specified |
-| Reply to the comment in focus                        | R                                | The same                 | specified |
-| Resolve the thread in focus                          | E                                | None                     | specified |
+| Reply to the comment in focus                        | R                                | The same                 | built     |
+| Resolve the thread in focus                          | E                                | None                     | built     |
 | Tick the thread in focus (a person's own check mark) | ⇧K                               | The same                 | specified |
 | Clear the comments panel's filters                   | ⌘8                               | The same                 | specified |
-| Leave the thread                                     | Escape                           | The same                 | specified |
+| Leave the thread                                     | Escape                           | The same                 | built     |
 | Move the selected mark                               | Arrow keys; ⇧ by 10              | Arrow keys               | built     |
 | Move the selected object                             | Arrow keys; ⇧ by 10              | Arrow keys               | specified |
 | Resize the selected mark                             | ⌥ with arrow keys `(default)`    | None                     | built     |
@@ -109,7 +109,7 @@ Acrobat has a key for a function LiveDoc has, the key is Acrobat's, unless the b
 | Delete the selected mark                             | Delete or Backspace              | The same                 | built     |
 | Delete the selected object                           | Delete or Backspace              | The same                 | specified |
 | Undo, redo                                           | ⌘Z, ⌘⇧Z                          | The same †               | built     |
-| The comments panel                                   | ⌘⌥⇧A                             | None (a text document's) | specified |
+| The comments panel                                   | ⌘⌥⇧A                             | None (a text document's) | built     |
 
 ## Fields
 

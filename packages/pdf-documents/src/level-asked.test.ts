@@ -1,10 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import * as Y from 'yjs';
-import type { BlobKey } from '@livedoc/document';
-import { pdfLevelAsked } from './level-asked';
+import type { BlobKey, OfficeComment } from '@livedoc/document';
+import { pdfLevelAsked, threadsOwn } from './level-asked';
+import { PDF_MAX_MARKS } from './limits';
 import { PdfLiveChanges } from './live-changes';
 import { Mark, type Quad } from './mark';
 import { PdfChange } from './pdf-change';
+import { PdfThreads } from './threads';
 
 // docs/specs/035-pdf-documents/live-editing-and-storage.md "The room's op kinds": the room checks what an update
 // touches, never who its sender says they are.
@@ -26,6 +28,14 @@ const highlight = (id: string, key: string | null = KEY) =>
     author: 'Ada',
     createdAt: 1_795_000_000_000,
   })!;
+
+/** A comment by the holder of `key`. */
+const said = (id: string, key: string, at = 1_795_000_000_000): OfficeComment => ({
+  id,
+  text: `words ${id}`,
+  at,
+  author: { key, name: key, colour: '#112233' },
+});
 
 /** What the room holds, and one person's document on it, whose changes are read as the updates it sends. */
 function onState(stored: readonly Uint8Array[] = []) {
@@ -54,7 +64,7 @@ describe('pdfLevelAsked', () => {
       PdfChange.fill({ field: 'name', value: 'Ada', by: 'Ada', at: 1_795_000_000_000 }),
     );
     expect(pdfLevelAsked([person.sent[0]!], person.last(), BLOB, KEY)).toBe('participate');
-    person.doc.getMap('threads').set('m1', new Y.Map());
+    PdfThreads.begin(person.doc, 'm1', said('c1', KEY), null);
     expect(pdfLevelAsked(person.sent.slice(0, 2), person.last(), BLOB, KEY)).toBe('participate');
     person.doc.getMap('recognised').set('p:4', new Y.Map());
     expect(pdfLevelAsked(person.sent.slice(0, 3), person.last(), BLOB, KEY)).toBe('participate');
@@ -255,5 +265,72 @@ describe('pdfLevelAsked', () => {
     const person = onState(stored);
     PdfLiveChanges.addMark(person.doc, highlight('m1'));
     expect(pdfLevelAsked(stored, person.last(), BLOB, KEY)).toBe('participate');
+  });
+
+  describe('threads (comments.md "How a thread is kept")', () => {
+    const begun = (key = ANOTHER) =>
+      stateOf((doc) => {
+        PdfLiveChanges.addMark(doc, highlight('m1', key));
+        PdfThreads.begin(doc, 'm1', said('c1', key), null);
+      });
+
+    it('lets a Participant begin a thread of their own on any mark, and reply on another’s', () => {
+      const stored = stateOf((doc) => PdfLiveChanges.addMark(doc, highlight('m1', ANOTHER)));
+      const person = onState(stored);
+      PdfThreads.begin(person.doc, 'm1', said('c1', KEY), null);
+      expect(pdfLevelAsked(stored, person.last(), BLOB, KEY)).toBe('participate');
+      const theirs = begun();
+      const replier = onState(theirs);
+      PdfThreads.reply(replier.doc, 'm1', said('c2', KEY), null);
+      expect(pdfLevelAsked(theirs, replier.last(), BLOB, KEY)).toBe('participate');
+    });
+
+    it('lets a Participant resolve another’s thread and delete their own', () => {
+      const theirs = begun();
+      const person = onState(theirs);
+      PdfThreads.resolve(person.doc, 'm1', true, null);
+      expect(pdfLevelAsked(theirs, person.last(), BLOB, KEY)).toBe('participate');
+      const mine = begun(KEY);
+      const owner = onState(mine);
+      PdfThreads.remove(owner.doc, 'm1', 'c1', null);
+      expect(pdfLevelAsked(mine, owner.last(), BLOB, KEY)).toBe('participate');
+    });
+
+    it('asks an Editor before another’s comment is edited or deleted, or a thread begun in another’s name', () => {
+      const theirs = begun();
+      const editing = onState(theirs);
+      PdfThreads.edit(editing.doc, 'm1', 'c1', { text: 'mine now', at: 2 }, null);
+      expect(pdfLevelAsked(theirs, editing.last(), BLOB, KEY)).toBe('edit');
+      const deleting = onState(theirs);
+      PdfThreads.remove(deleting.doc, 'm1', 'c1', null);
+      expect(pdfLevelAsked(theirs, deleting.last(), BLOB, KEY)).toBe('edit');
+      const forging = onState();
+      PdfThreads.begin(forging.doc, 'm2', said('c9', ANOTHER), null);
+      expect(pdfLevelAsked([], forging.last(), BLOB, KEY)).toBe('edit');
+    });
+
+    it('asks an Editor for a thread on no mark’s id, an entry with no comment, or a session with no key', () => {
+      const odd = onState();
+      PdfThreads.begin(odd.doc, 'not a mark id!', said('c1', KEY), null);
+      expect(pdfLevelAsked([], odd.last(), BLOB, KEY)).toBe('edit');
+      const hollow = onState();
+      hollow.doc.getMap('threads').set('m1', new Y.Map());
+      expect(pdfLevelAsked([], hollow.last(), BLOB, KEY)).toBe('edit');
+      const keyless = onState();
+      PdfThreads.begin(keyless.doc, 'm1', said('c1', KEY), null);
+      expect(pdfLevelAsked([], keyless.last(), BLOB, null)).toBe('edit');
+    });
+
+    it('asks an Editor once the threads outnumber the marks a PDF may hold', () => {
+      const thread = { mark: 'm1', resolved: false, comments: [said('c1', KEY)] };
+      expect(threadsOwn([], [thread], KEY)).toBe(true);
+      expect(
+        threadsOwn(
+          [],
+          Array.from({ length: PDF_MAX_MARKS + 1 }, () => thread),
+          KEY,
+        ),
+      ).toBe(false);
+    });
   });
 });

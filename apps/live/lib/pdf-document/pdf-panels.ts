@@ -9,7 +9,13 @@ import {
 } from '@livedoc/icons/lucide';
 import type { OfficeRailPanel } from '@/components/office/OfficePanelRail';
 import type { OfficePanelSpec } from '@/lib/office/office-panels';
-import { PANEL_EMBEDDED_FILES, PANEL_LAYERS, PANEL_OUTLINE, PANEL_THUMBNAILS } from './pdf-menus';
+import {
+  PANEL_COMMENTS,
+  PANEL_EMBEDDED_FILES,
+  PANEL_LAYERS,
+  PANEL_OUTLINE,
+  PANEL_THUMBNAILS,
+} from './pdf-menus';
 
 export const THUMBNAILS_PANEL: OfficePanelSpec = {
   id: 'thumbnails',
@@ -39,6 +45,14 @@ export const LAYERS_PANEL: OfficePanelSpec = {
   item: PANEL_LAYERS,
 };
 
+/** The comments panel (comments.md "The comments panel"), on the right: everyone's who reads the PDF. */
+export const COMMENTS_PANEL: OfficePanelSpec = {
+  id: 'comments',
+  title: 'Comments',
+  side: 'right',
+  item: PANEL_COMMENTS,
+};
+
 /** The rail's panels, in the spec's order. */
 export const PDF_RAIL: readonly OfficeRailPanel[] = [
   { spec: THUMBNAILS_PANEL, icon: lucideGalleryVertical },
@@ -47,4 +61,7 @@ export const PDF_RAIL: readonly OfficeRailPanel[] = [
   { spec: LAYERS_PANEL, icon: lucideLayers },
 ];
 
-export const PDF_PANELS: readonly OfficePanelSpec[] = PDF_RAIL.map((panel) => panel.spec);
+export const PDF_PANELS: readonly OfficePanelSpec[] = [
+  ...PDF_RAIL.map((panel) => panel.spec),
+  COMMENTS_PANEL,
+];

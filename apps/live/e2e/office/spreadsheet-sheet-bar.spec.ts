@@ -91,6 +91,8 @@ test('adds, renames, duplicates and deletes sheets, each undone in one step', as
   await page.keyboard.press('Shift+F11');
   await expect.poll(() => tabNames(page)).toEqual(['Sheet1', 'Sheet4', 'Copy of Sheet1', 'Data']);
   await expect(page.locator(READY)).toBeVisible();
+  // Alt+1 is the grid's own key: pressed once the new sheet's grid holds the keys, never while it mounts.
+  await expect(page.getByRole('grid')).toBeFocused();
   await page.keyboard.press('Alt+Digit1');
   await expect(page.getByRole('textbox', { name: 'Sheet name' })).toBeFocused();
   await page.keyboard.press('Escape');

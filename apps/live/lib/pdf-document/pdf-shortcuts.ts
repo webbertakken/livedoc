@@ -7,6 +7,8 @@ import { TEXT_DOCUMENT_SHORTCUTS } from '@/lib/text-document/text-document-short
 import {
   COPY,
   DARK_PAGES,
+  INSERT_COMMENT,
+  PANEL_COMMENTS,
   FIND,
   FULL_SCREEN,
   GO_TO_NEXT_VIEW,
@@ -101,6 +103,13 @@ const PANELS: readonly ShortcutRow[] = [
     keys: { pc: 'Ctrl+Alt+Shift+T', mac: '⌘+Option+Shift+T', chromeos: 'Ctrl+Alt+Shift+T' },
     status: 'built',
   },
+  {
+    id: PANEL_COMMENTS,
+    group: 'Panels',
+    action: 'The comments panel',
+    keys: { pc: 'Ctrl+Alt+Shift+A', mac: '⌘+Option+Shift+A', chromeos: 'Ctrl+Alt+Shift+A' },
+    status: 'built',
+  },
 ];
 
 /** Copy and Select all (keyboard-shortcuts.md "Selections, marks and comments"): the surface hears them itself, ⌘C
@@ -119,6 +128,13 @@ const SELECTIONS: readonly ShortcutRow[] = [
     action: 'Select all',
     keys: { pc: 'Ctrl+A', mac: '⌘+A', chromeos: 'Ctrl+A' },
     status: 'surface',
+  },
+  {
+    id: INSERT_COMMENT,
+    group: 'Selections, marks and comments',
+    action: 'Comment on the selection',
+    keys: { pc: 'Ctrl+Alt+M', mac: '⌘+Option+M', chromeos: 'Ctrl+Alt+M' },
+    status: 'built',
   },
 ];
 

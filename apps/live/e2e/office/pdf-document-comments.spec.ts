@@ -1,0 +1,82 @@
+import { textPdf } from '@livedoc/pdf-documents/testing';
+import { expect, expectNoPageErrors, test } from '../fixtures';
+import { officeMenuItem } from './office-menus';
+import { dragAcrossFirstLine, dropPdf, PAGE_ONE, pageOneDrawn } from './pdf-document-pages';
+
+// A thread on selected text end to end (docs/specs/035-pdf-documents/comments.md "Anchors", "How a thread is kept",
+// "Threads", "The comments panel"; keyboard-shortcuts.md ⌘⌥M, ⌘⌥⇧A): text selected and Comment pressed opens a
+// draft in the margin; sent, it is a highlight in the comment colour with its thread's card beside the page; a reply
+// lands in it; the comments panel lists it by its anchor; resolving takes the card away and the panel reopens it.
+
+test('a comment on selected text is a highlight with its thread, in the margin and the comments panel', async ({
+  page,
+  pageErrors,
+}) => {
+  test.setTimeout(120_000);
+  await page.setViewportSize({ width: 1400, height: 900 });
+  await page.goto('/explorer/all');
+  await expect(page.getByRole('heading', { name: 'My Documents' }).first()).toBeVisible();
+  await dropPdf(page, 'Lease.pdf', await textPdf(2));
+  await page.waitForURL(/\/document\//, { timeout: 30_000 });
+  const first = await pageOneDrawn(page);
+  const highlights = page.locator(`${PAGE_ONE} [data-pdf-mark-kind="highlight"]`);
+
+  // Nothing selected: Comment is dimmed (the Note is not built yet).
+  const comment = await officeMenuItem(page, ['Insert', 'Comment']);
+  await expect(comment).toHaveAttribute('aria-disabled', 'true');
+  await page.keyboard.press('Escape');
+
+  // Text selected, ⌘⌥M (Ctrl+Alt+M here): the draft opens beside the page, its field focused.
+  await dragAcrossFirstLine(page, first, { from: 2, to: 120 });
+  await expect(page.locator(`${PAGE_ONE} [data-pdf-text-selection]`)).toHaveCount(1);
+  await page.keyboard.press('Control+Alt+M');
+  const draft = page.getByRole('group', { name: 'New comment' });
+  await expect(draft).toBeVisible();
+  const field = draft.getByRole('textbox', { name: 'Add a comment' });
+  await expect(field).toBeFocused();
+  // Beside the page where there is room, else over its right edge: inside the window either way.
+  const pageBox = (await first.boundingBox())!;
+  const draftBox = (await draft.boundingBox())!;
+  expect(draftBox.x).toBeGreaterThan(pageBox.x);
+  expect(draftBox.x + draftBox.width).toBeLessThanOrEqual(1400);
+  await page.screenshot({ path: test.info().outputPath('pdf-comments-draft.png') });
+
+  // Sent: one highlight, the selection gone, the thread's card beside it with the comment.
+  await field.fill('Is this the latest figure?');
+  await draft.getByRole('button', { name: 'Comment', exact: true }).click();
+  await expect(draft).toHaveCount(0);
+  await expect(highlights).toHaveCount(1);
+  const card = page.getByRole('group', { name: /^Comment by .+ on '.+', page 1$/ });
+  await expect(card).toBeVisible();
+  await expect(card).toContainText('Is this the latest figure?');
+  const markTop = (await highlights.first().boundingBox())!.y;
+  expect(Math.abs((await card.boundingBox())!.y - markTop)).toBeLessThan(4);
+
+  // A reply lands in the thread.
+  const reply = card.getByRole('textbox', { name: 'Add a comment' });
+  await reply.fill('Yes, from the March report.');
+  await card.getByRole('button', { name: 'Comment', exact: true }).click();
+  await expect(card).toContainText('Yes, from the March report.');
+  await page.screenshot({ path: test.info().outputPath('pdf-comments-thread.png') });
+
+  // ⌘⌥⇧A opens the comments panel: the thread by its anchor, with its reply counted.
+  await page.locator('[data-pdf-pages]').first().focus();
+  await page.keyboard.press('Control+Alt+Shift+KeyA');
+  const panel = page.getByRole('complementary', { name: 'Comments' });
+  await expect(panel).toBeVisible();
+  const row = panel.getByRole('button', { name: /^Go to comment by .+ on “on '.+', page 1”$/ });
+  await expect(row).toBeVisible();
+  await expect(panel).toContainText('1 reply');
+  await page.screenshot({ path: test.info().outputPath('pdf-comments-panel.png') });
+
+  // Resolved: the card leaves the margin; the panel says Resolved and reopens it.
+  await card.getByRole('button', { name: 'Resolve' }).click();
+  await expect(card).toHaveCount(0);
+  const reopen = panel.getByRole('button', { name: /^Reopen comment by / });
+  await reopen.click();
+  await expect(reopen).toHaveCount(0);
+  await row.click();
+  await expect(card).toBeVisible();
+
+  expectNoPageErrors(pageErrors);
+});

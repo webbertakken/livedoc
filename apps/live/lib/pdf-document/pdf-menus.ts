@@ -143,6 +143,8 @@ export const PANEL_OUTLINE = 'panel-outline';
 export const PANEL_EMBEDDED_FILES = 'panel-embedded-files';
 /** View > Layers: the file's PDF layers, shown or hidden for one person (reading-surface.md "Layers"). */
 export const PANEL_LAYERS = 'panel-layers';
+/** View > Comments: every thread of the PDF (comments.md "The comments panel"). */
+export const PANEL_COMMENTS = 'panel-comments';
 
 /** View > Zoom's percentages: Acrobat's own levels from 50% ("View"). */
 export const PDF_ZOOM_MENU_PERCENTS: readonly number[] = [
@@ -289,7 +291,7 @@ export const PDF_MENUS: OfficeCatalogue = [
     item('panel-signatures', 'Signatures', 'view', CHECK),
     item('panel-fields', 'Fields', 'view', { ...CHECK, keywords: ['form'] }),
     SEPARATOR,
-    item('panel-comments', 'Comments', 'view', CHECK),
+    item(PANEL_COMMENTS, 'Comments', 'view', { ...BUILT, ...CHECK, shortcut: PANEL_COMMENTS }),
     item('show-marks', 'Marks', 'view', { ...CHECK, keywords: ['annotations', 'hide'] }),
     item(DARK_PAGES, 'Dark pages', 'view', {
       ...BUILT,
@@ -321,7 +323,11 @@ export const PDF_MENUS: OfficeCatalogue = [
   ]),
   // A mark's tool is taken in hand by its item and stays there: one of a set with Select and Hand ("The toolbar").
   menu('insert', 'Insert', [
-    item(INSERT_COMMENT, 'Comment', 'participate', { keywords: ['note'] }),
+    item(INSERT_COMMENT, 'Comment', 'participate', {
+      ...BUILT,
+      keywords: ['note'],
+      shortcut: INSERT_COMMENT,
+    }),
     SEPARATOR,
     item(TOOL_HIGHLIGHT, 'Highlight', 'participate', {
       checkable: 'radio',

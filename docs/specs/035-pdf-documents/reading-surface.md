@@ -518,7 +518,8 @@ A press on a bookmark, or on a link of a page ([Security](security.md#links-and-
   - **Highlight** marks the selected text, as a drag with the Highlight tool does, and clears the selection; it is
     drawn only while text is selected and the person is in Reviewing. **Find "…"** opens Find with the selected text,
     its first 30 characters in its label `(default)`, drawn only while text is selected.
-  - Add comment is drawn dimmed until [Comments](comments.md) are built; nothing is yet under the pointer to offer.
+  - **Add comment** comments on the selected text ([Comments](comments.md#anchors)); with nothing selected it is
+    dimmed until the Note is built.
   - From the keyboard it opens at the selection's first rectangle, or the middle of the pages with none `(default)`.
 - Memory is bounded: pages left behind are closed in the engine and tiles kept to `PDF_TILE_CACHE_BYTES`.
 
@@ -636,7 +637,7 @@ pan-y`); **two fingers** pan, what was under their middle staying under it, at t
   - The bar floats above the selection, below it where the window's top would cut it, and follows it as the pages
     scroll or zoom; it is a toolbar named "Selection", its buttons 44 px tall.
   - Its buttons are those that can act now `(default)`: Copy (dimmed where the file asks not to be copied, as the
-    menu's is), Highlight while a mark may be made, and Comment once comments are built.
+    menu's is), Highlight while a mark may be made, and Comment while a comment may be made.
   - A press elsewhere, Escape and a change of the pages clear the selection, its handles and its bar together; a
     selection a mouse or a pen made has neither handles nor bar.
   - Logged `[pdf] text-long-pressed page=<n> selected=<yes|no>`.
