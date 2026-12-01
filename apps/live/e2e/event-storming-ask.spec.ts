@@ -12,6 +12,12 @@ import { expect, pageOwnerHeaders, test } from './fixtures';
 
 test.use({ colorScheme: 'dark', launchOptions: { args: ['--mute-audio'] } });
 
+// The board routes the capabilities to say whether a model is there (startAskBoard); one still answering when a test
+// ends goes with it, rather than failing the worker and the test after it.
+test.afterEach(async ({ page }) => {
+  await page.unrouteAll({ behavior: 'ignoreErrors' });
+});
+
 type Stored = { id: string; esSuggestion?: { by?: string }; esLanePlan?: unknown };
 type StoredTab = { elements: Stored[]; esAbout?: string; esDeclined?: unknown[] };
 
