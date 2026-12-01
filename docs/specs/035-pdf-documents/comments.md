@@ -154,6 +154,8 @@ The shell's side panel (⌘⌥⇧A):
   - A markup annotation begins a thread where it has words in `Contents` (a Note's, a highlight's, a shape's), or
     where a reply answers it; a Text box's, a Callout's and a stamp's words are their own, never a comment.
   - A `Text` answering it with `RT` `R`, or with no `RT`, is a reply; replies are ordered by `CreationDate`, else `M`.
+  - A comment with neither `CreationDate` nor `M` has no time: its card and its panel row show none, and it sorts
+    last by date `(default)`.
   - Its latest state reply in the `Review` model resolves it where it says `Completed` or `Accepted`.
   - Each comment read is "From the file": the file's `T` as its name, no key, never a person ([Authors](#authors)).
   - Counted once a file: `[pdf] threads-read count=<threads> replies=<replies> from-file=<comments>`; a file whose

@@ -24,7 +24,7 @@ import { useMentionAutocomplete } from '@/hooks/ui/useMentionAutocomplete';
 import { useMentionScope } from '@/components/canvas/collab/comment/MentionContext';
 import { initialsOf } from '@/lib/identity';
 import { AuthorDisc } from '@/components/primitives/AuthorDisc';
-import { formatRelativeTimeCompact, useRelativeNow } from '@/lib/relative-time';
+import { formatRelativeTimeCompact, hasKnownTime, useRelativeNow } from '@/lib/relative-time';
 import type { ReactionChip } from '@/lib/office/review/comment-reactions';
 import { CommentReactions } from './CommentReactions';
 
@@ -343,16 +343,18 @@ function CommentRow({
       <div className="min-w-0 flex-1">
         <div className="flex items-baseline gap-1 text-body">
           <span className="truncate text-slate-900 dark:text-slate-50">{comment.authorName}</span>
-          <Tooltip label={when}>
-            <time
-              dateTime={new Date(comment.createdAt).toISOString()}
-              aria-label={when}
-              tabIndex={0}
-              className="shrink-0 text-supporting text-slate-500 outline-none focus-visible:underline dark:text-slate-400"
-            >
-              {formatRelativeTimeCompact(now - comment.createdAt)}
-            </time>
-          </Tooltip>
+          {hasKnownTime(comment.createdAt) ? (
+            <Tooltip label={when}>
+              <time
+                dateTime={new Date(comment.createdAt).toISOString()}
+                aria-label={when}
+                tabIndex={0}
+                className="shrink-0 text-supporting text-slate-500 outline-none focus-visible:underline dark:text-slate-400"
+              >
+                {formatRelativeTimeCompact(now - comment.createdAt)}
+              </time>
+            </Tooltip>
+          ) : null}
         </div>
         {note ? <p className="text-supporting text-slate-500 dark:text-slate-400">{note}</p> : null}
         {editing !== null && onEdit ? (

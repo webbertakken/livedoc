@@ -64,6 +64,9 @@ export function formatRelativeTimeCompact(deltaMs: number): string {
 // SSR (`getServerSnapshot` returns 0 deterministically so the SSR
 // HTML and the first client render agree) and lets every consumer
 // subscribe + unsubscribe without each hook owning its own state.
+/** Whether a comment's time is known: a file's comment with no date in the file has none (its time 0). */
+export const hasKnownTime = (createdAt: number): boolean => createdAt > 0;
+
 export const RELATIVE_TICK_MS = 30_000;
 
 const tickListeners = new Set<() => void>();

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { formatRelativeTime, formatRelativeTimeShort } from './relative-time';
+import { formatRelativeTime, formatRelativeTimeShort, hasKnownTime } from './relative-time';
 
 // Both formatters take a millisecond delta and walk the same threshold
 // ladder (just now → secs → mins → hours → yesterday → days). We pin
@@ -69,5 +69,13 @@ describe('formatRelativeTimeShort (compact)', () => {
     expect(formatRelativeTimeShort(5 * HOUR)).toBe('5 hours ago');
     expect(formatRelativeTimeShort(DAY)).toBe('yesterday');
     expect(formatRelativeTimeShort(3 * DAY)).toBe('3 days ago');
+  });
+});
+
+describe('hasKnownTime', () => {
+  it('reads a time of 0 or less as unknown', () => {
+    expect(hasKnownTime(0)).toBe(false);
+    expect(hasKnownTime(-1)).toBe(false);
+    expect(hasKnownTime(1)).toBe(true);
   });
 });
