@@ -7,6 +7,7 @@ import { pdfDigest } from '../digest';
 import { FileSignature } from '../file-signature';
 import { DARK_PAGES_LOG_EVERY } from '../limits';
 import { PdfLiveChanges } from '../live-changes';
+import { PdfThreads } from '../threads';
 import { bakeChanges } from './bake';
 import { cutPages } from './cut-pages';
 import { PdfReader, type Pdfium } from './reader';
@@ -151,11 +152,15 @@ export function pdfEngineOver(
         removed: PdfLiveChanges.removed(changes),
         turns,
         pictures,
+        threads: PdfThreads.read(changes),
       },
       password,
       typesetter,
     );
     if (!baked.ok) return baked;
+    const { count, replies, lost } = baked.threadsWritten;
+    if (count + lost > 0)
+      log(`[pdf] threads-written count=${count} replies=${replies} lost=${lost}`);
     if (baked.glyphsMissing > 0) log(`[pdf] glyphs-missing count=${baked.glyphsMissing}`);
     // Handed out only once the reader has opened it again with the pages it had, each turned page standing as it
     // was turned (saving.md "The validators' claim").

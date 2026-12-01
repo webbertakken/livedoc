@@ -122,7 +122,23 @@ The shell's side panel (⌘⌥⇧A):
 | The author                                | A name. The file has no place for an account                                            | A name and no account ([Authors](#authors))                               |
 
 - Threads are written as an addition, with the marks ([Saving](saving.md#addition-or-rewrite)).
-- A pop-up note other readers show for a mark is the mark's own `Popup`, written closed.
+- **Where the first comment goes** `(default)`: in the mark's `Contents` where the mark has no words of its own
+  there and the same person made the mark and the comment (by key); otherwise, on a Text, a Callout or a stamp
+  (whose `Contents` is its words), on a mark someone else made, and on any of the file's own marks (whose
+  `Contents` the file wrote), it is written as the first reply. The mark's own `T`, `M` and `CreationDate` stay the
+  mark's.
+- **A reply** is written as Acrobat writes one `(default)`: a `Text` with `IRT` to the mark, `RT` `R`, `Name`
+  `Comment`, flags Print, NoZoom and NoRotate (28), the mark's `Rect` and an empty appearance, so no reader draws it
+  on the page; `NM` its comment's id, `Contents` its words, `T` its author's name, `CreationDate` its time and `M`
+  its edit time, else its time. Replies are written in their order.
+- **A resolved thread** is a state reply as Acrobat writes one `(default)`: a `Text` with `IRT` to the mark,
+  `StateModel` `Review`, `State` `Completed`, hidden (flags 30), its `NM` the mark's id with `/resolved`, its `M`
+  the thread's latest comment's time. It names no one: LiveDoc keeps no one as who resolved it. An open thread has
+  none.
+- A thread whose mark is gone, or whose mark's page the file lacks, is not written; the bake counts it with the
+  anchors lost (`[pdf] threads-written count=<n> replies=<n> lost=<n>`).
+- A pop-up note other readers show for a mark is the mark's own `Popup`, written closed, for a LiveDoc mark with a
+  thread: its `Rect` 180 by 120 points at the mark's top right, held inside the page `(default)`.
 - **Import comments** reads an FDF or XFDF file's annotations onto this PDF as marks and threads, each "From the
   file"; one whose page is absent is listed and skipped. **Export comments** writes every mark and thread as XFDF
   (or FDF), for another reader.
