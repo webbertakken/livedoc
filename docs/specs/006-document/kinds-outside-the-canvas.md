@@ -302,6 +302,8 @@ with the text document):
     Behaviour elements' session acts (a session button pressed, a reveal uncovered for this person, a picker rolled),
     which send what the core's session sends; and a vote's results walked through. So are this person's pinch to zoom
     and the eraser's settings.
+  - Applying what the AI panel returns (a generated diagram, a clean-up) is the canvas state's act: the panel shows
+    only over a canvas, and its elements are merged into the tab as one undo step.
   - An event-storming board's acts are the canvas state's: its notes, contexts and structure, suggestions and suggested
     changes, lane plans and arranging, asks, and the Review panel's writes. The board's menus, panels and popovers start
     them.

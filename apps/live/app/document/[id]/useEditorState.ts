@@ -153,7 +153,6 @@ import {
   createTab,
   deriveTabLoadState,
   mayDeleteDocument,
-  mergeAiElements,
   patchTab,
 } from './editor-page-helpers';
 import { useSyncInPlace } from './useSyncInPlace';
@@ -2139,17 +2138,6 @@ export function useEditorState(opts: { surface?: EditorSurface } = {}) {
     toastInfo: toast.info,
   });
 
-  // Apply AI-returned elements as a single undo block (docs/specs/007-editor/ai-assistance.md).
-  // Generate handles both modifications and additions in one pass:
-  //   - Elements whose ID matches an existing element → replace in place
-  //   - Elements with a new ID → append; deduplicate if the AI reused a
-  //     short ID (e.g. "ai-001") from a previous generation, remapping
-  //     arrow endpoints to keep connections intact.
-  // Clean always gets the full element list back so it replaces everything.
-  const applyAiElements = (elements: Element[], mode: 'generate' | 'clean') => {
-    commit((existingEls) => mergeAiElements(existingEls, elements, mode));
-  };
-
   // Whether a Plan board covers the canvas (docs/specs/026-plan/plan-board.md "Fill Tab"): see usePlanCoverWiring.
   usePlanCoverWiring({ activeTab, tabs });
   // Plan's starts make a spreadsheet and link it (docs/specs/029-sheets/plan-links.md "Starts and tours"), filed
@@ -2921,7 +2909,6 @@ export function useEditorState(opts: { surface?: EditorSurface } = {}) {
     remoteTabFocus,
     aiCapable,
     anyWelcomeOpen,
-    applyAiElements,
     applyImageToElement,
     autoAlignTab,
     autoLayoutTab,
