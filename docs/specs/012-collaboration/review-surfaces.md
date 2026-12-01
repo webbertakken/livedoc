@@ -17,6 +17,8 @@ in its content and what it puts in them ([Review](../034-text-documents/review.m
 - A thread: comments with author, time, reactions, edit and delete for their author, resolve and reopen, mentions,
   assign; the composer with `@` / `+` mentions. The same data and ops as LiveDoc's comments today
   ([Comment mentions](comment-mentions.md), [Assigned actions](assigned-actions.md)), so the Inbox reads them alike.
+- Sending a comment keeps the keys in the composer's field, emptied, so the next key is the person's and the kind's
+  shortcuts still hear it `(default)`.
 - Placed in the margin beside its anchor, stacked down in anchor order 8 px apart when they would overlap; the selected
   thread moves to sit level with its anchor.
 
