@@ -65,7 +65,10 @@ export function OfficeThreadReading({ reading }: { reading: OfficeThreadReadingS
             }}
             className={ICON_BUTTON}
           >
-            <span aria-hidden className="inline-flex size-icon-chevron rounded-full border-2 border-current" />
+            <span
+              aria-hidden
+              className="inline-flex size-icon-chevron rounded-full border-2 border-current"
+            />
           </button>
         </HoverCard>
       ) : null}

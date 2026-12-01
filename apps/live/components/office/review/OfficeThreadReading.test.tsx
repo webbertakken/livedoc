@@ -11,7 +11,9 @@ afterEach(cleanup);
 const THREAD = {
   id: 't',
   resolved: false,
-  comments: [{ id: 'c', text: 'Why?', at: 1, author: { key: 'them', name: 'Kim', colour: '#123' } }],
+  comments: [
+    { id: 'c', text: 'Why?', at: 1, author: { key: 'them', name: 'Kim', colour: '#123' } },
+  ],
 };
 
 function card(reading?: OfficeThreadReadingState) {
