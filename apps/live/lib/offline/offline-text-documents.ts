@@ -4,10 +4,13 @@
 // what is stored in one transaction, so another browser tab's saves are never undone.
 import * as Y from 'yjs';
 import { ApiError } from '../api/core';
+import { joinPartingCopies } from '../live-tab/live-tab-parting';
+import type { PartingStorage } from '../live-tab/live-tab-parting-keys';
 import {
   offlineGetRecord,
   offlineUpdateRecord,
   serializeOfflineWrite,
+  type OfflineDocumentRecord,
   type OfflineTextDocumentState,
 } from './offline-store';
 
@@ -48,4 +51,24 @@ export function offlineSaveTextDocumentState(
       };
     }),
   );
+}
+
+/**
+ * Join what a closing page left of each text document tab to the record ("A page's last moment"), as the tab's next
+ * open would. Answers how many joined.
+ */
+export async function offlineJoinTextDocumentPartingCopies(
+  rec: Pick<OfflineDocumentRecord, 'id' | 'tabs'>,
+  storage: PartingStorage | null,
+): Promise<number> {
+  let joined = 0;
+  for (const tab of rec.tabs) {
+    if (tab.kind !== 'text-document') continue;
+    joined += await joinPartingCopies(
+      storage,
+      { documentId: rec.id, tabId: tab.id, tag: '[text-document]' },
+      (update) => offlineSaveTextDocumentState(rec.id, tab.id, update),
+    );
+  }
+  return joined;
 }

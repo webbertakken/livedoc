@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import * as Y from 'yjs';
 import { Body, TextDocumentState } from '@livedoc/text-documents';
 import { openLocalYjs, type LocalYjsDeps } from './local-yjs-provider';
@@ -44,6 +44,8 @@ const type = (doc: Y.Doc, ...texts: string[]) =>
   TextDocumentState.replaceBody(doc, Body.of(...texts));
 const tick = () => new Promise((resolve) => setTimeout(resolve, 5));
 
+beforeEach(() => localStorage.clear());
+
 describe('openLocalYjs', () => {
   it('starts from the seed, saves an edit after the delay, and reads it back next time', async () => {
     const b = browser();
@@ -67,6 +69,23 @@ describe('openLocalYjs', () => {
     await binding.settled();
     expect(b.storedBody()).toEqual(Body.of('Leaving'));
     binding.close();
+  });
+
+  // "A page's last moment": the browser never finishes a save begun as the page goes.
+  it('keeps an edit whose save the leaving page cut short, and joins it at the next open', async () => {
+    const b = browser();
+    const cutShort = vi.fn(() => new Promise<void>(() => {}));
+    const leaving = await b.tab({ saveDelayMs: 60_000, save: cutShort });
+    type(leaving.doc, 'Last words');
+    window.dispatchEvent(new Event('pagehide'));
+    await tick();
+    expect(cutShort).toHaveBeenCalledTimes(1);
+    expect(b.storedBody()).toEqual(Body.of(''));
+    const next = await b.tab();
+    expect(TextDocumentState.paragraphs(next.doc)).toEqual(Body.of('Last words'));
+    expect(b.storedBody()).toEqual(Body.of('Last words'));
+    next.close();
+    leaving.close();
   });
 
   it("passes each edit to the browser's other tabs on the same text document", async () => {

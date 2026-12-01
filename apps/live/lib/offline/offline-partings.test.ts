@@ -1,12 +1,20 @@
 // @vitest-environment jsdom
-// docs/specs/035-pdf-documents/live-editing-and-storage.md "A page's last moment": a parting copy left behind joins
-// the record before Sync Document or Duplicate reads it, and goes with a record that is deleted.
+// docs/specs/035-pdf-documents/live-editing-and-storage.md "A page's last moment" (and a text document's,
+// docs/specs/034-text-documents/live-editing-and-storage.md "A text document in This Browser"): a parting copy left
+// behind joins the record before Sync Document or Duplicate reads it, and goes with a record that is deleted.
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import * as Y from 'yjs';
+import { Body, TextDocumentState } from '@livedoc/text-documents';
 import { partingCopy } from '../live-tab/live-tab-parting';
 import { LIVE_TAB_PARTING_PREFIX } from '../live-tab/live-tab-parting-keys';
 import { offlineRecordWithPartings } from './offline-partings';
 import { offlineJoinPdfPartingCopies, offlineSavePdfState } from './offline-pdf-documents';
 import { markIdsIn, OTHER_PDF_BLOB, pdfStateWith, pdfTab } from './offline-pdf-testing';
+import {
+  offlineJoinTextDocumentPartingCopies,
+  offlineSaveTextDocumentState,
+  offlineTextDocumentState,
+} from './offline-text-documents';
 import {
   __setOfflineBackend,
   OfflineDocumentMissingError,
@@ -26,6 +34,19 @@ const copies = () =>
   Array.from({ length: localStorage.length }, (_, i) => localStorage.key(i)!).filter((key) =>
     key.startsWith(LIVE_TAB_PARTING_PREFIX),
   );
+const textTab = (id: string) => testTab(id, { kind: 'text-document' });
+// A text document's state holding `texts`, made on a client of its own so two of them merge.
+const textWith = (...texts: string[]) => {
+  const doc = TextDocumentState.load();
+  TextDocumentState.replaceBody(doc, Body.of(...texts));
+  return Y.encodeStateAsUpdate(doc);
+};
+const leftText = (documentId: string, tabId: string, update: Uint8Array) =>
+  partingCopy(localStorage, { documentId, tabId, tag: '[text-document]' }, 'w1').write(update);
+const bodyOf = async (documentId: string, tabId: string) => {
+  const stored = await offlineTextDocumentState(documentId, tabId);
+  return TextDocumentState.paragraphs(TextDocumentState.load(stored ? [stored] : []));
+};
 const marksOf = async (documentId: string, tabId: string) => {
   const state = (await offlineGetRecord(documentId))?.pdfDocuments?.find((t) => t.tabId === tabId);
   return state ? markIdsIn(state.state) : [];
@@ -84,6 +105,44 @@ describe('a record read with what a closing page left', () => {
     await offlinePutRecord(rec);
     left('D', 't1', ['late']);
     expect(await offlineRecordWithPartings(rec, null)).toBe(rec);
+    expect(copies()).toHaveLength(1);
+  });
+});
+
+describe('a record read with what a closing page left of a text document', () => {
+  it('holds the text document tab’s parting copy, which is then gone', async () => {
+    const rec = testRecord({ id: 'D', tabs: [textTab('t1')] });
+    await offlinePutRecord(rec);
+    const saved = TextDocumentState.load();
+    TextDocumentState.replaceBody(saved, Body.of('Saved'));
+    await offlineSaveTextDocumentState('D', 't1', Y.encodeStateAsUpdate(saved));
+    const before = Y.encodeStateVector(saved);
+    TextDocumentState.replaceBody(saved, Body.of('Saved', 'Last words'));
+    leftText('D', 't1', Y.encodeStateAsUpdate(saved, before));
+    const read = await offlineRecordWithPartings(rec);
+    expect(read).not.toBe(rec);
+    expect(await bodyOf('D', 't1')).toEqual(Body.of('Saved', 'Last words'));
+    expect(copies()).toEqual([]);
+  });
+});
+
+describe('the parting copies of a record’s text document tabs', () => {
+  it('join the text document tabs alone, and say how many joined', async () => {
+    const rec = testRecord({ id: 'D', tabs: [textTab('t1'), pdfTab('p1'), testTab('canvas')] });
+    await offlinePutRecord(rec);
+    leftText('D', 't1', textWith('Late'));
+    leftText('D', 'canvas', textWith('Never'));
+    expect(await offlineJoinTextDocumentPartingCopies(rec, localStorage)).toBe(1);
+    expect(await bodyOf('D', 't1')).toEqual(Body.of('Late'));
+    expect(copies()).toEqual([`${LIVE_TAB_PARTING_PREFIX}D:canvas:w1`]);
+  });
+
+  it('stay when the record is in the local Trash', async () => {
+    const rec = testRecord({ id: 'D', tabs: [textTab('t1')] });
+    await offlinePutRecord(rec);
+    await offlineUpdateRecord('D', (now) => ({ ...now!, trashedAt: 5 }));
+    leftText('D', 't1', textWith('Late'));
+    expect(await offlineJoinTextDocumentPartingCopies(rec, localStorage)).toBe(0);
     expect(copies()).toHaveLength(1);
   });
 });
