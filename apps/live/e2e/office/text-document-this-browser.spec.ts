@@ -74,3 +74,33 @@ test('a text document in This Browser keeps its writing across a reload and down
   expect(download.suggestedFilename()).toBe('Kept here.odt');
   expectNoPageErrors(pageErrors);
 });
+
+// "A page's last moment": a reload inside the save delay begins a save the browser never finishes; the parting copy
+// written as the page goes carries the last words into the next open.
+test('a text document in This Browser keeps words typed just before a reload', async ({
+  page,
+  pageErrors,
+}) => {
+  await page.goto('/explorer');
+  const id = crypto.randomUUID();
+  await seedOfflineDocuments(page, [
+    {
+      id,
+      name: 'Last words',
+      folderId: null,
+      createdAt: 1,
+      savedAt: 1,
+      tabs: [{ id: 't1', name: 'Last words', kind: 'text-document', format: 'odf', elements: [] }],
+    },
+  ]);
+  await page.goto(`/document/${id}`);
+  await expect(page.locator(READY)).toBeVisible();
+  await page.locator(BODY).click();
+  await page.keyboard.type('Gone at once.');
+  // Within TEXT_DOCUMENT_LOCAL_SAVE_MS: nothing is saved yet.
+  await expect(page.locator('[data-save-status]')).toHaveAttribute('data-save-status', 'saving');
+  await page.reload();
+  await expect(page.locator(READY)).toBeVisible();
+  await expect(page.locator(BODY)).toHaveText('Gone at once.');
+  expectNoPageErrors(pageErrors);
+});

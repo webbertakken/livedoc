@@ -193,6 +193,12 @@ split view's panes, finds Undo and Redo where they were, as a word processor's w
     none reads as the seed.
   - An edit is saved `TEXT_DOCUMENT_LOCAL_SAVE_MS` after it, and at once when the page is hidden or the tab closes;
     each save merges into the stored state in one transaction, so another browser tab's saves are never undone.
+  - **A page's last moment**, as a PDF document's
+    ([PDF documents](../035-pdf-documents/live-editing-and-storage.md#this-browser)): a browser does not finish a save
+    begun as its page goes, so what is not saved yet is first written to `localStorage` as a parting copy, one per
+    browser tab on the text document, and removed when its save lands. One left behind joins the record when the
+    text document is next opened here, and before Sync Document or Duplicate reads the record; it goes with a record
+    that is deleted. Logged under `[text-document]` (`parting-copy written`, `parting-copy skipped`).
   - Browser tabs open on the same text document pass each edit to each other on the `livedoc-text-document`
     BroadcastChannel, so both stay live.
   - **Sync Document** sends each state with the create (`textDocuments: [{ tabId, state }]`), and a save during the
@@ -434,4 +440,4 @@ A refused edit names its limit; nothing is half applied.
 Fingerprints, each with the document and tab ids and never text: `[text-document] persisted` (revision, bytes,
 chunks, ms), `[text-document] compacted`, `[text-document] digest` (characters, words, ms), `[text-document] merge-offline` (updates, bytes), `[text-document]
 edit-refused` (limit), `[text-document] branch-merged` (unmerged count), `[text-document] version-taken` (version, kind, trigger, bytes, ms), `[text-document] versions-thinned` (count, bytes), `[text-document] version-too-large` (bytes), `[text-document] version-failed` (error: a window's version not taken), `[text-document] version-named` (version), `[text-document] version-restored` (from, to, bytes, ms), `[text-document] author-conflict` (client), `[text-document] author-record-failed` (error), `[viewer-copy] built` (bytes, ms), `[viewer-copy] restored` (updates, ms), `[viewer-copy] compacted` (bytes), `[viewer-copy] dropped` (reason: idle, failed, too-large), `[viewer-copy] failed` (reason, closed Viewers), `[viewer-copy] refused` (since: another copy); in the browser `[text-document] caught-up`
-(bytes sent), `[text-document] sent-by-door` (bytes), `[text-document] local-copy saved|cleared|failed` (bytes), `[text-document] held` (reused or opened, held count), `[text-document] released` (why: visit-ended, tab-deleted, reopened, over-cap).
+(bytes sent), `[text-document] sent-by-door` (bytes), `[text-document] local-copy saved|cleared|failed` (bytes), `[text-document] held` (reused or opened, held count), `[text-document] released` (why: visit-ended, tab-deleted, reopened, over-cap), `[text-document] parting-copy written|skipped|joined|unreadable|kept` (chars, reason, count, error).
