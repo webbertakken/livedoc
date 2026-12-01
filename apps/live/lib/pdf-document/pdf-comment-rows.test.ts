@@ -143,3 +143,31 @@ describe("pdfCommentRows with the file's own threads", () => {
     expect(pdfCommentRows([fileThread('o:8')], marks, pageOf)[0]!.deleted).toBe(true);
   });
 });
+
+// comments.md "The comments panel": Author, Kind, Colour and Pages read each row's page, kind and colour by name.
+describe('pdfCommentRows: the facets the panel filters by', () => {
+  const pageOf = (name: PageName) => (name === P1 ? 1 : name === P2 ? 2 : null);
+
+  it("gives a placed thread its page, its mark's kind and its colour by name", () => {
+    const red = Mark.shape('ellipse', {
+      ...BASE,
+      colour: '#ba1d26',
+      id: 'e',
+      page: P2,
+      rect: [10, 10, 90, 40],
+      width: 2,
+    })!;
+    const marks = new Map([highlight('h'), red].map((m) => [m.id, m]));
+    const rows = pdfCommentRows([thread('h'), thread('e'), thread('gone')], marks, pageOf);
+    expect(rows.map((r) => [r.id, r.place, r.anchorKind, r.colour])).toEqual([
+      ['h', 1, 'Highlight', '#fdf1a9'],
+      ['e', 2, 'Ellipse', 'Red'],
+      ['gone', undefined, undefined, undefined],
+    ]);
+  });
+
+  it("gives a file's thread whose mark is not read yet its page alone", () => {
+    const [row] = pdfCommentRows([thread('o:9')], new Map(), pageOf, new Map([['o:9', P2]]));
+    expect([row!.place, row!.anchorKind, row!.colour]).toEqual([2, undefined, undefined]);
+  });
+});

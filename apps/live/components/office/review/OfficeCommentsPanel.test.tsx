@@ -6,6 +6,7 @@ import { cleanup, fireEvent, render, screen, within } from '@testing-library/rea
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { Comment } from '@livedoc/document';
 import { ReviewFilters, type ReviewThreadRow } from '@/lib/office/review/comment-filters';
+import { ReviewRefine } from '@/lib/office/review/comment-refine';
 import { OfficeCommentsPanel } from './OfficeCommentsPanel';
 
 afterEach(cleanup);
@@ -213,5 +214,109 @@ describe('OfficeCommentsPanel, a suggestion’s row', () => {
     expect(onGo).toHaveBeenCalledWith('suggestion:s1');
     expect(screen.getByText('Add: “quick”')).toBeTruthy();
     expect(screen.getByText('1 reply')).toBeTruthy();
+  });
+});
+
+// 035-pdf-documents/comments.md "The comments panel": a kind that turns the refining on gets the search, the filters,
+// the sorts and Expand all; a row's reply count opens its replies; a kind that does not keeps the panel as it was.
+describe('OfficeCommentsPanel, refined', () => {
+  const PLACED: ReviewThreadRow[] = [
+    { ...ROWS[0]!, id: 'p1', place: 1, anchorKind: 'Note', colour: 'Red' },
+    {
+      ...ROWS[0]!,
+      id: 'p2',
+      label: 'later words',
+      place: 3,
+      anchorKind: 'Highlight',
+      colour: 'Yellow',
+      comments: [comment('5', 'ben', 'Ben')],
+    },
+  ];
+
+  function refined(rows: readonly ReviewThreadRow[] = PLACED) {
+    const onClearAll = vi.fn();
+    function Host() {
+      const [filters, setFilters] = useState(ReviewFilters.initial);
+      const [refine, setRefine] = useState(ReviewRefine.initial);
+      return (
+        <OfficeCommentsPanel
+          rows={rows}
+          groups={[]}
+          self={{ key: 'me', userId: null }}
+          canComment
+          filters={filters}
+          onFilters={setFilters}
+          onGo={vi.fn()}
+          onReopen={vi.fn()}
+          addHint=""
+          refine={{
+            value: refine,
+            onChange: setRefine,
+            pageCount: 4,
+            clearKeys: { shown: '⌘8', aria: 'Meta+8' },
+            onClearAll,
+          }}
+        />
+      );
+    }
+    render(<Host />);
+    return { onClearAll };
+  }
+
+  it('offers none of it where the kind does not turn it on', () => {
+    panel();
+    expect(screen.queryByRole('searchbox')).toBeNull();
+    expect(screen.queryByRole('button', { name: /Expand all/ })).toBeNull();
+    expect(screen.getByText('1 reply').tagName).toBe('P');
+  });
+
+  it('searches, filters by kind and sorts, saying how many it shows of how many', () => {
+    refined();
+    fireEvent.change(screen.getByRole('searchbox', { name: 'Search comments' }), {
+      target: { value: 'says 5' },
+    });
+    expect(goButtons().map((b) => b.getAttribute('aria-label'))).toEqual([
+      'Go to comment by Ben on “later words”',
+    ]);
+    expect(screen.getByText('1 of 2 comments')).toBeTruthy();
+    fireEvent.change(screen.getByRole('searchbox'), { target: { value: '' } });
+    fireEvent.click(screen.getByRole('button', { name: /^Filters/ }));
+    fireEvent.change(screen.getByLabelText('Kind'), { target: { value: 'Note' } });
+    expect(goButtons()).toHaveLength(1);
+    fireEvent.change(screen.getByLabelText('Kind'), { target: { value: '' } });
+    fireEvent.change(screen.getByRole('combobox', { name: 'Sort comments by' }), {
+      target: { value: 'kind' },
+    });
+    expect(goButtons()[0]!.getAttribute('aria-label')).toContain('later words');
+  });
+
+  it('shows the count for whose and which alone, with Clear all', () => {
+    const { onClearAll } = refined();
+    fireEvent.change(screen.getByLabelText('Which comments'), { target: { value: 'resolved' } });
+    expect(screen.getByText('0 of 2 comments')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Clear all' }));
+    expect(onClearAll).toHaveBeenCalled();
+  });
+
+  it('opens one thread’s replies by its count, and every thread’s by Expand all', () => {
+    refined();
+    const count = screen.getByRole('button', { name: '1 reply' });
+    expect(count.getAttribute('aria-expanded')).toBe('false');
+    expect(screen.queryByText('Ben says 2')).toBeNull();
+    fireEvent.click(count);
+    expect(count.getAttribute('aria-expanded')).toBe('true');
+    expect(screen.getByRole('list', { name: 'Replies' }).textContent).toContain('Ben says 2');
+    expect(screen.getByRole('button', { name: 'Collapse all' })).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Collapse all' }));
+    expect(screen.queryByText('Ben says 2')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Expand all' }));
+    expect(screen.getByText('Ben says 2')).toBeTruthy();
+    fireEvent.click(count);
+    expect(screen.queryByText('Ben says 2')).toBeNull();
+  });
+
+  it('offers no Expand all where no thread has a reply', () => {
+    refined([PLACED[1]!]);
+    expect(screen.queryByRole('button', { name: /Expand all/ })).toBeNull();
   });
 });

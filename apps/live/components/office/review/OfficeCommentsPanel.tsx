@@ -4,8 +4,10 @@
 // docs/specs/034-text-documents/review.md "The comments panel"): whose and which threads, and the kind's own group (a
 // document tab) where there is more than one; then each thread the filters let through, its anchor's words, its first
 // comment, its replies, and for a resolved one Reopen. A press on a row goes to its thread; Up, Down, Home and End move
-// between rows. The kind holds the filters, so they last while the panel closes and opens again.
-import type { KeyboardEvent } from 'react';
+// between rows. The kind holds the filters, so they last while the panel closes and opens again. A kind that turns the
+// refining on (a PDF) adds the search, the filters by author, kind, colour and place, the sorts and Expand all
+// (OfficeCommentsRefine), and each row's reply count opens its replies.
+import { useState, type KeyboardEvent } from 'react';
 import { CheckIcon } from '@livedoc/ui';
 import type { Comment } from '@livedoc/document';
 import { OFFICE_PANEL_SELECT } from '@/components/office/OfficePanel';
@@ -21,7 +23,29 @@ import {
   type ReviewThreadRow,
   type ReviewWho,
 } from '@/lib/office/review/comment-filters';
+import {
+  authorChoices,
+  colourChoices,
+  kindChoices,
+  refineRows,
+  ReviewRefine,
+  shownLabel,
+  sortRows,
+} from '@/lib/office/review/comment-refine';
 import { debugLog } from '@/lib/debug-log';
+import { OfficeCommentsRefine } from './OfficeCommentsRefine';
+
+/** The refining a kind turns on: its state, its places and Clear all (which the kind owns, with its key). */
+export type OfficeCommentsRefining = {
+  readonly value: ReviewRefine;
+  readonly onChange: (next: ReviewRefine) => void;
+  /** How many places there are (a PDF's pages): the range shows where there is more than one. */
+  readonly pageCount: number;
+  readonly clearKeys: { readonly shown: string; readonly aria: string };
+  readonly onClearAll: () => void;
+};
+
+const NOTHING_OPEN: ReadonlySet<string> = new Set();
 
 const WHO: readonly (readonly [ReviewWho, string])[] = [
   ['all', 'All comments'],
@@ -60,6 +84,7 @@ export function OfficeCommentsPanel({
   noteOf,
   deletedLine = ORIGINAL_DELETED,
   groupWords = TAB_GROUPS,
+  refine,
 }: {
   rows: readonly ReviewThreadRow[];
   /** The kind's own filter's choices (document tabs); its list shows only with more than one. */
@@ -80,10 +105,31 @@ export function OfficeCommentsPanel({
   deletedLine?: string;
   /** How the kind's own filter is named: its label and its every-group choice ("All tabs", "All sheets"). */
   groupWords?: { readonly which: string; readonly all: string };
+  /** The search, the refining filters, the sorts and Expand all, where the kind turns them on. */
+  refine?: OfficeCommentsRefining;
 }) {
   // A filter naming a group that went reads as every group.
   const group = groups.some((g) => g.id === filters.group) ? filters.group : null;
-  const shown = filterRows(rows, { ...filters, group }, self);
+  const filtered = filterRows(rows, { ...filters, group }, self);
+  const shown = refine ? sortRows(refineRows(filtered, refine.value), refine.value.sort) : filtered;
+  // Which rows show their replies: the panel's own, lasting while it is open.
+  const [opened, setOpened] = useState<ReadonlySet<string>>(NOTHING_OPEN);
+  const withReplies = shown.filter((row) => row.comments.length > 1);
+  const allOpen = withReplies.length > 0 && withReplies.every((row) => opened.has(row.id));
+  const toggle = (id: string) => {
+    const next = new Set(opened);
+    if (!next.delete(id)) next.add(id);
+    setOpened(next);
+  };
+  const narrowed =
+    filters.who !== 'all' ||
+    filters.state !== 'all' ||
+    group !== null ||
+    (refine !== undefined && ReviewRefine.isNarrowed(refine.value));
+  const onRefine = (next: ReviewRefine) => {
+    debugLog('[office] comments refine', { ...next, search: next.search.length });
+    refine?.onChange(next);
+  };
   const change = (next: ReviewFilters) => {
     debugLog('[office] comments filter', { ...next });
     onFilters(next);
@@ -155,6 +201,28 @@ export function OfficeCommentsPanel({
           </select>
         </div>
       ) : null}
+      {refine ? (
+        <OfficeCommentsRefine
+          refine={refine.value}
+          onRefine={onRefine}
+          authors={authorChoices(rows)}
+          kinds={kindChoices(rows)}
+          colours={colourChoices(rows)}
+          pageCount={refine.pageCount}
+          count={narrowed ? shownLabel(shown.length, rows.length) : null}
+          clearKeys={refine.clearKeys}
+          onClearAll={refine.onClearAll}
+          expand={
+            withReplies.length > 0
+              ? {
+                  allOpen,
+                  toggle: () =>
+                    setOpened(allOpen ? NOTHING_OPEN : new Set(withReplies.map((row) => row.id))),
+                }
+              : null
+          }
+        />
+      ) : null}
       <p role="status" className="sr-only">
         {countLabel(shown.length)}
       </p>
@@ -177,6 +245,7 @@ export function OfficeCommentsPanel({
               selfUserId={self.userId}
               noteOf={noteOf}
               deletedLine={deletedLine}
+              replies={refine ? { open: opened.has(row.id), toggle: () => toggle(row.id) } : null}
             />
           ))}
         </ul>
@@ -193,6 +262,7 @@ function CommentsPanelRow({
   onReopen,
   noteOf,
   deletedLine,
+  replies: shownReplies,
 }: {
   row: ReviewThreadRow;
   selfUserId: string | null;
@@ -201,9 +271,12 @@ function CommentsPanelRow({
   onReopen: () => void;
   noteOf?: (comment: Comment) => string | null;
   deletedLine: string;
+  /** Whether its replies show, and the reply count's press, where the kind turns the refining on. */
+  replies: { readonly open: boolean; readonly toggle: () => void } | null;
 }) {
   const first = row.comments[0];
   const replies = repliesLabel(row.comments.length - 1);
+  const repliesId = `${row.id}-replies`;
   return (
     // One button covers the row and names it; Reopen stands above it.
     <li className="relative border-b border-(--office-line) px-3 py-2 last:border-b-0 hover:bg-(--office-hover)">
@@ -229,8 +302,28 @@ function CommentsPanelRow({
       ) : null}
       {first ? (
         <CommentSummary comment={first} note={noteOf?.(first) ?? null}>
-          {replies ? (
+          {replies && shownReplies ? (
+            <button
+              type="button"
+              aria-expanded={shownReplies.open}
+              aria-controls={shownReplies.open ? repliesId : undefined}
+              onClick={shownReplies.toggle}
+              className="relative z-10 mt-1 touch-target rounded-control px-1 text-supporting text-(--office-primary) outline-none hover:underline focus-visible:ring-2 focus-visible:ring-(--office-focus)"
+            >
+              {replies}
+            </button>
+          ) : replies ? (
             <p className="mt-1 text-supporting text-slate-500 dark:text-slate-400">{replies}</p>
+          ) : null}
+          {shownReplies?.open && row.comments.length > 1 ? (
+            // In the first comment's column, so the replies line up under its words.
+            <ul id={repliesId} aria-label="Replies" className="mt-2 flex flex-col gap-2">
+              {row.comments.slice(1).map((reply) => (
+                <li key={reply.id}>
+                  <CommentSummary comment={reply} note={noteOf?.(reply) ?? null} />
+                </li>
+              ))}
+            </ul>
           ) : null}
           {row.resolved ? (
             <div className="mt-1 flex items-center gap-2 text-supporting text-slate-600 dark:text-slate-300">

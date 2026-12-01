@@ -126,6 +126,29 @@ export const COMMENTS_REOPENED = chart(
   { rising: 'neutral' },
 );
 
+// docs/specs/035-pdf-documents/comments.md "Telemetry and observability": a PDF's comments panel narrowed and sorted.
+export const COMMENTS_SEARCHED = chart(
+  'Comment',
+  'Searched',
+  'Comments Searched',
+  "A search begun in a PDF's comments panel.",
+);
+
+export const COMMENT_FILTERS_CHANGED = chart(
+  'Comment',
+  'Changed',
+  'Comment Filters and Sorts',
+  "A PDF's comments panel narrowed by author, kind, colour or pages, or sorted another way.",
+);
+
+export const COMMENT_FILTERS_CLEARED = chart(
+  'Comment',
+  'Cleared',
+  'Comment Filters Cleared',
+  "Clear all pressed in a PDF's comments panel, putting every filter and the search back.",
+  { rising: 'neutral' },
+);
+
 export const FACILITATOR_CONTROLS = chart(
   'Facilitator',
   'Changed',
@@ -566,6 +589,9 @@ export const DISCUSSION: MetricStack = {
     COMMENTS_NOTIFIED,
     COMMENTS_REOPENED,
     COMMENTS_DELETED,
+    COMMENTS_SEARCHED,
+    COMMENT_FILTERS_CHANGED,
+    COMMENT_FILTERS_CLEARED,
   ],
   headline: COMMENTS_ADDED,
 };

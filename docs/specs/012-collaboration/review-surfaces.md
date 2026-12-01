@@ -30,6 +30,9 @@ by sheet, or by page and kind of mark), each thread's anchor label and first com
 state with Reopen, a press going to it. Built once (`components/office/review/OfficeCommentsPanel.tsx`, its filters
 pure in `lib/office/review/comment-filters.ts`); a kind hands it its threads as rows (an id, the anchor label, the
 comments, resolved, deleted, the group the kind's own filter reads) and its groups, and does the going.
+A kind may also turn on the panel's refining (a PDF does): a search, filters by author, kind of anchor, colour and
+place range, Clear all, sorts and Expand all, its rows then carrying each anchor's kind, colour and place; the
+filters and sort are pure in `lib/office/review/comment-refine.ts`. A kind that does not keeps the panel as it was.
 "For you" reads a comment's author key: the threads where another replied after one of yours, and those that mention
 you or are assigned to you once mentions are kept.
 

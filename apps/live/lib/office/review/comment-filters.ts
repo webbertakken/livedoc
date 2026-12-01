@@ -20,6 +20,12 @@ export type ReviewThreadRow = {
   readonly kind?: 'suggestion';
   /** A thread only its file holds (a PDF's, 035-pdf-documents/comments.md "In the file"): never reopened here. */
   readonly onlyInFile?: true;
+  /** Where its anchor is, for a range of places (a PDF's page, from 1); absent where it has none. */
+  readonly place?: number;
+  /** Its anchor's kind by name (a PDF's "Highlight", "Note"); absent where it has none. */
+  readonly anchorKind?: string;
+  /** Its anchor's colour by name ("Yellow", "#a1b2c3"); absent where it has none. */
+  readonly colour?: string;
 };
 
 export type ReviewWho = 'all' | 'for-you';

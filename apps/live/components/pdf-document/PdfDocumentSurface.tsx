@@ -97,6 +97,7 @@ import { PdfThreadMargin } from './PdfThreadMargin';
 import type { OfficeCommenter } from '@/lib/office/review/office-commenter';
 import type { ArrivingThread } from '@/lib/office/review/useArrivingThread';
 import type { CommentNotifySend } from '@/lib/office/review/useCommentNotify';
+import { usePdfCommentFilters } from '@/lib/pdf-document/usePdfCommentFilters';
 import { usePdfThreads } from '@/lib/pdf-document/usePdfThreads';
 import { usePdfThreadArrival } from '@/lib/pdf-document/usePdfThreadArrival';
 import { noteDraftOf, openThreadCounts } from '@/lib/pdf-document/pdf-page-threads';
@@ -456,6 +457,8 @@ export function PdfDocumentSurface({
     }),
     [inHand, pickTool],
   );
+  // comments.md: the comments panel's filters, kept while the PDF is open; ⌘8 clears them.
+  const commentFilters = usePdfCommentFilters();
   // comments.md: the threads, Comment on the selection, the margin's card and the comments panel's rows.
   const threads = usePdfThreads({
     ready,
@@ -519,6 +522,7 @@ export function PdfDocumentSurface({
             ...markProperties.actions,
             ...markTurns,
             ...threads.actions,
+            ...commentFilters.actions,
             [GO_TO_PAGE]: { run: focusPageField },
           }
         : {}),
@@ -567,6 +571,7 @@ export function PdfDocumentSurface({
       markProperties.actions,
       markTurns,
       threads.actions,
+      commentFilters.actions,
     ],
   );
 
@@ -671,6 +676,8 @@ export function PdfDocumentSurface({
                   <PdfCommentsPanel
                     panels={panels}
                     threads={threads}
+                    filters={commentFilters}
+                    pageCount={ready.pages.length}
                     commenter={marking ? commenter : null}
                     selfUserId={selfUserId}
                   />

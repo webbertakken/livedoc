@@ -100,7 +100,7 @@ Acrobat has a key for a function LiveDoc has, the key is Acrobat's, unless the b
 | Reply to the comment in focus                        | R                                | The same                 | built     |
 | Resolve the thread in focus                          | E                                | None                     | built     |
 | Tick the thread in focus (a person's own check mark) | ⇧K                               | The same                 | specified |
-| Clear the comments panel's filters                   | ⌘8                               | The same                 | specified |
+| Clear the comments panel's filters                   | ⌘8                               | The same                 | built     |
 | Leave the thread                                     | Escape                           | The same                 | built     |
 | Move the selected mark                               | Arrow keys; ⇧ by 10              | Arrow keys               | built     |
 | Move the selected object                             | Arrow keys; ⇧ by 10              | Arrow keys               | specified |
