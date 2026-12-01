@@ -54,6 +54,8 @@ import {
   TOOL_ARROW,
   TOOL_CALLOUT,
   TOOL_NOTE,
+  TOOL_INSERT_TEXT,
+  REPLACE_TEXT,
   TOOL_DRAWING,
   TOOL_ERASE,
   TOOL_ELLIPSE,
@@ -168,6 +170,8 @@ describe("a PDF document's menus and toolbar", () => {
     TOOL_TEXT,
     TOOL_CALLOUT,
     TOOL_NOTE,
+    TOOL_INSERT_TEXT,
+    REPLACE_TEXT,
     // usePdfToolControl.ts: the shape tools.
     TOOL_LINE,
     TOOL_ARROW,

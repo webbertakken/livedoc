@@ -2,7 +2,7 @@
 
 **Status: specified; partly built.** Built: how a thread is kept and judged, commenting on selected text, every open
 thread's card and the draft's in the margin, stacked, a count on each mark with a thread and a press on it opening
-the thread, a thread begun on any mark from its card, the Note (a point's anchor, its glyph), the comments panel's
+the thread, a thread begun on any mark from its card, the Note (a point's anchor, its glyph), Insert text and Replace text, a group answered as one, the comments panel's
 list with its whose and which filters, its search, its filters by author, kind, colour and page range, its sorts and
 its Expand all, unread, ticks and marks without comments, its menu's Resolve all and Delete all, the comments summary
 downloaded and printed, mentions, assigned actions and the Inbox, and threads written into the file and a file's own
@@ -33,6 +33,8 @@ A PDF's range anchor is a mark, of three shapes:
   `(default)`.
 - Commenting with no text selected and no mark chosen takes the Note tool; a press places the Note and opens its
   draft ([Marks](marks.md#making-a-mark)) `(default)`.
+- **An Insert text's and a Replace text's label** quotes its text: the word before an insert, the text a replace
+  strikes; a file's, with no text, reads as a Note's, "on page 3" `(default)`.
 - **Any mark may gain a thread**: pressing a mark and typing in its thread's composer starts one.
   - A press on a mark with no thread, by anyone who comments, shows its composer's card in the margin level with the
     mark, its field not focused, so the keys still move and delete the mark `(default)`.
@@ -265,7 +267,7 @@ no pages of their own.
   - Read through the engine itself: the annotations are written onto blank pages the size of this PDF's into a PDF
     held only in memory, which a second engine reads as it reads any file, so an import is bounded and judged as an
     opened file is `(default)`.
-- Skipped, and counted: an annotation for a page this PDF does not have; a kind LiveDoc does not make (a caret, a
+- Skipped, and counted: an annotation for a page this PDF does not have; a kind LiveDoc does not make (a
   sound, a file attachment); a mark already here by its `NM`, so importing one file twice adds nothing `(default)`.
   - A mark the file names by its object, or not at all, takes a name made from all the file says of it, the same
     each time `(default)`.

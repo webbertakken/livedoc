@@ -2,7 +2,7 @@
 // as the office shell's context entries (office-shell.md "Context menus"): the menus' items by id, so one binding
 // serves both, and items of its own that act on the selected text.
 import { contextEntries, type OfficeEntry, type OfficeItem } from '@/lib/office/office-catalogue';
-import { COPY, INSERT_COMMENT, PDF_MENUS, SELECT_ALL } from './pdf-menus';
+import { COPY, INSERT_COMMENT, PDF_MENUS, REPLACE_TEXT, SELECT_ALL } from './pdf-menus';
 
 /** Highlight, Underline and Strikethrough on the selected text: a mark of that kind made of the selection. */
 export const HIGHLIGHT_SELECTION = 'highlight-selection';
@@ -47,6 +47,7 @@ export const PDF_PAGE_CONTEXT_MENU: readonly OfficeEntry[] = contextEntries(PDF_
   own(HIGHLIGHT_SELECTION, 'Highlight', 'participate'),
   own(UNDERLINE_SELECTION, 'Underline', 'participate'),
   own(STRIKETHROUGH_SELECTION, 'Strikethrough', 'participate'),
+  { id: REPLACE_TEXT, label: 'Replace text' },
   own(FIND_SELECTION, 'Find', 'view'),
   SEPARATOR,
   submenuOf('go-to'),

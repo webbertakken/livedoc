@@ -87,6 +87,10 @@ export const TOOL_UNDERLINE = 'tool-underline';
 export const TOOL_STRIKETHROUGH = 'tool-strikethrough';
 export const TOOL_SQUIGGLY = 'tool-squiggly-underline';
 export const TOOL_NOTE = 'tool-note';
+/** Insert > Insert text: a press between two characters (marks.md "Making a mark"). */
+export const TOOL_INSERT_TEXT = 'tool-insert-text';
+/** Insert > Replace text: strikes the selected text and inserts after it (marks.md "Making a mark"). */
+export const REPLACE_TEXT = 'replace-text';
 export const TOOL_TEXT = 'tool-text';
 export const TOOL_CALLOUT = 'tool-callout';
 export const TOOL_DRAWING = 'tool-drawing';
@@ -345,6 +349,15 @@ export const PDF_MENUS: OfficeCatalogue = [
       ...ONE_OF,
       ...BUILT,
       keywords: ['sticky note', 'comment'],
+    }),
+    item(TOOL_INSERT_TEXT, 'Insert text', 'participate', {
+      ...ONE_OF,
+      ...BUILT,
+      keywords: ['caret', 'insert'],
+    }),
+    item(REPLACE_TEXT, 'Replace text', 'participate', {
+      ...BUILT,
+      keywords: ['replace', 'cross out and insert'],
     }),
     item(TOOL_HIGHLIGHT, 'Highlight', 'participate', {
       checkable: 'radio',

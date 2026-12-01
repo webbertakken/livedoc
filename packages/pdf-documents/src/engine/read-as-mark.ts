@@ -460,6 +460,14 @@ function valueOf(
     const glyph = NOTE_GLYPHS.find((each) => NOTE_FILE_NAMES[each] === fileName.replace(/^\//, ''));
     return { ...baseOf(mark, name, mark.colour), kind: 'note', rect, glyph: glyph ?? 'comment' };
   }
+  // A `Caret` is an Insert text, its box its `Rect` less its `RD`; a file gives it no text (marks.md "In the file").
+  if (subtype === 'caret')
+    return {
+      ...baseOf(mark, name, mark.colour),
+      kind: 'insert',
+      rect: innerBox(file, annotation, rect),
+      text: '',
+    };
   if (subtype === 'stamp') {
     const fileName = file.written(64, (buffer, size) =>
       p.FPDFAnnot_GetStringValue(annotation, 'Name', buffer, size),

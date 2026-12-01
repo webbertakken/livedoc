@@ -253,6 +253,70 @@ describe('a mark saved here, opened again', () => {
   });
 });
 
+// marks.md "In the file": an Insert text is a `Caret`; a Replace text its group, the Caret its head and the
+// StrikeOut answering it, grouped; read back as the marks they were, the insert's text none.
+describe('a Replace text saved here, opened again', () => {
+  it('is read back as its Strikethrough and its Insert text, grouped under the insert', async () => {
+    const stored = await textPdf(1);
+    const page = opened(await engine.open(stored))[0]!.name;
+    const selection = await engine.selectText(0, { x: 74, y: 724 }, { x: 180, y: 724 });
+    const base = {
+      page,
+      colour: '#d1242f',
+      opacity: 1,
+      author: 'Ada',
+      createdAt: at,
+      modifiedAt: later,
+    };
+    const marks = [
+      {
+        ...base,
+        id: 'st',
+        kind: 'strikeout',
+        group: 'in',
+        quads: selection!.quads,
+        text: selection!.text,
+      },
+      {
+        ...base,
+        id: 'in',
+        kind: 'insert',
+        group: 'in',
+        rect: [178, 716, 182, 720],
+        text: 'results',
+      },
+    ].map((value) => Mark.parse(value)!);
+    const doc = PdfLiveChanges.load();
+    const made = PdfChangeset.apply(doc, marks.map(PdfChange.addMark));
+    if (!made.ok) throw new Error(made.refusal);
+    const baked = await engine.bake(PdfLiveChanges.encode(doc));
+    if (!baked.ok) throw new Error(baked.refusal);
+
+    opened(await engine.open(baked.bytes));
+    const read = new Map((await engine.fileMarks(0)).map((mark) => [mark.id, mark]));
+    near(read.get('in')?.mark, { ...marks[1], text: '' }, 'in');
+    near(read.get('st')?.mark, marks[0], 'st');
+    expect(read.get('st')?.answers).toEqual({ mark: 'in', grouped: true });
+  });
+
+  it('reads a file’s Caret as an Insert text, its box its Rect less its RD', async () => {
+    opened(
+      await engine.open(
+        pageWith([
+          '<< /Type /Annot /Subtype /Caret /NM (ca) /Rect [100 600 110 610] /RD [1 2 3 4] /C [0 0 1] /T (Kim) >>',
+        ]),
+      ),
+    );
+    const [read] = await engine.fileMarks(0);
+    expect(read?.mark).toMatchObject({
+      kind: 'insert',
+      rect: [101, 602, 107, 606],
+      text: '',
+      colour: '#0000ff',
+    });
+  });
+});
+
 /** One page holding the annotations given, as objects 4 on. */
 const pageWith = (annotations: readonly string[]) =>
   rawPdf([

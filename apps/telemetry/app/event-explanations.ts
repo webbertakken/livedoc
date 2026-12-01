@@ -1161,6 +1161,12 @@ export const EXACT: Readonly<Record<string, string>> = {
   'Pdf|Deleted|Mark.Text': 'Someone deleted words typed onto the page from a PDF page.',
   'Pdf|Deleted|Mark.Callout': 'Someone deleted a callout from a PDF page.',
   'Pdf|Deleted|Mark.Stamp': 'Someone deleted a stamp from a PDF page.',
+  'Pdf|Added|Mark.Insert':
+    'Someone marked a place in a PDF page’s text where words should be inserted.',
+  'Pdf|Added|Mark.Replace':
+    'Someone struck through text on a PDF page and proposed words to replace it.',
+  'Pdf|Deleted|Mark.Insert': 'Someone deleted an Insert text mark from a PDF page.',
+  'Pdf|Selected|Tool.Insert': 'Someone took the Insert text tool in hand on a PDF document.',
   'Pdf|Selected|Tool.Select': 'Someone took the Select tool in hand on a PDF document.',
   'Pdf|Selected|Tool.Highlight': 'Someone took the Highlight tool in hand on a PDF document.',
   'Pdf|Selected|Tool.Underline': 'Someone took the Underline tool in hand on a PDF document.',

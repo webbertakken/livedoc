@@ -5,7 +5,8 @@ Squiggly underline), made with the tool in hand by dragging across a line's text
 Drawing, made by freehand strokes, and Erase; the Line, Arrow, Rectangle and Ellipse, made by a drag; the Polygon,
 Cloud and Connected lines, made a corner a press; the Text and Callout,
 typed onto the page; the standard and dynamic stamps, placed by a press; and the Note, placed by a press with its
-thread's first comment, its glyph chosen in Properties; each live in the document's changes once made, drawn over the page, written into the file as
+thread's first comment, its glyph chosen in Properties; the Insert text, placed by a press between two characters,
+and the Replace text, made on a selection, each with its thread's first comment; each live in the document's changes once made, drawn over the page, written into the file as
 standard annotations under their own ids and read back by them; each tool's colour, chosen from the one colour picker
 and remembered; and the engine reads every mark a file holds, of any kind, as the file says it; a stroke shown to others as it is
 drawn and words as they are typed; a face for every script; and the room's own-marks check. A tool's other looks,
@@ -135,6 +136,25 @@ written into the file as a standard annotation, so any reader shows it. The rese
     or nothing typed but spaces makes nothing. Either way Select is in hand again `(default)`.
   - **Its first look** is the comment colour, the soft yellow, at full opacity, its glyph Comment `(default)`.
   - Its colour, opacity and glyph change (Format, Properties); it is moved, never resized or turned `(default)`.
+- **Insert text** is made with the Insert text tool in hand (Insert > Insert text): a press on a page places it at
+  the caret place nearest the press, between two characters of the page's text as the text caret would stand, and
+  opens its thread's draft card beside it, its field focused, for the words to insert `(default)`.
+  - Comment makes the mark and begins its thread with the words, one step of undo; Cancel, Escape, a press elsewhere
+    or nothing typed but spaces makes nothing. Either way Select is in hand again, as after a Note `(default)`.
+  - **Its glyph** is a caret, ‸, in its colour, at the line's foot: its box half the height of the character beside
+    the place, square, its point at the place on the line's foot `(default)`.
+  - **Its first look** is the Strikethrough's, the strong red at full opacity, so a Replace text reads as one colour
+    `(default)`.
+  - **Its text**, for its thread's label, is the word before the place, or the word after it at the start of a line
+    `(default)`.
+  - A press on a page with no text makes nothing and says why ([Errors](#errors)).
+  - Its colour and opacity change (Format, Properties); it is moved, never resized or turned `(default)`.
+- **Replace text** is made from a text selection (Insert > Replace text, or the context menu's Replace text): its
+  draft card opens level with the selection, as Comment on selected text does, for the replacing words
+  `(default)`.
+  - Comment makes a Strikethrough over the selection and an Insert text at its end, grouped, the Insert text the
+    group's head holding the thread, its text the text struck; one step of undo `(default)`.
+  - Cancel or Escape makes nothing, and the selection stays `(default)`.
 - A new **Text** or **Callout** opens for typing at once. Enter starts a new line; Escape, or a press
   anywhere else, ends the typing, and a press that ends it makes nothing else `(default)`. Ended with nothing typed
   but spaces, it is removed and no mark is made; else the mark is made, one step of undo.
@@ -301,6 +321,13 @@ written into the file as a standard annotation, so any reader shows it. The rese
   - What a selection does a group does: moved, restyled and deleted together; a group selected shows no handles, as
     any selection of two or more does, so its marks are resized one at a time once ungrouped `(default)`.
   - A Participant groups and ungroups only marks it may change, its own, as any change ([Share roles](#share-roles)).
+  - **Answered as one**: a group's **head** is its mark the group is named for, else its first in the order the page
+    draws them, as in the file; the group's thread is the head's `(default)`.
+  - A press on any mark of a group shows the head's thread, or the pressed mark's own where the head has none, a
+    mark keeping a thread it held before it was grouped; where neither has one, the card that begins one opens on the
+    head `(default)`.
+  - Comment with a group chosen begins its thread on the head; Marks without comments lists a group once, by its head
+    `(default)`.
 - **Lock**: a locked mark is not moved, changed or deleted until unlocked; anyone who may review may unlock
   `(default)`.
 - **Copy, cut, paste, duplicate**: within a page, across pages and across PDF documents; a paste lands where the
@@ -533,6 +560,12 @@ question mark. The research is [Every script in a mark's words](../../research/p
   `NewParagraph`), `Rect` its box and its appearance drawn by LiveDoc, the glyph on the colour; its words are its
   thread's ([Comments](comments.md#in-the-file)). A file's `Text` is read as a Note, a `Name` of none of these as
   Comment `(default)`.
+- **An Insert text** is written as a `Caret` with `Rect` its box, `Sy` `None` and its appearance drawn by LiveDoc, the
+  caret in its colour; its words are its thread's. **A Replace text** is its group: the `Caret` its head and the
+  `StrikeOut` answering it, grouped, as Acrobat writes one. A file's `Caret` is read as an Insert text, its box its
+  `Rect` less its `RD`, its text none `(default)`.
+  - **Evidence**: a Replace text grouped as a `Caret` head and a `StrikeOut` answering it is how other readers list it as
+    one entry; which of the two Acrobat makes the head is unverified, and either is read as one group.
 - **A stamp** is written as a `Stamp` with `Name` the standard's name for it (`Approved`, `NotApproved`, `Draft`,
   `Final`, `Confidential`, `ForComment`, `ForPublicRelease`, `NotForPublicRelease`, `AsIs`, `Expired`,
   `Experimental`, `Departmental`, `Sold`, `TopSecret`), or LiveDoc's own name for the rest (`SignHere`,
@@ -648,7 +681,8 @@ Gated on the session's `can` (`pdfReviews`), and checked by the room.
   `Pdf · Created · CustomStamp`, `Pdf · Changed · StampIdentity.<Title|Organisation|Unit|Email>` (a field kept, counted
   before it is kept; never its words), `Pdf · Changed · ToolColour` (a tool's colour chosen or reset), `Pdf · Changed · ToolLine` (a tool's line
   width, line style or fill chosen). A stamp placed is
-  counted as `Stamp.<…>` alone, never also as `Mark.Stamp`; the tool taken in hand is `Tool.Stamp`. Never a mark's
+  counted as `Stamp.<…>` alone, never also as `Mark.Stamp`; a Replace text once, as `Mark.Replace`, never also as its
+  Strikethrough and Insert text; the tool taken in hand is `Tool.Stamp`. Never a mark's
   words, a stamp's name or a file's name.
 - A move is counted once a drag or a key press, `Mark.Moved`; a resize the same, `Mark.Resized`; a restyle once a
   pick or a choice, `Mark.Restyled`; a deletion once a mark, `Mark.<Kind>` of its kind; an erase once a drag that rubs out any stroke, `Mark.Erased`, and
@@ -658,7 +692,8 @@ Gated on the session's `can` (`pdfReviews`), and checked by the room.
   `[pdf] marks-restyled count=<n> look=<colour|opacity|width|style|fill|end|size|align|font|glyph>` (a pick or a choice),
   `[pdf] marks-deleted count=<n>`, `[pdf] marks-grouped count=<n>`, `[pdf] marks-ungrouped count=<n>`, `[pdf] tool-look kind=<kind> look=<width|style|fill>` (a tool's line chosen),
   `[pdf] marks-read count=<n> unknown=<n>` (per open), `[pdf] drawing-joined strokes=<n>` (a stroke joined to a
-  Drawing), `[pdf] typing-dropped kind=<kind>` (a Note, Text or Callout ended with nothing typed),
+  Drawing), `[pdf] typing-dropped kind=<kind>` (a Note, an Insert text, a Replace text, a Text or a Callout ended with nothing typed),
+  `[pdf] insert-refused reason=no_text page=<n>` (an Insert text pressed where the page has no text),
   `[pdf] marks-hidden count=<n>` (the file's own marks the pages are drawn without, each time they change),
   `[pdf] marks-hidden-failed reason=<reason>` (the engine was not told), `[pdf] poly-ended kind=<kind> corners=<n>`
   (a Polygon, a Cloud or Connected lines ended, before it is made), `[pdf] poly-let-go kind=<kind>` (one let go by
@@ -671,10 +706,11 @@ Gated on the session's `can` (`pdfReviews`), and checked by the room.
 
 ## Errors
 
-| When                                           | A person sees                                                                                    |
-| ---------------------------------------------- | ------------------------------------------------------------------------------------------------ |
-| A text tool is used where the page has no text | "This page has no text to mark. Drag to highlight an area, or recognise its text."               |
-| The mark limit is reached                      | "This PDF holds the most marks LiveDoc keeps for one file (20,000)."                             |
-| A Participant changes another person's mark    | The change is dropped: "You can change your own marks."                                          |
-| A stamp identity could not be kept             | "Your identity couldn't be saved. It applies until you close this PDF."                          |
-| A certified file forbids marks                 | "The person who certified this PDF doesn't allow marks." ([Signing](signing.md#certified-files)) |
+| When                                              | A person sees                                                                                    |
+| ------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
+| A text tool is used where the page has no text    | "This page has no text to mark. Drag to highlight an area, or recognise its text."               |
+| Insert text is pressed where the page has no text | "This page has no text to insert into."                                                          |
+| The mark limit is reached                         | "This PDF holds the most marks LiveDoc keeps for one file (20,000)."                             |
+| A Participant changes another person's mark       | The change is dropped: "You can change your own marks."                                          |
+| A stamp identity could not be kept                | "Your identity couldn't be saved. It applies until you close this PDF."                          |
+| A certified file forbids marks                    | "The person who certified this PDF doesn't allow marks." ([Signing](signing.md#certified-files)) |

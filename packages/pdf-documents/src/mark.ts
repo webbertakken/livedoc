@@ -3,7 +3,7 @@
 // file as one annotation by the bake. The kinds join as they are built: the four that mark text, named by the file's
 // own word for each (`Highlight`, `Underline`, `StrikeOut`, `Squiggly`); the Drawing (`Ink`); the Line and the Arrow
 // (`Line`); the Rectangle and the Ellipse (`Square`, `Circle`); the Text and the Callout (`FreeText`); the stamp
-// (`Stamp`).
+// (`Stamp`); the Note (`Text`); the Insert text (`Caret`).
 import { CustomStamp, type StampPicture } from './custom-stamp';
 import {
   PDF_DRAWING_MAX_POINTS,
@@ -53,6 +53,7 @@ export const MARK_KINDS = [
   ...TYPED_MARK_KINDS,
   'stamp',
   'note',
+  'insert',
 ] as const;
 export type MarkKind = (typeof MARK_KINDS)[number];
 
@@ -120,6 +121,7 @@ export const MARK_KIND_LABELS = {
   callout: 'Callout',
   stamp: 'Stamp',
   note: 'Note',
+  insert: 'Insert text',
 } as const satisfies Readonly<Record<MarkKind, string>>;
 
 /** What a mark drawn as a line holds of its line's look past its width. */
@@ -254,8 +256,26 @@ export type NoteMark = MarkBase & {
   readonly glyph?: Exclude<NoteGlyph, 'comment'>;
 };
 
+/** An Insert text (marks.md "Kinds"): a caret between two characters; its words, those to insert, are its thread's. A
+ *  Replace text is a Strikethrough grouped with one, the Insert text its head. */
+export type InsertMark = MarkBase & {
+  readonly kind: 'insert';
+  /** The box its caret is drawn in (insert-place.ts); a file's `Rect` less its `RD`. */
+  readonly rect: Box;
+  /** What its thread's label quotes: the word before it, or the text a Replace text strikes; '' for a file's. */
+  readonly text: string;
+};
+
 export type Mark =
-  TextMark | DrawingMark | LineMark | ShapeMark | PolyMark | TypedMark | StampMark | NoteMark;
+  | TextMark
+  | DrawingMark
+  | LineMark
+  | ShapeMark
+  | PolyMark
+  | TypedMark
+  | StampMark
+  | NoteMark
+  | InsertMark;
 
 // A LiveDoc id, or a file mark's own: its `NM` as files name marks (a GUID in braces, dotted names) or `o:<object>`.
 const ID = /^[A-Za-z0-9_.:{}-]{1,64}$/;
@@ -318,6 +338,7 @@ export type TextBoxInput = Omit<TextBoxMark, 'kind' | 'modifiedAt'>;
 export type CalloutInput = Omit<CalloutMark, 'kind' | 'modifiedAt'>;
 export type StampInput = Omit<StampMark, 'kind' | 'modifiedAt'>;
 export type NoteInput = Omit<NoteMark, 'kind' | 'modifiedAt'>;
+export type InsertInput = Omit<InsertMark, 'kind' | 'modifiedAt'>;
 
 /** What every kind holds, checked and bounded; null where any of it is not what a mark holds. */
 /** A subject as a mark holds it: trimmed, cut to its most; nothing for none, or a blank one. */
@@ -514,6 +535,18 @@ function noteOf(base: MarkBase, v: Record<string, unknown>): NoteMark | null {
   };
 }
 
+function insertOf(base: MarkBase, v: Record<string, unknown>): InsertMark | null {
+  if (!isFour(v.rect) || typeof v.text !== 'string') return null;
+  const [left, bottom, right, top] = v.rect;
+  if (left >= right || bottom >= top) return null;
+  return {
+    ...base,
+    kind: 'insert',
+    rect: [left, bottom, right, top],
+    text: v.text.slice(0, PDF_MARK_TEXT_MAX_CHARS),
+  };
+}
+
 /** A custom stamp's picture, where the stamp is one and the picture whole; nothing for any other stamp. */
 function pictureOf(stamp: string, value: unknown): { picture?: StampPicture } {
   const picture = CustomStamp.isId(stamp) ? CustomStamp.picture(value) : null;
@@ -540,6 +573,7 @@ const KIND_OF: Readonly<
   callout: typedOf,
   stamp: stampOf,
   note: noteOf,
+  insert: insertOf,
 };
 
 /** Every x, y of a mark's geometry, flat. */
@@ -614,6 +648,10 @@ export const Mark = {
   /** A Note in a box, or null when what is given is no Note. */
   note: (input: NoteInput): NoteMark | null =>
     Mark.parse({ ...input, kind: 'note', modifiedAt: input.createdAt }) as NoteMark | null,
+
+  /** An Insert text in its caret's box, or null when what is given is no Insert text. */
+  insert: (input: InsertInput): InsertMark | null =>
+    Mark.parse({ ...input, kind: 'insert', modifiedAt: input.createdAt }) as InsertMark | null,
 
   /** A Line's or an Arrow's second end until changed. */
   firstEnd: (kind: LineMarkKind): LineEnd => FIRST_ENDS[kind],

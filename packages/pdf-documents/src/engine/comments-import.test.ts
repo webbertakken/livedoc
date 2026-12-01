@@ -67,7 +67,7 @@ describe('importComments', () => {
     expect(threads.get('sq2')!.page).toBe(pages[1]!.info.name);
   });
 
-  it('skips and counts an annotation for a page this PDF lacks, and a kind LiveDoc does not make', async () => {
+  it('skips and counts an annotation for a page this PDF lacks and a kind LiveDoc does not make; a caret is an Insert text', async () => {
     const pages = pagesOf(await textPdf(1));
     const imported = await importComments(
       xfdf(
@@ -82,11 +82,14 @@ describe('importComments', () => {
     );
     expect(imported).toEqual({
       ok: true,
-      marks: [expect.objectContaining({ id: 'a', kind: 'rectangle' })],
-      threads: [],
+      marks: [
+        expect.objectContaining({ id: 'a', kind: 'rectangle' }),
+        expect.objectContaining({ id: 'c', kind: 'insert' }),
+      ],
+      threads: [expect.objectContaining({ mark: 'c' })],
       skippedPages: 1,
       already: 0,
-      skipped: 2,
+      skipped: 1,
     });
   });
 

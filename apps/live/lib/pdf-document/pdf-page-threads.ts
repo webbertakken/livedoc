@@ -1,8 +1,10 @@
 // A page's threads as its marks show them (docs/specs/035-pdf-documents/comments.md "Anchors"): each open thread's
 // comment count beside its mark, the selected thread's mark drawn stronger, and a press on a mark opening its thread
 // for anyone who reads the PDF, or its draft on any mark for one who comments. Pure.
-import { MarkHit, type Box, type Mark, type PagePoint } from '@livedoc/pdf-documents';
-import { placeNote } from './pdf-note';
+import { MarkHit, type Mark, type MarkShape, type PagePoint } from '@livedoc/pdf-documents';
+import { INSERT_LOOK } from './pdf-insert-text';
+import { NOTE_LOOK, placeNote } from './pdf-note';
+import type { TextMarkLook } from './pdf-text-mark';
 import type { PdfThreadDraft } from './usePdfThreads';
 import type { PdfThread } from '@livedoc/pdf-documents';
 
@@ -13,13 +15,28 @@ export type PdfPageThreads = {
   readonly selected: string | null;
   readonly commenting: boolean;
   readonly press: (mark: string | null) => void;
-  /** A Note being written: its page's index and the box its glyph shows in until it is sent; null for none. */
-  readonly note: { readonly page: number; readonly rect: Box } | null;
+  /** A Note or an Insert text being written: its page's index and its glyph as it shows until it is sent; null for
+   *  none. */
+  readonly placed: PdfPlacedDraft | null;
 };
 
-/** Where a Note's draft shows its glyph, for a draft that is a Note's; null for any other. */
-export const noteDraftOf = (draft: PdfThreadDraft | null): PdfPageThreads['note'] =>
-  draft && 'at' in draft ? { page: draft.page, rect: placeNote(draft.at, draft.box) } : null;
+/** A placed mark's draft as its page shows it: its shape where it will be placed, in its first look. */
+export type PdfPlacedDraft = TextMarkLook & { readonly page: number; readonly shape: MarkShape };
+
+/** Where a Note's or an Insert text's draft shows its glyph (marks.md "Making a mark"); null for any other draft. */
+export function placedDraftOf(draft: PdfThreadDraft | null): PdfPlacedDraft | null {
+  if (draft && 'at' in draft) {
+    const rect = placeNote(draft.at, draft.box);
+    return {
+      page: draft.page,
+      shape: { kind: 'note', rect, colour: NOTE_LOOK.colour },
+      ...NOTE_LOOK,
+    };
+  }
+  if (draft && 'insert' in draft)
+    return { page: draft.page, shape: { kind: 'insert', rect: draft.insert.rect }, ...INSERT_LOOK };
+  return null;
+}
 
 /** Each open thread's comment count, by its mark's id. */
 export const openThreadCounts = (threads: readonly PdfThread[]): ReadonlyMap<string, number> =>

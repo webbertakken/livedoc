@@ -49,6 +49,12 @@ describe('pdfThreadLabel', () => {
     expect(label.endsWith('…')).toBe(true);
   });
 
+  it('calls an Insert text\'s thread by its text, and one with none "Comment"', () => {
+    const insert = (text: string) => Mark.insert({ ...BASE, id: 'i', rect: [1, 1, 5, 5], text })!;
+    expect(pdfThreadLabel(insert('results'))).toBe('results');
+    expect(pdfThreadLabel(insert(''))).toBe('Comment');
+  });
+
   it('calls a Note\'s thread "Note"', () => {
     expect(pdfThreadLabel(note)).toBe('Note');
   });

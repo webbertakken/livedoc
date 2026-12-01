@@ -14,6 +14,7 @@ import {
   Mark,
   PageName,
   PdfLiveChanges,
+  PageText,
   PdfThreads,
   type FileThread,
   type PageInfo,
@@ -25,11 +26,12 @@ import { track } from '@/lib/telemetry';
 import { pdfChangeableStore } from './pdf-changeable-marks';
 import { PDF_THREADS_ORIGIN } from './pdf-comment';
 import { pdfMarksStore } from './pdf-marks-store';
-import { INSERT_COMMENT } from './pdf-menus';
-import { TOO_MANY_MARKS_COPY } from './pdf-surface-copy';
+import { INSERT_COMMENT, REPLACE_TEXT } from './pdf-menus';
+import { NO_TEXT_TO_INSERT_COPY, TOO_MANY_MARKS_COPY } from './pdf-surface-copy';
 import { pdfUndo } from './pdf-undo';
+import type { PdfPageTexts } from './pdf-page-texts';
 import type { PdfTextSelected } from './usePdfTextSelection';
-import { THREAD_FULL_COPY, usePdfThreads, type PdfNoteTool } from './usePdfThreads';
+import { THREAD_FULL_COPY, usePdfThreads, type PdfPlacingTools } from './usePdfThreads';
 
 vi.mock('@/lib/telemetry', () => ({ track: vi.fn() }));
 vi.mock('@/lib/debug-log', () => ({ debugLog: vi.fn() }));
@@ -64,13 +66,15 @@ const SELECTED: PdfTextSelected = {
 function threadsHook({
   commenter = ADA,
   selectedText = SELECTED,
-  noteTool = null,
+  tools = null,
+  texts = null,
   notify,
   fileThreads = [],
 }: {
   commenter?: OfficeCommenter | null;
   selectedText?: PdfTextSelected | null;
-  noteTool?: PdfNoteTool | null;
+  tools?: PdfPlacingTools | null;
+  texts?: PdfPageTexts | null;
   notify?: CommentNotifySend;
   fileThreads?: readonly FileThread[];
 } = {}) {
@@ -98,7 +102,8 @@ function threadsHook({
         chosen,
         showPage,
         onProblem,
-        noteTool,
+        tools,
+        texts,
         notify,
       }),
     { initialProps: { chosen: [] as readonly string[], text: selectedText } },
@@ -435,22 +440,26 @@ it('reads a file’s own mark as a thread’s anchor too', () => {
 // marks.md "Making a mark", comments.md "Anchors": Comment with nothing selected takes the Note tool; its press opens a
 // Note's draft; sent, the Note and its thread are one undo step and Select is taken again; dropped, nothing is made.
 describe('a Note', () => {
-  const tool = (inHand = true): PdfNoteTool => ({ inHand, take: vi.fn(), done: vi.fn() });
+  const tool = (inHand = true): PdfPlacingTools => ({
+    inHand: inHand ? 'note' : null,
+    takeNote: vi.fn(),
+    done: vi.fn(),
+  });
   const BOX: [number, number, number, number] = [0, 0, 612, 792];
 
   it('is the Note tool Comment takes with nothing selected and no mark chosen', () => {
     const noteTool = tool(false);
-    const { current } = threadsHook({ selectedText: null, noteTool });
+    const { current } = threadsHook({ selectedText: null, tools: noteTool });
     expect(current().actions[INSERT_COMMENT]!.disabled).toBe(false);
     act(() => current().actions[INSERT_COMMENT]!.run());
-    expect(noteTool.take).toHaveBeenCalled();
-    expect(current().noting).toBeNull();
+    expect(noteTool.takeNote).toHaveBeenCalled();
+    expect(current().placing).toBeNull();
   });
 
   it('opens a draft at the press and, sent, makes the Note and its thread as one step', () => {
     const noteTool = tool();
-    const { current, doc, undo } = threadsHook({ selectedText: null, noteTool });
-    act(() => current().noting!.onStamp(0, { x: 100, y: 500 }, BOX));
+    const { current, doc, undo } = threadsHook({ selectedText: null, tools: noteTool });
+    act(() => current().placing!.onStamp(0, { x: 100, y: 500 }, BOX));
     expect(current().draft).toEqual({ page: 0, at: { x: 100, y: 500 }, box: BOX });
     act(() => current().send('A note', []));
     const mark = current().selected!;
@@ -466,11 +475,11 @@ describe('a Note', () => {
 
   it('makes nothing on Cancel, or on a second press, and gives Select back', () => {
     const noteTool = tool();
-    const { current, doc } = threadsHook({ selectedText: null, noteTool });
-    act(() => current().noting!.onStamp(0, { x: 100, y: 500 }, BOX));
+    const { current, doc } = threadsHook({ selectedText: null, tools: noteTool });
+    act(() => current().placing!.onStamp(0, { x: 100, y: 500 }, BOX));
     act(() => current().cancel());
-    act(() => current().noting!.onStamp(0, { x: 100, y: 500 }, BOX));
-    act(() => current().noting!.onStamp(0, { x: 300, y: 300 }, BOX));
+    act(() => current().placing!.onStamp(0, { x: 100, y: 500 }, BOX));
+    act(() => current().placing!.onStamp(0, { x: 300, y: 300 }, BOX));
     expect(current().draft).toBeNull();
     expect(PdfLiveChanges.marks(doc)).toEqual([]);
     expect(noteTool.done).toHaveBeenCalledTimes(2);
@@ -479,12 +488,162 @@ describe('a Note', () => {
 
   it('says why when the PDF holds the most marks it may', () => {
     const noteTool = tool();
-    const { current, doc, onProblem } = threadsHook({ selectedText: null, noteTool });
+    const { current, doc, onProblem } = threadsHook({ selectedText: null, tools: noteTool });
     vi.spyOn(PdfLiveChanges, 'addMark').mockReturnValueOnce('pdf_too_many_marks');
-    act(() => current().noting!.onStamp(0, { x: 100, y: 500 }, BOX));
+    act(() => current().placing!.onStamp(0, { x: 100, y: 500 }, BOX));
     act(() => current().send('A note', []));
     expect(onProblem).toHaveBeenCalledWith(TOO_MANY_MARKS_COPY);
     expect(PdfThreads.read(doc)).toEqual([]);
+  });
+});
+
+// marks.md "Making a mark": the Insert text tool's press finds the caret place in the page's text and opens its draft;
+// sent, the Insert text and its thread are one undo step; a page with no text says why. Replace text on the selection
+// opens its draft; sent, a Strikethrough and an Insert text grouped under the insert, the thread on it.
+describe('Insert text and Replace text', () => {
+  const BOX: [number, number, number, number] = [0, 0, 612, 792];
+  const inserting = (): PdfPlacingTools => ({ inHand: 'insert', takeNote: vi.fn(), done: vi.fn() });
+  // "Hello" from 100 at 700 up, each character 6 wide and 8 tall.
+  const hello = PageText.of(
+    [...'Hello'].map((c) => c.codePointAt(0)!),
+    [...'Hello'].flatMap((_, n) => [100 + n * 6, 700, 106 + n * 6, 708]),
+  );
+  const texts = (text: PageText | null): PdfPageTexts => ({
+    read: () => Promise.resolve(text),
+    tags: () => Promise.resolve(null),
+  });
+
+  it('places an Insert text at the caret place and, sent, makes it and its thread as one step', async () => {
+    const tools = inserting();
+    const { current, doc, undo } = threadsHook({ selectedText: null, tools, texts: texts(hello) });
+    await act(async () => current().placing!.onStamp(0, { x: 128, y: 704 }, BOX));
+    expect(current().draft).toEqual({
+      page: 0,
+      insert: { rect: [128, 696, 132, 700], text: 'Hello' },
+    });
+    act(() => current().send(', world', []));
+    const mark = current().selected!;
+    expect(PdfLiveChanges.mark(doc, mark)).toMatchObject({ kind: 'insert', text: 'Hello' });
+    expect(PdfThreads.read(doc)[0]!.comments[0]!.text).toBe(', world');
+    expect(tools.done).toHaveBeenCalled();
+    expect(track).toHaveBeenCalledWith('Pdf', 'Added', 'Mark.Insert');
+    expect(debugLog).toHaveBeenCalledWith('[pdf] mark-added kind=insert');
+    act(() => undo.undo());
+    expect(PdfLiveChanges.marks(doc)).toEqual([]);
+  });
+
+  it('says why where the page has no text, and gives Select back', async () => {
+    const tools = inserting();
+    const { current, onProblem } = threadsHook({ selectedText: null, tools, texts: texts(null) });
+    await act(async () => current().placing!.onStamp(0, { x: 1, y: 1 }, BOX));
+    expect(current().draft).toBeNull();
+    expect(onProblem).toHaveBeenCalledWith(NO_TEXT_TO_INSERT_COPY);
+    expect(tools.done).toHaveBeenCalled();
+    expect(debugLog).toHaveBeenCalledWith('[pdf] insert-refused reason=no_text page=1');
+  });
+
+  it('drops an Insert text’s draft on Cancel', async () => {
+    const tools = inserting();
+    const { current, doc } = threadsHook({ selectedText: null, tools, texts: texts(hello) });
+    await act(async () => current().placing!.onStamp(0, { x: 128, y: 704 }, BOX));
+    act(() => current().cancel());
+    expect(current().draft).toBeNull();
+    expect(PdfLiveChanges.marks(doc)).toEqual([]);
+    expect(debugLog).toHaveBeenCalledWith('[pdf] typing-dropped kind=insert');
+  });
+
+  it('replaces the selected text: a Strikethrough and an Insert text grouped, the thread on the insert', () => {
+    const { current, doc, undo, clearSelection } = threadsHook();
+    act(() => current().actions[REPLACE_TEXT]!.run());
+    expect(current().draft).toEqual({
+      page: 1,
+      selection: { text: 'quarterly results', quads: SELECTED.quads },
+      replace: true,
+    });
+    act(() => current().send('yearly results', []));
+    const marks = PdfLiveChanges.marks(doc);
+    const insert = marks.find((mark) => mark.kind === 'insert')!;
+    expect(marks.find((mark) => mark.kind === 'strikeout')).toMatchObject({ group: insert.id });
+    expect(current().selected).toBe(insert.id);
+    expect(PdfThreads.read(doc).map((thread) => thread.mark)).toEqual([insert.id]);
+    expect(clearSelection).toHaveBeenCalled();
+    expect(track).toHaveBeenCalledWith('Pdf', 'Added', 'Mark.Replace');
+    expect(track).not.toHaveBeenCalledWith('Pdf', 'Added', 'Mark.Insert');
+    act(() => undo.undo());
+    expect(PdfLiveChanges.marks(doc)).toEqual([]);
+  });
+
+  it('offers Replace text only on a selection, and drops its draft on Cancel', () => {
+    expect(threadsHook({ selectedText: null }).current().actions[REPLACE_TEXT]!.disabled).toBe(
+      true,
+    );
+    const { current, doc } = threadsHook();
+    act(() => current().actions[REPLACE_TEXT]!.run());
+    act(() => current().cancel());
+    expect(current().draft).toBeNull();
+    expect(PdfLiveChanges.marks(doc)).toEqual([]);
+    expect(debugLog).toHaveBeenCalledWith('[pdf] typing-dropped kind=replace');
+  });
+});
+
+// marks.md "Changing a mark": a group answered as one; its thread is its head's.
+describe('a group', () => {
+  const box = (id: string, group?: string) =>
+    Mark.shape('rectangle', {
+      id,
+      page: PAGES[0]!.name,
+      rect: [0, 0, 50, 50],
+      width: 1,
+      opacity: 1,
+      author: 'Ada',
+      createdAt: 1,
+      colour: '#123456',
+      ...(group ? { group } : {}),
+    })!;
+
+  it('begins its thread on its head from a press on any of its marks, and shows it chosen whole', () => {
+    const { current, doc, hook } = threadsHook({ selectedText: null });
+    act(() => void PdfLiveChanges.addMark(doc, box('a', 'g')));
+    act(() => void PdfLiveChanges.addMark(doc, box('b', 'g')));
+    act(() => current().press('b'));
+    expect(current().draft).toEqual({ mark: 'a', focus: false });
+    act(() => current().send('Both', []));
+    expect(PdfThreads.read(doc).map((thread) => thread.mark)).toEqual(['a']);
+    act(() => current().letGo());
+    hook.rerender({ chosen: ['a', 'b'], text: null });
+    expect(current().selected).toBe('a');
+    act(() => current().press('b'));
+    expect(current().selected).toBe('a');
+  });
+
+  it('shows a mark’s own thread where its head has none, and lists the group once among the bare marks', () => {
+    const { current, doc } = threadsHook({ selectedText: null });
+    act(() => void PdfLiveChanges.addMark(doc, box('a', 'g')));
+    act(() => void PdfLiveChanges.addMark(doc, box('b', 'g')));
+    act(() => void PdfLiveChanges.addMark(doc, box('c', 'h')));
+    act(() => void PdfLiveChanges.addMark(doc, box('d', 'h')));
+    act(() => current().press('b'));
+    act(() => current().send('Mine', []));
+    act(() => {
+      PdfThreads.begin(
+        doc,
+        'd',
+        {
+          id: 'x',
+          text: 'Own',
+          at: 1,
+          author: { key: 'k', name: 'K', colour: '#1' },
+        },
+        PDF_THREADS_ORIGIN,
+      );
+    });
+    act(() => current().press('d'));
+    expect(current().selected).toBe('d');
+    expect(
+      current()
+        .rows.filter((row) => row.bare)
+        .map((row) => row.id),
+    ).toEqual(['c']);
   });
 });
 
@@ -513,7 +672,7 @@ describe('notifying', () => {
     const { current, doc } = threadsHook({
       selectedText: null,
       notify,
-      noteTool: { inHand: true, take: vi.fn(), done: vi.fn() },
+      tools: { inHand: 'note', takeNote: vi.fn(), done: vi.fn() },
     });
     PdfLiveChanges.addMark(
       doc,
@@ -530,7 +689,7 @@ describe('notifying', () => {
     );
     act(() => current().press('m1'));
     act(() => current().send('@sam-lee box', [sam]));
-    act(() => current().noting!.onStamp(0, { x: 100, y: 500 }, [0, 0, 612, 792]));
+    act(() => current().placing!.onStamp(0, { x: 100, y: 500 }, [0, 0, 612, 792]));
     act(() => current().send('@sam-lee note', [sam]));
     expect(notify.onMentioned.mock.calls.map(([text]) => text)).toEqual([
       '@sam-lee box',

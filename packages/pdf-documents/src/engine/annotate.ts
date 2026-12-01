@@ -21,6 +21,7 @@ import {
   Mark,
   type Box,
   type DrawingMark,
+  type InsertMark,
   type LineEnd,
   type LineMark,
   type NoteMark,
@@ -416,6 +417,27 @@ function annotatePoly(pdf: PDF, page: PDFPage, mark: PolyMark): PdfDict {
   return dict;
 }
 
+/**
+ * An Insert text's `Caret` (marks.md "In the file"): `Rect` its box, `Sy` `None`, `C` its colour, its appearance its
+ * caret as the page draws it; its words are its thread's, written with the threads. A Replace text's `StrikeOut`
+ * answers it, grouped, by the group's own writing.
+ */
+function annotateInsert(pdf: PDF, page: PDFPage, mark: InsertMark): PdfDict {
+  const dict = PdfDict.of({
+    Type: PdfName.of('Annot'),
+    Subtype: PdfName.of('Caret'),
+    Rect: boxArray(mark.rect),
+    Sy: PdfName.of('None'),
+    C: new PdfArray([1, 3, 5].map((at) => PdfNumber.of(channelOf(mark.colour, at)))),
+    F: PdfNumber.of(PRINT),
+    AP: streamOf(pdf, appearanceOf(MarkDrawing.of(mark), mark)),
+  });
+  const list = page.dict.getArray('Annots');
+  if (list) list.push(pdf.register(dict));
+  else page.dict.set('Annots', PdfArray.of(pdf.register(dict)));
+  return dict;
+}
+
 /** Each line end as the standard's `LE` names it. */
 const FILE_ENDS = {
   none: 'None',
@@ -454,7 +476,7 @@ function subtypeOf(page: PDFPage, mark: LineMark | ShapeMark, color: ReturnType<
 
 /**
  * One mark as its annotation on its page, answered as its dictionary: a text mark as its kind's, a Drawing as `Ink`, a
- * line or shape as its own, a Text or a Callout as `FreeText`, a stamp as `Stamp`, a Note as `Text`.
+ * line or shape as its own, a Text or a Callout as `FreeText`, a stamp as `Stamp`, a Note as `Text`, an Insert text as `Caret`.
  */
 export function annotate(
   pdf: PDF,
@@ -482,11 +504,13 @@ export function annotate(
         : annotateStamp(pdf, page, mark, writing)
       : mark.kind === 'note'
         ? annotateNote(pdf, page, mark)
-        : mark.kind === 'drawing'
-          ? annotateDrawing(pdf, page, mark, color)
-          : Mark.isPoly(mark)
-            ? annotatePoly(pdf, page, mark)
-            : annotateDragged(pdf, page, mark, color);
+        : mark.kind === 'insert'
+          ? annotateInsert(pdf, page, mark)
+          : mark.kind === 'drawing'
+            ? annotateDrawing(pdf, page, mark, color)
+            : Mark.isPoly(mark)
+              ? annotatePoly(pdf, page, mark)
+              : annotateDragged(pdf, page, mark, color);
   annotation.set('T', PdfString.fromString(mark.author));
   annotation.set('CA', PdfNumber.of(mark.opacity));
   return annotation;

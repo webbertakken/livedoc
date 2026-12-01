@@ -69,7 +69,6 @@ import { PdfPageTyping } from './PdfPageTyping';
 import { PdfPageMarks } from './PdfPageMarks';
 import { PdfPageThreadCounts } from './PdfPageThreadCounts';
 import { pressedMark, type PdfPageThreads } from '@/lib/pdf-document/pdf-page-threads';
-import { NOTE_LOOK } from '@/lib/pdf-document/pdf-note';
 import { usePdfPageBoxing } from '@/lib/pdf-document/usePdfPageBoxing';
 import type { PdfPageChoosing } from '@/lib/pdf-document/usePdfMarkSelection';
 import { usePdfPageMarkPress } from '@/lib/pdf-document/usePdfPageMarkPress';
@@ -386,14 +385,9 @@ export const PdfPage = memo(function PdfPage({
   // "Selecting text": a mouse or a pen selects with Select in hand; a finger scrolls.
   const selectingText = (event: PointerEvent<HTMLElement>) =>
     tool === 'select' && event.button === 0 && event.pointerType !== 'touch';
-  // A Note being written on this page: its glyph where it will be placed, in its first look (marks.md "Making a mark").
-  const noteGhost =
-    threads?.note && threads.note.page === index
-      ? {
-          shape: { kind: 'note' as const, rect: threads.note.rect, colour: NOTE_LOOK.colour },
-          ...NOTE_LOOK,
-        }
-      : null;
+  // A Note or an Insert text being written on this page: its glyph where it will be placed, in its first look
+  // (marks.md "Making a mark").
+  const placedGhost = threads?.placed && threads.placed.page === index ? threads.placed : null;
   const onPointerDown = (event: PointerEvent<HTMLElement>) => {
     fingers.down(event);
     if (erase.down(event) || inking.down(event)) return;
@@ -513,7 +507,7 @@ export const PdfPage = memo(function PdfPage({
           marks={marks}
           fileOwn={changeable.fileOwn}
           preview={textMark.preview}
-          draft={inking.draft ?? noteGhost}
+          draft={inking.draft ?? placedGhost}
           erased={erase.gone}
           selected={selected}
           found={found}

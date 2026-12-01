@@ -20,6 +20,7 @@ import { TEXT_MARK_LOOKS } from './pdf-text-mark';
 import type { ToolLine, ToolLook } from './pdf-tool-look';
 import { TYPED_LOOK } from './pdf-typed';
 import { NOTE_LOOK } from './pdf-note';
+import { INSERT_LOOK } from './pdf-insert-text';
 
 /** The kinds a person chooses a look for: every kind but a stamp. */
 export type LookedKind = Exclude<MarkKind, 'stamp'>;
@@ -62,6 +63,7 @@ export const FIRST_LOOKS: MarkLooks = {
   text: TYPED_LOOK,
   callout: TYPED_LOOK,
   note: NOTE_LOOK,
+  insert: INSERT_LOOK,
 };
 
 const LOOKS_KEY = 'livedoc:v2:pdf-mark-looks';

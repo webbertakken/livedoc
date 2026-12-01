@@ -14,8 +14,10 @@ import {
   PDF_SQUIGGLE_STEP_PT,
 } from './limits';
 import type {
+  Box,
   CalloutMark,
   DrawingMark,
+  InsertMark,
   LineEnd,
   LineMark,
   LineStyle,
@@ -50,7 +52,12 @@ export type MarkShape =
   | TypedShape
   | StampShape
   | PolyShape
-  | NoteShape;
+  | NoteShape
+  | InsertShape;
+
+/** An Insert text as it draws: its caret, ‸, filling its box, its point at the box's top middle (marks.md "Making a
+ *  mark": Insert text). */
+export type InsertShape = Pick<InsertMark, 'kind' | 'rect'>;
 
 /** A line through its points, `width` points wide; `round` its ends and corners (a Drawing's); `closed` back to its
  *  first point, its last corner joined as the others are (a Rectangle's, an Ellipse's). */
@@ -331,6 +338,13 @@ function typedDrawing(mark: TypedShape): MarkDrawing {
   };
 }
 
+/** The caret's three corners: the box's foot, then its point at the top middle. */
+const caretOf = ([left, bottom, right, top]: Box): PagePoint[] => [
+  { x: left, y: bottom },
+  { x: right, y: bottom },
+  { x: (left + right) / 2, y: top },
+];
+
 export const MarkDrawing = {
   /** A line style's pattern for a line `width` points wide, in points: empty for Solid. */
   pattern: patternOf,
@@ -352,6 +366,7 @@ export const MarkDrawing = {
     if (mark.kind === 'text' || mark.kind === 'callout') return typedDrawing(mark);
     if (mark.kind === 'stamp') return { fills: [], strokes: [StampLayout.border(mark)] };
     if (mark.kind === 'note') return { fills: [], ...noteDrawing(mark), ink: NOTE_INK };
+    if (mark.kind === 'insert') return { fills: [caretOf(mark.rect)], strokes: [] };
     if ('rect' in mark) return shapeDrawing(mark);
     const { kind, quads } = mark;
     return kind === 'highlight'

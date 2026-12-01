@@ -69,3 +69,24 @@ describe('withFileGroups', () => {
     expect(read[1]!.mark?.group).toBe('h');
   });
 });
+
+// marks.md "Changing a mark": Group, answered as one; the head is the mark the group is named for, else its first.
+describe('MarkGroups.head', () => {
+  it('answers the member the group is named for, wherever it stands', () => {
+    const marks = [mark('a', 'b'), mark('b', 'b'), mark('c')];
+    expect(MarkGroups.head(marks, 'a')).toBe('b');
+    expect(MarkGroups.head(marks, 'b')).toBe('b');
+  });
+
+  it('answers the first member in the order given where no member is named so', () => {
+    const marks = [mark('x', 'g'), mark('y', 'g'), mark('z', 'g', two)];
+    expect(MarkGroups.head(marks, 'y')).toBe('x');
+  });
+
+  it('answers the mark itself where it has no group, is alone in it, or is not there', () => {
+    const marks = [mark('a'), mark('b', 'g'), mark('c', 'g', two)];
+    expect(MarkGroups.head(marks, 'a')).toBe('a');
+    expect(MarkGroups.head(marks, 'b')).toBe('b');
+    expect(MarkGroups.head(marks, 'gone')).toBe('gone');
+  });
+});

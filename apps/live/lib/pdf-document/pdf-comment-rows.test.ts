@@ -43,6 +43,14 @@ describe('anchorLabel', () => {
     expect(anchorLabel(note, 4)).toBe('on page 4');
   });
 
+  // comments.md "Anchors": an Insert text's label quotes its text; a file's, with none, reads as a Note's.
+  it('quotes an Insert text’s text, and reads one with none as a Note', () => {
+    const insert = (text: string) =>
+      Mark.insert({ ...BASE, id: 'i', page: P1, rect: [1, 1, 5, 5], text })!;
+    expect(anchorLabel(insert('results'), 3)).toBe("on 'results', page 3");
+    expect(anchorLabel(insert(''), 3)).toBe('on page 3');
+  });
+
   it('cuts a long quote with an ellipsis and folds its spaces', () => {
     const long = highlight('l', P1, 700, `a\n${'x'.repeat(QUOTE_SHOWN + 5)}`);
     expect(anchorLabel(long, 1)).toBe(`on 'a ${'x'.repeat(QUOTE_SHOWN - 2)}…', page 1`);
@@ -193,5 +201,20 @@ describe('pdfCommentRows: marks without comments', () => {
       resolved: false,
       deleted: false,
     });
+  });
+
+  // marks.md "Changing a mark": a group answered as one is listed once, by its head.
+  it('lists a group with no thread once, by its head', () => {
+    const grouped = (id: string) =>
+      Mark.shape('ellipse', {
+        ...BASE,
+        id,
+        page: P1,
+        rect: [10, 10, 90, 40],
+        width: 2,
+        group: 'g',
+      })!;
+    const marks = new Map([grouped('a'), grouped('g'), grouped('b')].map((m) => [m.id, m]));
+    expect(pdfCommentRows([], marks, pageOf).map((r) => r.id)).toEqual(['g']);
   });
 });
