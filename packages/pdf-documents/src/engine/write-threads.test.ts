@@ -6,17 +6,17 @@ import { execFileSync } from 'node:child_process';
 import { mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { PDF, PdfNumber, type PdfArray, type PdfDict, type PDFPage } from '@libpdf/core';
+import { PDF, PdfDict, PdfNumber, PdfRef, type PdfArray, type PDFPage } from '@libpdf/core';
 import { beforeAll, describe, expect, it } from 'vitest';
-import type { OfficeComment } from '@livedoc/document';
+import { blobKeyOf, type OfficeComment } from '@livedoc/document';
 import type { BakeResult, PdfEngine } from '../engine-contract';
-import { PdfLiveChanges } from '../live-changes';
+import { PdfLiveChanges, type PdfStored } from '../live-changes';
 import { Mark } from '../mark';
 import type { PageName } from '../page-name';
 import { PdfThreads } from '../threads';
 import { readerWasm, textPdf } from '../testing/fixtures';
 import { createPdfEngine } from './index';
-import { POPUP_SIZE_PT, REPLY_FLAGS, STATE_FLAGS } from './write-threads';
+import { LIVEDOC_ENTRY, POPUP_SIZE_PT, REPLY_FLAGS, STATE_FLAGS } from './write-threads';
 
 let engine: PdfEngine;
 let pages: readonly { name: PageName }[];
@@ -61,12 +61,18 @@ const highlight = (id = 'hl') =>
     text: 'The quick',
   })!;
 
-/** Bakes the marks with each thread begun on its mark, its replies after, resolved where asked. */
-async function bake(
+type ThreadAsked = { mark: string; comments: OfficeComment[]; resolved?: boolean };
+
+/** Bakes the marks with each thread begun on its mark, its replies after, resolved where asked, over what the engine
+ *  has open. */
+async function bakeOn(
+  on: PdfEngine,
   marks: readonly Mark[],
-  threads: readonly { mark: string; comments: OfficeComment[]; resolved?: boolean }[],
+  threads: readonly ThreadAsked[],
+  stored?: PdfStored,
 ) {
   const doc = PdfLiveChanges.load();
+  if (stored) PdfLiveChanges.setStored(doc, stored);
   for (const mark of marks) PdfLiveChanges.addMark(doc, mark);
   for (const { mark, comments, resolved } of threads) {
     PdfThreads.begin(doc, mark, comments[0]!, null);
@@ -74,11 +80,35 @@ async function bake(
     if (resolved) PdfThreads.resolve(doc, mark, true, null);
   }
   logged.length = 0;
-  const result: BakeResult = await engine.bake(PdfLiveChanges.encode(doc));
+  const result: BakeResult = await on.bake(PdfLiveChanges.encode(doc));
   if (!result.ok) throw new Error(result.refusal);
   const pdf = await PDF.load(result.bytes.slice());
   return { pdf, page: pdf.getPages()[0]!, bytes: result.bytes };
 }
+
+const bake = (marks: readonly Mark[], threads: readonly ThreadAsked[]) =>
+  bakeOn(engine, marks, threads);
+
+/** Bakes the threads over a file an earlier bake wrote, now the stored file as a room's replacement leaves it: its
+ *  marks the file's own, the threads it holds said (live-editing-and-storage.md "Replacing the stored file"). */
+async function rebake(stored: Uint8Array<ArrayBuffer>, threads: readonly ThreadAsked[]) {
+  const again = await createPdfEngine({ wasm: readerWasm(), log: (line) => logged.push(line) });
+  const opened = await again.open(stored);
+  if (!opened.ok) throw new Error('the baked file did not open');
+  const blob = await blobKeyOf(stored);
+  return bakeOn(again, [], threads, { blob, pages: opened.pages.length, holdsThreads: true });
+}
+
+/** How many annotations of the page carry the name. */
+const countOf = (page: PDFPage, name: string) =>
+  page.getAnnotations().filter((annotation) => annotation.name === name).length;
+
+/** The pop-ups the page lists, which the page's annotations leave out. */
+const popupsOf = (pdf: PDF, page: PDFPage) =>
+  (page.dict.getArray('Annots', pdf.getObject.bind(pdf))?.toArray() ?? []).filter((entry) => {
+    const dict = entry instanceof PdfRef ? pdf.getObject(entry) : entry;
+    return dict instanceof PdfDict && dict.getName('Subtype')?.value === 'Popup';
+  }).length;
 
 const byName = (page: PDFPage) =>
   new Map(page.getAnnotations().map((annotation) => [annotation.name, annotation.dict]));
@@ -209,14 +239,86 @@ describe('writing threads into the file', () => {
         },
       ],
     );
-    const reopened = await engine.open(bytes);
+    const reader = await createPdfEngine({ wasm: readerWasm(), log: () => {} });
+    const reopened = await reader.open(bytes);
     if (!reopened.ok) throw new Error('the baked file did not open');
-    const read = await engine.fileMarks(0);
+    const read = await reader.fileMarks(0);
     expect(read.filter((m) => m.mark).map((m) => m.id)).toEqual(['hl']);
   });
 
+  describe('over a file an earlier bake wrote', () => {
+    const thread = (resolved: boolean, last = 'Thanks'): ThreadAsked => ({
+      mark: 'hl',
+      comments: [
+        comment('c1', 'Is this right?', T0),
+        comment('c2', 'Yes', T0 + 1000, bo),
+        comment('c3', last, T0 + 2000),
+      ],
+      resolved,
+    });
+
+    it('writes each comment once: the first kept in Contents, replies written over by NM', async () => {
+      const first = await bake([highlight()], [thread(true)]);
+      const { pdf, page } = await rebake(first.bytes, [thread(true, 'Thanks, fixed')]);
+      const named = byName(page);
+      expect(text(named.get('hl'), 'Contents')).toBe('Is this right?');
+      expect(text(named.get('hl')!.getDict(LIVEDOC_ENTRY), 'Comment')).toBe('c1');
+      expect(['c1', 'c2', 'c3', 'hl/resolved'].map((name) => countOf(page, name))).toEqual([
+        0, 1, 1, 1,
+      ]);
+      expect(text(named.get('c3'), 'Contents')).toBe('Thanks, fixed');
+      expect(popupsOf(pdf, page)).toBe(1);
+      expect(logged).toContain('[pdf] threads-written count=1 replies=2 lost=0');
+    });
+
+    it('removes the state reply when reopened and what LiveDoc wrote for a comment now gone', async () => {
+      const first = await bake([highlight()], [thread(true)]);
+      const { page } = await rebake(first.bytes, [
+        { mark: 'hl', comments: [comment('c1', 'Is this right?', T0)] },
+      ]);
+      expect(['c2', 'c3', 'hl/resolved'].map((name) => countOf(page, name))).toEqual([0, 0, 0]);
+      expect(text(byName(page).get('hl'), 'Contents')).toBe('Is this right?');
+    });
+
+    it('takes the words of a thread now gone out of its mark, with its private entry', async () => {
+      const first = await bake([highlight()], [thread(false)]);
+      const { page } = await rebake(first.bytes, []);
+      const mark = byName(page).get('hl')!;
+      expect(text(mark, 'Contents')).toBeUndefined();
+      expect(mark.has(LIVEDOC_ENTRY)).toBe(false);
+      expect(['c2', 'c3'].map((name) => countOf(page, name))).toEqual([0, 0]);
+    });
+
+    it('writes the first comment on a mark that holds words of its own once, as a reply', async () => {
+      const typed = Mark.text({
+        ...base('tx'),
+        rect: [300, 300, 400, 330],
+        words: 'Hi',
+        size: 12,
+      })!;
+      const asked = [{ mark: 'tx', comments: [comment('t1', 'About this box', T0)] }];
+      const first = await bake([typed], asked);
+      const { page } = await rebake(first.bytes, asked);
+      expect(text(byName(page).get('tx'), 'Contents')).toBe('Hi');
+      expect(countOf(page, 't1')).toBe(1);
+    });
+
+    it("never removes a reply the file's own software wrote", async () => {
+      const first = await bake([highlight()], [thread(false)]);
+      const theirs = await PDF.load(first.bytes.slice());
+      for (const annotation of theirs.getPages()[0]!.getAnnotations())
+        if (annotation.name === 'c2') annotation.dict.delete(LIVEDOC_ENTRY);
+      const stored = new Uint8Array(await theirs.save({ incremental: true }));
+      const { page } = await rebake(stored, []);
+      expect(countOf(page, 'c2')).toBe(1);
+      expect(countOf(page, 'c3')).toBe(0);
+    });
+  });
+
   // saving.md "The validators' claim": a file with threads passes qpdf --check, where the tool is installed.
-  it('passes qpdf --check with replies, a state and a pop-up written', async ({ skip }) => {
+  it('passes qpdf --check with replies, a state and a pop-up written, and baked again over them', async ({
+    skip,
+  }) => {
     try {
       execFileSync('qpdf', ['--version'], { stdio: 'ignore' });
     } catch {
@@ -232,8 +334,14 @@ describe('writing threads into the file', () => {
         },
       ],
     );
-    const file = join(mkdtempSync(join(tmpdir(), 'pdf-threads-')), 'baked.pdf');
-    writeFileSync(file, bytes);
-    expect(() => execFileSync('qpdf', ['--check', file], { stdio: 'pipe' })).not.toThrow();
+    const again = await rebake(bytes, [{ mark: 'hl', comments: [comment('c1', 'A', T0)] }]);
+    for (const [name, written] of [
+      ['baked.pdf', bytes],
+      ['rebaked.pdf', again.bytes],
+    ] as const) {
+      const file = join(mkdtempSync(join(tmpdir(), 'pdf-threads-')), name);
+      writeFileSync(file, written);
+      expect(() => execFileSync('qpdf', ['--check', file], { stdio: 'pipe' })).not.toThrow();
+    }
   });
 });

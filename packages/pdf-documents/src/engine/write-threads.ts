@@ -13,6 +13,7 @@ import {
   PdfStream,
   PdfString,
   type PDF,
+  type PdfObject,
   type PDFPage,
 } from '@libpdf/core';
 import type { OfficeComment } from '@livedoc/document';
@@ -38,20 +39,37 @@ export type ThreadsWritten = {
   readonly lost: number;
 };
 
-type Anchor = { readonly page: PDFPage; readonly ref: PdfRef; readonly dict: PdfDict };
+/** LiveDoc's private entry in an annotation it writes for a thread: `Comment` names the comment a reply or a mark's
+ *  `Contents` holds, `Resolved` marks a state reply (comments.md "In the file"). Other readers ignore and keep it. */
+export const LIVEDOC_ENTRY = 'LiveDoc';
+
+type Annotation = { readonly page: PDFPage; readonly ref: PdfRef; readonly dict: PdfDict };
 
 /** Every annotation the pages hold, by the name the reader gives it. */
-function anchorsOf(pdf: PDF, pages: ReadonlyMap<PageName, PDFPage>): Map<string, Anchor> {
-  const anchors = new Map<string, Anchor>();
+function annotationsOf(pdf: PDF, pages: ReadonlyMap<PageName, PDFPage>): Map<string, Annotation> {
+  const annotations = new Map<string, Annotation>();
   for (const page of pages.values())
     for (const annotation of page.getAnnotations()) {
       if (!annotation.ref) continue;
       const name = nameOf(pdf, annotation.ref);
-      if (name && !anchors.has(name))
-        anchors.set(name, { page, ref: annotation.ref, dict: annotation.dict });
+      if (name && !annotations.has(name))
+        annotations.set(name, { page, ref: annotation.ref, dict: annotation.dict });
     }
-  return anchors;
+  return annotations;
 }
+
+/** What LiveDoc's private entry in an annotation says, where it has one. */
+function entryOf(dict: PdfDict): { comment?: string; resolved: boolean } | null {
+  const entry = dict.getDict(LIVEDOC_ENTRY);
+  if (!entry) return null;
+  return { comment: entry.getString('Comment')?.asString(), resolved: entry.has('Resolved') };
+}
+
+/** Whether the annotation answers the anchor: compared by object, since a reference read twice is another. */
+const answers = (dict: PdfDict, anchor: Annotation): boolean => {
+  const irt = dict.get('IRT');
+  return irt instanceof PdfRef && irt.objectNumber === anchor.ref.objectNumber;
+};
 
 /** Whether the thread's first comment is written in its mark's `Contents`: LiveDoc's mark, with no words of its own
  *  there, made by the person who wrote the comment. */
@@ -86,12 +104,7 @@ function addToPage(pdf: PDF, page: PDFPage, dict: PdfDict): PdfRef {
 }
 
 /** A `Text` answering the anchor, kept off the page, with the entries every reply carries. */
-function replyOf(
-  pdf: PDF,
-  anchor: Anchor,
-  flags: number,
-  entries: Record<string, PdfName | PdfString>,
-) {
+function replyOf(pdf: PDF, anchor: Annotation, flags: number, entries: Record<string, PdfObject>) {
   const rect = anchor.dict.getArray('Rect');
   return PdfDict.of({
     Type: PdfName.of('Annot'),
@@ -105,7 +118,7 @@ function replyOf(
 }
 
 /** The mark's closed pop-up note at its top right, held inside the page. */
-function popupOf(anchor: Anchor): PdfDict {
+function popupOf(anchor: Annotation): PdfDict {
   const [, , right = 0, top = 0] = (anchor.dict.getArray('Rect')?.toArray() ?? []).map((n) =>
     n instanceof PdfNumber ? n.value : 0,
   );
@@ -122,62 +135,113 @@ function popupOf(anchor: Anchor): PdfDict {
   });
 }
 
-/** Writes every thread whose mark the file holds; answers what it wrote and what it could not. */
+/** Sets each entry on the annotation, so what an earlier bake wrote is written over in place. */
+function setEntries(dict: PdfDict, entries: Record<string, PdfObject>): void {
+  for (const [key, value] of Object.entries(entries)) dict.set(key, value);
+}
+
+/** Removes an annotation from its page, the list held in the page first. */
+function removeFromPage(pdf: PDF, { page, ref }: Annotation): void {
+  holdList(pdf, page);
+  const listed = page.getAnnotations().find((a) => a.ref?.objectNumber === ref.objectNumber);
+  if (listed) page.removeAnnotation(listed);
+}
+
+/** Takes the first comment LiveDoc wrote out of a mark's `Contents`, with its private entry. */
+function clearContents(anchor: Annotation): void {
+  anchor.dict.delete('Contents');
+  anchor.dict.delete(LIVEDOC_ENTRY);
+}
+
+/**
+ * Writes every thread whose mark the file holds; answers what it wrote and what it could not. Over a file an earlier
+ * bake wrote, each comment is written once: what LiveDoc wrote is found by its private entry and its `NM`, written
+ * over, and removed where its comment or thread is gone; what the file's own software wrote is left as it is.
+ */
 export function writeThreads(
   pdf: PDF,
   pages: ReadonlyMap<PageName, PDFPage>,
   threads: readonly PdfThread[],
   marks: readonly Mark[],
 ): ThreadsWritten {
-  if (threads.length === 0) return { count: 0, replies: 0, lost: 0 };
-  const anchors = anchorsOf(pdf, pages);
+  const annotations = annotationsOf(pdf, pages);
+  const ours = [...annotations].filter(([, { dict }]) => entryOf(dict) !== null);
+  if (threads.length === 0 && ours.length === 0) return { count: 0, replies: 0, lost: 0 };
   const own = new Map(marks.map((mark) => [mark.id, mark]));
+  const kept = new Set<string>();
+  const withThread = new Set<string>();
   let count = 0;
   let replies = 0;
   let lost = 0;
+
+  /** Writes a reply over the one LiveDoc wrote of that name, else adds it. */
+  const write = (
+    anchor: Annotation,
+    name: string,
+    flags: number,
+    entries: Record<string, PdfObject>,
+  ) => {
+    kept.add(name);
+    const written = annotations.get(name);
+    if (written && entryOf(written.dict)) {
+      if (answers(written.dict, anchor)) {
+        setEntries(written.dict, { F: PdfNumber.of(flags), ...entries });
+        return;
+      }
+      removeFromPage(pdf, written);
+    }
+    addToPage(pdf, anchor.page, replyOf(pdf, anchor, flags, entries));
+  };
+
   for (const thread of threads) {
-    const anchor = anchors.get(thread.mark);
+    const anchor = annotations.get(thread.mark);
     const [first] = thread.comments;
     if (!anchor || !first) {
       lost += 1;
       continue;
     }
+    withThread.add(thread.mark);
     const mark = own.get(thread.mark);
-    const inContents = firstInContents(mark, first);
-    if (inContents) anchor.dict.set('Contents', PdfString.fromString(first.text));
+    const inContents = entryOf(anchor.dict)?.comment === first.id || firstInContents(mark, first);
+    if (inContents) {
+      anchor.dict.set('Contents', PdfString.fromString(first.text));
+      anchor.dict.set(LIVEDOC_ENTRY, PdfDict.of({ Comment: PdfString.fromString(first.id) }));
+    } else if (entryOf(anchor.dict)?.comment !== undefined) clearContents(anchor);
     for (const comment of inContents ? thread.comments.slice(1) : thread.comments) {
-      addToPage(
-        pdf,
-        anchor.page,
-        replyOf(pdf, anchor, REPLY_FLAGS, {
-          RT: PdfName.of('R'),
-          Name: PdfName.of('Comment'),
-          NM: PdfString.fromString(comment.id),
-          Contents: PdfString.fromString(comment.text),
-          T: PdfString.fromString(comment.author.name),
-          CreationDate: date(comment.at),
-          M: date(comment.edited ?? comment.at),
-        }),
-      );
+      write(anchor, comment.id, REPLY_FLAGS, {
+        RT: PdfName.of('R'),
+        Name: PdfName.of('Comment'),
+        NM: PdfString.fromString(comment.id),
+        Contents: PdfString.fromString(comment.text),
+        T: PdfString.fromString(comment.author.name),
+        CreationDate: date(comment.at),
+        M: date(comment.edited ?? comment.at),
+        [LIVEDOC_ENTRY]: PdfDict.of({ Comment: PdfString.fromString(comment.id) }),
+      });
       replies += 1;
     }
     if (thread.resolved) {
       const latest = Math.max(...thread.comments.map((c) => c.at));
-      addToPage(
-        pdf,
-        anchor.page,
-        replyOf(pdf, anchor, STATE_FLAGS, {
-          RT: PdfName.of('R'),
-          Name: PdfName.of('Comment'),
-          NM: PdfString.fromString(`${thread.mark}/resolved`),
-          StateModel: PdfString.fromString('Review'),
-          State: PdfString.fromString('Completed'),
-          M: date(latest),
-        }),
-      );
+      write(anchor, `${thread.mark}/resolved`, STATE_FLAGS, {
+        RT: PdfName.of('R'),
+        Name: PdfName.of('Comment'),
+        NM: PdfString.fromString(`${thread.mark}/resolved`),
+        StateModel: PdfString.fromString('Review'),
+        State: PdfString.fromString('Completed'),
+        M: date(latest),
+        [LIVEDOC_ENTRY]: PdfDict.of({ Resolved: PdfBool.of(true) }),
+      });
     }
-    if (mark) anchor.dict.set('Popup', addToPage(pdf, anchor.page, popupOf(anchor)));
+    if (mark && !anchor.dict.has('Popup'))
+      anchor.dict.set('Popup', addToPage(pdf, anchor.page, popupOf(anchor)));
     count += 1;
+  }
+
+  // What LiveDoc wrote for a comment or a thread no longer there.
+  for (const [name, annotation] of ours) {
+    if (annotation.dict.has('IRT')) {
+      if (!kept.has(name)) removeFromPage(pdf, annotation);
+    } else if (!withThread.has(name)) clearContents(annotation);
   }
   return { count, replies, lost };
 }

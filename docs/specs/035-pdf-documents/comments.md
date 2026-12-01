@@ -138,7 +138,17 @@ The shell's side panel (⌘⌥⇧A):
 - A thread whose mark is gone, or whose mark's page the file lacks, is not written; the bake counts it with the
   anchors lost (`[pdf] threads-written count=<n> replies=<n> lost=<n>`).
 - A pop-up note other readers show for a mark is the mark's own `Popup`, written closed, for a LiveDoc mark with a
-  thread: its `Rect` 180 by 120 points at the mark's top right, held inside the page `(default)`.
+  thread: its `Rect` 180 by 120 points at the mark's top right, held inside the page `(default)`. A mark that has a
+  `Popup` keeps it; a second is never written.
+- **Each thing LiveDoc writes for a thread carries LiveDoc's private entry** `(default)`: a reply and a mark holding
+  the first comment name the comment, a state reply names its thread's resolving.
+- **A bake over a file LiveDoc wrote writes each comment once** `(default)`: a file whose marks and threads were
+  written by an earlier bake, and then became the stored file, is baked as the threads now are.
+  - A reply already in the file, by its `NM`, is written over in place; a new one is added.
+  - The first comment already in its mark's `Contents`, by the private entry, stays there, its words updated.
+  - The state reply is added when resolved, written over while resolved, and removed when reopened.
+  - What LiveDoc wrote for a comment or a thread no longer there is removed, its words gone from the mark's
+    `Contents`; a reply the file's own software wrote, without the private entry, is never removed.
 - **Import comments** reads an FDF or XFDF file's annotations onto this PDF as marks and threads, each "From the
   file"; one whose page is absent is listed and skipped. **Export comments** writes every mark and thread as XFDF
   (or FDF), for another reader.

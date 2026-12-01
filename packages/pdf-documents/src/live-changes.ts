@@ -28,7 +28,13 @@ export const PDF_ROOTS = [
 export type PdfRoot = (typeof PDF_ROOTS)[number];
 
 /** The stored file a state's changes are on. */
-export type PdfStored = { readonly blob: BlobKey; readonly pages: number };
+/** The stored file: its key, its pages, and whether it holds comment threads a bake wrote into it (comments.md "In
+ *  the file"), which a room's replacement says. */
+export type PdfStored = {
+  readonly blob: BlobKey;
+  readonly pages: number;
+  readonly holdsThreads?: true;
+};
 
 /** Why a change to the live changes was refused whole ("Limits"). */
 export type PdfLimitRefusal = 'pdf_too_many_marks';
@@ -90,14 +96,16 @@ export const PdfLiveChanges = {
     if (!isBlobKey(blob)) return null;
     if (typeof pages !== 'number' || !Number.isInteger(pages) || pages < 0 || pages > PDF_MAX_PAGES)
       return null;
-    return { blob, pages };
+    return map.get('holdsThreads') === true ? { blob, pages, holdsThreads: true } : { blob, pages };
   },
-  /** Names the stored file: written once per stored file, by whoever first changes it. */
+  /** Names the stored file: written once per stored file, by whoever first changes it; what the room said of the
+   *  threads it holds is kept. */
   setStored: (doc: Y.Doc, stored: PdfStored, origin?: unknown): void => {
     doc.transact(() => {
       const map = doc.getMap<unknown>('stored');
       map.set('blob', stored.blob);
       map.set('pages', stored.pages);
+      if (stored.holdsThreads) map.set('holdsThreads', true);
     }, origin);
   },
 
@@ -178,7 +186,12 @@ export const PdfLiveChanges = {
     return blobKeyOf(new Uint8Array(new TextEncoder().encode(canonical(held))));
   },
 
-  /** Whether nothing was changed since the stored file: such a state is never baked (saving.md "An unchanged file"). */
+  /**
+   * Whether nothing was changed since the stored file: such a state is never baked (saving.md "An unchanged file").
+   * A stored file that holds threads a bake wrote is never unchanged: a thread deleted since leaves nothing behind,
+   * and only a bake takes it out of the file.
+   */
   isEmpty: (doc: Y.Doc): boolean =>
+    PdfLiveChanges.stored(doc)?.holdsThreads !== true &&
     PDF_ROOTS.every((root) => root === 'stored' || holdsNothing(doc, root)),
 } as const;
