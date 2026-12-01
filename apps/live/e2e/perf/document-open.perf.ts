@@ -191,7 +191,11 @@ const median = (values: readonly number[]) =>
 test('every kind of document opens on a slow device, a text document below a canvas document', async ({
   page,
 }) => {
-  test.skip(Boolean(process.env.CI), 'measured on the reference workstation, not a CI runner');
+  // On CI, only its own nightly job runs it (.github/workflows/document-open-perf.yml), not every perf run.
+  test.skip(
+    Boolean(process.env.CI) && !process.env.DOCUMENT_OPEN_PROBE,
+    'measured by its own nightly job',
+  );
   test.setTimeout(1_800_000);
   // One browser context throughout: a PDF dropped by a guest is kept in This Browser, which a new context lacks.
   const urls = {} as Record<Kind, string>;

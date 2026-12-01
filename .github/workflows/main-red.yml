@@ -16,6 +16,7 @@ on:
       - CLI publish
       - Publish MCP server to registry
       - Lucide re-vendor
+      - Document Open Performance
     types: [completed]
     branches: [main]
 
