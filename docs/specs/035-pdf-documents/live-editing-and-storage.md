@@ -307,7 +307,8 @@ When and why the stored file is replaced is [Saving](saving.md#when-the-stored-f
 
 - **Otherwise, in one transaction**: the tab's row names the new `blob` and `size`, the live changes are emptied but
   for `stored` naming the new file and its pages and the comment threads, kept whole by their marks' ids, which the
-  new file names its marks by `(default)`, and the replaced file becomes a **previous version**: its key,
+  new file names its marks by `(default)`; where there are threads, `stored` says the new file holds them, since its
+  bake wrote them `(default)`, and the replaced file becomes a **previous version**: its key,
   size, when it was replaced and why, kept by the room beside the tab. Everyone, the sender too, then hears the
   row's change and `{ kind: 'pdf-stored', tabId, from, blob, size, pages, reason }`.
 - **Because the room refuses a replacement that lacks anything it holds**, no stored change is ever lost to one: a

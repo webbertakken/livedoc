@@ -259,7 +259,8 @@ describe('replacing the stored file', () => {
     const state = PdfLiveChanges.load([await readLiveTabState(db.env, PDF_LIVE_TAB, 't1')]);
     expect(PdfThreads.read(state)).toEqual(kept);
     expect(PdfLiveChanges.marks(state)).toEqual([]);
-    expect(PdfLiveChanges.stored(state)).toEqual({ blob: second, pages: 2 });
+    // comments.md "A bake over a file LiveDoc wrote": the new file holds them, so deleting the last is a change.
+    expect(PdfLiveChanges.stored(state)).toEqual({ blob: second, pages: 2, holdsThreads: true });
   });
 
   it.each([

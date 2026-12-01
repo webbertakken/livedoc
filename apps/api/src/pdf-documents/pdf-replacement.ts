@@ -65,9 +65,15 @@ async function judge(asking: LiveTabReplacementAsked): Promise<LiveTabReplacemen
   if ((await documentOwnerBlobSize(env, documentId, asked.blob)) !== asked.size)
     return refused('blob_missing');
   // The live changes stand on the new file from here: its name and its pages, and the comment threads, kept whole by
-  // their marks' ids, which the new file names its marks by.
+  // their marks' ids, which the new file names its marks by. A bake wrote those threads into the new file, which then
+  // holds them: deleting the last one is still a change (comments.md "A bake over a file LiveDoc wrote").
   const state = PdfLiveChanges.load();
-  PdfLiveChanges.setStored(state, { blob: asked.blob, pages: asked.pages });
+  const holdsThreads = PdfThreads.read(before).length > 0;
+  PdfLiveChanges.setStored(state, {
+    blob: asked.blob,
+    pages: asked.pages,
+    ...(holdsThreads ? { holdsThreads } : {}),
+  });
   PdfThreads.copy(before, state, null);
   const { blob, size, pages, reason, from } = asked;
   return {
