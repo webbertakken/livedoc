@@ -1,12 +1,13 @@
 'use client';
 
-// Print and the comments summary on a PDF's surface (docs/specs/035-pdf-documents/files-print-and-sync.md "Printing",
-// comments.md "Summary", "The comments panel"): the print made from the open PDF with the summary it may end with, the
-// summary's downloads, and what the comments panel's menu offers of them: a copy out, where the document's sharing
-// lets this person copy out (copy-out.md).
+// Print, the comments summary and Export comments on a PDF's surface (docs/specs/035-pdf-documents/
+// files-print-and-sync.md "Printing", comments.md "Summary", "Export comments", "The comments panel"): the print made
+// from the open PDF with the summary it may end with, the summary's downloads, the comments file, and what the
+// comments panel's menu offers of them: a copy out, where the document's sharing lets this person copy out
+// (copy-out.md).
 import { useMemo } from 'react';
 import type * as Y from 'yjs';
-import type { PageInfo, PdfPermissions } from '@livedoc/pdf-documents';
+import type { CommentsFileFormat, PageInfo, PdfPermissions } from '@livedoc/pdf-documents';
 import type { ReviewThreadRow } from '@/lib/office/review/comment-filters';
 import type { ReadPicture } from './download-pdf';
 import { marksOnPage, type PdfMarksStore } from './pdf-marks-store';
@@ -16,13 +17,14 @@ import {
   writeSummaryPdf,
   type SummaryFormat,
 } from './usePdfCommentsSummary';
+import { usePdfCommentsExport, type PdfCommentsExportSource } from './usePdfCommentsExport';
 import { usePdfPrint, type PdfPrintSource } from './usePdfPrint';
 
 const NO_PAGES: readonly PageInfo[] = [];
 
-/** The open PDF, as Print reads it; null while none is. */
+/** The open PDF, as Print and Export comments read it; null while none is. */
 type OpenPdf = {
-  readonly engine: PdfPrintSource['engine'];
+  readonly engine: PdfPrintSource['engine'] & PdfCommentsExportSource['engine'];
   readonly binding: { readonly doc: Y.Doc };
   readonly pages: readonly PageInfo[];
   readonly permissions: PdfPermissions;
@@ -73,14 +75,24 @@ export function usePdfSurfacePrint({
     [ready, marks, readStored, readPicture, summary.any, summary.forPrint],
   );
   const printing = usePdfPrint({ source, documentName, onProblem });
+  const exportSource = useMemo<PdfCommentsExportSource | null>(
+    () =>
+      ready && readStored
+        ? { engine: ready.engine, doc: ready.binding.doc, readStored, readPicture }
+        : null,
+    [ready, readStored, readPicture],
+  );
+  const exportComments = usePdfCommentsExport({ source: exportSource, documentName, onProblem });
   const panelSummary = useMemo(
     () => ({
       offer: { copyOut, printable: printing.allowed, threads: summary.any },
       download: (listed: readonly ReviewThreadRow[], as: SummaryFormat) =>
         void summary.download(listed, as),
       print: printing.openWithSummary,
+      exportComments: (listed: readonly ReviewThreadRow[], format: CommentsFileFormat) =>
+        void exportComments(listed, format),
     }),
-    [copyOut, printing.allowed, printing.openWithSummary, summary],
+    [copyOut, printing.allowed, printing.openWithSummary, summary, exportComments],
   );
   return { printing, summaryActions: summary.actions, panelSummary };
 }

@@ -1181,6 +1181,8 @@ export const EXACT: Readonly<Record<string, string>> = {
   'Pdf|Selected|Tool.Stamp': 'Someone took the Stamp tool in hand on a PDF document.',
   'Pdf|Exported|Print':
     'Someone printed a PDF document: LiveDoc made the pages they chose and handed them to the browser to print.',
+  'Pdf|Exported|Comments':
+    'Someone exported the comments of a PDF document as an XFDF or FDF file, for another PDF reader.',
   'Pdf|Exported|CommentsSummary':
     'Someone downloaded the comments summary of a PDF document: its threads by page, as a PDF or as text.',
   'Pdf|Exported|Pdf':

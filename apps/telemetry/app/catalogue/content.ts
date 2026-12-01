@@ -1840,7 +1840,7 @@ export const PDFS_EXPORTED = chart(
   'Exported',
   'PDFs Downloaded and Printed',
   'A PDF document downloaded or printed, or a file it carries saved, by what left LiveDoc.',
-  { types: ['Pdf', 'Print', 'EmbeddedFile', 'CommentsSummary'] },
+  { types: ['Pdf', 'Print', 'EmbeddedFile', 'CommentsSummary', 'Comments'] },
 );
 
 export const PDF_UNDOS = chart(

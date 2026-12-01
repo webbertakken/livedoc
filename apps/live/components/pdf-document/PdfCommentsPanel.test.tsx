@@ -255,6 +255,7 @@ describe('PdfCommentsPanel, the menu', () => {
       offer: { copyOut: true, printable: true, threads: true },
       download: vi.fn(),
       print: vi.fn(),
+      exportComments: vi.fn(),
     };
     show(live(), null, summary);
     fireEvent.click(more());
@@ -273,5 +274,30 @@ describe('PdfCommentsPanel, the menu', () => {
     fireEvent.click(more());
     fireEvent.click(screen.getByRole('menuitem', { name: 'Download a summary as text' }));
     expect(summary.download).toHaveBeenLastCalledWith(expect.any(Array), 'txt');
+    expect(screen.queryByRole('menuitem', { name: /Export comments/ })).toBeNull();
+  });
+
+  // comments.md "Importing and exporting": Export comments, for anyone who may comment, of the listed threads.
+  it('exports the listed threads as XFDF and as FDF', () => {
+    const summary = {
+      offer: { copyOut: true, printable: true, threads: true },
+      download: vi.fn(),
+      print: vi.fn(),
+      exportComments: vi.fn(),
+    };
+    show(live(), ADA, summary);
+    fireEvent.click(more());
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Export comments as XFDF' }));
+    expect(summary.exportComments).toHaveBeenLastCalledWith(
+      [
+        expect.objectContaining({ id: 'm1' }),
+        expect.objectContaining({ id: 'm2' }),
+        expect.objectContaining({ id: 'file' }),
+      ],
+      'xfdf',
+    );
+    fireEvent.click(more());
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Export comments as FDF' }));
+    expect(summary.exportComments).toHaveBeenLastCalledWith(expect.any(Array), 'fdf');
   });
 });

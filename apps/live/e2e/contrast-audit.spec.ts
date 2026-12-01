@@ -65,7 +65,9 @@ test.describe('Contrast audit, dark mode', () => {
     await page.keyboard.press('Escape');
 
     await page.getByRole('button', { name: /^Share$/ }).click();
-    await page.getByRole('dialog', { name: 'Share This Document' }).waitFor();
+    const share = page.getByRole('dialog', { name: 'Share This Document' });
+    // The copy-out switch is dimmed while its setting is read; the audit measures the settled dialog.
+    await expect(share.getByRole('switch', { name: /Can Download, Print and Copy/ })).toBeEnabled();
     expectAA(await auditContrast(page), 'Share dialog');
     await page.keyboard.press('Escape');
 

@@ -11,6 +11,8 @@ import {
   deleteAllCopy,
   DOWNLOAD_SUMMARY_PDF_ITEM,
   DOWNLOAD_SUMMARY_TEXT_ITEM,
+  EXPORT_COMMENTS_FDF,
+  EXPORT_COMMENTS_XFDF,
   PRINT_WITH_COMMENTS,
   usePdfCommentActions,
 } from './usePdfCommentActions';
@@ -117,6 +119,45 @@ describe('usePdfCommentActions', () => {
         usePdfCommentActions(doc(), null, { ...summary, copyOut: false }),
       );
       expect(result.current.itemsFor([row('m')])).toEqual([]);
+      const ada = renderHook(() =>
+        usePdfCommentActions(doc(), ADA, { ...summary, copyOut: false }),
+      );
+      expect(ids(ada.result.current.itemsFor([row('m')]))).toEqual(['resolve-all']);
+    });
+  });
+
+  // comments.md "Importing and exporting": Export comments, an Editor's and a Participant's, a copy out, before the
+  // summary; dimmed with nothing listed.
+  describe('Export comments', () => {
+    const summary = { copyOut: true, printable: true, threads: true };
+    const ids = (items: readonly { id: string; disabled?: boolean }[]) =>
+      items.map((item) => `${item.id}${item.disabled ? ' (dimmed)' : ''}`);
+
+    it('offers anyone who may comment both formats, after Resolve all and Delete all', () => {
+      const editor = renderHook(() =>
+        usePdfCommentActions(doc(), { ...ADA, mayDeleteAny: true }, summary),
+      ).result.current;
+      expect(ids(editor.itemsFor([row('m'), { ...row('e'), bare: true }]))).toEqual([
+        'resolve-all',
+        'delete-all',
+        EXPORT_COMMENTS_XFDF,
+        EXPORT_COMMENTS_FDF,
+        PRINT_WITH_COMMENTS,
+        DOWNLOAD_SUMMARY_PDF_ITEM,
+        DOWNLOAD_SUMMARY_TEXT_ITEM,
+      ]);
+    });
+
+    it('offers it with only a mark without words listed, and dims it with nothing listed', () => {
+      const ada = renderHook(() => usePdfCommentActions(doc(), ADA, summary)).result.current;
+      expect(ids(ada.itemsFor([{ ...row('e'), bare: true }])).slice(1, 3)).toEqual([
+        EXPORT_COMMENTS_XFDF,
+        EXPORT_COMMENTS_FDF,
+      ]);
+      expect(ids(ada.itemsFor([])).slice(1, 3)).toEqual([
+        `${EXPORT_COMMENTS_XFDF} (dimmed)`,
+        `${EXPORT_COMMENTS_FDF} (dimmed)`,
+      ]);
     });
   });
 });
