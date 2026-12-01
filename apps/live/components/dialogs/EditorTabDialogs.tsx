@@ -32,6 +32,7 @@ const ShareDialog = dynamic(
 export function EditorTabDialogs() {
   const {
     userPreferences,
+    can,
     exportOpen,
     exportScope,
     activeTab,
@@ -82,7 +83,7 @@ export function EditorTabDialogs() {
 
   return (
     <>
-      {exportOpen ? (
+      {exportOpen && can.copyOut ? (
         <ExportTabDialog
           // Export what the author is LOOKING at: a tab on the Default colour
           // scheme paints in the viewer's appearance (docs/specs/007-editor/live-app.md), so the export

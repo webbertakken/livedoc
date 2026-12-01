@@ -27,6 +27,8 @@ export type CommandContext = {
   // View-only session (docs/specs/007-editor/command-palette.md): only the view-safe subset (zen / fit /
   // export) is offered; every mutating command is withheld.
   isReadOnly: boolean;
+  // Copy out (docs/specs/013-workspace/copy-out.md): false withholds Export; absent reads as true.
+  copyOut?: boolean;
   // Gate Undo / Redo on whether there's anything to un/redo.
   canUndo: boolean;
   canRedo: boolean;
@@ -261,12 +263,17 @@ export function buildEditorCommands(ctx: CommandContext, h: CommandHandlers): Ed
       keywords: 'fit zoom overview centre center view all reset viewport',
       run: h.fitToScreen,
     },
-    {
-      id: 'export',
-      name: 'Export…',
-      keywords: 'export download png svg image markdown save file',
-      run: h.openExport,
-    },
+    // Export is copying out (docs/specs/013-workspace/copy-out.md).
+    ...(ctx.copyOut === false
+      ? []
+      : [
+          {
+            id: 'export',
+            name: 'Export…',
+            keywords: 'export download png svg image markdown save file',
+            run: h.openExport,
+          },
+        ]),
     {
       // View-safe on purpose: it opens a panel and changes nothing, and a
       // view-only visitor has as much reason to ask who else is here as the

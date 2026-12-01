@@ -29,7 +29,8 @@ type MultiSelectionToolbarProps = {
   // view-role, where the selection can't be edited.
   onFilter?: (ids: Set<string>) => void;
   // Opens the Export dialog scoped to just the selected elements.
-  onExport: () => void;
+  // Absent while the session may not copy out (docs/specs/013-workspace/copy-out.md).
+  onExport?: () => void;
   // Opens the selection-wide context menu (anchored under the ⋯ button).
   // Omitted for view-role, where there's no context menu.
   onOpenContextMenu?: (screenX: number, screenY: number) => void;
@@ -126,16 +127,18 @@ export function MultiSelectionToolbar({
           decide whether these elements can still be touched, and locking is
           what makes the Delete beside it refuse. A divider between them read
           as Lock belonging with Export, which it does not. */}
-      <HoverCard title="Export" description="Export just these elements.">
-        <button
-          type="button"
-          onClick={onExport}
-          aria-label="Export selected elements"
-          className={TOOLBAR_BTN}
-        >
-          <ExportIcon />
-        </button>
-      </HoverCard>
+      {onExport ? (
+        <HoverCard title="Export" description="Export just these elements.">
+          <button
+            type="button"
+            onClick={onExport}
+            aria-label="Export selected elements"
+            className={TOOLBAR_BTN}
+          >
+            <ExportIcon />
+          </button>
+        </HoverCard>
+      ) : null}
       <span aria-hidden className="h-chip w-px bg-slate-200 dark:bg-slate-700" />
       <HoverCard
         title={allLocked ? 'Unlock' : 'Lock'}
