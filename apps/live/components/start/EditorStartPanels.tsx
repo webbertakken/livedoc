@@ -176,77 +176,84 @@ export function EditorStartPanels() {
           syncReady={ctx.selfParticipant.id !== 'self'}
         />
       ) : null}
-      {/* One View Transition around every start, so a mode change turns the panel in place. */}
-      <StartViewTransition>
-        {showPlanBoardPicker ? (
-          <PlanBoardPicker
-            // One per tab, so a Plan start made from the add menu reads its own landing.
-            key={activeTab.id}
-            tabId={activeTab.id}
-            // Each choice makes the tab its kind (docs/specs/026-plan/plan-tabs.md).
-            onPick={(preset) => {
-              const c = ctx.getViewportCenter();
-              ctx.planTabs.startElementTab('board', () =>
-                ctx.dropPaletteItem('plan-board', c.x, c.y, {
-                  choice: preset,
-                }),
-              );
-            }}
-            // A spreadsheet, shown by this tab made a Dashboard (plan-links.md "Starts and tours").
-            onPickSheet={(start) => ctx.planSpreadsheets.make({ start })}
-            onDashboard={ctx.planTabs.startDashboard}
-            // Another start's template changes the tab, so only the Plan start, never a Plan kind's tab (which keeps
-            // its kind) nor a locked tab, searches beyond Plan.
-            {...(isPlanTabKind(activeTab.kind) || ctx.activeTabLocked
-              ? {}
-              : { onOtherModeTemplate: chooseFromOtherMode })}
-            onTemplate={(kind) => {
-              void ctx.chooseTemplate(kind);
-              moveOnTemplatePick(kind);
-            }}
-            tabs={tabs}
-            loadTabs={loadAllTabs}
-            onSuggestedDashboard={ctx.planTabs.startSuggestedDashboard}
-            onVisualisation={ctx.planTabs.startVisualisationTab}
-            onForm={(starter) =>
-              withPlanPart(ctx.documentId, 'start-form', (part) => part.forms.startForm(starter))
-            }
-          />
-        ) : null}
-        {/* Empty-canvas hint (docs/specs/007-editor/new-document-route.md): a calm card in the
-      middle of an empty canvas, so a blank document reads as intentionally blank. */}
-        {/* An editor's empty Sketch, Structured or Workshop tab offers its template start, in
-      the card's place (docs/specs/007-editor/start-diagramming.md). */}
-        {templateStart ? (
-          <>
-            <StartFromTemplates
-              key={`${activeTab.id}:${templateStart}`}
-              mode={templateStart}
+      {/* A Plan or form template picked waits for the Plan part: the starts say so until it lands. */}
+      <div
+        className="contents"
+        aria-busy={ctx.planActPending === 'template' || undefined}
+        data-plan-pending={ctx.planActPending === 'template' ? '' : undefined}
+      >
+        {/* One View Transition around every start, so a mode change turns the panel in place. */}
+        <StartViewTransition>
+          {showPlanBoardPicker ? (
+            <PlanBoardPicker
+              // One per tab, so a Plan start made from the add menu reads its own landing.
+              key={activeTab.id}
               tabId={activeTab.id}
+              // Each choice makes the tab its kind (docs/specs/026-plan/plan-tabs.md).
+              onPick={(preset) => {
+                const c = ctx.getViewportCenter();
+                ctx.planTabs.startElementTab('board', () =>
+                  ctx.dropPaletteItem('plan-board', c.x, c.y, {
+                    choice: preset,
+                  }),
+                );
+              }}
+              // A spreadsheet, shown by this tab made a Dashboard (plan-links.md "Starts and tours").
+              onPickSheet={(start) => ctx.planSpreadsheets.make({ start })}
+              onDashboard={ctx.planTabs.startDashboard}
+              // Another start's template changes the tab, so only the Plan start, never a Plan kind's tab (which keeps
+              // its kind) nor a locked tab, searches beyond Plan.
+              {...(isPlanTabKind(activeTab.kind) || ctx.activeTabLocked
+                ? {}
+                : { onOtherModeTemplate: chooseFromOtherMode })}
               onTemplate={(kind) => {
                 void ctx.chooseTemplate(kind);
                 moveOnTemplatePick(kind);
               }}
-              onOtherModeTemplate={chooseFromOtherMode}
+              tabs={tabs}
+              loadTabs={loadAllTabs}
+              onSuggestedDashboard={ctx.planTabs.startSuggestedDashboard}
+              onVisualisation={ctx.planTabs.startVisualisationTab}
+              onForm={(starter) =>
+                withPlanPart(ctx.documentId, 'start-form', (part) => part.forms.startForm(starter))
+              }
             />
-            {/* Closed, it can be brought back from the palette tray (StartAgainTray). */}
-            <StartAgainTray
-              key={`tray:${activeTab.id}:${templateStart}`}
-              mode={templateStart}
+          ) : null}
+          {/* Empty-canvas hint (docs/specs/007-editor/new-document-route.md): a calm card in the
+      middle of an empty canvas, so a blank document reads as intentionally blank. */}
+          {/* An editor's empty Sketch, Structured or Workshop tab offers its template start, in
+      the card's place (docs/specs/007-editor/start-diagramming.md). */}
+          {templateStart ? (
+            <>
+              <StartFromTemplates
+                key={`${activeTab.id}:${templateStart}`}
+                mode={templateStart}
+                tabId={activeTab.id}
+                onTemplate={(kind) => {
+                  void ctx.chooseTemplate(kind);
+                  moveOnTemplatePick(kind);
+                }}
+                onOtherModeTemplate={chooseFromOtherMode}
+              />
+              {/* Closed, it can be brought back from the palette tray (StartAgainTray). */}
+              <StartAgainTray
+                key={`tray:${activeTab.id}:${templateStart}`}
+                mode={templateStart}
+                tabId={activeTab.id}
+                tabName={activeTab.name}
+              />
+            </>
+          ) : showEmptyCanvasBanner ? (
+            <EmptyCanvasBanner
+              key={activeTab.id}
               tabId={activeTab.id}
               tabName={activeTab.name}
+              readOnly={isReadOnly}
+              participant={ctx.can.addContent && isReadOnly}
             />
-          </>
-        ) : showEmptyCanvasBanner ? (
-          <EmptyCanvasBanner
-            key={activeTab.id}
-            tabId={activeTab.id}
-            tabName={activeTab.name}
-            readOnly={isReadOnly}
-            participant={ctx.can.addContent && isReadOnly}
-          />
-        ) : null}
-      </StartViewTransition>
+          ) : null}
+        </StartViewTransition>
+      </div>
     </>
   );
 }

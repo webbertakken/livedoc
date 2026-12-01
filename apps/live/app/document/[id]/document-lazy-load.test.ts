@@ -526,6 +526,8 @@ describe('the Plan part', () => {
     'hooks/plan/useMergeDuplicateStatuses.ts',
     'hooks/plan/usePlanTabConversion.ts',
     'hooks/plan/usePlanTourLeftovers.ts',
+    'hooks/plan/useBoardDeleteGuard.ts',
+    'hooks/plan/usePlanTabImport.ts',
   ])('keeps %s out of the page’s first load', (module) => {
     expect(page.has('hooks/plan-part/plan-part-store.ts')).toBe(true);
     expect(page.has(module)).toBe(false);
@@ -533,6 +535,12 @@ describe('the Plan part', () => {
 });
 
 describe('the document core', () => {
+  // The core reads none of the Plan part's values while rendering (plans/0027 Slice 4): its acts reach the part when
+  // they run, so a change in the part never re-renders the core.
+  it('subscribes to nothing of the Plan part', () => {
+    expect(read('app/document/[id]/useEditorState.ts')).not.toMatch(/usePlanState(Field)?\(/);
+  });
+
   // The core's own hooks (history, item undo, document actions, the tool, the view, the tab's canvas, the photo draft)
   // live in hooks/editor; hooks/canvas is the canvas's, run by the canvas state (plans/0027 Slice 3), so a canvas hook
   // added to the core fails here.

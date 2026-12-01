@@ -332,18 +332,19 @@ with the text document):
     only in the part, once it has loaded, and is never skipped because it was late: each runs on the document as it
     is when the part mounts, as it would have on the first render.
   - Adding a Plan tab, choosing a Plan template or opening the palette's Cards loads the part first: the act waits for
-    it, what was pressed shows it is pending, and the act runs once the part is in. No click is lost, and a second
-    press while pending starts nothing more.
+    it, what was pressed shows it is pending (the add button, the starts, the Cards category's "Loading cards…"), and
+    the act runs once the part is in. No click is lost, and a second press while pending starts nothing more. A part
+    that fails to load ends the wait with "Couldn’t load Plan. Try again.", and the press can be made again.
   - The room's Plan ops reach the part once it is in. While it is out, an item write is dropped (the part fetches the
     items as it mounts), and the newest card types and each peer's hold on a card are kept for it to take as it mounts.
     A write to items or card types made meanwhile waits for the part and runs there.
   - A delete guard that needs Plan (a tab or an element holding cards) waits for the part when the document has Plan
     content and it is not in yet; without Plan content there are no cards to guard.
   - Everything else reads it as a value that is absent until it loads (the editor's view, split view, the tours, the
-    tab dialogs, a Form's popovers, the canvas state) and draws nothing of Plan meanwhile. The core reads only the
-    items and card types (for the upkeep and guards still its own), each a value of its own, so a change elsewhere in
-    the part never re-renders the core; an act of the part the core starts (open a card, a template's cards and form,
-    an Editor's first action making the Actions board) waits for the part. Placing elements with no board or Gantt
+    tab dialogs, a Form's popovers, the canvas state) and draws nothing of Plan meanwhile. The core reads none of
+    its values while rendering, so a change in the part never re-renders the core: an act of the part the core starts
+    (open a card, an Editor's first action making the Actions board, a delete's question, a tab import's cards, a
+    vote's tally) reaches it when it runs, waiting for it when it is not in. Placing elements with no board or Gantt
     chart never loads it.
   - It logs `[plan-part] loaded ms=<since the page started> why=<trigger>` and
     `[plan-part] waited act=<act> ms=<wait>`.

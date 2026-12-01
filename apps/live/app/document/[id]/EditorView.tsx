@@ -424,6 +424,7 @@ export function EditorView() {
               activeTabHasContent: activeTab.elements.length > 0,
               onSelect: selectTab,
               onAdd: (choice) => addTab(choice),
+              addPending: ctx.planActPending === 'add-tab',
               onRename: renameTab,
               onDuplicate: duplicateTab,
               onDelete: deleteTab,

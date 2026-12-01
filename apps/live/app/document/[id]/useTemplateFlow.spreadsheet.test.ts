@@ -33,6 +33,7 @@ function pick(kind: TemplateKind) {
       markTabLoaded: vi.fn(),
       bringCardTypes: vi.fn(),
       seedCards: vi.fn(),
+      awaitPlan: async () => true,
       startSpreadsheet,
     }),
   );

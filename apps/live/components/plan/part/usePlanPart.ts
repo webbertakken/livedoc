@@ -16,6 +16,8 @@ import { useMergeDuplicateStatuses } from '@/hooks/plan/useMergeDuplicateStatuse
 import { usePlanTabConversion } from '@/hooks/plan/usePlanTabConversion';
 import { usePlanTabSweep } from '@/hooks/plan/usePlanTabSweep';
 import { usePlanTourLeftovers } from '@/hooks/plan/usePlanTourLeftovers';
+import { useBoardDeleteGuard } from '@/hooks/plan/useBoardDeleteGuard';
+import { usePlanTabImport } from '@/hooks/plan/usePlanTabImport';
 import { createTab } from '@/app/document/[id]/editor-page-helpers';
 import { takeHeldPlanOps } from '@/hooks/plan-part/plan-room';
 import { useAssignRef } from '@/hooks/ui/useLatest';
@@ -28,12 +30,14 @@ export function usePlanPart(core: DocumentCore) {
   const {
     accountId,
     actionsBoard,
+    allTabsLoaded,
     activeId,
     activeTab,
     arriveAtLink,
     canEdit,
     commitElements,
     commitTabs,
+    confirm,
     documentId,
     documentItemTypes,
     editorMode,
@@ -60,6 +64,7 @@ export function usePlanPart(core: DocumentCore) {
     slideDeck,
     spreadsheetPlace,
     tabs,
+    tabsRef,
     tickTabs,
     toast,
     workbenchMode,
@@ -244,7 +249,39 @@ export function usePlanPart(core: DocumentCore) {
   // What an older Plan tour left behind (docs/specs/026-plan/plan-tour.md), tidied once.
   usePlanTourLeftovers({ documentId, hydrated, tickTabs, planItems, releaseSheets });
 
-  return { planItems, itemTypes, planPresence, presetCardTypes, linkedActions, forms, plan };
+  // Deleting a board, or a tab with boards, offers to take the card types no other board shows, and their cards
+  // (docs/specs/026-plan/plan-board.md "Deleting a board"): the core asks this when a board is among what goes.
+  const boardDeleteGuard = useBoardDeleteGuard({
+    readTabs: () => tabsRef.current,
+    activeTabId: activeId,
+    confirm,
+    allTabsLoaded,
+    types: itemTypes.types,
+    items: planItems.items,
+    trashItems: plan.context.trashItems,
+    deleteType: itemTypes.deleteType,
+  });
+
+  // A JSON tab export's Plan items join the document after its tab (docs/specs/026-plan/items.md).
+  const importPlanItems = usePlanTabImport({
+    status: planItems.status,
+    items: planItems.items,
+    types: itemTypes.types,
+    addTypes: itemTypes.addTypes,
+    write: planItems.write,
+  });
+
+  return {
+    planItems,
+    itemTypes,
+    planPresence,
+    presetCardTypes,
+    linkedActions,
+    forms,
+    plan,
+    boardDeleteGuard,
+    importPlanItems,
+  };
 }
 
 export type PlanState = ReturnType<typeof usePlanPart>;
