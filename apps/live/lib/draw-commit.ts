@@ -1,13 +1,5 @@
-import { boardTitleForTab } from '@/lib/tab-named-plan';
-import { statusColumnsOf } from '@/hooks/plan/usePlanStatusNames';
-import {
-  freshBoardSetup,
-  isPlanViewId,
-  newItemId,
-  planBoardHeightFor,
-  planBoardWidthFor,
-  planViewSize,
-} from '@livedoc/items';
+import type { PlanDraw } from '@/lib/plan-draw-fields';
+import { debugLog } from '@/lib/debug-log';
 import {
   defaultSessionConfig,
   eventStormingNote,
@@ -243,11 +235,13 @@ export function buildDrawnComponent(
 // armed-time selection's size, else the factory default; circle/diamond stay
 // square); a real drag sizes it to the dragged box (16px floor). Mirrors the
 // arrow branch's stray-click handling.
+export type BoxedDrawIntent = Extract<
+  PendingDraw,
+  { type: 'shape' | 'text' | 'sticky' | 'image' | 'table' | 'link-card' | 'video' }
+>;
+
 export function buildDrawnBoxed(
-  intent: Extract<
-    PendingDraw,
-    { type: 'shape' | 'text' | 'sticky' | 'image' | 'table' | 'link-card' | 'video' }
-  >,
+  intent: BoxedDrawIntent,
   startX: number,
   startY: number,
   endX: number,
@@ -256,8 +250,13 @@ export function buildDrawnBoxed(
   activeTab: Tab,
   // Drawn in Draw mode (docs/specs/007-editor/editor-modes.md): a text box hugs its text.
   drawMode = false,
+  // A Plan board, card or view's own fields (lib/plan-draw-fields.ts): handed in by the canvas's drawing, the only path
+  // that draws one.
+  plan?: PlanDraw,
 ) {
   const isTap = isDrawTap(startX, startY, endX, endY);
+  if (!plan && intent.type === 'shape' && /^plan-/.test(intent.kind))
+    debugLog('[draw] plan element drawn without its fields', { kind: intent.kind });
   // Event-storming stationery (docs/specs/021-event-storming/event-storming.md): on an ES board every sticky has a
   // FIXED silhouette (the drag gesture sizes nothing) and a hand-placed
   // tilt; a kinded note additionally carries its own footprint everywhere.
@@ -288,20 +287,9 @@ export function buildDrawnBoxed(
   const dragBox = drawnDragBox(intent, startX, startY, endX, endY);
   // A tapped-in board starts wide enough for its columns, and taller while it has none (planBoardHeightFor); its
   // own size, so it centres on the tap. A board drawn to size keeps its size.
-  const boardTap =
-    isTap && intent.type === 'shape' && intent.kind === 'plan-board'
-      ? freshBoardSetup(intent.plan)
-      : null;
-  const drawnWidth = boardTap
-    ? planBoardWidthFor(boardTap)
-    : fixedSize || isTap
-      ? tapSize.width
-      : dragBox.width;
-  const height = boardTap
-    ? planBoardHeightFor(boardTap)
-    : fixedSize || isTap
-      ? tapSize.height
-      : dragBox.height;
+  const boardTap = isTap && plan ? plan.tapSize(intent) : null;
+  const drawnWidth = boardTap ? boardTap.width : fixedSize || isTap ? tapSize.width : dragBox.width;
+  const height = boardTap ? boardTap.height : fixedSize || isTap ? tapSize.height : dragBox.height;
   // A tapped sticker (docs/specs/010-palette/stickers.md) takes its flavour's aspect rather than the
   // per-kind default: emoji stickers are square, badge pills are wide, and
   // both are the one `sticker` kind, so the default-size table can't say it.
@@ -404,28 +392,7 @@ export function buildDrawnBoxed(
     ...(intent.type === 'shape' && intent.kind === 'estimate' && intent.estimateScale
       ? { estimateScale: intent.estimateScale }
       : {}),
-    // A Plan board takes its tile's preset; a Plan card names a new item, which the editor makes in
-    // the item store as the card lands (docs/specs/026-plan/plan-mode.md "The palette").
-    // A column named as a status the tab's boards already have takes that status: one name, one status
-    // (docs/specs/026-plan/plan-board.md "The board set-up").
-    ...(intent.type === 'shape' && intent.kind === 'plan-board'
-      ? {
-          planBoard: namedForTab(
-            freshBoardSetup(intent.plan, Math.random, statusColumnsOf(activeTab.elements)),
-            activeTab.name,
-          ),
-        }
-      : {}),
-    ...(intent.type === 'shape' && intent.kind === 'plan-card'
-      ? { planCard: { itemId: newItemId() } }
-      : {}),
-    // A plan view takes its tile's view (docs/specs/026-plan/plan-views.md), tapped in at that view's size.
-    ...(intent.type === 'shape' && intent.kind === 'plan-view' && isPlanViewId(intent.plan)
-      ? { planView: { view: intent.plan } }
-      : {}),
-    ...(intent.type === 'shape' && intent.kind === 'plan-view' && isTap
-      ? planViewSize(intent.plan)
-      : {}),
+    ...(plan ? plan.fields(intent, isTap, activeTab) : {}),
     ...(intent.type === 'shape' && intent.kind === 'mode-button' && intent.mode
       ? { mode: intent.mode }
       : {}),
@@ -464,9 +431,4 @@ export function buildEventStormingNote(
     null,
     activeTab,
   ) as StickyElement;
-}
-
-// A board placed on a tab is named after it (docs/specs/026-plan/plan-board.md "The board set-up").
-function namedForTab<T extends { title: string }>(setup: T, tabName: string | undefined): T {
-  return { ...setup, title: boardTitleForTab(tabName, setup.title) };
 }
