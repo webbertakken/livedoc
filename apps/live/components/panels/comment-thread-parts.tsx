@@ -208,6 +208,8 @@ export function CommentComposer({
     onAddComment(text, mention.take(text), assignee);
     setDraft('');
     setTicked(null);
+    // The Comment button disables itself once the field is empty: the keys stay in the field, never lost to the page.
+    ref.current?.focus();
   };
   return (
     <footer
