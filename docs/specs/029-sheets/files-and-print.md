@@ -340,8 +340,19 @@ the pages on the left as they print, the settings on the right, and a bar above 
 
 ## Copies, sharing and publishing
 
-- **File › Make a Copy**: a name, a folder, Share With the Same People, Copy Comments; a new spreadsheet in the same
-  file format.
+- **File › Make a Copy**, and the title row's **Make a copy** for whoever may not share, open the shell's **Copy
+  document** dialog, the text document's ([Make a copy](../034-text-documents/files-and-print.md#make-a-copy)): its
+  name, folder, Share it with the same people, primary, refusals and new browser tab alike. The copy is a new
+  spreadsheet in the same file format (its pill the source's), its sheets, cells, notes, settings, named functions and
+  kept content with it ([Copies and exports](sheet-store.md#copies-and-exports)).
+  - **Copy comments**, off (Google's): off, the copy holds no comment thread; on, each open thread on a copied sheet,
+    its comments, reactions and assignee as they are, anchored to the same cells (default, D703).
+  - **Include resolved comments**, off, shown only while Copy comments is on: off, resolved threads are left out
+    (default, D703).
+  - Neither is offered to a Viewer, who receives no thread (D655), nor for a spreadsheet in This Browser, which holds
+    none (D656).
+  - A refusal is logged `[spreadsheet] copy refused`, a copy left private `[spreadsheet] copy not shared`; a copy made
+    sends `Document · Duplicated · Spreadsheet`.
 - **Share** is LiveDoc's share dialog; neither it nor Publish to Web names Google.
 - **File › Share › Publish to Web** (default, D704) is LiveDoc's public view of the whole workbook, through its own
   sharing: published is an active view link to All tabs ([Share roles](../013-workspace/share-roles.md)). It is the
@@ -439,6 +450,8 @@ The code cites each by its id.
   starts a page in every scale, the fit worked out on the whole sheet first, and a page still too big splits where it
   runs out, as Excel's manual breaks do; the view draws the sheet's pages at the print scale, each drawn as it nears
   the view (default).
+- **D703** Make a Copy: the text document's Copy document dialog, its review choices named Copy comments and Include
+  resolved comments; with them, a copied sheet's threads go as they are, resolved ones only when asked (default).
 - **D704** Publish to Web: the whole workbook through an active view link to All tabs, the owner's; Opens on a
   sheet by `#t=`, saying every sheet is visible; Stop publishing turns off every such link (default).
 - **D705** A spreadsheet's embed: the grid and the sheet bar alone, Open in LiveDoc at the sheet bar's end

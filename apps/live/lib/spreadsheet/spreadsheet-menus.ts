@@ -170,7 +170,7 @@ function fileMenu(format: WorkbookFormat): OfficeMenu {
     built('open', 'Open', 'view', { shortcut: 'open' }),
     built('import', 'Import', 'edit'),
     // Copying out (docs/specs/013-workspace/copy-out.md): Make a Copy, Download, Print, Copy.
-    copiesOut(item('make-a-copy', 'Make a Copy', 'view')),
+    copiesOut(built('make-a-copy', 'Make a Copy', 'view')),
     SEPARATOR,
     submenu('share', 'Share', [
       built('share-with-others', 'Share with Others', 'edit'),

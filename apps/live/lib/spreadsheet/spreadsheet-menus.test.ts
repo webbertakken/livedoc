@@ -190,6 +190,8 @@ describe('spreadsheetMenus', () => {
     ]);
     expect(byLevel('view')).toEqual([
       'open',
+      // File › Make a Copy: anyone who reads (files-and-print.md "Who may do what").
+      'make-a-copy',
       ...DOWNLOAD_ITEMS.map((i) => i.id),
       // Download › PDF, Web Page and Print: anyone who reads (files-and-print.md "Who may do what").
       'download-pdf',

@@ -306,3 +306,57 @@ describe('threads and files', () => {
     expect(text(await download({ owner: 'v', code: 'VIEW' }))).not.toContain('Is this right?');
   });
 });
+
+// docs/specs/029-sheets/files-and-print.md "Copies, sharing and publishing" (D703): File › Make a Copy carries the
+// threads only with Copy comments, the resolved ones only with Include resolved comments; a Viewer's copy none.
+describe('a copy of the spreadsheet', () => {
+  const copyThreads = async (body: unknown, who: { owner?: string; code?: string } = {}) => {
+    const res = await kit.call({ path: '/book1/copy', body, ...who });
+    expect(res.status).toBe(201);
+    const { document } = await res.json<{ document: { id: string } }>();
+    const read = await kit.call({
+      method: 'GET',
+      path: `/${document.id}/sheet-threads`,
+      owner: who.owner ?? 'owner',
+    });
+    return (await read.json<SheetThreadsResponse>()).threads;
+  };
+
+  beforeEach(async () => {
+    await start({}, 'open1');
+    await start({}, 'done1');
+    expect((await post({ op: 'resolve', thread: 'done1', resolved: true })).status).toBe(200);
+  });
+
+  it('carries no thread without Copy comments (D654)', async () => {
+    expect(await copyThreads({})).toEqual([]);
+    expect(await copyThreads({ comments: false, resolved: false })).toEqual([]);
+  });
+
+  it('carries the open threads with Copy comments, on the same cells, as they are', async () => {
+    const threads = await copyThreads({ comments: true, resolved: false });
+    expect(threads).toEqual([
+      expect.objectContaining({
+        id: 'open1',
+        sheetId: SHEET,
+        anchor: anchor(),
+        resolved: false,
+        comments: [expect.objectContaining({ id: 'open1c', text: 'Is this right?' })],
+      }),
+    ]);
+  });
+
+  it('carries the resolved threads too with Include resolved comments', async () => {
+    const threads = await copyThreads({ comments: true, resolved: true });
+    expect(threads.map((t) => [t.id, t.resolved])).toEqual([
+      ['done1', true],
+      ['open1', false],
+    ]);
+  });
+
+  it('carries no thread into a Viewer’s copy (D655)', async () => {
+    expect(
+      await copyThreads({ comments: true, resolved: true }, { owner: 'v', code: 'VIEW' }),
+    ).toEqual([]);
+  });
+});

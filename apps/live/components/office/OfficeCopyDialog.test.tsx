@@ -14,6 +14,7 @@ function draw(props: Partial<Parameters<typeof OfficeCopyDialog>[0]> = {}) {
   render(
     <OfficeCopyDialog
       open
+      kind="text-document"
       documentName="Plan"
       folder={{ name: 'Reports', onChange }}
       offerReview
@@ -68,6 +69,21 @@ describe('OfficeCopyDialog', () => {
     expect(onCopy).toHaveBeenLastCalledWith({
       name: 'Mine',
       review: { comments: false, resolved: false },
+      share: false,
+    });
+  });
+
+  // docs/specs/029-sheets/files-and-print.md "Copies, sharing and publishing" (D703): a spreadsheet holds no suggestion.
+  it("names a spreadsheet's review choices Copy comments and Include resolved comments", () => {
+    const { dialog, copy, onCopy } = draw({ kind: 'spreadsheet' });
+    const comments = screen.getByRole('checkbox', { name: 'Copy comments' });
+    fireEvent.click(comments);
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Include resolved comments' }));
+    expect(dialog.textContent).not.toContain('suggestion');
+    copy();
+    expect(onCopy).toHaveBeenLastCalledWith({
+      name: 'Copy of Plan',
+      review: { comments: true, resolved: true },
       share: false,
     });
   });
