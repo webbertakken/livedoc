@@ -21,6 +21,7 @@ import {
 import { downloadBlob } from '@/lib/download-blob';
 import { __setThisBrowserBlobs } from '@/lib/offline/offline-blobs';
 import { watchPdfBudget } from '@/lib/pdf-document/pdf-budget-replacement';
+import { KeptPdfViews } from '@/lib/pdf-document/kept-pdf-views';
 import type { PdfDocumentRefusal } from '@/lib/pdf-document/pdf-document-bus';
 import { unboundPdfLiveChanges } from '@/lib/pdf-document/pdf-live-binding';
 import {
@@ -185,6 +186,8 @@ function scrollPagesTo(container: HTMLElement, top: number) {
 }
 
 beforeEach(() => {
+  // Each test opens the same tab: the view the last one left (as its surface unmounted) is never the next one's.
+  KeptPdfViews.clear();
   open.attempts.length = 0;
   titleRow.handed = null;
   resetPdfPresenceForTests();

@@ -69,8 +69,8 @@ beforeEach(() => {
   });
   vi.stubGlobal('cancelAnimationFrame', () => {});
 });
+beforeEach(() => KeptPdfViews.clear());
 afterEach(() => {
-  KeptPdfViews.clear();
   vi.unstubAllGlobals();
   vi.mocked(track).mockClear();
 });
