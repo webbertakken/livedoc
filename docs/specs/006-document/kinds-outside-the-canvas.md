@@ -273,6 +273,13 @@ with the text document):
     read it on any tab. What keeps it right is the canvas state's upkeep: the tool a mode starts with, Slide Deck put
     down on a phone, and the Format tool's boundary and Done. Each only sets this person's own tool, and before a
     canvas tab shows no tool has anything to act on.
+  - Drawing is the canvas state's: the armed draw and its commits, the pens, the palette's adds, the whiteboard dock
+    (its pens, Snap Colours) and Convert to Text. Each is an act; the one upkeep, the dock's pen picked up on entering
+    an empty Draw tab, only arms this person's own draw, and before a canvas tab shows there is no Draw tab to enter.
+    Choosing a template, the core's, puts an armed draw down with the tool through a put-down the canvas state
+    registers with the core while mounted; before it mounts there is no draw to put down. Click-to-connect's armed
+    source stays the core's while the drag, which completes it, is the core's; the Arrow and Line arm it from the
+    canvas state.
   - The canvas reads the core and its own state together through `useCanvasEditor()`, which throws
     `[canvas-state] read outside the canvas` outside the provider; everything else reads the core through
     `useEditorContext()`. The canvas draws only inside the provider; before it mounts its place holds the tab's paper.

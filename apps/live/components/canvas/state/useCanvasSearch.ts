@@ -2,11 +2,10 @@
 
 import { useEffect, useMemo } from 'react';
 import { renumberSteps, surfaceOf } from '@livedoc/document';
-import type { DocumentCore } from '@/app/document/[id]/EditorContext';
 import type { CanvasTool } from '@/components/palette/palette.types';
 import { PALETTE_TILES } from '@/components/palette/palette-tile-defs';
 import { tileHandler } from '@/components/palette/PaletteTileGrid';
-import { useEditorTileActions } from '@/components/palette/useEditorTileActions';
+import { drawingTileActions } from '@/components/palette/drawing-tile-actions';
 import {
   registerCanvasSearch,
   type CanvasSearchChoice,
@@ -19,6 +18,7 @@ import { buildPaletteSearchItems } from '@/lib/palette-search';
 import { showReview } from '@/lib/review-open';
 import type { PaletteSearchItem } from '@/lib/search';
 import { track } from '@/lib/telemetry';
+import type { DrawingEditor } from './useCanvasDrawing';
 
 // What the canvas offers search and the command palette (docs/specs/006-document/kinds-outside-the-canvas.md "The
 // editor's state"; docs/specs/007-editor/command-palette.md): its commands and its "Add to canvas" results, registered
@@ -29,14 +29,14 @@ const INERT: CanvasCommandHandlers = new Proxy({} as CanvasCommandHandlers, {
   get: () => () => {},
 });
 
-export function useCanvasSearch(core: DocumentCore): void {
+export function useCanvasSearch(core: DrawingEditor): void {
   const open = core.searchOpen;
   const canvasShown = surfaceOf(core.activeTab, core.documentWorkbook !== null) === null;
   const { cmdCtx, selectedId, isMulti, single, singleTakesAttachments } = useCommandContext(
     core,
     open,
   );
-  const tileActions = useEditorTileActions();
+  const tileActions = drawingTileActions(core);
   // The icon catalogues load async: the adds go from shapes-only to the full list the moment they land. Listened to
   // only while search is open, so a catalogue landing never re-renders the canvas.
   const cataloguesLoaded = useIconCatalogs(open);

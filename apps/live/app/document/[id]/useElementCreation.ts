@@ -7,6 +7,8 @@ import {
   type EventStormingNoteKind,
   eventStormingNote,
   acceptsInlineIcon,
+  type ArrowEnds,
+  isBoxed,
   createAnnotation,
   type EmbedProvider,
   applyShapeVariant,
@@ -33,7 +35,6 @@ import { buildDrawnBoxed } from '@/lib/draw-commit';
 import { getSticker, stickerDropSize } from '@/lib/stickers';
 import { track, titleCaseType } from '@/lib/telemetry';
 import type { AddShapeOptions, PendingDraw } from '@/lib/draw-mode';
-import { useArrowConnect } from '@/app/document/[id]/useArrowConnect';
 
 type SetState<T> = Dispatch<SetStateAction<T>>;
 
@@ -78,6 +79,8 @@ export function useElementCreation(opts: {
     },
   ) => void;
   beginDraw: (intent: PendingDraw) => void;
+  // Click-to-connect's arming (useArrowConnect): the Arrow and Line arm it when a shape is selected.
+  armConnect: (sourceId: string, ends: ArrowEnds) => void;
   // Style memory (docs/specs/008-canvas/quick-style-panel.md) for the user-drawn adds made here: a palette
   // drop and a click-to-connect arrow.
   styleNewElement: <T extends Element>(el: T) => T;
@@ -100,6 +103,7 @@ export function useElementCreation(opts: {
     addBoxed,
     addBoxedAt,
     beginDraw,
+    armConnect,
     styleNewElement,
     onPlanCardPlace,
     onPlanSheetPlace,
@@ -302,18 +306,23 @@ export function useElementCreation(opts: {
     beginDraw({ type: 'sticky', ...(fill ? { fill } : {}), ...(esKind ? { esKind } : {}) });
   };
 
-  // Click-to-connect (docs/specs/008-canvas/canvas-and-palette.md) — arm from the selection, complete on the next
-  // element click, or abandon. See useArrowConnect.
-  const { connectSourceId, cancelConnect, addArrow, connectArrowTo } = useArrowConnect({
-    editsBlocked,
-    activeId,
-    activeTab,
-    readSelection,
-    setSelectedId,
-    beginDraw,
-    commitTabs,
-    styleNewElement,
-  });
+  // Click-to-connect (docs/specs/008-canvas/canvas-and-palette.md): with a shape selected the Arrow and Line arm the
+  // connect from it (useArrowConnect); otherwise they fall back to the draw-to-place connector (free endpoints,
+  // dragged onto shapes later). The palette and the A shortcut both route here. `ends`: the Arrow tool's pointer at
+  // its end by default, `'none'` for the Line tool. Guarded, because a button can hand its click event in as the
+  // first argument.
+  const addArrow = (ends?: ArrowEnds) => {
+    if (editsBlocked) return;
+    const heads: ArrowEnds = typeof ends === 'string' ? ends : 'to';
+    // Read when an arrow is armed (docs/specs/008-canvas/canvas-performance.md).
+    const { selectedId } = readSelection();
+    const sel = selectedId ? activeTab.elements.find((e) => e.id === selectedId) : null;
+    if (sel && isBoxed(sel)) {
+      armConnect(sel.id, heads);
+      return;
+    }
+    beginDraw({ type: 'arrow', ends: heads });
+  };
 
   // Drag-from-palette drop (docs/specs/008-canvas/canvas-and-palette.md): place the dragged kind centred on the
   // drop point. Shapes / devices use createShape; an icon carries `iconId`,
@@ -507,8 +516,5 @@ export function useElementCreation(opts: {
     addSticky,
     addArrow,
     handleCanvasDoubleClick,
-    connectSourceId,
-    connectArrowTo,
-    cancelConnect,
   };
 }
