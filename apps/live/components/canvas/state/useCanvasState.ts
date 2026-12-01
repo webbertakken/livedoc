@@ -2,6 +2,7 @@ import type { DocumentCore } from '@/app/document/[id]/EditorContext';
 import { useBoardActions } from './useBoardActions';
 import { useCanvasClipboard } from './useCanvasClipboard';
 import { useCanvasCollab } from './useCanvasCollab';
+import { useCanvasEditing } from './useCanvasEditing';
 import { useCanvasDrawing } from './useCanvasDrawing';
 import { useCanvasEdits } from './useCanvasEdits';
 import { useCanvasKeys } from './useCanvasKeys';
@@ -21,18 +22,22 @@ export function useCanvasState(core: DocumentCore) {
   const tool = useCanvasToolUpkeep(core);
   // The selection's acts, then drawing (the Arrow arms the connect), before the keys, search and the canvas's edits:
   // they read both with the core.
-  const selection = useCanvasSelection(core);
-  const clipboard = useCanvasClipboard(core);
-  const withSelection = { ...core, ...selection, ...clipboard };
+  // Editing first: the clipboard pastes text into a label through its type-to-edit.
+  const editing = useCanvasEditing(core);
+  const withEditing = { ...core, ...editing };
+  const selection = useCanvasSelection(withEditing);
+  const clipboard = useCanvasClipboard(withEditing);
+  const withSelection = { ...withEditing, ...selection, ...clipboard };
   const drawing = useCanvasDrawing(withSelection);
   const withDrawing = { ...withSelection, ...drawing };
   useCanvasKeys(withDrawing);
   useCanvasSearch(withDrawing);
   const collab = useCanvasCollab(core);
-  const boards = useBoardActions(core);
+  const boards = useBoardActions(withEditing);
   const edits = useCanvasEdits(withDrawing);
   const laser = useCanvasLaser(core);
   return {
+    ...editing,
     ...selection,
     ...clipboard,
     ...drawing,

@@ -18,6 +18,11 @@ import { describe, expect, it } from 'vitest';
 // shortcutsEnabled`, which ignores the presentation.
 
 const SOURCE = readFileSync(new URL('./useEditorState.ts', import.meta.url), 'utf8');
+// The canvas's keyboard surfaces live in the canvas state (docs/specs/006-document/kinds-outside-the-canvas.md "The
+// editor's state"): they take the core's flag, narrowed to a canvas tab shown.
+const CANVAS_SOURCES = ['useCanvasKeys.ts', 'useCanvasEditing.ts'].map((file) =>
+  readFileSync(new URL(`../../../components/canvas/state/${file}`, import.meta.url), 'utf8'),
+);
 
 describe('presenting disables the editor keyboard', () => {
   it('derives one flag that accounts for the presentation', () => {
@@ -25,16 +30,22 @@ describe('presenting disables the editor keyboard', () => {
   });
 
   it('hands that flag to every keyboard surface, and the raw preference to none', () => {
-    // Two surfaces take `enabled` today: the shortcut hook and the canvas a11y
-    // traversal. Both must get the presentation-aware flag.
+    // Three surfaces take `enabled` today: the document's keys (the core's), the canvas's keys and the canvas a11y
+    // traversal (the canvas state's). Each must get the presentation-aware flag, a canvas one narrowed by
+    // `&& canvasShown`.
     //
     // The hook's own destructure (`const { enabled: shortcutsEnabled, … }`)
     // reads identically to a prop, so drop declaration lines before scanning —
     // otherwise this fails on the one line that is SUPPOSED to name the raw
     // preference.
-    const passedProps = SOURCE.split('\n').filter((line) => !line.includes('const {'));
-    const enabledSites = [...passedProps.join('\n').matchAll(/enabled: (\w+),/g)].map((m) => m[1]);
-    expect(enabledSites.length).toBeGreaterThanOrEqual(2);
+    const passedProps = [SOURCE, ...CANVAS_SOURCES]
+      .join('\n')
+      .split('\n')
+      .filter((line) => !line.includes('const {'));
+    const enabledSites = [
+      ...passedProps.join('\n').matchAll(/enabled: (?:core\.)?(\w+)(?: && canvasShown)?,/g),
+    ].map((m) => m[1]);
+    expect(enabledSites.length).toBeGreaterThanOrEqual(3);
     expect(new Set(enabledSites)).toEqual(new Set(['keyboardEnabled']));
   });
 });

@@ -288,6 +288,10 @@ with the text document):
     tab strip's canvas menu (right-clicking the empty canvas) is the core's and reaches Paste only through what the
     canvas state registers while mounted: whether the in-app copy holds anything, and one callback to paste it at the
     point.
+  - Editing is the canvas state's: a label's edit, type-to-edit, click and shift-click select, the element menu's
+    portal and session setters, and the canvas's accessibility upkeep (Tab between elements while the canvas has the
+    focus, the selection announced), which listens only while a canvas tab shows. Which menu is open is the core's:
+    the tab strip draws the canvas menu from it, and the canvas opens it.
   - The canvas reads the core and its own state together through `useCanvasEditor()`, which throws
     `[canvas-state] read outside the canvas` outside the provider; everything else reads the core through
     `useEditorContext()`. The canvas draws only inside the provider; before it mounts its place holds the tab's paper.

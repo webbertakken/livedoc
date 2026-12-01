@@ -1,15 +1,15 @@
 'use client';
 
 import { useRef } from 'react';
-import type { DocumentCore } from '@/app/document/[id]/EditorContext';
 import { useContextActions } from '@/hooks/canvas/useContextActions';
 import { useNoteActions } from '@/hooks/canvas/useNoteActions';
 import { useStructureActions } from '@/hooks/canvas/useStructureActions';
 import { useAssignRef } from '@/hooks/ui/useLatest';
+import type { EditingEditor } from './useCanvasEditing';
 
 // An event-storming board's acts (docs/specs/021-event-storming/): the board's own menus call them, so they wait for
 // the canvas.
-export function useBoardActions(core: DocumentCore) {
+export function useBoardActions(core: EditingEditor) {
   const {
     activeTab,
     addBoxedAt,
