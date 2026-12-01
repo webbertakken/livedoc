@@ -5,9 +5,12 @@
 
 import { act, renderHook } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
+import { AI_DAILY_LIMIT_TEXT } from '@/lib/ai-daily-limit';
 import { useAiPanelSession } from './useAiPanelSession';
 
 vi.mock('@/lib/telemetry', () => ({ track: vi.fn() }));
+const stream = vi.hoisted(() => ({ refuseWith: null as string | null }));
+
 vi.mock('@/lib/api-client', () => ({
   apiAiStream: async (
     _owner: string,
@@ -22,6 +25,7 @@ vi.mock('@/lib/api-client', () => ({
       }) => void;
     },
   ) => {
+    if (stream.refuseWith) throw new Error(stream.refuseWith);
     cb.onTextChunk?.('Looks good');
     cb.onDone({ elements: [], offTopic: false, reviewText: 'Looks good', summary: '' });
   },
@@ -71,5 +75,22 @@ describe('useAiPanelSession', () => {
     expect(result.current.reviewText).toBe('');
     expect(result.current.status).toBe('idle');
     expect(result.current.history).toHaveLength(0);
+  });
+
+  it.each([
+    ['ai_daily_limit', AI_DAILY_LIMIT_TEXT],
+    ['rate_limited', 'Too many requests just now. Wait a minute and try again.'],
+    ['off_topic', 'I can only help with diagrams. Please describe a diagram change.'],
+    ['ai_error', 'Something went wrong. Please try again.'],
+  ])('says why a refused %s request failed', async (token, text) => {
+    stream.refuseWith = token;
+    try {
+      const { result } = session();
+      await ask(result);
+      expect(result.current.status).toBe('error');
+      expect(result.current.statusMsg).toBe(text);
+    } finally {
+      stream.refuseWith = null;
+    }
   });
 });

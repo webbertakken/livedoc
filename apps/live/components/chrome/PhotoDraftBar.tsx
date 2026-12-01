@@ -16,6 +16,7 @@
 import { SOLID_BRAND_DARK_CONTROL } from '@livedoc/ui';
 const READ_ERROR_LINES: Record<string, string> = {
   ai_quota: 'the model key has used up its quota',
+  ai_daily_limit: 'today’s AI allowance is used up',
   rate_limited: 'the model is busy right now',
   ai_error: 'the reader could not finish',
   sign_in_required: 'sign in to read the photo',

@@ -1,4 +1,5 @@
 import { LANES_MAX, LANES_MIN, aboutOf, declinedOf, type Tab } from '@livedoc/document';
+import { AI_DAILY_LIMIT_TEXT } from './ai-daily-limit';
 import {
   STORM_ASKS,
   STORM_ASK_HANDS,
@@ -25,6 +26,7 @@ export const ASK_UNREACHABLE =
 export const ASK_FAILURES = {
   sign_in_required: 'Sign in to ask the built-in model.',
   rate_limited: 'Too many asks just now. Wait a minute and ask again.',
+  ai_daily_limit: AI_DAILY_LIMIT_TEXT,
   board_too_large:
     'This board is too large for the built-in model. Copy the prompt for your agent instead.',
   ai_failed: 'The model did not answer. Copy the prompt for your agent instead.',

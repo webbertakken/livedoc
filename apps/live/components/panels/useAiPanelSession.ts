@@ -11,6 +11,14 @@ import type { Element } from '@livedoc/document';
 import { apiAiStream, type AiMode, type AiConversationTurn } from '@/lib/api-client';
 import { track } from '@/lib/telemetry';
 import { aiContextElements } from '@/lib/ai-context';
+import { AI_DAILY_LIMIT_TEXT } from '@/lib/ai-daily-limit';
+
+// What the panel says when a request fails, by the error the route or the stream answered.
+const AI_FAILURES: Record<string, string> = {
+  off_topic: 'I can only help with diagrams. Please describe a diagram change.',
+  rate_limited: 'Too many requests just now. Wait a minute and try again.',
+  ai_daily_limit: AI_DAILY_LIMIT_TEXT,
+};
 
 type Status = 'idle' | 'loading' | 'done' | 'error';
 
@@ -126,11 +134,7 @@ export function useAiPanelSession({
     } catch (err) {
       const msg = err instanceof Error ? err.message : '';
       setHistory((h) => [...h.slice(-(MAX_HISTORY - 1)), userTurn]);
-      setStatusMsg(
-        msg === 'off_topic'
-          ? 'I can only help with diagrams. Please describe a diagram change.'
-          : 'Something went wrong. Please try again.',
-      );
+      setStatusMsg(AI_FAILURES[msg] ?? 'Something went wrong. Please try again.');
       setStatus('error');
     }
   };

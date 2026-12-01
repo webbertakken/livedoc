@@ -129,3 +129,24 @@ describe('the 03:00 cron', () => {
     });
   });
 });
+
+describe('the 03:00 cron and the AI daily allowance', () => {
+  it('forgets the allowance days before yesterday (docs/specs/007-editor/ai-assistance.md "Daily allowance")', async () => {
+    const { env, sql } = sqliteD1();
+    const now = Date.UTC(2026, 11, 3, 3);
+    const add = sql.prepare('INSERT INTO ai_daily_usage (day, bucket, count) VALUES (?, ?, ?)');
+    add.run('2026-12-01', 'b', 4);
+    add.run('2026-12-02', 'b', 2);
+    add.run('2026-12-03', 'b', 1);
+    vi.spyOn(console, 'log').mockImplementation(() => {});
+
+    await runCron(env, now);
+
+    expect(
+      sql
+        .prepare('SELECT day FROM ai_daily_usage ORDER BY day')
+        .all()
+        .map((r) => r.day),
+    ).toEqual(['2026-12-02', '2026-12-03']);
+  });
+});

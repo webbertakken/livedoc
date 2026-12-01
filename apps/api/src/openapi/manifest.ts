@@ -1738,7 +1738,7 @@ export const ROUTE_MANIFEST: RouteSpec[] = [
     segment: 'documents',
     tag: 'Documents',
     summary:
-      "An Event Storming board's domain export as the zip's files: `{ language, previous?, bundleOnly? }` answers `{ files, written }`. With the deployment's model (behind the AI gates) the files hold a written spec and types; without one, or with bundleOnly, the board reading and the brief alone. 400 not_event_storming, language_invalid, previous_invalid; 413 board_too_large, previous_too_large; 502 ai_failed. Read access.",
+      "An Event Storming board's domain export as the zip's files: `{ language, previous?, bundleOnly? }` answers `{ files, written }`. With the deployment's model (behind the AI gates) the files hold a written spec and types; without one, or with bundleOnly, the board reading and the brief alone. 400 not_event_storming, language_invalid, previous_invalid; 413 board_too_large, previous_too_large; 429 rate_limited, ai_daily_limit; 502 ai_failed. Read access.",
     auth: 'guest-or-session',
     tokenUsable: true,
     requestSchema: {
@@ -3598,17 +3598,19 @@ export const ROUTE_MANIFEST: RouteSpec[] = [
     path: '/ai',
     segment: 'ai',
     tag: 'AI',
-    summary: 'Generate or review a diagram with the optional AI assistant (streamed).',
+    summary:
+      "Ask about or clean a diagram with the optional AI assistant (streamed). 429 rate_limited, or ai_daily_limit once the caller's or the deployment's daily allowance is used up.",
     auth: 'guest-or-session',
     requestSchema: 'AiRequest',
-    statuses: [200, 401, 403, 500, 502, 503],
+    statuses: [200, 401, 403, 429, 500, 502, 503],
   },
   {
     method: 'POST',
     path: '/ai/read-notes',
     segment: 'ai',
     tag: 'AI',
-    summary: 'Read the handwriting on sticky-note crops cut from a wall photo.',
+    summary:
+      'Read the handwriting on sticky-note crops cut from a wall photo. 429 rate_limited, ai_quota, or ai_daily_limit once a daily allowance is used up.',
     auth: 'guest-or-session',
     requestSchema: 'ReadNotesRequest',
     responseSchema: 'ReadNotesResponse',
@@ -3621,7 +3623,7 @@ export const ROUTE_MANIFEST: RouteSpec[] = [
     segment: 'storm-ask',
     tag: 'AI',
     summary:
-      "Ask the deployment's small model for suggestions on an Event Storming board: `{ topic, scope, lanes?, tab }`, the board travelling in the request, answers what to add (`{ added, names, changes, lines, dropped, folded? }`). Each line the model answers runs through the edit-operation engine; nothing is stored and nothing on a board changes. 400 not_event_storming, topic_invalid, scope_invalid, lanes_invalid; 413 board_too_large; 502 ai_failed.",
+      "Ask the deployment's small model for suggestions on an Event Storming board: `{ topic, scope, lanes?, tab }`, the board travelling in the request, answers what to add (`{ added, names, changes, lines, dropped, folded? }`). Each line the model answers runs through the edit-operation engine; nothing is stored and nothing on a board changes. 400 not_event_storming, topic_invalid, scope_invalid, lanes_invalid; 413 board_too_large; 429 rate_limited, ai_daily_limit; 502 ai_failed.",
     auth: 'guest-or-session',
     requestSchema: 'StormAskRequest',
     responseSchema: 'StormAskResponse',

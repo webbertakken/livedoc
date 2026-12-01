@@ -67,6 +67,8 @@ Each AI request optionally includes a `history` array of prior `{ role, content 
   the OSS self-host story where sign-in is optional. Combined with the origin allow-list,
   this is the spend-DoS defence on a public deployment: a third-party site can no longer
   drain the operator's OpenAI budget by minting fresh `X-Owner-Id` UUIDs.
+- A daily allowance per caller and for the whole deployment (see "Daily allowance" below): the
+  ceiling on what the model key can spend in a day, whoever calls and from however many addresses.
 - Prompt capped at 1 000 characters server-side; element payload capped at 200 elements
   (`AI_MAX_PROMPT_CHARS` / `AI_MAX_ELEMENTS` in `@livedoc/api-schema`, shared with the panel). The
   prompt box holds no more than the cap. The panel sends the whole tab as context while it is within the
@@ -79,6 +81,42 @@ Each AI request optionally includes a `history` array of prior `{ role, content 
   OpenAI request so the model can only return parseable JSON, preventing injection of
   arbitrary text through the document data layer.
 - Max-token caps: the mutating mode (Clean) 8 000, the text mode (Ask) 400.
+
+## Daily allowance
+
+The per-IP rate limiter bounds a burst; it does not bound a day, and a caller with many addresses
+never meets it. The daily allowance is the spend ceiling: every request the model routes admit
+(`/api/ai`, `/api/ai/read-notes`, `/api/storm-ask`, and the model half of the domain export) counts
+one against two allowances for the current UTC day, and is refused once either is used up.
+
+- **The caller's allowance.** A caller with a verified account (session, API token or workbench
+  session: `verifiedAccountId`) counts against its **account**, `AI_DAILY_REQUESTS_PER_ACCOUNT`. A guest
+  counts against its **IP** (`clientRateKey`: the IPv4 address, or the IPv6 /64),
+  `AI_DAILY_REQUESTS_PER_IP`. Guests are counted by address, never by `X-Owner-Id`, because a guest mints
+  owner ids for free. Guests keep AI; their allowance is the smaller one.
+- **The deployment's allowance.** Every admitted request counts against `AI_DAILY_REQUESTS_TOTAL`, the
+  hard ceiling on a day's model spend, whoever calls.
+- **One unit per request.** A request is counted once it passes every other gate (provider, origin,
+  account flag, owner, method, rate limiter), before its body is read. The caller's allowance is
+  taken first; when the deployment's is then used up, the caller's unit is given back, so a refused
+  request costs no allowance at all.
+- **Refusal.** `429 { "error": "ai_daily_limit", "limit": "ip" | "account" | "total" }`. Every editor
+  surface that calls a model says the same sentence: **"Today's AI allowance is used up. It renews at
+  midnight UTC."** The photo reader treats it as a spent budget, like `ai_quota`: the notes the server
+  did not read are read on the device instead.
+- **Unset means uncapped.** Each of the three is a positive decimal; unset, empty or not a positive
+  number means no allowance of that kind, the self-host default, as with the image caps. docs.nu sets
+  all three in its hosted profile (`apps/api/hosted-vars.json`): **20** per IP, **100** per account,
+  **500** in total. The assistant's worst request (a 200 000-character tab and 8 000 output tokens)
+  costs about a cent on docs.nu's flash-lite model and about $0.05 on a larger flash model, so the total
+  bounds a day at a few dollars, about $25 even on the larger model; real requests cost a fraction.
+- **Storage.** A D1 row per allowance per day, `ai_daily_usage (day, bucket, count)`. The bucket is the
+  SHA-256 of `ip:<key>`, `account:<id>` or `total`, so no address or account id is stored in the clear.
+  The daily sweep deletes every row older than yesterday.
+- **Failure.** D1 failing to count is not an admission: the request fails as the worker's
+  `internal_error`, logged, rather than reaching the model uncounted.
+- **Logs.** A refusal logs `[ai-quota] refused` with the feature and the `limit` that refused, never
+  the bucket.
 
 ## API
 
@@ -158,14 +196,15 @@ reference kind with them (arrow ends, mind-map parents, portal partners) through
 `remapElementRefs`.
 
 Error responses follow the standard worker envelope, `{ "error": "<token>" }`. The route emits
-exactly six:
+exactly seven:
 
 | Token                | Status | When                                                       |
 | -------------------- | ------ | ---------------------------------------------------------- |
 | `sign_in_required`   | 401    | The assistant is signed-in only.                           |
 | `origin_not_allowed` | 403    | The request came from an origin the worker does not serve. |
 | `method_not_allowed` | 405    | Anything but a `POST`.                                     |
-| `rate_limited`       | 429    | The caller's per-owner request budget is spent.            |
+| `rate_limited`       | 429    | The caller's per-minute request budget is spent.           |
+| `ai_daily_limit`     | 429    | A daily allowance is used up (see "Daily allowance").      |
 | `ai_error`           | 502    | The upstream model call failed.                            |
 | `ai_not_configured`  | 503    | No model key on this deployment (the self-host default).   |
 
@@ -268,7 +307,7 @@ stickies are FOUND in the browser by classical computer vision; this route is
 asked only to read the handwriting on the crops that came out of that.
 
 - Same admission sequence as `/api/ai` (shared `routes/ai-gate.ts`): the
-  reader's provider resolves → origin allow-list → account-only flag (`AI_REQUIRE_ACCOUNT`) → owner → method → rate limiter.
+  reader's provider resolves → origin allow-list → account-only flag (`AI_REQUIRE_ACCOUNT`) → owner → method → rate limiter → daily allowance.
 - **Body**: `{ crops: { id, image }[] }` — at most `READ_MAX_CROPS_PER_REQUEST`
   (6) crops per call, each a data URL of at most `CROP_MAX_BYTES` in one of
   `image/jpeg`, `image/png`, `image/webp`. The client batches a bigger run and
@@ -290,7 +329,7 @@ asked only to read the handwriting on the crops that came out of that.
 - **Answer**: `{ texts: { id, text, legible }[] }`. `legible: false` with empty
   text is a real answer — the paper was there, the words were not readable — and
   it still becomes a note, empty, for the author to fill in.
-- **Errors**: the six above, plus `crops_invalid` (400),
+- **Errors**: the seven above, plus `crops_invalid` (400),
   `crops_too_large` (413) and `ai_quota` (429). A key that has spent its quota
   is told apart from a passing spike on purpose: one means try later, the other
   means raise the limit, and reporting both as `ai_error` sends the author back
@@ -310,6 +349,9 @@ fires it, because the route cannot know whether the author kept the result).
 | `AI_STORM_MODEL`                                             | Worker var (optional)     | Model id for answering an ask on an Event Storming board (`/api/storm-ask`, [Asks](../021-event-storming/asks.md)). Defaults as in "Which model": the provider's small model, else the assistant's.                       |
 | `AI_ALLOWED_ORIGINS`                                         | Worker var (optional)     | Comma-separated `Origin` values that may call `/api/ai`. Unset = no check. Example: `https://docs.nu,http://localhost:4002`. Entries are matched case-sensitive against the request's `Origin` header verbatim.           |
 | `AI_REQUIRE_ACCOUNT`                                         | Worker var (optional)     | Set to `"true"` to require a verified session token on `/api/ai` (rejects the `X-Owner-Id` guest path with 401). Unset / any other value = guests allowed.                                                                |
+| `AI_DAILY_REQUESTS_PER_IP`                                   | Worker var (optional)     | A guest IP's model requests per UTC day ("Daily allowance"). Unset = uncapped. docs.nu: `20`.                                                                                                                             |
+| `AI_DAILY_REQUESTS_PER_ACCOUNT`                              | Worker var (optional)     | An account's model requests per UTC day. Unset = uncapped. docs.nu: `100`.                                                                                                                                                |
+| `AI_DAILY_REQUESTS_TOTAL`                                    | Worker var (optional)     | The whole deployment's model requests per UTC day: the spend ceiling. Unset = uncapped. docs.nu: `500`.                                                                                                                   |
 
 Set via `wrangler secret put <the key var>` for production; drop into `apps/api/.dev.vars`
 for local dev (gitignored). The two `AI_*` flags are plain `[vars]` (no secret value), so
@@ -374,5 +416,5 @@ don't inflate the count.
 - Multi-tab context
 - Image or freehand element generation (READING the text on an image is in
   scope — see the read-notes route above; generating one is not)
-- Per-user cost attribution or quota
+- Per-user cost attribution (the daily allowance counts requests, not tokens or money)
 - Model switching in the UI

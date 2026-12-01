@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Tab } from '@livedoc/document';
 import { ASK_BRIEFS } from '@livedoc/storm-reading';
+import { AI_DAILY_LIMIT_TEXT } from './ai-daily-limit';
 import { ASK_FAILURES, ASK_UNREACHABLE, askFailure, askModel, askedNotice } from './ask';
 import { note, orderFlow } from './change-board.fixture';
 
@@ -131,6 +132,7 @@ describe('what an ask ends on', () => {
     expect(askFailure('ai_failed')).toBe(
       'The model did not answer. Copy the prompt for your agent instead.',
     );
+    expect(askFailure('ai_daily_limit')).toBe(AI_DAILY_LIMIT_TEXT);
     expect(askFailure('anything_else')).toBe(ASK_FAILURES.ai_failed);
   });
 

@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { afterEach, describe, it, expect, vi } from 'vitest';
-import { apiAiReadNotes, extractElementsFromBuffer } from './ai';
+import { apiAiReadNotes, apiAiStream, extractElementsFromBuffer } from './ai';
 
 // Regression guard for the "generated nodes are inconsistently sized" bug: an
 // AI shape with no textSize (or "scale") used to fall through to the canvas
@@ -245,5 +245,26 @@ describe('apiAiReadNotes', () => {
   it('falls back to a usable token when the failure is not our envelope', async () => {
     globalThis.fetch = vi.fn(async () => new Response('<html>502</html>', { status: 502 }));
     await expect(apiAiReadNotes('o', crops(1))).rejects.toThrow('ai_error');
+  });
+});
+
+describe('apiAiStream refusals (docs/specs/007-editor/ai-assistance.md "Daily allowance")', () => {
+  const originalFetch = globalThis.fetch;
+  afterEach(() => {
+    globalThis.fetch = originalFetch;
+  });
+
+  it('throws the route’s own token, so the panel can say why', async () => {
+    globalThis.fetch = vi.fn(
+      async () =>
+        new Response(JSON.stringify({ error: 'ai_daily_limit', limit: 'total' }), { status: 429 }),
+    );
+    await expect(
+      apiAiStream(
+        'o',
+        { mode: 'ask', prompt: 'p', elements: [], tabName: 't' },
+        { onDone: vi.fn() },
+      ),
+    ).rejects.toThrow('ai_daily_limit');
   });
 });

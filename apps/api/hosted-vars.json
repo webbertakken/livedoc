@@ -7,6 +7,9 @@
   "FILE_MAX_BYTES_PER_OWNER": "1073741824",
   "AI_MODEL": "gemini-3.5-flash-lite",
   "SUMMARY_REFRESH": "dry",
+  "AI_DAILY_REQUESTS_PER_IP": "20",
+  "AI_DAILY_REQUESTS_PER_ACCOUNT": "100",
+  "AI_DAILY_REQUESTS_TOTAL": "500",
   "environments": {
     "production": {
       "APP_BASE_URL": "https://docs.nu",

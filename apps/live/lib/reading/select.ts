@@ -1,4 +1,4 @@
-import type { NoteCrop } from '@livedoc/api-schema';
+import { AI_DAILY_LIMIT_ERROR, type NoteCrop } from '@livedoc/api-schema';
 import { apiAiReadNotes } from '@/lib/api/ai';
 import { readCropsInBrowser } from './browser-reader';
 import {
@@ -23,7 +23,7 @@ import {
 // browser reader is what makes the import work with NO key at all, which is
 // the case every self-host starts in.
 //
-// When the server's budget is spent (`ai_quota`), the notes it did not read
+// When the server's budget is spent (`ai_quota`, or a daily allowance's `ai_daily_limit`), the notes it did not read
 // are read in the browser instead, and the review is told so. Whose budget it
 // was is not said.
 //
@@ -59,16 +59,22 @@ function serverReader(ownerId: string): CropReader {
 
 // The server first; the crops it did not read because its budget is spent go
 // to the device reader, whose progress carries on from the server's count.
+// The server's answers that say its budget is spent: the model key's quota, or a daily allowance
+// (docs/specs/007-editor/ai-assistance.md "Daily allowance").
+const BUDGET_SPENT: ReadonlySet<string> = new Set(['ai_quota', AI_DAILY_LIMIT_ERROR]);
+const isBudgetSpent = (failure: string | undefined): boolean =>
+  failure !== undefined && BUDGET_SPENT.has(failure);
+
 function withBudgetFailover(server: CropReader, device: CropReader): CropReader {
   return async (crops: NoteCrop[], opts: ReadOptions): Promise<ReadResult> => {
     let served: ReadResult;
     try {
       served = await server(crops, opts);
     } catch (err) {
-      if (!(err instanceof Error) || err.message !== 'ai_quota') throw err;
-      served = { textById: new Map(), unread: crops.length, failure: 'ai_quota' };
+      if (!(err instanceof Error) || !isBudgetSpent(err.message)) throw err;
+      served = { textById: new Map(), unread: crops.length, failure: err.message };
     }
-    if (served.failure !== 'ai_quota') return served;
+    if (!isBudgetSpent(served.failure)) return served;
     const rest = crops.filter((c) => !served.textById.has(c.id));
     const already = served.textById.size;
     console.warn(

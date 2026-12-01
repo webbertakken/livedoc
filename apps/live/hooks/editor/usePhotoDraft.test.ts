@@ -10,6 +10,7 @@ import {
   type Tab,
 } from '@livedoc/document';
 import { getPhotoDraftView, setPhotoDraftView } from '@/lib/photo-draft-preview';
+import { AI_DAILY_LIMIT_TEXT } from '@/lib/ai-daily-limit';
 import { usePhotoDraft, type PhotoReview } from './usePhotoDraft';
 
 vi.mock('@/lib/telemetry', () => ({ track: vi.fn(), titleCaseType: (s: string) => s }));
@@ -433,6 +434,13 @@ describe('landing a draft', () => {
     expect(h.api().review?.textById.size).toBe(0);
     expect(h.elements()).toEqual([]);
     expect(h.toasts[0]).toMatch(/quota/i);
+  });
+
+  it('says the daily AI allowance is used up when that stopped the read', async () => {
+    vi.mocked(readCrops).mockRejectedValue(new Error('ai_daily_limit'));
+    const h = await reviewed();
+    expect(h.api().review?.readError).toBe('ai_daily_limit');
+    expect(h.toasts[0]).toBe(AI_DAILY_LIMIT_TEXT);
   });
 
   it('still keeps the blank draft through Add after a failed read', async () => {

@@ -150,6 +150,20 @@ describe('when the free budget is spent', () => {
     expect(result.fallback).toBe('budget');
   });
 
+  it('reads on this device once the daily allowance is used up', async () => {
+    vi.mocked(apiAiReadNotes).mockRejectedValue(new Error('ai_daily_limit'));
+    vi.mocked(readCropsInBrowser).mockResolvedValue({
+      textById: new Map([
+        [0, { text: 'Order placed', legible: true }],
+        [1, { text: 'Paid', legible: true }],
+      ]),
+    });
+    const result = await selectReader({ aiEnabled: true, ownerId: 'o' }).read(two, {});
+    expect(readCropsInBrowser).toHaveBeenCalledWith(two, expect.anything());
+    expect(result.fallback).toBe('budget');
+    expect(result.failure).toBeUndefined();
+  });
+
   it('says the device reader could not start when it cannot', async () => {
     vi.mocked(apiAiReadNotes).mockRejectedValue(new Error('ai_quota'));
     vi.mocked(readCropsInBrowser).mockResolvedValue({

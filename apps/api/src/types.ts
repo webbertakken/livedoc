@@ -233,6 +233,12 @@ export type Env = {
   // the guest path open. Self-hosters who run without sign-in stay on
   // the open path by default.
   AI_REQUIRE_ACCOUNT?: string;
+  // The AI daily allowance (docs/specs/007-editor/ai-assistance.md "Daily allowance"): model requests per UTC day for
+  // a guest's IP, for an account, and for the whole deployment. Decimal strings read as the image caps are; unset or
+  // non-positive = uncapped (the self-host default). Hosted docs.nu sets "20", "100" and "500" in hosted-vars.json.
+  AI_DAILY_REQUESTS_PER_IP?: string;
+  AI_DAILY_REQUESTS_PER_ACCOUNT?: string;
+  AI_DAILY_REQUESTS_TOTAL?: string;
   // Per-owner soft cap on the number of images one owner may keep
   // in the gallery (docs/specs/009-elements/images.md). Stored as a decimal string in
   // wrangler.toml [vars]; parsed via parseInt at request time.

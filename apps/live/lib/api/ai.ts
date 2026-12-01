@@ -185,7 +185,7 @@ export async function apiAiStream(
     body: JSON.stringify(payload),
   });
   await reportServerError(res, 'ai request');
-  if (!res.ok) throw new Error(`ai request failed: ${res.status}`);
+  if (!res.ok) throw new Error(await errorToken(res));
   const reader = res.body?.getReader();
   if (!reader) {
     callbacks.onDone({ elements: [], offTopic: false, reviewText: '', summary: '' });
