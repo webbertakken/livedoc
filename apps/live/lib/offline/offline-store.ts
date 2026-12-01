@@ -17,12 +17,7 @@ import type { LiveDoc, DocumentSummary, RecordedIntent, TabSummary } from '@live
 import { utcDay } from '@livedoc/api-schema';
 import { drawnCount, migrateStoredTab, stampTabKind, tabKindOf } from '@livedoc/document';
 import type { Tab } from '@livedoc/document';
-import {
-  legacyCatalogue,
-  readItemTypeCatalogue,
-  type Item,
-  type ItemTypeCatalogue,
-} from '@livedoc/items';
+import type { Item, ItemTypeCatalogue } from '@livedoc/items';
 import { debugLog } from '../debug-log';
 import { DocumentTrashedError } from '../document-trashed';
 import { forgetPartingCopies, partingStorage } from '../live-tab/live-tab-parting-keys';
@@ -144,7 +139,9 @@ const UNKNOWN_INTENT: RecordedIntent = { opensIn: null, tabKind: null, templateF
 // Project a stored record into the full `LiveDoc` the editor hydrates from.
 // The server-only fields take their inert defaults (unshared, no team, no
 // provenance, no owner join) — offline documents are private by construction.
-export function recordToDocument(rec: OfflineDocumentRecord): LiveDoc {
+export async function recordToDocument(rec: OfflineDocumentRecord): Promise<LiveDoc> {
+  // The card types' reader loads with a This Browser document, never with the editor.
+  const { legacyCatalogue, readItemTypeCatalogue } = await import('@livedoc/items');
   return {
     id: rec.id,
     ownerId: OFFLINE_OWNER_ID,
@@ -366,7 +363,7 @@ export async function offlineListDocuments(): Promise<DocumentSummary[]> {
 export async function offlineLoadDocument(id: string): Promise<LiveDoc | null> {
   const rec = await offlineBackend().get(id);
   if (rec?.trashedAt !== undefined) throw new DocumentTrashedError(id);
-  return rec ? recordToDocument(rec) : null;
+  return rec ? await recordToDocument(rec) : null;
 }
 
 export async function offlineLoadTab(id: string, tabId: string): Promise<Tab | null> {

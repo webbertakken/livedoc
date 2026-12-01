@@ -346,6 +346,12 @@ with the text document):
     (open a card, an Editor's first action making the Actions board, a delete's question, a tab import's cards, a
     vote's tally) reaches it when it runs, waiting for it when it is not in. Placing elements with no board or Gantt
     chart never loads it.
+  - The editor's own code takes only small leaves of the items and forms packages (bounds and id patterns, the one-way
+    person id, a slug, the default card types, whether there is an Actions board, a form's reader for a Form tab's
+    heading). A document's card types are read in the part; a This Browser document, a copy, Sync and Take Offline load
+    what they carry of Plan when they run. Three modules of the document package still bring a Plan board's set-up
+    into the first load (its element validator, its shape factory, a board's patch as an element delta applies it):
+    they leave with the document package's canvas-only modules.
   - It logs `[plan-part] loaded ms=<since the page started> why=<trigger>` and
     `[plan-part] waited act=<act> ms=<wait>`.
 - **The target**: on a slow device (4x CPU, 4 Mbit/s, 100 ms) a text document opens in at most 80% of a canvas

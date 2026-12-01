@@ -9,13 +9,11 @@ import { useMemo } from 'react';
 import { track } from '@/lib/telemetry';
 import { readUserPreferences, type UserPreferences } from '@/lib/user-preferences';
 import {
-  readDrawPattern,
-  withDrawPattern,
   readWhiteboardDockPrefs,
   withWhiteboardDockPrefs,
-  type DrawPattern,
   type WhiteboardDockPrefs,
 } from '@/lib/whiteboard-dock-prefs';
+import { readDrawPattern, withDrawPattern, type DrawPattern } from '@/lib/draw-pattern';
 import { readWhiteboardDockPosition } from '@/lib/whiteboard-dock-position';
 import type { WhiteboardShapeKey } from '@/lib/whiteboard-shape-catalogue';
 import { recordShapePick, shapeSlots, type SlotOutcome } from '@/lib/whiteboard-shape-slots';

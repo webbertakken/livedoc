@@ -9,6 +9,7 @@ import {
   buildDrawnComponent,
   NEW_ARROW_THEME_STROKE_FALLBACK,
 } from './draw-commit';
+import { PLAN_DRAW } from './plan-draw-fields';
 
 // Only the fields the builders read; the full ThemeDefinition carries a
 // dozen backdrop fields irrelevant here.
@@ -460,6 +461,8 @@ describe('buildDrawnBoxed for a Plan board', () => {
       100,
       null,
       { ...tab(), name: 'Launch' },
+      false,
+      PLAN_DRAW,
     ) as { planBoard: { title: string } };
     expect(out.planBoard.title).toBe('Launch');
   });

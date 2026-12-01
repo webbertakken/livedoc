@@ -27,6 +27,8 @@ export const ITEM_COMMENTS_BYTES = 131_072;
 export const ITEM_ID_PATTERN = /^[A-Za-z0-9_-]{6,32}$/;
 export const ITEM_FIELD_KEY_PATTERN = /^[A-Za-z0-9_-]{1,40}$/;
 export const ITEM_TYPE_PATTERN = /^[a-z][a-z0-9-]{0,31}$/;
+// A custom field's id: `f-` and a slug, or the reserved `parent` (PARENT_FIELD, a Card field).
+export const CUSTOM_FIELD_ID_PATTERN = /^(?:f-[a-z0-9-]{1,30}|parent)$/;
 
 // A custom field's bounds (docs/specs/026-plan/item-types.md). A Choice field's options are a form question's too
 // (@livedoc/forms), so a form's page reads them here, apart from the type catalogue.
@@ -39,3 +41,5 @@ export const PLAN_COLUMNS_MAX = 12;
 export const PLAN_COLUMN_NAME_MAX = 40;
 export const PLAN_WIP_MAX = 99;
 export const PLAN_TITLE_MAX = 80;
+// A plan view's own title (a Visualisation tab's chart named with its tab; docs/specs/026-plan/plan-views.md).
+export const PLAN_VIEW_TITLE_MAX = 80;

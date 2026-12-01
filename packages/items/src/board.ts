@@ -16,7 +16,7 @@ import {
   itemTitle,
 } from './item';
 import type { ItemMove } from './item';
-import { CUSTOM_FIELD_ID_PATTERN } from './type-catalogue';
+import { CUSTOM_FIELD_ID_PATTERN } from './limits';
 import { boardSortComparator, normaliseBoardSort, type BoardSortLevel } from './board-sort';
 import {
   ITEM_TYPES,

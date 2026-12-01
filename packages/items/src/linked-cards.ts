@@ -92,15 +92,6 @@ export function cardLink(item: Pick<Item, 'fields'>): LinkedPlace | null {
   return parseLink(item.fields[LINKED_FIELD]);
 }
 
-// The first board in `boards` (document order) that collects `kind`.
-export function collectingBoard<T extends { setup: PlanBoardSetup }>(
-  boards: Iterable<T>,
-  kind: LinkedRecordKind,
-): T | undefined {
-  for (const b of boards) if (b.setup.collects === kind) return b;
-  return undefined;
-}
-
 // A card's status read as a record's (docs/specs/026-plan/linked-boards.md "The link"): the first done column is
 // done, any other done column Won't Do, a column that is not done open. Null for a status the board does not show
 // (or a board with no done column), which changes nothing.

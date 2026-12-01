@@ -1,7 +1,7 @@
 // An item: one record in a document's item store (docs/specs/026-plan/items.md).
 // The canvas only frames items; a Plan board draws many, a Plan card one.
 
-import { CUSTOM_FIELD_ID_PATTERN } from './type-catalogue';
+import { CUSTOM_FIELD_ID_PATTERN } from './limits';
 
 // A field value is any JSON value. Known fields narrow it (fields.ts);
 // unknown fields hold scalars or arrays of scalars.

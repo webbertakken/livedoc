@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { PlanBoardSetup } from './board';
 import type { Item } from './item';
+import { collectingBoard } from './collecting-board';
 import {
   LINKED_AT_FIELD,
   LINKED_FIELD,
@@ -8,7 +9,6 @@ import {
   LINKED_REV_FIELD,
   cardLink,
   cardStatusFor,
-  collectingBoard,
   healLinkedCards,
   linkString,
   linkedCardCreate,

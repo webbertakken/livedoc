@@ -56,3 +56,4 @@ export * from './slug';
 export * from './write-checks';
 export * from './type-catalogue-change';
 export * from './linked-cards';
+export * from './collecting-board';

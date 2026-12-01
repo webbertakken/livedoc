@@ -27,6 +27,7 @@ import {
   CUSTOM_FIELD_LABEL_MAX,
   ITEM_STATUS_MAX,
   ITEM_TYPE_PATTERN,
+  CUSTOM_FIELD_ID_PATTERN,
 } from './limits';
 import { cutSlug, slugText, uniqueSlug } from './slug';
 import { statusNamed } from './status-names';
@@ -101,9 +102,6 @@ export function requiredFieldsOf(typeId: string | undefined): readonly string[] 
   const own = typeId ? TYPE_REQUIRED_FIELDS[typeId] : undefined;
   return own ? [...REQUIRED_TYPE_FIELDS, ...own] : REQUIRED_TYPE_FIELDS;
 }
-
-// A custom field's id: `f-` and a slug, or the reserved `parent` (PARENT_FIELD, a Card field).
-export const CUSTOM_FIELD_ID_PATTERN = /^(?:f-[a-z0-9-]{1,30}|parent)$/;
 
 // What is stored: the catalogue whole, with a version for later shapes.
 export interface ItemTypeCatalogue {
