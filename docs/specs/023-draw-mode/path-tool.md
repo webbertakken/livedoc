@@ -48,6 +48,11 @@ their points carry no handles and are not edited point by point.
   never committed.
 - The box always wraps the drawn curve (its extremes, not just its nodes and handles), so selection,
   hit-testing, snapping and export bounds match what is seen.
+- **Several contours**: a path stored with more than one contour (`contours`, from Pages mode's Combine,
+  [Migration](../034-text-documents/migration.md#pages-mode-removed); nothing makes one now) is closed and filled
+  even-odd, so its holes show through. It moves, resizes, rotates and restyles as a whole; its points are not edited
+  one by one: its point editing offers none and says "Combined shapes edit as a whole." Its nodes count toward
+  `MAX_PATH_NODES` (5,000) like any path's.
 
 ## Drawing
 
