@@ -1,7 +1,6 @@
 'use client';
 
 import { useEffect } from 'react';
-import type { DocumentCore } from '@/app/document/[id]/EditorContext';
 import { useElementCreation } from '@/app/document/[id]/useElementCreation';
 import { useInkToText } from '@/hooks/canvas/useInkToText';
 import { useShapeDrawing } from '@/hooks/canvas/useShapeDrawing';
@@ -10,13 +9,14 @@ import { useWhiteboard } from '@/hooks/canvas/useWhiteboard';
 import { useLatest } from '@/hooks/ui/useLatest';
 import { isPathEditing } from '@/lib/path-edit';
 import { writeUserPreferences } from '@/lib/user-preferences';
+import type { SelectionEditor } from './useCanvasSelection';
 
 // Drawing on the canvas (docs/specs/006-document/kinds-outside-the-canvas.md "The editor's state"): the armed draw and
 // its commits (useShapeDrawing), the palette's adds (useElementCreation), the whiteboard dock with its pens and Snap
 // Colours (useWhiteboard), and Convert to Text (useInkToText). Each is an act a tool, the palette, the dock or a press
 // on the canvas starts; the one upkeep, the dock's pen picked up on entering Draw mode, only arms this person's own
 // draw. Choosing a template puts an armed draw down through what this registers with the core.
-export function useCanvasDrawing(core: DocumentCore) {
+export function useCanvasDrawing(core: SelectionEditor) {
   const {
     activeId,
     activeTab,
@@ -153,5 +153,5 @@ export function useCanvasDrawing(core: DocumentCore) {
 }
 
 export type CanvasDrawing = ReturnType<typeof useCanvasDrawing>;
-/** The core with the canvas's drawing: what the canvas state's other parts read. */
-export type DrawingEditor = DocumentCore & CanvasDrawing;
+/** The core with the canvas's selection acts and drawing: what the canvas state's other parts read. */
+export type DrawingEditor = SelectionEditor & CanvasDrawing;

@@ -5,6 +5,7 @@ import { useCanvasDrawing } from './useCanvasDrawing';
 import { useCanvasEdits } from './useCanvasEdits';
 import { useCanvasKeys } from './useCanvasKeys';
 import { useCanvasSearch } from './useCanvasSearch';
+import { useCanvasSelection } from './useCanvasSelection';
 import { useCanvasToolUpkeep } from './useCanvasToolUpkeep';
 import { useCanvasLaser } from './useCanvasLaser';
 import { useCanvasUpkeep } from './useCanvasUpkeep';
@@ -17,16 +18,19 @@ export function useCanvasState(core: DocumentCore) {
   useCanvasUpkeep(core);
   // The tool's upkeep before drawing's: a mode's tool is set before the dock picks up its pen on entering Draw mode.
   const tool = useCanvasToolUpkeep(core);
-  // Drawing before the keys, search and the canvas's edits: they read its acts with the core.
-  const drawing = useCanvasDrawing(core);
-  const withDrawing = { ...core, ...drawing };
+  // The selection's acts, then drawing (the Arrow arms the connect), before the keys, search and the canvas's edits:
+  // they read both with the core.
+  const selection = useCanvasSelection(core);
+  const withSelection = { ...core, ...selection };
+  const drawing = useCanvasDrawing(withSelection);
+  const withDrawing = { ...withSelection, ...drawing };
   useCanvasKeys(withDrawing);
   useCanvasSearch(withDrawing);
   const collab = useCanvasCollab(core);
   const boards = useBoardActions(core);
   const edits = useCanvasEdits(withDrawing);
   const laser = useCanvasLaser(core);
-  return { ...drawing, ...tool, ...collab, ...boards, ...edits, ...laser };
+  return { ...selection, ...drawing, ...tool, ...collab, ...boards, ...edits, ...laser };
 }
 
 export type CanvasState = ReturnType<typeof useCanvasState>;

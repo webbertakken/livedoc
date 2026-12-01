@@ -277,9 +277,11 @@ with the text document):
     (its pens, Snap Colours) and Convert to Text. Each is an act; the one upkeep, the dock's pen picked up on entering
     an empty Draw tab, only arms this person's own draw, and before a canvas tab shows there is no Draw tab to enter.
     Choosing a template, the core's, puts an armed draw down with the tool through a put-down the canvas state
-    registers with the core while mounted; before it mounts there is no draw to put down. Click-to-connect's armed
-    source stays the core's while the drag, which completes it, is the core's; the Arrow and Line arm it from the
-    canvas state.
+    registers with the core while mounted; before it mounts there is no draw to put down.
+  - The selection's acts are the canvas state's: the drag in all its forms, click-to-connect (armed by the Arrow and
+    Line, completed by the next element pressed), the entity's verbs, and delete, duplicate, lock, stacking and the
+    marquee. The selection itself is the core's. A delete still asks the core's delete guards first (a Sheet's cells,
+    a board's cards), which also guard deleting a tab.
   - The canvas reads the core and its own state together through `useCanvasEditor()`, which throws
     `[canvas-state] read outside the canvas` outside the provider; everything else reads the core through
     `useEditorContext()`. The canvas draws only inside the provider; before it mounts its place holds the tab's paper.
