@@ -5,7 +5,7 @@
 import { act, renderHook } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import type { Element, Tab } from '@livedoc/document';
-import type { DocumentCore } from '@/app/document/[id]/EditorContext';
+import type { SelectionEditor } from './useCanvasSelection';
 import { useCanvasDrawing } from './useCanvasDrawing';
 
 vi.mock('@/lib/telemetry', () => ({ track: vi.fn(), titleCaseType: (s: string) => s }));
@@ -61,7 +61,7 @@ function coreWith(selectedId: string | null) {
     toast: { info: vi.fn(), error: vi.fn() },
     userPreferences: {},
     zoomRef: { current: 1 },
-  } as unknown as DocumentCore;
+  } as unknown as SelectionEditor;
   return { core, registerDrawCancel, released, armConnect };
 }
 

@@ -71,7 +71,6 @@ import {
   type Tab,
 } from '@livedoc/document';
 
-import { useArrowConnect } from './useArrowConnect';
 import { useCanvasTool } from '@/hooks/canvas/useCanvasTool';
 import { useCommentMentions } from '@/hooks/collab/useCommentMentions';
 import { isMobileViewportSync } from '@/lib/responsive';
@@ -129,7 +128,6 @@ import { useLivePoll } from '@/hooks/collab/useLivePoll';
 import { useFavourites } from '@/hooks/persistence/useFavourites';
 import { useShortcutsEnabled } from '@/hooks/ui/useShortcutsEnabled';
 import { useEditorComments } from '@/hooks/collab/useEditorComments';
-import { useEditorDrag } from '@/hooks/canvas/useEditorDrag';
 import { useSuggestionActions } from '@/hooks/canvas/useSuggestionActions';
 import { useChangeActions } from '@/hooks/canvas/useChangeActions';
 import { useLaneActions } from '@/hooks/canvas/useLaneActions';
@@ -143,7 +141,6 @@ import { usePhotoDraft } from '@/hooks/canvas/usePhotoDraft';
 import { useEditorImages } from '@/hooks/canvas/useEditorImages';
 import { useEditorNotes } from '@/hooks/canvas/useEditorNotes';
 import { useElementLinks } from '@/hooks/canvas/useElementLinks';
-import { useElementSelectionActions } from '@/hooks/canvas/useElementSelectionActions';
 import { useElementStyle } from '@/hooks/canvas/useElementStyle';
 import { useStylePreview } from '@/hooks/canvas/useStylePreview';
 import { useShareLinks } from '@/hooks/persistence/useShareLinks';
@@ -211,7 +208,6 @@ import { useMindGrowth } from './useMindGrowth';
 import { useFlowchartGrowth } from './useFlowchartGrowth';
 import { routeGrowth } from './growth-routing';
 import { useFlowchartSetters } from '@/hooks/canvas/useFlowchartSetters';
-import { useEntityActions } from '@/hooks/canvas/useEntityActions';
 import { useMindOutline } from './useMindOutline';
 import { useLayersState } from './useLayersState';
 import { useInlineIconMutators } from './useInlineIconMutators';
@@ -2904,17 +2900,6 @@ export function useEditorState(opts: { surface?: EditorSurface } = {}) {
     commitTabs,
   });
 
-  // Click-to-connect (docs/specs/008-canvas/canvas-and-palette.md): the armed source, completed on the next element
-  // click or abandoned. The drag reads it; the canvas state's Arrow and Line arm it (useElementCreation).
-  const { connectSourceId, armConnect, cancelConnect, connectArrowTo } = useArrowConnect({
-    editsBlocked: createBlocked,
-    activeId,
-    activeTab,
-    setSelectedId,
-    commitTabs,
-    styleNewElement: styleMemory.styleNewElement,
-  });
-
   // Inline-icon attach/detach mutators (a shape's single inline icon).
   // Cohesive slice extracted to useInlineIconMutators: editsBlocked, commit and the elements.
   const { dropIconOnElement, removeIconFromElement, dropIconElementOnShape } =
@@ -2980,36 +2965,6 @@ export function useEditorState(opts: { surface?: EditorSurface } = {}) {
     () => chainDeleteGuards(sheetDeleteGuard, boardDeleteGuard),
     [sheetDeleteGuard, boardDeleteGuard],
   );
-
-  // Structural element operations (delete, marquee commit, lock, and the
-  // duplicate family). They change the element set
-  // and/or the selection rather than element fields; see
-  // useElementSelectionActions.
-  const {
-    deleteSelected,
-    selectMarquee,
-    toggleLockMultiSelected,
-    duplicateMultiSelected,
-    deleteMultiSelected,
-    narrowMultiSelection,
-    duplicateSelected,
-    stackSelectedFront,
-    stackSelectedBack,
-    spawnConnectSelected,
-  } = useElementSelectionActions({
-    sheetDeleteGuard: elementDeleteGuard,
-    currentSelectionIds,
-    readSelection,
-    activeTab,
-    commit,
-    setSelectedId,
-    setEditingId,
-    setMultiSelectedIds,
-    setFormatSourceId,
-    lockedByOther,
-    layerLockedIds,
-    layerInertIds,
-  });
 
   // Element styling / layering actions (lock, layer order, text size /
   // align / style, fill / stroke / text colour, opacity, padding, the
@@ -3357,80 +3312,6 @@ export function useEditorState(opts: { surface?: EditorSurface } = {}) {
 
   // Drag state machine + its global pointer-move / pointer-up
   // listeners live in useEditorDrag (see apps/live/hooks/useEditorDrag.ts).
-  // The hook owns the drag state and the four `begin*` dispatchers.
-  // Wiring it up here passes the editor-page's "what is going on
-  // right now" state as deps so the hook can read fresh values on
-  // every pointer move without re-attaching listeners.
-  // The drag in hand is a store (`dragStore`), read only by what shows it (the modifier hint, a
-  // reshaped arrow's frame), so a press re-renders no editor; only the
-  // begin-handlers below are passed through to Canvas as props.
-  const {
-    dragStore,
-    shiftDupGhostIds,
-    snapGuideStore,
-    beginDrag,
-    beginAnchorDrag,
-    pressArmedAction,
-    beginArrowTranslate,
-    beginEndpointDrag,
-    beginArrowCurveDrag,
-    beginArrowCurvePointDrag,
-    beginArrowBend,
-    beginArrowScale,
-    deleteCurvePoint,
-    beginArrowElbowDrag,
-    beginArrowLabelDrag,
-  } = useEditorDrag({
-    activeTab,
-    layerInertIds,
-    zoomRef,
-    readSelection,
-    setSelectedId,
-    setMultiSelectedIds,
-    editingId,
-    isReadOnly,
-    canMove: participant.can.move,
-    canResize: participant.can.resize,
-    formatSourceId,
-    applyFormatFromSource,
-    formatToolActive,
-    setFormatSourceId,
-    connectSourceId,
-    connectArrowTo,
-    tick,
-    commit,
-    markCheckpoint,
-    cancelToCheckpoint,
-    onIconElementDroppedOnShape: editsBlocked ? undefined : dropIconElementOnShape,
-    onPlanCardDroppedOnBoard: editsBlocked ? undefined : plan.dropPlanCardOnBoard,
-    autoRebindArrowsRef,
-    styleNewElement: styleMemory.styleNewElement,
-    alignmentGuidesRef,
-    isPinchingRef,
-    // Insert between (docs/specs/021-event-storming/event-storming.md): dragging a note already on the board into a
-    // gap, while Alt is held. Same gate the palette drag uses, so both entry
-    // points agree about when the gesture is available.
-    insertGate: {
-      esBoard,
-      readOnly: isReadOnly,
-      tabLocked: activeTabLocked,
-      createBlocked,
-    },
-  });
-
-  // The entity's verbs (docs/specs/009-elements/entity.md): fields saved from the canvas, relationships drawn
-  // from a field, the ring's Add Field and Add Related Entity, and the Cardinality presets.
-  const entityActions = useEntityActions({
-    activeTab,
-    readSelection,
-    commit,
-    styleNewElement: styleMemory.styleNewElement,
-    setSelectedId,
-    setEditingId,
-    beginAnchorDrag,
-    editsBlocked,
-  });
-
   // Copy / paste (in-app element clipboard + OS-clipboard image
   // paste). `copySelection` feeds the keyboard hook below; paste is
   // driven by a native `paste` listener the hook owns. See
@@ -3668,16 +3549,18 @@ export function useEditorState(opts: { surface?: EditorSurface } = {}) {
       layersState.moveSelectionToLayer(currentSelectionIds(), layerId),
     addComment,
     replaceCommentId,
-    connectSourceId,
-    connectArrowTo,
-    cancelConnect,
-    // What the canvas state's drawing reads (components/canvas/state/useCanvasDrawing.ts): the connect's arming, the
-    // selection's ids, a Plan card placed from the palette, the tool picked from the dock, and its draw's put-down.
-    armConnect,
+    // What the canvas state's drawing and selection read (components/canvas/state): the selection's ids, a Plan card
+    // placed from the palette, the tool picked from the dock, a draw's put-down, and the drag's and delete's inputs.
     currentSelectionIds,
     placePaletteCard,
     selectCanvasTool,
     registerDrawCancel,
+    elementDeleteGuard,
+    applyFormatFromSource,
+    formatToolActive,
+    cancelToCheckpoint,
+    dropIconElementOnShape,
+    alignmentGuidesRef,
     dropIconOnElement,
     removeIconFromElement,
     addImageFromGallery,
@@ -3712,20 +3595,7 @@ export function useEditorState(opts: { surface?: EditorSurface } = {}) {
     clearVote,
     castVote,
     retractVote,
-    beginAnchorDrag,
-    beginArrowCurveDrag,
-    beginArrowCurvePointDrag,
-    beginArrowBend,
-    beginArrowScale,
-    deleteCurvePoint,
-    beginArrowElbowDrag,
-    beginArrowLabelDrag,
-    dragStore,
-    beginArrowTranslate,
-    beginDrag,
-    pressArmedAction,
     beginEdit,
-    beginEndpointDrag,
     bringSelectedToFront,
     broadcastAvatar,
     broadcastAvatarPush,
@@ -3768,21 +3638,14 @@ export function useEditorState(opts: { surface?: EditorSurface } = {}) {
     canDeleteDocument,
     deleteDocument,
     deleteFolder,
-    deleteMultiSelected,
-    deleteSelected,
     deleteTab: deleteTabWithCards,
     documentId,
     documentNotFound,
     loadError,
     documentTrashed,
     dismissSharedDocument,
-    spawnConnectSelected,
     duplicateDocument,
-    duplicateMultiSelected,
-    duplicateSelected,
     // Intra-layer z-order for the selection popover (docs/specs/006-document/layers.md).
-    stackSelectedFront,
-    stackSelectedBack,
     duplicateTab,
     embedMode,
     extendShareLink,
@@ -3849,7 +3712,6 @@ export function useEditorState(opts: { surface?: EditorSurface } = {}) {
     nextVoteResult,
     prevVoteResult,
     doneVoteReview,
-    narrowMultiSelection,
     newDocument,
     noteOpenId,
     openComments,
@@ -3944,7 +3806,6 @@ export function useEditorState(opts: { surface?: EditorSurface } = {}) {
     revokeShareLink,
     lockedByOther,
     selectElement,
-    selectMarquee,
     selfParticipant,
     sendSelectedToBack,
     setArrowEndsSelected,
@@ -3996,7 +3857,6 @@ export function useEditorState(opts: { surface?: EditorSurface } = {}) {
     addMindParent,
     abandonMindNode,
     flowchartActions,
-    entityActions,
     mindOutline,
     setChecklistItemsSelected,
     setEntityFieldsSelected,
@@ -4096,8 +3956,6 @@ export function useEditorState(opts: { surface?: EditorSurface } = {}) {
     confirmIdentity,
     cancelIdentity,
     nameDocument,
-    shiftDupGhostIds,
-    snapGuideStore,
     tabLoadErrors,
     tabs,
     tabSummaries,
@@ -4129,7 +3987,6 @@ export function useEditorState(opts: { surface?: EditorSurface } = {}) {
     toggleZenMode,
     toggleAspectLockSelected,
     toggleInMultiSelect,
-    toggleLockMultiSelected,
     toggleLockSelected,
     toggleTextStyleSelected,
     deselect,
