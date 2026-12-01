@@ -509,7 +509,8 @@ describe('the Plan part', () => {
     limits: 'bounds and id patterns: a tab name, a form and the api check them',
     person:
       'this person as items and sheets name them (useItemPerson): a spreadsheet needs it without Plan',
-    sha256: 'the one-way hash person.ts takes',
+    sha256: 'the one-way hash person.ts and a Q&A board take',
+    slug: 'the slug of an element reference (element-refs in the document package)',
     'item-types':
       'the default card types a card slide draws while the Plan part is out (PresentationHost)',
     'collecting-board': 'whether the document has an Actions board: the part loads for it',
@@ -532,7 +533,19 @@ describe('the Plan part', () => {
     expect([...reached].filter((m) => !(m in FORMS_KEPT))).toEqual([]);
   });
 
-  it('reaches only the leaves of the items package it keeps, through the forms package too', () => {
+  // The modules of the document package the page reaches that still take Plan's code from the items package: its
+  // element validator (a Plan board's set-up, a card's item id), its shape factory (a board's preset) and a board's
+  // patch as an element delta applies it (its set-up read). Cut with the document package's canvas-only modules in
+  // plans/0027 Slice 5, which empties this list.
+  const DOCUMENT_ITEMS_AWAITING_SLICE_5: readonly string[] = [
+    'validate-shape',
+    'shape-factory',
+    'plan-board-patch',
+  ];
+  const documentDir = join(repoRoot, 'packages', 'document', 'src');
+  const readDocument = (m: string) => readFileSync(join(documentDir, `${m}.ts`), 'utf8');
+
+  it('reaches only the leaves of the items package it keeps, through the forms and document packages too', () => {
     const forms = packageModules('@livedoc/forms')!;
     const formsDir = join(repoRoot, 'packages', 'forms', 'src');
     const viaForms = taken(
@@ -540,9 +553,36 @@ describe('the Plan part', () => {
       forms.reachedBy(taken('@livedoc/forms', page, read)),
       (m) => readFileSync(join(formsDir, `${m}.ts`), 'utf8'),
     );
+    // The document package passes some of the items package's names on from its index.
+    const takenFromDocument = taken('@livedoc/document', page, read);
+    const passedOn = packageReExports(readDocument('index'))
+      .filter(({ from, name }) => from === '@livedoc/items' && takenFromDocument.includes(name))
+      .map(({ name }) => name);
+    const documentModules = [...packageModules('@livedoc/document')!.reachedBy(takenFromDocument)];
+    const viaDocument = taken(
+      '@livedoc/items',
+      documentModules.filter((m) => !DOCUMENT_ITEMS_AWAITING_SLICE_5.includes(m)),
+      readDocument,
+    );
     const items = packageModules('@livedoc/items')!;
-    const reached = items.reachedBy([...taken('@livedoc/items', page, read), ...viaForms]);
+    const reached = items.reachedBy([
+      ...taken('@livedoc/items', page, read),
+      ...viaForms,
+      ...viaDocument,
+      ...passedOn,
+    ]);
     expect([...reached].filter((m) => !(m in ITEMS_KEPT))).toEqual([]);
+  });
+
+  it('names only document modules the page still reaches as awaiting Slice 5', () => {
+    const documentModules = new Set(
+      packageModules('@livedoc/document')!.reachedBy(taken('@livedoc/document', page, read)),
+    );
+    const takingItems = [...documentModules].filter(
+      (m) => taken('@livedoc/items', [m], readDocument).length > 0,
+    );
+    expect(DOCUMENT_ITEMS_AWAITING_SLICE_5.filter((m) => !documentModules.has(m))).toEqual([]);
+    expect(DOCUMENT_ITEMS_AWAITING_SLICE_5.every((m) => takingItems.includes(m))).toBe(true);
   });
 
   it('is imported on demand by its store', () => {
