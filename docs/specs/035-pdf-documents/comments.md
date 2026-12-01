@@ -267,6 +267,8 @@ no pages of their own.
     opened file is `(default)`.
 - Skipped, and counted: an annotation for a page this PDF does not have; a kind LiveDoc does not make (a caret, a
   sound, a file attachment); a mark already here by its `NM`, so importing one file twice adds nothing `(default)`.
+  - A mark the file names by its object, or not at all, takes a name made from all the file says of it, the same
+    each time `(default)`.
 - An import is one change for everyone, as Resolve all is, never a step of anyone's undo `(default)`.
   - Its marks are LiveDoc's from then on: moved, restyled and deleted as any mark.
   - Its threads are the room's: replied to, resolved and reopened as LiveDoc's, deleted by Delete all or with their

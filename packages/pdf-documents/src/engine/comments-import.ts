@@ -18,6 +18,7 @@ import type {
   CommentsImported,
   ImportedAnnotation,
 } from '../comments-file';
+import { canonical } from '../canonical';
 import { readXfdf } from '../comments-xfdf-read';
 import type { PageInfo } from '../engine-contract';
 import type { Mark } from '../mark';
@@ -89,9 +90,25 @@ export function entriesOf(a: ImportedAnnotation, name: string): PdfDict {
 /** A name the reader gives an unnamed mark by its object: in another file it is another mark's. */
 const BY_OBJECT = /^o:\d+$/;
 
-/** The name an imported mark takes: the file's own, or a new one where it gives none or one by its object. */
-const ownName = (name: string | null): string =>
-  name !== null && !BY_OBJECT.test(name) ? name : crypto.randomUUID();
+/** FNV-1a over a string's UTF-16 units, as 8 hex digits: a name from what an annotation says, never a secret. */
+function fnv1a(text: string): string {
+  let hash = 0x811c9dc5;
+  for (let at = 0; at < text.length; at += 1) {
+    hash ^= text.charCodeAt(at);
+    hash = Math.imul(hash, 0x01000193) >>> 0;
+  }
+  return hash.toString(16).padStart(8, '0');
+}
+
+/**
+ * The name an imported mark takes: the file's own, or, where it gives none or one by its object, one made from all it
+ * says, so importing the same file again finds it here (comments.md "Import comments").
+ */
+export function importedName(a: ImportedAnnotation): string {
+  if (a.name !== null && !BY_OBJECT.test(a.name)) return a.name;
+  const said = canonical({ ...a, name: null }) ?? '';
+  return `imported:${fnv1a(said)}${fnv1a(`${said.length}${said}`)}`;
+}
 
 /** The annotations on blank pages of the open PDF's boxes and turns, as a PDF of their own; the names they took. */
 async function laidOut(
@@ -111,7 +128,7 @@ async function laidOut(
   });
   const named = new Map<string, PdfRef>();
   const placed = annotations.map((a) => {
-    const dict = entriesOf(a, ownName(a.name));
+    const dict = entriesOf(a, importedName(a));
     const ref = pdf.register(dict);
     if (a.name !== null && !named.has(a.name)) named.set(a.name, ref);
     const page = blank[a.page]!;

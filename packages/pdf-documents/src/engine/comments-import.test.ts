@@ -7,7 +7,8 @@ import { XFDF_NAMESPACE } from '../comments-file';
 import { PDF_IMPORT_COMMENTS_MAX_BYTES } from '../limits';
 import { readerWasm, reviewedPdf, rotatedPdf, textPdf } from '../testing/fixtures';
 import { exportComments } from './comments-export';
-import { importComments, type ImportPage } from './comments-import';
+import { importComments, importedName, type ImportPage } from './comments-import';
+import { blankAnnotation } from '../comments-file';
 import { PdfReader, startReader, type Pdfium } from './reader';
 
 let pdfium: Pdfium;
@@ -52,7 +53,7 @@ describe('importComments', () => {
     );
     // The loose note named by its object in the file it came from takes a name of its own.
     const note = imported.marks.find((m) => m.kind === 'note')!;
-    expect(note.id).not.toMatch(/^o:/);
+    expect(note.id).toMatch(/^imported:[0-9a-f]{16}$/);
     const threads = new Map(imported.threads.map((t) => [t.mark, t]));
     const h1 = threads.get('h1')!;
     expect(h1.resolved).toBe(true);
@@ -121,6 +122,14 @@ describe('importComments', () => {
     expect(imported.ok && imported.marks.map((m) => m.id)).toEqual(['b']);
   });
 
+  it('names a mark the file names by its object, or not at all, by all it says, the same each time', () => {
+    const square = blankAnnotation('Square', 0, [1, 2, 3, 4]);
+    expect(importedName({ ...square, name: 'own' })).toBe('own');
+    const named = importedName(square);
+    expect(importedName({ ...square, name: 'o:12' })).toBe(named);
+    expect(importedName({ ...square, contents: 'other' })).not.toBe(named);
+  });
+
   it('lays a turned page out as this PDF turns it', async () => {
     const pages = pagesOf(rotatedPdf());
     const imported = await importComments(
@@ -135,7 +144,10 @@ describe('importComments', () => {
   it('refuses a file past the cap, one that is not XFDF, one not UTF-8, and one holding none', async () => {
     const pages = pagesOf(await textPdf(1));
     const big = new Uint8Array(PDF_IMPORT_COMMENTS_MAX_BYTES + 1);
-    expect(await importComments(big, 'xfdf', pages, pdfium)).toEqual({ ok: false, refusal: 'size' });
+    expect(await importComments(big, 'xfdf', pages, pdfium)).toEqual({
+      ok: false,
+      refusal: 'size',
+    });
     expect(await importComments(xfdf(''), 'xfdf', pages, pdfium)).toEqual({
       ok: false,
       refusal: 'empty',
@@ -144,7 +156,9 @@ describe('importComments', () => {
       ok: false,
       refusal: 'format',
     });
-    expect(await importComments(new TextEncoder().encode('%FDF-1.2'), 'fdf', pages, pdfium)).toEqual({
+    expect(
+      await importComments(new TextEncoder().encode('%FDF-1.2'), 'fdf', pages, pdfium),
+    ).toEqual({
       ok: false,
       refusal: 'format',
     });
