@@ -14,6 +14,8 @@ verbs, and the api owns every write ([Agents](../024-agents/README.md)). The res
 ## Principles
 
 - **Remote-first.** Every command acts on the api. Local files are an explicit `pull`, `push` or `export`.
+- **Copy out.** `pull` through a share link below Editor is refused while the document's sharing turns copying out off
+  ([Copy out](../013-workspace/copy-out.md#the-cli-and-the-mcp-server)).
 - **The api owns meaning.** Writes are [changesets](../024-agents/agent-changesets.md) compiled by the api; reads are
   [views](../024-agents/document-views.md) rendered by the api. The CLI parses, sends and prints, so an old install
   never writes the old way.

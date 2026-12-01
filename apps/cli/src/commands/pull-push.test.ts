@@ -31,6 +31,8 @@ function host(
     fail?: string[];
     unchanged?: string[];
     noEtag?: string[];
+    // The share link's level and the document's copy out setting (copy-out.md).
+    shared?: { role: string; viewersCopyOut: boolean };
   } = {},
 ) {
   const tabs = new Map<string, HostTab>([
@@ -47,7 +49,14 @@ function host(
         documentFormat: options.format ?? 2,
       });
     if (path === '/api/share/CODE1234')
-      return Response.json({ document: { id: DOC, name: 'Shop: Checkout' } });
+      return Response.json({
+        document: {
+          id: DOC,
+          name: 'Shop: Checkout',
+          ...(options.shared ? { viewersCopyOut: options.shared.viewersCopyOut } : {}),
+        },
+        ...(options.shared ? { role: options.shared.role } : {}),
+      });
     if (path === `/api/documents/${DOC}`)
       return Response.json({
         document: {
@@ -221,6 +230,33 @@ describe('pull', () => {
         .filter((r) => r.url.includes(`/documents/${DOC}`))
         .every((r) => r.headers.get('X-Share-Code') === 'CODE1234'),
     ).toBe(true);
+  });
+
+  // docs/specs/013-workspace/copy-out.md "The CLI": a pull is copying out.
+  it.each(['view', 'participate'])(
+    'refuses a %s link a pull while its sharing turns copying out off, writing nothing',
+    async (role) => {
+      const { code, err, io } = await cli(
+        ['pull', `${HOST}/document/shared?s=CODE1234`],
+        host({ shared: { role, viewersCopyOut: false } }).route,
+      );
+      expect(code).toBe(1);
+      expect(err).toContain('shared with you without download, print or copy');
+      expect(io.requests.some((r) => r.url.includes(`/documents/${DOC}`))).toBe(false);
+    },
+  );
+
+  it('pulls through an edit link, or any link while copying out is on', async () => {
+    for (const shared of [
+      { role: 'edit', viewersCopyOut: false },
+      { role: 'view', viewersCopyOut: true },
+    ]) {
+      const { code } = await cli(
+        ['pull', `${HOST}/document/shared?s=CODE1234`],
+        host({ shared }).route,
+      );
+      expect(code).toBe(0);
+    }
   });
 
   it('fails when the host names no revision for a tab', async () => {

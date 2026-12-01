@@ -61,6 +61,15 @@ export async function pullDocument(
   input: PullInput,
 ): Promise<{ paths: string[] }> {
   const resolved = await resolveDocument(ctx.api, input.doc, ctx.host, ctx.log);
+  // A pull writes the document to a file: copying out, refused to a link below Editor while its sharing turns it off
+  // (docs/specs/013-workspace/copy-out.md "The CLI").
+  if (resolved.copyOut === false)
+    throw new CliError({
+      exit: EXIT.rejected,
+      code: 'copy_out_closed',
+      message: `"${resolved.name}" is shared with you without download, print or copy`,
+      hint: 'ask its owner to turn them on in the Share dialog',
+    });
   if (resolved.shareCode) ctx.useShareCode(resolved.shareCode);
   const { document, tabs, pulled } = await readDocumentSnapshot(ctx, resolved.id);
   const dir = input.to ?? io.cwd;

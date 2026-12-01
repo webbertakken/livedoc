@@ -98,8 +98,27 @@ describe('resolveDocument', () => {
       id: DOC_A,
       name: 'Auth flow',
       shareCode: 'abc123',
+      copyOut: true,
     });
   });
+
+  // docs/specs/013-workspace/copy-out.md "The CLI and the MCP server": the link's level against the setting.
+  it.each([
+    ['view', false, false],
+    ['participate', false, false],
+    ['edit', false, true],
+    ['view', true, true],
+  ])(
+    'says whether a %s link may copy out with the setting %s',
+    async (role, viewersCopyOut, copyOut) => {
+      const api = fakeApi({
+        '/share/abc123': { document: { id: DOC_A, name: 'Auth flow', viewersCopyOut }, role },
+      });
+      expect(await resolveDocument(api, `${HOST}/document/shared?s=abc123`, HOST)).toMatchObject({
+        copyOut,
+      });
+    },
+  );
 
   it('refuses no match with the nearest names, and several with the candidates', async () => {
     const api = fakeApi(library);
