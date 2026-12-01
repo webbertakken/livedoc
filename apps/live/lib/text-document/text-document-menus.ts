@@ -5,6 +5,7 @@ import { CONTENTS_LOOK_ITEMS, CONTENTS_LOOK_LABELS } from './text-document-conte
 import type { AccessLevel } from '@livedoc/api-schema';
 import type { TextDocumentFormat } from '@livedoc/document';
 import {
+  copiesOut,
   contextEntries,
   type OfficeCatalogue,
   type OfficeEntry,
@@ -137,15 +138,18 @@ export function textDocumentMenus(
         item('new-from-template', 'From template gallery', 'view', { status: 'built' }),
       ]),
       item('open', 'Open', 'view', { shortcut: 'open', status: 'built' }),
-      item('make-a-copy', 'Make a copy', 'view', { status: 'built' }),
+      // Copying out (docs/specs/013-workspace/copy-out.md): Make a copy, Download, Keep a PDF copy, Print, Copy.
+      copiesOut(item('make-a-copy', 'Make a copy', 'view', { status: 'built' })),
       SEPARATOR,
       submenu('share', 'Share', [item('share-with-others', 'Share with others', 'edit', BUILT)]),
-      submenu('download', 'Download', downloads()),
+      copiesOut(submenu('download', 'Download', downloads())),
       // The PDF kept as a PDF document beside its source (files-and-print.md "Downloading"; director, 2026-11-28).
-      item('keep-pdf-copy', 'Keep a PDF copy in LiveDoc', 'view', {
-        keywords: ['pdf', 'save'],
-        status: 'built',
-      }),
+      copiesOut(
+        item('keep-pdf-copy', 'Keep a PDF copy in LiveDoc', 'view', {
+          keywords: ['pdf', 'save'],
+          status: 'built',
+        }),
+      ),
       format === 'odf'
         ? item('convert-to-word', 'Convert to Word format', 'edit', {
             keywords: ['docx', 'ooxml'],
@@ -173,15 +177,15 @@ export function textDocumentMenus(
       item('language', 'Language', 'edit', BUILT),
       SEPARATOR,
       item('page-setup', 'Page setup', 'edit', BUILT),
-      item('print-preview', 'Print preview', 'view', BUILT),
-      item('print', 'Print', 'view', { shortcut: 'print', status: 'built' }),
+      copiesOut(item('print-preview', 'Print preview', 'view', BUILT)),
+      copiesOut(item('print', 'Print', 'view', { shortcut: 'print', status: 'built' })),
     ]),
     menu('edit', 'Edit', [
       item('undo', 'Undo', 'edit', { shortcut: 'undo', status: 'built' }),
       item('redo', 'Redo', 'edit', { shortcut: 'redo', status: 'built' }),
       SEPARATOR,
       item('cut', 'Cut', 'edit', { shortcut: 'cut', status: 'built' }),
-      item('copy', 'Copy', 'view', { shortcut: 'copy', status: 'built' }),
+      copiesOut(item('copy', 'Copy', 'view', { shortcut: 'copy', status: 'built' })),
       item('paste', 'Paste', 'edit', { shortcut: 'paste', status: 'built' }),
       item('paste-without-formatting', 'Paste without formatting', 'edit', {
         shortcut: 'paste-without-formatting',

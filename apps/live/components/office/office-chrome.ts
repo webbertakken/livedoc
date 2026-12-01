@@ -27,6 +27,9 @@ export type OfficeChrome = {
   copy: (() => void) | null;
   // Where a copy, or a spreadsheet's new form, is filed by default (`defaultCopyFolder`): null, My Documents.
   copyFolderId: string | null;
+  // Whether this session may copy the document out (`can.copyOut`, docs/specs/013-workspace/copy-out.md): the shell
+  // leaves every marked entry undrawn and unbound while it may not.
+  copyOut: boolean;
   onOpenSettings: () => void;
   onOpenAccount: () => void;
   people: readonly PersonOnTab[];

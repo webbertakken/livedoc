@@ -16,6 +16,7 @@ import {
   visibleMenus,
   type OfficeActions,
   type OfficeCatalogue,
+  withoutCopyOut,
 } from '@/lib/office/office-catalogue';
 import { currentOfficePlatform } from '@/lib/office/office-platform';
 import type { OfficeProposals } from '@/lib/office/office-mode';
@@ -182,30 +183,36 @@ export function OfficeTitleRow({
   const helpActions = useOfficeHelpActions();
   const abuseReport = useOfficeAbuseReport(abusePlace);
   const fileOpening = useOfficeOpening(opening, telemetryKind);
+  // Copy out (docs/specs/013-workspace/copy-out.md): outside the editor page (a test) the session may.
+  const copyOut = chrome?.copyOut ?? true;
   const allActions: OfficeActions = useMemo(
     () =>
-      proposalActions(
-        {
-          ...helpActions,
-          ...abuseReport.actions,
-          ...actions,
-          ...fileOpening.actions,
-          ...(rename ? { rename: { run: () => setRenameNonce((n) => n + 1) } } : {}),
-          ...(openMove ? { move: { run: openMove } } : {}),
-          ...(trash ? { 'move-to-trash': { run: trash } } : {}),
-          ...(copy ? { 'make-a-copy': { run: copy } } : {}),
-          ...(share ? { 'share-with-others': { run: share.onOpen } } : {}),
-          'search-the-menus': { run: () => setFinding(true) },
-          'keyboard-shortcuts': {
-            run: () => {
-              if (telemetryKind) track('UI', 'Opened', `${telemetryKind}Shortcuts`);
-              setOpenMenu(null);
-              setShowingShortcuts(true);
+      withoutCopyOut(
+        proposalActions(
+          {
+            ...helpActions,
+            ...abuseReport.actions,
+            ...actions,
+            ...fileOpening.actions,
+            ...(rename ? { rename: { run: () => setRenameNonce((n) => n + 1) } } : {}),
+            ...(openMove ? { move: { run: openMove } } : {}),
+            ...(trash ? { 'move-to-trash': { run: trash } } : {}),
+            ...(copy ? { 'make-a-copy': { run: copy } } : {}),
+            ...(share ? { 'share-with-others': { run: share.onOpen } } : {}),
+            'search-the-menus': { run: () => setFinding(true) },
+            'keyboard-shortcuts': {
+              run: () => {
+                if (telemetryKind) track('UI', 'Opened', `${telemetryKind}Shortcuts`);
+                setOpenMenu(null);
+                setShowingShortcuts(true);
+              },
             },
           },
-        },
-        levels,
-        proposals,
+          levels,
+          proposals,
+        ),
+        catalogue,
+        copyOut,
       ),
     [
       helpActions,
@@ -220,6 +227,8 @@ export function OfficeTitleRow({
       telemetryKind,
       levels,
       proposals,
+      catalogue,
+      copyOut,
     ],
   );
 
@@ -228,8 +237,8 @@ export function OfficeTitleRow({
     [choices, levels, proposals],
   );
   const menus = useMemo(
-    () => visibleMenus(catalogue, level, allActions),
-    [catalogue, level, allActions],
+    () => visibleMenus(catalogue, level, allActions, copyOut),
+    [catalogue, level, allActions, copyOut],
   );
   const items = useMemo(() => catalogueItems(menus), [menus]);
   const closeMenus = useCallback(() => setOpenMenu(null), []);

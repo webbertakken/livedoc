@@ -6,11 +6,12 @@ import type { AccessLevel } from '@livedoc/api-schema';
 import type { NumberFormatKind, WorkbookFormat } from '@livedoc/sheets';
 import { formatCodeDraw, formatNumber, serialFromParts } from '@livedoc/sheets';
 import { convertedFormat } from '@livedoc/sheets/files';
-import type {
-  OfficeCatalogue,
-  OfficeEntry,
-  OfficeItem,
-  OfficeMenu,
+import {
+  copiesOut,
+  type OfficeCatalogue,
+  type OfficeEntry,
+  type OfficeItem,
+  type OfficeMenu,
 } from '@/lib/office/office-catalogue';
 import { ZOOM_ITEMS } from './spreadsheet-zoom';
 import { recentFormatItemId } from './recent-formats';
@@ -168,18 +169,21 @@ function fileMenu(format: WorkbookFormat): OfficeMenu {
     ]),
     built('open', 'Open', 'view', { shortcut: 'open' }),
     built('import', 'Import', 'edit'),
-    item('make-a-copy', 'Make a Copy', 'view'),
+    // Copying out (docs/specs/013-workspace/copy-out.md): Make a Copy, Download, Print, Copy.
+    copiesOut(item('make-a-copy', 'Make a Copy', 'view')),
     SEPARATOR,
     submenu('share', 'Share', [
       built('share-with-others', 'Share with Others', 'edit'),
       item('publish-to-web', 'Publish to Web', 'edit'),
     ]),
-    submenu('download', 'Download', [
-      ...DOWNLOAD_ITEMS.map(({ id, label }) => built(id, label, 'view')),
-      built('download-pdf', 'PDF (.pdf)', 'view'),
-      item('download-html', 'Web Page (.html, zipped)', 'view'),
-      ...SHEET_DOWNLOAD_ITEMS.map(({ id, label }) => built(id, label, 'view')),
-    ]),
+    copiesOut(
+      submenu('download', 'Download', [
+        ...DOWNLOAD_ITEMS.map(({ id, label }) => built(id, label, 'view')),
+        built('download-pdf', 'PDF (.pdf)', 'view'),
+        item('download-html', 'Web Page (.html, zipped)', 'view'),
+        ...SHEET_DOWNLOAD_ITEMS.map(({ id, label }) => built(id, label, 'view')),
+      ]),
+    ),
     built(CONVERT_ITEM_ID, CONVERT_LABEL[convertedFormat(format)], 'edit', {
       keywords: ['format', 'xlsx', 'ods'],
     }),
@@ -201,7 +205,7 @@ function fileMenu(format: WorkbookFormat): OfficeMenu {
       keywords: ['locale', 'time zone', 'calculation', 'cards'],
     }),
     SEPARATOR,
-    built('print', 'Print', 'view', { shortcut: 'print' }),
+    copiesOut(built('print', 'Print', 'view', { shortcut: 'print' })),
   ]);
 }
 
@@ -210,7 +214,7 @@ const EDIT_MENU = menu('edit', 'Edit', [
   built('redo', 'Redo', 'participate', { shortcut: 'redo' }),
   SEPARATOR,
   built('cut', 'Cut', 'participate', { shortcut: 'cut' }),
-  built('copy', 'Copy', 'view', { shortcut: 'copy' }),
+  copiesOut(built('copy', 'Copy', 'view', { shortcut: 'copy' })),
   built('paste', 'Paste', 'participate', { shortcut: 'paste' }),
   submenu('paste-special', 'Paste Special', [
     built('paste-values-only', 'Values Only', 'participate', {

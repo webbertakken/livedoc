@@ -4,7 +4,7 @@ import { act, cleanup, fireEvent, render, screen, within } from '@testing-librar
 import { useRef } from 'react';
 import type { AccessLevel } from '@livedoc/api-schema';
 import type { Participant } from '@/lib/identity';
-import type { OfficeActions, OfficeCatalogue } from '@/lib/office/office-catalogue';
+import { copiesOut, type OfficeActions, type OfficeCatalogue } from '@/lib/office/office-catalogue';
 import { track } from '@/lib/telemetry';
 import { TEXT_DOCUMENT_SHORTCUTS } from '@/lib/text-document/text-document-shortcuts';
 import type { OfficeChrome } from './office-chrome';
@@ -66,6 +66,7 @@ function chromeOf(over: Partial<OfficeChrome> = {}): OfficeChrome {
     makeCopy: null,
     copy: null,
     copyFolderId: null,
+    copyOut: true,
     onOpenSettings: vi.fn(),
     onOpenAccount: vi.fn(),
     people: [],
@@ -659,5 +660,77 @@ describe('OfficeTitleRow, compact', () => {
       shiftKey: true,
     });
     expect(hide).toHaveBeenCalledOnce();
+  });
+});
+
+// docs/specs/013-workspace/copy-out.md "How the editor holds it": while the session may not copy out, a marked entry is
+// neither drawn nor bound, so Make a copy and Print leave File and Ctrl+P runs nothing.
+describe('OfficeTitleRow and copy out', () => {
+  function Surface({ copyOut, print }: { copyOut: boolean; print: () => void }) {
+    const root = useRef<HTMLDivElement | null>(null);
+    return (
+      <div ref={root} data-testid="surface">
+        <OfficeTitleRow
+          name="Minutes"
+          format=".ODT"
+          formatTitle="OpenDocument format"
+          problem={null}
+          catalogue={[
+            {
+              id: 'file',
+              label: 'File',
+              entries: [
+                { kind: 'item', id: 'rename', label: 'Rename', level: 'edit', status: 'built' },
+                copiesOut({
+                  kind: 'item',
+                  id: 'make-a-copy',
+                  label: 'Make a copy',
+                  level: 'view',
+                  status: 'built',
+                }),
+                copiesOut({
+                  kind: 'item',
+                  id: 'print',
+                  label: 'Print',
+                  level: 'view',
+                  status: 'built',
+                  shortcut: 'print',
+                }),
+              ],
+            },
+          ]}
+          level="view"
+          actions={{ print: { run: print } }}
+          shortcuts={TEXT_DOCUMENT_SHORTCUTS}
+          keyScope={root}
+          chrome={chromeOf({ copyOut, copy: vi.fn() })}
+        />
+      </div>
+    );
+  }
+  const press = () =>
+    fireEvent.keyDown(screen.getByTestId('surface'), { code: 'KeyP', key: 'p', ctrlKey: true });
+
+  it('draws and runs Print and Make a copy while the session may copy out', () => {
+    const print = vi.fn();
+    render(<Surface copyOut print={print} />);
+    openFile();
+    const menu = within(screen.getByRole('menu'));
+    expect(menu.getByRole('menuitem', { name: /Make a copy/ })).toBeTruthy();
+    expect(menu.getByRole('menuitem', { name: /Print/ })).toBeTruthy();
+    fireEvent.keyDown(document.activeElement ?? document.body, { key: 'Escape' });
+    press();
+    expect(print).toHaveBeenCalledOnce();
+  });
+
+  it('draws neither and runs nothing on Ctrl+P while it may not', () => {
+    const print = vi.fn();
+    render(<Surface copyOut={false} print={print} />);
+    // File keeps nothing a Viewer may do here, so it is not drawn at all.
+    expect(
+      within(screen.getByRole('menubar')).queryByRole('menuitem', { name: 'File' }),
+    ).toBeNull();
+    press();
+    expect(print).not.toHaveBeenCalled();
   });
 });
