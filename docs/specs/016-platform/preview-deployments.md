@@ -61,9 +61,11 @@ The hosted profile ([Deployment](deployment.md) "Hosted profile") is not applied
 
 A preview is public on purpose: no auth wall, so a change can be shared before it ships. The router stamps `X-Robots-Tag: noindex, nofollow` on every response when `DEPLOY_ENV` is `preview`, once, rather than as a build flag threaded through five static apps. A `101` WebSocket upgrade passes through untouched: a response carrying a socket cannot be rebuilt, and wrapping it would break realtime on previews alone.
 
-## Pull requests from forks
+## Pull requests from forks and Dependabot
 
-Get no preview. Their runs have none of this repository's secrets, and a preview would deploy their code with its Cloudflare token.
+A fork's pull request gets no preview. Its runs have none of this repository's secrets, and a preview would deploy its code with this repository's Cloudflare token.
+
+A pull request Dependabot opens gets none either: GitHub withholds this repository's secrets from the runs Dependabot triggers, so the deploy cannot reach Cloudflare. Its required checks still run.
 
 ## Secrets
 
