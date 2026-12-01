@@ -83,6 +83,7 @@ export const TOOL_HIGHLIGHT = 'tool-highlight';
 export const TOOL_UNDERLINE = 'tool-underline';
 export const TOOL_STRIKETHROUGH = 'tool-strikethrough';
 export const TOOL_SQUIGGLY = 'tool-squiggly-underline';
+export const TOOL_NOTE = 'tool-note';
 export const TOOL_TEXT = 'tool-text';
 export const TOOL_CALLOUT = 'tool-callout';
 export const TOOL_DRAWING = 'tool-drawing';
@@ -329,6 +330,11 @@ export const PDF_MENUS: OfficeCatalogue = [
       shortcut: INSERT_COMMENT,
     }),
     SEPARATOR,
+    item(TOOL_NOTE, 'Note', 'participate', {
+      ...ONE_OF,
+      ...BUILT,
+      keywords: ['sticky note', 'comment'],
+    }),
     item(TOOL_HIGHLIGHT, 'Highlight', 'participate', {
       checkable: 'radio',
       status: 'built',

@@ -667,6 +667,7 @@ export const COMPUTED_EMITTERS: Record<string, ComputedValues> = {
       'ConnectedLines',
       'Text',
       'Callout',
+      'Note',
     ].map((kind) => `LookDefault.${kind}`),
   },
   // A side panel of an office kind opened (docs/specs/004-interface-design/office-shell.md "Side panels"), by its title.

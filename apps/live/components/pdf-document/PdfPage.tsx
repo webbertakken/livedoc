@@ -67,7 +67,8 @@ import { screenBoxOf } from '@/lib/pdf-document/pdf-shape';
 import { PdfPageTyping } from './PdfPageTyping';
 import { PdfPageMarks } from './PdfPageMarks';
 import { PdfPageThreadCounts } from './PdfPageThreadCounts';
-import { threadAt, type PdfPageThreads } from '@/lib/pdf-document/pdf-page-threads';
+import { pressedMark, type PdfPageThreads } from '@/lib/pdf-document/pdf-page-threads';
+import { NOTE_LOOK } from '@/lib/pdf-document/pdf-note';
 import { usePdfPageBoxing } from '@/lib/pdf-document/usePdfPageBoxing';
 import type { PdfPageChoosing } from '@/lib/pdf-document/usePdfMarkSelection';
 import { usePdfPageMarkPress } from '@/lib/pdf-document/usePdfPageMarkPress';
@@ -380,14 +381,24 @@ export const PdfPage = memo(function PdfPage({
   // "Selecting text": a mouse or a pen selects with Select in hand; a finger scrolls.
   const selectingText = (event: PointerEvent<HTMLElement>) =>
     tool === 'select' && event.button === 0 && event.pointerType !== 'touch';
+  // A Note being written on this page: its glyph where it will be placed, in its first look (marks.md "Making a mark").
+  const noteGhost =
+    threads?.note && threads.note.page === index
+      ? {
+          shape: { kind: 'note' as const, rect: threads.note.rect, colour: NOTE_LOOK.colour },
+          ...NOTE_LOOK,
+        }
+      : null;
   const onPointerDown = (event: PointerEvent<HTMLElement>) => {
     fingers.down(event);
     if (erase.down(event) || inking.down(event)) return;
-    // A press on a mark with a thread opens it, for anyone who reads; what the press does besides goes on.
+    // A press on a mark opens its thread for anyone who reads, or its draft for one who comments; a press on none lets
+    // an untyped draft go. What the press does besides goes on.
     if (threads && selectingText(event)) {
       const at = pagePoint(event);
-      const hit = at && threadAt(marks, threads.counts, at, PDF_MARK_REACH_PX / cssPerPoint);
-      if (hit) threads.open(hit.id);
+      const reach = PDF_MARK_REACH_PX / cssPerPoint;
+      const hit = at && pressedMark(marks, threads.counts, threads.commenting, at, reach);
+      threads.press(hit ? hit.id : null);
     }
     if (markPress.down(event)) return;
     if (selectingText(event)) {
@@ -497,7 +508,7 @@ export const PdfPage = memo(function PdfPage({
           marks={marks}
           fileOwn={changeable.fileOwn}
           preview={textMark.preview}
-          draft={inking.draft}
+          draft={inking.draft ?? noteGhost}
           erased={erase.gone}
           selected={selected}
           found={found}

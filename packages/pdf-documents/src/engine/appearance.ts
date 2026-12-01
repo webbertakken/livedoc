@@ -178,7 +178,7 @@ export function appearanceBox(
 }
 
 export function appearanceOf(
-  { fills, strokes, fill }: MarkDrawing,
+  { fills, strokes, fill, ink }: MarkDrawing,
   look: { readonly colour: string; readonly opacity: number },
   words: MarkWords | null = null,
   setter: RunSetter | null = null,
@@ -189,7 +189,7 @@ export function appearanceOf(
   if (opacity !== null) lines.push(`/${APPEARANCE_STATE} gs`);
   if (fill) lines.push(`${rgbOf(fill.colour)} rg`, `${path(fill.points)} h f`);
   if (fills.length > 0) lines.push(`${colour} rg`, ...fills.map((points) => `${path(points)} h f`));
-  if (strokes.length > 0) lines.push(`${colour} RG`);
+  if (strokes.length > 0) lines.push(`${ink ? rgbOf(ink) : colour} RG`);
   // A line style's pattern where a stroke has one, and solid again for a stroke after it that has none.
   let dashed = false;
   for (const stroke of strokes) {

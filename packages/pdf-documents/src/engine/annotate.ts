@@ -23,6 +23,7 @@ import {
   type DrawingMark,
   type LineEnd,
   type LineMark,
+  type NoteMark,
   type PolyMark,
   type ShapeMark,
   type StampMark,
@@ -32,6 +33,7 @@ import {
   type TypedMark,
 } from '../mark';
 import { MarkDrawing } from '../mark-drawing';
+import { NOTE_FILE_NAMES } from '../note-glyphs';
 import { MarkWords } from '../mark-words';
 import type { PageMatrix } from '../engine-contract';
 import { CustomStamp } from '../custom-stamp';
@@ -295,6 +297,21 @@ function annotateStamp(
 }
 
 /**
+ * A Note's `Text`: `Name` its glyph, `Rect` its box, `C` its colour, its appearance its glyph as the page draws it
+ * (marks.md "In the file"); its words are its thread's, written with the threads.
+ */
+function annotateNote(pdf: PDF, page: PDFPage, mark: NoteMark): PdfDict {
+  const dict = page.addTextAnnotation({
+    rect: rectOf(mark.rect),
+    icon: NOTE_FILE_NAMES[mark.glyph ?? 'comment'],
+  }).dict;
+  dict.set('AP', streamOf(pdf, appearanceOf(MarkDrawing.of(mark), mark)));
+  dict.set('Rect', boxArray(mark.rect));
+  dict.set('C', new PdfArray([1, 3, 5].map((at) => PdfNumber.of(channelOf(mark.colour, at)))));
+  return dict;
+}
+
+/**
  * A custom stamp's `Stamp` (custom-stamps.md "Placing one"): `Name` `#` and its id, so Acrobat keeps its look when it
  * turns it; `Contents` its name, and who and when a line each where it shows them; its appearance its picture across
  * its box, an image of the picture's own pixels (a JPEG's bytes as they are, a PNG's colours with its see-through as a
@@ -437,7 +454,7 @@ function subtypeOf(page: PDFPage, mark: LineMark | ShapeMark, color: ReturnType<
 
 /**
  * One mark as its annotation on its page, answered as its dictionary: a text mark as its kind's, a Drawing as `Ink`, a
- * line or shape as its own, a Text or a Callout as `FreeText`, a stamp as `Stamp`.
+ * line or shape as its own, a Text or a Callout as `FreeText`, a stamp as `Stamp`, a Note as `Text`.
  */
 export function annotate(
   pdf: PDF,
@@ -463,11 +480,13 @@ export function annotate(
       ? mark.picture
         ? annotatePictureStamp(pdf, page, mark, pictures.get(mark.picture.key)!, writing)
         : annotateStamp(pdf, page, mark, writing)
-      : mark.kind === 'drawing'
-        ? annotateDrawing(pdf, page, mark, color)
-        : Mark.isPoly(mark)
-          ? annotatePoly(pdf, page, mark)
-          : annotateDragged(pdf, page, mark, color);
+      : mark.kind === 'note'
+        ? annotateNote(pdf, page, mark)
+        : mark.kind === 'drawing'
+          ? annotateDrawing(pdf, page, mark, color)
+          : Mark.isPoly(mark)
+            ? annotatePoly(pdf, page, mark)
+            : annotateDragged(pdf, page, mark, color);
   annotation.set('T', PdfString.fromString(mark.author));
   annotation.set('CA', PdfNumber.of(mark.opacity));
   return annotation;

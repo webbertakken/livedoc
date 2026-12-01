@@ -204,16 +204,23 @@ export function OfficeThreadCard({
   );
 }
 
-/** A comment not yet sent: its field focused, Comment sends it, Cancel or Escape drops it. */
+/** A comment not yet sent: its field focused (unless its host says not), Comment sends it, Cancel or Escape drops
+ *  it. */
 export function OfficeDraftCard({
   commenter,
   placed,
+  focusOnPlace = true,
+  onTyped,
   onSend,
   onCancel,
 }: {
   commenter: OfficeCommenter;
   /** Its host has placed it (a margin, a cell): hidden until then, it can take no focus. */
   placed: boolean;
+  /** Whether its field takes the focus once placed; a draft opened by a press on what it comments on leaves it. */
+  focusOnPlace?: boolean;
+  /** Told whether its field holds words, as they are typed. */
+  onTyped?: (typed: boolean) => void;
   onSend: (text: string, mentions: CommentMention[], assignee?: CommentMention) => void;
   onCancel: () => void;
 }) {
@@ -221,12 +228,12 @@ export function OfficeDraftCard({
   // Focused once its host has placed it and the menu or button that opened it has handed the focus back, two frames
   // on.
   useEffect(() => {
-    if (!placed) return;
+    if (!placed || !focusOnPlace) return;
     let frame = requestAnimationFrame(() => {
       frame = requestAnimationFrame(() => field.current?.focus());
     });
     return () => cancelAnimationFrame(frame);
-  }, [placed]);
+  }, [placed, focusOnPlace]);
   const onKeyDown = (event: KeyboardEvent) => {
     if (event.key !== 'Escape') return;
     event.preventDefault();
@@ -240,6 +247,7 @@ export function OfficeDraftCard({
       aria-label="New comment"
       data-thread-card="draft"
       onKeyDown={onKeyDown}
+      onInput={() => onTyped?.((field.current?.value.trim() ?? '') !== '')}
       className={`${THREAD_CARD_CLASS} shadow-lg`}
     >
       <p className="px-3 pt-2 text-body text-slate-900 dark:text-slate-50">{commenter.name}</p>

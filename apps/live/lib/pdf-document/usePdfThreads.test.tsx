@@ -16,7 +16,7 @@ import { INSERT_COMMENT } from './pdf-menus';
 import { TOO_MANY_MARKS_COPY } from './pdf-surface-copy';
 import { pdfUndo } from './pdf-undo';
 import type { PdfTextSelected } from './usePdfTextSelection';
-import { THREAD_FULL_COPY, usePdfThreads } from './usePdfThreads';
+import { THREAD_FULL_COPY, usePdfThreads, type PdfNoteTool } from './usePdfThreads';
 
 vi.mock('@/lib/telemetry', () => ({ track: vi.fn() }));
 vi.mock('@/lib/debug-log', () => ({ debugLog: vi.fn() }));
@@ -51,7 +51,12 @@ const SELECTED: PdfTextSelected = {
 function threadsHook({
   commenter = ADA,
   selectedText = SELECTED,
-}: { commenter?: OfficeCommenter | null; selectedText?: PdfTextSelected | null } = {}) {
+  noteTool = null,
+}: {
+  commenter?: OfficeCommenter | null;
+  selectedText?: PdfTextSelected | null;
+  noteTool?: PdfNoteTool | null;
+} = {}) {
   const doc = PdfLiveChanges.load();
   const undo = pdfUndo(doc);
   const ready = {
@@ -75,6 +80,7 @@ function threadsHook({
         chosen,
         showPage,
         onProblem,
+        noteTool,
       }),
     { initialProps: { chosen: [] as readonly string[], text: selectedText } },
   );
@@ -245,6 +251,111 @@ describe('usePdfThreads', () => {
   });
 });
 
+// comments.md "Anchors": any mark may gain a thread, its composer's card opened by a press or by Comment.
+describe('a mark gaining a thread', () => {
+  const drawn = (doc: ReturnType<typeof PdfLiveChanges.load>, id = 'm1') => {
+    PdfLiveChanges.addMark(
+      doc,
+      Mark.shape('rectangle', {
+        id,
+        page: PAGES[0]!.name,
+        rect: [0, 0, 50, 50],
+        width: 1,
+        opacity: 1,
+        author: 'Ada',
+        createdAt: 1,
+        colour: '#123456',
+      })!,
+    );
+    return id;
+  };
+
+  it('opens an unfocused card on a pressed mark, and sends a thread on it outside any undo step', () => {
+    const { current, doc, undo } = threadsHook({ selectedText: null });
+    const mark = drawn(doc);
+    act(() => current().press(mark));
+    expect(current().draft).toEqual({ mark, focus: false });
+    act(() => current().send('Why this box?', []));
+    expect(current().draft).toBeNull();
+    expect(current().selected).toBe(mark);
+    expect(PdfThreads.read(doc)[0]).toMatchObject({ mark, resolved: false });
+    expect(track).toHaveBeenCalledWith('Comment', 'Added', 'Pdf');
+    expect(debugLog).toHaveBeenCalledWith(`[pdf] thread-begun mark=${mark} mentions=0`);
+    expect(undo.get().canUndo).toBe(false);
+  });
+
+  it('drops an untyped card on a press elsewhere, and keeps one with words', () => {
+    const { current, doc } = threadsHook({ selectedText: null });
+    const mark = drawn(doc);
+    act(() => current().press(mark));
+    act(() => current().press(null));
+    expect(current().draft).toBeNull();
+    act(() => current().press(mark));
+    act(() => current().typed(true));
+    act(() => current().press(null));
+    expect(current().draft).toEqual({ mark, focus: false });
+  });
+
+  it('selects a mark’s open thread, and opens nothing on a resolved one or for a reader', () => {
+    const { current, doc } = threadsHook({ selectedText: null });
+    const mark = drawn(doc);
+    act(() => current().press(mark));
+    act(() => current().send('first', []));
+    act(() => current().letGo());
+    act(() => current().press(mark));
+    expect(current().selected).toBe(mark);
+    expect(current().draft).toBeNull();
+    act(() => current().resolve(mark, true));
+    act(() => current().press(mark));
+    expect(current().draft).toBeNull();
+    const reader = threadsHook({ commenter: null, selectedText: null });
+    act(() => reader.current().press(drawn(reader.doc)));
+    expect(reader.current().draft).toBeNull();
+  });
+
+  it('opens the one chosen mark’s card focused on Comment, the selected text first', () => {
+    const { hook, current, doc } = threadsHook({ selectedText: null });
+    const mark = drawn(doc);
+    expect(current().actions[INSERT_COMMENT]!.disabled).toBe(true);
+    hook.rerender({ chosen: [mark], text: null });
+    expect(current().actions[INSERT_COMMENT]!.disabled).toBe(false);
+    act(() => current().actions[INSERT_COMMENT]!.run());
+    expect(current().draft).toEqual({ mark, focus: true });
+    hook.rerender({ chosen: [mark], text: SELECTED });
+    act(() => current().actions[INSERT_COMMENT]!.run());
+    expect(current().draft).toMatchObject({ page: 1 });
+  });
+
+  it('drops the card, sending nothing, when its mark is deleted', () => {
+    const { current, doc } = threadsHook({ selectedText: null });
+    const mark = drawn(doc);
+    act(() => current().press(mark));
+    act(() => current().typed(true));
+    act(() => PdfLiveChanges.removeMark(doc, mark));
+    expect(current().draft).toBeNull();
+    expect(debugLog).toHaveBeenCalledWith(`[pdf] thread-refused reason=mark_gone mark=${mark}`);
+    act(() => current().send('late', []));
+    expect(PdfThreads.read(doc)).toEqual([]);
+  });
+
+  it('sends nothing over a thread someone else began on the mark meanwhile', () => {
+    const { current, doc } = threadsHook({ selectedText: null });
+    const mark = drawn(doc);
+    act(() => current().press(mark));
+    act(() => {
+      PdfThreads.begin(
+        doc,
+        mark,
+        { id: 'c', text: 'mine', at: 1, author: { key: 'k-bo', name: 'Bo', colour: '#1' } },
+        null,
+      );
+    });
+    act(() => current().send('late', []));
+    expect(PdfThreads.read(doc)[0]!.comments.map((c) => c.text)).toEqual(['mine']);
+    expect(debugLog).toHaveBeenCalledWith(`[pdf] thread-refused reason=thread_exists mark=${mark}`);
+  });
+});
+
 it('reads a file’s own mark as a thread’s anchor too', () => {
   const doc = PdfLiveChanges.load();
   const marks = pdfChangeableStore(doc, pdfMarksStore(doc));
@@ -284,4 +395,60 @@ it('reads a file’s own mark as a thread’s anchor too', () => {
     }),
   );
   expect(result.current.rows[0]).toMatchObject({ id: 'o:12', label: 'on an area, page 1' });
+});
+
+// marks.md "Making a mark", comments.md "Anchors": Comment with nothing selected takes the Note tool; its press opens a
+// Note's draft; sent, the Note and its thread are one undo step and Select is taken again; dropped, nothing is made.
+describe('a Note', () => {
+  const tool = (inHand = true): PdfNoteTool => ({ inHand, take: vi.fn(), done: vi.fn() });
+  const BOX: [number, number, number, number] = [0, 0, 612, 792];
+
+  it('is the Note tool Comment takes with nothing selected and no mark chosen', () => {
+    const noteTool = tool(false);
+    const { current } = threadsHook({ selectedText: null, noteTool });
+    expect(current().actions[INSERT_COMMENT]!.disabled).toBe(false);
+    act(() => current().actions[INSERT_COMMENT]!.run());
+    expect(noteTool.take).toHaveBeenCalled();
+    expect(current().noting).toBeNull();
+  });
+
+  it('opens a draft at the press and, sent, makes the Note and its thread as one step', () => {
+    const noteTool = tool();
+    const { current, doc, undo } = threadsHook({ selectedText: null, noteTool });
+    act(() => current().noting!.onStamp(0, { x: 100, y: 500 }, BOX));
+    expect(current().draft).toEqual({ page: 0, at: { x: 100, y: 500 }, box: BOX });
+    act(() => current().send('A note', []));
+    const mark = current().selected!;
+    expect(PdfLiveChanges.mark(doc, mark)).toMatchObject({ kind: 'note', page: PAGES[0]!.name });
+    expect(PdfThreads.read(doc)[0]!.comments[0]!.text).toBe('A note');
+    expect(noteTool.done).toHaveBeenCalled();
+    expect(track).toHaveBeenCalledWith('Pdf', 'Added', 'Mark.Note');
+    expect(debugLog).toHaveBeenCalledWith('[pdf] mark-added kind=note');
+    act(() => undo.undo());
+    expect(PdfLiveChanges.marks(doc)).toEqual([]);
+    expect(current().threads).toEqual([]);
+  });
+
+  it('makes nothing on Cancel, or on a second press, and gives Select back', () => {
+    const noteTool = tool();
+    const { current, doc } = threadsHook({ selectedText: null, noteTool });
+    act(() => current().noting!.onStamp(0, { x: 100, y: 500 }, BOX));
+    act(() => current().cancel());
+    act(() => current().noting!.onStamp(0, { x: 100, y: 500 }, BOX));
+    act(() => current().noting!.onStamp(0, { x: 300, y: 300 }, BOX));
+    expect(current().draft).toBeNull();
+    expect(PdfLiveChanges.marks(doc)).toEqual([]);
+    expect(noteTool.done).toHaveBeenCalledTimes(2);
+    expect(debugLog).toHaveBeenCalledWith('[pdf] typing-dropped kind=note');
+  });
+
+  it('says why when the PDF holds the most marks it may', () => {
+    const noteTool = tool();
+    const { current, doc, onProblem } = threadsHook({ selectedText: null, noteTool });
+    vi.spyOn(PdfLiveChanges, 'addMark').mockReturnValueOnce('pdf_too_many_marks');
+    act(() => current().noting!.onStamp(0, { x: 100, y: 500 }, BOX));
+    act(() => current().send('A note', []));
+    expect(onProblem).toHaveBeenCalledWith(TOO_MANY_MARKS_COPY);
+    expect(PdfThreads.read(doc)).toEqual([]);
+  });
 });

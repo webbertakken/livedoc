@@ -189,6 +189,7 @@ export const PDF_TOOL_KEYS = {
   text: 'x',
   stamp: 'k',
   cloud: 'q',
+  note: 's',
 } as const;
 
 /** The pages' own plain keys (keyboard-shortcuts.md "Reading"), by `KeyboardEvent.key`. */

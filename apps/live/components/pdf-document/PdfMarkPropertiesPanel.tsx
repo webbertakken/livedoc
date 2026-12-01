@@ -5,7 +5,13 @@
 // by leaving it and put back by Escape; a boxed mark's Angle a field the same way, snapped to 15° (Rotate); and "Make
 // this look the default" for its kind's tool.
 import { useState } from 'react';
-import { PDF_MARK_SUBJECT_MAX_CHARS, type Mark } from '@livedoc/pdf-documents';
+import {
+  NOTE_GLYPHS,
+  PDF_MARK_SUBJECT_MAX_CHARS,
+  type Mark,
+  type NoteGlyph,
+  type NoteMark,
+} from '@livedoc/pdf-documents';
 import {
   OFFICE_PANEL_CONTROL,
   OFFICE_PANEL_START,
@@ -20,6 +26,7 @@ import { MARK_PROPERTIES } from '@/lib/pdf-document/pdf-menus';
 import {
   angleShown,
   angleTyped,
+  NOTE_GLYPH_LABELS,
   propertyRows,
   subjectShown,
   type PropertyRow,
@@ -43,6 +50,33 @@ function Rows({ rows }: { rows: readonly PropertyRow[] }) {
       <dd className="text-body break-words text-(--office-ink)">{row.value}</dd>
     </div>
   ));
+}
+
+/** A Note's glyph (marks.md "Changing a mark"): one of the standard's seven, changed as it is chosen. */
+function GlyphField({ mark, onGlyph }: { mark: NoteMark; onGlyph: (glyph: NoteGlyph) => void }) {
+  return (
+    <div className="grid grid-cols-[7rem_1fr] items-center gap-2 px-2 py-1">
+      <dt>
+        <label htmlFor={`glyph-${mark.id}`} className="text-supporting text-(--office-muted)">
+          Glyph
+        </label>
+      </dt>
+      <dd>
+        <select
+          id={`glyph-${mark.id}`}
+          className={`${OFFICE_PANEL_CONTROL} w-full`}
+          value={mark.glyph ?? 'comment'}
+          onChange={(event) => onGlyph(event.target.value as NoteGlyph)}
+        >
+          {NOTE_GLYPHS.map((glyph) => (
+            <option key={glyph} value={glyph}>
+              {NOTE_GLYPH_LABELS[glyph]}
+            </option>
+          ))}
+        </select>
+      </dd>
+    </div>
+  );
 }
 
 /** The subject's field: what is typed kept until Enter or leaving it; Escape puts it back. */
@@ -166,6 +200,9 @@ export function PdfMarkPropertiesPanel({ properties }: { properties: PdfMarkProp
               />
             ) : null}
             <Rows rows={rows.last} />
+            {mark.kind === 'note' && properties.setGlyph ? (
+              <GlyphField mark={mark} onGlyph={properties.setGlyph} />
+            ) : null}
           </dl>
           {makeDefault ? (
             <button

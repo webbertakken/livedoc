@@ -5,7 +5,16 @@
 import * as Y from 'yjs';
 import type { FieldValue } from './field-value';
 import { PDF_MAX_MARKS } from './limits';
-import type { DrawingMark, LineEnd, LineStyle, Mark, TextAlign, TextMark, TypedMark } from './mark';
+import type {
+  DrawingMark,
+  LineEnd,
+  LineStyle,
+  Mark,
+  TextAlign,
+  TextMark,
+  TypedMark,
+  NoteGlyph,
+} from './mark';
 import type { MarkPlace } from './mark-place';
 import type { PageName } from './page-name';
 import { wordsDiff } from './words-diff';
@@ -53,6 +62,8 @@ export type MarkLook = Partial<
       readonly turn: number;
       /** Its subject (marks.md "Changing a mark": Properties); its kind's name again by unsetting it. */
       readonly subject: string;
+      /** A Note's glyph other than Comment (marks.md "Changing a mark"); Comment again by unsetting it. */
+      readonly glyph: Exclude<NoteGlyph, 'comment'>;
     }
 >;
 

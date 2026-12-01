@@ -12,6 +12,7 @@ export {
   MARK_KIND_LABELS,
   MARK_KINDS,
   Mark,
+  NOTE_GLYPHS,
   POLY_MARK_KINDS,
   SHAPE_MARK_KINDS,
   TEXT_ALIGNS,
@@ -30,6 +31,9 @@ export {
   type LineMarkKind,
   type LineStyle,
   type MarkKind,
+  type NoteGlyph,
+  type NoteInput,
+  type NoteMark,
   type PolyInput,
   type PolyMark,
   type PolyMarkKind,
@@ -75,6 +79,7 @@ export {
 export { MarkWords, type WordLine } from './mark-words';
 export { STAMPS, Stamps, type Stamp, type StampTone } from './stamps';
 export { StampLayout, type StampLine } from './stamp-layout';
+export { NOTE_FILE_NAMES, NOTE_INK, noteDrawing, type NoteShape } from './note-glyphs';
 export {
   STAMP_IDENTITY_FIELDS,
   StampIdentity,

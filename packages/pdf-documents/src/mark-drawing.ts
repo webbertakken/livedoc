@@ -2,7 +2,7 @@
 // page space: a text mark each glyph quadrilateral on its own, a fill for a Highlight, a line for the others; a Drawing
 // its strokes, round; a Line from end to end, an Arrow with an open head; a Rectangle round its box and an Ellipse
 // within it, each closed; a Callout its line, its head at what is meant, and its box's border (a Text's words and a
-// Callout's are TypedLayout's); a stamp its rounded border (its words StampLayout's); a line's style its pattern, a
+// Callout's are TypedLayout's); a stamp its rounded border (its words StampLayout's); a Note its glyph (note-glyphs.ts); a line's style its pattern, a
 // fill inside a shape's line (marks.md "Changing a mark"). Pure geometry, so the surface's overlay, the canvas pictures
 // (a thumbnail, a print) and the appearance a bake writes draw one mark the same way.
 import type { PagePoint } from './engine-contract';
@@ -30,6 +30,7 @@ import type {
 } from './mark';
 import { Mark } from './mark';
 import { StampLayout } from './stamp-layout';
+import { NOTE_INK, noteDrawing, type NoteShape } from './note-glyphs';
 
 /** What of a mark its drawing reads. */
 export type LineShape = Pick<LineMark, 'kind' | 'line' | 'width' | 'lineStyle' | 'lineEnd'>;
@@ -48,7 +49,8 @@ export type MarkShape =
   | BoxShape
   | TypedShape
   | StampShape
-  | PolyShape;
+  | PolyShape
+  | NoteShape;
 
 /** A line through its points, `width` points wide; `round` its ends and corners (a Drawing's); `closed` back to its
  *  first point, its last corner joined as the others are (a Rectangle's, an Ellipse's). */
@@ -67,6 +69,8 @@ export type MarkDrawing = {
   readonly strokes: readonly MarkStroke[];
   /** A shape's inside, painted under its line in its own colour; absent where it has no fill. */
   readonly fill?: { readonly points: readonly PagePoint[]; readonly colour: string };
+  /** The colour its lines are drawn in, where not its own (a Note's ink). */
+  readonly ink?: string;
 };
 
 /** (default) Each line style's pattern, in lengths of its line's width, drawn and apart in turn. */
@@ -347,6 +351,7 @@ export const MarkDrawing = {
     if ('corners' in mark) return polyDrawing(mark);
     if (mark.kind === 'text' || mark.kind === 'callout') return typedDrawing(mark);
     if (mark.kind === 'stamp') return { fills: [], strokes: [StampLayout.border(mark)] };
+    if (mark.kind === 'note') return { fills: [], ...noteDrawing(mark), ink: NOTE_INK };
     if ('rect' in mark) return shapeDrawing(mark);
     const { kind, quads } = mark;
     return kind === 'highlight'

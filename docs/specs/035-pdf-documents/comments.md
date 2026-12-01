@@ -2,7 +2,8 @@
 
 **Status: specified; partly built.** Built: how a thread is kept and judged, commenting on selected text, every open
 thread's card and the draft's in the margin, stacked, a count on each mark with a thread and a press on it opening
-the thread, and the comments panel's list with its whose and which filters.
+the thread, a thread begun on any mark from its card, the Note (a point's anchor, its glyph), and the comments
+panel's list with its whose and which filters.
 
 A **comment** on a [PDF document](pdf-document.md) is a thread on a [mark](marks.md): the mark says where, the thread
 says what. Threads are LiveDoc's own comments, so mentions, reactions, assigned actions and the Inbox work as
@@ -27,9 +28,19 @@ A PDF's range anchor is a mark, of three shapes:
   begins its thread, as one step of the person's undo: Undo takes back both `(default)`. Cancel or Escape drops it.
 - **The comment colour** is the highlight's first look, the soft yellow, as Acrobat's comment highlight is
   `(default)`.
-- Commenting with nothing selected takes the Note tool; until the Note is built, Comment is dimmed with nothing
-  selected `(default)`.
+- Commenting with no text selected and no mark chosen takes the Note tool; a press places the Note and opens its
+  draft ([Marks](marks.md#making-a-mark)) `(default)`.
 - **Any mark may gain a thread**: pressing a mark and typing in its thread's composer starts one.
+  - A press on a mark with no thread, by anyone who comments, shows its composer's card in the margin level with the
+    mark, its field not focused, so the keys still move and delete the mark `(default)`.
+  - Comment with one mark chosen and no text selected opens that card with its field focused `(default)`.
+  - Sending begins the thread on the mark as it stands; it is never a step of anyone's undo, the mark being made
+    already `(default)`.
+  - A press elsewhere drops a card nothing was typed in; one with words stays until sent, cancelled or Escaped
+    `(default)`.
+  - A mark whose thread is resolved opens no card; its thread is reopened from the panel `(default)`.
+  - A mark deleted while its card is open hides the card and nothing is sent; undoing the delete brings it back
+    `(default)`.
 - A mark with a thread shows a small count beside it; the selected thread's mark is drawn stronger.
 
 ## How a thread is kept

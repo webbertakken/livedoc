@@ -30,6 +30,7 @@ function properties({ marking = true } = {}) {
     doc,
     Mark.stamp({ ...BASE, id: 's', stamp: 'approved', rect: [0, 0, 90, 30], lines: ['APPROVED'] })!,
   );
+  PdfLiveChanges.addMark(doc, Mark.note({ ...BASE, id: 'n', rect: [0, 0, 20, 20] })!);
   const steps: unknown[] = [];
   const onOpen = vi.fn();
   const ready = {
@@ -88,6 +89,21 @@ describe('a mark’s Properties', () => {
     expect(track).toHaveBeenCalledWith('Pdf', 'Changed', 'Mark.Subject');
     vi.mocked(track).mockClear();
     act(() => hook.result.current.setSubject('Round this'));
+    expect(track).not.toHaveBeenCalled();
+  });
+
+  // marks.md "Changing a mark": a Note's glyph chosen in Properties, one step, counted as a restyle.
+  it('changes a Note’s glyph as one step, and offers none for another kind', () => {
+    const { hook, doc, steps } = properties();
+    expect(hook.result.current.setGlyph).toBeNull();
+    hook.rerender({ chosen: { page: 0, ids: ['n'] }, covered: false });
+    act(() => hook.result.current.setGlyph!('help'));
+    expect(PdfLiveChanges.mark(doc, 'n')).toMatchObject({ glyph: 'help' });
+    expect(steps).toEqual([{ page: PAGES[0]!.name }]);
+    expect(debugLog).toHaveBeenCalledWith('[pdf] marks-restyled count=1 look=glyph');
+    expect(track).toHaveBeenCalledWith('Pdf', 'Changed', 'Mark.Restyled');
+    vi.mocked(track).mockClear();
+    act(() => hook.result.current.setGlyph!('help'));
     expect(track).not.toHaveBeenCalled();
   });
 

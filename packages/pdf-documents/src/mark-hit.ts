@@ -58,8 +58,8 @@ function reaches(mark: Mark, p: PagePoint, reach: number): boolean {
     return reaches({ ...mark, turn: undefined } as Mark, MarkTurn.toFrame(p, mark), reach);
   if (Mark.isText(mark)) return mark.quads.some((quad) => inQuad(p, quad));
   if (Mark.isTyped(mark) && inBox(p, mark.rect)) return true;
-  if (mark.kind === 'stamp' && inBox(p, mark.rect)) return true;
-  if (mark.kind === 'text' || mark.kind === 'stamp') return false;
+  if ((mark.kind === 'stamp' || mark.kind === 'note') && inBox(p, mark.rect)) return true;
+  if (mark.kind === 'text' || mark.kind === 'stamp' || mark.kind === 'note') return false;
   const drawing = MarkDrawing.of(mark);
   if (drawing.fill && inOutline(p, drawing.fill.points)) return true;
   return drawing.strokes.some((stroke) => nearStroke(p, stroke, reach));

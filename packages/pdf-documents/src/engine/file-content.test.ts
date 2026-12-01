@@ -54,7 +54,7 @@ const unsaid = {
   modified: '',
   answers: null,
   state: null,
-  // A Note, a reply and an insertion are kinds LiveDoc does not make yet: none is read as its own.
+  // A reply and an insertion are not marks LiveDoc reads as its own; a Note is (marks.md "In the file").
   mark: null,
 };
 
@@ -110,10 +110,21 @@ describe("a file's marks", () => {
         id: 'o:9',
         subtype: 'text',
         rect: [-PDF_MAX_COORDINATE, 5, PDF_MAX_COORDINATE, 20],
+        mark: expect.objectContaining({
+          kind: 'note',
+          id: 'o:9',
+          rect: [-PDF_MAX_COORDINATE, 5, PDF_MAX_COORDINATE, 20],
+        }),
       },
       // A reply to a mark the file gives no name names it by its object.
       { ...unsaid, id: 'o:10', subtype: 'text', answers: { mark: 'o:9', grouped: false } },
-      { ...unsaid, id: 'long', subtype: 'text', words: 'www' },
+      {
+        ...unsaid,
+        id: 'long',
+        subtype: 'text',
+        words: 'www',
+        mark: expect.objectContaining({ kind: 'note', id: 'long', rect: [72, 700, 172, 720] }),
+      },
     ]);
   });
 
