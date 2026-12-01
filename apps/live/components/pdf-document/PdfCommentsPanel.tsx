@@ -22,6 +22,8 @@ import {
   deleteAllCopy,
   DOWNLOAD_SUMMARY_PDF_ITEM,
   DOWNLOAD_SUMMARY_TEXT_ITEM,
+  EXPORT_COMMENTS_FDF,
+  EXPORT_COMMENTS_XFDF,
   PRINT_WITH_COMMENTS,
   RESOLVE_ALL,
   usePdfCommentActions,
@@ -31,7 +33,7 @@ import type { SummaryFormat } from '@/lib/pdf-document/usePdfCommentsSummary';
 import { ConfirmDialog } from '@/components/dialogs/ConfirmDialog';
 import { useState } from 'react';
 import type * as Y from 'yjs';
-import type { PageInfo } from '@livedoc/pdf-documents';
+import type { CommentsFileFormat, PageInfo } from '@livedoc/pdf-documents';
 import type { PdfThreadsState } from '@/lib/pdf-document/usePdfThreads';
 
 const NO_KEYS = { shown: '', aria: '' };
@@ -79,11 +81,16 @@ export function PdfCommentsPanel({
   doc: Y.Doc | null;
   commenter: OfficeCommenter | null;
   selfUserId: string | null;
-  /** The comments summary (comments.md "Summary"): what is offered, the listed threads' download, and Print with comments. */
+  /** What the menu copies out (comments.md "Summary", "Export comments"): what is offered, the listed threads'
+   *  summary download, Print with comments, and the listed marks' comments file. */
   summary?: {
     readonly offer: PdfSummaryOffer;
     readonly download: (listed: readonly ReviewThreadRow[], as: SummaryFormat) => void;
     readonly print: () => void;
+    readonly exportComments: (
+      listed: readonly ReviewThreadRow[],
+      format: CommentsFileFormat,
+    ) => void;
   } | null;
 }) {
   const rows = reading.decorate(threads.rows);
@@ -96,6 +103,8 @@ export function PdfCommentsPanel({
     if (id === PRINT_WITH_COMMENTS) summary?.print();
     if (id === DOWNLOAD_SUMMARY_PDF_ITEM) summary?.download(listed, 'pdf');
     if (id === DOWNLOAD_SUMMARY_TEXT_ITEM) summary?.download(listed, 'txt');
+    if (id === EXPORT_COMMENTS_XFDF) summary?.exportComments(listed, 'xfdf');
+    if (id === EXPORT_COMMENTS_FDF) summary?.exportComments(listed, 'fdf');
   };
   const asked = deleteAllCopy(asking?.length ?? 0);
   // A mark without comments is gone to and chosen; a thread is gone to.

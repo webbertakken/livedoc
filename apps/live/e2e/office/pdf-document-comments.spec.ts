@@ -1,4 +1,5 @@
 import { createHash } from 'node:crypto';
+import { readFile } from 'node:fs/promises';
 import { fileAnnotationsOf, reviewedPdf, textPdf } from '@livedoc/pdf-documents/testing';
 import { expect, expectNoPageErrors, pageOwnerHeaders, test } from '../fixtures';
 import { officeMenuItem } from './office-menus';
@@ -555,5 +556,67 @@ test('Resolve all and Delete all act on the listed threads', async ({ page, page
   await expect(rows).toHaveCount(4);
   await expect(panel).not.toContainText('Agreed.');
   await expect(panel).toContainText('About the box');
+  expectNoPageErrors(pageErrors);
+});
+
+// Export comments (docs/specs/035-pdf-documents/comments.md "Importing and exporting", "Export comments"): the panel's
+// menu writes the listed threads from a bake as XFDF or FDF, named as the document is, each annotation naming its page
+// and, for a reply, the mark it answers; LiveDoc's reply is written beside the file's own comments.
+test('Export comments writes the listed threads as XFDF and as FDF', async ({
+  page,
+  pageErrors,
+}) => {
+  test.setTimeout(120_000);
+  await page.setViewportSize({ width: 1400, height: 900 });
+  await page.goto('/explorer/all');
+  await expect(page.getByRole('heading', { name: 'My Documents' }).first()).toBeVisible();
+  await dropPdf(page, 'Reviewed.pdf', await reviewedPdf());
+  await page.waitForURL(/\/document\//, { timeout: 30_000 });
+  await pageOneDrawn(page);
+
+  await page.locator('[data-pdf-pages]').first().focus();
+  await page.keyboard.press('Control+Alt+Shift+KeyA');
+  const panel = page.getByRole('complementary', { name: 'Comments' });
+  await panel.getByRole('button', { name: 'Go to comment by Kim on “on an area, page 1”' }).click();
+  const card = page.getByRole('group', { name: /^Comment by Kim/ });
+  await card.getByRole('textbox', { name: 'Add a comment' }).fill('Agreed.');
+  await card.getByRole('button', { name: 'Comment', exact: true }).click();
+  await expect(card).toContainText('Agreed.');
+
+  const more = panel.getByRole('button', { name: 'More comment actions' });
+  await more.click();
+  await page.screenshot({ path: test.info().outputPath('pdf-comments-export-menu.png') });
+  const [xfdf] = await Promise.all([
+    page.waitForEvent('download'),
+    page.getByRole('menuitem', { name: 'Export comments as XFDF' }).click(),
+  ]);
+  expect(xfdf.suggestedFilename()).toBe('Reviewed.xfdf');
+  const xml = await readFile(await xfdf.path(), 'utf8');
+  expect(xml).toContain('<xfdf xmlns="http://ns.adobe.com/xfdf/" xml:space="preserve">');
+  expect(xml).toContain('<f href="Reviewed.pdf"/>');
+  expect(xml).toMatch(
+    /<highlight page="0" [^>]*name="h1" title="Kim"[^>]*><contents>Check this figure<\/contents>/,
+  );
+  expect(xml).toMatch(
+    /<text page="0" [^>]*inreplyto="box2" replyType="reply"[^>]*><contents>Agreed\.<\/contents>/,
+  );
+  expect(xml).toMatch(/<square page="1" [^>]*name="sq2"/);
+
+  // Narrowed to page two's thread, FDF holds it alone.
+  await panel.getByRole('searchbox', { name: 'Search comments' }).fill('page two');
+  await expect(panel.getByRole('button', { name: /^Go to comment by / })).toHaveCount(1);
+  await more.click();
+  const [fdf] = await Promise.all([
+    page.waitForEvent('download'),
+    page.getByRole('menuitem', { name: 'Export comments as FDF' }).click(),
+  ]);
+  expect(fdf.suggestedFilename()).toBe('Reviewed.fdf');
+  const syntax = await readFile(await fdf.path(), 'latin1');
+  expect(
+    syntax.startsWith('%FDF-1.2\n1 0 obj\n<</FDF <</Annots [2 0 R] /F (Reviewed.pdf)>>>>'),
+  ).toBe(true);
+  expect(syntax).toContain('/NM (sq2)');
+  expect(syntax).toContain('/Page 1>>');
+  expect(syntax).not.toContain('Agreed.');
   expectNoPageErrors(pageErrors);
 });

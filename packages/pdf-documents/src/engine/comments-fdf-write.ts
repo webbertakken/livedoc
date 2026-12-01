@@ -7,7 +7,6 @@ import {
   PdfBool,
   PdfDict,
   PdfName,
-  PdfNull,
   PdfNumber,
   PdfRef,
   PdfStream,
@@ -88,7 +87,7 @@ function valueOf(value: PdfObject, writing: Writing, depth: number): string {
   if (value instanceof PdfString) return stringOf(value.bytes);
   if (value instanceof PdfNumber) return numberOf(value.value);
   if (value instanceof PdfBool) return value.value ? 'true' : 'false';
-  if (value instanceof PdfNull) return 'null';
+  // PdfNull, and anything else.
   return 'null';
 }
 
