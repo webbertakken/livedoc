@@ -266,6 +266,11 @@ export function usePdfThreads({
 
   const reopen = useCallback((mark: string) => resolve(mark, false), [resolve]);
   const letGo = useCallback(() => setPicked(null), []);
+  /** Shows a thread already in view (its card pressed): no page moves. */
+  const select = useCallback((mark: string) => {
+    setDraft(null);
+    setPicked(mark);
+  }, []);
 
   // Who reacted, by key: each author's latest name in this PDF.
   const names = useMemo(
@@ -298,6 +303,7 @@ export function usePdfThreads({
     step,
     reopen,
     letGo,
+    select,
     names,
   };
 }

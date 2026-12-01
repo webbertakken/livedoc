@@ -1,8 +1,8 @@
 # Comments
 
-**Status: specified; a first slice is built.** Built: how a thread is kept and judged, commenting on selected text,
-the selected thread's card and the draft's in the margin, and the comments panel's list with its whose and which
-filters.
+**Status: specified; partly built.** Built: how a thread is kept and judged, commenting on selected text, every open
+thread's card and the draft's in the margin, stacked, a count on each mark with a thread and a press on it opening
+the thread, and the comments panel's list with its whose and which filters.
 
 A **comment** on a [PDF document](pdf-document.md) is a thread on a [mark](marks.md): the mark says where, the thread
 says what. Threads are LiveDoc's own comments, so mentions, reactions, assigned actions and the Inbox work as

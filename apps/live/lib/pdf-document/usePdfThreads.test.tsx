@@ -220,6 +220,11 @@ describe('usePdfThreads', () => {
     expect(current().selected).toBe(first);
     act(() => current().letGo());
     expect(current().selected).toBeNull();
+    showPage.mockClear();
+    act(() => current().select(first));
+    expect(current().selected).toBe(first);
+    expect(showPage).not.toHaveBeenCalled();
+    act(() => current().letGo());
     // A chosen mark with a thread shows its card; one whose mark is gone is gone to without a page.
     hook.rerender({ chosen: [second], text: SELECTED });
     expect(current().selected).toBe(second);

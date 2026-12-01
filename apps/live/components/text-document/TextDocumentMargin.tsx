@@ -11,7 +11,7 @@ import { useCallback, useEffect, useRef, useState, type ReactNode, type RefObjec
 import type { EditorView } from 'prosemirror-view';
 import { lucideMessageSquarePlus } from '@livedoc/icons/lucide';
 import { Tooltip, lucideGlyph } from '@livedoc/ui';
-import { stackCards, type CardWanted } from '@/lib/text-document/text-document-threads';
+import { stackCards, type CardWanted } from '@/lib/office/review/stack-cards';
 import { OfficeDraftCard } from '@/components/office/review/OfficeThreadCard';
 import { TextDocumentThreadCard } from './TextDocumentThreadCard';
 import type { OfficeCommenter } from '@/lib/office/review/office-commenter';
