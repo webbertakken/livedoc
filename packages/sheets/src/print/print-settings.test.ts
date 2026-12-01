@@ -26,6 +26,7 @@ describe('resolvePrint', () => {
       foot: {},
       repeatRows: true,
       repeatCols: true,
+      notes: false,
     });
     expect(defaultPaper('en-GB')).toBe('a4');
     expect(defaultPaper('fr-CA')).toBe('letter');
@@ -45,6 +46,7 @@ describe('resolvePrint', () => {
         foot: { r: '{page} of {pages}' },
         repeatRows: false,
         repeatCols: false,
+        notes: true,
       },
       'en-US',
     );
@@ -57,6 +59,7 @@ describe('resolvePrint', () => {
       foot: { r: '{page} of {pages}' },
       repeatRows: false,
       repeatCols: false,
+      notes: true,
     });
   });
 
@@ -142,7 +145,7 @@ describe('isPrintSettings', () => {
         repeatCols: false,
       }),
     ).toBe(true);
-    expect(isPrintSettings({ scale: 'page', margins: 'wide' })).toBe(true);
+    expect(isPrintSettings({ scale: 'page', margins: 'wide', notes: true })).toBe(true);
     expect(isPrintSettings({ breaks: { rows: ['row1', 'row2'], cols: ['col1'] } })).toBe(true);
     expect(
       isPrintSettings({
@@ -176,6 +179,7 @@ describe('isPrintSettings', () => {
       { foot: { l: 'x'.repeat(201) } },
       { repeatRows: true },
       { repeatCols: true },
+      { notes: false },
       { other: 1 },
       { breaks: [] },
       { breaks: { rows: 'row1' } },

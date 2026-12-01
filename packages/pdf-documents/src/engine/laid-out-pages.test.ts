@@ -10,6 +10,7 @@ import {
   type LaidOutItem,
   type LaidOutPage,
   type LaidOutTag,
+  type LaidOutText,
 } from './laid-out-pages';
 
 const A4 = { width: 595.28, height: 841.89 };
@@ -155,6 +156,15 @@ describe('writeLaidOutPages', () => {
     const x = Number(/1 0 0 1 ([\d.]+) /.exec(content)![1]);
     expect(x).toBeGreaterThan(72);
     expect(x).toBeLessThan(82);
+  });
+
+  it('turns words about their start, counter-clockwise, and they still read back', async () => {
+    const turned = { ...(word('Upward', 100, 300, 40) as LaidOutText), turn: 90 };
+    const { bytes } = await written(documentOf([{ ...A4, items: [turned] }]));
+    const content = await contentOf(bytes);
+    expect(content).toContain('0 1 -1 0 100 541.89 Tm');
+    const { engine } = await opened(bytes);
+    expect((await engine.pageText(0))!.text).toContain('Upward');
   });
 
   it('leaves a run that already fits at its own width', async () => {

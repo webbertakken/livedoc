@@ -60,12 +60,19 @@ function fakeHand(opts: { written?: boolean; outcome?: PrintOutcome; printsPdf?:
 
 async function setup(
   hand: SheetsPrintHand,
-  opts: { canShape?: boolean; cells?: Record<string, string>; rows?: number; cols?: number } = {},
+  opts: {
+    canShape?: boolean;
+    cells?: Record<string, string>;
+    notes?: Record<string, string>;
+    rows?: number;
+    cols?: number;
+  } = {},
 ) {
   const h: SheetHarness = await makeSheet({
     rows: opts.rows ?? 6,
     cols: opts.cols ?? 4,
     cells: opts.cells ?? { A1: 'Rent', B2: '12' },
+    ...(opts.notes ? { notes: opts.notes } : {}),
   });
   let actions: OfficeActions = {};
   function Printing({ c }: { c: SheetParts['c'] }) {
@@ -285,5 +292,20 @@ describe('the break view', () => {
     await act(async () => fireEvent.click(button('Next')));
     await act(() => h.store.settle());
     expect(h.ctl().sheet.layout.print?.breaks).toBeUndefined();
+  });
+});
+
+// files-and-print.md "Show Notes" (D599).
+describe('Show Notes', () => {
+  it('adds the notes’ pages after the cells, and keeps the choice', async () => {
+    const fake = fakeHand();
+    const { h, actions } = await setup(fake.hand, { notes: { A1: 'Ask Sam' } });
+    act(() => actions()[PRINT_ITEM]!.run());
+    expect(screen.getAllByRole('img', { name: /^Page / })).toHaveLength(1);
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Show Notes' }));
+    expect(screen.getAllByRole('img', { name: /^Page / })).toHaveLength(2);
+    await act(async () => fireEvent.click(button('Next')));
+    await act(() => h.store.settle());
+    expect(h.ctl().sheet.layout.print).toEqual({ notes: true });
   });
 });

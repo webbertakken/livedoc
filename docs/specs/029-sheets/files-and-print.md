@@ -1,7 +1,8 @@
 # Files and print
 
-**Status: partly built.** File › Open, File › Import (from the device), Download in `.ods`, `.fods` and `.xlsx`, and
-Convert; the rest is specified.
+**Status: partly built.** File › Open, File › Import (from the device), Download in `.ods`, `.fods`, `.xlsx`, CSV,
+TSV and PDF, Print with its settings (charts, images and pictures on the pages still to come), and Convert; the rest
+is specified.
 
 How a [spreadsheet](spreadsheet.md) comes in, goes out, is printed, copied, shared and synced: Google Sheets' File
 menu on LiveDoc's own sharing. Both native formats are equals (C1, ruled 2026-11-18): a workbook keeps the file
@@ -281,15 +282,23 @@ the pages on the left as they print, the settings on the right, and a bar above 
     it; a sheet holds at most 1,026 custom breaks each way, Excel's (`SHEET_PRINT_BREAKS_MAX`).
 - **Formatting**: Show Gridlines, Show Notes, Page Order (Down, Then Over; Over, Then Down), Alignment (Horizontal: Left,
   Centre, Right; Vertical: Top, Middle, Bottom), each page's cells placed in its printable area by it.
+  - **Show Notes** prints each sheet's notes after its cells, on pages of their own under the heading "Notes", each
+    note its cell's address and its words, row by row; only the notes of cells the print covers, in lines not hidden.
+    The note pages carry the header and footer and count in the page numbers and the 1,000 pages (D599).
 - **Headers and Footers**: Page Numbers (the footer's right, `1 of 3`), Workbook Title (the header's left), Sheet
   Name (the header's centre), Current Date and Current Time (the header's right), drawn in the margin's middle;
   **Edit Custom Fields** writes each of the six places' words, with the page number, page count, title, sheet name,
   date and time as fields among them.
+  - It shows six labelled boxes, Header Left, Centre and Right and Footer Left, Centre and Right, each up to 200
+    characters, and **Insert Field** (Page Number, Page Count, Workbook Title, Sheet Name, Date, Time), which puts
+    the field where the last box's caret was, as `{page}`, `{pages}`, `{title}`, `{sheet}`, `{date}` or `{time}`;
+    the checkboxes above follow what the boxes say (D700).
 - **Repeat Frozen Rows** and **Repeat Frozen Columns**: the sheet's frozen rows on top of every page, its frozen
   columns at the left of every page.
 - What prints of a sheet: its cells from A1 to the last filled cell (a value, a format, a border or a spill) in
   rows and columns not hidden, each drawn as the grid draws it (fills, borders, text as shown, its font, colour,
-  alignment and wrapping, merged cells), its charts, images over cells and pictures in cells, split into pages
+  alignment and wrapping, merged cells, turned text at its angle, stacked text a character a line), its charts,
+  images over cells and pictures in cells, split into pages
   along its rows and columns (D595).
 - Every page is drawn as it prints, and Next and Export make one PDF of them with LiveDoc's one PDF writer: Next
   hands it to the browser's own print, and where the browser cannot print a PDF, its pages as pictures, as a text
@@ -376,6 +385,10 @@ The code cites each by its id.
   a sheet without its own prints Letter for an `en-US`, `en-CA`, `es-MX` or `fr-CA` locale, else A4, Portrait,
   Fit to Width, Normal margins, gridlines shown, Down, Then Over, top-left, no headers or footers, frozen rows and
   columns repeated (default).
+- **D599** Show Notes: the notes on pages of their own after each sheet's cells, as Excel's At End of Sheet and
+  LibreOffice's comments print, each `A1` and its words wrapped to the page, row by row; off for a new sheet (default).
+- **D700** Edit Custom Fields: six boxes and Insert Field, the fields written in braces as the checkboxes write them,
+  as Google's custom fields are edited (default).
 - **D598** Custom page breaks: Google's way, the breaks a print makes dragged, each one moved custom; a custom break
   starts a page in every scale, the fit worked out on the whole sheet first, and a page still too big splits where it
   runs out, as Excel's manual breaks do; the view draws the sheet's pages at the print scale, each drawn as it nears

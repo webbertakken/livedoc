@@ -6,7 +6,6 @@
 import { DocumentFonts } from '@livedoc/document';
 import {
   colWidth,
-  fillPrintFields,
   pageGeometry,
   PX_PER_POINT,
   renderWindow,
@@ -24,6 +23,8 @@ import type {
 } from '@livedoc/pdf-documents/laid-out';
 import { printFaceOf } from '@/lib/text-document/print/print-faces';
 import { sheetFontStack } from '@/lib/spreadsheet/spreadsheet-fonts';
+import { bandItems, PRINT_INK as INK } from './print-bands';
+import { gridLines } from './print-grid-lines';
 
 /** How wide `text` draws in px, in a CSS font stack at a px size. */
 export type PrintMeasure = (
@@ -47,13 +48,13 @@ export type PrintFieldValues = {
 /** Gridlines as the grid draws them, thin. */
 export const PRINT_GRID_COLOUR = '#d1d5db';
 export const PRINT_GRID_PT = 0.5;
-/** The header's and footer's words, in points. */
-export const PRINT_BAND_PT = 9;
-const INK = '#000000';
+
 const LINK_INK = '#1a73e8';
 const ERROR_INK = '#dc2626';
 // As the grid and its images place a cell's text (svg-render-plan-sheet.ts): its padding and line height.
 const CELL_PAD = 4;
+// A turned box's distance from the cell's top or bottom edge.
+const TURN_PAD = 2;
 const LINE_HEIGHT_EM = 1.3;
 const SAFE_LINK = /^(https?:|mailto:)/i;
 
@@ -196,57 +197,75 @@ export function printPageItems(input: {
           const textLines =
             cell.lines && cell.lines.length > 1 ? cell.lines : [cell.text.split('\n')[0]!];
           const lineH = Math.round(px * LINE_HEIGHT_EM);
-          const rise = (textLines.length - 1) * lineH;
-          const base =
-            cell.valign === 't'
-              ? b.y + px + 2
-              : cell.valign === 'm'
-                ? b.y + b.h / 2 + px / 3 - rise / 2
-                : b.y + b.h - 6 - rise;
-          textLines.forEach((line, i) => {
-            const text = fitted(line, Math.max(0, room), (s) => measure(s, style));
-            if (!text) return;
-            const width = measure(text, style);
-            const x =
-              cell.align === 'r'
-                ? b.x + b.w - CELL_PAD - width
-                : cell.align === 'c'
-                  ? b.x + b.w / 2 - width / 2
-                  : b.x + CELL_PAD;
-            const baseline = base + i * lineH;
-            const item: LaidOutText = {
-              kind: 'text',
-              x: X(x),
-              baseline: Y(baseline),
-              width: pt(width),
-              text,
-              face,
-              size: pt(px),
-              colour,
-            };
-            words.push(item);
-            const rule = (dy: number) =>
-              lines.push({
-                kind: 'line',
-                x1: X(x),
-                y1: Y(baseline + dy),
-                x2: X(x + width),
-                y2: Y(baseline + dy),
-                width: pt(1),
-                colour,
-              });
-            if (cell.underline || cell.link) rule(2);
-            if (cell.strike) rule(-px * 0.3);
-            if (cell.link && SAFE_LINK.test(cell.link))
-              lines.push({
-                kind: 'link',
+          if (cell.turn) {
+            words.push(
+              ...turnedText(cell, b, textLines, lineH, (text) => measure(text, style)).map(
+                (at): LaidOutText => ({
+                  kind: 'text',
+                  x: X(at.x),
+                  baseline: Y(at.baseline),
+                  width: pt(at.width),
+                  text: at.text,
+                  face,
+                  size: pt(px),
+                  colour,
+                  turn: cell.turn!.deg,
+                }),
+              ),
+            );
+          } else {
+            const rise = (textLines.length - 1) * lineH;
+            const base =
+              cell.valign === 't'
+                ? b.y + px + 2
+                : cell.valign === 'm'
+                  ? b.y + b.h / 2 + px / 3 - rise / 2
+                  : b.y + b.h - 6 - rise;
+            textLines.forEach((line, i) => {
+              const text = fitted(line, Math.max(0, room), (s) => measure(s, style));
+              if (!text) return;
+              const width = measure(text, style);
+              const x =
+                cell.align === 'r'
+                  ? b.x + b.w - CELL_PAD - width
+                  : cell.align === 'c'
+                    ? b.x + b.w / 2 - width / 2
+                    : b.x + CELL_PAD;
+              const baseline = base + i * lineH;
+              const item: LaidOutText = {
+                kind: 'text',
                 x: X(x),
-                y: Y(baseline - px),
+                baseline: Y(baseline),
                 width: pt(width),
-                height: pt(lineH),
-                to: { uri: cell.link },
-              });
-          });
+                text,
+                face,
+                size: pt(px),
+                colour,
+              };
+              words.push(item);
+              const rule = (dy: number) =>
+                lines.push({
+                  kind: 'line',
+                  x1: X(x),
+                  y1: Y(baseline + dy),
+                  x2: X(x + width),
+                  y2: Y(baseline + dy),
+                  width: pt(1),
+                  colour,
+                });
+              if (cell.underline || cell.link) rule(2);
+              if (cell.strike) rule(-px * 0.3);
+              if (cell.link && SAFE_LINK.test(cell.link))
+                lines.push({
+                  kind: 'link',
+                  x: X(x),
+                  y: Y(baseline - px),
+                  width: pt(width),
+                  height: pt(lineH),
+                  to: { uri: cell.link },
+                });
+            });
+          }
         }
         const edgesOf = cell.borders;
         const border = (
@@ -299,53 +318,51 @@ export function printPageItems(input: {
   };
 }
 
+/**
+ * A turned cell's lines (formatting.md "Alignment, wrapping, rotation"): its turned box placed in the cell by its
+ * alignment, as the grid places it, each line centred in it and turned about the box's middle; each line's start on
+ * its baseline, in sheet px.
+ */
+export function turnedText(
+  cell: Pick<Cell, 'align' | 'valign'> & { readonly turn?: { deg: number; w: number; h: number } },
+  b: { readonly x: number; readonly y: number; readonly w: number; readonly h: number },
+  lines: readonly string[],
+  lineH: number,
+  width: (text: string) => number,
+): { x: number; baseline: number; width: number; text: string }[] {
+  const { deg, w, h } = cell.turn!;
+  const left =
+    cell.align === 'r'
+      ? b.x + b.w - CELL_PAD - w
+      : cell.align === 'c'
+        ? b.x + (b.w - w) / 2
+        : b.x + CELL_PAD;
+  const top =
+    cell.valign === 't'
+      ? b.y + TURN_PAD
+      : cell.valign === 'm'
+        ? b.y + (b.h - h) / 2
+        : b.y + b.h - TURN_PAD - h;
+  const cx = left + w / 2;
+  const cy = top + h / 2;
+  const rad = (deg * Math.PI) / 180;
+  const [cos, sin] = [Math.cos(rad), Math.sin(rad)];
+  return lines.flatMap((text, i) => {
+    if (!text) return [];
+    const drawn = width(text);
+    // The line's start from the box's middle before it turns: centred, its baseline a third of the line below.
+    const dx = -drawn / 2;
+    const dy = (i - (lines.length - 1) / 2) * lineH + lineH / 4;
+    return [
+      { x: cx + dx * cos + dy * sin, baseline: cy - dx * sin + dy * cos, width: drawn, text },
+    ];
+  });
+}
+
 // Running sums of `sizes` from `from`: each line's leading edge, then the last's trailing one.
 function edges(sizes: readonly number[], from: number): number[] {
   const out = [from];
   for (const size of sizes) out.push(out.at(-1)! + size);
-  return out;
-}
-
-/** The gridlines of a block, as segments in sheet px, none crossing a merged cell. */
-export function gridLines(
-  cells: readonly Pick<Cell, 'r' | 'c' | 'rowSpan' | 'colSpan'>[],
-  xs: readonly number[],
-  ys: readonly number[],
-): [number, number, number, number][] {
-  const rows = ys.length - 1;
-  const cols = xs.length - 1;
-  // The inner edges a merge covers: a vertical edge left of column c in row r, a horizontal one above row r.
-  const noV = new Set<string>();
-  const noH = new Set<string>();
-  for (const cell of cells) {
-    const r2 = Math.min(cell.r + (cell.rowSpan ?? 1), rows);
-    const c2 = Math.min(cell.c + (cell.colSpan ?? 1), cols);
-    for (let r = cell.r; r < r2; r++) for (let c = cell.c + 1; c < c2; c++) noV.add(`${r},${c}`);
-    for (let r = cell.r + 1; r < r2; r++) for (let c = cell.c; c < c2; c++) noH.add(`${r},${c}`);
-  }
-  const out: [number, number, number, number][] = [];
-  for (let c = 0; c <= cols; c++) {
-    let from: number | null = null;
-    for (let r = 0; r <= rows; r++) {
-      const drawn = r < rows && !noV.has(`${r},${c}`);
-      if (drawn && from === null) from = r;
-      if (!drawn && from !== null) {
-        out.push([xs[c]!, ys[from]!, xs[c]!, ys[r]!]);
-        from = null;
-      }
-    }
-  }
-  for (let r = 0; r <= rows; r++) {
-    let from: number | null = null;
-    for (let c = 0; c <= cols; c++) {
-      const drawn = c < cols && !noH.has(`${r},${c}`);
-      if (drawn && from === null) from = c;
-      if (!drawn && from !== null) {
-        out.push([xs[from]!, ys[r]!, xs[c]!, ys[r]!]);
-        from = null;
-      }
-    }
-  }
   return out;
 }
 
@@ -361,42 +378,4 @@ export function fitted(text: string, room: number, width: (text: string) => numb
     else hi = mid - 1;
   }
   return chars.slice(0, lo).join('');
-}
-
-// The header's and footer's words, each place in the middle of its margin.
-function bandItems(
-  input: Parameters<typeof printPageItems>[0],
-  geometry: ReturnType<typeof pageGeometry>,
-  faceOf: (stack: string, bold: boolean, italic: boolean) => string,
-): LaidOutText[] {
-  const { resolved, measure, number, count, fields, font } = input;
-  const { width, height, margins } = geometry;
-  const stack = DocumentFonts.stack(font);
-  const px = PRINT_BAND_PT * PX_PER_POINT;
-  const style = { stack, px, bold: false, italic: false };
-  const out: LaidOutText[] = [];
-  const place = (words: string | undefined, where: 'l' | 'c' | 'r', baseline: number) => {
-    if (!words) return;
-    const text = fillPrintFields(words, { ...fields, page: number, pages: count });
-    if (!text.trim()) return;
-    const w = measure(text, style) / PX_PER_POINT;
-    const x = where === 'l' ? margins.l : where === 'c' ? width / 2 - w / 2 : width - margins.r - w;
-    out.push({
-      kind: 'text',
-      x,
-      baseline,
-      width: w,
-      text,
-      face: faceOf(stack, false, false),
-      size: PRINT_BAND_PT,
-      colour: INK,
-    });
-  };
-  const headBase = margins.t / 2 + PRINT_BAND_PT / 3;
-  const footBase = height - margins.b / 2 + PRINT_BAND_PT / 3;
-  for (const where of ['l', 'c', 'r'] as const) {
-    place(resolved.head[where], where, headBase);
-    place(resolved.foot[where], where, footBase);
-  }
-  return out;
 }

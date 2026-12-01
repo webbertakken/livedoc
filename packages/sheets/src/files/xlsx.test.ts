@@ -206,6 +206,7 @@ describe('readXlsx', () => {
             foot: { r: '{page} of {pages}' },
             // Its custom page breaks (D598).
             breaks: { rows: [1], cols: [2, 3] },
+            notes: true,
           },
         },
       ],

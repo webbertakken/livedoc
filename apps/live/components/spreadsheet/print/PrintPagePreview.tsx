@@ -84,6 +84,7 @@ function Item({ item, bold }: { item: LaidOutItem; bold: (face: string) => boole
           fontSize={item.size}
           fill={item.colour}
           fontWeight={bold(item.face) ? 700 : 400}
+          {...(item.turn ? { transform: `rotate(${-item.turn} ${item.x} ${item.baseline})` } : {})}
           {...(item.width > 0 ? { textLength: item.width, lengthAdjust: 'spacingAndGlyphs' } : {})}
         >
           {item.text}

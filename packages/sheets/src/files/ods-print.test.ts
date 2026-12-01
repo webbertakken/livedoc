@@ -81,6 +81,14 @@ describe('reading ODF print settings', () => {
     expect(read.nearest).toBe(true);
   });
 
+  it('reads Show Notes from the comments LibreOffice prints (D599)', () => {
+    const read = prints(
+      `<office:automatic-styles>${layout('style:print="annotations zero-values"')}</office:automatic-styles>` +
+        '<office:master-styles><style:master-page style:name="Default" style:page-layout-name="pm1"/></office:master-styles>',
+    )(undefined);
+    expect(read.print.notes).toBe(true);
+  });
+
   it('reads no master page as its suite prints', () => {
     expect(prints('')('ta9').print).toEqual({
       ...resolvePrint(undefined, 'en-GB'),
@@ -110,6 +118,11 @@ describe('writing ODF print settings', () => {
       'fo:page-width="595pt" fo:page-height="842pt" style:print-orientation="portrait"',
     );
     expect(pages.layouts()[0]).toContain('style:print="grid charts drawings objects zero-values"');
+    // Show Notes as LibreOffice prints its comments (D599).
+    pages.master({ ...a, grid: false, notes: true });
+    expect(pages.layouts()[2]).toContain(
+      'style:print="annotations charts drawings objects zero-values"',
+    );
     expect(pages.layouts()[0]).toContain('style:scale-to-X="1"');
     expect(pages.masterStyles()[1]).toBe(
       '<style:master-page style:name="Mpm1" style:page-layout-name="pm1"><style:header style:display="false"/>' +

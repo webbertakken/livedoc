@@ -47,6 +47,29 @@ const words = (doc: ReturnType<typeof printDocument>, at: number) =>
     : [];
 
 describe('printDocument', () => {
+  // files-and-print.md "Show Notes" (D599): each sheet's notes after its own cells, numbered with them.
+  it('prints each sheet’s notes after its cells, on pages of their own', () => {
+    const noted = (s: Sheet, note: string): Sheet => {
+      s.cells.set('r1:c1', { note });
+      return s;
+    };
+    const book = new Workbook({
+      sheets: [noted(sheet('sheetA', 'One', 'a'), 'Ask Sam'), sheet('sheetB', 'Two', 'b')],
+      locale: 'en-GB',
+    });
+    const doc = printDocument({
+      ...base,
+      wb: book,
+      resolved: { ...base.resolved, notes: true },
+      what: 'workbook',
+      sheetIds: ['sheetA', 'sheetB'],
+      selection: null,
+    });
+    expect(doc).toMatchObject({ ok: true, count: 3 });
+    expect(words(doc, 1)).toEqual(['Notes', 'A1', 'Ask Sam', 'One 2 of 3']);
+    expect(words(doc, 2)).toEqual(['b', 'Two 3 of 3']);
+  });
+
   it('numbers the pages across every sheet, each footer naming its sheet', () => {
     const doc = printDocument({
       ...base,

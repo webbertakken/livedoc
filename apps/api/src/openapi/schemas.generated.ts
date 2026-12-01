@@ -13507,6 +13507,11 @@ export const COMPONENT_SCHEMAS: ComponentSchemas = {
       "margins": {
         "$ref": "#/components/schemas/PrintMargins"
       },
+      "notes": {
+        "const": true,
+        "description": "Show Notes (D599).",
+        "type": "boolean"
+      },
       "order": {
         "const": "over",
         "type": "string"

@@ -14,13 +14,9 @@ import {
   type SheetLayout,
 } from '@livedoc/sheets';
 import type { LaidOutItem, LaidOutText } from '@livedoc/pdf-documents/laid-out';
-import {
-  fitted,
-  gridLines,
-  printPageItems,
-  PRINT_BAND_PT,
-  type PrintMeasure,
-} from './print-page-items';
+import { fitted, printPageItems, turnedText, type PrintMeasure } from './print-page-items';
+import { PRINT_BAND_PT } from './print-bands';
+import { gridLines } from './print-grid-lines';
 
 const ROWS = ['r1', 'r2', 'r3'];
 const COLS = ['c1', 'c2', 'c3'];
@@ -175,6 +171,27 @@ describe('printPageItems', () => {
       measure,
     });
     expect(texts(drawn.page.items).map((t) => t.text)).toEqual(['3']);
+  });
+});
+
+// formatting.md "Alignment, wrapping, rotation": turned text prints at its angle, placed as the grid places it.
+describe('turnedText', () => {
+  it('centres each line in the turned box the alignment places, turned about its middle', () => {
+    const cell = { align: 'l' as const, valign: 'b' as const, turn: { deg: 90, w: 16, h: 40 } };
+    const box = { x: 0, y: 0, w: 100, h: 60 };
+    const [line] = turnedText(cell, box, ['ab'], 16, () => 20);
+    expect(line!.x).toBeCloseTo(16);
+    expect(line!.baseline).toBeCloseTo(48);
+    expect(line!.width).toBe(20);
+    const level = turnedText(
+      { ...cell, turn: { deg: 0, w: 20, h: 16 } },
+      box,
+      ['ab', ''],
+      16,
+      () => 20,
+    );
+    expect(level).toHaveLength(1);
+    expect(level[0]!.x).toBeCloseTo(4);
   });
 });
 

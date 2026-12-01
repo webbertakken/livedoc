@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { book } from '../testing/book';
-import type { SheetLayout } from '../sheet';
+import { cellKey, type SheetLayout } from '../sheet';
 import { resolvePrint, type PrintSettings } from './print-settings';
 import { PX_PER_POINT, sheetPrintLayout } from './print-pages';
 
@@ -144,6 +144,28 @@ describe('sheetPrintLayout', () => {
     expect(area.bands.rows).toEqual([span(22, 30)]);
   });
 
+  it('lists the notes of the cells it prints, row by row, with Show Notes alone (D599)', () => {
+    const { wb, id, layout } = sheetWith('L40', (l) => ({ ...l, hiddenRows: [l.rows[2]!] }));
+    const sheet = wb.sheet(id)!;
+    const note = (r: number, c: number, text: string) =>
+      sheet.cells.set(cellKey(layout.rows[r]!, layout.cols[c]!), { note: text });
+    note(5, 3, 'later');
+    note(1, 7, 'first');
+    note(2, 0, 'hidden row');
+    note(5, 1, 'same row, left');
+    note(3, 3, '   ');
+    expect(sheetPrintLayout(wb, id, print())!.notes).toEqual([]);
+    expect(sheetPrintLayout(wb, id, print({ notes: true }))!.notes).toEqual([
+      { r: 1, c: 7, text: 'first' },
+      { r: 5, c: 1, text: 'same row, left' },
+      { r: 5, c: 3, text: 'later' },
+    ]);
+    const area = { r1: 4, c1: 2, r2: 9, c2: 5 };
+    expect(sheetPrintLayout(wb, id, print({ notes: true }), { area })!.notes).toEqual([
+      { r: 5, c: 3, text: 'later' },
+    ]);
+  });
+
   it('prints only the area asked for', () => {
     const { wb, id } = sheetWith('L40');
     const laid = sheetPrintLayout(wb, id, print(), { area: { r1: 4, c1: 2, r2: 6, c2: 3 } })!;
@@ -161,6 +183,7 @@ describe('sheetPrintLayout', () => {
       pageCount: 1,
       pages: [{ sheetId: id, rows: [], cols: [], repeatRows: [], repeatCols: [] }],
       bands: { rows: [], cols: [] },
+      notes: [],
     });
     expect(sheetPrintLayout(b.wb, 'nope', print())).toBeNull();
   });
