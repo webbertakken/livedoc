@@ -1464,8 +1464,8 @@ importers:
         specifier: ^5.0.5
         version: 5.1.1(vitest@5.1.1)
       lucide-static:
-        specifier: 1.83.0
-        version: 1.83.0
+        specifier: 1.84.0
+        version: 1.84.0
       oxlint:
         specifier: ^1.88.0
         version: 1.94.0(oxlint-tsgolint@7.0.2008)
@@ -4704,8 +4704,8 @@ packages:
     resolution: {integrity: sha512-U4N8FgzmWxc8k1VH8Kr6lQg18U7Fjvby6wXHVRX/ZZ7IwWbRMgrRbP0Wrb5q5NVinryp4SQampHKdvtecItxUg==}
     engines: {node: 20 || >=22}
 
-  lucide-static@1.83.0:
-    resolution: {integrity: sha512-GOJktV2eBckh8MAHAOajiW+DErsADmQrGHNoyT57Un6F/Xrq2MP3IwIhgIUHaekyCtKNawJjSCXMI5ND3yRxbQ==}
+  lucide-static@1.84.0:
+    resolution: {integrity: sha512-nr7xSL04HGusrhcIsFeUrPN0uGQ0ZJFx3oTBZStMBSjszS0xOtI/sl1YrRH3iQ1MDPo+yrJZlAmk2u+4P3WvIQ==}
 
   lz-string@1.5.0:
     resolution: {integrity: sha512-h5bgJWpxJNswbU7qCrV0tIKQCaS3blPDrqKWx+QxzuzL1zGUzij9XCWLrSLsJPu5t+eWA/ycetzYAO5IOMcWAQ==}
@@ -7740,7 +7740,7 @@ snapshots:
 
   lru-cache@11.5.3: {}
 
-  lucide-static@1.83.0: {}
+  lucide-static@1.84.0: {}
 
   lz-string@1.5.0: {}
 
