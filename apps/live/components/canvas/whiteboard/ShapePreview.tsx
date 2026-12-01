@@ -6,7 +6,7 @@
 // text colour on a slot. Fixed 20 px box, so a result or a slot never changes size.
 
 import type { WhiteboardShapeEntry } from '@/lib/whiteboard-shape-catalogue';
-import { WHITEBOARD_TOOL_KEYS } from '@/hooks/canvas/editor-shortcut-keys';
+import { WHITEBOARD_TOOL_KEYS } from '@/lib/whiteboard-tool';
 import { DOCK_ICON_PX, ShapeGlyph, StickyGlyph } from './whiteboard-icons';
 
 // The key that picks a catalogue shape from anywhere on the board, if it has one (R, O, D, C, L, A,

@@ -7,7 +7,7 @@
 // flyout land here, with a drop marker while they travel.
 
 import { useRef } from 'react';
-import { WHITEBOARD_TOOL_KEYS } from '@/hooks/canvas/editor-shortcut-keys';
+import { WHITEBOARD_TOOL_KEYS } from '@/lib/whiteboard-tool';
 import { useLongPress } from '@/hooks/ui/useLongPress';
 import type { WhiteboardDockModel } from '@/hooks/canvas/useWhiteboard';
 import { whiteboardShapeEntry, type WhiteboardShapeKey } from '@/lib/whiteboard-shape-catalogue';

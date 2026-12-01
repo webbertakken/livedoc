@@ -1,7 +1,7 @@
 // The editor keyboard-shortcut contract (docs/specs/008-canvas/canvas-and-palette.md): the deps bag the
 // hook reads through its live ref, and the plain-key tool / element
 // lookup tables, split at the read-only gate. Lifted out of
-// useEditorKeyboardShortcuts so the hook file holds just the listener
+// useCanvasKeyboardShortcuts so the hook file holds just the listener
 // wiring; the unit test asserts the key -> action mapping against
 // these tables directly.
 
@@ -11,6 +11,7 @@ import type { CanvasTool } from '@/components/palette/palette.types';
 import type { WhiteboardPenId } from '@/lib/whiteboard-prefs';
 import type { WhiteboardShapeId } from '@/lib/whiteboard-tool';
 import { requestToolbarSearch } from '@/lib/toolbar-search-request';
+import { runDocumentChord } from '@/hooks/editor/document-keys';
 
 // Shape kinds that have a single-key palette shortcut: the common
 // flowchart set. The rest of the ShapeKind union (stadium, document,
@@ -250,7 +251,7 @@ export const PARTICIPANT_KEYS: Record<string, ShortcutAction> = {
 
 // Cmd / Ctrl modified shortcuts. Returns true when it consumed the event.
 //
-// Lifted out of useEditorKeyboardShortcuts' keydown, which was 477 lines with
+// Lifted out of useCanvasKeyboardShortcuts' keydown, which was 477 lines with
 // this as its largest branch. It lives here beside VIEW_TOOL_KEYS / EDIT_KEYS
 // because it answers the same question they do (which editor action does this
 // key run?), just for the chord case, where a plain Record can't express the
@@ -293,32 +294,9 @@ export function runModShortcut(e: KeyboardEvent, live: EditorKeyboardShortcutsDe
     live.onZoomReset();
     return true;
   }
-  // Cmd/Ctrl+. and Cmd/Ctrl+K: open the global search panel.
-  // Before the read-only gate — search only navigates. ('.'
-  // instead of 'T' because browsers reserve Cmd/Ctrl+T for "new
-  // tab" and won't let the page intercept it; 'K' is the
-  // command-palette convention, docs/specs/007-editor/command-palette.md.)
-  if (key === '.' || lower === 'k') {
-    e.preventDefault();
-    live.onOpenSearch();
-    return true;
-  }
-  // A Viewer gets the zoom + search chords above and nothing below. Nothing was dispatched, so this is `false`:
-  // the caller swallows the key either way.
-  if (live.isReadOnly && !live.participant) return false;
-  // Redo: Cmd-Shift-Z, Ctrl-Y, Ctrl-Shift-Z. A Participant undoes and redoes its own changes too
-  // (docs/specs/013-workspace/share-roles.md); the room puts back any part it may not make.
-  if (lower === 'y' || (lower === 'z' && e.shiftKey)) {
-    e.preventDefault();
-    live.redo();
-    return true;
-  }
-  if (lower === 'z') {
-    e.preventDefault();
-    live.undo();
-    return true;
-  }
-  // Every chord below is an Editor's.
+  // Search, undo and redo are the document's chords (hooks/editor/document-keys.ts), run here in the canvas's
+  // order while the canvas's keys listen. Every chord below is an Editor's.
+  if (runDocumentChord(e, live)) return true;
   if (live.isReadOnly) return false;
   if (lower === 'c') {
     // Text selected on the page (a comment, a share link, a panel) is the browser's to copy: the
@@ -395,54 +373,3 @@ export const WHITEBOARD_EDIT_KEYS: Record<string, ShortcutAction> = {
   // The Shapes flyout, its search focused: the next letters search at once.
   s: (l) => l.whiteboard?.openShapes(),
 };
-
-// The key each whiteboard dock tool shows (and announces in aria-keyshortcuts).
-export const WHITEBOARD_TOOL_KEYS = {
-  select: 'V',
-  main: '1',
-  second: '2',
-  third: '3',
-  path: 'P',
-  eraser: 'E',
-  sticky: 'N',
-  text: 'T',
-  rectangle: 'R',
-  ellipse: 'O',
-  diamond: 'D',
-  cylinder: 'C',
-  line: 'L',
-  arrow: 'A',
-  shapes: 'S',
-} as const;
-
-// What a key does while a Plan board or view covers the canvas (docs/specs/026-plan/plan-board.md "Nothing under it
-// moves"): `run` leaves the canvas alone (undo, redo, search, zen, the mode switch, Escape) and is handled as usual;
-// `swallow` is a canvas chord the browser would act on in its place (duplicate, select-all, lock, z-order, zoom), so it
-// is prevented and does nothing; `ignore` is every other key, left to the browser and the board (copy and cut of the
-// board's text included), never reaching the canvas.
-type CoveredKeyRole = 'run' | 'swallow' | 'ignore';
-export function coveredKeyRole(
-  e: Pick<KeyboardEvent, 'key' | 'code' | 'metaKey' | 'ctrlKey' | 'shiftKey' | 'altKey'>,
-): CoveredKeyRole {
-  const lower = e.key.toLowerCase();
-  if (e.metaKey || e.ctrlKey) {
-    if (lower === 'z' || lower === 'y' || lower === 'k' || e.key === '.') return 'run';
-    if (
-      lower === 'd' ||
-      lower === 'a' ||
-      (lower === 'l' && e.shiftKey) ||
-      e.key === '=' ||
-      e.key === '+' ||
-      e.key === '-' ||
-      e.key === '0' ||
-      (e.shiftKey &&
-        (e.code === 'BracketRight' || e.code === 'BracketLeft' || '[]{}'.includes(e.key)))
-    )
-      return 'swallow';
-    return 'ignore';
-  }
-  if (e.key === 'Escape') return 'run';
-  if (lower === 'z' && !e.shiftKey && !e.altKey) return 'run';
-  if (lower === 'd' && e.shiftKey && !e.altKey) return 'run';
-  return 'ignore';
-}

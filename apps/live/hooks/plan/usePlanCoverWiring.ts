@@ -1,12 +1,11 @@
 'use client';
 
 // The editor's side of the Plan cover (plan-cover-store.ts): which board or Sheet fills the open tab (rescanned only when the
-// tab's elements change), published to the store before paint, and the read the editor's keyboard takes (the covered
-// check).
+// tab's elements change), published to the store before paint; the canvas's keys read it there (isCanvasCovered).
 import { useLayoutEffect, useMemo } from 'react';
 import { isPlanTabKind, type Tab } from '@livedoc/document';
 import { fillTabElementOf } from '@/components/plan/fill-tab';
-import { isCanvasCovered, setPlanCover } from './plan-cover-store';
+import { setPlanCover } from './plan-cover-store';
 import { planTabEntries, setPlanTabList } from './plan-tab-list-store';
 
 export function usePlanCoverWiring({
@@ -16,7 +15,7 @@ export function usePlanCoverWiring({
   activeTab: Tab;
   // Every tab: its Board and Sheet tabs are published for a Dashboard's Tabs category (plan-tab-list-store).
   tabs?: readonly Tab[];
-}): { canvasCovered: () => boolean } {
+}): void {
   const planKind = isPlanTabKind(activeTab.kind) ? activeTab.kind : null;
   const filling = useMemo(
     () => fillTabElementOf(activeTab.elements, planKind ?? undefined, activeTab.dashboard),
@@ -36,5 +35,4 @@ export function usePlanCoverWiring({
     if (tabs) setPlanTabList(planTabEntries(tabs));
   }, [tabs]);
   useLayoutEffect(() => () => setPlanTabList([]), []);
-  return { canvasCovered: isCanvasCovered };
 }

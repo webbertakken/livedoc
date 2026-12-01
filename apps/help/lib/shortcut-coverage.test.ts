@@ -24,7 +24,7 @@ import { describe, expect, it } from 'vitest';
 // fails a correct edit is a guard people delete.
 const ROOT = fileURLToPath(new URL('../../..', import.meta.url));
 const KEYS_SRC = `${ROOT}/apps/live/hooks/canvas/editor-shortcut-keys.ts`;
-const LISTENER_SRC = `${ROOT}/apps/live/hooks/canvas/useEditorKeyboardShortcuts.ts`;
+const LISTENER_SRC = `${ROOT}/apps/live/hooks/canvas/useCanvasKeyboardShortcuts.ts`;
 const SECTIONS_SRC = `${ROOT}/apps/live/components/dialogs/shortcut-sections.ts`;
 const ARTICLE = `${ROOT}/apps/help/app/tips-and-tricks/keyboard-shortcuts/page.mdx`;
 

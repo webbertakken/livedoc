@@ -253,6 +253,14 @@ with the text document):
     name an act; and no module the page reaches, at the open or on demand, other than through the canvas's code,
     imports a module the canvas state holds. What an act sends the room, a peer applies in its own core, whichever
     tab it shows.
+  - The keyboard is two listeners. **The document's keys** are the core's and work on every tab: undo, redo,
+    search (`⌘K`, `⌘.`), Zen (`Z`, and `Escape` out of it) and the mode switch (`⇧D`), the keys that also work while
+    a Plan board covers the canvas. **The canvas's keys** (tools, element adds, delete, nudge, the selection's
+    chords, zoom, fit, flip, mind map growth, Space to edit, `Escape`'s tool and selection layers) are the canvas
+    state's and listen only while a canvas tab shows. While they listen they take the document's keys too, in the
+    canvas's order (type-to-edit before `Z`, a tool or a selection before `Escape` out of Zen), and the core's
+    listener stands aside for them. So on a surface tab no canvas key acts: before, `R` pressed with the focus
+    outside a text document's editor armed a draw that the next press on a canvas tab dropped (2026-12-01).
   - The canvas reads the core and its own state together through `useCanvasEditor()`, which throws
     `[canvas-state] read outside the canvas` outside the provider; everything else reads the core through
     `useEditorContext()`. The canvas draws only inside the provider; before it mounts its place holds the tab's paper.

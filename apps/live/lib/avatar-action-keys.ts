@@ -2,7 +2,7 @@
 // Behaviour performances on a mnemonic letter each, and its five Reaction bursts on 1 to 5 in the panel's
 // order, so a presenter can wave or throw confetti without opening the panel mid-walk.
 //
-// Pure: a key in, an action (or null) out. useAvatarActionKeys plays it; useEditorKeyboardShortcuts asks the
+// Pure: a key in, an action (or null) out. useAvatarActionKeys plays it; useCanvasKeyboardShortcuts asks the
 // same question so it stands aside for these keys while walking (S would otherwise open search, 1 pick Select).
 
 import { REACTIONS, type Reaction } from '@livedoc/document';

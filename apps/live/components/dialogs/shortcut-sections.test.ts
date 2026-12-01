@@ -12,7 +12,7 @@ import { avatarActionForKey } from '@/lib/avatar-action-keys';
 // Both hold today. This is here so they keep holding: renaming a handler is a
 // one-line edit in a file that has no reason to mention the dialog.
 
-// `9` opens the image picker from useEditorKeyboardShortcuts rather than from
+// `9` opens the image picker from useCanvasKeyboardShortcuts rather than from
 // EDIT_KEYS, because its callback is nullable on guest deploys with no api
 // worker. That is a deliberate exception in the hook, not a missing binding.
 const HANDLED_OUTSIDE_THE_MAPS = ['9'];
