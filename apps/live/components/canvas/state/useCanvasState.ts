@@ -8,6 +8,7 @@ import { useCanvasEdits } from './useCanvasEdits';
 import { useCanvasKeys } from './useCanvasKeys';
 import { useCanvasSearch } from './useCanvasSearch';
 import { useCanvasSelection } from './useCanvasSelection';
+import { useCanvasStyling } from './useCanvasStyling';
 import { useCanvasToolUpkeep } from './useCanvasToolUpkeep';
 import { useCanvasLaser } from './useCanvasLaser';
 import { useCanvasUpkeep } from './useCanvasUpkeep';
@@ -24,7 +25,8 @@ export function useCanvasState(core: DocumentCore) {
   // they read both with the core.
   // Editing first: the clipboard pastes text into a label through its type-to-edit.
   const editing = useCanvasEditing(core);
-  const withEditing = { ...core, ...editing };
+  const styling = useCanvasStyling(core);
+  const withEditing = { ...core, ...editing, ...styling };
   const selection = useCanvasSelection(withEditing);
   const clipboard = useCanvasClipboard(withEditing);
   const withSelection = { ...withEditing, ...selection, ...clipboard };
@@ -38,6 +40,7 @@ export function useCanvasState(core: DocumentCore) {
   const laser = useCanvasLaser(core);
   return {
     ...editing,
+    ...styling,
     ...selection,
     ...clipboard,
     ...drawing,
