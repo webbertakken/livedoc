@@ -116,3 +116,51 @@ test('Download › PDF exports the pages, their text the cells’ own', async ({
   expect(text).toContain('1 of 1');
   expectNoPageErrors(pageErrors);
 });
+
+// files-and-print.md "Set Custom Page Breaks" (D598): a break dragged lands on a row line and becomes custom; the
+// pages follow it, and Next keeps it on the sheet.
+test('Set Custom Page Breaks drags a break, and the pages follow it', async ({
+  page,
+  pageErrors,
+}) => {
+  test.setTimeout(120_000);
+  await watchPrints(page);
+  await newSpreadsheet(page);
+  await page.setViewportSize({ width: 1280, height: 1200 });
+  await type(page, 'A80', 'Total');
+  await (await officeMenuItem(page, ['File', 'Print'])).click();
+  const view = page.getByRole('dialog', { name: VIEW });
+  await view.getByRole('combobox', { name: 'Scale' }).selectOption('normal');
+  await expect(view.locator('[data-print-pages]')).toHaveAttribute('data-print-pages', '2');
+
+  await view.getByRole('button', { name: 'Set Custom Page Breaks' }).click();
+  const brk = view.getByRole('separator', { name: /^Page break before row/ }).first();
+  await expect(brk).toHaveAttribute('aria-valuetext', /automatic$/);
+  await brk.scrollIntoViewIfNeeded();
+  const box = (await brk.boundingBox())!;
+  const x = box.x + 200;
+  const y = box.y + box.height / 2;
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  for (let step = 1; step <= 10; step++) await page.mouse.move(x, y - step * 70);
+  await page.mouse.up();
+  await expect(brk).toHaveAttribute('aria-valuetext', /custom$/);
+  const row = Number(await brk.getAttribute('aria-valuenow'));
+  expect(row).toBeGreaterThan(1);
+  expect(row).toBeLessThan(20);
+  await expect(view.locator('[data-print-breaks] svg text').first()).toBeVisible();
+  await page.screenshot({ path: test.info().outputPath('print-breaks.png') });
+
+  await view.getByRole('button', { name: 'Confirm Breaks' }).click();
+  await expect(view.locator('[data-print-pages]')).toHaveAttribute('data-print-pages', '3');
+  await view.getByRole('button', { name: 'Next' }).click();
+  await expect(view).toBeHidden();
+
+  // Kept on the sheet: the break view opens on it again.
+  await (await officeMenuItem(page, ['File', 'Print'])).click();
+  await view.getByRole('button', { name: 'Set Custom Page Breaks' }).click();
+  await expect(
+    view.getByRole('separator', { name: `Page break before row ${row}` }),
+  ).toHaveAttribute('aria-valuetext', /custom$/);
+  expectNoPageErrors(pageErrors);
+});

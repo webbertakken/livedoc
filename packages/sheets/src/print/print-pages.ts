@@ -6,7 +6,7 @@ import { colWidth, layoutIndex } from '../layout';
 import { rowHeights } from '../row-fit';
 import { sheetContentExtent } from '../engine/render';
 import type { Workbook } from '../engine/workbook';
-import { pageGeometry, type ResolvedPrint } from './print-settings';
+import { pageGeometry, type PrintBreaks, type ResolvedPrint } from './print-settings';
 
 /** The most pages one print makes (spec "Limits"). */
 export const SHEET_PRINT_PAGES_MAX = 1000;
@@ -30,26 +30,36 @@ export type PrintPage = {
   readonly repeatCols: readonly number[];
 };
 
-/** A sheet's pages, the scale its cells print at, and how many pages it makes (none listed past `budget`). */
+/**
+ * A sheet's pages, the scale its cells print at, and how many pages it makes (none listed past `budget`); and the
+ * bands its lines fall in, each the positions of one page's rows (or columns), the repeated ones aside.
+ */
 export type SheetPrintLayout = {
   readonly sheetId: string;
   readonly scale: number;
   readonly pageCount: number;
   readonly pages: readonly PrintPage[];
+  readonly bands: { readonly rows: readonly number[][]; readonly cols: readonly number[][] };
 };
 
 /** A line's position and its size in px. */
 type Line = { readonly at: number; readonly px: number };
 
+const at = (lines: readonly Line[]) => lines.map((line) => line.at);
 const sum = (lines: readonly Line[]) => lines.reduce((total, line) => total + line.px, 0);
 
-// Whole lines into bands of at most `room` px, each band at least one line (D595).
-function bands(lines: readonly Line[], room: number): Line[][] {
+// Whole lines into bands of at most `room` px, each band at least one line (D595), a new one at each line `starts`
+// names or at the first shown after it (D598).
+function bands(lines: readonly Line[], room: number, starts: ReadonlySet<number>): Line[][] {
   const out: Line[][] = [];
   let band: Line[] = [];
   let used = 0;
+  let last = -1;
   for (const line of lines) {
-    if (band.length && used + line.px > room + 1e-6) {
+    let starting = false;
+    for (let at = last + 1; at <= line.at && !starting; at++) starting = starts.has(at);
+    last = line.at;
+    if (band.length && (starting || used + line.px > room + 1e-6)) {
       out.push(band);
       band = [];
       used = 0;
@@ -80,7 +90,13 @@ export function sheetPrintLayout(
   wb: Workbook,
   sheetId: string,
   resolved: ResolvedPrint,
-  opts: { readonly area?: PrintArea; readonly font?: string; readonly budget?: number } = {},
+  opts: {
+    readonly area?: PrintArea;
+    readonly font?: string;
+    readonly budget?: number;
+    /** The custom page breaks, the sheet's own when absent. */
+    readonly breaks?: PrintBreaks;
+  } = {},
 ): SheetPrintLayout | null {
   const sheet = wb.sheet(sheetId);
   if (!sheet) return null;
@@ -92,7 +108,8 @@ export function sheetPrintLayout(
     opts.area ??
     (extent ? { r1: 0, c1: 0, r2: extent.lastRow, c2: Math.max(0, extent.lastCol) } : null);
   const empty: PrintPage = { sheetId, rows: [], cols: [], repeatRows: [], repeatCols: [] };
-  if (!area) return { sheetId, scale: 1, pageCount: 1, pages: [empty] };
+  if (!area)
+    return { sheetId, scale: 1, pageCount: 1, pages: [empty], bands: { rows: [], cols: [] } };
   const linesOf = (
     ids: readonly string[],
     hidden: ReadonlySet<string>,
@@ -124,14 +141,27 @@ export function sheetPrintLayout(
     width: sum(repeatCols) + sum(bodyCols),
     height: sum(repeatRows) + sum(bodyRows),
   });
-  const colBands = bands(bodyCols, room.width / scale - sum(repeatCols));
-  const rowBands = bands(bodyRows, room.height / scale - sum(repeatRows));
+  const breaks = opts.breaks ?? layout.print?.breaks;
+  const startsOf = (ids: readonly string[], broken: readonly string[] | undefined) => {
+    const at = new Map(ids.map((id, p) => [id, p]));
+    return new Set((broken ?? []).flatMap((id) => (at.has(id) ? [at.get(id)!] : [])));
+  };
+  const colBands = bands(
+    bodyCols,
+    room.width / scale - sum(repeatCols),
+    startsOf(layout.cols, breaks?.cols),
+  );
+  const rowBands = bands(
+    bodyRows,
+    room.height / scale - sum(repeatRows),
+    startsOf(layout.rows, breaks?.rows),
+  );
+  const bandsAt = { rows: rowBands.map(at), cols: colBands.map(at) };
   const across = Math.max(1, colBands.length);
   const down = Math.max(1, rowBands.length);
   const pageCount = across * down;
   if (pageCount > (opts.budget ?? SHEET_PRINT_PAGES_MAX))
-    return { sheetId, scale, pageCount, pages: [] };
-  const at = (lines: readonly Line[]) => lines.map((line) => line.at);
+    return { sheetId, scale, pageCount, pages: [], bands: bandsAt };
   const page = (rows: readonly Line[], cols: readonly Line[]): PrintPage => ({
     sheetId,
     rows: at(rows),
@@ -149,5 +179,5 @@ export function sheetPrintLayout(
     for (let r = 0; r < down; r++)
       for (let c = 0; c < across; c++) pages.push(page(rowsAt(r), colsAt(c)));
   }
-  return { sheetId, scale, pageCount, pages };
+  return { sheetId, scale, pageCount, pages, bands: bandsAt };
 }

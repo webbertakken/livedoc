@@ -29,7 +29,7 @@ import { cellLinkHref, cellNote, cellText, cellThreadRecord } from './ods-cell-t
 import { threadsWithinLimits, type FileThread } from './file-threads';
 import { odfHrefLink, type FileLink } from './file-links';
 import { keptOdfParts, keptSettings, OdsKeeper } from './ods-kept-read';
-import { odsLineStyles, readOdsLines, type OdsLineStyles } from './ods-lines';
+import { odsLineStyles, odsPageBreaks, readOdsLines, type OdsLineStyles } from './ods-lines';
 import { odsTabLooks, type OdsTabLook } from './ods-tab-look';
 import { odsPrints, type OdsPrintRead } from './ods-print';
 import { WORKBOOK_COLS_NEW, WORKBOOK_ROWS_NEW } from '../workbook-record';
@@ -387,10 +387,13 @@ function readTable(table: XmlElement, index: number, book: Book): FileSheet {
   // A line's own default format over its empty cells shows nothing, and is not named (D123).
   if (sheet.cut.formats) losses.push({ k: 'formats_cut', sheet: name });
   // Lines are read as far as the grid a sheet makes of this one reaches (workbook-file.ts).
-  const lines = readOdsLines(table, book.lineStyles, {
+  const grid = {
     rows: Math.min(ROWS_MAX, Math.max(rows, WORKBOOK_ROWS_NEW)),
     cols: Math.min(COLS_MAX, Math.max(cols, WORKBOOK_COLS_NEW)),
-  });
+  };
+  const lines = readOdsLines(table, book.lineStyles, grid);
+  // Its custom page breaks, on its lines' styles (standard-mapping.md "Print settings in the file", D598).
+  const breaks = odsPageBreaks(table, book.lineStyles, grid);
   return {
     name,
     rows,
@@ -398,7 +401,10 @@ function readTable(table: XmlElement, index: number, book: Book): FileSheet {
     cells,
     ...(lines.r || lines.c ? { lines } : {}),
     ...book.tabLooks(attributeOf(table, TABLE, 'style-name')),
-    print: printed.print,
+    print: {
+      ...printed.print,
+      ...(breaks.rows.length || breaks.cols.length ? { breaks } : {}),
+    },
     ...(rules.rules.length ? { formatRules: rules.rules } : {}),
     ...(validations.rules.length ? { validations: validations.rules } : {}),
     ...(found.protections ? { protections: found.protections } : {}),

@@ -23,28 +23,28 @@ native; a file keeps the format it arrived in). Research: [The standard](../../r
 
 ## What the model holds, and where each format keeps it
 
-| Model                                                 | ODF                                                                                                                         | XLSX                                                                           |
-| ----------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------ |
-| Workbook, sheets in order                             | `office:spreadsheet`, `table:table` per sheet                                                                               | `xl/workbook.xml` `sheets`, a worksheet part per sheet                         |
-| Sheet name, hidden, tab colour                        | `table:name`; `table:display` in its table style; `table:tab-color`                                                         | `sheet@name`, `@state`; `sheetPr/tabColor`                                     |
-| Rows and columns, sizes, hidden, groups               | `table:table-row`, `table:table-column` with styles and repeats; `table:table-row-group`                                    | `row@ht`, `@hidden`, `@outlineLevel`; `cols/col`                               |
-| Frozen lines                                          | `config:config-item` view settings (`HorizontalSplitPosition`, ...)                                                         | `sheetView/pane` (`frozen`)                                                    |
-| Cells: number, text, boolean, date, time, error       | `office:value-type` with `office:value`, `office:date-value`, `office:time-value`, `office:boolean-value`; text in `text:p` | `c@t` (`n`, `s`, `str`, `b`, `e`, `inlineStr`), `v`, shared strings            |
-| Formulas                                              | `table:formula` in OpenFormula (`of:=`), its cached value beside it                                                         | `c/f` in Excel's grammar, the cached value in `v`; shared formulas kept shared |
-| Array and spilled formulas                            | `table:number-matrix-columns-spanned` and `-rows-spanned`                                                                   | `f@t="array"`, `@ref`; dynamic arrays with their metadata                      |
-| Merges                                                | `table:number-columns-spanned`, `-rows-spanned`, covered cells                                                              | `mergeCells`                                                                   |
-| Cell styles and number formats                        | Automatic and named `style:style` (`table-cell`), data styles (`number:number-style`, `number:date-style`, ...)             | `xl/styles.xml`: `numFmts`, `fonts`, `fills`, `borders`, `cellXfs`             |
-| Named ranges, named functions                         | `table:named-range` ([below](#named-ranges-in-the-file)), `table:named-expression`; no named functions                      | `definedNames`; named functions as `LAMBDA` names                              |
-| Validation                                            | `table:content-validation`, LiveDoc's rule in `livedoc:` attributes                                                         | `dataValidations`, LiveDoc's rule in an `extLst` `ext`                         |
-| Conditional formats                                   | `calcext:conditional-formats` (LibreOffice's extension namespace)                                                           | `conditionalFormatting`                                                        |
-| Filters ([below](#filters-in-the-file))               | `table:database-range` with `table:filter`; no filter views nor slicers                                                     | `autoFilter`; views as `customSheetView`; LiveDoc's record                     |
-| Protection ([below](#protection-in-the-file))         | `table:protected`, `style:cell-protect`; LiveDoc's record in `livedoc:` attributes                                          | `sheetProtection`, `protectedRanges`; LiveDoc's record in an `extLst` `ext`    |
-| Comments and notes                                    | `office:annotation` in the cell                                                                                             | `xl/comments*.xml` (notes), threaded comments parts                            |
-| Charts                                                | `draw:frame` › `draw:object` holding a chart document (inline in `.fods`)                                                   | DrawingML chart parts through `xl/drawings`                                    |
-| Pivot tables ([below](#pivot-tables-in-the-file))     | `table:data-pilot-table`; LiveDoc's record in `livedoc:` attributes                                                         | pivot cache definition and table parts; LiveDoc's record in an `extLst` `ext`  |
-| Images                                                | `draw:frame` › `draw:image` (`Pictures/`)                                                                                   | `xl/media`, DrawingML pictures; in-cell images as rich values                  |
-| Print settings ([below](#print-settings-in-the-file)) | `style:master-page` › `style:page-layout`, header and footer regions                                                        | `pageSetup`, `pageMargins`, `printOptions`, `headerFooter`                     |
-| Settings: locale, time zone, recalculation, iteration | `table:calculation-settings` (`table:iteration`), meta and settings                                                         | `calcPr` (`iterate`, `iterateCount`, `iterateDelta`, `calcMode`)               |
+| Model                                                 | ODF                                                                                                                         | XLSX                                                                                 |
+| ----------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------ |
+| Workbook, sheets in order                             | `office:spreadsheet`, `table:table` per sheet                                                                               | `xl/workbook.xml` `sheets`, a worksheet part per sheet                               |
+| Sheet name, hidden, tab colour                        | `table:name`; `table:display` in its table style; `table:tab-color`                                                         | `sheet@name`, `@state`; `sheetPr/tabColor`                                           |
+| Rows and columns, sizes, hidden, groups               | `table:table-row`, `table:table-column` with styles and repeats; `table:table-row-group`                                    | `row@ht`, `@hidden`, `@outlineLevel`; `cols/col`                                     |
+| Frozen lines                                          | `config:config-item` view settings (`HorizontalSplitPosition`, ...)                                                         | `sheetView/pane` (`frozen`)                                                          |
+| Cells: number, text, boolean, date, time, error       | `office:value-type` with `office:value`, `office:date-value`, `office:time-value`, `office:boolean-value`; text in `text:p` | `c@t` (`n`, `s`, `str`, `b`, `e`, `inlineStr`), `v`, shared strings                  |
+| Formulas                                              | `table:formula` in OpenFormula (`of:=`), its cached value beside it                                                         | `c/f` in Excel's grammar, the cached value in `v`; shared formulas kept shared       |
+| Array and spilled formulas                            | `table:number-matrix-columns-spanned` and `-rows-spanned`                                                                   | `f@t="array"`, `@ref`; dynamic arrays with their metadata                            |
+| Merges                                                | `table:number-columns-spanned`, `-rows-spanned`, covered cells                                                              | `mergeCells`                                                                         |
+| Cell styles and number formats                        | Automatic and named `style:style` (`table-cell`), data styles (`number:number-style`, `number:date-style`, ...)             | `xl/styles.xml`: `numFmts`, `fonts`, `fills`, `borders`, `cellXfs`                   |
+| Named ranges, named functions                         | `table:named-range` ([below](#named-ranges-in-the-file)), `table:named-expression`; no named functions                      | `definedNames`; named functions as `LAMBDA` names                                    |
+| Validation                                            | `table:content-validation`, LiveDoc's rule in `livedoc:` attributes                                                         | `dataValidations`, LiveDoc's rule in an `extLst` `ext`                               |
+| Conditional formats                                   | `calcext:conditional-formats` (LibreOffice's extension namespace)                                                           | `conditionalFormatting`                                                              |
+| Filters ([below](#filters-in-the-file))               | `table:database-range` with `table:filter`; no filter views nor slicers                                                     | `autoFilter`; views as `customSheetView`; LiveDoc's record                           |
+| Protection ([below](#protection-in-the-file))         | `table:protected`, `style:cell-protect`; LiveDoc's record in `livedoc:` attributes                                          | `sheetProtection`, `protectedRanges`; LiveDoc's record in an `extLst` `ext`          |
+| Comments and notes                                    | `office:annotation` in the cell                                                                                             | `xl/comments*.xml` (notes), threaded comments parts                                  |
+| Charts                                                | `draw:frame` › `draw:object` holding a chart document (inline in `.fods`)                                                   | DrawingML chart parts through `xl/drawings`                                          |
+| Pivot tables ([below](#pivot-tables-in-the-file))     | `table:data-pilot-table`; LiveDoc's record in `livedoc:` attributes                                                         | pivot cache definition and table parts; LiveDoc's record in an `extLst` `ext`        |
+| Images                                                | `draw:frame` › `draw:image` (`Pictures/`)                                                                                   | `xl/media`, DrawingML pictures; in-cell images as rich values                        |
+| Print settings ([below](#print-settings-in-the-file)) | `style:master-page` › `style:page-layout`, header and footer regions; lines' `fo:break-before`                              | `pageSetup`, `pageMargins`, `printOptions`, `headerFooter`, `rowBreaks`, `colBreaks` |
+| Settings: locale, time zone, recalculation, iteration | `table:calculation-settings` (`table:iteration`), meta and settings                                                         | `calcPr` (`iterate`, `iterateCount`, `iterateDelta`, `calcMode`)                     |
 
 The table is the contract the readers and writers are tested against, one test per row and direction.
 
@@ -642,7 +642,7 @@ The table is the contract the readers and writers are tested against, one test p
 ## Print settings in the file
 
 - A sheet's print settings ([Print](files-and-print.md#print), `SheetLayout.print`) are written and read both ways;
-  a sheet's custom page breaks, print ranges and repeated titles are kept until the model holds them.
+  its custom page breaks too; its print ranges and repeated titles are kept until the model holds them.
 - What the file says is read as the standard means it: a sheet whose file says nothing prints as that suite would
   (100%, no gridlines), not as a new LiveDoc sheet; the paper alone falls back to the workbook's locale's (D597).
 - **XLSX**: `pageSetup` (`paperSize`, `orientation`, `scale`, `fitToWidth`, `fitToHeight`, `pageOrder`),
@@ -658,6 +658,10 @@ The table is the contract the readers and writers are tested against, one test p
   - An attribute of `pageSetup`, `pageMargins` or `printOptions` the model does not hold (`r:id`, `horizontalDpi`,
     `firstPageNumber`, `headings`, ...) keeps that element as the file wrote it, and LiveDoc's own attributes are
     written over it, so the rest comes back.
+  - Custom page breaks: `rowBreaks` and `colBreaks`, a `brk` a break before the zero-based line its `id` names,
+    written `man="1"` across the whole sheet (`max` 16383 for a row, 1048575 for a column) with `count` and
+    `manualBreakCount`; a break the file marks automatic (no `man`) is the suite's own reckoning and not read, and
+    one over part of the sheet (`min`, `max`) reads as a whole one.
   - A `headerFooter` the model cannot hold (a font, colour, picture or path code, different first or even pages,
     `scaleWithDoc` or `alignWithMargins` off) is kept as the file wrote it and its words not read, until the sheet
     gets a header or footer of its own, which replaces it.
@@ -671,6 +675,8 @@ The table is the contract the readers and writers are tested against, one test p
     `styles.xml` (a flat file's own styles), the header and footer areas without height, so the margins are the
     cells'; ODF has no Right or Bottom either (`print_nearest`).
   - A paper is the size within 2 pt of its width and height; a master page's other content is left out.
+  - Custom page breaks: `fo:break-before="page"` on a row's or column's style (`style:table-row-properties`,
+    `style:table-column-properties`); LiveDoc writes the line's style with it, `auto` for the others never written.
 - Read as the nearest the model holds, and named (`print_nearest`, its sheet named): a paper the view does not offer
   (the locale's), a fit to other page counts (Fit to Width with no rows, Fit to Height with no columns, else Fit to
   Page), a scale or margin past its bounds (to the bound), a place's words past 200 characters (cut).
@@ -1078,7 +1084,7 @@ LibreOffice reads into its own pivot tables.
   back untouched to the same format. Built in `@livedoc/sheets/files` (`KeptContent`).
 - Every construct the mappings above do not read yet is kept until its mapping is built (charts and pictures, notes
   and comments, merges, names LiveDoc cannot read, validation and format rules, filters, protections LiveDoc does not
-  read; a sheet's page breaks, print ranges and repeated titles), as text documents keep theirs.
+  read; a sheet's print ranges and repeated titles), as text documents keep theirs.
   Styles are not kept: a cell's style is read as [Cell styles in the file](#cell-styles-in-the-file) maps it, and
   what it says beyond that, a row's or column's style over its empty cells, and ODF's `styles.xml` (its page layouts
   and master pages beyond what [Print settings in the file](#print-settings-in-the-file) reads, and the named styles a

@@ -97,6 +97,10 @@ describe('writing ODF print settings', () => {
     const a = { ...resolvePrint(undefined, 'en-GB'), foot: { r: '{page} & {pages}' } };
     expect(pages.master(a)).toEqual({ name: 'Mpm1', nearest: false });
     expect(pages.master({ ...a })).toEqual({ name: 'Mpm1', nearest: false });
+    expect(pages.master({ ...a, breaks: { rows: [3], cols: [] } })).toEqual({
+      name: 'Mpm1',
+      nearest: false,
+    });
     expect(pages.master({ ...a, align: { h: 'r', v: 't' } })).toEqual({
       name: 'Mpm2',
       nearest: true,

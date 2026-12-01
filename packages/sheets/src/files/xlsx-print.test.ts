@@ -116,6 +116,17 @@ describe('reading XLSX print settings', () => {
     }
   });
 
+  it('reads the custom page breaks, not the automatic ones, and claims them (D598)', () => {
+    const out = read(
+      '<rowBreaks count="3" manualBreakCount="2"><brk id="10" max="16383" man="1"/>' +
+        '<brk id="20" max="16383"/><brk id="4" min="2" max="9" man="true"/></rowBreaks>' +
+        '<colBreaks count="1" manualBreakCount="1"><brk id="3" max="1048575" man="1"/></colBreaks>',
+    );
+    expect(out.print.breaks).toEqual({ rows: [4, 10], cols: [3] });
+    expect(out.read).toEqual(['rowBreaks', 'colBreaks']);
+    expect(read('<rowBreaks><brk id="x" man="1"/></rowBreaks>').print.breaks).toBeUndefined();
+  });
+
   it('cuts a place’s words past 200 characters', () => {
     const long = 'x'.repeat(230);
     const out = read(`<headerFooter><oddHeader>&amp;L${long}</oddHeader></headerFooter>`);
@@ -153,6 +164,22 @@ describe('writing XLSX print settings', () => {
     expect(out.own[0]!.xml).toBe('<printOptions/>');
     expect(out.own[2]!.xml).toBe('<pageSetup paperSize="9" scale="80" orientation="portrait"/>');
     expect(out.pageSetUpPr).toBeNull();
+  });
+
+  it('writes the custom page breaks across the whole sheet (D598)', () => {
+    const out = xlsxPrintOwn({
+      ...resolvePrint(undefined, 'en-GB'),
+      breaks: { rows: [10, 4], cols: [3] },
+    });
+    expect(out.own.slice(3).map((c) => c.xml)).toEqual([
+      '<rowBreaks count="2" manualBreakCount="2"><brk id="4" max="16383" man="1"/><brk id="10" max="16383" man="1"/></rowBreaks>',
+      '<colBreaks count="1" manualBreakCount="1"><brk id="3" max="1048575" man="1"/></colBreaks>',
+    ]);
+    expect(xlsxPrintOwn(resolvePrint(undefined, 'en-GB')).own.map((c) => c.name)).toEqual([
+      'printOptions',
+      'pageMargins',
+      'pageSetup',
+    ]);
   });
 
   it('names Right and Bottom, written as Left and Top', () => {

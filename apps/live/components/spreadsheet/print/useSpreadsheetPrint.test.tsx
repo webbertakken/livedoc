@@ -230,3 +230,60 @@ describe('the print settings view', () => {
     expect(fake.write).not.toHaveBeenCalled();
   });
 });
+
+// files-and-print.md "Set Custom Page Breaks" (D598).
+describe('the break view', () => {
+  const breaksOf = () => screen.getAllByRole('separator', { name: /^Page break before row/ });
+
+  async function openBreaks(canShape = true) {
+    const fake = fakeHand();
+    const set = await setup(fake.hand, { cells: { A1: 'a', A90: 'z' }, rows: 90, canShape });
+    act(() => set.actions()[PRINT_ITEM]!.run());
+    fireEvent.change(screen.getByRole('combobox', { name: 'Scale' }), {
+      target: { value: 'normal' },
+    });
+    fireEvent.click(button('Set Custom Page Breaks'));
+    return { ...set, fake };
+  }
+
+  it('is offered only for the current sheet on more than one page', async () => {
+    const fake = fakeHand();
+    const { actions } = await setup(fake.hand);
+    act(() => actions()[PRINT_ITEM]!.run());
+    expect(screen.queryByRole('button', { name: 'Set Custom Page Breaks' })).toBeNull();
+  });
+
+  it('moves a break a row at a time, custom where it lands, and keeps it with Next', async () => {
+    const { h } = await openBreaks();
+    const [first] = breaksOf();
+    expect(first!.getAttribute('aria-valuetext')).toMatch(/automatic$/);
+    const was = Number(first!.getAttribute('aria-valuenow'));
+    fireEvent.keyDown(first!, { key: 'ArrowUp' });
+    const [moved] = breaksOf();
+    expect(Number(moved!.getAttribute('aria-valuenow'))).toBe(was - 1);
+    expect(moved!.getAttribute('aria-valuetext')).toBe(`row ${was - 1}, custom`);
+    fireEvent.click(button('Confirm Breaks'));
+    expect(screen.queryByRole('separator')).toBeNull();
+    await act(async () => fireEvent.click(button('Next')));
+    await act(() => h.store.settle());
+    const { layout } = h.ctl().sheet;
+    expect(layout.print?.breaks).toEqual({ rows: [layout.rows[was - 2]] });
+  });
+
+  it('drops every custom break with Reset Breaks, and Cancel and Escape leave the breaks as they were', async () => {
+    const { h } = await openBreaks();
+    fireEvent.keyDown(breaksOf()[0]!, { key: 'ArrowUp' });
+    fireEvent.click(button('Reset Breaks'));
+    expect(breaksOf()[0]!.getAttribute('aria-valuetext')).toMatch(/automatic$/);
+    fireEvent.keyDown(breaksOf()[0]!, { key: 'ArrowUp' });
+    fireEvent.keyDown(breaksOf()[0]!, { key: 'Escape' });
+    expect(view()).not.toBeNull();
+    expect(screen.queryByRole('separator')).toBeNull();
+    fireEvent.click(button('Set Custom Page Breaks'));
+    expect(breaksOf()[0]!.getAttribute('aria-valuetext')).toMatch(/automatic$/);
+    fireEvent.click(button('Cancel'));
+    await act(async () => fireEvent.click(button('Next')));
+    await act(() => h.store.settle());
+    expect(h.ctl().sheet.layout.print?.breaks).toBeUndefined();
+  });
+});

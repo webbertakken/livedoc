@@ -96,6 +96,54 @@ describe('sheetPrintLayout', () => {
     expect(laid.pages.map((p) => p.cols)).toEqual([[0, 2], [3], [4, 5]]);
   });
 
+  it('starts a page at each custom break, and splits a page still too big where it runs out (D598)', () => {
+    const { wb, id, layout } = sheetWith('L40', (l) => ({
+      ...l,
+      print: { breaks: { rows: [l.rows[10]!], cols: [l.cols[2]!, l.cols[9]!] } },
+    }));
+    const laid = sheetPrintLayout(wb, id, print())!;
+    expect(laid.bands.rows.map((b) => [b[0], b.at(-1)])).toEqual([
+      [0, 9],
+      [10, 39],
+    ]);
+    expect(laid.bands.cols.map((b) => [b[0], b.at(-1)])).toEqual([
+      [0, 1],
+      [2, 6],
+      [7, 8],
+      [9, 11],
+    ]);
+    expect(laid.pageCount).toBe(8);
+    // Breaks the view drafts win over the sheet's own; ids no longer on the sheet are let be.
+    const drafted = sheetPrintLayout(wb, id, print(), {
+      breaks: { rows: [layout.rows[30]!, 'gone'] },
+    })!;
+    expect(drafted.bands.rows.map((b) => b[0])).toEqual([0, 30]);
+    expect(drafted.bands.cols.map((b) => b[0])).toEqual([0, 5, 10]);
+  });
+
+  it('applies a fit before the custom breaks, and moves a break on a hidden line to the next shown', () => {
+    const { wb, id } = sheetWith('L40', (l) => ({
+      ...l,
+      hiddenRows: [l.rows[5]!, l.rows[6]!],
+      print: { breaks: { rows: [l.rows[5]!, l.rows[0]!] } },
+    }));
+    const laid = sheetPrintLayout(wb, id, print({ scale: 'page' }))!;
+    expect(laid.scale).toBeLessThan(1);
+    expect(laid.bands.rows.map((b) => b[0])).toEqual([0, 7]);
+  });
+
+  it('takes no break in the frozen lines a page repeats, nor outside the area', () => {
+    const { wb, id } = sheetWith('L40', (l) => ({
+      ...l,
+      frozenRows: 3,
+      print: { breaks: { rows: [l.rows[1]!, l.rows[20]!, l.rows[50]!] } },
+    }));
+    const laid = sheetPrintLayout(wb, id, print())!;
+    expect(laid.bands.rows.map((b) => b[0])).toEqual([3, 20]);
+    const area = sheetPrintLayout(wb, id, print(), { area: { r1: 22, c1: 0, r2: 30, c2: 1 } })!;
+    expect(area.bands.rows).toEqual([span(22, 30)]);
+  });
+
   it('prints only the area asked for', () => {
     const { wb, id } = sheetWith('L40');
     const laid = sheetPrintLayout(wb, id, print(), { area: { r1: 4, c1: 2, r2: 6, c2: 3 } })!;
@@ -112,6 +160,7 @@ describe('sheetPrintLayout', () => {
       scale: 1,
       pageCount: 1,
       pages: [{ sheetId: id, rows: [], cols: [], repeatRows: [], repeatCols: [] }],
+      bands: { rows: [], cols: [] },
     });
     expect(sheetPrintLayout(b.wb, 'nope', print())).toBeNull();
   });

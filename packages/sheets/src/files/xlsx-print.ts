@@ -1,6 +1,7 @@
 // A sheet's print settings in XLSX (docs/specs/029-sheets/standard-mapping.md "Print settings in the file", D597):
-// `pageSetup`, `sheetPr/pageSetUpPr@fitToPage`, `pageMargins`, `printOptions` and `headerFooter`'s odd header and
-// footer. An element saying more than the model holds stays kept, LiveDoc's attributes written over it.
+// `pageSetup`, `sheetPr/pageSetUpPr@fitToPage`, `pageMargins`, `printOptions`, `headerFooter`'s odd header and
+// footer, and the custom page breaks (`rowBreaks`, `colBreaks`, D598). An element saying more than the model holds
+// stays kept, LiveDoc's attributes written over it.
 import {
   attributeOf,
   childElement,
@@ -39,6 +40,8 @@ const PAPER_OF_CODE = new Map(
 
 /** The most characters Excel takes in a header's or footer's codes. */
 export const XLSX_HEADER_MAX_CHARS = 255;
+/** A `brk`'s `max` across the whole sheet: Excel's last column for a row's, its last row for a column's. */
+export const XLSX_BREAK_MAX = { rowBreaks: 16383, colBreaks: 1048575 } as const;
 /** The header's and footer's distance from the page's edge LiveDoc writes, in inches (Excel's own). */
 export const XLSX_HEADER_MARGIN_IN = 0.3;
 
@@ -161,6 +164,19 @@ function headerFooterRead(
   return head && foot ? { head, foot } : null;
 }
 
+// The custom breaks of `rowBreaks` or `colBreaks`: each `brk` marked manual, by the line a page starts at; one over
+// part of the sheet reads as a whole one, an automatic one is the suite's own reckoning.
+function breaksRead(element: XmlElement | undefined, ns: string): number[] {
+  if (!element) return [];
+  const at = new Set<number>();
+  for (const brk of childElements(element)) {
+    if (brk.uri !== ns || brk.local !== 'brk' || !yes(attributeOf(brk, '', 'man'))) continue;
+    const id = Number(attributeOf(brk, '', 'id'));
+    if (Number.isInteger(id) && id > 0) at.add(id);
+  }
+  return [...at].sort((a, b) => a - b);
+}
+
 export type XlsxPrintRead = {
   readonly print: FilePrint;
   /** The elements read whole, so not kept. */
@@ -213,6 +229,10 @@ export function readXlsxPrint(root: XmlElement, ns: string, locale: string): Xls
   );
   const option = (local: string) => yes(options && attributeOf(options, '', local));
 
+  const rowBreaks = childElement(root, ns, 'rowBreaks');
+  const colBreaks = childElement(root, ns, 'colBreaks');
+  for (const e of [rowBreaks, colBreaks]) if (e) read.push(e);
+  const breaks = { rows: breaksRead(rowBreaks, ns), cols: breaksRead(colBreaks, ns) };
   const hf = childElement(root, ns, 'headerFooter');
   const bands = hf ? headerFooterRead(hf, ns) : { head: {}, foot: {} };
   if (hf && bands) read.push(hf);
@@ -233,6 +253,7 @@ export function readXlsxPrint(root: XmlElement, ns: string, locale: string): Xls
       },
       head: take(bandWithin(bands?.head ?? {})),
       foot: take(bandWithin(bands?.foot ?? {})),
+      ...(breaks.rows.length || breaks.cols.length ? { breaks } : {}),
     },
     read,
     nearest,
@@ -252,6 +273,19 @@ export type XlsxPrintOwn = {
   /** Whether anything was written as the nearest XLSX holds (`print_nearest`). */
   readonly nearest: boolean;
 };
+
+// A sheet's custom breaks one way, as Excel writes them; none when it has none.
+function breaksOwn(local: 'rowBreaks' | 'colBreaks', at: readonly number[]): OwnChild[] {
+  if (at.length === 0) return [];
+  const brks = [...at]
+    .sort((a, b) => a - b)
+    .map((id) => `<brk id="${id}" max="${XLSX_BREAK_MAX[local]}" man="1"/>`)
+    .join('');
+  const n = at.length;
+  return [
+    { name: local, xml: `<${local} count="${n}" manualBreakCount="${n}">${brks}</${local}>` },
+  ];
+}
 
 /** A sheet's print settings as a worksheet's children. */
 export function xlsxPrintOwn(print: FilePrint): XlsxPrintOwn {
@@ -320,6 +354,8 @@ export function xlsxPrintOwn(print: FilePrint): XlsxPrintOwn {
           },
         ]
       : []),
+    ...breaksOwn('rowBreaks', print.breaks?.rows ?? []),
+    ...breaksOwn('colBreaks', print.breaks?.cols ?? []),
   ];
   return {
     own,
