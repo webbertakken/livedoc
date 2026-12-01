@@ -261,10 +261,26 @@ describe('usePdfThreads', () => {
     expect(current().selected).toBe(first);
   });
 
-  it('steps nowhere with no open thread', () => {
-    const { current, begin } = threadsHook();
+  it('steps nowhere with no open thread, a mark without comments never a step', () => {
+    const { current, begin, doc } = threadsHook();
     const mark = begin();
     act(() => current().resolve(mark, true));
+    act(() => {
+      PdfLiveChanges.addMark(
+        doc,
+        Mark.shape('rectangle', {
+          id: 'bare',
+          page: PAGES[0]!.name,
+          rect: [0, 0, 50, 50],
+          width: 1,
+          opacity: 1,
+          author: 'Ada',
+          createdAt: 1,
+          colour: '#123456',
+        })!,
+      );
+    });
+    expect(current().rows.some((row) => row.id === 'bare' && row.bare)).toBe(true);
     act(() => current().step(true));
     expect(current().selected).toBeNull();
   });

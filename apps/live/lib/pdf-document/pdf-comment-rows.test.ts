@@ -99,10 +99,11 @@ describe('pdfCommentRows', () => {
       'a',
       'b',
     ]);
-    expect(pdfCommentRows([thread('a'), thread('a2')], both, pageOf).map((r) => r.id)).toEqual([
-      'a',
-      'a2',
-    ]);
+    expect(
+      pdfCommentRows([thread('a'), thread('a2')], both, pageOf)
+        .filter((r) => !r.bare)
+        .map((r) => r.id),
+    ).toEqual(['a', 'a2']);
   });
 });
 
@@ -140,7 +141,9 @@ describe("pdfCommentRows with the file's own threads", () => {
     expect(
       pdfCommentRows([fileThread('o:9')], marks, pageOf, new Map([['o:9', P2]]))[0]!.label,
     ).toBe('on an area, page 1');
-    expect(pdfCommentRows([fileThread('o:8')], marks, pageOf)[0]!.deleted).toBe(true);
+    expect(
+      pdfCommentRows([fileThread('o:8')], marks, pageOf).find((r) => r.id === 'o:8')!.deleted,
+    ).toBe(true);
   });
 });
 
@@ -169,5 +172,26 @@ describe('pdfCommentRows: the facets the panel filters by', () => {
   it("gives a file's thread whose mark is not read yet its page alone", () => {
     const [row] = pdfCommentRows([thread('o:9')], new Map(), pageOf, new Map([['o:9', P2]]));
     expect([row!.place, row!.anchorKind, row!.colour]).toEqual([2, undefined, undefined]);
+  });
+});
+
+// comments.md "The comments panel": Marks without comments lists every mark with no thread, by page and place.
+describe('pdfCommentRows: marks without comments', () => {
+  const pageOf = (name: PageName) => (name === P1 ? 1 : name === P2 ? 2 : null);
+
+  it('lists a mark with no thread as a bare row in its place, and none on a page this PDF lacks', () => {
+    const lost = ellipse('lost', PageName.ofObject(99));
+    const marks = new Map([highlight('h'), ellipse('e', P2), lost].map((m) => [m.id, m]));
+    const rows = pdfCommentRows([thread('h')], marks, pageOf);
+    expect(rows.map((r) => [r.id, r.bare, r.label, r.comments.length])).toEqual([
+      ['h', undefined, "on 'quarterly results', page 1", 1],
+      ['e', true, 'on an area, page 2', 0],
+    ]);
+    expect(rows[1]).toMatchObject({
+      place: 2,
+      anchorKind: 'Ellipse',
+      resolved: false,
+      deleted: false,
+    });
   });
 });

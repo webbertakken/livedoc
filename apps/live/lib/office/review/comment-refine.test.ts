@@ -220,5 +220,14 @@ describe('shownLabel', () => {
   it('says how many of how many', () => {
     expect(shownLabel(3, 12)).toBe('3 of 12 comments');
     expect(shownLabel(0, 1)).toBe('0 of 1 comment');
+    expect(shownLabel(1, 1, true)).toBe('1 of 1 mark');
+    expect(shownLabel(2, 5, true)).toBe('2 of 5 marks');
+  });
+});
+
+describe('sortRows: unread', () => {
+  it('puts the unread first, each part in place order', () => {
+    const rows = [row('a'), row('b', { unread: true }), row('c'), row('d', { unread: true })];
+    expect(ids(sortRows(rows, 'unread'))).toEqual(['b', 'd', 'a', 'c']);
   });
 });

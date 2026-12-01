@@ -121,6 +121,36 @@ describe('the labels', () => {
   });
 
   it('counts comments', () => {
-    expect([0, 1, 3].map(countLabel)).toEqual(['0 comments', '1 comment', '3 comments']);
+    expect([0, 1, 3].map((n) => countLabel(n))).toEqual(['0 comments', '1 comment', '3 comments']);
+  });
+});
+
+// 035-pdf-documents/comments.md "The comments panel": Which reads Unread, Ticked and Marks without comments too; a
+// mark without comments is listed under its own choice alone.
+describe('filterRows, a reader’s states', () => {
+  const rows = [
+    row('u', { unread: true }),
+    row('t', { ticked: true, resolved: true }),
+    row('b', { bare: true, comments: [] }),
+  ];
+  const ids = (state: ReviewFilters['state']) =>
+    filterRows(rows, { ...ReviewFilters.initial, state }, ME).map((r) => r.id);
+
+  it('lists threads alone under All, Open and Resolved', () => {
+    expect(ids('all')).toEqual(['u', 't']);
+    expect(ids('open')).toEqual(['u']);
+    expect(ids('resolved')).toEqual(['t']);
+  });
+
+  it('lists the unread, the ticked and the marks without comments', () => {
+    expect(ids('unread')).toEqual(['u']);
+    expect(ids('ticked')).toEqual(['t']);
+    expect(ids('bare')).toEqual(['b']);
+  });
+
+  it('counts marks under Marks without comments', () => {
+    expect(countLabel(1, 'bare')).toBe('1 mark');
+    expect(countLabel(3, 'bare')).toBe('3 marks');
+    expect(countLabel(3, 'unread')).toBe('3 comments');
   });
 });

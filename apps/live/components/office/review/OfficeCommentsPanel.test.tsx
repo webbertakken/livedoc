@@ -8,6 +8,7 @@ import type { Comment } from '@livedoc/document';
 import { ReviewFilters, type ReviewThreadRow } from '@/lib/office/review/comment-filters';
 import { ReviewRefine } from '@/lib/office/review/comment-refine';
 import { OfficeCommentsPanel } from './OfficeCommentsPanel';
+import { goLabel } from './OfficeCommentsPanelRow';
 
 afterEach(cleanup);
 
@@ -318,5 +319,116 @@ describe('OfficeCommentsPanel, refined', () => {
   it('offers no Expand all where no thread has a reply', () => {
     refined([PLACED[1]!]);
     expect(screen.queryByRole('button', { name: /Expand all/ })).toBeNull();
+  });
+});
+
+// 035-pdf-documents/comments.md "Threads" and "The comments panel": a PDF offers Unread, Ticked and Marks without
+// comments; a row carries its reader's unread dot and tick; a mark without comments is named by its kind and anchor.
+describe('OfficeCommentsPanel, a reader’s states', () => {
+  const READ: ReviewThreadRow[] = [
+    { ...ROWS[0]!, id: 'u', unread: true },
+    { ...ROWS[0]!, id: 't', label: 'ticked words', ticked: true },
+    {
+      id: 'm',
+      label: 'on an area, page 2',
+      deleted: false,
+      resolved: false,
+      group: 't.0',
+      comments: [],
+      bare: true,
+      anchorKind: 'Rectangle',
+    },
+  ];
+  const STATES = ['all', 'open', 'resolved', 'unread', 'ticked', 'bare'] as const;
+
+  it('offers only the three choices where the kind keeps no reading', () => {
+    panel();
+    const which = screen.getByLabelText('Which comments');
+    expect(
+      within(which)
+        .getAllByRole('option')
+        .map((o) => o.textContent),
+    ).toEqual(['All', 'Open', 'Resolved']);
+  });
+
+  it('marks an unread and a ticked row, and keeps marks without comments out of All', () => {
+    panel({ states: STATES }, READ);
+    expect(goButtons()).toHaveLength(2);
+    const [unread, ticked] = screen.getAllByRole('listitem');
+    expect(within(unread!).getByText('Unread')).toBeTruthy();
+    expect(within(ticked!).getByText('Ticked')).toBeTruthy();
+    expect(within(unread!).queryByText('Ticked')).toBeNull();
+  });
+
+  it('lists the unread, the ticked, and the marks without comments by their own choices', () => {
+    panel({ states: STATES }, READ);
+    const which = screen.getByLabelText('Which comments');
+    fireEvent.change(which, { target: { value: 'unread' } });
+    expect(goButtons().map((b) => b.getAttribute('aria-label'))).toEqual([
+      'Go to comment by Ada on “quarterly results”',
+    ]);
+    fireEvent.change(which, { target: { value: 'ticked' } });
+    expect(goButtons()[0]!.getAttribute('aria-label')).toContain('ticked words');
+    fireEvent.change(which, { target: { value: 'bare' } });
+    expect(screen.getByRole('button', { name: 'Go to Rectangle on an area, page 2' })).toBeTruthy();
+    expect(screen.getByText('Rectangle on an area, page 2')).toBeTruthy();
+    expect(screen.getByRole('status').textContent).toBe('1 mark');
+  });
+});
+
+describe('goLabel', () => {
+  it('names a mark without comments by its label alone where its kind is unknown', () => {
+    expect(
+      goLabel({
+        id: 'x',
+        label: '',
+        deleted: false,
+        resolved: false,
+        group: '',
+        comments: [],
+        bare: true,
+      }),
+    ).toBe('Go to mark');
+  });
+});
+
+// comments.md "The comments panel": the count and the filters' choices read the threads, or under Marks without
+// comments, those marks; a mark without comments never counts as a comment.
+describe('OfficeCommentsPanel, refined, with marks without comments', () => {
+  it('counts threads alone under All, and marks under Marks without comments', () => {
+    function Host() {
+      const [filters, setFilters] = useState(ReviewFilters.initial);
+      const [refine, setRefine] = useState(ReviewRefine.initial);
+      return (
+        <OfficeCommentsPanel
+          rows={[
+            { ...ROWS[0]!, anchorKind: 'Note' },
+            { ...ROWS[0]!, id: 'b', comments: [], bare: true, anchorKind: 'Rectangle' },
+          ]}
+          groups={[]}
+          self={{ key: 'me', userId: null }}
+          canComment
+          filters={filters}
+          onFilters={setFilters}
+          onGo={vi.fn()}
+          onReopen={vi.fn()}
+          addHint=""
+          states={['all', 'bare']}
+          refine={{
+            value: refine,
+            onChange: setRefine,
+            pageCount: 1,
+            clearKeys: { shown: '⌘8', aria: 'Meta+8' },
+            onClearAll: vi.fn(),
+          }}
+        />
+      );
+    }
+    render(<Host />);
+    fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'nothing' } });
+    expect(screen.getByText('0 of 1 comment')).toBeTruthy();
+    fireEvent.change(screen.getByRole('searchbox'), { target: { value: '' } });
+    fireEvent.change(screen.getByLabelText('Which comments'), { target: { value: 'bare' } });
+    expect(screen.getByText('1 of 1 mark')).toBeTruthy();
   });
 });

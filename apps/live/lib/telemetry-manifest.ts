@@ -48,6 +48,8 @@ export const EMITTED_EVENT_PAIRS: readonly string[] = [
   'Comment·Opened',
   'Comment·Resolved',
   'Comment·Searched',
+  // A PDF's thread ticked or its tick taken back (035-pdf-documents/comments.md "The comments panel").
+  'Comment·Toggled',
   'Comment·Unresolved',
   // Landing funnel (docs/specs/019-marketing/landing-funnel.md): a public-page CTA brought somebody to /new
   // ('Opened'), and that visit created a document ('Created'). `type` is the

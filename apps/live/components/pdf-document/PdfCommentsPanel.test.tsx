@@ -5,7 +5,10 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import type { OfficePanelsState } from '@/lib/office/useOfficePanels';
-import { ReviewFilters } from '@/lib/office/review/comment-filters';
+import { PageName, type PageInfo } from '@livedoc/pdf-documents';
+import { ReviewFilters, type ReviewThreadRow } from '@/lib/office/review/comment-filters';
+import type { PdfPageChoosing } from '@/lib/pdf-document/usePdfMarkSelection';
+import type { PdfReadingState } from '@/lib/pdf-document/usePdfReading';
 import { ReviewRefine } from '@/lib/office/review/comment-refine';
 import type { PdfCommentFiltersState } from '@/lib/pdf-document/usePdfCommentFilters';
 import type { PdfThreadsState } from '@/lib/pdf-document/usePdfThreads';
@@ -46,6 +49,16 @@ const filters = (refine: ReviewRefine = ReviewRefine.initial) =>
     actions: {},
   }) as unknown as PdfCommentFiltersState;
 
+const reading = {
+  decorate: (rows: readonly ReviewThreadRow[]) => rows,
+  cardReading: vi.fn(),
+} as unknown as PdfReadingState;
+
+const PAGES = [
+  { name: PageName.ofObject(3), width: 612, height: 792 },
+  { name: PageName.ofObject(4), width: 612, height: 792 },
+] as unknown as PageInfo[];
+
 const ADA = { key: 'k', name: 'Ada', colour: '#123', mayDeleteAny: false };
 
 describe('PdfCommentsPanel', () => {
@@ -56,7 +69,9 @@ describe('PdfCommentsPanel', () => {
         panels={panels}
         threads={state}
         filters={filters()}
-        pageCount={2}
+        reading={reading}
+        choosing={null}
+        pages={PAGES}
         commenter={ADA}
         selfUserId={null}
       />,
@@ -75,7 +90,9 @@ describe('PdfCommentsPanel', () => {
         panels={panels}
         threads={threads([])}
         filters={filters()}
-        pageCount={2}
+        reading={reading}
+        choosing={null}
+        pages={PAGES}
         commenter={ADA}
         selfUserId={null}
       />,
@@ -87,7 +104,9 @@ describe('PdfCommentsPanel', () => {
         panels={panels}
         threads={threads([])}
         filters={filters()}
-        pageCount={2}
+        reading={reading}
+        choosing={null}
+        pages={PAGES}
         commenter={null}
         selfUserId={null}
       />,
@@ -102,7 +121,9 @@ describe('PdfCommentsPanel', () => {
         panels={panels}
         threads={threads([row('m1', false)])}
         filters={state}
-        pageCount={2}
+        reading={reading}
+        choosing={null}
+        pages={PAGES}
         commenter={ADA}
         selfUserId={null}
       />,
@@ -116,5 +137,40 @@ describe('PdfCommentsPanel', () => {
     expect(clear.getAttribute('aria-keyshortcuts')).toBe(clearKeys().aria);
     fireEvent.click(clear);
     expect(state.clearAll).toHaveBeenCalled();
+  });
+
+  // comments.md "The comments panel": Marks without comments; a press goes to the mark and chooses it.
+  it('goes to a mark without comments and chooses it', () => {
+    const bare = {
+      id: 'b',
+      label: 'on an area, page 2',
+      deleted: false,
+      resolved: false,
+      group: '',
+      comments: [],
+      bare: true as const,
+      anchorKind: 'Rectangle',
+    };
+    const state = {
+      ...threads([row('m1', false)]),
+      rows: [row('m1', false), bare],
+      marks: new Map([['b', { id: 'b', page: PAGES[1]!.name }]]),
+    } as unknown as PdfThreadsState;
+    const choose = vi.fn();
+    render(
+      <PdfCommentsPanel
+        panels={panels}
+        threads={state}
+        filters={{ ...filters(), filters: { ...ReviewFilters.initial, state: 'bare' } }}
+        reading={reading}
+        choosing={{ choose } as unknown as PdfPageChoosing}
+        pages={PAGES}
+        commenter={ADA}
+        selfUserId={null}
+      />,
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Go to Rectangle on an area, page 2' }));
+    expect(state.go).toHaveBeenCalledWith('b');
+    expect(choose).toHaveBeenCalledWith(1, 'b', false);
   });
 });
