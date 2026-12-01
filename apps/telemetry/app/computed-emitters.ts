@@ -1033,13 +1033,9 @@ export const COMPUTED_EMITTERS: Record<string, ComputedValues> = {
   },
   'apps/live/hooks/canvas/useTabTheme.ts Theme·Changed': { values: THEMES, open: THEME_WHY },
   'apps/live/hooks/canvas/useStylePreview.ts Element·Changed': {
-    // The wordmark fields, and the types the element menu's generic style ops pass through it
-    // (apps/live/lib/element-style-ops.ts): the accent edge, card slots and chip looks.
+    // The types the element menu's generic style ops pass through it (apps/live/lib/element-style-ops.ts): the
+    // accent edge, card slots and chip looks.
     values: [
-      'TextTracking',
-      'TextWeight',
-      'TextCase',
-      'TextArc',
       'AccentEdge',
       'CardSlots',
       'ChipLook',
