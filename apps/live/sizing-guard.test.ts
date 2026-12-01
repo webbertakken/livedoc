@@ -51,7 +51,6 @@ const SIZING_EXCEPTIONS = [
   'components/canvas/ModeButtonFace.tsx',
   'components/canvas/NoteGhost.tsx',
   'components/canvas/page-background-animated.tsx',
-  'components/canvas/page-background-image.tsx',
   'components/canvas/page-background-kinds.tsx',
   'components/canvas/PageMasthead.tsx',
   'components/canvas/PersonNodeFace.tsx',

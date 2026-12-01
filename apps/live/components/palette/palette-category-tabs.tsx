@@ -21,16 +21,13 @@ import { IconPickerTab } from '@/components/palette/IconPickerTab';
 import { StickerPickerTab } from '@/components/palette/StickerPickerTab';
 import { TechPickerTab } from '@/components/palette/TechPickerTab';
 import {
-  DevicePickerTab,
   PaletteCollaborateTab,
   PaletteDataTab,
   PaletteMediaTab,
   PaletteDrawTab,
-  PaletteBuildTab,
   PaletteWriteTab,
   PaletteEventStormingTab,
   PaletteShapesTab,
-  PaletteComponentsTab,
 } from '@/components/palette/palette-create-tabs';
 import type { ComponentProps } from 'react';
 import type { PendingDraw } from '@/lib/draw-mode';
@@ -142,20 +139,14 @@ export function paletteCategoryTabs(
         );
       case 'shapes':
         return <PaletteShapesTab {...tab} tiles={tiles} />;
-      case 'build':
-        return <PaletteBuildTab {...tab} tiles={tiles} />;
       case 'write':
         return <PaletteWriteTab {...tab} tiles={tiles} />;
       case 'draw':
         return <PaletteDrawTab {...tab} tiles={tiles} />;
-      case 'devices':
-        return <DevicePickerTab {...tab} tiles={tiles} />;
       case 'event-storming':
         return <PaletteEventStormingTab {...tab} tiles={tiles} board={esBoardControls} />;
       case 'media':
         return <PaletteMediaTab {...tab} tiles={tiles} />;
-      case 'components':
-        return <PaletteComponentsTab {...tab} tiles={tiles} />;
       case 'data':
         return <PaletteDataTab {...tab} tiles={tiles} />;
       case 'collab-ask':

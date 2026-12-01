@@ -15,7 +15,7 @@ describe('BackgroundKinds', () => {
     const onChange = vi.fn();
     render(
       <BackgroundKinds
-        categories={['solid', 'gradient', 'image', 'animated']}
+        categories={['solid', 'gradient', 'animated']}
         value="gradient"
         current="solid"
         fill={solid}
@@ -27,32 +27,10 @@ describe('BackgroundKinds', () => {
     const group = screen.getByRole('radiogroup', { name: 'Background kind' });
     const radios = screen.getAllByRole('radio');
     expect(group).toBeTruthy();
-    expect(radios.map((r) => r.textContent)).toEqual(['Solid', 'Gradient', 'Image', 'Animated']);
-    expect(radios.map((r) => r.getAttribute('aria-checked'))).toEqual([
-      'false',
-      'true',
-      'false',
-      'false',
-    ]);
+    expect(radios.map((r) => r.textContent)).toEqual(['Solid', 'Gradient', 'Animated']);
+    expect(radios.map((r) => r.getAttribute('aria-checked'))).toEqual(['false', 'true', 'false']);
     fireEvent.click(screen.getByRole('radio', { name: 'Animated' }));
     expect(onChange).toHaveBeenCalledWith('animated');
-  });
-
-  it('lays a logo page’s two kinds across the whole row', () => {
-    render(
-      <BackgroundKinds
-        categories={['solid', 'gradient']}
-        value="solid"
-        current="solid"
-        fill={undefined}
-        accent="#2563eb"
-        themeGradient={undefined}
-        onChange={() => {}}
-      />,
-    );
-    expect(
-      screen.getByRole('radiogroup', { name: 'Background kind' }).style.gridTemplateColumns,
-    ).toBe('repeat(2, minmax(0px, 1fr))');
   });
 });
 
@@ -72,9 +50,6 @@ describe('kindPreview', () => {
     );
     expect(kindPreview('animated', undefined, 'solid', '#2563eb', undefined)).toBe(
       'linear-gradient(135deg, #2563eb55, #2563eb)',
-    );
-    expect(kindPreview('image', undefined, 'solid', '#2563eb', gradient)).toMatch(
-      /^linear-gradient\(180deg/,
     );
   });
 });

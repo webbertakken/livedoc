@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
 import type { PageImageFill } from '@livedoc/document';
-import { backgroundCategoryOf } from './page-paint';
 import { fillCss, pageSheetStyle } from './page-sheet-style';
 import {
   pageImageCssUrl,
@@ -79,8 +78,7 @@ describe('a picture on the sheet', () => {
     expect(pageImagePositionCss('bottom')).toBe('center bottom');
   });
 
-  it('is the Image category, its swatch its tone under its overlay', () => {
-    expect(backgroundCategoryOf(fill())).toBe('image');
+  it('draws its swatch as its tone under its overlay', () => {
     expect(fillCss(fill({ tone: '#000000', overlay: { kind: 'light', strength: 0.5 } }))).toBe(
       '#808080',
     );

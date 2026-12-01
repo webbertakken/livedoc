@@ -26,8 +26,6 @@ import { DraftText } from './DraftText';
 import { SectionRule } from './SectionRule';
 import { useFormBuilder } from './form-builder-context';
 
-// The cover's choices: a slide's Background categories but the picture (docs/specs/030-forms/forms.md "The form card").
-const COVER_CATEGORIES = ['solid', 'gradient', 'animated'] as const;
 // Wide enough for the motion tiles and their names to sit three across with room, as on a slide's panel.
 const COVER_POPOVER_W = 380;
 
@@ -115,7 +113,6 @@ export function FormHeaderCard({ sections }: { sections: number }) {
               {/* A slide's Background and Pattern (docs/specs/007-editor/pages-mode.md "Backgrounds"), no picture. */}
               <BackgroundSection
                 page={coverPage}
-                only={COVER_CATEGORIES}
                 themePresets={themePresets}
                 onBackground={(patch) => {
                   setPreview(null);

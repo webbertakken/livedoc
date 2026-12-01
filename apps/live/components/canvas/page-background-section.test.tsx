@@ -257,12 +257,13 @@ describe('the Animated category', () => {
     return onBackground;
   };
 
-  it('is offered on a slide page alone', () => {
+  it('is offered beside Solid and Gradient, and a cover takes no picture', () => {
     show();
-    expect(screen.queryByRole('radio', { name: 'Animated' })).toBeNull();
-    cleanup();
-    slide();
-    expect(radio('Animated')).toBeTruthy();
+    expect(
+      screen
+        .getAllByRole('radio', { name: /^(Solid|Gradient|Animated|Image)$/ })
+        .map((r) => r.textContent),
+    ).toEqual(['Solid', 'Gradient', 'Animated']);
   });
 
   it('previews a motion on hover and sets it on a press, as a gradient with its motion', () => {

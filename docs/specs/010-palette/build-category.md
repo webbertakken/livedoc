@@ -1,7 +1,6 @@
 # The Build palette category
 
-A top-level palette category in the **Structure** band holding the elements you
-lay a diagram _out_ with, as opposed to the ones you draw _on_ it:
+The catalogue group holding the elements you lay a diagram _out_ with, as opposed to the ones you draw _on_ it:
 
 | Tile          | Came from                            |
 | ------------- | ------------------------------------ |
@@ -36,12 +35,11 @@ them in. **Diagrams** holds the first (Mind node, Org chart, Flowchart, Sequence
 second (Lane, Frame, Stack, Boundary, then Diagram key, Card, Badge, Step number). Tile ids are
 unchanged. Workshop offers the same **Layout** (no Diagrams), with the Timeline after the Boundary.
 
-## In Pages: no Build
+## No mode shows Build
 
-Pages offers no Build. Of its tiles a page uses two, and each sits with its neighbours instead: the **Stack**
-ends **Components** (it lines up the page blocks), the **Table** ends **Data**, under "Tables" (a page reports in
-rows as often as in a chart). The Timeline is in **Concepts**. So no mode offers Build
-itself today; it remains the catalogue home of these tiles.
+No mode's palette shows Build itself: Structured and Workshop lay its tiles out in Diagrams and Layout, above, and
+the Timeline is in **Concepts**. Build remains the catalogue home of these tiles (`build`, their group, which also
+orders them in Draw mode's shapes), with no category body of its own.
 
 ## Why it exists
 
