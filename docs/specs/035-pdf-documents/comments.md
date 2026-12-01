@@ -28,8 +28,8 @@ A PDF's range anchor is a mark, of three shapes:
   begins its thread, as one step of the person's undo: Undo takes back both `(default)`. Cancel or Escape drops it.
 - **The comment colour** is the highlight's first look, the soft yellow, as Acrobat's comment highlight is
   `(default)`.
-- Commenting with nothing selected takes the Note tool; until the Note is built, Comment is dimmed with nothing
-  selected `(default)`.
+- Commenting with no text selected and no mark chosen takes the Note tool; a press places the Note and opens its
+  draft ([Marks](marks.md#making-a-mark)) `(default)`.
 - **Any mark may gain a thread**: pressing a mark and typing in its thread's composer starts one.
   - A press on a mark with no thread, by anyone who comments, shows its composer's card in the margin level with the
     mark, its field not focused, so the keys still move and delete the mark `(default)`.

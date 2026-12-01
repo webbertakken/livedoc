@@ -23,6 +23,7 @@ import {
   type CalloutInput,
   type PolyInput,
   type ShapeInput,
+  type NoteInput,
   type StampInput,
   type TextBoxInput,
 } from './mark';
@@ -622,5 +623,40 @@ describe('a mark’s angle', () => {
     })!;
     expect(callout).not.toHaveProperty('turn');
     expect(Mark.turns(callout)).toBeNull();
+  });
+});
+
+// marks.md "Kinds", "Making a mark": a Note is a glyph in a box, Comment until another glyph is chosen.
+describe('a Note', () => {
+  const note = (over: Record<string, unknown> = {}) => ({
+    id: 'n1',
+    page: 'p:4',
+    rect: [100, 600, 120, 620],
+    colour: '#fdf1a9',
+    opacity: 1,
+    author: 'Ada',
+    createdAt: 1_795_000_000_000,
+    ...over,
+  });
+
+  it('makes a Note of its box, read back unchanged, bounded by its box, never turned', () => {
+    const mark = Mark.note(note() as unknown as NoteInput)!;
+    expect(mark).toEqual({ ...note(), kind: 'note', modifiedAt: note().createdAt });
+    expect(Mark.parse(JSON.parse(JSON.stringify(mark)))).toEqual(mark);
+    expect(Mark.bounds(mark)).toEqual([100, 600, 120, 620]);
+    expect(Mark.turns(mark)).toBeNull();
+  });
+
+  it('keeps a glyph other than Comment, and holds Comment as none', () => {
+    expect(Mark.note(note({ glyph: 'help' }) as unknown as NoteInput)?.glyph).toBe('help');
+    expect(Mark.note(note({ glyph: 'comment' }) as unknown as NoteInput)).not.toHaveProperty(
+      'glyph',
+    );
+  });
+
+  it('refuses a glyph of no name it knows, and a box turned inside out', () => {
+    expect(Mark.note(note({ glyph: 'skull' }) as unknown as NoteInput)).toBeNull();
+    expect(Mark.note(note({ rect: [120, 600, 100, 620] }) as unknown as NoteInput)).toBeNull();
+    expect(Mark.note(note({ rect: [100, 600, 120] }) as unknown as NoteInput)).toBeNull();
   });
 });

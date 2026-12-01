@@ -127,7 +127,14 @@ written into the file as a standard annotation, so any reader shows it. The rese
 - **A Callout's line** runs from what is meant, ending in an open arrowhead there, to a knee `PDF_CALLOUT_KNEE_PT`
   out from the middle of the box's side facing it, then on to that side; the line and the box's border are 1 point
   `(default)`.
-- A new **Note**, **Text** or **Callout** opens for typing at once. Enter starts a new line; Escape, or a press
+- **A Note** is made with the Note tool in hand (S, Insert > Note, or Comment with no text selected and no mark
+  chosen): a press places its glyph, `PDF_NOTE_SIZE_PT` square, its top left at the press, moved onto the page where it
+  would leave it, and opens its thread's draft card beside it, its field focused `(default)`.
+  - Comment makes the Note and begins its thread with the words, one step of undo; Cancel, Escape, a press elsewhere
+    or nothing typed but spaces makes nothing. Either way Select is in hand again `(default)`.
+  - **Its first look** is the comment colour, the soft yellow, at full opacity, its glyph Comment `(default)`.
+  - Its colour, opacity and glyph change (Format, Properties); it is moved, never resized or turned `(default)`.
+- A new **Text** or **Callout** opens for typing at once. Enter starts a new line; Escape, or a press
   anywhere else, ends the typing, and a press that ends it makes nothing else `(default)`. Ended with nothing typed
   but spaces, it is removed and no mark is made; else the mark is made, one step of undo.
 - Its writing direction is taken from what is typed, as a [field](fields.md#filling)'s is: a paragraph whose first
@@ -521,6 +528,10 @@ question mark. The research is [Every script in a mark's words](../../research/p
   `LE` `OpenArrow`, `Rect` the box and the line together and `RD` the box within it. Their appearance streams set the words as the page
   shows them, line for line, in Helvetica, the standard's own face every reader holds, or in the mark faces
   ([Words in every script](#words-in-every-script)).
+- **A Note** is written as a `Text` with `Name` its glyph (`Comment`, `Note`, `Help`, `Key`, `Insert`, `Paragraph`,
+  `NewParagraph`), `Rect` its box and its appearance drawn by LiveDoc, the glyph on the colour; its words are its
+  thread's ([Comments](comments.md#in-the-file)). A file's `Text` is read as a Note, a `Name` of none of these as
+  Comment `(default)`.
 - **A stamp** is written as a `Stamp` with `Name` the standard's name for it (`Approved`, `NotApproved`, `Draft`,
   `Final`, `Confidential`, `ForComment`, `ForPublicRelease`, `NotForPublicRelease`, `AsIs`, `Expired`,
   `Experimental`, `Departmental`, `Sold`, `TopSecret`), or LiveDoc's own name for the rest (`SignHere`,
@@ -571,6 +582,7 @@ question mark. The research is [Every script in a mark's words](../../research/p
 | `PDF_CLOUD_ARC_PT`                   | 12                  | `(default)` A Cloud's arc across, in points, as drawn; safe range 6 to 24                          |
 | `PDF_ARROW_HEAD_WIDTHS`              | 4                   | `(default)` An arrowhead's side, in line widths; safe range 3 to 6                                 |
 | `PDF_ARROW_HEAD_MIN_PT`              | 6                   | `(default)` An arrowhead's side at the least, in points; safe range 4 to 10                        |
+| `PDF_NOTE_SIZE_PT`                   | 20                  | `(default)` A Note's glyph, square, in points; safe range 12 to 32                                 |
 | `PDF_TEXT_BOX_WIDTH_PT`              | 216                 | `(default)` A Text box opened by a press, in points, before it narrows; safe range 144 to 360      |
 | `PDF_TEXT_PADDING_PT`                | 2                   | `(default)` Room between a Text's or a Callout's box and its words, in points; safe 0 to 6         |
 | `PDF_TEXT_SIZE_MIN_PT`               | 4                   | `(default)` The smallest size a Text's or a Callout's words are set at, in points                  |

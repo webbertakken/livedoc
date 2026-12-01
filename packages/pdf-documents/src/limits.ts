@@ -91,6 +91,8 @@ export const PDF_MARK_NUDGE_FAR_PT = 10;
 export const PDF_ARROW_HEAD_WIDTHS = 4;
 /** (default) An arrowhead's side at the least, in points (marks.md "Limits"). Safe range: 4 to 10. */
 export const PDF_ARROW_HEAD_MIN_PT = 6;
+/** (default) A Note's glyph, square, in points (marks.md "Limits"). Safe range: 12 to 32. */
+export const PDF_NOTE_SIZE_PT = 20;
 /** (default) A Text box opened by a press, in points, before it narrows to its words (marks.md "Limits"). Safe
  *  range: 144 to 360. */
 export const PDF_TEXT_BOX_WIDTH_PT = 216;

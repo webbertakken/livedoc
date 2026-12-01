@@ -7,6 +7,7 @@ import {
   LINE_STYLES,
   MARK_KIND_LABELS,
   Mark,
+  NOTE_GLYPHS,
   STAMP_MAX_LINES,
   type Box,
   type LineEnd,
@@ -15,6 +16,7 @@ import {
   type TextAlign,
 } from '../mark';
 import { MarkDrawing } from '../mark-drawing';
+import { NOTE_FILE_NAMES } from '../note-glyphs';
 import type { PageName } from '../page-name';
 import { PdfDate } from '../pdf-date';
 import {
@@ -448,6 +450,15 @@ function valueOf(
     const [x1, y1, ...rest] = callout;
     const line = callout.length >= 6 ? callout.slice(0, 6) : [x1, y1, x1, y1, ...rest.slice(0, 2)];
     return { ...typed, kind: 'callout', rect: innerBox(file, annotation, rect), callout: line };
+  }
+  // A `Text` is a Note, its glyph its `Name`; one that answers another is a reply in its thread, never a Note.
+  if (subtype === 'text') {
+    if (mark.answers && !mark.answers.grouped) return undefined;
+    const fileName = file.written(64, (buffer, size) =>
+      p.FPDFAnnot_GetStringValue(annotation, 'Name', buffer, size),
+    );
+    const glyph = NOTE_GLYPHS.find((each) => NOTE_FILE_NAMES[each] === fileName.replace(/^\//, ''));
+    return { ...baseOf(mark, name, mark.colour), kind: 'note', rect, glyph: glyph ?? 'comment' };
   }
   if (subtype === 'stamp') {
     const fileName = file.written(64, (buffer, size) =>

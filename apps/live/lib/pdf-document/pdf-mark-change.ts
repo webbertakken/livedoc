@@ -34,6 +34,7 @@ export const MARK_KIND_NAMES = {
   text: 'Text',
   callout: 'Callout',
   stamp: 'Stamp',
+  note: 'Note',
 } as const satisfies Readonly<Record<MarkKind, string>>;
 
 export { MARK_KIND_LABELS };

@@ -127,6 +127,7 @@ const toolName = (tool: PdfPageTool): string => {
   if (tool === 'drawing') return 'Drawing';
   if (tool === 'erase') return 'Erase';
   if (tool === 'stamp') return 'Stamp';
+  if (tool === 'note') return 'Note';
   if (isShapeTool(tool)) return SHAPE_NAMES[tool];
   if (isTypedTool(tool)) return TYPED_NAMES[tool];
   return TEXT_MARK_NAMES[tool];

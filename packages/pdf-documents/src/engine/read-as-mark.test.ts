@@ -229,6 +229,15 @@ describe('a mark saved here, opened again', () => {
         ],
         rect: [300, 500, 480, 555],
       },
+      { ...base, id: 'nc', kind: 'note', colour: '#fdf1a9', rect: [40, 740, 60, 760] },
+      {
+        ...base,
+        id: 'nh',
+        kind: 'note',
+        colour: '#086f1e',
+        rect: [520, 740, 540, 760],
+        glyph: 'help',
+      },
     ];
     const marks = values.map((value) => Mark.parse(value)!);
     expect(marks.every(Boolean)).toBe(true);
@@ -267,6 +276,31 @@ describe('a file’s stamp of more lines than a stamp holds', () => {
       kind: 'stamp',
       lines: ['APPROVED', 'by Ada', 'Chief'],
     });
+  });
+});
+
+// marks.md "In the file": a file's `Text` is a Note, its glyph its `Name` (one LiveDoc does not draw as Comment); a
+// `Text` that answers another is a reply in its thread, never a Note.
+describe('a file’s Text', () => {
+  it('reads as a Note by its glyph, and a reply as none', async () => {
+    opened(
+      await engine.open(
+        pageWith([
+          '<< /Type /Annot /Subtype /Text /NM (key) /Name /Key /Rect [100 600 120 620] /C [1 1 0] >>',
+          '<< /Type /Annot /Subtype /Text /NM (odd) /Name /Star /Rect [200 600 220 620] /C [1 1 0] >>',
+          '<< /Type /Annot /Subtype /Text /NM (reply) /IRT 4 0 R /Rect [100 600 120 620] /Contents (Yes) >>',
+        ]),
+      ),
+    );
+    const read = new Map((await engine.fileMarks(0)).map((mark) => [mark.id, mark.mark]));
+    expect(read.get('key')).toMatchObject({
+      kind: 'note',
+      glyph: 'key',
+      rect: [100, 600, 120, 620],
+    });
+    expect(read.get('odd')).toMatchObject({ kind: 'note' });
+    expect(read.get('odd')).not.toHaveProperty('glyph');
+    expect(read.get('reply')).toBeNull();
   });
 });
 
@@ -349,7 +383,7 @@ describe('a mark another program wrote', () => {
 
   it('is none where LiveDoc cannot read it as one of its own', async () => {
     const marks = await readFrom([
-      '<< /Type /Annot /Subtype /Text /Rect [10 10 30 30] /Contents (A note) >>',
+      '<< /Type /Annot /Subtype /Text /Rect [30 30 30 30] /Contents (A note of no size) >>',
       '<< /Type /Annot /Subtype /Stamp /Rect [100 600 300 650] /Name /OurOwnLogo >>',
       '<< /Type /Annot /Subtype /FreeText /Rect [100 100 300 150] /Contents (   ) /DA (/Helv 12 Tf 0 g) >>',
       '<< /Type /Annot /Subtype /Square /NM (a b) /Rect [10 10 30 30] >>',

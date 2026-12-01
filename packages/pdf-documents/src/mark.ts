@@ -52,8 +52,21 @@ export const MARK_KINDS = [
   ...POLY_MARK_KINDS,
   ...TYPED_MARK_KINDS,
   'stamp',
+  'note',
 ] as const;
 export type MarkKind = (typeof MARK_KINDS)[number];
+
+/** A Note's glyphs (marks.md "Changing a mark"), the standard's own; Comment until another is chosen. */
+export const NOTE_GLYPHS = [
+  'comment',
+  'note',
+  'help',
+  'key',
+  'insert',
+  'paragraph',
+  'new-paragraph',
+] as const;
+export type NoteGlyph = (typeof NOTE_GLYPHS)[number];
 
 /** A line's style (marks.md "Changing a mark": Format > Line style); Solid is held as no style at all. */
 export const LINE_STYLES = ['solid', 'dashed', 'dotted', 'dash-dot', 'long-dashes'] as const;
@@ -106,6 +119,7 @@ export const MARK_KIND_LABELS = {
   text: 'Text',
   callout: 'Callout',
   stamp: 'Stamp',
+  note: 'Note',
 } as const satisfies Readonly<Record<MarkKind, string>>;
 
 /** What a mark drawn as a line holds of its line's look past its width. */
@@ -231,7 +245,17 @@ export type StampMark = MarkBase & {
   readonly picture?: StampPicture;
 };
 
-export type Mark = TextMark | DrawingMark | LineMark | ShapeMark | PolyMark | TypedMark | StampMark;
+/** A Note (marks.md "Kinds"): a glyph in a box, placed by a press; its words are its thread's. */
+export type NoteMark = MarkBase & {
+  readonly kind: 'note';
+  /** The box its glyph is drawn in, `PDF_NOTE_SIZE_PT` square when made here; a file's as the file has it. */
+  readonly rect: Box;
+  /** Its glyph (marks.md "Changing a mark"); absent for Comment. */
+  readonly glyph?: Exclude<NoteGlyph, 'comment'>;
+};
+
+export type Mark =
+  TextMark | DrawingMark | LineMark | ShapeMark | PolyMark | TypedMark | StampMark | NoteMark;
 
 // A LiveDoc id, or a file mark's own: its `NM` as files name marks (a GUID in braces, dotted names) or `o:<object>`.
 const ID = /^[A-Za-z0-9_.:{}-]{1,64}$/;
@@ -293,6 +317,7 @@ export type PolyInput = Omit<PolyMark, 'kind' | 'modifiedAt'>;
 export type TextBoxInput = Omit<TextBoxMark, 'kind' | 'modifiedAt'>;
 export type CalloutInput = Omit<CalloutMark, 'kind' | 'modifiedAt'>;
 export type StampInput = Omit<StampMark, 'kind' | 'modifiedAt'>;
+export type NoteInput = Omit<NoteMark, 'kind' | 'modifiedAt'>;
 
 /** What every kind holds, checked and bounded; null where any of it is not what a mark holds. */
 /** A subject as a mark holds it: trimmed, cut to its most; nothing for none, or a blank one. */
@@ -475,6 +500,20 @@ function stampOf(base: MarkBase, v: Record<string, unknown>): StampMark | null {
   };
 }
 
+function noteOf(base: MarkBase, v: Record<string, unknown>): NoteMark | null {
+  if (!isFour(v.rect)) return null;
+  const [left, bottom, right, top] = v.rect;
+  if (left >= right || bottom >= top) return null;
+  const named = v.glyph !== undefined && v.glyph !== null && v.glyph !== 'comment';
+  if (named && !NOTE_GLYPHS.includes(v.glyph as NoteGlyph)) return null;
+  return {
+    ...base,
+    kind: 'note',
+    rect: [left, bottom, right, top],
+    ...(named ? { glyph: v.glyph as Exclude<NoteGlyph, 'comment'> } : {}),
+  };
+}
+
 /** A custom stamp's picture, where the stamp is one and the picture whole; nothing for any other stamp. */
 function pictureOf(stamp: string, value: unknown): { picture?: StampPicture } {
   const picture = CustomStamp.isId(stamp) ? CustomStamp.picture(value) : null;
@@ -500,6 +539,7 @@ const KIND_OF: Readonly<
   text: typedOf,
   callout: typedOf,
   stamp: stampOf,
+  note: noteOf,
 };
 
 /** Every x, y of a mark's geometry, flat. */
@@ -570,6 +610,10 @@ export const Mark = {
   /** A stamp in a box, or null when what is given is no stamp. */
   stamp: (input: StampInput): StampMark | null =>
     Mark.parse({ ...input, kind: 'stamp', modifiedAt: input.createdAt }) as StampMark | null,
+
+  /** A Note in a box, or null when what is given is no Note. */
+  note: (input: NoteInput): NoteMark | null =>
+    Mark.parse({ ...input, kind: 'note', modifiedAt: input.createdAt }) as NoteMark | null,
 
   /** A Line's or an Arrow's second end until changed. */
   firstEnd: (kind: LineMarkKind): LineEnd => FIRST_ENDS[kind],
