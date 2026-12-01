@@ -100,6 +100,7 @@ export function CommentThreadList({
   noteOf,
   reactionsOf,
   onReact,
+  keptAsWritten,
 }: {
   thread: CommentThread | undefined;
   readOnly: boolean;
@@ -118,6 +119,8 @@ export function CommentThreadList({
   reactionsOf?: (comment: Comment) => readonly ReactionChip[];
   // Adds or takes back this session's reaction; absent: the chips are text.
   onReact?: (commentId: string, emoji: string, on: boolean) => void;
+  // A comment kept as its file wrote it (a PDF's, comments.md "In the file"): never deleted, edited or reacted to.
+  keptAsWritten?: (comment: Comment) => boolean;
 }) {
   const resolved = thread?.resolved ?? false;
   const comments = thread?.comments ?? [];
@@ -131,33 +134,38 @@ export function CommentThreadList({
     );
   return (
     <ul className={className}>
-      {comments.map((c) => (
-        <CommentRow
-          key={c.id}
-          comment={c}
-          resolved={resolved}
-          density={density}
-          onDelete={
-            !readOnly || (c.authorId !== undefined && c.authorId === selfId)
-              ? () => onDeleteComment(c.id)
-              : undefined
-          }
-          onEdit={
-            onEditComment && selfId && c.authorId === selfId
-              ? (text) => onEditComment(c.id, text)
-              : undefined
-          }
-          note={noteOf?.(c) ?? null}
-          reactions={
-            reactionsOf ? (
-              <CommentReactions
-                chips={reactionsOf(c)}
-                onReact={onReact && !resolved ? (emoji, on) => onReact(c.id, emoji, on) : undefined}
-              />
-            ) : null
-          }
-        />
-      ))}
+      {comments.map((c) => {
+        const kept = keptAsWritten?.(c) === true;
+        return (
+          <CommentRow
+            key={c.id}
+            comment={c}
+            resolved={resolved}
+            density={density}
+            onDelete={
+              !kept && (!readOnly || (c.authorId !== undefined && c.authorId === selfId))
+                ? () => onDeleteComment(c.id)
+                : undefined
+            }
+            onEdit={
+              !kept && onEditComment && selfId && c.authorId === selfId
+                ? (text) => onEditComment(c.id, text)
+                : undefined
+            }
+            note={noteOf?.(c) ?? null}
+            reactions={
+              reactionsOf && !kept ? (
+                <CommentReactions
+                  chips={reactionsOf(c)}
+                  onReact={
+                    onReact && !resolved ? (emoji, on) => onReact(c.id, emoji, on) : undefined
+                  }
+                />
+              ) : null
+            }
+          />
+        );
+      })}
     </ul>
   );
 }

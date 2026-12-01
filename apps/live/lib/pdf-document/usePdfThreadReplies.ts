@@ -60,10 +60,14 @@ export function usePdfThreadReplies({
         debugLog('[pdf] thread-refused reason=thread_full');
         return onProblem(THREAD_FULL_COPY);
       }
-      if (!PdfThreads.reply(doc, mark, comment(text, mentions, assignee), PDF_THREADS_ORIGIN))
-        return;
+      const made = comment(text, mentions, assignee);
+      // A thread only the file holds: the reply begins LiveDoc's thread on its mark (comments.md "In the file").
+      if (PdfThreads.reply(doc, mark, made, PDF_THREADS_ORIGIN))
+        debugLog(`[pdf] thread-replied mark=${mark} mentions=${mentions.length}`);
+      else if (thread && PdfThreads.begin(doc, mark, made, PDF_THREADS_ORIGIN))
+        debugLog(`[pdf] thread-begun mark=${mark} mentions=${mentions.length} on=file`);
+      else return;
       track('Comment', 'Added', 'Pdf');
-      debugLog(`[pdf] thread-replied mark=${mark} mentions=${mentions.length}`);
       notify(text, mentions, assignee);
     },
     [doc, commenter, threads, comment, onProblem, notify],

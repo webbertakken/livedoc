@@ -111,6 +111,7 @@ export {
   type PdfStored,
 } from './live-changes';
 export { PDF_THREAD_MAX_COMMENTS, PdfThreads, type PdfThread } from './threads';
+export { PdfFileThreads, type FileThread, type FileThreadComment } from './file-threads';
 export { PDF_REVIEWING_ROOTS, pdfLevelAsked, type PdfLevelAsked } from './level-asked';
 export { pdfDigest, type PdfDigest } from './digest';
 export { pdfCollabRows, pdfThreadLabel } from './collab-rows';

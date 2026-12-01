@@ -8,11 +8,13 @@
 import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import type { CommentMention } from '@livedoc/document';
 import {
+  PdfFileThreads,
   PdfThreads,
   type Mark,
   type Box,
   type PageInfo,
   type PagePoint,
+  type PdfEngine,
   type PdfThread,
   type TextSelection,
 } from '@livedoc/pdf-documents';
@@ -29,6 +31,7 @@ import type { PdfChangeableStore } from './pdf-changeable-marks';
 import { addCommentedHighlight, PDF_THREADS_ORIGIN } from './pdf-comment';
 import { pdfCommentRows } from './pdf-comment-rows';
 import { addNote } from './pdf-note';
+import { usePdfFileThreads } from './usePdfFileThreads';
 import { usePdfThreadReplies } from './usePdfThreadReplies';
 import type { PdfPageStamping } from './usePdfStampTool';
 import { INSERT_COMMENT } from './pdf-menus';
@@ -72,7 +75,12 @@ export function usePdfThreads({
   noteTool = null,
   notify: emails = NO_SEND,
 }: {
-  ready: Pick<PdfReady, 'binding' | 'pages' | 'storedFile' | 'undo'> | null;
+  ready:
+    | (Pick<PdfReady, 'binding' | 'pages' | 'storedFile' | 'undo'> & {
+        /** Reads the file's own threads; none read where there is none. */
+        readonly engine?: Pick<PdfEngine, 'fileThreads'>;
+      })
+    | null;
   /** Who comments in this session; none reads the threads alone (office-commenter.ts). */
   commenter: OfficeCommenter | null;
   /** Every mark a thread may be on, the file's own among them. */
@@ -92,7 +100,14 @@ export function usePdfThreads({
 }) {
   const notify = useCommentNotify(emails, countAssigned);
   const doc = ready?.binding.doc ?? null;
-  const [threads, setThreads] = useState<readonly PdfThread[]>(NO_THREADS);
+  const [liveThreads, setThreads] = useState<readonly PdfThread[]>(NO_THREADS);
+  // The file's own threads beside LiveDoc's: one thread a mark (comments.md "In the file").
+  const fileThreads = usePdfFileThreads(ready?.engine ?? null, ready?.storedFile ?? null);
+  const threads = useMemo(
+    () => PdfFileThreads.merge(liveThreads, fileThreads),
+    [liveThreads, fileThreads],
+  );
+  const filePages = useMemo(() => PdfFileThreads.pages(fileThreads), [fileThreads]);
   const [picked, setPicked] = useState<string | null>(null);
   const [held, setDraft] = useState<PdfThreadDraft | null>(null);
   // Whether words were typed in the draft: a press elsewhere drops only an untyped mark's draft.
@@ -136,8 +151,14 @@ export function usePdfThreads({
     typed(false);
   }, []);
   const rows = useMemo(
-    () => pdfCommentRows(threads, markById, (name) => (pageIndex.get(name) ?? -1) + 1 || null),
-    [threads, markById, pageIndex],
+    () =>
+      pdfCommentRows(
+        threads,
+        markById,
+        (name) => (pageIndex.get(name) ?? -1) + 1 || null,
+        filePages,
+      ),
+    [threads, markById, pageIndex, filePages],
   );
 
   // The thread shown: the one picked (sent, gone to), else the one chosen mark's; a resolved or gone one is let go.
@@ -340,14 +361,14 @@ export function usePdfThreads({
   /** Goes to a thread: its page in view and its card shown. */
   const go = useCallback(
     (mark: string) => {
-      const at = markById.get(mark);
-      const index = at ? pageIndex.get(at.page) : undefined;
+      const page = markById.get(mark)?.page ?? filePages.get(mark);
+      const index = page ? pageIndex.get(page) : undefined;
       if (index !== undefined) showPage(index);
       openDraft(null);
       setPicked(mark);
       debugLog(`[pdf] thread-gone-to mark=${mark} placed=${index !== undefined}`);
     },
-    [markById, pageIndex, showPage, openDraft],
+    [markById, filePages, pageIndex, showPage, openDraft],
   );
 
   /** J and K: the next or the previous open thread in the panel's order, from the one shown. */

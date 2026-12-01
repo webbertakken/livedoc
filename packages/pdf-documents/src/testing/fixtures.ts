@@ -3,7 +3,17 @@
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import * as zlib from 'node:zlib';
-import { CryptoKeySigner, PDF } from '@libpdf/core';
+import {
+  CryptoKeySigner,
+  PDF,
+  PdfArray,
+  PdfDict,
+  PdfName,
+  PdfNumber,
+  PdfString,
+  type PdfRef,
+} from '@libpdf/core';
+import { COMMENT_TEXT_MAX } from '@livedoc/live-updates';
 import * as asn1js from 'asn1js';
 import * as pkijs from 'pkijs';
 import type { PdfDocumentInfo } from '../engine-contract';
@@ -501,6 +511,100 @@ export async function signedPdf(reason = 'I approve'): Promise<Uint8Array<ArrayB
   return signed.bytes as Uint8Array<ArrayBuffer>;
 }
 export { taggedPdf } from './tagged';
+
+const reviewedAt = (seconds: number) => `D:202611211400${String(seconds).padStart(2, '0')}Z`;
+const reviewedString = (text: string) => PdfString.fromString(text);
+const reviewedBox = () => PdfArray.of(...[72, 700, 180, 730].map((n) => PdfNumber.of(n)));
+
+/** A file as another reader writes comments (comments.md "In the file"): a highlight with words and replies out of date order, a state, a Text
+ *  box's own words, one answered, a Note with no name, a grouped member, an empty shape, and a page two thread. */
+export async function reviewedPdf(): Promise<Uint8Array<ArrayBuffer>> {
+  const pdf = await PDF.load(await textPdf(2));
+  const [one, two] = pdf.getPages();
+  const add = (page: typeof one, entries: Record<string, unknown>): PdfRef => {
+    const ref = pdf.register(
+      PdfDict.of({
+        Type: PdfName.of('Annot'),
+        Rect: reviewedBox(),
+        ...(entries as Record<string, never>),
+      }),
+    );
+    const list = page!.dict.getArray('Annots');
+    if (list) list.push(ref);
+    else page!.dict.set('Annots', PdfArray.of(ref));
+    return ref;
+  };
+  const highlight = add(one, {
+    Subtype: PdfName.of('Highlight'),
+    NM: reviewedString('h1'),
+    Contents: reviewedString('Check this figure'),
+    T: reviewedString('Kim'),
+    CreationDate: reviewedString(reviewedAt(1)),
+  });
+  add(one, {
+    Subtype: PdfName.of('Text'),
+    IRT: highlight,
+    RT: PdfName.of('R'),
+    NM: reviewedString('r-late'),
+    Contents: reviewedString('Fixed now'),
+    T: reviewedString('Lee'),
+    CreationDate: reviewedString(reviewedAt(9)),
+  });
+  add(one, {
+    Subtype: PdfName.of('Text'),
+    IRT: highlight,
+    NM: reviewedString('r-early'),
+    Contents: reviewedString('x'.repeat(COMMENT_TEXT_MAX + 10)),
+    T: reviewedString('Kim'),
+    M: reviewedString(reviewedAt(5)),
+  });
+  add(one, {
+    Subtype: PdfName.of('Text'),
+    IRT: highlight,
+    NM: reviewedString('h1-state'),
+    StateModel: reviewedString('Review'),
+    State: reviewedString('Accepted'),
+    M: reviewedString(reviewedAt(10)),
+  });
+  add(one, {
+    Subtype: PdfName.of('FreeText'),
+    NM: reviewedString('box'),
+    Contents: reviewedString('Words of a box'),
+  });
+  const answered = add(one, {
+    Subtype: PdfName.of('FreeText'),
+    NM: reviewedString('box2'),
+    Contents: reviewedString('Another box'),
+  });
+  add(one, {
+    Subtype: PdfName.of('Text'),
+    IRT: answered,
+    NM: reviewedString('box2-reply'),
+    Contents: reviewedString('About the box'),
+    T: reviewedString('Kim'),
+    CreationDate: reviewedString(reviewedAt(3)),
+  });
+  add(one, {
+    Subtype: PdfName.of('Text'),
+    Contents: reviewedString('A loose note'),
+    CreationDate: reviewedString(reviewedAt(2)),
+  });
+  add(one, {
+    Subtype: PdfName.of('Square'),
+    IRT: highlight,
+    RT: PdfName.of('Group'),
+    NM: reviewedString('member'),
+    Contents: reviewedString('Grouped words'),
+  });
+  add(one, { Subtype: PdfName.of('Square'), NM: reviewedString('empty') });
+  add(two, {
+    Subtype: PdfName.of('Square'),
+    NM: reviewedString('sq2'),
+    Contents: reviewedString('On page two'),
+    T: reviewedString('Lee'),
+  });
+  return (await pdf.save()) as Uint8Array<ArrayBuffer>;
+}
 
 /** An annotation of a file as a test reads it: its name, kind, words, and the name of the annotation it answers. */
 export type FileAnnotation = {

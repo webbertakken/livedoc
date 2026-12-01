@@ -20,7 +20,7 @@ import {
   TEXT_STYLE_MARK,
 } from './live-names';
 import { isSuggestionMark, type SuggestionMark } from './live-suggestions';
-import { FILE_AUTHOR_COLOUR } from './live-thread-files';
+import { FILE_AUTHOR_COLOUR } from '@livedoc/document';
 
 type Attributes = Record<string, unknown>;
 

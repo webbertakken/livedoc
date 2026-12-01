@@ -49,6 +49,7 @@ function engineThat(opens: PdfOpened, unlocks: PdfOpened[] = []) {
     drawPage: vi.fn(async () => null),
     selectText: vi.fn(async () => null),
     fileMarks: vi.fn(async () => []),
+    fileThreads: vi.fn(async () => []),
     bake: vi.fn(),
     close: vi.fn(),
     terminate: vi.fn(),
