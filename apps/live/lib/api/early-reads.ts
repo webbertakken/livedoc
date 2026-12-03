@@ -12,12 +12,15 @@ import { debugLog } from '../debug-log';
 export const EARLY_READS_WINDOW_MS = 60_000;
 
 // What an early read is, for the trace lines: never its address, which can carry a share code.
-export type EarlyReadLabel = 'participant' | 'share' | 'document' | 'tab';
+export type EarlyReadLabel = 'participant' | 'share' | 'document' | 'tab' | 'text-document-state';
 
 type Answer = { label: EarlyReadLabel; response: Promise<Response | null> };
 
 let openedAt: number | null = null;
 const answers = new Map<string, Answer>();
+// The answers the page took from the pool: a reader that must know its answer was asked before it listened (a live
+// tab's state) asks isEarlyAnswer.
+const takenEarly = new WeakSet<Response>();
 // The reads the page asked itself while the pool was open, which the early path must not ask again.
 const askedByPage = new Set<string>();
 
@@ -92,7 +95,15 @@ export function takeEarlyRead(
   }
   answers.delete(key);
   debugLog(`[early-reads] taken ${answer.label}`);
-  return answer.response;
+  return answer.response.then((res) => {
+    if (res) takenEarly.add(res);
+    return res;
+  });
+}
+
+// Whether this response is an early answer the page took, asked before the page's own reader was there.
+export function isEarlyAnswer(res: Response): boolean {
+  return takenEarly.has(res);
 }
 
 export function resetEarlyReadsForTests(): void {

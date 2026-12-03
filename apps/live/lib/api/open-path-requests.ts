@@ -67,3 +67,17 @@ export async function tabRead(
     }),
   };
 }
+
+// A text document's live state, as its surface reads it to open (docs/specs/016-platform/web-performance.md "A text
+// document's writing beside its tab"), presenting the share code the tab read presents (null for the owner).
+export async function textDocumentStateRead(
+  ownerId: string,
+  documentId: string,
+  tabId: string,
+  shareCode: string | null,
+): Promise<ApiRead> {
+  return {
+    url: `${API_BASE}/documents/${encodeURIComponent(documentId)}/text-documents/${encodeURIComponent(tabId)}/state`,
+    headers: await apiHeaders(ownerId, { share: shareCode }),
+  };
+}

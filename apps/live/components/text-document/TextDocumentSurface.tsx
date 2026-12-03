@@ -36,7 +36,7 @@ import {
 } from '@livedoc/text-documents';
 import { Button, useMediaQuery } from '@livedoc/ui';
 import {
-  apiLoadTextDocumentState,
+  apiOpenTextDocumentState,
   apiLoadTextDocumentStateSince,
   apiPostTextDocumentUpdate,
 } from '@/lib/api/text-documents';
@@ -466,6 +466,7 @@ export function TextDocumentSurface({
     let cancelled = false;
     let teardown = () => {};
     const where = { ownerId, documentId, tabId, shareCode };
+    let stateReadEarly = false;
     const started = performance.now();
     debugLog('[text-document] surface loading', { documentId, tabId, ownerId, shareCode });
     const gate = {
@@ -517,7 +518,16 @@ export function TextDocumentSurface({
               },
               sequence: (op) => to.current.sequence(op),
               post: (update) => apiPostTextDocumentUpdate(where, update),
-              loadState: () => apiLoadTextDocumentState(where),
+              // The open path may have asked the state before this binding listened (web-performance.md "A text
+              // document's writing beside its tab"): then it catches up on what the room relayed meanwhile.
+              loadState: async () => {
+                const { state, readEarly } = await apiOpenTextDocumentState(where);
+                stateReadEarly = readEarly;
+                return state;
+              },
+              get stateReadEarlier() {
+                return stateReadEarly;
+              },
               // A Viewer whose copy the room let go opens the tab again from the new one (viewer-copy-reading.ts).
               loadSince: resettingOnCopyChange(
                 (vector) => apiLoadTextDocumentStateSince(where, vector),

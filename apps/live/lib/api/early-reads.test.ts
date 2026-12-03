@@ -3,6 +3,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   askEarly,
+  isEarlyAnswer,
   EARLY_READS_WINDOW_MS,
   openEarlyReads,
   resetEarlyReadsForTests,
@@ -81,6 +82,13 @@ describe('early reads', () => {
     expect(await (await taken!)!.json()).toEqual({ late: true });
     await early;
     expect(fetchImpl).toHaveBeenCalledTimes(1);
+  });
+
+  it('tells an answer taken from the pool from one the page asked itself', async () => {
+    await askEarly('share', URL_A, GUEST, answering());
+    const taken = (await takeEarlyRead(URL_A, { headers: GUEST })!)!;
+    expect(isEarlyAnswer(taken)).toBe(true);
+    expect(isEarlyAnswer(new Response('{}'))).toBe(false);
   });
 
   it('keeps no read the network failed: the page asks itself', async () => {

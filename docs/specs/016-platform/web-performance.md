@@ -475,6 +475,13 @@ as a different person than the one the session settles, even briefly
   starts at a document's address and lives `EARLY_READS_WINDOW_MS = 60000` (default), then forgets what it holds;
   an early read the network failed is not kept, so the editor asks itself. A read the page asked itself while the
   pool was open is never asked early as well.
+- **A text document's writing beside its tab.** When the tab the open reads first is a text document, its live state
+  (`/documents/<id>/text-documents/<tab>/state`) is asked early too, at once, beside the surface's code, as the
+  surface asks it (the same person, the share code the tab read presents), so the surface takes its writing from the
+  pool rather than asking only once its code has arrived and run. The surface's room binding treats a state taken
+  from the pool as read before it could hear the room, and catches up on what the room relayed meanwhile, as a PDF's
+  does ([Live state](../006-document/kinds-outside-the-canvas.md#live-state)). Other kinds' content is not asked
+  early (default).
 - Nothing is written early but the guest id the editor would mint: a first visit's participant row is still
   written by the editor. A document in This Browser asks the server nothing; an embed, a workbench and every
   other address ask nothing early.
