@@ -210,7 +210,14 @@ Production lives at **`https://docs.nu`**. The apex routes to the router worker 
 - `https://docs.nu/telemetry` → telemetry dashboard; `https://docs.nu/help` → help centre (both prefix-stripped).
 - Everything else → marketing.
 
-The workers themselves remain reachable at their default `*.workers.dev` URLs for direct testing.
+### Addresses
+
+- No production worker has a `*.workers.dev` address, nor version preview URLs: `workers_dev = false` and
+  `preview_urls = false` in each app's `wrangler.toml` (Webber, 2026-12-03).
+- The router is reached only at `docs.nu`, the MCP worker only at `mcp.docs.nu`, and the five apps behind the router
+  only through its service bindings, so every request passes the docs.nu zone's firewall
+  ([Vulnerability scans](vulnerability-scans.md)).
+- A pull request preview keeps its router on workers.dev on purpose ([Preview deployments](preview-deployments.md)).
 
 ## What this spec does **not** yet cover
 
