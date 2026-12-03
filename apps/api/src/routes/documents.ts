@@ -15,6 +15,7 @@ import {
   getDocument,
   getDocumentForOpen,
   getDocumentThumbMeta,
+  setNotebookRecord,
   readReorderEntries,
   reorderTabs,
   setDocumentPresentation,
@@ -38,6 +39,7 @@ import {
   gateEdit,
   gateGrant,
   missingDocument,
+  mayRecordNotebookOrigin,
   requireOwner,
   type DocumentRouteContext,
   type RouteContext,
@@ -45,6 +47,7 @@ import {
 } from './context';
 import { handleDocumentCollection } from './document-collection-route';
 import { handleDocumentCopy } from './document-copy-route';
+import { asksNotebookRecord, readNotebookRecord } from './notebook-origin-route';
 import { askRoom, documentRoom } from '../document-room/document-client';
 import { identityOf } from '../document-room/document-route';
 import { ServerTiming, withServerTiming } from '../server-timing';
@@ -139,6 +142,10 @@ export async function handleDocumentRequest(ctx: DocumentRouteContext): Promise<
         // clear. Absent leaves the stored deck alone, so an ordinary rename
         // can never wipe it.
         presentation?: string | null;
+        // What a reMarkable notebook made (docs/specs/020-import-export/remarkable-import.md "Notebook origin"): null
+        // clears, absent leaves alone.
+        notebookOrigin?: unknown;
+        notebookNotes?: unknown;
       };
       const owner = requireOwner(ctx);
       if (owner instanceof Response) return owner;
@@ -156,6 +163,17 @@ export async function handleDocumentRequest(ctx: DocumentRouteContext): Promise<
       // edit-role share visitor can touch metadata.
       const allowed = await gateEdit(ctx, id, ownerId, existing.teamId);
       if (!allowed) return forbidden();
+      // The origin is the owner's or their team's to record, never a share link editor's; validated whole first.
+      const notebook = readNotebookRecord(body, 'put');
+      if (notebook instanceof Response) return notebook;
+      if (asksNotebookRecord(notebook) && !(await mayRecordNotebookOrigin(ctx, existing))) {
+        console.warn('[notebook-origin] refused', {
+          route: 'put',
+          reason: 'forbidden',
+          documentId: id,
+        });
+        return forbidden();
+      }
       // The tab order, read whole before anything is written: one malformed entry refuses the request, rename and
       // all. Prefer the folder-carrying `tabs` shape; fall back to the legacy `tabIds` (treated as loose) so older
       // clients keep working.
@@ -195,6 +213,7 @@ export async function handleDocumentRequest(ctx: DocumentRouteContext): Promise<
         await setDocumentPresentation(env, id, body.presentation);
       }
       if (order) await reorderTabs(env, id, order);
+      if (asksNotebookRecord(notebook)) await setNotebookRecord(env, id, notebook);
       const liveDoc = await getDocument(env, id);
       // An agent's rename reaches the open editors (docs/specs/024-agents/agent-changesets.md "Whole-tab saves and tab
       // renames"); an editor sends its own rename to the room itself.

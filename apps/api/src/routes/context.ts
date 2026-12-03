@@ -304,6 +304,10 @@ async function managesDocument(
 // gates what the delete confirmation reads first (the shared-tabs notice).
 export const mayDeleteDocument = managesDocument;
 
+// May `ctx` record what a reMarkable notebook made on this document (docs/specs/020-import-export/remarkable-import.md
+// "Notebook origin")? Who manages it: a share link's editor may edit it, never say where it came from.
+export const mayRecordNotebookOrigin = managesDocument;
+
 // The answer for a document id no LIVE row holds (docs/specs/013-workspace/trash.md):
 // 410 `document_trashed` when it is in the Trash and the caller could have
 // opened it (owner, joined team member, share-code holder), else the 404 a

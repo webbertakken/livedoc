@@ -16,6 +16,9 @@
 import {
   LINT_VIEW_NAME,
   TAB_VIEW_NAMES,
+  NOTEBOOK_QUERY,
+  NOTEBOOKS_ALL,
+  NOTEBOOKS_QUERY,
   TEAM_RECENT_INCLUDE,
   TEAM_RECENT_LIMIT,
 } from '@livedoc/api-schema';
@@ -305,11 +308,23 @@ export const ROUTE_MANIFEST: RouteSpec[] = [
         required: false,
         description: `${TEAM_RECENT_INCLUDE} adds \`teamRecent\`: the ${TEAM_RECENT_LIMIT} newest non-empty documents of the teams the caller has joined, newest first, each with its \`teamName\`.`,
       },
+      {
+        name: NOTEBOOK_QUERY,
+        required: false,
+        description:
+          "A reMarkable notebook id: answers `notebooks` instead, the caller's own documents made from it, the Trash left out. Malformed: invalid_notebook_origin (400).",
+      },
+      {
+        name: NOTEBOOKS_QUERY,
+        required: false,
+        description: `${NOTEBOOKS_ALL}: answers \`notebooks\`, every document the caller owns made from a notebook, the Trash included.`,
+      },
     ],
     responseSchema: {
       type: 'object',
       properties: {
         documents: { type: 'array', items: ref('DocumentSummary') },
+        notebooks: { type: 'array', items: ref('NotebookDocument') },
         teamRecent: {
           type: 'array',
           items: {
@@ -324,9 +339,8 @@ export const ROUTE_MANIFEST: RouteSpec[] = [
           },
         },
       },
-      required: ['documents'],
     },
-    statuses: [200, 401],
+    statuses: [200, 400, 401],
   },
   {
     method: 'POST',
@@ -412,6 +426,16 @@ export const ROUTE_MANIFEST: RouteSpec[] = [
             '(the editor does for an import of more than one), so they wait until opened. Not a ' +
             'boolean: 400 invalid markUsed.',
         },
+        // What a reMarkable notebook made (docs/specs/020-import-export/remarkable-import.md "Notebook origin").
+        notebookOrigin: {
+          anyOf: [ref('NotebookOrigin'), { type: 'null' }],
+          description:
+            'The notebook the document was made from; the api stamps syncedAt. Malformed: invalid_notebook_origin (400).',
+        },
+        notebookNotes: {
+          anyOf: [{ type: 'array', items: ref('NotebookNote') }, { type: 'null' }],
+          description: 'The notebooks whose notes a board took, one entry each.',
+        },
       },
       required: ['id', 'name'],
     },
@@ -462,6 +486,16 @@ export const ROUTE_MANIFEST: RouteSpec[] = [
       properties: {
         name: nameField,
         tabIds: { type: 'array', items: { type: 'string' } },
+        // Null clears, absent leaves alone; the owner or a joined team member only (403). What a reMarkable notebook made (docs/specs/020-import-export/remarkable-import.md "Notebook origin").
+        notebookOrigin: {
+          anyOf: [ref('NotebookOrigin'), { type: 'null' }],
+          description:
+            'The notebook the document was made from; the api stamps syncedAt. Malformed: invalid_notebook_origin (400).',
+        },
+        notebookNotes: {
+          anyOf: [{ type: 'array', items: ref('NotebookNote') }, { type: 'null' }],
+          description: 'The notebooks whose notes a board took, one entry each.',
+        },
       },
     },
     responseSchema: wrap('document', 'Document'),

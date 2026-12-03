@@ -78,6 +78,7 @@ import {
 import { intentRejected, placementRejected } from '../placement/placement-response';
 import type { DocumentDTO } from '../types';
 import { ownsDocument, requireOwner, type RouteContext, readBody } from './context';
+import { answerNotebookListing, readNotebookRecord } from './notebook-origin-route';
 
 export async function handleDocumentCollection(ctx: RouteContext): Promise<Response> {
   const { request, env, segments } = ctx;
@@ -85,6 +86,9 @@ export async function handleDocumentCollection(ctx: RouteContext): Promise<Respo
     if (request.method === 'GET') {
       const owner = requireOwner(ctx);
       if (owner instanceof Response) return owner;
+      // `?notebook=<id>` and `?notebooks=all` (docs/specs/020-import-export/remarkable-import.md "Notebook origin").
+      const byNotebook = await answerNotebookListing(ctx, owner);
+      if (byNotebook) return byNotebook;
       // `?include=team-recent` (docs/specs/019-marketing/returning-visitor.md): the newest documents of
       // the teams the caller has joined, for their recent diagrams. Membership is read from the
       // verified account only, never the guest header, which anyone can set to any id.
@@ -112,6 +116,8 @@ export async function handleDocumentCollection(ctx: RouteContext): Promise<Respo
         textDocuments?: unknown;
         pdfDocuments?: unknown;
         workbook?: unknown;
+        notebookOrigin?: unknown;
+        notebookNotes?: unknown;
       };
       const owner = requireOwner(ctx);
       if (owner instanceof Response) return owner;
@@ -168,6 +174,10 @@ export async function handleDocumentCollection(ctx: RouteContext): Promise<Respo
         console.warn('documents: rejected reason=mark_used_invalid');
         return badRequest(MARK_USED_INVALID);
       }
+      // What a reMarkable notebook made (docs/specs/020-import-export/remarkable-import.md "Notebook origin"),
+      // refused whole before anything is written.
+      const notebook = readNotebookRecord(body, 'create');
+      if (notebook instanceof Response) return notebook;
       // Validate any seeded tabs up front (structure + per-tab byte cap) so a
       // create can't smuggle a malformed / oversized tab past the tab gate.
       if (Array.isArray(body.tabs)) {
@@ -368,6 +378,9 @@ export async function handleDocumentCollection(ctx: RouteContext): Promise<Respo
           opensIn: intent.intent?.mode ?? null,
           tabKind: intent.intent?.tabKind ?? null,
           templateFamily: intent.intent?.templateFamily ?? null,
+          // Written by a genuine create only: the upsert's re-commit never rewrites them.
+          notebookOrigin: notebook.origin ?? null,
+          notebookNotes: notebook.notes ?? null,
         });
       } catch (error) {
         await discard('d1_failed');

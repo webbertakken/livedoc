@@ -30,6 +30,12 @@ import { imageRefIdsFromData } from '../image-refs/extract';
 import { documentRoom } from '../document-room/document-client';
 import type { RecordedIntent } from '@livedoc/api-schema';
 import { readRecordedIntent, type RecordedIntentRow } from '../document-intent-row';
+import {
+  NOTEBOOK_COLS,
+  notebookJson,
+  readNotebookColumns,
+  type NotebookColumns,
+} from './notebook-origin';
 
 type DocumentRow = {
   id: string;
@@ -49,12 +55,13 @@ type DocumentRow = {
 } & RecordedIntentRow;
 
 // The document read's row: its owner's name and colour ride along (OWNER_COLS), null with no participant row.
-type OpenedDocumentRow = DocumentRow & {
-  owner_name?: string | null;
-  owner_color?: string | null;
-  // Copy out (docs/specs/013-workspace/copy-out.md): 1 on, 0 off.
-  viewers_copy_out?: number;
-};
+type OpenedDocumentRow = DocumentRow &
+  NotebookColumns & {
+    owner_name?: string | null;
+    owner_color?: string | null;
+    // Copy out (docs/specs/013-workspace/copy-out.md): 1 on, 0 off.
+    viewers_copy_out?: number;
+  };
 
 export type SummaryRow = DocumentRow & {
   first_tab_count: number | null;
@@ -89,6 +96,7 @@ async function rowToDocument(env: Env, row: OpenedDocumentRow): Promise<Document
     ownerName: row.owner_name ?? null,
     ownerColor: row.owner_color ?? null,
     viewersCopyOut: row.viewers_copy_out !== 0,
+    ...readNotebookColumns(row.id, row),
     ...readRecordedIntent(row),
   };
 }
@@ -101,7 +109,7 @@ const SHARE_CODE_EXPR =
   '(SELECT code FROM share_links WHERE share_links.document_id = documents.id ORDER BY created_at ASC LIMIT 1) AS share_code';
 // `opens_in`, `tab_kind`, `template_family`: the recorded creation intent (migration 0062).
 const INTENT_COLS = 'opens_in, tab_kind, template_family';
-const DOCUMENT_COLS = `id, owner_id, name, shareable, folder_id, team_id, source, ${INTENT_COLS}, saved_at, created_at, viewers_copy_out, ${SHARE_CODE_EXPR}`;
+const DOCUMENT_COLS = `id, owner_id, name, shareable, folder_id, team_id, source, ${INTENT_COLS}, saved_at, created_at, viewers_copy_out, ${NOTEBOOK_COLS}, ${SHARE_CODE_EXPR}`;
 // The owner's name and colour, each a seek on the participant's primary key, in the document's own read rather than
 // a second round trip after it (docs/specs/016-platform/web-performance.md "The api").
 const OWNER_COLS =
@@ -313,9 +321,14 @@ export async function upsertDocumentMeta(
     | 'presentation'
     | 'itemTypes'
     | 'itemTypesRev'
+    | 'notebookOrigin'
+    | 'notebookNotes'
     | keyof RecordedIntent
   > &
-    Partial<RecordedIntent> & { contentSummary?: ContentSummary },
+    Partial<RecordedIntent> &
+    Partial<Pick<DocumentDTO, 'notebookOrigin' | 'notebookNotes'>> & {
+      contentSummary?: ContentSummary;
+    },
 ): Promise<void> {
   // `shareCode` is intentionally absent from the INSERT — it now
   // lives only in share_links. The DTO field is read-only (derived
@@ -330,10 +343,11 @@ export async function upsertDocumentMeta(
   // (docs/specs/013-workspace/folders.md "Placement on create") and never by the DO UPDATE: a
   // re-commit keeps its place, and moving is setDocumentFolder's job.
   // `opens_in`, `tab_kind` and `template_family` are the recorded creation intent, written here once
-  // and never by the DO UPDATE, so nothing after the create re-derives or rewrites them.
+  // and never by the DO UPDATE, so nothing after the create re-derives or rewrites them. So are `notebook_origin` and
+  // `notebook_notes` (docs/specs/020-import-export/remarkable-import.md "Notebook origin"): a PUT rewrites them.
   await env.DB.prepare(
-    `INSERT INTO documents (id, owner_id, name, shareable, folder_id, team_id, source, content_summary, saved_at, created_at, opens_in, tab_kind, template_family)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    `INSERT INTO documents (id, owner_id, name, shareable, folder_id, team_id, source, content_summary, saved_at, created_at, opens_in, tab_kind, template_family, notebook_origin, notebook_notes)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
      ON CONFLICT(id) DO UPDATE SET
        owner_id = excluded.owner_id,
        name = excluded.name,
@@ -354,6 +368,8 @@ export async function upsertDocumentMeta(
       d.opensIn ?? null,
       d.tabKind ?? null,
       d.templateFamily ?? null,
+      notebookJson(d.notebookOrigin),
+      notebookJson(d.notebookNotes),
     )
     .run();
 }

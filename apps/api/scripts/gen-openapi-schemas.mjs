@@ -28,6 +28,9 @@ const OUTPUT = resolve(here, '../src/openapi/schemas.generated.ts');
 export const ROOT_TYPES = [
   'LiveDoc',
   'DocumentSummary',
+  'NotebookOrigin',
+  'NotebookNote',
+  'NotebookDocument',
   'SharedTabsSummary',
   'TrashedDocument',
   'DocumentSource',
