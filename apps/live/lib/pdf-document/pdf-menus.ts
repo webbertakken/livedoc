@@ -10,6 +10,7 @@ import {
   type OfficeItem,
   type OfficeMenu,
 } from '@/lib/office/office-catalogue';
+import { officeReportAbuseItem } from '@/lib/office/office-help-pages';
 
 type ItemOptions = Partial<Pick<OfficeItem, 'shortcut' | 'keywords' | 'checkable' | 'status'>>;
 
@@ -615,6 +616,8 @@ export const PDF_MENUS: OfficeCatalogue = [
     SEPARATOR,
     item('help', 'Help', 'view'),
     item('report-a-bug', 'Report a bug', 'view'),
+    // Where the deployment takes abuse reports (docs/specs/016-platform/abuse-reports.md "Where"); anyone's.
+    officeReportAbuseItem(),
     SEPARATOR,
     item('keyboard-shortcuts', 'Keyboard shortcuts', 'view', {
       shortcut: 'show-common-keyboard-shortcuts',

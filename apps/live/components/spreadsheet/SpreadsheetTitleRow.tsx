@@ -10,6 +10,7 @@ import { convertedFormat } from '@livedoc/sheets/files';
 import type { ItemUndoStep } from '@/hooks/editor/item-undo-journal';
 import { useEditorLines } from '@/components/chrome/lines/editor-lines-context';
 import { OfficeTitleRow } from '@/components/office/OfficeTitleRow';
+import { useOfficeAbusePlace } from '@/components/office/useOfficeAbusePlace';
 import type { OfficeSaveStatusSource } from '@/components/office/office-save-status';
 import type { OfficeZoom } from '@/components/office/OfficeZoomField';
 import type { ShowFormulas } from '@/components/sheets/show-formulas';
@@ -92,6 +93,7 @@ export function SpreadsheetTitleRow({
   local,
   sheetBar = null,
   sheetNames = () => [],
+  tabName = () => '',
   publish = null,
   signedIn = false,
   saveStatus = null,
@@ -127,6 +129,8 @@ export function SpreadsheetTitleRow({
   sheetBar?: Pick<SheetBarChanges, 'add' | 'withdraw'> | null;
   // The sheets' names now, for that sheet's number.
   sheetNames?: () => readonly string[];
+  // The open sheet's name now, for Help > Report abuse (docs/specs/016-platform/abuse-reports.md "Where").
+  tabName?: () => string;
   // File › Share › Publish to Web (files-and-print.md, D704): the links, for whoever may share, and the shown sheets.
   publish?: {
     source: SpreadsheetPublishSource;
@@ -139,6 +143,8 @@ export function SpreadsheetTitleRow({
   const [opening, setOpening] = useState<string | null>(null);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const { locale } = settings;
+  // Help > Report abuse: a hosted workbook's sheet; none in This Browser.
+  const abusePlace = useOfficeAbusePlace(local ? null : { ...scope, tabId }, tabName);
   const grid = useChannelBindings(channel);
   // Tools › Accessibility (settings.md "Accessibility settings"): the dialog, the key and the Accessibility menu.
   const accessibility = useSpreadsheetAccessibility({
@@ -305,6 +311,7 @@ export function SpreadsheetTitleRow({
         choices={choices}
         refresh={channel.subscribe}
         saveStatus={saveStatus}
+        abusePlace={abusePlace}
       />
       {versions.mode}
       {notifications.dialog}

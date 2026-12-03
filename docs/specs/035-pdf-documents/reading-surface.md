@@ -228,12 +228,13 @@ Each is Editing's ([Organising pages](organising-pages.md)).
 
 The shell's own.
 
-| Item               | Does                           | Level |
-| ------------------ | ------------------------------ | ----- |
-| Search the menus   | The tool finder                | view  |
-| Help               | The help centre's PDF articles | view  |
-| Report a bug       | LiveDoc's own                  | view  |
-| Keyboard shortcuts | The shell's shortcuts dialog   | view  |
+| Item               | Does                                                                                                                | Level |
+| ------------------ | ------------------------------------------------------------------------------------------------------------------- | ----- |
+| Search the menus   | The tool finder                                                                                                     | view  |
+| Help               | The help centre's PDF articles                                                                                      | view  |
+| Report a bug       | LiveDoc's own                                                                                                       | view  |
+| Report abuse       | The abuse report form, where the deployment takes reports ([Abuse reports](../016-platform/abuse-reports.md#where)) | view  |
+| Keyboard shortcuts | The shell's shortcuts dialog                                                                                        | view  |
 
 ## The toolbar
 
