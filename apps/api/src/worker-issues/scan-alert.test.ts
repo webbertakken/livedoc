@@ -34,6 +34,16 @@ describe('scanVerdictOf', () => {
     },
   );
 
+  // The debug-endpoints family comes untyped too (seen 2026-11-22 to 12-03): logged on the router, never filed.
+  it('logs an untyped debug-endpoints scan on the router', () => {
+    const debug = {
+      title: 'Potential vulnerability scan · debug-endpoints · high risk',
+      worker: 'docs-nu-router',
+    };
+    expect(scanVerdictOf(scan({ ...debug, issueType: 'invalid' }))).toBe('not_answered');
+    expect(scanVerdictOf(scan({ ...debug, issueType: undefined }))).toBe('not_answered');
+  });
+
   it('reads another type with a scan title as no scan', () => {
     expect(scanVerdictOf(scan({ issueType: 'exception', worker: 'docs-nu-router' }))).toBe(
       'not_scan',
