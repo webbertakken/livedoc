@@ -4,7 +4,7 @@
 // a press on a page with Tick, Cross, Dot, Circle or Line in hand places that fill mark, sized to the page's box the
 // press lands in or centred on it, one step of the person's undo. A page's lines and boxes are asked of the engine
 // once, as its first press needs them; a page whose could not be read places the mark as in no box. The tool in hand
-// is usePdfMarkTools'; the Tick control's actions are usePdfToolControl's.
+// is usePdfMarkTools'; the Fill mark control's actions are usePdfToolControl's.
 import { useCallback, useMemo, useRef } from 'react';
 import {
   FILL_MARK_LABELS,
@@ -78,35 +78,39 @@ export function usePdfFillTool({
     (index: number, at: PagePoint, _page: Box) => {
       if (!isFillTool(inHand)) return;
       const kind = fillMarkOf(inHand);
-      void rulesOf(index).then((rules) => {
-        const page = ready?.pages[index];
-        if (!ready || !page) return;
-        const box = rules ? FillMark.boxAt(rules, at) : null;
-        const mark = FillMark.place(kind, at, box, {
-          id: crypto.randomUUID(),
-          page: page.name,
-          author,
-          authorKey,
-          createdAt: Date.now(),
-        });
-        const refusal: PdfLimitRefusal | 'no_mark' | null = mark
-          ? ready.undo.step({ page: page.name }, () =>
-              addMadeMark(
-                ready.binding.doc,
-                { blob: ready.storedFile, pages: ready.pages.length },
-                mark,
-              ),
-            )
-          : 'no_mark';
-        if (refusal === 'pdf_too_many_marks') {
-          debugLog('[pdf] limit-refused name=pdf_too_many_marks');
-          return onProblem(TOO_MANY_MARKS_COPY);
-        }
-        if (refusal) return debugLog(`[pdf] mark-refused name=${refusal}`);
-        debugLog(`[pdf] fill-mark-added kind=${kind} boxed=${box !== null}`);
-        track('Pdf', 'Added', `FillMark.${FILL_MARK_LABELS[kind]}`);
-        onProblem(null);
-      });
+      void rulesOf(index)
+        .then((rules) => {
+          const page = ready?.pages[index];
+          if (!ready || !page) return debugLog(`[pdf] mark-refused name=no_page page=${index + 1}`);
+          const box = rules ? FillMark.boxAt(rules, at) : null;
+          const mark = FillMark.place(kind, at, box, {
+            id: crypto.randomUUID(),
+            page: page.name,
+            author,
+            authorKey,
+            createdAt: Date.now(),
+          });
+          const refusal: PdfLimitRefusal | 'no_mark' | null = mark
+            ? ready.undo.step({ page: page.name }, () =>
+                addMadeMark(
+                  ready.binding.doc,
+                  { blob: ready.storedFile, pages: ready.pages.length },
+                  mark,
+                ),
+              )
+            : 'no_mark';
+          if (refusal === 'pdf_too_many_marks') {
+            debugLog('[pdf] limit-refused name=pdf_too_many_marks');
+            return onProblem(TOO_MANY_MARKS_COPY);
+          }
+          if (refusal) return debugLog(`[pdf] mark-refused name=${refusal}`);
+          debugLog(`[pdf] fill-mark-added kind=${kind} boxed=${box !== null}`);
+          track('Pdf', 'Added', `FillMark.${FILL_MARK_LABELS[kind]}`);
+          onProblem(null);
+        })
+        .catch((error: unknown) =>
+          debugLog(`[pdf] fill-mark-failed kind=${kind} ${String(error)}`),
+        );
     },
     [inHand, rulesOf, ready, author, authorKey, onProblem],
   );

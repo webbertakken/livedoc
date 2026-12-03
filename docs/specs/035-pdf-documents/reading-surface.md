@@ -247,7 +247,7 @@ rest are the mode's own. A control past the width goes into the shell's overflow
 | Every mode    | Pointer      | Select; Hand                                                     |
 | **Viewing**   | View         | Page display; Rotate view; Dark pages                            |
 | **Reviewing** | Comment      | Comment                                                          |
-| **Reviewing** | Marks        | Highlight; Text; Drawing; Shape; Stamp; Tick; Sign               |
+| **Reviewing** | Marks        | Highlight; Text; Drawing; Shape; Stamp; Fill mark; Sign          |
 | **Reviewing** | Tool in hand | Colour; Fill; Line width; Font; Font size                        |
 | **Editing**   | Content      | Edit text; Text box; Picture; Link; Object tool; Organise pages  |
 | **Editing**   | Text         | Font; Font size; Bold; Italic; Underline; Text colour; Alignment |
@@ -266,8 +266,8 @@ rest are the mode's own. A control past the width goes into the shell's overflow
   `(default)`.
 - **Stamp** holds the stamps behind its chevron, in grids by category, each drawn as it looks; Approved until another
   is taken ([Marks](marks.md#stamps)).
-- **Tick** holds Tick, Cross, Dot, Circle and Line behind its chevron the same way, remembered apart, Tick until
-  another is taken ([Fields](fields.md#placing-a-fill-mark)) `(default)`.
+- **Fill mark** holds Tick, Cross, Dot, Circle and Line behind its chevron the same way, remembered apart, Tick until
+  another is taken; it is named for the one it shows, as "Fill mark: Tick", so its Line is never Shape's ([Fields](fields.md#placing-a-fill-mark)) `(default)`.
 - **Colour** is the tool in hand's, or the selected marks' with Select in hand; **Line width** the same, of a tool
   or marks with a line; **Fill** the Rectangle's, Ellipse's, Polygon's or Cloud's tool in hand, or the selected marks of those kinds' ([Marks](marks.md#changing-a-mark)); **Font** and **Font size** the selected
   Texts' and Callouts', shown while one is selected `(default)`; Editing's **Text** group shows while a text box holds

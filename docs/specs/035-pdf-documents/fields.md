@@ -231,7 +231,7 @@ A scanned or flat form has nothing to fill. Reviewing offers the **fill marks** 
 
 ### Placing a fill mark
 
-- **The tools** `(default)`: the toolbar's **Tick** holds Tick, Cross, Dot, Circle and Line behind its chevron,
+- **The tools** `(default)`: the toolbar's **Fill mark** ("Fill mark: Tick") holds Tick, Cross, Dot, Circle and Line behind its chevron,
   remembered as Shape's is, Tick until another is taken; Insert > Fill marks holds the same. They are offered on any
   PDF, with fields or none, and stay in hand as every mark tool does.
 - **The box a press lands in** is the smallest of the page's boxes holding the press whose sides are each at most
@@ -360,7 +360,7 @@ Read by the engine from the page's content, its forms' too, once a page as first
   `[pdf] field-picture-refused reason=<unreadable|too_large|files_full|failed>` where a picture chosen is not kept,
   `[pdf] field-pictures-drawn count=<n> missing=<n>` as the engine writes the copy it draws picture fields from, and
   `[pdf] field-pictures-failed` where it could not write it,
-  `[pdf] fill-mark-added kind=<tick|cross|dot|circle|line> boxed=<bool>` as a fill mark is placed,
+  `[pdf] fill-mark-added kind=<tick|cross|dot|circle|line> boxed=<bool>` as a fill mark is placed, `[pdf] fill-mark-failed kind=<kind>` where placing one threw,
   `[pdf] mark-refused name=<name>` where one is not, `[pdf] page-rules page=<n> lines=<n> boxes=<n> cut=<bool>` as a
   page's lines and boxes are first read, `[pdf] page-rules-failed page=<n>` where they could not be, and
   `[pdf] no-fields-notice` as the notice is first shown for a document.

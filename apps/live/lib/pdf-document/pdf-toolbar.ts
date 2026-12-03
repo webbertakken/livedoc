@@ -138,7 +138,7 @@ export const TYPED_TOOLS = 'typed-tools';
 export const DRAWING_TOOLS = 'drawing-tools';
 /** Stamp, holding the stamps behind its chevron, by category: the last of them taken in hand. */
 export const STAMP_TOOLS = 'stamp-tools';
-/** The toolbar's Tick: the fill marks' tool last taken, the rest behind its chevron (fields.md "Placing a fill mark"). */
+/** The toolbar's Fill mark: the fill marks' tool last taken, the rest behind its chevron (fields.md "Placing a fill mark"). */
 export const FILL_TOOLS = 'fill-tools';
 /** The tool in hand's colour ("The toolbar"): the one colour picker's swatch button, while a mark tool is in hand. */
 export const TOOL_COLOUR = 'colour-control';
@@ -192,7 +192,7 @@ const OWN: Readonly<Record<PdfMode, OfficeToolbar>> = {
         look: { kind: 'icon', icon: lucideStamp, toggle: true, split: true },
       },
       {
-        ...toggle(FILL_TOOLS, 'Tick', 'participate', lucideCheck, BUILT),
+        ...toggle(FILL_TOOLS, 'Fill mark', 'participate', lucideCheck, BUILT),
         look: { kind: 'icon', icon: lucideCheck, toggle: true, split: true },
       },
       list('sign-control', 'Sign', 'participate', lucideSignature),

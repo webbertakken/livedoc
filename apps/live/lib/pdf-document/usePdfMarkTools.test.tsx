@@ -798,13 +798,13 @@ describe('the Stamp tool', () => {
   });
 });
 
-// fields.md "Placing a fill mark": the toolbar's Tick holds Tick, Cross, Dot, Circle and Line, remembered as Shape's;
+// fields.md "Placing a fill mark": the toolbar's Fill mark holds Tick, Cross, Dot, Circle and Line, remembered as Shape's;
 // a fill mark's tool offers no Colour and places by a press; "Telemetry and observability": `Tool.<Name>`.
-describe('the fill marks 19 tools', () => {
-  it('shows the last fill mark taken on the Tick control, which puts it down when pressed again', () => {
+describe('the fill marks’ tools', () => {
+  it('shows the last fill mark taken on the Fill mark control, named for it, which puts it down when pressed again', () => {
     const { hook, run } = tools();
     const control = () => hook.result.current.actions[FILL_TOOLS]!;
-    expect(control().label).toBe('Tick');
+    expect(control().label).toBe('Fill mark: Tick');
     run(FILL_TOOLS);
     expect(hook.result.current.inHand).toBe('fill-tick');
     expect(track).toHaveBeenLastCalledWith('Pdf', 'Selected', 'Tool.Tick');
@@ -823,7 +823,7 @@ describe('the fill marks 19 tools', () => {
     run(TOOL_FILL_LINE);
     expect(hook.result.current.inHand).toBe('fill-line');
     expect(track).toHaveBeenLastCalledWith('Pdf', 'Selected', 'Tool.FillLine');
-    expect(control().label).toBe('Line');
+    expect(control().label).toBe('Fill mark: Line');
     expect(control().checked).toBe(true);
     // The Shape tools' Line is another tool.
     run(TOOL_LINE);

@@ -1,4 +1,4 @@
-// The fill mark tool the toolbar's Tick holds (docs/specs/035-pdf-documents/fields.md "Placing a fill mark";
+// The fill mark tool the toolbar's Fill mark holds (docs/specs/035-pdf-documents/fields.md "Placing a fill mark";
 // reading-surface.md "The toolbar"): the last of Tick, Cross, Dot, Circle and Line a person took from it, kept in their
 // browser for every PDF; Tick until they take another. With each tool's menu item, words and glyph.
 import {
@@ -17,7 +17,7 @@ import type { PdfToolControl } from './usePdfToolControl';
 /** A fill mark's tool, named apart from the mark kinds so the fill marks' Line is never the Shape tools' Line. */
 export type FillTool = `fill-${FillMarkKind}`;
 
-/** The tools behind the Tick control's chevron, in its order. */
+/** The tools behind the Fill mark control's chevron, in its order. */
 export const FILL_TOOL_KINDS = FILL_MARKS.map(
   (kind) => `fill-${kind}` as const,
 ) as unknown as readonly [FillTool, ...FillTool[]];
@@ -42,9 +42,10 @@ export const setFillPick = pick.set;
 // For tests: forget the pick read so far.
 export const resetFillPick = pick.reset;
 
-/** The toolbar's Tick and the tools it holds. */
+/** The toolbar's Fill mark and the tools it holds, named for the one it shows. */
 export const FILL_CONTROL: PdfToolControl<FillTool> = {
   control: FILL_TOOLS,
+  named: 'Fill mark',
   tools: FILL_TOOL_KINDS,
   items: {
     'fill-tick': TOOL_TICK,
