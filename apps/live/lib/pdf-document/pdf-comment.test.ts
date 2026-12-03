@@ -24,7 +24,7 @@ describe('addCommentedHighlight', () => {
       addCommentedHighlight(doc, WHERE, SELECTION, BY, COMMENT),
     );
     expect(made.ok && made.mark).toMatchObject({ id: 'm1', kind: 'highlight', ...COMMENT_LOOK });
-    expect(PdfThreads.read(doc)).toEqual([{ mark: 'm1', resolved: false, comments: [COMMENT] }]);
+    expect(PdfThreads.read(doc)).toEqual([{ mark: 'm1', resolved: false, comments: [COMMENT], states: [] }]);
     undo.undo();
     expect(PdfLiveChanges.marks(doc)).toEqual([]);
     expect(PdfThreads.read(doc)).toEqual([]);

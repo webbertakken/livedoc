@@ -27,7 +27,7 @@ const ENTRIES: readonly OfficeEntry[] = PDF_REVIEW_STATES.map((state) => ({
 }));
 
 const STATE_BUTTON =
-  'touch-target inline-flex h-row cursor-pointer items-center gap-1 rounded-control px-2 text-supporting text-slate-600 outline-none transition hover:bg-slate-100 hover:text-slate-900 focus-visible:ring-2 focus-visible:ring-(--office-focus) dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-white';
+  'touch-target inline-flex h-row cursor-pointer items-center gap-1 rounded-control px-2 text-supporting text-(--office-muted) outline-none hover:bg-(--office-hover) hover:text-(--office-ink) focus-visible:ring-2 focus-visible:ring-(--office-focus)';
 
 export function PdfThreadStateMenu({
   states,
@@ -52,7 +52,7 @@ export function PdfThreadStateMenu({
       {latest && latest !== 'None' ? (
         <span
           data-pdf-thread-state={latest}
-          className="inline-flex h-chip items-center rounded-full bg-slate-100 px-2 text-supporting text-slate-700 dark:bg-slate-800 dark:text-slate-200"
+          className="inline-flex h-chip items-center rounded-full bg-(--office-pressed) px-2 text-supporting text-(--office-ink)"
         >
           <span className="sr-only">State: </span>
           {latest}
