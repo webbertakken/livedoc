@@ -4,7 +4,14 @@
 // rejections of the edit-operations engine travel inside a changeset's answer, so their wire
 // shapes live here too and the engine re-exports them.
 
-import type { Element, ElementOp, Finish, Tab } from '@livedoc/document';
+import type {
+  BackgroundPattern,
+  EditorMode,
+  Element,
+  ElementOp,
+  Finish,
+  Tab,
+} from '@livedoc/document';
 import type { LintReport } from './lint';
 import { MAX_TAB_BYTES } from './tab-size';
 import { TRASH_RETENTION_DAYS } from './trash';
@@ -233,6 +240,9 @@ export type ChangesetReplaceBody = {
   // The new tab's finish (docs/specs/008-canvas/finish.md).
   finish?: Finish;
   name?: string;
+  // The mode and paper of a tab the replace makes; an existing tab keeps its own.
+  opensIn?: EditorMode;
+  backgroundPattern?: BackgroundPattern;
 };
 
 // `operations` is the JSON form (an array) or the line form (a string), CS8; exactly one of it

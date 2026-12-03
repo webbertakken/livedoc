@@ -296,3 +296,27 @@ describe('applyReplace refusals', () => {
     ]);
   });
 });
+
+// docs/specs/024-agents/agent-changesets.md: a replace that creates a tab sets its mode and paper; an existing tab
+// keeps its own.
+describe("applyReplace: a new tab's mode and paper", () => {
+  const body = { elements: [], layout: 'preserve' as const };
+  it('sets them on a tab it creates', () => {
+    const { tab } = applied(
+      applyReplace(null, body, { ...options, opensIn: 'draw', backgroundPattern: 'blank' }),
+    );
+    expect(tab).toMatchObject({ opensIn: 'draw', backgroundPattern: 'blank' });
+  });
+
+  it("leaves an existing tab's own", () => {
+    const existing = {
+      ...checkoutFlow(),
+      opensIn: 'diagram' as const,
+      backgroundPattern: 'grid' as const,
+    };
+    const { tab } = applied(
+      applyReplace(existing, body, { ...options, opensIn: 'draw', backgroundPattern: 'blank' }),
+    );
+    expect(tab).toMatchObject({ opensIn: 'diagram', backgroundPattern: 'grid' });
+  });
+});

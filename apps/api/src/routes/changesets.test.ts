@@ -429,6 +429,25 @@ describe('conflicts', () => {
     expect(await res.json()).toEqual({ error: 'stale_tab', rev: 2 });
   });
 
+  it('makes a new tab in the mode and on the paper the replace names', async () => {
+    quiet();
+    const { db } = await setUp();
+    const res = await call(
+      db,
+      'POST',
+      '/api/documents/D/tabs/t2/changesets',
+      { replace: { elements: [], name: 'Page 2', opensIn: 'draw', backgroundPattern: 'blank' } },
+      { token: true },
+    );
+    expect(res.status).toBe(200);
+    const row = db.sql.prepare('SELECT name, data FROM tabs WHERE id = ?').get('t2') as {
+      name: string;
+      data: string;
+    };
+    expect(row.name).toBe('Page 2');
+    expect(JSON.parse(row.data)).toMatchObject({ opensIn: 'draw', backgroundPattern: 'blank' });
+  });
+
   // docs/specs/024-agents/agent-changesets.md "What a changeset is": only the replaced layer's fingerprints count.
   describe('a replace scoped to a layer', () => {
     const notes = (label: string) => ({

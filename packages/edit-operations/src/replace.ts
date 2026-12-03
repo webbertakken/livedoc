@@ -198,7 +198,12 @@ function nextTab(
   if (!tab) {
     const made = built.tab(options.tabId, options.name);
     const kinded: Tab = options.kind ? { ...made, kind: options.kind, opensIn: 'plan' } : made;
-    return options.finish ? { ...kinded, finish: options.finish } : kinded;
+    return {
+      ...kinded,
+      ...(options.finish ? { finish: options.finish } : {}),
+      ...(options.opensIn ? { opensIn: options.opensIn } : {}),
+      ...(options.backgroundPattern ? { backgroundPattern: options.backgroundPattern } : {}),
+    };
   }
   if (built.newOnly) {
     // A Dashboard tab rebuilt: its views and layout anew, everything else about the tab kept.

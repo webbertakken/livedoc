@@ -2236,6 +2236,9 @@ export const COMPONENT_SCHEMAS: ComponentSchemas = {
   ChangesetReplaceBody: {
     additionalProperties: false,
     properties: {
+      backgroundPattern: {
+        $ref: '#/components/schemas/BackgroundPattern',
+      },
       dashboard: {
         additionalProperties: {},
         type: 'object',
@@ -2268,6 +2271,9 @@ export const COMPONENT_SCHEMAS: ComponentSchemas = {
       },
       name: {
         type: 'string',
+      },
+      opensIn: {
+        $ref: '#/components/schemas/EditorMode',
       },
       template: {
         type: 'string',
