@@ -428,6 +428,49 @@ describe('conflicts', () => {
     expect(res.status).toBe(412);
     expect(await res.json()).toEqual({ error: 'stale_tab', rev: 2 });
   });
+
+  // docs/specs/024-agents/agent-changesets.md "What a changeset is": only the replaced layer's fingerprints count.
+  describe('a replace scoped to a layer', () => {
+    const notes = (label: string) => ({
+      replace: { elements: [box('n1', label, 400)], layout: 'preserve', layer: 'reMarkable notes' },
+    });
+    const landed = async () => {
+      const { db } = await setUp();
+      expect((await submit(db, notes('first'))).status).toBe(200);
+      const n1 = stored(db).find((e) => e.id === 'n1')!;
+      return { db, base: { rev: 2, elements: { n1: elementFingerprint(n1) } } };
+    };
+
+    it('rebases over a write to another layer, leaving it alone', async () => {
+      quiet();
+      const { db, base } = await landed();
+      await submit(
+        db,
+        { operations: [{ op: 'set', target: 'a', fields: { label: 'person' } }] },
+        {},
+      );
+      const res = await submit(db, { ...notes('second'), base });
+      expect(await res.json()).toMatchObject({ changeset: { rebasedOver: 1 } });
+      expect(stored(db).map((e) => [e.id, e.label])).toEqual([
+        ['a', 'person'],
+        ['b', 'b'],
+        ['n1', 'second'],
+      ]);
+    });
+
+    it('refuses when a note on the layer changed since', async () => {
+      quiet();
+      const { db, base } = await landed();
+      await submit(
+        db,
+        { operations: [{ op: 'set', target: 'n1', fields: { label: 'person' } }] },
+        {},
+      );
+      const res = await submit(db, { ...notes('second'), base });
+      expect(res.status).toBe(409);
+      expect(await res.json()).toMatchObject({ conflicts: [{ id: 'n1', reason: 'changed' }] });
+    });
+  });
 });
 
 describe('the history and one changeset', () => {

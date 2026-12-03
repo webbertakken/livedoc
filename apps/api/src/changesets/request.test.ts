@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { CHANGESET_MAX_OPERATIONS, CHANGESET_SUMMARY_MAX } from '@livedoc/api-schema';
 import { parseChangesetRequest, rejectionStatus } from './request';
+import { NAME_MAX_LENGTH } from '@livedoc/document';
 
 // docs/specs/024-agents/agent-changesets.md, CS8 to CS10.
 const ops = [{ op: 'rm', target: 'a' }];
@@ -68,6 +69,26 @@ describe('parseChangesetRequest', () => {
       finish: 'sketch',
     });
     expect(replace({ elements: [], finish: 'glossy' })).toBe('invalid_body');
+  });
+
+  // docs/specs/024-agents/agent-changesets.md: a replace of elements may be scoped to one layer, by its name.
+  it('takes a layer with elements only, by a name of the name cap', () => {
+    const replace = (r: unknown) => {
+      const out = parseChangesetRequest({ replace: r });
+      return out.ok ? out.value.body : out.refusal.body.message;
+    };
+    expect(replace({ elements: [], layout: 'preserve', layer: ' reMarkable notes ' })).toEqual({
+      kind: 'replace',
+      replace: { elements: [], layout: 'preserve', layer: 'reMarkable notes' },
+    });
+    const refusal = '"replace.layer" is a layer name, with elements';
+    expect(replace({ mermaid: 'graph TD; a-->b', layer: 'Notes' })).toBe(refusal);
+    expect(replace({ elements: [], layer: '  ' })).toBe(refusal);
+    expect(replace({ elements: [], layer: 7 })).toBe(refusal);
+    expect(replace({ elements: [], layer: 'x'.repeat(NAME_MAX_LENGTH + 1) })).toBe(refusal);
+    expect(replace({ elements: [], layer: 'x'.repeat(NAME_MAX_LENGTH) })).toMatchObject({
+      replace: { layer: 'x'.repeat(NAME_MAX_LENGTH) },
+    });
   });
 
   it('reads the line form from a string, logging the parse', () => {

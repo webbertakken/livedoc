@@ -16,6 +16,7 @@ import {
 import {
   isFinish,
   isRecord,
+  NAME_MAX_LENGTH,
   ELEMENT_FINGERPRINT_LENGTH,
   type Finish,
   type GraphInput,
@@ -170,8 +171,15 @@ function parseReplace(raw: unknown): ChangesetBody | { refusal: Refusal } {
   if (raw.kind !== undefined && !(kind && sources[0] === 'elements'))
     return bad('"replace.kind" is "board" or "sheet", with elements');
   const layout = raw.layout === 'auto' || raw.layout === 'preserve' ? raw.layout : undefined;
+  // A replace of elements scoped to one layer, named as the layer is (docs/specs/024-agents/agent-changesets.md).
+  const layer = typeof raw.layer === 'string' ? raw.layer.trim() : undefined;
+  if (
+    raw.layer !== undefined &&
+    !(sources[0] === 'elements' && layer && [...layer].length <= NAME_MAX_LENGTH)
+  )
+    return bad('"replace.layer" is a layer name, with elements');
   // The engine checks each source's shape itself (applyReplace), naming what is wrong.
-  const replace = replaceBodyOf(sources[0]!, raw, layout);
+  const replace = replaceBodyOf(sources[0]!, raw, layout, layer);
   if (!replace) return bad(`"replace.${sources[0]}" has the wrong type`);
   return {
     kind: 'replace',
@@ -187,6 +195,7 @@ function replaceBodyOf(
   source: (typeof REPLACE_SOURCES)[number],
   raw: Record<string, unknown>,
   layout: 'auto' | 'preserve' | undefined,
+  layer: string | undefined,
 ): ReplaceBody | null {
   switch (source) {
     case 'graph':
@@ -203,7 +212,7 @@ function replaceBodyOf(
       return isRecord(raw.form) ? { form: raw.form } : null;
     case 'elements':
       return Array.isArray(raw.elements)
-        ? { elements: raw.elements, ...(layout ? { layout } : {}) }
+        ? { elements: raw.elements, ...(layout ? { layout } : {}), ...(layer ? { layer } : {}) }
         : null;
   }
 }
