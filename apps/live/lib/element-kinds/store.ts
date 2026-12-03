@@ -1,4 +1,5 @@
 import { debugLog } from '@/lib/debug-log';
+import { afterPageScripts } from '@/lib/open-path/page-scripts';
 import {
   KIND_FAMILY_IDS,
   KIND_FAMILY_LOADERS,
@@ -61,7 +62,8 @@ export function loadKindFamily(id: KindFamilyId, reason: LoadReason): Promise<bo
   if (needed) neededWhileRunning.add(id);
   debugLog(`[element-kinds] load family=${id} reason=${reason}`);
   const startedAt = performance.now();
-  const run = KIND_FAMILY_LOADERS[id]()
+  // Asked once the page's own scripts are in (lib/open-path/page-scripts.ts).
+  const run = afterPageScripts<unknown>(() => KIND_FAMILY_LOADERS[id]())
     .then((module) => {
       loaded.set(id, module);
       failed.delete(id);
