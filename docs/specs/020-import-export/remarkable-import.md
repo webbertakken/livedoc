@@ -62,7 +62,11 @@ sequences, so a page's lines are read in the order their sequence gives, not fil
 - A **line** carries its tool, its colour, a thickness scale and its points; a **point** carries `x`, `y`, speed,
   direction, width and pressure.
 - A **text** block carries typed paragraphs with a style (plain, heading, bold, bullet, checkbox).
-- Blocks of a kind the parser does not know are skipped and counted; reading goes on.
+- Blocks of a kind the parser does not know, and blocks it cannot read, are skipped and counted ("Parts of a page
+  this reader doesn't know were skipped" `(default)`); reading goes on. A page whose header or block framing cannot
+  be read is `page-unreadable`.
+- A page in the page order with no `.rm` entry (a page never written on) is an empty page, an empty tab.
+- Pages the notebook deleted (`cPages` marks them) are not read; a notebook with no pages lands as one empty tab.
 - The reader is a TypeScript port of [rmscene](https://github.com/ricklupton/rmscene)'s reader (MIT, Rick Lupton),
   credited in `THIRD_PARTY_NOTICES.md`; rmscene's test pages (MIT) are its fixtures beside real Paper Pro notebooks.
 
@@ -74,16 +78,25 @@ sequences, so a page's lines are read in the order their sequence gives, not fil
 | Line, highlighter tool         | `ink` as a highlighter mark, its colour from `color_rgba`   |                                                  |
 | Line, shader tool              | `ink` as a highlighter mark                                 |                                                  |
 | Line, eraser tools             | Nothing                                                     | Not ink; never counted                           |
+| Line, a tool not listed        | `ink`, as a pen                                             | `(default)`                                      |
+| Highlight of a PDF's text      | Nothing                                                     | Skipped, counted `(default)`                     |
 | Text block                     | `text`, one per block, its paragraphs as lines              | Paragraph styles: degraded to plain `(default)`  |
 | Layers                         | Flattened, back to front                                    | Degraded `(default)`                             |
 | Page template (lines, grid, …) | Nothing                                                     | Skipped `(default)`                              |
 
 - **Coordinates**: one tablet unit is one canvas px `(default)`; a page's lines keep their place relative to the page.
-- **Colours**: black is `'ink'`; grey, blue, red, green, yellow, pink, cyan and magenta take the stock colour of that
-  name ([Board scene, Colours](board-scene.md#colours)); white is the board's paper colour. The tablet's own hex for
-  each is pinned by the fixtures.
+  The tablet measures `x` from the page's centre, so it moves right by half the page's width: the width the page
+  states (its scene info's paper size), else 1404 by 1872 `(default)`.
+- **Strokes beside typed text** hang from a line of it on the tablet; they land below that line, as rmc places them:
+  typed text starts 88 units above its stated top and each paragraph is 70 units tall `(default)`.
+- **Colours**: black is `'ink'`; grey, blue, red, green, yellow and pink take the stock colour of that name, cyan
+  takes Teal and magenta Violet `(default)` ([Board scene, Colours](board-scene.md#colours)); white keeps its hex,
+  white on every board `(default)`. A highlighter's colour, and a colour the tablet names by a number not listed
+  here, is its `color_rgba` as a hex; with none, ink. The tablet's own hex for each is pinned by the fixtures.
+- **Typed text** lands at 32 px `(default)`, about half the 70-unit pitch of its paragraphs.
 - **Widths**: a point's width and the line's thickness scale give the line's width at medium pressure, which the
-  landing maps to the nearest marker width ([Board scene, Widths](board-scene.md#widths)).
+  landing maps to the nearest marker width ([Board scene, Widths](board-scene.md#widths)): the median of its points'
+  widths, a quarter unit each, else its thickness scale times 1.8 (rmc's fineliner) `(default)`.
 
 ## Documents
 
@@ -286,17 +299,17 @@ A board travels to the tablet as a PDF; what is written on that PDF comes back t
 
 ## Errors
 
-| Rejection             | When                                                      | Copy                                                               |
-| --------------------- | --------------------------------------------------------- | ------------------------------------------------------------------ |
-| `no-notebooks`        | The pick holds no notebook                                | "No reMarkable notebooks found. Pick a .rmdoc file."               |
-| `zip-damaged`         | The zip cannot be read                                    | "This file couldn't be read."                                      |
-| `annotated-pdf`       | The notebook writes on a PDF or EPUB                      | "This is an annotated PDF or book. Only notebooks import for now." |
-| `page-too-old`        | A page is not v6 (per page, others go on)                 | "A page from older tablet software was skipped."                   |
-| `page-unreadable`     | A page's blocks cannot be read at all (per page)          | "A page couldn't be read and was skipped."                         |
-| `page-too-large`      | A page lands more elements than a tab holds (per page)    | The landing's `too-many-elements` copy                             |
-| `notebook-too-big`    | The document is over what one save carries (the 413)      | "This notebook is too big for one document."                       |
-| `board-not-found`     | The PDF names a board the caller cannot edit, or one gone | "The board this PDF came from can't be found."                     |
-| `edited-since-import` | The document was edited in LiveDoc since its import (CLI) | "Edited in LiveDoc since its last import: <tabs>."                 |
+| Rejection             | When                                                                           | Copy                                                               |
+| --------------------- | ------------------------------------------------------------------------------ | ------------------------------------------------------------------ |
+| `no-notebooks`        | The pick holds no notebook                                                     | "No reMarkable notebooks found. Pick a .rmdoc file."               |
+| `zip-damaged`         | The zip cannot be read                                                         | "This file couldn't be read."                                      |
+| `annotated-pdf`       | The notebook writes on a PDF or EPUB                                           | "This is an annotated PDF or book. Only notebooks import for now." |
+| `page-too-old`        | A page is not v6 (per page, others go on)                                      | "A page from older tablet software was skipped."                   |
+| `page-unreadable`     | A page's blocks cannot be read at all (per page)                               | "A page couldn't be read and was skipped."                         |
+| `page-too-large`      | A page lands more elements than a tab holds (per page)                         | The landing's `too-many-elements` copy                             |
+| `notebook-too-big`    | Over what one save carries (the 413), or what the zip reader reads `(default)` | "This notebook is too big for one document."                       |
+| `board-not-found`     | The PDF names a board the caller cannot edit, or one gone                      | "The board this PDF came from can't be found."                     |
+| `edited-since-import` | The document was edited in LiveDoc since its import (CLI)                      | "Edited in LiveDoc since its last import: <tabs>."                 |
 
 ## Telemetry
 
@@ -320,3 +333,15 @@ A board travels to the tablet as a PDF; what is written on that PDF comes back t
 - **R8** A sent board: one portrait page, its content fitted to it.
 - **R9** The PDF's key: `LiveDocBoard` in its document information.
 - **R10** The notes layer: "reMarkable notes", on top; then "reMarkable notes 2" for `--as-new`.
+- **R11** Page size when a page states none: 1404 by 1872, the reMarkable 2's.
+- **R12** Strokes beside typed text: placed as rmc places them (88 units above, 70 a paragraph).
+- **R13** Cyan and magenta: Teal and Violet, so the tablet's colours stay apart.
+- **R14** White: its hex, white on every board.
+- **R15** Typed text size: 32 px.
+- **R16** A line's width: the median point width over 4, else thickness scale times 1.8.
+- **R17** A tool not listed: lands as a pen; a highlight of PDF text: skipped and counted.
+- **R18** The `--json` answers: a contract; fields are added, never renamed or removed.
+- **R19** The origin's write route: `POST /api/documents` and `PUT /api/documents/:id`, the `PUT` last.
+- **R20** A board's notes record: `notebookNotes`, one entry per notebook, beside the origin.
+- **R21** `notebook send`'s drawing: the headless SVG through resvg into the one PDF writer.
+- **R22** A file over the zip reader's budgets: `notebook-too-big`.
