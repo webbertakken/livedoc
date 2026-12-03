@@ -645,12 +645,14 @@ export async function reviewedWithStatesPdf(): Promise<Uint8Array<ArrayBuffer>> 
   return (await pdf.save()) as Uint8Array<ArrayBuffer>;
 }
 
-/** An annotation of a file as a test reads it: its name, kind, words, and the name of the annotation it answers. */
+/** An annotation of a file as a test reads it: its name, kind, words, the name of the annotation it answers, and the
+ *  review state a state reply gives. */
 export type FileAnnotation = {
   readonly name: string | null;
   readonly kind: string | undefined;
   readonly contents: string | undefined;
   readonly answers: string | null;
+  readonly state?: string;
 };
 
 /** Every annotation of the file's pages, page by page: what a test checks a baked file holds (comments.md "In the
@@ -662,11 +664,13 @@ export async function fileAnnotationsOf(bytes: Uint8Array): Promise<FileAnnotati
     return annotations.map((annotation) => {
       const irt = annotation.dict.getRef('IRT');
       const answered = irt && annotations.find((a) => a.ref?.objectNumber === irt.objectNumber);
+      const state = annotation.dict.getString('State')?.asString();
       return {
         name: annotation.name,
         kind: annotation.dict.getName('Subtype')?.value,
         contents: annotation.dict.getString('Contents')?.asString(),
         answers: answered ? answered.name : null,
+        ...(state === undefined ? {} : { state }),
       };
     });
   });
