@@ -35,7 +35,7 @@ Resource, then verb. `doc` and `el` are accepted for `document` and `element`.
 | `folder ls [--json]` / `folder create <name> [--in <f>]`                                | The person's folders as paths with their ids; a new folder, at the top of My documents or inside another                                                                                                                                                   |
 | `folder rename <f> <name>` / `folder move <f> --to <parent\|root>` / `folder rm <f>`    | A folder renamed, moved under another or to the top, or deleted with its contents moved up to its parent ([Folders](../013-workspace/folders.md#deleting-a-folder))                                                                                        |
 | `document move <doc> --to <folder\|root>` / `document where <doc>...`                   | A document filed in a folder or at the top of My documents; where each of up to 20 documents is, and whether it is in the Trash                                                                                                                            |
-| `notebook import\|ls`                                                                   | reMarkable notebooks: one imported as a document, the documents made from notebooks ([reMarkable import](../020-import-export/remarkable-import.md#the-cli-door))                                                                                          |
+| `notebook import\|send\|ls`                                                             | reMarkable notebooks: one imported as a document, a board sent as a tablet PDF, the documents made from notebooks ([reMarkable import](../020-import-export/remarkable-import.md#the-cli-door))                                                            |
 | `document view <doc>`                                                                   | The overview view                                                                                                                                                                                                                                          |
 | `document create <name> [--tab <name>] [-f <file>\|--template <kind>]`                  | A new document from a graph, Mermaid or template, compiled by the api                                                                                                                                                                                      |
 | `document rename\|share\|rm\|restore <doc>`                                             | As the MCP's verbs; `rm` moves to the Trash, there is no permanent delete                                                                                                                                                                                  |
@@ -410,8 +410,9 @@ The code cites each by its id.
   frontmatter `name` is `livedoc`, else exit 1 (default).
 - **CLI53** How `api` reads its path: Relative to the api base, a leading `/api` dropped; an absolute URL, or a `PUT` of
   a tab, is exit 2; the body printed as sent, the status on stderr when not 2xx (default).
-- **CLI54** How large the package may grow: 8 MiB unpacked, checked by the build test; the bundle's syntax is shortened,
-  its lines and names kept so a stack trace still reads (default).
+- **CLI54** How large the package may grow: 12 MiB unpacked (the PDF writer `notebook send` needs took it past 8),
+  checked by the build test; the bundle's syntax is shortened, its lines and names kept so a stack trace still reads
+  (default).
 - **CLI55** How Node-only verbs sit in an isomorphic catalogue: Declared in `@livedoc/agent-verbs` with `local: true`
   and no `run`; `apps/cli` supplies the handler; a test fails on a local verb without one (default).
 - **CLI56** How the dashboard shows `Cli·Used`: A `CLI Commands` stack in Connections, one chart per CLI verb, beside
