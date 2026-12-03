@@ -151,6 +151,10 @@ drawn.
   editor, and refuses by name what is no PDF: no page (`no_pages`), a picture that is not its size
   (`picture_size`), a page past the most a PDF page measures (`page_size`). The file is titled as its tab is named,
   says LiveDoc made it and when, and names no author `(default)`.
+- A page of pictures may carry **entries of LiveDoc's own** in its document information: a sent board names its board
+  under `LiveDocBoard` ([reMarkable import](../020-import-export/remarkable-import.md#notes-on-a-board)). A name is a
+  letter then letters or digits, at most 64, never one the standard owns; a value is at most a property's 2,048
+  characters; anything else is refused `info_entry`.
 - **A text document's PDF** is its pages as laid out: what the kind drew, handed to the writer as fills, lines,
   pictures, words and links at their places in points. Words are text, each run shaped in its own font, embedded
   once as a subset, and scaled across to the width it was drawn at, so the words stand where the page's stood;

@@ -11,6 +11,7 @@
     "./engine": "./src/engine/index.ts",
     "./engine/browser": "./src/engine/browser.ts",
     "./pictures": "./src/engine/picture-pages.ts",
+    "./info": "./src/engine/info-entries.ts",
     "./blank": "./src/engine/blank-pages.ts",
     "./testing": "./src/testing/fixtures.ts",
     "./laid-out": "./src/engine/laid-out-pages.ts",

@@ -10,14 +10,15 @@ const loadWriter = () => import('@livedoc/pdf-documents/pictures');
 
 export async function exportTabAsPdf(tab: Tab, opts: ImageExportOpts = {}): Promise<Blob> {
   const canvas = await renderTabToCanvas(tab, opts);
-  const { PDF_MAX_PAGE_POINTS } = await loadWriter();
+  const { PDF_MAX_PAGE_POINTS, rgbOverWhite } = await loadWriter();
   const { mediaW, mediaH } = singlePageMedia(
     canvas.width,
     canvas.height,
     renderedExportScale(canvas),
     PDF_MAX_PAGE_POINTS,
   );
-  return picturesAsPdf([{ ...pictureOf(canvas), pageWidth: mediaW, pageHeight: mediaH }], tab);
+  const picture = { width: canvas.width, height: canvas.height, rgb: rgbOverWhite(rgbaOf(canvas)) };
+  return picturesAsPdf([{ ...picture, pageWidth: mediaW, pageHeight: mediaH }], tab);
 }
 
 // CSS px to PDF points (96 to 72 per inch): an A4 page is 595 x 842 pt, as printed.
@@ -40,20 +41,12 @@ export function singlePageMedia(
   return { mediaW: pt(w), mediaH: pt(h) };
 }
 
-// The canvas's pixels as RGB, alpha composited onto white: a PDF's /DeviceRGB carries no alpha, and
+// The canvas's pixels with their alpha, which the writer lays over white: a PDF's /DeviceRGB carries none, and
 // see-through regions would otherwise come out black. Raw pixels rather than a JPEG, so nothing is lost.
-function pictureOf(canvas: HTMLCanvasElement): Pick<PicturePage, 'width' | 'height' | 'rgb'> {
+function rgbaOf(canvas: HTMLCanvasElement): Uint8ClampedArray {
   const ctx = canvas.getContext('2d');
   if (!ctx) throw new Error('PDF rendering failed: no 2d context');
-  const imgData = ctx.getImageData(0, 0, canvas.width, canvas.height);
-  const rgb = new Uint8Array(canvas.width * canvas.height * 3);
-  for (let i = 0, j = 0; i < imgData.data.length; i += 4, j += 3) {
-    const a = imgData.data[i + 3]! / 255;
-    rgb[j] = Math.round(imgData.data[i]! * a + 255 * (1 - a));
-    rgb[j + 1] = Math.round(imgData.data[i + 1]! * a + 255 * (1 - a));
-    rgb[j + 2] = Math.round(imgData.data[i + 2]! * a + 255 * (1 - a));
-  }
-  return { width: canvas.width, height: canvas.height, rgb };
+  return ctx.getImageData(0, 0, canvas.width, canvas.height).data;
 }
 
 // What the export dialog shows when the pages are no PDF.
@@ -61,6 +54,7 @@ const NOT_WRITTEN: Readonly<Record<PicturePagesRefusal, string>> = {
   no_pages: 'There is no page to export.',
   picture_size: 'PDF rendering failed: the picture came out empty.',
   page_size: 'A page is larger than a PDF page can be.',
+  info_entry: 'PDF rendering failed: the file could not say where it came from.',
 };
 
 /** The pages as a PDF titled as their tab is named. */
