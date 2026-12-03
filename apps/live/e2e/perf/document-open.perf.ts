@@ -210,6 +210,10 @@ async function opened(context: BrowserContext, url: string, kind: Kind, run: num
       waterfall: entries.map((e) => ({
         name: e.name.replace(location.origin, ''),
         start: Math.round(e.startTime),
+        // When it left (after any wait for a connection) and when its first byte came back.
+        sent: Math.round(e.requestStart),
+        firstByte: Math.round(e.responseStart),
+        protocol: e.nextHopProtocol,
         end: Math.round(e.responseEnd),
         kib: Math.round(e.transferSize / 1024),
         decodedKiB: Math.round(e.decodedBodySize / 1024),
