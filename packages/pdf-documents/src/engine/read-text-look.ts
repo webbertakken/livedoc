@@ -23,8 +23,7 @@ function nearestGlyph(file: ReaderFile, text: number, at: PagePoint, box: number
     if (p.FPDFText_IsGenerated(text, index) === 1) continue;
     const unicode = p.FPDFText_GetUnicode(text, index);
     // A code the file maps to nothing, or past Unicode, is drawn as something: never taken for a blank.
-    const blank =
-      unicode !== 0 && unicode <= 0x10ffff && BLANK.test(String.fromCodePoint(unicode));
+    const blank = unicode !== 0 && unicode <= 0x10ffff && BLANK.test(String.fromCodePoint(unicode));
     if (blank) continue;
     if (!p.FPDFText_GetCharBox(text, index, box, box + 8, box + 16, box + 24)) continue;
     const [left, right, bottom, top] = [0, 8, 16, 24].map((offset) =>
