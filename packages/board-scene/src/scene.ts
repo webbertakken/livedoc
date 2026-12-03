@@ -176,7 +176,7 @@ export type SceneAsset = {
 export type SceneNote = { rule: string; count: number; kind?: 'degraded' | 'skipped' };
 
 export type BoardScene = {
-  source: 'excalidraw' | 'microsoft-whiteboard';
+  source: 'excalidraw' | 'microsoft-whiteboard' | 'remarkable';
   title?: string;
   /** Tool plus the tool's board id, when it has one. */
   sourceId?: string;

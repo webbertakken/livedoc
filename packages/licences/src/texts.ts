@@ -166,6 +166,20 @@ export const TEXT_SOURCES: readonly TextSource[] = [
     sha256: 'e7a93b009565cfce55919a381437ac4db883e9da2126fa28b91d12732bc53d96',
   },
   {
+    file: 'rmscene-d7d86ca-LICENSE.txt',
+    sources: [
+      'https://raw.githubusercontent.com/ricklupton/rmscene/d7d86ca3a8ca4965d911886a1660bc8acf654c1a/LICENSE',
+    ],
+    sha256: 'c953b1b65c977c818e93ead1da9d48a29cc6377c5e8f5d0b828ef4ef8858fc15',
+  },
+  {
+    file: 'rmc-d140843-LICENSE.txt',
+    sources: [
+      'https://raw.githubusercontent.com/ricklupton/rmc/d140843eca0eed59a1211b26560a01cd530bcd65/LICENSE',
+    ],
+    sha256: 'c953b1b65c977c818e93ead1da9d48a29cc6377c5e8f5d0b828ef4ef8858fc15',
+  },
+  {
     file: 'drawio-31.7.0-LICENSE.txt',
     sources: ['https://raw.githubusercontent.com/jgraph/drawio/v31.7.0/LICENSE'],
     sha256: 'c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4',

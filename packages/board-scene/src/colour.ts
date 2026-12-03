@@ -3,6 +3,7 @@
 // name (adaptive per board), or its exact hex (a custom colour). Fills stay hex; a sticky's fill
 // takes the nearest sticky preset's paper.
 import {
+  GREY_PEN_COLOUR,
   PEN_COLOUR_NAMES,
   PEN_NEUTRAL_CHROMA,
   STICKY_PRESETS,
@@ -34,10 +35,11 @@ const STOCK_HUE_TOLERANCE_DEG = 18;
 
 // A stock colour's own versions are that colour, whatever the band says: Yellow's dark-board version
 // is lighter than any line colour the band reads, and a board exported and imported again keeps
-// its names.
+// its names. Grey has no hue the band could find, so only its own versions are Grey.
 const STOCK_VERSIONS: ReadonlyMap<string, PenColourName> = new Map(
-  PEN_COLOUR_NAMES.flatMap((name) =>
-    (['light', 'dark'] as const).map((board) => [penColourHex(name, board), name] as const),
+  ([GREY_PEN_COLOUR, ...PEN_COLOUR_NAMES] as const satisfies readonly PenColourName[]).flatMap(
+    (name) =>
+      (['light', 'dark'] as const).map((board) => [penColourHex(name, board), name] as const),
   ),
 );
 

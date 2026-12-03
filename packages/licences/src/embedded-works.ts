@@ -395,6 +395,36 @@ export const EMBEDDED_WORKS: readonly EmbeddedWork[] = [
     trigger: { sources: ['apps/live/lib/office/emoji.json'] },
     texts: text('emojibase-data-18.0.0-LICENSE.txt'),
   },
+  // reMarkable notebooks (docs/specs/020-import-export/remarkable-import.md "The page format"): rmscene's v6 reader,
+  // ported to TypeScript in @livedoc/remarkable, and rmc's placing of strokes beside typed text and its line widths.
+  {
+    id: 'rmscene',
+    name: 'rmscene',
+    version: 'd7d86ca',
+    licence: 'MIT',
+    carrier: 'LiveDoc source (reMarkable import)',
+    homepage: 'https://github.com/ricklupton/rmscene',
+    trigger: {
+      sources: [
+        'packages/remarkable/src/data-stream.ts',
+        'packages/remarkable/src/tagged-reader.ts',
+        'packages/remarkable/src/crdt-sequence.ts',
+        'packages/remarkable/src/blocks.ts',
+        'packages/remarkable/src/text.ts',
+      ],
+    },
+    texts: text('rmscene-d7d86ca-LICENSE.txt'),
+  },
+  {
+    id: 'rmc',
+    name: 'rmc',
+    version: 'd140843',
+    licence: 'MIT',
+    carrier: 'LiveDoc source (reMarkable import)',
+    homepage: 'https://github.com/ricklupton/rmc',
+    trigger: { sources: ['packages/remarkable/src/page.ts', 'packages/remarkable/src/mapping.ts'] },
+    texts: text('rmc-d140843-LICENSE.txt'),
+  },
   // Icon geometry vendored into our own source (packages/icons).
   {
     id: 'lucide',

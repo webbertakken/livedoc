@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  GREY_PEN_COLOUR,
   PEN_COLOUR_NAMES,
   PEN_NEUTRAL_CHROMA,
   STICKY_PRESETS,
@@ -60,6 +61,17 @@ describe('resolveSceneColour', () => {
         expect(resolve({ hex: penColourHex(name, board) })).toEqual({ kind: 'stock', name });
       }
     }
+  });
+
+  // A grey has no hue to be near, so only its own versions land as Grey (docs/specs/020-import-export/board-scene.md
+  // "Colours"): a reMarkable grey arrives by name.
+  it("matches Grey's own versions to Grey, and keeps any other grey's hex", () => {
+    for (const board of ['light', 'dark'] as const)
+      expect(resolve({ hex: penColourHex(GREY_PEN_COLOUR, board) })).toEqual({
+        kind: 'stock',
+        name: GREY_PEN_COLOUR,
+      });
+    expect(resolve({ hex: '#868e96' })).toEqual({ kind: 'hex', hex: '#868e96' });
   });
 
   it('reads the ink keyword and an absent colour', () => {
