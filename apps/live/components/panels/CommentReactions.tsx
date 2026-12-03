@@ -3,14 +3,17 @@
 // A comment's reactions (docs/specs/034-text-documents/review.md "Reactions"): its chips under the text, each its
 // emoji and count, one's own pressed; a press adds or takes back one's own. Add emoji reaction opens the quick six
 // and More emoji (the Insert emoji dialog, closed on a pick). Without `onReact` (a session that may not comment) the
-// chips are text and nothing is offered.
+// chips are text and nothing is offered. More emoji's dialog loads on first use, fetched once a pointer or focus
+// reaches Add emoji reaction (docs/specs/034-text-documents/performance.md "Loaded on first use").
 import { useState } from 'react';
 import { lucideSmilePlus } from '@livedoc/icons/lucide';
 import { Tooltip, lucideGlyph } from '@livedoc/ui';
-import { OfficeEmojiDialog } from '@/components/office/OfficeEmojiDialog';
+import { OfficeEmojiDialogPart } from '@/components/office/office-dialogs-on-first-use';
 import { QUICK_REACTIONS, type ReactionChip } from '@/lib/office/review/comment-reactions';
 
 const AddReactionGlyph = lucideGlyph(lucideSmilePlus, 14);
+
+const warmMoreEmoji = () => void OfficeEmojiDialogPart.prefetch();
 
 const CHIP =
   'inline-flex h-chip items-center gap-1 rounded-full border px-2 text-supporting tabular-nums';
@@ -73,6 +76,8 @@ export function CommentReactions({
             aria-label="Add emoji reaction"
             aria-expanded={offering}
             onClick={() => setOffering((was) => !was)}
+            onPointerEnter={warmMoreEmoji}
+            onFocus={warmMoreEmoji}
             className={`${CHIP} ${PRESSABLE} ${CHIP_OTHER} text-slate-500 opacity-0 transition-opacity group-hover:opacity-100 focus-visible:opacity-100 aria-expanded:opacity-100 motion-reduce:transition-none dark:text-slate-400 [@media(hover:none)]:opacity-100`}
           >
             <AddReactionGlyph />
@@ -112,7 +117,7 @@ export function CommentReactions({
           </button>
         </div>
       ) : null}
-      {more ? <OfficeEmojiDialog onPick={take} onClose={() => setMore(false)} /> : null}
+      {more ? <OfficeEmojiDialogPart onPick={take} onClose={() => setMore(false)} /> : null}
     </div>
   );
 }

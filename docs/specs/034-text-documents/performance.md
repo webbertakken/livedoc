@@ -88,6 +88,12 @@ empty one), 320 pages, 870,000 characters, typed into on page 158 and pasted int
   in, the menu bar or the toolbar fetches every one still missing at once. So a part opened for the first time is
   there already and opens within one interaction (INP under 200 ms); one opened before it arrived appears as it
   does, nothing drawn in its place.
+- Among them: a comment's More emoji (the Insert emoji dialog), and the dialogs that only confirm or report (deleting a
+  tab, printing, making a PDF). A dialog that toggles open and closed mounts on its first opening and stays mounted.
+- A part opened from a control outside the menu bar and the toolbar is fetched once a pointer passes over, or focus
+  enters, that control: Add emoji reaction fetches More emoji's dialog.
+- A first use of a part on the slow profile (4 Mbit/s, CPU 4x) stays under about 100 ms from the press to the part
+  drawn once the surface has been idle (default; director, 2026-12-03).
 - A part that cannot load (the connection gone before it was fetched) is closed again and says so in a toast,
   "That could not open. Check your connection, then try again.", logged `[lazy-part] failed <name>`; the next try
   fetches it anew.

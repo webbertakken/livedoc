@@ -9,7 +9,6 @@ import { useCallback, useId, useMemo, useSyncExternalStore } from 'react';
 import { TextSelection } from 'prosemirror-state';
 import type { EditorView } from 'prosemirror-view';
 import { PlusIcon, Tooltip } from '@livedoc/ui';
-import { lazyPart } from '@/lib/lazy-part';
 import { OFFICE_PANEL_START } from '@/components/office/OfficePanel';
 import { DocumentTabList, type Style } from '@livedoc/text-documents';
 import type { TextDocumentChanges } from '@/lib/text-document/text-document-changes';
@@ -22,12 +21,11 @@ import { TextDocumentOutlineTab } from './TextDocumentOutlineTab';
 import { useTextDocumentTabDrag } from './useTextDocumentTabDrag';
 import { TextDocumentOutlineSummary } from './TextDocumentOutlineSummary';
 import type { TextDocumentSummary } from './useTextDocumentSummary';
-import { OfficeDialog } from '@/components/office/OfficeDialog';
-
 // Drawn only when asked for: loaded on first use (performance.md "Loaded on first use").
-const OfficeEmojiDialog = lazyPart('OfficeEmojiDialog', () =>
-  import('@/components/office/OfficeEmojiDialog').then((m) => m.OfficeEmojiDialog),
-);
+import {
+  OfficeDialogOnFirstUse as OfficeDialog,
+  OfficeEmojiDialogPart as OfficeEmojiDialog,
+} from '@/components/office/office-dialogs-on-first-use';
 
 export const OUTLINE_EMPTY = 'Headings you add to the document will appear here.';
 export const OUTLINE_TABS_TITLE = 'Document tabs';

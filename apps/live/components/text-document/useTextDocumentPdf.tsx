@@ -10,7 +10,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import type { EditorView } from 'prosemirror-view';
 import type { Style } from '@livedoc/text-documents';
-import { OfficeDialog } from '@/components/office/OfficeDialog';
+// Loaded on first use (performance.md "Loaded on first use").
+import { OfficeDialogOnFirstUse as OfficeDialog } from '@/components/office/office-dialogs-on-first-use';
 import { openPdfFile } from '@/lib/pdf-document/open-pdf-file';
 import { debugLog } from '@/lib/debug-log';
 import { downloadBlob } from '@/lib/download-blob';

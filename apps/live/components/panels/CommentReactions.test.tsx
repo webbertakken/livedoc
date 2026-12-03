@@ -4,6 +4,7 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { CommentReactions } from './CommentReactions';
+import { OfficeEmojiDialogPart } from '@/components/office/office-dialogs-on-first-use';
 
 afterEach(cleanup);
 
@@ -83,5 +84,16 @@ describe('CommentReactions', () => {
     fireEvent.click(screen.getByRole('button', { name: 'pick' }));
     expect(onReact).toHaveBeenCalledWith('🍕', true);
     expect(screen.queryByRole('dialog')).toBeNull();
+  });
+
+  // docs/specs/034-text-documents/performance.md "Loaded on first use": its control fetches More emoji's dialog.
+  it('fetches More emoji’s dialog once a pointer or focus reaches Add emoji reaction', () => {
+    const prefetch = vi.spyOn(OfficeEmojiDialogPart, 'prefetch');
+    render(<CommentReactions chips={[]} onReact={() => {}} />);
+    const add = screen.getByRole('button', { name: 'Add emoji reaction' });
+    fireEvent.pointerEnter(add);
+    fireEvent.focus(add);
+    expect(prefetch).toHaveBeenCalledTimes(2);
+    prefetch.mockRestore();
   });
 });

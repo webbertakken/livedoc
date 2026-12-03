@@ -6,6 +6,7 @@
 import { useCallback, useMemo, useState } from 'react';
 import type { EditorView } from 'prosemirror-view';
 import { lazyPart } from '@/lib/lazy-part';
+import { OfficeEmojiDialogPart as OfficeEmojiDialog } from '@/components/office/office-dialogs-on-first-use';
 import {
   characterDialogActions,
   insertPicked,
@@ -13,9 +14,6 @@ import {
 } from '@/lib/text-document/text-document-special-characters';
 
 // Drawn only when asked for: loaded on first use (performance.md "Loaded on first use").
-const OfficeEmojiDialog = lazyPart('OfficeEmojiDialog', () =>
-  import('@/components/office/OfficeEmojiDialog').then((m) => m.OfficeEmojiDialog),
-);
 const OfficeSpecialCharactersDialog = lazyPart('OfficeSpecialCharactersDialog', () =>
   import('@/components/office/OfficeSpecialCharactersDialog').then(
     (m) => m.OfficeSpecialCharactersDialog,

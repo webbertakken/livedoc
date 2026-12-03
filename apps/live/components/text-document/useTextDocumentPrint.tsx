@@ -7,7 +7,8 @@
 // and offers the PDF instead. Print preview shows the pages in their printing look, read only, with its own bar in
 // place of the menus and the toolbar: Print and Close.
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { OfficeDialog } from '@/components/office/OfficeDialog';
+// Loaded on first use (performance.md "Loaded on first use").
+import { OfficeDialogOnFirstUse as OfficeDialog } from '@/components/office/office-dialogs-on-first-use';
 import { debugLog } from '@/lib/debug-log';
 import { downloadBlob } from '@/lib/download-blob';
 import type { OfficeActions } from '@/lib/office/office-catalogue';
