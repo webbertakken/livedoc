@@ -38,6 +38,11 @@ import {
   TOOL_STRIKETHROUGH,
   TOOL_TEXT,
   TOOL_UNDERLINE,
+  TOOL_TICK,
+  TOOL_CROSS,
+  TOOL_DOT,
+  TOOL_CIRCLE,
+  TOOL_FILL_LINE,
 } from './pdf-menus';
 import { TOO_MANY_MARKS_COPY } from './pdf-surface-copy';
 import { TEXT_MARK_LOOKS } from './pdf-text-mark';
@@ -47,6 +52,7 @@ import { resetMarkLooks } from './pdf-mark-looks';
 import { SHAPE_LOOK, SHAPE_WIDTH_PT } from './pdf-shape';
 import { resetShapePick, shapePick } from './pdf-shape-pick';
 import { resetStampPick } from './pdf-stamp-pick';
+import { resetFillPick } from './pdf-fill-pick';
 import { DRAWING_TOOLS } from './pdf-toolbar';
 import { drawingPick, resetDrawingPick } from './pdf-drawing-pick';
 import {
@@ -56,6 +62,7 @@ import {
   TEXT_MARK_TOOLS,
   TOOL_COLOUR,
   TYPED_TOOLS,
+  FILL_TOOLS,
 } from './pdf-toolbar';
 import { TYPED_LOOK, TYPED_SIZE_PT } from './pdf-typed';
 import { resetTypedPick } from './pdf-typed-pick';
@@ -164,6 +171,7 @@ afterEach(() => {
   resetTypedPick();
   resetStampPick();
   resetDrawingPick();
+  resetFillPick();
 });
 
 describe('the text tools', () => {
@@ -787,5 +795,45 @@ describe('the Stamp tool', () => {
     const { hook } = tools({ marking: false });
     expect(hook.result.current.actions[STAMP_TOOLS]).toBeUndefined();
     expect(hook.result.current.onKey(key({ key: 'k' }).event)).toBe(false);
+  });
+});
+
+// fields.md "Placing a fill mark": the toolbar's Tick holds Tick, Cross, Dot, Circle and Line, remembered as Shape's;
+// a fill mark's tool offers no Colour and places by a press; "Telemetry and observability": `Tool.<Name>`.
+describe('the fill marks 19 tools', () => {
+  it('shows the last fill mark taken on the Tick control, which puts it down when pressed again', () => {
+    const { hook, run } = tools();
+    const control = () => hook.result.current.actions[FILL_TOOLS]!;
+    expect(control().label).toBe('Tick');
+    run(FILL_TOOLS);
+    expect(hook.result.current.inHand).toBe('fill-tick');
+    expect(track).toHaveBeenLastCalledWith('Pdf', 'Selected', 'Tool.Tick');
+    expect(hook.result.current.stamping).not.toBeNull();
+    expect(hook.result.current.colours).toEqual({});
+    run(FILL_TOOLS);
+    expect(hook.result.current.inHand).toBe('select');
+    const choice = hook.result.current.choices[FILL_TOOLS]!;
+    expect(choice.grid!.cells.map((cell) => [cell.id, cell.label])).toEqual([
+      [TOOL_TICK, 'Tick'],
+      [TOOL_CROSS, 'Cross'],
+      [TOOL_DOT, 'Dot'],
+      [TOOL_CIRCLE, 'Circle'],
+      [TOOL_FILL_LINE, 'Line'],
+    ]);
+    run(TOOL_FILL_LINE);
+    expect(hook.result.current.inHand).toBe('fill-line');
+    expect(track).toHaveBeenLastCalledWith('Pdf', 'Selected', 'Tool.FillLine');
+    expect(control().label).toBe('Line');
+    expect(control().checked).toBe(true);
+    // The Shape tools' Line is another tool.
+    run(TOOL_LINE);
+    expect(hook.result.current.inHand).toBe('line');
+    expect(control().checked).toBe(false);
+  });
+
+  it('takes no fill mark outside Reviewing', () => {
+    const { hook } = tools({ marking: false });
+    expect(hook.result.current.actions[FILL_TOOLS]).toBeUndefined();
+    expect(hook.result.current.actions[TOOL_TICK]).toBeUndefined();
   });
 });

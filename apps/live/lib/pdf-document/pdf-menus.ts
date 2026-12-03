@@ -113,7 +113,12 @@ export const TOOL_ELLIPSE = 'shape-ellipse';
 export const TOOL_POLYGON = 'shape-polygon';
 export const TOOL_CLOUD = 'shape-cloud';
 export const TOOL_CONNECTED_LINES = 'shape-connected-lines';
+/** Insert > Fill marks' tools (fields.md "Placing a fill mark"). */
 export const TOOL_TICK = 'tool-tick';
+export const TOOL_CROSS = 'tool-cross';
+export const TOOL_DOT = 'tool-dot';
+export const TOOL_CIRCLE = 'tool-circle';
+export const TOOL_FILL_LINE = 'tool-fill-line';
 export const INSERT_COMMENT = 'insert-comment';
 export const INSERT_TEXT_BOX = 'insert-text-box';
 export const INSERT_PICTURE = 'insert-picture';
@@ -438,9 +443,13 @@ export const PDF_MENUS: OfficeCatalogue = [
       item(STAMP_MANAGE, 'Manage stamps', 'participate', BUILT),
     ]),
     SEPARATOR,
-    item(TOOL_TICK, 'Tick', 'participate', ONE_OF),
-    item('tool-cross', 'Cross', 'participate', ONE_OF),
-    item('tool-dot', 'Dot', 'participate', ONE_OF),
+    submenu('fill-marks', 'Fill marks', [
+      item(TOOL_TICK, 'Tick', 'participate', { ...ONE_OF, ...BUILT, keywords: ['check'] }),
+      item(TOOL_CROSS, 'Cross', 'participate', { ...ONE_OF, ...BUILT }),
+      item(TOOL_DOT, 'Dot', 'participate', { ...ONE_OF, ...BUILT }),
+      item(TOOL_CIRCLE, 'Circle', 'participate', { ...ONE_OF, ...BUILT }),
+      item(TOOL_FILL_LINE, 'Line', 'participate', { ...ONE_OF, ...BUILT, keywords: ['strike'] }),
+    ]),
     choices('signature', 'Signature', 'participate', [
       'Drawn signature',
       'Initials',
