@@ -23,6 +23,8 @@ import type { PageField } from '../file-field';
 import type { PageTags } from '../page-tags';
 import type { PagePictures } from '../page-pictures';
 import { readPagePictures, type PictureLimits } from './read-pictures';
+import { readPageRules } from './read-rules';
+import type { PageRules } from '../page-rules';
 import type { PageText } from '../page-text';
 import { darkened, pagePlace } from './dark-step';
 import { drawPage, drawTile, pageMatrix } from './draw-page';
@@ -178,6 +180,10 @@ export class PdfReader {
 
   pagePictures(index: number, limits?: PictureLimits): PagePictures | null {
     return readPagePictures(this.file, index, limits);
+  }
+
+  pageRules(index: number, most?: number): PageRules | null {
+    return readPageRules(this.file, index, most);
   }
 
   selectText(index: number, from: PagePoint, to: PagePoint): TextSelection | null {

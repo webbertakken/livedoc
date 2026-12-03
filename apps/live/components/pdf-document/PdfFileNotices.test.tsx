@@ -128,3 +128,26 @@ describe('a repaired file', () => {
     expect(screen.getByRole('dialog').textContent).not.toContain('repaired copy');
   });
 });
+
+// fields.md "A PDF with no fields": the no-fields notice, its Text taking the Text tool and letting the notice go.
+describe('the no-fields notice', () => {
+  it('says the PDF has no fields, and Text takes the Text tool', () => {
+    const onTakeText = vi.fn();
+    render(
+      <PdfFileNotices
+        permissions={PdfPermissions.all()}
+        liftLimits={vi.fn(async () => false)}
+        repaired={false}
+        canChange
+        noFields
+        onTakeText={onTakeText}
+      />,
+    );
+    expect(screen.getByRole('status').textContent).toContain(
+      'This PDF has no fields. Use Text and Tick to fill it in.',
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Text' }));
+    expect(onTakeText).toHaveBeenCalledOnce();
+    expect(screen.queryByRole('status')).toBeNull();
+  });
+});

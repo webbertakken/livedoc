@@ -7,7 +7,6 @@ import type { BlobKey } from '@livedoc/document';
 import {
   Mark,
   PDF_SHAPE_MIN_PT,
-  PdfLiveChanges,
   type BoxShape,
   type LineShape,
   type PageName,
@@ -19,7 +18,7 @@ import { DRAWING_LOOK, DRAWING_WIDTH_PT } from './pdf-drawing';
 import type { DragShapeKind, ShapeToolKind } from './pdf-shape-pick';
 import type { TextMarkLook } from './pdf-text-mark';
 import type { ToolLook } from './pdf-tool-look';
-import { PDF_LOCAL_ORIGIN } from './pdf-undo';
+import { addMadeMark } from './pdf-mark-add';
 
 /** (default) A line's and a shape's first look: the Drawing's, strong Red for light paper, opaque. */
 export const SHAPE_LOOK: TextMarkLook = DRAWING_LOOK;
@@ -139,10 +138,6 @@ export function addShape(
         ? Mark.poly(shape.kind, { ...base, corners: shape.corners, width: shape.width })
         : Mark.shape(shape.kind, { ...base, rect: shape.rect, width: shape.width });
   if (!mark) return { ok: false, reason: 'no_shape' };
-  let refusal: PdfLimitRefusal | null = null;
-  doc.transact(() => {
-    if (!PdfLiveChanges.stored(doc)) PdfLiveChanges.setStored(doc, where.stored, PDF_LOCAL_ORIGIN);
-    refusal = PdfLiveChanges.addMark(doc, mark, PDF_LOCAL_ORIGIN);
-  }, PDF_LOCAL_ORIGIN);
+  const refusal = addMadeMark(doc, where.stored, mark);
   return refusal ? { ok: false, reason: refusal } : { ok: true, mark };
 }

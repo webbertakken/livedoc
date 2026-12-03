@@ -12,8 +12,9 @@ function nameOf(error: unknown): string {
   return PLAIN_NAME.test(name) ? name : 'Error';
 }
 
-// What an answer hands over rather than copies: a page's pixels, and the boxes and marked content of its text. A baked file's bytes are
-// copied, since a bake of no changes answers the stored file the engine itself still reads from.
+// What an answer hands over rather than copies: a page's pixels, and the boxes and marked content of its text, each a typed
+// array; a plain array of the same name (a page's lines and boxes) is copied. A baked file's bytes are copied, since a
+// bake of no changes answers the stored file the engine itself still reads from.
 function transferOf(value: unknown): Transferable[] {
   if (typeof value !== 'object' || value === null) return [];
   const { rgba, boxes, marked } = value as {
@@ -21,7 +22,9 @@ function transferOf(value: unknown): Transferable[] {
     boxes?: { buffer: ArrayBuffer };
     marked?: { buffer: ArrayBuffer } | null;
   };
-  return [rgba, boxes, marked].flatMap((held) => (held ? [held.buffer] : []));
+  return [rgba, boxes, marked].flatMap((held) =>
+    held && held.buffer instanceof ArrayBuffer ? [held.buffer] : [],
+  );
 }
 
 /**
@@ -54,7 +57,12 @@ export function servePdfEngine(
     } catch (error) {
       message = { id: request.id, ok: false, error: nameOf(error) };
     }
-    port.postMessage(message, message.ok ? transferOf(message.value) : []);
+    try {
+      port.postMessage(message, message.ok ? transferOf(message.value) : []);
+    } catch (error) {
+      // An answer that cannot cross is answered as an error, so the page never waits on it.
+      port.postMessage({ id: request.id, ok: false, error: nameOf(error) }, []);
+    }
   };
 
   port.onmessage = ({ data }) => {

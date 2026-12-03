@@ -25,6 +25,7 @@ import type {
   PageMatrix,
   PageTags,
   PagePictures,
+  PageRules,
   PageText,
   PdfEngine,
   PdfLayer,
@@ -81,6 +82,7 @@ const STOPPED = {
   pageText: null,
   pageTags: null,
   pagePictures: null,
+  pageRules: null,
   selectText: null,
   fileMarks: [] as readonly FileMark[],
   fileThreads: [] as readonly FileThread[],
@@ -189,6 +191,7 @@ export function pdfEngineClient(
     pageText: (index) => ask<PageText | null>({ method: 'pageText', args: [index] }),
     pageTags: (index) => ask<PageTags | null>({ method: 'pageTags', args: [index] }),
     pagePictures: (index) => ask<PagePictures | null>({ method: 'pagePictures', args: [index] }),
+    pageRules: (index) => ask<PageRules | null>({ method: 'pageRules', args: [index] }),
     selectText: (index, from, to) =>
       ask<TextSelection | null>({ method: 'selectText', args: [index, from, to] }),
     fileMarks: (index) => ask<readonly FileMark[]>({ method: 'fileMarks', args: [index] }),

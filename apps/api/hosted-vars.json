@@ -17,7 +17,9 @@
       "GOOGLE_CLIENT_ID": "",
       "GOOGLE_AUTH_CLIENT_ID": "1721797323-k75cj54la8o9g7iqdp8pj7bf3d46q6ua.apps.googleusercontent.com",
       "BUG_REPORT_DOCUMENT_ID": "e4d9a4ed-d739-48ad-a97b-c8a8419ccac7",
-      "BUG_REPORT_TAB_ID": "de860fd5-5878-4379-ba2a-e9d738371b4f"
+      "BUG_REPORT_TAB_ID": "de860fd5-5878-4379-ba2a-e9d738371b4f",
+      "ABUSE_REPORT_DOCUMENT_ID": "e6fc7abd-b198-431d-a7c2-20ce792c9f79",
+      "ABUSE_REPORT_TAB_ID": "d415450c-94a8-40c8-bfae-8458fe0cb2d3"
     }
   }
 }

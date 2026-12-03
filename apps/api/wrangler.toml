@@ -1,6 +1,10 @@
 name = "docs-nu-api"
 main = "src/index.ts"
 compatibility_date = "2026-05-29"
+# No workers.dev address (docs/specs/016-platform/deployment.md "Addresses"): reached only through its public host, so
+# every request passes the docs.nu zone's firewall. A pull request preview sets its own (scripts/preview.mjs).
+workers_dev = false
+preview_urls = false
 # better-auth (sign-in, docs/specs/014-identity/auth-and-guest-access.md) imports node:crypto and uses
 # AsyncLocalStorage.
 compatibility_flags = ["nodejs_compat"]

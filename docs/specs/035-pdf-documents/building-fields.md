@@ -40,7 +40,7 @@ box, a row of small circles a radio group.
 
 - Proposals are shown, not made: each is ticked, renamed, retyped or dismissed in a list before **Add fields** makes
   them as one undo step.
-- It reads the page's own lines and text ([Fields](fields.md#a-pdf-with-no-fields)); a scanned page needs
+- It reads the page's own lines and text ([Fields](fields.md#the-pages-lines-and-boxes)); a scanned page needs
   [text recognition](scans.md) first, and says so.
 - Nothing is sent anywhere: detection runs in the browser.
 

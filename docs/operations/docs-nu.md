@@ -158,9 +158,14 @@ livedoc board set "Abuse Reports" Kanban --title "Reports" \
 livedoc tab ls "Abuse Reports" --json
 ```
 
-Set the document id and the "Reports" tab id in `apps/api/hosted-vars.json`, merge and deploy; send a test report on a
-document of your own and delete its card. The operator answers each notifier by hand from the card's Email and writes
-the outcome in Decision (Art. 16(5)). Stored reports are read with `wrangler d1 execute docs-nu --remote --command
+Set the document id and the "Reports" tab id in `apps/api/hosted-vars.json`, merge and deploy; send one test report,
+marked plainly as a test, on a document of your own, check its card in Received, then move it to No action with a
+comment "setup test" (a card is a record: never delete one, nor a row in D1).
+
+The board in place: the document `e6fc7abd-b198-431d-a7c2-20ce792c9f79`, its Reports tab
+`d415450c-94a8-40c8-bfae-8458fe0cb2d3` (the Notes tab beside it holds nothing).
+
+The operator answers each notifier by hand from the card's Email and writes the outcome in Decision (Art. 16(5)). Stored reports are read with `wrangler d1 execute docs-nu --remote --command
 "SELECT id, reason, attempts, created_at FROM abuse_reports"`; the refile files them every 15 minutes.
 
 ## Logs

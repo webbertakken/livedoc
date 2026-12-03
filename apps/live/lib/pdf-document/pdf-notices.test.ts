@@ -2,7 +2,7 @@
 // opening.md "Damaged files": the repaired notice, its second sentence where the mode can change the PDF.
 import { describe, expect, it } from 'vitest';
 import { PdfPermissions } from '@livedoc/pdf-documents';
-import { PDF_REPAIRED_COPY, pdfFileNotices } from './pdf-notices';
+import { PDF_NO_FIELDS_COPY, PDF_REPAIRED_COPY, pdfFileNotices } from './pdf-notices';
 
 const NO_COPY = { ...PdfPermissions.all(), copy: false };
 
@@ -60,5 +60,29 @@ describe('the repaired PDF’s Details', () => {
     expect(PDF_REPAIRED_COPY.saved).toBe(
       'Changes are saved as a repaired copy: the whole file written anew, never added to its end.',
     );
+  });
+});
+
+describe('the no-fields notice', () => {
+  it('says a PDF has no fields last, with Text, where asked (fields.md "A PDF with no fields")', () => {
+    expect(
+      pdfFileNotices({
+        repaired: true,
+        permissions: PdfPermissions.all(),
+        canChange: true,
+        noFields: true,
+      }).map((notice) => [notice.id, notice.action]),
+    ).toEqual([
+      ['repaired', 'Details'],
+      ['no-fields', 'Text'],
+    ]);
+    expect(
+      pdfFileNotices({
+        repaired: false,
+        permissions: PdfPermissions.all(),
+        canChange: true,
+        noFields: true,
+      })[0]!.sentence,
+    ).toBe(PDF_NO_FIELDS_COPY.notice);
   });
 });

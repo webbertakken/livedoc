@@ -3,7 +3,7 @@
 // The notice bar's notices about a PDF's file (docs/specs/035-pdf-documents/reading-surface.md "Notices";
 // opening.md "Damaged files", "Passwords"): one bar, showing the first notice not dismissed in the table's order;
 // dismissing one shows the next, for this open. Each notice's action opens its dialog: a repaired file's Details,
-// the permissions password.
+// the permissions password; the no-fields notice's takes the Text tool and goes (fields.md "A PDF with no fields").
 import { useState } from 'react';
 import type { PdfPermissions } from '@livedoc/pdf-documents';
 import { pdfFileNotices, type PdfFileNoticeId } from '@/lib/pdf-document/pdf-notices';
@@ -16,27 +16,39 @@ export function PdfFileNotices({
   liftLimits,
   repaired,
   canChange,
+  noFields = false,
+  onTakeText,
 }: {
   permissions: PdfPermissions;
   liftLimits: (password: string) => Promise<boolean>;
   repaired: boolean;
   /** Whether the person's mode can change the PDF. */
   canChange: boolean;
+  /** Whether to say the PDF has no fields (usePdfNoFieldsNotice). */
+  noFields?: boolean;
+  /** Takes the Text tool in hand: the no-fields notice's action. */
+  onTakeText?: () => void;
 }) {
   const [dismissed, setDismissed] = useState<ReadonlySet<PdfFileNoticeId>>(new Set());
   const [asking, setAsking] = useState<PdfFileNoticeId | null>(null);
-  const shown = pdfFileNotices({ repaired, permissions, canChange }).find(
+  const shown = pdfFileNotices({ repaired, permissions, canChange, noFields }).find(
     (notice) => !dismissed.has(notice.id),
   );
   const close = () => setAsking(null);
+  const dismiss = (id: PdfFileNoticeId) => setDismissed((was) => new Set(was).add(id));
+  const act = (id: PdfFileNoticeId) => {
+    if (id !== 'no-fields') return setAsking(id);
+    dismiss(id);
+    onTakeText?.();
+  };
   return (
     <>
       {shown ? (
         <PdfNoticeBar
           sentence={shown.sentence}
           action={shown.action}
-          onAction={() => setAsking(shown.id)}
-          onDismiss={() => setDismissed((was) => new Set(was).add(shown.id))}
+          onAction={() => act(shown.id)}
+          onDismiss={() => dismiss(shown.id)}
         />
       ) : null}
       {asking === 'limits' ? <PdfLimitsDialog liftLimits={liftLimits} onClose={close} /> : null}

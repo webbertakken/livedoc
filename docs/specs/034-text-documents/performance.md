@@ -8,15 +8,15 @@ platform's [web performance](../016-platform/web-performance.md) rules.
 
 ## Budgets
 
-| Measure                                              | Budget                                                                                        | Measured                                                                                    |
-| ---------------------------------------------------- | --------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
-| Keystroke to paint, here (Event Timing)              | Every keystroke within one frame (16 ms); none past 50 ms                                     | Max 16 ms over 60 keystrokes                                                                |
-| Keystroke to a peer's screen, local stack            | p95 under 100 ms                                                                              | p50 6 ms, p95 10 ms                                                                         |
-| Opening, local stack, unthrottled                    | Surface ready p50 under 1,000 ms; LCP under 2.5 s                                             | Ready p50 511 ms; LCP 416 ms                                                                |
-| Opening, 4x CPU, 4 Mbit/s, 100 ms                    | At most 95% of a canvas document's time, opened the same way `(default)`                      | 4.37 s; a canvas document 4.74 s (92%), compressed as docs.nu sends (2026-12-03)            |
-| Layout shift while opening                           | CLS under 0.1                                                                                 | 0.005                                                                                       |
-| What opening one loads beyond the route's first load | Under 539 KiB gzipped, held by `text-document-weight.spec.ts` (below)                         | 523.5 KiB in 29 files                                                                       |
-| The document route's first load                      | Within its budget in `apps/live/first-load-budget.json`; Yjs and the file mapping never in it | 969 KiB of 1,051 (2026-12-01, plan 0027 Slice 2); no canvas state before a canvas tab shows |
+| Measure                                              | Budget                                                                                            | Measured                                                                                    |
+| ---------------------------------------------------- | ------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
+| Keystroke to paint, here (Event Timing)              | Every keystroke within one frame (16 ms); none past 50 ms                                         | Max 16 ms over 60 keystrokes                                                                |
+| Keystroke to a peer's screen, local stack            | p95 under 100 ms                                                                                  | p50 6 ms, p95 10 ms                                                                         |
+| Opening, local stack, unthrottled                    | Surface ready p50 under 1,000 ms; LCP under 2.5 s                                                 | Ready p50 511 ms; LCP 416 ms                                                                |
+| Opening, 4x CPU, 4 Mbit/s, 100 ms                    | At most 85% of a canvas document's time on previews (Webber); the nightly guard 95% on its runner | Previews: 4.19 s; a canvas document 4.60 s (91%), quiet rounds (2026-12-03)                 |
+| Layout shift while opening                           | CLS under 0.1                                                                                     | 0.005                                                                                       |
+| What opening one loads beyond the route's first load | Under 539 KiB gzipped, held by `text-document-weight.spec.ts` (below)                             | 523.5 KiB in 29 files                                                                       |
+| The document route's first load                      | Within its budget in `apps/live/first-load-budget.json`; Yjs and the file mapping never in it     | 969 KiB of 1,051 (2026-12-01, plan 0027 Slice 2); no canvas state before a canvas tab shows |
 
 The budget for what opening a text document loads replaces the first thin build's "the surface's own code under
 48 KiB" (34 KiB then): the kind has since grown to its parity. Measured with `text-document-weight.spec.ts` (the
@@ -53,8 +53,8 @@ Cloudflare, where docs.nu runs, never on the local stack alone:
   asked once the editor had hydrated, two seconds after the open read named the tab, while a canvas tab's code was
   asked at once. Asked at the open now ([Kinds outside the canvas](../006-document/kinds-outside-the-canvas.md) "The
   surface"), and with dialogs and panels loaded on first use, it takes 11.0 s against 11.9 s.
-- **Open:** "well below" a canvas document is not reached; it is made a number, at most 80% of a canvas document's
-  time `(default)`, reached by moving the canvas state out of the shared state ([Kinds outside the canvas](../006-document/kinds-outside-the-canvas.md#the-editors-state)). Both still download about 4.5 MB of the document page's
+- **Open:** "well below" a canvas document is not reached; it is made a number, at most 85% of a canvas document's
+  time (Webber, 2026-12-03; it was 80% `(default)`, which only every first use deferred could reach), reached by moving the canvas state out of the shared state ([Kinds outside the canvas](../006-document/kinds-outside-the-canvas.md#the-editors-state)). Both still download about 4.5 MB of the document page's
   shared script before compression (the e2e stack serves it uncompressed, so its share carries over, not its
   seconds), most of it the editor's shared state that still holds the canvas's
   ([Kinds outside the canvas](../006-document/kinds-outside-the-canvas.md) "Not yet"). The budget holds what is

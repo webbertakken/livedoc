@@ -48,6 +48,8 @@ import { usePdfDarkPages } from '@/lib/pdf-document/usePdfDarkPages';
 import { usePdfMarkRestyle } from '@/lib/pdf-document/usePdfMarkRestyle';
 import { usePdfMarkSelection } from '@/lib/pdf-document/usePdfMarkSelection';
 import { usePdfMarkTools } from '@/lib/pdf-document/usePdfMarkTools';
+import { isFillTool } from '@/lib/pdf-document/pdf-fill-pick';
+import { usePdfNoFieldsNotice } from '@/lib/pdf-document/usePdfNoFieldsNotice';
 import { usePdfMarkProperties } from '@/lib/pdf-document/usePdfMarkProperties';
 import { usePdfMarkTurns } from '@/lib/pdf-document/usePdfMarkTurns';
 import { usePdfFullScreen } from '@/lib/pdf-document/usePdfFullScreen';
@@ -383,6 +385,12 @@ export function PdfDocumentSurface({
     focusPages: focusPagesElement,
     onProblem: setProblem,
     onStroke: sendStroke,
+    engine: ready?.engine ?? null,
+  });
+  const noFields = usePdfNoFieldsNotice({
+    documentId,
+    noFields: ready?.form === 'none',
+    filling: isFillTool(tools.inHand),
   });
   // "Changing a mark": the marks this person selected, moved and deleted.
   // "Share roles": an Editor changes any mark, a Participant their own.
@@ -684,6 +692,8 @@ export function PdfDocumentSurface({
           liftLimits={ready.liftLimits}
           repaired={ready.repaired}
           canChange={marking}
+          noFields={noFields}
+          onTakeText={() => tools.pickTool('text')}
         />
       ) : null}
       {open.phase === 'opening' ? <PdfOpeningPage /> : null}
