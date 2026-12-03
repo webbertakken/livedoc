@@ -10,7 +10,7 @@ import { PenWidthIcon } from './whiteboard/PenWidthIcon';
 import type { QuickStyleApi } from '@/hooks/canvas/useQuickStyle';
 import type { PenColourChoice, QuickPenStyle } from '@/lib/quick-style-pen';
 import type { BoardColourSection } from '@/lib/quick-style';
-import { WHITEBOARD_PEN_WIDTHS } from '@/lib/whiteboard-prefs';
+import { WHITEBOARD_PEN_WIDTHS } from '@livedoc/document';
 import { QuickRadioRow } from './quick-style-rows';
 import { QUICK_ROW_TARGETS } from './quick-style-metrics';
 import { QuickMoreColours } from './QuickMoreColours';

@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { act, renderHook } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import type { BoardScene } from '@/lib/board-scene/scene';
+import type { BoardScene } from '@livedoc/board-scene/scene';
 import { excalidrawBuilder, excalidrawText } from '@/lib/excalidraw-fixtures';
 import { EXCALIDRAW_NOT_A_SCENE } from '@/lib/excalidraw-board-file';
 import type { ImportOutcome } from '@/lib/import-tab';

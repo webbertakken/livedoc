@@ -16,7 +16,7 @@ result plus an honest report. [Miro import](miro-import.md) and
   surface is added.
 - Each importer is its own module in `apps/live/lib/` (beside
   `excalidraw-import.ts`) that parses its source into a board scene; the one
-  landing (`apps/live/lib/board-scene/`) and the shared image stage
+  landing (`@livedoc/board-scene`) and the shared image stage
   (`apps/live/lib/import-images/`) do the rest. Lazy-loaded by `useTabImport`
   like the other importers. Nothing here is needed by the MCP worker, so it
   stays in `apps/live`.

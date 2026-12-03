@@ -21,6 +21,7 @@ function land(items: SceneItem[]) {
     profile: 'diagram',
     placement: { kind: 'origin' },
     mintId: countingIds(),
+    log: () => {},
   });
   if (!r.ok) throw new Error(r.message);
   expect(r.elements.every(isValidElement)).toBe(true);

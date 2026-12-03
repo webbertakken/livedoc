@@ -10,7 +10,7 @@ import type {
   SceneItem,
   SceneShape,
   SceneText,
-} from './board-scene/scene';
+} from '@livedoc/board-scene/scene';
 import { absolutePoints, closeIfLoop } from './excalidraw-scene-geometry';
 import { EXCALIDRAW_NOTE, SceneNotes, skippedTypeRule } from './excalidraw-scene-notes';
 import { fillOf, headOf, readColour, sceneTextOf, strokeOf } from './excalidraw-scene-style';

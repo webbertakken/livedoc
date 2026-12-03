@@ -8,6 +8,7 @@ import {
   penColourLabel,
   type PenColour,
   type PenColourName,
+  WHITEBOARD_PEN_WIDTHS,
 } from '@livedoc/document';
 import {
   readLocalStorageSafe,
@@ -28,8 +29,6 @@ export type WhiteboardPenId = 'main' | 'second' | 'third';
 // ("blue") is drawn in its version for the board; a custom `#rrggbb` is the same on both. `width`
 // is in px, derived from a named preset.
 export type WhiteboardPen = { id: WhiteboardPenId; colour: PenColour | null; width: number };
-// A marker width's preset name, stored in place of its px.
-export type PenWidthId = 'fine' | 'medium' | 'bold';
 export type WhiteboardEraserMode = 'stroke' | 'partial';
 export type WhiteboardPrefs = {
   pens: WhiteboardPen[];
@@ -40,13 +39,6 @@ export type WhiteboardPrefs = {
   cursor: PenCursorVariant;
 };
 
-// Subtle at 100%: a line, not a felt tip. Tuned with the operator: Medium is
-// 1.5 px, a notch either side. The floor is 1 px, the least `penWidth` validates.
-export const WHITEBOARD_PEN_WIDTHS: readonly { id: PenWidthId; label: string; px: number }[] = [
-  { id: 'fine', label: 'Fine', px: 1 },
-  { id: 'medium', label: 'Medium', px: 1.5 },
-  { id: 'bold', label: 'Bold', px: 2.5 },
-];
 // Widths once offered and no longer: a pen stored with one reads as Bold, the strongest offered.
 const RETIRED_PEN_WIDTHS: readonly string[] = ['thick', 'heavy', 'broad'];
 const BOLD_PX = 2.5;

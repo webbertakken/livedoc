@@ -195,7 +195,7 @@ alongside the editor's code, so a template link waits for nothing extra.
   (facilitation panels among them) loads with its family instead (below).
 - **Surfaces someone opens**: the Explorer and Layers popovers (mounted from their first opening on,
   then kept, so their state survives), search, the quick style panel, the tool panels, presenting and
-  session settings, and the landing of another tool's board (`lib/board-scene/land`, `lib/board-scene-import`)
+  session settings, and the landing of another tool's board (`@livedoc/board-scene`, `lib/board-scene-import`)
   that a paste, a drop or an import runs. Fetched once the opened tab's content is drawn (a text document's
   writing, a spreadsheet's sheet, a PDF's first page, the board; `lib/open-path/opened-content.ts`, or at most
   `OPENED_CONTENT_MAX_WAIT_MS = 15000` after it asks) and the page has then gone quiet (no long task for

@@ -5,7 +5,7 @@ import type { Command, EditorState, Transaction } from 'prosemirror-state';
 import { TextSelection } from 'prosemirror-state';
 import type { Mark, Node as PmNode } from 'prosemirror-model';
 import { LINK_COLOUR } from '@livedoc/text-documents';
-import { isSafeFollowUrl, normaliseUrl } from '@/lib/url-safety';
+import { isSafeFollowUrl, normaliseUrl } from '@livedoc/document';
 
 /** Insert > Link, the toolbar's Insert link and the context menu's: opens the link editor. */
 export const LINK_ITEM = 'link';

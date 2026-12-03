@@ -2,7 +2,7 @@
 // the paste, the drop and the Import dialog all come through here. Lazy-loaded by its callers so
 // the parser stays out of the editor's first bundle.
 
-import type { BoardScene } from './board-scene/scene';
+import type { BoardScene } from '@livedoc/board-scene/scene';
 import { extractExcalidrawScene, NO_SCENE, type ExcalidrawContainer } from './excalidraw-embedded';
 import { readExcalidrawEnvelope } from './excalidraw-envelope';
 import { excalidrawToBoardScene } from './excalidraw-scene';

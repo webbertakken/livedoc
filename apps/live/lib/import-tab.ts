@@ -48,7 +48,7 @@ import {
   type ExportedTabEnvelope,
 } from '@livedoc/document';
 import type { ImportImageReport } from './import-images';
-import type { BoardSceneReport } from './board-scene/report';
+import type { BoardSceneReport } from '@livedoc/board-scene/report';
 import { pickFile } from './pick-file';
 
 // The Plan items a tab export carries (docs/specs/026-plan/items.md "Copies and exports"), and its stored type

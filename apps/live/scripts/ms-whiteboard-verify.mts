@@ -8,7 +8,7 @@ import { join, relative } from 'node:path';
 import type { ExportFileSet } from '@/lib/ms-whiteboard/board-export';
 import { fileSetFromZip } from '@/lib/ms-whiteboard/file-sets';
 import { boardSceneOf, listBoards } from '@/lib/ms-whiteboard/import';
-import { landBoardScene } from '@/lib/board-scene/land';
+import { landBoardScene } from '@livedoc/board-scene/land';
 import { MAX_TAB_BYTES, tabDataBytes } from '@livedoc/api-schema';
 
 const path = process.argv[2];
@@ -75,6 +75,7 @@ async function main() {
         profile: 'whiteboard',
         placement: { kind: 'origin' },
         mintId: () => crypto.randomUUID(),
+        log: console.info,
       });
       if (!result.ok) rejected++;
       else {

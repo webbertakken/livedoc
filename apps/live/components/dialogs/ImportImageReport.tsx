@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { Button } from '@livedoc/ui';
 import { describeImportImageReport, type ImportImageReport as Report } from '@/lib/import-images';
-import type { BoardSceneReport } from '@/lib/board-scene/report';
+import type { BoardSceneReport } from '@livedoc/board-scene/report';
 import { BoardSceneReportList } from './BoardSceneReportList';
 
 // How an import came across (docs/specs/020-import-export/import-image-pipeline.md "The report",

@@ -5,7 +5,7 @@ import { HelpArticleLink } from '@/components/primitives/HelpArticleLink';
 import { TextImportPanel } from './TextImportPanel';
 import type { ImportOutcome } from '@/lib/import-tab';
 import type { ImportImageProgress } from '@/lib/import-images';
-import { reportHasLosses } from '@/lib/board-scene/report';
+import { reportHasLosses } from '@livedoc/board-scene/report';
 import { ImportImageReport } from './ImportImageReport';
 import type { ImportFormat as Format } from '@/hooks/persistence/useTabImport';
 import { Glyph, DialogCloseButton, DialogHeader } from '@livedoc/ui';

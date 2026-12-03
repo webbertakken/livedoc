@@ -2,7 +2,7 @@
 // element's position, its `angle` baked in about its centre (as Excalidraw draws it), and loop
 // closure by where the ends lie.
 
-import type { ScenePoint } from './board-scene/scene';
+import type { ScenePoint } from '@livedoc/board-scene/scene';
 import type { ExcalidrawElement } from './excalidraw-types';
 
 /** Ends this close are one point: our exporter repeats the first point exactly; 1 px is float noise. */

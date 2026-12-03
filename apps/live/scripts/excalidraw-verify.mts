@@ -11,7 +11,7 @@
 
 import { readFileSync } from 'node:fs';
 import { isValidElement, type Element } from '@livedoc/document';
-import { landBoardScene, type BoardSceneProfile } from '../lib/board-scene/land';
+import { landBoardScene, type BoardSceneProfile } from '@livedoc/board-scene/land';
 import { sceneFromExcalidrawText } from '../lib/excalidraw-read';
 
 const countBy = <T,>(items: T[], key: (t: T) => string) => {
@@ -58,6 +58,7 @@ paths.forEach((path, i) => {
       profile,
       placement: { kind: 'at', x: 0, y: 0 },
       mintId: () => crypto.randomUUID(),
+      log: console.info,
     });
     if (!landed.ok) {
       console.log(label, profile, 'REJECTED', landed.rejection);

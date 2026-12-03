@@ -8,8 +8,8 @@
 
 import { useEffect, useState, type RefObject } from 'react';
 import { MAX_ELEMENTS_PER_TAB, type Element, type Tab } from '@livedoc/document';
-import type { BoardScene } from '@/lib/board-scene/scene';
-import { reportHasLosses, type BoardSceneReport } from '@/lib/board-scene/report';
+import type { BoardScene } from '@livedoc/board-scene/scene';
+import { reportHasLosses, type BoardSceneReport } from '@livedoc/board-scene/report';
 import {
   attachImportImages,
   importImagePlaceholderCount,
@@ -95,6 +95,7 @@ export function useBoardSceneInsert(deps: BoardSceneInsertDeps): BoardSceneInser
       placement: { kind: 'at', x: at.x, y: at.y },
       mintId: () => crypto.randomUUID(),
       room: MAX_ELEMENTS_PER_TAB - tab.elements.length,
+      log: debugLog,
     });
     if (!result.ok) {
       setNotice({ kind: 'refused', source: scene.source, message: result.message });

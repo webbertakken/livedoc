@@ -15,7 +15,7 @@
 import { useState } from 'react';
 import { listedTabIdFor, type Element, type ElementLink, type Tab } from '@livedoc/document';
 import { apiUnfurl } from '@/lib/api-client';
-import { isSafeFollowUrl } from '@/lib/url-safety';
+import { isSafeFollowUrl } from '@livedoc/document';
 import { track } from '@/lib/telemetry';
 
 type ElementLinksDeps = {

@@ -3,7 +3,6 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   DEFAULT_WHITEBOARD_PREFS,
   colourLabel,
-  WHITEBOARD_PEN_WIDTHS,
   loadWhiteboardPrefs,
   parseWhiteboardPrefs,
   penAdjustsColour,
@@ -11,6 +10,7 @@ import {
   penTelemetryType,
   saveWhiteboardPrefs,
 } from './whiteboard-prefs';
+import { WHITEBOARD_PEN_WIDTHS } from '@livedoc/document';
 
 afterEach(() => {
   localStorage.clear();

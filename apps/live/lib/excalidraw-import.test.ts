@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { landBoardScene, type BoardSceneProfile } from './board-scene/land';
+import { landBoardScene, type BoardSceneProfile } from '@livedoc/board-scene/land';
 import { sceneFromExcalidrawText } from './excalidraw-read';
 import { tabToExcalidrawText } from './excalidraw-export';
 import { excalidrawBuilder, excalidrawText } from './excalidraw-fixtures';
@@ -26,6 +26,7 @@ function build(text: string, profile: BoardSceneProfile) {
     profile,
     placement: { kind: 'origin' },
     mintId: () => crypto.randomUUID(),
+    log: () => {},
   });
   if (!landed.ok) return { ok: false as const, error: landed.message };
   const pattern = read.scene.background?.pattern;
@@ -731,6 +732,7 @@ describe('Excalidraw file and clipboard envelopes', () => {
       profile,
       placement: { kind: 'origin' },
       mintId: counting(),
+      log: () => {},
     });
     if (!landed.ok) throw new Error(landed.message);
     return landed;

@@ -13,12 +13,12 @@ import {
   type Element,
   type FreehandElement,
   type PenColour,
+  type PenWidthId,
+  WHITEBOARD_PEN_WIDTHS,
 } from '@livedoc/document';
 import {
   PEN_NAMES,
-  WHITEBOARD_PEN_WIDTHS,
   colourLabel,
-  type PenWidthId,
   penAdjustsColour,
   type WhiteboardPen,
   type WhiteboardPenId,

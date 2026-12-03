@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { IMPORT_COORD_MAX, withinImportReach } from './import-coords';
+import { IMPORT_COORD_MAX, withinImportReach } from './reach';
 
 describe('withinImportReach', () => {
   it('takes numbers up to the limit either side of zero', () => {
