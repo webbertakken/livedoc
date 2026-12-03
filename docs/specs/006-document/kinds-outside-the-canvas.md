@@ -385,8 +385,8 @@ with the text document):
   | PDF document  | 4,110 ms    | 4,151 ms    | 1,398 KiB   | 3,622 KiB        | 624 ms |
   | Mixed         | 4,285 ms    | 4,379 ms    | 1,455 KiB   | 3,764 KiB        | 628 ms |
 
-  A text document opens in 92.6% and 92.0% of a canvas document's time on it (the same code, uncompressed: about
-  88%).
+  A text document opens in 92.6% and 92.0% of a canvas document's time on it (the same code sent
+  uncompressed in the same runs: 87.6% and 90.2%).
 
 - The editor's shared state (`useEditorState`) still holds the canvas's state and loads with every document: about
   1.3 MB of the document route's first load before compression is shared code a surface does not use.
