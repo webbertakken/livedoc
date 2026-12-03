@@ -102,7 +102,7 @@ file document changed in both places ([Local copy](../027-repositories/local-cop
 [--replace-edited|--as-new] [--dry-run]` makes a reMarkable notebook (`.rmdoc`) a new document, filed in `--in` (a
 replace leaves its folder alone), or replaces the one it made before unless edited since; `notebook ls` lists the
 documents made from notebooks, the Trash included; `notebook send
-<doc> [--tab <t>] --to <file.pdf>` writes a tab as a tablet PDF whose notes import back as a layer
+<doc> [--tab <t>] --to <file.pdf>` writes a tab as a tablet PDF whose notes `notebook import` lands back as a layer
 ([reMarkable import](../020-import-export/remarkable-import.md#the-cli-door)); their `--json` answers are a contract
 with the programs that sync ([What the CLI prints](../020-import-export/remarkable-import.md#what-the-cli-prints)).
 

@@ -105,7 +105,7 @@ export const notebookImport = defineVerb({
   id: 'notebook.import',
   summary: 'Import a reMarkable notebook (.rmdoc) as a document, or update it',
   description:
-    'Reads one .rmdoc. A notebook seen before replaces the document it made, unless that was edited in LiveDoc since (exit 5: run again with --replace-edited, or --as-new); unchanged, nothing is written. A new one becomes a document, a tab per page, filed in --in (root: the top of My documents). Prints the document and what it did; --json the contract in remarkable-import.md.',
+    'Reads one .rmdoc. A notebook seen before replaces the document it made, unless that was edited in LiveDoc since (exit 5: run again with --replace-edited, or --as-new); unchanged, nothing is written. A new one becomes a document, a tab per page, filed in --in (root: the top of My documents). A board\u2019s PDF from notebook send, written on, lands its notes on that board as the \u201creMarkable notes\u201d layer. Prints the document and what it did; --json the contract in remarkable-import.md.',
   behaviour: 'write',
   local: true,
   input: z
