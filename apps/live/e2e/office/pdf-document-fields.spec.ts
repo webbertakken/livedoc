@@ -64,14 +64,14 @@ test('an Editor and a Participant fill a PDFâ€™s fields, each seeing the otherâ€
   await expect(peer.locator(`${field('size')}[value="Large"]`)).toBeChecked();
   await expect(peer.locator(field('country'))).toHaveValue('Norway');
   await expect(peer.locator(field('postcode'))).toHaveValue('2611AB');
-  // fields.md "Together": who is in a field shows by their colour on its outline.
-  await page.locator(field('postcode')).click();
-  await expect(peer.locator(`${PAGE_ONE} [data-pdf-peer-field="postcode"]`)).toBeVisible({
-    timeout: 15_000,
-  });
-  await page.locator(PAGE_ONE).click({ position: { x: 5, y: 5 } });
   const notes = peer.locator(field('notes'));
   await notes.click();
+  // fields.md "Together": who is in a field shows by their colour on its outline. The Participant joined by the link,
+  // so their place is live; the Editor's, whose link was made behind its back, is not.
+  await expect(page.locator(`${PAGE_ONE} [data-pdf-peer-field="notes"]`)).toBeVisible({
+    timeout: 15_000,
+  });
+  await page.locator(PAGE_ONE).screenshot({ path: test.info().outputPath('pdf-fields-peer.png') });
   await notes.fill('Arrives Tuesday');
   await notes.blur();
   await expect(page.locator(field('notes'))).toHaveValue('Arrives Tuesday', { timeout: 15_000 });
