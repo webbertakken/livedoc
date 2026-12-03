@@ -22,6 +22,7 @@ import {
   tabKindOf,
   tabTakesPlanOnly,
   type Element,
+  type ElementId,
   type GraphInput,
   type Tab,
 } from '@livedoc/document';
@@ -40,11 +41,13 @@ import { tabRejection } from './finalise';
 import { graphBodyIssue } from './graph-body';
 import {
   invalidResult,
+  layerLocked,
   planOnlyOutsidePlan,
   spreadsheetTemplateOutsidePlan,
   tabLocked,
 } from './rejections';
 import { addedLine, lineNaming, removedLine } from './results';
+import { layerRefusable, newTabOnLayer, replaceLayerElements, scopeLayer } from './replace-layer';
 import type { ApplyOutcome, EditLog, ReplaceBody, ReplaceOptions } from './types';
 import type { DashboardSpec } from '@livedoc/templates';
 
@@ -251,11 +254,29 @@ export function applyReplace(
         'change it with change_form',
       ),
     );
-  const next = nextTab(tab, built, options);
+  // A replace scoped to one layer (docs/specs/024-agents/agent-changesets.md): only that layer's elements, whose
+  // fingerprints alone the base check then counts.
+  const layerName = 'layer' in body ? body.layer : undefined;
+  let next: Tab;
+  let targets: ElementId[] = [];
+  let layer: 'found' | 'made' | undefined;
+  if (layerName === undefined) {
+    next = nextTab(tab, built, options);
+  } else {
+    const scope = scopeLayer(tab?.layers, layerName, options.makeId ?? (() => crypto.randomUUID()));
+    if (tab && layerRefusable(scope)) return refuse(layerLocked(layerName));
+    layer = scope.made ? 'made' : 'found';
+    if (tab) ({ tab: next, targets } = replaceLayerElements(tab, built.elements, scope));
+    else next = newTabOnLayer(nextTab(null, built, options), scope);
+  }
   if (!isValidTab(next)) return refuse(tabRejection(next));
   const offPlan = planOnlyAddedOutsidePlan(tab?.elements ?? [], next);
   if (offPlan.length) return refuse(planOnlyOutsidePlan(offPlan));
-  log('[edit-ops] replace', { source, elements: next.elements.length });
+  log('[edit-ops] replace', {
+    source,
+    elements: next.elements.length,
+    ...(layer ? { layer } : {}),
+  });
   const before = tab?.elements ?? [];
   const elementOps = diffToElementOps(before, next.elements);
   const kept = new Set(next.elements.map((el) => el.id));
@@ -272,7 +293,7 @@ export function applyReplace(
     elementOps,
     inverse: invertElementOps(before, elementOps),
     warnings: [],
-    targets: [],
+    targets,
     createdIds,
   };
 }
