@@ -151,11 +151,16 @@ export async function receiveWorkerIssue(ctx: RouteContext): Promise<Response> {
   const now = Date.now();
   const scan = scanVerdictOf(issue);
   if (scan === 'not_answered') {
-    console.info('[worker-issues] scan.logged', {
+    // At warn: a scan not filed is still seen, with what Cloudflare counted (worker-issues.md "Vulnerability scans").
+    console.warn('[worker-issues] scan.logged', {
       worker: issue.worker ?? null,
       issueId: issue.issueId ?? null,
       title: issue.title,
+      type: issue.issueType ?? null,
       status: issue.status ?? null,
+      count: issue.count ?? null,
+      firstSeen: issue.firstSeen ?? null,
+      lastSeen: issue.lastSeen ?? null,
     });
     return json({ outcome: 'logged' });
   }

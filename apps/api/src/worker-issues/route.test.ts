@@ -503,7 +503,7 @@ describe('POST /api/worker-issues, a scan alert', () => {
   });
 
   it('logs a scan the router or the live app answered, filing and sending nothing', async () => {
-    const info = vi.spyOn(console, 'info');
+    const warn = vi.spyOn(console, 'warn');
     for (const service of ['docs-nu-router', 'docs-nu-live'])
       expect(await post(scanDelivery({ service, runId: `run_${service}` }))).toMatchObject({
         status: 200,
@@ -512,25 +512,59 @@ describe('POST /api/worker-issues, a scan alert', () => {
     expect(await cards()).toEqual([]);
     expect(storedRows()).toEqual([]);
     expect(sent).toEqual([]);
-    expect(info).toHaveBeenCalledWith('[worker-issues] scan.logged', {
-      worker: 'docs-nu-router',
-      issueId: 'iss_scan',
-      title: 'Potential vulnerability scan · secret-files · high risk',
-      status: null,
-    });
+    expect(warn).toHaveBeenCalledWith(
+      '[worker-issues] scan.logged',
+      expect.objectContaining({
+        worker: 'docs-nu-router',
+        issueId: 'iss_scan',
+        title: 'Potential vulnerability scan · secret-files · high risk',
+        type: 'security',
+        status: null,
+      }),
+    );
   });
 
   it('logs a scan that names neither its worker nor its issue, answered 404', async () => {
-    const info = vi.spyOn(console, 'info');
+    const warn = vi.spyOn(console, 'warn');
     expect((await post(scanDelivery({ service: null, status: 404 }))).body).toEqual({
       outcome: 'logged',
     });
-    expect(info).toHaveBeenCalledWith('[worker-issues] scan.logged', {
-      worker: null,
-      issueId: null,
-      title: 'Potential vulnerability scan · secret-files · high risk',
-      status: 404,
-    });
+    expect(warn).toHaveBeenCalledWith(
+      '[worker-issues] scan.logged',
+      expect.objectContaining({ worker: null, issueId: null, status: 404 }),
+    );
+  });
+
+  // worker-issues.md "Vulnerability scans": Cloudflare sends some scan alerts with no usable type.
+  it.each(['ISSUE_TYPE_INVALID', null])(
+    'logs a router scan sent with type %s, filing nothing, with its count',
+    async (type) => {
+      const warn = vi.spyOn(console, 'warn');
+      expect(
+        (await post(scanDelivery({ service: 'docs-nu-router', type, runId: `run_${type}` }))).body,
+      ).toEqual({ outcome: 'logged' });
+      expect(await cards()).toEqual([]);
+      expect(sent).toEqual([]);
+      expect(warn).toHaveBeenCalledWith(
+        '[worker-issues] scan.logged',
+        expect.objectContaining({
+          worker: 'docs-nu-router',
+          type: type === null ? null : 'invalid',
+        }),
+      );
+    },
+  );
+
+  it('files an untyped alert whose title is no scan', async () => {
+    const res = await post(
+      scanDelivery({
+        service: 'docs-nu-router',
+        type: 'ISSUE_TYPE_INVALID',
+        title: 'TypeError: x is undefined',
+      }),
+    );
+    expect(res.body).not.toEqual({ outcome: 'logged' });
+    expect(await cards()).toHaveLength(1);
   });
 
   it('logs a repeat of the day digest that names no issue', async () => {
