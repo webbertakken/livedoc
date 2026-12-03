@@ -1832,6 +1832,27 @@ export const PDF_STAMP_IDENTITY_CHANGED = chart(
   },
 );
 
+// fields.md "Telemetry and observability": a value sent to one of a PDF's fields, by the field's type; never its
+// name or value.
+export const PDF_FIELDS_FILLED = chart(
+  'Pdf',
+  'Changed',
+  'Fields Filled',
+  'A value filled into one of a PDF’s own fields, by the field’s type.',
+  {
+    types: [
+      'Field.Text',
+      'Field.MultiLine',
+      'Field.Comb',
+      'Field.TickBox',
+      'Field.Radio',
+      'Field.Dropdown',
+      'Field.List',
+    ],
+    rising: 'good',
+  },
+);
+
 export const PDF_CUSTOM_STAMPS_DELETED = chart(
   'Pdf',
   'Deleted',
@@ -2040,7 +2061,7 @@ export const PDF_DOCUMENTS: MetricStack = {
   stack: true,
   title: 'PDF Documents',
   blurb:
-    'PDF documents: opened from files, marked, marks moved and deleted, changes taken back, downloaded with every change in the file, and how they are read.',
+    'PDF documents: opened from files, marked, marks moved and deleted, fields filled, changes taken back, downloaded with every change in the file, and how they are read.',
   members: [
     PDFS_IMPORTED,
     PDF_MARKS_ADDED,
@@ -2054,6 +2075,7 @@ export const PDF_DOCUMENTS: MetricStack = {
     PDF_CUSTOM_STAMPS_MANAGED,
     PDF_STAMP_IDENTITY_CHANGED,
     PDF_CUSTOM_STAMPS_DELETED,
+    PDF_FIELDS_FILLED,
     PDFS_EXPORTED,
     PDF_PAGE_DISPLAYS,
     PDF_VIEW_TURNS,

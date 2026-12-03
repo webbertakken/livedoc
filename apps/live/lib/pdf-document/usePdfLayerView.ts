@@ -27,14 +27,14 @@ export function usePdfLayerView(
   fileDrawer: PdfPageDrawer | null,
   // Dark pages (dark-pages.md): the look the pages are drawn in, the file's own unless the person has it on.
   look: PageLook = 'paper',
-  // The file's own marks the engine draws the pages without (usePdfFileMarksHidden), as a key: another is another
-  // drawer, so the pages are drawn again.
-  marksHidden = '',
+  // What the engine draws other than the file has it: its own marks hidden (usePdfFileMarksHidden) and the values
+  // filled (usePdfFieldValues), as one key: another is another drawer, so the pages are drawn again.
+  drawnKey = '',
 ): PdfLayerView {
   const [hidden, setHidden] = useState<readonly string[] | null>(null);
   const drawer = useMemo(
     () =>
-      (hidden === null && look === 'paper' && marksHidden === '') || !engine
+      (hidden === null && look === 'paper' && drawnKey === '') || !engine
         ? fileDrawer
         : pdfPageDrawer({
             drawPage: (index, scale, turns) =>
@@ -42,7 +42,7 @@ export function usePdfLayerView(
             drawTile: (index, scale, turns, rect) =>
               engine.drawTile(index, scale, turns, rect, hidden ?? undefined, look),
           }),
-    [hidden, look, engine, fileDrawer, marksHidden],
+    [hidden, look, engine, fileDrawer, drawnKey],
   );
   const setLayer = useCallback(
     async (id: string, shown: boolean, before: readonly string[]) => {

@@ -24,12 +24,13 @@ const FIELD_TYPES: Readonly<Record<number, PdfFieldType>> = {
   7: 'signature',
 };
 // What the file says of a field, by the standard's bit: read-only, required, multi-line, password, a dropdown that
-// takes a value of one's own, a list that takes several.
+// takes a value of one's own, a list that takes several, a comb.
 const FIELD_READ_ONLY = 1 << 0;
 const FIELD_REQUIRED = 1 << 1;
 const FIELD_MULTILINE = 1 << 12;
 const FIELD_PASSWORD = 1 << 13;
 const FIELD_OWN_VALUE = 1 << 18;
+const FIELD_COMB = 1 << 24;
 const FIELD_SEVERAL = 1 << 21;
 // What sits on a page is not shown where the file says hidden, or no view.
 const NOT_SHOWN = (1 << 1) | (1 << 5);
@@ -100,10 +101,22 @@ function fieldOf(
     required: (flags & FIELD_REQUIRED) !== 0,
     hidden: (p.FPDFAnnot_GetFlags(annotation) & NOT_SHOWN) !== 0,
     multiline: type === 'text' && (flags & FIELD_MULTILINE) !== 0,
+    comb: type === 'text' && (flags & FIELD_COMB) !== 0,
+    maxLength: type === 'text' ? maxLengthOf(file, annotation) : 0,
     password,
     severalChoices: type === 'list' && (flags & FIELD_SEVERAL) !== 0,
     ownValue: type === 'dropdown' && (flags & FIELD_OWN_VALUE) !== 0,
   };
+}
+
+/** A text field's most characters, as its own dictionary says (the reader reads no other); 0 for none. */
+function maxLengthOf(file: ReaderFile, annotation: number): number {
+  const { p } = file;
+  const out = file.alloc(4);
+  const read = p.FPDFAnnot_GetNumberValue(annotation, 'MaxLen', out);
+  const length = read ? file.runtime.getValue(out, 'float') : 0;
+  file.free(out);
+  return Number.isInteger(length) && length > 0 ? Math.min(length, PDF_FIELD_VALUE_MAX_CHARS) : 0;
 }
 
 function optionsOf(file: ReaderFile, form: number, annotation: number): FieldOption[] {

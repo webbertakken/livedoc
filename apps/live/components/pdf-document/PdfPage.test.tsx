@@ -11,6 +11,7 @@ import {
   type PageBitmap,
   type PageInfo,
   type FileMark,
+  type PageField,
   type PageLink,
   type Quad,
   type TextSelection,
@@ -24,6 +25,7 @@ import type { PdfPageErasing } from '@/lib/pdf-document/usePdfErase';
 import type { PdfPageTyping } from '@/lib/pdf-document/usePdfTyping';
 import type { PdfPageTexts } from '@/lib/pdf-document/pdf-page-texts';
 import type { PdfPageChoosing } from '@/lib/pdf-document/usePdfMarkSelection';
+import type { PdfPageFilling } from '@/lib/pdf-document/usePdfFieldFilling';
 import { PdfPage } from './PdfPage';
 
 vi.mock('@/lib/pdf-document/pdf-paint', () => ({ paintPicture: vi.fn(), REDRAW_SETTLE_MS: 0 }));
@@ -65,6 +67,9 @@ type Choosing = {
   texts?: PdfPageTexts | null;
   // Where Erase's drags go, with Erase in hand.
   erasing?: PdfPageErasing | null;
+  // The file's fields on the page, and what they are filled with.
+  fields?: readonly PageField[];
+  filling?: PdfPageFilling | null;
 };
 
 async function page(
@@ -85,6 +90,8 @@ async function page(
     choosing = null,
     texts = null,
     erasing = null,
+    fields = [],
+    filling = null,
   }: Choosing = {},
 ) {
   const onFileMarks = vi.fn();
@@ -108,6 +115,7 @@ async function page(
         selectText: async () => marked,
         fileMarks: async () => fileMarks,
         links: async () => links,
+        fields: async () => fields,
       }}
       drawer={drawer}
       marks={{ marks, fileOwn: new Set(fileOwn) }}
@@ -133,6 +141,7 @@ async function page(
       holds={[]}
       peerTexts={[]}
       peerDrafts={[]}
+      filling={filling}
     />,
   );
   const box = view.container.querySelector<HTMLElement>('[data-pdf-page]')!;
@@ -482,6 +491,53 @@ describe('dragging a shape on a page', () => {
 });
 
 // marks.md "Making a mark": with the Text tool in hand a press opens a box for typing at once; a drag marks no text.
+// fields.md "Filling": in Reviewing a field is a real control over its place on the page.
+describe('a page’s fields', () => {
+  const city: PageField = {
+    name: 'city',
+    type: 'text',
+    rect: [72, 680, 272, 700],
+    value: 'Delft',
+    on: null,
+    onValue: '',
+    options: [],
+    label: 'City',
+    readOnly: false,
+    required: false,
+    hidden: false,
+    multiline: false,
+    comb: false,
+    maxLength: 0,
+    password: false,
+    severalChoices: false,
+    ownValue: false,
+  };
+  const filling = (taking: boolean): PdfPageFilling => ({
+    filled: new Map(),
+    filling: taking,
+    fill: vi.fn(() => true),
+    leave: vi.fn(),
+  });
+
+  it('lays a control over each field while it takes values, and a press on one is the field’s', async () => {
+    const { view, onText } = await page('select', [], [], false, null, null, null, null, null, {
+      fields: [city],
+      filling: filling(true),
+    });
+    const control = view.getByRole('textbox', { name: 'City' });
+    fireEvent.pointerDown(control, { button: 0, pointerType: 'mouse', clientX: 100, clientY: 100 });
+    expect(onText).not.toHaveBeenCalled();
+  });
+
+  it('lays none over a page whose fields take no values', async () => {
+    const { view } = await page('select', [], [], false, null, null, null, null, null, {
+      fields: [city],
+      filling: filling(false),
+    });
+    expect(view.queryByRole('textbox')).toBeNull();
+  });
+});
+
 describe('typing on a page', () => {
   it('lays a typing layer over the page with Text in hand, which opens a box and marks no text', async () => {
     const typing: PdfPageTyping = {

@@ -39,6 +39,8 @@ import { lookControls } from '@/lib/pdf-document/pdf-look-controls';
 import { pdfChangeableStore } from '@/lib/pdf-document/pdf-changeable-marks';
 import { pdfMarksStore } from '@/lib/pdf-document/pdf-marks-store';
 import { usePdfFileMarksHidden } from '@/lib/pdf-document/usePdfFileMarksHidden';
+import { usePdfFieldValues } from '@/lib/pdf-document/usePdfFieldValues';
+import { usePdfFieldFilling } from '@/lib/pdf-document/usePdfFieldFilling';
 import { droppedChangeCopy, lostChangesCopy } from '@/lib/pdf-document/pdf-surface-copy';
 import { usePdfDownload } from '@/lib/pdf-document/usePdfDownload';
 import { usePdfSurfacePrint } from '@/lib/pdf-document/usePdfSurfacePrint';
@@ -202,13 +204,15 @@ export function PdfDocumentSurface({
     [ready, marks],
   );
   const marksHidden = usePdfFileMarksHidden(ready?.engine ?? null, ready?.binding.doc ?? null);
+  // fields.md "Filling": the values filled, drawn into the fields; another key, another drawer.
+  const fieldsShown = usePdfFieldValues(ready?.engine ?? null, ready?.binding.doc ?? null);
   // "Dark pages": this person's look; "Layers": theirs too, and the drawer their pages are drawn with.
   const darkPages = usePdfDarkPages({ ownerId: scope.ownerId, onProblem: setProblem });
   const layerView = usePdfLayerView(
     ready?.engine ?? null,
     ready?.drawer ?? null,
     darkPages.look,
-    marksHidden,
+    marksHidden || fieldsShown ? `${marksHidden}|${fieldsShown}` : '',
   );
 
   // "Replacing the stored file": an Editor's idle surface replaces it for the budget. The room's alone: in This
@@ -494,6 +498,8 @@ export function PdfDocumentSurface({
     }),
     [threadList, threadSelected, commenting, pressThread, threads.draft],
   );
+  // fields.md "Filling": the fields as controls, for a session that reviews, in Reviewing and Editing.
+  const filling = usePdfFieldFilling({ ready, marking, author, focusPages: focusPagesElement });
   const zoomToColumn = usePdfColumnZoom(viewer, textSelection.texts);
   // "Read mode", "Full screen": one person's room for the pages.
   const readMode = usePdfReadMode();
@@ -733,6 +739,7 @@ export function PdfDocumentSurface({
                   peers={peers}
                   drafts={drafts}
                   threads={pageThreads}
+                  filling={filling}
                 />
                 <PdfThreadMargin
                   threads={threads}
