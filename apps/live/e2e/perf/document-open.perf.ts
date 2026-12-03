@@ -1,7 +1,7 @@
 import { writeFileSync } from 'node:fs';
 import type { BrowserContext, Page } from '@playwright/test';
 import { textPdf } from '@livedoc/pdf-documents/testing';
-import { expect, seedTab, startBlankDocument, test } from '../fixtures';
+import { expect, pageOwnerHeaders, seedTab, startBlankDocument, test } from '../fixtures';
 import { dropPdf, pageOneDrawn } from '../office/pdf-document-pages';
 
 // Every kind of document opened on a slow device (docs/specs/016-platform/web-performance.md "Opening a document, by
@@ -27,10 +27,40 @@ type Kind = (typeof KINDS)[number];
 const TEXT_BODY = '[role="textbox"][aria-label="Document body"]';
 const SPREADSHEET_READY = '[data-spreadsheet-surface="ready"]';
 
-/** Makes one document of the kind, its content saved, and answers its address. */
-async function made(page: Page, kind: Kind): Promise<string> {
+/**
+ * A folder of the guest's own, on the server. Where sign-in is offered (docs.nu, a pull request's preview) a guest's new
+ * document starts in This Browser (docs/specs/006-document/save-locations.md "The default depends on who is
+ * creating"), which an open then reads from IndexedDB, never the server; one made in a folder lives on the server, as
+ * a signed-in person's does, on every stack alike.
+ */
+async function probeFolder(page: Page): Promise<string> {
+  await page.goto('/explorer/all');
+  await expect
+    .poll(() => page.evaluate(() => localStorage.getItem('livedoc:v2:self-id')), {
+      timeout: 30_000,
+    })
+    .toBeTruthy();
+  const headers = await pageOwnerHeaders(page, { 'Content-Type': 'application/json' });
+  const id = crypto.randomUUID();
+  const status = await page.evaluate(
+    async ({ base, id, headers }) =>
+      (
+        await fetch(`${base}/folders`, {
+          method: 'POST',
+          headers,
+          body: JSON.stringify({ id, name: 'Open probe' }),
+        })
+      ).status,
+    { base: process.env.NEXT_PUBLIC_API_BASE ?? '/api', id, headers },
+  );
+  expect(status, 'the probe folder').toBeLessThan(300);
+  return id;
+}
+
+/** Makes one document of the kind in the folder, its content saved, and answers its address. */
+async function made(page: Page, kind: Kind, folder: string): Promise<string> {
   if (kind === 'text document' || kind === 'mixed') {
-    await page.goto('/new?kind=text-document');
+    await page.goto(`/new?kind=text-document&folder=${folder}`);
     await expect(page.locator('[data-text-document-surface="ready"]')).toBeVisible();
     await page.locator(TEXT_BODY).click();
     await page.keyboard.type('Opened on a slow device');
@@ -46,7 +76,7 @@ async function made(page: Page, kind: Kind): Promise<string> {
       await expect(page.locator('[data-text-document-surface="ready"]')).toBeVisible();
     }
   } else if (kind === 'spreadsheet') {
-    await page.goto('/new?kind=spreadsheet');
+    await page.goto(`/new?kind=spreadsheet&folder=${folder}`);
     await page.waitForURL(/\/document\//);
     await expect(page.locator(SPREADSHEET_READY)).toBeVisible();
     const nameBox = page.getByRole('textbox', { name: 'Name box' });
@@ -69,7 +99,7 @@ async function made(page: Page, kind: Kind): Promise<string> {
     await dropPdf(page, 'Opened.pdf', await textPdf(3));
     await pageOneDrawn(page);
   } else {
-    await startBlankDocument(page);
+    await startBlankDocument(page, `/new?folder=${folder}`);
     await seedTab(page, [
       {
         id: 'box',
@@ -246,7 +276,8 @@ test('every kind of document opens on a slow device, a text document below a can
   test.setTimeout(1_800_000);
   // One browser context throughout: a PDF dropped by a guest is kept in This Browser, which a new context lacks.
   const urls = {} as Record<Kind, string>;
-  for (const kind of KINDS) urls[kind] = await made(page, kind);
+  const folder = await probeFolder(page);
+  for (const kind of KINDS) urls[kind] = await made(page, kind, folder);
 
   const runs = Object.fromEntries(KINDS.map((k) => [k, [] as Opened[]])) as Record<Kind, Opened[]>;
   for (let run = 0; run < RUNS; run += 1)
