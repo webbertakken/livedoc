@@ -238,6 +238,7 @@ packages/
   edit-operations/ # the engine agent changesets run on: edit operations and replace, into element ops (pure)
   diagram-lint/   # checks how a tab is drawn (overlaps, crossings, arrows behind boxes), with a fix each
   board-scene/    # the board scene every board importer reduces to, and the one landing into elements (DOM-free)
+  remarkable/     # reMarkable notebooks: the .rmdoc and v6 page reader, each page a board scene (DOM-free)
   storm-reading/  # reads an Event Storming board as a domain (timeline, chains, gaps) and builds its domain export
   render-png/     # SVG to PNG with resvg (wasm) + Inter, for MCP previews, share cards and the CLI's renders
   sticky-vision/  # finds sticky notes in a wall photo (classical CV, no DOM) for the event-storming photo import
