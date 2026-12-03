@@ -8,6 +8,7 @@ import type { TextDocumentDownloadInput } from './commands/text-document-downloa
 import type { TextDocumentImportInput } from './commands/text-document-import';
 import type { SpreadsheetImportInput } from './commands/spreadsheet-import';
 import type { NotebookImportInput } from './notebook/import';
+import type { NotebookSendInput } from './notebook/send';
 import { graphLint, renderSkill, type Verb, type VerbContext } from '@livedoc/agent-verbs';
 import { DOCUMENT_FORMAT } from '@livedoc/api-schema';
 import { resolveCredential } from './auth/credentials';
@@ -178,6 +179,10 @@ async function runOnline(
     const { notebookImport } = await import('./notebook/import');
     return notebookImport(io, ctx, input as NotebookImportInput);
   }
+  if (verb.id === 'notebook.send') {
+    const { notebookSend } = await import('./notebook/send');
+    return notebookSend(io, ctx, input as NotebookSendInput);
+  }
   if (verb.id === 'text-document.download') {
     const { textDocumentDownload } = await import('./commands/text-document-download');
     return textDocumentDownload(io, ctx, input as TextDocumentDownloadInput);
@@ -291,6 +296,9 @@ export async function run(argv: readonly string[], io: CliIo): Promise<ExitCode>
     const reporting = reported.current;
     if (reporting && verbId) await reportApiFailure(err, verbId, reporting.sink, reporting.config);
     const failure = failureOf(err, host);
+    // What the internal error's hint asks a reporter to run again with: the error itself, its stack included.
+    if (failure.code === 'internal')
+      log(`internal ${err instanceof Error ? (err.stack ?? err.message) : String(err)}`);
     log(`exit ${failure.exit} ${failure.code}`);
     io.stderr(formatError(failure, json));
     return failure.exit;

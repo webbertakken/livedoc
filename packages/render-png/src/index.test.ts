@@ -83,3 +83,15 @@ describe('a bound on the longer side', () => {
     expect(await renderer.renderPng(svg('x'), 2, 2048)).toMatchObject({ width: 400, height: 160 });
   });
 });
+
+// remarkable-import.md "Notes on a board": a sent board's picture goes into a PDF as raw pixels, never a PNG.
+describe('pixels rather than a PNG', () => {
+  it('draws an SVG as its RGBA pixels, row by row from the top, at its size', async () => {
+    const renderer = createPngRenderer(loaders());
+    const split = `<svg xmlns="http://www.w3.org/2000/svg" width="4" height="2"><rect width="4" height="1" fill="#f00"/><rect y="1" width="4" height="1" fill="#00f"/></svg>`;
+    const { rgba, width, height } = await renderer.renderRgba(split);
+    expect([width, height, rgba.length]).toEqual([4, 2, 32]);
+    expect([...rgba.slice(0, 4)]).toEqual([255, 0, 0, 255]);
+    expect([...rgba.slice(28, 32)]).toEqual([0, 0, 255, 255]);
+  });
+});

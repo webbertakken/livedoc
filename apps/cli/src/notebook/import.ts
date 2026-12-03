@@ -1,9 +1,9 @@
 // `notebook import` (docs/specs/020-import-export/remarkable-import.md "The CLI door", "Importing again", "What the CLI
 // prints"): a `.rmdoc` from this computer read and landed as the editor lands it, then a new document made, or the one
 // it made before replaced page by page through changesets, the `PUT` of its origin last. Nothing written under
-// `--dry-run`; a document edited in LiveDoc since is refused by name (exit 5) unless `--replace-edited`.
+// `--dry-run`; a document edited in LiveDoc since is refused by name (exit 5) unless `--replace-edited`. A PDF
+// written on goes the board's way instead ("Notes on a board", ./board.ts).
 import {
-  editedSinceImportCopy,
   landNotebook,
   notebookReport,
   readNotebook,
@@ -17,13 +17,11 @@ import {
   readLibraries,
   resolveFolderRef,
   ROOT_FOLDER,
-  VerbRefusal,
   type NotebookImportAnswer,
   type VerbContext,
 } from '@livedoc/agent-verbs';
 import { ApiError } from '@livedoc/api-client';
 import {
-  isDocumentDate,
   NOTEBOOK_QUERY,
   type ChangesetResponse,
   type NotebookDocument,
@@ -32,7 +30,9 @@ import {
   type TabSummary,
 } from '@livedoc/api-schema';
 import type { CliIo } from '../io';
+import { importBoardNotes } from './board';
 import { planNotebookReplace, type CurrentTab, type ImportStep } from './plan';
+import { datesOf, docPath, editedRefusal, refuse, SUMMARY } from './shared';
 
 export type NotebookImportInput = {
   file: string;
@@ -44,13 +44,6 @@ export type NotebookImportInput = {
 };
 
 type TabRow = NotebookImportAnswer['tabs'][number];
-
-// What a changeset says in a document's history.
-const SUMMARY = 'reMarkable import';
-const EDITED_HINT = 'run again with --replace-edited, or --as-new';
-
-const refuse = (status: number, code: string, message: string, hint: string) =>
-  new VerbRefusal({ status, code, message, hint });
 
 async function readFile(io: CliIo, file: string): Promise<Uint8Array<ArrayBuffer>> {
   const path = file.startsWith('/') ? file : `${io.cwd}/${file}`;
@@ -67,16 +60,6 @@ async function readFile(io: CliIo, file: string): Promise<Uint8Array<ArrayBuffer
     throw refuse(404, 'file_not_found', `No file ${file}.`, 'give the path of a .rmdoc file');
   return bytes;
 }
-
-// The notebook's dates as the api takes them: a modified date always (the origin needs one), created no later.
-function datesOf(notebook: RmNotebook, now: number) {
-  const valid = (ms: number | undefined) => (isDocumentDate(ms, now) ? ms : undefined);
-  const modifiedAt = valid(notebook.modifiedAt) ?? valid(notebook.createdAt) ?? now;
-  const createdAt = Math.min(valid(notebook.createdAt) ?? modifiedAt, modifiedAt);
-  return { createdAt, modifiedAt };
-}
-
-const docPath = (id: string) => `/documents/${encodeURIComponent(id)}`;
 
 async function post(ctx: VerbContext, path: string, body: unknown): Promise<ChangesetResponse> {
   return ctx.api.json<ChangesetResponse>(path, { method: 'POST', body: JSON.stringify(body) });
@@ -106,16 +89,6 @@ async function currentTabs(
     current.push({ id: page.tabId, name: tab.name, rev: tab.rev });
   }
   return current;
-}
-
-function editedRefusal(tabs: readonly { tabId: string; name: string }[]): VerbRefusal {
-  return new VerbRefusal({
-    status: 409,
-    code: 'edited-since-import',
-    message: editedSinceImportCopy(tabs.map((t) => t.name)),
-    lines: tabs.map((t) => `${t.tabId} ${t.name}`),
-    hint: EDITED_HINT,
-  });
 }
 
 // One step written, answering its tab's row; a tab written since its base is edited since (a race with a person).
@@ -318,10 +291,11 @@ export async function notebookImport(
   ctx: VerbContext,
   input: NotebookImportInput,
 ): Promise<NotebookImportAnswer> {
-  const read = await readNotebook(await readFile(io, input.file));
+  const read = await readNotebook(await readFile(io, input.file), { annotated: 'read' });
   if (!read.ok)
     throw refuse(400, read.rejection, read.message, 'livedoc notebook import <file.rmdoc>');
   const { notebook } = read;
+  if (notebook.annotated) return importBoardNotes(ctx, input, notebook);
   const pages = landNotebook(notebook, {
     mintId: ctx.newId,
     log: (message, details) => ctx.log(`${message} ${JSON.stringify(details)}`),

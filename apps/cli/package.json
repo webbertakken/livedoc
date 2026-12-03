@@ -1,6 +1,6 @@
 {
   "name": "@livedoc/cli",
-  "version": "0.6.0",
+  "version": "0.7.0",
   "private": true,
   "type": "module",
   "bin": {
@@ -24,6 +24,7 @@
     "@livedoc/document-views": "workspace:*",
     "@livedoc/icons": "workspace:*",
     "@livedoc/office-packages": "workspace:*",
+    "@livedoc/pdf-documents": "workspace:*",
     "@livedoc/remarkable": "workspace:*",
     "@livedoc/render-png": "workspace:*",
     "@livedoc/storm-reading": "workspace:*",

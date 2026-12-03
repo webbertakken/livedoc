@@ -1,7 +1,8 @@
 // A notebook page as a board scene (docs/specs/020-import-export/remarkable-import.md "Mapping"): pen lines as marker
 // ink with their pressure, highlighters as highlighter marks, typed text as one text box, layers flattened back to
 // front, nothing silent. One tablet unit is one canvas px (R4); `x` moves right by half the page's width, the tablet
-// measuring it from the page's centre.
+// measuring it from the page's centre. A sent board's page is framed onto the canvas rectangle it showed instead
+// ("Notes on a board", R32): measured from the centre of the page the frame names, scaled, then moved.
 import type {
   BoardScene,
   SceneInk,
@@ -58,6 +59,7 @@ export const RM_NOTE = {
   hiddenLayers: 'Hidden layers were left out',
   unknownParts: "Parts of a page this reader doesn't know were skipped",
   pdfHighlights: "Highlights of a PDF's text were skipped",
+  addedPages: 'Pages added on the tablet were left out',
 } as const;
 
 const hexOf = ([r, g, b]: readonly number[]): string =>
@@ -83,18 +85,35 @@ function widthOf(line: RmLine): number {
 const clampPressure = (pressure: number): number =>
   Math.min(1, Math.max(0, pressure / PRESSURE_MAX));
 
-function inkOf(line: RmLine, key: string, dx: number): SceneInk {
+/**
+ * Where a page lands: its tablet units moved right by half `pageWidth` (the tablet measures `x` from the centre),
+ * scaled by `scale`, then moved by (`x`, `y`).
+ */
+export type RmFrame = {
+  readonly x: number;
+  readonly y: number;
+  readonly scale: number;
+  readonly pageWidth: number;
+};
+
+/** A point of the page on the canvas. */
+const placed = (f: RmFrame, x: number, y: number) => ({
+  x: f.x + (x + f.pageWidth / 2) * f.scale,
+  y: f.y + y * f.scale,
+});
+
+function inkOf(line: RmLine, key: string, f: RmFrame): SceneInk {
   const highlighter = HIGHLIGHTERS.has(line.tool);
   return {
     kind: 'ink',
     key,
-    points: line.points.map((p) => ({ x: p.x + dx, y: p.y, p: clampPressure(p.pressure) })),
-    stroke: { colour: colourOf(line, highlighter), widthPx: widthOf(line) },
+    points: line.points.map((p) => ({ ...placed(f, p.x, p.y), p: clampPressure(p.pressure) })),
+    stroke: { colour: colourOf(line, highlighter), widthPx: widthOf(line) * f.scale },
     ...(highlighter ? { highlighter: true } : {}),
   };
 }
 
-function textOf(page: RmPage, dx: number): { item: SceneTextItem; styled: number } | null {
+function textOf(page: RmPage, f: RmFrame): { item: SceneTextItem; styled: number } | null {
   const paragraphs = page.text?.paragraphs ?? [];
   const words = paragraphs.map((p) => p.text).join('\n');
   if (!page.text || !words.trim()) return null;
@@ -102,34 +121,39 @@ function textOf(page: RmPage, dx: number): { item: SceneTextItem; styled: number
   const pitches = paragraphs.map((p) => paragraphPitch(p.style));
   const plain = (style: number) =>
     style === PARAGRAPH_STYLE.plain || style === PARAGRAPH_STYLE.basic;
+  // The first paragraph's baseline sits one pitch below where the text starts, as rmc draws it.
+  const at = placed(f, root.x, root.y + RM_TEXT_TOP + pitches[0]! - RM_TEXT_FONT_PX);
   return {
     item: {
       kind: 'text',
       key: 'text',
-      // The first paragraph's baseline sits one pitch below where the text starts, as rmc draws it.
-      x: root.x + dx,
-      y: root.y + RM_TEXT_TOP + pitches[0]! - RM_TEXT_FONT_PX,
-      width: root.width,
-      height: pitches.reduce((a, b) => a + b, 0),
+      ...at,
+      width: root.width * f.scale,
+      height: pitches.reduce((a, b) => a + b, 0) * f.scale,
       sizing: 'wrap',
-      text: { text: words, fontPx: RM_TEXT_FONT_PX, family: 'sans', colour: 'ink' },
+      text: { text: words, fontPx: RM_TEXT_FONT_PX * f.scale, family: 'sans', colour: 'ink' },
     },
     styled: paragraphs.filter((p) => !plain(p.style) || p.formatted).length,
   };
 }
 
-/** Page `number` (from 1) as a board scene: its tab named "Page N" (R5). */
-export function pageScene(page: RmPage, number: number): BoardScene {
-  const [pageWidth] = page.paper ?? RM_DEFAULT_PAGE;
-  const dx = pageWidth / 2;
+/**
+ * Page `number` (from 1) as a board scene: its tab named "Page N" (R5), one tablet unit a canvas px from the page's
+ * top-left (R4), unless a frame says otherwise.
+ */
+export function pageScene(
+  page: RmPage,
+  number: number,
+  frame: RmFrame = { x: 0, y: 0, scale: 1, pageWidth: (page.paper ?? RM_DEFAULT_PAGE)[0] },
+): BoardScene {
   const items: SceneItem[] = [];
   let textured = 0;
   page.lines.forEach((line, i) => {
     if (ERASERS.has(line.tool)) return;
     if (TEXTURED.has(line.tool)) textured += 1;
-    items.push(inkOf(line, `line-${i}`, dx));
+    items.push(inkOf(line, `line-${i}`, frame));
   });
-  const text = textOf(page, dx);
+  const text = textOf(page, frame);
   if (text) items.push(text.item);
   const notes: SceneNote[] = [
     { rule: RM_NOTE.textures, count: textured },

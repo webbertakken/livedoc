@@ -363,6 +363,9 @@ importers:
       '@livedoc/office-packages':
         specifier: workspace:*
         version: link:../../packages/office-packages
+      '@livedoc/pdf-documents':
+        specifier: workspace:*
+        version: link:../../packages/pdf-documents
       '@livedoc/remarkable':
         specifier: workspace:*
         version: link:../../packages/remarkable

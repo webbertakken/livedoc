@@ -159,6 +159,11 @@ export const CLI_COMMANDS: readonly { type: string; command: string; what: strin
     what: 'importing a reMarkable notebook',
   },
   {
+    type: 'NotebookSend',
+    command: 'notebook send',
+    what: 'sending a board to a reMarkable as a PDF',
+  },
+  {
     type: 'NotebookLs',
     command: 'notebook ls',
     what: 'listing the documents made from notebooks',

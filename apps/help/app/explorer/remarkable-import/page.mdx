@@ -55,11 +55,15 @@ A few things change on the way, and the import says how many of each:
 
 ## When a notebook fails
 
-A notebook that fails never stops the others: the report lists it with its reason. A page from older tablet software, or one that can't be read, is named there, and the rest of the notebook still lands. A notebook that writes on a PDF or a book is not imported yet; only notebooks are. If nothing you picked is a notebook, the panel says "No reMarkable notebooks found. Pick a .rmdoc file."
+A notebook that fails never stops the others: the report lists it with its reason. A page from older tablet software, or one that can't be read, is named there, and the rest of the notebook still lands. A notebook that writes on a PDF or a book is not imported here; only notebooks are. If nothing you picked is a notebook, the panel says "No reMarkable notebooks found. Pick a .rmdoc file."
 
 <Tip>
   Very full pages can hold more strokes than one tab takes. Such a page is named in the report, and
   the notebook's other pages still import.
 </Tip>
+
+## From the command line
+
+The [LiveDoc command line](/help/developers/cli/#remarkable-notebooks) imports notebook files too, which is how a program that syncs your tablet hands them over. A notebook imported again there updates the document it made, unless you edited that document in LiveDoc since. It can also send a board to your tablet as a PDF: what you write on that PDF comes back to the board as a layer of its own, **reMarkable notes**.
 
 </ArticleLayout>

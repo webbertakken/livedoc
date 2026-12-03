@@ -25,7 +25,12 @@ export {
   ROOT_FOLDER,
   type FolderChoice,
 } from './folders';
-export { notebookImportAnswer, type NotebookImportAnswer } from './verbs/notebook';
+export {
+  notebookImportAnswer,
+  notebookSendAnswer,
+  type NotebookImportAnswer,
+  type NotebookSendAnswer,
+} from './verbs/notebook';
 export {
   AddressError,
   parseDocumentUrl,

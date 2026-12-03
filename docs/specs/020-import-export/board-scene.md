@@ -3,8 +3,9 @@
 A **board scene** is the one source-neutral picture of a board that every
 "bring a board from another tool" path reduces to: Excalidraw copied to the
 clipboard ([Excalidraw import & export](excalidraw-import-export.md)), an
-Excalidraw file, and a Microsoft Whiteboard board
-([Microsoft Whiteboard import](whiteboard-import.md)). A parser turns its
+Excalidraw file, a Microsoft Whiteboard board
+([Microsoft Whiteboard import](whiteboard-import.md)), and a reMarkable notebook's page
+([reMarkable import](remarkable-import.md)). A parser turns its
 source into a scene; **one landing** turns the scene into LiveDoc
 elements. No parser emits LiveDoc elements itself, so the rules below hold
 for every source alike, and anything a source needs that the whiteboard lacks

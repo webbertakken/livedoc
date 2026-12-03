@@ -1,6 +1,8 @@
 # reMarkable import
 
-**Status: specified, not built.**
+**Status: built**: the editor's import, and the CLI's `notebook import`, `notebook send` and `notebook ls` in
+`@livedoc/cli` 0.7.0. Checked against rmscene's test pages; a real Paper Pro notebook of a sent board is still to
+confirm the PDF units (R32).
 
 **Import from reMarkable** brings notebooks written on a reMarkable paper tablet (reMarkable 2, Paper Pro and later)
 across as **documents**, one per notebook, each page a tab that opens in Sketch mode
@@ -328,7 +330,8 @@ The CLI's other answers a sync reads keep the same promise (fields added, never 
 - **Board notes** `(default)`: a board that took notes keeps, beside its origin, `notebook_notes` (JSON, the same
   migration), returned as `notebookNotes` and written as the origin is: one entry per notebook that wrote on it,
   `{ notebookId, modifiedAt, tabId, layerId, fingerprint }`, the fingerprint covering the notes layer's elements as
-  the import left them (each element's changeset fingerprint, in z-order). A board is not found by `?notebook=`.
+  the import left them (each element's changeset fingerprint, in z-order, joined by commas and hashed as one is,
+  CS6). A board is not found by `?notebook=`.
   The api refuses notes as it refuses an origin: ids as above, a fingerprint of 16 lowercase hex characters (the
   changeset fingerprint's form), one entry per notebook, at most 100 entries `(default)`.
 
@@ -339,24 +342,45 @@ A board travels to the tablet as a PDF; what is written on that PDF comes back t
 - `notebook send <doc> [--tab <t>] --to <file.pdf>` writes the tab as a one-page PDF, its content fitted to the
   tablet's portrait page `(default)`, drawn by the same renderer as every export
   ([Export fidelity](export-fidelity.md)).
-- It is drawn without a DOM, so the CLI draws it `(default)`: the headless renderer's SVG of the tab, rasterised by
-  resvg (`@livedoc/render-png`) at twice the page's points, written as one picture page by the repository's one PDF
-  writer (`@livedoc/pdf-documents/pictures`), as the editor's Download as PDF writes a tab.
+- The page is the reMarkable 2's screen at its 226 dots an inch, 447.3 by 596.4 points; the Paper Pro's is the same
+  3:4 shape `(default)`.
+- The **canvas rectangle** the page shows is the tab's drawing as the api renders it (its content and the export's
+  padding), grown to the page's 3:4 shape about its centre, and never smaller than 1404 by 1872 canvas px, so a small
+  board is not enlarged past one tablet unit a canvas px `(default)`.
+- It is drawn without a DOM, so the CLI draws it `(default)`: the api's SVG of the tab (`render.svg`), rasterised by
+  resvg (`@livedoc/render-png`) at 1800 by 2400 pixels, about four a point, past the Paper Pro's 3.6 so the tablet
+  never enlarges it `(default)`; written as one picture page by the repository's one PDF writer
+  (`@livedoc/pdf-documents/pictures`), as the editor's Download as PDF writes a tab, titled as the tab is named.
+- The canvas beyond the drawing takes the drawing's own background colour.
 - The PDF names where it came from in its document information, under the key `LiveDocBoard` `(default)`: the
-  document's id, the tab's id, and the canvas rectangle the page shows.
+  document's id, the tab's id, and the canvas rectangle the page shows, as JSON
+  `{"v":1,"documentId":"...","tabId":"...","rect":{"x":-120,"y":-40,"width":1600,"height":2133.33}}`, numbers to
+  two decimals `(default)`.
+- A tab with a canvas sends: a general tab or an Event Storming board; any other kind (a text document, a sheet, a
+  PDF, a Plan tab, a form) is `tab-not-drawable` `(default)`.
 - The tablet keeps that PDF inside the `.rmdoc` it makes when he writes on it. `notebook import` reads the key and
   takes the **annotated board** path instead of making a document:
   - The strokes land on that tab, mapped from the page to the canvas rectangle the key names, so a note sits where it
     was written on the board as it was sent.
+  - The tablet writes on a PDF in its own units at 226 to the inch, `x` from the page's centre and `y` from its
+    top, so the sent page is 1404 units wide; a unit is `rect.width / 1404` canvas px, widths and typed text scaled
+    alike `(default)`.
+  - The **board page** is the notebook's page that shows the PDF's page (its `redir` in `cPages`, or its place in
+    `redirectionPageMap`); pages added on the tablet are left out and counted ("Pages added on the tablet were left
+    out") `(default)`. A notebook none of whose pages shows the PDF's page is `zip-damaged` `(default)`.
   - They land on a layer named **reMarkable notes** `(default)`, made on top of the tab's layers the first time.
   - Each import replaces that layer's elements and nothing else, by a `replace` scoped to the layer
     ([Agent changesets](../024-agents/agent-changesets.md)).
   - Another tab edited since is no conflict. An element **on the notes layer** edited in LiveDoc since is
     `edited-since-import`, exit `5`, as for a notebook: `--replace-edited` replaces anyway, and `--as-new` lands
-    the notes on a new layer, "reMarkable notes 2".
+    the notes on a new layer, "reMarkable notes 2", or the next number free on the tab `(default)`.
+  - The board's notes record says what the last import left: the notes layer's id and the fingerprint of its
+    elements. The layer gone, or its elements fingerprinting otherwise, is edited since `(default)`; the record's
+    `modifiedAt` and fingerprint both unchanged is `unchanged`, nothing written.
+  - `--name` and `--in` name and file a new document, so a board ignores them.
 - A board edited after it was sent keeps its edits; the notes land where the board was when sent.
 - A key naming a document or tab the caller cannot edit, or one gone, is `board-not-found`; nothing is written.
-- An annotated PDF without the key is still `annotated-pdf`.
+- An annotated PDF without the key, or an annotated book, is still `annotated-pdf`.
 
 ## Errors
 
@@ -392,7 +416,7 @@ A board travels to the tablet as a PDF; what is written on that PDF comes back t
 - **R6** Package names: `@livedoc/board-scene` for the landing, `@livedoc/remarkable` for the parser.
 - **R7** Document info copy: "From reMarkable, last synced <date>".
 - **R8** A sent board: one portrait page, its content fitted to it.
-- **R9** The PDF's key: `LiveDocBoard` in its document information.
+- **R9** The PDF's key: `LiveDocBoard` in its document information, as JSON with a version `v`.
 - **R10** The notes layer: "reMarkable notes", on top; then "reMarkable notes 2" for `--as-new`.
 - **R11** Page size when a page states none: 1404 by 1872, the reMarkable 2's.
 - **R12** Strokes beside typed text: placed as rmc places them (88 units above; 70 a paragraph, 150 a heading, 35 a
@@ -405,7 +429,7 @@ A board travels to the tablet as a PDF; what is written on that PDF comes back t
 - **R18** The `--json` answers: a contract; fields are added, never renamed or removed.
 - **R19** The origin's write route: `POST /api/documents` and `PUT /api/documents/:id`, the `PUT` last.
 - **R20** A board's notes record: `notebookNotes`, one entry per notebook, beside the origin.
-- **R21** `notebook send`'s drawing: the headless SVG through resvg into the one PDF writer.
+- **R21** `notebook send`'s drawing: the api's SVG through resvg (1800 by 2400 px) into the one PDF writer.
 - **R22** A file over the zip reader's budgets: `notebook-too-big`.
 - **R23** A layer hidden on the tablet: left out, counted as skipped.
 - **R24** A content with no page order: the page entries in name order.
@@ -413,3 +437,10 @@ A board travels to the tablet as a PDF; what is written on that PDF comes back t
 - **R26** The info line's place: a reMarkable glyph beside the document's name, its hover card the line.
 - **R27** "Last synced": the origin's `syncedAt`, the api's clock when it last wrote the origin.
 - **R28** A board's notes record: at most 100 notebooks.
+- **R29** A sent board's page: 447.3 by 596.4 points, the reMarkable 2's screen at 226 dots an inch.
+- **R30** The canvas rectangle sent: the drawing grown to 3:4, at least 1404 by 1872 canvas px.
+- **R31** Tabs that send: a general tab and an Event Storming board; every other kind is `tab-not-drawable`.
+- **R32** The tablet's units on a sent page: 226 to the inch, the page 1404 wide; one is `rect.width / 1404` canvas px.
+- **R33** Pages added on the tablet beside a board's page: left out, counted as skipped.
+- **R34** `--as-new` on a board: "reMarkable notes 2", or the next number free on the tab.
+- **R35** A notes layer gone since the import: edited since.
