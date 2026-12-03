@@ -175,7 +175,11 @@ export function makeSeedFetchedDocument(deps: {
     setDocumentOwnerName(fetched.ownerName ?? null);
     setViewersCopyOut(fetched.viewersCopyOut !== false);
     setDocumentOwnerColor(fetched.ownerColor ?? null);
-    setDocumentOpenedDates({ createdAt: fetched.createdAt, savedAt: fetched.savedAt });
+    setDocumentOpenedDates({
+      createdAt: fetched.createdAt,
+      savedAt: fetched.savedAt,
+      notebookSyncedAt: fetched.notebookOrigin?.syncedAt ?? null,
+    });
     // Telemetry (docs/specs/017-telemetry/telemetry.md): an existing document was opened — every open,
     // owner URL or share URL, the counterpart to Document/Created.
     track('Document', 'Loaded');

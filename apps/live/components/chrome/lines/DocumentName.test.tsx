@@ -163,3 +163,39 @@ describe('DocumentName', () => {
     expect(screen.getByText('Payments architecture')).toBeTruthy();
   });
 });
+
+// docs/specs/020-import-export/remarkable-import.md "Notebook origin" (R26): the mark beside a notebook's document name.
+describe('DocumentName made from a reMarkable notebook', () => {
+  const named = (notebookSyncedAt?: number | null) =>
+    render(
+      <DocumentName
+        documentName="Meeting notes"
+        showShare={false}
+        shareable={false}
+        onOpenShare={() => {}}
+        onRename={() => {}}
+        notebookSyncedAt={notebookSyncedAt}
+      />,
+    );
+
+  it('shows when it last synced', () => {
+    named(Date.UTC(2026, 11, 3, 12));
+    expect(
+      screen.getByRole('img', { name: 'From reMarkable, last synced 3 Dec 2026' }),
+    ).toBeTruthy();
+  });
+
+  it('shows nothing for a document made from no notebook', () => {
+    named(null);
+    expect(screen.queryByRole('img', { name: /reMarkable/ })).toBeNull();
+    cleanup();
+    named();
+    expect(screen.queryByRole('img', { name: /reMarkable/ })).toBeNull();
+  });
+
+  it('hides the mark while the name is edited', () => {
+    named(Date.UTC(2026, 11, 3, 12));
+    fireEvent.click(screen.getByRole('button', { name: 'Meeting notes' }));
+    expect(screen.queryByRole('img', { name: /reMarkable/ })).toBeNull();
+  });
+});

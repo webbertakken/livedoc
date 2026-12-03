@@ -4,6 +4,7 @@ import { useState, type ReactNode } from 'react';
 import { HoverCard } from '@livedoc/ui';
 import { NameEditor } from '@/components/primitives/NameEditor';
 import { SharedBadge } from '@/components/chrome/SharedBadge';
+import { NotebookSyncMark } from './NotebookSyncMark';
 
 export type DocumentNameProps = {
   documentName: string;
@@ -22,6 +23,8 @@ export type DocumentNameProps = {
   renameNonce?: number;
   // The role pill (docs/specs/007-editor/live-app.md#role-pill), or Minimal chrome's status icon.
   rolePill?: ReactNode;
+  // Made from a reMarkable notebook: when it last synced (remarkable-import.md "Notebook origin"); null for none.
+  notebookSyncedAt?: number | null;
 };
 
 // The document group's start (docs/specs/007-editor/toolbar-layout.md "The bottom line"; live-app.md "The top bar's
@@ -39,6 +42,7 @@ export function DocumentName({
   readOnly = false,
   renameNonce = 0,
   rolePill,
+  notebookSyncedAt = null,
 }: DocumentNameProps) {
   const [editing, setEditing] = useState(false);
   // Each request is honoured once; the mount value is never a request.
@@ -94,6 +98,11 @@ export function DocumentName({
           </HoverCard>
         )}
       </span>
+      {notebookSyncedAt !== null && !renaming ? (
+        <span className="inline-flex shrink-0 phone:hidden">
+          <NotebookSyncMark syncedAt={notebookSyncedAt} />
+        </span>
+      ) : null}
       {rolePill && !renaming ? <span className="inline-flex shrink-0">{rolePill}</span> : null}
     </div>
   );

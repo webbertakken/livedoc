@@ -114,7 +114,26 @@ describe('seedFetchedDocument and Details', () => {
   it('hands on when the document was created and last saved', async () => {
     const set = vi.fn();
     await seed(true, vi.fn(), vi.fn(), vi.fn(), vi.fn(), set)('me', fetched, 'CODE', null);
-    expect(set).toHaveBeenCalledWith({ createdAt: fetched.createdAt, savedAt: fetched.savedAt });
+    expect(set).toHaveBeenCalledWith({
+      createdAt: fetched.createdAt,
+      savedAt: fetched.savedAt,
+      notebookSyncedAt: null,
+    });
+  });
+
+  // docs/specs/020-import-export/remarkable-import.md "Notebook origin" (R27): the info line reads the origin's syncedAt.
+  it('hands on when a reMarkable notebook last synced it', async () => {
+    const set = vi.fn();
+    const notebookOrigin = { notebookId: 'nb', modifiedAt: 2, syncedAt: 3, pages: [] };
+    await seed(
+      true,
+      vi.fn(),
+      vi.fn(),
+      vi.fn(),
+      vi.fn(),
+      set,
+    )('me', { ...fetched, notebookOrigin }, 'CODE', null);
+    expect(set).toHaveBeenCalledWith(expect.objectContaining({ notebookSyncedAt: 3 }));
   });
 });
 

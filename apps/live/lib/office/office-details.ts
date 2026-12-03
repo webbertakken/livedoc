@@ -82,7 +82,12 @@ type Listed = {
 type TeamListed = Listed & { readonly team: { readonly id: string; readonly name: string } };
 
 /** The document's dates as the editor page read it. */
-export type DocumentOpenedDates = { readonly createdAt: number; readonly savedAt: number };
+export type DocumentOpenedDates = {
+  readonly createdAt: number;
+  readonly savedAt: number;
+  // When a reMarkable notebook last synced it (remarkable-import.md "Notebook origin"); absent or null for none.
+  readonly notebookSyncedAt?: number | null;
+};
 
 /** What the editor page holds about the open document, as File > Details reads it. */
 export type OfficeFactSources = {
