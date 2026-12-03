@@ -39,16 +39,19 @@ pull request never queues two runs of the suite.
 It runs **every** spec file in `apps/live/e2e/` (bar the opt-in Drive, perf and WebKit projects),
 spread over parallel jobs so the wall time is the slowest job, not the sum:
 
-| Job                 | Builds                                | Runs                                                                                                                                             |
-| ------------------- | ------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
-| **Smoke shard i/6** | live                                  | `test:e2e:smoke --shard=i/6`: a sixth of the `chromium` project's tests; shard 1 then runs `test:e2e:budget` ([Timing budgets](#timing-budgets)) |
-| **Sites audit**     | live, help, telemetry, then marketing | `test:e2e:sites`: the `sites` project, `optical-audit-sites.spec.ts`; then the `armed` and `self-hosted` projects                                |
-| **Signed-in specs** | live                                  | the `account` project ([Signed-in specs](#signed-in-specs)), then the `workbench` project                                                        |
-| **Office files**    | live                                  | `test:e2e:office`: the `office` project, the specs in `apps/live/e2e/office/` ([Office files](#office-files))                                    |
+| Job                 | Builds                | Runs                                                                                                                                             |
+| ------------------- | --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **Smoke shard i/6** | live                  | `test:e2e:smoke --shard=i/6`: a sixth of the `chromium` project's tests; shard 1 then runs `test:e2e:budget` ([Timing budgets](#timing-budgets)) |
+| **Sites audit**     | live, help, telemetry | `test:e2e:sites` but the marketing site: the `sites` project, `optical-audit-sites.spec.ts`; then the `armed` and `self-hosted` projects         |
+| **Marketing audit** | live, then marketing  | `test:e2e:sites` for the marketing site alone                                                                                                    |
+| **Signed-in specs** | live                  | the `account` project ([Signed-in specs](#signed-in-specs)), then the `workbench` project                                                        |
+| **Office files**    | live                  | `test:e2e:office`: the `office` project, the specs in `apps/live/e2e/office/` ([Office files](#office-files))                                    |
 
-Only the sites audit opens help, telemetry and marketing, so only its job pays for their builds. Marketing builds after the
-others, as `turbo.json` orders it: its licences page runs Next's analyzer in each other app on that
-app's Turbopack cache, and beside the app's own build the two corrupt it.
+Only the sites and marketing audits open help, telemetry and marketing, so only their jobs pay for those builds.
+Marketing has a job of its own: its licences page runs Next's analyzer in each other app, the longest build of all
+(3 to 4 minutes), which left the shared job 7 to 8 of its 10 minutes and a stalled registry fetch past them. It
+builds after live, as `turbo.json` orders it: the analyzer runs on each app's Turbopack cache, and beside the app's
+own build the two corrupt it. Each job keeps a cache of its own (`sites`, `marketing`).
 Locally `test:e2e` runs the `chromium`, `budget` and `sites` projects together, as one run.
 
 Cost controls, all in `e2e.yml` and `playwright.config.ts`:
@@ -81,8 +84,7 @@ Cost controls, all in `e2e.yml` and `playwright.config.ts`:
 - **Sharded** (`--shard=i/6`, the matrix in `e2e.yml`): Playwright splits the `chromium` project's
   tests evenly by count across six jobs; each boots its own stack, so shards share nothing.
 - **Shards sized to the floor, not beyond.** Every shard pays about two minutes before its first
-  test (container, install, the live build), and the Sites audit, which cannot be split, takes
-  about 4.5 minutes. The shard count is the smallest that keeps the slowest shard within that
+  test (container, install, the live build), and the Sites and Marketing audits take about 4 and 5 minutes. The shard count is the smallest that keeps the slowest shard within that
   floor: more shards finish no sooner, and each takes one of the account's 20 concurrent runner
   slots that every other pull request's run waits on. When the suite grows past the floor, the
   shard count grows with it.
@@ -94,7 +96,7 @@ Cost controls, all in `e2e.yml` and `playwright.config.ts`:
   run on `main` before it builds, so it compiles only what changed
   (`.github/actions/next-cache-restore`, the one place its key is made). Only runs on `main` save it,
   keyed by version, lockfile and commit, one copy per set of builds (`live`,
-  `sites`; the signed-in job reads `live`, the same build); pull requests read it and never write their own, so they cannot evict it. Turbopack
+  `sites`, `marketing`; the signed-in job reads `live`, the same build); pull requests read it and never write their own, so they cannot evict it. Turbopack
   re-checks every input, so a cache from an older commit only ever saves work, and a lockfile change
   starts cold. Each restore logs `[next-cache] <name>: restored <key>` or a miss. A cache only ever
   saves time: every build runs through `scripts/next-build-cold-retry.sh`, which, when a build fails

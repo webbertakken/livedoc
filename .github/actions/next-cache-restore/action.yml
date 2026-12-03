@@ -11,6 +11,11 @@ inputs:
   paths:
     description: The `.next/cache` directories, one per line.
     required: true
+  fallback:
+    description: >-
+      Another cache's name to restore from when this one has none yet; it must have been saved with the same paths.
+    required: false
+    default: ''
 
 runs:
   using: composite
@@ -25,12 +30,19 @@ runs:
       shell: bash
       env:
         NAME: ${{ inputs.name }}
+        FALLBACK: ${{ inputs.fallback }}
         LOCK: ${{ hashFiles('pnpm-lock.yaml') }}
         PATHS: ${{ inputs.paths }}
       run: |
         set -euo pipefail
         prefix="next-v2-${NAME}-${LOCK}-"
         echo "prefix=${prefix}" >> "${GITHUB_OUTPUT}"
+        {
+          echo "restore<<RESTORE_KEYS_END"
+          echo "${prefix}"
+          if [ -n "${FALLBACK}" ]; then echo "next-v2-${FALLBACK}-${LOCK}-"; fi
+          echo "RESTORE_KEYS_END"
+        } >> "${GITHUB_OUTPUT}"
         echo "key=${prefix}${GITHUB_SHA}" >> "${GITHUB_OUTPUT}"
         echo "NEXT_CACHE_KEY=${prefix}${GITHUB_SHA}" >> "${GITHUB_ENV}"
         {
@@ -45,7 +57,7 @@ runs:
       with:
         path: ${{ inputs.paths }}
         key: ${{ steps.key.outputs.key }}
-        restore-keys: ${{ steps.key.outputs.prefix }}
+        restore-keys: ${{ steps.key.outputs.restore }}
 
     # next-build-cold-retry.sh reads NEXT_CACHE_RESTORED: only a build that ran on a restored cache
     # is worth a second, cold attempt.

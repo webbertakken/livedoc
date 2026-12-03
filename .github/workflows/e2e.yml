@@ -120,12 +120,10 @@ jobs:
             apps/live/.next/cache
             apps/help/.next/cache
             apps/telemetry/.next/cache
-            apps/marketing/.next/cache
 
       # The optical audit of the other sites needs their exports, and the stack serves help
-      # and telemetry on the live origin, so live is built beside them. Marketing comes last, as turbo.json
-      # orders it: its licences page runs Next's analyzer in every other app, on that app's Turbopack
-      # cache, and beside the app's own build the two corrupt it (a SIGBUS mid-build).
+      # and telemetry on the live origin, so live is built beside them. Marketing has its job of its own
+      # (Marketing audit, below): its build alone took 3 to 4 of this job's 10 minutes.
       - name: Build live, help and telemetry
         env:
           NEXT_PUBLIC_BUILD_ID: e2e-build
@@ -133,11 +131,8 @@ jobs:
           bash scripts/next-build-cold-retry.sh pnpm --filter @livedoc/live --filter @livedoc/help
           --filter @livedoc/telemetry build
 
-      - name: Build marketing
-        run: bash scripts/next-build-cold-retry.sh pnpm --filter @livedoc/marketing build
-
       - name: Run sites audit
-        run: pnpm --filter @livedoc/live test:e2e:sites
+        run: pnpm --filter @livedoc/live test:e2e:sites --grep-invert "the marketing site"
       # The armed guest-signature specs (docs/specs/003-system-architecture/e2e-smoke.md "Armed guest
       # signatures") reuse this job's live build, on a guest-only stack of their own.
       - name: Run armed guest-signature specs
@@ -163,6 +158,60 @@ jobs:
             apps/live/test-results-armed
             apps/live/playwright-report-self-hosted
             apps/live/test-results-self-hosted
+          retention-days: 7
+
+  # The marketing site's optical audit (docs/specs/003-system-architecture/e2e-smoke.md): its build runs Next's
+  # analyzer in every other app for its licences page, the longest build of all, so it has a job of its own. Live is
+  # built first, because the stack serves it; marketing comes after, as turbo.json orders it: the analyzer runs on each
+  # app's Turbopack cache, and beside that app's own build the two corrupt it (a SIGBUS mid-build).
+  marketing:
+    name: Marketing audit
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    container:
+      image: mcr.microsoft.com/playwright:v1.65.1-noble
+      options: --user 1001 --ipc=host
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Set up
+        uses: ./.github/actions/e2e-setup
+
+      - name: Restore build cache
+        uses: ./.github/actions/next-cache-restore
+        with:
+          name: marketing
+          # Until main has saved this job's own, the cache the Sites audit saved when it built marketing too.
+          fallback: sites
+          paths: |
+            apps/live/.next/cache
+            apps/help/.next/cache
+            apps/telemetry/.next/cache
+            apps/marketing/.next/cache
+
+      - name: Build live
+        env:
+          NEXT_PUBLIC_BUILD_ID: e2e-build
+        run: bash scripts/next-build-cold-retry.sh pnpm --filter @livedoc/live build
+
+      - name: Build marketing
+        run: bash scripts/next-build-cold-retry.sh pnpm --filter @livedoc/marketing build
+
+      - name: Run marketing audit
+        run: pnpm --filter @livedoc/live test:e2e:sites --grep "the marketing site"
+
+      - name: Save build cache
+        uses: ./.github/actions/next-cache-save
+
+      - name: Upload report with traces
+        if: always() && hashFiles('apps/live/test-results*/**/trace.zip', 'apps/live/playwright-report*/data/*.zip') != ''
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: playwright-report-marketing
+          path: |
+            apps/live/playwright-report
+            apps/live/test-results
           retention-days: 7
 
   # Office files (docs/specs/020-import-export/office-packages.md "Validation"): the specs that hand a file LiveDoc
