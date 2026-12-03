@@ -4,7 +4,7 @@
 import type { FieldBehaviour } from './field-scripts';
 
 export type PdfFieldType =
-  'text' | 'tick-box' | 'radio' | 'dropdown' | 'list' | 'button' | 'signature';
+  'text' | 'tick-box' | 'radio' | 'dropdown' | 'list' | 'picture' | 'button' | 'signature';
 
 export type FieldOption = { readonly label: string; readonly chosen: boolean };
 

@@ -281,6 +281,31 @@ export function tabbedPdf(): Uint8Array<ArrayBuffer> {
   ]);
 }
 
+/**
+ * A form with picture fields (fields.md "Picture fields"), as Acrobat's Image field is made: `photo` (72, 560 to
+ * 272, 700) asks for its icon by its action and shows a grey face; `badge` shows in two places (320, 600 to 420, 700
+ * and 320, 450 to 420, 550), each asking by its mouse-up action. `logo` shows an icon and asks for none, and `print`
+ * asks but its layout shows no icon: both are Buttons.
+ */
+export function picturePdf(): Uint8Array<ArrayBuffer> {
+  const asks = '<< /S /JavaScript /JS (event.target.buttonImportIcon\\(\\);) >>';
+  const button = (rest: string): string =>
+    `<< /Type /Annot /Subtype /Widget /FT /Btn /Ff 65536 /P 3 0 R /F 4 ${rest} >>`;
+  const face = '0.6 g 0 0 200 140 re f';
+  return rawPdf([
+    '<< /Type /Catalog /Pages 2 0 R /AcroForm << /Fields [4 0 R 5 0 R 8 0 R 9 0 R] >> >>',
+    '<< /Type /Pages /Kids [3 0 R] /Count 1 >>',
+    '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << >> /Annots [4 0 R 6 0 R 7 0 R 8 0 R 9 0 R] >>',
+    button(`/T (photo) /Rect [72 560 272 700] /MK << /TP 1 >> /A ${asks} /AP << /N 10 0 R >>`),
+    '<< /FT /Btn /Ff 65536 /T (badge) /Kids [6 0 R 7 0 R] >>',
+    `<< /Type /Annot /Subtype /Widget /Parent 5 0 R /P 3 0 R /F 4 /Rect [320 600 420 700] /MK << /TP 1 >> /AA << /U ${asks} >> >>`,
+    `<< /Type /Annot /Subtype /Widget /Parent 5 0 R /P 3 0 R /F 4 /Rect [320 450 420 550] /MK << /TP 1 >> /AA << /U ${asks} >> >>`,
+    button('/T (logo) /Rect [72 400 172 450] /MK << /TP 1 >>'),
+    button(`/T (print) /Rect [72 300 172 330] /MK << /TP 0 /CA (Print) >> /A ${asks}`),
+    `<< /Type /XObject /Subtype /Form /BBox [0 0 200 140] /Length ${face.length} >>\nstream\n${face}\nendstream`,
+  ]);
+}
+
 /** What a file that says nothing of itself answers: no protection, no properties, no form. */
 export const plainDocument: PdfDocumentInfo = {
   version: '1.7',

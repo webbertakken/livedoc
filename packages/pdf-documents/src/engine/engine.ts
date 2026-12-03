@@ -23,7 +23,9 @@ import { PdfReader, type Pdfium } from './reader';
 import type { FieldsShown } from './show-fields';
 import { signerOf } from './signer';
 import { loadTypesetter, markRunsOf, type MarkFaceSource, type Typesetter } from './typesetter';
-import { layersOf, openWriter, withLayersSet } from './writer';
+import { drawingCopy } from './drawing-copy';
+import { pictureFieldsOf } from './picture-fields';
+import { layersOf, openWriter } from './writer';
 
 /**
  * The engine over a started reader; `write` is the writer, the engine's own unless a test hands another, and `log`
@@ -79,14 +81,21 @@ export function pdfEngineOver(
     return threads;
   };
 
-  // A person's layers (reading-surface.md "Layers"): pages drawn from a copy of the file whose layers are set so,
-  // read by a reader of its own, made when asked and kept while the same layers are asked. The stored file and the
-  // writer's copy of it are never touched: the copy is written from a writer of its own.
-  let view: { key: string; reader: PdfReader | null } | null = null;
+  // A person's layers (reading-surface.md "Layers") and the picture fields' values (fields.md "Picture fields"): pages
+  // drawn from a copy of the file whose layers are set so and whose picture fields show their pictures, read by a
+  // reader of its own, made when asked and kept while the same are asked. The stored file and the writer's copy of it
+  // are never touched: the copy is written from a writer of its own.
+  let view: { key: string; reader: PdfReader | null; layered: boolean } | null = null;
   // The file's own marks the pages are drawn without (marks.md "Changing a mark"), for every reader that draws them.
   let marksHidden: readonly string[] = [];
   // The values people filled in, drawn into the fields by every reader that draws the pages (fields.md "Filling").
   let fieldValues: readonly FieldValue[] = [];
+  // The values of the picture fields, drawn from the copy, and the bytes of each picture they name that was handed in.
+  let pictureValues: readonly FieldValue[] = [];
+  let pictureBytes: ReadonlyMap<string, Uint8Array> = new Map();
+  // fields.md "Picture fields": the file's picture fields, read once a file through the writer.
+  let picturing: Promise<ReadonlySet<string>> | null = null;
+  const picturesRead = () => (picturing ??= writer().then(pictureFieldsOf));
   // The form's calculation order, read once a file through the writer; and whether its form is an XFA form.
   let calculating: Promise<readonly string[] | null> | null = null;
   let xfa = false;
@@ -106,7 +115,16 @@ export function pdfEngineOver(
       return tabs;
     }));
   const fieldsInOrder = async (index: number) => {
-    const fields = said(reader.fields(index));
+    const read = said(reader.fields(index));
+    // A push button is a picture field where it asks for its icon, which only the writer reads.
+    const named = read.some((field) => field.type === 'button') ? await picturesRead() : null;
+    const fields = named
+      ? read.map((field) =>
+          field.type === 'button' && named.has(field.name)
+            ? { ...field, type: 'picture' as const }
+            : field,
+        )
+      : read;
     if (fields.length < 2) return fields;
     return FieldTabOrder.sort(fields, FieldTabOrder.of((await tabsRead())[index] ?? null));
   };
@@ -122,23 +140,41 @@ export function pdfEngineOver(
     view?.reader?.close();
     view = null;
   };
+  // The values the readers draw themselves: every one but a picture field's.
+  const drawnByReaders = () => fieldValues.filter((value) => !pictureValues.includes(value));
   const drawerFor = async (hidden: readonly string[] | undefined): Promise<PdfReader> => {
-    if (!hidden || !stored) return reader;
-    const key = [...new Set(hidden)].toSorted().join(' ');
+    if (!stored) return reader;
+    const layers = hidden ? [...new Set(hidden)].toSorted() : null;
+    const asked = pictureValues.map(
+      ({ field, picture }) =>
+        `${field}=${picture && pictureBytes.has(picture.key) ? picture.key : ''}`,
+    );
+    if (!layers && asked.length === 0) return reader;
+    const key = `${layers?.join(' ') ?? '-'}|${asked.join(' ')}`;
     if (view?.key !== key) {
       dropView();
-      const bytes = await withLayersSet(await openWriter(stored, password), new Set(hidden));
-      const copy = bytes ? new PdfReader(pdfium) : null;
-      const read = copy?.open(bytes!, password ?? '');
-      if (copy && read?.ok) {
-        copy.hideMarks(marksHidden);
-        copy.showFieldValues(fieldValues, await orderOf());
-        view = { key, reader: copy };
-        log(`[pdf] layer-view hidden=${new Set(hidden).size}`);
+      const copy = await drawingCopy(await openWriter(stored, password), {
+        hidden: layers ? new Set(layers) : null,
+        pictures: pictureValues,
+        bytes: pictureBytes,
+      });
+      if (pictureValues.length > 0)
+        log(
+          copy
+            ? `[pdf] field-pictures-drawn count=${pictureValues.length} missing=${copy.missing}`
+            : '[pdf] field-pictures-failed',
+        );
+      const drawer = copy?.bytes ? new PdfReader(pdfium) : null;
+      const read = drawer?.open(copy!.bytes!, password ?? '');
+      if (drawer && read?.ok) {
+        drawer.hideMarks(marksHidden);
+        drawer.showFieldValues(drawnByReaders(), await orderOf());
+        view = { key, reader: drawer, layered: copy!.layered };
+        if (copy!.layered) log(`[pdf] layer-view hidden=${layers!.length}`);
       } else {
-        copy?.close();
-        view = { key, reader: null };
-        if (bytes) log('[pdf] layer-view-failed');
+        drawer?.close();
+        view = { key, reader: null, layered: false };
+        if (copy?.bytes) log('[pdf] layer-view-failed');
       }
     }
     return view?.reader ?? reader;
@@ -156,6 +192,9 @@ export function pdfEngineOver(
     marksHidden = [];
     reader.hideMarks(marksHidden);
     fieldValues = [];
+    pictureValues = [];
+    pictureBytes = new Map();
+    picturing = null;
     calculating = null;
     tabbing = null;
     xfa = opened.ok && opened.document.form === 'xfa';
@@ -180,12 +219,16 @@ export function pdfEngineOver(
     const marks = PdfLiveChanges.marks(changes);
     // A custom stamp's picture not handed in stops the bake by name, never a stamp written without it.
     const missing = pdfDigest(changes).blobKeys.filter((key) => !pictures.has(key));
-    const unfit = marks.filter(
-      (mark) =>
-        mark.kind === 'stamp' &&
-        mark.picture &&
-        pictures.has(mark.picture.key) &&
-        !StampPictureBytes.fit(mark.picture.type, pictures.get(mark.picture.key)!),
+    const named = [
+      ...marks.flatMap((mark) => (mark.kind === 'stamp' && mark.picture ? [mark.picture] : [])),
+      ...PdfLiveChanges.fieldValues(changes).flatMap((value) =>
+        value.picture ? [value.picture] : [],
+      ),
+    ];
+    const unfit = named.filter(
+      (picture) =>
+        pictures.has(picture.key) &&
+        !StampPictureBytes.fit(picture.type, pictures.get(picture.key)!),
     );
     if (missing.length + unfit.length > 0) {
       log(`[pdf] pictures-missing count=${missing.length} unfit=${unfit.length}`);
@@ -299,18 +342,31 @@ export function pdfEngineOver(
       if (cut) log('[pdf] value-clamped what=list count=1');
       return layers;
     },
-    layerView: async (hidden) => (await drawerFor(hidden)) !== reader,
+    layerView: async (hidden) => {
+      await drawerFor(hidden);
+      return view?.reader !== null && view?.layered === true;
+    },
     hideMarks: async (ids) => {
       marksHidden = [...new Set(ids)];
       reader.hideMarks(marksHidden);
       view?.reader?.hideMarks(marksHidden);
       log(`[pdf] marks-hidden count=${marksHidden.length}`);
     },
-    showFieldValues: async (values) => {
+    showFieldValues: async (values, pictures = new Map()) => {
       fieldValues = [...values];
+      const named = fieldValues.length > 0 ? await picturesRead() : new Set<string>();
+      pictureValues = fieldValues.filter((value) => named.has(value.field));
+      pictureBytes = new Map(
+        pictureValues.flatMap(({ picture }) => {
+          const bytes = picture ? pictures.get(picture.key) : undefined;
+          return picture && bytes && StampPictureBytes.fit(picture.type, bytes)
+            ? [[picture.key, bytes] as const]
+            : [];
+        }),
+      );
       const order = await orderOf();
-      const refused = logged(reader.showFieldValues(fieldValues, order));
-      view?.reader?.showFieldValues(fieldValues, order);
+      const refused = logged(reader.showFieldValues(drawnByReaders(), order));
+      view?.reader?.showFieldValues(drawnByReaders(), order);
       log(`[pdf] field-values-shown count=${fieldValues.length} refused=${refused}`);
       return refused;
     },
