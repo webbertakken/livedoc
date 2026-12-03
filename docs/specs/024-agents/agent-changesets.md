@@ -39,10 +39,12 @@ persistence boundary"). That write never reached the room, so:
 - **Atomic.** Every operation lands or none does. A rejected changeset writes nothing and says why.
 - **One tab, one changeset.** A new tab is a changeset that creates it (`replace` on a tab id the document lacks).
   A `replace`'s name names the tab it creates; on an existing tab it is ignored.
-- **A replace scoped to one layer** (specified, not built): a `replace` of elements with `layer: <name>` replaces
-  only that layer's elements, making the layer on top of the tab's when it has none; elements on other layers are
-  untouched, and only the replaced layer's fingerprints count as changed since
-  ([reMarkable import](../020-import-export/remarkable-import.md#notes-on-a-board)).
+- **A replace scoped to one layer**: a `replace` of elements with `layer: <name>` replaces only the elements of
+  the topmost layer of that name, making the layer on top of the tab's when it has none (the implicit "Layer 1"
+  kept under it); elements on other layers are untouched, and only the replaced layer's fingerprints count as
+  changed since: its elements before are the replace's targets, so a person's element added to it since is a
+  conflict and one they hold holds it ([reMarkable import](../020-import-export/remarkable-import.md#notes-on-a-board)).
+  `layer` is a name of 1 to the name cap's characters, trimmed, with `elements` only, else `400 invalid_body`.
 - **A new document** is not a changeset: nothing else can hold it yet. `POST /api/documents` creates it, compiling
   graph, Mermaid or template tabs with the same engine.
 - **A fingerprint** covers the element without its live multi-writer fields (`LIVE_ELEMENT_FIELDS`: comments,
@@ -436,6 +438,10 @@ The code cites each by its id.
   `elementId: null` with no ids clears the entry (default).
 - **CS48** Whether a token's revert is held: Yes, on every element the reverted changeset touched, as any agent
   changeset; a person's revert never is (default).
+- **CS49** A replace scoped to a layer the person locked: refused `element_locked`, naming the layer as locked;
+  a hidden layer is replaced (default).
+- **CS50** Where a scoped replace's elements go in the tab's array: after every other element (the layer's band
+  decides its paint order) (default).
 - **D262** A sheet changeset's door and body: `POST /api/documents/:id/sheets/:sheetId/changesets`
   `{ writes, summary?, rev?, strict? }`; a Participant's writes are cut to their values as the write route cuts one,
   and one of formats alone, or of rows, columns, layout or title, is refused `403` (default).

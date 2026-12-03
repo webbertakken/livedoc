@@ -135,6 +135,15 @@ export function tabLocked(): EditRejection {
   return { code: 'element_locked', details: ['the tab is locked'], hint: UNLOCK_HINT };
 }
 
+/** A replace scoped to a layer the person locked: what they locked is theirs to keep. */
+export function layerLocked(name: string): EditRejection {
+  return {
+    code: 'element_locked',
+    details: [`the layer ${JSON.stringify(name)} is locked`],
+    hint: UNLOCK_HINT,
+  };
+}
+
 export function elementLocked(operation: number, el: Element, lock: LockReason): EditRejection {
   const why = lock.scope === 'element' ? '(element)' : `(layer ${JSON.stringify(lock.layer)})`;
   return {

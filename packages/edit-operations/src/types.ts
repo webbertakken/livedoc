@@ -258,7 +258,8 @@ export type ReplaceBody =
   | { dashboard: DashboardSpec }
   // A new Form tab's form whole (docs/specs/030-forms/forms.md "Agents"); an existing form changes through its route.
   | { form: unknown }
-  | { elements: unknown[]; layout?: 'auto' | 'preserve' };
+  // `layer` scopes the replace to that layer's elements (docs/specs/024-agents/agent-changesets.md).
+  | { elements: unknown[]; layout?: 'auto' | 'preserve'; layer?: string };
 
 export type ApplySuccess = {
   tab: Tab;
