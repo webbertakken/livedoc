@@ -7,6 +7,7 @@ import type { SpreadsheetDownloadInput } from './commands/spreadsheet-download';
 import type { TextDocumentDownloadInput } from './commands/text-document-download';
 import type { TextDocumentImportInput } from './commands/text-document-import';
 import type { SpreadsheetImportInput } from './commands/spreadsheet-import';
+import type { NotebookImportInput } from './notebook/import';
 import { graphLint, renderSkill, type Verb, type VerbContext } from '@livedoc/agent-verbs';
 import { DOCUMENT_FORMAT } from '@livedoc/api-schema';
 import { resolveCredential } from './auth/credentials';
@@ -172,6 +173,10 @@ async function runOnline(
   if (verb.id === 'spreadsheet.import') {
     const { spreadsheetImport } = await import('./commands/spreadsheet-import');
     return spreadsheetImport(io, ctx, input as SpreadsheetImportInput);
+  }
+  if (verb.id === 'notebook.import') {
+    const { notebookImport } = await import('./notebook/import');
+    return notebookImport(io, ctx, input as NotebookImportInput);
   }
   if (verb.id === 'text-document.download') {
     const { textDocumentDownload } = await import('./commands/text-document-download');

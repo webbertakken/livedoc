@@ -44,6 +44,26 @@ export function mergeNotes(
   return { degraded: [...degraded.values()], skipped: [...skipped.values()] };
 }
 
+/** A report of nothing landed, the start of a sum. */
+export const EMPTY_REPORT: BoardSceneReport = { landed: {}, degraded: [], skipped: [] };
+
+/** Two reports as one: the landed counts added, the rules merged (a document of many pages, a notebook). */
+export function addReports(a: BoardSceneReport, b: BoardSceneReport): BoardSceneReport {
+  const landed = { ...a.landed };
+  for (const [k, n] of Object.entries(b.landed) as [SceneItemKind, number][]) {
+    landed[k] = (landed[k] ?? 0) + n;
+  }
+  return {
+    landed,
+    ...mergeNotes([
+      ...a.degraded,
+      ...b.degraded,
+      ...a.skipped.map((r) => ({ ...r, kind: 'skipped' as const })),
+      ...b.skipped.map((r) => ({ ...r, kind: 'skipped' as const })),
+    ]),
+  };
+}
+
 /** Whether a report has anything to say beyond what landed. */
 export function reportHasLosses(report: BoardSceneReport): boolean {
   return report.degraded.length > 0 || report.skipped.length > 0;

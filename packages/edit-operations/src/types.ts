@@ -4,12 +4,14 @@
 
 import type { EditRejection, EditWarning, JsonValue, ResultLine } from '@livedoc/api-schema';
 import type {
+  BackgroundPattern,
   ElementId,
   ElementOp,
   EsSuggestionSide,
   Finish,
   GraphInput,
   Tab,
+  EditorMode,
   ThemeDefinition,
 } from '@livedoc/document';
 import type { PlacementRelation } from './vocabulary';
@@ -248,6 +250,10 @@ export type ReplaceOptions = ApplyOptions & {
   finish?: Finish;
   // A new tab of elements made a Board or Sheet tab (a form's responses, docs/specs/030-forms/forms.md "Agents").
   kind?: 'board' | 'sheet';
+  // The mode and paper of a tab the replace creates (a reMarkable page opens in Sketch on plain paper); an existing tab
+  // keeps its own.
+  opensIn?: EditorMode;
+  backgroundPattern?: BackgroundPattern;
 };
 
 export type ReplaceBody =

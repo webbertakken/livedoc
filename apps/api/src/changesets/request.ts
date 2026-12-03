@@ -14,10 +14,15 @@ import {
   type ReplaceBody,
 } from '@livedoc/edit-operations';
 import {
+  EDITOR_MODES,
+  isBackgroundPattern,
+  isEditorMode,
   isFinish,
   isRecord,
   NAME_MAX_LENGTH,
   ELEMENT_FINGERPRINT_LENGTH,
+  type BackgroundPattern,
+  type EditorMode,
   type Finish,
   type GraphInput,
 } from '@livedoc/document';
@@ -35,6 +40,9 @@ export type ChangesetBody =
       name?: string;
       // A new tab of elements made a Board or Sheet tab (docs/specs/030-forms/forms.md "Agents").
       tabKind?: 'board' | 'sheet';
+      // The mode and paper of a tab the replace makes; an existing tab keeps its own.
+      opensIn?: EditorMode;
+      backgroundPattern?: BackgroundPattern;
     };
 
 export type ParsedChangeset = {
@@ -171,6 +179,12 @@ function parseReplace(raw: unknown): ChangesetBody | { refusal: Refusal } {
   if (raw.kind !== undefined && !(kind && sources[0] === 'elements'))
     return bad('"replace.kind" is "board" or "sheet", with elements');
   const layout = raw.layout === 'auto' || raw.layout === 'preserve' ? raw.layout : undefined;
+  if (raw.opensIn !== undefined && !isEditorMode(raw.opensIn))
+    return bad(
+      `"replace.opensIn" is a mode: ${EDITOR_MODES.join(', ').replace(/, ([^,]*)$/, ' or $1')}`,
+    );
+  if (raw.backgroundPattern !== undefined && !isBackgroundPattern(raw.backgroundPattern))
+    return bad('"replace.backgroundPattern" is a background pattern');
   // A replace of elements scoped to one layer, named as the layer is (docs/specs/024-agents/agent-changesets.md).
   const layer = typeof raw.layer === 'string' ? raw.layer.trim() : undefined;
   if (
@@ -188,6 +202,10 @@ function parseReplace(raw: unknown): ChangesetBody | { refusal: Refusal } {
     ...(isFinish(raw.finish) ? { finish: raw.finish } : {}),
     ...(typeof raw.name === 'string' ? { name: raw.name } : {}),
     ...(kind ? { tabKind: kind } : {}),
+    ...(isEditorMode(raw.opensIn) ? { opensIn: raw.opensIn } : {}),
+    ...(isBackgroundPattern(raw.backgroundPattern)
+      ? { backgroundPattern: raw.backgroundPattern }
+      : {}),
   };
 }
 

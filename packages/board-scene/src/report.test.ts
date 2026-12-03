@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { landedKindLabel, mergeNotes, reportHasLosses } from './report';
+import { addReports, EMPTY_REPORT, landedKindLabel, mergeNotes, reportHasLosses } from './report';
 
 // docs/specs/020-import-export/board-scene.md "The report".
 describe('mergeNotes', () => {
@@ -36,5 +36,36 @@ describe('reportHasLosses', () => {
     expect(reportHasLosses({ landed: {}, degraded: [{ rule: 'x', count: 1 }], skipped: [] })).toBe(
       true,
     );
+  });
+});
+
+describe('addReports', () => {
+  it('adds the landed counts and merges the rules of two reports', () => {
+    expect(
+      addReports(
+        {
+          landed: { ink: 2 },
+          degraded: [{ rule: 'A', count: 1 }],
+          skipped: [{ rule: 'S', count: 1 }],
+        },
+        {
+          landed: { ink: 3, text: 1 },
+          degraded: [{ rule: 'A', count: 2 }],
+          skipped: [{ rule: 'S', count: 2 }],
+        },
+      ),
+    ).toEqual({
+      landed: { ink: 5, text: 1 },
+      degraded: [{ rule: 'A', count: 3 }],
+      skipped: [{ rule: 'S', count: 3 }],
+    });
+  });
+
+  it('starts from an empty report', () => {
+    expect(addReports(EMPTY_REPORT, EMPTY_REPORT)).toEqual({
+      landed: {},
+      degraded: [],
+      skipped: [],
+    });
   });
 });

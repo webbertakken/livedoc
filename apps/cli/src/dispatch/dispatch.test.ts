@@ -120,6 +120,19 @@ describe('splitGlobals', () => {
     });
   });
 
+  // docs/specs/015-api/cli.md "Ending flags" (CLI89): every word after -- is the verb's as written.
+  it('leaves every word after -- to the verb, global flags included', () => {
+    expect(splitGlobals(['folder', 'create', '--json', '--', '-q', '--help'])).toEqual({
+      globals: { help: false, version: false, mode: { json: true, quiet: false } },
+      words: ['folder', 'create', '--', '-q', '--help'],
+    });
+  });
+
+  it('reads a folder named like a flag after --', () => {
+    const parsed = parseVerbArgs(verb('folder.rename'), ['Screens', '--', '-x']);
+    expect(parsed).toEqual({ folder: 'Screens', name: '-x' });
+  });
+
   it('refuses a valued flag without its value', () => {
     expect(failureOf(() => splitGlobals(['--host']))).toMatchObject({
       exit: 2,

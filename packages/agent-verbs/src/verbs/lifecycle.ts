@@ -3,7 +3,6 @@
 // CLI75), so the CLI never writes a tab whole; names change through their own routes.
 
 import { z } from 'zod';
-import { ApiError } from '@livedoc/api-client';
 import type {
   ChangesetReplaceBody,
   DocumentResponse,
@@ -16,7 +15,7 @@ import { defineVerb, VerbRefusal, type VerbContext } from '../define';
 import { shortestUniquePrefixes } from '../refs';
 import { classifySource } from '../source-kind';
 import { submitChangeset, writeFlags, type WriteFlags } from '../write';
-import { documentOf } from './shared';
+import { documentOf, refOf, send } from './shared';
 
 const docArg = z.string().describe('A name, id prefix or LiveDoc URL');
 const sourceFlags = {
@@ -26,15 +25,6 @@ const sourceFlags = {
     .describe('A graph, Mermaid or elements file to fill it from, or - for stdin'),
   template: z.string().optional().describe('A template kind to build it from'),
 };
-
-// A document ref in what a lifecycle verb prints: eight characters of its id, unique in practice and short.
-const REF_LENGTH = 8;
-const refOf = (id: string) => id.slice(0, REF_LENGTH);
-// A request whose answer has no body worth reading (204): its failure still throws the api's error.
-async function send(ctx: VerbContext, path: string, init: RequestInit): Promise<void> {
-  const res = await ctx.api.fetch(path, init);
-  if (!res.ok) throw new ApiError(res.status, await res.text());
-}
 
 const docPath = (id: string) => `/documents/${encodeURIComponent(id)}`;
 

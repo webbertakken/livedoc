@@ -55,7 +55,9 @@ import { formVerbs } from './verbs/form';
 import { stormVerbs } from './verbs/storm';
 import { linkInit, linkLs, linkStatus, sync } from './verbs/link';
 import { workbenchOpen, workbenchPair } from './verbs/workbench';
-import { folderCreate, folderLs } from './verbs/folder';
+import { folderCreate, folderLs, folderMove, folderRename, folderRm } from './verbs/folder';
+import { documentMove, documentWhere } from './verbs/document-place';
+import { notebookImport, notebookLs } from './verbs/notebook';
 
 export const VERBS: readonly Verb[] = [
   documentLs,
@@ -65,6 +67,8 @@ export const VERBS: readonly Verb[] = [
   documentShare,
   documentRm,
   documentRestore,
+  documentMove,
+  documentWhere,
   tabLs,
   tabView,
   tabLint,
@@ -122,6 +126,11 @@ export const VERBS: readonly Verb[] = [
   workbenchPair,
   folderLs,
   folderCreate,
+  folderRename,
+  folderMove,
+  folderRm,
+  notebookImport,
+  notebookLs,
 ] as Verb[];
 
 export const RESOURCES: readonly { name: string; alias?: string; summary: string }[] = [
@@ -130,7 +139,8 @@ export const RESOURCES: readonly { name: string; alias?: string; summary: string
     alias: 'doc',
     summary: 'Documents: find, read, create, rename, share and remove them',
   },
-  { name: 'folder', summary: 'Folders: their paths and ids, and a new one' },
+  { name: 'folder', summary: 'Folders: their paths and ids, and changes to them' },
+  { name: 'notebook', summary: 'reMarkable notebooks as documents' },
   { name: 'tab', summary: 'Tabs: their views, their lint, and what changed' },
   { name: 'element', alias: 'el', summary: 'Elements: one edit operation a call' },
   { name: 'item', summary: 'Items: the work Plan boards show' },

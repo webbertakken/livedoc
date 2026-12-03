@@ -38,7 +38,8 @@ persistence boundary"). That write never reached the room, so:
 
 - **Atomic.** Every operation lands or none does. A rejected changeset writes nothing and says why.
 - **One tab, one changeset.** A new tab is a changeset that creates it (`replace` on a tab id the document lacks).
-  A `replace`'s name names the tab it creates; on an existing tab it is ignored.
+  A `replace`'s name names the tab it creates, and its `opensIn` and `backgroundPattern` set that tab's mode and
+  paper; on an existing tab all three are ignored.
 - **A replace scoped to one layer**: a `replace` of elements with `layer: <name>` replaces only the elements of
   the topmost layer of that name, making the layer on top of the tab's when it has none (the implicit "Layer 1"
   kept under it); elements on other layers are untouched, and only the replaced layer's fingerprints count as

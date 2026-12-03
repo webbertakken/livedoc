@@ -70,7 +70,7 @@ describe('the tab rename route', () => {
     );
     expect(res.status).toBe(200);
     expect(await res.json()).toMatchObject({
-      tab: { id: 't1', name: 'Payments', documentId: 'D' },
+      tab: { id: 't1', name: 'Payments', documentId: 'D', rev: 2 },
     });
     expect(db.sql.prepare("SELECT name, rev FROM tabs WHERE id = 't1'").get()).toEqual({
       name: 'Payments',

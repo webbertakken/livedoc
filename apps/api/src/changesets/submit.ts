@@ -263,6 +263,8 @@ function compile(
       ...(body.theme ? { themeId: body.theme } : {}),
       ...(body.finish ? { finish: body.finish } : {}),
       ...(body.tabKind ? { kind: body.tabKind } : {}),
+      ...(body.opensIn ? { opensIn: body.opensIn } : {}),
+      ...(body.backgroundPattern ? { backgroundPattern: body.backgroundPattern } : {}),
     });
   }
   if (!stored)

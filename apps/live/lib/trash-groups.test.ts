@@ -20,6 +20,7 @@ const row = (id: string, team: [string, string] | null = null): TrashedDocument 
   name: id,
   teamId: team?.[0] ?? null,
   teamName: team?.[1] ?? null,
+  folderId: null,
   trashedAt: T0,
   purgeAt: T0 + TRASH_RETENTION_MS,
   reason: 'deleted',

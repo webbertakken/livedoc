@@ -1,0 +1,153 @@
+// reMarkable notebooks (docs/specs/020-import-export/remarkable-import.md "The CLI door", "What the CLI prints"; cli.md
+// CLI93): `notebook import` reads a file, so the CLI runs it (apps/cli/src/notebook/); `notebook ls` lists the
+// documents notebooks made, the Trash included, for the folder mirror. Their `--json` answers are a contract with the
+// programs that sync: fields are added, never renamed or removed.
+
+import { z } from 'zod';
+import type { NotebookDocument } from '@livedoc/api-schema';
+import { NOTEBOOKS_ALL, NOTEBOOKS_QUERY } from '@livedoc/api-schema';
+import { defineVerb } from '../define';
+import { readLibraries } from '../find-documents';
+import { folderChoices } from '../folders';
+
+const notebookRow = z.object({
+  notebookId: z.string(),
+  documentId: z.string(),
+  folderId: z.string().nullable(),
+  trashed: z.boolean(),
+});
+
+export const notebookLs = defineVerb({
+  id: 'notebook.ls',
+  summary: 'The documents made from reMarkable notebooks',
+  description:
+    'Lists every document of yours that a reMarkable notebook made, the Trash included, newest saved first: the notebook\u2019s id, the document\u2019s id, its folder and whether it is in the Trash.',
+  behaviour: 'read',
+  input: z.object({}),
+  // `paths`: each folder's path by its id, for the text; --json prints the notebooks alone.
+  output: z.object({
+    notebooks: z.array(notebookRow),
+    paths: z.record(z.string(), z.string()),
+  }),
+  listKey: 'notebooks',
+  run: async (ctx) => {
+    const [{ notebooks }, libraries] = await Promise.all([
+      ctx.api.json<{ notebooks: NotebookDocument[] }>(
+        `/documents?${NOTEBOOKS_QUERY}=${NOTEBOOKS_ALL}`,
+      ),
+      readLibraries(ctx.api),
+    ]);
+    ctx.log(`notebook ls ${notebooks.length}`);
+    return {
+      notebooks: notebooks.map((n) => ({
+        notebookId: n.notebookOrigin.notebookId,
+        documentId: n.documentId,
+        folderId: n.folderId,
+        trashed: n.inTrash,
+      })),
+      paths: Object.fromEntries(folderChoices(libraries).map((c) => [c.id, c.path])),
+    };
+  },
+  text: ({ notebooks, paths }) =>
+    notebooks.length
+      ? notebooks.map(
+          (n) =>
+            `${n.notebookId}  ${n.documentId}  ${n.folderId === null ? '/' : JSON.stringify(paths[n.folderId] ?? n.folderId)}${n.trashed ? '  trashed' : ''}`,
+        )
+      : ['no documents made from notebooks yet: livedoc notebook import <file.rmdoc>'],
+  json: ({ notebooks }) => ({ notebooks }),
+  cli: {
+    positionals: [],
+    examples: ['livedoc notebook ls', 'livedoc notebook ls --json'],
+    prints:
+      '<notebookId>  <documentId>  "<path>" | /  [trashed]; --json { notebooks: [{ notebookId, documentId, folderId, trashed }] }',
+  },
+});
+
+const tabRow = z.object({
+  pageId: z.string(),
+  tabId: z.string(),
+  name: z.string(),
+  action: z.enum(['created', 'replaced', 'removed', 'unchanged']),
+  rev: z.number().nullable(),
+});
+
+const rule = z.object({ rule: z.string(), count: z.number() });
+
+/** `notebook import --json` (remarkable-import.md "What the CLI prints"): the contract. */
+export const notebookImportAnswer = z.object({
+  target: z.enum(['notebook', 'board']),
+  action: z.enum(['created', 'replaced', 'unchanged']),
+  dryRun: z.boolean(),
+  documentId: z.string().nullable(),
+  url: z.string().nullable(),
+  name: z.string(),
+  notebookId: z.string(),
+  notebookModifiedAt: z.number(),
+  layer: z.string().nullable(),
+  tabs: z.array(tabRow),
+  report: z.object({
+    pages: z.number(),
+    landed: z.record(z.string(), z.number()),
+    degraded: z.array(rule),
+    skipped: z.array(rule),
+    pageErrors: z.array(
+      z.object({ page: z.number(), pageId: z.string(), error: z.string(), message: z.string() }),
+    ),
+  }),
+});
+export type NotebookImportAnswer = z.infer<typeof notebookImportAnswer>;
+
+const MARK = { created: '+', replaced: '~', unchanged: '=' } as const;
+
+export const notebookImport = defineVerb({
+  id: 'notebook.import',
+  summary: 'Import a reMarkable notebook (.rmdoc) as a document, or update it',
+  description:
+    'Reads one .rmdoc. A notebook seen before replaces the document it made, unless that was edited in LiveDoc since (exit 5: run again with --replace-edited, or --as-new); unchanged, nothing is written. A new one becomes a document, a tab per page, filed in --in (root: the top of My documents). Prints the document and what it did; --json the contract in remarkable-import.md.',
+  behaviour: 'write',
+  local: true,
+  input: z
+    .object({
+      file: z.string().describe('The .rmdoc file'),
+      name: z
+        .string()
+        .trim()
+        .min(1)
+        .optional()
+        .describe('The document\u2019s name; the notebook\u2019s by default'),
+      in: z.string().optional().describe('The folder a new document is filed in, or root'),
+      replaceEdited: z
+        .boolean()
+        .optional()
+        .describe('Replace even what was edited in LiveDoc since'),
+      asNew: z.boolean().optional().describe('Import as a new document beside the one made before'),
+      dryRun: z.boolean().optional().describe('Say what would happen; write nothing'),
+    })
+    .superRefine((v, issues) => {
+      if (v.replaceEdited && v.asNew)
+        issues.addIssue({
+          code: 'custom',
+          path: ['asNew'],
+          message: 'takes one of --replace-edited and --as-new',
+        });
+    }),
+  output: notebookImportAnswer,
+  text: (a) => {
+    const tabs = a.tabs.filter((t) => t.action !== 'removed').length;
+    const where = a.dryRun ? 'dry run, nothing written' : a.url;
+    return [
+      `${MARK[a.action]} ${a.target} ${a.documentId ?? '(new)'} ${JSON.stringify(a.name)} · ${a.action} · ${tabs} tab${tabs === 1 ? '' : 's'} · ${where}`,
+      ...a.report.pageErrors.map((e) => `page ${e.page}: ${e.message}`),
+    ];
+  },
+  cli: {
+    positionals: ['file'],
+    examples: [
+      'livedoc notebook import "Meeting notes.rmdoc" --json',
+      'livedoc notebook import notes.rmdoc --in Notes --dry-run',
+    ],
+    prints:
+      '<+|~|=> notebook <id> "<name>" · <action> · <n> tabs · <link>, then a line per page refused; --json the contract',
+  },
+});

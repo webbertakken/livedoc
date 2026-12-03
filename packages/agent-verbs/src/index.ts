@@ -22,8 +22,10 @@ export {
   folderLines,
   matchFolders,
   resolveFolderRef,
+  ROOT_FOLDER,
   type FolderChoice,
 } from './folders';
+export { notebookImportAnswer, type NotebookImportAnswer } from './verbs/notebook';
 export {
   AddressError,
   parseDocumentUrl,

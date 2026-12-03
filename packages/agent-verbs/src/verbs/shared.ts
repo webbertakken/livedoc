@@ -1,6 +1,6 @@
 // What the read verbs share: the list limits, dates, and reading a document's tabs.
 
-import type { ApiClient } from '@livedoc/api-client';
+import { ApiError, type ApiClient } from '@livedoc/api-client';
 import { resolveDocument, resolveTab, type ResolvedDocument, type TabSummary } from '../addressing';
 import type { VerbContext } from '../define';
 
@@ -53,3 +53,13 @@ export const itemsPath = (documentId: string) =>
   `/documents/${encodeURIComponent(documentId)}/items`;
 
 export type { ApiClient };
+
+/** A request whose answer has no body to read (a DELETE's 204); a refusal throws the api's error. */
+export async function send(ctx: VerbContext, path: string, init: RequestInit): Promise<void> {
+  const res = await ctx.api.fetch(path, init);
+  if (!res.ok) throw new ApiError(res.status, await res.text());
+}
+
+// A document as a write's result line names it: the first 8 characters of its id.
+const REF_LENGTH = 8;
+export const refOf = (id: string) => id.slice(0, REF_LENGTH);

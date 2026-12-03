@@ -5,11 +5,9 @@
 // makes the document.
 import type { Tab } from '@livedoc/document';
 import { isDocumentDate, type NotebookOriginPage } from '@livedoc/api-schema';
-import { landBoardScene } from '@livedoc/board-scene/land';
-import type { BoardSceneReport } from '@livedoc/board-scene/report';
-import { notebookScenes, RM_REJECTION_COPY, type RmNotebook } from '@livedoc/remarkable';
+import { addReports, EMPTY_REPORT } from '@livedoc/board-scene/report';
+import { landNotebook, RM_REJECTION_COPY, type RmNotebook } from '@livedoc/remarkable';
 import {
-  addReports,
   finishLanding,
   type ImportDocumentSource,
   type LandingSeams,
@@ -34,24 +32,22 @@ export function remarkableDocumentSource(
       const tabs: Tab[] = [];
       const pages: NotebookOriginPage[] = [];
       const failures: { title: string; message: string }[] = [];
-      let report: BoardSceneReport = { landed: {}, degraded: [], skipped: [] };
-      for (const page of notebookScenes(notebook)) {
-        const landed = page.ok
-          ? landBoardScene(page.scene, {
-              profile: 'whiteboard',
-              placement: { kind: 'origin' },
-              mintId: () => crypto.randomUUID(),
-              log: debugLog,
-            })
-          : page;
-        if (!landed.ok) {
-          debugLog('[remarkable] page refused', { page: page.number, rejection: landed.rejection });
-          failures.push({
-            title: `${notebook.name}, Page ${page.number}`,
-            message: landed.message,
-          });
+      let report = EMPTY_REPORT;
+      for (const page of landNotebook(notebook, {
+        mintId: () => crypto.randomUUID(),
+        log: debugLog,
+      })) {
+        if (!page.ok) {
+          debugLog('[remarkable] page refused', { page: page.number, rejection: page.rejection });
+          failures.push({ title: `${notebook.name}, Page ${page.number}`, message: page.message });
           continue;
         }
+        const landed = {
+          elements: page.tab.elements,
+          imageRequests: [],
+          report: page.report,
+          tabPatch: page.tab,
+        };
         const done = await finishLanding(landed, {
           ownerId: o.ownerId,
           documentId: null,

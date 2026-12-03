@@ -71,6 +71,26 @@ describe('parseChangesetRequest', () => {
     expect(replace({ elements: [], finish: 'glossy' })).toBe('invalid_body');
   });
 
+  // docs/specs/024-agents/agent-changesets.md: a replace that makes a tab names its mode and paper.
+  it("takes a new tab's mode and paper", () => {
+    const replace = (r: unknown) => {
+      const out = parseChangesetRequest({ replace: r });
+      return out.ok ? out.value.body : out.refusal.body.message;
+    };
+    expect(replace({ elements: [], opensIn: 'draw', backgroundPattern: 'blank' })).toEqual({
+      kind: 'replace',
+      replace: { elements: [] },
+      opensIn: 'draw',
+      backgroundPattern: 'blank',
+    });
+    expect(replace({ elements: [], opensIn: 'sideways' })).toBe(
+      '"replace.opensIn" is a mode: draw, diagram or plan',
+    );
+    expect(replace({ elements: [], backgroundPattern: 'tartan' })).toBe(
+      '"replace.backgroundPattern" is a background pattern',
+    );
+  });
+
   // docs/specs/024-agents/agent-changesets.md: a replace of elements may be scoped to one layer, by its name.
   it('takes a layer with elements only, by a name of the name cap', () => {
     const replace = (r: unknown) => {

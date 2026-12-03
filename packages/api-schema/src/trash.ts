@@ -35,6 +35,8 @@ export type TrashedDocument = {
   // The team whose Trash holds it, or null for the caller's personal Trash.
   teamId: string | null;
   teamName: string | null;
+  // The folder it was filed in, where a restore puts it back while the folder lasts; null at the top of its library.
+  folderId: string | null;
   // When it was deleted, and when the daily purge becomes due (epoch ms).
   trashedAt: number;
   purgeAt: number;

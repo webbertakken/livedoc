@@ -119,11 +119,16 @@ sequences, so a page's lines are read in the order their sequence gives, not fil
 
 ## The CLI door
 
-- `notebook import <file> [--name <name>] [--replace-edited | --as-new] [--dry-run]` reads one `.rmdoc` and makes or
-  updates its document; it prints the document's id, what it did (`created`, `replaced`, `unchanged`) and the report.
-- The parser and the landing are DOM-free, so the editor and the CLI run the same code: the landing moves from
-  `apps/live/lib/board-scene/` to the package `@livedoc/board-scene`, and the parser is `@livedoc/remarkable`
-  `(default)`. Every other importer keeps landing through it unchanged.
+- `notebook import <file> [--name <name>] [--in <folder | root>] [--replace-edited | --as-new] [--dry-run]` reads one
+  `.rmdoc` and makes or updates its document; it prints the document's id, what it did (`created`, `replaced`,
+  `unchanged`) and the report. `--in` files a new document in that folder (`root`: the top of My documents); a replace
+  leaves the document where it is.
+- The parser and the landing are DOM-free, so the editor and the CLI run the same code: the landing is the package
+  `@livedoc/board-scene`, the parser `@livedoc/remarkable`, whose `landNotebook` lands every page as the editor does
+  `(default)`. The editor then fits typed text to its words in the browser's fonts; the CLI keeps the landing's own
+  text size `(default)`.
+- A notebook without a valid `lastModified` is dated by its created date, else now, in the origin the CLI writes
+  `(default)`; the editor's import records no origin for it.
 - A new document is made by `POST /api/documents` with its tabs inline, `source: 'cli'`, its dates the notebook's and
   `markUsed: false`, as an import of several documents sends ([API](../015-api/api.md)).
 - A replace is one `replace` changeset per tab, based on the revision the last import left, so the api refuses a tab
@@ -229,6 +234,24 @@ A failure, stderr, as every CLI error ([CLI, Output](../015-api/cli.md#output)):
 | `network`, or the api's code                                       | 7    | The api is unreachable or failed                                     |
 
 - For exits `4`, `6` and `7` the `error` is the api's own code: a caller reads the exit code, not the string.
+
+#### What the folder mirror reads
+
+The folder verbs and `notebook ls` keep the same promise ([CLI, Defaults](../015-api/cli.md#defaults) CLI89 to CLI93):
+
+- `folder ls --json`: `{ folders: [{ id, path, library, name, parentId, createdAt }] }`, `parentId` null at the top
+  of its library, `createdAt` ms since 1970.
+- `folder create <name> [--in <f>] --json`: `{ id, path }`.
+- `folder rename <f> <name> --json` and `folder move <f> --to <parent | root> --json`: `{ id, name, parentId, path }`.
+- `folder rm <f> --json`: `{ id, parentId }`, the parent its contents moved up to (null: the top).
+- `document move <doc> --to <folder | root> --json`: `{ id, folderId }`.
+- `document where <doc>... --json`: `{ documents: [{ id, folderId, trashed } | { id, error: "not_found" }] }`, one
+  entry per document asked, in order, at most 20; exit 0 whatever the mix.
+- `notebook ls --json`: `{ notebooks: [{ notebookId, documentId, folderId, trashed }] }`, the Trash included.
+- `root` names the top of My documents wherever a folder is asked for; `--` ends the flags, so a folder named "-x"
+  is `folder rename <f> -- -x`.
+- Their failures print as every CLI error, with the exits of the table above: a folder or document not found 3, a
+  move into its own subtree `cycle` 5, a name refused 1.
 
 #### What else a sync may rely on
 
