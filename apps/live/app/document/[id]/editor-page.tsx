@@ -4,7 +4,6 @@ import dynamic from 'next/dynamic';
 import { PlanPartSlot } from '@/components/plan/part/PlanPartSlot';
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { setSessionSharePassword } from '@/lib/api-client';
-import { ensureIconCatalogs } from '@/lib/icon-registry';
 import { EDITOR_SURFACE_CODE } from '@/lib/editor-deferred-code';
 import { useCanvasCode } from '@/lib/canvas-code/useCanvasCode';
 import { hasCanvasTab } from '@livedoc/document';
@@ -71,18 +70,6 @@ export default function LivePage({ surface = 'app' }: { surface?: EditorSurface 
     if (surface === 'embed') track('Session', 'Opened', 'Embed');
     if (surface === 'workbench' && !inWorkspaceFrame) track('Session', 'Opened', 'Workbench');
   }, [surface, inWorkspaceFrame]);
-  // Prefetch the async icon-catalogue chunk (~60 kB of glyph data kept out of
-  // the first-load JS, see lib/icon-registry.ts) as soon as the editor
-  // mounts, so it downloads in parallel with the document fetch / hydration.
-  // By the time a document's icons render — or the user opens the Icons /
-  // Technology palette tab — the data is almost always already in, keeping
-  // the placeholder window to a first-paint blink at worst. Fire-and-forget:
-  // ensureIconCatalogs never rejects (a failure logs and retries on the next
-  // consumer mount), and every icon surface still self-loads via
-  // useIconCatalogs, so this is purely a head start.
-  useEffect(() => {
-    void ensureIconCatalogs();
-  }, []);
   // The code the editor loads on demand (lib/editor-deferred-code.ts): the surfaces someone opens, once the document
   // has rendered.
   useEffect(

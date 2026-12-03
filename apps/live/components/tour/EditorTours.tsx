@@ -33,7 +33,8 @@ const DrawTourHost = dynamic(() => import('./DrawTourHost').then((m) => m.DrawTo
   ssr: false,
 });
 // Element tours (docs/specs/007-editor/element-tours.md): on the Start Tour button while an opted-in toured element
-// kind is selected, so mounted with the editor; its chunk stays out of the first load.
+// kind is selected, so mounted the first time a canvas tab shows (docs/specs/006-document/kinds-outside-the-canvas.md
+// "The canvas's code"); a document whose tabs all have a surface never fetches them.
 const ElementTourHost = dynamic(() => import('./ElementTourHost').then((m) => m.ElementTourHost), {
   ssr: false,
 });
@@ -54,6 +55,7 @@ export function EditorTours() {
     surfaceOf(activeTab, documentWorkbook !== null) === 'spreadsheet',
   );
   const mountAvatarTour = useEverTrue(canvasTool === 'avatar');
+  const mountElementTour = useEverTrue(surfaceOf(activeTab, documentWorkbook !== null) === null);
   return (
     <>
       <TourHost />
@@ -71,7 +73,7 @@ export function EditorTours() {
       <PendingCompanionSpreadsheet />
       {/* The Avatar tour (docs/specs/008-canvas/avatar-tour.md): on the Start Tour button while walking as an avatar. */}
       {mountAvatarTour ? <AvatarTourHost /> : null}
-      <ElementTourHost />
+      {mountElementTour ? <ElementTourHost /> : null}
     </>
   );
 }
