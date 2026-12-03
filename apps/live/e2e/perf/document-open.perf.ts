@@ -123,14 +123,43 @@ const OBSERVE = `
   new PerformanceObserver((list) => {
     for (const e of list.getEntries()) if (e.interactionId) window.__vitals.events.push(e.duration);
   }).observe({ type: 'event', durationThreshold: 16, buffered: true });
+  // Every module a chunk registers (Turbopack pushes [script, id, factory, id, factory, ...]): a module registered by
+  // more than one chunk was downloaded more than once.
+  window.__modules = new Map();
+  const record = (chunk) => {
+    if (!Array.isArray(chunk)) return;
+    for (let i = 1; i + 1 < chunk.length; i += 2)
+      if (typeof chunk[i + 1] === 'function') {
+        const seen = window.__modules.get(chunk[i]);
+        window.__modules.set(chunk[i], { count: (seen ? seen.count : 0) + 1, chars: String(chunk[i + 1]).length });
+      }
+  };
+  const watch = (list) => {
+    const push = list.push.bind(list);
+    list.push = (...chunks) => { chunks.forEach(record); return push(...chunks); };
+    return list;
+  };
+  let registry = watch([]);
+  Object.defineProperty(globalThis, 'TURBOPACK', {
+    configurable: true,
+    get: () => registry,
+    set: (value) => { registry = watch(value); },
+  });
 `;
 
-type Opened = { ms: number; lcpMs: number; interactionMs: number; scriptKiB: number };
+type Opened = {
+  ms: number;
+  lcpMs: number;
+  interactionMs: number;
+  scriptKiB: number;
+  duplicateKiB: number;
+};
 type KindReport = {
   openMs: number;
   lcpMs: number;
   interactionMs: number;
   scriptKiB: number;
+  duplicateKiB: number;
   runsMs: number[];
 };
 
@@ -165,6 +194,14 @@ async function opened(context: BrowserContext, url: string, kind: Kind, run: num
       lcpMs: Math.round(vitals.lcp),
       interactionMs: Math.round(Math.max(0, ...vitals.events)),
       scriptKiB: Math.round(scripts.reduce((sum, e) => sum + e.transferSize, 0) / 1024),
+      // The minified code of every module registered more than once, past its first copy (uncompressed).
+      duplicateKiB: Math.round(
+        [
+          ...(
+            window as unknown as { __modules: Map<unknown, { count: number; chars: number }> }
+          ).__modules.values(),
+        ].reduce((sum, m) => sum + (m.count - 1) * m.chars, 0) / 1024,
+      ),
       waterfall: entries.map((e) => ({
         name: e.name.replace(location.origin, ''),
         start: Math.round(e.startTime),
@@ -212,6 +249,7 @@ test('every kind of document opens on a slow device, a text document below a can
       lcpMs: median(runs[kind].map((r) => r.lcpMs)),
       interactionMs: median(runs[kind].map((r) => r.interactionMs)),
       scriptKiB: median(runs[kind].map((r) => r.scriptKiB)),
+      duplicateKiB: median(runs[kind].map((r) => r.duplicateKiB)),
       runsMs: runs[kind].map((r) => r.ms),
     };
   console.log(`[document open perf] ${JSON.stringify(report)}`);

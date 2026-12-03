@@ -368,6 +368,9 @@ with the text document):
   on CI (`document-open-perf.yml`) and turns `main` red, with an issue, when a text document opens in more than
   95% of a canvas document's time on the same runner (its guard until the target holds); the route's first-load
   budget drops by what leaves it. A spreadsheet and a PDF document gain the same and are measured beside it.
+  No kind's own open may get slower beyond noise: each cut is measured twice with every kind's absolute median
+  beside the share and the code an open loads twice (`duplicateKiB`), with the machine's load beside each run
+  (director, 2026-12-03).
 
 - The editor's shared state (`useEditorState`) still holds the canvas's state and loads with every document: about
   1.3 MB of the document route's first load before compression is shared code a surface does not use.
