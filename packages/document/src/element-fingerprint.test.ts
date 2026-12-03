@@ -3,6 +3,7 @@ import {
   canonicalElementJson,
   elementFingerprint,
   ELEMENT_FINGERPRINT_LENGTH,
+  layerFingerprint,
 } from './element-fingerprint';
 import type { Element, ShapeElement } from './index';
 
@@ -69,5 +70,23 @@ describe('elementFingerprint', () => {
     });
     expect(elementFingerprint(list(true))).toBe(elementFingerprint(list(false)));
     expect(elementFingerprint(list(false))).not.toBe(elementFingerprint(square));
+  });
+});
+
+// remarkable-import.md "Notebook origin", board notes: a notes layer as an import left it, one fingerprint.
+describe('layerFingerprint', () => {
+  it('hashes the elements’ fingerprints in their order, as one fingerprint is hashed', () => {
+    const other: ShapeElement = { ...square, id: 'n4' };
+    const both = layerFingerprint([square, other]);
+    expect(both).toMatch(/^[0-9a-f]{16}$/);
+    expect(layerFingerprint([other, square])).not.toBe(both);
+    expect(layerFingerprint([square])).not.toBe(both);
+    expect(layerFingerprint([])).toMatch(/^[0-9a-f]{16}$/);
+    // A live field changed on one is no change to the layer.
+    const commented: ShapeElement = {
+      ...other,
+      commentThread: { resolved: false, comments: [] },
+    };
+    expect(layerFingerprint([square, commented])).toBe(both);
   });
 });

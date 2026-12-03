@@ -11,6 +11,8 @@ export type RmNotebookPage = {
   readonly id: string;
   readonly number: number;
   readonly read: RmPageRead;
+  /** On an annotated notebook, the PDF page (from 0) this page shows; absent for a page added on the tablet. */
+  readonly pdfPage?: number;
 };
 
 /** The PDF or EPUB an annotated notebook writes on, kept when the caller asks for it. */
@@ -62,9 +64,16 @@ function msOf(value: unknown): number | undefined {
   return typeof ms === 'number' && Number.isFinite(ms) ? ms : undefined;
 }
 
-type ContentPage = { id: string; order: string; deleted: boolean };
+type ContentPage = { id: string; order: string; deleted: boolean; pdfPage?: number };
 
-function cPagesOf(content: Record<string, unknown>): string[] | null {
+/** A page in the content's order, with the PDF page it shows when the content says one. */
+type OrderedPage = { id: string; pdfPage?: number };
+
+/** A PDF page's index as the content writes it: a whole number of 0 or more; anything else (-1, added) is none. */
+const pdfPageOf = (value: unknown): { pdfPage?: number } =>
+  Number.isInteger(value) && (value as number) >= 0 ? { pdfPage: value as number } : {};
+
+function cPagesOf(content: Record<string, unknown>): OrderedPage[] | null {
   const cPages = content['cPages'];
   if (!isRecord(cPages) || !Array.isArray(cPages['pages'])) return null;
   const pages: ContentPage[] = [];
@@ -73,12 +82,13 @@ function cPagesOf(content: Record<string, unknown>): string[] | null {
     const idx = p['idx'];
     const order = isRecord(idx) && typeof idx['value'] === 'string' ? idx['value'] : '';
     const deleted = isRecord(p['deleted']) && Boolean(p['deleted']['value']);
-    pages.push({ id: p['id'], order, deleted });
+    const redir = p['redir'];
+    pages.push({ id: p['id'], order, deleted, ...pdfPageOf(isRecord(redir) && redir['value']) });
   }
   return pages
     .filter((p) => !p.deleted)
     .sort((a, b) => (a.order < b.order ? -1 : a.order > b.order ? 1 : 0))
-    .map((p) => p.id);
+    .map(({ id, pdfPage }) => ({ id, ...(pdfPage === undefined ? {} : { pdfPage }) }));
 }
 
 /** The page order: the content's `cPages` (by index, deleted ones out), else its older `pages` list, else the page
@@ -87,17 +97,23 @@ function pageOrder(
   content: Record<string, unknown>,
   id: string,
   entries: Iterable<string>,
-): string[] {
+): OrderedPage[] {
   const fromCPages = cPagesOf(content);
   if (fromCPages) return fromCPages;
   const pages = content['pages'];
-  if (Array.isArray(pages)) return pages.filter((p): p is string => typeof p === 'string');
+  const shown = content['redirectionPageMap'];
+  const redirections: readonly unknown[] = Array.isArray(shown) ? shown : [];
+  if (Array.isArray(pages))
+    return pages.flatMap((p, i) =>
+      typeof p === 'string' ? [{ id: p, ...pdfPageOf(redirections[i]) }] : [],
+    );
   const prefix = `${id}/`;
   return [...entries]
     .filter((name) => name.startsWith(prefix) && name.endsWith('.rm'))
     .map((name) => name.slice(prefix.length, -'.rm'.length))
     .filter((pageId) => !pageId.includes('/'))
-    .sort();
+    .sort()
+    .map((id) => ({ id }));
 }
 
 const EMPTY_PAGE: RmPageRead = {
@@ -146,9 +162,14 @@ export async function readNotebook(
   const createdAt = msOf(metadata['createdTime']);
   const modifiedAt = msOf(metadata['lastModified']);
   const visibleName = typeof metadata['visibleName'] === 'string' ? metadata['visibleName'] : '';
-  const pages = pageOrder(content, id, entries.keys()).map((pageId, i) => {
+  const pages = pageOrder(content, id, entries.keys()).map(({ id: pageId, pdfPage }, i) => {
     const page = entries.get(`${id}/${pageId}.rm`);
-    return { id: pageId, number: i + 1, read: page ? readPage(page) : EMPTY_PAGE };
+    return {
+      id: pageId,
+      number: i + 1,
+      read: page ? readPage(page) : EMPTY_PAGE,
+      ...(annotatedKind && pdfPage !== undefined ? { pdfPage } : {}),
+    };
   });
   const annotatedBytes = annotatedKind ? entries.get(`${id}.${annotatedKind}`) : undefined;
   return {

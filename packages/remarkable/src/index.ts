@@ -31,7 +31,10 @@ export {
   readBoardKey,
   SENT_PAGE_PIXELS,
   SENT_PAGE_POINTS,
+  SENT_PAGE_UNITS,
   sentBoardRect,
   type BoardKey,
   type CanvasRect,
 } from './board-key';
+export { landBoardNotes, notesLayerName, RM_NOTES_LAYER, type RmBoardNotes } from './board-notes';
+export { type RmFrame } from './mapping';

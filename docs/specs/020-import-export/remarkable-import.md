@@ -365,7 +365,7 @@ A board travels to the tablet as a PDF; what is written on that PDF comes back t
     alike `(default)`.
   - The **board page** is the notebook's page that shows the PDF's page (its `redir` in `cPages`, or its place in
     `redirectionPageMap`); pages added on the tablet are left out and counted ("Pages added on the tablet were left
-    out") `(default)`. A notebook with no board page lands no notes.
+    out") `(default)`. A notebook none of whose pages shows the PDF's page is `zip-damaged` `(default)`.
   - They land on a layer named **reMarkable notes** `(default)`, made on top of the tab's layers the first time.
   - Each import replaces that layer's elements and nothing else, by a `replace` scoped to the layer
     ([Agent changesets](../024-agents/agent-changesets.md)).

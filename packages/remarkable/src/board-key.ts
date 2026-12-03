@@ -12,8 +12,11 @@ export const SENT_PAGE_POINTS = { width: 447.3, height: 596.4 } as const;
 /** The picture on it, in pixels: about four a point, past the Paper Pro's 3.6, so the tablet never enlarges it (R21). */
 export const SENT_PAGE_PIXELS = { width: 1800, height: 2400 } as const;
 
+/** The page in the tablet's units, 226 to the inch (R32): a sent page's points times 226 / 72. */
+export const SENT_PAGE_UNITS = { width: 1404, height: 1872 } as const;
+
 /** The least canvas a page shows: one tablet unit a canvas px (R4), so a small board is not enlarged (R30). */
-const SENT_RECT_MIN = { width: 1404, height: 1872 } as const;
+const SENT_RECT_MIN = SENT_PAGE_UNITS;
 
 /** A page's width over its height. */
 const PAGE_SHAPE = SENT_RECT_MIN.width / SENT_RECT_MIN.height;

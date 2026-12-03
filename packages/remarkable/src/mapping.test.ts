@@ -148,6 +148,32 @@ describe('pageScene', () => {
     expect(scene.notes).toContainEqual({ rule: RM_NOTE.textStyles, count: 4 });
   });
 
+  // remarkable-import.md "Notes on a board", R32: a sent board's page framed onto the canvas rectangle it showed.
+  it('frames a page onto a canvas rectangle: from the frame\u2019s page centre, scaled, then moved', () => {
+    const frame = { x: -100, y: 50, scale: 2, pageWidth: 1404 };
+    const [ink] = pageScene(page({ lines: [line()], paper: [1620, 2160] }), 1, frame).items.filter(
+      (i): i is SceneInk => i.kind === 'ink',
+    );
+    // (x + 702) * 2 - 100, y * 2 + 50: the frame's page width, not the page's own paper.
+    expect(ink!.points.map(({ x, y }) => [x, y])).toEqual([
+      [1284, 90],
+      [1324, 130],
+      [1364, 170],
+    ]);
+    expect(ink!.stroke.widthPx).toBe(6);
+    const read = readPage(fixture('Normal_A_stroke_2_layers_v3.3.2.rm'));
+    if (!read.ok) throw new Error(read.rejection);
+    const text = pageScene(read.page, 1, frame).items.find(
+      (i): i is SceneTextItem => i.kind === 'text',
+    )!;
+    // The unframed box at (234, 184), 936 wide, at 32 px: each doubled, then moved.
+    expect(text).toMatchObject({ x: 368, y: 418, width: 1872 });
+    expect(text.text.fontPx).toBe(RM_TEXT_FONT_PX * 2);
+    expect(text.height).toBe(
+      pageScene(read.page, 1).items.find((i): i is SceneTextItem => i.kind === 'text')!.height * 2,
+    );
+  });
+
   it('lands no text box for blank typed text', () => {
     const read = readPage(fixture('Lines_v2_updated.rm'));
     if (!read.ok) throw new Error(read.rejection);

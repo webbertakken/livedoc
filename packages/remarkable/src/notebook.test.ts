@@ -151,6 +151,36 @@ describe('readNotebook', () => {
     });
   });
 
+  // remarkable-import.md "Notes on a board": the board page is the one that shows the PDF's page.
+  it('says which PDF page each page of an annotated notebook shows, from either content form', async () => {
+    const content = {
+      fileType: 'pdf',
+      cPages: {
+        pages: [
+          { id: 'shown', idx: { value: 'a' }, redir: { timestamp: '1:2', value: 0 } },
+          { id: 'added', idx: { value: 'b' } },
+          { id: 'odd', idx: { value: 'c' }, redir: { value: -1 } },
+          { id: 'half', idx: { value: 'd' }, redir: { value: 1.5 } },
+        ],
+      },
+    };
+    const read = await ok(rmdoc({ content }), 'read');
+    expect(read.pages.map((p) => [p.id, p.pdfPage])).toEqual([
+      ['shown', 0],
+      ['added', undefined],
+      ['odd', undefined],
+      ['half', undefined],
+    ]);
+    const older = await ok(
+      rmdoc({ content: { fileType: 'pdf', pages: ['a', 'b', 'c'], redirectionPageMap: [0, -1] } }),
+      'read',
+    );
+    expect(older.pages.map((p) => p.pdfPage)).toEqual([0, undefined, undefined]);
+    // A notebook says nothing of a PDF page.
+    const plain = await ok(rmdoc({ content: { pages: ['a'], redirectionPageMap: [0] } }));
+    expect(plain.pages[0]).not.toHaveProperty('pdfPage');
+  });
+
   it('never reads thumbnails', async () => {
     const nb = await ok(
       rmdoc({ extra: [{ name: `${NOTEBOOK_ID}.thumbnails/p.png`, data: new Uint8Array([1, 2]) }] }),

@@ -29,7 +29,17 @@ export function canonicalElementJson(element: Element): string {
 // 16 lowercase hex characters: two 32-bit FNV-1a lanes with different offset bases over the
 // canonical JSON's UTF-8 bytes (CS6). Synchronous, so every caller can use it inline.
 export function elementFingerprint(element: Element): string {
-  const bytes = new TextEncoder().encode(canonicalElementJson(element));
+  return fingerprintOf(canonicalElementJson(element));
+}
+
+// A layer's elements as one fingerprint (docs/specs/020-import-export/remarkable-import.md "Notebook origin", board
+// notes): their fingerprints in z-order, joined by commas, hashed as one element's JSON is.
+export function layerFingerprint(elements: readonly Element[]): string {
+  return fingerprintOf(elements.map(elementFingerprint).join(','));
+}
+
+function fingerprintOf(text: string): string {
+  const bytes = new TextEncoder().encode(text);
   return hex32(fnv1a(bytes, 0x811c9dc5)) + hex32(fnv1a(bytes, 0x050c5d1f));
 }
 
