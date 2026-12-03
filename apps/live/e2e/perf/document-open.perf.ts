@@ -96,6 +96,10 @@ async function made(page: Page, kind: Kind, folder: string): Promise<string> {
     await expect(page.locator('[data-sheet-cells]')).toContainText('Opened', { timeout: 30_000 });
   } else if (kind === 'pdf') {
     await page.goto('/explorer/all');
+    // The drop lands once the pane is drawn (its listener and its place): on a preview's latency, not at once.
+    await expect(page.getByRole('heading', { name: 'My Documents' }).first()).toBeVisible({
+      timeout: 60_000,
+    });
     await dropPdf(page, 'Opened.pdf', await textPdf(3));
     await pageOneDrawn(page);
   } else {
