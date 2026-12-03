@@ -7,6 +7,14 @@ export {
   type RmNotebookRead,
 } from './notebook';
 export { notebookScenes, BLANK_PAGE_ID, type RmPageScene } from './notebook-scenes';
+export {
+  landNotebook,
+  notebookReport,
+  type RmLandedPage,
+  type RmNotebookReport,
+  type RmPageError,
+  type RmPageTab,
+} from './land-notebook';
 export { pageScene, RM_NOTE } from './mapping';
 export { readPage, type RmPage, type RmPageRead } from './page';
 export { notebookDocumentName, UNTITLED_NOTEBOOK_NAME } from './name';
