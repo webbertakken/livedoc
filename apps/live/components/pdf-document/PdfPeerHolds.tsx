@@ -1,7 +1,8 @@
 'use client';
 
 // What collaborators hold on a page (docs/specs/035-pdf-documents/live-editing-and-storage.md "Presence"; marks.md
-// "Together"): a mark outlined in the person's colour, a text selection tinted in it; their name over it for
+// "Together"; fields.md "Together"): a mark or a field they are in outlined in the person's colour, a text selection
+// tinted in it; their name over it for
 // PDF_PRESENCE_FRESH_MS after the hold moves (another mark or text held, or the mark moved or resized) and while the
 // pointer is over it. Drawn over the page, never in its way: presses fall through, and assistive technology hears
 // presence from the title row's people.
@@ -9,6 +10,15 @@ import { useEffect, useRef, useState } from 'react';
 import { Mark, type PageMatrix, type PagePoint, type Quad } from '@livedoc/pdf-documents';
 import { OfficePeerTag } from '@/components/office/OfficePeerTag';
 import type { PdfPeerHold } from '@/lib/pdf-document/pdf-presence-held';
+
+/** A collaborator in a field of the page: its full name and the box of the place they are in, in page space. */
+export type PdfPeerFieldBox = {
+  readonly id: string;
+  readonly name: string;
+  readonly color: string;
+  readonly field: string;
+  readonly rect: readonly [number, number, number, number];
+};
 import { PDF_PRESENCE_FRESH_MS } from '@/lib/pdf-document/pdf-presence-store';
 import type { PdfPeerTextQuads } from '@/lib/pdf-document/usePdfPeerTexts';
 import { pointsOf } from './PdfMarksOverlay';
@@ -49,7 +59,7 @@ function PeerBox({
   height,
   hover,
 }: {
-  kind: 'mark' | 'text';
+  kind: 'mark' | 'text' | 'field';
   held: string;
   person: { id: string; name: string };
   color: string;
@@ -65,6 +75,7 @@ function PeerBox({
     <div
       data-pdf-peer-hold={kind === 'mark' ? held : undefined}
       data-pdf-peer-text={kind === 'text' ? held : undefined}
+      data-pdf-peer-field={kind === 'field' ? held : undefined}
       data-pdf-peer={person.id}
       className="pointer-events-none absolute"
       style={{
@@ -113,6 +124,7 @@ function usePagePointer(
 export function PdfPeerHolds({
   holds,
   texts = [],
+  fields = [],
   matrix,
   width,
   height,
@@ -122,6 +134,7 @@ export function PdfPeerHolds({
 }: {
   holds: readonly PdfPeerHold[];
   texts?: readonly PdfPeerTextQuads[];
+  fields?: readonly PdfPeerFieldBox[];
   // Page space to view space, as the picture under it was drawn.
   matrix: PageMatrix;
   // The page as it shows, in points.
@@ -134,7 +147,11 @@ export function PdfPeerHolds({
   pointAt: (client: { x: number; y: number }) => PagePoint | null;
 }) {
   const shownTexts = texts.filter((text) => text.quads.length > 0);
-  const pointer = usePagePointer(target, holds.length + shownTexts.length > 0, pointAt);
+  const pointer = usePagePointer(
+    target,
+    holds.length + shownTexts.length + fields.length > 0,
+    pointAt,
+  );
   const over = (bounds: Bounds) => pointer !== null && within(bounds, pointer);
   const view = { matrix, width, height };
   return (
@@ -176,6 +193,19 @@ export function PdfPeerHolds({
           />
         );
       })}
+      {fields.map((one) => (
+        <PeerBox
+          key={`${one.id} ${one.field} ${one.rect.join(' ')}`}
+          kind="field"
+          held={one.field}
+          person={one}
+          color={one.color}
+          bounds={one.rect}
+          outlined
+          hover={over(one.rect)}
+          {...view}
+        />
+      ))}
       {holds.map((hold) => {
         const bounds = heldBounds(hold.mark, gap);
         return (

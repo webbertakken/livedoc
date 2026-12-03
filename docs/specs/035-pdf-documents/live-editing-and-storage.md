@@ -159,8 +159,9 @@ writes one shape `(default)`:
 
 - **On the wire**: `pdf-presence` with the tab, the page name in view, the person's
   [editing mode](editing-modes.md#what-the-others-see), and at most one of: a text selection (page name, first and
-  last character), a selected mark or object (its name), a text box being typed in (its name). A person who leaves
-  the tab says the tab with no page. Never stored or replayed.
+  last character), a selected mark or object (its name), a text box being typed in (its name), a field being filled
+  (its page name and its place in that page's tab order, since a field's full name may be any text) `(default)`. A
+  person who leaves the tab says the tab with no page. Never stored or replayed.
 - **Refused** by whoever receives it, drawing nothing, when a name is malformed or the op passes
   `PDF_PRESENCE_MAX_CHARS` as it was sent, logged `[pdf] presence-refused`. A name on the wire is 1 to
   `PDF_PRESENCE_NAME_MAX_CHARS` letters, digits, `.`, `:`, `_`, `{`, `}` and `-`, so a mark the file named itself
@@ -170,12 +171,15 @@ writes one shape `(default)`:
   `(default)`.
 - **Drawn** as: the person's colour on their page's thumbnail; their text selection tinted in their colour with their
   name for `PDF_PRESENCE_FRESH_MS` after it moves and on hover; the mark or object they hold outlined in their colour,
-  its name shown the same way (it moves when they hold another, or the mark moves or changes size);
+  its name shown the same way (it moves when they hold another, or the mark moves or changes size); the field they
+  are in outlined in their colour, their name its tooltip ([Fields](fields.md#together)), in every mode;
   the title row's avatars, a press on one scrolling to that person's page.
 - **Sent** at the cursor's rate, the last place always following: the page in view while the tab is the one the
   person is on, what is held while focus is within the surface (its pages, panels and toolbar) `(default)`.
-  Of several marks selected, the first is held: the one given the keys `(default)`. The other pane of a split says nothing: a person
-  is on one tab. None go out while a hide-cursors vote is open, and a place already shown is taken back.
+- A field that has the keys is held before any mark selected `(default)`. Of several marks selected, the first is
+  held: the one given the keys `(default)`.
+- The other pane of a split says nothing: a person is on one tab. None go out while a hide-cursors vote is open, and a
+  place already shown is taken back.
 - **Whoever joins hears where everyone is.** The room keeps no presence, so each person says their place again when
   someone joins, and when their own connection returns `(default)`.
 - **Every role is present**: an Editor's, a Participant's and a Viewer's page are each sent, and each may press an
@@ -445,8 +449,9 @@ The engine is not in the api Worker yet, so the first page a list shows is the o
 - **A PDF that arrives** for someone whose new documents start in This Browser
   ([Opening](files-print-and-sync.md#opening)) is hashed, kept in this browser's store and named by a new offline
   record; no request carries its bytes or its name.
-- **Sync Document** (signing up, the Share gate, the Explorer's menu) sends each stored file, and each picture its marks name (a
-  [custom stamp](custom-stamps.md)'s), to the [blob store](../006-document/blob-store.md#getting-bytes-in) first, then the create with each PDF tab and its
+- **Sync Document** (signing up, the Share gate, the Explorer's menu) sends each stored file, and each picture its
+  marks name (a [custom stamp](custom-stamps.md)'s), to the
+  [blob store](../006-document/blob-store.md#getting-bytes-in) first, then the create with each PDF tab and its
   live changes (`pdfDocuments: [{ tabId, state }]`). Until the create is answered the document stays in This Browser.
   - A stored file this browser no longer holds, a server without file storage, an allowance that would be passed and
     live changes past `PDF_LIVE_CHANGES_MAX_BYTES` each stop the sync by name, with the document kept here
@@ -454,8 +459,8 @@ The engine is not in the api Worker yet, so the first page a list shows is the o
   - A change saved during the upload counts as a change, as a tab's does: the sync uploads again.
   - Once synced, the bytes stay in this browser as a cloud document's.
 - **Take Offline** reads each PDF tab's live changes, which name its stored file, and that file's bytes and each picture
-  its marks name, from this browser when it holds them and from LiveDoc when not; it keeps the bytes here and writes the record, all or
-  nothing, before the server copy goes.
+  its marks name, from this browser when it holds them and from LiveDoc when not; it keeps the bytes here and writes
+  the record, all or nothing, before the server copy goes.
   - Previous versions and version history stay behind and go with the server copy `(default)`: This Browser keeps one
     stored file a tab.
   - A browser that refuses the bytes stops it by name and the document stays on LiveDoc.
