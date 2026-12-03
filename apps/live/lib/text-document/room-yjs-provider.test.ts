@@ -121,6 +121,39 @@ describe('openRoomYjs', () => {
     expect(TextDocumentState.paragraphs(binding.doc)).toEqual(Body.of('Theirs'));
   });
 
+  // docs/specs/016-platform/web-performance.md "A text document's writing beside its tab": a state the open path read
+  // before this binding listened may miss what the room relayed meanwhile.
+  it('catches up at once when the state it read was asked before it listened', async () => {
+    const h = harness();
+    const other = TextDocumentState.load([TextDocumentState.seed()]);
+    TextDocumentState.replaceBody(other, Body.of('Relayed before it listened'));
+    let readEarly = false;
+    h.deps.loadState.mockImplementationOnce(async () => {
+      const read = TextDocumentState.seed();
+      h.stored.push(Y.encodeStateAsUpdate(other));
+      readEarly = true;
+      return read;
+    });
+    const binding = await opened({
+      ...h.deps,
+      get stateReadEarlier() {
+        return readEarly;
+      },
+    });
+    await tick();
+    expect(h.deps.loadSince).toHaveBeenCalledTimes(1);
+    expect(TextDocumentState.paragraphs(binding.doc)).toEqual(
+      Body.of('Relayed before it listened'),
+    );
+  });
+
+  it('asks no catch-up when the state was read as it listened', async () => {
+    const h = harness();
+    await opened({ ...h.deps, stateReadEarlier: false });
+    await tick();
+    expect(h.deps.loadSince).not.toHaveBeenCalled();
+  });
+
   it('sends an update too large for a frame by the door', async () => {
     const h = harness();
     const binding = await opened(h.deps);

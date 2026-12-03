@@ -78,8 +78,8 @@ export type LiveTabRoomDeps<Frame extends string> = {
   // One update by the door; resolves once the room has stored it.
   post: (update: Uint8Array) => Promise<void>;
   loadState: () => Promise<Uint8Array>;
-  // The state was read before this binding could hear the room (the surface had work to do in between): what the
-  // room relayed since is read at once.
+  // The state was read before this binding could hear the room (the surface had work to do in between, or the open
+  // path asked it early): what the room relayed since is read at once. Read once the state has loaded.
   readonly stateReadEarlier?: boolean;
   loadSince: (stateVector: Uint8Array) => Promise<LiveTabStateSince>;
   // For a kind whose state stands on something: how it reads, in its own terms, what `live` holds beyond `room`,
@@ -141,7 +141,7 @@ export async function openLiveTabRoom<Frame extends string>(
   const early: Uint8Array[] = [];
   // Whether the room may have relayed something this surface never heard: it read the state with the room closed,
   // or the room closed since. The next open catches up.
-  let missed = !bus.isConnected() || deps.stateReadEarlier === true;
+  let missed = !bus.isConnected();
   let resyncAsked = false;
   // What the room is known to hold, for a kind that reads what lies beyond it: its updates as they are learnt, and
   // the document they make, built when first asked for and kept up after.
@@ -187,6 +187,7 @@ export async function openLiveTabRoom<Frame extends string>(
     throw error;
   }
 
+  if (deps.stateReadEarlier === true) missed = true;
   roomHolds(state);
   // A copy made on something else than this state stands on is never merged: its updates follow others this state
   // does not hold. A session that may send takes its reading and drops it; a viewer leaves it be.

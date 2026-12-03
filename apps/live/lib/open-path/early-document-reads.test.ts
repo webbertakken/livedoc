@@ -20,7 +20,12 @@ vi.mock('@/lib/surface-code', () => surfaces);
 
 import { askEarlyDocumentReads } from './early-document-reads';
 import { openEarlyReads, resetEarlyReadsForTests, takeEarlyRead } from '@/lib/api/early-reads';
-import { shareRead, documentRead, tabRead } from '@/lib/api/open-path-requests';
+import {
+  shareRead,
+  documentRead,
+  tabRead,
+  textDocumentStateRead,
+} from '@/lib/api/open-path-requests';
 import {
   getSessionSharePassword,
   setSessionSharePassword,
@@ -177,6 +182,70 @@ describe('askEarlyDocumentReads', () => {
 
     expect(asked.map((a) => a.path)).toEqual(['/api/documents/d1', '/api/documents/d1/tabs/t1']);
     expect(await editorWouldTake(tabRead('g1', 'd1', 't1', null, { open: true }))).toBe(true);
+  });
+
+  // "A text document's writing beside its tab".
+  describe('a text document opened first', () => {
+    const textTab = { id: 't1', kind: 'text-document' };
+    const STATE = '/api/documents/d1/text-documents/t1/state';
+
+    it('asks its state beside the surface’s code, as the surface would ask it', async () => {
+      serve({
+        '/api/documents/d1': json({ document: doc('g1'), openedTab: textTab, reader: null }),
+        [STATE]: () => new Response(new Uint8Array([1])),
+      });
+
+      await askEarlyDocumentReads({ accountId: null, href: `${ORIGIN}/document/d1` });
+
+      expect(asked.map((a) => a.path)).toEqual(['/api/documents/d1', STATE]);
+      expect(surfaces.loadSurfaceCode).toHaveBeenCalledWith('text-document', 'open');
+      expect(await editorWouldTake(textDocumentStateRead('g1', 'd1', 't1', null))).toBe(true);
+    });
+
+    it('presents the link’s code on the state, as the surface of a share link does', async () => {
+      serve({
+        '/api/share/c1': json({
+          document: doc('owner'),
+          role: 'participate',
+          tabId: null,
+          openedTab: textTab,
+        }),
+        [STATE]: () => new Response(new Uint8Array([1])),
+      });
+
+      await askEarlyDocumentReads({ accountId: null, href: `${ORIGIN}/document/shared?s=c1` });
+
+      expect(asked.map((a) => a.path)).toEqual(['/api/share/c1', STATE]);
+      expect(await editorWouldTake(textDocumentStateRead('g1', 'd1', 't1', 'c1'))).toBe(true);
+    });
+
+    it('asks its state after the tab read when the open read carries no tab', async () => {
+      serve({
+        '/api/documents/d1': json({ document: doc('g1') }),
+        '/api/documents/d1/tabs/t1': json({ tab: textTab }),
+        [STATE]: () => new Response(new Uint8Array([1])),
+      });
+
+      await askEarlyDocumentReads({ accountId: null, href: `${ORIGIN}/document/d1` });
+
+      expect(asked.map((a) => a.path)).toEqual([
+        '/api/documents/d1',
+        '/api/documents/d1/tabs/t1',
+        STATE,
+      ]);
+    });
+
+    it('asks no state for any other kind', async () => {
+      for (const kind of ['pdf', 'diagram', 'sheet']) {
+        resetEarlyReadsForTests();
+        openEarlyReads();
+        serve({
+          '/api/documents/d1': json({ document: doc('g1'), openedTab: { id: 't1', kind } }),
+        });
+        await askEarlyDocumentReads({ accountId: null, href: `${ORIGIN}/document/d1` });
+        expect(asked.map((a) => a.path)).toEqual(['/api/documents/d1']);
+      }
+    });
   });
 
   it('asks the server nothing about a document in This Browser', async () => {
