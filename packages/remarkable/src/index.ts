@@ -25,3 +25,13 @@ export {
   type RmPageRejection,
   type RmRejection,
 } from './rejections';
+export {
+  boardKeyText,
+  LIVEDOC_BOARD_KEY,
+  readBoardKey,
+  SENT_PAGE_PIXELS,
+  SENT_PAGE_POINTS,
+  sentBoardRect,
+  type BoardKey,
+  type CanvasRect,
+} from './board-key';
