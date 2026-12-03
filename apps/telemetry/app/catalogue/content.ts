@@ -1763,6 +1763,7 @@ export const PDF_MARKS_ADDED = chart(
       'FillMark.Dot',
       'FillMark.Circle',
       'FillMark.Line',
+      'FillMark.Text',
     ],
   },
 );
@@ -1799,6 +1800,7 @@ export const PDF_TOOLS_SELECTED = chart(
       'Tool.Dot',
       'Tool.Circle',
       'Tool.FillLine',
+      'Tool.FillText',
     ],
     rising: 'neutral',
   },

@@ -50,6 +50,10 @@ export type TypedOpening = {
   readonly height: number;
   readonly narrows: boolean;
   readonly tip: PagePoint | null;
+  /** The size its words are set at, where it is its own (a fill Text's); absent, the tool's. */
+  readonly size?: number;
+  /** The Font menu's family its words are set in (a fill Text's); absent, Helvetica. */
+  readonly font?: string;
 };
 
 /** The page as the file has it, in page space: the box its view's four corners span, however the view turns it. */
@@ -113,12 +117,13 @@ export function typedBox(
   typed: boolean,
 ): Box {
   const [pageLeft, pageBottom, pageRight, pageTop] = page;
-  const lines = TypedLayout.lines(words, size, opening.width);
+  const set = opening.size ?? size;
+  const lines = TypedLayout.lines(words, set, opening.width, opening.font);
   const width =
     typed && opening.narrows
-      ? Math.max(narrowest(size), Math.min(opening.width, Math.ceil(TypedLayout.width(lines))))
+      ? Math.max(narrowest(set), Math.min(opening.width, Math.ceil(TypedLayout.width(lines))))
       : opening.width;
-  const height = Math.max(opening.height, TypedLayout.height(lines.length, size));
+  const height = Math.max(opening.height, TypedLayout.height(lines.length, set));
   const fromLeft = opening.fromRight ? opening.at.x - width : opening.at.x;
   const left = Math.max(pageLeft, Math.min(fromLeft, pageRight - width));
   const top = Math.min(pageTop, Math.max(opening.at.y, pageBottom + height));
@@ -132,6 +137,8 @@ export type Typed = {
   readonly words: string;
   readonly size: number;
   readonly callout: CalloutLine | null;
+  /** The Font menu's family it is set in; absent, Helvetica. */
+  readonly font?: string;
 };
 
 /** What an opened box makes once typed in: null where nothing but spaces was typed. */
@@ -145,7 +152,14 @@ export function typedOf(
   const rect = typedBox(opening, words, size, page, true);
   const callout =
     opening.kind === 'callout' && opening.tip ? TypedLayout.calloutLine(opening.tip, rect) : null;
-  return { kind: opening.kind, rect, words, size, callout };
+  return {
+    kind: opening.kind,
+    rect,
+    words,
+    size: opening.size ?? size,
+    callout,
+    ...(opening.font ? { font: opening.font } : {}),
+  };
 }
 
 export type TypedMade =
@@ -168,6 +182,7 @@ export function addTyped(
     rect: typed.rect,
     words: typed.words,
     size: typed.size,
+    ...(typed.font ? { font: typed.font } : {}),
   };
   const mark =
     typed.kind === 'callout' && typed.callout

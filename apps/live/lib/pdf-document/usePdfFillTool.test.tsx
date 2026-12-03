@@ -13,6 +13,7 @@ import {
   type Box,
   type PageInfo,
   type PageRules,
+  type TextLook,
 } from '@livedoc/pdf-documents';
 import { debugLog } from '@/lib/debug-log';
 import { track } from '@/lib/telemetry';
@@ -25,12 +26,17 @@ vi.mock('@/lib/debug-log', () => ({ debugLog: vi.fn() }));
 
 const PAGES = [PageName.ofObject(3), PageName.ofObject(4)].map((name) => ({ name }) as PageInfo);
 const PAGE_BOX: Box = [0, 0, 612, 792];
-const RULES: PageRules = { lines: [], boxes: [[300, 600, 320, 620]], cut: false };
+const RULES: PageRules = {
+  lines: [[72, 500, 272, 500]],
+  boxes: [[300, 600, 320, 620]],
+  cut: false,
+};
+const LOOK: TextLook = { size: 14, face: 'serif' };
 
 function filling({
   inHand = 'fill-tick',
   doc = PdfLiveChanges.load(),
-  engine = { pageRules: vi.fn(async () => RULES) },
+  engine = { pageRules: vi.fn(async () => RULES), textLookAt: vi.fn(async () => LOOK) },
 }: { inHand?: PdfPageTool; doc?: Y.Doc; engine?: PdfRulesReader | null } = {}) {
   const steps: unknown[] = [];
   const onProblem = vi.fn();
@@ -97,7 +103,10 @@ describe('the fill marks’ tools', () => {
   });
 
   it('places the mark as in no box where the page’s lines and boxes could not be read', async () => {
-    const engine = { pageRules: vi.fn(async () => Promise.reject(new Error('gone'))) };
+    const engine = {
+      pageRules: vi.fn(async () => Promise.reject(new Error('gone'))),
+      textLookAt: vi.fn(async () => LOOK),
+    };
     const { doc, press } = filling({ inHand: 'fill-circle', engine });
     await press(0, 310, 610);
     expect(PdfLiveChanges.marks(doc)).toEqual([
@@ -128,5 +137,31 @@ describe('the fill marks’ tools', () => {
     expect(onProblem).toHaveBeenLastCalledWith(TOO_MANY_MARKS_COPY);
     expect(debugLog).toHaveBeenCalledWith('[pdf] limit-refused name=pdf_too_many_marks');
     expect(track).not.toHaveBeenCalled();
+  });
+});
+
+describe('the fill marks 19 Text', () => {
+  it('opens on the line under the press, in the nearest text 19s face and size, and logs how', async () => {
+    const { hook, engine } = filling({ inHand: 'fill-text' });
+    expect(hook.result.current.stamping).toBeNull();
+    const opened = await hook.result.current.openText(0, { x: 100, y: 510 }, PAGE_BOX);
+    expect(opened).toMatchObject({ at: 'line', left: 100, size: 14, font: 'Roboto Serif' });
+    expect(engine!.textLookAt).toHaveBeenCalledWith(0, { x: 100, y: 510 });
+    expect(debugLog).toHaveBeenCalledWith('[pdf] fill-text-opened at=line face=serif size=14');
+  });
+
+  it('opens at the press in Helvetica where the page 19s text and its lines cannot be read', async () => {
+    const engine = {
+      pageRules: vi.fn(async () => Promise.reject(new Error('gone'))),
+      textLookAt: vi.fn(async () => Promise.reject(new Error('lost'))),
+    };
+    const { hook } = filling({ inHand: 'fill-text', engine });
+    const opened = await hook.result.current.openText(1, { x: 100, y: 510 }, PAGE_BOX);
+    expect(opened).toMatchObject({ at: 'press', size: 12 });
+    expect(opened.font).toBeUndefined();
+    expect(debugLog).toHaveBeenCalledWith('[pdf] text-look-failed page=2 Error: lost');
+    expect(debugLog).toHaveBeenCalledWith('[pdf] fill-text-opened at=press face=none size=12');
+    const none = filling({ inHand: 'fill-text', engine: null });
+    expect((await none.hook.result.current.openText(0, { x: 1, y: 1 }, PAGE_BOX)).at).toBe('press');
   });
 });

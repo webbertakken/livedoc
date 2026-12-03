@@ -612,8 +612,9 @@ export const COMPUTED_EMITTERS: Record<string, ComputedValues> = {
       ...PDF_FILL_TOOL_NAMES,
     ].map((name) => `Tool.${name}`),
   },
+  // A Text or a Callout made, and the fill marks' Text (fields.md "Placing a fill mark": Text) as `FillMark.Text`.
   'apps/live/lib/pdf-document/usePdfTyping.ts Pdf·Added': {
-    values: PDF_TYPED_NAMES.map((name) => `Mark.${name}`),
+    values: [...PDF_TYPED_NAMES.map((name) => `Mark.${name}`), 'FillMark.Text'],
   },
   // A stamp placed (marks.md "Telemetry and observability": `Stamp.<Standard|Dynamic>`), its category's name read from
   // the stamps' own.

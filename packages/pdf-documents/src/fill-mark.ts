@@ -13,9 +13,17 @@ import {
   PDF_FILL_MARK_LINE_MAX_PT,
   PDF_FILL_MARK_LINE_SHARE,
   PDF_FILL_MARK_PT,
+  PDF_FILL_SNAP_PT,
+  PDF_FILL_TEXT_PADDING_PT,
+  PDF_FILL_TEXT_SIZE_PT,
   PDF_MARK_WIDTH_MIN_PT,
+  PDF_TEXT_BOX_WIDTH_PT,
+  PDF_TEXT_PADDING_PT,
+  PDF_TEXT_SIZE_MIN_PT,
 } from './limits';
-import { Mark, type Box } from './mark';
+import { Mark, type Box, type Segment } from './mark';
+import { TextLook } from './text-look';
+import { TYPED_LINE_HEIGHT, TypedLayout } from './typed-layout';
 import type { PageName } from './page-name';
 import type { PageRules } from './page-rules';
 import type { PagePoint } from './engine-contract';
@@ -68,6 +76,101 @@ const lineFor = (side: number): number =>
     PDF_FILL_MARK_LINE_MAX_PT,
   );
 
+/** Where a fill Text opens and how it is set (fields.md "Placing a fill mark": Text): its box's top left, how wide it
+ *  is while typed in and how high at the least, whether it narrows to its words, its size and font, and what it took. */
+export type FillTextOpening = {
+  readonly left: number;
+  readonly top: number;
+  readonly width: number;
+  readonly height: number;
+  readonly narrows: boolean;
+  readonly size: number;
+  /** The Font menu's family; absent for Helvetica. */
+  readonly font?: string;
+  readonly at: 'box' | 'line' | 'press';
+};
+
+/** The nearest level line a Text pressed at `at` sits on: under the press by at most PDF_FILL_SNAP_PT, or over it by
+ *  at most PDF_FILL_TEXT_PADDING_PT, its ends either side of the press. */
+function lineUnder(rules: PageRules, at: PagePoint): Segment | null {
+  let found: Segment | null = null;
+  let best = Infinity;
+  for (const line of rules.lines) {
+    const [x1, y1, x2, y2] = line;
+    if (y1 !== y2 || at.x < Math.min(x1, x2) || at.x > Math.max(x1, x2)) continue;
+    const below = at.y - y1;
+    if (below > PDF_FILL_SNAP_PT || below < -PDF_FILL_TEXT_PADDING_PT) continue;
+    if (Math.abs(below) < best) {
+      best = Math.abs(below);
+      found = line;
+    }
+  }
+  return found;
+}
+
+/** The smallest box holding the press no higher than PDF_FILL_BOX_MAX_PT, however wide. */
+function rowAt(rules: PageRules, at: PagePoint): Box | null {
+  let found: Box | null = null;
+  for (const box of rules.boxes) {
+    const { wide, high } = sides(box);
+    if (high > PDF_FILL_BOX_MAX_PT || !holds(box, at)) continue;
+    if (!found || wide * high < sides(found).wide * sides(found).high) found = box;
+  }
+  return found;
+}
+
+/** How a fill Text pressed at `at` opens, from the page's lines and boxes and its nearest text's look (none: no text). */
+function textAt(
+  rules: PageRules,
+  look: TextLook | null,
+  at: PagePoint,
+  page: Box,
+): FillTextOpening {
+  const size = look?.size ?? PDF_FILL_TEXT_SIZE_PT;
+  const font = look ? TextLook.font(look) : undefined;
+  const set = { ...(font ? { font } : {}) };
+  const box = rowAt(rules, at);
+  if (box) {
+    const { wide, high } = sides(box);
+    const fits = (high - 2 * PDF_TEXT_PADDING_PT) / TYPED_LINE_HEIGHT;
+    const sized = Math.max(PDF_TEXT_SIZE_MIN_PT, Math.min(size, fits));
+    const height = TypedLayout.height(1, sized);
+    const middle = (box[1] + box[3]) / 2;
+    return {
+      ...set,
+      at: 'box',
+      left: box[0],
+      top: middle + height / 2,
+      width: wide,
+      height,
+      narrows: false,
+      size: sized,
+    };
+  }
+  const line = lineUnder(rules, at);
+  if (line) {
+    const right = Math.max(line[0], line[2]);
+    const narrowest = size + 2 * PDF_TEXT_PADDING_PT;
+    const left = Math.max(Math.min(line[0], line[2]), Math.min(at.x, right - narrowest));
+    const height = TypedLayout.height(1, size);
+    // As wide as the line is to its end, or a Text's first width where that is wider, so words run on past a short
+    // line's end rather than wrap across it; held to the page.
+    const width = Math.min(Math.max(right - left, PDF_TEXT_BOX_WIDTH_PT), page[2] - left);
+    return {
+      ...set,
+      at: 'line',
+      left,
+      top: line[1] + height,
+      width,
+      height,
+      narrows: true,
+      size,
+    };
+  }
+  const width = Math.min(PDF_TEXT_BOX_WIDTH_PT, page[2] - page[0]);
+  return { ...set, at: 'press', left: at.x, top: at.y, width, height: 0, narrows: true, size };
+}
+
 export const FillMark = {
   /** The smallest of the page's boxes holding the press whose sides are each at most `PDF_FILL_BOX_MAX_PT`. */
   boxAt: (rules: PageRules, at: PagePoint): Box | null => {
@@ -79,6 +182,8 @@ export const FillMark = {
     }
     return found;
   },
+
+  textAt,
 
   /** The fill mark of `kind` placed by a press at `at`, sized to `box` where it landed in one; null where no mark is. */
   place: (kind: FillMarkKind, at: PagePoint, box: Box | null, by: FillMarkBy): Mark | null => {

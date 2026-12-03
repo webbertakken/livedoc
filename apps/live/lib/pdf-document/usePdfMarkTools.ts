@@ -195,13 +195,15 @@ export function usePdfMarkTools({
   const inHand: PdfPageTool = marking ? tool : 'select';
   const pick = useTextMarkPick();
   const looks = useMarkLooks();
+  const fillTool = usePdfFillTool({ ready, engine, author, authorKey, inHand, onProblem });
   const typed = usePdfTyping({
     ready,
     author,
     authorKey,
     looks,
-    inHand: isTypedTool(inHand) ? inHand : null,
+    inHand: isTypedTool(inHand) ? inHand : inHand === 'fill-text' ? 'text' : null,
     onProblem,
+    fill: inHand === 'fill-text' ? fillTool.openText : null,
   });
   const { letGo } = typed;
   const onShape = usePdfShapes({ ready, author, authorKey, looks, onProblem });
@@ -305,7 +307,6 @@ export function usePdfMarkTools({
   const typedTools = usePdfToolControl(TYPED_CONTROL, offered);
   const drawingTools = usePdfToolControl(DRAWING_CONTROL, offered);
   const fillTools = usePdfToolControl(FILL_CONTROL, offered);
-  const fillTool = usePdfFillTool({ ready, engine, author, authorKey, inHand, onProblem });
   const erasing = usePdfErase({ ready, erasing: inHand === 'erase' });
   const pinnedTool = usePdfPinnedFileTool({
     ready,

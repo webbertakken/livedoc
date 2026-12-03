@@ -119,6 +119,7 @@ export const TOOL_CROSS = 'tool-cross';
 export const TOOL_DOT = 'tool-dot';
 export const TOOL_CIRCLE = 'tool-circle';
 export const TOOL_FILL_LINE = 'tool-fill-line';
+export const TOOL_FILL_TEXT = 'tool-fill-text';
 export const INSERT_COMMENT = 'insert-comment';
 export const INSERT_TEXT_BOX = 'insert-text-box';
 export const INSERT_PICTURE = 'insert-picture';
@@ -449,6 +450,11 @@ export const PDF_MENUS: OfficeCatalogue = [
       item(TOOL_DOT, 'Dot', 'participate', { ...ONE_OF, ...BUILT }),
       item(TOOL_CIRCLE, 'Circle', 'participate', { ...ONE_OF, ...BUILT }),
       item(TOOL_FILL_LINE, 'Line', 'participate', { ...ONE_OF, ...BUILT, keywords: ['strike'] }),
+      item(TOOL_FILL_TEXT, 'Text', 'participate', {
+        ...ONE_OF,
+        ...BUILT,
+        keywords: ['typewriter', 'fill in'],
+      }),
     ]),
     choices('signature', 'Signature', 'participate', [
       'Drawn signature',
