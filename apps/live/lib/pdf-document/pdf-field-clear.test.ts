@@ -1,6 +1,7 @@
 // fields.md "Filling" (Clear all fields: an Editor's empties every fillable field that holds a value, a Participant's
 // the values they filled; one undo step), "Together" (a value's key), "Telemetry and observability".
 import { describe, expect, it, vi } from 'vitest';
+import type { BlobKey } from '@livedoc/document';
 import {
   FieldBehaviour,
   PageName,
@@ -85,6 +86,20 @@ describe('valuesToClear', () => {
     expect(emptied(valuesToClear(PAGES, FILLED, { role: 'participate', key: ADA }))).toEqual([
       ['size', 'Off'],
       ['agree', 'Off'],
+    ]);
+  });
+
+  // fields.md "Filling": a picture field's emptied is no picture.
+  it('empties a picture field that holds a picture, and leaves one that holds none', () => {
+    const picture = { key: 'e'.repeat(64) as BlobKey, type: 'png' as const, width: 4, height: 4 };
+    const photo = field('photo', { type: 'picture' });
+    const logo = field('logo', { type: 'picture' });
+    const filled = new Map<string, FieldValue>([
+      ['photo', { field: 'photo', value: '', picture, by: 'Ada', at: 1 }],
+      ['logo', { field: 'logo', value: '', by: 'Ada', at: 1 }],
+    ]);
+    expect(emptied(valuesToClear([[photo, logo]], filled, { role: 'edit' }))).toEqual([
+      ['photo', ''],
     ]);
   });
 

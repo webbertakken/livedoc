@@ -47,6 +47,8 @@ export function fieldTypeWord(field: PageField): string {
       return 'Dropdown';
     case 'list':
       return 'List';
+    case 'picture':
+      return 'Picture';
     case 'button':
       return 'Button';
     case 'signature':

@@ -2,11 +2,21 @@
 
 // Filling a file's fields (docs/specs/035-pdf-documents/fields.md "Filling", "Share roles"): the values filled in
 // LiveDoc, read as they change, and how a page's field sends one. Fields are filled in Reviewing and Editing, by a
-// session that reviews: an Editor or a Participant; a Viewer and Viewing see the values and fill nothing.
-import { useCallback, useMemo, useSyncExternalStore } from 'react';
+// session that reviews: an Editor or a Participant; a Viewer and Viewing see the values and fill nothing. A picture
+// field takes a picture chosen, kept and held for the document first ("Picture fields"), where files are stored.
+import { useCallback, useMemo, useRef, useSyncExternalStore } from 'react';
 import type * as Y from 'yjs';
-import type { FieldValue, PageField, PageInfo } from '@livedoc/pdf-documents';
-import { fillField, filledValues } from './pdf-field-fill';
+import type { FieldPicture, FieldValue, PageField, PageInfo } from '@livedoc/pdf-documents';
+import { startPdfEngineWorker } from './pdf-engine-client';
+import { browserPictureDrawing } from './custom-stamp-drawing';
+import type { PictureDrawing } from './custom-stamp-picture';
+import { fillField, filledValues, shownValue } from './pdf-field-fill';
+import {
+  choosePictureFile,
+  FIELD_PICTURE_COPY,
+  keepFieldPicture,
+  type FieldPictureSend,
+} from './pdf-field-picture';
 import type { PdfFieldPlace } from './pdf-field-tabbing';
 import type { PdfDocumentOpen } from './usePdfDocument';
 
@@ -24,7 +34,10 @@ export type PdfPageFilling = {
     field: PageField,
     value: FieldValue['value'],
     shown: FieldValue['value'],
+    picture?: FieldPicture,
   ) => boolean;
+  /** Asks for a picture and fills the picture field with it; null where no picture may be sent (no file storage). */
+  readonly choosePicture: ((index: number, field: PageField) => Promise<void>) | null;
   /** Gives the pages the keys back: a single-line field accepted with Enter, or left with Escape. */
   readonly leave: () => void;
   /** Whether fillable fields are tinted and required ones outlined (Highlight fields). */
@@ -61,6 +74,10 @@ export function usePdfFieldFilling({
   focusPages,
   highlight,
   tab,
+  sendPicture,
+  onProblem,
+  drawing,
+  choose = choosePictureFile,
 }: {
   ready: Ready | null;
   // Whether this session changes what Reviewing changes, in a mode that does (editing-modes.md).
@@ -72,6 +89,12 @@ export function usePdfFieldFilling({
   focusPages: () => void;
   highlight: boolean;
   tab: PdfPageFilling['tab'];
+  // Sends a picture's bytes for the document; null where the deployment stores no files.
+  sendPicture: FieldPictureSend | null;
+  onProblem: (problem: string | null) => void;
+  // The browser's drawing of a picture, and its file picker (tests hand their own).
+  drawing?: PictureDrawing<unknown>;
+  choose?: () => Promise<Uint8Array<ArrayBuffer> | null>;
 }): PdfPageFilling | null {
   const doc = ready?.binding.doc ?? null;
   // The values, read again only when the field values change.
@@ -83,15 +106,44 @@ export function usePdfFieldFilling({
   );
   const pages = ready?.pages ?? null;
   const fill = useCallback<PdfPageFilling['fill']>(
-    (index, field, value, shown) => {
+    (index, field, value, shown, picture) => {
       const page: PageInfo | undefined = pages?.[index];
       if (!ready || !marking || !page) return false;
-      return fillField({ ready, page, field, value, shown, by: author, byKey: authorKey });
+      return fillField({ ready, page, field, value, picture, shown, by: author, byKey: authorKey });
     },
     [ready, marking, pages, author, authorKey],
   );
+  // The drawing is made once it is first needed: it starts an engine of its own only for a PDF chosen.
+  const drawn = useRef<PictureDrawing<unknown> | null>(drawing ?? null);
+  const choosePicture = useCallback(
+    async (index: number, field: PageField) => {
+      if (!sendPicture) return;
+      const bytes = await choose();
+      if (!bytes) return;
+      drawn.current ??= browserPictureDrawing(startPdfEngineWorker) as PictureDrawing<unknown>;
+      const kept = await keepFieldPicture(bytes, drawn.current, sendPicture);
+      if (!kept.ok) return onProblem(FIELD_PICTURE_COPY[kept.reason]);
+      onProblem(null);
+      // The value it shows now is read as the picture lands, never from before it was chosen.
+      const shown = shownValue(filledValues(ready!.binding.doc), field);
+      fill(index, field, '', shown, kept.picture);
+    },
+    [sendPicture, choose, onProblem, fill, ready],
+  );
+  const picturing = sendPicture && marking ? choosePicture : null;
   return useMemo(
-    () => (ready ? { filled, filling: marking, fill, leave: focusPages, highlight, tab } : null),
-    [ready, filled, marking, fill, focusPages, highlight, tab],
+    () =>
+      ready
+        ? {
+            filled,
+            filling: marking,
+            fill,
+            choosePicture: picturing,
+            leave: focusPages,
+            highlight,
+            tab,
+          }
+        : null,
+    [ready, filled, marking, fill, picturing, focusPages, highlight, tab],
   );
 }

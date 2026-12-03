@@ -28,7 +28,7 @@ so a PDF's are always its fields. The research is [Fields](../../research/pdf-do
 | **Radio group**     | Pressing one of its buttons; one at most is on                                                               | A button field, radio               |
 | **Dropdown**        | Choosing one option; typing a value of one's own where the field allows                                      | A choice field, combo               |
 | **List**            | Choosing one option, or several where the field allows                                                       | A choice field, list                |
-| **Picture**         | Choosing a picture, placed in the field's box                                                                | A button field with an icon         |
+| **Picture**         | Choosing a picture, placed in the field's box ([Picture fields](#picture-fields))                            | A push button that asks for an icon |
 | **Button**          | Nothing: its action is listed, never run, but a reset or a go-to ([Security](security.md#links-and-actions)) | A push button                       |
 | **Signature field** | Signing ([Signing](signing.md))                                                                              | A signature field                   |
 
@@ -91,14 +91,38 @@ so a PDF's are always its fields. The research is [Fields](../../research/pdf-do
 - **Clear all fields** (Tools > Fill in) empties every field the person may fill, as one undo step, asked first.
 - An Editor's empties every fillable field that holds a value; a Participant's empties the values they filled, those
   carrying their key `(default)`, as a Participant's marks are theirs ([Marks](marks.md#share-roles)).
-- Emptied is a text field's and a dropdown's empty text, a tick box's and a radio group's `Off`, a list's no option;
-  the item is dimmed where nothing is left to empty.
+- Emptied is a text field's and a dropdown's empty text, a tick box's and a radio group's `Off`, a list's no option,
+  a picture field's no picture; the item is dimmed where nothing is left to empty.
 - **Remembered entries**: off until a person turns it on in Settings, as Acrobat's is. On, what that person types
   into text fields is kept in this browser only and offered on a field of the same name later; numbers are kept only
   where they also tick "Remember numbers"; **Forget all entries** empties it. Nothing is offered from another
   person's values, and a password field is never remembered.
 - A field a certificate signature locked takes no value: "This field was locked when the PDF was signed."
   ([Signing](signing.md#changes-after-a-signature))
+
+## Picture fields
+
+- **A picture field** is a push button whose layout shows its icon (`MK` `TP` 1 to 6) and whose press asks for one: its
+  action (`A`, or its mouse-up `AA` `U`) is a script that calls `buttonImportIcon`, as Acrobat's Image field is made
+  `(default)`. The script is read as text, never run ([Formats and calculations](#formats-and-calculations)); any other
+  push button is a Button.
+- **Choosing a picture**: while fields take values, the field is a button over its box, named by the field and said
+  "Choose a picture"; a press, Enter or Space asks for a file. A PNG, a JPEG, an SVG or a PDF's first page is kept as a
+  custom stamp's picture is ([Custom stamps](custom-stamps.md#making-one)): held to `PDF_CUSTOM_STAMP_MAX_SIDE_PX` on
+  its longer side and to `PDF_STAMP_MAX_BYTES` `(default)`, and held for the document as a custom stamp's picture is,
+  before the value names it.
+- **The picture is placed in the field's box**: drawn whole, as large as the box allows, its shape kept and centred,
+  as Acrobat's own icon fit is by default `(default)`. It is the button's face in each of its places, in every mode.
+- **A picture field's value** is the picture (its blob, its form and its size in pixels) with empty text; emptied, it
+  holds no picture, and the field shows no face `(default)`. A picture the stored file draws is never read out as a
+  value: an unfilled picture field reads as empty.
+- **Delete** or ⌫ in a picture field that holds the keys empties it, one undo step `(default)`; choosing again replaces
+  the picture.
+- Where the deployment stores no files, a picture field is shown as the file drew it and takes no picture: it is said
+  read-only "Pictures can't be added here." `(default)`.
+- **How every reader draws it**: the engine writes each picture field's value into a copy of the stored file with its
+  appearance, as the bake will write it, and draws the pages, tiles and thumbnails from that copy; the stored file is
+  never touched. A picture not yet read leaves its field as the file drew it, and is logged.
 
 ## Together
 
@@ -119,8 +143,8 @@ The left panel's **Fields** ([Reading surface](reading-surface.md#the-left-panel
   value filled in LiveDoc (its date as "2 Dec" where not today), "Read-only", with "Required" after a required one;
   a password field, a button and a signature field say none.
 - The types say **Text**, **Multi-line**, **Comb**, **Password**, **Tick box**, **Radio group**, **Dropdown**,
-  **List**, **Button** and **Signature**; a date field (a date format with no time, as its picker's) says **Date**
-  `(default)`.
+  **List**, **Picture**, **Button** and **Signature**; a date field (a date format with no time, as its picker's)
+  says **Date** `(default)`.
 - **Still to fill** heads the panel while a required field a person may fill is empty, its count a badge, listing
   those fields; it goes once each is filled `(default)`.
 - A count of fields whose script is not understood stands at the top while there are any: "2 fields have a custom
@@ -226,9 +250,13 @@ A scanned or flat form has nothing to fill. Reviewing offers the **fill marks** 
   addition: a filled text field adds under a kilobyte ([Saving](saving.md#addition-or-rewrite)).
 - A value the field's font has no glyph for is drawn with a substitute and said so
   ([Editing text](editing-text.md#missing-glyphs)).
+- **A picture field's value** is written as its face: each place's normal appearance draws the picture in the box as
+  the reader drew it, and its `MK` `I` names the same picture as the button's icon, so a reader that draws the button
+  again keeps it; the picture an image, a JPEG's bytes as they are, a PNG's colours with its see-through as a soft
+  mask, as a custom stamp's is. An emptied one is written as an empty face and no icon.
 - **A value the file's field does not take is not written**: the field is not in the stored file, is read-only, is a
-  signature field or a button, or the value is none of its options. It is counted in the bake's answer and stays in
-  the live changes.
+  signature field or a button other than a picture field, a picture is given a field that is no picture field, or
+  the value is none of its options. It is counted in the bake's answer and stays in the live changes.
 - A tick box is turned off by the value `Off` and on by any other; a list that takes several is given the options
   chosen.
 - The form's "need appearances" flag is never relied on: every value LiveDoc writes has its appearance, so every
@@ -277,7 +305,10 @@ A scanned or flat form has nothing to fill. Reviewing offers the **fill marks** 
   first read, `[pdf] fields-highlight on=<yes|no>` as a person turns Highlight fields on or off,
   `[pdf] fields-cleared count=<n> role=<edit|participate>` as Clear all fields empties values,
   `[pdf] form-fields-failed reason=<reason>` where every page's fields could not be read for the tab order, and
-  `[pdf] field-unreached page=<n>` where a field scrolled to was not laid within `PDF_FIELD_REACH_MS`.
+  `[pdf] field-unreached page=<n>` where a field scrolled to was not laid within `PDF_FIELD_REACH_MS`,
+  `[pdf] field-picture-refused reason=<unreadable|too_large|files_full|failed>` where a picture chosen is not kept,
+  `[pdf] field-pictures-drawn count=<n> missing=<n>` as the engine writes the copy it draws picture fields from, and
+  `[pdf] field-pictures-failed` where it could not write it.
 
 ## Errors
 
@@ -290,4 +321,8 @@ A scanned or flat form has nothing to fill. Reviewing offers the **fill marks** 
 | A Participant's, asked first          | "Clear your values?" "The 4 values you filled are emptied for everyone." **Clear** `(default)` |
 | An import names fields this PDF lacks | "18 values imported. 4 were for fields this PDF doesn't have."                                 |
 | A field is locked by a signature      | "This field was locked when the PDF was signed."                                               |
+| A picture field's file is not one     | "That picture couldn’t be read. Choose a PNG, JPEG, SVG or PDF."                               |
+| A picture field's picture is too big  | "That picture is too large. Choose a smaller one."                                             |
+| A picture field's picture isn't kept  | "That picture couldn’t be added. Try again."                                                   |
+| Its picture finds the files full      | "Your files are full. Free some space, then try again."                                        |
 | Highlight fields could not be kept    | "Your choice couldn’t be saved. It applies until you close this PDF."                          |

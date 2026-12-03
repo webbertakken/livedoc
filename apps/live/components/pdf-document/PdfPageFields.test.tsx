@@ -4,6 +4,7 @@
 // value in LiveDoc", "Keyboard and accessibility" (named controls, required said).
 import { act, fireEvent, render } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import type { BlobKey } from '@livedoc/document';
 import {
   FieldBehaviour,
   PDF_FIELD_IDLE_MS,
@@ -12,7 +13,7 @@ import {
   type PageMatrix,
 } from '@livedoc/pdf-documents';
 import type { PdfPageFilling } from '@/lib/pdf-document/usePdfFieldFilling';
-import { PdfPageFields } from './PdfPageFields';
+import { PdfPageFields, PICTURE_FIELD_COPY } from './PdfPageFields';
 
 // A US Letter page drawn at 1 point a pixel, the right way up.
 const MATRIX: PageMatrix = [1, 0, 0, -1, 0, 792];
@@ -50,17 +51,20 @@ function fields(
     filled = new Map(),
     highlight = false,
     tab = () => false,
+    choosePicture = null,
   }: {
     taking?: boolean;
     filled?: ReadonlyMap<string, FieldValue>;
     highlight?: boolean;
     tab?: PdfPageFilling['tab'];
+    choosePicture?: PdfPageFilling['choosePicture'];
   } = {},
 ) {
   const filling: PdfPageFilling = {
     filled,
     filling: taking,
     fill: vi.fn<PdfPageFilling['fill']>(() => true),
+    choosePicture,
     leave: vi.fn(),
     highlight,
     tab: vi.fn(tab),
@@ -454,5 +458,41 @@ describe('moving through the fields', () => {
       ['town', 'true', false],
     ]);
     expect(tints(false)).toEqual([]);
+  });
+});
+
+// fields.md "Picture fields": a button that asks for a picture, Delete or ⌫ emptying it; read-only where no picture
+// may be sent.
+describe('a picture field', () => {
+  const photo = field('photo', { type: 'picture', label: 'Photo', value: '' });
+  const picture = { key: 'f'.repeat(64) as BlobKey, type: 'png' as const, width: 4, height: 4 };
+
+  it('is a button named for its field that asks for a picture when pressed', () => {
+    const choosePicture = vi.fn();
+    const { view } = fields([photo], { choosePicture });
+    const button = view.getByRole('button', { name: 'Photo' });
+    expect(button.getAttribute('aria-description')).toBe(PICTURE_FIELD_COPY.choose);
+    fireEvent.click(button);
+    expect(choosePicture).toHaveBeenCalledWith(2, photo);
+  });
+
+  it('empties its picture on Delete or ⌫', () => {
+    const filled = new Map<string, FieldValue>([
+      ['photo', { field: 'photo', value: '', picture, by: 'Ada', at: 1 }],
+    ]);
+    const { view, fill } = fields([photo], { choosePicture: vi.fn(), filled });
+    for (const key of ['Delete', 'Backspace'])
+      fireEvent.keyDown(view.getByRole('button', { name: 'Photo' }), { key });
+    expect(fill).toHaveBeenCalledTimes(2);
+    expect(fill).toHaveBeenCalledWith(2, photo, '', picture.key);
+  });
+
+  it('is read-only and asks for nothing where no picture may be sent', () => {
+    const { view, fill } = fields([photo]);
+    const button = view.getByRole('button', { name: 'Photo' });
+    expect(button.getAttribute('aria-readonly')).toBe('true');
+    expect(button.getAttribute('aria-description')).toBe(PICTURE_FIELD_COPY.none);
+    fireEvent.keyDown(button, { key: 'Delete' });
+    expect(fill).not.toHaveBeenCalled();
   });
 });

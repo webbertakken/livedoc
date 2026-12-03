@@ -1,4 +1,11 @@
-import { fillablePdf, scriptedPdf, tabbedPdf } from '@livedoc/pdf-documents/testing';
+import type { Page } from '@playwright/test';
+import {
+  fillablePdf,
+  picturePdf,
+  pngOf,
+  scriptedPdf,
+  tabbedPdf,
+} from '@livedoc/pdf-documents/testing';
 import { expect, expectNoPageErrors, pageOwnerHeaders, test } from '../fixtures';
 import { officeMenuItem } from './office-menus';
 import { downloadedPdf, dropPdf, PAGE_ONE, pageOneDrawn, peerOn } from './pdf-document-pages';
@@ -256,5 +263,64 @@ test('the Fields panel lists a PDF’s fields, and Clear all fields empties them
   await page.keyboard.press('ControlOrMeta+z');
   await expect(page.locator(field('given'))).toHaveValue('Ada');
   await expect(all.getByRole('button', { name: /^email/ })).toHaveText(/Filled by/);
+  expectNoPageErrors(pageErrors);
+});
+
+/** Page one's picture at a point of page space: its red, green and blue. */
+async function colourAt(page: Page, x: number, y: number): Promise<number[]> {
+  return page
+    .locator(`${PAGE_ONE} canvas`)
+    .first()
+    .evaluate(
+      (canvas: HTMLCanvasElement, [px, py]) => [
+        ...canvas
+          .getContext('2d')!
+          .getImageData(Math.round(px * canvas.width), Math.round(py * canvas.height), 1, 1)
+          .data.slice(0, 3),
+      ],
+      [x / 612, 1 - y / 792] as const,
+    );
+}
+
+// fields.md "Picture fields": a picture field is a button that asks for a picture; the picture chosen is drawn in the
+// field's box on the page (from the engine's copy), is in the downloaded PDF as the button's face and icon, and Delete
+// empties it; "The Fields panel": its type says Picture.
+test('a picture field takes a picture, drawn on the page and in the downloaded PDF', async ({
+  page,
+  pageErrors,
+}) => {
+  test.setTimeout(120_000);
+  await page.setViewportSize({ width: 1280, height: 1000 });
+  await page.goto('/explorer/all');
+  await expect(page.getByRole('heading', { name: 'My Documents' }).first()).toBeVisible();
+  await dropPdf(page, 'Badge form.pdf', picturePdf());
+  await page.waitForURL(/\/document\//, { timeout: 30_000 });
+  await pageOneDrawn(page);
+  // The file's own grey face, before a picture is chosen.
+  await expect.poll(() => colourAt(page, 172, 630)).toEqual([153, 153, 153]);
+
+  const photo = page.locator(field('photo'));
+  await expect(photo).toHaveAccessibleName('photo');
+  await expect(photo).toHaveAccessibleDescription('Choose a picture');
+  const [chooser] = await Promise.all([page.waitForEvent('filechooser'), photo.click()]);
+  await chooser.setFiles({
+    name: 'red.png',
+    mimeType: 'image/png',
+    buffer: Buffer.from(pngOf(40, 20, [220, 30, 30, 255])),
+  });
+  await expect.poll(() => colourAt(page, 172, 630), { timeout: 15_000 }).toEqual([220, 30, 30]);
+  await page.waitForTimeout(1_500);
+  await page
+    .locator(PAGE_ONE)
+    .screenshot({ path: test.info().outputPath('pdf-picture-field.png') });
+
+  const bytes = new TextDecoder('latin1').decode(await downloadedPdf(page));
+  expect(bytes).toMatch(/\/MK <<\s*\/TP 1\s*\/I \d+ 0 R/);
+
+  await photo.focus();
+  await photo.press('Delete');
+  await expect.poll(() => colourAt(page, 172, 630), { timeout: 15_000 }).toEqual([255, 255, 255]);
+  await page.keyboard.press('Control+z');
+  await expect.poll(() => colourAt(page, 172, 630), { timeout: 15_000 }).toEqual([220, 30, 30]);
   expectNoPageErrors(pageErrors);
 });

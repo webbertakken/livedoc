@@ -4,6 +4,7 @@ import type { BlobKey } from '@livedoc/document';
 import { pdfDigest } from './digest';
 import { PDF_MAX_MARKS } from './limits';
 import { PDF_ROOTS, PdfLiveChanges } from './live-changes';
+import { PdfChange } from './pdf-change';
 import { Mark, type Quad } from './mark';
 import { PdfThreads } from './threads';
 
@@ -291,6 +292,26 @@ describe('pdfDigest', () => {
     PdfLiveChanges.addMark(doc, custom('c', 'f'.repeat(64)));
     PdfLiveChanges.addMark(doc, highlight('d', 'words'));
     expect(pdfDigest(doc).blobKeys).toEqual(['c'.repeat(64), 'f'.repeat(64)]);
+  });
+
+  // blob-store.md "Holds and retention": a tab holds the pictures its field values name.
+  it('names each picture a field value holds, once, beside the marks’ pictures', () => {
+    const doc = PdfLiveChanges.load();
+    const photo = (field: string, key: string) =>
+      PdfChange.apply(
+        doc,
+        PdfChange.fill({
+          field,
+          value: '',
+          by: 'Ada',
+          at: 1,
+          picture: { key: key as BlobKey, type: 'jpeg', width: 8, height: 8 },
+        }),
+      );
+    photo('photo', 'd'.repeat(64));
+    photo('badge', 'd'.repeat(64));
+    photo('logo', 'e'.repeat(64));
+    expect(pdfDigest(doc).blobKeys).toEqual(['d'.repeat(64), 'e'.repeat(64)]);
   });
 });
 

@@ -8,6 +8,10 @@ import {
   PDF_NAME_MAX_CHARS,
 } from './limits';
 import { AUTHOR_KEY } from './mark';
+import { CustomStamp, type StampPicture } from './custom-stamp';
+
+/** A picture field's picture (fields.md "Picture fields"): its blob, its form and its size, as a custom stamp's. */
+export type FieldPicture = StampPicture;
 
 export type FieldValue = {
   /** The field's full name in the file's field tree ("applicant.address.city"). */
@@ -23,6 +27,8 @@ export type FieldValue = {
    * Kept in the live changes alone; absent on a value set with no key, which is nobody's own.
    */
   readonly byKey?: string;
+  /** A picture field's picture, its text then empty (fields.md "Picture fields"); absent on any other value. */
+  readonly picture?: FieldPicture;
 };
 
 /** A JavaScript date's own range. */
@@ -47,12 +53,14 @@ export const FieldValue = {
     if (typeof v.by !== 'string') return null;
     if (typeof v.at !== 'number' || !Number.isInteger(v.at) || v.at < 0 || v.at > TIME_MAX)
       return null;
+    const picture = v.picture === undefined ? null : CustomStamp.picture(v.picture);
     return {
       field: v.field,
       value: several ? [...(v.value as string[])] : (v.value as string),
       by: v.by.slice(0, PDF_NAME_MAX_CHARS),
       at: v.at,
       ...(typeof v.byKey === 'string' && AUTHOR_KEY.test(v.byKey) ? { byKey: v.byKey } : {}),
+      ...(picture ? { picture } : {}),
     };
   },
 } as const;

@@ -1848,6 +1848,7 @@ export const PDF_FIELDS_FILLED = chart(
       'Field.Radio',
       'Field.Dropdown',
       'Field.List',
+      'Field.Picture',
     ],
     rising: 'good',
   },

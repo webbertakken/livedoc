@@ -18,8 +18,11 @@ export type PdfDigest = {
   /** The words under the marks, one line a mark. */
   readonly searchText: string;
   readonly marks: number;
-  /** The blobs its marks name (a custom stamp's picture, a Pinned file's file), each once, in order: what the tab holds of the blob store
-   *  besides its stored file (blob-store.md "Holds and retention"). */
+  /**
+   * The blobs its marks and field values name (a custom stamp's picture, a Pinned file's file, a picture field's
+   * picture), each once, in order: what the tab holds of the blob store besides its stored file (blob-store.md "Holds
+   * and retention").
+   */
   readonly blobKeys: readonly BlobKey[];
   /** The threads' rows in the collaboration index, authors as adder keys, no team (inbox.md §2.7). */
   readonly collab: CollabIndexRows;
@@ -38,15 +41,18 @@ export function pdfDigest(doc: Y.Doc): PdfDigest {
       .join('\n'),
     marks: marks.length,
     blobKeys: [
-      ...new Set(
-        marks.flatMap((mark) =>
+      ...new Set([
+        ...marks.flatMap((mark) =>
           mark.kind === 'stamp' && mark.picture
             ? [mark.picture.key]
             : mark.kind === 'pinned'
               ? [mark.file.key]
               : [],
         ),
-      ),
+        ...PdfLiveChanges.fieldValues(doc).flatMap((value) =>
+          value.picture ? [value.picture.key] : [],
+        ),
+      ]),
     ].sort(),
     collab: pdfCollabRows(
       PdfThreads.read(doc),
