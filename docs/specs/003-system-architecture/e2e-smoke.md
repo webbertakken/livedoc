@@ -162,6 +162,11 @@ The stack serves whatever `apps/live/out` holds and never rebuilds it, so locall
      `apps/router/src/cache-policy.ts` (pages `no-store`, build assets immutable, a missing asset a
      plain-text 404). `E2E_CACHE_POLICY=off` serves without the router's rules, as production did
      before them;
+   - compress as Cloudflare does for docs.nu: a file goes out in the first encoding the request's
+     `Accept-Encoding` allows of zstd, then Brotli, then gzip, at Cloudflare's on-the-fly levels (zstd 3,
+     Brotli 4, gzip 6: byte for byte what docs.nu sent for the same chunks, 2026-12-03), else as it is. Text, HTML,
+     JavaScript, CSS, JSON, SVG, WebAssembly and icons are compressed; fonts, images and other binaries go as they
+     are. So a throttled open carries the bytes a person's browser does;
    - simulate a deploy for the stale build specs: `POST /__e2e/deploy` swaps in a copy of the
      build whose chunk files all carry new names (every reference rewritten, a name the page's
      data splits across two of its `self.__next_f.push` strings included:

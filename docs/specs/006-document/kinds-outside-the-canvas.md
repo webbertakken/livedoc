@@ -371,6 +371,9 @@ with the text document):
   No kind's own open may get slower beyond noise: each cut is measured twice with every kind's absolute median
   beside the share and the code an open loads twice (`duplicateKiB`), with the machine's load beside each run
   (director, 2026-12-03).
+  It is measured on production-like transfer: the e2e stack compresses every response as docs.nu does
+  ([E2E smoke](../003-system-architecture/e2e-smoke.md)). Before 2026-12-03 the stack sent files uncompressed, about
+  2.7 times the bytes, so shares and costs measured before then over-weigh bytes.
 
 - The editor's shared state (`useEditorState`) still holds the canvas's state and loads with every document: about
   1.3 MB of the document route's first load before compression is shared code a surface does not use.
