@@ -98,7 +98,7 @@ commands ([Repository link](../027-repositories/repository-link.md#commands)).
 none|branches` (`none` keeps a folder inside a git work tree a local copy); `sync --take file|livedoc <path>` settles a
 file document changed in both places ([Local copy](../027-repositories/local-copy.md)).
 
-**Notebooks** (specified, not built). `notebook import <file> [--name <name>] [--in <folder|root>]
+**Notebooks**. `notebook import <file> [--name <name>] [--in <folder|root>]
 [--replace-edited|--as-new] [--dry-run]` makes a reMarkable notebook (`.rmdoc`) a new document, filed in `--in` (a
 replace leaves its folder alone), or replaces the one it made before unless edited since; `notebook ls` lists the
 documents made from notebooks, the Trash included; `notebook send

@@ -1,6 +1,8 @@
 # reMarkable import
 
-**Status: specified, not built.**
+**Status: built**: the editor's import, and the CLI's `notebook import`, `notebook send` and `notebook ls` in
+`@livedoc/cli` 0.7.0. Checked against rmscene's test pages; a real Paper Pro notebook of a sent board is still to
+confirm the PDF units (R32).
 
 **Import from reMarkable** brings notebooks written on a reMarkable paper tablet (reMarkable 2, Paper Pro and later)
 across as **documents**, one per notebook, each page a tab that opens in Sketch mode
