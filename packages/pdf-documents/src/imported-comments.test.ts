@@ -34,7 +34,9 @@ const thread = (mark: string, resolved: boolean, ...comments: OfficeComment[]): 
   page: PAGE,
   resolved,
   comments: comments.map((comment) => ({ comment, written: false })),
+  states: [],
 });
+const kim = { name: 'Kim', fromFile: true } as const;
 
 const ORIGIN = 'import-test';
 
@@ -48,7 +50,19 @@ describe('ImportedComments.apply', () => {
       {
         marks: [square('a'), square('b')],
         threads: [
-          thread('a', true, said('a', 'Check', 1), said('r1', 'Done', 2), said('r2', 'Thanks', 3)),
+          {
+            ...thread(
+              'a',
+              true,
+              said('a', 'Check', 1),
+              said('r1', 'Done', 2),
+              said('r2', 'Thanks', 3),
+            ),
+            states: [
+              { state: { id: 's1', state: 'Rejected', at: 2, by: kim }, written: false },
+              { state: { id: 's2', state: 'Completed', at: 4, by: kim }, written: false },
+            ],
+          },
           thread('gone', false, said('g', 'No mark', 1)),
           thread('b', false),
         ],
@@ -61,6 +75,10 @@ describe('ImportedComments.apply', () => {
     expect(PdfLiveChanges.marks(doc).map((m) => m.id)).toEqual(['a', 'b']);
     const [kept] = PdfThreads.read(doc);
     expect(kept).toMatchObject({ mark: 'a', resolved: true });
+    expect(kept!.states.map((s) => [s.state, s.by])).toEqual([
+      ['Rejected', kim],
+      ['Completed', kim],
+    ]);
     expect(kept!.comments.map((c) => [c.text, c.author.fromFile])).toEqual([
       ['Check', true],
       ['Done', true],

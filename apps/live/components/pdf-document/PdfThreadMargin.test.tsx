@@ -21,6 +21,7 @@ const threadOn = (mark: string, resolved = false) => ({
   comments: [
     { id: `c-${mark}`, text: 'Why?', at: 1, author: { key: 'k-ada', name: 'Ada', colour: '#123' } },
   ],
+  states: [],
 });
 
 describe('marginPlace', () => {
@@ -103,6 +104,7 @@ describe('PdfThreadMargin', () => {
       edit: vi.fn(),
       remove: vi.fn(),
       resolve: vi.fn(),
+      setState: vi.fn(),
       react: vi.fn(),
       go: vi.fn(),
       step: vi.fn(),
@@ -237,13 +239,14 @@ describe('PdfThreadMargin', () => {
 
     it('keeps them as written, and offers a reply but no Resolve on a thread only the file holds', () => {
       const threads = state({
-        threads: [{ mark: 'm1', resolved: false, comments: [kim('m1'), kim('r1')] }],
+        threads: [{ mark: 'm1', resolved: false, comments: [kim('m1'), kim('r1')], states: [] }],
         selected: 'm1',
       });
       draw(threads, pagesWithMarks({ m1: 60 }));
       flush();
       expect(card().getAttribute('aria-keyshortcuts')).toBe('R J K U');
       expect(screen.queryByRole('button', { name: /resolve/i })).toBeNull();
+      expect(screen.queryByRole('button', { name: 'State' })).toBeNull();
       expect(screen.queryByRole('button', { name: /delete/i })).toBeNull();
       expect(screen.queryByRole('button', { name: /edit/i })).toBeNull();
       expect(screen.queryByRole('button', { name: /react/i })).toBeNull();
@@ -254,7 +257,7 @@ describe('PdfThreadMargin', () => {
     it("offers Resolve once LiveDoc holds a comment in it, the file's still kept as written", () => {
       const own = threadOn('m1').comments[0]!;
       const threads = state({
-        threads: [{ mark: 'm1', resolved: false, comments: [kim('m1'), own] }],
+        threads: [{ mark: 'm1', resolved: false, comments: [kim('m1'), own], states: [] }],
       });
       draw(threads, pagesWithMarks({ m1: 60 }));
       flush();
@@ -263,5 +266,24 @@ describe('PdfThreadMargin', () => {
       expect(screen.getAllByRole('button', { name: /edit/i })).toHaveLength(1);
       expect(screen.getAllByRole('button', { name: /react/i })).toHaveLength(1);
     });
+  });
+
+  // comments.md "Threads": Review state, a chip and the State menu beside Resolve.
+  it('shows a thread’s latest state and gives one from its State menu', () => {
+    const threads = state({
+      threads: [
+        {
+          ...threadOn('m1'),
+          states: [{ id: 's1', state: 'Rejected', at: 2, by: { name: 'Bo', key: 'k-bo' } }],
+        },
+      ],
+    });
+    draw(threads, pagesWithMarks({ m1: 60 }));
+    flush();
+    expect(document.querySelector('[data-pdf-thread-state="Rejected"]')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'State' }));
+    fireEvent.click(screen.getByRole('menuitemradio', { name: 'Cancelled' }));
+    expect(threads.setState).toHaveBeenCalledWith('m1', 'Cancelled');
+    expect(threads.select).not.toHaveBeenCalled();
   });
 });

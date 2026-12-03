@@ -23,6 +23,7 @@ const thread = (mark: string, ...comments: OfficeComment[]): PdfThread => ({
   mark,
   resolved: false,
   comments,
+  states: [],
 });
 const row = (id: string, over: Partial<ReviewThreadRow> = {}): ReviewThreadRow => ({
   id,

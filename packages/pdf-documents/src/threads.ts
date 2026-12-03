@@ -11,15 +11,25 @@ import {
   type CommentThreadsRoot,
   type LiveThread,
 } from '@livedoc/live-updates';
+import { PdfThreadStates, type PdfThreadState } from './thread-states';
 
 /** (default) Comments in one thread; a longer one is closed for new replies (comments.md "Limits"). */
 export const PDF_THREAD_MAX_COMMENTS = THREAD_COMMENTS_MAX;
 
-/** A thread: its mark's id, whether it is resolved, its comments, the first first. */
+/** A thread: its mark's id, whether it is resolved, its comments, the first first, and its states, oldest first. */
 export type PdfThread = {
   readonly mark: string;
   readonly resolved: boolean;
   readonly comments: readonly OfficeComment[];
+  readonly states: readonly PdfThreadState[];
+};
+
+/** A thread as it stands, without its mark's id. */
+export type PdfThreadBody = CommentThreadBody & { readonly states: readonly PdfThreadState[] };
+
+const bodyOf = (thread: LiveThread): PdfThreadBody | null => {
+  const body = CommentThreads.body(thread);
+  return body && { ...body, states: PdfThreadStates.read(thread) };
 };
 
 const threadsOf = (doc: Y.Doc): CommentThreadsRoot => doc.getMap<LiveThread>('threads');
@@ -29,7 +39,7 @@ export const PdfThreads = {
   read: (doc: Y.Doc): PdfThread[] => {
     const threads: PdfThread[] = [];
     for (const [mark, thread] of threadsOf(doc).entries()) {
-      const body = CommentThreads.body(thread);
+      const body = bodyOf(thread);
       if (body) threads.push({ mark, ...body });
     }
     return threads.sort((a, b) =>
@@ -38,21 +48,23 @@ export const PdfThreads = {
   },
 
   /** A mark's thread as it stands, or null where it has none. */
-  one: (doc: Y.Doc, mark: string): CommentThreadBody | null => {
+  one: (doc: Y.Doc, mark: string): PdfThreadBody | null => {
     const thread = threadsOf(doc).get(mark);
-    return thread ? CommentThreads.body(thread) : null;
+    return thread ? bodyOf(thread) : null;
   },
 
   /**
-   * Every thread of `from` made again on `to`, whole: each comment as it stands, its reactions and the thread's state,
-   * by its mark's id (live-editing-and-storage.md "Replacing the stored file").
+   * Every thread of `from` made again on `to`, whole: each comment as it stands, its reactions, its states in order
+   * and whether it is resolved, by its mark's id (live-editing-and-storage.md "Replacing the stored file").
    */
   copy: (from: Y.Doc, to: Y.Doc, origin: unknown): void => {
-    for (const { mark, resolved, comments } of PdfThreads.read(from)) {
+    for (const { mark, resolved, comments, states } of PdfThreads.read(from)) {
       const [first, ...replies] = comments;
       if (!first || !PdfThreads.begin(to, mark, first, origin)) continue;
       for (const reply of replies) PdfThreads.reply(to, mark, reply, origin);
-      if (resolved) PdfThreads.resolve(to, mark, true, origin);
+      for (const state of states) PdfThreads.give(to, mark, state, origin);
+      if (resolved !== (PdfThreads.one(to, mark)?.resolved ?? false))
+        PdfThreads.resolve(to, mark, resolved, origin);
     }
   },
 
@@ -77,17 +89,39 @@ export const PdfThreads = {
   remove: (doc: Y.Doc, mark: string, comment: string, origin: unknown): boolean =>
     CommentThreads.remove(threadsOf(doc), mark, comment, origin),
 
-  /** Resolves or reopens a mark's thread; false where it has none. */
+  /**
+   * Resolves or reopens a mark's thread with no state given: only for a thread resolved before it kept states, made
+   * again as it stood (`copy`, a carried change). Resolve and Reopen give a state (`give`).
+   */
   resolve: (doc: Y.Doc, mark: string, resolved: boolean, origin: unknown): boolean =>
     CommentThreads.resolve(threadsOf(doc), mark, resolved, origin),
 
-  /** Resolve all (comments.md "The comments panel"): every open thread of the marks named, in one change; how many. */
-  resolveAll: (doc: Y.Doc, marks: readonly string[], origin: unknown): number => {
+  /**
+   * Gives a mark's thread a state, resolving it on Completed or Accepted, in one change (comments.md "How a thread is
+   * kept"); false where it has none.
+   */
+  give: (doc: Y.Doc, mark: string, given: PdfThreadState, origin: unknown): boolean => {
+    const thread = threadsOf(doc).get(mark);
+    if (!thread || !CommentThreads.body(thread)) return false;
+    doc.transact(() => PdfThreadStates.give(thread, given), origin);
+    return true;
+  },
+
+  /**
+   * Resolve all (comments.md "The comments panel"): every open thread of the marks named given Completed, each its
+   * own state from `completed`, in one change; how many.
+   */
+  resolveAll: (
+    doc: Y.Doc,
+    marks: readonly string[],
+    completed: () => PdfThreadState,
+    origin: unknown,
+  ): number => {
     let done = 0;
     doc.transact(() => {
       for (const mark of marks) {
         const body = PdfThreads.one(doc, mark);
-        if (body && !body.resolved && PdfThreads.resolve(doc, mark, true, origin)) done += 1;
+        if (body && !body.resolved && PdfThreads.give(doc, mark, completed(), origin)) done += 1;
       }
     }, origin);
     return done;

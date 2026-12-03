@@ -1,5 +1,7 @@
 import type { Locator } from '@playwright/test';
+import { textPdf } from '@livedoc/pdf-documents/testing';
 import { expect, expectNoPageErrors, test } from '../fixtures';
+import { dropPdf, pageOneDrawn } from './pdf-document-pages';
 
 // Share as an icon button (docs/specs/004-interface-design/share-button.md): in the office title row it is a round
 // icon button the size of Settings beside it, named "Share" with a hover card, and it opens the same share dialog.
@@ -47,3 +49,36 @@ for (const kind of ['text-document', 'spreadsheet'] as const) {
     expectNoPageErrors(pageErrors);
   });
 }
+
+// A PDF document is shared as every document is (docs/specs/035-pdf-documents/parity-matrix.md "Share documents":
+// Share links to PDFs; pdf-document.md "Share roles"): Share opens the share dialog, offering a pass for each role with
+// its lifetime, and a Participant pass is made for the PDF.
+test('Share opens the share dialog on a PDF, and makes a Participant pass', async ({
+  page,
+  pageErrors,
+}) => {
+  test.setTimeout(120_000);
+  await page.goto('/explorer/all');
+  await expect(page.getByRole('heading', { name: 'My Documents' }).first()).toBeVisible();
+  await dropPdf(page, 'Lease.pdf', await textPdf(1));
+  await page.waitForURL(/\/document\//, { timeout: 30_000 });
+  await pageOneDrawn(page);
+  await page.getByRole('button', { name: 'Share', exact: true }).click();
+  const dialog = page.getByRole('dialog', { name: 'Share This Document' });
+  await expect(dialog).toBeVisible();
+  const roles = dialog.locator('[role="radio"][data-role]');
+  await expect(roles).toHaveCount(3);
+  expect(await roles.evaluateAll((cards) => cards.map((c) => c.getAttribute('data-role')))).toEqual(
+    ['edit', 'participate', 'view'],
+  );
+  await expect(dialog.getByRole('radio', { name: 'Forever' })).toBeVisible();
+  // The role picker unfolds on a press, then Participant is chosen.
+  await dialog.getByRole('button', { name: /^Pass role: Editor/ }).click();
+  await dialog.getByRole('radio', { name: /Participant/ }).click();
+  await dialog.getByRole('button', { name: /Create Pass/ }).click();
+  await expect(
+    page.getByRole('button', { name: 'Share', exact: true }),
+  ).not.toHaveAccessibleDescription('Private to you. Invite people with a link.');
+  await page.screenshot({ path: test.info().outputPath('pdf-share-dialog.png') });
+  expectNoPageErrors(pageErrors);
+});

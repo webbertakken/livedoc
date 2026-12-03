@@ -13,6 +13,7 @@ import type { BakeResult, PdfEngine } from '../engine-contract';
 import { PdfLiveChanges, type PdfStored } from '../live-changes';
 import { Mark } from '../mark';
 import type { PageName } from '../page-name';
+import type { PdfThreadState } from '../thread-states';
 import { PdfThreads } from '../threads';
 import { readerWasm, textPdf } from '../testing/fixtures';
 import { createPdfEngine } from './index';
@@ -61,7 +62,12 @@ const highlight = (id = 'hl') =>
     text: 'The quick',
   })!;
 
-type ThreadAsked = { mark: string; comments: OfficeComment[]; resolved?: boolean };
+type ThreadAsked = {
+  mark: string;
+  comments: OfficeComment[];
+  resolved?: boolean;
+  states?: PdfThreadState[];
+};
 
 /** Bakes the marks with each thread begun on its mark, its replies after, resolved where asked, over what the engine
  *  has open. */
@@ -74,9 +80,10 @@ async function bakeOn(
   const doc = PdfLiveChanges.load();
   if (stored) PdfLiveChanges.setStored(doc, stored);
   for (const mark of marks) PdfLiveChanges.addMark(doc, mark);
-  for (const { mark, comments, resolved } of threads) {
+  for (const { mark, comments, resolved, states = [] } of threads) {
     PdfThreads.begin(doc, mark, comments[0]!, null);
     for (const reply of comments.slice(1)) PdfThreads.reply(doc, mark, reply, null);
+    for (const state of states) PdfThreads.give(doc, mark, state, null);
     if (resolved) PdfThreads.resolve(doc, mark, true, null);
   }
   logged.length = 0;
@@ -206,6 +213,34 @@ describe('writing threads into the file', () => {
     expect(named.has('open/resolved')).toBe(false);
   });
 
+  it('writes each state given as a hidden state reply naming its giver, in order, and no resolving one', async () => {
+    const by = { name: 'Bo', key: 'k-bo' };
+    const { page } = await bake(
+      [highlight()],
+      [
+        {
+          mark: 'hl',
+          comments: [comment('c1', 'Fixed?', T0)],
+          states: [
+            { id: 's1', state: 'Rejected', at: T0 + 1000, by },
+            { id: 's2', state: 'Accepted', at: T0 + 2000, by },
+          ],
+        },
+      ],
+    );
+    const named = byName(page);
+    const [rejected, accepted] = [named.get('hl/state/s1')!, named.get('hl/state/s2')!];
+    expect([text(rejected, 'State'), text(accepted, 'State')]).toEqual(['Rejected', 'Accepted']);
+    expect(text(accepted, 'StateModel')).toBe('Review');
+    expect(text(accepted, 'T')).toBe('Bo');
+    expect(text(accepted, 'CreationDate')).toBe('D:20261121140205Z');
+    expect(accepted.getNumber('F')?.value).toBe(STATE_FLAGS);
+    expect(text(accepted.getDict(LIVEDOC_ENTRY), 'State')).toBe('s2');
+    expect(named.has('hl/resolved')).toBe(false);
+    const order = page.getAnnotations().map((a) => a.name);
+    expect(order.indexOf('hl/state/s1')).toBeLessThan(order.indexOf('hl/state/s2'));
+  });
+
   it("gives LiveDoc's mark with a thread a closed Popup at its top right, inside the page", async () => {
     const { pdf, page } = await bake(
       [highlight()],
@@ -278,6 +313,15 @@ describe('writing threads into the file', () => {
       ]);
       expect(['c2', 'c3', 'hl/resolved'].map((name) => countOf(page, name))).toEqual([0, 0, 0]);
       expect(text(byName(page).get('hl'), 'Contents')).toBe('Is this right?');
+    });
+
+    it('writes a state over by NM, and removes one let go', async () => {
+      const by = { name: 'Bo', key: 'k-bo' };
+      const s1: PdfThreadState = { id: 's1', state: 'Rejected', at: T0 + 5000, by };
+      const s2: PdfThreadState = { id: 's2', state: 'Accepted', at: T0 + 6000, by };
+      const first = await bake([highlight()], [{ ...thread(false), states: [s1, s2] }]);
+      const { page } = await rebake(first.bytes, [{ ...thread(false), states: [s2] }]);
+      expect(['hl/state/s1', 'hl/state/s2'].map((name) => countOf(page, name))).toEqual([0, 1]);
     });
 
     it('takes the words of a thread now gone out of its mark, with its private entry', async () => {

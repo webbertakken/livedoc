@@ -10,6 +10,7 @@ import { canonical } from './canonical';
 import { PDF_MAX_MARKS } from './limits';
 import { PdfLiveChanges, type PdfRoot } from './live-changes';
 import { Mark } from './mark';
+import { PdfThreadStates } from './thread-states';
 import { PdfThreads, type PdfThread } from './threads';
 
 /**
@@ -62,7 +63,8 @@ function marksOwn(before: Held, after: Held, key: string | null): boolean {
 
 /**
  * Whether the threads changed only as `key`'s holder may change them: no more than one a mark, each on a mark's id,
- * every change to a thread their own (comment-thread-owners.ts); none for a session with no key.
+ * every change to a thread their own (comment-thread-owners.ts), every state given their own (thread-states.ts), a
+ * thread begun with none; none for a session with no key.
  */
 export function threadsOwn(
   before: readonly PdfThread[],
@@ -78,8 +80,9 @@ export function threadsOwn(
     const held = was.get(thread.mark);
     if (
       held
-        ? !ownThreadChange(held, thread, key)
-        : !Mark.isId(thread.mark) || !ownThreadStart(thread, key)
+        ? !ownThreadChange(held, thread, key) ||
+          !PdfThreadStates.ownChange(held.states, thread.states, key)
+        : !Mark.isId(thread.mark) || !ownThreadStart(thread, key) || thread.states.length > 0
     )
       return false;
   }

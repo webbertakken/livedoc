@@ -12,11 +12,13 @@ import {
   changeGlyph,
   changeSubject,
   defaultLook,
+  historyLines,
   mayDefaultLook,
   propertyRows,
   subjectShown,
 } from './pdf-mark-properties';
 import { PDF_LOCAL_ORIGIN } from './pdf-undo';
+import { stampWhen } from './pdf-stamp';
 
 const T = new Date(2026, 10, 21, 14, 2).getTime();
 // A standard colour, named as the colour picker names it, and one that is none.
@@ -190,5 +192,23 @@ describe('changeGlyph', () => {
     PdfLiveChanges.addMark(doc, box);
     expect(changeGlyph(doc, 'r', 'help', T, new Map())).toBe(false);
     expect(changeGlyph(doc, 'gone', 'help', T, new Map())).toBe(false);
+  });
+});
+
+// marks.md "Changing a mark": Properties' History, each state its thread was given.
+describe('historyLines', () => {
+  it('reads each state, its giver and when, oldest first, a file’s giver said so', () => {
+    expect(
+      historyLines([
+        { id: 'a', state: 'Accepted', at: 5, by: { name: 'Kim', fromFile: true } },
+        { id: 'b', state: 'None', at: 6, by: { name: '', fromFile: true } },
+        { id: 'c', state: 'Rejected', at: 7, by: { name: 'Ada', key: 'k' } },
+      ]),
+    ).toEqual([
+      `Accepted · Kim (from the file) · ${stampWhen(5)}`,
+      `None · From the file · ${stampWhen(6)}`,
+      `Rejected · Ada · ${stampWhen(7)}`,
+    ]);
+    expect(historyLines([])).toEqual([]);
   });
 });

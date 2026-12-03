@@ -1,10 +1,10 @@
 // @vitest-environment jsdom
 // docs/specs/035-pdf-documents/marks.md "Changing a mark": Properties reads the one mark selected, its subject a field
 // changed by Enter or leaving it and put back by Escape, and "Make this look the default"; with none it says so.
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import type { BlobKey } from '@livedoc/document';
-import { Mark, PageName } from '@livedoc/pdf-documents';
+import { Mark, PageName, type PdfThread } from '@livedoc/pdf-documents';
 import { PINNED_FILE_COPY } from '@/lib/pdf-document/pdf-pinned-file';
 import { EMBEDDED_COPY } from './PdfEmbeddedFilesPanel';
 import type { PdfMarkProperties } from '@/lib/pdf-document/usePdfMarkProperties';
@@ -21,7 +21,7 @@ const ellipse = Mark.shape('ellipse', {
   createdAt: 1,
 })!;
 
-function panel(over: Partial<PdfMarkProperties> = {}) {
+function panel(over: Partial<PdfMarkProperties> = {}, threads: readonly PdfThread[] = []) {
   const props: PdfMarkProperties = {
     open: true,
     close: vi.fn(),
@@ -35,7 +35,7 @@ function panel(over: Partial<PdfMarkProperties> = {}) {
     focusNonce: 0,
     ...over,
   };
-  render(<PdfMarkPropertiesPanel properties={props} />);
+  render(<PdfMarkPropertiesPanel properties={props} threads={threads} />);
   return props;
 }
 
@@ -96,6 +96,29 @@ describe('the Properties panel', () => {
     const props = panel();
     fireEvent.click(screen.getByRole('button', { name: 'Make this look the default' }));
     expect(props.makeDefault).toHaveBeenCalled();
+  });
+
+  // marks.md "Changing a mark": History, after Locked.
+  it('lists the states its thread was given, and says where there are none', () => {
+    panel({}, [
+      {
+        mark: 'e',
+        resolved: false,
+        comments: [],
+        states: [{ id: 's1', state: 'Rejected', at: 2, by: { name: 'Bo', key: 'k' } }],
+      },
+    ]);
+    const history = screen.getByText('History').nextSibling as HTMLElement;
+    expect(
+      within(history)
+        .getAllByRole('listitem')
+        .map((item) => item.textContent),
+    ).toEqual([expect.stringMatching(/^Rejected · Bo · /)]);
+  });
+
+  it('reads No states given. for a mark whose thread was given none', () => {
+    panel();
+    expect(screen.getByText('History').nextSibling?.textContent).toBe('No states given.');
   });
 
   it('says what to do with no mark, or several, selected', () => {

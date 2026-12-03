@@ -383,7 +383,10 @@ written into the file as a standard annotation, so any reader shows it. The rese
   - It reads, in order: Kind, Author, Subject, Made, Changed (the browser's date and 24-hour time, as a dynamic
     stamp's), Colour (its name in the colour picker, else `#rrggbb`), Opacity (a percentage), and where the mark has
     them its Angle (degrees, [Rotate](#changing-a-mark)), Line width (points), Line style, Fill and Words, then
-    Locked ("Yes" or "No"); History joins it when a thread's states are built `(default)`.
+    Locked ("Yes" or "No"), then History `(default)`.
+  - **History** lists each state the mark's thread was given ([Comments](comments.md#how-a-thread-is-kept)), oldest
+    first, one line each: the state, who gave it and when, "Accepted · Kim · 1 Dec 2026, 21:05", a file's giver as
+    "Kim (from the file)"; a mark whose thread was given none reads "No states given." `(default)`.
   - **The subject** is a field of at most `PDF_MARK_SUBJECT_MAX_CHARS` characters, trimmed; Enter or leaving it
     changes the mark, one step of undo; emptied, the mark goes back to its kind's name; Escape puts the field back
     `(default)`. A Viewer, or a Participant on another's mark, never reaches it: only marks this session may change

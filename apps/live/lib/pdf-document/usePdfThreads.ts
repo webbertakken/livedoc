@@ -275,7 +275,7 @@ export function usePdfThreads({
     (mark: string) => setPicked((was) => (was === mark ? null : was)),
     [],
   );
-  const { reply, edit, remove, resolve, react } = usePdfThreadReplies({
+  const { reply, edit, remove, resolve, setState, react } = usePdfThreadReplies({
     doc,
     commenter,
     threads,
@@ -357,6 +357,7 @@ export function usePdfThreads({
     edit,
     remove,
     resolve,
+    setState,
     react,
     go,
     step,

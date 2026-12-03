@@ -1,20 +1,18 @@
 // A file's own comment threads as the writer reads them (docs/specs/035-pdf-documents/comments.md "In the file"): from
 // every page's annotations, no page drawn. A markup annotation with words, or answered by a reply, begins a thread; a
 // Text box's, a Callout's and a stamp's words are their own. A `Text` answering it with `RT /R` or none is a reply, by
-// date; its latest `Review` state resolves it on Completed or Accepted. Every comment "From the file": the file's name
+// date; each `Review` state it names is its history, the latest resolving it on Completed or Accepted. Every comment "From the file": the file's name
 // for its author, never a person. What a bake of LiveDoc's wrote carries its private entry and is said so.
 import { PdfDict, PdfName, PdfRef, PdfString, type PDF, type PdfObject } from '@libpdf/core';
 import { FILE_AUTHOR_COLOUR, type OfficeComment } from '@livedoc/document';
 import { COMMENT_TEXT_MAX, THREAD_COMMENTS_MAX } from '@livedoc/live-updates';
-import type { FileThread, FileThreadComment } from '../file-threads';
+import type { FileThread, FileThreadComment, FileThreadState } from '../file-threads';
 import { PDF_NAME_MAX_CHARS, PDF_PAGE_MAX_MARKS } from '../limits';
 import type { PageName } from '../page-name';
 import { PdfDate } from '../pdf-date';
+import { PDF_THREAD_MAX_STATES, PdfThreadStates } from '../thread-states';
 import { nameOf } from './page-annotations';
 import { LIVEDOC_ENTRY } from './write-threads';
-
-/** What the file says of a thread's progress: these states of the `Review` model resolve it (comments.md). */
-const RESOLVING = new Set(['Completed', 'Accepted']);
 
 /** Annotations that are never a mark a thread is on, nor a reply. */
 const NOT_MARKUP = new Set(['Popup', 'Link', 'Widget']);
@@ -47,6 +45,23 @@ const commentOf = (read: Read, id: string): FileThreadComment => {
     },
   };
   return { comment, written: read.dict.has(LIVEDOC_ENTRY) };
+};
+
+/** A state reply as a state of its thread's history, or null where it names none LiveDoc reads; the id a bake gave
+ *  it where it wrote it. */
+const stateOf = (read: Read): FileThreadState | null => {
+  const state = textOf(read.dict, 'State');
+  if (!PdfThreadStates.isState(state)) return null;
+  const own = read.dict.getDict(LIVEDOC_ENTRY)?.getString('State')?.asString();
+  return {
+    state: {
+      id: own ?? read.name,
+      state,
+      at: timeOf(read.dict),
+      by: { name: textOf(read.dict, 'T').slice(0, PDF_NAME_MAX_CHARS), fromFile: true },
+    },
+    written: read.dict.has(LIVEDOC_ENTRY),
+  };
 };
 
 /** A page's threads: each mark with words or replies, its replies by date, its latest state. */
@@ -90,15 +105,18 @@ function pageThreads(pdf: PDF, entries: readonly PdfObject[], page: PageName): F
       ...(words ? [commentOf(r, own ?? r.name)] : []),
       ...answers.map((a) => commentOf(a, a.name)),
     ].slice(0, THREAD_COMMENTS_MAX);
-    const latest = [...(states.get(r.name) ?? [])]
+    const history = [...(states.get(r.name) ?? [])]
       .filter((s) => textOf(s.dict, 'StateModel') === 'Review')
       .sort((a, b) => timeOf(a.dict) - timeOf(b.dict))
-      .at(-1);
+      .flatMap((s) => stateOf(s) ?? [])
+      .slice(-PDF_THREAD_MAX_STATES);
+    const latest = PdfThreadStates.latest(history.map((s) => s.state));
     threads.push({
       mark: r.name,
       page,
-      resolved: latest !== undefined && RESOLVING.has(textOf(latest.dict, 'State')),
+      resolved: latest !== undefined && PdfThreadStates.resolves(latest.state),
       comments,
+      states: history,
     });
   }
   return threads;

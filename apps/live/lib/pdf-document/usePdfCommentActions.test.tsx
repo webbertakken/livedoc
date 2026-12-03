@@ -63,6 +63,9 @@ describe('usePdfCommentActions', () => {
     result.current.resolveAll([row('m'), row('file')]);
     expect(track).toHaveBeenCalledWith('Comment', 'Resolved', 'PdfAll');
     expect(debugLog).toHaveBeenCalledWith('[pdf] threads-resolved-all count=1');
+    expect(PdfThreads.read(d)[0]!.states).toEqual([
+      expect.objectContaining({ state: 'Completed', by: { name: 'Ada', key: 'k' } }),
+    ]);
     vi.mocked(track).mockClear();
     result.current.resolveAll([row('m')]);
     expect(track).not.toHaveBeenCalled();

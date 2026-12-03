@@ -9,6 +9,7 @@ import { useEffect, useRef, useState } from 'react';
 import { PdfFileThreads } from '@livedoc/pdf-documents';
 import { isFileComment } from '@/lib/office/review/office-comments';
 import { OfficeDraftCard, OfficeThreadCard } from '@/components/office/review/OfficeThreadCard';
+import { PdfThreadStateMenu } from './PdfThreadStateMenu';
 import type { OfficeCommenter } from '@/lib/office/review/office-commenter';
 import { stackCards, type CardWanted } from '@/lib/office/review/stack-cards';
 import type { PdfReadingState } from '@/lib/pdf-document/usePdfReading';
@@ -189,39 +190,52 @@ export function PdfThreadMargin({
           </div>
         </div>
       ) : null}
-      {open.map((thread) => (
-        <div key={thread.mark} {...at(thread.mark)} data-pdf-thread-card={thread.mark}>
-          <div className="pointer-events-auto">
-            <OfficeThreadCard
-              thread={{ id: thread.mark, resolved: thread.resolved, comments: thread.comments }}
-              label={cardLabel(
-                thread.comments[0]?.author.name,
-                threads.rows.find((r) => r.id === thread.mark)?.label,
-              )}
-              selected={!drafting && selected === thread.mark}
-              commenter={commenter}
-              onSelect={() => threads.select(thread.mark)}
-              onReply={(text, mentions, assignee) =>
-                threads.reply(thread.mark, text, mentions, assignee)
-              }
-              onEdit={(comment, text) => threads.edit(thread.mark, comment, text)}
-              onRemove={(comment) => threads.remove(thread.mark, comment)}
-              onResolve={(resolved) => threads.resolve(thread.mark, resolved)}
-              onStep={threads.step}
-              onExit={() => {
-                threads.letGo();
-                onExit();
-              }}
-              onReact={(comment, emoji, on) => threads.react(thread.mark, comment, emoji, on)}
-              names={threads.names}
-              selfUserId={selfUserId}
-              onlyInFile={thread.comments.every(PdfFileThreads.isFiles)}
-              keptAsWritten={isFileComment}
-              reading={reading?.cardReading(thread.mark)}
-            />
+      {open.map((thread) => {
+        const onlyInFile = thread.comments.every(PdfFileThreads.isFiles);
+        return (
+          <div key={thread.mark} {...at(thread.mark)} data-pdf-thread-card={thread.mark}>
+            <div className="pointer-events-auto">
+              <OfficeThreadCard
+                thread={{ id: thread.mark, resolved: thread.resolved, comments: thread.comments }}
+                label={cardLabel(
+                  thread.comments[0]?.author.name,
+                  threads.rows.find((r) => r.id === thread.mark)?.label,
+                )}
+                selected={!drafting && selected === thread.mark}
+                commenter={commenter}
+                onSelect={() => threads.select(thread.mark)}
+                onReply={(text, mentions, assignee) =>
+                  threads.reply(thread.mark, text, mentions, assignee)
+                }
+                onEdit={(comment, text) => threads.edit(thread.mark, comment, text)}
+                onRemove={(comment) => threads.remove(thread.mark, comment)}
+                onResolve={(resolved) => threads.resolve(thread.mark, resolved)}
+                onStep={threads.step}
+                onExit={() => {
+                  threads.letGo();
+                  onExit();
+                }}
+                onReact={(comment, emoji, on) => threads.react(thread.mark, comment, emoji, on)}
+                names={threads.names}
+                selfUserId={selfUserId}
+                onlyInFile={onlyInFile}
+                keptAsWritten={isFileComment}
+                reading={reading?.cardReading(thread.mark)}
+                review={
+                  <PdfThreadStateMenu
+                    states={thread.states}
+                    onGive={
+                      commenter && !onlyInFile
+                        ? (state) => threads.setState(thread.mark, state)
+                        : undefined
+                    }
+                  />
+                }
+              />
+            </div>
           </div>
-        </div>
-      ))}
+        );
+      })}
     </div>
   );
 }

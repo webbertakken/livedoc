@@ -52,7 +52,9 @@ export const ImportedComments = {
         if (!PdfThreads.begin(doc, thread.mark, first, origin)) continue;
         for (const reply of rest)
           if (PdfThreads.reply(doc, thread.mark, reply, origin)) replies += 1;
-        if (thread.resolved) PdfThreads.resolve(doc, thread.mark, true, origin);
+        for (const { state } of thread.states) PdfThreads.give(doc, thread.mark, state, origin);
+        if (thread.resolved !== PdfThreads.one(doc, thread.mark)?.resolved)
+          PdfThreads.resolve(doc, thread.mark, thread.resolved, origin);
         threads += 1;
       }
     }, origin);

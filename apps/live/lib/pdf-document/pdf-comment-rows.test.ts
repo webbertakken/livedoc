@@ -24,6 +24,7 @@ const thread = (mark: string, at = 1, resolved = false): PdfThread => ({
   comments: [
     { id: `c-${mark}`, text: 'Why?', at, author: { key: 'k', name: 'Ada', colour: '#123' } },
   ],
+  states: [],
 });
 
 describe('anchorLabel', () => {
@@ -127,6 +128,7 @@ describe("pdfCommentRows with the file's own threads", () => {
         author: { name: 'Kim', colour: '#6b7280', fromFile: true },
       },
     ],
+    states: [],
   });
   const pageOf = (name: PageName) => (name === P1 ? 1 : name === P2 ? 2 : null);
 

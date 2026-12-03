@@ -80,6 +80,7 @@ export function OfficeThreadCard({
   onlyInFile = false,
   keptAsWritten,
   reading,
+  review,
 }: {
   thread: OfficeCardThread;
   /** How the card names itself to a screen reader. */
@@ -112,6 +113,8 @@ export function OfficeThreadCard({
   keptAsWritten?: (comment: Comment) => boolean;
   /** Its reader's own reading, where the kind keeps one (a PDF's): Unread, Tick and Mark as unread. */
   reading?: OfficeThreadReadingState;
+  /** The kind's review state beside Resolve, where it keeps one (a PDF's chip and State menu). */
+  review?: ReactNode;
 }) {
   const [confirming, setConfirming] = useState(false);
   const assignee = threadAssignee(thread);
@@ -166,7 +169,7 @@ export function OfficeThreadCard({
       className={`${THREAD_CARD_CLASS} outline-none focus-visible:ring-2 focus-visible:ring-(--office-focus) ${selected ? 'shadow-lg ring-1 ring-brand-400/40' : 'cursor-pointer'}`}
     >
       {deleted}
-      {assignee || commenter || reading ? (
+      {assignee || commenter || reading || review ? (
         <div className="flex items-center justify-end gap-2 px-1 pt-1">
           {reading ? <OfficeThreadReading reading={reading} /> : null}
           {assignee ? (
@@ -174,6 +177,7 @@ export function OfficeThreadCard({
               {assignedLabel(assignee, selfUserId)}
             </p>
           ) : null}
+          {review}
           {commenter && !onlyInFile ? (
             <CommentResolveToggle
               resolved={thread.resolved}

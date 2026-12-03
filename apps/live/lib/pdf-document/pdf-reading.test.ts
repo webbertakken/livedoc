@@ -27,6 +27,7 @@ const thread = (mark: string, ...comments: OfficeComment[]): PdfThread => ({
   mark,
   resolved: false,
   comments,
+  states: [],
 });
 
 describe('PdfReading', () => {

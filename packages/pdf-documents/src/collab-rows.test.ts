@@ -36,6 +36,7 @@ const thread = (mark: string, comments: OfficeComment[], resolved = false): PdfT
   mark,
   resolved,
   comments,
+  states: [],
 });
 
 describe('pdfThreadLabel', () => {

@@ -131,20 +131,20 @@ writes one shape `(default)`:
 - A change the room refused for a limit or a level is never carried ([Limits](#limits)).
 - **Each is carried by its anchor** `(default)`:
 
-| Unconfirmed                          | Carried as                                                                | Lost when                              |
-| ------------------------------------ | ------------------------------------------------------------------------- | -------------------------------------- |
-| A mark made                          | The mark; nothing where the new file already holds it under its id        | The new file has no page of its name   |
-| A mark changed                       | The properties that differ, on the mark; nothing where the mark is gone   | The mark is now the file's own         |
-| A mark removed                       | Its removal; a deletion of the file's mark where it is now the file's own | Never                                  |
-| A field filled                       | The value, by the field's full name                                       | Never                                  |
-| A field's value cleared              | Its removal, where the new state holds a value                            | The value is now in the file           |
-| A page turned                        | The turn                                                                  | The new file has no page of its name   |
-| A page's turn taken back             | Its removal, where the new state holds a turn                             | The turn is now in the file            |
-| Something of the stored file deleted | The deletion, by its id                                                   | Never: an addition keeps every id      |
-| A deletion taken back                | Its removal, where the new state holds the deletion                       | The deletion is now in the file        |
-| A comment added, edited or removed   | Comment by comment, on its mark's thread; a first comment begins it       | Its thread is gone from the new state  |
-| A thread resolved or reopened        | Its state, on its mark's thread                                           | Its thread is gone from the new state  |
-| A reaction added or taken back       | That reactor's emoji, on its comment                                      | Its comment is gone from the new state |
+| Unconfirmed                                  | Carried as                                                                | Lost when                              |
+| -------------------------------------------- | ------------------------------------------------------------------------- | -------------------------------------- |
+| A mark made                                  | The mark; nothing where the new file already holds it under its id        | The new file has no page of its name   |
+| A mark changed                               | The properties that differ, on the mark; nothing where the mark is gone   | The mark is now the file's own         |
+| A mark removed                               | Its removal; a deletion of the file's mark where it is now the file's own | Never                                  |
+| A field filled                               | The value, by the field's full name                                       | Never                                  |
+| A field's value cleared                      | Its removal, where the new state holds a value                            | The value is now in the file           |
+| A page turned                                | The turn                                                                  | The new file has no page of its name   |
+| A page's turn taken back                     | Its removal, where the new state holds a turn                             | The turn is now in the file            |
+| Something of the stored file deleted         | The deletion, by its id                                                   | Never: an addition keeps every id      |
+| A deletion taken back                        | Its removal, where the new state holds the deletion                       | The deletion is now in the file        |
+| A comment added, edited or removed           | Comment by comment, on its mark's thread; a first comment begins it       | Its thread is gone from the new state  |
+| A thread resolved, reopened or given a state | Each state given here, on its mark's thread                               | Its thread is gone from the new state  |
+| A reaction added or taken back               | That reactor's emoji, on its comment                                      | Its comment is gone from the new state |
 
 - **A mark that is now the file's own** is one the replacement wrote into the new file under its id; a change to its
   look is lost until a file's own mark can be changed ([Marks](marks.md#changing-a-mark)).

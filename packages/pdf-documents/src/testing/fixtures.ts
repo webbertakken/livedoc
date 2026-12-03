@@ -11,6 +11,7 @@ import {
   PdfName,
   PdfNumber,
   PdfString,
+  type PdfObject,
   type PdfRef,
 } from '@libpdf/core';
 import { COMMENT_TEXT_MAX } from '@livedoc/live-updates';
@@ -606,12 +607,52 @@ export async function reviewedPdf(): Promise<Uint8Array<ArrayBuffer>> {
   return (await pdf.save()) as Uint8Array<ArrayBuffer>;
 }
 
-/** An annotation of a file as a test reads it: its name, kind, words, and the name of the annotation it answers. */
+/** The reviewed file with two more states given its highlight (comments.md "In the file"): Lee's Rejected before its
+ *  Accepted, and a state no reader names after it. */
+export async function reviewedWithStatesPdf(): Promise<Uint8Array<ArrayBuffer>> {
+  const pdf = await PDF.load(await reviewedPdf());
+  const [one] = pdf.getPages();
+  const list = one!.dict.getArray('Annots')!;
+  const highlight = list
+    .toArray()
+    .find(
+      (entry) => (pdf.getObject(entry as PdfRef) as PdfDict).getString('NM')?.asString() === 'h1',
+    ) as PdfRef;
+  const state = (entries: Record<string, PdfObject>) =>
+    list.push(
+      pdf.register(
+        PdfDict.of({
+          Type: PdfName.of('Annot'),
+          Subtype: PdfName.of('Text'),
+          Rect: reviewedBox(),
+          IRT: highlight,
+          StateModel: reviewedString('Review'),
+          ...entries,
+        }),
+      ),
+    );
+  state({
+    NM: reviewedString('h1-rejected'),
+    State: PdfName.of('Rejected'),
+    T: reviewedString('Lee'),
+    CreationDate: reviewedString(reviewedAt(7)),
+  });
+  state({
+    NM: reviewedString('h1-unnamed'),
+    State: reviewedString('Weighed'),
+    M: reviewedString(reviewedAt(11)),
+  });
+  return (await pdf.save()) as Uint8Array<ArrayBuffer>;
+}
+
+/** An annotation of a file as a test reads it: its name, kind, words, the name of the annotation it answers, and the
+ *  review state a state reply gives. */
 export type FileAnnotation = {
   readonly name: string | null;
   readonly kind: string | undefined;
   readonly contents: string | undefined;
   readonly answers: string | null;
+  readonly state?: string;
 };
 
 /** Every annotation of the file's pages, page by page: what a test checks a baked file holds (comments.md "In the
@@ -623,11 +664,13 @@ export async function fileAnnotationsOf(bytes: Uint8Array): Promise<FileAnnotati
     return annotations.map((annotation) => {
       const irt = annotation.dict.getRef('IRT');
       const answered = irt && annotations.find((a) => a.ref?.objectNumber === irt.objectNumber);
+      const state = annotation.dict.getString('State')?.asString();
       return {
         name: annotation.name,
         kind: annotation.dict.getName('Subtype')?.value,
         contents: annotation.dict.getString('Contents')?.asString(),
         answers: answered ? answered.name : null,
+        ...(state === undefined ? {} : { state }),
       };
     });
   });

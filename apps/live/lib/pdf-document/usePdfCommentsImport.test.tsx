@@ -61,6 +61,7 @@ const read = (more: Partial<Extract<CommentsImported, { ok: true }>> = {}): Comm
       page: PAGE,
       resolved: false,
       comments: [comment('a', 'Why?'), comment('r', 'Fixed')],
+      states: [],
     },
   ],
   skippedPages: 0,

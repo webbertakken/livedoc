@@ -814,3 +814,76 @@ test('Import comments reads an exported XFDF file onto another PDF', async ({
   await expect(rows).toHaveCount(3);
   expectNoPageErrors(pageErrors);
 });
+
+// comments.md "Threads" (Review state), "How a thread is kept" (a thread's states), "In the file"; marks.md "Changing a
+// mark" (Properties' History): a state given from the card's State menu shows as its chip, Accepted resolves the
+// thread, each state is listed in the mark's History and written into the file as a state reply.
+test('a thread’s state is given from its menu and listed in the mark’s history', async ({
+  page,
+  pageErrors,
+}) => {
+  test.setTimeout(120_000);
+  await page.setViewportSize({ width: 1400, height: 900 });
+  await page.goto('/explorer/all');
+  await expect(page.getByRole('heading', { name: 'My Documents' }).first()).toBeVisible();
+  await dropPdf(page, 'Lease.pdf', await textPdf(2));
+  await page.waitForURL(/\/document\//, { timeout: 30_000 });
+  const first = await pageOneDrawn(page);
+
+  await dragAcrossFirstLine(page, first, { from: 2, to: 120 });
+  await page.keyboard.press('Control+Alt+M');
+  const draft = page.getByRole('group', { name: 'New comment' });
+  await draft.getByRole('textbox', { name: 'Add a comment' }).fill('Should this clause stay?');
+  await draft.getByRole('button', { name: 'Comment', exact: true }).click();
+  const card = page.getByRole('group', { name: /^Comment by .+ on '.+', page 1$/ });
+  await expect(card).toBeVisible();
+
+  // Rejected from the State menu: the chip names it, and the thread stays open.
+  await card.getByRole('button', { name: 'State' }).click();
+  const menu = page.getByRole('menu', { name: 'State' });
+  await expect(menu.getByRole('menuitemradio')).toHaveText([
+    'Accepted',
+    'Rejected',
+    'Cancelled',
+    'Completed',
+    'None',
+  ]);
+  await menu.getByRole('menuitemradio', { name: 'Rejected' }).click();
+  await expect(card.locator('[data-pdf-thread-state="Rejected"]')).toBeVisible();
+  await page.screenshot({ path: test.info().outputPath('pdf-thread-state-chip.png') });
+
+  // Accepted resolves it: the card lets go.
+  await card.getByRole('button', { name: 'State' }).click();
+  await expect(menu.getByRole('menuitemradio', { name: 'Rejected' })).toHaveAttribute(
+    'aria-checked',
+    'true',
+  );
+  await menu.getByRole('menuitemradio', { name: 'Accepted' }).click();
+  await expect(card).toHaveCount(0);
+
+  // The mark's Properties list both states, oldest first.
+  const highlight = page.locator(`${PAGE_ONE} [data-pdf-mark-kind="highlight"]`).first();
+  const box = (await highlight.boundingBox())!;
+  await page.mouse.click(box.x + 5, box.y + box.height / 2);
+  await (await officeMenuItem(page, ['Format', 'Properties'])).click();
+  const properties = page.getByRole('complementary', { name: 'Properties' });
+  const history = properties
+    .locator('dt', { hasText: 'History' })
+    .locator('xpath=following-sibling::dd[1]');
+  await expect(history.getByRole('listitem')).toHaveText([
+    /^Rejected · .+ · /,
+    /^Accepted · .+ · /,
+  ]);
+  await page.screenshot({ path: test.info().outputPath('pdf-thread-state-history.png') });
+
+  // Written into the file: a state reply for each, answering the highlight, in order.
+  const written = await fileAnnotationsOf(await downloadedPdf(page));
+  const mark = written.find((annotation) => annotation.kind === 'Highlight')!;
+  expect(
+    written
+      .filter((annotation) => annotation.answers === mark.name && annotation.state)
+      .map((a) => a.state),
+  ).toEqual(['Rejected', 'Accepted']);
+
+  expectNoPageErrors(pageErrors);
+});
