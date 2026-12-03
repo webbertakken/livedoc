@@ -374,6 +374,8 @@ with the text document):
   It is measured on production-like transfer: the e2e stack compresses every response as docs.nu does
   ([E2E smoke](../003-system-architecture/e2e-smoke.md)). Before 2026-12-03 the stack sent files uncompressed, about
   2.7 times the bytes, so shares and costs measured before then over-weigh bytes.
+  The stack still answers over HTTP/1.1 (six connections a host), where docs.nu answers over HTTP/2 or 3, so the
+  order in which an open's requests leave and land differs from production's.
   The base for the target and the nightly probe, 2026-12-03 on `main` at `f7674df822` with the stack compressing,
   medians of five interleaved cold opens, two runs (machine load 10 to 12):
 
