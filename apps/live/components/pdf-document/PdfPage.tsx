@@ -41,10 +41,10 @@ import { PdfRotateHandle } from './PdfRotateHandle';
 import { PdfMarksOverlay, type PdfMarkReshaping } from './PdfMarksOverlay';
 import { keyResize } from '@/lib/pdf-document/pdf-mark-handles';
 import { linkBox, PdfPageLinks, percentStyle } from './PdfPageLinks';
-import { PdfPeerHolds } from './PdfPeerHolds';
+import { PdfPeerHolds, type PdfPeerFieldBox } from './PdfPeerHolds';
 import { PdfPageFields } from './PdfPageFields';
 import type { PdfPageFilling } from '@/lib/pdf-document/usePdfFieldFilling';
-import type { PdfPeerHold, PdfPeerText } from '@/lib/pdf-document/pdf-presence-held';
+import type { PdfPeerField, PdfPeerHold, PdfPeerText } from '@/lib/pdf-document/pdf-presence-held';
 import { usePdfPeerTexts } from '@/lib/pdf-document/usePdfPeerTexts';
 import type { PdfPeerDraft } from '@/lib/pdf-document/pdf-draft-store';
 import { PdfPageReading, pageRegionName } from './PdfPageReading';
@@ -86,6 +86,9 @@ type Drawn = {
   by: PdfPageDrawer;
 };
 
+/** No collaborator in a field of the page. */
+const NO_PEER_FIELDS: readonly PdfPeerField[] = [];
+
 export const PdfPage = memo(function PdfPage({
   index,
   count,
@@ -121,6 +124,7 @@ export const PdfPage = memo(function PdfPage({
   register,
   holds,
   peerTexts,
+  peerFields = NO_PEER_FIELDS,
   peerDrafts,
   threads = null,
   filling = null,
@@ -184,6 +188,8 @@ export const PdfPage = memo(function PdfPage({
   holds: readonly PdfPeerHold[];
   // Collaborators' text selections on the page, tinted in their colours.
   peerTexts: readonly PdfPeerText[];
+  // The collaborators in a field of this page, by its place in the page's tab order (fields.md "Together").
+  peerFields?: readonly PdfPeerField[];
   // Collaborators' Drawing strokes on the page as they are drawn.
   peerDrafts: readonly PdfPeerDraft[];
   // The threads on this page's marks: their counts, the one selected, and how a press opens one (comments.md).
@@ -298,6 +304,26 @@ export const PdfPage = memo(function PdfPage({
 
   // Collaborators' text selections, from the page's own text (live-editing-and-storage.md "Presence").
   const peerTextsShown = usePdfPeerTexts(index, texts, peerTexts);
+  // Collaborators in a field of the page, each at the place they are in; a place the page lacks draws nothing.
+  const pageFields = fields?.fields;
+  const peerFieldBoxes = useMemo(
+    (): readonly PdfPeerFieldBox[] =>
+      peerFields.flatMap((peer) => {
+        const field = pageFields?.[peer.at];
+        return field && !field.hidden
+          ? [
+              {
+                id: peer.id,
+                name: peer.name,
+                color: peer.color,
+                field: field.name,
+                rect: field.rect,
+              },
+            ]
+          : [];
+      }),
+    [peerFields, pageFields],
+  );
 
   // A pointer's place on the page as the file has it (marks.md: a mark is made on the page as the file has it).
   const pointAt = (client: { x: number; y: number }): PagePoint | null => {
@@ -538,10 +564,11 @@ export const PdfPage = memo(function PdfPage({
           peerDrafts={peerDrafts}
         />
       ) : null}
-      {matrix && (holds.length > 0 || peerTextsShown.length > 0) ? (
+      {matrix && (holds.length > 0 || peerTextsShown.length > 0 || peerFieldBoxes.length > 0) ? (
         <PdfPeerHolds
           holds={holds}
           texts={peerTextsShown}
+          fields={peerFieldBoxes}
           matrix={matrix}
           width={shown.width}
           height={shown.height}

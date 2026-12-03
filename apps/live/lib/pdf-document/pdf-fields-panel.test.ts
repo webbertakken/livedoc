@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import type { BlobKey } from '@livedoc/document';
 import { FieldBehaviour, type FieldValue, type PageField } from '@livedoc/pdf-documents';
 import { fieldsPanel, fieldTypeWord } from './pdf-fields-panel';
 
@@ -122,8 +123,35 @@ describe('fieldTypeWord', () => {
         field('a', { behaviour: script('AFDate_FormatEx("dd/mm/yyyy");') }),
         field('a', { type: 'dropdown' }),
         field('a', { type: 'list' }),
+        field('a', { type: 'picture' }),
         field('a', { type: 'signature' }),
       ].map(fieldTypeWord),
-    ).toEqual(['Multi-line', 'Comb', 'Password', 'Date', 'Dropdown', 'List', 'Signature']);
+    ).toEqual([
+      'Multi-line',
+      'Comb',
+      'Password',
+      'Date',
+      'Dropdown',
+      'List',
+      'Picture',
+      'Signature',
+    ]);
+  });
+
+  // fields.md "Picture fields": a picture field is filled while it holds a picture, empty without one.
+  it('says a picture field is filled while it holds a picture', () => {
+    const photo = field('photo', { type: 'picture' });
+    const picture = { key: 'd'.repeat(64) as BlobKey, type: 'png' as const, width: 4, height: 4 };
+    const held = (given?: typeof picture): ReadonlyMap<string, FieldValue> =>
+      new Map([
+        [
+          'photo',
+          { field: 'photo', value: '', by: 'Ada', at: 1, ...(given ? { picture: given } : {}) },
+        ],
+      ]);
+    const now = new Date(1);
+    expect(fieldsPanel([[photo]], new Map(), now).rows[0]!.state).toBe('Empty');
+    expect(fieldsPanel([[photo]], held(), now).rows[0]!.state).toBe('Empty');
+    expect(fieldsPanel([[photo]], held(picture), now).rows[0]!.state).toMatch(/^Filled by Ada, /);
   });
 });

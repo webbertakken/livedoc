@@ -8,6 +8,7 @@ import {
   type PageField,
   type PageInfo,
 } from '@livedoc/pdf-documents';
+import type { BlobKey } from '@livedoc/document';
 import { debugLog } from '@/lib/debug-log';
 import { track } from '@/lib/telemetry';
 import { fillField, filledValues, pdfFieldKind, shownValue } from './pdf-field-fill';
@@ -140,6 +141,42 @@ describe('fillField', () => {
   });
 });
 
+// fields.md "Picture fields": a picture field's value is its picture, with empty text; emptied, no picture.
+describe('filling a picture field', () => {
+  const photo = field({ name: 'photo', type: 'picture', value: '' });
+  const picture = { key: 'c'.repeat(64) as BlobKey, type: 'png' as const, width: 8, height: 6 };
+
+  it('holds the picture with empty text, shows it by its key, and empties it', () => {
+    const { ready, doc } = opened();
+    const fill = (given: typeof picture | undefined, shown: string) =>
+      fillField({
+        ready,
+        page: PAGE,
+        field: photo,
+        value: '',
+        picture: given,
+        shown,
+        by: 'Ada',
+        byKey: null,
+      });
+    expect(fill(picture, '')).toBe(true);
+    expect(PdfLiveChanges.fieldValues(doc)).toEqual([
+      { field: 'photo', value: '', picture, by: 'Ada', at: expect.any(Number) },
+    ]);
+    expect(track).toHaveBeenCalledWith('Pdf', 'Changed', 'Field.Picture');
+    const shown = shownValue(filledValues(doc), photo);
+    expect(shown).toBe(picture.key);
+    expect(fill(picture, picture.key)).toBe(false);
+    expect(fill(undefined, picture.key)).toBe(true);
+    expect(PdfLiveChanges.fieldValues(doc)[0]).not.toHaveProperty('picture');
+    expect(shownValue(filledValues(doc), photo)).toBe('');
+  });
+
+  it('reads an unfilled picture field as empty', () => {
+    expect(shownValue(new Map(), photo)).toBe('');
+  });
+});
+
 describe('a field’s kind and value as shown', () => {
   it('names each type a person fills', () => {
     expect(
@@ -151,9 +188,20 @@ describe('a field’s kind and value as shown', () => {
         field({ type: 'radio' }),
         field({ type: 'dropdown' }),
         field({ type: 'list' }),
+        field({ type: 'picture' }),
         field({ type: 'button' }),
       ].map(pdfFieldKind),
-    ).toEqual(['Text', 'MultiLine', 'Comb', 'TickBox', 'Radio', 'Dropdown', 'List', null]);
+    ).toEqual([
+      'Text',
+      'MultiLine',
+      'Comb',
+      'TickBox',
+      'Radio',
+      'Dropdown',
+      'List',
+      'Picture',
+      null,
+    ]);
   });
 
   it('reads the file’s value where nothing was filled: a list’s options chosen, a tick’s or Off', () => {

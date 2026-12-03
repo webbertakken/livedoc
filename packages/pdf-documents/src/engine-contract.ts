@@ -304,8 +304,13 @@ export type PdfEngine = {
    * The values people filled in (fields.md "Filling"), drawn into their fields on every page, tile and thumbnail
    * from now on, each field given none as the stored file holds it; answers how many values the file's fields do not
    * take, which are not shown. None until asked, and none again for a file opened after. The file is never changed.
+   * `pictures` holds the bytes of each picture the values name, by key (fields.md "Picture fields"): a picture not
+   * handed in leaves its field as the file drew it.
    */
-  showFieldValues(values: readonly FieldValue[]): Promise<number>;
+  showFieldValues(
+    values: readonly FieldValue[],
+    pictures?: ReadonlyMap<string, Uint8Array>,
+  ): Promise<number>;
   /**
    * Whether the open file can take an addition; a file opened only by rebuilding it cannot, and its changes are
    * written as a rewritten file (opening.md "Damaged files"). Asking reads the whole file a second time.

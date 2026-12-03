@@ -7,12 +7,13 @@
 import { useCallback, useMemo, type KeyboardEvent } from 'react';
 import type { FieldValue } from '@livedoc/pdf-documents';
 import type { OfficeActions } from '@/lib/office/office-catalogue';
+import type { FieldPictureSend } from './pdf-field-picture';
 import type { PdfFieldsPanelRow } from './pdf-fields-panel';
 import { usePdfFieldClearing, type PdfFieldClearing } from './usePdfFieldClearing';
 import { usePdfFieldFilling, type PdfPageFilling } from './usePdfFieldFilling';
 import { usePdfFieldHighlight } from './usePdfFieldHighlight';
 import { usePdfFieldTabbing } from './usePdfFieldTabbing';
-import { usePdfFormFields, type PdfFormFieldsRead } from './usePdfFormFields';
+import { usePdfFormFields, type PdfFormFields, type PdfFormFieldsRead } from './usePdfFormFields';
 import type { PdfDocumentOpen } from './usePdfDocument';
 
 type Ready = Extract<PdfDocumentOpen, { phase: 'ready' }>;
@@ -26,6 +27,12 @@ export type PdfFieldsListing = {
 
 const NONE_FILLED: ReadonlyMap<string, FieldValue> = new Map();
 
+/** The fields with every picture field read-only: where no picture may be sent (fields.md "Picture fields"). */
+const picturesFixed = (fields: PdfFormFields): PdfFormFields =>
+  fields.map((page) =>
+    page.map((field) => (field.type === 'picture' ? { ...field, readOnly: true } : field)),
+  );
+
 export function usePdfFields({
   ready,
   marking,
@@ -34,6 +41,7 @@ export function usePdfFields({
   authorKey,
   ownerId,
   onProblem,
+  sendPicture,
   listed,
   pages,
   page,
@@ -50,7 +58,9 @@ export function usePdfFields({
   authorKey: string | null;
   // The person, whose preferences hold Highlight fields.
   ownerId: string | null;
-  onProblem: (problem: string) => void;
+  onProblem: (problem: string | null) => void;
+  // Sends a picture field's picture for the document; null where the deployment stores no files.
+  sendPicture: FieldPictureSend | null;
   // Whether the Fields panel is open.
   listed: boolean;
   // The pages' scroller, and the page in view by its index.
@@ -66,12 +76,16 @@ export function usePdfFields({
   onKey: (event: KeyboardEvent<HTMLElement>) => boolean;
 } {
   const filling = marking && ready !== null;
-  const read = usePdfFormFields({
+  const form = usePdfFormFields({
     engine: ready?.engine ?? null,
     pages: ready?.pages.length ?? 0,
     form: ready?.form ?? null,
     wanted: filling || listed,
   });
+  const read = useMemo(
+    () => (sendPicture || !form.fields ? form : { ...form, fields: picturesFixed(form.fields) }),
+    [form, sendPicture],
+  );
   const highlight = usePdfFieldHighlight({ ownerId, filling, onProblem });
   const tabbing = usePdfFieldTabbing({ fields: read.fields, pages, page, goToPage, filling });
   const pageFilling = usePdfFieldFilling({
@@ -82,6 +96,8 @@ export function usePdfFields({
     focusPages,
     highlight: highlight.on,
     tab: tabbing.tab,
+    sendPicture,
+    onProblem,
   });
   const filled = pageFilling?.filled ?? NONE_FILLED;
   const clearing = usePdfFieldClearing({

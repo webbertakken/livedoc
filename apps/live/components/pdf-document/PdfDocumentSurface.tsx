@@ -205,8 +205,18 @@ export function PdfDocumentSurface({
     [ready, marks],
   );
   const marksHidden = usePdfFileMarksHidden(ready?.engine ?? null, ready?.binding.doc ?? null);
+  // custom-stamps.md "Placing one": a custom stamp's picture, and a picture field's (fields.md
+  // "Picture fields"), read from the document, as its stored file is.
+  const readStampPicture = useCallback(
+    (key: BlobKey) => deps.readBlob({ ownerId, documentId, tabId, shareCode }, key),
+    [deps, ownerId, documentId, tabId, shareCode],
+  );
   // fields.md "Filling": the values filled, drawn into the fields; another key, another drawer.
-  const fieldsShown = usePdfFieldValues(ready?.engine ?? null, ready?.binding.doc ?? null);
+  const fieldsShown = usePdfFieldValues(
+    ready?.engine ?? null,
+    ready?.binding.doc ?? null,
+    readStampPicture,
+  );
   // "Dark pages": this person's look; "Layers": theirs too, and the drawer their pages are drawn with.
   const darkPages = usePdfDarkPages({ ownerId: scope.ownerId, onProblem: setProblem });
   const layerView = usePdfLayerView(
@@ -319,11 +329,6 @@ export function PdfDocumentSurface({
         ? () => deps.readBlob({ ownerId, documentId, tabId, shareCode }, storedFile)
         : null,
     [deps, ownerId, documentId, tabId, shareCode, storedFile],
-  );
-  // custom-stamps.md "Placing one": a custom stamp's picture read from the document, as its stored file is.
-  const readStampPicture = useCallback(
-    (key: BlobKey) => deps.readBlob({ ownerId, documentId, tabId, shareCode }, key),
-    [deps, ownerId, documentId, tabId, shareCode],
   );
   const download = usePdfDownload({
     engine: ready?.engine ?? null,
@@ -509,6 +514,7 @@ export function PdfDocumentSurface({
     authorKey,
     ownerId: scope.ownerId,
     onProblem: setProblem,
+    sendPicture: customStamps?.send ?? null,
     listed: leftOpen === FIELDS_PANEL.id,
     pages: pagesElement,
     page: viewer.page,

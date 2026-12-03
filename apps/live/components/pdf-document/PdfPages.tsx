@@ -35,7 +35,9 @@ import type { PdfPageTap } from '@/lib/pdf-document/usePdfColumnZoom';
 import type { PdfMarksChosen, PdfPageChoosing } from '@/lib/pdf-document/usePdfMarkSelection';
 import {
   peerHoldsOn,
+  peerFieldsOn,
   peerTextsOn,
+  type PdfPeerField,
   type PdfPeerHold,
   type PdfPeerText,
 } from '@/lib/pdf-document/pdf-presence-held';
@@ -48,6 +50,7 @@ const NOTHING_SELECTED: readonly Quad[] = [];
 const NO_MARKS_CHOSEN: readonly string[] = [];
 const NO_HOLDS: readonly PdfPeerHold[] = [];
 const NO_TEXTS: readonly PdfPeerText[] = [];
+const NO_PEER_FIELDS: readonly PdfPeerField[] = [];
 const NO_DRAFTS: readonly PdfPeerDraft[] = [];
 
 export function PdfPages({
@@ -183,6 +186,14 @@ export function PdfPages({
         out.set(peer.place.held.page, peerTextsOn(peers, peer.place.held.page));
     return out;
   }, [peers]);
+  // The fields they are in, by page name (fields.md "Together").
+  const peerFields = useMemo(() => {
+    const out = new Map<string, readonly PdfPeerField[]>();
+    for (const peer of peers)
+      if (peer.place.held?.what === 'field' && !out.has(peer.place.held.page))
+        out.set(peer.place.held.page, peerFieldsOn(peers, peer.place.held.page));
+    return out;
+  }, [peers]);
   const draftsByPage = useMemo(() => {
     const out = new Map<string, PdfPeerDraft[]>();
     for (const draft of drafts) out.set(draft.page, [...(out.get(draft.page) ?? []), draft]);
@@ -242,6 +253,7 @@ export function PdfPages({
                   register={register}
                   holds={holds.get(page.name) ?? NO_HOLDS}
                   peerTexts={peerTexts.get(page.name) ?? NO_TEXTS}
+                  peerFields={peerFields.get(page.name) ?? NO_PEER_FIELDS}
                   peerDrafts={draftsByPage.get(page.name) ?? NO_DRAFTS}
                   threads={threads}
                   filling={filling}

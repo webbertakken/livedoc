@@ -175,7 +175,7 @@ export {
   type SignatureRead,
   type SignerCertificate,
 } from './file-signature';
-export { FieldValue } from './field-value';
+export { FieldValue, type FieldPicture } from './field-value';
 export { FieldTabOrder, type PdfTabOrder } from './field-tab-order';
 export * from './field-scripts';
 export {

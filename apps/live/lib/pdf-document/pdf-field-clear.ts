@@ -1,7 +1,7 @@
 // Clear all fields (docs/specs/035-pdf-documents/fields.md "Filling", "Together", "Share roles"): an Editor's empties
 // every field a person may fill that holds a value; a Participant's empties the values they filled, those carrying
 // their key. Emptied is a text field's and a dropdown's empty text, a tick box's and a radio group's `Off`, a list's
-// no option; written as one undo step, by who cleared them.
+// no option, a picture field's no picture; written as one undo step, by who cleared them.
 import { PdfChange, type FieldValue, type PageField, type PageInfo } from '@livedoc/pdf-documents';
 import { debugLog } from '@/lib/debug-log';
 import { track } from '@/lib/telemetry';

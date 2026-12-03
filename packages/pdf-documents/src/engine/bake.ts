@@ -23,6 +23,7 @@ import { holdList, listApart, nameOf } from './page-annotations';
 import { writeThreads, type ThreadsWritten } from './write-threads';
 import { embeddedFaces } from './embedded-faces';
 import type { Typesetter } from './typesetter';
+import { pictureFieldsOf, placePicture } from './picture-fields';
 import { openWriter } from './writer';
 
 /** What a bake writes: the live changes as plain values. */
@@ -31,7 +32,7 @@ export type BakeChanges = {
   readonly fieldValues: readonly FieldValue[];
   readonly removed: ReadonlyMap<string, RemovedKind>;
   readonly turns: ReadonlyMap<PageName, 0 | 90 | 180 | 270>;
-  /** Each picture the marks name, by key: a custom stamp's (custom-stamps.md "Placing one"). */
+  /** Each picture the marks and field values name, by key: a custom stamp's, a picture field's. */
   readonly pictures?: ReadonlyMap<string, Uint8Array>;
   /** The comment threads, each on its mark (comments.md "In the file"); none where there are none. */
   readonly threads?: readonly PdfThread[];
@@ -267,8 +268,17 @@ export async function bakeChanges(
   const threadsWritten = writeThreads(pdf, pages, changes.threads ?? [], changes.marks);
   const glyphsMissing = faces?.finish().missing ?? 0;
   const behaviourOf = (name: string) => changes.behaviours?.get(name);
-  const fieldsLost = changes.fieldValues.filter(
-    (value) => !fillField(pdf, value, behaviourOf(value.field)),
+  // fields.md "In the file": a picture field's value is written as its face; a picture given any other field is not.
+  const pictureFields = pictureFieldsOf(pdf);
+  const fieldsLost = changes.fieldValues.filter((value) =>
+    pictureFields.has(value.field)
+      ? !placePicture(
+          pdf,
+          value.field,
+          value.picture ?? null,
+          value.picture ? (changes.pictures?.get(value.picture.key) ?? null) : null,
+        )
+      : value.picture !== undefined || !fillField(pdf, value, behaviourOf(value.field)),
   ).length;
   for (const [field, value] of changes.reckoned ?? [])
     fillField(pdf, { field, value }, behaviourOf(field), true);

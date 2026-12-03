@@ -1085,6 +1085,7 @@ export const EXACT: Readonly<Record<string, string>> = {
   'Pdf|Changed|Field.Radio': 'Someone filled a radio group of a PDF.',
   'Pdf|Changed|Field.Dropdown': 'Someone filled a dropdown of a PDF.',
   'Pdf|Changed|Field.List': 'Someone filled a list of a PDF.',
+  'Pdf|Changed|Field.Picture': 'Someone chose a picture for a picture field of a PDF.',
   'Pdf|Cleared|Fields':
     'Someone used Clear all fields in a PDF: every field they may fill emptied, as one step.',
   'Pdf|Changed|StampIdentity.Title':
