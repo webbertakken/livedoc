@@ -39,8 +39,13 @@ export async function dropPdf(
   {
     asTheFileSays = true,
     beforeOpen,
+    byAddress = false,
   }: {
     asTheFileSays?: boolean;
+    // Open it by going to the address the list's link names rather than pressing it: a guest's arrival kept in This
+    // Browser moves the Explorer there once the batch is done (explorer-file-drop.md "Nothing opens"), which can land
+    // after a press and take the page back; a navigation of the page's own cannot be overtaken.
+    byAddress?: boolean;
     // Run once the drop's preview has settled and before the document opens: what watches the open surface alone.
     beforeOpen?: () => Promise<unknown>;
   } = {},
@@ -68,7 +73,9 @@ export async function dropPdf(
   await expect(added).toHaveAttribute('data-upload-preview', 'done', { timeout: 60_000 });
   await beforeOpen?.();
   // The list's own link opens it, wherever it landed (a guest's is kept in This Browser, not the pane in view).
-  await added.getByRole('link', { name, exact: true }).click();
+  const link = added.getByRole('link', { name, exact: true });
+  if (byAddress) await page.goto((await link.getAttribute('href'))!);
+  else await link.click();
 }
 
 /** Page one, once the engine has drawn it. */

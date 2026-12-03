@@ -217,8 +217,8 @@ export async function openBlankSession(page: Page): Promise<void> {
 
 // A blank Diagram document through the wizard: Diagram on the Mode step, Create, then the start screen's × (a blank
 // canvas, docs/specs/007-editor/start-diagramming.md "Bringing it back").
-export async function startBlankDocument(page: Page): Promise<void> {
-  await createInMode(page, 'diagram');
+export async function startBlankDocument(page: Page, url = '/new'): Promise<void> {
+  await createInMode(page, 'diagram', url);
   const start = startScreen(page, /^Start Diagramming$/);
   await start.getByRole('button', { name: 'Close' }).click();
   await start.waitFor({ state: 'detached' });
