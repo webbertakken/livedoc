@@ -2,6 +2,7 @@ import { debugLog } from '@/lib/debug-log';
 import { DOCUMENT_CONTENT_CODE } from '@/lib/editor-deferred-code';
 import { prefetchWhenIdle } from '@/lib/idle-prefetch';
 import { afterPageScripts } from '@/lib/open-path/page-scripts';
+import { reportTabCodeFailure } from '@/lib/tab-code-failure';
 
 // The canvas's code (docs/specs/006-document/kinds-outside-the-canvas.md "The canvas's code"): the canvas, its palette
 // and toolbars, and the chrome only a canvas uses, as one chunk the document page loads on demand, so a document whose
@@ -68,6 +69,7 @@ export function loadCanvasCode(reason: CanvasCodeReason): Promise<boolean> {
       if (neededWhileRunning) {
         failed = true;
         console.warn(`[canvas-code] failed reason=${reason}`, error);
+        reportTabCodeFailure('Canvas', error);
         onNeededFailure(error);
       } else {
         debugLog(`[canvas-code] failed reason=${reason} ${String(error)}`);

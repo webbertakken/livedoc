@@ -1,5 +1,6 @@
 import { debugLog } from '@/lib/debug-log';
 import { afterPageScripts } from '@/lib/open-path/page-scripts';
+import { reportTabCodeFailure } from '@/lib/tab-code-failure';
 import {
   KIND_FAMILY_IDS,
   KIND_FAMILY_LOADERS,
@@ -74,6 +75,7 @@ export function loadKindFamily(id: KindFamilyId, reason: LoadReason): Promise<bo
       if (neededWhileRunning.has(id)) {
         failed.add(id);
         console.warn(`[element-kinds] failed family=${id} reason=${reason}`, error);
+        reportTabCodeFailure('Family', error);
         onNeededFailure(error, id);
       } else {
         debugLog(`[element-kinds] failed family=${id} reason=${reason} ${String(error)}`);

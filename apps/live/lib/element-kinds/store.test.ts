@@ -1,5 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+const reportTabCodeFailure = vi.hoisted(() => vi.fn());
+vi.mock('@/lib/tab-code-failure', () => ({ reportTabCodeFailure }));
+
 // Each family's loader is a promise the test settles, so every state is reached on purpose.
 const pending = new Map<string, { resolve: (m: unknown) => void; reject: (e: unknown) => void }>();
 const calls: string[] = [];
@@ -80,6 +83,8 @@ describe('the kind families store', () => {
     expect(failedKindFamilies()).toEqual(['embeds']);
     expect(onFailure).toHaveBeenCalledWith(error, 'embeds');
     expect(console.warn).toHaveBeenCalled();
+    // telemetry.md "TabCode": never unrecorded.
+    expect(reportTabCodeFailure).toHaveBeenCalledWith('Family', error);
 
     const retry = retryFailedKindFamilies();
     pending.get('embeds')!.resolve({});
