@@ -29,7 +29,7 @@ export function NotebookSyncMark({ syncedAt }: { syncedAt: number }) {
         tabIndex={0}
         aria-label={`${SOURCE}, ${line.charAt(0).toLowerCase()}${line.slice(1)}`}
         data-notebook-sync=""
-        className="inline-flex h-6 w-6 items-center justify-center rounded-control outline-none focus-visible:ring-2 focus-visible:ring-brand-500 [&>svg]:h-4 [&>svg]:w-4"
+        className="inline-flex size-chip items-center justify-center rounded-control outline-none focus-visible:ring-2 focus-visible:ring-brand-500 [&>svg]:size-icon-row"
       >
         <RemarkableSourceIcon />
       </span>
