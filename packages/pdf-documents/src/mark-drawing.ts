@@ -32,7 +32,13 @@ import type {
 } from './mark';
 import { Mark } from './mark';
 import { StampLayout } from './stamp-layout';
-import { NOTE_INK, noteDrawing, type NoteShape } from './note-glyphs';
+import {
+  NOTE_INK,
+  noteDrawing,
+  pinnedDrawing,
+  type NoteShape,
+  type PinnedShape,
+} from './note-glyphs';
 
 /** What of a mark its drawing reads. */
 export type LineShape = Pick<LineMark, 'kind' | 'line' | 'width' | 'lineStyle' | 'lineEnd'>;
@@ -53,7 +59,8 @@ export type MarkShape =
   | StampShape
   | PolyShape
   | NoteShape
-  | InsertShape;
+  | InsertShape
+  | PinnedShape;
 
 /** An Insert text as it draws: its caret, ‸, filling its box, its point at the box's top middle (marks.md "Making a
  *  mark": Insert text). */
@@ -367,6 +374,7 @@ export const MarkDrawing = {
     if (mark.kind === 'stamp') return { fills: [], strokes: [StampLayout.border(mark)] };
     if (mark.kind === 'note') return { fills: [], ...noteDrawing(mark), ink: NOTE_INK };
     if (mark.kind === 'insert') return { fills: [caretOf(mark.rect)], strokes: [] };
+    if (mark.kind === 'pinned') return { fills: [], ...pinnedDrawing(mark), ink: NOTE_INK };
     if ('rect' in mark) return shapeDrawing(mark);
     const { kind, quads } = mark;
     return kind === 'highlight'

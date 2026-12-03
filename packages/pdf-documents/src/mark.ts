@@ -3,8 +3,10 @@
 // file as one annotation by the bake. The kinds join as they are built: the four that mark text, named by the file's
 // own word for each (`Highlight`, `Underline`, `StrikeOut`, `Squiggly`); the Drawing (`Ink`); the Line and the Arrow
 // (`Line`); the Rectangle and the Ellipse (`Square`, `Circle`); the Text and the Callout (`FreeText`); the stamp
-// (`Stamp`); the Note (`Text`); the Insert text (`Caret`).
+// (`Stamp`); the Note (`Text`); the Insert text (`Caret`); the Pinned file (`FileAttachment`).
+import { isBlobKey, type BlobKey } from '@livedoc/document';
 import { CustomStamp, type StampPicture } from './custom-stamp';
+import { EmbeddedFile } from './embedded-file';
 import {
   PDF_DRAWING_MAX_POINTS,
   PDF_POLYGON_MAX_CORNERS,
@@ -14,6 +16,7 @@ import {
   PDF_MARK_WIDTH_MAX_PT,
   PDF_MARK_WIDTH_MIN_PT,
   PDF_MAX_COORDINATE,
+  PDF_PINNED_FILE_MAX_BYTES,
   PDF_STAMP_LINE_MAX_CHARS,
   PDF_TEXT_SIZE_MAX_PT,
   PDF_TEXT_SIZE_MIN_PT,
@@ -54,6 +57,7 @@ export const MARK_KINDS = [
   'stamp',
   'note',
   'insert',
+  'pinned',
 ] as const;
 export type MarkKind = (typeof MARK_KINDS)[number];
 
@@ -122,6 +126,7 @@ export const MARK_KIND_LABELS = {
   stamp: 'Stamp',
   note: 'Note',
   insert: 'Insert text',
+  pinned: 'Pinned file',
 } as const satisfies Readonly<Record<MarkKind, string>>;
 
 /** What a mark drawn as a line holds of its line's look past its width. */
@@ -266,6 +271,25 @@ export type InsertMark = MarkBase & {
   readonly text: string;
 };
 
+/** The file a Pinned file holds: its bytes' key in the blob store, and its name, size and type as given, cleaned. */
+export type PinnedFile = {
+  readonly key: BlobKey;
+  /** Cleaned as an embedded file's name is (embedded-file.ts); never empty. */
+  readonly name: string;
+  /** In bytes, at most `PDF_PINNED_FILE_MAX_BYTES`. */
+  readonly size: number;
+  /** A type as types are written (`text/plain`); empty for none. */
+  readonly type: string;
+};
+
+/** A Pinned file (marks.md "Kinds"): a paperclip in a box, placed by a press, holding a file. */
+export type PinnedFileMark = MarkBase & {
+  readonly kind: 'pinned';
+  /** The box its paperclip is drawn in, `PDF_NOTE_SIZE_PT` square when made here. */
+  readonly rect: Box;
+  readonly file: PinnedFile;
+};
+
 export type Mark =
   | TextMark
   | DrawingMark
@@ -275,7 +299,8 @@ export type Mark =
   | TypedMark
   | StampMark
   | NoteMark
-  | InsertMark;
+  | InsertMark
+  | PinnedFileMark;
 
 // A LiveDoc id, or a file mark's own: its `NM` as files name marks (a GUID in braces, dotted names) or `o:<object>`.
 const ID = /^[A-Za-z0-9_.:{}-]{1,64}$/;
@@ -339,6 +364,7 @@ export type CalloutInput = Omit<CalloutMark, 'kind' | 'modifiedAt'>;
 export type StampInput = Omit<StampMark, 'kind' | 'modifiedAt'>;
 export type NoteInput = Omit<NoteMark, 'kind' | 'modifiedAt'>;
 export type InsertInput = Omit<InsertMark, 'kind' | 'modifiedAt'>;
+export type PinnedFileInput = Omit<PinnedFileMark, 'kind' | 'modifiedAt'>;
 
 /** What every kind holds, checked and bounded; null where any of it is not what a mark holds. */
 /** A subject as a mark holds it: trimmed, cut to its most; nothing for none, or a blank one. */
@@ -547,6 +573,26 @@ function insertOf(base: MarkBase, v: Record<string, unknown>): InsertMark | null
   };
 }
 
+/** A Pinned file's file, checked and cleaned; null where it is none. */
+function pinnedFileOf(value: unknown): PinnedFile | null {
+  if (typeof value !== 'object' || value === null) return null;
+  const v = value as Record<string, unknown>;
+  if (!isBlobKey(v.key) || typeof v.name !== 'string' || typeof v.type !== 'string') return null;
+  if (typeof v.size !== 'number' || !Number.isSafeInteger(v.size)) return null;
+  if (v.size < 0 || v.size > PDF_PINNED_FILE_MAX_BYTES) return null;
+  const cleaned = EmbeddedFile.of({ name: v.name, size: v.size, type: v.type, description: '' });
+  if (!cleaned.name) return null;
+  return { key: v.key, name: cleaned.name, size: v.size, type: cleaned.type };
+}
+
+function pinnedOf(base: MarkBase, v: Record<string, unknown>): PinnedFileMark | null {
+  const file = pinnedFileOf(v.file);
+  if (!isFour(v.rect) || !file) return null;
+  const [left, bottom, right, top] = v.rect;
+  if (left >= right || bottom >= top) return null;
+  return { ...base, kind: 'pinned', rect: [left, bottom, right, top], file };
+}
+
 /** A custom stamp's picture, where the stamp is one and the picture whole; nothing for any other stamp. */
 function pictureOf(stamp: string, value: unknown): { picture?: StampPicture } {
   const picture = CustomStamp.isId(stamp) ? CustomStamp.picture(value) : null;
@@ -574,6 +620,7 @@ const KIND_OF: Readonly<
   stamp: stampOf,
   note: noteOf,
   insert: insertOf,
+  pinned: pinnedOf,
 };
 
 /** Every x, y of a mark's geometry, flat. */
@@ -652,6 +699,10 @@ export const Mark = {
   /** An Insert text in its caret's box, or null when what is given is no Insert text. */
   insert: (input: InsertInput): InsertMark | null =>
     Mark.parse({ ...input, kind: 'insert', modifiedAt: input.createdAt }) as InsertMark | null,
+
+  /** A Pinned file in its paperclip's box, or null when what is given is no Pinned file. */
+  pinned: (input: PinnedFileInput): PinnedFileMark | null =>
+    Mark.parse({ ...input, kind: 'pinned', modifiedAt: input.createdAt }) as PinnedFileMark | null,
 
   /** A Line's or an Arrow's second end until changed. */
   firstEnd: (kind: LineMarkKind): LineEnd => FIRST_ENDS[kind],

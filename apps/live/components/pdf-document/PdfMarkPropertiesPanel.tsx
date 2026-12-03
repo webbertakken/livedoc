@@ -6,11 +6,13 @@
 // this look the default" for its kind's tool.
 import { useState } from 'react';
 import {
+  EmbeddedFile,
   NOTE_GLYPHS,
   PDF_MARK_SUBJECT_MAX_CHARS,
   type Mark,
   type NoteGlyph,
   type NoteMark,
+  type PinnedFileMark,
 } from '@livedoc/pdf-documents';
 import {
   OFFICE_PANEL_CONTROL,
@@ -23,6 +25,8 @@ import {
   type OfficePanelSpec,
 } from '@/lib/office/office-panels';
 import { MARK_PROPERTIES } from '@/lib/pdf-document/pdf-menus';
+import { PINNED_FILE_COPY } from '@/lib/pdf-document/pdf-pinned-file';
+import { EMBEDDED_COPY } from './PdfEmbeddedFilesPanel';
 import {
   angleShown,
   angleTyped,
@@ -166,6 +170,34 @@ function AngleField({
   );
 }
 
+/** A Pinned file's Save file, with the warning a file that runs on a computer carries (security.md "Embedded files"). */
+function SaveFileField({ mark, onSave }: { mark: PinnedFileMark; onSave: () => Promise<boolean> }) {
+  const [failed, setFailed] = useState(false);
+  const runs = EmbeddedFile.of({ ...mark.file, description: '' }).runs;
+  return (
+    <div className="flex flex-col gap-1 px-2 py-2">
+      {runs ? (
+        <span data-pdf-pinned-runs className="text-supporting text-(--office-ink)">
+          {EMBEDDED_COPY.runs}
+        </span>
+      ) : null}
+      <button
+        type="button"
+        onClick={() => void onSave().then((saved) => setFailed(!saved))}
+        aria-label={`Save ${mark.file.name}`}
+        className="h-field self-start rounded-control border border-(--office-line) px-3 text-body text-(--office-ink) outline-none hover:bg-(--office-hover) focus-visible:ring-2 focus-visible:ring-(--office-focus)"
+      >
+        Save file
+      </button>
+      {failed ? (
+        <span role="status" className="text-supporting">
+          {PINNED_FILE_COPY.not_saved}
+        </span>
+      ) : null}
+    </div>
+  );
+}
+
 export function PdfMarkPropertiesPanel({ properties }: { properties: PdfMarkProperties }) {
   const [width, setWidth] = useState<number>(OFFICE_PANEL_WIDTH.initial);
   const { mark, makeDefault } = properties;
@@ -204,6 +236,9 @@ export function PdfMarkPropertiesPanel({ properties }: { properties: PdfMarkProp
               <GlyphField mark={mark} onGlyph={properties.setGlyph} />
             ) : null}
           </dl>
+          {mark.kind === 'pinned' && properties.saveFile ? (
+            <SaveFileField key={mark.id} mark={mark} onSave={properties.saveFile} />
+          ) : null}
           {makeDefault ? (
             <button
               type="button"

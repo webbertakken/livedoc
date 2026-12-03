@@ -22,6 +22,7 @@ import {
   type Box,
   type DrawingMark,
   type InsertMark,
+  type PinnedFileMark,
   type LineEnd,
   type LineMark,
   type NoteMark,
@@ -438,6 +439,48 @@ function annotateInsert(pdf: PDF, page: PDFPage, mark: InsertMark): PdfDict {
   return dict;
 }
 
+/** LiveDoc's private entry on a Pinned file's `FileAttachment`: the key of the bytes it embeds (marks.md "In the
+ *  file"), so it is read back as LiveDoc's only where the bytes are those. */
+export const PINNED_FILE_KEY = 'LDk';
+
+/**
+ * A Pinned file's `FileAttachment` (marks.md "In the file"): `Name` `Paperclip`, `Rect` its box, `C` its colour, its
+ * appearance its paperclip as the page draws it, and `FS` its file: `F` and `UF` its name, `EF` `F` its bytes as an
+ * embedded file stream with `Subtype` its type and `Params` `Size`. The engine refuses the bake before its bytes are
+ * missing, so `bytes` is always the file's.
+ */
+function annotatePinned(pdf: PDF, page: PDFPage, mark: PinnedFileMark, bytes: Uint8Array): PdfDict {
+  const { file } = mark;
+  const embedded = PdfStream.fromDict(
+    {
+      Type: PdfName.of('EmbeddedFile'),
+      ...(file.type ? { Subtype: PdfName.of(file.type) } : {}),
+      Params: PdfDict.of({ Size: PdfNumber.of(bytes.byteLength) }),
+    },
+    bytes,
+  );
+  const dict = PdfDict.of({
+    Type: PdfName.of('Annot'),
+    Subtype: PdfName.of('FileAttachment'),
+    Rect: boxArray(mark.rect),
+    Name: PdfName.of('Paperclip'),
+    C: new PdfArray([1, 3, 5].map((at) => PdfNumber.of(channelOf(mark.colour, at)))),
+    F: PdfNumber.of(PRINT),
+    FS: PdfDict.of({
+      Type: PdfName.of('Filespec'),
+      F: PdfString.fromString(file.name),
+      UF: PdfString.fromString(file.name),
+      EF: PdfDict.of({ F: pdf.register(embedded) }),
+    }),
+    [PINNED_FILE_KEY]: PdfString.fromString(file.key),
+    AP: streamOf(pdf, appearanceOf(MarkDrawing.of(mark), mark)),
+  });
+  const list = page.dict.getArray('Annots');
+  if (list) list.push(pdf.register(dict));
+  else page.dict.set('Annots', PdfArray.of(pdf.register(dict)));
+  return dict;
+}
+
 /** Each line end as the standard's `LE` names it. */
 const FILE_ENDS = {
   none: 'None',
@@ -476,7 +519,7 @@ function subtypeOf(page: PDFPage, mark: LineMark | ShapeMark, color: ReturnType<
 
 /**
  * One mark as its annotation on its page, answered as its dictionary: a text mark as its kind's, a Drawing as `Ink`, a
- * line or shape as its own, a Text or a Callout as `FreeText`, a stamp as `Stamp`, a Note as `Text`, an Insert text as `Caret`.
+ * line or shape as its own, a Text or a Callout as `FreeText`, a stamp as `Stamp`, a Note as `Text`, an Insert text as `Caret`, a Pinned file as `FileAttachment`.
  */
 export function annotate(
   pdf: PDF,
@@ -506,11 +549,13 @@ export function annotate(
         ? annotateNote(pdf, page, mark)
         : mark.kind === 'insert'
           ? annotateInsert(pdf, page, mark)
-          : mark.kind === 'drawing'
-            ? annotateDrawing(pdf, page, mark, color)
-            : Mark.isPoly(mark)
-              ? annotatePoly(pdf, page, mark)
-              : annotateDragged(pdf, page, mark, color);
+          : mark.kind === 'pinned'
+            ? annotatePinned(pdf, page, mark, pictures.get(mark.file.key)!)
+            : mark.kind === 'drawing'
+              ? annotateDrawing(pdf, page, mark, color)
+              : Mark.isPoly(mark)
+                ? annotatePoly(pdf, page, mark)
+                : annotateDragged(pdf, page, mark, color);
   annotation.set('T', PdfString.fromString(mark.author));
   annotation.set('CA', PdfNumber.of(mark.opacity));
   return annotation;

@@ -64,6 +64,7 @@ import { usePdfShapes } from './usePdfShapes';
 import { usePdfToolLine } from './usePdfToolLine';
 import type { PdfCustomStampsHome } from './usePdfCustomStamps';
 import type { PdfStampIdentity } from './usePdfStampIdentity';
+import { usePdfPinnedFileTool } from './usePdfPinnedFileTool';
 import { usePdfStampTool } from './usePdfStampTool';
 import { usePdfToolControl } from './usePdfToolControl';
 import { usePdfTyping } from './usePdfTyping';
@@ -131,6 +132,7 @@ const toolName = (tool: PdfPageTool): string => {
   if (tool === 'stamp') return 'Stamp';
   if (tool === 'note') return 'Note';
   if (tool === 'insert') return 'Insert';
+  if (tool === 'pinned') return 'PinnedFile';
   if (isShapeTool(tool)) return SHAPE_NAMES[tool];
   if (isTypedTool(tool)) return TYPED_NAMES[tool];
   return TEXT_MARK_NAMES[tool];
@@ -290,6 +292,14 @@ export function usePdfMarkTools({
   const typedTools = usePdfToolControl(TYPED_CONTROL, offered);
   const drawingTools = usePdfToolControl(DRAWING_CONTROL, offered);
   const erasing = usePdfErase({ ready, erasing: inHand === 'erase' });
+  const pinnedTool = usePdfPinnedFileTool({
+    ready,
+    author,
+    authorKey,
+    home: custom,
+    ...offered,
+    onProblem,
+  });
   const stampTool = usePdfStampTool({
     ready,
     author,
@@ -337,6 +347,7 @@ export function usePdfMarkTools({
       ...shapeTools.actions,
       ...typedTools.actions,
       ...stampTool.actions,
+      ...pinnedTool.actions,
       ...drawingTools.actions,
       // The toolbar's Highlight: the held tool last used; pressed again, back to Select.
       [TEXT_MARK_TOOLS]: {
@@ -357,6 +368,7 @@ export function usePdfMarkTools({
     typedTools.actions,
     drawingTools.actions,
     stampTool.actions,
+    pinnedTool.actions,
   ]);
 
   const choices = useMemo<OfficeChoices>(
@@ -448,7 +460,7 @@ export function usePdfMarkTools({
     ink,
     shaping,
     typing: typed.typing,
-    stamping: stampTool.stamping,
+    stamping: stampTool.stamping ?? pinnedTool.stamping,
     customStampDialog: stampTool.customStampDialog,
     manageStampsDialog: stampTool.manageStampsDialog,
     erasing,

@@ -1,9 +1,10 @@
-// How a Note is drawn (docs/specs/035-pdf-documents/marks.md "Kinds", "Changing a mark": a Note's glyph): a body in the
+// How a Note and a Pinned file are drawn (docs/specs/035-pdf-documents/marks.md "Kinds", "Changing a mark": a Note's
+// glyph; a Pinned file's paperclip): a body in the
 // Note's colour, outlined, with its glyph's lines over it in a dark ink that shows on any colour. Each glyph is drawn in
 // a unit square scaled to the Note's box, y up as page space is; curves are runs of points, so the overlay, a thumbnail
 // and the appearance a bake writes draw it alike. Pure geometry.
 import type { PagePoint } from './engine-contract';
-import type { NoteGlyph, NoteMark } from './mark';
+import type { Box, NoteGlyph, NoteMark, PinnedFileMark } from './mark';
 
 /** Each glyph as the standard's `Name` for a `Text` (marks.md "In the file"). */
 export const NOTE_FILE_NAMES = {
@@ -184,11 +185,36 @@ const GLYPHS: Readonly<Record<NoteGlyph, GlyphArt>> = {
   },
 };
 
+/** (default) A Pinned file's paperclip: one wire, round its three bends, on a Note's body. */
+const PAPERCLIP: GlyphArt = {
+  body: SQUARE,
+  lines: [
+    [
+      [0.56, 0.36],
+      ...arc(0.48, 0.66, 0.08, 0, Math.PI),
+      ...arc(0.51, 0.3, 0.11, Math.PI, 2 * Math.PI),
+      ...arc(0.48, 0.72, 0.14, 0, Math.PI),
+      [0.34, 0.4],
+    ],
+  ],
+};
+
 /** What of a Note its drawing reads. */
 export type NoteShape = Pick<NoteMark, 'kind' | 'rect' | 'glyph' | 'colour'>;
 
 /** A Note's drawing in page space: its body filled in its colour, then its outline and glyph in the ink. */
-export function noteDrawing({ rect, glyph, colour }: NoteShape): {
+export function noteDrawing({ rect, glyph, colour }: NoteShape): GlyphDrawing {
+  return glyphDrawing(rect, GLYPHS[glyph ?? 'comment'], colour);
+}
+
+/** What of a Pinned file its drawing reads. */
+export type PinnedShape = Pick<PinnedFileMark, 'kind' | 'rect' | 'colour'>;
+
+/** A Pinned file's drawing in page space: a Note's body in its colour, and its paperclip in the ink. */
+export const pinnedDrawing = ({ rect, colour }: PinnedShape): GlyphDrawing =>
+  glyphDrawing(rect, PAPERCLIP, colour);
+
+type GlyphDrawing = {
   readonly fill: { readonly points: readonly PagePoint[]; readonly colour: string };
   readonly strokes: readonly {
     readonly points: readonly PagePoint[];
@@ -196,14 +222,15 @@ export function noteDrawing({ rect, glyph, colour }: NoteShape): {
     readonly round: true;
     readonly closed: boolean;
   }[];
-} {
+};
+
+function glyphDrawing(rect: Box, art: GlyphArt, colour: string): GlyphDrawing {
   const [left, bottom, right, top] = rect;
   const side = Math.min(right - left, top - bottom);
   const at = ([u, v]: Unit): PagePoint => ({
     x: left + u * (right - left),
     y: bottom + v * (top - bottom),
   });
-  const art = GLYPHS[glyph ?? 'comment'];
   const width = side * NOTE_LINE_SHARE;
   const body = art.body.map(at);
   return {

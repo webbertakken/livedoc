@@ -1,9 +1,12 @@
 // @vitest-environment jsdom
 // docs/specs/035-pdf-documents/marks.md "Changing a mark": Properties reads the one mark selected, its subject a field
 // changed by Enter or leaving it and put back by Escape, and "Make this look the default"; with none it says so.
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
+import type { BlobKey } from '@livedoc/document';
 import { Mark, PageName } from '@livedoc/pdf-documents';
+import { PINNED_FILE_COPY } from '@/lib/pdf-document/pdf-pinned-file';
+import { EMBEDDED_COPY } from './PdfEmbeddedFilesPanel';
 import type { PdfMarkProperties } from '@/lib/pdf-document/usePdfMarkProperties';
 import { NO_MARK_COPY, PdfMarkPropertiesPanel } from './PdfMarkPropertiesPanel';
 
@@ -27,6 +30,7 @@ function panel(over: Partial<PdfMarkProperties> = {}) {
     setGlyph: null,
     setAngle: vi.fn(),
     makeDefault: vi.fn(),
+    saveFile: null,
     actions: {},
     focusNonce: 0,
     ...over,
@@ -129,5 +133,41 @@ describe('a Note’s Properties', () => {
     ]);
     fireEvent.change(glyph, { target: { value: 'key' } });
     expect(setGlyph).toHaveBeenCalledWith('key');
+  });
+});
+
+// marks.md "Making a mark": a Pinned file's file, its size, Save file, and the warning a file that runs carries.
+describe('the Properties panel on a Pinned file', () => {
+  const pinned = (name: string) =>
+    Mark.pinned({
+      id: 'p',
+      page: PageName.ofObject(3),
+      rect: [0, 0, 20, 20],
+      colour: '#fdf1a9',
+      opacity: 1,
+      author: 'Ada',
+      createdAt: 1,
+      file: { key: 'b'.repeat(64) as BlobKey, name, size: 2048, type: '' },
+    })!;
+
+  it('reads its file and size, and saves it', async () => {
+    const saveFile = vi.fn(() => Promise.resolve(true));
+    panel({ mark: pinned('terms.txt'), saveFile });
+    expect(screen.getByText('terms.txt')).toBeTruthy();
+    expect(screen.getByText('2 kB')).toBeTruthy();
+    expect(screen.queryByText(EMBEDDED_COPY.runs)).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Save terms.txt' }));
+    await waitFor(() => expect(saveFile).toHaveBeenCalled());
+    expect(screen.queryByRole('status')).toBeNull();
+  });
+
+  it('warns of a file that runs on a computer, and says so where it could not be saved', async () => {
+    panel({ mark: pinned('setup.exe'), saveFile: () => Promise.resolve(false) });
+    expect(screen.getByText(EMBEDDED_COPY.runs)).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Save setup.exe' }));
+    expect(await screen.findByRole('status')).toHaveProperty(
+      'textContent',
+      PINNED_FILE_COPY.not_saved,
+    );
   });
 });

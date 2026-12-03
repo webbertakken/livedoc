@@ -93,6 +93,9 @@ export const PDF_ARROW_HEAD_WIDTHS = 4;
 export const PDF_ARROW_HEAD_MIN_PT = 6;
 /** (default) A Note's glyph, square, in points (marks.md "Limits"). Safe range: 12 to 32. */
 export const PDF_NOTE_SIZE_PT = 20;
+/** (default) The largest file a Pinned file holds, in bytes: written into the bake, which must itself fit a file tab's
+ *  cap (marks.md "Limits"). Safe range: 1 MiB to 50 MiB. */
+export const PDF_PINNED_FILE_MAX_BYTES = 26_214_400;
 /** (default) A Text box opened by a press, in points, before it narrows to its words (marks.md "Limits"). Safe
  *  range: 144 to 360. */
 export const PDF_TEXT_BOX_WIDTH_PT = 216;

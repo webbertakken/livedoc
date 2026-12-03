@@ -22,6 +22,7 @@ import {
 } from '@/lib/pdf-document/pdf-panels';
 import { PdfEmbeddedFilesPanel } from './PdfEmbeddedFilesPanel';
 import { PdfLayersPanel } from './PdfLayersPanel';
+import { PdfPinnedFilesList } from './PdfPinnedFilesList';
 import type { PdfLayerView } from '@/lib/pdf-document/usePdfLayerView';
 import { PdfOutlinePanel } from './PdfOutlinePanel';
 import { PdfThumbnails } from './PdfThumbnails';
@@ -79,7 +80,10 @@ export function PdfLeftPanel({
             <PdfOutlinePanel engine={engine} pages={pages} page={page} onFollow={onFollow} />
           ) : null}
           {open.id === EMBEDDED_FILES_PANEL.id ? (
-            <PdfEmbeddedFilesPanel engine={engine} onOpenPdf={onOpenPdf} />
+            <>
+              <PdfEmbeddedFilesPanel engine={engine} onOpenPdf={onOpenPdf} />
+              <PdfPinnedFilesList marks={marks} pages={pages} />
+            </>
           ) : null}
           {open.id === LAYERS_PANEL.id ? (
             <PdfLayersPanel

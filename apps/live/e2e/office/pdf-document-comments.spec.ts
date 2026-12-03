@@ -358,6 +358,60 @@ test('Insert text and Replace text are marks with their threads, written as care
   expectNoPageErrors(pageErrors);
 });
 
+// marks.md "Making a mark": A Pinned file, a file chosen then placed by a press, saved again from Properties; "In the
+// file": a FileAttachment embedding it.
+test('A Pinned file is placed, saved again, and written into the file', async ({
+  page,
+  pageErrors,
+}) => {
+  test.setTimeout(120_000);
+  await page.setViewportSize({ width: 1400, height: 900 });
+  await page.goto('/explorer/all');
+  await expect(page.getByRole('heading', { name: 'My Documents' }).first()).toBeVisible();
+  await dropPdf(page, 'Lease.pdf', await textPdf(2));
+  await page.waitForURL(/\/document\//, { timeout: 30_000 });
+  const first = await pageOneDrawn(page);
+
+  // Insert > Pinned file…: the file chosen and sent, then the tool in hand holding it.
+  const [chooser] = await Promise.all([
+    page.waitForEvent('filechooser'),
+    (await officeMenuItem(page, ['Insert', 'Pinned file…'])).click(),
+  ]);
+  await chooser.setFiles({
+    name: 'terms.txt',
+    mimeType: 'text/plain',
+    buffer: Buffer.from('The terms, as agreed.'),
+  });
+  await expect(page.locator('[data-pdf-tool]')).toHaveAttribute('data-pdf-tool', 'pinned');
+
+  // A press: its paperclip there, Select in hand again.
+  const box = (await first.boundingBox())!;
+  await page.mouse.click(box.x + box.width * 0.7, box.y + box.height * 0.3);
+  const pinned = page.locator(`${PAGE_ONE} [data-pdf-mark-kind="pinned"]`);
+  await expect(pinned).toHaveCount(1);
+  await expect(page.locator('[data-pdf-tool]')).toHaveAttribute('data-pdf-tool', 'select');
+
+  // Chosen, its Properties read its file; Save file saves its bytes under its name.
+  const at = (await pinned.boundingBox())!;
+  await page.mouse.click(at.x + at.width / 2, at.y + at.height / 2);
+  await (await officeMenuItem(page, ['Format', 'Properties'])).click();
+  const panel = page.locator('[data-pdf-mark-properties]');
+  await expect(panel).toContainText('terms.txt');
+  await page.screenshot({ path: test.info().outputPath('pdf-pinned-file.png') });
+  const [saved] = await Promise.all([
+    page.waitForEvent('download'),
+    page.getByRole('button', { name: 'Save terms.txt' }).click(),
+  ]);
+  expect(saved.suggestedFilename()).toBe('terms.txt');
+  expect(await readFile(await saved.path(), 'utf8')).toBe('The terms, as agreed.');
+
+  // Downloaded: a FileAttachment.
+  const written = await fileAnnotationsOf(await downloadedPdf(page));
+  expect(written.filter((annotation) => annotation.kind === 'FileAttachment')).toHaveLength(1);
+
+  expectNoPageErrors(pageErrors);
+});
+
 // live-editing-and-storage.md "Replacing the stored file": a replacement keeps the comment threads, by their marks'
 // ids, which the new file names its marks by; the mark is the file's own now, and its thread stands beside it.
 test('a thread outlives a replacement of the stored file, on the mark the new file holds', async ({

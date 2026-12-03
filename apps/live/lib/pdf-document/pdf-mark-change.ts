@@ -36,6 +36,7 @@ export const MARK_KIND_NAMES = {
   stamp: 'Stamp',
   note: 'Note',
   insert: 'Insert',
+  pinned: 'PinnedFile',
 } as const satisfies Readonly<Record<MarkKind, string>>;
 
 export { MARK_KIND_LABELS };

@@ -17,6 +17,7 @@ import {
 } from '../mark';
 import { MarkDrawing } from '../mark-drawing';
 import { NOTE_FILE_NAMES } from '../note-glyphs';
+import { pinnedValue, readPinnedFile } from './read-pinned-file';
 import type { PageName } from '../page-name';
 import { PdfDate } from '../pdf-date';
 import {
@@ -468,6 +469,13 @@ function valueOf(
       rect: innerBox(file, annotation, rect),
       text: '',
     };
+  // A `FileAttachment` is a Pinned file only where LiveDoc pinned the bytes it embeds (marks.md "In the file").
+  if (subtype === 'fileattachment') {
+    const pinned = readPinnedFile(file, annotation, mark);
+    return pinned
+      ? { ...baseOf(mark, name, mark.colour), ...pinnedValue(rect, pinned) }
+      : undefined;
+  }
   if (subtype === 'stamp') {
     const fileName = file.written(64, (buffer, size) =>
       p.FPDFAnnot_GetStringValue(annotation, 'Name', buffer, size),

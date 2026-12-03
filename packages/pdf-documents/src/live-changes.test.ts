@@ -250,6 +250,26 @@ describe('pdfDigest', () => {
     expect(collab.actions).toEqual([]);
   });
 
+  // blob-store.md "Holds and retention": a PDF tab holds the file its Pinned files name.
+  it('names a Pinned file’s file among its blobs', () => {
+    const doc = PdfLiveChanges.load();
+    const key = 'b'.repeat(64) as BlobKey;
+    PdfLiveChanges.addMark(
+      doc,
+      Mark.pinned({
+        id: 'p',
+        page: 'p:1',
+        rect: [0, 0, 20, 20],
+        colour: '#fdf1a9',
+        opacity: 1,
+        author: 'Ada',
+        createdAt: 1,
+        file: { key, name: 'terms.txt', size: 5, type: 'text/plain' },
+      })!,
+    );
+    expect(pdfDigest(doc).blobKeys).toEqual([key]);
+  });
+
   // blob-store.md "Holds and retention": a PDF tab holds the pictures its marks name.
   it('names each picture its marks name once, in order', () => {
     const doc = PdfLiveChanges.load();
