@@ -1,0 +1,19 @@
+// reMarkable notebooks (docs/specs/020-import-export/remarkable-import.md): a `.rmdoc` read into pages, each page a
+// board scene the one landing (@livedoc/board-scene) turns into a tab. DOM-free: the editor and the CLI run it alike.
+export {
+  readNotebook,
+  type ReadNotebookOptions,
+  type RmNotebook,
+  type RmNotebookRead,
+} from './notebook';
+export { notebookScenes, BLANK_PAGE_ID, type RmPageScene } from './notebook-scenes';
+export { pageScene, RM_NOTE } from './mapping';
+export { readPage, type RmPage, type RmPageRead } from './page';
+export { notebookDocumentName, UNTITLED_NOTEBOOK_NAME } from './name';
+export {
+  editedSinceImportCopy,
+  RM_REJECTION_COPY,
+  type RmFileRejection,
+  type RmPageRejection,
+  type RmRejection,
+} from './rejections';
