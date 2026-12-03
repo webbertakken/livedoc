@@ -9,8 +9,9 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 // The package npm publishes, as build.mjs writes it (docs/specs/015-api/cli.md,
 // "Supply chain", CLI2, CLI31, CLI54): built afresh into a temporary directory, never a stale dist.
 
-// The most the unpacked package may weigh (CLI54): the wasm and fonts take about 3 MB, the bundle the rest.
-const CLI_PACKAGE_MAX_BYTES = 8 * 1024 * 1024;
+// The most the unpacked package may weigh (CLI54): the wasm and fonts take about 3 MB, the PDF writer about 2 MB, the
+// bundle the rest.
+const CLI_PACKAGE_MAX_BYTES = 12 * 1024 * 1024;
 const BUILD_TIMEOUT_MS = 60_000;
 
 const build = join(dirname(fileURLToPath(import.meta.url)), 'build.mjs');

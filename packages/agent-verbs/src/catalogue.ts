@@ -57,7 +57,7 @@ import { linkInit, linkLs, linkStatus, sync } from './verbs/link';
 import { workbenchOpen, workbenchPair } from './verbs/workbench';
 import { folderCreate, folderLs, folderMove, folderRename, folderRm } from './verbs/folder';
 import { documentMove, documentWhere } from './verbs/document-place';
-import { notebookImport, notebookLs } from './verbs/notebook';
+import { notebookImport, notebookLs, notebookSend } from './verbs/notebook';
 
 export const VERBS: readonly Verb[] = [
   documentLs,
@@ -131,6 +131,7 @@ export const VERBS: readonly Verb[] = [
   folderRm,
   notebookImport,
   notebookLs,
+  notebookSend,
 ] as Verb[];
 
 export const RESOURCES: readonly { name: string; alias?: string; summary: string }[] = [

@@ -1,6 +1,7 @@
 // reMarkable notebooks (docs/specs/020-import-export/remarkable-import.md "The CLI door", "What the CLI prints"; cli.md
 // CLI93): `notebook import` reads a file, so the CLI runs it (apps/cli/src/notebook/); `notebook ls` lists the
-// documents notebooks made, the Trash included, for the folder mirror. Their `--json` answers are a contract with the
+// documents notebooks made, the Trash included, for the folder mirror; `notebook send` writes a board as a tablet PDF,
+// which the CLI draws. Their `--json` answers are a contract with the
 // programs that sync: fields are added, never renamed or removed.
 
 import { z } from 'zod';
@@ -149,5 +150,44 @@ export const notebookImport = defineVerb({
     ],
     prints:
       '<+|~|=> notebook <id> "<name>" · <action> · <n> tabs · <link>, then a line per page refused; --json the contract',
+  },
+});
+
+const rectShape = z.object({ x: z.number(), y: z.number(), width: z.number(), height: z.number() });
+
+/** `notebook send --json` (remarkable-import.md "What the CLI prints"): the contract. */
+export const notebookSendAnswer = z.object({
+  documentId: z.string(),
+  tabId: z.string(),
+  file: z.string(),
+  bytes: z.number(),
+  page: z.object({ width: z.number(), height: z.number() }),
+  rect: rectShape,
+});
+export type NotebookSendAnswer = z.infer<typeof notebookSendAnswer>;
+
+export const notebookSend = defineVerb({
+  id: 'notebook.send',
+  summary: 'Write a board as a PDF for the reMarkable, whose notes import back',
+  description:
+    'Writes one tab as a one-page portrait PDF fitted to the tablet\u2019s page, naming the board in the PDF, so a notebook import of the PDF written on lands the notes on this tab as a layer. A tab with no canvas (a text document, a sheet, a PDF) is refused. Prints the file; --json the contract in remarkable-import.md.',
+  behaviour: 'read',
+  local: true,
+  input: z.object({
+    doc: z.string().describe('A name, id prefix or LiveDoc URL'),
+    tab: z.string().optional().describe('A tab name or id prefix; the first tab when omitted'),
+    to: z.string().describe('The PDF file to write'),
+  }),
+  output: notebookSendAnswer,
+  text: (a) => [
+    `${a.file}  1 page · ${Math.max(1, Math.round(a.bytes / 1024))} KB · ${a.documentId} ${a.tabId}`,
+  ],
+  cli: {
+    positionals: ['doc'],
+    examples: [
+      'livedoc notebook send "Roadmap" --to roadmap.pdf',
+      'livedoc notebook send 8f0c2d1e --tab "Q3" --to /tmp/q3.pdf --json',
+    ],
+    prints: '<file>  1 page · <n> KB · <documentId> <tabId>; --json the contract',
   },
 });

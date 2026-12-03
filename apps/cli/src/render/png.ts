@@ -57,6 +57,9 @@ export async function writePicture(
   return { path, width, height, bytes: png.length };
 }
 
+// The drawing's RGBA pixels at its own size, for a PDF the CLI writes itself (`notebook send`).
+export const pixelsOf = (io: CliIo, svg: string) => rendererFor(io).renderRgba(svg);
+
 // `<path>  <width>×<height> · <n> KB` (CLI30).
 export const pictureLine = (p: Picture) =>
   `${p.path}  ${p.width}×${p.height} · ${Math.max(1, Math.round(p.bytes / 1024))} KB`;

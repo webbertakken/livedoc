@@ -24,6 +24,7 @@
     "@livedoc/document-views": "workspace:*",
     "@livedoc/icons": "workspace:*",
     "@livedoc/office-packages": "workspace:*",
+    "@livedoc/pdf-documents": "workspace:*",
     "@livedoc/remarkable": "workspace:*",
     "@livedoc/render-png": "workspace:*",
     "@livedoc/storm-reading": "workspace:*",

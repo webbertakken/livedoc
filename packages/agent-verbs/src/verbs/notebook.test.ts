@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { contextOf, fakeApi, library } from '../testing/fake-api';
-import { notebookImport, notebookLs } from './notebook';
+import { notebookImport, notebookLs, notebookSend } from './notebook';
 
 // docs/specs/015-api/cli.md CLI93; docs/specs/020-import-export/remarkable-import.md "What the CLI prints".
 
@@ -119,5 +119,27 @@ describe('notebook import', () => {
       report: { pages: 1, landed: {}, degraded: [], skipped: [], pageErrors: [] },
     });
     expect(line).toBe('+ notebook (new) "Ideas" · created · 1 tab · dry run, nothing written');
+  });
+});
+
+describe('notebook send', () => {
+  it('is the CLI\u2019s own, a read, and needs --to', () => {
+    expect(notebookSend.local).toBe(true);
+    expect(notebookSend.behaviour).toBe('read');
+    expect(notebookSend.input.safeParse({ doc: 'Roadmap', to: 'r.pdf' }).success).toBe(true);
+    expect(notebookSend.input.safeParse({ doc: 'Roadmap' }).success).toBe(false);
+  });
+
+  it('prints the file, its one page and size, and the board', () => {
+    expect(
+      notebookSend.text!({
+        documentId: 'd1',
+        tabId: 't1',
+        file: '/home/me/board.pdf',
+        bytes: 48_213,
+        page: { width: 447.3, height: 596.4 },
+        rect: { x: -120, y: -40, width: 1600, height: 2133.33 },
+      }),
+    ).toEqual(['/home/me/board.pdf  1 page · 47 KB · d1 t1']);
   });
 });
