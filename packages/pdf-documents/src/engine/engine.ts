@@ -14,9 +14,11 @@ import { bakeChanges } from './bake';
 import { appendPdf } from './append-pdf';
 import { exportComments } from './comments-export';
 import { importComments, type ImportPage } from './comments-import';
+import { calculationOrder } from './calculation-order';
 import { cutPages } from './cut-pages';
 import { readThreads } from './read-threads';
 import { PdfReader, type Pdfium } from './reader';
+import type { FieldsShown } from './show-fields';
 import { signerOf } from './signer';
 import { loadTypesetter, markRunsOf, type MarkFaceSource, type Typesetter } from './typesetter';
 import { layersOf, openWriter, withLayersSet } from './writer';
@@ -83,6 +85,19 @@ export function pdfEngineOver(
   let marksHidden: readonly string[] = [];
   // The values people filled in, drawn into the fields by every reader that draws the pages (fields.md "Filling").
   let fieldValues: readonly FieldValue[] = [];
+  // The form's calculation order, read once a file through the writer; and whether its form is an XFA form.
+  let calculating: Promise<readonly string[] | null> | null = null;
+  let xfa = false;
+  const orderOf = () =>
+    (calculating ??= writer().then((pdf) => (pdf ? calculationOrder(pdf) : null)));
+  const logged = ({ refused, skipped, read }: FieldsShown) => {
+    if (read)
+      log(
+        `[pdf] fields-read count=${read.count} scripted=${read.scripted} understood=${read.understood} xfa=${xfa}`,
+      );
+    for (const reason of skipped) log(`[pdf] calculation-skipped reason=${reason}`);
+    return refused;
+  };
   const dropView = () => {
     view?.reader?.close();
     view = null;
@@ -97,7 +112,7 @@ export function pdfEngineOver(
       const read = copy?.open(bytes!, password ?? '');
       if (copy && read?.ok) {
         copy.hideMarks(marksHidden);
-        copy.showFieldValues(fieldValues);
+        copy.showFieldValues(fieldValues, await orderOf());
         view = { key, reader: copy };
         log(`[pdf] layer-view hidden=${new Set(hidden).size}`);
       } else {
@@ -121,6 +136,8 @@ export function pdfEngineOver(
     marksHidden = [];
     reader.hideMarks(marksHidden);
     fieldValues = [];
+    calculating = null;
+    xfa = opened.ok && opened.document.form === 'xfa';
     pages = opened.ok ? opened.pages : [];
     // security.md "Scripts": counted and never run.
     if (opened.ok && opened.document.scripts > 0)
@@ -171,11 +188,18 @@ export function pdfEngineOver(
         `[pdf] faces-loaded count=${typesetter.count} bytes=${typesetter.bytes} ms=${Date.now() - started}`,
       );
     }
+    // fields.md "Formats and calculations": the calculations reckoned over the values filled, each value written in
+    // its field's format.
+    const fieldValues = PdfLiveChanges.fieldValues(changes);
+    const reckoning = reader.reckonFieldValues(fieldValues, await orderOf());
+    logged({ refused: 0, ...reckoning });
     const baked = await write(
       stored,
       {
         marks,
-        fieldValues: PdfLiveChanges.fieldValues(changes),
+        fieldValues,
+        reckoned: reckoning.reckoned,
+        behaviours: reckoning.behaviours,
         removed: PdfLiveChanges.removed(changes),
         turns,
         pictures,
@@ -263,8 +287,9 @@ export function pdfEngineOver(
     },
     showFieldValues: async (values) => {
       fieldValues = [...values];
-      const refused = reader.showFieldValues(fieldValues);
-      view?.reader?.showFieldValues(fieldValues);
+      const order = await orderOf();
+      const refused = logged(reader.showFieldValues(fieldValues, order));
+      view?.reader?.showFieldValues(fieldValues, order);
       log(`[pdf] field-values-shown count=${fieldValues.length} refused=${refused}`);
       return refused;
     },

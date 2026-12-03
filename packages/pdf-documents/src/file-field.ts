@@ -1,6 +1,8 @@
 // A field of a file's interactive form, as read (docs/specs/035-pdf-documents/fields.md "What a file's fields are"):
 // one place a field shows on a page, with what the file says of the field. A field may show in several places; all
 // carry its one full name.
+import type { FieldBehaviour } from './field-scripts';
+
 export type PdfFieldType =
   'text' | 'tick-box' | 'radio' | 'dropdown' | 'list' | 'button' | 'signature';
 
@@ -36,4 +38,6 @@ export type PageField = {
   readonly severalChoices: boolean;
   /** A dropdown that takes a value of one's own. */
   readonly ownValue: boolean;
+  /** Its format, check, range and calculation as LiveDoc reads its scripts (fields.md "Formats and calculations"). */
+  readonly behaviour: FieldBehaviour;
 };

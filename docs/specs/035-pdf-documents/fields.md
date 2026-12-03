@@ -6,9 +6,10 @@ it (read-only, required, hidden, multi-line, password, several choices, a value 
 fields as the file drew them, and with every value filled in LiveDoc drawn into its field by the file's own form; a
 field value held in the live changes; a bake that writes each value into its field with its appearance, as an
 addition; and filling text, multi-line, comb, tick box, radio, dropdown and list fields on the surface, in Reviewing
-and Editing, each value sent as it is left; and LiveDoc's own format, check and calculation functions with their
-parser (F11), not yet read from a file's fields. Dates, pictures, formats on the surface, tab order, Highlight fields,
-the fields panel and everything else here are not built.
+and Editing, each value sent as it is left; and a field's scripts read as LiveDoc's own format, check and calculation
+functions (F11): values drawn in their formats, checked as they are left, calculated in the file's order in every
+reader and at the bake, a date field's picker, a script not run marked. Pictures, tab order, Highlight fields, the
+Fields panel and everything else here are not built.
 
 A PDF's **fields** are the inputs it carries: text fields, tick boxes, radio groups, dropdowns, lists, buttons and
 signature fields. Filling them is Reviewing's ([Editing modes](editing-modes.md)); adding and changing them is
@@ -222,9 +223,10 @@ A scanned or flat form has nothing to fill. Reviewing offers the **fill marks** 
 - `Pdf · Changed · Field.<Text|MultiLine|Comb|TickBox|Radio|Dropdown|List|Date|Picture>` when a value is sent, `Pdf · Cleared · Fields`, `Pdf · Imported · FieldData`,
   `Pdf · Exported · FieldData`, `Pdf · Toggled · <FieldHighlightOn|FieldHighlightOff>`,
   `Pdf · Opened · Fields.<AcroForm|Xfa|None>` once per open. Never a field's name or value.
-- Fingerprints: `[pdf] fields-read count=<n> scripted=<n> understood=<n> xfa=<bool>`,
+- Fingerprints: `[pdf] fields-read count=<n> scripted=<n> understood=<n> xfa=<bool>` once per open, as the form is
+  first read (its fields counted, those with a script not understood, those with one understood),
   `[pdf] field-refused reason=<format|validate|length|option|locked|read-only>`,
-  `[pdf] calculation-skipped reason=<reason>`, `[pdf] field-filled type=<type>` as a value is sent,
+  `[pdf] calculation-skipped reason=<absent-field|not-a-number>`, `[pdf] field-filled type=<type>` as a value is sent,
   `[pdf] field-values-shown count=<n> refused=<n>` as the engine draws the values filled, and
   `[pdf] field-values-failed reason=<reason>` where it could not be told them.
 

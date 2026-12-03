@@ -1,7 +1,13 @@
 // fields.md "Filling" (a value sent when the field is left, as one undo step; values held as text), "Together" (who
 // filled what is the change's author), "Telemetry and observability" (`Field.<Type>`, `[pdf] field-filled`).
 import { describe, expect, it, vi } from 'vitest';
-import { PageName, PdfLiveChanges, type PageField, type PageInfo } from '@livedoc/pdf-documents';
+import {
+  FieldBehaviour,
+  PageName,
+  PdfLiveChanges,
+  type PageField,
+  type PageInfo,
+} from '@livedoc/pdf-documents';
 import { debugLog } from '@/lib/debug-log';
 import { track } from '@/lib/telemetry';
 import { fillField, filledValues, pdfFieldKind, shownValue } from './pdf-field-fill';
@@ -29,6 +35,7 @@ const field = (rest: Partial<PageField> = {}): PageField => ({
   password: false,
   severalChoices: false,
   ownValue: false,
+  behaviour: FieldBehaviour.none(),
   ...rest,
 });
 

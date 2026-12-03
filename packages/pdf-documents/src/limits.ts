@@ -170,6 +170,8 @@ export const PDF_FIELD_VALUE_MAX_CHARS = 100_000;
 export const PDF_FIELD_OPTIONS_MAX = 5_000;
 /** (default) Typing rests this long before a field's value is sent; safe range 300 to 3,000 (fields.md "Limits"). */
 export const PDF_FIELD_IDLE_MS = 1_000;
+/** (default) The longest field script LiveDoc reads: Acrobat's own calls are a line long; a longer one is not understood. */
+export const PDF_FIELD_SCRIPT_MAX_CHARS = 4_096;
 /** (default) Signatures read from one file; more are kept in the file and not listed (signing.md "Limits"). */
 export const PDF_MAX_SIGNATURES = 1_000;
 /** (default) One signature's bytes read; a signature with its certificates is tens of kilobytes. */

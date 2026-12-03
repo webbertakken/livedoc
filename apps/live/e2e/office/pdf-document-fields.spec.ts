@@ -1,6 +1,6 @@
-import { fillablePdf } from '@livedoc/pdf-documents/testing';
+import { fillablePdf, scriptedPdf } from '@livedoc/pdf-documents/testing';
 import { expect, expectNoPageErrors, pageOwnerHeaders, test } from '../fixtures';
-import { dropPdf, PAGE_ONE, pageOneDrawn, peerOn } from './pdf-document-pages';
+import { downloadedPdf, dropPdf, PAGE_ONE, pageOneDrawn, peerOn } from './pdf-document-pages';
 
 // A PDF's fields filled together (docs/specs/035-pdf-documents/fields.md "Filling", "Together", "Share roles"): in
 // Reviewing each field is a real control over its place; a text field's value is sent when it is left, a tick, a
@@ -92,5 +92,51 @@ test('an Editor and a Participant fill a PDF’s fields, each seeing the other�
   await expect(page.locator(`${PAGE_ONE} [data-pdf-field]`)).toHaveCount(0);
 
   await peer.context().close();
+  expectNoPageErrors(pageErrors);
+});
+
+// fields.md "Formats and calculations" (F11): a value its field's own function refuses stays, outlined, with its
+// reason; a date field's picker writes the date in its format; a calculated total reckoned from the values filled is
+// written into the downloaded PDF, in its format.
+test('a PDF’s own formats, checks and calculations answer as Acrobat’s do, and none of its scripts runs', async ({
+  page,
+  pageErrors,
+}) => {
+  test.setTimeout(120_000);
+  await page.setViewportSize({ width: 1280, height: 1000 });
+  await page.goto('/explorer/all');
+  await expect(page.getByRole('heading', { name: 'My Documents' }).first()).toBeVisible();
+  await dropPdf(page, 'Order form.pdf', scriptedPdf());
+  await page.waitForURL(/\/document\//, { timeout: 30_000 });
+  await pageOneDrawn(page);
+
+  const price = page.locator(field('price'));
+  await price.click();
+  await price.fill('a lot');
+  await price.press('Tab');
+  const refusal = page.locator(`${PAGE_ONE} [data-pdf-field-refusal="price"]`);
+  await expect(refusal).toHaveText('Enter a number.');
+  await expect(price).toHaveAttribute('aria-invalid', 'true');
+  await page
+    .locator(PAGE_ONE)
+    .screenshot({ path: test.info().outputPath('pdf-fields-refused.png') });
+  await price.click();
+  await price.fill('20');
+  await price.press('Enter');
+  await expect(refusal).toHaveCount(0);
+
+  await page.locator(field('qty')).click();
+  await page.locator(field('qty')).fill('3');
+  await page.locator(field('qty')).press('Enter');
+  await page.getByLabel('Choose a date for due').fill('2026-11-21');
+  await expect(page.locator(field('due'))).toHaveValue('21/11/2026');
+  await expect(page.locator(`${PAGE_ONE} [data-pdf-field-scripted="shout"]`)).toBeVisible();
+  await page.waitForTimeout(1_500);
+  await page
+    .locator(PAGE_ONE)
+    .screenshot({ path: test.info().outputPath('pdf-fields-reckoned.png') });
+
+  const bytes = new TextDecoder('latin1').decode(await downloadedPdf(page));
+  expect(bytes).toContain('$60.00');
   expectNoPageErrors(pageErrors);
 });
