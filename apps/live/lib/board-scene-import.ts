@@ -8,7 +8,7 @@ import type { Element, Tab } from '@livedoc/document';
 import type { NotebookOriginInput } from '@livedoc/api-schema';
 import { landBoardScene, type LandedBoardScene } from '@livedoc/board-scene/land';
 import type { BoardScene } from '@livedoc/board-scene/scene';
-import { mergeNotes, type BoardSceneReport } from '@livedoc/board-scene/report';
+import { addReports, type BoardSceneReport } from '@livedoc/board-scene/report';
 import {
   boardDocumentDates,
   boardDocumentName,
@@ -89,22 +89,6 @@ export function addImageReports(a: ImportImageReport, b: ImportImageReport): Imp
     placeholders[k] = (placeholders[k] ?? 0) + n;
   }
   return { imported: a.imported + b.imported, deduped: a.deduped + b.deduped, placeholders };
-}
-
-export function addReports(a: BoardSceneReport, b: BoardSceneReport): BoardSceneReport {
-  const landed = { ...a.landed };
-  for (const [k, n] of Object.entries(b.landed) as [keyof typeof landed, number][]) {
-    landed[k] = (landed[k] ?? 0) + n;
-  }
-  return {
-    landed,
-    ...mergeNotes([
-      ...a.degraded,
-      ...b.degraded,
-      ...a.skipped.map((r) => ({ ...r, kind: 'skipped' as const })),
-      ...b.skipped.map((r) => ({ ...r, kind: 'skipped' as const })),
-    ]),
-  };
 }
 
 export type LandingSeams = {

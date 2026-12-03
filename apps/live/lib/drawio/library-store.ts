@@ -13,7 +13,8 @@ import {
 import type { BoardImportProgress } from '@/hooks/persistence/useBoardSceneImport';
 import type { BoardSceneReport } from '@livedoc/board-scene/report';
 import { browserImageSession, type CreateImageSession } from '@/lib/board-scene-browser';
-import { addImageReports, addReports } from '@/lib/board-scene-import';
+import { addImageReports } from '@/lib/board-scene-import';
+import { addReports } from '@livedoc/board-scene/report';
 import { SHAPE_LIBRARY_TOO_LARGE } from '@/lib/api/shape-libraries';
 import { attachImportImages, type ImportImageReport } from '@/lib/import-images';
 import { track } from '@/lib/telemetry';
