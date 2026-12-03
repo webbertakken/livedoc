@@ -1,6 +1,7 @@
 // Document-level calls: load / create / save-meta / delete / list, the
 // copy-into-my-files flow, and the "Shared with you" list.
 import type { WorkbookRecord } from '@livedoc/sheets';
+import type { NotebookOriginInput } from '@livedoc/api-schema';
 import type { TextDocumentImportType } from '@livedoc/text-documents';
 import type { ItemCreate, ItemTypeCatalogue } from '@livedoc/items';
 import {
@@ -251,6 +252,8 @@ export async function apiCreateDocument(
     // A spreadsheet's workbook record (docs/specs/029-sheets/spreadsheet.md "Making a spreadsheet"): its tabs are
     // all sheet tabs, its sheets in `sheets`.
     workbook?: WorkbookRecord;
+    // What a reMarkable notebook made (docs/specs/020-import-export/remarkable-import.md "Notebook origin").
+    notebookOrigin?: NotebookOriginInput;
   },
   // Set by the Offline Mode sync path (docs/specs/006-document/offline-mode.md). A sync is a plain POST, so
   // without this the worker records it as a brand-new document being created.
@@ -285,6 +288,7 @@ export async function apiCreateDocument(
       ...(d.textDocuments && d.textDocuments.length ? { textDocuments: d.textDocuments } : {}),
       ...(d.pdfDocuments && d.pdfDocuments.length ? { pdfDocuments: d.pdfDocuments } : {}),
       ...(d.workbook ? { workbook: d.workbook } : {}),
+      ...(d.notebookOrigin ? { notebookOrigin: d.notebookOrigin } : {}),
     }),
   });
   const { document: liveDoc } = await expectOk<DocumentResponse>(res, 'create document');

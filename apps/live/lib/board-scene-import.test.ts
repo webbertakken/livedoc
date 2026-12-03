@@ -272,6 +272,39 @@ describe('importDocuments', () => {
     });
   });
 
+  // docs/specs/020-import-export/remarkable-import.md "Importing again": a notebook's document records its origin.
+  it('sends the notebook origin, without the pages whose tabs were left out', async () => {
+    const huge = { ...tab('Page 2', 'x'.repeat(MAX_TAB_BYTES)), id: 't2' };
+    const kept = { ...tab('Page 1'), id: 't1' };
+    const notebookOrigin = {
+      notebookId: 'nb',
+      modifiedAt: Date.UTC(2026, 10, 29),
+      pages: [
+        { pageId: 'p1', tabId: 't1', rev: 1 },
+        { pageId: 'p2', tabId: 't2', rev: 1 },
+      ],
+    };
+    const made: NewBoardDocument[] = [];
+    await importDocuments(
+      [
+        source('Notes', [], {
+          prepare: async () => ({ tabs: [kept, huge], report: landed, notebookOrigin }),
+        }),
+      ],
+      { ownerId: 'o', offline: false, createDocument: async (doc) => void made.push(doc) },
+    );
+    expect(made[0]!.notebookOrigin).toEqual({
+      ...notebookOrigin,
+      pages: [notebookOrigin.pages[0]],
+    });
+    await importDocuments([source('Plan', [tab('Overview')])], {
+      ownerId: 'o',
+      offline: false,
+      createDocument: async (doc) => void made.push(doc),
+    });
+    expect(made[1]).not.toHaveProperty('notebookOrigin');
+  });
+
   it('fails a document none of whose pages fit, and keeps the others', async () => {
     const huge = tab('Only', 'x'.repeat(MAX_TAB_BYTES));
     const made: NewBoardDocument[] = [];
