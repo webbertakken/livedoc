@@ -149,7 +149,7 @@ export function PdfFieldText({
           id={reasonId}
           role="alert"
           data-pdf-field-refusal={field.name}
-          className="absolute z-10 mt-0.5 rounded-control bg-(--office-dialog) px-1.5 py-0.5 text-caption whitespace-nowrap text-(--office-error) shadow-sm"
+          className="absolute z-10 mt-0.5 rounded-control bg-(--office-dialog) px-1 py-0.5 text-caption whitespace-nowrap text-(--office-error) shadow-sm"
           style={below}
         >
           {refusal}
