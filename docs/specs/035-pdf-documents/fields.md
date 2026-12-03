@@ -39,6 +39,8 @@ so a PDF's are always its fields. The research is [Fields](../../research/pdf-do
   wherever the page shows, in every mode and before anyone fills it.
 - Read-only and hidden fields are as the file says: a read-only field shows its value and takes none; a hidden one
   is not shown.
+- **A read-only field** is still a control a screen reader finds, named and said read-only, but it takes no value,
+  no press and no place in the tab order `(default)`, as Acrobat skips it.
 - **A password field's value is never read out of the file** `(default)`: the engine answers it empty, so it reaches
   no screen, history, search text or log; a file that stores one keeps it untouched.
 - **A password field takes no value in LiveDoc** `(default)`: a value filled is a live change every reader receives
@@ -67,8 +69,20 @@ so a PDF's are always its fields. The research is [Fields](../../research/pdf-do
   setting.
 - **Highlight fields** (on by default in Reviewing) tints every fillable field and outlines required ones; a required
   field left empty is listed in the Fields panel under "Still to fill".
+- Highlight fields is **a person's setting**, kept with their preferences as Dark pages is, on until they turn it off
+  `(default)`: Tools > Fill in > Highlight fields, ⇧L on the pages, or Settings. It shows wherever fields take values.
+- **The tint** is a light fill that lets the page's words read, edged by a line at 3:1 against the page; a required
+  field's edge is twice as wide and of its own colour `(default)`.
 - **Tab order** is the file's: its declared order, else row order, else column order, as the page says; ⇥ and ⇧⇥ move
   through it across pages, scrolling to each.
+- A page says its order by its `Tabs`: rows, columns, or its structure, which LiveDoc takes as the declared order
+  `(default)`; a page that says none keeps its declared order, the order of its annotations.
+- **Row order** reads top to bottom, then left to right; places whose tops lie within `PDF_FIELD_ROW_SLACK_PT` of each
+  other are one row `(default)`. **Column order** reads left to right, then top to bottom, by the same slack.
+- Pages follow one another; a radio group is one stop, its chosen button else its first, its arrows moving within it.
+- ⇥ on the last field and ⇧⇥ on the first leave the fields as the page's own keys do `(default)`: never a trap.
+- **Next field** (Tools > Fill in) puts the keys in the field after the one that has them, else in the first field from
+  the page in view on; after the last field, the first `(default)`.
 - **A value is checked as it is left**: its length, its options, its format and its validation
   ([Formats and calculations](#formats-and-calculations)); a value refused stays in the field, outlined, with the
   reason beside it, and is not sent.
@@ -199,6 +213,7 @@ A scanned or flat form has nothing to fill. Reviewing offers the **fill marks** 
 | --------------------------- | --------- | ------------------------------------------------------------------------------------------------- |
 | `PDF_FIELD_VALUE_MAX_CHARS` | 100,000   | `(default)` One value, unless the field's own maximum is smaller                                  |
 | `PDF_FIELD_IDLE_MS`         | 1,000     | `(default)` Typing rests this long before a value is sent; safe range 300 to 3,000                |
+| `PDF_FIELD_ROW_SLACK_PT`    | 2         | `(default)` Tops this close are one row of the tab order; safe range 0 to 6                       |
 | `PDF_MAX_FIELDS`            | 10,000    | `(default)` Fields read from one file, and places read on one page; more are shown and not listed |
 | `PDF_FIELD_DATA_MAX_BYTES`  | 8,000,000 | `(default)` An imported FDF or XFDF file; the api's body cap                                      |
 
@@ -228,7 +243,11 @@ A scanned or flat form has nothing to fill. Reviewing offers the **fill marks** 
   `[pdf] field-refused reason=<format|validate|length|option|locked|read-only>`,
   `[pdf] calculation-skipped reason=<absent-field|not-a-number>`, `[pdf] field-filled type=<type>` as a value is sent,
   `[pdf] field-values-shown count=<n> refused=<n>` as the engine draws the values filled, and
-  `[pdf] field-values-failed reason=<reason>` where it could not be told them.
+  `[pdf] field-values-failed reason=<reason>` where it could not be told them,
+  `[pdf] field-tab-orders declared=<n> rows=<n> columns=<n> structure=<n>` once per open, as the pages' orders are
+  first read, `[pdf] fields-highlight on=<yes|no>` as a person turns Highlight fields on or off,
+  `[pdf] form-fields-failed reason=<reason>` where every page's fields could not be read for the tab order, and
+  `[pdf] field-unreached page=<n>` where a field scrolled to was not laid within `PDF_FIELD_REACH_MS`.
 
 ## Errors
 
@@ -239,3 +258,4 @@ A scanned or flat form has nothing to fill. Reviewing offers the **fill marks** 
 | A value is too long                   | "This field holds at most 20 characters."                                    |
 | An import names fields this PDF lacks | "18 values imported. 4 were for fields this PDF doesn't have."               |
 | A field is locked by a signature      | "This field was locked when the PDF was signed."                             |
+| Highlight fields could not be kept    | "Your choice couldn’t be saved. It applies until you close this PDF."        |

@@ -40,7 +40,7 @@ import { pdfChangeableStore } from '@/lib/pdf-document/pdf-changeable-marks';
 import { pdfMarksStore } from '@/lib/pdf-document/pdf-marks-store';
 import { usePdfFileMarksHidden } from '@/lib/pdf-document/usePdfFileMarksHidden';
 import { usePdfFieldValues } from '@/lib/pdf-document/usePdfFieldValues';
-import { usePdfFieldFilling } from '@/lib/pdf-document/usePdfFieldFilling';
+import { usePdfFields } from '@/lib/pdf-document/usePdfFields';
 import { droppedChangeCopy, lostChangesCopy } from '@/lib/pdf-document/pdf-surface-copy';
 import { usePdfDownload } from '@/lib/pdf-document/usePdfDownload';
 import { usePdfSurfacePrint } from '@/lib/pdf-document/usePdfSurfacePrint';
@@ -498,8 +498,20 @@ export function PdfDocumentSurface({
     }),
     [threadList, threadSelected, commenting, pressThread, threads.draft],
   );
-  // fields.md "Filling": the fields as controls, for a session that reviews, in Reviewing and Editing.
-  const filling = usePdfFieldFilling({ ready, marking, author, focusPages: focusPagesElement });
+  // fields.md "Filling": the fields as controls, for a session that reviews, in Reviewing and Editing; their tab
+  // order, Highlight fields and Next field.
+  const fields = usePdfFields({
+    ready,
+    marking,
+    author,
+    ownerId: scope.ownerId,
+    onProblem: setProblem,
+    pages: pagesElement,
+    page: viewer.page,
+    goToPage,
+    focusPages: focusPagesElement,
+  });
+  const { filling } = fields;
   const zoomToColumn = usePdfColumnZoom(viewer, textSelection.texts);
   // "Read mode", "Full screen": one person's room for the pages.
   const readMode = usePdfReadMode();
@@ -534,6 +546,7 @@ export function PdfDocumentSurface({
             ...markTurns,
             ...threads.actions,
             ...commentFilters.actions,
+            ...fields.actions,
             [GO_TO_PAGE]: { run: focusPageField },
           }
         : {}),
@@ -584,6 +597,7 @@ export function PdfDocumentSurface({
       markTurns,
       threads.actions,
       commentFilters.actions,
+      fields.actions,
     ],
   );
 
@@ -608,6 +622,7 @@ export function PdfDocumentSurface({
     if (typesText(event.target)) return;
     if (readMode.onKey(event)) return;
     if (reading.onKey(event)) return;
+    if (fields.onKey(event)) return;
     tools.onKey(event);
   };
 

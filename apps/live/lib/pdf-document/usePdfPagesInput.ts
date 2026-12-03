@@ -33,6 +33,13 @@ const atEnd = (element: HTMLElement) =>
   element.scrollTop + element.clientHeight >= element.scrollHeight - EDGE_PX;
 const atStart = (element: HTMLElement) => element.scrollTop <= EDGE_PX;
 
+/** A field's control: its keys are its own. */
+const inField = (target: EventTarget | null): boolean =>
+  target instanceof HTMLInputElement ||
+  target instanceof HTMLTextAreaElement ||
+  target instanceof HTMLSelectElement ||
+  (target instanceof HTMLElement && target.isContentEditable);
+
 export function usePdfPagesInput(pages: Pages): {
   onKeyDown: (event: KeyboardEvent<HTMLElement>) => void;
 } {
@@ -76,6 +83,8 @@ export function usePdfPagesInput(pages: Pages): {
     const now = latest.current;
     const scroller = now.element;
     if (!scroller || event.ctrlKey || event.metaKey || event.altKey) return;
+    // In a field the keys keep their own meaning: a caret moves, a radio group's choice moves (keyboard-shortcuts.md).
+    if (inField(event.target)) return;
     const fits = now.layout.width <= now.viewport.width;
     const key = event.key;
     if (key === PDF_PAGE_KEYS.firstPage) now.goToPage(0);

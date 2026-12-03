@@ -9,6 +9,10 @@
   --pdf-found: #fcd34d;
   --pdf-found-current: #f97316;
   --pdf-mark-preview: #bae6fd;
+  /* Highlight fields (fields.md "Filling"): a fill the words read through, an edge and a required edge at 3:1. */
+  --pdf-field: #dbeafe;
+  --pdf-field-edge: #2563eb;
+  --pdf-field-required: #dc2626;
 }
 
 /*
@@ -22,4 +26,7 @@
   --pdf-found: #694300;
   --pdf-found-current: #c13e00;
   --pdf-mark-preview: #224a5d;
+  --pdf-field: #313d4d;
+  --pdf-field-edge: #4283ff;
+  --pdf-field-required: #ee3c36;
 }

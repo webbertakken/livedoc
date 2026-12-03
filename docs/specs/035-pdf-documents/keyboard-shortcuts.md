@@ -113,16 +113,16 @@ Acrobat has a key for a function LiveDoc has, the key is Acrobat's, unless the b
 
 ## Fields
 
-| Action                                  | Keys               | Acrobat's | Status    |
-| --------------------------------------- | ------------------ | --------- | --------- |
-| Next field, previous field              | Tab, ⇧Tab          | The same  | specified |
-| Accept a single-line field and leave it | Enter              | The same  | specified |
-| A new line in a multi-line field        | Enter              | The same  | specified |
-| Leave a field without its change        | Escape             | The same  | specified |
-| Tick or untick                          | Space or Enter     | Enter     | specified |
-| Next, previous radio button of a group  | ↓ or →, ↑ or ←     | The same  | specified |
-| Open a dropdown; choose                 | ⌥↓ or Space; Enter | The same  | specified |
-| Highlight fields                        | ⇧L                 | The same  | specified |
+| Action                                  | Keys               | Acrobat's | Status |
+| --------------------------------------- | ------------------ | --------- | ------ |
+| Next field, previous field              | Tab, ⇧Tab          | The same  | built  |
+| Accept a single-line field and leave it | Enter              | The same  | built  |
+| A new line in a multi-line field        | Enter              | The same  | built  |
+| Leave a field without its change        | Escape             | The same  | built  |
+| Tick or untick                          | Space or Enter     | Enter     | built  |
+| Next, previous radio button of a group  | ↓ or →, ↑ or ←     | The same  | built  |
+| Open a dropdown; choose                 | ⌥↓ or Space; Enter | The same  | built  |
+| Highlight fields                        | ⇧L                 | The same  | built  |
 
 ## Building fields
 

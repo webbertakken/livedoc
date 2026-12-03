@@ -865,6 +865,20 @@ export const SETTINGS_CATEGORIES: SettingsCategorySpec[] = [
         write: (p, v) => ({ ...p, pdfDarkPages: v }),
         event: { category: 'Pdf', on: 'DarkPagesOn', off: 'DarkPagesOff' },
       },
+      {
+        // docs/specs/035-pdf-documents/fields.md "Filling": Highlight fields, one of its three places, one value.
+        kind: 'toggle',
+        key: 'pdfHighlightFields',
+        keywords: 'highlight fields pdf form fill tint required',
+        section: 'PDF Documents',
+        label: 'Highlight PDF Fields',
+        description: 'Tint the fields you can fill in a PDF, and outline required ones.',
+        alsoIn: 'a PDF’s Tools > Fill in menu',
+        // On until turned off (fields.md "Filling").
+        read: (p) => p.pdfHighlightFields !== false,
+        write: (p, v) => ({ ...p, pdfHighlightFields: v }),
+        event: { category: 'Pdf', on: 'FieldHighlightOn', off: 'FieldHighlightOff' },
+      },
     ],
   },
   {

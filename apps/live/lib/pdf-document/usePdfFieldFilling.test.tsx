@@ -10,6 +10,9 @@ import { usePdfFieldFilling } from './usePdfFieldFilling';
 vi.mock('@/lib/telemetry', () => ({ track: vi.fn() }));
 vi.mock('@/lib/debug-log', () => ({ debugLog: vi.fn() }));
 
+// Highlight fields and the tab order, which these tests do not move through.
+const MOVES = { highlight: true, tab: () => false };
+
 const city = { name: 'city', type: 'text', value: '' } as PageField;
 
 function readyOf() {
@@ -28,7 +31,7 @@ describe('usePdfFieldFilling', () => {
   it('reads the values filled as anyone fills one', () => {
     const { ready, doc } = readyOf();
     const { result } = renderHook(() =>
-      usePdfFieldFilling({ ready, marking: true, author: 'Ada', focusPages: () => {} }),
+      usePdfFieldFilling({ ready, marking: true, author: 'Ada', focusPages: () => {}, ...MOVES }),
     );
     expect(result.current!.filled.size).toBe(0);
     act(() => {
@@ -40,7 +43,7 @@ describe('usePdfFieldFilling', () => {
   it('fills as the session’s author while it marks', () => {
     const { ready, doc } = readyOf();
     const { result } = renderHook(() =>
-      usePdfFieldFilling({ ready, marking: true, author: 'Ada', focusPages: () => {} }),
+      usePdfFieldFilling({ ready, marking: true, author: 'Ada', focusPages: () => {}, ...MOVES }),
     );
     act(() => {
       expect(result.current!.fill(0, city, 'Leiden', '')).toBe(true);
@@ -54,7 +57,7 @@ describe('usePdfFieldFilling', () => {
   it('fills nothing while the session does not mark', () => {
     const { ready, doc } = readyOf();
     const { result } = renderHook(() =>
-      usePdfFieldFilling({ ready, marking: false, author: 'Ada', focusPages: () => {} }),
+      usePdfFieldFilling({ ready, marking: false, author: 'Ada', focusPages: () => {}, ...MOVES }),
     );
     expect(result.current!.filling).toBe(false);
     expect(result.current!.fill(0, city, 'Leiden', '')).toBe(false);
@@ -63,7 +66,7 @@ describe('usePdfFieldFilling', () => {
 
   it('is nothing before the PDF is open', () => {
     const { result } = renderHook(() =>
-      usePdfFieldFilling({ ready: null, marking: true, author: 'Ada', focusPages: () => {} }),
+      usePdfFieldFilling({ ready: null, marking: true, author: 'Ada', focusPages: () => {}, ...MOVES }),
     );
     expect(result.current).toBeNull();
   });

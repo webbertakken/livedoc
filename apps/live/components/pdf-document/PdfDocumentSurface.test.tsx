@@ -90,6 +90,7 @@ async function ready(): Promise<PdfDocumentOpen & { phase: 'ready' }> {
     storedFile: KEY,
     bytes: 1_250_000,
     version: '1.7',
+    form: 'none',
     protected: false,
     permissions: PdfPermissions.all(),
     liftLimits: async () => false,
