@@ -43,6 +43,10 @@ How the editor, the tab strip, split view and the Explorer host a tab kind that 
   - **when a canvas tab is selected** (a tab added, or chosen) and it is not in yet.
 - The content a board may draw on open (pages, the Draw dock, tables, sequence diagrams, the Map) and the canvas's
   panels are fetched ahead with it, never for a document without a canvas tab.
+- So are the icon and sticker catalogues and the element tours: a document without a canvas tab asks for neither. The
+  catalogues are asked once the document has settled with a canvas tab (anything that draws an icon still asks them
+  itself); the element tours mount the first time a canvas tab shows. A text document's open fetched them beside its
+  own code: 56 KiB gzip of the link, about 110 ms on the slow profile (plan 0027, 2026-12-03).
 - While it loads, the canvas's place holds the tab's paper, so nothing shifts when it arrives.
 - A needed load that fails shows, in the canvas's place, **"This tab couldn't load."** with **Try Again**; a newer
   build being live recovers as any other chunk does ([Stale builds](../016-platform/stale-builds.md)).
