@@ -2010,6 +2010,14 @@ export const PDF_LAYERS_TOGGLED = chart(
   { types: ['Layer.Shown', 'Layer.Hidden'], rising: 'neutral' },
 );
 
+export const PDF_FIELDS_CLEARED = chart(
+  'Pdf',
+  'Cleared',
+  'PDF Fields Cleared',
+  'Clear all fields used in a PDF: every field the person may fill emptied, as one step.',
+  { types: ['Fields'], rising: 'neutral' },
+);
+
 export const PDF_ROOM_TOGGLED = chart(
   'Pdf',
   'Toggled',
@@ -2076,6 +2084,7 @@ export const PDF_DOCUMENTS: MetricStack = {
     PDF_STAMP_IDENTITY_CHANGED,
     PDF_CUSTOM_STAMPS_DELETED,
     PDF_FIELDS_FILLED,
+    PDF_FIELDS_CLEARED,
     PDFS_EXPORTED,
     PDF_PAGE_DISPLAYS,
     PDF_VIEW_TURNS,

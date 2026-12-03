@@ -55,6 +55,7 @@ describe('fillField', () => {
       value: 'Leiden',
       shown: 'Delft',
       by: 'Ada',
+      byKey: null,
     });
     expect(sent).toBe(true);
     expect(PdfLiveChanges.fieldValues(doc)).toEqual([
@@ -66,10 +67,34 @@ describe('fillField', () => {
     expect(PdfLiveChanges.fieldValues(doc)).toEqual([]);
   });
 
+  // fields.md "Together": a value carries the filler's key, which makes it theirs to clear.
+  it('stamps the filler’s key on the value', () => {
+    const { ready, doc } = opened();
+    const key = 'adder-key-of-ada';
+    fillField({
+      ready,
+      page: PAGE,
+      field: field(),
+      value: 'Leiden',
+      shown: '',
+      by: 'Ada',
+      byKey: key,
+    });
+    expect(PdfLiveChanges.fieldValues(doc)[0]?.byKey).toBe(key);
+  });
+
   it('sends nothing where the field shows that value already', () => {
     const { ready, doc } = opened();
     expect(
-      fillField({ ready, page: PAGE, field: field(), value: 'Delft', shown: 'Delft', by: 'Ada' }),
+      fillField({
+        ready,
+        page: PAGE,
+        field: field(),
+        value: 'Delft',
+        shown: 'Delft',
+        by: 'Ada',
+        byKey: null,
+      }),
     ).toBe(false);
     expect(
       fillField({
@@ -79,6 +104,7 @@ describe('fillField', () => {
         value: ['A', 'B'],
         shown: ['A', 'B'],
         by: 'Ada',
+        byKey: null,
       }),
     ).toBe(false);
     expect(PdfLiveChanges.fieldValues(doc)).toEqual([]);
@@ -94,13 +120,22 @@ describe('fillField', () => {
         value: 'Ada',
         shown: '',
         by: 'Ada',
+        byKey: null,
       }),
     ).toBe(false);
   });
 
   it('holds what the field shows once it is filled', () => {
     const { ready, doc } = opened();
-    fillField({ ready, page: PAGE, field: field(), value: 'Leiden', shown: 'Delft', by: 'Ada' });
+    fillField({
+      ready,
+      page: PAGE,
+      field: field(),
+      value: 'Leiden',
+      shown: 'Delft',
+      by: 'Ada',
+      byKey: null,
+    });
     expect(shownValue(filledValues(doc), field())).toBe('Leiden');
   });
 });

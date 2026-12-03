@@ -66,6 +66,7 @@ export function fillField({
   value,
   shown,
   by,
+  byKey,
 }: {
   ready: Ready;
   page: PageInfo;
@@ -74,10 +75,18 @@ export function fillField({
   // The value the field shows now.
   shown: FieldValue['value'];
   by: string;
+  // The adder key of who fills, which makes the value theirs to clear (fields.md "Together"); null for none.
+  byKey: string | null;
 }): boolean {
   const kind = pdfFieldKind(field);
   if (!kind || same(value, shown)) return false;
-  const filled: FieldValue = { field: field.name, value, by, at: Date.now() };
+  const filled: FieldValue = {
+    field: field.name,
+    value,
+    by,
+    at: Date.now(),
+    ...(byKey ? { byKey } : {}),
+  };
   const { doc } = ready.binding;
   ready.undo.step({ page: page.name }, () =>
     PdfChange.apply(doc, PdfChange.fill(filled), PDF_LOCAL_ORIGIN),

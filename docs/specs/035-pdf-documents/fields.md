@@ -89,6 +89,10 @@ so a PDF's are always its fields. The research is [Fields](../../research/pdf-do
 - **A value is sent when the field is left**, or after `PDF_FIELD_IDLE_MS` without typing, as one undo step; others
   see it then, and see who is in the field meanwhile by their colour on its outline.
 - **Clear all fields** (Tools > Fill in) empties every field the person may fill, as one undo step, asked first.
+- An Editor's empties every fillable field that holds a value; a Participant's empties the values they filled, those
+  carrying their key `(default)`, as a Participant's marks are theirs ([Marks](marks.md#share-roles)).
+- Emptied is a text field's and a dropdown's empty text, a tick box's and a radio group's `Off`, a list's no option;
+  the item is dimmed where nothing is left to empty.
 - **Remembered entries**: off until a person turns it on in Settings, as Acrobat's is. On, what that person types
   into text fields is kept in this browser only and offered on a field of the same name later; numbers are kept only
   where they also tick "Remember numbers"; **Forget all entries** empties it. Nothing is offered from another
@@ -102,6 +106,29 @@ so a PDF's are always its fields. The research is [Fields](../../research/pdf-do
   the later write wins, as a spreadsheet's cell.
 - **Who filled what** is the change's author, kept in LiveDoc's history and shown in the Fields panel ("Filled by
   Ada, 14:02"); the file has no place for it.
+- A value filled also carries **the filler's key**, the adder key their session holds, as a mark does
+  ([Marks](marks.md#share-roles)), kept in the live changes alone `(default)`: what makes the value theirs to clear.
+  A value with none is nobody's own. The room does not check it: anyone who fills may write over any value.
+
+## The Fields panel
+
+The left panel's **Fields** ([Reading surface](reading-surface.md#the-left-panel)), in every mode:
+
+- **Every field once**, at its first place, in the tab order: its name (its label, else its full name), its type, and
+  whether it is filled. Each row's words are its state `(default)`: "Empty", "Filled", "Filled by Ada, 14:02" for a
+  value filled in LiveDoc (its date as "2 Dec" where not today), "Read-only", with "Required" after a required one;
+  a password field, a button and a signature field say none.
+- The types say **Text**, **Multi-line**, **Comb**, **Password**, **Tick box**, **Radio group**, **Dropdown**,
+  **List**, **Button** and **Signature**; a date field (a date format with no time, as its picker's) says **Date**
+  `(default)`.
+- **Still to fill** heads the panel while a required field a person may fill is empty, its count a badge, listing
+  those fields; it goes once each is filled `(default)`.
+- A count of fields whose script is not understood stands at the top while there are any: "2 fields have a custom
+  script, which LiveDoc doesn't run." ("1 field has …").
+- **A press goes to the field**: its page is shown, and a field the person may fill takes the keys while fields take
+  values.
+- While its fields are read it says "Reading fields…"; a PDF with none says "This PDF has no fields."; fields that
+  could not be read say "The fields couldn't be read." `(default)`.
 - Calculated fields are recalculated by each client from the same values with the same functions, so everyone shows
   the same total; the calculated value is written at the bake.
 
@@ -235,9 +262,11 @@ A scanned or flat form has nothing to fill. Reviewing offers the **fill marks** 
 
 ## Telemetry and observability
 
-- `Pdf · Changed · Field.<Text|MultiLine|Comb|TickBox|Radio|Dropdown|List|Date|Picture>` when a value is sent, `Pdf · Cleared · Fields`, `Pdf · Imported · FieldData`,
+- `Pdf · Changed · Field.<Text|MultiLine|Comb|TickBox|Radio|Dropdown|List|Date|Picture>` when a value is sent,
+  `Pdf · Cleared · Fields`, `Pdf · Imported · FieldData`,
   `Pdf · Exported · FieldData`, `Pdf · Toggled · <FieldHighlightOn|FieldHighlightOff>`,
   `Pdf · Opened · Fields.<AcroForm|Xfa|None>` once per open. Never a field's name or value.
+- `UI · Opened · PdfDocumentPanelFields` counts the Fields panel opened, as the shell counts every panel.
 - Fingerprints: `[pdf] fields-read count=<n> scripted=<n> understood=<n> xfa=<bool>` once per open, as the form is
   first read (its fields counted, those with a script not understood, those with one understood),
   `[pdf] field-refused reason=<format|validate|length|option|locked|read-only>`,
@@ -246,16 +275,19 @@ A scanned or flat form has nothing to fill. Reviewing offers the **fill marks** 
   `[pdf] field-values-failed reason=<reason>` where it could not be told them,
   `[pdf] field-tab-orders declared=<n> rows=<n> columns=<n> structure=<n>` once per open, as the pages' orders are
   first read, `[pdf] fields-highlight on=<yes|no>` as a person turns Highlight fields on or off,
+  `[pdf] fields-cleared count=<n> role=<edit|participate>` as Clear all fields empties values,
   `[pdf] form-fields-failed reason=<reason>` where every page's fields could not be read for the tab order, and
   `[pdf] field-unreached page=<n>` where a field scrolled to was not laid within `PDF_FIELD_REACH_MS`.
 
 ## Errors
 
-| When                                  | A person sees                                                                |
-| ------------------------------------- | ---------------------------------------------------------------------------- |
-| A value fails its format              | Beside the field: "Enter a date like 21/11/2026." (the format's own example) |
-| A value fails its range               | "Enter a number from 1 to 100."                                              |
-| A value is too long                   | "This field holds at most 20 characters."                                    |
-| An import names fields this PDF lacks | "18 values imported. 4 were for fields this PDF doesn't have."               |
-| A field is locked by a signature      | "This field was locked when the PDF was signed."                             |
-| Highlight fields could not be kept    | "Your choice couldn’t be saved. It applies until you close this PDF."        |
+| When                                  | A person sees                                                                                  |
+| ------------------------------------- | ---------------------------------------------------------------------------------------------- |
+| A value fails its format              | Beside the field: "Enter a date like 21/11/2026." (the format's own example)                   |
+| A value fails its range               | "Enter a number from 1 to 100."                                                                |
+| A value is too long                   | "This field holds at most 20 characters."                                                      |
+| Clear all fields, asked first         | "Clear all fields?" "Every field you can fill is emptied for everyone." **Clear** `(default)`  |
+| A Participant's, asked first          | "Clear your values?" "The 4 values you filled are emptied for everyone." **Clear** `(default)` |
+| An import names fields this PDF lacks | "18 values imported. 4 were for fields this PDF doesn't have."                                 |
+| A field is locked by a signature      | "This field was locked when the PDF was signed."                                               |
+| Highlight fields could not be kept    | "Your choice couldn’t be saved. It applies until you close this PDF."                          |

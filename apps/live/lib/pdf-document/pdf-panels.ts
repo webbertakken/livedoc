@@ -6,12 +6,14 @@ import {
   lucideGalleryVertical,
   lucideLayers,
   lucidePaperclip,
+  lucideTextCursorInput,
 } from '@livedoc/icons/lucide';
 import type { OfficeRailPanel } from '@/components/office/OfficePanelRail';
 import type { OfficePanelSpec } from '@/lib/office/office-panels';
 import {
   PANEL_COMMENTS,
   PANEL_EMBEDDED_FILES,
+  PANEL_FIELDS,
   PANEL_LAYERS,
   PANEL_OUTLINE,
   PANEL_THUMBNAILS,
@@ -45,6 +47,14 @@ export const LAYERS_PANEL: OfficePanelSpec = {
   item: PANEL_LAYERS,
 };
 
+/** The Fields panel (fields.md "The Fields panel"): every field in tab order, in every mode. */
+export const FIELDS_PANEL: OfficePanelSpec = {
+  id: 'fields',
+  title: 'Fields',
+  side: 'left',
+  item: PANEL_FIELDS,
+};
+
 /** The comments panel (comments.md "The comments panel"), on the right: everyone's who reads the PDF. */
 export const COMMENTS_PANEL: OfficePanelSpec = {
   id: 'comments',
@@ -59,6 +69,7 @@ export const PDF_RAIL: readonly OfficeRailPanel[] = [
   { spec: OUTLINE_PANEL, icon: lucideBookmark },
   { spec: EMBEDDED_FILES_PANEL, icon: lucidePaperclip },
   { spec: LAYERS_PANEL, icon: lucideLayers },
+  { spec: FIELDS_PANEL, icon: lucideTextCursorInput },
 ];
 
 export const PDF_PANELS: readonly OfficePanelSpec[] = [

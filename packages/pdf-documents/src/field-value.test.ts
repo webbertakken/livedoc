@@ -21,6 +21,14 @@ describe('a field value', () => {
     expect(parsed.value).not.toBe(chosen);
   });
 
+  // fields.md "Together": a value carries the filler's key, what makes it theirs to clear; absent is nobody's own.
+  it('keeps the key of who set it, and drops one that is no adder key', () => {
+    const key = 'adder-key-of-ada';
+    expect(FieldValue.parse({ ...filled, byKey: key })).toEqual({ ...filled, byKey: key });
+    for (const wrong of ['', 'a b', 'k'.repeat(65), 7])
+      expect(FieldValue.parse({ ...filled, byKey: wrong })).toEqual(filled);
+  });
+
   it('cuts the name of who set it to what a name may be', () => {
     expect(FieldValue.parse({ ...filled, by: 'a'.repeat(999) })!.by).toHaveLength(255);
   });

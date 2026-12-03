@@ -61,7 +61,7 @@ import { usePdfDraftSend } from '@/lib/pdf-document/usePdfDraftSend';
 import { DOWNLOAD_PDF, GO_TO_PAGE, PDF_MENUS, REDO, UNDO } from '@/lib/pdf-document/pdf-menus';
 import { pdfLimitedLevel } from '@/lib/pdf-document/pdf-limits';
 import { PDF_MODES } from '@/lib/pdf-document/pdf-modes';
-import { PDF_PANELS, THUMBNAILS_PANEL } from '@/lib/pdf-document/pdf-panels';
+import { FIELDS_PANEL, PDF_PANELS, THUMBNAILS_PANEL } from '@/lib/pdf-document/pdf-panels';
 import { pdfRoomBinding, type PdfFrame } from '@/lib/pdf-document/pdf-room-binding';
 import { OPEN_LEFT_PANEL, PDF_SHORTCUTS } from '@/lib/pdf-document/pdf-shortcuts';
 import { pdfPillTitle } from '@/lib/pdf-document/pdf-pill';
@@ -89,6 +89,7 @@ import { PdfLeftPanel } from './PdfLeftPanel';
 import { CustomStampDialog } from './CustomStampDialog';
 import { ManageStampsDialog } from './ManageStampsDialog';
 import { usePdfStampIdentity } from '@/lib/pdf-document/usePdfStampIdentity';
+import { PdfClearFieldsDialog } from './PdfClearFieldsDialog';
 import { PdfLinkDialog } from './PdfLinkDialog';
 import { PdfPrintDialog } from './PdfPrintDialog';
 import { PdfFindBar } from './PdfFindBar';
@@ -503,9 +504,12 @@ export function PdfDocumentSurface({
   const fields = usePdfFields({
     ready,
     marking,
+    editor: level === 'edit',
     author,
+    authorKey,
     ownerId: scope.ownerId,
     onProblem: setProblem,
+    listed: leftOpen === FIELDS_PANEL.id,
     pages: pagesElement,
     page: viewer.page,
     goToPage,
@@ -695,6 +699,7 @@ export function PdfDocumentSurface({
                     onFollow={links.follow}
                     onOpenPdf={(file) => openEmbeddedPdf(ownerId, home, file)}
                     layerView={layerView}
+                    fields={fields.listing}
                   />
                 )
               }
@@ -793,6 +798,7 @@ export function PdfDocumentSurface({
         onDownload={() => void download()}
       />
       <PdfLinkDialog asked={links.asked} onClose={links.close} />
+      <PdfClearFieldsDialog clearing={fields.clearing} />
       <CustomStampDialog {...tools.customStampDialog} />
       <ManageStampsDialog {...tools.manageStampsDialog} />
       <PdfPrintDialog {...printing.dialog} count={pages?.length ?? 0} current={viewer.page} />
