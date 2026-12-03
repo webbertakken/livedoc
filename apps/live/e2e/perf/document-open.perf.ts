@@ -16,7 +16,11 @@ const RUNS = Number(process.env.DOC_OPEN_RUNS ?? 3);
 // 4 Mbit/s in bytes a second, as DevTools takes it.
 const FOUR_MBIT = (4 * 1024 * 1024) / 8;
 
-/** The budget: a text document opens in at most this share of a canvas document's time (92% measured, 2026-11-29). */
+/**
+ * The guard: a text document opens in at most this share of a canvas document's time on the runner. The target is 85%
+ * (Webber, 2026-12-03), judged on previews (performance.md "Judging a change to the open"); this guard holds until
+ * the target does (92% measured on the e2e stack, 2026-11-29; 91% on previews, 2026-12-03).
+ */
 export const TEXT_DOCUMENT_OPEN_BUDGET = { shareOfCanvas: 0.95 } as const;
 
 // 'mixed': a text document with a canvas tab after it, opened on its writing (kinds-outside-the-canvas.md "The
