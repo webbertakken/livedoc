@@ -34,13 +34,20 @@ const choices = folderChoices(libraries);
 
 describe('folderChoices', () => {
   it('lists personal folders depth first by name, then each team’s, teams by name', () => {
-    expect(choices).toEqual([
-      { id: 'f-art', path: 'Art', library: 'personal', teamId: null },
-      { id: 'f-games', path: 'Minigames', library: 'personal', teamId: null },
-      { id: 'f-screens', path: 'Minigames/Screens', library: 'personal', teamId: null },
-      { id: 'f-arch', path: 'Architecture', library: 'Platform', teamId: 't1' },
-      { id: 'f-z', path: 'Zone', library: 'Zed', teamId: 't2' },
-    ]);
+    expect(choices.map(({ id, path, library, teamId }) => ({ id, path, library, teamId }))).toEqual(
+      [
+        { id: 'f-art', path: 'Art', library: 'personal', teamId: null },
+        { id: 'f-games', path: 'Minigames', library: 'personal', teamId: null },
+        { id: 'f-screens', path: 'Minigames/Screens', library: 'personal', teamId: null },
+        { id: 'f-arch', path: 'Architecture', library: 'Platform', teamId: 't1' },
+        { id: 'f-z', path: 'Zone', library: 'Zed', teamId: 't2' },
+      ],
+    );
+  });
+
+  // CLI89: each folder carries its own name, its parent and when it was made, for a mirror that pairs by them.
+  it("carries each folder's name, parent and created date", () => {
+    expect(choices[2]).toMatchObject({ name: 'Screens', parentId: 'f-games', createdAt: 1 });
   });
 
   it('keeps siblings of one name both, in the order the library gave them', () => {

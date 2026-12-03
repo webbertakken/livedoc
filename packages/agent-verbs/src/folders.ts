@@ -7,8 +7,17 @@ import type { Libraries } from './find-documents';
 import { VerbRefusal } from './define';
 import { REF_MIN_PREFIX, shortestUniquePrefixes } from './refs';
 
-// `library` is 'personal' or the team's name; `teamId` null for a personal folder.
-export type FolderChoice = { id: string; path: string; library: string; teamId: string | null };
+// `library` is 'personal' or the team's name; `teamId` null for a personal folder; `parentId` null at the top of its
+// library.
+export type FolderChoice = {
+  id: string;
+  path: string;
+  library: string;
+  teamId: string | null;
+  name: string;
+  parentId: string | null;
+  createdAt: number;
+};
 
 const byName = (a: { name: string }, b: { name: string }) =>
   a.name < b.name ? -1 : a.name > b.name ? 1 : 0;
@@ -25,7 +34,16 @@ function treeOf(
       .sort(byName)
       .flatMap((f) => {
         const path = `${prefix}${f.name}`;
-        return [{ id: f.id, path, library, teamId }, ...walk(f.id, `${path}/`)];
+        const choice = {
+          id: f.id,
+          path,
+          library,
+          teamId,
+          name: f.name,
+          parentId: f.parentId,
+          createdAt: f.createdAt,
+        };
+        return [choice, ...walk(f.id, `${path}/`)];
       });
   return walk(null, '');
 }
@@ -57,6 +75,9 @@ export function folderLines(all: readonly FolderChoice[], list: readonly FolderC
 }
 
 // The one folder a reference names, or the refusal (exit 3) with the nearest candidates or the several it matched.
+/** The word that names the top of My documents wherever a folder is asked for (CLI, "The top of My documents"). */
+export const ROOT_FOLDER = 'root';
+
 export function resolveFolderRef(
   choices: readonly FolderChoice[],
   ref: string,
