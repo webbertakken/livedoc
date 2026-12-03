@@ -14,7 +14,13 @@ import {
 } from '@livedoc/pdf-documents';
 import { PdfLookContext } from '@/lib/pdf-document/pdf-look';
 import type { PdfPageTyping as Typing } from '@/lib/pdf-document/usePdfTyping';
+import { addMarkFont } from '@/lib/pdf-document/pdf-mark-faces';
 import { PdfPageTyping } from './PdfPageTyping';
+
+vi.mock('@/lib/pdf-document/pdf-mark-faces', async (original) => ({
+  ...(await original<typeof import('@/lib/pdf-document/pdf-mark-faces')>()),
+  addMarkFont: vi.fn(),
+}));
 
 // Page space to view space as drawn at 72 dpi: y runs down from the top of a 612 by 792 page.
 const UPRIGHT: PageMatrix = [1, 0, 0, -1, 0, 792];
@@ -265,5 +271,40 @@ describe('a turned view', () => {
     });
     press(box, 300, 72);
     expect(area()!.style.transform).toMatch(/^rotate\(1\.57\d*rad\)$/);
+  });
+});
+
+// fields.md "Placing a fill mark": Text: a press opens where the page's lines, boxes and text set it, at its own size
+// and in its own font, once they are read.
+describe('the fill marks’ Text', () => {
+  it('opens where the page sets it, at its size and in its font, and makes a Text of that', async () => {
+    const fill = vi.fn(async (_index: number, at: PagePoint) => ({
+      kind: 'text' as const,
+      at: { x: at.x, y: 520 },
+      fromRight: false,
+      width: 172,
+      height: 0,
+      narrows: true,
+      tip: null,
+      size: 14,
+      font: 'Roboto Serif',
+    }));
+    const typing = typingOf({ fill });
+    const { box, area } = layer(typing);
+    press(box, 100, 282);
+    expect(fill).toHaveBeenCalledWith(1, { x: 100, y: 510 }, [0, 0, 612, 792]);
+    await vi.waitFor(() => expect(area()).not.toBeNull());
+    const typed = area()!;
+    expect(typed.style.top).toBe(`${(792 - 520) * 2}px`);
+    expect(typed.style.font).toContain('28px');
+    expect(typed.style.font).toContain('LiveDoc Roboto Serif');
+    expect(addMarkFont).toHaveBeenCalledWith('Roboto Serif');
+    fireEvent.change(typed, { target: { value: 'Ada' } });
+    fireEvent.blur(typed);
+    expect(vi.mocked(typing.onTyped).mock.calls[0]![2]).toMatchObject({
+      words: 'Ada',
+      size: 14,
+      font: 'Roboto Serif',
+    });
   });
 });

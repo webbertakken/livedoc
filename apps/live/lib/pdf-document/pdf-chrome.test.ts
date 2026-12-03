@@ -76,6 +76,7 @@ import {
   TOOL_DOT,
   TOOL_CIRCLE,
   TOOL_FILL_LINE,
+  TOOL_FILL_TEXT,
   TOOL_SELECT,
   TOOL_SQUIGGLY,
   TOOL_STRIKETHROUGH,
@@ -200,6 +201,7 @@ describe("a PDF document's menus and toolbar", () => {
     TOOL_DOT,
     TOOL_CIRCLE,
     TOOL_FILL_LINE,
+    TOOL_FILL_TEXT,
     // usePdfStampTool.ts: Insert > Stamp's categories built (marks.md "Stamps").
     STAMP_STANDARD,
     STAMP_DYNAMIC,

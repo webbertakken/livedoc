@@ -150,6 +150,35 @@ describe('typedOf', () => {
   });
 });
 
+describe('a box opened at its own size and in its own font (fields.md "Placing a fill mark": Text)', () => {
+  it('sets its words at its size and in its font, whatever the tool\u2019s size', () => {
+    const opening = {
+      ...openByPress('text', { x: 100, y: 700 }, LETTER),
+      size: 20,
+      font: 'Roboto Mono',
+    };
+    const made = typedOf(opening, 'Hello', 10, LETTER)!;
+    expect(made).toMatchObject({ size: 20, font: 'Roboto Mono' });
+    // Five fixed-pitch characters at 20 points: wider than Helvetica's at 10, its line 1.2 times 20 high.
+    expect(made.rect[2] - made.rect[0]).toBeGreaterThan(HELLO_BOX * 2);
+    expect(made.rect[3] - made.rect[1]).toBeCloseTo(2 * PDF_TEXT_PADDING_PT + 24);
+  });
+
+  it('makes a Text in that font', () => {
+    const doc = PdfLiveChanges.load();
+    const typed: Typed = {
+      kind: 'text',
+      rect: [10, 20, 110, 70],
+      words: 'Ref',
+      size: 9,
+      callout: null,
+      font: 'Roboto Mono',
+    };
+    expect(addTyped(doc, { page, stored }, typed, by('f1')).ok).toBe(true);
+    expect(PdfLiveChanges.marks(doc)[0]).toMatchObject({ font: 'Roboto Mono', size: 9 });
+  });
+});
+
 describe('addTyped', () => {
   const text = (over: Partial<Typed> = {}): Typed => ({
     kind: 'text',

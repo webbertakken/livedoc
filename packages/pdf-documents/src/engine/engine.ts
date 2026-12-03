@@ -325,6 +325,7 @@ export function pdfEngineOver(
         );
       return rules;
     },
+    textLookAt: async (index, at) => said(reader.textLookAt(index, at)),
     selectText: async (index, from, to) => said(reader.selectText(index, from, to)),
     fileMarks: async (index) => said(reader.fileMarks(index)),
     fileThreads: () => (threadsRead ??= readFileThreads()),

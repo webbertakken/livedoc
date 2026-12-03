@@ -693,7 +693,7 @@ export function PdfDocumentSurface({
           repaired={ready.repaired}
           canChange={marking}
           noFields={noFields}
-          onTakeText={() => tools.pickTool('text')}
+          onTakeText={() => tools.pickTool('fill-text')}
         />
       ) : null}
       {open.phase === 'opening' ? <PdfOpeningPage /> : null}

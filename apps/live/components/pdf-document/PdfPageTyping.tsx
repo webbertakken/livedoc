@@ -20,6 +20,7 @@ import {
   type PagePoint,
 } from '@livedoc/pdf-documents';
 import { PdfLookContext } from '@/lib/pdf-document/pdf-look';
+import { addMarkFont } from '@/lib/pdf-document/pdf-mark-faces';
 import { dragShape, type ScreenBox } from '@/lib/pdf-document/pdf-shape';
 import {
   openByDrag,
@@ -138,6 +139,13 @@ export function PdfPageTyping({
       if (typing.tip?.index !== index) return typing.onTip(index, now.start);
       next = openByPress('callout', now.start, page, typing.tip.at);
       typing.onTip(index, null);
+    } else if (typing.fill) {
+      // The fill marks' Text: opened where the page's lines, boxes and text set it, once they are read.
+      void typing.fill(index, now.start, page).then((opened) => {
+        setOpening(opened);
+        setWords('');
+      });
+      return;
     } else
       next = spans(now.start, to)
         ? openByDrag(now.start, to, typing.size)
@@ -153,6 +161,11 @@ export function PdfPageTyping({
 
   // The box as it is typed in: as wide as opened, as high as its lines; a Callout's border round its words.
   const box = opening ? typedBox(opening, words, typing.size, page, false) : null;
+  const size = opening?.size ?? typing.size;
+  const font = opening?.font;
+  useEffect(() => {
+    if (font) addMarkFont(font);
+  }, [font]);
   const corner = box ? PageView.toView(matrix, { x: box[0], y: box[3] }) : null;
   const tip = typing.tip?.index === index ? typing.tip.at : null;
   const drafts: MarkShape[] = [
@@ -224,7 +237,7 @@ export function PdfPageTyping({
             padding: PDF_TEXT_PADDING_PT * cssPerPoint,
             transform: `rotate(${Math.atan2(matrix[1], matrix[0])}rad)`,
             transformOrigin: '0 0',
-            font: `${typing.size * cssPerPoint}px/${TYPED_LINE_HEIGHT} ${TYPED_FACES}`,
+            font: `${size * cssPerPoint}px/${TYPED_LINE_HEIGHT} ${font ? `"LiveDoc ${font}", ` : ''}${TYPED_FACES}`,
             color: colour,
             opacity: typing.opacity,
             whiteSpace: 'pre-wrap',

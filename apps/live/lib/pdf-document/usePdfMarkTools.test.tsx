@@ -43,6 +43,7 @@ import {
   TOOL_DOT,
   TOOL_CIRCLE,
   TOOL_FILL_LINE,
+  TOOL_FILL_TEXT,
 } from './pdf-menus';
 import { TOO_MANY_MARKS_COPY } from './pdf-surface-copy';
 import { TEXT_MARK_LOOKS } from './pdf-text-mark';
@@ -819,6 +820,7 @@ describe('the fill marks’ tools', () => {
       [TOOL_DOT, 'Dot'],
       [TOOL_CIRCLE, 'Circle'],
       [TOOL_FILL_LINE, 'Line'],
+      [TOOL_FILL_TEXT, 'Text'],
     ]);
     run(TOOL_FILL_LINE);
     expect(hook.result.current.inHand).toBe('fill-line');
@@ -835,5 +837,24 @@ describe('the fill marks’ tools', () => {
     const { hook } = tools({ marking: false });
     expect(hook.result.current.actions[FILL_TOOLS]).toBeUndefined();
     expect(hook.result.current.actions[TOOL_TICK]).toBeUndefined();
+  });
+});
+
+describe('the fill marks 19 Text tool', () => {
+  it('types a Text that opens where the page sets it, in a form 19s ink, with no Colour offered', () => {
+    const { hook, run } = tools();
+    run(TOOL_FILL_TEXT);
+    expect(hook.result.current.inHand).toBe('fill-text');
+    expect(track).toHaveBeenLastCalledWith('Pdf', 'Selected', 'Tool.FillText');
+    expect(hook.result.current.typing).toMatchObject({
+      kind: 'text',
+      colour: '#000000',
+      opacity: 1,
+    });
+    expect(hook.result.current.typing!.fill).toEqual(expect.any(Function));
+    expect(hook.result.current.stamping).toBeNull();
+    expect(hook.result.current.colours).toEqual({});
+    run(TOOL_TEXT);
+    expect(hook.result.current.typing!.fill).toBeNull();
   });
 });
