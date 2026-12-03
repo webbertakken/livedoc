@@ -114,6 +114,105 @@ sequences, so a page's lines are read in the order their sequence gives, not fil
   changed since ([Agent changesets](../024-agents/agent-changesets.md)); the CLI never makes a whole-tab save.
 - Exit codes are the CLI's own ([CLI, Exit codes](../015-api/cli.md#exit-codes)): `1` for a rejection below, `5` for
   `edited-since-import`.
+- A notebook none of whose pages lands is refused whole, with its first page's rejection; nothing is written.
+- A program signs in without a person: `LIVEDOC_TOKEN`, an API token made in Settings › API Tokens (six months),
+  and `LIVEDOC_HOST` beside it for a self-host ([CLI, Authentication](../015-api/cli.md#authentication)).
+
+### What the CLI prints
+
+With `--json`, a command that succeeds prints one JSON object on stdout and exits `0`; one that fails prints one on
+stderr and exits as below. This shape is a contract with the programs that sync (default): a field may be added, never
+renamed or removed, and a reader ignores fields it does not know.
+
+`notebook import`, stdout:
+
+```json
+{
+  "target": "notebook",
+  "action": "replaced",
+  "dryRun": false,
+  "documentId": "8f0c2d1e-...",
+  "url": "https://docs.nu/document/8f0c2d1e-...",
+  "name": "Meeting notes",
+  "notebookId": "2b6e4c1a-...",
+  "notebookModifiedAt": 1764400000000,
+  "layer": null,
+  "tabs": [
+    { "pageId": "p-1", "tabId": "t-1", "name": "Page 1", "action": "replaced", "rev": 4 },
+    { "pageId": "p-2", "tabId": "t-2", "name": "Page 2", "action": "created", "rev": 1 }
+  ],
+  "report": {
+    "pages": 2,
+    "landed": { "ink": 412, "text": 1 },
+    "degraded": [{ "rule": "Pencil, brush and calligraphy textures", "count": 12 }],
+    "skipped": [],
+    "pageErrors": [
+      {
+        "page": 3,
+        "pageId": "p-3",
+        "error": "page-too-old",
+        "message": "A page from older tablet software was skipped."
+      }
+    ]
+  }
+}
+```
+
+- `target`: `notebook` (a document made from a notebook) or `board` (notes on a board,
+  [Notes on a board](#notes-on-a-board)).
+- `action`: `created`, `replaced` or `unchanged`; for a board, `created` when the notes layer is made, `replaced`
+  when its notes are, `unchanged` when the notebook is.
+- `dryRun`: `true` under `--dry-run`: the same object, nothing written; a document it would create has
+  `documentId` and `url` `null`, and every `rev` is `null`.
+- `layer`: `null` for a notebook; the notes layer's name for a board.
+- `tabs`: one per page in page order, then the tabs of pages gone from the notebook; `action` is `created`,
+  `replaced`, `removed` or `unchanged`; `rev` is the tab revision left (`null` for a removed tab). A board has one,
+  the annotated tab, its `pageId` the PDF page's.
+- `report`: the landing's report summed over the pages ([Board scene, The report](board-scene.md#the-report)),
+  `pages` the pages read, and `pageErrors` the pages refused, each with its rejection below.
+
+`notebook send`, stdout:
+
+```json
+{
+  "documentId": "8f0c2d1e-...",
+  "tabId": "t-1",
+  "file": "/home/me/board.pdf",
+  "bytes": 48213,
+  "page": { "width": 447.3, "height": 596.4 },
+  "rect": { "x": -120, "y": -40, "width": 1600, "height": 2133.33 }
+}
+```
+
+- `file` is the absolute path written; `page` the PDF page in points; `rect` the canvas rectangle the page shows, as
+  the PDF's `LiveDocBoard` key holds it.
+
+A failure, stderr, as every CLI error ([CLI, Output](../015-api/cli.md#output)):
+
+```json
+{
+  "error": "edited-since-import",
+  "message": "Edited in LiveDoc since its last import: Page 2.",
+  "candidates": ["t-2 Page 2"],
+  "hint": "run again with --replace-edited, or --as-new"
+}
+```
+
+| `error`                                                            | Exit | When                                                                 |
+| ------------------------------------------------------------------ | ---- | -------------------------------------------------------------------- |
+| `no-notebooks`, `zip-damaged`, `annotated-pdf`, `notebook-too-big` | 1    | The file is refused ([Errors](#errors))                              |
+| `page-too-old`, `page-unreadable`, `page-too-large`                | 1    | No page landed; the first page's rejection                           |
+| `board-not-found`                                                  | 1    | The PDF's key names a board the token cannot edit, or gone           |
+| `tab-not-drawable`                                                 | 1    | `notebook send` of a tab with no canvas (text, sheet, PDF)           |
+| `edited-since-import`                                              | 5    | Edited in LiveDoc since; `candidates` are `<tabId> <name>`           |
+| `file_not_found`                                                   | 3    | No file at the path given                                            |
+| `not_found`                                                        | 3    | `notebook send`: no such document or tab                             |
+| `usage`                                                            | 2    | The command line does not parse (`--replace-edited` with `--as-new`) |
+| `auth`, or the api's code                                          | 4    | No token, or the token's role cannot write                           |
+| the api's code (`http_429`)                                        | 6    | The api's limiter; retry later                                       |
+| `network`, or the api's code                                       | 7    | The api is unreachable or failed                                     |
+
+- For exits `4`, `6` and `7` the `error` is the api's own code: a caller reads the exit code, not the string.
 
 ## Importing again
 
@@ -138,10 +237,26 @@ sequences, so a page's lines are read in the order their sequence gives, not fil
 - The origin is a field of the document in the api's database, `notebook_origin` (JSON), added by one migration; a
   document not made from a notebook has none.
 - `GET /api/documents/:id` returns it as `notebookOrigin`; only `notebook import` writes it, through the api.
+- The origin is `{ notebookId, modifiedAt, pages: [{ pageId, tabId, rev }] }`: the notebook's id and
+  `lastModified`, and per page in page order its id, its tab and the tab revision the import left.
+- **Writing it** `(default)`: `POST /api/documents` takes `notebookOrigin` with the new document, in the same write.
+  `PUT /api/documents/:id` takes `notebookOrigin` beside the rename, the tab order and `savedAt`; absent leaves it
+  alone and `null` clears it. Only the owner or a joined team member, or a token acting for one, may send it; a share
+  link's editor is refused `403`.
+- A replace writes its changesets first and the `PUT` last, with the new name, the page order, the notebook's
+  `lastModified` as `savedAt` and the revisions the changesets left: the `PUT` is the import's commit point. A run cut
+  short before it reads as edited since on the next run, which `--replace-edited` settles `(default)`.
+- The api validates an origin whole and refuses it `400 invalid_notebook_origin`: ids of 1 to 64 characters
+  (letters, digits, `-`, `_`), `modifiedAt` a [document date](../015-api/api.md#document-dates), revisions whole
+  numbers of 0 or more, no page or tab twice, at most 2,000 pages `(default)`.
 - The api finds the caller's document by a notebook's id (`GET /api/documents?notebook=<id>`), so a re-import from
   any machine finds the document an earlier import made.
 - The document's info in the editor reads "From reMarkable, last synced <date>" `(default)`.
 - Duplicating a document leaves its origin behind: the copy is the person's own, and a sync never replaces it.
+- **Board notes** `(default)`: a board that took notes keeps, beside its origin, `notebook_notes` (JSON, the same
+  migration), returned as `notebookNotes` and written as the origin is: one entry per notebook that wrote on it,
+  `{ notebookId, modifiedAt, tabId, layerId, fingerprint }`, the fingerprint covering the notes layer's elements as
+  the import left them (each element's changeset fingerprint, in z-order). A board is not found by `?notebook=`.
 
 ## Notes on a board
 
@@ -150,6 +265,9 @@ A board travels to the tablet as a PDF; what is written on that PDF comes back t
 - `notebook send <doc> [--tab <t>] --to <file.pdf>` writes the tab as a one-page PDF, its content fitted to the
   tablet's portrait page `(default)`, drawn by the same renderer as every export
   ([Export fidelity](export-fidelity.md)).
+- It is drawn without a DOM, so the CLI draws it `(default)`: the headless renderer's SVG of the tab, rasterised by
+  resvg (`@livedoc/render-png`) at twice the page's points, written as one picture page by the repository's one PDF
+  writer (`@livedoc/pdf-documents/pictures`), as the editor's Download as PDF writes a tab.
 - The PDF names where it came from in its document information, under the key `LiveDocBoard` `(default)`: the
   document's id, the tab's id, and the canvas rectangle the page shows.
 - The tablet keeps that PDF inside the `.rmdoc` it makes when he writes on it. `notebook import` reads the key and
