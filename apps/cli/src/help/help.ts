@@ -31,6 +31,8 @@ const GROUPED_ROWS = [
 ] as const;
 const NAMED_ONLY = [
   'board',
+  'folder',
+  'notebook',
   'sheet',
   'spreadsheet',
   'text-document',

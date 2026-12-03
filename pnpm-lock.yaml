@@ -345,6 +345,9 @@ importers:
       '@livedoc/api-schema':
         specifier: workspace:*
         version: link:../../packages/api-schema
+      '@livedoc/board-scene':
+        specifier: workspace:*
+        version: link:../../packages/board-scene
       '@livedoc/diagram-lint':
         specifier: workspace:*
         version: link:../../packages/diagram-lint
@@ -357,6 +360,12 @@ importers:
       '@livedoc/icons':
         specifier: workspace:*
         version: link:../../packages/icons
+      '@livedoc/office-packages':
+        specifier: workspace:*
+        version: link:../../packages/office-packages
+      '@livedoc/remarkable':
+        specifier: workspace:*
+        version: link:../../packages/remarkable
       '@livedoc/render-png':
         specifier: workspace:*
         version: link:../../packages/render-png

@@ -118,6 +118,9 @@ describe('pickFolder', () => {
       path: `Folder ${String(i).padStart(2, '0')}`,
       library: 'personal',
       teamId: null,
+      name: `Folder ${String(i).padStart(2, '0')}`,
+      parentId: null,
+      createdAt: i,
     }));
     const io = fakeIo({ lines: ['21'] });
     await failureOf(() => pickFolder(io, many, HOST, () => {})).catch(() => {});
@@ -148,6 +151,9 @@ describe('folderNeededError', () => {
       path: `F${i}`,
       library: 'personal',
       teamId: null,
+      name: `Folder ${String(i).padStart(2, '0')}`,
+      parentId: null,
+      createdAt: i,
     }));
     const { lines } = folderNeededError(many).failure;
     expect(lines).toHaveLength(PICKER_PAGE + 1);

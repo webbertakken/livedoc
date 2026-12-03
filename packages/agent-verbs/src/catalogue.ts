@@ -137,10 +137,10 @@ export const RESOURCES: readonly { name: string; alias?: string; summary: string
   {
     name: 'document',
     alias: 'doc',
-    summary: 'Documents: find, read, create, rename, share, file and remove them',
+    summary: 'Documents: find, read, create, rename, share and remove them',
   },
-  { name: 'folder', summary: 'Folders: their paths and ids, made, renamed, moved and removed' },
-  { name: 'notebook', summary: 'reMarkable notebooks: imported as documents, and listed' },
+  { name: 'folder', summary: 'Folders: their paths and ids, and changes to them' },
+  { name: 'notebook', summary: 'reMarkable notebooks as documents' },
   { name: 'tab', summary: 'Tabs: their views, their lint, and what changed' },
   { name: 'element', alias: 'el', summary: 'Elements: one edit operation a call' },
   { name: 'item', summary: 'Items: the work Plan boards show' },

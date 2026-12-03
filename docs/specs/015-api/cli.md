@@ -473,7 +473,7 @@ The code cites each by its id.
   its comments as the view prints them (`threadListingLines`) (default).
 - **CLI82** How the top-level help stays within its budget: Grouped rows, as the final copy: `wait, watch` share one,
   `edit` shows as `apply (edit)` in the changeset row, and template, icon, schema, guide, skill, api, auth and telemetry
-  are named on one line (default).
+  are named on one line, with the resources of one kind of work (board, folder, notebook, sheet and the like) (default).
 - **CLI83** `push`'s exit when tabs fail in different ways: 5 when any tab was stale, whatever else failed; else the
   highest exit among the other failures; each failure prints its error and the rest still go (default).
 - **CLI84** What `export --all` does when one document fails: Prints that document's error, exports the rest, and exits
