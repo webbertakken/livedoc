@@ -152,6 +152,7 @@ type Opened = {
   lcpMs: number;
   interactionMs: number;
   scriptKiB: number;
+  transferKiB: number;
   duplicateKiB: number;
 };
 type KindReport = {
@@ -160,6 +161,7 @@ type KindReport = {
   interactionMs: number;
   scriptKiB: number;
   duplicateKiB: number;
+  transferKiB: number;
   runsMs: number[];
 };
 
@@ -193,7 +195,10 @@ async function opened(context: BrowserContext, url: string, kind: Kind, run: num
     return {
       lcpMs: Math.round(vitals.lcp),
       interactionMs: Math.round(Math.max(0, ...vitals.events)),
-      scriptKiB: Math.round(scripts.reduce((sum, e) => sum + e.transferSize, 0) / 1024),
+      // The code the open runs (decoded), and every byte that crossed the throttled link (compressed as docs.nu
+      // sends it: docs/specs/003-system-architecture/e2e-smoke.md).
+      scriptKiB: Math.round(scripts.reduce((sum, e) => sum + e.decodedBodySize, 0) / 1024),
+      transferKiB: Math.round(entries.reduce((sum, e) => sum + e.transferSize, 0) / 1024),
       // The minified code of every module registered more than once, past its first copy (uncompressed).
       duplicateKiB: Math.round(
         [
@@ -205,8 +210,13 @@ async function opened(context: BrowserContext, url: string, kind: Kind, run: num
       waterfall: entries.map((e) => ({
         name: e.name.replace(location.origin, ''),
         start: Math.round(e.startTime),
+        // When it left (after any wait for a connection) and when its first byte came back.
+        sent: Math.round(e.requestStart),
+        firstByte: Math.round(e.responseStart),
+        protocol: e.nextHopProtocol,
         end: Math.round(e.responseEnd),
         kib: Math.round(e.transferSize / 1024),
+        decodedKiB: Math.round(e.decodedBodySize / 1024),
         by: e.initiatorType,
       })),
     };
@@ -250,6 +260,7 @@ test('every kind of document opens on a slow device, a text document below a can
       interactionMs: median(runs[kind].map((r) => r.interactionMs)),
       scriptKiB: median(runs[kind].map((r) => r.scriptKiB)),
       duplicateKiB: median(runs[kind].map((r) => r.duplicateKiB)),
+      transferKiB: median(runs[kind].map((r) => r.transferKiB)),
       runsMs: runs[kind].map((r) => r.ms),
     };
   console.log(`[document open perf] ${JSON.stringify(report)}`);

@@ -34,6 +34,7 @@ import {
 import { tmpdir } from 'node:os';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
+import { compressedFile, isCompressible, pickEncoding } from './e2e-compression.mjs';
 import { renameChunkReferences } from './e2e-deploy-rewrite.mjs';
 // The caching rules production's router applies (docs/specs/016-platform/stale-builds.md), run from
 // the same file: type-only TypeScript, which Node runs as is.
@@ -280,8 +281,21 @@ function serveFile(req, res, filePath, pathname) {
     res.end();
     return;
   }
-  res.writeHead(200, headers);
-  createReadStream(filePath).pipe(res);
+  sendFile(req, res, 200, headers, filePath);
+}
+
+// A file's body as Cloudflare sends it: compressed in the encoding the request allows, else as it is.
+function sendFile(req, res, status, headers, filePath) {
+  const encoding = isCompressible(headers['Content-Type'])
+    ? pickEncoding(req.headers['accept-encoding'])
+    : null;
+  if (!encoding) {
+    res.writeHead(status, headers);
+    createReadStream(filePath).pipe(res);
+    return;
+  }
+  res.writeHead(status, { ...headers, 'Content-Encoding': encoding });
+  res.end(compressedFile(filePath, encoding));
 }
 
 // A missing file: the site's HTML 404 page, as Cloudflare's `not_found_handling = "404-page"`
@@ -298,12 +312,12 @@ function serveNotFound(req, res, pathname, notFoundPage) {
     res.end('Not found');
     return;
   }
-  res.writeHead(404, {
+  const headers = {
     'Content-Type': html,
     'Cache-Control': cacheControl,
     'Content-Security-Policy': TRUSTED_TYPES_CSP,
-  });
-  createReadStream(notFoundPage).pipe(res);
+  };
+  sendFile(req, res, 404, headers, notFoundPage);
 }
 
 // A deploy, simulated: a copy of the build a context is served whose chunk files are renamed,
