@@ -23,8 +23,8 @@ const comment = (id: string) => ({ id, text: 'x', at: 1, author: { name: 'Ada', 
 describe('openThreadCounts', () => {
   it('counts each open thread’s comments by its mark, leaving resolved ones out', () => {
     const counts = openThreadCounts([
-      { mark: 'a', resolved: false, comments: [comment('1'), comment('2')] },
-      { mark: 'b', resolved: true, comments: [comment('3')] },
+      { mark: 'a', resolved: false, comments: [comment('1'), comment('2')], states: [] },
+      { mark: 'b', resolved: true, comments: [comment('3')], states: [] },
     ]);
     expect([...counts]).toEqual([['a', 2]]);
   });

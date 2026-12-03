@@ -220,6 +220,31 @@ describe('usePdfThreads', () => {
     expect(track).toHaveBeenCalledWith('Comment', 'Unresolved', 'Pdf');
     act(() => current().resolve('no-such', true));
     expect(debugLog).not.toHaveBeenCalledWith('[pdf] thread-resolved mark=no-such resolved=true');
+    // Resolve gives Completed and Reopen None, each the commenter's (comments.md "How a thread is kept").
+    expect(current().threads[0]!.states.map((s) => [s.state, s.by.name])).toEqual([
+      ['Completed', 'Ada'],
+      ['None', 'Ada'],
+    ]);
+  });
+
+  it('gives a thread a state from its menu, Accepted letting it go and Rejected reopening it', () => {
+    const { current, begin } = threadsHook();
+    const mark = begin();
+    act(() => current().setState(mark, 'Accepted'));
+    expect(current().selected).toBeNull();
+    expect(current().rows[0]!.resolved).toBe(true);
+    expect(track).toHaveBeenCalledWith('Comment', 'Changed', 'PdfState.Accepted');
+    expect(debugLog).toHaveBeenCalledWith(
+      `[pdf] thread-state mark=${mark} state=Accepted done=true`,
+    );
+    act(() => current().setState(mark, 'Rejected'));
+    expect(current().rows[0]!.resolved).toBe(false);
+    expect(current().threads[0]!.states.at(-1)).toMatchObject({
+      state: 'Rejected',
+      by: { key: 'k-ada' },
+    });
+    act(() => current().setState('no-such', 'None'));
+    expect(debugLog).toHaveBeenCalledWith('[pdf] thread-state mark=no-such state=None done=false');
   });
 
   it('refuses a reply to a full thread with the words the spec gives', () => {
@@ -735,6 +760,7 @@ describe("usePdfThreads with the file's own threads", () => {
       { comment: kim('o:40', 1), written: false },
       { comment: kim('r1', 2), written: false },
     ],
+    states: [],
   };
 
   it('lists a thread only the file holds by its page until its mark is read, never to be reopened', async () => {

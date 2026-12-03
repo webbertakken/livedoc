@@ -666,6 +666,12 @@ export const COMPUTED_EMITTERS: Record<string, ComputedValues> = {
       'PdfSort.Colour',
     ],
   },
+  // A PDF thread given a state from its menu (docs/specs/035-pdf-documents/comments.md "Telemetry and observability").
+  'apps/live/lib/pdf-document/usePdfThreadReplies.ts Comment·Changed': {
+    values: ['Accepted', 'Rejected', 'Cancelled', 'Completed', 'None'].map(
+      (state) => `PdfState.${state}`,
+    ),
+  },
   // A mark's look made its tool's from Properties (docs/specs/035-pdf-documents/marks.md "Changing a mark"), by kind.
   'apps/live/lib/pdf-document/usePdfMarkProperties.ts Pdf·Changed': {
     values: [

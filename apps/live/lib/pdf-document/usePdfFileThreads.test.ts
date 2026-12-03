@@ -17,6 +17,7 @@ const thread = (mark: string): FileThread => ({
   page: PageName.ofObject(3),
   resolved: false,
   comments: [],
+  states: [],
 });
 
 beforeEach(() => vi.mocked(debugLog).mockClear());

@@ -3,7 +3,7 @@
 // A thread's comments changed beside the marks (docs/specs/035-pdf-documents/comments.md "How a thread is kept",
 // "Threads", "Errors", "Notifications"): a reply (refused past PDF_THREAD_MAX_COMMENTS; once added, those it mentions
 // and its assignee told), an edit keeping the mentions still named, a
-// deletion, resolving and reopening, and reactions; never a step of anyone's undo, each counted and logged. A session
+// deletion, a state given (Resolve giving Completed, Reopen None), and reactions; never a step of anyone's undo, each counted and logged. A session
 // with no commenter changes nothing.
 import { useCallback } from 'react';
 import type * as Y from 'yjs';
@@ -13,12 +13,19 @@ import {
   type CommentMention,
   type OfficeComment,
 } from '@livedoc/document';
-import { PDF_THREAD_MAX_COMMENTS, PdfThreads, type PdfThread } from '@livedoc/pdf-documents';
+import {
+  PDF_THREAD_MAX_COMMENTS,
+  PdfThreads,
+  PdfThreadStates,
+  type PdfReviewState,
+  type PdfThread,
+} from '@livedoc/pdf-documents';
 import { debugLog } from '@/lib/debug-log';
 import type { OfficeCommenter } from '@/lib/office/review/office-commenter';
 import type { CommentNotify } from '@/lib/office/review/useCommentNotify';
 import { track } from '@/lib/telemetry';
 import { PDF_THREADS_ORIGIN } from './pdf-comment';
+import { stateGiven } from './pdf-thread-state';
 
 /** What is said when a thread holds the most comments it may (comments.md "Errors"). */
 export const THREAD_FULL_COPY = 'This thread is full. Start a new comment.';
@@ -42,7 +49,7 @@ export function usePdfThreadReplies({
     assignee?: CommentMention,
   ) => OfficeComment;
   onProblem: (problem: string | null) => void;
-  /** A thread resolved: its card lets go. */
+  /** A thread resolved (Resolve, Accepted or Completed): its card lets go. */
   onResolved: (mark: string) => void;
   /** A comment added: those it mentions, and its assignee, told. */
   notify: CommentNotify;
@@ -106,10 +113,23 @@ export function usePdfThreadReplies({
   const resolve = useCallback(
     (mark: string, resolved: boolean) => {
       if (!doc || !commenter) return;
-      if (!PdfThreads.resolve(doc, mark, resolved, PDF_THREADS_ORIGIN)) return;
+      const given = stateGiven(commenter, resolved ? 'Completed' : 'None');
+      if (!PdfThreads.give(doc, mark, given, PDF_THREADS_ORIGIN)) return;
       if (resolved) onResolved(mark);
       track('Comment', resolved ? 'Resolved' : 'Unresolved', 'Pdf');
       debugLog(`[pdf] thread-resolved mark=${mark} resolved=${resolved}`);
+    },
+    [doc, commenter, onResolved],
+  );
+
+  const setState = useCallback(
+    (mark: string, state: PdfReviewState) => {
+      if (!doc || !commenter) return;
+      const done = PdfThreads.give(doc, mark, stateGiven(commenter, state), PDF_THREADS_ORIGIN);
+      debugLog(`[pdf] thread-state mark=${mark} state=${state} done=${done}`);
+      if (!done) return;
+      if (PdfThreadStates.resolves(state)) onResolved(mark);
+      track('Comment', 'Changed', `PdfState.${state}`);
     },
     [doc, commenter, onResolved],
   );
@@ -130,5 +150,5 @@ export function usePdfThreadReplies({
     [doc, commenter],
   );
 
-  return { reply, edit, remove, resolve, react };
+  return { reply, edit, remove, resolve, setState, react };
 }

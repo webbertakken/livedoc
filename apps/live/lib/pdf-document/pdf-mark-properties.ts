@@ -12,6 +12,7 @@ import {
   type LineStyle,
   type Mark,
   type NoteGlyph,
+  type PdfThreadState,
 } from '@livedoc/pdf-documents';
 import { colourName } from '@/components/colour/colour-options';
 import { adopting, changeAsOne, markIn } from './pdf-mark-change';
@@ -98,6 +99,18 @@ export function angleTyped(typed: string): number | null {
   const degrees = bare === '' ? Number.NaN : Number(bare);
   return Number.isFinite(degrees) ? (MarkTurn.snap(degrees) ?? 0) : null;
 }
+
+/** Properties' History (marks.md "Changing a mark"): each state the mark's thread was given, oldest first, as
+ *  "Accepted · Kim · <when>", a file's giver as "Kim (from the file)" or "From the file". */
+export const historyLines = (states: readonly PdfThreadState[]): string[] =>
+  states.map(({ state, at, by }) => {
+    const giver = by.fromFile
+      ? by.name
+        ? `${by.name} (from the file)`
+        : 'From the file'
+      : by.name;
+    return `${state} · ${giver} · ${stampWhen(at)}`;
+  });
 
 /** A mark's subject as the field shows it: its own, else its kind's name. */
 export const subjectShown = (mark: Mark): string => mark.subject ?? MARK_KIND_LABELS[mark.kind];

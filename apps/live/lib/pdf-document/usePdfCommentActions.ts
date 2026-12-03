@@ -16,6 +16,7 @@ import type { OfficeCommenter } from '@/lib/office/review/office-commenter';
 import { track } from '@/lib/telemetry';
 import { debugLog } from '@/lib/debug-log';
 import { PDF_THREADS_ORIGIN } from './pdf-comment';
+import { stateGiven } from './pdf-thread-state';
 
 export const RESOLVE_ALL = 'resolve-all';
 export const DELETE_ALL = 'delete-all';
@@ -108,6 +109,7 @@ export function usePdfCommentActions(
       const count = PdfThreads.resolveAll(
         doc,
         listed.map((row) => row.id),
+        () => stateGiven(commenter, 'Completed'),
         PDF_THREADS_ORIGIN,
       );
       if (count > 0) track('Comment', 'Resolved', 'PdfAll');

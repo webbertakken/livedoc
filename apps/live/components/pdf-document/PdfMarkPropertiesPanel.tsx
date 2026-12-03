@@ -12,6 +12,7 @@ import {
   type Mark,
   type NoteGlyph,
   type NoteMark,
+  type PdfThread,
   type PinnedFileMark,
 } from '@livedoc/pdf-documents';
 import {
@@ -30,6 +31,7 @@ import { EMBEDDED_COPY } from './PdfEmbeddedFilesPanel';
 import {
   angleShown,
   angleTyped,
+  historyLines,
   NOTE_GLYPH_LABELS,
   propertyRows,
   subjectShown,
@@ -46,6 +48,29 @@ export const MARK_PROPERTIES_PANEL: OfficePanelSpec = {
 
 /** The copy with no mark, or several, selected. */
 export const NO_MARK_COPY = 'Select one mark to see its properties.';
+
+/** History's copy for a mark whose thread was given no state (marks.md "Changing a mark"). */
+export const NO_HISTORY_COPY = 'No states given.';
+
+/** History: each state the mark's thread was given, oldest first. */
+function HistoryRow({ lines }: { lines: readonly string[] }) {
+  return (
+    <div className="grid grid-cols-[7rem_1fr] gap-2 px-2 py-1">
+      <dt className="text-supporting text-(--office-muted)">History</dt>
+      <dd className="text-body break-words text-(--office-ink)">
+        {lines.length === 0 ? (
+          NO_HISTORY_COPY
+        ) : (
+          <ol className="flex flex-col gap-1">
+            {lines.map((line, at) => (
+              <li key={at}>{line}</li>
+            ))}
+          </ol>
+        )}
+      </dd>
+    </div>
+  );
+}
 
 function Rows({ rows }: { rows: readonly PropertyRow[] }) {
   return rows.map((row) => (
@@ -198,7 +223,14 @@ function SaveFileField({ mark, onSave }: { mark: PinnedFileMark; onSave: () => P
   );
 }
 
-export function PdfMarkPropertiesPanel({ properties }: { properties: PdfMarkProperties }) {
+export function PdfMarkPropertiesPanel({
+  properties,
+  threads,
+}: {
+  properties: PdfMarkProperties;
+  /** The document's threads: the selected mark's gives its History. */
+  threads: readonly PdfThread[];
+}) {
   const [width, setWidth] = useState<number>(OFFICE_PANEL_WIDTH.initial);
   const { mark, makeDefault } = properties;
   const rows = mark ? propertyRows(mark) : null;
@@ -235,6 +267,9 @@ export function PdfMarkPropertiesPanel({ properties }: { properties: PdfMarkProp
             {mark.kind === 'note' && properties.setGlyph ? (
               <GlyphField mark={mark} onGlyph={properties.setGlyph} />
             ) : null}
+            <HistoryRow
+              lines={historyLines(threads.find((thread) => thread.mark === mark.id)?.states ?? [])}
+            />
           </dl>
           {mark.kind === 'pinned' && properties.saveFile ? (
             <SaveFileField key={mark.id} mark={mark} onSave={properties.saveFile} />

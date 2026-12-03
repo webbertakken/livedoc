@@ -51,6 +51,7 @@ const thread = (mark: string, resolved = false, more: Partial<PdfThread> = {}): 
       author: { key: 'k', name: 'Ada', colour: '#123' },
     },
   ],
+  states: [],
   ...more,
 });
 const fromFile = thread('s', true, {

@@ -695,7 +695,7 @@ export function PdfDocumentSurface({
                 ) : findListShown ? (
                   <PdfFindResults find={find} pages={ready.pages} focusNonce={0} />
                 ) : markProperties.open ? (
-                  <PdfMarkPropertiesPanel properties={markProperties} />
+                  <PdfMarkPropertiesPanel properties={markProperties} threads={threads.threads} />
                 ) : null
               }
             >
