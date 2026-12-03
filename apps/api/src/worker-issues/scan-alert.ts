@@ -18,8 +18,7 @@ const STATIC_SITE_WORKERS: ReadonlySet<string> = new Set(['docs-nu-router', 'doc
 const isSuccess = (status: number) => status >= 200 && status < 300;
 
 export function scanVerdictOf(issue: WorkerIssue): ScanVerdict {
-  if (!isScanType(issue) || !issue.title?.toLowerCase().startsWith(SCAN_TITLE))
-    return 'not_scan';
+  if (!isScanType(issue) || !issue.title?.toLowerCase().startsWith(SCAN_TITLE)) return 'not_scan';
   if (issue.worker !== undefined && STATIC_SITE_WORKERS.has(issue.worker)) return 'not_answered';
   if (issue.status !== undefined && !isSuccess(issue.status)) return 'not_answered';
   return 'answered';
