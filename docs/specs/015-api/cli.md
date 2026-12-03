@@ -33,6 +33,9 @@ Resource, then verb. `doc` and `el` are accepted for `document` and `element`.
 | --------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `document ls [query]`                                                                   | Documents in the personal library and joined teams, newest first                                                                                                                                                                                           |
 | `folder ls [--json]` / `folder create <name> [--in <f>]`                                | The person's folders as paths with their ids; a new folder, at the top of My documents or inside another                                                                                                                                                   |
+| `folder rename <f> <name>` / `folder move <f> --to <parent\|root>` / `folder rm <f>`    | A folder renamed, moved under another or to the top, or deleted with its contents moved up to its parent ([Folders](../013-workspace/folders.md#deleting-a-folder))                                                                                        |
+| `document move <doc> --to <folder\|root>` / `document where <doc>...`                   | A document filed in a folder or at the top of My documents; where each of up to 20 documents is, and whether it is in the Trash                                                                                                                            |
+| `notebook import\|send\|ls`                                                             | reMarkable notebooks: one imported as a document, a tab sent as a tablet PDF, the documents made from notebooks ([reMarkable import](../020-import-export/remarkable-import.md#the-cli-door))                                                              |
 | `document view <doc>`                                                                   | The overview view                                                                                                                                                                                                                                          |
 | `document create <name> [--tab <name>] [-f <file>\|--template <kind>]`                  | A new document from a graph, Mermaid or template, compiled by the api                                                                                                                                                                                      |
 | `document rename\|share\|rm\|restore <doc>`                                             | As the MCP's verbs; `rm` moves to the Trash, there is no permanent delete                                                                                                                                                                                  |
@@ -95,11 +98,20 @@ commands ([Repository link](../027-repositories/repository-link.md#commands)).
 none|branches` (`none` keeps a folder inside a git work tree a local copy); `sync --take file|livedoc <path>` settles a
 file document changed in both places ([Local copy](../027-repositories/local-copy.md)).
 
-**Notebooks** (specified, not built). `notebook import <file> [--name <name>] [--replace-edited|--as-new]` makes a
-reMarkable notebook (`.rmdoc`) a new document, or replaces the one it made before unless edited since; `notebook send
+**Notebooks** (specified, not built). `notebook import <file> [--name <name>] [--in <folder|root>]
+[--replace-edited|--as-new] [--dry-run]` makes a reMarkable notebook (`.rmdoc`) a new document, filed in `--in` (a
+replace leaves its folder alone), or replaces the one it made before unless edited since; `notebook ls` lists the
+documents made from notebooks, the Trash included; `notebook send
 <doc> [--tab <t>] --to <file.pdf>` writes a tab as a tablet PDF whose notes import back as a layer
 ([reMarkable import](../020-import-export/remarkable-import.md#the-cli-door)); their `--json` answers are a contract
 with the programs that sync ([What the CLI prints](../020-import-export/remarkable-import.md#what-the-cli-prints)).
+
+**Ending flags.** `--` ends the flags of every command, the global ones included: every word after it is the verb's
+as written, so `folder create -- -q` makes a folder named "-q". A flag's value that starts with `-` is written
+`--to=-x`.
+
+**The top of My documents.** `root` names it wherever a folder is asked for (`--in`, `--to`); a folder named "root"
+is named by its id.
 
 **Files.** `-f <file>` holds edit operations, a graph, Mermaid, or elements, told apart by their content; a file
 that is none of them is refused.
@@ -476,3 +488,18 @@ The code cites each by its id.
   Text `+ folder <ref> "<path>"`, `--json` `{ id, path }` (default).
 - **CLI88** Which release a new command and a new flag make: A minor version (0.2.3 to 0.3.0): new commands, nothing
   removed (default).
+- **CLI89** What `folder ls --json` carries beside `id`, `path` and `library`: `name`, `parentId` (null at the top of
+  its library) and `createdAt` (ms since 1970), so a mirror pairs folders by name then created order (default).
+- **CLI90** What `folder rename`, `folder move` and `folder rm` print: `~ folder <id> "<path>"` with `--json`
+  `{ id, name, parentId, path }` for the first two; `- folder <id> "<path>"` with `--json` `{ id, parentId }`, the
+  parent its contents moved up to, for `rm`. A move into its own subtree is `cycle`, exit 5 (default).
+- **CLI91** What `document move` prints: `~ document <ref> "<name>" in "<path>"` (`/` for the top), `--json`
+  `{ id, folderId }`; a document in a team moved to a folder of My documents becomes the mover's, as the api moves it
+  (default).
+- **CLI92** How `document where` answers: `--json` `{ documents: [...] }`, one entry per document asked, in that order,
+  each `{ id, folderId, trashed }` (`folderId` null at the top of its library), or `{ id, error: "not_found" }` for one
+  the caller cannot read or that is gone for good; it exits 0 whatever the mix; more than 20 is `usage`, exit 2; text
+  `<id> <folder path | /> [trashed]` or `<id> not found` a line each. Each document is named by its full id (default).
+- **CLI93** What `notebook ls` lists: every document the caller owns that a notebook made, the Trash included,
+  newest saved first; `--json` `{ notebooks: [{ notebookId, documentId, folderId, trashed }] }`; text
+  `<notebookId> <documentId> <folder path | /> [trashed]` a line each (default).
