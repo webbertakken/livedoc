@@ -15,6 +15,7 @@
 import type { AccessLevel } from './access-levels';
 import type { DocumentSource } from './document-source';
 import type { DriveMode } from './drive';
+import type { NotebookNote, NotebookOrigin } from './notebook-origin';
 import type { BackgroundPattern, ShapeKind, Tab, TabKind, TabOpening } from '@livedoc/document';
 import type { CreationTabKind, TemplateFamily } from './placement-defaults';
 import type { ItemTypeCatalogue } from '@livedoc/items';
@@ -80,6 +81,10 @@ export type LiveDoc = {
   // Copy out (docs/specs/013-workspace/copy-out.md): whether Viewers and Participants may download, print, make a copy
   // and copy. Absent (an older api, a create's echo) reads as on, the default.
   viewersCopyOut?: boolean;
+  // What a reMarkable notebook made (docs/specs/020-import-export/remarkable-import.md "Notebook origin"): the notebook
+  // the document was made from, and the notebooks whose notes a board took. Null (or absent, from an older api) for none.
+  notebookOrigin?: NotebookOrigin | null;
+  notebookNotes?: NotebookNote[] | null;
 } & RecordedIntent;
 
 // The creation intent recorded on a document when it was created, written once by the create and
@@ -803,3 +808,4 @@ export {
   unquotedPrefix,
   type Word as LineWord,
 } from './line-words';
+export * from './notebook-origin';
