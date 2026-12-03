@@ -257,6 +257,30 @@ export function scriptedPdf(): Uint8Array<ArrayBuffer> {
   ]);
 }
 
+/**
+ * Two pages of a form to move through, written in Helvetica. The first says `Tabs /R` and declares its fields out of
+ * reading order: "town" (low left), "surname" (top right, a point above "given"), "given" (top left, required) and
+ * "ref" (read-only, valued "A-17"), so its rows read given, surname, town. The second says no order: "email" then
+ * "phone", as declared.
+ */
+export function tabbedPdf(): Uint8Array<ArrayBuffer> {
+  const widget = (page: number, rect: string, rest: string): string =>
+    `<< /Type /Annot /Subtype /Widget /FT /Tx /Rect [${rect}] /P ${page} 0 R /F 4 /MK << /BC [0.5 0.5 0.5] >> ${rest} >>`;
+  return rawPdf([
+    '<< /Type /Catalog /Pages 2 0 R /AcroForm << /Fields [5 0 R 6 0 R 7 0 R 8 0 R 9 0 R 10 0 R] /DA (/Helv 11 Tf 0 g) /DR << /Font << /Helv 11 0 R >> >> >> >>',
+    '<< /Type /Pages /Kids [3 0 R 4 0 R] /Count 2 >>',
+    '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << >> /Tabs /R /Annots [5 0 R 6 0 R 7 0 R 8 0 R] >>',
+    '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << >> /Annots [9 0 R 10 0 R] >>',
+    widget(3, '72 600 272 620', '/T (town)'),
+    widget(3, '320 701 520 721', '/T (surname)'),
+    widget(3, '72 700 272 720', '/T (given) /Ff 2'),
+    widget(3, '72 500 272 520', '/T (ref) /Ff 1 /V (A-17)'),
+    widget(4, '72 700 272 720', '/T (email)'),
+    widget(4, '72 650 272 670', '/T (phone)'),
+    '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>',
+  ]);
+}
+
 /** What a file that says nothing of itself answers: no protection, no properties, no form. */
 export const plainDocument: PdfDocumentInfo = {
   version: '1.7',

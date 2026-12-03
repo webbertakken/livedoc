@@ -28,8 +28,15 @@ describe('the PDF’s own colours', () => {
     expect(contrastRatio(pdf['found-current']!, pdf.paper!)).toBeGreaterThan(
       contrastRatio(pdf.found!, pdf.paper!),
     );
-    for (const tint of [pdf.found!, pdf['found-current']!, pdf['mark-preview']!])
+    for (const tint of [pdf.found!, pdf['found-current']!, pdf['mark-preview']!, pdf.field!])
       expect(contrastRatio('#000000', tint)).toBeGreaterThanOrEqual(4.5);
+  });
+
+  // fields.md "Filling": "edged by a line at 3:1 against the page", in paper and Dark pages alike.
+  it('edges Highlight fields’ tint, and a required field’s, at 3:1 against the page in both looks', () => {
+    for (const look of [pdf, dark])
+      for (const edge of [look['field-edge']!, look['field-required']!])
+        expect(contrastRatio(edge, look.paper!)).toBeGreaterThanOrEqual(3);
   });
 
   // dark-pages.md "The recolouring": what LiveDoc draws on a Dark page is its paper colour as the step shows it.

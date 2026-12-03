@@ -519,6 +519,8 @@ describe('a page’s fields', () => {
     filling: taking,
     fill: vi.fn(() => true),
     leave: vi.fn(),
+    highlight: false,
+    tab: () => false,
   });
 
   it('lays a control over each field while it takes values, and a press on one is the field’s', async () => {

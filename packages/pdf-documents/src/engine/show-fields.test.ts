@@ -82,6 +82,7 @@ describe('showing the values filled', () => {
       value('languages', ['Option 2']),
     ]);
     expect(refused).toBe(0);
+    expect(logged.at(-1)).toBe('[pdf] field-values-shown count=5 refused=0');
     const fields = await engine.fields(0);
     expect(named(fields, 'applicant.city').value).toBe('Leiden');
     expect(named(fields, 'agree', 'Yes').on).toBe(false);
@@ -93,7 +94,6 @@ describe('showing the values filled', () => {
       true,
       false,
     ]);
-    expect(logged.at(-1)).toBe('[pdf] field-values-shown count=5 refused=0');
   });
 
   it('takes a value of one’s own into a dropdown that takes one', async () => {

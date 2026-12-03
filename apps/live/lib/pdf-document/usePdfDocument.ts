@@ -40,6 +40,8 @@ export type PdfDocumentOpen =
       bytes: number;
       /** The PDF version the file names, as "1.7"; null where it names none. */
       version: string | null;
+      /** Its interactive form: none, fields, or an XFA form (fields.md "XFA"). */
+      form: 'none' | 'fields' | 'xfa';
       /** Whether the file is protected: opened with a password, or its permissions limited (opening.md "Passwords"). */
       protected: boolean;
       /** What the file asks of its reader, for the password it was opened with (opening.md "Passwords"). */
@@ -276,6 +278,7 @@ export function usePdfDocument(
           bytes: size,
           version: opened.document.version,
           protected: opened.document.encrypted,
+          form: opened.document.form,
           permissions,
           liftLimits,
           repaired,

@@ -305,6 +305,9 @@ type UserPreferences = {
   // Dark pages (../035-pdf-documents/dark-pages.md "The setting"): a PDF's pages shown dark in the dark scheme.
   // Missing: on, so the pages follow the dark scheme until the person turns it off.
   pdfDarkPages?: boolean;
+  // Highlight fields (../035-pdf-documents/fields.md "Filling"): a PDF's fillable fields tinted while they take values.
+  // Missing: on, so the fields are tinted until the person turns it off.
+  pdfHighlightFields?: boolean;
   // Stamp identity (../035-pdf-documents/marks.md "Stamps"): title, organisation, unit and email, each optional, at
   // most PDF_STAMP_IDENTITY_FIELD_MAX_CHARS; read through StampIdentity.read, which refuses a longer field.
   pdfStampIdentity?: { title?: string; organisation?: string; unit?: string; email?: string };
@@ -505,6 +508,7 @@ Missing key === undefined === default behaviour. Concretely:
 - `powerUserOfferShown` undefined → the offer may still be made, once its
   thresholds are met.
 - `pdfDarkPages` undefined → on: in the dark scheme a PDF's pages show dark until the person turns it off. Emits `Pdf`/`Toggled`/`DarkPages{On,Off}` when flipped.
+- `pdfHighlightFields` undefined → on: a PDF's fillable fields are tinted while they take values until the person turns it off. Emits `Pdf`/`Toggled`/`FieldHighlight{On,Off}` when flipped.
 - `textDocumentWordCountWhileTyping` undefined → off: no count box while typing. Emits `UI`/`Toggled`/`TextDocumentWordCountWhileTyping{On,Off}` when flipped.
 - `pdfStampIdentity` undefined → no identity: a dynamic stamp keeps its two lines. Emits `Pdf`/`Changed`/`StampIdentity.<Field>` when a field is kept.
 

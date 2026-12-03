@@ -9,7 +9,7 @@ import { setAppearance } from '@livedoc/ui';
 import { track } from '@/lib/telemetry';
 import { readUserPreferences, writeUserPreferences } from '@/lib/user-preferences';
 import { DARK_PAGES } from './pdf-menus';
-import { DARK_PAGES_NOT_SAVED_COPY, keepDarkPages, usePdfDarkPages } from './usePdfDarkPages';
+import { PDF_CHOICE_NOT_SAVED_COPY, keepDarkPages, usePdfDarkPages } from './usePdfDarkPages';
 
 vi.mock('@/lib/telemetry', () => ({ track: vi.fn() }));
 
@@ -86,7 +86,7 @@ describe('the Dark pages setting', () => {
     });
     act(() => result.current.choose(true));
     setItem.mockRestore();
-    expect(onProblem).toHaveBeenCalledWith(DARK_PAGES_NOT_SAVED_COPY);
+    expect(onProblem).toHaveBeenCalledWith(PDF_CHOICE_NOT_SAVED_COPY);
     expect(result.current.look).toBe('dark');
     act(() => result.current.choose(false));
     expect(result.current.look).toBe('paper');

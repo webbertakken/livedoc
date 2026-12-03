@@ -89,14 +89,17 @@ export function PdfFieldText({
     maxLength: field.maxLength > 0 ? field.maxLength : PDF_FIELD_VALUE_MAX_CHARS,
     'aria-invalid': refusal ? true : undefined,
     'aria-describedby': refusal ? reasonId : undefined,
-    className: `absolute resize-none px-0.5 ${refusal ? REFUSED : UNTIL_FOCUSED}`,
+    readOnly: field.readOnly || undefined,
+    // A read-only field takes no press and no typing (fields.md "Filling").
+    className: `absolute resize-none px-0.5 ${field.readOnly ? 'pointer-events-none' : ''} ${refusal ? REFUSED : UNTIL_FOCUSED}`,
     style: { ...place, ...comb },
     onFocus: () => {
-      if (draft !== null) return;
+      if (draft !== null || field.readOnly) return;
       entered.current = shown;
       setDraft(shown);
     },
     onChange: (event: { target: { value: string } }) => {
+      if (field.readOnly) return;
       const typed = event.target.value;
       setDraft(typed);
       rest();
