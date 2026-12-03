@@ -63,10 +63,11 @@ sequences, so a page's lines are read in the order their sequence gives, not fil
   direction, width and pressure.
 - A **text** block carries typed paragraphs with a style (plain, heading, bold, bullet, checkbox).
 - Blocks of a kind the parser does not know, and blocks it cannot read, are skipped and counted ("Parts of a page
-  this reader doesn't know were skipped" `(default)`); reading goes on. A page whose header or block framing cannot
-  be read is `page-unreadable`.
+  this reader doesn't know were skipped" `(default)`); reading goes on. A page whose header, or first block's
+  framing, cannot be read is `page-unreadable`; one cut short after some blocks keeps them and counts the rest.
 - A page in the page order with no `.rm` entry (a page never written on) is an empty page, an empty tab.
 - Pages the notebook deleted (`cPages` marks them) are not read; a notebook with no pages lands as one empty tab.
+- A content with no page order (neither `cPages` nor `pages`) takes the page entries in name order `(default)`.
 - The reader is a TypeScript port of [rmscene](https://github.com/ricklupton/rmscene)'s reader (MIT, Rick Lupton),
   credited in `THIRD_PARTY_NOTICES.md`; rmscene's test pages (MIT) are its fixtures beside real Paper Pro notebooks.
 
@@ -82,17 +83,19 @@ sequences, so a page's lines are read in the order their sequence gives, not fil
 | Highlight of a PDF's text      | Nothing                                                     | Skipped, counted `(default)`                     |
 | Text block                     | `text`, one per block, its paragraphs as lines              | Paragraph styles: degraded to plain `(default)`  |
 | Layers                         | Flattened, back to front                                    | Degraded `(default)`                             |
+| A layer hidden on the tablet   | Nothing                                                     | Skipped, counted `(default)`                     |
 | Page template (lines, grid, …) | Nothing                                                     | Skipped `(default)`                              |
 
 - **Coordinates**: one tablet unit is one canvas px `(default)`; a page's lines keep their place relative to the page.
   The tablet measures `x` from the page's centre, so it moves right by half the page's width: the width the page
   states (its scene info's paper size), else 1404 by 1872 `(default)`.
 - **Strokes beside typed text** hang from a line of it on the tablet; they land below that line, as rmc places them:
-  typed text starts 88 units above its stated top and each paragraph is 70 units tall `(default)`.
+  typed text starts 88 units above its stated top, and a paragraph is 70 units tall, a heading 150 and a bullet or
+  checkbox 35 `(default)`.
 - **Colours**: black is `'ink'`; grey, blue, red, green, yellow and pink take the stock colour of that name, cyan
   takes Teal and magenta Violet `(default)` ([Board scene, Colours](board-scene.md#colours)); white keeps its hex,
   white on every board `(default)`. A highlighter's colour, and a colour the tablet names by a number not listed
-  here, is its `color_rgba` as a hex; with none, ink. The tablet's own hex for each is pinned by the fixtures.
+  here, is its `color_rgba` as a hex; with none, ink, and a highlighter yellow. The tablet's own hex for each is pinned by the fixtures.
 - **Typed text** lands at 32 px `(default)`, about half the 70-unit pitch of its paragraphs.
 - **Widths**: a point's width and the line's thickness scale give the line's width at medium pressure, which the
   landing maps to the nearest marker width ([Board scene, Widths](board-scene.md#widths)): the median of its points'
@@ -334,7 +337,8 @@ A board travels to the tablet as a PDF; what is written on that PDF comes back t
 - **R9** The PDF's key: `LiveDocBoard` in its document information.
 - **R10** The notes layer: "reMarkable notes", on top; then "reMarkable notes 2" for `--as-new`.
 - **R11** Page size when a page states none: 1404 by 1872, the reMarkable 2's.
-- **R12** Strokes beside typed text: placed as rmc places them (88 units above, 70 a paragraph).
+- **R12** Strokes beside typed text: placed as rmc places them (88 units above; 70 a paragraph, 150 a heading, 35 a
+  bullet).
 - **R13** Cyan and magenta: Teal and Violet, so the tablet's colours stay apart.
 - **R14** White: its hex, white on every board.
 - **R15** Typed text size: 32 px.
@@ -345,3 +349,5 @@ A board travels to the tablet as a PDF; what is written on that PDF comes back t
 - **R20** A board's notes record: `notebookNotes`, one entry per notebook, beside the origin.
 - **R21** `notebook send`'s drawing: the headless SVG through resvg into the one PDF writer.
 - **R22** A file over the zip reader's budgets: `notebook-too-big`.
+- **R23** A layer hidden on the tablet: left out, counted as skipped.
+- **R24** A content with no page order: the page entries in name order.
