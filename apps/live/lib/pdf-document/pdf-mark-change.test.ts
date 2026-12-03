@@ -7,6 +7,7 @@ import { MARK_KINDS, Mark, PageName, PdfLiveChanges, type Quad } from '@livedoc/
 import {
   deleteMarks,
   groupMarks,
+  lockMarks,
   MARK_KIND_LABELS,
   MARK_KIND_NAMES,
   markControlName,
@@ -14,6 +15,7 @@ import {
   reshapeMark,
   ungroupMarks,
 } from './pdf-mark-change';
+import { PdfLockedRefusals } from './pdf-locked-refusals';
 import { SHAPE_NAMES } from './pdf-shape';
 import { TEXT_MARK_NAMES } from './pdf-text-mark';
 import { TYPED_NAMES } from './pdf-typed';
@@ -216,5 +218,50 @@ describe('a mark the file arrived with', () => {
     expect(reshapeMark(doc, 'o:99', { rect: [1, 1, 2, 2] }, T + 1, fileOwn)).toBeNull();
     expect(gone(doc)).toEqual([]);
     expect(PdfLiveChanges.mark(doc, 'o:12')).toBeNull();
+  });
+});
+
+// marks.md "Changing a mark": Lock. Format > Lock locks the chosen marks, or unlocks them where all are, one step; a
+// locked mark is not moved, changed or deleted, the refusal said once whatever the way.
+describe('lockMarks', () => {
+  it('locks the marks, then unlocks them where every one is locked, each one change of the person', () => {
+    const { doc, origins } = withMarks();
+    expect(lockMarks(doc, ['l', 's'], T + 1)).toEqual({ count: 2, locked: true });
+    expect(PdfLiveChanges.mark(doc, 'l')).toMatchObject({ locked: true, modifiedAt: T + 1 });
+    expect(lockMarks(doc, ['l', 'h'], T + 2)).toEqual({ count: 2, locked: true });
+    expect(lockMarks(doc, ['l', 'h'], T + 3)).toEqual({ count: 2, locked: false });
+    expect(PdfLiveChanges.mark(doc, 'l')).not.toHaveProperty('locked');
+    expect(PdfLiveChanges.mark(doc, 's')).toMatchObject({ locked: true });
+    expect(origins).toEqual([PDF_LOCAL_ORIGIN, PDF_LOCAL_ORIGIN, PDF_LOCAL_ORIGIN]);
+    expect(lockMarks(doc, ['gone'], T)).toBeNull();
+  });
+
+  it('takes a file’s own mark as LiveDoc’s to lock it', () => {
+    const doc = PdfLiveChanges.load();
+    const theirs = Mark.line('line', { ...BASE, id: 'f', line: [1, 1, 9, 9], width: 1 })!;
+    expect(lockMarks(doc, ['f'], T + 1, new Map([['f', theirs]]))).toEqual({
+      count: 1,
+      locked: true,
+    });
+    expect(PdfLiveChanges.mark(doc, 'f')).toMatchObject({ locked: true });
+    expect(PdfLiveChanges.removed(doc).get('f')).toBe('mark');
+  });
+
+  it('refuses moving or deleting a locked mark, whole, and says so once a time', () => {
+    const { doc } = withMarks();
+    let said = 0;
+    const stop = PdfLockedRefusals.on(doc, () => (said += 1));
+    lockMarks(doc, ['l'], T + 1);
+    expect(moveMarks(doc, ['l', 's'], { x: 5, y: 5 }, T + 2)).toBe(0);
+    expect(PdfLiveChanges.mark(doc, 's')).toMatchObject({ rect: [10, 700, 110, 740] });
+    expect(deleteMarks(doc, ['l'])).toEqual([]);
+    const theirs = {
+      ...Mark.line('line', { ...BASE, id: 'f', line: [1, 1, 9, 9], width: 1 })!,
+      locked: true as const,
+    };
+    expect(deleteMarks(doc, ['f'], new Map([['f', theirs]]))).toEqual([]);
+    expect(PdfLiveChanges.removed(doc).has('f')).toBe(false);
+    expect(said).toBe(3);
+    stop();
   });
 });

@@ -71,6 +71,8 @@ export const DELETE_MARKS = 'delete';
 /** Format > Group and Ungroup: the selected marks made one, or taken apart (marks.md "Changing a mark"). */
 export const GROUP_MARKS = 'group';
 export const UNGROUP_MARKS = 'ungroup';
+/** Format > Lock: locks the chosen marks, or unlocks them where all are (marks.md "Changing a mark"). */
+export const LOCK_MARKS = 'lock';
 /** Format > Properties: the selected mark's, in the side panel (marks.md "Changing a mark"). */
 export const MARK_PROPERTIES = 'mark-properties';
 export const PRINT = 'print';
@@ -503,7 +505,7 @@ export const PDF_MENUS: OfficeCatalogue = [
     ]),
     item(GROUP_MARKS, 'Group', 'participate', BUILT),
     item(UNGROUP_MARKS, 'Ungroup', 'participate', BUILT),
-    item('lock', 'Lock', 'participate', CHECK),
+    item(LOCK_MARKS, 'Lock', 'participate', { ...CHECK, ...BUILT, keywords: ['unlock', 'locked'] }),
     item(MARK_PROPERTIES, 'Properties', 'participate', {
       ...BUILT,
       keywords: ['subject', 'author'],

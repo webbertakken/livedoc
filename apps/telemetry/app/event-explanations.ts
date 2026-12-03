@@ -1145,6 +1145,9 @@ export const EXACT: Readonly<Record<string, string>> = {
   'Pdf|Changed|Mark.Grouped':
     'Someone grouped marks on a PDF page, so they move and are answered as one.',
   'Pdf|Changed|Mark.Ungrouped': 'Someone ungrouped marks on a PDF page.',
+  'Pdf|Changed|Mark.Locked':
+    'Someone locked marks on a PDF page, so they are not moved, changed or deleted.',
+  'Pdf|Changed|Mark.Unlocked': 'Someone unlocked marks on a PDF page.',
   'Pdf|Changed|Mark.Erased': 'Someone rubbed out strokes of drawings on a PDF page with Erase.',
   'Pdf|Deleted|Mark.Highlight': 'Someone deleted a highlight from a PDF page.',
   'Pdf|Deleted|Mark.Underline': 'Someone deleted an underline from a PDF page.',

@@ -17,6 +17,7 @@ import {
 } from '../mark';
 import { MarkDrawing } from '../mark-drawing';
 import { NOTE_FILE_NAMES } from '../note-glyphs';
+import { LOCKED } from './annotate';
 import { pinnedValue, readPinnedFile } from './read-pinned-file';
 import type { PageName } from '../page-name';
 import { PdfDate } from '../pdf-date';
@@ -517,5 +518,8 @@ export function readAsMark(
   name: PageName,
 ): Mark | null {
   const value = valueOf(file, page, annotation, mark, name);
-  return value ? Mark.parse(value) : null;
+  if (!value) return null;
+  // marks.md "In the file": the standard's Locked flag is the mark's lock.
+  const locked = (file.p.FPDFAnnot_GetFlags(annotation) & LOCKED) !== 0;
+  return Mark.parse(locked ? { ...value, locked: true } : value);
 }

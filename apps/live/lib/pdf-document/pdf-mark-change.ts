@@ -15,6 +15,7 @@ import {
   type MarkPlace as Place,
   type PagePoint,
 } from '@livedoc/pdf-documents';
+import { PdfLockedRefusals } from './pdf-locked-refusals';
 import { PDF_LOCAL_ORIGIN } from './pdf-undo';
 
 /** Each kind's name in telemetry (marks.md "Telemetry and observability": `Mark.<Kind>`), as its making names it. */
@@ -64,8 +65,12 @@ export const adopting = (doc: Y.Doc, mark: Mark): PdfChange[] =>
     : [PdfChange.removeFromFile(mark.id, 'mark'), PdfChange.addMark(mark)];
 
 /** Makes the changes as one step of the person's own; answers whether they were made, none being refused. */
-export const changeAsOne = (doc: Y.Doc, changes: readonly PdfChange[]): boolean =>
-  changes.length > 0 && PdfChangeset.apply(doc, changes, PDF_LOCAL_ORIGIN).ok;
+export function changeAsOne(doc: Y.Doc, changes: readonly PdfChange[]): boolean {
+  if (changes.length === 0) return false;
+  const made = PdfChangeset.apply(doc, changes, PDF_LOCAL_ORIGIN);
+  if (!made.ok && made.refusal === 'pdf_mark_locked') PdfLockedRefusals.refused(doc);
+  return made.ok;
+}
 
 /** The marks of `ids` moved by `by` as one change, `now` their time of change; answers how many moved. */
 export function moveMarks(
@@ -114,6 +119,11 @@ export function deleteMarks(
     const mark = markIn(doc, id, fileOwn);
     return mark ? [mark] : [];
   });
+  // A file's own locked mark is named gone in a root of its own: refused here, as the live changes refuse their own.
+  if (there.some((mark) => mark.locked && !PdfLiveChanges.mark(doc, mark.id))) {
+    PdfLockedRefusals.refused(doc);
+    return [];
+  }
   const changes = there.map((mark) =>
     PdfLiveChanges.mark(doc, mark.id)
       ? PdfChange.removeMark(mark.id)
@@ -157,4 +167,28 @@ export function ungroupMarks(
     { root: 'marks', id: mark.id, set: { modifiedAt: now }, unset: ['group'] },
   ]);
   return changeAsOne(doc, changes) ? grouped.length : 0;
+}
+
+/**
+ * The marks of `ids` locked as one change, or unlocked where every one is locked already (marks.md "Changing a mark":
+ * Lock), `now` their time of change; answers how many and which way, or null where none was reached.
+ */
+export function lockMarks(
+  doc: Y.Doc,
+  ids: readonly string[],
+  now: number,
+  fileOwn: ReadonlyMap<string, Mark> = NO_FILE_MARKS,
+): { count: number; locked: boolean } | null {
+  const there = ids.flatMap((id) => {
+    const mark = markIn(doc, id, fileOwn);
+    return mark ? [mark] : [];
+  });
+  const locking = !there.every((mark) => mark.locked);
+  const changes = there.flatMap((mark): PdfChange[] => [
+    ...adopting(doc, mark),
+    locking
+      ? PdfChange.changeMark(mark.id, { locked: true, modifiedAt: now })
+      : { root: 'marks', id: mark.id, set: { modifiedAt: now }, unset: ['locked'] },
+  ]);
+  return changeAsOne(doc, changes) ? { count: there.length, locked: locking } : null;
 }

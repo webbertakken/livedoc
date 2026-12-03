@@ -10,7 +10,7 @@ import { debugLog } from '@/lib/debug-log';
 import { track } from '@/lib/telemetry';
 import { pdfChangeableStore } from './pdf-changeable-marks';
 import { pdfMarksStore } from './pdf-marks-store';
-import { DELETE_MARKS, GROUP_MARKS, UNGROUP_MARKS } from './pdf-menus';
+import { DELETE_MARKS, GROUP_MARKS, LOCK_MARKS, UNGROUP_MARKS } from './pdf-menus';
 import type { PdfTextSelected } from './usePdfTextSelection';
 import { usePdfMarkSelection } from './usePdfMarkSelection';
 
@@ -240,6 +240,38 @@ describe('grouping the selected marks', () => {
     });
     act(() => hook.result.current.choosing!.choose(0, 'a', false));
     expect(hook.result.current.chosen).toEqual({ page: 0, ids: ['a', 'd'] });
+  });
+});
+
+// marks.md "Changing a mark": Format > Lock, a check, locks the chosen marks or unlocks them where all are; one step.
+describe('locking the selected marks', () => {
+  it('locks and unlocks the selection as one step each, checked while all are locked, logged and counted', () => {
+    const { hook, doc, steps } = selecting();
+    expect(hook.result.current.actions[LOCK_MARKS]!.disabled).toBe(true);
+    act(() => hook.result.current.choosing!.choose(0, 'a', false));
+    act(() => hook.result.current.choosing!.choose(0, 'b', true));
+    expect(hook.result.current.actions[LOCK_MARKS]).toMatchObject({
+      disabled: false,
+      checked: false,
+    });
+    act(() => hook.result.current.actions[LOCK_MARKS]!.run());
+    expect(PdfLiveChanges.mark(doc, 'a')).toMatchObject({ locked: true });
+    expect(hook.result.current.actions[LOCK_MARKS]!.checked).toBe(true);
+    expect(debugLog).toHaveBeenLastCalledWith('[pdf] marks-locked count=2 locked=true');
+    expect(track).toHaveBeenLastCalledWith('Pdf', 'Changed', 'Mark.Locked');
+    act(() => hook.result.current.actions[LOCK_MARKS]!.run());
+    expect(PdfLiveChanges.mark(doc, 'b')).not.toHaveProperty('locked');
+    expect(track).toHaveBeenLastCalledWith('Pdf', 'Changed', 'Mark.Unlocked');
+    expect(steps).toHaveLength(2);
+  });
+
+  it('keeps a locked mark chosen where its deletion is refused', () => {
+    const { hook, doc } = selecting();
+    act(() => hook.result.current.choosing!.choose(0, 'a', false));
+    act(() => hook.result.current.actions[LOCK_MARKS]!.run());
+    act(() => hook.result.current.actions[DELETE_MARKS]!.run());
+    expect(PdfLiveChanges.mark(doc, 'a')).toMatchObject({ locked: true });
+    expect(hook.result.current.chosen).toEqual({ page: 0, ids: ['a'] });
   });
 });
 

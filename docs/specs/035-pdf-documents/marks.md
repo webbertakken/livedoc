@@ -13,11 +13,11 @@ and remembered; and the engine reads every mark a file holds, of any kind, as th
 drawn and words as they are typed; a face for every script; and the room's own-marks check. A tool's other looks,
 snapping, every other kind made here and Manage stamps are not built; custom stamps are made and placed
 ([Custom stamps](custom-stamps.md)).
-Of changing a mark, selecting, moving, resizing and deleting a mark made here, and restyling its colour, opacity, line
+Of changing a mark, selecting, moving, resizing, locking and deleting a mark made here, and restyling its colour, opacity, line
 width, line style, fill and line end, and a Text's and a Callout's size and alignment, Format > Colour and Fill
 colour, the toolbar's Line width and a tool's remembered width, style and fill are built, and so are they for the
 file's own marks of the kinds LiveDoc makes, as are a Text's and a Callout's font and grouping (answered as one with Phase 9's threads); a tool's remembered
-opacity, font and size, rotating, arranging, locking, copying, Properties, Erase and the file's own marks of other
+opacity, font and size, rotating, arranging, copying, Properties, Erase and the file's own marks of other
 kinds are not.
 
 A **mark** is something placed on top of a PDF page that leaves the page's own content alone: a highlight, a note, a
@@ -346,8 +346,14 @@ written into the file as a standard annotation, so any reader shows it. The rese
     head `(default)`.
   - Comment with a group chosen begins its thread on the head; Marks without comments lists a group once, by its head
     `(default)`.
-- **Lock**: a locked mark is not moved, changed or deleted until unlocked; anyone who may review may unlock
-  `(default)`.
+- **Lock**: a locked mark is not moved, changed or deleted until unlocked.
+  - Format > Lock, a check, locks every chosen mark, or unlocks them where every one is locked already; one step of
+    undo `(default)`. It is dimmed with no mark chosen, and checked where every chosen mark is locked.
+  - A locked mark is still chosen, its thread answered and its Properties read, "Locked" among them; a move, a resize,
+    a restyle, a turn, a group, a subject, a glyph, an erase, its words or a deletion is refused whole, nothing
+    changed, and the title row says why ([Errors](#errors)) `(default)`.
+  - Locking is a change to the mark: an Editor locks and unlocks any mark, a Participant their own
+    ([Share roles](#share-roles)) `(default)`.
 - **Copy, cut, paste, duplicate**: within a page, across pages and across PDF documents; a paste lands where the
   pointer is, or offset from its source.
 - **Delete** removes the mark; a mark with a thread asks nothing and takes its thread to "on deleted content" in the
@@ -376,8 +382,8 @@ written into the file as a standard annotation, so any reader shows it. The rese
     `(default)`.
   - It reads, in order: Kind, Author, Subject, Made, Changed (the browser's date and 24-hour time, as a dynamic
     stamp's), Colour (its name in the colour picker, else `#rrggbb`), Opacity (a percentage), and where the mark has
-    them its Angle (degrees, [Rotate](#changing-a-mark)), Line width (points), Line style, Fill and Words; Locked and
-    History join it when Lock and threads are built `(default)`.
+    them its Angle (degrees, [Rotate](#changing-a-mark)), Line width (points), Line style, Fill and Words, then
+    Locked ("Yes" or "No"); History joins it when a thread's states are built `(default)`.
   - **The subject** is a field of at most `PDF_MARK_SUBJECT_MAX_CHARS` characters, trimmed; Enter or leaving it
     changes the mark, one step of undo; emptied, the mark goes back to its kind's name; Escape puts the field back
     `(default)`. A Viewer, or a Participant on another's mark, never reaches it: only marks this session may change
@@ -603,6 +609,7 @@ question mark. The research is [Every script in a mark's words](../../research/p
   file writes them, the mark it answers (as a reply, or grouped with it) and a state reply's state. A pop-up, a link
   and a field's place are not marks. Each is bounded on the way out: a name cut to `PDF_NAME_MAX_CHARS`, words to
   `PDF_MARK_TEXT_MAX_CHARS`, a coordinate held within `PDF_MAX_COORDINATE`, at most `PDF_PAGE_MAX_MARKS` a page.
+- **A locked mark** is written with the standard's Locked flag (`F` bit 8 set) and read back from it.
 - **What other readers cannot hold** (a mark's group beyond the standard's own, its lock beyond the standard's
   flag) rides a private entry of LiveDoc's own in the annotation, which other readers ignore and
   keep.
@@ -698,7 +705,7 @@ Gated on the session's `can` (`pdfReviews`), and checked by the room.
 ## Telemetry and observability
 
 - `Pdf · Added · Mark.<Kind>`,
-  `Pdf · Changed · Mark.<Moved|Resized|Restyled|Grouped|Ungrouped|Locked|Erased|Subject|Turned>`,
+  `Pdf · Changed · Mark.<Moved|Resized|Restyled|Grouped|Ungrouped|Locked|Unlocked|Erased|Subject|Turned>`,
   `Pdf · Changed · LookDefault.<Kind>` ("Make this look the default"),
   `UI · Opened · PdfDocumentPanelProperties` (the panel opened),
   `Pdf · Deleted · Mark.<Kind>`, `Pdf · Added · Stamp.<Standard|Dynamic|Custom>`,
@@ -718,6 +725,7 @@ Gated on the session's `can` (`pdfReviews`), and checked by the room.
   `[pdf] marks-read count=<n> unknown=<n>` (per open), `[pdf] drawing-joined strokes=<n>` (a stroke joined to a
   Drawing), `[pdf] typing-dropped kind=<kind>` (a Note, an Insert text, a Replace text, a Text or a Callout ended with nothing typed),
   `[pdf] insert-refused reason=no_text page=<n>` (an Insert text pressed where the page has no text),
+  `[pdf] marks-locked count=<n> locked=<bool>` (Format > Lock), `[pdf] mark-change-refused reason=pdf_mark_locked`,
   `[pdf] pinned-file-chosen bytes=<n>`, `[pdf] pinned-file-let-go` (the tool let go holding a file), `[pdf] pinned-file-refused reason=<too_large|files_full|failed>`,
   `[pdf] pinned-file-saved` (Save file), `[pdf] pinned-file-send-failed` and `[pdf] pinned-file-save-failed` (with the
   error),
@@ -741,6 +749,7 @@ Gated on the session's `can` (`pdfReviews`), and checked by the room.
 | A file to pin finds the person's files full       | "Your files are full. Free some space, then try again."                                          |
 | A file to pin could not be sent                   | "That file couldn't be pinned. Check your connection, then try again."                           |
 | A Pinned file could not be read to save           | "That file couldn't be saved. Check your connection, then try again."                            |
+| A change touches a locked mark                    | "This mark is locked. Unlock it to change it."                                                   |
 | The mark limit is reached                         | "This PDF holds the most marks LiveDoc keeps for one file (20,000)."                             |
 | A Participant changes another person's mark       | The change is dropped: "You can change your own marks."                                          |
 | A stamp identity could not be kept                | "Your identity couldn't be saved. It applies until you close this PDF."                          |

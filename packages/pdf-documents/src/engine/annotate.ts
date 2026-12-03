@@ -73,6 +73,8 @@ function rotateOf(dict: PdfDict, turn: number | undefined): void {
 
 /** The annotation flag that prints it (marks.md "In the file": the print flag set). */
 const PRINT = 4;
+/** The standard's Locked flag (`F` bit 8): the annotation is not moved, changed or deleted. */
+export const LOCKED = 128;
 
 /** Each kind of text mark as the writer adds it to a page: the standard's own subtype, with its appearance. */
 const ANNOTATE_TEXT = {
@@ -556,6 +558,9 @@ export function annotate(
               : Mark.isPoly(mark)
                 ? annotatePoly(pdf, page, mark)
                 : annotateDragged(pdf, page, mark, color);
+  // marks.md "In the file": a locked mark carries the standard's Locked flag.
+  if (mark.locked)
+    annotation.set('F', PdfNumber.of((annotation.getNumber('F')?.value ?? 0) | LOCKED));
   annotation.set('T', PdfString.fromString(mark.author));
   annotation.set('CA', PdfNumber.of(mark.opacity));
   return annotation;

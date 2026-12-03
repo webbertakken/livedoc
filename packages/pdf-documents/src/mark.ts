@@ -153,6 +153,8 @@ type MarkBase = {
   readonly group?: string;
   /** Its subject (marks.md "Changing a mark": Properties), the file's `Subj`; absent for its kind's name. */
   readonly subject?: string;
+  /** Locked (marks.md "Changing a mark": Lock): not moved, changed or deleted until unlocked; absent unlocked. */
+  readonly locked?: true;
   /** Milliseconds since the epoch: the file's `CreationDate` and `M`. */
   readonly createdAt: number;
   readonly modifiedAt: number;
@@ -392,6 +394,7 @@ function baseOf(v: Record<string, unknown>): MarkBase | null {
     ),
     ...(typeof v.group === 'string' && ID.test(v.group) ? { group: v.group } : {}),
     ...subjectOf(v.subject),
+    ...(v.locked === true ? { locked: true as const } : {}),
     createdAt: v.createdAt,
     modifiedAt: v.modifiedAt,
   };
