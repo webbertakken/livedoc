@@ -173,6 +173,8 @@ export type PreparedDocument = {
   tabs: Tab[];
   report: BoardSceneReport;
   images?: ImportImageReport;
+  // Parts the source left out (a page it could not read), listed once its document lands.
+  failures?: { title: string; message: string }[];
 };
 
 /**
@@ -183,6 +185,8 @@ export type PreparedDocument = {
 export type ImportDocumentSource = {
   name: string;
   kind: 'whiteboard' | 'diagram';
+  // What a source too big for one document is called in its own words; absent, BOARD_TOO_BIG.
+  tooBig?: string;
   createdAt?: string;
   modifiedAt?: string;
   prepare: (
@@ -213,6 +217,7 @@ export async function importDocuments(
   for (const [i, source] of sources.entries()) {
     const dates = boardDocumentDates(source, Date.now());
     const { name } = source;
+    const tooBig = source.tooBig ?? BOARD_TOO_BIG;
     const prepared = await source.prepare((p) =>
       o.onProgress?.({ ...p, board: i + 1, boards: sources.length }),
     );
@@ -232,7 +237,7 @@ export async function importDocuments(
       } else tabs.push(tab);
     }
     if (tabs.length === 0) {
-      failures.push({ title: name, message: BOARD_TOO_BIG });
+      failures.push({ title: name, message: tooBig });
       continue;
     }
     const id = crypto.randomUUID();
@@ -252,7 +257,7 @@ export async function importDocuments(
         // The server refused it as too large after all: no retry will help, so say what it is.
         const bytes = tabs.reduce((n, tab) => n + tabDataBytes(tab), 0);
         console.warn('[board-scene] board too big', { board: i + 1, bytes, cap: MAX_TAB_BYTES });
-        failures.push({ title: name, message: BOARD_TOO_BIG });
+        failures.push({ title: name, message: tooBig });
         continue;
       }
       console.warn('[board-scene] import board failed', { board: i + 1, error: String(error) });
@@ -264,6 +269,7 @@ export async function importDocuments(
     if (prepared.tabs.length > 1) {
       for (const page of omitted) failures.push({ title: name, message: pageTooLarge(page) });
     }
+    failures.push(...(prepared.failures ?? []));
     track('Document', 'Created', o.offline ? 'Offline' : 'Cloud');
     if (source.kind === 'whiteboard') track('Draw', 'Created', 'Import');
     const boardReport: BoardSceneReport = dates.unreadable

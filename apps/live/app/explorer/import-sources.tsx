@@ -5,14 +5,16 @@ import {
   DrawioSourceIcon,
   ExcalidrawSourceIcon,
   MsWhiteboardSourceIcon,
+  RemarkableSourceIcon,
 } from '@/components/dialogs/import-source-icons';
 
-export type ImportSourceId = 'microsoft-whiteboard' | 'excalidraw' | 'drawio';
+export type ImportSourceId = 'microsoft-whiteboard' | 'remarkable' | 'excalidraw' | 'drawio';
 
 export type ImportSource = { id: ImportSourceId; name: string; icon: ReactNode };
 
 export const IMPORT_SOURCES: readonly ImportSource[] = [
   { id: 'microsoft-whiteboard', name: 'Microsoft Whiteboard', icon: <MsWhiteboardSourceIcon /> },
+  { id: 'remarkable', name: 'reMarkable', icon: <RemarkableSourceIcon /> },
   { id: 'excalidraw', name: 'Excalidraw', icon: <ExcalidrawSourceIcon /> },
   { id: 'drawio', name: 'draw.io', icon: <DrawioSourceIcon /> },
 ];

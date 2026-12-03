@@ -1,0 +1,65 @@
+import { ArticleLayout } from '@/components/ArticleLayout';
+import { helpMetadata } from '@/lib/seo';
+import { RemarkableImportList } from '@/components/illustrations/explorer-imports';
+
+export const metadata = helpMetadata({
+  title: 'Importing reMarkable notebooks',
+  description:
+    'Import reMarkable notebooks from the Explorer as dated documents, a Sketch tab per page, with pen strokes, highlights and typed text all editable.',
+  path: '/help/explorer/remarkable-import/',
+});
+
+<ArticleLayout
+  title="Importing reMarkable notebooks"
+  description="Bring notebooks from your reMarkable paper tablet across as documents, a tab per page."
+  categoryTitle="Explorer"
+  categorySlug="explorer"
+>
+
+**Import from reMarkable** brings notebooks written on a reMarkable paper tablet (reMarkable 2, Paper Pro and later) across, each as its **own document** with a tab per page that opens in [Sketch mode](/help/canvas/sketch-mode/), so you can keep drawing on it: every pen stroke stays a stroke with its pressure, highlights stay highlights, and typed text becomes text you can edit.
+
+Everything happens in your browser: the import needs no reMarkable account and makes no call to reMarkable, so it also works on a self-hosted LiveDoc.
+
+## What you need
+
+The import reads a **notebook file**, `.rmdoc`: what the reMarkable desktop app saves when you export a notebook. (Getting the file off your tablet happens outside LiveDoc.) Notebooks written with tablet software 3.0 or later import; every Paper Pro writes them. You can pick **one notebook** or **several** at once.
+
+## Importing
+
+On the [Explorer page](/help/explorer/explorer-page/), **Import from** at the top right shows a button for each tool you can import from; reMarkable is the second, after Microsoft Whiteboard. The group shows wherever you can start a new document, such as Recent and My Documents, and the new documents land there.
+
+In the **Import from reMarkable** dialog, press **Choose files**, or drop `.rmdoc` files onto the panel. A single notebook imports straight away. When there are several, the panel lists them first, each under the name its document will get, with the date it was last edited and how many pages it has. Every notebook starts ticked; untick the ones you don't want, or use **Select all**, then press **Import**.
+
+<Figure caption="Several notebooks are listed, all ticked, before anything is imported.">
+  <RemarkableImportList />
+</Figure>
+
+Each notebook becomes **its own document**, named after the notebook and **dated as the notebook**: it shows when the notebook was made and last edited. A notebook with no name is named after the day it was made, such as "reMarkable notebook, 29 Nov 2026". Its pages become tabs in the notebook's order, named "Page 1", "Page 2" and so on. When the import finishes, it lists the new documents so you can open them. Nothing on your tablet changes.
+
+## How pages come across
+
+- **Pen strokes** (ballpoint, fineliner, marker, pencil, brush and calligraphy pen) become marker strokes with their pressure, so thick and thin stay as you wrote them, at the nearest marker width.
+- **Highlighter** and **shader** strokes become highlighter strokes.
+- **Typed text** becomes one text box per page, its paragraphs as lines.
+- **Colours** keep their names: black is your whiteboard's own ink, and grey, blue, red, green, yellow and pink take LiveDoc's colour of that name. Cyan becomes teal and magenta violet, so they stay apart.
+- **Strokes** keep their place on the page: one tablet unit is one pixel on the canvas.
+- **Erased** strokes stay erased.
+
+A few things change on the way, and the import says how many of each:
+
+- **Pencil, brush and calligraphy textures** are drawn as plain marker strokes.
+- **Layers** are flattened, back to front; a layer you hid on the tablet is left out.
+- **Headings, bold and bullets** in typed text become plain text.
+- **Page templates** (lines, grids) are not imported.
+- Anything a page holds that LiveDoc doesn't recognise is skipped and counted, never fatal.
+
+## When a notebook fails
+
+A notebook that fails never stops the others: the report lists it with its reason. A page from older tablet software, or one that can't be read, is named there, and the rest of the notebook still lands. A notebook that writes on a PDF or a book is not imported yet; only notebooks are. If nothing you picked is a notebook, the panel says "No reMarkable notebooks found. Pick a .rmdoc file."
+
+<Tip>
+  Very full pages can hold more strokes than one tab takes. Such a page is named in the report, and
+  the notebook's other pages still import.
+</Tip>
+
+</ArticleLayout>

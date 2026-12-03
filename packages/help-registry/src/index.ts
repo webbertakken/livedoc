@@ -157,7 +157,7 @@ export const categories: Category[] = [
     title: 'Explorer',
     description:
       'Organise everything you build: how the Explorer keeps your documents, folders, teams, and assets easy to find and manage.',
-    articleCount: 18,
+    articleCount: 19,
     kind: 'feature',
     groups: ['Your Library', 'Activity', 'Assets and Imports'],
   },
@@ -1994,6 +1994,17 @@ export const articles: Article[] = [
       'Bring Microsoft Whiteboard boards across from the Explorer, each as its own dated document: ink with pressure, colours, notes, text, shapes and images.',
     keywords:
       'microsoft whiteboard ms whiteboard import migrate migration move retire retired retirement deleted export board boards folder zip ink pen strokes pressure sticky notes personal account keep save rescue',
+    category: 'Explorer',
+    categorySlug: 'explorer',
+    group: 'Assets and Imports',
+  },
+  {
+    slug: 'remarkable-import',
+    title: 'Importing reMarkable notebooks',
+    description:
+      'Bring notebooks from a reMarkable paper tablet across from the Explorer, each as its own dated document with a Sketch tab per page.',
+    keywords:
+      'remarkable re markable rm rmdoc paper pro remarkable 2 e-ink eink tablet paper tablet notebook notebooks handwriting handwritten notes ink pen stylus marker strokes pressure highlighter typed text pages import migrate move export desktop app',
     category: 'Explorer',
     categorySlug: 'explorer',
     group: 'Assets and Imports',

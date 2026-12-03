@@ -84,3 +84,35 @@ export function DrawioSourceIcon() {
     </svg>
   );
 }
+
+/**
+ * reMarkable's button: an original glyph (a slim paper tablet with a written line and a stylus on a
+ * graphite tile), not reMarkable's logo; the repo ships no vendor trademark marks
+ * (docs/specs/004-interface-design/iconography.md).
+ */
+export function RemarkableSourceIcon() {
+  return (
+    <svg width="20" height="20" viewBox="0 0 20 20" aria-hidden focusable="false">
+      <rect x="1" y="1" width="18" height="18" rx="4" fill="#78716c" />
+      <rect
+        x="4.2"
+        y="3.8"
+        width="8.6"
+        height="12.4"
+        rx="1.2"
+        fill="none"
+        stroke="#fff"
+        strokeWidth="1.3"
+      />
+      <path
+        d="M6.2 7.4h4.6M6.2 9.8c.8-.9 1.4-.9 1.9 0s1.1.9 1.7 0"
+        fill="none"
+        stroke="#fff"
+        strokeWidth="1.1"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <path d="M15.6 5.2v8.4l-.6 1.4-.6-1.4V5.2z" fill="#fff" />
+    </svg>
+  );
+}

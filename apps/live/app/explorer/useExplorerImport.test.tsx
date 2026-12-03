@@ -51,3 +51,15 @@ describe('the draw.io source', () => {
     expect(result.current.dialogs).not.toBeNull();
   });
 });
+
+describe('the reMarkable source', () => {
+  it('opens its own dialog from its button', () => {
+    const { result, rerender } = renderHook(() =>
+      useExplorerImport({ ownerId: 'owner', folderId: null, onDocumentsCreated: vi.fn() }),
+    );
+    render(<>{result.current.toolbar}</>);
+    fireEvent.click(screen.getByRole('button', { name: 'Import from reMarkable' }));
+    rerender();
+    expect(result.current.dialogs).not.toBeNull();
+  });
+});

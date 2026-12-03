@@ -76,6 +76,7 @@
     "@livedoc/office-packages": "workspace:*",
     "@livedoc/pdf-documents": "workspace:*",
     "@livedoc/plan-art": "workspace:*",
+    "@livedoc/remarkable": "workspace:*",
     "@livedoc/sheets": "workspace:*",
     "@livedoc/sticky-model": "workspace:*",
     "@livedoc/sticky-vision": "workspace:*",

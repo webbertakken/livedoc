@@ -1,5 +1,5 @@
 // Explorer illustrations for the imports and the Library pages (docs/specs/018-help/help-app.md):
-// the page header's Import from group, the import checklists (draw.io, Microsoft Whiteboard), the
+// the page header's Import from group, the import checklists (draw.io, Microsoft Whiteboard, reMarkable), the
 // Shape libraries page, the Image gallery and the Themes page. Labels are lifted from the live
 // editor's own copy (ImportFromToolbar, ImportChecklist, ShapeLibrariesPane, GalleryPane,
 // ThemesPane) so the figures match what a reader sees. Composed from the shared primitives.
@@ -36,7 +36,15 @@ function Check({ x, y, on = true }: { x: number; y: number; on?: boolean }) {
 }
 
 /** One outlined icon button of the Import from group, with a tiny glyph. */
-function SourceButton({ x, y, glyph }: { x: number; y: number; glyph: 'board' | 'pen' | 'net' }) {
+function SourceButton({
+  x,
+  y,
+  glyph,
+}: {
+  x: number;
+  y: number;
+  glyph: 'board' | 'tablet' | 'pen' | 'net';
+}) {
   return (
     <g transform={`translate(${x} ${y})`}>
       <rect width={22} height={22} rx={5} className="fill-white" />
@@ -50,6 +58,19 @@ function SourceButton({ x, y, glyph }: { x: number; y: number; glyph: 'board' | 
             strokeWidth={1.3}
             strokeLinecap="round"
           />
+        </g>
+      )}
+      {glyph === 'tablet' && (
+        <g>
+          <rect x={5} y={3.5} width={10} height={15} rx={1.5} className="fill-stone-500" />
+          <path
+            d="M7.5 8 h5 M7.5 11 q1.2 -1.4 2.4 0 t2.4 0"
+            fill="none"
+            className="stroke-white help-art-as-drawn"
+            strokeWidth={1.1}
+            strokeLinecap="round"
+          />
+          <path d="M17 5 v9.5 l-0.8 1.8 l-0.8 -1.8 v-9.5 Z" className="fill-stone-500" />
         </g>
       )}
       {glyph === 'pen' && (
@@ -87,7 +108,7 @@ function Picture({ x, y, w, h, hue }: { x: number; y: number; w: number; h: numb
 // --- Scenes ------------------------------------------------------------------
 
 /** The Explorer page header: the section title, then the Import from group (one icon button per
- *  source, in order Microsoft Whiteboard, Excalidraw, draw.io), Help, and Create. */
+ *  source, in order Microsoft Whiteboard, reMarkable, Excalidraw, draw.io), Help, and Create. */
 export function ImportFromHeader() {
   return (
     <Scene w={420} h={130} bg="plain">
@@ -105,28 +126,29 @@ export function ImportFromHeader() {
       </Label>
       {/* Import from group */}
       <rect
-        x={110}
+        x={96}
         y={31}
-        width={152}
+        width={176}
         height={26}
         rx={7}
         className="fill-white stroke-slate-200"
         strokeWidth={1.5}
       />
-      <Label x={120} y={45} size={10} weight={500} tone="muted">
+      <Label x={106} y={45} size={10} weight={500} tone="muted">
         Import from
       </Label>
-      <SourceButton x={184} y={33} glyph="board" />
-      <SourceButton x={208} y={33} glyph="pen" />
-      <rect x={232} y={33} width={22} height={22} rx={5} className="fill-slate-100" />
-      <SourceButton x={232} y={33} glyph="net" />
-      <Button x={270} y={31} w={52} label="Help" />
-      <Button x={330} y={31} w={64} label="Create" variant="primary" />
+      <SourceButton x={170} y={33} glyph="board" />
+      <SourceButton x={194} y={33} glyph="tablet" />
+      <SourceButton x={218} y={33} glyph="pen" />
+      <rect x={242} y={33} width={22} height={22} rx={5} className="fill-slate-100" />
+      <SourceButton x={242} y={33} glyph="net" />
+      <Button x={280} y={31} w={52} label="Help" />
+      <Button x={340} y={31} w={60} label="Create" variant="primary" />
       {/* Tooltip on the draw.io button, dark in both appearances */}
       <g className="help-art-as-drawn">
-        <path d="M243 62 l-5 6 h10 Z" className="fill-slate-800" />
-        <rect x={214} y={67} width={58} height={20} rx={5} className="fill-slate-800" />
-        <Label x={243} y={78} anchor="middle" size={10} weight={600} className="fill-white">
+        <path d="M253 62 l-5 6 h10 Z" className="fill-slate-800" />
+        <rect x={224} y={67} width={58} height={20} rx={5} className="fill-slate-800" />
+        <Label x={253} y={78} anchor="middle" size={10} weight={600} className="fill-white">
           draw.io
         </Label>
       </g>
@@ -244,6 +266,23 @@ export function WhiteboardImportList() {
         { name: 'Whiteboard, 14 Aug 2020', detail: 'Edited 14 Aug 2020 · 12 items' },
       ]}
       importLabel="Import 3 boards"
+    />
+  );
+}
+
+/** The reMarkable import's list: notebooks with their date and pages, a refused file left out. */
+export function RemarkableImportList() {
+  return (
+    <ImportChecklistScene
+      title="Import from reMarkable"
+      legend="Notebooks to import"
+      rows={[
+        { name: 'Meeting notes', detail: 'Edited 29 Nov 2026 · 6 pages' },
+        { name: 'Ideas', detail: 'Edited 14 Nov 2026 · 2 pages' },
+        { name: 'reMarkable notebook, 2 Oct 2026', detail: 'Edited 2 Oct 2026 · 1 page' },
+      ]}
+      importLabel="Import 3 notebooks"
+      leftOut="1 file will be left out; the report says why."
     />
   );
 }

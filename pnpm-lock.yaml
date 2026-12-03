@@ -611,6 +611,9 @@ importers:
       '@livedoc/plan-art':
         specifier: workspace:*
         version: link:../../packages/plan-art
+      '@livedoc/remarkable':
+        specifier: workspace:*
+        version: link:../../packages/remarkable
       '@livedoc/sheets':
         specifier: workspace:*
         version: link:../../packages/sheets
