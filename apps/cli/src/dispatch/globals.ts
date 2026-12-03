@@ -29,6 +29,11 @@ export function splitGlobals(argv: readonly string[]): { globals: Globals; words
   const words: string[] = [];
   for (let i = 0; i < argv.length; i++) {
     const word = argv[i]!;
+    // `--` ends the flags, the global ones too: the rest is the verb's as written (cli.md "Ending flags").
+    if (word === '--') {
+      words.push(...argv.slice(i));
+      break;
+    }
     const valued = VALUED.find((name) => word === name || word.startsWith(`${name}=`));
     if (valued) {
       const value = word === valued ? argv[++i] : word.slice(valued.length + 1);
