@@ -3,11 +3,23 @@
 import { Buffer } from 'node:buffer';
 import type { Page } from '@playwright/test';
 import { fixture, rmdoc } from '@livedoc/remarkable/testing';
-import { test, expect, expectNoPageErrors, startBlankDocument, switchToTab } from './fixtures';
+import type { StoredDocument, StoredTab } from './stored';
+import {
+  test,
+  expect,
+  expectNoPageErrors,
+  pageOwnerHeaders,
+  startBlankDocument,
+  switchToTab,
+} from './fixtures';
 
 test.use({ colorScheme: 'dark' });
 
-const notebook = (id: string, visibleName: string, pages: { id: string; bytes?: Uint8Array }[]) => ({
+const notebook = (
+  id: string,
+  visibleName: string,
+  pages: { id: string; bytes?: Uint8Array }[],
+) => ({
   name: `${visibleName}.rmdoc`,
   mimeType: 'application/zip',
   buffer: Buffer.from(
@@ -23,6 +35,30 @@ const notebook = (id: string, visibleName: string, pages: { id: string; bytes?: 
     }),
   ),
 });
+
+// The open document's tabs as the api stored them: name, mode, background and element count.
+async function storedTabs(page: Page) {
+  const headers = await pageOwnerHeaders(page);
+  return page.evaluate(async (headers) => {
+    const id = location.pathname.split('/').filter(Boolean).pop()!;
+    const stored = (await (
+      await fetch(`/api/documents/${id}`, { headers })
+    ).json()) as StoredDocument;
+    return Promise.all(
+      (stored.document?.tabs ?? []).map(async (t: { id: string; name: string }) => {
+        const got = (await (
+          await fetch(`/api/documents/${id}/tabs/${t.id}`, { headers })
+        ).json()) as StoredTab;
+        return {
+          name: t.name,
+          opensIn: got.tab?.opensIn,
+          backgroundPattern: got.tab?.backgroundPattern,
+          elements: (got.tab?.elements ?? []).length,
+        };
+      }),
+    );
+  }, headers);
+}
 
 // The Explorer page header's "Import from" toolbar opens the import.
 async function openRemarkableImport(page: Page): Promise<void> {
@@ -42,7 +78,7 @@ test('reMarkable notebooks open as their own documents, a Sketch tab per page', 
   const dialog = page.getByRole('dialog', { name: 'Import from reMarkable' });
   await page.screenshot({ path: test.info().outputPath('remarkable-pick.png') });
   const chooser = page.waitForEvent('filechooser');
-  await dialog.getByRole('button', { name: 'Choose files' }).click();
+  await dialog.getByRole('button', { name: 'Choose files', exact: true }).click();
   await (
     await chooser
   ).setFiles([
@@ -80,6 +116,13 @@ test('reMarkable notebooks open as their own documents, a Sketch tab per page', 
   // Typed text lands as text on the first page.
   await expect(page.getByText('AB', { exact: true }).first()).toBeVisible();
   await page.screenshot({ path: test.info().outputPath('remarkable-page-1.png') });
+  // A tab per page, in page order, each opening in Sketch mode on a plain page.
+  await expect
+    .poll(() => storedTabs(page), { timeout: 15_000 })
+    .toEqual([
+      { name: 'Page 1', opensIn: 'draw', backgroundPattern: 'blank', elements: 1 },
+      { name: 'Page 2', opensIn: 'draw', backgroundPattern: 'blank', elements: 25 },
+    ]);
   await switchToTab(page, 'Page 2');
   await expect(page.locator('[data-document-group]')).toContainText('Page 2');
   await page.screenshot({ path: test.info().outputPath('remarkable-page-2.png') });
