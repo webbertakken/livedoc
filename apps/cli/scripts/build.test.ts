@@ -42,6 +42,18 @@ describe('the built CLI package', () => {
     expect(pkg.engines.node).toBe('>=22');
   });
 
+  it('gives a bundled CommonJS module a require to load a Node built-in with', async () => {
+    const bundle = await readFile(join(out, 'livedoc.mjs'), 'utf8');
+    // The PDF writer's hashes ask for node:crypto; an ES module has no require of its own.
+    expect(bundle).toContain('__require("node:crypto")');
+    const { stdout } = await promisify(execFile)(process.execPath, [
+      '--input-type=module',
+      '-e',
+      `${bundle.split('\n')[1]}\nconsole.log(typeof require('node:crypto').webcrypto);`,
+    ]);
+    expect(stdout.trim()).toBe('object');
+  });
+
   it('ships exactly its allowlist: the bundle, the wasm, the fonts, the licences and the README', async () => {
     const pkg = await manifest();
     expect([...pkg.files, 'package.json'].sort()).toEqual((await readdir(out)).sort());

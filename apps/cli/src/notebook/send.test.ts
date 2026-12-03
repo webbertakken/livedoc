@@ -41,8 +41,8 @@ const host: Route = (_r, url) => {
   return undefined;
 };
 
-async function cli(argv: string[]) {
-  const io = fakeIo({ env: { LIVEDOC_TOKEN: TOKEN }, routes: [host] });
+async function cli(argv: string[], env: Record<string, string> = {}) {
+  const io = fakeIo({ env: { LIVEDOC_TOKEN: TOKEN, ...env }, routes: [host] });
   const code = await run(argv, io);
   return { code, io, out: io.out(), err: io.err() };
 }
@@ -162,5 +162,16 @@ describe('notebook send', () => {
       message: 'The PDF could not be written: page_size.',
     });
     expect(sent.io.byteMap.has('/work/w.pdf')).toBe(false);
+  });
+
+  it('shows an internal error itself under LIVEDOC_DEBUG=1, as its hint asks', async () => {
+    vi.mocked(pictures.writePicturePages).mockRejectedValueOnce(new Error('boom'));
+    const failed = await cli(['notebook', 'send', DOC, '--to', 'x.pdf'], { LIVEDOC_DEBUG: '1' });
+    expect(failed.code).toBe(7);
+    expect(failed.err).toContain('[cli] internal Error: boom');
+    vi.mocked(pictures.writePicturePages).mockRejectedValueOnce('odd');
+    expect(
+      (await cli(['notebook', 'send', DOC, '--to', 'x.pdf'], { LIVEDOC_DEBUG: '1' })).err,
+    ).toContain('[cli] internal odd');
   });
 });

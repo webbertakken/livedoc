@@ -296,6 +296,9 @@ export async function run(argv: readonly string[], io: CliIo): Promise<ExitCode>
     const reporting = reported.current;
     if (reporting && verbId) await reportApiFailure(err, verbId, reporting.sink, reporting.config);
     const failure = failureOf(err, host);
+    // What the internal error's hint asks a reporter to run again with: the error itself, its stack included.
+    if (failure.code === 'internal')
+      log(`internal ${err instanceof Error ? (err.stack ?? err.message) : String(err)}`);
     log(`exit ${failure.exit} ${failure.code}`);
     io.stderr(formatError(failure, json));
     return failure.exit;
