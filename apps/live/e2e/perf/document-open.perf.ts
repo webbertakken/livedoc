@@ -100,7 +100,7 @@ async function made(page: Page, kind: Kind, folder: string): Promise<string> {
     await expect(page.getByRole('heading', { name: 'My Documents' }).first()).toBeVisible({
       timeout: 60_000,
     });
-    await dropPdf(page, 'Opened.pdf', await textPdf(3));
+    await dropPdf(page, 'Opened.pdf', await textPdf(3), { byAddress: true });
     await pageOneDrawn(page);
   } else {
     await startBlankDocument(page, `/new?folder=${folder}`);
