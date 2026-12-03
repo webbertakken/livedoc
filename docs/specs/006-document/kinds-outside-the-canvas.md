@@ -374,6 +374,19 @@ with the text document):
   It is measured on production-like transfer: the e2e stack compresses every response as docs.nu does
   ([E2E smoke](../003-system-architecture/e2e-smoke.md)). Before 2026-12-03 the stack sent files uncompressed, about
   2.7 times the bytes, so shares and costs measured before then over-weigh bytes.
+  The base for the target and the nightly probe, 2026-12-03 on `main` at `f7674df822` with the stack compressing,
+  medians of five interleaved cold opens, two runs (machine load 10 to 12):
+
+  | Kind          | Open, run 1 | Open, run 2 | Transferred | Script (decoded) | LCP    |
+  | ------------- | ----------- | ----------- | ----------- | ---------------- | ------ |
+  | Canvas        | 4,734 ms    | 4,744 ms    | 1,731 KiB   | 4,505 KiB        | 636 ms |
+  | Text document | 4,384 ms    | 4,364 ms    | 1,455 KiB   | 3,764 KiB        | 620 ms |
+  | Spreadsheet   | 5,454 ms    | 5,556 ms    | 1,976 KiB   | 5,142 KiB        | 636 ms |
+  | PDF document  | 4,110 ms    | 4,151 ms    | 1,398 KiB   | 3,622 KiB        | 624 ms |
+  | Mixed         | 4,285 ms    | 4,379 ms    | 1,455 KiB   | 3,764 KiB        | 628 ms |
+
+  A text document opens in 92.6% and 92.0% of a canvas document's time on it (the same code, uncompressed: about
+  88%).
 
 - The editor's shared state (`useEditorState`) still holds the canvas's state and loads with every document: about
   1.3 MB of the document route's first load before compression is shared code a surface does not use.
