@@ -12,6 +12,12 @@ async function sizeOf(locator: Locator): Promise<{ width: number; height: number
   return { width: Math.round(box!.width), height: Math.round(box!.height) };
 }
 
+/** The Editor's line each kind gives (share-roles.md "Share links"). */
+const WORDS = {
+  'text-document': 'Writes and edits with you in real time.',
+  spreadsheet: 'Edits cells, formats and sheets with you in real time.',
+} as const;
+
 for (const kind of ['text-document', 'spreadsheet'] as const) {
   test(`Share is an icon button like Settings in a ${kind}`, async ({ page, pageErrors }) => {
     await page.addInitScript(() => localStorage.setItem('livedoc:v2:name-confirmed', '1'));
@@ -32,7 +38,12 @@ for (const kind of ['text-document', 'spreadsheet'] as const) {
     await expect(share).toHaveAccessibleDescription('Private to you. Invite people with a link.');
 
     await share.click();
-    await expect(page.getByRole('dialog', { name: /Share/ })).toBeVisible();
+    const dialog = page.getByRole('dialog', { name: /Share/ });
+    await expect(dialog).toBeVisible();
+    // Each role's line in the kind's own words, never a board's (share-roles.md "Share links").
+    await expect(dialog.getByText(WORDS[kind])).toHaveCount(2);
+    await expect(dialog.getByText(/stickies|the board/)).toHaveCount(0);
+    await page.screenshot({ path: test.info().outputPath(`share-words-${kind}.png`) });
     expectNoPageErrors(pageErrors);
   });
 }
