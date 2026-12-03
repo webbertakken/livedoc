@@ -298,7 +298,6 @@ export function PdfPageFields({
               aria-description={
                 filling.choosePicture ? PICTURE_FIELD_COPY.choose : PICTURE_FIELD_COPY.none
               }
-              title={fixed ? undefined : PICTURE_FIELD_COPY.choose}
               className={`absolute ${PRESSABLE} ${fixed ? 'pointer-events-none' : ''}`}
               style={place}
               onClick={() => {
