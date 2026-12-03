@@ -19,12 +19,14 @@ export type PdfToolControl<T extends PdfPageTool> = {
   readonly labels: Readonly<Record<T, string>>;
   readonly icons: Readonly<Record<T, readonly IconPrim[]>>;
   readonly pick: ToolPick<T>;
+  /** The control's own name, where it is named for the tool it shows as "<named>: <tool>"; absent, the tool's alone. */
+  readonly named?: string;
   /** The pick as a hook: the tool the control shows now. */
   readonly usePick: () => T;
 };
 
 export function usePdfToolControl<T extends PdfPageTool>(
-  { control, tools, items, labels, icons, pick: picked, usePick }: PdfToolControl<T>,
+  { control, tools, items, labels, icons, pick: picked, usePick, named }: PdfToolControl<T>,
   {
     offered,
     inHand,
@@ -49,10 +51,10 @@ export function usePdfToolControl<T extends PdfPageTool>(
       [control]: {
         run: () => pickTool(inHand === pick ? 'select' : pick),
         checked: picked.holds(inHand),
-        label: labels[pick],
+        label: named ? `${named}: ${labels[pick]}` : labels[pick],
       },
     };
-  }, [offered, inHand, pick, pickTool, tools, items, labels, control, picked]);
+  }, [offered, inHand, pick, pickTool, tools, items, labels, control, picked, named]);
 
   const choices = useMemo<OfficeChoices>((): OfficeChoices => {
     if (!offered) return {};

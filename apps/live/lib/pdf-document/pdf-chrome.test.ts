@@ -71,6 +71,11 @@ import {
   TOOL_LINE,
   TOOL_RECTANGLE,
   TOOL_HIGHLIGHT,
+  TOOL_TICK,
+  TOOL_CROSS,
+  TOOL_DOT,
+  TOOL_CIRCLE,
+  TOOL_FILL_LINE,
   TOOL_SELECT,
   TOOL_SQUIGGLY,
   TOOL_STRIKETHROUGH,
@@ -101,6 +106,7 @@ import {
   TEXT_MARK_TOOLS,
   STAMP_TOOLS,
   TYPED_TOOLS,
+  FILL_TOOLS,
 } from './pdf-toolbar';
 
 // The toolbar lists the surface binds (pdf-view-actions.ts).
@@ -188,6 +194,12 @@ describe("a PDF document's menus and toolbar", () => {
     TOOL_POLYGON,
     TOOL_CLOUD,
     TOOL_CONNECTED_LINES,
+    // usePdfToolControl.ts: the fill marks' tools (fields.md "Placing a fill mark").
+    TOOL_TICK,
+    TOOL_CROSS,
+    TOOL_DOT,
+    TOOL_CIRCLE,
+    TOOL_FILL_LINE,
     // usePdfStampTool.ts: Insert > Stamp's categories built (marks.md "Stamps").
     STAMP_STANDARD,
     STAMP_DYNAMIC,
@@ -292,9 +304,15 @@ describe("a PDF document's menus and toolbar", () => {
   // reading-surface.md "Share roles": an item above the session's level is not drawn.
   it('shows a Viewer the download and no tool that marks', () => {
     const actions = Object.fromEntries(
-      [...BOUND, TEXT_MARK_TOOLS, TYPED_TOOLS, DRAWING_TOOLS, SHAPE_TOOLS, STAMP_TOOLS].map(
-        (id) => [id, { run: () => {} }],
-      ),
+      [
+        ...BOUND,
+        TEXT_MARK_TOOLS,
+        TYPED_TOOLS,
+        DRAWING_TOOLS,
+        SHAPE_TOOLS,
+        STAMP_TOOLS,
+        FILL_TOOLS,
+      ].map((id) => [id, { run: () => {} }]),
     );
     const seen = (level: 'view' | 'participate') =>
       catalogueItems(visibleMenus(PDF_MENUS, level, actions)).map(({ item }) => item.id);
@@ -332,6 +350,7 @@ describe("a PDF document's menus and toolbar", () => {
       DRAWING_TOOLS,
       SHAPE_TOOLS,
       STAMP_TOOLS,
+      FILL_TOOLS,
     ]);
     // "The toolbar": a mode's own tools are not another mode's.
     const labels = (mode: PdfMode) =>

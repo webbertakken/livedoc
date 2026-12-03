@@ -1204,6 +1204,26 @@ export const EXACT: Readonly<Record<string, string>> = {
   'Pdf|Selected|Tool.Text': 'Someone took the Text tool in hand on a PDF document.',
   'Pdf|Selected|Tool.Callout': 'Someone took the Callout tool in hand on a PDF document.',
   'Pdf|Selected|Tool.Stamp': 'Someone took the Stamp tool in hand on a PDF document.',
+  'Pdf|Selected|Tool.Tick':
+    'Someone took the Tick tool in hand on a PDF document, to fill in a form with no fields.',
+  'Pdf|Selected|Tool.Cross':
+    'Someone took the Cross tool in hand on a PDF document, to fill in a form with no fields.',
+  'Pdf|Selected|Tool.Dot':
+    'Someone took the Dot tool in hand on a PDF document, to fill in a form with no fields.',
+  'Pdf|Selected|Tool.Circle':
+    'Someone took the Circle tool in hand on a PDF document, to fill in a form with no fields.',
+  'Pdf|Selected|Tool.FillLine':
+    'Someone took the fill marks’ Line tool in hand on a PDF document, to fill in a form with no fields.',
+  'Pdf|Added|FillMark.Tick':
+    'Someone placed a tick on a PDF page with a press, to fill in a form with no fields.',
+  'Pdf|Added|FillMark.Cross':
+    'Someone placed a cross on a PDF page with a press, to fill in a form with no fields.',
+  'Pdf|Added|FillMark.Dot':
+    'Someone placed a dot on a PDF page with a press, to fill in a form with no fields.',
+  'Pdf|Added|FillMark.Circle':
+    'Someone placed a circle on a PDF page with a press, to fill in a form with no fields.',
+  'Pdf|Added|FillMark.Line':
+    'Someone placed a line on a PDF page with a press, to fill in a form with no fields.',
   'Pdf|Exported|Print':
     'Someone printed a PDF document: LiveDoc made the pages they chose and handed them to the browser to print.',
   'Pdf|Exported|Comments':

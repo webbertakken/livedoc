@@ -52,7 +52,6 @@ import {
   ROTATE_VIEW_CLOCKWISE,
   TOOL_HAND,
   TOOL_SELECT,
-  TOOL_TICK,
   UNDO,
 } from './pdf-menus';
 import type { PdfMode } from './pdf-modes';
@@ -139,6 +138,8 @@ export const TYPED_TOOLS = 'typed-tools';
 export const DRAWING_TOOLS = 'drawing-tools';
 /** Stamp, holding the stamps behind its chevron, by category: the last of them taken in hand. */
 export const STAMP_TOOLS = 'stamp-tools';
+/** The toolbar's Fill mark: the fill marks' tool last taken, the rest behind its chevron (fields.md "Placing a fill mark"). */
+export const FILL_TOOLS = 'fill-tools';
 /** The tool in hand's colour ("The toolbar"): the one colour picker's swatch button, while a mark tool is in hand. */
 export const TOOL_COLOUR = 'colour-control';
 /** The selected Rectangles' and Ellipses' fill (marks.md "Changing a mark"): the one colour picker, led by None. */
@@ -190,7 +191,10 @@ const OWN: Readonly<Record<PdfMode, OfficeToolbar>> = {
         ...toggle(STAMP_TOOLS, 'Stamp', 'participate', lucideStamp, BUILT),
         look: { kind: 'icon', icon: lucideStamp, toggle: true, split: true },
       },
-      toggle(TOOL_TICK, 'Tick', 'participate', lucideCheck),
+      {
+        ...toggle(FILL_TOOLS, 'Fill mark', 'participate', lucideCheck, BUILT),
+        look: { kind: 'icon', icon: lucideCheck, toggle: true, split: true },
+      },
       list('sign-control', 'Sign', 'participate', lucideSignature),
     ]),
     group('tool-in-hand', 'Tool in hand', [

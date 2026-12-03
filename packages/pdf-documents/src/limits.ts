@@ -290,3 +290,30 @@ export const PDF_FDF_MAX_DEPTH = 32;
 export const PDF_FDF_MAX_OBJECTS = 30_000;
 /** (default) One string in an FDF file (comments.md "Limits"). Safe range: 10,000 to 8,000,000. */
 export const PDF_FDF_MAX_STRING_BYTES = 1_000_000;
+/** (default) Lines and boxes read on one page (fields.md "The page's lines and boxes"); more are cut. */
+export const PDF_PAGE_RULES_MAX = 5_000;
+/** (default) A level or upright segment this long or longer, in points, is a line; safe range 2 to 24. */
+export const PDF_RULE_MIN_PT = 6;
+/** (default) A filled rectangle this thin or thinner, in points, is a line; safe range 0.5 to 4. */
+export const PDF_RULE_THICK_PT = 2;
+/** (default) A box a fill mark is sized to, each side at most, in points (fields.md "Placing a fill mark"); safe range
+ *  24 to 144. */
+export const PDF_FILL_BOX_MAX_PT = 72;
+/** (default) A Tick's and a Cross's margin in a box, a share of its side; safe range 0 to 0.3. */
+export const PDF_FILL_MARK_INSET = 0.15;
+/** (default) A Tick and a Cross across, in points, in no box; safe range 6 to 24. */
+export const PDF_FILL_MARK_PT = 10;
+/** (default) A Tick's and a Cross's line, a share of its side; safe range 0.05 to 0.2. */
+export const PDF_FILL_MARK_LINE_SHARE = 0.125;
+/** (default) A Tick's and a Cross's line at the most, in points; safe range 1 to 6. */
+export const PDF_FILL_MARK_LINE_MAX_PT = 3;
+/** (default) A fill mark's colour as placed: a written form's ink. */
+export const PDF_FILL_MARK_COLOUR = '#000000';
+/** (default) A Circle's width in no box, in points, half as tall; safe range 12 to 96. */
+export const PDF_FILL_CIRCLE_PT = 36;
+/** (default) A Circle's room around the box it rings, in points; safe range 0 to 12. */
+export const PDF_FILL_CIRCLE_OUTSET_PT = 3;
+/** (default) A Line's length in no box, in points; safe range 12 to 144. */
+export const PDF_FILL_LINE_PT = 36;
+/** (default) A Dot's, a Circle's and a Line's line, in points; safe range 0.5 to 4. */
+export const PDF_FILL_LINE_WIDTH_PT = 1.5;

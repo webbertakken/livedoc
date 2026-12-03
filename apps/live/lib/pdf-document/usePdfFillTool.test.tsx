@@ -1,0 +1,132 @@
+// @vitest-environment jsdom
+// docs/specs/035-pdf-documents/fields.md "Placing a fill mark": a press with a fill mark's tool in hand places it,
+// sized to the page's box it lands in or centred on the press, one step of undo; a page's lines and boxes are read
+// once; where they cannot be, the mark is placed as in no box; "Telemetry and observability"; marks.md "Limits".
+import { act, renderHook } from '@testing-library/react';
+import type * as Y from 'yjs';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import type { BlobKey } from '@livedoc/document';
+import {
+  PageName,
+  PDF_MAX_MARKS,
+  PdfLiveChanges,
+  type Box,
+  type PageInfo,
+  type PageRules,
+} from '@livedoc/pdf-documents';
+import { debugLog } from '@/lib/debug-log';
+import { track } from '@/lib/telemetry';
+import { TOO_MANY_MARKS_COPY } from './pdf-surface-copy';
+import { usePdfFillTool, type PdfRulesReader } from './usePdfFillTool';
+import type { PdfPageTool } from './usePdfMarkTools';
+
+vi.mock('@/lib/telemetry', () => ({ track: vi.fn() }));
+vi.mock('@/lib/debug-log', () => ({ debugLog: vi.fn() }));
+
+const PAGES = [PageName.ofObject(3), PageName.ofObject(4)].map((name) => ({ name }) as PageInfo);
+const PAGE_BOX: Box = [0, 0, 612, 792];
+const RULES: PageRules = { lines: [], boxes: [[300, 600, 320, 620]], cut: false };
+
+function filling({
+  inHand = 'fill-tick',
+  doc = PdfLiveChanges.load(),
+  engine = { pageRules: vi.fn(async () => RULES) },
+}: { inHand?: PdfPageTool; doc?: Y.Doc; engine?: PdfRulesReader | null } = {}) {
+  const steps: unknown[] = [];
+  const onProblem = vi.fn();
+  const ready = {
+    pages: PAGES,
+    storedFile: 'ab'.repeat(32) as BlobKey,
+    binding: { doc } as never,
+    undo: {
+      step: <Made,>(place: unknown, made: () => Made) => {
+        steps.push(place);
+        return made();
+      },
+    } as never,
+  };
+  const hook = renderHook(() =>
+    usePdfFillTool({ ready, engine, author: 'Ada', authorKey: 'k-ada', inHand, onProblem }),
+  );
+  const press = async (index: number, x: number, y: number) => {
+    await act(async () => hook.result.current.stamping!.onStamp(index, { x, y }, PAGE_BOX));
+  };
+  return { hook, doc, steps, onProblem, engine, press };
+}
+
+beforeEach(() => {
+  vi.mocked(track).mockClear();
+  vi.mocked(debugLog).mockClear();
+});
+
+describe('the fill marks’ tools', () => {
+  it('places a Tick sized to the box the press lands in, a step of undo, logged and counted', async () => {
+    const { doc, steps, onProblem, press } = filling();
+    await press(0, 310, 610);
+    const [mark] = PdfLiveChanges.marks(doc);
+    expect(mark).toMatchObject({
+      kind: 'drawing',
+      subject: 'Tick',
+      page: PAGES[0]!.name,
+      author: 'Ada',
+      authorKey: 'k-ada',
+    });
+    if (mark?.kind !== 'drawing') throw new Error('not a drawing');
+    expect(mark.strokes[0]![0]).toBeCloseTo(303);
+    expect(steps).toEqual([{ page: PAGES[0]!.name }]);
+    expect(debugLog).toHaveBeenCalledWith('[pdf] fill-mark-added kind=tick boxed=true');
+    expect(track).toHaveBeenCalledWith('Pdf', 'Added', 'FillMark.Tick');
+    expect(onProblem).toHaveBeenLastCalledWith(null);
+  });
+
+  it('centres a mark on a press in no box, and reads a page’s lines and boxes once', async () => {
+    const { doc, engine, press } = filling({ inHand: 'fill-line' });
+    await press(1, 100, 100);
+    await press(1, 310, 610);
+    expect(PdfLiveChanges.marks(doc).map((mark) => 'line' in mark && mark.line)).toEqual(
+      expect.arrayContaining([
+        [82, 100, 118, 100],
+        [300, 610, 320, 610],
+      ]),
+    );
+    expect(PdfLiveChanges.marks(doc)).toHaveLength(2);
+    expect(engine!.pageRules).toHaveBeenCalledTimes(1);
+    expect(engine!.pageRules).toHaveBeenCalledWith(1);
+    expect(debugLog).toHaveBeenCalledWith('[pdf] fill-mark-added kind=line boxed=false');
+    expect(track).toHaveBeenCalledWith('Pdf', 'Added', 'FillMark.Line');
+  });
+
+  it('places the mark as in no box where the page’s lines and boxes could not be read', async () => {
+    const engine = { pageRules: vi.fn(async () => Promise.reject(new Error('gone'))) };
+    const { doc, press } = filling({ inHand: 'fill-circle', engine });
+    await press(0, 310, 610);
+    expect(PdfLiveChanges.marks(doc)).toEqual([
+      expect.objectContaining({ kind: 'ellipse', subject: 'Circle', rect: [292, 601, 328, 619] }),
+    ]);
+    expect(debugLog).toHaveBeenCalledWith('[pdf] page-rules-failed page=1 Error: gone');
+    const none = filling({ inHand: 'fill-dot', engine: null });
+    await none.press(0, 310, 610);
+    expect(PdfLiveChanges.marks(none.doc)).toHaveLength(1);
+  });
+
+  it('offers no press with another tool in hand, and places nothing on a page not there', async () => {
+    expect(filling({ inHand: 'stamp' }).hook.result.current.stamping).toBeNull();
+    const { doc, press } = filling();
+    await press(7, 10, 10);
+    expect(PdfLiveChanges.isEmpty(doc)).toBe(true);
+    expect(track).not.toHaveBeenCalled();
+  });
+
+  it('says so when the PDF holds the most marks it may', async () => {
+    const doc = PdfLiveChanges.load();
+    doc.transact(() => {
+      const marks = doc.getMap('marks');
+      for (let n = 0; n < PDF_MAX_MARKS; n += 1) marks.set(`m${n}`, 1);
+    });
+    const { onProblem, press } = filling({ inHand: 'fill-cross', doc });
+    await press(0, 50, 50);
+    expect(onProblem).toHaveBeenLastCalledWith(TOO_MANY_MARKS_COPY);
+    expect(debugLog).toHaveBeenCalledWith('[pdf] limit-refused name=pdf_too_many_marks');
+    expect(track).not.toHaveBeenCalled();
+  });
+});

@@ -317,6 +317,14 @@ export function pdfEngineOver(
     pageText: async (index) => said(reader.pageText(index)),
     pageTags: async (index) => said(reader.pageTags(index)),
     pagePictures: async (index) => said(reader.pagePictures(index)),
+    pageRules: async (index) => {
+      const rules = said(reader.pageRules(index));
+      if (rules)
+        log(
+          `[pdf] page-rules page=${index + 1} lines=${rules.lines.length} boxes=${rules.boxes.length} cut=${rules.cut}`,
+        );
+      return rules;
+    },
     selectText: async (index, from, to) => said(reader.selectText(index, from, to)),
     fileMarks: async (index) => said(reader.fileMarks(index)),
     fileThreads: () => (threadsRead ??= readFileThreads()),

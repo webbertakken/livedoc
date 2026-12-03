@@ -13,6 +13,7 @@ import type { PageName } from './page-name';
 import type { PageText } from './page-text';
 import type { PageTags } from './page-tags';
 import type { PagePictures } from './page-pictures';
+import type { PageRules } from './page-rules';
 import type { PdfPermissions } from './permissions';
 
 /** A named reason a PDF is not opened (opening.md "Refusals"). */
@@ -270,6 +271,11 @@ export type PdfEngine = {
    * "What is read": a page's pictures); null where there is no such page.
    */
   pagePictures(index: number): Promise<PagePictures | null>;
+  /**
+   * A page's own lines and boxes, in the order drawn (fields.md "The page's lines and boxes"); null where there is
+   * no such page.
+   */
+  pageRules(index: number): Promise<PageRules | null>;
   /** The text between two points of a page, or null where there is none. */
   selectText(index: number, from: PagePoint, to: PagePoint): Promise<TextSelection | null>;
   /** The marks the file itself holds on a page. */
