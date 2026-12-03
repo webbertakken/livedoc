@@ -1,9 +1,11 @@
 // The places on a page where a file's fields show (docs/specs/035-pdf-documents/fields.md "What a file's fields
 // are"), each with what the file says of its field.
+import { FieldBehaviour } from '../field-scripts';
 import { type FieldOption, type PageField, type PdfFieldType } from '../file-field';
 import {
   PDF_FIELD_NAME_MAX_CHARS,
   PDF_FIELD_OPTIONS_MAX,
+  PDF_FIELD_SCRIPT_MAX_CHARS,
   PDF_FIELD_VALUE_MAX_CHARS,
   PDF_MAX_FIELDS,
   PDF_NAME_MAX_CHARS,
@@ -32,6 +34,8 @@ const FIELD_PASSWORD = 1 << 13;
 const FIELD_OWN_VALUE = 1 << 18;
 const FIELD_COMB = 1 << 24;
 const FIELD_SEVERAL = 1 << 21;
+// A field's scripts, by the event each answers: a keystroke, a format, a validation, a calculation.
+const SCRIPT_EVENTS = { keystroke: 12, format: 13, validate: 14, calculate: 15 } as const;
 // What sits on a page is not shown where the file says hidden, or no view.
 const NOT_SHOWN = (1 << 1) | (1 << 5);
 
@@ -106,6 +110,28 @@ function fieldOf(
     password,
     severalChoices: type === 'list' && (flags & FIELD_SEVERAL) !== 0,
     ownValue: type === 'dropdown' && (flags & FIELD_OWN_VALUE) !== 0,
+    // A text field's and a dropdown's value is formatted and reckoned; no other's.
+    behaviour:
+      type === 'text' || type === 'dropdown'
+        ? FieldBehaviour.read(scriptsOf(file, form, annotation))
+        : FieldBehaviour.none(),
+  };
+}
+
+/**
+ * A field's scripts as text, never run (fields.md "Formats and calculations"); one past the longest LiveDoc reads is
+ * read one character longer, so it is not understood rather than read cut.
+ */
+function scriptsOf(file: ReaderFile, form: number, annotation: number) {
+  const read = (event: number) =>
+    file.written(PDF_FIELD_SCRIPT_MAX_CHARS + 1, (buffer, size) =>
+      file.p.FPDFAnnot_GetFormAdditionalActionJavaScript(form, annotation, event, buffer, size),
+    );
+  return {
+    keystroke: read(SCRIPT_EVENTS.keystroke),
+    format: read(SCRIPT_EVENTS.format),
+    validate: read(SCRIPT_EVENTS.validate),
+    calculate: read(SCRIPT_EVENTS.calculate),
   };
 }
 

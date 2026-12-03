@@ -5,6 +5,7 @@
 import { act, fireEvent, render } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import {
+  FieldBehaviour,
   PDF_LONG_PRESS_MS,
   Mark,
   PageName,
@@ -511,6 +512,7 @@ describe('a page’s fields', () => {
     password: false,
     severalChoices: false,
     ownValue: false,
+    behaviour: FieldBehaviour.none(),
   };
   const filling = (taking: boolean): PdfPageFilling => ({
     filled: new Map(),

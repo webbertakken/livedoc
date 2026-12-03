@@ -1,8 +1,10 @@
 // The values people filled in, drawn into a file's fields (docs/specs/035-pdf-documents/fields.md "Filling": a value
 // filled shows on the page for everyone, drawn by the file's own form). Each value is set into its field and its
 // places drawn again in the field's own font and appearance; a field no longer given gets the value the stored file
-// holds back. The stored file is never touched: only the reader's copy
-// in memory changes, and a bake writes from the stored bytes.
+// holds back; each value shows in its field's format, and the form's calculations run over the values shown
+// ("Formats and calculations"). The stored file is never touched: only the reader's copy in memory changes, and a bake
+// writes from the stored bytes.
+import { calculateAll, FieldBehaviour, type CalculationSkipped } from '../field-scripts';
 import type { FieldValue } from '../field-value';
 import type { PdfFieldType } from '../file-field';
 import { PDF_MAX_FIELDS } from '../limits';
@@ -24,6 +26,7 @@ type Indexed = {
   readonly places: readonly Place[];
   /** The value the stored file holds, as a value filled would be held. */
   readonly stored: Value;
+  readonly behaviour: FieldBehaviour;
 };
 
 /** What the reader's form shows of the values filled, while one file is open. */
@@ -31,6 +34,25 @@ export type ShownFields = {
   readonly fields: ReadonlyMap<string, Indexed>;
   /** The values set into the form now, by field name. */
   readonly shown: Map<string, Value>;
+  /** The values the form's calculations set, by field name. */
+  readonly reckoned: Map<string, string>;
+};
+
+/** What the form was read as, the first time it is: its fields, those with scripts not understood, those understood. */
+export type FieldsRead = {
+  readonly count: number;
+  readonly scripted: number;
+  readonly understood: number;
+};
+
+/** What showing the values came to. */
+export type FieldsShown = {
+  /** Values given the file's fields do not take. */
+  readonly refused: number;
+  /** Calculations that left their field as it was, and why. */
+  readonly skipped: readonly CalculationSkipped[];
+  /** The form as it was first read; null where it was read before. */
+  readonly read: FieldsRead | null;
 };
 
 const OFF = 'Off';
@@ -73,6 +95,7 @@ function indexFields(file: ReaderFile): ReadonlyMap<string, Indexed> {
         options: field.options.map((option) => option.label),
         places: [place],
         stored: storedValueOf(field),
+        behaviour: field.behaviour,
       });
     });
     read += onPage.length;
@@ -141,11 +164,14 @@ function setValue(file: ReaderFile, field: Indexed, value: Value): boolean {
       : field.type === 'tick-box' && value !== OFF
         ? first.onValue
         : value;
-  const set =
+  // A value shows in its format: the shown text is drawn, then the value itself is held, drawn no more.
+  const drawn =
+    typeof value === 'string' && value !== '' ? FieldBehaviour.shown(field.behaviour, value) : text;
+  const hold = (held: string) =>
     file.withFormPage(first.page, (page, form) => {
       const annotation = form ? p.FPDFPage_GetAnnot(page, first.at) : 0;
       if (!annotation) return false;
-      const wide = file.wide(text);
+      const wide = file.wide(held);
       try {
         return Boolean(p.EPDFAnnot_SetFormFieldValue(form, annotation, wide));
       } finally {
@@ -153,7 +179,7 @@ function setValue(file: ReaderFile, field: Indexed, value: Value): boolean {
         p.FPDFPage_CloseAnnot(annotation);
       }
     }) ?? false;
-  if (!set) return false;
+  if (!hold(drawn)) return false;
   for (const place of field.places)
     file.withPage(place.page, (page) => {
       const annotation = p.FPDFPage_GetAnnot(page, place.at);
@@ -161,18 +187,60 @@ function setValue(file: ReaderFile, field: Indexed, value: Value): boolean {
       p.EPDFAnnot_GenerateFormFieldAP(annotation);
       p.FPDFPage_CloseAnnot(annotation);
     });
-  return true;
+  return drawn === text || hold(text);
+}
+
+/** The form's fields, indexed once a file; null for a file with no form. */
+function shownOf(file: ReaderFile): { shown: ShownFields; read: FieldsRead | null } | null {
+  if (!file.doc || !file.formOf()) return null;
+  if (file.shownFields) return { shown: file.shownFields, read: null };
+  const fields = indexFields(file);
+  file.shownFields = { fields, shown: new Map(), reckoned: new Map() };
+  const behaviours = [...fields.values()].map((field) => field.behaviour);
+  return {
+    shown: file.shownFields,
+    read: {
+      count: fields.size,
+      scripted: behaviours.filter((b) => b.scripted > 0).length,
+      understood: behaviours.filter((b) => b.format || b.check || b.range || b.calculation).length,
+    },
+  };
+}
+
+/** A value as the calculations read it: a list's options chosen, any other value as its one text. */
+const asTexts = (value: Value): readonly string[] => (typeof value === 'string' ? [value] : value);
+
+/**
+ * The form's calculations over the values given, every other field as stored (fields.md "Formats and
+ * calculations"), in `order` (the file's calculation order, by full name) where it gives one, else the fields' order.
+ */
+function reckonOver(
+  fields: ReadonlyMap<string, Indexed>,
+  current: (name: string, field: Indexed) => Value,
+  order: readonly string[] | null,
+) {
+  const values = new Map([...fields].map(([name, field]) => [name, asTexts(current(name, field))]));
+  const named = order ?? [...fields.keys()];
+  const calculated = named.flatMap((name) => {
+    const calculation = fields.get(name)?.behaviour.calculation;
+    return calculation ? [{ name, calculation }] : [];
+  });
+  return calculateAll(calculated, values);
 }
 
 /**
- * Shows the values given in the reader's form, every field given none as the stored file holds it; answers how many
- * values given the file's fields do not take, each of which leaves its field as stored.
+ * Shows the values given in the reader's form, every field given none as the stored file holds it, then runs the
+ * form's calculations over them; a form nobody filled is left as stored. Answers how many values the file's fields do
+ * not take (each of which leaves its field as stored), the calculations skipped, and the form as first read.
  */
-export function showFieldValues(file: ReaderFile, values: readonly FieldValue[]): number {
-  if (!file.doc) return values.length;
-  if (!file.formOf()) return values.length;
-  file.shownFields ??= { fields: indexFields(file), shown: new Map() };
-  const { fields, shown } = file.shownFields;
+export function showFieldValues(
+  file: ReaderFile,
+  values: readonly FieldValue[],
+  order: readonly string[] | null = null,
+): FieldsShown {
+  const held = shownOf(file);
+  if (!held) return { refused: values.length, skipped: [], read: null };
+  const { fields, shown, reckoned } = held.shown;
   const wanted = new Map(values.map((each) => [each.field, each.value]));
   let refused = 0;
   for (const name of new Set([...shown.keys(), ...wanted.keys()])) {
@@ -182,7 +250,7 @@ export function showFieldValues(file: ReaderFile, values: readonly FieldValue[])
       refused += 1;
       continue;
     }
-    const now = shown.get(name) ?? field.stored;
+    const now = shown.get(name) ?? reckoned.get(name) ?? field.stored;
     const ok = value !== undefined && fits(field, value);
     if (value !== undefined && !ok) refused += 1;
     const next = ok ? value : field.stored;
@@ -193,8 +261,57 @@ export function showFieldValues(file: ReaderFile, values: readonly FieldValue[])
       if (ok) refused += 1;
       continue;
     }
+    reckoned.delete(name);
     if (ok) shown.set(name, next);
     else shown.delete(name);
   }
-  return refused;
+  // Nothing filled: every field reckoned is given back as stored.
+  if (shown.size === 0) {
+    for (const name of reckoned.keys()) setValue(file, fields.get(name)!, fields.get(name)!.stored);
+    reckoned.clear();
+    return { refused, skipped: [], read: held.read };
+  }
+  const result = reckonOver(
+    fields,
+    (name, field) => shown.get(name) ?? reckoned.get(name) ?? field.stored,
+    order,
+  );
+  for (const [name, value] of result.reckoned) {
+    const field = fields.get(name)!;
+    const now = shown.get(name) ?? reckoned.get(name) ?? field.stored;
+    if (!same(now, value) && setValue(file, field, value)) reckoned.set(name, value);
+  }
+  return { refused, skipped: result.skipped, read: held.read };
+}
+
+/**
+ * What the form's calculations come to over the values given, every other field as stored, nothing drawn (a bake's
+ * reckoning, saving.md); with each field's behaviour, by full name. Empty for a file with no form.
+ */
+export function reckonFieldValues(
+  file: ReaderFile,
+  values: readonly FieldValue[],
+  order: readonly string[] | null = null,
+): {
+  reckoned: ReadonlyMap<string, string>;
+  skipped: readonly CalculationSkipped[];
+  behaviours: ReadonlyMap<string, FieldBehaviour>;
+  read: FieldsRead | null;
+} {
+  const held = shownOf(file);
+  if (!held) return { reckoned: new Map(), skipped: [], behaviours: new Map(), read: null };
+  const { read } = held;
+  const { fields } = held.shown;
+  const behaviours = new Map([...fields].map(([name, field]) => [name, field.behaviour]));
+  if (values.length === 0) return { reckoned: new Map(), skipped: [], behaviours, read };
+  const given = new Map(values.map((each) => [each.field, each.value]));
+  const { reckoned, skipped } = reckonOver(
+    fields,
+    (name, field) => {
+      const value = given.get(name);
+      return value !== undefined && fits(field, value) ? value : field.stored;
+    },
+    order,
+  );
+  return { reckoned, skipped, behaviours, read };
 }

@@ -1,4 +1,5 @@
 import { beforeAll, describe, expect, it } from 'vitest';
+import { FieldBehaviour } from '../field-scripts';
 import * as asn1js from 'asn1js';
 import * as pkijs from 'pkijs';
 import type { PdfEngine, PdfOpened } from '../engine-contract';
@@ -161,6 +162,7 @@ const field = {
   multiline: false,
   comb: false,
   maxLength: 0,
+  behaviour: FieldBehaviour.none(),
   password: false,
   severalChoices: false,
   ownValue: false,

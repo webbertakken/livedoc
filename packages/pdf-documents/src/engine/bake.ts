@@ -3,7 +3,15 @@
 // the stored file is rewritten first; what Reviewing added is then appended as one incremental update. With
 // writer.ts, the only files that drive the writer. Deterministic: every date, id and order comes from the changes,
 // never the clock.
-import { PdfName, PdfString, type PDF, type PdfObject, type PDFPage } from '@libpdf/core';
+import {
+  PdfName,
+  PdfNumber,
+  PdfString,
+  type PDF,
+  type PdfObject,
+  type PDFPage,
+} from '@libpdf/core';
+import { FieldBehaviour } from '../field-scripts';
 import type { FieldValue } from '../field-value';
 import type { Mark } from '../mark';
 import { PageName } from '../page-name';
@@ -27,6 +35,10 @@ export type BakeChanges = {
   readonly pictures?: ReadonlyMap<string, Uint8Array>;
   /** The comment threads, each on its mark (comments.md "In the file"); none where there are none. */
   readonly threads?: readonly PdfThread[];
+  /** What the form's calculations came to over the values, by field (fields.md "Formats and calculations"). */
+  readonly reckoned?: ReadonlyMap<string, string>;
+  /** Each field's format, by full name: a value is drawn in it and held as typed. */
+  readonly behaviours?: ReadonlyMap<string, FieldBehaviour>;
 };
 
 export type Written =
@@ -129,14 +141,47 @@ function removeMarks(pdf: PDF, pages: Pages, removed: BakeChanges['removed']): v
   }
 }
 
+/** A text field's value set with `act` while it takes one: a calculated field the file made read-only takes its result. */
+function writable(
+  field: {
+    acroField(): {
+      get(key: string): unknown;
+      set(key: string, value: PdfObject): void;
+      delete(key: string): boolean;
+    };
+    flags: number;
+  },
+  act: () => void,
+): void {
+  const dict = field.acroField();
+  const own = dict.get('Ff');
+  dict.set('Ff', PdfNumber.of(field.flags & ~READ_ONLY));
+  try {
+    act();
+  } finally {
+    if (own === undefined) dict.delete('Ff');
+    else dict.set('Ff', own as PdfObject);
+  }
+}
+
+/** The field flag that makes a field read-only. */
+const READ_ONLY = 1;
+
 /**
  * Writes one value into its field with its appearance (fields.md "In the file"); false where the file's field does
  * not take it: there is no such field, it is read-only, a button or a signature field, or the value is none of its
- * options.
+ * options. A text field's appearance shows the value in its format, and the field holds the value as typed
+ * ("Formats and calculations"); a value `reckoned` by a calculation is written into a read-only field too.
  */
-function fillField(pdf: PDF, { field, value }: FieldValue): boolean {
+function fillField(
+  pdf: PDF,
+  { field, value }: Pick<FieldValue, 'field' | 'value'>,
+  behaviour: FieldBehaviour = FieldBehaviour.none(),
+  reckoned = false,
+): boolean {
   const form = pdf.getForm();
-  if (!form || form.getField(field)?.isReadOnly() !== false) return false;
+  const found = form?.getField(field);
+  if (!form || !found || (found.isReadOnly() && !reckoned)) return false;
   try {
     if (typeof value !== 'string') {
       const list = form.getListBox(field);
@@ -149,7 +194,16 @@ function fillField(pdf: PDF, { field, value }: FieldValue): boolean {
       else tick.check();
       return true;
     }
-    const taking = form.getTextField(field) ?? form.getRadioGroup(field) ?? form.getDropdown(field);
+    const text = form.getTextField(field);
+    if (text) {
+      const shown = value === '' ? value : FieldBehaviour.shown(behaviour, value);
+      const set = () => text.setValue(shown);
+      if (text.isReadOnly()) writable(text, set);
+      else set();
+      if (shown !== value) text.acroField().set('V', PdfString.fromString(value));
+      return true;
+    }
+    const taking = form.getRadioGroup(field) ?? form.getDropdown(field);
     taking?.setValue(value);
     return taking !== undefined;
   } catch {
@@ -212,7 +266,12 @@ export async function bakeChanges(
   groupMarks(pdf, pages, changes.marks);
   const threadsWritten = writeThreads(pdf, pages, changes.threads ?? [], changes.marks);
   const glyphsMissing = faces?.finish().missing ?? 0;
-  const fieldsLost = changes.fieldValues.filter((value) => !fillField(pdf, value)).length;
+  const behaviourOf = (name: string) => changes.behaviours?.get(name);
+  const fieldsLost = changes.fieldValues.filter(
+    (value) => !fillField(pdf, value, behaviourOf(value.field)),
+  ).length;
+  for (const [field, value] of changes.reckoned ?? [])
+    fillField(pdf, { field, value }, behaviourOf(field), true);
   const bytes = (await pdf.save({ incremental: true })) as Uint8Array<ArrayBuffer>;
   if (!startsWith(bytes, base)) return { ok: false, refusal: 'cannot-append' };
   return {

@@ -29,7 +29,7 @@ import { drawPage, drawTile, pageMatrix } from './draw-page';
 import { readDocument, readPages } from './read-document';
 import { readEmbeddedFile, readEmbeddedFiles } from './read-embedded-files';
 import { readFields } from './read-fields';
-import { showFieldValues } from './show-fields';
+import { reckonFieldValues, showFieldValues, type FieldsShown } from './show-fields';
 import type { FieldValue } from '../field-value';
 import { readMarks } from './read-marks';
 import { readLinks, readOutline } from './read-outline';
@@ -102,9 +102,20 @@ export class PdfReader {
     this.file.marksHidden = new Set(ids);
   }
 
-  /** Shows the values filled in the form its pages are drawn with; answers how many the fields do not take. */
-  showFieldValues(values: readonly FieldValue[]): number {
-    return showFieldValues(this.file, values);
+  /**
+   * Shows the values filled in the form its pages are drawn with, its calculations run in `order` (the file's
+   * calculation order, where it gives one).
+   */
+  showFieldValues(
+    values: readonly FieldValue[],
+    order: readonly string[] | null = null,
+  ): FieldsShown {
+    return showFieldValues(this.file, values, order);
+  }
+
+  /** What the form's calculations come to over the values given, nothing drawn; with each field's behaviour. */
+  reckonFieldValues(values: readonly FieldValue[], order: readonly string[] | null = null) {
+    return reckonFieldValues(this.file, values, order);
   }
 
   drawPage(

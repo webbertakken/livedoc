@@ -5,24 +5,17 @@
 // The page draws every value itself, so a control shows its value only while it holds the keys; a list the page cannot
 // draw (none or several chosen) is LiveDoc's own list over it, in every mode. A text field's value is sent when it is
 // left, on Enter, or once typing rests; a tick, a radio button and a choice as they are pressed.
+import { Fragment, useId, type CSSProperties, type PointerEvent } from 'react';
 import {
-  useEffect,
-  useId,
-  useRef,
-  useState,
-  type CSSProperties,
-  type KeyboardEvent,
-  type PointerEvent,
-} from 'react';
-import {
-  PDF_FIELD_IDLE_MS,
-  PDF_FIELD_VALUE_MAX_CHARS,
+  FieldBehaviour,
   type FieldValue,
   type PageField,
   type PageMatrix,
 } from '@livedoc/pdf-documents';
 import { shownValue } from '@/lib/pdf-document/pdf-field-fill';
 import type { PdfPageFilling } from '@/lib/pdf-document/usePdfFieldFilling';
+import { PdfFieldDatePicker, PdfFieldScriptMark } from './PdfFieldMarks';
+import { PdfFieldText, UNTIL_FOCUSED } from './PdfFieldText';
 import { linkBox, percentStyle } from './PdfPageLinks';
 
 type Value = FieldValue['value'];
@@ -32,9 +25,6 @@ const FIELD_TEXT_MAX_PT = 12;
 /** A field's words fill this much of a single line's height. */
 const FIELD_TEXT_SHARE = 0.7;
 
-// The page's drawing shows through until the control holds the keys.
-const UNTIL_FOCUSED =
-  'opacity-0 focus:opacity-100 bg-(--pdf-paper) text-(--pdf-paper-ink) outline-none focus:ring-2 focus:ring-(--office-focus)';
 // A tick box or a radio button: the page draws its state; the control is its place, and a ring when it has the keys.
 const PRESSABLE =
   'cursor-pointer appearance-none bg-transparent outline-none focus-visible:ring-2 focus-visible:ring-(--office-focus)';
@@ -95,6 +85,37 @@ export function PdfPageFields({
       ) * cssPerPoint;
     const place: CSSProperties = { ...percentStyle(box), fontSize };
     const send = (value: Value) => filling.fill(index, field, value, shown);
+    const below: CSSProperties = { left: `${box.left}%`, top: `${box.top + box.height}%` };
+    // A date field's picker, and the mark of a script not run, while fields take values.
+    const datePicker = filling.filling ? FieldBehaviour.plainDate(field.behaviour) : null;
+    const extras = filling.filling ? (
+      <>
+        {datePicker ? (
+          <PdfFieldDatePicker
+            name={nameOf(field)}
+            format={datePicker}
+            place={{
+              left: `calc(${box.left + box.width}% - 18px)`,
+              top: `${box.top}%`,
+              width: '16px',
+              height: `${box.height}%`,
+            }}
+            send={send}
+          />
+        ) : null}
+        {field.behaviour.scripted > 0 ? (
+          <PdfFieldScriptMark
+            name={nameOf(field)}
+            place={{
+              left: `calc(${box.left + box.width}% - 6px)`,
+              top: `calc(${box.top}% - 6px)`,
+              width: '12px',
+              height: '12px',
+            }}
+          />
+        ) : null}
+      </>
+    ) : null;
     const common = {
       'aria-label': nameOf(field),
       'aria-required': field.required || undefined,
@@ -105,20 +126,23 @@ export function PdfPageFields({
     switch (field.type) {
       case 'text':
         return (
-          <FieldText
-            key={at}
-            field={field}
-            shown={typeof shown === 'string' ? shown : ''}
-            place={place}
-            cellPx={
-              field.comb && field.maxLength > 0
-                ? ((box.width / 100) * width * cssPerPoint) / field.maxLength
-                : 0
-            }
-            common={common}
-            send={send}
-            leave={filling.leave}
-          />
+          <Fragment key={at}>
+            <PdfFieldText
+              field={field}
+              shown={typeof shown === 'string' ? shown : ''}
+              place={place}
+              cellPx={
+                field.comb && field.maxLength > 0
+                  ? ((box.width / 100) * width * cssPerPoint) / field.maxLength
+                  : 0
+              }
+              common={common}
+              below={below}
+              send={send}
+              leave={filling.leave}
+            />
+            {extras}
+          </Fragment>
         );
       case 'tick-box':
         return (
@@ -148,17 +172,20 @@ export function PdfPageFields({
         );
       case 'dropdown':
         return field.ownValue ? (
-          <FieldText
-            key={at}
-            field={field}
-            shown={typeof shown === 'string' ? shown : ''}
-            place={place}
-            cellPx={0}
-            common={common}
-            send={send}
-            leave={filling.leave}
-            options={field.options.map((option) => option.label)}
-          />
+          <Fragment key={at}>
+            <PdfFieldText
+              field={field}
+              shown={typeof shown === 'string' ? shown : ''}
+              place={place}
+              cellPx={0}
+              common={common}
+              send={send}
+              below={below}
+              leave={filling.leave}
+              options={field.options.map((option) => option.label)}
+            />
+            {extras}
+          </Fragment>
         ) : (
           <select
             key={at}
@@ -213,99 +240,4 @@ export function PdfPageFields({
         return null;
     }
   });
-}
-
-/** A text field, or a dropdown that takes a value of one's own: typed, and sent when left or once typing rests. */
-function FieldText({
-  field,
-  shown,
-  place,
-  cellPx,
-  common,
-  send,
-  leave,
-  options,
-}: {
-  field: PageField;
-  shown: string;
-  place: CSSProperties;
-  // A comb's box width in CSS pixels: one character a box; 0 for any other field.
-  cellPx: number;
-  common: Record<string, unknown>;
-  send: (value: string) => boolean;
-  leave: () => void;
-  // A dropdown's options, offered as it is typed in.
-  options?: readonly string[];
-}) {
-  // What is typed while the field holds the keys; null while it does not.
-  const [draft, setDraft] = useState<string | null>(null);
-  // The value as the field was entered: Escape gives it back.
-  const entered = useRef('');
-  const escaping = useRef(false);
-  const idle = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const listId = useId();
-  const rest = () => {
-    if (idle.current !== null) clearTimeout(idle.current);
-    idle.current = null;
-  };
-  useEffect(() => rest, []);
-
-  const comb: CSSProperties =
-    cellPx > 0
-      ? {
-          fontFamily: 'ui-monospace, monospace',
-          letterSpacing: `calc(${cellPx}px - 1ch)`,
-          paddingLeft: `calc((${cellPx}px - 1ch) / 2)`,
-        }
-      : {};
-  const props = {
-    ...common,
-    dir: 'auto',
-    value: draft ?? shown,
-    maxLength: field.maxLength > 0 ? field.maxLength : PDF_FIELD_VALUE_MAX_CHARS,
-    className: `absolute resize-none px-0.5 ${UNTIL_FOCUSED}`,
-    style: { ...place, ...comb },
-    onFocus: () => {
-      entered.current = shown;
-      setDraft(shown);
-    },
-    onChange: (event: { target: { value: string } }) => {
-      const typed = event.target.value;
-      setDraft(typed);
-      rest();
-      idle.current = setTimeout(() => send(typed), PDF_FIELD_IDLE_MS);
-    },
-    onBlur: () => {
-      rest();
-      if (escaping.current) send(entered.current);
-      else if (draft !== null) send(draft);
-      escaping.current = false;
-      setDraft(null);
-    },
-    onKeyDown: (event: KeyboardEvent<HTMLElement>) => {
-      if (event.key === 'Escape') {
-        event.stopPropagation();
-        escaping.current = true;
-        event.currentTarget.blur();
-        leave();
-      } else if (event.key === 'Enter' && !field.multiline) {
-        event.preventDefault();
-        event.currentTarget.blur();
-        leave();
-      }
-    },
-  };
-  if (field.multiline) return <textarea {...props} />;
-  return (
-    <>
-      <input type="text" {...props} list={options ? listId : undefined} />
-      {options ? (
-        <datalist id={listId}>
-          {options.map((option) => (
-            <option key={option} value={option} />
-          ))}
-        </datalist>
-      ) : null}
-    </>
-  );
 }

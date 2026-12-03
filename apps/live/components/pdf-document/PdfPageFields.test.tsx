@@ -5,6 +5,7 @@
 import { act, fireEvent, render } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
+  FieldBehaviour,
   PDF_FIELD_IDLE_MS,
   type FieldValue,
   type PageField,
@@ -34,6 +35,7 @@ const field = (name: string, rest: Partial<PageField> = {}): PageField => ({
   password: false,
   severalChoices: false,
   ownValue: false,
+  behaviour: FieldBehaviour.none(),
   ...rest,
 });
 const options = (...chosen: number[]) =>
@@ -264,6 +266,97 @@ describe('fields that take no value', () => {
     const { view } = fields([field('city'), field('agree', { type: 'tick-box', onValue: 'Yes' })], {
       taking: false,
     });
+    expect(view.container.childElementCount).toBe(0);
+  });
+});
+
+// fields.md "Formats and calculations": a value checked as it is left by the field's own functions; a date field's
+// picker; a script not run marked.
+describe('a field’s own behaviour', () => {
+  const scripted = (scripts: Partial<Record<'keystroke' | 'format' | 'validate', string>>) =>
+    FieldBehaviour.read({ keystroke: '', format: '', validate: '', calculate: '', ...scripts });
+
+  it('keeps a value its keystroke function refuses, outlined with the reason, and sends none', () => {
+    const { view, fill } = fields([
+      field('qty', {
+        behaviour: scripted({ keystroke: 'AFNumber_Keystroke(0, 0, 0, 0, "", true)' }),
+      }),
+    ]);
+    const box = view.getByRole('textbox');
+    fireEvent.focus(box);
+    fireEvent.change(box, { target: { value: 'many' } });
+    fireEvent.blur(box);
+    expect(fill).not.toHaveBeenCalled();
+    expect(view.getByRole('alert').textContent).toBe('Enter a number.');
+    expect(box.getAttribute('aria-invalid')).toBe('true');
+    expect(box.getAttribute('aria-describedby')).toBe(view.getByRole('alert').id);
+    expect((box as HTMLInputElement).value).toBe('many');
+    fireEvent.focus(box);
+    fireEvent.change(box, { target: { value: '12' } });
+    fireEvent.blur(box);
+    expect(fill).toHaveBeenCalledWith(0, expect.anything(), '12', '');
+    expect(view.queryByRole('alert')).toBeNull();
+  });
+
+  it('refuses a number outside its range, and sends nothing as typing rests on it', () => {
+    vi.useFakeTimers();
+    const { view, fill } = fields([
+      field('price', { behaviour: scripted({ validate: 'AFRange_Validate(true, 1, true, 100)' }) }),
+    ]);
+    const box = view.getByRole('textbox');
+    fireEvent.focus(box);
+    fireEvent.change(box, { target: { value: '150' } });
+    act(() => {
+      vi.advanceTimersByTime(PDF_FIELD_IDLE_MS);
+    });
+    expect(fill).not.toHaveBeenCalled();
+    fireEvent.blur(box);
+    expect(view.getByRole('alert').textContent).toBe('Enter a number from 1 to 100.');
+  });
+
+  it('sends a comma style’s number written with a point', () => {
+    const { view, fill } = fields([
+      field('amount', {
+        behaviour: scripted({ keystroke: 'AFNumber_Keystroke(2, 2, 0, 0, "", true)' }),
+      }),
+    ]);
+    const box = view.getByRole('textbox');
+    fireEvent.focus(box);
+    fireEvent.change(box, { target: { value: '12,5' } });
+    fireEvent.blur(box);
+    expect(fill).toHaveBeenCalledWith(0, expect.anything(), '12.5', '');
+  });
+
+  it('offers a date field the browser’s date picker, its date sent in the field’s format', () => {
+    const { view, fill } = fields([
+      field('due', { behaviour: scripted({ format: 'AFDate_FormatEx("dd/mm/yyyy")' }) }),
+    ]);
+    const picker = view.getByLabelText('Choose a date for due');
+    expect(picker.getAttribute('type')).toBe('date');
+    fireEvent.change(picker, { target: { value: '2026-11-21' } });
+    expect(fill).toHaveBeenCalledWith(0, expect.anything(), '21/11/2026', '');
+  });
+
+  it('marks a field with a script LiveDoc does not run', () => {
+    const { view } = fields([
+      field('shout', {
+        behaviour: scripted({ format: 'event.value = event.value.toUpperCase();' }),
+      }),
+    ]);
+    expect(view.getByRole('img').getAttribute('aria-label')).toBe(
+      'shout: This field has a custom script, which LiveDoc doesn’t run.',
+    );
+  });
+
+  it('lays neither picker nor mark while fields take no values', () => {
+    const { view } = fields(
+      [
+        field('due', {
+          behaviour: scripted({ format: 'AFDate_FormatEx("dd/mm/yyyy")', validate: 'x()' }),
+        }),
+      ],
+      { taking: false },
+    );
     expect(view.container.childElementCount).toBe(0);
   });
 });
