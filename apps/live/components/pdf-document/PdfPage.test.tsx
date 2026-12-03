@@ -518,6 +518,7 @@ describe('a page’s fields', () => {
     filled: new Map(),
     filling: taking,
     fill: vi.fn(() => true),
+    choosePicture: null,
     leave: vi.fn(),
     highlight: false,
     tab: () => false,

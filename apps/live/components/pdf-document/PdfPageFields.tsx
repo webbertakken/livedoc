@@ -6,7 +6,8 @@
 // draw (none or several chosen) is LiveDoc's own list over it, in every mode. A text field's value is sent when it is
 // left, on Enter, or once typing rests; a tick, a radio button and a choice as they are pressed. Each control carries
 // its page and its place in the page's tab order, which Tab and ⇧Tab move through; a read-only field is a control said
-// read-only that takes nothing; Highlight fields tints every fillable one.
+// read-only that takes nothing; Highlight fields tints every fillable one. A picture field is a button that asks for
+// a picture, Delete or ⌫ emptying it ("Picture fields").
 import {
   Fragment,
   useId,
@@ -70,6 +71,12 @@ const undrawnList = (field: PageField, filling: PdfPageFilling): boolean => {
 
 const nameOf = (field: PageField): string => field.label || field.name;
 
+/** What a picture field says it does; where no picture may be sent, why it takes none (fields.md "Picture fields"). */
+export const PICTURE_FIELD_COPY = {
+  choose: 'Choose a picture',
+  none: 'Pictures can’t be added here.',
+} as const;
+
 // A press on a field is the field's: no selection, tool or mark on the page under it hears it.
 const keepPress = (event: PointerEvent) => event.stopPropagation();
 
@@ -108,7 +115,8 @@ export function PdfPageFields({
       ) * cssPerPoint;
     const place: CSSProperties = { ...percentStyle(box), fontSize };
     // A read-only field takes nothing.
-    const fixed = field.readOnly;
+    // A picture field takes none where no picture may be sent.
+    const fixed = field.readOnly || (field.type === 'picture' && !filling.choosePicture);
     const send = (value: Value) => !fixed && filling.fill(index, field, value, shown);
     const tint =
       filling.filling && filling.highlight && !fixed ? (
@@ -280,6 +288,28 @@ export function PdfPageFields({
                 </option>
               ))}
             </select>
+          );
+        case 'picture':
+          return (
+            <button
+              key={at}
+              type="button"
+              {...common}
+              aria-description={
+                filling.choosePicture ? PICTURE_FIELD_COPY.choose : PICTURE_FIELD_COPY.none
+              }
+              title={fixed ? undefined : PICTURE_FIELD_COPY.choose}
+              className={`absolute ${PRESSABLE} ${fixed ? 'pointer-events-none' : ''}`}
+              style={place}
+              onClick={() => {
+                if (!fixed) void filling.choosePicture?.(index, field);
+              }}
+              onKeyDown={(event) => {
+                if (event.key !== 'Delete' && event.key !== 'Backspace') return;
+                event.preventDefault();
+                send('');
+              }}
+            />
           );
         default:
           return null;
