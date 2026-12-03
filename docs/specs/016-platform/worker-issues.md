@@ -129,7 +129,9 @@ Cloudflare raises a **scan alert** when a request looks like a probe: a security
 `Potential vulnerability scan · <family> · <risk>` (`debug-endpoints`, `secret-files`, `source-control`, ...).
 Bots send such probes to every public site all day, so a card for each would bury the real faults.
 
-- A scan alert is told by its type, `security`, and its title, which starts `Potential vulnerability scan`.
+- A scan alert is told by its title, which starts `Potential vulnerability scan`, and its type: `security`, or no
+  usable type at all (`invalid`, or none named), as Cloudflare sends some scan alerts (seen 2026-11-22 to 12-03).
+- Any other type with that title (an `exception`, a `log`) is no scan alert, and is filed as any issue is.
 - It is **answered** when the probe got a `2xx` with a body that is not part of the public site.
 - The router and the live app serve only the built site, so a scan on either is never answered.
 - An `/api` probe through the router reaches the api too, whose own scan alert is read on its own.
@@ -139,8 +141,8 @@ Bots send such probes to every public site all day, so a card for each would bur
 
 What the receiver does with a scan alert:
 
-- **Not answered**: logged as `scan.logged` with the worker, the issue id, the title and the status; nothing is
-  filed, stored or sent, and it answers `200 { outcome: "logged" }`.
+- **Not answered**: logged at warn as `scan.logged` with the worker, the issue id, the title, the type, the status, the
+  count and when it was first and last seen; nothing is filed, stored or sent, and it answers `200 { outcome: "logged" }`.
 - **Answered**: the first of a UTC day files one issue card and sends one email, the day's **scan digest**.
 - Its delivery key is `scan-digest:<date>`, so every later answered scan that day is a repeat, logged and not filed.
 - A digest that is neither filed, stored nor held gives its key back, as any delivery does.
@@ -241,7 +243,7 @@ The issue card is a card on the Bug Tracker, read by whoever that document is sh
 Every decision logs under `[worker-issues]`, kept by [Worker logs](worker-logs.md):
 
 - `delivery.off`, `delivery.refused` (with the problem), `delivery.test`, `delivery.received`, `delivery.repeat`;
-- `scan.logged` (with the worker, the issue id, the title and the status);
+- `scan.logged`, at warn (with the worker, the issue id, the title, the type, the status, the count, first and last seen);
 - `ledger.unavailable` (with the step), `limiter.failed`;
 - `card.filed`, `card.unfiled`, `card.stored`, `card.unstored`, `card.held`, `card.lost`;
 - `held.refiled`, `held.unreadable`, `held.refile_failed`;

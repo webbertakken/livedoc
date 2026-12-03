@@ -19,6 +19,27 @@ describe('scanVerdictOf', () => {
     expect(scanVerdictOf(scan({ title: undefined }))).toBe('not_scan');
   });
 
+  // worker-issues.md "Vulnerability scans": Cloudflare sends some scan alerts with no usable type.
+  it.each(['invalid', undefined])('tells a scan with type %s by its title', (issueType) => {
+    expect(scanVerdictOf(scan({ issueType, worker: 'docs-nu-router' }))).toBe('not_answered');
+    expect(scanVerdictOf(scan({ issueType }))).toBe('answered');
+  });
+
+  it.each(['invalid', undefined, 'exception', 'log'])(
+    'reads type %s with any other title as no scan, so it is filed',
+    (issueType) => {
+      expect(scanVerdictOf(scan({ issueType, title: 'TypeError: x is undefined' }))).toBe(
+        'not_scan',
+      );
+    },
+  );
+
+  it('reads another type with a scan title as no scan', () => {
+    expect(scanVerdictOf(scan({ issueType: 'exception', worker: 'docs-nu-router' }))).toBe(
+      'not_scan',
+    );
+  });
+
   it('tells a scan by its title, case apart', () => {
     expect(scanVerdictOf(scan({ title: 'potential VULNERABILITY scan · x', status: 404 }))).toBe(
       'not_answered',

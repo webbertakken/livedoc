@@ -88,11 +88,19 @@ export function realTimeDelivery(
 // A scan alert (docs/specs/016-platform/worker-issues.md "Vulnerability scans"), shaped as a real delivery: a security
 // issue whose title names the probe family; a status only when the test gives one, as no real delivery names it.
 export function scanDelivery(
-  overrides: { service?: string | null; status?: number; runId?: string; ts?: number } = {},
+  overrides: {
+    service?: string | null;
+    status?: number;
+    runId?: string;
+    ts?: number;
+    // Cloudflare's issue type as sent; `null` names none (worker-issues.md "Vulnerability scans").
+    type?: string | null;
+    title?: string;
+  } = {},
 ) {
   const service = overrides.service === undefined ? 'docs-nu-api' : overrides.service;
   const base = realTimeDelivery({ services: service === null ? [] : [service] });
-  const title = 'Potential vulnerability scan · secret-files · high risk';
+  const title = overrides.title ?? 'Potential vulnerability scan · secret-files · high risk';
   return {
     ...base,
     text: `Real-Time Issue '${title}' detected.`,
@@ -103,7 +111,7 @@ export function scanDelivery(
         ...base.data.issue,
         id: service === null ? undefined : 'iss_scan',
         title,
-        type: 'ISSUE_TYPE_SECURITY',
+        type: overrides.type === null ? undefined : (overrides.type ?? 'ISSUE_TYPE_SECURITY'),
       },
       state_correlation_id: overrides.runId ?? 'run_scan_1',
       ...(overrides.status === undefined
