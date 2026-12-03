@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { FocusInviteDialog } from './FocusInviteDialog';
 import { SECTION_LABEL } from './share-dialog-parts';
 import { ShareRolePicker } from './ShareRolePicker';
+import { roleWordsFor } from './share-role-words';
 import { TeamFormModal } from './TeamFormModal';
 
 afterEach(cleanup);
@@ -19,7 +20,7 @@ describe('sharing dialogs on the sizing scale', () => {
   });
 
   it('draws the role picker at the reading size, its options on the row step', () => {
-    render(<ShareRolePicker role="edit" onChange={() => {}} />);
+    render(<ShareRolePicker role="edit" words={roleWordsFor([])} onChange={() => {}} />);
 
     const trigger = screen.getByRole('button', { expanded: false });
     expect(trigger.querySelector('.text-body')?.textContent).toBe('Editor');

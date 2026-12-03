@@ -61,6 +61,24 @@ function endAnimation(el: Element) {
   });
 }
 
+// share-roles.md "Share links": each role's line in the words of the kinds the pass opens.
+describe('ShareDialog role words', () => {
+  it('speaks of the tabs the pass opens: a PDF’s words for a PDF, the general words for a mix', () => {
+    renderDialog({
+      tabs: [
+        { id: 't1', name: 'Lease', kind: 'pdf' },
+        { id: 't2', name: 'Costs', kind: 'sheet' },
+      ],
+    });
+    expect(screen.getAllByText('Changes everything with you in real time.')).toHaveLength(2);
+    fireEvent.change(screen.getByRole('combobox', { name: 'Tabs this link opens' }), {
+      target: { value: 't1' },
+    });
+    expect(screen.getAllByText('Edits pages and reviews with you in real time.')).toHaveLength(2);
+    expect(screen.queryByText(/stickies|board/)).toBeNull();
+  });
+});
+
 describe('ShareDialog scope', () => {
   it('creates an All-tabs link by default', async () => {
     const props = renderDialog();

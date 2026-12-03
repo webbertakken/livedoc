@@ -5,16 +5,19 @@ import { CheckIcon, ChevronDownIcon } from '@livedoc/ui';
 import { LEVEL_ORDER } from '@livedoc/api-schema';
 import type { ShareRole } from '@/lib/api-client';
 import { ROLE_PASS } from './share-dialog-parts';
+import type { RoleWords } from './share-role-words';
 
 // The pass's role (docs/specs/007-editor/live-app.md "Layout, top to bottom"; docs/specs/013-workspace/share-roles.md):
 // one compact card naming the chosen role, which unfolds the three roles beneath it when pressed (a click, never a
 // hover). It unfolds in place rather than floating, so the dialog's scroll never clips it and nothing covers the
-// fine print. Choosing a role folds it again.
+// fine print. Choosing a role folds it again. Each role's line is in the words of the kinds the pass opens.
 export function ShareRolePicker({
   role,
+  words,
   onChange,
 }: {
   role: ShareRole;
+  words: RoleWords;
   onChange: (role: ShareRole) => void;
 }) {
   const [open, setOpen] = useState(false);
@@ -86,7 +89,7 @@ export function ShareRolePicker({
             {pass.title}
           </span>
           <span className="truncate text-supporting text-slate-600 dark:text-slate-400">
-            {pass.blurb}
+            {words[role]}
           </span>
         </span>
         <ChevronDownIcon
@@ -137,7 +140,7 @@ export function ShareRolePicker({
                       {option.title}
                     </span>
                     <span className="text-supporting text-slate-600 dark:text-slate-400">
-                      {option.blurb}
+                      {words[r]}
                     </span>
                   </span>
                   {active ? (

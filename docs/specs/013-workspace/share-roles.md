@@ -105,10 +105,20 @@ Deleting a document's last tab deletes the document, so it is theirs too: an Edi
 
 ## Share links
 
-- The Share dialog offers three role cards, in this order: **Editor** ("Draws with you in real time."),
-  **Participant** ("Adds stickies, writes and votes. Can't reshape the board.") and **Viewer** ("Watches, pans and
-  zooms. Can't comment, vote or change a thing."). A pass's header band prints `EDITOR`, `PARTICIPANT` or `VIEWER`, each with a
-  glyph and a colour that meets WCAG 2.2 AA against its word ([Live app](../007-editor/live-app.md#share-dialog)).
+- The Share dialog offers three role cards, in this order: **Editor**, **Participant** and **Viewer**, each with one
+  line saying what it lets people do in the words of the kinds the pass opens: the tabs it is scoped to, or every
+  tab `(default)`. Where those tabs share one family, its words; otherwise the general words:
+
+  | The pass opens                                         | Editor                                                   | Participant                                                    | Viewer                                                            |
+  | ------------------------------------------------------ | -------------------------------------------------------- | -------------------------------------------------------------- | ----------------------------------------------------------------- |
+  | Drawings (diagram, Event Storming, a tab with no kind) | "Draws with you in real time."                           | "Adds stickies, writes and votes. Can't reshape the board."    | "Watches, pans and zooms. Can't comment, vote or change a thing." |
+  | Text documents                                         | "Writes and edits with you in real time."                | "Comments and suggests changes. Can't edit the text."          | "Reads and finds words. Can't comment or change a thing."         |
+  | Spreadsheets                                           | "Edits cells, formats and sheets with you in real time." | "Fills in values and comments. Can't format or change sheets." | "Reads, finds and filters their own view. Can't change a cell."   |
+  | PDF documents                                          | "Edits pages and reviews with you in real time."         | "Marks, comments, fills in and signs. Can't change the pages." | "Reads, finds and copies text. Can't mark or comment."            |
+  | Anything else, or tabs of more than one family         | "Changes everything with you in real time."              | "Comments and adds their own work. Can't change the rest."     | "Reads along. Can't change a thing."                              |
+
+- A pass's header band prints `EDITOR`, `PARTICIPANT` or `VIEWER`, each with a glyph and a colour that meets WCAG
+  2.2 AA against its word ([Live app](../007-editor/live-app.md#share-dialog)).
 - `POST /api/documents/:id/share` takes `role: 'view' | 'participate' | 'edit'`; an omitted role is `edit`, as today.
 - The editor's role pill reads Editing, Participating or Viewing.
 - **A visit is through one link.** Opening a document through a share link records that link with the visit

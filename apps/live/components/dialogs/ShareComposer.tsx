@@ -8,6 +8,7 @@ import { DEFAULT_LINK_LEVEL } from '@livedoc/api-schema';
 import type { ShareLinkExpiry, ShareRole } from '@/lib/api-client';
 import { LIFETIMES, ROLE_PASS, SECTION_LABEL, ScopeOptions } from './share-dialog-parts';
 import { ShareRolePicker } from './ShareRolePicker';
+import { roleWordsFor } from './share-role-words';
 
 // "Issue a pass" (docs/specs/007-editor/live-app.md "Layout, top to bottom"): the role picker
 // (docs/specs/013-workspace/share-roles.md), one card that unfolds the three roles, then the fine print: Opens (multi-tab only) and Valid, a sliding segmented control
@@ -58,7 +59,7 @@ export function ShareComposer({
       {/* The role and the fine print share one tinted panel, so the pass being made reads as one thing. */}
       <div className="flex flex-col gap-2 rounded-surface bg-slate-50 p-3 dark:bg-slate-800/50">
         <div data-tour-id="share-role">
-          <ShareRolePicker role={role} onChange={setRole} />
+          <ShareRolePicker role={role} words={roleWordsFor(opened)} onChange={setRole} />
         </div>
 
         {/* The pass's fine print: one labelled row per term, labels in one
