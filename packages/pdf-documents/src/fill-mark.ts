@@ -1,10 +1,11 @@
 // The fill marks (docs/specs/035-pdf-documents/fields.md "A PDF with no fields", "Placing a fill mark"): a Tick, a
 // Cross, a Dot, a Circle or a Line placed by a press, sized to the page's box it lands in or centred on the press, each
 // made as the mark of its kind (a Drawing, an Ellipse, a Line) and named by its subject, so it is changed, written and
-// read back as that kind is.
+// read back as that kind is; and a fill Text opened where a press lands, combed in a row of boxes ("Comb spacing").
 import {
   PDF_FILL_BOX_MAX_PT,
   PDF_FILL_CIRCLE_OUTSET_PT,
+  PDF_FILL_COMB_SLACK_PT,
   PDF_FILL_CIRCLE_PT,
   PDF_FILL_LINE_PT,
   PDF_FILL_LINE_WIDTH_PT,
@@ -87,7 +88,9 @@ export type FillTextOpening = {
   readonly size: number;
   /** The Font menu's family; absent for Helvetica. */
   readonly font?: string;
-  readonly at: 'box' | 'line' | 'press';
+  /** A comb row's pitch, where it opens combed (fields.md "Comb spacing"). */
+  readonly comb?: number;
+  readonly at: 'comb' | 'box' | 'line' | 'press';
 };
 
 /** The nearest level line a Text pressed at `at` sits on: under the press by at most PDF_FILL_SNAP_PT, or over it by
@@ -119,6 +122,75 @@ function rowAt(rules: PageRules, at: PagePoint): Box | null {
   return found;
 }
 
+/** The cell of a comb row a press lands in, and the row's pitch (fields.md "Comb spacing"). */
+export type CombCell = { readonly cell: Box; readonly pitch: number };
+
+const near = (a: number, b: number): boolean => Math.abs(a - b) <= PDF_FILL_COMB_SLACK_PT;
+
+/** The smallest box holding the press whose sides are each at most PDF_FILL_BOX_MAX_PT. */
+function boxAt(rules: PageRules, at: PagePoint): Box | null {
+  let found: Box | null = null;
+  for (const box of rules.boxes) {
+    const { wide, high } = sides(box);
+    if (wide > PDF_FILL_BOX_MAX_PT || high > PDF_FILL_BOX_MAX_PT || !holds(box, at)) continue;
+    if (!found || wide * high < sides(found).wide * sides(found).high) found = box;
+  }
+  return found;
+}
+
+/** The box pressed and its nearest alike neighbour, left or right, at most half a box's width apart. */
+function rowOfBoxes(rules: PageRules, at: PagePoint): CombCell | null {
+  const cell = boxAt(rules, at);
+  if (!cell) return null;
+  const { wide, high } = sides(cell);
+  let pitch: number | null = null;
+  for (const box of rules.boxes) {
+    if (box === cell || !near(sides(box).wide, wide) || !near(sides(box).high, high)) continue;
+    if (!near(box[1], cell[1])) continue;
+    const apart = Math.abs(box[0] - cell[0]);
+    const gap = apart - wide;
+    if (gap < -PDF_FILL_COMB_SLACK_PT || gap > wide / 2) continue;
+    if (pitch === null || apart < pitch) pitch = apart;
+  }
+  return pitch !== null && pitch <= PDF_FILL_BOX_MAX_PT ? { cell, pitch } : null;
+}
+
+/** The smallest box holding the press no higher than PDF_FILL_BOX_MAX_PT, parted by its upright lines, each at
+ *  least half its height, into at least two cells alike in width, each at most PDF_FILL_BOX_MAX_PT wide. */
+function partedBox(rules: PageRules, at: PagePoint): CombCell | null {
+  const box = rowAt(rules, at);
+  if (!box) return null;
+  const [left, bottom, right, top] = box;
+  const { high } = sides(box);
+  const parts = rules.lines
+    .filter(([x1, y1, x2, y2]) => {
+      if (x1 !== x2 || x1 <= left + PDF_FILL_COMB_SLACK_PT || x1 >= right - PDF_FILL_COMB_SLACK_PT)
+        return false;
+      const inside = Math.min(top, Math.max(y1, y2)) - Math.max(bottom, Math.min(y1, y2));
+      return inside >= high / 2;
+    })
+    .map(([x]) => x)
+    .sort((a, b) => a - b);
+  if (parts.length === 0) return null;
+  const edges = [left, ...parts, right];
+  const widths = edges.slice(1).map((edge, at) => edge - edges[at]!);
+  const pitch = (right - left) / widths.length;
+  if (pitch > PDF_FILL_BOX_MAX_PT || !widths.every((width) => near(width, pitch))) return null;
+  const index = Math.min(widths.length - 1, Math.max(0, Math.floor((at.x - left) / pitch)));
+  return { cell: [edges[index]!, bottom, edges[index + 1]!, top], pitch };
+}
+
+/** The cell of a comb row a press lands in: a row of boxes first, then a box parted into cells; null in none. */
+const combAt = (rules: PageRules, at: PagePoint): CombCell | null =>
+  rowOfBoxes(rules, at) ?? partedBox(rules, at);
+
+/** A Text's size in a box `high` points high: the size given, made smaller where the box is too low for it. */
+const sizeIn = (high: number, size: number): number =>
+  Math.max(
+    PDF_TEXT_SIZE_MIN_PT,
+    Math.min(size, (high - 2 * PDF_TEXT_PADDING_PT) / TYPED_LINE_HEIGHT),
+  );
+
 /** How a fill Text pressed at `at` opens, from the page's lines and boxes and its nearest text's look (none: no text). */
 function textAt(
   rules: PageRules,
@@ -129,11 +201,27 @@ function textAt(
   const size = look?.size ?? PDF_FILL_TEXT_SIZE_PT;
   const font = look ? TextLook.font(look) : undefined;
   const set = { ...(font ? { font } : {}) };
+  const comb = combAt(rules, at);
+  if (comb) {
+    const [left, bottom, , top] = comb.cell;
+    const sized = sizeIn(top - bottom, size);
+    const height = TypedLayout.height(1, sized);
+    return {
+      ...set,
+      at: 'comb',
+      left,
+      top: (bottom + top) / 2 + height / 2,
+      width: comb.pitch,
+      height,
+      narrows: false,
+      size: sized,
+      comb: comb.pitch,
+    };
+  }
   const box = rowAt(rules, at);
   if (box) {
     const { wide, high } = sides(box);
-    const fits = (high - 2 * PDF_TEXT_PADDING_PT) / TYPED_LINE_HEIGHT;
-    const sized = Math.max(PDF_TEXT_SIZE_MIN_PT, Math.min(size, fits));
+    const sized = sizeIn(high, size);
     const height = TypedLayout.height(1, sized);
     const middle = (box[1] + box[3]) / 2;
     return {
@@ -173,15 +261,9 @@ function textAt(
 
 export const FillMark = {
   /** The smallest of the page's boxes holding the press whose sides are each at most `PDF_FILL_BOX_MAX_PT`. */
-  boxAt: (rules: PageRules, at: PagePoint): Box | null => {
-    let found: Box | null = null;
-    for (const box of rules.boxes) {
-      const { wide, high } = sides(box);
-      if (wide > PDF_FILL_BOX_MAX_PT || high > PDF_FILL_BOX_MAX_PT || !holds(box, at)) continue;
-      if (!found || wide * high < sides(found).wide * sides(found).high) found = box;
-    }
-    return found;
-  },
+  boxAt,
+
+  combAt,
 
   textAt,
 

@@ -205,3 +205,40 @@ describe('a turned mark’s handles', () => {
     expect(MarkReshape.box(after)).toEqual(rect);
   });
 });
+
+// fields.md "Comb spacing": a combed Text has only its right handle, on its right side in its own frame whatever the
+// view's turn; dragging it, or ⌥ with the arrow keys, sets its comb.
+describe('a combed Text’s handle', () => {
+  const combed = Mark.text({
+    ...BASE,
+    id: 'k',
+    rect: [100, 100, 130, 120],
+    words: 'AB',
+    size: 10,
+    comb: 15,
+  })!;
+
+  it('sits at the middle of its right side, turned view or not', () => {
+    expect(handlePlaces(combed, UPRIGHT)).toEqual([{ handle: 'e', at: { x: 130, y: 290 } }]);
+    expect(handlePlaces(combed, TURNED)).toEqual([{ handle: 'e', at: { x: 110, y: 130 } }]);
+  });
+
+  it('shares the width to the pointer among its letters, along the page however the view turns', () => {
+    expect(dragHandle(combed, 'e', UPRIGHT, { x: 140, y: 0 }, false, PAGE)).toEqual({
+      rect: [100, 100, 140, 120],
+      comb: 20,
+    });
+    expect(dragHandle(combed, 'e', TURNED, { x: 0, y: 150 }, false, PAGE)).toEqual({
+      rect: [100, 100, 150, 120],
+      comb: 25,
+    });
+    expect(dragHandle(combed, 'se', UPRIGHT, { x: 140, y: 0 }, false, PAGE)).toBeNull();
+  });
+
+  it('is moved by ⌥ with the arrow keys', () => {
+    expect(keyResize(combed, UPRIGHT, { x: 4, y: 0 }, PAGE)).toEqual({
+      rect: [100, 100, 134, 120],
+      comb: 17,
+    });
+  });
+});

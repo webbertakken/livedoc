@@ -1,12 +1,11 @@
 // Restyling the selected marks (docs/specs/035-pdf-documents/marks.md "Changing a mark"): their colour, from the
 // toolbar's Colour, or each kind's first look on Reset (a stamp its own); their opacity, line width, line style, line
-// ends and a Text's or a Callout's alignment, from the Format menu; a Rectangle's, an Ellipse's, a Polygon's and a
-// Cloud's fill, from the
-// toolbar's Fill; a Text's or a Callout's font and size, from its Font and Font size. A width and a style reach only a
-// mark with a line, a fill only a shape, a font, a size and an alignment only a Text or a Callout, a new font or size
-// carrying the box it makes. Each
-// restyle is one change under the person's own origin, so it is one step of their undo, made from the marks as the live
-// changes hold them now.
+// ends, a Text's or a Callout's alignment and a Text's comb (fields.md "Comb spacing"), from the Format menu; a
+// Rectangle's, an Ellipse's, a Polygon's and a Cloud's fill, from the toolbar's Fill; a Text's or a Callout's font and
+// size, from its Font and Font size. A width and a style reach only a mark with a line, a fill only a shape, a font, a
+// size and an alignment only a Text or a Callout, a comb only a Text, a new font, size or comb carrying the box it
+// makes. Each restyle is one change under the person's own origin, so it is one step of their undo, made from the
+// marks as the live changes hold them now.
 import type * as Y from 'yjs';
 import {
   Mark as Marks,
@@ -31,7 +30,7 @@ import { STAMP_COLOURS } from './pdf-stamp';
 
 /** What a restyle sets, as `[pdf] marks-restyled look=<…>` names it. */
 export type RestyledLook =
-  'colour' | 'opacity' | 'width' | 'style' | 'fill' | 'end' | 'size' | 'align' | 'font';
+  'colour' | 'opacity' | 'width' | 'style' | 'fill' | 'end' | 'size' | 'align' | 'comb' | 'font';
 
 /** The font a Text or a Callout is set in until one is chosen, as the Font menu names it (marks.md "Making a mark"). */
 export const FIRST_FONT = 'Helvetica';
@@ -82,6 +81,9 @@ export const ALIGN_ITEMS: Readonly<Record<string, TextAlign>> = {
   'align-text-right': 'right',
   'align-text-justified': 'justified',
 };
+
+/** Format > Align text's Comb (fields.md "Comb spacing"): a Text's letters spread into a row of boxes. */
+export const COMB_ITEM = 'align-text-comb';
 
 /** A mark drawn as a line: a Drawing, a Line, an Arrow, a Rectangle, an Ellipse, a Polygon, a Cloud or Connected lines. */
 type LinedMark = DrawingMark | LineMark | ShapeMark | PolyMark;
@@ -149,6 +151,41 @@ export const fontedLook =
     return { font: chosen ?? null, ...placed };
   };
 
+/** Whether a Text or a Callout is a combed Text (fields.md "Comb spacing"); undefined for any other mark. */
+export const combedOf = (mark: Mark): boolean | undefined =>
+  Marks.isTyped(mark) ? mark.kind === 'text' && mark.comb !== undefined : undefined;
+
+/**
+ * The look Format > Align text's Comb asks of a mark: a Text's comb, its box's width shared among its longest
+ * paragraph's letters, held, and the box it makes on `page`; nothing of a Text combed already, or of any other mark.
+ */
+export const combedLook =
+  (page: Box) =>
+  (mark: Mark): MarkChange => {
+    if (mark.kind !== 'text' || mark.comb) return {};
+    const [left, , right] = mark.rect;
+    const comb = TypedLayout.combHeld(
+      mark.words,
+      mark.size,
+      (right - left) / TypedLayout.cells(mark.words),
+      mark.font,
+    );
+    return { comb, ...MarkReshape.sized({ ...mark, comb }, mark.size, page) };
+  };
+
+/**
+ * The look an alignment taken asks of a mark: the alignment, and a combed Text's comb taken away, its words wrapped
+ * again at its box's width on `page`; nothing of any other mark.
+ */
+export const alignedLook =
+  (align: TextAlign, page: Box) =>
+  (mark: Mark): MarkChange => {
+    if (!Marks.isTyped(mark)) return {};
+    if (mark.kind !== 'text' || !mark.comb) return { align };
+    const { comb: _was, ...uncombed } = mark;
+    return { align, comb: null, ...MarkReshape.sized(uncombed, mark.size, page) };
+  };
+
 /** Whether a mark takes a colour: every mark but a custom stamp, which is its picture (custom-stamps.md "Placing one"). */
 export const takesColour = (mark: Mark): boolean => !(mark.kind === 'stamp' && mark.picture);
 
@@ -188,6 +225,7 @@ function changeOf(mark: Mark, look: MarkChange): MarkChange {
     ...(look.size === undefined || !Marks.isTyped(mark) ? {} : { size: look.size }),
     ...(look.align === undefined || !Marks.isTyped(mark) ? {} : { align: look.align }),
     ...(look.font === undefined || !Marks.isTyped(mark) ? {} : { font: look.font }),
+    ...(look.comb === undefined || mark.kind !== 'text' ? {} : { comb: look.comb }),
   };
   const held = {
     ...mark,
@@ -195,11 +233,13 @@ function changeOf(mark: Mark, look: MarkChange): MarkChange {
     ...(fill === undefined ? {} : { fill }),
     ...(end === undefined ? {} : { lineEnd: end }),
     ...(Marks.isTyped(mark) ? { font: mark.font ?? null } : {}),
+    ...(mark.kind === 'text' ? { comb: mark.comb ?? null } : {}),
   } as Readonly<Record<string, unknown>>;
   const change = Object.fromEntries(
     Object.entries(asked).filter(([key, value]) => held[key] !== value),
   ) as MarkChange;
-  if (change.size === undefined && change.font === undefined) return change;
+  if (change.size === undefined && change.font === undefined && change.comb === undefined)
+    return change;
   const placed = Object.entries(look).filter(([key]) => key === 'rect' || key === 'callout');
   return { ...change, ...Object.fromEntries(placed) };
 }

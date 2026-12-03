@@ -54,6 +54,8 @@ export type TypedOpening = {
   readonly size?: number;
   /** The Font menu's family its words are set in (a fill Text's); absent, Helvetica. */
   readonly font?: string;
+  /** Its comb, where it opens combed in a row of boxes (fields.md "Comb spacing"); absent, not combed. */
+  readonly comb?: number;
 };
 
 /** The page as the file has it, in page space: the box its view's four corners span, however the view turns it. */
@@ -105,9 +107,31 @@ export function openByDrag(from: PagePoint, to: PagePoint, size: number): TypedO
   };
 }
 
+/** A box's width and lines as its words wrap: as wide as opened, or narrowed to its widest line once typed. */
+function wrapped(
+  opening: TypedOpening,
+  words: string,
+  size: number,
+  typed: boolean,
+): { width: number; lines: number } {
+  const lines = TypedLayout.lines(words, size, opening.width, opening.font);
+  const width =
+    typed && opening.narrows
+      ? Math.max(narrowest(size), Math.min(opening.width, Math.ceil(TypedLayout.width(lines))))
+      : opening.width;
+  return { width, lines: lines.length };
+}
+
+/** A combed box's width and lines: a cell a letter of its longest paragraph, and one more while typed in. */
+function combed(words: string, comb: number, typed: boolean): { width: number; lines: number } {
+  const letters = words === '' ? 0 : TypedLayout.cells(words);
+  return { width: Math.max(1, letters + (typed ? 0 : 1)) * comb, lines: TypedLayout.rows(words) };
+}
+
 /**
  * The box words are set in: as wide as opened while typed in, or, `typed`, narrowed to its widest line where the box
- * narrows; as high as its lines need and at least as opened; moved onto the page where it would leave it.
+ * narrows; a combed one as wide as its letters' cells, and a cell more for the next while typed in (fields.md "Comb
+ * spacing"); as high as its lines need and at least as opened; moved onto the page where it would leave it.
  */
 export function typedBox(
   opening: TypedOpening,
@@ -118,12 +142,10 @@ export function typedBox(
 ): Box {
   const [pageLeft, pageBottom, pageRight, pageTop] = page;
   const set = opening.size ?? size;
-  const lines = TypedLayout.lines(words, set, opening.width, opening.font);
-  const width =
-    typed && opening.narrows
-      ? Math.max(narrowest(set), Math.min(opening.width, Math.ceil(TypedLayout.width(lines))))
-      : opening.width;
-  const height = Math.max(opening.height, TypedLayout.height(lines.length, set));
+  const { width, lines } = opening.comb
+    ? combed(words, opening.comb, typed)
+    : wrapped(opening, words, set, typed);
+  const height = Math.max(opening.height, TypedLayout.height(lines, set));
   const fromLeft = opening.fromRight ? opening.at.x - width : opening.at.x;
   const left = Math.max(pageLeft, Math.min(fromLeft, pageRight - width));
   const top = Math.min(pageTop, Math.max(opening.at.y, pageBottom + height));
@@ -139,6 +161,8 @@ export type Typed = {
   readonly callout: CalloutLine | null;
   /** The Font menu's family it is set in; absent, Helvetica. */
   readonly font?: string;
+  /** Its comb (fields.md "Comb spacing"); absent, not combed. */
+  readonly comb?: number;
 };
 
 /** What an opened box makes once typed in: null where nothing but spaces was typed. */
@@ -159,6 +183,7 @@ export function typedOf(
     size: opening.size ?? size,
     callout,
     ...(opening.font ? { font: opening.font } : {}),
+    ...(opening.comb && opening.kind === 'text' ? { comb: opening.comb } : {}),
   };
 }
 
@@ -188,7 +213,7 @@ export function addTyped(
     typed.kind === 'callout' && typed.callout
       ? Mark.callout({ ...base, callout: typed.callout })
       : typed.kind === 'text'
-        ? Mark.text(base)
+        ? Mark.text({ ...base, ...(typed.comb ? { comb: typed.comb } : {}) })
         : null;
   if (!mark) return { ok: false, reason: 'no_words' };
   let refusal: PdfLimitRefusal | null = null;
@@ -210,4 +235,31 @@ export function changeTyped(doc: Y.Doc, id: string, typed: Typed): void {
     }),
     PDF_LOCAL_ORIGIN,
   );
+}
+
+/**
+ * How a combed box's letters are spaced while typed in, in points (fields.md "Comb spacing": spaced to its comb on
+ * average): the room after each letter, the comb less its letters' mean width, and the room before the first, half
+ * that, so each letter falls near the middle of its cell; null for a box not combed.
+ */
+export function combSpacing(
+  opening: TypedOpening,
+  words: string,
+  size: number,
+): { readonly after: number; readonly before: number } | null {
+  if (!opening.comb) return null;
+  const set = opening.size ?? size;
+  const letters = TypedLayout.place({
+    rect: [0, 0, 0, 0],
+    words: words === '' ? 'n' : words,
+    size: set,
+    comb: opening.comb,
+    ...(opening.font ? { font: opening.font } : {}),
+  }).filter((letter) => letter.text.trim() !== '');
+  const mean =
+    letters.length === 0
+      ? set / 2
+      : letters.reduce((sum, letter) => sum + letter.width, 0) / letters.length;
+  const after = Math.max(0, opening.comb - mean);
+  return { after, before: after / 2 };
 }

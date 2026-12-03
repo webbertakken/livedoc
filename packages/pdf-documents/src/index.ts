@@ -214,6 +214,7 @@ export {
   FILL_MARKS,
   FILL_MARK_LABELS,
   FillMark,
+  type CombCell,
   type FillMarkBy,
   type FillMarkKind,
   type FillTextOpening,

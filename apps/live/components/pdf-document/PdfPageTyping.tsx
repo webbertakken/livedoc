@@ -4,7 +4,8 @@
 // the Text or the Callout tool is in hand. A press or a drag opens a box for typing at once; a Callout's first press
 // marks what is meant, its second opens the box. Enter starts a new line; Escape, or a press anywhere else, ends the
 // typing, and that press makes nothing else. The words are typed upright on the page as the file has it, so the box
-// turns with a turned view. Its writing direction follows what is typed.
+// turns with a turned view. Its writing direction follows what is typed. A combed fill Text's letters are spaced to
+// its comb (fields.md "Comb spacing").
 import { useContext, useEffect, useRef, useState, type PointerEvent } from 'react';
 import {
   DarkPages,
@@ -23,6 +24,7 @@ import { PdfLookContext } from '@/lib/pdf-document/pdf-look';
 import { addMarkFont } from '@/lib/pdf-document/pdf-mark-faces';
 import { dragShape, type ScreenBox } from '@/lib/pdf-document/pdf-shape';
 import {
+  combSpacing,
   openByDrag,
   openByPress,
   pageBoxOf,
@@ -163,6 +165,7 @@ export function PdfPageTyping({
   const box = opening ? typedBox(opening, words, typing.size, page, false) : null;
   const size = opening?.size ?? typing.size;
   const font = opening?.font;
+  const spacing = opening ? combSpacing(opening, words, typing.size) : null;
   useEffect(() => {
     if (font) addMarkFont(font);
   }, [font]);
@@ -234,14 +237,17 @@ export function PdfPageTyping({
             top: corner.y * cssPerPoint,
             width: (box[2] - box[0]) * cssPerPoint,
             height: (box[3] - box[1]) * cssPerPoint,
-            padding: PDF_TEXT_PADDING_PT * cssPerPoint,
+            padding: spacing
+              ? `${PDF_TEXT_PADDING_PT * cssPerPoint}px 0 ${PDF_TEXT_PADDING_PT * cssPerPoint}px ${spacing.before * cssPerPoint}px`
+              : PDF_TEXT_PADDING_PT * cssPerPoint,
+            ...(spacing ? { letterSpacing: spacing.after * cssPerPoint } : {}),
             transform: `rotate(${Math.atan2(matrix[1], matrix[0])}rad)`,
             transformOrigin: '0 0',
             font: `${size * cssPerPoint}px/${TYPED_LINE_HEIGHT} ${font ? `"LiveDoc ${font}", ` : ''}${TYPED_FACES}`,
             color: colour,
             opacity: typing.opacity,
-            whiteSpace: 'pre-wrap',
-            overflowWrap: 'anywhere',
+            whiteSpace: spacing ? 'pre' : 'pre-wrap',
+            overflowWrap: spacing ? 'normal' : 'anywhere',
           }}
         />
       ) : null}

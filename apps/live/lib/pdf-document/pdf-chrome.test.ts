@@ -94,6 +94,7 @@ import { PDF_MODES, type PdfMode } from './pdf-modes';
 import { PDF_SHORTCUTS, PDF_TOOL_KEYS } from './pdf-shortcuts';
 import {
   ALIGN_ITEMS,
+  COMB_ITEM,
   END_ITEMS,
   OPACITY_ITEMS,
   STYLE_ITEMS,
@@ -167,6 +168,7 @@ describe("a PDF document's menus and toolbar", () => {
     // usePdfMarkRestyle.ts: Format > Opacity, Line width, Line style, Line ends and Align text, of the selected marks.
     ...Object.keys(OPACITY_ITEMS),
     ...Object.keys(ALIGN_ITEMS),
+    COMB_ITEM,
     ...Object.keys(WIDTH_ITEMS),
     ...Object.keys(STYLE_ITEMS),
     ...Object.keys(END_ITEMS),

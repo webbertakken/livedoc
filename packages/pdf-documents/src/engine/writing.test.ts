@@ -474,6 +474,33 @@ describe('writing a Text and a Callout', () => {
     expect(added.match(/\/DA \(\/Helv 12 Tf/g)).toHaveLength(2);
     expect(added).toMatch(/\/BaseFont \/[A-Z]{6}\+Lora-Regular/);
   });
+
+  // fields.md "Comb spacing": a combed Text's comb rides its DS beside its font.
+  it('writes a comb as its default style, beside a chosen font', async () => {
+    const pages = opened(await engine.open(stored));
+    const page = pages[0]!.name;
+    const marks = [
+      Mark.text({
+        ...base('combed', page),
+        words: 'AB',
+        size: 12,
+        rect: [100, 100, 130, 120],
+        comb: 15,
+      })!,
+      Mark.text({
+        ...base('combed-lora', page),
+        words: 'AB',
+        size: 12,
+        rect: [100, 300, 133, 320],
+        font: 'Lora',
+        comb: 16.5,
+      })!,
+    ];
+    const result = await bakeWith(marks.map((mark) => PdfChange.addMark(mark)));
+    const added = Buffer.from(result.bytes).subarray(stored.length).toString('latin1');
+    expect(added).toContain('/DS (-livedoc-comb:15pt)');
+    expect(added).toContain("/DS (font-family:'Lora'; -livedoc-comb:16.5pt)");
+  });
 });
 
 // marks.md "In the file": a stamp is a Stamp with Name the standard's name for it, Contents its words a line each, and

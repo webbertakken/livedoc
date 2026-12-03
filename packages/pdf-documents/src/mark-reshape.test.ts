@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { PDF_TEXT_PADDING_PT } from './limits';
+import { PDF_FILL_BOX_MAX_PT, PDF_TEXT_PADDING_PT } from './limits';
 import { Mark, type Quad } from './mark';
 import { MarkReshape } from './mark-reshape';
 import { PageName } from './page-name';
@@ -207,5 +207,50 @@ describe('MarkReshape, a shape of corners', () => {
       corners: [10, 10, 110, 10, 70, 120],
     });
     expect(MarkReshape.pointed(cloud, 'corner-9', { x: 1, y: 1 })).toBeNull();
+  });
+});
+
+// fields.md "Comb spacing": a combed Text has only its right handle, which sets its comb; a new size keeps the comb,
+// held so no two letters meet.
+describe('MarkReshape, a combed Text', () => {
+  const combed = Mark.text({
+    ...BASE,
+    id: 'c',
+    rect: [100, 500, 145, 520],
+    words: 'abc',
+    size: 10,
+    comb: 15,
+  })!;
+
+  it('has only its right handle', () => {
+    expect(MarkReshape.handles(combed)).toEqual(['e']);
+  });
+
+  it('shares the width to the handle among its letters, keeping its left, top and height', () => {
+    expect(MarkReshape.reboxed(combed, [100, 500, 160, 520])).toEqual({
+      rect: [100, 500, 160, 520],
+      comb: 20,
+    });
+  });
+
+  it('holds the comb between its widest letter and PDF_FILL_BOX_MAX_PT', () => {
+    const narrow = MarkReshape.reboxed(combed, [100, 500, 101, 520]) as { comb: number };
+    expect(narrow.comb).toBeCloseTo(TypedLayout.combHeld('abc', 10, 0), 6);
+    const wide = MarkReshape.reboxed(combed, [100, 500, 1000, 520]) as {
+      rect: number[];
+      comb: number;
+    };
+    expect(wide).toEqual({
+      rect: [100, 500, 100 + 3 * PDF_FILL_BOX_MAX_PT, 520],
+      comb: PDF_FILL_BOX_MAX_PT,
+    });
+  });
+
+  it('keeps its comb at a new size, its box as wide as its cells and as high as its lines', () => {
+    const page = [0, 0, 600, 800] as const;
+    expect(MarkReshape.sized({ ...combed, words: 'ab\ncd' }, 12, page)).toEqual({
+      rect: [100, 520 - TypedLayout.height(2, 12), 130, 520],
+      comb: 15,
+    });
   });
 });

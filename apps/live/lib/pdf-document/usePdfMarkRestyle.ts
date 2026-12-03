@@ -27,7 +27,11 @@ import type { OfficeActions } from '@/lib/office/office-catalogue';
 import { track } from '@/lib/telemetry';
 import {
   ALIGN_ITEMS,
+  alignedLook,
   alignOf,
+  COMB_ITEM,
+  combedLook,
+  combedOf,
   END_ITEMS,
   fillOf,
   FIRST_FONT,
@@ -186,6 +190,8 @@ export function usePdfMarkRestyle({
         }
       : null;
     const align = sharedOf(selected, alignOf);
+    const combed = sharedOf(selected, combedOf);
+    const texts = selected.some((mark) => mark.kind === 'text');
     const actions: OfficeActions = {
       ...Object.fromEntries(
         Object.entries(OPACITY_ITEMS).map(([id, value]) => [
@@ -231,12 +237,21 @@ export function usePdfMarkRestyle({
         Object.entries(ALIGN_ITEMS).map(([id, value]) => [
           id,
           {
-            run: () => restyle('align', () => ({ align: value })),
-            checked: align === value,
+            // A combed Text's words wrap again on its page; any other mark's alignment is set at once.
+            run: () =>
+              selected.some(combedOf)
+                ? onPage('align', (box) => alignedLook(value, box))
+                : restyle('align', alignedLook(value, NO_PAGE)),
+            checked: align === value && combed === false,
             disabled: !sized,
           },
         ]),
       ),
+      [COMB_ITEM]: {
+        run: () => onPage('comb', combedLook),
+        checked: combed === true,
+        disabled: !texts,
+      },
     };
     return { colours, actions, fontSize, fontFamily };
   }, [ready, chosen, page, selected, marking, focusPages, byPage]);
