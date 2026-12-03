@@ -91,7 +91,7 @@ describe('offlineTrashDocument', () => {
 
 describe('offlineListTrash', () => {
   it('lists the trashed records, newest first, as this-browser rows', async () => {
-    await seeded({ id: 'd1', name: 'One' }, { id: 'd2', name: 'Two' }, { id: 'd3' });
+    await seeded({ id: 'd1', name: 'One', folderId: 'F' }, { id: 'd2', name: 'Two' }, { id: 'd3' });
     await offlineTrashDocument('d1', T0);
     await offlineTrashDocument('d2', T0 + 1);
 
@@ -101,6 +101,7 @@ describe('offlineListTrash', () => {
         name: 'Two',
         teamId: null,
         teamName: null,
+        folderId: null,
         trashedAt: T0 + 1,
         purgeAt: T0 + 1 + TRASH_RETENTION_MS,
         reason: 'deleted',
@@ -110,6 +111,7 @@ describe('offlineListTrash', () => {
         name: 'One',
         teamId: null,
         teamName: null,
+        folderId: 'F',
         trashedAt: T0,
         purgeAt: T0 + TRASH_RETENTION_MS,
         reason: 'deleted',

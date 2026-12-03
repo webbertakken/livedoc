@@ -21,6 +21,7 @@ function trashRow(rec: OfflineDocumentRecord & { trashedAt: number }): TrashedDo
     name: rec.name,
     teamId: null,
     teamName: null,
+    folderId: rec.folderId,
     trashedAt: rec.trashedAt,
     purgeAt: trashPurgeDueAt(rec.trashedAt),
     // Only the server's clean-up moves empty documents; a local row was deleted.

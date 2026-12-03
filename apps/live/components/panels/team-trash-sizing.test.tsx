@@ -16,6 +16,7 @@ const trashed = (id: string, name: string) => ({
   name,
   teamId: null,
   teamName: null,
+  folderId: null,
   trashedAt: Date.now(),
   purgeAt: Date.now() + 86_400_000,
   reason: 'deleted' as const,
