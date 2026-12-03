@@ -62,7 +62,12 @@ sequences, so a page's lines are read in the order their sequence gives, not fil
 - A **line** carries its tool, its colour, a thickness scale and its points; a **point** carries `x`, `y`, speed,
   direction, width and pressure.
 - A **text** block carries typed paragraphs with a style (plain, heading, bold, bullet, checkbox).
-- Blocks of a kind the parser does not know are skipped and counted; reading goes on.
+- Blocks of a kind the parser does not know, and blocks it cannot read, are skipped and counted ("Parts of a page
+  this reader doesn't know were skipped" `(default)`); reading goes on. A page whose header, or first block's
+  framing, cannot be read is `page-unreadable`; one cut short after some blocks keeps them and counts the rest.
+- A page in the page order with no `.rm` entry (a page never written on) is an empty page, an empty tab.
+- Pages the notebook deleted (`cPages` marks them) are not read; a notebook with no pages lands as one empty tab.
+- A content with no page order (neither `cPages` nor `pages`) takes the page entries in name order `(default)`.
 - The reader is a TypeScript port of [rmscene](https://github.com/ricklupton/rmscene)'s reader (MIT, Rick Lupton),
   credited in `THIRD_PARTY_NOTICES.md`; rmscene's test pages (MIT) are its fixtures beside real Paper Pro notebooks.
 
@@ -74,16 +79,27 @@ sequences, so a page's lines are read in the order their sequence gives, not fil
 | Line, highlighter tool         | `ink` as a highlighter mark, its colour from `color_rgba`   |                                                  |
 | Line, shader tool              | `ink` as a highlighter mark                                 |                                                  |
 | Line, eraser tools             | Nothing                                                     | Not ink; never counted                           |
+| Line, a tool not listed        | `ink`, as a pen                                             | `(default)`                                      |
+| Highlight of a PDF's text      | Nothing                                                     | Skipped, counted `(default)`                     |
 | Text block                     | `text`, one per block, its paragraphs as lines              | Paragraph styles: degraded to plain `(default)`  |
 | Layers                         | Flattened, back to front                                    | Degraded `(default)`                             |
+| A layer hidden on the tablet   | Nothing                                                     | Skipped, counted `(default)`                     |
 | Page template (lines, grid, …) | Nothing                                                     | Skipped `(default)`                              |
 
 - **Coordinates**: one tablet unit is one canvas px `(default)`; a page's lines keep their place relative to the page.
-- **Colours**: black is `'ink'`; grey, blue, red, green, yellow, pink, cyan and magenta take the stock colour of that
-  name ([Board scene, Colours](board-scene.md#colours)); white is the board's paper colour. The tablet's own hex for
-  each is pinned by the fixtures.
+  The tablet measures `x` from the page's centre, so it moves right by half the page's width: the width the page
+  states (its scene info's paper size), else 1404 by 1872 `(default)`.
+- **Strokes beside typed text** hang from a line of it on the tablet; they land below that line, as rmc places them:
+  typed text starts 88 units above its stated top, and a paragraph is 70 units tall, a heading 150 and a bullet or
+  checkbox 35 `(default)`.
+- **Colours**: black is `'ink'`; grey, blue, red, green, yellow and pink take the stock colour of that name, cyan
+  takes Teal and magenta Violet `(default)` ([Board scene, Colours](board-scene.md#colours)); white keeps its hex,
+  white on every board `(default)`. A highlighter's colour, and a colour the tablet names by a number not listed
+  here, is its `color_rgba` as a hex; with none, ink, and a highlighter yellow. The tablet's own hex for each is pinned by the fixtures.
+- **Typed text** lands at 32 px `(default)`, about half the 70-unit pitch of its paragraphs.
 - **Widths**: a point's width and the line's thickness scale give the line's width at medium pressure, which the
-  landing maps to the nearest marker width ([Board scene, Widths](board-scene.md#widths)).
+  landing maps to the nearest marker width ([Board scene, Widths](board-scene.md#widths)): the median of its points'
+  widths, a quarter unit each, else its thickness scale times 1.8 (rmc's fineliner) `(default)`.
 
 ## Documents
 
@@ -114,6 +130,127 @@ sequences, so a page's lines are read in the order their sequence gives, not fil
   changed since ([Agent changesets](../024-agents/agent-changesets.md)); the CLI never makes a whole-tab save.
 - Exit codes are the CLI's own ([CLI, Exit codes](../015-api/cli.md#exit-codes)): `1` for a rejection below, `5` for
   `edited-since-import`.
+- A notebook none of whose pages lands is refused whole, with its first page's rejection; nothing is written.
+- A program signs in without a person: `LIVEDOC_TOKEN`, an API token made in Settings › API Tokens (six months),
+  and `LIVEDOC_HOST` beside it for a self-host ([CLI, Authentication](../015-api/cli.md#authentication)).
+
+### What the CLI prints
+
+With `--json`, a command that succeeds prints one JSON object on stdout and exits `0`; one that fails prints one on
+stderr and exits as below. This shape is a contract with the programs that sync (default): a field may be added, never
+renamed or removed, and a reader ignores fields it does not know.
+
+`notebook import`, stdout:
+
+```json
+{
+  "target": "notebook",
+  "action": "replaced",
+  "dryRun": false,
+  "documentId": "8f0c2d1e-...",
+  "url": "https://docs.nu/document/8f0c2d1e-...",
+  "name": "Meeting notes",
+  "notebookId": "2b6e4c1a-...",
+  "notebookModifiedAt": 1764400000000,
+  "layer": null,
+  "tabs": [
+    { "pageId": "p-1", "tabId": "t-1", "name": "Page 1", "action": "replaced", "rev": 4 },
+    { "pageId": "p-2", "tabId": "t-2", "name": "Page 2", "action": "created", "rev": 1 }
+  ],
+  "report": {
+    "pages": 2,
+    "landed": { "ink": 412, "text": 1 },
+    "degraded": [{ "rule": "Pencil, brush and calligraphy textures", "count": 12 }],
+    "skipped": [],
+    "pageErrors": [
+      {
+        "page": 3,
+        "pageId": "p-3",
+        "error": "page-too-old",
+        "message": "A page from older tablet software was skipped."
+      }
+    ]
+  }
+}
+```
+
+- `target`: `notebook` (a document made from a notebook) or `board` (notes on a board,
+  [Notes on a board](#notes-on-a-board)).
+- `action`: `created`, `replaced` or `unchanged`; for a board, `created` when the notes layer is made, `replaced`
+  when its notes are, `unchanged` when the notebook is.
+- `dryRun`: `true` under `--dry-run`: the same object, nothing written; a document it would create has
+  `documentId` and `url` `null`, and every `rev` is `null`.
+- `layer`: `null` for a notebook; the notes layer's name for a board.
+- `tabs`: one per page in page order, then the tabs of pages gone from the notebook; `action` is `created`,
+  `replaced`, `removed` or `unchanged`; `rev` is the tab revision left (`null` for a removed tab). A board has one,
+  the annotated tab, its `pageId` the PDF page's.
+- `report`: the landing's report summed over the pages ([Board scene, The report](board-scene.md#the-report)),
+  `pages` the pages read, and `pageErrors` the pages refused, each with its rejection below.
+
+`notebook send`, stdout:
+
+```json
+{
+  "documentId": "8f0c2d1e-...",
+  "tabId": "t-1",
+  "file": "/home/me/board.pdf",
+  "bytes": 48213,
+  "page": { "width": 447.3, "height": 596.4 },
+  "rect": { "x": -120, "y": -40, "width": 1600, "height": 2133.33 }
+}
+```
+
+- `file` is the absolute path written; `page` the PDF page in points; `rect` the canvas rectangle the page shows, as
+  the PDF's `LiveDocBoard` key holds it.
+
+A failure, stderr, as every CLI error ([CLI, Output](../015-api/cli.md#output)):
+
+```json
+{
+  "error": "edited-since-import",
+  "message": "Edited in LiveDoc since its last import: Page 2.",
+  "candidates": ["t-2 Page 2"],
+  "hint": "run again with --replace-edited, or --as-new"
+}
+```
+
+| `error`                                                            | Exit | When                                                                 |
+| ------------------------------------------------------------------ | ---- | -------------------------------------------------------------------- |
+| `no-notebooks`, `zip-damaged`, `annotated-pdf`, `notebook-too-big` | 1    | The file is refused ([Errors](#errors))                              |
+| `page-too-old`, `page-unreadable`, `page-too-large`                | 1    | No page landed; the first page's rejection                           |
+| `board-not-found`                                                  | 1    | The PDF's key names a board the token cannot edit, or gone           |
+| `tab-not-drawable`                                                 | 1    | `notebook send` of a tab with no canvas (text, sheet, PDF)           |
+| `edited-since-import`                                              | 5    | Edited in LiveDoc since; `candidates` are `<tabId> <name>`           |
+| `file_not_found`                                                   | 3    | No file at the path given                                            |
+| `not_found`                                                        | 3    | `notebook send`: no such document or tab                             |
+| `usage`                                                            | 2    | The command line does not parse (`--replace-edited` with `--as-new`) |
+| `auth`, or the api's code                                          | 4    | No token, or the token's role cannot write                           |
+| the api's code (`http_429`)                                        | 6    | The api's limiter; retry later                                       |
+| `network`, or the api's code                                       | 7    | The api is unreachable or failed                                     |
+
+- For exits `4`, `6` and `7` the `error` is the api's own code: a caller reads the exit code, not the string.
+
+#### What else a sync may rely on
+
+The CLI's other answers a sync reads keep the same promise (fields added, never renamed or removed):
+
+- `--tab <t>`: a tab's id, an id prefix of at least 4 characters, or its name (any case); absent, the first tab
+  ([CLI](../015-api/cli.md), CLI22). A sync passes the `tabId` an import printed.
+- `document ls [query] [--limit <n>] --json`: `{ documents: [{ ref, id, name, library, updated }], more, query? }`,
+  newest saved first, `updated` a UTC `YYYY-MM-DD`, `more` how many the limit left out. A sync finds a notebook's
+  document by the `documentId` its import printed, never by name.
+- `tab ls <doc> --json`: `{ tabs: [{ index, ref, id, name }] }`, in order, `index` from 1.
+- `watch <doc> --json`: one JSON object a line, until interrupted (SIGTERM ends it within 250 ms), each one of:
+  - `{ kind: "changeset", tabId, id, author, summary, counts: { added, changed, removed } }`
+  - `{ kind: "element", tabId, elementId, change: "added" | "changed" | "removed" }`
+  - `{ kind: "comment", tabId, elementId, authorName, text }`
+  - `{ kind: "tab", tabId }` (a tab added, renamed or removed)
+  - `{ kind: "document", name, tabs: [{ id, name }] }` (the document renamed or its tabs changed)
+  - A board to send again is one whose tab a `changeset` or `element` line names; one `watch` per document.
+- **Headless sign-in**: `LIVEDOC_TOKEN` (a `livedoc_` token from Settings › API Tokens, six months), with
+  `LIVEDOC_HOST` for a self-host; nothing is read from a keychain or written to disk. `LIVEDOC_NO_UPDATE_CHECK=1`
+  and `LIVEDOC_TELEMETRY=0` keep a container's runs quiet. A token past its expiry exits `4`.
+- **Version**: `notebook` ships in `@livedoc/cli` 0.7.0 `(default)`; a sync pins that version or later.
 
 ## Importing again
 
@@ -138,10 +275,26 @@ sequences, so a page's lines are read in the order their sequence gives, not fil
 - The origin is a field of the document in the api's database, `notebook_origin` (JSON), added by one migration; a
   document not made from a notebook has none.
 - `GET /api/documents/:id` returns it as `notebookOrigin`; only `notebook import` writes it, through the api.
+- The origin is `{ notebookId, modifiedAt, pages: [{ pageId, tabId, rev }] }`: the notebook's id and
+  `lastModified`, and per page in page order its id, its tab and the tab revision the import left.
+- **Writing it** `(default)`: `POST /api/documents` takes `notebookOrigin` with the new document, in the same write.
+  `PUT /api/documents/:id` takes `notebookOrigin` beside the rename, the tab order and `savedAt`; absent leaves it
+  alone and `null` clears it. Only the owner or a joined team member, or a token acting for one, may send it; a share
+  link's editor is refused `403`.
+- A replace writes its changesets first and the `PUT` last, with the new name, the page order, the notebook's
+  `lastModified` as `savedAt` and the revisions the changesets left: the `PUT` is the import's commit point. A run cut
+  short before it reads as edited since on the next run, which `--replace-edited` settles `(default)`.
+- The api validates an origin whole and refuses it `400 invalid_notebook_origin`: ids of 1 to 64 characters
+  (letters, digits, `-`, `_`), `modifiedAt` a [document date](../015-api/api.md#document-dates), revisions whole
+  numbers of 0 or more, no page or tab twice, at most 2,000 pages `(default)`.
 - The api finds the caller's document by a notebook's id (`GET /api/documents?notebook=<id>`), so a re-import from
   any machine finds the document an earlier import made.
 - The document's info in the editor reads "From reMarkable, last synced <date>" `(default)`.
 - Duplicating a document leaves its origin behind: the copy is the person's own, and a sync never replaces it.
+- **Board notes** `(default)`: a board that took notes keeps, beside its origin, `notebook_notes` (JSON, the same
+  migration), returned as `notebookNotes` and written as the origin is: one entry per notebook that wrote on it,
+  `{ notebookId, modifiedAt, tabId, layerId, fingerprint }`, the fingerprint covering the notes layer's elements as
+  the import left them (each element's changeset fingerprint, in z-order). A board is not found by `?notebook=`.
 
 ## Notes on a board
 
@@ -150,6 +303,9 @@ A board travels to the tablet as a PDF; what is written on that PDF comes back t
 - `notebook send <doc> [--tab <t>] --to <file.pdf>` writes the tab as a one-page PDF, its content fitted to the
   tablet's portrait page `(default)`, drawn by the same renderer as every export
   ([Export fidelity](export-fidelity.md)).
+- It is drawn without a DOM, so the CLI draws it `(default)`: the headless renderer's SVG of the tab, rasterised by
+  resvg (`@livedoc/render-png`) at twice the page's points, written as one picture page by the repository's one PDF
+  writer (`@livedoc/pdf-documents/pictures`), as the editor's Download as PDF writes a tab.
 - The PDF names where it came from in its document information, under the key `LiveDocBoard` `(default)`: the
   document's id, the tab's id, and the canvas rectangle the page shows.
 - The tablet keeps that PDF inside the `.rmdoc` it makes when he writes on it. `notebook import` reads the key and
@@ -168,17 +324,17 @@ A board travels to the tablet as a PDF; what is written on that PDF comes back t
 
 ## Errors
 
-| Rejection             | When                                                      | Copy                                                               |
-| --------------------- | --------------------------------------------------------- | ------------------------------------------------------------------ |
-| `no-notebooks`        | The pick holds no notebook                                | "No reMarkable notebooks found. Pick a .rmdoc file."               |
-| `zip-damaged`         | The zip cannot be read                                    | "This file couldn't be read."                                      |
-| `annotated-pdf`       | The notebook writes on a PDF or EPUB                      | "This is an annotated PDF or book. Only notebooks import for now." |
-| `page-too-old`        | A page is not v6 (per page, others go on)                 | "A page from older tablet software was skipped."                   |
-| `page-unreadable`     | A page's blocks cannot be read at all (per page)          | "A page couldn't be read and was skipped."                         |
-| `page-too-large`      | A page lands more elements than a tab holds (per page)    | The landing's `too-many-elements` copy                             |
-| `notebook-too-big`    | The document is over what one save carries (the 413)      | "This notebook is too big for one document."                       |
-| `board-not-found`     | The PDF names a board the caller cannot edit, or one gone | "The board this PDF came from can't be found."                     |
-| `edited-since-import` | The document was edited in LiveDoc since its import (CLI) | "Edited in LiveDoc since its last import: <tabs>."                 |
+| Rejection             | When                                                                           | Copy                                                               |
+| --------------------- | ------------------------------------------------------------------------------ | ------------------------------------------------------------------ |
+| `no-notebooks`        | The pick holds no notebook                                                     | "No reMarkable notebooks found. Pick a .rmdoc file."               |
+| `zip-damaged`         | The zip cannot be read                                                         | "This file couldn't be read."                                      |
+| `annotated-pdf`       | The notebook writes on a PDF or EPUB                                           | "This is an annotated PDF or book. Only notebooks import for now." |
+| `page-too-old`        | A page is not v6 (per page, others go on)                                      | "A page from older tablet software was skipped."                   |
+| `page-unreadable`     | A page's blocks cannot be read at all (per page)                               | "A page couldn't be read and was skipped."                         |
+| `page-too-large`      | A page lands more elements than a tab holds (per page)                         | The landing's `too-many-elements` copy                             |
+| `notebook-too-big`    | Over what one save carries (the 413), or what the zip reader reads `(default)` | "This notebook is too big for one document."                       |
+| `board-not-found`     | The PDF names a board the caller cannot edit, or one gone                      | "The board this PDF came from can't be found."                     |
+| `edited-since-import` | The document was edited in LiveDoc since its import (CLI)                      | "Edited in LiveDoc since its last import: <tabs>."                 |
 
 ## Telemetry
 
@@ -202,3 +358,19 @@ A board travels to the tablet as a PDF; what is written on that PDF comes back t
 - **R8** A sent board: one portrait page, its content fitted to it.
 - **R9** The PDF's key: `LiveDocBoard` in its document information.
 - **R10** The notes layer: "reMarkable notes", on top; then "reMarkable notes 2" for `--as-new`.
+- **R11** Page size when a page states none: 1404 by 1872, the reMarkable 2's.
+- **R12** Strokes beside typed text: placed as rmc places them (88 units above; 70 a paragraph, 150 a heading, 35 a
+  bullet).
+- **R13** Cyan and magenta: Teal and Violet, so the tablet's colours stay apart.
+- **R14** White: its hex, white on every board.
+- **R15** Typed text size: 32 px.
+- **R16** A line's width: the median point width over 4, else thickness scale times 1.8.
+- **R17** A tool not listed: lands as a pen; a highlight of PDF text: skipped and counted.
+- **R18** The `--json` answers: a contract; fields are added, never renamed or removed.
+- **R19** The origin's write route: `POST /api/documents` and `PUT /api/documents/:id`, the `PUT` last.
+- **R20** A board's notes record: `notebookNotes`, one entry per notebook, beside the origin.
+- **R21** `notebook send`'s drawing: the headless SVG through resvg into the one PDF writer.
+- **R22** A file over the zip reader's budgets: `notebook-too-big`.
+- **R23** A layer hidden on the tablet: left out, counted as skipped.
+- **R24** A content with no page order: the page entries in name order.
+- **R25** The CLI version that ships `notebook`: 0.7.0.

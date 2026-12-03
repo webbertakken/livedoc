@@ -98,7 +98,8 @@ file document changed in both places ([Local copy](../027-repositories/local-cop
 **Notebooks** (specified, not built). `notebook import <file> [--name <name>] [--replace-edited|--as-new]` makes a
 reMarkable notebook (`.rmdoc`) a new document, or replaces the one it made before unless edited since; `notebook send
 <doc> [--tab <t>] --to <file.pdf>` writes a tab as a tablet PDF whose notes import back as a layer
-([reMarkable import](../020-import-export/remarkable-import.md#the-cli-door)).
+([reMarkable import](../020-import-export/remarkable-import.md#the-cli-door)); their `--json` answers are a contract
+with the programs that sync ([What the CLI prints](../020-import-export/remarkable-import.md#what-the-cli-prints)).
 
 **Files.** `-f <file>` holds edit operations, a graph, Mermaid, or elements, told apart by their content; a file
 that is none of them is refused.
