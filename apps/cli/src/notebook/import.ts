@@ -214,7 +214,9 @@ async function replaceDocument(
       name: document.name,
       tabs: previous.notebookOrigin.pages.flatMap((p) => {
         const name = names.get(p.tabId);
-        return name === undefined ? [] : [{ ...p, name, action: 'unchanged' as const }];
+        return name === undefined
+          ? []
+          : [{ pageId: p.pageId, tabId: p.tabId, name, action: 'unchanged' as const, rev: p.rev }];
       }),
     };
   }
@@ -334,32 +336,31 @@ export async function notebookImport(
     );
   const { createdAt, modifiedAt } = datesOf(notebook, ctx.now());
   const previous = input.asNew ? null : await previousOf(ctx, notebook.id);
-  const common = {
-    target: 'notebook' as const,
+  // In the contract's order (remarkable-import.md "What the CLI prints").
+  const answer = (
+    action: NotebookImportAnswer['action'],
+    documentId: string | null,
+    name: string,
+    tabs: TabRow[],
+  ): NotebookImportAnswer => ({
+    target: 'notebook',
+    action,
     dryRun: input.dryRun === true,
+    documentId,
+    url: documentId === null ? null : `${ctx.host}/document/${documentId}`,
+    name,
     notebookId: notebook.id,
     notebookModifiedAt: modifiedAt,
     layer: null,
+    tabs,
     report: notebookReport(pages),
-  };
+  });
   if (previous) {
     const done = await replaceDocument(ctx, input, { notebook, pages, modifiedAt, previous });
     ctx.log(`notebook import ${done.action} ${done.tabs.length} tabs`);
-    return {
-      ...common,
-      ...done,
-      documentId: previous.documentId,
-      url: `${ctx.host}/document/${previous.documentId}`,
-    };
+    return answer(done.action, previous.documentId, done.name, done.tabs);
   }
   const made = await createDocument(ctx, input, { notebook, pages, modifiedAt, createdAt });
   ctx.log(`notebook import created ${made.tabs.length} tabs`);
-  return {
-    ...common,
-    action: 'created',
-    name: made.name,
-    documentId: made.documentId,
-    url: made.documentId === null ? null : `${ctx.host}/document/${made.documentId}`,
-    tabs: made.tabs,
-  };
+  return answer('created', made.documentId, made.name, made.tabs);
 }

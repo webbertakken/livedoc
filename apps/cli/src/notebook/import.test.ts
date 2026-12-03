@@ -206,6 +206,27 @@ describe('notebook import', () => {
     const made = await cli(api, importing(), notebookFile(TWO_PAGES));
     expect(made.code).toBe(0);
     const answer = made.json();
+    // The contract's fields, in its order.
+    expect(Object.keys(answer)).toEqual([
+      'target',
+      'action',
+      'dryRun',
+      'documentId',
+      'url',
+      'name',
+      'notebookId',
+      'notebookModifiedAt',
+      'layer',
+      'tabs',
+      'report',
+    ]);
+    expect(Object.keys((answer.tabs as object[])[0]!)).toEqual([
+      'pageId',
+      'tabId',
+      'name',
+      'action',
+      'rev',
+    ]);
     expect(answer).toMatchObject({
       target: 'notebook',
       action: 'created',
@@ -250,6 +271,13 @@ describe('notebook import', () => {
     const writes = api.writes.length;
     const again = await cli(api, importing(), notebookFile(TWO_PAGES));
     expect(again.code).toBe(0);
+    expect(Object.keys((again.json().tabs as object[])[0]!)).toEqual([
+      'pageId',
+      'tabId',
+      'name',
+      'action',
+      'rev',
+    ]);
     expect(again.json()).toMatchObject({
       action: 'unchanged',
       documentId: first.documentId,
