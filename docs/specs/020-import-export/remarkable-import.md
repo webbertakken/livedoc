@@ -230,6 +230,28 @@ A failure, stderr, as every CLI error ([CLI, Output](../015-api/cli.md#output)):
 
 - For exits `4`, `6` and `7` the `error` is the api's own code: a caller reads the exit code, not the string.
 
+#### What else a sync may rely on
+
+The CLI's other answers a sync reads keep the same promise (fields added, never renamed or removed):
+
+- `--tab <t>`: a tab's id, an id prefix of at least 4 characters, or its name (any case); absent, the first tab
+  ([CLI](../015-api/cli.md), CLI22). A sync passes the `tabId` an import printed.
+- `document ls [query] [--limit <n>] --json`: `{ documents: [{ ref, id, name, library, updated }], more, query? }`,
+  newest saved first, `updated` a UTC `YYYY-MM-DD`, `more` how many the limit left out. A sync finds a notebook's
+  document by the `documentId` its import printed, never by name.
+- `tab ls <doc> --json`: `{ tabs: [{ index, ref, id, name }] }`, in order, `index` from 1.
+- `watch <doc> --json`: one JSON object a line, until interrupted (SIGTERM ends it within 250 ms), each one of:
+  - `{ kind: "changeset", tabId, id, author, summary, counts: { added, changed, removed } }`
+  - `{ kind: "element", tabId, elementId, change: "added" | "changed" | "removed" }`
+  - `{ kind: "comment", tabId, elementId, authorName, text }`
+  - `{ kind: "tab", tabId }` (a tab added, renamed or removed)
+  - `{ kind: "document", name, tabs: [{ id, name }] }` (the document renamed or its tabs changed)
+  - A board to send again is one whose tab a `changeset` or `element` line names; one `watch` per document.
+- **Headless sign-in**: `LIVEDOC_TOKEN` (a `livedoc_` token from Settings › API Tokens, six months), with
+  `LIVEDOC_HOST` for a self-host; nothing is read from a keychain or written to disk. `LIVEDOC_NO_UPDATE_CHECK=1`
+  and `LIVEDOC_TELEMETRY=0` keep a container's runs quiet. A token past its expiry exits `4`.
+- **Version**: `notebook` ships in `@livedoc/cli` 0.7.0 `(default)`; a sync pins that version or later.
+
 ## Importing again
 
 - A document made from a notebook records its **notebook origin**: the notebook's id, the notebook's `lastModified`,
@@ -351,3 +373,4 @@ A board travels to the tablet as a PDF; what is written on that PDF comes back t
 - **R22** A file over the zip reader's budgets: `notebook-too-big`.
 - **R23** A layer hidden on the tablet: left out, counted as skipped.
 - **R24** A content with no page order: the page entries in name order.
+- **R25** The CLI version that ships `notebook`: 0.7.0.
