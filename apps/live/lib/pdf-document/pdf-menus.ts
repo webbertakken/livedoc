@@ -124,9 +124,10 @@ export const ORGANISE_PAGES = 'organise-pages';
 export const ROTATE_VIEW_CLOCKWISE = 'rotate-view-clockwise';
 export const ROTATE_VIEW_COUNTERCLOCKWISE = 'rotate-view-counterclockwise';
 export const DARK_PAGES = 'dark-pages';
-/** Tools > Fill in (fields.md "Filling"): Highlight fields and Next field. */
+/** Tools > Fill in (fields.md "Filling"): Highlight fields, Next field and Clear all fields. */
 export const FILL_IN_HIGHLIGHT_FIELDS = 'fill-in-highlight-fields';
 export const FILL_IN_NEXT_FIELD = 'fill-in-next-field';
+export const FILL_IN_CLEAR_ALL_FIELDS = 'fill-in-clear-all-fields';
 /** View > Read mode and Full screen: one person's room for the pages (reading-surface.md "Read mode", "Full screen"). */
 export const READ_MODE = 'read-mode';
 export const FULL_SCREEN = 'full-screen';
@@ -158,6 +159,7 @@ export const PANEL_OUTLINE = 'panel-outline';
 export const PANEL_EMBEDDED_FILES = 'panel-embedded-files';
 /** View > Layers: the file's PDF layers, shown or hidden for one person (reading-surface.md "Layers"). */
 export const PANEL_LAYERS = 'panel-layers';
+export const PANEL_FIELDS = 'panel-fields';
 /** View > Comments: every thread of the PDF (comments.md "The comments panel"). */
 export const PANEL_COMMENTS = 'panel-comments';
 
@@ -312,7 +314,7 @@ export const PDF_MENUS: OfficeCatalogue = [
     }),
     item(PANEL_LAYERS, 'Layers', 'view', { ...BUILT, ...CHECK }),
     item('panel-signatures', 'Signatures', 'view', CHECK),
-    item('panel-fields', 'Fields', 'view', { ...CHECK, keywords: ['form'] }),
+    item(PANEL_FIELDS, 'Fields', 'view', { ...BUILT, ...CHECK, keywords: ['form'] }),
     SEPARATOR,
     item(PANEL_COMMENTS, 'Comments', 'view', { ...BUILT, ...CHECK, shortcut: PANEL_COMMENTS }),
     item('show-marks', 'Marks', 'view', { ...CHECK, keywords: ['annotations', 'hide'] }),
@@ -566,7 +568,7 @@ export const PDF_MENUS: OfficeCatalogue = [
     submenu('fill-in', 'Fill in', [
       item(FILL_IN_HIGHLIGHT_FIELDS, 'Highlight fields', 'participate', { ...CHECK, ...BUILT }),
       item(FILL_IN_NEXT_FIELD, 'Next field', 'participate', BUILT),
-      item('fill-in-clear-all-fields', 'Clear all fields', 'participate'),
+      item(FILL_IN_CLEAR_ALL_FIELDS, 'Clear all fields', 'participate', BUILT),
       SEPARATOR,
       item('fill-in-import-field-data', 'Import field data', 'participate'),
       item('fill-in-export-field-data', 'Export field data', 'participate'),

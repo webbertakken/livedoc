@@ -1085,6 +1085,8 @@ export const EXACT: Readonly<Record<string, string>> = {
   'Pdf|Changed|Field.Radio': 'Someone filled a radio group of a PDF.',
   'Pdf|Changed|Field.Dropdown': 'Someone filled a dropdown of a PDF.',
   'Pdf|Changed|Field.List': 'Someone filled a list of a PDF.',
+  'Pdf|Cleared|Fields':
+    'Someone used Clear all fields in a PDF: every field they may fill emptied, as one step.',
   'Pdf|Changed|StampIdentity.Title':
     'Someone kept the title their dynamic stamps show, in Manage stamps.',
   'Pdf|Changed|StampIdentity.Organisation':
@@ -3265,6 +3267,7 @@ export const BY_ACTION: Readonly<Record<string, string>> = {
   'Pdf|Selected': 'Someone took a tool in hand on a PDF document (the value says which).',
   'Pdf|Exported': 'Someone downloaded a PDF document (the value says as what).',
   'Pdf|Undone': 'Someone took back their last change to a PDF document.',
+  'Pdf|Cleared': 'Someone emptied things of a PDF document at once (the value says what).',
   'Pdf|Redone': 'Someone made again a change to a PDF document they had taken back.',
   'Pdf|Changed':
     'Someone changed how a PDF document’s pages are laid out for them (the value says how).',

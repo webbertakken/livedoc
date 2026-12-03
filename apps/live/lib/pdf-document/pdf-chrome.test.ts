@@ -21,6 +21,7 @@ import {
   FORMAT_FILL_COLOUR,
   FILL_IN_HIGHLIGHT_FIELDS,
   FILL_IN_NEXT_FIELD,
+  FILL_IN_CLEAR_ALL_FIELDS,
   FIND,
   GO_TO_FIRST_PAGE,
   GO_TO_LAST_PAGE,
@@ -38,6 +39,7 @@ import {
   PANEL_COMMENTS,
   PANEL_EMBEDDED_FILES,
   PANEL_LAYERS,
+  PANEL_FIELDS,
   PANEL_OUTLINE,
   PANEL_THUMBNAILS,
   PDF_MENUS,
@@ -194,6 +196,7 @@ describe("a PDF document's menus and toolbar", () => {
     // usePdfFieldHighlight.ts, usePdfFieldTabbing.ts: Tools > Fill in (fields.md "Filling").
     FILL_IN_HIGHLIGHT_FIELDS,
     FILL_IN_NEXT_FIELD,
+    FILL_IN_CLEAR_ALL_FIELDS,
     COPY,
     SELECT_ALL,
     FIND,
@@ -226,6 +229,7 @@ describe("a PDF document's menus and toolbar", () => {
     PANEL_OUTLINE,
     PANEL_EMBEDDED_FILES,
     PANEL_LAYERS,
+    PANEL_FIELDS,
     // pdf-panels.ts, usePdfThreads.ts: the comments panel and Comment on the selection (comments.md).
     PANEL_COMMENTS,
     INSERT_COMMENT,

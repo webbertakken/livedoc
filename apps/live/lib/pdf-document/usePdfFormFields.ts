@@ -2,14 +2,19 @@
 
 // Every page's fields, each page's in its tab order (docs/specs/035-pdf-documents/fields.md "Filling": tab order
 // across pages): read once a file while they are wanted, page after page, one ask at a time so the pages' own drawing
-// goes between; none for a file with no form. Null until every page is read.
-import { useEffect, useState } from 'react';
+// goes between; none for a file with no form. Null until every page is read; failed where they could not be.
+import { useEffect, useMemo, useState } from 'react';
 import type { PageField, PdfEngine } from '@livedoc/pdf-documents';
 import { debugLog } from '@/lib/debug-log';
 
 export type PdfFormFields = readonly (readonly PageField[])[];
 
-const NO_FIELDS: PdfFormFields = [];
+/** Every page's fields once read (null until then), and whether they could not be. */
+export type PdfFormFieldsRead = { readonly fields: PdfFormFields | null; readonly failed: boolean };
+
+const READING: PdfFormFieldsRead = { fields: null, failed: false };
+const FAILED: PdfFormFieldsRead = { fields: null, failed: true };
+const NONE_READ: PdfFormFieldsRead = { fields: [], failed: false };
 
 export function usePdfFormFields({
   engine,
@@ -23,10 +28,10 @@ export function usePdfFormFields({
   form: 'none' | 'fields' | 'xfa' | null;
   // Whether anything moves through the fields now.
   wanted: boolean;
-}): PdfFormFields | null {
-  const [read, setRead] = useState<{ by: unknown; fields: PdfFormFields } | null>(null);
+}): PdfFormFieldsRead {
+  const [read, setRead] = useState<{ by: unknown; fields: PdfFormFields | null } | null>(null);
   const reading = wanted && engine !== null && form !== null && form !== 'none';
-  const held = read?.by === engine ? read.fields : null;
+  const held = read?.by === engine ? read : null;
   useEffect(() => {
     if (!reading || held) return;
     let gone = false;
@@ -37,6 +42,7 @@ export function usePdfFormFields({
           fields.push(await engine.fields(index));
       } catch (error) {
         debugLog(`[pdf] form-fields-failed reason=${String(error)}`);
+        if (!gone) setRead({ by: engine, fields: null });
         return;
       }
       if (!gone) setRead({ by: engine, fields });
@@ -45,6 +51,10 @@ export function usePdfFormFields({
       gone = true;
     };
   }, [reading, held, engine, pages]);
-  if (form === 'none' && engine) return NO_FIELDS;
-  return held;
+  const none = form === 'none' && engine !== null;
+  return useMemo(() => {
+    if (none) return NONE_READ;
+    if (!held) return READING;
+    return held.fields ? { fields: held.fields, failed: false } : FAILED;
+  }, [none, held]);
 }

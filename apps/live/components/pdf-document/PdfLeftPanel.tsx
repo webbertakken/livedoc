@@ -15,12 +15,15 @@ import type { PdfMarksStore } from '@/lib/pdf-document/pdf-marks-store';
 import type { PdfPageDrawer } from '@/lib/pdf-document/pdf-page-drawer';
 import {
   EMBEDDED_FILES_PANEL,
+  FIELDS_PANEL,
   LAYERS_PANEL,
   OUTLINE_PANEL,
   PDF_RAIL,
   THUMBNAILS_PANEL,
 } from '@/lib/pdf-document/pdf-panels';
 import { PdfEmbeddedFilesPanel } from './PdfEmbeddedFilesPanel';
+import { PdfFieldsPanel } from './PdfFieldsPanel';
+import type { PdfFieldsListing } from '@/lib/pdf-document/usePdfFields';
 import { PdfLayersPanel } from './PdfLayersPanel';
 import { PdfPinnedFilesList } from './PdfPinnedFilesList';
 import type { PdfLayerView } from '@/lib/pdf-document/usePdfLayerView';
@@ -39,6 +42,7 @@ export function PdfLeftPanel({
   onFollow,
   onOpenPdf,
   layerView,
+  fields,
 }: {
   panels: OfficePanelsState;
   tabId: string;
@@ -55,6 +59,8 @@ export function PdfLeftPanel({
   onFollow: (target: LinkTarget | null) => void;
   /** An embedded PDF opened as a new PDF document; answers what to say where it could not be. */
   onOpenPdf: (file: { name: string; bytes: Uint8Array<ArrayBuffer> }) => Promise<string | null>;
+  /** What the Fields panel lists (fields.md "The Fields panel"). */
+  fields: PdfFieldsListing;
 }) {
   const open = PDF_RAIL.find(({ spec }) => spec.id === panels.open.left)?.spec ?? null;
   return (
@@ -92,6 +98,9 @@ export function PdfLeftPanel({
               onSet={layerView.setLayer}
               most={PDF_MAX_LAYERS}
             />
+          ) : null}
+          {open.id === FIELDS_PANEL.id ? (
+            <PdfFieldsPanel read={fields.read} filled={fields.filled} onGo={fields.onGo} />
           ) : null}
         </OfficePanel>
       ) : null}

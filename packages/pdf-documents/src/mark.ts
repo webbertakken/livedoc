@@ -313,7 +313,7 @@ const COLOUR = /^#[0-9a-f]{6}$/;
 /** A display name, cut as every name shown from a file is (security.md "Limits": PDF_NAME_MAX_CHARS). */
 const AUTHOR_MAX_CHARS = 255;
 /** An adder key: 32 hex characters from the room, or a participant key in This Browser. */
-const AUTHOR_KEY = /^[A-Za-z0-9_-]{1,64}$/;
+export const AUTHOR_KEY = /^[A-Za-z0-9_-]{1,64}$/;
 const OPACITY_MIN = 0.1;
 /** A JavaScript date's own range, so a mark's time always writes as a date. */
 const TIME_MAX = 8.64e15;
