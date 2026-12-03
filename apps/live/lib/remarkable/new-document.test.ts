@@ -66,6 +66,33 @@ describe('remarkableDocumentSource', () => {
     expect(prepared.failures).toBeUndefined();
   });
 
+  // docs/specs/020-import-export/remarkable-import.md "Importing again": an origin of its own, each page's tab at
+  // the revision a created tab starts at (agent-changesets.md CS2).
+  it('records the notebook origin of the pages that landed', async () => {
+    const notebook = await notebookOf([
+      { id: 'p1', bytes: fixture('Normal_AB.rm') },
+      { id: 'p2', bytes: OLD_PAGE },
+      { id: 'p3' },
+    ]);
+    const prepared = await remarkableDocumentSource(notebook, o).prepare(noProgress);
+    if ('error' in prepared) throw new Error(prepared.error);
+    expect(prepared.notebookOrigin).toEqual({
+      notebookId: notebook.id,
+      modifiedAt: 1764403600000,
+      pages: [
+        { pageId: 'p1', tabId: prepared.tabs[0]!.id, rev: 1 },
+        { pageId: 'p3', tabId: prepared.tabs[1]!.id, rev: 1 },
+      ],
+    });
+  });
+
+  it('records no origin for a notebook without a valid modified date', async () => {
+    const notebook = { ...(await notebookOf([])), modifiedAt: 5 };
+    const prepared = await remarkableDocumentSource(notebook, o).prepare(noProgress);
+    if ('error' in prepared) throw new Error(prepared.error);
+    expect(prepared.notebookOrigin).toBeUndefined();
+  });
+
   it('lands a notebook with no pages as one empty tab', async () => {
     const prepared = await remarkableDocumentSource(await notebookOf([]), o).prepare(noProgress);
     if ('error' in prepared) throw new Error(prepared.error);

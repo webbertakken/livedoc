@@ -4,6 +4,7 @@
 // pages lands is refused whole, with its first page's words. The foundation's new-document target (importDocuments)
 // makes the document.
 import type { Tab } from '@livedoc/document';
+import { isDocumentDate, type NotebookOriginPage } from '@livedoc/api-schema';
 import { landBoardScene } from '@livedoc/board-scene/land';
 import type { BoardSceneReport } from '@livedoc/board-scene/report';
 import { notebookScenes, RM_REJECTION_COPY, type RmNotebook } from '@livedoc/remarkable';
@@ -31,6 +32,7 @@ export function remarkableDocumentSource(
     ...(modifiedAt !== undefined ? { modifiedAt } : {}),
     prepare: async (onProgress) => {
       const tabs: Tab[] = [];
+      const pages: NotebookOriginPage[] = [];
       const failures: { title: string; message: string }[] = [];
       let report: BoardSceneReport = { landed: {}, degraded: [], skipped: [] };
       for (const page of notebookScenes(notebook)) {
@@ -61,8 +63,11 @@ export function remarkableDocumentSource(
           ...(o.hugText ? { hugText: o.hugText } : {}),
         });
         const { name, opensIn, backgroundPattern } = landed.tabPatch;
+        const tabId = crypto.randomUUID();
+        // A created tab starts at revision 1 (agent-changesets.md CS2).
+        pages.push({ pageId: page.pageId, tabId, rev: 1 });
         tabs.push({
-          id: crypto.randomUUID(),
+          id: tabId,
           name,
           opensIn,
           backgroundPattern,
@@ -72,7 +77,12 @@ export function remarkableDocumentSource(
         report = addReports(report, landed.report);
       }
       if (tabs.length === 0) return { error: failures[0]!.message };
-      return { tabs, report, ...(failures.length > 0 ? { failures } : {}) };
+      const modified = notebook.modifiedAt;
+      // An origin needs a modified date the api takes (a document date); without one the document records none.
+      const origin = isDocumentDate(modified, Date.now())
+        ? { notebookOrigin: { notebookId: notebook.id, modifiedAt: modified, pages } }
+        : {};
+      return { tabs, report, ...(failures.length > 0 ? { failures } : {}), ...origin };
     },
   };
 }

@@ -5,6 +5,7 @@
 // state, so the editor's Import dialog and the Explorer page share it.
 
 import type { Element, Tab } from '@livedoc/document';
+import type { NotebookOriginInput } from '@livedoc/api-schema';
 import { landBoardScene, type LandedBoardScene } from '@livedoc/board-scene/land';
 import type { BoardScene } from '@livedoc/board-scene/scene';
 import { mergeNotes, type BoardSceneReport } from '@livedoc/board-scene/report';
@@ -77,6 +78,8 @@ export type NewBoardDocument = {
   // Whether making it is a use (docs/specs/013-workspace/explorer-home.md "Making a document"):
   // false for every document of a bulk import, so it never pushes everything else out of reach.
   markUsed: boolean;
+  // What a reMarkable notebook made (docs/specs/020-import-export/remarkable-import.md "Importing again").
+  notebookOrigin?: NotebookOriginInput;
 };
 
 // Adds b's counts into a.
@@ -175,6 +178,8 @@ export type PreparedDocument = {
   images?: ImportImageReport;
   // Parts the source left out (a page it could not read), listed once its document lands.
   failures?: { title: string; message: string }[];
+  // The notebook the document is made from, its pages' tabs among `tabs`.
+  notebookOrigin?: NotebookOriginInput;
 };
 
 /**
@@ -193,6 +198,12 @@ export type ImportDocumentSource = {
     onProgress: (p: ImportImageProgress) => void,
   ) => Promise<PreparedDocument | { error: string }>;
 };
+
+// A page whose tab was left out is no page of the document's.
+const originOfKept = (origin: NotebookOriginInput, tabs: readonly Tab[]): NotebookOriginInput => ({
+  ...origin,
+  pages: origin.pages.filter((p) => tabs.some((t) => t.id === p.tabId)),
+});
 
 const pageTooLarge = (name: string) => `Page '${name}' is too large to store`;
 
@@ -248,6 +259,9 @@ export async function importDocuments(
         tabs,
         intent: creationIntentOf(tabs[0]),
         markUsed,
+        ...(prepared.notebookOrigin
+          ? { notebookOrigin: originOfKept(prepared.notebookOrigin, tabs) }
+          : {}),
         ...(o.folderId ? { folderId: o.folderId } : {}),
         ...(dates.createdAt !== undefined ? { createdAt: dates.createdAt } : {}),
         ...(dates.savedAt !== undefined ? { savedAt: dates.savedAt } : {}),

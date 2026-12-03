@@ -10,7 +10,8 @@ export const DOCUMENT_DATE_SKEW_MS = 86_400_000;
 
 type DocumentDates = { ok: true; createdAt: number; savedAt: number } | { ok: false };
 
-const valid = (v: unknown, now: number): v is number =>
+/** A document date: whole ms since the epoch, from DOCUMENT_DATE_MIN to `now` plus the skew. */
+export const isDocumentDate = (v: unknown, now: number): v is number =>
   typeof v === 'number' &&
   Number.isInteger(v) &&
   v >= DOCUMENT_DATE_MIN &&
@@ -25,8 +26,8 @@ export function documentDates(
   if (createdAt === undefined) {
     return savedAt === undefined ? { ok: true, createdAt: now, savedAt: now } : { ok: false };
   }
-  if (!valid(createdAt, now)) return { ok: false };
+  if (!isDocumentDate(createdAt, now)) return { ok: false };
   if (savedAt === undefined) return { ok: true, createdAt, savedAt: Math.max(now, createdAt) };
-  if (!valid(savedAt, now) || savedAt < createdAt) return { ok: false };
+  if (!isDocumentDate(savedAt, now) || savedAt < createdAt) return { ok: false };
   return { ok: true, createdAt, savedAt };
 }

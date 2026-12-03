@@ -113,6 +113,19 @@ test('reMarkable notebooks open as their own documents, a Sketch tab per page', 
 
   await documents.getByRole('link', { name: 'Meeting notes' }).click();
   await expect(page.getByText('Meeting notes').first()).toBeVisible();
+  // The document says where it came from and when it last synced (docs/specs/020-import-export/remarkable-import.md
+  // "Notebook origin"), the date the api stamped.
+  const synced = new Date().toLocaleDateString('en-GB', {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+  });
+  const mark = page.getByRole('img', { name: `From reMarkable, last synced ${synced}` });
+  await expect(mark).toBeVisible();
+  await mark.hover();
+  await expect(page.getByRole('tooltip')).toContainText(`Last synced ${synced}.`);
+  await page.screenshot({ path: test.info().outputPath('remarkable-synced.png') });
+  await page.mouse.move(0, 0);
   // Typed text lands as text on the first page.
   await expect(page.getByText('AB', { exact: true }).first()).toBeVisible();
   await page.screenshot({ path: test.info().outputPath('remarkable-page-1.png') });

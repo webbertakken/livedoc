@@ -261,7 +261,7 @@ The CLI's other answers a sync reads keep the same promise (fields added, never 
 - **Unchanged**: the notebook's `lastModified` equals the origin's; nothing is written.
 - **Replaced**: every tab's revision still equals the origin's, so nobody edited it in LiveDoc. Each page's tab takes
   the new landing; a new page appends a tab in page order; a page gone from the notebook removes its tab; the document
-  takes the notebook's name and last-modified date; the origin takes the new revisions.
+  takes the notebook's name, and is modified when the replace runs; the origin takes the new revisions.
 - **Edited since import**: any tab's revision is past the origin's. Nothing is written and the command exits `5`
   with `edited-since-import`, naming the edited tabs. The caller asks its person, then runs again with:
   - `--replace-edited`: replace anyway; the LiveDoc edits go, kept in the tabs' history.
@@ -275,26 +275,39 @@ The CLI's other answers a sync reads keep the same promise (fields added, never 
 - The origin is a field of the document in the api's database, `notebook_origin` (JSON), added by one migration; a
   document not made from a notebook has none.
 - `GET /api/documents/:id` returns it as `notebookOrigin`; only `notebook import` writes it, through the api.
-- The origin is `{ notebookId, modifiedAt, pages: [{ pageId, tabId, rev }] }`: the notebook's id and
-  `lastModified`, and per page in page order its id, its tab and the tab revision the import left.
+- The origin is `{ notebookId, modifiedAt, syncedAt, pages: [{ pageId, tabId, rev }] }`: the notebook's id and
+  `lastModified`, when the api last wrote it, and per page in page order its id, its tab and the tab revision the
+  import left. The api stamps `syncedAt` with its own clock; a client's is ignored.
 - **Writing it** `(default)`: `POST /api/documents` takes `notebookOrigin` with the new document, in the same write.
-  `PUT /api/documents/:id` takes `notebookOrigin` beside the rename, the tab order and `savedAt`; absent leaves it
+  A re-commit of an id the caller already holds never rewrites it.
+  `PUT /api/documents/:id` takes `notebookOrigin` beside the rename and the tab order; absent leaves it
   alone and `null` clears it. Only the owner or a joined team member, or a token acting for one, may send it; a share
   link's editor is refused `403`.
-- A replace writes its changesets first and the `PUT` last, with the new name, the page order, the notebook's
-  `lastModified` as `savedAt` and the revisions the changesets left: the `PUT` is the import's commit point. A run cut
-  short before it reads as edited since on the next run, which `--replace-edited` settles `(default)`.
+- A replace writes its changesets first and the `PUT` last, with the new name, the page order and the revisions the
+  changesets left: the `PUT` is the import's commit point. A run cut short before it reads as edited since on the
+  next run, which `--replace-edited` settles `(default)`. The document's modified date is the replace's own: its
+  changesets are changes made now, and a document's modified date never moves back.
 - The api validates an origin whole and refuses it `400 invalid_notebook_origin`: ids of 1 to 64 characters
   (letters, digits, `-`, `_`), `modifiedAt` a [document date](../015-api/api.md#document-dates), revisions whole
   numbers of 0 or more, no page or tab twice, at most 2,000 pages `(default)`.
 - The api finds the caller's document by a notebook's id (`GET /api/documents?notebook=<id>`), so a re-import from
-  any machine finds the document an earlier import made.
-- The document's info in the editor reads "From reMarkable, last synced <date>" `(default)`.
+  any machine finds the document an earlier import made. It answers `{ notebooks: [...] }`, the caller's own
+  documents with that origin, newest saved first, the Trash left out; each is
+  `{ documentId, name, folderId, teamId, inTrash, notebookOrigin }`.
+- `GET /api/documents?notebooks=all` answers the same rows for every document the caller owns with an origin, the
+  Trash included, for `notebook ls`.
+- The origin is not a credential: every reader of the document receives it.
+- The document's info in the editor reads "From reMarkable, last synced <date>" `(default)`: a small reMarkable
+  glyph beside the document's name, whose hover card reads "From reMarkable" over "Last synced 3 Dec 2026." and
+  whose accessible name is the whole line; `<date>` is the origin's `syncedAt`. Not drawn on a phone, where the
+  name is not either.
 - Duplicating a document leaves its origin behind: the copy is the person's own, and a sync never replaces it.
 - **Board notes** `(default)`: a board that took notes keeps, beside its origin, `notebook_notes` (JSON, the same
   migration), returned as `notebookNotes` and written as the origin is: one entry per notebook that wrote on it,
   `{ notebookId, modifiedAt, tabId, layerId, fingerprint }`, the fingerprint covering the notes layer's elements as
   the import left them (each element's changeset fingerprint, in z-order). A board is not found by `?notebook=`.
+  The api refuses notes as it refuses an origin: ids as above, a fingerprint of 16 lowercase hex characters (the
+  changeset fingerprint's form), one entry per notebook, at most 100 entries `(default)`.
 
 ## Notes on a board
 
@@ -374,3 +387,6 @@ A board travels to the tablet as a PDF; what is written on that PDF comes back t
 - **R23** A layer hidden on the tablet: left out, counted as skipped.
 - **R24** A content with no page order: the page entries in name order.
 - **R25** The CLI version that ships `notebook`: 0.7.0.
+- **R26** The info line's place: a reMarkable glyph beside the document's name, its hover card the line.
+- **R27** "Last synced": the origin's `syncedAt`, the api's clock when it last wrote the origin.
+- **R28** A board's notes record: at most 100 notebooks.

@@ -610,6 +610,16 @@ describe('apiCreateDocument placement (docs/specs/013-workspace/folders.md "Plac
     expect(await sentBody({ id: 'd1', name: 'N' })).not.toHaveProperty('markUsed');
   });
 
+  // docs/specs/020-import-export/remarkable-import.md "Notebook origin": a notebook's document says where it came from.
+  it('sends the notebook origin with the create, and none without one', async () => {
+    const notebookOrigin = { notebookId: 'nb', modifiedAt: 1764400000000, pages: [] };
+    expect(await sentBody({ id: 'd1', name: 'N', notebookOrigin })).toHaveProperty(
+      'notebookOrigin',
+      notebookOrigin,
+    );
+    expect(await sentBody({ id: 'd1', name: 'N' })).not.toHaveProperty('notebookOrigin');
+  });
+
   it('throws the refusal token for a refused placement', async () => {
     vi.stubGlobal(
       'fetch',
