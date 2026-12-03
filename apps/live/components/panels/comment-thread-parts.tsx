@@ -248,6 +248,7 @@ export function CommentComposer({
       <div className="min-w-0 flex-1">
         <textarea
           ref={ref}
+          spellCheck
           value={draft}
           onChange={(e) => {
             setDraft(e.target.value);
@@ -433,6 +434,7 @@ function CommentEditField({
     <div className="mt-1">
       <textarea
         ref={ref}
+        spellCheck
         value={text}
         maxLength={COMMENT_TEXT_MAX}
         aria-label="Edit comment"
