@@ -169,6 +169,13 @@ describe('notebook send', () => {
     const failed = await cli(['notebook', 'send', DOC, '--to', 'x.pdf'], { LIVEDOC_DEBUG: '1' });
     expect(failed.code).toBe(7);
     expect(failed.err).toContain('[cli] internal Error: boom');
+    // An error without a stack shows its message.
+    vi.mocked(pictures.writePicturePages).mockRejectedValueOnce(
+      Object.assign(new Error('bare'), { stack: undefined }),
+    );
+    expect(
+      (await cli(['notebook', 'send', DOC, '--to', 'x.pdf'], { LIVEDOC_DEBUG: '1' })).err,
+    ).toContain('[cli] internal bare');
     vi.mocked(pictures.writePicturePages).mockRejectedValueOnce('odd');
     expect(
       (await cli(['notebook', 'send', DOC, '--to', 'x.pdf'], { LIVEDOC_DEBUG: '1' })).err,
