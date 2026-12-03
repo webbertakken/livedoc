@@ -122,9 +122,7 @@ describe('readNotebook', () => {
 
   it('refuses a file that is no zip, or metadata that is no JSON object', async () => {
     const damaged = ['zip-damaged', "This file couldn't be read."];
-    expect(
-      await rejection(new TextEncoder().encode('not a zip')),
-    ).toEqual(damaged);
+    expect(await rejection(new TextEncoder().encode('not a zip'))).toEqual(damaged);
     expect(await rejection(rmdoc({ metadata: '{oops' }))).toEqual(damaged);
     expect(await rejection(rmdoc({ content: '[1, 2]' }))).toEqual(damaged);
   });
