@@ -156,6 +156,20 @@ describe('the keys on the pages', () => {
     expect(at.turn).not.toHaveBeenCalled();
   });
 
+  // keyboard-shortcuts.md "Reading": "in a field or on a toolbar they keep their own meaning".
+  it('leaves the keys to a field: a caret moves, a radio group’s choice moves', () => {
+    const { at, input } = keys();
+    for (const control of [
+      Object.assign(document.createElement('input'), { type: 'text' }),
+      Object.assign(document.createElement('input'), { type: 'radio' }),
+      document.createElement('textarea'),
+      document.createElement('select'),
+    ])
+      for (const name of ['Home', 'End', 'ArrowLeft', 'ArrowRight'])
+        expect(key(input, name, { target: control }), name).not.toHaveBeenCalled();
+    expect([at.goToPage, at.turn].map((move) => move.mock.calls.length)).toEqual([0, 0]);
+  });
+
   it('leaves a key with a modifier to the shortcuts', () => {
     const { at, input } = keys();
     key(input, 'Home', { ctrlKey: true });

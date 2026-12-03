@@ -33,6 +33,19 @@ never on a CI runner): every kind of document, each from a cold cache in its own
 times, from navigation to its content drawn; medians compared ([Kinds outside the canvas](../006-document/kinds-outside-the-canvas.md)
 "Not yet" holds every kind's).
 
+**Judging a change to the open** (director, 2026-12-03). A change that moves what an open loads is judged on
+Cloudflare, where docs.nu runs, never on the local stack alone:
+
+- The change's pull request preview is measured against a **baseline preview** built from the same `main` commit: a
+  do-not-merge pull request whose build matches `main`'s, deployed again whenever `main` moves.
+- Both previews are opened with `document-open.perf.ts` (`E2E_BASE_URL` the preview), interleaved over several rounds,
+  the order alternating; every kind is reported as its median with its spread (lowest to highest), both sides.
+- No kind's open may be slower beyond that spread; the text document's share of the canvas's is reported beside it.
+- The local stack is a fast screen only. It serves HTTP/1.1 (six connections per host, the api on the same origin),
+  where the order of a surface's chunk list moves an open by about 200-300 ms, and Turbopack reorders that list when
+  any module of the group changes. So every local run reports the surface core's place in its chunk lists beside it
+  (`node scripts/surface-chunk-order.mjs`), and two local runs are compared only where that place matches.
+
 - It was first measured while a text document still loaded the canvas editor around its surface: 15.4 s against a
   canvas document's 15.9 s. [Kinds outside the canvas](../006-document/kinds-outside-the-canvas.md) took the canvas
   out of its load (the route's first load 1,368 to 1,020 KiB).

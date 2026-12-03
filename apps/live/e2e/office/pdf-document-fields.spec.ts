@@ -1,6 +1,6 @@
-import { fillablePdf } from '@livedoc/pdf-documents/testing';
+import { fillablePdf, scriptedPdf, tabbedPdf } from '@livedoc/pdf-documents/testing';
 import { expect, expectNoPageErrors, pageOwnerHeaders, test } from '../fixtures';
-import { dropPdf, PAGE_ONE, pageOneDrawn, peerOn } from './pdf-document-pages';
+import { downloadedPdf, dropPdf, PAGE_ONE, pageOneDrawn, peerOn } from './pdf-document-pages';
 
 // A PDF's fields filled together (docs/specs/035-pdf-documents/fields.md "Filling", "Together", "Share roles"): in
 // Reviewing each field is a real control over its place; a text field's value is sent when it is left, a tick, a
@@ -92,5 +92,103 @@ test('an Editor and a Participant fill a PDF’s fields, each seeing the other�
   await expect(page.locator(`${PAGE_ONE} [data-pdf-field]`)).toHaveCount(0);
 
   await peer.context().close();
+  expectNoPageErrors(pageErrors);
+});
+
+// fields.md "Formats and calculations" (F11): a value its field's own function refuses stays, outlined, with its
+// reason; a date field's picker writes the date in its format; a calculated total reckoned from the values filled is
+// written into the downloaded PDF, in its format.
+test('a PDF’s own formats, checks and calculations answer as Acrobat’s do, and none of its scripts runs', async ({
+  page,
+  pageErrors,
+}) => {
+  test.setTimeout(120_000);
+  await page.setViewportSize({ width: 1280, height: 1000 });
+  await page.goto('/explorer/all');
+  await expect(page.getByRole('heading', { name: 'My Documents' }).first()).toBeVisible();
+  await dropPdf(page, 'Order form.pdf', scriptedPdf());
+  await page.waitForURL(/\/document\//, { timeout: 30_000 });
+  await pageOneDrawn(page);
+
+  const price = page.locator(field('price'));
+  await price.click();
+  await price.fill('a lot');
+  await price.press('Tab');
+  const refusal = page.locator(`${PAGE_ONE} [data-pdf-field-refusal="price"]`);
+  await expect(refusal).toHaveText('Enter a number.');
+  await expect(price).toHaveAttribute('aria-invalid', 'true');
+  await page
+    .locator(PAGE_ONE)
+    .screenshot({ path: test.info().outputPath('pdf-fields-refused.png') });
+  await price.click();
+  await price.fill('20');
+  await price.press('Enter');
+  await expect(refusal).toHaveCount(0);
+
+  await page.locator(field('qty')).click();
+  await page.locator(field('qty')).fill('3');
+  await page.locator(field('qty')).press('Enter');
+  await page.getByLabel('Choose a date for due').fill('2026-11-21');
+  await expect(page.locator(field('due'))).toHaveValue('21/11/2026');
+  await expect(page.locator(`${PAGE_ONE} [data-pdf-field-scripted="shout"]`)).toBeVisible();
+  await page.waitForTimeout(1_500);
+  await page
+    .locator(PAGE_ONE)
+    .screenshot({ path: test.info().outputPath('pdf-fields-reckoned.png') });
+
+  const bytes = new TextDecoder('latin1').decode(await downloadedPdf(page));
+  expect(bytes).toContain('$60.00');
+  expectNoPageErrors(pageErrors);
+});
+
+// fields.md "Filling": the tab order is the page's (rows here, tops a point apart on one row), across pages, scrolling
+// to each; a read-only field is said read-only and skipped; Highlight fields tints every fillable field, a required
+// one edged twice as wide, and ⇧L turns it off and on.
+test('Tab moves through a PDF’s fields in the page’s order, across pages, and ⇧L turns Highlight fields', async ({
+  page,
+  pageErrors,
+}) => {
+  test.setTimeout(120_000);
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto('/explorer/all');
+  await expect(page.getByRole('heading', { name: 'My Documents' }).first()).toBeVisible();
+  await dropPdf(page, 'Contact form.pdf', tabbedPdf());
+  await page.waitForURL(/\/document\//, { timeout: 30_000 });
+  await pageOneDrawn(page);
+
+  // Highlight fields, on until turned off: the fillable fields tinted, the required one edged twice as wide.
+  const tint = (name: string) => page.locator(`${PAGE_ONE} [data-pdf-field-tint="${name}"]`);
+  await expect(tint('given')).toHaveClass(/outline-2/);
+  await expect(tint('town')).toBeVisible();
+  await expect(tint('ref')).toHaveCount(0);
+  await expect(page.locator(field('ref'))).toHaveAttribute('aria-readonly', 'true');
+  await page.waitForTimeout(1_500);
+  await page
+    .locator(PAGE_ONE)
+    .screenshot({ path: test.info().outputPath('pdf-fields-highlighted.png') });
+
+  // The page's rows: given, surname, town; the read-only reference skipped; then the next page's, as declared.
+  await page.locator(field('given')).click();
+  await page.keyboard.press('Tab');
+  await expect(page.locator(field('surname'))).toBeFocused();
+  await page.keyboard.press('Tab');
+  await expect(page.locator(field('town'))).toBeFocused();
+  await page.keyboard.type('Delft');
+  await page.keyboard.press('Tab');
+  const email = page.locator('[data-pdf-page="2"] [data-pdf-field="email"]');
+  await expect(email).toBeFocused();
+  await expect(email).toBeInViewport();
+  await page.keyboard.press('Home');
+  await expect(email).toBeInViewport();
+  await page.keyboard.press('Shift+Tab');
+  await expect(page.locator(field('town'))).toBeFocused();
+  await expect(page.locator(field('town'))).toHaveValue('Delft');
+
+  // ⇧L on the pages turns the tint off, and on again.
+  await page.keyboard.press('Escape');
+  await page.keyboard.press('Shift+L');
+  await expect(tint('given')).toHaveCount(0);
+  await page.keyboard.press('Shift+L');
+  await expect(tint('given')).toBeVisible();
   expectNoPageErrors(pageErrors);
 });

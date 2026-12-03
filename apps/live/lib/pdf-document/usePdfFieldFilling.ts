@@ -7,6 +7,7 @@ import { useCallback, useMemo, useSyncExternalStore } from 'react';
 import type * as Y from 'yjs';
 import type { FieldValue, PageField, PageInfo } from '@livedoc/pdf-documents';
 import { fillField, filledValues } from './pdf-field-fill';
+import type { PdfFieldPlace } from './pdf-field-tabbing';
 import type { PdfDocumentOpen } from './usePdfDocument';
 
 type Ready = Extract<PdfDocumentOpen, { phase: 'ready' }>;
@@ -26,6 +27,10 @@ export type PdfPageFilling = {
   ) => boolean;
   /** Gives the pages the keys back: a single-line field accepted with Enter, or left with Escape. */
   readonly leave: () => void;
+  /** Whether fillable fields are tinted and required ones outlined (Highlight fields). */
+  readonly highlight: boolean;
+  /** Tab or ⇧Tab in the field at `from`: true where another field takes the keys, false for the page's own. */
+  readonly tab: (from: PdfFieldPlace & { readonly name: string }, back: boolean) => boolean;
 };
 
 const NONE: ReadonlyMap<string, FieldValue> = new Map();
@@ -53,6 +58,8 @@ export function usePdfFieldFilling({
   marking,
   author,
   focusPages,
+  highlight,
+  tab,
 }: {
   ready: Ready | null;
   // Whether this session changes what Reviewing changes, in a mode that does (editing-modes.md).
@@ -60,6 +67,8 @@ export function usePdfFieldFilling({
   // Who fills: the change's author (fields.md "Who filled what").
   author: string;
   focusPages: () => void;
+  highlight: boolean;
+  tab: PdfPageFilling['tab'];
 }): PdfPageFilling | null {
   const doc = ready?.binding.doc ?? null;
   // The values, read again only when the field values change.
@@ -79,7 +88,7 @@ export function usePdfFieldFilling({
     [ready, marking, pages, author],
   );
   return useMemo(
-    () => (ready ? { filled, filling: marking, fill, leave: focusPages } : null),
-    [ready, filled, marking, fill, focusPages],
+    () => (ready ? { filled, filling: marking, fill, leave: focusPages, highlight, tab } : null),
+    [ready, filled, marking, fill, focusPages, highlight, tab],
   );
 }

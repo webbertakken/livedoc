@@ -286,6 +286,9 @@ export type UserPreferences = {
   // Dark pages (docs/specs/035-pdf-documents/dark-pages.md "The setting"): a PDF's pages shown dark in the dark
   // scheme. Missing === on: the pages follow the dark scheme until the person turns it off.
   pdfDarkPages?: boolean;
+  // Highlight fields (docs/specs/035-pdf-documents/fields.md "Filling"): a PDF's fillable fields tinted while fields
+  // take values. Missing === on: the fields are tinted until the person turns it off.
+  pdfHighlightFields?: boolean;
   // Stamp identity (docs/specs/035-pdf-documents/marks.md "Stamps"): title, organisation, unit and email, each
   // optional, written only into the dynamic stamps this person places. Read through StampIdentity.read, which refuses
   // a field past PDF_STAMP_IDENTITY_FIELD_MAX_CHARS.

@@ -5,6 +5,7 @@
 import { act, fireEvent, render } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
+  FieldBehaviour,
   PDF_FIELD_IDLE_MS,
   type FieldValue,
   type PageField,
@@ -34,6 +35,7 @@ const field = (name: string, rest: Partial<PageField> = {}): PageField => ({
   password: false,
   severalChoices: false,
   ownValue: false,
+  behaviour: FieldBehaviour.none(),
   ...rest,
 });
 const options = (...chosen: number[]) =>
@@ -46,17 +48,26 @@ function fields(
   {
     taking = true,
     filled = new Map(),
-  }: { taking?: boolean; filled?: ReadonlyMap<string, FieldValue> } = {},
+    highlight = false,
+    tab = () => false,
+  }: {
+    taking?: boolean;
+    filled?: ReadonlyMap<string, FieldValue>;
+    highlight?: boolean;
+    tab?: PdfPageFilling['tab'];
+  } = {},
 ) {
   const filling: PdfPageFilling = {
     filled,
     filling: taking,
     fill: vi.fn<PdfPageFilling['fill']>(() => true),
     leave: vi.fn(),
+    highlight,
+    tab: vi.fn(tab),
   };
   const view = render(
     <PdfPageFields
-      index={0}
+      index={2}
       matrix={MATRIX}
       width={612}
       height={792}
@@ -65,7 +76,7 @@ function fields(
       filling={filling}
     />,
   );
-  return { view, fill: vi.mocked(filling.fill), leave: filling.leave };
+  return { view, fill: vi.mocked(filling.fill), leave: filling.leave, tab: vi.mocked(filling.tab) };
 }
 
 afterEach(() => {
@@ -92,7 +103,7 @@ describe('a text field', () => {
     expect(fill).not.toHaveBeenCalled();
     fireEvent.blur(box);
     expect(fill).toHaveBeenCalledWith(
-      0,
+      2,
       expect.objectContaining({ name: 'city' }),
       'Leiden',
       'Delft',
@@ -112,7 +123,7 @@ describe('a text field', () => {
     act(() => {
       vi.advanceTimersByTime(1);
     });
-    expect(fill).toHaveBeenCalledWith(0, expect.anything(), 'Lei', '');
+    expect(fill).toHaveBeenCalledWith(2, expect.anything(), 'Lei', '');
   });
 
   it('accepts a single line with Enter and gives the pages the keys', () => {
@@ -121,7 +132,7 @@ describe('a text field', () => {
     box.focus();
     fireEvent.change(box, { target: { value: 'Delft' } });
     fireEvent.keyDown(box, { key: 'Enter' });
-    expect(fill).toHaveBeenCalledWith(0, expect.anything(), 'Delft', '');
+    expect(fill).toHaveBeenCalledWith(2, expect.anything(), 'Delft', '');
     expect(leave).toHaveBeenCalled();
   });
 
@@ -168,7 +179,7 @@ describe('pressed and chosen fields', () => {
     const tick = view.getByRole('checkbox', { name: 'agree' });
     expect((tick as HTMLInputElement).checked).toBe(true);
     fireEvent.click(tick);
-    expect(fill).toHaveBeenCalledWith(0, expect.anything(), 'Off', 'Yes');
+    expect(fill).toHaveBeenCalledWith(2, expect.anything(), 'Off', 'Yes');
   });
 
   it('groups a radio group’s buttons and sends the one pressed', () => {
@@ -193,7 +204,7 @@ describe('pressed and chosen fields', () => {
     expect((blue as HTMLInputElement).checked).toBe(true);
     fireEvent.click(red!);
     expect(fill).toHaveBeenCalledWith(
-      0,
+      2,
       expect.objectContaining({ onValue: 'red' }),
       'red',
       'blue',
@@ -207,7 +218,7 @@ describe('pressed and chosen fields', () => {
     const choice = view.getByRole('combobox', { name: 'country' });
     expect((choice as HTMLInputElement).value).toBe('Option 2');
     fireEvent.change(choice, { target: { value: 'Option 3' } });
-    expect(fill).toHaveBeenCalledWith(0, expect.anything(), 'Option 3', 'Option 2');
+    expect(fill).toHaveBeenCalledWith(2, expect.anything(), 'Option 3', 'Option 2');
   });
 
   it('types a dropdown’s value of one’s own, its options offered', () => {
@@ -219,7 +230,7 @@ describe('pressed and chosen fields', () => {
     fireEvent.focus(box);
     fireEvent.change(box, { target: { value: 'Narnia' } });
     fireEvent.blur(box);
-    expect(fill).toHaveBeenCalledWith(0, expect.anything(), 'Narnia', '');
+    expect(fill).toHaveBeenCalledWith(2, expect.anything(), 'Narnia', '');
   });
 
   it('sends a list’s options chosen', () => {
@@ -230,7 +241,7 @@ describe('pressed and chosen fields', () => {
     const [, second] = view.getAllByRole('option') as HTMLOptionElement[];
     second!.selected = true;
     fireEvent.change(list);
-    expect(fill).toHaveBeenCalledWith(0, expect.anything(), ['Option 1', 'Option 2'], ['Option 1']);
+    expect(fill).toHaveBeenCalledWith(2, expect.anything(), ['Option 1', 'Option 2'], ['Option 1']);
   });
 
   it('shows a list filled with several options in every mode, which the page cannot draw', () => {
@@ -249,9 +260,8 @@ describe('pressed and chosen fields', () => {
 });
 
 describe('fields that take no value', () => {
-  it('lays no control over a read-only, hidden, password, button or signature field', () => {
+  it('lays no control over a hidden, password, button or signature field', () => {
     const { view } = fields([
-      field('notes', { readOnly: true }),
       field('unseen', { hidden: true }),
       field('secret', { password: true }),
       field('send', { type: 'button' }),
@@ -260,10 +270,189 @@ describe('fields that take no value', () => {
     expect(view.container.childElementCount).toBe(0);
   });
 
+  // "A read-only field is still a control a screen reader finds, named and said read-only, but it takes no value, no
+  // press and no place in the tab order."
+  it('lays a read-only field as a control said read-only, out of the tab order, taking nothing', () => {
+    const { view, fill } = fields([
+      field('total', { readOnly: true, value: '25' }),
+      field('agree', { type: 'tick-box', readOnly: true, onValue: 'Yes', value: 'Off', on: false }),
+    ]);
+    const total = view.getByRole('textbox', { name: 'total' }) as HTMLInputElement;
+    expect(total.readOnly).toBe(true);
+    expect(total.getAttribute('aria-readonly')).toBe('true');
+    expect(total.tabIndex).toBe(-1);
+    expect(total.className).toContain('pointer-events-none');
+    const tick = view.getByRole('checkbox', { name: 'agree' }) as HTMLInputElement;
+    expect(tick.getAttribute('aria-readonly')).toBe('true');
+    expect(tick.tabIndex).toBe(-1);
+    fireEvent.click(tick);
+    expect(tick.checked).toBe(false);
+    fireEvent.focus(total);
+    fireEvent.change(total, { target: { value: '99' } });
+    fireEvent.blur(total);
+    expect(fill).not.toHaveBeenCalled();
+  });
+
   it('lays none while fields take no values', () => {
     const { view } = fields([field('city'), field('agree', { type: 'tick-box', onValue: 'Yes' })], {
       taking: false,
     });
     expect(view.container.childElementCount).toBe(0);
+  });
+});
+
+// fields.md "Formats and calculations": a value checked as it is left by the field's own functions; a date field's
+// picker; a script not run marked.
+describe('a field’s own behaviour', () => {
+  const scripted = (scripts: Partial<Record<'keystroke' | 'format' | 'validate', string>>) =>
+    FieldBehaviour.read({ keystroke: '', format: '', validate: '', calculate: '', ...scripts });
+
+  it('keeps a value its keystroke function refuses, outlined with the reason, and sends none', () => {
+    const { view, fill } = fields([
+      field('qty', {
+        behaviour: scripted({ keystroke: 'AFNumber_Keystroke(0, 0, 0, 0, "", true)' }),
+      }),
+    ]);
+    const box = view.getByRole('textbox');
+    fireEvent.focus(box);
+    fireEvent.change(box, { target: { value: 'many' } });
+    fireEvent.blur(box);
+    expect(fill).not.toHaveBeenCalled();
+    expect(view.getByRole('alert').textContent).toBe('Enter a number.');
+    expect(box.getAttribute('aria-invalid')).toBe('true');
+    expect(box.getAttribute('aria-describedby')).toBe(view.getByRole('alert').id);
+    expect((box as HTMLInputElement).value).toBe('many');
+    fireEvent.focus(box);
+    fireEvent.change(box, { target: { value: '12' } });
+    fireEvent.blur(box);
+    expect(fill).toHaveBeenCalledWith(2, expect.anything(), '12', '');
+    expect(view.queryByRole('alert')).toBeNull();
+  });
+
+  it('refuses a number outside its range, and sends nothing as typing rests on it', () => {
+    vi.useFakeTimers();
+    const { view, fill } = fields([
+      field('price', { behaviour: scripted({ validate: 'AFRange_Validate(true, 1, true, 100)' }) }),
+    ]);
+    const box = view.getByRole('textbox');
+    fireEvent.focus(box);
+    fireEvent.change(box, { target: { value: '150' } });
+    act(() => {
+      vi.advanceTimersByTime(PDF_FIELD_IDLE_MS);
+    });
+    expect(fill).not.toHaveBeenCalled();
+    fireEvent.blur(box);
+    expect(view.getByRole('alert').textContent).toBe('Enter a number from 1 to 100.');
+  });
+
+  it('sends a comma style’s number written with a point', () => {
+    const { view, fill } = fields([
+      field('amount', {
+        behaviour: scripted({ keystroke: 'AFNumber_Keystroke(2, 2, 0, 0, "", true)' }),
+      }),
+    ]);
+    const box = view.getByRole('textbox');
+    fireEvent.focus(box);
+    fireEvent.change(box, { target: { value: '12,5' } });
+    fireEvent.blur(box);
+    expect(fill).toHaveBeenCalledWith(2, expect.anything(), '12.5', '');
+  });
+
+  it('offers a date field the browser’s date picker, its date sent in the field’s format', () => {
+    const { view, fill } = fields([
+      field('due', { behaviour: scripted({ format: 'AFDate_FormatEx("dd/mm/yyyy")' }) }),
+    ]);
+    const picker = view.getByLabelText('Choose a date for due');
+    expect(picker.getAttribute('type')).toBe('date');
+    fireEvent.change(picker, { target: { value: '2026-11-21' } });
+    expect(fill).toHaveBeenCalledWith(2, expect.anything(), '21/11/2026', '');
+  });
+
+  it('marks a field with a script LiveDoc does not run', () => {
+    const { view } = fields([
+      field('shout', {
+        behaviour: scripted({ format: 'event.value = event.value.toUpperCase();' }),
+      }),
+    ]);
+    expect(view.getByRole('img').getAttribute('aria-label')).toBe(
+      'shout: This field has a custom script, which LiveDoc doesn’t run.',
+    );
+  });
+
+  it('lays neither picker nor mark while fields take no values', () => {
+    const { view } = fields(
+      [
+        field('due', {
+          behaviour: scripted({ format: 'AFDate_FormatEx("dd/mm/yyyy")', validate: 'x()' }),
+        }),
+      ],
+      { taking: false },
+    );
+    expect(view.container.childElementCount).toBe(0);
+  });
+});
+
+// fields.md "Filling": tab order (each control its page and its place in the page's order; Tab and ⇧Tab move through
+// it, else the page's own keys go on), Highlight fields (fillable fields tinted, required ones outlined twice as wide).
+describe('moving through the fields', () => {
+  it('marks each control with its page and its place in the page’s tab order', () => {
+    const { view } = fields([field('given'), field('ref', { readOnly: true }), field('town')]);
+    const places = [...view.container.querySelectorAll<HTMLElement>('[data-pdf-field]')].map(
+      (control) => [
+        control.dataset.pdfField,
+        control.dataset.pdfFieldPage,
+        control.dataset.pdfFieldAt,
+      ],
+    );
+    expect(places).toEqual([
+      ['given', '2', '0'],
+      ['ref', '2', '1'],
+      ['town', '2', '2'],
+    ]);
+  });
+
+  it('asks the order for Tab and ⇧Tab, and keeps the browser’s Tab where it answers none', () => {
+    const { view, tab } = fields([field('given'), field('town')], {
+      tab: (from) => from.name === 'given',
+    });
+    const [given, town] = view.getAllByRole('textbox');
+    expect(fireEvent.keyDown(given!, { key: 'Tab' })).toBe(false);
+    expect(tab).toHaveBeenLastCalledWith({ page: 2, at: 0, name: 'given' }, false);
+    expect(fireEvent.keyDown(town!, { key: 'Tab', shiftKey: true })).toBe(true);
+    expect(tab).toHaveBeenLastCalledWith({ page: 2, at: 1, name: 'town' }, true);
+    fireEvent.keyDown(town!, { key: 'Tab', ctrlKey: true });
+    expect(tab).toHaveBeenCalledTimes(2);
+  });
+
+  // keyboard-shortcuts.md "Fields": Tick or untick, Space or Enter.
+  it('ticks and unticks a tick box with Enter', () => {
+    const { view, fill } = fields([
+      field('agree', { type: 'tick-box', value: 'Off', on: false, onValue: 'Yes' }),
+    ]);
+    fireEvent.keyDown(view.getByRole('checkbox'), { key: 'Enter' });
+    expect(fill).toHaveBeenCalledWith(2, expect.anything(), 'Yes', 'Off');
+  });
+
+  it('tints every fillable field while Highlight fields is on, a required one edged twice as wide', () => {
+    const list = [
+      field('given', { required: true }),
+      field('town'),
+      field('ref', { readOnly: true }),
+    ];
+    const tints = (highlight: boolean) =>
+      [
+        ...fields(list, { highlight }).view.container.querySelectorAll<HTMLElement>(
+          '[data-pdf-field-tint]',
+        ),
+      ].map((tint) => [
+        tint.dataset.pdfFieldTint,
+        tint.getAttribute('aria-hidden'),
+        tint.className.includes('outline-2'),
+      ]);
+    expect(tints(true)).toEqual([
+      ['given', 'true', true],
+      ['town', 'true', false],
+    ]);
+    expect(tints(false)).toEqual([]);
   });
 });

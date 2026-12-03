@@ -1250,6 +1250,10 @@ export const EXACT: Readonly<Record<string, string>> = {
   'Pdf|Toggled|DarkPagesOn':
     'Someone turned on Dark pages: PDF pages shown dark for them alone, in the dark colour scheme.',
   'Pdf|Toggled|DarkPagesOff': 'Someone turned off Dark pages: PDF pages shown as the file says.',
+  'Pdf|Toggled|FieldHighlightOn':
+    'Someone turned on Highlight fields: a PDF’s fillable fields tinted for them, required ones outlined.',
+  'Pdf|Toggled|FieldHighlightOff':
+    'Someone turned off Highlight fields: a PDF’s fields shown as the file draws them.',
   'Pdf|Toggled|ReadMode':
     'Someone turned on Read mode in a PDF document, hiding the menus, toolbar and panels for themselves.',
   'Pdf|Toggled|FullScreen': 'Someone showed a PDF document’s pages full screen, one page a screen.',

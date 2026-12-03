@@ -17,8 +17,8 @@ import {
 } from '@/lib/user-preferences';
 import { DARK_PAGES } from './pdf-menus';
 
-/** "Errors": said when the choice could not be kept. */
-export const DARK_PAGES_NOT_SAVED_COPY =
+/** "Errors": said when a person's choice could not be kept (dark-pages.md; fields.md, Highlight fields). */
+export const PDF_CHOICE_NOT_SAVED_COPY =
   'Your choice couldn’t be saved. It applies until you close this PDF.';
 
 const FORCED_COLOURS = '(forced-colors: active)';
@@ -66,7 +66,7 @@ export function usePdfDarkPages({
       if (keepDarkPages(on, ownerId)) return setUnkept(null);
       debugLog('[pdf] dark-pages not-saved');
       setUnkept(on);
-      onProblem(DARK_PAGES_NOT_SAVED_COPY);
+      onProblem(PDF_CHOICE_NOT_SAVED_COPY);
     },
     [ownerId, onProblem],
   );

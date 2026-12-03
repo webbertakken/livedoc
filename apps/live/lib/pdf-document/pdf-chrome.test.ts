@@ -19,6 +19,8 @@ import {
   UNGROUP_MARKS,
   FORMAT_COLOUR,
   FORMAT_FILL_COLOUR,
+  FILL_IN_HIGHLIGHT_FIELDS,
+  FILL_IN_NEXT_FIELD,
   FIND,
   GO_TO_FIRST_PAGE,
   GO_TO_LAST_PAGE,
@@ -189,6 +191,9 @@ describe("a PDF document's menus and toolbar", () => {
     STAMP_DYNAMIC,
     STAMP_CUSTOM,
     STAMP_MANAGE,
+    // usePdfFieldHighlight.ts, usePdfFieldTabbing.ts: Tools > Fill in (fields.md "Filling").
+    FILL_IN_HIGHLIGHT_FIELDS,
+    FILL_IN_NEXT_FIELD,
     COPY,
     SELECT_ALL,
     FIND,
@@ -336,7 +341,7 @@ describe("a PDF document's menus and toolbar", () => {
     expect(labels('editing')).not.toContain('Highlight');
   });
 
-  // keyboard-shortcuts.md "Tools": Select V, Highlight U, Drawing D, Text X, Stamp K, Cloud Q, Note S; the modes' keys are a text document's.
+  // keyboard-shortcuts.md "Tools": Select V, Highlight U, Drawing D, Text X, Stamp K, Cloud Q, Note S; "Fields": Highlight fields ⇧L; the modes' keys are a text document's.
   it('keeps the tools’ own keys and the modes’ shared ones', () => {
     expect(PDF_TOOL_KEYS).toEqual({
       select: 'v',
@@ -346,6 +351,7 @@ describe("a PDF document's menus and toolbar", () => {
       stamp: 'k',
       cloud: 'q',
       note: 's',
+      highlightFields: 'l',
     });
     const keys = Object.fromEntries(PDF_SHORTCUTS.map((row) => [row.id, row.keys.pc]));
     expect(keys['switch-to-reviewing']).toBe('Ctrl+Alt+Shift+X');

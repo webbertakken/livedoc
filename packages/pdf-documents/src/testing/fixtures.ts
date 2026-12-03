@@ -215,6 +215,72 @@ export function fillablePdf(): Uint8Array<ArrayBuffer> {
   ]);
 }
 
+/**
+ * One page of an order form whose behaviour is Acrobat's own scripts, written in Helvetica: "qty" (a number, no
+ * decimals), "price" (dollars, a range of 0 to 1000), "total" (read-only, qty times price, in dollars), "double"
+ * (total times 2 in the simplified field notation), "due" (a date, dd/mm/yyyy), "shout" (a script of its own) and
+ * "broken" (the sum of a field the form lacks).
+ * The calculation order is double, then total, as the file says.
+ */
+export function scriptedPdf(): Uint8Array<ArrayBuffer> {
+  const js = (code: string) => `<< /S /JavaScript /JS (${code.replace(/[()\\]/g, '\\$&')}) >>`;
+  const widget = (bottom: number, rest: string): string =>
+    `<< /Type /Annot /Subtype /Widget /FT /Tx /Rect [180 ${bottom} 380 ${bottom + 20}] /P 3 0 R /F 4 /MK << /BC [0.5 0.5 0.5] >> ${rest} >>`;
+  const dollars = 'AFNumber_Format(2, 0, 0, 0, "$", true);';
+  return rawPdf([
+    '<< /Type /Catalog /Pages 2 0 R /AcroForm << /Fields [4 0 R 5 0 R 6 0 R 7 0 R 8 0 R 9 0 R 11 0 R] /CO [7 0 R 6 0 R 11 0 R] /DA (/Helv 11 Tf 0 g) /DR << /Font << /Helv 10 0 R >> >> >> >>',
+    '<< /Type /Pages /Kids [3 0 R] /Count 1 >>',
+    '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << >> /Annots [4 0 R 5 0 R 6 0 R 7 0 R 8 0 R 9 0 R 11 0 R] >>',
+    widget(
+      700,
+      `/T (qty) /V (2) /AA << /K ${js('AFNumber_Keystroke(0, 1, 0, 0, "", true);')} /F ${js('AFNumber_Format(0, 1, 0, 0, "", true);')} >>`,
+    ),
+    widget(
+      660,
+      `/T (price) /V (12.5) /AA << /K ${js('AFNumber_Keystroke(2, 0, 0, 0, "$", true);')} /F ${js(dollars)} /V ${js('AFRange_Validate(true, 0, true, 1000);')} >>`,
+    ),
+    widget(
+      620,
+      `/T (total) /Ff 1 /V (25) /AA << /C ${js('AFSimple_Calculate("PRD", new Array ("qty", "price"));')} /F ${js(dollars)} >>`,
+    ),
+    widget(
+      580,
+      `/T (double) /Ff 1 /V (50) /AA << /C ${js('/** BVCALC total * 2 EVCALC **/ event.value = AFMakeNumber(getField("total").value) * 2;')} >>`,
+    ),
+    widget(
+      540,
+      `/T (due) /AA << /K ${js('AFDate_KeystrokeEx("dd/mm/yyyy");')} /F ${js('AFDate_FormatEx("dd/mm/yyyy");')} >>`,
+    ),
+    widget(500, `/T (shout) /AA << /F ${js('event.value = event.value.toUpperCase();')} >>`),
+    '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>',
+    widget(460, `/T (broken) /AA << /C ${js('AFSimple_Calculate("SUM", "nowhere");')} >>`),
+  ]);
+}
+
+/**
+ * Two pages of a form to move through, written in Helvetica. The first says `Tabs /R` and declares its fields out of
+ * reading order: "town" (low left), "surname" (top right, a point above "given"), "given" (top left, required) and
+ * "ref" (read-only, valued "A-17"), so its rows read given, surname, town. The second says no order: "email" then
+ * "phone", as declared.
+ */
+export function tabbedPdf(): Uint8Array<ArrayBuffer> {
+  const widget = (page: number, rect: string, rest: string): string =>
+    `<< /Type /Annot /Subtype /Widget /FT /Tx /Rect [${rect}] /P ${page} 0 R /F 4 /MK << /BC [0.5 0.5 0.5] >> ${rest} >>`;
+  return rawPdf([
+    '<< /Type /Catalog /Pages 2 0 R /AcroForm << /Fields [5 0 R 6 0 R 7 0 R 8 0 R 9 0 R 10 0 R] /DA (/Helv 11 Tf 0 g) /DR << /Font << /Helv 11 0 R >> >> >> >>',
+    '<< /Type /Pages /Kids [3 0 R 4 0 R] /Count 2 >>',
+    '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << >> /Tabs /R /Annots [5 0 R 6 0 R 7 0 R 8 0 R] >>',
+    '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << >> /Annots [9 0 R 10 0 R] >>',
+    widget(3, '72 600 272 620', '/T (town)'),
+    widget(3, '320 701 520 721', '/T (surname)'),
+    widget(3, '72 700 272 720', '/T (given) /Ff 2'),
+    widget(3, '72 500 272 520', '/T (ref) /Ff 1 /V (A-17)'),
+    widget(4, '72 700 272 720', '/T (email)'),
+    widget(4, '72 650 272 670', '/T (phone)'),
+    '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>',
+  ]);
+}
+
 /** What a file that says nothing of itself answers: no protection, no properties, no form. */
 export const plainDocument: PdfDocumentInfo = {
   version: '1.7',

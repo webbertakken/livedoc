@@ -1,6 +1,7 @@
 // A field's script read as text, never run (docs/specs/035-pdf-documents/fields.md "Formats and calculations", F11):
 // one call to a function Acrobat's own dialogs write, with literal arguments only, or the simplified field notation
 // Acrobat keeps between its BVCALC and EVCALC markers. Anything else is not understood.
+import { PDF_FIELD_SCRIPT_MAX_CHARS } from '../limits';
 
 /** A literal argument: a number, a string, true or false, or a list of strings. */
 export type ScriptArgument = number | string | boolean | readonly string[];
@@ -20,8 +21,6 @@ export type Notation =
     }
   | { readonly kind: 'negative'; readonly of: Notation };
 
-/** The longest script LiveDoc reads; Acrobat's own calls are a line long. */
-const SCRIPT_MAX_CHARS = 4_096;
 /** The deepest brackets of a notation read: past it the notation is not understood. */
 const NOTATION_MAX_DEPTH = 32;
 
@@ -121,7 +120,7 @@ const nameAt = (tokens: Token[], at: number, text: string): boolean =>
 
 /** A script that is one call with literal arguments, as the call; null where it is anything else. */
 export function parseCall(script: string): ScriptCall | null {
-  if (script.length > SCRIPT_MAX_CHARS) return null;
+  if (script.length > PDF_FIELD_SCRIPT_MAX_CHARS) return null;
   const tokens = tokensOf(script);
   const head = tokens?.[0];
   if (!tokens || head?.kind !== 'name' || !markAt(tokens, 1, '(')) return null;
@@ -144,7 +143,7 @@ export function parseCall(script: string): ScriptCall | null {
 
 /** The simplified field notation a calculation script carries, parsed; null where it carries none it understands. */
 export function parseNotation(script: string): Notation | null {
-  if (script.length > SCRIPT_MAX_CHARS) return null;
+  if (script.length > PDF_FIELD_SCRIPT_MAX_CHARS) return null;
   const marked = /BVCALC([\s\S]*?)EVCALC/.exec(script);
   if (!marked) return null;
   const text = marked[1]!;

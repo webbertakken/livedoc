@@ -4,25 +4,28 @@
 // real control over each place a field shows, named for the field, placed through the matrix the page was drawn with.
 // The page draws every value itself, so a control shows its value only while it holds the keys; a list the page cannot
 // draw (none or several chosen) is LiveDoc's own list over it, in every mode. A text field's value is sent when it is
-// left, on Enter, or once typing rests; a tick, a radio button and a choice as they are pressed.
+// left, on Enter, or once typing rests; a tick, a radio button and a choice as they are pressed. Each control carries
+// its page and its place in the page's tab order, which Tab and ⇧Tab move through; a read-only field is a control said
+// read-only that takes nothing; Highlight fields tints every fillable one.
 import {
-  useEffect,
+  Fragment,
   useId,
-  useRef,
-  useState,
   type CSSProperties,
   type KeyboardEvent,
   type PointerEvent,
+  type ReactNode,
 } from 'react';
 import {
-  PDF_FIELD_IDLE_MS,
-  PDF_FIELD_VALUE_MAX_CHARS,
+  FieldBehaviour,
   type FieldValue,
   type PageField,
   type PageMatrix,
 } from '@livedoc/pdf-documents';
 import { shownValue } from '@/lib/pdf-document/pdf-field-fill';
+import { isFillable } from '@/lib/pdf-document/pdf-field-tabbing';
 import type { PdfPageFilling } from '@/lib/pdf-document/usePdfFieldFilling';
+import { PdfFieldDatePicker, PdfFieldScriptMark } from './PdfFieldMarks';
+import { PdfFieldText, UNTIL_FOCUSED } from './PdfFieldText';
 import { linkBox, percentStyle } from './PdfPageLinks';
 
 type Value = FieldValue['value'];
@@ -32,20 +35,30 @@ const FIELD_TEXT_MAX_PT = 12;
 /** A field's words fill this much of a single line's height. */
 const FIELD_TEXT_SHARE = 0.7;
 
-// The page's drawing shows through until the control holds the keys.
-const UNTIL_FOCUSED =
-  'opacity-0 focus:opacity-100 bg-(--pdf-paper) text-(--pdf-paper-ink) outline-none focus:ring-2 focus:ring-(--office-focus)';
 // A tick box or a radio button: the page draws its state; the control is its place, and a ring when it has the keys.
 const PRESSABLE =
   'cursor-pointer appearance-none bg-transparent outline-none focus-visible:ring-2 focus-visible:ring-(--office-focus)';
 
-/** Whether a field is a control: one a person fills, shown, not read-only, nor a password (fields.md "Filling"). */
-export const isFillable = (field: PageField): boolean =>
-  !field.hidden &&
-  !field.readOnly &&
-  !field.password &&
-  field.type !== 'button' &&
-  field.type !== 'signature';
+/** Whether a field is a control: one a person fills, or would but that the file makes it read-only. */
+const isControl = (field: PageField): boolean => isFillable({ ...field, readOnly: false });
+
+// Highlight fields: a light fill the page's words read through, edged at 3:1 just outside the file's own border; a
+// required field's edge twice as wide.
+const TINT = 'pointer-events-none absolute bg-(--pdf-field)/50';
+const TINT_EDGE = 'outline outline-offset-1 outline-(--pdf-field-edge)';
+const TINT_REQUIRED = 'outline-2 outline-offset-1 outline-(--pdf-field-required)';
+
+/** Tab or ⇧Tab in a field: the order's next stop takes the keys, else the page's own Tab goes on. */
+function tabbing(filling: PdfPageFilling) {
+  return (event: KeyboardEvent<HTMLDivElement>) => {
+    if (event.key !== 'Tab' || event.ctrlKey || event.metaKey || event.altKey) return;
+    if (!(event.target instanceof HTMLElement)) return;
+    const { pdfField, pdfFieldPage, pdfFieldAt } = event.target.dataset;
+    if (pdfField === undefined || pdfFieldPage === undefined || pdfFieldAt === undefined) return;
+    const from = { page: Number(pdfFieldPage), at: Number(pdfFieldAt), name: pdfField };
+    if (filling.tab(from, event.shiftKey)) event.preventDefault();
+  };
+}
 
 /** Whether the page cannot draw a list's value: none or several chosen in LiveDoc (fields.md "Filling"). */
 const undrawnList = (field: PageField, filling: PdfPageFilling): boolean => {
@@ -81,8 +94,8 @@ export function PdfPageFields({
 }) {
   // Radio buttons are grouped by their field, on this page.
   const group = useId();
-  return fields.map((field, at) => {
-    if (!isFillable(field)) return null;
+  const controls = fields.map((field, at): ReactNode => {
+    if (!isControl(field)) return null;
     const undrawn = undrawnList(field, filling);
     if (!filling.filling && !undrawn) return null;
     const box = linkBox(matrix, field.rect, width, height);
@@ -94,218 +107,196 @@ export function PdfPageFields({
         field.multiline ? FIELD_TEXT_MAX_PT : pointsHigh * FIELD_TEXT_SHARE,
       ) * cssPerPoint;
     const place: CSSProperties = { ...percentStyle(box), fontSize };
-    const send = (value: Value) => filling.fill(index, field, value, shown);
+    // A read-only field takes nothing.
+    const fixed = field.readOnly;
+    const send = (value: Value) => !fixed && filling.fill(index, field, value, shown);
+    const tint =
+      filling.filling && filling.highlight && !fixed ? (
+        <div
+          aria-hidden="true"
+          data-pdf-field-tint={field.name}
+          className={`${TINT} ${field.required ? TINT_REQUIRED : TINT_EDGE} ${field.type === 'radio' ? 'rounded-full' : ''}`}
+          style={percentStyle(box)}
+        />
+      ) : null;
+    const below: CSSProperties = { left: `${box.left}%`, top: `${box.top + box.height}%` };
+    // A date field's picker, and the mark of a script not run, while fields take values.
+    const datePicker = filling.filling ? FieldBehaviour.plainDate(field.behaviour) : null;
+    const extras = filling.filling ? (
+      <>
+        {datePicker ? (
+          <PdfFieldDatePicker
+            name={nameOf(field)}
+            format={datePicker}
+            place={{
+              left: `calc(${box.left + box.width}% - 18px)`,
+              top: `${box.top}%`,
+              width: '16px',
+              height: `${box.height}%`,
+            }}
+            send={send}
+          />
+        ) : null}
+        {field.behaviour.scripted > 0 ? (
+          <PdfFieldScriptMark
+            name={nameOf(field)}
+            place={{
+              left: `calc(${box.left + box.width}% - 6px)`,
+              top: `calc(${box.top}% - 6px)`,
+              width: '12px',
+              height: '12px',
+            }}
+          />
+        ) : null}
+      </>
+    ) : null;
     const common = {
       'aria-label': nameOf(field),
       'aria-required': field.required || undefined,
+      'aria-readonly': fixed || undefined,
       'data-pdf-field': field.name,
+      'data-pdf-field-page': index,
+      'data-pdf-field-at': at,
       disabled: !filling.filling,
+      tabIndex: fixed ? -1 : undefined,
       onPointerDown: keepPress,
     };
-    switch (field.type) {
-      case 'text':
-        return (
-          <FieldText
-            key={at}
-            field={field}
-            shown={typeof shown === 'string' ? shown : ''}
-            place={place}
-            cellPx={
-              field.comb && field.maxLength > 0
-                ? ((box.width / 100) * width * cssPerPoint) / field.maxLength
-                : 0
-            }
-            common={common}
-            send={send}
-            leave={filling.leave}
-          />
-        );
-      case 'tick-box':
-        return (
-          <input
-            key={at}
-            type="checkbox"
-            {...common}
-            checked={shown !== 'Off'}
-            className={`absolute ${PRESSABLE}`}
-            style={place}
-            onChange={(event) => send(event.target.checked ? field.onValue : 'Off')}
-          />
-        );
-      case 'radio':
-        return (
-          <input
-            key={at}
-            type="radio"
-            {...common}
-            name={`${group}${field.name}`}
-            value={field.onValue}
-            checked={shown === field.onValue}
-            className={`absolute ${PRESSABLE}`}
-            style={place}
-            onChange={() => send(field.onValue)}
-          />
-        );
-      case 'dropdown':
-        return field.ownValue ? (
-          <FieldText
-            key={at}
-            field={field}
-            shown={typeof shown === 'string' ? shown : ''}
-            place={place}
-            cellPx={0}
-            common={common}
-            send={send}
-            leave={filling.leave}
-            options={field.options.map((option) => option.label)}
-          />
-        ) : (
-          <select
-            key={at}
-            {...common}
-            value={typeof shown === 'string' ? shown : ''}
-            className={`absolute ${UNTIL_FOCUSED}`}
-            style={place}
-            onChange={(event) => send(event.target.value)}
-          >
-            {field.options.some((option) => option.label === shown) ? null : (
-              <option value={typeof shown === 'string' ? shown : ''}>{shown}</option>
-            )}
-            {field.options.map((option) => (
-              <option key={option.label} value={option.label}>
-                {option.label}
-              </option>
-            ))}
-          </select>
-        );
-      case 'list':
-        return (
-          <select
-            key={at}
-            {...common}
-            multiple={field.severalChoices}
-            // A list is a list box, never a dropdown, whatever it takes.
-            size={Math.max(2, field.options.length)}
-            data-pdf-field-undrawn={undrawn || undefined}
-            value={
-              field.severalChoices
-                ? typeof shown === 'string'
-                  ? [shown]
-                  : [...shown]
-                : typeof shown === 'string'
-                  ? shown
-                  : (shown[0] ?? '')
-            }
-            className={`absolute ${undrawn ? 'bg-(--pdf-paper) text-(--pdf-paper-ink) outline-none focus:ring-2 focus:ring-(--office-focus)' : UNTIL_FOCUSED}`}
-            style={place}
-            onChange={(event) => {
-              send([...event.target.selectedOptions].map((option) => option.value));
-            }}
-          >
-            {field.options.map((option) => (
-              <option key={option.label} value={option.label}>
-                {option.label}
-              </option>
-            ))}
-          </select>
-        );
-      default:
-        return null;
-    }
-  });
-}
-
-/** A text field, or a dropdown that takes a value of one's own: typed, and sent when left or once typing rests. */
-function FieldText({
-  field,
-  shown,
-  place,
-  cellPx,
-  common,
-  send,
-  leave,
-  options,
-}: {
-  field: PageField;
-  shown: string;
-  place: CSSProperties;
-  // A comb's box width in CSS pixels: one character a box; 0 for any other field.
-  cellPx: number;
-  common: Record<string, unknown>;
-  send: (value: string) => boolean;
-  leave: () => void;
-  // A dropdown's options, offered as it is typed in.
-  options?: readonly string[];
-}) {
-  // What is typed while the field holds the keys; null while it does not.
-  const [draft, setDraft] = useState<string | null>(null);
-  // The value as the field was entered: Escape gives it back.
-  const entered = useRef('');
-  const escaping = useRef(false);
-  const idle = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const listId = useId();
-  const rest = () => {
-    if (idle.current !== null) clearTimeout(idle.current);
-    idle.current = null;
-  };
-  useEffect(() => rest, []);
-
-  const comb: CSSProperties =
-    cellPx > 0
-      ? {
-          fontFamily: 'ui-monospace, monospace',
-          letterSpacing: `calc(${cellPx}px - 1ch)`,
-          paddingLeft: `calc((${cellPx}px - 1ch) / 2)`,
-        }
-      : {};
-  const props = {
-    ...common,
-    dir: 'auto',
-    value: draft ?? shown,
-    maxLength: field.maxLength > 0 ? field.maxLength : PDF_FIELD_VALUE_MAX_CHARS,
-    className: `absolute resize-none px-0.5 ${UNTIL_FOCUSED}`,
-    style: { ...place, ...comb },
-    onFocus: () => {
-      entered.current = shown;
-      setDraft(shown);
-    },
-    onChange: (event: { target: { value: string } }) => {
-      const typed = event.target.value;
-      setDraft(typed);
-      rest();
-      idle.current = setTimeout(() => send(typed), PDF_FIELD_IDLE_MS);
-    },
-    onBlur: () => {
-      rest();
-      if (escaping.current) send(entered.current);
-      else if (draft !== null) send(draft);
-      escaping.current = false;
-      setDraft(null);
-    },
-    onKeyDown: (event: KeyboardEvent<HTMLElement>) => {
-      if (event.key === 'Escape') {
-        event.stopPropagation();
-        escaping.current = true;
-        event.currentTarget.blur();
-        leave();
-      } else if (event.key === 'Enter' && !field.multiline) {
-        event.preventDefault();
-        event.currentTarget.blur();
-        leave();
+    const control = ((): ReactNode => {
+      switch (field.type) {
+        case 'text':
+          return (
+            <Fragment key={at}>
+              <PdfFieldText
+                field={field}
+                shown={typeof shown === 'string' ? shown : ''}
+                place={place}
+                cellPx={
+                  field.comb && field.maxLength > 0
+                    ? ((box.width / 100) * width * cssPerPoint) / field.maxLength
+                    : 0
+                }
+                common={common}
+                below={below}
+                send={send}
+                leave={filling.leave}
+              />
+              {extras}
+            </Fragment>
+          );
+        case 'tick-box':
+          return (
+            <input
+              key={at}
+              type="checkbox"
+              {...common}
+              checked={shown !== 'Off'}
+              className={`absolute ${PRESSABLE} ${fixed ? 'pointer-events-none' : ''}`}
+              style={place}
+              onChange={(event) => send(event.target.checked ? field.onValue : 'Off')}
+              onKeyDown={(event) => {
+                // Enter ticks and unticks, as Acrobat's does (keyboard-shortcuts.md "Fields").
+                if (event.key !== 'Enter') return;
+                event.preventDefault();
+                send(shown === 'Off' ? field.onValue : 'Off');
+              }}
+            />
+          );
+        case 'radio':
+          return (
+            <input
+              key={at}
+              type="radio"
+              {...common}
+              name={`${group}${field.name}`}
+              value={field.onValue}
+              checked={shown === field.onValue}
+              className={`absolute ${PRESSABLE} ${fixed ? 'pointer-events-none' : ''}`}
+              style={place}
+              onChange={() => send(field.onValue)}
+            />
+          );
+        case 'dropdown':
+          return field.ownValue ? (
+            <Fragment key={at}>
+              <PdfFieldText
+                field={field}
+                shown={typeof shown === 'string' ? shown : ''}
+                place={place}
+                cellPx={0}
+                common={common}
+                send={send}
+                below={below}
+                leave={filling.leave}
+                options={field.options.map((option) => option.label)}
+              />
+              {extras}
+            </Fragment>
+          ) : (
+            <select
+              key={at}
+              {...common}
+              value={typeof shown === 'string' ? shown : ''}
+              className={`absolute ${UNTIL_FOCUSED} ${fixed ? 'pointer-events-none' : ''}`}
+              style={place}
+              onChange={(event) => send(event.target.value)}
+            >
+              {field.options.some((option) => option.label === shown) ? null : (
+                <option value={typeof shown === 'string' ? shown : ''}>{shown}</option>
+              )}
+              {field.options.map((option) => (
+                <option key={option.label} value={option.label}>
+                  {option.label}
+                </option>
+              ))}
+            </select>
+          );
+        case 'list':
+          return (
+            <select
+              key={at}
+              {...common}
+              multiple={field.severalChoices}
+              // A list is a list box, never a dropdown, whatever it takes.
+              size={Math.max(2, field.options.length)}
+              data-pdf-field-undrawn={undrawn || undefined}
+              value={
+                field.severalChoices
+                  ? typeof shown === 'string'
+                    ? [shown]
+                    : [...shown]
+                  : typeof shown === 'string'
+                    ? shown
+                    : (shown[0] ?? '')
+              }
+              className={`absolute ${undrawn ? 'bg-(--pdf-paper) text-(--pdf-paper-ink) outline-none focus:ring-2 focus:ring-(--office-focus)' : UNTIL_FOCUSED} ${fixed ? 'pointer-events-none' : ''}`}
+              style={place}
+              onChange={(event) => {
+                send([...event.target.selectedOptions].map((option) => option.value));
+              }}
+            >
+              {field.options.map((option) => (
+                <option key={option.label} value={option.label}>
+                  {option.label}
+                </option>
+              ))}
+            </select>
+          );
+        default:
+          return null;
       }
-    },
-  };
-  if (field.multiline) return <textarea {...props} />;
+    })();
+    return control ? (
+      <Fragment key={at}>
+        {tint}
+        {control}
+      </Fragment>
+    ) : null;
+  });
+  if (!controls.some(Boolean)) return null;
+  // The controls lie on the page as they would without it: it only hears Tab.
   return (
-    <>
-      <input type="text" {...props} list={options ? listId : undefined} />
-      {options ? (
-        <datalist id={listId}>
-          {options.map((option) => (
-            <option key={option} value={option} />
-          ))}
-        </datalist>
-      ) : null}
-    </>
+    <div className="contents" onKeyDown={tabbing(filling)}>
+      {controls}
+    </div>
   );
 }

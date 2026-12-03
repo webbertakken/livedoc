@@ -124,6 +124,9 @@ export const ORGANISE_PAGES = 'organise-pages';
 export const ROTATE_VIEW_CLOCKWISE = 'rotate-view-clockwise';
 export const ROTATE_VIEW_COUNTERCLOCKWISE = 'rotate-view-counterclockwise';
 export const DARK_PAGES = 'dark-pages';
+/** Tools > Fill in (fields.md "Filling"): Highlight fields and Next field. */
+export const FILL_IN_HIGHLIGHT_FIELDS = 'fill-in-highlight-fields';
+export const FILL_IN_NEXT_FIELD = 'fill-in-next-field';
 /** View > Read mode and Full screen: one person's room for the pages (reading-surface.md "Read mode", "Full screen"). */
 export const READ_MODE = 'read-mode';
 export const FULL_SCREEN = 'full-screen';
@@ -561,8 +564,8 @@ export const PDF_MENUS: OfficeCatalogue = [
     item(TOOL_HAND, 'Hand', 'view', { ...ONE_OF, keywords: ['pan', 'drag'] }),
     SEPARATOR,
     submenu('fill-in', 'Fill in', [
-      item('fill-in-highlight-fields', 'Highlight fields', 'participate', CHECK),
-      item('fill-in-next-field', 'Next field', 'participate'),
+      item(FILL_IN_HIGHLIGHT_FIELDS, 'Highlight fields', 'participate', { ...CHECK, ...BUILT }),
+      item(FILL_IN_NEXT_FIELD, 'Next field', 'participate', BUILT),
       item('fill-in-clear-all-fields', 'Clear all fields', 'participate'),
       SEPARATOR,
       item('fill-in-import-field-data', 'Import field data', 'participate'),

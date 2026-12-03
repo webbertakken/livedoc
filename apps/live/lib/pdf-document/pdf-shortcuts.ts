@@ -200,6 +200,8 @@ export const PDF_TOOL_KEYS = {
   stamp: 'k',
   cloud: 'q',
   note: 's',
+  // With ⇧: Highlight fields (keyboard-shortcuts.md "Fields").
+  highlightFields: 'l',
 } as const;
 
 /** The pages' own plain keys (keyboard-shortcuts.md "Reading"), by `KeyboardEvent.key`. */
