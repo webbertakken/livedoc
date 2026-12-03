@@ -1,6 +1,7 @@
 // What a person holds in a PDF, both ways (docs/specs/035-pdf-documents/live-editing-and-storage.md "Presence"):
-// ours, the first mark selected, else the text selected, while focus is within the surface, and never a Viewer's; a
-// collaborator's, the mark they hold where it lies on a page, or their text selection on a page.
+// ours, the field that has the keys, else the first mark selected, else the text selected, while focus is within the
+// surface, and never a Viewer's; a collaborator's, the mark they hold where it lies on a page, their text selection
+// on a page, or the field they are in.
 import type { PdfPresenceHeld } from '@livedoc/api-schema';
 import type { Mark, TextSpan } from '@livedoc/pdf-documents';
 import type { PdfPresencePeer } from './pdf-presence-store';
@@ -13,16 +14,20 @@ export type PdfHeldText = { readonly page: string; readonly spans: readonly Text
 export function heldOf({
   chosen,
   text,
+  field,
   focused,
   reviews,
 }: {
   chosen: PdfMarksChosen | null;
   text: PdfHeldText | null;
+  // The field that has the keys, by its page's name and its place in that page's tab order.
+  field: { readonly page: string; readonly at: number } | null;
   focused: boolean;
   // The session reviews: a Viewer holds nothing.
   reviews: boolean;
 }): PdfPresenceHeld | null {
   if (!focused || !reviews) return null;
+  if (field) return { what: 'field', page: field.page, at: field.at };
   const first = chosen?.ids[0];
   if (first) return { what: 'mark', name: first };
   const from = text?.spans[0];
@@ -39,6 +44,30 @@ export type PdfPeerHold = {
   readonly color: string;
   readonly mark: Mark;
 };
+
+/** A collaborator in a field of a page: its place in the page's tab order. */
+export type PdfPeerField = {
+  readonly id: string;
+  readonly name: string;
+  readonly color: string;
+  readonly at: number;
+};
+
+const NO_FIELDS: readonly PdfPeerField[] = [];
+
+/** The collaborators in a field of the page named `page` (fields.md "Together"). */
+export function peerFieldsOn(
+  peers: readonly PdfPresencePeer[],
+  page: string,
+): readonly PdfPeerField[] {
+  const fields = peers.flatMap((peer) => {
+    const held = peer.place.held;
+    return held?.what === 'field' && held.page === page
+      ? [{ id: peer.id, name: peer.name, color: peer.color, at: held.at }]
+      : [];
+  });
+  return fields.length === 0 ? NO_FIELDS : fields;
+}
 
 /** A collaborator's text selection on a page: its first and last character. */
 export type PdfPeerText = {

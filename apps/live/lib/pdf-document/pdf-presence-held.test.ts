@@ -1,7 +1,7 @@
 // What a person holds in a PDF (docs/specs/035-pdf-documents/live-editing-and-storage.md "Presence").
 import { describe, expect, it } from 'vitest';
 import { Mark, PageName } from '@livedoc/pdf-documents';
-import { heldOf, peerHoldsOn, peerTextsOn } from './pdf-presence-held';
+import { heldOf, peerHoldsOn, peerFieldsOn, peerTextsOn } from './pdf-presence-held';
 import type { PdfPresencePeer } from './pdf-presence-store';
 
 const mark = (id: string): Mark =>
@@ -33,7 +33,7 @@ const text = {
 
 describe('heldOf', () => {
   const held = (over: Partial<Parameters<typeof heldOf>[0]>) =>
-    heldOf({ chosen: null, text: null, focused: true, reviews: true, ...over });
+    heldOf({ chosen: null, text: null, field: null, focused: true, reviews: true, ...over });
 
   it('holds the first mark selected, the one given the keys', () => {
     expect(held({ chosen: { page: 0, ids: ['m2', 'm1'] } })).toEqual({ what: 'mark', name: 'm2' });
@@ -45,6 +45,17 @@ describe('heldOf', () => {
 
   it('holds a mark before text', () => {
     expect(held({ chosen: { page: 0, ids: ['m1'] }, text })).toMatchObject({ what: 'mark' });
+  });
+
+  // live-editing-and-storage.md "Presence": a field that has the keys is held before any mark selected.
+  it('holds the field that has the keys, before a mark or text', () => {
+    const field = { page: 'p:2', at: 3 };
+    expect(held({ field, chosen: { page: 0, ids: ['m1'] }, text })).toEqual({
+      what: 'field',
+      page: 'p:2',
+      at: 3,
+    });
+    expect(held({ field, reviews: false })).toBeNull();
   });
 
   it('holds nothing with nothing selected', () => {
@@ -59,6 +70,22 @@ describe('heldOf', () => {
 
   it('holds nothing for a Viewer, whose text selection is their own', () => {
     expect(held({ text, reviews: false })).toBeNull();
+  });
+});
+
+describe('peerFieldsOn', () => {
+  it('finds each collaborator in a field of the page, by its place', () => {
+    expect(
+      peerFieldsOn(
+        [
+          peer('a', { what: 'field', page: 'p:1', at: 2 }),
+          peer('b', { what: 'field', page: 'p:9', at: 0 }),
+          peer('c', { what: 'mark', name: 'm1' }),
+          peer('d', null),
+        ],
+        'p:1',
+      ).map((one) => [one.id, one.at]),
+    ).toEqual([['a', 2]]);
   });
 });
 

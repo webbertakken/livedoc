@@ -56,6 +56,20 @@ describe('usePdfPresencePlace', () => {
     expect(getLocalPdfPresence()?.held).toBeNull();
   });
 
+  // "A field that has the keys is held before any mark selected", by its page's name and its place.
+  it('holds the field that has the keys, and lets it go as the keys move on', () => {
+    const { result } = place({ chosen: { page: 0, ids: ['m1'] } });
+    const control = document.createElement('input');
+    Object.assign(control.dataset, { pdfField: 'city', pdfFieldPage: '1', pdfFieldAt: '2' });
+    act(() => result.current.onFocus({ target: control }));
+    expect(getLocalPdfPresence()?.held).toEqual({ what: 'field', page: 'p:2', at: 2 });
+    act(() => {
+      result.current.onBlur();
+      result.current.onFocus({ target: document.body });
+    });
+    expect(getLocalPdfPresence()?.held).toEqual({ what: 'mark', name: 'm1' });
+  });
+
   it('holds the text selected, on its page by name, and nothing for a Viewer', () => {
     const text = { page: 1, spans: [[3, 8]] as const };
     const { result, rerender } = place({ text });

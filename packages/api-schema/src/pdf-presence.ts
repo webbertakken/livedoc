@@ -12,9 +12,13 @@ export const PDF_PRESENCE_NAME_MAX_CHARS = 80;
 export const PDF_PRESENCE_MODES = ['viewing', 'reviewing', 'editing'] as const;
 export type PdfPresenceMode = (typeof PDF_PRESENCE_MODES)[number];
 
-/** What a person holds: a text selection by its page and characters, or a mark, an object or a text box typed in. */
+/**
+ * What a person holds: a text selection by its page and characters; a mark, an object or a text box typed in; or a
+ * field being filled, by its page and its place in the page's tab order (a field's full name may be any text).
+ */
 export type PdfPresenceHeld =
   | { what: 'text'; page: string; first: number; last: number }
+  | { what: 'field'; page: string; at: number }
   | { what: 'mark' | 'object' | 'typing'; name: string };
 
 export type PdfPresence =
@@ -37,6 +41,8 @@ function parseHeld(held: unknown): PdfPresenceHeld | null {
     if (!name(h.page) || !character(h.first) || !character(h.last) || h.last < h.first) return null;
     return { what: 'text', page: h.page, first: h.first, last: h.last };
   }
+  if (h.what === 'field')
+    return name(h.page) && character(h.at) ? { what: 'field', page: h.page, at: h.at } : null;
   const what = HELD_BY_NAME.find((kind) => kind === h.what);
   return what && name(h.name) ? { what, name: h.name } : null;
 }

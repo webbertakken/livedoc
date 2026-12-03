@@ -48,6 +48,21 @@ describe('pdf-presence on the wire', () => {
     }
   });
 
+  // fields.md "Together": a field being filled, by its page and its place in the page's tab order.
+  it('keeps a field being filled by its page and its place, and refuses a malformed one', () => {
+    const held = { what: 'field', page: 'p:3', at: 2 };
+    expect(parsePdfPresence({ ...place, held })).toMatchObject({ held });
+    for (const wrong of [
+      { ...held, at: -1 },
+      { ...held, at: 1.5 },
+      { ...held, at: '2' },
+      { ...held, page: 'a page' },
+      { what: 'field', name: 'city' },
+    ])
+      expect(parsePdfPresence({ ...place, held: wrong }), JSON.stringify(wrong)).toBeNull();
+    expect(parsePdfPresence({ ...place, held: { ...held, extra: 1 } })).toMatchObject({ held });
+  });
+
   it('keeps a mark the file named itself: a GUID in braces, a dotted name', () => {
     for (const name of ['{5B1C3D2E-0F4A-4B6C-9D8E-7F6A5B4C3D2E}', 'Annot.12.a']) {
       const held = { what: 'mark', name };

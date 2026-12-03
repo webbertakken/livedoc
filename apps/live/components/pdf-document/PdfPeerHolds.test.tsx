@@ -156,4 +156,31 @@ describe('PdfPeerHolds', () => {
     });
     expect(screen.queryByText('Bo')).toBeNull();
   });
+
+  // fields.md "Together": who is in a field, by their colour on its outline, their name over it.
+  it('outlines the field a collaborator is in, in their colour, named over it, letting presses through', () => {
+    const { container } = render(
+      <PdfPeerHolds
+        holds={[]}
+        fields={[{ id: 'bo', name: 'Bo', color: '#2563eb', field: 'town', rect: [10, 60, 50, 80] }]}
+        matrix={MATRIX}
+        width={100}
+        height={100}
+        gap={0}
+        target={null}
+        pointAt={pointAt}
+      />,
+    );
+    const box = container.querySelector<HTMLElement>('[data-pdf-peer-field="town"]')!;
+    expect(box.dataset.pdfPeer).toBe('bo');
+    expect(box.className).toContain('pointer-events-none');
+    expect(box.style.border).toBe('2px solid rgb(37, 99, 235)');
+    expect([box.style.left, box.style.top, box.style.width, box.style.height]).toEqual([
+      '10%',
+      '20%',
+      '40%',
+      '20%',
+    ]);
+    expect(screen.getByText('Bo')).toBeTruthy();
+  });
 });
