@@ -31,7 +31,14 @@ describe('usePdfFieldFilling', () => {
   it('reads the values filled as anyone fills one', () => {
     const { ready, doc } = readyOf();
     const { result } = renderHook(() =>
-      usePdfFieldFilling({ ready, marking: true, author: 'Ada', focusPages: () => {}, ...MOVES }),
+      usePdfFieldFilling({
+        ready,
+        marking: true,
+        author: 'Ada',
+        authorKey: null,
+        focusPages: () => {},
+        ...MOVES,
+      }),
     );
     expect(result.current!.filled.size).toBe(0);
     act(() => {
@@ -43,7 +50,14 @@ describe('usePdfFieldFilling', () => {
   it('fills as the session’s author while it marks', () => {
     const { ready, doc } = readyOf();
     const { result } = renderHook(() =>
-      usePdfFieldFilling({ ready, marking: true, author: 'Ada', focusPages: () => {}, ...MOVES }),
+      usePdfFieldFilling({
+        ready,
+        marking: true,
+        author: 'Ada',
+        authorKey: null,
+        focusPages: () => {},
+        ...MOVES,
+      }),
     );
     act(() => {
       expect(result.current!.fill(0, city, 'Leiden', '')).toBe(true);
@@ -57,7 +71,14 @@ describe('usePdfFieldFilling', () => {
   it('fills nothing while the session does not mark', () => {
     const { ready, doc } = readyOf();
     const { result } = renderHook(() =>
-      usePdfFieldFilling({ ready, marking: false, author: 'Ada', focusPages: () => {}, ...MOVES }),
+      usePdfFieldFilling({
+        ready,
+        marking: false,
+        author: 'Ada',
+        authorKey: null,
+        focusPages: () => {},
+        ...MOVES,
+      }),
     );
     expect(result.current!.filling).toBe(false);
     expect(result.current!.fill(0, city, 'Leiden', '')).toBe(false);
@@ -70,6 +91,7 @@ describe('usePdfFieldFilling', () => {
         ready: null,
         marking: true,
         author: 'Ada',
+        authorKey: null,
         focusPages: () => {},
         ...MOVES,
       }),

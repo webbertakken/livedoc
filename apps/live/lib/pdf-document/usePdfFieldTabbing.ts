@@ -67,6 +67,7 @@ export function usePdfFieldTabbing({
   };
   useEffect(() => stopReaching, []);
 
+  /** Gives a stop the keys, scrolling to its page where it is not laid yet. */
   const reach = useCallback(
     (stop: PdfFieldStop) => {
       if (!pages) return;
@@ -120,5 +121,5 @@ export function usePdfFieldTabbing({
     [filling, stops, page, reach],
   );
 
-  return { tab, actions };
+  return { tab, reach, actions };
 }

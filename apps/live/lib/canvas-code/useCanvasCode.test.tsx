@@ -20,6 +20,8 @@ vi.mock('./canvas-code', () => ({
   setCanvasCodeFailureHandler: (h: unknown) => setCanvasCodeFailureHandler(h),
 }));
 vi.mock('@/lib/editor-deferred-code', () => ({ CANVAS_SURFACE_CODE: ['its surfaces'] }));
+const ensureIconCatalogs = vi.fn(async () => {});
+vi.mock('@/lib/icon-registry', () => ({ ensureIconCatalogs: () => ensureIconCatalogs() }));
 
 const { useCanvasCode } = await import('./useCanvasCode');
 
@@ -46,5 +48,20 @@ describe('useCanvasCode', () => {
   it('prefetches nothing for a document whose tabs all have a surface', () => {
     renderHook(() => useCanvasCode({ settled: true, needsCanvas: false }));
     expect(prefetchOnceQuiet).not.toHaveBeenCalled();
+  });
+
+  // "So are the icon and sticker catalogues": asked at once (not on idle) once a document with a canvas tab settles.
+  it('asks the icon catalogues once a document with a canvas tab has settled', () => {
+    const { rerender } = renderHook((props) => useCanvasCode(props), {
+      initialProps: { settled: false, needsCanvas: true },
+    });
+    expect(ensureIconCatalogs).not.toHaveBeenCalled();
+    rerender({ settled: true, needsCanvas: true });
+    expect(ensureIconCatalogs).toHaveBeenCalledTimes(1);
+  });
+
+  it('asks no icon catalogues for a document whose tabs all have a surface', () => {
+    renderHook(() => useCanvasCode({ settled: true, needsCanvas: false }));
+    expect(ensureIconCatalogs).not.toHaveBeenCalled();
   });
 });

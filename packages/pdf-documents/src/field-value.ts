@@ -7,6 +7,7 @@ import {
   PDF_FIELD_VALUE_MAX_CHARS,
   PDF_NAME_MAX_CHARS,
 } from './limits';
+import { AUTHOR_KEY } from './mark';
 
 export type FieldValue = {
   /** The field's full name in the file's field tree ("applicant.address.city"). */
@@ -17,6 +18,11 @@ export type FieldValue = {
   readonly by: string;
   /** When, in milliseconds since the epoch. */
   readonly at: number;
+  /**
+   * The adder key of who set it (fields.md "Together"), as a mark's `authorKey`: what makes the value theirs to clear.
+   * Kept in the live changes alone; absent on a value set with no key, which is nobody's own.
+   */
+  readonly byKey?: string;
 };
 
 /** A JavaScript date's own range. */
@@ -46,6 +52,7 @@ export const FieldValue = {
       value: several ? [...(v.value as string[])] : (v.value as string),
       by: v.by.slice(0, PDF_NAME_MAX_CHARS),
       at: v.at,
+      ...(typeof v.byKey === 'string' && AUTHOR_KEY.test(v.byKey) ? { byKey: v.byKey } : {}),
     };
   },
 } as const;

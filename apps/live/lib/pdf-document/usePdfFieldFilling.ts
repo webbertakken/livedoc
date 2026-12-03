@@ -57,6 +57,7 @@ export function usePdfFieldFilling({
   ready,
   marking,
   author,
+  authorKey,
   focusPages,
   highlight,
   tab,
@@ -66,6 +67,8 @@ export function usePdfFieldFilling({
   marking: boolean;
   // Who fills: the change's author (fields.md "Who filled what").
   author: string;
+  // The adder key of who fills, stamped on each value (fields.md "Together"); null for none.
+  authorKey: string | null;
   focusPages: () => void;
   highlight: boolean;
   tab: PdfPageFilling['tab'];
@@ -83,9 +86,9 @@ export function usePdfFieldFilling({
     (index, field, value, shown) => {
       const page: PageInfo | undefined = pages?.[index];
       if (!ready || !marking || !page) return false;
-      return fillField({ ready, page, field, value, shown, by: author });
+      return fillField({ ready, page, field, value, shown, by: author, byKey: authorKey });
     },
-    [ready, marking, pages, author],
+    [ready, marking, pages, author, authorKey],
   );
   return useMemo(
     () => (ready ? { filled, filling: marking, fill, leave: focusPages, highlight, tab } : null),

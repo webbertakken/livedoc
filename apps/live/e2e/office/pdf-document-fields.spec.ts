@@ -1,5 +1,6 @@
 import { fillablePdf, scriptedPdf, tabbedPdf } from '@livedoc/pdf-documents/testing';
 import { expect, expectNoPageErrors, pageOwnerHeaders, test } from '../fixtures';
+import { officeMenuItem } from './office-menus';
 import { downloadedPdf, dropPdf, PAGE_ONE, pageOneDrawn, peerOn } from './pdf-document-pages';
 
 // A PDF's fields filled together (docs/specs/035-pdf-documents/fields.md "Filling", "Together", "Share roles"): in
@@ -190,5 +191,64 @@ test('Tab moves through a PDF’s fields in the page’s order, across pages, an
   await expect(tint('given')).toHaveCount(0);
   await page.keyboard.press('Shift+L');
   await expect(tint('given')).toBeVisible();
+  expectNoPageErrors(pageErrors);
+});
+
+// fields.md "The Fields panel" (every field in tab order with its type and state; Still to fill while a required field
+// is empty; a press gives a field the keys) and "Filling" (Clear all fields: asked first, one undo step).
+test('the Fields panel lists a PDF’s fields, and Clear all fields empties them as one step', async ({
+  page,
+  pageErrors,
+}) => {
+  test.setTimeout(120_000);
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto('/explorer/all');
+  await expect(page.getByRole('heading', { name: 'My Documents' }).first()).toBeVisible();
+  await dropPdf(page, 'Contact form.pdf', tabbedPdf());
+  await page.waitForURL(/\/document\//, { timeout: 30_000 });
+  await pageOneDrawn(page);
+
+  await page
+    .getByRole('toolbar', { name: 'Panels' })
+    .getByRole('button', { name: 'Fields' })
+    .click();
+  const all = page.getByRole('list', { name: 'All fields' });
+  await expect(all.getByRole('button')).toHaveText([
+    'givenText · Empty · Required',
+    'surnameText · Empty',
+    'townText · Empty',
+    'refText · Read-only',
+    'emailText · Empty',
+    'phoneText · Empty',
+  ]);
+  const still = page.getByRole('list', { name: 'Still to fill, 1 field' });
+  await expect(still).toBeVisible();
+  await page.waitForTimeout(1_500);
+  await page.screenshot({ path: test.info().outputPath('pdf-fields-panel.png') });
+
+  // A press gives the field the keys, on the page it lies on.
+  await all.getByRole('button', { name: /^email/ }).click();
+  const email = page.locator('[data-pdf-page="2"] [data-pdf-field="email"]');
+  await expect(email).toBeFocused();
+  await page.keyboard.type('ada@example.com');
+  await still.getByRole('button', { name: /^given/ }).click();
+  await expect(page.locator(field('given'))).toBeFocused();
+  await page.keyboard.type('Ada');
+  await page.keyboard.press('Enter');
+  await expect(still).toHaveCount(0);
+  await expect(all.getByRole('button', { name: /^given/ })).toHaveText(/Filled by .*, \d/);
+
+  // Clear all fields asks first, empties both values, and one undo brings both back.
+  await (await officeMenuItem(page, ['Tools', 'Fill in', 'Clear all fields'])).click();
+  const asked = page.getByRole('dialog', { name: 'Clear all fields?' });
+  await expect(asked).toContainText('Every field you can fill is emptied for everyone.');
+  await asked.getByRole('button', { name: 'Clear' }).click();
+  await expect(page.locator(field('given'))).toHaveValue('');
+  await expect(all.getByRole('button', { name: /^email/ })).toHaveText('emailText · Empty');
+  await expect(still).toBeVisible();
+  await page.locator(PAGE_ONE).click({ position: { x: 5, y: 5 } });
+  await page.keyboard.press('ControlOrMeta+z');
+  await expect(page.locator(field('given'))).toHaveValue('Ada');
+  await expect(all.getByRole('button', { name: /^email/ })).toHaveText(/Filled by/);
   expectNoPageErrors(pageErrors);
 });

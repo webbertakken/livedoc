@@ -23,8 +23,8 @@ describe('every page’s fields', () => {
   it('reads every page once, in order, while they are wanted', async () => {
     const engine = engineOf([[named('a')], [], [named('b')]]);
     const { result, rerender } = render({ engine, pages: 3, form: 'fields', wanted: true });
-    await waitFor(() => expect(result.current).not.toBeNull());
-    expect(result.current!.map((page) => page.map((field) => field.name))).toEqual([
+    await waitFor(() => expect(result.current.fields).not.toBeNull());
+    expect(result.current.fields!.map((page) => page.map((field) => field.name))).toEqual([
       ['a'],
       [],
       ['b'],
@@ -36,14 +36,14 @@ describe('every page’s fields', () => {
   it('reads nothing until they are wanted', () => {
     const engine = engineOf([[named('a')]]);
     const { result } = render({ engine, pages: 1, form: 'fields', wanted: false });
-    expect(result.current).toBeNull();
+    expect(result.current.fields).toBeNull();
     expect(engine.fields).not.toHaveBeenCalled();
   });
 
   it('answers none for a file with no form, reading nothing', () => {
     const engine = engineOf([[named('a')]]);
     const { result } = render({ engine, pages: 1, form: 'none', wanted: true });
-    expect(result.current).toEqual([]);
+    expect(result.current).toEqual({ fields: [], failed: false });
     expect(engine.fields).not.toHaveBeenCalled();
   });
 
@@ -51,18 +51,18 @@ describe('every page’s fields', () => {
     const first = engineOf([[named('a')]]);
     const second = engineOf([[named('b')]]);
     const { result, rerender } = render({ engine: first, pages: 1, form: 'fields', wanted: true });
-    await waitFor(() => expect(result.current?.[0]?.[0]?.name).toBe('a'));
+    await waitFor(() => expect(result.current.fields?.[0]?.[0]?.name).toBe('a'));
     rerender({ engine: second, pages: 1, form: 'fields', wanted: true });
-    expect(result.current).toBeNull();
-    await waitFor(() => expect(result.current?.[0]?.[0]?.name).toBe('b'));
+    expect(result.current.fields).toBeNull();
+    await waitFor(() => expect(result.current.fields?.[0]?.[0]?.name).toBe('b'));
   });
 
-  it('logs a failure, and stays unread', async () => {
+  it('logs a failure, and says so', async () => {
     const engine = { fields: vi.fn(async () => Promise.reject(new Error('gone'))) };
     const { result } = render({ engine, pages: 2, form: 'fields', wanted: true });
     await waitFor(() =>
       expect(debugLog).toHaveBeenCalledWith('[pdf] form-fields-failed reason=Error: gone'),
     );
-    expect(result.current).toBeNull();
+    expect(result.current).toEqual({ fields: null, failed: true });
   });
 });
