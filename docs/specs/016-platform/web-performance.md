@@ -289,6 +289,13 @@ How a family is reached and when it loads:
   board's first paint waits for them: a board draws every element with its own face in its first frame, never a
   placeholder that a face later replaces. It waits for them to settle, loaded or failed, with no time limit of its
   own: a chunk fetch ends by itself (default).
+- **After the page's own scripts.** The bundler builds each loader's chunk list assuming every script the page's HTML
+  lists has run, and leaves out what they hold. Those are async scripts, and hydration does not wait for all of them,
+  so the code a tab draws with (the canvas's, a surface's, an element kind family) and what is fetched ahead on idle are
+  asked for only once each of them
+  has arrived or failed (`lib/open-path/page-scripts.ts`), at most `PAGE_SCRIPTS_MAX_WAIT_MS` (10 s, default), then
+  asked anyway, logged `[page-scripts] waited ms=<n> pending=<n>`. Asked before them, the canvas's code required the
+  sticker catalogue from a page script still downloading, and the tab said "This tab couldn't load." (2026-12-03).
 - **Another tab.** Opening a tab loads the families it needs before it draws, from the tab's own read. Articles
   that arrive later (a template, a peer's) ask for their family, and their writing draws once it is in.
 - **From the palette.** Pointing at or focusing a palette entry fetches its family; a press places the element

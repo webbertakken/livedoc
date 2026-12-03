@@ -48,13 +48,14 @@ function joined(start: (log: PdfEngineLog) => Promise<PdfEngine>) {
   const port: PdfEnginePort = {
     onmessage: null,
     postMessage: (message, transfer) => {
+      // A browser refuses a transfer list holding anything that cannot be handed over.
+      if (!transfer.every((held) => held instanceof ArrayBuffer))
+        throw new TypeError('Value at index 0 does not have a transferable type.');
       transfers.push(transfer);
       toPage.push(wire(message));
-      queueMicrotask(() =>
-        worker.onmessage?.({
-          data: structuredClone<PdfEngineMessage>(message),
-        }),
-      );
+      // Cloned as it is posted, as a browser does: what cannot be cloned throws here.
+      const data = structuredClone<PdfEngineMessage>(message);
+      queueMicrotask(() => worker.onmessage?.({ data }));
     },
   };
   const worker: PdfEngineWorker = {
@@ -116,6 +117,9 @@ describe('the engine over a worker thread', () => {
     expect(await engine.pageMatrix(0)).toEqual([1, 0, 0, -1, 0, 792]);
     // What a file holds besides its pages crosses as plain values: this one holds none of it.
     expect(await engine.fields(0)).toEqual([]);
+    // A page's lines and boxes cross as plain arrays, never handed over as pixels are (fields.md "The page's lines
+    // and boxes").
+    expect(await engine.pageRules(0)).toEqual({ lines: [], boxes: [], cut: false });
     expect(await engine.signatures()).toEqual([]);
     expect(await engine.embeddedFiles()).toEqual({ files: [], cut: false });
     expect(await engine.layers()).toEqual([]);
@@ -235,6 +239,18 @@ describe('the engine over a worker thread', () => {
       await pdfEngineClient(worker).close();
       expect(logged()).toEqual(['[pdf] worker-restarted reason=trap detail=Error']);
     }
+  });
+
+  it('answers a call whose answer cannot cross as an error, and goes on answering', async () => {
+    // An answer a worker cannot post (here a function, which no message may hold) never leaves the page waiting.
+    const engine = {
+      outline: async () => ({ items: [() => 1], cut: false }),
+      heldBytes: async () => 0,
+    } as unknown as PdfEngine;
+    const { worker } = joined(async () => engine);
+    const client = pdfEngineClient(worker);
+    expect(await client.outline()).toEqual({ items: [], cut: false });
+    expect(logged()).toEqual(['[pdf] worker-restarted reason=trap detail=DataCloneError']);
   });
 
   it('treats a worker’s own error as a stop, settling what was asked', async () => {

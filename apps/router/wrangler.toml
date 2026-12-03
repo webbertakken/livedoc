@@ -1,6 +1,10 @@
 name = "docs-nu-router"
 main = "src/index.ts"
 compatibility_date = "2026-05-01"
+# No workers.dev address (docs/specs/016-platform/deployment.md "Addresses"): reached only through its public host, so
+# every request passes the docs.nu zone's firewall. A pull request preview sets its own (scripts/preview.mjs).
+workers_dev = false
+preview_urls = false
 
 # The public hostnames. docs.nu is canonical; www.docs.nu is attached too so the
 # zone's redirect rule has a proxied host to send to the apex (docs/operations/docs-nu.md).

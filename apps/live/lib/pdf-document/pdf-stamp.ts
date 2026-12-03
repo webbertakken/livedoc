@@ -6,7 +6,6 @@ import type * as Y from 'yjs';
 import { standardColours, type BlobKey } from '@livedoc/document';
 import {
   Mark,
-  PdfLiveChanges,
   StampIdentity,
   StampLayout,
   type Box,
@@ -17,7 +16,7 @@ import {
   type Stamp,
   type StampTone,
 } from '@livedoc/pdf-documents';
-import { PDF_LOCAL_ORIGIN } from './pdf-undo';
+import { addMadeMark } from './pdf-mark-add';
 
 const strong = (name: StampTone): string =>
   standardColours('strong', 'light').find((colour) => colour.name === name)!.hex;
@@ -164,10 +163,6 @@ const markedBy = (where: StampWhere, by: StampBy) => ({
 
 function written(doc: Y.Doc, where: StampWhere, mark: Mark | null): StampMade {
   if (!mark) return { ok: false, reason: 'no_stamp' };
-  let refusal: PdfLimitRefusal | null = null;
-  doc.transact(() => {
-    if (!PdfLiveChanges.stored(doc)) PdfLiveChanges.setStored(doc, where.stored, PDF_LOCAL_ORIGIN);
-    refusal = PdfLiveChanges.addMark(doc, mark, PDF_LOCAL_ORIGIN);
-  }, PDF_LOCAL_ORIGIN);
+  const refusal = addMadeMark(doc, where.stored, mark);
   return refusal ? { ok: false, reason: refusal } : { ok: true, mark };
 }

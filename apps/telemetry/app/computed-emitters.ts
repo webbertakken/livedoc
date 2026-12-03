@@ -94,6 +94,18 @@ const PDF_STAMP_KINDS = tokensAfter(
   '=>',
 );
 
+// A PDF's fill marks and their tools, each one's name in telemetry (fields.md "Telemetry and observability").
+const PDF_FILL_MARK_NAMES = tokensAfter(
+  read('../packages/pdf-documents/src/fill-mark.ts'),
+  'export const FILL_MARK_LABELS',
+  '}',
+).filter((token) => /^[A-Z]/.test(token));
+const PDF_FILL_TOOL_NAMES = tokensAfter(
+  read('live/lib/pdf-document/pdf-fill-pick.ts'),
+  'export const FILL_TOOL_NAMES',
+  '}',
+).filter((token) => /^[A-Z]/.test(token));
+
 // Every kind of mark, each kind's name in telemetry.
 const PDF_MARK_KIND_NAMES = tokensAfter(
   read('live/lib/pdf-document/pdf-mark-change.ts'),
@@ -593,9 +605,12 @@ export const COMPUTED_EMITTERS: Record<string, ComputedValues> = {
     values: PDF_TEXT_MARK_NAMES.map((name) => `Mark.${name}`),
   },
   'apps/live/lib/pdf-document/usePdfMarkTools.ts Pdf·Selected': {
-    values: [...PDF_TEXT_MARK_NAMES, ...PDF_SHAPE_NAMES, ...PDF_TYPED_NAMES].map(
-      (name) => `Tool.${name}`,
-    ),
+    values: [
+      ...PDF_TEXT_MARK_NAMES,
+      ...PDF_SHAPE_NAMES,
+      ...PDF_TYPED_NAMES,
+      ...PDF_FILL_TOOL_NAMES,
+    ].map((name) => `Tool.${name}`),
   },
   'apps/live/lib/pdf-document/usePdfTyping.ts Pdf·Added': {
     values: PDF_TYPED_NAMES.map((name) => `Mark.${name}`),
@@ -612,6 +627,10 @@ export const COMPUTED_EMITTERS: Record<string, ComputedValues> = {
   // A mark deleted (marks.md "Telemetry and observability": `Mark.<Kind>`), each kind's name read from the marks' own.
   'apps/live/lib/pdf-document/usePdfMarkSelection.ts Pdf·Deleted': {
     values: PDF_MARK_KIND_NAMES.map((name) => `Mark.${name}`),
+  },
+  // A fill mark placed (fields.md "Telemetry and observability": `FillMark.<Name>`), each name read from the marks' own.
+  'apps/live/lib/pdf-document/usePdfFillTool.ts Pdf·Added': {
+    values: PDF_FILL_MARK_NAMES.map((name) => `FillMark.${name}`),
   },
   'apps/live/lib/pdf-document/usePdfShapes.ts Pdf·Added': {
     values: PDF_SHAPE_NAMES.map((name) => `Mark.${name}`),

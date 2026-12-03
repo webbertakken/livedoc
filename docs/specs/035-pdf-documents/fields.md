@@ -226,8 +226,44 @@ A scanned or flat form has nothing to fill. Reviewing offers the **fill marks** 
   page's own lines and boxes; **comb spacing** by dragging the text's right handle so letters fall into boxes.
 - **Tick**, **Cross**, **Dot**, **Circle** and **Line**, placed by a press, sized to the box they land in.
 - Each is a mark ([Marks](marks.md#kinds)): live, undoable, written as an addition, and changeable until flattened.
-- The notice "This PDF has no fields. Use Text and Tick to fill it in." shows once per document when the Fill in
-  tool is first taken on such a file.
+- The notice "This PDF has no fields. Use Text and Tick to fill it in." shows once per document, in this browser,
+  the first time a fill mark's tool is taken on such a file; its action **Text** takes the Text tool `(default)`.
+
+### Placing a fill mark
+
+- **The tools** `(default)`: the toolbar's **Fill mark** ("Fill mark: Tick") holds Tick, Cross, Dot, Circle and Line behind its chevron,
+  remembered as Shape's is, Tick until another is taken; Insert > Fill marks holds the same. They are offered on any
+  PDF, with fields or none, and stay in hand as every mark tool does.
+- **The box a press lands in** is the smallest of the page's boxes holding the press whose sides are each at most
+  `PDF_FILL_BOX_MAX_PT`; a press in none of them lands in no box `(default)`.
+- **In a box** `(default)`: a Tick and a Cross fill the square centred in it, its side the box's shorter side less
+  `PDF_FILL_MARK_INSET` of it at each side; a Dot is half that square across; a Circle is the ellipse around the box,
+  `PDF_FILL_CIRCLE_OUTSET_PT` outside it; a Line crosses the box from side to side through its middle.
+- **In no box** `(default)`: each is centred on the press: a Tick and a Cross `PDF_FILL_MARK_PT` across, a Dot half
+  that, a Circle `PDF_FILL_CIRCLE_PT` wide and half as tall, a Line `PDF_FILL_LINE_PT` long and level.
+- **Their look** `(default)`: `PDF_FILL_MARK_COLOUR` at full opacity; a Tick's and a Cross's line
+  `PDF_FILL_MARK_LINE_SHARE` of their side, held between `PDF_MARK_WIDTH_MIN_PT` and `PDF_FILL_MARK_LINE_MAX_PT`; a
+  Dot's, a Circle's and a Line's `PDF_FILL_LINE_WIDTH_PT`. The toolbar's Colour is not offered for them, as for a stamp; a
+  fill mark is restyled once placed, as any mark is.
+- **As marks** `(default)`: a Tick is a Drawing of one stroke through three points, a Cross a Drawing of two strokes, a
+  Dot an Ellipse filled in its own colour, a Circle an Ellipse, a Line a Line; each but the Line carries its name as
+  its subject (Tick, Cross, Dot, Circle), which Properties shows and the file keeps as `Subj`. Once placed, each is
+  changed as its kind is ([Changing a mark](marks.md#changing-a-mark)).
+- **A press is one mark**, one step of undo; a press on a page whose lines and boxes could not be read places the
+  mark as in no box.
+
+### The page's lines and boxes
+
+Read by the engine from the page's content, its forms' too, once a page as first needed, and never sent anywhere
+`(default)`:
+
+- Every path the page draws, stroked or filled, is read as its straight segments, carried onto the page; curves,
+  slanted segments, clipping paths, text and pictures are not read, so a scanned page has none.
+- **A line** is a level or upright segment at least `PDF_RULE_MIN_PT` long; a filled rectangle no thicker than
+  `PDF_RULE_THICK_PT` and at least `PDF_RULE_MIN_PT` long is a line along its middle.
+- **A box** is a level rectangle drawn as one: a rectangle path (`re`), or four sides closed back to their start,
+  each side thicker than `PDF_RULE_THICK_PT`. A box's sides are not also read as lines.
+- At most `PDF_PAGE_RULES_MAX` lines and boxes are read a page; the rest are cut and the page says so.
 - **Detecting fields** on a flat form and turning them into real fields is Editing's
   ([Building fields](building-fields.md#detecting-fields)).
 
@@ -271,6 +307,19 @@ A scanned or flat form has nothing to fill. Reviewing offers the **fill marks** 
 | `PDF_FIELD_ROW_SLACK_PT`    | 2         | `(default)` Tops this close are one row of the tab order; safe range 0 to 6                       |
 | `PDF_MAX_FIELDS`            | 10,000    | `(default)` Fields read from one file, and places read on one page; more are shown and not listed |
 | `PDF_FIELD_DATA_MAX_BYTES`  | 8,000,000 | `(default)` An imported FDF or XFDF file; the api's body cap                                      |
+| `PDF_FILL_BOX_MAX_PT`       | 72        | `(default)` A box a fill mark is sized to, each side at most; safe range 24 to 144                |
+| `PDF_FILL_MARK_INSET`       | 0.15      | `(default)` A Tick's and a Cross's margin in a box, a share of its side; safe range 0 to 0.3      |
+| `PDF_FILL_MARK_PT`          | 10        | `(default)` A Tick and a Cross across, in no box; safe range 6 to 24                              |
+| `PDF_FILL_MARK_LINE_SHARE`  | 0.125     | `(default)` A Tick's and a Cross's line, a share of its side; safe range 0.05 to 0.2              |
+| `PDF_FILL_MARK_LINE_MAX_PT` | 3         | `(default)` A Tick's and a Cross's line at the most; safe range 1 to 6                            |
+| `PDF_FILL_MARK_COLOUR`      | `#000000` | `(default)` A fill mark's colour as placed: a written form's ink                                  |
+| `PDF_FILL_CIRCLE_PT`        | 36        | `(default)` A Circle's width in no box, half as tall; safe range 12 to 96                         |
+| `PDF_FILL_CIRCLE_OUTSET_PT` | 3         | `(default)` A Circle's room around the box it rings; safe range 0 to 12                           |
+| `PDF_FILL_LINE_PT`          | 36        | `(default)` A Line's length in no box; safe range 12 to 144                                       |
+| `PDF_FILL_LINE_WIDTH_PT`    | 1.5       | `(default)` A Circle's and a Line's line; safe range 0.5 to 4                                     |
+| `PDF_RULE_MIN_PT`           | 6         | `(default)` A segment this long or longer is a line; safe range 2 to 24                           |
+| `PDF_RULE_THICK_PT`         | 2         | `(default)` A filled rectangle this thin or thinner is a line; safe range 0.5 to 4                |
+| `PDF_PAGE_RULES_MAX`        | 5,000     | `(default)` Lines and boxes read on one page; more are cut                                        |
 
 ## Share roles
 
@@ -294,6 +343,8 @@ A scanned or flat form has nothing to fill. Reviewing offers the **fill marks** 
   `Pdf · Cleared · Fields`, `Pdf · Imported · FieldData`,
   `Pdf · Exported · FieldData`, `Pdf · Toggled · <FieldHighlightOn|FieldHighlightOff>`,
   `Pdf · Opened · Fields.<AcroForm|Xfa|None>` once per open. Never a field's name or value.
+- `Pdf · Selected · Tool.<Tick|Cross|Dot|Circle|FillLine>` as a fill mark's tool is taken, and
+  `Pdf · Added · FillMark.<Tick|Cross|Dot|Circle|Line>` as one is placed, never also as `Mark.<Kind>`.
 - `UI · Opened · PdfDocumentPanelFields` counts the Fields panel opened, as the shell counts every panel.
 - Fingerprints: `[pdf] fields-read count=<n> scripted=<n> understood=<n> xfa=<bool>` once per open, as the form is
   first read (its fields counted, those with a script not understood, those with one understood),
@@ -308,7 +359,11 @@ A scanned or flat form has nothing to fill. Reviewing offers the **fill marks** 
   `[pdf] field-unreached page=<n>` where a field scrolled to was not laid within `PDF_FIELD_REACH_MS`,
   `[pdf] field-picture-refused reason=<unreadable|too_large|files_full|failed>` where a picture chosen is not kept,
   `[pdf] field-pictures-drawn count=<n> missing=<n>` as the engine writes the copy it draws picture fields from, and
-  `[pdf] field-pictures-failed` where it could not write it.
+  `[pdf] field-pictures-failed` where it could not write it,
+  `[pdf] fill-mark-added kind=<tick|cross|dot|circle|line> boxed=<bool>` as a fill mark is placed, `[pdf] fill-mark-failed kind=<kind>` where placing one threw,
+  `[pdf] mark-refused name=<name>` where one is not, `[pdf] page-rules page=<n> lines=<n> boxes=<n> cut=<bool>` as a
+  page's lines and boxes are first read, `[pdf] page-rules-failed page=<n>` where they could not be, and
+  `[pdf] no-fields-notice` as the notice is first shown for a document.
 
 ## Errors
 

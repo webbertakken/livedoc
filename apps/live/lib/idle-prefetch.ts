@@ -1,4 +1,5 @@
 import { afterOpenedContent } from './open-path/opened-content';
+import { afterPageScripts } from './open-path/page-scripts';
 import { afterPageQuiet } from './page-quiet';
 
 // Fetch the code of surfaces the editor loads on demand (docs/specs/016-platform/web-performance.md) once the
@@ -15,7 +16,8 @@ export function prefetchWhenIdle(loaders: readonly (() => Promise<unknown>)[]): 
     for (const load of loaders) {
       if (started.has(load)) continue;
       started.add(load);
-      void load().catch(() => {});
+      // Once the page's own scripts are in (lib/open-path/page-scripts.ts).
+      void afterPageScripts(load).catch(() => {});
     }
   };
   if (typeof window.requestIdleCallback === 'function') {
