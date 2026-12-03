@@ -17,6 +17,8 @@ export type PngLoaders = {
 };
 
 type RenderedPng = { png: Uint8Array; width: number; height: number };
+/** A drawing's pixels: red, green, blue and alpha, a byte each, row by row from the top. */
+type RenderedRgba = { rgba: Uint8Array; width: number; height: number };
 
 const PNG_FONT_FAMILY = 'Inter';
 
@@ -40,21 +42,34 @@ export function createPngRenderer(loaders: PngLoaders): {
     // More faces for this render (an element's own font, fetched by the caller); Inter draws whatever they lack.
     extraFonts?: readonly Uint8Array[],
   ): Promise<RenderedPng>;
+  /** The drawing at its own size as raw pixels, for a writer that packs them itself (a sent board's PDF). */
+  renderRgba(svg: string): Promise<RenderedRgba>;
 } {
   let fonts: Promise<Uint8Array[]> | null = null;
+  const loadFonts = () =>
+    (fonts ??= Promise.all([loaders.font(), loaders.bold()]).then((all) =>
+      all.map((bytes) => new Uint8Array(bytes)),
+    ));
+  const fontOptions = async (extraFonts: readonly Uint8Array[]) => ({
+    font: {
+      fontBuffers: [...(await loadFonts()), ...extraFonts],
+      loadSystemFonts: false,
+      defaultFontFamily: PNG_FONT_FAMILY,
+    },
+  });
   return {
+    async renderRgba(svg) {
+      await ensureWasm(loaders.wasm);
+      const resvg = new Resvg(svg, await fontOptions([]));
+      const image = resvg.render();
+      const result = { rgba: image.pixels, width: image.width, height: image.height };
+      image.free();
+      resvg.free();
+      return result;
+    },
     async renderPng(svg, scale = 1, maxSide, extraFonts = []) {
       await ensureWasm(loaders.wasm);
-      fonts ??= Promise.all([loaders.font(), loaders.bold()]).then((all) =>
-        all.map((bytes) => new Uint8Array(bytes)),
-      );
-      const options = {
-        font: {
-          fontBuffers: [...(await fonts), ...extraFonts],
-          loadSystemFonts: false,
-          defaultFontFamily: PNG_FONT_FAMILY,
-        },
-      };
+      const options = await fontOptions(extraFonts);
       const at = (zoom: number) =>
         new Resvg(svg, zoom === 1 ? options : { ...options, fitTo: { mode: 'zoom', value: zoom } });
       let resvg = at(scale);
