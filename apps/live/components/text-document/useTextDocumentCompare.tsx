@@ -8,7 +8,8 @@ import type * as Y from 'yjs';
 import type { TextDocumentFormat } from '@livedoc/document';
 import { lazyPart } from '@/lib/lazy-part';
 import type { OfficeActions } from '@/lib/office/office-catalogue';
-import { makeComparison, type CompareOutcome } from '@/lib/text-document/text-document-compare';
+import type { CompareOutcome } from '@/lib/text-document/text-document-compare';
+import { lazyModule } from '@/lib/lazy-module';
 import type { CompareChoice } from './TextDocumentCompareDialog';
 import { apiListTextDocumentVersions } from '@/lib/api/text-document-versions';
 
@@ -19,6 +20,12 @@ const TextDocumentCompareDialog = lazyPart('TextDocumentCompareDialog', () =>
 
 /** The Tools item. */
 export const COMPARE_DOCUMENTS = 'compare-documents';
+
+// What a comparison runs, loaded on first use (performance.md "Loaded on first use").
+const compareCode = lazyModule(
+  'compare',
+  () => import('@/lib/text-document/text-document-compare'),
+);
 /** What a dimmed Compare documents says in This Browser (review.md "The dialog", (default)). */
 export const COMPARE_LOCAL_NOTE = 'LiveDoc only';
 export const COMPARE_LOCAL_HINT = 'Comparing needs a document stored in LiveDoc.';
@@ -67,7 +74,10 @@ export function useTextDocumentCompare({
     async (choice: CompareChoice): Promise<CompareOutcome> => {
       const doc = liveDoc.current;
       if (!doc) return { ok: false, refusal: 'unreadable' };
-      return makeComparison({
+      // Code that cannot load is said as a comparison that could not be made (logged by lazyModule).
+      const code = await compareCode.get().catch(() => null);
+      if (!code) return { ok: false, refusal: 'not-stored' };
+      return code.makeComparison({
         ownerId,
         primary: { documentId, tabId, name: documentName, format, doc },
         selected: choice.selected,

@@ -51,6 +51,7 @@ function setUp(overrides: Partial<TextDocumentConversionDeps> = {}) {
   return { deps, doc, undoManager, doors: () => doors! };
 }
 
+// performance.md "Loaded on first use": the conversion's code loads as the dialog opens, so a test waits for it.
 describe('useTextDocumentConversion', () => {
   it('downloads the document’s own format at once', () => {
     const { deps, doors } = setUp();
@@ -62,10 +63,10 @@ describe('useTextDocumentConversion', () => {
     expect(screen.queryByRole('dialog')).toBeNull();
   });
 
-  it('asks before downloading the other format, then downloads its converted copy', () => {
+  it('asks before downloading the other format, then downloads its converted copy', async () => {
     const { deps, doors } = setUp();
     act(() => doors().download('docx'));
-    expect(screen.getByRole('dialog', { name: 'Download as Word?' })).toBeTruthy();
+    expect(await screen.findByRole('dialog', { name: 'Download as Word?' })).toBeTruthy();
     expect(screen.getByText('Everything in this document fits the Word format.')).toBeTruthy();
     expect(deps.download).not.toHaveBeenCalled();
     act(() => {
@@ -75,10 +76,10 @@ describe('useTextDocumentConversion', () => {
     expect(screen.queryByRole('dialog')).toBeNull();
   });
 
-  it('converts on Convert, naming the new format, as one undo step', () => {
+  it('converts on Convert, naming the new format, as one undo step', async () => {
     const { deps, doc, undoManager, doors } = setUp();
     act(() => doors().convert!());
-    expect(screen.getByRole('dialog', { name: 'Convert to Word?' })).toBeTruthy();
+    expect(await screen.findByRole('dialog', { name: 'Convert to Word?' })).toBeTruthy();
     act(() => {
       fireEvent.click(screen.getByRole('button', { name: 'Convert' }));
     });
@@ -91,20 +92,21 @@ describe('useTextDocumentConversion', () => {
     expect(deps.setFormat).toHaveBeenLastCalledWith('odf');
   });
 
-  it('converts an OOXML document to OpenDocument', () => {
+  it('converts an OOXML document to OpenDocument', async () => {
     const doc = TextDocumentState.load([TextDocumentState.fromBody(Body.of('Hi'))]);
     const { deps, doors } = setUp({ format: 'ooxml', doc: () => doc });
     act(() => doors().convert!());
-    expect(screen.getByRole('dialog', { name: 'Convert to OpenDocument?' })).toBeTruthy();
+    expect(await screen.findByRole('dialog', { name: 'Convert to OpenDocument?' })).toBeTruthy();
     act(() => {
       fireEvent.click(screen.getByRole('button', { name: 'Convert' }));
     });
     expect(deps.setFormat).toHaveBeenCalledWith('odf');
   });
 
-  it('leaves everything on Cancel', () => {
+  it('leaves everything on Cancel', async () => {
     const { deps, doors } = setUp();
     act(() => doors().convert!());
+    await screen.findByRole('dialog');
     act(() => {
       fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
     });
@@ -124,9 +126,10 @@ describe('useTextDocumentConversion', () => {
     expect(screen.queryByRole('dialog')).toBeNull();
   });
 
-  it('says the writing is not bound yet when Convert comes before it', () => {
+  it('says the writing is not bound yet when Convert comes before it', async () => {
     const { deps, doors } = setUp({ undoManager: () => null });
     act(() => doors().convert!());
+    await screen.findByRole('dialog');
     act(() => {
       fireEvent.click(screen.getByRole('button', { name: 'Convert' }));
     });
@@ -134,12 +137,13 @@ describe('useTextDocumentConversion', () => {
     expect(deps.setFormat).not.toHaveBeenCalled();
   });
 
-  it('says a conversion that fails, and changes nothing', () => {
+  it('says a conversion that fails, and changes nothing', async () => {
     const { deps, doors } = setUp();
     const spy = vi.spyOn(TextDocumentState, 'convert').mockImplementation(() => {
       throw new Error('broken');
     });
     act(() => doors().convert!());
+    await screen.findByRole('dialog');
     act(() => {
       fireEvent.click(screen.getByRole('button', { name: 'Convert' }));
     });

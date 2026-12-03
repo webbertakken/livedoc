@@ -18,6 +18,15 @@ vi.mock('@/lib/api/text-document-versions', () => ({
   apiReadTextDocumentVersion: vi.fn(),
 }));
 
+const code = vi.hoisted(() => ({
+  fails: false,
+  make: vi.fn(async () => ({ ok: true, documentId: 'c', suggestions: 1, leftOut: 0 })),
+}));
+vi.mock('@/lib/text-document/text-document-compare', () => {
+  if (code.fails) throw new Error('offline');
+  return { makeComparison: code.make };
+});
+
 const liveDoc = { current: null as Y.Doc | null };
 const props = {
   ownerId: 'me',
@@ -46,6 +55,22 @@ describe('useTextDocumentCompare', () => {
     await expect(
       dialog.props.onCompare({ selected: { id: 's', name: 'S' }, name: '', comments: false }),
     ).resolves.toEqual({ ok: false, refusal: 'unreadable' });
+  });
+
+  // performance.md "Loaded on first use": the comparison's code loads with the act; one that cannot load is said as a
+  // comparison that could not be made.
+  it('runs the comparison from its code loaded on first use', async () => {
+    liveDoc.current = {} as Y.Doc;
+    const { result } = renderHook(() => useTextDocumentCompare({ ...props, local: false }));
+    act(() => result.current.actions[COMPARE_DOCUMENTS]!.run());
+    const dialog = result.current.dialog as ReactElement<{
+      onCompare: (choice: unknown) => Promise<unknown>;
+    }>;
+    await expect(
+      dialog.props.onCompare({ selected: { id: 's', name: 'S' }, name: '', comments: false }),
+    ).resolves.toMatchObject({ ok: true, documentId: 'c' });
+    expect(code.make).toHaveBeenCalledTimes(1);
+    liveDoc.current = null;
   });
 
   it('dims the item in This Browser, saying why', () => {

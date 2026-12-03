@@ -11,13 +11,8 @@ import { OfficeDialog } from '@/components/office/OfficeDialog';
 import { debugLog } from '@/lib/debug-log';
 import { downloadBlob } from '@/lib/download-blob';
 import type { OfficeActions } from '@/lib/office/office-catalogue';
-import {
-  printInFrame,
-  type PdfPrintContent,
-  type PrintOutcome,
-} from '@/lib/pdf-document/print-frame';
-import { startPdfEngineWorker } from '@/lib/pdf-document/pdf-engine-client';
-import { pdfPagesAsPictures } from '@/lib/text-document/print/print-pictures';
+import type { PdfPrintContent, PrintOutcome } from '@/lib/pdf-document/print-frame';
+import { printRunCode } from '@/lib/text-document/print/print-run-code';
 import { track } from '@/lib/telemetry';
 import { PDF_STEP_COPY, type PdfMade, type PdfStep, type PrintingLook } from './useTextDocumentPdf';
 
@@ -44,11 +39,13 @@ export type PrintHand = {
   readonly pictures: (bytes: Uint8Array<ArrayBuffer>) => Promise<PdfPrintContent | null>;
 };
 
+// The browser's hand runs from the print run's code, loaded on first use (performance.md "Loaded on first use").
 const browserHand: PrintHand = {
-  frame: (content) => printInFrame(content),
+  frame: async (content) => (await printRunCode.get()).printInFrame(content),
   printsPdf,
   pictures: async (bytes) => {
-    const pictures = await pdfPagesAsPictures(bytes, startPdfEngineWorker());
+    const run = await printRunCode.get();
+    const pictures = await run.pdfPagesAsPictures(bytes, run.startPdfEngineWorker());
     return pictures ? { way: 'pictures', pictures } : null;
   },
 };

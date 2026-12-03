@@ -101,6 +101,10 @@ empty one), 320 pages, 870,000 characters, typed into on page 158 and pasted int
   in, the menu bar or the toolbar fetches every one still missing at once. So a part opened for the first time is
   there already and opens within one interaction (INP under 200 ms); one opened before it arrived appears as it
   does, nothing drawn in its place.
+- Code that only an act runs (printing, Download as PDF, Keep a PDF copy, version history, comparing, converting) loads
+  the same way: fetched with the parts while idle once the surface is ready, and awaited by the act when it is not in
+  yet; one that cannot load fails the act as the act's own failure does, logged `[lazy-module] failed <name>`, and the
+  next act fetches it anew.
 - A part that cannot load (the connection gone before it was fetched) is closed again and says so in a toast,
   "That could not open. Check your connection, then try again.", logged `[lazy-part] failed <name>`; the next try
   fetches it anew.

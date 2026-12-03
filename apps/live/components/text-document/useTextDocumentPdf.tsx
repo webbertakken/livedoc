@@ -11,15 +11,11 @@ import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } fro
 import type { EditorView } from 'prosemirror-view';
 import type { Style } from '@livedoc/text-documents';
 import { OfficeDialog } from '@/components/office/OfficeDialog';
-import { openPdfFile } from '@/lib/pdf-document/open-pdf-file';
 import { debugLog } from '@/lib/debug-log';
 import { downloadBlob } from '@/lib/download-blob';
 import type { OfficeActions } from '@/lib/office/office-catalogue';
 import type { PageGeometry } from '@/lib/text-document/pagination/pagination-draw';
-import { browserMeasure, capturePages } from '@/lib/text-document/print/capture-pages';
-import { drawPictures } from '@/lib/text-document/print/capture-pictures';
-import { printFaceSource } from '@/lib/text-document/print/print-faces';
-import { printStructure } from '@/lib/text-document/print/print-tags';
+import { printRunCode } from '@/lib/text-document/print/print-run-code';
 import { track } from '@/lib/telemetry';
 
 export const DOWNLOAD_PDF_ITEM = 'download-pdf';
@@ -57,6 +53,11 @@ export const PDF_LAYOUT_FRAMES = 120;
 /** How many frames in a row the pages must stay the same to count as settled (default). */
 const SETTLED_FRAMES = 3;
 
+/** Keeps a PDF in LiveDoc as a PDF document, through the print run's code (loaded on first use). */
+const keepInLiveDoc: typeof import('@/lib/pdf-document/open-pdf-file').openPdfFile = async (
+  ...args
+) => (await printRunCode.get()).openPdfFile(...args);
+
 const nextFrame = () => new Promise<void>((done) => requestAnimationFrame(() => done()));
 
 /** Waits until `root` is laid out on its pages and they hold still, or `PDF_LAYOUT_FRAMES` have passed. */
@@ -87,7 +88,7 @@ export function useTextDocumentPdf({
   setPrinting,
   onDone,
   place,
-  keep = openPdfFile,
+  keep = keepInLiveDoc,
   openTab = (documentId) => window.open(`/document/${documentId}`, '_blank', 'noopener'),
 }: {
   readonly view: EditorView | null;
@@ -107,7 +108,7 @@ export function useTextDocumentPdf({
     readonly documentId: string;
     readonly local: boolean;
   };
-  readonly keep?: typeof openPdfFile;
+  readonly keep?: typeof keepInLiveDoc;
   readonly openTab?: (documentId: string) => unknown;
 }): {
   readonly actions: OfficeActions;
@@ -142,6 +143,10 @@ export function useTextDocumentPdf({
       const before = look.current;
       try {
         onStep(step);
+        // The run's code, loaded on first use (performance.md "Loaded on first use"), before the look changes.
+        const { browserMeasure, capturePages, drawPictures, printFaceSource, printStructure } =
+          await printRunCode.get();
+        if (cancelled()) return { ok: false, cancelled: true };
         if (before === null) setPrinting('capture');
         await settled(page, () => laidOut.current.length);
         if (cancelled()) return { ok: false, cancelled: true };
