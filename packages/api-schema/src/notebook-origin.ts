@@ -2,7 +2,7 @@
 // origin"): the notebook a document was made from, and the notebooks whose notes a board took. Untrusted on the way
 // in, so each is validated whole; a value that fails is refused, never trimmed to fit.
 
-import { DOCUMENT_DATE_MIN, DOCUMENT_DATE_SKEW_MS } from './document-dates';
+import { DOCUMENT_DATE_SKEW_MS, isDocumentDate as isDate } from './document-dates';
 import { isKeyId } from './key-id';
 
 /** One page of the notebook: its id, the tab it landed on, and the tab revision the import left. */
@@ -15,6 +15,9 @@ export type NotebookOrigin = {
   syncedAt: number;
   pages: NotebookOriginPage[];
 };
+
+/** An origin as a client sends it: the api stamps `syncedAt` itself. */
+export type NotebookOriginInput = Omit<NotebookOrigin, 'syncedAt'>;
 
 /** A notebook that wrote on a board: the layer its notes landed on, and their fingerprint as the import left them. */
 export type NotebookNote = {
@@ -54,12 +57,6 @@ export const isNotebookId = isKeyId;
 
 const isRecord = (v: unknown): v is Record<string, unknown> =>
   typeof v === 'object' && v !== null && !Array.isArray(v);
-
-const isDate = (v: unknown, now: number): v is number =>
-  typeof v === 'number' &&
-  Number.isInteger(v) &&
-  v >= DOCUMENT_DATE_MIN &&
-  v <= now + DOCUMENT_DATE_SKEW_MS;
 
 const isRev = (v: unknown): v is number =>
   typeof v === 'number' && Number.isSafeInteger(v) && v >= 0;
