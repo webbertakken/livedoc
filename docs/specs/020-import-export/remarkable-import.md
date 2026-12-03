@@ -328,7 +328,8 @@ The CLI's other answers a sync reads keep the same promise (fields added, never 
 - **Board notes** `(default)`: a board that took notes keeps, beside its origin, `notebook_notes` (JSON, the same
   migration), returned as `notebookNotes` and written as the origin is: one entry per notebook that wrote on it,
   `{ notebookId, modifiedAt, tabId, layerId, fingerprint }`, the fingerprint covering the notes layer's elements as
-  the import left them (each element's changeset fingerprint, in z-order). A board is not found by `?notebook=`.
+  the import left them (each element's changeset fingerprint, in z-order, joined by commas and hashed as one is,
+  CS6). A board is not found by `?notebook=`.
   The api refuses notes as it refuses an origin: ids as above, a fingerprint of 16 lowercase hex characters (the
   changeset fingerprint's form), one entry per notebook, at most 100 entries `(default)`.
 
@@ -359,15 +360,25 @@ A board travels to the tablet as a PDF; what is written on that PDF comes back t
   takes the **annotated board** path instead of making a document:
   - The strokes land on that tab, mapped from the page to the canvas rectangle the key names, so a note sits where it
     was written on the board as it was sent.
+  - The tablet writes on a PDF in its own units at 226 to the inch, `x` from the page's centre and `y` from its
+    top, so the sent page is 1404 units wide; a unit is `rect.width / 1404` canvas px, widths and typed text scaled
+    alike `(default)`.
+  - The **board page** is the notebook's page that shows the PDF's page (its `redir` in `cPages`, or its place in
+    `redirectionPageMap`); pages added on the tablet are left out and counted ("Pages added on the tablet were left
+    out") `(default)`. A notebook with no board page lands no notes.
   - They land on a layer named **reMarkable notes** `(default)`, made on top of the tab's layers the first time.
   - Each import replaces that layer's elements and nothing else, by a `replace` scoped to the layer
     ([Agent changesets](../024-agents/agent-changesets.md)).
   - Another tab edited since is no conflict. An element **on the notes layer** edited in LiveDoc since is
     `edited-since-import`, exit `5`, as for a notebook: `--replace-edited` replaces anyway, and `--as-new` lands
-    the notes on a new layer, "reMarkable notes 2".
+    the notes on a new layer, "reMarkable notes 2", or the next number free on the tab `(default)`.
+  - The board's notes record says what the last import left: the notes layer's id and the fingerprint of its
+    elements. The layer gone, or its elements fingerprinting otherwise, is edited since `(default)`; the record's
+    `modifiedAt` and fingerprint both unchanged is `unchanged`, nothing written.
+  - `--name` and `--in` name and file a new document, so a board ignores them.
 - A board edited after it was sent keeps its edits; the notes land where the board was when sent.
 - A key naming a document or tab the caller cannot edit, or one gone, is `board-not-found`; nothing is written.
-- An annotated PDF without the key is still `annotated-pdf`.
+- An annotated PDF without the key, or an annotated book, is still `annotated-pdf`.
 
 ## Errors
 
@@ -427,3 +438,7 @@ A board travels to the tablet as a PDF; what is written on that PDF comes back t
 - **R29** A sent board's page: 447.3 by 596.4 points, the reMarkable 2's screen at 226 dots an inch.
 - **R30** The canvas rectangle sent: the drawing grown to 3:4, at least 1404 by 1872 canvas px.
 - **R31** Tabs that send: a general tab and an Event Storming board; every other kind is `tab-not-drawable`.
+- **R32** The tablet's units on a sent page: 226 to the inch, the page 1404 wide; one is `rect.width / 1404` canvas px.
+- **R33** Pages added on the tablet beside a board's page: left out, counted as skipped.
+- **R34** `--as-new` on a board: "reMarkable notes 2", or the next number free on the tab.
+- **R35** A notes layer gone since the import: edited since.
