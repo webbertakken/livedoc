@@ -6,8 +6,9 @@ it (read-only, required, hidden, multi-line, password, several choices, a value 
 fields as the file drew them, and with every value filled in LiveDoc drawn into its field by the file's own form; a
 field value held in the live changes; a bake that writes each value into its field with its appearance, as an
 addition; and filling text, multi-line, comb, tick box, radio, dropdown and list fields on the surface, in Reviewing
-and Editing, each value sent as it is left. Dates, pictures, formats, tab order, Highlight fields, the fields panel and
-everything else here are not built.
+and Editing, each value sent as it is left; and LiveDoc's own format, check and calculation functions with their
+parser (F11), not yet read from a file's fields. Dates, pictures, formats on the surface, tab order, Highlight fields,
+the fields panel and everything else here are not built.
 
 A PDF's **fields** are the inputs it carries: text fields, tick boxes, radio groups, dropdowns, lists, buttons and
 signature fields. Filling them is Reviewing's ([Editing modes](editing-modes.md)); adding and changing them is
@@ -115,6 +116,31 @@ them with its own functions of the same names:
 - LiveDoc's functions follow Acrobat's results for the same arguments, proven by a table of cases per function;
   dates and numbers are formatted as the format says, never by the person's locale.
 - Scripts stay in the file as text, written back untouched.
+- **Literal arguments** are numbers, strings in single or double quotes, `true` and `false`, and a list of strings
+  (`new Array("a", "b")` or `["a", "b"]`); one call, an optional `;`, nothing else. A simplified field notation
+  calculation is read from between Acrobat's `BVCALC` and `EVCALC` markers; the script around it is ignored.
+- **The value held is what was typed** `(default)`, as Acrobat holds it: a format shapes only how it shows, on the
+  page and in a bake's appearance; the control shows the value held while it holds the keys.
+- **A value is checked as it is left**, by its keystroke function as Acrobat checks a committed value, then by its
+  validation; a value refused is not sent. The reasons:
+
+| Function                                       | Refused when the value left                    | Reason beside the field                                                            |
+| ---------------------------------------------- | ---------------------------------------------- | ---------------------------------------------------------------------------------- |
+| `AFNumber_Keystroke`, `AFPercent_Keystroke`    | Is not a number in the field's separator style | "Enter a number."                                                                  |
+| `AFDate_Keystroke`, `AFDate_KeystrokeEx`       | Reads as no date in the format                 | "Enter a date like 21/11/2026." (`(default)` 21 November 2026, in the format)      |
+| `AFTime_Keystroke`, `AFTime_KeystrokeEx`       | Reads as no time in the format                 | "Enter a time like 14:02." (14:02:00, in the format)                               |
+| `AFSpecial_Keystroke`, `AFSpecial_KeystrokeEx` | Does not fill the mask                         | "Enter a value like 12345." (the mask filled with 1 to 9, 0, A to Z in turn)       |
+| `AFRange_Validate`                             | Is a number outside the range                  | "Enter a number from 1 to 100.", "Enter a number of at least 1.", "… at most 100." |
+
+- A red negative style is written with its minus or brackets `(default)`: LiveDoc draws no colour into a value.
+- Dates are read by the format, and as Acrobat reads one that does not match it: its numbers in the format's order of
+  day, month and year; a two-digit year is 2000 and later; a day past its month runs into the next, as Acrobat's does.
+  Nothing is read by the person's locale or the browser's date parser.
+- **A date field** (a format holding a day, a month and a year and no time) also offers the browser's own date picker
+  `(default)`, as the shell's other date questions do; a date chosen is sent written in the field's format.
+- A calculation runs in every reader from the values shown, in the calculation order, each result written into its
+  field as a number Acrobat would write (`AFSimple_Calculate` rounds to six decimals); a result that is no finite number
+  leaves its field as it was and is logged.
 
 ## XFA
 
