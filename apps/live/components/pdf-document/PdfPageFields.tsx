@@ -42,10 +42,11 @@ const PRESSABLE =
 /** Whether a field is a control: one a person fills, or would but that the file makes it read-only. */
 const isControl = (field: PageField): boolean => isFillable({ ...field, readOnly: false });
 
-// Highlight fields: a light fill the page's words read through, edged at 3:1; a required field's edge twice as wide.
+// Highlight fields: a light fill the page's words read through, edged at 3:1 just outside the file's own border; a
+// required field's edge twice as wide.
 const TINT = 'pointer-events-none absolute bg-(--pdf-field)/50';
-const TINT_EDGE = 'border border-(--pdf-field-edge)';
-const TINT_REQUIRED = 'border-2 border-(--pdf-field-required)';
+const TINT_EDGE = 'outline outline-offset-1 outline-(--pdf-field-edge)';
+const TINT_REQUIRED = 'outline-2 outline-offset-1 outline-(--pdf-field-required)';
 
 /** Tab or ⇧Tab in a field: the order's next stop takes the keys, else the page's own Tab goes on. */
 function tabbing(filling: PdfPageFilling) {

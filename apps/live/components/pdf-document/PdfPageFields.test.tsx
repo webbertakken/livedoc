@@ -447,7 +447,7 @@ describe('moving through the fields', () => {
       ].map((tint) => [
         tint.dataset.pdfFieldTint,
         tint.getAttribute('aria-hidden'),
-        tint.className.includes('border-2'),
+        tint.className.includes('outline-2'),
       ]);
     expect(tints(true)).toEqual([
       ['given', 'true', true],

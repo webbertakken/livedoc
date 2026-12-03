@@ -158,7 +158,7 @@ test('Tab moves through a PDF’s fields in the page’s order, across pages, an
 
   // Highlight fields, on until turned off: the fillable fields tinted, the required one edged twice as wide.
   const tint = (name: string) => page.locator(`${PAGE_ONE} [data-pdf-field-tint="${name}"]`);
-  await expect(tint('given')).toHaveClass(/border-2/);
+  await expect(tint('given')).toHaveClass(/outline-2/);
   await expect(tint('town')).toBeVisible();
   await expect(tint('ref')).toHaveCount(0);
   await expect(page.locator(field('ref'))).toHaveAttribute('aria-readonly', 'true');
