@@ -176,6 +176,7 @@ export {
   type SignerCertificate,
 } from './file-signature';
 export { FieldValue } from './field-value';
+export * from './field-scripts';
 export {
   PdfChange,
   PdfChangeset,
