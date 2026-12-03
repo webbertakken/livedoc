@@ -66,7 +66,13 @@ describe('usePdfFieldFilling', () => {
 
   it('is nothing before the PDF is open', () => {
     const { result } = renderHook(() =>
-      usePdfFieldFilling({ ready: null, marking: true, author: 'Ada', focusPages: () => {}, ...MOVES }),
+      usePdfFieldFilling({
+        ready: null,
+        marking: true,
+        author: 'Ada',
+        focusPages: () => {},
+        ...MOVES,
+      }),
     );
     expect(result.current).toBeNull();
   });
