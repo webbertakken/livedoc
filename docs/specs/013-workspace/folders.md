@@ -409,6 +409,7 @@ it stays in view as the dashboard scrolls; Settings opens the same synced
   like the Help button: the muted label "Import from", then one icon button
   per shipped import source, built from one source list (today
   [Microsoft Whiteboard](../020-import-export/whiteboard-import.md),
+  [reMarkable](../020-import-export/remarkable-import.md),
   [Excalidraw](../020-import-export/excalidraw-import-export.md) and
   [draw.io](../020-import-export/drawio-import.md), in that order; a
   later source is one entry). The group is a `toolbar` named "Import from"; each

@@ -1524,6 +1524,8 @@ export const EXACT: Readonly<Record<string, string>> = {
     'Someone imported a tab from an SVG exported by Excalidraw with its scene embedded.',
   'Tab|Imported|MicrosoftWhiteboard':
     'Someone imported a Microsoft Whiteboard board as a new whiteboard tab (once per board).',
+  'Tab|Imported|Remarkable':
+    'Someone imported a reMarkable notebook as a new document, a tab per page (once per notebook).',
   'Tab|Linked|': 'A tab was linked into another document.',
   'Tab|Loaded|':
     "A tab's content was fetched for viewing (the first tab when a document opens, then each tab switched to).",

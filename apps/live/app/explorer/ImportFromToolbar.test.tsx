@@ -14,6 +14,7 @@ describe('ImportFromToolbar', () => {
     const buttons = screen.getAllByRole('button');
     expect(buttons.map((b) => b.getAttribute('aria-label'))).toEqual([
       'Import from Microsoft Whiteboard',
+      'Import from reMarkable',
       'Import from Excalidraw',
       'Import from draw.io',
     ]);
@@ -21,8 +22,10 @@ describe('ImportFromToolbar', () => {
     fireEvent.click(buttons[0]!);
     expect(onImport).toHaveBeenCalledWith('microsoft-whiteboard');
     fireEvent.click(buttons[1]!);
-    expect(onImport).toHaveBeenCalledWith('excalidraw');
+    expect(onImport).toHaveBeenCalledWith('remarkable');
     fireEvent.click(buttons[2]!);
+    expect(onImport).toHaveBeenCalledWith('excalidraw');
+    fireEvent.click(buttons[3]!);
     expect(onImport).toHaveBeenCalledWith('drawio');
   });
 

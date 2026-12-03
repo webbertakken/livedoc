@@ -245,6 +245,7 @@ export const FEATURE_ENTITY_HEX: Record<string, string> = {
   tags: '#e11d48',
   'drawio-import': '#ea580c',
   'microsoft-whiteboard-import': '#0d9488',
+  'remarkable-import': '#57534e',
   'export-tabs': '#0284c7',
   'tab-cleanup': '#2563eb',
   // Search Panel guides

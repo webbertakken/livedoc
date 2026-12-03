@@ -60,6 +60,7 @@ export const HELP_ARTICLES = {
   importTabs: 'tabs/import-tabs',
   markdownImport: 'tools/markdown-import',
   microsoftWhiteboardImport: 'explorer/microsoft-whiteboard-import',
+  remarkableImport: 'explorer/remarkable-import',
   drawioImport: 'explorer/drawio-import',
   shapeLibraries: 'explorer/shape-libraries',
   tags: 'explorer/tags',
@@ -284,6 +285,10 @@ export const HELP_LINK_COPY: Record<HelpArticleKey, { title: string; description
   microsoftWhiteboardImport: {
     title: 'Learn about Microsoft Whiteboard import',
     description: 'What a board export is and how each board becomes a document.',
+  },
+  remarkableImport: {
+    title: 'Learn about reMarkable import',
+    description: 'Which files it reads and how each notebook becomes a document.',
   },
   shapeLibraries: {
     title: 'Learn about shape libraries',

@@ -299,6 +299,58 @@ describe('importDocuments', () => {
     });
   });
 
+  it('lists the parts a document left out once it lands, and not when it fails', async () => {
+    const partly = (name: string, tabs: Tab[]): ImportDocumentSource =>
+      source(name, tabs, {
+        prepare: async () => ({
+          tabs,
+          report: landed,
+          failures: [{ title: `${name}, Page 2`, message: 'A page was skipped.' }],
+        }),
+      });
+    const huge = tab('Only', 'x'.repeat(MAX_TAB_BYTES));
+    const outcome = await importDocuments(
+      [partly('Notes', [tab('Page 1')]), partly('Big', [huge])],
+      {
+        ownerId: 'o',
+        offline: false,
+        createDocument: async () => {},
+      },
+    );
+    expect(outcome).toMatchObject({
+      failures: [
+        { title: 'Notes, Page 2', message: 'A page was skipped.' },
+        { title: 'Big', message: BOARD_TOO_BIG },
+      ],
+    });
+  });
+
+  it("says a source's own words when it is too big, before the server and after its 413", async () => {
+    const huge = tab('Only', 'x'.repeat(MAX_TAB_BYTES));
+    const tooBig = 'This notebook is too big for one document.';
+    const outcome = await importDocuments(
+      [
+        source('Big', [huge], { tooBig }),
+        source('Refused', [tab('One')], { tooBig }),
+        source('Fine', [tab('One')], { tooBig }),
+      ],
+      {
+        ownerId: 'o',
+        offline: false,
+        createDocument: async (doc) => {
+          if (doc.name === 'Refused')
+            throw new ApiError('create document', 413, 'payload_too_large');
+        },
+      },
+    );
+    expect(outcome).toMatchObject({
+      failures: [
+        { title: 'Big', message: tooBig },
+        { title: 'Refused', message: tooBig },
+      ],
+    });
+  });
+
   it('has no size limit offline', async () => {
     const huge = tab('Network', 'x'.repeat(MAX_TAB_BYTES));
     const made: NewBoardDocument[] = [];

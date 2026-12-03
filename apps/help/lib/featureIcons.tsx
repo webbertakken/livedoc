@@ -1845,6 +1845,14 @@ export const FEATURE_ICONS: Record<string, ReactNode> = {
       <path d="M6.5 14c1.5-3 3-3 4 0s2.5 3 4 0 2.5-2 3 0" />
     </Glyph>
   ),
+  // A paper tablet with a written line and its stylus.
+  'remarkable-import': (
+    <Glyph>
+      <rect x="4" y="3" width="12" height="18" rx="2" />
+      <path d="M7 8h6M7 12c1-1.2 2-1.2 3 0s2 1.2 3 0" />
+      <path d="M19.5 5v11l-1 2-1-2V5z" />
+    </Glyph>
+  ),
   'export-tabs': (
     <Glyph>
       <rect x="4" y="4" width="16" height="16" rx="2" />

@@ -5,6 +5,8 @@ import type { ImportScenes } from '@/hooks/persistence/useMsWhiteboardImport';
 import { useMsWhiteboardImportLauncher } from '@/hooks/persistence/useMsWhiteboardImportLauncher';
 import { useExcalidrawImportLauncher } from '@/hooks/persistence/useExcalidrawImportLauncher';
 import { useDrawioImportLauncher } from '@/hooks/persistence/useDrawioImportLauncher';
+import { useRemarkableImportLauncher } from '@/hooks/persistence/useRemarkableImportLauncher';
+import type { ImportNotebooks } from '@/hooks/persistence/useRemarkableImport';
 import type {
   ImportDrawioDocuments,
   ImportDrawioLibraries,
@@ -57,6 +59,27 @@ export function useExplorerImport(opts: {
     },
     [ownerId, folderId, onDocumentsCreated],
   );
+  const importNotebooks = useCallback<ImportNotebooks>(
+    async (notebooks, onProgress) => {
+      const [{ importDocuments }, { remarkableDocumentSource }] = await Promise.all([
+        import('@/lib/board-scene-import'),
+        import('@/lib/remarkable/new-document'),
+      ]);
+      return importDocuments(
+        notebooks.map((notebook) =>
+          remarkableDocumentSource(notebook, { ownerId: ownerId!, offline: false }),
+        ),
+        {
+          ownerId: ownerId!,
+          offline: false,
+          folderId,
+          ...(onProgress ? { onProgress } : {}),
+          onDocumentsCreated,
+        },
+      );
+    },
+    [ownerId, folderId, onDocumentsCreated],
+  );
   // Libraries go through the shared provider, so the Shape libraries page and My shapes see them.
   const { createLibrary } = useShapeLibraries();
   const importDrawioLibraries = useCallback<ImportDrawioLibraries>(
@@ -80,10 +103,12 @@ export function useExplorerImport(opts: {
     [ownerId, importDrawioDocuments, importDrawioLibraries],
   );
   const msWhiteboard = useMsWhiteboardImportLauncher(ownerId ? importScenes : undefined);
+  const remarkable = useRemarkableImportLauncher(ownerId ? importNotebooks : undefined);
   const excalidraw = useExcalidrawImportLauncher(ownerId ? importScenes : undefined);
   const drawio = useDrawioImportLauncher(drawioCommits);
   const openers: Partial<Record<ImportSourceId, () => void>> = {
     'microsoft-whiteboard': msWhiteboard.openMicrosoftWhiteboardImport,
+    remarkable: remarkable.openRemarkableImport,
     excalidraw: excalidraw.openExcalidrawImport,
     drawio: drawio.openDrawioImport,
   };
@@ -94,9 +119,10 @@ export function useExplorerImport(opts: {
     ) : null,
     // Null while no import is open.
     dialogs:
-      msWhiteboard.dialog || excalidraw.dialog || drawio.dialog ? (
+      msWhiteboard.dialog || remarkable.dialog || excalidraw.dialog || drawio.dialog ? (
         <>
           {msWhiteboard.dialog}
+          {remarkable.dialog}
           {excalidraw.dialog}
           {drawio.dialog}
         </>
