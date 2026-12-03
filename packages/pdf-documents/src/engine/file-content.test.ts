@@ -159,6 +159,8 @@ const field = {
   required: false,
   hidden: false,
   multiline: false,
+  comb: false,
+  maxLength: 0,
   password: false,
   severalChoices: false,
   ownValue: false,

@@ -3,6 +3,7 @@
 // of the file, typed and bounded on the way out.
 import type { WrappedPdfiumModule } from '@embedpdf/pdfium';
 import { PDF_MAX_COORDINATE, PDF_MAX_PAGE_POINTS } from '../limits';
+import type { ShownFields } from './show-fields';
 
 export type Pdfium = WrappedPdfiumModule;
 
@@ -57,6 +58,8 @@ export class ReaderFile {
   darkStep: DarkStep | null = null;
   /** The file's own marks its pages are drawn without, by id (marks.md "Changing a mark"). */
   marksHidden: ReadonlySet<string> = new Set();
+  /** The values people filled in, as the form shows them (fields.md "Filling"); null until any is shown. */
+  shownFields: ShownFields | null = null;
 
   constructor(pdfium: Pdfium) {
     this.p = pdfium;
@@ -85,6 +88,19 @@ export class ReaderFile {
     this.heap.set(bytes, this.memory);
     this.doc = this.p.FPDF_LoadMemDocument(this.memory, bytes.length, password);
     return this.doc !== 0;
+  }
+
+  /** A text copied in as the reader takes it, UTF-16 and ended: whoever asks frees it. */
+  wide(text: string): number {
+    const at = this.alloc((text.length + 1) * 2);
+    for (let n = 0; n < text.length; n += 1) {
+      const unit = text.charCodeAt(n);
+      this.heap[at + 2 * n] = unit & 0xff;
+      this.heap[at + 2 * n + 1] = unit >> 8;
+    }
+    this.heap[at + 2 * text.length] = 0;
+    this.heap[at + 2 * text.length + 1] = 0;
+    return at;
   }
 
   /** Counts a value held back: it is logged, never passed on as the file wrote it. */
@@ -201,6 +217,7 @@ export class ReaderFile {
   forget(): void {
     this.photographs.clear();
     this.marksHidden = new Set();
+    this.shownFields = null;
     this.doc = 0;
     this.memory = 0;
     this.count = 0;

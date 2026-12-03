@@ -91,6 +91,7 @@ const STOPPED = {
   layers: [] as readonly PdfLayer[],
   layerView: false,
   hideMarks: undefined,
+  showFieldValues: 0,
   canAppend: false,
   repaired: false,
   bake: { ok: false, refusal: 'unreadable' } satisfies BakeResult,
@@ -199,6 +200,7 @@ export function pdfEngineClient(
     layers: () => ask<readonly PdfLayer[]>({ method: 'layers', args: [] }),
     layerView: (hidden) => ask<boolean>({ method: 'layerView', args: [hidden] }),
     hideMarks: (ids) => ask<void>({ method: 'hideMarks', args: [ids] }),
+    showFieldValues: (values) => ask<number>({ method: 'showFieldValues', args: [values] }),
     canAppend: () => ask<boolean>({ method: 'canAppend', args: [] }),
     repaired: () => ask<boolean>({ method: 'repaired', args: [] }),
     bake: (liveChanges, pictures) =>

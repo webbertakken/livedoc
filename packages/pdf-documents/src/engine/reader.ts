@@ -29,6 +29,8 @@ import { drawPage, drawTile, pageMatrix } from './draw-page';
 import { readDocument, readPages } from './read-document';
 import { readEmbeddedFile, readEmbeddedFiles } from './read-embedded-files';
 import { readFields } from './read-fields';
+import { showFieldValues } from './show-fields';
+import type { FieldValue } from '../field-value';
 import { readMarks } from './read-marks';
 import { readLinks, readOutline } from './read-outline';
 import { readSignatures, type SignatureHeld } from './read-signatures';
@@ -98,6 +100,11 @@ export class PdfReader {
   /** The file's own marks its pages are drawn without from now on, by id; none again once another file opens. */
   hideMarks(ids: readonly string[]): void {
     this.file.marksHidden = new Set(ids);
+  }
+
+  /** Shows the values filled in the form its pages are drawn with; answers how many the fields do not take. */
+  showFieldValues(values: readonly FieldValue[]): number {
+    return showFieldValues(this.file, values);
   }
 
   drawPage(

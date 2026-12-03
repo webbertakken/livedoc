@@ -27,6 +27,10 @@ export type PageField = {
   /** Not shown, as the file says. */
   readonly hidden: boolean;
   readonly multiline: boolean;
+  /** A text field that shows one character a box, to its length. */
+  readonly comb: boolean;
+  /** The most characters a text field takes; 0 where the file gives no length. */
+  readonly maxLength: number;
   readonly password: boolean;
   /** A list that takes several options. */
   readonly severalChoices: boolean;

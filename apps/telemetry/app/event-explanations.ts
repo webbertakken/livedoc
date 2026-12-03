@@ -1078,6 +1078,13 @@ export const EXACT: Readonly<Record<string, string>> = {
     'Someone placed one of their own custom stamps, a picture they made a stamp, on a PDF page.',
   'Pdf|Created|CustomStamp':
     'Someone made a custom stamp of their own from a picture or a page of a PDF.',
+  'Pdf|Changed|Field.Text': 'Someone filled a text field of a PDF.',
+  'Pdf|Changed|Field.MultiLine': 'Someone filled a multi-line text field of a PDF.',
+  'Pdf|Changed|Field.Comb': 'Someone filled a comb field, one character a box of a PDF.',
+  'Pdf|Changed|Field.TickBox': 'Someone filled a tick box of a PDF.',
+  'Pdf|Changed|Field.Radio': 'Someone filled a radio group of a PDF.',
+  'Pdf|Changed|Field.Dropdown': 'Someone filled a dropdown of a PDF.',
+  'Pdf|Changed|Field.List': 'Someone filled a list of a PDF.',
   'Pdf|Changed|StampIdentity.Title':
     'Someone kept the title their dynamic stamps show, in Manage stamps.',
   'Pdf|Changed|StampIdentity.Organisation':

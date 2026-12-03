@@ -154,6 +154,67 @@ export const fieldsPdf = (): Uint8Array<ArrayBuffer> =>
     '<< /Type /Annot /Subtype /Widget /FT /Tx /T (name) /V (Ada) /Rect [72 700 272 720] /P 3 0 R >>',
   ]);
 
+/**
+ * One page with a comb field "postcode" of six boxes, empty, and a text field "town" of at most 12 characters; both
+ * written in Helvetica at 12 points.
+ */
+export const combPdf = (): Uint8Array<ArrayBuffer> =>
+  rawPdf([
+    '<< /Type /Catalog /Pages 2 0 R /AcroForm << /Fields [4 0 R 5 0 R] /DA (/Helv 12 Tf 0 g) /DR << /Font << /Helv 6 0 R >> >> >> >>',
+    '<< /Type /Pages /Kids [3 0 R] /Count 1 >>',
+    '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << >> /Annots [4 0 R 5 0 R] >>',
+    '<< /Type /Annot /Subtype /Widget /FT /Tx /T (postcode) /Ff 16777216 /MaxLen 6 /Rect [72 700 252 720] /P 3 0 R /F 4 >>',
+    '<< /Type /Annot /Subtype /Widget /FT /Tx /T (town) /MaxLen 12 /V (Delft) /Rect [72 660 272 680] /P 3 0 R /F 4 >>',
+    '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>',
+  ]);
+
+/**
+ * One page of a form to fill, each field labelled on the page and written in Helvetica: "name" (a text field), "notes"
+ * (multi-line), "postcode" (a comb of six), "agree" (a tick box), "size" (a radio group, Small and Large), "country"
+ * (a dropdown of three) and "languages" (a list that takes several, of three). Every field starts empty.
+ */
+export function fillablePdf(): Uint8Array<ArrayBuffer> {
+  const widget = (rect: string, rest: string): string =>
+    `<< /Type /Annot /Subtype /Widget /Rect [${rect}] /P 3 0 R /F 4 ${rest.includes('/MK') ? '' : '/MK << /BC [0.5 0.5 0.5] >> '}${rest} >>`;
+  const labels = [
+    [700, 'Name'],
+    [640, 'Notes'],
+    [560, 'Postcode'],
+    [520, 'I agree'],
+    [480, 'Size: Small, Large'],
+    [440, 'Country'],
+    [360, 'Languages'],
+  ] as const;
+  const words = labels.map(([y, text]) => `BT /F1 11 Tf 72 ${y + 5} Td (${text}) Tj ET`).join('\n');
+  const tick = (on: string) =>
+    `/AP << /N << /${on} 13 0 R /Off 14 0 R >> >> /MK << /BC [0.5 0.5 0.5] /CA (4) >> /DA (/ZaDb 0 Tf 0 g)`;
+  return rawPdf([
+    '<< /Type /Catalog /Pages 2 0 R /AcroForm << /Fields [4 0 R 5 0 R 6 0 R 7 0 R 8 0 R 11 0 R 12 0 R] /DA (/Helv 11 Tf 0 g) /DR << /Font << /Helv 15 0 R /ZaDb 16 0 R >> >> >> >>',
+    '<< /Type /Pages /Kids [3 0 R] /Count 1 >>',
+    '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 15 0 R >> >> /Contents 17 0 R /Annots [4 0 R 5 0 R 6 0 R 7 0 R 9 0 R 10 0 R 11 0 R 12 0 R] >>',
+    widget('180 695 420 715', '/FT /Tx /T (name) /TU (Your name)'),
+    widget('180 600 420 655', '/FT /Tx /T (notes) /Ff 4096'),
+    widget('180 555 330 575', '/FT /Tx /T (postcode) /Ff 16777216 /MaxLen 6'),
+    widget('180 515 196 531', `/FT /Btn /T (agree) /V /Off /AS /Off ${tick('Yes')}`),
+    '<< /FT /Btn /Ff 49152 /T (size) /V /Off /Kids [9 0 R 10 0 R] >>',
+    widget('180 475 196 491', `/Parent 8 0 R /AS /Off ${tick('Small')}`),
+    widget('260 475 276 491', `/Parent 8 0 R /AS /Off ${tick('Large')}`),
+    widget(
+      '180 435 330 455',
+      '/FT /Ch /Ff 131072 /T (country) /Opt [(Netherlands) (Norway) (Portugal)] /V ()',
+    ),
+    widget(
+      '180 340 330 395',
+      '/FT /Ch /Ff 2097152 /T (languages) /Opt [(Dutch) (English) (Portuguese)]',
+    ),
+    stream('/Type /XObject /Subtype /Form /BBox [0 0 16 16]', '0 g 3 3 10 10 re f'),
+    stream('/Type /XObject /Subtype /Form /BBox [0 0 16 16]', ''),
+    '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>',
+    '<< /Type /Font /Subtype /Type1 /BaseFont /ZapfDingbats >>',
+    stream('', words),
+  ]);
+}
+
 /** What a file that says nothing of itself answers: no protection, no properties, no form. */
 export const plainDocument: PdfDocumentInfo = {
   version: '1.7',

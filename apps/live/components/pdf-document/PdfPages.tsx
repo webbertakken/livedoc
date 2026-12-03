@@ -42,6 +42,7 @@ import {
 import type { PdfPresencePeer } from '@/lib/pdf-document/pdf-presence-store';
 import type { PdfPeerDraft } from '@/lib/pdf-document/pdf-draft-store';
 import type { PdfPageThreads } from '@/lib/pdf-document/pdf-page-threads';
+import type { PdfPageFilling } from '@/lib/pdf-document/usePdfFieldFilling';
 
 const NOTHING_SELECTED: readonly Quad[] = [];
 const NO_MARKS_CHOSEN: readonly string[] = [];
@@ -79,6 +80,7 @@ export function PdfPages({
   peers,
   drafts,
   threads = null,
+  filling = null,
 }: {
   // Hands the scroller to the view that lays the pages out and scrolls them.
   attach: (element: HTMLDivElement | null) => void;
@@ -94,7 +96,7 @@ export function PdfPages({
   // The pages' own keys (usePdfPagesInput.ts).
   onKeyDown: (event: KeyboardEvent<HTMLDivElement>) => void;
   pages: readonly PageInfo[];
-  engine: Pick<PdfEngine, 'selectText' | 'fileMarks' | 'links'>;
+  engine: Pick<PdfEngine, 'selectText' | 'fileMarks' | 'links' | 'fields'>;
   drawer: PdfPageDrawer;
   // The marks a person may change, by page: LiveDoc's and the file's own read as each page is drawn.
   marks: PdfChangeableStore;
@@ -128,6 +130,8 @@ export function PdfPages({
   drafts: readonly PdfPeerDraft[];
   // The threads on the marks (comments.md "Anchors"): counts, the one selected, how a press opens one.
   threads?: PdfPageThreads | null;
+  // The values filled in the file's fields, and how a field sends one (fields.md "Filling").
+  filling?: PdfPageFilling | null;
 }) {
   const scroller = useRef<HTMLDivElement | null>(null);
   const ref = useCallback(
@@ -240,6 +244,7 @@ export function PdfPages({
                   peerTexts={peerTexts.get(page.name) ?? NO_TEXTS}
                   peerDrafts={draftsByPage.get(page.name) ?? NO_DRAFTS}
                   threads={threads}
+                  filling={filling}
                 />
               );
             })

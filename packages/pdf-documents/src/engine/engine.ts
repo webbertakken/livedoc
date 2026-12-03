@@ -9,6 +9,7 @@ import { DARK_PAGES_LOG_EVERY } from '../limits';
 import { PdfLiveChanges } from '../live-changes';
 import { PdfThreads } from '../threads';
 import type { FileThread } from '../file-threads';
+import type { FieldValue } from '../field-value';
 import { bakeChanges } from './bake';
 import { appendPdf } from './append-pdf';
 import { exportComments } from './comments-export';
@@ -80,6 +81,8 @@ export function pdfEngineOver(
   let view: { key: string; reader: PdfReader | null } | null = null;
   // The file's own marks the pages are drawn without (marks.md "Changing a mark"), for every reader that draws them.
   let marksHidden: readonly string[] = [];
+  // The values people filled in, drawn into the fields by every reader that draws the pages (fields.md "Filling").
+  let fieldValues: readonly FieldValue[] = [];
   const dropView = () => {
     view?.reader?.close();
     view = null;
@@ -94,6 +97,7 @@ export function pdfEngineOver(
       const read = copy?.open(bytes!, password ?? '');
       if (copy && read?.ok) {
         copy.hideMarks(marksHidden);
+        copy.showFieldValues(fieldValues);
         view = { key, reader: copy };
         log(`[pdf] layer-view hidden=${new Set(hidden).size}`);
       } else {
@@ -116,6 +120,7 @@ export function pdfEngineOver(
     // Another file hides none of its marks until asked.
     marksHidden = [];
     reader.hideMarks(marksHidden);
+    fieldValues = [];
     pages = opened.ok ? opened.pages : [];
     // security.md "Scripts": counted and never run.
     if (opened.ok && opened.document.scripts > 0)
@@ -255,6 +260,13 @@ export function pdfEngineOver(
       reader.hideMarks(marksHidden);
       view?.reader?.hideMarks(marksHidden);
       log(`[pdf] marks-hidden count=${marksHidden.length}`);
+    },
+    showFieldValues: async (values) => {
+      fieldValues = [...values];
+      const refused = reader.showFieldValues(fieldValues);
+      view?.reader?.showFieldValues(fieldValues);
+      log(`[pdf] field-values-shown count=${fieldValues.length} refused=${refused}`);
+      return refused;
     },
     canAppend: async () => (await writer())?.canSaveIncrementally() === null,
     repaired: async () => (await writer())?.recoveredViaBruteForce ?? false,

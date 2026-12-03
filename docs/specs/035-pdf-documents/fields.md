@@ -1,10 +1,13 @@
 # Fields
 
-**Status: specified; a first slice is built.** Built: the engine reads a page's fields as the file holds them: each
-place a field shows, with its full name, type, value, options, label and what the file says of it (read-only,
-required, hidden, multi-line, password, several choices, a value of one's own); a page drawn with its fields as the
-file drew them; a field value held in the live changes; and a bake that writes each value into its field with its appearance, as an addition. Filling on the
-surface, the fields panel, formats and everything a person sees are not built.
+**Status: specified; filling is built in part.** Built: the engine reads a page's fields as the file holds them: each
+place a field shows, with its full name, type, value, options, label, its length and comb and what the file says of
+it (read-only, required, hidden, multi-line, password, several choices, a value of one's own); a page drawn with its
+fields as the file drew them, and with every value filled in LiveDoc drawn into its field by the file's own form; a
+field value held in the live changes; a bake that writes each value into its field with its appearance, as an
+addition; and filling text, multi-line, comb, tick box, radio, dropdown and list fields on the surface, in Reviewing
+and Editing, each value sent as it is left. Dates, pictures, formats, tab order, Highlight fields, the fields panel and
+everything else here are not built.
 
 A PDF's **fields** are the inputs it carries: text fields, tick boxes, radio groups, dropdowns, lists, buttons and
 signature fields. Filling them is Reviewing's ([Editing modes](editing-modes.md)); adding and changing them is
@@ -17,7 +20,7 @@ so a PDF's are always its fields. The research is [Fields](../../research/pdf-do
 | ------------------- | ------------------------------------------------------------------------------------------------------------ | ----------------------------------- |
 | **Text**            | Typing one line; a **multi-line** one wraps and takes Enter                                                  | A text field                        |
 | **Comb**            | Typing one character a box, to its length                                                                    | A text field with the comb flag     |
-| **Password**        | Typing; shown as dots; never kept in history, search text or logs                                            | A text field with the password flag |
+| **Password**        | Nothing: shown as the file drew it `(default)`, see below                                                    | A text field with the password flag |
 | **Date**            | Typing, or a date picker where its format is a date                                                          | A text field with a date format     |
 | **Tick box**        | Pressing; on or off                                                                                          | A button field, check box           |
 | **Radio group**     | Pressing one of its buttons; one at most is on                                                               | A button field, radio               |
@@ -36,6 +39,8 @@ so a PDF's are always its fields. The research is [Fields](../../research/pdf-do
   is not shown.
 - **A password field's value is never read out of the file** `(default)`: the engine answers it empty, so it reaches
   no screen, history, search text or log; a file that stores one keeps it untouched.
+- **A password field takes no value in LiveDoc** `(default)`: a value filled is a live change every reader receives
+  and the history keeps, which a password must never be; the field shows as the file drew it and is not a control.
 - A field of a type LiveDoc does not know is shown as the file drew it, takes no value and is not listed.
 - A barcode field is shown as the file drew it and takes no value ([Parity matrix](parity-matrix.md#left-out)).
 
@@ -43,7 +48,18 @@ so a PDF's are always its fields. The research is [Fields](../../research/pdf-do
 
 - **In Reviewing a field is a real control** over its place on the page, with the file's own font, size, colour and
   alignment as far as the browser can match them; leaving it draws the value into the page as the file's appearance
-  will have it.
+  will have it. The control shows its value only while it holds the keys; otherwise the page's drawing shows through.
+- **A value filled shows on the page for everyone**, in every mode, drawn by the file's own form: the engine sets each
+  value into its field, and the pages, tiles and thumbnails are drawn again. A value taken back shows the stored
+  file's again. A value the file's field does not take (read-only, none of its options) is not shown, as the bake does
+  not write it.
+- **A list given none or several options** is shown by LiveDoc's own list over the field, in every mode `(default)`:
+  the reader draws a list with one option chosen; the bake writes every option chosen.
+- Setting a value performs nothing of the file: no focus, keystroke, format or action of the field is asked for
+  ([Security](security.md#links-and-actions)).
+- **A value is held as text**: a tick box's is its on value, or `Off`; a radio group's, the on value of the button
+  chosen; a dropdown's and a list's, the option's label; a list that takes several, the labels chosen, in its order.
+- **A comb field** shows one character a box: the control spaces its letters to the field's length.
 - **Writing direction** is taken from what is typed: a value whose first strong character is of a right-to-left
   script is laid out right to left, and digits are written as typed `(default)`; there is no direction or digit
   setting.
@@ -177,12 +193,14 @@ A scanned or flat form has nothing to fill. Reviewing offers the **fill marks** 
 
 ## Telemetry and observability
 
-- `Pdf · Changed · Field.<Type>` when a value is sent, `Pdf · Cleared · Fields`, `Pdf · Imported · FieldData`,
+- `Pdf · Changed · Field.<Text|MultiLine|Comb|TickBox|Radio|Dropdown|List|Date|Picture>` when a value is sent, `Pdf · Cleared · Fields`, `Pdf · Imported · FieldData`,
   `Pdf · Exported · FieldData`, `Pdf · Toggled · <FieldHighlightOn|FieldHighlightOff>`,
   `Pdf · Opened · Fields.<AcroForm|Xfa|None>` once per open. Never a field's name or value.
 - Fingerprints: `[pdf] fields-read count=<n> scripted=<n> understood=<n> xfa=<bool>`,
   `[pdf] field-refused reason=<format|validate|length|option|locked|read-only>`,
-  `[pdf] calculation-skipped reason=<reason>`.
+  `[pdf] calculation-skipped reason=<reason>`, `[pdf] field-filled type=<type>` as a value is sent,
+  `[pdf] field-values-shown count=<n> refused=<n>` as the engine draws the values filled, and
+  `[pdf] field-values-failed reason=<reason>` where it could not be told them.
 
 ## Errors
 

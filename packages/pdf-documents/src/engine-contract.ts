@@ -4,6 +4,7 @@
 import type { CommentsExported, CommentsFileFormat, CommentsImported } from './comments-file';
 import type { EmbeddedFiles } from './embedded-file';
 import type { FileThread } from './file-threads';
+import type { FieldValue } from './field-value';
 import type { PageField } from './file-field';
 import type { FileSignature } from './file-signature';
 import type { LinkTarget } from './link-target';
@@ -299,6 +300,12 @@ export type PdfEngine = {
    * never changed: a bake still reads every mark it holds.
    */
   hideMarks(ids: readonly string[]): Promise<void>;
+  /**
+   * The values people filled in (fields.md "Filling"), drawn into their fields on every page, tile and thumbnail
+   * from now on, each field given none as the stored file holds it; answers how many values the file's fields do not
+   * take, which are not shown. None until asked, and none again for a file opened after. The file is never changed.
+   */
+  showFieldValues(values: readonly FieldValue[]): Promise<number>;
   /**
    * Whether the open file can take an addition; a file opened only by rebuilding it cannot, and its changes are
    * written as a rewritten file (opening.md "Damaged files"). Asking reads the whole file a second time.

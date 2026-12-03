@@ -61,6 +61,12 @@ function tokensAfter(source: string, marker: string, close: string): string[] {
 // A PDF document's view: its page displays and the ways a zoom is asked for.
 const PDF_VIEW = read('live/lib/pdf-document/usePdfView.ts');
 const PDF_REFUSALS = read('live/lib/pdf-document/pdf-refusals.ts');
+// A PDF's fields, each type's name in telemetry.
+const PDF_FIELD_KINDS = tokensAfter(
+  read('live/lib/pdf-document/pdf-field-fill.ts'),
+  'export type PdfFieldKind =',
+  ';',
+);
 // A PDF's text marks, each kind's name in telemetry.
 const PDF_TEXT_MARK_NAMES = tokensAfter(
   read('live/lib/pdf-document/pdf-text-mark.ts'),
@@ -571,6 +577,11 @@ export const COMPUTED_EMITTERS: Record<string, ComputedValues> = {
       'RotateView.Clockwise',
       'RotateView.Counterclockwise',
     ],
+  },
+  // A field filled (docs/specs/035-pdf-documents/fields.md "Telemetry and observability": `Field.<Type>`), each type's
+  // name read from the fill's own `PdfFieldKind`.
+  'apps/live/lib/pdf-document/pdf-field-fill.ts Pdf·Changed': {
+    values: PDF_FIELD_KINDS.map((kind) => `Field.${kind}`),
   },
   'apps/live/lib/pdf-document/usePdfView.ts Pdf·Zoomed': {
     values: tokensAfter(PDF_VIEW, 'export type PdfZoomWay =', ';'),
