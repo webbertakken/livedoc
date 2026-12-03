@@ -994,3 +994,27 @@ export function picturesPdf(): Uint8Array<ArrayBuffer> {
   );
   return pdf;
 }
+
+/**
+ * A flat form (fields.md "The page's lines and boxes"): one page of no fields drawing a 100-point box at 72,600 and a
+ * 14-point tick box at 300,600 (each `re`), an underline 200 long at 72,500, a half-point filled rule at 72,450, a box
+ * of four sides closed at 300,450, an upright line at 500,100, and what is no line: a curve, a slanted line and a
+ * stroke 3 points long; and a form drawn at 100,100 holding a 20-point box.
+ */
+export const flatFormPdf = (): Uint8Array<ArrayBuffer> =>
+  rawPdf([
+    '<< /Type /Catalog /Pages 2 0 R >>',
+    '<< /Type /Pages /Kids [3 0 R] /Count 1 >>',
+    '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /XObject << /Fx 5 0 R >> >> /Contents 4 0 R >>',
+    stream(
+      '',
+      [
+        '0 0 0 RG 1 w 72 600 100 100 re S 300 600 14 14 re S',
+        '72 500 m 272 500 l S 0 0 0 rg 72 450 200 0.5 re f',
+        '300 450 m 320 450 l 320 470 l 300 470 l h S 500 100 m 500 200 l S',
+        '400 300 m 420 340 440 340 460 300 c S 400 400 m 450 450 l S 72 400 m 75 400 l S',
+        'q 1 0 0 1 100 100 cm /Fx Do Q',
+      ].join(' '),
+    ),
+    stream('/Type /XObject /Subtype /Form /BBox [0 0 50 50]', '0 0 0 RG 0 0 20 20 re S'),
+  ]);

@@ -9,6 +9,7 @@ import {
   PDF_PAGE_PICTURES_MAX,
   PDF_PICTURE_HANDED_MAX_PIXELS,
 } from '../limits';
+import { compose, IDENTITY, matrixOf } from './object-matrix';
 import type { ReaderFile } from './reader-file';
 
 // FPDF_PAGEOBJ_IMAGE and FPDF_PAGEOBJ_FORM.
@@ -33,22 +34,6 @@ const LIMITS: PictureLimits = {
   pixels: PDF_PICTURE_HANDED_MAX_PIXELS,
 };
 
-/** `inner` then `outer`: a matrix of a form's content, carried onto the page through the form's own. */
-function compose(inner: PageMatrix, outer: PageMatrix): PageMatrix {
-  const [a, b, c, d, e, f] = inner;
-  const [A, B, C, D, E, F] = outer;
-  return [
-    a * A + b * C,
-    a * B + b * D,
-    c * A + d * C,
-    c * B + d * D,
-    e * A + f * C + E,
-    e * B + f * D + F,
-  ];
-}
-
-const IDENTITY: PageMatrix = [1, 0, 0, 1, 0, 0];
-
 /** The box around a matrix's unit square. */
 function boxOf([a, b, c, d, e, f]: PageMatrix): PagePicture['box'] {
   const xs = [e, a + e, c + e, a + c + e];
@@ -59,14 +44,6 @@ function boxOf([a, b, c, d, e, f]: PageMatrix): PagePicture['box'] {
     right: Math.max(...xs),
     top: Math.max(...ys),
   };
-}
-
-/** An object's matrix as the reader holds it, each part held within reach of the page; null where none is read. */
-function matrixOf(file: ReaderFile, object: number, at: number): PageMatrix | null {
-  if (!file.p.FPDFPageObj_GetMatrix(object, at)) return null;
-  return [0, 4, 8, 12, 16, 20].map((offset) =>
-    file.held(file.runtime.getValue(at + offset, 'float')),
-  ) as unknown as PageMatrix;
 }
 
 /** The names of a picture's filters, in order. */

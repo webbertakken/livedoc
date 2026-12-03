@@ -28,26 +28,26 @@ written into the file as a standard annotation, so any reader shows it. The rese
 
 ## Kinds
 
-| Kind                             | Made by                                                                                 | In the file                        |
-| -------------------------------- | --------------------------------------------------------------------------------------- | ---------------------------------- |
-| **Highlight**                    | Selecting text with the tool in hand, or the tool on a selection                        | `Highlight`                        |
-| **Underline**                    | The same                                                                                | `Underline`                        |
-| **Strikethrough**                | The same                                                                                | `StrikeOut`                        |
-| **Squiggly underline**           | The same                                                                                | `Squiggly`                         |
-| **Insert text**                  | A press between two characters; the words to insert are its comment                     | `Caret`                            |
-| **Replace text**                 | Selecting text; a strikethrough and an insert, grouped as one mark                      | `StrikeOut` grouped with a `Caret` |
-| **Note**                         | A press on the page; a small glyph with a comment                                       | `Text`                             |
-| **Text**                         | A press or a drag; words typed straight onto the page                                   | `FreeText`                         |
-| **Callout**                      | A press on what is meant, then a press for the text; a line joins them                  | `FreeText` with a callout line     |
-| **Drawing**                      | Freehand strokes; strokes made within `PDF_DRAWING_JOIN_MS` are one mark                | `Ink`                              |
-| **Line**, **Arrow**              | A drag                                                                                  | `Line`                             |
-| **Rectangle**, **Ellipse**       | A drag; ⇧ keeps it square or round                                                      | `Square`, `Circle`                 |
-| **Polygon**, **Connected lines** | A press a corner; a double press or Enter ends it                                       | `Polygon`, `PolyLine`              |
-| **Cloud**                        | As a polygon, with a cloudy edge                                                        | `Polygon` with a cloudy border     |
-| **Stamp**                        | Choosing a stamp, then a press                                                          | `Stamp`                            |
-| **Pinned file**                  | Choosing a file, then a press; a paperclip glyph that holds the file                    | `FileAttachment`                   |
-| **Tick**, **Cross**, **Dot**     | A press; fill marks for a PDF with no fields ([Fields](fields.md#a-pdf-with-no-fields)) | `Stamp`                            |
-| **Area highlight**               | The highlight tool dragged where there is no text (a scan, a picture)                   | `Square`, filled                   |
+| Kind                                               | Made by                                                                                | In the file                                                                                |
+| -------------------------------------------------- | -------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
+| **Highlight**                                      | Selecting text with the tool in hand, or the tool on a selection                       | `Highlight`                                                                                |
+| **Underline**                                      | The same                                                                               | `Underline`                                                                                |
+| **Strikethrough**                                  | The same                                                                               | `StrikeOut`                                                                                |
+| **Squiggly underline**                             | The same                                                                               | `Squiggly`                                                                                 |
+| **Insert text**                                    | A press between two characters; the words to insert are its comment                    | `Caret`                                                                                    |
+| **Replace text**                                   | Selecting text; a strikethrough and an insert, grouped as one mark                     | `StrikeOut` grouped with a `Caret`                                                         |
+| **Note**                                           | A press on the page; a small glyph with a comment                                      | `Text`                                                                                     |
+| **Text**                                           | A press or a drag; words typed straight onto the page                                  | `FreeText`                                                                                 |
+| **Callout**                                        | A press on what is meant, then a press for the text; a line joins them                 | `FreeText` with a callout line                                                             |
+| **Drawing**                                        | Freehand strokes; strokes made within `PDF_DRAWING_JOIN_MS` are one mark               | `Ink`                                                                                      |
+| **Line**, **Arrow**                                | A drag                                                                                 | `Line`                                                                                     |
+| **Rectangle**, **Ellipse**                         | A drag; ⇧ keeps it square or round                                                     | `Square`, `Circle`                                                                         |
+| **Polygon**, **Connected lines**                   | A press a corner; a double press or Enter ends it                                      | `Polygon`, `PolyLine`                                                                      |
+| **Cloud**                                          | As a polygon, with a cloudy edge                                                       | `Polygon` with a cloudy border                                                             |
+| **Stamp**                                          | Choosing a stamp, then a press                                                         | `Stamp`                                                                                    |
+| **Pinned file**                                    | Choosing a file, then a press; a paperclip glyph that holds the file                   | `FileAttachment`                                                                           |
+| **Tick**, **Cross**, **Dot**, **Circle**, **Line** | A press; fill marks for a PDF with no fields ([Fields](fields.md#placing-a-fill-mark)) | A Tick and a Cross `Ink`, a Dot and a Circle `Circle`, a Line `Line`, each named in `Subj` |
+| **Area highlight**                                 | The highlight tool dragged where there is no text (a scan, a picture)                  | `Square`, filled                                                                           |
 
 - A [drawn signature](signing.md#drawn-signatures) is placed as a mark and has its own rules. A
   [redaction mark](redaction-and-protection.md#marking) is Editing's. A link is page furniture, added in Editing
