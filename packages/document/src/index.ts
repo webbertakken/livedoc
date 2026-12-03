@@ -830,6 +830,8 @@ export * from './stroke-points-cache';
 export * from './freehand-points';
 export * from './stroke-points-debug';
 export * from './pen-colours';
+export * from './pen-widths';
+export * from './url-safety';
 export * from './standard-colours';
 export * from './custom-colours';
 export * from './stock-colours';

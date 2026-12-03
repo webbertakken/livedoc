@@ -35,8 +35,8 @@ describe('the document page’s first load', () => {
     ['hooks/editor/usePhotoReread.ts', '@/lib/photo-detect'],
     ['components/canvas/view-readers.tsx', '@/components/canvas/Minimap'],
     ['components/canvas/ElementFaceRouter.tsx', '@/components/canvas/SequenceFace'],
-    ['hooks/canvas/useBoardSceneInsert.ts', '@/lib/board-scene/land'],
-    ['hooks/persistence/useBoardSceneImport.ts', '@/lib/board-scene/land'],
+    ['hooks/canvas/useBoardSceneInsert.ts', '@livedoc/board-scene/land'],
+    ['hooks/persistence/useBoardSceneImport.ts', '@livedoc/board-scene/land'],
     ['hooks/persistence/useBoardSceneImport.ts', '@/lib/board-scene-import'],
   ])('%s loads %s on demand', (file, module) => {
     expect(importsOf(file)).not.toContain(module);

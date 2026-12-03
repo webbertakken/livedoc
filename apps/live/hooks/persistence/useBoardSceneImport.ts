@@ -4,7 +4,7 @@
 // named and dated as its board (lib/board-scene-import, shared with the Explorer page).
 
 import type { Tab } from '@livedoc/document';
-import type { BoardScene } from '@/lib/board-scene/scene';
+import type { BoardScene } from '@livedoc/board-scene/scene';
 import type { ImportImageProgress } from '@/lib/import-images';
 import type { ImportOutcome } from '@/lib/import-tab';
 import { isOfflineId } from '@/lib/offline/offline-store';
@@ -52,6 +52,7 @@ export function useBoardSceneImport(deps: BoardSceneImportDeps) {
       profile: whiteboard ? 'whiteboard' : 'diagram',
       placement: { kind: 'origin' },
       mintId: () => crypto.randomUUID(),
+      log: debugLog,
     });
     if (!landed.ok) return { status: 'error', error: landed.message };
     const { elements, images } = await finishLanding(landed, {

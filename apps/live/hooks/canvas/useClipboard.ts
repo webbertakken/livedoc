@@ -60,7 +60,7 @@ import {
   excalidrawTextFromPaste,
   isExcalidrawFileCandidate,
 } from '@/lib/excalidraw-paste';
-import type { BoardScene } from '@/lib/board-scene/scene';
+import type { BoardScene } from '@livedoc/board-scene/scene';
 import { debugLog } from '@/lib/debug-log';
 import { track } from '@/lib/telemetry';
 import { trackDuplicated } from '@/lib/element-telemetry';

@@ -1,6 +1,6 @@
 // A scene's image bytes as the import image pipeline's source
 // (docs/specs/020-import-export/import-image-pipeline.md "What goes in").
-import type { ImportImageSource } from '@/lib/import-images';
+import type { ImportImageSource } from './image-request';
 import type { SceneAsset } from './scene';
 
 export function sceneImageSource(asset: SceneAsset | undefined): ImportImageSource | null {

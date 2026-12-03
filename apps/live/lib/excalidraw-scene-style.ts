@@ -2,7 +2,7 @@
 // "Scene mapping"): colours stay light-reference (the landing decides ink and stock colours),
 // element opacity multiplies into every colour, freedraw reports the width Excalidraw paints.
 
-import type { SceneColour, SceneHead, SceneStroke, SceneText } from './board-scene/scene';
+import type { SceneColour, SceneHead, SceneStroke, SceneText } from '@livedoc/board-scene/scene';
 import { EXCALIDRAW_NOTE, type SceneNotes } from './excalidraw-scene-notes';
 import type { ExcalidrawElement } from './excalidraw-types';
 

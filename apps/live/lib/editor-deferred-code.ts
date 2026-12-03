@@ -48,7 +48,7 @@ export const loadSessionElementSettings = () =>
 
 // A board scene's landing (docs/specs/020-import-export/board-scene.md "In the editor"): what a paste, a drop or an
 // import of another tool's board runs.
-export const loadBoardSceneLanding = () => import('@/lib/board-scene/land');
+export const loadBoardSceneLanding = () => import('@livedoc/board-scene/land');
 export const loadBoardSceneImport = () => import('@/lib/board-scene-import');
 
 export const DOCUMENT_CONTENT_CODE = [

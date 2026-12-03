@@ -3,7 +3,7 @@
 // children in document order, the layers, and geometry resolved from
 // parent-relative to canvas coordinates.
 
-import { withinImportReach } from '@/lib/import-coords';
+import { withinImportReach } from '@livedoc/board-scene/reach';
 import { readColour } from './colour';
 import { parseStyle, type DrawioStyle } from './style';
 

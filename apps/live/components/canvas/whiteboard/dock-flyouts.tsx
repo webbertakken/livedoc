@@ -10,13 +10,9 @@ import {
   penColourCss,
   whiteboardBackgroundOf,
   type Appearance,
-} from '@livedoc/document';
-import {
   WHITEBOARD_PEN_WIDTHS,
-  PEN_NAMES,
-  penAdjustsColour,
-  type WhiteboardPen,
-} from '@/lib/whiteboard-prefs';
+} from '@livedoc/document';
+import { PEN_NAMES, penAdjustsColour, type WhiteboardPen } from '@/lib/whiteboard-prefs';
 import {
   PEN_CURSOR_VARIANTS,
   penCursorSvg,

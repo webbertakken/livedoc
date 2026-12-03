@@ -18,14 +18,15 @@ arrows, images and frames. See [Sketch mode](../023-draw-mode/draw-mode.md)
 
 ## Where it lives
 
-`apps/live/lib/board-scene/`, a folder of small pure modules (no DOM, no
-React), consumed only by the live editor. It moves to the package `@livedoc/board-scene` so the CLI lands notebooks
-too (specified, not built; [reMarkable import](remarkable-import.md#the-cli-door)):
+The package `@livedoc/board-scene` (`packages/board-scene/`), small pure modules (no DOM, no React), so the editor and
+the CLI land alike ([reMarkable import](remarkable-import.md#the-cli-door)):
 
 - `scene.ts`: the scene's types, the contract every parser codes against.
 - `land.ts`: `landBoardScene(scene, options)`, the landing.
 - One module per concern beside it (colours, widths, text, per-kind landing,
   placement, report), each unit-tested in Node.
+- The caller hands the landing its ids (`mintId`) and its trace logger (`log`): the editor's debug log, a
+  script's console.
 
 The editor wiring (paste, the Import dialog's commit paths, the paste notice)
 lives in hooks and components, see "In the editor" below.

@@ -9,7 +9,7 @@ import {
   type Element,
   type EditorMode,
 } from '@livedoc/document';
-import type { ImportImageRequest } from '@/lib/import-images';
+import type { ImportImageRequest } from './image-request';
 import { createLandContext, LANDING_RULES, type LandContext } from './context';
 import { landFrame, landImage, landShape, landSticky, landText } from './land-boxes';
 import { landArrow } from './land-connectors';
@@ -19,8 +19,7 @@ import { placementOffset, translateItem, type BoardScenePlacement } from './plac
 import { mergeNotes, type BoardSceneReport } from './report';
 import { compactLanded } from './compact';
 import type { BoardScene, SceneAsset, SceneItem, SceneItemKind } from './scene';
-import { debugLog } from '@/lib/debug-log';
-import { withinImportReach } from '@/lib/import-coords';
+import { withinImportReach } from './reach';
 
 export type { BoardScenePlacement } from './placement';
 export type { BoardSceneReport } from './report';
@@ -29,12 +28,15 @@ export type { BoardSceneReport } from './report';
 const SCENE_DEFAULT_TITLE = 'Whiteboard';
 
 export type BoardSceneProfile = 'whiteboard' | 'diagram';
+/** Where the landing writes its trace lines (`[board-scene] landed`): the editor's debug log, the CLI's stderr. */
+export type BoardSceneLog = (message: string, details: unknown) => void;
 export type LandOptions = {
   profile: BoardSceneProfile;
   placement: BoardScenePlacement;
   mintId: () => string;
   /** Elements the target tab can still take; absent: a whole tab's worth. */
   room?: number;
+  log: BoardSceneLog;
 };
 export type BoardSceneTabPatch = {
   // A whiteboard profile's tab opens in Draw mode (docs/specs/007-editor/editor-modes.md
@@ -143,7 +145,7 @@ function tabPatchOf(scene: BoardScene, profile: BoardSceneProfile): BoardSceneTa
 export function landBoardScene(scene: BoardScene, options: LandOptions): LandResult {
   const room = options.room ?? MAX_ELEMENTS_PER_TAB;
   if (scene.items.length > room) {
-    debugLog('[board-scene] rejected', {
+    options.log('[board-scene] rejected', {
       rejection: 'too-many-elements',
       items: scene.items.length,
       room,
@@ -198,7 +200,7 @@ export function landBoardScene(scene: BoardScene, options: LandOptions): LandRes
   for (const kind of landedKinds) if (kind) landed[kind] = (landed[kind] ?? 0) + 1;
   const report: BoardSceneReport = { landed, ...mergeNotes([...scene.notes, ...ctx.notes()]) };
   const elements = compactLanded(slots.filter((el): el is Element => el !== null));
-  debugLog('[board-scene] landed', {
+  options.log('[board-scene] landed', {
     source: scene.source,
     profile,
     placement: options.placement.kind,
@@ -207,6 +209,6 @@ export function landBoardScene(scene: BoardScene, options: LandOptions): LandRes
     degraded: report.degraded,
     skipped: report.skipped,
   });
-  for (const rule of report.skipped) debugLog('[board-scene] skipped', rule);
+  for (const rule of report.skipped) options.log('[board-scene] skipped', rule);
   return { ok: true, elements, imageRequests, report, tabPatch: tabPatchOf(scene, profile) };
 }

@@ -18,7 +18,7 @@ import {
   type Element,
   type Tab,
 } from '@livedoc/document';
-import type { BoardScene } from '@/lib/board-scene/scene';
+import type { BoardScene } from '@livedoc/board-scene/scene';
 import type { DrawioInput } from '@/lib/drawio/import';
 import { DRAWIO_TAB_FILE_ACCEPT } from '@/lib/drawio/limits';
 import { mergeImportedTab } from '@/lib/import-merge';

@@ -2,7 +2,7 @@
 import { cleanup, renderHook } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { Element, StickyElement, Tab } from '@livedoc/document';
-import type { BoardScene } from '@/lib/board-scene/scene';
+import type { BoardScene } from '@livedoc/board-scene/scene';
 import { serialiseElements } from '@/lib/clipboard-payload';
 import { excalidrawBuilder, excalidrawText } from '@/lib/excalidraw-fixtures';
 import { DROP_NOT_A_SCENE, EXCALIDRAW_CLIPBOARD_MIME } from '@/lib/excalidraw-paste';

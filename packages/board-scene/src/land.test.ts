@@ -6,7 +6,7 @@ import {
   type Element,
 } from '@livedoc/document';
 import { LANDING_RULES } from './context';
-import { IMPORT_COORD_MAX } from '@/lib/import-coords';
+import { IMPORT_COORD_MAX } from './reach';
 import { landBoardScene, type LandOptions } from './land';
 import type { SceneItem } from './scene';
 import { boardScene, countingIds, inkStroke, sceneText, syntheticInkBoard } from './test-scenes';
@@ -16,6 +16,7 @@ const options = (over: Partial<LandOptions> = {}): LandOptions => ({
   profile: 'whiteboard',
   placement: { kind: 'origin' },
   mintId: countingIds(),
+  log: () => {},
   ...over,
 });
 const rect = (key: string, x = 0, over: Partial<SceneItem> = {}): SceneItem =>

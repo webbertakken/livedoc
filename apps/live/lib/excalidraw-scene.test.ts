@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { SceneConnector, SceneImage, SceneItem, SceneShape } from './board-scene/scene';
+import type { SceneConnector, SceneImage, SceneItem, SceneShape } from '@livedoc/board-scene/scene';
 import { readExcalidrawEnvelope } from './excalidraw-envelope';
 import {
   excalidrawBuilder,

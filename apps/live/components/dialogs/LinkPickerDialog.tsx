@@ -9,7 +9,7 @@ import {
 } from '@livedoc/ui';
 import { Dialog } from '@/components/dialogs/Dialog';
 import { HelpArticleLink } from '@/components/primitives/HelpArticleLink';
-import { normaliseUrl } from '@/lib/url-safety';
+import { normaliseUrl } from '@livedoc/document';
 import type { ElementLink } from '@livedoc/document';
 import { DialogFooter } from '@/components/dialogs/DialogFooter';
 
