@@ -118,7 +118,7 @@ export async function listTrash(
   caller: { owner: string; verifiedAccountId: string | null },
 ): Promise<TrashedDocument[]> {
   const res = await env.DB.prepare(
-    `SELECT d.id, d.name, d.team_id, t.name AS team_name, d.trashed_at, d.trash_reason
+    `SELECT d.id, d.name, d.team_id, t.name AS team_name, d.folder_id, d.trashed_at, d.trash_reason
        FROM documents d
        LEFT JOIN teams t ON t.id = d.team_id
       WHERE d.trashed_at IS NOT NULL
@@ -133,6 +133,7 @@ export async function listTrash(
       name: string;
       team_id: string | null;
       team_name: string | null;
+      folder_id: string | null;
       trashed_at: number;
       trash_reason: string | null;
     }>();
@@ -141,6 +142,7 @@ export async function listTrash(
     name: r.name,
     teamId: r.team_id ?? null,
     teamName: r.team_id ? (r.team_name ?? null) : null,
+    folderId: r.folder_id ?? null,
     trashedAt: r.trashed_at,
     purgeAt: trashPurgeDueAt(r.trashed_at),
     reason: r.trash_reason === 'empty' ? 'empty' : 'deleted',

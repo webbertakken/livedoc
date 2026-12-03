@@ -227,6 +227,8 @@ export type ChangesetReplaceBody = {
   kind?: 'board' | 'sheet';
   elements?: unknown[];
   layout?: 'auto' | 'preserve';
+  // With elements: replace only this layer's, made on top when the tab has none (agent-changesets.md).
+  layer?: string;
   theme?: string;
   // The new tab's finish (docs/specs/008-canvas/finish.md).
   finish?: Finish;

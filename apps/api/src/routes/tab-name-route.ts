@@ -66,7 +66,8 @@ export async function handleTabRename(
   console.info('[changeset] tab-renamed', { documentId: id, tabId, rev });
   // Awaited, bounded by ROOM_RELAY_TIMEOUT_MS; a room that misses it is logged and never fails the rename.
   await relayTabRename(ctx.env, id, tabId, name);
-  return json({ tab: { ...summary, name } });
+  // The revision the rename left, so a caller that keeps revisions (the reMarkable import) need not read the tab again.
+  return json({ tab: { ...summary, name, rev } });
 }
 
 async function renameSheetTab(

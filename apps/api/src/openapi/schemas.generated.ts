@@ -2256,6 +2256,9 @@ export const COMPONENT_SCHEMAS: ComponentSchemas = {
         enum: ['board', 'sheet'],
         type: 'string',
       },
+      layer: {
+        type: 'string',
+      },
       layout: {
         enum: ['auto', 'preserve'],
         type: 'string',
@@ -17803,6 +17806,9 @@ export const COMPONENT_SCHEMAS: ComponentSchemas = {
   TrashedDocument: {
     additionalProperties: false,
     properties: {
+      folderId: {
+        type: ['string', 'null'],
+      },
       id: {
         type: 'string',
       },
@@ -17825,7 +17831,7 @@ export const COMPONENT_SCHEMAS: ComponentSchemas = {
         type: 'number',
       },
     },
-    required: ['id', 'name', 'teamId', 'teamName', 'trashedAt', 'purgeAt', 'reason'],
+    required: ['id', 'name', 'teamId', 'teamName', 'folderId', 'trashedAt', 'purgeAt', 'reason'],
     type: 'object',
   },
   UnfurlResult: {
