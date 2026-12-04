@@ -3,11 +3,31 @@ import { mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { fileAnnotationsOf, textPdf } from '@livedoc/pdf-documents/testing';
+import {
+  Mark,
+  PdfChange,
+  PdfChangeset,
+  PdfLiveChanges,
+  type PageName,
+} from '@livedoc/pdf-documents';
+import {
+  fileAnnotationsOf,
+  pageNamesOf,
+  picturePdf,
+  pngOf,
+  textPdf,
+} from '@livedoc/pdf-documents/testing';
 import type { Locator, Page } from '@playwright/test';
-import { expect, expectNoPageErrors, test } from '../fixtures';
+import { expect, expectNoPageErrors, pageOwnerHeaders, test } from '../fixtures';
 import { officeMenuItem } from './office-menus';
-import { downloadedPdf, dropPdf, pageOneDrawn } from './pdf-document-pages';
+import {
+  downloadedPdf,
+  dropPdf,
+  pageOneDrawn,
+  peerOn,
+  roomSocketUrl,
+  sha256,
+} from './pdf-document-pages';
 
 // Signing with a certificate (docs/specs/035-pdf-documents/signing.md "Certificate signatures", "Errors"): the
 // dialog reads a .p12 in the page and says a wrong password or an expired certificate in words; signed, the bake
@@ -24,6 +44,8 @@ const certificate = (name: string) =>
   );
 const PASSWORD = 'livedoc';
 const NOT_CHECKED = 'LiveDoc hasn’t checked who issued this certificate.';
+
+const apiBase = process.env.NEXT_PUBLIC_API_BASE ?? '/api';
 
 // The certificates' dates are midnight UTC: read in London, as the dialog says them there.
 test.use({ timezoneId: 'Europe/London' });
@@ -127,5 +149,182 @@ test('signing with a certificate makes the signed bake the stored file, intact a
     'Signature is Valid',
   );
   execFileSync('qpdf', ['--check', file], { stdio: 'pipe' });
+  expectNoPageErrors(pageErrors);
+});
+
+/**
+ * Sends the live changes `update` on the stored file `on` to the document's room over a socket of the page's own, as
+ * an Editor's surface does; answers once the room has taken them.
+ */
+function sendLiveChanges(page: Page, url: string, frame: Record<string, unknown>): Promise<void> {
+  return page.evaluate(
+    ({ url, frame }) =>
+      new Promise<void>((resolve, reject) => {
+        const socket = new WebSocket(url);
+        const giveUp = setTimeout(() => reject(new Error('the room did not answer')), 20_000);
+        socket.onopen = () => {
+          const participant = { id: 'marker', name: 'Marker', color: '#8ab4f8' };
+          socket.send(JSON.stringify({ kind: 'hello', participant }));
+          socket.send(JSON.stringify({ kind: 'op', op: frame, ref: 1 }));
+        };
+        socket.onmessage = ({ data }) => {
+          const message = JSON.parse(String(data)) as {
+            kind?: string;
+            ref?: number;
+            op?: { kind?: string };
+          };
+          if (message.kind === 'op' && message.op?.kind === 'pdf-refused')
+            reject(new Error('refused'));
+          if (message.kind !== 'cursor' || message.ref !== 1) return;
+          clearTimeout(giveUp);
+          socket.close();
+          resolve();
+        };
+        socket.onerror = () => reject(new Error('the room refused the socket'));
+      }),
+    { url, frame },
+  );
+}
+
+/**
+ * What the room bakes and the browser bakes alike (signing.md "The signed file is checked by the room"): words set in
+ * the mark faces (a chosen font, Japanese, Arabic), a drawn signature, a picture field's picture and plain marks.
+ */
+function liveChangesOn(page: PageName, signature: string, photo: string): PdfChange[] {
+  const base = {
+    page,
+    colour: '#d93025',
+    opacity: 1,
+    author: 'Ada',
+    createdAt: Date.UTC(2026, 11, 4),
+  };
+  return [
+    PdfChange.addMark(
+      Mark.text({
+        ...base,
+        id: 'lora',
+        rect: [300, 720, 560, 760],
+        words: 'Approved, 承認',
+        size: 14,
+        font: 'lora',
+      })!,
+    ),
+    PdfChange.addMark(
+      Mark.callout({
+        ...base,
+        id: 'arabic',
+        rect: [300, 640, 560, 680],
+        words: 'مرحبا بالعالم',
+        size: 12,
+        callout: [440, 560, 400, 600, 300, 660],
+      })!,
+    ),
+    PdfChange.addMark(
+      Mark.shape('ellipse', { ...base, id: 'ring', rect: [440, 300, 560, 380], width: 2 })!,
+    ),
+    PdfChange.addMark(
+      Mark.stamp({
+        ...base,
+        id: 'drawn',
+        colour: '#000000',
+        rect: [300, 160, 480, 220],
+        stamp: 'custom-0b7c3c2e-5a8f-4f21-9a43-1f2d3e4c5b6a',
+        lines: ['Signature'],
+        signing: 'signature',
+        picture: { key: signature as never, type: 'png', width: 8, height: 4 },
+      })!,
+    ),
+    PdfChange.fill({
+      field: 'photo',
+      value: '',
+      by: 'Ada',
+      at: base.createdAt,
+      picture: { key: photo as never, type: 'png', width: 4, height: 2 },
+    }),
+  ];
+}
+
+// signing.md "The signed file is checked by the room": a Participant's signature is taken only where their browser's
+// bake is the room's own, byte for byte; here the browser bakes in its engine and the room in the Worker runtime, over
+// words shaped in the mark faces, a drawn signature and a picture field, so the two bakes agree or the signing fails.
+test('a Participant signs with a certificate, the room baking what they signed as their browser did', async ({
+  page,
+  browser,
+  baseURL,
+  pageErrors,
+}) => {
+  test.setTimeout(180_000);
+  await page.setViewportSize({ width: 1280, height: 1000 });
+  await page.goto('/explorer/all');
+  await expect(page.getByRole('heading', { name: 'My Documents' }).first()).toBeVisible();
+  const stored = picturePdf();
+  await dropPdf(page, 'Badge form.pdf', stored);
+  await page.waitForURL(/\/document\//, { timeout: 30_000 });
+  await pageOneDrawn(page);
+  const id = new URL(page.url()).pathname.split('/')[2]!;
+  const origin = new URL(baseURL!).origin;
+  const headers = await pageOwnerHeaders(page, { Origin: origin });
+  const liveDoc = (await (
+    await page.request.get(`${apiBase}/documents/${id}`, { headers })
+  ).json()) as { document: { tabs: { id: string }[] } };
+  const tabId = liveDoc.document.tabs[0]!.id;
+
+  // The Editor's live changes: the pictures stored for the document, then the changes sent to the room.
+  const pictures = [pngOf(8, 4, [20, 20, 120, 255]), pngOf(4, 2, [255, 0, 0, 255])];
+  for (const picture of pictures) {
+    const put = await page.request.put(`${apiBase}/files/${sha256(picture)}?document=${id}`, {
+      headers: { ...headers, 'Content-Type': 'application/octet-stream' },
+      data: Buffer.from(picture),
+    });
+    expect([200, 201]).toContain(put.status());
+  }
+  const doc = PdfLiveChanges.load();
+  const [first] = await pageNamesOf(stored);
+  const made = PdfChangeset.apply(
+    doc,
+    liveChangesOn(first!, sha256(pictures[0]!), sha256(pictures[1]!)),
+  );
+  expect(made.ok).toBe(true);
+  const update = Buffer.from(PdfLiveChanges.encode(doc)).toString('base64');
+  await sendLiveChanges(page, await roomSocketUrl(page, { origin, id, headers }), {
+    kind: 'pdf',
+    tabId,
+    update,
+    on: sha256(stored),
+  });
+
+  // A Participant, through a share link, signs: their browser bakes what the room holds and signs the bake.
+  const share = await page.request.post(`${apiBase}/documents/${id}/share`, {
+    headers,
+    data: { role: 'participate' },
+  });
+  const code = ((await share.json()) as { link: { code: string } }).link.code;
+  const peer = await peerOn(browser, baseURL!, code);
+  await peer.setViewportSize({ width: 1280, height: 1000 });
+  await pageOneDrawn(peer);
+  await expect(peer.locator('[data-pdf-page="1"] [data-pdf-mark-kind="ellipse"]')).toHaveCount(1);
+  await (await officeMenuItem(peer, ['Insert', 'Signature', 'Certificate signature'])).click();
+  const dialog = peer.getByRole('dialog', { name: 'Sign with a certificate' });
+  await readCertificate(dialog, 'signer', PASSWORD);
+  await dialog.getByLabel('Reason').fill('I approve');
+  await dialog.getByRole('button', { name: 'Sign', exact: true }).click();
+  await expect(dialog).toBeHidden({ timeout: 60_000 });
+
+  // The room took it: the stored file is the signed one, for the Participant and the Editor alike.
+  for (const each of [peer, page]) {
+    const chip = each.getByRole('button', { name: 'Signed: open Signatures' });
+    await expect(chip).toBeVisible({ timeout: 30_000 });
+  }
+  await peer.screenshot({
+    path: test.info().outputPath('pdf-certificate-signing-participant.png'),
+  });
+  const signed = Uint8Array.from(await downloadedPdf(page));
+  const file = join(mkdtempSync(join(tmpdir(), 'pdf-participant-signed-')), 'signed.pdf');
+  writeFileSync(file, signed);
+  expect(execFileSync('pdfsig', ['-nocert', file], { encoding: 'utf8' })).toContain(
+    'Signature is Valid',
+  );
+  execFileSync('qpdf', ['--check', file], { stdio: 'pipe' });
+  await peer.context().close();
   expectNoPageErrors(pageErrors);
 });
