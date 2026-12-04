@@ -219,8 +219,7 @@ export function pdfEngineClient(
       ask<BakeResult>({ method: 'bake', args: pictures ? [liveChanges, pictures] : [liveChanges] }),
     cutPages: (bytes, indexes) =>
       ask<Uint8Array<ArrayBuffer> | null>({ method: 'cutPages', args: [bytes, indexes] }),
-    flatten: (bytes, target) =>
-      ask<Flattened | null>({ method: 'flatten', args: [bytes, target] }),
+    flatten: (bytes, target) => ask<Flattened | null>({ method: 'flatten', args: [bytes, target] }),
     appendPdf: (first, more) =>
       ask<Uint8Array<ArrayBuffer> | null>({ method: 'appendPdf', args: [first, more] }),
     exportComments: (bytes, format, marks, pdfName) =>
