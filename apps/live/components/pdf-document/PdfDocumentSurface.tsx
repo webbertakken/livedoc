@@ -51,6 +51,7 @@ import { usePdfMarkSelection } from '@/lib/pdf-document/usePdfMarkSelection';
 import { usePdfMarkTools } from '@/lib/pdf-document/usePdfMarkTools';
 import { isFillTool } from '@/lib/pdf-document/pdf-fill-pick';
 import { usePdfNoFieldsNotice } from '@/lib/pdf-document/usePdfNoFieldsNotice';
+import { pdfXfaNotice } from '@/lib/pdf-document/pdf-notices';
 import { usePdfMarkProperties } from '@/lib/pdf-document/usePdfMarkProperties';
 import { usePdfMarkTurns } from '@/lib/pdf-document/usePdfMarkTurns';
 import { usePdfFullScreen } from '@/lib/pdf-document/usePdfFullScreen';
@@ -700,6 +701,7 @@ export function PdfDocumentSurface({
           repaired={ready.repaired}
           canChange={marking}
           noFields={noFields}
+          xfa={pdfXfaNotice(ready.form, fields.listing.read.fields)}
           onTakeText={() => tools.pickTool('fill-text')}
         />
       ) : null}

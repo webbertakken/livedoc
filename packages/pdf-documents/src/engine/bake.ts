@@ -49,6 +49,8 @@ export type Written =
       readonly kind: 'addition' | 'rewrite';
       readonly anchorsLost: number;
       readonly fieldsLost: number;
+      /** Whether a value written would contradict the file's XFA data, which was removed (fields.md "XFA"). */
+      readonly xfaRemoved: boolean;
       /** Characters no mark face has, set as the missing box (marks.md "Words in every script"). */
       readonly glyphsMissing: number;
       /** The threads written into the file, their replies, and those whose mark it lacks. */
@@ -165,6 +167,19 @@ function writable(
   }
 }
 
+/**
+ * Removes the AcroForm's XFA data (fields.md "XFA"); false where it holds none. The AcroForm and the catalogue that
+ * may hold it are marked changed, so the addition carries the AcroForm without it.
+ */
+function removeXfa(pdf: PDF): boolean {
+  const acroForm = pdf.getForm()?.acroForm().getDict();
+  if (!acroForm?.has('XFA')) return false;
+  acroForm.delete('XFA');
+  acroForm.dirty = true;
+  pdf.getCatalog().dirty = true;
+  return true;
+}
+
 /** The field flag that makes a field read-only. */
 const READ_ONLY = 1;
 
@@ -270,18 +285,34 @@ export async function bakeChanges(
   const behaviourOf = (name: string) => changes.behaviours?.get(name);
   // fields.md "In the file": a picture field's value is written as its face; a picture given any other field is not.
   const pictureFields = pictureFieldsOf(pdf);
-  const fieldsLost = changes.fieldValues.filter((value) =>
-    pictureFields.has(value.field)
-      ? !placePicture(
-          pdf,
-          value.field,
-          value.picture ?? null,
-          value.picture ? (changes.pictures?.get(value.picture.key) ?? null) : null,
-        )
-      : value.picture !== undefined || !fillField(pdf, value, behaviourOf(value.field)),
-  ).length;
+  // fields.md "XFA": the XFA data holds the fields' own values; a value written other than a field's own, or a picture
+  // placed, contradicts it.
+  const valueOf = (name: string) => JSON.stringify(pdf.getForm()?.getField(name)?.getValue());
+  let contradicts = false;
+  const written = (name: string, write: () => boolean): boolean => {
+    const was = valueOf(name);
+    const wrote = write();
+    contradicts ||= wrote && valueOf(name) !== was;
+    return wrote;
+  };
+  const fieldsLost = changes.fieldValues.filter((value) => {
+    if (!pictureFields.has(value.field))
+      return (
+        value.picture !== undefined ||
+        !written(value.field, () => fillField(pdf, value, behaviourOf(value.field)))
+      );
+    const placed = placePicture(
+      pdf,
+      value.field,
+      value.picture ?? null,
+      value.picture ? (changes.pictures?.get(value.picture.key) ?? null) : null,
+    );
+    contradicts ||= placed;
+    return !placed;
+  }).length;
   for (const [field, value] of changes.reckoned ?? [])
-    fillField(pdf, { field, value }, behaviourOf(field), true);
+    written(field, () => fillField(pdf, { field, value }, behaviourOf(field), true));
+  const xfaRemoved = contradicts && removeXfa(pdf);
   const bytes = (await pdf.save({ incremental: true })) as Uint8Array<ArrayBuffer>;
   if (!startsWith(bytes, base)) return { ok: false, refusal: 'cannot-append' };
   return {
@@ -290,6 +321,7 @@ export async function bakeChanges(
     kind: rewrites ? 'rewrite' : 'addition',
     anchorsLost,
     fieldsLost,
+    xfaRemoved,
     glyphsMissing,
     threadsWritten,
   };

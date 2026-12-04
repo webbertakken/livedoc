@@ -1309,6 +1309,10 @@ export const EXACT: Readonly<Record<string, string>> = {
     'A PDF document could not be opened because the server has no file storage.',
   'Pdf|Opened|Refused.BlobMissing':
     'A PDF document could not be opened because its file is missing from storage.',
+  'Pdf|Opened|Fields.AcroForm': 'A PDF document opened whose form has fields of its own.',
+  'Pdf|Opened|Fields.Xfa':
+    'A PDF document opened whose form is an older XFA form, shown by the static pages it carries.',
+  'Pdf|Opened|Fields.None': 'A PDF document opened with no form.',
   'Pdf|Zoomed|Custom':
     'Someone zoomed a PDF document to a percentage of their own: typed, chosen, or with the wheel or a pinch.',
   'Sheet|Opened|Find': 'Someone opened Find on a Sheet, to search its cells.',

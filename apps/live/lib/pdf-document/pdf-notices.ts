@@ -1,8 +1,10 @@
 // The notices about a PDF's file, in the notice bar's order (docs/specs/035-pdf-documents/reading-surface.md
 // "Notices"): repaired first, then what its permissions ask, then that it has no fields (fields.md "A PDF with no
-// fields"). Each is one sentence and one action.
-import type { PdfPermissions } from '@livedoc/pdf-documents';
+// fields"), then that its form is an XFA form (fields.md "XFA"). Each is one or two sentences and one action.
+import type { PdfDocumentInfo, PdfPermissions } from '@livedoc/pdf-documents';
 import { PDF_LIMITS_COPY, pdfLimitsNotice } from './pdf-limits';
+import { isFillable } from './pdf-field-tabbing';
+import type { PdfFormFields } from './usePdfFormFields';
 
 /** opening.md "Damaged files": the notice, and Details' dialog. */
 export const PDF_REPAIRED_COPY = {
@@ -22,7 +24,20 @@ export const PDF_NO_FIELDS_COPY = {
   action: 'Text',
 } as const;
 
-export type PdfFileNoticeId = 'repaired' | 'limits' | 'no-fields';
+/** fields.md "XFA": the notice, its second sentence where filling removes the XFA data, and Learn more's dialog. */
+export const PDF_XFA_COPY = {
+  notice: 'This form was made with XFA, an older form technology. LiveDoc shows its static pages.',
+  filling: 'Filling this form removes its XFA data, so other readers show what you filled in.',
+  action: 'Learn more',
+  title: 'XFA forms',
+  what: 'XFA is an older way of making PDF forms, which only some software still reads.',
+  shown:
+    'LiveDoc shows the pages this file carries for software that does not read XFA, and keeps its XFA data as it came.',
+  filled:
+    'Filling a field removes the XFA data from the file written, so every reader shows the values you filled in.',
+} as const;
+
+export type PdfFileNoticeId = 'repaired' | 'limits' | 'no-fields' | 'xfa';
 
 export type PdfFileNotice = {
   readonly id: PdfFileNoticeId;
@@ -36,12 +51,15 @@ export function pdfFileNotices({
   permissions,
   canChange,
   noFields = false,
+  xfa = null,
 }: {
   repaired: boolean;
   permissions: PdfPermissions;
   canChange: boolean;
   /** Whether to say the PDF has no fields: a fill mark's tool first taken on one (usePdfNoFieldsNotice). */
   noFields?: boolean;
+  /** The file's form is an XFA form; `fillable`: it has a field the person may fill. */
+  xfa?: { readonly fillable: boolean } | null;
 }): PdfFileNotice[] {
   const notices: PdfFileNotice[] = [];
   if (repaired)
@@ -60,5 +78,21 @@ export function pdfFileNotices({
       sentence: PDF_NO_FIELDS_COPY.notice,
       action: PDF_NO_FIELDS_COPY.action,
     });
+  if (xfa)
+    notices.push({
+      id: 'xfa',
+      sentence:
+        canChange && xfa.fillable
+          ? `${PDF_XFA_COPY.notice} ${PDF_XFA_COPY.filling}`
+          : PDF_XFA_COPY.notice,
+      action: PDF_XFA_COPY.action,
+    });
   return notices;
 }
+
+/** The XFA notice's say of a file (fields.md "XFA"): none but for an XFA form; fields unread hold none to fill. */
+export const pdfXfaNotice = (
+  form: PdfDocumentInfo['form'] | null,
+  fields: PdfFormFields | null,
+): { readonly fillable: boolean } | null =>
+  form === 'xfa' ? { fillable: (fields ?? []).some((page) => page.some(isFillable)) } : null;

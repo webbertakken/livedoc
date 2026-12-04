@@ -277,6 +277,7 @@ export function pdfEngineOver(
     if (count + lost > 0)
       log(`[pdf] threads-written count=${count} replies=${replies} lost=${lost}`);
     if (baked.glyphsMissing > 0) log(`[pdf] glyphs-missing count=${baked.glyphsMissing}`);
+    if (baked.xfaRemoved) log('[pdf] xfa-removed');
     // Handed out only once the reader has opened it again with the pages it had, each turned page standing as it
     // was turned (saving.md "The validators' claim").
     const check = new PdfReader(pdfium);

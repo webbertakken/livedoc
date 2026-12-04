@@ -6,6 +6,7 @@ import {
   PDF_PASSWORD_COPY,
   PDF_REFUSAL_COPY,
   PDF_REFUSAL_GLYPH,
+  pdfOpenedFormType,
   pdfOpenedType,
   pdfRefusalDownloads,
   pdfRefusalRetries,
@@ -91,5 +92,13 @@ describe('pdfOpenedType', () => {
       'Refused.NoFileStorage',
       'Refused.BlobMissing',
     ]);
+  });
+});
+
+describe('pdfOpenedFormType', () => {
+  it('names a file’s form as fields.md’s telemetry does', () => {
+    expect(pdfOpenedFormType('fields')).toBe('Fields.AcroForm');
+    expect(pdfOpenedFormType('xfa')).toBe('Fields.Xfa');
+    expect(pdfOpenedFormType('none')).toBe('Fields.None');
   });
 });

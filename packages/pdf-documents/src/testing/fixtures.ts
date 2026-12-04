@@ -441,14 +441,46 @@ export function deepOutlinePdf(depth: number): Uint8Array<ArrayBuffer> {
   ]);
 }
 
-/** One page whose interactive form is an XFA form. */
+/**
+ * A form that is only XFA (fields.md 'XFA'): no field of its own, its one page saying in Helvetica to open it
+ * elsewhere, as such files do; its XFA data an empty stream.
+ */
 export const xfaPdf = (): Uint8Array<ArrayBuffer> =>
   rawPdf([
-    '<< /Type /Catalog /Pages 2 0 R /AcroForm << /Fields [] /XFA 4 0 R >> >>',
+    '<< /Type /Catalog /Pages 2 0 R /NeedsRendering true /AcroForm << /Fields [] /XFA 4 0 R >> >>',
     '<< /Type /Pages /Kids [3 0 R] /Count 1 >>',
-    PAGE,
+    '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /H 6 0 R >> >> /Contents 5 0 R >>',
     '<< /Length 0 >>\nstream\n\nendstream',
+    stream(
+      '',
+      'BT /H 14 Tf 72 700 Td (Please wait... this form opens in software that reads XFA.) Tj ET',
+    ),
+    HELVETICA_FONT,
   ]);
+
+const HELVETICA_FONT = '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>';
+
+/**
+ * One page with one text field named "name", valued "Ada", under a Helvetica "Name", beside an XFA form whose data
+ * holds the same value. `apart`: the AcroForm is an object of its own, as most software writes it, rather than held
+ * in the catalogue.
+ */
+export function xfaFieldsPdf(apart = false): Uint8Array<ArrayBuffer> {
+  const data =
+    '<xfa:datasets xmlns:xfa="http://www.xfa.org/schema/xfa-data/1.0/"><xfa:data><form><name>Ada</name></form></xfa:data></xfa:datasets>';
+  const acroForm =
+    '<< /Fields [4 0 R] /XFA [(datasets) 5 0 R] /DA (/Helv 12 Tf 0 g) /DR << /Font << /Helv 7 0 R >> >> >>';
+  return rawPdf([
+    `<< /Type /Catalog /Pages 2 0 R /AcroForm ${apart ? '8 0 R' : acroForm} >>`,
+    '<< /Type /Pages /Kids [3 0 R] /Count 1 >>',
+    '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /H 7 0 R >> >> /Contents 6 0 R /Annots [4 0 R] >>',
+    '<< /Type /Annot /Subtype /Widget /FT /Tx /T (name) /TU (Your name) /V (Ada) /DA (/Helv 12 Tf 0 g) /Rect [72 680 272 700] /P 3 0 R >>',
+    stream('', data),
+    stream('', 'BT /H 12 Tf 72 706 Td (Name) Tj ET'),
+    HELVETICA_FONT,
+    ...(apart ? [acroForm] : []),
+  ]);
+}
 
 export const stream = (dictionary: string, body: string): string =>
   `<< ${dictionary} /Length ${body.length} >>\nstream\n${body}\nendstream`;

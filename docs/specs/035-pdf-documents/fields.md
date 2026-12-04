@@ -215,8 +215,16 @@ them with its own functions of the same names:
 - Fields of an AcroForm beside the XFA are filled as any other. The XFA data is kept untouched, and removed only
   when it would contradict a changed field value, said before the first such change: "Filling this form removes its
   XFA data, so other readers show what you filled in."
+- It is said as a repaired file's copy is: the notice's second sentence, where the person's mode can change the PDF
+  and the file has a field they may fill `(default)`.
+- The XFA data is taken to hold the fields' own values; it is not read field by field `(default)`.
+- So a bake contradicts it where it writes a field a value other than the file's own, or a picture into a picture
+  field; that bake removes the AcroForm's `XFA` entry, and logs it `(default)`.
+- A bake that writes no such value keeps the XFA entry as it came, whatever else it writes.
+- **Learn more** opens the dialog "XFA forms" `(default)`: what XFA is, that LiveDoc shows the static pages the file
+  carries, and, where the person may fill, what filling does to the XFA data.
 - A file that is only XFA, whose pages say to open it elsewhere, shows those pages and the same notice; it is not
-  refused.
+  refused. It has no fields to fill, so its notice is the first sentence alone.
 
 ## A PDF with no fields
 
@@ -404,7 +412,7 @@ Read by the engine from the page's content, its forms' too, once a page as first
 - Fingerprints: `[pdf] fields-read count=<n> scripted=<n> understood=<n> xfa=<bool>` once per open, as the form is
   first read (its fields counted, those with a script not understood, those with one understood),
   `[pdf] field-refused reason=<format|validate|length|option|locked|read-only>`,
-  `[pdf] calculation-skipped reason=<absent-field|not-a-number>`, `[pdf] field-filled type=<type>` as a value is sent,
+  `[pdf] calculation-skipped reason=<absent-field|not-a-number>`, `[pdf] xfa-removed` as a bake removes XFA data, `[pdf] field-filled type=<type>` as a value is sent,
   `[pdf] field-values-shown count=<n> refused=<n>` as the engine draws the values filled, and
   `[pdf] field-values-failed reason=<reason>` where it could not be told them,
   `[pdf] field-tab-orders declared=<n> rows=<n> columns=<n> structure=<n>` once per open, as the pages' orders are
