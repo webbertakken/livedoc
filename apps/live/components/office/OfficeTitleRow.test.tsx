@@ -44,6 +44,13 @@ const CATALOGUE: OfficeCatalogue = [
         level: 'edit',
         status: 'built',
       },
+      {
+        kind: 'item',
+        id: 'convert-to-word',
+        label: 'Convert to Word format',
+        level: 'edit',
+        status: 'built',
+      },
     ],
   },
 ];
@@ -90,7 +97,9 @@ function Row({
   commentHistoryItem,
   tourOffer = false,
   proposals = null,
+  formatItem,
 }: {
+  formatItem?: string;
   tourOffer?: boolean;
   chrome: OfficeChrome | null;
   proposals?: OfficeProposals | null;
@@ -119,6 +128,7 @@ function Row({
         tabId="t1"
         onFollow={onFollow}
         proposals={proposals}
+        formatItem={formatItem}
       />
     </div>
   );
@@ -129,6 +139,36 @@ const openFile = () =>
 
 // docs/specs/034-text-documents/editing-surface.md "The title row"; office-shell.md "Title row".
 describe('OfficeTitleRow, the document parts', () => {
+  // editing-surface.md "The title row": the format's pill opens File > Convert for whoever may convert.
+  it('opens File > Convert from the format pill for whoever may convert, and is a label for anyone else', () => {
+    const run = vi.fn();
+    const { unmount } = render(
+      <Row
+        chrome={chromeOf()}
+        formatItem="convert-to-word"
+        actions={{ 'convert-to-word': { run } }}
+      />,
+    );
+    fireEvent.click(
+      screen.getByRole('button', { name: 'OpenDocument format (.ODT): Convert to Word format' }),
+    );
+    expect(run).toHaveBeenCalledOnce();
+    unmount();
+    for (const props of [
+      { level: 'view' as const, actions: { 'convert-to-word': { run } } },
+      { actions: {} },
+      { actions: { 'convert-to-word': { run, disabled: true } } },
+      { actions: { 'convert-to-word': { run } }, formatItem: undefined },
+    ]) {
+      const { unmount: gone } = render(
+        <Row chrome={chromeOf()} formatItem="convert-to-word" {...props} />,
+      );
+      expect(screen.queryByRole('button', { name: /OpenDocument format/ })).toBeNull();
+      expect(screen.getByRole('img', { name: 'OpenDocument format' }).textContent).toBe('.ODT');
+      gone();
+    }
+  });
+
   // office-shell.md "Title row": the canvas editor's Back, caret and mark.
   it('draws Back to the Explorer, caret and mark, the name field, star and move', () => {
     render(<Row chrome={chromeOf()} />);

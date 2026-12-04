@@ -242,6 +242,7 @@ export function TextDocumentTitleRow({
           name={documentName || 'Untitled document'}
           format={FORMATS[format].badge}
           formatTitle={FORMATS[format].title}
+          formatItem={format === 'odf' ? 'convert-to-word' : 'convert-to-opendocument'}
           problem={problem}
           catalogue={catalogue}
           level={level}
