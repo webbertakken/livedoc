@@ -219,6 +219,25 @@ export function usePlanPart(core: DocumentCore) {
     statusTypes: statuses.types,
     statusBoards: statuses.boards,
     notify: toast.info,
+    // docs/specs/026-plan/plan-board.md "Open an item": the open card someone else trashed or deleted, closed.
+    noticeOpenCardGone: ({ message, unsentText }) =>
+      unsentText === null
+        ? toast.info(message)
+        : toast.action({
+            key: 'open-card-gone',
+            message,
+            actions: [
+              {
+                label: 'Copy',
+                ariaLabel: 'Copy your unsaved text',
+                onSelect: () =>
+                  void navigator.clipboard.writeText(unsentText).then(
+                    () => toast.success('Copied'),
+                    () => toast.error("Couldn't copy your unsaved text."),
+                  ),
+              },
+            ],
+          }),
     // A form is an Editor's to make (docs/specs/030-forms/forms.md "Who may do what").
     newFormFor: participant.can.level === 'edit' ? forms.newFormFor : undefined,
     linkedActions: linkedPlan,

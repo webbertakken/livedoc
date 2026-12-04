@@ -129,23 +129,16 @@ test('two people renaming different columns of one board both keep their rename'
   await b.context().close();
 });
 
-// A late joiner sees cards already held (docs/specs/026-plan/plan-mode.md "Collaboration"): the room keeps
-// no holds, so the holder says its card again when someone new joins.
-test('someone who joins after a card was opened sees it held', async ({
-  page,
-  browser,
-  baseURL,
-}) => {
-  // Two browsers, a share-link join and a held card: more than the default 30 seconds on a slow runner.
-  test.setTimeout(60_000);
+// A Kanban board document an owner shares with an edit link, as two people need it.
+async function seedKanbanShared(page: Page, baseURL: string, name: string) {
   const owner = await mintSignedGuest(page.request);
   const id = crypto.randomUUID();
-  const headers = ownerHeaders(owner, { Origin: new URL(baseURL!).origin });
+  const headers = ownerHeaders(owner, { Origin: new URL(baseURL).origin });
   const seeded = await page.request.post(`${apiBase}/documents`, {
     headers,
     data: {
       id,
-      name: 'Held card',
+      name,
       // A document starts with no card types (docs/specs/026-plan/item-types.md): give it the defaults.
       itemTypes: defaultCatalogue(),
       tabs: [
@@ -177,6 +170,19 @@ test('someone who joins after a card was opened sees it held', async ({
     data: { role: 'edit' },
   });
   const code = ((await share.json()) as { link: { code: string } }).link.code;
+  return { owner, id, code };
+}
+
+// A late joiner sees cards already held (docs/specs/026-plan/plan-mode.md "Collaboration"): the room keeps
+// no holds, so the holder says its card again when someone new joins.
+test('someone who joins after a card was opened sees it held', async ({
+  page,
+  browser,
+  baseURL,
+}) => {
+  // Two browsers, a share-link join and a held card: more than the default 30 seconds on a slow runner.
+  test.setTimeout(60_000);
+  const { owner, id, code } = await seedKanbanShared(page, baseURL!, 'Held card');
 
   // A adds a card and opens it: the card is held before B arrives.
   const a = await openAs(browser, baseURL!, `/document/${id}`, owner);
@@ -201,6 +207,67 @@ test('someone who joins after a card was opened sees it held', async ({
   // A closes the card: the tag goes for B too.
   await a.keyboard.press('Escape');
   await expect(cardB.locator('[data-presence-tag]')).toHaveCount(0);
+
+  await a.context().close();
+  await b.context().close();
+});
+
+// The open card trashed by someone else (docs/specs/026-plan/plan-board.md "Open an item"): the panel closes at once,
+// the hold goes, the notice names who did it, and a comment being written is kept for Copy.
+test('an open card someone else trashes closes, its hold gone and its unsaved text kept', async ({
+  page,
+  browser,
+  baseURL,
+}) => {
+  test.setTimeout(60_000);
+  const { owner, id, code } = await seedKanbanShared(page, baseURL!, 'Trashed card');
+
+  // A adds a card and opens it.
+  const a = await openAs(browser, baseURL!, `/document/${id}`, owner);
+  await a.context().grantPermissions(['clipboard-read', 'clipboard-write']);
+  await a.locator(CANVAS).waitFor();
+  await a
+    .locator('[data-plan-board]')
+    .first()
+    .getByRole('button', { name: /add card/i })
+    .nth(1)
+    .click();
+  await a.getByRole('menuitem', { name: /^Task$/ }).click();
+  const dialog = a.getByRole('dialog');
+  await expect(dialog).toBeVisible();
+
+  // B joins and sees A holding it.
+  const b = await openAs(browser, baseURL!, `/document/shared?s=${code}`, null);
+  await b.getByRole('button', { name: /^join$/i }).click();
+  await b.locator(CANVAS).waitFor();
+  const cardB = b.locator('[data-plan-board] [data-plan-card]').filter({ hasText: 'New task' });
+  await expect(cardB.locator('[data-presence-tag]')).toBeVisible({ timeout: 10_000 });
+
+  // A writes a comment, not yet sent; B trashes the card.
+  await dialog.getByRole('textbox', { name: 'Add a comment' }).fill('Half a thought');
+  await cardB.focus();
+  await b.keyboard.press('Delete');
+
+  // A's panel closes, and the notice names B and keeps the comment for Copy.
+  await expect(dialog).toBeHidden();
+  // Named: "<name> moved #n", never "#n was moved".
+  const notice = a.getByText(/\S moved #\d+ to the Trash\. Your unsaved text is kept\./);
+  await expect(notice).toBeVisible();
+  // The toast is the viewer's: no Undo, only Copy.
+  const toast = a.locator('[data-toast-tone]').filter({ has: notice });
+  await expect(toast.getByRole('button', { name: 'Undo' })).toHaveCount(0);
+  await toast.getByRole('button', { name: 'Copy your unsaved text' }).click();
+  await expect(a.getByText('Copied')).toBeVisible();
+  expect(await a.evaluate(() => navigator.clipboard.readText())).toBe('Half a thought');
+
+  // Nothing was sent to the gone card, so nothing was refused.
+  await expect(a.locator('[data-toast-tone="error"]')).toHaveCount(0);
+
+  // B puts the card back: A no longer holds it.
+  await b.keyboard.press('ControlOrMeta+z');
+  await expect(cardB).toBeVisible();
+  await expect(cardB.locator('[data-presence-tag]')).toHaveCount(0);
+  await expect(dialog).toBeHidden();
 
   await a.context().close();
   await b.context().close();

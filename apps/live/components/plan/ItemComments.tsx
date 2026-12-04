@@ -14,6 +14,7 @@ import {
   CommentThreadList,
 } from '@/components/panels/comment-thread-parts';
 import { usePlan } from './PlanContext';
+import { useUnsentTexts } from './unsent-text';
 
 export type ItemCommentsContext = {
   // Participate access: anyone who may read the document (as on the canvas).
@@ -33,6 +34,7 @@ export function ItemComments({
   comments: ItemCommentsContext;
 }) {
   const self = usePlan()?.self ?? null;
+  const unsent = useUnsentTexts();
   const thread = itemThread(item);
   const resolved = thread?.resolved ?? false;
   const count = thread?.comments.length ?? 0;
@@ -66,6 +68,7 @@ export function ItemComments({
         <CommentComposer
           density="comfortable"
           self={self}
+          onDraftChange={(text) => unsent?.note('comment:new', 'Comment', text)}
           onAddComment={(text, mentions) =>
             onComment({ kind: 'add', text, ...(mentions.length ? { mentions } : {}) })
           }
