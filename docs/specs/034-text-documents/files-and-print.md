@@ -92,6 +92,8 @@ with **Open** (the copy in a new tab) and Close; a failure says "The PDF copy co
 Telemetry `Document · Exported · TextDocumentPdfCopy`. Every kind's PDF is written by the repository's one PDF writer.
 The PDF is written in the browser from the pages as drawn in the [printing look](#printing): each word where it
 stands, in the served document font it was drawn in (fonts.md "Served from LiveDoc"), its structure from the writing.
+Text the page draws that the writing does not hold, such as a footnote mark's number, is written where it stands too.
+A word's underline or strike runs on under the space after it while both share a line, as one line, as on the page.
 While it is made, a dialog, **Making the PDF**, says each step (laying out the pages, reading them, drawing the
 pictures, writing the PDF); closing it cancels, and a failure says "The PDF couldn’t be made. Try again." in it.
 A picture that cannot be read is left out. Telemetry `Document · Exported · TextDocumentPdf`.

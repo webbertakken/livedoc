@@ -90,3 +90,23 @@ export function rotationOf(transform: string): number {
     ? 0
     : Math.atan2(b, a);
 }
+
+/** A CSS escape's code point; U+FFFD for zero, a surrogate or past Unicode, as CSS reads them. */
+const codePointOf = (code: number) =>
+  code === 0 || code > 0x10ffff || (code >= 0xd800 && code <= 0xdfff)
+    ? '\ufffd'
+    : String.fromCodePoint(code);
+
+/**
+ * The text a computed `content` draws when it is one plain string (`"12"`, its escapes read); null for `none`,
+ * `normal`, an empty string, or anything else (counters, images, several parts).
+ */
+export function drawnString(content: string): string | null {
+  const quoted = /^(["'])((?:\\[\s\S]|(?!\1)[^\\])*)\1$/.exec(content.trim());
+  if (!quoted) return null;
+  const text = quoted[2]!.replace(
+    /\\(?:([0-9a-fA-F]{1,6})\s?|([\s\S]))/g,
+    (_, hex?: string, other?: string) => (hex ? codePointOf(parseInt(hex, 16)) : other!),
+  );
+  return text === '' ? null : text;
+}

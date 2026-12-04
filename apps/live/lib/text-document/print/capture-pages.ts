@@ -10,6 +10,7 @@ import {
   CAPTURE_STRIKE_EM,
   CAPTURE_UNDERLINE_EM,
   decorationsOf,
+  drawnString,
   fontOf,
   overWhite,
   parseColour,
@@ -34,6 +35,8 @@ export type CaptureMeasure = {
   readonly drawn: (element: Element) => boolean;
   /** How far a font's ascent rises above its baseline, in CSS pixels at the font's own size. */
   readonly ascent: (font: string) => number;
+  /** The computed `content` an element's `::after` draws (`none` where it draws none). */
+  readonly after: (element: Element) => string;
 };
 
 /** A picture noted on a page, drawn afterwards: its item's place on its page and the element that shows it. */
@@ -225,34 +228,88 @@ export function capturePages(
     return read;
   };
 
-  const textOf = (node: Text, element: Element) => {
+  /** How an element draws its text, or null where it draws none anyone can see. */
+  const runOf = (element: Element) => {
     const style = measure.style(element);
     const ink = parseColour(style.color);
-    if (!ink) return;
     const sizePx = parseFloat(style.fontSize);
-    if (!(sizePx > 0)) return;
+    if (!ink || !(sizePx > 0)) return null;
     const weight = Number(style.fontWeight) || (style.fontWeight === 'bold' ? 700 : 400);
     const italic = style.fontStyle === 'italic' || style.fontStyle.startsWith('oblique');
     const face = printFaceOf(style.fontFamily, weight, italic);
     faces.set(face.id, face);
-    const ascent = measure.ascent(fontOf(style));
-    const rtl = style.direction === 'rtl';
-    const { underline, strike } = decorationOf(element);
-    const colour = overWhite(ink);
+    return {
+      face: face.id,
+      // The ascent is in CSS pixels, so in points whatever the zoom.
+      ascent: measure.ascent(fontOf(style)) * PT_PER_PX,
+      size: sizePx * PT_PER_PX,
+      colour: overWhite(ink),
+      rtl: style.direction === 'rtl',
+      transform: style.textTransform,
+      ...decorationOf(element),
+    };
+  };
+  type Run = NonNullable<ReturnType<typeof runOf>>;
+
+  /** Text drawn at `rect`, its decorations along `span` (the text and the space after it on its line). */
+  const putText = (run: Run, text: string, rect: ViewRect, span: ViewRect, source: Node) => {
+    const at = sheetAt(rect);
+    if (!at) return;
+    const { x, y, width } = toPage(at.sheet, rect);
+    const baseline = y + run.ascent;
+    put(
+      at.sheet,
+      {
+        kind: 'text',
+        x,
+        baseline,
+        width,
+        text: transformed(text, run.transform),
+        face: run.face,
+        size: run.size,
+        colour: run.colour,
+        ...(run.rtl ? { rtl: true } : {}),
+      },
+      source,
+    );
+    const along = toPage(at.sheet, span);
+    const line = (offset: number, ink: string) =>
+      put(
+        at.sheet,
+        {
+          kind: 'line',
+          x1: along.x,
+          y1: baseline + offset * run.size,
+          x2: along.x + along.width,
+          y2: baseline + offset * run.size,
+          width: Math.max(0.5, CAPTURE_DECORATION_EM * run.size),
+          colour: ink,
+        },
+        null,
+      );
+    if (run.underline) line(CAPTURE_UNDERLINE_EM, run.underline);
+    if (run.strike) line(-CAPTURE_STRIKE_EM, run.strike);
+  };
+
+  const textOf = (node: Text, element: Element) => {
+    const run = runOf(element);
+    if (!run) return;
     const text = node.data;
     const range = element.ownerDocument.createRange();
-    const segments = [...words.segment(text)];
+    const rectsOf = (start: number, end: number) => {
+      range.setStart(node, start);
+      range.setEnd(node, end);
+      return measure.rects(range).filter((rect) => rect.width > 0 && rect.height > 0);
+    };
     // A word takes the white space after it, so the PDF's text reads with its spaces.
     const pieces: { start: number; end: number; tail: number }[] = [];
-    for (const { segment, index } of segments) {
+    for (const { segment, index } of words.segment(text)) {
       const end = index + segment.length;
       if (/^\s+$/u.test(segment) && pieces.length > 0) pieces.at(-1)!.tail = end;
       else if (!/^\s+$/u.test(segment)) pieces.push({ start: index, end, tail: end });
     }
     const draw = (start: number, end: number, tail: number) => {
-      range.setStart(node, start);
-      range.setEnd(node, end);
-      const rects = measure.rects(range).filter((rect) => rect.width > 0 && rect.height > 0);
+      const rects = rectsOf(start, end);
       if (rects.length === 0) return;
       if (rects.length > 1 && end - start > 1) {
         // Across two lines (or turned about by direction): each character where it stands.
@@ -261,45 +318,21 @@ export function capturePages(
         return;
       }
       const rect = rects[0]!;
-      const at = sheetAt(rect);
-      if (!at) return;
-      const { x, y, width } = toPage(at.sheet, rect);
-      // The ascent is in CSS pixels, so in points whatever the zoom.
-      const baseline = y + ascent * PT_PER_PX;
-      const size = sizePx * PT_PER_PX;
-      put(
-        at.sheet,
-        {
-          kind: 'text',
-          x,
-          baseline,
-          width,
-          text: transformed(text.slice(start, tail), style.textTransform),
-          face: face.id,
-          size,
-          colour,
-          ...(rtl ? { rtl } : {}),
-        },
-        node,
-      );
-      const line = (offset: number, ink: string) =>
-        put(
-          at.sheet,
-          {
-            kind: 'line',
-            x1: x,
-            y1: baseline + offset * size,
-            x2: x + width,
-            y2: baseline + offset * size,
-            width: Math.max(0.5, CAPTURE_DECORATION_EM * size),
-            colour: ink,
-          },
-          null,
-        );
-      if (underline) line(CAPTURE_UNDERLINE_EM, underline);
-      if (strike) line(-CAPTURE_STRIKE_EM, strike);
+      // A decoration runs on under the space after the word while both share its line, as the page draws it.
+      const spans = tail > end && (run.underline || run.strike) ? rectsOf(start, tail) : [];
+      putText(run, text.slice(start, tail), rect, spans.length === 1 ? spans[0]! : rect, node);
     };
     for (const { start, end, tail } of pieces) draw(start, end, tail);
+  };
+
+  /** What an element with no content of its own draws after itself, such as a footnote mark's number. */
+  const drawnAfter = (element: Element) => {
+    if (element.firstChild) return;
+    const text = drawnString(measure.after(element));
+    const run = text === null ? null : runOf(element);
+    if (!run || text === null) return;
+    const rect = measure.rect(element);
+    if (rect.width > 0 && rect.height > 0) putText(run, text, rect, rect, element);
   };
 
   const walk = (element: Element) => {
@@ -322,6 +355,7 @@ export function capturePages(
     if (element.localName === 'mfrac') fractionBar(element);
     else boxOf(element, style, measure.rect(element));
     if (element.localName === 'a' && element.hasAttribute('href')) linkOf(element);
+    drawnAfter(element);
     for (const child of element.childNodes) {
       if (child.nodeType === 3) textOf(child as Text, element);
       else if (child.nodeType === 1) walk(child as Element);
@@ -370,6 +404,7 @@ export const browserMeasure = (canvas: () => CanvasRenderingContext2D | null): C
       typeof element.checkVisibility === 'function'
         ? element.checkVisibility({ opacityProperty: true, visibilityProperty: true })
         : true,
+    after: (element) => getComputedStyle(element, '::after').content,
     ascent: (font) => {
       const known = ascents.get(font);
       if (known !== undefined) return known;
