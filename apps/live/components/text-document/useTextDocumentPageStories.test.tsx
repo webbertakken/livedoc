@@ -111,7 +111,6 @@ function Harness({
     <div data-testid="page" onDoubleClick={(event) => headers.onDoubleClick(event, 1)}>
       <TextDocumentSheets
         pages={pages}
-        shadow
         storyHost={headers.storyHost}
         editing={headers.editing}
         editingBox={headers.box}

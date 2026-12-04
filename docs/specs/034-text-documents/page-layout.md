@@ -118,6 +118,8 @@ page's preview ([Agents and sync](agents-and-sync.md#verbs)).
   (default), 24 px of ground above the first and below the last; each page a sheet of its paper, its page colour and
   a light shadow; the last page is a whole page however little it holds. Each page has the setup of the section its
   first line belongs to.
+- **Drawn in two layers**: the paper (its page colour, shadow and watermark) under the writing; the page's header,
+  footer, line numbers and lines between columns over it, so the page's edge a block breaks across never hides them.
 - **A page fills** with lines from the top of its text area (the page less its margins) down; a line that would cross
   the foot of the text area starts the next page. Lines break by the paragraph's alignment and the browser's line
   breaking, so a paragraph that does not fit breaks **between two of its lines**, never inside one.
