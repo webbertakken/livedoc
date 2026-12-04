@@ -1,9 +1,10 @@
 # Signing
 
-**Status: specified; a first slice is built.** Built: the engine reads the certificate signatures a file arrives
-with: how each is encoded, its time by the signer's clock, its reason, whether it covers the whole file or the file
-before later changes, what a certifying one allows, and whom its certificate names. Checking a signature, signing and
-everything a person sees are not built.
+**Status: specified; checking is built.** Built: the engine reads the certificate signatures a file arrives with
+(how each is encoded, its time by the signer's clock, its reason, what it covers, what a certifying one allows, whom
+its certificate names) and checks each; the signatures panel, the title row's signature chip and the two signed
+notices. Not built: View signed version, Compare with now, the changes listed under what a signature covers, the
+visible signature's page button, drawn signatures, signing and certifying.
 
 Two things are called a signature, and a [PDF document](pdf-document.md) has both (ruling C4): a **drawn signature**,
 a picture of a signature placed on a page, and a **certificate signature**, a cryptographic signature over the file's
@@ -92,6 +93,12 @@ The left panel's **Signatures** and the title row's signature chip. Each certifi
 - **Download certificate** saves the signer's certificate as a `.cer` file.
 - A signature whose kind LiveDoc cannot check (an unknown sub-filter or algorithm) reads "LiveDoc can't check this
   kind of signature."; nothing is guessed.
+- **A row** reads, in order: the glyph and its words; "Signed by <name>, <organisation>" (or "No signer can be
+  shown"); what it covers; when ("21 Nov 2026, 14:02 · Time from the signer's computer"); the reason; what a
+  certifying one allows; the line on what LiveDoc has not checked; then **Details**, which discloses the issuer, the
+  validity dates, the serial number and **Download certificate** `(default)`.
+- **Beyond `PDF_MAX_SIGNATURES_CHECKED`** a row reads "Checked when you open its details" until its Details open
+  `(default)`.
 - Drawn signatures are listed under their own heading, as "A drawn signature by Ada, page 3", with the line that it
   proves nothing by itself.
 - Signature fields still unsigned are listed with **Sign**.
@@ -172,7 +179,9 @@ F7, ruled: a Participant signs, with drawn and with certificate signatures.
   `Pdf · Added · Certification.<NoChanges|FillAndSign|FillSignAndMark>`, `Pdf · Opened · SignedVersion`,
   `Pdf · Selected · InvalidateSignatures.<Edit|Cancel>`. Never a signer's name, a reason or a certificate's contents.
 - Fingerprints: `[pdf] signatures-checked count=<n> intact=<n> changed=<n> unchecked=<n> ms=<n>`,
-  `[pdf] signed level=<level> bytes=<n> ms=<n>`, `[pdf] sign-refused reason=<reason>`. No log ever carries a key, a
+  `[pdf] signed level=<level> bytes=<n> ms=<n>`, `[pdf] sign-refused reason=<reason>`; in the page,
+  `[pdf] signatures-failed reason=<error>` where the list could not be read, `[pdf] certificate-missing at=<n>` and
+  `[pdf] certificate-failed reason=<error>` where Download certificate found none. No log ever carries a key, a
   password, a certificate or a name.
 
 ## Errors

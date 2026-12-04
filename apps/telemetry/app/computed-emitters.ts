@@ -735,6 +735,7 @@ export const COMPUTED_EMITTERS: Record<string, ComputedValues> = {
       'PdfDocumentPanelOutline',
       'PdfDocumentPanelEmbeddedFiles',
       'PdfDocumentPanelLayers',
+      'PdfDocumentPanelSignatures',
       'PdfDocumentPanelFields',
       'SpreadsheetPanelConditionalFormatRules',
       'SpreadsheetPanelAlternatingColours',

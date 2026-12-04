@@ -48,6 +48,7 @@ import {
   PANEL_LAYERS,
   PANEL_FIELDS,
   PANEL_OUTLINE,
+  PANEL_SIGNATURES,
   PANEL_THUMBNAILS,
   PDF_MENUS,
   PDF_ZOOM_MENU_PERCENTS,
@@ -261,6 +262,7 @@ describe("a PDF document's menus and toolbar", () => {
     PANEL_OUTLINE,
     PANEL_EMBEDDED_FILES,
     PANEL_LAYERS,
+    PANEL_SIGNATURES,
     PANEL_FIELDS,
     // pdf-panels.ts, usePdfThreads.ts: the comments panel and Comment on the selection (comments.md).
     PANEL_COMMENTS,

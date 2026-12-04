@@ -4,7 +4,7 @@
 // opening.md "Damaged files", "Passwords"): one bar, showing the first notice not dismissed in the table's order;
 // dismissing one shows the next, for this open. Each notice's action opens its dialog: a repaired file's Details,
 // the permissions password, an XFA form's Learn more; the no-fields notice's takes the Text tool and goes (fields.md "A
-// PDF with no fields").
+// PDF with no fields"); the signed notice's opens the Signatures panel (signing.md "The signatures panel").
 import { useState } from 'react';
 import type { PdfPermissions } from '@livedoc/pdf-documents';
 import { pdfFileNotices, type PdfFileNoticeId } from '@/lib/pdf-document/pdf-notices';
@@ -20,7 +20,9 @@ export function PdfFileNotices({
   canChange,
   noFields = false,
   xfa = null,
+  signed = null,
   onTakeText,
+  onSignatures,
 }: {
   permissions: PdfPermissions;
   liftLimits: (password: string) => Promise<boolean>;
@@ -33,15 +35,20 @@ export function PdfFileNotices({
   xfa?: { readonly fillable: boolean } | null;
   /** Takes the Text tool in hand: the no-fields notice's action. */
   onTakeText?: () => void;
+  /** Which signed notice applies: none, signed, or changed since. */
+  signed?: 'signed' | 'changed-since' | null;
+  /** Opens the Signatures panel: the signed notice's action. */
+  onSignatures?: () => void;
 }) {
   const [dismissed, setDismissed] = useState<ReadonlySet<PdfFileNoticeId>>(new Set());
   const [asking, setAsking] = useState<PdfFileNoticeId | null>(null);
-  const shown = pdfFileNotices({ repaired, permissions, canChange, noFields, xfa }).find(
+  const shown = pdfFileNotices({ repaired, permissions, canChange, noFields, xfa, signed }).find(
     (notice) => !dismissed.has(notice.id),
   );
   const close = () => setAsking(null);
   const dismiss = (id: PdfFileNoticeId) => setDismissed((was) => new Set(was).add(id));
   const act = (id: PdfFileNoticeId) => {
+    if (id === 'signed') return onSignatures?.();
     if (id !== 'no-fields') return setAsking(id);
     dismiss(id);
     onTakeText?.();

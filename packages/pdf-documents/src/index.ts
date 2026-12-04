@@ -176,6 +176,7 @@ export type { FieldOption, PageField, PdfFieldType } from './file-field';
 export {
   FileSignature,
   type Certification,
+  type SignatureCheck,
   type SignatureRead,
   type SignerCertificate,
 } from './file-signature';

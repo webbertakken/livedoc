@@ -63,7 +63,8 @@ The shell draws it ([Office shell](../004-interface-design/office-shell.md#title
 - **The editing mode switch** ([Editing modes](editing-modes.md#switching)), left of Share.
 - **A signature chip**, left of the switch, when the file carries certificate signatures: "Signed" (all intact),
   "Signed, changed since" or "Signature problem"; a press opens the Signatures panel
-  ([Signing](signing.md#the-signatures-panel)).
+  ([Signing](signing.md#the-signatures-panel)). A problem (a signature changed or one LiveDoc can't check) outranks
+  changed since, which outranks signed `(default)`.
 - **Comments** (the comments panel) and **Version history**, as a text document's.
 
 ## Menus
@@ -299,6 +300,9 @@ they queue in this order:
 | "This form was made with XFA, an older form technology. LiveDoc shows its static pages." | XFA                                                                                     | **Learn more**                        |
 | "These pages are scans. Recognise their text to find and mark words."                    | Scanned pages without text                                                              | **Recognise text**                    |
 | "Some of this PDF isn't shown: <what>."                                                  | Portfolio, rich media, 3D                                                               | **Details**                           |
+
+- The two signed notices show only where no signature is changed or can't be checked; changed since, where any
+  signature covers an earlier state, takes the place of signed `(default)`.
 
 ## The left panel
 

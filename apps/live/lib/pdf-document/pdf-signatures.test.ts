@@ -1,0 +1,148 @@
+import { describe, expect, it } from 'vitest';
+import type { FileSignature } from '@livedoc/pdf-documents';
+import {
+  signatureCertificateName,
+  signatureChip,
+  signatureRow,
+  signedNotice,
+} from './pdf-signatures';
+
+const ada = {
+  name: 'Ada Lovelace',
+  organisation: 'Analytical Engines',
+  issuer: 'Ada Lovelace',
+  validFrom: Date.UTC(2026, 0, 1),
+  validTo: Date.UTC(2036, 0, 1),
+  serial: '1234',
+};
+
+const signature = (over: Partial<FileSignature> = {}): FileSignature => ({
+  encoding: 'ETSI.CAdES.detached',
+  time: 'D:20261121140203Z',
+  reason: 'I approve',
+  covers: 'whole-file',
+  signedBytes: 1000,
+  certifies: null,
+  signer: ada,
+  check: 'intact',
+  ...over,
+});
+
+const words = { locale: 'en-GB', timeZone: 'UTC' };
+
+// reading-surface.md "The title row": the signature chip, a problem outranking changed since outranking signed.
+describe('the signature chip', () => {
+  it('is not drawn for a file with no certificate signature', () => {
+    expect(signatureChip([])).toBeNull();
+  });
+
+  it('reads Signed where every signature is intact over the whole file', () => {
+    expect(signatureChip([signature(), signature({ check: 'not-yet' })])).toBe('Signed');
+  });
+
+  it('reads Signed, changed since where a signature covers an earlier state', () => {
+    expect(signatureChip([signature(), signature({ covers: 'earlier-state' })])).toBe(
+      'Signed, changed since',
+    );
+  });
+
+  it('reads Signature problem where one is changed or can’t be checked, before all else', () => {
+    expect(
+      signatureChip([signature({ covers: 'earlier-state' }), signature({ check: 'changed' })]),
+    ).toBe('Signature problem');
+    expect(signatureChip([signature({ check: 'unchecked' })])).toBe('Signature problem');
+  });
+});
+
+// reading-surface.md "Notices": the two signed notices, only where no signature has a problem.
+describe('the signed notice', () => {
+  it('says the PDF is signed where every signature is intact over the whole file', () => {
+    expect(signedNotice([signature()])).toBe('signed');
+  });
+
+  it('says it changed since where any covers an earlier state', () => {
+    expect(signedNotice([signature(), signature({ covers: 'earlier-state' })])).toBe(
+      'changed-since',
+    );
+  });
+
+  it('says nothing with no signature, or with a problem', () => {
+    expect(signedNotice([])).toBeNull();
+    expect(signedNotice([signature(), signature({ check: 'changed' })])).toBeNull();
+    expect(signedNotice([signature({ check: 'unchecked' })])).toBeNull();
+  });
+});
+
+// signing.md "The signatures panel": a row's words, in order.
+describe('a signature’s row', () => {
+  it('says its state, signer, what it covers, when, reason and what LiveDoc has not checked', () => {
+    expect(signatureRow(signature(), words)).toEqual({
+      glyph: 'intact',
+      state: 'Not changed since it was signed',
+      signer: 'Signed by Ada Lovelace, Analytical Engines',
+      covers: 'The whole file',
+      when: '21 Nov 2026, 14:02 · Time from the signer’s computer',
+      reason: 'Reason: I approve',
+      certifies: null,
+      details: {
+        issuer: 'Issued by Ada Lovelace',
+        valid: 'Valid from 1 Jan 2026 to 1 Jan 2036',
+        serial: 'Serial number 1234',
+      },
+      label:
+        'Not changed since it was signed. Signed by Ada Lovelace, Analytical Engines. LiveDoc hasn’t checked who issued this certificate.',
+    });
+  });
+
+  it('says each state in words', () => {
+    const state = (check: FileSignature['check']) =>
+      signatureRow(signature({ check }), words).state;
+    expect(state('changed')).toBe('The signed content was changed');
+    expect(state('unchecked')).toBe('LiveDoc can’t check this kind of signature.');
+    expect(state('not-yet')).toBe('Checked when you open its details');
+  });
+
+  it('says the file before later changes, and what a certifying signature allows', () => {
+    const row = (certifies: FileSignature['certifies']) =>
+      signatureRow(signature({ covers: 'earlier-state', certifies }), words);
+    expect(row(null).covers).toBe('The file before later changes');
+    expect(row('no-changes').certifies).toBe('Certified: no changes allowed');
+    expect(row('fields').certifies).toBe('Certified: filling fields and signing allowed');
+    expect(row('fields-and-marks').certifies).toBe(
+      'Certified: filling fields, signing and marks allowed',
+    );
+  });
+
+  it('leaves out what the file does not say, and shows no signer it can’t read', () => {
+    const row = signatureRow(
+      signature({ covers: 'unknown', time: '', reason: '', signer: null, check: 'unchecked' }),
+      words,
+    );
+    expect(row).toMatchObject({
+      signer: 'No signer can be shown',
+      covers: null,
+      when: null,
+      reason: null,
+      details: null,
+    });
+    expect(row.label).toBe(
+      'LiveDoc can’t check this kind of signature. No signer can be shown. LiveDoc hasn’t checked who issued this certificate.',
+    );
+  });
+
+  it('names an organisation only where the certificate gives one', () => {
+    expect(signatureRow(signature({ signer: { ...ada, organisation: '' } }), words).signer).toBe(
+      'Signed by Ada Lovelace',
+    );
+  });
+});
+
+describe('a downloaded certificate’s name', () => {
+  it('is the signer’s name, safe for a file, else signature', () => {
+    expect(signatureCertificateName(signature())).toBe('Ada Lovelace.cer');
+    expect(signatureCertificateName(signature({ signer: { ...ada, name: 'A/B: C' } }))).toBe(
+      'A-B- C.cer',
+    );
+    expect(signatureCertificateName(signature({ signer: null }))).toBe('signature.cer');
+  });
+});

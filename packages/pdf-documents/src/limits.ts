@@ -183,6 +183,8 @@ export const PDF_REMEMBERED_NAMES_MAX = 500;
 export const PDF_FIELD_SCRIPT_MAX_CHARS = 4_096;
 /** (default) Signatures read from one file; more are kept in the file and not listed (signing.md "Limits"). */
 export const PDF_MAX_SIGNATURES = 1_000;
+/** (default) Signatures checked on open; more are checked one at a time when asked (signing.md "Limits"). */
+export const PDF_MAX_SIGNATURES_CHECKED = 200;
 /** (default) One signature's bytes read; a signature with its certificates is tens of kilobytes. */
 export const PDF_SIGNATURE_MAX_BYTES = 1_048_576;
 /** (default) Embedded files listed and added here; a file with more keeps them all (document-tools.md "Limits"). */

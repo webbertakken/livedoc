@@ -19,6 +19,7 @@ import {
   LAYERS_PANEL,
   OUTLINE_PANEL,
   PDF_RAIL,
+  SIGNATURES_PANEL,
   THUMBNAILS_PANEL,
 } from '@/lib/pdf-document/pdf-panels';
 import { PdfEmbeddedFilesPanel } from './PdfEmbeddedFilesPanel';
@@ -28,6 +29,8 @@ import { PdfLayersPanel } from './PdfLayersPanel';
 import { PdfPinnedFilesList } from './PdfPinnedFilesList';
 import type { PdfLayerView } from '@/lib/pdf-document/usePdfLayerView';
 import { PdfOutlinePanel } from './PdfOutlinePanel';
+import { PdfSignaturesPanel } from './PdfSignaturesPanel';
+import type { PdfSignatures } from '@/lib/pdf-document/usePdfSignatures';
 import { PdfThumbnails } from './PdfThumbnails';
 
 export function PdfLeftPanel({
@@ -43,13 +46,17 @@ export function PdfLeftPanel({
   onOpenPdf,
   layerView,
   fields,
+  signatures,
 }: {
   panels: OfficePanelsState;
   tabId: string;
   pages: readonly PageInfo[];
   /** The page in view, by its index. */
   page: number;
-  engine: Pick<PdfEngine, 'outline' | 'embeddedFiles' | 'embeddedFile' | 'layers'>;
+  engine: Pick<
+    PdfEngine,
+    'outline' | 'embeddedFiles' | 'embeddedFile' | 'layers' | 'signatureCertificate'
+  >;
   /** This person's layers (reading-surface.md "Layers"). */
   layerView: Pick<PdfLayerView, 'hidden' | 'setLayer'>;
   drawer: PdfPageDrawer;
@@ -61,6 +68,8 @@ export function PdfLeftPanel({
   onOpenPdf: (file: { name: string; bytes: Uint8Array<ArrayBuffer> }) => Promise<string | null>;
   /** What the Fields panel lists (fields.md "The Fields panel"). */
   fields: PdfFieldsListing;
+  /** The file's certificate signatures, read and checked once a stored file (signing.md "The signatures panel"). */
+  signatures: PdfSignatures;
 }) {
   const open = PDF_RAIL.find(({ spec }) => spec.id === panels.open.left)?.spec ?? null;
   return (
@@ -98,6 +107,9 @@ export function PdfLeftPanel({
               onSet={layerView.setLayer}
               most={PDF_MAX_LAYERS}
             />
+          ) : null}
+          {open.id === SIGNATURES_PANEL.id ? (
+            <PdfSignaturesPanel signatures={signatures} engine={engine} />
           ) : null}
           {open.id === FIELDS_PANEL.id ? (
             <PdfFieldsPanel read={fields.read} filled={fields.filled} onGo={fields.onGo} />
