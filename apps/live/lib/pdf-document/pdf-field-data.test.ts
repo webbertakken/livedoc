@@ -103,7 +103,7 @@ describe('valuesToImport', () => {
   it('holds a text value as typed values are held, refusing what its checks refuse', () => {
     const number = field('qty', {
       behaviour: { ...FieldBehaviour.none(), check: { kind: 'number', sepStyle: 0 } },
-    } as Partial<PageField>);
+    });
     const { set, skipped } = valuesToImport([[number]], new Map(), [
       { name: 'qty', value: 'many' },
     ]);

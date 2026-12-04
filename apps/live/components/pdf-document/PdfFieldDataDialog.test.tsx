@@ -11,7 +11,7 @@ describe('PdfFieldDataDialog', () => {
     const asked = exporting();
     const { unmount } = render(<PdfFieldDataDialog exporting={asked} />);
     expect(screen.getByRole('dialog', { name: 'Export field data' })).toBeTruthy();
-    expect((screen.getByRole('radio', { name: 'XFDF' }) as HTMLInputElement).checked).toBe(true);
+    expect(screen.getByRole<HTMLInputElement>('radio', { name: 'XFDF' }).checked).toBe(true);
     fireEvent.click(screen.getByRole('button', { name: 'Export' }));
     expect(asked.exportAs).toHaveBeenCalledWith('xfdf');
     unmount();

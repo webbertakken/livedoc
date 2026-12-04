@@ -39,7 +39,7 @@ test('field data is exported as XFDF or FDF, and imported as one step that names
     dialog.getByRole('button', { name: 'Export' }).click(),
   ]);
   expect(xfdf.suggestedFilename()).toBe('Application form.xfdf');
-  const written = readFileSync((await xfdf.path())!, 'utf8');
+  const written = readFileSync(await xfdf.path(), 'utf8');
   expect(written).toContain('<f href="Application form.pdf"/>');
   expect(written).toContain('<field name="name"><value>Ada Lovelace</value></field>');
   expect(written).toContain('<field name="agree"><value>Yes</value></field>');
@@ -52,7 +52,7 @@ test('field data is exported as XFDF or FDF, and imported as one step that names
     dialog.getByRole('button', { name: 'Export' }).click(),
   ]);
   expect(fdf.suggestedFilename()).toBe('Application form.fdf');
-  expect(readFileSync((await fdf.path())!, 'latin1')).toContain('<</T (name) /V (Ada Lovelace)>>');
+  expect(readFileSync(await fdf.path(), 'latin1')).toContain('<</T (name) /V (Ada Lovelace)>>');
 
   // Import: the values the fields take, one undo step; what it skipped, named.
   const [chooser] = await Promise.all([
