@@ -131,6 +131,8 @@ export type LinkHost = {
     repliesRemoved?: { author: string; words: string }[];
     conflicts?: { paragraph: number; kind: 'comment' }[];
   };
+  // Whether a text document's file is its text as it stands (an ODF flat file the test wrote), not a stand-in naming it.
+  rawFiles: boolean;
   // What a rename or a refile answers instead of making it.
   refuseMove: { status: number; error: string } | null;
   // What deleting a document, or a folder, answers instead of deleting it.
@@ -211,6 +213,7 @@ export function linkHost(
     mergeAnswer: { conflicts: [], unapplied: [] },
     refuseSend: null,
     refuseMove: null,
+    rawFiles: false,
     refuseDelete: null,
     refuseFolderDelete: null,
     doc: (id) => docs.find((d) => d.id === id)!,
@@ -434,7 +437,9 @@ export function linkHost(
           return Response.json({ error: 'text_document_not_found' }, { status: 404 });
         if (t.failFile) return Response.json({ error: 'busy' }, { status: t.failFile });
         const type = url.searchParams.get('type') ?? 'odt';
-        return new Response(`${type} of ${doc.name}: ${t.text ?? ''}`, {
+        // A host serving real files answers the tab's text as its file, as a writer would.
+        const body = host.rawFiles ? (t.text ?? '') : `${type} of ${doc.name}: ${t.text ?? ''}`;
+        return new Response(body, {
           headers: { ETag: `W/"${t.rev}"` },
         });
       }

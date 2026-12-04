@@ -1,14 +1,15 @@
 // Planning moves made in the repository (docs/specs/027-repositories/native-files.md "Renames and moves"; the
-// blueprint's Phase 4a): a native document whose recorded file is missing and an unrecorded file of its kind holding
-// the same bytes are one move, when each is the other's only match. The new path is judged as adopting judges one:
-// the folder its directories name, its name, a path no other holds. LiveDoc renamed or moved too keeps LiveDoc's
-// place. Pure.
+// blueprint's Phases 4a and 4c): a native document whose recorded file is missing and an unrecorded file of its kind
+// holding the same bytes, or a text alike enough, are one move when each is the other's only match. The new path is
+// judged as adopting judges one: the folder its directories name, its name, a path no other holds. LiveDoc renamed or
+// moved too keeps LiveDoc's place. Pure.
 
 import { posix } from 'node:path';
 import type { Coverage } from '../coverage';
 import type { LinkFile } from '../link-file';
 import type { SyncRecord } from '../sync-record';
 import type { SyncAction } from '../sync-plan';
+import { SYNC_RENAME_SIMILARITY } from '../constants';
 import { placeOf, type AdoptCandidate } from './adopt-plan';
 import { revOf, type NativeDoc } from './native-plan';
 import { nativePathOf, pathKey } from './native-paths';
@@ -34,6 +35,8 @@ export type MoveInput = {
   link: LinkFile;
   missing: readonly MissingFile[];
   candidates: readonly AdoptCandidate[];
+  // How alike each missing file's base and each file found are, by document and the file's path (0 to 1).
+  alike: ReadonlyMap<string, ReadonlyMap<string, number>>;
   coveredFolderId: string | null;
   tree: Coverage['tree'];
   // The paths native documents take this pass, by `pathKey`.
@@ -59,19 +62,43 @@ const placeKey = (path: string) => pathKey(path.slice(0, path.length - posix.ext
 const dirsOf = (path: string) =>
   posix.dirname(path) === '.' ? [] : posix.dirname(path).split('/');
 
-// The file that is the record's only match, and the record that is the file's.
-function pairsOf(missing: readonly MissingFile[], candidates: readonly AdoptCandidate[]) {
-  // Its own kind by the extension: the bytes are the ones the record names, whatever an adapter reads in them.
+type Pair = { m: MissingFile; file: AdoptCandidate };
+type Ambiguous = { m: MissingFile; files: string[]; shared: boolean };
+
+// The unambiguous pairs (native-files.md "Renames and moves", Only an unambiguous pair moves): equal bytes first, then
+// the one file alike enough by its text; several files alike enough, or a file alike enough to several missing ones,
+// are no move, and named.
+function pairsOf(input: MoveInput): { pairs: Pair[]; ambiguous: Ambiguous[] } {
+  const { missing, candidates } = input;
+  // Its own kind by the extension: the bytes are judged, whatever an adapter reads in them.
+  const ofKind = (m: MissingFile, c: AdoptCandidate) =>
+    c.ignored === null && m.doc.adapter.extensions.includes(posix.extname(c.path).toLowerCase());
+  const equal = (m: MissingFile, c: AdoptCandidate) => ofKind(m, c) && c.hash === m.record.hash;
   const alike = (m: MissingFile, c: AdoptCandidate) =>
-    c.ignored === null &&
-    c.hash === m.record.hash &&
-    m.doc.adapter.extensions.includes(posix.extname(c.path).toLowerCase());
-  return missing.flatMap((m) => {
-    const files = candidates.filter((c) => alike(m, c));
-    if (files.length !== 1) return [];
-    const [file] = files as [AdoptCandidate];
-    return missing.filter((other) => alike(other, file)).length === 1 ? [{ m, file }] : [];
-  });
+    ofKind(m, c) && (input.alike.get(m.doc.documentId)?.get(c.path) ?? 0) >= SYNC_RENAME_SIMILARITY;
+  const pairs: Pair[] = [];
+  const ambiguous: Ambiguous[] = [];
+  const taken = new Set<string>();
+  const judged = new Set<MissingFile>();
+  const paired = new Set<MissingFile>();
+  for (const match of [equal, alike])
+    for (const m of missing) {
+      if (judged.has(m)) continue;
+      const files = candidates.filter((c) => !taken.has(c.path) && match(m, c));
+      if (files.length === 0) continue;
+      judged.add(m);
+      const [file] = files as [AdoptCandidate];
+      // A file another missing one (not paired already) matches as well is no one's.
+      const shared = missing.some((o) => o !== m && !paired.has(o) && match(o, file));
+      if (files.length > 1 || shared)
+        ambiguous.push({ m, files: files.map((f) => f.path).sort(), shared: files.length === 1 });
+      else {
+        pairs.push({ m, file });
+        paired.add(m);
+        taken.add(file.path);
+      }
+    }
+  return { pairs, ambiguous };
 }
 
 function judge(input: MoveInput, m: MissingFile, file: AdoptCandidate): SyncAction {
@@ -85,6 +112,7 @@ function judge(input: MoveInput, m: MissingFile, file: AdoptCandidate): SyncActi
     extension: doc.extension!,
     adapter: doc.adapter.kind,
     hash: file.hash!,
+    recordHash: record.hash,
     rev: { from: record.rev, to: rev },
   };
   const notMoved = (why: NotMoved['why'], detail: string | null): NotMoved => ({
@@ -152,10 +180,21 @@ export function planMoves(input: MoveInput): MovePlan {
   const actions: SyncAction[] = [];
   const paired = new Set<string>();
   const judged = new Set<string>();
-  for (const { m, file } of pairsOf(input.missing, input.candidates)) {
+  const { pairs, ambiguous } = pairsOf(input);
+  for (const { m, file } of pairs) {
     actions.push(judge(input, m, file));
     paired.add(file.path);
     judged.add(m.doc.documentId);
   }
+  // Named, then judged as a delete and new documents.
+  for (const { m, files, shared } of ambiguous)
+    actions.push({
+      kind: 'report',
+      reason: 'move-ambiguous',
+      documentId: m.doc.documentId,
+      path: m.record.path,
+      files,
+      shared,
+    });
   return { actions, paired, judged };
 }

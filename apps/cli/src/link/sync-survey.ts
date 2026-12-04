@@ -13,6 +13,8 @@ import { mirrorTree } from './mirror-tree';
 import { planNative, type NativeDoc } from './native/native-plan';
 import { missingFilesOf, planMoves } from './native/move-plan';
 import { deleteGateOf } from './native/delete-gate';
+import { alikeScores } from './native/move-scores';
+import { nativeBases } from './native/native-bases';
 import { planDeletes } from './native/delete-plan';
 import { planAdoption } from './native/adopt-plan';
 import { surveyAdoption } from './native/adopt-survey';
@@ -130,7 +132,14 @@ export async function surveyLink(input: {
       present,
     };
     const missing = missingFilesOf(natives.actions, native.docs);
-    const moves = planMoves({ ...placing, missing, candidates });
+    const alike = await alikeScores({
+      ctx,
+      tree,
+      bases: nativeBases(io, input.stateDir, tree.abs('.')),
+      missing,
+      candidates,
+    });
+    const moves = planMoves({ ...placing, missing, candidates, alike });
     // A missing file no move explains is a delete.
     const unexplained = missing.filter((m) => !moves.judged.has(m.doc.documentId));
     const deletes = planDeletes({
@@ -163,7 +172,11 @@ export async function surveyLink(input: {
       ? natives.actions
       : natives.actions.filter((a) => !(a.kind === 'report' && a.reason === 'deleted'));
   for (const a of local?.moves.actions ?? [])
-    if (a.kind === 'native-move') natives.states.set(a.documentId, 'moved');
+    if (a.kind === 'native-move') {
+      natives.states.set(a.documentId, 'moved');
+      // The file moved here, as a changed one is sent or merged from it once its document moved.
+      native.hashes.set(a.from, a.hash);
+    }
   for (const a of local?.deletes.actions ?? [])
     if (a.kind === 'native-write') natives.states.set(a.documentId, 'behind');
   const plan: Plan = {

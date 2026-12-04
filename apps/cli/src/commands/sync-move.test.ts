@@ -269,3 +269,94 @@ describe('sync moving a text document file', () => {
     );
   });
 });
+
+// A text document as its ODF flat file, one paragraph per line.
+const fodt = (paragraphs: string[]) =>
+  `<office:document xmlns:office="urn:oasis:names:tc:opendocument:xmlns:office:1.0" xmlns:text="urn:oasis:names:tc:opendocument:xmlns:text:1.0"><office:body><office:text>${paragraphs.map((p) => `<text:p>${p}</text:p>`).join('')}</office:text></office:body></office:document>`;
+const PARAGRAPHS = ['The launch plan', 'Ship in spring', 'Budget agreed', 'Owners named'];
+
+// A host whose files are real ODF, so how alike two files are can be read.
+function realSetup() {
+  const set = setup([textDoc('d-plan', 'Plan', { folderId: 'games' })]);
+  set.host.rawFiles = true;
+  set.host.write('d-plan', fodt(PARAGRAPHS));
+  return set;
+}
+
+describe('sync moving a text document file that changed as it moved', () => {
+  it('moves the document and then sends the change, when the text is alike enough', async () => {
+    const { io, host } = realSetup();
+    await sync(io);
+    mv(io, 'Plan.fodt', 'Roadmap.fodt');
+    save(io, 'Roadmap.fodt', fodt([...PARAGRAPHS.slice(0, 3), 'Owners named: Ada']));
+    const { out, code } = await sync(io);
+    expect(out.slice(0, 2)).toEqual([
+      '~ docs/Roadmap.fodt  "Roadmap" · moved here from docs/Plan.fodt',
+      '~ docs/Roadmap.fodt  "Roadmap" · from the file · rev 2→3',
+    ]);
+    expect(code).toBe(EXIT.done);
+    expect(host.doc('d-plan').name).toBe('Roadmap');
+    expect(host.sent).toEqual([
+      expect.objectContaining({
+        documentId: 'd-plan',
+        baseRev: 2,
+        summary: 'From docs/Roadmap.fodt',
+      }),
+    ]);
+    expect(recordOf(io)).toMatchObject({ path: 'Roadmap.fodt', rev: 3 });
+  });
+
+  it('merges the change when LiveDoc moved on too', async () => {
+    const { io, host } = realSetup();
+    await sync(io);
+    mv(io, 'Plan.fodt', 'Roadmap.fodt');
+    save(io, 'Roadmap.fodt', fodt([...PARAGRAPHS.slice(0, 3), 'Owners named: Ada']));
+    host.write('d-plan', fodt([...PARAGRAPHS, 'Risks listed']));
+    const { out } = await sync(io);
+    expect(out.slice(0, 2)).toEqual([
+      '~ docs/Roadmap.fodt  "Roadmap" · moved here from docs/Plan.fodt',
+      '~ docs/Roadmap.fodt  "Roadmap" · merged from the file · rev 2→4',
+    ]);
+    expect(host.merges).toEqual([
+      expect.objectContaining({ documentId: 'd-plan', base: fodt(PARAGRAPHS) }),
+    ]);
+  });
+
+  it('says what a dry run would move, changed here too', async () => {
+    const { io } = realSetup();
+    await sync(io);
+    mv(io, 'Plan.fodt', 'Roadmap.fodt');
+    save(io, 'Roadmap.fodt', fodt([...PARAGRAPHS.slice(0, 3), 'Owners named: Ada']));
+    expect((await sync(io, '--dry-run')).out[0]).toBe(
+      '~ docs/Roadmap.fodt  "Roadmap" · would move here from docs/Plan.fodt · changed here too',
+    );
+  });
+
+  it('reads a file too unlike the one that went as a delete and a new document', async () => {
+    const { io, host } = realSetup();
+    await sync(io);
+    mv(io, 'Plan.fodt', 'Roadmap.fodt');
+    save(io, 'Roadmap.fodt', fodt([PARAGRAPHS[0]!, 'Something', 'else', 'entirely']));
+    const { out } = await sync(io);
+    expect(out).toContain(
+      '- docs/Plan.fodt  "Plan" · deleted here, in the Trash for 30 days · restore: livedoc document restore d-plan',
+    );
+    expect(out).toContain('+ docs/Roadmap.fodt  "Roadmap" · adopted as a text document');
+    expect(host.doc('d-plan').state).toBe('trashed');
+  });
+
+  it('names two files alike enough, and reads them as a delete and new documents', async () => {
+    const { io, host } = realSetup();
+    await sync(io);
+    mv(io, 'Plan.fodt', 'A.fodt');
+    save(io, 'A.fodt', fodt([...PARAGRAPHS, 'One more']));
+    save(io, 'B.fodt', fodt([...PARAGRAPHS, 'Another']));
+    const { out } = await sync(io);
+    expect(out[0]).toBe(
+      '? docs/Plan.fodt: not read as a move: docs/A.fodt, docs/B.fodt are each alike enough; judged as a delete and new documents',
+    );
+    expect(out).toContain('+ docs/A.fodt  "A" · adopted as a text document');
+    expect(out).toContain('+ docs/B.fodt  "B" · adopted as a text document');
+    expect(host.doc('d-plan').state).toBe('trashed');
+  });
+});

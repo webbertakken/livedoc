@@ -9,7 +9,7 @@ documents back. A `.fodt`, `.odt` or `.docx` added to the repository is adopted 
 its directories name; `[mirror] ignore` leaves paths alone. A text document file changed only here is sent back
 whole; one changed on both sides has its text, formatting, tables, objects and comments merged three ways from its
 nearest base, every other change listed and the file kept until `--take file|livedoc` settles it. A text document
-file moved or renamed in the repository, its bytes unchanged, moves and renames its document; one deleted there, on
+file moved or renamed in the repository, changed or not, moves and renames its document; one deleted there, on
 the main git branch or outside git, moves its document to the Trash. Ahead: PDF documents as an adapter, branches
 and git, and `--watch` on native files.
 Pages and file documents wait on their own plans: the [markdown tab](../031-markdown/markdown-tab.md) and the
@@ -387,11 +387,24 @@ file's noted on it`. A table the file added is added; one it removed goes when L
 - **In LiveDoc.** The next sync moves the file and its record line. [Links](../032-wikis/links.md#renames) to it are
   rewritten in the pages that hold them, as edits that sync like any other.
 - **In the repository.** A recorded file missing from the work tree and an unrecorded file found in the same sync are
-  one **move** when their bytes are equal, or, for pages, when they are at least `SYNC_RENAME_SIMILARITY` alike (as
-  git judges a rename). The document is renamed and moved to the folder of the new path, and any change of content is
-  folded back as above. Of several candidates the most alike is taken; a tie is no move.
+  one **move** when their bytes are equal, or when they are at least `SYNC_RENAME_SIMILARITY` alike (as git judges a
+  rename). The document is renamed and moved to the folder of the new path, and any change of content is folded back
+  as above. Of several candidates the most alike is taken; a tie is no move.
   - A file pairs only with a missing file of its own kind: a text document's `.fodt`, `.odt` or `.docx` with a text
-    document's record, and only one alike on each side; two files equally alike are a tie (default).
+    document's record (default).
+  - **How alike** two text documents are is read from their text: the missing file's base (the bytes its record names,
+    found as a merge finds its [base](#a-text-document)) against the file found, paragraph by paragraph. It is the
+    characters of the paragraphs both hold, each paragraph counting its length and one for its break, over those of
+    the larger of the two, as git counts the lines a rename keeps. With no base to read, only equal bytes pair.
+  - **Only an unambiguous pair moves** (director, 2026-12-04): equal bytes first, then the one file at least
+    `SYNC_RENAME_SIMILARITY` alike to the missing one, itself alike enough to no other missing file. Two or more files
+    alike enough, equal bytes included, are no move: the missing file is judged as a delete and each file as a new
+    one, and the sync names them,
+    `? <old path>: not read as a move: <path>, <path> are each alike enough; judged as a delete and new documents`
+    (one file alike enough to several missing ones: `<path> is alike enough to more than one missing file`).
+  - **A file moved and changed** is moved as above, then folded back as a changed file is
+    ([A text document](#a-text-document)): sent whole when only the file moved, merged when LiveDoc moved too. The
+    move's line comes first, then the fold-back's.
   - The new path is judged as adopting judges a file ([Adopting files](#adopting-files)): its directories name the
     folder, made when missing, and its name less its extension is the document's. A directory that cannot be a
     folder, a name that is no portable file name, or a path a sibling holds keeps the move back: nothing is renamed
@@ -515,7 +528,7 @@ git branch with the documents themselves: one rule for pages, file documents and
 
 | Constant                    | Value | Why                                                                                                                           |
 | --------------------------- | ----- | ----------------------------------------------------------------------------------------------------------------------------- |
-| `SYNC_RENAME_SIMILARITY`    | 0.5   | Git's own rename threshold, so the sync and `git log --follow` agree on what a rename is                                      |
+| `SYNC_RENAME_SIMILARITY`    | 0.5   | Git's own rename threshold, so the sync and `git log --follow` agree on what a rename is; one rule for every kind             |
 | `MERGE_LENGTH_PRECISION_PT` | 0.5   | An office app saves lengths through its own unit (6pt as 6.012pt, a width split into whole twips); half a point is never seen |
 
 How many revisions a room keeps for a `patch` is the markdown tab's `MARKDOWN_REVISIONS_KEPT`

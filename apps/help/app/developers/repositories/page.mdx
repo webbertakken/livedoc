@@ -71,7 +71,7 @@ ignore = ["drafts/**", "*.tmp"]   # never adopted, never written
 
 Dotfiles, files git ignores and symbolic links are never adopted either.
 
-Move or rename one of these files (`git mv` works) and the next sync moves its document to match: renamed after the file, and filed in the folder its directories name. If the document was renamed in LiveDoc meanwhile, LiveDoc's name wins and the file moves to it. A file you moved and also edited before syncing reads as a deleted file and a new one, so sync after the move, then edit.
+Move or rename one of these files (`git mv` works) and the next sync moves its document to match: renamed after the file, and filed in the folder its directories name. If the document was renamed in LiveDoc meanwhile, LiveDoc's name wins and the file moves to it. A file you moved and also edited is still recognised while at least half its text is the same, and your edits are then sent as for any changed file. If two new files both look like the one that went, the sync names them and treats them as new documents.
 
 Delete one of these files (`git rm` works) and the next sync moves its document to the Trash, where it can be restored for 30 days; a folder left empty goes with it. A delete counts only on the repository's main branch (or outside git): on another branch the sync names the file and leaves the document until the delete reaches the main branch. Set `branch` under `[git]` in `livedoc.toml` when your clone does not know its default branch. If the document changed in LiveDoc since the file was written, the sync writes the file again instead, and says so. If every file under the directory is missing at once, the sync deletes nothing and says so.
 
