@@ -58,3 +58,34 @@ export const SIGN_REFUSED_COPY: Readonly<Record<Exclude<SignOutcome, 'signed'>, 
     "This form calculates its values, so the room can't check your signature. An Editor can sign it.",
   failed: "This PDF couldn't be signed. Try again.",
 };
+
+const ZONE = new Intl.DateTimeFormat('en-GB', { timeZoneName: 'short' });
+
+/** This computer's time zone at `now`, as its short name ("GMT", "CET", "GMT+5:30"). */
+const zoneOf = (now: Date): string =>
+  ZONE.formatToParts(now).find((part) => part.type === 'timeZoneName')?.value ?? '';
+
+/**
+ * A visible signature's lines (signing.md "The visible appearance"): "Signed by Ada Lovelace", "4 December 2026, 17:20
+ * GMT", then "Reason: …" and "Place: …" where given.
+ */
+export function appearanceLines(
+  certificate: SignerCertificate,
+  details: { readonly reason: string; readonly place: string },
+  now: Date,
+): string[] {
+  const zone = zoneOf(now);
+  const lines = [
+    `Signed by ${certificate.name || NO_NAME}`,
+    `${longDay(now)}, ${CLOCK.format(now)}${zone ? ` ${zone}` : ''}`,
+  ];
+  const reason = details.reason.trim();
+  const place = details.place.trim();
+  if (reason) lines.push(`Reason: ${reason}`);
+  if (place) lines.push(`Place: ${place}`);
+  return lines;
+}
+
+/** The notice bar's sentence while a visible signature's place is chosen. */
+export const CHOOSE_PLACE_COPY =
+  'Drag a box for the signature, or choose a signature field. Esc goes back.';

@@ -504,11 +504,12 @@ describe('the shape tools', () => {
     expect(PdfLiveChanges.marks(doc)).toEqual([]);
     act(() => hook.result.current.colours[TOOL_COLOUR]!.set('#1a73e8'));
     act(() =>
-      hook.result.current.shaping!.onShape(1, {
-        kind: 'rectangle',
-        rect: [1, 1, 50, 50],
-        width: 2,
-      }),
+      hook.result.current.shaping!.onShape(
+        1,
+        { kind: 'rectangle', rect: [1, 1, 50, 50], width: 2 },
+        { x: 1, y: 50 },
+        null,
+      ),
     );
     expect(PdfLiveChanges.marks(doc)).toEqual([
       expect.objectContaining({ kind: 'rectangle', colour: '#1a73e8', page: PAGES[1]!.name }),
@@ -530,7 +531,12 @@ describe('the shape tools', () => {
       fill: '#fde68a',
     });
     act(() =>
-      hook.result.current.shaping!.onShape(0, { kind: 'ellipse', rect: [1, 1, 50, 50], width: 8 }),
+      hook.result.current.shaping!.onShape(
+        0,
+        { kind: 'ellipse', rect: [1, 1, 50, 50], width: 8 },
+        { x: 1, y: 50 },
+        null,
+      ),
     );
     expect(PdfLiveChanges.marks(doc)).toEqual([
       expect.objectContaining({ kind: 'ellipse', width: 8, lineStyle: 'dotted', fill: '#fde68a' }),

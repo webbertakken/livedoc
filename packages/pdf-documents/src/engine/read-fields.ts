@@ -108,6 +108,8 @@ function fieldOf(
     comb: type === 'text' && (flags & FIELD_COMB) !== 0,
     maxLength: type === 'text' ? maxLengthOf(file, annotation) : 0,
     password,
+    // PDFium hands no field apart from its widget, so such a field's value is not seen: it reads unsigned.
+    signed: type === 'signature' && Boolean(p.FPDFAnnot_HasKey(annotation, 'V')),
     severalChoices: type === 'list' && (flags & FIELD_SEVERAL) !== 0,
     ownValue: type === 'dropdown' && (flags & FIELD_OWN_VALUE) !== 0,
     // A text field's and a dropdown's value is formatted and reckoned; no other's.

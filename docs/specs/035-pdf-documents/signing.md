@@ -5,10 +5,10 @@ signatures a file arrives with (how each is encoded, its time by the signer's cl
 a certifying one allows, whom its certificate names) and checks each; the signatures panel, the title row's signature
 chip and the two signed notices; drawn signatures and initials (the dialog's three ways, keeping them, the Sign
 control, placing by a press, by Enter or into a signature field, Manage signatures, the panel's drawn rows); signing
-with a certificate, not visible, at B-B. Not built: View signed version, Compare with now, the changes listed under
-what a signature covers, the visible signature's page button, a visible certificate signature, Lock after signing,
-the list of what a signature will cover, time stamps (B-T, B-LT, a time stamp alone, verification information after
-signing) and certifying.
+with a certificate at B-B, not visible or visible in a box or an empty signature field, and Lock after signing. Not
+built: View signed version, Compare with now, the changes listed under what a signature covers, the visible
+signature's page button, a visible signature's graphic, the list of what a signature will cover, time stamps (B-T,
+B-LT, a time stamp alone, verification information after signing) and certifying.
 
 Two things are called a signature, and a [PDF document](pdf-document.md) has both (ruling C4): a **drawn signature**,
 a picture of a signature placed on a page, and a **certificate signature**, a cryptographic signature over the file's
@@ -78,6 +78,20 @@ document out for signature, and certificates issued by LiveDoc, are left out. Si
   **Sign**, with **Back** to choose another file and **Cancel**. While it signs, Sign reads "Signing…" and nothing in
   the dialog can be changed; signed, the dialog closes and the panel lists the new signature. A refusal is said in
   the dialog, under its step's fields, and keeps what was given there, so Sign can be pressed again `(default)`.
+- **Visible or not** `(default)`: the details step's tick **Show it on a page**, ticked. Ticked, **Sign** first asks
+  where: the dialog steps aside and the notice bar reads "Drag a box for the signature, or choose a signature field.
+  Esc goes back." with **Back**; the place chosen, the dialog returns and signs. Escape or Back lets the place go and
+  the dialog returns, nothing signed.
+- **Choosing the place** `(default)`: a drag on a page draws the box; a press places a box of
+  `PDF_CERTIFICATE_BOX_WIDTH_PT` by `PDF_CERTIFICATE_BOX_HEIGHT_PT` centred on it, held to the page, and so does a
+  drag narrower or lower than `PDF_CERTIFICATE_BOX_MIN_PT`; a press inside an empty signature field the file shows
+  takes that field. Enter places the box at the centre of the page in view, and each empty signature field is a
+  control, "Sign in <field>", as for a drawn signature ([Accessibility](accessibility.md#keyboard-alone)). A field
+  already signed is not offered; one whose widget is apart from it is read as unsigned (the reader sees no further),
+  and signing it again is refused as a signing that could not be made `(default)`.
+- **In the file**, a box is a new signature field with its widget on the page, `Signature_<n>` the first number
+  free, its appearance in the box; an empty field keeps its own widget, which takes the appearance. Both are written
+  in the signing's own addition, never the bake, so the room's bake stays the browser's.
 - **The certificate file never leaves the browser.** It is read by the page's own code, never uploaded, stored,
   logged or sent to the room; its key is imported as non-extractable where the browser allows and dropped when the
   dialog closes. A certificate is refused before signing where it is not valid on this computer's clock, or where
@@ -94,9 +108,16 @@ document out for signature, and certificates issued by LiveDoc, are left out. Si
   embeds the revocation data the issuer publishes; neither is a call docs.nu makes to a third party unless the host
   set one and its name is shown.
 - **The visible appearance** shows the signer's name, the date, the reason and place where given, and optionally the
-  person's drawn signature or a picture as its graphic; the text is real text, so it is read aloud.
-- **Lock after signing** (a tick in the dialog): the signature locks every field, so no value changes afterwards;
-  marks and further signatures are still additions on top.
+  person's drawn signature or a picture as its graphic; the text is real text, so it is read aloud. Its lines
+  `(default)`: "Signed by Ada Lovelace", "4 December 2026, 17:20 GMT" (this computer's time and zone), "Reason: …",
+  "Place: …"; each a line of its own, left-aligned in a thin frame, all at the largest size from
+  `PDF_CERTIFICATE_TEXT_MAX_PT` down to `PDF_CERTIFICATE_TEXT_MIN_PT` at which they fit the box, and cut at the box
+  below that. They are set in Helvetica, or in the mark faces where Helvetica lacks a character
+  ([Marks](marks.md#words-in-every-script)).
+- **Lock after signing** (a tick in the dialog, **Lock the fields after signing**, unticked `(default)`, offered
+  where the file has fields): the signature locks every field, so no value changes afterwards; marks and further
+  signatures are still additions on top. In the file, the field's `/Lock` locks all fields and the signature carries
+  the matching field lock reference, as the standard has it.
 - **A time stamp alone** (Insert > Signature > Time stamp, where the host configured an authority): a document time
   stamp with no signer, proving the file existed as it is at that time; it replaces the stored file as a certificate
   signature does.
@@ -115,7 +136,8 @@ document out for signature, and certificates issued by LiveDoc, are left out. Si
   - **What follows the bake is a signature and nothing else**, judged as PDF readers judge the changes allowed after
     signing: new objects, and old objects changed only where a signature changes them (the catalogue's `/AcroForm`,
     `/DSS` and `/Extensions`; the form's `/Fields` gaining signature fields and its `/SigFlags`; a page's
-    `/Annots` gaining their widgets; an unsigned signature field gaining its value, appearance and lock). Each new
+    `/Annots` gaining their widgets; an unsigned signature field gaining its value, appearance and lock, and its
+    widget, where it has one apart, gaining its appearance). Each new
     signature field is a signature field, each widget carries no action, and no object is deleted. Read by ranges,
     never the whole file.
   - **Mark faces and pictures come from the document's own blobs**: the signer's browser stores each face file the
@@ -217,6 +239,11 @@ those and marks.
 | `PDF_PARTICIPANT_SIGNING_MAX_BYTES`  | 8,388,608 | Measured: a check peaks 61 MB over an empty file's at 8 MB, half of a room's 128 MB                 |
 | `PDF_SIGNATURE_ADDITION_MAX_BYTES`   | 8,388,608 | `(default)` What may follow the bake in a Participant's signed file: a signature with its DSS       |
 | `PDF_SIGNATURE_ADDITION_MAX_OBJECTS` | 10,000    | `(default)` Objects in what follows the bake: a signature, its field, appearance and DSS are dozens |
+| `PDF_CERTIFICATE_BOX_WIDTH_PT`       | 180       | `(default)` A visible signature's box placed by a press: a drawn signature's width                  |
+| `PDF_CERTIFICATE_BOX_HEIGHT_PT`      | 54        | `(default)` Its height: four lines at 12 pt                                                         |
+| `PDF_CERTIFICATE_BOX_MIN_PT`         | 24        | `(default)` A drag narrower or lower than this is a press                                           |
+| `PDF_CERTIFICATE_TEXT_MAX_PT`        | 12        | `(default)` The largest size a visible signature's lines are set at                                 |
+| `PDF_CERTIFICATE_TEXT_MIN_PT`        | 4         | `(default)` The smallest; below it the lines are cut at the box                                     |
 | `PDF_SIGNATURE_RESERVED_BYTES`       | 32,768    | `(default)` Room kept in the file for the signature's bytes; a B-B signature is about 25 KB in all  |
 | `PDF_MAX_SIGNATURES`                 | 1,000     | `(default)` Signatures read from one file; more are kept in the file and not listed                 |
 | `PDF_SIGNATURE_MAX_BYTES`            | 1,048,576 | `(default)` One signature's bytes read; a signature with its certificates is tens of kilobytes      |
@@ -252,9 +279,11 @@ F7, ruled: a Participant signs, with drawn and with certificate signatures.
   `[pdf] signed level=<level> bytes=<n> ms=<n>`, `[pdf] sign-refused reason=<reason>` (`wrong_password`,
   `not_a_certificate_file`, `expired`, `not_yet_valid`, `not_for_signing`, `damaged`, `changed`, `not_an_addition`,
   `not_the_bake`, `not_a_signature`, `cannot_check_size`, `cannot_check_protected`, `cannot_check_calculated`,
-  `failed`); `[pdf] sign-faces-stored count=<n>` where a Participant's browser stored the mark faces for the room, and
-  `[pdf] sign-faces-failed` where one could not be; in the room, `[pdf] signature-check-refused reason=<name> found=<what>` with the room's refusal's name,
-  and `[pdf] signature-checked bytes=<n> ms=<n>`; in the page,
+  `failed`); `[pdf] sign-place-chosen way=<drag|press|key|field>` where a visible signature's place was chosen, and
+  `[pdf] sign-place-let-go` where it was let go; `[pdf] sign-faces-stored count=<n>` where a Participant's browser
+  stored the mark faces for the room, and `[pdf] sign-faces-failed` where one could not be; in the room,
+  `[pdf] signature-check-refused reason=<name> found=<what>` with the room's refusal's name, and
+  `[pdf] signature-checked bytes=<n> ms=<n>`; in the page,
   `[pdf] signature-placed way=<drawn|typed|uploaded|kept> field=<bool>`, `[pdf] signature-kept kind=<kind>`,
   `[pdf] signature-refused reason=<reason>` where a drawn signature was not made, kept or placed,
   `[pdf] signature-let-go` where one not kept was let go unplaced, `[pdf] signature-removed kind=<kind>` where a kept

@@ -205,6 +205,7 @@ overrides:
   glob@9 || 10 || 11 || 12 || 13 || 14: ^15.0.0
 
 patchedDependencies:
+  '@libpdf/core@0.5.3': f532654a2d3322b9694d88e6ca00d1cf499dd42ae4582bc30f2195903859d96f
   harfbuzzjs@1.6.4: 42047219711708514ac90d5a70a9ef1a9b52a51896a6efb1508073d9b655c369
   prosemirror-view@1.43.0: 58984f74b982c7169fbd24f6ebda809beee45a8e3f4233b9d3816113f5cdb41f
   y-prosemirror@1.3.7: 3b172082f8321c7acece30ffe843285b00f45547b6026934069b78c14e1ef333
@@ -1820,7 +1821,7 @@ importers:
         version: 5.3.0
       '@libpdf/core':
         specifier: ^0.5.3
-        version: 0.5.3
+        version: 0.5.3(patch_hash=f532654a2d3322b9694d88e6ca00d1cf499dd42ae4582bc30f2195903859d96f)
       '@livedoc/document':
         specifier: workspace:*
         version: link:../document
@@ -6343,7 +6344,7 @@ snapshots:
     dependencies:
       wasm-feature-detect: 1.10.1
 
-  '@libpdf/core@0.5.3':
+  '@libpdf/core@0.5.3(patch_hash=f532654a2d3322b9694d88e6ca00d1cf499dd42ae4582bc30f2195903859d96f)':
     dependencies:
       '@noble/ciphers': 2.4.0
       '@noble/hashes': 2.4.0

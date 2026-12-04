@@ -34,6 +34,11 @@ export type PageField = {
   /** The most characters a text field takes; 0 where the file gives no length. */
   readonly maxLength: number;
   readonly password: boolean;
+  /**
+   * A signature field that holds a signature (signing.md "Choosing the place"), read where the field is its own widget
+   * (a field with its widget apart reads false); false for every other type.
+   */
+  readonly signed: boolean;
   /** A list that takes several options. */
   readonly severalChoices: boolean;
   /** A dropdown that takes a value of one's own. */

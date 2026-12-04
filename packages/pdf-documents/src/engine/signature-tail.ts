@@ -3,7 +3,7 @@
 // changes allowed after signing: new objects, and old objects changed only where a signature changes them (the
 // catalogue's `/AcroForm`, `/DSS` and `/Extensions`; the form's `/Fields` gaining signature fields and its
 // `/SigFlags`; a page's `/Annots` gaining their widgets; an unsigned signature field gaining its value, appearance and
-// lock). Each new signature field is a signature field, each widget carries no action, and no object is deleted. The
+// lock, and its widget, where it has one apart, gaining its appearance as the field is signed). Each new signature field is a signature field, each widget carries no action, and no object is deleted. The
 // tail is read by LiveDoc's own strict reader; the bake, which the room made itself, by the writer.
 import { PDF, PdfRef, type PdfObject } from '@libpdf/core';
 import { PDF_SIGNATURE_ADDITION_MAX_BYTES } from '../limits';
@@ -240,6 +240,21 @@ function judge(
     return was ? syntaxOf(was) : undefined;
   };
 
+  /** An old value as the bake holds it. */
+  const resolvedInBake = (ref: { object: number; generation: number }): SyntaxValue | undefined => {
+    const was = pdf.getObject(PdfRef.of(ref.object, ref.generation));
+    return was ? syntaxOf(was) : undefined;
+  };
+  /** A signature field the bake holds unsigned. */
+  const unsignedField = (dict: SyntaxDict) =>
+    nameIs(dict.entries.get('FT'), 'Sig') && !dict.entries.has('V');
+  /** Whether `next` is unchanged, or gains a new signature as its value: nothing else signs it. */
+  const signs = (next: SyntaxDict, was: SyntaxValue, now: SyntaxValue) => {
+    const value = next.entries.get('V');
+    if (value === undefined) return same(was, now);
+    return isNew(value) && signatureValue(tailValue(value));
+  };
+
   const newFields: SyntaxValue[] = [];
   const newWidgets: SyntaxValue[] = [];
   /** `now` is `old` with only new objects after it, each collected into `into`. */
@@ -337,11 +352,23 @@ function judge(
       grows(was.value, now, newWidgets, 'annotations');
       continue;
     }
-    if (old && nameIs(old.entries.get('FT'), 'Sig') && !old.entries.has('V')) {
-      if (!next || !sameBut(old, next, ['V', 'AP', 'Lock'])) throw new Found('signature-field');
-      const value = next.entries.get('V');
-      if (value !== undefined && !(isNew(value) && signatureValue(tailValue(value))))
+    if (old && unsignedField(old)) {
+      if (!next || !sameBut(old, next, ['V', 'AP', 'Lock']) || !signs(next, was.value, now))
         throw new Found('signature-field');
+      continue;
+    }
+    const parent = refOf(old?.entries.get('Parent'));
+    const field = parent ? dictOf(resolvedInBake(parent)) : null;
+    if (old && parent && field && unsignedField(field)) {
+      // The field it belongs to is signed in the tail.
+      const value = dictOf(objects.get(parent.object)?.value)?.entries.get('V');
+      if (
+        !next ||
+        !sameBut(old, next, ['AP']) ||
+        !isNew(value) ||
+        !signatureValue(tailValue(value))
+      )
+        throw new Found('widget');
       continue;
     }
     if (!same(was.value, now)) throw new Found('changed-object');

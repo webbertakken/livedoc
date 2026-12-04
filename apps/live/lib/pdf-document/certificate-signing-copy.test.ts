@@ -2,6 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import type { SignerCertificate } from '@livedoc/pdf-documents';
 import {
+  appearanceLines,
   CHOOSE_CERTIFICATE_FILE,
   certificateNamed,
   certificateRefusalCopy,
@@ -53,5 +54,27 @@ describe('certificate signing copy', () => {
     expect(certificateRefusalCopy({ ok: false, reason: 'not_for_signing', certificate: ADA })).toBe(
       "This certificate isn't meant for signing documents.",
     );
+  });
+});
+
+describe('a visible signature’s lines', () => {
+  const NOW = new Date(2026, 11, 4, 17, 20);
+
+  it('says who signed and when, by this computer’s clock and zone, then the reason and place given', () => {
+    const [signed, when, ...rest] = appearanceLines(
+      ADA,
+      { reason: ' I approve ', place: 'London' },
+      NOW,
+    );
+    expect(signed).toBe('Signed by Ada Lovelace');
+    expect(when).toMatch(/^4 December 2026, 17:20 \S+$/);
+    expect(rest).toEqual(['Reason: I approve', 'Place: London']);
+  });
+
+  it('leaves out a reason and a place not given, and names a nameless certificate', () => {
+    expect(appearanceLines({ ...ADA, name: '' }, { reason: '  ', place: '' }, NOW)).toEqual([
+      `Signed by ${NO_NAME}`,
+      expect.stringMatching(/^4 December 2026, 17:20/),
+    ]);
   });
 });

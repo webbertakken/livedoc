@@ -202,16 +202,28 @@ export const PDF_CERTIFICATE_FILE_MAX_BYTES = 1_048_576;
  *  a chain of certificates is about 25 KB in all. Safe range: 16 KiB to 64 KiB. */
 export const PDF_SIGNATURE_RESERVED_BYTES = 32_768;
 /**
- * (default) What may follow the bake in a Participant's signed file (signing.md "Limits"): a signature with its DSS.
- * Safe range: 262,144 (a B-B signature) to 16,777,216 (a room's memory).
- */
-/**
  * The largest stored file the room bakes to check a Participant's signature (signing.md "Limits"). Measured
  * (scripts/room-bake-memory.ts): the check's peak memory grows about seven times the stored file's size, 61 MB above
  * an empty file's at 8 MB, so 8 MB leaves half of the 128 MB a room has for the rest of it. Safe range: 1 MB to 8 MB.
  */
 export const PDF_PARTICIPANT_SIGNING_MAX_BYTES = 8_388_608;
+/**
+ * (default) What may follow the bake in a Participant's signed file (signing.md "Limits"): a signature with its DSS.
+ * Safe range: 262,144 (a B-B signature) to 16,777,216 (a room's memory).
+ */
 export const PDF_SIGNATURE_ADDITION_MAX_BYTES = 8_388_608;
+/** (default) A visible certificate signature's box placed by a press, in points (signing.md "Choosing the place"): a
+ *  drawn signature's width. Safe range: 72 to 288. */
+export const PDF_CERTIFICATE_BOX_WIDTH_PT = 180;
+/** (default) Its height in points: four lines at 12 pt. Safe range: 24 to 144. */
+export const PDF_CERTIFICATE_BOX_HEIGHT_PT = 54;
+/** (default) A drag narrower or lower than this, in points, places the box as a press does. Safe range: 8 to 48. */
+export const PDF_CERTIFICATE_BOX_MIN_PT = 24;
+/** (default) The largest size a visible signature's lines are set at, in points (signing.md "The visible
+ *  appearance"). Safe range: 8 to 24. */
+export const PDF_CERTIFICATE_TEXT_MAX_PT = 12;
+/** (default) The smallest; below it the lines are cut at the box. Safe range: 3 to 8. */
+export const PDF_CERTIFICATE_TEXT_MIN_PT = 4;
 /**
  * (default) Objects in what follows the bake: a signature, its field, its appearance and its DSS are a few dozen.
  * Safe range: 64 to 100,000.

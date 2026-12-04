@@ -1,0 +1,50 @@
+diff --git a/dist/index.d.mts b/dist/index.d.mts
+index 8c2d0cd698e4e3b0b549bb4e14b904b506d1f955..8858dc6f04a3fda077590fa2592649ed6d1710bf 100644
+--- a/dist/index.d.mts
++++ b/dist/index.d.mts
+@@ -7803,6 +7803,11 @@ interface SignOptions {
+    * - If not provided: find first empty field, or create "Signature_N"
+    */
+   fieldName?: string;
++  /**
++   * Places the signature field itself (a visible signature): given, the field gets its `/V` and is handed here,
++   * instead of being made an invisible widget on the first page.
++   */
++  placeField?: (field: PdfDict) => void;
+   /**
+    * Signature format (SubFilter).
+    *
+diff --git a/dist/index.mjs b/dist/index.mjs
+index 3becfdee05549f3e180d1b6787a3c523c1c71828..6ed353a6ffda6a98ca3461c416c818af0d5c06a5 100644
+--- a/dist/index.mjs
++++ b/dist/index.mjs
+@@ -42417,7 +42417,8 @@ var PDFSignature = class {
+ 			pageRef: firstPageRef,
+ 			valueRef: signatureRef,
+ 			namePrefix: "Signature_",
+-			reuseFirstEmpty: true
++			reuseFirstEmpty: true,
++			placeField: options.placeField
+ 		});
+ 		const pdfBytes = await this.pdf.save({ incremental: true });
+ 		const placeholders = findPlaceholders(pdfBytes);
+@@ -42478,7 +42479,7 @@ var PDFSignature = class {
+ 	*   `<namePrefix>N`
+ 	*/
+ 	prepareSignatureField(options) {
+-		const { fieldName, pageRef, valueRef, namePrefix, reuseFirstEmpty } = options;
++		const { fieldName, pageRef, valueRef, namePrefix, reuseFirstEmpty, placeField } = options;
+ 		const form = this.pdf.getOrCreateForm();
+ 		const existingNames = /* @__PURE__ */ new Set();
+ 		let fieldDict;
+@@ -42497,6 +42498,10 @@ var PDFSignature = class {
+ 		}
+ 		if (!fieldDict) fieldDict = form.createSignatureField(fieldName ?? generateUniqueName(existingNames, namePrefix)).getDict();
+ 		fieldDict.set("V", valueRef);
++		if (placeField) {
++			placeField(fieldDict);
++			return;
++		}
+ 		this.removeWidgetKidsFromPages(fieldDict);
+ 		fieldDict.delete("Kids");
+ 		fieldDict.set("Type", PdfName.of("Annot"));

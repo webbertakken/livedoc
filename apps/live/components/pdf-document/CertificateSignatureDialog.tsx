@@ -1,8 +1,9 @@
 'use client';
 
 // Sign with a certificate (docs/specs/035-pdf-documents/signing.md "Certificate signatures"): first the certificate
-// file and its password, then whom it names, the reason, place and contact details, this computer's time, and Sign.
-// While it reads or signs nothing can be changed. What it decides is usePdfCertificateSigning's.
+// file and its password, then whom it names, the reason, place and contact details, this computer's time, Show it on
+// a page, Lock the fields after signing where the file has fields, and Sign. It steps aside while a visible signature's
+// place is chosen. While it reads or signs nothing can be changed. What it decides is usePdfCertificateSigning's.
 import { useId } from 'react';
 import { PDF_SIGNATURE_FIELD_MAX_CHARS } from '@livedoc/pdf-documents';
 import { OfficeDialog } from '@/components/office/OfficeDialog';
@@ -24,6 +25,8 @@ const FIELD =
 
 const LABEL = 'flex flex-col gap-1 text-supporting text-(--office-muted)';
 
+const CHECK = 'flex items-center gap-2 text-body';
+
 const CHOOSE =
   'touch-target relative inline-flex h-field shrink-0 cursor-pointer items-center rounded-control border border-(--office-line) px-3 text-body text-(--office-primary) hover:bg-(--office-hover) focus-within:ring-2 focus-within:ring-(--office-focus) pointer-coarse:h-11';
 
@@ -38,7 +41,7 @@ export function CertificateSignatureDialog({ signing }: { signing: CertificateSi
   const details = step === 'details';
   return (
     <OfficeDialog
-      open={step !== null}
+      open={step !== null && !signing.placing}
       onClose={signing.cancel}
       title={CERTIFICATE_SIGNATURE_TITLE}
       primary={
@@ -123,6 +126,26 @@ function DetailsStep({ signing }: { signing: CertificateSigning }) {
       ))}
       {signing.now ? (
         <p className="text-supporting text-(--office-muted)">{computerTime(signing.now)}</p>
+      ) : null}
+      <label className={CHECK}>
+        <input
+          type="checkbox"
+          checked={signing.visible}
+          onChange={(e) => signing.setVisible(e.target.checked)}
+          className="size-icon-row accent-(--office-primary)"
+        />
+        Show it on a page
+      </label>
+      {signing.lockable ? (
+        <label className={CHECK}>
+          <input
+            type="checkbox"
+            checked={signing.lock}
+            onChange={(e) => signing.setLock(e.target.checked)}
+            className="size-icon-row accent-(--office-primary)"
+          />
+          Lock the fields after signing
+        </label>
       ) : null}
     </>
   );

@@ -32,7 +32,10 @@ import {
 // Signing with a certificate (docs/specs/035-pdf-documents/signing.md "Certificate signatures", "Errors"): the
 // dialog reads a .p12 in the page and says a wrong password or an expired certificate in words; signed, the bake
 // with its live changes becomes the stored file, the panel lists the signature intact, and the file downloaded
-// passes poppler's check of its signature and qpdf's of its structure.
+// passes poppler's check of its signature and qpdf's of its structure. "Visible or not", "Choosing the place": shown on
+// a page, Sign asks where (Escape goes back), a press or a drag chooses it, and its appearance is real text.
+
+const CHOOSE_PLACE = 'Drag a box for the signature, or choose a signature field. Esc goes back.';
 
 // The test certificates (packages/pdf-documents/scripts/make-test-certificates.sh): trusted by nothing.
 const certificate = (name: string) =>
@@ -115,9 +118,31 @@ test('signing with a certificate makes the signed bake the stored file, intact a
   ).toBeVisible();
   await dialog.getByLabel('Reason').fill('I approve');
   await dialog.getByLabel('Place').fill('London');
+  await expect(dialog.getByRole('checkbox', { name: 'Show it on a page' })).toBeChecked();
+  // A file with no fields offers no lock.
+  await expect(dialog.getByRole('checkbox', { name: 'Lock the fields after signing' })).toHaveCount(
+    0,
+  );
   await page.screenshot({ path: test.info().outputPath('pdf-certificate-signing-details.png') });
+
+  // Sign asks where; Escape goes back to the dialog, nothing signed.
   await dialog.getByRole('button', { name: 'Sign', exact: true }).click();
+  const notice = page.getByRole('status').filter({ hasText: CHOOSE_PLACE });
+  await expect(notice).toBeVisible();
+  await expect(dialog).toBeHidden();
+  await page.screenshot({ path: test.info().outputPath('pdf-certificate-signing-place.png') });
+  await page.keyboard.press('Escape');
+  await expect(dialog).toBeVisible();
+  await expect(notice).toHaveCount(0);
+  await expect(dialog.getByLabel('Reason')).toHaveValue('I approve');
+
+  // A press on the page places the box there, and the dialog signs.
+  await dialog.getByRole('button', { name: 'Sign', exact: true }).click();
+  await expect(notice).toBeVisible();
+  const at = (await first.boundingBox())!;
+  await page.mouse.click(at.x + at.width * 0.3, at.y + at.height * 0.35);
   await expect(dialog).toBeHidden({ timeout: 30_000 });
+  await expect(notice).toHaveCount(0);
 
   // The stored file is the signed one: the panel lists its signature, intact, with what was given.
   const chip = page.getByRole('button', { name: 'Signed: open Signatures' });
@@ -138,16 +163,21 @@ test('signing with a certificate makes the signed bake the stored file, intact a
   ).toHaveCount(1);
   await page.screenshot({ path: test.info().outputPath('pdf-certificate-signing-panel.png') });
 
-  // The file downloaded: its signature valid to poppler, its structure sound to qpdf, the rectangle written in.
+  // The file downloaded: its signature valid to poppler and shown on page one as real text, its structure sound to
+  // qpdf, the rectangle written in.
   const signed = Uint8Array.from(await downloadedPdf(page));
   expect((await fileAnnotationsOf(signed)).map((annotation) => annotation.kind)).toContain(
     'Square',
   );
+  const text = Buffer.from(signed).toString('latin1');
+  expect(text).toContain('(Signed by Ada Lovelace) Tj');
+  expect(text).toContain('(Reason: I approve) Tj');
+  expect(text).toContain('(Place: London) Tj');
   const file = join(mkdtempSync(join(tmpdir(), 'pdf-certificate-signed-')), 'signed.pdf');
   writeFileSync(file, signed);
-  expect(execFileSync('pdfsig', ['-nocert', file], { encoding: 'utf8' })).toContain(
-    'Signature is Valid',
-  );
+  const checked = execFileSync('pdfsig', ['-nocert', file], { encoding: 'utf8' });
+  expect(checked).toContain('Signature is Valid');
+  expect(checked).toContain('Signature Field Name: Signature_1');
   execFileSync('qpdf', ['--check', file], { stdio: 'pipe' });
   expectNoPageErrors(pageErrors);
 });
@@ -301,13 +331,17 @@ test('a Participant signs with a certificate, the room baking what they signed a
   const code = ((await share.json()) as { link: { code: string } }).link.code;
   const peer = await peerOn(browser, baseURL!, code);
   await peer.setViewportSize({ width: 1280, height: 1000 });
-  await pageOneDrawn(peer);
+  const peerFirst = await pageOneDrawn(peer);
   await expect(peer.locator('[data-pdf-page="1"] [data-pdf-mark-kind="ellipse"]')).toHaveCount(1);
   await (await officeMenuItem(peer, ['Insert', 'Signature', 'Certificate signature'])).click();
   const dialog = peer.getByRole('dialog', { name: 'Sign with a certificate' });
   await readCertificate(dialog, 'signer', PASSWORD);
   await dialog.getByLabel('Reason').fill('I approve');
+  // A visible signature in a box they drag, the fields locked: the room takes the field, its appearance and its lock.
+  await dialog.getByRole('checkbox', { name: 'Lock the fields after signing' }).check();
   await dialog.getByRole('button', { name: 'Sign', exact: true }).click();
+  await expect(peer.getByRole('status').filter({ hasText: CHOOSE_PLACE })).toBeVisible();
+  await drag(peer, peerFirst, [0.1, 0.3], [0.5, 0.4]);
   await expect(dialog).toBeHidden({ timeout: 60_000 });
 
   // The room took it: the stored file is the signed one, for the Participant and the Editor alike.
@@ -324,6 +358,9 @@ test('a Participant signs with a certificate, the room baking what they signed a
   expect(execFileSync('pdfsig', ['-nocert', file], { encoding: 'utf8' })).toContain(
     'Signature is Valid',
   );
+  const text = Buffer.from(signed).toString('latin1');
+  expect(text).toContain('(Signed by Ada Lovelace) Tj');
+  expect(text).toContain('/SigFieldLock');
   execFileSync('qpdf', ['--check', file], { stdio: 'pipe' });
   await peer.context().close();
   expectNoPageErrors(pageErrors);
