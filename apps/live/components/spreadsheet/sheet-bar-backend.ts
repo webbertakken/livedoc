@@ -5,6 +5,7 @@
 import type { Tab } from '@livedoc/document';
 import type { SheetFromFile } from '@livedoc/sheets/files';
 import {
+  tabsWithInserted,
   layoutForCopy,
   sheetToJson,
   withFreeTableNames,
@@ -20,7 +21,7 @@ import { debugLog } from '@/lib/debug-log';
 import { sendFileParts } from '@/lib/spreadsheet/send-file-parts';
 import type { WorkbookScope } from '@/lib/api/workbook';
 import { newSheetTab } from '@/lib/spreadsheet/spreadsheet-document';
-import { tabsWithInserted } from '@/lib/spreadsheet/sheet-bar-places';
+
 import type { SheetStore } from '@/components/sheets/sheet-store-client';
 
 /**

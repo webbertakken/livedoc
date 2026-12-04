@@ -4,13 +4,17 @@
 // after the sheet it followed; a rename is the sheet store's own title write, and a colour, a hide or a show its own
 // layout write (D177). Where a sheet goes back is worked out when it goes back: after the nearest tab that was
 // before it and is still there. The changes land through a SheetBarBackend (sheet-bar-backend.ts).
-import { SheetName } from '@livedoc/sheets';
-import type { SheetFromFile } from '@livedoc/sheets/files';
+import { landingAfter, SheetName } from '@livedoc/sheets';
+import {
+  importSheets,
+  type SheetFromFile,
+  type SheetIds,
+  type SheetsImported,
+} from '@livedoc/sheets/files';
 import type { ItemUndoStep } from '@/hooks/editor/item-undo-journal';
 import { debugLog } from '@/lib/debug-log';
 import {
   duplicateName,
-  landingAfter,
   moveByAfter,
   openInstead,
   tabsBefore,
@@ -19,7 +23,6 @@ import { track } from '@/lib/telemetry';
 import type { SheetStore } from '@/components/sheets/sheet-store-client';
 import { sheetRefusalMessage } from '@/components/sheets/sheet-refusals';
 import type { SheetBarBackend } from './sheet-bar-backend';
-import { importSheets, type SheetsImported } from './sheet-bar-import';
 
 export type SheetBarTabRef = { id: string; name: string };
 
@@ -39,7 +42,7 @@ export type SheetAddOpts = {
   onRefused?: () => void;
 };
 
-export type SheetIds = { tabId: string; sheetId: string };
+export type { SheetIds };
 
 export type SheetBarChanges = {
   // The new sheet's ids, before it lands.
@@ -222,8 +225,12 @@ export function sheetBarChanges(deps: SheetBarDeps): SheetBarChanges {
         {
           ...deps,
           sheetOf,
-          fetchSheet: (id) => deps.store()?.fetchSheet(id) ?? Promise.resolve(),
+          show: {
+            fetchSheet: (id) => deps.store()?.fetchSheet(id) ?? Promise.resolve(),
+            open: deps.open,
+          },
           refused: (change, e) => refused(change, e),
+          log: debugLog,
         },
         sheets,
         replacing,

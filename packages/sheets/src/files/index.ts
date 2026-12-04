@@ -34,3 +34,4 @@ export * from './import-file';
 export * from './import-pictures';
 export { formatCodeOf } from './number-format-code';
 export * from './import-into';
+export * from './sheets-import';

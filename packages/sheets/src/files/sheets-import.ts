@@ -1,15 +1,36 @@
-// A file's sheets brought into the open spreadsheet by File › Import (docs/specs/029-sheets/files-and-print.md
-// "Import", D591, D592): after the open sheet (Insert New Sheet(s)), or in place of every sheet (Replace Spreadsheet).
+// A file's sheets brought into a spreadsheet by File › Import (docs/specs/029-sheets/files-and-print.md "Import", D591,
+// D592), and by a repository sync's file (docs/specs/027-repositories/native-files.md "A spreadsheet"): after the open
+// sheet (Insert New Sheet(s)), or in place of every sheet (Replace Spreadsheet). Where the changes land is a port:
+// the sheet bar's backend in the editor, the api in the command line.
 // Each is a list of the sheet bar's own changes, run in order, so the change is one undo step: Undo runs their inverses
 // backwards, Redo runs them again with every sheet put back under its ids. A change refused part-way takes back those
 // already made, and the refusal is thrown. Where each sheet lands is worked out against the tabs as these changes leave
 // them, never the room's tab list, which may not have caught up yet.
-import type { SheetFromFile } from '@livedoc/sheets/files';
-import { SheetName } from '@livedoc/sheets';
-import { debugLog } from '@/lib/debug-log';
-import { landingAfter, tabsWithInserted } from '@/lib/spreadsheet/sheet-bar-places';
-import type { SheetBarBackend } from './sheet-bar-backend';
-import type { SheetIds } from './sheet-bar-actions';
+import { SheetName } from '../workbook/sheet-name';
+import { landingAfter, tabsWithInserted } from '../workbook/tab-places';
+import type { SheetFromFile } from './workbook-file';
+
+/** A sheet tab's ids. */
+export type SheetIds = { tabId: string; sheetId: string };
+
+/**
+ * A sheet tab put in or taken out: `after` the tab it follows (null: first), `restore` a kept sheet put back, `seed` a
+ * new sheet born with its layout and cells.
+ */
+export type SheetImportEntry = SheetIds & {
+  name: string;
+  after: string | null;
+  restore?: true;
+  seed?: SheetFromFile;
+};
+
+/** Where the changes land; each resolves once made, and rejects with the refusal when it is not. */
+export type SheetImportBackend = {
+  put: (entry: SheetImportEntry) => Promise<void>;
+  take: (entry: SheetIds) => Promise<void>;
+  // A sheet and its tab named, never a step of its own (D592).
+  rename: (entry: SheetIds & { name: string }) => Promise<void>;
+};
 
 /** A sheet tab as these changes put it in or take it out: its ids, name, and the tabs that were before it. */
 type Placed = SheetIds & { name: string; earlier: string[]; seed?: SheetFromFile };
@@ -26,13 +47,17 @@ export type SheetImportDeps = {
   openTabId: () => string;
   // The sheet on a tab, as the store holds it.
   sheetOf: (tabId: string) => { id: string } | undefined;
-  // Loads a sheet into the page, so it opens without waiting on the room (sheet-store.md "Live for everyone").
-  fetchSheet: (sheetId: string) => Promise<void>;
-  backend: () => SheetBarBackend;
+  backend: () => SheetImportBackend;
   newIds: () => SheetIds;
-  open: (tabId: string) => void;
+  /**
+   * Where a sheet opens (an editor's page): the first sheet put in is opened before the open one goes, loaded first so
+   * it opens without waiting on the room (sheet-store.md "Live for everyone"); absent where nothing is open.
+   */
+  show?: { fetchSheet: (sheetId: string) => Promise<void>; open: (tabId: string) => void };
   // An undo or a redo refused: said, never a step of its own.
   refused: (change: string, error: unknown) => void;
+  // Each decision point, as `[workbook] import ...` with its facts.
+  log: (line: string, facts: Record<string, unknown>) => void;
 };
 
 /** The sheets placed, and the change's undo and redo, each settled once it has run (a refusal said, never thrown). */
@@ -50,7 +75,7 @@ async function listed(deps: SheetImportDeps, tabId: string): Promise<void> {
     if (deps.tabs().some((t) => t.id === tabId)) return;
     await new Promise((resolve) => setTimeout(resolve, TAB_LISTED_POLL_MS));
   }
-  debugLog('[workbook] import tab not listed', { tabId, waited: TAB_LISTED_WAIT_MS });
+  deps.log('[workbook] import tab not listed', { tabId, waited: TAB_LISTED_WAIT_MS });
 }
 
 const same = (a: string, b: string) => a.toLocaleLowerCase('en') === b.toLocaleLowerCase('en');
@@ -80,9 +105,10 @@ async function run(
     const backend = deps.backend();
     const { tabId, sheetId, name, earlier, seed } = op.p;
     if (op.k === 'open') {
-      await deps.fetchSheet(sheetId);
+      if (!deps.show) return;
+      await deps.show.fetchSheet(sheetId);
       await listed(deps, tabId);
-      deps.open(tabId);
+      deps.show.open(tabId);
     } else if (op.k === 'take') {
       await backend.take({ tabId, sheetId });
       order = order.filter((t) => t.id !== tabId);
@@ -104,15 +130,15 @@ async function run(
     try {
       await apply(op, !fresh || op.k !== 'put' || !op.p.seed);
     } catch (error) {
-      debugLog('[workbook] import rolled back', { change, done: done.length });
+      deps.log('[workbook] import rolled back', { change, done: done.length });
       for (const back of done.reverse().map(inverse))
         await apply(back, true).catch((e: unknown) => {
-          debugLog('[workbook] import not rolled back', { change, error: String(e) });
+          deps.log('[workbook] import not rolled back', { change, error: String(e) });
         });
       throw error;
     }
     done.push(op);
-    debugLog('[workbook] import change', { change, k: op.k, tabId: op.p.tabId });
+    deps.log('[workbook] import change', { change, k: op.k, tabId: op.p.tabId });
     onProgress(done.length / ops.length);
   }
 }
@@ -177,7 +203,7 @@ export async function importSheets(
   if (keep) ops.push({ k: 'take', p: keep.p });
   const change = replacing ? 'ReplaceSpreadsheet' : 'InsertSheets';
   await run(deps, ops, true, change, onProgress);
-  debugLog(`[workbook] import ${change}`, { sheets: made.length, ops: ops.length });
+  deps.log(`[workbook] import ${change}`, { sheets: made.length, ops: ops.length });
   const back = [...ops].reverse().map(inverse);
   return {
     placed: made.map(({ tabId, sheetId }) => ({ tabId, sheetId })),
