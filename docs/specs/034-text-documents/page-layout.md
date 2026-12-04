@@ -459,21 +459,39 @@ Insert > **Watermark** opens the **Watermark** side panel (Google's), with **Ima
 the writing on every page.
 
 - **Text**: the words, their font, size, bold and italic, colour through the one colour picker, transparency, and
-  **Layout** diagonal or horizontal; **Remove watermark**; **Done**. **Image** waits for pictures
-  ([Objects](objects.md#pictures)) and is dimmed until then.
+  **Layout** diagonal or horizontal; **Remove watermark**; **Done**.
+- **Image**: **Select image**, the picture shown with a pencil to replace it, **Scale** and **Faded**; **Remove
+  watermark**; **Done** (Google's).
 - **The panel** is a right side panel, an Editor's (as Line numbers): its **Text** tab holds **Text** (a field), **Font**
   (the font menu's families), **Size** (Auto, 8 to 144 pt), **Bold** and **Italic** (pressed buttons), **Colour**,
   **Transparency** (a slider, 0 to 100% in steps of 1) and **Layout** (Diagonal, Horizontal). It opens on Text
-  (default) with the watermark's values, or the defaults with no words. A choice applies at once, one step of the
-  body's undo; the words apply once typing pauses for half a second or the field is left, one step for each
-  (default). **Remove watermark** takes it away (one undo step) and empties the field; **Done** closes the panel.
+  (default) with the watermark's values, or the defaults with no words; on Image when the watermark is an image. A
+  choice applies at once, one step of the body's undo; the words apply once typing pauses for half a second or the
+  field is left, one step for each (default). **Remove watermark** takes it away (one undo step) and empties the
+  field; **Done** closes the panel.
+- **The Image tab** holds **Select image** (a button) until a picture is chosen, then the picture (its alternative text
+  "Watermark image") with a pencil, **Replace image**, at its top right; **Scale** (50%, 100%, 150%, 200%, 500%) and
+  **Faded** (a checkbox, on) under it (Google's). Select image and Replace image open the picture sources Insert >
+  Image offers ([Inserting](objects.md#inserting)): Upload from computer, Search the web, By URL and LiveDoc gallery,
+  each dimmed or absent as it is there, the picture brought in as Insert > Image brings one (into the gallery, or the
+  state's bytes); a refusal is said in the panel, in the picker's words (default). A picture chosen becomes the
+  watermark at 100%, faded, one undo step, replacing a text watermark (one per document). Scale and Faded apply at
+  once, one step each.
 - The document's own, one for all its pages (Google's); drawn centred on each page laid out, behind the writing and its
   headers, its size as written to the files (Auto fits 90% of the text width) (default); hidden from assistive
   technology, as the page's sheet is (default). Pageless, on a phone and with print layout off none is drawn
   (Google's).
+- **The watermark** is a text watermark or an image watermark, never both (Google's).
 - **A text watermark** holds its words, a font (Arial where LiveDoc makes one), a size in points or **Auto** (fits the
   text width; where LiveDoc makes one), bold, italic, a colour (silver, `#c0c0c0`), a transparency from 0 to 100%
   (50%) and its layout (diagonal) (defaults). One without words draws nothing and is written as none (default).
+- **An image watermark** holds its picture's media by key, as a picture does ([The model](objects.md#the-model)), its
+  size at 100% in points (`width`, `height`), its scale (a share, 0.5, 1, 1.5, 2 or 5 from the panel, any share from
+  0.01 to 5 read from a file) and whether it is faded. Its size at 100% is the picture's own size scaled down, keeping
+  its ratio, to fit the first section's text area, as an inserted picture's is (default); it is drawn at that size
+  times its scale, centred on the page, behind the writing, the paper cutting what reaches past it (default).
+  Faded draws it washed out as Word's washout does: brightness +70% and contrast −70%, by the pictures' formula
+  ([The model](objects.md#the-model)) (default). One whose media the state lacks draws nothing.
 - In the file: in every header a section's pages show, as each suite writes one: OOXML a VML shape whose id starts
   `PowerPlusWaterMarkObject` holding a `v:textpath` (Word's); ODF a `draw:custom-shape` whose `draw:name` starts
   `PowerPlusWaterMarkObject` with its text (LibreOffice's). A section that shows a header it does not have (the first
@@ -487,8 +505,25 @@ the writing on every page.
   - ODF: the words as the shape's paragraph text; colour and transparency as its graphic style's `draw:fill-color`
     and `draw:opacity`; font, size, bold and italic as its text style's text properties (`1pt` is Auto); diagonal as
     a rotation of a quarter turn's half in `draw:transform`.
+  - An image watermark, OOXML: a VML `v:shape` whose id starts `WordPictureWatermark` (Word's), its picture a
+    `v:imagedata` naming an image relationship of its header's part (`r:id`), its size the shape's `width` and
+    `height`, centred on the margins as the text one; faded as Word's washout, `gain="19661f"` and
+    `blacklevel="22938f"` on the image data, read as faded whenever either differs from none.
+  - An image watermark, ODF: a `draw:frame` whose `draw:name` starts `WordPictureWatermark` (as LibreOffice keeps
+    Word's), anchored to its paragraph, holding one `draw:image` of the picture's entry (the flat file's
+    `office:binary-data`), its graphic style behind the writing (`style:run-through="background"`), centred on the
+    page's text area; faded as `draw:color-mode="watermark"` in that style.
+  - An image watermark read back: its size at 100% and scale from the shape's size and the picture's own size fitted
+    to the text area; a shape within 1% of a scale step's size is read as that step, any other as 100% at the
+    shape's size (default). Its media is held as a picture's ([In the formats](objects.md#in-the-formats), read): the
+    entry leaves the kept content unless kept content still names it. A picture that is not a mapped media type, too
+    large or missing keeps the shape in its header, as kept content.
   - Read back as the watermark (the first found), taken out of every header; a header left as one empty paragraph
     by it is no header (default); anything else in a header kept as it is.
+- **Conversion** carries an image watermark and its media to the other format, as it carries a picture.
+- Its media is one of the document's, as a picture's is: uploaded to the gallery when a file is opened, read back when
+  a file is written, a reference of the text document ([Where the bytes live](objects.md#where-the-bytes-live)); a
+  file written without its bytes leaves the watermark out, counted as a picture left out.
 - Share roles as page setup's ([Share roles](#share-roles)). Telemetry `Tab · Changed · TextDocumentWatermark`.
 
 ## Performance
