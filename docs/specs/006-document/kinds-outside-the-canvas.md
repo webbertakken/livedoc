@@ -47,8 +47,6 @@ How the editor, the tab strip, split view and the Explorer host a tab kind that 
   catalogues are asked once the document has settled with a canvas tab (anything that draws an icon still asks them
   itself); the element tours mount the first time a canvas tab shows. A text document's open fetched them beside its
   own code: 56 KiB gzip of the link, about 110 ms on the slow profile (plan 0027, 2026-12-03).
-- It is asked for only once the page's own scripts are in ([Web performance](../016-platform/web-performance.md)
-  "After the page's own scripts"), as a surface's code and an element kind family are.
 - While it loads, the canvas's place holds the tab's paper, so nothing shifts when it arrives.
 - A needed load that fails shows, in the canvas's place, **"This tab couldn't load."** with **Try Again**; a newer
   build being live recovers as any other chunk does ([Stale builds](../016-platform/stale-builds.md)).
