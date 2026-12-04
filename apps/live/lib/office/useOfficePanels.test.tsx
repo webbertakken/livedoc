@@ -52,6 +52,21 @@ describe('useOfficePanels', () => {
     expect(track).toHaveBeenCalledWith('UI', 'Opened', 'TextDocumentPanelOutline');
   });
 
+  // "Side panels": with nothing remembered for the kind, the kind's first panels; closing one is remembered.
+  it("starts with the kind's first panels while nothing is remembered, and remembers them closed", () => {
+    const first = () => ({ left: 'outline', right: null });
+    const hook = renderHook(() =>
+      useOfficePanels({ kind: 'TextDocument', panels: PANELS, onFocusDocument: vi.fn(), first }),
+    );
+    expect(hook.result.current.open.left).toBe('outline');
+    act(() => hook.result.current.close('left'));
+    hook.unmount();
+    const again = renderHook(() =>
+      useOfficePanels({ kind: 'TextDocument', panels: PANELS, onFocusDocument: vi.fn(), first }),
+    );
+    expect(again.result.current.open.left).toBeNull();
+  });
+
   // "Side panels": a panel's telemetry name is its title's words joined, each capitalised.
   it('opens and closes a panel from any more items it has, all checked alike', () => {
     const { hook } = panels();

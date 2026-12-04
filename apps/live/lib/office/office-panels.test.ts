@@ -3,12 +3,12 @@ import { afterEach, describe, expect, it } from 'vitest';
 import {
   clampPanelWidth,
   OFFICE_PANEL_WIDTH,
+  OFFICE_PANELS_KEY,
   OpenPanels,
   type OfficePanelSpec,
 } from './office-panels';
 import {
   OFFICE_PANEL_WIDTH_KEY,
-  OFFICE_PANELS_KEY,
   readOfficePanelWidth,
   readOpenPanels,
   writeOfficePanelWidth,
@@ -105,5 +105,15 @@ describe('the panel store', () => {
     expect(readOpenPanels('Spreadsheet', PANELS)).toEqual({ left: null, right: 'comments' });
     localStorage.setItem(OFFICE_PANELS_KEY, '{not json');
     expect(readOpenPanels('TextDocument', PANELS)).toEqual(OpenPanels.none);
+  });
+
+  // links-and-navigation.md "The outline", Its first state; office-shell.md "Side panels".
+  it("starts with the kind's first panels while nothing is remembered for it, then with what was chosen", () => {
+    const first = { left: 'outline', right: null };
+    expect(readOpenPanels('TextDocument', PANELS, first)).toEqual(first);
+    writeOpenPanels('Spreadsheet', { left: null, right: 'comments' });
+    expect(readOpenPanels('TextDocument', PANELS, first)).toEqual(first);
+    writeOpenPanels('TextDocument', OpenPanels.none);
+    expect(readOpenPanels('TextDocument', PANELS, first)).toEqual(OpenPanels.none);
   });
 });

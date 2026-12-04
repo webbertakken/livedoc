@@ -134,6 +134,9 @@ its shown text, with its data kept ([Standard mapping](standard-mapping.md#kept-
 - Document tabs are listed above the headings ([Document tabs in the outline](#document-tabs-in-the-outline)).
 - Hidden by a press on its close; personal and remembered. Opened from its menu item or shortcut, it starts at the
   shown tab's first heading, else at the shown tab `(default)`.
+- **Its first state**: with nothing remembered in this browser, a text document opens with the outline open on a
+  window wider than a tablet (more than 1024 px), as Google's opens on a new document on a wide window, and closed on
+  a narrower one `(default)`; from the first time a person opens or closes a panel, what they chose is remembered.
 
 ### The summary
 

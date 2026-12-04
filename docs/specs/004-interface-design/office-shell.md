@@ -243,6 +243,8 @@ panel's frame; the kind fills its body.
   `(default)`, so a person who keeps the outline open finds it open in every document of the kind. A panel open on
   one object (a spreadsheet's Chart Editor, Pivot Table Editor or Slicer panel) is never remembered: it opens from its
   object alone, so a reload or another document starts with it closed rather than on an object it cannot find.
+  With nothing remembered for the kind, a kind may name the panels it opens with (a text document's outline on a wide
+  window, [The outline](../034-text-documents/links-and-navigation.md#the-outline)); else none is open.
 - The menu item that opens a panel is an on/off check, checked while it is open; choosing it again closes it.
 - A kind may offer a panel to some sessions only (an Editor's), or only where review is shown (a text document's
   comments: never to a Viewer, never in Viewing): elsewhere its item is not bound and the panel is not drawn, even

@@ -7,6 +7,7 @@ import {
 } from '@playwright/test';
 import type { StoredDocument, StoredTab } from './stored';
 import { DEBUG_STORAGE_KEY } from '../lib/debug-log';
+import { OFFICE_PANELS_KEY } from '../lib/office/office-panels';
 
 // Shared fixture (docs/specs/003-system-architecture/e2e-smoke.md): every smoke test fails on an uncaught
 // exception or unhandled rejection surfaced to the page — the class the
@@ -59,9 +60,28 @@ export async function enableDebugLogs(context: BrowserContext): Promise<void> {
   );
 }
 
-export const test = base.extend<{ pageErrors: string[] }>({
-  context: async ({ context }, use) => {
+// A text document's outline starts open on a wide window while nothing is remembered (links-and-navigation.md "The
+// outline", Its first state). The suite starts from a person who closed it, so every spec meets the pages where they
+// were; a spec of the first state opts out with `test.use({ firstPanels: true })`.
+export async function rememberPanelsClosed(context: BrowserContext): Promise<void> {
+  await context.addInitScript(
+    ([key]) => {
+      try {
+        if (localStorage.getItem(key) === null)
+          localStorage.setItem(key, JSON.stringify({ TextDocument: { left: null, right: null } }));
+      } catch {
+        // A page with no storage has no panels to remember.
+      }
+    },
+    [OFFICE_PANELS_KEY] as const,
+  );
+}
+
+export const test = base.extend<{ pageErrors: string[]; firstPanels: boolean }>({
+  firstPanels: [false, { option: true }],
+  context: async ({ context, firstPanels }, use) => {
     await enableDebugLogs(context);
+    if (!firstPanels) await rememberPanelsClosed(context);
     await use(context);
   },
   pageErrors: async ({ page }, use) => {
