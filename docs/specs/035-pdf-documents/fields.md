@@ -97,6 +97,20 @@ so a PDF's are always its fields. The research is [Fields](../../research/pdf-do
   into text fields is kept in this browser only and offered on a field of the same name later; numbers are kept only
   where they also tick "Remember numbers"; **Forget all entries** empties it. Nothing is offered from another
   person's values, and a password field is never remembered.
+  - <a id="remembered-entries"></a>The switches are a person's settings, kept with their preferences as Highlight
+    fields is, in Settings > PDF Documents: **Remember PDF Form Entries**, off, and beneath it, while it is on,
+    **Remember Numbers**, off, and **Forget All Entries**, dimmed while nothing is kept `(default)`.
+  - What is kept stays in this browser, under the person's own key (their account, or this browser's guest), so
+    another person here, or the same person in another browser, is offered nothing `(default)`.
+  - Kept is a value the person typed into a single-line text field and left it with, taken by the field: neither a
+    value sent while typing rests, nor an empty one, nor one longer than `PDF_REMEMBERED_VALUE_MAX_CHARS`
+    `(default)`. A number is a value with a digit and no letter `(default)`.
+  - Offered is what was kept for a field of the same full name, the latest first, at most
+    `PDF_REMEMBERED_VALUES_PER_NAME` a name, as the browser's own list under the field as it is typed in; a
+    multi-line field is neither kept nor offered `(default)`.
+  - At most `PDF_REMEMBERED_NAMES_MAX` names are kept; the one used longest ago goes first `(default)`.
+  - Turning it off keeps what is kept and offers nothing; turning Remember Numbers off forgets no number already kept
+    `(default)`. A store that cannot be read is emptied and logged.
 - A field a certificate signature locked takes no value: "This field was locked when the PDF was signed."
   ([Signing](signing.md#changes-after-a-signature))
 
@@ -390,30 +404,33 @@ Read by the engine from the page's content, its forms' too, once a page as first
 
 ## Limits
 
-| Constant                    | Value     | Why                                                                                               |
-| --------------------------- | --------- | ------------------------------------------------------------------------------------------------- |
-| `PDF_FIELD_VALUE_MAX_CHARS` | 100,000   | `(default)` One value, unless the field's own maximum is smaller                                  |
-| `PDF_FIELD_IDLE_MS`         | 1,000     | `(default)` Typing rests this long before a value is sent; safe range 300 to 3,000                |
-| `PDF_FIELD_ROW_SLACK_PT`    | 2         | `(default)` Tops this close are one row of the tab order; safe range 0 to 6                       |
-| `PDF_MAX_FIELDS`            | 10,000    | `(default)` Fields read from one file, and places read on one page; more are shown and not listed |
-| `PDF_FIELD_DATA_MAX_BYTES`  | 8,000,000 | `(default)` An imported FDF or XFDF file; the api's body cap                                      |
-| `PDF_FILL_BOX_MAX_PT`       | 72        | `(default)` A box a fill mark is sized to, each side at most; safe range 24 to 144                |
-| `PDF_FILL_MARK_INSET`       | 0.15      | `(default)` A Tick's and a Cross's margin in a box, a share of its side; safe range 0 to 0.3      |
-| `PDF_FILL_MARK_PT`          | 10        | `(default)` A Tick and a Cross across, in no box; safe range 6 to 24                              |
-| `PDF_FILL_MARK_LINE_SHARE`  | 0.125     | `(default)` A Tick's and a Cross's line, a share of its side; safe range 0.05 to 0.2              |
-| `PDF_FILL_MARK_LINE_MAX_PT` | 3         | `(default)` A Tick's and a Cross's line at the most; safe range 1 to 6                            |
-| `PDF_FILL_MARK_COLOUR`      | `#000000` | `(default)` A fill mark's colour as placed: a written form's ink                                  |
-| `PDF_FILL_CIRCLE_PT`        | 36        | `(default)` A Circle's width in no box, half as tall; safe range 12 to 96                         |
-| `PDF_FILL_CIRCLE_OUTSET_PT` | 3         | `(default)` A Circle's room around the box it rings; safe range 0 to 12                           |
-| `PDF_FILL_LINE_PT`          | 36        | `(default)` A Line's length in no box; safe range 12 to 144                                       |
-| `PDF_FILL_SNAP_PT`          | 24        | `(default)` A fill Text sits on a line this far under the press, or less; safe range 6 to 48      |
-| `PDF_FILL_TEXT_PADDING_PT`  | 4         | `(default)` A fill Text sits on a line this far over the press, or less; safe range 0 to 12       |
-| `PDF_FILL_TEXT_SIZE_PT`     | 12        | `(default)` A fill Text's size on a page with no text; safe range 6 to 24                         |
-| `PDF_FILL_LINE_WIDTH_PT`    | 1.5       | `(default)` A Circle's and a Line's line; safe range 0.5 to 4                                     |
-| `PDF_FILL_COMB_SLACK_PT`    | 1         | `(default)` Boxes and cells this close in size and place are one row; safe range 0.25 to 3        |
-| `PDF_RULE_MIN_PT`           | 6         | `(default)` A segment this long or longer is a line; safe range 2 to 24                           |
-| `PDF_RULE_THICK_PT`         | 2         | `(default)` A filled rectangle this thin or thinner is a line; safe range 0.5 to 4                |
-| `PDF_PAGE_RULES_MAX`        | 5,000     | `(default)` Lines and boxes read on one page; more are cut                                        |
+| Constant                         | Value     | Why                                                                                               |
+| -------------------------------- | --------- | ------------------------------------------------------------------------------------------------- |
+| `PDF_FIELD_VALUE_MAX_CHARS`      | 100,000   | `(default)` One value, unless the field's own maximum is smaller                                  |
+| `PDF_FIELD_IDLE_MS`              | 1,000     | `(default)` Typing rests this long before a value is sent; safe range 300 to 3,000                |
+| `PDF_FIELD_ROW_SLACK_PT`         | 2         | `(default)` Tops this close are one row of the tab order; safe range 0 to 6                       |
+| `PDF_REMEMBERED_VALUE_MAX_CHARS` | 200       | `(default)` A remembered entry, at most; a longer value is not kept; safe range 50 to 1,000       |
+| `PDF_REMEMBERED_VALUES_PER_NAME` | 8         | `(default)` Remembered entries offered for one field name; safe range 1 to 20                     |
+| `PDF_REMEMBERED_NAMES_MAX`       | 500       | `(default)` Field names remembered in one browser for one person; safe range 50 to 2,000          |
+| `PDF_MAX_FIELDS`                 | 10,000    | `(default)` Fields read from one file, and places read on one page; more are shown and not listed |
+| `PDF_FIELD_DATA_MAX_BYTES`       | 8,000,000 | `(default)` An imported FDF or XFDF file; the api's body cap                                      |
+| `PDF_FILL_BOX_MAX_PT`            | 72        | `(default)` A box a fill mark is sized to, each side at most; safe range 24 to 144                |
+| `PDF_FILL_MARK_INSET`            | 0.15      | `(default)` A Tick's and a Cross's margin in a box, a share of its side; safe range 0 to 0.3      |
+| `PDF_FILL_MARK_PT`               | 10        | `(default)` A Tick and a Cross across, in no box; safe range 6 to 24                              |
+| `PDF_FILL_MARK_LINE_SHARE`       | 0.125     | `(default)` A Tick's and a Cross's line, a share of its side; safe range 0.05 to 0.2              |
+| `PDF_FILL_MARK_LINE_MAX_PT`      | 3         | `(default)` A Tick's and a Cross's line at the most; safe range 1 to 6                            |
+| `PDF_FILL_MARK_COLOUR`           | `#000000` | `(default)` A fill mark's colour as placed: a written form's ink                                  |
+| `PDF_FILL_CIRCLE_PT`             | 36        | `(default)` A Circle's width in no box, half as tall; safe range 12 to 96                         |
+| `PDF_FILL_CIRCLE_OUTSET_PT`      | 3         | `(default)` A Circle's room around the box it rings; safe range 0 to 12                           |
+| `PDF_FILL_LINE_PT`               | 36        | `(default)` A Line's length in no box; safe range 12 to 144                                       |
+| `PDF_FILL_SNAP_PT`               | 24        | `(default)` A fill Text sits on a line this far under the press, or less; safe range 6 to 48      |
+| `PDF_FILL_TEXT_PADDING_PT`       | 4         | `(default)` A fill Text sits on a line this far over the press, or less; safe range 0 to 12       |
+| `PDF_FILL_TEXT_SIZE_PT`          | 12        | `(default)` A fill Text's size on a page with no text; safe range 6 to 24                         |
+| `PDF_FILL_LINE_WIDTH_PT`         | 1.5       | `(default)` A Circle's and a Line's line; safe range 0.5 to 4                                     |
+| `PDF_FILL_COMB_SLACK_PT`         | 1         | `(default)` Boxes and cells this close in size and place are one row; safe range 0.25 to 3        |
+| `PDF_RULE_MIN_PT`                | 6         | `(default)` A segment this long or longer is a line; safe range 2 to 24                           |
+| `PDF_RULE_THICK_PT`              | 2         | `(default)` A filled rectangle this thin or thinner is a line; safe range 0.5 to 4                |
+| `PDF_PAGE_RULES_MAX`             | 5,000     | `(default)` Lines and boxes read on one page; more are cut                                        |
 
 ## Share roles
 
@@ -436,6 +453,8 @@ Read by the engine from the page's content, its forms' too, once a page as first
 - `Pdf · Changed · Field.<Text|MultiLine|Comb|TickBox|Radio|Dropdown|List|Date|Picture>` when a value is sent,
   `Pdf · Cleared · Fields`, `Pdf · Imported · FieldData`,
   `Pdf · Exported · FieldData`, `Pdf · Toggled · <FieldHighlightOn|FieldHighlightOff>`,
+  `Pdf · Toggled · <RememberEntriesOn|RememberEntriesOff|RememberNumbersOn|RememberNumbersOff>`,
+  `Pdf · Cleared · RememberedEntries`,
   `Pdf · Opened · Fields.<AcroForm|Xfa|None>` once per open. Never a field's name or value.
 - `Pdf · Selected · Tool.<Tick|Cross|Dot|Circle|FillLine|FillText>` as a fill mark's tool is taken, and
   `Pdf · Added · FillMark.<Tick|Cross|Dot|Circle|Line|Text>` as one is placed, never also as `Mark.<Kind>`.
@@ -443,6 +462,8 @@ Read by the engine from the page's content, its forms' too, once a page as first
 - Fingerprints: `[pdf] fields-read count=<n> scripted=<n> understood=<n> xfa=<bool>` once per open, as the form is
   first read (its fields counted, those with a script not understood, those with one understood),
   `[pdf] field-refused reason=<format|validate|length|option|locked|read-only>`,
+  `[pdf] entries-forgotten names=<n>`, `[pdf] entries-unreadable` (emptied), `[pdf] entries-unkept` (the browser
+  refused the write),
   `[pdf] calculation-skipped reason=<absent-field|not-a-number>`, `[pdf] xfa-removed` as a bake removes XFA data,
   `[pdf] field-data-exported as=<xfdf|fdf> count=<n>`, `[pdf] field-data-imported count=<n> skipped=<n>`,
   `[pdf] field-data-import-refused reason=<format|empty|size>`, `[pdf] field-data-export-failed reason=<reason>`,

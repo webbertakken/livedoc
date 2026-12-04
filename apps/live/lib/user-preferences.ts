@@ -289,6 +289,10 @@ export type UserPreferences = {
   // Highlight fields (docs/specs/035-pdf-documents/fields.md "Filling"): a PDF's fillable fields tinted while fields
   // take values. Missing === on: the fields are tinted until the person turns it off.
   pdfHighlightFields?: boolean;
+  // Remembered entries (docs/specs/035-pdf-documents/fields.md "Filling"): what this person types into a PDF's text
+  // fields kept in this browser and offered again. Missing === off; numbers too only where pdfRememberNumbers is on.
+  pdfRememberEntries?: boolean;
+  pdfRememberNumbers?: boolean;
   // Stamp identity (docs/specs/035-pdf-documents/marks.md "Stamps"): title, organisation, unit and email, each
   // optional, written only into the dynamic stamps this person places. Read through StampIdentity.read, which refuses
   // a field past PDF_STAMP_IDENTITY_FIELD_MAX_CHARS.

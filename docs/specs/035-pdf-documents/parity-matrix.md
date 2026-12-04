@@ -14,12 +14,12 @@ A row is done when it reads **built** (with its test) or **left out** (with Webb
 
 | Status                                             | Means                                                                            | Rows |
 | -------------------------------------------------- | -------------------------------------------------------------------------------- | ---- |
-| `specified`                                        | In, by the spec named                                                            | 90   |
-| `specified, in part`                               | In, but for the part its rule names as left out                                  | 41   |
+| `specified`                                        | In, by the spec named                                                            | 89   |
+| `specified, in part`                               | In, but for the part its rule names as left out                                  | 40   |
 | `left out (<ruling>)`                              | Not built, by the ruling or fork named                                           | 160  |
 | `not a function`                                   | Not a function of a PDF: installing, updating and troubleshooting Acrobat itself | 54   |
-| `built (<test>)`                                   | Built, with the test that proves it                                              | 41   |
-| `built, in part (<test>)`                          | Built, but for the part its rule names as left out                               | 10   |
+| `built (<test>)`                                   | Built, with the test that proves it                                              | 42   |
+| `built, in part (<test>)`                          | Built, but for the part its rule names as left out                               | 11   |
 | `built so far: <what> (<test>); the rest: Phase N` | The part named is built and proven; the rest lands in the phase named            | 7    |
 
 - Left out, by ruling: 7 `left out (C4)`, 1 `left out (F10)`, 1 `left out (F12)`, 50 `left out (F14)`, 101 `left out (F5)`.
@@ -378,10 +378,10 @@ A row is done when it reads **built** (with its test) or **left out** (with Webb
 
 ## Forms: basics
 
-| Topic                 | Rule                                                                                   | Mode      | Status             | Spec                        |
-| --------------------- | -------------------------------------------------------------------------------------- | --------- | ------------------ | --------------------------- |
-| PDF forms overview    | A PDF's fields, filled together                                                        | Reviewing | specified          | [Fields](fields.md)         |
-| PDF forms preferences | Highlight fields and remembered entries; Acrobat's other form preferences are left out | Reviewing | specified, in part | [Fields](fields.md#filling) |
+| Topic                 | Rule                                                                                   | Mode      | Status                                                                                                                                                         | Spec                        |
+| --------------------- | -------------------------------------------------------------------------------------- | --------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------- |
+| PDF forms overview    | A PDF's fields, filled together                                                        | Reviewing | specified                                                                                                                                                      | [Fields](fields.md)         |
+| PDF forms preferences | Highlight fields and remembered entries; Acrobat's other form preferences are left out | Reviewing | built, in part (`usePdfFieldHighlight.test.tsx`, `usePdfRememberedEntries.test.tsx`, `pdf-document-fields.spec.ts`, `pdf-document-remembered-entries.spec.ts`) | [Fields](fields.md#filling) |
 
 ## Forms: create
 
@@ -398,13 +398,13 @@ A row is done when it reads **built** (with its test) or **left out** (with Webb
 
 ## Forms: fill and sign
 
-| Topic                                | Rule                                                               | Mode      | Status                                                                                 | Spec                                           |
-| ------------------------------------ | ------------------------------------------------------------------ | --------- | -------------------------------------------------------------------------------------- | ---------------------------------------------- |
-| Check if a PDF form is fillable      | A notice says whether a PDF has fields; fields are highlighted     | Reviewing | specified                                                                              | [Fields](fields.md#filling)                    |
-| Fill and sign forms                  | Fill every field type, checked as each is left                     | Reviewing | specified                                                                              | [Fields](fields.md#filling)                    |
-| Fill and sign flat forms             | Text, tick, cross, dot, circle and line on a PDF with no fields    | Reviewing | built (`fill-mark.test.ts`, `typed-layout.test.ts`, `pdf-document-fill-marks.spec.ts`) | [Fields](fields.md#a-pdf-with-no-fields)       |
-| Fill forms automatically             | Remembered entries, off until turned on, kept in this browser only | Reviewing | specified                                                                              | [Fields](fields.md#filling)                    |
-| Check security settings in PDF forms | Properties > Security says what the file allows                    | Viewing   | specified                                                                              | [Document tools](document-tools.md#properties) |
+| Topic                                | Rule                                                               | Mode      | Status                                                                                                                                                          | Spec                                           |
+| ------------------------------------ | ------------------------------------------------------------------ | --------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------- |
+| Check if a PDF form is fillable      | A notice says whether a PDF has fields; fields are highlighted     | Reviewing | specified                                                                                                                                                       | [Fields](fields.md#filling)                    |
+| Fill and sign forms                  | Fill every field type, checked as each is left                     | Reviewing | specified                                                                                                                                                       | [Fields](fields.md#filling)                    |
+| Fill and sign flat forms             | Text, tick, cross, dot, circle and line on a PDF with no fields    | Reviewing | built (`fill-mark.test.ts`, `typed-layout.test.ts`, `pdf-document-fill-marks.spec.ts`)                                                                          | [Fields](fields.md#a-pdf-with-no-fields)       |
+| Fill forms automatically             | Remembered entries, off until turned on, kept in this browser only | Reviewing | built (`pdf-remembered-entries.test.ts`, `usePdfRememberedEntries.test.tsx`, `SettingsForgetPdfEntriesRow.test.tsx`, `pdf-document-remembered-entries.spec.ts`) | [Fields](fields.md#filling)                    |
+| Check security settings in PDF forms | Properties > Security says what the file allows                    | Viewing   | specified                                                                                                                                                       | [Document tools](document-tools.md#properties) |
 
 ## Forms: customise fields
 
