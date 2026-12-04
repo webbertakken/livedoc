@@ -176,6 +176,8 @@ export const PANEL_OUTLINE = 'panel-outline';
 export const PANEL_EMBEDDED_FILES = 'panel-embedded-files';
 /** View > Layers: the file's PDF layers, shown or hidden for one person (reading-surface.md "Layers"). */
 export const PANEL_LAYERS = 'panel-layers';
+/** View > Signatures: the file's certificate signatures, each checked (signing.md "The signatures panel"). */
+export const PANEL_SIGNATURES = 'panel-signatures';
 export const PANEL_FIELDS = 'panel-fields';
 /** View > Comments: every thread of the PDF (comments.md "The comments panel"). */
 export const PANEL_COMMENTS = 'panel-comments';
@@ -336,7 +338,7 @@ export const PDF_MENUS: OfficeCatalogue = [
       keywords: ['attachments'],
     }),
     item(PANEL_LAYERS, 'Layers', 'view', { ...BUILT, ...CHECK }),
-    item('panel-signatures', 'Signatures', 'view', CHECK),
+    item(PANEL_SIGNATURES, 'Signatures', 'view', { ...BUILT, ...CHECK }),
     item(PANEL_FIELDS, 'Fields', 'view', { ...BUILT, ...CHECK, keywords: ['form'] }),
     SEPARATOR,
     item(PANEL_COMMENTS, 'Comments', 'view', { ...BUILT, ...CHECK, shortcut: PANEL_COMMENTS }),

@@ -178,3 +178,36 @@ describe('pdfXfaNotice', () => {
     expect(pdfXfaNotice('xfa', null)).toEqual({ fillable: false });
   });
 });
+
+// reading-surface.md "Notices": the signed notices, after the permissions and before no fields.
+describe('the signed notices', () => {
+  it('queue after the permissions notice and before the no-fields notice, with Signatures', () => {
+    const notices = pdfFileNotices({
+      repaired: false,
+      permissions: NO_COPY,
+      canChange: true,
+      noFields: true,
+      signed: 'signed',
+    });
+    expect(notices.map((notice) => notice.id)).toEqual(['limits', 'signed', 'no-fields']);
+    expect(notices[1]).toEqual({
+      id: 'signed',
+      sentence: 'This PDF is signed. Reviewing keeps its signatures valid.',
+      action: 'Signatures',
+    });
+  });
+
+  it('say the PDF changed since it was signed, where it did', () => {
+    const [notice] = pdfFileNotices({
+      repaired: false,
+      permissions: PdfPermissions.all(),
+      canChange: false,
+      signed: 'changed-since',
+    });
+    expect(notice).toEqual({
+      id: 'signed',
+      sentence: 'This PDF has changed since it was signed.',
+      action: 'Signatures',
+    });
+  });
+});

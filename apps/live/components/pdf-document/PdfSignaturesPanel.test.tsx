@@ -1,0 +1,113 @@
+// @vitest-environment jsdom
+// docs/specs/035-pdf-documents/signing.md "The signatures panel", "Keyboard and accessibility": each signature a row
+// of words named by its state, signer and what LiveDoc has not checked; Details discloses the certificate and
+// Download certificate; a row past those checked on open is checked when its Details open.
+import { act, fireEvent, render, screen } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
+import type { FileSignature } from '@livedoc/pdf-documents';
+import { downloadBlob } from '@/lib/download-blob';
+import type { PdfSignatures } from '@/lib/pdf-document/usePdfSignatures';
+import { PdfSignaturesPanel } from './PdfSignaturesPanel';
+
+vi.mock('@/lib/debug-log', () => ({ debugLog: vi.fn() }));
+vi.mock('@/lib/download-blob', () => ({ downloadBlob: vi.fn() }));
+
+const ada: FileSignature = {
+  encoding: 'ETSI.CAdES.detached',
+  time: 'D:20261121140203Z',
+  reason: 'I approve',
+  covers: 'whole-file',
+  signedBytes: 1000,
+  certifies: null,
+  signer: {
+    name: 'Ada Lovelace',
+    organisation: 'Analytical Engines',
+    issuer: 'Ada Lovelace',
+    validFrom: Date.UTC(2026, 0, 1),
+    validTo: Date.UTC(2036, 0, 1),
+    serial: '1234',
+  },
+  check: 'intact',
+};
+
+const listed = (signatures: readonly FileSignature[], check = vi.fn()): PdfSignatures => ({
+  read: { phase: 'ready', signatures },
+  check,
+});
+
+const certificate = vi.fn(async (_at: number) => new Uint8Array([48, 1, 2]));
+
+describe('the signatures panel', () => {
+  it('says it is checking, that it has none, or that it could not read them', () => {
+    const engine = { signatureCertificate: certificate };
+    const { rerender } = render(
+      <PdfSignaturesPanel
+        signatures={{ read: { phase: 'reading' }, check: vi.fn() }}
+        engine={engine}
+      />,
+    );
+    expect(screen.getByRole('status').textContent).toContain('Checking signatures…');
+    rerender(<PdfSignaturesPanel signatures={listed([])} engine={engine} />);
+    expect(screen.getByText('This PDF has no certificate signatures.')).toBeTruthy();
+    rerender(
+      <PdfSignaturesPanel
+        signatures={{ read: { phase: 'failed' }, check: vi.fn() }}
+        engine={engine}
+      />,
+    );
+    expect(screen.getByRole('alert').textContent).toContain('The signatures couldn’t be read.');
+  });
+
+  it('names each row by its state, its signer and what LiveDoc has not checked', () => {
+    render(
+      <PdfSignaturesPanel
+        signatures={listed([ada, { ...ada, check: 'changed', signer: null }])}
+        engine={{ signatureCertificate: certificate }}
+      />,
+    );
+    const rows = screen.getAllByRole('listitem');
+    expect(rows[0]!.getAttribute('aria-label')).toBe(
+      'Not changed since it was signed. Signed by Ada Lovelace, Analytical Engines. LiveDoc hasn’t checked who issued this certificate.',
+    );
+    expect(rows[0]!.textContent).toContain('The whole file');
+    expect(rows[0]!.textContent).toContain('Reason: I approve');
+    expect(rows[1]!.getAttribute('aria-label')).toBe(
+      'The signed content was changed. No signer can be shown. LiveDoc hasn’t checked who issued this certificate.',
+    );
+  });
+
+  it('discloses the certificate under Details, and downloads it', async () => {
+    render(
+      <PdfSignaturesPanel
+        signatures={listed([ada])}
+        engine={{ signatureCertificate: certificate }}
+      />,
+    );
+    const details = screen.getByRole('button', { name: 'Details' });
+    expect(details.getAttribute('aria-expanded')).toBe('false');
+    expect(screen.queryByRole('button', { name: 'Download certificate' })).toBeNull();
+    fireEvent.click(details);
+    expect(details.getAttribute('aria-expanded')).toBe('true');
+    expect(screen.getByText('Serial number 1234')).toBeTruthy();
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Download certificate' }));
+    });
+    expect(certificate).toHaveBeenCalledWith(0);
+    expect(vi.mocked(downloadBlob)).toHaveBeenCalledWith(expect.any(Blob), 'Ada Lovelace.cer');
+  });
+
+  it('checks a row not yet checked when its Details open, and no other', () => {
+    const check = vi.fn();
+    render(
+      <PdfSignaturesPanel
+        signatures={listed([ada, { ...ada, check: 'not-yet' }], check)}
+        engine={{ signatureCertificate: certificate }}
+      />,
+    );
+    const [first, second] = screen.getAllByRole('button', { name: 'Details' });
+    fireEvent.click(first!);
+    expect(check).not.toHaveBeenCalled();
+    fireEvent.click(second!);
+    expect(check).toHaveBeenCalledWith(1);
+  });
+});

@@ -1,6 +1,6 @@
-// A certificate signature a file arrives with, as read (docs/specs/035-pdf-documents/signing.md "The signatures
-// panel", "Certified files"): what the file says of it, and what its byte range covers. Reading is not checking:
-// nothing here says a signature is intact, or who is trusted.
+// A certificate signature a file arrives with (docs/specs/035-pdf-documents/signing.md "The signatures panel",
+// "Certified files"): what the file says of it, what its byte range covers, and what the check found. Nothing here
+// says who is trusted.
 import { PDF_NAME_MAX_CHARS, PDF_PROPERTY_MAX_CHARS } from './limits';
 
 /** Whom a signature's certificate names. A certificate says this of itself: it is shown, never trusted. */
@@ -15,6 +15,12 @@ export type SignerCertificate = {
   /** Its serial number, in hexadecimal. */
   readonly serial: string;
 };
+
+/**
+ * What checking a signature found: its covered bytes and signature agree with its certificate (intact), they do not
+ * (changed), it is a kind LiveDoc can't check (unchecked), or it is past those checked on open (not yet).
+ */
+export type SignatureCheck = 'intact' | 'changed' | 'unchecked' | 'not-yet';
 
 /** What a certifying signature allows afterwards. */
 export type Certification = 'no-changes' | 'fields' | 'fields-and-marks';
@@ -33,6 +39,7 @@ export type FileSignature = {
   readonly certifies: Certification | null;
   /** Whom its certificate names; null where its bytes hold no certificate its signer names. */
   readonly signer: SignerCertificate | null;
+  readonly check: SignatureCheck;
 };
 
 /** A signature as the reader hands it over: the file's own words and numbers, unchecked. */
@@ -53,19 +60,32 @@ const CERTIFICATIONS: Readonly<Record<number, Certification>> = {
 };
 
 /**
- * How many bytes of a file a byte range signed, or null: the range is two runs, the first from the file's start, the
- * second after it, both inside the file. Between them sits the signature itself.
+ * A byte range's runs, or null: the range is two runs, the first from the file's start, the second after it, both
+ * inside the file. Between them sits the signature itself.
  */
-function signedBytesOf(range: readonly number[], fileBytes: number): number | null {
+export function byteRangeRuns(
+  range: readonly number[],
+  fileBytes: number,
+): { readonly first: number; readonly second: number; readonly last: number } | null {
   if (range.length !== 4 || !range.every((n) => Number.isSafeInteger(n) && n >= 0)) return null;
   const [start, first, second, last] = range as unknown as [number, number, number, number];
   if (start !== 0 || first === 0 || second < first || second + last > fileBytes) return null;
-  return second + last;
+  return { first, second, last };
+}
+
+function signedBytesOf(range: readonly number[], fileBytes: number): number | null {
+  const runs = byteRangeRuns(range, fileBytes);
+  return runs ? runs.second + runs.last : null;
 }
 
 export const FileSignature = {
-  /** The signature a file of `fileBytes` bytes holds, with whom its certificate names. */
-  of: (read: SignatureRead, fileBytes: number, signer: SignerCertificate | null): FileSignature => {
+  /** The signature a file of `fileBytes` bytes holds, with whom its certificate names and what its check found. */
+  of: (
+    read: SignatureRead,
+    fileBytes: number,
+    signer: SignerCertificate | null,
+    check: SignatureCheck,
+  ): FileSignature => {
     const signedBytes = signedBytesOf(read.byteRange, fileBytes);
     return {
       encoding: read.encoding.slice(0, PDF_NAME_MAX_CHARS),
@@ -80,6 +100,7 @@ export const FileSignature = {
       signedBytes,
       certifies: CERTIFICATIONS[read.permission] ?? null,
       signer,
+      check,
     };
   },
 } as const;

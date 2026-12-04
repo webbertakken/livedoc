@@ -4,7 +4,7 @@
 // name with the format it keeps, star and move, the menu bar from the kind's catalogue under them, the tool finder over
 // that, and on the right Settings, Share, the people here and the account; the shortcut layer listens over the kind's
 // surface. Every kind outside the canvas draws this one; its look is the shell's tokens (`office-shell.css`).
-import { useCallback, useMemo, useState, type RefObject } from 'react';
+import { useCallback, useMemo, useState, type ReactNode, type RefObject } from 'react';
 import type { HelpArticleKey } from '@/lib/help-articles';
 import type { AccessLevel } from '@livedoc/api-schema';
 import { Tooltip, useMediaQuery } from '@livedoc/ui';
@@ -98,6 +98,7 @@ export function OfficeTitleRow({
   proposals = null,
   abusePlace = null,
   helpArticle,
+  chip = null,
 }: {
   name: string;
   // The format's pill (".ODT") and what it is called ("OpenDocument format").
@@ -156,6 +157,8 @@ export function OfficeTitleRow({
   abusePlace?: OfficeAbuseReportPlace | null;
   // The kind's own landing in the help centre, opened by Help > Help (office-shell.md "Help's pages"); none: /help/.
   helpArticle?: HelpArticleKey;
+  // The kind's own chip, left of the title row's actions (a PDF's signature chip, reading-surface.md "The title row").
+  chip?: ReactNode;
 }) {
   const [openMenu, setOpenMenu] = useState<OpenMenu>(null);
   // A phone (office-shell.md "Phone and tablet"): the toolbar is one scrolling row, the menus live in More.
@@ -432,6 +435,7 @@ export function OfficeTitleRow({
             />
           ) : null}
         </div>
+        {chip && bare === null ? <div className="self-center">{chip}</div> : null}
         {chrome ? (
           <div className="self-center">
             <OfficeTitleActions

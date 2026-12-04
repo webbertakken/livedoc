@@ -10,12 +10,12 @@ const read: SignatureRead = {
   permission: 0,
 };
 const covers = (byteRange: readonly number[], fileBytes = 1000) =>
-  FileSignature.of({ ...read, byteRange }, fileBytes, null);
+  FileSignature.of({ ...read, byteRange }, fileBytes, null, 'unchecked');
 
 // signing.md "The signatures panel"
 describe('a signature read from a file', () => {
   it('says what the file says of it', () => {
-    expect(FileSignature.of(read, 1000, null)).toEqual({
+    expect(FileSignature.of(read, 1000, null, 'intact')).toEqual({
       encoding: 'ETSI.CAdES.detached',
       time: 'D:20261121140203Z',
       reason: 'I approve',
@@ -23,6 +23,7 @@ describe('a signature read from a file', () => {
       signedBytes: 1000,
       certifies: null,
       signer: null,
+      check: 'intact',
     });
   });
 
@@ -58,7 +59,7 @@ describe('a signature read from a file', () => {
   // signing.md "Certified files"
   it('says what a certifying signature allows afterwards', () => {
     const certifies = (permission: number) =>
-      FileSignature.of({ ...read, permission }, 1000, null).certifies;
+      FileSignature.of({ ...read, permission }, 1000, null, 'unchecked').certifies;
     expect(certifies(1)).toBe('no-changes');
     expect(certifies(2)).toBe('fields');
     expect(certifies(3)).toBe('fields-and-marks');
@@ -71,6 +72,7 @@ describe('a signature read from a file', () => {
       { ...read, encoding: 'e'.repeat(999), time: 't'.repeat(999), reason: 'r'.repeat(9999) },
       1000,
       null,
+      'unchecked',
     );
     expect(long.encoding).toHaveLength(PDF_NAME_MAX_CHARS);
     expect(long.time).toHaveLength(PDF_NAME_MAX_CHARS);

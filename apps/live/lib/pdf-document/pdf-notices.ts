@@ -1,9 +1,11 @@
 // The notices about a PDF's file, in the notice bar's order (docs/specs/035-pdf-documents/reading-surface.md
-// "Notices"): repaired first, then what its permissions ask, then that it has no fields (fields.md "A PDF with no
+// "Notices"): repaired first, then what its permissions ask, then that it is signed (signing.md "Changes after a
+// signature"), then that it has no fields (fields.md "A PDF with no
 // fields"), then that its form is an XFA form (fields.md "XFA"). Each is one or two sentences and one action.
 import type { PdfDocumentInfo, PdfPermissions } from '@livedoc/pdf-documents';
 import { PDF_LIMITS_COPY, pdfLimitsNotice } from './pdf-limits';
 import { isFillable } from './pdf-field-tabbing';
+import { PDF_SIGNATURES_COPY } from './pdf-signatures';
 import type { PdfFormFields } from './usePdfFormFields';
 
 /** opening.md "Damaged files": the notice, and Details' dialog. */
@@ -37,7 +39,7 @@ export const PDF_XFA_COPY = {
     'Filling a field removes the XFA data from the file written, so every reader shows the values you filled in.',
 } as const;
 
-export type PdfFileNoticeId = 'repaired' | 'limits' | 'no-fields' | 'xfa';
+export type PdfFileNoticeId = 'repaired' | 'limits' | 'signed' | 'no-fields' | 'xfa';
 
 export type PdfFileNotice = {
   readonly id: PdfFileNoticeId;
@@ -52,6 +54,7 @@ export function pdfFileNotices({
   canChange,
   noFields = false,
   xfa = null,
+  signed = null,
 }: {
   repaired: boolean;
   permissions: PdfPermissions;
@@ -60,6 +63,8 @@ export function pdfFileNotices({
   noFields?: boolean;
   /** The file's form is an XFA form; `fillable`: it has a field the person may fill. */
   xfa?: { readonly fillable: boolean } | null;
+  /** Which signed notice applies (pdf-signatures.ts signedNotice): none, signed, or changed since. */
+  signed?: 'signed' | 'changed-since' | null;
 }): PdfFileNotice[] {
   const notices: PdfFileNotice[] = [];
   if (repaired)
@@ -72,6 +77,13 @@ export function pdfFileNotices({
     });
   const limits = pdfLimitsNotice(permissions);
   if (limits) notices.push({ id: 'limits', sentence: limits, action: PDF_LIMITS_COPY.action });
+  if (signed)
+    notices.push({
+      id: 'signed',
+      sentence:
+        signed === 'signed' ? PDF_SIGNATURES_COPY.signedNotice : PDF_SIGNATURES_COPY.changedNotice,
+      action: PDF_SIGNATURES_COPY.action,
+    });
   if (noFields)
     notices.push({
       id: 'no-fields',

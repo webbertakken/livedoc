@@ -76,7 +76,15 @@ import {
 } from '@/lib/pdf-document/pdf-menus';
 import { pdfLimitedLevel } from '@/lib/pdf-document/pdf-limits';
 import { PDF_MODES } from '@/lib/pdf-document/pdf-modes';
-import { FIELDS_PANEL, PDF_PANELS, THUMBNAILS_PANEL } from '@/lib/pdf-document/pdf-panels';
+import {
+  FIELDS_PANEL,
+  PDF_PANELS,
+  SIGNATURES_PANEL,
+  THUMBNAILS_PANEL,
+} from '@/lib/pdf-document/pdf-panels';
+import { signatureChip, signedNotice } from '@/lib/pdf-document/pdf-signatures';
+import { usePdfSignatures } from '@/lib/pdf-document/usePdfSignatures';
+import { PdfSignatureChip } from './PdfSignatureChip';
 import { pdfRoomBinding, type PdfFrame } from '@/lib/pdf-document/pdf-room-binding';
 import { OPEN_LEFT_PANEL, PDF_SHORTCUTS } from '@/lib/pdf-document/pdf-shortcuts';
 import { pdfPillTitle } from '@/lib/pdf-document/pdf-pill';
@@ -343,6 +351,11 @@ export function PdfDocumentSurface({
   });
   const { reveal } = panels;
   const leftOpen = panels.open.left;
+  // The file's certificate signatures, checked once a stored file (signing.md "The signatures panel").
+  const signatures = usePdfSignatures(ready?.engine ?? null, ready?.storedFile ?? null);
+  const signed = signatures.read.phase === 'ready' ? signatures.read.signatures : [];
+  const chipWords = signatureChip(signed);
+  const revealSignatures = useCallback(() => reveal(SIGNATURES_PANEL), [reveal]);
   // ⌘⌥⇧T: focus in the left panel open, or Thumbnails opened.
   const revealLeft = useCallback(
     () => reveal(PDF_PANELS.find((panel) => panel.id === leftOpen) ?? THUMBNAILS_PANEL),
@@ -741,6 +754,7 @@ export function PdfDocumentSurface({
         contextMenu={ready ? reading.contextMenu : null}
         bare={readMode.on ? { leave: 'Leave read mode', onLeave: readMode.leave } : null}
         abusePlace={abusePlace}
+        chip={chipWords ? <PdfSignatureChip words={chipWords} onOpen={revealSignatures} /> : null}
       />
       {ready ? (
         <PdfFileNotices
@@ -751,6 +765,8 @@ export function PdfDocumentSurface({
           noFields={noFields}
           xfa={pdfXfaNotice(ready.form, fields.listing.read.fields)}
           onTakeText={() => tools.pickTool('fill-text')}
+          signed={signedNotice(signed)}
+          onSignatures={revealSignatures}
         />
       ) : null}
       {open.phase === 'opening' ? <PdfOpeningPage /> : null}
@@ -773,6 +789,7 @@ export function PdfDocumentSurface({
                     onOpenPdf={(file) => openEmbeddedPdf(ownerId, home, file)}
                     layerView={layerView}
                     fields={fields.listing}
+                    signatures={signatures}
                   />
                 )
               }
