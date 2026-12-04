@@ -1645,7 +1645,7 @@ export const COMPONENT_SCHEMAS: ComponentSchemas = {
     type: 'object',
   },
   BugReportErrorSource: {
-    enum: ['uncaught', 'rejection', 'render', 'api', 'warning'],
+    enum: ['uncaught', 'rejection', 'render', 'api', 'warning', 'code'],
     type: 'string',
   },
   BugReportFiledResponse: {

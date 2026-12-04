@@ -202,7 +202,8 @@ The card a report makes (`bugReportCard`):
 - **Title**: the report's title.
 - **Description** (the card's Details): the report's details, when given.
 - **Severity**: unset; triage sets it.
-- **Context**: one line per context entry, in the form's words ("Page: /document", "Mode: Draw", "Recent errors:" then
+- **Context**: one line per context entry, in the form's words ("Page: /document", "Mode: Draw", "Recent errors:" (uncaught errors, rejections, render crashes, api failures, warnings, and a tab's code that failed
+  to load) then
   one line each).
 - **Screenshot**: the screenshot page's link, when one is attached.
 - **Reporter**: "Account `<id>`", "Guest `<id>`" or "Anonymous".

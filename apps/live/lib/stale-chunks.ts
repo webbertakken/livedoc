@@ -15,7 +15,7 @@ export const NAVIGATION_INTENT_MS = 10_000;
 // What browsers and bundlers say when a chunk or module cannot be fetched: webpack's and
 // Turbopack's ChunkLoadError, and the dynamic import failures of Chrome, Safari and Firefox.
 const CHUNK_FAILURE =
-  /Loading (CSS )?chunk \S+ failed|Failed to load chunk|Failed to fetch dynamically imported module|Importing a module script failed|error loading dynamically imported module/i;
+  /Loading (CSS )?chunk \S+ failed|Failed to load chunk|Failed to fetch dynamically imported module|Importing a module script failed|error loading dynamically imported module|module factory is not available/i;
 
 export function isChunkLoadError(error: unknown): boolean {
   if (!(error instanceof Error)) return false;

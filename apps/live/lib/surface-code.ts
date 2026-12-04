@@ -9,6 +9,7 @@ import type { SpreadsheetSurface } from '@/components/spreadsheet/SpreadsheetSur
 import type { TextDocumentSurface } from '@/components/text-document/TextDocumentSurface';
 import { debugLog } from '@/lib/debug-log';
 import { afterPageScripts } from '@/lib/open-path/page-scripts';
+import { reportTabCodeFailure, type TabCodeKind } from '@/lib/tab-code-failure';
 
 type Surfaces = {
   'text-document': typeof TextDocumentSurface;
@@ -16,7 +17,8 @@ type Surfaces = {
   pdf: typeof PdfDocumentSurface;
 };
 
-export const SURFACE_CODE: {
+// Each surface's code as the open path asks it ahead of the host: a failure there is only logged, the host asks again.
+const LOAD_SURFACE: {
   [S in TabSurface]: () => Promise<ComponentType<ComponentProps<Surfaces[S]>>>;
 } = {
   'text-document': () =>
@@ -33,10 +35,31 @@ export const SURFACE_CODE: {
     ),
 };
 
+const KIND_OF: Record<TabSurface, TabCodeKind> = {
+  'text-document': 'Text',
+  spreadsheet: 'Sheet',
+  pdf: 'Pdf',
+};
+
+// What a host mounts through: a load that fails is recorded (lib/tab-code-failure.ts), then thrown to the host.
+function recorded<T>(surface: TabSurface, load: () => Promise<T>): () => Promise<T> {
+  return () =>
+    load().catch((error: unknown) => {
+      reportTabCodeFailure(KIND_OF[surface], error);
+      throw error;
+    });
+}
+
+export const SURFACE_CODE: typeof LOAD_SURFACE = {
+  'text-document': recorded('text-document', LOAD_SURFACE['text-document']),
+  spreadsheet: recorded('spreadsheet', LOAD_SURFACE.spreadsheet),
+  pdf: recorded('pdf', LOAD_SURFACE.pdf),
+};
+
 /** Asks for a surface's code ahead of its host; a load that fails is the host's to show when it mounts. */
 export function loadSurfaceCode(surface: TabSurface, reason: 'open'): void {
   debugLog(`[surface-code] load surface=${surface} reason=${reason}`);
-  SURFACE_CODE[surface]().catch((error: unknown) =>
+  LOAD_SURFACE[surface]().catch((error: unknown) =>
     debugLog(`[surface-code] failed surface=${surface} error=${String(error)}`),
   );
 }
