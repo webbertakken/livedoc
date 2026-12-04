@@ -108,3 +108,15 @@ describe('FieldData.read', () => {
     expect(FieldData.read(fdf)).toEqual({ ok: false, refusal: 'empty' });
   });
 });
+
+describe('FieldData.read on hostile numbers', () => {
+  it('refuses a long run of digits that is no number at once, never backtracking', () => {
+    const word = `0${'00'.repeat(200_000)}.x`;
+    const started = performance.now();
+    const read = FieldData.read(
+      new TextEncoder().encode(`%FDF-1.2\n1 0 obj\n<</FDF <</Fields [${word}]>>>>\nendobj\n`),
+    );
+    expect(read).toEqual({ ok: false, refusal: 'format' });
+    expect(performance.now() - started).toBeLessThan(200);
+  });
+});

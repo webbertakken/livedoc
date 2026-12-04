@@ -129,7 +129,8 @@ class Scanner {
   number(): SyntaxValue {
     const text = this.word();
     const value = Number(text);
-    if (!/^[+-]?(\d+\.?\d*|\.\d+)$/.test(text) || !Number.isFinite(value))
+    // One way to read each number: digits, then a point and more digits only after it, so no input backtracks.
+    if (!/^[+-]?(\d+(\.\d*)?|\.\d+)$/.test(text) || !Number.isFinite(value))
       throw new Refused('syntax');
     // `n g R` is a reference: read on where the next two words make one, else step back.
     if (/^\d+$/.test(text)) {
