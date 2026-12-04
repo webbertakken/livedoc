@@ -11,6 +11,8 @@ import { EXIT, type ExitCode } from '../output/exit-codes';
 import type { LinkFile } from '../link/link-file';
 import { runSyncPass } from '../link/sync-run';
 import { watchLink } from '../link/sync-watch';
+import { SYNC_HOOK_BUDGET_MS } from '../link/constants';
+import { afterHookPass, refusePartialStaging } from './sync-hook';
 
 type SyncInput = {
   watch?: boolean;
@@ -19,6 +21,7 @@ type SyncInput = {
   all?: boolean;
   take?: 'file' | 'livedoc';
   paths?: string[];
+  hook?: boolean;
 };
 
 const usage = (message: string, hint: string) =>
@@ -73,7 +76,13 @@ export async function syncLinks(
       message: '--dry-run writes nothing, so there is nothing to watch',
       hint: 'livedoc sync --dry-run',
     });
+  if (input.hook && (input.watch || input.dryRun || input.take))
+    throw usage(
+      '--hook syncs once and stages what it wrote; it takes no other mode',
+      'livedoc link hooks install',
+    );
   const takes = takesOf(io, links, input);
+  if (input.hook) await refusePartialStaging(io, links);
   const sync: VerbContext = { ...ctx, log: debugLog(io, 'sync') };
   const options = {
     io,
@@ -95,11 +104,13 @@ export async function syncLinks(
     const result = await runSyncPass({
       ...options,
       link,
-      command: 'sync',
+      command: input.hook ? 'sync --hook' : 'sync',
       ...(takes.has(link) ? { takes: takes.get(link)! } : {}),
+      ...(input.hook ? { budgetMs: SYNC_HOOK_BUDGET_MS } : {}),
     });
-    lines.push(...result.lines);
-    if (result.exit > exit) exit = result.exit;
+    const after = input.hook ? await afterHookPass(io, link, result) : result;
+    lines.push(...after.lines);
+    if (after.exit > exit) exit = after.exit;
   }
   return { lines, exit };
 }

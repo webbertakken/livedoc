@@ -4,7 +4,16 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
 import { nodeIo } from '../node-io';
-import { gitDefaultBranch, gitDirOf, gitHeadOf, gitIgnored, gitMove, gitRemote } from './git';
+import {
+  gitDefaultBranch,
+  gitDirOf,
+  gitHeadOf,
+  gitIgnored,
+  gitMove,
+  gitRemote,
+  gitStage,
+  gitUnstaged,
+} from './git';
 import { linkStateDir } from './local-state';
 import { parseLinkFile } from './link-file';
 
@@ -96,5 +105,21 @@ describe.skipIf(!hasGit)('git', () => {
     sh(repo, 'symbolic-ref', 'refs/remotes/origin/HEAD', 'refs/remotes/origin/trunk');
     expect(await gitDefaultBranch(io, repo)).toBe('trunk');
     expect(await gitDefaultBranch(io, base)).toBeNull();
+  });
+
+  it('names files staged other than the work tree holds, and stages files and removals', async () => {
+    mkdirSync(join(repo, 'staged'), { recursive: true });
+    writeFileSync(join(repo, 'staged/a.fodt'), 'one');
+    writeFileSync(join(repo, 'staged/b.fodt'), 'two');
+    expect(await gitStage(io, repo, ['staged'])).toBe(true);
+    writeFileSync(join(repo, 'staged/a.fodt'), 'changed');
+    expect(await gitUnstaged(io, repo, ['staged'])).toEqual(['staged/a.fodt']);
+    rmSync(join(repo, 'staged/b.fodt'));
+    expect(await gitStage(io, repo, ['staged/a.fodt', 'staged/b.fodt'])).toBe(true);
+    expect(await gitUnstaged(io, repo, ['staged'])).toEqual([]);
+    expect(sh(repo, 'diff', '--cached', '--name-status', '--', 'staged')).toContain('a.fodt');
+    expect(await gitStage(io, repo, [])).toBe(true);
+    expect(await gitStage(io, base, ['x'])).toBe(false);
+    expect(await gitUnstaged(io, base, ['x'])).toEqual([]);
   });
 });

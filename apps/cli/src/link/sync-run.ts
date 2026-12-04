@@ -64,6 +64,8 @@ type PassOptions = {
   scope?: PlanInput['scope'];
   // `--take file|livedoc <path>`, by path relative to the link's dir.
   takes?: ReadonlyMap<string, 'file' | 'livedoc'>;
+  // A hook's budget (repository-link.md "The hooks"): past it once LiveDoc is read, the pass acts on nothing.
+  budgetMs?: number;
 };
 
 export type PassResult = {
@@ -74,6 +76,8 @@ export type PassResult = {
   touched: Map<string, string | null>;
   // Each mirror file's path (relative to the mirror directory) and the document it holds.
   mirrors: Map<string, string>;
+  // The budget ran out before the pass acted: nothing was written.
+  overBudget?: true;
 };
 
 const revsOf = (pulled: MirrorFile['livedocSync']['tabs']) =>
@@ -413,6 +417,17 @@ async function pass(options: PassOptions, stateDir: string): Promise<PassResult>
     ...options,
     stateDir,
   });
+  if (options.budgetMs !== undefined && io.now() - started > options.budgetMs) {
+    ctx.log(`over-budget ${io.now() - started} ms`);
+    return {
+      lines: [],
+      exit: EXIT.done,
+      coverage,
+      touched: tree.touched,
+      mirrors: new Map(),
+      overBudget: true,
+    };
+  }
 
   const acting: Acting = {
     options,

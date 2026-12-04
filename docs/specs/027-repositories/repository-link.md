@@ -1,8 +1,9 @@
 # Repository link
 
 **Status: first slice built.** The link file, the `none`, `index` and `files` mirror levels, every sync state,
-`link init|status|ls`, `sync` (`--relocate`, `--dry-run`, `--all`) and `sync --watch` (CLI 0.2). Ahead: the merge of
-`ahead` and `diverged` documents, `local-new` creation, `sync --resolve`, the git hooks and the merge driver,
+`link init|status|ls`, `sync` (`--relocate`, `--dry-run`, `--all`), `sync --watch` (CLI 0.2) and the pre-commit
+hook's `sync --hook`. Ahead: the merge of `ahead` and `diverged` documents, `local-new` creation, `sync --resolve`,
+`link hooks install`, the pre-push hook and the merge driver,
 [Branch binding](branch-binding.md), [Committed files](committed-files.md), unlinking, and
 [Diagram sources](diagram-sources.md).
 
@@ -267,6 +268,21 @@ them. One rule holds for diagrams, pages and file documents alike: [Branch bindi
   naming the file and the fix (`git add <file>`), and syncs nothing.
 - **Never in the way.** Past `SYNC_HOOK_BUDGET_MS`, offline, or signed out, the commit goes through with one
   stderr line naming the revisions its snapshots hold. `[hooks] block = true` fails the commit instead.
+- **`sync --hook`, in detail** (defaults, until a person confirms them):
+  - It syncs every link of the work tree, as `--all` does, from wherever git runs it.
+  - **The files it wrote** are those the pass wrote, moved or removed (native files, mirror and outline files, records,
+    `INDEX.md`); they are staged with `git add -A -- <paths>`, so a removal is staged too, and nothing else is.
+  - **Partial staging** is read before the pass: a path under a link's directory or its `.livedoc/` whose staged
+    content differs from the work tree (`git diff --name-only`) fails the hook,
+    `! <path>: staged differs from the file; git add <path>, then commit`, and a commit with its own index
+    (`GIT_INDEX_FILE` set) fails it,
+    `! this commit has its own index; git add the link's files, then commit without -o`.
+  - **The budget** is read once the pass has read LiveDoc, before it acts: past `SYNC_HOOK_BUDGET_MS` it acts on
+    nothing. That, a failure to reach LiveDoc, or no credential prints one stderr line,
+    `livedoc: the commit carries the files as they were (<why>)`, and exits 0; `[hooks] block = true` exits with the
+    failure instead.
+  - Anything else a pass refuses (a file changed on both sides, a held name) prints as a sync prints it, on stderr,
+    and the commit goes through: the hook is never the place a person settles a document.
 - **The hook line** is guarded, so a teammate without the CLI commits as before:
   `if command -v livedoc >/dev/null 2>&1; then livedoc sync --hook; fi`, and likewise for pre-push.
   `link hooks install` appends each,

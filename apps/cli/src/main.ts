@@ -19,6 +19,7 @@ import { pullDocument, type PullInput } from './commands/pull';
 import { pullFileOf, pullFileView, type ViewInput } from './commands/pull-file-views';
 import { pushFile, type PushInput } from './commands/push';
 import { syncLinks } from './commands/sync';
+import { passThroughLine } from './commands/sync-hook';
 import { waitFor, type WaitInput } from './commands/wait';
 import { watch, type WatchInput } from './commands/watch';
 import { pairWorkbench, type PairInput } from './commands/workbench-pair';
@@ -47,6 +48,8 @@ import { transport } from './transport';
 type Input = Record<string, unknown>;
 
 // The verbs that act on the repository links at or below the working directory.
+// The failures a pre-commit hook lets the commit through on: no credential, LiveDoc out of reach or busy.
+const HOOK_PASSES: ReadonlySet<number> = new Set([EXIT.auth, EXIT.failure, EXIT.rateLimited]);
 const LINKED_VERBS = ['link.status', 'link.ls', 'sync'];
 
 // The verbs that read no profile, no credential and no api.
@@ -230,6 +233,8 @@ export async function run(argv: readonly string[], io: CliIo): Promise<ExitCode>
   // Set once the host is known, from inside runOnline.
   const reported: { current: Reporting | null } = { current: null };
   let verbId: string | null = null;
+  // A pre-commit hook's sync (repository-link.md "The hooks"): never in the way unless a link asks to block.
+  let hook: { block: boolean } | null = null;
   try {
     const { globals, words } = splitGlobals(argv);
     json = globals.mode.json;
@@ -266,6 +271,7 @@ export async function run(argv: readonly string[], io: CliIo): Promise<ExitCode>
       const links = LINKED_VERBS.includes(verb.id)
         ? await linksFor(io, Boolean(input.all), profile, config, verb.id.replace('.', ' '))
         : [];
+      if (verb.id === 'sync' && input.hook) hook = { block: links.some((l) => l.hooks.block) };
       pending = runOnline(
         io,
         verb,
@@ -300,6 +306,10 @@ export async function run(argv: readonly string[], io: CliIo): Promise<ExitCode>
     if (failure.code === 'internal')
       log(`internal ${err instanceof Error ? (err.stack ?? err.message) : String(err)}`);
     log(`exit ${failure.exit} ${failure.code}`);
+    if (hook && !hook.block && HOOK_PASSES.has(failure.exit)) {
+      io.stderr(`${passThroughLine(failure.message)}\n`);
+      return EXIT.done;
+    }
     io.stderr(formatError(failure, json));
     return failure.exit;
   }

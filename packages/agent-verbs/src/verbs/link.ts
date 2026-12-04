@@ -161,6 +161,10 @@ export const sync = defineVerb({
         'Settle a changed file whole: the file replaces LiveDoc, or LiveDoc replaces the file',
       ),
     paths: z.array(z.string()).optional().describe('The changed files --take settles'),
+    hook: z
+      .boolean()
+      .optional()
+      .describe('As a pre-commit hook: sync, then stage exactly the files it wrote'),
   }),
   output: z.object({ lines: z.array(z.string()), exit: z.number() }),
   text: ({ lines }) => lines,
