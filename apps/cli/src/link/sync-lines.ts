@@ -5,6 +5,7 @@ import type { MirrorLevel } from './link-file';
 import type { SyncAction, TabMove } from './sync-plan';
 import { FILE_TAB_MAX_BYTES, plural } from '@livedoc/document';
 import { oneLine } from '../output/one-line';
+import { TRASH_RETENTION_DAYS } from '@livedoc/api-schema';
 
 export type LineContext = {
   // A path relative to the mirror directory, as the working directory reaches it.
@@ -56,6 +57,8 @@ function nativeRefuseLine(
       return `? ${p}: does not read as a text document (${action.detail}); kept, never written over`;
     case 'not-sent':
       return `? ${p}: not sent: ${action.detail}; kept, never written over`;
+    case 'not-deleted':
+      return `? ${p}: not deleted: ${action.detail}; put it back, or delete the document in LiveDoc`;
     default:
       return `! ${p}: not moved, ${lc.pathOf(action.detail!)} is already there and livedoc did not write it; kept. Move or rename that file, then livedoc sync`;
   }
@@ -68,6 +71,8 @@ function nativeWriteLine(
   const head = `${lc.pathOf(action.path)}  ${quoted(action.name)}`;
   const { from, to } = action.rev;
   if (action.reason === 'new') return `+ ${head} · rev ${to}`;
+  if (action.reason === 'restored')
+    return `+ ${head} · written again: changed in LiveDoc since · rev ${from}→${to}`;
   const taken = action.reason === 'take' ? [`LiveDoc's version over the file`] : [];
   const moved = action.from === null ? [] : [`from ${lc.pathOf(action.from)}`];
   const revs = from === to ? [] : [`rev ${from}→${to}`];
@@ -218,6 +223,12 @@ export function actionLine(action: SyncAction, lc: LineContext): string | null {
       return adoptLine(action, lc);
     case 'native-move':
       return moveLine(action, lc);
+    case 'native-trash':
+      return lc.dryRun
+        ? `- ${lc.pathOf(action.path)}  ${quoted(action.name)} · would be deleted here, to the Trash for ${TRASH_RETENTION_DAYS} days`
+        : `- ${lc.pathOf(action.path)}  ${quoted(action.name)} · deleted here, in the Trash for ${TRASH_RETENTION_DAYS} days · restore: livedoc document restore ${action.documentId}`;
+    case 'folder-remove':
+      return folderRemoveLine(action, lc);
     case 'not-moved':
       return notMovedLine(action, lc);
     case 'not-adopted':
@@ -232,8 +243,9 @@ export function actionLine(action: SyncAction, lc: LineContext): string | null {
     case 'report':
       if (action.reason === 'take-unused')
         return `? ${lc.pathOf(action.path!)}: nothing to take; the file is not changed here`;
-      if (action.reason === 'deleted')
-        return `? ${lc.pathOf(action.path!)}: deleted here; deletes are not sent yet. Put it back, or remove its record in .livedoc/main/ to write it again`;
+      if (action.reason === 'deleted') return deletedLine(action, lc);
+      if (action.reason === 'halted')
+        return `! ${lc.pathOf('.')} is missing its files: nothing was deleted. Put them back, or delete the documents in LiveDoc`;
       return action.reason === 'unreadable'
         ? `? ${action.path === null ? action.documentId : lc.pathOf(action.path)}: no document this account can open; left as it is`
         : `? ${lc.pathOf(action.path!)}: a document written by hand; this version of livedoc does not create it`;
@@ -274,6 +286,32 @@ function notMovedLine(action: Extract<SyncAction, { kind: 'not-moved' }>, lc: Li
         ? 'the link covers no folder this account can read'
         : action.detail!;
   return `? ${lc.pathOf(action.path)}: not moved here from ${lc.pathOf(action.was)}: ${fix}; nothing changed`;
+}
+
+// A file deleted here that the pass does not act on (native-files.md "Deletes"): where a delete acts, or a narrowed
+// pass that leaves it to a whole one.
+function deletedLine(action: Extract<SyncAction, { kind: 'report' }>, lc: LineContext): string {
+  const p = lc.pathOf(action.path!);
+  const back = 'Put it back, or delete the document in LiveDoc';
+  const { gate } = action;
+  if (gate === undefined) return `? ${p}: deleted here; judged at the next whole sync`;
+  if (gate.why === 'branch')
+    return `? ${p}: deleted on git branch ${gate.branch}; a delete reaches LiveDoc from ${gate.main} only. ${back}`;
+  if (gate.why === 'detached')
+    return `? ${p}: deleted here while HEAD is detached; a delete reaches LiveDoc from the main git branch only. ${back}`;
+  return `? ${p}: deleted here; set [git] branch in livedoc.toml: this clone does not know the default branch`;
+}
+
+// A folder its documents all left (native-files.md "Deletes"), or one that stayed.
+function folderRemoveLine(
+  action: Extract<SyncAction, { kind: 'folder-remove' }>,
+  lc: LineContext,
+): string | null {
+  if (action.skipped) return null;
+  const p = `${lc.pathOf(action.path)}/`;
+  if (action.refused !== undefined) return `? ${p}: folder not deleted: ${action.refused}`;
+  if (action.failure !== undefined) return `! ${p}: ${action.failure}; folder kept`;
+  return `- ${p}  folder ${quoted(action.name)} · ${lc.dryRun ? 'would go: ' : ''}its documents deleted here`;
 }
 
 // A file adopted, or one that is not (native-files.md "Adopting files"), final copy.

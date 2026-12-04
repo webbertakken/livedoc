@@ -47,6 +47,7 @@ import { nativeBases } from './native/native-bases';
 import { sha256 } from '../sync/pull-file';
 import { adoptAct } from './native/adopt-acts';
 import { moveAct } from './native/move-acts';
+import { folderRemoveAct, trashAct } from './native/delete-acts';
 
 type PassOptions = {
   io: CliIo;
@@ -339,6 +340,16 @@ async function act(acting: Acting, actions: readonly SyncAction[]): Promise<Sync
   // Moves before adoption: a file a move takes is no new document, and both make folders once.
   for (const [i, a] of actions.entries())
     if (a.kind === 'native-move') outcome[i] = await moveAct(adopting, a);
+  // Deletes made here, then the folders they empty, each once all of its documents went.
+  for (const [i, a] of actions.entries())
+    if (a.kind === 'native-trash') outcome[i] = await trashAct(native, a);
+  const trashed = new Set(
+    outcome.flatMap((a, i) =>
+      a.kind === 'native-trash' && actions[i]!.kind === 'native-trash' ? [a.documentId] : [],
+    ),
+  );
+  for (const [i, a] of actions.entries())
+    if (a.kind === 'folder-remove') outcome[i] = await folderRemoveAct(native, a, trashed);
   for (const [i, a] of actions.entries())
     if (a.kind === 'adopt') outcome[i] = await adoptAct(adopting, a);
   for (const [i, a] of actions.entries())
@@ -443,7 +454,10 @@ async function pass(options: PassOptions, stateDir: string): Promise<PassResult>
 
   // INDEX.md: at `index` and `files` rewritten when its bytes differ; at `none` a generated one is removed (RL42).
   const previous = await tree.read(INDEX_FILE_NAME);
-  if (level === 'none') {
+  // A directory gone whole (native-files.md "Deletes"): nothing is written, INDEX.md included, and no totals.
+  const halted = plan.actions.some((a) => a.kind === 'report' && a.reason === 'halted');
+  if (halted) ctx.log('halted missing-files');
+  else if (level === 'none') {
     if (previous?.startsWith(GENERATED_LINE_START)) {
       lines.push(`- ${pathOf(INDEX_FILE_NAME)}`);
       if (!dryRun) await tree.remove(INDEX_FILE_NAME, true);
@@ -458,6 +472,8 @@ async function pass(options: PassOptions, stateDir: string): Promise<PassResult>
       if (a.kind === 'native-merge' && a.merged?.written) states.set(a.documentId, 'in-step');
       // A file moved here follows its document now (its name and folder read at the next pass).
       if (a.kind === 'native-move') states.set(a.documentId, 'in-step');
+      // A document deleted here leaves INDEX.md with its file.
+      if (a.kind === 'native-trash' && !dryRun) states.set(a.documentId, 'gone');
     }
     const text = indexFileText({
       linkFile: posix.relative(tree.abs('.'), link.path),
@@ -484,7 +500,7 @@ async function pass(options: PassOptions, stateDir: string): Promise<PassResult>
       if (!dryRun) await tree.writeGenerated(INDEX_FILE_NAME, text);
     }
   }
-  lines.push(totalsLine(totals));
+  if (!halted) lines.push(totalsLine(totals));
   if (dryRun) lines.push('dry run: nothing written');
   else {
     await writeLinkState(io, stateDir, state);

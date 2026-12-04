@@ -43,7 +43,7 @@ function isRecordPath(path: string): boolean {
 }
 
 // A git branch name, as `git check-ref-format --branch` takes one, kept to what a directory can hold.
-function isBranchName(name: string): boolean {
+export function isBranchName(name: string): boolean {
   if (name === '' || name.includes('..') || name.includes('@{')) return false;
   if (hasControl(name) || /[ ~^:?*[\\]/.test(name)) return false;
   return name

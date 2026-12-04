@@ -209,13 +209,12 @@ describe('sync writing native files', () => {
     expect(recordOf(io)?.path).toBe('Launch plan.fodt');
   });
 
-  it('reports a deleted file and writes nothing of it, until its record goes', async () => {
+  it('deletes nothing when its only file is gone, and writes it again once its record goes', async () => {
     const { io } = setup([plan()]);
     await sync(io);
     await io.files.remove(FODT);
     expect((await sync(io)).out).toEqual([
-      '? docs/Launch plan.fodt: deleted here; deletes are not sent yet. Put it back, or remove its record in .livedoc/main/ to write it again',
-      'nothing to do',
+      '! docs is missing its files: nothing was deleted. Put them back, or delete the documents in LiveDoc',
     ]);
     expect(file(io, FODT)).toBeUndefined();
     await io.files.remove(RECORD);

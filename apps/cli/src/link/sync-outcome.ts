@@ -19,21 +19,29 @@ export type OutcomeOptions = {
 const NOT_ADOPTED_REFUSED = new Set(['folder', 'name', 'collides', 'refused']);
 
 export const exitOf = (action: SyncAction): ExitCode =>
-  action.kind === 'not-adopted'
-    ? action.why === 'failed'
+  action.kind === 'folder-remove'
+    ? action.failure !== undefined
       ? EXIT.failure
-      : NOT_ADOPTED_REFUSED.has(action.why)
+      : action.refused !== undefined
         ? EXIT.rejected
         : EXIT.done
-    : action.kind === 'transient'
-      ? action.exit
-      : action.kind === 'refuse' ||
-          action.kind === 'held' ||
-          action.kind === 'not-moved' ||
-          // A merge that left changes unapplied kept the file: it waits on a take, as a refusal does.
-          (action.kind === 'native-merge' && action.merged?.written === false)
-        ? EXIT.rejected
-        : EXIT.done;
+    : action.kind === 'report' && action.reason === 'halted'
+      ? EXIT.rejected
+      : action.kind === 'not-adopted'
+        ? action.why === 'failed'
+          ? EXIT.failure
+          : NOT_ADOPTED_REFUSED.has(action.why)
+            ? EXIT.rejected
+            : EXIT.done
+        : action.kind === 'transient'
+          ? action.exit
+          : action.kind === 'refuse' ||
+              action.kind === 'held' ||
+              action.kind === 'not-moved' ||
+              // A merge that left changes unapplied kept the file: it waits on a take, as a refusal does.
+              (action.kind === 'native-merge' && action.merged?.written === false)
+            ? EXIT.rejected
+            : EXIT.done;
 
 export function linesOf(
   actions: readonly SyncAction[],
@@ -72,7 +80,12 @@ export function linesOf(
     )
       totals.written += 1;
     if (action.kind === 'native-merge' && action.merged?.written === false) totals.refused += 1;
-    if (action.kind === 'remove' || action.kind === 'lower' || action.kind === 'native-remove')
+    if (
+      action.kind === 'remove' ||
+      action.kind === 'lower' ||
+      action.kind === 'native-remove' ||
+      action.kind === 'native-trash'
+    )
       totals.removed += 1;
     if (action.kind === 'refuse' || action.kind === 'held' || action.kind === 'not-moved')
       totals.refused += 1;

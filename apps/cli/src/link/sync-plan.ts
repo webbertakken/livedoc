@@ -14,6 +14,7 @@ import type { ScannedFile, TabHashes } from './mirror-scan';
 import { recordedStateOf, type RecordedDocument } from './recorded-state';
 import { remoteTabsOf, type RemoteFact } from './remote';
 import { isLocallyChanged, syncStateOf, type SyncState } from './sync-state';
+import type { DeleteGate } from './native/delete-gate';
 
 export type RefuseReason =
   | 'ahead'
@@ -27,6 +28,8 @@ export type RefuseReason =
   // A native file sent back that the api refused: one that does not read (`unreadable-file`), or not an Editor's.
   | 'unreadable-file'
   | 'not-sent'
+  // A delete the api refused (native-files.md "Deletes").
+  | 'not-deleted'
   // `--relocate` found a file it did not write at the target (E16a).
   | 'occupied';
 
@@ -75,8 +78,9 @@ export type SyncAction =
   // Native files (native-files.md): written from the adapter, the old path removed when it moved (`from`).
   | (Doc & {
       kind: 'native-write';
-      // `take`: LiveDoc's bytes over a file changed here (`--take livedoc`).
-      reason: 'new' | 'behind' | 'take';
+      // `take`: LiveDoc's bytes over a file changed here (`--take livedoc`); `restored`: a file deleted here while
+      // LiveDoc changed its document (native-files.md "Deletes": an edit outranks a delete).
+      reason: 'new' | 'behind' | 'take' | 'restored';
       path: string;
       from: string | null;
       tabId: string;
@@ -206,11 +210,30 @@ export type SyncAction =
   // An unreadable document with no file has no path.
   | {
       kind: 'report';
-      // `deleted`: a recorded native file missing from the work tree.
+      // `deleted`: a recorded native file missing from the work tree, its delete held where it does not act (`gate`),
+      // or left to a whole pass (no `gate`).
       // `take-unused`: a `--take` path no changed native file holds.
-      reason: 'unreadable' | 'local-new' | 'deleted' | 'take-unused';
+      // `halted`: no file the link wrote is left under its directory; the pass acts on nothing.
+      reason: 'unreadable' | 'local-new' | 'deleted' | 'take-unused' | 'halted';
       documentId: string | null;
       path: string | null;
+      gate?: Exclude<DeleteGate, { acts: true }>;
+    }
+  // A document whose file was deleted here, to the Trash (native-files.md "Deletes"); `path` the record's.
+  | (Doc & { kind: 'native-trash'; path: string })
+  // A folder its documents all left in this pass, once each of their deletes went through (`documents`). Once acted,
+  // `refused` holds the api's words, or `failure` the failure, when it stayed.
+  | {
+      kind: 'folder-remove';
+      documentId: null;
+      folderId: string;
+      name: string;
+      path: string;
+      documents: string[];
+      refused?: string;
+      failure?: string;
+      // A delete it waited on did not go through: the folder stays, and says nothing of its own.
+      skipped?: true;
     };
 
 export type PlanInput = {

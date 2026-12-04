@@ -15,6 +15,7 @@ import {
   TEXT_DOCUMENT_DEFAULT_FORM,
   TEXT_DOCUMENT_FORMS,
 } from './constants';
+import { isBranchName } from './sync-record';
 
 export type MirrorLevel = (typeof MIRROR_LEVELS)[number];
 export type TextDocumentForm = (typeof TEXT_DOCUMENT_FORMS)[number];
@@ -34,16 +35,20 @@ export type LinkFile = {
   hooks: { block: boolean };
   // How ODF text documents are written at `files` (native-files.md "A text document's form").
   textDocuments: { form: TextDocumentForm };
+  // The main git branch (branch-binding.md "The binding"); null: the remote's default branch.
+  git: { branch: string | null };
   // [[sources]], owned by diagram-sources; unread in this slice.
   sources: Record<string, unknown>[];
 };
 
 const KEYS: Record<string, readonly string[]> = {
-  '': ['host', 'covers', 'mirror', 'hooks', 'text-documents', 'sources'],
+  '': ['host', 'covers', 'mirror', 'hooks', 'text-documents', 'git', 'sources'],
   covers: ['folder', 'documents'],
   mirror: ['level', 'dir', 'ignore'],
   hooks: ['block'],
   'text-documents': ['form'],
+  // Only what is built: `commit` and `binding` are refused as unknown until they are.
+  git: ['branch'],
 };
 
 type Table = Record<string, unknown>;
@@ -217,6 +222,13 @@ function textDocumentsOf(table: Table, path: string): LinkFile['textDocuments'] 
   return { form: (form ?? TEXT_DOCUMENT_DEFAULT_FORM) as TextDocumentForm };
 }
 
+function gitOf(table: Table, path: string): LinkFile['git'] {
+  const branch = table.branch;
+  if (branch !== undefined && (typeof branch !== 'string' || !isBranchName(branch)))
+    throw wrongType(path, 'git.branch', 'a branch name');
+  return { branch: branch ?? null };
+}
+
 export function parseLinkFile(text: string, path: string): LinkFile {
   let raw: Table;
   try {
@@ -231,6 +243,7 @@ export function parseLinkFile(text: string, path: string): LinkFile {
   const mirror = tableAt(raw, 'mirror', path);
   const hooks = tableAt(raw, 'hooks', path);
   const textDocuments = tableAt(raw, 'text-documents', path);
+  const git = tableAt(raw, 'git', path);
   const sources = raw.sources;
   if (sources !== undefined && (!Array.isArray(sources) || !sources.every(isTable)))
     throw wrongType(path, 'sources', 'an array of tables');
@@ -245,6 +258,7 @@ export function parseLinkFile(text: string, path: string): LinkFile {
     mirror: mirrorOf(mirror, root, path),
     hooks: { block: block ?? false },
     textDocuments: textDocumentsOf(textDocuments, path),
+    git: gitOf(git, path),
     sources: sources ?? [],
   };
 }

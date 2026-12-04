@@ -184,17 +184,17 @@ describe('sync moving a text document file', () => {
     expect(io.out()).toMatch(/moved\s+\S+\s+"Plan"/);
   });
 
-  it('adopts the file and keeps the delete waiting when its bytes changed too', async () => {
+  it('reads a file moved and changed as a delete and a new document', async () => {
     const { io, host } = setup([plan()]);
     await sync(io);
     mv(io, 'Plan.fodt', 'Roadmap.fodt');
     save(io, 'Roadmap.fodt', '<office:document>changed</office:document>');
     const { out } = await sync(io);
     expect(out).toContain(
-      '? docs/Plan.fodt: deleted here; deletes are not sent yet. Put it back, or remove its record in .livedoc/main/ to write it again',
+      '- docs/Plan.fodt  "Plan" · deleted here, in the Trash for 30 days · restore: livedoc document restore d-plan',
     );
     expect(out).toContain('+ docs/Roadmap.fodt  "Roadmap" · adopted as a text document');
-    expect(host.doc('d-plan').name).toBe('Plan');
+    expect(host.doc('d-plan')).toMatchObject({ name: 'Plan', state: 'trashed' });
   });
 
   it('leaves everything as it was when LiveDoc fails the rename, and stops at a refused credential', async () => {
