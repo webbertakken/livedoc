@@ -204,10 +204,14 @@ describe('the room’s bake', () => {
 
   it('bakes a form that reckons where no value is filled, and refuses where a face is missing', async () => {
     const scripted = scriptedPdf();
-    const doc = await changesOver(scripted, (page) => [PdfChange.addMark(markOf('note', page, 0)!)]);
+    const doc = await changesOver(scripted, (page) => [
+      PdfChange.addMark(markOf('note', page, 0)!),
+    ]);
     expect(await roomOf(scripted, PdfLiveChanges.encode(doc))).toMatchObject({ ok: true });
     const stored = await textPdf(1);
-    const typed = await changesOver(stored, (page) => [PdfChange.addMark(markOf('text', page, 0)!)]);
+    const typed = await changesOver(stored, (page) => [
+      PdfChange.addMark(markOf('text', page, 0)!),
+    ]);
     const faceless = await roomBake({
       stored,
       liveChanges: PdfLiveChanges.encode(typed),

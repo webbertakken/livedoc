@@ -82,7 +82,6 @@ async function asking(over: Record<string, unknown> = {}) {
   };
 }
 
-
 beforeEach(async () => {
   db = sqliteD1();
   db.env.FILES = testFilesBucket();
