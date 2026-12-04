@@ -145,9 +145,12 @@ test('Tools > Flatten writes marks into the stored file, keeping their threads o
       await page.reload();
       await pageOneDrawn(page);
     }
-    await page.locator('[data-pdf-pages]').first().focus();
-    await page.keyboard.press('Control+Alt+Shift+KeyA');
+    // The panel stays open across a reload; the keys open it where it is not.
     const panel = page.getByRole('complementary', { name: 'Comments' });
+    if (!(await panel.isVisible())) {
+      await page.locator('[data-pdf-pages]').first().focus();
+      await page.keyboard.press('Control+Alt+Shift+KeyA');
+    }
     await expect(panel).toContainText('On flattened content');
     await expect(panel).toContainText('Is this the latest figure?');
   }
