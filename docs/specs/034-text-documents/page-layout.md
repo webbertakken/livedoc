@@ -1,7 +1,8 @@
 # Page layout
 
 **Status: partly built.** Page setup, page orientation, pageless, the page drawn at its setup, laying out onto pages,
-breaks, sections and columns are built; the rest is specified.
+breaks, sections, columns, headers and footers, page numbers, footnotes, line numbers and the text watermark are
+built; the image watermark is specified.
 
 Pages, sections, breaks, columns, headers and footers, page numbers and footnotes in a [text document](text-document.md).
 The layout is drawn by the measured DOM layout the research recommends
@@ -112,7 +113,7 @@ pages' setup.
 
 One layout, shared: the arithmetic that lays measured blocks onto pages (`paginate`, `@livedoc/text-documents`) is
 pure, and only its measuring differs: the editor measures the blocks in the browser, a worker from font metrics for a
-page's preview ([Agents and sync](agents-and-sync.md#verbs)).
+page's preview ([Agents and sync](agents-and-sync.md#page-previews)).
 
 - **The pages**: the writing is laid onto pages one under another, centred on the ground, 12 px apart at 100% zoom
   (default), 24 px of ground above the first and below the last; each page a sheet of its paper, its page colour and

@@ -413,5 +413,5 @@ with OK). Never text.
 
 ## Limits
 
-A paragraph holds at most 100,000 characters (`TEXT_DOCUMENT_MAX_PARAGRAPH_CHARS`, (default)); a paste past the
-document's character limit is refused whole: "This document is at its 1,020,000-character limit."
+A paragraph has no limit of its own: typing or a paste past the document's character limit is refused whole, as
+[Refused edits](live-editing-and-storage.md#refused-edits) says.

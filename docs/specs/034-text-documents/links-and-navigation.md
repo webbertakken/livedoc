@@ -1,6 +1,8 @@
 # Links and navigation
 
-**Status: partly built.** The outline's headings, links, bookmarks and heading links are built; the rest is specified.
+**Status: built.** Links, bookmarks, heading links, the table of contents, the outline with its summary, and document
+tabs with their menus are built; smart chips are left out (C3), and each keyboard navigation chord is a row of the
+keyboard layer with its own status.
 
 Links, bookmarks, heading links, the table of contents, the outline and document tabs' navigation in a
 [text document](text-document.md). Smart chips are left out (fork C3, ruled): a chip in an arriving file is kept as
