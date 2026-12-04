@@ -111,9 +111,14 @@ export const Pictures = {
       (i): i is Picture => i.type === 'picture',
     ),
   ],
-  /** The document's media its pictures hold, by key, in the order they first appear. */
+  /**
+   * The document's media its pictures hold, by key, in the order they first appear, then its image watermark's
+   * (page-layout.md "Watermark").
+   */
   heldMedia: (document: TextDocument): [string, PictureMedia][] => {
     const keys = new Set(Pictures.ofDocument(document).map((p) => p.media));
+    if (document.watermark?.kind === 'image' && document.watermark.media !== '')
+      keys.add(document.watermark.media);
     return [...keys].flatMap((key) => {
       const media = document.media?.[key];
       return media ? [[key, media] as [string, PictureMedia]] : [];

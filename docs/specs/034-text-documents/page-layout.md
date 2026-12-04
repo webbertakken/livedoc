@@ -471,12 +471,14 @@ the writing on every page.
   field; **Done** closes the panel.
 - **The Image tab** holds **Select image** (a button) until a picture is chosen, then the picture (its alternative text
   "Watermark image") with a pencil, **Replace image**, at its top right; **Scale** (50%, 100%, 150%, 200%, 500%) and
-  **Faded** (a checkbox, on) under it (Google's). Select image and Replace image open the picture sources Insert >
-  Image offers ([Inserting](objects.md#inserting)): Upload from computer, Search the web, By URL and LiveDoc gallery,
-  each dimmed or absent as it is there, the picture brought in as Insert > Image brings one (into the gallery, or the
-  state's bytes); a refusal is said in the panel, in the picker's words (default). A picture chosen becomes the
-  watermark at 100%, faded, one undo step, replacing a text watermark (one per document). Scale and Faded apply at
-  once, one step each.
+  **Faded** (a checkbox, on) under it (Google's). Select image and Replace image open one dialog of picture sources,
+  as Google's does: the shared image picker on its Upload tab (with Search the web and LiveDoc gallery), or, without
+  image storage, the computer's file chooser, as Upload from computer is there ([Inserting](objects.md#inserting))
+  (default). The picture is brought in as Insert > Image brings one (into the gallery, or the state's bytes); a refusal
+  is said in the note under the toolbar, in the picker's words. A picture chosen becomes the watermark at 100%,
+  faded, one undo step, replacing a text watermark (one per document). Scale and Faded apply at once, one step each.
+- **The Text tab on an image watermark** starts from the defaults with no words; its choices wait for words, which
+  then replace the image watermark with a text one (default).
 - The document's own, one for all its pages (Google's); drawn centred on each page laid out, behind the writing and its
   headers, its size as written to the files (Auto fits 90% of the text width) (default); hidden from assistive
   technology, as the page's sheet is (default). Pageless, on a phone and with print layout off none is drawn

@@ -22,6 +22,8 @@ import type { Section } from '../model/sections';
 import { HeaderPartsWriter } from './ooxml-headers';
 import { RelationshipList, relativeTarget } from './ooxml-relationships';
 import { ooxmlMediaPart, ooxmlPictureXml } from './ooxml-pictures';
+import { Watermarks } from '../model/watermark';
+import { WATERMARK_RELATIONSHIP_ID } from './ooxml-watermark';
 import { Pictures, type HeldPictureMedia, type Picture } from '../model/pictures';
 import type { Equation } from '../model/equations';
 import type { Bookmark } from '../model/bookmarks';
@@ -403,6 +405,20 @@ class OoxmlWriter {
     return ooxmlPictureXml(picture, this.rPr(picture), embed, this.#pictureId);
   }
 
+  /** The relationship an image watermark names in a header's part, to its media, written at its part. */
+  watermarkRelationship(rels: RelationshipList): void {
+    const key = Watermarks.mediaOf(this.doc.watermark);
+    const media = key === undefined ? undefined : Pictures.heldBytes(this.doc, key);
+    if (key === undefined || !media) return;
+    const part = ooxmlMediaPart(key, media, this.mainPart);
+    this.mediaParts.set(part, media);
+    rels.list.push({
+      id: WATERMARK_RELATIONSHIP_ID,
+      type: RELATIONSHIP_TYPES.image,
+      target: relativeTarget(rels.source, part),
+    });
+  }
+
   /** A bookmark as Word writes a point: its start and its end at once, numbered after the kept ones. */
   bookmarkXml(bookmark: Bookmark): string {
     if (!bookmark.name) return '';
@@ -773,11 +789,10 @@ export function writeOoxml(document: TextDocument, generator: string): Uint8Arra
       ),
       name,
     );
-    parts.push({
-      name,
-      contentType: OOXML_CONTENT_TYPES[kind],
-      data: encode(w.headerParts.partXml(kind, story, rels)),
-    });
+    const xml = w.headerParts.partXml(kind, story, rels);
+    // An image watermark names its picture by its own relationship id (page-layout.md "Watermark", "In the file").
+    if (xml.includes(`r:id="${WATERMARK_RELATIONSHIP_ID}"`)) w.watermarkRelationship(rels);
+    parts.push({ name, contentType: OOXML_CONTENT_TYPES[kind], data: encode(xml) });
     if (rels.list.length > 0) storyRels.set(name, byId(rels.list));
   }
   // The footnotes part, when there are notes or kept footnotes; its relationship taken away when there are neither.

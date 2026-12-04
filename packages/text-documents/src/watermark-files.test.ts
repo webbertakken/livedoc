@@ -124,7 +124,7 @@ describe('OOXML', () => {
 
   it('keeps what else the header holds', async () => {
     const back = await read(withHeader(`<w:p>${WORD_SHAPE}${W_R('Company')}</w:p>`));
-    expect(back.watermark?.text).toBe('DRAFT');
+    expect(back.watermark).toEqual(DRAFT);
     expect(texts(back.section.headers?.header?.default?.blocks)).toEqual(['Company']);
   });
 

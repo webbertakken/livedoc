@@ -406,6 +406,23 @@ export const CONSTRUCTS: Record<string, (format: TextDocumentFormat) => TextDocu
       },
     );
   },
+  // An image watermark (page-layout.md "Watermark"): faded, at 200%, in a document whose second section shows a first
+  // page header of its own.
+  imageWatermark: (format) => {
+    const made = CONSTRUCTS.watermark!(format);
+    return {
+      ...made,
+      media: { [GREEN_PNG_SHA]: { mediaType: 'image/png' as const, bytes: GREEN_PNG } },
+      watermark: {
+        kind: 'image',
+        media: GREEN_PNG_SHA,
+        width: 97.5,
+        height: 69,
+        scale: 2,
+        faded: true,
+      },
+    };
+  },
   // Line numbers (page-layout.md "Line numbers"): restarting on each page, a section without, one restarting on its own.
   lineNumbers: (format) => {
     const setup = PageSetup.of('a4', format);

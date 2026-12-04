@@ -34,6 +34,7 @@ describe('TextDocumentSheets', () => {
 describe('TextDocumentSheets watermark', () => {
   it('draws the watermark on every page, turned, at its transparency, Auto stretched across its box', () => {
     const look = {
+      kind: 'text' as const,
       text: 'DRAFT',
       width: 560,
       height: 180,
@@ -121,5 +122,24 @@ describe('TextDocumentPaper and TextDocumentSheets', () => {
   it('draws nothing over the writing before there are pages', () => {
     const { container } = render(<TextDocumentSheets pages={null} />);
     expect(container.querySelector('[data-page-sheet]')).toBeNull();
+  });
+
+  it("draws an image watermark's picture at its box, through its washout when faded", () => {
+    const pages = [{ width: 816, height: 1056 }];
+    const look = {
+      kind: 'image' as const,
+      url: 'blob:logo',
+      width: 240,
+      height: 120,
+      matrix: '1 0 0 0 0',
+    };
+    const { container } = render(<TextDocumentPaper pages={pages} shadow watermark={look} />);
+    const mark = container.querySelector<SVGElement>('[data-watermark="image"]')!;
+    const image = mark.querySelector('image')!;
+    expect(image.getAttribute('href')).toBe('blob:logo');
+    expect([image.getAttribute('width'), image.getAttribute('height')]).toEqual(['240', '120']);
+    const filter = mark.querySelector('filter')!;
+    expect(image.getAttribute('filter')).toBe(`url(#${filter.id})`);
+    expect(mark.querySelector('feColorMatrix')!.getAttribute('values')).toBe('1 0 0 0 0');
   });
 });

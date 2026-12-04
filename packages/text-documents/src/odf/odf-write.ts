@@ -917,7 +917,7 @@ function writeParts(tabbed: TextDocument, generator: string, asFlat: boolean): O
       ? ''
       : lineNumberingXml(sections, undefined),
     // The parent each picture's graphic style names (objects.md "Written"), where the file does not hold it.
-    Pictures.ofDocument(document).length > 0 &&
+    (Pictures.ofDocument(document).length > 0 || document.watermark?.kind === 'image') &&
     !(w.source?.styles ?? []).some((s) => isPictureParentStyleXml(s.xml))
       ? `<style:style${attr('style:name', PICTURE_PARENT_STYLE)} style:family="graphic"/>`
       : '',

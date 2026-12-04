@@ -283,6 +283,8 @@ export const TextDocumentState = {
   /** Sets a list's definition, as one transaction with `origin` (lists.md "Making a list"). */
   setList: (doc: Y.Doc, id: string, list: ListDefinition, origin?: unknown): void =>
     setLiveList(doc, id, list, origin),
+  /** The live state's media map, to observe as media arrives (objects.md "In the editor"). */
+  mediaType: (doc: Y.Doc): Y.Map<unknown> => doc.getMap<unknown>(MEDIA_MAP),
   /** A picture's media by its key, as the state holds it (objects.md "In the editor"). */
   media: (doc: Y.Doc, key: string): PictureMedia | undefined => liveMediaOf(doc, key),
   /** Media a paste brought, each written once by its key; a key the state holds keeps its own bytes. */

@@ -7,7 +7,7 @@ import { EditorView } from 'prosemirror-view';
 import { ySyncPlugin, yUndoPluginKey } from 'y-prosemirror';
 import type * as Y from 'yjs';
 import { PageSetup, TextDocumentState, Watermarks } from '@livedoc/text-documents';
-import { applyWatermark, watermarkLook } from './text-document-watermark';
+import { applyWatermark, WATERMARK_FADED_MATRIX, watermarkLook } from './text-document-watermark';
 import { textDocumentSchema as schema } from './text-document-schema';
 import { textDocumentUndoPlugins } from './text-document-undo';
 
@@ -51,7 +51,8 @@ describe('watermarkLook', () => {
   const letter = PageSetup.of('letter');
 
   it('draws Auto across 90% of the text width, stretched, on the diagonal', () => {
-    const look = watermarkLook(Watermarks.text('DRAFT'), letter)!;
+    const look = watermarkLook(Watermarks.text('DRAFT'), letter);
+    if (look?.kind !== 'text') throw new Error('a text look');
     // 6.5 in of text: 468 pt, 421.2 pt across, in pixels.
     expect(look.width).toBeCloseTo(421.2 * (96 / 72));
     expect(look.fit).toBe(true);
@@ -72,10 +73,38 @@ describe('watermarkLook', () => {
         transparency: 0.2,
       },
       letter,
-    )!;
+    );
+    if (look?.kind !== 'text') throw new Error('a text look');
     expect(look.fontSize).toBe(48);
     expect(look.fit).toBe(false);
     expect([look.bold, look.italic, look.rotate, look.opacity]).toEqual([true, true, 0, 0.8]);
+  });
+
+  it('draws a picture at its scale, washed out when faded, once its address is to hand', () => {
+    const logo = {
+      ...Watermarks.image('k', { width: 120, height: 60 }, { width: 468, height: 648 }),
+      scale: 1.5,
+    };
+    expect(watermarkLook(logo, letter)).toBeNull();
+    expect(watermarkLook(logo, letter, 'blob:logo')).toEqual({
+      kind: 'image',
+      url: 'blob:logo',
+      width: 240,
+      height: 120,
+      matrix: WATERMARK_FADED_MATRIX,
+    });
+    const { faded: _, ...plain } = logo;
+    expect(
+      watermarkLook(plain, letter, 'blob:logo')?.kind === 'image' &&
+        watermarkLook(plain, letter, 'blob:logo'),
+    ).toMatchObject({ matrix: null });
+  });
+
+  it('washes a picture out as Word does: black to a light grey, white stays white', () => {
+    const values = WATERMARK_FADED_MATRIX.split(' ').map(Number);
+    // Red channel's row: black (0) lands on its offset, white (1) on slope + offset, clamped to 1.
+    expect(values[4]).toBeCloseTo(0.805);
+    expect(Math.min(1, values[0]! + values[4]!)).toBe(1);
   });
 
   it('draws none without words', () => {

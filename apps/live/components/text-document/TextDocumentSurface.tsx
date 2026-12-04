@@ -875,13 +875,6 @@ export function TextDocumentSurface({
     toggle: panels.actions[TABLE_PROPERTIES_ITEM],
   });
   const lengthUnit = useMemo(() => indentUnit(), []);
-  // Insert > Watermark's panel, and the watermark every page draws (page-layout.md "Watermark").
-  const watermark = useTextDocumentWatermark({
-    view: editorView,
-    liveDoc,
-    ready: state === 'ready',
-    writes,
-  });
   // Pageless, the page is drawn as a column at the text width (page-layout.md "Pageless").
   // View > Text width, a person's own (page-layout.md "Pageless").
   const textWidth = useTextDocumentTextWidth(page.pageless);
@@ -1191,6 +1184,16 @@ export function TextDocumentSurface({
   });
   useLayoutEffect(() => {
     takePictureFiles.current = pictures.take;
+  });
+  // Insert > Watermark's panel, and the watermark every page draws (page-layout.md "Watermark").
+  const watermark = useTextDocumentWatermark({
+    view: editorView,
+    liveDoc,
+    ready: state === 'ready',
+    writes,
+    format,
+    gallery,
+    bring: pictures.bring,
   });
   // Who suggests in the body, for drawings put in or changed while suggesting (review.md "Drawings").
   const commenterKey = commenter?.key ?? null;
@@ -1781,7 +1784,11 @@ export function TextDocumentSurface({
                 <TextDocumentPaper
                   pages={paginated && state === 'ready' ? pageList : null}
                   shadow={!page.pageless}
-                  watermark={watermarkLook(watermark.watermark, page.section.setup)}
+                  watermark={watermarkLook(
+                    watermark.watermark,
+                    page.section.setup,
+                    watermark.picture,
+                  )}
                 />
                 {state === 'loading' ? (
                   <p className="text-(--office-muted)" aria-live="polite">

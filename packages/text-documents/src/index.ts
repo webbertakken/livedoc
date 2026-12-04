@@ -184,8 +184,11 @@ export {
 } from './model/tables';
 export {
   WATERMARK_DEFAULTS,
+  WATERMARK_FADED,
+  WATERMARK_SCALES,
   watermarkBox,
   Watermarks,
+  type ImageWatermark,
   type TextWatermark,
   type Watermark,
   type WatermarkLayout,
