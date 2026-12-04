@@ -860,6 +860,49 @@ export async function fileAnnotationsOf(bytes: Uint8Array): Promise<FileAnnotati
   });
 }
 
+/**
+ * Two pages of fields and marks to flatten (document-tools.md "Flattening"), each drawn by the file: on page one a
+ * text field "one" reading "Field one", a field "quiet" reading "Field quiet" that does not print, a printing
+ * rectangle "box-one" and one that does not print, "box-quiet", each answered by a reply ("re-one", "re-quiet"); on
+ * page two a field "two" reading "Field two" and a rectangle "box-two"; and a field "both" shown on both pages.
+ */
+export function flattenablePdf(): Uint8Array<ArrayBuffer> {
+  const widget = (name: string, page: number, flags: number, look: number, bottom: number) =>
+    `<< /Type /Annot /Subtype /Widget /FT /Tx /T (${name}) /V (${name}) /F ${flags} /P ${page} 0 R /Rect [72 ${bottom} 272 ${bottom + 20}] /DA (/Helv 12 Tf 0 g) /AP << /N ${look} 0 R >> >>`;
+  const box = (name: string, page: number, flags: number, bottom: number) =>
+    `<< /Type /Annot /Subtype /Square /NM (${name}) /F ${flags} /P ${page} 0 R /Rect [300 ${bottom} 400 ${bottom + 50}] /C [0 0 1] /AP << /N 17 0 R >> >>`;
+  const reply = (name: string, to: number) =>
+    `<< /Type /Annot /Subtype /Text /NM (${name}) /IRT ${to} 0 R /Rect [300 700 320 720] /Contents (Agreed) /F 4 >>`;
+  const words = (text: string) =>
+    stream(
+      '/Type /XObject /Subtype /Form /BBox [0 0 200 20] /Resources << /Font << /Helv 5 0 R >> >>',
+      `BT /Helv 12 Tf 2 5 Td (${text}) Tj ET`,
+    );
+  return rawPdf([
+    '<< /Type /Catalog /Pages 2 0 R /AcroForm << /Fields [6 0 R 7 0 R 8 0 R 18 0 R] /DA (/Helv 12 Tf 0 g) /DR << /Font << /Helv 5 0 R >> >> >> >>',
+    '<< /Type /Pages /Kids [3 0 R 4 0 R] /Count 2 >>',
+    '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << >> /Annots [6 0 R 8 0 R 9 0 R 10 0 R 11 0 R 12 0 R 19 0 R] >>',
+    '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << >> /Annots [7 0 R 13 0 R 20 0 R] >>',
+    '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>',
+    widget('one', 3, 4, 14, 700),
+    widget('two', 4, 4, 15, 700),
+    widget('quiet', 3, 0, 16, 600),
+    box('box-one', 3, 4, 500),
+    box('box-quiet', 3, 0, 400),
+    reply('re-one', 9),
+    reply('re-quiet', 10),
+    box('box-two', 4, 4, 500),
+    words('Field one'),
+    words('Field two'),
+    words('Field quiet'),
+    stream('/Type /XObject /Subtype /Form /BBox [0 0 100 50]', '0 0 1 RG 2 w 1 1 98 48 re S'),
+    '<< /FT /Tx /T (both) /V (both) /DA (/Helv 12 Tf 0 g) /Kids [19 0 R 20 0 R] >>',
+    '<< /Type /Annot /Subtype /Widget /Parent 18 0 R /F 4 /P 3 0 R /Rect [72 300 272 320] /AP << /N 21 0 R >> >>',
+    '<< /Type /Annot /Subtype /Widget /Parent 18 0 R /F 4 /P 4 0 R /Rect [72 300 272 320] /AP << /N 21 0 R >> >>',
+    words('Field both'),
+  ]);
+}
+
 /** The names of the fields a PDF holds, as the writer reads them: what a test checks a flattened file lacks. */
 export async function fieldNamesOf(bytes: Uint8Array): Promise<string[]> {
   const pdf = await PDF.load(bytes.slice());

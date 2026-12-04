@@ -208,6 +208,13 @@ export type BakeResult =
 /** What a flattening writes into the page content (document-tools.md "Flattening"). */
 export type FlattenTarget = 'marks' | 'fields' | 'both';
 
+/** Which pages a flattening writes, by place in the order (every one unless given), and whether what does not print
+ *  is left as it is. */
+export type FlattenOptions = {
+  readonly pages?: readonly number[];
+  readonly onlyPrinting?: boolean;
+};
+
 /** A flattened file, with how many marks were drawn and how many fields flattened. */
 export type Flattened = {
   readonly bytes: Uint8Array<ArrayBuffer>;
@@ -355,9 +362,13 @@ export type PdfEngine = {
   cutPages(bytes: Uint8Array, indexes: readonly number[]): Promise<Uint8Array<ArrayBuffer> | null>;
   /**
    * `bytes` (the open file, or a bake of it) with `target` written into the page content, as a new file; null where
-   * it cannot be read or written (document-tools.md "Flattening").
+   * it cannot be read or written, or a page asked for is not there (document-tools.md "Flattening").
    */
-  flatten(bytes: Uint8Array, target: FlattenTarget): Promise<Flattened | null>;
+  flatten(
+    bytes: Uint8Array,
+    target: FlattenTarget,
+    options?: FlattenOptions,
+  ): Promise<Flattened | null>;
   /**
    * The comments of `bytes` (a bake of the open file) as a comments file in `format` for the PDF `pdfName`: the
    * marks named in `marks` with their threads, every one where it is null; null where it cannot be read

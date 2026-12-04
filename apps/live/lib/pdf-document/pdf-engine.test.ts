@@ -144,6 +144,9 @@ describe('the engine over a worker thread', () => {
     const flattened = await engine.flatten(stored, 'both');
     expect(flattened).toMatchObject({ marks: 0, fields: 0 });
     expect(new TextDecoder().decode(flattened!.bytes.subarray(0, 5))).toBe('%PDF-');
+    // A choice of pages crosses too: a page the file lacks is none.
+    expect(await engine.flatten(stored, 'marks', { pages: [99], onlyPrinting: true })).toBeNull();
+    expect(await engine.flatten(stored, 'marks', { pages: [0] })).not.toBeNull();
     // Export comments: a file without marks writes an empty comments file.
     const exported = await engine.exportComments(stored, 'fdf', null, 'a.pdf');
     expect(exported?.count).toBe(0);

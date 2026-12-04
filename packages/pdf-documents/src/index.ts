@@ -149,6 +149,7 @@ export type {
   EmbeddedFileRead,
   FileMark,
   Flattened,
+  FlattenOptions,
   FlattenTarget,
   Outline,
   OutlineItem,

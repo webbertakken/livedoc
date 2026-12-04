@@ -110,7 +110,9 @@ File > Properties, a dialog with four tabs, readable by everyone who reads the d
   links; a mark's replies and pop-up note leave with it and are never drawn.
 - A file's own mark with no drawing of its own, which few files hold, is removed `(default)`.
 - A signature field is flattened with the rest `(default)`: its face stays on the page, the signature is gone.
-- "Only what prints", ticked, leaves a mark or field set not to print as it is `(default)`.
+- "Only what prints", ticked, leaves a mark or field set not to print as it is, with its replies `(default)`.
+- A field is flattened whole or not at all `(default)`: one that also shows on a page not chosen, or in a place set
+  not to print where only what prints is asked, stays a field.
 - A flattening that cannot be written says "This PDF couldn't be written. Your changes are safe." and changes
   nothing `(default)`.
 - **Download > PDF, flattened** flattens a copy, marks and fields on every page without asking `(default)`, and leaves
