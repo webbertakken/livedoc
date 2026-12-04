@@ -32,6 +32,8 @@ export const LFS_POINTER_MAX_BYTES = 1_024;
 export const LFS_POINTER_START = 'version https://git-lfs.github.com/spec/';
 // The bases a text document file merges from, per tab (repository-link.md "Limits"; native-files.md "A text document").
 export const SYNC_BASES_KEPT = 5;
+// How long a pre-commit hook's sync may read LiveDoc before it acts on nothing (repository-link.md "Limits").
+export const SYNC_HOOK_BUDGET_MS = 5_000;
 // How alike a missing native file and a file found must be to be one move (native-files.md "Limits"): git's own
 // rename threshold, so the sync and `git log --follow` agree on what a rename is. Safe range 0.3 to 0.9.
 export const SYNC_RENAME_SIMILARITY = 0.5;

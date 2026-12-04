@@ -50,6 +50,24 @@ export async function gitDefaultBranch(io: CliIo, dir: string): Promise<string |
   return run?.code === 0 ? run.stdout.trim().replace(/^origin\//, '') : null;
 }
 
+// `git diff --name-only -z -- <paths>`: the paths whose staged content differs from the work tree (repository-link.md
+// "The hooks", partial staging); none outside a work tree or without git.
+export async function gitUnstaged(
+  io: CliIo,
+  dir: string,
+  paths: readonly string[],
+): Promise<string[]> {
+  const run = await git(io, dir, ['diff', '--name-only', '-z', '--', ...paths]);
+  return run?.code === 0 ? run.stdout.split('\0').filter((p) => p !== '') : [];
+}
+
+// `git add -A -- <paths>`: each path staged as the work tree holds it, a removed one as removed; false when git refused.
+export async function gitStage(io: CliIo, dir: string, paths: readonly string[]): Promise<boolean> {
+  if (paths.length === 0) return true;
+  const run = await git(io, dir, ['add', '-A', '--', ...paths]);
+  return run?.code === 0;
+}
+
 // `git check-ignore -z --stdin`, paths relative to `dir`: the ones git ignores (native-files.md "Adopting files").
 // It answers 1 when none is ignored; outside a work tree or without git, nothing is.
 export async function gitIgnored(
