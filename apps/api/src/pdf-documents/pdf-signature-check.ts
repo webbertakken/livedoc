@@ -67,15 +67,9 @@ export async function checkParticipantSignature(
     const bytes = await bytesOf(env, documentId, key);
     if (bytes) pictures.set(key, bytes);
   }
-  const { roomBake, judgeSignatureTail, MARK_FACE_HASHES } =
-    await import('@livedoc/pdf-documents/room');
+  const { roomBake, judgeSignatureTail, roomFaces } = await import('@livedoc/pdf-documents/room');
   // A face is taken only where LiveDoc ships it: its key is its SHA-256, which the blob store holds it to.
-  const faces = async (file: string) => {
-    const key = MARK_FACE_HASHES[file];
-    const bytes = key ? await bytesOf(env, documentId, key) : null;
-    if (!bytes) throw new Error(`the face ${file} is not among the document's blobs`);
-    return bytes;
-  };
+  const faces = roomFaces((key) => bytesOf(env, documentId, key));
   // The shaper as a Worker loads it, its binary handed to it; where it is none (Node), its own way.
   const { workerHarfBuzz: harfbuzz } = await import('@livedoc/pdf-documents/worker-harfbuzz');
   const baked = await roomBake({

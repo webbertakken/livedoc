@@ -6,10 +6,11 @@
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { BlobKey } from '@livedoc/document';
+import { blobKeyOf, type BlobKey } from '@livedoc/document';
 import {
   Mark,
   PDF_PARTICIPANT_SIGNING_MAX_BYTES,
+  PDF_SIGNATURE_ADDITION_MAX_BYTES,
   PdfLiveChanges,
   PdfChange,
   PdfChangeset,
@@ -22,6 +23,7 @@ import {
   annotationAppended,
   markFaceFiles,
   pageNamesOf,
+  pngOf,
   protectedPdf,
   scriptedPdf,
   textPdf,
@@ -147,6 +149,22 @@ const loggedRefusal = (reason: string, found: string) =>
     `[pdf] signature-check-refused reason=${reason} found=${found}`,
   );
 
+/** A drawn signature: a custom stamp whose picture is the document's blob `key`. */
+const drawn = (page: PageName, key: BlobKey) =>
+  Mark.stamp({
+    id: 'drawn',
+    page,
+    colour: '#000000',
+    opacity: 1,
+    author: 'Ada',
+    createdAt: at,
+    rect: [300, 160, 480, 220],
+    stamp: 'custom-0b7c3c2e-5a8f-4f21-9a43-1f2d3e4c5b6a',
+    lines: ['Signature'],
+    signing: 'signature',
+    picture: { key, type: 'png', width: 8, height: 4 },
+  })!;
+
 describe('a Participant’s signed file', () => {
   it('is taken where it is the room’s own bake with a genuine signature after it', async () => {
     const stored = await textPdf(1);
@@ -163,6 +181,67 @@ describe('a Participant’s signed file', () => {
         new RegExp(`^\\[pdf\\] signature-checked bytes=${signed.byteLength} ms=\\d+$`),
       ),
     );
+  });
+
+  it('is taken over a drawn signature, its picture read from the document’s blobs, and refused without it', async () => {
+    const stored = await textPdf(1);
+    const { blob: from, page, pages } = await documentOf(stored);
+    const picture = new Uint8Array(pngOf(8, 4, [20, 20, 120, 255]));
+    const key = await blobKeyOf(picture);
+    const marks = [drawn(page, key)];
+    await liveChanges(from, pages, marks);
+    const doc = PdfLiveChanges.load();
+    PdfLiveChanges.setStored(doc, { blob: from, pages: 1 });
+    for (const mark of marks) PdfLiveChanges.addMark(doc, mark);
+    const baked = await roomBake({
+      stored,
+      liveChanges: PdfLiveChanges.encode(doc),
+      pictures: new Map([[key, picture]]),
+      faces: markFaceFiles,
+    });
+    if (!baked.ok) throw new Error(baked.refusal);
+    const signed = await signWithCertificate(baked.bytes, signer, { now: NOW });
+    if (!signed.ok) throw new Error(signed.reason);
+    // The picture not yet stored: the room cannot bake what was signed.
+    expect((await askSigned(from, signed.bytes, pages)).told).toEqual([refusedBy('not_the_bake')]);
+    loggedRefusal('not_the_bake', 'pictures-unavailable');
+    await store(picture);
+    expect((await askSigned(from, signed.bytes, pages)).replaced).toBe(true);
+  });
+
+  it('is refused where the room cannot read the stored file, or what follows the bake', async () => {
+    const stored = await textPdf(1);
+    const { blob: from, page, pages } = await documentOf(stored);
+    await liveChanges(from, pages, [typed(page)]);
+    await storeFaces([typed(page)]);
+    const { signed } = await signedBake(stored, from, [typed(page)]);
+    const files = db.env.FILES!;
+    const get = files.get.bind(files);
+    // The stored file read whole goes missing.
+    const whole = vi
+      .spyOn(files, 'get')
+      .mockImplementation(async (object, options) =>
+        options === undefined ? null : get(object, options),
+      );
+    expect((await askSigned(from, signed, pages)).told).toEqual([refusedBy('not_the_bake')]);
+    loggedRefusal('not_the_bake', 'stored-file-missing');
+    whole.mockRestore();
+    // What follows the bake goes missing once the bake is read.
+    vi.spyOn(files, 'get').mockImplementation(async (object, options) => {
+      const range = (options as { range?: { offset?: number } } | undefined)?.range;
+      return range?.offset ? null : get(object, options);
+    });
+    expect((await askSigned(from, signed, pages)).told).toEqual([refusedBy('not_a_signature')]);
+    loggedRefusal('not_a_signature', 'tail-missing');
+  });
+
+  it('is refused where more than PDF_SIGNATURE_ADDITION_MAX_BYTES follows the bake', async () => {
+    const stored = await textPdf(1);
+    const { blob: from, pages } = await documentOf(stored);
+    const long = new Uint8Array(stored.byteLength + PDF_SIGNATURE_ADDITION_MAX_BYTES + 1);
+    long.set(stored);
+    expect((await askSigned(from, long, pages)).told).toEqual([refusedBy('not_a_signature')]);
+    loggedRefusal('not_a_signature', 'too-large');
   });
 
   it('is refused where a held mark’s id stands with another appearance', async () => {

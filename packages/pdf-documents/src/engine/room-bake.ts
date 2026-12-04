@@ -5,11 +5,26 @@
 import { PDF } from '@libpdf/core';
 import type { BakeRefusal } from '../engine-contract';
 import { PdfLiveChanges } from '../live-changes';
+import { MARK_FACE_HASHES } from '../mark-face-hashes';
 import { bakeLiveChanges, type LiveBakeInputs } from './bake-live-changes';
+import type { MarkFaceSource } from './typesetter';
 
 export { judgeSignatureTail, type TailFinding, type TailJudged } from './signature-tail';
 export type { HarfBuzzLoad, MarkFaceSource } from './typesetter';
 export { MARK_FACE_HASHES } from '../mark-face-hashes';
+
+/**
+ * The mark faces as the room takes them: each by its key in `MARK_FACE_HASHES` from the document's blobs, `read`; a
+ * face LiveDoc does not ship, or one not stored, throws, which refuses the bake by name.
+ */
+export const roomFaces =
+  (read: (key: string) => Promise<Uint8Array<ArrayBuffer> | null>): MarkFaceSource =>
+  async (file) => {
+    const key = MARK_FACE_HASHES[file];
+    const bytes = key ? await read(key) : null;
+    if (!bytes) throw new Error(`the face ${file} is not among the document's blobs`);
+    return bytes;
+  };
 
 /** Why the room did not bake: the file is protected, the form reckons, or the bake itself was refused. */
 export type RoomBakeRefusal = 'protected' | 'calculated' | BakeRefusal;
