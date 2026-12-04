@@ -56,6 +56,9 @@ stays a pure REST/WS surface.
   The api worker already accepts `livedoc_` tokens on every route
   ([Public API and API tokens §3.3](public-api-and-tokens.md)), so **no api authorization
   changes are needed** for the tools themselves.
+- **Records its probe answers** through a second binding to the api, `PROBE_ANSWERS` (the api's `ProbeAnswers`
+  entrypoint): every `2xx` it gives a probe path is counted, so its scan alerts are told, not guessed
+  ([Worker issues](../016-platform/worker-issues.md#probe-answers)).
 - **Reuses `packages/document`** headless: element factories, `validate.ts`
   (`isValidTab`/`isValidElement`), `auto-layout.ts` (`autoLayoutElements`,
   `isLayoutCandidate`), and a new pure SVG renderer ([§5](#5-visualise--inline-image-render)).

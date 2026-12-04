@@ -124,3 +124,36 @@ export function scanDelivery(
     },
   };
 }
+
+// Card 77's shape (docs/specs/016-platform/worker-issues.md "Vulnerability scans"): a low-risk secret-files scan on the
+// api, sent with type invalid and no status, counted over twelve days.
+export function untypedApiScanDelivery(overrides: { runId?: string } = {}) {
+  const title = 'Potential vulnerability scan · secret-files · low risk';
+  const base = realTimeDelivery({
+    services: ['docs-nu-api'],
+    type: 'ISSUE_TYPE_INVALID',
+    occurrences: 249,
+  });
+  return {
+    ...base,
+    text: [
+      `Real-Time Issue '${title}' detected in docs-nu-api.`,
+      '',
+      '- Type: Invalid',
+      '- Occurrences: 249',
+      '- First observed: 2026-11-22T18:12:51.000Z',
+      '- Last observed: 2026-12-04T14:38:01.000Z',
+    ].join('\n'),
+    data: {
+      ...base.data,
+      issue: {
+        ...base.data.issue,
+        id: 'iss_untyped_api_scan',
+        title,
+        first_observed: '2026-11-22T18:12:51.000Z',
+        last_observed: '2026-12-04T14:38:01.000Z',
+      },
+      state_correlation_id: overrides.runId ?? 'run_untyped_api_scan',
+    },
+  };
+}

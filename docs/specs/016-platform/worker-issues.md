@@ -26,6 +26,7 @@ When the error comes back after a quiet spell, the operator hears again.
 - **Operator**: the Bug Tracker document's owner, the person its screenshots are already served to.
 - **Ledger**: the Durable Object `WorkerIssuesLedger`, one instance, holding what must outlive a database outage.
 - It holds the delivery keys seen, the **held** cards, the operator's address and the emails sent this hour.
+- It also holds the **probe answers**: per UTC day, how many probe paths the api and the mcp answered `2xx`.
 
 ## Detection
 
@@ -135,18 +136,41 @@ Bots send such probes to every public site all day, so a card for each would bur
 - It is **answered** when the probe got a `2xx` with a body that is not part of the public site.
 - The router and the live app serve only the built site, so a scan on either is never answered.
 - An `/api` probe through the router reaches the api too, whose own scan alert is read on its own.
-- On any other worker a scan is answered when its status is `2xx`, or when the delivery names no status.
-- A delivery names no status today ([What a delivery carries](#what-a-delivery-carries)), so a scan on the api or the
-  mcp counts as answered: the receiver cannot tell, and a leak must never go unseen.
+- A scan whose delivery names a status is answered when that status is `2xx`, on any other worker.
+- A delivery names no status today ([What a delivery carries](#what-a-delivery-carries)), so the receiver cannot
+  tell from the alert alone; the api and the mcp tell it instead, by [recording what they answer](#probe-answers).
+- A scan on the api or the mcp that names no status is answered unless the **probe answers** of its UTC day and of
+  the day before are both read, and both zero (default: the day before covers an alert raised just after midnight).
+- When the probe answers cannot be read (no ledger, or it fails), the scan counts as answered.
+- On any other worker a scan that names no status counts as answered: it records nothing, and a leak must never go
+  unseen.
 
 What the receiver does with a scan alert:
 
-- **Not answered**: logged at warn as `scan.logged` with the worker, the issue id, the title, the type, the status, the
-  count and when it was first and last seen; nothing is filed, stored or sent, and it answers `200 { outcome: "logged" }`.
+- **Not answered**: logged at warn as `scan.logged` with why (`status`, `static_site` or `no_probe_answers`), the
+  worker, the issue id, the title, the type, the status, the count, first and last seen, and the probe answers read
+  (`null` unless read); nothing is filed, stored or sent, and it answers `200 { outcome: "logged" }`.
 - **Answered**: the first of a UTC day files one issue card and sends one email, the day's **scan digest**.
 - Its delivery key is `scan-digest:<date>`, so every later answered scan that day is a repeat, logged and not filed.
 - A digest that is neither filed, stored nor held gives its key back, as any delivery does.
 - The digest card is the day's pointer: the worker's Issues tab holds every scan, with its requests and statuses.
+
+### Probe answers
+
+The api and the mcp record every `2xx` they give to a request whose path is a probe's, so a scan alert need not guess.
+A CORS preflight (`OPTIONS`) is no probe answer: it answers with headers alone, never a file.
+
+- A **probe path** is one that names a probe family; one matcher, `probeFamilyOf` in `@livedoc/api-schema`, decides.
+- The families: **secret files** (dot files and folders that hold keys, `.env`, credential and key files, dumps, logs,
+  `web.config`, `/..`), **debug endpoints** (`phpinfo`, `/actuator`, `/_profiler`, `/debug/`, `/_ignition`,
+  `/telescope`) and **source control** (`/.git`, `/.svn`, `/.hg`) (default: source control leaks as much).
+- It reads the path decoded up to three times and case apart, as `%252e` and `/.GIT/config` probes are sent.
+- Each such answer logs `[probe-answers] probe.answered` at warn, with the worker, the family, the host, the path and
+  the status, and adds one to the day's count in the ledger.
+- The count is kept per UTC day, for 7 days (default); one count holds the api's and the mcp's answers alike.
+- The api adds to it directly; the mcp through the api's `ProbeAnswers` entrypoint, its `PROBE_ANSWERS` binding.
+- Recording runs after the answer is sent and never changes it.
+- A count that cannot be added logs `probe.unrecorded` at error, which Workers Issues raises as an issue of its own.
 
 ## Once only
 
@@ -231,6 +255,9 @@ A database outage is exactly when errors arrive. While D1 is down:
 - It is off without a secret, throttled per network, and refused before any body is read without the right secret.
 - No log line carries more of a payload than the worker, the issue id, the trigger and the delivery key's kind.
 - A scan's `scan.logged` line adds its title and status: Cloudflare's own words, never the request.
+- `probe.answered` names the host and the path of a request its own worker answered, never its query or headers.
+- `ProbeAnswers` is reachable through a service binding only, never from the internet; a count added falsely can only
+  file a digest card, never hide one.
 - The card is as private as the Bug Tracker, an unshared document.
 
 ## Share roles
@@ -243,7 +270,10 @@ The issue card is a card on the Bug Tracker, read by whoever that document is sh
 Every decision logs under `[worker-issues]`, kept by [Worker logs](worker-logs.md):
 
 - `delivery.off`, `delivery.refused` (with the problem), `delivery.test`, `delivery.received`, `delivery.repeat`;
-- `scan.logged`, at warn (with the worker, the issue id, the title, the type, the status, the count, first and last seen);
+- `scan.logged`, at warn (with why, the worker, the issue id, the title, the type, the status, the count, first and
+  last seen, and the probe answers read);
+- `scan.answered` (with the worker and the probe answers read, `null` when unread), before a digest on the api or mcp;
+- `[probe-answers] probe.answered` at warn and `probe.unrecorded` at error, in the api and the mcp;
 - `ledger.unavailable` (with the step), `limiter.failed`;
 - `card.filed`, `card.unfiled`, `card.stored`, `card.unstored`, `card.held`, `card.lost`;
 - `held.refiled`, `held.unreadable`, `held.refile_failed`;
@@ -266,3 +296,7 @@ Each email counts as `Email·Sent·WorkerIssue` ([Telemetry](../017-telemetry/te
 - **The operator is the Bug Tracker's owner**: the person the screenshots already trust, and no second setting.
 - **The ledger is a Durable Object**: what it holds must outlive a D1 outage, which is when it matters.
 - **Off without a secret**, answering as an unknown route: self-hosting never breaks, and the route stays unseen.
+- **The api and the mcp record their probe answers** (director, 2026-12-04): a scan alert names no status, so the
+  receiver filed every api and mcp scan as answered, a daily card that was never a leak (every probe got `404`).
+  The workers know what they answered; the receiver asks them rather than guessing, and still files when it cannot
+  ask, so a leak is never unseen.

@@ -23,3 +23,7 @@ export const WORKER_ISSUES_EMAIL_WINDOW_MS = 3_600_000;
 
 // The ledger's one instance.
 export const WORKER_ISSUES_LEDGER_NAME = 'worker-issues';
+
+// How long the ledger keeps a day's probe answers (7 days, default): as long as a delivery key, so any scan alert a
+// hand-off can still bring finds its day. Safe range 2 to 30 days.
+export const PROBE_ANSWERS_KEPT_MS = 7 * 86_400_000;

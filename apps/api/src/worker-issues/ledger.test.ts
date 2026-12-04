@@ -7,7 +7,7 @@ import {
 } from './constants';
 import { testLedger } from './test-ledger';
 
-// docs/specs/016-platform/worker-issues.md "Once only", "Filing, storing and holding", "The email": the ledger.
+// docs/specs/016-platform/worker-issues.md 'Once only', 'Filing, storing and holding', 'The email': the ledger.
 
 const issue = (title: string): WorkerIssue => ({ trigger: 'first_sight', worker: 'w', title });
 
@@ -78,5 +78,28 @@ describe('WorkerIssuesLedger', () => {
       expect(ledger.claimEmail(i)).toBe(true);
     expect(ledger.claimEmail(100)).toBe(false);
     expect(ledger.claimEmail(3_600_000 + 100)).toBe(true);
+  });
+
+  // worker-issues.md 'Probe answers': a count per UTC day, kept 7 days.
+  it('counts probe answers per UTC day', () => {
+    const { ledger } = testLedger();
+    const day = Date.parse('2026-12-04T10:00:00Z');
+    expect(ledger.probeAnswers(['2026-12-04'])).toBe(0);
+    ledger.countProbeAnswer(day);
+    ledger.countProbeAnswer(day + 1);
+    ledger.countProbeAnswer(Date.parse('2026-12-03T23:59:59Z'));
+    expect(ledger.probeAnswers(['2026-12-04'])).toBe(2);
+    expect(ledger.probeAnswers(['2026-12-04', '2026-12-03'])).toBe(3);
+    expect(ledger.probeAnswers(['2026-12-05'])).toBe(0);
+  });
+
+  it('forgets a day of probe answers after its days are up', () => {
+    const { ledger } = testLedger();
+    ledger.countProbeAnswer(Date.parse('2026-12-01T10:00:00Z'));
+    ledger.countProbeAnswer(Date.parse('2026-12-08T10:00:00Z'));
+    expect(ledger.probeAnswers(['2026-12-01'])).toBe(1);
+    ledger.countProbeAnswer(Date.parse('2026-12-09T10:00:00Z'));
+    expect(ledger.probeAnswers(['2026-12-01'])).toBe(0);
+    expect(ledger.probeAnswers(['2026-12-08', '2026-12-09'])).toBe(2);
   });
 });

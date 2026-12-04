@@ -809,3 +809,4 @@ export {
   type Word as LineWord,
 } from './line-words';
 export * from './notebook-origin';
+export * from './probe-path';

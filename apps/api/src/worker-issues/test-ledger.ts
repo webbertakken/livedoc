@@ -28,7 +28,9 @@ type Method =
   | 'dropHeld'
   | 'rememberOperator'
   | 'operator'
-  | 'claimEmail';
+  | 'claimEmail'
+  | 'countProbeAnswer'
+  | 'probeAnswers';
 
 // `env.WORKER_ISSUES_LEDGER` over a test ledger; `down` makes every call reject, as an unreachable object does.
 export function ledgerBinding(ledger: Ledger, opts: { down?: () => boolean } = {}) {
@@ -41,6 +43,8 @@ export function ledgerBinding(ledger: Ledger, opts: { down?: () => boolean } = {
     'rememberOperator',
     'operator',
     'claimEmail',
+    'countProbeAnswer',
+    'probeAnswers',
   ];
   const stub = Object.fromEntries(
     methods.map((m) => [

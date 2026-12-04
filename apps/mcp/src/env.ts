@@ -16,4 +16,7 @@ export type Env = {
   // bucket, which is what was silently dropping them. Must match the api
   // worker's INTERNAL_EVENTS_KEY.
   INTERNAL_EVENTS_KEY?: string;
+  // The api's `ProbeAnswers` entrypoint (docs/specs/016-platform/worker-issues.md "Probe answers"): counts a `2xx`
+  // this worker gave a probe path. Optional: unbound, an answer is still logged, and its count logs at error.
+  PROBE_ANSWERS?: { count(): Promise<void> };
 };
