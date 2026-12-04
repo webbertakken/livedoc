@@ -132,6 +132,16 @@ export const CLI_COMMANDS: readonly { type: string; command: string; what: strin
   { type: 'LinkInit', command: 'link init', what: 'linking a repository to LiveDoc' },
   { type: 'LinkStatus', command: 'link status', what: 'checking a repository link’s sync states' },
   { type: 'LinkLs', command: 'link ls', what: 'listing the documents a repository link covers' },
+  {
+    type: 'LinkHooks',
+    command: 'link hooks',
+    what: 'installing or removing a repository’s git hooks',
+  },
+  {
+    type: 'LinkMergeDriver',
+    command: 'link merge-driver',
+    what: 'git merging two copies of a sync record',
+  },
   { type: 'Sync', command: 'sync', what: 'mirroring a link’s documents into a repository' },
   {
     type: 'SyncWatch',
