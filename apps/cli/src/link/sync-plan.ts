@@ -137,6 +137,33 @@ export type SyncAction =
       };
     })
   | (Doc & { kind: 'native-none'; path: string; tabId: string; rev: number })
+  // A native file moved in the repository (native-files.md "Renames and moves"): found at `from` with the bytes its
+  // record at `was` names; the document renamed and refiled as the new path says (`kept`: LiveDoc renamed or moved it
+  // too, and its place stands), then the file written at `path` when LiveDoc moved on or the form moves it.
+  | (Doc & {
+      kind: 'native-move';
+      path: string;
+      from: string;
+      was: string;
+      tabId: string;
+      extension: string;
+      adapter: string;
+      hash: string;
+      rename: string | null;
+      refile: { placement: { teamId: string | null; folderId: string }; create: string[] } | null;
+      kept: boolean;
+      rev: { from: number; to: number };
+    })
+  // A move held back: nothing renamed or moved, the record kept (native-files.md "Renames and moves").
+  | {
+      kind: 'not-moved';
+      documentId: string;
+      path: string;
+      was: string;
+      why: 'folder' | 'name' | 'collides' | 'uncovered';
+      // The fix of a name or folder, or the path that holds a colliding one.
+      detail: string | null;
+    }
   | (Doc & {
       kind: 'native-remove';
       // The file to remove; null when only the record goes.

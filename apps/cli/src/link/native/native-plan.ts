@@ -50,7 +50,7 @@ export type NativePlan = {
 };
 
 // The native tab's revision: the survey took the tab from the overview's listed tabs, so it is there.
-const revOf = (fact: Extract<RemoteFact, { kind: 'readable' }>, tabId: string): number =>
+export const revOf = (fact: Extract<RemoteFact, { kind: 'readable' }>, tabId: string): number =>
   remoteTabsOf(fact.overview).find((t) => t.tab.id === tabId)!.rev!;
 
 export function planNative(input: NativePlanInput): NativePlan {

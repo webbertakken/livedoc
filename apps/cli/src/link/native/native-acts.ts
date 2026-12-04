@@ -33,13 +33,13 @@ export type NativeActing = {
 type Action<K extends SyncAction['kind']> = Extract<SyncAction, { kind: K }>;
 
 // Whether the file still holds what the survey hashed (absent then: absent now).
-async function unchanged(acting: NativeActing, path: string): Promise<boolean> {
+export async function unchanged(acting: NativeActing, path: string): Promise<boolean> {
   const bytes = await acting.tree.readBytes(path);
   const now = bytes === null ? null : await SyncRecord.hashOf(bytes);
   return now === (acting.hashes.get(path) ?? null);
 }
 
-const changedHere = (
+export const changedHere = (
   acting: NativeActing,
   documentId: string,
   path: string,
@@ -51,9 +51,11 @@ const changedHere = (
 };
 
 // The adapter's bytes, or the read's failure as the document's transient action; a refused credential stops the pass.
-async function readBytes(
+export async function readBytes(
   acting: NativeActing,
-  action: Action<'native-write' | 'native-rebuild' | 'native-send' | 'native-merge'>,
+  action: Action<
+    'native-write' | 'native-rebuild' | 'native-send' | 'native-merge' | 'native-move'
+  >,
 ) {
   const adapter = NATIVE_ADAPTERS.find((a) => a.kind === action.adapter)!;
   try {
@@ -68,9 +70,11 @@ async function readBytes(
 }
 
 // The record of the bytes the file holds now, and those bytes kept as its next base.
-async function recordWritten(
+export async function recordWritten(
   acting: NativeActing,
-  action: Action<'native-write' | 'native-rebuild' | 'native-send' | 'native-merge'>,
+  action: Action<
+    'native-write' | 'native-rebuild' | 'native-send' | 'native-merge' | 'native-move'
+  >,
   rev: number,
   bytes: Uint8Array<ArrayBuffer>,
 ) {
@@ -150,7 +154,7 @@ export async function nativeRemoveAct(
 
 // Writes the tab's bytes at `path`, the file at `from` renamed (a letter-case move, so a case-insensitive disk sees
 // it) or removed when the path moved.
-async function writeOver(
+export async function writeOver(
   acting: NativeActing,
   from: string,
   path: string,

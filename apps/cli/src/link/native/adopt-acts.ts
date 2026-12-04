@@ -6,11 +6,11 @@
 
 import { posix } from 'node:path';
 import { ApiError } from '@livedoc/api-client';
-import type { Folder } from '@livedoc/api-schema';
 import { failureOf } from '../../output/failure-of';
 import type { LinkFile } from '../link-file';
 import { SyncRecord } from '../sync-record';
 import type { SyncAction } from '../sync-plan';
+import { folderFor } from './folders-made';
 import type { NativeActing } from './native-acts';
 import { nativePathOf, pathKey } from './native-paths';
 import { NATIVE_ADAPTERS } from './registry';
@@ -50,28 +50,6 @@ function outcomeOf(adopting: Adopting, action: Adopt, err: unknown): SyncAction 
     : notAdopted(action, 'failed', failure.message);
 }
 
-// The folder the document goes in: the placement's, below each name of `create`, made once a pass.
-async function folderOf(adopting: Adopting, action: Adopt): Promise<string> {
-  const { ctx } = adopting.native;
-  const { teamId } = action.placement;
-  let parent = action.placement.folderId;
-  for (const name of action.create) {
-    const key = `${parent}/${name}`;
-    let id = adopting.made.get(key);
-    if (id === undefined) {
-      id = ctx.newId();
-      await ctx.api.json<{ folder: Folder }>('/folders', {
-        method: 'POST',
-        body: JSON.stringify({ id, name, parentId: parent, ...(teamId ? { teamId } : {}) }),
-      });
-      ctx.log(`folder-made ${id}`);
-      adopting.made.set(key, id);
-    }
-    parent = id;
-  }
-  return parent;
-}
-
 const hashOfFile = async (adopting: Adopting, path: string) => {
   const bytes = await adopting.native.tree.readBytes(path);
   return { bytes, hash: bytes === null ? null : await SyncRecord.hashOf(bytes) };
@@ -89,7 +67,7 @@ export async function adoptAct(adopting: Adopting, action: Adopt): Promise<SyncA
   let documentId: string;
   let tabId: string;
   try {
-    const folderId = await folderOf(adopting, action);
+    const folderId = await folderFor(ctx, adopting.made, action.placement, action.create);
     const made = await adapter.adopt(ctx, {
       fileName: posix.basename(action.path),
       name: action.name,

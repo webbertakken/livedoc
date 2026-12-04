@@ -71,6 +71,8 @@ ignore = ["drafts/**", "*.tmp"]   # never adopted, never written
 
 Dotfiles, files git ignores and symbolic links are never adopted either.
 
+Move or rename one of these files (`git mv` works) and the next sync moves its document to match: renamed after the file, and filed in the folder its directories name. If the document was renamed in LiveDoc meanwhile, LiveDoc's name wins and the file moves to it. A file you moved and also edited before syncing reads as a new file, so sync after the move, then edit.
+
 ## Sync
 
 ```bash

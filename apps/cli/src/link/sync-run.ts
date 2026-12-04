@@ -46,6 +46,7 @@ import {
 import { nativeBases } from './native/native-bases';
 import { sha256 } from '../sync/pull-file';
 import { adoptAct } from './native/adopt-acts';
+import { moveAct } from './native/move-acts';
 
 type PassOptions = {
   io: CliIo;
@@ -335,6 +336,9 @@ async function act(acting: Acting, actions: readonly SyncAction[]): Promise<Sync
       outcome[i] = await nativeRemoveAct(native, a, acting.options.link.mirror.level);
   }
   const adopting = { native, link: acting.options.link, made: new Map<string, string>() };
+  // Moves before adoption: a file a move takes is no new document, and both make folders once.
+  for (const [i, a] of actions.entries())
+    if (a.kind === 'native-move') outcome[i] = await moveAct(adopting, a);
   for (const [i, a] of actions.entries())
     if (a.kind === 'adopt') outcome[i] = await adoptAct(adopting, a);
   for (const [i, a] of actions.entries())
@@ -381,7 +385,8 @@ const plannedNatives = (actions: readonly SyncAction[]) =>
       a.kind === 'native-rebuild' ||
       a.kind === 'native-none' ||
       a.kind === 'native-send' ||
-      a.kind === 'native-merge'
+      a.kind === 'native-merge' ||
+      a.kind === 'native-move'
         ? [[a.documentId, a.path] as const]
         : [],
     ),
@@ -451,6 +456,8 @@ async function pass(options: PassOptions, stateDir: string): Promise<PassResult>
       // A file sent back and rewritten is in step with its tab now.
       if (a.kind === 'native-send' && !dryRun) states.set(a.documentId, 'in-step');
       if (a.kind === 'native-merge' && a.merged?.written) states.set(a.documentId, 'in-step');
+      // A file moved here follows its document now (its name and folder read at the next pass).
+      if (a.kind === 'native-move') states.set(a.documentId, 'in-step');
     }
     const text = indexFileText({
       linkFile: posix.relative(tree.abs('.'), link.path),

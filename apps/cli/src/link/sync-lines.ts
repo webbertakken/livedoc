@@ -216,6 +216,10 @@ export function actionLine(action: SyncAction, lc: LineContext): string | null {
       return null;
     case 'adopt':
       return adoptLine(action, lc);
+    case 'native-move':
+      return moveLine(action, lc);
+    case 'not-moved':
+      return notMovedLine(action, lc);
     case 'not-adopted':
       return notAdoptedLine(action, lc);
     case 'native-remove': {
@@ -250,6 +254,26 @@ export function actionLine(action: SyncAction, lc: LineContext): string | null {
         : `! ${quoted(action.name)}: not written while ${p} is invalid (${action.message}); fix or delete it, then livedoc sync`;
     }
   }
+}
+
+// A file moved in the repository, or a move held back (native-files.md "Renames and moves"), final copy.
+function moveLine(action: Extract<SyncAction, { kind: 'native-move' }>, lc: LineContext): string {
+  const head = `~ ${lc.pathOf(action.path)}  ${quoted(action.name)}`;
+  if (action.kept)
+    return `${head} · from ${lc.pathOf(action.from)} · renamed here and in LiveDoc; LiveDoc's name kept`;
+  const { from, to } = action.rev;
+  const moved = `${lc.dryRun ? 'would move' : 'moved'} here from ${lc.pathOf(action.was)}`;
+  return [head, moved, ...(from === to ? [] : [`rev ${from}→${to}`])].join(' · ');
+}
+
+function notMovedLine(action: Extract<SyncAction, { kind: 'not-moved' }>, lc: LineContext): string {
+  const fix =
+    action.why === 'collides'
+      ? `${lc.pathOf(action.detail!)} already holds a document of that name; rename one`
+      : action.why === 'uncovered'
+        ? 'the link covers no folder this account can read'
+        : action.detail!;
+  return `? ${lc.pathOf(action.path)}: not moved here from ${lc.pathOf(action.was)}: ${fix}; nothing changed`;
 }
 
 // A file adopted, or one that is not (native-files.md "Adopting files"), final copy.

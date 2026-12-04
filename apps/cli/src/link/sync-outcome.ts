@@ -29,6 +29,7 @@ export const exitOf = (action: SyncAction): ExitCode =>
       ? action.exit
       : action.kind === 'refuse' ||
           action.kind === 'held' ||
+          action.kind === 'not-moved' ||
           // A merge that left changes unapplied kept the file: it waits on a take, as a refusal does.
           (action.kind === 'native-merge' && action.merged?.written === false)
         ? EXIT.rejected
@@ -65,6 +66,7 @@ export function linesOf(
       action.kind === 'write' ||
       action.kind === 'native-write' ||
       action.kind === 'adopt' ||
+      action.kind === 'native-move' ||
       action.kind === 'native-send' ||
       (action.kind === 'native-merge' && action.merged?.written !== false)
     )
@@ -72,7 +74,9 @@ export function linesOf(
     if (action.kind === 'native-merge' && action.merged?.written === false) totals.refused += 1;
     if (action.kind === 'remove' || action.kind === 'lower' || action.kind === 'native-remove')
       totals.removed += 1;
-    if (action.kind === 'refuse' || action.kind === 'held') totals.refused += 1;
+    if (action.kind === 'refuse' || action.kind === 'held' || action.kind === 'not-moved')
+      totals.refused += 1;
+    if (action.kind === 'not-moved') options.ctx.log(`move-held ${action.why}`);
     if (action.kind === 'not-adopted' && NOT_ADOPTED_REFUSED.has(action.why)) totals.refused += 1;
     if (action.kind === 'report' && action.reason === 'unreadable') totals.unreadable += 1;
     if (action.kind === 'refuse')

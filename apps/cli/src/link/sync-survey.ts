@@ -11,6 +11,7 @@ import { scanMirrorDir, type ScannedFile } from './mirror-scan';
 import { readRemoteFacts, type RemoteFact } from './remote';
 import { mirrorTree } from './mirror-tree';
 import { planNative, type NativeDoc } from './native/native-plan';
+import { missingFilesOf, planMoves } from './native/move-plan';
 import { planAdoption } from './native/adopt-plan';
 import { surveyAdoption } from './native/adopt-survey';
 import { nativePathOf, pathKey } from './native/native-paths';
@@ -92,32 +93,6 @@ export async function surveyLink(input: {
     scope,
     nativeOnly: native.nativeOnly,
   });
-  // The files of the directory that are no document yet (native-files.md "Adopting files"): adopted only by a whole pass.
-  const adoptionOf = async () => {
-    const owned = [
-      ...native.docs.flatMap((d) =>
-        d.extension === null ? [] : [nativePathOf(d.folderPath, d.name, d.extension)],
-      ),
-      ...[...records.records.values()].flatMap((r) => (r.kind === 'valid' ? [r.record.path] : [])),
-    ];
-    const tree = mirrorTree(io, link);
-    const { candidates, present } = await surveyAdoption({
-      io,
-      ctx,
-      link,
-      tree,
-      mirrorPaths: scan.map((s) => s.path),
-      ownedPaths: new Set(owned),
-    });
-    return planAdoption({
-      link,
-      candidates,
-      coveredFolderId: coverage.folder?.id ?? null,
-      tree: coverage.tree,
-      claimed: new Map(owned.map((p) => [pathKey(p), p])),
-      present,
-    });
-  };
   const natives = planNative({
     level,
     docs: native.docs,
@@ -126,9 +101,57 @@ export async function surveyLink(input: {
     scope,
     takes: input.takes ?? new Map(),
   });
-  const adopted = level === 'files' && scope === null ? await adoptionOf() : [];
+  // The files of the directory that are no document yet (native-files.md "Adopting files"), and the moves among them
+  // ("Renames and moves"): judged only by a whole pass.
+  const judgeLocalFiles = async () => {
+    const owned = [
+      ...native.docs.flatMap((d) =>
+        d.extension === null ? [] : [nativePathOf(d.folderPath, d.name, d.extension)],
+      ),
+      ...[...records.records.values()].flatMap((r) => (r.kind === 'valid' ? [r.record.path] : [])),
+    ];
+    const claimed = new Map(owned.map((p) => [pathKey(p), p]));
+    const { candidates, present } = await surveyAdoption({
+      io,
+      ctx,
+      link,
+      tree: mirrorTree(io, link),
+      mirrorPaths: scan.map((s) => s.path),
+      ownedPaths: new Set(owned),
+    });
+    const placing = {
+      link,
+      coveredFolderId: coverage.folder?.id ?? null,
+      tree: coverage.tree,
+      claimed,
+      present,
+    };
+    const moves = planMoves({
+      ...placing,
+      missing: missingFilesOf(natives.actions, native.docs),
+      candidates,
+    });
+    return {
+      moves,
+      adopted: planAdoption({
+        ...placing,
+        candidates: candidates.filter((c) => !moves.paired.has(c.path)),
+      }),
+    };
+  };
+  const local =
+    level === 'files' && scope === null
+      ? await judgeLocalFiles()
+      : { moves: { actions: [], judged: new Set<string>() }, adopted: [] };
+  // A missing file a move explains is no delete.
+  const nativeActions = natives.actions.filter(
+    (a) =>
+      !(a.kind === 'report' && a.reason === 'deleted' && local.moves.judged.has(a.documentId!)),
+  );
+  for (const a of local.moves.actions)
+    if (a.kind === 'native-move') natives.states.set(a.documentId, 'moved');
   const plan: Plan = {
-    actions: [...mirrored.actions, ...natives.actions, ...adopted],
+    actions: [...mirrored.actions, ...nativeActions, ...local.moves.actions, ...local.adopted],
     states: new Map([...mirrored.states, ...natives.states]),
     names: new Map([...mirrored.names, ...native.docs.map((d) => [d.documentId, d.name] as const)]),
   };
