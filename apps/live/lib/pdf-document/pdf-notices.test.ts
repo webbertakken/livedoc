@@ -158,6 +158,7 @@ describe('pdfXfaNotice', () => {
     maxLength: 0,
     password: false,
     severalChoices: false,
+    signed: false,
     ownValue: false,
     behaviour: FieldBehaviour.none(),
     ...rest,

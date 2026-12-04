@@ -516,6 +516,7 @@ describe('a page’s fields', () => {
     maxLength: 0,
     password: false,
     severalChoices: false,
+    signed: false,
     ownValue: false,
     behaviour: FieldBehaviour.none(),
   };
@@ -985,6 +986,7 @@ describe('placing on a page by keyboard', () => {
       maxLength: 0,
       password: false,
       severalChoices: false,
+      signed: false,
       ownValue: false,
       behaviour: FieldBehaviour.none(),
     });

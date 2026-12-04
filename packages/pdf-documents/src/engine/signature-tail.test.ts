@@ -415,3 +415,56 @@ describe('an addition that is more than a signature', () => {
     });
   });
 });
+
+describe('a signature into a field whose widget is apart from it', () => {
+  const base = rawPdf([
+    '<< /Type /Catalog /Pages 2 0 R /AcroForm << /Fields [4 0 R] >> >>',
+    '<< /Type /Pages /Kids [3 0 R] /Count 1 >>',
+    '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Annots [5 0 R] >>',
+    '<< /FT /Sig /T (Approval) /Kids [5 0 R] >>',
+    '<< /Type /Annot /Subtype /Widget /Parent 4 0 R /P 3 0 R /Rect [72 72 272 122] >>',
+  ]);
+  const verdict = async (objects: readonly (readonly [number, string])[]) => {
+    const judgedTail = await judged(base, appended(base, objects, { size: 9 }));
+    return judgedTail.ok ? 'accepted' : judgedTail.found;
+  };
+  const SIGNED = '<< /FT /Sig /T (Approval) /Kids [5 0 R] /V 6 0 R /Lock << /Action /All >> >>';
+  const WIDGET = (more: string) =>
+    `<< /Type /Annot /Subtype /Widget /Parent 4 0 R /P 3 0 R /Rect [72 72 272 122] ${more} >>`;
+  const APPEARANCE =
+    '<< /Type /XObject /Subtype /Form /BBox [72 72 272 122] /Length 0 >>\nstream\n\nendstream';
+
+  it('takes the widget gaining its appearance as its field gains a signature', async () => {
+    expect(
+      await verdict([
+        [4, SIGNED],
+        [5, WIDGET('/AP << /N 7 0 R >>')],
+        [6, SIG],
+        [7, APPEARANCE],
+      ]),
+    ).toBe('accepted');
+  });
+
+  it('refuses the widget gaining more than its appearance, or an appearance with its field unsigned', async () => {
+    expect(
+      await verdict([
+        [4, SIGNED],
+        [5, WIDGET('/AP << /N 7 0 R >> /Rect [0 0 612 792]').replace('/Rect [72 72 272 122] ', '')],
+        [6, SIG],
+        [7, APPEARANCE],
+      ]),
+    ).toBe('widget');
+    expect(
+      await verdict([
+        [5, WIDGET('/AP << /N 7 0 R >>')],
+        [7, APPEARANCE],
+      ]),
+    ).toBe('widget');
+  });
+
+  it('refuses the field gaining an appearance or a lock with no signature', async () => {
+    expect(
+      await verdict([[4, '<< /FT /Sig /T (Approval) /Kids [5 0 R] /Lock << /Action /All >> >>']]),
+    ).toBe('signature-field');
+  });
+});

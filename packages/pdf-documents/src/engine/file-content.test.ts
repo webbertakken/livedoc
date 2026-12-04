@@ -165,6 +165,7 @@ const field = {
   behaviour: FieldBehaviour.none(),
   password: false,
   severalChoices: false,
+  signed: false,
   ownValue: false,
 };
 const place = (bottom: number) => [72, bottom, 272, bottom + 20];

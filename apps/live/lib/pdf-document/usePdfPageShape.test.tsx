@@ -50,11 +50,12 @@ describe('a shape dragged on a page', () => {
       width: 2,
     });
     expect(run((shape) => shape.up(pointer(200, 150), true))).toBe(true);
-    expect(onShape).toHaveBeenCalledWith(2, {
-      kind: 'rectangle',
-      rect: [100, 250, 200, 300],
-      width: 2,
-    });
+    expect(onShape).toHaveBeenCalledWith(
+      2,
+      { kind: 'rectangle', rect: [100, 250, 200, 300], width: 2 },
+      { x: 100, y: 300 },
+      null,
+    );
     expect(hook.result.current.draft).toBeNull();
   });
 
@@ -71,11 +72,11 @@ describe('a shape dragged on a page', () => {
     expect(hook.result.current.draft).toMatchObject({ rect: [100, 280, 400, 300] });
   });
 
-  it('hands over nothing for a press, and nothing at all when cancelled', () => {
+  it('hands over nothing but where it landed for a press, and nothing at all when cancelled', () => {
     const { run, onShape } = page('line');
     run((shape) => shape.down(pointer(100, 100)));
     run((shape) => shape.up(pointer(100, 100), true));
-    expect(onShape).toHaveBeenCalledWith(2, null);
+    expect(onShape).toHaveBeenCalledWith(2, null, { x: 100, y: 300 }, null);
     run((shape) => shape.down(pointer(100, 100)));
     run((shape) => shape.move(pointer(300, 300)));
     run((shape) => shape.up(pointer(300, 300), false));

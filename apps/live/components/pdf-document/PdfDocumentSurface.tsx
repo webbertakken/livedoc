@@ -33,6 +33,8 @@ import { watchPdfBudget, type PdfStoredAsking } from '@/lib/pdf-document/pdf-bud
 import type { PdfStoredRoom } from '@/lib/pdf-document/pdf-stored-replacement';
 import { usePdfFlatten } from '@/lib/pdf-document/usePdfFlatten';
 import { usePdfCertificateSigning } from '@/lib/pdf-document/usePdfCertificateSigning';
+import { usePdfCertificatePlace } from '@/lib/pdf-document/usePdfCertificatePlace';
+import { CHOOSE_PLACE_COPY } from '@/lib/pdf-document/certificate-signing-copy';
 import { FLATTEN_WARNING, FLATTEN_WARNING_HERE } from '@/lib/pdf-document/pdf-flatten';
 import { pdfLocalStoredRoom } from '@/lib/pdf-document/pdf-local-stored-room';
 import { PdfStoredFiles } from '@/lib/pdf-document/pdf-document-bus';
@@ -105,6 +107,7 @@ import { usePdfDocument, type PdfDocumentDeps } from '@/lib/pdf-document/usePdfD
 import { useZoomablePage } from '@/lib/zoomable-page';
 import { track } from '@/lib/telemetry';
 import { PdfFileNotices } from './PdfFileNotices';
+import { PdfNoticeBar } from './PdfNoticeBar';
 import { PdfFieldDataDialog } from './PdfFieldDataDialog';
 import { PdfOpenNotices } from './PdfOpenNotices';
 import { PdfOpeningPage } from './PdfOpeningPage';
@@ -329,6 +332,13 @@ export function PdfDocumentSurface({
           : null,
       [ready, marking, home, level, storedRoom, localStoredRoom, readStampPicture, tabId],
     ),
+    lockable: ready?.form === 'fields',
+  });
+  // signing.md "Choosing the place": while a visible signature's place is chosen, the pages take a drag, a press, Enter
+  // and the signature fields' controls as the Sign tool's.
+  const certificatePlace = usePdfCertificatePlace({
+    signing: certificateSigning.signing,
+    engine: ready?.engine ?? null,
   });
 
   usePdfThumbnail(ready, marks, scope, home, level);
@@ -495,9 +505,11 @@ export function PdfDocumentSurface({
     focusPages: focusPagesElement,
   });
   // accessibility.md "Keyboard alone": Enter places the tool in hand's mark at the centre of the page in view.
+  // The tool the pages work with: the Sign tool's placing while a certificate signature's place is chosen.
+  const pageTool = certificatePlace ? 'sign' : tools.inHand;
   const keyPlacing = usePdfKeyPlacing({
     marking,
-    inHand: tools.inHand,
+    inHand: pageTool,
     page: viewer.page,
     pages: pagesElement,
     pickTool: tools.pickTool,
@@ -741,6 +753,11 @@ export function PdfDocumentSurface({
 
   // The tools' own keys, heard anywhere on the surface but a text field (keyboard-shortcuts.md "Tools").
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
+    if (certificatePlace && event.key === 'Escape') {
+      event.preventDefault();
+      certificateSigning.signing.letPlaceGo();
+      return;
+    }
     if (printing.onKey(event)) return;
     if (typesText(event.target)) return;
     if (readMode.onKey(event)) return;
@@ -756,7 +773,7 @@ export function PdfDocumentSurface({
       ref={root}
       className="office-shell flex min-h-0 flex-1 flex-col bg-(--office-ground)"
       data-pdf-surface={state}
-      data-pdf-tool={tools.inHand}
+      data-pdf-tool={pageTool}
       data-pdf-look={darkPages.look}
       onKeyDown={onKeyDown}
       onFocus={presenceFocus.onFocus}
@@ -805,6 +822,14 @@ export function PdfDocumentSurface({
           onTakeText={() => tools.pickTool('fill-text')}
           signed={signedNotice(signed)}
           onSignatures={revealSignatures}
+        />
+      ) : null}
+      {certificatePlace ? (
+        <PdfNoticeBar
+          sentence={CHOOSE_PLACE_COPY}
+          action="Back"
+          onAction={certificateSigning.signing.letPlaceGo}
+          onDismiss={certificateSigning.signing.letPlaceGo}
         />
       ) : null}
       {open.phase === 'opening' ? <PdfOpeningPage /> : null}
@@ -869,13 +894,13 @@ export function PdfDocumentSurface({
                   engine={ready.engine}
                   drawer={layerView.drawer ?? ready.drawer}
                   marks={changeable}
-                  tool={tools.inHand}
+                  tool={pageTool}
                   onMark={tools.make}
-                  ink={tools.ink}
-                  shaping={tools.shaping}
-                  stamping={tools.stamping ?? threads.placing}
-                  erasing={tools.erasing}
-                  typing={tools.typing}
+                  ink={certificatePlace ? null : tools.ink}
+                  shaping={certificatePlace?.shaping ?? tools.shaping}
+                  stamping={certificatePlace?.stamping ?? tools.stamping ?? threads.placing}
+                  erasing={certificatePlace ? null : tools.erasing}
+                  typing={certificatePlace ? null : tools.typing}
                   selection={textSelection.selected}
                   chosen={markSelection.chosen}
                   choosing={markSelection.choosing}

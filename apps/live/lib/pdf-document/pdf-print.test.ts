@@ -72,6 +72,7 @@ const fieldNamed = (name: string, readOnly = false, value = ''): PageField => ({
   maxLength: 0,
   password: false,
   severalChoices: false,
+  signed: false,
   ownValue: false,
   behaviour: FieldBehaviour.none(),
 });

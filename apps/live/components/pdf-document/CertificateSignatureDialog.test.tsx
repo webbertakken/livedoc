@@ -2,7 +2,8 @@
 // docs/specs/035-pdf-documents/signing.md "Certificate signatures": "Sign with a certificate" in two steps; first the
 // certificate file and its password, Continue once a file is chosen; then whom it names, Reason, Place and Contact
 // details held to their limit, this computer's time, Sign and Back; while it signs nothing can be changed; a
-// refusal is said as an alert.
+// refusal is said as an alert. "Visible or not": Show it on a page, ticked as handed; Lock the fields after signing only
+// where the file has fields; the dialog steps aside while the place is chosen.
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { PDF_SIGNATURE_FIELD_MAX_CHARS } from '@livedoc/pdf-documents';
@@ -21,6 +22,14 @@ function shown(given: Partial<CertificateSigning> = {}) {
     details: { reason: '', place: '', contact: '' },
     now: null,
     problem: null,
+    visible: true,
+    lock: false,
+    lockable: false,
+    placing: false,
+    setVisible: vi.fn(),
+    setLock: vi.fn(),
+    choosePlace: vi.fn(),
+    letPlaceGo: vi.fn(),
     choose: vi.fn(),
     setPassword: vi.fn(),
     setDetail: vi.fn(),
@@ -109,5 +118,23 @@ describe('CertificateSignatureDialog', () => {
     expect(screen.getByLabelText<HTMLInputElement>('Reason').closest('fieldset')?.disabled).toBe(
       true,
     );
+  });
+
+  it('offers Show it on a page, and Lock the fields after signing only where the file has fields', () => {
+    const signing = shown({ step: 'details' });
+    const visible = screen.getByRole<HTMLInputElement>('checkbox', { name: 'Show it on a page' });
+    expect(visible.checked).toBe(true);
+    fireEvent.click(visible);
+    expect(signing.setVisible).toHaveBeenCalledWith(false);
+    expect(screen.queryByRole('checkbox', { name: 'Lock the fields after signing' })).toBeNull();
+    cleanup();
+    const lockable = shown({ step: 'details', lockable: true });
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Lock the fields after signing' }));
+    expect(lockable.setLock).toHaveBeenCalledWith(true);
+  });
+
+  it('steps aside while the place is chosen', () => {
+    shown({ step: 'details', placing: true });
+    expect(screen.queryByRole('dialog')).toBeNull();
   });
 });

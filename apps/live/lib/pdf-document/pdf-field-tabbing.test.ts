@@ -19,6 +19,7 @@ const field = (name: string, rest: Partial<PageField> = {}): PageField => ({
   maxLength: 0,
   password: false,
   severalChoices: false,
+  signed: false,
   ownValue: false,
   behaviour: FieldBehaviour.none(),
   ...rest,

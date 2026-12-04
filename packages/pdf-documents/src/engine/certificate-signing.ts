@@ -1,11 +1,29 @@
 // Signing with a certificate (docs/specs/035-pdf-documents/signing.md "Certificate signatures"): a person's `.p12` or
 // `.pfx` read in the browser, its key imported again as non-extractable, the certificate refused where it is not
 // valid now or not meant for signing; then a file signed at PAdES B-B as an addition, the time the signer's clock's.
-// Nothing here leaves the page: no file, password or key is stored, sent or logged.
-import { CryptoKeySigner, P12Signer, PDF, type Signer } from '@libpdf/core';
+// Signed visibly, in a box drawn on a page or an empty signature field, the field, its widget and its appearance are
+// written in the signing's own addition; Lock after signing locks every field. A signature not visible is always a
+// field of its own, so no field the file shows is changed. Nothing here leaves the page: no file, password or key is
+// stored, sent or logged.
+import {
+  CryptoKeySigner,
+  P12Signer,
+  PDF,
+  PdfArray,
+  PdfDict,
+  PdfName,
+  PdfNumber,
+  type PDFPage,
+  type Signer,
+} from '@libpdf/core';
 import * as asn1js from 'asn1js';
 import * as pkijs from 'pkijs';
 import type { SignerCertificate } from '../file-signature';
+import type { Box } from '../mark';
+import { LOCKED, streamOf, type MarkFaceWriting } from './annotate';
+import { certificateAppearance, certificateRuns, certificateWords } from './certificate-appearance';
+import { embeddedFaces } from './embedded-faces';
+import { loadTypesetter, type HarfBuzzLoad, type MarkFaceSource } from './typesetter';
 import {
   PDF_CERTIFICATE_FILE_MAX_BYTES,
   PDF_SIGNATURE_FIELD_MAX_CHARS,
@@ -34,6 +52,17 @@ export type Signed =
   | { readonly ok: true; readonly bytes: Uint8Array<ArrayBuffer> }
   | { readonly ok: false; readonly reason: SignRefusal };
 
+/** Where a visible signature shows: a box drawn on a page (by its index), or an empty signature field, by name. */
+export type SignaturePlace =
+  | { readonly kind: 'box'; readonly page: number; readonly rect: Box }
+  | { readonly kind: 'field'; readonly name: string };
+
+/** A visible signature: where it shows, and its appearance's lines (signing.md "The visible appearance"). */
+export type VisibleSignature = {
+  readonly place: SignaturePlace;
+  readonly lines: readonly string[];
+};
+
 /** What a signature says besides the signer: each trimmed and held to `PDF_SIGNATURE_FIELD_MAX_CHARS`. */
 export type SigningDetails = {
   readonly reason?: string;
@@ -41,6 +70,13 @@ export type SigningDetails = {
   readonly contact?: string;
   /** When it is signed, by the signer's own clock. */
   readonly now: Date;
+  /** Where it shows; not visible where absent. */
+  readonly visible?: VisibleSignature;
+  /** Lock after signing: every field locked by it. */
+  readonly lock?: boolean;
+  /** The mark faces' files, read only where an appearance's line needs them. */
+  readonly faces?: MarkFaceSource;
+  readonly harfbuzz?: HarfBuzzLoad;
 };
 
 // Key usage's bits as a BIT STRING's first byte has them: digitalSignature (0) and nonRepudiation (1).
@@ -104,6 +140,135 @@ const held = (text: string | undefined): string | undefined => {
   return trimmed ? trimmed : undefined;
 };
 
+/** The first `Signature_<n>` no field of the form is named. */
+function freeName(pdf: PDF): string {
+  const names = new Set(
+    pdf
+      .getForm()
+      ?.getFields()
+      .map((field) => field.name) ?? [],
+  );
+  let n = 1;
+  while (names.has(`Signature_${n}`)) n += 1;
+  return `Signature_${n}`;
+}
+
+/** The standard's flag that prints an annotation; with LOCKED, a signature's invisible widget's. */
+const PRINT = 4;
+const NO_BOX = [0, 0, 0, 0] as const;
+
+const boxArray = (box: readonly number[]) => new PdfArray(box.map((n) => PdfNumber.of(n)));
+
+/** The field made a widget of its own on `page`: shown in `rect`, or, not visible, in no box at all. */
+function ownWidget(field: PdfDict, page: PDFPage, rect: Box | null): void {
+  field.delete('Kids');
+  field.set('Type', PdfName.of('Annot'));
+  field.set('Subtype', PdfName.of('Widget'));
+  field.set('F', PdfNumber.of(rect ? PRINT : PRINT | LOCKED));
+  field.set('P', page.ref);
+  field.set('Rect', boxArray(rect ?? NO_BOX));
+}
+
+/** Locks every field with the signature (the standard's field lock, and the reference that says so). */
+function lockAll(pdf: PDF, field: PdfDict): void {
+  const all = () =>
+    PdfDict.of({
+      Type: PdfName.of('TransformParams'),
+      Action: PdfName.of('All'),
+      V: PdfName.of('1.2'),
+    });
+  field.set('Lock', PdfDict.of({ Type: PdfName.of('SigFieldLock'), Action: PdfName.of('All') }));
+  const value = field.get('V');
+  const signature = value?.type === 'ref' ? pdf.getObject(value) : null;
+  if (signature?.type !== 'dict') return;
+  signature.set(
+    'Reference',
+    PdfArray.of(
+      PdfDict.of({
+        Type: PdfName.of('SigRef'),
+        TransformMethod: PdfName.of('FieldMDP'),
+        TransformParams: all(),
+      }),
+    ),
+  );
+}
+
+/** How the signature's field is made: its name, and what is done to it once it holds its value; null where it can't be. */
+async function fieldPlan(
+  pdf: PDF,
+  details: SigningDetails,
+): Promise<{ name: string; place: (field: PdfDict) => void; finish: () => void } | null> {
+  const visible = details.visible;
+  const form = pdf.getOrCreateForm();
+  // The appearance's words, and the faces they are written in where Helvetica lacks a character.
+  let writing: MarkFaceWriting | null = null;
+  let finish = () => {};
+  const words = visible ? (rect: Box) => certificateWords(rect, visible.lines) : null;
+  if (visible && words) {
+    const runs = certificateRuns(words([0, 0, 1000, 1000]));
+    if (runs.length > 0) {
+      if (!details.faces) return null;
+      const loaded = await loadTypesetter(runs, details.faces, new Map(), details.harfbuzz);
+      if (!loaded.ok) return null;
+      const { typesetter } = loaded;
+      const faces = embeddedFaces(pdf, typesetter);
+      writing = {
+        faces,
+        setter: {
+          shape: typesetter.shape,
+          advance: (face, glyph) => typesetter.face(face).advances[glyph] ?? 0,
+          levels: typesetter.levels,
+          split: typesetter.split,
+        },
+      };
+      finish = () => void faces.finish();
+    }
+  }
+  const appearance = (rect: Box) =>
+    streamOf(pdf, certificateAppearance(rect, words!(rect), writing?.setter ?? null), writing);
+  const locked = (field: PdfDict) => {
+    if (details.lock) lockAll(pdf, field);
+  };
+
+  if (visible?.place.kind === 'field') {
+    const { name } = visible.place;
+    const field = form.getSignatureFields().find((each) => each.name === name);
+    if (!field || field.isSigned()) return null;
+    const widgets = field.getWidgets();
+    if (widgets.length === 0) return null;
+    return {
+      name,
+      finish,
+      place: (dict) => {
+        for (const widget of widgets) widget.dict.set('AP', appearance(widget.rect));
+        locked(dict);
+      },
+    };
+  }
+
+  const name = freeName(pdf);
+  const index = visible?.place.kind === 'box' ? visible.place.page : 0;
+  const page = pdf.getPage(index);
+  if (!page) return null;
+  const ref = form.createSignatureField(name).getRef();
+  if (!ref) return null;
+  const rect = visible?.place.kind === 'box' ? visible.place.rect : null;
+  return {
+    name,
+    finish,
+    place: (dict) => {
+      ownWidget(dict, page, rect);
+      if (rect) {
+        dict.set('AP', appearance(rect));
+        const list = page.dict.getArray('Annots');
+        if (list) list.push(ref);
+        else page.dict.set('Annots', PdfArray.of(ref));
+      }
+      locked(dict);
+    },
+  };
+}
+
 /** Signs `bytes` at PAdES B-B as an addition; a file that cannot take one is refused, never rewritten. */
 export async function signWithCertificate(
   bytes: Uint8Array,
@@ -121,7 +286,14 @@ export async function signWithCertificate(
   const location = held(details.place);
   const contactInfo = held(details.contact);
   try {
+    const plan = await fieldPlan(pdf, details);
+    if (!plan) return { ok: false, reason: 'failed' };
     const signed = await pdf.sign({
+      fieldName: plan.name,
+      placeField: (field) => {
+        plan.place(field);
+        plan.finish();
+      },
       signer,
       level: 'B-B',
       signingTime: details.now,

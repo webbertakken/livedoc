@@ -3,19 +3,33 @@
 // Insert > Signature > Certificate signature (docs/specs/035-pdf-documents/signing.md "Certificate signatures"): the
 // dialog's two steps. First a certificate file and its password, read here by the page's own code (the signing code
 // loaded only now, so the main bundle never carries it); then whom it names, the reason, place and contact details,
-// and Sign, which signs the bake and makes it the stored file (pdf-certificate-sign.ts). The file, its password and
-// its key are held in memory alone, never stored, logged or sent, and dropped when the dialog closes.
+// and Sign, which signs the bake and makes it the stored file (pdf-certificate-sign.ts). Shown on a page (ticked at
+// first), Sign first asks where: the dialog steps aside while the place is chosen, and signs once it is; Escape lets
+// the place go. Lock after signing is offered where the file has fields. The file, its password and its key are held
+// in memory alone, never stored, logged or sent, and dropped when the dialog closes.
 import { useCallback, useMemo, useState } from 'react';
 import { PDF_CERTIFICATE_FILE_MAX_BYTES, type SignerCertificate } from '@livedoc/pdf-documents';
-import type { CertificateRead, CertificateRefused } from '@livedoc/pdf-documents/signing';
+import type {
+  CertificateRead,
+  CertificateRefused,
+  SignaturePlace,
+} from '@livedoc/pdf-documents/signing';
 import { debugLog } from '@/lib/debug-log';
 import type { OfficeActions } from '@/lib/office/office-catalogue';
 import { track } from '@/lib/telemetry';
-import { certificateRefusalCopy, SIGN_REFUSED_COPY } from './certificate-signing-copy';
+import {
+  appearanceLines,
+  certificateRefusalCopy,
+  SIGN_REFUSED_COPY,
+} from './certificate-signing-copy';
 import { signStoredFile, type PdfSigningDeps, type SignOutcome } from './pdf-certificate-sign';
 import { SIGN_CERTIFICATE_SIGNATURE } from './pdf-menus';
 
 const loadSigning = () => import('@livedoc/pdf-documents/signing');
+const loadFaceFiles = () => import('@livedoc/pdf-documents/mark-face-files');
+
+/** How a visible signature's place was chosen (signing.md "Telemetry and observability"). */
+export type PlaceWay = 'drag' | 'press' | 'key' | 'field';
 
 type Signer = Extract<CertificateRead, { ok: true }>['signer'];
 
@@ -45,6 +59,19 @@ export type CertificateSigning = {
   readonly now: Date | null;
   /** Why the last step was refused, in words. */
   readonly problem: string | null;
+  /** Show it on a page: Sign first asks where. */
+  readonly visible: boolean;
+  /** Lock the fields after signing; offered where `lockable`. */
+  readonly lock: boolean;
+  readonly lockable: boolean;
+  /** Whether the place is being chosen: the dialog steps aside meanwhile. */
+  readonly placing: boolean;
+  readonly setVisible: (visible: boolean) => void;
+  readonly setLock: (lock: boolean) => void;
+  /** The place chosen: the dialog returns and signs there. */
+  readonly choosePlace: (place: SignaturePlace, way: PlaceWay) => void;
+  /** Escape or Back while choosing: the dialog returns, nothing signed. */
+  readonly letPlaceGo: () => void;
   readonly choose: (file: File | null) => void;
   readonly setPassword: (password: string) => void;
   readonly setDetail: (detail: keyof CertificateSigningDetails, value: string) => void;
@@ -63,9 +90,12 @@ const refusedFile = (refused: CertificateRefused): string => {
 
 export function usePdfCertificateSigning({
   deps,
+  lockable = false,
 }: {
   // The room, or This Browser's, and the open file, where this person may sign; null where signing is not offered.
   deps: PdfSigningDeps | null;
+  // Whether the file has fields, so Lock after signing is offered.
+  lockable?: boolean;
 }): { actions: OfficeActions; signing: CertificateSigning } {
   const [step, setStep] = useState<CertificateSigningStep | null>(null);
   const [busy, setBusy] = useState(false);
@@ -75,6 +105,9 @@ export function usePdfCertificateSigning({
   const [details, setDetails] = useState<CertificateSigningDetails>(NO_DETAILS);
   const [now, setNow] = useState<Date | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
+  const [visible, setVisible] = useState(true);
+  const [lock, setLock] = useState(false);
+  const [placing, setPlacing] = useState(false);
   // The key, held where nothing draws or logs it.
   const [signer, setSigner] = useState<Signer | null>(null);
 
@@ -85,11 +118,14 @@ export function usePdfCertificateSigning({
     setCertificate(null);
     setNow(null);
     setProblem(null);
+    setPlacing(false);
   }, []);
 
   const close = useCallback(() => {
     drop();
     setDetails(NO_DETAILS);
+    setVisible(true);
+    setLock(false);
     setStep(null);
   }, [drop]);
 
@@ -143,33 +179,63 @@ export function usePdfCertificateSigning({
       .finally(() => setBusy(false));
   }, [file, busy, password]);
 
-  const sign = useCallback(() => {
-    const held = signer;
-    if (!deps || !held || busy) return;
-    setBusy(true);
-    setProblem(null);
-    const at = new Date();
-    void signStoredFile(deps, async (baked) => {
-      const { signWithCertificate } = await loadSigning();
-      return signWithCertificate(baked, held, { ...details, now: at });
-    })
-      .catch((error: unknown): SignOutcome => {
-        debugLog(
-          '[pdf] sign-refused reason=failed',
-          error instanceof Error ? error.name : 'unknown',
-        );
-        return 'failed';
+  const signAt = useCallback(
+    (place: SignaturePlace | null) => {
+      const held = signer;
+      if (!deps || !held || !certificate || busy) return;
+      setBusy(true);
+      setProblem(null);
+      const at = new Date();
+      const lines = appearanceLines(certificate, details, at);
+      void signStoredFile(deps, async (baked) => {
+        const [{ signWithCertificate }, { fetchMarkFace }] = await Promise.all([
+          loadSigning(),
+          loadFaceFiles(),
+        ]);
+        return signWithCertificate(baked, held, {
+          ...details,
+          now: at,
+          ...(place ? { visible: { place, lines } } : {}),
+          ...(lockable && lock ? { lock: true } : {}),
+          faces: fetchMarkFace,
+        });
       })
-      .then((outcome) => {
-        setBusy(false);
-        if (outcome !== 'signed') {
-          setProblem(SIGN_REFUSED_COPY[outcome]);
-          return;
-        }
-        track('Pdf', 'Added', 'CertificateSignature.BB');
-        close();
-      });
-  }, [deps, signer, busy, details, close]);
+        .catch((error: unknown): SignOutcome => {
+          debugLog(
+            '[pdf] sign-refused reason=failed',
+            error instanceof Error ? error.name : 'unknown',
+          );
+          return 'failed';
+        })
+        .then((outcome) => {
+          setBusy(false);
+          if (outcome !== 'signed') {
+            setProblem(SIGN_REFUSED_COPY[outcome]);
+            return;
+          }
+          track('Pdf', 'Added', 'CertificateSignature.BB');
+          close();
+        });
+    },
+    [deps, signer, certificate, busy, details, lockable, lock, close],
+  );
+
+  const sign = useCallback(() => {
+    if (!deps || !signer || busy) return;
+    if (!visible) return signAt(null);
+    setProblem(null);
+    setPlacing(true);
+  }, [deps, signer, busy, visible, signAt]);
+
+  const choosePlace = useCallback(
+    (place: SignaturePlace, way: PlaceWay) => {
+      if (!placing) return;
+      debugLog(`[pdf] sign-place-chosen way=${way}`);
+      setPlacing(false);
+      signAt(place);
+    },
+    [placing, signAt],
+  );
 
   const actions: OfficeActions = useMemo(
     () => (offered ? { [SIGN_CERTIFICATE_SIGNATURE]: { run: open } } : {}),
@@ -187,6 +253,22 @@ export function usePdfCertificateSigning({
       details,
       now,
       problem,
+      visible,
+      lock,
+      lockable,
+      placing,
+      setVisible: (value) => {
+        if (!busy) setVisible(value);
+      },
+      setLock: (value) => {
+        if (!busy) setLock(value);
+      },
+      choosePlace,
+      letPlaceGo: () => {
+        if (!placing) return;
+        debugLog('[pdf] sign-place-let-go');
+        setPlacing(false);
+      },
       choose: (chosen) => {
         if (busy) return;
         setFile(chosen);

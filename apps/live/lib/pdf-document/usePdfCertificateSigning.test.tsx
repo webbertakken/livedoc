@@ -2,7 +2,9 @@
 // docs/specs/035-pdf-documents/signing.md "Certificate signatures" and "Errors": Certificate signature opens the
 // dialog where signing is offered; Continue reads the file with its password and empties it; a refusal is said in
 // words; Sign signs the bake with what was given and closes, counted; a refusal keeps the dialog and what was given;
-// Back and closing drop the certificate read.
+// Back and closing drop the certificate read. "Visible or not", "Choosing the place": shown on a page (ticked at
+// first), Sign first asks where and signs once the place is chosen, the appearance's lines given; Escape lets the place
+// go; "Lock after signing" is passed only where the file has fields.
 import { act, renderHook } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { PDF_CERTIFICATE_FILE_MAX_BYTES, type SignerCertificate } from '@livedoc/pdf-documents';
@@ -21,6 +23,7 @@ vi.mock('@livedoc/pdf-documents/signing', () => ({
   signWithCertificate: vi.fn(),
 }));
 vi.mock('./pdf-certificate-sign', () => ({ signStoredFile: vi.fn() }));
+vi.mock('@livedoc/pdf-documents/mark-face-files', () => ({ fetchMarkFace: vi.fn() }));
 
 const DEPS = { tabId: 't1' } as unknown as PdfSigningDeps;
 const ADA: SignerCertificate = {
@@ -34,15 +37,16 @@ const ADA: SignerCertificate = {
 const SIGNER = { sign: 'the key' };
 const file = (size = 3) => new File([new Uint8Array(size)], 'ada.p12');
 
-function signing(deps: PdfSigningDeps | null = DEPS) {
-  return renderHook(({ given }) => usePdfCertificateSigning({ deps: given }), {
+function signing(deps: PdfSigningDeps | null = DEPS, lockable = false) {
+  return renderHook(({ given }) => usePdfCertificateSigning({ deps: given, lockable }), {
     initialProps: { given: deps },
   });
 }
 
 type Hook = ReturnType<typeof signing>['result'];
 
-async function readAda(result: Hook) {
+/** The certificate read, signing not visible unless `visible`. */
+async function readAda(result: Hook, visible = false) {
   vi.mocked(readCertificateFile).mockResolvedValue({
     ok: true,
     certificate: ADA,
@@ -52,6 +56,7 @@ async function readAda(result: Hook) {
   act(() => result.current.signing.choose(file()));
   act(() => result.current.signing.setPassword('livedoc'));
   await act(async () => result.current.signing.proceed());
+  if (!visible) act(() => result.current.signing.setVisible(false));
 }
 
 beforeEach(() => vi.clearAllMocks());
@@ -148,6 +153,7 @@ describe('usePdfCertificateSigning', () => {
       place: 'London',
       contact: '',
       now: expect.any(Date),
+      faces: expect.any(Function),
     });
     expect(track).toHaveBeenCalledWith('Pdf', 'Added', 'CertificateSignature.BB');
     expect(result.current.signing).toMatchObject({
@@ -236,5 +242,84 @@ describe('usePdfCertificateSigning', () => {
     await readAda(result);
     rerender({ given: null });
     expect(result.current.signing).toMatchObject({ step: null, certificate: null });
+  });
+
+  describe('signing visibly', () => {
+    const signedThrough = () =>
+      vi.mocked(signStoredFile).mockImplementation(async (_deps, sign) => {
+        await sign(new Uint8Array([1]));
+        return 'signed';
+      });
+    const PLACE = { kind: 'box', page: 1, rect: [72, 72, 252, 126] } as const;
+
+    it('is ticked at first; Sign asks where, the dialog aside, and signs once the place is chosen', async () => {
+      signedThrough();
+      vi.mocked(signWithCertificate).mockResolvedValue({ ok: true, bytes: new Uint8Array([2]) });
+      const { result } = signing();
+      await readAda(result, true);
+      expect(result.current.signing).toMatchObject({ visible: true, lock: false, placing: false });
+      act(() => result.current.signing.setDetail('reason', 'I approve'));
+      await act(async () => result.current.signing.sign());
+      expect(signStoredFile).not.toHaveBeenCalled();
+      expect(result.current.signing).toMatchObject({ step: 'details', placing: true });
+      await act(async () => result.current.signing.choosePlace(PLACE, 'drag'));
+      expect(debugLog).toHaveBeenCalledWith('[pdf] sign-place-chosen way=drag');
+      expect(signWithCertificate).toHaveBeenCalledWith(
+        new Uint8Array([1]),
+        SIGNER,
+        expect.objectContaining({
+          visible: {
+            place: PLACE,
+            lines: [
+              'Signed by Ada Lovelace',
+              expect.stringMatching(/, \d\d:\d\d/),
+              'Reason: I approve',
+            ],
+          },
+        }),
+      );
+      expect(signWithCertificate).not.toHaveBeenCalledWith(
+        expect.anything(),
+        expect.anything(),
+        expect.objectContaining({ lock: true }),
+      );
+      expect(result.current.signing).toMatchObject({ step: null, placing: false });
+    });
+
+    it('lets the place go on Escape, the dialog back with nothing signed', async () => {
+      const { result } = signing();
+      await readAda(result, true);
+      act(() => result.current.signing.sign());
+      act(() => result.current.signing.letPlaceGo());
+      expect(debugLog).toHaveBeenCalledWith('[pdf] sign-place-let-go');
+      expect(result.current.signing).toMatchObject({ step: 'details', placing: false });
+      act(() => result.current.signing.choosePlace(PLACE, 'press'));
+      expect(signStoredFile).not.toHaveBeenCalled();
+    });
+
+    it('locks the fields only where the file has them and the tick is given', async () => {
+      signedThrough();
+      vi.mocked(signWithCertificate).mockResolvedValue({ ok: true, bytes: new Uint8Array([2]) });
+      const { result } = signing(DEPS, true);
+      await readAda(result);
+      expect(result.current.signing.lockable).toBe(true);
+      act(() => result.current.signing.setLock(true));
+      await act(async () => result.current.signing.sign());
+      expect(signWithCertificate).toHaveBeenCalledWith(
+        expect.anything(),
+        SIGNER,
+        expect.objectContaining({ lock: true }),
+      );
+      const unlockable = signing(DEPS, false);
+      await readAda(unlockable.result);
+      act(() => unlockable.result.current.signing.setLock(true));
+      vi.mocked(signWithCertificate).mockClear();
+      await act(async () => unlockable.result.current.signing.sign());
+      expect(signWithCertificate).toHaveBeenCalledWith(
+        expect.anything(),
+        SIGNER,
+        expect.not.objectContaining({ lock: true }),
+      );
+    });
   });
 });
