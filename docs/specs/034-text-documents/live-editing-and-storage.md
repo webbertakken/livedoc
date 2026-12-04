@@ -1,7 +1,8 @@
 # Live editing and storage
 
-**Status: specified; the room's storage, the digest, the live merge of one body, presence, reconnect catch-up and
-the local copy of unconfirmed edits are built.**
+**Status: built but branches.** The live model, presence, undo, storage, offline, copies, versions, search, share roles,
+a Viewer's copy, the limits and observability are built; [Branches](#branches) waits on document branches, which are
+not built yet.
 
 How a [text document](text-document.md) is edited by people and agents at once, stored in its room, kept offline,
 branched, copied, versioned, searched and listed. The research is

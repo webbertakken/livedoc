@@ -1,6 +1,7 @@
 # Text document
 
-**Status: specified; the kind, its format, opening and downloading a file are built.**
+**Status: built.** The kind, its format, its document tabs, opening and downloading a file, and the browsers and
+devices it works on are built; each area's own spec says what of it is still to come.
 
 A **text document** is a tab of the `text-document` [tab kind](../006-document/document.md#domain-language): pages of
 writing, edited together live, held in one model that both open standards for word processing map onto, and leaving

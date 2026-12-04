@@ -1,7 +1,7 @@
 # Editing surface
 
 **Status: partly built.** The menu bar (every menu and item, those not yet built dimmed), the tool finder, the
-title row (but its comment history), the toolbar's built controls, the ruler and the keyboard shortcuts dialog are
+title row, the toolbar's built controls, the ruler and the keyboard shortcuts dialog are
 built; the rest is specified.
 
 What a person sees and works with on a [text document](text-document.md): Google Docs' layout, control for control,
