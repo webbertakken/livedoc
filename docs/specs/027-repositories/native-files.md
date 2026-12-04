@@ -52,6 +52,8 @@ At the `files` level, per covered document:
 - **The native tab** is the tab a native file holds: the one it was made from, or the first when the document was
   created in LiveDoc.
   Its id is kept in the [sync record](#the-sync-record), so reordering tabs never moves the file.
+  A spreadsheet's file holds every sheet tab, so a recorded tab gone (a replacement makes its sheets anew) rewrites
+  nothing; the record names the native tab at its next write (default).
 - <a id="a-text-documents-form"></a>**A text document's form.** An ODF text document is written as its flat file
   (`.fodt`) by default, so a diff and `rg` read its XML; `[text-documents] form = "package"` writes `.odt` instead.
   An OOXML one is always its `.docx`. The bytes are the file the document downloads as at the recorded revision

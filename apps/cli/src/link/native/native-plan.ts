@@ -269,7 +269,11 @@ export function planNative(input: NativePlanInput): NativePlan {
       });
       continue;
     }
-    if (!moved && rev === valid.rev && doc.tabId === valid.tab) {
+    // Another tab became the native one: its file changes, unless the file holds every tab of its kind (a
+    // spreadsheet's sheets, which a replacement makes anew).
+    const tabMoved =
+      doc.tabId !== valid.tab && !doc.adapter.holdsTab({ kind: doc.adapter.tabKind });
+    if (!moved && rev === valid.rev && !tabMoved) {
       states.set(documentId, 'in-step');
       actions.push({ kind: 'native-none', ...base, path, tabId: doc.tabId, rev });
       continue;
