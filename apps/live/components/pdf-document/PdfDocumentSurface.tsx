@@ -84,6 +84,7 @@ import { usePdfDocument, type PdfDocumentDeps } from '@/lib/pdf-document/usePdfD
 import { useZoomablePage } from '@/lib/zoomable-page';
 import { track } from '@/lib/telemetry';
 import { PdfFileNotices } from './PdfFileNotices';
+import { PdfFieldDataDialog } from './PdfFieldDataDialog';
 import { PdfOpenNotices } from './PdfOpenNotices';
 import { PdfOpeningPage } from './PdfOpeningPage';
 import { PdfViewerPageBar } from './PdfPageBar';
@@ -535,6 +536,7 @@ export function PdfDocumentSurface({
     page: viewer.page,
     goToPage,
     focusPages: focusPagesElement,
+    documentName,
   });
   const { filling } = fields;
   const zoomToColumn = usePdfColumnZoom(viewer, textSelection.texts);
@@ -824,6 +826,7 @@ export function PdfDocumentSurface({
       />
       <PdfLinkDialog asked={links.asked} onClose={links.close} />
       <PdfClearFieldsDialog clearing={fields.clearing} />
+      <PdfFieldDataDialog exporting={fields.exporting} />
       <CustomStampDialog {...tools.customStampDialog} />
       <ManageStampsDialog {...tools.manageStampsDialog} />
       <PdfPrintDialog {...printing.dialog} count={pages?.length ?? 0} current={viewer.page} />

@@ -280,6 +280,9 @@ export const DARK_PAGES_LOG_EVERY = 50;
 /** (default) The largest comments file Import comments reads: the api's body cap (comments.md "Limits"). Safe range:
  *  1,000,000 to 8,000,000. */
 export const PDF_IMPORT_COMMENTS_MAX_BYTES = 8_000_000;
+/** (default) The largest field data file Import field data reads: the api's body cap (fields.md "Limits"). Safe range:
+ *  1,000,000 to 8,000,000. */
+export const PDF_FIELD_DATA_MAX_BYTES = 8_000_000;
 /** (default) Annotations one import reads; the rest are counted as skipped (comments.md "Limits"). Safe range: 1,000
  *  to 50,000. */
 export const PDF_IMPORT_COMMENTS_MAX = 10_000;

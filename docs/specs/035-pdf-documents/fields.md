@@ -333,11 +333,42 @@ Read by the engine from the page's content, its forms' too, once a page as first
   the rest are listed and skipped.
 - Both formats are small text formats LiveDoc reads and writes itself; an imported file is untrusted input, parsed
   as data and never as script.
-- **Flatten fields** writes each field's appearance into the page content and removes the fields: an Editor's tool,
-  a rewrite ([Document tools](document-tools.md#flattening)).
 - **Submitting** a form to an address a file names is never performed ([Security](security.md#links-and-actions));
   field data leaves by export, by sharing the document, or by downloading the filled PDF.
 - Collecting many people's answers is a Form tab's work ([Forms](../030-forms/forms.md)), not a PDF's.
+
+### Exporting field data
+
+- Both entries open the dialog "Export field data": the format, **XFDF** (chosen) or **FDF**, and **Export**
+  `(default)`.
+- The file holds every field once, by its full name, but buttons, signature fields and picture fields, each with
+  its value as shown now: the value filled in LiveDoc, else the file's own; an empty field is written empty
+  `(default)`.
+- It is named as the document is, with `.xfdf` or `.fdf`, and names the PDF it belongs to as `<name>.pdf`
+  `(default)`.
+- A PDF with no field to write says "This PDF has no fields to export."; one whose fields could not be read says
+  "LiveDoc couldn't export the field data. Try again." `(default)`.
+
+### Importing field data
+
+- Tools > Fill in > **Import field data** takes a `.xfdf`, `.fdf` or `.xml` file, told apart by its `%FDF-` header,
+  as comments files are `(default)`.
+- A nested field is named by its parts joined with dots, in both formats.
+- A value is set where the field is one the person may fill and it takes the value: one of its options, or any text
+  where it takes its own; a tick box's on value or `Off`; one of a radio group's buttons or `Off`; text its own
+  checks and maximum length take, held as a value typed is `(default)`.
+- A value the field shows already is not sent; the values set are written by the person who imported them, as
+  their own fill, in one undo step.
+- What the import did is said in a toast `(default)`: "3 values imported.", then, where any were skipped,
+  "Skipped: name, email and 2 more." naming at most three.
+- A file with nothing to read says "That file holds no field data LiveDoc can read."; one past
+  `PDF_FIELD_DATA_MAX_BYTES` says "That file is too large: field data files of up to 8 MB can be imported."
+  `(default)`. At most `PDF_MAX_FIELDS` values are read from one file.
+
+### Flattening fields
+
+- **Flatten fields** writes each field's appearance into the page content and removes the fields: an Editor's tool,
+  a rewrite ([Document tools](document-tools.md#flattening)).
 
 ## In the file
 
@@ -412,7 +443,10 @@ Read by the engine from the page's content, its forms' too, once a page as first
 - Fingerprints: `[pdf] fields-read count=<n> scripted=<n> understood=<n> xfa=<bool>` once per open, as the form is
   first read (its fields counted, those with a script not understood, those with one understood),
   `[pdf] field-refused reason=<format|validate|length|option|locked|read-only>`,
-  `[pdf] calculation-skipped reason=<absent-field|not-a-number>`, `[pdf] xfa-removed` as a bake removes XFA data, `[pdf] field-filled type=<type>` as a value is sent,
+  `[pdf] calculation-skipped reason=<absent-field|not-a-number>`, `[pdf] xfa-removed` as a bake removes XFA data,
+  `[pdf] field-data-exported as=<xfdf|fdf> count=<n>`, `[pdf] field-data-imported count=<n> skipped=<n>`,
+  `[pdf] field-data-import-refused reason=<format|empty|size>`, `[pdf] field-data-export-failed reason=<reason>`,
+  `[pdf] field-filled type=<type>` as a value is sent,
   `[pdf] field-values-shown count=<n> refused=<n>` as the engine draws the values filled, and
   `[pdf] field-values-failed reason=<reason>` where it could not be told them,
   `[pdf] field-tab-orders declared=<n> rows=<n> columns=<n> structure=<n>` once per open, as the pages' orders are

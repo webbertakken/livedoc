@@ -114,3 +114,32 @@ export const filledValues = (
   doc: Parameters<typeof PdfLiveChanges.fieldValues>[0],
 ): ReadonlyMap<string, FieldValue> =>
   new Map(PdfLiveChanges.fieldValues(doc).map((value) => [value.field, value]));
+
+/**
+ * Writes each field its value as one undo step made at `page`, by `by` (fields.md "Filling"): Clear all fields' and
+ * Import field data's.
+ */
+export function fillAsOneStep({
+  ready,
+  page,
+  values,
+  by,
+  byKey,
+}: {
+  ready: Ready;
+  page: PageInfo;
+  values: readonly { readonly field: PageField; readonly value: FieldValue['value'] }[];
+  by: string;
+  byKey: string | null;
+}): void {
+  const { doc } = ready.binding;
+  const at = Date.now();
+  ready.undo.step({ page: page.name }, () => {
+    for (const { field, value } of values)
+      PdfChange.apply(
+        doc,
+        PdfChange.fill({ field: field.name, value, by, at, ...(byKey ? { byKey } : {}) }),
+        PDF_LOCAL_ORIGIN,
+      );
+  });
+}

@@ -3,13 +3,14 @@
 // A PDF's fields on its surface (docs/specs/035-pdf-documents/fields.md "Filling", "The Fields panel"): the values
 // filled and how a field sends one, every page's fields read for the tab order and the Fields panel, Highlight fields,
 // Next field and Clear all fields. Composed here so the surface takes one thing: what its pages draw, what its Fields
-// panel lists, its items, the keys it hears and what Clear all fields asks.
+// panel lists, its items, the keys it hears, what Clear all fields asks and Export field data's format.
 import { useCallback, useMemo, type KeyboardEvent } from 'react';
 import type { FieldValue } from '@livedoc/pdf-documents';
 import type { OfficeActions } from '@/lib/office/office-catalogue';
 import type { FieldPictureSend } from './pdf-field-picture';
 import type { PdfFieldsPanelRow } from './pdf-fields-panel';
 import { usePdfFieldClearing, type PdfFieldClearing } from './usePdfFieldClearing';
+import { usePdfFieldData, type PdfFieldDataExporting } from './usePdfFieldData';
 import { usePdfFieldFilling, type PdfPageFilling } from './usePdfFieldFilling';
 import { usePdfFieldHighlight } from './usePdfFieldHighlight';
 import { usePdfFieldTabbing } from './usePdfFieldTabbing';
@@ -47,6 +48,7 @@ export function usePdfFields({
   page,
   goToPage,
   focusPages,
+  documentName,
 }: {
   ready: Ready | null;
   // Whether this session changes what Reviewing changes, in a mode that does (editing-modes.md).
@@ -68,10 +70,14 @@ export function usePdfFields({
   page: number;
   goToPage: (index: number) => void;
   focusPages: () => void;
+  // The document's name: what an exported field data file is named for.
+  documentName: string;
 }): {
   filling: PdfPageFilling | null;
   listing: PdfFieldsListing;
   clearing: PdfFieldClearing;
+  // Export field data's question of the format.
+  exporting: PdfFieldDataExporting;
   actions: OfficeActions;
   onKey: (event: KeyboardEvent<HTMLElement>) => boolean;
 } {
@@ -111,6 +117,16 @@ export function usePdfFields({
     filling,
   });
 
+  const fieldData = usePdfFieldData({
+    ready,
+    fields: read.fields,
+    filling,
+    documentName,
+    author,
+    authorKey,
+    page,
+  });
+
   // A row pressed: a field the person may fill takes the keys while fields take values; else its page shows.
   const { reach } = tabbing;
   const onGo = useCallback(
@@ -123,8 +139,20 @@ export function usePdfFields({
   const listing = useMemo(() => ({ read, filled, onGo }), [read, filled, onGo]);
 
   const actions = useMemo(
-    () => ({ ...highlight.actions, ...tabbing.actions, ...clearing.actions }),
-    [highlight.actions, tabbing.actions, clearing.actions],
+    () => ({
+      ...highlight.actions,
+      ...tabbing.actions,
+      ...clearing.actions,
+      ...fieldData.actions,
+    }),
+    [highlight.actions, tabbing.actions, clearing.actions, fieldData.actions],
   );
-  return { filling: pageFilling, listing, clearing, actions, onKey: highlight.onKey };
+  return {
+    filling: pageFilling,
+    listing,
+    clearing,
+    exporting: fieldData.exporting,
+    actions,
+    onKey: highlight.onKey,
+  };
 }
