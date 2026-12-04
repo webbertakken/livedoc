@@ -75,7 +75,12 @@ export function TextDocumentRightPanel({
     state: LineNumbersState;
     choose: (choice: Omit<LineNumbersChoice, 'section'>) => void;
   };
-  watermark: { watermark: Watermark | undefined; apply: (next: Watermark | undefined) => void };
+  watermark: {
+    watermark: Watermark | undefined;
+    apply: (next: Watermark | undefined) => void;
+    picture: string | null;
+    selectImage: () => void;
+  };
   tableProperties: {
     properties: TableProperties | null;
     unit: IndentUnit;
@@ -159,7 +164,9 @@ export function TextDocumentRightPanel({
       ) : (
         <TextDocumentWatermarkPanel
           watermark={watermark.watermark}
+          picture={watermark.picture}
           onApply={watermark.apply}
+          onSelectImage={watermark.selectImage}
           onDone={() => panels.close('right')}
         />
       )}

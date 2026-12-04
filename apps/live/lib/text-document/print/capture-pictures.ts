@@ -4,6 +4,7 @@
 // recoloured, drawn on) is drawn as shown, at `CAPTURE_PICTURE_SCALE` times its size; a drawing (SVG) and a canvas
 // likewise. Its bytes are read afresh, so a picture from elsewhere never taints the drawing. A picture that cannot be
 // read is left out and counted.
+import { base64OfBytes, pictureHeader } from '@livedoc/office-packages';
 import type { LaidOutItem, LaidOutPicture } from '@livedoc/pdf-documents/laid-out';
 import type { CapturedPage, NotedPicture } from './capture-pages';
 import { rotationOf } from './capture-style';
@@ -42,8 +43,14 @@ export const browserPictureDrawing: PictureDrawing = {
   canvas: (width, height) => new OffscreenCanvas(width, height),
 };
 
-/** An SVG as a picture of its own: a copy with every element's drawn style written in. */
-export function standaloneSvg(svg: SVGElement): string {
+/**
+ * An SVG as a picture of its own: a copy with every element's drawn style written in, and each image it draws by an
+ * address given its bytes (`inlined`, by address): an SVG drawn as a picture loads nothing (page-layout.md "Watermark").
+ */
+export function standaloneSvg(
+  svg: SVGElement,
+  inlined: ReadonlyMap<string, string> = new Map(),
+): string {
   const copy = svg.cloneNode(true) as SVGElement;
   const from = [svg, ...svg.querySelectorAll('*')];
   const to = [copy, ...copy.querySelectorAll('*')];
@@ -66,6 +73,10 @@ export function standaloneSvg(svg: SVGElement): string {
     const written = keep.map((name) => `${name}:${style.getPropertyValue(name)}`).join(';');
     to[at]!.setAttribute('style', `${to[at]!.getAttribute('style') ?? ''};${written}`);
   });
+  for (const image of copy.querySelectorAll('image')) {
+    const data = inlined.get(image.getAttribute('href') ?? '');
+    if (data) image.setAttribute('href', data);
+  }
   const box = svg.getBoundingClientRect();
   copy.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
   if (!copy.getAttribute('width')) copy.setAttribute('width', String(box.width));
@@ -80,9 +91,26 @@ const pngOf = async (canvas: OffscreenCanvas) =>
 const scaleFor = (width: number, height: number) =>
   Math.min(CAPTURE_PICTURE_SCALE, CAPTURE_PICTURE_MAX_PX / Math.max(width, height, 1));
 
-/** An SVG's bitmap at its size. */
+/** The images an SVG draws by an address, each read once as a data address. */
+export async function svgImagesInlined(
+  svg: SVGElement,
+  drawing: Pick<PictureDrawing, 'read'>,
+): Promise<Map<string, string>> {
+  const inlined = new Map<string, string>();
+  for (const image of svg.querySelectorAll('image')) {
+    const href = image.getAttribute('href');
+    if (!href || href.startsWith('data:') || inlined.has(href)) continue;
+    const bytes = await drawing.read(href);
+    const type = pictureHeader(bytes)?.mediaType ?? 'application/octet-stream';
+    inlined.set(href, `data:${type};base64,${base64OfBytes(bytes)}`);
+  }
+  return inlined;
+}
+
+/** An SVG's bitmap at its size, the images it draws inlined. */
 async function svgBitmap(svg: SVGElement, drawing: PictureDrawing): Promise<ImageBitmap> {
-  return drawing.bitmap(new TextEncoder().encode(standaloneSvg(svg)));
+  const inlined = await svgImagesInlined(svg, drawing);
+  return drawing.bitmap(new TextEncoder().encode(standaloneSvg(svg, inlined)));
 }
 
 /**

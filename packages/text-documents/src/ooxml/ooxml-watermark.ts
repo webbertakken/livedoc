@@ -1,7 +1,8 @@
 // A watermark in a Word file (docs/specs/034-text-documents/page-layout.md "Watermark", "In the file"): a VML shape whose
-// id starts `PowerPlusWaterMarkObject`, its words in a `v:textpath`, in a run of a header paragraph (Word wraps it in a
-// `w:sdt` of the Watermarks gallery). Read from the kept element that holds it; made as Word makes one, centred on the
-// text area, behind the writing.
+// id starts `PowerPlusWaterMarkObject`, its words in a `v:textpath`, or one whose id starts `WordPictureWatermark`, its
+// picture a `v:imagedata` naming an image relationship of its header's part; in a run of a header paragraph (Word wraps
+// it in a `w:sdt` of the Watermarks gallery). Read from the kept element that holds it; made as Word makes one, centred
+// on the text area, behind the writing.
 import {
   escapeXmlAttribute,
   keptXmlWithin,
@@ -10,13 +11,21 @@ import {
 } from '@livedoc/office-packages';
 import type { Block, Inline, KeptInline } from '../model/blocks';
 import type { PageSetup } from '../model/sections';
+import { Pictures } from '../model/pictures';
+import type { TextDocument } from '../model/text-document';
 import {
   WATERMARK_DEFAULTS,
+  WATERMARK_IMAGE_NAME_PREFIX,
   WATERMARK_NAME_PREFIX,
   watermarkBox,
-  type Watermark,
+  Watermarks,
+  type ImageWatermark,
+  type Size,
+  type TextWatermark,
+  type WatermarkElement,
 } from '../model/watermark';
-import { W_NS } from './ooxml-names';
+import type { FoundMedia } from '../picture-media';
+import { R_NS, W_NS } from './ooxml-names';
 
 export const VML_NS = 'urn:schemas-microsoft-com:vml';
 export const VML_OFFICE_NS = 'urn:schemas-microsoft-com:office:office';
@@ -85,8 +94,71 @@ function* descendants(e: XmlElement): Generator<XmlElement> {
 
 const isVml = (e: XmlElement, local: string) => e.uri === VML_NS && e.local === local;
 
-/** The watermark a kept element holds, or null when it holds none. */
-export function readOoxmlWatermark(kept: Block | Inline): Watermark | null {
+const child = (e: XmlElement, local: string) =>
+  e.children.find((c): c is XmlElement => typeof c !== 'string' && isVml(c, local));
+
+/** A VML length in points: `pt`, `in`, `cm`, `mm`, `px` (96 an inch) or none (pixels); else none. */
+function vmlLength(value: string | undefined): number | undefined {
+  const match = /^\s*(-?[\d.]+)\s*(pt|in|cm|mm|px)?\s*$/.exec(value ?? '');
+  const n = Number.parseFloat(match?.[1] ?? '');
+  if (!match || !Number.isFinite(n)) return undefined;
+  const perUnit = { pt: 1, in: 72, cm: 72 / 2.54, mm: 72 / 25.4, px: 0.75 } as const;
+  return n * perUnit[(match[2] ?? 'px') as keyof typeof perUnit];
+}
+
+/** Word's washout: the image data's `gain` and `blacklevel` as Word writes them. */
+export const WASHOUT = { gain: '19661f', blacklevel: '22938f' } as const;
+
+/** Word's picture watermark shape a kept element holds, with its image data and that data's relationship id. */
+function pictureWatermarkShape(
+  kept: Block | Inline,
+): { shape: XmlElement; data: XmlElement; id: string } | undefined {
+  if (kept.type !== 'kept') return undefined;
+  const parsed = parseXml(keptXmlWithin(kept.xml, {}));
+  if (!parsed.ok) return undefined;
+  for (const shape of descendants(parsed.root)) {
+    if (!isVml(shape, 'shape') || !attr(shape, 'id')?.startsWith(WATERMARK_IMAGE_NAME_PREFIX))
+      continue;
+    const data = child(shape, 'imagedata');
+    const id = data?.attributes.find((a) => a.local === 'id' && a.uri === R_NS)?.value;
+    if (data && id) return { shape, data, id };
+  }
+  return undefined;
+}
+
+/** The relationship id an image watermark's picture is read from, when the kept element holds Word's. */
+export const ooxmlWatermarkImageId = (kept: Block | Inline): string | undefined =>
+  pictureWatermarkShape(kept)?.id;
+
+/**
+ * The image watermark a kept element holds, its picture found by its relationship id (`pictureOf`), the text area its
+ * size at 100% is fitted to; null when it holds none, or its picture is not found.
+ */
+export function readOoxmlImageWatermark(
+  kept: Block | Inline,
+  pictureOf: (relationshipId: string) => FoundMedia | undefined,
+  textArea: Size,
+): ImageWatermark | null {
+  const held = pictureWatermarkShape(kept);
+  const found = held && pictureOf(held.id);
+  if (!held || !found) return null;
+  const look = styleDeclarations(attr(held.shape, 'style'));
+  const size = {
+    width: vmlLength(look.get('width')) ?? found.own.width,
+    height: vmlLength(look.get('height')) ?? found.own.height,
+  };
+  const faded =
+    attr(held.data, 'gain') !== undefined || attr(held.data, 'blacklevel') !== undefined;
+  return {
+    kind: 'image',
+    media: found.key,
+    ...Watermarks.sized(size, found.own, textArea),
+    ...(faded ? { faded: true as const } : {}),
+  };
+}
+
+/** The text watermark a kept element holds, or null when it holds none. */
+export function readOoxmlWatermark(kept: Block | Inline): TextWatermark | null {
   if (kept.type !== 'kept') return null;
   const parsed = parseXml(keptXmlWithin(kept.xml, {}));
   if (!parsed.ok) return null;
@@ -126,8 +198,52 @@ const round = (n: number) => Math.round(n * 100) / 100;
 const SHAPE_TYPE =
   '<v:shapetype id="_x0000_t136" coordsize="21600,21600" o:spt="136" adj="10800" path="m@7,l@8,m@5,21600l@6,21600e"><v:formulas><v:f eqn="sum #0 0 10800"/><v:f eqn="prod #0 2 1"/><v:f eqn="sum 21600 0 @1"/><v:f eqn="sum 0 0 @2"/><v:f eqn="sum 21600 0 @3"/><v:f eqn="if @0 @3 0"/><v:f eqn="if @0 21600 @1"/><v:f eqn="if @0 0 @2"/><v:f eqn="if @0 @4 21600"/><v:f eqn="mid @5 @6"/><v:f eqn="mid @8 @5"/><v:f eqn="mid @7 @8"/><v:f eqn="mid @6 @7"/><v:f eqn="sum @6 0 @5"/></v:formulas><v:path textpathok="t" o:connecttype="custom" o:connectlocs="@9,0;@10,10800;@11,21600;@12,10800" o:connectangles="270,180,90,0"/><v:textpath on="t" fitshape="t"/><v:handles><v:h position="#0,bottomRight" xrange="6629,14971"/></v:handles><o:lock v:ext="edit" text="t" shapetype="t"/></v:shapetype>';
 
-/** The run holding a watermark, as Word writes one: centred on the margins, behind the text. */
-export function ooxmlWatermarkInline(watermark: Watermark, setup: PageSetup): KeptInline {
+// Word's picture frame shape type (75), as every Word picture watermark carries it.
+const PICTURE_SHAPE_TYPE =
+  '<v:shapetype id="_x0000_t75" coordsize="21600,21600" o:spt="75" o:preferrelative="t" path="m@4@5l@4@11@9@11@9@5xe" filled="f" stroked="f"><v:stroke joinstyle="miter"/><v:formulas><v:f eqn="if lineDrawn pixelLineWidth 0"/><v:f eqn="sum @0 1 0"/><v:f eqn="sum 0 0 @1"/><v:f eqn="prod @2 1 2"/><v:f eqn="prod @3 21600 pixelWidth"/><v:f eqn="prod @3 21600 pixelHeight"/><v:f eqn="sum @0 0 1"/><v:f eqn="prod @6 1 2"/><v:f eqn="prod @7 21600 pixelWidth"/><v:f eqn="sum @8 21600 0"/><v:f eqn="prod @7 21600 pixelHeight"/><v:f eqn="sum @10 21600 0"/></v:formulas><v:path o:extrusionok="f" gradientshapeok="t" o:connecttype="rect"/><o:lock v:ext="edit" aspectratio="t"/></v:shapetype>';
+
+/**
+ * The relationship id an image watermark's `v:imagedata` names in every header it is written into: the writer gives
+ * each such header's part this relationship to the picture's media.
+ */
+export const WATERMARK_RELATIONSHIP_ID = 'rIdLiveDocWatermark';
+
+const VML_BINDINGS = { w: W_NS, v: VML_NS, o: VML_OFFICE_NS, w10: VML_WORD_NS };
+
+/** The run holding an image watermark, as Word writes one: centred on the margins, behind the text. */
+export function ooxmlImageWatermarkInline(watermark: ImageWatermark): KeptInline {
+  const { width, height } = watermarkBox(watermark, 0);
+  const style = [
+    'position:absolute',
+    'margin-left:0',
+    'margin-top:0',
+    `width:${width}pt`,
+    `height:${height}pt`,
+    'z-index:-251657216',
+    'mso-position-horizontal:center',
+    'mso-position-horizontal-relative:margin',
+    'mso-position-vertical:center',
+    'mso-position-vertical-relative:margin',
+  ].join(';');
+  const washout = watermark.faded
+    ? ` gain="${WASHOUT.gain}" blacklevel="${WASHOUT.blacklevel}"`
+    : '';
+  const xml = `<w:r><w:rPr><w:noProof/></w:rPr><w:pict>${PICTURE_SHAPE_TYPE}<v:shape id="${WATERMARK_IMAGE_NAME_PREFIX}1" o:spid="_x0000_s2050" type="#_x0000_t75" style="${escapeXmlAttribute(style)}" o:allowincell="f"><v:imagedata r:id="${WATERMARK_RELATIONSHIP_ID}" o:title=""${washout}/><w10:wrap anchorx="margin" anchory="margin"/></v:shape></w:pict></w:r>`;
+  return { type: 'kept', name: 'pict', xml: { xml, ns: { ...VML_BINDINGS, r: R_NS } }, props: {} };
+}
+
+/** What makes the document's watermark in Word's headers: none for an image whose bytes are not in hand. */
+export const ooxmlWatermarkElement =
+  (document: TextDocument): WatermarkElement =>
+  (watermark, setup) =>
+    watermark.kind === 'text'
+      ? ooxmlWatermarkInline(watermark, setup)
+      : Pictures.heldBytes(document, watermark.media)
+        ? ooxmlImageWatermarkInline(watermark)
+        : undefined;
+
+/** The run holding a text watermark, as Word writes one: centred on the margins, behind the text. */
+export function ooxmlWatermarkInline(watermark: TextWatermark, setup: PageSetup): KeptInline {
   const { width, height } = watermarkBox(
     watermark,
     setup.width - setup.margins.left - setup.margins.right,
@@ -156,7 +272,7 @@ export function ooxmlWatermarkInline(watermark: Watermark, setup: PageSetup): Ke
   return {
     type: 'kept',
     name: 'pict',
-    xml: { xml, ns: { w: W_NS, v: VML_NS, o: VML_OFFICE_NS, w10: VML_WORD_NS } },
+    xml: { xml, ns: VML_BINDINGS },
     props: {},
   };
 }

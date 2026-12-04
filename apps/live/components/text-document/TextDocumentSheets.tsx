@@ -7,7 +7,7 @@
 // its line numbers in its left margin (page-layout.md "Line numbers"), so the page's edge a block breaks across never
 // hides them; the headers' and footers' sources lie hidden beside them, footnotes' too (drawn over the writing by
 // TextDocumentPageNotes). Drawn only: never read, never focused, never in the way of a press.
-import type { ReactNode } from 'react';
+import { useId, type ReactNode } from 'react';
 import { type HeaderFooterKind, PAGE_GAP_PX } from '@livedoc/text-documents';
 import type { PageGeometry } from '@/lib/text-document/pagination/pagination-draw';
 import type { PageStory } from '@/lib/text-document/pagination/pagination-headers';
@@ -74,7 +74,12 @@ export function TextDocumentPaper({ pages, shadow, watermark = null }: TextDocum
         <div className={`${className} inset-0`} />
       ) : (
         placed(pages, frame.width).map((box, index) => (
-          <div key={index} data-page-paper={index + 1} className={className} style={box}>
+          <div
+            key={index}
+            data-page-paper={index + 1}
+            className={`${className} overflow-hidden`}
+            style={box}
+          >
             {watermark ? <PageWatermark look={watermark} /> : null}
           </div>
         ))
@@ -179,8 +184,35 @@ export function TextDocumentSheets({
   );
 }
 
-/** A page's watermark, centred on the sheet and turned about its middle; Auto's words stretched across its box. */
+/**
+ * A page's watermark, centred on the sheet and turned about its middle; Auto's words stretched across its box; a
+ * picture at its scale, washed out through its colour matrix when faded, the sheet cutting what reaches past it.
+ */
 function PageWatermark({ look }: { look: WatermarkLook }) {
+  const filter = useId();
+  if (look.kind === 'image')
+    return (
+      <svg
+        data-watermark="image"
+        className="absolute top-1/2 left-1/2 overflow-visible"
+        width={look.width}
+        height={look.height}
+        style={{ transform: 'translate(-50%, -50%)' }}
+      >
+        {look.matrix ? (
+          <filter id={filter} colorInterpolationFilters="sRGB">
+            <feColorMatrix type="matrix" values={look.matrix} />
+          </filter>
+        ) : null}
+        <image
+          href={look.url}
+          width={look.width}
+          height={look.height}
+          preserveAspectRatio="none"
+          {...(look.matrix ? { filter: `url(#${filter})` } : {})}
+        />
+      </svg>
+    );
   return (
     <svg
       data-watermark={look.text}

@@ -118,6 +118,19 @@ Second section
 }
 `;
 
+exports[`the exports of every construct > writes imageWatermark as Plain Text and Markdown 1`] = `
+{
+  "md": "Behind this writing
+
+A second section
+",
+  "txt": "Behind this writing
+
+A second section
+",
+}
+`;
+
 exports[`the exports of every construct > writes lineNumbers as Plain Text and Markdown 1`] = `
 {
   "md": "Numbered, restarting on each page

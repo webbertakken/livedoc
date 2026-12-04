@@ -53,7 +53,7 @@ api, agents) reads and writes one shape (default):
 - **Beside the body**: the root map `document` holds `metadata`, `defaults`, the first `section` and the `watermark` as
   whole values; `media` is a root map of the pictures' media by key, each `{ mediaType, part, image }` (a gallery
   image) or `{ mediaType, part, bytes }` ([Objects](objects.md#where-the-bytes-live)), written when a file is opened or
-  converted and when a picture arrives;
+  converted and when a picture or a watermark's picture arrives;
   `styles` and `lists` are root maps by id, so two people changing two styles never collide; `source` holds what a
   file brought around the model (`json`) and its package entries by name (`entries`, as bytes), written once when the
   file is opened and replaced only by a conversion; `report` holds the [import report](files-and-print.md#import-report)

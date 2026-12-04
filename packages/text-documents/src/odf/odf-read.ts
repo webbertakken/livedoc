@@ -444,7 +444,7 @@ class OdfReader {
  * The entries still kept: those pictures now hold leave, unless kept content still names them (objects.md "In the
  * formats", read).
  */
-function keptEntries(
+export function keptEntries(
   entries: readonly KeptEntry[],
   taken: MediaTaken,
   kept: unknown,

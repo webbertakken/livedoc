@@ -107,7 +107,7 @@ A picture is an inline of a paragraph, beside runs, fields and notes
   An entry every reference to which a picture now holds leaves the kept entries (its image relationships too); an
   entry kept content still names stays kept, and is written once.
 - **Written**: a picture's media is written at the entry it arrived in, else at `Pictures/<key>.<ext>` (ODF) or
-  `word/media/<key>.<ext>` (OOXML); media no picture holds is not written.
+  `word/media/<key>.<ext>` (OOXML); media no picture or watermark holds is not written.
   The ODF flat file holds the bytes as `office:binary-data`.
   ODF writes the frame's graphic style as an automatic style named by a hash of its properties, positioned on the
   baseline, its parent the `Graphics` style (written, empty, when the file holds none), as LibreOffice writes a
@@ -173,7 +173,8 @@ translate (w/2 h/2)` on the frame, θ the counter-clockwise radians; OOXML `rot`
   pixels, in sRGB, its transparency as its opacity.
 - A screen reader reads its alternative text; a decorative picture reads as nothing (an empty `alt`).
 - A picture whose media the state lacks shows as a grey box of its size reading "Picture, not loaded" (default).
-- Media no picture holds stays in `media`, so an undo brings its picture back whole; a file never carries it.
+- Media no picture or watermark holds stays in `media`, so an undo brings its picture back whole; a file never
+  carries it.
 
 ### Where the bytes live
 

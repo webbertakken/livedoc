@@ -14,7 +14,7 @@ import type { OfficeChoices } from '@/components/office/OfficeChoiceMenu';
 import { useImageStorage } from '@/hooks/ui/useImageStorage';
 import { apiFetchImageBytes } from '@/lib/api/images';
 import { debugLog } from '@/lib/debug-log';
-import { storingImages } from '@/lib/image-storage';
+import { storingImages, type ImageStorage } from '@/lib/image-storage';
 import type { OfficeActions } from '@/lib/office/office-catalogue';
 import { track } from '@/lib/telemetry';
 import { IMAGE_ENTRIES } from '@/lib/text-document/text-document-menus';
@@ -73,6 +73,14 @@ async function pickedBytes(
     return bytesOfBase64(picked.id.slice(picked.id.indexOf(',') + 1)) ?? undefined;
   return apiFetchImageBytes(where.ownerId, picked.id, { documentId: where.documentId });
 }
+
+/** How a picture is brought for somewhere other than the caret: the file chooser or the picker, and whether images are stored. */
+export type PictureBring = {
+  readonly chooseFile: (bringing: Bringing) => void;
+  readonly openPicker: (tab: ImagePickerTab, bringing: Bringing) => void;
+  // Whether the deployment stores images: the picker's tabs are dimmed where it does not.
+  readonly storage: ImageStorage;
+};
 
 export function useTextDocumentPictures({
   view,
@@ -240,9 +248,9 @@ export function useTextDocumentPictures({
       </p>
     ) : null;
 
-  // What Replace image brings a picture with: the file chooser or the picker, in a picture's place.
+  // What Replace image and the watermark bring a picture with: the file chooser or the picker, put where they say.
   const bring = useMemo(
-    () => ({
+    (): PictureBring => ({
       chooseFile,
       openPicker: (tab: ImagePickerTab, bringing: Bringing) => setPicker({ tab, bringing }),
       storage,

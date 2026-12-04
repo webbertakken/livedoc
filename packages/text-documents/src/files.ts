@@ -4,6 +4,8 @@
 import {
   packageKind,
   refuse,
+  RELATIONSHIP_TYPES,
+  resolvePartName,
   type PackageBudgets,
   type PackageRefusal,
 } from '@livedoc/office-packages';
@@ -16,9 +18,24 @@ import { writeOdf } from './odf/odf-write';
 import { readOoxmlFile } from './ooxml/ooxml-read';
 import { writeOoxml } from './ooxml/ooxml-write';
 import { Styles } from './model/styles';
-import { Watermarks } from './model/watermark';
-import { odfWatermarkInline, readOdfWatermark } from './odf/odf-watermark';
-import { ooxmlWatermarkInline, readOoxmlWatermark } from './ooxml/ooxml-watermark';
+import type { HeaderFooter } from './model/headers';
+import type { PageSetup } from './model/sections';
+import { Watermarks, type Size } from './model/watermark';
+import {
+  odfWatermarkElement,
+  odfWatermarkPicture,
+  readOdfImageWatermark,
+  readOdfWatermark,
+} from './odf/odf-watermark';
+import {
+  ooxmlWatermarkElement,
+  ooxmlWatermarkImageId,
+  readOoxmlImageWatermark,
+  readOoxmlWatermark,
+} from './ooxml/ooxml-watermark';
+import { adoptOoxmlMedia } from './ooxml/ooxml-pictures';
+import { keptEntries } from './odf/odf-read';
+import { findMedia, MediaTaken, type FoundMedia } from './picture-media';
 import { ReportBuilder, type ImportReport } from './report';
 import type { TextDocumentFileType } from './file-types';
 import { convertTextDocument, type ConversionLoss } from './convert';
@@ -98,7 +115,7 @@ export async function readTextDocumentFile(
   }
   if (TextDocument.characters(document) > (limits.maxChars ?? TEXT_DOCUMENT_MAX_CHARS))
     return refuse('document_too_large');
-  document = liftWatermark(document, report);
+  document = await liftWatermark(document, report);
   document = withinKeptLimit(document, report, limits.keptBytes ?? KEPT_CONTENT_MAX_BYTES);
   return { ok: true, document, report: report.build(), fileType };
 }
@@ -117,35 +134,97 @@ export function writeTextDocumentFile(
 ): TextDocumentWrite {
   const odf = type === 'odt' || type === 'fodt';
   const { document: written, losses } = convertTextDocument(document, odf ? 'odf' : 'ooxml');
-  const placed = placeWatermark(written);
+  const placed = placeWatermark(written, type === 'fodt');
   const bytes = odf
     ? writeOdf(placed, { flat: type === 'fodt', generator })
     : writeOoxml(placed, generator);
   return { bytes, losses };
 }
 
-/** The watermark a file's headers hold, lifted into the document (page-layout.md "Watermark", "In the file"). */
-function liftWatermark(document: TextDocument, report: ReportBuilder): TextDocument {
+/** A page's text area: its size within its margins. */
+const textAreaOf = (setup: PageSetup): Size => ({
+  width: setup.width - setup.margins.left - setup.margins.right,
+  height: setup.height - setup.margins.top - setup.margins.bottom,
+});
+
+/** The picture an image watermark's kept element names in its header, read as media; none when it names none. */
+async function watermarkPicture(
+  document: TextDocument,
+  kept: Block | Inline,
+  story: HeaderFooter,
+): Promise<FoundMedia | undefined> {
+  const source = document.source;
+  let bytes: Uint8Array | undefined;
+  let part: string | undefined;
+  if (source?.format === 'odf') {
+    const picture = odfWatermarkPicture(kept);
+    if (picture && 'entry' in picture) {
+      part = picture.entry;
+      bytes = source.entries.find((e) => e.name === part)?.data;
+    } else bytes = picture?.bytes;
+  } else if (source?.format === 'ooxml' && story.part) {
+    const id = ooxmlWatermarkImageId(kept);
+    const rel = (source.relationships.get(story.part) ?? []).find(
+      (r) => r.id === id && r.type === RELATIONSHIP_TYPES.image && !r.external,
+    );
+    part = rel && resolvePartName(story.part, rel.target);
+    bytes = part === undefined ? undefined : source.parts.find((p) => p.name === part)?.data;
+  }
+  const found = bytes && (await findMedia(bytes, part));
+  return found && found !== 'too-large' ? found : undefined;
+}
+
+/**
+ * The watermark a file's headers hold, lifted into the document (page-layout.md "Watermark", "In the file"); an image
+ * watermark's picture held as a picture's media is, its entry no longer kept unless kept content still names it.
+ */
+async function liftWatermark(document: TextDocument, report: ReportBuilder): Promise<TextDocument> {
   const source = document.source;
   const styles = source?.format === 'odf' ? [...source.pageStyles, ...source.automaticStyles] : [];
+  const styleOf = (name: string) => styles.find((s) => s.name === name)?.xml;
+  const area = textAreaOf(document.section.setup);
+  const pictures = new Map<Block | Inline, FoundMedia>();
+  for (const { kept, story } of Watermarks.candidates(document)) {
+    const found = await watermarkPicture(document, kept, story);
+    if (found) pictures.set(kept, found);
+  }
   const read = (kept: Block | Inline) =>
     source?.format === 'odf'
-      ? readOdfWatermark(kept, (name) => styles.find((s) => s.name === name)?.xml)
-      : readOoxmlWatermark(kept);
-  return Watermarks.lift(document, (kept) => {
+      ? (readOdfImageWatermark(kept, pictures.get(kept), styleOf, area) ??
+        readOdfWatermark(kept, styleOf))
+      : (readOoxmlImageWatermark(kept, () => pictures.get(kept), area) ?? readOoxmlWatermark(kept));
+  const lifted = Watermarks.lift(document, (kept) => {
     const watermark = read(kept);
     // Held by the model now, no longer kept content.
     if (watermark && kept.type === 'kept') report.mapped(kept.name);
     return watermark;
   });
+  const media = Watermarks.mediaOf(lifted.watermark);
+  const found = [...pictures.values()].find((p) => p.key === media);
+  if (!found) return lifted;
+  const taken = new MediaTaken(1);
+  taken.take(found);
+  const held: TextDocument = {
+    ...lifted,
+    media: { [found.key]: found.media, ...lifted.media },
+  };
+  if (held.source?.format === 'ooxml') return adoptOoxmlMedia(held, taken);
+  if (held.source?.format === 'odf')
+    return {
+      ...held,
+      source: { ...held.source, entries: keptEntries(held.source.entries, taken, held) },
+    };
+  return held;
 }
 
 /** The document's watermark placed in its headers, as its format writes one. */
-function placeWatermark(document: TextDocument): TextDocument {
+function placeWatermark(document: TextDocument, flat: boolean): TextDocument {
   const normal = Styles.idOfRole(document.styles, 'normal') ?? '';
   return Watermarks.place(
     document,
-    document.format === 'odf' ? odfWatermarkInline : ooxmlWatermarkInline,
+    document.format === 'odf'
+      ? odfWatermarkElement(document, flat)
+      : ooxmlWatermarkElement(document),
     normal,
   );
 }

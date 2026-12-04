@@ -132,6 +132,20 @@ exports[`the Rich Text of every construct > writes headers in ASCII 1`] = `
 "
 `;
 
+exports[`the Rich Text of every construct > writes imageWatermark in ASCII 1`] = `
+"{\\rtf1\\ansi\\ansicpg1252\\deff0\\uc1
+{\\fonttbl{\\f0\\fnil Arial;}}
+{\\colortbl;}
+{\\stylesheet{\\s0 Normal;}{\\s1\\outlinelevel0 heading 1;}{\\s2\\outlinelevel1 heading 2;}{\\s3\\outlinelevel2 heading 3;}{\\s4\\outlinelevel3 heading 4;}{\\s5\\outlinelevel4 heading 5;}{\\s6\\outlinelevel5 heading 6;}{\\s7 Title;}{\\s8 Subtitle;}}
+\\paperw12240\\paperh15840\\margl1440\\margr1440\\margt1440\\margb1440
+\\pard\\plain\\s0\\sl276\\slmult1
+{\\f0\\fs22 Behind this writing}\\par
+\\pard\\plain\\s0\\sl276\\slmult1
+{\\f0\\fs22 A second section}\\par
+}
+"
+`;
+
 exports[`the Rich Text of every construct > writes lineNumbers in ASCII 1`] = `
 "{\\rtf1\\ansi\\ansicpg1252\\deff0\\uc1
 {\\fonttbl{\\f0\\fnil Arial;}}

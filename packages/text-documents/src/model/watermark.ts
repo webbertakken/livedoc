@@ -31,10 +31,35 @@ export type TextWatermark = {
   readonly layout: WatermarkLayout;
 };
 
-export type Watermark = TextWatermark;
+/**
+ * An image watermark: its picture's media by key, its size at 100% in points (the picture's own size fitted to the text
+ * area), its scale, and whether it is faded (Word's washout).
+ */
+export type ImageWatermark = {
+  readonly kind: 'image';
+  readonly media: string;
+  readonly width: number;
+  readonly height: number;
+  readonly scale: number;
+  readonly faded?: true;
+};
 
-/** What each format's watermark element is named from: Word's and LibreOffice's. */
+/** The document's one watermark: words or a picture, never both. */
+export type Watermark = TextWatermark | ImageWatermark;
+
+/** What each format's text watermark element is named from: Word's and LibreOffice's. */
 export const WATERMARK_NAME_PREFIX = 'PowerPlusWaterMarkObject';
+/** What each format's image watermark element is named from: Word's, which LibreOffice keeps. */
+export const WATERMARK_IMAGE_NAME_PREFIX = 'WordPictureWatermark';
+
+/** The panel's scales, as shares of the size at 100% (Google's). */
+export const WATERMARK_SCALES = [0.5, 1, 1.5, 2, 5] as const;
+/** The scales a file may hold, as shares (default). */
+export const WATERMARK_SCALE_RANGE = { min: 0.01, max: 5 } as const;
+/** Faded draws an image watermark as Word's washout: these adjustments, in percent, by the pictures' formula (default). */
+export const WATERMARK_FADED = { brightness: 70, contrast: -70 } as const;
+/** How near a shape's size must be to a scale step's to be read as that step (default). */
+const SCALE_STEP_TOLERANCE = 0.01;
 
 /** A new text watermark's look where LiveDoc makes one (default). */
 export const WATERMARK_DEFAULTS = {
@@ -44,35 +69,80 @@ export const WATERMARK_DEFAULTS = {
   layout: 'diagonal',
 } as const;
 
-/** The element that holds a watermark in a header, made for its section's page, centred on its text area. */
-export type WatermarkElement = (watermark: Watermark, setup: PageSetup) => KeptInline;
+/**
+ * The element that holds a watermark in a header, made for its section's page, centred on its text area; none when it
+ * cannot be made (an image watermark whose bytes are not in hand).
+ */
+export type WatermarkElement = (watermark: Watermark, setup: PageSetup) => KeptInline | undefined;
 
-const isWatermark = (xml: { readonly xml: string }) => xml.xml.includes(WATERMARK_NAME_PREFIX);
+/** Reads the watermark a kept element of a header holds, the header given; null when it holds none. */
+export type WatermarkRead = (kept: Block | Inline, story: HeaderFooter) => Watermark | null;
+
+const isWatermark = (xml: { readonly xml: string }) =>
+  xml.xml.includes(WATERMARK_NAME_PREFIX) || xml.xml.includes(WATERMARK_IMAGE_NAME_PREFIX);
+
+/** A size fitted within a box, keeping its ratio, never grown. */
+const fitted = (own: Size, box: Size): Size => {
+  const share = Math.min(1, box.width / own.width, box.height / own.height);
+  return { width: roundPt(own.width * share), height: roundPt(own.height * share) };
+};
+
+export type Size = { readonly width: number; readonly height: number };
 
 export const Watermarks = {
   /** A text watermark of these words in the default look. */
   text: (text: string): TextWatermark => ({ kind: 'text', text, ...WATERMARK_DEFAULTS }),
-  /** It draws something: it has words. */
+  /** An image watermark of this media at 100%, faded: its own size fitted to the text area (default). */
+  image: (media: string, own: Size, textArea: Size): ImageWatermark => ({
+    kind: 'image',
+    media,
+    ...fitted(own, textArea),
+    scale: 1,
+    faded: true,
+  }),
+  /**
+   * An image watermark's size at 100% and scale, read from its shape's size: a scale step's when the shape is within 1%
+   * of that step's size, else 100% at the shape's size (default).
+   */
+  sized: (
+    shape: Size,
+    own: Size,
+    textArea: Size,
+  ): Pick<ImageWatermark, 'width' | 'height' | 'scale'> => {
+    const base = fitted(own, textArea);
+    const step = WATERMARK_SCALES.find(
+      (scale) =>
+        Math.abs(shape.width - base.width * scale) <= base.width * scale * SCALE_STEP_TOLERANCE &&
+        Math.abs(shape.height - base.height * scale) <= base.height * scale * SCALE_STEP_TOLERANCE,
+    );
+    return step === undefined
+      ? { width: roundPt(shape.width), height: roundPt(shape.height), scale: 1 }
+      : { ...base, scale: step };
+  },
+  /** It draws something: it has words, or a picture. */
   draws: (watermark: Watermark | undefined): watermark is Watermark =>
-    watermark !== undefined && watermark.text.trim() !== '',
+    watermark !== undefined &&
+    (watermark.kind === 'image' ? watermark.media !== '' : watermark.text.trim() !== ''),
+  /** The media key an image watermark holds; none for a text one. */
+  mediaOf: (watermark: Watermark | undefined): string | undefined =>
+    watermark?.kind === 'image' && watermark.media !== '' ? watermark.media : undefined,
 
   /**
    * The document with the first watermark its headers hold lifted out: `read` tells a kept element holding one; every
    * such element taken out of every header, and a header it leaves as one empty paragraph taken away.
    */
-  lift: (
-    document: TextDocument,
-    read: (kept: Block | Inline) => Watermark | null,
-  ): TextDocument => {
+  lift: (document: TextDocument, read: WatermarkRead): TextDocument => {
     let found: Watermark | undefined;
+    let story: HeaderFooter;
     const take = (kept: Block | Inline): boolean => {
       if (kept.type !== 'kept' || !isWatermark(kept.xml)) return false;
-      const watermark = read(kept);
+      const watermark = read(kept, story);
       if (!watermark) return false;
       found ??= watermark;
       return true;
     };
-    const story = (h: HeaderFooter): HeaderFooter | undefined => {
+    const lift = (h: HeaderFooter): HeaderFooter | undefined => {
+      story = h;
       let lifted = false;
       const blocks = h.blocks.flatMap((b): Block[] => {
         if (take(b)) {
@@ -90,7 +160,7 @@ export const Watermarks = {
       const next = { ...h, blocks };
       return HeadersAndFooters.isEmpty(next) ? undefined : next;
     };
-    const headers = (own: SectionHeaders | undefined) => mapStories(own, story);
+    const headers = (own: SectionHeaders | undefined) => mapStories(own, lift);
     const section = <S extends Section>(s: S): S => withHeaders(s, headers(s.headers));
     const lifted: TextDocument = DocumentTabs.mapBodies(
       { ...document, section: section(document.section) },
@@ -101,16 +171,39 @@ export const Watermarks = {
   },
 
   /**
+   * Every kept element of a header that may hold a watermark, with its header: what a read looks at, in reading order.
+   */
+  candidates: (document: TextDocument): { kept: Block | Inline; story: HeaderFooter }[] => {
+    const out: { kept: Block | Inline; story: HeaderFooter }[] = [];
+    const look = (h: HeaderFooter): HeaderFooter => {
+      for (const b of h.blocks) {
+        if (b.type === 'kept' && isWatermark(b.xml)) out.push({ kept: b, story: h });
+        if (b.type === 'paragraph')
+          for (const i of b.inlines)
+            if (i.type === 'kept' && isWatermark(i.xml)) out.push({ kept: i, story: h });
+      }
+      return h;
+    };
+    const section = (s: Section | SectionBreak) => void mapStories(s.headers, look);
+    section(document.section);
+    for (const b of DocumentTabs.blocks(document)) if (b.type === 'section') section(b);
+    return out;
+  },
+
+  /**
    * The document with its watermark in every header its sections' pages show: a section's own, and an empty one made
-   * where the first section shows none; a watermark without words places nothing.
+   * where the first section shows none; a watermark without words or picture, or one `make` cannot make, places
+   * nothing.
    */
   place: (document: TextDocument, make: WatermarkElement, normal: string): TextDocument => {
     const watermark = document.watermark;
     if (!Watermarks.draws(watermark)) return document;
+    if (!make(watermark, document.section.setup)) return document;
     const holding = (h: HeaderFooter, setup: PageSetup): HeaderFooter => {
       // A paragraph of its own before the header's writing, as Word's building block is.
       const style = h.blocks.find((b) => b.type === 'paragraph')?.style ?? normal;
-      return { ...h, blocks: [ownParagraph(style, make(watermark, setup)), ...h.blocks] };
+      const element = make(watermark, setup);
+      return element ? { ...h, blocks: [ownParagraph(style, element), ...h.blocks] } : h;
     };
     const section = <S extends Section>(s: S, first: boolean): S => {
       const own = s.headers;
@@ -181,11 +274,16 @@ const CHARACTER_SHARE = 0.6;
 // Auto fills this share of the text width (default).
 const AUTO_SHARE = 0.9;
 
-/** The shape's size in points, in the files and on the page: a size's height, or Auto's across 90% of the text width. */
-export function watermarkBox(
-  watermark: Watermark,
-  textWidth: number,
-): { width: number; height: number } {
+/**
+ * The shape's size in points, in the files and on the page: a text size's height, or Auto's across 90% of the text
+ * width; an image's size at 100% times its scale.
+ */
+export function watermarkBox(watermark: Watermark, textWidth: number): Size {
+  if (watermark.kind === 'image')
+    return {
+      width: roundPt(watermark.width * watermark.scale),
+      height: roundPt(watermark.height * watermark.scale),
+    };
   const characters = Math.max(1, [...watermark.text].length);
   if (watermark.size !== undefined) {
     const width = watermark.size * CHARACTER_SHARE * characters;
