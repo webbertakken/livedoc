@@ -206,20 +206,21 @@ those and marks.
 
 ## Limits
 
-| Constant                            | Value     | Why                                                                                                |
-| ----------------------------------- | --------- | -------------------------------------------------------------------------------------------------- |
-| `PDF_KEPT_SIGNATURES`               | 5         | `(default)` Kept drawn signatures, and as many initials, a person                                  |
-| `PDF_SIGNATURE_WIDTH_PT`            | 180       | `(default)` A drawn signature's natural width                                                      |
-| `PDF_INITIALS_WIDTH_PT`             | 72        | `(default)` Drawn initials' natural width                                                          |
-| `PDF_SIGNATURE_PICTURE_MAX_BYTES`   | 1,048,576 | `(default)` An uploaded signature picture; larger is scaled down                                   |
-| `PDF_CERTIFICATE_FILE_MAX_BYTES`    | 1,048,576 | `(default)` A certificate file; real ones are a few kilobytes                                      |
-| `PDF_SIGNATURE_FIELD_MAX_CHARS`     | 200       | `(default)` A reason, a place or contact details given when signing                                |
-| `PDF_PARTICIPANT_SIGNING_MAX_BYTES` | measured  | The largest stored file the room bakes for a Participant's signature: its peak memory, with margin |
-| `PDF_SIGNATURE_ADDITION_MAX_BYTES`  | 8,388,608 | `(default)` What may follow the bake in a Participant's signed file: a signature with its DSS      |
-| `PDF_SIGNATURE_RESERVED_BYTES`      | 32,768    | `(default)` Room kept in the file for the signature's bytes; a B-B signature is about 25 KB in all |
-| `PDF_MAX_SIGNATURES`                | 1,000     | `(default)` Signatures read from one file; more are kept in the file and not listed                |
-| `PDF_SIGNATURE_MAX_BYTES`           | 1,048,576 | `(default)` One signature's bytes read; a signature with its certificates is tens of kilobytes     |
-| `PDF_MAX_SIGNATURES_CHECKED`        | 200       | `(default)` Signatures checked on open; more are checked when their row is opened                  |
+| Constant                             | Value     | Why                                                                                                 |
+| ------------------------------------ | --------- | --------------------------------------------------------------------------------------------------- |
+| `PDF_KEPT_SIGNATURES`                | 5         | `(default)` Kept drawn signatures, and as many initials, a person                                   |
+| `PDF_SIGNATURE_WIDTH_PT`             | 180       | `(default)` A drawn signature's natural width                                                       |
+| `PDF_INITIALS_WIDTH_PT`              | 72        | `(default)` Drawn initials' natural width                                                           |
+| `PDF_SIGNATURE_PICTURE_MAX_BYTES`    | 1,048,576 | `(default)` An uploaded signature picture; larger is scaled down                                    |
+| `PDF_CERTIFICATE_FILE_MAX_BYTES`     | 1,048,576 | `(default)` A certificate file; real ones are a few kilobytes                                       |
+| `PDF_SIGNATURE_FIELD_MAX_CHARS`      | 200       | `(default)` A reason, a place or contact details given when signing                                 |
+| `PDF_PARTICIPANT_SIGNING_MAX_BYTES`  | 8,388,608 | Measured: a check peaks 61 MB over an empty file's at 8 MB, half of a room's 128 MB                 |
+| `PDF_SIGNATURE_ADDITION_MAX_BYTES`   | 8,388,608 | `(default)` What may follow the bake in a Participant's signed file: a signature with its DSS       |
+| `PDF_SIGNATURE_ADDITION_MAX_OBJECTS` | 10,000    | `(default)` Objects in what follows the bake: a signature, its field, appearance and DSS are dozens |
+| `PDF_SIGNATURE_RESERVED_BYTES`       | 32,768    | `(default)` Room kept in the file for the signature's bytes; a B-B signature is about 25 KB in all  |
+| `PDF_MAX_SIGNATURES`                 | 1,000     | `(default)` Signatures read from one file; more are kept in the file and not listed                 |
+| `PDF_SIGNATURE_MAX_BYTES`            | 1,048,576 | `(default)` One signature's bytes read; a signature with its certificates is tens of kilobytes      |
+| `PDF_MAX_SIGNATURES_CHECKED`         | 200       | `(default)` Signatures checked on open; more are checked when their row is opened                   |
 
 ## Share roles
 
