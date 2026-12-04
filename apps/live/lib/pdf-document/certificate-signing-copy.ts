@@ -1,6 +1,10 @@
 // What the certificate signature dialog says (docs/specs/035-pdf-documents/signing.md "Certificate signatures" and
 // "Errors"): whom a certificate names, the time from this computer, and each refusal in words. Dates are en-GB, long.
-import type { SignerCertificate } from '@livedoc/pdf-documents';
+import {
+  PDF_SIGNING_COVER_NAMES,
+  SigningCover,
+  type SignerCertificate,
+} from '@livedoc/pdf-documents';
 import type { CertificateRefused } from '@livedoc/pdf-documents/signing';
 import type { SignOutcome } from './pdf-certificate-sign';
 
@@ -89,3 +93,48 @@ export function appearanceLines(
 /** The notice bar's sentence while a visible signature's place is chosen. */
 export const CHOOSE_PLACE_COPY =
   'Drag a box for the signature, or choose a signature field. Esc goes back.';
+
+/** "2 marks", "1 mark". */
+const counted = (count: number, one: string, many: string): string =>
+  `${count} ${count === 1 ? one : many}`;
+
+/** "Ada", "Ada and Bo", "Ada, Bo and Cy". */
+const listed = (parts: readonly string[]): string =>
+  parts.length < 2 ? (parts[0] ?? '') : `${parts.slice(0, -1).join(', ')} and ${parts.at(-1)}`;
+
+/** A change kind's count and its words, in the order What it covers says them. */
+const KINDS: ReadonlyArray<
+  readonly [Exclude<keyof SigningCover, 'pages' | 'names'>, string, string]
+> = [
+  ['marks', 'mark', 'marks'],
+  ['fieldValues', 'field value', 'field values'],
+  ['comments', 'comment', 'comments'],
+  ['removals', 'removal', 'removals'],
+  ['turns', 'turned page', 'turned pages'],
+];
+
+/**
+ * What a signature will cover, line by line (signing.md "Certificate signatures": What it covers): the pages, then the
+ * live changes waiting to be written in by kind and who made them, or that none wait.
+ */
+export function coverLines(cover: SigningCover): string[] {
+  const pages =
+    cover.pages === 1
+      ? 'The 1 page, as it shows now.'
+      : `All ${cover.pages} pages, as they show now.`;
+  if (!SigningCover.waiting(cover)) return [pages, 'No changes wait to be written in.'];
+  const kinds = KINDS.flatMap(([kind, one, many]) => {
+    const count = cover[kind];
+    return count > 0 ? [counted(count, one, many)] : [];
+  });
+  const lines = [pages, `Written in as it is signed: ${kinds.join(', ')}.`];
+  const { names } = cover;
+  if (names.length === 0) return lines;
+  const others = names.length - PDF_SIGNING_COVER_NAMES;
+  const shown = names.slice(0, PDF_SIGNING_COVER_NAMES);
+  lines.push(`By ${listed(others > 0 ? [...shown, counted(others, 'other', 'others')] : shown)}.`);
+  return lines;
+}
+
+/** A file chosen as a visible signature's graphic that is not one (signing.md "The visible appearance"). */
+export const GRAPHIC_REFUSED_COPY = 'Choose a PNG or JPEG picture of at most 1 MB.';

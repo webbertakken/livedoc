@@ -33,7 +33,9 @@ import {
 // dialog reads a .p12 in the page and says a wrong password or an expired certificate in words; signed, the bake
 // with its live changes becomes the stored file, the panel lists the signature intact, and the file downloaded
 // passes poppler's check of its signature and qpdf's of its structure. "Visible or not", "Choosing the place": shown on
-// a page, Sign asks where (Escape goes back), a press or a drag chooses it, and its appearance is real text.
+// a page, Sign asks where (Escape goes back), a press or a drag chooses it, and its appearance is real text. "What it
+// covers": the details step lists the pages and the live changes about to be written in; "Its graphic": a picture
+// chosen is drawn in the appearance, a file that is no picture refused in words.
 
 const CHOOSE_PLACE = 'Drag a box for the signature, or choose a signature field. Esc goes back.';
 
@@ -119,6 +121,32 @@ test('signing with a certificate makes the signed bake the stored file, intact a
   await dialog.getByLabel('Reason').fill('I approve');
   await dialog.getByLabel('Place').fill('London');
   await expect(dialog.getByRole('checkbox', { name: 'Show it on a page' })).toBeChecked();
+  // What it covers: both pages, and the rectangle about to be written in, by whoever drew it.
+  const covers = dialog.getByRole('list', { name: 'What it covers' }).getByRole('listitem');
+  await expect(covers).toHaveText([
+    'All 2 pages, as they show now.',
+    'Written in as it is signed: 1 mark.',
+    /^By .+\.$/,
+  ]);
+  // Its graphic: None at first; a file that is no picture refused in words, then a PNG taken.
+  const graphic = dialog.getByRole('radiogroup', { name: 'Graphic' });
+  await expect(graphic.getByRole('radio', { name: 'None' })).toBeChecked();
+  const choosePicture = dialog.getByLabel('Choose a picture…');
+  await choosePicture.setInputFiles({
+    name: 'notes.txt',
+    mimeType: 'text/plain',
+    buffer: Buffer.from('not a picture'),
+  });
+  await expect(dialog.getByRole('alert')).toHaveText(
+    'Choose a PNG or JPEG picture of at most 1 MB.',
+  );
+  await choosePicture.setInputFiles({
+    name: 'signature.png',
+    mimeType: 'image/png',
+    buffer: Buffer.from(pngOf(60, 20, [20, 40, 120, 255])),
+  });
+  await expect(graphic.getByRole('radio', { name: 'signature.png' })).toBeChecked();
+  await expect(dialog.getByRole('alert')).toHaveCount(0);
   // A file with no fields offers no lock.
   await expect(dialog.getByRole('checkbox', { name: 'Lock the fields after signing' })).toHaveCount(
     0,
@@ -162,6 +190,10 @@ test('signing with a certificate makes the signed bake the stored file, intact a
       .getByRole('button', { name: /^Rectangle by / }),
   ).toHaveCount(1);
   await page.screenshot({ path: test.info().outputPath('pdf-certificate-signing-panel.png') });
+  // The appearance where the press placed it: the graphic left of the lines.
+  await page
+    .getByRole('region', { name: 'Page 1 of 2' })
+    .screenshot({ path: test.info().outputPath('pdf-certificate-signing-graphic.png') });
 
   // The file downloaded: its signature valid to poppler and shown on page one as real text, its structure sound to
   // qpdf, the rectangle written in.
@@ -173,6 +205,9 @@ test('signing with a certificate makes the signed bake the stored file, intact a
   expect(text).toContain('(Signed by Ada Lovelace) Tj');
   expect(text).toContain('(Reason: I approve) Tj');
   expect(text).toContain('(Place: London) Tj');
+  // The graphic, an image in the appearance with its see-through as a soft mask.
+  expect(text).toContain('/Subtype /Image');
+  expect(text).toContain('/SMask');
   const file = join(mkdtempSync(join(tmpdir(), 'pdf-certificate-signed-')), 'signed.pdf');
   writeFileSync(file, signed);
   const checked = execFileSync('pdfsig', ['-nocert', file], { encoding: 'utf8' });

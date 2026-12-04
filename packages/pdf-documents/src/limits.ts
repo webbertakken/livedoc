@@ -224,6 +224,14 @@ export const PDF_CERTIFICATE_BOX_MIN_PT = 24;
 export const PDF_CERTIFICATE_TEXT_MAX_PT = 12;
 /** (default) The smallest; below it the lines are cut at the box. Safe range: 3 to 8. */
 export const PDF_CERTIFICATE_TEXT_MIN_PT = 4;
+/** (default) The most of a visible signature's width its graphic takes (signing.md "The visible appearance": Its
+ *  graphic). Safe range: 0.25 to 0.6. */
+export const PDF_CERTIFICATE_GRAPHIC_SHARE = 0.4;
+/** (default) The space kept round the graphic, inside the frame, in points. Safe range: 0 to 6. */
+export const PDF_CERTIFICATE_GRAPHIC_INSET_PT = 2;
+/** (default) Names What it covers lists before "and 2 others" (signing.md "Certificate signatures"). Safe range: 1
+ *  to 6. */
+export const PDF_SIGNING_COVER_NAMES = 3;
 /**
  * (default) Objects in what follows the bake: a signature, its field, its appearance and its DSS are a few dozen.
  * Safe range: 64 to 100,000.

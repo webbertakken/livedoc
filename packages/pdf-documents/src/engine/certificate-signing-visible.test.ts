@@ -10,10 +10,12 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import {
   formPdf,
   markFaceFiles,
+  pngOf,
   rawPdf,
   readerWasm,
   signaturesPdf,
   textPdf,
+  TINY_JPEG,
 } from '../testing/fixtures';
 import {
   readCertificateFile,
@@ -129,6 +131,41 @@ describe('signing visibly in a box drawn on a page', () => {
       ok: false,
       reason: 'failed',
     });
+  });
+
+  // "The visible appearance": Its graphic, an image in the appearance, a PNG's see-through its soft mask.
+  it('draws a PNG graphic left of the lines, its see-through a soft mask', async () => {
+    const stored = await textPdf(1);
+    const graphic = { type: 'png', bytes: pngOf(40, 20, [0, 0, 128, 200]) } as const;
+    const signed = await sign(stored, {
+      visible: {
+        place: { kind: 'box', page: 0, rect: [72, 600, 252, 654] },
+        lines: LINES,
+        graphic,
+      },
+    });
+    await checked(stored, signed);
+    const added = tailText(stored, signed);
+    expect(added).toContain('/Subtype /Image');
+    expect(added).toContain('/SMask');
+    expect(added).toMatch(/\/Im0 Do/);
+    expect(added).toContain('(Signed by Ada Lovelace) Tj');
+  });
+
+  it('draws a JPEG graphic as its own bytes, and refuses bytes that are not the picture they say', async () => {
+    const stored = await textPdf(1);
+    const place = { kind: 'box', page: 0, rect: [72, 600, 252, 654] } as const;
+    const signed = await sign(stored, {
+      visible: { place, lines: LINES, graphic: { type: 'jpeg', bytes: TINY_JPEG } },
+    });
+    await checked(stored, signed);
+    expect(tailText(stored, signed)).toContain('/Filter /DCTDecode');
+    expect(
+      await signWithCertificate(stored, signer, {
+        now: NOW,
+        visible: { place, lines: LINES, graphic: { type: 'png', bytes: TINY_JPEG } },
+      }),
+    ).toEqual({ ok: false, reason: 'failed' });
   });
 
   it('numbers its field after the fields the form has, and refuses a page the file lacks', async () => {

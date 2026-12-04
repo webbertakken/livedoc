@@ -7,7 +7,11 @@
 // go; "Lock after signing" is passed only where the file has fields.
 import { act, renderHook } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { PDF_CERTIFICATE_FILE_MAX_BYTES, type SignerCertificate } from '@livedoc/pdf-documents';
+import {
+  PDF_CERTIFICATE_FILE_MAX_BYTES,
+  type CustomStampRecord,
+  type SignerCertificate,
+} from '@livedoc/pdf-documents';
 import { readCertificateFile, signWithCertificate } from '@livedoc/pdf-documents/signing';
 import { debugLog } from '@/lib/debug-log';
 import { track } from '@/lib/telemetry';
@@ -320,6 +324,50 @@ describe('usePdfCertificateSigning', () => {
         SIGNER,
         expect.not.objectContaining({ lock: true }),
       );
+    });
+
+    // "The visible appearance": Its graphic, handed to the signing with the place; one unread fails it.
+    it('signs with the graphic chosen, and not at all where a kept one cannot be read', async () => {
+      signedThrough();
+      vi.mocked(signWithCertificate).mockResolvedValue({ ok: true, bytes: new Uint8Array([2]) });
+      const png = Uint8Array.of(0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a);
+      const stamp = {
+        id: 's1',
+        signing: 'signature',
+        picture: { key: 'k'.repeat(64), type: 'png', width: 9, height: 3 },
+      } as unknown as CustomStampRecord;
+      const read = vi.fn(async () => png.slice());
+      const { result } = renderHook(() =>
+        usePdfCertificateSigning({
+          deps: DEPS,
+          kept: { stamps: [stamp], pictures: new Map(), read },
+        }),
+      );
+      await readAda(result, true);
+      act(() => result.current.signing.graphic.choose({ kind: 'kept', id: 's1' }));
+      act(() => result.current.signing.sign());
+      await act(async () => result.current.signing.choosePlace(PLACE, 'press'));
+      expect(signWithCertificate).toHaveBeenCalledWith(
+        expect.anything(),
+        SIGNER,
+        expect.objectContaining({
+          visible: expect.objectContaining({ graphic: { type: 'png', bytes: png } }),
+        }),
+      );
+      expect(result.current.signing.graphic.choice).toEqual({ kind: 'none' });
+
+      read.mockRejectedValue(new Error('offline'));
+      vi.mocked(signStoredFile).mockClear();
+      await readAda(result, true);
+      act(() => result.current.signing.graphic.choose({ kind: 'kept', id: 's1' }));
+      act(() => result.current.signing.sign());
+      await act(async () => result.current.signing.choosePlace(PLACE, 'press'));
+      expect(signStoredFile).not.toHaveBeenCalled();
+      expect(result.current.signing).toMatchObject({
+        step: 'details',
+        problem: SIGN_REFUSED_COPY.failed,
+      });
+      expect(debugLog).toHaveBeenCalledWith('[pdf] sign-refused reason=failed', 'Error');
     });
   });
 });

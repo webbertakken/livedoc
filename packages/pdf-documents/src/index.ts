@@ -141,6 +141,7 @@ export {
   type SummarySection,
   type SummaryThread,
 } from './comments-summary';
+export { SigningCover } from './signing-cover';
 export { PDF_REVIEWING_ROOTS, pdfLevelAsked, type PdfLevelAsked } from './level-asked';
 export { pdfDigest, type PdfDigest } from './digest';
 export { pdfCollabRows, pdfThreadLabel } from './collab-rows';

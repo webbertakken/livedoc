@@ -5,10 +5,10 @@ signatures a file arrives with (how each is encoded, its time by the signer's cl
 a certifying one allows, whom its certificate names) and checks each; the signatures panel, the title row's signature
 chip and the two signed notices; drawn signatures and initials (the dialog's three ways, keeping them, the Sign
 control, placing by a press, by Enter or into a signature field, Manage signatures, the panel's drawn rows); signing
-with a certificate at B-B, not visible or visible in a box or an empty signature field, and Lock after signing. Not
-built: View signed version, Compare with now, the changes listed under what a signature covers, the visible
-signature's page button, a visible signature's graphic, the list of what a signature will cover, time stamps (B-T,
-B-LT, a time stamp alone, verification information after signing) and certifying.
+with a certificate at B-B, not visible or visible in a box or an empty signature field, with or without a graphic,
+Lock after signing, and the list of what a signature will cover. Not built: View signed version, Compare with now, the
+changes listed under what a signature covers, the visible signature's page button, time stamps (B-T, B-LT, a time
+stamp alone, verification information after signing) and certifying.
 
 Two things are called a signature, and a [PDF document](pdf-document.md) has both (ruling C4): a **drawn signature**,
 a picture of a signature placed on a page, and a **certificate signature**, a cryptographic signature over the file's
@@ -102,6 +102,13 @@ document out for signature, and certificates issued by LiveDoc, are left out. Si
   ([Saving](saving.md#when-the-stored-file-is-replaced)). Changes made after it sit on top as live changes.
 - **Before signing**, the dialog lists what the signature will cover: pages, marks, field values, and who made the
   live changes about to be written in, so a person signs what they see.
+- **What it covers** `(default)`: the details step's list, kept current while the dialog is open. First "All 3 pages,
+  as they show now." ("The 1 page, as it shows now." for one). Then, where live changes wait to be written in,
+  "Written in as it is signed: 2 marks, 1 field value, 1 comment, 1 removal, 1 turned page.", naming only the kinds
+  there are, in that order: marks added or changed, field values, comments made here, marks, fields or objects
+  removed, pages turned. Then "By Ada Lovelace and Grace Hopper.": the names the marks, field values and comments
+  carry, sorted, the first `PDF_SIGNING_COVER_NAMES` and then "and 2 others" ("and 1 other"). With none waiting:
+  "No changes wait to be written in."
 - **Levels**: LiveDoc signs at **PAdES B-B** always: the signature and the signer's certificate, with the time from
   the signer's own clock, and says so ("Time from this computer"). Where the host has configured a time stamp
   authority, the dialog offers **Add a trusted time stamp** (B-T), and **Add verification information** (B-LT), which
@@ -114,6 +121,14 @@ document out for signature, and certificates issued by LiveDoc, are left out. Si
   `PDF_CERTIFICATE_TEXT_MAX_PT` down to `PDF_CERTIFICATE_TEXT_MIN_PT` at which they fit the box, and cut at the box
   below that. They are set in Helvetica, or in the mark faces where Helvetica lacks a character
   ([Marks](marks.md#words-in-every-script)).
+- **Its graphic** `(default)`: while **Show it on a page** is ticked, the details step offers **Graphic**: **None**
+  (chosen at first), each kept signature by its picture, and **Choose a picture…**, a PNG or JPEG of at most
+  `PDF_SIGNATURE_PICTURE_MAX_BYTES`; any other file reads "Choose a PNG or JPEG picture of at most 1 MB." and is not
+  taken. Chosen, the graphic stands in the box's left part, at most `PDF_CERTIFICATE_GRAPHIC_SHARE` of its width and
+  its whole height less `PDF_CERTIFICATE_GRAPHIC_INSET_PT` all round, its shape kept and centred there; the lines
+  take the rest of the box. In the file it is an image in the appearance, a PNG's see-through its soft mask, written
+  in the signing's own addition. A kept signature's picture is read as the Sign control reads it; one that cannot be
+  read refuses the signing as one that could not be made.
 - **Lock after signing** (a tick in the dialog, **Lock the fields after signing**, unticked `(default)`, offered
   where the file has fields): the signature locks every field, so no value changes afterwards; marks and further
   signatures are still additions on top. In the file, the field's `/Lock` locks all fields and the signature carries
@@ -244,6 +259,9 @@ those and marks.
 | `PDF_CERTIFICATE_BOX_MIN_PT`         | 24        | `(default)` A drag narrower or lower than this is a press                                           |
 | `PDF_CERTIFICATE_TEXT_MAX_PT`        | 12        | `(default)` The largest size a visible signature's lines are set at                                 |
 | `PDF_CERTIFICATE_TEXT_MIN_PT`        | 4         | `(default)` The smallest; below it the lines are cut at the box                                     |
+| `PDF_CERTIFICATE_GRAPHIC_SHARE`      | 0.4       | `(default)` The most of a visible signature's width its graphic takes                               |
+| `PDF_CERTIFICATE_GRAPHIC_INSET_PT`   | 2         | `(default)` The space kept round the graphic, inside the frame                                      |
+| `PDF_SIGNING_COVER_NAMES`            | 3         | `(default)` Names What it covers lists before "and 2 others"                                        |
 | `PDF_SIGNATURE_RESERVED_BYTES`       | 32,768    | `(default)` Room kept in the file for the signature's bytes; a B-B signature is about 25 KB in all  |
 | `PDF_MAX_SIGNATURES`                 | 1,000     | `(default)` Signatures read from one file; more are kept in the file and not listed                 |
 | `PDF_SIGNATURE_MAX_BYTES`            | 1,048,576 | `(default)` One signature's bytes read; a signature with its certificates is tens of kilobytes      |
@@ -277,11 +295,12 @@ F7, ruled: a Participant signs, with drawn and with certificate signatures.
   `Pdf · Selected · InvalidateSignatures.<Edit|Cancel>`. Never a signer's name, a reason or a certificate's contents.
 - Fingerprints: `[pdf] signatures-checked count=<n> intact=<n> changed=<n> unchecked=<n> ms=<n>`,
   `[pdf] signed level=<level> bytes=<n> ms=<n>`, `[pdf] sign-refused reason=<reason>` (`wrong_password`,
-  `not_a_certificate_file`, `expired`, `not_yet_valid`, `not_for_signing`, `damaged`, `changed`, `not_an_addition`,
-  `not_the_bake`, `not_a_signature`, `cannot_check_size`, `cannot_check_protected`, `cannot_check_calculated`,
-  `failed`); `[pdf] sign-place-chosen way=<drag|press|key|field>` where a visible signature's place was chosen, and
-  `[pdf] sign-place-let-go` where it was let go; `[pdf] sign-faces-stored count=<n>` where a Participant's browser
-  stored the mark faces for the room, and `[pdf] sign-faces-failed` where one could not be; in the room,
+  `not_a_certificate_file`, `not_a_picture`, `expired`, `not_yet_valid`, `not_for_signing`, `damaged`, `changed`,
+  `not_an_addition`, `not_the_bake`, `not_a_signature`, `cannot_check_size`, `cannot_check_protected`,
+  `cannot_check_calculated`, `failed`); `[pdf] sign-place-chosen way=<drag|press|key|field>` where a visible
+  signature's place was chosen, and `[pdf] sign-place-let-go` where it was let go; `[pdf] sign-faces-stored count=<n>`
+  where a Participant's browser stored the mark faces for the room, and `[pdf] sign-faces-failed` where one could
+  not be; in the room,
   `[pdf] signature-check-refused reason=<name> found=<what>` with the room's refusal's name, and
   `[pdf] signature-checked bytes=<n> ms=<n>`; in the page,
   `[pdf] signature-placed way=<drawn|typed|uploaded|kept> field=<bool>`, `[pdf] signature-kept kind=<kind>`,

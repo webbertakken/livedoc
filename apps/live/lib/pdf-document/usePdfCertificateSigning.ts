@@ -5,10 +5,15 @@
 // loaded only now, so the main bundle never carries it); then whom it names, the reason, place and contact details,
 // and Sign, which signs the bake and makes it the stored file (pdf-certificate-sign.ts). Shown on a page (ticked at
 // first), Sign first asks where: the dialog steps aside while the place is chosen, and signs once it is; Escape lets
-// the place go. Lock after signing is offered where the file has fields. The file, its password and its key are held
-// in memory alone, never stored, logged or sent, and dropped when the dialog closes.
+// the place go. Lock after signing is offered where the file has fields. The details step lists what the signature will
+// cover, kept current, and a visible one may carry a graphic (useCertificateGraphic). The file, its password and its
+// key are held in memory alone, never stored, logged or sent, and dropped when the dialog closes.
 import { useCallback, useMemo, useState } from 'react';
-import { PDF_CERTIFICATE_FILE_MAX_BYTES, type SignerCertificate } from '@livedoc/pdf-documents';
+import {
+  PDF_CERTIFICATE_FILE_MAX_BYTES,
+  type SignerCertificate,
+  type SigningCover,
+} from '@livedoc/pdf-documents';
 import type {
   CertificateRead,
   CertificateRefused,
@@ -24,6 +29,12 @@ import {
 } from './certificate-signing-copy';
 import { signStoredFile, type PdfSigningDeps, type SignOutcome } from './pdf-certificate-sign';
 import { SIGN_CERTIFICATE_SIGNATURE } from './pdf-menus';
+import {
+  useCertificateGraphic,
+  type CertificateGraphic,
+  type KeptGraphics,
+} from './useCertificateGraphic';
+import { useSigningCover } from './useSigningCover';
 
 const loadSigning = () => import('@livedoc/pdf-documents/signing');
 const loadFaceFiles = () => import('@livedoc/pdf-documents/mark-face-files');
@@ -66,6 +77,10 @@ export type CertificateSigning = {
   readonly lockable: boolean;
   /** Whether the place is being chosen: the dialog steps aside meanwhile. */
   readonly placing: boolean;
+  /** What the signature will cover, on the details step. */
+  readonly cover: SigningCover | null;
+  /** A visible signature's graphic. */
+  readonly graphic: CertificateGraphic;
   readonly setVisible: (visible: boolean) => void;
   readonly setLock: (lock: boolean) => void;
   /** The place chosen: the dialog returns and signs there. */
@@ -91,11 +106,14 @@ const refusedFile = (refused: CertificateRefused): string => {
 export function usePdfCertificateSigning({
   deps,
   lockable = false,
+  kept = null,
 }: {
   // The room, or This Browser's, and the open file, where this person may sign; null where signing is not offered.
   deps: PdfSigningDeps | null;
   // Whether the file has fields, so Lock after signing is offered.
   lockable?: boolean;
+  // The person's kept signatures, offered as a graphic; null where none may be.
+  kept?: KeptGraphics | null;
 }): { actions: OfficeActions; signing: CertificateSigning } {
   const [step, setStep] = useState<CertificateSigningStep | null>(null);
   const [busy, setBusy] = useState(false);
@@ -110,6 +128,8 @@ export function usePdfCertificateSigning({
   const [placing, setPlacing] = useState(false);
   // The key, held where nothing draws or logs it.
   const [signer, setSigner] = useState<Signer | null>(null);
+  const { graphic, resolve: resolveGraphic, reset: resetGraphic } = useCertificateGraphic(kept);
+  const cover = useSigningCover(deps?.doc ?? null, deps?.pages ?? 0, step === 'details');
 
   const drop = useCallback(() => {
     setSigner(null);
@@ -126,8 +146,9 @@ export function usePdfCertificateSigning({
     setDetails(NO_DETAILS);
     setVisible(true);
     setLock(false);
+    resetGraphic();
     setStep(null);
-  }, [drop]);
+  }, [drop, resetGraphic]);
 
   // Signing withdrawn while the dialog is open (Viewing, a lower level): it closes, and drops what it holds.
   const offered = deps !== null;
@@ -187,19 +208,23 @@ export function usePdfCertificateSigning({
       setProblem(null);
       const at = new Date();
       const lines = appearanceLines(certificate, details, at);
-      void signStoredFile(deps, async (baked) => {
-        const [{ signWithCertificate }, { fetchMarkFace }] = await Promise.all([
-          loadSigning(),
-          loadFaceFiles(),
-        ]);
-        return signWithCertificate(baked, held, {
-          ...details,
-          now: at,
-          ...(place ? { visible: { place, lines } } : {}),
-          ...(lockable && lock ? { lock: true } : {}),
-          faces: fetchMarkFace,
+      void (async () => {
+        // A kept signature's picture is read before anything is baked: one that cannot be read fails the signing.
+        const shown = place ? await resolveGraphic() : null;
+        return signStoredFile(deps, async (baked) => {
+          const [{ signWithCertificate }, { fetchMarkFace }] = await Promise.all([
+            loadSigning(),
+            loadFaceFiles(),
+          ]);
+          return signWithCertificate(baked, held, {
+            ...details,
+            now: at,
+            ...(place ? { visible: { place, lines, ...(shown ? { graphic: shown } : {}) } } : {}),
+            ...(lockable && lock ? { lock: true } : {}),
+            faces: fetchMarkFace,
+          });
         });
-      })
+      })()
         .catch((error: unknown): SignOutcome => {
           debugLog(
             '[pdf] sign-refused reason=failed',
@@ -217,7 +242,7 @@ export function usePdfCertificateSigning({
           close();
         });
     },
-    [deps, signer, certificate, busy, details, lockable, lock, close],
+    [deps, signer, certificate, busy, details, lockable, lock, close, resolveGraphic],
   );
 
   const sign = useCallback(() => {
@@ -257,6 +282,8 @@ export function usePdfCertificateSigning({
       lock,
       lockable,
       placing,
+      cover,
+      graphic,
       setVisible: (value) => {
         if (!busy) setVisible(value);
       },
