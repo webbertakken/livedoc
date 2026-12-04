@@ -118,7 +118,8 @@ function write(
           'trailer\n<</Root 1 0 R>>',
           '%%EOF',
         ];
-  return new TextEncoder().encode(`${lines.join('\n')}\n`);
+  // Copied: an encoder answers a view over any buffer, and a download takes one of its own.
+  return Uint8Array.from(new TextEncoder().encode(`${lines.join('\n')}\n`));
 }
 
 /** What reading collects: the entries, at most `PDF_MAX_FIELDS`, each value cut at a field's longest. */
