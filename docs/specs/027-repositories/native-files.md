@@ -12,16 +12,17 @@ nearest base, every other change listed and the file kept until `--take file|liv
 file moved or renamed in the repository, changed or not, moves and renames its document; one deleted there, on
 the main git branch or outside git, moves its document to the Trash. One signed-in end-to-end test drives the CLI
 as it ships through all of it (`apps/live/e2e/account/repository-sync-text.spec.ts`). `[git] commit` commits and
-pushes a sync, and the records merge in git by their driver. Ahead: PDF documents as an adapter, branches (they wait
-on document branches), and `--watch` on native files.
+pushes a sync, and the records merge in git by their driver. Ahead: spreadsheets and PDF documents as adapters,
+branches (they wait on document branches), and `--watch` on native files.
 Pages and file documents wait on their own plans: the [markdown tab](../031-markdown/markdown-tab.md) and the
 [file tab](../006-document/file-tab.md) they are written from are not built yet, so their sections below describe
 where they are going.
 
 A **native file** is a document in its own file form: a page as its `.md` file, a file document as its bytes, a PDF
 document as its `.pdf`, a [text document](../034-text-documents/text-document.md) as its `.fodt`, `.odt` or
-`.docx`. A [repository link](repository-link.md) at the `files` level writes every covered page, file document, PDF
-document and text document as a native file, so whoever reads the repository with `rg`, `cat` or GitHub reads
+`.docx`, a [spreadsheet](../029-sheets/spreadsheet.md) as its `.fods`, `.ods` or `.xlsx`. A
+[repository link](repository-link.md) at the `files` level writes every covered page, file document, PDF document,
+text document and spreadsheet as a native file, so whoever reads the repository with `rg`, `cat` or GitHub reads
 exactly what people edit in LiveDoc, and it folds the changes made to those files back in.
 
 Everything in [Repository link](repository-link.md) holds here; this spec adds what a file that _is_ the document
@@ -43,6 +44,7 @@ At the `files` level, per covered document:
 | A file document: one [file tab](../006-document/file-tab.md) | `<name>.<extension>`: its bytes, with the executable bit when it carries one                          |
 | A text document: one text document tab                       | `<name>.fodt`, or `<name>.odt` ([its form](#a-text-documents-form)), for ODF; `<name>.docx` for OOXML |
 | A [PDF document](../035-pdf-documents/pdf-document.md)       | `<name>.pdf`: its bake, the stored file with every live change written in                             |
+| A spreadsheet: one spreadsheet tab                           | `<name>.fods`, or `<name>.ods` ([its form](#a-spreadsheets-form)), for ODF; `<name>.xlsx` for OOXML   |
 | Any other document                                           | The mirror file and the outline file ([Repository link](repository-link.md#mirror-levels))            |
 | A document of these kinds that has gained tabs               | Its native file for its **native tab**, plus a mirror file and an outline file for the other tabs     |
 | A document a page embeds as an image                         | Also `<slug>.livedoc.svg`: its first tab drawn, so the page shows it on GitHub too                    |
@@ -59,6 +61,17 @@ At the `files` level, per covered document:
 
 ```toml
 [text-documents]
+form = "flat"                      # flat | package; default flat
+```
+
+- <a id="a-spreadsheets-form"></a>**A spreadsheet's form**, as a text document's: an ODF spreadsheet is written as its
+  flat file (`.fods`) by default, `[spreadsheets] form = "package"` writes `.ods`; an OOXML one is always its
+  `.xlsx`. The bytes are the file the spreadsheet downloads as at the recorded revision, every formula's value
+  cached beside it ([Files and print](../029-sheets/files-and-print.md#repositories)); changing the form moves each
+  file as a text document's does.
+
+```toml
+[spreadsheets]
 form = "flat"                      # flat | package; default flat
 ```
 
@@ -117,7 +130,8 @@ branches that change different documents never touch the same file.
 - A record names the file's `path` (relative to the link's `dir`, POSIX separators), the document, its native tab,
   the [document branch](../006-document/document-branches.md) (absent for main) and the revision the file holds (a
   live tab's, a text document's or a PDF's, is its
-  [live revision](../006-document/kinds-outside-the-canvas.md#the-revision)), and `"git":"out"` when the file is
+  [live revision](../006-document/kinds-outside-the-canvas.md#the-revision); a spreadsheet's, the number of the last
+  write its room stored, [its history's](../029-sheets/sheet-store.md#history) `seq`), and `"git":"out"` when the file is
   [kept out of git](committed-files.md). A branch name's `/` is a directory, as git's refs are.
 - A record is one line of JSON, its keys in the order above, ending in a newline, so equal records are equal bytes.
 - It holds no time, so a sync at unchanged revisions writes the same bytes, as a mirror file does.
@@ -173,11 +187,17 @@ file put back, or its record removed (the document is then `new` and written aga
   ([Markdown tab](../031-markdown/markdown-tab.md#reading-a-file)); a file whose bytes are a PDF becomes a PDF
   document ([Repository sync](../035-pdf-documents/files-print-and-sync.md#repository-sync)); a `.fodt`, `.odt` or
   `.docx` that reads as a text document becomes one
-  ([Repository sync](../034-text-documents/agents-and-sync.md#repository-sync)); everything else becomes a file
-  document.
+  ([Repository sync](../034-text-documents/agents-and-sync.md#repository-sync)); a `.fods`, `.ods` or `.xlsx` that
+  reads as a spreadsheet becomes one ([Files and print](../029-sheets/files-and-print.md#repositories)); everything
+  else becomes a file document.
 - **A text document** is adopted from a `.fodt` whose bytes are XML holding an `office:document`, or a `.odt` or
   `.docx` whose bytes are a zip package, of up to `TEXT_DOCUMENT_FILE_BYTES_MAX`; the api opens it as File › Open
   does, in its format. A file the api refuses is reported with the refusal's words and left as it is.
+- **A spreadsheet** is adopted from a `.fods` whose bytes are XML holding an `office:document`, or a `.ods` or
+  `.xlsx` whose bytes are a zip package, of up to `SPREADSHEET_FILE_BYTES_MAX`; it is opened as File › Open opens
+  one (`livedoc spreadsheet import`), in its format, its pictures to the gallery. A file that does not open is
+  reported with the reader's words and left; then its file is written and recorded as a text document's is, and it
+  prints `+ <path>  "<name>" · adopted as a spreadsheet`.
 - **Made by the person or token syncing**, as `livedoc text import` makes one; a token that may not add a document
   there is reported with the api's words, and nothing is made.
 - **Then its file is written** as the new document downloads, in the link's form (a `.odt` under the flat form
@@ -383,6 +403,46 @@ file's noted on it`. A table the file added is added; one it removed goes when L
 - **A revert** of the merge undoes its writing, and resolves the threads it added, as any changeset's notes are; the
   replies it added and removed and what it resolved or reopened stay as the merge left them, as comment threads are
   in neither a revert nor a restore.
+
+### A spreadsheet
+
+A changed `.fods`, `.ods` or `.xlsx` is read by the command line, as File › Open reads it. A file that does not
+read is reported with the reader's words and left, never written over:
+`? <path>: does not read as a spreadsheet (<words>); kept, never written over`. Two cases follow, by whether LiveDoc
+moved since the record (default).
+
+- **Only the file moved** (`ahead`: the spreadsheet's revision is the record's). The file's sheets replace the
+  spreadsheet's, as File › Import's Replace Spreadsheet replaces them
+  ([Files and print](../029-sheets/files-and-print.md#import)), credited to the person or token syncing; the
+  spreadsheet's state before it stays in its [version history](../029-sheets/review.md#version-history) to
+  restore. A spreadsheet that moved meanwhile is judged again as `diverged`. The sync then writes the spreadsheet's
+  bytes to the file, and its record, and prints `~ <path>  "<name>" · from the file · rev <a>→<b>`.
+- **Both moved** (`diverged`). A three-way merge of the base, the file and the spreadsheet as it stands, sheet by
+  sheet, a sheet being the same sheet on each side by its name:
+  - **Rows** merge as a text document's paragraphs do: a sheet's rows, each read as its cells' inputs across, are
+    merged three ways; a row the file added is inserted at its place, one it removed is deleted when LiveDoc left it
+    as the base had it, and stays, noted "Not applied from <path>: removed", otherwise.
+  - **Cells** of a row both sides hold merge one at a time, by column: a cell's input and its format, each whole,
+    only the file changed is written; the same change on both is taken once. One both changed differently keeps
+    LiveDoc's, and the file's is a [lost local value](repository-link.md#merging), noted on the cell as its note
+    "Not applied from <path>: <the file's input>", and reported
+    `? <path>: <sheet>!<cell> changed here and in LiveDoc; LiveDoc's kept, the file's noted on it`.
+  - The writes go as one write a sheet, credited to the person or token syncing, based on the revision the merge
+    read; a spreadsheet that moved meanwhile is merged again, up to `SYNC_MERGE_ATTEMPTS` times.
+  - **Every other kind of change** the file holds against the base is not applied, never dropped in silence: the file
+    is kept, its record unmoved, and the report lists each item under the file's line, as a text document's do:
+    `a sheet` (added, removed, renamed or moved), `columns` (added, removed or moved), `layout` (sizes, hidden,
+    frozen, merged ranges, filters), `a chart`, `a picture`, `a pivot table`, `a comment`, `a note`,
+    `validation`, `conditional formatting`, `named ranges`, `protection`, `print settings` or `an element`, with
+    the sheet's name. Both files are compared by what they mean, so a file saved again unchanged lists nothing:
+    cached values, styles nobody uses and who saved it and when are never items.
+  - With nothing left unapplied, the sync writes the spreadsheet's bytes to the file and its record, and prints
+    `~ <path>  "<name>" · merged from the file · rev <a>→<b>`.
+- **`--take file <path>`** replaces the spreadsheet's sheets with the file's, as when only the file moved;
+  **`--take livedoc <path>`** writes the spreadsheet's bytes over the file.
+- **The base** is found as a text document's is ([A text document](#a-text-document)); without one the merge is
+  baseless: LiveDoc's cells stand, every cell where the file differs is a lost local value, and every other
+  difference is an item not applied.
 
 ## Renames and moves
 
