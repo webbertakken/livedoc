@@ -19,29 +19,32 @@ export type OutcomeOptions = {
 const NOT_ADOPTED_REFUSED = new Set(['folder', 'name', 'collides', 'refused']);
 
 export const exitOf = (action: SyncAction): ExitCode =>
-  action.kind === 'folder-remove'
-    ? action.failure !== undefined
-      ? EXIT.failure
-      : action.refused !== undefined
+  // A file changed as it moved exits as its fold-back does.
+  action.kind === 'native-move' && action.then
+    ? exitOf(action.then)
+    : action.kind === 'folder-remove'
+      ? action.failure !== undefined
+        ? EXIT.failure
+        : action.refused !== undefined
+          ? EXIT.rejected
+          : EXIT.done
+      : action.kind === 'report' && action.reason === 'halted'
         ? EXIT.rejected
-        : EXIT.done
-    : action.kind === 'report' && action.reason === 'halted'
-      ? EXIT.rejected
-      : action.kind === 'not-adopted'
-        ? action.why === 'failed'
-          ? EXIT.failure
-          : NOT_ADOPTED_REFUSED.has(action.why)
-            ? EXIT.rejected
-            : EXIT.done
-        : action.kind === 'transient'
-          ? action.exit
-          : action.kind === 'refuse' ||
-              action.kind === 'held' ||
-              action.kind === 'not-moved' ||
-              // A merge that left changes unapplied kept the file: it waits on a take, as a refusal does.
-              (action.kind === 'native-merge' && action.merged?.written === false)
-            ? EXIT.rejected
-            : EXIT.done;
+        : action.kind === 'not-adopted'
+          ? action.why === 'failed'
+            ? EXIT.failure
+            : NOT_ADOPTED_REFUSED.has(action.why)
+              ? EXIT.rejected
+              : EXIT.done
+          : action.kind === 'transient'
+            ? action.exit
+            : action.kind === 'refuse' ||
+                action.kind === 'held' ||
+                action.kind === 'not-moved' ||
+                // A merge that left changes unapplied kept the file: it waits on a take, as a refusal does.
+                (action.kind === 'native-merge' && action.merged?.written === false)
+              ? EXIT.rejected
+              : EXIT.done;
 
 export function linesOf(
   actions: readonly SyncAction[],
@@ -60,7 +63,9 @@ export function linesOf(
   // The once-only moves into folder-named directories, said in one line where the first would be.
   let moved = 0;
   let movedAt = -1;
-  for (const action of actions) {
+  // A move whose file changed as it moved reports the move, then its fold-back, which counts in the totals.
+  const flat = actions.flatMap((a) => (a.kind === 'native-move' && a.then ? [a, a.then] : [a]));
+  for (const action of flat) {
     if (action.kind === 'relocate' && action.automatic) {
       if (moved++ === 0) movedAt = lines.push('') - 1;
       options.ctx.log(`relocate ${action.documentId} automatic`);
@@ -74,7 +79,7 @@ export function linesOf(
       action.kind === 'write' ||
       action.kind === 'native-write' ||
       action.kind === 'adopt' ||
-      action.kind === 'native-move' ||
+      (action.kind === 'native-move' && !action.then) ||
       action.kind === 'native-send' ||
       (action.kind === 'native-merge' && action.merged?.written !== false)
     )

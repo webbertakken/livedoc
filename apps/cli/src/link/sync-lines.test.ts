@@ -33,6 +33,12 @@ describe('actionLine', () => {
       '- docs/diagrams/Specs/  folder "Specs" · would go: its documents deleted here',
     );
     expect(actionLine({ ...folder, skipped: true }, lc())).toBeNull();
+    const shared = { kind: 'report', reason: 'move-ambiguous', documentId: 'd' } as const;
+    expect(
+      actionLine({ ...shared, path: 'Plan.fodt', files: ['A.fodt'], shared: true }, lc()),
+    ).toBe(
+      '? docs/diagrams/Plan.fodt: not read as a move: docs/diagrams/A.fodt is alike enough to more than one missing file; judged as a delete and new documents',
+    );
   });
 
   it('words writes, new and behind, with or without a file', () => {

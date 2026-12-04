@@ -180,8 +180,9 @@ editor's and a page start a paragraph apart. Every preview says so.
   tab's state, as one changeset "From <path>". When both moved, its text is merged three ways by paragraph and
   character with live typing; every other change it holds is listed, and `--take file|livedoc` settles it whole. A
   file that does not read is reported and left, never applied.
-- **Moving and renaming**: a `.fodt`, `.odt` or `.docx` moved or renamed in the repository, its bytes unchanged,
-  moves its document to the folder its new directories name and renames it after the file
+- **Moving and renaming**: a `.fodt`, `.odt` or `.docx` moved or renamed in the repository, its text at least half
+  the same, moves its document to the folder its new directories name and renames it after the file, then folds its
+  changes back
   ([Renames and moves](../027-repositories/native-files.md#renames-and-moves)).
 - **Deleting**: a `.fodt`, `.odt` or `.docx` deleted in the repository, on the main git branch or outside git,
   moves its document to the Trash, unless LiveDoc changed it since, which writes it again

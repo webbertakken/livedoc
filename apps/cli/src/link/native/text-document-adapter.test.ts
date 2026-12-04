@@ -3,6 +3,7 @@ import type { VerbContext } from '@livedoc/agent-verbs';
 import { TEXT_DOCUMENT_FILE_BYTES_MAX } from '@livedoc/agent-verbs';
 import { ApiError, createApiClient } from '@livedoc/api-client';
 import { tabEtag } from '@livedoc/api-schema';
+import { writeZip } from '@livedoc/office-packages';
 import { parseLinkFile } from '../link-file';
 import { nativeAdapterOf, NATIVE_ADAPTERS } from './registry';
 import { TEXT_DOCUMENT_ADAPTER } from './text-document-adapter';
@@ -37,7 +38,36 @@ function contextOf(answer: (request: Request) => Response | Promise<Response>): 
   return { ctx, asked };
 }
 
+const ODF_TEXT = 'xmlns:text="urn:oasis:names:tc:opendocument:xmlns:text:1.0"';
+const W = 'xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"';
+const utf8 = (text: string) => new TextEncoder().encode(text);
+
 describe('the text document adapter', () => {
+  it('reads a file’s text by paragraph, for how alike two files are', async () => {
+    const body = `\n<text:h>Plan</text:h>\n<text:p>One <text:span>two</text:span></text:p><text:p/>`;
+    const fodt = `<office:document xmlns:office="urn:oasis:names:tc:opendocument:xmlns:office:1.0" ${ODF_TEXT}>${body}</office:document>`;
+    expect(await TEXT_DOCUMENT_ADAPTER.textOf(utf8(fodt), '.fodt')).toEqual([
+      'Plan',
+      'One two',
+      '',
+    ]);
+    const odt = writeZip([{ name: 'content.xml', data: utf8(fodt) }]);
+    expect(await TEXT_DOCUMENT_ADAPTER.textOf(odt, '.odt')).toEqual(['Plan', 'One two', '']);
+    const document = `<w:document ${W}><w:body><w:p><w:r><w:t>Hello</w:t></w:r></w:p><w:tbl><w:tr><w:tc><w:p><w:r><w:t>Cell</w:t></w:r></w:p></w:tc></w:tr></w:tbl></w:body></w:document>`;
+    const docx = writeZip([{ name: 'word/document.xml', data: utf8(document) }]);
+    expect(await TEXT_DOCUMENT_ADAPTER.textOf(docx, '.docx')).toEqual(['Hello', 'Cell']);
+  });
+
+  it('reads no text from a file that does not read', async () => {
+    expect(await TEXT_DOCUMENT_ADAPTER.textOf(utf8('<not xml'), '.fodt')).toBeNull();
+    expect(await TEXT_DOCUMENT_ADAPTER.textOf(utf8('not a zip'), '.odt')).toBeNull();
+    expect(await TEXT_DOCUMENT_ADAPTER.textOf(writeZip([]), '.docx')).toBeNull();
+    const bodiless = writeZip([{ name: 'word/styles.xml', data: utf8('<w:styles/>') }]);
+    expect(await TEXT_DOCUMENT_ADAPTER.textOf(bodiless, '.docx')).toBeNull();
+    const broken = writeZip([{ name: 'content.xml', data: utf8('<x') }]);
+    expect(await TEXT_DOCUMENT_ADAPTER.textOf(broken, '.odt')).toBeNull();
+  });
+
   it('is the registry’s adapter for text document tabs, and only theirs', () => {
     expect(nativeAdapterOf('text-document')).toBe(TEXT_DOCUMENT_ADAPTER);
     expect(nativeAdapterOf('diagram')).toBeNull();

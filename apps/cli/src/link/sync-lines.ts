@@ -241,6 +241,7 @@ export function actionLine(action: SyncAction, lc: LineContext): string | null {
       return `- ${action.path === null ? '' : `${lc.pathOf(action.path)}  `}${quoted(action.name)} · ${why}`;
     }
     case 'report':
+      if (action.reason === 'move-ambiguous') return ambiguousLine(action, lc);
       if (action.reason === 'take-unused')
         return `? ${lc.pathOf(action.path!)}: nothing to take; the file is not changed here`;
       if (action.reason === 'deleted') return deletedLine(action, lc);
@@ -275,7 +276,10 @@ function moveLine(action: Extract<SyncAction, { kind: 'native-move' }>, lc: Line
     return `${head} · from ${lc.pathOf(action.from)} · renamed here and in LiveDoc; LiveDoc's name kept`;
   const { from, to } = action.rev;
   const moved = `${lc.dryRun ? 'would move' : 'moved'} here from ${lc.pathOf(action.was)}`;
-  return [head, moved, ...(from === to ? [] : [`rev ${from}→${to}`])].join(' · ');
+  // A file changed as it moved: its fold-back says the revisions, on its own line.
+  const revs = from === to || action.then ? [] : [`rev ${from}→${to}`];
+  const edited = lc.dryRun && action.hash !== action.recordHash ? ['changed here too'] : [];
+  return [head, moved, ...revs, ...edited].join(' · ');
 }
 
 function notMovedLine(action: Extract<SyncAction, { kind: 'not-moved' }>, lc: LineContext): string {
@@ -300,6 +304,15 @@ function deletedLine(action: Extract<SyncAction, { kind: 'report' }>, lc: LineCo
   if (gate.why === 'detached')
     return `? ${p}: deleted here while HEAD is detached; a delete reaches LiveDoc from the main git branch only. ${back}`;
   return `? ${p}: deleted here; set [git] branch in livedoc.toml: this clone does not know the default branch`;
+}
+
+// Files a missing one could have moved to, none of them taken (native-files.md "Renames and moves").
+function ambiguousLine(action: Extract<SyncAction, { kind: 'report' }>, lc: LineContext): string {
+  const files = action.files!.map(lc.pathOf).join(', ');
+  const alike = action.shared
+    ? `${files} is alike enough to more than one missing file`
+    : `${files} are each alike enough`;
+  return `? ${lc.pathOf(action.path!)}: not read as a move: ${alike}; judged as a delete and new documents`;
 }
 
 // A folder its documents all left (native-files.md "Deletes"), or one that stayed.

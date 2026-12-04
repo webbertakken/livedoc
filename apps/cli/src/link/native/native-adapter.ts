@@ -106,6 +106,11 @@ export type NativeAdapter = {
    * read, as for a file too large to open).
    */
   adopts(file: { path: string; bytes: Uint8Array | null }): boolean;
+  /**
+   * A file's text by paragraph, in document order, for how alike two files are (native-files.md "Renames and moves");
+   * null when it does not read.
+   */
+  textOf(bytes: Uint8Array, extension: string): Promise<string[] | null>;
   /** Makes the document from the file. A refusal under 500 answers its words; a refused credential and anything else throw. */
   adopt(ctx: VerbContext, input: AdoptInput): Promise<Adopted>;
   /**

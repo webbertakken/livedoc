@@ -60,11 +60,21 @@ const missing = (id: string, name: string, path: string, over: Partial<NativeDoc
 const file = (path: string, hash = HASH, adapter: NativeAdapter | null = TEXT_DOCUMENT_ADAPTER) =>
   ({ path, ignored: null, adapter, hash }) satisfies AdoptCandidate;
 
+const ambiguous = (id: string, path: string, files: string[], shared: boolean) => ({
+  kind: 'report',
+  reason: 'move-ambiguous',
+  documentId: id,
+  path,
+  files,
+  shared,
+});
+
 const plan = (over: Partial<MoveInput>) => {
   const input: MoveInput = {
     link,
     missing: [missing('d', 'Plan', 'Plan.fodt')],
     candidates: [],
+    alike: new Map(),
     coveredFolderId: 'top',
     tree: { teamId: null, folders },
     claimed: new Map([[pathKey('Plan.fodt'), 'Plan.fodt']]),
@@ -89,6 +99,7 @@ const move = (over: Record<string, unknown>) => ({
   extension: '.fodt',
   adapter: 'text-document',
   hash: HASH,
+  recordHash: HASH,
   rename: null,
   refile: null,
   kept: false,
@@ -157,16 +168,101 @@ describe('planMoves', () => {
     ]);
   });
 
-  it('is no move when two files are equally alike, or two records share the file’s bytes', () => {
-    const twoFiles = plan({ candidates: [file('A.fodt'), file('B.fodt')] });
-    expect(twoFiles.actions).toEqual([]);
+  it('is no move, naming the files, when two files hold the bytes or two records share them', () => {
+    const twoFiles = plan({ candidates: [file('B.fodt'), file('A.fodt')] });
+    expect(twoFiles.actions).toEqual([ambiguous('d', 'Plan.fodt', ['A.fodt', 'B.fodt'], false)]);
     expect(twoFiles.paired.size).toBe(0);
+    expect(twoFiles.judged.size).toBe(0);
     const twoRecords = plan({
       missing: [missing('d', 'Plan', 'Plan.fodt'), missing('e', 'Brief', 'Brief.fodt')],
       candidates: [file('A.fodt')],
     });
-    expect(twoRecords.actions).toEqual([]);
+    expect(twoRecords.actions).toEqual([
+      ambiguous('d', 'Plan.fodt', ['A.fodt'], true),
+      ambiguous('e', 'Brief.fodt', ['A.fodt'], true),
+    ]);
     expect(twoRecords.judged.size).toBe(0);
+  });
+
+  it('pairs the one file whose text is alike enough, carrying both hashes', () => {
+    const { actions } = plan({
+      candidates: [file('Roadmap.fodt', OTHER), file('Notes.fodt', OTHER)],
+      alike: new Map([
+        [
+          'd',
+          new Map([
+            ['Roadmap.fodt', 0.5],
+            ['Notes.fodt', 0.49],
+          ]),
+        ],
+      ]),
+    });
+    expect(actions).toEqual([
+      move({
+        name: 'Roadmap',
+        path: 'Roadmap.fodt',
+        from: 'Roadmap.fodt',
+        rename: 'Roadmap',
+        hash: OTHER,
+      }),
+    ]);
+  });
+
+  it('is no move when no file is alike enough, or several are', () => {
+    const below = plan({
+      candidates: [file('Roadmap.fodt', OTHER)],
+      alike: new Map([['d', new Map([['Roadmap.fodt', 0.49]])]]),
+    });
+    expect(below.actions).toEqual([]);
+    const several = plan({
+      candidates: [file('Roadmap.fodt', OTHER), file('Notes.fodt', OTHER)],
+      alike: new Map([
+        [
+          'd',
+          new Map([
+            ['Roadmap.fodt', 0.9],
+            ['Notes.fodt', 0.6],
+          ]),
+        ],
+      ]),
+    });
+    expect(several.actions).toEqual([
+      ambiguous('d', 'Plan.fodt', ['Notes.fodt', 'Roadmap.fodt'], false),
+    ]);
+  });
+
+  it('is no move when one file is alike enough to two missing ones; equal bytes pair first', () => {
+    const scores = new Map([['Roadmap.fodt', 0.8]]);
+    const shared = plan({
+      missing: [missing('d', 'Plan', 'Plan.fodt'), missing('e', 'Brief', 'Brief.fodt')],
+      candidates: [file('Roadmap.fodt', OTHER)],
+      alike: new Map([
+        ['d', scores],
+        ['e', scores],
+      ]),
+    });
+    expect(shared.actions).toEqual([
+      ambiguous('d', 'Plan.fodt', ['Roadmap.fodt'], true),
+      ambiguous('e', 'Brief.fodt', ['Roadmap.fodt'], true),
+    ]);
+    // The file of equal bytes is d's; the other, alike to both, is then e's alone.
+    const brief = missing('e', 'Brief', 'Brief.fodt');
+    const first = plan({
+      missing: [
+        missing('d', 'Plan', 'Plan.fodt'),
+        { ...brief, record: { ...brief.record, hash: `sha256:${'cc'.repeat(32)}` } },
+      ],
+      candidates: [file('Plan2.fodt'), file('Roadmap.fodt', OTHER)],
+      alike: new Map([
+        ['d', scores],
+        ['e', scores],
+      ]),
+      claimed: new Map(),
+    });
+    expect(first.actions.map((a) => (a.kind === 'native-move' ? a.from : a.kind))).toEqual([
+      'Plan2.fodt',
+      'Roadmap.fodt',
+    ]);
   });
 
   it('pairs only equal bytes of the same kind, by the extension, never an ignored file', () => {

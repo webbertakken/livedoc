@@ -23,6 +23,15 @@ type MergeAnswer = Omit<TextFileMergeResponse, 'merge'> & {
     Partial<Pick<TextFileMergeResponse['merge'], 'threadsResolved' | 'repliesRemoved'>>;
 };
 import { textDocumentFormatOf } from '@livedoc/document';
+import {
+  isElementNamed,
+  ODF_NS,
+  parseXml,
+  readPackageEntries,
+  textContent,
+  type XmlElement,
+  type XmlNode,
+} from '@livedoc/office-packages';
 import type { LinkFile } from '../link-file';
 import type { NativeAdapter, NativeTabRef } from './native-adapter';
 
@@ -32,6 +41,31 @@ const OOXML_EXTENSION = '.docx';
 // What a file must start with, or hold, to be read as one: a zip package, or ODF's flat XML.
 const ZIP_SIGNATURE = [0x50, 0x4b, 0x03, 0x04];
 const FLAT_ODF_ROOT = '<office:document';
+
+// Where a package keeps its body, and the elements that are its paragraphs.
+const BODY_ENTRY: Record<string, string> = { '.odt': 'content.xml', '.docx': 'word/document.xml' };
+const WORD_NS = 'http://schemas.openxmlformats.org/wordprocessingml/2006/main';
+const isParagraph = (node: XmlNode): node is XmlElement =>
+  isElementNamed(node, ODF_NS.text, 'p') ||
+  isElementNamed(node, ODF_NS.text, 'h') ||
+  isElementNamed(node, WORD_NS, 'p');
+
+// Every paragraph's text below the element, in document order; a paragraph's own text includes what it holds.
+const paragraphsIn = (element: XmlElement): string[] =>
+  element.children.flatMap((child) =>
+    typeof child === 'string'
+      ? []
+      : isParagraph(child)
+        ? [textContent(child)]
+        : paragraphsIn(child),
+  );
+
+// The XML a file keeps its body in: a flat file itself, a package's body entry.
+async function bodyXmlOf(bytes: Uint8Array, extension: string): Promise<Uint8Array | null> {
+  if (extension === ODF_EXTENSION.flat) return bytes;
+  const read = await readPackageEntries(new Uint8Array(bytes));
+  return read.ok ? (read.entries.get(BODY_ENTRY[extension]!) ?? null) : null;
+}
 
 const isZip = (bytes: Uint8Array) => ZIP_SIGNATURE.every((b, i) => bytes[i] === b);
 const isFlatOdf = (bytes: Uint8Array) => new TextDecoder().decode(bytes).includes(FLAT_ODF_ROOT);
@@ -73,6 +107,13 @@ export const TEXT_DOCUMENT_ADAPTER: NativeAdapter = {
       throw new ApiError(502, JSON.stringify({ error: 'native_no_revision' }));
     }
     return { bytes: new Uint8Array(await res.arrayBuffer()), rev };
+  },
+
+  textOf: async (bytes, extension) => {
+    const xml = await bodyXmlOf(bytes, extension);
+    if (xml === null) return null;
+    const parsed = parseXml(new TextDecoder().decode(xml));
+    return parsed.ok ? paragraphsIn(parsed.root) : null;
   },
 
   adopts: ({ path, bytes }) => {

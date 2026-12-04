@@ -152,8 +152,12 @@ export type SyncAction =
       tabId: string;
       extension: string;
       adapter: string;
+      // The file's bytes; the record's, which differ when the file changed as it moved.
       hash: string;
+      recordHash: string;
       rename: string | null;
+      // Once acted: a file changed as it moved, sent or merged after the move.
+      then?: SyncAction;
       refile: { placement: { teamId: string | null; folderId: string }; create: string[] } | null;
       kept: boolean;
       rev: { from: number; to: number };
@@ -214,10 +218,14 @@ export type SyncAction =
       // or left to a whole pass (no `gate`).
       // `take-unused`: a `--take` path no changed native file holds.
       // `halted`: no file the link wrote is left under its directory; the pass acts on nothing.
-      reason: 'unreadable' | 'local-new' | 'deleted' | 'take-unused' | 'halted';
+      // `move-ambiguous`: `files` each alike enough to the missing file at `path` (or, `shared`, one file alike enough
+      // to several): no move; judged as a delete and new documents.
+      reason: 'unreadable' | 'local-new' | 'deleted' | 'take-unused' | 'halted' | 'move-ambiguous';
       documentId: string | null;
       path: string | null;
       gate?: Exclude<DeleteGate, { acts: true }>;
+      files?: string[];
+      shared?: boolean;
     }
   // A document whose file was deleted here, to the Trash (native-files.md "Deletes"); `path` the record's.
   | (Doc & { kind: 'native-trash'; path: string })
