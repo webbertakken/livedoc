@@ -14,12 +14,12 @@ A row is done when it reads **built** (with its test) or **left out** (with Webb
 
 | Status                                             | Means                                                                            | Rows |
 | -------------------------------------------------- | -------------------------------------------------------------------------------- | ---- |
-| `specified`                                        | In, by the spec named                                                            | 90   |
-| `specified, in part`                               | In, but for the part its rule names as left out                                  | 41   |
+| `specified`                                        | In, by the spec named                                                            | 89   |
+| `specified, in part`                               | In, but for the part its rule names as left out                                  | 40   |
 | `left out (<ruling>)`                              | Not built, by the ruling or fork named                                           | 160  |
 | `not a function`                                   | Not a function of a PDF: installing, updating and troubleshooting Acrobat itself | 54   |
-| `built (<test>)`                                   | Built, with the test that proves it                                              | 41   |
-| `built, in part (<test>)`                          | Built, but for the part its rule names as left out                               | 10   |
+| `built (<test>)`                                   | Built, with the test that proves it                                              | 42   |
+| `built, in part (<test>)`                          | Built, but for the part its rule names as left out                               | 11   |
 | `built so far: <what> (<test>); the rest: Phase N` | The part named is built and proven; the rest lands in the phase named            | 7    |
 
 - Left out, by ruling: 7 `left out (C4)`, 1 `left out (F10)`, 1 `left out (F12)`, 50 `left out (F14)`, 101 `left out (F5)`.
@@ -378,10 +378,10 @@ A row is done when it reads **built** (with its test) or **left out** (with Webb
 
 ## Forms: basics
 
-| Topic                 | Rule                                                                                   | Mode      | Status                                                                                                                                                | Spec                        |
-| --------------------- | -------------------------------------------------------------------------------------- | --------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------- |
-| PDF forms overview    | A PDF's fields, filled together                                                        | Reviewing | specified                                                                                                                                             | [Fields](fields.md)         |
-| PDF forms preferences | Highlight fields and remembered entries; Acrobat's other form preferences are left out | Reviewing | built (`usePdfFieldHighlight.test.tsx`, `usePdfRememberedEntries.test.tsx`, `pdf-document-fields.spec.ts`, `pdf-document-remembered-entries.spec.ts`) | [Fields](fields.md#filling) |
+| Topic                 | Rule                                                                                   | Mode      | Status                                                                                                                                                         | Spec                        |
+| --------------------- | -------------------------------------------------------------------------------------- | --------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------- |
+| PDF forms overview    | A PDF's fields, filled together                                                        | Reviewing | specified                                                                                                                                                      | [Fields](fields.md)         |
+| PDF forms preferences | Highlight fields and remembered entries; Acrobat's other form preferences are left out | Reviewing | built, in part (`usePdfFieldHighlight.test.tsx`, `usePdfRememberedEntries.test.tsx`, `pdf-document-fields.spec.ts`, `pdf-document-remembered-entries.spec.ts`) | [Fields](fields.md#filling) |
 
 ## Forms: create
 
