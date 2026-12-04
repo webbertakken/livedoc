@@ -24,6 +24,8 @@ holding every change, and a PDF nobody changed leaves byte for byte as it came. 
 - **A bake is deterministic**: the same stored file and the same live changes bake to the same bytes, wherever it runs
   (a browser, the api, the CLI), so a sync at unchanged revisions writes nothing. A certificate signature is never
   made by a bake ([Signing](signing.md#certificate-signatures)).
+- **A file with no identifier** gets one in its bake: the first 16 bytes of the stored file's SHA-256, twice, never a
+  random one, so the bake stays deterministic `(default)`.
 - The save status in the title row says **Saved** when the room has confirmed every live change and the stored file's
   bytes are in the blob store; it never waits for a bake.
 

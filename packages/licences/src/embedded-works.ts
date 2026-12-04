@@ -20,7 +20,11 @@ export type EmbeddedWork = {
 const TFJS_WASM = /^tfjs-backend-wasm(-simd|-threaded-simd)?\.[\w-]+\.wasm$/;
 const ORT_WASM = /^ort-wasm[\w.-]*\.wasm$/;
 const WEBP_WASM = /^webp_(enc|dec)(_simd)?\.[\w-]+\.wasm$/;
-const HARFBUZZ_WASM = /^harfbuzz\.[\w-]+\.wasm$/;
+// HarfBuzz as the editor emits it (`harfbuzz.<hash>.wasm`) and as wrangler bundles it for the api's room
+// (`<hash>-harfbuzz.wasm`, signing.md "The signed file is checked by the room").
+const HARFBUZZ_WASM = /^(harfbuzz\.[\w-]+|[\da-f]+-harfbuzz)\.wasm$/;
+// The function wrapper Emscripten would compile at run time for HarfBuzz, prebuilt for a Worker: Emscripten's own.
+const HARFBUZZ_WRAPPER_WASM = /^[\da-f]+-harfbuzz-wrapper-vi\.wasm$/;
 // The PDF engine's reader (docs/specs/035-pdf-documents/security.md "The boundary"), as the editor's build emits it.
 const PDFIUM_WASM = /^pdfium\.[\w-]+\.wasm$/;
 const PDFIUM_CARRIER = '@embedpdf/pdfium (WebAssembly)';
@@ -299,7 +303,7 @@ export const EMBEDDED_WORKS: readonly EmbeddedWork[] = [
     homepage: 'https://github.com/emscripten-core/emscripten',
     trigger: {
       assets: new RegExp(
-        `${TFJS_WASM.source}|${ORT_WASM.source}|${WEBP_WASM.source}|${PDFIUM_WASM.source}`,
+        `${TFJS_WASM.source}|${ORT_WASM.source}|${WEBP_WASM.source}|${PDFIUM_WASM.source}|${HARFBUZZ_WRAPPER_WASM.source}`,
       ),
     },
     texts: text('emscripten-3.1.28-LICENSE.txt'),

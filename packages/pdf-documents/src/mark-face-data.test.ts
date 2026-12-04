@@ -4,12 +4,15 @@ import { markFaceRegionDataSource, markFaceSlicesSource } from './engine/mark-fa
 import {
   markFaceDataSource,
   markFaceFilesOf,
+  markFaceHashesSource,
   markFaceUrlsSource,
   markFontDataSource,
 } from './engine/mark-face-table';
 import { MARK_FACE_DATA } from './mark-face-data';
 import { MARK_FACE_REGIONS, markFaceRange } from './mark-face-families';
 import { MARK_FONT_DATA } from './mark-font-data';
+import { MARK_FACE_HASHES } from './mark-face-hashes';
+import { MarkFaceSlices } from './mark-face-slices';
 import { markFaceFiles } from './testing/fixtures';
 
 const source = (name: string) => readFileSync(new URL(`./${name}`, import.meta.url), 'utf8');
@@ -40,6 +43,15 @@ describe('the table of the mark faces', () => {
       [...MARK_FACE_DATA, ...MARK_FONT_DATA].map((face) => face.file),
     );
     expect(markFaceUrlsSource(markFaceFilesOf())).toBe(source('mark-face-urls.ts'));
+  });
+
+  it('keys every face file and every slice by the SHA-256 of its bytes, for the room to take', async () => {
+    const slices = await Promise.all(
+      MARK_FACE_REGIONS.map(({ region }) => MarkFaceSlices.load(region)),
+    );
+    const files = [...markFaceFilesOf(), ...slices.flat().map((slice) => slice.file)];
+    expect(await markFaceHashesSource(files, markFaceFiles)).toBe(source('mark-face-hashes.ts'));
+    expect(Object.keys(MARK_FACE_HASHES)).toHaveLength(new Set(files).size);
   });
 
   it('reads a subset range from the unicode.json of Fontsource, a numbered slice keyed in brackets', () => {

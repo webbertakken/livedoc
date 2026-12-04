@@ -1,11 +1,13 @@
 // docs/specs/035-pdf-documents/signing.md "Certificate signatures": what is signed is the bake, once what was made
 // here is saved; the signed file is asked of the room as the stored file (reason `signed`); a Participant's must be
-// an addition; a file that cannot take one is refused as damaged; a change meanwhile is said; "Telemetry and
-// observability": [pdf] signed, [pdf] sign-refused.
+// an addition, the mark faces its bake read stored for the room first ("The signed file is checked by the room"); a
+// file that cannot take one is refused as damaged; a change meanwhile is said, and each of the room's refusals;
+// "Telemetry and observability": [pdf] signed, [pdf] sign-refused.
 import { describe, expect, it, vi } from 'vitest';
 import type { PdfReplacementRefusalName } from '@livedoc/api-schema';
 import { blobKeyOf, type BlobKey } from '@livedoc/document';
-import { PdfLiveChanges, type BakeResult } from '@livedoc/pdf-documents';
+import { Mark, PageName, PdfLiveChanges, type BakeResult } from '@livedoc/pdf-documents';
+import { MARK_FACE_HASHES, markFaceFilesOfMarks } from '@livedoc/pdf-documents/mark-face-files';
 import { debugLog } from '@/lib/debug-log';
 import { signStoredFile, type PdfSigningDeps, type SignBaked } from './pdf-certificate-sign';
 import type { PdfStoredAsking } from './pdf-stored-replacement';
@@ -98,11 +100,54 @@ describe('signStoredFile', () => {
     expect(await signStoredFile(editors.deps, editors.sign)).toBe('signed');
   });
 
+  it('stores, for a Participant, each mark face the bake reads under its key, before signing', async () => {
+    const typed = Mark.text({
+      id: 'm1',
+      page: PageName.ofObject(4),
+      colour: '#d93025',
+      opacity: 1,
+      author: 'Ada',
+      createdAt: 1,
+      rect: [72, 600, 300, 640],
+      words: 'Approved',
+      size: 14,
+      font: 'lora',
+    })!;
+    const face = Uint8Array.from([1, 2, 3]);
+    const readFace = vi.fn(async () => face);
+    const { deps, sign, doc } = signing({ participant: true, readFace });
+    PdfLiveChanges.addMark(doc, typed);
+    expect(await signStoredFile(deps, sign)).toBe('signed');
+    const files = (await markFaceFilesOfMarks([typed]))!;
+    expect(files.length).toBeGreaterThan(0);
+    for (const file of files) expect(deps.store).toHaveBeenCalledWith(MARK_FACE_HASHES[file], face);
+    expect(debugLog).toHaveBeenCalledWith(`[pdf] sign-faces-stored count=${files.length}`);
+    // An Editor's signing is not checked by baking: no face is stored.
+    const editors = signing({ readFace });
+    PdfLiveChanges.addMark(editors.doc, typed);
+    expect(await signStoredFile(editors.deps, editors.sign)).toBe('signed');
+    expect(editors.deps.store).toHaveBeenCalledTimes(1);
+    // A face that does not load signs nothing.
+    const unread = signing({
+      participant: true,
+      readFace: vi.fn(async () => Promise.reject(new Error('no'))),
+    });
+    PdfLiveChanges.addMark(unread.doc, typed);
+    expect(await signStoredFile(unread.deps, unread.sign)).toBe('failed');
+    expect(unread.sign).not.toHaveBeenCalled();
+    expect(debugLog).toHaveBeenCalledWith('[pdf] sign-refused reason=failed', 'faces');
+  });
+
   it('says a change meanwhile, the room’s own refusals, and a file not stored', async () => {
     for (const [name, outcome] of [
       ['stored_file_changed', 'changed'],
       ['live_changes_moved', 'changed'],
       ['not_an_addition', 'not_an_addition'],
+      ['not_the_bake', 'not_the_bake'],
+      ['not_a_signature', 'not_a_signature'],
+      ['cannot_check_size', 'cannot_check_size'],
+      ['cannot_check_protected', 'cannot_check_protected'],
+      ['cannot_check_calculated', 'cannot_check_calculated'],
       ['level_too_low', 'failed'],
     ] as const) {
       const { deps, sign, refuse } = signing({

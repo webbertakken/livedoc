@@ -3,7 +3,7 @@
 // "Replacing a state with its row").
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { PDF_STORED_FILE_HEADER } from '@livedoc/api-schema';
-import { blobKeyOf, FILE_PREVIOUS_VERSION_DAYS, type BlobKey } from '@livedoc/document';
+import { FILE_PREVIOUS_VERSION_DAYS, type BlobKey } from '@livedoc/document';
 import { Mark, PageName, PdfLiveChanges, PdfThreads, type Quad } from '@livedoc/pdf-documents';
 import { base64OfBytes } from '@livedoc/text-documents';
 import { keepStoredFile, tabBlobHolds } from '../blob-store/tab-blobs';
@@ -11,9 +11,7 @@ import { testFilesBucket } from '../blob-store/test-files-bucket';
 import { getTab } from '../db';
 import { liveTabKindOfReplacement } from '../live-tabs/live-tab-kinds';
 import { readLiveTabState, storedUpdates } from '../live-tabs/live-tab-store';
-import { RoomLiveTabs } from '../live-tabs/room-live-tabs';
 import { gateClientOp } from '../room-op-gate';
-import { handleBlobStoreRoutes } from '../routes/blob-store-routes';
 import { handleDocuments } from '../routes/documents';
 import { makeTestRouteContext } from '../routes/test-route-context';
 import { sqliteD1, type SqliteD1 } from '../test-sqlite-d1';
@@ -22,45 +20,22 @@ import { documentBlobHold } from './pdf-document-store';
 import { PDF_LIVE_TAB } from './pdf-live-tab';
 import { previousStoredFiles, previousVersionHeldUntil } from './pdf-previous';
 import { parsePdfStored } from './pdf-replacement';
+import { inRoom, makePdfDocument, pdfRoom, refusedBy, storeBlob } from './pdf-room-test-kit';
 
 const bytesOf = (text: string) => Uint8Array.from(new TextEncoder().encode(text));
 const FIRST = bytesOf('%PDF-1.7\nthe file as it came\n%%EOF\n');
 const SECOND = bytesOf('%PDF-1.7\nthe file as it came\n%%EOF\nwith one addition\n%%EOF\n');
 const QUAD: Quad = [72, 730, 300, 730, 72, 716, 300, 716];
 const DAY_MS = 86_400_000;
-const ws = {} as WebSocket;
 
 let db: SqliteD1;
 let first: BlobKey;
 let second: BlobKey;
 
-async function store(bytes: Uint8Array<ArrayBuffer>, owner = 'ada'): Promise<BlobKey> {
-  const key = await blobKeyOf(bytes);
-  await handleBlobStoreRoutes(
-    makeTestRouteContext('PUT', `/api/files/${key}`, {
-      env: db.env,
-      owner,
-      rawBody: bytes as unknown as string,
-      headers: { 'Content-Length': String(bytes.byteLength) },
-    }),
-  );
-  return key;
-}
-
-function room(kind = PDF_LIVE_TAB) {
-  const told: unknown[] = [];
-  const everyone: { from: string; op: unknown }[] = [];
-  const tabs = new RoomLiveTabs(kind, {
-    env: db.env,
-    enqueue: (step) => step(),
-    sequence: (from, op) => everyone.push({ from, op }),
-    sendTo: (_ws, payload) => void told.push(payload),
-    position: () => ({ epoch: 'e' }),
-  });
-  return { tabs, told, everyone };
-}
-
-const editor = { ws, presenceId: 'p1', documentId: 'D', level: 'edit' as const, adderKey: null };
+const store = (bytes: Uint8Array<ArrayBuffer>, owner = 'ada'): Promise<BlobKey> =>
+  storeBlob(db.env, bytes, owner);
+const room = (kind = PDF_LIVE_TAB) => pdfRoom(db.env, kind);
+const editor = inRoom('edit');
 
 /** One person's highlight on the stored file `on`, as the update their browser sends. */
 function highlightUpdate(id: string, on: BlobKey): Uint8Array {
@@ -107,12 +82,6 @@ async function asking(over: Record<string, unknown> = {}) {
   };
 }
 
-const refusedBy = (name: string) => ({
-  kind: 'op',
-  from: 'system',
-  op: { kind: 'pdf-refused', tabId: 't1', name, replacement: true },
-});
-
 beforeEach(async () => {
   db = sqliteD1();
   db.env.FILES = testFilesBucket();
@@ -120,28 +89,7 @@ beforeEach(async () => {
   vi.spyOn(console, 'info').mockImplementation(() => {});
   first = await store(FIRST);
   second = await store(SECOND);
-  const made = await handleDocuments(
-    makeTestRouteContext('POST', '/api/documents', {
-      env: db.env,
-      owner: 'ada',
-      body: {
-        id: 'D',
-        name: 'Contract',
-        tabs: [
-          {
-            id: 't1',
-            name: 'Contract',
-            kind: 'pdf',
-            elements: [],
-            blob: first,
-            size: FIRST.byteLength,
-          },
-          { id: 't2', name: 'Notes', kind: 'text-document', elements: [] },
-        ],
-      },
-    }),
-  );
-  expect(made.status).toBe(201);
+  expect(await makePdfDocument(db.env, first, FIRST.byteLength)).toBe(201);
 });
 afterEach(() => {
   vi.useRealTimers();
@@ -323,8 +271,9 @@ describe('replacing the stored file', () => {
   });
 
   // signing.md "Certificate signatures", "Share roles" (F7): a Participant replaces it by a signature alone, and only
-  // by an addition to the stored file; an Editor by any trigger.
-  it('takes a Participant’s signed file that is an addition, and refuses one that is not', async () => {
+  // by an addition to the stored file, which the room then checks (pdf-signature-check.test.ts); an Editor by any
+  // trigger.
+  it('refuses a Participant’s signed file that is no addition, and judges one that is', async () => {
     const participant = { ...editor, level: 'participate' as const };
     const { tabs, told } = room();
     const rewritten = bytesOf('%PDF-1.7\nthe file written anew, longer than it came\n%%EOF\n');
@@ -336,9 +285,14 @@ describe('replacing the stored file', () => {
         await asking({ reason: 'signed', blob: other, size: rewritten.byteLength }),
       ),
     ).toBe(false);
-    expect(told).toEqual([refusedBy('level_too_low'), refusedBy('not_an_addition')]);
-    expect(await tabs.replace(participant, await asking({ reason: 'signed' }))).toBe(true);
-    expect((await getTab(db.env, 'D', 't1'))?.blob).toBe(second);
+    // An addition, but to no PDF the room can bake: the room's bake is none, so the file does not begin with it.
+    expect(await tabs.replace(participant, await asking({ reason: 'signed' }))).toBe(false);
+    expect(told).toEqual([
+      refusedBy('level_too_low'),
+      refusedBy('not_an_addition'),
+      refusedBy('not_the_bake'),
+    ]);
+    expect((await getTab(db.env, 'D', 't1'))?.blob).toBe(first);
   });
 
   it('takes an Editor’s signed file whatever it begins with', async () => {

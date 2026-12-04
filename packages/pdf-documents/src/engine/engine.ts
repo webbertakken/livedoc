@@ -2,16 +2,14 @@
 // writer behind the one interface. It holds one open stored file.
 import type { PDF } from '@libpdf/core';
 import type { BakeResult, PageInfo, PdfEngine, PdfEngineLog, PdfOpened } from '../engine-contract';
-import { StampPictureBytes } from '../custom-stamp';
-import { pdfDigest } from '../digest';
 import { FileSignature, type SignatureCheck } from '../file-signature';
 import { FieldTabOrder } from '../field-tab-order';
 import { DARK_PAGES_LOG_EVERY, PDF_MAX_SIGNATURES_CHECKED } from '../limits';
-import { PdfLiveChanges } from '../live-changes';
-import { PdfThreads } from '../threads';
 import type { FileThread } from '../file-threads';
 import type { FieldValue } from '../field-value';
+import { StampPictureBytes } from '../custom-stamp';
 import { bakeChanges } from './bake';
+import { bakeLiveChanges } from './bake-live-changes';
 import { appendPdf } from './append-pdf';
 import { exportComments } from './comments-export';
 import { importComments, type ImportPage } from './comments-import';
@@ -24,7 +22,7 @@ import { PdfReader, type Pdfium } from './reader';
 import type { FieldsShown } from './show-fields';
 import { signerCertificateBytes, signerOf } from './signer';
 import { checkSignatures } from './check-signature';
-import { loadTypesetter, markRunsOf, type MarkFaceSource, type Typesetter } from './typesetter';
+import type { MarkFaceSource } from './typesetter';
 import { drawingCopy } from './drawing-copy';
 import { pictureFieldsOf } from './picture-fields';
 import { layersOf, openWriter } from './writer';
@@ -212,74 +210,23 @@ export function pdfEngineOver(
     pictures: ReadonlyMap<string, Uint8Array> = new Map(),
   ): Promise<BakeResult> {
     if (!stored) return { ok: false, refusal: 'unreadable' };
-    if (!PdfLiveChanges.decodes(liveChanges)) return { ok: false, refusal: 'unreadable' };
-    const changes = PdfLiveChanges.load([liveChanges]);
-    // Empty live changes are never baked: the stored file itself is handed out (saving.md "An unchanged file").
-    if (PdfLiveChanges.isEmpty(changes))
-      return { ok: true, bytes: stored, kind: 'unchanged', anchorsLost: 0, fieldsLost: 0 };
-    const turns = PdfLiveChanges.pageTurns(changes);
-    const marks = PdfLiveChanges.marks(changes);
-    // A custom stamp's picture not handed in stops the bake by name, never a stamp written without it.
-    const missing = pdfDigest(changes).blobKeys.filter((key) => !pictures.has(key));
-    const named = [
-      ...marks.flatMap((mark) => (mark.kind === 'stamp' && mark.picture ? [mark.picture] : [])),
-      ...PdfLiveChanges.fieldValues(changes).flatMap((value) =>
-        value.picture ? [value.picture] : [],
-      ),
-    ];
-    const unfit = named.filter(
-      (picture) =>
-        pictures.has(picture.key) &&
-        !StampPictureBytes.fit(picture.type, pictures.get(picture.key)!),
-    );
-    if (missing.length + unfit.length > 0) {
-      log(`[pdf] pictures-missing count=${missing.length} unfit=${unfit.length}`);
-      return { ok: false, refusal: 'pictures-unavailable' };
-    }
-    // The mark faces load only for a bake whose marks need them, and a face that does not load stops it by name,
-    // never a silent question mark (marks.md "Loading").
-    const needed = markRunsOf(marks);
-    let typesetter: Typesetter | null = null;
-    if (needed.length > 0) {
-      const started = Date.now();
-      const loaded = faces
-        ? await loadTypesetter(needed, faces)
-        : ({ ok: false, face: needed[0]!.face } as const);
-      if (!loaded.ok) {
-        log(`[pdf] faces-failed face=${loaded.face}`);
-        return { ok: false, refusal: 'faces-unavailable' };
-      }
-      typesetter = loaded.typesetter;
-      log(
-        `[pdf] faces-loaded count=${typesetter.count} bytes=${typesetter.bytes} ms=${Date.now() - started}`,
-      );
-    }
-    // fields.md "Formats and calculations": the calculations reckoned over the values filled, each value written in
-    // its field's format.
-    const fieldValues = PdfLiveChanges.fieldValues(changes);
-    const reckoning = reader.reckonFieldValues(fieldValues, await orderOf());
-    logged({ refused: 0, ...reckoning });
-    const baked = await write(
+    const baked = await bakeLiveChanges({
       stored,
-      {
-        marks,
-        fieldValues,
-        reckoned: reckoning.reckoned,
-        behaviours: reckoning.behaviours,
-        removed: PdfLiveChanges.removed(changes),
-        turns,
-        pictures,
-        threads: PdfThreads.read(changes),
-      },
+      liveChanges,
+      pictures,
+      faces,
       password,
-      typesetter,
-    );
+      log,
+      write,
+      reckon: async (values) => {
+        const reckoning = reader.reckonFieldValues(values, await orderOf());
+        logged({ refused: 0, ...reckoning });
+        return reckoning;
+      },
+    });
     if (!baked.ok) return baked;
-    const { count, replies, lost } = baked.threadsWritten;
-    if (count + lost > 0)
-      log(`[pdf] threads-written count=${count} replies=${replies} lost=${lost}`);
-    if (baked.glyphsMissing > 0) log(`[pdf] glyphs-missing count=${baked.glyphsMissing}`);
-    if (baked.xfaRemoved) log('[pdf] xfa-removed');
+    if (baked.kind === 'unchanged') return { ...baked, anchorsLost: 0, fieldsLost: 0 };
+    const { turns } = baked;
     // Handed out only once the reader has opened it again with the pages it had, each turned page standing as it
     // was turned (saving.md "The validators' claim").
     const check = new PdfReader(pdfium);
@@ -291,7 +238,10 @@ export function pdfEngineOver(
       pages.every(
         ({ name }, at) => !turns.has(name) || reopened.pages[at]!.rotation === turns.get(name),
       );
-    return stands ? baked : { ok: false, refusal: 'reopen' };
+    const { bytes, kind, anchorsLost, fieldsLost } = baked;
+    return stands
+      ? { ok: true, bytes, kind, anchorsLost, fieldsLost }
+      : { ok: false, refusal: 'reopen' };
   }
 
   return {

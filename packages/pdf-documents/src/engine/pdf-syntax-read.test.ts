@@ -21,7 +21,7 @@ describe('readPdfSyntax', () => {
         '2 0 obj [ -1.5 +2 .5 3. /A#20B <414> ] endobj\ntrailer\n<</Root 1 0 R>>\n%%EOF\n',
     );
     if (!result.ok) throw new Error(result.refusal);
-    expect(result.trailer?.entries.get('Root')).toEqual({ kind: 'ref', object: 1 });
+    expect(result.trailer?.entries.get('Root')).toEqual({ kind: 'ref', object: 1, generation: 0 });
     const one = result.objects.get(1);
     expect(one?.kind === 'dict' && [...one.entries.keys()]).toEqual(['FDF', 'N', 'T', 'Fa']);
     expect(one?.kind === 'dict' && one.entries.get('T')).toEqual({ kind: 'bool', value: true });
@@ -104,7 +104,7 @@ describe('readPdfSyntax', () => {
     expect(objectOne('[1 0 R 4]')).toEqual({
       kind: 'array',
       items: [
-        { kind: 'ref', object: 1 },
+        { kind: 'ref', object: 1, generation: 0 },
         { kind: 'number', value: 4 },
       ],
     });

@@ -1,7 +1,8 @@
-// LiveDoc's own reader of PDF syntax, for what the engine's reader cannot open: an FDF file
-// (docs/specs/035-pdf-documents/comments.md "Import comments", security.md "Abuse cases"). It reads objects
-// (`n g obj … endobj`) and a trailer, never a cross-reference, never a stream's body; every string, nesting and count
-// bounded, and anything it cannot read refused by name. Pure: bytes in, values out.
+// LiveDoc's own reader of PDF syntax, for what the engine's reader cannot open or must not be trusted with: an FDF
+// file (docs/specs/035-pdf-documents/comments.md "Import comments", security.md "Abuse cases"), and what follows the
+// bake in a Participant's signed file (signing.md "The signed file is checked by the room", signature-tail-read.ts).
+// `readPdfSyntax` reads objects (`n g obj … endobj`) and a trailer, never a cross-reference, never a stream's body;
+// every string, nesting and count bounded, and anything it cannot read refused by name. Pure: bytes in, values out.
 import { PDF_FDF_MAX_DEPTH, PDF_FDF_MAX_OBJECTS, PDF_FDF_MAX_STRING_BYTES } from '../limits';
 
 export type SyntaxValue =
@@ -12,7 +13,7 @@ export type SyntaxValue =
   | { readonly kind: 'string'; readonly bytes: Uint8Array }
   | { readonly kind: 'array'; readonly items: readonly SyntaxValue[] }
   | { readonly kind: 'dict'; readonly entries: ReadonlyMap<string, SyntaxValue> }
-  | { readonly kind: 'ref'; readonly object: number };
+  | { readonly kind: 'ref'; readonly object: number; readonly generation: number };
 
 export type SyntaxDict = Extract<SyntaxValue, { kind: 'dict' }>;
 
@@ -27,7 +28,7 @@ export type SyntaxRead =
     }
   | { readonly ok: false; readonly refusal: SyntaxRefusal };
 
-class Refused extends Error {
+export class Refused extends Error {
   readonly refusal: SyntaxRefusal;
   constructor(refusal: SyntaxRefusal) {
     super(refusal);
@@ -55,11 +56,21 @@ const ESCAPES: Readonly<Record<string, number>> = {
   '\\': ch('\\'),
 };
 
-class Scanner {
+/** How deep values nest and how long one string runs before the syntax is refused. */
+export type SyntaxBounds = { readonly depth: number; readonly stringBytes: number };
+
+const FDF_BOUNDS: SyntaxBounds = {
+  depth: PDF_FDF_MAX_DEPTH,
+  stringBytes: PDF_FDF_MAX_STRING_BYTES,
+};
+
+export class Scanner {
   at = 0;
   readonly bytes: Uint8Array;
-  constructor(bytes: Uint8Array) {
+  readonly bounds: SyntaxBounds;
+  constructor(bytes: Uint8Array, bounds: SyntaxBounds = FDF_BOUNDS) {
     this.bytes = bytes;
+    this.bounds = bounds;
   }
 
   get done(): boolean {
@@ -111,7 +122,7 @@ class Scanner {
   }
 
   value(depth: number): SyntaxValue {
-    if (depth >= PDF_FDF_MAX_DEPTH) throw new Refused('depth');
+    if (depth >= this.bounds.depth) throw new Refused('depth');
     this.skipWhite();
     const b = this.peek();
     if (b === ch('[')) return this.array(depth);
@@ -136,7 +147,7 @@ class Scanner {
     if (/^\d+$/.test(text)) {
       const after = this.at;
       const generation = this.integer();
-      if (generation !== null && this.takes('R')) return { kind: 'ref', object: value };
+      if (generation !== null && this.takes('R')) return { kind: 'ref', object: value, generation };
       this.at = after;
     }
     return { kind: 'number', value };
@@ -155,7 +166,7 @@ class Scanner {
         bytes.push(b);
         this.at += 1;
       }
-      if (bytes.length > PDF_FDF_MAX_STRING_BYTES) throw new Refused('string');
+      if (bytes.length > this.bounds.stringBytes) throw new Refused('string');
     }
     return new TextDecoder().decode(Uint8Array.from(bytes));
   }
@@ -166,7 +177,7 @@ class Scanner {
     let open = 1;
     for (;;) {
       if (this.done) throw new Refused('syntax');
-      if (bytes.length > PDF_FDF_MAX_STRING_BYTES) throw new Refused('string');
+      if (bytes.length > this.bounds.stringBytes) throw new Refused('string');
       const b = this.peek();
       this.at += 1;
       if (b === ch('\\')) {
@@ -207,7 +218,7 @@ class Scanner {
       const digit = parseInt(String.fromCharCode(b), 16);
       if (Number.isNaN(digit)) throw new Refused('syntax');
       digits.push(digit);
-      if (digits.length > PDF_FDF_MAX_STRING_BYTES * 2) throw new Refused('string');
+      if (digits.length > this.bounds.stringBytes * 2) throw new Refused('string');
     }
     if (digits.length % 2 === 1) digits.push(0);
     const bytes = new Uint8Array(digits.length / 2);
@@ -244,6 +255,23 @@ class Scanner {
       const key = this.name();
       entries.set(key, this.value(depth + 1));
     }
+  }
+
+  /**
+   * A stream's body of `length` bytes, from just after `stream` to just after `endstream`: the keyword's end of line,
+   * the body, an optional end of line, then `endstream`, else refused.
+   */
+  streamBody(length: number): Uint8Array {
+    if (this.peek() === 13) this.at += 1;
+    if (this.peek() !== 10) throw new Refused('syntax');
+    this.at += 1;
+    const end = this.at + length;
+    if (!Number.isSafeInteger(length) || length < 0 || end > this.bytes.length)
+      throw new Refused('syntax');
+    const body = this.bytes.subarray(this.at, end);
+    this.at = end;
+    if (!this.takes('endstream')) throw new Refused('syntax');
+    return body;
   }
 
   /** Steps past a stream's body, to just after `endstream`. */

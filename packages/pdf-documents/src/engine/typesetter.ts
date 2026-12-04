@@ -69,6 +69,11 @@ export type Typesetter = {
 };
 
 type HarfBuzz = typeof import('harfbuzzjs');
+
+/** Loads the shaper; a runtime that needs to help it load (a Worker) hands its own. */
+export type HarfBuzzLoad = () => Promise<HarfBuzz>;
+
+const importHarfBuzz: HarfBuzzLoad = () => import('harfbuzzjs');
 type Bidi = ReturnType<(typeof import('bidi-js'))['default']>;
 
 /** The kinds of character UAX 9's rule L1 sets back to the line's level at its end. */
@@ -161,18 +166,10 @@ async function regionSlicesOf(runs: readonly MarkRun[]) {
   return { ok: true as const, regions };
 }
 
-/**
- * The faces the runs are set in, loaded and ready to shape (marks.md "Loading"): a region's, the slices it uses; `more`
- * names the files of faces beyond the mark faces (a text document's own fonts, laid-out-pages.ts), by their ids.
- */
-export async function loadTypesetter(
-  runs: Iterable<MarkRun>,
-  source: MarkFaceSource,
-  more: ReadonlyMap<string, string> = new Map(),
-): Promise<TypesetterLoad> {
-  const all = [...runs];
-  const sliced = await regionSlicesOf(all);
-  if (!sliced.ok) return { ok: false, face: sliced.face };
+/** Which faces the runs are set in, each run split into a region's slices, and each face's file by its id. */
+async function facesPlanned(runs: readonly MarkRun[], more: ReadonlyMap<string, string>) {
+  const sliced = await regionSlicesOf(runs);
+  if (!sliced.ok) return sliced;
   const { regions } = sliced;
   const split = (run: MarkRun): readonly MarkRun[] => {
     const region = regions.get(run.face);
@@ -183,12 +180,43 @@ export async function loadTypesetter(
   for (const [id, file] of more) files.set(id, file);
   for (const { slices } of regions.values())
     for (const slice of slices) files.set(slice.id, slice.file);
-  const wanted = [...new Set(all.flatMap((run) => split(run).map((each) => each.face)))];
+  const wanted = [...new Set(runs.flatMap((run) => split(run).map((each) => each.face)))];
+  return { ok: true as const, split, files, wanted };
+}
+
+/**
+ * The files a bake reads to set the marks' words (signing.md "The signed file is checked by the room": the signer's
+ * browser stores each for the room); null where a region's slices did not load.
+ */
+export async function markFaceFilesOfMarks(
+  marks: readonly Mark[],
+): Promise<readonly string[] | null> {
+  const planned = await facesPlanned(markRunsOf(marks), new Map());
+  if (!planned.ok) return null;
+  return planned.wanted.flatMap((id) => {
+    const file = planned.files.get(id);
+    return file ? [file] : [];
+  });
+}
+
+/**
+ * The faces the runs are set in, loaded and ready to shape (marks.md "Loading"): a region's, the slices it uses; `more`
+ * names the files of faces beyond the mark faces (a text document's own fonts, laid-out-pages.ts), by their ids.
+ */
+export async function loadTypesetter(
+  runs: Iterable<MarkRun>,
+  source: MarkFaceSource,
+  more: ReadonlyMap<string, string> = new Map(),
+  harfbuzz: HarfBuzzLoad = importHarfBuzz,
+): Promise<TypesetterLoad> {
+  const planned = await facesPlanned([...runs], more);
+  if (!planned.ok) return { ok: false, face: planned.face };
+  const { split, files, wanted } = planned;
   const read = await Promise.all(wanted.map((id) => readFace(id, files.get(id), source)));
   const failed = wanted.find((_, at) => read[at] === null);
   if (failed !== undefined) return { ok: false, face: failed };
   const [hb, bidiFactory] = await Promise.all([
-    import('harfbuzzjs').catch((): HarfBuzz | null => null),
+    harfbuzz().catch((): HarfBuzz | null => null),
     import('bidi-js').then((module) => module.default).catch(() => null),
   ]);
   if (!hb || !bidiFactory) return { ok: false, face: 'shaper' };

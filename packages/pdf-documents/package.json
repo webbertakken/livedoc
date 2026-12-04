@@ -18,7 +18,10 @@
     "./summary": "./src/engine/summary-pages.ts",
     "./sfnt": "./src/engine/sfnt.ts",
     "./woff": "./src/engine/woff.ts",
-    "./signing": "./src/engine/certificate-signing.ts"
+    "./signing": "./src/engine/certificate-signing.ts",
+    "./room": "./src/engine/room-bake.ts",
+    "./worker-harfbuzz": "./src/engine/worker-harfbuzz.ts",
+    "./mark-face-files": "./src/engine/mark-face-files.ts"
   },
   "scripts": {
     "lint": "oxlint",

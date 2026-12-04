@@ -201,6 +201,22 @@ export const PDF_CERTIFICATE_FILE_MAX_BYTES = 1_048_576;
 /** (default) Room kept in a signed file for the signature's bytes, 32 KiB (signing.md "Limits"): a B-B signature with
  *  a chain of certificates is about 25 KB in all. Safe range: 16 KiB to 64 KiB. */
 export const PDF_SIGNATURE_RESERVED_BYTES = 32_768;
+/**
+ * (default) What may follow the bake in a Participant's signed file (signing.md "Limits"): a signature with its DSS.
+ * Safe range: 262,144 (a B-B signature) to 16,777,216 (a room's memory).
+ */
+/**
+ * The largest stored file the room bakes to check a Participant's signature (signing.md "Limits"). Measured
+ * (scripts/room-bake-memory.ts): the check's peak memory grows about seven times the stored file's size, 61 MB above
+ * an empty file's at 8 MB, so 8 MB leaves half of the 128 MB a room has for the rest of it. Safe range: 1 MB to 8 MB.
+ */
+export const PDF_PARTICIPANT_SIGNING_MAX_BYTES = 8_388_608;
+export const PDF_SIGNATURE_ADDITION_MAX_BYTES = 8_388_608;
+/**
+ * (default) Objects in what follows the bake: a signature, its field, its appearance and its DSS are a few dozen.
+ * Safe range: 64 to 100,000.
+ */
+export const PDF_SIGNATURE_ADDITION_MAX_OBJECTS = 10_000;
 /** (default) A reason, a place or contact details given when signing (signing.md "Limits"). */
 export const PDF_SIGNATURE_FIELD_MAX_CHARS = 200;
 /** (default) Embedded files listed and added here; a file with more keeps them all (document-tools.md "Limits"). */
