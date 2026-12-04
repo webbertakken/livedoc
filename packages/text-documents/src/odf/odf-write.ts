@@ -611,7 +611,7 @@ function contentXml(
     const segmentOf = (i: Paragraph['inlines'][number]): Segment => {
       const span = w.textStyle(i);
       if (i.type === 'run')
-        return { kind: 'text', text: i.text, ...compact({ span, link: i.link }) };
+        return { kind: 'text', text: i.text, ...compact({ span, link: i.link, style: i.style }) };
       const xml =
         i.type === 'field'
           ? odfFieldXml(i)

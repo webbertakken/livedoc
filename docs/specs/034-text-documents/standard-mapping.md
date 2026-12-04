@@ -71,6 +71,9 @@ The model is plain values in `@livedoc/text-documents`, each a namespace of pure
   **kept inlines**.
 - **`Style`**: a named paragraph or text style, its parent and next style, its formatting; the built-in styles are
   known by role (Normal text, Title, Subtitle, Heading 1 to 6) in either format's names.
+  A run's text style is its own (ODF `text:span`, OOXML `w:rStyle`), else its link's (ODF `text:a`'s
+  `text:style-name`, LibreOffice's Internet link); a link kept with its runs all of one text style is written carrying
+  it, a dropped link's style goes with it.
 - **`ListDefinition`**: nine levels, each bullet (with its character), numbered (with its format, its label pattern
   and its start) or checklist; paragraphs of one list number on across anything between them.
 - **`SectionBreak`**: starts a section, on a new page or continuous, with its page setup (paper, orientation,

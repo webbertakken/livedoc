@@ -157,10 +157,16 @@ export function textDocumentStyleSheet(
   // Indents draw as padding, unless a box draws them as its margin.
   const indents = `padding-inline-start: var(${INDENT_START}, 0); padding-inline-end: var(${INDENT_END}, 0);`;
   const rules = [`${scope} p { ${indents} ${styleRule(styles, defaults, normal)} }`];
+  // A text style draws only what it sets through its parents, over the paragraph's (text-and-paragraphs.md).
+  const none: StyleDefaults = { ...defaults, text: {} };
   for (const style of styles)
     if (style.family === 'paragraph')
       rules.push(
         `${scope} p[data-style=${quoted(style.id)}] { ${styleRule(styles, defaults, style.id)} }`,
+      );
+    else
+      rules.push(
+        `${scope} [data-text-style=${quoted(style.id)}] { ${cssText(textDeclarations(Styles.textPropsOf(styles, none, undefined, style.id)))} }`,
       );
   return rules.join('\n');
 }

@@ -55,6 +55,16 @@ function propertyMark(css: (value: unknown) => string): MarkSpec {
 }
 
 const marks: Record<string, MarkSpec> = {
+  // A run's text style, named on its span for the style sheet to draw (text-and-paragraphs.md "Paragraph styles"). First,
+  // so its span holds the run's own formatting, which draws over it. The file's own formatting element (run_kept) is
+  // carried, drawn by nothing.
+  text_style: {
+    attrs: { id: {} },
+    toDOM: (mark) => {
+      const id = (mark.attrs as { id: unknown }).id;
+      return ['span', typeof id === 'string' ? { 'data-text-style': id } : {}, 0];
+    },
+  },
   bold: propertyMark((v) => `font-weight: ${v ? 700 : 400}`),
   italic: propertyMark((v) => `font-style: ${v ? 'italic' : 'normal'}`),
   underline: propertyMark((v) => (v ? 'text-decoration-line: underline' : '')),
@@ -94,8 +104,6 @@ const marks: Record<string, MarkSpec> = {
       ];
     },
   },
-  // A run's text style and its file's own formatting element: carried, drawn by nothing yet.
-  text_style: { attrs: { id: {} }, toDOM: () => ['span', 0] },
   run_kept: { attrs: { kept: {} }, toDOM: () => ['span', 0] },
   ...SUGGESTION_MARK_SPECS,
 };
