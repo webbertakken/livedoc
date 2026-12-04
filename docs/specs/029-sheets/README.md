@@ -3,8 +3,10 @@
 Follow the references below only as needed; never upfront.
 
 A **spreadsheet** is a document type of its own: a workbook of sheets, native to both OpenDocument and Office Open
-XML, looking and working as Google Sheets does. It is specified and being built (plan 0020); until it ships, the
-**Plan Sheet** (a Sheet element filling a Plan tab, its cells in the document's sheet store) is what LiveDoc has.
+XML, looking and working as Google Sheets does. It is specified and being built (plan 0020). It retired the
+**Plan Sheet** (a Sheet element filling a Plan tab, its cells in the document's sheet store): stored Plan Sheets were
+[migrated](migration.md) on 30 November 2026, and one exists again only where the way back puts it, until its copies
+expire on 30 December 2026.
 
 ## Default ids
 
