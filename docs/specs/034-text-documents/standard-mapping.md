@@ -230,6 +230,8 @@ shapes and text boxes, and constructs of newer versions of either standard.
   root's declarations and OOXML's ignorable list, so kept content reads as it did.
 - **Relationship ids stay.** An OOXML relationship keeps its id; a new one (a link) is numbered after the highest kept
   one, in order of first use, and a link to a target a kept relationship already names reuses its id.
+  A link relationship to a scheme the import drops ([Import security](files-and-print.md#import-security)) is not
+  kept, so the link leaves nothing behind in a file written again.
 - **Kept, untouched, in its own format.** Each such construct is stored where it stood, as its XML (and any package
   entry it needs, with its relationship), with the paragraph or table it sat in, and written back byte-equal while that
   paragraph is not edited. In the editor it shows as a grey placeholder with its name ("Form control, kept from the
