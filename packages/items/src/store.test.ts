@@ -327,6 +327,28 @@ describe('refetchedItemStore', () => {
       ['b', 'server'],
     ]);
   });
+
+  // items.md "Live for everyone": a fetch never undoes what changed here while it was in flight.
+  it('keeps a card made, changed or removed while the read was in flight', () => {
+    const fetched = { items: [at('a', 1, 'server'), at('gone', 1, 'server')], rev: 5, nextKey: 3 };
+    const prev = {
+      items: [at('a', 1, 'mine'), at('new', 6, 'made'), at('old', 1, 'deleted elsewhere')],
+      rev: 6,
+      nextKey: 4,
+    };
+    const next = refetchedItemStore(prev, fetched, new Set(), new Set(['a', 'new', 'gone']));
+    expect(next.items.map((i) => [i.id, i.fields['title']])).toEqual([
+      ['a', 'mine'],
+      ['new', 'made'],
+    ]);
+  });
+
+  it('takes the server copy of a card changed in flight whose write was refused', () => {
+    const fetched = { items: [at('a', 1, 'server')], rev: 5, nextKey: 2 };
+    const prev = { items: [at('a', 1, 'refused'), at('b', 6, 'refused new')], rev: 5, nextKey: 3 };
+    const next = refetchedItemStore(prev, fetched, new Set(['a', 'b']), new Set(['a', 'b']));
+    expect(next.items.map((i) => [i.id, i.fields['title']])).toEqual([['a', 'server']]);
+  });
 });
 
 describe('itemIdsOfWrite', () => {

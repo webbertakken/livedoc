@@ -194,12 +194,16 @@ export function refetchedItemStore(
   prev: ItemStoreState,
   fetched: ItemStoreState,
   unconfirmed: ReadonlySet<string>,
+  changedInFlight: ReadonlySet<string> = new Set(),
 ): ItemStoreState {
   const fetchedIds = new Set(fetched.items.map((f) => f.id));
+  const prevIds = new Set(prev.items.map((i) => i.id));
+  // Changed here while the read was in flight, and not refused: this copy is newer than the read's.
+  const ours = (id: string) => changedInFlight.has(id) && !unconfirmed.has(id);
   return mergeItemChanges(
     fetched,
-    prev.items.filter((i) => fetchedIds.has(i.id) && !unconfirmed.has(i.id)),
-    [],
+    prev.items.filter((i) => (fetchedIds.has(i.id) || ours(i.id)) && !unconfirmed.has(i.id)),
+    [...fetchedIds].filter((id) => ours(id) && !prevIds.has(id)),
     fetched.rev,
   );
 }
