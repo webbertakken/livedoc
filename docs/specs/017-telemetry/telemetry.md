@@ -299,6 +299,8 @@ When a feature is **removed** (not merely renamed), the dashboard treats it as g
 - **Palette Favourites** (removed 2026-10-03, [Palette Favourites](../010-palette/palette-favourites.md)): `UI·Added`, `UI·Removed` and `UI·Changed` `PaletteFavourite`; `UI·Toggled·PaletteFavouritesEdit`; `UI·Searched·PaletteSearch` (the Favourites search); and its help article's `favourites` (under `Help`, and as a `UI·Opened` help-link type). The Palette Favourites chart went with them.
 - **The Tidy Up button** (removed 2026-10-27, [Layout cleanup](../008-canvas/layout-cleanup.md#decided-in-review)): `UI·Opened·TidyUp`. The tidiers it opened run from the command palette, and their `Tab·Aligned` events carry on.
 - **The guest sign-in banner** (removed 2026-10-29, [Sign-in encouragement](../014-identity/sign-in-encouragement.md#no-banner)): `UI·Selected·SignInBanner<Surface>` and `UI·Closed·SignInBanner<Surface>` (its Sign in and its dismissal), `UI·Opened·SignInReasons<Surface>` (Learn More), each for `Explorer`, `Editor` and the older spelling with no surface. The Sign-In Prompts stack went with them; the Assign Action dialog's own nudge, `UI·Opened·ActionSignInNudge`, carries on in Dialogs & Panels.
+- **Card tables** (removed 2026-11-28, [Sheet](../029-sheets/sheet.md#card-tables)): `Sheet·Created·Cards`, a Sheet set
+  up with Plan cards as its rows. The Sheets Set Up chart keeps its other starts.
 - **Pages mode** (removed 2026-11-30, [Text documents: migration](../034-text-documents/migration.md#pages-mode-removed)):
   186 events, listed whole in `apps/telemetry/app/retired-pages-events.ts`: `Editor·Changed·ModePages`,
   `Tab·Changed·OpensInPages`, the page kinds and pages (`PageAdded`, `PageKind*`, `PageRemoved`, the page's size,
