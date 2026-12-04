@@ -13,6 +13,7 @@ import { usePdfFieldClearing, type PdfFieldClearing } from './usePdfFieldClearin
 import { usePdfFieldData, type PdfFieldDataExporting } from './usePdfFieldData';
 import { usePdfFieldFilling, type PdfPageFilling } from './usePdfFieldFilling';
 import { usePdfFieldHighlight } from './usePdfFieldHighlight';
+import { usePdfRememberedEntries } from './usePdfRememberedEntries';
 import { usePdfFieldTabbing } from './usePdfFieldTabbing';
 import { usePdfFormFields, type PdfFormFields, type PdfFormFieldsRead } from './usePdfFormFields';
 import type { PdfDocumentOpen } from './usePdfDocument';
@@ -93,6 +94,7 @@ export function usePdfFields({
     [form, sendPicture],
   );
   const highlight = usePdfFieldHighlight({ ownerId, filling, onProblem });
+  const remembered = usePdfRememberedEntries(ownerId);
   const tabbing = usePdfFieldTabbing({ fields: read.fields, pages, page, goToPage, filling });
   const pageFilling = usePdfFieldFilling({
     ready,
@@ -101,6 +103,7 @@ export function usePdfFields({
     authorKey,
     focusPages,
     highlight: highlight.on,
+    remembered,
     tab: tabbing.tab,
     sendPicture,
     onProblem,

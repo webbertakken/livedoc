@@ -275,6 +275,10 @@ export type SettingsSignOutRowSpec = RowBase & { kind: 'signOut' };
 // Settings is the one menu every deployment has.
 export type SettingsTrashRowSpec = RowBase & { kind: 'trash' };
 
+// Forget All Entries (docs/specs/035-pdf-documents/fields.md "Filling", remembered entries): not a preference, the
+// entries this person's PDF fields remembered in this browser, emptied; dimmed while none are kept.
+export type SettingsForgetPdfEntriesRowSpec = RowBase & { kind: 'forgetPdfEntries' };
+
 // What power user mode's preset set, as a live readout: each line's value is
 // its own row's, changed in that row (docs/specs/007-editor/power-user-mode.md#in-settings).
 export type SettingsPresetSummaryRowSpec = RowBase & { kind: 'presetSummary' };
@@ -314,6 +318,7 @@ export type SettingsRowSpec =
   | SettingsSessionsRowSpec
   | SettingsSignOutRowSpec
   | SettingsTrashRowSpec
+  | SettingsForgetPdfEntriesRowSpec
   | SettingsPresetSummaryRowSpec
   | SettingsCloudSyncRowSpec
   | SettingsPlacementDefaultRowSpec;
@@ -878,6 +883,40 @@ export const SETTINGS_CATEGORIES: SettingsCategorySpec[] = [
         read: (p) => p.pdfHighlightFields !== false,
         write: (p, v) => ({ ...p, pdfHighlightFields: v }),
         event: { category: 'Pdf', on: 'FieldHighlightOn', off: 'FieldHighlightOff' },
+      },
+      {
+        // fields.md "Filling" (remembered entries): off until turned on; the two rows beneath it only while on.
+        kind: 'toggle',
+        key: 'pdfRememberEntries',
+        keywords: 'remember entries autofill autocomplete pdf form fill suggestions history',
+        section: 'PDF Documents',
+        label: 'Remember PDF Form Entries',
+        description:
+          'Offer what you typed into a PDF’s text fields again on fields of the same name. Kept in this browser only.',
+        read: (p) => p.pdfRememberEntries === true,
+        write: (p, v) => ({ ...p, pdfRememberEntries: v }),
+        event: { category: 'Pdf', on: 'RememberEntriesOn', off: 'RememberEntriesOff' },
+      },
+      {
+        kind: 'toggle',
+        key: 'pdfRememberNumbers',
+        parent: 'pdfRememberEntries',
+        keywords: 'remember numbers phone digits autofill pdf form',
+        section: 'PDF Documents',
+        label: 'Remember Numbers',
+        description: 'Also remember entries made only of numbers, such as phone numbers and dates.',
+        read: (p) => p.pdfRememberNumbers === true,
+        write: (p, v) => ({ ...p, pdfRememberNumbers: v }),
+        event: { category: 'Pdf', on: 'RememberNumbersOn', off: 'RememberNumbersOff' },
+      },
+      {
+        kind: 'forgetPdfEntries',
+        key: 'pdfForgetEntries',
+        parent: 'pdfRememberEntries',
+        keywords: 'forget clear delete remembered entries autofill pdf form',
+        section: 'PDF Documents',
+        label: 'Forget All Entries',
+        description: 'Empty the PDF form entries remembered in this browser.',
       },
     ],
   },

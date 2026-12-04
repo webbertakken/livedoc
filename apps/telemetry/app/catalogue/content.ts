@@ -2051,6 +2051,14 @@ export const PDF_FIELDS_CLEARED = chart(
   { types: ['Fields'], rising: 'neutral' },
 );
 
+export const PDF_REMEMBERED_ENTRIES_FORGOTTEN = chart(
+  'Pdf',
+  'Cleared',
+  'PDF Form Entries Forgotten',
+  'Forget All Entries used in Settings: the PDF form entries remembered in this browser emptied.',
+  { types: ['RememberedEntries'], rising: 'neutral' },
+);
+
 export const PDF_ROOM_TOGGLED = chart(
   'Pdf',
   'Toggled',
@@ -2127,6 +2135,7 @@ export const PDF_DOCUMENTS: MetricStack = {
     PDF_CUSTOM_STAMPS_DELETED,
     PDF_FIELDS_FILLED,
     PDF_FIELDS_CLEARED,
+    PDF_REMEMBERED_ENTRIES_FORGOTTEN,
     PDF_FLATTENED,
     PDFS_EXPORTED,
     PDF_PAGE_DISPLAYS,

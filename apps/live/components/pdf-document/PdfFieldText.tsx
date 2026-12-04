@@ -31,6 +31,7 @@ export function PdfFieldText({
   send,
   leave,
   options,
+  remember,
 }: {
   field: PageField;
   // The value held now, as typed (its format shapes only the page's drawing).
@@ -43,8 +44,10 @@ export function PdfFieldText({
   common: Record<string, unknown>;
   send: (value: string) => boolean;
   leave: () => void;
-  // A dropdown's options, offered as it is typed in.
+  // A dropdown's options, or a text field's remembered entries, offered as it is typed in.
   options?: readonly string[];
+  // Keeps a value typed and left in the field, taken by it (fields.md "Filling": remembered entries).
+  remember?: (value: string) => void;
 }) {
   // What is typed while the field holds the keys, or a refused value it keeps; null otherwise.
   const [draft, setDraft] = useState<string | null>(null);
@@ -117,8 +120,11 @@ export function PdfFieldText({
         setDraft(null);
         return;
       }
-      // A refused value stays in the field.
-      if (draft === null || commit(draft)) setDraft(null);
+      // A refused value stays in the field; one typed and taken is remembered, where that is asked.
+      if (draft === null) return;
+      if (!commit(draft)) return;
+      if (draft !== entered.current) remember?.(draft);
+      setDraft(null);
     },
     onKeyDown: (event: KeyboardEvent<HTMLElement>) => {
       if (event.key === 'Escape') {

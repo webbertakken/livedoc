@@ -173,6 +173,12 @@ export const PDF_FIELD_IDLE_MS = 1_000;
 /** (default) Places whose tops lie this close, in points, are one row of a page's tab order; safe range 0 to 6 (fields.md
  *  "Filling"). */
 export const PDF_FIELD_ROW_SLACK_PT = 2;
+/** (default) A remembered entry at most; a longer value is not kept; safe range 50 to 1,000 (fields.md "Limits"). */
+export const PDF_REMEMBERED_VALUE_MAX_CHARS = 200;
+/** (default) Remembered entries offered for one field name; safe range 1 to 20 (fields.md "Limits"). */
+export const PDF_REMEMBERED_VALUES_PER_NAME = 8;
+/** (default) Field names remembered in one browser for one person; safe range 50 to 2,000 (fields.md "Limits"). */
+export const PDF_REMEMBERED_NAMES_MAX = 500;
 /** (default) The longest field script LiveDoc reads: Acrobat's own calls are a line long; a longer one is not understood. */
 export const PDF_FIELD_SCRIPT_MAX_CHARS = 4_096;
 /** (default) Signatures read from one file; more are kept in the file and not listed (signing.md "Limits"). */
