@@ -252,7 +252,8 @@ F7, ruled: a Participant signs, with drawn and with certificate signatures.
   `[pdf] signed level=<level> bytes=<n> ms=<n>`, `[pdf] sign-refused reason=<reason>` (`wrong_password`,
   `not_a_certificate_file`, `expired`, `not_yet_valid`, `not_for_signing`, `damaged`, `changed`, `not_an_addition`,
   `not_the_bake`, `not_a_signature`, `cannot_check_size`, `cannot_check_protected`, `cannot_check_calculated`,
-  `failed`); in the room, `[pdf] signature-check-refused reason=<name> found=<what>` with the room's refusal's name,
+  `failed`); `[pdf] sign-faces-stored count=<n>` where a Participant's browser stored the mark faces for the room, and
+  `[pdf] sign-faces-failed` where one could not be; in the room, `[pdf] signature-check-refused reason=<name> found=<what>` with the room's refusal's name,
   and `[pdf] signature-checked bytes=<n> ms=<n>`; in the page,
   `[pdf] signature-placed way=<drawn|typed|uploaded|kept> field=<bool>`, `[pdf] signature-kept kind=<kind>`,
   `[pdf] signature-refused reason=<reason>` where a drawn signature was not made, kept or placed,

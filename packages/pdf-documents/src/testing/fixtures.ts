@@ -1145,3 +1145,47 @@ export async function pageNamesOf(bytes: Uint8Array): Promise<PageName[]> {
   const pdf = await PDF.load(bytes.slice());
   return pdf.getPages().map((page) => PageName.ofObject(page.ref.objectNumber));
 }
+
+/**
+ * A stored file of about `megabytes`, a page a picture of noise no filter makes smaller (signing.md "Limits": the
+ * room's memory is measured over it, scripts/room-bake-memory.ts).
+ */
+export async function picturePagesPdf(megabytes: number): Promise<Uint8Array<ArrayBuffer>> {
+  const side = 295;
+  const pdf = PDF.create();
+  for (let made = 0; made <= megabytes * 1_048_576; made += side * side * 3) {
+    const page = pdf.addPage({ width: 612, height: 792 });
+    const noise = new Uint8Array(side * side * 3);
+    for (let at = 0; at < noise.length; at += 65_536)
+      crypto.getRandomValues(noise.subarray(at, at + 65_536));
+    const picture = pdf.createStream(
+      {
+        Type: PdfName.of('XObject'),
+        Subtype: PdfName.of('Image'),
+        Width: PdfNumber.of(side),
+        Height: PdfNumber.of(side),
+        ColorSpace: PdfName.of('DeviceRGB'),
+        BitsPerComponent: PdfNumber.of(8),
+      },
+      noise,
+    );
+    page.dict.set('Resources', PdfDict.of({ XObject: PdfDict.of({ Im0: picture }) }));
+  }
+  return (await pdf.save({ compressStreams: false })) as Uint8Array<ArrayBuffer>;
+}
+
+/**
+ * `bake` with an annotation appended by hand as one incremental update, under the name of a signature: what the room
+ * must refuse after a Participant's bake (signing.md "The signed file is checked by the room").
+ */
+export function annotationAppended(bake: Uint8Array): Uint8Array<ArrayBuffer> {
+  const at = bake.byteLength + 1;
+  let tail = '\n99 0 obj\n<< /Type /Annot /Subtype /Square /Rect [0 0 612 792] >>\nendobj\n';
+  const xref = bake.byteLength + tail.length;
+  tail += `xref\n0 1\n0000000000 65535 f \n99 1\n${String(at).padStart(10, '0')} 00000 n \n`;
+  tail += `trailer\n<< /Size 100 /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF\n`;
+  const out = new Uint8Array(bake.byteLength + tail.length);
+  out.set(bake);
+  out.set(new TextEncoder().encode(tail), bake.byteLength);
+  return out;
+}

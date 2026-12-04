@@ -1,40 +1,18 @@
 // Measures the room's peak memory checking a Participant's signature (docs/specs/035-pdf-documents/signing.md
 // "Limits": PDF_PARTICIPANT_SIGNING_MAX_BYTES is set from it). `make <megabytes> <file>` writes a stored file of about
-// that size, pages of incompressible pictures; `measure <file>` bakes a highlight and a Text in a mark face over it
+// that size, pages of incompressible pictures (picturePagesPdf); `measure <file>` bakes a highlight and a Text in a mark face over it
 // as the room bakes them, signs the bake and judges the signature, then prints the process's peak resident memory
 // against its resident memory before. Measure in a fresh process each, against a file of 0 MB for the baseline.
 // Run: node --expose-gc --import ../../scripts/ts-source-hooks.mjs scripts/room-bake-memory.ts make 8 /tmp/8.pdf
 import { readFileSync, writeFileSync } from 'node:fs';
-import { randomBytes } from 'node:crypto';
-import { PDF, PdfDict, PdfName, PdfNumber } from '@libpdf/core';
 import { Mark } from '../src/mark.ts';
-import { PageName } from '../src/page-name.ts';
 import { PdfLiveChanges } from '../src/live-changes.ts';
-import { markFaceFiles } from '../src/testing/fixtures.ts';
+import { markFaceFiles, pageNamesOf, picturePagesPdf } from '../src/testing/fixtures.ts';
 import { readCertificateFile, signWithCertificate } from '../src/engine/certificate-signing.ts';
 import { judgeSignatureTail, roomBake } from '../src/engine/room-bake.ts';
 
-/** One page's picture: 256 KB of noise, which no filter makes smaller. */
-const SIDE = 295;
-
 async function make(megabytes: number, file: string): Promise<void> {
-  const pdf = PDF.create();
-  for (let made = 0; made <= megabytes * 1_048_576; made += SIDE * SIDE * 3) {
-    const page = pdf.addPage({ width: 612, height: 792 });
-    const picture = pdf.createStream(
-      {
-        Type: PdfName.of('XObject'),
-        Subtype: PdfName.of('Image'),
-        Width: PdfNumber.of(SIDE),
-        Height: PdfNumber.of(SIDE),
-        ColorSpace: PdfName.of('DeviceRGB'),
-        BitsPerComponent: PdfNumber.of(8),
-      },
-      randomBytes(SIDE * SIDE * 3),
-    );
-    page.dict.set('Resources', PdfDict.of({ XObject: PdfDict.of({ Im0: picture }) }));
-  }
-  writeFileSync(file, await pdf.save({ compressStreams: false }));
+  writeFileSync(file, await picturePagesPdf(megabytes));
 }
 
 async function measure(file: string): Promise<void> {
@@ -44,10 +22,9 @@ async function measure(file: string): Promise<void> {
   );
   const read = await readCertificateFile(new Uint8Array(certificate), 'livedoc', new Date());
   if (!read.ok) throw new Error(read.reason);
-  // The stored file's first page is the first object the writer numbers a page.
-  const first = (await PDF.load(stored.slice())).getPages()[0].ref.objectNumber;
+  const [first] = await pageNamesOf(stored);
   const base = {
-    page: PageName.ofObject(first),
+    page: first,
     colour: '#d93025',
     opacity: 1,
     author: 'Ada',

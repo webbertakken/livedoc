@@ -19,6 +19,7 @@ import { markFaceFilesOfMarks } from '@livedoc/pdf-documents/mark-face-files';
 import { roomBake } from '@livedoc/pdf-documents/room';
 import { readCertificateFile, signWithCertificate } from '@livedoc/pdf-documents/signing';
 import {
+  annotationAppended,
   markFaceFiles,
   pageNamesOf,
   protectedPdf,
@@ -183,17 +184,7 @@ describe('a Participant’s signed file', () => {
     await liveChanges(from, pages, marks);
     await storeFaces(marks);
     const { bake } = await signedBake(stored, from, marks);
-    // An annotation appended by hand after the bake, under the name of a signature.
-    const tail = new TextEncoder().encode(
-      '\n99 0 obj\n<< /Type /Annot /Subtype /Square /Rect [0 0 612 792] >>\nendobj\nxref\n0 1\n' +
-        '0000000000 65535 f \n99 1\n' +
-        `${String(bake.byteLength + 1).padStart(10, '0')} 00000 n \n` +
-        `trailer\n<< /Size 100 /Root 1 0 R >>\nstartxref\n${bake.byteLength + 80}\n%%EOF\n`,
-    );
-    const crafted = new Uint8Array(bake.byteLength + tail.byteLength);
-    crafted.set(bake);
-    crafted.set(tail, bake.byteLength);
-    const asked = await askSigned(from, crafted, pages);
+    const asked = await askSigned(from, annotationAppended(bake), pages);
     expect(asked.told).toEqual([refusedBy('not_a_signature')]);
   });
 
