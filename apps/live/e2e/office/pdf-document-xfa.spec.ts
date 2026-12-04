@@ -32,6 +32,8 @@ test('a form that is only XFA shows its pages, the notice and what XFA is', asyn
   const dialog = page.getByRole('dialog', { name: 'XFA forms' });
   await expect(dialog).toContainText('XFA is an older way of making PDF forms');
   await expect(dialog).not.toContainText('Filling a field removes');
+  // The dialog's entrance settled, for the picture.
+  await page.waitForTimeout(400);
   await page.screenshot({ path: test.info().outputPath('pdf-xfa-learn-more.png') });
   await page.keyboard.press('Escape');
   await expect(dialog).toBeHidden();
