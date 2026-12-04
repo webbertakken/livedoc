@@ -111,7 +111,8 @@ export const CustomStamp = {
     if (!name || !category || !picture || !isRecord(natural)) return invalid;
     if (!isPoints(natural.width) || !isPoints(natural.height)) return invalid;
     if (v.dynamic !== undefined && typeof v.dynamic !== 'boolean') return invalid;
-    if (v.signing !== undefined && (!isSigningKind(v.signing) || v.dynamic === true)) return invalid;
+    if (v.signing !== undefined && (!isSigningKind(v.signing) || v.dynamic === true))
+      return invalid;
     return {
       ok: true,
       value: {

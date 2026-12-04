@@ -1,10 +1,12 @@
 # Signing
 
-**Status: specified; checking is built.** Built: the engine reads the certificate signatures a file arrives with
-(how each is encoded, its time by the signer's clock, its reason, what it covers, what a certifying one allows, whom
-its certificate names) and checks each; the signatures panel, the title row's signature chip and the two signed
-notices. Not built: View signed version, Compare with now, the changes listed under what a signature covers, the
-visible signature's page button, drawn signatures, signing and certifying.
+**Status: specified; checking and drawn signatures are built, in part.** Built: the engine reads the certificate
+signatures a file arrives with (how each is encoded, its time by the signer's clock, its reason, what it covers, what
+a certifying one allows, whom its certificate names) and checks each; the signatures panel, the title row's signature
+chip and the two signed notices; drawn signatures and initials (the dialog's three ways, keeping them, the Sign
+control, placing by a press). Not built: View signed version, Compare with now, the changes listed under what a
+signature covers, the visible signature's page button, a drawn signature fitted to a signature field or placed by
+Enter, Manage signatures, the panel's drawn rows, signing and certifying.
 
 Two things are called a signature, and a [PDF document](pdf-document.md) has both (ruling C4): a **drawn signature**,
 a picture of a signature placed on a page, and a **certificate signature**, a cryptographic signature over the file's

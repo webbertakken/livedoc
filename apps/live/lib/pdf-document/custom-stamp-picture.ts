@@ -162,8 +162,7 @@ export async function keepPicture<Held>(
   if (!read) return { ok: false, refusal: 'unreadable' };
   const type: StampPictureType = source === 'jpeg' ? 'jpeg' : 'png';
   const size = heldSize(read);
-  const asItCame =
-    source !== 'svg' && size.width === read.width && bytes.byteLength <= most;
+  const asItCame = source !== 'svg' && size.width === read.width && bytes.byteLength <= most;
   const from = { source, pages: null };
   if (asItCame) return kept({ bytes, size }, type, naturalOf(size), false, from);
   const fit = await drawnToFit(drawing, read.held, size, type, most);

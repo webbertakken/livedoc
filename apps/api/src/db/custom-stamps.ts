@@ -161,7 +161,9 @@ export async function deleteCustomStampCategory(
   ownerId: string,
   category: string,
 ): Promise<number> {
-  const res = await env.DB.prepare('DELETE FROM custom_stamps WHERE owner_id = ? AND category = ? AND signing IS NULL')
+  const res = await env.DB.prepare(
+    'DELETE FROM custom_stamps WHERE owner_id = ? AND category = ? AND signing IS NULL',
+  )
     .bind(ownerId, category)
     .run();
   return res.meta.changes ?? 0;

@@ -434,9 +434,8 @@ describe('a stamp', () => {
       Mark.stamp(stamp({ signing: 'signature' }) as unknown as StampInput)!.signing,
     ).toBeUndefined();
     expect(
-      Mark.stamp(
-        stamp({ stamp: CUSTOM, picture, signing: 'autograph' }) as unknown as StampInput,
-      )!.signing,
+      Mark.stamp(stamp({ stamp: CUSTOM, picture, signing: 'autograph' }) as unknown as StampInput)!
+        .signing,
     ).toBeUndefined();
   });
 
