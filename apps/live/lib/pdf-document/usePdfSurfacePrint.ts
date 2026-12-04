@@ -36,6 +36,7 @@ type OpenPdf = {
   readonly binding: { readonly doc: Y.Doc };
   readonly pages: readonly PageInfo[];
   readonly permissions: PdfPermissions;
+  readonly form: 'none' | 'fields' | 'xfa';
 } | null;
 
 export function usePdfSurfacePrint({
@@ -72,6 +73,7 @@ export function usePdfSurfacePrint({
         ? {
             engine: ready.engine,
             doc: ready.binding.doc,
+            form: ready.form,
             pages: ready.pages,
             permissions: ready.permissions,
             marksOn: (page) => marksOnPage(marks.get(), page.name),

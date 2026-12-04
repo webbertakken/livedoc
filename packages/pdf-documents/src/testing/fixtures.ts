@@ -914,6 +914,12 @@ export async function fieldNamesOf(bytes: Uint8Array): Promise<string[]> {
   );
 }
 
+/** A field's value as the writer reads it, or undefined where the PDF holds no field of that name. */
+export async function fieldValueOf(bytes: Uint8Array, name: string): Promise<unknown> {
+  const pdf = await PDF.load(bytes.slice());
+  return pdf.getForm()?.getField(name)?.getValue();
+}
+
 /** The text of each page of a PDF, as the writer reads it: what a test checks a made file holds. */
 export async function pageTextsOf(bytes: Uint8Array): Promise<string[]> {
   const pdf = await PDF.load(bytes);
