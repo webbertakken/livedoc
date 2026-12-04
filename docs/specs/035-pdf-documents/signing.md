@@ -250,8 +250,9 @@ F7, ruled: a Participant signs, with drawn and with certificate signatures.
 - Fingerprints: `[pdf] signatures-checked count=<n> intact=<n> changed=<n> unchecked=<n> ms=<n>`,
   `[pdf] signed level=<level> bytes=<n> ms=<n>`, `[pdf] sign-refused reason=<reason>` (`wrong_password`,
   `not_a_certificate_file`, `expired`, `not_yet_valid`, `not_for_signing`, `damaged`, `changed`, `not_an_addition`,
-  `failed`); in the room, `[pdf] signature-check-refused reason=<not_the_bake|not_a_signature|cannot_check>
-  found=<what>` and `[pdf] signature-checked bytes=<n> ms=<n>`; in the page,
+  `not_the_bake`, `not_a_signature`, `cannot_check_size`, `cannot_check_protected`, `cannot_check_calculated`,
+  `failed`); in the room, `[pdf] signature-check-refused reason=<name> found=<what>` with the room's refusal's name,
+  and `[pdf] signature-checked bytes=<n> ms=<n>`; in the page,
   `[pdf] signature-placed way=<drawn|typed|uploaded|kept> field=<bool>`, `[pdf] signature-kept kind=<kind>`,
   `[pdf] signature-refused reason=<reason>` where a drawn signature was not made, kept or placed,
   `[pdf] signature-let-go` where one not kept was let go unplaced, `[pdf] signature-removed kind=<kind>` where a kept
