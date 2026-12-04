@@ -12,7 +12,8 @@ import { WorkbookRecord, type WorkbookFormat } from '@livedoc/sheets';
 import { workbookEngine } from '@livedoc/sheets';
 import { writeSheetText, writeWorkbook } from '@livedoc/sheets/files';
 import { getDocumentMeta } from '../db';
-import { readWorkbook } from '../db/workbook';
+import { readWorkbook, readWorkbookRev } from '../db/workbook';
+import { tabEtag } from '@livedoc/api-schema';
 import { readKept } from '../db/workbook-kept';
 import { downloadFileName } from '@livedoc/office-packages';
 import { CORS_HEADERS, forbidden, methodNotAllowed } from '../responses';
@@ -60,6 +61,9 @@ async function file(ctx: DocumentRouteContext, documentId: string): Promise<Resp
     'workbook-file',
   );
   if (refused) return refused;
+  // The rev is read before what the file holds, so a file's rev is never newer than its content (sheet-store.md
+  // "The workbook rev").
+  const rev = await readWorkbookRev(ctx.env, documentId);
   const record = await readWorkbook(ctx.env, documentId);
   if (!record) return workbookRefused('workbook_not_found', 404);
   const asked = ctx.url.searchParams.get('format') ?? record.format;
@@ -86,7 +90,7 @@ async function file(ctx: DocumentRouteContext, documentId: string): Promise<Resp
   const written = writeWorkbook(sheets, record, name, asked, kept, pictures, threads, engine);
   const body = written.data;
   console.info(
-    `[workbook] file written document=${documentId} format=${asked} sheets=${sheets.length} bytes=${body.byteLength} losses=${written.losses.length} threads=${threads ? [...threads.values()].flat().length : 'none'} ms=${Date.now() - started}`,
+    `[workbook] file written document=${documentId} rev=${rev ?? 'none'} format=${asked} sheets=${sheets.length} bytes=${body.byteLength} losses=${written.losses.length} threads=${threads ? [...threads.values()].flat().length : 'none'} ms=${Date.now() - started}`,
   );
   return new Response(body, {
     status: 200,
@@ -95,6 +99,7 @@ async function file(ctx: DocumentRouteContext, documentId: string): Promise<Resp
       'Cache-Control': 'no-cache',
       'Content-Type': FILE_MEDIA_TYPES[asked],
       'Content-Disposition': `attachment; filename="${workbookFileName(name, asked)}"`,
+      ...(rev === null ? {} : { ETag: tabEtag(rev) }),
     },
   });
 }

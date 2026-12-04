@@ -130,8 +130,8 @@ branches that change different documents never touch the same file.
 - A record names the file's `path` (relative to the link's `dir`, POSIX separators), the document, its native tab,
   the [document branch](../006-document/document-branches.md) (absent for main) and the revision the file holds (a
   live tab's, a text document's or a PDF's, is its
-  [live revision](../006-document/kinds-outside-the-canvas.md#the-revision); a spreadsheet's, the number of the last
-  write its room stored, [its history's](../029-sheets/sheet-store.md#history) `seq`), and `"git":"out"` when the file is
+  [live revision](../006-document/kinds-outside-the-canvas.md#the-revision); a spreadsheet's, its
+  [workbook rev](../029-sheets/sheet-store.md#the-workbook-rev)), and `"git":"out"` when the file is
   [kept out of git](committed-files.md). A branch name's `/` is a directory, as git's refs are.
 - A record is one line of JSON, its keys in the order above, ending in a newline, so equal records are equal bytes.
 - It holds no time, so a sync at unchanged revisions writes the same bytes, as a mirror file does.

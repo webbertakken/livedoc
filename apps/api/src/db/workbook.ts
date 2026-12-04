@@ -124,6 +124,22 @@ export async function readWorkbook(
   return workbookFromRow(documentId, row ?? undefined);
 }
 
+/**
+ * The spreadsheet's workbook rev (docs/specs/029-sheets/sheet-store.md "The workbook rev"); null when the document
+ * holds no workbook.
+ */
+export async function readWorkbookRev(
+  env: DocumentEnv,
+  documentId: string,
+): Promise<number | null> {
+  const row = await env.DOCUMENT_DB.prepare(
+    'SELECT rev FROM workbook_revisions WHERE document_id = ?',
+  )
+    .bind(documentId)
+    .first<{ rev: number }>();
+  return row?.rev ?? null;
+}
+
 export function insertWorkbookStatement(
   env: DocumentEnv,
   documentId: string,
