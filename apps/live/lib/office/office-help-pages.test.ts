@@ -13,7 +13,7 @@ const helpOf = (catalogue: OfficeCatalogue): readonly OfficeEntry[] =>
 
 describe('Help > Report abuse', () => {
   it.each([
-    ['a text document', textDocumentMenus('docx'), 'Report abuse'],
+    ['a text document', textDocumentMenus('ooxml'), 'Report abuse'],
     ['a PDF', PDF_MENUS, 'Report abuse'],
     ['a spreadsheet', spreadsheetMenus('ods', 'en-GB'), 'Report Abuse'],
   ] as const)('is in %s’s Help menu, the shell’s own item', (_, catalogue, label) => {

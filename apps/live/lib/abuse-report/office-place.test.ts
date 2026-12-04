@@ -19,7 +19,9 @@ describe('officeAbusePlace', () => {
   });
 
   it('has no selection for a caret, before the writing is bound, or in a kind with none', () => {
-    expect(officeAbusePlace(scope, 'Notes', link, { from: 4, to: 4, empty: true }).selection).toBeNull();
+    expect(
+      officeAbusePlace(scope, 'Notes', link, { from: 4, to: 4, empty: true }).selection,
+    ).toBeNull();
     expect(officeAbusePlace(scope, 'Notes', link, null).selection).toBeNull();
     expect(officeAbusePlace(scope, 'Budget', link).selection).toBeNull();
   });

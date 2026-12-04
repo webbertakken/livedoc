@@ -228,6 +228,7 @@ describe('spreadsheetMenus', () => {
       // Tools › Accessibility: anyone's (settings.md "Accessibility settings").
       'accessibility',
       'search-the-menus',
+      'report-abuse',
       'keyboard-shortcuts',
     ]);
   });
