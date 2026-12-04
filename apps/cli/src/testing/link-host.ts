@@ -131,6 +131,8 @@ export type LinkHost = {
     repliesRemoved?: { author: string; words: string }[];
     conflicts?: { paragraph: number; kind: 'comment' }[];
   };
+  // What a rename or a refile answers instead of making it.
+  refuseMove: { status: number; error: string } | null;
   // What a file sent back whole answers instead of replacing the tab.
   refuseSend: { status: number; error: string } | null;
   // Each text document file merged: its document, its base's text (null: none sent), path and summary.
@@ -205,6 +207,7 @@ export function linkHost(
     merges: [],
     mergeAnswer: { conflicts: [], unapplied: [] },
     refuseSend: null,
+    refuseMove: null,
     doc: (id) => docs.find((d) => d.id === id)!,
     edit: (documentId, tabIndex = 0, elements) => {
       const tab = host.doc(documentId).tabs[tabIndex]!;
@@ -257,6 +260,25 @@ export function linkHost(
       if (typeof doc.state === 'number')
         return Response.json({ error: 'busy' }, { status: doc.state });
       const rest = match[2] ?? '';
+      // A rename or a refile (native-files.md "Renames and moves").
+      if (request.method === 'PUT' && (rest === '' || rest === '/folder')) {
+        if (host.refuseMove)
+          return Response.json(
+            { error: host.refuseMove.error },
+            { status: host.refuseMove.status },
+          );
+        const body = (await request.json()) as {
+          name?: string;
+          folderId?: string | null;
+          teamId?: string | null;
+        };
+        if (rest === '') doc.name = body.name!;
+        else {
+          doc.folderId = body.folderId ?? null;
+          doc.teamId = body.teamId ?? null;
+        }
+        return Response.json({ document: summary(doc) });
+      }
       // A text document file sent back whole (native-files.md "A text document"): its text becomes the tab's.
       const changesets = /^\/tabs\/([^/]+)\/changesets$/.exec(rest);
       if (changesets && request.method === 'POST') {

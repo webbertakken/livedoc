@@ -89,7 +89,7 @@ export async function surveyAdoption(input: {
       path,
       ignored: null,
       adapter,
-      hash: adapter === null ? null : await SyncRecord.hashOf(bytes!),
+      hash: bytes === null ? null : await SyncRecord.hashOf(bytes),
     });
   }
   ctx.log(

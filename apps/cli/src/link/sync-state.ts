@@ -14,7 +14,8 @@ export type SyncState =
   | 'local-new'
   | 'gone'
   | 'unreadable'
-  | 'deleted';
+  | 'deleted'
+  | 'moved';
 
 const sameIds = (a: readonly string[], b: readonly string[]) =>
   a.length === b.length && a.every((id) => b.includes(id));

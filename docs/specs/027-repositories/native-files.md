@@ -8,8 +8,9 @@ lowered; one that has gained tabs has a mirror file of the other tabs. Folders a
 documents back. A `.fodt`, `.odt` or `.docx` added to the repository is adopted as a text document, in the folder
 its directories name; `[mirror] ignore` leaves paths alone. A text document file changed only here is sent back
 whole; one changed on both sides has its text, formatting, tables, objects and comments merged three ways from its
-nearest base, every other change listed and the file kept until `--take file|livedoc` settles it. Ahead: PDF
-documents as an adapter, deletes and moves from the repository, branches and git, and `--watch` on native files.
+nearest base, every other change listed and the file kept until `--take file|livedoc` settles it. A text document
+file moved or renamed in the repository, its bytes unchanged, moves and renames its document. Ahead: PDF documents
+as an adapter, deletes from the repository, branches and git, and `--watch` on native files.
 Pages and file documents wait on their own plans: the [markdown tab](../031-markdown/markdown-tab.md) and the
 [file tab](../006-document/file-tab.md) they are written from are not built yet, so their sections below describe
 where they are going.
@@ -144,9 +145,9 @@ A text document file changed only here (`ahead`) is sent back whole, and one cha
 LiveDoc is merged without a base. A file saved again while the sync sends or merges it is kept, never written over:
 `! <path>: changed here and in LiveDoc while the sync ran; kept, never written over, and merged at the next sync`.
 Until a kind's adapter is built, a `local-new` file only
-that kind would adopt (a page, a PDF, a file document) is counted in one line and never created. Until deletes and moves are built, a `deleted` or `moved` file is reported and nothing of its
-document is written or removed; the file put back, or its record removed (the document is then `new` and written
-again), ends it.
+that kind would adopt (a page, a PDF, a file document) is counted in one line and never created. Until deletes are
+built, a `deleted` file is reported and nothing of its document is written or removed; the file put back, or its
+record removed (the document is then `new` and written again), ends it.
 
 ### Adopting files
 
@@ -388,8 +389,21 @@ file's noted on it`. A table the file added is added; one it removed goes when L
   one **move** when their bytes are equal, or, for pages, when they are at least `SYNC_RENAME_SIMILARITY` alike (as
   git judges a rename). The document is renamed and moved to the folder of the new path, and any change of content is
   folded back as above. Of several candidates the most alike is taken; a tie is no move.
+  - A file pairs only with a missing file of its own kind: a text document's `.fodt`, `.odt` or `.docx` with a text
+    document's record, and only one alike on each side; two files equally alike are a tie (default).
+  - The new path is judged as adopting judges a file ([Adopting files](#adopting-files)): its directories name the
+    folder, made when missing, and its name less its extension is the document's. A directory that cannot be a
+    folder, a name that is no portable file name, or a path a sibling holds keeps the move back: nothing is renamed
+    or moved, the record stays, and the file is reported,
+    `? <path>: not moved here from <old path>: <the fix>; nothing changed` (default).
+  - A move prints `~ <path>  "<name>" · moved here from <old path>`, with `rev <a>→<b>` when LiveDoc moved on since
+    the record, whose bytes are then written; a file whose extension the link's form changes (a `.odt` under the
+    flat form) is written in that form at its new path, as an adopted one is (default).
+  - Only a whole pass judges moves, as only a whole pass adopts; a dry run prints `would move here` (default).
 - **Both sides.** A document renamed differently on each side keeps LiveDoc's name; the file is moved to it, and the
-  repository's name is reported as not applied.
+  repository's name is reported as not applied:
+  `~ <path>  "<name>" · from <the file's path> · renamed here and in LiveDoc; LiveDoc's name kept` (default). Moved
+  to the same path on both sides, it is a move with nothing to rename.
 - **Case only.** A rename that changes only letter case moves through a temporary name, so case-insensitive file
   systems see it.
 

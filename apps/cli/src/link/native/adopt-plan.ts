@@ -13,7 +13,10 @@ import type { NativeAdapter } from './native-adapter';
 import { nativePathOf, pathKey } from './native-paths';
 import { nameProblemOf, nameProblemText } from './portable-name';
 
-/** A `local-new` file: what made it no document before any folder was asked, the adapter that adopts it, its hash. */
+/**
+ * A `local-new` file: what made it no document before any folder was asked, the adapter that adopts it, and the hash
+ * of its bytes when they were read (a move pairs it by them).
+ */
 export type AdoptCandidate = {
   path: string;
   ignored: 'link' | 'size' | 'lfs' | null;
@@ -36,7 +39,11 @@ type Placed =
   { ok: true; folderId: string; create: string[] } | { ok: false; folder: string; fix: string };
 
 // The folder a file's directories name: the deepest that exists, and the names to make below it.
-function placeOf(dirs: readonly string[], coveredId: string, folders: readonly Folder[]): Placed {
+export function placeOf(
+  dirs: readonly string[],
+  coveredId: string,
+  folders: readonly Folder[],
+): Placed {
   const chain: Folder[] = [];
   let parent = coveredId;
   for (const [i, dir] of dirs.entries()) {

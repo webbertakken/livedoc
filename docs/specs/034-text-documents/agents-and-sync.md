@@ -180,6 +180,9 @@ editor's and a page start a paragraph apart. Every preview says so.
   tab's state, as one changeset "From <path>". When both moved, its text is merged three ways by paragraph and
   character with live typing; every other change it holds is listed, and `--take file|livedoc` settles it whole. A
   file that does not read is reported and left, never applied.
+- **Moving and renaming**: a `.fodt`, `.odt` or `.docx` moved or renamed in the repository, its bytes unchanged,
+  moves its document to the folder its new directories name and renames it after the file
+  ([Renames and moves](../027-repositories/native-files.md#renames-and-moves)).
 - The sync record holds each text document's [live revision](../006-document/kinds-outside-the-canvas.md#the-revision)
   and the hash of the bytes it wrote, as for pages.
 
