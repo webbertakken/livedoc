@@ -153,6 +153,13 @@ describe('sync moving a text document file', () => {
     expect(out[0]).toMatch(/^\? docs\/Roadmap\.fodt: not sent: .+; kept, never written over$/);
     expect(code).toBe(EXIT.rejected);
     expect(recordOf(io)).toMatchObject({ path: 'Plan.fodt' });
+    // A refile alone, refused the same way.
+    mv(io, 'Roadmap.fodt', 'Specs/Plan.fodt');
+    const refiled = await sync(io);
+    expect(refiled.out[0]).toMatch(
+      /^\? docs\/Specs\/Plan\.fodt: not sent: .+; kept, never written over$/,
+    );
+    expect(host.doc('d-plan').folderId).toBe('games');
   });
 
   it('keeps a file saved again while the sync moved it, and sends it at the next sync', async () => {
