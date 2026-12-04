@@ -188,8 +188,10 @@ export function writeLimitedTo(write: ItemWrite, ids: ReadonlySet<string>): Item
   return ids.has(write.id) ? write : null;
 }
 
-// A fresh read folded over the store: anything newer that arrived while the read was in flight is kept, except
-// the copies of `unconfirmed` items (a refused write's optimistic rev outranks the server's, yet is wrong).
+// A fresh read folded over the store (docs/specs/026-plan/items.md "Live for everyone"): anything newer that arrived
+// while the read was in flight is kept, and a card in `changedInFlight` keeps the store's account of it, made or
+// removed; except the copies of `unconfirmed` items (a refused write's optimistic rev outranks the server's, yet is
+// wrong).
 export function refetchedItemStore(
   prev: ItemStoreState,
   fetched: ItemStoreState,
