@@ -1,0 +1,56 @@
+import { ArticleLayout } from '@/components/ArticleLayout';
+import { helpMetadata } from '@/lib/seo';
+
+export const metadata = helpMetadata({
+  title: 'Suggesting and Reviewing',
+  description:
+    'Review a LiveDoc text document together: suggest edits, comment, mention and assign, accept or reject suggestions, compare two documents and choose your emails.',
+  path: '/help/tabs/text-documents/suggesting-and-reviewing/',
+});
+
+<ArticleLayout
+  title="Suggesting and Reviewing"
+  description="Suggest edits, comment, and go through what others proposed, as in Google Docs."
+  categoryTitle="Tabs"
+  categorySlug="tabs/text-documents"
+>
+
+## Editing, Suggesting and Viewing
+
+The mode switch at the top right, or **View** > **Mode**, sets how your typing lands:
+
+- **Editing** changes the document directly.
+- **Suggesting** turns every change into a suggestion: what you delete is struck through and what you add is written in your colour. Pictures, tables, rows and columns, breaks, footnotes and headers can be suggested too.
+- **Viewing** shows the document as a reader sees it, suggestions and comments hidden.
+
+The mode is yours alone: someone else can be editing while you suggest. Someone with comment access on a share link can suggest but not edit.
+
+## Comments
+
+Select some words and press **Insert** > **Comment** (⌘⌥M), or the comment button on the toolbar. The comment sits in the margin beside the words.
+
+- Reply, react with an emoji, or mention someone with @ or +; whoever is mentioned hears about it by email.
+- Mention someone in a new comment and tick **Assign to** their name to give it to them. **Resolve** (the tick) closes a thread; it can be reopened from the comments panel.
+- **Comment history** at the top right lists every thread, with filters for all comments or those for you.
+
+## Accept or reject suggestions
+
+Each suggestion waits on a card beside the writing, with a tick to accept it and a cross to reject it. **Tools** > **Review suggested edits** opens a panel that goes through them in turn:
+
+- Its count covers every document tab, and **Previous** and **Next** step through them in order.
+- **Preview accept all** and **Preview reject all** show the document as it would read either way, without changing it.
+- **Accept all** and **Reject all** settle every suggestion at once.
+
+## Compare documents
+
+**Tools** > **Compare documents** picks another document and makes a new one: this document with every difference from the other as a suggestion, credited to the name in **Attribute differences to**. Accept them all and it reads as the other; reject them all and it reads as this one.
+
+## Notification settings
+
+**Tools** > **Notification settings** chooses which emails this document sends you: all comments, comments for you, or none; and whether to hear about writing others add or remove. It is offered where the LiveDoc you use sends email.
+
+## Show live edits
+
+**Tools** > **Show live edits** opens a panel of the words others add or remove as they write, for following along with a screen reader or at a glance.
+
+</ArticleLayout>

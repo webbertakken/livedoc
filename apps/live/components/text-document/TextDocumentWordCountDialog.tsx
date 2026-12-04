@@ -34,7 +34,7 @@ export function TextDocumentWordCountDialog({
     ],
   ];
   return (
-    <OfficeDialog open onClose={onClose} title="Word count">
+    <OfficeDialog open onClose={onClose} title="Word count" helpArticle="textDocumentTools">
       <div className="flex flex-col gap-4 pt-1">
         <table className="w-full text-body">
           <tbody>

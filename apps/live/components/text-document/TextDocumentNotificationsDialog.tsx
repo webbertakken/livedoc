@@ -63,6 +63,7 @@ export function TextDocumentNotificationsDialog({
       open
       onClose={onClose}
       title="Notification settings"
+      helpArticle="textDocumentReview"
       primary={{ label: 'OK', onPress: save, disabled }}
     >
       <div className="flex flex-col gap-6 pt-1" aria-busy={step.kind === 'loading'}>

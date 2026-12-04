@@ -31,7 +31,8 @@ test('Help’s pages open in a new tab, and Help improve LiveDoc reports a bug',
   await page.keyboard.type('Still here');
 
   for (const [item, path] of [
-    ['help', '/help/'],
+    // A text document's Help opens its own landing (docs/specs/018-help/help-app.md "The text document's guides").
+    ['help', '/help/tabs/text-documents/'],
     ['training', '/help/getting-started/'],
     ['privacy-policy', '/help/policies/privacy-policy/'],
     ['terms-of-service', '/help/policies/terms/'],

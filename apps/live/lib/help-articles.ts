@@ -52,6 +52,12 @@ export const HELP_ARTICLES = {
   aiTools: 'tools/ai/ai-tools',
   connectAiTool: 'account-and-data/connect-ai-mcp',
   commandLine: 'developers/cli',
+  // Text documents (docs/specs/018-help/contextual-help-links.md "Text documents")
+  textDocument: 'tabs/text-documents',
+  textDocumentPages: 'tabs/text-documents/pages-and-layout',
+  textDocumentReview: 'tabs/text-documents/suggesting-and-reviewing',
+  textDocumentTools: 'tabs/text-documents/writing-tools',
+  textDocumentFiles: 'tabs/text-documents/text-document-files',
   // Tabs / import-export
   exportingDiagrams: 'account-and-data/exporting-diagrams',
   apiTokens: 'account-and-data/api-tokens',
@@ -261,6 +267,26 @@ export const HELP_LINK_COPY: Record<HelpArticleKey, { title: string; description
   commandLine: {
     title: 'Learn about the command line',
     description: 'Read and change your documents from a terminal or a script with livedoc.',
+  },
+  textDocument: {
+    title: 'Learn about text documents',
+    description: 'Pages of writing you edit together, kept as a Word or OpenDocument file.',
+  },
+  textDocumentPages: {
+    title: 'Learn about pages and layout',
+    description: 'Paper, margins, pageless, breaks, columns, headers and footers.',
+  },
+  textDocumentReview: {
+    title: 'Learn about suggesting and reviewing',
+    description: 'Suggest edits, comment, accept or reject, compare and choose your emails.',
+  },
+  textDocumentTools: {
+    title: 'Learn about word count, spelling and tools',
+    description: 'Count words, check spelling and set how typing behaves.',
+  },
+  textDocumentFiles: {
+    title: 'Learn about opening, downloading and printing',
+    description: 'The formats a text document keeps, the import report, print and copies.',
   },
   exportingDiagrams: {
     title: 'Learn about exporting',

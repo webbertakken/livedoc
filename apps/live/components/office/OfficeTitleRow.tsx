@@ -5,6 +5,7 @@
 // that, and on the right Settings, Share, the people here and the account; the shortcut layer listens over the kind's
 // surface. Every kind outside the canvas draws this one; its look is the shell's tokens (`office-shell.css`).
 import { useCallback, useMemo, useState, type RefObject } from 'react';
+import type { HelpArticleKey } from '@/lib/help-articles';
 import type { AccessLevel } from '@livedoc/api-schema';
 import { Tooltip, useMediaQuery } from '@livedoc/ui';
 import { lazyPart } from '@/lib/lazy-part';
@@ -96,6 +97,7 @@ export function OfficeTitleRow({
   tourOffer = false,
   proposals = null,
   abusePlace = null,
+  helpArticle,
 }: {
   name: string;
   // The format's pill (".ODT") and what it is called ("OpenDocument format").
@@ -152,6 +154,8 @@ export function OfficeTitleRow({
   proposals?: OfficeProposals | null;
   // Where the kind's content is, for Help > Report abuse (docs/specs/016-platform/abuse-reports.md); none: not drawn.
   abusePlace?: OfficeAbuseReportPlace | null;
+  // The kind's own landing in the help centre, opened by Help > Help (office-shell.md "Help's pages"); none: /help/.
+  helpArticle?: HelpArticleKey;
 }) {
   const [openMenu, setOpenMenu] = useState<OpenMenu>(null);
   // A phone (office-shell.md "Phone and tablet"): the toolbar is one scrolling row, the menus live in More.
@@ -180,7 +184,7 @@ export function OfficeTitleRow({
   );
   // The document's own File items, bound where the session may use them; unbound, they are not drawn. In a mode drawn
   // above the session's level, only what a proposal can carry runs above it.
-  const helpActions = useOfficeHelpActions();
+  const helpActions = useOfficeHelpActions(helpArticle);
   const abuseReport = useOfficeAbuseReport(abusePlace);
   const fileOpening = useOfficeOpening(opening, telemetryKind);
   // Copy out (docs/specs/013-workspace/copy-out.md): outside the editor page (a test) the session may.

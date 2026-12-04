@@ -278,8 +278,8 @@ shortcuts go quiet behind it as behind any LiveDoc dialog.
 
 Help's own items are the shell's, one set for every kind (`useOfficeHelpActions`), each open to every share level:
 
-- **Help** opens the help centre (`/help/`) in a new browser tab; a kind with its own category in the help centre
-  names that page instead (default).
+- **Help** opens the help centre (`/help/`) in a new browser tab; a kind with its own landing in the help centre
+  names that page instead (default): a text document's Help opens `/help/tabs/text-documents/`.
 - **Training** opens the help centre's Getting started guides (`/help/getting-started/`) in a new browser tab (default).
 - **Updates** opens LiveDoc's change history, the repository's commits on main (`REPO_URL` + `/commits/main/`), in a
   new browser tab: LiveDoc keeps no changelog of its own (default).

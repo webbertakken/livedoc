@@ -1,0 +1,62 @@
+import { ArticleLayout } from '@/components/ArticleLayout';
+import { helpMetadata } from '@/lib/seo';
+
+export const metadata = helpMetadata({
+  title: 'Pages and Layout',
+  description:
+    'Lay out a LiveDoc text document: page setup, paper and margins, pageless, breaks, columns, headers and footers, page numbers, footnotes and watermarks.',
+  path: '/help/tabs/text-documents/pages-and-layout/',
+});
+
+<ArticleLayout
+  title="Pages and Layout"
+  description="Paper, margins, breaks, columns, headers and footers, as the page will print."
+  categoryTitle="Tabs"
+  categorySlug="tabs/text-documents"
+>
+
+A text document is laid out on real pages, the same ones it prints and downloads as. What you set here travels with the file, so Word and LibreOffice lay it out the same way.
+
+## Page setup
+
+**File** > **Page setup** has two tabs, **Pages** and **Pageless**.
+
+- **Pages** sets the orientation, the paper size (Letter, A4, Legal, A3, A5 and more), the page colour and the four margins, in centimetres or inches as your browser's language reads them.
+- **Apply to** sets the whole document, this section, this point forward, or only the selected content, so one landscape page can sit among portrait ones.
+- **Set as default** keeps your choices for every new document you make.
+
+A new document starts on Letter in the United States and Canada and on A4 elsewhere, with 2.54 cm (1 in) margins.
+
+## Pageless
+
+**Switch to Pageless format** under **Format** lets the writing run on without page breaks, which suits notes and documents read on a screen. **View** > **Text width** then sets how wide the writing runs: narrow, medium, wide or full. Switch back any time: the pages come back as they were.
+
+**View** > **Show print layout**, turned off, shows the pages as one long column without headers and footers, for you alone; the document keeps its pages.
+
+## Breaks and columns
+
+- **Insert** > **Break** holds **Page break** (⌘Enter), **Section break (next page)**, **Section break (continuous)** and **Column break**.
+- **Format** > **Columns** lays a section out in one, two or three columns; **More options** sets the spacing and a line between them.
+- **View** > **Show non-printing characters** draws the breaks, so you can see where each one is.
+
+## Headers and footers
+
+**Insert** > **Headers & footers** puts the caret in the page's header or footer; double-click the top or bottom of any page to do the same. **Format** > **Headers & footers** sets their margins and gives the first page, or odd and even pages, headers of their own.
+
+## Page numbers
+
+**Insert** > **Page numbers** puts the number in the header or footer, on every page or from the second on. **Page count** adds the number of pages. **More options** chooses where the numbers go and the number they start at.
+
+## Footnotes
+
+**Insert** > **Footnote** (⌘⌥F) puts a numbered mark at the caret and the note at the foot of that page. Notes are numbered through the document and renumber themselves as you add, move or remove one.
+
+## Line numbers
+
+**Tools** > **Line numbers** numbers the lines in the margin, for the whole document or a section, restarting on each page or section, or running on.
+
+## Watermark
+
+**Insert** > **Watermark** opens a side panel to put words behind every page: the text, its font, size, colour and transparency, laid diagonally or straight across. **Remove watermark** takes it away.
+
+</ArticleLayout>

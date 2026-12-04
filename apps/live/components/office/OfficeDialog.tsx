@@ -6,6 +6,8 @@
 import { useEffect, useId, useRef, type ReactNode } from 'react';
 import { CloseIcon } from '@livedoc/ui';
 import { Dialog } from '@/components/dialogs/Dialog';
+import { HelpArticleLink } from '@/components/primitives/HelpArticleLink';
+import type { HelpArticleKey } from '@/lib/help-articles';
 
 export type OfficeDialogPrimary = {
   label: string;
@@ -30,6 +32,7 @@ export function OfficeDialog({
   wide = false,
   primary,
   secondary,
+  helpArticle,
   children,
 }: {
   open: boolean;
@@ -41,6 +44,8 @@ export function OfficeDialog({
   primary?: OfficeDialogPrimary;
   // An action that changes only the dialog (Reset), at the footer's start.
   secondary?: { label: string; onPress: () => void; disabled?: boolean };
+  // The help centre's article on this dialog, its `?` left of Close (docs/specs/018-help/contextual-help-links.md).
+  helpArticle?: HelpArticleKey;
   children: ReactNode;
 }) {
   const titleId = useId();
@@ -77,6 +82,7 @@ export function OfficeDialog({
           <h2 id={titleId} className="min-w-0 flex-1 truncate text-dialog-title max-sm:text-name">
             {title}
           </h2>
+          {helpArticle ? <HelpArticleLink article={helpArticle} size="md" /> : null}
           <button
             type="button"
             aria-label="Close"

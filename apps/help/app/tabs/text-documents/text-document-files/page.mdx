@@ -1,0 +1,53 @@
+import { ArticleLayout } from '@/components/ArticleLayout';
+import { helpMetadata } from '@/lib/seo';
+
+export const metadata = helpMetadata({
+  title: 'Opening, Downloading and Printing',
+  description:
+    'Open Word and OpenDocument files in LiveDoc, download a text document in nine formats, convert between .docx and .odt, read the import report, print and copy.',
+  path: '/help/tabs/text-documents/text-document-files/',
+});
+
+<ArticleLayout
+  title="Opening, Downloading and Printing"
+  description="A text document is a real Word or OpenDocument file: open one, download it, print it."
+  categoryTitle="Tabs"
+  categorySlug="tabs/text-documents"
+>
+
+A text document is kept as the file it is: a Word document (`.docx`) stays Word, and an OpenDocument file (`.odt`) stays OpenDocument. The format shows beside the document's name.
+
+## Open a file
+
+**File** > **Open** (⌘O) has two tabs: **LiveDoc** lists your documents, and **Upload** opens a `.docx`, `.odt` or `.fodt` (and their templates) from your computer, or one you drop on it. You can also drop a file on the Explorer.
+
+## The import report
+
+If a file held something LiveDoc does not keep, such as macros, scripts or remote pictures, it tells you once, as the document first opens. **File** > **Security limitations** lists it again any time. Anything LiveDoc does not draw but can keep is carried through to the next download.
+
+## Download
+
+**File** > **Download** saves the document as:
+
+- **Microsoft Word (.docx)** or **OpenDocument format (.odt)**, the document itself or a converted copy;
+- **OpenDocument flat file (.fodt)**, one plain-text file that compares well in a repository;
+- **PDF document (.pdf)**, with the text as real text;
+- **Rich Text Format (.rtf)**, **Plain Text (.txt)**, **Web Page (.html, zipped)**, **EPUB Publication (.epub)** and **Markdown (.md)**.
+
+A download in the other office format first lists anything that format cannot hold. **Keep a PDF copy in LiveDoc** files a PDF of the document beside it.
+
+## Convert between Word and OpenDocument
+
+**File** > **Convert to Word format** or **Convert to OpenDocument** changes the document's own format. What the new format cannot hold is listed before you agree.
+
+## Print
+
+**File** > **Print** (⌘P) prints the laid-out pages at their paper size, with headers, footers and page numbers, and without comments or the editor around them. Suggestions print as they would read accepted. **Print preview** shows the pages first. The print and the PDF download are the same pages.
+
+## Make a copy and details
+
+- **File** > **Make a copy** copies the document into one of your folders, with or without its comments and suggestions.
+- **File** > **Details** shows the owner, when it was made and changed, where it is, its size and its word count.
+- **Move to trash** puts it in the Trash, where it can be restored.
+
+</ArticleLayout>

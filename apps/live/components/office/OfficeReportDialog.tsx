@@ -6,6 +6,8 @@
 // what it lists and when.
 import { Button } from '@livedoc/ui';
 import { Dialog } from '@/components/dialogs/Dialog';
+import { HelpArticleLink } from '@/components/primitives/HelpArticleLink';
+import type { HelpArticleKey } from '@/lib/help-articles';
 import { DialogFooter } from '@/components/dialogs/DialogFooter';
 
 export type OfficeReportSection = {
@@ -21,12 +23,15 @@ export function OfficeReportDialog({
   sections,
   empty,
   onClose,
+  helpArticle,
 }: {
   readonly title: string;
   readonly sections: readonly OfficeReportSection[];
   /** Said when no section has a line. */
   readonly empty?: string;
   readonly onClose: () => void;
+  /** The help centre's article on what a file brings, its `?` beside the title (contextual-help-links.md). */
+  readonly helpArticle?: HelpArticleKey;
 }) {
   const listed = sections.filter((section) => section.lines.length > 0);
   return (
@@ -35,9 +40,15 @@ export function OfficeReportDialog({
         data-import-report
         className="max-h-[70vh] overflow-y-auto border-b border-slate-100 px-6 pt-6 pb-4 dark:border-slate-800"
       >
-        <h2 id={TITLE_ID} className="text-dialog-title text-slate-900 dark:text-slate-50">
-          {title}
-        </h2>
+        <div className="flex items-center gap-2">
+          <h2
+            id={TITLE_ID}
+            className="min-w-0 flex-1 text-dialog-title text-slate-900 dark:text-slate-50"
+          >
+            {title}
+          </h2>
+          {helpArticle ? <HelpArticleLink article={helpArticle} size="md" /> : null}
+        </div>
         <div className="mt-2 space-y-4 text-body text-slate-600 dark:text-slate-300">
           {listed.length === 0 && empty ? <p>{empty}</p> : null}
           {listed.map((section, index) => (

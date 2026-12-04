@@ -1,0 +1,58 @@
+import { ArticleLayout } from '@/components/ArticleLayout';
+import { helpMetadata } from '@/lib/seo';
+
+export const metadata = helpMetadata({
+  title: 'Writing and Formatting',
+  description:
+    'Format a LiveDoc text document: paragraph styles, fonts, colours, alignment, spacing, tab stops, borders, lists and checklists, and paint format.',
+  path: '/help/tabs/text-documents/writing-and-formatting/',
+});
+
+<ArticleLayout
+  title="Writing and Formatting"
+  description="Styles, fonts, paragraphs and lists in a text document, as in Google Docs."
+  categoryTitle="Tabs"
+  categorySlug="tabs/text-documents"
+>
+
+Everything here works the way it does in Google Docs: the same menus, the same names and the same keyboard shortcuts. Select some words and change them, or set a format at the caret and keep typing.
+
+## Paragraph styles
+
+The **Styles** menu at the start of the toolbar holds Normal text, Title, Subtitle and Heading 1 to 6. ⌘⌥0 applies Normal text and ⌘⌥1 to ⌘⌥6 the headings (Ctrl+Alt off a Mac). A style sets the font, size, weight, colour and spacing of every paragraph that wears it.
+
+- Hover a style in the menu, Heading 1 say, for **Update 'Heading 1' to match**: the style takes the look of the text at the caret, and every paragraph in that style follows.
+- **Options** at the foot of the menu holds **Save as my default styles**, **Use my default styles** and **Reset styles**, so your house style comes with you to the next document.
+- Headings also build the [outline and the table of contents](/help/tabs/text-documents/links-and-outline/).
+
+## Text
+
+The toolbar holds the font, the size, **Bold**, **Italic**, **Underline**, the text colour and the highlight colour. **Format** > **Text** adds **Strikethrough**, **Superscript**, **Subscript**, **Small caps** and **Capitalisation** (lowercase, UPPERCASE, Title Case). The font menu's **More fonts** adds any font from the catalogue.
+
+**Clear formatting** (⌘\\) takes the selection back to its paragraph style.
+
+## Alignment, indents and spacing
+
+- **Format** > **Align & indent**: left, centre, right and justified, **Increase indent** and **Decrease indent**, and **Indentation options** for exact first-line and hanging indents.
+- The ruler's markers set the same indents by dragging, and a click on the ruler adds a tab stop. **Tab stops** under **Format** sets them exactly, with leaders.
+- **Format** > **Line & paragraph spacing** sets single, 1.15, 1.5 or double spacing, space before and after, and keeps a heading with the next paragraph or a paragraph's lines together.
+- **Borders & lines** draws borders and shading round a paragraph.
+
+## Lists
+
+The toolbar's three list buttons make a numbered list (⌘⇧7), a bulleted list (⌘⇧8) or a checklist (⌘⇧9). The arrow beside each opens its styles: `1. a. i.`, `1) a) i)`, `I. A. 1.` and more, or bullets such as `❖ ➢ ■`.
+
+- Tab and Shift+Tab move an item a level in or out, down to nine levels.
+- Typing `1.`, `-` or `*` and a space starts a list by itself.
+- **Format** > **Bullets & numbering** > **List options** holds **Restart numbering**, **Continue previous numbering** and **More bullets**, which takes any character as a bullet.
+- A ticked checklist item is struck through; ⌘⌥Enter ticks the items you selected.
+
+## Paint format
+
+The paint roller on the toolbar copies the formatting where your selection starts; the next words you select take it. Double-click the roller to keep painting until you press it again or press Escape. ⌘⌥C and ⌘⌥V copy and paste formatting from the keyboard.
+
+## Typing aids
+
+**Tools** > **Preferences** turns on or off smart quotes, automatic capitals, automatic links and lists, Markdown as you type, and substitutions such as `(c)` to ©. See [Word Count, Spelling and Tools](/help/tabs/text-documents/writing-tools/).
+
+</ArticleLayout>

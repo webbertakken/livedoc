@@ -118,6 +118,15 @@ Grouped by priority; each links the keyed article.
 - Line/chart data editor -> `data-elements`
 - Settings - telemetry -> `what-we-collect`
 
+**Text documents** (an office dialog takes a `helpArticle`, its `md` icon left of Close; Compare documents and the
+import report draw the same `?` beside their title; default)
+
+- Page setup -> `textDocumentPages` (`pages-and-layout`)
+- Word count, Preferences -> `textDocumentTools` (`writing-tools`)
+- Compare documents, Notification settings -> `textDocumentReview` (`suggesting-and-reviewing`)
+- The import report -> `textDocumentFiles` (`text-document-files`)
+- Help > Help opens the kind's landing ([Office shell](../004-interface-design/office-shell.md#helps-pages))
+
 **Onboarding / empty states**
 
 - Empty-canvas card -> `your-first-diagram`

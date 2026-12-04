@@ -42,10 +42,11 @@ describe('useOfficeHelpActions', () => {
     });
   });
 
-  it('names a kind’s own help page in Help’s place', () => {
-    const { result } = renderHook(() => useOfficeHelpActions('/help/text-documents/'));
+  // office-shell.md "Help's pages": a kind with its own landing names that page in Help's place.
+  it('names a kind’s own help article in Help’s place', () => {
+    const { result } = renderHook(() => useOfficeHelpActions('textDocument'));
     result.current.help!.run();
-    expect(open).toHaveBeenCalledWith('/help/text-documents/', '_blank', 'noopener');
+    expect(open).toHaveBeenCalledWith('/help/tabs/text-documents/', '_blank', 'noopener');
   });
 
   it('opens the Report a Bug form for Help improve LiveDoc', () => {
