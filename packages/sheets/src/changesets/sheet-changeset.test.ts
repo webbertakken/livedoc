@@ -73,6 +73,11 @@ describe('the after-image', () => {
     expect(afterImageOf(s, [], [], false).title).toBeUndefined();
   });
 
+  it('reads a cell by its input, format and note; one without a note as before notes were read', () => {
+    expect(cellImage({ input: { n: 1 } })).toBe('{"f":null,"i":{"n":1}}');
+    expect(cellImage({ input: { n: 1 }, note: 'Why?' })).toBe('{"f":null,"i":{"n":1},"n":"Why?"}');
+  });
+
   it('names only the changes that set a thing by id', () => {
     expect(thingKeyOf({ k: 'vrule', id: 'v1', rule: null })).toBe('vrule:v1');
     expect(thingKeyOf({ k: 'frule', id: 'f1', rule: null })).toBe('frule:f1');
@@ -255,6 +260,26 @@ describe('planSheetRevert', () => {
     const back = applyAll(since, r.writes);
     expect(back.cells.get(K(0, 0))?.input).toEqual({ n: 3 });
     expect(back.cells.get(K(1, 1))).toBeUndefined();
+  });
+
+  // agent-changesets.md "A sheet's changesets", Revert: a cell changed since is kept, its note included.
+  it('keeps a cell whose note changed since, and takes back its own note where none did', () => {
+    const note = (r: number, c: number, n: string | null): SheetWrite => ({
+      kind: 'cells',
+      cells: [{ r: R(r), c: C(c), n }],
+    });
+    const s = sheet({ A1: '1', B2: 'x' });
+    const p = plan(s, [note(0, 0, 'Check'), note(1, 1, 'Mine')]);
+    const since = applyAll(p.sheet, [note(0, 0, 'Checked, fine')]);
+    const r = planSheetRevert(since, p.inverse, p.after);
+    expect(r.kept).toEqual([K(0, 0)]);
+    const back = applyAll(since, r.writes);
+    expect(back.cells.get(K(0, 0))?.note).toBe('Checked, fine');
+    expect(back.cells.get(K(1, 1))?.note).toBeUndefined();
+    // A value it wrote, noted by someone since, stays as it is now.
+    const valued = plan(s, [set(0, 0, 2)]);
+    const noted = applyAll(valued.sheet, [note(0, 0, 'Why 2?')]);
+    expect(planSheetRevert(noted, valued.inverse, valued.after).kept).toEqual([K(0, 0)]);
   });
 
   it('keeps inserted rows a person has typed in since, and deletes the rest', () => {

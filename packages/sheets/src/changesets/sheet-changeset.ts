@@ -128,7 +128,7 @@ export function planSheetChangeset(
     const was = before.cells.get(key);
     const now = sheet.cells.get(key);
     // A cell's note is part of it (agent-changesets.md "A sheet's changesets").
-    if (cellImage(was) === cellImage(now) && was?.note === now?.note) continue;
+    if (cellImage(was) === cellImage(now)) continue;
     changed.push(key);
     net.push(netChange(key, was, now));
     if (!was) counts.added++;
