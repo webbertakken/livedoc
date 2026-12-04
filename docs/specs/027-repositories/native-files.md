@@ -9,8 +9,9 @@ documents back. A `.fodt`, `.odt` or `.docx` added to the repository is adopted 
 its directories name; `[mirror] ignore` leaves paths alone. A text document file changed only here is sent back
 whole; one changed on both sides has its text, formatting, tables, objects and comments merged three ways from its
 nearest base, every other change listed and the file kept until `--take file|livedoc` settles it. A text document
-file moved or renamed in the repository, its bytes unchanged, moves and renames its document. Ahead: PDF documents
-as an adapter, deletes from the repository, branches and git, and `--watch` on native files.
+file moved or renamed in the repository, its bytes unchanged, moves and renames its document; one deleted there, on
+the main git branch or outside git, moves its document to the Trash. Ahead: PDF documents as an adapter, branches
+and git, and `--watch` on native files.
 Pages and file documents wait on their own plans: the [markdown tab](../031-markdown/markdown-tab.md) and the
 [file tab](../006-document/file-tab.md) they are written from are not built yet, so their sections below describe
 where they are going.
@@ -145,9 +146,9 @@ A text document file changed only here (`ahead`) is sent back whole, and one cha
 LiveDoc is merged without a base. A file saved again while the sync sends or merges it is kept, never written over:
 `! <path>: changed here and in LiveDoc while the sync ran; kept, never written over, and merged at the next sync`.
 Until a kind's adapter is built, a `local-new` file only
-that kind would adopt (a page, a PDF, a file document) is counted in one line and never created. Until deletes are
-built, a `deleted` file is reported and nothing of its document is written or removed; the file put back, or its
-record removed (the document is then `new` and written again), ends it.
+that kind would adopt (a page, a PDF, a file document) is counted in one line and never created. A `deleted` file
+that a sync does not act on ([Deletes](#deletes)) is reported and nothing of its document is written or removed; the
+file put back, or its record removed (the document is then `new` and written again), ends it.
 
 ### Adopting files
 
@@ -422,6 +423,33 @@ file's noted on it`. A table the file added is added; one it removed goes when L
 - **A directory gone whole is never a delete.** When the link's `dir` is missing, or every recorded file is missing
   at once, nothing is deleted or written; the sync says so at every run until the files are back
   ([Local copy](local-copy.md#deleted)).
+
+Until [document branches](../006-document/document-branches.md) are built, a delete in the repository reaches
+LiveDoc only from where it reaches main (default):
+
+- **Where a delete acts**: outside a git work tree, and on the main git branch (`[git] branch` in the link file, else
+  the remote's default branch as the clone knows it, `origin/HEAD`;
+  [Branch binding](branch-binding.md#the-binding)). On another git branch, a detached `HEAD`, or a clone that knows
+  no default branch, the file is reported and its document left; the delete reaches LiveDoc when it reaches the main
+  git branch:
+  `? <path>: deleted on git branch <branch>; a delete reaches LiveDoc from <main> only. Put it back, or delete the document in LiveDoc`
+  (`deleted here while HEAD is detached`, or `deleted here; set [git] branch in livedoc.toml: this clone does not
+know the default branch`, in their place).
+- **Only a whole pass deletes**, as only a whole pass judges moves; a narrowed pass reports the file
+  `? <path>: deleted here; judged at the next whole sync`.
+- **A delete** prints `- <path>  "<name>" · deleted here, in the Trash for 30 days · restore: livedoc document restore <id>`;
+  a dry run prints `would be deleted here, to the Trash for 30 days`; a document already gone from LiveDoc only loses
+  its record. The api's refusal (a token that may not delete it) is reported in its words, and the record stays:
+  `? <path>: not deleted: <words>; put it back, or delete the document in LiveDoc`.
+- **An edit outranks a delete** when the document's native tab moved past the record's revision:
+  `+ <path>  "<name>" · written again: changed in LiveDoc since · rev <a>→<b>`.
+- **A folder goes** when every covered document in it and below it went to the Trash in this sync, no folder is left
+  below it, and no file is left in its directory: `- <dir>/  folder "<name>" · its documents deleted here`. Its
+  contents, if any, move up as deleting a folder moves them.
+- **Gone whole** means no file is left under `dir` but those a link generates (`INDEX.md`, outlines, records): no
+  recorded native file, no tracked mirror file, no other file. The pass then acts on nothing, INDEX.md included, and
+  says
+  `! <dir> is missing its files: nothing was deleted. Put them back, or delete the documents in LiveDoc`.
 
 ## While people and agents edit
 

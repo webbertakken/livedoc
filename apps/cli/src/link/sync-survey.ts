@@ -12,6 +12,8 @@ import { readRemoteFacts, type RemoteFact } from './remote';
 import { mirrorTree } from './mirror-tree';
 import { planNative, type NativeDoc } from './native/native-plan';
 import { missingFilesOf, planMoves } from './native/move-plan';
+import { deleteGateOf } from './native/delete-gate';
+import { planDeletes } from './native/delete-plan';
 import { planAdoption } from './native/adopt-plan';
 import { surveyAdoption } from './native/adopt-survey';
 import { nativePathOf, pathKey } from './native/native-paths';
@@ -102,7 +104,7 @@ export async function surveyLink(input: {
     takes: input.takes ?? new Map(),
   });
   // The files of the directory that are no document yet (native-files.md "Adopting files"), and the moves among them
-  // ("Renames and moves"): judged only by a whole pass.
+  // ("Renames and moves"), and the deletes ("Deletes"): judged only by a whole pass.
   const judgeLocalFiles = async () => {
     const owned = [
       ...native.docs.flatMap((d) =>
@@ -111,11 +113,12 @@ export async function surveyLink(input: {
       ...[...records.records.values()].flatMap((r) => (r.kind === 'valid' ? [r.record.path] : [])),
     ];
     const claimed = new Map(owned.map((p) => [pathKey(p), p]));
+    const tree = mirrorTree(io, link);
     const { candidates, present } = await surveyAdoption({
       io,
       ctx,
       link,
-      tree: mirrorTree(io, link),
+      tree,
       mirrorPaths: scan.map((s) => s.path),
       ownedPaths: new Set(owned),
     });
@@ -126,32 +129,54 @@ export async function surveyLink(input: {
       claimed,
       present,
     };
-    const moves = planMoves({
-      ...placing,
-      missing: missingFilesOf(natives.actions, native.docs),
-      candidates,
+    const missing = missingFilesOf(natives.actions, native.docs);
+    const moves = planMoves({ ...placing, missing, candidates });
+    // A missing file no move explains is a delete.
+    const unexplained = missing.filter((m) => !moves.judged.has(m.doc.documentId));
+    const deletes = planDeletes({
+      missing: unexplained,
+      gate: unexplained.length === 0 ? { acts: true } : await deleteGateOf(io, link, tree.abs('.')),
+      anyLeft:
+        candidates.length > 0 ||
+        scan.some((f) => f.class === 'tracked') ||
+        [...records.records.values()].some(
+          (r) => r.kind === 'valid' && (native.hashes.get(r.record.path) ?? null) !== null,
+        ),
+      covered: coverage.documents,
+      coveredFolderId: placing.coveredFolderId,
+      tree: coverage.tree,
+      present,
     });
     return {
       moves,
+      deletes,
       adopted: planAdoption({
         ...placing,
         candidates: candidates.filter((c) => !moves.paired.has(c.path)),
       }),
     };
   };
-  const local =
-    level === 'files' && scope === null
-      ? await judgeLocalFiles()
-      : { moves: { actions: [], judged: new Set<string>() }, adopted: [] };
-  // A missing file a move explains is no delete.
-  const nativeActions = natives.actions.filter(
-    (a) =>
-      !(a.kind === 'report' && a.reason === 'deleted' && local.moves.judged.has(a.documentId!)),
-  );
-  for (const a of local.moves.actions)
+  const local = level === 'files' && scope === null ? await judgeLocalFiles() : null;
+  // A whole pass judges every missing file as a move or a delete; a narrowed one leaves them to the next whole pass.
+  const nativeActions =
+    local === null
+      ? natives.actions
+      : natives.actions.filter((a) => !(a.kind === 'report' && a.reason === 'deleted'));
+  for (const a of local?.moves.actions ?? [])
     if (a.kind === 'native-move') natives.states.set(a.documentId, 'moved');
+  for (const a of local?.deletes.actions ?? [])
+    if (a.kind === 'native-write') natives.states.set(a.documentId, 'behind');
   const plan: Plan = {
-    actions: [...mirrored.actions, ...nativeActions, ...local.moves.actions, ...local.adopted],
+    // A directory gone whole: the pass acts on nothing.
+    actions: local?.deletes.halted
+      ? local.deletes.actions
+      : [
+          ...mirrored.actions,
+          ...nativeActions,
+          ...(local?.moves.actions ?? []),
+          ...(local?.deletes.actions ?? []),
+          ...(local?.adopted ?? []),
+        ],
     states: new Map([...mirrored.states, ...natives.states]),
     names: new Map([...mirrored.names, ...native.docs.map((d) => [d.documentId, d.name] as const)]),
   };

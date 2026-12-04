@@ -32,6 +32,8 @@ describe('parseLinkFile', () => {
       'block = true',
       '[text-documents]',
       'form = "package"',
+      '[git]',
+      'branch = "trunk"',
       '[[sources]]',
       'path = "docs/arch.excalidraw"',
       'anything = 1',
@@ -44,6 +46,7 @@ describe('parseLinkFile', () => {
       mirror: { level: 'files', dir: 'docs/diagrams', ignore: ['drafts/**', '*.tmp'] },
       hooks: { block: true },
       textDocuments: { form: 'package' },
+      git: { branch: 'trunk' },
       sources: [{ path: 'docs/arch.excalidraw', anything: 1 }],
     });
   });
@@ -57,6 +60,7 @@ describe('parseLinkFile', () => {
       mirror: { level: 'index', dir: 'diagrams', ignore: [] },
       hooks: { block: false },
       textDocuments: { form: 'flat' },
+      git: { branch: null },
       sources: [],
     });
     expect(parseLinkFile('[covers]\nfolder = "f"\n[mirror]\ndir = "."\n', PATH).mirror).toEqual({
@@ -75,13 +79,27 @@ describe('parseLinkFile', () => {
     });
   });
 
+  it('reads [git] branch as a branch name, refusing another value or a key not built yet', () => {
+    expect(failureOf('[covers]\nfolder = "f"\n[git]\nbranch = "no way"\n')).toMatchObject({
+      code: 'wrong_type',
+      message: `${PATH}: git.branch must be a branch name`,
+    });
+    expect(failureOf('[covers]\nfolder = "f"\n[git]\nbranch = 3\n')).toMatchObject({
+      message: `${PATH}: git.branch must be a branch name`,
+    });
+    expect(failureOf('[covers]\nfolder = "f"\n[git]\ncommit = "push"\n')).toMatchObject({
+      message: `${PATH}: unknown key "git.commit"`,
+      hint: 'the keys of [git]: branch',
+    });
+  });
+
   it('refuses an unknown key by name at every level, with the nearest when there is one', () => {
     expect(failureOf('hots = "x"\n[covers]\nfolder = "f"\n')).toEqual({
       exit: 2,
       code: 'unknown_key',
       message: `${PATH}: unknown key "hots"`,
       lines: ['did you mean: host'],
-      hint: 'the top-level keys: host, covers, mirror, hooks, text-documents, sources',
+      hint: 'the top-level keys: host, covers, mirror, hooks, text-documents, git, sources',
     });
     expect(failureOf('[covers]\nfolders = "f"\n')).toMatchObject({
       message: `${PATH}: unknown key "covers.folders"`,

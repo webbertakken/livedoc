@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
 import { nodeIo } from '../node-io';
-import { gitDirOf, gitIgnored, gitMove, gitRemote } from './git';
+import { gitDefaultBranch, gitDirOf, gitHeadOf, gitIgnored, gitMove, gitRemote } from './git';
 import { linkStateDir } from './local-state';
 import { parseLinkFile } from './link-file';
 
@@ -78,5 +78,23 @@ describe.skipIf(!hasGit)('git', () => {
     expect(await gitIgnored(io, base, ['x.tmp'])).toEqual(new Set());
     const noGit = { ...io, runTool: async () => null };
     expect(await gitIgnored(noGit, repo, ['x.tmp'])).toEqual(new Set());
+  });
+
+  it('names the branch HEAD is on, a detached HEAD, and nothing outside a work tree', async () => {
+    expect(await gitHeadOf(io, repo)).toEqual({ kind: 'branch', branch: 'main' });
+    const sha = sh(repo, 'rev-parse', 'HEAD').trim();
+    sh(repo, 'checkout', '-q', '--detach', sha);
+    expect(await gitHeadOf(io, repo)).toEqual({ kind: 'detached' });
+    sh(repo, 'checkout', '-q', 'main');
+    expect(await gitHeadOf(io, base)).toEqual({ kind: 'outside' });
+  });
+
+  it('names the remote’s default branch as the clone knows it, or none', async () => {
+    expect(await gitDefaultBranch(io, repo)).toBeNull();
+    const sha = sh(repo, 'rev-parse', 'HEAD').trim();
+    sh(repo, 'update-ref', 'refs/remotes/origin/trunk', sha);
+    sh(repo, 'symbolic-ref', 'refs/remotes/origin/HEAD', 'refs/remotes/origin/trunk');
+    expect(await gitDefaultBranch(io, repo)).toBe('trunk');
+    expect(await gitDefaultBranch(io, base)).toBeNull();
   });
 });

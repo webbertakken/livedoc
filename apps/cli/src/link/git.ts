@@ -1,6 +1,6 @@
 // The git a sync asks (docs/specs/027-repositories/repository-link.md,
-// "`link init`"; native-files.md "Adopting files"): the work tree's git directory, a move git records, whether the
-// repository has a remote, and the paths git ignores. Each
+// "`link init`"; native-files.md "Adopting files", "Deletes"): the work tree's git directory, a move git records,
+// whether the repository has a remote, the paths git ignores, the branch HEAD is on and the remote's default branch. Each
 // runs `git -C <dir> …` without a shell; a missing git or a refusal answers as if there were no work tree (RL8, RL9,
 // RL40).
 
@@ -26,6 +26,28 @@ export async function gitRemote(io: CliIo, dir: string): Promise<'yes' | 'no' | 
   const run = await git(io, dir, ['remote']);
   if (run?.code !== 0) return 'unknown';
   return run.stdout.trim() ? 'yes' : 'no';
+}
+
+/** Where HEAD is: on a branch, detached, or no work tree at all (branch-binding.md "The binding"). */
+export type GitHead =
+  { kind: 'branch'; branch: string } | { kind: 'detached' } | { kind: 'outside' };
+
+// `git symbolic-ref --quiet --short HEAD`, after the work tree is known.
+export async function gitHeadOf(io: CliIo, dir: string): Promise<GitHead> {
+  if ((await gitDirOf(io, dir)) === null) return { kind: 'outside' };
+  const run = await git(io, dir, ['symbolic-ref', '--quiet', '--short', 'HEAD']);
+  return run?.code === 0 ? { kind: 'branch', branch: run.stdout.trim() } : { kind: 'detached' };
+}
+
+// The remote's default branch as the clone knows it (`origin/HEAD`), less the remote's name; null when unknown.
+export async function gitDefaultBranch(io: CliIo, dir: string): Promise<string | null> {
+  const run = await git(io, dir, [
+    'symbolic-ref',
+    '--quiet',
+    '--short',
+    'refs/remotes/origin/HEAD',
+  ]);
+  return run?.code === 0 ? run.stdout.trim().replace(/^origin\//, '') : null;
 }
 
 // `git check-ignore -z --stdin`, paths relative to `dir`: the ones git ignores (native-files.md "Adopting files").

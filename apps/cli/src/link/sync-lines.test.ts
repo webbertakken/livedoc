@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { actionLine, totalsLine, type LineContext } from './sync-lines';
+import type { SyncAction } from './sync-plan';
 import type { NotAdoptedWhy } from './sync-plan';
 
 // What a pass prints (docs/specs/027-repositories/repository-link.md): final copy, paths
@@ -16,6 +17,24 @@ const lc = (over: Partial<LineContext> = {}): LineContext => ({
 const doc = { documentId: 'd1', name: 'Home screen' };
 
 describe('actionLine', () => {
+  it('leaves a file deleted here to the next whole sync in a narrowed pass, and words a folder a dry run would remove', () => {
+    expect(
+      actionLine({ kind: 'report', reason: 'deleted', documentId: 'd', path: 'Plan.fodt' }, lc()),
+    ).toBe('? docs/diagrams/Plan.fodt: deleted here; judged at the next whole sync');
+    const folder: Extract<SyncAction, { kind: 'folder-remove' }> = {
+      kind: 'folder-remove',
+      documentId: null,
+      folderId: 'f',
+      name: 'Specs',
+      path: 'Specs',
+      documents: ['d'],
+    };
+    expect(actionLine(folder, lc({ dryRun: true }))).toBe(
+      '- docs/diagrams/Specs/  folder "Specs" · would go: its documents deleted here',
+    );
+    expect(actionLine({ ...folder, skipped: true }, lc())).toBeNull();
+  });
+
   it('words writes, new and behind, with or without a file', () => {
     const tabs = [
       { id: 't1', name: 'Flow', from: 3, to: 4 },

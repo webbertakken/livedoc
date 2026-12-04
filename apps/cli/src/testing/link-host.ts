@@ -133,6 +133,9 @@ export type LinkHost = {
   };
   // What a rename or a refile answers instead of making it.
   refuseMove: { status: number; error: string } | null;
+  // What deleting a document, or a folder, answers instead of deleting it.
+  refuseDelete: { status: number; error: string } | null;
+  refuseFolderDelete: { status: number; error: string } | null;
   // What a file sent back whole answers instead of replacing the tab.
   refuseSend: { status: number; error: string } | null;
   // Each text document file merged: its document, its base's text (null: none sent), path and summary.
@@ -208,6 +211,8 @@ export function linkHost(
     mergeAnswer: { conflicts: [], unapplied: [] },
     refuseSend: null,
     refuseMove: null,
+    refuseDelete: null,
+    refuseFolderDelete: null,
     doc: (id) => docs.find((d) => d.id === id)!,
     edit: (documentId, tabIndex = 0, elements) => {
       const tab = host.doc(documentId).tabs[tabIndex]!;
@@ -243,6 +248,20 @@ export function linkHost(
       if (path === '/folders')
         return Response.json({ folders: folders.filter((f) => !f.teamId).map(folderDto) });
       if (path === '/teams') return Response.json({ teams });
+      // A folder deleted (folders.md "Deleting a folder"): its contents move up.
+      const deleted = /^\/folders\/([^/]+)$/.exec(path);
+      if (deleted && request.method === 'DELETE') {
+        if (host.refuseFolderDelete)
+          return Response.json(
+            { error: host.refuseFolderDelete.error },
+            { status: host.refuseFolderDelete.status },
+          );
+        const at = folders.findIndex((f) => f.id === deleted[1]);
+        const [gone] = folders.splice(at, 1);
+        for (const f of folders) if (f.parentId === gone!.id) f.parentId = gone!.parentId;
+        for (const d of docs) if (d.folderId === gone!.id) d.folderId = gone!.parentId;
+        return new Response(null, { status: 204 });
+      }
       const team = /^\/teams\/([^/]+)\/library$/.exec(path);
       if (team)
         return Response.json({
@@ -260,6 +279,16 @@ export function linkHost(
       if (typeof doc.state === 'number')
         return Response.json({ error: 'busy' }, { status: doc.state });
       const rest = match[2] ?? '';
+      // A document to the Trash (native-files.md "Deletes").
+      if (request.method === 'DELETE' && rest === '') {
+        if (host.refuseDelete)
+          return Response.json(
+            { error: host.refuseDelete.error },
+            { status: host.refuseDelete.status },
+          );
+        doc.state = 'trashed';
+        return new Response(null, { status: 204 });
+      }
       // A rename or a refile (native-files.md "Renames and moves").
       if (request.method === 'PUT' && (rest === '' || rest === '/folder')) {
         if (host.refuseMove)

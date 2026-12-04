@@ -183,6 +183,9 @@ editor's and a page start a paragraph apart. Every preview says so.
 - **Moving and renaming**: a `.fodt`, `.odt` or `.docx` moved or renamed in the repository, its bytes unchanged,
   moves its document to the folder its new directories name and renames it after the file
   ([Renames and moves](../027-repositories/native-files.md#renames-and-moves)).
+- **Deleting**: a `.fodt`, `.odt` or `.docx` deleted in the repository, on the main git branch or outside git,
+  moves its document to the Trash, unless LiveDoc changed it since, which writes it again
+  ([Deletes](../027-repositories/native-files.md#deletes)).
 - The sync record holds each text document's [live revision](../006-document/kinds-outside-the-canvas.md#the-revision)
   and the hash of the bytes it wrote, as for pages.
 
