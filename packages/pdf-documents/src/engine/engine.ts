@@ -385,8 +385,8 @@ export function pdfEngineOver(
     repaired: async () => (await writer())?.recoveredViaBruteForce ?? false,
     bake,
     cutPages: async (bytes, indexes) => cutPages(bytes, indexes, password),
-    flatten: async (bytes, target) => {
-      const flattened = await flatten(bytes, target, password);
+    flatten: async (bytes, target, options) => {
+      const flattened = await flatten(bytes, target, password, options);
       log(
         flattened
           ? `[pdf] flatten marks=${flattened.marks} fields=${flattened.fields}`

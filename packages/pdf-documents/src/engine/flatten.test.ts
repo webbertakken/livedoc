@@ -6,6 +6,7 @@ import {
   fieldNamesOf,
   fieldsPdf,
   fillablePdf,
+  flattenablePdf,
   fileAnnotationsOf,
   fileMarksPdf,
   linksPdf,
@@ -86,5 +87,47 @@ describe('flatten', () => {
     expect(await flatten(file, 'both', 'open sesame')).not.toBeNull();
     expect(await flatten(file, 'both', 'wrong')).toBeNull();
     expect(await flatten(new Uint8Array([1, 2, 3]), 'both', null)).toBeNull();
+  });
+
+  describe('a choice of pages, and only what prints', () => {
+    const namesOf = async (bytes: Uint8Array) =>
+      (await fileAnnotationsOf(bytes)).map((annotation) => annotation.name).filter(Boolean);
+
+    it('flattens the pages chosen alone, by their place in the order; a field also shown elsewhere stays', async () => {
+      const flattened = (await flatten(flattenablePdf(), 'both', null, { pages: [1] }))!;
+      expect(await fieldNamesOf(flattened.bytes)).toEqual(['one', 'quiet', 'both']);
+      expect(await namesOf(flattened.bytes)).toEqual([
+        'box-one',
+        'box-quiet',
+        're-one',
+        're-quiet',
+      ]);
+      expect(flattened).toMatchObject({ marks: 1, fields: 1 });
+      expect((await pageTextsOf(flattened.bytes))[1]).toContain('Field two');
+    });
+
+    it('leaves what does not print as it is, with its replies, where only what prints is asked', async () => {
+      const flattened = (await flatten(flattenablePdf(), 'both', null, { onlyPrinting: true }))!;
+      expect(await fieldNamesOf(flattened.bytes)).toEqual(['quiet']);
+      expect(await namesOf(flattened.bytes)).toEqual(['box-quiet', 're-quiet']);
+      expect(flattened).toMatchObject({ marks: 2, fields: 3 });
+      const [one, two] = await pageTextsOf(flattened.bytes);
+      expect(one).toContain('Field one');
+      expect(one).not.toContain('Field quiet');
+      expect(two).toContain('Field two');
+    });
+
+    it('flattens what does not print too where not asked otherwise', async () => {
+      const flattened = (await flatten(flattenablePdf(), 'both', null))!;
+      expect(await fieldNamesOf(flattened.bytes)).toEqual([]);
+      expect(await namesOf(flattened.bytes)).toEqual([]);
+      expect(flattened).toMatchObject({ marks: 3, fields: 4 });
+      expect((await pageTextsOf(flattened.bytes))[0]).toContain('Field quiet');
+    });
+
+    it('is none for a page the file does not have', async () => {
+      expect(await flatten(flattenablePdf(), 'both', null, { pages: [2] })).toBeNull();
+      expect(await flatten(flattenablePdf(), 'both', null, { pages: [] })).toBeNull();
+    });
   });
 });
