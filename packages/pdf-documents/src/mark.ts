@@ -5,7 +5,7 @@
 // (`Line`); the Rectangle and the Ellipse (`Square`, `Circle`); the Text and the Callout (`FreeText`); the stamp
 // (`Stamp`); the Note (`Text`); the Insert text (`Caret`); the Pinned file (`FileAttachment`).
 import { isBlobKey, type BlobKey } from '@livedoc/document';
-import { CustomStamp, type StampPicture } from './custom-stamp';
+import { CustomStamp, isSigningKind, type SigningKind, type StampPicture } from './custom-stamp';
 import { EmbeddedFile } from './embedded-file';
 import {
   PDF_DRAWING_MAX_POINTS,
@@ -255,6 +255,8 @@ export type StampMark = MarkBase & {
   readonly lines: readonly string[];
   /** A custom stamp's picture, drawn across its box (custom-stamps.md "Placing one"); a custom stamp's alone. */
   readonly picture?: StampPicture;
+  /** A drawn signature's kind (signing.md "Drawn signatures"): a custom stamp with its picture alone. */
+  readonly signing?: SigningKind;
 };
 
 /** A Note (marks.md "Kinds"): a glyph in a box, placed by a press; its words are its thread's. */
@@ -559,7 +561,7 @@ function stampOf(base: MarkBase, v: Record<string, unknown>): StampMark | null {
     stamp: v.stamp,
     lines: [...(lines as string[])],
     ...turned,
-    ...pictureOf(v.stamp, v.picture),
+    ...pictureOf(v.stamp, v.picture, v.signing),
   };
 }
 
@@ -609,10 +611,16 @@ function pinnedOf(base: MarkBase, v: Record<string, unknown>): PinnedFileMark | 
   return { ...base, kind: 'pinned', rect: [left, bottom, right, top], file };
 }
 
-/** A custom stamp's picture, where the stamp is one and the picture whole; nothing for any other stamp. */
-function pictureOf(stamp: string, value: unknown): { picture?: StampPicture } {
+/** A custom stamp's picture, where the stamp is one and the picture whole, and a drawn signature's kind with it;
+ *  nothing for any other stamp. */
+function pictureOf(
+  stamp: string,
+  value: unknown,
+  signing: unknown,
+): { picture?: StampPicture; signing?: SigningKind } {
   const picture = CustomStamp.isId(stamp) ? CustomStamp.picture(value) : null;
-  return picture ? { picture } : {};
+  if (!picture) return {};
+  return isSigningKind(signing) ? { picture, signing } : { picture };
 }
 
 /** How each kind past the base is checked. */

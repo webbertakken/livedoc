@@ -121,17 +121,18 @@ export function stampNameOf(fileName: string, max: number): string {
   return name.slice(0, max).trim();
 }
 
-/** Draws the held picture smaller until it fits `PDF_STAMP_MAX_BYTES`, from `size`; null where it never does. */
+/** Draws the held picture smaller until it fits `most` bytes, from `size`; null where it never does. */
 async function drawnToFit<Held>(
   drawing: PictureDrawing<Held>,
   held: Held,
   size: DrawnPicture,
   type: StampPictureType,
+  most: number,
 ): Promise<{ bytes: Uint8Array<ArrayBuffer>; size: DrawnPicture } | null> {
   let at = size;
   for (let attempt = 0; attempt < SHRINK_TRIES; attempt += 1) {
     const bytes = await drawing.encode(held, at, type);
-    if (bytes.byteLength <= PDF_STAMP_MAX_BYTES) return { bytes, size: at };
+    if (bytes.byteLength <= most) return { bytes, size: at };
     at = heldSize(at, Math.floor(Math.max(at.width, at.height) * SHRINK));
   }
   return null;
@@ -139,19 +140,21 @@ async function drawnToFit<Held>(
 
 /**
  * The picture a chosen file keeps as a custom stamp: `page` the page of a PDF, from 0. Refused `unreadable` where it
- * is no picture or PDF the browser reads, `too_large` where no smaller drawing fits.
+ * is no picture or PDF the browser reads, `too_large` where no smaller drawing fits. `most` is the bytes it is held
+ * to: a stamp's `PDF_STAMP_MAX_BYTES`, a drawn signature's own (signing.md "Limits").
  */
 export async function keepPicture<Held>(
   bytes: Uint8Array<ArrayBuffer>,
   drawing: PictureDrawing<Held>,
   page = 0,
+  most = PDF_STAMP_MAX_BYTES,
 ): Promise<PictureKept> {
   const source = sniffPicture(bytes);
   if (!source) return { ok: false, refusal: 'unreadable' };
   if (source === 'pdf') {
     const drawn = await drawing.page(bytes, page, PDF_CUSTOM_STAMP_PAGE_SCALE);
     if (!drawn) return { ok: false, refusal: 'unreadable' };
-    const fit = await drawnToFit(drawing, drawn.held, heldSize(drawn), 'png');
+    const fit = await drawnToFit(drawing, drawn.held, heldSize(drawn), 'png', most);
     if (!fit) return { ok: false, refusal: 'too_large' };
     return kept(fit, 'png', drawn.points, true, { source, pages: drawn.pages });
   }
@@ -160,10 +163,10 @@ export async function keepPicture<Held>(
   const type: StampPictureType = source === 'jpeg' ? 'jpeg' : 'png';
   const size = heldSize(read);
   const asItCame =
-    source !== 'svg' && size.width === read.width && bytes.byteLength <= PDF_STAMP_MAX_BYTES;
+    source !== 'svg' && size.width === read.width && bytes.byteLength <= most;
   const from = { source, pages: null };
   if (asItCame) return kept({ bytes, size }, type, naturalOf(size), false, from);
-  const fit = await drawnToFit(drawing, read.held, size, type);
+  const fit = await drawnToFit(drawing, read.held, size, type, most);
   if (!fit) return { ok: false, refusal: 'too_large' };
   // An SVG is always drawn; it is drawn smaller only where its size changed.
   const scaled = source !== 'svg' || fit.size.width !== read.width;

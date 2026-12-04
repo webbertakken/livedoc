@@ -1080,6 +1080,17 @@ export const EXACT: Readonly<Record<string, string>> = {
     'Someone placed a standard stamp, such as Approved or Draft, on a PDF page.',
   'Pdf|Added|Stamp.Custom':
     'Someone placed one of their own custom stamps, a picture they made a stamp, on a PDF page.',
+  'Pdf|Added|Signature.Drawn':
+    'Someone placed a signature they had just drawn with a pointer or finger on a PDF page.',
+  'Pdf|Added|Signature.Typed':
+    'Someone placed a signature they had just typed in a script face on a PDF page.',
+  'Pdf|Added|Signature.Uploaded':
+    'Someone placed a signature from a picture they had just uploaded on a PDF page.',
+  'Pdf|Added|Signature.Kept':
+    'Someone placed one of their kept signatures or initials on a PDF page.',
+  'UI|Opened|PdfDocumentSignatureDialog':
+    'Someone opened Add signature or Add initials on a PDF document, to make a drawn signature.',
+  'Pdf|Selected|Tool.Sign': 'Someone took the Sign tool in hand on a PDF document.',
   'Pdf|Created|CustomStamp':
     'Someone made a custom stamp of their own from a picture or a page of a PDF.',
   'Pdf|Changed|Field.Text': 'Someone filled a text field of a PDF.',

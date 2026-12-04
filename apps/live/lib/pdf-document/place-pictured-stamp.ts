@@ -1,0 +1,71 @@
+// Placing a stamp with a picture (docs/specs/035-pdf-documents/custom-stamps.md "Placing one"; signing.md "Drawn
+// signatures": Placing): its picture sent for the document first, the mark made once it is held, one step of the
+// person's undo. A custom stamp's and a drawn signature's alike; what each says once placed is the caller's.
+import type { BlobKey } from '@livedoc/document';
+import type { Box, CustomStampRecord, PagePoint, StampIdentity } from '@livedoc/pdf-documents';
+import { debugLog } from '@/lib/debug-log';
+import { addCustomStamp, type StampMade } from './pdf-stamp';
+import { TOO_MANY_MARKS_COPY } from './pdf-surface-copy';
+import type { PdfDocumentOpen } from './usePdfDocument';
+
+type Ready = Pick<
+  Extract<PdfDocumentOpen, { phase: 'ready' }>,
+  'pages' | 'storedFile' | 'binding' | 'undo'
+>;
+
+export type PicturedStampPlacing = {
+  readonly ready: Ready;
+  readonly stamp: CustomStampRecord;
+  // Its picture's bytes, read where they are kept.
+  readonly bytes: () => Promise<Uint8Array<ArrayBuffer>>;
+  // Sends a picture's bytes for the open document, held before the mark names them.
+  readonly send: (key: BlobKey, bytes: Uint8Array<ArrayBuffer>) => Promise<void>;
+  readonly where: { readonly index: number; readonly at: PagePoint; readonly box: Box };
+  readonly by: { author: string; authorKey: string | null; identity?: StampIdentity };
+  // Told once the mark is made; onFailed where its picture never arrived or the mark could not be written.
+  readonly onPlaced: (made: StampMade) => void;
+  readonly onFailed: (error: unknown) => void;
+  readonly onProblem: (problem: string | null) => void;
+};
+
+/** Places it; answers the wait for its picture, which the caller holds so a second press places nothing more. */
+export async function placePicturedStamp({
+  ready,
+  stamp,
+  bytes,
+  send,
+  where,
+  by,
+  onPlaced,
+  onFailed,
+  onProblem,
+}: PicturedStampPlacing): Promise<void> {
+  const page = ready.pages[where.index];
+  if (!page) return;
+  let made: StampMade;
+  try {
+    await send(stamp.picture.key, await bytes());
+    made = ready.undo.step({ page: page.name }, () =>
+      addCustomStamp(
+        ready.binding.doc,
+        {
+          page: page.name,
+          stored: { blob: ready.storedFile, pages: ready.pages.length },
+          box: where.box,
+        },
+        stamp,
+        where.at,
+        { ...by, now: Date.now(), id: crypto.randomUUID() },
+      ),
+    );
+  } catch (error) {
+    return onFailed(error);
+  }
+  if (made.ok) {
+    onProblem(null);
+    onPlaced(made);
+  } else if (made.reason === 'pdf_too_many_marks') {
+    debugLog('[pdf] limit-refused name=pdf_too_many_marks');
+    onProblem(TOO_MANY_MARKS_COPY);
+  } else debugLog(`[pdf] mark-refused name=${made.reason}`);
+}

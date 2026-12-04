@@ -621,6 +621,11 @@ export const COMPUTED_EMITTERS: Record<string, ComputedValues> = {
   'apps/live/lib/pdf-document/usePdfStampTool.ts Pdf·Added': {
     values: PDF_STAMP_KINDS.map((kind) => `Stamp.${kind}`),
   },
+  // A drawn signature placed (signing.md "Telemetry and observability": `Signature.<Drawn|Typed|Uploaded|Kept>`), the
+  // way's name read from the Sign tool's own table.
+  'apps/live/lib/pdf-document/usePdfSignTool.ts Pdf·Added': {
+    values: ['Drawn', 'Typed', 'Uploaded', 'Kept'].map((way) => `Signature.${way}`),
+  },
   // A stamp identity's field kept (marks.md "Telemetry and observability": `StampIdentity.<Field>`), never its words.
   'apps/live/lib/pdf-document/usePdfStampIdentity.ts Pdf·Changed': {
     values: ['Title', 'Organisation', 'Unit', 'Email'].map((field) => `StampIdentity.${field}`),

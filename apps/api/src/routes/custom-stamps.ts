@@ -8,7 +8,12 @@
 //   GET    /api/custom-stamps/:id/picture  its picture's bytes, typed
 //   PATCH  /api/custom-stamps/categories/:category  a category renamed, onto another merged
 //   DELETE /api/custom-stamps/categories/:category  a category and its stamps deleted
-import { CustomStamp, PDF_STAMP_MAX_BYTES, type CustomStampRecord } from '@livedoc/pdf-documents';
+import {
+  CustomStamp,
+  PDF_SIGNATURE_PICTURE_MAX_BYTES,
+  PDF_STAMP_MAX_BYTES,
+  type CustomStampRecord,
+} from '@livedoc/pdf-documents';
 import {
   createCustomStamp,
   deleteCustomStamp,
@@ -29,6 +34,7 @@ export const CUSTOM_STAMP_REFUSALS = {
   custom_stamp_invalid: 400,
   custom_stamp_exists: 409,
   too_many_custom_stamps: 409,
+  too_many_kept_signatures: 409,
   custom_stamp_picture_missing: 409,
   custom_stamp_picture_too_large: 413,
   custom_stamp_not_found: 404,
@@ -50,10 +56,15 @@ async function make(ctx: RouteContext, owner: string): Promise<Response> {
   if (await getCustomStamp(ctx.env, input.id)) return refused('custom_stamp_exists', owner);
   const picture = await heldBlob(ctx.env, owner, input.picture.key);
   if (!picture) return refused('custom_stamp_picture_missing', owner);
-  if (picture.size > PDF_STAMP_MAX_BYTES) return refused('custom_stamp_picture_too_large', owner);
+  // A drawn signature's picture is held to its own, smaller most (signing.md "Limits").
+  const most = input.signing ? PDF_SIGNATURE_PICTURE_MAX_BYTES : PDF_STAMP_MAX_BYTES;
+  if (picture.size > most) return refused('custom_stamp_picture_too_large', owner);
   const stamp = await createCustomStamp(ctx.env, owner, input, Date.now());
-  if (!stamp) return refused('too_many_custom_stamps', owner);
-  console.info(`[custom-stamps] created id=${stamp.id} bytes=${picture.size}`);
+  if (!stamp)
+    return refused(input.signing ? 'too_many_kept_signatures' : 'too_many_custom_stamps', owner);
+  console.info(
+    `[custom-stamps] created id=${stamp.id} bytes=${picture.size} signing=${input.signing ?? 'none'}`,
+  );
   return json({ stamp }, { status: 201 });
 }
 

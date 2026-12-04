@@ -421,6 +421,25 @@ describe('a stamp', () => {
     ).toBeUndefined();
   });
 
+  // signing.md "Drawn signatures": In the file, a stamp mark with signing set.
+  it('keeps a drawn signature’s kind on a custom stamp with its picture', () => {
+    const signed = { stamp: CUSTOM, lines: ['Signature'], picture, signing: 'signature' };
+    const mark = Mark.stamp(stamp(signed) as unknown as StampInput)!;
+    expect(mark.signing).toBe('signature');
+    expect(Mark.parse(JSON.parse(JSON.stringify(mark)))).toEqual(mark);
+  });
+
+  it('reads no drawn signature on a stamp without a picture, or of another kind', () => {
+    expect(
+      Mark.stamp(stamp({ signing: 'signature' }) as unknown as StampInput)!.signing,
+    ).toBeUndefined();
+    expect(
+      Mark.stamp(
+        stamp({ stamp: CUSTOM, picture, signing: 'autograph' }) as unknown as StampInput,
+      )!.signing,
+    ).toBeUndefined();
+  });
+
   it("keeps a dynamic stamp of three lines, its third the stamper's identity", () => {
     const lines = ['APPROVED', 'by Ada', 'Chief Engineer, Analytical Ltd'];
     expect(Mark.stamp(stamp({ lines }) as unknown as StampInput)!.lines).toEqual(lines);

@@ -112,6 +112,10 @@ export const STAMP_STANDARD = 'stamp-standard-stamps';
 export const STAMP_DYNAMIC = 'stamp-dynamic-stamps';
 export const STAMP_CUSTOM = 'stamp-custom-stamps';
 export const STAMP_MANAGE = 'stamp-manage-stamps';
+/** Insert > Signature's drawn signatures (signing.md "Drawn signatures"): each opens its dialog, Add signature or Add
+ *  initials. */
+export const SIGN_DRAWN_SIGNATURE = 'signature-drawn-signature';
+export const SIGN_INITIALS = 'signature-initials';
 /** Insert > Shape's tools (marks.md "Making a mark": The shape tools). */
 export const TOOL_LINE = 'shape-line';
 export const TOOL_ARROW = 'shape-arrow';
@@ -475,11 +479,11 @@ export const PDF_MENUS: OfficeCatalogue = [
         keywords: ['typewriter', 'fill in'],
       }),
     ]),
-    choices('signature', 'Signature', 'participate', [
-      'Drawn signature',
-      'Initials',
-      'Certificate signature',
-      'Time stamp',
+    submenu('signature', 'Signature', [
+      item(SIGN_DRAWN_SIGNATURE, 'Drawn signature', 'participate', BUILT),
+      item(SIGN_INITIALS, 'Initials', 'participate', BUILT),
+      item('signature-certificate-signature', 'Certificate signature', 'participate'),
+      item('signature-time-stamp', 'Time stamp', 'participate'),
     ]),
     SEPARATOR,
     item(INSERT_TEXT_BOX, 'Text box', 'edit'),

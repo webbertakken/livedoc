@@ -13,6 +13,14 @@ import {
 export const STAMP_PICTURE_TYPES = ['png', 'jpeg'] as const;
 export type StampPictureType = (typeof STAMP_PICTURE_TYPES)[number];
 
+/** What a kept drawn signature is (signing.md "Drawn signatures"): a signature or initials. */
+export const SIGNING_KINDS = ['signature', 'initials'] as const;
+export type SigningKind = (typeof SIGNING_KINDS)[number];
+
+/** Whether a value names a kind of drawn signature. */
+export const isSigningKind = (v: unknown): v is SigningKind =>
+  SIGNING_KINDS.includes(v as SigningKind);
+
 /** A custom stamp's picture: its blob, its form and its size in pixels. */
 export type StampPicture = {
   readonly key: BlobKey;
@@ -40,6 +48,8 @@ export type CustomStampInput = {
   readonly natural: { readonly width: number; readonly height: number };
   /** Whether it shows who and when under its picture (custom-stamps.md "Making one"); absent, it does not. */
   readonly dynamic?: true;
+  /** A kept drawn signature's kind (signing.md "Drawn signatures"); absent, a stamp. Never with `dynamic`. */
+  readonly signing?: SigningKind;
 };
 
 /** A custom stamp as it is kept and listed: what `GET /api/custom-stamps` answers, newest first. */
@@ -101,6 +111,7 @@ export const CustomStamp = {
     if (!name || !category || !picture || !isRecord(natural)) return invalid;
     if (!isPoints(natural.width) || !isPoints(natural.height)) return invalid;
     if (v.dynamic !== undefined && typeof v.dynamic !== 'boolean') return invalid;
+    if (v.signing !== undefined && (!isSigningKind(v.signing) || v.dynamic === true)) return invalid;
     return {
       ok: true,
       value: {
@@ -110,6 +121,7 @@ export const CustomStamp = {
         picture,
         natural: { width: natural.width, height: natural.height },
         ...(v.dynamic === true ? { dynamic: true as const } : {}),
+        ...(isSigningKind(v.signing) ? { signing: v.signing } : {}),
       },
     };
   },

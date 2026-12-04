@@ -14,18 +14,40 @@ document out for signature, and certificates issued by LiveDoc, are left out. Si
 
 ## Drawn signatures
 
-- **Making one** (Insert > Signature > Drawn signature, or the Sign tool): a dialog with three ways, **Draw** (pointer
-  or finger, pressure where the device gives it, with Clear), **Type** (the person's name in one of four script
-  faces from the document fonts) and **Upload** (a picture; its paper made transparent on request). One colour:
-  black, blue or the person's own from the colour picker. **Initials** are made the same way and kept apart.
-- **Kept for reuse**, where the person ticks "Keep this signature": in this browser, or with the account when signed
-  in; at most `PDF_KEPT_SIGNATURES` signatures and as many initials. A kept signature is never in a document other
-  people can read until it is placed, and is removed from **Manage signatures** at any time.
-- **Placing**: the signature follows the pointer and lands on a press, or by Enter at the text caret; it lands inside
-  a **signature field** when placed on one, fitted to the field's box. It is then moved, resized and deleted as a
-  mark is, by its maker.
+- **Making one** (Insert > Signature > Drawn signature, or the Sign control's **Add signature…**): a dialog with three
+  ways, **Draw** (pointer or finger, pressure where the device gives it, with Clear), **Type** (the person's name in
+  one of four script faces from the mark faces: Caveat, Pacifico, Lobster, Amatic SC `(default)`) and **Upload** (a
+  PNG, JPEG or SVG; **Make the paper transparent**, ticked `(default)`, turns its near-white to clear). One colour:
+  black `(default)`, blue, or the person's own from the [colour picker](../004-interface-design/colour-picker.md);
+  an upload keeps its own colours. **Initials** (Insert > Signature > Initials, or **Add initials…**) are made the
+  same way and kept apart. **Place** takes the Sign tool holding it; **Cancel** and Escape make nothing.
+- **The picture** is made in the browser, never on the servers: a PNG with transparent paper, held to
+  `PDF_CUSTOM_STAMP_MAX_SIDE_PX` on its longer side and `PDF_SIGNATURE_PICTURE_MAX_BYTES`, drawn smaller until it is.
+  Drawn and typed ones are cropped to their ink `(default)`.
+- **Kept for reuse**, where the person ticks **Keep this signature** (ticked `(default)`): a kept drawn signature is a
+  [custom stamp](custom-stamps.md) marked for signing (`signing`: `signature` or `initials`), kept and owned as
+  custom stamps are: in this browser for a guest, with the account when signed in. At most `PDF_KEPT_SIGNATURES`
+  signatures and as many initials; the sixth of a kind is refused (`too_many_kept_signatures`): "You keep the most
+  signatures LiveDoc keeps (5). Remove one in Manage signatures first.", or "initials" for initials, whose tick reads
+  **Keep these initials**. Its name is "Signature" or "Initials" and its
+  category "Signatures" or "Initials" `(default)`; it is never in the Stamp control or Manage stamps, nor counted
+  against custom stamps. A kept signature is never in a document other people can read until it is placed, and is
+  removed from **Manage signatures** at any time.
+- **Not kept**: it is placed once and kept nowhere but the document it is placed in; Select is in hand again after it,
+  and taking another tool first lets it go, nothing placed `(default)`.
+- **Its natural size** `(default)`: a signature 180 pt wide, initials 72 pt wide, its shape kept, held to a third of
+  the page as a stamp is.
+- **The Sign control** (the toolbar, Reviewing): a split toggle as the Stamp control is; its grid lists the kept
+  signatures, the kept initials, then **Add signature…**, **Add initials…** and **Manage signatures…**. Pressed, it
+  takes the Sign tool holding the signature it shows (the last taken, else the newest kept); with none kept it opens
+  **Add signature…** `(default)`.
+- **Placing**: with the Sign tool in hand, a press on a page places it at its natural size, centred on the press and
+  held to the page; a press inside a **signature field** fits it to the field's box, its shape kept, centred. Enter
+  places it at the text caret, or into the focused signature field. A placed one is then moved, resized and deleted as
+  a mark is, by its maker; with a kept one the Sign tool stays in hand `(default)`.
 - **In the file** it is a stamp annotation with its own appearance, or the appearance of the signature field it sits
-  in, written as an addition, so it invalidates nothing before it ([Saving](saving.md#addition-or-rewrite)).
+  in, written as an addition, so it invalidates nothing before it ([Saving](saving.md#addition-or-rewrite)). The mark
+  is a stamp mark with `signing` set; its words are "Signature" or "Initials", never drawn.
 - **It proves nothing by itself.** The place it is made says so once: "A drawn signature is a picture. To prove who
   signed and that nothing changed since, use a certificate signature."
 - Dates, names and other text beside a signature are Text marks; **Sign here** stamps show where one is wanted
@@ -145,6 +167,8 @@ those and marks.
 | Constant                          | Value     | Why                                                                                                |
 | --------------------------------- | --------- | -------------------------------------------------------------------------------------------------- |
 | `PDF_KEPT_SIGNATURES`             | 5         | `(default)` Kept drawn signatures, and as many initials, a person                                  |
+| `PDF_SIGNATURE_WIDTH_PT`          | 180       | `(default)` A drawn signature's natural width                                                      |
+| `PDF_INITIALS_WIDTH_PT`           | 72        | `(default)` Drawn initials' natural width                                                          |
 | `PDF_SIGNATURE_PICTURE_MAX_BYTES` | 1,048,576 | `(default)` An uploaded signature picture; larger is scaled down                                   |
 | `PDF_CERTIFICATE_FILE_MAX_BYTES`  | 1,048,576 | `(default)` A certificate file; real ones are a few kilobytes                                      |
 | `PDF_SIGNATURE_RESERVED_BYTES`    | 32,768    | `(default)` Room kept in the file for the signature's bytes; a B-B signature is about 25 KB in all |
@@ -180,6 +204,9 @@ F7, ruled: a Participant signs, with drawn and with certificate signatures.
   `Pdf · Selected · InvalidateSignatures.<Edit|Cancel>`. Never a signer's name, a reason or a certificate's contents.
 - Fingerprints: `[pdf] signatures-checked count=<n> intact=<n> changed=<n> unchecked=<n> ms=<n>`,
   `[pdf] signed level=<level> bytes=<n> ms=<n>`, `[pdf] sign-refused reason=<reason>`; in the page,
+  `[pdf] signature-placed way=<drawn|typed|uploaded|kept> field=<bool>`, `[pdf] signature-kept kind=<kind>`,
+  `[pdf] signature-refused reason=<reason>` where a drawn signature was not made, kept or placed,
+  `[pdf] signature-let-go` where one not kept was let go unplaced,
   `[pdf] signatures-failed reason=<error>` where the list could not be read, `[pdf] certificate-missing at=<n>` and
   `[pdf] certificate-failed reason=<error>` where Download certificate found none. No log ever carries a key, a
   password, a certificate or a name.
