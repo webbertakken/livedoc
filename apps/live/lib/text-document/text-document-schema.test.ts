@@ -56,8 +56,9 @@ describe('textDocumentSchema', () => {
     ]);
     const odd = textDocumentSchema.marks.text_style!.create({ id: 7 });
     expect(odd.type.spec.toDOM!(odd, true)).toEqual(['span', {}, 0]);
-    const italic = textDocumentSchema.marks.italic!.create({ value: false });
-    expect(style.type.rank).toBeLessThan(italic.type.rank);
+    // ProseMirror nests marks in the schema's order: the first is the outermost span.
+    const order = Object.keys(textDocumentSchema.marks);
+    expect(order.indexOf('text_style')).toBe(0);
   });
 
   it('has a node for every element of the layout, with every attribute', () => {
