@@ -57,6 +57,8 @@ export type MarkLook = Partial<
       readonly lineEnd: LineEnd;
       /** A Rectangle's or an Ellipse's fill, `#rrggbb`; null takes it away. */
       readonly fill: string | null;
+      /** A Text's comb (fields.md "Comb spacing"); null takes it away. */
+      readonly comb: number | null;
       /** A Text's or a Callout's font, a family of the Font menu; null takes it away, Helvetica again. */
       readonly font: string | null;
       /** The group it joins (marks.md "Changing a mark"); taken away by unsetting it. */

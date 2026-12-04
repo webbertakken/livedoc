@@ -7,8 +7,8 @@ import type { PagePoint } from './engine-contract';
 import { Helvetica } from './helvetica';
 import type { MarkFaceRegion } from './mark-face-families';
 import { MarkFaces, type MarkFaceSet } from './mark-faces';
-import { PDF_CALLOUT_KNEE_PT, PDF_TEXT_PADDING_PT } from './limits';
-import type { Box, CalloutLine, TextAlign, TypedMark } from './mark';
+import { PDF_CALLOUT_KNEE_PT, PDF_FILL_BOX_MAX_PT, PDF_TEXT_PADDING_PT } from './limits';
+import type { Box, CalloutLine, TextAlign, TextBoxMark, TypedMark } from './mark';
 
 /** (default) Lines are this many times the size apart (marks.md "Text's and Callout's first look"). */
 export const TYPED_LINE_HEIGHT = 1.2;
@@ -154,6 +154,34 @@ function stretched(
   });
 }
 
+/** A paragraph's letters, a space one of them (fields.md "Comb spacing"). */
+const lettersOf = (paragraph: string): string[] => Array.from(paragraph);
+
+/** How many cells a combed Text's words take: its longest paragraph's letters, one at the least. */
+const cellsOf = (words: string): number =>
+  Math.max(1, ...paragraphsOf(words).map((paragraph) => lettersOf(paragraph).length));
+
+/** A combed Text's lines: a paragraph a line, a piece a letter centred in its cell, the cells from its reading side. */
+function combLines(
+  words: string,
+  size: number,
+  font: string | undefined,
+  comb: number,
+  [left, , right, top]: Box,
+): PlacedLine[] {
+  const texts = paragraphsOf(words);
+  const setting = settingOf(texts, font);
+  return texts.flatMap((paragraph, at) => {
+    const y = top - PDF_TEXT_PADDING_PT - (at * TYPED_LINE_HEIGHT + BASELINE) * size;
+    const rtl = readsRightToLeft(paragraph);
+    return lettersOf(paragraph).map((text, cell) => {
+      const width = widthOf(text, size, setting);
+      const from = rtl ? right - (cell + 1) * comb : left + cell * comb;
+      return { text, width, rtl, x: from + (comb - width) / 2, y };
+    });
+  });
+}
+
 export const TypedLayout = {
   /**
    * The lines words make in a box `width` points wide, at `size` points, in `font` (Helvetica where none), each
@@ -185,15 +213,20 @@ export const TypedLayout = {
 
   /**
    * A mark's lines on the page, from the top of its box down, each set as its alignment says: against its own side
-   * until one is chosen; a justified line but a paragraph's last as a piece a word.
+   * until one is chosen; a justified line but a paragraph's last as a piece a word; a combed Text's a piece a letter,
+   * each centred in its cell.
    */
   place: ({
-    rect: [left, , right, top],
+    rect,
     words,
     size,
     align,
     font,
-  }: Pick<TypedMark, 'rect' | 'words' | 'size' | 'align' | 'font'>): readonly PlacedLine[] => {
+    comb,
+  }: Pick<TypedMark, 'rect' | 'words' | 'size' | 'align' | 'font'> &
+    Pick<TextBoxMark, 'comb'>): readonly PlacedLine[] => {
+    if (comb) return combLines(words, size, font, comb, rect);
+    const [left, , right, top] = rect;
     const { paragraphs, setting } = paragraphLines(words, size, right - left, font);
     let at = -1;
     return paragraphs.flatMap((lines) =>
@@ -208,6 +241,26 @@ export const TypedLayout = {
         return [{ ...line, x: startOf(line, left, right, own), y }];
       }),
     );
+  },
+
+  /** How many lines a combed Text's words take: a paragraph a line. */
+  rows: (words: string): number => paragraphsOf(words).length,
+
+  /** How many cells a combed Text's words take: its longest paragraph's letters, one at the least. */
+  cells: cellsOf,
+
+  /**
+   * A comb held so no two letters meet and no cell is wider than PDF_FILL_BOX_MAX_PT (fields.md "Comb spacing"): at
+   * least the widest of the words' letters at `size` in `font`.
+   */
+  combHeld: (words: string, size: number, comb: number, font?: string): number => {
+    const texts = paragraphsOf(words);
+    const setting = settingOf(texts, font);
+    const widest = Math.max(
+      0,
+      ...texts.flatMap(lettersOf).map((letter) => widthOf(letter, size, setting)),
+    );
+    return Math.min(PDF_FILL_BOX_MAX_PT, Math.max(widest, comb));
   },
 
   /** A Callout's line from what is meant to the middle of the box's side facing it, through a knee out from that side. */

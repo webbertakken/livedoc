@@ -3,7 +3,7 @@ import { mkdtempSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import type { Locator, Page } from '@playwright/test';
-import { flatFormPdf } from '@livedoc/pdf-documents/testing';
+import { combFormPdf, flatFormPdf } from '@livedoc/pdf-documents/testing';
 import { expect, expectNoPageErrors, test } from '../fixtures';
 import { officeMenuItem } from './office-menus';
 import { dropPdf, PAGE_ONE, pageOneDrawn } from './pdf-document-pages';
@@ -154,6 +154,86 @@ test('the fill marks’ Text sits on the line it is pressed over, in the page’
   await download.saveAs(file);
   const added = readFileSync(file).subarray(stored.length).toString('latin1');
   for (const entry of ['/FreeText', 'RobotoSerif']) expect(added).toContain(entry);
+  execFileSync('qpdf', ['--check', file], { stdio: 'pipe' });
+  expectNoPageErrors(pageErrors);
+});
+
+// fields.md "Comb spacing": a press in a row of boxes opens the fill Text combed, a letter a box; Select's right handle
+// spreads the letters wider; the download carries the comb as its DS.
+test('the fill marks’ Text is combed into a row of boxes, and its right handle spaces it', async ({
+  page,
+  pageErrors,
+}) => {
+  test.setTimeout(120_000);
+  await page.setViewportSize({ width: 1280, height: 1000 });
+  await page.goto('/explorer/all');
+  await expect(page.getByRole('heading', { name: 'My Documents' }).first()).toBeVisible();
+  const stored = combFormPdf();
+  await dropPdf(page, 'Comb form.pdf', stored);
+  await page.waitForURL(/\/document\//, { timeout: 30_000 });
+  const first = await pageOneDrawn(page);
+  const tool = page.locator('[data-pdf-tool]');
+  // The notice's Text takes the fill marks' Text.
+  await page.getByRole('button', { name: 'Fill mark: Tick', exact: true }).click();
+  const notice = page.getByRole('status').filter({ hasText: 'This PDF has no fields.' });
+  await notice.getByRole('button', { name: 'Text', exact: true }).click();
+  await expect(tool).toHaveAttribute('data-pdf-tool', 'fill-text');
+
+  // A press in the first of the six 18-point boxes opens a Text a box wide, a letter a box once typed.
+  await pressAtPoint(page, first, [81, 610]);
+  const box = page.locator('[data-pdf-typing="text"]');
+  await expect(box).toBeFocused();
+  await page.keyboard.type('AB12CD');
+  await page.waitForTimeout(500);
+  await page.screenshot({ path: test.info().outputPath('pdf-fill-comb-typing.png') });
+  await page.keyboard.press('Escape');
+  const text = page.locator(`${PAGE_ONE} [data-pdf-mark-kind="text"]`);
+  await expect(text).toHaveCount(1);
+  const pageBox = (await first.boundingBox())!;
+  const perPoint = pageBox.width / PAGE_WIDTH_PT;
+  const middles = async () =>
+    text.locator('text').evaluateAll((letters) =>
+      letters.map((letter) => {
+        const shown = letter.getBoundingClientRect();
+        return shown.x + shown.width / 2;
+      }),
+    );
+  const letterMiddles = await middles();
+  expect(letterMiddles).toHaveLength(6);
+  // Each letter in the middle of its box: box n's middle at 72 + 18n + 9 points.
+  letterMiddles.forEach((x, n) =>
+    expect(Math.abs((x - pageBox.x) / perPoint - (81 + 18 * n))).toBeLessThan(2),
+  );
+  await page.waitForTimeout(1_000);
+  await page.screenshot({ path: test.info().outputPath('pdf-fill-comb.png') });
+
+  // Select's press on it shows only its right handle; dragged 36 points on, each box is 6 points wider.
+  await page.getByRole('button', { name: 'Select', exact: true }).click();
+  await expect(tool).toHaveAttribute('data-pdf-tool', 'select');
+  await pressAtPoint(page, first, [100, 610]);
+  const handles = page.locator(`${PAGE_ONE} [data-pdf-mark-handle]`);
+  await expect(handles).toHaveCount(1);
+  const handle = (await page.locator(`${PAGE_ONE} [data-pdf-mark-handle="e"]`).boundingBox())!;
+  await page.mouse.move(handle.x + handle.width / 2, handle.y + handle.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(handle.x + handle.width / 2 + 36 * perPoint, handle.y + handle.height / 2, {
+    steps: 6,
+  });
+  await page.mouse.up();
+  await expect
+    .poll(async () => ((await middles()).at(-1)! - pageBox.x) / perPoint)
+    .toBeGreaterThan(81 + 18 * 5 + 25);
+  await page.waitForTimeout(1_000);
+  await page.screenshot({ path: test.info().outputPath('pdf-fill-comb-spaced.png') });
+
+  // Downloaded: a FreeText carrying its comb.
+  const item = await officeMenuItem(page, ['File', 'Download', 'PDF']);
+  const [download] = await Promise.all([page.waitForEvent('download'), item.click()]);
+  const file = join(mkdtempSync(join(tmpdir(), 'pdf-fill-comb-')), 'Comb form.pdf');
+  await download.saveAs(file);
+  const added = readFileSync(file).subarray(stored.length).toString('latin1');
+  expect(added).toContain('/FreeText');
+  expect(added).toMatch(/-livedoc-comb:2[345](\.\d+)?pt/);
   execFileSync('qpdf', ['--check', file], { stdio: 'pipe' });
   expectNoPageErrors(pageErrors);
 });

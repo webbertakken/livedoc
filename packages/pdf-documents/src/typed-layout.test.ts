@@ -3,7 +3,7 @@
 // 1.2 times the size apart, PDF_TEXT_PADDING_PT inside the box; a Callout's line meets the side facing what is meant.
 import { describe, expect, it } from 'vitest';
 import { Helvetica, HELVETICA_STAND_IN } from './helvetica';
-import { PDF_CALLOUT_KNEE_PT, PDF_TEXT_PADDING_PT } from './limits';
+import { PDF_CALLOUT_KNEE_PT, PDF_FILL_BOX_MAX_PT, PDF_TEXT_PADDING_PT } from './limits';
 import { MarkFaces } from './mark-faces';
 import type { TextAlign } from './mark';
 import { TYPED_LINE_HEIGHT, TypedLayout } from './typed-layout';
@@ -224,5 +224,43 @@ describe('TypedLayout in a chosen font', () => {
     const rect = [0, 0, 400, 100] as const;
     const [placed] = TypedLayout.place({ rect, words: 'Hello', size: 10, font: 'Lora' });
     expect(placed!.width).toBeCloseTo(TypedLayout.lines('Hello', 10, 400, 'Lora')[0]!.width);
+  });
+});
+
+// fields.md "Comb spacing": each letter centred in a cell of the comb's width, cells from the box's reading side, a
+// paragraph a line; held so no two letters meet and no cell passes PDF_FILL_BOX_MAX_PT.
+describe('TypedLayout combed', () => {
+  const rect = [100, 500, 160, 600] as const;
+
+  it('centres each letter in its own cell from the left, a space a cell, a paragraph a line', () => {
+    const placed = TypedLayout.place({ rect, words: 'Hi l\nab', size: 10, comb: 15 });
+    expect(placed.map((piece) => piece.text)).toEqual(['H', 'i', ' ', 'l', 'a', 'b']);
+    const [h, i, , l, a] = placed;
+    expect(h!.x).toBeCloseTo(100 + (15 - Helvetica.width(0x48) / 100) / 2, 6);
+    expect(i!.x).toBeCloseTo(115 + (15 - Helvetica.width(0x69) / 100) / 2, 6);
+    expect(l!.x).toBeCloseTo(145 + (15 - Helvetica.width(0x6c) / 100) / 2, 6);
+    expect(a!.x).toBeCloseTo(100 + (15 - Helvetica.width(0x61) / 100) / 2, 6);
+    expect(h!.y - a!.y).toBeCloseTo(TYPED_LINE_HEIGHT * 10, 6);
+    expect(h!.y).toBeCloseTo(600 - PDF_TEXT_PADDING_PT - 8.555, 6);
+  });
+
+  it('runs a right-to-left paragraph’s cells from the right, and ignores an alignment', () => {
+    const placed = TypedLayout.place({ rect, words: 'של', size: 10, comb: 15, align: 'centre' });
+    expect(placed[0]!.text).toBe('ש');
+    expect(placed[0]!.x + placed[0]!.width / 2).toBeCloseTo(160 - 7.5, 6);
+    expect(placed[1]!.x + placed[1]!.width / 2).toBeCloseTo(160 - 22.5, 6);
+  });
+
+  it('counts the longest paragraph’s letters as its cells, one at the least', () => {
+    expect(TypedLayout.cells('abc\nde')).toBe(3);
+    expect(TypedLayout.cells('')).toBe(1);
+    expect(TypedLayout.cells('e\u0301')).toBe(1);
+  });
+
+  it('holds a comb between its widest letter and PDF_FILL_BOX_MAX_PT', () => {
+    const widest = Helvetica.width('W'.codePointAt(0)!) / 100;
+    expect(TypedLayout.combHeld('iW', 10, 2)).toBeCloseTo(widest, 6);
+    expect(TypedLayout.combHeld('iW', 10, 20)).toBe(20);
+    expect(TypedLayout.combHeld('iW', 10, 500)).toBe(PDF_FILL_BOX_MAX_PT);
   });
 });

@@ -28,11 +28,21 @@ const remap = (
     ? n - from[0] + to[0]
     : to[0] + ((n - from[0]) / (from[1] - from[0])) * (to[1] - to[0]);
 
-/** A Text's or a Callout's box in `box`: at least one character wide, and as high as its words, growing down. */
-function typedBox(
-  mark: Mark & { words: string; size: number; font?: string },
-  [left, bottom, right, top]: Box,
-): Box {
+type Typed = Mark & { words: string; size: number; font?: string; comb?: number };
+
+/**
+ * A Text's or a Callout's box in `box`: at least one character wide, and as high as its words, growing down; a combed
+ * Text's as wide as its cells (fields.md "Comb spacing").
+ */
+function typedBox(mark: Typed, [left, bottom, right, top]: Box): Box {
+  if (mark.comb) {
+    const comb = TypedLayout.combHeld(mark.words, mark.size, mark.comb, mark.font);
+    const high = Math.max(
+      top - bottom,
+      TypedLayout.height(TypedLayout.rows(mark.words), mark.size),
+    );
+    return [left, top - high, left + TypedLayout.cells(mark.words) * comb, top];
+  }
   const wide = Math.max(right - left, mark.size + 2 * PDF_TEXT_PADDING_PT);
   const lines = TypedLayout.lines(mark.words, mark.size, wide, mark.font).length;
   const high = Math.max(top - bottom, TypedLayout.height(lines, mark.size));
@@ -71,6 +81,16 @@ function reboxedUpright(mark: Mark, box: Box): MarkPlace | null {
     );
   if (mark.kind === 'drawing') return { strokes: mark.strokes.map(reboxedStroke) };
   if ('corners' in mark) return { corners: reboxedStroke(mark.corners) };
+  if (mark.kind === 'text' && mark.comb) {
+    const comb = TypedLayout.combHeld(
+      mark.words,
+      mark.size,
+      (box[2] - box[0]) / TypedLayout.cells(mark.words),
+      mark.font,
+    );
+    const rect = typedBox({ ...mark, comb }, [box[0], was[1], box[0], was[3]]);
+    return { rect, comb };
+  }
   if (mark.kind === 'text') return { rect: typedBox(mark, box) };
   if (mark.kind === 'callout') {
     const rect = typedBox(mark, box);
@@ -84,6 +104,7 @@ export const MarkReshape = {
   /** The handles a mark is resized by. */
   handles: (mark: Mark): readonly MarkHandle[] => {
     if (Mark.isText(mark)) return [];
+    if (mark.kind === 'text' && mark.comb) return ['e'];
     if ('line' in mark) return ['start', 'end'];
     if ('corners' in mark)
       return Array.from(
@@ -115,12 +136,16 @@ export const MarkReshape = {
   /**
    * A Text's or a Callout's geometry at a new size (marks.md "Changing a mark": what a new size does): its words wrapped
    * again in its box, which keeps its top, left and width, grows down to hold them and moves up onto `page` where it
-   * would pass its foot; a Callout's line run again to the side facing its tip.
+   * would pass its foot; a Callout's line run again to the side facing its tip; a combed Text keeps its comb, held.
    */
   sized: (mark: TypedMark, size: number, page: Box): MarkPlace => {
     const [left, bottom, right, top] = typedBox({ ...mark, size }, mark.rect);
     const up = Math.max(0, page[1] - bottom);
     const rect: Box = [left, bottom + up, right, top + up];
+    if (mark.kind === 'text' && mark.comb) {
+      const comb = TypedLayout.combHeld(mark.words, size, mark.comb, mark.font);
+      return inFrame(mark, { rect, comb });
+    }
     if (mark.kind === 'text') return inFrame(mark, { rect });
     const [x, y] = mark.callout;
     return { rect, callout: TypedLayout.calloutLine({ x, y }, rect) };

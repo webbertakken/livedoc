@@ -17,7 +17,7 @@ import {
 } from '../mark';
 import { MarkDrawing } from '../mark-drawing';
 import { NOTE_FILE_NAMES } from '../note-glyphs';
-import { LOCKED } from './annotate';
+import { COMB_STYLE, LOCKED } from './annotate';
 import { pinnedValue, readPinnedFile } from './read-pinned-file';
 import type { PageName } from '../page-name';
 import { PdfDate } from '../pdf-date';
@@ -214,6 +214,14 @@ function fontOf(style: string): { font?: string } {
   const family = /font-family\s*:\s*(?:'([^']*)'|"([^"]*)"|([^;,]*))/i.exec(style);
   const font = family ? MarkFonts.of(family[1] ?? family[2] ?? family[3]) : null;
   return font ? { font } : {};
+}
+
+/** A Text's comb: its default style's LiveDoc comb, in points, where that is a positive number (fields.md "Comb
+ *  spacing"); its range is the mark's to hold. */
+function combOf(style: string): { comb?: number } {
+  const said = new RegExp(`${COMB_STYLE}\\s*:\\s*([0-9.]+)\\s*pt`, 'i').exec(style);
+  const comb = said ? Number(said[1]) : Number.NaN;
+  return comb > 0 ? { comb } : {};
 }
 
 /** A typed mark's alignment: none until the file names one, Justified where its default style says so. */
@@ -446,6 +454,7 @@ function valueOf(
         kind: 'text',
         rect: uprightRead(innerBox(file, annotation, rect), turn),
         ...(turn ? { turn } : {}),
+        ...combOf(style),
       };
     }
     // A line of two points has no knee: it bends at what it points to.

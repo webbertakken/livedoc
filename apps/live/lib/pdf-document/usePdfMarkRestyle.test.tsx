@@ -26,6 +26,7 @@ import { pdfMarksStore } from './pdf-marks-store';
 import { FILL_COLOUR, TOOL_COLOUR } from './pdf-toolbar';
 import type { PdfMarksChosen } from './usePdfMarkSelection';
 import { usePdfMarkRestyle } from './usePdfMarkRestyle';
+import { COMB_ITEM } from './pdf-mark-restyle';
 
 vi.mock('@/lib/telemetry', () => ({ track: vi.fn() }));
 vi.mock('@/lib/debug-log', () => ({ debugLog: vi.fn() }));
@@ -372,6 +373,30 @@ describe('the Font size field and Format > Align text', () => {
     expect(hook.result.current.actions['align-text-left']!.checked).toBe(false);
     const lineOnly = restyling({ chosen: { page: 0, ids: ['a'] } }).hook.result.current.actions;
     expect(lineOnly['align-text-centre']).toMatchObject({ disabled: true, checked: false });
+  });
+
+  // fields.md "Comb spacing": Align text's Comb combs a Text, its box's width shared among its letters; an alignment
+  // taken takes the comb away, the box keeping its width.
+  it('combs the selected Text across its box, and an alignment takes the comb away', async () => {
+    const { hook, doc } = restyling({ chosen: { page: 0, ids: ['u'] } });
+    expect(hook.result.current.actions[COMB_ITEM]).toMatchObject({
+      checked: false,
+      disabled: false,
+    });
+    await act(async () => hook.result.current.actions[COMB_ITEM]!.run());
+    expect(PdfLiveChanges.mark(doc, 'u')).toMatchObject({ comb: 30, rect: [300, 300, 360, 330] });
+    expect(debugLog).toHaveBeenCalledWith('[pdf] marks-restyled count=1 look=comb');
+    expect(hook.result.current.actions[COMB_ITEM]!.checked).toBe(true);
+    expect(hook.result.current.actions['align-text-left']!.checked).toBe(false);
+    await act(async () => hook.result.current.actions['align-text-centre']!.run());
+    const uncombed = PdfLiveChanges.mark(doc, 'u')!;
+    expect(uncombed).not.toHaveProperty('comb');
+    expect(uncombed).toMatchObject({ align: 'centre', rect: [300, 300, 360, 330] });
+  });
+
+  it('offers Comb for no Callout or other mark alone', () => {
+    const lineOnly = restyling({ chosen: { page: 0, ids: ['a'] } }).hook.result.current.actions;
+    expect(lineOnly[COMB_ITEM]).toMatchObject({ disabled: true, checked: false });
   });
 });
 

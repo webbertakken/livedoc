@@ -1,5 +1,6 @@
 import { beforeAll, describe, expect, it } from 'vitest';
-import { flatFormPdf, readerWasm, textPdf } from '../testing/fixtures';
+import { FillMark } from '../fill-mark';
+import { combFormPdf, flatFormPdf, readerWasm, textPdf } from '../testing/fixtures';
 import { createPdfEngine } from './index';
 import { PdfReader, startReader } from './reader';
 
@@ -42,6 +43,16 @@ describe("a page's lines and boxes", () => {
     const read = reader.pageRules(0, 2)!;
     expect([read.boxes.length + read.lines.length, read.cut]).toEqual([2, true]);
     expect(reader.takeClamped()).toEqual(new Map([['list', 1]]));
+    reader.close();
+  });
+
+  // fields.md "Comb spacing": a row of boxes drawn side by side is read as its boxes, and a press in one opens combed.
+  it('reads a comb row as its boxes, a fill Text pressed in one opening combed at its pitch', () => {
+    reader.open(combFormPdf());
+    const rules = reader.pageRules(0)!;
+    expect(rules.boxes).toHaveLength(6);
+    const opened = FillMark.textAt(rules, null, { x: 100, y: 610 }, [0, 0, 612, 792]);
+    expect(opened).toMatchObject({ at: 'comb', left: 90, comb: 18 });
     reader.close();
   });
 

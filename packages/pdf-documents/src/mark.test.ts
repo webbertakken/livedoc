@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  PDF_FILL_BOX_MAX_PT,
   PDF_DRAWING_MAX_POINTS,
   PDF_MARK_MAX_QUADS,
   PDF_MARK_SUBJECT_MAX_CHARS,
@@ -313,6 +314,17 @@ describe('a Text or a Callout', () => {
     expect(Mark.parse(JSON.parse(JSON.stringify(mark)))).toEqual(mark);
     for (const font of [null, 'Arial', 7])
       expect(Mark.text(text({ font }) as unknown as TextBoxInput)).not.toHaveProperty('font');
+  });
+
+  // fields.md "Comb spacing": a Text may be combed, its comb a cell's width; a Callout never is.
+  it('holds a Text’s comb, a cell’s width, and none on a Callout or out of range', () => {
+    const mark = Mark.text(text({ comb: 14 }) as unknown as TextBoxInput)!;
+    expect(mark.comb).toBe(14);
+    expect(Mark.parse(JSON.parse(JSON.stringify(mark)))).toEqual(mark);
+    for (const comb of [null, 0, -3, Number.NaN, PDF_FILL_BOX_MAX_PT + 1, '14'])
+      expect(Mark.text(text({ comb }) as unknown as TextBoxInput)).not.toHaveProperty('comb');
+    const callout = Mark.callout(text({ callout: CALLOUT, comb: 14 }) as unknown as CalloutInput);
+    expect(callout).not.toHaveProperty('comb');
   });
 
   it('cuts words past their limit rather than refusing the mark', () => {

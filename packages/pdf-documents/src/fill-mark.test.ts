@@ -178,3 +178,120 @@ describe('a fill Text opened by a press', () => {
     ).toBeUndefined();
   });
 });
+
+// fields.md "Comb spacing": a press in a row of boxes opens the fill Text combed, from the box pressed, its comb the
+// row's pitch; a row is a box and its alike neighbour, or one box parted by upright lines into alike cells.
+describe('a comb row a press lands in', () => {
+  const PAGE = [0, 0, 612, 792] as const;
+  const serif = { size: 14, face: 'serif' as const };
+  const cells = (from: number, count: number, wide: number, gap: number): PageRules['boxes'] =>
+    Array.from({ length: count }, (_, at) => {
+      const left = from + at * (wide + gap);
+      return [left, 400, left + wide, 418] as const;
+    });
+
+  it('finds the box pressed and the pitch to its alike neighbour, touching or a little apart', () => {
+    const touching: PageRules = { lines: [], boxes: cells(100, 5, 16, 0), cut: false };
+    expect(FillMark.combAt(touching, { x: 140, y: 410 })).toEqual({
+      cell: [132, 400, 148, 418],
+      pitch: 16,
+    });
+    const apart: PageRules = { lines: [], boxes: cells(100, 3, 16, 4), cut: false };
+    expect(FillMark.combAt(apart, { x: 125, y: 410 })?.pitch).toBe(20);
+    // The last of a row finds its neighbour on its left.
+    expect(FillMark.combAt(apart, { x: 145, y: 410 })?.pitch).toBe(20);
+  });
+
+  it('takes boxes a little unlike, within PDF_FILL_COMB_SLACK_PT, as one row', () => {
+    const rough: PageRules = {
+      lines: [],
+      boxes: [
+        [100, 400, 116, 418],
+        [116.5, 400.5, 132, 418.5],
+      ],
+      cut: false,
+    };
+    expect(FillMark.combAt(rough, { x: 105, y: 410 })?.pitch).toBe(16.5);
+  });
+
+  it.each([
+    ['a box alone', [[100, 400, 116, 418]]],
+    [
+      'a neighbour of another width',
+      [
+        [100, 400, 116, 418],
+        [116, 400, 140, 418],
+      ],
+    ],
+    [
+      'a neighbour of another height',
+      [
+        [100, 400, 116, 418],
+        [116, 400, 132, 430],
+      ],
+    ],
+    [
+      'a neighbour not level',
+      [
+        [100, 400, 116, 418],
+        [116, 405, 132, 423],
+      ],
+    ],
+    [
+      'a neighbour too far',
+      [
+        [100, 400, 116, 418],
+        [125, 400, 141, 418],
+      ],
+    ],
+    [
+      'a box wider than the most',
+      [
+        [100, 400, 180, 418],
+        [180, 400, 260, 418],
+      ],
+    ],
+  ] as const)('finds no row in %s', (_, boxes) => {
+    expect(FillMark.combAt({ lines: [], boxes, cut: false }, { x: 105, y: 410 })).toBeNull();
+  });
+
+  it('parts one box by its upright lines into alike cells', () => {
+    const parted: PageRules = {
+      lines: [
+        [120, 400, 120, 420],
+        [140, 400, 140, 410],
+        [160, 395, 160, 425],
+      ],
+      boxes: [[100, 400, 180, 420]],
+      cut: false,
+    };
+    expect(FillMark.combAt(parted, { x: 150, y: 410 })).toEqual({
+      cell: [140, 400, 160, 420],
+      pitch: 20,
+    });
+  });
+
+  it.each([
+    ['lines too short', [[120, 400, 120, 405]]],
+    [
+      'unlike cells',
+      [
+        [120, 400, 120, 420],
+        [150, 400, 150, 420],
+      ],
+    ],
+    ['no lines', []],
+  ] as const)('parts no box by %s', (_, lines) => {
+    const box: PageRules = { lines, boxes: [[100, 400, 180, 420]], cut: false };
+    expect(FillMark.combAt(box, { x: 110, y: 410 })).toBeNull();
+  });
+
+  it('opens a fill Text combed from the box pressed, sized as in a box', () => {
+    const touching: PageRules = { lines: [], boxes: cells(100, 5, 16, 0), cut: false };
+    const opened = FillMark.textAt(touching, serif, { x: 140, y: 410 }, PAGE);
+    expect(opened).toMatchObject({ at: 'comb', left: 132, width: 16, comb: 16, narrows: false });
+    // An 18-point box holds (18 - 4) / 1.2 points.
+    expect(opened.size).toBeCloseTo(11.67, 1);
+    expect(opened.top - opened.height / 2).toBeCloseTo(409);
+  });
+});

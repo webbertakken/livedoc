@@ -10,7 +10,9 @@ export type MarkPlace =
   | { readonly line: Segment }
   | { readonly corners: Stroke }
   | { readonly rect: Box }
-  | { readonly rect: Box; readonly callout: CalloutLine };
+  | { readonly rect: Box; readonly callout: CalloutLine }
+  /** A combed Text's box and comb (fields.md "Comb spacing"): what its right handle changes. */
+  | { readonly rect: Box; readonly comb: number };
 
 /** Every x, y of a flat list moved by an offset. */
 const shift = <List extends readonly number[]>(flat: List, by: PagePoint): List =>

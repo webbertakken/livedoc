@@ -186,6 +186,7 @@ export function usePdfTyping({
               tip: null,
               size: opened.size,
               ...(opened.font ? { font: opened.font } : {}),
+              ...(opened.comb ? { comb: opened.comb } : {}),
             };
           }
         : null,

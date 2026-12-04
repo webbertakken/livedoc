@@ -512,11 +512,13 @@ export const PDF_MENUS: OfficeCatalogue = [
       { ...ONE_OF, ...BUILT },
     ),
     SEPARATOR,
-    choices('align-text', 'Align text', 'participate', ['Left', 'Centre', 'Right', 'Justified'], {
-      ...ONE_OF,
-      ...BUILT,
-      keywords: ['center'],
-    }),
+    choices(
+      'align-text',
+      'Align text',
+      'participate',
+      ['Left', 'Centre', 'Right', 'Justified', 'Comb'],
+      { ...ONE_OF, ...BUILT, keywords: ['center', 'letter spacing', 'character spacing'] },
+    ),
     choices('arrange', 'Arrange', 'participate', [
       'Bring to front',
       'Bring forward',
