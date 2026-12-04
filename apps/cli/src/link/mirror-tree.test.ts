@@ -13,7 +13,7 @@ const link: LinkFile = {
   mirror: { level: 'files', dir: 'diagrams', ignore: [] },
   hooks: { block: false },
   textDocuments: { form: 'flat' },
-  git: { branch: null },
+  git: { branch: null, commit: 'none' },
   sources: [],
 };
 

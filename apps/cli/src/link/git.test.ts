@@ -1,11 +1,24 @@
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, mkdirSync, realpathSync, rmSync, writeFileSync, existsSync } from 'node:fs';
+import {
+  chmodSync,
+  mkdtempSync,
+  mkdirSync,
+  realpathSync,
+  rmSync,
+  writeFileSync,
+  existsSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
 import { nodeIo } from '../node-io';
 import {
+  gitAhead,
+  gitCommit,
   gitConfig,
+  gitPush,
+  gitRebaseOnUpstream,
+  gitUpstream,
   gitDefaultBranch,
   gitHooksDir,
   gitTopLevel,
@@ -139,5 +152,62 @@ describe.skipIf(!hasGit)('git', () => {
     );
     await gitConfig(io, repo, 'merge.livedoc.driver', null);
     expect(await gitConfig(io, repo, 'merge.livedoc.driver')).toBeNull();
+  });
+
+  it('commits paths, pushes never forced, rebases once the remote moved, and reads a refusal', async () => {
+    const remote = join(base, 'remote.git');
+    sh(base, 'init', '-q', '--bare', '-b', 'main', remote);
+    const clone = (name: string) => {
+      const dir = join(base, name);
+      sh(base, 'clone', '-q', remote, dir);
+      sh(dir, 'config', 'user.email', 'agent@example.org');
+      sh(dir, 'config', 'user.name', 'Agent');
+      return dir;
+    };
+    const a = clone('a');
+    expect(await gitUpstream(io, a)).toBeNull();
+    expect(await gitAhead(io, a)).toBe(0);
+    writeFileSync(join(a, 'one.txt'), 'one');
+    writeFileSync(join(a, 'other.txt'), 'other');
+    sh(a, 'add', '-A');
+    const sha = await gitCommit(io, a, 'Docs: sync from LiveDoc', ['one.txt']);
+    expect(sha).toMatch(/^[0-9a-f]{7,}$/);
+    // Anything else staged stays staged.
+    expect(sh(a, 'diff', '--cached', '--name-only')).toBe('other.txt\n');
+    expect(await gitCommit(io, a, 'nothing', ['missing.txt'])).toBeNull();
+    sh(a, 'push', '-q', '-u', 'origin', 'main');
+    expect(await gitUpstream(io, a)).toBe('origin/main');
+    // Another clone moves the remote; ours is behind and ahead at once.
+    const b = clone('b');
+    writeFileSync(join(b, 'two.txt'), 'two');
+    sh(b, 'add', '-A');
+    sh(b, 'commit', '-q', '-m', 'two');
+    sh(b, 'push', '-q');
+    sh(a, 'commit', '-q', '-m', 'other');
+    expect(await gitAhead(io, a)).toBe(1);
+    expect(await gitPush(io, a)).toBe('moved');
+    expect(await gitRebaseOnUpstream(io, a)).toBe(true);
+    expect(await gitPush(io, a)).toBe('pushed');
+    // A rebase that conflicts is aborted.
+    writeFileSync(join(b, 'one.txt'), 'theirs');
+    sh(b, 'commit', '-q', '-am', 'theirs');
+    sh(b, 'pull', '-q', '--rebase');
+    sh(b, 'push', '-q');
+    writeFileSync(join(a, 'one.txt'), 'ours');
+    sh(a, 'commit', '-q', '-am', 'ours');
+    expect(await gitPush(io, a)).toBe('moved');
+    expect(await gitRebaseOnUpstream(io, a)).toBe(false);
+    expect(existsSync(join(a, '.git/rebase-merge'))).toBe(false);
+    // The remote's rules refuse a push.
+    writeFileSync(join(remote, 'hooks/pre-receive'), '#!/bin/sh\nexit 1\n');
+    chmodSync(join(remote, 'hooks/pre-receive'), 0o755);
+    sh(a, 'reset', '-q', '--keep', 'origin/main');
+    writeFileSync(join(a, 'three.txt'), 'three');
+    sh(a, 'add', 'three.txt');
+    sh(a, 'commit', '-q', '-m', 'three');
+    expect(await gitPush(io, a)).toBe('refused');
+    expect(await gitPush(io, base)).toBe('failed');
+    const noGit = { ...io, runTool: async () => null };
+    expect(await gitPush(noGit, a)).toBe('failed');
   });
 });

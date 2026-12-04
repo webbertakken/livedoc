@@ -34,6 +34,8 @@ export const LFS_POINTER_START = 'version https://git-lfs.github.com/spec/';
 export const SYNC_BASES_KEPT = 5;
 // How long a pre-commit hook's sync may read LiveDoc before it acts on nothing (repository-link.md "Limits").
 export const SYNC_HOOK_BUDGET_MS = 5_000;
+// What a sync does with git after writing (native-files.md "Git", `[git] commit`); none by default.
+export const GIT_COMMIT_MODES = ['none', 'commit', 'push'] as const;
 // How alike a missing native file and a file found must be to be one move (native-files.md "Limits"): git's own
 // rename threshold, so the sync and `git log --follow` agree on what a rename is. Safe range 0.3 to 0.9.
 export const SYNC_RENAME_SIMILARITY = 0.5;

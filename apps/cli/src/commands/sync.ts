@@ -13,6 +13,7 @@ import { runSyncPass } from '../link/sync-run';
 import { watchLink } from '../link/sync-watch';
 import { SYNC_HOOK_BUDGET_MS } from '../link/constants';
 import { afterHookPass, refusePartialStaging } from './sync-hook';
+import { commitAfterSync, stagedOtherwise } from '../link/sync-commit';
 
 type SyncInput = {
   watch?: boolean;
@@ -101,6 +102,9 @@ export async function syncLinks(
   let exit: ExitCode = EXIT.done;
   for (const [i, link] of links.entries()) {
     if (input.all) lines.push(...(i > 0 ? [''] : []), posix.relative(io.cwd, link.path));
+    // A link that commits reads its staging first: a file staged otherwise is not committed (native-files.md "Git").
+    const commits = !input.hook && !input.dryRun;
+    const unstaged = commits ? await stagedOtherwise(io, link) : null;
     const result = await runSyncPass({
       ...options,
       link,
@@ -110,6 +114,7 @@ export async function syncLinks(
     });
     const after = input.hook ? await afterHookPass(io, link, result) : result;
     lines.push(...after.lines);
+    if (commits) lines.push(...(await commitAfterSync(io, link, result, unstaged)));
     if (after.exit > exit) exit = after.exit;
   }
   return { lines, exit };

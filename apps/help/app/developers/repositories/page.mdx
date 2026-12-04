@@ -79,6 +79,8 @@ Delete one of these files (`git rm` works) and the next sync moves its document 
 
 Run `livedoc link hooks install` once in a clone. Each commit then syncs first and carries the files as they are in LiveDoc: the hook stages exactly the files the sync wrote. It goes in `.husky/` when your repository uses Husky, and in git's own hooks otherwise, and it does nothing on a machine without the CLI. If LiveDoc is slow or out of reach, the commit goes through as it is; set `block = true` under `[hooks]` in `livedoc.toml` to stop it instead. The same command registers a merge driver, so two clones that synced a document to different revisions merge its record by keeping the newer one. `livedoc link hooks uninstall` takes it all out again.
 
+To have each sync commit what it wrote, set `commit = "commit"` under `[git]` in `livedoc.toml`; `commit = "push"` pushes it too, never forced. The commit holds only the files the sync wrote and their records, its message lists each file with its revision, and anything else you staged stays staged. If the remote moved, the sync rebases once and pushes again; if a branch refuses pushes, it says so and stops pushing it.
+
 ## Sync
 
 ```bash
