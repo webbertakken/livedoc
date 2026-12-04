@@ -68,6 +68,7 @@ export function PdfDocumentHost({ tab, readOnly = false }: { tab: Tab; readOnly?
         shareCode: sessionShareCode,
       }}
       documentName={documentName ?? ''}
+      tabName={tab.name}
       // A session that may not change a PDF is drawn as a Viewer's (editing-modes.md "Share roles").
       level={canReview ? can.level : 'view'}
       canReview={canReview}

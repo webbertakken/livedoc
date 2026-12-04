@@ -12,6 +12,7 @@ import {
   type OfficeItem,
   type OfficeMenu,
 } from '@/lib/office/office-catalogue';
+import { officeReportAbuseItem } from '@/lib/office/office-help-pages';
 import {
   PARAGRAPH_STYLE_ITEMS,
   paragraphStyleEntries,
@@ -506,7 +507,7 @@ export function textDocumentMenus(
         ...BUILT,
       }),
       // Where the deployment takes abuse reports (docs/specs/016-platform/abuse-reports.md "Where"); anyone's.
-      item('report-abuse', 'Report abuse', 'view', { keywords: ['illegal', 'dsa'], ...BUILT }),
+      officeReportAbuseItem(),
       SEPARATOR,
       item('privacy-policy', 'Privacy policy', 'view', BUILT),
       item('terms-of-service', 'Terms of service', 'view', BUILT),

@@ -25,8 +25,10 @@ of its own, the **Abuse Reports** board, never the Bug Tracker, so it is never a
   `ABUSE_REPORT_DOCUMENT_ID` and `ABUSE_REPORT_TAB_ID` set); elsewhere it is absent (director: self-hosters off by
   default). A document in This Browser has none: no one else can see it.
 - Every office kind binds it the same way, through the shell (`useOfficeAbuseReport`, the item `report-abuse`): the
-  kind hands the title row where its content is (`abusePlace`). Text documents draw it; spreadsheets and PDFs draw it
-  once their Help menus take the shell's Help items, as they wait for Help's pages.
+  kind hands the title row where its content is (`abusePlace`), its Help menu holds the shell's one item
+  (`officeReportAbuseItem`): a text document's and a PDF's after Help improve LiveDoc or Report a bug, a
+  spreadsheet's as "Report Abuse", in its Title Case, after Help. A spreadsheet's and a PDF's place is its document
+  and tab (`useOfficeAbusePlace`), with no selection; a text document's adds the selection's positions.
 - A workbench session, view or edit, may send one, as it may report a bug (`POST /api/abuse-reports` in both scopes).
 - Telemetry: `Feedback · Opened · Abuse` when the form opens, `Feedback · Completed · Abuse` when a report is sent.
 

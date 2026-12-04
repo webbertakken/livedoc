@@ -13,6 +13,7 @@ import {
   type OfficeItem,
   type OfficeMenu,
 } from '@/lib/office/office-catalogue';
+import { officeReportAbuseItem } from '@/lib/office/office-help-pages';
 import { ZOOM_ITEMS } from './spreadsheet-zoom';
 import { recentFormatItemId } from './recent-formats';
 
@@ -515,6 +516,8 @@ const HELP_MENU = menu('help', 'Help', [
   }),
   SEPARATOR,
   item('help', 'Help', 'view'),
+  // Where the deployment takes abuse reports (docs/specs/016-platform/abuse-reports.md "Where"); anyone's.
+  officeReportAbuseItem('Report Abuse'),
   SEPARATOR,
   item('privacy-policy', 'Privacy Policy', 'view'),
   item('terms-of-service', 'Terms of Service', 'view'),
