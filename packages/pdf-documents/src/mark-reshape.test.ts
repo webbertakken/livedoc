@@ -236,10 +236,7 @@ describe('MarkReshape, a combed Text', () => {
   it('holds the comb between its widest letter and PDF_FILL_BOX_MAX_PT', () => {
     const narrow = MarkReshape.reboxed(combed, [100, 500, 101, 520]) as { comb: number };
     expect(narrow.comb).toBeCloseTo(TypedLayout.combHeld('abc', 10, 0), 6);
-    const wide = MarkReshape.reboxed(combed, [100, 500, 1000, 520]) as {
-      rect: number[];
-      comb: number;
-    };
+    const wide = MarkReshape.reboxed(combed, [100, 500, 1000, 520]);
     expect(wide).toEqual({
       rect: [100, 500, 100 + 3 * PDF_FILL_BOX_MAX_PT, 520],
       comb: PDF_FILL_BOX_MAX_PT,

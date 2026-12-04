@@ -49,6 +49,7 @@ import {
   appearanceOf,
   channelOf,
   defaultAppearanceOf,
+  num,
   type Appearance,
   type RunSetter,
 } from './appearance';
