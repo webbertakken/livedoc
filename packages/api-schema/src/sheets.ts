@@ -30,7 +30,12 @@ export type SheetResponse = { sheet: SheetDto };
 // `cellCount` is how many cells the sheet holds in all.
 export type WorkbookSheetDto = SheetDto & { cellCount: number; rowsLoaded: number };
 
-export type WorkbookResponse = { workbook: WorkbookRecord; sheets: WorkbookSheetDto[] };
+// `rev`: the workbook rev, read before the sheets (sheet-store.md "The workbook rev"); absent from an api before it.
+export type WorkbookResponse = {
+  workbook: WorkbookRecord;
+  sheets: WorkbookSheetDto[];
+  rev?: number;
+};
 
 // One page of a sheet's cells: those of the rows at positions [from, to) in its order at `rev`.
 export type SheetCellsResponse = { rev: number; from: number; to: number; cells: SheetCellDto[] };

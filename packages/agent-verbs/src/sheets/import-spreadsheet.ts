@@ -36,6 +36,8 @@ export type ImportSpreadsheetInput = {
   bytes: Uint8Array<ArrayBuffer>;
   // The spreadsheet's name; the file's without its extension by default.
   name?: string;
+  /** Where it is filed: a folder of a team (or of the personal library, `teamId` null); the default placement without. */
+  placement?: { teamId: string | null; folderId: string };
 };
 
 export type ImportedSpreadsheetResult =
@@ -60,6 +62,7 @@ function agentPort(
   api: ApiClient,
   client: 'mcp' | 'cli',
   log: (line: string) => void,
+  placement: ImportSpreadsheetInput['placement'],
 ): SpreadsheetFilePort {
   let documentId = '';
   const headers = { [CLIENT_HEADER]: client };
@@ -78,6 +81,7 @@ function agentPort(
         body: JSON.stringify({
           id: made.documentId,
           name: made.name,
+          ...placement,
           source: client,
           tabs,
           intent: creationIntentOf(tabs[0]),
@@ -145,7 +149,7 @@ export async function importSpreadsheet(
   const opened = await importSpreadsheetFile(
     { fileName: input.fileName, name, bytes: input.bytes },
     WorkbookRecord.create({ locale: AGENT_LOCALE, timeZone: 'UTC' }),
-    agentPort(api, client, log),
+    agentPort(api, client, log, input.placement),
   );
   if (!opened.ok) {
     // A request the api refused is named by the api's code and words; anything else not from the api throws.

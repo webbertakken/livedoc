@@ -105,6 +105,7 @@ export {
   convertSpreadsheet,
   fileTooLarge,
   importSpreadsheet,
+  replaceSpreadsheet,
   SPREADSHEET_FILE_BYTES_MAX,
   readSheet,
   readSheets,
@@ -117,6 +118,7 @@ export {
   type SheetFormatInput,
   type SheetRead,
   type SheetRefusal,
+  type ReplacedSpreadsheet,
 } from './sheets';
 export * from './forms';
 export * from './storm';
