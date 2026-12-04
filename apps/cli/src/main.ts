@@ -47,9 +47,9 @@ import { transport } from './transport';
 
 type Input = Record<string, unknown>;
 
-// The verbs that act on the repository links at or below the working directory.
 // The failures a pre-commit hook lets the commit through on: no credential, LiveDoc out of reach or busy.
 const HOOK_PASSES: ReadonlySet<number> = new Set([EXIT.auth, EXIT.failure, EXIT.rateLimited]);
+// The verbs that act on the repository links at or below the working directory.
 const LINKED_VERBS = ['link.status', 'link.ls', 'sync'];
 
 // The verbs that read no profile, no credential and no api.
@@ -269,7 +269,14 @@ export async function run(argv: readonly string[], io: CliIo): Promise<ExitCode>
       log(`profile ${profile.name} host ${profile.host} source ${profile.source}`);
       // A link's host is checked against the profile's before any request (RL5).
       const links = LINKED_VERBS.includes(verb.id)
-        ? await linksFor(io, Boolean(input.all), profile, config, verb.id.replace('.', ' '))
+        ? // A hook runs at the work tree's top: every link below it (repository-link.md "The hooks").
+          await linksFor(
+            io,
+            Boolean(input.all || input.hook),
+            profile,
+            config,
+            verb.id.replace('.', ' '),
+          )
         : [];
       if (verb.id === 'sync' && input.hook) hook = { block: links.some((l) => l.hooks.block) };
       pending = runOnline(

@@ -124,6 +124,18 @@ describe('sync --hook', () => {
     expect(out).toContain('! git add refused the files this sync wrote; stage them, then commit');
   });
 
+  it('syncs every link below the work tree’s top, where git runs it', async () => {
+    const { io, asked } = setup([plan()]);
+    const toml = io.fileMap.get('/work/livedoc.toml')!;
+    io.fileMap.delete('/work/livedoc.toml');
+    io.fileMap.set('/work/handbook/livedoc.toml', toml);
+    const { code, out } = await sync(io, '--hook');
+    expect(code).toBe(EXIT.done);
+    expect(out[0]).toBe('+ handbook/docs/Plan.fodt  "Plan" · rev 1');
+    expect(adds(asked)).toEqual(['add -A -- docs/Plan.fodt docs/INDEX.md .livedoc']);
+    expect(io.fileMap.has('/work/handbook/docs/Plan.fodt')).toBe(true);
+  });
+
   it('takes no other mode', async () => {
     const { io } = setup([plan()]);
     for (const mode of ['--dry-run', '--watch', '--take'])
