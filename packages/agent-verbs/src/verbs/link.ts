@@ -177,3 +177,51 @@ export const sync = defineVerb({
     prints: 'one line per document acted on, then the totals',
   },
 });
+
+export const linkHooks = defineVerb({
+  id: 'link.hooks',
+  summary: 'Install or remove the git hooks and the merge driver',
+  description:
+    'Adds the guarded pre-commit lines that run livedoc sync --hook (to .husky/ when the repository has one, else to git’s own hooks), registers the merge driver for the sync records in this clone, and names it in .gitattributes. uninstall removes exactly those.',
+  behaviour: 'write',
+  local: true,
+  input: z.object({
+    action: z.enum(['install', 'uninstall']).describe('install or uninstall'),
+  }),
+  output: z.object({ lines: z.array(z.string()), exit: z.number() }),
+  text: ({ lines }) => lines,
+  json: ({ lines }) => ({ lines }),
+  exitCode: ({ exit }) => exit,
+  cli: {
+    positionals: ['action'],
+    examples: ['livedoc link hooks install', 'livedoc link hooks uninstall'],
+    prints: 'one line per hook line, registration or attribute added, kept or removed',
+  },
+});
+
+export const mergeDriver = defineVerb({
+  id: 'link.merge-driver',
+  summary: 'Merge git’s three copies of a sync record (git runs this)',
+  description:
+    'The merge driver link hooks install registers: git hands it the base, ours, theirs and the path. Two records of one document branch keep the higher revision; anything else merges as git merges text.',
+  behaviour: 'write',
+  local: true,
+  input: z.object({
+    base: z.string().describe('The common ancestor’s copy (%O)'),
+    ours: z.string().describe('Our copy, written with the result (%A)'),
+    theirs: z.string().describe('Their copy (%B)'),
+    path: z.string().describe('The path in the repository (%P)'),
+  }),
+  output: z.object({ lines: z.array(z.string()), exit: z.number() }),
+  text: ({ lines }) => lines,
+  json: ({ lines }) => ({ lines }),
+  exitCode: ({ exit }) => exit,
+  cli: {
+    positionals: ['base', 'ours', 'theirs', 'path'],
+    examples: [
+      'livedoc link merge-driver %O %A %B %P',
+      'livedoc link merge-driver .merge_file_a .merge_file_b .merge_file_c docs/.livedoc/main/doc_1.json',
+    ],
+    prints: 'nothing when merged; the conflict on stderr',
+  },
+});

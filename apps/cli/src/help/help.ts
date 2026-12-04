@@ -4,7 +4,7 @@
 import { COMMAND_ALIASES, RESOURCES, verbsOf, type Verb } from '@livedoc/agent-verbs';
 import { fieldsOf, flagOf, keyOf, restName } from '../dispatch/fields';
 
-export const HELP_TOP_MAX_TOKENS = 520;
+export const HELP_TOP_MAX_TOKENS = 540;
 export const HELP_RESOURCE_MAX_TOKENS = 250;
 export const HELP_VERB_MAX_TOKENS = 400;
 

@@ -254,11 +254,11 @@ test fails when a verb is exposed by neither, or a tool's schema drifts from its
 
 ## Limits
 
-| Constant                   | Value | Why                                                                                      |
-| -------------------------- | ----- | ---------------------------------------------------------------------------------------- |
-| `HELP_TOP_MAX_TOKENS`      | 520   | Top-level help measured at 380; room to grow, not to sprawl (raised from 500 for `form`) |
-| `HELP_RESOURCE_MAX_TOKENS` | 250   | A resource's verbs, a line each                                                          |
-| `HELP_VERB_MAX_TOKENS`     | 400   | Usage, flags, two examples                                                               |
+| Constant                   | Value | Why                                                                                                                 |
+| -------------------------- | ----- | ------------------------------------------------------------------------------------------------------------------- |
+| `HELP_TOP_MAX_TOKENS`      | 540   | Top-level help measured at 380; room to grow, not to sprawl (raised from 500 for `form`, from 520 for `link hooks`) |
+| `HELP_RESOURCE_MAX_TOKENS` | 250   | A resource's verbs, a line each                                                                                     |
+| `HELP_VERB_MAX_TOKENS`     | 400   | Usage, flags, two examples                                                                                          |
 
 ## Invariants and edge cases
 
