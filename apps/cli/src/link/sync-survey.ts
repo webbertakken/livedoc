@@ -32,7 +32,7 @@ export type Survey = {
   // The native files the plan judged: each one's hash at survey time, by path relative to the link's dir.
   native: { hashes: ReadonlyMap<string, string | null>; docs: readonly NativeDoc[] };
   // Native documents' tabs their mirror file leaves out, by document.
-  mirrorExcludes: ReadonlyMap<string, string>;
+  mirrorExcludes: ReadonlyMap<string, ReadonlySet<string>>;
 };
 
 export async function surveyLink(input: {

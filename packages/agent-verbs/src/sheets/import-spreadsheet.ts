@@ -1,7 +1,7 @@
 // A file opened as a new spreadsheet for an agent (docs/specs/029-sheets/sheet-store.md "Built for agents in a
 // spreadsheet", D274): the editor's File › Open flow (`importSpreadsheetFile`) over the agents' api client, in the
 // agents' locale and UTC, filed as create_spreadsheet files one. `livedoc spreadsheet import`.
-import type { ApiClient } from '@livedoc/api-client';
+import { ApiError, type ApiClient } from '@livedoc/api-client';
 import {
   CLIENT_HEADER,
   creationIntentOf,
@@ -155,7 +155,7 @@ export async function importSpreadsheet(
     // A request the api refused is named by the api's code and words; anything else not from the api throws.
     if (opened.rejection === 'import_refused') {
       const refusal = apiRefusalOf(opened.cause);
-      if (!refusal) throw opened.cause;
+      if (!refusal || (opened.cause as ApiError).status === 401) throw opened.cause;
       return { ok: false, code: refusal.code, message: `Nothing was made: ${refusal.message}` };
     }
     return { ok: false, code: opened.rejection, message: fileOpenRefusalWords(opened.rejection) };

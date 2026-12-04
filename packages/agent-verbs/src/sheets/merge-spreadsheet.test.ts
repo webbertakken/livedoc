@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 import { writeXlsx } from '@livedoc/sheets/files';
 import { fakeApi } from '../testing/fake-api';
 import { sheetsOf } from '../testing/merge-sheets';
-import { mergeSpreadsheet, SYNC_MERGE_ATTEMPTS } from './merge-spreadsheet';
+import { mergeSpreadsheet, spreadsheetRowsOf, SYNC_MERGE_ATTEMPTS } from './merge-spreadsheet';
 
 type Seen = { method: string; path: string; body: unknown };
 
@@ -161,5 +161,13 @@ describe('mergeSpreadsheet', () => {
     ).rejects.toThrow();
     const broken = server(() => new Response('no', { status: 500 }));
     await expect(mergeSpreadsheet(broken.api, input(xlsx(4)), 'cli', () => {})).rejects.toThrow();
+  });
+});
+
+describe('spreadsheetRowsOf', () => {
+  it('reads each sheet’s rows as their inputs with a tab between, or none when the file does not read', async () => {
+    const file = xlsx(3, 'Data', [{ r: 1, c: 0, value: { k: 's', v: 'Milk' } }]);
+    expect(await spreadsheetRowsOf('Budget.xlsx', file, () => {})).toEqual(['Tea\t3', 'Milk']);
+    expect(await spreadsheetRowsOf('Budget.xlsx', new Uint8Array([1]), () => {})).toBeNull();
   });
 });

@@ -261,6 +261,19 @@ describe('importSpreadsheet', () => {
     expect(seen.at(-1)).toMatchObject({ method: 'DELETE', path: `/documents/${id}` });
   });
 
+  it('throws a refused credential, as the sync reads one', async () => {
+    const { api } = server((s) =>
+      s.path.endsWith('/writes')
+        ? Response.json({ error: 'unauthorized' }, { status: 401 })
+        : s.method === 'DELETE'
+          ? new Response(null, { status: 204 })
+          : Response.json({}),
+    );
+    await expect(
+      importSpreadsheet(api, { fileName: 'Big.xlsx', bytes: xlsx(1200) }, 'cli'),
+    ).rejects.toThrow();
+  });
+
   it('throws what is no refusal, and logs a bin that failed', async () => {
     const { api, seen } = server((s) =>
       s.path.endsWith('/writes')

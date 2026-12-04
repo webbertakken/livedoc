@@ -28,7 +28,7 @@ export const missingFilesOf = (
     const doc = docs.find((d) => d.documentId === a.documentId)!;
     const fact = doc.fact as Extract<NativeDoc['fact'], { kind: 'readable' }>;
     const record = (doc.record as Extract<NativeDoc['record'], { kind: 'valid' }>).record;
-    return [{ doc, record, rev: revOf(fact, doc.tabId) }];
+    return [{ doc, record, rev: revOf(doc, fact) }];
   });
 
 export type MoveInput = {

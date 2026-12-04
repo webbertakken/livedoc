@@ -15,6 +15,7 @@ import { recordedStateOf, type RecordedDocument } from './recorded-state';
 import { remoteTabsOf, type RemoteFact } from './remote';
 import { isLocallyChanged, syncStateOf, type SyncState } from './sync-state';
 import type { DeleteGate } from './native/delete-gate';
+import type { MergeConflict, UnappliedItem } from './native/native-adapter';
 
 export type RefuseReason =
   | 'ahead'
@@ -114,7 +115,7 @@ export type SyncAction =
         resolved: number;
         removed: number;
         repliesRemoved: { author: string; words: string }[];
-        conflicts: { paragraph: number; kind: 'text' | 'formatting' | 'table' | 'comment' }[];
+        conflicts: MergeConflict[];
       };
     })
   // A file changed here and in LiveDoc, merged by its text (native-files.md "A text document", both moved): the file
@@ -131,8 +132,8 @@ export type SyncAction =
       hash: string | null;
       rev: { from: number; to: number };
       merged?: {
-        conflicts: { paragraph: number; kind: 'text' | 'formatting' | 'table' | 'comment' }[];
-        unapplied: { kind: string; paragraph?: number }[];
+        conflicts: MergeConflict[];
+        unapplied: UnappliedItem[];
         written: boolean;
         baseless: boolean;
         /** Threads the file removed, resolved in LiveDoc rather than deleted. */

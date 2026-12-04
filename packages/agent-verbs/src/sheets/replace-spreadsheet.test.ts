@@ -135,7 +135,7 @@ describe('replaceSpreadsheet', () => {
       'cli',
       () => {},
     );
-    expect(replaced).toMatchObject({ ok: false, stale: false });
+    expect(replaced).toMatchObject({ ok: false, stale: false, status: 422 });
     expect(seen).toEqual([]);
   });
 
@@ -147,7 +147,7 @@ describe('replaceSpreadsheet', () => {
   it("takes back what it made when a door refuses, and says the api's words", async () => {
     const { api, seen } = server(4, (s) => s.method === 'POST' && s.path === SHEETS && !!s.body);
     const replaced = await replaceSpreadsheet(api, input(4), 'cli', () => {});
-    expect(replaced).toMatchObject({ ok: false, stale: false, code: 'sheets_full' });
+    expect(replaced).toMatchObject({ ok: false, stale: false, status: 409, code: 'sheets_full' });
     // The sheet taken out first is put back under its own ids, and the open one never went.
     expect(changes(seen)).toEqual([
       'DELETE /workbook/sheets/old2',

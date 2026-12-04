@@ -38,16 +38,16 @@ names until the rename reaches it.
 
 At the `files` level, per covered document:
 
-| Document                                                     | Files                                                                                                 |
-| ------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------- |
-| A page: one [markdown tab](../031-markdown/markdown-tab.md)  | `<name>.md` (or `.markdown`, as it was adopted): the text's bytes                                     |
-| A file document: one [file tab](../006-document/file-tab.md) | `<name>.<extension>`: its bytes, with the executable bit when it carries one                          |
-| A text document: one text document tab                       | `<name>.fodt`, or `<name>.odt` ([its form](#a-text-documents-form)), for ODF; `<name>.docx` for OOXML |
-| A [PDF document](../035-pdf-documents/pdf-document.md)       | `<name>.pdf`: its bake, the stored file with every live change written in                             |
-| A spreadsheet: one spreadsheet tab                           | `<name>.fods`, or `<name>.ods` ([its form](#a-spreadsheets-form)), for ODF; `<name>.xlsx` for OOXML   |
-| Any other document                                           | The mirror file and the outline file ([Repository link](repository-link.md#mirror-levels))            |
-| A document of these kinds that has gained tabs               | Its native file for its **native tab**, plus a mirror file and an outline file for the other tabs     |
-| A document a page embeds as an image                         | Also `<slug>.livedoc.svg`: its first tab drawn, so the page shows it on GitHub too                    |
+| Document                                                     | Files                                                                                                                                |
+| ------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------ |
+| A page: one [markdown tab](../031-markdown/markdown-tab.md)  | `<name>.md` (or `.markdown`, as it was adopted): the text's bytes                                                                    |
+| A file document: one [file tab](../006-document/file-tab.md) | `<name>.<extension>`: its bytes, with the executable bit when it carries one                                                         |
+| A text document: one text document tab                       | `<name>.fodt`, or `<name>.odt` ([its form](#a-text-documents-form)), for ODF; `<name>.docx` for OOXML                                |
+| A [PDF document](../035-pdf-documents/pdf-document.md)       | `<name>.pdf`: its bake, the stored file with every live change written in                                                            |
+| A spreadsheet: its sheet tabs, every one                     | `<name>.fods`, or `<name>.ods` ([its form](#a-spreadsheets-form)), for ODF; `<name>.xlsx` for OOXML                                  |
+| Any other document                                           | The mirror file and the outline file ([Repository link](repository-link.md#mirror-levels))                                           |
+| A document of these kinds that has gained tabs               | Its native file for its **native tab** (a spreadsheet's: every sheet tab), plus a mirror file and an outline file for the other tabs |
+| A document a page embeds as an image                         | Also `<slug>.livedoc.svg`: its first tab drawn, so the page shows it on GitHub too                                                   |
 
 - **The native tab** is the tab a native file holds: the one it was made from, or the first when the document was
   created in LiveDoc.
@@ -453,7 +453,9 @@ moved since the record (default).
     the sheet's name. Both files are compared by what they mean, so a file saved again unchanged lists nothing:
     cached values, styles nobody uses and who saved it and when are never items.
   - With nothing left unapplied, the sync writes the spreadsheet's bytes to the file and its record, and prints
-    `~ <path>  "<name>" · merged from the file · rev <a>→<b>`.
+    `~ <path>  "<name>" · merged from the file · rev <a>→<b>`. Otherwise it prints, as a text document's does,
+    `! <path>: merged its cells; <n> changes not applied, the file kept. Keep one whole: …`, each item under it as
+    `<kind> · <sheet or cell>` (default).
 - **`--take file <path>`** replaces the spreadsheet's sheets with the file's, as when only the file moved;
   **`--take livedoc <path>`** writes the spreadsheet's bytes over the file.
 - **The base** is found as a text document's is ([A text document](#a-text-document)); without one the merge is
@@ -470,7 +472,9 @@ moved since the record (default).
   rename). The document is renamed and moved to the folder of the new path, and any change of content is folded back
   as above. Of several candidates the most alike is taken; a tie is no move.
   - A file pairs only with a missing file of its own kind: a text document's `.fodt`, `.odt` or `.docx` with a text
-    document's record (default).
+    document's record, a spreadsheet's `.fods`, `.ods` or `.xlsx` with a spreadsheet's (default).
+  - **How alike** two spreadsheets are is read as two text documents are, each row of each sheet a paragraph: its
+    cells' inputs as typed, a tab between (default).
   - **How alike** two text documents are is read from their text: the missing file's base (the bytes its record names,
     found as a merge finds its [base](#a-text-document)) against the file found, paragraph by paragraph. It is the
     characters of the paragraphs both hold, each paragraph counting its length and one for its break, over those of

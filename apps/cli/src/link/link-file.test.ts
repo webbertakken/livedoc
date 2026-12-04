@@ -32,6 +32,8 @@ describe('parseLinkFile', () => {
       'block = true',
       '[text-documents]',
       'form = "package"',
+      '[spreadsheets]',
+      'form = "package"',
       '[git]',
       'branch = "trunk"',
       'commit = "push"',
@@ -47,6 +49,7 @@ describe('parseLinkFile', () => {
       mirror: { level: 'files', dir: 'docs/diagrams', ignore: ['drafts/**', '*.tmp'] },
       hooks: { block: true },
       textDocuments: { form: 'package' },
+      spreadsheets: { form: 'package' },
       git: { branch: 'trunk', commit: 'push' },
       sources: [{ path: 'docs/arch.excalidraw', anything: 1 }],
     });
@@ -61,6 +64,7 @@ describe('parseLinkFile', () => {
       mirror: { level: 'index', dir: 'diagrams', ignore: [] },
       hooks: { block: false },
       textDocuments: { form: 'flat' },
+      spreadsheets: { form: 'flat' },
       git: { branch: null, commit: 'none' },
       sources: [],
     });
@@ -103,7 +107,7 @@ describe('parseLinkFile', () => {
       code: 'unknown_key',
       message: `${PATH}: unknown key "hots"`,
       lines: ['did you mean: host'],
-      hint: 'the top-level keys: host, covers, mirror, hooks, text-documents, git, sources',
+      hint: 'the top-level keys: host, covers, mirror, hooks, text-documents, spreadsheets, git, sources',
     });
     expect(failureOf('[covers]\nfolders = "f"\n')).toMatchObject({
       message: `${PATH}: unknown key "covers.folders"`,
@@ -124,6 +128,10 @@ describe('parseLinkFile', () => {
       message: `${PATH}: unknown key "text-documents.from"`,
       lines: ['did you mean: form'],
       hint: 'the keys of [text-documents]: form',
+    });
+    expect(failureOf('[covers]\nfolder = "f"\n[spreadsheets]\nfrom = "flat"\n')).toMatchObject({
+      message: `${PATH}: unknown key "spreadsheets.from"`,
+      hint: 'the keys of [spreadsheets]: form',
     });
   });
 
@@ -205,6 +213,10 @@ describe('parseLinkFile', () => {
     refused('[covers]\nfolder = "f"\n[text-documents]\nform = "zip"\n', {
       code: 'invalid_form',
       message: `${PATH}: text-documents.form must be flat or package, not "zip"`,
+    });
+    refused('[covers]\nfolder = "f"\n[spreadsheets]\nform = "xlsx"\n', {
+      code: 'invalid_form',
+      message: `${PATH}: spreadsheets.form must be flat or package, not "xlsx"`,
     });
     for (const dir of ['/etc', '../up', 'a/../../b', 'a/../b', '', '  '])
       expect(failureOf(`[covers]\nfolder = "f"\n[mirror]\ndir = "${dir}"\n`)).toEqual({

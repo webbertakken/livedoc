@@ -14,7 +14,7 @@ export type HostTab = {
   name: string;
   rev: number;
   elements: Element[];
-  kind?: 'event-storming' | 'text-document';
+  kind?: 'event-storming' | 'text-document' | 'sheet';
   // A text document tab's format (absent: ODF) and its writing, which its file holds.
   format?: 'odf' | 'ooxml';
   text?: string;
@@ -34,6 +34,8 @@ export type HostDoc = {
   presentation: string | null;
   savedAt: number;
   tabs: HostTab[];
+  // A spreadsheet's workbook: its format and its rev (sheet-store.md "The workbook rev").
+  workbook?: { format: 'ods' | 'xlsx'; rev: number };
   // live, trashed (410), purged or another's (404), or failing with a status or the network.
   state: 'live' | 'trashed' | 'purged' | 403 | 429 | 503 | 'network';
 };
@@ -74,6 +76,26 @@ export function textDoc(
         text: `${name} words`,
       },
     ],
+    ...over,
+  });
+}
+
+// A spreadsheet: a sheet tab a sheet, its file in the workbook's format at the workbook's rev.
+export function spreadsheetDoc(
+  id: string,
+  name: string,
+  sheets: string[],
+  over: Partial<HostDoc> = {},
+): HostDoc {
+  return hostDoc(id, name, {
+    tabs: sheets.map((sheet, i) => ({
+      id: `${id}-s${i}`,
+      name: sheet,
+      rev: 1,
+      elements: [],
+      kind: 'sheet',
+    })),
+    workbook: { format: 'ods', rev: 5 },
     ...over,
   });
 }
@@ -431,6 +453,19 @@ export function linkHost(
           },
         });
       if (rest === '/room-ticket') return Response.json({ ticket: `ticket-${doc.id}` });
+      // A spreadsheet's workbook and its file (sheet-store.md "The workbook rev"): the rev the file's ETag names.
+      if (rest === '/workbook' || rest === '/workbook/file') {
+        const book = doc.workbook;
+        if (!book) return Response.json({ error: 'workbook_not_found' }, { status: 404 });
+        if (rest === '/workbook')
+          return Response.json({
+            workbook: { format: book.format },
+            rev: book.rev,
+            sheets: doc.tabs.map((t) => ({ id: `${t.id}-sheet`, tabId: t.id, title: t.name })),
+          });
+        const format = url.searchParams.get('format') ?? book.format;
+        return new Response(`${format} of ${doc.name}`, { headers: { ETag: `W/"${book.rev}"` } });
+      }
       // A text document's file (agents-and-sync.md "Repository sync"): its bytes at its revision, named by the ETag.
       const textFile = /^\/text-documents\/([^/]+)\/file$/.exec(rest);
       if (textFile) {

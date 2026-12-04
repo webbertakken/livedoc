@@ -29,6 +29,9 @@ export type NativeDoc = {
   record: RecordRead | undefined;
   // The extension it takes now; null when the api could not be read.
   extension: string | null;
+  // The revision its file is recorded at when its adapter names one other than the tab's (a spreadsheet's workbook
+  // rev); absent, the native tab's.
+  rev?: number;
 };
 
 export type NativePlanInput = {
@@ -49,9 +52,10 @@ export type NativePlan = {
   states: Map<string, SyncState | 'transient'>;
 };
 
-// The native tab's revision: the survey took the tab from the overview's listed tabs, so it is there.
-export const revOf = (fact: Extract<RemoteFact, { kind: 'readable' }>, tabId: string): number =>
-  remoteTabsOf(fact.overview).find((t) => t.tab.id === tabId)!.rev!;
+// The revision a document's file is recorded at: its adapter's, else the native tab's (the survey took the tab from
+// the overview's listed tabs, so it is there).
+export const revOf = (doc: NativeDoc, fact: Extract<RemoteFact, { kind: 'readable' }>): number =>
+  doc.rev ?? remoteTabsOf(fact.overview).find((t) => t.tab.id === doc.tabId)!.rev!;
 
 export function planNative(input: NativePlanInput): NativePlan {
   const { level, docs, records, hashes, scope, takes } = input;
@@ -170,7 +174,7 @@ export function planNative(input: NativePlanInput): NativePlan {
       continue;
     }
     claimed.set(pathKey(path), path);
-    const rev = revOf(fact, doc.tabId);
+    const rev = revOf(doc, fact);
     const write = {
       ...base,
       tabId: doc.tabId,

@@ -41,7 +41,8 @@ export type ReplacedSpreadsheet =
   | { ok: true; sheets: number; report: string[] }
   | { ok: false; stale: true }
   // `code`: the file's rejection (a `FileOpenRejection`), or the api's code for a request it refused.
-  | { ok: false; stale: false; code: string; message: string };
+  // `status`: 422 for a file that does not read, else the api's.
+  | { ok: false; stale: false; status: number; code: string; message: string };
 
 const documentPath = (documentId: string) => `/documents/${encodeURIComponent(documentId)}`;
 
@@ -109,9 +110,10 @@ export async function replaceSpreadsheet(
   const headers = { [CLIENT_HEADER]: client };
   const say = (event: string, data: Record<string, unknown>) =>
     log(`${event} ${JSON.stringify(data)}`);
-  const refused = (code: string, message: string): ReplacedSpreadsheet => ({
+  const refused = (status: number, code: string, message: string): ReplacedSpreadsheet => ({
     ok: false,
     stale: false,
+    status,
     code,
     message,
   });
@@ -120,7 +122,7 @@ export async function replaceSpreadsheet(
     WorkbookRecord.create({ locale: AGENT_LOCALE, timeZone: 'UTC' }),
     { log: say },
   );
-  if (typeof read === 'string') return refused(read, fileOpenRefusalWords(read));
+  if (typeof read === 'string') return refused(422, read, fileOpenRefusalWords(read));
   try {
     const now = await api.json<WorkbookResponse>(
       `${documentPath(input.documentId)}/workbook?rows=0-0`,
@@ -203,6 +205,10 @@ export async function replaceSpreadsheet(
   } catch (error) {
     const refusal = apiRefusalOf(error);
     if (!refusal || (error as ApiError).status === 401) throw error;
-    return refused(refusal.code, `Nothing was replaced: ${refusal.message}`);
+    return refused(
+      (error as ApiError).status,
+      refusal.code,
+      `Nothing was replaced: ${refusal.message}`,
+    );
   }
 }

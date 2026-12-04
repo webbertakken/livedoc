@@ -6,6 +6,11 @@ import type { SyncAction, TabMove } from './sync-plan';
 import { FILE_TAB_MAX_BYTES, plural } from '@livedoc/document';
 import { oneLine } from '../output/one-line';
 import { TRASH_RETENTION_DAYS } from '@livedoc/api-schema';
+import type { MergeConflict } from './native/native-adapter';
+import { NATIVE_ADAPTERS } from './native/registry';
+
+// What a merge of the adapter's files merges, as the report says it.
+const mergesOf = (adapter: string) => NATIVE_ADAPTERS.find((a) => a.kind === adapter)!.merges;
 
 export type LineContext = {
   // A path relative to the mirror directory, as the working directory reaches it.
@@ -119,15 +124,15 @@ const repliesRemovedLines = (p: string, replies: readonly { author: string; word
     ({ author, words }) => `? ${p}: removed a reply by ${author}, as the file did: "${words}"`,
   );
 
-// Each stretch both changed, kept as LiveDoc's with the file's noted on it.
-const notedLines = (
-  p: string,
-  conflicts: readonly { paragraph: number; kind: string }[],
-): string[] =>
-  conflicts.map(({ paragraph: n, kind }) =>
+// Each stretch both changed, kept as LiveDoc's with the file's noted on it (a spreadsheet's cell: native-files.md
+// "A spreadsheet", "Cells").
+const notedLines = (p: string, conflicts: readonly MergeConflict[]): string[] =>
+  conflicts.map(({ at, kind }) =>
     kind === 'formatting'
-      ? `? ${p}: ¶${n} formatted here and in LiveDoc; LiveDoc's formatting kept, the file's noted on it`
-      : `? ${p}: ¶${n} changed here and in LiveDoc; LiveDoc's ${kind} kept, the file's noted on it`,
+      ? `? ${p}: ${at} formatted here and in LiveDoc; LiveDoc's formatting kept, the file's noted on it`
+      : kind === 'cell'
+        ? `? ${p}: ${at} changed here and in LiveDoc; LiveDoc's kept, the file's noted on it`
+        : `? ${p}: ${at} changed here and in LiveDoc; LiveDoc's ${kind} kept, the file's noted on it`,
   );
 
 // A file changed here and in LiveDoc, merged by its text (native-files.md "A text document", both moved): each
@@ -155,10 +160,8 @@ function nativeMergeLine(
     ];
     return [line.join(' · '), ...noted].join('\n');
   }
-  const kept = `! ${p}: merged its text; ${plural(unapplied.length, 'change')} not applied, the file kept. Keep one whole: livedoc sync --take file ${p}, or --take livedoc ${p}`;
-  const items = unapplied.map(
-    (u) => `    ${u.kind}${u.paragraph === undefined ? '' : ` · ¶${u.paragraph}`}`,
-  );
+  const kept = `! ${p}: merged ${mergesOf(action.adapter)}; ${plural(unapplied.length, 'change')} not applied, the file kept. Keep one whole: livedoc sync --take file ${p}, or --take livedoc ${p}`;
+  const items = unapplied.map((u) => `    ${u.kind}${u.at === undefined ? '' : ` · ${u.at}`}`);
   return [kept, ...items, ...noted].join('\n');
 }
 

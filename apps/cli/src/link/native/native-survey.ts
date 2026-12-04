@@ -10,7 +10,7 @@ import { nameSafeId } from '../../sync/pull-file';
 import { isCovered, type Coverage } from '../coverage';
 import type { LinkFile } from '../link-file';
 import type { MirrorTree } from '../mirror-tree';
-import { answerOf, withoutTab, type RemoteFact } from '../remote';
+import { answerOf, withoutTabs, type RemoteFact } from '../remote';
 import { SyncRecord } from '../sync-record';
 import type { RecordRead } from '../sync-records';
 import { indexOrder } from '../sync-plan';
@@ -24,7 +24,7 @@ export type NativeSurvey = {
   // Native documents with no other listed tab, or not readable this pass: the native flow alone judges them.
   nativeOnly: Set<string>;
   // Native documents with other listed tabs: their mirror file holds those, without the native tab.
-  mirrorExcludes: Map<string, string>;
+  mirrorExcludes: Map<string, ReadonlySet<string>>;
   // Their facts as the mirror flow reads them: the native tab left out.
   mirrorFacts: Map<string, RemoteFact>;
   hashes: Map<string, string | null>;
@@ -59,7 +59,7 @@ export async function surveyNative(input: {
   const keys = new Map<string, { path: readonly string[]; name: string }>();
   const order = indexOrder((id) => keys.get(id)!);
   const nativeOnly = new Set<string>();
-  const mirrorExcludes = new Map<string, string>();
+  const mirrorExcludes = new Map<string, ReadonlySet<string>>();
   const mirrorFacts = new Map<string, RemoteFact>();
 
   if (link.mirror.level !== 'files') {
@@ -81,10 +81,13 @@ export async function surveyNative(input: {
       if (adapter === null) continue;
       tabId = tab!.id;
       name = fact.overview.document.name;
-      if (listed.length === 1) nativeOnly.add(documentId);
+      const held = new Set(
+        listed.filter((t) => t.id === tabId || adapter!.holdsTab(t)).map((t) => t.id),
+      );
+      if (held.size === listed.length) nativeOnly.add(documentId);
       else {
-        mirrorExcludes.set(documentId, tab!.id);
-        mirrorFacts.set(documentId, withoutTab(fact, tab!.id));
+        mirrorExcludes.set(documentId, held);
+        mirrorFacts.set(documentId, withoutTabs(fact, held));
       }
     } else {
       // Not readable this pass: native only while a valid record says it was written as one.
@@ -97,9 +100,12 @@ export async function surveyNative(input: {
     let docFact = fact;
     let extension: string | null =
       valid === null ? null : adapter.extensionFromPath(valid.path, link);
-    if (extension === null && fact.kind === 'readable') {
+    let rev: number | undefined;
+    if (fact.kind === 'readable') {
       try {
-        extension = await adapter.extensionOf(ctx, { documentId, tabId }, link);
+        if (extension === null)
+          extension = await adapter.extensionOf(ctx, { documentId, tabId }, link);
+        if (adapter.revisionOf) rev = await adapter.revisionOf(ctx, { documentId, tabId });
       } catch (err) {
         docFact = answerOf(ctx, documentId, err, host);
       }
@@ -120,6 +126,7 @@ export async function surveyNative(input: {
       covered: isCovered(coverage, documentId),
       record,
       extension,
+      ...(rev === undefined ? {} : { rev }),
     });
   }
   docs.sort((a, b) => order(a.documentId, b.documentId));

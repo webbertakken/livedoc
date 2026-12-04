@@ -107,6 +107,7 @@ export {
   importSpreadsheet,
   replaceSpreadsheet,
   mergeSpreadsheet,
+  spreadsheetRowsOf,
   SYNC_MERGE_ATTEMPTS,
   SPREADSHEET_FILE_BYTES_MAX,
   readSheet,

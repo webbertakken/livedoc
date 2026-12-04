@@ -1,5 +1,5 @@
-// A spreadsheet changed in its file and in LiveDoc, merged (docs/specs/027-repositories/native-files.md "A
-// spreadsheet", both moved): the file and its base read as File › Open reads them, LiveDoc's sheets as they stand,
+// A spreadsheet changed in its file and in LiveDoc, merged (docs/specs/027-repositories/native-files.md 'A
+// spreadsheet', both moved): the file and its base read as File › Open reads them, LiveDoc's sheets as they stand,
 // the merge planned (./merge/spreadsheet-merge-plan.ts), then each sheet's writes sent as one strict sheet changeset
 // at the revision read. A sheet that moved meanwhile is merged again from a fresh read, up to SYNC_MERGE_ATTEMPTS
 // times; what was written before is then LiveDoc's, so it is never written twice.
@@ -13,7 +13,7 @@ import {
 } from '@livedoc/sheets/files';
 import { apiRefusalOf } from '../plan/api-refusal';
 import type { SheetItem } from './merge/sheet-items';
-import type { MergeSheet } from './merge/sheet-sides';
+import { readSides, type MergeSheet } from './merge/sheet-sides';
 import { planSpreadsheetMerge } from './merge/spreadsheet-merge-plan';
 import { readSheetsState, sheetChangesetsPath } from './sheet-state';
 
@@ -51,6 +51,24 @@ async function sheetsOf(
     { log: say },
   );
   return typeof read === 'string' ? read : read.made.sheets;
+}
+
+/**
+ * A file's rows as text, sheet by sheet, each its cells' inputs as typed with a tab between, as a merge reads them:
+ * how alike two files are (native-files.md 'Renames and moves'). None when it does not read.
+ */
+export async function spreadsheetRowsOf(
+  fileName: string,
+  bytes: Uint8Array<ArrayBuffer>,
+  log: (line: string) => void,
+): Promise<string[] | null> {
+  const sheets = await sheetsOf(fileName, bytes, (event, data) =>
+    log(`${event} ${JSON.stringify(data)}`),
+  );
+  if (typeof sheets === 'string') return null;
+  return readSides(sheets).flatMap((side) =>
+    side.readings.map((reading) => (JSON.parse(reading) as string[]).join('\t')),
+  );
 }
 
 const isStale = (error: unknown) => error instanceof ApiError && error.status === 412;
