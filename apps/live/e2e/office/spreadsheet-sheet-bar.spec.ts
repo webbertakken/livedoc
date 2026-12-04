@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 import { expect, expectNoPageErrors, pageOwnerHeaders, test } from '../fixtures';
-import { officeMenuItem } from './office-menus';
+import { officeMenuItem, sheetTabArrow } from './office-menus';
 
 const apiBase = process.env.NEXT_PUBLIC_API_BASE ?? '/api';
 
@@ -48,7 +48,7 @@ test('adds, renames, duplicates and deletes sheets, each undone in one step', as
   await page.keyboard.type('="n"&SHEETS()');
   await page.keyboard.press('Enter');
   await expect(page.locator('[data-sheet-grid]').getByText('n2', { exact: true })).toBeVisible();
-  await page.getByRole('button', { name: 'Sheet1 menu' }).click();
+  await sheetTabArrow(page, 'Sheet1').click();
   await page.screenshot({ path: test.info().outputPath('tab-menu.png'), animations: 'disabled' });
   await page
     .getByRole('dialog', { name: 'Sheet1 menu' })
@@ -127,7 +127,7 @@ test('moves a sheet from its menu and by a drag, SHEET counting the new order', 
   await expect(grid.getByText('s1', { exact: true })).toBeVisible();
 
   // Move Right: Sheet1 second, and SHEET counts it so.
-  await page.getByRole('button', { name: 'Sheet1 menu' }).click();
+  await sheetTabArrow(page, 'Sheet1').click();
   await page
     .getByRole('dialog', { name: 'Sheet1 menu' })
     .getByRole('button', { name: 'Move Right' })
@@ -173,7 +173,7 @@ test('colours and hides sheets, shown again from All Sheets and View', async ({
       .locator('xpath=ancestor::*[@data-sheet-tab-face][1]');
 
   // Change Colour: the one colour picker on the tab; its pick underlines the tab, kept by the server.
-  await page.getByRole('button', { name: 'Sheet2 menu' }).click();
+  await sheetTabArrow(page, 'Sheet2').click();
   await page
     .getByRole('dialog', { name: 'Sheet2 menu' })
     .getByRole('button', { name: 'Change Colour' })
@@ -185,7 +185,7 @@ test('colours and hides sheets, shown again from All Sheets and View', async ({
   await expect(face('Sheet2')).toHaveAttribute('data-sheet-tab-colour', /^#[0-9a-f]{6}$/);
 
   // Hide Sheet: the open sheet leaves the bar and Sheet1 opens; the last sheet shown cannot be hidden.
-  await page.getByRole('button', { name: 'Sheet2 menu' }).click();
+  await sheetTabArrow(page, 'Sheet2').click();
   await page
     .getByRole('dialog', { name: 'Sheet2 menu' })
     .getByRole('button', { name: 'Hide Sheet' })
@@ -195,7 +195,7 @@ test('colours and hides sheets, shown again from All Sheets and View', async ({
     'aria-selected',
     'true',
   );
-  await page.getByRole('button', { name: 'Sheet1 menu' }).click();
+  await sheetTabArrow(page, 'Sheet1').click();
   await expect(
     page.getByRole('dialog', { name: 'Sheet1 menu' }).getByText('Hide Sheet'),
   ).toHaveAttribute('aria-disabled', 'true');
@@ -223,7 +223,7 @@ test('colours and hides sheets, shown again from All Sheets and View', async ({
   );
 
   // View › Hidden Sheets counts them and opens All Sheets.
-  await page.getByRole('button', { name: 'Sheet2 menu' }).click();
+  await sheetTabArrow(page, 'Sheet2').click();
   await page
     .getByRole('dialog', { name: 'Sheet2 menu' })
     .getByRole('button', { name: 'Hide Sheet' })
@@ -270,7 +270,7 @@ test('copies a sheet to a new spreadsheet, then into it from the picker', async 
   await page.keyboard.press('Enter');
   await expect(page.locator('[data-sheet-grid]').getByText('41', { exact: true })).toBeVisible();
   const copyTo = async (to: string) => {
-    await page.getByRole('button', { name: 'Sheet1 menu' }).click();
+    await sheetTabArrow(page, 'Sheet1').click();
     const menu = page.getByRole('dialog', { name: 'Sheet1 menu' });
     await menu.getByRole('button', { name: 'Copy To' }).click();
     await menu.getByRole('button', { name: to }).click();

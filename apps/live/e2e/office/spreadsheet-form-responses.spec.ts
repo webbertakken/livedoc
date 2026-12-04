@@ -1,4 +1,5 @@
 import { expect, expectNoPageErrors, pageOwnerHeaders, test } from '../fixtures';
+import { sheetTabArrow } from './office-menus';
 
 // A form's responses into a spreadsheet (plan 0020 Phase 14 box 1; docs/specs/029-sheets/plan-links.md "Form
 // responses", D506): an Editor's Rows in a Sheet makes a spreadsheet "<Form> Responses" and connects the form; a
@@ -123,7 +124,7 @@ test('a form sends its responses to a new spreadsheet, until Unlink Form', async
   await page.goto(`/document/${sheet!.documentId}`);
   const marked = page.getByRole('tab', { name: 'Form Responses 1, takes responses from a form' });
   await expect(marked).toBeVisible({ timeout: 20_000 });
-  await page.getByRole('button', { name: /^Form Responses 1.* menu$/ }).click();
+  await sheetTabArrow(page, 'Form Responses 1').click();
   await expect(page.getByText('Unlink Form')).toBeVisible();
   await page.screenshot({ path: testInfo.outputPath('unlink-form.png'), animations: 'disabled' });
   await page.getByText('Unlink Form').click();
