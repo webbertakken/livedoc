@@ -16,6 +16,7 @@ elements, its snapshots, its changesets or its room.
 | **cell write**            | A change to cells' inputs and/or formats                                       | update, edit              |
 | **layout write**          | A change to rows or columns: insert, delete, move, resize, hide, freeze        | structural change         |
 | **sheet rev**             | The sheet's revision, raised by one on every write to it                       | version                   |
+| **workbook rev**          | The spreadsheet's revision, moved by every change to what its file holds       | version, seq              |
 | **referenced**            | Named by an element of its document: a Sheet's `sheetId` or a copy's `copyOf`  | used, linked              |
 
 ## What a sheet is
@@ -32,6 +33,20 @@ elements, its snapshots, its changesets or its room.
   means: a number, text, a boolean, a formula, or a picture of the gallery, [Images in a cell](inserted-objects.md#images-in-a-cell)) and its **format**.
 - **Who and when**: `createdAt`, `updatedAt`, `updatedBy` (the display identity, a one-way hash as on items).
 - **`rev`**: the sheet rev.
+
+### The workbook rev
+
+<a id="the-workbook-rev"></a>A spreadsheet's **workbook rev** moves with every change to what its file holds and
+never goes back, so a [repository snapshot](../027-repositories/native-files.md#the-sync-record) names exactly the
+state it was written from:
+
+- It moves by one for each stored row of a sheet made, changed or removed, of the workbook's own row (its format,
+  settings, named functions, forms, imports), of a comment thread and of its kept content; a cell write moves it
+  through its sheet's rev, which every write raises. It may move with no visible change (a sheet's reference sweep),
+  never stay put across one (default).
+- Kept in the room beside the workbook, made at 0 with it, going with it; a copy's starts at 0.
+- `GET /workbook/file` answers it as the file's `ETag` (`W/"<rev>"`), read before the sheets it writes, so a file's
+  rev is never newer than what it holds; a CSV or TSV answers none.
 
 ### Rows and columns by id
 

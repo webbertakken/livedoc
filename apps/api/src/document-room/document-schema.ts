@@ -866,6 +866,44 @@ ${outboxTrigger(
 )}
 `;
 
+// A spreadsheet's workbook rev (docs/specs/029-sheets/sheet-store.md "The workbook rev"): one row beside its workbook,
+// moved by one for each stored row of what its file holds (a sheet, the workbook's own row, a comment thread, its kept
+// content); a cell write moves it through its sheet's rev, which every write raises. Never goes back.
+const workbookRevTrigger = (name: string, event: string, ref: 'NEW' | 'OLD') => `
+CREATE TRIGGER IF NOT EXISTS ${name} ${event}
+BEGIN
+  UPDATE workbook_revisions SET rev = rev + 1 WHERE document_id = ${ref}.document_id;
+END;`;
+const WORKBOOK_REV_TABLES = [
+  'sheets',
+  'workbook',
+  'sheet_threads',
+  'workbook_kept_items',
+  'workbook_kept_relationships',
+  'workbook_kept_parts',
+  'workbook_kept_chunks',
+] as const;
+const WORKBOOK_REV_STEP = `
+CREATE TABLE IF NOT EXISTS workbook_revisions (
+  document_id TEXT    PRIMARY KEY REFERENCES document (id) ON DELETE CASCADE,
+  rev         INTEGER NOT NULL DEFAULT 0
+);
+INSERT OR IGNORE INTO workbook_revisions (document_id) SELECT document_id FROM workbook;
+CREATE TRIGGER IF NOT EXISTS workbook_revisions_made AFTER INSERT ON workbook
+BEGIN
+  INSERT OR IGNORE INTO workbook_revisions (document_id) VALUES (NEW.document_id);
+END;
+CREATE TRIGGER IF NOT EXISTS workbook_revisions_gone AFTER DELETE ON workbook
+BEGIN
+  DELETE FROM workbook_revisions WHERE document_id = OLD.document_id;
+END;
+${WORKBOOK_REV_TABLES.flatMap((table) => [
+  workbookRevTrigger(`workbook_rev_${table}_insert`, `AFTER INSERT ON ${table}`, 'NEW'),
+  workbookRevTrigger(`workbook_rev_${table}_update`, `AFTER UPDATE ON ${table}`, 'NEW'),
+  workbookRevTrigger(`workbook_rev_${table}_delete`, `AFTER DELETE ON ${table}`, 'OLD'),
+]).join('\n')}
+`;
+
 /** Every step the room's schema has taken, in order; a change appends one and never edits a shipped step. */
 export const DOCUMENT_SCHEMA_STEPS: readonly string[] = [
   STEP_1 + OUTBOX + SHARES,
@@ -906,6 +944,8 @@ export const DOCUMENT_SCHEMA_STEPS: readonly string[] = [
   SHEET_HISTORY_MADE_STEP,
   // The Pages migration's copies for its way back (docs/specs/034-text-documents/migration.md "The way back").
   PAGES_MIGRATION_BACKUP_STEP,
+  // A spreadsheet's workbook rev (docs/specs/029-sheets/sheet-store.md "The workbook rev").
+  WORKBOOK_REV_STEP,
 ];
 
 export const DOCUMENT_SCHEMA_VERSION = DOCUMENT_SCHEMA_STEPS.length;
