@@ -82,7 +82,7 @@ export const pdfLocalBinding =
     const tellMoved = () => {
       if (moved) return;
       moved = true;
-      debugLog(`${TAG} stored-file-moved-here tab=${tabId}`);
+      debugLog(`[pdf] stored-file-moved-here tab=${tabId}`);
       for (const listener of [...movedListeners]) listener();
     };
     // What the record is known to hold: what was read, what this tab saved, and what another tab passed on, which
