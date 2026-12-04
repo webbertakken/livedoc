@@ -525,7 +525,7 @@ mind map, not mind-node-shaped boxes (`joinConvertedMindNodes`, `packages/docume
 
 The arrangement a keyboard-driven outline wants is a child to the right,
 siblings stacked down it. That is a **tree**, and it is only one of the shapes
-people draw. There are seven (`MindFlow` in
+people draw. There are eight (`MindFlow` in
 `packages/document/src/mind-flow.ts`), picked from **Branching** in the **Mind
 Map** menu of a selected node's menu (see "The Mind Map menu"):
 
@@ -554,6 +554,65 @@ Map** menu of a selected node's menu (see "The Mind Map menu"):
   and each ring grows until the nodes on it clear each other. In free
   placement each new child takes the next free angle either side of the
   direction the branch already runs in.
+- **Round**: branches fanned round the root, each growing outward as a tree, so a big map reads as a circle.
+  See "Round: a map that reads as a circle".
+
+### Round: a map that reads as a circle
+
+A map with hundreds of ideas laid out Balanced is a ribbon, two columns and as tall as they are long.
+Bubble puts every level on a ring of its own and grows each ring until the nodes on it clear, and a ring of wide boxes
+has to be wide: with many ideas it becomes a very large, sparse disc.
+**Round** (`'round'`, `packages/document/src/mind-layout-round.ts`) is the arrangement for a big map that should read
+as a circle: the root's branches are fanned round it, and each branch then grows outward in the direction it points.
+A map of a few branches is a small cluster, not a circle; Round is for the map that has many ideas.
+
+- **A new flow, not a better Bubble.**
+  A map already drawn in Bubble keeps its shape, so Bubble is unchanged and Round is a flow of its own (default D709).
+- **The root at the centre, its branches round it.**
+  The branches (level 1) stand on a ring close round the root, in the order drawn,
+  clockwise from the root's west side, as Bubble reads them.
+- **A branch grows outward, as a Tree or Leftward.**
+  A branch standing east of the root's centre grows its children like Tree, their children the same way;
+  one standing west grows them Leftward.
+  A branch's **column** is everything under it, stacked in that flow.
+  A branch stands wholly on one side of the root's vertical axis, which decides how it grows (default D711).
+  The directions of nodes below the root are not read in a Round map, as in a Bubble map.
+- **Columns stand on one outer circle.**
+  Each column is placed with its farthest corner on a circle round the root.
+  Its **wedge** is the angle between the lines from the root to its extreme corners, and as wide as its branch node
+  is where that stands on the ring.
+  A wedge holds no other column and no other branch node, and the branch stands in the middle of its own,
+  so a line from the root to a branch, or from a branch to a node of its own column, crosses no other box.
+- **Wedges are sized by what the columns need, not shared equally.**
+  The circle's radius is the smallest at which every wedge, with a gap between neighbours (default D710), fits into the
+  full turn.
+  A big branch takes a wide wedge and a small one a narrow wedge, so unequal subtrees never leave a gap in one place
+  and a squeeze in another; whatever turn is left over is shared equally between the gaps.
+  A branch with no children is its own column: a box on the circle.
+- **Boxes keep their size.**
+  Round never shrinks a node; a map with enough ideas gets a larger circle.
+- **Spokes are straight.**
+  The connectors from the root to a branch and from a branch to its children are straight, in every finish, as in a
+  Bubble map; those below follow their column's flow.
+- **Differs from Bubble** in three ways: levels below the first read as columns, not rings; wedges follow what each
+  column needs, not the root's equal share and leaf counts; and the circle's radius is solved for the whole map, not
+  grown ring by ring.
+- **Root-only, like Balanced and Bubble.**
+  A node below the root offers no Round, and Branching on any node of a Round map acts on its root.
+- **Growth.**
+  Tab and Enter on a tidy map lay the whole map out again, so it stays round: the circle and the wedges are solved
+  afresh, the root stays where it is.
+  A new branch lands among the siblings where Enter or Tab puts it, and a new child of a branch joins its column.
+  In free placement (a map arranged by hand) a new child of the root takes the next free angle as in Bubble, and a new
+  child of a branch lands in its column's flow.
+- **Tidy Map** lays the whole map out in Round, the root staying put.
+  **Tidy Branches** on a deeper node lays its branch out again from where the node stands, in its column's flow;
+  on a branch of the root it puts the branch's column back in its slot on the circle.
+- **Placed by hand.**
+  A node placed by hand keeps its position; the branch under a deeper one is laid out from where it stands.
+- **Reading order.**
+  Level 1 reads clockwise round the root from its west side; below that, a column reads top to bottom, so a laid-out
+  map reads back in the order it was laid out in.
 
 ### A direction per node
 
@@ -565,10 +624,11 @@ the way of the side the node sits on.
 So a map can go up from its root while one branch goes left and another right, and each branch's own branches can go
 their own ways again.
 
-Balanced and Bubble are the root's only: a deeper node offers Auto, Tree, Leftward, Downward, Upward and Any
-direction, and a Balanced or Bubble stored on a deeper node reads as Auto.
+Balanced, Bubble and Round are the root's only: a deeper node offers Auto, Tree, Leftward, Downward, Upward and Any
+direction, and a Balanced, Bubble or Round stored on a deeper node reads as Auto.
 A bubble map is laid out round its root as a whole, so its deeper nodes' directions are not read, and Branching on
 any of its nodes acts on the root, as it does on a root (default).
+A Round map is the same: its branches' directions are Tree or Leftward by the side they stand on, never their own.
 
 Picking a direction sets the **selected node's** own, on each selected node.
 A child holding the very direction its parent now has drops it, back to Auto; directions held deeper down stay.
@@ -645,7 +705,7 @@ name after it.
   - **Select Branch**: select the node and every node under it, so a branch can
     be restyled, copied or moved as one.
   - **Select Whole Map**: select every node of the map, root included.
-- **Branching**: on a root, the seven flows; on a deeper node, Auto, Tree, Leftward, Downward, Upward and Any
+- **Branching**: on a root, the eight flows; on a deeper node, Auto, Tree, Leftward, Downward, Upward and Any
   direction. One row each, the node's own direction ticked (Auto when it holds none). A row is its
   glyph and name only: a hint line under each was cut short in a menu column and
   doubled the list's height, and the glyph already draws the arrangement.
@@ -968,3 +1028,9 @@ The code cites each by its id.
   (default).
 - **D229** The halo's line on a thin or borderless root: 1.5 px solid (default).
 - **D230** The halo under a low-contrast border colour: mixed toward the paper's contrasting ink to 3:1 (default).
+- **D709** Round beside Bubble: Round is a new flow; Bubble keeps its shape so every map drawn in it is unchanged
+  (default).
+- **D710** Round's gaps: the wedge gap and the ring's clearance use the map's child gap (48 at Compact); the first
+  column's wedge starts after the same gap, west of the root (default).
+- **D711** Round's column facing: east of the root's centre grows Tree, west Leftward; no column stands dead north or
+  south, where its branch could not stand clear of it (default).
