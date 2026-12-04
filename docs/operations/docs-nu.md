@@ -250,6 +250,9 @@ Check it after any change:
 - The site answers as before: `/`, `/explorer/home`, `/help/`, `/telemetry/`, `/document/<id>`, `/icon.svg`,
   `GET /api/telemetry/summary` and `POST /api/guest-id`; `/.well-known/security.txt` reaches the router, not a `403`.
 - The production `security` issues in Workers Issues stop counting for the blocked paths.
+- A scan alert on the api or the mcp files a card only when they answered a probe `2xx`: search
+  `[probe-answers] probe.answered` in their logs for the request, and `scan.logged` in the api's for one not filed
+  ([Probe answers](../specs/016-platform/worker-issues.md#probe-answers)).
 
 Security occurrences per day, from each production `security` issue's count in the Issues API:
 
