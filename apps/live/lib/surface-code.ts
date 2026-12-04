@@ -1,14 +1,12 @@
 // Each surface's code (docs/specs/006-document/kinds-outside-the-canvas.md "The surface"): one loader per surface,
 // which its host mounts through and the open path asks for as soon as it knows the opened tab's surface
-// (lib/open-path/early-document-reads.ts), so the chunk asked early is the one the host mounts. Each is asked once the
-// page's own scripts are in (lib/open-path/page-scripts.ts).
+// (lib/open-path/early-document-reads.ts), so the chunk asked early is the one the host mounts.
 import type { ComponentProps, ComponentType } from 'react';
 import type { TabSurface } from '@livedoc/document';
 import type { PdfDocumentSurface } from '@/components/pdf-document/PdfDocumentSurface';
 import type { SpreadsheetSurface } from '@/components/spreadsheet/SpreadsheetSurface';
 import type { TextDocumentSurface } from '@/components/text-document/TextDocumentSurface';
 import { debugLog } from '@/lib/debug-log';
-import { afterPageScripts } from '@/lib/open-path/page-scripts';
 import { reportTabCodeFailure, type TabCodeKind } from '@/lib/tab-code-failure';
 
 type Surfaces = {
@@ -22,17 +20,11 @@ const LOAD_SURFACE: {
   [S in TabSurface]: () => Promise<ComponentType<ComponentProps<Surfaces[S]>>>;
 } = {
   'text-document': () =>
-    afterPageScripts(() => import('@/components/text-document/TextDocumentSurface')).then(
-      (m) => m.TextDocumentSurface,
-    ),
+    import('@/components/text-document/TextDocumentSurface').then((m) => m.TextDocumentSurface),
   spreadsheet: () =>
-    afterPageScripts(() => import('@/components/spreadsheet/SpreadsheetSurface')).then(
-      (m) => m.SpreadsheetSurface,
-    ),
+    import('@/components/spreadsheet/SpreadsheetSurface').then((m) => m.SpreadsheetSurface),
   pdf: () =>
-    afterPageScripts(() => import('@/components/pdf-document/PdfDocumentSurface')).then(
-      (m) => m.PdfDocumentSurface,
-    ),
+    import('@/components/pdf-document/PdfDocumentSurface').then((m) => m.PdfDocumentSurface),
 };
 
 const KIND_OF: Record<TabSurface, TabCodeKind> = {

@@ -1,7 +1,6 @@
 import { debugLog } from '@/lib/debug-log';
 import { DOCUMENT_CONTENT_CODE } from '@/lib/editor-deferred-code';
 import { prefetchWhenIdle } from '@/lib/idle-prefetch';
-import { afterPageScripts } from '@/lib/open-path/page-scripts';
 import { reportTabCodeFailure } from '@/lib/tab-code-failure';
 
 // The canvas's code (docs/specs/006-document/kinds-outside-the-canvas.md "The canvas's code"): the canvas, its palette
@@ -18,10 +17,10 @@ export type CanvasCodeReason = 'open' | 'tab' | 'idle' | 'retry';
 type FailureHandler = (error: unknown) => void;
 
 // The content a board may draw on open follows the canvas's code, never a document without a canvas
-// (lib/editor-deferred-code.ts). Asked once the page's own scripts are in (lib/open-path/page-scripts.ts).
+// (lib/editor-deferred-code.ts).
 const defaultLoader = (): Promise<CanvasCodeModule> => {
   prefetchWhenIdle(DOCUMENT_CONTENT_CODE);
-  return afterPageScripts(() => import('@/components/canvas/canvas-code-entry'));
+  return import('@/components/canvas/canvas-code-entry');
 };
 
 let loader: () => Promise<CanvasCodeModule> = defaultLoader;

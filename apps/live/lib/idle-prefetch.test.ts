@@ -28,25 +28,6 @@ describe('prefetchWhenIdle', () => {
     expect(load).toHaveBeenCalledOnce();
   });
 
-  // web-performance.md "After the page's own scripts".
-  it('waits for a page script still arriving before it fetches', async () => {
-    let idle: () => void = () => {};
-    vi.stubGlobal('requestIdleCallback', (cb: () => void) => ((idle = cb), 1));
-    vi.stubGlobal('cancelIdleCallback', () => {});
-    const script = document.createElement('script');
-    script.setAttribute('src', '/live/_next/static/chunks/page.js');
-    script.setAttribute('async', '');
-    document.head.appendChild(script);
-    const load = vi.fn(async () => ({}));
-    prefetchWhenIdle([load]);
-    idle();
-    await Promise.resolve();
-    expect(load).not.toHaveBeenCalled();
-    script.dispatchEvent(new Event('load'));
-    await vi.waitFor(() => expect(load).toHaveBeenCalledOnce());
-    script.remove();
-  });
-
   it('never runs once cancelled, and swallows a failed load', () => {
     vi.useFakeTimers();
     vi.stubGlobal('requestIdleCallback', undefined);
