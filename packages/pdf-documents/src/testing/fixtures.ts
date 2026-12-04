@@ -860,6 +860,17 @@ export async function fileAnnotationsOf(bytes: Uint8Array): Promise<FileAnnotati
   });
 }
 
+/** The names of the fields a PDF holds, as the writer reads them: what a test checks a flattened file lacks. */
+export async function fieldNamesOf(bytes: Uint8Array): Promise<string[]> {
+  const pdf = await PDF.load(bytes.slice());
+  return (
+    pdf
+      .getForm()
+      ?.getFields()
+      .map((field) => field.name) ?? []
+  );
+}
+
 /** The text of each page of a PDF, as the writer reads it: what a test checks a made file holds. */
 export async function pageTextsOf(bytes: Uint8Array): Promise<string[]> {
   const pdf = await PDF.load(bytes);

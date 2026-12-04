@@ -18,6 +18,7 @@ import { importComments, type ImportPage } from './comments-import';
 import { calculationOrder } from './calculation-order';
 import { tabsOf } from './tab-orders';
 import { cutPages } from './cut-pages';
+import { flatten } from './flatten';
 import { readThreads } from './read-threads';
 import { PdfReader, type Pdfium } from './reader';
 import type { FieldsShown } from './show-fields';
@@ -384,6 +385,15 @@ export function pdfEngineOver(
     repaired: async () => (await writer())?.recoveredViaBruteForce ?? false,
     bake,
     cutPages: async (bytes, indexes) => cutPages(bytes, indexes, password),
+    flatten: async (bytes, target) => {
+      const flattened = await flatten(bytes, target, password);
+      log(
+        flattened
+          ? `[pdf] flatten marks=${flattened.marks} fields=${flattened.fields}`
+          : '[pdf] flatten-failed',
+      );
+      return flattened;
+    },
     appendPdf: async (first, more) => appendPdf(first, more, password),
     exportComments: async (bytes, format, marks, pdfName) =>
       exportComments(bytes, format, marks, pdfName, password),

@@ -11,6 +11,7 @@ import {
 } from '@livedoc/pdf-documents';
 import type {
   CommentsExported,
+  Flattened,
   CommentsImported,
   BakeResult,
   EmbeddedFileRead,
@@ -100,6 +101,7 @@ const STOPPED = {
   repaired: false,
   bake: { ok: false, refusal: 'unreadable' } satisfies BakeResult,
   cutPages: null,
+  flatten: null,
   appendPdf: null,
   exportComments: null,
   importComments: { ok: false, refusal: 'format' } satisfies CommentsImported,
@@ -217,6 +219,8 @@ export function pdfEngineClient(
       ask<BakeResult>({ method: 'bake', args: pictures ? [liveChanges, pictures] : [liveChanges] }),
     cutPages: (bytes, indexes) =>
       ask<Uint8Array<ArrayBuffer> | null>({ method: 'cutPages', args: [bytes, indexes] }),
+    flatten: (bytes, target) =>
+      ask<Flattened | null>({ method: 'flatten', args: [bytes, target] }),
     appendPdf: (first, more) =>
       ask<Uint8Array<ArrayBuffer> | null>({ method: 'appendPdf', args: [first, more] }),
     exportComments: (bytes, format, marks, pdfName) =>

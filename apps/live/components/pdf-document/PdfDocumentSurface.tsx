@@ -62,7 +62,14 @@ import { pdfPresencePeersOf, usePdfPresencePeers } from '@/lib/pdf-document/pdf-
 import { usePdfPresencePlace } from '@/lib/pdf-document/usePdfPresencePlace';
 import { settlePdfDrafts, usePdfDraftPeers } from '@/lib/pdf-document/pdf-draft-store';
 import { usePdfDraftSend } from '@/lib/pdf-document/usePdfDraftSend';
-import { DOWNLOAD_PDF, GO_TO_PAGE, PDF_MENUS, REDO, UNDO } from '@/lib/pdf-document/pdf-menus';
+import {
+  DOWNLOAD_PDF,
+  DOWNLOAD_PDF_FLATTENED,
+  GO_TO_PAGE,
+  PDF_MENUS,
+  REDO,
+  UNDO,
+} from '@/lib/pdf-document/pdf-menus';
 import { pdfLimitedLevel } from '@/lib/pdf-document/pdf-limits';
 import { PDF_MODES } from '@/lib/pdf-document/pdf-modes';
 import { FIELDS_PANEL, PDF_PANELS, THUMBNAILS_PANEL } from '@/lib/pdf-document/pdf-panels';
@@ -552,7 +559,12 @@ export function PdfDocumentSurface({
   const actions: OfficeActions = useMemo(
     () => ({
       ...modeActions,
-      ...(storedFile ? { [DOWNLOAD_PDF]: { run: () => void download() } } : {}),
+      ...(storedFile
+        ? {
+            [DOWNLOAD_PDF]: { run: () => void download() },
+            [DOWNLOAD_PDF_FLATTENED]: { run: () => void download('flattened') },
+          }
+        : {}),
       ...(ready ? summaryActions : {}),
       ...(ready
         ? {

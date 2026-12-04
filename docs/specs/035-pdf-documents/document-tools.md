@@ -106,8 +106,15 @@ File > Properties, a dialog with four tabs, readable by everyone who reads the d
 - **Fields**: each field's appearance, with its value, becomes page content; the fields are gone, so nothing is
   fillable after.
 - A choice of pages, and "Only what prints". Asked first, since only undo and version history bring them back.
-- **Download > PDF, flattened** flattens a copy and leaves the document as it is
-  ([Files, print and sync](files-print-and-sync.md#downloading)).
+- What is written is what the page shows `(default)`: a hidden mark or field is removed, not written; links stay
+  links; a mark's replies and pop-up note leave with it and are never drawn.
+- A file's own mark with no drawing of its own, which few files hold, is removed `(default)`.
+- A signature field is flattened with the rest `(default)`: its face stays on the page, the signature is gone.
+- "Only what prints", ticked, leaves a mark or field set not to print as it is `(default)`.
+- A flattening that cannot be written says "This PDF couldn't be written. Your changes are safe." and changes
+  nothing `(default)`.
+- **Download > PDF, flattened** flattens a copy, marks and fields on every page without asking `(default)`, and leaves
+  the document as it is ([Files, print and sync](files-print-and-sync.md#downloading)).
 - PDF layers are flattened only by that same download's "Merge layers as shown" tick; authoring layers is left out.
 
 ## Reducing file size
@@ -180,7 +187,7 @@ same>`, `Pdf · Changed · <Properties|InitialView|BookmarksFromHeadings>`, `Pdf
 Fields|Both>`, `Pdf · Changed · Reduced.<Light|Balanced|Smallest|Advanced>`, `Pdf · Opened · Compare.<Version|
 Signed|Document>`. Never a title, a keyword, a bookmark's words or a file's name.
 - Fingerprints: `[pdf] reduce before=<n> after=<n> preset=<name> ms=<n>`, `[pdf] flatten marks=<n> fields=<n>`,
-  `[pdf] compare pages=<n> differences=<n> ms=<n>`, `[pdf] artifacts-found headers=<n> watermarks=<n>`.
+  `[pdf] flatten-failed`, `[pdf] compare pages=<n> differences=<n> ms=<n>`, `[pdf] artifacts-found headers=<n> watermarks=<n>`.
 
 ## Errors
 

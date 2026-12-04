@@ -62,6 +62,8 @@ const ONE_OF = { checkable: 'radio' } as const;
 
 /** File > Download > PDF: the bake, every live change in the file (files-print-and-sync.md "Downloading"). */
 export const DOWNLOAD_PDF = 'download-pdf';
+/** File > Download > PDF, flattened: a copy with marks and fields in the page content (document-tools.md "Flattening"). */
+export const DOWNLOAD_PDF_FLATTENED = 'download-pdf-flattened';
 /** File > Download > Comments summary, as a PDF or as text (comments.md "Summary"). */
 export const DOWNLOAD_SUMMARY_PDF = 'download-summary-pdf';
 export const DOWNLOAD_SUMMARY_TEXT = 'download-summary-text';
@@ -213,7 +215,10 @@ export const PDF_MENUS: OfficeCatalogue = [
     copiesOut(
       submenu('download', 'Download', [
         item(DOWNLOAD_PDF, 'PDF', 'view', { status: 'built', keywords: ['save', 'export'] }),
-        item('download-pdf-flattened', 'PDF, flattened', 'view'),
+        item(DOWNLOAD_PDF_FLATTENED, 'PDF, flattened', 'view', {
+          status: 'built',
+          keywords: ['flatten'],
+        }),
         item('download-pdf-without-comments', 'PDF without comments', 'view'),
         item('download-pictures', 'Pages as pictures', 'view', { keywords: ['png', 'jpeg'] }),
         item('download-text', 'Text', 'view'),
