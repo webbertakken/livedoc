@@ -19,6 +19,7 @@ import { usePlanTourLeftovers } from '@/hooks/plan/usePlanTourLeftovers';
 import { useBoardDeleteGuard } from '@/hooks/plan/useBoardDeleteGuard';
 import { usePlanTabImport } from '@/hooks/plan/usePlanTabImport';
 import { createTab } from '@/app/document/[id]/editor-page-helpers';
+import { showOpenCardGone } from '../open-card-gone-toast';
 import { takeHeldPlanOps } from '@/hooks/plan-part/plan-room';
 import { useAssignRef } from '@/hooks/ui/useLatest';
 import { debugLog } from '@/lib/debug-log';
@@ -220,24 +221,7 @@ export function usePlanPart(core: DocumentCore) {
     statusBoards: statuses.boards,
     notify: toast.info,
     // docs/specs/026-plan/plan-board.md "Open an item": the open card someone else trashed or deleted, closed.
-    noticeOpenCardGone: ({ message, unsentText }) =>
-      unsentText === null
-        ? toast.info(message)
-        : toast.action({
-            key: 'open-card-gone',
-            message,
-            actions: [
-              {
-                label: 'Copy',
-                ariaLabel: 'Copy your unsaved text',
-                onSelect: () =>
-                  void navigator.clipboard.writeText(unsentText).then(
-                    () => toast.success('Copied'),
-                    () => toast.error("Couldn't copy your unsaved text."),
-                  ),
-              },
-            ],
-          }),
+    noticeOpenCardGone: (notice) => showOpenCardGone(toast, notice),
     // A form is an Editor's to make (docs/specs/030-forms/forms.md "Who may do what").
     newFormFor: participant.can.level === 'edit' ? forms.newFormFor : undefined,
     linkedActions: linkedPlan,
