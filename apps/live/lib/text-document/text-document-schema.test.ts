@@ -46,6 +46,20 @@ import { textDocumentSchema } from './text-document-schema';
 const CORPUS = join(import.meta.dirname, '../../../../packages/text-documents/corpus');
 
 describe('textDocumentSchema', () => {
+  // text-and-paragraphs.md "Paragraph styles": a run draws in its text style, its own formatting over it.
+  it('names a run’s text style on its span, outside the run’s own formatting', () => {
+    const style = textDocumentSchema.marks.text_style!.create({ id: 'Emphasis' });
+    expect(style.type.spec.toDOM!(style, true)).toEqual([
+      'span',
+      { 'data-text-style': 'Emphasis' },
+      0,
+    ]);
+    const odd = textDocumentSchema.marks.text_style!.create({ id: 7 });
+    expect(odd.type.spec.toDOM!(odd, true)).toEqual(['span', {}, 0]);
+    const italic = textDocumentSchema.marks.italic!.create({ value: false });
+    expect(style.type.rank).toBeLessThan(italic.type.rank);
+  });
+
   it('has a node for every element of the layout, with every attribute', () => {
     const attributes: Record<string, readonly string[]> = {
       paragraph: PARAGRAPH_ATTRIBUTES,
