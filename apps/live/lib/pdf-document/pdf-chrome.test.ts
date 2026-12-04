@@ -63,6 +63,7 @@ import {
   STAMP_DYNAMIC,
   STAMP_MANAGE,
   STAMP_STANDARD,
+  SIGN_CERTIFICATE_SIGNATURE,
   SIGN_DRAWN_SIGNATURE,
   SIGN_INITIALS,
   TOOL_ARROW,
@@ -228,6 +229,8 @@ describe("a PDF document's menus and toolbar", () => {
     // usePdfSignTool.ts: Insert > Signature's drawn signatures (signing.md "Drawn signatures").
     SIGN_DRAWN_SIGNATURE,
     SIGN_INITIALS,
+    // usePdfCertificateSigning.ts: signing with a certificate (signing.md "Certificate signatures").
+    SIGN_CERTIFICATE_SIGNATURE,
     // usePdfFieldHighlight.ts, usePdfFieldTabbing.ts: Tools > Fill in (fields.md "Filling").
     FILL_IN_HIGHLIGHT_FIELDS,
     FILL_IN_NEXT_FIELD,

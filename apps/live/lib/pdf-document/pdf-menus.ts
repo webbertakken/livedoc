@@ -116,6 +116,8 @@ export const STAMP_MANAGE = 'stamp-manage-stamps';
  *  initials. */
 export const SIGN_DRAWN_SIGNATURE = 'signature-drawn-signature';
 export const SIGN_INITIALS = 'signature-initials';
+/** Insert > Signature > Certificate signature: opens Sign with a certificate (signing.md "Certificate signatures"). */
+export const SIGN_CERTIFICATE_SIGNATURE = 'signature-certificate-signature';
 /** Insert > Shape's tools (marks.md "Making a mark": The shape tools). */
 export const TOOL_LINE = 'shape-line';
 export const TOOL_ARROW = 'shape-arrow';
@@ -482,7 +484,7 @@ export const PDF_MENUS: OfficeCatalogue = [
     submenu('signature', 'Signature', [
       item(SIGN_DRAWN_SIGNATURE, 'Drawn signature', 'participate', BUILT),
       item(SIGN_INITIALS, 'Initials', 'participate', BUILT),
-      item('signature-certificate-signature', 'Certificate signature', 'participate'),
+      item(SIGN_CERTIFICATE_SIGNATURE, 'Certificate signature', 'participate', BUILT),
       item('signature-time-stamp', 'Time stamp', 'participate'),
     ]),
     SEPARATOR,

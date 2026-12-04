@@ -295,8 +295,8 @@ When and why the stored file is replaced is [Saving](saving.md#when-the-stored-f
 - **A client replaces it**: it bakes the stored file with the live changes it holds, stores the result in the
   [blob store](../006-document/blob-store.md), and sends the room
   `{ kind: 'pdf-stored', tabId, from, blob, size, pages, reason, at }`: the key it replaces, the new file's key,
-  bytes and page count, why (`budget`, `flattened`; the other triggers join with their phases), and the **fingerprint** of the
-  live changes the new file holds.
+  bytes and page count, why (`budget`, `flattened`, `signed`; the other triggers join with their phases), and the
+  **fingerprint** of the live changes the new file holds.
 - **The fingerprint** `(default)` is the SHA-256 of what every root of the layout holds, written with its keys in
   order: two states that show the same changes have the same fingerprint, whatever order their updates arrived in.
 - **The room refuses**, writing nothing and telling the sender alone, by name:
@@ -307,6 +307,7 @@ When and why the stored file is replaced is [Saving](saving.md#when-the-stored-f
 | `stored_file_changed` | The tab's `blob` is no longer `from`: someone replaced it first                    |
 | `live_changes_moved`  | The room holds changes the new file lacks: its fingerprint is not `at`. Bake again |
 | `blob_missing`        | The document's owner does not hold `blob` at `size`                                |
+| `not_an_addition`     | A Participant's `signed` file does not begin with the stored file byte for byte    |
 | `files_unavailable`   | The server has no file storage                                                     |
 
 - **Otherwise, in one transaction**: the tab's row names the new `blob` and `size`, the live changes are emptied but

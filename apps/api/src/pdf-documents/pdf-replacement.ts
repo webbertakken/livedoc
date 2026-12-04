@@ -12,7 +12,8 @@ import {
 } from '@livedoc/api-schema';
 import { FILE_TAB_MAX_BYTES, isBlobKey, pdfTabOf, type BlobKey } from '@livedoc/document';
 import { PDF_MAX_PAGES, PdfLiveChanges, PdfStoredReplacement } from '@livedoc/pdf-documents';
-import { documentOwnerBlobSize } from '../db/blobs';
+import { documentOwnerBlob } from '../db/blobs';
+import { isAdditionTo } from './pdf-addition';
 import type {
   LiveTabReplace,
   LiveTabReplacement,
@@ -33,7 +34,12 @@ export type PdfStoredAsked = {
 };
 
 /** The least level each reason asks (live-editing-and-storage.md "Share roles"). */
-const REASON_LEVEL: Record<PdfStoredReason, AccessLevel> = { budget: 'edit', flattened: 'edit' };
+const REASON_LEVEL: Record<PdfStoredReason, AccessLevel> = {
+  budget: 'edit',
+  flattened: 'edit',
+  // F7, ruled: a Participant signs with a certificate, by an addition (signing.md "Share roles").
+  signed: 'participate',
+};
 
 const isCount = (value: unknown, most: number): value is number =>
   typeof value === 'number' && Number.isInteger(value) && value >= 1 && value <= most;
@@ -62,8 +68,11 @@ async function judge(asking: LiveTabReplacementAsked): Promise<LiveTabReplacemen
   const before = PdfLiveChanges.load(asking.stored);
   if ((await PdfLiveChanges.fingerprint(before)) !== asked.at) return refused('live_changes_moved');
   if (!env.FILES) return refused('files_unavailable');
-  if ((await documentOwnerBlobSize(env, documentId, asked.blob)) !== asked.size)
-    return refused('blob_missing');
+  const held = await documentOwnerBlob(env, documentId, asked.blob);
+  if (held?.size !== asked.size) return refused('blob_missing');
+  // An Editor replaces by any trigger; anyone else's new file must be an addition to the stored file.
+  if (!levelAtLeast(asking.level, 'edit') && !(await isAdditionTo(env.FILES, held, file)))
+    return refused('not_an_addition');
   // The live changes stand on the new file from here, holding only the comment threads.
   const state = PdfStoredReplacement.stateOn(before, asked);
   const { blob, size, pages, reason, from } = asked;

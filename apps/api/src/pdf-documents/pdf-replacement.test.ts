@@ -322,6 +322,37 @@ describe('replacing the stored file', () => {
     expect(told).toEqual([refusedBy('blob_missing'), refusedBy('blob_missing')]);
   });
 
+  // signing.md "Certificate signatures", "Share roles" (F7): a Participant replaces it by a signature alone, and only
+  // by an addition to the stored file; an Editor by any trigger.
+  it('takes a Participant’s signed file that is an addition, and refuses one that is not', async () => {
+    const participant = { ...editor, level: 'participate' as const };
+    const { tabs, told } = room();
+    const rewritten = bytesOf('%PDF-1.7\nthe file written anew, longer than it came\n%%EOF\n');
+    const other = await store(rewritten);
+    expect(await tabs.replace(participant, await asking({ reason: 'budget' }))).toBe(false);
+    expect(
+      await tabs.replace(
+        participant,
+        await asking({ reason: 'signed', blob: other, size: rewritten.byteLength }),
+      ),
+    ).toBe(false);
+    expect(told).toEqual([refusedBy('level_too_low'), refusedBy('not_an_addition')]);
+    expect(await tabs.replace(participant, await asking({ reason: 'signed' }))).toBe(true);
+    expect((await getTab(db.env, 'D', 't1'))?.blob).toBe(second);
+  });
+
+  it('takes an Editor’s signed file whatever it begins with', async () => {
+    const { tabs } = room();
+    const rewritten = bytesOf('%PDF-1.7\nthe file written anew, longer than it came\n%%EOF\n');
+    const other = await store(rewritten);
+    expect(
+      await tabs.replace(
+        editor,
+        await asking({ reason: 'signed', blob: other, size: rewritten.byteLength }),
+      ),
+    ).toBe(true);
+  });
+
   it('refuses where the server has no file storage', async () => {
     const { tabs, told } = room();
     delete db.env.FILES;

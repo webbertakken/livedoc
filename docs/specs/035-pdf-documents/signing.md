@@ -4,9 +4,11 @@
 signatures a file arrives with (how each is encoded, its time by the signer's clock, its reason, what it covers, what
 a certifying one allows, whom its certificate names) and checks each; the signatures panel, the title row's signature
 chip and the two signed notices; drawn signatures and initials (the dialog's three ways, keeping them, the Sign
-control, placing by a press, by Enter or into a signature field, Manage signatures, the panel's drawn rows). Not
-built: View signed version, Compare with now, the changes listed under what a signature covers, the visible
-signature's page button, signing and certifying.
+control, placing by a press, by Enter or into a signature field, Manage signatures, the panel's drawn rows); signing
+with a certificate, not visible, at B-B. Not built: View signed version, Compare with now, the changes listed under
+what a signature covers, the visible signature's page button, a visible certificate signature, Lock after signing,
+the list of what a signature will cover, time stamps (B-T, B-LT, a time stamp alone, verification information after
+signing) and certifying.
 
 Two things are called a signature, and a [PDF document](pdf-document.md) has both (ruling C4): a **drawn signature**,
 a picture of a signature placed on a page, and a **certificate signature**, a cryptographic signature over the file's
@@ -68,9 +70,19 @@ document out for signature, and certificates issued by LiveDoc, are left out. Si
   `.pfx`) and gives its password; the dialog shows whom the certificate names, who issued it and when it expires.
   They may add a **reason**, a **place** and contact details, and choose **visible** (a box they drag on a page, or an
   empty signature field) or **not visible**.
+- **The dialog** `(default)`, "Sign with a certificate", takes two steps. First **Certificate file** (**Choose
+  file…**, a `.p12` or `.pfx` of at most `PDF_CERTIFICATE_FILE_MAX_BYTES`) and **Password**, then **Continue**,
+  which reads the file here and empties the password field. Then it names the certificate ("Ada Lovelace, issued by
+  Analytical Engines CA, expires 1 January 2036"), offers **Reason**, **Place** and **Contact details** (each at most
+  `PDF_SIGNATURE_FIELD_MAX_CHARS`, trimmed), says "Time from this computer: 4 December 2026, 17:20", and ends in
+  **Sign**, with **Back** to choose another file and **Cancel**. While it signs, Sign reads "Signing…" and nothing in
+  the dialog can be changed; signed, the dialog closes and the panel lists the new signature. A refusal is said in
+  the dialog, under its step's fields, and keeps what was given there, so Sign can be pressed again `(default)`.
 - **The certificate file never leaves the browser.** It is read by the page's own code, never uploaded, stored,
   logged or sent to the room; its key is imported as non-extractable where the browser allows and dropped when the
-  dialog closes. LiveDoc's servers never see the key or its password.
+  dialog closes. A certificate is refused before signing where it is not valid on this computer's clock, or where
+  its key usage names neither digital signatures nor non-repudiation. LiveDoc's servers never see the key or its
+  password.
 - **What is signed is the bake**: the stored file with every live change written in. The signature is appended as an
   addition (PAdES, `ETSI.CAdES.detached`), and **the signed file becomes the stored file**, for everyone, in one step
   ([Saving](saving.md#when-the-stored-file-is-replaced)). Changes made after it sit on top as live changes.
@@ -92,6 +104,10 @@ document out for signature, and certificates issued by LiveDoc, are left out. Si
   verification information**, which appends the revocation data for that signature as an addition.
 - **Several signatures**: a signed file is signed again as an addition; each earlier signature stays valid and covers
   the state it signed.
+- **The signed file is checked by the room**: a Participant's must begin with the stored file byte for byte, as an
+  addition does, or the room refuses it (`not_an_addition`,
+  [Live editing and storage](live-editing-and-storage.md#replacing-the-stored-file)); an Editor may replace the
+  stored file by any trigger.
 - **A file that cannot take an addition** (a repaired one) is not signed: "This PDF was damaged when it arrived.
   Download a repaired copy and sign that." ([Opening](opening.md#damaged-files))
 - **Removing a certificate signature** is clearing its signature field, an Editor's act that says what it does: the
@@ -182,6 +198,7 @@ those and marks.
 | `PDF_INITIALS_WIDTH_PT`           | 72        | `(default)` Drawn initials' natural width                                                          |
 | `PDF_SIGNATURE_PICTURE_MAX_BYTES` | 1,048,576 | `(default)` An uploaded signature picture; larger is scaled down                                   |
 | `PDF_CERTIFICATE_FILE_MAX_BYTES`  | 1,048,576 | `(default)` A certificate file; real ones are a few kilobytes                                      |
+| `PDF_SIGNATURE_FIELD_MAX_CHARS`   | 200       | `(default)` A reason, a place or contact details given when signing                                |
 | `PDF_SIGNATURE_RESERVED_BYTES`    | 32,768    | `(default)` Room kept in the file for the signature's bytes; a B-B signature is about 25 KB in all |
 | `PDF_MAX_SIGNATURES`              | 1,000     | `(default)` Signatures read from one file; more are kept in the file and not listed                |
 | `PDF_SIGNATURE_MAX_BYTES`         | 1,048,576 | `(default)` One signature's bytes read; a signature with its certificates is tens of kilobytes     |
@@ -214,7 +231,9 @@ F7, ruled: a Participant signs, with drawn and with certificate signatures.
   `Pdf · Added · Certification.<NoChanges|FillAndSign|FillSignAndMark>`, `Pdf · Opened · SignedVersion`,
   `Pdf · Selected · InvalidateSignatures.<Edit|Cancel>`. Never a signer's name, a reason or a certificate's contents.
 - Fingerprints: `[pdf] signatures-checked count=<n> intact=<n> changed=<n> unchecked=<n> ms=<n>`,
-  `[pdf] signed level=<level> bytes=<n> ms=<n>`, `[pdf] sign-refused reason=<reason>`; in the page,
+  `[pdf] signed level=<level> bytes=<n> ms=<n>`, `[pdf] sign-refused reason=<reason>` (`wrong_password`,
+  `not_a_certificate_file`, `expired`, `not_yet_valid`, `not_for_signing`, `damaged`, `changed`, `not_an_addition`,
+  `failed`); in the page,
   `[pdf] signature-placed way=<drawn|typed|uploaded|kept> field=<bool>`, `[pdf] signature-kept kind=<kind>`,
   `[pdf] signature-refused reason=<reason>` where a drawn signature was not made, kept or placed,
   `[pdf] signature-let-go` where one not kept was let go unplaced, `[pdf] signature-removed kind=<kind>` where a kept
@@ -225,12 +244,17 @@ F7, ruled: a Participant signs, with drawn and with certificate signatures.
 
 ## Errors
 
-| When                                             | A person sees                                                                   |
-| ------------------------------------------------ | ------------------------------------------------------------------------------- |
-| The certificate file's password is wrong         | "That password didn't open this certificate file."                              |
-| The file is not a certificate file               | "Choose a .p12 or .pfx file."                                                   |
-| The certificate has expired, or is not yet valid | "This certificate expired on 3 May 2026." **Sign anyway** is not offered        |
-| The certificate may not be used for signing      | "This certificate isn't meant for signing documents."                           |
-| The time stamp authority does not answer         | "The time stamp service didn't answer. Sign with this computer's time instead?" |
-| Someone else replaced the stored file meanwhile  | "This PDF changed while you were signing. Review it and sign again."            |
-| A forbidden change on a certified file           | "The person who certified this PDF doesn't allow that."                         |
+| When                                            | A person sees                                                                   |
+| ----------------------------------------------- | ------------------------------------------------------------------------------- |
+| The certificate file's password is wrong        | "That password didn't open this certificate file."                              |
+| The file is not a certificate file              | "Choose a .p12 or .pfx file."                                                   |
+| The certificate has expired                     | "This certificate expired on 3 May 2026." **Sign anyway** is not offered        |
+| The certificate is not valid yet                | "This certificate is valid from 3 May 2026." `(default)`                        |
+| The file is larger than a certificate file is   | "Choose a .p12 or .pfx file." `(default)`                                       |
+| A file that cannot take an addition             | "This PDF was damaged when it arrived. Download a repaired copy and sign that." |
+| The signature could not be made or stored       | "This PDF couldn't be signed. Try again." `(default)`                           |
+| The certificate may not be used for signing     | "This certificate isn't meant for signing documents."                           |
+| The time stamp authority does not answer        | "The time stamp service didn't answer. Sign with this computer's time instead?" |
+| Someone else replaced the stored file meanwhile | "This PDF changed while you were signing. Review it and sign again."            |
+| A Participant's signing would rewrite the file  | "Signing this PDF rewrites it, which only an Editor can do." `(default)`        |
+| A forbidden change on a certified file          | "The person who certified this PDF doesn't allow that."                         |

@@ -71,3 +71,47 @@ export async function replaceStoredFile(
   };
   return { outcome: 'asked', stored: await room.ask(asking), asking };
 }
+
+/** A replacement asked by a person's act: made, refused by the room by name, or never asked. */
+export type PdfActReplaced =
+  | { readonly outcome: 'stored' }
+  | { readonly outcome: 'refused'; readonly refusal: PdfReplacementRefusalName | null }
+  | { readonly outcome: 'store-failed' | 'changed' };
+
+/**
+ * Stores the new file and asks the room, hearing a refusal as its answer: the room tells a refusal on its own and never
+ * confirms the ask, so a refusal heard settles it. For a person's act (flattening, signing), which waits on the room.
+ */
+export async function replaceHearingRefusal(
+  room: PdfStoredRoom,
+  replacement: PdfReplacement,
+): Promise<PdfActReplaced> {
+  let refusal: PdfReplacementRefusalName | null = null;
+  let heard: () => void = () => {};
+  const refused = new Promise<false>((resolve) => {
+    heard = () => resolve(false);
+  });
+  const offRefused = room.onRefused((name) => {
+    refusal = name;
+    heard();
+  });
+  try {
+    const replaced = await replaceStoredFile(
+      { store: room.store, ask: (asking) => Promise.race([room.ask(asking), refused]) },
+      replacement,
+    );
+    if (replaced.outcome !== 'asked') return { outcome: replaced.outcome };
+    return replaced.stored ? { outcome: 'stored' } : { outcome: 'refused', refusal };
+  } finally {
+    offRefused();
+  }
+}
+
+/** Settles true once `isSaved` holds, false when it has not within `waitMs`, looking every `stepMs`. */
+export async function untilSaved(isSaved: () => boolean, waitMs: number, stepMs: number) {
+  for (let waited = 0; !isSaved(); waited += stepMs) {
+    if (waited >= waitMs) return false;
+    await new Promise((resolve) => setTimeout(resolve, stepMs));
+  }
+  return true;
+}
