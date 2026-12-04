@@ -26,10 +26,13 @@ test('a PDF’s chrome reflows at 400% zoom, nothing of it scrolling sideways', 
   await expect(
     page.locator('[data-region="header"]').getByRole('button', { name: 'More' }),
   ).toBeVisible();
+  // Each region within the window, once the layout has settled at the new width: it is laid out after the resize.
   for (const region of ['header', 'toolbar', 'pagebar']) {
-    const box = (await page.locator(`[data-region="${region}"]`).first().boundingBox())!;
-    expect(box.x, region).toBeGreaterThanOrEqual(0);
-    expect(box.x + box.width, region).toBeLessThanOrEqual(320);
+    const edges = async () => {
+      const box = (await page.locator(`[data-region="${region}"]`).first().boundingBox())!;
+      return [box.x >= 0, box.x + box.width <= 320];
+    };
+    await expect.poll(edges, { message: region }).toEqual([true, true]);
   }
   await page.screenshot({ path: test.info().outputPath('pdf-zoom-400.png') });
 
