@@ -14,7 +14,12 @@ import {
 import { refileHeldWorkerIssues } from './held-refile';
 import type { WorkerIssuesLedger } from './ledger';
 import { handleWorkerIssues } from './route';
-import { realTimeDelivery, sampleDelivery, scanDelivery } from './test-delivery';
+import {
+  realTimeDelivery,
+  sampleDelivery,
+  scanDelivery,
+  untypedApiScanDelivery,
+} from './test-delivery';
 import { ledgerBinding, testLedger } from './test-ledger';
 
 // docs/specs/016-platform/worker-issues.md: "The receiver" (every row of its outcome table), "Once only", "The issue
@@ -535,6 +540,22 @@ describe('POST /api/worker-issues, a scan alert', () => {
     );
   });
 
+  it('logs a scan that names no count and no times as null', async () => {
+    const warn = vi.spyOn(console, 'warn');
+    const delivery = scanDelivery({ service: 'docs-nu-router' });
+    const {
+      occurrences: _o,
+      first_observed: _f,
+      last_observed: _l,
+      ...issue
+    } = delivery.data.issue;
+    await post({ ...delivery, text: '', data: { ...delivery.data, issue } });
+    expect(warn).toHaveBeenCalledWith(
+      '[worker-issues] scan.logged',
+      expect.objectContaining({ count: null, firstSeen: null, lastSeen: null }),
+    );
+  });
+
   // worker-issues.md "Vulnerability scans": Cloudflare sends some scan alerts with no usable type.
   it.each(['ISSUE_TYPE_INVALID', null])(
     'logs a router scan sent with type %s, filing nothing, with its count',
@@ -569,7 +590,7 @@ describe('POST /api/worker-issues, a scan alert', () => {
 
   it('logs a repeat of the day digest that names no issue', async () => {
     const info = vi.spyOn(console, 'info');
-    await post(scanDelivery({ runId: 'run_a' }));
+    await post(scanDelivery({ runId: 'run_a', status: 200 }));
     expect((await post(scanDelivery({ runId: 'run_b', service: null }))).body).toEqual({
       outcome: 'repeat',
     });
@@ -587,6 +608,7 @@ describe('POST /api/worker-issues, a scan alert', () => {
 
   it('files the first answered scan of a day as its one digest card, and emails once', async () => {
     vi.useFakeTimers({ toFake: ['Date'], now: Date.parse('2026-11-28T06:00:00Z') });
+    ledger.countProbeAnswer(Date.now());
     expect((await post(scanDelivery({ runId: 'run_a' }))).body).toEqual({
       outcome: 'filed',
       number: 1,
@@ -603,9 +625,9 @@ describe('POST /api/worker-issues, a scan alert', () => {
 
   it('files the next day its own digest', async () => {
     vi.useFakeTimers({ toFake: ['Date'], now: Date.parse('2026-11-28T23:59:00Z') });
-    await post(scanDelivery({ runId: 'run_a' }));
+    await post(scanDelivery({ runId: 'run_a', status: 200 }));
     vi.setSystemTime(Date.parse('2026-11-29T00:01:00Z'));
-    expect((await post(scanDelivery({ runId: 'run_b' }))).body).toEqual({
+    expect((await post(scanDelivery({ runId: 'run_b', status: 200 }))).body).toEqual({
       outcome: 'filed',
       number: 2,
     });
@@ -616,7 +638,91 @@ describe('POST /api/worker-issues, a scan alert', () => {
     for (let i = 0; i < WORKER_ISSUES_HELD_MAX; i += 1)
       ledger.hold(`k${i}`, { trigger: 'unknown' }, i);
     d1Down = true;
-    expect((await post(scanDelivery({ runId: 'run_a' }))).status).toBe(503);
+    expect((await post(scanDelivery({ runId: 'run_a', status: 200 }))).status).toBe(503);
     expect(ledger.claim('scan-digest:2026-11-28', Date.now())).toBe('new');
+  });
+});
+
+// docs/specs/016-platform/worker-issues.md "Vulnerability scans", "Probe answers": a scan on the api or the mcp that
+// names no status is told by the probe answers they record.
+describe('POST /api/worker-issues, a scan on the api or the mcp that names no status', () => {
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['Date'], now: Date.parse('2026-12-04T14:40:00Z') });
+  });
+  afterEach(() => {
+    vi.restoreAllMocks();
+    vi.useRealTimers();
+  });
+
+  it('logs it at warn, filing nothing, when no probe was answered that day or the day before', async () => {
+    const warn = vi.spyOn(console, 'warn');
+    ledger.countProbeAnswer(Date.parse('2026-12-02T10:00:00Z'));
+    for (const service of ['docs-nu-api', 'docs-nu-mcp'])
+      expect(await post(scanDelivery({ service, runId: `run_${service}` }))).toMatchObject({
+        status: 200,
+        body: { outcome: 'logged' },
+      });
+    expect(await cards()).toEqual([]);
+    expect(storedRows()).toEqual([]);
+    expect(sent).toEqual([]);
+    expect(warn).toHaveBeenCalledWith(
+      '[worker-issues] scan.logged',
+      expect.objectContaining({ why: 'no_probe_answers', worker: 'docs-nu-mcp', probeAnswers: 0 }),
+    );
+  });
+
+  // Card 77's shape: logged, with what Cloudflare counted, while the api answered no probe.
+  it('logs an untyped low-risk secret-files scan on the api, with its count', async () => {
+    const warn = vi.spyOn(console, 'warn');
+    expect(await post(untypedApiScanDelivery())).toMatchObject({
+      status: 200,
+      body: { outcome: 'logged' },
+    });
+    expect(await cards()).toEqual([]);
+    expect(sent).toEqual([]);
+    expect(warn).toHaveBeenCalledWith('[worker-issues] scan.logged', {
+      why: 'no_probe_answers',
+      worker: 'docs-nu-api',
+      issueId: 'iss_untyped_api_scan',
+      title: 'Potential vulnerability scan · secret-files · low risk',
+      type: 'invalid',
+      status: null,
+      count: 249,
+      firstSeen: '2026-11-22T18:12:51.000Z',
+      lastSeen: '2026-12-04T14:38:01.000Z',
+      probeAnswers: 0,
+    });
+  });
+
+  it("files card 77's shape as the day's digest once a probe was answered", async () => {
+    const info = vi.spyOn(console, 'info');
+    ledger.countProbeAnswer(Date.now());
+    expect((await post(untypedApiScanDelivery())).body).toEqual({ outcome: 'filed', number: 1 });
+    expect(sent).toHaveLength(1);
+    expect(info).toHaveBeenCalledWith('[worker-issues] scan.answered', {
+      worker: 'docs-nu-api',
+      probeAnswers: 1,
+    });
+  });
+
+  it('files it when a probe was answered just before midnight', async () => {
+    ledger.countProbeAnswer(Date.parse('2026-12-03T23:59:59Z'));
+    vi.setSystemTime(Date.parse('2026-12-04T00:00:30Z'));
+    expect((await post(scanDelivery())).body).toEqual({ outcome: 'filed', number: 1 });
+  });
+
+  it('files it when the probe answers cannot be read', async () => {
+    const info = vi.spyOn(console, 'info');
+    ledgerDown = true;
+    expect((await post(untypedApiScanDelivery())).body).toEqual({ outcome: 'filed', number: 1 });
+    expect(info).toHaveBeenCalledWith('[worker-issues] scan.answered', {
+      worker: 'docs-nu-api',
+      probeAnswers: null,
+    });
+  });
+
+  it('files it when there is no ledger to read', async () => {
+    delete (db.env as Partial<Env>).WORKER_ISSUES_LEDGER;
+    expect((await post(scanDelivery())).body).toEqual({ outcome: 'filed', number: 1 });
   });
 });

@@ -1,11 +1,14 @@
 // The worker issues ledger (docs/specs/016-platform/worker-issues.md "Vocabulary", "Once only", "During an outage"):
 // one SQLite-backed Durable Object holding what must outlive a D1 outage, which is when errors arrive. The delivery
-// keys seen, the cards neither the board nor D1 could take, the operator's address and the emails sent this hour.
+// keys seen, the cards neither the board nor D1 could take, the operator's address, the emails sent this hour and
+// the probe answers ("Probe answers").
 // One instance, so two copies of a delivery arriving together are told apart by its storage's single writer.
 import { DurableObject } from 'cloudflare:workers';
 import { parseWorkerIssue, type WorkerIssue } from '@livedoc/api-schema';
 import type { Env } from '../types';
+import { utcDayOf } from './utc-day';
 import {
+  PROBE_ANSWERS_KEPT_MS,
   WORKER_ISSUES_EMAILS_PER_HOUR,
   WORKER_ISSUES_EMAIL_WINDOW_MS,
   WORKER_ISSUES_HELD_MAX,
@@ -18,6 +21,7 @@ const SCHEMA = `
   CREATE TABLE IF NOT EXISTS deliveries (key TEXT PRIMARY KEY, at INTEGER NOT NULL);
   CREATE TABLE IF NOT EXISTS held (key TEXT PRIMARY KEY, issue TEXT NOT NULL, at INTEGER NOT NULL);
   CREATE TABLE IF NOT EXISTS emails (at INTEGER NOT NULL);
+  CREATE TABLE IF NOT EXISTS probe_answers (day TEXT PRIMARY KEY, n INTEGER NOT NULL);
   CREATE TABLE IF NOT EXISTS operator (id INTEGER PRIMARY KEY CHECK (id = 1), address TEXT NOT NULL, at INTEGER NOT NULL);
 `;
 
@@ -113,5 +117,24 @@ export class WorkerIssuesLedger extends DurableObject<Env> {
     if ((row?.n ?? 0) >= WORKER_ISSUES_EMAILS_PER_HOUR) return false;
     this.sql.exec('INSERT INTO emails (at) VALUES (?)', now);
     return true;
+  }
+
+  // One probe answered `2xx` by the api or the mcp, counted on its UTC day; days past their keeping are dropped.
+  countProbeAnswer(now: number): void {
+    this.sql.exec('DELETE FROM probe_answers WHERE day < ?', utcDayOf(now - PROBE_ANSWERS_KEPT_MS));
+    this.sql.exec(
+      'INSERT INTO probe_answers (day, n) VALUES (?, 1) ON CONFLICT(day) DO UPDATE SET n = n + 1',
+      utcDayOf(now),
+    );
+  }
+
+  // How many probes were answered `2xx` on the given UTC days (`YYYY-MM-DD`), together.
+  probeAnswers(days: readonly string[]): number {
+    return days.reduce((sum, day) => {
+      const [row] = this.sql
+        .exec<{ n: number }>('SELECT n FROM probe_answers WHERE day = ?', day)
+        .toArray();
+      return sum + (row?.n ?? 0);
+    }, 0);
   }
 }

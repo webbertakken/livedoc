@@ -10,11 +10,15 @@ import { cors } from 'hono/cors';
 import type { Env } from './env';
 import { buildServer } from './server';
 import { registerOauthRoutes } from './oauth';
+import { probeAnswers } from './probe-answers';
 import { runInRequest } from './request-scope';
 
 export type { Env };
 
 const app = new Hono<{ Bindings: Env }>();
+
+// docs/specs/016-platform/worker-issues.md "Probe answers": a 2xx given to a probe path is counted, after it goes.
+app.use('*', probeAnswers);
 
 // MCP clients call from arbitrary origins; the Bearer token is the
 // authorization, not the origin, so CORS is permissive.

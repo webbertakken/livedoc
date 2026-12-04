@@ -55,6 +55,13 @@ CONSENT_BASE_URL = "https://docs.nu"
 binding = "API"
 service = "docs-nu-api"
 
+# The api's ProbeAnswers entrypoint (docs/specs/016-platform/worker-issues.md "Probe answers"): every 2xx this worker
+# gives a probe path is counted in the api's worker issues ledger, so a scan alert on the mcp is told, not guessed.
+[[services]]
+binding = "PROBE_ANSWERS"
+service = "docs-nu-api"
+entrypoint = "ProbeAnswers"
+
 # OAuth 2.1 state (docs/specs/015-api/mcp-server.md §3): client registrations, authorize sessions, and
 # codes — all short TTLs. Provision with `wrangler kv namespace create OAUTH_KV`
 # and paste the id here (the api worker needs no KV; token storage stays in D1).

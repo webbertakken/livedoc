@@ -53,6 +53,7 @@ import { handleOauthExchange } from './routes/oauth';
 import { DocumentRoom } from './document-room/document-room';
 import { LegacyDocumentRoom } from './document-room/legacy-document-room';
 import { WorkerIssuesLedger } from './worker-issues/ledger';
+import { noteProbeAnswer, ProbeAnswers } from './worker-issues/probe-answers';
 import { CORS_HEADERS, forbidden, json, notFound, payloadTooLarge, rateLimited } from './responses';
 import { failedRequestResponse } from './request-failure';
 import { withReadRetry } from './safe-read-retry';
@@ -116,7 +117,7 @@ import { backgroundWaitUntil } from './background';
 import type { Env } from './types';
 import { discardUnreadBody } from './unread-body';
 
-export { DocumentRoom, LegacyDocumentRoom, WorkerIssuesLedger };
+export { DocumentRoom, LegacyDocumentRoom, ProbeAnswers, WorkerIssuesLedger };
 
 // Per-owner write rate limit (security audit item). Returns true
 // when the caller is over the configured cap (wrangler.toml's
@@ -533,6 +534,8 @@ const worker = {
       response = failedRequestResponse(err, request, env, executionCtx);
     }
     await discardUnreadBody(request);
+    // docs/specs/016-platform/worker-issues.md "Probe answers": a 2xx given to a probe path is counted, after it goes.
+    noteProbeAnswer(env, request, response, executionCtx && ((p) => executionCtx.waitUntil(p)));
     return withServerRelease(withServerTiming(response, timing), env.BUILD_ID);
   },
 

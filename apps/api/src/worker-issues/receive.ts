@@ -16,7 +16,7 @@ import { deliveryKey, type DeliveryKey } from './delivery-key';
 import { ledgerCall, workerIssuesLedger, type LedgerStub } from './ledger-client';
 import { emailOperator } from './operator-email';
 import { readWorkerIssuePayload } from './payload';
-import { scanDigestKey, scanVerdictOf } from './scan-alert';
+import { probeAnswerDays, scanDigestKey, scanVerdictOf } from './scan-alert';
 
 export const WORKER_ISSUES_AUTH_HEADER = 'cf-webhook-auth';
 
@@ -63,6 +63,36 @@ function parseJson(text: string): { ok: true; value: unknown } | { ok: false } {
   } catch {
     return { ok: false };
   }
+}
+
+type ScanReading =
+  | { kind: 'not_scan' }
+  | {
+      kind: 'not_answered';
+      why: 'static_site' | 'status' | 'no_probe_answers';
+      probeAnswers: number | null;
+    }
+  | { kind: 'answered' };
+
+// docs/specs/016-platform/worker-issues.md "Vulnerability scans": a scan on the api or the mcp that names no status is
+// answered unless their probe answers of its day and the day before are read, and none; unread counts as answered.
+async function readScan(
+  issue: WorkerIssue,
+  ledger: LedgerStub | null,
+  now: number,
+): Promise<ScanReading> {
+  const verdict = scanVerdictOf(issue);
+  if (verdict.kind === 'not_answered') return { ...verdict, probeAnswers: null };
+  if (verdict.kind !== 'by_probe_answers') return verdict;
+  const probeAnswers = await ledgerCall(ledger, 'probeAnswers', (l) =>
+    l.probeAnswers(probeAnswerDays(now)),
+  );
+  if (probeAnswers === 0) return { kind: 'not_answered', why: 'no_probe_answers', probeAnswers };
+  console.info('[worker-issues] scan.answered', {
+    worker: issue.worker,
+    probeAnswers: probeAnswers ?? null,
+  });
+  return { kind: 'answered' };
 }
 
 type CardOutcome =
@@ -149,10 +179,12 @@ export async function receiveWorkerIssue(ctx: RouteContext): Promise<Response> {
 
   const { issue, runId } = payload;
   const now = Date.now();
-  const scan = scanVerdictOf(issue);
-  if (scan === 'not_answered') {
+  const ledger = workerIssuesLedger(env);
+  const scan = await readScan(issue, ledger, now);
+  if (scan.kind === 'not_answered') {
     // At warn: a scan not filed is still seen, with what Cloudflare counted (worker-issues.md "Vulnerability scans").
     console.warn('[worker-issues] scan.logged', {
+      why: scan.why,
       worker: issue.worker ?? null,
       issueId: issue.issueId ?? null,
       title: issue.title,
@@ -161,11 +193,12 @@ export async function receiveWorkerIssue(ctx: RouteContext): Promise<Response> {
       count: issue.count ?? null,
       firstSeen: issue.firstSeen ?? null,
       lastSeen: issue.lastSeen ?? null,
+      probeAnswers: scan.probeAnswers,
     });
     return json({ outcome: 'logged' });
   }
   const key: DeliveryKey =
-    scan === 'answered'
+    scan.kind === 'answered'
       ? { key: scanDigestKey(now), kind: 'scan-digest' }
       : await deliveryKey(payload.payload, runId);
   console.info('[worker-issues] delivery.received', {
@@ -174,7 +207,6 @@ export async function receiveWorkerIssue(ctx: RouteContext): Promise<Response> {
     issueId: issue.issueId ?? null,
     key: key.kind,
   });
-  const ledger = workerIssuesLedger(env);
   if ((await ledgerCall(ledger, 'claim', (l) => l.claim(key.key, now))) === 'repeat') {
     console.info('[worker-issues] delivery.repeat', {
       issueId: issue.issueId ?? null,
