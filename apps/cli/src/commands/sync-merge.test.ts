@@ -196,6 +196,9 @@ describe('sync merging a text document file', () => {
     expect((await sync(io)).out[0]).toBe(
       `? ${P}: not sent: The api refused the file (forbidden_operation).; kept, never written over`,
     );
+    // LiveDoc kept moving through the merge's attempts: kept, merged again at the next sync.
+    host.refuseSend = { status: 412, error: 'stale_sheet' };
+    expect((await sync(io)).out[0]).toBe(RAN);
     host.refuseSend = { status: 503, error: 'busy' };
     const failed = await sync(io);
     expect(failed.out[0]).toMatch(/^! "Launch plan": .+; files kept$/);

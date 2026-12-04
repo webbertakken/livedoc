@@ -12,6 +12,13 @@ import { NATIVE_ADAPTERS } from './native/registry';
 // What a merge of the adapter's files merges, as the report says it.
 const mergesOf = (adapter: string) => NATIVE_ADAPTERS.find((a) => a.kind === adapter)!.merges;
 
+// What a native file is read as, by its extension: "a text document", "a spreadsheet".
+const nounOfPath = (path: string) => {
+  const extension = path.slice(path.lastIndexOf('.')).toLowerCase();
+  const adapter = NATIVE_ADAPTERS.find((a) => a.extensions.includes(extension))!;
+  return `a ${adapter.kind.replace(/-/g, ' ')}`;
+};
+
 export type LineContext = {
   // A path relative to the mirror directory, as the working directory reaches it.
   pathOf: (rel: string) => string;
@@ -59,7 +66,7 @@ function nativeRefuseLine(
     case 'lowered-changed':
       return `! ${p}: level ${action.detail} keeps no native files, but this one changed here; kept. Delete it to let it go`;
     case 'unreadable-file':
-      return `? ${p}: does not read as a text document (${action.detail}); kept, never written over`;
+      return `? ${p}: does not read as ${nounOfPath(action.path)} (${action.detail}); kept, never written over`;
     case 'not-sent':
       return `? ${p}: not sent: ${action.detail}; kept, never written over`;
     case 'not-deleted':
