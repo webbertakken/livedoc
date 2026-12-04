@@ -2,14 +2,7 @@
 // `.pfx` read in the browser, its key imported again as non-extractable, the certificate refused where it is not
 // valid now or not meant for signing; then a file signed at PAdES B-B as an addition, the time the signer's clock's.
 // Nothing here leaves the page: no file, password or key is stored, sent or logged.
-import {
-  CryptoKeySigner,
-  P12Signer,
-  PDF,
-  type KeyType,
-  type SignatureAlgorithm,
-  type Signer,
-} from '@libpdf/core';
+import { CryptoKeySigner, P12Signer, PDF, type Signer } from '@libpdf/core';
 import * as asn1js from 'asn1js';
 import * as pkijs from 'pkijs';
 import type { SignerCertificate } from '../file-signature';
@@ -20,17 +13,18 @@ import {
 } from '../limits';
 import { certificateFacts } from './signer';
 
-/** Why a certificate file is not signed with (signing.md "Errors"). */
-export type CertificateRefusal =
-  'not_a_certificate_file' | 'wrong_password' | 'expired' | 'not_yet_valid' | 'not_for_signing';
-
 /** A certificate file read: whom it names, and the signer holding its key; or why it is refused. */
 export type CertificateRead =
   | { readonly ok: true; readonly certificate: SignerCertificate; readonly signer: Signer }
+  | CertificateRefused;
+
+/** Why a certificate file is not signed with (signing.md "Errors"); one read but not usable names its certificate. */
+export type CertificateRefused =
+  | { readonly ok: false; readonly reason: 'not_a_certificate_file' | 'wrong_password' }
   | {
       readonly ok: false;
-      readonly reason: CertificateRefusal;
-      readonly certificate?: SignerCertificate;
+      readonly reason: 'expired' | 'not_yet_valid' | 'not_for_signing';
+      readonly certificate: SignerCertificate;
     };
 
 /** Why a file is not signed. */
@@ -71,8 +65,8 @@ async function sealed(signer: P12Signer): Promise<Signer> {
   return new CryptoKeySigner(
     again,
     signer.certificate,
-    signer.keyType as KeyType,
-    signer.signatureAlgorithm as SignatureAlgorithm,
+    signer.keyType,
+    signer.signatureAlgorithm,
     signer.certificateChain,
   );
 }

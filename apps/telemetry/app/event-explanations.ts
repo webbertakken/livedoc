@@ -1092,6 +1092,10 @@ export const EXACT: Readonly<Record<string, string>> = {
     'Someone opened Add signature or Add initials on a PDF document, to make a drawn signature.',
   'UI|Opened|PdfDocumentManageSignaturesDialog':
     'Someone opened Manage signatures on a PDF document, to remove a kept signature or initials.',
+  'Pdf|Added|CertificateSignature.BB':
+    'Someone signed a PDF with their own certificate, the time from their computer, and the signed file became the stored file.',
+  'UI|Opened|PdfDocumentCertificateSignatureDialog':
+    'Someone opened Sign with a certificate on a PDF document, to sign it with their own certificate file.',
   'Pdf|Selected|Tool.Sign': 'Someone took the Sign tool in hand on a PDF document.',
   'Pdf|Created|CustomStamp':
     'Someone made a custom stamp of their own from a picture or a page of a PDF.',

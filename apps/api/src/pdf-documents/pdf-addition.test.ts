@@ -3,7 +3,7 @@
 // through the runtime's digest stream where it has one.
 import { createHash } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
-import { blobKeyOf, type BlobKey } from '@livedoc/document';
+import { blobKeyOf } from '@livedoc/document';
 import { testFilesBucket } from '../blob-store/test-files-bucket';
 import { isAdditionTo, type DigestWriter } from './pdf-addition';
 
@@ -47,7 +47,7 @@ describe('isAdditionTo', () => {
     ['through a digest stream', NodeDigestStream],
   ])('tells an addition from a file written anew, %s', async (_how, Digest) => {
     const bucket = testFilesBucket();
-    const stored = { blob: (await blobKeyOf(STORED)) as BlobKey, size: STORED.byteLength };
+    const stored = { blob: await blobKeyOf(STORED), size: STORED.byteLength };
     const signed = await held(SIGNED, bucket);
     const other = await held(OTHER, bucket);
     expect(await isAdditionTo(bucket, signed, stored, Digest)).toBe(true);

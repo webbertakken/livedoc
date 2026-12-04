@@ -76,7 +76,8 @@ document out for signature, and certificates issued by LiveDoc, are left out. Si
   Analytical Engines CA, expires 1 January 2036"), offers **Reason**, **Place** and **Contact details** (each at most
   `PDF_SIGNATURE_FIELD_MAX_CHARS`, trimmed), says "Time from this computer: 4 December 2026, 17:20", and ends in
   **Sign**, with **Back** to choose another file and **Cancel**. While it signs, Sign reads "Signing…" and nothing in
-  the dialog can be changed; signed, the dialog closes and the panel lists the new signature.
+  the dialog can be changed; signed, the dialog closes and the panel lists the new signature. A refusal is said in
+  the dialog, under its step's fields, and keeps what was given there, so Sign can be pressed again `(default)`.
 - **The certificate file never leaves the browser.** It is read by the page's own code, never uploaded, stored,
   logged or sent to the room; its key is imported as non-extractable where the browser allows and dropped when the
   dialog closes. A certificate is refused before signing where it is not valid on this computer's clock, or where
@@ -231,7 +232,8 @@ F7, ruled: a Participant signs, with drawn and with certificate signatures.
   `Pdf · Selected · InvalidateSignatures.<Edit|Cancel>`. Never a signer's name, a reason or a certificate's contents.
 - Fingerprints: `[pdf] signatures-checked count=<n> intact=<n> changed=<n> unchecked=<n> ms=<n>`,
   `[pdf] signed level=<level> bytes=<n> ms=<n>`, `[pdf] sign-refused reason=<reason>` (`wrong_password`,
-  `not_a_certificate_file`, `expired`, `not_yet_valid`, `not_for_signing`, `damaged`, `changed`, `failed`); in the page,
+  `not_a_certificate_file`, `expired`, `not_yet_valid`, `not_for_signing`, `damaged`, `changed`, `not_an_addition`,
+  `failed`); in the page,
   `[pdf] signature-placed way=<drawn|typed|uploaded|kept> field=<bool>`, `[pdf] signature-kept kind=<kind>`,
   `[pdf] signature-refused reason=<reason>` where a drawn signature was not made, kept or placed,
   `[pdf] signature-let-go` where one not kept was let go unplaced, `[pdf] signature-removed kind=<kind>` where a kept
@@ -254,4 +256,5 @@ F7, ruled: a Participant signs, with drawn and with certificate signatures.
 | The certificate may not be used for signing     | "This certificate isn't meant for signing documents."                           |
 | The time stamp authority does not answer        | "The time stamp service didn't answer. Sign with this computer's time instead?" |
 | Someone else replaced the stored file meanwhile | "This PDF changed while you were signing. Review it and sign again."            |
+| A Participant's signing would rewrite the file  | "Signing this PDF rewrites it, which only an Editor can do." `(default)`        |
 | A forbidden change on a certified file          | "The person who certified this PDF doesn't allow that."                         |

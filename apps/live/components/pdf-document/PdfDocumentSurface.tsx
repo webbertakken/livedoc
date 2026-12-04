@@ -32,6 +32,7 @@ import { sendBlob } from '@/lib/blob-store/send-blob';
 import { watchPdfBudget, type PdfStoredAsking } from '@/lib/pdf-document/pdf-budget-replacement';
 import type { PdfStoredRoom } from '@/lib/pdf-document/pdf-stored-replacement';
 import { usePdfFlatten } from '@/lib/pdf-document/usePdfFlatten';
+import { usePdfCertificateSigning } from '@/lib/pdf-document/usePdfCertificateSigning';
 import { FLATTEN_WARNING, FLATTEN_WARNING_HERE } from '@/lib/pdf-document/pdf-flatten';
 import { pdfLocalStoredRoom } from '@/lib/pdf-document/pdf-local-stored-room';
 import { PdfStoredFiles } from '@/lib/pdf-document/pdf-document-bus';
@@ -120,6 +121,7 @@ import { PdfClearFieldsDialog } from './PdfClearFieldsDialog';
 import { PdfLinkDialog } from './PdfLinkDialog';
 import { PdfPrintDialog } from './PdfPrintDialog';
 import { PdfFlattenDialog } from './PdfFlattenDialog';
+import { CertificateSignatureDialog } from './CertificateSignatureDialog';
 import { PdfFindBar } from './PdfFindBar';
 import { PdfFindResults } from './PdfFindResults';
 import { PdfMarkPropertiesPanel } from './PdfMarkPropertiesPanel';
@@ -305,6 +307,28 @@ export function PdfDocumentSurface({
       [ready, home, level, storedRoom, localStoredRoom, readStampPicture, tabId],
     ),
     onProblem: setProblem,
+  });
+
+  // signing.md "Certificate signatures": an Editor's and a Participant's, in Reviewing as Drawn signature is; a
+  // Participant's signed file must be an addition to the stored file.
+  const certificateSigning = usePdfCertificateSigning({
+    deps: useMemo(
+      () =>
+        ready && marking
+          ? {
+              ...(home === 'room' ? storedRoom : localStoredRoom),
+              tabId,
+              doc: ready.binding.doc,
+              storedFile: ready.storedFile,
+              pages: ready.pages.length,
+              engine: ready.engine,
+              readPicture: readStampPicture,
+              isSaved: ready.binding.isSaved,
+              participant: level !== 'edit',
+            }
+          : null,
+      [ready, marking, home, level, storedRoom, localStoredRoom, readStampPicture, tabId],
+    ),
   });
 
   usePdfThumbnail(ready, marks, scope, home, level);
@@ -623,6 +647,7 @@ export function PdfDocumentSurface({
         : {}),
       ...(ready ? summaryActions : {}),
       ...flatten.actions,
+      ...certificateSigning.actions,
       ...(ready
         ? {
             ...viewChrome.actions,
@@ -671,6 +696,7 @@ export function PdfDocumentSurface({
       download,
       summaryActions,
       flatten.actions,
+      certificateSigning.actions,
       ready,
       viewChrome,
       panels.actions,
@@ -908,6 +934,7 @@ export function PdfDocumentSurface({
       <SignatureDialog {...tools.signatureDialog} />
       <ManageSignaturesDialog {...tools.manageSignaturesDialog} />
       <PdfPrintDialog {...printing.dialog} count={pages?.length ?? 0} current={viewer.page} />
+      <CertificateSignatureDialog signing={certificateSigning.signing} />
       <PdfFlattenDialog
         flattening={flatten.flattening}
         count={pages?.length ?? 0}

@@ -1880,6 +1880,15 @@ export const PDF_FLATTENED = chart(
   { types: ['Flattened.Marks', 'Flattened.Fields', 'Flattened.Both'], rising: 'neutral' },
 );
 
+// signing.md "Certificate signatures": a PDF signed with a person's certificate, by the level signed at.
+export const PDF_CERTIFICATE_SIGNATURES_ADDED = chart(
+  'Pdf',
+  'Added',
+  'PDFs Signed With a Certificate',
+  'A PDF document signed with a person’s own certificate, the signed file becoming its stored file, by the level signed at.',
+  { types: ['CertificateSignature.BB'], rising: 'good' },
+);
+
 export const PDF_CUSTOM_STAMPS_DELETED = chart(
   'Pdf',
   'Deleted',
@@ -2142,6 +2151,7 @@ export const PDF_DOCUMENTS: MetricStack = {
     PDF_FIELDS_CLEARED,
     PDF_REMEMBERED_ENTRIES_FORGOTTEN,
     PDF_FLATTENED,
+    PDF_CERTIFICATE_SIGNATURES_ADDED,
     PDFS_EXPORTED,
     PDF_PAGE_DISPLAYS,
     PDF_VIEW_TURNS,

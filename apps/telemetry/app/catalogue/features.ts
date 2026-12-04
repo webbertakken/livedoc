@@ -1710,6 +1710,13 @@ export const PDF_MANAGE_SIGNATURES_DIALOG_OPENED = opened(
   (t) => t === 'PdfDocumentManageSignaturesDialog',
 );
 
+// Sign with a certificate opened (docs/specs/035-pdf-documents/signing.md "Certificate signatures").
+export const PDF_CERTIFICATE_SIGNATURE_DIALOG_OPENED = opened(
+  'PDF Certificate Signature Dialog',
+  'Sign with a certificate opened on a PDF document, from Insert > Signature > Certificate signature.',
+  (t) => t === 'PdfDocumentCertificateSignatureDialog',
+);
+
 // Manage stamps opened (docs/specs/035-pdf-documents/custom-stamps.md "Managing them").
 export const PDF_MANAGE_STAMPS_DIALOG_OPENED = opened(
   'PDF Manage Stamps Dialog',
@@ -1771,6 +1778,7 @@ export const PANELS_OPENED: MetricStack = {
     PDF_MANAGE_STAMPS_DIALOG_OPENED,
     PDF_SIGNATURE_DIALOG_OPENED,
     PDF_MANAGE_SIGNATURES_DIALOG_OPENED,
+    PDF_CERTIFICATE_SIGNATURE_DIALOG_OPENED,
     TEXT_DOCUMENT_CONTEXT_MENU_OPENED,
     SPREADSHEET_CONTEXT_MENU_OPENED,
     TEXT_DOCUMENT_MORE_FONTS_OPENED,

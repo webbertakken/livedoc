@@ -47,7 +47,7 @@ export type PdfSigningDeps = PdfStoredRoom & {
 export async function signStoredFile(deps: PdfSigningDeps, sign: SignBaked): Promise<SignOutcome> {
   const { doc, tabId } = deps;
   const started = Date.now();
-  const refused = (reason: Exclude<SignOutcome, 'signed'>, why = reason): SignOutcome => {
+  const refused = (reason: Exclude<SignOutcome, 'signed'>, why: string = reason): SignOutcome => {
     debugLog(`[pdf] sign-refused reason=${reason}`, why);
     return reason;
   };

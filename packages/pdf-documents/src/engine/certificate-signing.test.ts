@@ -56,10 +56,10 @@ describe('reading a certificate file', () => {
   it('refuses one expired, one not valid yet and one not meant for signing, saying when', async () => {
     const expired = await readCertificateFile(certificate('expired'), PASSWORD, NOW);
     expect(expired).toMatchObject({ ok: false, reason: 'expired' });
-    expect(!expired.ok && expired.certificate?.validTo).toBe(Date.UTC(2020, 11, 31));
+    expect(expired).toMatchObject({ certificate: { validTo: Date.UTC(2020, 11, 31) } });
     const future = await readCertificateFile(certificate('future'), PASSWORD, NOW);
     expect(future).toMatchObject({ ok: false, reason: 'not_yet_valid' });
-    expect(!future.ok && future.certificate?.validFrom).toBe(Date.UTC(2070, 0, 1));
+    expect(future).toMatchObject({ certificate: { validFrom: Date.UTC(2070, 0, 1) } });
     expect(await readCertificateFile(certificate('encipher'), PASSWORD, NOW)).toMatchObject({
       ok: false,
       reason: 'not_for_signing',
