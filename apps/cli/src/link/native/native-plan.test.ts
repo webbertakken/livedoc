@@ -5,6 +5,7 @@ import type { SyncRecord } from '../sync-record';
 import type { RecordRead } from '../sync-records';
 import { planNative, type NativeDoc, type NativePlanInput } from './native-plan';
 import { nameProblemText } from './portable-name';
+import { SPREADSHEET_ADAPTER } from './spreadsheet-adapter';
 import { TEXT_DOCUMENT_ADAPTER } from './text-document-adapter';
 
 // The blueprint's state table (plans/0026 Phase 1; native-files.md "Sync states"), row by row, on the pure plan.
@@ -73,6 +74,19 @@ describe('planNative at files', () => {
   it('rewrites the file when the native tab changed, though the revision did not', () => {
     const { actions } = plan({ docs: [doc({ tabId: 'w2', fact: readable(3, 'w2') })] });
     expect(actions[0]).toMatchObject({ kind: 'native-write', reason: 'behind', from: null });
+  });
+
+  it('keeps a spreadsheet in step when another of its sheet tabs is the native one: its file holds them all', () => {
+    const sheets = doc({
+      adapter: SPREADSHEET_ADAPTER,
+      tabId: 'w2',
+      fact: readable(1, 'w2'),
+      rev: 3,
+      record: record({ path: 'Plan.fods' }),
+      extension: '.fods',
+    });
+    const { actions } = plan({ docs: [sheets], hashes: new Map([['Plan.fods', HASH]]) });
+    expect(actions[0]).toMatchObject({ kind: 'native-none', rev: 3 });
   });
 
   it('keeps transient, unreadable and gone documents as the mirror flow does', () => {

@@ -242,6 +242,8 @@ list of the sheet's own writes, the editor's unit, applied as one. It holds for 
 - **Recorded** in the document's room beside the sheet: the writes as they landed, their inverse, and the state it
   left every cell and every chart, rule and banding it touched in (D265). A changeset that changes nothing is not
   recorded (CS11).
+- **A cell** is its input, its format and its note: a changeset that only notes a cell changes it, counted as
+  changed, and its revert takes the note back.
 - **History.** The document's changesets list holds its sheet changesets among its tab ones, each naming its sheet,
   its counts being cells added, changed and removed; `GET` of one and its revert take either.
 - **Revert** applies the inverse as a new sheet changeset by the reverter (D266):

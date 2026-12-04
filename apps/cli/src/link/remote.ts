@@ -27,18 +27,18 @@ export type RemoteFact =
 export const remoteTabsOf = (overview: OverviewView) =>
   overview.tabs.flatMap((t) => (t.outOfScope ? [] : [t]));
 
-// A readable document as its mirror file holds it when one tab is written elsewhere (a native file's tab:
-// native-files.md "What a link writes", a document that has gained tabs): that tab left out.
+// A readable document as its mirror file holds it when tabs are written elsewhere (a native file's: native-files.md
+// "What a link writes", a document that has gained tabs): those tabs left out.
 type Readable = Extract<RemoteFact, { kind: 'readable' }>;
 
-export function withoutTab(fact: Readable, tabId: string): Readable {
-  const tabs = fact.overview.tabs.filter((t) => t.outOfScope || t.tab.id !== tabId);
+export function withoutTabs(fact: Readable, tabIds: ReadonlySet<string>): Readable {
+  const tabs = fact.overview.tabs.filter((t) => t.outOfScope || !tabIds.has(t.tab.id));
   return {
     ...fact,
     overview: { ...fact.overview, tabs },
     envelope: fact.envelope && {
       ...fact.envelope,
-      tabs: fact.envelope.tabs.filter((t) => t.id !== tabId),
+      tabs: fact.envelope.tabs.filter((t) => !tabIds.has(t.id)),
     },
   };
 }

@@ -123,7 +123,7 @@ type Acting = {
   now: number;
   native: NativeActing;
   // Native documents' tabs their mirror file leaves out.
-  mirrorExcludes: ReadonlyMap<string, string>;
+  mirrorExcludes: ReadonlyMap<string, ReadonlySet<string>>;
 };
 
 // Whether the file at `now` still holds the bytes the scan read at `scanned` (absent then: absent now). The plan
@@ -212,13 +212,13 @@ async function writeAct(
   try {
     const snapshot = await readDocumentSnapshot(ctx, action.documentId);
     // A native document's mirror file holds its other tabs (native-files.md "What a link writes").
-    const excluded = acting.mirrorExcludes.get(action.documentId);
+    const excluded = acting.mirrorExcludes.get(action.documentId) ?? new Set<string>();
     const pulled = { ...snapshot.pulled };
-    if (excluded !== undefined) delete pulled[excluded];
+    for (const id of excluded) delete pulled[id];
     file = {
       kind: DOCUMENT_ENVELOPE_KIND,
       schemaVersion: DOCUMENT_SCHEMA_VERSION,
-      document: { ...snapshot.document, tabs: snapshot.tabs.filter((t) => t.id !== excluded) },
+      document: { ...snapshot.document, tabs: snapshot.tabs.filter((t) => !excluded.has(t.id)) },
       livedocSync: { host, tabs: pulled },
     };
   } catch (err) {

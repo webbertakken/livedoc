@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  carryFormula,
   compileFormula,
   formatPosRef,
   formulaReadsSheet,
@@ -144,5 +145,40 @@ describe('copy shift and rewrites', () => {
     expect(formulaReadsSheet(f, 'own000', 'bud000')).toBe(true);
     expect(formulaReadsSheet(compile('=A1'), 'own000', 'bud000')).toBe(false);
     expect(formulaReadsSheet(compile('=A1'), 'own000', 'own000')).toBe(true);
+  });
+});
+
+// docs/specs/027-repositories/native-files.md "A spreadsheet", both moved: "A formula the file wrote".
+describe('a formula carried to another workbook', () => {
+  const live: SheetHandle = { id: 'liv000', title: 'Sheet 1', layout: layout(12, 5, 'l') };
+  const liveBudget: SheetHandle = { id: 'lbu000', title: 'Budget', layout: layout(10, 5, 'm') };
+  const to = ctxOf(live, [liveBudget]);
+  // Own rows move down one; Budget keeps its places; columns keep theirs.
+  const place = {
+    sheet: (id: string) => ({ own000: 'liv000', bud000: 'lbu000' })[id] ?? null,
+    row: (id: string, r: number) => (id === 'own000' ? (r === 4 ? null : r + 1) : r),
+    col: (_id: string, c: number) => c,
+  };
+
+  it('reads in the destination the cells it read, by row and column', () => {
+    const g = carryFormula(compile('=A1+$B$2+SUM(A1:B3)+Budget!C3+SUM(A:A)'), ctx, to, place)!;
+    expect(renderFormula(g, to)).toBe('=A2+$B$3+SUM(A2:B4)+Budget!C3+SUM(A:A)');
+    expect(g.r[0]).toEqual({ r1: 'lr1', c1: 'lc0' });
+  });
+
+  it('is none when a reference reads a row, a sheet or a table it cannot follow', () => {
+    expect(carryFormula(compile('=A5'), ctx, to, place)).toBeNull();
+    expect(carryFormula(compile('=A1'), ctx, to, { ...place, sheet: () => null })).toBeNull();
+    expect(carryFormula(compile('=A1'), ctx, to, { ...place, col: () => 9 })).toBeNull();
+    expect(carryFormula({ t: '@0', r: [{ t: 'tab1' }] }, ctx, to, place)).toBeNull();
+    expect(
+      carryFormula({ t: '@0', r: [{ st: 'Gone', p: [0, 0, -1, -1] }] }, ctx, to, place),
+    ).toBeNull();
+    expect(carryFormula({ t: '@0', r: [{ r1: 'nope', c1: 'ac0' }] }, ctx, to, place)).toBeNull();
+  });
+
+  it('keeps a formula reading no cell as it is', () => {
+    const f = compile('=1+2');
+    expect(carryFormula(f, ctx, to, place)).toBe(f);
   });
 });

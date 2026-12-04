@@ -261,6 +261,16 @@ export async function nativeMergeAct(
   }
   if (!merged.ok) {
     acting.ctx.log(`native-merge-refused ${documentId} ${merged.status}`);
+    // LiveDoc kept moving through every attempt: kept, and merged again at the next sync.
+    if (merged.status === 412)
+      return {
+        kind: 'refuse',
+        documentId,
+        path: from,
+        reason: 'diverged',
+        detail: null,
+        native: true,
+      };
     const reason = merged.status === 403 ? 'not-sent' : 'unreadable-file';
     return { kind: 'refuse', documentId, path: from, reason, detail: merged.message, native: true };
   }

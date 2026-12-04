@@ -3,7 +3,14 @@ import { run } from '../main';
 import { EXIT } from '../output/exit-codes';
 import { SyncRecord } from '../link/sync-record';
 import { fakeIo, TOKEN, type FakeIo } from '../testing/fake-io';
-import { box, hostDoc, linkHost, textDoc, type HostDoc } from '../testing/link-host';
+import {
+  box,
+  hostDoc,
+  linkHost,
+  spreadsheetDoc,
+  textDoc,
+  type HostDoc,
+} from '../testing/link-host';
 
 // `sync` writing native files (docs/specs/027-repositories/native-files.md "What a link writes", "The sync record",
 // "Sync states"; agents-and-sync.md "Repository sync"): a text document as its `.fodt`, `.odt` or `.docx`, its
@@ -460,6 +467,56 @@ describe('sync writing native files, at the edges', () => {
     expect(file(io, '/work/docs/INDEX.md')).toContain('  - Board · diagram');
     // Its two files, each in step.
     expect((await sync(io)).out).toEqual(['2 in step']);
+  });
+
+  // native-files.md "A spreadsheet's form": every sheet tab in one file, recorded at the workbook rev.
+  it('writes a spreadsheet as one .fods holding every sheet, at its workbook rev, an .xlsx as itself', async () => {
+    const budget = spreadsheetDoc('d-budget', 'Budget', ['Costs', 'Totals'], { folderId: 'games' });
+    budget.tabs.push({ id: 'd-budget-c', name: 'Board', rev: 1, elements: [box('b', 'x')] });
+    const sales = spreadsheetDoc('d-sales', 'Sales', ['Q1'], {
+      folderId: 'games',
+      workbook: { format: 'xlsx', rev: 2 },
+    });
+    const { io, host } = setup([budget, sales], {}, '[spreadsheets]\nform = "flat"\n');
+    const first = await sync(io);
+    expect(first.code).toBe(0);
+    expect(first.out).toEqual([
+      '+ docs/budget.livedoc.json  "Budget" · 1 tab · rev 1',
+      '+ docs/Budget.fods  "Budget" · rev 5',
+      '+ docs/Sales.xlsx  "Sales" · rev 2',
+      '~ docs/INDEX.md',
+      '3 written',
+    ]);
+    expect(file(io, '/work/docs/Budget.fods')).toBe('fods of Budget');
+    expect(recordOf(io, '/work/.livedoc/main/d-budget.json')).toMatchObject({
+      tab: 'd-budget-s0',
+      rev: 5,
+    });
+    // Its mirror file holds only the tab that is no sheet.
+    const mirrored = JSON.parse(file(io, '/work/docs/budget.livedoc.json')!) as {
+      document: { tabs: { id: string }[] };
+    };
+    expect(mirrored.document.tabs.map((t) => t.id)).toEqual(['d-budget-c']);
+    expect((await sync(io)).out).toEqual(['3 in step']);
+    // The workbook moving on rewrites the file at its new rev.
+    host.doc('d-sales').workbook!.rev = 3;
+    expect((await sync(io)).out).toEqual([
+      '~ docs/Sales.xlsx  "Sales" · rev 2→3',
+      '2 in step · 1 written',
+    ]);
+  });
+
+  it('keeps a spreadsheet whose workbook will not answer, and writes nothing for it', async () => {
+    const budget = spreadsheetDoc('d-budget', 'Budget', ['Costs'], { folderId: 'games' });
+    delete budget.workbook;
+    const { io } = setup([budget]);
+    const out = await sync(io);
+    expect(file(io, '/work/docs/Budget.fods')).toBeUndefined();
+    expect(out.out).toEqual([
+      '? d-budget: no document this account can open; left as it is',
+      '~ docs/INDEX.md',
+      '1 unreadable',
+    ]);
   });
 
   it('keeps an empty document a mirror one, and leaves a record no adapter writes', async () => {

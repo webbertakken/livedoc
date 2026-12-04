@@ -136,4 +136,20 @@ describe('importSheets', () => {
     await flush();
     expect(s.refused).toHaveBeenCalledWith('ReplaceSpreadsheet', expect.anything());
   });
+
+  it('logs an undo refused where nothing says it', async () => {
+    let refuseNow = false;
+    const s = setup(START, 't1', (call) => refuseNow && call.includes('(back)'));
+    const logged: string[] = [];
+    const { refused: _, ...deps } = s.deps;
+    const done = await importSheets(
+      { ...deps, log: (line) => logged.push(line) },
+      [seed('a', 'Q1')],
+      true,
+    );
+    refuseNow = true;
+    await done.step.undo();
+    await flush();
+    expect(logged).toContain('[workbook] import step refused');
+  });
 });

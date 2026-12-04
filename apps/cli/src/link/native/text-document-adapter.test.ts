@@ -208,7 +208,7 @@ describe('the text document adapter', () => {
       threadsResolved: 2,
       threadsRemoved: 0,
       repliesRemoved: [{ author: 'Bo', words: 'Old.' }],
-      conflicts: [{ paragraph: 1, kind: 'comment' }],
+      conflicts: [{ at: '¶1', kind: 'comment' }],
     });
     expect(sent.asked).toEqual(['/api/documents/d%2F1/tabs/t%201/changesets']);
     expect(bodies[0]).toEqual({
@@ -263,7 +263,7 @@ describe('the text document adapter', () => {
     const bodies: Record<string, unknown>[] = [];
     const merge = {
       conflicts: [{ paragraph: 2, kind: 'formatting' }],
-      unapplied: [{ kind: 'a table', paragraph: 3 }],
+      unapplied: [{ kind: 'a table', paragraph: 3 }, { kind: 'a comment' }],
       baseless: false,
     };
     const merged = contextOf(async (request) => {
@@ -278,8 +278,8 @@ describe('the text document adapter', () => {
     };
     expect(await TEXT_DOCUMENT_ADAPTER.merge(merged.ctx, ref, input)).toEqual({
       ok: true,
-      conflicts: [{ paragraph: 2, kind: 'formatting' }],
-      unapplied: [{ kind: 'a table', paragraph: 3 }],
+      conflicts: [{ at: '¶2', kind: 'formatting' }],
+      unapplied: [{ kind: 'a table', at: '¶3' }, { kind: 'a comment' }],
       baseless: false,
       threadsResolved: 0,
       repliesRemoved: [],

@@ -57,13 +57,19 @@ export type MergeInput = {
 /** A reply the file removed, gone from LiveDoc too: its author and first words, for the report. */
 export type RemovedReply = { author: string; words: string };
 
-/** A change of the file a merge does not apply, by kind, with the file's paragraph where it has one. */
-export type UnappliedItem = { kind: string; paragraph?: number };
+/**
+ * A change of the file a merge does not apply, by kind, with where it is when it has a place: a text document's
+ * paragraph (`¶4`), a spreadsheet's sheet or cell (`Data`, `Data!B2`).
+ */
+export type UnappliedItem = { kind: string; at?: string };
 
-/** A stretch both changed differently: LiveDoc's paragraph holding its note, and whether its text or formatting. */
+/**
+ * A stretch both changed differently: where LiveDoc holds its note (a paragraph, `¶3`, or a cell, `Data!B2`), and
+ * what of it clashed: a paragraph's text, formatting, table or comment, or a spreadsheet's cell.
+ */
 export type MergeConflict = {
-  paragraph: number;
-  kind: 'text' | 'formatting' | 'table' | 'comment';
+  at: string;
+  kind: 'text' | 'formatting' | 'table' | 'comment' | 'cell';
 };
 
 /** Merged (each conflict by LiveDoc's paragraph, each change not applied); or the api's refusal in its words. */
@@ -85,6 +91,8 @@ export type Adopted =
 export type NativeAdapter = {
   // What the adapter writes, by name, in logs.
   readonly kind: string;
+  // What a merge of its files merges, as the sync's report says it (`its text`, `its cells`).
+  readonly merges: string;
   // The tab kind whose native tab makes a document this adapter's.
   readonly tabKind: TabKind;
   // Every extension it may write, with its dot, lower case.
@@ -94,6 +102,13 @@ export type NativeAdapter = {
    * document's form may have changed since), or null when the path cannot tell.
    */
   extensionFromPath(path: string, link: LinkFile): string | null;
+  /** Whether its file holds this tab of the document too, beside the native tab (a spreadsheet's every sheet tab). */
+  holdsTab(tab: { kind?: string }): boolean;
+  /**
+   * The revision its files are recorded at, when it is not the native tab's (a spreadsheet's workbook rev). A
+   * refusal throws `ApiError`, read as for any document.
+   */
+  revisionOf?(ctx: VerbContext, ref: NativeTabRef): Promise<number>;
   /** The extension the tab takes under the link, read from the api. */
   extensionOf(ctx: VerbContext, ref: NativeTabRef, link: LinkFile): Promise<string>;
   /**

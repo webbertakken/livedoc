@@ -70,6 +70,7 @@ function netChange(key: string, before: Cell | undefined, after: Cell | undefine
     change.i = after?.input ?? null;
   if (canonicalJson(before?.format ?? null) !== canonicalJson(after?.format ?? null))
     change.f = formatDiff(before?.format, after?.format);
+  if (before?.note !== after?.note) change.n = after?.note ?? null;
   return change;
 }
 
@@ -126,7 +127,8 @@ export function planSheetChangeset(
   for (const key of touched) {
     const was = before.cells.get(key);
     const now = sheet.cells.get(key);
-    if (cellImage(was) === cellImage(now)) continue;
+    // A cell's note is part of it (agent-changesets.md "A sheet's changesets").
+    if (cellImage(was) === cellImage(now) && was?.note === now?.note) continue;
     changed.push(key);
     net.push(netChange(key, was, now));
     if (!was) counts.added++;

@@ -17,6 +17,35 @@ const lc = (over: Partial<LineContext> = {}): LineContext => ({
 const doc = { documentId: 'd1', name: 'Home screen' };
 
 describe('actionLine', () => {
+  // native-files.md "A spreadsheet", both moved: a cell both changed, and items by sheet under the kept file.
+  it('words a spreadsheet merged by its cells: a clash by its cell, the kept file and its items', () => {
+    const merged: Extract<SyncAction, { kind: 'native-merge' }> = {
+      kind: 'native-merge',
+      ...doc,
+      path: 'Budget.fods',
+      from: 'Budget.fods',
+      tabId: 't',
+      extension: '.fods',
+      adapter: 'spreadsheet',
+      hash: null,
+      rev: { from: 4, to: 6 },
+      merged: {
+        conflicts: [{ at: 'Data!B2', kind: 'cell' }],
+        unapplied: [{ kind: 'a chart', at: 'Data' }],
+        written: false,
+        baseless: false,
+        threadsResolved: 0,
+        repliesRemoved: [],
+      },
+    };
+    const p = 'docs/diagrams/Budget.fods';
+    expect(actionLine(merged, lc())!.split('\n')).toEqual([
+      `! ${p}: merged its cells; 1 change not applied, the file kept. Keep one whole: livedoc sync --take file ${p}, or --take livedoc ${p}`,
+      '    a chart · Data',
+      `? ${p}: Data!B2 changed here and in LiveDoc; LiveDoc's kept, the file's noted on it`,
+    ]);
+  });
+
   it('leaves a file deleted here to the next whole sync in a narrowed pass, and words a folder a dry run would remove', () => {
     expect(
       actionLine({ kind: 'report', reason: 'deleted', documentId: 'd', path: 'Plan.fodt' }, lc()),

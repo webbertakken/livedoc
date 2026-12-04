@@ -8,7 +8,7 @@ import { RowSpan, isSheetId } from '@livedoc/sheets';
 import { listSheetHeads, readSheetHead, type SheetHead } from '../db';
 import { readRowPage, rowPageJson } from '../db/sheet-pages';
 import { headToJson } from '../db/sheets';
-import { documentTabOrder, readWorkbook } from '../db/workbook';
+import { documentTabOrder, readWorkbook, readWorkbookRev } from '../db/workbook';
 import { forbidden, json } from '../responses';
 import type { DocumentRouteContext } from './context';
 import {
@@ -43,6 +43,8 @@ export async function openWorkbook(
   if (caller instanceof Response) return caller;
   // A tab-scoped link is never offered on a sheet tab (spreadsheet.md "The workbook shape").
   if (caller.scopeTab) return forbidden();
+  // The rev before what it describes, as the file's is (sheet-store.md "The workbook rev").
+  const rev = await readWorkbookRev(ctx.env, documentId);
   const workbook = await readWorkbook(ctx.env, documentId);
   if (!workbook) return workbookRefused('workbook_not_found', 404);
   // The first rows: a prefix of the sheet, so what is loaded stays a prefix as pages follow.
@@ -77,7 +79,7 @@ export async function openWorkbook(
   console.info(
     `[workbook] opened document=${documentId} sheets=${sheets.length} rows=${rows.to} cells=${cells} ms=${Date.now() - started}`,
   );
-  const body: WorkbookResponse = { workbook, sheets };
+  const body: WorkbookResponse = { workbook, sheets, ...(rev === null ? {} : { rev }) };
   return json(body);
 }
 

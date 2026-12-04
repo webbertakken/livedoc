@@ -14,3 +14,4 @@ export { mergeFileText, type FileMergeInput, type FileMerged } from './file-merg
 export { mergeNoteText, type MergeConflict, type MergeConflictKind } from './merge-notes';
 export { UNAPPLIED_KINDS, type UnappliedChange, type UnappliedKind } from './unapplied-changes';
 export { mediaIdentity } from './merge-objects';
+export { mergeSequences, type MergeChunk, type MergeRange } from './merge-sequences';

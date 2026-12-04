@@ -54,8 +54,8 @@ export type SheetImportDeps = {
    * it opens without waiting on the room (sheet-store.md "Live for everyone"); absent where nothing is open.
    */
   show?: { fetchSheet: (sheetId: string) => Promise<void>; open: (tabId: string) => void };
-  // An undo or a redo refused: said, never a step of its own.
-  refused: (change: string, error: unknown) => void;
+  // An undo or a redo refused: said, never a step of its own; logged where none says it (nothing undoes there).
+  refused?: (change: string, error: unknown) => void;
   // Each decision point, as `[workbook] import ...` with its facts.
   log: (line: string, facts: Record<string, unknown>) => void;
 };
@@ -205,13 +205,16 @@ export async function importSheets(
   await run(deps, ops, true, change, onProgress);
   deps.log(`[workbook] import ${change}`, { sheets: made.length, ops: ops.length });
   const back = [...ops].reverse().map(inverse);
+  const refused =
+    deps.refused ??
+    ((what: string, e: unknown) =>
+      deps.log('[workbook] import step refused', { change: what, error: String(e) }));
   return {
     placed: made.map(({ tabId, sheetId }) => ({ tabId, sheetId })),
     step: {
       undo: () =>
-        run(deps, back, false, `undo ${change}`).catch((e: unknown) => deps.refused(change, e)),
-      redo: () =>
-        run(deps, ops, false, `redo ${change}`).catch((e: unknown) => deps.refused(change, e)),
+        run(deps, back, false, `undo ${change}`).catch((e: unknown) => refused(change, e)),
+      redo: () => run(deps, ops, false, `redo ${change}`).catch((e: unknown) => refused(change, e)),
     },
   };
 }

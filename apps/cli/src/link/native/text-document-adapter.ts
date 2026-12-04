@@ -33,7 +33,7 @@ import {
   type XmlNode,
 } from '@livedoc/office-packages';
 import type { LinkFile } from '../link-file';
-import type { NativeAdapter, NativeTabRef } from './native-adapter';
+import type { MergeConflict, NativeAdapter, NativeTabRef } from './native-adapter';
 
 const ODF_EXTENSION = { flat: '.fodt', package: '.odt' } as const;
 const OOXML_EXTENSION = '.docx';
@@ -72,10 +72,25 @@ const isFlatOdf = (bytes: Uint8Array) => new TextDecoder().decode(bytes).include
 
 const odfExtension = (link: LinkFile) => ODF_EXTENSION[link.textDocuments.form];
 
+// A clash the api names by LiveDoc's paragraph, as the report places it.
+const paragraphConflict = ({
+  paragraph,
+  kind,
+}: {
+  paragraph: number;
+  kind: MergeConflict['kind'];
+}): MergeConflict => ({
+  at: `¶${paragraph}`,
+  kind,
+});
+
 const base = ({ documentId }: NativeTabRef) => `/documents/${encodeURIComponent(documentId)}`;
 
 export const TEXT_DOCUMENT_ADAPTER: NativeAdapter = {
   kind: 'text-document',
+  merges: 'its text',
+  // A text document's file holds its native tab only: other tabs are its mirror file's.
+  holdsTab: () => false,
   tabKind: 'text-document',
   extensions: [ODF_EXTENSION.flat, ODF_EXTENSION.package, OOXML_EXTENSION],
 
@@ -145,7 +160,7 @@ export const TEXT_DOCUMENT_ADAPTER: NativeAdapter = {
         threadsResolved: answer.file?.threadsResolved ?? 0,
         threadsRemoved: answer.file?.threadsRemoved ?? 0,
         repliesRemoved: answer.file?.repliesRemoved ?? [],
-        conflicts: (answer.file?.conflicts ?? []).map((c) => ({ ...c })),
+        conflicts: (answer.file?.conflicts ?? []).map(paragraphConflict),
       };
     } catch (err) {
       if (!(err instanceof ApiError) || err.status === 401 || err.status >= 500) throw err;
@@ -179,8 +194,10 @@ export const TEXT_DOCUMENT_ADAPTER: NativeAdapter = {
       const { conflicts, unapplied, baseless, threadsResolved, repliesRemoved } = answer.merge;
       return {
         ok: true,
-        conflicts: conflicts.map((c) => ({ ...c })),
-        unapplied,
+        conflicts: conflicts.map(paragraphConflict),
+        unapplied: unapplied.map(({ kind, paragraph }) =>
+          paragraph === undefined ? { kind } : { kind, at: `¶${paragraph}` },
+        ),
         baseless,
         // An api older than kept threads answers none.
         threadsResolved: threadsResolved ?? 0,

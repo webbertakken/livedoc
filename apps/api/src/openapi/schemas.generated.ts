@@ -18893,6 +18893,9 @@ export const COMPONENT_SCHEMAS: ComponentSchemas = {
   WorkbookResponse: {
     additionalProperties: false,
     properties: {
+      rev: {
+        type: 'number',
+      },
       sheets: {
         items: {
           $ref: '#/components/schemas/WorkbookSheetDto',

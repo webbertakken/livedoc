@@ -12,15 +12,15 @@ import {
   LINK_ID_MAX,
   MIRROR_DEFAULT_DIR,
   MIRROR_DEFAULT_LEVEL,
-  TEXT_DOCUMENT_DEFAULT_FORM,
-  TEXT_DOCUMENT_FORMS,
+  NATIVE_DEFAULT_FORM,
+  NATIVE_FORMS,
   GIT_COMMIT_MODES,
 } from './constants';
 import { isBranchName } from './sync-record';
 
 export type MirrorLevel = (typeof MIRROR_LEVELS)[number];
 export type GitCommitMode = (typeof GIT_COMMIT_MODES)[number];
-export type TextDocumentForm = (typeof TEXT_DOCUMENT_FORMS)[number];
+export type NativeForm = (typeof NATIVE_FORMS)[number];
 
 export type LinkFile = {
   // The real path of livedoc.toml.
@@ -36,7 +36,9 @@ export type LinkFile = {
   // Validated; read by the git slice.
   hooks: { block: boolean };
   // How ODF text documents are written at `files` (native-files.md "A text document's form").
-  textDocuments: { form: TextDocumentForm };
+  textDocuments: { form: NativeForm };
+  // How ODF spreadsheets are written at `files` (native-files.md "A spreadsheet's form").
+  spreadsheets: { form: NativeForm };
   // The main git branch (branch-binding.md "The binding"); null: the remote's default branch. Whether a sync commits
   // and pushes what it wrote (native-files.md "Git").
   git: { branch: string | null; commit: GitCommitMode };
@@ -45,11 +47,12 @@ export type LinkFile = {
 };
 
 const KEYS: Record<string, readonly string[]> = {
-  '': ['host', 'covers', 'mirror', 'hooks', 'text-documents', 'git', 'sources'],
+  '': ['host', 'covers', 'mirror', 'hooks', 'text-documents', 'spreadsheets', 'git', 'sources'],
   covers: ['folder', 'documents'],
   mirror: ['level', 'dir', 'ignore'],
   hooks: ['block'],
   'text-documents': ['form'],
+  spreadsheets: ['form'],
   // Only what is built: `binding` is refused as unknown until it is.
   git: ['branch', 'commit'],
 };
@@ -214,15 +217,16 @@ function mirrorOf(table: Table, root: string, path: string): LinkFile['mirror'] 
   };
 }
 
-function textDocumentsOf(table: Table, path: string): LinkFile['textDocuments'] {
-  const form = stringAt(table, 'form', 'text-documents.form', path);
-  if (form !== null && !TEXT_DOCUMENT_FORMS.some((f) => f === form))
+// A kind's native form, from its table (`text-documents`, `spreadsheets`).
+function formOf(table: Table, section: string, path: string): { form: NativeForm } {
+  const form = stringAt(table, 'form', `${section}.form`, path);
+  if (form !== null && !NATIVE_FORMS.some((f) => f === form))
     throw refuse(
       EXIT.rejected,
       'invalid_form',
-      `${path}: text-documents.form must be flat or package, not "${form}"`,
+      `${path}: ${section}.form must be flat or package, not "${form}"`,
     );
-  return { form: (form ?? TEXT_DOCUMENT_DEFAULT_FORM) as TextDocumentForm };
+  return { form: (form ?? NATIVE_DEFAULT_FORM) as NativeForm };
 }
 
 function gitOf(table: Table, path: string): LinkFile['git'] {
@@ -249,6 +253,7 @@ export function parseLinkFile(text: string, path: string): LinkFile {
   const mirror = tableAt(raw, 'mirror', path);
   const hooks = tableAt(raw, 'hooks', path);
   const textDocuments = tableAt(raw, 'text-documents', path);
+  const spreadsheets = tableAt(raw, 'spreadsheets', path);
   const git = tableAt(raw, 'git', path);
   const sources = raw.sources;
   if (sources !== undefined && (!Array.isArray(sources) || !sources.every(isTable)))
@@ -263,7 +268,8 @@ export function parseLinkFile(text: string, path: string): LinkFile {
     covers: coversOf(covers, path),
     mirror: mirrorOf(mirror, root, path),
     hooks: { block: block ?? false },
-    textDocuments: textDocumentsOf(textDocuments, path),
+    textDocuments: formOf(textDocuments, 'text-documents', path),
+    spreadsheets: formOf(spreadsheets, 'spreadsheets', path),
     git: gitOf(git, path),
     sources: sources ?? [],
   };

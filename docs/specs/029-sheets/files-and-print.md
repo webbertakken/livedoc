@@ -378,7 +378,9 @@ the pages on the left as they print, the settings on the right, and a bar above 
 
 - A repository link at the `files` level writes a spreadsheet as its native file ([Native files](../027-repositories/native-files.md)):
   an ODF workbook as `.fods` where the link asks for diffs (default), else `.ods`; an XLSX workbook as `.xlsx`.
-- A changed file in the repository folds back as a changeset to the workbook, cell by cell.
+- A changed file in the repository folds back: changed only there, its sheets replace the spreadsheet's as
+  [Import](#import)'s Replace Spreadsheet does; changed in LiveDoc too, its rows and cells merge three ways, one sheet
+  changeset a sheet ([Native files](../027-repositories/native-files.md#a-spreadsheet)).
 - The CLI's `livedoc` commands read and write them ([Agents](sheet-store.md#agents)).
 
 ## Who may do what

@@ -305,6 +305,11 @@ describe('downloading a spreadsheet', () => {
     expect(settings.status).toBeLessThan(300);
     expect(revOf(await etag())).toBeGreaterThan(second);
     expect(await etag('/book1/workbook/file?format=csv&tab=tab1')).toBeNull();
+    // The spreadsheet's open answers it too, for a sync to ask whether it moved.
+    const opened = await (
+      await call({ method: 'GET', path: '/book1/workbook' })
+    ).json<{ rev: number }>();
+    expect(opened.rev).toBe(revOf(await etag()));
   });
 
   it('refuses a CSV of a tab that holds no sheet', async () => {
