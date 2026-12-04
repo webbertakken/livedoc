@@ -2078,6 +2078,15 @@ export const PDF_OPENS = chart(
   },
 );
 
+// fields.md "Telemetry and observability": the form of each PDF opened, so XFA forms' share is known.
+export const PDF_FORMS_OPENED = chart(
+  'Pdf',
+  'Opened',
+  'PDF Forms Opened',
+  'A PDF document opened, by its form: fields of its own, an older XFA form, or none.',
+  { types: ['Fields.AcroForm', 'Fields.Xfa', 'Fields.None'], rising: 'neutral' },
+);
+
 export const PDF_DOCUMENTS: MetricStack = {
   stack: true,
   title: 'PDF Documents',
@@ -2107,6 +2116,7 @@ export const PDF_DOCUMENTS: MetricStack = {
     PDF_TEXT_COPIED,
     PDF_SEARCHES,
     PDF_OPENS,
+    PDF_FORMS_OPENED,
   ],
 };
 

@@ -1,6 +1,6 @@
 // What a person is told when a PDF is not opened (docs/specs/035-pdf-documents/opening.md "Refusals", "Passwords"):
 // one sentence a refusal as its heading, what can still be done on the second line, a glyph, whether the stored file
-// can still be downloaded; and how each open's outcome is counted ("Telemetry and observability").
+// can still be downloaded; and how each open's outcome, and its form, is counted ("Telemetry and observability").
 import type { IconPrim } from '@livedoc/icons';
 import {
   lucideCircleHelp,
@@ -11,7 +11,7 @@ import {
   lucideLock,
   lucideTriangleAlert,
 } from '@livedoc/icons/lucide';
-import type { PdfRefusal } from '@livedoc/pdf-documents';
+import type { PdfDocumentInfo, PdfRefusal } from '@livedoc/pdf-documents';
 
 /** Every named reason the pages' place shows instead of pages. */
 export type PdfSurfaceRefusal =
@@ -91,3 +91,12 @@ export const pdfOpenedType = (outcome: PdfOpenOutcome): string =>
       : outcome === 'repaired'
         ? 'Repaired'
         : `Refused.${REFUSED_TYPE[outcome]}`;
+
+const FORM_TYPE: Record<PdfDocumentInfo['form'], string> = {
+  fields: 'Fields.AcroForm',
+  xfa: 'Fields.Xfa',
+  none: 'Fields.None',
+};
+
+/** The `type` of `Pdf · Opened` for a file's form, once per open (fields.md "Telemetry and observability"). */
+export const pdfOpenedFormType = (form: PdfDocumentInfo['form']): string => FORM_TYPE[form];

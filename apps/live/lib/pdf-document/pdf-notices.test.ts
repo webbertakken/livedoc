@@ -1,8 +1,15 @@
 // docs/specs/035-pdf-documents/reading-surface.md "Notices": one bar, the notices queued in the table's order;
-// opening.md "Damaged files": the repaired notice, its second sentence where the mode can change the PDF.
+// opening.md "Damaged files": the repaired notice, its second sentence where the mode can change the PDF; fields.md
+// "XFA": the XFA notice, its second sentence where the person may fill.
 import { describe, expect, it } from 'vitest';
-import { PdfPermissions } from '@livedoc/pdf-documents';
-import { PDF_NO_FIELDS_COPY, PDF_REPAIRED_COPY, pdfFileNotices } from './pdf-notices';
+import { FieldBehaviour, PdfPermissions, type PageField } from '@livedoc/pdf-documents';
+import {
+  PDF_NO_FIELDS_COPY,
+  PDF_REPAIRED_COPY,
+  PDF_XFA_COPY,
+  pdfFileNotices,
+  pdfXfaNotice,
+} from './pdf-notices';
 
 const NO_COPY = { ...PdfPermissions.all(), copy: false };
 
@@ -84,5 +91,90 @@ describe('the no-fields notice', () => {
         noFields: true,
       })[0]!.sentence,
     ).toBe(PDF_NO_FIELDS_COPY.notice);
+  });
+});
+
+describe('the XFA notice (fields.md "XFA")', () => {
+  const sound = { repaired: false, permissions: PdfPermissions.all() };
+
+  it('says an XFA form shows its static pages, with Learn more, after the no-fields notice', () => {
+    expect(
+      pdfFileNotices({
+        ...sound,
+        permissions: NO_COPY,
+        canChange: false,
+        noFields: true,
+        xfa: { fillable: false },
+      }).map((notice) => [notice.id, notice.action]),
+    ).toEqual([
+      ['limits', 'Enter permissions password'],
+      ['no-fields', 'Text'],
+      ['xfa', 'Learn more'],
+    ]);
+    expect(pdfFileNotices({ ...sound, canChange: true, xfa: { fillable: false } })[0]).toEqual({
+      id: 'xfa',
+      sentence:
+        'This form was made with XFA, an older form technology. LiveDoc shows its static pages.',
+      action: 'Learn more',
+    });
+  });
+
+  it('says filling removes the XFA data only where the person may change the PDF and fill a field', () => {
+    const sentence = (canChange: boolean, fillable: boolean) =>
+      pdfFileNotices({ ...sound, canChange, xfa: { fillable } })[0]!.sentence;
+    expect(sentence(true, true)).toBe(
+      'This form was made with XFA, an older form technology. LiveDoc shows its static pages. Filling this form removes its XFA data, so other readers show what you filled in.',
+    );
+    expect(sentence(false, true)).toBe(PDF_XFA_COPY.notice);
+    expect(sentence(true, false)).toBe(PDF_XFA_COPY.notice);
+  });
+
+  it('says nothing of XFA for a file without it', () => {
+    expect(pdfFileNotices({ ...sound, canChange: true, xfa: null })).toEqual([]);
+  });
+
+  it('names the dialog Learn more opens', () => {
+    expect(PDF_XFA_COPY.title).toBe('XFA forms');
+    for (const sentence of [PDF_XFA_COPY.what, PDF_XFA_COPY.shown, PDF_XFA_COPY.filled])
+      expect(sentence).toMatch(/\.$/);
+  });
+});
+
+describe('pdfXfaNotice', () => {
+  const field = (rest: Partial<PageField> = {}): PageField => ({
+    name: 'name',
+    type: 'text',
+    rect: [0, 0, 10, 10],
+    value: '',
+    on: null,
+    onValue: '',
+    options: [],
+    label: '',
+    readOnly: false,
+    required: false,
+    hidden: false,
+    multiline: false,
+    comb: false,
+    maxLength: 0,
+    password: false,
+    severalChoices: false,
+    ownValue: false,
+    behaviour: FieldBehaviour.none(),
+    ...rest,
+  });
+
+  it('says nothing but of an XFA form', () => {
+    expect(pdfXfaNotice('fields', [[field()]])).toBeNull();
+    expect(pdfXfaNotice('none', [])).toBeNull();
+    expect(pdfXfaNotice(null, null)).toBeNull();
+  });
+
+  it('holds an XFA form fillable where a field beside it may be filled; unread fields hold none', () => {
+    expect(pdfXfaNotice('xfa', [[], [field()]])).toEqual({ fillable: true });
+    expect(
+      pdfXfaNotice('xfa', [[field({ readOnly: true }), field({ type: 'signature' })]]),
+    ).toEqual({ fillable: false });
+    expect(pdfXfaNotice('xfa', [])).toEqual({ fillable: false });
+    expect(pdfXfaNotice('xfa', null)).toEqual({ fillable: false });
   });
 });

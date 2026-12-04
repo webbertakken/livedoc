@@ -812,6 +812,7 @@ describe('baking', () => {
       kind: 'addition',
       anchorsLost: 0,
       fieldsLost: 0,
+      xfaRemoved: false,
       glyphsMissing: 0,
       threadsWritten: { count: 0, replies: 0, lost: 0 },
     }));
@@ -823,6 +824,7 @@ describe('baking', () => {
       kind: 'addition',
       anchorsLost: 0,
       fieldsLost: 0,
+      xfaRemoved: false,
       glyphsMissing: 0,
       threadsWritten: { count: 0, replies: 0, lost: 0 },
     }));

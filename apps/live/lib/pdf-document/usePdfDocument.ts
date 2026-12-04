@@ -28,7 +28,12 @@ import {
 import type { PdfDocumentRefusal } from './pdf-document-bus';
 import type { BindPdfLiveChanges, PdfLiveBinding } from './pdf-live-binding';
 import { pdfPageDrawer, type PdfPageDrawer } from './pdf-page-drawer';
-import { pdfOpenedType, type PdfOpenOutcome, type PdfSurfaceRefusal } from './pdf-refusals';
+import {
+  pdfOpenedFormType,
+  pdfOpenedType,
+  type PdfOpenOutcome,
+  type PdfSurfaceRefusal,
+} from './pdf-refusals';
 import { pdfUndo, type PdfUndo } from './pdf-undo';
 
 export type PdfDocumentOpen =
@@ -233,6 +238,8 @@ export function usePdfDocument(
         return ending(show({ phase: 'refused', refusal: opened.refusal, storedFile }));
       }
       counted(asked ? 'password' : 'read');
+      // fields.md "Telemetry and observability": the file's form, once per open.
+      if (!shown) track('Pdf', 'Opened', pdfOpenedFormType(opened.document.form));
       debugLog(
         `[pdf] opened pages=${opened.pages.length} bytes=${size} ranged=false ms=${Date.now() - started} read=${fetched - started} engine=${Date.now() - fetched}`,
       );

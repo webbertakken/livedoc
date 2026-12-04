@@ -89,6 +89,7 @@ kept and written back.
   in their own encoding (a JPEG is never re-encoded), colour spaces and output intents, PDF layers, embedded files,
   the structure tree, metadata streams, page labels, article threads, named destinations, the form's scripts as text,
   XFA data, portfolios' collections, rich media and 3D streams, and private data of other software.
+- **XFA data** is the one thing a change removes: where a value filled would contradict it ([Fields](fields.md#xfa)).
 - **A conformance claim** (PDF/A, PDF/UA) is kept while it holds. A change that breaks one removes the claim, with the
   notice "This change means the file no longer claims PDF/A." before the change; LiveDoc never claims a conformance
   for a file it changed unless a validator agrees in tests ([Accessibility](accessibility.md#what-a-written-file-keeps)).
