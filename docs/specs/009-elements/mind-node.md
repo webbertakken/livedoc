@@ -571,8 +571,10 @@ A map of a few branches is a small cluster, not a circle; Round is for the map t
 - **The root at the centre, its branches round it.**
   The branches (level 1) stand round the root in the order drawn, clockwise from the root's west side, as Bubble reads
   them.
-  Each stands halfway along its spoke, between the root and the inner edge of its own column, so the root, the
-  branches and their children sit evenly spaced and no level is far from the next (default D712).
+  Each stands out by its own column, in front of it on the line from the root through the middle of its wedge,
+  with room before the column of a share of the column's height so its lines fan out (default D712).
+  A branch's distance from the root therefore follows where its column stands, so each one sits by its children,
+  near or far, and the root, a branch and its children read as one spoke.
   No branch stands nearer the root than a ring just clear of it and of the other branches.
 - **A branch grows outward, as a Tree or Leftward.**
   A branch standing east of the root's centre grows its children like Tree, their children the same way;
@@ -1037,5 +1039,6 @@ The code cites each by its id.
   column's wedge starts after the same gap, west of the root (default).
 - **D711** Round's column facing: east of the root's centre grows Tree, west Leftward; no column stands dead north or
   south, where its branch could not stand clear of it (default).
-- **D712** Where a Round branch stands: halfway (`HUB_SHARE` 0.5) along the line from the root to the middle of its
-  column's inner edge, never nearer than the ring that clears the root and the other branches (default).
+- **D712** Where a Round branch stands: in front of its column, `HUB_FAN` 0.3 of the column's height (at least the
+  child gap) from the column's nearest point, never nearer the root than the ring that clears the root and the
+  other branches (default).

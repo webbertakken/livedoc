@@ -28,9 +28,9 @@ const RING_GROWTHS = 8;
 const RING_GROWTH = 1.15;
 /** How much of the ring the branches may fill, side by side at their widest: the rest is for where they stand apart. */
 const RING_FILL = 0.7;
-/** How far out a branch stands towards its column, as a share of the way to the column's inner edge: the root, the
- *  branch and the column then sit evenly spaced along each spoke (default D712). */
-const HUB_SHARE = 0.5;
+/** The room a branch leaves between itself and its column, as a share of the column's height: the branch stands out
+ *  by its own children, wherever they stand, with room for its lines to fan out to them (default D712). */
+const HUB_FAN = 0.3;
 
 type Offsets = Map<ElementId, MindPoint>;
 
@@ -181,7 +181,7 @@ export function roundLayout(
     wedgesFor(asColumns, {
       nearest: (nodes.length ? ringAt + biggest : reach) + gaps.child,
       ring: ringAt,
-      share: HUB_SHARE,
+      fan: HUB_FAN,
       gap: gaps.child,
       seam: BUBBLE_SEAM,
     });

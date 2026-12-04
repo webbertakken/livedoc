@@ -39,8 +39,9 @@ export type WedgeOptions = {
   nearest: number;
   /** The nearest a hub stands to the root's centre. */
   ring: number;
-  /** How far out a hub stands towards its column, as a share of the way to the column's inner edge. */
-  share: number;
+  /** The room a hub leaves between itself and its column, as a share of the column's height, so its lines fan out to
+   *  the column's top and bottom at a readable slope. */
+  fan: number;
   /** The room kept between neighbouring wedges, at the circle. */
   gap: number;
   /** Where the circle is cut, in radians: the first wedge starts here. */
@@ -140,9 +141,9 @@ function fitColumn(c: Column, radius: number, from: number, o: WedgeOptions): Fi
         const reach =
           (c.hub.width / 2) * Math.abs(Math.sin(mid)) +
           (c.hub.height / 2) * Math.abs(Math.cos(mid));
-        // The hub stands part of the way to its column, no nearer the root than the ring.
-        const innerAt = Math.hypot(box.east ? box.x0 : box.x1, (box.y0 + box.y1) / 2);
-        hubAt = Math.max(o.ring, o.share * innerAt);
+        // The hub stands out by its column with the fan's room in front of it, never nearer the root than the ring.
+        const room = Math.max(gap, o.fan * c.height);
+        hubAt = Math.max(o.ring, nearestTo(box) - Math.hypot(c.hub.width, c.hub.height) / 2 - room);
         const across = Math.abs(Math.cos(mid)) * hubAt;
         if (across < c.hub.width / 2 + gap / 2) continue;
         // ...and clear of the column it joins.

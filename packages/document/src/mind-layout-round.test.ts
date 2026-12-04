@@ -159,12 +159,11 @@ describe('layoutMindTree: round flow', () => {
       const c = centreOf(byId(els, `b${b}`));
       return Math.hypot(c.x - root.x, c.y - root.y);
     });
-    // Halfway out to their columns, which stand about 3,500 px from the root.
-    expect(Math.max(...ring)).toBeLessThan(2500);
-    expect(Math.min(...ring)).toBeGreaterThan(1000);
+    // Out by their columns, which stand at the circle: each branch where its own children are, not on one ring.
+    expect(Math.max(...ring) - Math.min(...ring)).toBeGreaterThan(500);
   });
 
-  it('stands each branch about halfway between the root and its column, so the levels read evenly spaced', () => {
+  it('stands each branch out by its own children, nearer them than the root', () => {
     const root = centreOf(byId(els, 'r'));
     for (let b = 0; b < 13; b++) {
       const branch = centreOf(byId(els, `b${b}`));
@@ -174,8 +173,7 @@ describe('layoutMindTree: round flow', () => {
           .filter((e) => e.mindParentId === `b${b}`)
           .map((e) => Math.hypot(centreOf(e).x - branch.x, centreOf(e).y - branch.y)),
       );
-      expect(toRoot / toColumn).toBeGreaterThan(0.5);
-      expect(toRoot / toColumn).toBeLessThan(2.2);
+      expect(toColumn).toBeLessThan(toRoot);
     }
   });
 

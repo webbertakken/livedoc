@@ -3,7 +3,7 @@ import { TAU, wedgesFor, type Column } from './mind-round-wedges';
 
 // docs/specs/009-elements/mind-node.md "Round: a map that reads as a circle".
 
-const OPTIONS = { nearest: 600, ring: 420, share: 0.5, gap: 48, seam: Math.PI };
+const OPTIONS = { nearest: 600, ring: 420, fan: 0.3, gap: 48, seam: Math.PI };
 const HUB = { width: 230, height: 64 };
 const column = (width: number, height: number): Column => ({ width, height, hub: HUB });
 
