@@ -57,6 +57,15 @@ function runOffline(io: CliIo, verb: Verb, input: Input, log: DebugLog): Promise
   if (verb.id === 'guide') return Promise.resolve(guideOf(input.topic as string | undefined));
   if (verb.id === 'skill.print') return Promise.resolve({ text: renderSkill() });
   if (verb.id === 'skill.install') return installSkill(io, input.to as string | undefined);
+  // The git hooks and the records' merge driver work on the work tree alone (repository-link.md "Git").
+  if (verb.id === 'link.hooks')
+    return import('./commands/link-hooks').then(({ linkHooks }) =>
+      linkHooks(io, input.action as 'install' | 'uninstall'),
+    );
+  if (verb.id === 'link.merge-driver')
+    return import('./commands/merge-driver').then(({ mergeDriver }) =>
+      mergeDriver(io, input as { base: string; ours: string; theirs: string; path: string }),
+    );
   // The render handlers load the icon catalogues and the PNG renderer: only when a render runs.
   if (verb.id === 'graph.render')
     return import('./commands/render').then(({ renderGraph }) =>

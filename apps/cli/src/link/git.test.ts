@@ -5,7 +5,10 @@ import { join } from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
 import { nodeIo } from '../node-io';
 import {
+  gitConfig,
   gitDefaultBranch,
+  gitHooksDir,
+  gitTopLevel,
   gitDirOf,
   gitHeadOf,
   gitIgnored,
@@ -121,5 +124,20 @@ describe.skipIf(!hasGit)('git', () => {
     expect(await gitStage(io, repo, [])).toBe(true);
     expect(await gitStage(io, base, ['x'])).toBe(false);
     expect(await gitUnstaged(io, base, ['x'])).toEqual([]);
+  });
+
+  it('names the work tree’s top and hooks directory, and reads, sets and unsets the clone’s config', async () => {
+    mkdirSync(join(repo, 'deep/er'), { recursive: true });
+    expect(await gitTopLevel(io, join(repo, 'deep/er'))).toBe(repo);
+    expect(await gitTopLevel(io, base)).toBeNull();
+    expect(await gitHooksDir(io, repo)).toBe(join(repo, '.git/hooks'));
+    expect(await gitHooksDir(io, base)).toBeNull();
+    expect(await gitConfig(io, repo, 'merge.livedoc.driver')).toBeNull();
+    await gitConfig(io, repo, 'merge.livedoc.driver', 'livedoc merge-driver %O %A %B %P');
+    expect(await gitConfig(io, repo, 'merge.livedoc.driver')).toBe(
+      'livedoc merge-driver %O %A %B %P',
+    );
+    await gitConfig(io, repo, 'merge.livedoc.driver', null);
+    expect(await gitConfig(io, repo, 'merge.livedoc.driver')).toBeNull();
   });
 });

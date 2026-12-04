@@ -1,9 +1,9 @@
 # Repository link
 
 **Status: first slice built.** The link file, the `none`, `index` and `files` mirror levels, every sync state,
-`link init|status|ls`, `sync` (`--relocate`, `--dry-run`, `--all`), `sync --watch` (CLI 0.2) and the pre-commit
-hook's `sync --hook`. Ahead: the merge of `ahead` and `diverged` documents, `local-new` creation, `sync --resolve`,
-`link hooks install`, the pre-push hook and the merge driver,
+`link init|status|ls`, `sync` (`--relocate`, `--dry-run`, `--all`), `sync --watch` (CLI 0.2), the pre-commit hook
+(`sync --hook`, `link hooks install|uninstall`) and the sync records' merge driver. Ahead: the merge of `ahead` and
+`diverged` documents, `local-new` creation, `sync --resolve`, the pre-push hook, the mirror file's merge driver,
 [Branch binding](branch-binding.md), [Committed files](committed-files.md), unlinking, and
 [Diagram sources](diagram-sources.md).
 
@@ -290,7 +290,31 @@ them. One rule holds for diagrams, pages and file documents alike: [Branch bindi
   never its generated `.husky/_`; a `pre-commit` command in `lefthook.yml`), committed for everyone, and otherwise
   to `.git/hooks`, for this clone only.
 
+- **`link hooks install`, in detail** (defaults, until a person confirms them):
+  - It acts on the git work tree holding the links below the working directory; outside one it refuses,
+    "Not in a git work tree: the hooks are git's".
+  - It installs the pre-commit and pre-merge-commit lines; the pre-push line waits until the pre-push hook is built.
+  - **Where**: `.husky/<hook>` when the work tree has a `.husky/` directory (made executable, `#!/bin/sh` first when
+    new), else the work tree's own hooks directory (`git rev-parse --git-path hooks`, so `core.hooksPath` is kept).
+    A `lefthook.yml` is never edited: the line to add under its `pre-commit` commands is printed instead.
+  - A hook file already holding the line is left; a line is appended, never replacing what the file holds.
+  - **The merge driver** is registered in the clone's config (`merge.livedoc.name`, `merge.livedoc.driver` =
+    `livedoc link merge-driver %O %A %B %P`), and `.gitattributes` beside each link file gains
+    `.livedoc/**/*.json merge=livedoc` when it lacks it: the records only, until the mirror file's driver is built.
+  - Each change prints one line, `+ <path>: <what>`; one already in place prints `= <path>: <what>`.
+  - `link hooks uninstall` removes exactly those lines and that registration, printing `- <path>: <what>`, and leaves
+    a hook file it emptied in place.
+- **Without the CLI** the guarded line does nothing, and git without the driver registered merges records as text.
+
 ### The merge driver
+
+**The records** (native-files.md "The sync record"): `livedoc link merge-driver` reads git's three copies offline. Two
+valid records of the same document and the same branch merge to the one with the higher revision, written as it
+is; equal revisions that differ, or a copy that is no valid record, are a conflict: ours is kept, the driver exits 1
+and says so on stderr, and git reports the file conflicted (default). Any other path git hands it is merged as git
+merges text (`git merge-file`), so a driver registered too widely never loses a change.
+
+**Mirror files** (not built yet):
 
 `.gitattributes` (committed): `*.livedoc.json merge=livedoc`; the driver itself is registered per clone in
 `.git/config` by `link hooks install`. It merges two branches' copies of a mirror file **tab by tab**, telling

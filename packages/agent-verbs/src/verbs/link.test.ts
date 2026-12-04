@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { linkInit, linkLs, linkStatus, MIRROR_LEVELS, sync } from './link';
+import { linkHooks, linkInit, linkLs, linkStatus, mergeDriver, MIRROR_LEVELS, sync } from './link';
 
 // The repository link's verbs (docs/specs/027-repositories/repository-link.md): declared
 // here, run by the CLI (CLI55); what they print is theirs.
@@ -81,5 +81,17 @@ describe('sync', () => {
     expect(sync.exitCode!(result)).toBe(1);
     expect(sync.telemetryType!(sync.input.parse({ watch: true }))).toBe('SyncWatch');
     expect(sync.telemetryType!(sync.input.parse({}))).toBe('Sync');
+  });
+});
+
+describe('link hooks and link merge-driver', () => {
+  it('print their lines and exit as their handlers say', () => {
+    const result = { lines: ['+ .git/hooks/pre-commit: livedoc sync --hook'], exit: 0 };
+    for (const verb of [linkHooks, mergeDriver]) {
+      expect(verb.text!(result)).toEqual(result.lines);
+      expect(verb.json!(result)).toEqual({ lines: result.lines });
+      expect(verb.exitCode!({ lines: [], exit: 1 })).toBe(1);
+    }
+    expect(linkHooks.input.parse({ action: 'install' })).toEqual({ action: 'install' });
   });
 });

@@ -53,7 +53,7 @@ import { spreadsheetVerbs } from './verbs/spreadsheet';
 import { textDocumentVerbs } from './verbs/text-document';
 import { formVerbs } from './verbs/form';
 import { stormVerbs } from './verbs/storm';
-import { linkInit, linkLs, linkStatus, sync } from './verbs/link';
+import { linkHooks, linkInit, linkLs, linkStatus, mergeDriver, sync } from './verbs/link';
 import { workbenchOpen, workbenchPair } from './verbs/workbench';
 import { folderCreate, folderLs, folderMove, folderRename, folderRm } from './verbs/folder';
 import { documentMove, documentWhere } from './verbs/document-place';
@@ -119,6 +119,8 @@ export const VERBS: readonly Verb[] = [
   push,
   exportAll,
   linkInit,
+  linkHooks,
+  mergeDriver,
   linkStatus,
   linkLs,
   sync,

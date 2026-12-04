@@ -75,6 +75,10 @@ Move or rename one of these files (`git mv` works) and the next sync moves its d
 
 Delete one of these files (`git rm` works) and the next sync moves its document to the Trash, where it can be restored for 30 days; a folder left empty goes with it. A delete counts only on the repository's main branch (or outside git): on another branch the sync names the file and leaves the document until the delete reaches the main branch. Set `branch` under `[git]` in `livedoc.toml` when your clone does not know its default branch. If the document changed in LiveDoc since the file was written, the sync writes the file again instead, and says so. If every file under the directory is missing at once, the sync deletes nothing and says so.
 
+## Git hooks
+
+Run `livedoc link hooks install` once in a clone. Each commit then syncs first and carries the files as they are in LiveDoc: the hook stages exactly the files the sync wrote. It goes in `.husky/` when your repository uses Husky, and in git's own hooks otherwise, and it does nothing on a machine without the CLI. If LiveDoc is slow or out of reach, the commit goes through as it is; set `block = true` under `[hooks]` in `livedoc.toml` to stop it instead. The same command registers a merge driver, so two clones that synced a document to different revisions merge its record by keeping the newer one. `livedoc link hooks uninstall` takes it all out again.
+
 ## Sync
 
 ```bash

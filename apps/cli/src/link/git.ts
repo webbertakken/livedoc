@@ -68,6 +68,30 @@ export async function gitStage(io: CliIo, dir: string, paths: readonly string[])
   return run?.code === 0;
 }
 
+// `git rev-parse --show-toplevel`: the work tree's top; null outside one or without git.
+export async function gitTopLevel(io: CliIo, dir: string): Promise<string | null> {
+  const run = await git(io, dir, ['rev-parse', '--show-toplevel']);
+  return run?.code === 0 && run.stdout.trim() ? run.stdout.trim() : null;
+}
+
+// `git rev-parse --git-path hooks`, absolute: where git runs this work tree's hooks (`core.hooksPath` kept).
+export async function gitHooksDir(io: CliIo, top: string): Promise<string | null> {
+  const run = await git(io, top, ['rev-parse', '--path-format=absolute', '--git-path', 'hooks']);
+  return run?.code === 0 && run.stdout.trim() ? run.stdout.trim() : null;
+}
+
+// `git config <key>` read, set or unset in the clone's own config; a read answers null when unset.
+export async function gitConfig(
+  io: CliIo,
+  top: string,
+  key: string,
+  value?: string | null,
+): Promise<string | null> {
+  const args = value === undefined ? [key] : value === null ? ['--unset', key] : [key, value];
+  const run = await git(io, top, ['config', '--local', ...args]);
+  return run?.code === 0 ? run.stdout.trim() : null;
+}
+
 // `git check-ignore -z --stdin`, paths relative to `dir`: the ones git ignores (native-files.md "Adopting files").
 // It answers 1 when none is ignored; outside a work tree or without git, nothing is.
 export async function gitIgnored(
