@@ -224,6 +224,29 @@ describe('finishMindConnectorRoute', () => {
     expect(finishMindConnectorRoute(bowed, els, 'flexible')).toBeNull();
   });
 
+  // A round map's spokes run from the root to a branch and from the branch to its column; the column's own
+  // connectors below are drawn as in any tree.
+  it('draws a round map’s spokes straight, and the columns below as the finish draws a tree', () => {
+    const els: Element[] = [
+      node('root', 0, 0, undefined, 'round'),
+      node('a', 300, 200, 'root'),
+      node('aa', 1200, 400, 'a'),
+      node('aaa', 1600, 560, 'aa'),
+      connector('ra', 'root', 'se', 'a', 'nw'),
+      connector('a-aa', 'a', 'e', 'aa', 'w'),
+      connector('aa-aaa', 'aa', 'e', 'aaa', 'w'),
+    ];
+    for (const id of ['ra', 'a-aa']) {
+      expect(finishMindConnectorRoute(arrowOf(els, id), els, 'professional')).toEqual({
+        style: 'straight',
+        corners: [],
+      });
+    }
+    expect(finishRoutedArrow(arrowOf(els, 'aa-aaa'), els, 'professional').style).not.toBe(
+      'straight',
+    );
+  });
+
   it('routes a connector drawn child to parent the same way, reversed', () => {
     const els = tree().map((e) => (e.id === 'rb' ? connector('rb', 'b', 'w', 'root', 'e') : e));
     expect(finishMindConnectorRoute(arrowOf(els, 'rb'), els, 'professional')!.corners).toEqual([

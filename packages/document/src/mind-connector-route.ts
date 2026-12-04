@@ -90,6 +90,13 @@ function flowOf(index: ElementIndex, node: ShapeElement): MindFlow {
   return flow;
 }
 
+/** Whether `parent` is a round map's root or one of its branches: the nodes the spokes leave. */
+function isRoundSpoke(index: ElementIndex, parent: ShapeElement): boolean {
+  if (!parent.mindParentId) return true;
+  const above = index.get(parent.mindParentId);
+  return isNode(above) && !above.mindParentId;
+}
+
 const FACE: Record<string, 'e' | 'w' | 'n' | 's'> = { e: 'e', w: 'w', n: 'n', s: 's' };
 
 /** Whether a connector is angled with no elbow or bend of its own: it turns halfway between its ends. */
@@ -132,7 +139,10 @@ export function finishMindConnectorRoute(
   if (curved) {
     // A bubble map fans every way, so its spokes are straight in every finish: a curve leaving one face and
     // entering another bulges sideways and can pass behind a sibling, so a branch reads as the wrong node's.
-    if (flowOf(index, a) === 'bubble') return { style: 'straight', corners: [] };
+    // A round map's are the root's and its branches': a branch's own columns below are drawn as a tree.
+    const flow = flowOf(index, a);
+    if (flow === 'bubble' || (flow === 'round' && isRoundSpoke(index, a)))
+      return { style: 'straight', corners: [] };
     // An org chart (docs/specs/009-elements/org-chart.md) draws its connectors as this bracket in every finish: a
     // person map's reports hang off one trunk, the way org charts are read.
     const orgChart = a.mindLook === 'person' && b.mindLook === 'person';

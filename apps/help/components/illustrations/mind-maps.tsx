@@ -174,7 +174,7 @@ export function MindMapGrowth() {
 }
 
 /** A tiny map in one flow: the root (solid) and its branches, as the flow tile draws it. */
-type Flow = 'tree' | 'leftward' | 'balanced' | 'downward' | 'upward' | 'bubble' | 'any';
+type Flow = 'tree' | 'leftward' | 'balanced' | 'downward' | 'upward' | 'bubble' | 'round' | 'any';
 
 function FlowGlyph({ flow }: { flow: Flow }) {
   // The mirrored flows are their originals flipped, as the menu draws them.
@@ -250,6 +250,18 @@ function FlowGlyph({ flow }: { flow: Flow }) {
           <rect x={8} y={-2.5} width={9} height={5} rx={1.5} className={leaf} />
         </g>
       );
+    case 'round':
+      // Columns of boxes standing round the root, each growing outward.
+      return (
+        <g>
+          <path d="M0 -4V-9M0 4V9M-4 0H-9M4 0H9" {...st} />
+          <rect x={-5} y={-14} width={10} height={5} rx={1.5} className={leaf} />
+          <rect x={-5} y={9} width={10} height={5} rx={1.5} className={leaf} />
+          <rect x={-16} y={-2.5} width={7} height={5} rx={1.5} className={leaf} />
+          <rect x={9} y={-2.5} width={7} height={5} rx={1.5} className={leaf} />
+          <circle r={4} className={root} />
+        </g>
+      );
     case 'bubble':
       return (
         <g>
@@ -296,6 +308,7 @@ export function MindMapFlows() {
           ['downward', 'Downward'],
           ['upward', 'Upward'],
           ['bubble', 'Bubble'],
+          ['round', 'Round'],
           ['any', 'Any direction'],
         ] as const
       ).map(([id, label]) => ({

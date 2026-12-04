@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { createShape } from './factories';
 import {
   MIND_BRANCH_FLOWS,
+  isRootOnlyMindFlow,
   isMindSide,
   mindBranchFlowOf,
   mindOwnFlow,
@@ -163,5 +164,40 @@ describe('mindNewChildSide', () => {
     const els: Element[] = [node('r', 0, 0, undefined, 'upward'), node('a', 0, -200, 'r')];
     expect(mindNewChildSide(els, byId(els, 'r'))).toBeNull();
     expect(mindNewChildSide(els, byId(els, 'a'))).toBeNull();
+  });
+});
+
+describe('a round map', () => {
+  // The root's branches fan round it; each grows as a tree east of the root's centre and leftward west of it, and
+  // nothing below reads a direction of its own.
+  const els: Element[] = [
+    node('r', 0, 0, undefined, 'round'),
+    node('east', 400, -300, 'r'),
+    node('west', -400, 300, 'r'),
+    node('e1', 700, -300, 'east', 'downward'),
+    node('w1', -700, 300, 'west'),
+    node('e2', 1000, -300, 'e1'),
+  ];
+
+  it('gives the root’s branches no side, fanned round it', () => {
+    expect(mindSideOf(els, byId(els, 'east'))).toBeNull();
+    expect(mindSideOf(els, byId(els, 'west'))).toBeNull();
+  });
+
+  it('grows a branch as a tree east of the root and leftward west of it', () => {
+    expect(mindBranchFlowOf(els, byId(els, 'east'))).toBe('tree');
+    expect(mindBranchFlowOf(els, byId(els, 'west'))).toBe('leftward');
+    expect(mindSideOf(els, byId(els, 'e1'))).toBe('tree');
+    expect(mindSideOf(els, byId(els, 'w1'))).toBe('leftward');
+  });
+
+  it('reads no direction held below the root', () => {
+    expect(mindBranchFlowOf(els, byId(els, 'e1'))).toBe('tree');
+    expect(mindSideOf(els, byId(els, 'e2'))).toBe('tree');
+  });
+
+  it('holds only for a root, as Balanced and Bubble do', () => {
+    expect(isRootOnlyMindFlow('round')).toBe(true);
+    expect(mindOwnFlow(node('x', 0, 0, 'r', 'round'), false)).toBeNull();
   });
 });

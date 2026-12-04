@@ -21,7 +21,12 @@ import {
   type MindFlow,
   type MindGaps,
 } from './mind-flow';
-import { mindSideOf, mindStackedSideUnder, type MindSide } from './mind-direction';
+import {
+  mindSideOf,
+  mindStackedSideUnder,
+  type MindSide,
+  type StackedMindFlow,
+} from './mind-direction';
 import { isMindNode, mindRootOf } from './mind-map';
 import { stackMindBranch, type StackContext } from './mind-layout-stack';
 import {
@@ -34,6 +39,7 @@ import {
   type MindPoint,
   type Tree,
 } from './mind-layout-tree';
+import { roundLayout } from './mind-layout-round';
 import { BUBBLE_SEAM, TAU, orderKeyFor } from './mind-order';
 import type { ArrowElement, Element, ElementId, ShapeElement } from './index';
 
@@ -141,16 +147,14 @@ export function layoutMindTree(
   out.set(root.id, { x: root.x, y: root.y });
   // The map's spacing lives on its root, like its flow (docs/specs/009-elements/mind-node.md "Spacing").
   const gaps = mindGaps(isMindSpacing(root.mindSpacing) ? root.mindSpacing : undefined);
+  // Never a bubble or round map here: every child of a stacked branch has a side.
+  const sideOf: StackContext['sideOf'] = (parent, parentFlow, child) =>
+    mindStackedSideUnder(parentFlow as StackedMindFlow, parent, child);
   if (flow === 'bubble') bubbleLayout(tree, out, root, gaps);
+  else if (flow === 'round') roundLayout(tree, out, root, gaps, { sideOf });
   else {
     // Every branch on the side its direction puts it (docs/specs/009-elements/mind-node.md "A direction per node").
-    const ctx: StackContext = {
-      tree,
-      gaps,
-      // Never a bubble map here, so every child has a side.
-      sideOf: (parent, parentFlow, child) =>
-        mindStackedSideUnder(parentFlow as Exclude<MindFlow, 'bubble'>, parent, child),
-    };
+    const ctx: StackContext = { tree, gaps, sideOf };
     // A balanced root deals its branches to its two sides; one placed by hand grows on the side it stands on.
     const sides = flow === 'balanced' ? balancedSides(tree, root, hint, deal, gaps) : undefined;
     stackMindBranch(ctx, out, root, flow, sides);

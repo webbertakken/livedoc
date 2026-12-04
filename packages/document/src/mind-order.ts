@@ -1,7 +1,7 @@
 // The order a mind map reads in (docs/specs/009-elements/mind-node.md "A tidy map stays tidy"): siblings read back
 // from where they are drawn, in the flow the map grows, so a layout, an outline and a node's number all agree.
 // Pure; the reading the layout (mind-layout.ts) keeps fixed, and what drawing a map's numbers needs without it.
-import { mindFlowOn, mindStackedSideUnder } from './mind-direction';
+import { mindFlowOn, mindStackedSideUnder, type StackedMindFlow } from './mind-direction';
 import type { MindFlow } from './mind-flow';
 import { isMindNode } from './mind-map';
 import { buildTree, centre, kidsOf } from './mind-layout-tree';
@@ -25,11 +25,19 @@ export function orderKeyFor(
   flow: MindFlow,
   root: ShapeElement,
 ): (node: ShapeElement, parent: ShapeElement) => number {
+  if (flow === 'round') {
+    const o = centre(root);
+    // The branches read clockwise round the root from the seam; below them every column reads top to bottom.
+    return (n, parent) =>
+      parent.id === root.id
+        ? wrap(Math.atan2(centre(n).y - o.y, centre(n).x - o.x) - BUBBLE_SEAM)
+        : centre(n).y;
+  }
   if (flow !== 'bubble') {
     const flows = new Map<ElementId, MindFlow>([[root.id, flow]]);
     return (n, parent) => {
       // Asked parent first, so the parent's direction is known; never Bubble here.
-      const parentFlow = flows.get(parent.id)! as Exclude<MindFlow, 'bubble'>;
+      const parentFlow = flows.get(parent.id)! as StackedMindFlow;
       const side = mindStackedSideUnder(parentFlow, parent, n);
       flows.set(n.id, mindFlowOn(n, side));
       return side === 'downward' || side === 'upward' ? centre(n).x : centre(n).y;

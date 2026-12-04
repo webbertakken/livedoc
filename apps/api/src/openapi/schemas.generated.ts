@@ -11460,6 +11460,7 @@ export const COMPONENT_SCHEMAS: ComponentSchemas = {
       "downward",
       "upward",
       "bubble",
+      "round",
       "any"
     ],
     "type": "string"
