@@ -11,8 +11,8 @@ whole; one changed on both sides has its text, formatting, tables, objects and c
 nearest base, every other change listed and the file kept until `--take file|livedoc` settles it. A text document
 file moved or renamed in the repository, changed or not, moves and renames its document; one deleted there, on
 the main git branch or outside git, moves its document to the Trash. One signed-in end-to-end test drives the CLI
-as it ships through all of it (`apps/live/e2e/account/repository-sync-text.spec.ts`). Ahead: PDF documents as an adapter, branches
-and git, and `--watch` on native files.
+as it ships through all of it (`apps/live/e2e/account/repository-sync-text.spec.ts`). Ahead: PDF documents as an
+adapter, branches and git, and `--watch` on native files.
 Pages and file documents wait on their own plans: the [markdown tab](../031-markdown/markdown-tab.md) and the
 [file tab](../006-document/file-tab.md) they are written from are not built yet, so their sections below describe
 where they are going.
