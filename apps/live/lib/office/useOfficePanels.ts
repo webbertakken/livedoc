@@ -41,6 +41,7 @@ export function useOfficePanels({
   onFocusDocument,
   writes = true,
   reviews = true,
+  first,
 }: {
   // `TextDocument`: `UI · Opened · TextDocumentPanel<Title>`, and where its open panels are kept.
   kind: 'TextDocument' | 'PdfDocument' | 'Spreadsheet';
@@ -51,8 +52,10 @@ export function useOfficePanels({
   writes?: boolean;
   // Comments and suggestions are shown (not Viewing, not a Viewer): a review panel is offered.
   reviews?: boolean;
+  // The panels open while nothing is remembered for the kind (a text document's outline on a wide window).
+  first?: () => OpenPanels;
 }): OfficePanelsState {
-  const [stored, setOpen] = useState<OpenPanels>(() => readOpenPanels(kind, panels));
+  const [stored, setOpen] = useState<OpenPanels>(() => readOpenPanels(kind, panels, first?.()));
   const [focusNonce, setFocusNonce] = useState(0);
   const [width, setWidth] = useState(readOfficePanelWidth);
   // A panel the session is not offered is shown closed, still remembered open for when it is.

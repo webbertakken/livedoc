@@ -20,6 +20,9 @@ export type OfficePanelSpec = {
   object?: true;
 };
 
+/** Where the open panels are remembered in this browser, per kind (office-shell.md "Side panels"). */
+export const OFFICE_PANELS_KEY = 'livedoc:v2:office-panels';
+
 export const OFFICE_PANEL_WIDTH = { initial: 360, min: 280, max: 560, step: 16 } as const;
 export const OFFICE_LEFT_PANEL_WIDTH = 260;
 

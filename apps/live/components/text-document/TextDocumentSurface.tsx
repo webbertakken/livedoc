@@ -143,6 +143,7 @@ import {
   LIVE_EDITS_PANEL,
   IMAGE_OPTIONS_PANEL,
   OUTLINE_PANEL,
+  textDocumentFirstPanels,
   TABLE_OF_CONTENTS_PANEL,
   TEXT_DOCUMENT_PANELS,
 } from '@/lib/text-document/text-document-panels';
@@ -418,6 +419,8 @@ export function TextDocumentSurface({
     onFocusDocument: () => focusWriting(editor.current),
     writes,
     reviews,
+    // The outline open on a wide window while nothing is remembered (links-and-navigation.md "The outline").
+    first: () => textDocumentFirstPanels(window.innerWidth),
   });
   const live = useRef({
     sequence,

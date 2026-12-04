@@ -3,7 +3,7 @@
 // numbers"), Watermark (page-layout.md "Watermark"), Table properties (tables.md) and Image options (objects.md
 // "Working with a picture") and Table of contents (links-and-navigation.md), an Editor's all; and Comments
 // (review.md), where review is shown. Version history joins with review.
-import type { OfficePanelSpec } from '@/lib/office/office-panels';
+import type { OfficePanelSpec, OpenPanels } from '@/lib/office/office-panels';
 
 export const OUTLINE_PANEL: OfficePanelSpec = {
   id: 'outline',
@@ -86,3 +86,15 @@ export const TEXT_DOCUMENT_PANELS: readonly OfficePanelSpec[] = [
   COMMENTS_PANEL,
   LIVE_EDITS_PANEL,
 ];
+
+/** The narrowest window the outline starts open on: wider than a tablet (office-shell.md "Phone and tablet") (default). */
+export const OUTLINE_FIRST_OPEN_MIN_WIDTH = 1025;
+
+/**
+ * The panels a text document opens with while nothing is remembered (links-and-navigation.md "The outline", Its first
+ * state): the outline on a window wider than a tablet, as Google's opens on a wide window; none on a narrower one.
+ */
+export const textDocumentFirstPanels = (windowWidth: number): OpenPanels => ({
+  left: windowWidth >= OUTLINE_FIRST_OPEN_MIN_WIDTH ? OUTLINE_PANEL.id : null,
+  right: null,
+});

@@ -6,10 +6,14 @@ import {
   storedRecord,
   writeLocalStorageSafe,
 } from '@/lib/local-storage-safe';
-import { clampPanelWidth, OpenPanels, type OfficePanelSpec } from './office-panels';
+import {
+  clampPanelWidth,
+  OFFICE_PANELS_KEY,
+  OpenPanels,
+  type OfficePanelSpec,
+} from './office-panels';
 
 export const OFFICE_PANEL_WIDTH_KEY = 'livedoc:v2:office-panel-width';
-export const OFFICE_PANELS_KEY = 'livedoc:v2:office-panels';
 
 export function readOfficePanelWidth(): number {
   const raw = readLocalStorageSafe(OFFICE_PANEL_WIDTH_KEY);
@@ -25,8 +29,14 @@ function storedPanels(): Record<string, unknown> {
   return (raw === null ? null : storedRecord(safeJson(raw))) ?? {};
 }
 
-export function readOpenPanels(kind: string, panels: readonly OfficePanelSpec[]): OpenPanels {
-  return OpenPanels.parse(storedPanels()[kind], panels);
+/** The kind's open panels as remembered; `first` (none unless given) while nothing is remembered for the kind. */
+export function readOpenPanels(
+  kind: string,
+  panels: readonly OfficePanelSpec[],
+  first: OpenPanels = OpenPanels.none,
+): OpenPanels {
+  const stored = storedPanels()[kind];
+  return OpenPanels.parse(stored === undefined ? first : stored, panels);
 }
 
 export function writeOpenPanels(kind: string, open: OpenPanels): void {
