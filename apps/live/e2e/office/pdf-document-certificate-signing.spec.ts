@@ -140,7 +140,7 @@ test('signing with a certificate makes the signed bake the stored file, intact a
   await dialog.getByRole('button', { name: 'Sign', exact: true }).click();
   await expect(notice).toBeVisible();
   const at = (await first.boundingBox())!;
-  await page.mouse.click(at.x + at.width * 0.3, at.y + at.height * 0.75);
+  await page.mouse.click(at.x + at.width * 0.3, at.y + at.height * 0.35);
   await expect(dialog).toBeHidden({ timeout: 30_000 });
   await expect(notice).toHaveCount(0);
 
@@ -341,7 +341,7 @@ test('a Participant signs with a certificate, the room baking what they signed a
   await dialog.getByRole('checkbox', { name: 'Lock the fields after signing' }).check();
   await dialog.getByRole('button', { name: 'Sign', exact: true }).click();
   await expect(peer.getByRole('status').filter({ hasText: CHOOSE_PLACE })).toBeVisible();
-  await drag(peer, peerFirst, [0.1, 0.8], [0.5, 0.9]);
+  await drag(peer, peerFirst, [0.1, 0.3], [0.5, 0.4]);
   await expect(dialog).toBeHidden({ timeout: 60_000 });
 
   // The room took it: the stored file is the signed one, for the Participant and the Editor alike.
