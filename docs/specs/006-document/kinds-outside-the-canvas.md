@@ -14,8 +14,8 @@ How the editor, the tab strip, split view and the Explorer host a tab kind that 
 - Which surface a tab has is one question, `surfaceOf(tab, inSpreadsheet)` in `@livedoc/document`: `text-document`
   for a text document tab, `spreadsheet` for a sheet tab of a spreadsheet, `pdf` for a PDF tab,
   and none for a canvas tab. A sheet tab in
-  a document without a workbook is a Plan Sheet, drawn on the canvas, until stored Plan Sheets are migrated
-  ([Sheet migration](../029-sheets/migration.md)).
+  a document without a workbook is a Plan Sheet, drawn on the canvas, where the migration's way back puts one
+  ([Sheet migration](../029-sheets/migration.md), until 30 December 2026).
 - A document's outline names each tab's kind (`TabSummary.kind`, absent for a general tab), so the editor knows a
   tab's surface before its body loads: the room keeps it in the tab row's `kind` column, written from the body by
   the row's own triggers on every write, so no writer can leave it behind.

@@ -6,7 +6,8 @@ The run is built in place and split (`sheetMigrationRun` in its room, `runSheetS
 `run`), with its re-pointing, and its way back (`sheetMigrationRestore` in its room, the sweep at `restore`, the copy's
 expiry in the room's upkeep). Run on docs.nu on 30 November 2026: 177 documents asked, 12 migrated in place, 1 split
 into a new spreadsheet, 164 with nothing to move, none failed; the switch is off again. The way back stays open for
-30 days.
+30 days: its copies expire on 30 December 2026, and the Plan Sheet's code, this migration and `restore` go after
+that (plan 0020 Phase 16, R2).
 
 How the Plan Sheets already stored become spreadsheets (S3, ruled 2026-11-18: migrated once into the new model,
 with no compatibility layer beyond the 30-day way back).

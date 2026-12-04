@@ -167,7 +167,7 @@ It answers with the write as it landed, the sheet's new `rev` and the stored sta
   MCP server's `change_sheet`, which work out the ids for you.
 </Tip>
 
-A Sheet shows on a Plan tab through a Sheet element, as a board does; any other tab refuses either (`tab_not_plan` from `add_sheet` and `add_board`, `invalid_value` from a changeset), so start one with `add_tab` and the `blank-spreadsheet` or `kanban` template. `LiveDoc sheet add` (or the MCP server's `add_sheet`) makes the sheet and places its element in one go. Over REST, `POST /documents/$DOC/sheets` with `{ "tabId": "…", "title": "Costs" }` makes the sheet (titles are unique on a tab), and a changeset adds its element: `{ "op": "add", "element": { "type": "shape", "shape": "plan-sheet", "x": 0, "y": 0, "width": 960, "height": 560, "planSheet": { "sheetId": "…" } } }`. See [Sheets](/help/canvas/plan-tabs/sheets/) for what people see.
+A Sheet is a tab of a spreadsheet, a document of its own. `LiveDoc spreadsheet new` (or the MCP server's `create_spreadsheet`) makes one, and `LiveDoc sheet add` (or `add_sheet` with the spreadsheet's `documentId`) adds a sheet to it; over REST, `POST /documents/$DOC/workbook/sheets` adds one. `add_sheet` refuses any other document (`not_spreadsheet`).
 
 ## Images
 

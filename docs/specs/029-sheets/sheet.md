@@ -1,8 +1,9 @@
 # Sheet
 
 **Superseded** by the [spreadsheet](spreadsheet.md), which retires the Plan Sheet in plan 0020's "Phase 16: migrate and
-retire". Until then this page states what ships; its grid, editing and keyboard rules carry into the spreadsheet's
-area specs, which name what changes.
+retire". Stored Plan Sheets were [migrated](migration.md) on 30 November 2026; this page states how a Plan Sheet works
+where the way back puts one, until its copies expire on 30 December 2026. Its grid, editing and keyboard rules carry
+into the spreadsheet's area specs, which name what changes.
 
 A **Sheet** is a spreadsheet on the canvas: one tab of a workbook, as a person knows it from Google Sheets or
 Microsoft Excel. It is placed from Plan's **Sheet** palette category (under the **Spreadsheets** heading), moved and resized like a
@@ -46,8 +47,8 @@ cells are worked out in every browser that shows it.
   ([Plan board](../026-plan/plan-board.md#the-boards-title)); a sheet not loaded yet keeps its title.
 - Nothing places a Sheet element any more: the palette's Sheet tile, the draw tool and a `.csv` file dropped on a
   Plan tab make a spreadsheet and a Spreadsheet slot ([Starts and tours](plan-links.md#starts-and-tours)). What
-  follows describes the Sheets documents already hold, until the [migration](migration.md) moves them.
-- Placing one sends `Element · Added · PlanSheet`.
+  follows describes the Sheets a document holds where the [migration](migration.md)'s way back puts one.
+- A copy of one (Duplicate, paste) sends `Element · Added · PlanSheet`, as any copied element does.
 - The [Plan tour](../026-plan/plan-tour.md)'s Spreadsheets track runs on the person's own Sheet and changes nothing
   on it (until October 2026 it placed its own **Example Sheet**, already set up, and took it away again).
 
@@ -991,7 +992,7 @@ is refused. No Sheet element is made any more: `add_sheet` takes a spreadsheet a
 
 ## Telemetry
 
-- `Element · Added · PlanSheet` (placed from the palette or a CSV drop).
+- `Element · Added · PlanSheet` (a copy of one; nothing places one).
 - `Plan · Toggled · SheetMaximised` / `SheetRestored`, `SheetFillTabOn` / `SheetFillTabOff`, `SheetFocused`.
 - The `Sheet` category: `Changed` with the kind of change (`Cell`, `Formula`, `Format`, `Rows`, `Columns`, `Merge`,
   `Freeze`, `Sort`, `Filter`, `Replace`, `Fill`, `SmartFill`, `Paste`, `Title`, `Clear`, `Shift`, `Move`, `Settings`, `Setup`,
