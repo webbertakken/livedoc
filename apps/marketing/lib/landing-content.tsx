@@ -973,35 +973,35 @@ export const LANDING_SECTIONS: LandingSection[] = [
       },
       {
         art: <DocSuggestArt />,
-        href: '/help/tabs/text-documents/#suggesting-and-comments',
+        href: '/help/tabs/text-documents/suggesting-and-reviewing/',
         title: 'Suggest, then accept',
         description:
           'Switch to Suggesting and your edits wait, struck through and written in, for someone to accept or reject. Go through them one by one, or accept them all at once.',
       },
       {
         art: <DocCommentsArt />,
-        href: '/help/tabs/text-documents/#suggesting-and-comments',
+        href: '/help/tabs/text-documents/suggesting-and-reviewing/#comments',
         title: 'Comments beside the writing',
         description:
           'Comment on any words, reply and react, mention a teammate or assign the comment to them. Whoever is named hears about it by email.',
       },
       {
         art: <DocTablesArt />,
-        href: '/help/tabs/text-documents/',
+        href: '/help/tabs/text-documents/text-document-tables/',
         title: 'Tables and pictures',
         description:
           'Insert a table from the grid, then merge, sort and shade it, its header rows repeating on every page. A picture sits in the line or lets the writing wrap round it, cropped and turned as you like.',
       },
       {
         art: <DocFilesArt />,
-        href: '/help/tabs/text-documents/#files',
+        href: '/help/tabs/text-documents/text-document-files/',
         title: 'Real Word and OpenDocument files',
         description:
           'Open a .docx or .odt from your computer and it stays that file, its format kept. Download it as Word, OpenDocument, PDF, EPUB, Markdown and more, or print it.',
       },
       {
         art: <DocVersionsArt />,
-        href: '/help/tabs/text-documents/#version-history',
+        href: '/help/tabs/text-documents/text-document-versions/',
         title: 'Every version kept',
         description:
           'Version history shows the document as it was at any point, and who changed what. Name the versions that matter and go back to one in a click.',

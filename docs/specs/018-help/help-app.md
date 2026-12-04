@@ -88,6 +88,7 @@ Its guides follow the areas of [Text documents](../034-text-documents/README.md)
 - A guide's `##` headings are the menu or panel the reader meets, in the editor's own words.
 - A row the [parity matrix](../034-text-documents/parity-matrix.md) leaves out or keeps unbuilt is not described.
 - Agents and repository sync stay in Developers (Command line, Connect an AI tool), which the landing links.
+- The marketing landing's Documents cards each link the guide of their feature, else the landing (default).
 
 Where a feature's name would equal its category slug, the landing slug is distinguished (`the-canvas`, `the-explorer`, `using-tabs`) so a feature slug never equals a category slug (which would break the breadcrumb's parent link).
 
