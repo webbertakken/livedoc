@@ -71,6 +71,9 @@ The model is plain values in `@livedoc/text-documents`, each a namespace of pure
   **kept inlines**.
 - **`Style`**: a named paragraph or text style, its parent and next style, its formatting; the built-in styles are
   known by role (Normal text, Title, Subtitle, Heading 1 to 6) in either format's names.
+  A run's text style is its own (ODF `text:span`, OOXML `w:rStyle`), else its link's (ODF `text:a`'s
+  `text:style-name`, LibreOffice's Internet link); a link kept with its runs all of one text style is written carrying
+  it, a dropped link's style goes with it.
 - **`ListDefinition`**: nine levels, each bullet (with its character), numbered (with its format, its label pattern
   and its start) or checklist; paragraphs of one list number on across anything between them.
 - **List levels**: each level's indent (where its text starts) and hanging (its label's room). ODF in label-alignment
@@ -232,6 +235,8 @@ shapes and text boxes, and constructs of newer versions of either standard.
   root's declarations and OOXML's ignorable list, so kept content reads as it did.
 - **Relationship ids stay.** An OOXML relationship keeps its id; a new one (a link) is numbered after the highest kept
   one, in order of first use, and a link to a target a kept relationship already names reuses its id.
+  A link relationship to a scheme the import drops ([Import security](files-and-print.md#import-security)) is not
+  kept, so the link leaves nothing behind in a file written again.
 - **Kept, untouched, in its own format.** Each such construct is stored where it stood, as its XML (and any package
   entry it needs, with its relationship), with the paragraph or table it sat in, and written back byte-equal while that
   paragraph is not edited. In the editor it shows as a grey placeholder with its name ("Form control, kept from the

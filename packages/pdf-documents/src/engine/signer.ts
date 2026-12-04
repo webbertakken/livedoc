@@ -20,24 +20,51 @@ function said(name: pkijs.RelativeDistinguishedNames, type: string): string {
 const hex = (bytes: Uint8Array): string =>
   Array.from(bytes, (byte) => byte.toString(16).padStart(2, '0')).join('');
 
-/**
- * The certificate the signature's signer names by issuer and serial number, or null: the bytes are no signed-data
- * structure, or carry no such certificate. Nothing is guessed from another certificate in them.
- */
-export function signerOf(contents: Uint8Array): SignerCertificate | null {
+/** The signed-data structure in a signature's bytes, or null where they hold none. */
+export function signedDataOf(contents: Uint8Array): pkijs.SignedData | null {
   try {
     // A signature sits in room kept for it, so zeros follow its bytes: only the structure itself is read.
     const parsed = asn1js.fromBER(contents.slice().buffer);
+    if (parsed.offset === -1) return null;
     const content = new pkijs.ContentInfo({ schema: parsed.result }).content as unknown;
-    const data = new pkijs.SignedData({ schema: content });
-    const named = data.signerInfos[0]?.sid as unknown;
-    if (!(named instanceof pkijs.IssuerAndSerialNumber)) return null;
-    const certificate = (data.certificates ?? []).find(
+    return new pkijs.SignedData({ schema: content });
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * The certificate the first signer names by issuer and serial number, carried in the signature, or null. Nothing is
+ * guessed from another certificate in it.
+ */
+export function signerCertificateOf(data: pkijs.SignedData): pkijs.Certificate | null {
+  const named = data.signerInfos[0]?.sid as unknown;
+  if (!(named instanceof pkijs.IssuerAndSerialNumber)) return null;
+  return (
+    (data.certificates ?? []).find(
       (held): held is pkijs.Certificate =>
         held instanceof pkijs.Certificate &&
         held.serialNumber.isEqual(named.serialNumber) &&
         held.issuer.isEqual(named.issuer),
-    );
+    ) ?? null
+  );
+}
+
+/** The DER bytes of the certificate a signature's signer names, or null (signing.md: Download certificate). */
+export function signerCertificateBytes(contents: Uint8Array): Uint8Array | null {
+  const data = signedDataOf(contents);
+  const certificate = data ? signerCertificateOf(data) : null;
+  return certificate ? new Uint8Array(certificate.toSchema().toBER(false)) : null;
+}
+
+/**
+ * The certificate the signature's signer names by issuer and serial number, or null: the bytes are no signed-data
+ * structure, or carry no such certificate.
+ */
+export function signerOf(contents: Uint8Array): SignerCertificate | null {
+  try {
+    const data = signedDataOf(contents);
+    const certificate = data ? signerCertificateOf(data) : null;
     if (!certificate) return null;
     return {
       name: said(certificate.subject, COMMON_NAME),

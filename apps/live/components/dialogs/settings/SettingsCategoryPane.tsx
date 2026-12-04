@@ -25,6 +25,7 @@ import { SettingsNoteRow } from './SettingsNoteRow';
 import { SettingsLinkRow } from './SettingsLinkRow';
 import { SettingsTokensRow } from './SettingsTokensRow';
 import { SettingsTrashRow } from './SettingsTrashRow';
+import { SettingsForgetPdfEntriesRow } from './SettingsForgetPdfEntriesRow';
 import { SettingsCloudSyncRow } from './SettingsCloudSyncRow';
 import { SettingsPlacementDefaultRow } from './SettingsPlacementDefaultRow';
 import { SETTINGS_CARD_SLOT, SettingsGroup, SettingsGroupChildren } from './SettingsGroup';
@@ -272,6 +273,8 @@ export function SettingsCategoryPane({
         return <SettingsSignOutRow row={row} />;
       case 'trash':
         return <SettingsTrashRow row={row} />;
+      case 'forgetPdfEntries':
+        return <SettingsForgetPdfEntriesRow row={row} person={owner?.ownerId ?? null} />;
       case 'cloudSync':
         return <SettingsCloudSyncRow row={row} />;
       case 'placementDefault':

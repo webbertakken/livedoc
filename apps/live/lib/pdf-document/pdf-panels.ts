@@ -6,6 +6,7 @@ import {
   lucideGalleryVertical,
   lucideLayers,
   lucidePaperclip,
+  lucideSignature,
   lucideTextCursorInput,
 } from '@livedoc/icons/lucide';
 import type { OfficeRailPanel } from '@/components/office/OfficePanelRail';
@@ -16,6 +17,7 @@ import {
   PANEL_FIELDS,
   PANEL_LAYERS,
   PANEL_OUTLINE,
+  PANEL_SIGNATURES,
   PANEL_THUMBNAILS,
 } from './pdf-menus';
 
@@ -47,6 +49,14 @@ export const LAYERS_PANEL: OfficePanelSpec = {
   item: PANEL_LAYERS,
 };
 
+/** The Signatures panel (signing.md "The signatures panel"): every certificate signature, checked, in every mode. */
+export const SIGNATURES_PANEL: OfficePanelSpec = {
+  id: 'signatures',
+  title: 'Signatures',
+  side: 'left',
+  item: PANEL_SIGNATURES,
+};
+
 /** The Fields panel (fields.md "The Fields panel"): every field in tab order, in every mode. */
 export const FIELDS_PANEL: OfficePanelSpec = {
   id: 'fields',
@@ -69,6 +79,7 @@ export const PDF_RAIL: readonly OfficeRailPanel[] = [
   { spec: OUTLINE_PANEL, icon: lucideBookmark },
   { spec: EMBEDDED_FILES_PANEL, icon: lucidePaperclip },
   { spec: LAYERS_PANEL, icon: lucideLayers },
+  { spec: SIGNATURES_PANEL, icon: lucideSignature },
   { spec: FIELDS_PANEL, icon: lucideTextCursorInput },
 ];
 

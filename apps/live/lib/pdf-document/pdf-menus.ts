@@ -112,6 +112,10 @@ export const STAMP_STANDARD = 'stamp-standard-stamps';
 export const STAMP_DYNAMIC = 'stamp-dynamic-stamps';
 export const STAMP_CUSTOM = 'stamp-custom-stamps';
 export const STAMP_MANAGE = 'stamp-manage-stamps';
+/** Insert > Signature's drawn signatures (signing.md "Drawn signatures"): each opens its dialog, Add signature or Add
+ *  initials. */
+export const SIGN_DRAWN_SIGNATURE = 'signature-drawn-signature';
+export const SIGN_INITIALS = 'signature-initials';
 /** Insert > Shape's tools (marks.md "Making a mark": The shape tools). */
 export const TOOL_LINE = 'shape-line';
 export const TOOL_ARROW = 'shape-arrow';
@@ -176,6 +180,8 @@ export const PANEL_OUTLINE = 'panel-outline';
 export const PANEL_EMBEDDED_FILES = 'panel-embedded-files';
 /** View > Layers: the file's PDF layers, shown or hidden for one person (reading-surface.md "Layers"). */
 export const PANEL_LAYERS = 'panel-layers';
+/** View > Signatures: the file's certificate signatures, each checked (signing.md "The signatures panel"). */
+export const PANEL_SIGNATURES = 'panel-signatures';
 export const PANEL_FIELDS = 'panel-fields';
 /** View > Comments: every thread of the PDF (comments.md "The comments panel"). */
 export const PANEL_COMMENTS = 'panel-comments';
@@ -336,7 +342,7 @@ export const PDF_MENUS: OfficeCatalogue = [
       keywords: ['attachments'],
     }),
     item(PANEL_LAYERS, 'Layers', 'view', { ...BUILT, ...CHECK }),
-    item('panel-signatures', 'Signatures', 'view', CHECK),
+    item(PANEL_SIGNATURES, 'Signatures', 'view', { ...BUILT, ...CHECK }),
     item(PANEL_FIELDS, 'Fields', 'view', { ...BUILT, ...CHECK, keywords: ['form'] }),
     SEPARATOR,
     item(PANEL_COMMENTS, 'Comments', 'view', { ...BUILT, ...CHECK, shortcut: PANEL_COMMENTS }),
@@ -473,11 +479,11 @@ export const PDF_MENUS: OfficeCatalogue = [
         keywords: ['typewriter', 'fill in'],
       }),
     ]),
-    choices('signature', 'Signature', 'participate', [
-      'Drawn signature',
-      'Initials',
-      'Certificate signature',
-      'Time stamp',
+    submenu('signature', 'Signature', [
+      item(SIGN_DRAWN_SIGNATURE, 'Drawn signature', 'participate', BUILT),
+      item(SIGN_INITIALS, 'Initials', 'participate', BUILT),
+      item('signature-certificate-signature', 'Certificate signature', 'participate'),
+      item('signature-time-stamp', 'Time stamp', 'participate'),
     ]),
     SEPARATOR,
     item(INSERT_TEXT_BOX, 'Text box', 'edit'),

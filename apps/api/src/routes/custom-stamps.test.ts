@@ -1,7 +1,12 @@
 // docs/specs/035-pdf-documents/custom-stamps.md "API": a person's own stamps, owner-scoped, each refusal by name.
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { BlobKey } from '@livedoc/document';
-import { PDF_CUSTOM_STAMPS_MAX, PDF_STAMP_MAX_BYTES } from '@livedoc/pdf-documents';
+import {
+  PDF_CUSTOM_STAMPS_MAX,
+  PDF_KEPT_SIGNATURES,
+  PDF_SIGNATURE_PICTURE_MAX_BYTES,
+  PDF_STAMP_MAX_BYTES,
+} from '@livedoc/pdf-documents';
 import { claimBlob, heldBlob, markBlobStored } from '../db';
 import { testImagesBucket, type TestImagesBucket } from '../test-images-bucket';
 import { sqliteD1, type SqliteD1 } from '../test-sqlite-d1';
@@ -128,6 +133,62 @@ describe('making a custom stamp', () => {
     const refused = await call('GET', '/api/custom-stamps');
     expect(refused.status).toBe(503);
     expect(await refused.json()).toEqual({ error: 'files_unavailable' });
+  });
+});
+
+// signing.md "Drawn signatures": a kept drawn signature is a custom stamp marked for signing, capped by its kind.
+describe('keeping a drawn signature', () => {
+  const insert = (signing: string | null, count: number) => {
+    const row = db.sql.prepare(
+      `INSERT INTO custom_stamps (id, owner_id, name, category, picture_key, picture_type, width, height,
+         natural_width, natural_height, created_at, updated_at, signing)
+       VALUES (?, 'ada', 'n', 'c', ?, 'png', 1, 1, 1, 1, 1, 1, ?)`,
+    );
+    for (let n = 0; n < count; n += 1) row.run(`kept-${signing}-${n}`, KEY, signing);
+  };
+
+  it('keeps its kind and lists it with the stamps', async () => {
+    expect((await make({ signing: 'initials' })).status).toBe(201);
+    const listed = await (
+      await call('GET', '/api/custom-stamps')
+    ).json<{ stamps: { id: string; signing?: string }[] }>();
+    expect(listed.stamps).toMatchObject([{ id: ID, signing: 'initials' }]);
+  });
+
+  it('refuses one past the most of its kind as too_many_kept_signatures', async () => {
+    insert('signature', PDF_KEPT_SIGNATURES);
+    const refused = await make({ signing: 'signature' });
+    expect(refused.status).toBe(409);
+    expect(await refused.json()).toEqual({ error: 'too_many_kept_signatures' });
+    expect((await make({ signing: 'initials' })).status).toBe(201);
+  });
+
+  it('counts neither against the other: kept signatures never fill the stamps', async () => {
+    insert('signature', PDF_KEPT_SIGNATURES);
+    insert(null, PDF_CUSTOM_STAMPS_MAX - 1);
+    expect((await make()).status).toBe(201);
+    insert('initials', 1);
+    expect((await make({ id: OTHER_ID })).status).toBe(409);
+  });
+
+  it('refuses a picture past a signature’s most as custom_stamp_picture_too_large', async () => {
+    const big = 'b'.repeat(64) as BlobKey;
+    await hold('ada', big, PDF_SIGNATURE_PICTURE_MAX_BYTES + 1);
+    const picture = { key: big, type: 'png', width: 4, height: 4 };
+    const refused = await make({ picture, signing: 'signature' });
+    expect(refused.status).toBe(413);
+    expect((await make({ picture })).status).toBe(201);
+  });
+
+  it('is left out of a category renamed or deleted', async () => {
+    await make({ signing: 'signature', category: 'Accounts' });
+    await make({ id: OTHER_ID, category: 'Accounts' });
+    const deleted = await call('DELETE', '/api/custom-stamps/categories/Accounts');
+    expect(await deleted.json()).toMatchObject({ stamps: [{ id: ID, signing: 'signature' }] });
+    const renamed = await call('PATCH', '/api/custom-stamps/categories/Accounts', {
+      body: { category: 'Ledger' },
+    });
+    expect(renamed.status).toBe(404);
   });
 });
 

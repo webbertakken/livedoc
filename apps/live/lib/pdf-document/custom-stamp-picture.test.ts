@@ -109,6 +109,16 @@ describe('keepPicture', () => {
     expect(kept).toMatchObject({ ok: true, picture: { width: 562, scaled: true } });
   });
 
+  // signing.md "Limits": a drawn signature's picture is held to PDF_SIGNATURE_PICTURE_MAX_BYTES.
+  it('holds a picture to the most bytes it is given', async () => {
+    const most = 1_000;
+    const drawing = drawingOf({ width: 1000, height: 500 }, (width) =>
+      width > 600 ? most + 1 : most,
+    );
+    const kept = await keepPicture(bytesOf(PNG, most + 1), drawing, 0, most);
+    expect(kept).toMatchObject({ ok: true, picture: { width: 562, scaled: true } });
+  });
+
   it('refuses one that never fits as too_large', async () => {
     const drawing = drawingOf({ width: 1000, height: 500 }, () => PDF_STAMP_MAX_BYTES + 1);
     expect(await keepPicture(bytesOf(PNG, PDF_STAMP_MAX_BYTES + 1), drawing)).toEqual({

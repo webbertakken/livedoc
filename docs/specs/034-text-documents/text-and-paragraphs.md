@@ -148,6 +148,10 @@ picker has no second grid). **Reset** (text) and **None** (highlight) lead each 
 - **A paragraph draws in its style**: the font, size, weight, slant, colour, line spacing and spacing before and after
   its style gives through its parents and the defaults; the text's own formatting draws over it. A paragraph with no
   style, or one the document does not hold, draws as Normal text.
+- **A run draws in its text style** (default, as LibreOffice and Word draw one): a run naming a text style a file
+  brought (Word's Emphasis and Hyperlink, LibreOffice's Emphasis and Internet link) draws in that style's text
+  formatting through its parents, over its paragraph's style; the run's own formatting draws over both. A text style
+  the document lacks draws nothing. LiveDoc offers no text style to apply, as Google Docs has none.
 - **Applying a style** (the toolbar's Styles menu, Format > Paragraph styles, ⌘⌥0 and ⌘⌥1 to ⌘⌥6) sets it on every
   paragraph the selection touches, as one undo step, and returns focus to the writing. The text keeps its own
   formatting (default). A style the document lacks (a file that never named a Title) is first added from a new

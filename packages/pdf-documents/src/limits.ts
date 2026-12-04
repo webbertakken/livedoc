@@ -173,10 +173,27 @@ export const PDF_FIELD_IDLE_MS = 1_000;
 /** (default) Places whose tops lie this close, in points, are one row of a page's tab order; safe range 0 to 6 (fields.md
  *  "Filling"). */
 export const PDF_FIELD_ROW_SLACK_PT = 2;
+/** (default) A remembered entry at most; a longer value is not kept; safe range 50 to 1,000 (fields.md "Limits"). */
+export const PDF_REMEMBERED_VALUE_MAX_CHARS = 200;
+/** (default) Remembered entries offered for one field name; safe range 1 to 20 (fields.md "Limits"). */
+export const PDF_REMEMBERED_VALUES_PER_NAME = 8;
+/** (default) Field names remembered in one browser for one person; safe range 50 to 2,000 (fields.md "Limits"). */
+export const PDF_REMEMBERED_NAMES_MAX = 500;
 /** (default) The longest field script LiveDoc reads: Acrobat's own calls are a line long; a longer one is not understood. */
 export const PDF_FIELD_SCRIPT_MAX_CHARS = 4_096;
 /** (default) Signatures read from one file; more are kept in the file and not listed (signing.md "Limits"). */
 export const PDF_MAX_SIGNATURES = 1_000;
+/** (default) Signatures checked on open; more are checked one at a time when asked (signing.md "Limits"). */
+export const PDF_MAX_SIGNATURES_CHECKED = 200;
+/** (default) Kept drawn signatures one person keeps, and as many initials (signing.md "Limits"). Safe range: 1 to 20. */
+export const PDF_KEPT_SIGNATURES = 5;
+/** (default) A drawn signature's picture as kept or placed, 1 MiB: larger is drawn smaller first (signing.md
+ *  "Limits"). Safe range: 256 KiB to `PDF_STAMP_MAX_BYTES`. */
+export const PDF_SIGNATURE_PICTURE_MAX_BYTES = 1_048_576;
+/** (default) A drawn signature's natural width in points (signing.md "Drawn signatures"): two and a half inches. */
+export const PDF_SIGNATURE_WIDTH_PT = 180;
+/** (default) Drawn initials' natural width in points: one inch. */
+export const PDF_INITIALS_WIDTH_PT = 72;
 /** (default) One signature's bytes read; a signature with its certificates is tens of kilobytes. */
 export const PDF_SIGNATURE_MAX_BYTES = 1_048_576;
 /** (default) Embedded files listed and added here; a file with more keeps them all (document-tools.md "Limits"). */

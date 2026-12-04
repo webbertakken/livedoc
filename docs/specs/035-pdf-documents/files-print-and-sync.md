@@ -81,10 +81,11 @@ File > Download, the Explorer's row menu and an agent's `pdf.download`:
   resolution, with the browser's dialog for copies, sides, pages a sheet, scale and paper.
 - Before it, LiveDoc's own small dialog asks only what the browser cannot know:
 
-| Choice    | Options                                                                             |
-| --------- | ----------------------------------------------------------------------------------- |
-| **Pages** | All; Current page; Pages ("1-3, 8"); Selected thumbnails                            |
-| **Marks** | Document and marks (default); Document only; Document, marks and a comments summary |
+| Choice     | Options                                                                             |
+| ---------- | ----------------------------------------------------------------------------------- |
+| **Pages**  | All; Current page; Pages ("1-3, 8"); Selected thumbnails                            |
+| **Marks**  | Document and marks (default); Document only; Document, marks and a comments summary |
+| **Fields** | With their values (default); Blank                                                  |
 
 - **Document, marks and a comments summary** prints the bake and then the comments summary
   ([Comments](comments.md#summary)) of the threads on the pages printed, and, where all are, those whose mark is gone
@@ -92,11 +93,14 @@ File > Download, the Explorer's row menu and an agent's `pdf.download`:
   - Printed as a PDF, the summary's own pages follow the chosen pages in the one file the browser is handed.
   - Printed as pictures, the summary follows them as text on the browser's own paper `(default)`.
   - With no thread on the pages printed, it prints the bake alone.
-    | **Fields** | With their values (default); Blank |
 
 - The dialog offers what LiveDoc can make now `(default)`: **Selected thumbnails** once thumbnails can be selected,
   the comments summary where the PDF holds a thread, and **Fields** once a PDF's fields are drawn; until then a print
   is with the fields' values, as the bake is.
+- **Fields** is offered where the PDF has fields `(default)`. **Blank** prints every field a person may fill emptied,
+  as an Editor's Clear all fields empties it ([Fields](fields.md#filling)), and changes nothing in the document; a
+  read-only field prints as it holds `(default)`. With **Document only**, Blank empties the stored file's own values.
+- Where the pages are drawn as pictures, Blank is not offered and the fields print with their values `(default)`.
 - **Pages** takes a range as Download's does: numbers from 1 and runs "1-3", joined by commas, in any order, each
   page once, in the file's order; anything else, or a page past the last, says "Pages like 1-3, 8, from 1 to
   <n>." under the field and prints nothing `(default)`.
@@ -111,7 +115,7 @@ File > Download, the Explorer's row menu and an agent's `pdf.download`:
   - Each page is one picture filling one sheet of its own size; nothing else is in the document.
 - Print and ⌘P run Print; with the dialog open, Enter prints and Escape closes it.
 - A print that cannot be made says "This PDF couldn't be printed." and leaves the document as it was.
-- Logged `[pdf] printed pages=<n> marks=<yes|no|summary> way=<pdf|pictures>`,
+- Logged `[pdf] printed pages=<n> marks=<yes|no|summary> fields=<values|blank> way=<pdf|pictures>`,
   `[pdf] print-failed step=<bake|cut|summary|draw|frame>`,
   `[pdf] print-refused`; counted as `Pdf · Exported · Print`.
 - Print is always light paper as the file says. Dark pages, selections, presence and LiveDoc's chrome never print.

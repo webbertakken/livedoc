@@ -73,13 +73,14 @@ import { usePdfToolLine } from './usePdfToolLine';
 import type { PdfCustomStampsHome } from './usePdfCustomStamps';
 import type { PdfStampIdentity } from './usePdfStampIdentity';
 import { usePdfPinnedFileTool } from './usePdfPinnedFileTool';
+import { usePdfSignTool } from './usePdfSignTool';
 import { usePdfStampTool } from './usePdfStampTool';
 import { usePdfToolControl } from './usePdfToolControl';
 import { usePdfTyping } from './usePdfTyping';
 import type { PdfTextSelected } from './usePdfTextSelection';
 
 /** What a page does with a press or a drag: select text, mark it with a kind, draw, or drag a line or shape. */
-export type PdfPageTool = 'select' | MarkKind | 'erase' | FillTool;
+export type PdfPageTool = 'select' | MarkKind | 'erase' | FillTool | 'sign';
 
 /** What a page draws a stroke with, while the Drawing tool is in hand. */
 export type PdfPageInk = {
@@ -138,6 +139,7 @@ const toolName = (tool: PdfPageTool): string => {
   if (tool === 'drawing') return 'Drawing';
   if (tool === 'erase') return 'Erase';
   if (tool === 'stamp') return 'Stamp';
+  if (tool === 'sign') return 'Sign';
   if (tool === 'note') return 'Note';
   if (tool === 'insert') return 'Insert';
   if (tool === 'pinned') return 'PinnedFile';
@@ -325,6 +327,14 @@ export function usePdfMarkTools({
     custom,
     identity,
   });
+  const signTool = usePdfSignTool({
+    ready,
+    author,
+    authorKey,
+    ...offered,
+    onProblem,
+    home: custom,
+  });
 
   /** What a drag across a page's text makes with the text tool in hand. */
   const make = useCallback(
@@ -363,6 +373,7 @@ export function usePdfMarkTools({
       ...shapeTools.actions,
       ...typedTools.actions,
       ...stampTool.actions,
+      ...signTool.actions,
       ...pinnedTool.actions,
       ...drawingTools.actions,
       ...fillTools.actions,
@@ -386,6 +397,7 @@ export function usePdfMarkTools({
     drawingTools.actions,
     fillTools.actions,
     stampTool.actions,
+    signTool.actions,
     pinnedTool.actions,
   ]);
 
@@ -412,6 +424,7 @@ export function usePdfMarkTools({
             ...drawingTools.choices,
             ...fillTools.choices,
             ...stampTool.choices,
+            ...signTool.choices,
           }
         : {},
     [
@@ -424,6 +437,7 @@ export function usePdfMarkTools({
       drawingTools.choices,
       fillTools.choices,
       stampTool.choices,
+      signTool.choices,
     ],
   );
 
@@ -433,7 +447,11 @@ export function usePdfMarkTools({
   const line = usePdfToolLine({ inHand, looks, focusPages });
   const colours = useMemo<OfficeColours>(
     (): OfficeColours =>
-      inHand === 'select' || inHand === 'stamp' || inHand === 'erase' || isFillTool(inHand)
+      inHand === 'select' ||
+      inHand === 'stamp' ||
+      inHand === 'sign' ||
+      inHand === 'erase' ||
+      isFillTool(inHand)
         ? {}
         : {
             ...line.colours,
@@ -481,9 +499,10 @@ export function usePdfMarkTools({
     ink,
     shaping,
     typing: typed.typing,
-    stamping: stampTool.stamping ?? pinnedTool.stamping ?? fillTool.stamping,
+    stamping: stampTool.stamping ?? signTool.stamping ?? pinnedTool.stamping ?? fillTool.stamping,
     customStampDialog: stampTool.customStampDialog,
     manageStampsDialog: stampTool.manageStampsDialog,
+    signatureDialog: signTool.dialog,
     erasing,
     actions,
     // The tool in hand's line (marks.md "A tool's line"), over the selected marks' restyle of the same items.

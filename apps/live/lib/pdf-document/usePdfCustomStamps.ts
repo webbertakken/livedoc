@@ -15,8 +15,7 @@ import { debugLog } from '@/lib/debug-log';
 import { track } from '@/lib/telemetry';
 import { customStampPicture, customStampSections, useCustomStamps } from './custom-stamps';
 import { CUSTOM_STAMP_COPY } from './make-custom-stamp';
-import { addCustomStamp, type StampMade } from './pdf-stamp';
-import { TOO_MANY_MARKS_COPY } from './pdf-surface-copy';
+import { placePicturedStamp } from './place-pictured-stamp';
 import { useStampPictureUrls, type StampPictureUrl } from './stamp-picture-urls';
 import type { PdfStampIdentity } from './usePdfStampIdentity';
 import type { PdfDocumentOpen } from './usePdfDocument';
@@ -81,7 +80,9 @@ export function usePdfCustomStamps({
 }) {
   const enabled = home !== null && offered;
   const ownerId = home?.ownerId ?? '';
-  const stamps = useCustomStamps(ownerId, enabled);
+  // A kept drawn signature is no stamp here (custom-stamps.md "Where they are kept"): the Sign tool's.
+  const all = useCustomStamps(ownerId, enabled);
+  const stamps = useMemo(() => all.filter((stamp) => !stamp.signing), [all]);
   const byKey = useMemo(
     () => new Map(stamps.map((stamp) => [stamp.picture.key, stamp] as const)),
     [stamps],
@@ -146,43 +147,27 @@ export function usePdfCustomStamps({
       by: { author: string; authorKey: string | null; identity?: StampIdentity },
       onProblem: (problem: string | null) => void,
     ) => {
-      const page = ready.pages[where.index];
-      if (!home || !page || sending.current) return;
+      if (!home || !ready.pages[where.index] || sending.current) return;
       sending.current = true;
-      const held = (async () => {
-        await home.send(stamp.picture.key, await customStampPicture(home.ownerId, stamp));
-      })();
-      held
-        .then(() => {
-          const made: StampMade = ready.undo.step({ page: page.name }, () =>
-            addCustomStamp(
-              ready.binding.doc,
-              {
-                page: page.name,
-                stored: { blob: ready.storedFile, pages: ready.pages.length },
-                box: where.box,
-              },
-              stamp,
-              where.at,
-              { ...by, now: Date.now(), id: crypto.randomUUID() },
-            ),
-          );
-          if (made.ok) {
-            debugLog('[pdf] custom-stamp-placed held=true');
-            track('Pdf', 'Added', 'Stamp.Custom');
-            onProblem(null);
-          } else if (made.reason === 'pdf_too_many_marks') {
-            debugLog('[pdf] limit-refused name=pdf_too_many_marks');
-            onProblem(TOO_MANY_MARKS_COPY);
-          } else debugLog(`[pdf] mark-refused name=${made.reason}`);
-        })
-        .catch((error: unknown) => {
+      void placePicturedStamp({
+        ready,
+        stamp,
+        bytes: () => customStampPicture(home.ownerId, stamp),
+        send: home.send,
+        where,
+        by,
+        onPlaced: () => {
+          debugLog('[pdf] custom-stamp-placed held=true');
+          track('Pdf', 'Added', 'Stamp.Custom');
+        },
+        onFailed: (error) => {
           debugLog('[pdf] custom-stamp-placed held=false', String(error));
           onProblem(CUSTOM_STAMP_COPY.not_placed);
-        })
-        .finally(() => {
-          sending.current = false;
-        });
+        },
+        onProblem,
+      }).finally(() => {
+        sending.current = false;
+      });
     },
     [home],
   );

@@ -6,7 +6,7 @@ import type { EmbeddedFiles } from './embedded-file';
 import type { FileThread } from './file-threads';
 import type { FieldValue } from './field-value';
 import type { PageField } from './file-field';
-import type { FileSignature } from './file-signature';
+import type { FileSignature, SignatureCheck } from './file-signature';
 import type { LinkTarget } from './link-target';
 import type { Mark, Quad } from './mark';
 import type { PageName } from './page-name';
@@ -309,8 +309,15 @@ export type PdfEngine = {
   fileThreads(): Promise<readonly FileThread[]>;
   /** The places on a page where the file's fields show, each with its field's value. */
   fields(index: number): Promise<readonly PageField[]>;
-  /** The certificate signatures the file holds, as read: none is checked here. */
+  /**
+   * The certificate signatures the file holds, each checked on Web Crypto (signing.md "The signatures panel"): the
+   * first PDF_MAX_SIGNATURES_CHECKED; the rest `not-yet`.
+   */
   signatures(): Promise<readonly FileSignature[]>;
+  /** One signature checked, by its place in `signatures()`'s list; `unchecked` where there is no such signature. */
+  checkSignature(at: number): Promise<SignatureCheck>;
+  /** The DER bytes of the certificate a signature's signer names, by its place; null where it carries none. */
+  signatureCertificate(at: number): Promise<Uint8Array<ArrayBuffer> | null>;
   /** The files the PDF carries inside it, listed and never opened. */
   embeddedFiles(): Promise<EmbeddedFiles>;
   /**

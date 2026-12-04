@@ -739,15 +739,17 @@ class OoxmlReader {
       relationships: new Map(
         [...this.pkg.relationships]
           .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))
-          // The package's own relationships LiveDoc writes itself (the main part, core and app properties) are not kept.
+          // The package's own relationships LiveDoc writes itself (the main part, core and app properties) are not kept,
+          // nor a link to a scheme the import drops, so it leaves nothing behind in a file written again.
           .map(([from, rels]) => [
             from,
             byId(
-              from === ''
+              (from === ''
                 ? rels.filter((r) => !PACKAGE_WRITTEN.has(r.type))
                 : from === this.pkg.mainPart
                   ? rels.filter((r) => !COMMENT_RELATIONSHIPS.has(r.type))
-                  : rels,
+                  : rels
+              ).filter((r) => r.type !== RELATIONSHIP_TYPES.hyperlink || isSafeLink(r.target)),
             ),
           ]),
       ),

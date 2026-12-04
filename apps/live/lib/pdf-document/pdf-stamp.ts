@@ -129,7 +129,8 @@ export function addStamp(
 /** (default) A custom stamp's colour, which only its outline shows while its picture is on its way: the Blue tone's. */
 export const CUSTOM_STAMP_COLOUR = STAMP_COLOURS.blue;
 
-/** A custom stamp placed by a press on a page (custom-stamps.md "Placing one"), its picture already held. */
+/** A custom stamp placed by a press on a page (custom-stamps.md "Placing one"), its picture already held; a drawn
+ *  signature alike (signing.md "Drawn signatures"). */
 export function addCustomStamp(
   doc: Y.Doc,
   where: StampWhere,
@@ -148,6 +149,8 @@ export function addCustomStamp(
       stamp: stamp.id,
       lines,
       picture: stamp.picture,
+      // A drawn signature's kind (signing.md "Drawn signatures": In the file).
+      ...(stamp.signing ? { signing: stamp.signing } : {}),
     }),
   );
 }

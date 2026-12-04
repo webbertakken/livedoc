@@ -136,7 +136,6 @@ function Harness({
     <div data-page-format="pages">
       <TextDocumentSheets
         pages={pages}
-        shadow
         storyHost={stories.storyHost}
         editing={stories.editing}
         editingBox={stories.box}

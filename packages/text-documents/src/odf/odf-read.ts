@@ -1035,7 +1035,14 @@ class InlineReader {
         const href = attributeOf(node, NS.xlink, 'href') ?? '';
         const safe = isSafeLink(href);
         if (!safe) this.r.report.drop('link', 'link');
-        const inner = { ...ctx, ...(safe ? { link: href } : {}) };
+        // A kept link's own text style (LibreOffice's Internet link) is its runs'; a span inside may name another. A
+        // dropped link leaves nothing behind, its style included.
+        const style = attributeOf(node, NS.text, 'style-name');
+        const inner = {
+          ...ctx,
+          ...(safe ? { link: href } : {}),
+          ...(safe && style !== undefined && !this.r.part.auto.has(style) ? { style } : {}),
+        };
         for (const child of node.children) this.node(child, inner);
         return;
       }

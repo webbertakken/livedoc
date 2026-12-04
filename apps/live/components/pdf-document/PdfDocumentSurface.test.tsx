@@ -125,10 +125,11 @@ function show(
   home: 'room' | 'this-browser' = 'room',
   chrome: OfficeChrome | null = null,
 ) {
-  // Every engine here reads no thread of its file's own unless a test says so.
+  // Every engine here reads no thread and no signature of its file's own unless a test says so.
+  const unread = { fileThreads: async () => [], signatures: async () => [] };
   open.now =
     now.phase === 'ready'
-      ? { ...now, engine: { fileThreads: async () => [], ...(now.engine as object) } as never }
+      ? { ...now, engine: { ...unread, ...(now.engine as object) } as never }
       : now;
   return render(
     <PdfDocumentSurface

@@ -13,6 +13,30 @@ const blank = TextDocument.blank({ format: 'odf' });
 describe('textDocumentStyleSheet', () => {
   const css = textDocumentStyleSheet(blank.styles, blank.defaults);
 
+  // "A run draws in its text style": only what the text style (through its parents) sets, by the run's attribute.
+  it('draws each text style a file brought by the run’s text style attribute', () => {
+    const styles: Style[] = [
+      ...blank.styles,
+      { id: 'Base"char', family: 'text', text: { color: '#000080' }, paragraph: {} },
+      {
+        id: 'Internet link',
+        family: 'text',
+        parent: 'Base"char',
+        text: { underline: true },
+        paragraph: {},
+      },
+    ] as Style[];
+    const sheet = textDocumentStyleSheet(styles, blank.defaults);
+    const rule = sheet
+      .split('\n')
+      .find((line) => line.includes('[data-text-style="Internet link"]'));
+    expect(rule).toBe(
+      `.text-document-body [data-text-style="Internet link"] { text-decoration-line: underline; color: ${paperInk('#000080')}; }`,
+    );
+    expect(sheet).toContain('[data-text-style="Base\\"char"]');
+    expect(rule).not.toContain('font-size');
+  });
+
   it('draws Normal text for a paragraph with no style, or one the document lacks', () => {
     expect(css).toContain('.text-document-body p {');
     expect(css).toContain('line-height: 1.15');
@@ -99,7 +123,7 @@ describe('textDocumentStyleSheet', () => {
     expect(sheet).not.toContain('5000');
   });
 
-  it('draws text styles not at all: only paragraph styles have a paragraph', () => {
+  it('draws a text style on runs, never as a paragraph’s style', () => {
     const text: Style = {
       id: 'Strong',
       name: 'Strong',
@@ -107,7 +131,9 @@ describe('textDocumentStyleSheet', () => {
       paragraph: {},
       text: { bold: true },
     };
-    expect(textDocumentStyleSheet([text], { paragraph: {}, text: {} })).not.toContain('Strong');
+    const sheet = textDocumentStyleSheet([text], { paragraph: {}, text: {} });
+    expect(sheet).not.toContain('p[data-style="Strong"]');
+    expect(sheet).toContain('[data-text-style="Strong"] { font-weight: 700; }');
   });
 });
 

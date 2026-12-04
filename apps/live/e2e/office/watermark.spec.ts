@@ -35,7 +35,7 @@ test('watermark: typed in the panel, drawn behind every page, changed, removed a
   await words.fill('DRAFT');
   // Every page draws it, on the diagonal, behind the writing.
   await expect(page.locator('[data-watermark="DRAFT"]')).toHaveCount(2);
-  const mark = page.locator('[data-page-sheet="1"] [data-watermark]');
+  const mark = page.locator('[data-page-paper="1"] [data-watermark]');
   await expect(mark).toHaveCSS('opacity', '0.5');
   await page.waitForTimeout(400);
   await page.screenshot({ path: test.info().outputPath('watermark.png') });

@@ -1080,6 +1080,17 @@ export const EXACT: Readonly<Record<string, string>> = {
     'Someone placed a standard stamp, such as Approved or Draft, on a PDF page.',
   'Pdf|Added|Stamp.Custom':
     'Someone placed one of their own custom stamps, a picture they made a stamp, on a PDF page.',
+  'Pdf|Added|Signature.Drawn':
+    'Someone placed a signature they had just drawn with a pointer or finger on a PDF page.',
+  'Pdf|Added|Signature.Typed':
+    'Someone placed a signature they had just typed in a script face on a PDF page.',
+  'Pdf|Added|Signature.Uploaded':
+    'Someone placed a signature from a picture they had just uploaded on a PDF page.',
+  'Pdf|Added|Signature.Kept':
+    'Someone placed one of their kept signatures or initials on a PDF page.',
+  'UI|Opened|PdfDocumentSignatureDialog':
+    'Someone opened Add signature or Add initials on a PDF document, to make a drawn signature.',
+  'Pdf|Selected|Tool.Sign': 'Someone took the Sign tool in hand on a PDF document.',
   'Pdf|Created|CustomStamp':
     'Someone made a custom stamp of their own from a picture or a page of a PDF.',
   'Pdf|Changed|Field.Text': 'Someone filled a text field of a PDF.',
@@ -1293,6 +1304,16 @@ export const EXACT: Readonly<Record<string, string>> = {
     'Someone turned on Highlight fields: a PDF’s fillable fields tinted for them, required ones outlined.',
   'Pdf|Toggled|FieldHighlightOff':
     'Someone turned off Highlight fields: a PDF’s fields shown as the file draws them.',
+  'Pdf|Toggled|RememberEntriesOn':
+    'Someone turned on Remember PDF Form Entries: what they type into text fields kept in this browser, offered again.',
+  'Pdf|Toggled|RememberEntriesOff':
+    'Someone turned off Remember PDF Form Entries: nothing kept or offered, what was kept left as it is.',
+  'Pdf|Toggled|RememberNumbersOn':
+    'Someone turned on Remember Numbers: PDF form entries made only of numbers remembered too.',
+  'Pdf|Toggled|RememberNumbersOff':
+    'Someone turned off Remember Numbers: PDF form entries made only of numbers no longer remembered.',
+  'Pdf|Cleared|RememberedEntries':
+    'Someone used Forget All Entries in Settings: the PDF form entries remembered in this browser emptied.',
   'Pdf|Toggled|ReadMode':
     'Someone turned on Read mode in a PDF document, hiding the menus, toolbar and panels for themselves.',
   'Pdf|Toggled|FullScreen': 'Someone showed a PDF document’s pages full screen, one page a screen.',

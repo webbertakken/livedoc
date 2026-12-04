@@ -12,7 +12,7 @@ import {
   type PageField,
   type PageMatrix,
 } from '@livedoc/pdf-documents';
-import type { PdfPageFilling } from '@/lib/pdf-document/usePdfFieldFilling';
+import { NOTHING_REMEMBERED, type PdfPageFilling } from '@/lib/pdf-document/usePdfFieldFilling';
 import { PdfPageFields, PICTURE_FIELD_COPY } from './PdfPageFields';
 
 // A US Letter page drawn at 1 point a pixel, the right way up.
@@ -52,12 +52,14 @@ function fields(
     highlight = false,
     tab = () => false,
     choosePicture = null,
+    remembered = NOTHING_REMEMBERED,
   }: {
     taking?: boolean;
     filled?: ReadonlyMap<string, FieldValue>;
     highlight?: boolean;
     tab?: PdfPageFilling['tab'];
     choosePicture?: PdfPageFilling['choosePicture'];
+    remembered?: PdfPageFilling['remembered'];
   } = {},
 ) {
   const filling: PdfPageFilling = {
@@ -67,6 +69,7 @@ function fields(
     choosePicture,
     leave: vi.fn(),
     highlight,
+    remembered,
     tab: vi.fn(tab),
   };
   const view = render(
@@ -235,6 +238,45 @@ describe('pressed and chosen fields', () => {
     fireEvent.change(box, { target: { value: 'Narnia' } });
     fireEvent.blur(box);
     expect(fill).toHaveBeenCalledWith(2, expect.anything(), 'Narnia', '');
+  });
+
+  // fields.md "Filling" (remembered entries): offered under a text field as it is typed in; a value typed and taken
+  // is kept as the field is left, one only entered is not, nor anything in a read-only field.
+  it('offers a text field’s remembered entries, and keeps a value typed and left', () => {
+    const remember = vi.fn();
+    const offered = vi.fn(() => ['Ada', 'Bo']);
+    const { view, fill } = fields(
+      [field('name', { value: 'Cy' }), field('id', { readOnly: true })],
+      {
+        remembered: { offered, remember },
+      },
+    );
+    // Offered entries make it a combobox, as a dropdown of one's own value is.
+    const box = view.getByRole('combobox', { name: 'name' }) as HTMLInputElement;
+    expect(offered).toHaveBeenCalledWith(expect.objectContaining({ name: 'name' }), 'Cy');
+    expect(box.list?.querySelectorAll('option')).toHaveLength(2);
+    fireEvent.focus(box);
+    fireEvent.blur(box);
+    expect(remember).not.toHaveBeenCalled();
+    fireEvent.focus(box);
+    fireEvent.change(box, { target: { value: 'Ada' } });
+    fireEvent.blur(box);
+    expect(fill).toHaveBeenCalled();
+    expect(remember).toHaveBeenCalledWith(expect.objectContaining({ name: 'name' }), 'Ada');
+    expect((view.getByRole('textbox', { name: 'id' }) as HTMLInputElement).list).toBeNull();
+  });
+
+  it('keeps nothing left with Escape', () => {
+    const remember = vi.fn();
+    const { view } = fields([field('n')], {
+      remembered: { offered: () => undefined, remember },
+    });
+    const box = view.getByRole('textbox', { name: 'n' });
+    expect(view.container.querySelector('datalist')).toBeNull();
+    fireEvent.focus(box);
+    fireEvent.change(box, { target: { value: 'kept' } });
+    fireEvent.keyDown(box, { key: 'Escape' });
+    expect(remember).not.toHaveBeenCalled();
   });
 
   it('sends a list’s options chosen', () => {

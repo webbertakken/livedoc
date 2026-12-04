@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { readTextDocumentFile } from './files';
+import { readTextDocumentFile, writeTextDocumentFile } from './files';
 import { listStyleXml } from './odf/odf-lists';
 import { isTextDocumentFileType } from './file-types';
 import { ListDefinition } from './model/lists';
@@ -60,6 +60,31 @@ describe('ODF properties as files write them', () => {
     ]);
     expect(second!.props).toEqual({ align: 'end', widowControl: false });
     expect(second!.inlines[0]!.type === 'run' && second!.inlines[0]!.text).toBe(' e');
+  });
+
+  // standard-mapping.md "What the model holds": a link's text style is its runs', as LibreOffice draws its links.
+  it('reads a link’s text style onto its runs, a span inside naming its own', async () => {
+    const doc = await read(
+      fodt(
+        '<text:p><text:a xlink:href="#here" text:style-name="Internet_20_link">plain<text:span text:style-name="Emphasis">own</text:span></text:a><text:a xlink:href="javascript:x" text:style-name="Internet_20_link">bad</text:a></text:p>',
+      ),
+    );
+    const [p] = paragraphs(doc);
+    expect(p!.inlines.map((i) => (i.type === 'run' ? [i.text, i.style, i.link] : []))).toEqual([
+      ['plain', 'Internet_20_link', '#here'],
+      ['own', 'Emphasis', '#here'],
+      ['bad', undefined, undefined],
+    ]);
+    // A link whose runs share one text style is written back carrying it, as LibreOffice writes Internet link.
+    const one = await read(
+      fodt(
+        '<text:p><text:a xlink:href="#here" text:style-name="Internet_20_link">plain</text:a></text:p>',
+      ),
+    );
+    const xml = new TextDecoder().decode(writeTextDocumentFile(one, 'fodt').bytes);
+    expect(xml).toContain(
+      '<text:a xlink:type="simple" xlink:href="#here" text:style-name="Internet_20_link">',
+    );
   });
 
   it('reads list styles: prefixes, shown levels, start values and bullets of no format', async () => {

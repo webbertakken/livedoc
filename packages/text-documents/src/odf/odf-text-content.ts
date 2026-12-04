@@ -4,9 +4,10 @@
 // them too.
 import { escapeXmlText } from '@livedoc/office-packages';
 
+// `style` is the run's named text style: a link whose runs all name one carries it, as LibreOffice writes Internet link.
 export type Segment =
-  | { kind: 'text'; text: string; span?: string; link?: string }
-  | { kind: 'kept'; xml: string; span?: string; link?: string };
+  | { kind: 'text'; text: string; span?: string; link?: string; style?: string }
+  | { kind: 'kept'; xml: string; span?: string; link?: string; style?: string };
 
 function charsXml(text: string, offset: number, all: string): string {
   let out = '';
@@ -62,6 +63,7 @@ export function paragraphContentXml(segments: readonly Segment[]): string {
     } else inner = s.xml;
     return {
       link: s.link,
+      style: s.style,
       xml: s.span ? `<text:span text:style-name="${attr(s.span)}">${inner}</text:span>` : inner,
     };
   });
@@ -70,11 +72,18 @@ export function paragraphContentXml(segments: readonly Segment[]): string {
     const link = pieces[i]!.link;
     let j = i;
     let xml = '';
-    while (j < pieces.length && pieces[j]!.link === link) xml += pieces[j++]!.xml;
+    const styles = new Set<string | undefined>();
+    while (j < pieces.length && pieces[j]!.link === link) {
+      styles.add(pieces[j]!.style);
+      xml += pieces[j++]!.xml;
+    }
+    const [style] = styles;
+    const named =
+      styles.size === 1 && style !== undefined ? ` text:style-name="${attr(style)}"` : '';
     out +=
       link === undefined
         ? xml
-        : `<text:a xlink:type="simple" xlink:href="${attr(link)}">${xml}</text:a>`;
+        : `<text:a xlink:type="simple" xlink:href="${attr(link)}"${named}>${xml}</text:a>`;
     i = j;
   }
   return out;

@@ -18,6 +18,7 @@ import {
   type FieldPictureSend,
 } from './pdf-field-picture';
 import type { PdfFieldPlace } from './pdf-field-tabbing';
+import type { PdfRememberedEntries } from './usePdfRememberedEntries';
 import type { PdfDocumentOpen } from './usePdfDocument';
 
 type Ready = Extract<PdfDocumentOpen, { phase: 'ready' }>;
@@ -42,11 +43,19 @@ export type PdfPageFilling = {
   readonly leave: () => void;
   /** Whether fillable fields are tinted and required ones outlined (Highlight fields). */
   readonly highlight: boolean;
+  /** Remembered entries: what is offered on a text field, and keeping what it was left with (fields.md "Filling"). */
+  readonly remembered: PdfRememberedEntries;
   /** Tab or ⇧Tab in the field at `from`: true where another field takes the keys, false for the page's own. */
   readonly tab: (from: PdfFieldPlace & { readonly name: string }, back: boolean) => boolean;
 };
 
 const NONE: ReadonlyMap<string, FieldValue> = new Map();
+
+/** Nothing offered and nothing kept: where no remembered entries are asked. */
+export const NOTHING_REMEMBERED: PdfRememberedEntries = {
+  offered: () => undefined,
+  remember: () => {},
+};
 
 /** The values filled, read again only when the field values change. */
 function filledStore(doc: Y.Doc) {
@@ -73,6 +82,7 @@ export function usePdfFieldFilling({
   authorKey,
   focusPages,
   highlight,
+  remembered = NOTHING_REMEMBERED,
   tab,
   sendPicture,
   onProblem,
@@ -88,6 +98,7 @@ export function usePdfFieldFilling({
   authorKey: string | null;
   focusPages: () => void;
   highlight: boolean;
+  remembered?: PdfRememberedEntries;
   tab: PdfPageFilling['tab'];
   // Sends a picture's bytes for the document; null where the deployment stores no files.
   sendPicture: FieldPictureSend | null;
@@ -141,9 +152,10 @@ export function usePdfFieldFilling({
             choosePicture: picturing,
             leave: focusPages,
             highlight,
+            remembered,
             tab,
           }
         : null,
-    [ready, filled, marking, fill, picturing, focusPages, highlight, tab],
+    [ready, filled, marking, fill, picturing, focusPages, highlight, remembered, tab],
   );
 }

@@ -1,5 +1,11 @@
 import { readFile } from 'node:fs/promises';
-import { pageTextsOf, reviewedPdf, textPdf } from '@livedoc/pdf-documents/testing';
+import {
+  fieldValueOf,
+  fillablePdf,
+  pageTextsOf,
+  reviewedPdf,
+  textPdf,
+} from '@livedoc/pdf-documents/testing';
 import type { Page } from '@playwright/test';
 import { expect, expectNoPageErrors, test } from '../fixtures';
 import { officeMenuItem } from './office-menus';
@@ -36,11 +42,11 @@ async function watchPrints(page: Page, showsPdf: boolean) {
 const printsOf = (page: Page) =>
   page.evaluate(() => (window as unknown as { __prints: Kept }).__prints);
 
-async function opened(page: Page, showsPdf: boolean) {
+async function opened(page: Page, showsPdf: boolean, file?: Uint8Array) {
   await watchPrints(page, showsPdf);
   await page.goto('/explorer/all');
   await expect(page.getByRole('heading', { name: 'My Documents' }).first()).toBeVisible();
-  await dropPdf(page, 'Minutes.pdf', await textPdf(3));
+  await dropPdf(page, 'Minutes.pdf', file ?? (await textPdf(3)));
   await page.waitForURL(/\/document\//, { timeout: 30_000 });
   await pageOneDrawn(page);
 }
@@ -91,6 +97,33 @@ test('Print hands the browser the pages chosen, cut from the file', async ({
     expect.stringContaining('Page 2'),
     expect.stringContaining('Page 3'),
   ]);
+  expectNoPageErrors(pageErrors);
+});
+
+// files-print-and-sync.md "Printing": Fields, with their values or Blank, where the PDF has fields; Blank empties
+// every fillable field of the print alone.
+test('Print hands the browser a form blank, its fields emptied, the document keeping its values', async ({
+  page,
+  pageErrors,
+}) => {
+  test.setTimeout(120_000);
+  await opened(page, true, fillablePdf());
+  const name = page.locator('[data-pdf-page="1"] [data-pdf-field="name"]');
+  await name.click();
+  await name.fill('Ada Lovelace');
+  await name.press('Enter');
+  const prints = await printFromToolbar(page, async (asked) => {
+    await expect(asked.getByRole('radio', { name: 'With their values' })).toBeChecked();
+    await asked.getByRole('radio', { name: 'Blank' }).check();
+    await page.screenshot({ path: test.info().outputPath('pdf-print-blank-dialog.png') });
+  });
+  const file = prints.files.find((made) => made.type === 'application/pdf')!;
+  const bytes = await page.evaluate(
+    async (url) => [...new Uint8Array(await (await fetch(url)).arrayBuffer())],
+    file.url,
+  );
+  expect(await fieldValueOf(Uint8Array.from(bytes), 'name')).toBe('');
+  await expect(name).toHaveValue('Ada Lovelace');
   expectNoPageErrors(pageErrors);
 });
 

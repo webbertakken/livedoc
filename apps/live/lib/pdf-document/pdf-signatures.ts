@@ -1,0 +1,136 @@
+// What a PDF's certificate signatures say to a person (docs/specs/035-pdf-documents/signing.md "The signatures
+// panel"; reading-surface.md "The title row", "Notices"): the title row's chip, the signed notice, and each row of the
+// Signatures panel in words. A signature is intact, changed or can't be checked: never "trusted". Pure.
+import { PdfDate, type FileSignature, type SignatureCheck } from '@livedoc/pdf-documents';
+import { sanitizeFilename } from '@/lib/export-filename';
+
+export const PDF_SIGNATURES_COPY = {
+  signed: 'Signed',
+  changedSince: 'Signed, changed since',
+  problem: 'Signature problem',
+  notChecked: 'LiveDoc hasn’t checked who issued this certificate.',
+  noSigner: 'No signer can be shown',
+  signerClock: 'Time from the signer’s computer',
+  reading: 'Checking signatures…',
+  none: 'This PDF has no certificate signatures.',
+  failed: 'The signatures couldn’t be read.',
+  details: 'Details',
+  download: 'Download certificate',
+  signedNotice: 'This PDF is signed. Reviewing keeps its signatures valid.',
+  changedNotice: 'This PDF has changed since it was signed.',
+  action: 'Signatures',
+} as const;
+
+const STATE: Readonly<Record<SignatureCheck, string>> = {
+  intact: 'Not changed since it was signed',
+  changed: 'The signed content was changed',
+  unchecked: 'LiveDoc can’t check this kind of signature.',
+  'not-yet': 'Checked when you open its details',
+};
+
+const COVERS: Readonly<Record<FileSignature['covers'], string | null>> = {
+  'whole-file': 'The whole file',
+  'earlier-state': 'The file before later changes',
+  unknown: null,
+};
+
+const CERTIFIES: Readonly<Record<NonNullable<FileSignature['certifies']>, string>> = {
+  'no-changes': 'Certified: no changes allowed',
+  fields: 'Certified: filling fields and signing allowed',
+  'fields-and-marks': 'Certified: filling fields, signing and marks allowed',
+};
+
+/** A signature LiveDoc found changed, or can't check. */
+const hasProblem = (signature: FileSignature): boolean =>
+  signature.check === 'changed' || signature.check === 'unchecked';
+
+/** The title row's chip: null for a file with no certificate signature. */
+export function signatureChip(signatures: readonly FileSignature[]): string | null {
+  if (signatures.length === 0) return null;
+  if (signatures.some(hasProblem)) return PDF_SIGNATURES_COPY.problem;
+  if (signatures.some((signature) => signature.covers === 'earlier-state'))
+    return PDF_SIGNATURES_COPY.changedSince;
+  return PDF_SIGNATURES_COPY.signed;
+}
+
+/** Which signed notice the bar shows: none with no signature or any problem. */
+export function signedNotice(
+  signatures: readonly FileSignature[],
+): 'signed' | 'changed-since' | null {
+  if (signatures.length === 0 || signatures.some(hasProblem)) return null;
+  return signatures.some((signature) => signature.covers === 'earlier-state')
+    ? 'changed-since'
+    : 'signed';
+}
+
+/** How dates are written: the person's own way, or one given (tests). */
+export type SignatureWords = { readonly locale?: string; readonly timeZone?: string };
+
+export type SignatureRowWords = {
+  readonly glyph: SignatureCheck;
+  readonly state: string;
+  readonly signer: string;
+  readonly covers: string | null;
+  readonly when: string | null;
+  readonly reason: string | null;
+  readonly certifies: string | null;
+  /** What Details discloses: null where no certificate can be shown. */
+  readonly details: {
+    readonly issuer: string;
+    readonly valid: string;
+    readonly serial: string;
+  } | null;
+  /** The row's accessible name: its state, its signer, and what LiveDoc has not checked. */
+  readonly label: string;
+};
+
+/** A row of the Signatures panel, in its order. */
+export function signatureRow(
+  signature: FileSignature,
+  { locale, timeZone }: SignatureWords = {},
+): SignatureRowWords {
+  const day = new Intl.DateTimeFormat(locale, {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+    timeZone,
+  });
+  const moment = new Intl.DateTimeFormat(locale, {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+    timeZone,
+  });
+  const { signer } = signature;
+  const signedBy = signer
+    ? `Signed by ${[signer.name, signer.organisation].filter(Boolean).join(', ')}`
+    : PDF_SIGNATURES_COPY.noSigner;
+  const at = PdfDate.read(signature.time);
+  const state = STATE[signature.check];
+  return {
+    glyph: signature.check,
+    state,
+    signer: signedBy,
+    covers: COVERS[signature.covers],
+    when: at === null ? null : `${moment.format(at)} · ${PDF_SIGNATURES_COPY.signerClock}`,
+    reason: signature.reason ? `Reason: ${signature.reason}` : null,
+    certifies: signature.certifies ? CERTIFIES[signature.certifies] : null,
+    details: signer
+      ? {
+          issuer: `Issued by ${signer.issuer}`,
+          valid: `Valid from ${day.format(signer.validFrom)} to ${day.format(signer.validTo)}`,
+          serial: `Serial number ${signer.serial}`,
+        }
+      : null,
+    label: [state, signedBy, PDF_SIGNATURES_COPY.notChecked]
+      .map((part) => part.replace(/\.$/, ''))
+      .join('. ')
+      .concat('.'),
+  };
+}
+
+/** A downloaded certificate's file name: the signer's, safe for a file, else "signature". */
+export const signatureCertificateName = (signature: FileSignature): string =>
+  `${sanitizeFilename(signature.signer?.name ?? '') || 'signature'}.cer`;

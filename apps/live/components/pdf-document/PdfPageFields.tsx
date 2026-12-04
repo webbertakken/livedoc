@@ -187,6 +187,12 @@ export function PdfPageFields({
                 below={below}
                 send={send}
                 leave={filling.leave}
+                options={
+                  fixed
+                    ? undefined
+                    : filling.remembered.offered(field, typeof shown === 'string' ? shown : '')
+                }
+                remember={fixed ? undefined : (value) => filling.remembered.remember(field, value)}
               />
               {extras}
             </Fragment>

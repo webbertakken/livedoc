@@ -4,9 +4,9 @@ import type { PDF } from '@libpdf/core';
 import type { BakeResult, PageInfo, PdfEngine, PdfEngineLog, PdfOpened } from '../engine-contract';
 import { StampPictureBytes } from '../custom-stamp';
 import { pdfDigest } from '../digest';
-import { FileSignature } from '../file-signature';
+import { FileSignature, type SignatureCheck } from '../file-signature';
 import { FieldTabOrder } from '../field-tab-order';
-import { DARK_PAGES_LOG_EVERY } from '../limits';
+import { DARK_PAGES_LOG_EVERY, PDF_MAX_SIGNATURES_CHECKED } from '../limits';
 import { PdfLiveChanges } from '../live-changes';
 import { PdfThreads } from '../threads';
 import type { FileThread } from '../file-threads';
@@ -22,7 +22,8 @@ import { flatten } from './flatten';
 import { readThreads } from './read-threads';
 import { PdfReader, type Pdfium } from './reader';
 import type { FieldsShown } from './show-fields';
-import { signerOf } from './signer';
+import { signerCertificateBytes, signerOf } from './signer';
+import { checkSignatures } from './check-signature';
 import { loadTypesetter, markRunsOf, type MarkFaceSource, type Typesetter } from './typesetter';
 import { drawingCopy } from './drawing-copy';
 import { pictureFieldsOf } from './picture-fields';
@@ -333,10 +334,29 @@ export function pdfEngineOver(
     fileThreads: () => (threadsRead ??= readFileThreads()),
     fields: fieldsInOrder,
     signatures: async () => {
-      const bytes = stored?.length ?? 0;
-      return said(reader.signatures()).map(({ read, contents }) =>
-        FileSignature.of(read, bytes, contents ? signerOf(contents) : null),
+      const file = stored ?? new Uint8Array();
+      const held = said(reader.signatures());
+      if (held.length === 0) return [];
+      const started = performance.now();
+      const checks = await checkSignatures(held, file, PDF_MAX_SIGNATURES_CHECKED);
+      const count = (check: SignatureCheck) => checks.filter((found) => found === check).length;
+      log(
+        `[pdf] signatures-checked count=${held.length} intact=${count('intact')} changed=${count('changed')} unchecked=${count('unchecked')} ms=${Math.round(performance.now() - started)}`,
       );
+      return held.map(({ read, contents }, at) =>
+        FileSignature.of(read, file.length, contents ? signerOf(contents) : null, checks[at]!),
+      );
+    },
+    checkSignature: async (at) => {
+      const one = said(reader.signatures()).slice(at, at + 1);
+      if (!stored || one.length === 0) return 'unchecked';
+      const [check] = await checkSignatures(one, stored, 1);
+      return check!;
+    },
+    signatureCertificate: async (at) => {
+      const contents = said(reader.signatures())[at]?.contents;
+      const certificate = contents ? signerCertificateBytes(contents) : null;
+      return certificate ? new Uint8Array(certificate) : null;
     },
     embeddedFiles: async () => said(reader.embeddedFiles()),
     embeddedFile: async (at) => {

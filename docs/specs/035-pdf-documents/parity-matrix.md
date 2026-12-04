@@ -14,13 +14,13 @@ A row is done when it reads **built** (with its test) or **left out** (with Webb
 
 | Status                                             | Means                                                                            | Rows |
 | -------------------------------------------------- | -------------------------------------------------------------------------------- | ---- |
-| `specified`                                        | In, by the spec named                                                            | 90   |
-| `specified, in part`                               | In, but for the part its rule names as left out                                  | 41   |
+| `specified`                                        | In, by the spec named                                                            | 82   |
+| `specified, in part`                               | In, but for the part its rule names as left out                                  | 40   |
 | `left out (<ruling>)`                              | Not built, by the ruling or fork named                                           | 160  |
 | `not a function`                                   | Not a function of a PDF: installing, updating and troubleshooting Acrobat itself | 54   |
-| `built (<test>)`                                   | Built, with the test that proves it                                              | 41   |
-| `built, in part (<test>)`                          | Built, but for the part its rule names as left out                               | 10   |
-| `built so far: <what> (<test>); the rest: Phase N` | The part named is built and proven; the rest lands in the phase named            | 7    |
+| `built (<test>)`                                   | Built, with the test that proves it                                              | 47   |
+| `built, in part (<test>)`                          | Built, but for the part its rule names as left out                               | 11   |
+| `built so far: <what> (<test>); the rest: Phase N` | The part named is built and proven; the rest lands in the phase named            | 9    |
 
 - Left out, by ruling: 7 `left out (C4)`, 1 `left out (F10)`, 1 `left out (F12)`, 50 `left out (F14)`, 101 `left out (F5)`.
 - **C4, F5 and F14 are ruled** (Webber, 2026-11-21): the reference is this inventory, and Acrobat's far tools are left
@@ -338,14 +338,14 @@ A row is done when it reads **built** (with its test) or **left out** (with Webb
 
 ## Manage digital signatures
 
-| Topic                                             | Rule                                                                                    | Mode      | Status         | Spec                                               |
-| ------------------------------------------------- | --------------------------------------------------------------------------------------- | --------- | -------------- | -------------------------------------------------- |
-| Certify PDFs                                      | Certify a PDF                                                                           | Reviewing | specified      | [Signing](signing.md#certified-files)              |
-| Compare signed document versions                  | View a signed version and compare it with now                                           | Viewing   | specified      | [Signing](signing.md#the-signatures-panel)         |
-| Validate digital signatures                       | Intact or not, what it covers, whom the certificate names, what LiveDoc has not checked | Viewing   | specified      | [Signing](signing.md#the-signatures-panel)         |
-| View signed and certified PDF portfolios          | Portfolios are kept untouched; their files are listed                                   |           | left out (F14) | [Document tools](document-tools.md#embedded-files) |
-| Set certificate trust level                       | A browser holds no list of trusted issuers; LiveDoc says it has not checked             |           | left out (F5)  | [Signing](signing.md#the-signatures-panel)         |
-| Set preferences for validating digital signatures | The check is one fixed check, with no preferences                                       |           | left out (F5)  | [Signing](signing.md#the-signatures-panel)         |
+| Topic                                             | Rule                                                                                    | Mode      | Status                                    | Spec                                               |
+| ------------------------------------------------- | --------------------------------------------------------------------------------------- | --------- | ----------------------------------------- | -------------------------------------------------- |
+| Certify PDFs                                      | Certify a PDF                                                                           | Reviewing | specified                                 | [Signing](signing.md#certified-files)              |
+| Compare signed document versions                  | View a signed version and compare it with now                                           | Viewing   | specified                                 | [Signing](signing.md#the-signatures-panel)         |
+| Validate digital signatures                       | Intact or not, what it covers, whom the certificate names, what LiveDoc has not checked | Viewing   | built (`pdf-document-signatures.spec.ts`) | [Signing](signing.md#the-signatures-panel)         |
+| View signed and certified PDF portfolios          | Portfolios are kept untouched; their files are listed                                   |           | left out (F14)                            | [Document tools](document-tools.md#embedded-files) |
+| Set certificate trust level                       | A browser holds no list of trusted issuers; LiveDoc says it has not checked             |           | left out (F5)                             | [Signing](signing.md#the-signatures-panel)         |
+| Set preferences for validating digital signatures | The check is one fixed check, with no preferences                                       |           | left out (F5)                             | [Signing](signing.md#the-signatures-panel)         |
 
 ## Fill and sign documents
 
@@ -378,10 +378,10 @@ A row is done when it reads **built** (with its test) or **left out** (with Webb
 
 ## Forms: basics
 
-| Topic                 | Rule                                                                                   | Mode      | Status             | Spec                        |
-| --------------------- | -------------------------------------------------------------------------------------- | --------- | ------------------ | --------------------------- |
-| PDF forms overview    | A PDF's fields, filled together                                                        | Reviewing | specified          | [Fields](fields.md)         |
-| PDF forms preferences | Highlight fields and remembered entries; Acrobat's other form preferences are left out | Reviewing | specified, in part | [Fields](fields.md#filling) |
+| Topic                 | Rule                                                                                   | Mode      | Status                                                                                                                                                         | Spec                        |
+| --------------------- | -------------------------------------------------------------------------------------- | --------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------- |
+| PDF forms overview    | A PDF's fields, filled together                                                        | Reviewing | built (`PdfPageFields.test.tsx`, `usePdfFieldFilling.test.tsx`, `pdf-document-fields.spec.ts`)                                                                 | [Fields](fields.md)         |
+| PDF forms preferences | Highlight fields and remembered entries; Acrobat's other form preferences are left out | Reviewing | built, in part (`usePdfFieldHighlight.test.tsx`, `usePdfRememberedEntries.test.tsx`, `pdf-document-fields.spec.ts`, `pdf-document-remembered-entries.spec.ts`) | [Fields](fields.md#filling) |
 
 ## Forms: create
 
@@ -398,13 +398,13 @@ A row is done when it reads **built** (with its test) or **left out** (with Webb
 
 ## Forms: fill and sign
 
-| Topic                                | Rule                                                               | Mode      | Status                                                                                 | Spec                                           |
-| ------------------------------------ | ------------------------------------------------------------------ | --------- | -------------------------------------------------------------------------------------- | ---------------------------------------------- |
-| Check if a PDF form is fillable      | A notice says whether a PDF has fields; fields are highlighted     | Reviewing | specified                                                                              | [Fields](fields.md#filling)                    |
-| Fill and sign forms                  | Fill every field type, checked as each is left                     | Reviewing | specified                                                                              | [Fields](fields.md#filling)                    |
-| Fill and sign flat forms             | Text, tick, cross, dot, circle and line on a PDF with no fields    | Reviewing | built (`fill-mark.test.ts`, `typed-layout.test.ts`, `pdf-document-fill-marks.spec.ts`) | [Fields](fields.md#a-pdf-with-no-fields)       |
-| Fill forms automatically             | Remembered entries, off until turned on, kept in this browser only | Reviewing | specified                                                                              | [Fields](fields.md#filling)                    |
-| Check security settings in PDF forms | Properties > Security says what the file allows                    | Viewing   | specified                                                                              | [Document tools](document-tools.md#properties) |
+| Topic                                | Rule                                                               | Mode      | Status                                                                                                                                                                             | Spec                                           |
+| ------------------------------------ | ------------------------------------------------------------------ | --------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------- |
+| Check if a PDF form is fillable      | A notice says whether a PDF has fields; fields are highlighted     | Reviewing | built (`usePdfNoFieldsNotice.test.tsx`, `usePdfFieldHighlight.test.tsx`, `pdf-document-fill-marks.spec.ts`, `pdf-document-fields.spec.ts`)                                         | [Fields](fields.md#filling)                    |
+| Fill and sign forms                  | Fill every field type, checked as each is left                     | Reviewing | built (`PdfPageFields.test.tsx`, `pdf-field-fill.test.ts`, `pdf-document-fields.spec.ts`, `pdf-document-scripts.spec.ts`)                                                          | [Fields](fields.md#filling)                    |
+| Fill and sign flat forms             | Text, tick, cross, dot, circle and line on a PDF with no fields    | Reviewing | built (`fill-mark.test.ts`, `typed-layout.test.ts`, `pdf-document-fill-marks.spec.ts`)                                                                                             | [Fields](fields.md#a-pdf-with-no-fields)       |
+| Fill forms automatically             | Remembered entries, off until turned on, kept in this browser only | Reviewing | built (`pdf-remembered-entries.test.ts`, `usePdfRememberedEntries.test.tsx`, `SettingsForgetPdfEntriesRow.test.tsx`, `pdf-document-remembered-entries.spec.ts`)                    | [Fields](fields.md#filling)                    |
+| Check security settings in PDF forms | Properties > Security says what the file allows                    | Viewing   | built so far: what a file forbids is said as it opens, drawn for Viewing until its permissions password (`pdf-limits.test.ts`, `pdf-document-opening.spec.ts`); the rest: Phase 15 | [Document tools](document-tools.md#properties) |
 
 ## Forms: customise fields
 
@@ -428,13 +428,13 @@ A row is done when it reads **built** (with its test) or **left out** (with Webb
 
 ## Forms: share
 
-| Topic                               | Rule                                                  | Mode      | Status             | Spec                                                      |
-| ----------------------------------- | ----------------------------------------------------- | --------- | ------------------ | --------------------------------------------------------- |
-| Share PDF forms                     | Share the document; a Participant fills and signs     | Files     | specified          | [PDF document](pdf-document.md#share-roles)               |
-| Track shared PDF forms              | Collecting many people's answers is a Form tab's work |           | left out (F5)      | [Fields](fields.md#field-data)                            |
-| Send PDF forms for e-signature      | Sending a document out for signature                  |           | left out (C4)      | [Signing](signing.md)                                     |
-| Share certified copies of PDF forms | Certify, then share the document                      | Reviewing | specified, in part | [Signing](signing.md#certified-files)                     |
-| Print PDF forms                     | Print with field values or blank                      | Viewing   | specified          | [Files, print and sync](files-print-and-sync.md#printing) |
+| Topic                               | Rule                                                  | Mode      | Status                                                                                        | Spec                                                      |
+| ----------------------------------- | ----------------------------------------------------- | --------- | --------------------------------------------------------------------------------------------- | --------------------------------------------------------- |
+| Share PDF forms                     | Share the document; a Participant fills and signs     | Files     | built so far: shared, a Participant fills (`pdf-document-fields.spec.ts`); the rest: Phase 11 | [PDF document](pdf-document.md#share-roles)               |
+| Track shared PDF forms              | Collecting many people's answers is a Form tab's work |           | left out (F5)                                                                                 | [Fields](fields.md#field-data)                            |
+| Send PDF forms for e-signature      | Sending a document out for signature                  |           | left out (C4)                                                                                 | [Signing](signing.md)                                     |
+| Share certified copies of PDF forms | Certify, then share the document                      | Reviewing | specified, in part                                                                            | [Signing](signing.md#certified-files)                     |
+| Print PDF forms                     | Print with field values or blank                      | Viewing   | built (`pdf-print.test.ts`, `PdfPrintDialog.test.tsx`, `pdf-document-print.spec.ts`)          | [Files, print and sync](files-print-and-sync.md#printing) |
 
 ## Share documents
 

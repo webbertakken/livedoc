@@ -259,3 +259,60 @@ test('headers and footers options: the header margin, and a different first page
   await expect(header(1)).toHaveCount(0);
   expectNoPageErrors(pageErrors);
 });
+
+// docs/specs/034-text-documents/page-layout.md "Laying out" (Drawn in two layers): a paragraph breaking across a page's
+// edge draws the paper of the page's foot and the next page's head over its own background; the next page's header
+// stays over it, on screen and, being after the writing, in the PDF read in the order the page paints.
+test('a header stays drawn over a paragraph breaking across the page’s edge', async ({
+  page,
+  pageErrors,
+}) => {
+  test.setTimeout(120_000);
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto('/new?kind=text-document');
+  await page.waitForURL(/\/document\//);
+  await expect(page.locator('[data-text-document-surface="ready"]')).toBeVisible();
+
+  const file = test.info().outputPath('edge.docx');
+  const long = TextDocument.fromTexts([Array.from({ length: 60 }, () => TEXT).join(' ')], {
+    format: 'ooxml',
+  });
+  const headed = {
+    ...long,
+    section: {
+      ...long.section,
+      headers: {
+        header: {
+          default: {
+            blocks: TextDocument.fromTexts(['Running header'], { format: 'ooxml' }).body,
+          },
+        },
+      },
+    },
+  };
+  writeFileSync(file, writeTextDocumentFile(headed, 'docx').bytes);
+  const chooser = await textDocumentFileChooser(page);
+  await chooser.setFiles(file);
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('edge');
+  await expect(page.locator('[data-text-document-surface="ready"]')).toBeVisible();
+
+  const second = page.locator('[data-page-sheet="2"] [data-page-story="header"]');
+  await expect(second).toHaveText('Running header');
+  // The paragraph is broken across the edge: its page edge's paper lies under the second page's header.
+  await expect(page.locator('.text-document-page-gap-paper').first()).toBeAttached();
+  await second.scrollIntoViewIfNeeded();
+  const onTop = await second.evaluate((header) => {
+    const layer = header.closest<HTMLElement>('.pointer-events-none')!;
+    layer.style.pointerEvents = 'auto';
+    const box = header.getBoundingClientRect();
+    const hit = document.elementFromPoint(box.left + 4, box.top + box.height / 2);
+    layer.style.pointerEvents = '';
+    const body = document.querySelector('[role="textbox"][aria-label="Document body"]')!;
+    return {
+      drawnOver: header.contains(hit),
+      afterBody: Boolean(body.compareDocumentPosition(header) & Node.DOCUMENT_POSITION_FOLLOWING),
+    };
+  });
+  expect(onTop).toEqual({ drawnOver: true, afterBody: true });
+  expectNoPageErrors(pageErrors);
+});

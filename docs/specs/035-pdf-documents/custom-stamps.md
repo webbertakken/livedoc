@@ -26,7 +26,11 @@ are the matrix's "Stamps" ([Parity matrix](parity-matrix.md#stamps)).
   documents; an account's are there wherever they sign in. Deleting the account deletes them.
 - A row each, in D1's `custom_stamps`: its id (`custom-<uuid>`), owner, name, category, its picture's key, the
   picture's type (`png` or `jpeg`), its size in pixels and its natural size in points, whether it shows who and when
-  (`dynamic`, 0 or 1, 0 for every stamp made before it), and when it was made and changed. Newest first.
+  (`dynamic`, 0 or 1, 0 for every stamp made before it), whether it is a kept drawn signature (`signing`:
+  `signature`, `initials`, or null for a stamp; [Signing](signing.md#drawn-signatures)), and when it was made and
+  changed. Newest first.
+- **A kept drawn signature is no stamp to the Stamp tool**: the Stamp control, Manage stamps and the category
+  requests leave it out, and it counts against `PDF_KEPT_SIGNATURES` of its kind, never `PDF_CUSTOM_STAMPS_MAX`.
 - **Its picture is a blob the owner holds** ([Blob store](../006-document/blob-store.md#holds-and-retention)): sent
   by an upload that names no document, before the stamp is made, and **held by the custom stamp** for as long as it
   is kept. It counts against the owner's file allowance, as every blob does (F16).
@@ -146,10 +150,10 @@ are the matrix's "Stamps" ([Parity matrix](parity-matrix.md#stamps)).
 
 `/api/custom-stamps`, owner-scoped (`requireOwner`): guests included.
 
-| Request                   | Body                                                                                                  | Answer                         |
-| ------------------------- | ----------------------------------------------------------------------------------------------------- | ------------------------------ |
-| `GET /api/custom-stamps`  |                                                                                                       | `200 { stamps }`, newest first |
-| `POST /api/custom-stamps` | `{ id, name, category, picture: { key, type, width, height }, natural: { width, height }, dynamic? }` | `201 { stamp }`                |
+| Request                   | Body                                                                                                            | Answer                         |
+| ------------------------- | --------------------------------------------------------------------------------------------------------------- | ------------------------------ |
+| `GET /api/custom-stamps`  |                                                                                                                 | `200 { stamps }`, newest first |
+| `POST /api/custom-stamps` | `{ id, name, category, picture: { key, type, width, height }, natural: { width, height }, dynamic?, signing? }` | `201 { stamp }`                |
 
 | `PATCH /api/custom-stamps/:id` | `{ name?, category? }` | `200 { stamp }` |
 | `PATCH /api/custom-stamps/categories/:category` | `{ category }` | `200 { stamps }`: theirs, the category renamed |
@@ -161,9 +165,10 @@ are the matrix's "Stamps" ([Parity matrix](parity-matrix.md#stamps)).
 | --------------------------------- | ------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `custom_stamp_invalid`            | 400    | A field missing or of the wrong form: an id not `custom-<uuid>`, a name or category empty or too long, a type not `png` or `jpeg`, a size not a whole count up to `PDF_CUSTOM_STAMP_MAX_SIDE_PX`, a natural size not above 0 and up to `PDF_MAX_PAGE_POINTS` |
 | `custom_stamp_exists`             | 409    | The id is taken (a create sent again)                                                                                                                                                                                                                        |
+| `too_many_kept_signatures`        | 409    | A drawn signature to keep, and the owner keeps `PDF_KEPT_SIGNATURES` of its kind already                                                                                                                                                                     |
 | `too_many_custom_stamps`          | 409    | The owner keeps `PDF_CUSTOM_STAMPS_MAX` already                                                                                                                                                                                                              |
 | `custom_stamp_picture_missing`    | 409    | The owner holds no stored blob of the picture's key                                                                                                                                                                                                          |
-| `custom_stamp_picture_too_large`  | 413    | The blob held is larger than `PDF_STAMP_MAX_BYTES`                                                                                                                                                                                                           |
+| `custom_stamp_picture_too_large`  | 413    | The blob held is larger than `PDF_STAMP_MAX_BYTES`, or a drawn signature's than `PDF_SIGNATURE_PICTURE_MAX_BYTES`                                                                                                                                            |
 | `custom_stamp_category_not_found` | 404    | They keep no stamp in that category                                                                                                                                                                                                                          |
 | `custom_stamp_not_found`          | 404    | No custom stamp of that id is the owner's (another's reads as none)                                                                                                                                                                                          |
 | `blob_missing`                    | 404    | Storage no longer has the picture a custom stamp names (`GET .../picture`)                                                                                                                                                                                   |

@@ -287,7 +287,7 @@ const ada = {
   serial: '1234',
 };
 
-// signing.md "The signatures panel": what is read of a signature; nothing is checked here.
+// signing.md "The signatures panel": what is read of a signature, and what checking it found.
 describe("a file's signatures", () => {
   let signed: Uint8Array<ArrayBuffer>;
   beforeAll(async () => {
@@ -305,6 +305,7 @@ describe("a file's signatures", () => {
         signedBytes: signed.length,
         certifies: null,
         signer: ada,
+        check: 'intact',
       },
     ]);
   });
@@ -331,7 +332,7 @@ describe("a file's signatures", () => {
     if (!baked.ok) throw new Error(baked.refusal);
     opened(await engine.open(baked.bytes));
     expect(await engine.signatures()).toMatchObject([
-      { covers: 'earlier-state', signedBytes: signed.length, signer: ada },
+      { covers: 'earlier-state', signedBytes: signed.length, signer: ada, check: 'intact' },
     ]);
   });
 
@@ -346,6 +347,7 @@ describe("a file's signatures", () => {
         signedBytes: 50,
         certifies: 'fields',
         signer: null,
+        check: 'unchecked',
       },
       {
         encoding: '',
@@ -355,6 +357,7 @@ describe("a file's signatures", () => {
         signedBytes: null,
         certifies: null,
         signer: null,
+        check: 'unchecked',
       },
     ]);
   });

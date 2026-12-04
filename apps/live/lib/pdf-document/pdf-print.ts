@@ -2,7 +2,8 @@
 // the stored file as it arrived, cut to the pages chosen; or, where the browser cannot print a PDF it is handed, the
 // chosen pages drawn at PDF_PRINT_DPI with the live marks over them. Always light paper: nothing of Dark pages, of a
 // selection or of anyone's presence. A comments summary follows the pages: its own pages in the one PDF, or its
-// text after the pictures. The browser's canvas encodes the pictures, so that half is proven in a browser.
+// text after the pictures. Blank prints every fillable field emptied, baked from a copy. The browser's canvas encodes
+// the pictures, so that half is proven in a browser.
 import type * as Y from 'yjs';
 import {
   CommentsSummary,
@@ -13,16 +14,18 @@ import {
 } from '@livedoc/pdf-documents';
 import { debugLog } from '@/lib/debug-log';
 import { bakeForDownload, type ReadPicture } from './download-pdf';
+import { blankCopy, fieldsOfPages } from './pdf-print-blank';
 import type { PdfThumbnailPicture } from './pdf-thumbnail';
 
 /**
- * What a person chose: the pages by index (null for all), whether the live marks print, and whether the comments summary
- * follows them (marks too).
+ * What a person chose: the pages by index (null for all), whether the live marks print, whether the comments summary
+ * follows them (marks too), and whether the fields print blank.
  */
 export type PdfPrintChoice = {
   readonly pages: readonly number[] | null;
   readonly marks: boolean;
   readonly summary?: true;
+  readonly blank?: true;
 };
 
 /** One page drawn for print: its picture as a JPEG and the page's size in points. */
@@ -48,7 +51,7 @@ const PRINT_QUALITY = 0.92;
 const POINTS_AN_INCH = 72;
 
 export type PdfPrintDeps = {
-  engine: Pick<PdfEngine, 'bake' | 'cutPages' | 'appendPdf' | 'drawPage'>;
+  engine: Pick<PdfEngine, 'bake' | 'cutPages' | 'appendPdf' | 'drawPage' | 'fields'>;
   doc: Y.Doc | null;
   documentName: string;
   readStored: () => Promise<Uint8Array<ArrayBuffer>>;
@@ -78,9 +81,11 @@ export async function makePrint(choice: PdfPrintChoice, deps: PdfPrintDeps): Pro
     : await filed(chosen, choice, deps);
   const withSummary = made.ok && summary ? await summed(made, summary, deps) : made;
   const marks = summary ? 'summary' : choice.marks ? 'yes' : 'no';
+  // Pictures are drawn with the fields' values: Blank is not offered there.
+  const fields = choice.blank && !deps.pictures ? 'blank' : 'values';
   debugLog(
     withSummary.ok
-      ? `[pdf] printed pages=${chosen.length} marks=${marks} way=${withSummary.way}`
+      ? `[pdf] printed pages=${chosen.length} marks=${marks} fields=${fields} way=${withSummary.way}`
       : `[pdf] print-failed step=${withSummary.step}`,
   );
   return withSummary;
@@ -103,10 +108,11 @@ async function filed(
   choice: PdfPrintChoice,
   deps: PdfPrintDeps,
 ): Promise<PdfPrintMade> {
+  // Document only: the stored file as it arrived, whatever was changed since.
+  const doc = choice.marks ? deps.doc : null;
   const baked = await bakeForDownload({
     engine: deps.engine,
-    // Document only: the stored file as it arrived, whatever was changed since.
-    doc: choice.marks ? deps.doc : null,
+    doc: choice.blank ? blankCopy(doc, await fieldsOfPages(deps.engine, deps.pages.length)) : doc,
     documentName: deps.documentName,
     readStored: deps.readStored,
     ...(deps.readPicture ? { readPicture: deps.readPicture } : {}),

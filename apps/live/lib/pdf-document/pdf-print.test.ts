@@ -4,10 +4,13 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import * as Y from 'yjs';
 import {
+  FieldBehaviour,
   Mark,
   PageName,
+  PdfChange,
   PdfLiveChanges,
   type PageBitmap,
+  type PageField,
   type PageInfo,
 } from '@livedoc/pdf-documents';
 import { debugLog } from '@/lib/debug-log';
@@ -51,9 +54,32 @@ function changedDoc(): Y.Doc {
   return doc;
 }
 
+/** A text field of the given name; read-only where asked, holding the file's own value. */
+const fieldNamed = (name: string, readOnly = false, value = ''): PageField => ({
+  name,
+  type: 'text',
+  rect: [72, 680, 272, 700],
+  value,
+  on: null,
+  onValue: '',
+  options: [],
+  label: '',
+  readOnly,
+  required: false,
+  hidden: false,
+  multiline: false,
+  comb: false,
+  maxLength: 0,
+  password: false,
+  severalChoices: false,
+  ownValue: false,
+  behaviour: FieldBehaviour.none(),
+});
+
 function deps(over: Partial<PdfPrintDeps> = {}): PdfPrintDeps {
   return {
     engine: {
+      fields: vi.fn(async () => []),
       bake: vi.fn(async () => ({
         ok: true as const,
         bytes: BAKED,
@@ -84,7 +110,7 @@ describe('makePrint', () => {
   it('prints the bake of every page, with the marks', async () => {
     const made = await makePrint({ pages: null, marks: true }, deps());
     expect(made).toEqual({ ok: true, way: 'pdf', bytes: BAKED });
-    expect(debugLog).toHaveBeenCalledWith('[pdf] printed pages=3 marks=yes way=pdf');
+    expect(debugLog).toHaveBeenCalledWith('[pdf] printed pages=3 marks=yes fields=values way=pdf');
   });
 
   it('prints the stored file as it arrived for Document only, cut to the pages chosen', async () => {
@@ -93,12 +119,41 @@ describe('makePrint', () => {
     expect(given.engine.bake).not.toHaveBeenCalled();
     expect(given.engine.cutPages).toHaveBeenCalledWith(STORED, [0, 2]);
     expect(made).toEqual({ ok: true, way: 'pdf', bytes: CUT });
-    expect(debugLog).toHaveBeenCalledWith('[pdf] printed pages=2 marks=no way=pdf');
+    expect(debugLog).toHaveBeenCalledWith('[pdf] printed pages=2 marks=no fields=values way=pdf');
+  });
+
+  // files-print-and-sync.md "Printing": Blank bakes every fillable field emptied, from a copy; the document is unchanged.
+  it('prints Blank from a copy whose fillable fields are emptied, the document left as it is', async () => {
+    const doc = changedDoc();
+    PdfChange.apply(doc, PdfChange.fill({ field: 'name', value: 'Ada', by: 'Ada', at: 1 }), null);
+    const given = deps({ doc });
+    vi.mocked(given.engine.fields).mockResolvedValue([fieldNamed('name'), fieldNamed('id', true)]);
+    const made = await makePrint({ pages: null, marks: true, blank: true }, given);
+    expect(made).toEqual({ ok: true, way: 'pdf', bytes: BAKED });
+    const baked = PdfLiveChanges.load([vi.mocked(given.engine.bake).mock.calls[0]![0]]);
+    expect(PdfLiveChanges.fieldValues(baked).map((v) => [v.field, v.value])).toEqual([
+      ['name', ''],
+    ]);
+    expect(PdfLiveChanges.marks(baked)).toHaveLength(1);
+    expect(PdfLiveChanges.fieldValues(doc)[0]?.value).toBe('Ada');
+    expect(debugLog).toHaveBeenCalledWith('[pdf] printed pages=3 marks=yes fields=blank way=pdf');
+  });
+
+  it('prints Blank with Document only from the stored file, its own values emptied and no mark', async () => {
+    const given = deps();
+    vi.mocked(given.engine.fields).mockResolvedValue([fieldNamed('city', false, 'Delft')]);
+    await makePrint({ pages: null, marks: false, blank: true }, given);
+    const baked = PdfLiveChanges.load([vi.mocked(given.engine.bake).mock.calls[0]![0]]);
+    expect(PdfLiveChanges.marks(baked)).toEqual([]);
+    expect(PdfLiveChanges.fieldValues(baked).map((v) => [v.field, v.value])).toEqual([
+      ['city', ''],
+    ]);
   });
 
   it('says which step failed: the bake, or the cut', async () => {
     const refused = deps({
       engine: {
+        fields: async () => [],
         bake: async () => ({ ok: false as const, refusal: 'reopen' as const }),
         cutPages: async () => CUT,
         appendPdf: async () => null,
@@ -111,6 +166,7 @@ describe('makePrint', () => {
     });
     const uncut = deps({
       engine: {
+        fields: async () => [],
         bake: async () => ({ ok: false as const, refusal: 'reopen' as const }),
         cutPages: async () => null,
         appendPdf: async () => null,
@@ -142,13 +198,16 @@ describe('makePrint', () => {
       { bitmap: BITMAP, marks: [], page: PAGES[2] },
       0.92,
     );
-    expect(debugLog).toHaveBeenCalledWith('[pdf] printed pages=3 marks=no way=pictures');
+    expect(debugLog).toHaveBeenCalledWith(
+      '[pdf] printed pages=3 marks=no fields=values way=pictures',
+    );
   });
 
   it('fails at drawing where a page cannot be drawn or encoded', async () => {
     const undrawn = deps({
       pictures: true,
       engine: {
+        fields: async () => [],
         bake: async () => ({ ok: false as const, refusal: 'reopen' as const }),
         cutPages: async () => null,
         appendPdf: async () => null,
@@ -179,7 +238,9 @@ describe('makePrint', () => {
       expect(writeSummary).toHaveBeenCalledWith(SUMMARY);
       expect(given.engine.appendPdf).toHaveBeenCalledWith(CUT, SUMMARY_PDF);
       expect(made).toEqual({ ok: true, way: 'pdf', bytes: JOINED });
-      expect(debugLog).toHaveBeenCalledWith('[pdf] printed pages=1 marks=summary way=pdf');
+      expect(debugLog).toHaveBeenCalledWith(
+        '[pdf] printed pages=1 marks=summary fields=values way=pdf',
+      );
     });
 
     it('writes the summary as text after the pictures', async () => {
@@ -200,7 +261,9 @@ describe('makePrint', () => {
         deps({ summaryOf: () => null }),
       );
       expect(made).toEqual({ ok: true, way: 'pdf', bytes: BAKED });
-      expect(debugLog).toHaveBeenCalledWith('[pdf] printed pages=3 marks=yes way=pdf');
+      expect(debugLog).toHaveBeenCalledWith(
+        '[pdf] printed pages=3 marks=yes fields=values way=pdf',
+      );
     });
 
     it('fails at the summary where it cannot be written or joined', async () => {

@@ -81,6 +81,7 @@ const measure: CaptureMeasure = {
   },
   drawn: (element) => (element as HTMLElement).style?.display !== 'none',
   ascent: () => 12,
+  after: (element) => element.getAttribute('data-after') ?? 'none',
 };
 
 /** A page of 400 by 600 CSS pixels drawn at `zoom`, at the viewport's 100, 50. */
@@ -130,6 +131,14 @@ describe('capturePages', () => {
     ]);
     expect(faces.map((face) => face.id)).toEqual(['lora-400-normal']);
     expect(pages[0]!.sources[0]).toBe(root.querySelector('p')!.firstChild);
+  });
+
+  it('writes a line break or tab after a word as a space, which every font draws', () => {
+    const root = pageRoot('<p data-box="140 90 300 16">blue.\nNext\tword\u2028end</p>');
+    const texts = captured(root).pages[0]!.items.flatMap((item) =>
+      item.kind === 'text' ? [item.text] : [],
+    );
+    expect(texts).toEqual(['blue', '. ', 'Next ', 'word ', 'end']);
   });
 
   it('reads the same in points whatever the zoom', () => {
@@ -188,6 +197,69 @@ describe('capturePages', () => {
         colour: '#202124',
       },
     ]);
+  });
+
+  it('runs a word’s underline on under the space after it while both share a line', () => {
+    const root = pageRoot(
+      '<p data-box="140 90 200 16" style="text-decoration-line: underline">to be</p><p data-box="140 130 200 16" data-wrap="2" style="text-decoration-line: underline">to be</p>',
+    );
+    const lines = captured(root).pages[0]!.items.flatMap((item) =>
+      item.kind === 'line' ? [[item.x1, item.x2]] : [],
+    );
+    expect(lines).toEqual([
+      [30, 52.5],
+      [52.5, 67.5],
+      [30, 45],
+      [37.5, 52.5],
+    ]);
+  });
+
+  it('writes the text an empty element draws after itself, as a footnote mark’s number, where it stands', () => {
+    const root = pageRoot(
+      '<p data-box="140 90 200 16">See<sup data-box="170 86 8 11" data-after="&quot;12&quot;" style="font-size: 11px; text-decoration-line: underline"></sup></p>',
+    );
+    const items = captured(root).pages[0]!.items;
+    expect(items.slice(1)).toEqual([
+      {
+        kind: 'text',
+        x: 52.5,
+        baseline: 27 + 9,
+        width: 6,
+        text: '12',
+        face: 'lora-400-normal',
+        size: 8.25,
+        colour: '#202124',
+      },
+      {
+        kind: 'line',
+        x1: 52.5,
+        y1: 36 + 0.825,
+        x2: 58.5,
+        y2: 36 + 0.825,
+        width: 0.5,
+        colour: '#202124',
+      },
+    ]);
+  });
+
+  it('writes what an element draws after itself only as a plain string, and only with no content of its own', () => {
+    const root = pageRoot(
+      '<p data-box="140 90 200 16">A<sup data-box="150 86 8 11" data-after="none"></sup><sup data-box="160 86 8 11" data-after="counter(note)"></sup><sup data-box="170 86 8 11" data-after="&quot;&quot;"></sup><sup data-box="180 86 40 11" data-after="&quot;x&quot;">held</sup></p>',
+    );
+    const texts = captured(root).pages[0]!.items.flatMap((item) =>
+      item.kind === 'text' ? [item.text] : [],
+    );
+    expect(texts).toEqual(['A', 'held']);
+  });
+
+  it('reads a drawn-after string’s escapes', () => {
+    const root = pageRoot(
+      '<p data-box="140 90 200 16"><sup data-box="150 86 8 11" data-after="&quot;\\&quot;a\\\\\\31 b\\2014&quot;"></sup></p>',
+    );
+    const texts = captured(root).pages[0]!.items.flatMap((item) =>
+      item.kind === 'text' ? [item.text] : [],
+    );
+    expect(texts).toEqual(['"a\\1b\u2014']);
   });
 
   it('stops a decoration at its block', () => {

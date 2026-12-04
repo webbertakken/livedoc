@@ -10,6 +10,19 @@ import { dropPdf, PAGE_ONE, pageOneDrawn } from './pdf-document-pages';
 // cannot write is drawn and written in the mark faces; "Loading": the faces load only when a mark needs them, from
 // LiveDoc's own origin; "In the file": each face embedded as a subset, never a question mark).
 
+/**
+ * Whether the page itself has loaded a face of `family` that draws `words`. `document.fonts.check` alone is true
+ * while no face of the family is registered yet, so a face loaded is asked for too.
+ */
+const faceLoaded = (page: Page, family: string, words: string) =>
+  page.evaluate(
+    ([name, sample]) =>
+      [...document.fonts].some(
+        (face) => face.family.replaceAll('"', '') === name && face.status === 'loaded',
+      ) && document.fonts.check(`16px "${name}"`, sample),
+    [family, words] as const,
+  );
+
 /** A press on page one at a point given as fractions of its box, kept within the window. */
 async function pressAt(page: Page, first: Locator, [x, y]: [number, number]) {
   const box = (await first.boundingBox())!;
@@ -48,9 +61,7 @@ test('a Text in Greek, Cyrillic and Devanagari is drawn and downloaded in Noto S
   await expect(words).toHaveText(['Ελληνικά Кириллица', 'Łódź नमस्ते']);
   await expect(words.first().locator('..')).toHaveAttribute('font-family', /LiveDoc Noto Sans/);
   // The surface's faces arrive from LiveDoc's own origin.
-  await expect
-    .poll(() => page.evaluate(() => document.fonts.check('16px "LiveDoc Noto Sans"', 'Ελλη')))
-    .toBe(true);
+  await expect.poll(() => faceLoaded(page, 'LiveDoc Noto Sans', 'Ελλη')).toBe(true);
   expect(faces.every((url) => new URL(url).origin === new URL(page.url()).origin)).toBe(true);
   await page.screenshot({ path: test.info().outputPath('pdf-scripts.png') });
 
@@ -94,11 +105,10 @@ test('a Text in Hebrew and Arabic is drawn right to left and downloaded in their
   for (const line of await words.all()) await expect(line).toHaveAttribute('direction', 'rtl');
   await expect
     .poll(() =>
-      page.evaluate(() =>
-        ['"LiveDoc Noto Sans Hebrew"', '"LiveDoc Noto Sans Arabic"'].map((family, at) =>
-          document.fonts.check(`16px ${family}`, at === 0 ? 'שלום' : 'مرحبا'),
-        ),
-      ),
+      Promise.all([
+        faceLoaded(page, 'LiveDoc Noto Sans Hebrew', 'שלום'),
+        faceLoaded(page, 'LiveDoc Noto Sans Arabic', 'مرحبا'),
+      ]),
     )
     .toEqual([true, true]);
   await page.screenshot({ path: test.info().outputPath('pdf-right-to-left.png') });
@@ -145,11 +155,7 @@ test('a Text in Japanese is drawn and downloaded in Noto Sans JP, slice by slice
   await expect(family).toHaveAttribute('font-family', /"LiveDoc Noto Sans JP"/);
   await expect(family).not.toHaveAttribute('font-family', /Noto Sans SC/);
   await expect
-    .poll(() =>
-      page.evaluate(() =>
-        document.fonts.check('16px "LiveDoc Noto Sans JP"', '東京で会いましょう'),
-      ),
-    )
+    .poll(() => faceLoaded(page, 'LiveDoc Noto Sans JP', '東京で会いましょう'))
     .toBe(true);
   // A few slices of the region, from LiveDoc's own origin.
   const slices = faces.filter((url) => /noto-sans-jp-\d+-400-normal/.test(url));

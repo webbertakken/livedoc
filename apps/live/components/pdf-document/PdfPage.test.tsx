@@ -26,7 +26,7 @@ import type { PdfPageErasing } from '@/lib/pdf-document/usePdfErase';
 import type { PdfPageTyping } from '@/lib/pdf-document/usePdfTyping';
 import type { PdfPageTexts } from '@/lib/pdf-document/pdf-page-texts';
 import type { PdfPageChoosing } from '@/lib/pdf-document/usePdfMarkSelection';
-import type { PdfPageFilling } from '@/lib/pdf-document/usePdfFieldFilling';
+import { NOTHING_REMEMBERED, type PdfPageFilling } from '@/lib/pdf-document/usePdfFieldFilling';
 import { PdfPage } from './PdfPage';
 
 vi.mock('@/lib/pdf-document/pdf-paint', () => ({ paintPicture: vi.fn(), REDRAW_SETTLE_MS: 0 }));
@@ -521,6 +521,7 @@ describe('a page’s fields', () => {
     choosePicture: null,
     leave: vi.fn(),
     highlight: false,
+    remembered: NOTHING_REMEMBERED,
     tab: () => false,
   });
 
