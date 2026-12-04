@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { readTextDocumentFile } from './files';
+import { listStyleXml } from './odf/odf-lists';
 import { isTextDocumentFileType } from './file-types';
 import { ListDefinition } from './model/lists';
 import type { Paragraph } from './model/blocks';
@@ -76,13 +77,58 @@ describe('ODF properties as files write them', () => {
     expect(a!.list!.id).toBe(b!.list!.id);
     expect(h!.list).toMatchObject({ unnumbered: true });
     const levels = doc.lists[a!.list!.id]!.levels;
+    // A level with no properties stands where ODF's defaults put it: at the margin, its text right after its label.
+    const flush = { indent: 0, hanging: 0 };
     expect(levels.slice(0, 4)).toEqual([
-      { kind: 'number', format: 'lower-roman', label: '(%1)', start: 4 },
-      { kind: 'bullet', bullet: '' },
-      { kind: 'number', format: 'upper-letter', label: '%1.%2.%3', start: 1 },
-      { kind: 'check' },
+      { kind: 'number', format: 'lower-roman', label: '(%1)', start: 4, ...flush },
+      { kind: 'bullet', bullet: '', ...flush },
+      { kind: 'number', format: 'upper-letter', label: '%1.%2.%3', start: 1, ...flush },
+      { kind: 'check', ...flush },
     ]);
     expect(doc.lists[h!.list!.id]).toEqual(ListDefinition.of('bullet'));
+  });
+
+  it('reads a level placed by its label\u2019s width and position, and writes a flush one back flush', async () => {
+    const level = (at: number, props: string) =>
+      `<text:list-level-style-number text:level="${at}" style:num-suffix="." style:num-format="1">${props}</text:list-level-style-number>`;
+    const file = new TextDecoder()
+      .decode(
+        fodt(
+          `<text:list text:style-name="L1"><text:list-item><text:p>a</text:p></text:list-item></text:list>`,
+        ),
+      )
+      .replace(
+        '<office:body>',
+        `<office:automatic-styles><text:list-style ${STYLES} style:name="L1">${[
+          level(1, '<style:list-level-properties/>'),
+          level(
+            2,
+            '<style:list-level-properties text:space-before="0.5in" text:min-label-width="0.25in"/>',
+          ),
+          level(
+            3,
+            '<style:list-level-properties text:list-level-position-and-space-mode="label-width-and-position" text:space-before="1in"/>',
+          ),
+          level(
+            4,
+            '<style:list-level-properties text:list-level-position-and-space-mode="label-alignment"><style:list-level-label-alignment text:label-followed-by="listtab" fo:text-indent="-0.25in" fo:margin-left="1.5in"/></style:list-level-properties>',
+          ),
+        ].join('')}</text:list-style></office:automatic-styles><office:body>`,
+      );
+    const doc = await read(new TextEncoder().encode(file));
+    const levels = doc.lists[paragraphs(doc)[0]!.list!.id]!.levels;
+    expect(levels.slice(0, 4).map(({ indent, hanging }) => ({ indent, hanging }))).toEqual([
+      { indent: 0, hanging: 0 },
+      { indent: 54, hanging: 18 },
+      { indent: 72, hanging: 0 },
+      { indent: 108, hanging: 18 },
+    ]);
+    const written = listStyleXml('L1', doc.lists[paragraphs(doc)[0]!.list!.id]!);
+    const alignments = [...written.matchAll(/<style:list-level-label-alignment [^>]*>/g)].map(
+      (m) => m[0],
+    );
+    expect(alignments[0]).toContain('text:label-followed-by="nothing"');
+    expect(alignments[1]).toContain('text:label-followed-by="listtab"');
   });
 });
 
