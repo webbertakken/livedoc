@@ -31,7 +31,7 @@ const GLYPHS: Readonly<Record<SignatureCheck, readonly IconPrim[]>> = {
 };
 
 const BUTTON =
-  'touch-target relative inline-flex h-row items-center gap-1.5 self-start rounded-full border border-(--office-line) px-3 text-body text-(--office-primary) outline-none hover:bg-(--office-hover) focus-visible:ring-2 focus-visible:ring-(--office-focus)';
+  'touch-target relative inline-flex h-row items-center gap-2 self-start rounded-full border border-(--office-line) px-3 text-body text-(--office-primary) outline-none hover:bg-(--office-hover) focus-visible:ring-2 focus-visible:ring-(--office-focus)';
 
 const DISCLOSE =
   'touch-target relative self-start rounded-control px-1 text-supporting text-(--office-primary) underline outline-none hover:bg-(--office-hover) focus-visible:ring-2 focus-visible:ring-(--office-focus)';
