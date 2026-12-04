@@ -63,6 +63,8 @@ import {
   STAMP_DYNAMIC,
   STAMP_MANAGE,
   STAMP_STANDARD,
+  SIGN_DRAWN_SIGNATURE,
+  SIGN_INITIALS,
   TOOL_ARROW,
   TOOL_CALLOUT,
   TOOL_NOTE,
@@ -117,6 +119,7 @@ import {
   STAMP_TOOLS,
   TYPED_TOOLS,
   FILL_TOOLS,
+  SIGN_TOOLS,
 } from './pdf-toolbar';
 
 // The toolbar lists the surface binds (pdf-view-actions.ts).
@@ -222,6 +225,9 @@ describe("a PDF document's menus and toolbar", () => {
     STAMP_DYNAMIC,
     STAMP_CUSTOM,
     STAMP_MANAGE,
+    // usePdfSignTool.ts: Insert > Signature's drawn signatures (signing.md "Drawn signatures").
+    SIGN_DRAWN_SIGNATURE,
+    SIGN_INITIALS,
     // usePdfFieldHighlight.ts, usePdfFieldTabbing.ts: Tools > Fill in (fields.md "Filling").
     FILL_IN_HIGHLIGHT_FIELDS,
     FILL_IN_NEXT_FIELD,
@@ -340,6 +346,7 @@ describe("a PDF document's menus and toolbar", () => {
         SHAPE_TOOLS,
         STAMP_TOOLS,
         FILL_TOOLS,
+        SIGN_TOOLS,
       ].map((id) => [id, { run: () => {} }]),
     );
     const seen = (level: 'view' | 'participate') =>
@@ -379,6 +386,7 @@ describe("a PDF document's menus and toolbar", () => {
       SHAPE_TOOLS,
       STAMP_TOOLS,
       FILL_TOOLS,
+      SIGN_TOOLS,
     ]);
     // "The toolbar": a mode's own tools are not another mode's.
     const labels = (mode: PdfMode) =>

@@ -51,9 +51,12 @@ test('a PDF’s title row, menus and toolbar are its own, and follow the editing
   await expect(highlight).toBeVisible();
   await expect(highlight).not.toHaveAttribute('aria-disabled', 'true');
   await page.getByRole('menuitem', { name: 'Signature', exact: true }).click();
-  const drawn = page.getByRole('menuitem', { name: 'Drawn signature', exact: true });
-  await expect(drawn).toHaveAttribute('aria-disabled', 'true');
-  await expect(drawn).toHaveAccessibleDescription('Coming soon');
+  await expect(
+    page.getByRole('menuitem', { name: 'Drawn signature', exact: true }),
+  ).not.toHaveAttribute('aria-disabled', 'true');
+  const certificate = page.getByRole('menuitem', { name: 'Certificate signature', exact: true });
+  await expect(certificate).toHaveAttribute('aria-disabled', 'true');
+  await expect(certificate).toHaveAccessibleDescription('Coming soon');
   await page.keyboard.press('ArrowLeft');
   // An `edit` item is Editing's: not in Reviewing's menus.
   await expect(page.getByRole('menuitem', { name: 'Text box', exact: true })).toHaveCount(0);

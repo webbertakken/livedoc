@@ -276,6 +276,32 @@ describe('addCustomStamp', () => {
     expect(PdfLiveChanges.stored(doc)).toEqual(stored);
   });
 
+  // signing.md "Drawn signatures": a drawn signature is a stamp mark with signing set, at its natural size.
+  it('places a drawn signature as a stamp mark marked for signing, its words its kind', () => {
+    const signature = {
+      ...custom,
+      name: 'Signature',
+      category: 'Signatures',
+      natural: { width: 180, height: 60 },
+      signing: 'signature' as const,
+    };
+    const doc = PdfLiveChanges.load();
+    addCustomStamp(
+      doc,
+      { page, stored, box: LETTER },
+      signature,
+      { x: 306, y: 396 },
+      {
+        author: 'Ada',
+        now: NOW,
+        id: 's1',
+      },
+    );
+    expect(PdfLiveChanges.marks(doc)).toMatchObject([
+      { id: 's1', rect: [216, 366, 396, 426], lines: ['Signature'], signing: 'signature' },
+    ]);
+  });
+
   // custom-stamps.md "Placing one": one that shows who and when carries a dynamic stamp's lines under its name,
   // placed at its picture's natural width and the height that gives the whole.
   it('places one that shows who and when with who, when and their identity', () => {

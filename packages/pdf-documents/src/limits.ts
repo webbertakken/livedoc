@@ -185,6 +185,15 @@ export const PDF_FIELD_SCRIPT_MAX_CHARS = 4_096;
 export const PDF_MAX_SIGNATURES = 1_000;
 /** (default) Signatures checked on open; more are checked one at a time when asked (signing.md "Limits"). */
 export const PDF_MAX_SIGNATURES_CHECKED = 200;
+/** (default) Kept drawn signatures one person keeps, and as many initials (signing.md "Limits"). Safe range: 1 to 20. */
+export const PDF_KEPT_SIGNATURES = 5;
+/** (default) A drawn signature's picture as kept or placed, 1 MiB: larger is drawn smaller first (signing.md
+ *  "Limits"). Safe range: 256 KiB to `PDF_STAMP_MAX_BYTES`. */
+export const PDF_SIGNATURE_PICTURE_MAX_BYTES = 1_048_576;
+/** (default) A drawn signature's natural width in points (signing.md "Drawn signatures"): two and a half inches. */
+export const PDF_SIGNATURE_WIDTH_PT = 180;
+/** (default) Drawn initials' natural width in points: one inch. */
+export const PDF_INITIALS_WIDTH_PT = 72;
 /** (default) One signature's bytes read; a signature with its certificates is tens of kilobytes. */
 export const PDF_SIGNATURE_MAX_BYTES = 1_048_576;
 /** (default) Embedded files listed and added here; a file with more keeps them all (document-tools.md "Limits"). */

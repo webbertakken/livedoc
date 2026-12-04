@@ -335,6 +335,20 @@ describe('custom stamps', () => {
     );
   });
 
+  // custom-stamps.md "Where they are kept": a kept drawn signature is no stamp to the Stamp tool.
+  it('leaves their kept signatures out of the grid and Manage stamps', async () => {
+    const signature = {
+      ...PAID,
+      id: 'custom-2b7c3c2e-5a8f-4f21-9a43-1f2d3e4c5b6a',
+      signing: 'signature' as const,
+    };
+    api.apiListCustomStamps.mockResolvedValue([signature, PAID]);
+    const { hook } = withCustom();
+    await vi.waitFor(() => expect(hook.result.current.actions[stampCell(PAID.id)]).toBeDefined());
+    expect(hook.result.current.actions[stampCell(signature.id)]).toBeUndefined();
+    expect(hook.result.current.manageStampsDialog.stamps).toEqual([PAID]);
+  });
+
   it('opens Create custom stamp from the grid and from Insert > Stamp > Custom stamps', async () => {
     const { hook, run } = withCustom();
     await vi.waitFor(() => expect(hook.result.current.actions[STAMP_CUSTOM]).toBeDefined());

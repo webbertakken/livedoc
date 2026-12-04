@@ -91,6 +91,25 @@ describe('CustomStamp.input', () => {
     expect(off.ok && off.value).not.toHaveProperty('dynamic');
   });
 
+  // signing.md "Drawn signatures": a kept drawn signature is a custom stamp marked for signing.
+  it('reads a kept drawn signature or initials, a stamp where it says none', () => {
+    expect(CustomStamp.input(input({ signing: 'signature' }))).toMatchObject({
+      value: { signing: 'signature' },
+    });
+    expect(CustomStamp.input(input({ signing: 'initials' }))).toMatchObject({
+      value: { signing: 'initials' },
+    });
+    const stamp = CustomStamp.input(input());
+    expect(stamp.ok && stamp.value).not.toHaveProperty('signing');
+  });
+
+  it.each([
+    ['a signing of another kind', { signing: 'autograph' }],
+    ['a signing that shows who and when', { signing: 'signature', dynamic: true }],
+  ])('refuses %s as custom_stamp_invalid', (_, over) => {
+    expect(CustomStamp.input(input(over))).toEqual({ ok: false, refusal: 'custom_stamp_invalid' });
+  });
+
   it('refuses what is not an object', () => {
     expect(CustomStamp.input(null)).toEqual({ ok: false, refusal: 'custom_stamp_invalid' });
     expect(CustomStamp.input([])).toEqual({ ok: false, refusal: 'custom_stamp_invalid' });

@@ -200,6 +200,8 @@ const CUSTOM_STAMP = {
     },
     // Whether it shows who and when under its picture; absent, it does not.
     dynamic: { type: 'boolean' },
+    // A kept drawn signature's kind (signing.md "Drawn signatures"); absent, a stamp.
+    signing: { type: 'string', enum: ['signature', 'initials'] },
     createdAt: { type: 'integer' },
     updatedAt: { type: 'integer' },
   },
