@@ -124,8 +124,9 @@ thrown away.
 
 ## The safety net
 
-When a chunk fails to load during navigation or rendering (`ChunkLoadError`, or the equivalent
-"failed to load / import" error a browser raises for a missing module), wherever it surfaces: an
+When a chunk fails to load during navigation or rendering (`ChunkLoadError`, the equivalent "failed to load /
+import" error a browser raises for a missing module, or Turbopack's "the module factory is not available", a module
+its chunk lists assumed was loaded and is not), wherever it surfaces: an
 uncaught error or rejection, an area error boundary, or the app's root error boundary:
 
 - **Recover:** after unsaved editor changes are saved (as above), the app does a full page load of

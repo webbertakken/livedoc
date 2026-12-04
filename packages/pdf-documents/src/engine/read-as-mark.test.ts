@@ -180,6 +180,16 @@ describe('a mark saved here, opened again', () => {
       },
       {
         ...base,
+        id: 'tc',
+        kind: 'text',
+        colour: '#000000',
+        words: 'AB12',
+        size: 12,
+        comb: 15.5,
+        rect: [100, 400, 162, 420],
+      },
+      {
+        ...base,
         id: 'tr',
         kind: 'text',
         colour: '#202124',

@@ -209,12 +209,15 @@ export {
 export { PageText, type TextBox } from './page-text';
 export type { PagePicture, PagePictureBytes, PagePictures } from './page-pictures';
 export { PageRules } from './page-rules';
+export { TextLook, type TextFace } from './text-look';
 export {
   FILL_MARKS,
   FILL_MARK_LABELS,
   FillMark,
+  type CombCell,
   type FillMarkBy,
   type FillMarkKind,
+  type FillTextOpening,
 } from './fill-mark';
 export { TextRange, type TextSpan } from './text-range';
 export { InsertPlace, type InsertPlacing } from './insert-place';

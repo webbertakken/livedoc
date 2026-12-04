@@ -24,6 +24,8 @@ import type { PageTags } from '../page-tags';
 import type { PagePictures } from '../page-pictures';
 import { readPagePictures, type PictureLimits } from './read-pictures';
 import { readPageRules } from './read-rules';
+import { readTextLook } from './read-text-look';
+import type { TextLook } from '../text-look';
 import type { PageRules } from '../page-rules';
 import type { PageText } from '../page-text';
 import { darkened, pagePlace } from './dark-step';
@@ -184,6 +186,10 @@ export class PdfReader {
 
   pageRules(index: number, most?: number): PageRules | null {
     return readPageRules(this.file, index, most);
+  }
+
+  textLookAt(index: number, at: PagePoint): TextLook | null {
+    return readTextLook(this.file, index, at);
   }
 
   selectText(index: number, from: PagePoint, to: PagePoint): TextSelection | null {

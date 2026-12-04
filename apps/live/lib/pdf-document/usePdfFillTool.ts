@@ -9,15 +9,16 @@ import { useCallback, useMemo, useRef } from 'react';
 import {
   FILL_MARK_LABELS,
   FillMark,
+  PageRules,
+  type FillTextOpening,
   type Box,
   type PagePoint,
-  type PageRules,
   type PdfEngine,
   type PdfLimitRefusal,
 } from '@livedoc/pdf-documents';
 import { debugLog } from '@/lib/debug-log';
 import { track } from '@/lib/telemetry';
-import { fillMarkOf, isFillTool } from './pdf-fill-pick';
+import { fillMarkOf, isPlacedFillTool } from './pdf-fill-pick';
 import { addMadeMark } from './pdf-mark-add';
 import { TOO_MANY_MARKS_COPY } from './pdf-surface-copy';
 import type { PdfDocumentOpen } from './usePdfDocument';
@@ -29,8 +30,8 @@ type Ready = Pick<
   'pages' | 'storedFile' | 'binding' | 'undo'
 >;
 
-/** What reads a page's lines and boxes: the open PDF's engine. */
-export type PdfRulesReader = Pick<PdfEngine, 'pageRules'>;
+/** What reads a page's lines and boxes and the look of its text: the open PDF's engine. */
+export type PdfRulesReader = Pick<PdfEngine, 'pageRules' | 'textLookAt'>;
 
 export function usePdfFillTool({
   ready,
@@ -76,7 +77,7 @@ export function usePdfFillTool({
 
   const onStamp = useCallback(
     (index: number, at: PagePoint, _page: Box) => {
-      if (!isFillTool(inHand)) return;
+      if (!isPlacedFillTool(inHand)) return;
       const kind = fillMarkOf(inHand);
       void rulesOf(index)
         .then((rules) => {
@@ -116,8 +117,27 @@ export function usePdfFillTool({
   );
 
   const stamping = useMemo<PdfPageStamping | null>(
-    () => (isFillTool(inHand) ? { onStamp } : null),
+    () => (isPlacedFillTool(inHand) ? { onStamp } : null),
     [inHand, onStamp],
   );
-  return { stamping };
+  /** How the fill marks' Text opens at a press (fields.md "Placing a fill mark": Text): set to the page's lines and
+   *  boxes and its nearest text; either read failing, opened as though the page had none of it. */
+  const openText = useCallback(
+    async (index: number, at: PagePoint, page: Box): Promise<FillTextOpening> => {
+      const look = engine
+        ? await engine.textLookAt(index, at).catch((error: unknown) => {
+            debugLog(`[pdf] text-look-failed page=${index + 1} ${String(error)}`);
+            return null;
+          })
+        : null;
+      const opened = FillMark.textAt((await rulesOf(index)) ?? PageRules.none(), look, at, page);
+      debugLog(
+        `[pdf] fill-text-opened at=${opened.at} face=${look?.face ?? 'none'} size=${Math.round(opened.size * 10) / 10}`,
+      );
+      return opened;
+    },
+    [engine, rulesOf],
+  );
+
+  return { stamping, openText };
 }

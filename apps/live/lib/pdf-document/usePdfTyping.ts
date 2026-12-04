@@ -4,14 +4,29 @@
 // kept across the pages so a press on another page lets it go, and each box typed in made into a mark, one step of the
 // person's undo; a box ended with nothing typed makes none. The words go to everyone as they are typed
 // (live-editing-and-storage.md "A mark as it is made"): the first character makes the mark, each next changes it, and
-// the whole box is one step, left open until the box ends.
+// the whole box is one step, left open until the box ends. The fill marks' Text (fields.md "Placing a fill mark": Text) is
+// a Text opened where the page's lines, boxes and text set it, in a form's ink, counted as a fill mark.
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { PdfLiveChanges, type PagePoint, type TypedMarkKind } from '@livedoc/pdf-documents';
+import {
+  PDF_FILL_MARK_COLOUR,
+  PdfLiveChanges,
+  type Box,
+  type FillTextOpening,
+  type PagePoint,
+  type TypedMarkKind,
+} from '@livedoc/pdf-documents';
 import { debugLog } from '@/lib/debug-log';
 import { track } from '@/lib/telemetry';
 import type { MarkLooks } from './pdf-mark-looks';
 import { TOO_MANY_MARKS_COPY } from './pdf-surface-copy';
-import { addTyped, changeTyped, TYPED_NAMES, TYPED_SIZE_PT, type Typed } from './pdf-typed';
+import {
+  addTyped,
+  changeTyped,
+  TYPED_NAMES,
+  TYPED_SIZE_PT,
+  type Typed,
+  type TypedOpening,
+} from './pdf-typed';
 import { PDF_LOCAL_ORIGIN, type PdfOpenStep } from './pdf-undo';
 import type { PdfDocumentOpen } from './usePdfDocument';
 
@@ -36,6 +51,8 @@ export type PdfPageTyping = {
   readonly onTyped: (index: number, kind: TypedMarkKind, typed: Typed | null) => void;
   // The mark being typed, which the page leaves to the box; null while none is.
   readonly id: string | null;
+  // Where a press opens a fill Text, asked of the page's lines, boxes and text; absent or null for any other tool.
+  readonly fill?: ((index: number, at: PagePoint, page: Box) => Promise<TypedOpening>) | null;
 };
 
 /** The box being typed in: its page, its mark's id, its step, whether the mark stands, and whether it was refused. */
@@ -57,6 +74,7 @@ export function usePdfTyping({
   looks,
   inHand,
   onProblem,
+  fill = null,
 }: {
   ready: Ready | null;
   author: string;
@@ -67,7 +85,16 @@ export function usePdfTyping({
   // The typing tool in hand; null while another is.
   inHand: TypedMarkKind | null;
   onProblem: (problem: string | null) => void;
+  // How the fill marks' Text opens at a press, while it is in hand; null for the Text and Callout tools.
+  fill?: ((index: number, at: PagePoint, page: Box) => Promise<FillTextOpening>) | null;
 }) {
+  const filling = fill !== null;
+  // The look a box is typed and made in: a fill Text's a form's ink, opaque; else its tool's.
+  const lookOf = useCallback(
+    (kind: TypedMarkKind) =>
+      filling ? { ...looks[kind], colour: PDF_FILL_MARK_COLOUR, opacity: 1 } : looks[kind],
+    [filling, looks],
+  );
   const [tip, setTip] = useState<PdfPageTyping['tip']>(null);
 
   const onTip = useCallback(
@@ -101,7 +128,7 @@ export function usePdfTyping({
         doc,
         { page: page.name, stored: { blob: ready.storedFile, pages: ready.pages.length } },
         typed,
-        { author, authorKey, now: Date.now(), id: now.id, look: looks[kind] },
+        { author, authorKey, now: Date.now(), id: now.id, look: lookOf(kind) },
       );
       if (made.ok) {
         now.made = true;
@@ -113,7 +140,7 @@ export function usePdfTyping({
         onProblem(TOO_MANY_MARKS_COPY);
       } else debugLog(`[pdf] mark-refused name=${made.reason}`);
     },
-    [ready, author, authorKey, looks, onProblem],
+    [ready, author, authorKey, lookOf, onProblem],
   );
 
   const onTyped = useCallback(
@@ -126,11 +153,11 @@ export function usePdfTyping({
       settle(ended);
       if (ended.made) {
         debugLog(`[pdf] mark-added kind=${kind}`);
-        track('Pdf', 'Added', `Mark.${TYPED_NAMES[kind]}`);
+        track('Pdf', 'Added', filling ? 'FillMark.Text' : `Mark.${TYPED_NAMES[kind]}`);
         onProblem(null);
       } else if (!ended.refused) debugLog(`[pdf] typing-dropped kind=${kind}`);
     },
-    [onWords, onProblem],
+    [onWords, onProblem, filling],
   );
 
   // The tool put down, or the surface gone, mid-box: what was typed stays, its step closed as it stands.
@@ -144,12 +171,44 @@ export function usePdfTyping({
     [inHand],
   );
 
+  const opens = useMemo(
+    () =>
+      fill
+        ? async (index: number, at: PagePoint, page: Box): Promise<TypedOpening> => {
+            const opened = await fill(index, at, page);
+            return {
+              kind: 'text',
+              at: { x: opened.left, y: opened.top },
+              fromRight: false,
+              width: opened.width,
+              height: opened.height,
+              narrows: opened.narrows,
+              tip: null,
+              size: opened.size,
+              ...(opened.font ? { font: opened.font } : {}),
+              ...(opened.comb ? { comb: opened.comb } : {}),
+            };
+          }
+        : null,
+    [fill],
+  );
+
   const typing = useMemo<PdfPageTyping | null>(
     () =>
       inHand
-        ? { kind: inHand, ...looks[inHand], size: TYPED_SIZE_PT, tip, onTip, onWords, onTyped, id }
+        ? {
+            kind: inHand,
+            ...lookOf(inHand),
+            size: TYPED_SIZE_PT,
+            tip,
+            onTip,
+            onWords,
+            onTyped,
+            id,
+            fill: opens,
+          }
         : null,
-    [inHand, looks, tip, onTip, onWords, onTyped, id],
+    [inHand, lookOf, tip, onTip, onWords, onTyped, id, opens],
   );
 
   /** Lets a Callout's first press go: another tool was taken. */

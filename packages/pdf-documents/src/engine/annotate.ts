@@ -49,6 +49,7 @@ import {
   appearanceOf,
   channelOf,
   defaultAppearanceOf,
+  num,
   type Appearance,
   type RunSetter,
 } from './appearance';
@@ -75,6 +76,8 @@ function rotateOf(dict: PdfDict, turn: number | undefined): void {
 const PRINT = 4;
 /** The standard's Locked flag (`F` bit 8): the annotation is not moved, changed or deleted. */
 export const LOCKED = 128;
+/** The `DS` property a combed Text's comb rides, in points (fields.md "Comb spacing"). */
+export const COMB_STYLE = '-livedoc-comb';
 
 /** Each kind of text mark as the writer adds it to a page: the standard's own subtype, with its appearance. */
 const ANNOTATE_TEXT = {
@@ -223,10 +226,13 @@ const FILE_ALIGNS = { left: 0, centre: 1, right: 2, justified: 0 } as const sati
  * A Text's or a Callout's default style, `DS`: a chosen font's family, and Justified, which `Q` cannot hold; null
  * where it has neither. `DA` names Helvetica still, the font every reader holds.
  */
-function defaultStyleOf({ font, align }: TypedMark): string | null {
+function defaultStyleOf(mark: TypedMark): string | null {
+  const { font, align } = mark;
+  const comb = mark.kind === 'text' ? mark.comb : undefined;
   const parts = [
     ...(font ? [`font-family:'${font}'`] : []),
     ...(align === 'justified' ? ['text-align:justify'] : []),
+    ...(comb ? [`${COMB_STYLE}:${num(comb, 4)}pt`] : []),
   ];
   return parts.length > 0 ? parts.join('; ') : null;
 }

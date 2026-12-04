@@ -1,6 +1,7 @@
 // Help's own items, one set for every office kind (docs/specs/004-interface-design/office-shell.md "Help's pages").
 
 import { REPO_URL } from '@livedoc/ui';
+import type { OfficeItem } from './office-catalogue';
 
 /** Where each of Help's pages opens, by its item, in a new browser tab. */
 export const OFFICE_HELP_PAGES = {
@@ -23,3 +24,16 @@ export const OFFICE_HELP_ITEMS: readonly string[] = [
   OFFICE_HELP_IMPROVE_ITEM,
   OFFICE_REPORT_ABUSE_ITEM,
 ];
+
+/**
+ * Help > Report abuse as every office kind's Help menu holds it (abuse-reports.md "Where"), open to every share level,
+ * in its menu's casing: a spreadsheet's Title Case gives "Report Abuse".
+ */
+export const officeReportAbuseItem = (label = 'Report abuse'): OfficeItem => ({
+  kind: 'item',
+  id: OFFICE_REPORT_ABUSE_ITEM,
+  label,
+  level: 'view',
+  status: 'built',
+  keywords: ['illegal', 'dsa'],
+});

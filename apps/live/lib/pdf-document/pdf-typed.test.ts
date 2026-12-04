@@ -17,6 +17,7 @@ import {
 import {
   addTyped,
   changeTyped,
+  combSpacing,
   openByDrag,
   openByPress,
   pageBoxOf,
@@ -150,6 +151,35 @@ describe('typedOf', () => {
   });
 });
 
+describe('a box opened at its own size and in its own font (fields.md "Placing a fill mark": Text)', () => {
+  it('sets its words at its size and in its font, whatever the tool\u2019s size', () => {
+    const opening = {
+      ...openByPress('text', { x: 100, y: 700 }, LETTER),
+      size: 20,
+      font: 'Roboto Mono',
+    };
+    const made = typedOf(opening, 'Hello', 10, LETTER)!;
+    expect(made).toMatchObject({ size: 20, font: 'Roboto Mono' });
+    // Five fixed-pitch characters at 20 points: wider than Helvetica's at 10, its line 1.2 times 20 high.
+    expect(made.rect[2] - made.rect[0]).toBeGreaterThan(HELLO_BOX * 2);
+    expect(made.rect[3] - made.rect[1]).toBeCloseTo(2 * PDF_TEXT_PADDING_PT + 24);
+  });
+
+  it('makes a Text in that font', () => {
+    const doc = PdfLiveChanges.load();
+    const typed: Typed = {
+      kind: 'text',
+      rect: [10, 20, 110, 70],
+      words: 'Ref',
+      size: 9,
+      callout: null,
+      font: 'Roboto Mono',
+    };
+    expect(addTyped(doc, { page, stored }, typed, by('f1')).ok).toBe(true);
+    expect(PdfLiveChanges.marks(doc)[0]).toMatchObject({ font: 'Roboto Mono', size: 9 });
+  });
+});
+
 describe('addTyped', () => {
   const text = (over: Partial<Typed> = {}): Typed => ({
     kind: 'text',
@@ -262,5 +292,46 @@ describe('changeTyped', () => {
     changeTyped(doc, 't1', text({ words: 'Check' }));
     expect(PdfLiveChanges.mark(doc, 't1')).not.toHaveProperty('callout');
     expect(PdfLiveChanges.mark(doc, 't1')).toMatchObject({ words: 'Check' });
+  });
+});
+
+// fields.md "Comb spacing": a combed box is as wide as its letters' cells, a cell more for the next while typed in;
+// its letters are spaced to its comb on average while typed; the Text it makes holds the comb.
+describe('a box opened combed', () => {
+  const opening = {
+    ...openByPress('text', { x: 100, y: 700 }, LETTER),
+    narrows: false,
+    size: 10,
+    comb: 16,
+  };
+
+  it('is a cell a letter once typed, and a cell more while typed in', () => {
+    expect(typedBox(opening, '', 10, LETTER, false)).toEqual([100, 700 - ONE_LINE, 116, 700]);
+    expect(typedBox(opening, 'AB1', 10, LETTER, false)[2]).toBe(100 + 4 * 16);
+    expect(typedBox(opening, 'AB1', 10, LETTER, true)[2]).toBe(100 + 3 * 16);
+    expect(typedBox(opening, 'AB1\nC', 10, LETTER, true)[1]).toBeCloseTo(
+      700 - (2 * PDF_TEXT_PADDING_PT + 2 * TYPED_LINE_HEIGHT * 10),
+    );
+  });
+
+  it('makes a Text that holds its comb, and a Callout none', () => {
+    expect(typedOf(opening, 'AB', 12, LETTER)).toMatchObject({
+      comb: 16,
+      rect: [100, 700 - ONE_LINE, 132, 700],
+    });
+    expect(typedOf({ ...opening, kind: 'callout' }, 'AB', 12, LETTER)).not.toHaveProperty('comb');
+    const doc = PdfLiveChanges.load();
+    const typed = typedOf(opening, 'AB', 12, LETTER)!;
+    expect(addTyped(doc, { page, stored }, typed, by('c1')).ok).toBe(true);
+    expect(PdfLiveChanges.marks(doc)[0]).toMatchObject({ comb: 16 });
+  });
+
+  it('spaces its letters to the comb less their mean width, half that before the first', () => {
+    // "nn" in Helvetica at 10: 5.56 points each.
+    expect(combSpacing(opening, 'nn', 10)).toEqual({
+      after: expect.closeTo(16 - 5.56, 6),
+      before: expect.closeTo((16 - 5.56) / 2, 6),
+    });
+    expect(combSpacing(openByPress('text', { x: 1, y: 1 }, LETTER), 'nn', 10)).toBeNull();
   });
 });

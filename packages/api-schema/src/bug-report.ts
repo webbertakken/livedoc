@@ -26,6 +26,8 @@ export const BUG_REPORT_ERROR_SOURCES = [
   'render',
   'api',
   'warning',
+  // A tab's code that failed to load (apps/live lib/tab-code-failure.ts).
+  'code',
 ] as const;
 export type BugReportErrorSource = (typeof BUG_REPORT_ERROR_SOURCES)[number];
 

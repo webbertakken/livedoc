@@ -317,3 +317,11 @@ export const PDF_FILL_CIRCLE_OUTSET_PT = 3;
 export const PDF_FILL_LINE_PT = 36;
 /** (default) A Dot's, a Circle's and a Line's line, in points; safe range 0.5 to 4. */
 export const PDF_FILL_LINE_WIDTH_PT = 1.5;
+/** (default) Boxes and cells this close in size and place are one row of a comb, in points; safe range 0.25 to 3. */
+export const PDF_FILL_COMB_SLACK_PT = 1;
+/** (default) A fill Text sits on a line this far under the press, or less, in points; safe range 6 to 48. */
+export const PDF_FILL_SNAP_PT = 24;
+/** (default) A fill Text sits on a line this far over the press, or less, in points; safe range 0 to 12. */
+export const PDF_FILL_TEXT_PADDING_PT = 4;
+/** (default) A fill Text's size on a page with no text, in points; safe range 6 to 24. */
+export const PDF_FILL_TEXT_SIZE_PT = 12;

@@ -6,7 +6,7 @@ import { catalogueFaults, catalogueItems, visibleMenus } from '@/lib/office/offi
 import { levelInMode, modesFor, startingMode } from '@/lib/office/office-mode';
 import { visibleToolbar } from '@/lib/office/office-toolbar';
 import { SHELL_BOUND_ITEMS } from '@/lib/office/office-catalogue';
-import { OFFICE_HELP_ITEMS } from '@/lib/office/office-help-pages';
+import { OFFICE_HELP_ITEMS, OFFICE_REPORT_ABUSE_ITEM } from '@/lib/office/office-help-pages';
 import {
   COPY,
   DARK_PAGES,
@@ -76,6 +76,7 @@ import {
   TOOL_DOT,
   TOOL_CIRCLE,
   TOOL_FILL_LINE,
+  TOOL_FILL_TEXT,
   TOOL_SELECT,
   TOOL_SQUIGGLY,
   TOOL_STRIKETHROUGH,
@@ -93,6 +94,7 @@ import { PDF_MODES, type PdfMode } from './pdf-modes';
 import { PDF_SHORTCUTS, PDF_TOOL_KEYS } from './pdf-shortcuts';
 import {
   ALIGN_ITEMS,
+  COMB_ITEM,
   END_ITEMS,
   OPACITY_ITEMS,
   STYLE_ITEMS,
@@ -166,6 +168,7 @@ describe("a PDF document's menus and toolbar", () => {
     // usePdfMarkRestyle.ts: Format > Opacity, Line width, Line style, Line ends and Align text, of the selected marks.
     ...Object.keys(OPACITY_ITEMS),
     ...Object.keys(ALIGN_ITEMS),
+    COMB_ITEM,
     ...Object.keys(WIDTH_ITEMS),
     ...Object.keys(STYLE_ITEMS),
     ...Object.keys(END_ITEMS),
@@ -200,6 +203,7 @@ describe("a PDF document's menus and toolbar", () => {
     TOOL_DOT,
     TOOL_CIRCLE,
     TOOL_FILL_LINE,
+    TOOL_FILL_TEXT,
     // usePdfStampTool.ts: Insert > Stamp's categories built (marks.md "Stamps").
     STAMP_STANDARD,
     STAMP_DYNAMIC,
@@ -267,8 +271,14 @@ describe("a PDF document's menus and toolbar", () => {
     // File > Move to trash is the shell's for every kind (files-and-print.md "Trash"); a PDF's stays coming soon
     // until its lane builds it. File > Make a copy is the shell's where a kind asks before copying (files-and-print.md
     // "Make a copy"); a PDF's waits on its lane too. Help's pages are the shell's for every kind (office-shell.md
-    // "Help's pages"); a PDF's wait on its lane as well.
-    const waiting = new Set(['open', 'move-to-trash', 'make-a-copy', ...OFFICE_HELP_ITEMS]);
+    // "Help's pages"); a PDF's wait on its lane as well, but Report abuse, the shell's in every kind's Help
+    // (abuse-reports.md "Where").
+    const waiting = new Set([
+      'open',
+      'move-to-trash',
+      'make-a-copy',
+      ...OFFICE_HELP_ITEMS.filter((id) => id !== OFFICE_REPORT_ABUSE_ITEM),
+    ]);
     expect(built.toSorted()).toEqual(BOUND.filter((id) => !waiting.has(id)).toSorted());
   });
 

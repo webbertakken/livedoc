@@ -20,6 +20,7 @@ import { Mark, type PageInfo } from '@livedoc/pdf-documents';
 import type { OfficeChrome } from '@/components/office/office-chrome';
 import { OfficePanelLayout } from '@/components/office/OfficePanel';
 import { OfficeTitleRow } from '@/components/office/OfficeTitleRow';
+import { useOfficeAbusePlace } from '@/components/office/useOfficeAbusePlace';
 import type { PdfDocumentScope } from '@/lib/api/pdf-documents';
 import type { OfficeActions } from '@/lib/office/office-catalogue';
 import { levelInMode } from '@/lib/office/office-mode';
@@ -122,6 +123,7 @@ const typesText = (target: EventTarget | null): boolean =>
 export function PdfDocumentSurface({
   scope,
   documentName,
+  tabName = '',
   level,
   canReview,
   author,
@@ -137,6 +139,8 @@ export function PdfDocumentSurface({
 }: {
   scope: PdfDocumentScope;
   documentName: string;
+  // The tab's name, for Help > Report abuse (docs/specs/016-platform/abuse-reports.md "Where").
+  tabName?: string;
   // The level the surface is drawn for: no more than what the session may change on a PDF.
   level: AccessLevel;
   // Whether this session may change what Reviewing changes (`can.pdfReviews`).
@@ -165,6 +169,8 @@ export function PdfDocumentSurface({
   const root = useRef<HTMLDivElement | null>(null);
   const [attempt, setAttempt] = useState(0);
   const { ownerId, documentId, tabId, shareCode } = scope;
+  // Help > Report abuse: a hosted PDF's tab; none in This Browser.
+  const abusePlace = useOfficeAbusePlace(home === 'this-browser' ? null : scope, () => tabName);
   // Read as the binding sends: a level that changes, or a room that reconnects, never binds again.
   const live = useRef({ canReview, sequence, level });
   useLayoutEffect(() => {
@@ -685,6 +691,7 @@ export function PdfDocumentSurface({
         mode={open.phase === 'ready' ? choice : null}
         contextMenu={ready ? reading.contextMenu : null}
         bare={readMode.on ? { leave: 'Leave read mode', onLeave: readMode.leave } : null}
+        abusePlace={abusePlace}
       />
       {ready ? (
         <PdfFileNotices
@@ -693,7 +700,7 @@ export function PdfDocumentSurface({
           repaired={ready.repaired}
           canChange={marking}
           noFields={noFields}
-          onTakeText={() => tools.pickTool('text')}
+          onTakeText={() => tools.pickTool('fill-text')}
         />
       ) : null}
       {open.phase === 'opening' ? <PdfOpeningPage /> : null}

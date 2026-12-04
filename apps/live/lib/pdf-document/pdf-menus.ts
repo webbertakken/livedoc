@@ -10,6 +10,7 @@ import {
   type OfficeItem,
   type OfficeMenu,
 } from '@/lib/office/office-catalogue';
+import { officeReportAbuseItem } from '@/lib/office/office-help-pages';
 
 type ItemOptions = Partial<Pick<OfficeItem, 'shortcut' | 'keywords' | 'checkable' | 'status'>>;
 
@@ -119,6 +120,7 @@ export const TOOL_CROSS = 'tool-cross';
 export const TOOL_DOT = 'tool-dot';
 export const TOOL_CIRCLE = 'tool-circle';
 export const TOOL_FILL_LINE = 'tool-fill-line';
+export const TOOL_FILL_TEXT = 'tool-fill-text';
 export const INSERT_COMMENT = 'insert-comment';
 export const INSERT_TEXT_BOX = 'insert-text-box';
 export const INSERT_PICTURE = 'insert-picture';
@@ -449,6 +451,11 @@ export const PDF_MENUS: OfficeCatalogue = [
       item(TOOL_DOT, 'Dot', 'participate', { ...ONE_OF, ...BUILT }),
       item(TOOL_CIRCLE, 'Circle', 'participate', { ...ONE_OF, ...BUILT }),
       item(TOOL_FILL_LINE, 'Line', 'participate', { ...ONE_OF, ...BUILT, keywords: ['strike'] }),
+      item(TOOL_FILL_TEXT, 'Text', 'participate', {
+        ...ONE_OF,
+        ...BUILT,
+        keywords: ['typewriter', 'fill in'],
+      }),
     ]),
     choices('signature', 'Signature', 'participate', [
       'Drawn signature',
@@ -506,11 +513,13 @@ export const PDF_MENUS: OfficeCatalogue = [
       { ...ONE_OF, ...BUILT },
     ),
     SEPARATOR,
-    choices('align-text', 'Align text', 'participate', ['Left', 'Centre', 'Right', 'Justified'], {
-      ...ONE_OF,
-      ...BUILT,
-      keywords: ['center'],
-    }),
+    choices(
+      'align-text',
+      'Align text',
+      'participate',
+      ['Left', 'Centre', 'Right', 'Justified', 'Comb'],
+      { ...ONE_OF, ...BUILT, keywords: ['center', 'letter spacing', 'character spacing'] },
+    ),
     choices('arrange', 'Arrange', 'participate', [
       'Bring to front',
       'Bring forward',
@@ -609,6 +618,8 @@ export const PDF_MENUS: OfficeCatalogue = [
     SEPARATOR,
     item('help', 'Help', 'view'),
     item('report-a-bug', 'Report a bug', 'view'),
+    // Where the deployment takes abuse reports (docs/specs/016-platform/abuse-reports.md "Where"); anyone's.
+    officeReportAbuseItem(),
     SEPARATOR,
     item('keyboard-shortcuts', 'Keyboard shortcuts', 'view', {
       shortcut: 'show-common-keyboard-shortcuts',

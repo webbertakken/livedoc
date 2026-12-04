@@ -212,6 +212,7 @@ export function SpreadsheetSurface({
               saveStatus={saveStatus}
               sheetBar={bridge ? sheetBar : null}
               sheetNames={() => tabs.map((t) => t.name)}
+              tabName={() => tabs.find((t) => t.id === tabId)?.name ?? ''}
               publish={publishing}
             />
           </div>

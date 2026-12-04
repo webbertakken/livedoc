@@ -14,11 +14,11 @@ A row is done when it reads **built** (with its test) or **left out** (with Webb
 
 | Status                                             | Means                                                                            | Rows |
 | -------------------------------------------------- | -------------------------------------------------------------------------------- | ---- |
-| `specified`                                        | In, by the spec named                                                            | 91   |
+| `specified`                                        | In, by the spec named                                                            | 90   |
 | `specified, in part`                               | In, but for the part its rule names as left out                                  | 41   |
 | `left out (<ruling>)`                              | Not built, by the ruling or fork named                                           | 160  |
 | `not a function`                                   | Not a function of a PDF: installing, updating and troubleshooting Acrobat itself | 54   |
-| `built (<test>)`                                   | Built, with the test that proves it                                              | 40   |
+| `built (<test>)`                                   | Built, with the test that proves it                                              | 41   |
 | `built, in part (<test>)`                          | Built, but for the part its rule names as left out                               | 10   |
 | `built so far: <what> (<test>); the rest: Phase N` | The part named is built and proven; the rest lands in the phase named            | 7    |
 
@@ -398,13 +398,13 @@ A row is done when it reads **built** (with its test) or **left out** (with Webb
 
 ## Forms: fill and sign
 
-| Topic                                | Rule                                                               | Mode      | Status    | Spec                                           |
-| ------------------------------------ | ------------------------------------------------------------------ | --------- | --------- | ---------------------------------------------- |
-| Check if a PDF form is fillable      | A notice says whether a PDF has fields; fields are highlighted     | Reviewing | specified | [Fields](fields.md#filling)                    |
-| Fill and sign forms                  | Fill every field type, checked as each is left                     | Reviewing | specified | [Fields](fields.md#filling)                    |
-| Fill and sign flat forms             | Text, tick, cross, dot, circle and line on a PDF with no fields    | Reviewing | specified | [Fields](fields.md#a-pdf-with-no-fields)       |
-| Fill forms automatically             | Remembered entries, off until turned on, kept in this browser only | Reviewing | specified | [Fields](fields.md#filling)                    |
-| Check security settings in PDF forms | Properties > Security says what the file allows                    | Viewing   | specified | [Document tools](document-tools.md#properties) |
+| Topic                                | Rule                                                               | Mode      | Status                                                                                 | Spec                                           |
+| ------------------------------------ | ------------------------------------------------------------------ | --------- | -------------------------------------------------------------------------------------- | ---------------------------------------------- |
+| Check if a PDF form is fillable      | A notice says whether a PDF has fields; fields are highlighted     | Reviewing | specified                                                                              | [Fields](fields.md#filling)                    |
+| Fill and sign forms                  | Fill every field type, checked as each is left                     | Reviewing | specified                                                                              | [Fields](fields.md#filling)                    |
+| Fill and sign flat forms             | Text, tick, cross, dot, circle and line on a PDF with no fields    | Reviewing | built (`fill-mark.test.ts`, `typed-layout.test.ts`, `pdf-document-fill-marks.spec.ts`) | [Fields](fields.md#a-pdf-with-no-fields)       |
+| Fill forms automatically             | Remembered entries, off until turned on, kept in this browser only | Reviewing | specified                                                                              | [Fields](fields.md#filling)                    |
+| Check security settings in PDF forms | Properties > Security says what the file allows                    | Viewing   | specified                                                                              | [Document tools](document-tools.md#properties) |
 
 ## Forms: customise fields
 

@@ -223,15 +223,16 @@ them with its own functions of the same names:
 A scanned or flat form has nothing to fill. Reviewing offers the **fill marks** instead:
 
 - **Text** typed where a press lands, in a face and size that match the nearest text on the page, snapped to the
-  page's own lines and boxes; **comb spacing** by dragging the text's right handle so letters fall into boxes.
+  page's own lines and boxes; **comb spacing**, letters falling into a row of boxes, set by the row pressed in or by
+  dragging the text's right handle ([Comb spacing](#comb-spacing)).
 - **Tick**, **Cross**, **Dot**, **Circle** and **Line**, placed by a press, sized to the box they land in.
 - Each is a mark ([Marks](marks.md#kinds)): live, undoable, written as an addition, and changeable until flattened.
 - The notice "This PDF has no fields. Use Text and Tick to fill it in." shows once per document, in this browser,
-  the first time a fill mark's tool is taken on such a file; its action **Text** takes the Text tool `(default)`.
+  the first time a fill mark's tool is taken on such a file; its action **Text** takes the fill marks' Text `(default)`.
 
 ### Placing a fill mark
 
-- **The tools** `(default)`: the toolbar's **Fill mark** ("Fill mark: Tick") holds Tick, Cross, Dot, Circle and Line behind its chevron,
+- **The tools** `(default)`: the toolbar's **Fill mark** ("Fill mark: Tick") holds Tick, Cross, Dot, Circle, Line and Text behind its chevron,
   remembered as Shape's is, Tick until another is taken; Insert > Fill marks holds the same. They are offered on any
   PDF, with fields or none, and stay in hand as every mark tool does.
 - **The box a press lands in** is the smallest of the page's boxes holding the press whose sides are each at most
@@ -251,6 +252,56 @@ A scanned or flat form has nothing to fill. Reviewing offers the **fill marks** 
   changed as its kind is ([Changing a mark](marks.md#changing-a-mark)).
 - **A press is one mark**, one step of undo; a press on a page whose lines and boxes could not be read places the
   mark as in no box.
+
+### Text
+
+- **A press opens a Text for typing** `(default)`, as the Text tool's does ([Marks](marks.md#making-a-mark)), placed
+  and set to fill in what the press landed on:
+  - **its face and size** are those of the page's own text nearest the press, by the distance to each character's box:
+    Roboto Mono for a fixed-pitch font, Roboto Serif for a serif one, Helvetica otherwise; on a page with no text,
+    Helvetica at `PDF_FILL_TEXT_SIZE_PT`.
+  - **in a box**, the smallest of the page's boxes holding the press whose height is at most `PDF_FILL_BOX_MAX_PT`:
+    one line as wide as the box, centred in its height, its size made smaller where the box is too low for it;
+  - **on a line**, the nearest level line under the press by at most `PDF_FILL_SNAP_PT`, or over it by at most
+    `PDF_FILL_TEXT_PADDING_PT`, whose ends lie either side of it: set on the line from the press, as wide as the line
+    is to its end or `PDF_TEXT_BOX_WIDTH_PT` where that is wider (so words run on past a short line rather than wrap
+    across it), held to the page, narrowed to what is typed;
+  - **anywhere else**, at the press, as a Text is.
+- **It is a Text** in `PDF_FILL_MARK_COLOUR` at full opacity, its font the face above where it is not Helvetica; once
+  placed it is changed as any Text is. Typed nothing, it makes nothing.
+- **Comb spacing** `(default)`: a Text may be **combed**, its letters spread into a row of boxes as a comb field's
+  are ([Comb spacing](#comb-spacing)).
+
+### Comb spacing
+
+- **A combed Text** sets each letter centred in a cell of the same width, its **comb**, the cells side by side from
+  the box's left side, so the letters fall into a form's row of boxes `(default)`:
+  - a letter is a character of its words as composed (Unicode NFC), a space a cell of its own;
+  - each paragraph is one line, never wrapped, its cells from the side it reads from;
+  - its box is as wide as its longest paragraph's cells, one cell at the least, and as high as its lines;
+  - its alignment is not used while it is combed. Only a Text is combed; a Callout never is.
+- **A press in a row of boxes** opens the fill Text combed `(default)`: its box from the left of the box pressed, its
+  comb the row's pitch, its size as in a box. A row is either
+  - the box pressed, at most `PDF_FILL_BOX_MAX_PT` each way, and the nearest box beside it, left or right, alike in
+    width and in height and level at their feet within `PDF_FILL_COMB_SLACK_PT`, the gap between them at most half a
+    box's width; its pitch the distance between their lefts, at most `PDF_FILL_BOX_MAX_PT`; or
+  - one box no higher than `PDF_FILL_BOX_MAX_PT` parted by upright lines inside it, each at least half its height,
+    into at least two cells alike in width within `PDF_FILL_COMB_SLACK_PT`, each at most `PDF_FILL_BOX_MAX_PT` wide,
+    its pitch a cell's width.
+- **Format > Align text > Comb** combs every selected Text, its comb its box's width shared among its longest
+  paragraph's letters; Left, Centre, Right or Justified takes the comb away, the box keeping its width and the words
+  wrapping again `(default)`. Comb is checked where every selected Text and Callout is a combed Text, and is not
+  offered where none is a Text.
+- **Dragging a combed Text's right handle** sets its comb: the width from the box's left to the handle shared among
+  its longest paragraph's letters; the box keeps its left, top and height. A combed Text has only that box handle;
+  ⌥ with the arrow keys resizes it from its right as the handle does `(default)`.
+- **A comb is held** between the widest of its letters, so no two letters meet, and `PDF_FILL_BOX_MAX_PT`; a new
+  size or font keeps the comb, held so, the box following `(default)`.
+- **While typed in**, a combed Text's letters are spaced to its comb on average, and the box grows a cell a letter;
+  once made, each letter sits centred in its own cell `(default)`.
+- **In the file** a combed Text's appearance sets each letter in its cell, and its `DS` carries
+  `-livedoc-comb:<comb>pt` beside its font; a file's `FreeText` whose `DS` names a positive comb is read back as a
+  combed Text, a Callout's not `(default)`.
 
 ### The page's lines and boxes
 
@@ -316,7 +367,11 @@ Read by the engine from the page's content, its forms' too, once a page as first
 | `PDF_FILL_CIRCLE_PT`        | 36        | `(default)` A Circle's width in no box, half as tall; safe range 12 to 96                         |
 | `PDF_FILL_CIRCLE_OUTSET_PT` | 3         | `(default)` A Circle's room around the box it rings; safe range 0 to 12                           |
 | `PDF_FILL_LINE_PT`          | 36        | `(default)` A Line's length in no box; safe range 12 to 144                                       |
+| `PDF_FILL_SNAP_PT`          | 24        | `(default)` A fill Text sits on a line this far under the press, or less; safe range 6 to 48      |
+| `PDF_FILL_TEXT_PADDING_PT`  | 4         | `(default)` A fill Text sits on a line this far over the press, or less; safe range 0 to 12       |
+| `PDF_FILL_TEXT_SIZE_PT`     | 12        | `(default)` A fill Text's size on a page with no text; safe range 6 to 24                         |
 | `PDF_FILL_LINE_WIDTH_PT`    | 1.5       | `(default)` A Circle's and a Line's line; safe range 0.5 to 4                                     |
+| `PDF_FILL_COMB_SLACK_PT`    | 1         | `(default)` Boxes and cells this close in size and place are one row; safe range 0.25 to 3        |
 | `PDF_RULE_MIN_PT`           | 6         | `(default)` A segment this long or longer is a line; safe range 2 to 24                           |
 | `PDF_RULE_THICK_PT`         | 2         | `(default)` A filled rectangle this thin or thinner is a line; safe range 0.5 to 4                |
 | `PDF_PAGE_RULES_MAX`        | 5,000     | `(default)` Lines and boxes read on one page; more are cut                                        |
@@ -343,8 +398,8 @@ Read by the engine from the page's content, its forms' too, once a page as first
   `Pdf · Cleared · Fields`, `Pdf · Imported · FieldData`,
   `Pdf · Exported · FieldData`, `Pdf · Toggled · <FieldHighlightOn|FieldHighlightOff>`,
   `Pdf · Opened · Fields.<AcroForm|Xfa|None>` once per open. Never a field's name or value.
-- `Pdf · Selected · Tool.<Tick|Cross|Dot|Circle|FillLine>` as a fill mark's tool is taken, and
-  `Pdf · Added · FillMark.<Tick|Cross|Dot|Circle|Line>` as one is placed, never also as `Mark.<Kind>`.
+- `Pdf · Selected · Tool.<Tick|Cross|Dot|Circle|FillLine|FillText>` as a fill mark's tool is taken, and
+  `Pdf · Added · FillMark.<Tick|Cross|Dot|Circle|Line|Text>` as one is placed, never also as `Mark.<Kind>`.
 - `UI · Opened · PdfDocumentPanelFields` counts the Fields panel opened, as the shell counts every panel.
 - Fingerprints: `[pdf] fields-read count=<n> scripted=<n> understood=<n> xfa=<bool>` once per open, as the form is
   first read (its fields counted, those with a script not understood, those with one understood),
@@ -360,7 +415,9 @@ Read by the engine from the page's content, its forms' too, once a page as first
   `[pdf] field-picture-refused reason=<unreadable|too_large|files_full|failed>` where a picture chosen is not kept,
   `[pdf] field-pictures-drawn count=<n> missing=<n>` as the engine writes the copy it draws picture fields from, and
   `[pdf] field-pictures-failed` where it could not write it,
-  `[pdf] fill-mark-added kind=<tick|cross|dot|circle|line> boxed=<bool>` as a fill mark is placed, `[pdf] fill-mark-failed kind=<kind>` where placing one threw,
+  `[pdf] fill-mark-added kind=<tick|cross|dot|circle|line> boxed=<bool>` as a fill mark is placed, `[pdf] fill-mark-failed kind=<kind>` where placing one threw, `[pdf] fill-text-opened at=<comb|box|line|press>
+face=<mono|serif|sans|none> size=<n>` as a fill Text opens, `[pdf] text-look-failed page=<n>` where the look of
+  the page's text could not be read,
   `[pdf] mark-refused name=<name>` where one is not, `[pdf] page-rules page=<n> lines=<n> boxes=<n> cut=<bool>` as a
   page's lines and boxes are first read, `[pdf] page-rules-failed page=<n>` where they could not be, and
   `[pdf] no-fields-notice` as the notice is first shown for a document.

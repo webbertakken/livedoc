@@ -25,6 +25,17 @@ function memoryStorage(): Storage {
 const named = (name: string, message = 'x') => Object.assign(new Error(message), { name });
 
 describe('isChunkLoadError', () => {
+  // stale-builds.md "The safety net": a module a chunk list assumed was loaded, and is not, recovers as a chunk does.
+  it("counts Turbopack's missing module factory as a chunk failure", () => {
+    expect(
+      isChunkLoadError(
+        new Error(
+          'Module 1 was instantiated because it was required from module 2, but the module factory is not available.',
+        ),
+      ),
+    ).toBe(true);
+  });
+
   it.each([
     [named('ChunkLoadError', 'Loading chunk 123 failed.'), true],
     [new Error('Loading chunk 7 failed.\n(error: https://x/_next/static/chunks/7.js)'), true],

@@ -150,7 +150,7 @@ Editing. Shortcuts are in [Keyboard shortcuts](keyboard-shortcuts.md).
 | Erase                                                   | Rubs out a Drawing's strokes ([Marks](marks.md#changing-a-mark))                                                                              | participate | Reviewing |
 | Shape ▸                                                 | Line; Arrow; Rectangle; Ellipse; Polygon; Cloud; Connected lines                                                                              | participate | Reviewing |
 | Stamp ▸                                                 | Standard stamps; Dynamic stamps; Custom stamps; Manage stamps. Each opens the stamps there ([Marks](marks.md#stamps))                         | participate | Reviewing |
-| Fill marks ▸                                            | Tick; Cross; Dot; Circle; Line. Fill marks for a PDF with no fields ([Fields](fields.md#placing-a-fill-mark))                                 | participate | Reviewing |
+| Fill marks ▸                                            | Tick; Cross; Dot; Circle; Line; Text. Fill marks for a PDF with no fields ([Fields](fields.md#placing-a-fill-mark))                           | participate | Reviewing |
 | Signature ▸                                             | Drawn signature; Initials; Certificate signature; Time stamp. [Signing](signing.md)                                                           | participate | Reviewing |
 | Text box                                                | New page content ([Editing text](editing-text.md))                                                                                            | edit        | Editing   |
 | Picture                                                 | [Objects](objects.md#pictures)                                                                                                                | edit        | Editing   |
@@ -177,7 +177,7 @@ to act on is dimmed. Colours come from the one colour picker
 | Line width ▸         | 0.5 pt; 1 pt; 2 pt; 4 pt; 8 pt; 12 pt                                                                               | participate | Reviewing |
 | Line style ▸         | Solid; Dashed; Dotted; Dash dot; Long dashes                                                                        | participate | Reviewing |
 | Line ends ▸          | None; Arrow; Open arrow; Circle; Square; Diamond; Bar                                                               | participate | Reviewing |
-| Align text ▸         | Left; Centre; Right; Justified. A Text or Callout mark's words, or a text box's                                     | participate | Reviewing |
+| Align text ▸         | Left; Centre; Right; Justified; Comb. A Text or Callout mark's words, or a text box's; Comb a Text's alone          | participate | Reviewing |
 | Arrange ▸            | Bring to front; Bring forward; Send backward; Send to back                                                          | participate | Reviewing |
 | Group, Ungroup, Lock | Marks ([Marks](marks.md#changing-a-mark)); Lock is a check                                                          | participate | Reviewing |
 | Properties           | The selected mark's, in the side panel ([Marks](marks.md#changing-a-mark))                                          | participate | Reviewing |
@@ -228,12 +228,13 @@ Each is Editing's ([Organising pages](organising-pages.md)).
 
 The shell's own.
 
-| Item               | Does                           | Level |
-| ------------------ | ------------------------------ | ----- |
-| Search the menus   | The tool finder                | view  |
-| Help               | The help centre's PDF articles | view  |
-| Report a bug       | LiveDoc's own                  | view  |
-| Keyboard shortcuts | The shell's shortcuts dialog   | view  |
+| Item               | Does                                                                                                                | Level |
+| ------------------ | ------------------------------------------------------------------------------------------------------------------- | ----- |
+| Search the menus   | The tool finder                                                                                                     | view  |
+| Help               | The help centre's PDF articles                                                                                      | view  |
+| Report a bug       | LiveDoc's own                                                                                                       | view  |
+| Report abuse       | The abuse report form, where the deployment takes reports ([Abuse reports](../016-platform/abuse-reports.md#where)) | view  |
+| Keyboard shortcuts | The shell's shortcuts dialog                                                                                        | view  |
 
 ## The toolbar
 
@@ -266,7 +267,7 @@ rest are the mode's own. A control past the width goes into the shell's overflow
   `(default)`.
 - **Stamp** holds the stamps behind its chevron, in grids by category, each drawn as it looks; Approved until another
   is taken ([Marks](marks.md#stamps)).
-- **Fill mark** holds Tick, Cross, Dot, Circle and Line behind its chevron the same way, remembered apart, Tick until
+- **Fill mark** holds Tick, Cross, Dot, Circle, Line and Text behind its chevron the same way, remembered apart, Tick until
   another is taken; it is named for the one it shows, as "Fill mark: Tick", so its Line is never Shape's ([Fields](fields.md#placing-a-fill-mark)) `(default)`.
 - **Colour** is the tool in hand's, or the selected marks' with Select in hand; **Line width** the same, of a tool
   or marks with a line; **Fill** the Rectangle's, Ellipse's, Polygon's or Cloud's tool in hand, or the selected marks of those kinds' ([Marks](marks.md#changing-a-mark)); **Font** and **Font size** the selected
@@ -286,18 +287,18 @@ they queue in this order:
 - The bar spans the pages' width under the toolbar: an info glyph, the sentence, its action, and **Dismiss** (×) at
   its end; a polite status, drawn in the shell's tokens `(default)`.
 
-| Notice                                                                                   | When                                                                                    | Action                         |
-| ---------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------- | ------------------------------ |
-| "This PDF was damaged. LiveDoc repaired it to show it; the file itself is unchanged."    | A repaired file                                                                         | **Details**                    |
-| "This PDF asks not to be changed."                                                       | Permissions forbid changes                                                              | **Enter permissions password** |
-| "This PDF limits what can be done with it."                                              | Other permissions                                                                       | **Enter permissions password** |
-| "This PDF is signed. Reviewing keeps its signatures valid."                              | Certificate signatures, all intact                                                      | **Signatures**                 |
-| "This PDF has changed since it was signed."                                              | A signature covers an earlier state                                                     | **Signatures**                 |
-| "This PDF has no fields. Use Text and Tick to fill it in."                               | A fill mark tool first taken on a PDF with no fields, once per document in this browser | **Text** (takes the Text tool) |
-| "This PDF has fields you can fill in."                                                   | Fields, opened in Viewing                                                               | **Fill in** (enters Reviewing) |
-| "This form was made with XFA, an older form technology. LiveDoc shows its static pages." | XFA                                                                                     | **Learn more**                 |
-| "These pages are scans. Recognise their text to find and mark words."                    | Scanned pages without text                                                              | **Recognise text**             |
-| "Some of this PDF isn't shown: <what>."                                                  | Portfolio, rich media, 3D                                                               | **Details**                    |
+| Notice                                                                                   | When                                                                                    | Action                                |
+| ---------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------- | ------------------------------------- |
+| "This PDF was damaged. LiveDoc repaired it to show it; the file itself is unchanged."    | A repaired file                                                                         | **Details**                           |
+| "This PDF asks not to be changed."                                                       | Permissions forbid changes                                                              | **Enter permissions password**        |
+| "This PDF limits what can be done with it."                                              | Other permissions                                                                       | **Enter permissions password**        |
+| "This PDF is signed. Reviewing keeps its signatures valid."                              | Certificate signatures, all intact                                                      | **Signatures**                        |
+| "This PDF has changed since it was signed."                                              | A signature covers an earlier state                                                     | **Signatures**                        |
+| "This PDF has no fields. Use Text and Tick to fill it in."                               | A fill mark tool first taken on a PDF with no fields, once per document in this browser | **Text** (takes the fill marks' Text) |
+| "This PDF has fields you can fill in."                                                   | Fields, opened in Viewing                                                               | **Fill in** (enters Reviewing)        |
+| "This form was made with XFA, an older form technology. LiveDoc shows its static pages." | XFA                                                                                     | **Learn more**                        |
+| "These pages are scans. Recognise their text to find and mark words."                    | Scanned pages without text                                                              | **Recognise text**                    |
+| "Some of this PDF isn't shown: <what>."                                                  | Portfolio, rich media, 3D                                                               | **Details**                           |
 
 ## The left panel
 

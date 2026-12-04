@@ -1214,6 +1214,10 @@ export const EXACT: Readonly<Record<string, string>> = {
     'Someone took the Circle tool in hand on a PDF document, to fill in a form with no fields.',
   'Pdf|Selected|Tool.FillLine':
     'Someone took the fill marks’ Line tool in hand on a PDF document, to fill in a form with no fields.',
+  'Pdf|Selected|Tool.FillText':
+    'Someone took the fill marks’ Text tool in hand on a PDF document, to fill in a form with no fields.',
+  'Pdf|Added|FillMark.Text':
+    'Someone typed words onto a PDF page where its lines and boxes set them, to fill in a form with no fields.',
   'Pdf|Added|FillMark.Tick':
     'Someone placed a tick on a PDF page with a press, to fill in a form with no fields.',
   'Pdf|Added|FillMark.Cross':

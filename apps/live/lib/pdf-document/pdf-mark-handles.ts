@@ -17,6 +17,7 @@ import {
   type MarkPlace,
   type PageMatrix,
   type PagePoint,
+  type TextBoxMark,
 } from '@livedoc/pdf-documents';
 
 /** A handle and where it shows, in view space. */
@@ -88,8 +89,19 @@ function framed(mark: Mark, matrix: PageMatrix, at: PagePoint, into: boolean): P
   );
 }
 
+/** A combed Text (fields.md "Comb spacing"): its one handle sits on its right side in its own frame, whatever the turn. */
+const isCombed = (mark: Mark): mark is TextBoxMark =>
+  mark.kind === 'text' && mark.comb !== undefined;
+
+/** Where a combed Text's handle sits in page space: the middle of its right side, turned with it. */
+function combHandleAt(mark: TextBoxMark): PagePoint {
+  const [, bottom, right, top] = mark.rect;
+  return MarkTurn.fromFrame({ x: right, y: (bottom + top) / 2 }, mark);
+}
+
 /** Each of a mark's handles and where it shows. */
 export function handlePlaces(mark: Mark, matrix: PageMatrix): readonly HandlePlace[] {
+  if (isCombed(mark)) return [{ handle: 'e', at: PageView.toView(matrix, combHandleAt(mark)) }];
   const box = MarkReshape.box(mark);
   const shown = box ? viewBoxOf(matrix, box) : null;
   return MarkReshape.handles(mark).map((handle) => {
@@ -134,6 +146,14 @@ export function dragHandle(
   page: Box,
 ): MarkPlace | null {
   if (!MarkReshape.handles(mark).includes(handle)) return null;
+  if (isCombed(mark)) {
+    // Its right side follows the pointer along its own frame; its comb is that width shared among its letters.
+    const point = PageView.toPage(matrix, to);
+    if (!point) return null;
+    const [left, bottom, , top] = mark.rect;
+    const { x } = MarkTurn.toFrame(point, mark);
+    return MarkReshape.reboxed(mark, [left, bottom, Math.max(left, x), top]);
+  }
   if (MarkReshape.at(mark, handle)) {
     const point = onPage(matrix, to, page);
     return point
@@ -171,7 +191,10 @@ export function keyResize(
 ): MarkPlace | null {
   if ('corners' in mark) return cornersResized(mark, matrix, step, page);
   const places = handlePlaces(mark, matrix);
-  const handle = places.find((place) => place.handle === 'end' || place.handle === 'se');
+  // A combed Text has only its right handle.
+  const handle =
+    places.find((place) => place.handle === 'end' || place.handle === 'se') ??
+    places.find((place) => place.handle === 'e');
   if (!handle) return null;
   const to = { x: handle.at.x + step.x, y: handle.at.y + step.y };
   return dragHandle(mark, handle.handle, matrix, to, false, page);

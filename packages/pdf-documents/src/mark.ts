@@ -9,6 +9,7 @@ import { CustomStamp, type StampPicture } from './custom-stamp';
 import { EmbeddedFile } from './embedded-file';
 import {
   PDF_DRAWING_MAX_POINTS,
+  PDF_FILL_BOX_MAX_PT,
   PDF_POLYGON_MAX_CORNERS,
   PDF_MARK_MAX_QUADS,
   PDF_MARK_SUBJECT_MAX_CHARS,
@@ -230,6 +231,8 @@ export type TextBoxMark = TypedBase & {
   readonly kind: 'text';
   /** Its angle (`MarkTurnDegrees`); absent upright. */
   readonly turn?: number;
+  /** Its comb (fields.md "Comb spacing"): the width of the cell each letter is centred in, points; absent, not combed. */
+  readonly comb?: number;
 };
 
 export type CalloutMark = TypedBase & { readonly kind: 'callout'; readonly callout: CalloutLine };
@@ -506,6 +509,16 @@ function fontOf(font: unknown): { font?: string } {
   return known ? { font: known } : {};
 }
 
+/** A Text's comb: a positive width of at most PDF_FILL_BOX_MAX_PT; anything else is none. */
+function combOf(comb: unknown): { comb?: number } {
+  return typeof comb === 'number' &&
+    Number.isFinite(comb) &&
+    comb > 0 &&
+    comb <= PDF_FILL_BOX_MAX_PT
+    ? { comb }
+    : {};
+}
+
 function typedOf(base: MarkBase, v: Record<string, unknown>): TypedMark | null {
   if (!isFour(v.rect) || !isWords(v.words) || !isSize(v.size)) return null;
   const [left, bottom, right, top] = v.rect;
@@ -523,7 +536,7 @@ function typedOf(base: MarkBase, v: Record<string, unknown>): TypedMark | null {
   };
   if (v.kind === 'text') {
     const turned = turnOf(v);
-    return turned ? { ...typed, kind: 'text', ...turned } : null;
+    return turned ? { ...typed, kind: 'text', ...turned, ...combOf(v.comb) } : null;
   }
   if (!isSix(v.callout)) return null;
   const [x1, y1, x2, y2, x3, y3] = v.callout;

@@ -289,7 +289,8 @@ written into the file as a standard annotation, so any reader shows it. The rese
 - **Format > Align text** gives every selected Text and Callout the alignment chosen: Left and Right set every line
   `PDF_TEXT_PADDING_PT` in from that side, Centre midway between the two, and Justified stretches each line but a
   paragraph's last to that padding on both sides by the spaces between its words, alike in either direction
-  `(default)`.
+  `(default)`. Its **Comb** combs a Text, its letters spread into a row of boxes
+  ([Fields](fields.md#comb-spacing)), and a combed Text has only its right box handle, which sets its comb.
 - **A Text's and a Callout's alignment until one is chosen** is its words' own: each paragraph set from its own side.
   Align text's Left is checked for it where every paragraph reads left to right, Right where every one reads right to
   left, and none where they differ `(default)`.
@@ -578,7 +579,8 @@ question mark. The research is [Every script in a mark's words](../../research/p
   the same entries `(default)`.
 - **A Text** is written as a `FreeText` with `Contents` its words, `DA` its font, size and colour, `Rect` its
   box, and its alignment once chosen as `Q` (0 Left, 1 Centre, 2 Right), Justified as `Q` 0 with `DS`
-  `text-align:justify`; a chosen font as `DS` `font-family:'<family>'`, `DA` naming Helvetica still, the font every
+  `text-align:justify`; a chosen font as `DS` `font-family:'<family>'`, a comb as `DS` `-livedoc-comb:<n>pt`
+  ([Fields](fields.md#comb-spacing)), `DA` naming Helvetica still, the font every
   reader holds `(default)`; **a Callout** as a `FreeText` with `IT` `FreeTextCallout`, `CL` its line's three points,
   `LE` `OpenArrow`, `Rect` the box and the line together and `RD` the box within it. Their appearance streams set the words as the page
   shows them, line for line, in Helvetica, the standard's own face every reader holds, or in the mark faces
@@ -723,7 +725,7 @@ Gated on the session's `can` (`pdfReviews`), and checked by the room.
   the tool `Tool.Erase`.
 - Fingerprints: `[pdf] mark-added kind=<kind>`, `[pdf] mark-refused name=<name>`,
   `[pdf] marks-moved count=<n>` (a drag or a key press), `[pdf] marks-boxed count=<n>` (a box drawn from empty space), `[pdf] mark-resized kind=<kind>`,
-  `[pdf] marks-restyled count=<n> look=<colour|opacity|width|style|fill|end|size|align|font|glyph>` (a pick or a choice),
+  `[pdf] marks-restyled count=<n> look=<colour|opacity|width|style|fill|end|size|align|comb|font|glyph>` (a pick or a choice),
   `[pdf] marks-deleted count=<n>`, `[pdf] marks-grouped count=<n>`, `[pdf] marks-ungrouped count=<n>`, `[pdf] tool-look kind=<kind> look=<width|style|fill>` (a tool's line chosen),
   `[pdf] marks-read count=<n> unknown=<n>` (per open), `[pdf] drawing-joined strokes=<n>` (a stroke joined to a
   Drawing), `[pdf] typing-dropped kind=<kind>` (a Note, an Insert text, a Replace text, a Text or a Callout ended with nothing typed),

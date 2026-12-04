@@ -999,16 +999,18 @@ export function picturesPdf(): Uint8Array<ArrayBuffer> {
  * A flat form (fields.md "The page's lines and boxes"): one page of no fields drawing a 100-point box at 72,600 and a
  * 14-point tick box at 300,600 (each `re`), an underline 200 long at 72,500, a half-point filled rule at 72,450, a box
  * of four sides closed at 300,450, an upright line at 500,100, and what is no line: a curve, a slanted line and a
- * stroke 3 points long; and a form drawn at 100,100 holding a 20-point box.
+ * stroke 3 points long; a form drawn at 100,100 holding a 20-point box; and its labels: "Name" in Times at 14
+ * points above the underline, "Ref" in Courier at 9 points beside the tick box.
  */
 export const flatFormPdf = (): Uint8Array<ArrayBuffer> =>
   rawPdf([
     '<< /Type /Catalog /Pages 2 0 R >>',
     '<< /Type /Pages /Kids [3 0 R] /Count 1 >>',
-    '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /XObject << /Fx 5 0 R >> >> /Contents 4 0 R >>',
+    '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /XObject << /Fx 5 0 R >> /Font << /T 6 0 R /C 7 0 R >> >> /Contents 4 0 R >>',
     stream(
       '',
       [
+        'BT /T 14 Tf 72 505 Td (Name) Tj ET BT /C 9 Tf 330 604 Td (Ref) Tj ET',
         '0 0 0 RG 1 w 72 600 100 100 re S 300 600 14 14 re S',
         '72 500 m 272 500 l S 0 0 0 rg 72 450 200 0.5 re f',
         '300 450 m 320 450 l 320 470 l 300 470 l h S 500 100 m 500 200 l S',
@@ -1017,4 +1019,26 @@ export const flatFormPdf = (): Uint8Array<ArrayBuffer> =>
       ].join(' '),
     ),
     stream('/Type /XObject /Subtype /Form /BBox [0 0 50 50]', '0 0 0 RG 0 0 20 20 re S'),
+    '<< /Type /Font /Subtype /Type1 /BaseFont /Times-Roman >>',
+    '<< /Type /Font /Subtype /Type1 /BaseFont /Courier >>',
+  ]);
+
+/**
+ * A flat form with a comb row (fields.md "Comb spacing"): six boxes 18 wide and 20 high side by side from 72, 600,
+ * and a Helvetica 10 "Postcode" over them.
+ */
+export const combFormPdf = (): Uint8Array<ArrayBuffer> =>
+  rawPdf([
+    '<< /Type /Catalog /Pages 2 0 R >>',
+    '<< /Type /Pages /Kids [3 0 R] /Count 1 >>',
+    '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /H 5 0 R >> >> /Contents 4 0 R >>',
+    stream(
+      '',
+      [
+        'BT /H 10 Tf 72 626 Td (Postcode) Tj ET 0 0 0 RG 1 w',
+        ...Array.from({ length: 6 }, (_, at) => `${72 + at * 18} 600 18 20 re`),
+        'S',
+      ].join(' '),
+    ),
+    '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>',
   ]);

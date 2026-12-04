@@ -120,6 +120,8 @@ describe('the engine over a worker thread', () => {
     // A page's lines and boxes cross as plain arrays, never handed over as pixels are (fields.md "The page's lines
     // and boxes").
     expect(await engine.pageRules(0)).toEqual({ lines: [], boxes: [], cut: false });
+    // The look of the nearest text crosses as plain values: this page's Helvetica.
+    expect(await engine.textLookAt(0, { x: 72, y: 700 })).toEqual({ size: 12, face: 'sans' });
     expect(await engine.signatures()).toEqual([]);
     expect(await engine.embeddedFiles()).toEqual({ files: [], cut: false });
     expect(await engine.layers()).toEqual([]);

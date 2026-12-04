@@ -96,7 +96,7 @@ import {
 import { useTextDocumentContents } from './useTextDocumentContents';
 import { TextDocumentEmojiColonList, useTextDocumentEmojiColon } from './useTextDocumentEmojiColon';
 import { textDocumentEditorActions } from '@/lib/text-document/text-document-editor-actions';
-import { textDocumentAbusePlace } from '@/lib/text-document/text-document-abuse-place';
+import { officeAbusePlace } from '@/lib/abuse-report/office-place';
 import { useTextDocumentFormatting } from '@/lib/text-document/useTextDocumentFormatting';
 import { useGoogleDocumentFonts } from '@/lib/text-document/useGoogleDocumentFonts';
 import { useTextDocumentParagraphStyles } from '@/lib/text-document/useTextDocumentParagraphStyles';
@@ -1546,11 +1546,11 @@ export function TextDocumentSurface({
       local
         ? null
         : () =>
-            textDocumentAbusePlace(
+            officeAbusePlace(
               scope,
               tabName,
-              editor.current?.state.selection ?? null,
               window.location.href,
+              editor.current?.state.selection ?? null,
             ),
     [local, scope, tabName],
   );
