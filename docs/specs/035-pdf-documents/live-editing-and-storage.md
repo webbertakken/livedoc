@@ -446,6 +446,21 @@ The engine is not in the api Worker yet, so the first page a list shows is the o
   - **A stored file this browser no longer holds** (its storage was cleared or taken back) is said as a file missing
     from storage is: "This PDF's file is missing from storage." Its live changes stay in the record.
   - The stored file is not replaced for the budget here, so the live changes may pass `PDF_REPLACE_AT_BYTES`.
+  - <a id="replacing-here"></a>**Flattening here replaces the stored file in this browser's own store** `(default)`
+    ([Flattening](document-tools.md#flattening)), as the room's replacement does, with no room:
+    - The flattened bytes are kept in this browser under their key; then, in one transaction, the record's PDF tab
+      names the new key and size, and its live changes start again on the new file holding only the comment threads.
+    - That transaction refuses, changing nothing, when the record's tab no longer stands on the file flattened
+      (`stored_file_changed`) or its live changes are not those the flattened file holds (`live_changes_moved`).
+    - Every browser tab open on the PDF, this one too, hears of it on the `livedoc-pdf-document` BroadcastChannel and
+      opens the new file in place, keeping its place; a change it had not saved yet is carried onto the new file, as
+      across a replacement in the room `(default)`.
+    - A save made on the old file is refused, never merged into the new file's changes, and its browser tab opens the
+      new file `(default)`.
+    - The tab's parting copies go with the old file `(default)`.
+    - The old file is not kept as a previous version: This Browser keeps one stored file a tab, and its bytes are
+      forgotten unless another This Browser document names them `(default)`. So the dialog's warning there is only
+      "They become part of the pages and can't be changed after." `(default)`
 - **A PDF that arrives** for someone whose new documents start in This Browser
   ([Opening](files-print-and-sync.md#opening)) is hashed, kept in this browser's store and named by a new offline
   record; no request carries its bytes or its name.
@@ -594,6 +609,9 @@ of [Editing modes](editing-modes.md#errors), or "You can change your own marks."
 - Fingerprints with the document and tab ids, never content: `[pdf] state-read bytes=<n>`,
   `[pdf] update-refused name=<name>` (the door's), `[pdf] caught-up`,
   `[pdf] stored-file-replaced` ([Saving](saving.md#telemetry-and-observability)),
+  `[pdf] stored-file-replaced-here reason=<reason> from=<key prefix> to=<key prefix>`,
+  `[pdf] stored-file-moved-here tab=<id>`, `[pdf] replacement-forget-failed tab=<id>` (in This Browser: replaced,
+  heard by a browser tab, and the old bytes not forgotten),
   `[pdf] replacement-refused name=<name>`, `[pdf] save-kept-stored-file`,
   `[pdf] server-made what=<thumbnail|text|preview|bake> ms=<n>`, `[pdf] server-declined what=<what> reason=<reason>`,
   `[pdf] browser-upload what=<thumbnail|text> bytes=<n>`, `[pdf] browser-upload-refused name=<name>`,

@@ -15,7 +15,9 @@ import {
   dropPdf,
   PAGE_ONE,
   pageOneDrawn,
+  sha256,
 } from './pdf-document-pages';
+import { keptFiles, rowMenu, savedStates } from './pdf-this-browser';
 
 // Download > PDF, flattened (docs/specs/035-pdf-documents/document-tools.md "Flattening"; files-print-and-sync.md
 // "Downloading"): a copy of the bake with marks and fields written into the page content, every page, without asking;
@@ -190,5 +192,91 @@ test('Tools > Flatten writes the fields of the page chosen, leaving nothing to f
   expect((await pageTextsOf(stored))[0]).toContain('Ada Lovelace');
   await page.waitForTimeout(1_500);
   await page.screenshot({ path: test.info().outputPath('pdf-flattened-fields.png') });
+  expectNoPageErrors(pageErrors);
+});
+
+// live-editing-and-storage.md "Flattening here replaces the stored file": in This Browser the flattened file is kept
+// here and named by the record, the old one forgotten; every browser tab on the PDF opens the new file; no version
+// history is promised.
+test('Tools > Flatten in This Browser replaces the file kept here, for every browser tab on it', async ({
+  page,
+  pageErrors,
+}) => {
+  test.setTimeout(180_000);
+  await page.setViewportSize({ width: 1400, height: 900 });
+  await withEditing(page);
+  const stored = await textPdf(2);
+  await page.goto('/explorer/all');
+  await expect(page.getByRole('heading', { name: 'My Documents' }).first()).toBeVisible();
+  await dropPdf(page, 'Notes.pdf', stored);
+  await page.waitForURL(/\/document\//, { timeout: 30_000 });
+  const first = await pageOneDrawn(page);
+  const id = new URL(page.url()).pathname.split('/')[2]!;
+
+  // A highlight with a comment, then the PDF taken offline.
+  await dragAcrossFirstLine(page, first, { from: 2, to: 120 });
+  await page.keyboard.press('Control+Alt+M');
+  const draft = page.getByRole('group', { name: 'New comment' });
+  await draft.getByRole('textbox', { name: 'Add a comment' }).fill('Kept in this browser?');
+  await draft.getByRole('button', { name: 'Comment', exact: true }).click();
+  const highlights = (on: Page) => on.locator(`${PAGE_ONE} [data-pdf-mark-kind="highlight"]`);
+  await expect(highlights(page)).toHaveCount(1);
+  await expect(page.locator('[data-save-status]').first()).toHaveAttribute(
+    'data-save-status',
+    'saved',
+  );
+  await page.goto('/explorer/all');
+  await rowMenu(page, 'Notes', 'Take Offline');
+  await page.getByRole('button', { name: 'Take Offline', exact: true }).click();
+  await expect.poll(() => savedStates(page, id), { timeout: 30_000 }).toBe(1);
+
+  // Open here and in a second browser tab.
+  await page.goto(`/document/${id}`);
+  await pageOneDrawn(page);
+  await expect(page.locator('[data-save-status]').first()).toHaveAttribute(
+    'data-save-status',
+    'this-browser',
+  );
+  const other = await page.context().newPage();
+  await other.setViewportSize({ width: 1280, height: 860 });
+  await other.goto(`/document/${id}`);
+  await pageOneDrawn(other);
+  await expect(highlights(other)).toHaveCount(1);
+
+  // Asked first, promising no version history here.
+  await chooseEditing(page);
+  await (await officeMenuItem(page, ['Tools', 'Flatten', 'Marks'])).click();
+  const dialog = page.getByRole('dialog', { name: 'Flatten marks' });
+  await expect(dialog).toContainText("They become part of the pages and can't be changed after.");
+  await expect(dialog).not.toContainText('Version history');
+  await page.waitForTimeout(400);
+  await page.screenshot({ path: test.info().outputPath('pdf-flatten-this-browser-dialog.png') });
+  await dialog.getByRole('button', { name: 'Flatten' }).click();
+  await expect(dialog).toBeHidden({ timeout: 30_000 });
+
+  // The highlight is the page's own in both browser tabs; the file kept here is the new one alone.
+  await expect(highlights(page)).toHaveCount(0, { timeout: 30_000 });
+  await expect(highlights(other)).toHaveCount(0, { timeout: 30_000 });
+  await expect
+    .poll(() => keptFiles(page), { timeout: 30_000 })
+    .toEqual([expect.not.stringMatching(sha256(stored))]);
+  const flattened = Uint8Array.from(await downloadedPdf(page));
+  expect(await fileAnnotationsOf(flattened)).toEqual([]);
+  expect(await keptFiles(page)).toEqual([sha256(flattened)]);
+
+  // After a reload: no mark, the thread kept on flattened content, still in This Browser.
+  await page.reload();
+  await pageOneDrawn(page);
+  await expect(highlights(page)).toHaveCount(0);
+  const panel = page.getByRole('complementary', { name: 'Comments' });
+  if (!(await panel.isVisible())) {
+    await page.locator('[data-pdf-pages]').first().focus();
+    await page.keyboard.press('Control+Alt+Shift+KeyA');
+  }
+  await expect(panel).toContainText('On flattened content');
+  await expect(panel).toContainText('Kept in this browser?');
+  await page.waitForTimeout(1_500);
+  await page.screenshot({ path: test.info().outputPath('pdf-flattened-this-browser.png') });
+  await other.close();
   expectNoPageErrors(pageErrors);
 });

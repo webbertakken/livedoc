@@ -5,7 +5,7 @@
 // saying what follows, and Flatten; while it flattens the primary says "Flattening…" and waits.
 import { useId, useState } from 'react';
 import { OfficeDialog } from '@/components/office/OfficeDialog';
-import { FLATTEN_TITLES, FLATTEN_WARNING, FLATTENING_COPY } from '@/lib/pdf-document/pdf-flatten';
+import { FLATTEN_TITLES, FLATTENING_COPY } from '@/lib/pdf-document/pdf-flatten';
 import type { PdfFlattening } from '@/lib/pdf-document/usePdfFlatten';
 import { PAGES_OPTION, PAGES_RADIO, PdfPagesChoice, usePagesChoice } from './PdfPagesChoice';
 
@@ -13,8 +13,11 @@ export function PdfFlattenDialog({
   flattening,
   count,
   current,
+  warning,
 }: {
   flattening: PdfFlattening;
+  // What follows a flattening where the PDF is: version history in the room, none in This Browser.
+  warning: string;
   // The pages in the file, and the one in view, by its index.
   count: number;
   current: number;
@@ -46,7 +49,7 @@ export function PdfFlattenDialog({
         />
         Only what prints
       </label>
-      <p className="mt-3 text-body text-(--office-muted)">{FLATTEN_WARNING}</p>
+      <p className="mt-3 text-body text-(--office-muted)">{warning}</p>
     </OfficeDialog>
   );
 }

@@ -4,12 +4,12 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { FlattenTarget } from '@livedoc/pdf-documents';
-import { FLATTEN_WARNING } from '@/lib/pdf-document/pdf-flatten';
+import { FLATTEN_WARNING, FLATTEN_WARNING_HERE } from '@/lib/pdf-document/pdf-flatten';
 import { PdfFlattenDialog } from './PdfFlattenDialog';
 
 afterEach(cleanup);
 
-function asking(target: FlattenTarget | null, busy = false) {
+function asking(target: FlattenTarget | null, busy = false, warning = FLATTEN_WARNING) {
   const flatten = vi.fn();
   const cancel = vi.fn();
   render(
@@ -17,12 +17,20 @@ function asking(target: FlattenTarget | null, busy = false) {
       flattening={{ asking: target, busy, flatten, cancel }}
       count={5}
       current={2}
+      warning={warning}
     />,
   );
   return { flatten, cancel };
 }
 
 describe('PdfFlattenDialog', () => {
+  // live-editing-and-storage.md "Flattening here replaces the stored file": This Browser keeps no previous version.
+  it('says no version history brings them back in This Browser', () => {
+    asking('marks', false, FLATTEN_WARNING_HERE);
+    expect(screen.getByText(FLATTEN_WARNING_HERE)).toBeTruthy();
+    expect(screen.queryByText(FLATTEN_WARNING)).toBeNull();
+  });
+
   it('is titled by what is flattened, says what follows, and flattens every page by default', () => {
     const { flatten } = asking('both');
     expect(screen.getByRole('dialog', { name: 'Flatten marks and fields' })).toBeTruthy();

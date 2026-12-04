@@ -32,6 +32,8 @@ import { sendBlob } from '@/lib/blob-store/send-blob';
 import { watchPdfBudget, type PdfStoredAsking } from '@/lib/pdf-document/pdf-budget-replacement';
 import type { PdfStoredRoom } from '@/lib/pdf-document/pdf-stored-replacement';
 import { usePdfFlatten } from '@/lib/pdf-document/usePdfFlatten';
+import { FLATTEN_WARNING, FLATTEN_WARNING_HERE } from '@/lib/pdf-document/pdf-flatten';
+import { pdfLocalStoredRoom } from '@/lib/pdf-document/pdf-local-stored-room';
 import { PdfStoredFiles } from '@/lib/pdf-document/pdf-document-bus';
 import { startPdfEngineWorker } from '@/lib/pdf-document/pdf-engine-client';
 import { pdfBlobSendOf, pdfReadsOf, type PdfHome } from '@/lib/pdf-document/pdf-home';
@@ -271,13 +273,15 @@ export function PdfDocumentSurface({
     });
     return watch.stop;
   }, [ready, home, storedRoom, readStampPicture, tabId]);
-  // document-tools.md "Flattening": Tools > Flatten, an Editor's in the room.
+  // document-tools.md "Flattening": Tools > Flatten, an Editor's; in This Browser the stored file is replaced here
+  // (live-editing-and-storage.md "Flattening here replaces the stored file").
+  const localStoredRoom = useMemo(() => pdfLocalStoredRoom({ documentId }), [documentId]);
   const flatten = usePdfFlatten({
     deps: useMemo(
       () =>
-        ready && home === 'room' && level === 'edit'
+        ready && level === 'edit'
           ? {
-              ...storedRoom,
+              ...(home === 'room' ? storedRoom : localStoredRoom),
               tabId,
               doc: ready.binding.doc,
               storedFile: ready.storedFile,
@@ -287,7 +291,7 @@ export function PdfDocumentSurface({
               isSaved: ready.binding.isSaved,
             }
           : null,
-      [ready, home, level, storedRoom, readStampPicture, tabId],
+      [ready, home, level, storedRoom, localStoredRoom, readStampPicture, tabId],
     ),
     onProblem: setProblem,
   });
@@ -876,6 +880,7 @@ export function PdfDocumentSurface({
         flattening={flatten.flattening}
         count={pages?.length ?? 0}
         current={viewer.page}
+        warning={home === 'room' ? FLATTEN_WARNING : FLATTEN_WARNING_HERE}
       />
     </div>
   );
