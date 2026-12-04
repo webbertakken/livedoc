@@ -1,8 +1,9 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ITEM_TYPES, type Item, type ItemTypeDef } from '@livedoc/items';
 import { ItemPanel } from './ItemPanel';
+import { createUnsentTexts, UnsentTextsContext, type UnsentTexts } from './unsent-text';
 
 // docs/specs/026-plan/items.md "Comments": the thread ends the item panel's Overview tab, and a type that stops
 // offering comments keeps the thread stored, out of the panel.
@@ -37,31 +38,38 @@ const card = (type = 'task'): Item => ({
   updatedBy: PERSON,
 });
 
-function panel(item: Item, types: readonly ItemTypeDef[] = ITEM_TYPES, withComments = true) {
+function panel(
+  item: Item,
+  types: readonly ItemTypeDef[] = ITEM_TYPES,
+  withComments = true,
+  unsent: UnsentTexts | null = null,
+) {
   const noop = vi.fn();
   render(
-    <ItemPanel
-      item={item}
-      types={types}
-      statuses={[]}
-      people={[]}
-      labels={[]}
-      canEdit
-      onSave={noop}
-      onPatch={noop}
-      onType={noop}
-      onOpenItem={noop}
-      onTrash={noop}
-      onDuplicate={noop}
-      onFlag={noop}
-      onArchive={noop}
-      onClose={noop}
-      trail={[item]}
-      statusNames={new Map()}
-      {...(withComments
-        ? { comments: { canComment: true, selfId: 'owner-me', onComment: noop } }
-        : {})}
-    />,
+    <UnsentTextsContext.Provider value={unsent}>
+      <ItemPanel
+        item={item}
+        types={types}
+        statuses={[]}
+        people={[]}
+        labels={[]}
+        canEdit
+        onSave={noop}
+        onPatch={noop}
+        onType={noop}
+        onOpenItem={noop}
+        onTrash={noop}
+        onDuplicate={noop}
+        onFlag={noop}
+        onArchive={noop}
+        onClose={noop}
+        trail={[item]}
+        statusNames={new Map()}
+        {...(withComments
+          ? { comments: { canComment: true, selfId: 'owner-me', onComment: noop } }
+          : {})}
+      />
+    </UnsentTextsContext.Provider>,
   );
 }
 
@@ -83,5 +91,15 @@ describe('the item panel’s comments', () => {
     panel(card(), [plain]);
     expect(screen.queryByText('First thoughts')).toBeNull();
     expect(screen.queryByText('Comments')).toBeNull();
+  });
+
+  // plan-board.md "Open an item": a comment being written is kept if someone else deletes the card meanwhile.
+  it('notes a comment being written as unsent text', () => {
+    const unsent = createUnsentTexts();
+    panel(card(), ITEM_TYPES, true, unsent);
+    fireEvent.change(screen.getByRole('textbox', { name: 'Add a comment' }), {
+      target: { value: 'Half a thought' },
+    });
+    expect(unsent.take()).toEqual([{ label: 'Comment', text: 'Half a thought' }]);
   });
 });

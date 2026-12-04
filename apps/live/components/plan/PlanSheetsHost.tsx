@@ -2,7 +2,7 @@
 
 // Renders the open item panel or the type editor (docs/specs/026-plan/plan-board.md) beside the canvas,
 // from the editor's Plan slice: the document's boards give the status picker its names.
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import {
   duplicateItemType,
   isArchived,
@@ -11,7 +11,9 @@ import {
   linkedCardsOf,
   newItemId,
   typeIn,
+  type Item,
 } from '@livedoc/items';
+import { UnsentTextsContext } from './unsent-text';
 import { duplicateItem } from './duplicate-item';
 import { mayCreateCardType } from './may-create-card-type';
 import { newCardStatus } from './new-card-status';
@@ -30,7 +32,12 @@ export function PlanSheetsHost({ plan }: { plan: PlanSlice }) {
     () => [...ctx.statusNames].map(([status, name]) => ({ status, name })),
     [ctx.statusNames],
   );
-  const item = plan.openItemId ? ctx.items.get(plan.openItemId) : undefined;
+  const live = plan.openItemId ? ctx.items.get(plan.openItemId) : undefined;
+  // The open card as last drawn: a card someone else deleted for good stays drawn until useOpenCardGone closes it, in
+  // the same commit, so its fields never send their unsaved text to the gone card (plan-board.md "Open an item").
+  const [drawn, setDrawn] = useState<Item | null>(null);
+  if (live && live !== drawn) setDrawn(live);
+  const item = live ?? (drawn && drawn.id === plan.openItemId ? drawn : undefined);
   // The open card's trail and children (docs/specs/026-plan/plan-board.md "Open an item"): one pass over the
   // items, only while a card is open, and only again when the items or the open card change.
   const openId = item?.id;
@@ -101,68 +108,73 @@ export function PlanSheetsHost({ plan }: { plan: PlanSlice }) {
   const allLabels = [...new Set([...ctx.items.values()].flatMap((it) => itemLabels(it)))].sort();
   if (item) {
     return (
-      <ItemPanel
-        item={item}
-        types={ctx.types}
-        statuses={statuses}
-        people={ctx.people}
-        labels={allLabels}
-        canEdit={ctx.canEditCards}
-        canRetire={ctx.canEdit}
-        onSave={(field, value) =>
-          ctx.patchItem(
-            item.id,
-            value === undefined ? { clear: [field] } : { set: { [field]: value } },
-          )
-        }
-        onPatch={(patch) => void ctx.patchItem(item.id, patch)}
-        onType={(type) => void ctx.patchItem(item.id, { type })}
-        onOpenItem={(id, via) => ctx.openItem(id, via)}
-        fresh={plan.freshItemId === item.id}
-        trail={trail}
-        linkedGroups={linkedGroups}
-        onAddLinked={(group, typeId) => {
-          // A new card of that type, already linked here, in its type's Default State (its own, else its built-in
-          // one by name), else the first status its type uses; opened next.
-          const type = typeIn(ctx.types, typeId);
-          const status = newCardStatus(type, ctx.statusNames);
-          const id = newItemId();
-          void ctx.addItem({
-            type: typeId,
-            fields: { title: type.newTitle, [group.fieldId]: item.id },
-            status,
-            after: null,
-            id,
-          });
-          ctx.openNewItem(id, 'ChildCard');
-          track('Plan', 'Added', 'LinkedCard');
-        }}
-        statusNames={ctx.statusNames}
-        {...(ctx.linkedActions ? { linkedActions: ctx.linkedActions } : {})}
-        onTrash={() => {
-          ctx.trashItem(item.id);
-          ctx.announce('Card moved to the Trash');
-        }}
-        onDuplicate={() => duplicateItem(ctx, item)}
-        onFlag={() => toggleFlag(ctx, item)}
-        onArchive={() => {
-          const was = isArchived(item);
-          void ctx.patchItem(item.id, was ? { clear: ['archived'] } : { set: { archived: true } });
-          ctx.announce(was ? 'Card restored' : 'Card archived');
-          if (was) track('Plan', 'Restored', 'Card');
-          else track('Plan', 'Moved', 'Archive');
-        }}
-        onClose={plan.closeItem}
-        onEditType={() => {
-          plan.closeItem();
-          ctx.editType({ id: item.type });
-        }}
-        comments={{
-          canComment: ctx.canVote,
-          selfId: ctx.ownerId,
-          onComment: (action) => ctx.commentItem(item.id, action),
-        }}
-      />
+      <UnsentTextsContext.Provider value={plan.unsentTexts}>
+        <ItemPanel
+          item={item}
+          types={ctx.types}
+          statuses={statuses}
+          people={ctx.people}
+          labels={allLabels}
+          canEdit={ctx.canEditCards}
+          canRetire={ctx.canEdit}
+          onSave={(field, value) =>
+            ctx.patchItem(
+              item.id,
+              value === undefined ? { clear: [field] } : { set: { [field]: value } },
+            )
+          }
+          onPatch={(patch) => void ctx.patchItem(item.id, patch)}
+          onType={(type) => void ctx.patchItem(item.id, { type })}
+          onOpenItem={(id, via) => ctx.openItem(id, via)}
+          fresh={plan.freshItemId === item.id}
+          trail={trail}
+          linkedGroups={linkedGroups}
+          onAddLinked={(group, typeId) => {
+            // A new card of that type, already linked here, in its type's Default State (its own, else its built-in
+            // one by name), else the first status its type uses; opened next.
+            const type = typeIn(ctx.types, typeId);
+            const status = newCardStatus(type, ctx.statusNames);
+            const id = newItemId();
+            void ctx.addItem({
+              type: typeId,
+              fields: { title: type.newTitle, [group.fieldId]: item.id },
+              status,
+              after: null,
+              id,
+            });
+            ctx.openNewItem(id, 'ChildCard');
+            track('Plan', 'Added', 'LinkedCard');
+          }}
+          statusNames={ctx.statusNames}
+          {...(ctx.linkedActions ? { linkedActions: ctx.linkedActions } : {})}
+          onTrash={() => {
+            ctx.trashItem(item.id);
+            ctx.announce('Card moved to the Trash');
+          }}
+          onDuplicate={() => duplicateItem(ctx, item)}
+          onFlag={() => toggleFlag(ctx, item)}
+          onArchive={() => {
+            const was = isArchived(item);
+            void ctx.patchItem(
+              item.id,
+              was ? { clear: ['archived'] } : { set: { archived: true } },
+            );
+            ctx.announce(was ? 'Card restored' : 'Card archived');
+            if (was) track('Plan', 'Restored', 'Card');
+            else track('Plan', 'Moved', 'Archive');
+          }}
+          onClose={plan.closeItem}
+          onEditType={() => {
+            plan.closeItem();
+            ctx.editType({ id: item.type });
+          }}
+          comments={{
+            canComment: ctx.canVote,
+            selfId: ctx.ownerId,
+            onComment: (action) => ctx.commentItem(item.id, action),
+          }}
+        />
+      </UnsentTextsContext.Provider>
     );
   }
   return null;

@@ -439,6 +439,15 @@ On a Plan tab:
     title ("New task") selected on a desktop so typing replaces it. A card made by someone else, brought back by
     undo or redo, duplicated, or made by a template or an agent is not opened. The card stays where it was
     placed.
+  - **The open card trashed or deleted by someone else**: the panel closes at once, and with it this person's hold
+    on the card, so nobody sees it held any more. An info toast says so politely, naming who did it as the card names
+    its last editor: "Ada moved #12 to the Trash." A card deleted for good names no one ("#12 was deleted."), nor does
+    one this person trashed in another window ("#12 was moved to the Trash.").
+    - The toast offers no Undo: putting the card back is the deleter's, through their own Undo (or the Trash's Restore).
+    - Text typed in the panel and not yet saved (a text field, a comment, a new label or checklist row) is never sent
+      to the gone card, and never dropped silently: the toast adds "Your unsaved text is kept." and a **Copy** button
+      that puts it on the clipboard, each piece under its field's name when there is more than one.
+    - Only a card that was open and live closes so: one opened from a link while it is already in the Trash stays open.
   - **Look**: a thin band of the card type's colour across the panel's top edge (lifted on the dark chrome as
     the type stripes are), then a slim header with no rule under it, then the title, large (22 px, semibold),
     a click away from editing. A long title wraps, up to **three lines**, then scrolls within them; a short one takes one

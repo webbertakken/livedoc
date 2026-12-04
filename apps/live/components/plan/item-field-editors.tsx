@@ -16,6 +16,7 @@ import {
 import { useEffect, useRef, useState } from 'react';
 import { useLatest } from '@/hooks/ui/useLatest';
 import { useAutoHeight } from '@/hooks/ui/useAutoHeight';
+import { useUnsentText, useUnsentTexts } from './unsent-text';
 import {
   ESTIMATE_POINTS,
   PRIORITIES,
@@ -68,6 +69,9 @@ export function DebouncedText({
   label?: string;
 }) {
   const [draft, setDraft] = useState(value);
+  // What is typed and not yet saved, kept if someone else trashes or deletes the card meanwhile (unsent-text.ts).
+  const unsent = useUnsentTexts();
+  const unsentLabel = label ?? placeholder ?? 'Text';
   const wrapRef = useRef<HTMLTextAreaElement>(null);
   useAutoHeight(wrapRef, draft, { lines: wrapLines ?? 1 });
   const savedRef = useRef(value);
@@ -85,6 +89,7 @@ export function DebouncedText({
   const flush = (text: string): Promise<boolean> => {
     if (timer.current) clearTimeout(timer.current);
     timer.current = null;
+    unsent?.note(id, unsentLabel, null);
     const next = required ? text.trim() : text;
     if (next === savedRef.current || (required && !next)) return Promise.resolve(true);
     savedRef.current = next;
@@ -105,9 +110,11 @@ export function DebouncedText({
       if (timer.current === null) return;
       clearTimeout(timer.current);
       timer.current = null;
+      // The card is gone: what was typed is on the notice, not sent to it.
+      if (unsent?.discarded()) return;
       if (pending.current !== null) void flushLatest.current(pending.current);
     },
-    [flushLatest],
+    [flushLatest, unsent],
   );
   const common = {
     id,
@@ -121,6 +128,7 @@ export function DebouncedText({
       const text = wrapLines ? e.target.value.replace(/\r?\n/g, ' ') : e.target.value;
       setDraft(text);
       pending.current = text;
+      unsent?.note(id, unsentLabel, text);
       if (timer.current) clearTimeout(timer.current);
       timer.current = setTimeout(() => void flush(text), ITEM_EDIT_DEBOUNCE_MS);
     },
@@ -265,6 +273,7 @@ export function LabelsEditor({
     ? value.filter((l): l is string => typeof l === 'string')
     : [];
   const [draft, setDraft] = useState('');
+  useUnsentText(`${id}:new`, 'Label', draft);
   const addLabels = (texts: readonly string[]) => {
     const next = [...labels];
     for (const t of texts) {
@@ -400,6 +409,8 @@ export function ChecklistEditor({
       )
     : [];
   const [draft, setDraft] = useState('');
+  useUnsentText('checklist:new', 'Checklist item', draft);
+  const unsent = useUnsentTexts();
   const save = (next: Row[]) => onSave(next.length ? next : undefined);
   const done = rows.filter((r) => r.done).length;
   return (
@@ -456,10 +467,18 @@ export function ChecklistEditor({
                 className={`min-w-0 flex-1 rounded-control bg-transparent px-1 py-0.5 text-body outline-none focus:bg-white focus:ring-1 focus:ring-brand-300 dark:focus:bg-slate-900 ${
                   r.done ? 'text-slate-400 line-through' : 'text-slate-800 dark:text-slate-100'
                 }`}
+                onChange={(e) =>
+                  unsent?.note(
+                    `checklist:${i}`,
+                    `Step ${i + 1}`,
+                    e.target.value === r.text ? null : e.target.value,
+                  )
+                }
                 onKeyDown={(e) => {
                   if (e.key === 'Enter') e.currentTarget.blur();
                 }}
                 onBlur={(e) => {
+                  unsent?.note(`checklist:${i}`, `Step ${i + 1}`, null);
                   const text = e.target.value.trim();
                   if (!text) void save(rows.filter((_, j) => j !== i));
                   else if (text !== r.text)

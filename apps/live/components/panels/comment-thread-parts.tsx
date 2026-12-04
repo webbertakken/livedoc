@@ -25,6 +25,7 @@ import { useMentionScope } from '@/components/canvas/collab/comment/MentionConte
 import { initialsOf } from '@/lib/identity';
 import { AuthorDisc } from '@/components/primitives/AuthorDisc';
 import { formatRelativeTimeCompact, hasKnownTime, useRelativeNow } from '@/lib/relative-time';
+import { useLatest } from '@/hooks/ui/useLatest';
 import type { ReactionChip } from '@/lib/office/review/comment-reactions';
 import { CommentReactions } from './CommentReactions';
 
@@ -180,6 +181,7 @@ export function CommentComposer({
   self,
   className,
   assign,
+  onDraftChange,
 }: {
   // `assignee`: the person the writer ticked "Assign to" for (review.md "Assigning"), with `assign` alone.
   onAddComment: (text: string, mentions: CommentMention[], assignee?: CommentMention) => void;
@@ -190,8 +192,12 @@ export function CommentComposer({
   className?: string;
   // The kind's offer to assign the thread to the last person the text mentions: its label, or null for none.
   assign?: (mention: CommentMention) => string | null;
+  // The text being written, as it changes (a Plan card keeps it if the card is deleted meanwhile).
+  onDraftChange?: (draft: string) => void;
 }) {
   const [draft, setDraft] = useState('');
+  const draftChanged = useLatest(onDraftChange);
+  useEffect(() => draftChanged.current?.(draft), [draft, draftChanged]);
   const [focused, setFocused] = useState(false);
   const ownRef = useRef<HTMLTextAreaElement>(null);
   const ref = fieldRef ?? ownRef;

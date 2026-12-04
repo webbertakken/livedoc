@@ -32,6 +32,8 @@ import {
 const NO_PHASES: ReadonlyMap<string, StatusPhase> = new Map();
 const NO_STATUS_TYPES: BoardStatusTypes = new Map();
 import { stepTrail, type ItemOpenVia } from '@/components/plan/item-trail';
+import { createUnsentTexts } from '@/components/plan/unsent-text';
+import { useOpenCardGone, type OpenCardGoneNotice } from './useOpenCardGone';
 import type {
   ItemTypeEditing,
   PlanCardPresence,
@@ -82,6 +84,8 @@ export function usePlanSlice(opts: {
   statusTypes?: BoardStatusTypes;
   // Each board's title and statuses (the type editor's States groups).
   statusBoards?: readonly StatusBoard[];
+  // Says that someone else trashed or deleted the open card, now closed (useOpenCardGone).
+  noticeOpenCardGone?: (notice: OpenCardGoneNotice) => void;
   // Tells the room which card this person is dragging or reading (usePlanPresence).
   publishPresence?: (itemId: string | null, state: 'drag' | 'view') => void;
   // Shows a refusal on screen (a toast): a canvas Plan card dropped where it cannot go.
@@ -524,6 +528,26 @@ export function usePlanSlice(opts: {
     publishPresence?.(openItemId, 'view');
   }, [openItemId, publishPresence]);
 
+  const closeItem = useCallback(() => {
+    setOpenItemId(null);
+    setFreshItemId(null);
+  }, []);
+  // The open panel's unsaved text, kept when someone else trashes or deletes its card (useOpenCardGone).
+  const [unsentTexts] = useState(createUnsentTexts);
+  const noticeGoneRef = useLatest(opts.noticeOpenCardGone);
+  const noticeOpenCardGone = useCallback(
+    (notice: OpenCardGoneNotice) => noticeGoneRef.current?.(notice),
+    [noticeGoneRef],
+  );
+  useOpenCardGone({
+    openItemId,
+    items: planItems.items,
+    selfId: planItems.self?.id ?? null,
+    unsent: unsentTexts,
+    close: closeItem,
+    notice: noticeOpenCardGone,
+  });
+
   const context = useMemo<PlanContextValue>(
     () => ({
       items: planItems.items,
@@ -635,10 +659,8 @@ export function usePlanSlice(opts: {
     openItemId,
     freshItemId,
     itemTrail,
-    closeItem: () => {
-      setOpenItemId(null);
-      setFreshItemId(null);
-    },
+    closeItem,
+    unsentTexts,
     // Opens an item without counting it as the person's (the Plan tour's card panel step).
     showItem: setOpenItemId,
     // A write with no undo step, for the card the Plan tour makes and takes away itself.
