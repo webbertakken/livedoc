@@ -76,6 +76,11 @@ The model is plain values in `@livedoc/text-documents`, each a namespace of pure
   it, a dropped link's style goes with it.
 - **`ListDefinition`**: nine levels, each bullet (with its character), numbered (with its format, its label pattern
   and its start) or checklist; paragraphs of one list number on across anything between them.
+- **List levels**: each level's indent (where its text starts) and hanging (its label's room). ODF in label-alignment
+  mode: `fo:margin-left` and minus `fo:text-indent`. In the older mode, ODF's default (no properties, or no mode named):
+  the indent is `text:space-before` plus `text:min-label-width`, the hanging `text:min-label-width`, each 0 when absent,
+  so a level with neither is flush, as LibreOffice draws it. Written in label-alignment mode; a level with no hanging
+  writes `text:label-followed-by` `nothing`, its text right after its label, as LiveDoc draws it.
 - **`SectionBreak`**: starts a section, on a new page or continuous, with its page setup (paper, orientation,
   margins, page colour) and columns (count, spacing, a line between). In ODF a section on a new page is a paragraph
   naming a master page, and a continuous one a `text:section` region to the next break (LiveDoc names the ones it

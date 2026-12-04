@@ -33,16 +33,26 @@ const FORMAT_OUT: Record<NumberFormat, string> = {
   'upper-roman': 'I',
 };
 
+/**
+ * A level's indents (standard-mapping.md "List levels"). In label-alignment mode, its margin and first-line indent. In
+ * the older mode, ODF's default (no properties, or no mode named), the label starts `text:space-before` in and the text
+ * `text:min-label-width` after it: the indent is their sum and the hanging their second, each 0 when absent.
+ */
 function indents(level: XmlElement): { indent?: number; hanging?: number } {
   const props = childElements(level).find(
     (c) => c.uri === NS.style && c.local === 'list-level-properties',
   );
-  const alignment =
-    props && childElements(props).find((c) => c.local === 'list-level-label-alignment');
-  if (!alignment) return {};
-  const margin = odfLengthToPt(attributeOf(alignment, NS.fo, 'margin-left'));
-  const first = odfLengthToPt(attributeOf(alignment, NS.fo, 'text-indent'));
-  return compact({ indent: margin, hanging: first === undefined ? undefined : -first });
+  const mode = props && attributeOf(props, NS.text, 'list-level-position-and-space-mode');
+  if (mode === 'label-alignment') {
+    const alignment = childElements(props!).find((c) => c.local === 'list-level-label-alignment');
+    if (!alignment) return {};
+    const margin = odfLengthToPt(attributeOf(alignment, NS.fo, 'margin-left'));
+    const first = odfLengthToPt(attributeOf(alignment, NS.fo, 'text-indent'));
+    return compact({ indent: margin, hanging: first === undefined ? undefined : -first });
+  }
+  const before = (props && odfLengthToPt(attributeOf(props, NS.text, 'space-before'))) ?? 0;
+  const width = (props && odfLengthToPt(attributeOf(props, NS.text, 'min-label-width'))) ?? 0;
+  return { indent: before + width, hanging: width };
 }
 
 /** The label of a numbered level: its prefix, the numbers of the levels it shows, its suffix. */
@@ -98,7 +108,9 @@ const attr = (name: string, value: string | undefined) =>
 function levelPropsXml(level: ListLevel, at: number): string {
   const indent = level.indent ?? 36 * (at + 1);
   const hanging = level.hanging ?? 18;
-  return `<style:list-level-properties text:list-level-position-and-space-mode="label-alignment"><style:list-level-label-alignment text:label-followed-by="listtab" text:list-tab-stop-position="${ptToOdf(indent)}" fo:text-indent="${ptToOdf(-hanging)}" fo:margin-left="${ptToOdf(indent)}"/></style:list-level-properties>`;
+  // No hanging room: the text follows the label at once, as LiveDoc draws it, never at the next tab stop.
+  const followed = hanging === 0 ? 'nothing' : 'listtab';
+  return `<style:list-level-properties text:list-level-position-and-space-mode="label-alignment"><style:list-level-label-alignment text:label-followed-by="${followed}" text:list-tab-stop-position="${ptToOdf(indent)}" fo:text-indent="${ptToOdf(-hanging)}" fo:margin-left="${ptToOdf(indent)}"/></style:list-level-properties>`;
 }
 
 function numberParts(level: Extract<ListLevel, { kind: 'number' }>, at: number) {
