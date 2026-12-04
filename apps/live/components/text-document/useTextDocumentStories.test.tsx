@@ -92,7 +92,7 @@ function Harness({
   onStories?.(stories);
   return (
     <div data-page-format="pages">
-      <TextDocumentSheets pages={pages} shadow storyHost={stories.host} />
+      <TextDocumentSheets pages={pages} storyHost={stories.host} />
       <TextDocumentPageNotes pages={pages} />
       <TextDocumentEndNotes notes={endNotes} />
     </div>

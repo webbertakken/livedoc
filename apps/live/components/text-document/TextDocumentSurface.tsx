@@ -156,7 +156,7 @@ import { TextDocumentTitleRow } from './TextDocumentTitleRow';
 import { TextDocumentRuler } from './TextDocumentRuler';
 import { useTextDocumentFullScreen } from './useTextDocumentFullScreen';
 import { useTextDocumentLanguage } from './useTextDocumentLanguage';
-import { sheetsFrame, TextDocumentSheets } from './TextDocumentSheets';
+import { sheetsFrame, TextDocumentPaper, TextDocumentSheets } from './TextDocumentSheets';
 import { useTextDocumentPageStories } from './useTextDocumentPageStories';
 import {
   keepUnreadSelection,
@@ -1778,13 +1778,9 @@ export function TextDocumentSurface({
                 data-printing={printing ?? undefined}
                 className={`relative isolate mx-auto w-(--pages-width) max-w-full text-document-page px-6 py-10 text-[11pt] leading-[1.15] ${page.pageless ? '' : 'mt-6 min-h-(--page-height)'} ${state === 'failed' ? 'hidden' : ''}`}
               >
-                <TextDocumentSheets
+                <TextDocumentPaper
                   pages={paginated && state === 'ready' ? pageList : null}
                   shadow={!page.pageless}
-                  storyHost={headers.storyHost}
-                  editing={headers.editing}
-                  editingBox={headers.box}
-                  editingBar={headers.bar}
                   watermark={watermarkLook(watermark.watermark, page.section.setup)}
                 />
                 {state === 'loading' ? (
@@ -1793,6 +1789,13 @@ export function TextDocumentSurface({
                   </p>
                 ) : null}
                 <div ref={mount} />
+                <TextDocumentSheets
+                  pages={paginated && state === 'ready' ? pageList : null}
+                  storyHost={headers.storyHost}
+                  editing={headers.editing}
+                  editingBox={headers.box}
+                  editingBar={headers.bar}
+                />
                 <TextDocumentPageNotes
                   pages={paginated && state === 'ready' ? pageList : null}
                   editing={headers.note}
