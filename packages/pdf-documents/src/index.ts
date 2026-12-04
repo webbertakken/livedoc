@@ -148,6 +148,8 @@ export type {
   BakeResult,
   EmbeddedFileRead,
   FileMark,
+  Flattened,
+  FlattenTarget,
   Outline,
   OutlineItem,
   PageBitmap,

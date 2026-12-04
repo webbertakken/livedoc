@@ -1882,6 +1882,7 @@ export const PDFS_EXPORTED = chart(
   {
     types: [
       'Pdf',
+      'Flattened',
       'Print',
       'EmbeddedFile',
       'CommentsSummary',

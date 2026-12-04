@@ -15,6 +15,8 @@ vi.mock('@/lib/download-blob', () => ({ downloadBlob: vi.fn() }));
 
 const STORED = Uint8Array.of(37, 80, 68, 70);
 
+const NO_FLATTEN = async () => null;
+
 const changed = () => {
   const doc = PdfLiveChanges.load();
   doc.getMap('pages').set('changed', true);
@@ -30,7 +32,10 @@ function downloading(
   const { result } = renderHook(() =>
     usePdfDownload({ engine, doc, documentName: 'Lease', readStored, onProblem }),
   );
-  return { run: () => act(() => result.current()), onProblem };
+  return {
+    run: (as?: Parameters<typeof result.current>[0]) => act(() => result.current(as)),
+    onProblem,
+  };
 }
 
 beforeEach(() => {
@@ -52,7 +57,10 @@ describe('usePdfDownload', () => {
     // A change to bake: with no engine, or one that refuses, nothing is saved.
     for (const engine of [
       null,
-      { bake: async () => ({ ok: false as const, refusal: 'reopen' as const }) },
+      {
+        bake: async () => ({ ok: false as const, refusal: 'reopen' as const }),
+        flatten: NO_FLATTEN,
+      },
     ]) {
       const refused = downloading(async () => STORED, engine, changed());
       await refused.run();
@@ -61,7 +69,10 @@ describe('usePdfDownload', () => {
     // marks.md "Loading": a mark's face that did not load is said by name.
     const faceless = downloading(
       async () => STORED,
-      { bake: async () => ({ ok: false as const, refusal: 'faces-unavailable' as const }) },
+      {
+        bake: async () => ({ ok: false as const, refusal: 'faces-unavailable' as const }),
+        flatten: NO_FLATTEN,
+      },
       changed(),
     );
     await faceless.run();
@@ -79,5 +90,38 @@ describe('usePdfDownload', () => {
     await run();
     expect(onProblem).not.toHaveBeenCalled();
     expect(downloadBlob).not.toHaveBeenCalled();
+  });
+
+  // document-tools.md "Flattening": Download > PDF, flattened flattens a copy of the bake, marks and fields alike.
+  it('saves a flattened copy of the bake, and counts it as flattened', async () => {
+    const FLAT = Uint8Array.of(37, 80, 68, 70, 1);
+    const flatten = vi.fn(async () => ({ bytes: FLAT, marks: 2, fields: 3 }));
+    const { run, onProblem } = downloading(async () => STORED, {
+      bake: async () => ({ ok: false, refusal: 'unreadable' }),
+      flatten,
+    });
+    await run('flattened');
+    expect(flatten).toHaveBeenCalledWith(STORED, 'both');
+    expect(onProblem).toHaveBeenLastCalledWith(null);
+    const [blob, name] = vi.mocked(downloadBlob).mock.calls[0]!;
+    expect(name).toBe('Lease.pdf');
+    expect(new Uint8Array(await blob.arrayBuffer())).toEqual(FLAT);
+    expect(track).toHaveBeenCalledWith('Pdf', 'Exported', 'Flattened');
+  });
+
+  it('says a flattening that cannot be written, and saves nothing', async () => {
+    for (const engine of [
+      null,
+      {
+        bake: async () => ({ ok: false as const, refusal: 'unreadable' as const }),
+        flatten: NO_FLATTEN,
+      },
+    ]) {
+      const { run, onProblem } = downloading(async () => STORED, engine);
+      await run('flattened');
+      expect(onProblem).toHaveBeenLastCalledWith(BAKE_FAILED_COPY);
+    }
+    expect(downloadBlob).not.toHaveBeenCalled();
+    expect(track).not.toHaveBeenCalled();
   });
 });

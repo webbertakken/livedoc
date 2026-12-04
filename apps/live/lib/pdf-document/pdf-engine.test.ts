@@ -140,6 +140,10 @@ describe('the engine over a worker thread', () => {
     // Printing with a comments summary: another file's pages after the cut's.
     const appended = await engine.appendPdf(cut!, stored);
     expect(new TextDecoder().decode(appended!.subarray(0, 5))).toBe('%PDF-');
+    // Flattening: a copy with nothing to flatten is still a PDF, and says so.
+    const flattened = await engine.flatten(stored, 'both');
+    expect(flattened).toMatchObject({ marks: 0, fields: 0 });
+    expect(new TextDecoder().decode(flattened!.bytes.subarray(0, 5))).toBe('%PDF-');
     // Export comments: a file without marks writes an empty comments file.
     const exported = await engine.exportComments(stored, 'fdf', null, 'a.pdf');
     expect(exported?.count).toBe(0);
@@ -215,6 +219,7 @@ describe('the engine over a worker thread', () => {
     expect(await engine.repaired()).toBe(false);
     expect(await engine.bake(Uint8Array.of(0, 0))).toEqual({ ok: false, refusal: 'unreadable' });
     expect(await engine.cutPages(Uint8Array.of(0), [0])).toBeNull();
+    expect(await engine.flatten(Uint8Array.of(0), 'both')).toBeNull();
     expect(await engine.appendPdf(Uint8Array.of(0), Uint8Array.of(0))).toBeNull();
     expect(await engine.exportComments(Uint8Array.of(0), 'xfdf', null, 'a.pdf')).toBeNull();
     expect(await engine.importComments(Uint8Array.of(0), 'xfdf')).toEqual({

@@ -12,6 +12,7 @@ import {
   DARK_PAGES,
   DELETE_MARKS,
   DOWNLOAD_PDF,
+  DOWNLOAD_PDF_FLATTENED,
   DOWNLOAD_SUMMARY_PDF,
   DOWNLOAD_SUMMARY_TEXT,
   GROUP_MARKS,
@@ -153,6 +154,7 @@ describe("a PDF document's menus and toolbar", () => {
   const BOUND = [
     ...SHELL_BOUND_ITEMS,
     DOWNLOAD_PDF,
+    DOWNLOAD_PDF_FLATTENED,
     // usePdfCommentsSummary.ts: File > Download > Comments summary (comments.md "Summary").
     DOWNLOAD_SUMMARY_PDF,
     DOWNLOAD_SUMMARY_TEXT,
