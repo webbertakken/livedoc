@@ -92,6 +92,52 @@ export async function gitConfig(
   return run?.code === 0 ? run.stdout.trim() : null;
 }
 
+// The branch's upstream (`@{u}`), as `origin/main`; null when it has none.
+export async function gitUpstream(io: CliIo, top: string): Promise<string | null> {
+  const run = await git(io, top, ['rev-parse', '--abbrev-ref', '--symbolic-full-name', '@{u}']);
+  return run?.code === 0 && run.stdout.trim() ? run.stdout.trim() : null;
+}
+
+// How many commits the branch holds that its upstream lacks.
+export async function gitAhead(io: CliIo, top: string): Promise<number> {
+  const run = await git(io, top, ['rev-list', '--count', '@{u}..HEAD']);
+  return run?.code === 0 ? Number(run.stdout.trim()) : 0;
+}
+
+// `git commit -q -m <message> -- <paths>`: exactly those paths, anything else staged left staged; the short sha made,
+// or null when git refused.
+export async function gitCommit(
+  io: CliIo,
+  dir: string,
+  message: string,
+  paths: readonly string[],
+): Promise<string | null> {
+  const run = await git(io, dir, ['commit', '-q', '-m', message, '--', ...paths]);
+  if (run?.code !== 0) return null;
+  const sha = await git(io, dir, ['rev-parse', '--short', 'HEAD']);
+  return sha!.stdout.trim();
+}
+
+/** A push's outcome, read from `--porcelain`: pushed (or nothing to push), the remote moved, or its rules refused it. */
+export type PushOutcome = 'pushed' | 'moved' | 'refused' | 'failed';
+
+// `git push --porcelain`, never forced.
+export async function gitPush(io: CliIo, top: string): Promise<PushOutcome> {
+  const run = await git(io, top, ['push', '--porcelain']);
+  if (run === null) return 'failed';
+  const rejected = run.stdout.split('\n').find((l) => l.startsWith('!'));
+  if (rejected === undefined) return run.code === 0 ? 'pushed' : 'failed';
+  return rejected.includes('[remote rejected]') ? 'refused' : 'moved';
+}
+
+// `git pull --rebase` onto the fetched upstream; a rebase that conflicts is aborted. True when it rebased.
+export async function gitRebaseOnUpstream(io: CliIo, top: string): Promise<boolean> {
+  const run = await git(io, top, ['pull', '--rebase', '-q']);
+  if (run?.code === 0) return true;
+  await git(io, top, ['rebase', '--abort']);
+  return false;
+}
+
 // `git check-ignore -z --stdin`, paths relative to `dir`: the ones git ignores (native-files.md "Adopting files").
 // It answers 1 when none is ignored; outside a work tree or without git, nothing is.
 export async function gitIgnored(

@@ -11,8 +11,9 @@ whole; one changed on both sides has its text, formatting, tables, objects and c
 nearest base, every other change listed and the file kept until `--take file|livedoc` settles it. A text document
 file moved or renamed in the repository, changed or not, moves and renames its document; one deleted there, on
 the main git branch or outside git, moves its document to the Trash. One signed-in end-to-end test drives the CLI
-as it ships through all of it (`apps/live/e2e/account/repository-sync-text.spec.ts`). Ahead: PDF documents as an
-adapter, branches and git, and `--watch` on native files.
+as it ships through all of it (`apps/live/e2e/account/repository-sync-text.spec.ts`). `[git] commit` commits and
+pushes a sync, and the records merge in git by their driver. Ahead: PDF documents as an adapter, branches (they wait
+on document branches), and `--watch` on native files.
 Pages and file documents wait on their own plans: the [markdown tab](../031-markdown/markdown-tab.md) and the
 [file tab](../006-document/file-tab.md) they are written from are not built yet, so their sections below describe
 where they are going.
@@ -495,9 +496,27 @@ with its own document branches ([Branch binding](branch-binding.md)).
   commits to people and the hook; `commit` commits each settled sync; `push` commits and pushes it. `link init`
   suggests `push` for a whole-repository wiki, which nobody else commits to, and `none` otherwise. Whatever the
   setting, a sync never force-pushes, never rewrites history, commits only files under the link's `dir`, its
-  records and its managed `.gitignore` section, refuses partial staging as the hook does, and authors a commit as the work tree's own git identity. A commit message names the
-  pages by path with their revisions, never the names or emails of the people who edited them in LiveDoc: a public
+  records and its managed `.gitignore` section, refuses partial staging as the hook does, and authors a commit as
+  the work tree's own git identity. A commit message names the pages by path with their revisions, never the names
+  or emails of the people who edited them in LiveDoc: a public
   repository would publish them.
+- **`[git] commit`, in detail** (defaults, until a person confirms them):
+  - `none` is the default. `commit` and `push` act after a whole `sync` (one link or `--all`) that wrote, moved or
+    removed files; `--dry-run`, `--hook` (the person's commit carries the files) and `--watch` (until it is built
+    there) commit nothing.
+  - Only on a git branch: a detached `HEAD` commits nothing, with one line naming it.
+  - The commit holds exactly the paths the sync touched and the link's records, staged as the hook stages them
+    (`git add -A`, then `git commit -- <paths>`, so anything else staged stays staged and uncommitted). A link file
+    staged other than the work tree holds is refused as the hook refuses it; the files stay written.
+  - Its message is `Docs: sync from LiveDoc`, then one line per file, `<path> rev <revision>` for a native file and
+    `<path>` for any other, paths from the work tree's top.
+  - `push` pushes the branch to its upstream (`git push`, never forced), so it carries every local commit of the
+    branch, as `git push` does. Rejected because the remote moved, it is
+    rebased onto the fetched upstream (`git pull --rebase`) and pushed once more; a rebase that conflicts is aborted.
+    Still rejected, the commit stays local and the next sync pushes it before anything else. Refused by the remote's
+    rules, it says "<branch> refuses pushes: set `[git] commit = "none"` for this link" and stops pushing that
+    branch in this clone; a branch with no upstream says "no upstream: git push -u origin <branch> once".
+  - Each prints one line: `» committed <n> files: <short sha>`, `» pushed <branch>`, or the refusal.
 - **A rejected push** (the remote moved): fetch, rebase the sync's commit onto it, sync once more, push. Still
   rejected, it is reported and retried at the next sync; the commit stays local, nothing is lost. A push refused by
   the remote's rules (a protected branch) is never forced or retried around

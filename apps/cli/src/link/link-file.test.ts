@@ -34,6 +34,7 @@ describe('parseLinkFile', () => {
       'form = "package"',
       '[git]',
       'branch = "trunk"',
+      'commit = "push"',
       '[[sources]]',
       'path = "docs/arch.excalidraw"',
       'anything = 1',
@@ -46,7 +47,7 @@ describe('parseLinkFile', () => {
       mirror: { level: 'files', dir: 'docs/diagrams', ignore: ['drafts/**', '*.tmp'] },
       hooks: { block: true },
       textDocuments: { form: 'package' },
-      git: { branch: 'trunk' },
+      git: { branch: 'trunk', commit: 'push' },
       sources: [{ path: 'docs/arch.excalidraw', anything: 1 }],
     });
   });
@@ -60,7 +61,7 @@ describe('parseLinkFile', () => {
       mirror: { level: 'index', dir: 'diagrams', ignore: [] },
       hooks: { block: false },
       textDocuments: { form: 'flat' },
-      git: { branch: null },
+      git: { branch: null, commit: 'none' },
       sources: [],
     });
     expect(parseLinkFile('[covers]\nfolder = "f"\n[mirror]\ndir = "."\n', PATH).mirror).toEqual({
@@ -87,9 +88,12 @@ describe('parseLinkFile', () => {
     expect(failureOf('[covers]\nfolder = "f"\n[git]\nbranch = 3\n')).toMatchObject({
       message: `${PATH}: git.branch must be a branch name`,
     });
-    expect(failureOf('[covers]\nfolder = "f"\n[git]\ncommit = "push"\n')).toMatchObject({
-      message: `${PATH}: unknown key "git.commit"`,
-      hint: 'the keys of [git]: branch',
+    expect(failureOf('[covers]\nfolder = "f"\n[git]\ncommit = "always"\n')).toMatchObject({
+      message: `${PATH}: git.commit must be none, commit or push`,
+    });
+    expect(failureOf('[covers]\nfolder = "f"\n[git]\nbinding = "none"\n')).toMatchObject({
+      message: `${PATH}: unknown key "git.binding"`,
+      hint: 'the keys of [git]: branch, commit',
     });
   });
 
