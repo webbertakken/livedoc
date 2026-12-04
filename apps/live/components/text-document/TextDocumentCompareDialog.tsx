@@ -10,6 +10,7 @@ import type { DocumentSummary } from '@livedoc/api-schema';
 import { Button, TextInput } from '@livedoc/ui';
 import { SUGGESTION_AUTHOR_NAME_MAX } from '@livedoc/text-documents';
 import { Dialog } from '@/components/dialogs/Dialog';
+import { HelpArticleLink } from '@/components/primitives/HelpArticleLink';
 import { DialogFooter } from '@/components/dialogs/DialogFooter';
 import { useOwnDocuments } from '@/components/dialogs/useOwnDocuments';
 import type { OfficeVersion } from '@/lib/office/office-version-list';
@@ -127,9 +128,15 @@ export function TextDocumentCompareDialog({
   return (
     <Dialog open onClose={onClose} titleId={titleId}>
       <div className="flex flex-col gap-3 px-6 pt-6 pb-4">
-        <h2 id={titleId} className="text-dialog-title text-slate-900 dark:text-slate-50">
-          Compare documents
-        </h2>
+        <div className="flex items-center gap-2">
+          <h2
+            id={titleId}
+            className="min-w-0 flex-1 text-dialog-title text-slate-900 dark:text-slate-50"
+          >
+            Compare documents
+          </h2>
+          <HelpArticleLink article="textDocumentReview" size="md" />
+        </div>
         <p className="text-body text-slate-700 dark:text-slate-200">
           Compare <span className="font-medium">{documentName}</span> against
         </p>

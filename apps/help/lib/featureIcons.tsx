@@ -1297,7 +1297,6 @@ export const FEATURE_ICONS: Record<string, ReactNode> = {
       <path d="M11.3 12h.01M13.2 12h.01" />
     </Glyph>
   ),
-  // Two panes side by side, a tab on each, and the seam between them: the split, not a single tab.
   // A page of writing with a pen on it: a text document.
   'text-documents': (
     <Glyph>
@@ -1307,6 +1306,77 @@ export const FEATURE_ICONS: Record<string, ReactNode> = {
       <path d="M15.5 21.5l.5-2.5 4.5-4.5 2 2-4.5 4.5z" />
     </Glyph>
   ),
+  // A pilcrow, the mark of a paragraph: writing and its formatting.
+  'writing-and-formatting': (
+    <Glyph>
+      <path d="M11 4h8M15 4v16M11 4v16" />
+      <path d="M11 4a4 4 0 000 8" />
+    </Glyph>
+  ),
+  // Two pages, one behind the other, the front one with its lines inside its margins: pages and layout.
+  'pages-and-layout': (
+    <Glyph>
+      <rect x="3" y="2.5" width="11" height="15" rx="1" />
+      <rect x="10" y="6.5" width="11" height="15" rx="1" />
+      <path d="M13 10.5h5M13 13.5h5M13 16.5h3" />
+    </Glyph>
+  ),
+  // A table of a header row over cells: a table in the writing.
+  'text-document-tables': (
+    <Glyph>
+      <rect x="3.5" y="5" width="17" height="14" rx="1.5" />
+      <path d="M3.5 9.5h17M3.5 14.25h17M9.5 9.5V19M14.5 9.5V19" />
+    </Glyph>
+  ),
+  // A picture beside lines of writing that wrap round it: pictures and objects in the text.
+  'pictures-and-objects': (
+    <Glyph>
+      <rect x="3" y="4" width="10" height="8" rx="1" />
+      <path d="M3 10.5l3-3 3 3 2-2 2 2" />
+      <path d="M15.5 5h5.5M15.5 8.5h5.5M15.5 12h5.5M3 16h18M3 19.5h12" />
+    </Glyph>
+  ),
+  // Headings at two levels, each with its dot: the outline of a document.
+  'links-and-outline': (
+    <Glyph>
+      <path d="M3.5 5h.01M3.5 12h.01M3.5 19h.01" />
+      <path d="M7 5h13M10 8.5h8M7 12h13M10 15.5h8M7 19h10" />
+    </Glyph>
+  ),
+  // A line with an insertion caret, and a tick: a suggestion made and accepted.
+  'suggesting-and-reviewing': (
+    <Glyph>
+      <path d="M3 6h16M3 11h4M11 11h8M3 17h7" />
+      <path d="M6.5 14l2-3.5 2 3.5" />
+      <path d="M13 17.5l2.5 2.5L21 14.5" />
+    </Glyph>
+  ),
+  // A page with a clock at its corner: the versions of a document.
+  'text-document-versions': (
+    <Glyph>
+      <path d="M6 3h7l4 4v3.5" />
+      <path d="M13 3v4h4M6 3v18h5.5" />
+      <circle cx="17" cy="17" r="4.5" />
+      <path d="M17 15v2.2l1.5 1" />
+    </Glyph>
+  ),
+  // Letters with a tick under them: spelling checked.
+  'writing-tools': (
+    <Glyph>
+      <path d="M3 15l3.5-9 3.5 9M4.3 12h4.4" />
+      <path d="M12.5 15V6h2.75a2.25 2.25 0 010 4.5H12.5M15.25 10.5a2.25 2.25 0 010 4.5H12.5" />
+      <path d="M12.5 19.5l2 2 5-5" />
+    </Glyph>
+  ),
+  // A page with an arrow out of it: a file downloaded.
+  'text-document-files': (
+    <Glyph>
+      <path d="M6 2.5h8l4 4v6" />
+      <path d="M14 2.5v4h4M6 2.5v19h6" />
+      <path d="M17.5 14v7M14.5 18l3 3 3-3" />
+    </Glyph>
+  ),
+  // Two panes side by side, a tab on each, and the seam between them: the split, not a single tab.
   'side-by-side': (
     <Glyph>
       <rect x="2.5" y="4.5" width="19" height="15" rx="2" />

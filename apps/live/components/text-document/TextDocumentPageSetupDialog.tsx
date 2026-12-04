@@ -175,6 +175,7 @@ export function TextDocumentPageSetupDialog({
       open={open}
       onClose={onClose}
       title="Page setup"
+      helpArticle="textDocumentPages"
       primary={{
         label: 'OK',
         disabled: !ready,

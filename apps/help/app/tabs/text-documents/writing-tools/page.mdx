@@ -1,0 +1,51 @@
+import { ArticleLayout } from '@/components/ArticleLayout';
+import { helpMetadata } from '@/lib/seo';
+
+export const metadata = helpMetadata({
+  title: 'Word Count, Spelling and Tools',
+  description:
+    'Use the Tools menu of a LiveDoc text document: word count, spelling and your personal dictionary, the document language, typing preferences and accessibility.',
+  path: '/help/tabs/text-documents/writing-tools/',
+});
+
+<ArticleLayout
+  title="Word Count, Spelling and Tools"
+  description="Count your words, check your spelling and set how typing behaves."
+  categoryTitle="Tabs"
+  categorySlug="tabs/text-documents"
+>
+
+## Word count
+
+**Tools** > **Word count** (⌘⇧C) counts the pages, words, characters and characters excluding spaces. With some writing selected, each count reads as the selection's of the whole, such as "12 of 340". Tick **Display word count while typing** to keep a small count at the bottom left of the writing; press it to count characters or pages instead.
+
+## Spelling and grammar
+
+Misspelt words are underlined in red as you type. Right-click one for its suggestions, **Add to personal dictionary**, **Ignore** or **Always correct to** a suggestion.
+
+- **Tools** > **Spelling and grammar** > **Spelling and grammar check** goes through the document one word at a time.
+- **Show spelling suggestions** turns the underlines on or off.
+- **Personal dictionary** lists the words you added, to remove any of them.
+
+Spelling is checked in English (United States and United Kingdom), Dutch and French, in your browser: nothing you write is sent anywhere to be checked.
+
+## Language
+
+**File** > **Language** sets the language the document is written in. Spelling follows it, and so do screen readers and the downloaded file.
+
+## Preferences
+
+**Tools** > **Preferences** sets how typing behaves for you, in every text document:
+
+- **General** turns on or off automatic capitals, smart quotes, automatic links and lists, Markdown as you type, automatic spelling correction, link details, and emoji after a colon.
+- **Substitutions** lists the replacements made as you type, such as `(c)` to © and `1/2` to ½. Turn any of them off, or add your own.
+
+## Accessibility
+
+**Tools** > **Accessibility** turns on screen reader support (⌘⌥Z, Ctrl+Alt+Z off a Mac). With it on, an **Accessibility** menu appears after **Help**, with commands to have the screen reader say where you are, the formatting at the caret, comments and suggestions. Braille displays and screen magnifiers follow the page's text directly.
+
+## Search the menus
+
+**Help** > **Search the menus** (⌥/, Alt+/ off a Mac) finds any menu item by name: type what you want to do and press Enter.
+
+</ArticleLayout>

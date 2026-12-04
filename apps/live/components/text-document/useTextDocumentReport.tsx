@@ -98,6 +98,7 @@ export function useTextDocumentReport({
         sections={shown.sections}
         empty={shown.empty}
         onClose={close}
+        helpArticle="textDocumentFiles"
       />
     ) : null,
   };

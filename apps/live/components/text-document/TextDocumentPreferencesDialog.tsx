@@ -84,6 +84,7 @@ export function TextDocumentPreferencesDialog({
       open={open}
       onClose={onClose}
       title="Preferences"
+      helpArticle="textDocumentTools"
       primary={{
         label: 'OK',
         onPress: () =>

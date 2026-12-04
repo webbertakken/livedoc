@@ -1,0 +1,56 @@
+import { ArticleLayout } from '@/components/ArticleLayout';
+import { helpMetadata } from '@/lib/seo';
+
+export const metadata = helpMetadata({
+  title: 'Tables in a Text Document',
+  description:
+    'Add and shape a table in a LiveDoc text document: rows and columns, merging, sorting, borders and shading, and header rows that repeat on every page.',
+  path: '/help/tabs/text-documents/text-document-tables/',
+});
+
+<ArticleLayout
+  title="Tables in a Text Document"
+  description="Insert a table, shape its rows and columns, and keep its header on every page."
+  categoryTitle="Tabs"
+  categorySlug="tabs/text-documents"
+>
+
+Tables in a text document work as they do in Google Docs and Word, and they keep their shape in a `.docx` or `.odt`.
+
+## Insert a table
+
+**Insert** > **Table** opens a grid: move over it to size the table, up to 20 × 20, and press to put it at the caret. A new table shares the text width equally between its columns, with a thin black line round each cell.
+
+Tab moves to the next cell and Shift+Tab back; Tab in the last cell adds a row.
+
+## Rows and columns
+
+Right-click a cell, or open **Format** > **Table**, for:
+
+- **Insert row above**, **Insert row below**, **Insert column left** and **Insert column right**; with several cells selected, as many as you selected.
+- **Delete row**, **Delete column** and **Delete table**.
+- **Distribute rows** and **Distribute columns**, to even them out.
+- **Merge cells** over a block of selected cells, and **Unmerge cells** to split one back.
+- **Move row up**, **Move row down**, **Move column left** and **Move column right**. You can also drag the dotted grip that shows beside a row or above a column.
+
+Drag the border between two columns, or under a row, to resize it.
+
+## Sort a table
+
+**Sort table** sorts the rows by the caret's column, ascending or descending, keeping the header rows where they are.
+
+## Table properties
+
+**Table properties** opens a side panel for the selected cells, or the cell at the caret:
+
+- **Rows**: a minimum row height, how many header rows to pin, and whether a row may break across pages.
+- **Columns**: an exact column width.
+- **Alignment**: the cells' vertical alignment, and the table's alignment and left indent.
+- **Colour**: the border's colour and width, and the cells' background colour.
+- **Cell**: the padding inside each cell.
+
+## Across pages
+
+A long table breaks between rows at the foot of a page. Pin header rows (**Pin header rows** under **Format** > **Table**, or in Table properties) and they repeat at the top of every page the table runs onto, on screen, in print and in the PDF.
+
+</ArticleLayout>

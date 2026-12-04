@@ -1855,6 +1855,105 @@ export const articles: Article[] = [
     categorySlug: 'tabs',
   },
   {
+    slug: 'writing-and-formatting',
+    title: 'Writing and Formatting',
+    description:
+      'Paragraph styles, fonts, alignment, spacing, lists and paint format in a text document.',
+    keywords:
+      'format formatting style styles heading headings normal text title subtitle font fonts size bold italic underline strikethrough superscript subscript small caps capitalisation capitalization colour color highlight align alignment justify indent indents spacing line spacing tab stops ruler borders shading list lists bullet bullets numbered numbering checklist paint format clear formatting',
+    category: 'Tabs',
+    categorySlug: 'tabs/text-documents',
+    parentSlug: 'text-documents',
+  },
+  {
+    slug: 'pages-and-layout',
+    title: 'Pages and Layout',
+    description:
+      'Page setup, pageless, breaks, columns, headers and footers, page numbers, footnotes and watermarks.',
+    keywords:
+      'page setup paper size letter a4 margins orientation landscape portrait page colour color pageless text width print layout break page break section break column break columns header footer headers footers page numbers page count footnote footnotes line numbers watermark',
+    category: 'Tabs',
+    categorySlug: 'tabs/text-documents',
+    parentSlug: 'text-documents',
+  },
+  {
+    slug: 'text-document-tables',
+    title: 'Tables in a Text Document',
+    description:
+      'Insert a table, add and merge rows and columns, sort it, and repeat its header rows on every page.',
+    keywords:
+      'table tables grid row rows column columns cell cells merge unmerge split sort distribute resize width height border borders background shading padding table properties header row pin header rows repeat across pages',
+    category: 'Tabs',
+    categorySlug: 'tabs/text-documents',
+    parentSlug: 'text-documents',
+  },
+  {
+    slug: 'pictures-and-objects',
+    title: 'Pictures, Drawings and Equations',
+    description:
+      'Pictures and their wrapping, LiveDoc drawings, equations, special characters, emoji, building blocks and code blocks.',
+    keywords:
+      'image images picture pictures photo upload gallery url crop resize rotate wrap wrapping wrap text in front behind position alt text replace image options recolour recolor transparency brightness contrast drawing drawings canvas equation equations maths math formula symbols special characters unicode emoji building blocks code block code blocks horizontal line',
+    category: 'Tabs',
+    categorySlug: 'tabs/text-documents',
+    parentSlug: 'text-documents',
+  },
+  {
+    slug: 'links-and-outline',
+    title: 'Links, Contents and the Outline',
+    description:
+      'Links, bookmarks, heading links, a table of contents, the outline and document tabs.',
+    keywords:
+      'link links hyperlink url bookmark bookmarks heading link anchor table of contents toc contents outline navigation summary description document tabs tab tabs subtab sections',
+    category: 'Tabs',
+    categorySlug: 'tabs/text-documents',
+    parentSlug: 'text-documents',
+  },
+  {
+    slug: 'suggesting-and-reviewing',
+    title: 'Suggesting and Reviewing',
+    description:
+      'Suggest edits, comment, mention and assign, accept or reject suggestions, compare documents and choose your emails.',
+    keywords:
+      'suggest suggesting suggestion suggestions suggested edits track changes tracked changes review accept reject accept all reject all editing viewing mode comment comments reply mention assign resolve compare documents comparison diff notification notifications email live edits',
+    category: 'Tabs',
+    categorySlug: 'tabs/text-documents',
+    parentSlug: 'text-documents',
+  },
+  {
+    slug: 'text-document-versions',
+    title: 'Version History',
+    description:
+      'See every version of a text document, name the ones that matter, and restore or copy any of them.',
+    keywords:
+      'version versions version history history revision revisions restore revert go back undo name current version named versions show changes who changed make a copy',
+    category: 'Tabs',
+    categorySlug: 'tabs/text-documents',
+    parentSlug: 'text-documents',
+  },
+  {
+    slug: 'writing-tools',
+    title: 'Word Count, Spelling and Tools',
+    description:
+      'Word count, spelling and your personal dictionary, the document language, typing preferences and accessibility.',
+    keywords:
+      'word count words characters pages spelling spell check spellcheck grammar dictionary personal dictionary language preferences smart quotes autocorrect substitutions markdown accessibility screen reader verbalize braille search the menus tool finder',
+    category: 'Tabs',
+    categorySlug: 'tabs/text-documents',
+    parentSlug: 'text-documents',
+  },
+  {
+    slug: 'text-document-files',
+    title: 'Opening, Downloading and Printing',
+    description:
+      'Open Word and OpenDocument files, download in nine formats, convert, read the import report, print and copy.',
+    keywords:
+      'open upload import docx odt fodt word opendocument libreoffice download export pdf rtf txt html epub markdown convert conversion import report security limitations macros print print preview make a copy details trash',
+    category: 'Tabs',
+    categorySlug: 'tabs/text-documents',
+    parentSlug: 'text-documents',
+  },
+  {
     slug: 'locking-tabs',
     title: 'Locking a Tab',
     description: "Make a tab's whole canvas read-only so it cannot be changed by accident.",

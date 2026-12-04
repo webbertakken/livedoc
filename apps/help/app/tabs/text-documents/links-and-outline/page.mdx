@@ -1,0 +1,48 @@
+import { ArticleLayout } from '@/components/ArticleLayout';
+import { helpMetadata } from '@/lib/seo';
+
+export const metadata = helpMetadata({
+  title: 'Links, Contents and the Outline',
+  description:
+    'Find your way round a LiveDoc text document: links, bookmarks and heading links, a table of contents, the outline, and document tabs for long writing.',
+  path: '/help/tabs/text-documents/links-and-outline/',
+});
+
+<ArticleLayout
+  title="Links, Contents and the Outline"
+  description="Links, bookmarks, a table of contents and document tabs, so a long document is easy to find your way round."
+  categoryTitle="Tabs"
+  categorySlug="tabs/text-documents"
+>
+
+## Links
+
+Select some words and press **Insert** > **Link** (⌘K) to link them to a web address, a heading or a bookmark in the document. Typing a web address makes a link by itself, while **Automatically detect links** is on in **Tools** > **Preferences**.
+
+With the caret in a link, a card shows its address, with **Copy link**, **Edit link** and **Remove link**. The card can be turned off with **Show link details** in Preferences.
+
+## Bookmarks and heading links
+
+- **Insert** > **Bookmark** marks a place in the writing. Its **Copy link** gives an address that opens the document at that place.
+- **Copy heading link**, in a heading's right-click menu, does the same for a heading.
+- The link editor lists the document's headings and bookmarks, so a link can jump inside the document.
+
+## Table of contents
+
+**Insert** > **Table of contents** builds one from the headings, in one of three looks: plain text with page numbers, dotted with page numbers, or with blue links. Select it to go to a heading from its entry, or press **Update table of contents** to rebuild it after the headings change.
+
+## The outline
+
+**View** > **Show outline** opens the outline at the left: every heading, indented by level. Press a heading to go to it. Above the headings sits the **Summary**, a few words about the document for everyone who reads it, kept in the file as its description.
+
+## Document tabs
+
+A long piece of writing can be split into tabs inside the one document, each with its own pages. **View** > **Show tabs & outlines** shows them in the outline, under **Document tabs**:
+
+- **+** or **Insert** > **Tab** adds a tab; **Add subtab** in a tab's options nests one, two levels deep.
+- A tab's options also hold **Rename**, **Choose emoji**, **Duplicate**, **Copy link**, **Move up**, **Move down** and **Delete**. Drag a tab to move it.
+- Ctrl+Shift+Page Down and Ctrl+Shift+Page Up move to the next and the previous tab.
+
+In a `.docx` or `.odt`, the tabs are kept one after another in the one file, so Word and LibreOffice show all of the writing.
+
+</ArticleLayout>

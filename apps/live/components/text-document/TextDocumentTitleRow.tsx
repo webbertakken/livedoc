@@ -250,6 +250,7 @@ export function TextDocumentTitleRow({
           keyScope={keyScope}
           opening={opening}
           telemetryKind="TextDocument"
+          helpArticle="textDocument"
           chrome={chrome}
           tabId={scope.tabId}
           onFollow={onFollow}

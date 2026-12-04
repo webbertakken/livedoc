@@ -72,17 +72,17 @@ The text document's landing, **Text Documents** (`/help/tabs/text-documents/`), 
 page, writing together, and one short section per area, each ending in a link to its guide.
 Its guides follow the areas of [Text documents](../034-text-documents/README.md), each saying only what is built:
 
-| Guide                              | Slug                       | Covers                                                                         |
-| ---------------------------------- | -------------------------- | ------------------------------------------------------------------------------ |
-| Writing and Formatting             | `writing-and-formatting`   | Typing, styles, fonts, paragraphs, spacing, borders, lists, paint format       |
-| Pages and Layout                   | `pages-and-layout`         | Page setup, pageless, breaks, columns, headers and footers, numbers, footnotes |
-| Tables in a Text Document          | `text-document-tables`     | Inserting, merging, sorting, properties, header rows                           |
-| Pictures, Drawings and Equations   | `pictures-and-objects`     | Pictures and their options, drawings, equations, special characters            |
-| Links, Contents and the Outline    | `links-and-outline`        | Links, bookmarks, the table of contents, the outline, document tabs            |
-| Suggesting and Reviewing           | `suggesting-and-reviewing` | Modes, comments, suggestions, Review suggested edits, compare, notifications   |
-| Version History                    | `text-document-versions`   | Versions, naming them, going back                                              |
-| Word Count, Spelling and Tools     | `writing-tools`            | Find and replace, word count, spelling, dictionary, language, preferences      |
-| Opening, Downloading and Printing  | `text-document-files`      | Formats kept, the import report, conversion, download, print, copies           |
+| Guide                             | Slug                       | Covers                                                                         |
+| --------------------------------- | -------------------------- | ------------------------------------------------------------------------------ |
+| Writing and Formatting            | `writing-and-formatting`   | Typing, styles, fonts, paragraphs, spacing, borders, lists, paint format       |
+| Pages and Layout                  | `pages-and-layout`         | Page setup, pageless, breaks, columns, headers and footers, numbers, footnotes |
+| Tables in a Text Document         | `text-document-tables`     | Inserting, merging, sorting, properties, header rows                           |
+| Pictures, Drawings and Equations  | `pictures-and-objects`     | Pictures and their options, drawings, equations, special characters            |
+| Links, Contents and the Outline   | `links-and-outline`        | Links, bookmarks, the table of contents, the outline, document tabs            |
+| Suggesting and Reviewing          | `suggesting-and-reviewing` | Modes, comments, suggestions, Review suggested edits, compare, notifications   |
+| Version History                   | `text-document-versions`   | Versions, naming them, going back                                              |
+| Word Count, Spelling and Tools    | `writing-tools`            | Word count, spelling, language, preferences, accessibility, the tool finder    |
+| Opening, Downloading and Printing | `text-document-files`      | Formats kept, the import report, conversion, download, print, copies           |
 
 - Each guide's slug names the kind where a bare word (`tables`, `versions`, `files`) would read as another feature's.
 - A guide's `##` headings are the menu or panel the reader meets, in the editor's own words.

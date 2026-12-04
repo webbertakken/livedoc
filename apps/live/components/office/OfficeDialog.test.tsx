@@ -31,6 +31,25 @@ describe('OfficeDialog', () => {
     expect(screen.getByRole('dialog', { name: 'Wide' }).className).toContain('w-[45rem]');
   });
 
+  // docs/specs/018-help/contextual-help-links.md "Text documents": a dialog names its article beside Close.
+  it('links its help article, in a new tab, left of Close', () => {
+    render(
+      <OfficeDialog open onClose={() => {}} title="Page setup" helpArticle="textDocumentPages">
+        <p>Body</p>
+      </OfficeDialog>,
+    );
+    const link = screen.getByRole('link', { name: 'Learn about pages and layout' });
+    expect(link.getAttribute('href')).toBe('/help/tabs/text-documents/pages-and-layout/');
+    expect(link.getAttribute('target')).toBe('_blank');
+    const close = screen.getByRole('button', { name: 'Close' });
+    expect(link.compareDocumentPosition(close) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it('draws no help link without an article', () => {
+    renderDialog();
+    expect(screen.queryByRole('link')).toBeNull();
+  });
+
   it('closes with no change from its ×', () => {
     const { onClose } = renderDialog();
     fireEvent.click(screen.getByRole('button', { name: 'Close' }));

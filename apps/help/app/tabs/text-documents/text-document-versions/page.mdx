@@ -1,0 +1,42 @@
+import { ArticleLayout } from '@/components/ArticleLayout';
+import { helpMetadata } from '@/lib/seo';
+
+export const metadata = helpMetadata({
+  title: 'Version History',
+  description:
+    'See every version of a LiveDoc text document, what changed and who changed it, name the versions that matter, and restore or copy any of them.',
+  path: '/help/tabs/text-documents/text-document-versions/',
+});
+
+<ArticleLayout
+  title="Version History"
+  description="Every version of a text document, who changed what, and a way back to any of them."
+  categoryTitle="Tabs"
+  categorySlug="tabs/text-documents"
+>
+
+LiveDoc keeps the versions of a text document as you write: a new one after every half hour of edits, and whenever you name one. Version history is for the document's editors.
+
+## See version history
+
+Open **File** > **Version history** > **See version history** (⌘⌥⇧H), or press "Last edit was …" beside the document's name. The document shows as it was at the chosen version, and the **Version history** panel lists every version, newest first, grouped by day, with the people who wrote in it.
+
+- **Show changes** colours what each version changed, each person's additions and deletions in their colour.
+- **Only show named versions** hides the ones LiveDoc took by itself.
+
+Comments are not part of a version: they stay as they are.
+
+## Name a version
+
+**File** > **Version history** > **Name current version** gives the document as it stands a name, such as "Sent to the client". A named version is kept for good. Rename a version, or take its name away, from its ⋮ menu in the panel. A document keeps up to 40 named versions.
+
+## Restore or copy a version
+
+A version's ⋮ menu holds:
+
+- **Restore this version**, which makes the document read as it did then. The document as it was a moment before is kept as a version too, so a restore can always be undone by restoring that one.
+- **Make a copy**, which makes a new document of that version and leaves this one as it is.
+
+A document saved only in This Browser keeps no versions: move it into LiveDoc to have them.
+
+</ArticleLayout>

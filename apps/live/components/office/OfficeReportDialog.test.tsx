@@ -9,6 +9,27 @@ import { OfficeReportDialog } from './OfficeReportDialog';
 afterEach(cleanup);
 
 describe('OfficeReportDialog', () => {
+  // docs/specs/018-help/contextual-help-links.md "Text documents": the report links its article beside the title.
+  it('links its help article when given one, and none otherwise', () => {
+    const { rerender } = render(
+      <OfficeReportDialog title="Security limitations" sections={[]} onClose={() => {}} />,
+    );
+    expect(screen.queryByRole('link')).toBeNull();
+    rerender(
+      <OfficeReportDialog
+        title="Security limitations"
+        sections={[]}
+        onClose={() => {}}
+        helpArticle="textDocumentFiles"
+      />,
+    );
+    expect(
+      screen
+        .getByRole('link', { name: 'Learn about opening, downloading and printing' })
+        .getAttribute('href'),
+    ).toBe('/help/tabs/text-documents/text-document-files/');
+  });
+
   it('lists each section with lines under its heading and lead, and closes with OK', () => {
     const onClose = vi.fn();
     render(

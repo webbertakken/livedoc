@@ -118,7 +118,8 @@ Grouped by priority; each links the keyed article.
 - Line/chart data editor -> `data-elements`
 - Settings - telemetry -> `what-we-collect`
 
-**Text documents** (the office shell's dialogs take a `helpArticle`, drawn as the `md` icon left of Close; default)
+**Text documents** (an office dialog takes a `helpArticle`, its `md` icon left of Close; Compare documents and the
+import report draw the same `?` beside their title; default)
 
 - Page setup -> `textDocumentPages` (`pages-and-layout`)
 - Word count, Preferences -> `textDocumentTools` (`writing-tools`)
