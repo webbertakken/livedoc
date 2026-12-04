@@ -275,6 +275,38 @@ describe('downloading a spreadsheet', () => {
     expect(await res.text()).toBe(`21${sep}42\r\nrent${sep}\r\n`);
   });
 
+  // sheet-store.md "The workbook rev": the file answers the revision it was written at, which moves with every
+  // change to what the file holds and never goes back; a CSV answers none.
+  it('names the workbook rev the file was written at, moved by every change', async () => {
+    const etag = async (path = '/book1/workbook/file') =>
+      (await call({ method: 'GET', path })).headers.get('ETag');
+    const revOf = (tag: string | null) => Number(/^W\/"(\d+)"$/.exec(tag ?? '')?.[1] ?? NaN);
+    const first = revOf(await etag());
+    expect(first).toBeGreaterThanOrEqual(0);
+    expect(revOf(await etag('/book1/workbook/file?format=fods'))).toBe(first);
+    const write = { kind: 'cells', cells: [{ r: layout.rows[2], c: layout.cols[0], i: { n: 7 } }] };
+    expect((await call({ path: '/book1/sheets/sheetBk1/writes', body: { write } })).status).toBe(
+      200,
+    );
+    const second = revOf(await etag());
+    expect(second).toBeGreaterThan(first);
+    const settings = await call({
+      method: 'PUT',
+      path: '/book1/workbook/settings',
+      body: {
+        settings: {
+          locale: 'en-US',
+          timeZone: 'Europe/London',
+          recalc: 'hour',
+          iterate: { on: false, max: 50, threshold: 0.05 },
+        },
+      },
+    });
+    expect(settings.status).toBeLessThan(300);
+    expect(revOf(await etag())).toBeGreaterThan(second);
+    expect(await etag('/book1/workbook/file?format=csv&tab=tab1')).toBeNull();
+  });
+
   it('refuses a CSV of a tab that holds no sheet', async () => {
     const res = await call({ method: 'GET', path: '/book1/workbook/file?format=csv' });
     expect(res.status).toBe(404);

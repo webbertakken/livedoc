@@ -1236,7 +1236,7 @@ export const ROUTE_MANIFEST: RouteSpec[] = [
     segment: 'documents',
     tag: 'Spreadsheets',
     summary:
-      "A spreadsheet as a file, written from its sheets with every formula's value cached beside it and named after the document: ods, fods or xlsx; in the other standard than the workbook's, a converted copy (the workbook keeps its format). csv or tsv write the sheet on the tab named (tab) as its values as shown, injection-safe, named '<spreadsheet> - <sheet>'. 404 workbook_not_found when the document is no spreadsheet, sheet_not_found when no sheet is on that tab; 400 file_type_unknown. Read access; never on a tab-scoped link. 403 `copy_out_closed` for a Viewer or Participant while the document’s sharing turns copying out off (docs/specs/013-workspace/copy-out.md).",
+      'A spreadsheet as a file, written from its sheets with every formula\'s value cached beside it and named after the document: ods, fods or xlsx; in the other standard than the workbook\'s, a converted copy (the workbook keeps its format). ods, fods and xlsx answer the workbook rev they were written at as ETag W/"<rev>" (sheet-store.md "The workbook rev"). csv or tsv write the sheet on the tab named (tab) as its values as shown, injection-safe, named \'<spreadsheet> - <sheet>\'. 404 workbook_not_found when the document is no spreadsheet, sheet_not_found when no sheet is on that tab; 400 file_type_unknown. Read access; never on a tab-scoped link. 403 `copy_out_closed` for a Viewer or Participant while the document’s sharing turns copying out off (docs/specs/013-workspace/copy-out.md).',
     auth: 'guest-or-session',
     tokenUsable: true,
     query: [
