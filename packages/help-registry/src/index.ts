@@ -1871,7 +1871,7 @@ export const articles: Article[] = [
     description:
       'Page setup, pageless, breaks, columns, headers and footers, page numbers, footnotes and watermarks.',
     keywords:
-      'page setup paper size letter a4 margins orientation landscape portrait page colour color pageless text width print layout break page break section break column break columns header footer headers footers page numbers page count footnote footnotes line numbers watermark',
+      'page setup paper size letter a4 margins orientation landscape portrait page colour color pageless text width print layout break page break section break column break columns header footer headers footers page numbers page count footnote footnotes line numbers watermark image watermark picture watermark faded',
     category: 'Tabs',
     categorySlug: 'tabs/text-documents',
     parentSlug: 'text-documents',
