@@ -135,6 +135,10 @@ export const DARK_PAGES = 'dark-pages';
 export const FILL_IN_HIGHLIGHT_FIELDS = 'fill-in-highlight-fields';
 export const FILL_IN_NEXT_FIELD = 'fill-in-next-field';
 export const FILL_IN_CLEAR_ALL_FIELDS = 'fill-in-clear-all-fields';
+/** fields.md "Field data": Import field data, and Export field data from Tools > Fill in and from File > Download. */
+export const FILL_IN_IMPORT_FIELD_DATA = 'fill-in-import-field-data';
+export const FILL_IN_EXPORT_FIELD_DATA = 'fill-in-export-field-data';
+export const DOWNLOAD_FIELD_DATA = 'download-field-data';
 /** View > Read mode and Full screen: one person's room for the pages (reading-surface.md "Read mode", "Full screen"). */
 export const READ_MODE = 'read-mode';
 export const FULL_SCREEN = 'full-screen';
@@ -213,7 +217,10 @@ export const PDF_MENUS: OfficeCatalogue = [
         item('download-pdf-without-comments', 'PDF without comments', 'view'),
         item('download-pictures', 'Pages as pictures', 'view', { keywords: ['png', 'jpeg'] }),
         item('download-text', 'Text', 'view'),
-        item('download-field-data', 'Field data', 'view', { keywords: ['fdf', 'form'] }),
+        item(DOWNLOAD_FIELD_DATA, 'Field data', 'view', {
+          keywords: ['fdf', 'xfdf', 'form'],
+          ...BUILT,
+        }),
         item(DOWNLOAD_SUMMARY_PDF, 'Comments summary as PDF', 'view', {
           status: 'built',
           keywords: ['comments', 'report'],
@@ -588,8 +595,8 @@ export const PDF_MENUS: OfficeCatalogue = [
       item(FILL_IN_NEXT_FIELD, 'Next field', 'participate', BUILT),
       item(FILL_IN_CLEAR_ALL_FIELDS, 'Clear all fields', 'participate', BUILT),
       SEPARATOR,
-      item('fill-in-import-field-data', 'Import field data', 'participate'),
-      item('fill-in-export-field-data', 'Export field data', 'participate'),
+      item(FILL_IN_IMPORT_FIELD_DATA, 'Import field data', 'participate', BUILT),
+      item(FILL_IN_EXPORT_FIELD_DATA, 'Export field data', 'participate', BUILT),
     ]),
     item('recognise-text', 'Recognise text', 'participate', { keywords: ['ocr', 'scan'] }),
     SEPARATOR,

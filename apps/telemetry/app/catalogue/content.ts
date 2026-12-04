@@ -1727,7 +1727,7 @@ export const PDFS_IMPORTED = chart(
   'Imported',
   'PDFs Opened From Files',
   'A PDF from the computer, or one carried inside a PDF, opened as a new PDF document or added as a PDF tab, by the way it arrived; and a comments file read onto a PDF.',
-  { types: ['Explorer', 'Tab', 'EmbeddedFile', 'NewDocument', 'Comments'] },
+  { types: ['Explorer', 'Tab', 'EmbeddedFile', 'NewDocument', 'Comments', 'FieldData'] },
 );
 
 export const PDF_MARKS_ADDED = chart(
@@ -1879,7 +1879,17 @@ export const PDFS_EXPORTED = chart(
   'Exported',
   'PDFs Downloaded and Printed',
   'A PDF document downloaded or printed, or a file it carries saved, by what left LiveDoc.',
-  { types: ['Pdf', 'Print', 'EmbeddedFile', 'CommentsSummary', 'Comments', 'PinnedFile'] },
+  {
+    types: [
+      'Pdf',
+      'Print',
+      'EmbeddedFile',
+      'CommentsSummary',
+      'Comments',
+      'PinnedFile',
+      'FieldData',
+    ],
+  },
 );
 
 export const PDF_UNDOS = chart(

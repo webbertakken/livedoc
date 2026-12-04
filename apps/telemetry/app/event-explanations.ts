@@ -1053,6 +1053,10 @@ export const EXACT: Readonly<Record<string, string>> = {
     'Someone chose a PDF from their computer in the + menu, which added it to the document as a PDF tab.',
   'Pdf|Imported|Comments':
     'Someone imported an XFDF or FDF comments file onto a PDF document, its comments becoming marks and threads.',
+  'Pdf|Imported|FieldData':
+    'Someone imported an XFDF or FDF field data file onto a PDF document, filling the fields it names.',
+  'Pdf|Exported|FieldData':
+    'Someone exported a PDF document’s field values as an XFDF or FDF file.',
   'Pdf|Imported|EmbeddedFile':
     'Someone opened a PDF carried inside a PDF document as a new PDF document of its own.',
   'Pdf|Exported|EmbeddedFile':

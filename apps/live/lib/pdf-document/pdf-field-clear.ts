@@ -2,12 +2,11 @@
 // every field a person may fill that holds a value; a Participant's empties the values they filled, those carrying
 // their key. Emptied is a text field's and a dropdown's empty text, a tick box's and a radio group's `Off`, a list's
 // no option, a picture field's no picture; written as one undo step, by who cleared them.
-import { PdfChange, type FieldValue, type PageField, type PageInfo } from '@livedoc/pdf-documents';
+import type { FieldValue, PageField, PageInfo } from '@livedoc/pdf-documents';
 import { debugLog } from '@/lib/debug-log';
 import { track } from '@/lib/telemetry';
-import { shownValue } from './pdf-field-fill';
+import { fillAsOneStep, shownValue } from './pdf-field-fill';
 import { isFillable } from './pdf-field-tabbing';
-import { PDF_LOCAL_ORIGIN } from './pdf-undo';
 import type { PdfDocumentOpen } from './usePdfDocument';
 
 type Ready = Pick<Extract<PdfDocumentOpen, { phase: 'ready' }>, 'binding' | 'undo'>;
@@ -60,16 +59,7 @@ export function clearFields({
   byKey: string | null;
   role: PdfFieldClearer['role'];
 }): void {
-  const { doc } = ready.binding;
-  const at = Date.now();
-  ready.undo.step({ page: page.name }, () => {
-    for (const { field, value } of values)
-      PdfChange.apply(
-        doc,
-        PdfChange.fill({ field: field.name, value, by, at, ...(byKey ? { byKey } : {}) }),
-        PDF_LOCAL_ORIGIN,
-      );
-  });
+  fillAsOneStep({ ready, page, values, by, byKey });
   debugLog(`[pdf] fields-cleared count=${values.length} role=${role}`);
   track('Pdf', 'Cleared', 'Fields');
 }
