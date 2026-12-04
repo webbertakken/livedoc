@@ -20,6 +20,18 @@ function said(name: pkijs.RelativeDistinguishedNames, type: string): string {
 const hex = (bytes: Uint8Array): string =>
   Array.from(bytes, (byte) => byte.toString(16).padStart(2, '0')).join('');
 
+/** Whom a certificate names, who issued it, and when it is valid. */
+export function certificateFacts(certificate: pkijs.Certificate): SignerCertificate {
+  return {
+    name: said(certificate.subject, COMMON_NAME),
+    organisation: said(certificate.subject, ORGANISATION),
+    issuer: said(certificate.issuer, COMMON_NAME),
+    validFrom: certificate.notBefore.value.getTime(),
+    validTo: certificate.notAfter.value.getTime(),
+    serial: hex(certificate.serialNumber.valueBlock.valueHexView).slice(0, SERIAL_MAX_CHARS),
+  };
+}
+
 /** The signed-data structure in a signature's bytes, or null where they hold none. */
 export function signedDataOf(contents: Uint8Array): pkijs.SignedData | null {
   try {
@@ -65,15 +77,7 @@ export function signerOf(contents: Uint8Array): SignerCertificate | null {
   try {
     const data = signedDataOf(contents);
     const certificate = data ? signerCertificateOf(data) : null;
-    if (!certificate) return null;
-    return {
-      name: said(certificate.subject, COMMON_NAME),
-      organisation: said(certificate.subject, ORGANISATION),
-      issuer: said(certificate.issuer, COMMON_NAME),
-      validFrom: certificate.notBefore.value.getTime(),
-      validTo: certificate.notAfter.value.getTime(),
-      serial: hex(certificate.serialNumber.valueBlock.valueHexView).slice(0, SERIAL_MAX_CHARS),
-    };
+    return certificate ? certificateFacts(certificate) : null;
   } catch {
     return null;
   }

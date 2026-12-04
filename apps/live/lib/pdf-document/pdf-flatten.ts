@@ -3,7 +3,6 @@
 // engine; the threads of the marks that leave are marked as on flattened content; then the room is asked to make the
 // flattened file the stored file, for everyone (saving.md "When the stored file is replaced").
 import type * as Y from 'yjs';
-import type { PdfReplacementRefusalName } from '@livedoc/api-schema';
 import type { BlobKey } from '@livedoc/document';
 import {
   PdfLiveChanges,
@@ -14,7 +13,7 @@ import {
 } from '@livedoc/pdf-documents';
 import { debugLog } from '@/lib/debug-log';
 import { bakePictures, type ReadPicture } from './download-pdf';
-import { replaceStoredFile, type PdfStoredRoom } from './pdf-stored-replacement';
+import { replaceHearingRefusal, untilSaved, type PdfStoredRoom } from './pdf-stored-replacement';
 
 /** The dialog's title, by what is flattened (default). */
 export const FLATTEN_TITLES: Readonly<Record<FlattenTarget, string>> = {
@@ -62,15 +61,6 @@ export type PdfFlattenDeps = PdfStoredRoom & {
   saveStepMs?: number;
 };
 
-/** Settles true once `isSaved` holds, false when it has not within `waitMs`. */
-async function untilSaved(isSaved: () => boolean, waitMs: number, stepMs: number) {
-  for (let waited = 0; !isSaved(); waited += stepMs) {
-    if (waited >= waitMs) return false;
-    await new Promise((resolve) => setTimeout(resolve, stepMs));
-  }
-  return true;
-}
-
 /** Flattens `target` on the pages asked into the stored file; says how it went. */
 export async function flattenStoredFile(
   deps: PdfFlattenDeps,
@@ -96,36 +86,18 @@ export async function flattenStoredFile(
     return 'nothing';
   PdfThreads.markFlattened(doc, flattened.markIds, PDF_FLATTEN_ORIGIN);
   if (!(await untilSaved(deps.isSaved, waitMs, stepMs))) return failed('unsaved');
-  // A refusal is told on its own, and the ask is never confirmed: heard, it settles the ask.
-  let refusal: PdfReplacementRefusalName | null = null;
-  let heard: () => void = () => {};
-  const refused = new Promise<false>((resolve) => {
-    heard = () => resolve(false);
+  const replaced = await replaceHearingRefusal(deps, {
+    tabId,
+    storedFile: deps.storedFile,
+    pages: deps.pages,
+    reason: 'flattened',
+    bytes: flattened.bytes,
+    at: await PdfLiveChanges.fingerprint(doc),
   });
-  const offRefused = deps.onRefused((name) => {
-    refusal = name;
-    heard();
-  });
-  const room = {
-    store: deps.store,
-    ask: (asking: Parameters<PdfStoredRoom['ask']>[0]) => Promise.race([deps.ask(asking), refused]),
-  };
-  try {
-    const replaced = await replaceStoredFile(room, {
-      tabId,
-      storedFile: deps.storedFile,
-      pages: deps.pages,
-      reason: 'flattened',
-      bytes: flattened.bytes,
-      at: await PdfLiveChanges.fingerprint(doc),
-    });
-    if (replaced.outcome !== 'asked') return failed(replaced.outcome);
-    if (replaced.stored) return 'flattened';
-  } finally {
-    offRefused();
-  }
-  debugLog(`[pdf] flatten-refused name=${refusal ?? 'unknown'} tab=${tabId}`);
-  return refusal === 'live_changes_moved' || refusal === 'stored_file_changed'
+  if (replaced.outcome === 'stored') return 'flattened';
+  if (replaced.outcome !== 'refused') return failed(replaced.outcome);
+  debugLog(`[pdf] flatten-refused name=${replaced.refusal ?? 'unknown'} tab=${tabId}`);
+  return replaced.refusal === 'live_changes_moved' || replaced.refusal === 'stored_file_changed'
     ? 'changed'
     : 'failed';
 }

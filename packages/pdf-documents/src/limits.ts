@@ -196,6 +196,13 @@ export const PDF_SIGNATURE_WIDTH_PT = 180;
 export const PDF_INITIALS_WIDTH_PT = 72;
 /** (default) One signature's bytes read; a signature with its certificates is tens of kilobytes. */
 export const PDF_SIGNATURE_MAX_BYTES = 1_048_576;
+/** (default) A certificate file read to sign with (signing.md "Limits"); real ones are a few kilobytes. */
+export const PDF_CERTIFICATE_FILE_MAX_BYTES = 1_048_576;
+/** (default) Room kept in a signed file for the signature's bytes, 32 KiB (signing.md "Limits"): a B-B signature with
+ *  a chain of certificates is about 25 KB in all. Safe range: 16 KiB to 64 KiB. */
+export const PDF_SIGNATURE_RESERVED_BYTES = 32_768;
+/** (default) A reason, a place or contact details given when signing (signing.md "Limits"). */
+export const PDF_SIGNATURE_FIELD_MAX_CHARS = 200;
 /** (default) Embedded files listed and added here; a file with more keeps them all (document-tools.md "Limits"). */
 export const PDF_EMBEDDED_FILES_MAX = 500;
 /** (default) The most of one embedded file read out to be saved or opened: a stored file's cap

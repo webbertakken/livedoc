@@ -1,0 +1,123 @@
+// docs/specs/035-pdf-documents/signing.md "Certificate signatures": what is signed is the bake, once what was made
+// here is saved; the signed file is asked of the room as the stored file (reason `signed`); a Participant's must be
+// an addition; a file that cannot take one is refused as damaged; a change meanwhile is said; "Telemetry and
+// observability": [pdf] signed, [pdf] sign-refused.
+import { describe, expect, it, vi } from 'vitest';
+import type { PdfReplacementRefusalName } from '@livedoc/api-schema';
+import { blobKeyOf, type BlobKey } from '@livedoc/document';
+import { PdfLiveChanges, type BakeResult } from '@livedoc/pdf-documents';
+import { debugLog } from '@/lib/debug-log';
+import { signStoredFile, type PdfSigningDeps, type SignBaked } from './pdf-certificate-sign';
+import type { PdfStoredAsking } from './pdf-stored-replacement';
+
+vi.mock('@/lib/debug-log', () => ({ debugLog: vi.fn() }));
+
+const STORED = 'a'.repeat(64) as BlobKey;
+const BAKED = Uint8Array.from([37, 80, 68, 70, 1]);
+const SIGNED = Uint8Array.from([37, 80, 68, 70, 1, 2, 3]);
+
+function signing(over: Partial<PdfSigningDeps> = {}, bake?: BakeResult) {
+  const doc = PdfLiveChanges.load();
+  let listener: ((refusal: PdfReplacementRefusalName) => void) | null = null;
+  const engine = {
+    bake: vi.fn(
+      async (): Promise<BakeResult> =>
+        bake ?? { ok: true, bytes: BAKED, kind: 'addition', anchorsLost: 0, fieldsLost: 0 },
+    ),
+  };
+  const deps: PdfSigningDeps = {
+    tabId: 't1',
+    doc,
+    storedFile: STORED,
+    pages: 2,
+    engine,
+    isSaved: () => true,
+    participant: false,
+    store: vi.fn(async () => {}),
+    ask: vi.fn(async (_asking: PdfStoredAsking) => true),
+    onRefused: (heard) => {
+      listener = heard;
+      return () => {
+        listener = null;
+      };
+    },
+    saveWaitMs: 50,
+    saveStepMs: 5,
+    ...over,
+  };
+  const sign = vi.fn<SignBaked>(async () => ({ ok: true, bytes: SIGNED }));
+  return { doc, deps, engine, sign, refuse: (name: PdfReplacementRefusalName) => listener?.(name) };
+}
+
+describe('signStoredFile', () => {
+  it('signs the bake and asks the room to make it the stored file, for the signature', async () => {
+    const { deps, sign } = signing();
+    expect(await signStoredFile(deps, sign)).toBe('signed');
+    expect(sign).toHaveBeenCalledWith(BAKED);
+    const blob = await blobKeyOf(SIGNED);
+    expect(deps.store).toHaveBeenCalledWith(blob, SIGNED);
+    expect(deps.ask).toHaveBeenCalledWith({
+      kind: 'pdf-stored',
+      tabId: 't1',
+      from: STORED,
+      blob,
+      size: SIGNED.byteLength,
+      pages: 2,
+      reason: 'signed',
+      at: await PdfLiveChanges.fingerprint(deps.doc),
+    });
+    expect(debugLog).toHaveBeenCalledWith(
+      expect.stringMatching(/^\[pdf\] signed level=B-B bytes=7 ms=\d+$/),
+    );
+  });
+
+  it('signs nothing until what was made here is saved', async () => {
+    const { deps, sign, engine } = signing({ isSaved: () => false });
+    expect(await signStoredFile(deps, sign)).toBe('failed');
+    expect(engine.bake).not.toHaveBeenCalled();
+    expect(debugLog).toHaveBeenCalledWith('[pdf] sign-refused reason=failed', 'unsaved');
+  });
+
+  it('refuses a file that cannot take an addition, and a Participant’s bake written anew', async () => {
+    const damaged = signing({}, { ok: false, refusal: 'cannot-append' });
+    expect(await signStoredFile(damaged.deps, damaged.sign)).toBe('damaged');
+    const refusedBySigner = signing();
+    refusedBySigner.sign.mockResolvedValue({ ok: false, reason: 'damaged' });
+    expect(await signStoredFile(refusedBySigner.deps, refusedBySigner.sign)).toBe('damaged');
+    const rewrite = signing(
+      { participant: true },
+      { ok: true, bytes: BAKED, kind: 'rewrite', anchorsLost: 0, fieldsLost: 0 },
+    );
+    expect(await signStoredFile(rewrite.deps, rewrite.sign)).toBe('not_an_addition');
+    expect(rewrite.sign).not.toHaveBeenCalled();
+    // An Editor's rewrite is signed.
+    const editors = signing(
+      {},
+      { ok: true, bytes: BAKED, kind: 'rewrite', anchorsLost: 0, fieldsLost: 0 },
+    );
+    expect(await signStoredFile(editors.deps, editors.sign)).toBe('signed');
+  });
+
+  it('says a change meanwhile, the room’s own refusals, and a file not stored', async () => {
+    for (const [name, outcome] of [
+      ['stored_file_changed', 'changed'],
+      ['live_changes_moved', 'changed'],
+      ['not_an_addition', 'not_an_addition'],
+      ['level_too_low', 'failed'],
+    ] as const) {
+      const { deps, sign, refuse } = signing({
+        ask: vi.fn(async () => {
+          refuse(name);
+          return new Promise<boolean>(() => {});
+        }),
+      });
+      expect(await signStoredFile(deps, sign)).toBe(outcome);
+    }
+    const unstored = signing({ store: vi.fn(async () => Promise.reject(new Error('no'))) });
+    expect(await signStoredFile(unstored.deps, unstored.sign)).toBe('failed');
+    const unsigned = signing();
+    unsigned.sign.mockResolvedValue({ ok: false, reason: 'failed' });
+    expect(await signStoredFile(unsigned.deps, unsigned.sign)).toBe('failed');
+    expect(unsigned.deps.store).not.toHaveBeenCalled();
+  });
+});

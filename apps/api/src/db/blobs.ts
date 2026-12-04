@@ -28,21 +28,29 @@ export async function heldBlob(env: Db, ownerId: string, key: BlobKey): Promise<
 }
 
 /**
- * The size of the blob a document's owner holds under the key, or null: what a tab of that document may name. One
- * read, whoever the owner is by now (a guest who signed up took their rows with them).
+ * The blob a document's owner holds under the key, or null: what a tab of that document may name. One read, whoever
+ * the owner is by now (a guest who signed up took their rows with them).
  */
+export async function documentOwnerBlob(
+  env: Db,
+  documentId: string,
+  key: BlobKey,
+): Promise<HeldBlob | null> {
+  return env.DB.prepare(
+    `SELECT b.size, b.object FROM documents d JOIN blobs b ON b.owner_id = d.owner_id
+      WHERE d.id = ? AND b.key = ? AND b.stored_at IS NOT NULL`,
+  )
+    .bind(documentId, key)
+    .first<HeldBlob>();
+}
+
+/** The size of the blob a document's owner holds under the key, or null. */
 export async function documentOwnerBlobSize(
   env: Db,
   documentId: string,
   key: BlobKey,
 ): Promise<number | null> {
-  const row = await env.DB.prepare(
-    `SELECT b.size FROM documents d JOIN blobs b ON b.owner_id = d.owner_id
-      WHERE d.id = ? AND b.key = ? AND b.stored_at IS NOT NULL`,
-  )
-    .bind(documentId, key)
-    .first<{ size: number }>();
-  return row?.size ?? null;
+  return (await documentOwnerBlob(env, documentId, key))?.size ?? null;
 }
 
 /**
