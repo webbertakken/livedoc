@@ -27,7 +27,15 @@ import { usePdfDocument, type PdfDocumentDeps } from './usePdfDocument';
 vi.mock('@/lib/telemetry', () => ({ track: vi.fn() }));
 vi.mock('@/lib/debug-log', () => ({ debugLog: vi.fn() }));
 const logged = () => vi.mocked(debugLog).mock.calls.map(([line]) => line);
-const opens = () => vi.mocked(track).mock.calls.filter(([, action]) => action === 'Opened');
+const opensOf = (fields: boolean) =>
+  vi
+    .mocked(track)
+    .mock.calls.filter(
+      ([, action, type]) => action === 'Opened' && String(type).startsWith('Fields.') === fields,
+    );
+// How each open came out; and, fields.md "Telemetry and observability", the form of each opened.
+const opens = () => opensOf(false);
+const forms = () => opensOf(true);
 
 const KEY = 'ab'.repeat(32) as BlobKey;
 const scope = { ownerId: 'ada', documentId: 'D', tabId: 't1', shareCode: null };
@@ -380,6 +388,8 @@ describe('usePdfDocument', () => {
       ['Pdf', 'Opened', 'Read'],
       ['Pdf', 'Opened', 'Refused.Newer'],
     ]);
+    // The form, of the file read only: a refused file has none read.
+    expect(forms()).toEqual([['Pdf', 'Opened', 'Fields.None']]);
   });
 
   it('says the tab is gone when it is no PDF tab of the document any more', async () => {
