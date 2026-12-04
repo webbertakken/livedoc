@@ -28,6 +28,9 @@ const RING_GROWTHS = 8;
 const RING_GROWTH = 1.15;
 /** How much of the ring the branches may fill, side by side at their widest: the rest is for where they stand apart. */
 const RING_FILL = 0.7;
+/** How far out a branch stands towards its column, as a share of the way to the column's inner edge: the root, the
+ *  branch and the column then sit evenly spaced along each spoke (default D712). */
+const HUB_SHARE = 0.5;
 
 type Offsets = Map<ElementId, MindPoint>;
 
@@ -109,7 +112,14 @@ function buildColumn(
   };
 }
 
-type Placed = { built: Built; x: number; y: number; east: boolean; mid: number };
+type Placed = {
+  built: Built;
+  x: number;
+  y: number;
+  east: boolean;
+  mid: number;
+  hubAt: number;
+};
 
 const overlap = (a: ShapeElement, b: ShapeElement, by: number) =>
   a.x < b.x + b.width + by &&
@@ -117,13 +127,14 @@ const overlap = (a: ShapeElement, b: ShapeElement, by: number) =>
   a.y < b.y + b.height + by &&
   b.y < a.y + a.height + by;
 
-/** Where each branch with a column stands on the ring, as the centre of its box: in the middle of its wedge. */
-function standOnRing(placed: Placed[], ring: number, gaps: MindGaps): Map<ElementId, MindPoint> {
+/** Where each branch with a column stands, as the centre of its box: in the middle of its wedge, part of the way out. */
+function standOnRing(placed: Placed[], gaps: MindGaps): Map<ElementId, MindPoint> {
   return new Map(
     placed
       .filter((p) => !p.built.lone)
       .map((p) => {
         const half = p.built.node.width / 2;
+        const ring = p.hubAt;
         // Wholly on its column's side of the root's centre, and clear of the column.
         const x = p.east
           ? clamp(ring * Math.cos(p.mid), half, p.x - half - gaps.sibling)
@@ -161,20 +172,25 @@ export function roundLayout(
         nodes.reduce((s, n) => s + n.width + gaps.child, 0) / (TAU * RING_FILL),
       )
     : 0;
+  const asColumns = columns.map((c): Column => ({
+    width: c.width,
+    height: c.height,
+    ...(c.lone ? {} : { hub: { width: c.node.width, height: c.node.height } }),
+  }));
+  const wedgesOn = (ringAt: number) =>
+    wedgesFor(asColumns, {
+      nearest: (nodes.length ? ringAt + biggest : reach) + gaps.child,
+      ring: ringAt,
+      share: HUB_SHARE,
+      gap: gaps.child,
+      seam: BUBBLE_SEAM,
+    });
   let placed: Placed[] = [];
   let stands = new Map<ElementId, MindPoint>();
   for (let attempt = 0; attempt <= RING_GROWTHS; attempt++) {
-    const nearest = (nodes.length ? ring + biggest : reach) + gaps.child;
-    const wedges = wedgesFor(
-      columns.map((c): Column => ({
-        width: c.width,
-        height: c.height,
-        ...(c.lone ? {} : { hub: { width: c.node.width, height: c.node.height } }),
-      })),
-      { nearest, ring, gap: gaps.child, seam: BUBBLE_SEAM },
-    );
+    const wedges = wedgesOn(ring);
     placed = columns.map((built, i) => ({ built, ...wedges.slots[i]! }));
-    stands = standOnRing(placed, ring, gaps);
+    stands = standOnRing(placed, gaps);
     const boxes = nodes.map((n) => ({
       ...n,
       x: stands.get(n.id)!.x - n.width / 2,

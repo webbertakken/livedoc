@@ -569,8 +569,11 @@ A map of a few branches is a small cluster, not a circle; Round is for the map t
 - **A new flow, not a better Bubble.**
   A map already drawn in Bubble keeps its shape, so Bubble is unchanged and Round is a flow of its own (default D709).
 - **The root at the centre, its branches round it.**
-  The branches (level 1) stand on a ring close round the root, in the order drawn,
-  clockwise from the root's west side, as Bubble reads them.
+  The branches (level 1) stand round the root in the order drawn, clockwise from the root's west side, as Bubble reads
+  them.
+  Each stands halfway along its spoke, between the root and the inner edge of its own column, so the root, the
+  branches and their children sit evenly spaced and no level is far from the next (default D712).
+  No branch stands nearer the root than a ring just clear of it and of the other branches.
 - **A branch grows outward, as a Tree or Leftward.**
   A branch standing east of the root's centre grows its children like Tree, their children the same way;
   one standing west grows them Leftward.
@@ -580,7 +583,7 @@ A map of a few branches is a small cluster, not a circle; Round is for the map t
 - **Columns stand on one outer circle.**
   Each column is placed with its farthest corner on a circle round the root.
   Its **wedge** is the angle between the lines from the root to its extreme corners, and as wide as its branch node
-  is where that stands on the ring.
+  is where that stands.
   A wedge holds no other column and no other branch node, and the branch stands in the middle of its own,
   so a line from the root to a branch, or from a branch to a node of its own column, crosses no other box.
 - **Wedges are sized by what the columns need, not shared equally.**
@@ -1034,3 +1037,5 @@ The code cites each by its id.
   column's wedge starts after the same gap, west of the root (default).
 - **D711** Round's column facing: east of the root's centre grows Tree, west Leftward; no column stands dead north or
   south, where its branch could not stand clear of it (default).
+- **D712** Where a Round branch stands: halfway (`HUB_SHARE` 0.5) along the line from the root to the middle of its
+  column's inner edge, never nearer than the ring that clears the root and the other branches (default).

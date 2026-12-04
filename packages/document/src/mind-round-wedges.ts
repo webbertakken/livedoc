@@ -25,9 +25,9 @@ export type Column = {
 
 /**
  * Where a column stands: its top-left, the side it grows to (east of the root's centre, else west), and the angle of
- * the middle of its wedge, where its hub stands on the ring.
+ * the middle of its wedge and how far out from the root its hub stands there.
  */
-export type Slot = { x: number; y: number; east: boolean; mid: number };
+export type Slot = { x: number; y: number; east: boolean; mid: number; hubAt: number };
 
 export type Wedges = {
   radius: number;
@@ -37,8 +37,10 @@ export type Wedges = {
 export type WedgeOptions = {
   /** The nearest a column may come to the root's centre. */
   nearest: number;
-  /** The radius the hubs stand on. */
+  /** The nearest a hub stands to the root's centre. */
   ring: number;
+  /** How far out a hub stands towards its column, as a share of the way to the column's inner edge. */
+  share: number;
   /** The room kept between neighbouring wedges, at the circle. */
   gap: number;
   /** Where the circle is cut, in radians: the first wedge starts here. */
@@ -131,17 +133,22 @@ function fitColumn(c: Column, radius: number, from: number, o: WedgeOptions): Fi
       if (nearestTo(box) < nearest) continue;
       let [before, after] = span(box, angle);
       const mid = angle + (before + after) / 2;
+      let hubAt = 0;
       if (c.hub) {
         // The hub stands at the middle of the wedge, wholly on the column's side of the vertical axis, and the
         // wedge is as wide as the hub is where it stands.
         const reach =
           (c.hub.width / 2) * Math.abs(Math.sin(mid)) +
           (c.hub.height / 2) * Math.abs(Math.cos(mid));
-        const across = Math.abs(Math.cos(mid)) * o.ring;
+        // The hub stands part of the way to its column, no nearer the root than the ring.
+        const innerAt = Math.hypot(box.east ? box.x0 : box.x1, (box.y0 + box.y1) / 2);
+        hubAt = Math.max(o.ring, o.share * innerAt);
+        const across = Math.abs(Math.cos(mid)) * hubAt;
         if (across < c.hub.width / 2 + gap / 2) continue;
         // ...and clear of the column it joins.
         if ((box.east ? box.x0 : -box.x1) < across + c.hub.width / 2 + gap / 2) continue;
-        const need = (2 * reach + gap) / o.ring;
+        if (nearestTo(box) < hubAt + Math.hypot(c.hub.width, c.hub.height) / 2 + gap) continue;
+        const need = (2 * reach + gap) / hubAt;
         if (after - before < need) {
           const grow = (need - (after - before)) / 2;
           before -= grow;
@@ -151,7 +158,11 @@ function fitColumn(c: Column, radius: number, from: number, o: WedgeOptions): Fi
       if (angle + before < from + gap / lo) continue;
       if (!best || angle + after < best.end) {
         const late = angle + before - (from + gap / lo);
-        best = { slot: { x: box.x0, y: box.y0, east: box.east, mid }, end: angle + after, late };
+        best = {
+          slot: { x: box.x0, y: box.y0, east: box.east, mid, hubAt },
+          end: angle + after,
+          late,
+        };
       }
       break;
     }
