@@ -14,6 +14,7 @@ import {
   type CellsLocation,
   type FileLoss,
   type ImportLocation,
+  type ImportStep,
 } from '@livedoc/sheets/files';
 import { WORKBOOK_SHEETS_MAX } from '@livedoc/sheets';
 import { useSheetController } from '@/components/sheets/sheet-controller';
@@ -41,7 +42,7 @@ import {
   SPREADSHEET_FILE_TELEMETRY,
 } from '@/lib/spreadsheet/open-spreadsheet-file';
 import { track } from '@/lib/telemetry';
-import type { ImportStep } from '../sheet-bar-import';
+
 import { useSheetBarActionsContext } from '../useSheetBarActions';
 import { ImportFileDialog, type ImportChoice } from './ImportFileDialog';
 

@@ -1,9 +1,14 @@
 // docs/specs/029-sheets/files-and-print.md "Import" (D591, D592): a file's sheets after the open one, or in place of
 // every sheet, as the sheet bar's own changes in order; one undo step; a refusal takes back what was made.
 import { describe, expect, it, vi } from 'vitest';
-import type { SheetFromFile } from '@livedoc/sheets/files';
-import type { SheetBarBackend, SheetBarEntry } from './sheet-bar-backend';
-import { importSheets, type SheetImportDeps } from './sheet-bar-import';
+import {
+  importSheets,
+  type SheetIds,
+  type SheetImportBackend,
+  type SheetImportDeps,
+  type SheetImportEntry,
+} from './sheets-import';
+import type { SheetFromFile } from './workbook-file';
 
 type Tab = { id: string; name: string };
 
@@ -20,19 +25,18 @@ function setup(start: Tab[], open: string, refuse?: (call: string) => boolean) {
   const calls: string[] = [];
   const at = (after: string | null) =>
     after === null ? 0 : tabs.findIndex((t) => t.id === after) + 1;
-  const backend: SheetBarBackend = {
-    put: vi.fn(async (e: SheetBarEntry) => {
+  const backend: SheetImportBackend = {
+    put: vi.fn(async (e: SheetImportEntry) => {
       const call = `put ${e.name}${e.restore ? ' (back)' : ''} after ${e.after ?? '-'}`;
       if (refuse?.(call)) throw Object.assign(new Error('no'), { code: 'sheets_full' });
       calls.push(call);
       tabs.splice(at(e.after), 0, { id: e.tabId, name: e.name });
     }),
-    take: vi.fn(async (e: Pick<SheetBarEntry, 'tabId' | 'sheetId'>) => {
+    take: vi.fn(async (e: SheetIds) => {
       calls.push(`take ${tabs.find((t) => t.id === e.tabId)?.name}`);
       tabs = tabs.filter((t) => t.id !== e.tabId);
     }),
-    move: vi.fn(async () => {}),
-    rename: vi.fn(async (e: Pick<SheetBarEntry, 'tabId' | 'sheetId' | 'name'>) => {
+    rename: vi.fn(async (e: SheetIds & { name: string }) => {
       calls.push(`rename ${e.name}`);
       tabs = tabs.map((t) => (t.id === e.tabId ? { ...t, name: e.name } : t));
     }),
@@ -45,11 +49,11 @@ function setup(start: Tab[], open: string, refuse?: (call: string) => boolean) {
     tabs: () => tabs,
     openTabId: () => open,
     sheetOf: (tabId) => ({ id: `s-${tabId}` }),
-    fetchSheet: async () => {},
+    show: { fetchSheet: async () => {}, open: (id) => opened.push(id) },
     backend: () => backend,
     newIds: () => ({ tabId: `new${++n}`, sheetId: `unused${n}` }),
-    open: (id) => opened.push(id),
     refused,
+    log: () => {},
   };
   return { deps, calls, names: () => tabs.map((t) => t.name), opened, refused };
 }
@@ -104,6 +108,15 @@ describe('importSheets', () => {
     await done.step.redo();
     await flush();
     expect(s.names()).toEqual(['Totals', 'Q2']);
+  });
+
+  // native-files.md "A spreadsheet": a sync replaces where nothing is open, so nothing opens.
+  it('replaces every sheet where nothing opens a sheet', async () => {
+    const s = setup(START, 't1');
+    const { show: _, ...deps } = s.deps;
+    await importSheets(deps, [seed('a', 'Q2')], true);
+    expect(s.names()).toEqual(['Q2']);
+    expect(s.opened).toEqual([]);
   });
 
   it('takes back what it made when a change is refused, and throws the refusal', async () => {
