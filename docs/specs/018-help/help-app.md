@@ -65,6 +65,30 @@ The feature categories group the feature guides by area:
 - **Tools** — AI assistance (25), zen mode (26), appearance / light-dark-system (07), Markdown import (27), layout cleanup (47).
 - **Search Panel** — the global search (09): an overview landing plus sub-articles for each thing search does, finding documents/folders, teams, tabs and elements, adding palette items to the canvas, and the Create-new-tab action.
 
+### The text document's guides
+
+A kind of tab has one landing in the Tabs category, and its guides are that landing's sub-articles (default).
+The text document's landing, **Text Documents** (`/help/tabs/text-documents/`), is the overview: starting one, the
+page, writing together, and one short section per area, each ending in a link to its guide.
+Its guides follow the areas of [Text documents](../034-text-documents/README.md), each saying only what is built:
+
+| Guide                              | Slug                       | Covers                                                                         |
+| ---------------------------------- | -------------------------- | ------------------------------------------------------------------------------ |
+| Writing and Formatting             | `writing-and-formatting`   | Typing, styles, fonts, paragraphs, spacing, borders, lists, paint format       |
+| Pages and Layout                   | `pages-and-layout`         | Page setup, pageless, breaks, columns, headers and footers, numbers, footnotes |
+| Tables in a Text Document          | `text-document-tables`     | Inserting, merging, sorting, properties, header rows                           |
+| Pictures, Drawings and Equations   | `pictures-and-objects`     | Pictures and their options, drawings, equations, special characters            |
+| Links, Contents and the Outline    | `links-and-outline`        | Links, bookmarks, the table of contents, the outline, document tabs            |
+| Suggesting and Reviewing           | `suggesting-and-reviewing` | Modes, comments, suggestions, Review suggested edits, compare, notifications   |
+| Version History                    | `text-document-versions`   | Versions, naming them, going back                                              |
+| Word Count, Spelling and Tools     | `writing-tools`            | Find and replace, word count, spelling, dictionary, language, preferences      |
+| Opening, Downloading and Printing  | `text-document-files`      | Formats kept, the import report, conversion, download, print, copies           |
+
+- Each guide's slug names the kind where a bare word (`tables`, `versions`, `files`) would read as another feature's.
+- A guide's `##` headings are the menu or panel the reader meets, in the editor's own words.
+- A row the [parity matrix](../034-text-documents/parity-matrix.md) leaves out or keeps unbuilt is not described.
+- Agents and repository sync stay in Developers (Command line, Connect an AI tool), which the landing links.
+
 Where a feature's name would equal its category slug, the landing slug is distinguished (`the-canvas`, `the-explorer`, `using-tabs`) so a feature slug never equals a category slug (which would break the breadcrumb's parent link).
 
 There is **no Presentation Mode guide**: [Presentation mode](../012-collaboration/presentation-mode.md) is a draft and the feature is not built, so the article was unpublished rather than ship documentation for a non-existent feature.

@@ -117,8 +117,8 @@ The document's canvas chrome (palette, mode switch, minimap, zoom controls) is n
   (MCP) and Command line articles, each in a new tab `(default)`. Everyone who sees the document may open it; it
   changes nothing. Telemetry: `UI · Opened · TextDocumentAgents`.
 - **Help** holds: Search the menus (the tool finder), Help, Training, Updates, Help improve LiveDoc, Report abuse (where the deployment takes reports), Privacy policy and Terms of service (the shell's [Help's
-  pages](../004-interface-design/office-shell.md#helps-pages); Help names the text document category once the help
-  centre has one), Keyboard shortcuts.
+  pages](../004-interface-design/office-shell.md#helps-pages); Help opens the text document's landing,
+  [Text Documents](../018-help/help-app.md#the-text-documents-guides)), Keyboard shortcuts.
 - Each item names its shortcut on the right, in the platform's notation (⌘ on a Mac, Ctrl elsewhere).
 - A Viewer's menus hold only what a Viewer may do: File (Make a copy, Download, Print, Details), Edit (Copy, Select
   all, Find), View, Tools (Word count, Dictionary), Help. A Participant's add Insert > Comment and, under D7, the
