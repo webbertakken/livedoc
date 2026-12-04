@@ -1024,7 +1024,7 @@ export const flatFormPdf = (): Uint8Array<ArrayBuffer> =>
   ]);
 
 /**
- * A flat form with a comb row (fields.md "Comb spacing"): six boxes 18 wide and 20 high side by side from 72, 300,
+ * A flat form with a comb row (fields.md "Comb spacing"): six boxes 18 wide and 20 high side by side from 72, 600,
  * and a Helvetica 10 "Postcode" over them.
  */
 export const combFormPdf = (): Uint8Array<ArrayBuffer> =>
@@ -1035,8 +1035,8 @@ export const combFormPdf = (): Uint8Array<ArrayBuffer> =>
     stream(
       '',
       [
-        'BT /H 10 Tf 72 326 Td (Postcode) Tj ET 0 0 0 RG 1 w',
-        ...Array.from({ length: 6 }, (_, at) => `${72 + at * 18} 300 18 20 re`),
+        'BT /H 10 Tf 72 626 Td (Postcode) Tj ET 0 0 0 RG 1 w',
+        ...Array.from({ length: 6 }, (_, at) => `${72 + at * 18} 600 18 20 re`),
         'S',
       ].join(' '),
     ),

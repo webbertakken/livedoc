@@ -51,7 +51,7 @@ describe("a page's lines and boxes", () => {
     reader.open(combFormPdf());
     const rules = reader.pageRules(0)!;
     expect(rules.boxes).toHaveLength(6);
-    const opened = FillMark.textAt(rules, null, { x: 100, y: 310 }, [0, 0, 612, 792]);
+    const opened = FillMark.textAt(rules, null, { x: 100, y: 610 }, [0, 0, 612, 792]);
     expect(opened).toMatchObject({ at: 'comb', left: 90, comb: 18 });
     reader.close();
   });

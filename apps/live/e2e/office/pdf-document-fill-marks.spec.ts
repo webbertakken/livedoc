@@ -173,11 +173,14 @@ test('the fill marks’ Text is combed into a row of boxes, and its right handle
   await page.waitForURL(/\/document\//, { timeout: 30_000 });
   const first = await pageOneDrawn(page);
   const tool = page.locator('[data-pdf-tool]');
-  await (await officeMenuItem(page, ['Insert', 'Fill marks', 'Text'])).click();
+  // The notice's Text takes the fill marks' Text.
+  await page.getByRole('button', { name: 'Fill mark: Tick', exact: true }).click();
+  const notice = page.getByRole('status').filter({ hasText: 'This PDF has no fields.' });
+  await notice.getByRole('button', { name: 'Text', exact: true }).click();
   await expect(tool).toHaveAttribute('data-pdf-tool', 'fill-text');
 
   // A press in the first of the six 18-point boxes opens a Text a box wide, a letter a box once typed.
-  await pressAtPoint(page, first, [81, 310]);
+  await pressAtPoint(page, first, [81, 610]);
   const box = page.locator('[data-pdf-typing="text"]');
   await expect(box).toBeFocused();
   await page.keyboard.type('AB12CD');
@@ -205,9 +208,9 @@ test('the fill marks’ Text is combed into a row of boxes, and its right handle
   await page.screenshot({ path: test.info().outputPath('pdf-fill-comb.png') });
 
   // Select's press on it shows only its right handle; dragged 36 points on, each box is 6 points wider.
-  await page.keyboard.press('Escape');
+  await page.getByRole('button', { name: 'Select', exact: true }).click();
   await expect(tool).toHaveAttribute('data-pdf-tool', 'select');
-  await pressAtPoint(page, first, [100, 310]);
+  await pressAtPoint(page, first, [100, 610]);
   const handles = page.locator(`${PAGE_ONE} [data-pdf-mark-handle]`);
   await expect(handles).toHaveCount(1);
   const handle = (await page.locator(`${PAGE_ONE} [data-pdf-mark-handle="e"]`).boundingBox())!;
