@@ -42,10 +42,12 @@ async function placeInLiveDoc(adopting: Adopting, action: Move) {
     });
   if (refile !== null) {
     const folderId = await folderFor(ctx, adopting.made, refile.placement, refile.create);
-    await ctx.api.json(`${documentPath(documentId)}/folder`, {
+    // The api answers a refile with no body (204).
+    const res = await ctx.api.fetch(`${documentPath(documentId)}/folder`, {
       method: 'PUT',
       body: JSON.stringify({ folderId, teamId: refile.placement.teamId }),
     });
+    if (!res.ok) throw new ApiError(res.status, await res.text());
   }
 }
 

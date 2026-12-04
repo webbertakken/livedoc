@@ -304,12 +304,14 @@ export function linkHost(
           folderId?: string | null;
           teamId?: string | null;
         };
-        if (rest === '') doc.name = body.name!;
-        else {
-          doc.folderId = body.folderId ?? null;
-          doc.teamId = body.teamId ?? null;
+        if (rest === '') {
+          doc.name = body.name!;
+          return Response.json({ document: summary(doc) });
         }
-        return Response.json({ document: summary(doc) });
+        // A refile answers with no body, as the api does.
+        doc.folderId = body.folderId ?? null;
+        doc.teamId = body.teamId ?? null;
+        return new Response(null, { status: 204 });
       }
       // A text document file sent back whole (native-files.md "A text document"): its text becomes the tab's.
       const changesets = /^\/tabs\/([^/]+)\/changesets$/.exec(rest);
