@@ -10,6 +10,7 @@ import type { KeptPicture } from './custom-stamp-picture';
 
 const api = vi.hoisted(() => ({
   apiCreateCustomStamp: vi.fn(),
+  apiDeleteCustomStamp: vi.fn(),
   apiListCustomStamps: vi.fn(),
   apiReadCustomStampPicture: vi.fn(),
 }));
@@ -21,8 +22,8 @@ vi.mock('@/lib/blob-store/send-blob', () => sent);
 vi.mock('@/lib/offline/offline-blobs', () => ({ thisBrowserBlobs: () => kept }));
 vi.mock('@/lib/debug-log', () => logged);
 
-const { makeSignature, SIGNATURE_COPY } = await import('./make-signature');
-const { customStampsOf, resetCustomStamps } = await import('./custom-stamps');
+const { makeSignature, removeSignature, SIGNATURE_COPY } = await import('./make-signature');
+const { customStampsOf, rememberCustomStamp, resetCustomStamps } = await import('./custom-stamps');
 
 const ID = 'custom-0b7c3c2e-5a8f-4f21-9a43-1f2d3e4c5b6a';
 const picture: KeptPicture = {
@@ -101,5 +102,35 @@ describe('makeSignature', () => {
     expect(SIGNATURE_COPY.too_many_signatures).toBe(
       'You keep the most signatures LiveDoc keeps (5). Remove one in Manage signatures first.',
     );
+  });
+});
+
+// signing.md "Drawn signatures": Manage signatures removes a kept one; a removal that fails says so.
+describe('removeSignature', () => {
+  const kept = answered({
+    id: ID,
+    name: 'Initials',
+    category: 'Initials',
+    picture: { key: 'k'.repeat(64) as never, type: 'png', width: 4, height: 4 },
+    natural: { width: 72, height: 72 },
+    signing: 'initials',
+  });
+
+  it('deletes it for the owner and drops it from their stamps', async () => {
+    rememberCustomStamp('ada', kept);
+    expect(await removeSignature('ada', kept)).toEqual({ ok: true });
+    expect(api.apiDeleteCustomStamp).toHaveBeenCalledWith('ada', ID);
+    expect(customStampsOf('ada').stamps).toEqual([]);
+    expect(logged.debugLog).toHaveBeenCalledWith('[pdf] signature-removed kind=initials');
+  });
+
+  it('keeps it and says so where the removal fails', async () => {
+    rememberCustomStamp('ada', kept);
+    api.apiDeleteCustomStamp.mockRejectedValue(new TypeError('offline'));
+    expect(await removeSignature('ada', kept)).toEqual({
+      ok: false,
+      problem: 'That signature couldn’t be removed. Try again.',
+    });
+    expect(customStampsOf('ada').stamps).toEqual([kept]);
   });
 });

@@ -20,7 +20,13 @@ export type PicturedStampPlacing = {
   readonly bytes: () => Promise<Uint8Array<ArrayBuffer>>;
   // Sends a picture's bytes for the open document, held before the mark names them.
   readonly send: (key: BlobKey, bytes: Uint8Array<ArrayBuffer>) => Promise<void>;
-  readonly where: { readonly index: number; readonly at: PagePoint; readonly box: Box };
+  // `fit`: a signature field's box it is fitted into, else placed by the press.
+  readonly where: {
+    readonly index: number;
+    readonly at: PagePoint;
+    readonly box: Box;
+    readonly fit?: Box;
+  };
   readonly by: { author: string; authorKey: string | null; identity?: StampIdentity };
   // Told once the mark is made; onFailed where its picture never arrived or the mark could not be written.
   readonly onPlaced: (made: StampMade) => void;
@@ -52,6 +58,7 @@ export async function placePicturedStamp({
           page: page.name,
           stored: { blob: ready.storedFile, pages: ready.pages.length },
           box: where.box,
+          ...(where.fit ? { fit: where.fit } : {}),
         },
         stamp,
         where.at,

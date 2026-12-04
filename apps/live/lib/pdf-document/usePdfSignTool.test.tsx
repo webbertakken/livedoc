@@ -9,6 +9,7 @@ import {
   PdfLiveChanges,
   type Box,
   type CustomStampRecord,
+  type PageField,
   type PageInfo,
 } from '@livedoc/pdf-documents';
 import { debugLog } from '@/lib/debug-log';
@@ -24,6 +25,7 @@ import {
   resetSignPick,
   SIGN_ADD_INITIALS,
   SIGN_ADD_SIGNATURE,
+  SIGN_MANAGE,
   signCell,
   usePdfSignTool,
 } from './usePdfSignTool';
@@ -72,7 +74,13 @@ function signTool({
   inHand = 'select',
   home = { ownerId: 'ada', send },
   offered = true,
-}: { inHand?: PdfPageTool; home?: PdfCustomStampsHome | null; offered?: boolean } = {}) {
+  fields = [],
+}: {
+  inHand?: PdfPageTool;
+  home?: PdfCustomStampsHome | null;
+  offered?: boolean;
+  fields?: readonly PageField[] | Error;
+} = {}) {
   const doc = PdfLiveChanges.load();
   const ready = {
     pages: PAGES,
@@ -93,6 +101,12 @@ function signTool({
         pickTool,
         onProblem,
         home,
+        engine: {
+          fields: vi.fn(async () => {
+            if (fields instanceof Error) throw fields;
+            return fields;
+          }),
+        },
       }),
     { initialProps: { inHand } },
   );
@@ -129,7 +143,7 @@ describe('the Sign control', () => {
       expect(hook.result.current.choices[SIGN_TOOLS]!.grid!.sections).toEqual([
         { label: 'Signatures', count: 1 },
         { label: 'Initials', count: 1 },
-        { label: '', count: 2 },
+        { label: '', count: 3 },
       ]),
     );
     const grid = hook.result.current.choices[SIGN_TOOLS]!.grid!;
@@ -138,6 +152,7 @@ describe('the Sign control', () => {
       signCell(INITIALS.id),
       SIGN_ADD_SIGNATURE,
       SIGN_ADD_INITIALS,
+      SIGN_MANAGE,
     ]);
     expect(hook.result.current.actions[SIGN_TOOLS]!.label).toBe('Sign: Signature');
   });
@@ -153,6 +168,19 @@ describe('the Sign control', () => {
     expect(hook.result.current.actions[SIGN_TOOLS]!.label).toBe('Sign: Initials');
     run(SIGN_TOOLS);
     expect(pickTool).toHaveBeenLastCalledWith('select');
+  });
+
+  // signing.md "Drawn signatures": Manage signatures, from the grid; its Add signature… opens Add signature.
+  it('opens Manage signatures with their kept ones, and Add signature from it', async () => {
+    const { hook, run } = signTool();
+    await vi.waitFor(() => expect(hook.result.current.actions[SIGN_MANAGE]).toBeDefined());
+    run(SIGN_MANAGE);
+    expect(hook.result.current.manageDialog).toMatchObject({ open: true, ownerId: 'ada' });
+    expect(hook.result.current.manageDialog.kept).toEqual([SIGNATURE, INITIALS]);
+    expect(track).toHaveBeenCalledWith('UI', 'Opened', 'PdfDocumentManageSignaturesDialog');
+    act(() => hook.result.current.manageDialog.onAdd());
+    expect(hook.result.current.manageDialog.open).toBe(false);
+    expect(hook.result.current.dialog).toMatchObject({ open: true, kind: 'signature' });
   });
 
   it('opens Add signature when pressed with none kept', async () => {
@@ -203,6 +231,27 @@ describe('placing a drawn signature', () => {
     expect(debugLog).toHaveBeenCalledWith('[pdf] signature-placed way=kept field=false');
     expect(pickTool).not.toHaveBeenCalledWith('select');
     expect(onProblem).toHaveBeenLastCalledWith(null);
+  });
+
+  it('fits one pressed inside a signature field to its box, and logs so', async () => {
+    const field = { name: 'sign', type: 'signature', rect: [100, 100, 400, 200], hidden: false };
+    const { hook, doc } = signTool({ inHand: 'sign', fields: [field as unknown as PageField] });
+    await vi.waitFor(() => expect(hook.result.current.stamping).not.toBeNull());
+    act(() => hook.result.current.stamping!.onStamp(0, { x: 150, y: 150 }, LETTER));
+    await vi.waitFor(() => expect(PdfLiveChanges.marks(doc)).toHaveLength(1));
+    expect(PdfLiveChanges.marks(doc)[0]).toMatchObject({ rect: [100, 100, 400, 200] });
+    expect(debugLog).toHaveBeenCalledWith('[pdf] signature-placed way=kept field=true');
+  });
+
+  it('places as on the page where the page’s fields cannot be read', async () => {
+    const { hook, doc } = signTool({ inHand: 'sign', fields: new Error('worker gone') });
+    await vi.waitFor(() => expect(hook.result.current.stamping).not.toBeNull());
+    act(() => hook.result.current.stamping!.onStamp(0, { x: 306, y: 396 }, LETTER));
+    await vi.waitFor(() => expect(PdfLiveChanges.marks(doc)).toHaveLength(1));
+    expect(PdfLiveChanges.marks(doc)[0]).toMatchObject({ rect: [216, 366, 396, 426] });
+    expect(debugLog).toHaveBeenCalledWith(
+      expect.stringMatching(/^\[pdf\] form-fields-failed reason=/),
+    );
   });
 
   it('places one not kept once, from its bytes, counted by its way, then Select in hand', async () => {

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import type { FileSignature } from '@livedoc/pdf-documents';
+import { Mark, PageName, type FileSignature, type PageInfo } from '@livedoc/pdf-documents';
 import {
+  drawnSignaturesOf,
   signatureCertificateName,
   signatureChip,
   signatureRow,
@@ -144,5 +145,45 @@ describe('a downloaded certificate’s name', () => {
       'A-B- C.cer',
     );
     expect(signatureCertificateName(signature({ signer: null }))).toBe('signature.cer');
+  });
+});
+
+// signing.md "The signatures panel": drawn signatures under their own heading, in page order, in words.
+describe('the drawn signatures’ rows', () => {
+  const CUSTOM = 'custom-0b7c3c2e-5a8f-4f21-9a43-1f2d3e4c5b6a';
+  const picture = { key: 'b'.repeat(64), type: 'png', width: 4, height: 4 } as const;
+  const stamp = (id: string, page: PageName, over: Record<string, unknown>) =>
+    Mark.stamp({
+      id,
+      page,
+      rect: [10, 10, 100, 40],
+      stamp: CUSTOM,
+      lines: ['Signature'],
+      picture: picture as never,
+      colour: '#000000',
+      opacity: 1,
+      author: 'Ada',
+      createdAt: 1,
+      ...over,
+    } as never)!;
+
+  it('lists each drawn signature and initials by who and page, never a stamp', () => {
+    const one = PageName.ofObject(3);
+    const two = PageName.ofObject(4);
+    const pages = [one, two].map((name) => ({ name }) as PageInfo);
+    const byPage = new Map([
+      [two, [stamp('s', two, { signing: 'signature' })]],
+      [
+        one,
+        [
+          stamp('i', one, { signing: 'initials', author: ' ' }),
+          stamp('p', one, { lines: ['Paid'] }),
+        ],
+      ],
+    ]);
+    expect(drawnSignaturesOf(byPage, pages).map((row) => row.words)).toEqual([
+      'Drawn initials by someone, page 1',
+      'A drawn signature by Ada, page 2',
+    ]);
   });
 });

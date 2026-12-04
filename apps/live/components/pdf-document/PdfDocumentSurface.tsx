@@ -111,6 +111,7 @@ import { PdfPages } from './PdfPages';
 import { PdfSelectionBar } from './PdfSelectionBar';
 import { PdfLeftPanel } from './PdfLeftPanel';
 import { CustomStampDialog } from './CustomStampDialog';
+import { ManageSignaturesDialog } from './ManageSignaturesDialog';
 import { SignatureDialog } from './SignatureDialog';
 import { ManageStampsDialog } from './ManageStampsDialog';
 import { usePdfStampIdentity } from '@/lib/pdf-document/usePdfStampIdentity';
@@ -894,6 +895,7 @@ export function PdfDocumentSurface({
       <CustomStampDialog {...tools.customStampDialog} />
       <ManageStampsDialog {...tools.manageStampsDialog} />
       <SignatureDialog {...tools.signatureDialog} />
+      <ManageSignaturesDialog {...tools.manageSignaturesDialog} />
       <PdfPrintDialog {...printing.dialog} count={pages?.length ?? 0} current={viewer.page} />
       <PdfFlattenDialog
         flattening={flatten.flattening}

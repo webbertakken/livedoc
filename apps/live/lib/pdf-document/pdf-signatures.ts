@@ -1,7 +1,15 @@
 // What a PDF's certificate signatures say to a person (docs/specs/035-pdf-documents/signing.md "The signatures
 // panel"; reading-surface.md "The title row", "Notices"): the title row's chip, the signed notice, and each row of the
 // Signatures panel in words. A signature is intact, changed or can't be checked: never "trusted". Pure.
-import { PdfDate, type FileSignature, type SignatureCheck } from '@livedoc/pdf-documents';
+import {
+  PdfDate,
+  type FileSignature,
+  type Mark,
+  type PageName,
+  type PageInfo,
+  type SignatureCheck,
+  type StampMark,
+} from '@livedoc/pdf-documents';
 import { sanitizeFilename } from '@/lib/export-filename';
 
 export const PDF_SIGNATURES_COPY = {
@@ -19,6 +27,9 @@ export const PDF_SIGNATURES_COPY = {
   signedNotice: 'This PDF is signed. Reviewing keeps its signatures valid.',
   changedNotice: 'This PDF has changed since it was signed.',
   action: 'Signatures',
+  drawn: 'Drawn signatures',
+  provesNothing:
+    'A drawn signature is a picture. To prove who signed and that nothing changed since, use a certificate signature.',
 } as const;
 
 const STATE: Readonly<Record<SignatureCheck, string>> = {
@@ -134,3 +145,26 @@ export function signatureRow(
 /** A downloaded certificate's file name: the signer's, safe for a file, else "signature". */
 export const signatureCertificateName = (signature: FileSignature): string =>
   `${sanitizeFilename(signature.signer?.name ?? '') || 'signature'}.cer`;
+
+/** A drawn signature on the pages, its page's number from 1, and its row's words (signing.md "The signatures panel"). */
+export type DrawnSignatureRow = {
+  readonly mark: StampMark;
+  readonly page: number;
+  readonly words: string;
+};
+
+/** The drawn signatures and initials on the pages, in page order, each in words: "A drawn signature by Ada, page 3". */
+export function drawnSignaturesOf(
+  byPage: ReadonlyMap<PageName, readonly Mark[]>,
+  pages: readonly PageInfo[],
+): DrawnSignatureRow[] {
+  return pages.flatMap((info, at) =>
+    (byPage.get(info.name) ?? [])
+      .filter((mark): mark is StampMark => mark.kind === 'stamp' && mark.signing !== undefined)
+      .map((mark) => {
+        const who = mark.author.trim() || 'someone';
+        const what = mark.signing === 'initials' ? 'Drawn initials' : 'A drawn signature';
+        return { mark, page: at + 1, words: `${what} by ${who}, page ${at + 1}` };
+      }),
+  );
+}

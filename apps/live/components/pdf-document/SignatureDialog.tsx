@@ -10,6 +10,7 @@ import { OfficeDialogColourField } from '@/components/office/OfficeDialogColourF
 import { browserPictureDrawing } from '@/lib/pdf-document/custom-stamp-drawing';
 import type { PictureDrawing } from '@/lib/pdf-document/custom-stamp-picture';
 import { startPdfEngineWorker } from '@/lib/pdf-document/pdf-engine-client';
+import { PDF_SIGNATURES_COPY } from '@/lib/pdf-document/pdf-signatures';
 import { addMarkFont } from '@/lib/pdf-document/pdf-mark-faces';
 import { browserSignatureRendering } from '@/lib/pdf-document/signature-drawing';
 import {
@@ -26,10 +27,6 @@ import {
   SIGNATURE_BLUE,
   useSignatureForm,
 } from '@/lib/pdf-document/useSignatureForm';
-
-/** The line that says once what a drawn signature is (signing.md "Drawn signatures": It proves nothing by itself). */
-export const PROVES_NOTHING =
-  'A drawn signature is a picture. To prove who signed and that nothing changed since, use a certificate signature.';
 
 const WAY_LABELS: Readonly<Record<SignatureWay, string>> = {
   drawn: 'Draw',
@@ -258,7 +255,7 @@ function SignatureForm({
           />
           {kind === 'signature' ? 'Keep this signature' : 'Keep these initials'}
         </label>
-        <p className="text-supporting text-(--office-muted)">{PROVES_NOTHING}</p>
+        <p className="text-supporting text-(--office-muted)">{PDF_SIGNATURES_COPY.provesNothing}</p>
         {form.problem ? (
           <p role="alert" className="text-body text-(--office-error)">
             {form.problem}

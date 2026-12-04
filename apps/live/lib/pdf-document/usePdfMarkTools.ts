@@ -14,6 +14,7 @@ import {
   TEXT_MARK_KINDS,
   type LineStyle,
   type MarkKind,
+  type PdfEngine,
   type Stroke,
   type TextMarkKind,
   type TextSelection,
@@ -191,7 +192,7 @@ export function usePdfMarkTools({
   // The person's stamp identity: written into the dynamic stamps they place, filled in by Manage stamps.
   identity: PdfStampIdentity;
   // What reads a page's lines and boxes for the fill marks; null before the PDF is open.
-  engine?: PdfRulesReader | null;
+  engine?: (PdfRulesReader & Pick<PdfEngine, 'fields'>) | null;
 }) {
   const [tool, setTool] = useState<PdfPageTool>('select');
   const inHand: PdfPageTool = marking ? tool : 'select';
@@ -334,6 +335,7 @@ export function usePdfMarkTools({
     ...offered,
     onProblem,
     home: custom,
+    engine,
   });
 
   /** What a drag across a page's text makes with the text tool in hand. */
@@ -503,6 +505,7 @@ export function usePdfMarkTools({
     customStampDialog: stampTool.customStampDialog,
     manageStampsDialog: stampTool.manageStampsDialog,
     signatureDialog: signTool.dialog,
+    manageSignaturesDialog: signTool.manageDialog,
     erasing,
     actions,
     // The tool in hand's line (marks.md "A tool's line"), over the selected marks' restyle of the same items.

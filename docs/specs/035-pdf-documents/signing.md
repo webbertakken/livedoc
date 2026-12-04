@@ -4,9 +4,9 @@
 signatures a file arrives with (how each is encoded, its time by the signer's clock, its reason, what it covers, what
 a certifying one allows, whom its certificate names) and checks each; the signatures panel, the title row's signature
 chip and the two signed notices; drawn signatures and initials (the dialog's three ways, keeping them, the Sign
-control, placing by a press). Not built: View signed version, Compare with now, the changes listed under what a
-signature covers, the visible signature's page button, a drawn signature fitted to a signature field or placed by
-Enter, Manage signatures, the panel's drawn rows, signing and certifying.
+control, placing by a press or into a signature field, Manage signatures, the panel's drawn rows). Not built: View
+signed version, Compare with now, the changes listed under what a signature covers, the visible signature's page
+button, a drawn signature placed by Enter, signing and certifying.
 
 Two things are called a signature, and a [PDF document](pdf-document.md) has both (ruling C4): a **drawn signature**,
 a picture of a signature placed on a page, and a **certificate signature**, a cryptographic signature over the file's
@@ -35,6 +35,11 @@ document out for signature, and certificates issued by LiveDoc, are left out. Si
   category "Signatures" or "Initials" `(default)`; it is never in the Stamp control or Manage stamps, nor counted
   against custom stamps. A kept signature is never in a document other people can read until it is placed, and is
   removed from **Manage signatures** at any time.
+- **Manage signatures** (the Sign control's **Manage signatures…**): a dialog listing the kept signatures, then the kept
+  initials, each by its picture, with **Remove**, which asks in place first: "Remove this signature? Signatures already
+  placed stay." ("Remove these initials? Initials already placed stay." for initials) `(default)`. With none kept it
+  reads "You keep no signatures yet." and offers **Add signature…**. A removal that fails reads "That signature couldn’t
+  be removed. Try again."
 - **Not kept**: it is placed once and kept nowhere but the document it is placed in; Select is in hand again after it,
   and taking another tool first lets it go, nothing placed `(default)`.
 - **Its natural size** `(default)`: a signature 180 pt wide, initials 72 pt wide, its shape kept, held to a third of
@@ -44,9 +49,10 @@ document out for signature, and certificates issued by LiveDoc, are left out. Si
   takes the Sign tool holding the signature it shows (the last taken, else the newest kept); with none kept it opens
   **Add signature…** `(default)`.
 - **Placing**: with the Sign tool in hand, a press on a page places it at its natural size, centred on the press and
-  held to the page; a press inside a **signature field** fits it to the field's box, its shape kept, centred. Enter
-  places it at the text caret, or into the focused signature field. A placed one is then moved, resized and deleted as
-  a mark is, by its maker; with a kept one the Sign tool stays in hand `(default)`.
+  held to the page; a press inside a **signature field** (one the file shows) fits it to the field's box, its shape
+  kept, centred; where the page's fields cannot be read it is placed as on the page. Enter places it at the text caret,
+  or into the focused signature field. A placed one is then moved, resized and deleted as a mark is, by its maker; with
+  a kept one the Sign tool stays in hand `(default)`.
 - **In the file** it is a stamp annotation with its own appearance, or the appearance of the signature field it sits
   in, written as an addition, so it invalidates nothing before it ([Saving](saving.md#addition-or-rewrite)). The mark
   is a stamp mark with `signing` set; its words are "Signature" or "Initials", never drawn.
@@ -123,8 +129,10 @@ The left panel's **Signatures** and the title row's signature chip. Each certifi
   validity dates, the serial number and **Download certificate** `(default)`.
 - **Beyond `PDF_MAX_SIGNATURES_CHECKED`** a row reads "Checked when you open its details" until its Details open
   `(default)`.
-- Drawn signatures are listed under their own heading, as "A drawn signature by Ada, page 3", with the line that it
-  proves nothing by itself.
+- Drawn signatures are listed under their own heading, **Drawn signatures**, after the certificate signatures, in
+  page order: "A drawn signature by Ada, page 3" or "Drawn initials by Ada, page 3" ("by someone" where the mark names
+  nobody) `(default)`, then once the line that a drawn signature proves nothing by itself. A row is a button that goes
+  to its page `(default)`.
 - Signature fields still unsigned are listed with **Sign**.
 - The check runs in the engine's worker, on Web Crypto, when the file opens and again when the stored file changes;
   it never asks a server.
@@ -208,7 +216,8 @@ F7, ruled: a Participant signs, with drawn and with certificate signatures.
   `[pdf] signed level=<level> bytes=<n> ms=<n>`, `[pdf] sign-refused reason=<reason>`; in the page,
   `[pdf] signature-placed way=<drawn|typed|uploaded|kept> field=<bool>`, `[pdf] signature-kept kind=<kind>`,
   `[pdf] signature-refused reason=<reason>` where a drawn signature was not made, kept or placed,
-  `[pdf] signature-let-go` where one not kept was let go unplaced,
+  `[pdf] signature-let-go` where one not kept was let go unplaced, `[pdf] signature-removed kind=<kind>` where a kept
+  one was removed,
   `[pdf] signatures-failed reason=<error>` where the list could not be read, `[pdf] certificate-missing at=<n>` and
   `[pdf] certificate-failed reason=<error>` where Download certificate found none. No log ever carries a key, a
   password, a certificate or a name.

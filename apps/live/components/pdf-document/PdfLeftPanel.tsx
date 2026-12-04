@@ -29,6 +29,7 @@ import { PdfLayersPanel } from './PdfLayersPanel';
 import { PdfPinnedFilesList } from './PdfPinnedFilesList';
 import type { PdfLayerView } from '@/lib/pdf-document/usePdfLayerView';
 import { PdfOutlinePanel } from './PdfOutlinePanel';
+import { PdfDrawnSignaturesList } from './PdfDrawnSignaturesList';
 import { PdfSignaturesPanel } from './PdfSignaturesPanel';
 import type { PdfSignatures } from '@/lib/pdf-document/usePdfSignatures';
 import { PdfThumbnails } from './PdfThumbnails';
@@ -109,7 +110,10 @@ export function PdfLeftPanel({
             />
           ) : null}
           {open.id === SIGNATURES_PANEL.id ? (
-            <PdfSignaturesPanel signatures={signatures} engine={engine} />
+            <>
+              <PdfSignaturesPanel signatures={signatures} engine={engine} />
+              <PdfDrawnSignaturesList marks={marks} pages={pages} onGoTo={onGoTo} />
+            </>
           ) : null}
           {open.id === FIELDS_PANEL.id ? (
             <PdfFieldsPanel read={fields.read} filled={fields.filled} onGo={fields.onGo} />
