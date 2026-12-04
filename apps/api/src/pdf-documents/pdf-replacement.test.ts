@@ -263,12 +263,32 @@ describe('replacing the stored file', () => {
     expect(PdfLiveChanges.stored(state)).toEqual({ blob: second, pages: 2, holdsThreads: true });
   });
 
+  // document-tools.md "Flattening": a flattening is an Editor's replacement; the threads of its flattened marks are kept,
+  // marked so, and are not in the new file.
+  it('takes a flattening, keeping the flattened marks’ threads, which the new file does not hold', async () => {
+    const { tabs } = room();
+    const doc = PdfLiveChanges.load([highlightUpdate('m1', first)]);
+    const author = { key: 'k-ada', name: 'Ada', colour: '#112233' };
+    PdfThreads.begin(doc, 'm1', { id: 'c1', text: 'Why?', at: 1, author }, null);
+    PdfThreads.markFlattened(doc, ['m1'], null);
+    expect(await tabs.accept(editor, frame(PdfLiveChanges.encode(doc), first))).toBe(true);
+    expect(await tabs.replace(editor, await asking({ reason: 'flattened' }), 9)).toBe(true);
+    const state = PdfLiveChanges.load([await readLiveTabState(db.env, PDF_LIVE_TAB, 't1')]);
+    expect(PdfThreads.read(state)).toEqual([
+      expect.objectContaining({ mark: 'm1', flattened: true }),
+    ]);
+    expect(PdfLiveChanges.stored(state)).toEqual({ blob: second, pages: 2 });
+  });
+
   it.each([
-    ['participate', 'level_too_low'],
-    ['view', 'level_too_low'],
-  ] as const)('refuses one asked at %s', async (level, name) => {
+    ['participate', 'budget'],
+    ['view', 'budget'],
+    ['participate', 'flattened'],
+    ['view', 'flattened'],
+  ] as const)('refuses one asked at %s, for %s', async (level, reason) => {
+    const name = 'level_too_low';
     const { tabs, told, everyone } = room();
-    expect(await tabs.replace({ ...editor, level }, await asking())).toBe(false);
+    expect(await tabs.replace({ ...editor, level }, await asking({ reason }))).toBe(false);
     expect(told).toEqual([refusedBy(name)]);
     expect(everyone).toEqual([]);
     expect((await getTab(db.env, 'D', 't1'))!.blob).toBe(first);

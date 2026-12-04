@@ -309,6 +309,8 @@ no pages of their own.
 ## When the mark goes
 
 - Deleting a mark keeps its thread, marked "On deleted content", listed in the panel until resolved or deleted.
+- Flattening a mark keeps its thread the same way, marked "On flattened content"
+  ([Document tools](document-tools.md#flattening)).
 - A thread whose page is deleted is kept with the page and returns if the delete is undone; in the panel it reads
   "On a deleted page".
 - A thread whose text was edited in Editing stays on its mark; where the marked text is gone, the mark keeps its

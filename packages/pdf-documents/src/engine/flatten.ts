@@ -4,7 +4,7 @@
 // "Only what prints", leave everything else as it is. A full rewrite of a copy: the bytes handed in are never touched.
 import { PdfArray, PdfDict, PdfRef, type PDF, type PdfObject } from '@libpdf/core';
 import type { Flattened, FlattenOptions, FlattenTarget } from '../engine-contract';
-import { holdList } from './page-annotations';
+import { holdList, nameOf } from './page-annotations';
 import { PDF_MAX_TREE_DEPTH } from '../limits';
 import { openWriter } from './writer';
 
@@ -43,6 +43,7 @@ function chosenPages(pdf: PDF, pages: readonly number[] | undefined) {
  */
 function flattenMarks(pdf: PDF, pages: ReturnType<typeof chosenPages> & {}, onlyPrinting: boolean) {
   let drawn = 0;
+  const gone: string[] = [];
   for (const page of pages) {
     holdList(pdf, page);
     const list = page.dict.getArray('Annots');
@@ -67,8 +68,13 @@ function flattenMarks(pdf: PDF, pages: ReturnType<typeof chosenPages> & {}, only
     drawn += page.flattenAnnotations();
     const left = page.dict.getArray('Annots')?.toArray() ?? [];
     page.dict.set('Annots', new PdfArray([...left, ...kept]));
+    const stayed = new Set(left.map(objectOf));
+    for (const entry of entries) {
+      const name = kept.includes(entry) || stayed.has(objectOf(entry)) ? null : nameOf(pdf, entry);
+      if (name) gone.push(name);
+    }
   }
-  return drawn;
+  return { drawn, gone };
 }
 
 /** A place a field shows: a widget, as its parent names it. */
@@ -151,8 +157,13 @@ export async function flatten(
     if (!pages) return null;
     const onlyPrinting = options.onlyPrinting ?? false;
     const fields = target === 'marks' ? 0 : flattenFields(pdf, pages, onlyPrinting);
-    const marks = target === 'fields' ? 0 : flattenMarks(pdf, pages, onlyPrinting);
-    return { bytes: (await pdf.save()) as Uint8Array<ArrayBuffer>, marks, fields };
+    const marks = target === 'fields' ? null : flattenMarks(pdf, pages, onlyPrinting);
+    return {
+      bytes: (await pdf.save()) as Uint8Array<ArrayBuffer>,
+      marks: marks?.drawn ?? 0,
+      fields,
+      markIds: marks?.gone ?? [],
+    };
   } catch {
     return null;
   }

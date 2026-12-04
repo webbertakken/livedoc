@@ -1,6 +1,7 @@
 // A PDF's threads as the comments panel lists them (docs/specs/035-pdf-documents/comments.md "Anchors", "The comments
 // panel", "In the file"): by page and place, each labelled by its anchor's shape and page; a file's thread whose page is
-// not read yet by its page alone; a thread whose mark is gone reads "On deleted content" and comes last. Pure.
+// not read yet by its page alone; a thread whose mark is gone reads "On deleted content", or "On flattened content"
+// where its mark was flattened (document-tools.md "Flattening"), and comes last. Pure.
 import {
   Mark,
   MarkGroups,
@@ -15,6 +16,9 @@ import { sharedComment, threadAssignee } from '@/lib/office/review/office-commen
 
 /** What a row whose mark is gone says (comments.md "When the mark goes"). */
 export const ON_DELETED_CONTENT = 'On deleted content';
+
+/** What a row whose mark was flattened says (document-tools.md "Flattening"). */
+export const ON_FLATTENED_CONTENT = 'On flattened content';
 
 /** (default) How much of a stretch's text a label quotes before an ellipsis. */
 export const QUOTE_SHOWN = 40;
@@ -92,7 +96,13 @@ export function pdfCommentRows(
         row: { ...base, label: `on page ${unread}`, deleted: false, place: unread },
         at: [unread, PAGE_TOP, 0],
       });
-    else gone.push({ ...base, label: '', deleted: true });
+    else
+      gone.push({
+        ...base,
+        label: '',
+        deleted: true,
+        ...(thread.flattened ? { goneLine: ON_FLATTENED_CONTENT } : {}),
+      });
   }
   // Every mark with no thread, as a row of its own for Marks without comments ("The comments panel"); a group once,
   // by its head (marks.md "Changing a mark": answered as one).

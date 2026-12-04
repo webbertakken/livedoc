@@ -10,6 +10,8 @@ export type ReviewThreadRow = {
   readonly label: string;
   /** Its anchor is gone ("Original content deleted"). */
   readonly deleted: boolean;
+  /** What its row says of its gone anchor where not the panel's own line (a PDF's flattened mark's). */
+  readonly goneLine?: string;
   readonly resolved: boolean;
   readonly group: string;
   /** Its comments, oldest first; `authorId` is the author's key, absent for a file's comment. */

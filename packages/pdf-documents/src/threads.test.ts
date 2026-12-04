@@ -144,3 +144,26 @@ describe('PdfThreads.resolveAll and removeAll', () => {
     expect(PdfThreads.removeAll(doc, [], 'o')).toBe(0);
   });
 });
+
+// document-tools.md "Flattening": a thread whose mark was flattened is marked so, and kept so across a replacement.
+describe('PdfThreads.markFlattened', () => {
+  it('marks the threads of the marks named, in one update, and the mark is read and copied with them', () => {
+    const doc = PdfLiveChanges.load();
+    PdfThreads.begin(doc, 'm1', comment('a', 1), null);
+    PdfThreads.begin(doc, 'm2', comment('b', 2), null);
+    let updates = 0;
+    doc.on('update', () => (updates += 1));
+    expect(PdfThreads.markFlattened(doc, ['m1', 'gone'], null)).toBe(1);
+    expect(updates).toBe(1);
+    expect(PdfThreads.read(doc).map((t) => [t.mark, t.flattened])).toEqual([
+      ['m1', true],
+      ['m2', undefined],
+    ]);
+    expect(PdfThreads.one(doc, 'm1')?.flattened).toBe(true);
+    const copied = PdfLiveChanges.load();
+    PdfThreads.copy(doc, copied, null);
+    expect(PdfThreads.read(copied)).toEqual(PdfThreads.read(doc));
+    expect(PdfThreads.markFlattened(doc, [], null)).toBe(0);
+    expect(updates).toBe(1);
+  });
+});

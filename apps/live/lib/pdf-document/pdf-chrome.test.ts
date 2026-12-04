@@ -13,6 +13,9 @@ import {
   DELETE_MARKS,
   DOWNLOAD_PDF,
   DOWNLOAD_PDF_FLATTENED,
+  FLATTEN_BOTH,
+  FLATTEN_FIELDS,
+  FLATTEN_MARKS,
   DOWNLOAD_SUMMARY_PDF,
   DOWNLOAD_SUMMARY_TEXT,
   GROUP_MARKS,
@@ -155,6 +158,10 @@ describe("a PDF document's menus and toolbar", () => {
     ...SHELL_BOUND_ITEMS,
     DOWNLOAD_PDF,
     DOWNLOAD_PDF_FLATTENED,
+    // usePdfFlatten.ts: Tools > Flatten (document-tools.md "Flattening").
+    FLATTEN_MARKS,
+    FLATTEN_FIELDS,
+    FLATTEN_BOTH,
     // usePdfCommentsSummary.ts: File > Download > Comments summary (comments.md "Summary").
     DOWNLOAD_SUMMARY_PDF,
     DOWNLOAD_SUMMARY_TEXT,

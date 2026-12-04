@@ -64,6 +64,10 @@ const ONE_OF = { checkable: 'radio' } as const;
 export const DOWNLOAD_PDF = 'download-pdf';
 /** File > Download > PDF, flattened: a copy with marks and fields in the page content (document-tools.md "Flattening"). */
 export const DOWNLOAD_PDF_FLATTENED = 'download-pdf-flattened';
+/** Tools > Flatten: marks, fields or both written into the stored file's pages (document-tools.md "Flattening"). */
+export const FLATTEN_MARKS = 'flatten-marks';
+export const FLATTEN_FIELDS = 'flatten-fields';
+export const FLATTEN_BOTH = 'flatten-both';
 /** File > Download > Comments summary, as a PDF or as text (comments.md "Summary"). */
 export const DOWNLOAD_SUMMARY_PDF = 'download-summary-pdf';
 export const DOWNLOAD_SUMMARY_TEXT = 'download-summary-text';
@@ -616,7 +620,7 @@ export const PDF_MENUS: OfficeCatalogue = [
       'Remove protection',
       'Remove hidden information',
     ]),
-    choices('flatten', 'Flatten', 'edit', ['Marks', 'Fields', 'Both']),
+    choices('flatten', 'Flatten', 'edit', ['Marks', 'Fields', 'Both'], BUILT),
     item('reduce-file-size', 'Reduce file size', 'edit', { keywords: ['compress', 'optimise'] }),
     SEPARATOR,
     item('compare', 'Compare', 'view', { keywords: ['diff', 'versions'] }),

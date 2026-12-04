@@ -102,7 +102,7 @@ describe('flatten', () => {
         're-one',
         're-quiet',
       ]);
-      expect(flattened).toMatchObject({ marks: 1, fields: 1 });
+      expect(flattened).toMatchObject({ marks: 1, fields: 1, markIds: ['box-two'] });
       expect((await pageTextsOf(flattened.bytes))[1]).toContain('Field two');
     });
 
@@ -110,7 +110,11 @@ describe('flatten', () => {
       const flattened = (await flatten(flattenablePdf(), 'both', null, { onlyPrinting: true }))!;
       expect(await fieldNamesOf(flattened.bytes)).toEqual(['quiet']);
       expect(await namesOf(flattened.bytes)).toEqual(['box-quiet', 're-quiet']);
-      expect(flattened).toMatchObject({ marks: 2, fields: 3 });
+      expect(flattened).toMatchObject({
+        marks: 2,
+        fields: 3,
+        markIds: ['box-one', 're-one', 'box-two'],
+      });
       const [one, two] = await pageTextsOf(flattened.bytes);
       expect(one).toContain('Field one');
       expect(one).not.toContain('Field quiet');

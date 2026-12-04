@@ -16,20 +16,36 @@ import { PdfThreadStates, type PdfThreadState } from './thread-states';
 /** (default) Comments in one thread; a longer one is closed for new replies (comments.md "Limits"). */
 export const PDF_THREAD_MAX_COMMENTS = THREAD_COMMENTS_MAX;
 
-/** A thread: its mark's id, whether it is resolved, its comments, the first first, and its states, oldest first. */
+/**
+ * A thread: its mark's id, whether it is resolved, its comments, the first first, and its states, oldest first;
+ * `flattened` where its mark was written into the page (document-tools.md "Flattening").
+ */
 export type PdfThread = {
   readonly mark: string;
   readonly resolved: boolean;
   readonly comments: readonly OfficeComment[];
   readonly states: readonly PdfThreadState[];
+  readonly flattened?: true;
 };
 
 /** A thread as it stands, without its mark's id. */
-export type PdfThreadBody = CommentThreadBody & { readonly states: readonly PdfThreadState[] };
+export type PdfThreadBody = CommentThreadBody & {
+  readonly states: readonly PdfThreadState[];
+  readonly flattened?: true;
+};
+
+/** The entry that says a thread's mark was flattened. */
+const FLATTENED = 'flattened';
 
 const bodyOf = (thread: LiveThread): PdfThreadBody | null => {
   const body = CommentThreads.body(thread);
-  return body && { ...body, states: PdfThreadStates.read(thread) };
+  return (
+    body && {
+      ...body,
+      states: PdfThreadStates.read(thread),
+      ...(thread.get(FLATTENED) === true ? { flattened: true as const } : {}),
+    }
+  );
 };
 
 const threadsOf = (doc: Y.Doc): CommentThreadsRoot => doc.getMap<LiveThread>('threads');
@@ -58,7 +74,9 @@ export const PdfThreads = {
    * and whether it is resolved, by its mark's id (live-editing-and-storage.md "Replacing the stored file").
    */
   copy: (from: Y.Doc, to: Y.Doc, origin: unknown): void => {
-    for (const { mark, resolved, comments, states } of PdfThreads.read(from)) {
+    const flattened: string[] = [];
+    for (const { mark, resolved, comments, states, ...rest } of PdfThreads.read(from)) {
+      if (rest.flattened) flattened.push(mark);
       const [first, ...replies] = comments;
       if (!first || !PdfThreads.begin(to, mark, first, origin)) continue;
       for (const reply of replies) PdfThreads.reply(to, mark, reply, origin);
@@ -66,6 +84,25 @@ export const PdfThreads = {
       if (resolved !== (PdfThreads.one(to, mark)?.resolved ?? false))
         PdfThreads.resolve(to, mark, resolved, origin);
     }
+    PdfThreads.markFlattened(to, flattened, origin);
+  },
+
+  /**
+   * Marks the threads of the marks named as on flattened content (document-tools.md "Flattening"), in one change; how
+   * many. A mark with no thread is passed over.
+   */
+  markFlattened: (doc: Y.Doc, marks: readonly string[], origin: unknown): number => {
+    const threads = marks.flatMap((mark) => {
+      const thread = threadsOf(doc).get(mark);
+      return thread && CommentThreads.body(thread) && thread.get(FLATTENED) !== true
+        ? [thread]
+        : [];
+    });
+    if (threads.length > 0)
+      doc.transact(() => {
+        for (const thread of threads) thread.set(FLATTENED, true);
+      }, origin);
+    return threads.length;
   },
 
   /** Begins the thread on a mark with its first comment; false where the mark has one. */

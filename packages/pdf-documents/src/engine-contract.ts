@@ -220,6 +220,8 @@ export type Flattened = {
   readonly bytes: Uint8Array<ArrayBuffer>;
   readonly marks: number;
   readonly fields: number;
+  /** The ids of the marks that left the file, as the reader names them: drawn, or removed as hidden or replies. */
+  readonly markIds: readonly string[];
 };
 
 /**

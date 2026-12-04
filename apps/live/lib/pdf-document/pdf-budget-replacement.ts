@@ -4,8 +4,7 @@
 // the room to make it the stored file. The room refuses a file that lacks anything it holds, so nothing is ever lost
 // to a replacement; everyone, this surface too, then opens the new file as the room tells of it.
 import type * as Y from 'yjs';
-import type { PdfReplacementRefusalName, PdfStoredReason } from '@livedoc/api-schema';
-import { blobKeyOf, type BlobKey } from '@livedoc/document';
+import type { BlobKey } from '@livedoc/document';
 import {
   PDF_REPLACE_AT_BYTES,
   PDF_REPLACE_IDLE_MS,
@@ -14,20 +13,11 @@ import {
 } from '@livedoc/pdf-documents';
 import { debugLog } from '@/lib/debug-log';
 import { bakePictures, type ReadPicture } from './download-pdf';
+import { replaceStoredFile, type PdfStoredRoom } from './pdf-stored-replacement';
 
-/** A replacement as this surface asks the room for it. */
-export type PdfStoredAsking = {
-  kind: 'pdf-stored';
-  tabId: string;
-  from: BlobKey;
-  blob: BlobKey;
-  size: number;
-  pages: number;
-  reason: PdfStoredReason;
-  at: string;
-};
+export type { PdfStoredAsking } from './pdf-stored-replacement';
 
-export type PdfBudgetDeps = {
+export type PdfBudgetDeps = PdfStoredRoom & {
   tabId: string;
   /** The live changes, and the stored file they are on. */
   doc: Y.Doc;
@@ -40,12 +30,6 @@ export type PdfBudgetDeps = {
   canReplace: () => boolean;
   /** Whether the room holds every change made here. */
   isSaved: () => boolean;
-  /** Stores the new file's bytes for the document, unless they are held already. */
-  store: (key: BlobKey, bytes: Uint8Array<ArrayBuffer>) => Promise<unknown>;
-  /** Asks the room; true once it has made the file the stored file. */
-  ask: (asking: PdfStoredAsking) => Promise<boolean>;
-  /** Listens for the room refusing what this surface asked. */
-  onRefused: (listener: (refusal: PdfReplacementRefusalName) => void) => () => void;
   /** The limits, the spec's unless a test sizes them. */
   atBytes?: number;
   idleMs?: number;
@@ -94,27 +78,19 @@ export function watchPdfBudget(deps: PdfBudgetDeps): PdfBudgetWatch {
     // A change the bake could not place lives only in the live changes: replacing would lose it.
     if (baked.anchorsLost > 0 || baked.fieldsLost > 0) return skipped('lossy');
     if (moved()) return skipped('changed');
-    const blob = await blobKeyOf(baked.bytes);
-    try {
-      await deps.store(blob, baked.bytes);
-    } catch (error) {
-      debugLog(`[pdf] replace-store-failed tab=${tabId}`, String(error));
-      return skipped('store');
-    }
-    if (moved()) return skipped('changed');
-    const asking: PdfStoredAsking = {
-      kind: 'pdf-stored',
+    const replaced = await replaceStoredFile(deps, {
       tabId,
-      from: deps.storedFile,
-      blob,
-      size: baked.bytes.byteLength,
+      storedFile: deps.storedFile,
       pages: deps.pages,
       reason: 'budget',
+      bytes: baked.bytes,
       at: await PdfLiveChanges.fingerprint(PdfLiveChanges.load([update])),
-    };
-    const stored = await deps.ask(asking);
+      stillSo: () => !moved(),
+    });
+    if (replaced.outcome !== 'asked')
+      return skipped(replaced.outcome === 'store-failed' ? 'store' : 'changed');
     debugLog(
-      `[pdf] replace-asked reason=budget stored=${stored} bytes=${asking.size} ms=${Date.now() - started} tab=${tabId}`,
+      `[pdf] replace-asked reason=budget stored=${replaced.stored} bytes=${replaced.asking.size} ms=${Date.now() - started} tab=${tabId}`,
     );
   };
 

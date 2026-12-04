@@ -83,6 +83,19 @@ describe('pdfCommentRows', () => {
     expect(rows[0]!.assignee).toBeNull();
   });
 
+  // document-tools.md "Flattening": a thread whose mark was flattened says so, last with the gone.
+  it('reads a thread whose mark was flattened as on flattened content', () => {
+    const rows = pdfCommentRows(
+      [{ ...thread('flat'), flattened: true }, thread('gone')],
+      marks,
+      pageOf,
+    );
+    expect(rows.filter((r) => r.deleted).map((r) => [r.id, r.deleted, r.goneLine])).toEqual([
+      ['flat', true, 'On flattened content'],
+      ['gone', true, undefined],
+    ]);
+  });
+
   it('reads a mark on a page this PDF no longer shows as gone', () => {
     const [row] = pdfCommentRows([thread('later')], marks, () => null);
     expect(row).toMatchObject({ id: 'later', deleted: true, label: '' });
