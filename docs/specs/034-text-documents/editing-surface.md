@@ -50,7 +50,9 @@ The document's canvas chrome (palette, mode switch, minimap, zoom controls) is n
   Its accessible name is **Rename**. For a session that may not rename the document (a Viewer, a Participant, a
   visitor scoped to one tab) it is text. File > Rename puts the focus in it with the name selected.
 - The format sits after the name in a small grey pill, `.DOCX` or `.ODT`, with the tooltip "Microsoft Word format"
-  or "OpenDocument format"; once conversion is built a pill press opens File > Convert.
+  or "OpenDocument format". For whoever may convert the document the pill is a button that opens File > Convert's
+  dialog, as the menu item does, named ".ODT, OpenDocument format: Convert to Word format" (its pill's text first,
+  as WCAG 2.5.3 Label in Name asks, its format and the item); for anyone else it is a label.
 - **Star** ("Star", "Starred", `aria-pressed`): LiveDoc's favourites, for everyone the document opens for.
 - **Move** (a folder glyph, "Move"): the shared folder picker over My Documents and the person's teams, for whoever
   files the document (its owner or a member of its team); File > Move opens it too.

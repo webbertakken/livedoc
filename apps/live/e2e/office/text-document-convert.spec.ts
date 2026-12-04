@@ -66,5 +66,14 @@ test('an OpenDocument file downloads as Word, converts, and undoes the conversio
   await (await officeMenuItem(page, ['Edit', 'Undo'])).click();
   await expect(page.getByText('.ODT', { exact: true })).toBeVisible();
   await expect(page.locator(BODY)).toContainText('Heading one');
+
+  // The format's pill opens the same dialog (editing-surface.md "The title row").
+  await page
+    .getByRole('button', { name: '.ODT, OpenDocument format: Convert to Word format' })
+    .click();
+  await expect(converting).toBeVisible();
+  await converting.getByRole('button', { name: 'Cancel' }).click();
+  await expect(converting).toHaveCount(0);
+  await expect(page.getByText('.ODT', { exact: true })).toBeVisible();
   expectNoPageErrors(pageErrors);
 });

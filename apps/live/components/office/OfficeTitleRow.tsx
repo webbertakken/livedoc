@@ -69,6 +69,7 @@ export function OfficeTitleRow({
   name,
   format,
   formatTitle,
+  formatItem,
   problem,
   notice = null,
   catalogue,
@@ -104,6 +105,8 @@ export function OfficeTitleRow({
   // The format's pill (".ODT") and what it is called ("OpenDocument format").
   format: string;
   formatTitle: string;
+  // The menu item a press on the pill runs (File > Convert), where the session may run it; the pill is a label else.
+  formatItem?: string;
   problem: string | null;
   // What is under way (a file being opened), said politely beside the name.
   notice?: string | null;
@@ -248,6 +251,12 @@ export function OfficeTitleRow({
     [catalogue, level, allActions, copyOut],
   );
   const items = useMemo(() => catalogueItems(menus), [menus]);
+  // The pill's press, run as its menu item is: shown at the session's level, built and enabled.
+  const formatPress = useMemo(() => {
+    const found = formatItem ? items.find(({ item }) => item.id === formatItem)?.item : undefined;
+    const action = found && found.status === 'built' ? allActions[found.id] : undefined;
+    return found && action && !action.disabled ? { label: found.label, run: action.run } : null;
+  }, [formatItem, items, allActions]);
   const closeMenus = useCallback(() => setOpenMenu(null), []);
   const context = useOfficeContextMenu({
     scope: keyScope,
@@ -363,13 +372,24 @@ export function OfficeTitleRow({
               focusNonce={renameNonce + (chrome?.renameNonce ?? 0)}
             />
             <Tooltip label={formatTitle}>
-              <span
-                role="img"
-                aria-label={formatTitle}
-                className="shrink-0 rounded-control border border-(--office-line) px-2 text-supporting text-(--office-muted) phone:hidden"
-              >
-                {format}
-              </span>
+              {formatPress ? (
+                <button
+                  type="button"
+                  aria-label={`${format}, ${formatTitle}: ${formatPress.label}`}
+                  onClick={() => formatPress.run()}
+                  className="shrink-0 rounded-control border border-(--office-line) px-2 text-supporting text-(--office-muted) hover:bg-(--office-hover) phone:hidden"
+                >
+                  {format}
+                </button>
+              ) : (
+                <span
+                  role="img"
+                  aria-label={formatTitle}
+                  className="shrink-0 rounded-control border border-(--office-line) px-2 text-supporting text-(--office-muted) phone:hidden"
+                >
+                  {format}
+                </span>
+              )}
             </Tooltip>
             {chrome?.star ? (
               <OfficeIconButton
