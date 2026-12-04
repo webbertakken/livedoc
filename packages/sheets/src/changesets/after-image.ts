@@ -1,11 +1,11 @@
 // What a sheet changeset left behind (docs/specs/024-agents/agent-changesets.md "A sheet's changesets", D265): each
-// touched cell's input and format, and each touched chart, validation rule, format rule and banding, as canonical
+// touched cell's input, format and note, and each touched chart, validation rule, format rule and banding, as canonical
 // JSON, and the title it set; what its revert compares the sheet against to keep what changed since (D266).
 import type { LayoutChange } from '../store-layout';
 import type { Cell, Sheet, SheetLayout } from '../sheet';
 
 export type SheetChangesetAfter = {
-  // Cell key to the canonical JSON of the cell it left (an empty cell's input and format both null).
+  // Cell key to the canonical JSON of the cell it left (an empty cell's input and format both null, no note).
   cells: Record<string, string>;
   // `object:<id>`, `vrule:<id>`, `frule:<id>` or `band:<id>` to the canonical JSON of what it left, or null for none.
   things: Record<string, string | null>;
@@ -28,8 +28,9 @@ function sorted(value: unknown): unknown {
   return out;
 }
 
+// A cell without a note reads as it did before notes were read, so every stored after-image still compares true.
 export function cellImage(cell: Cell | undefined): string {
-  return canonicalJson({ i: cell?.input ?? null, f: cell?.format ?? null });
+  return canonicalJson({ i: cell?.input ?? null, f: cell?.format ?? null, n: cell?.note });
 }
 
 // The layout things a change sets by id, under the key the after-image files them by; none for other changes.

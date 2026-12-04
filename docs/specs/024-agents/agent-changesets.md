@@ -247,8 +247,8 @@ list of the sheet's own writes, the editor's unit, applied as one. It holds for 
 - **History.** The document's changesets list holds its sheet changesets among its tab ones, each naming its sheet,
   its counts being cells added, changed and removed; `GET` of one and its revert take either.
 - **Revert** applies the inverse as a new sheet changeset by the reverter (D266):
-  - a cell changed since it is kept, as is a chart, validation rule, format rule or banding changed since, and the
-    sheet's title when renamed since;
+  - a cell changed since it is kept (its input, its format or its note), as is a chart, validation rule, format rule
+    or banding changed since, and the sheet's title when renamed since;
   - rows or columns it inserted are deleted only when no cell in them changed since;
   - the rest of its layout (sizes, merges, freezing, the filter, hidden rows and columns) goes back as it was.
 - **Not held**: a sheet has no held cells; a person's write and an agent's merge cell by cell (D267).
