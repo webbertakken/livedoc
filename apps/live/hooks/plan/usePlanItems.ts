@@ -134,6 +134,12 @@ export function usePlanItems(opts: {
   const refetchTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   // Items whose last write was refused or failed: the next load takes the server's copy of them as it is.
   const unconfirmedRef = useRef(new Set<string>());
+  // Each read in flight, with the items changed here since it began: written, answered or heard from the room. Its
+  // answer is older than they are, so it never undoes them (docs/specs/026-plan/items.md "Live for everyone").
+  const readsRef = useRef(new Set<Set<string>>());
+  const noteChanged = useCallback((ids: Iterable<string>) => {
+    for (const read of readsRef.current) for (const id of ids) read.add(id);
+  }, []);
 
   const self = useItemPerson(ownerId, name, color);
   const selfRef = useLatest(self);
@@ -153,10 +159,22 @@ export function usePlanItems(opts: {
     try {
       // Read before the fetch: a write that fails while it is in flight asks for a load of its own.
       const unconfirmed = new Set(unconfirmedRef.current);
-      const fetched = await fetchItems(s);
+      const changedInFlight = new Set<string>();
+      readsRef.current.add(changedInFlight);
+      let fetched: ItemStoreState;
+      try {
+        fetched = await fetchItems(s);
+      } finally {
+        readsRef.current.delete(changedInFlight);
+      }
+      if (changedInFlight.size > 0)
+        debugLog('[items] items.read.overtaken', {
+          changed: changedInFlight.size,
+          rev: fetched.rev,
+        });
       serverRevRef.current = fetched.rev;
       unconfirmed.forEach((id) => unconfirmedRef.current.delete(id));
-      setStore((prev) => refetchedItemStore(prev, fetched, unconfirmed));
+      setStore((prev) => refetchedItemStore(prev, fetched, unconfirmed, changedInFlight));
       setStatus('ready');
     } catch (err) {
       console.warn('[plan] plan.items.load-failed', { error: String(err) });
@@ -198,6 +216,7 @@ export function usePlanItems(opts: {
 
   const receive = useCallback(
     (op: ItemsRoomOp) => {
+      noteChanged([...op.upserts.map((u) => u.id), ...op.removed]);
       const gap = op.rev > serverRevRef.current + 1;
       serverRevRef.current = Math.max(serverRevRef.current, op.rev);
       setStore((prev) => {
@@ -212,7 +231,7 @@ export function usePlanItems(opts: {
         refetch();
       }
     },
-    [refetch],
+    [refetch, noteChanged],
   );
 
   // Applies, sends and settles one write; false when it was refused (the store is refetched). `made` is what the api
@@ -229,12 +248,14 @@ export function usePlanItems(opts: {
         if (!silent) callbacks.current.onError(refusalMessage(local.error));
         return { ok: false, made: [] };
       }
+      noteChanged(itemIdsOfWrite(write));
       storeRef.current = local.state;
       setStore(local.state);
       // Folds an api answer in: a room op newer than it already landed, so an item that op removed stays removed.
       const settle = (answer: ItemWriteAnswer) => {
         const overtaken = answer.rev >= 0 && answer.rev < serverRevRef.current;
         if (answer.rev >= 0) serverRevRef.current = Math.max(serverRevRef.current, answer.rev);
+        noteChanged([...answer.upserts.map((u) => u.id), ...answer.removed]);
         setStore((prev) => {
           const held = new Set(prev.items.map((i) => i.id));
           const upserts = overtaken ? answer.upserts.filter((u) => held.has(u.id)) : answer.upserts;
@@ -267,7 +288,7 @@ export function usePlanItems(opts: {
         return { ok: false, made: landed?.upserts ?? [] };
       }
     },
-    [load, callbacks, scopeRef, selfRef],
+    [load, callbacks, scopeRef, selfRef, noteChanged],
   );
 
   const write = useCallback(
@@ -342,6 +363,7 @@ export function usePlanItems(opts: {
           ...storeRef.current,
           items: storeRef.current.items.map((i) => (i.id === itemId ? local.item : i)),
         };
+        noteChanged([itemId]);
         storeRef.current = next;
         setStore(next);
       }
@@ -349,6 +371,7 @@ export function usePlanItems(opts: {
         const answer = await writeItemComment(s, itemId, action, { ownerId, by });
         if (answer) {
           if (answer.rev >= 0) serverRevRef.current = Math.max(serverRevRef.current, answer.rev);
+          noteChanged([...answer.upserts.map((u) => u.id), ...answer.removed]);
           setStore((prev) => mergeItemChanges(prev, answer.upserts, answer.removed, answer.rev));
         }
         // Only once the comment has landed, so a refused comment never emails anyone.
@@ -367,7 +390,7 @@ export function usePlanItems(opts: {
         return false;
       }
     },
-    [load, callbacks, scopeRef, selfRef, ownerId, name, color],
+    [load, callbacks, scopeRef, selfRef, ownerId, name, color, noteChanged],
   );
 
   const items = useMemo(() => new Map(store.items.map((i) => [i.id, i])), [store.items]);

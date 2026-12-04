@@ -188,18 +188,24 @@ export function writeLimitedTo(write: ItemWrite, ids: ReadonlySet<string>): Item
   return ids.has(write.id) ? write : null;
 }
 
-// A fresh read folded over the store: anything newer that arrived while the read was in flight is kept, except
-// the copies of `unconfirmed` items (a refused write's optimistic rev outranks the server's, yet is wrong).
+// A fresh read folded over the store (docs/specs/026-plan/items.md "Live for everyone"): anything newer that arrived
+// while the read was in flight is kept, and a card in `changedInFlight` keeps the store's account of it, made or
+// removed; except the copies of `unconfirmed` items (a refused write's optimistic rev outranks the server's, yet is
+// wrong).
 export function refetchedItemStore(
   prev: ItemStoreState,
   fetched: ItemStoreState,
   unconfirmed: ReadonlySet<string>,
+  changedInFlight: ReadonlySet<string> = new Set(),
 ): ItemStoreState {
   const fetchedIds = new Set(fetched.items.map((f) => f.id));
+  const prevIds = new Set(prev.items.map((i) => i.id));
+  // Changed here while the read was in flight, and not refused: this copy is newer than the read's.
+  const ours = (id: string) => changedInFlight.has(id) && !unconfirmed.has(id);
   return mergeItemChanges(
     fetched,
-    prev.items.filter((i) => fetchedIds.has(i.id) && !unconfirmed.has(i.id)),
-    [],
+    prev.items.filter((i) => (fetchedIds.has(i.id) || ours(i.id)) && !unconfirmed.has(i.id)),
+    [...fetchedIds].filter((id) => ours(id) && !prevIds.has(id)),
     fetched.rev,
   );
 }

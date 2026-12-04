@@ -333,6 +333,9 @@ Items follow the document's access ([Auth and guest access](../014-identity/auth
 - Every write is pushed to everyone in the document's room at once, in order, with the store's revision.
 - A session on a tab-scoped link hears only that the store moved on, and fetches the items its tab shows.
 - A client that sees a gap in revisions, or reconnects, fetches the whole store again.
+- A fetch never undoes what the client changed or heard while it was in flight: a card written, changed or removed
+  since the fetch began keeps the client's copy (a new card stays, a removed one stays gone), and the rest is the
+  server's; a card whose write was refused or failed takes the server's copy.
 - Nothing a browser sends over the room changes an item: items change only through the api.
 
 ## Undo
