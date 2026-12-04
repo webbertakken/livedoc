@@ -68,6 +68,8 @@ const PICTURE_SELECTOR = '.text-document-picture-turn, svg, canvas, img';
 /** What the capture never reads: the hidden sources of headers, footers and notes. */
 const SKIP_SELECTOR = '[data-story-sources], [data-print-skip]';
 const PT_PER_PX = 0.75;
+/** White space a page never draws as a glyph: line and paragraph breaks, tabs, vertical tabs and form feeds. */
+const BREAKING_SPACE = /[\n\r\t\v\f\u2028\u2029]/gu;
 
 const words = new Intl.Segmenter(undefined, { granularity: 'word' });
 const graphemes = new Intl.Segmenter(undefined, { granularity: 'grapheme' });
@@ -320,7 +322,9 @@ export function capturePages(
       const rect = rects[0]!;
       // A decoration runs on under the space after the word while both share its line, as the page draws it.
       const spans = tail > end && (run.underline || run.strike) ? rectsOf(start, tail) : [];
-      putText(run, text.slice(start, tail), rect, spans.length === 1 ? spans[0]! : rect, node);
+      // A line break or tab after a word is written as a space: the page drew none, and no font has their glyphs.
+      const written = text.slice(start, end) + text.slice(end, tail).replace(BREAKING_SPACE, ' ');
+      putText(run, written, rect, spans.length === 1 ? spans[0]! : rect, node);
     };
     for (const { start, end, tail } of pieces) draw(start, end, tail);
   };

@@ -133,6 +133,14 @@ describe('capturePages', () => {
     expect(pages[0]!.sources[0]).toBe(root.querySelector('p')!.firstChild);
   });
 
+  it('writes a line break or tab after a word as a space, which every font draws', () => {
+    const root = pageRoot('<p data-box="140 90 300 16">blue.\nNext\tword\u2028end</p>');
+    const texts = captured(root).pages[0]!.items.flatMap((item) =>
+      item.kind === 'text' ? [item.text] : [],
+    );
+    expect(texts).toEqual(['blue', '. ', 'Next ', 'word ', 'end']);
+  });
+
   it('reads the same in points whatever the zoom', () => {
     const root = pageRoot('<p data-box="180 130 400 32">Hi</p>', 2);
     const text = captured(root).pages[0]!.items[0]!;
