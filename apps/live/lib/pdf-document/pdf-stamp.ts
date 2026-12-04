@@ -101,7 +101,26 @@ export type StampMade =
   { ok: true; mark: Mark } | { ok: false; reason: PdfLimitRefusal | 'no_stamp' };
 
 /** Where a placed stamp goes: its page, the stored file the live changes are on, and the page's box. */
-type StampWhere = { page: PageName; stored: { blob: BlobKey; pages: number }; box: Box };
+type StampWhere = {
+  page: PageName;
+  stored: { blob: BlobKey; pages: number };
+  box: Box;
+  // A signature field's box it is fitted into (signing.md "Drawn signatures": Placing); absent, placed by the press.
+  fit?: Box;
+};
+
+/** Where a picture of this natural size lies fitted into a box: as large as fits, its shape kept, centred. */
+export function fitInto(
+  natural: { readonly width: number; readonly height: number },
+  [left, bottom, right, top]: Box,
+): Box {
+  const scale = Math.min((right - left) / natural.width, (top - bottom) / natural.height);
+  const width = natural.width * scale;
+  const height = natural.height * scale;
+  const x = left + (right - left - width) / 2;
+  const y = bottom + (top - bottom - height) / 2;
+  return [x, y, x + width, y + height];
+}
 type StampBy = StampedBy & { authorKey?: string | null; id: string };
 
 /** A stamp placed by a press on a page, its words fixed now, as one change. */
@@ -145,7 +164,9 @@ export function addCustomStamp(
     Mark.stamp({
       ...markedBy(where, by),
       colour: CUSTOM_STAMP_COLOUR,
-      rect: placeNatural(StampLayout.picturedNatural(lines, stamp.natural), at, where.box),
+      rect: where.fit
+        ? fitInto(StampLayout.picturedNatural(lines, stamp.natural), where.fit)
+        : placeNatural(StampLayout.picturedNatural(lines, stamp.natural), at, where.box),
       stamp: stamp.id,
       lines,
       picture: stamp.picture,

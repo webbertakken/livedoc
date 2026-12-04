@@ -19,7 +19,8 @@ vi.mock('@/lib/offline/offline-blobs', () => ({
 }));
 vi.mock('@/lib/pdf-document/pdf-engine-client', () => ({ startPdfEngineWorker: vi.fn() }));
 
-const { PROVES_NOTHING, SignatureDialog } = await import('./SignatureDialog');
+const { SignatureDialog } = await import('./SignatureDialog');
+const { PDF_SIGNATURES_COPY } = await import('@/lib/pdf-document/pdf-signatures');
 
 const PNG = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0]);
 const drawing: PictureDrawing<string> = {
@@ -68,7 +69,7 @@ describe('Add signature', () => {
     expect(tabs[0]!.getAttribute('aria-selected')).toBe('true');
     expect(screen.getByRole('img', { name: 'Draw your signature' })).toBeTruthy();
     expect(place().hasAttribute('disabled')).toBe(true);
-    expect(screen.getByText(PROVES_NOTHING)).toBeTruthy();
+    expect(screen.getByText(PDF_SIGNATURES_COPY.provesNothing)).toBeTruthy();
   });
 
   it('moves between the ways by the arrow keys', () => {

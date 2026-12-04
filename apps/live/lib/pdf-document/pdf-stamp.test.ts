@@ -16,6 +16,7 @@ import {
 import {
   addCustomStamp,
   addStamp,
+  fitInto,
   customStampLines,
   CUSTOM_STAMP_COLOUR,
   placeNatural,
@@ -300,6 +301,21 @@ describe('addCustomStamp', () => {
     expect(PdfLiveChanges.marks(doc)).toMatchObject([
       { id: 's1', rect: [216, 366, 396, 426], lines: ['Signature'], signing: 'signature' },
     ]);
+  });
+
+  // signing.md "Drawn signatures": a press inside a signature field fits it to the field's box, shape kept, centred.
+  it('fits a drawn signature into a signature field’s box', () => {
+    expect(fitInto({ width: 180, height: 60 }, [100, 100, 300, 140])).toEqual([140, 100, 260, 140]);
+    expect(fitInto({ width: 72, height: 72 }, [0, 0, 100, 50])).toEqual([25, 0, 75, 50]);
+    const doc = PdfLiveChanges.load();
+    addCustomStamp(
+      doc,
+      { page, stored, box: LETTER, fit: [100, 100, 400, 200] },
+      { ...custom, natural: { width: 180, height: 60 }, signing: 'signature' as const },
+      { x: 10, y: 10 },
+      { author: 'Ada', now: NOW, id: 'f1' },
+    );
+    expect(PdfLiveChanges.marks(doc)).toMatchObject([{ rect: [100, 100, 400, 200] }]);
   });
 
   // custom-stamps.md "Placing one": one that shows who and when carries a dynamic stamp's lines under its name,

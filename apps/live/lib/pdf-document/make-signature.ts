@@ -9,12 +9,12 @@ import {
   type SigningKind,
 } from '@livedoc/pdf-documents';
 import { ApiError } from '@/lib/api/core';
-import { apiCreateCustomStamp } from '@/lib/api/custom-stamps';
+import { apiCreateCustomStamp, apiDeleteCustomStamp } from '@/lib/api/custom-stamps';
 import { sendBlob } from '@/lib/blob-store/send-blob';
 import { debugLog } from '@/lib/debug-log';
 import { thisBrowserBlobs } from '@/lib/offline/offline-blobs';
 import type { KeptPicture, PictureRefusal } from './custom-stamp-picture';
-import { rememberCustomStamp } from './custom-stamps';
+import { changedCustomStamp, rememberCustomStamp } from './custom-stamps';
 import { signatureNatural } from './signature-picture';
 
 /** What a person sees when a drawn signature is not made, kept or placed, by why (signing.md "Drawn signatures"). */
@@ -26,13 +26,15 @@ export const SIGNATURE_COPY = {
   files_full: 'Your files are full. Free some space, then try again.',
   failed: 'That signature couldn’t be made. Try again.',
   not_placed: 'That signature couldn’t be placed. Try again.',
+  not_removed: 'That signature couldn’t be removed. Try again.',
 } as const satisfies Record<
   | PictureRefusal
   | 'too_many_signatures'
   | 'too_many_initials'
   | 'files_full'
   | 'failed'
-  | 'not_placed',
+  | 'not_placed'
+  | 'not_removed',
   string
 >;
 
@@ -102,5 +104,21 @@ export async function makeSignature(
     const reason = failureOf(error, kind);
     debugLog(`[pdf] signature-refused reason=${reason}`, String(error));
     return { ok: false, problem: SIGNATURE_COPY[reason] };
+  }
+}
+
+/** Removes a kept signature (signing.md "Drawn signatures": Manage signatures); those already placed stay. */
+export async function removeSignature(
+  ownerId: string,
+  stamp: CustomStampRecord,
+): Promise<{ readonly ok: true } | { readonly ok: false; readonly problem: string }> {
+  try {
+    await apiDeleteCustomStamp(ownerId, stamp.id);
+    changedCustomStamp(ownerId, stamp.id, null);
+    debugLog(`[pdf] signature-removed kind=${stamp.signing ?? 'signature'}`);
+    return { ok: true };
+  } catch (error) {
+    debugLog('[pdf] signature-refused reason=not_removed', String(error));
+    return { ok: false, problem: SIGNATURE_COPY.not_removed };
   }
 }

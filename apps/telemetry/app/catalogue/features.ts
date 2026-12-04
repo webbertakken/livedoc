@@ -1703,6 +1703,13 @@ export const PDF_SIGNATURE_DIALOG_OPENED = opened(
   (t) => t === 'PdfDocumentSignatureDialog',
 );
 
+// Manage signatures opened (docs/specs/035-pdf-documents/signing.md "Drawn signatures").
+export const PDF_MANAGE_SIGNATURES_DIALOG_OPENED = opened(
+  'PDF Manage Signatures Dialog',
+  'Manage signatures opened on a PDF document, from the Sign control, to remove a kept signature or initials.',
+  (t) => t === 'PdfDocumentManageSignaturesDialog',
+);
+
 // Manage stamps opened (docs/specs/035-pdf-documents/custom-stamps.md "Managing them").
 export const PDF_MANAGE_STAMPS_DIALOG_OPENED = opened(
   'PDF Manage Stamps Dialog',
@@ -1763,6 +1770,7 @@ export const PANELS_OPENED: MetricStack = {
     PDF_CUSTOM_STAMP_DIALOG_OPENED,
     PDF_MANAGE_STAMPS_DIALOG_OPENED,
     PDF_SIGNATURE_DIALOG_OPENED,
+    PDF_MANAGE_SIGNATURES_DIALOG_OPENED,
     TEXT_DOCUMENT_CONTEXT_MENU_OPENED,
     SPREADSHEET_CONTEXT_MENU_OPENED,
     TEXT_DOCUMENT_MORE_FONTS_OPENED,

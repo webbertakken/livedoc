@@ -3,7 +3,7 @@ import { mkdtempSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import type { Locator, Page } from '@playwright/test';
-import { textPdf } from '@livedoc/pdf-documents/testing';
+import { formPdf, textPdf } from '@livedoc/pdf-documents/testing';
 import { expect, expectNoPageErrors, test } from '../fixtures';
 import { officeMenuItem } from './office-menus';
 import { dropPdf, PAGE_ONE, pageOneDrawn } from './pdf-document-pages';
@@ -130,5 +130,73 @@ test('a signature is drawn, kept, placed, and leaves as a stamp with its picture
   expect(added.match(/\/Subtype \/Stamp/g)).toHaveLength(2);
   expect(added).toContain('/Subtype /Image');
   execFileSync('qpdf', ['--check', file], { stdio: 'pipe' });
+
+  // The Signatures panel lists both under Drawn signatures, each going to its page, the line said once.
+  await (await officeMenuItem(page, ['View', 'Signatures'])).click();
+  const drawnRows = page.getByRole('region', { name: 'Drawn signatures' });
+  await expect(
+    drawnRows.getByRole('button', { name: /^A drawn signature by .+, page 1$/ }),
+  ).toBeVisible();
+  await expect(
+    drawnRows.getByRole('button', { name: /^Drawn initials by .+, page 1$/ }),
+  ).toBeVisible();
+  await settled(page);
+  await page.screenshot({ path: test.info().outputPath('pdf-drawn-signature-panel.png') });
+
+  // Manage signatures: the kept one removed after asking, the placed ones staying.
+  await page.getByRole('button', { name: 'Sign: Signature styles' }).click();
+  await page
+    .getByRole('menu', { name: 'Sign: Signature styles' })
+    .getByRole('menuitem', { name: 'Manage signatures…' })
+    .click();
+  const manage = page.getByRole('dialog', { name: 'Manage signatures' });
+  await expect(manage.getByRole('region', { name: 'Signatures' })).toBeVisible();
+  await settled(page);
+  await page.screenshot({ path: test.info().outputPath('pdf-manage-signatures.png') });
+  await manage.getByRole('button', { name: 'Remove Signature 1' }).click();
+  await manage.getByRole('button', { name: 'Remove', exact: true }).click();
+  await expect(manage.getByText('You keep no signatures yet.')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('button', { name: 'Sign', exact: true })).toBeVisible();
+  await expect(stamp).toHaveCount(2);
+  expectNoPageErrors(pageErrors);
+});
+
+// signing.md "Drawn signatures": a press inside a signature field fits it to the field's box, its shape kept, centred.
+test('a drawn signature pressed into a signature field is fitted to its box', async ({
+  page,
+  pageErrors,
+}) => {
+  test.setTimeout(120_000);
+  await page.setViewportSize({ width: 1280, height: 1400 });
+  await page.goto('/explorer/all');
+  await expect(page.getByRole('heading', { name: 'My Documents' }).first()).toBeVisible();
+  const stored = formPdf();
+  await dropPdf(page, 'Form.pdf', stored);
+  await page.waitForURL(/\/document\//, { timeout: 30_000 });
+  const first = await pageOneDrawn(page);
+
+  await (await officeMenuItem(page, ['Insert', 'Signature', 'Drawn signature'])).click();
+  const dialog = page.getByRole('dialog', { name: 'Add signature' });
+  await drawOn(page, dialog.getByRole('img', { name: 'Draw your signature' }));
+  await dialog.getByRole('button', { name: 'Place', exact: true }).click();
+  await expect(dialog).toBeHidden();
+  // The field "signature" lies at 72 to 272 across, 340 to 360 up a Letter page.
+  await pressAt(page, first, [172 / 612, (792 - 350) / 792]);
+  const stamp = page.locator(`${PAGE_ONE} [data-pdf-mark-kind="stamp"]`);
+  await expect(stamp).toHaveCount(1);
+
+  const item = await officeMenuItem(page, ['File', 'Download', 'PDF']);
+  const [download] = await Promise.all([page.waitForEvent('download'), item.click()]);
+  const file = join(mkdtempSync(join(tmpdir(), 'pdf-drawn-signature-field-')), 'Form.pdf');
+  await download.saveAs(file);
+  const added = readFileSync(file).subarray(stored.length).toString('latin1');
+  const annotation = added.split(/\bobj\b/).find((object) => object.includes('/Subtype /Stamp'))!;
+  const rect = /\/Rect \[([^\]]+)\]/.exec(annotation);
+  const [left, bottom, right, top] = rect![1]!.trim().split(/\s+/).map(Number);
+  // Fitted inside the field's box, as tall as it, centred across it.
+  expect(bottom).toBeCloseTo(340, 0);
+  expect(top).toBeCloseTo(360, 0);
+  expect(left! + right!).toBeCloseTo(72 + 272, 0);
   expectNoPageErrors(pageErrors);
 });
