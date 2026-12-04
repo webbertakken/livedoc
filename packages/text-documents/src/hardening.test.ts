@@ -190,6 +190,29 @@ describe('import security', () => {
     expect(odf.report.dropped).toEqual([{ reason: 'link', name: 'link', count: 2 }]);
   });
 
+  // standard-mapping.md "Relationship ids stay": a link the import dropped leaves no relationship in the file written.
+  it('writes no relationship for a link it dropped', async () => {
+    const read = await readTextDocumentFile(
+      docx(
+        W_P(
+          `<w:hyperlink r:id="rId5">${W_R('bad')}</w:hyperlink><w:hyperlink r:id="rId6">${W_R('good')}</w:hyperlink>`,
+        ),
+        {
+          rels: `<Relationship Id="rId5" Type="${RELATIONSHIP_TYPES.hyperlink}" Target="javascript:alert(1)" TargetMode="External"/><Relationship Id="rId6" Type="${RELATIONSHIP_TYPES.hyperlink}" Target="https://example.com" TargetMode="External"/>`,
+        },
+      ),
+    );
+    if (!read.ok) throw new Error(read.rejection);
+    const written = writeTextDocumentFile(read.document, 'docx');
+    const entries = await readPackageEntries(new Uint8Array(written.bytes));
+    if (!entries.ok) throw new Error(entries.rejection);
+    const rels = new TextDecoder().decode(entries.entries.get('word/_rels/document.xml.rels'));
+    expect(rels).not.toContain('javascript:');
+    expect(rels).toContain(
+      `Id="rId6" Type="${RELATIONSHIP_TYPES.hyperlink}" Target="https://example.com"`,
+    );
+  });
+
   it('never follows a remote picture, keeping it and saying so', async () => {
     const read = await texts(
       docx(W_P(W_R('x')), {
