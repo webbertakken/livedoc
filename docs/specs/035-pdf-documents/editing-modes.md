@@ -5,6 +5,10 @@ in Reviewing or Viewing, the switch and its keys for Reviewing and Viewing. Edit
 room checks what a Participant's update touches, it takes a PDF's changes from Editors alone, so a Participant is
 drawn Viewing; the ruling (F7: a Participant does all of Reviewing) stands.
 
+Until Editing is switched on, what it already holds (Tools > Flatten) is built and reachable only through a
+**test-only switch**: the browser session's `livedoc:test:pdf-editing` (`sessionStorage`) set to `1` before the page
+loads makes Editing choosable for an Editor, for the end-to-end tests alone. Nothing a person sees sets it.
+
 How one person works on a [PDF document](pdf-document.md) right now. Webber asked for "a mode where you read, mark
 text, fill forms, place comments and sign, but also a mode for real editing"; ruling C2 names them **Reviewing** and
 **Editing**, beside **Viewing**. The switch is the shared one of the

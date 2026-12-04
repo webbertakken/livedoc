@@ -21,6 +21,9 @@ import {
 // "Downloading"): a copy of the bake with marks and fields written into the page content, every page, without asking;
 // the document itself is unchanged.
 
+/** editing-modes.md's test-only switch (pdf-modes.ts `PDF_EDITING_TEST_SWITCH`). */
+const PDF_EDITING_TEST_SWITCH = 'livedoc:test:pdf-editing';
+
 const field = (name: string) => `${PAGE_ONE} [data-pdf-field="${name}"]`;
 
 /** A drag across page one between points given as fractions of its box. */
@@ -86,6 +89,20 @@ test('PDF, flattened downloads a copy with no marks or fields left, the document
   expectNoPageErrors(pageErrors);
 });
 
+/**
+ * Opens Editing, which holds Tools > Flatten, through the test-only switch (editing-modes.md): set before the page
+ * loads, it makes Editing choosable on the mode switch.
+ */
+async function withEditing(page: Page): Promise<void> {
+  await page.addInitScript((key) => sessionStorage.setItem(key, '1'), PDF_EDITING_TEST_SWITCH);
+}
+
+async function chooseEditing(page: Page): Promise<void> {
+  await page.getByRole('button', { name: /^Mode: / }).click();
+  await page.getByRole('menuitemradio', { name: /Editing/ }).click();
+  await expect(page.getByRole('button', { name: 'Mode: Editing' })).toBeVisible();
+}
+
 // Tools > Flatten (document-tools.md "Flattening"): asked first, then the stored file replaced for everyone; a
 // flattened mark's thread stays, "On flattened content", and a flattened field is filled no more.
 test('Tools > Flatten writes marks into the stored file, keeping their threads on flattened content', async ({
@@ -94,6 +111,7 @@ test('Tools > Flatten writes marks into the stored file, keeping their threads o
 }) => {
   test.setTimeout(150_000);
   await page.setViewportSize({ width: 1400, height: 900 });
+  await withEditing(page);
   await page.goto('/explorer/all');
   await expect(page.getByRole('heading', { name: 'My Documents' }).first()).toBeVisible();
   await dropPdf(page, 'Lease.pdf', await textPdf(2));
@@ -109,7 +127,8 @@ test('Tools > Flatten writes marks into the stored file, keeping their threads o
   const highlights = page.locator(`${PAGE_ONE} [data-pdf-mark-kind="highlight"]`);
   await expect(highlights).toHaveCount(1);
 
-  // Asked first: the pages, only what prints, and what follows.
+  // Asked first, in Editing: the pages, only what prints, and what follows.
+  await chooseEditing(page);
   await (await officeMenuItem(page, ['Tools', 'Flatten', 'Marks'])).click();
   const dialog = page.getByRole('dialog', { name: 'Flatten marks' });
   await expect(dialog.getByRole('radio', { name: 'All' })).toBeChecked();
@@ -144,6 +163,7 @@ test('Tools > Flatten writes the fields of the page chosen, leaving nothing to f
 }) => {
   test.setTimeout(150_000);
   await page.setViewportSize({ width: 1280, height: 900 });
+  await withEditing(page);
   await page.goto('/explorer/all');
   await expect(page.getByRole('heading', { name: 'My Documents' }).first()).toBeVisible();
   await dropPdf(page, 'Application form.pdf', fillablePdf());
@@ -154,6 +174,7 @@ test('Tools > Flatten writes the fields of the page chosen, leaving nothing to f
   await name.fill('Ada Lovelace');
   await name.press('Enter');
 
+  await chooseEditing(page);
   await (await officeMenuItem(page, ['Tools', 'Flatten', 'Fields'])).click();
   const dialog = page.getByRole('dialog', { name: 'Flatten fields' });
   await dialog.getByRole('radio', { name: 'Current page' }).check();
