@@ -6,9 +6,18 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { PdfPrintDialog } from './PdfPrintDialog';
 
-function dialog() {
+function dialog(blankOffered = false) {
   const onPrint = vi.fn();
-  render(<PdfPrintDialog open count={10} current={4} onClose={vi.fn()} onPrint={onPrint} />);
+  render(
+    <PdfPrintDialog
+      open
+      count={10}
+      current={4}
+      onClose={vi.fn()}
+      onPrint={onPrint}
+      blankOffered={blankOffered}
+    />,
+  );
   const print = () => fireEvent.click(screen.getByRole('button', { name: 'Print' }));
   return { onPrint, print };
 }
@@ -19,6 +28,23 @@ describe('PdfPrintDialog', () => {
     expect(screen.getByRole('dialog', { name: 'Print' })).toBeTruthy();
     print();
     expect(onPrint).toHaveBeenCalledWith({ pages: null, marks: true });
+  });
+
+  // files-print-and-sync.md "Printing": Fields, with their values (default) or Blank, where the PDF has fields.
+  it('asks Fields where offered, with their values unless Blank is chosen', () => {
+    const { onPrint, print } = dialog(true);
+    expect(screen.getByRole('radio', { name: 'With their values' })).toHaveProperty(
+      'checked',
+      true,
+    );
+    fireEvent.click(screen.getByRole('radio', { name: 'Blank' }));
+    print();
+    expect(onPrint).toHaveBeenCalledWith({ pages: null, marks: true, blank: true });
+  });
+
+  it('asks no Fields where none is offered', () => {
+    dialog();
+    expect(screen.queryByRole('radio', { name: 'Blank' })).toBeNull();
   });
 
   it('prints the current page, the document only', () => {

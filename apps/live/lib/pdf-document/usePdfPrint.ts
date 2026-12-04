@@ -29,8 +29,10 @@ export const PRINT_REFUSED_COPY = 'This PDF asks not to be printed.';
 export const PRINT_FAILED_COPY = 'This PDF couldn’t be printed.';
 
 export type PdfPrintSource = {
-  engine: Pick<PdfEngine, 'bake' | 'cutPages' | 'appendPdf' | 'drawPage'>;
+  engine: Pick<PdfEngine, 'bake' | 'cutPages' | 'appendPdf' | 'drawPage' | 'fields'>;
   doc: Y.Doc;
+  /** Its interactive form: Fields (with their values, or Blank) is offered where it has fields. */
+  form: 'none' | 'fields' | 'xfa';
   pages: readonly PageInfo[];
   permissions: PdfPermissions;
   marksOn: (page: PageInfo) => readonly Mark[];
@@ -67,6 +69,9 @@ export function usePdfPrint({
 }) {
   const [asking, setAsking] = useState<Asking>('no');
   const allowed = source?.permissions.print ?? false;
+  // Blank is offered where the PDF has fields and is printed as a PDF, not drawn as pictures.
+  const pictures = source ? !source.permissions.printSharp || !printsPdf() : true;
+  const blankOffered = source?.form === 'fields' && !pictures;
 
   // Reached only with a PDF open: the action and ⌘P are there only then.
   const openAs = useCallback(
@@ -95,7 +100,7 @@ export function usePdfPrint({
         readStored: source.readStored,
         ...(source.readPicture ? { readPicture: source.readPicture } : {}),
         pages: source.pages,
-        pictures: !source.permissions.printSharp || !printsPdf(),
+        pictures,
         marksOn: source.marksOn,
         ...(source.summary
           ? { summaryOf: source.summary.of, writeSummary: source.summary.write }
@@ -112,7 +117,7 @@ export function usePdfPrint({
         onProblem(PRINT_FAILED_COPY);
       });
     },
-    [source, documentName, onProblem],
+    [source, documentName, onProblem, pictures],
   );
 
   const actions = useMemo<OfficeActions>(
@@ -152,6 +157,7 @@ export function usePdfPrint({
       onPrint: print,
       summaryOffered: source?.summary?.offered ?? false,
       summaryChosen: asking === 'with-summary',
+      blankOffered,
     },
   };
 }

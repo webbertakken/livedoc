@@ -1,6 +1,6 @@
 # Fields
 
-**Status: specified; filling is built in part.** Built: the engine reads a page's fields as the file holds them: each
+**Status: specified; filling is built.** Built: the engine reads a page's fields as the file holds them: each
 place a field shows, with its full name, type, value, options, label, its length and comb and what the file says of
 it (read-only, required, hidden, multi-line, password, several choices, a value of one's own); a page drawn with its
 fields as the file drew them, and with every value filled in LiveDoc drawn into its field by the file's own form; a
@@ -8,8 +8,10 @@ field value held in the live changes; a bake that writes each value into its fie
 addition; and filling text, multi-line, comb, tick box, radio, dropdown and list fields on the surface, in Reviewing
 and Editing, each value sent as it is left; and a field's scripts read as LiveDoc's own format, check and calculation
 functions (F11): values drawn in their formats, checked as they are left, calculated in the file's order in every
-reader and at the bake, a date field's picker, a script not run marked. Pictures, tab order, Highlight fields, the
-Fields panel and everything else here are not built.
+reader and at the bake, a date field's picker, a script not run marked; picture fields, tab order, Highlight fields,
+remembered entries, the Fields panel, Clear all fields, filling a file with no fields, field data imported and
+exported, flattening, and a print with its fields blank. Signing a signature field is Phase 11's; making and changing
+fields is Editing's ([Building fields](building-fields.md)).
 
 A PDF's **fields** are the inputs it carries: text fields, tick boxes, radio groups, dropdowns, lists, buttons and
 signature fields. Filling them is Reviewing's ([Editing modes](editing-modes.md)); adding and changing them is

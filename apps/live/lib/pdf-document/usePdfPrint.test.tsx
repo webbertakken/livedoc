@@ -32,10 +32,20 @@ const PAGE: PageInfo = {
   label: null,
 };
 
-function source(permissions = PdfPermissions.all()): PdfPrintSource {
+function source(
+  permissions = PdfPermissions.all(),
+  form: PdfPrintSource['form'] = 'none',
+): PdfPrintSource {
   return {
-    engine: { bake: vi.fn(), cutPages: vi.fn(), appendPdf: vi.fn(), drawPage: vi.fn() },
+    engine: {
+      bake: vi.fn(),
+      cutPages: vi.fn(),
+      appendPdf: vi.fn(),
+      drawPage: vi.fn(),
+      fields: vi.fn(),
+    },
     doc: PdfLiveChanges.load(),
+    form,
     pages: [PAGE],
     permissions,
     marksOn: () => [],
@@ -106,6 +116,23 @@ describe('usePdfPrint', () => {
     const rough = printing(source({ ...PdfPermissions.all(), printSharp: false }));
     await act(async () => rough.hook.result.current.dialog.onPrint({ pages: null, marks: true }));
     expect(vi.mocked(makePrint).mock.calls[1]![1].pictures).toBe(true);
+  });
+
+  // files-print-and-sync.md "Printing": Fields is offered where the PDF has fields and prints as a PDF.
+  it('offers Blank only for a PDF with fields printed as a PDF', () => {
+    expect(
+      printing(source(PdfPermissions.all(), 'fields')).hook.result.current.dialog.blankOffered,
+    ).toBe(true);
+    expect(
+      printing(source(PdfPermissions.all(), 'none')).hook.result.current.dialog.blankOffered,
+    ).toBe(false);
+    const rough = source({ ...PdfPermissions.all(), printSharp: false }, 'fields');
+    expect(printing(rough).hook.result.current.dialog.blankOffered).toBe(false);
+    Object.defineProperty(navigator, 'pdfViewerEnabled', { value: false, configurable: true });
+    expect(
+      printing(source(PdfPermissions.all(), 'fields')).hook.result.current.dialog.blankOffered,
+    ).toBe(false);
+    Object.defineProperty(navigator, 'pdfViewerEnabled', { value: true, configurable: true });
   });
 
   it('says a print that cannot be made, or that failed outright, and hands the browser nothing', async () => {
