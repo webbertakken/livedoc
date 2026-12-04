@@ -88,6 +88,25 @@ describe('the after-image', () => {
 });
 
 describe('planSheetChangeset', () => {
+  // A cell's note is part of the cell: a changeset that only notes one changes it, and its revert takes it off.
+  it('changes a cell by its note alone, and its inverse takes the note off', () => {
+    const s = sheet({ A1: 'Tea' });
+    const noted = plan(s, [{ kind: 'cells', cells: [{ r: R(0), c: C(0), n: 'Check this' }] }]);
+    expect(noted.changes).toBe(true);
+    expect(noted.net).toEqual([{ r: R(0), c: C(0), n: 'Check this' }]);
+    expect(noted.counts).toEqual({ added: 0, changed: 1, removed: 0 });
+    const after = applyAll(s, noted.applied);
+    expect(after.cells.get(K(0, 0))?.note).toBe('Check this');
+    expect(cellsOf(applyAll(after, noted.inverse))).toEqual(cellsOf(s));
+    // Taken off again: its net change says so.
+    const unnoted = plan(after, [{ kind: 'cells', cells: [{ r: R(0), c: C(0), n: null }] }]);
+    expect(unnoted.net).toEqual([{ r: R(0), c: C(0), n: null }]);
+    // The same note again changes nothing.
+    expect(
+      plan(after, [{ kind: 'cells', cells: [{ r: R(0), c: C(0), n: 'Check this' }] }]).changes,
+    ).toBe(false);
+  });
+
   it('applies writes in order, each against what the ones before left', () => {
     const p = plan(sheet(), [
       { kind: 'layout', changes: [{ k: 'insertRows', after: R(0), ids: ['newr1'] }] },
