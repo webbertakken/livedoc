@@ -1,6 +1,6 @@
 # Native files
 
-**Status: first slice built.** At `files`, text documents are written as native files (`.fodt`, `.odt` under
+**Status: text documents and spreadsheets built.** At `files`, text documents are written as native files (`.fodt`, `.odt` under
 `[text-documents] form = "package"`, `.docx`) with main's sync records: written, rewritten as they move on,
 moved with a rename or a form change, a missing or partial record rebuilt, names held back, removed when gone or
 lowered; one that has gained tabs has a mirror file of the other tabs. Folders are directories of their names at
@@ -12,8 +12,12 @@ nearest base, every other change listed and the file kept until `--take file|liv
 file moved or renamed in the repository, changed or not, moves and renames its document; one deleted there, on
 the main git branch or outside git, moves its document to the Trash. One signed-in end-to-end test drives the CLI
 as it ships through all of it (`apps/live/e2e/account/repository-sync-text.spec.ts`). `[git] commit` commits and
-pushes a sync, and the records merge in git by their driver. Ahead: spreadsheets and PDF documents as adapters,
-branches (they wait on document branches), and `--watch` on native files.
+pushes a sync, and the records merge in git by their driver. Spreadsheets are written the same way (`.fods`,
+`.ods` under `[spreadsheets] form = "package"`, `.xlsx`), every sheet in one file at its workbook rev: adopted,
+sent whole as Replace Spreadsheet, merged by rows and cells
+(`apps/live/e2e/account/repository-sync-spreadsheet.spec.ts`), and renamed, moved and deleted by the layer text
+documents use. Ahead: PDF documents as an adapter, branches (they
+wait on document branches), and `--watch` on native files.
 Pages and file documents wait on their own plans: the [markdown tab](../031-markdown/markdown-tab.md) and the
 [file tab](../006-document/file-tab.md) they are written from are not built yet, so their sections below describe
 where they are going.
