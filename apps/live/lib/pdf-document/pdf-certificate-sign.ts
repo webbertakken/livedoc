@@ -1,17 +1,41 @@
 // Signing with a certificate (docs/specs/035-pdf-documents/signing.md "Certificate signatures"): what is signed is the
 // bake, the stored file with every live change written in, once the room holds what was made here; the signature is
 // appended to it, and the room is asked to make the signed file the stored file, for everyone (saving.md "When the
-// stored file is replaced"). A Participant's signed file must be an addition to the stored file, which the room
-// checks too; a file that cannot take an addition is not signed.
+// stored file is replaced"). A Participant's signed file must be an addition to the stored file, and the room bakes the
+// live changes itself to check it ("The signed file is checked by the room"): the mark faces the bake reads are stored
+// for the document first, by their keys. A file that cannot take an addition is not signed.
 import type * as Y from 'yjs';
-import type { BlobKey } from '@livedoc/document';
+import { isBlobKey, type BlobKey } from '@livedoc/document';
 import { PdfLiveChanges, type PdfEngine } from '@livedoc/pdf-documents';
+import type { MarkFaceSource } from '@livedoc/pdf-documents/mark-face-files';
 import { debugLog } from '@/lib/debug-log';
 import { bakePictures, type ReadPicture } from './download-pdf';
 import { replaceHearingRefusal, untilSaved, type PdfStoredRoom } from './pdf-stored-replacement';
 
 /** How a signing went: signed, or why not (signing.md "Errors"). */
-export type SignOutcome = 'signed' | 'damaged' | 'changed' | 'not_an_addition' | 'failed';
+export type SignOutcome =
+  | 'signed'
+  | 'damaged'
+  | 'changed'
+  | 'not_an_addition'
+  | 'not_the_bake'
+  | 'not_a_signature'
+  | 'cannot_check_size'
+  | 'cannot_check_protected'
+  | 'cannot_check_calculated'
+  | 'failed';
+
+/** The room's refusals a signing says by name; any other is a failure. */
+const NAMED_REFUSALS = [
+  'not_an_addition',
+  'not_the_bake',
+  'not_a_signature',
+  'cannot_check_size',
+  'cannot_check_protected',
+  'cannot_check_calculated',
+] as const satisfies readonly SignOutcome[];
+
+const loadFaceFiles = () => import('@livedoc/pdf-documents/mark-face-files');
 
 /** The signature appended to the bake: its bytes, or why there are none. */
 export type SignBaked = (
@@ -37,8 +61,10 @@ export type PdfSigningDeps = PdfStoredRoom & {
   readPicture?: ReadPicture;
   /** Whether the room holds every change made here. */
   isSaved: () => boolean;
-  /** Whether the signer is a Participant, whose signed file must be an addition to the stored file. */
+  /** Whether the signer is a Participant, whose signed file must be an addition the room checks. */
   participant: boolean;
+  /** A mark face's file, for the room; the app's own asset unless a test hands another. */
+  readFace?: MarkFaceSource;
   saveWaitMs?: number;
   saveStepMs?: number;
 };
@@ -63,6 +89,7 @@ export async function signStoredFile(deps: PdfSigningDeps, sign: SignBaked): Pro
   if (!baked.ok)
     return refused(baked.refusal === 'cannot-append' ? 'damaged' : 'failed', baked.refusal);
   if (deps.participant && baked.kind !== 'addition') return refused('not_an_addition');
+  if (deps.participant && !(await storeFaces(deps, update))) return refused('failed', 'faces');
   const signed = await sign(baked.bytes);
   if (!signed.ok) return refused(signed.reason);
   const replaced = await replaceHearingRefusal(deps, {
@@ -83,6 +110,29 @@ export async function signStoredFile(deps: PdfSigningDeps, sign: SignBaked): Pro
   const { refusal } = replaced;
   if (refusal === 'live_changes_moved' || refusal === 'stored_file_changed')
     return refused('changed', refusal);
-  if (refusal === 'not_an_addition') return refused('not_an_addition');
-  return refused('failed', refusal ?? 'unknown');
+  const named = NAMED_REFUSALS.find((name) => name === refusal);
+  return named ? refused(named) : refused('failed', refusal ?? 'unknown');
+}
+
+/**
+ * Stores, for the document, each mark face file a bake of the live changes reads, under the key the room takes it
+ * by (signing.md "The signed file is checked by the room"); false where one could not be.
+ */
+async function storeFaces(deps: PdfSigningDeps, update: Uint8Array): Promise<boolean> {
+  const { MARK_FACE_HASHES, fetchMarkFace, markFaceFilesOfMarks } = await loadFaceFiles();
+  const files = await markFaceFilesOfMarks(PdfLiveChanges.marks(PdfLiveChanges.load([update])));
+  if (!files) return false;
+  const read = deps.readFace ?? fetchMarkFace;
+  try {
+    for (const file of files) {
+      const key = MARK_FACE_HASHES[file];
+      if (!key || !isBlobKey(key)) return false;
+      await deps.store(key, await read(file));
+    }
+  } catch (error) {
+    debugLog('[pdf] sign-faces-failed', error instanceof Error ? error.name : 'unknown');
+    return false;
+  }
+  if (files.length > 0) debugLog(`[pdf] sign-faces-stored count=${files.length}`);
+  return true;
 }

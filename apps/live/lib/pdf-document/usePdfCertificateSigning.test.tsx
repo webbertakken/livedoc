@@ -158,7 +158,17 @@ describe('usePdfCertificateSigning', () => {
     });
   });
 
-  it.each(['damaged', 'changed', 'not_an_addition', 'failed'] as const)(
+  it.each([
+    'damaged',
+    'changed',
+    'not_an_addition',
+    'not_the_bake',
+    'not_a_signature',
+    'cannot_check_size',
+    'cannot_check_protected',
+    'cannot_check_calculated',
+    'failed',
+  ] as const)(
     'says a signing that ended %s in the dialog, keeping what was given',
     async (outcome) => {
       vi.mocked(signStoredFile).mockResolvedValue(outcome);

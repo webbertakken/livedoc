@@ -1,0 +1,119 @@
+// The bake as the browser and the room both make it (docs/specs/035-pdf-documents/saving.md "Addition or rewrite";
+// signing.md "The signed file is checked by the room"): the stored file with the live changes written in, from the
+// live changes, their pictures and the mark faces alone. No reader is needed: what the form's calculations come to is
+// handed in by the engine, and the room bakes only a form that calculates nothing. Deterministic: the same inputs give
+// the same bytes wherever it runs.
+import type { BakeRefusal, PdfEngineLog } from '../engine-contract';
+import { StampPictureBytes } from '../custom-stamp';
+import { pdfDigest } from '../digest';
+import type { FieldBehaviour } from '../field-scripts';
+import type { FieldValue } from '../field-value';
+import { PdfLiveChanges } from '../live-changes';
+import type { PageName } from '../page-name';
+import { PdfThreads } from '../threads';
+import { bakeChanges, type Written } from './bake';
+import {
+  loadTypesetter,
+  markRunsOf,
+  type HarfBuzzLoad,
+  type MarkFaceSource,
+  type Typesetter,
+} from './typesetter';
+
+/** What the form's calculations come to over the values filled, and each field's format, by full name. */
+export type FieldReckoning = {
+  readonly reckoned: ReadonlyMap<string, string>;
+  readonly behaviours: ReadonlyMap<string, FieldBehaviour>;
+};
+
+export type LiveBakeInputs = {
+  readonly stored: Uint8Array<ArrayBuffer>;
+  /** The live changes as one update. */
+  readonly liveChanges: Uint8Array;
+  /** Each picture the live changes name, by key. */
+  readonly pictures: ReadonlyMap<string, Uint8Array>;
+  /** The mark faces' files; with none, a bake whose marks need a face is refused. */
+  readonly faces: MarkFaceSource | null;
+  /** The form's reckoning over the values filled; none for a form that calculates and formats nothing. */
+  readonly reckon?: (values: readonly FieldValue[]) => Promise<FieldReckoning>;
+  readonly password?: string | null;
+  readonly log?: PdfEngineLog;
+  readonly write?: typeof bakeChanges;
+  /** How the shaper is loaded where the runtime needs its help (a Worker). */
+  readonly harfbuzz?: HarfBuzzLoad;
+};
+
+export type LiveBake =
+  | (Extract<Written, { ok: true }> & {
+      /** The pages turned, by name: the engine checks the bake stands so. */
+      readonly turns: ReadonlyMap<PageName, 0 | 90 | 180 | 270>;
+    })
+  | { readonly ok: true; readonly kind: 'unchanged'; readonly bytes: Uint8Array<ArrayBuffer> }
+  | { readonly ok: false; readonly refusal: BakeRefusal };
+
+/** The stored file with the live changes written in; the stored file itself where there are none. */
+export async function bakeLiveChanges(inputs: LiveBakeInputs): Promise<LiveBake> {
+  const { stored, pictures, faces, log = () => {}, write = bakeChanges } = inputs;
+  if (!PdfLiveChanges.decodes(inputs.liveChanges)) return { ok: false, refusal: 'unreadable' };
+  const changes = PdfLiveChanges.load([inputs.liveChanges]);
+  // Empty live changes are never baked: the stored file itself is handed out (saving.md "An unchanged file").
+  if (PdfLiveChanges.isEmpty(changes)) return { ok: true, kind: 'unchanged', bytes: stored };
+  const marks = PdfLiveChanges.marks(changes);
+  const fieldValues = PdfLiveChanges.fieldValues(changes);
+  const turns = PdfLiveChanges.pageTurns(changes);
+  // A custom stamp's picture not handed in stops the bake by name, never a stamp written without it.
+  const missing = pdfDigest(changes).blobKeys.filter((key) => !pictures.has(key));
+  const named = [
+    ...marks.flatMap((mark) => (mark.kind === 'stamp' && mark.picture ? [mark.picture] : [])),
+    ...fieldValues.flatMap((value) => (value.picture ? [value.picture] : [])),
+  ];
+  const unfit = named.filter(
+    (picture) =>
+      pictures.has(picture.key) && !StampPictureBytes.fit(picture.type, pictures.get(picture.key)!),
+  );
+  if (missing.length + unfit.length > 0) {
+    log(`[pdf] pictures-missing count=${missing.length} unfit=${unfit.length}`);
+    return { ok: false, refusal: 'pictures-unavailable' };
+  }
+  // The mark faces load only for a bake whose marks need them, and a face that does not load stops it by name,
+  // never a silent question mark (marks.md "Loading").
+  const needed = markRunsOf(marks);
+  let typesetter: Typesetter | null = null;
+  if (needed.length > 0) {
+    const started = Date.now();
+    const loaded = faces
+      ? await loadTypesetter(needed, faces, new Map(), inputs.harfbuzz)
+      : ({ ok: false, face: needed[0]!.face } as const);
+    if (!loaded.ok) {
+      log(`[pdf] faces-failed face=${loaded.face}`);
+      return { ok: false, refusal: 'faces-unavailable' };
+    }
+    typesetter = loaded.typesetter;
+    log(
+      `[pdf] faces-loaded count=${typesetter.count} bytes=${typesetter.bytes} ms=${Date.now() - started}`,
+    );
+  }
+  // fields.md "Formats and calculations": the calculations reckoned over the values filled, each value written in
+  // its field's format.
+  const reckoning = inputs.reckon ? await inputs.reckon(fieldValues) : null;
+  const baked = await write(
+    stored,
+    {
+      marks,
+      fieldValues,
+      ...(reckoning ? { reckoned: reckoning.reckoned, behaviours: reckoning.behaviours } : {}),
+      removed: PdfLiveChanges.removed(changes),
+      turns,
+      pictures,
+      threads: PdfThreads.read(changes),
+    },
+    inputs.password ?? null,
+    typesetter,
+  );
+  if (!baked.ok) return baked;
+  const { count, replies, lost } = baked.threadsWritten;
+  if (count + lost > 0) log(`[pdf] threads-written count=${count} replies=${replies} lost=${lost}`);
+  if (baked.glyphsMissing > 0) log(`[pdf] glyphs-missing count=${baked.glyphsMissing}`);
+  if (baked.xfaRemoved) log('[pdf] xfa-removed');
+  return { ...baked, turns };
+}

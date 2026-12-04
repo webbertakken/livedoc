@@ -20,6 +20,7 @@ import type {
   LiveTabReplacementAsked,
 } from '../live-tabs/live-tab-kind';
 import { previousStoredFileStatement } from './pdf-previous';
+import { checkParticipantSignature } from './pdf-signature-check';
 
 /** A replacement as a client asks it. */
 export type PdfStoredAsked = {
@@ -70,9 +71,20 @@ async function judge(asking: LiveTabReplacementAsked): Promise<LiveTabReplacemen
   if (!env.FILES) return refused('files_unavailable');
   const held = await documentOwnerBlob(env, documentId, asked.blob);
   if (held?.size !== asked.size) return refused('blob_missing');
-  // An Editor replaces by any trigger; anyone else's new file must be an addition to the stored file.
-  if (!levelAtLeast(asking.level, 'edit') && !(await isAdditionTo(env.FILES, held, file)))
-    return refused('not_an_addition');
+  // An Editor replaces by any trigger; anyone else's new file must be an addition to the stored file, and begin with
+  // the room's own bake of the live changes, a signature and nothing else after it (signing.md "The signed file is
+  // checked by the room").
+  if (!levelAtLeast(asking.level, 'edit')) {
+    if (!(await isAdditionTo(env.FILES, held, file))) return refused('not_an_addition');
+    const checked = await checkParticipantSignature({
+      env: { ...env, FILES: env.FILES },
+      documentId,
+      stored: file,
+      signed: held,
+      liveChanges: before,
+    });
+    if (!checked.ok) return refused(checked.refusal);
+  }
   // The live changes stand on the new file from here, holding only the comment threads.
   const state = PdfStoredReplacement.stateOn(before, asked);
   const { blob, size, pages, reason, from } = asked;

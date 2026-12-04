@@ -462,7 +462,12 @@ export type PdfReplacementRefusalName =
   | 'live_changes_moved'
   | 'blob_missing'
   | 'files_unavailable'
-  | 'not_an_addition';
+  | 'not_an_addition'
+  | 'not_the_bake'
+  | 'not_a_signature'
+  | 'cannot_check_size'
+  | 'cannot_check_protected'
+  | 'cannot_check_calculated';
 
 // The set of `op` kinds the live editor knows how to send + receive
 // inside the room's `op` envelopes. The api worker's view

@@ -19,6 +19,7 @@ import * as asn1js from 'asn1js';
 import * as pkijs from 'pkijs';
 import type { PdfDocumentInfo } from '../engine-contract';
 import { loadTypesetter } from '../engine/typesetter';
+import { PageName } from '../page-name';
 import { PdfPermissions } from '../permissions';
 
 const require = createRequire(import.meta.url);
@@ -87,7 +88,9 @@ export function rawPdf(
   body += `xref\n0 ${objects.length + 1}\n0000000000 65535 f \n`;
   for (const offset of offsets) body += `${String(offset).padStart(10, '0')} 00000 n \n`;
   body += `trailer\n<< /Size ${objects.length + 1} /Root 1 0 R ${trailer} >>\nstartxref\n${xref}\n%%EOF\n`;
-  return latin1 ? Uint8Array.from(Buffer.from(body, 'latin1')) : new TextEncoder().encode(body);
+  return latin1
+    ? Uint8Array.from(body, (c) => c.charCodeAt(0) & 0xff)
+    : new Uint8Array(new TextEncoder().encode(body));
 }
 
 /** A well-formed PDF whose page tree holds no page. */
@@ -666,6 +669,8 @@ async function selfSigned(): Promise<{ key: CryptoKey; certificate: Uint8Array }
     'sign',
     'verify',
   ]);
+  // A key pair, as asked: the check is for runtimes whose types answer either (a Worker's).
+  if (!('privateKey' in keys)) throw new Error('no key pair was made');
   const certificate = new pkijs.Certificate();
   certificate.version = 2;
   certificate.serialNumber = new asn1js.Integer({ value: 0x1234 });
@@ -1134,3 +1139,9 @@ export const combFormPdf = (): Uint8Array<ArrayBuffer> =>
     ),
     '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>',
   ]);
+
+/** Each page's name in `bytes`, in order, as the engine names them, read by the writer alone. */
+export async function pageNamesOf(bytes: Uint8Array): Promise<PageName[]> {
+  const pdf = await PDF.load(bytes.slice());
+  return pdf.getPages().map((page) => PageName.ofObject(page.ref.objectNumber));
+}

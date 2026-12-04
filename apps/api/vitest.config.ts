@@ -58,11 +58,16 @@ const GATE_KEEPERS = [
 
 export default defineProject({
   // The Workers runtime's own module, which node has not: the Durable Object base class the rooms extend
-  // (src/test-cloudflare-workers.ts).
+  // (src/test-cloudflare-workers.ts); and the shaper's Worker entry.
   resolve: {
     alias: {
       'cloudflare:workers': fileURLToPath(
         new URL('./src/test-cloudflare-workers.ts', import.meta.url),
+      ),
+      // The shaper's Worker entry imports its binary as a compiled module, which only wrangler hands
+      // (src/test-worker-harfbuzz.ts).
+      '@livedoc/pdf-documents/worker-harfbuzz': fileURLToPath(
+        new URL('./src/test-worker-harfbuzz.ts', import.meta.url),
       ),
     },
   },

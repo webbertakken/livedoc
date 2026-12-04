@@ -48,5 +48,13 @@ export const SIGN_REFUSED_COPY: Readonly<Record<Exclude<SignOutcome, 'signed'>, 
   damaged: 'This PDF was damaged when it arrived. Download a repaired copy and sign that.',
   changed: 'This PDF changed while you were signing. Review it and sign again.',
   not_an_addition: 'Signing this PDF rewrites it, which only an Editor can do.',
+  not_the_bake: "This PDF couldn't be signed. Try again.",
+  not_a_signature: "This PDF couldn't be signed. Try again.",
+  cannot_check_size:
+    'This PDF is too large for the room to check your signature. An Editor can sign it.',
+  cannot_check_protected:
+    "This PDF is protected, so the room can't check your signature. An Editor can sign it.",
+  cannot_check_calculated:
+    "This form calculates its values, so the room can't check your signature. An Editor can sign it.",
   failed: "This PDF couldn't be signed. Try again.",
 };
