@@ -104,10 +104,25 @@ document out for signature, and certificates issued by LiveDoc, are left out. Si
   verification information**, which appends the revocation data for that signature as an addition.
 - **Several signatures**: a signed file is signed again as an addition; each earlier signature stays valid and covers
   the state it signed.
-- **The signed file is checked by the room**: a Participant's must begin with the stored file byte for byte, as an
-  addition does, or the room refuses it (`not_an_addition`,
-  [Live editing and storage](live-editing-and-storage.md#replacing-the-stored-file)); an Editor may replace the
-  stored file by any trigger.
+- **The signed file is checked by the room**: an Editor may replace the stored file by any trigger; a Participant's
+  signed file must hold the live changes the room holds and a signature, and nothing else, since an addition could
+  otherwise change pages, marks or the catalogue under the name of a signature
+  ([Live editing and storage](live-editing-and-storage.md#replacing-the-stored-file)):
+  - **The room bakes the live changes itself**, as the browser does (the same deterministic bake: the stored file, the
+    live changes, their pictures and the mark faces they need), and the signed file must begin with the room's bake
+    byte for byte. So every mark, field value and removal, and each one's appearance, is the room's own; a held
+    mark's id with another appearance is no match.
+  - **What follows the bake is a signature and nothing else**, judged as PDF readers judge the changes allowed after
+    signing: new objects, and old objects changed only where a signature changes them (the catalogue's `/AcroForm`,
+    `/DSS` and `/Extensions`; the form's `/Fields` gaining signature fields and its `/SigFlags`; a page's
+    `/Annots` gaining their widgets; an unsigned signature field gaining its value, appearance and lock). Each new
+    signature field is a signature field, each widget carries no action, and no object is deleted. Read by ranges,
+    never the whole file.
+  - **Mark faces and pictures come from the document's own blobs**: the signer's browser stores each face file the
+    bake needs as a blob, and the room takes only a face whose SHA-256 is one LiveDoc ships (`MARK_FACE_HASHES`).
+  - **What the room cannot bake, an Editor signs**: a stored file over `PDF_PARTICIPANT_SIGNING_MAX_BYTES`, a
+    protected file, or a form whose fields calculate or format their values is refused, and the refusal says an Editor
+    can sign it.
 - **A file that cannot take an addition** (a repaired one) is not signed: "This PDF was damaged when it arrived.
   Download a repaired copy and sign that." ([Opening](opening.md#damaged-files))
 - **Removing a certificate signature** is clearing its signature field, an Editor's act that says what it does: the
@@ -191,18 +206,20 @@ those and marks.
 
 ## Limits
 
-| Constant                          | Value     | Why                                                                                                |
-| --------------------------------- | --------- | -------------------------------------------------------------------------------------------------- |
-| `PDF_KEPT_SIGNATURES`             | 5         | `(default)` Kept drawn signatures, and as many initials, a person                                  |
-| `PDF_SIGNATURE_WIDTH_PT`          | 180       | `(default)` A drawn signature's natural width                                                      |
-| `PDF_INITIALS_WIDTH_PT`           | 72        | `(default)` Drawn initials' natural width                                                          |
-| `PDF_SIGNATURE_PICTURE_MAX_BYTES` | 1,048,576 | `(default)` An uploaded signature picture; larger is scaled down                                   |
-| `PDF_CERTIFICATE_FILE_MAX_BYTES`  | 1,048,576 | `(default)` A certificate file; real ones are a few kilobytes                                      |
-| `PDF_SIGNATURE_FIELD_MAX_CHARS`   | 200       | `(default)` A reason, a place or contact details given when signing                                |
-| `PDF_SIGNATURE_RESERVED_BYTES`    | 32,768    | `(default)` Room kept in the file for the signature's bytes; a B-B signature is about 25 KB in all |
-| `PDF_MAX_SIGNATURES`              | 1,000     | `(default)` Signatures read from one file; more are kept in the file and not listed                |
-| `PDF_SIGNATURE_MAX_BYTES`         | 1,048,576 | `(default)` One signature's bytes read; a signature with its certificates is tens of kilobytes     |
-| `PDF_MAX_SIGNATURES_CHECKED`      | 200       | `(default)` Signatures checked on open; more are checked when their row is opened                  |
+| Constant                            | Value     | Why                                                                                                |
+| ----------------------------------- | --------- | -------------------------------------------------------------------------------------------------- |
+| `PDF_KEPT_SIGNATURES`               | 5         | `(default)` Kept drawn signatures, and as many initials, a person                                  |
+| `PDF_SIGNATURE_WIDTH_PT`            | 180       | `(default)` A drawn signature's natural width                                                      |
+| `PDF_INITIALS_WIDTH_PT`             | 72        | `(default)` Drawn initials' natural width                                                          |
+| `PDF_SIGNATURE_PICTURE_MAX_BYTES`   | 1,048,576 | `(default)` An uploaded signature picture; larger is scaled down                                   |
+| `PDF_CERTIFICATE_FILE_MAX_BYTES`    | 1,048,576 | `(default)` A certificate file; real ones are a few kilobytes                                      |
+| `PDF_SIGNATURE_FIELD_MAX_CHARS`     | 200       | `(default)` A reason, a place or contact details given when signing                                |
+| `PDF_PARTICIPANT_SIGNING_MAX_BYTES` | measured  | The largest stored file the room bakes for a Participant's signature: its peak memory, with margin |
+| `PDF_SIGNATURE_ADDITION_MAX_BYTES`  | 8,388,608 | `(default)` What may follow the bake in a Participant's signed file: a signature with its DSS      |
+| `PDF_SIGNATURE_RESERVED_BYTES`      | 32,768    | `(default)` Room kept in the file for the signature's bytes; a B-B signature is about 25 KB in all |
+| `PDF_MAX_SIGNATURES`                | 1,000     | `(default)` Signatures read from one file; more are kept in the file and not listed                |
+| `PDF_SIGNATURE_MAX_BYTES`           | 1,048,576 | `(default)` One signature's bytes read; a signature with its certificates is tens of kilobytes     |
+| `PDF_MAX_SIGNATURES_CHECKED`        | 200       | `(default)` Signatures checked on open; more are checked when their row is opened                  |
 
 ## Share roles
 
@@ -233,7 +250,7 @@ F7, ruled: a Participant signs, with drawn and with certificate signatures.
 - Fingerprints: `[pdf] signatures-checked count=<n> intact=<n> changed=<n> unchecked=<n> ms=<n>`,
   `[pdf] signed level=<level> bytes=<n> ms=<n>`, `[pdf] sign-refused reason=<reason>` (`wrong_password`,
   `not_a_certificate_file`, `expired`, `not_yet_valid`, `not_for_signing`, `damaged`, `changed`, `not_an_addition`,
-  `failed`); in the page,
+  `failed`); in the room, `[pdf] signature-check-refused reason=<not_the_bake|not_a_signature|cannot_check> found=<what>` and `[pdf] signature-checked bytes=<n> ms=<n>`; in the page,
   `[pdf] signature-placed way=<drawn|typed|uploaded|kept> field=<bool>`, `[pdf] signature-kept kind=<kind>`,
   `[pdf] signature-refused reason=<reason>` where a drawn signature was not made, kept or placed,
   `[pdf] signature-let-go` where one not kept was let go unplaced, `[pdf] signature-removed kind=<kind>` where a kept
@@ -244,17 +261,21 @@ F7, ruled: a Participant signs, with drawn and with certificate signatures.
 
 ## Errors
 
-| When                                            | A person sees                                                                   |
-| ----------------------------------------------- | ------------------------------------------------------------------------------- |
-| The certificate file's password is wrong        | "That password didn't open this certificate file."                              |
-| The file is not a certificate file              | "Choose a .p12 or .pfx file."                                                   |
-| The certificate has expired                     | "This certificate expired on 3 May 2026." **Sign anyway** is not offered        |
-| The certificate is not valid yet                | "This certificate is valid from 3 May 2026." `(default)`                        |
-| The file is larger than a certificate file is   | "Choose a .p12 or .pfx file." `(default)`                                       |
-| A file that cannot take an addition             | "This PDF was damaged when it arrived. Download a repaired copy and sign that." |
-| The signature could not be made or stored       | "This PDF couldn't be signed. Try again." `(default)`                           |
-| The certificate may not be used for signing     | "This certificate isn't meant for signing documents."                           |
-| The time stamp authority does not answer        | "The time stamp service didn't answer. Sign with this computer's time instead?" |
-| Someone else replaced the stored file meanwhile | "This PDF changed while you were signing. Review it and sign again."            |
-| A Participant's signing would rewrite the file  | "Signing this PDF rewrites it, which only an Editor can do." `(default)`        |
-| A forbidden change on a certified file          | "The person who certified this PDF doesn't allow that."                         |
+| When                                            | A person sees                                                                                                 |
+| ----------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| The certificate file's password is wrong        | "That password didn't open this certificate file."                                                            |
+| The file is not a certificate file              | "Choose a .p12 or .pfx file."                                                                                 |
+| The certificate has expired                     | "This certificate expired on 3 May 2026." **Sign anyway** is not offered                                      |
+| The certificate is not valid yet                | "This certificate is valid from 3 May 2026." `(default)`                                                      |
+| The file is larger than a certificate file is   | "Choose a .p12 or .pfx file." `(default)`                                                                     |
+| A file that cannot take an addition             | "This PDF was damaged when it arrived. Download a repaired copy and sign that."                               |
+| The signature could not be made or stored       | "This PDF couldn't be signed. Try again." `(default)`                                                         |
+| The certificate may not be used for signing     | "This certificate isn't meant for signing documents."                                                         |
+| The time stamp authority does not answer        | "The time stamp service didn't answer. Sign with this computer's time instead?"                               |
+| Someone else replaced the stored file meanwhile | "This PDF changed while you were signing. Review it and sign again."                                          |
+| A Participant's signing would rewrite the file  | "Signing this PDF rewrites it, which only an Editor can do." `(default)`                                      |
+| A Participant signs a file too large to check   | "This PDF is too large for the room to check your signature. An Editor can sign it." `(default)`              |
+| A Participant signs a protected file            | "This PDF is protected, so the room can't check your signature. An Editor can sign it." `(default)`           |
+| A Participant signs a form that calculates      | "This form calculates its values, so the room can't check your signature. An Editor can sign it." `(default)` |
+| A Participant's signed file holds more          | "This PDF couldn't be signed. Try again." `(default)`, logged with what the room found                        |
+| A forbidden change on a certified file          | "The person who certified this PDF doesn't allow that."                                                       |
