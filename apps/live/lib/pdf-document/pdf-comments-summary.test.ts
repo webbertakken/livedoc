@@ -91,6 +91,14 @@ describe('pdfCommentsSummary', () => {
     ]);
   });
 
+  it('heads the threads on flattened marks apart from those on deleted ones', () => {
+    const flat = pdfCommentRows([{ ...thread('y'), flattened: true }, gone], marks, pageOf);
+    expect(pdfCommentsSummary(flat, context).sections.map((section) => section.heading)).toEqual([
+      'On flattened content',
+      'On deleted content',
+    ]);
+  });
+
   it('names each thread’s mark with the whole text it covers, and its state', () => {
     const [page1, page2, deleted] = pdfCommentsSummary(rows, context).sections;
     expect(page1!.threads[0]).toMatchObject({ head: `Highlight on '${LONG}'`, state: 'Open' });

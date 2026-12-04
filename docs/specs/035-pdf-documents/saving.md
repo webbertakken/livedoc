@@ -105,6 +105,7 @@ shows, keeping its place ([Live editing and storage](live-editing-and-storage.md
 | --------------------------------------------------------------- | --------------------------------------------------------------------------- |
 | A certificate signature is placed                               | The signature covers bytes, which must exist                                |
 | Redaction, removing hidden information or protection is applied | The removed content must leave the stored file, not only the handed-out one |
+| Marks or fields are flattened                                   | Flattened content is the page's own, which only the stored file holds       |
 | Bytes arrive from outside: a sync, a Drive change, **Replace**  | The file changed elsewhere; the new bytes are the stored file               |
 | The live changes pass `PDF_LIVE_CHANGES_MAX_BYTES`              | Opening replays them; long ones make every open slower                      |
 
@@ -183,7 +184,7 @@ Every role downloads the same bake: the file holds every live change, whoever ma
 
 ## Telemetry and observability
 
-- `Pdf · Changed · StoredFile.<Signed|Redacted|Protected|Arrived|Budget|Restored>` when the stored file is
+- `Pdf · Changed · StoredFile.<Signed|Redacted|Protected|Flattened|Arrived|Budget|Restored>` when the stored file is
   replaced; `Pdf · Exported · <As>` carries no size.
 - Fingerprints with the document and tab ids: `[pdf] baked kind=<unchanged|addition|rewrite> bytes=<n> ms=<n>
 where=<browser|api|cli>`, `[pdf] bake-refused reason=<reopen|timeout|cannot-append>`,

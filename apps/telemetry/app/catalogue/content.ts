@@ -1866,6 +1866,15 @@ export const PDF_FIELDS_FILLED = chart(
   },
 );
 
+// document-tools.md "Flattening": Tools > Flatten, by what was flattened into the stored file's pages.
+export const PDF_FLATTENED = chart(
+  'Pdf',
+  'Changed',
+  'PDFs Flattened',
+  'Marks, fields or both written into a PDF document’s pages with Tools > Flatten, replacing its stored file.',
+  { types: ['Flattened.Marks', 'Flattened.Fields', 'Flattened.Both'], rising: 'neutral' },
+);
+
 export const PDF_CUSTOM_STAMPS_DELETED = chart(
   'Pdf',
   'Deleted',
@@ -2118,6 +2127,7 @@ export const PDF_DOCUMENTS: MetricStack = {
     PDF_CUSTOM_STAMPS_DELETED,
     PDF_FIELDS_FILLED,
     PDF_FIELDS_CLEARED,
+    PDF_FLATTENED,
     PDFS_EXPORTED,
     PDF_PAGE_DISPLAYS,
     PDF_VIEW_TURNS,

@@ -64,7 +64,9 @@ export function CommentsPanelRow({
         </p>
       ) : null}
       {row.deleted ? (
-        <p className="text-supporting text-slate-500 dark:text-slate-400">{deletedLine}</p>
+        <p className="text-supporting text-slate-500 dark:text-slate-400">
+          {row.goneLine ?? deletedLine}
+        </p>
       ) : null}
       {row.label || row.unread || row.ticked ? (
         <div className="mb-1 flex items-center gap-1 text-supporting text-slate-500 dark:text-slate-400">

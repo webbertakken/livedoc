@@ -79,7 +79,7 @@ export function pdfCommentsSummary(
   for (const row of sorted) {
     const heading =
       row.deleted || row.place === undefined
-        ? ON_DELETED_CONTENT
+        ? (row.goneLine ?? ON_DELETED_CONTENT)
         : headingOf(row.place, context.pages);
     byPage.set(heading, [...(byPage.get(heading) ?? []), threadOf(row, context)]);
   }

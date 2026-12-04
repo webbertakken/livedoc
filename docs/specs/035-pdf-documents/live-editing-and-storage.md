@@ -295,7 +295,7 @@ When and why the stored file is replaced is [Saving](saving.md#when-the-stored-f
 - **A client replaces it**: it bakes the stored file with the live changes it holds, stores the result in the
   [blob store](../006-document/blob-store.md), and sends the room
   `{ kind: 'pdf-stored', tabId, from, blob, size, pages, reason, at }`: the key it replaces, the new file's key,
-  bytes and page count, why (`budget`; the other triggers join with their phases), and the **fingerprint** of the
+  bytes and page count, why (`budget`, `flattened`; the other triggers join with their phases), and the **fingerprint** of the
   live changes the new file holds.
 - **The fingerprint** `(default)` is the SHA-256 of what every root of the layout holds, written with its keys in
   order: two states that show the same changes have the same fingerprint, whatever order their updates arrived in.

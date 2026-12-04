@@ -1,0 +1,73 @@
+// Asking the room to replace a PDF document's stored file (docs/specs/035-pdf-documents/live-editing-and-storage.md
+// "Replacing the stored file"; saving.md "When the stored file is replaced"): the new file is stored for the document,
+// then the room is asked to make it the stored file, with the fingerprint of the live changes it holds. Shared by every
+// trigger: the budget, flattening.
+import type { PdfReplacementRefusalName, PdfStoredReason } from '@livedoc/api-schema';
+import { blobKeyOf, type BlobKey } from '@livedoc/document';
+import { debugLog } from '@/lib/debug-log';
+
+/** A replacement as a surface asks the room for it. */
+export type PdfStoredAsking = {
+  kind: 'pdf-stored';
+  tabId: string;
+  from: BlobKey;
+  blob: BlobKey;
+  size: number;
+  pages: number;
+  reason: PdfStoredReason;
+  at: string;
+};
+
+/** How the room is reached for a replacement: storing the file, asking, and hearing a refusal. */
+export type PdfStoredRoom = {
+  /** Stores the new file's bytes for the document, unless they are held already. */
+  store: (key: BlobKey, bytes: Uint8Array<ArrayBuffer>) => Promise<unknown>;
+  /** Asks the room; true once it has made the file the stored file. */
+  ask: (asking: PdfStoredAsking) => Promise<boolean>;
+  /** Listens for the room refusing what this surface asked. */
+  onRefused: (listener: (refusal: PdfReplacementRefusalName) => void) => () => void;
+};
+
+export type PdfReplacement = {
+  tabId: string;
+  /** The stored file replaced, and the new file's pages. */
+  storedFile: BlobKey;
+  pages: number;
+  reason: PdfStoredReason;
+  bytes: Uint8Array<ArrayBuffer>;
+  /** The fingerprint of the live changes the new file holds. */
+  at: string;
+  /** Whether nothing has changed since the file was made: asked again after it is stored. */
+  stillSo?: () => boolean;
+};
+
+export type PdfReplaced =
+  | { readonly outcome: 'asked'; readonly stored: boolean; readonly asking: PdfStoredAsking }
+  | { readonly outcome: 'store-failed' | 'changed' };
+
+/** Stores the new file and asks the room to make it the stored file. */
+export async function replaceStoredFile(
+  room: Pick<PdfStoredRoom, 'store' | 'ask'>,
+  replacement: PdfReplacement,
+): Promise<PdfReplaced> {
+  const { tabId, bytes, stillSo = () => true } = replacement;
+  const blob = await blobKeyOf(bytes);
+  try {
+    await room.store(blob, bytes);
+  } catch (error) {
+    debugLog(`[pdf] replace-store-failed tab=${tabId}`, String(error));
+    return { outcome: 'store-failed' };
+  }
+  if (!stillSo()) return { outcome: 'changed' };
+  const asking: PdfStoredAsking = {
+    kind: 'pdf-stored',
+    tabId,
+    from: replacement.storedFile,
+    blob,
+    size: bytes.byteLength,
+    pages: replacement.pages,
+    reason: replacement.reason,
+    at: replacement.at,
+  };
+  return { outcome: 'asked', stored: await room.ask(asking), asking };
+}

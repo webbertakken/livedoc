@@ -106,6 +106,18 @@ File > Properties, a dialog with four tabs, readable by everyone who reads the d
 - **Fields**: each field's appearance, with its value, becomes page content; the fields are gone, so nothing is
   fillable after.
 - A choice of pages, and "Only what prints". Asked first, since only undo and version history bring them back.
+- The dialog `(default)` is titled "Flatten marks", "Flatten fields" or "Flatten marks and fields"; Pages: All, Current
+  page or a range ("1-3, 8"), as Print asks; an "Only what prints" tick, off; the line "They become part of the pages
+  and can't be changed after. Version history brings them back."; and **Flatten**.
+- Flattening is an Editor's act and a rewrite that **replaces the stored file**
+  ([Saving](saving.md#when-the-stored-file-is-replaced)): everything not yet saved is saved first, the bake is
+  flattened, and the room makes it the stored file for everyone. The surface says "Flattening…" until it is done.
+- A thread whose mark was flattened is marked so before the file is replaced; the comments panel lists it last
+  under "On flattened content" `(default)`, with its comments, replies and state, and the summary does too.
+- Nothing to flatten on the pages chosen says "There's nothing to flatten on these pages." and replaces nothing
+  `(default)`.
+- In This Browser the stored file is replaced in this browser's own store the same way `(default)`
+  ([Live editing and storage](live-editing-and-storage.md#this-browser)).
 - What is written is what the page shows `(default)`: a hidden mark or field is removed, not written; links stay
   links; a mark's replies and pop-up note leave with it and are never drawn.
 - A file's own mark with no drawing of its own, which few files hold, is removed `(default)`.
@@ -114,7 +126,8 @@ File > Properties, a dialog with four tabs, readable by everyone who reads the d
 - A field is flattened whole or not at all `(default)`: one that also shows on a page not chosen, or in a place set
   not to print where only what prints is asked, stays a field.
 - A flattening that cannot be written says "This PDF couldn't be written. Your changes are safe." and changes
-  nothing `(default)`.
+  nothing `(default)`; one the room refuses because the document changed meanwhile says "This PDF changed while it
+  was being flattened. Try again." `(default)`.
 - **Download > PDF, flattened** flattens a copy, marks and fields on every page without asking `(default)`, and leaves
   the document as it is ([Files, print and sync](files-print-and-sync.md#downloading)).
 - PDF layers are flattened only by that same download's "Merge layers as shown" tick; authoring layers is left out.
@@ -189,7 +202,8 @@ same>`, `Pdf · Changed · <Properties|InitialView|BookmarksFromHeadings>`, `Pdf
 Fields|Both>`, `Pdf · Changed · Reduced.<Light|Balanced|Smallest|Advanced>`, `Pdf · Opened · Compare.<Version|
 Signed|Document>`. Never a title, a keyword, a bookmark's words or a file's name.
 - Fingerprints: `[pdf] reduce before=<n> after=<n> preset=<name> ms=<n>`, `[pdf] flatten marks=<n> fields=<n>`,
-  `[pdf] flatten-failed`, `[pdf] compare pages=<n> differences=<n> ms=<n>`, `[pdf] artifacts-found headers=<n> watermarks=<n>`.
+  `[pdf] flatten-failed`, `[pdf] flatten-refused name=<refusal>`, `[pdf] compare pages=<n> differences=<n> ms=<n>`,
+  `[pdf] artifacts-found headers=<n> watermarks=<n>`.
 
 ## Errors
 

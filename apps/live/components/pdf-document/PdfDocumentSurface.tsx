@@ -30,6 +30,8 @@ import { openEmbeddedPdf } from '@/lib/pdf-document/open-embedded-pdf';
 import { UNTITLED_PDF } from '@/lib/pdf-document/open-pdf-file';
 import { sendBlob } from '@/lib/blob-store/send-blob';
 import { watchPdfBudget, type PdfStoredAsking } from '@/lib/pdf-document/pdf-budget-replacement';
+import type { PdfStoredRoom } from '@/lib/pdf-document/pdf-stored-replacement';
+import { usePdfFlatten } from '@/lib/pdf-document/usePdfFlatten';
 import { PdfStoredFiles } from '@/lib/pdf-document/pdf-document-bus';
 import { startPdfEngineWorker } from '@/lib/pdf-document/pdf-engine-client';
 import { pdfBlobSendOf, pdfReadsOf, type PdfHome } from '@/lib/pdf-document/pdf-home';
@@ -104,6 +106,7 @@ import { usePdfStampIdentity } from '@/lib/pdf-document/usePdfStampIdentity';
 import { PdfClearFieldsDialog } from './PdfClearFieldsDialog';
 import { PdfLinkDialog } from './PdfLinkDialog';
 import { PdfPrintDialog } from './PdfPrintDialog';
+import { PdfFlattenDialog } from './PdfFlattenDialog';
 import { PdfFindBar } from './PdfFindBar';
 import { PdfFindResults } from './PdfFindResults';
 import { PdfMarkPropertiesPanel } from './PdfMarkPropertiesPanel';
@@ -245,24 +248,49 @@ export function PdfDocumentSurface({
 
   // "Replacing the stored file": an Editor's idle surface replaces it for the budget. The room's alone: in This
   // Browser the stored file is not replaced.
+  const storedRoom: PdfStoredRoom = useMemo(
+    () => ({
+      store: (key, bytes) => sendBlob(ownerId, key, bytes, { document: { documentId, shareCode } }),
+      ask: (asking) => live.current.sequence(asking),
+      onRefused: (listener) => PdfStoredFiles.onRefused(tabId, listener),
+    }),
+    [ownerId, documentId, shareCode, tabId],
+  );
   useEffect(() => {
     if (!ready || home !== 'room') return undefined;
-    const document = { documentId, shareCode };
     const watch = watchPdfBudget({
+      ...storedRoom,
       tabId,
       doc: ready.binding.doc,
       storedFile: ready.storedFile,
       pages: ready.pages.length,
       engine: ready.engine,
-      readPicture: (key) => deps.readBlob({ ownerId, documentId, tabId, shareCode }, key),
+      readPicture: readStampPicture,
       canReplace: () => live.current.level === 'edit',
       isSaved: ready.binding.isSaved,
-      store: (key, bytes) => sendBlob(ownerId, key, bytes, { document }),
-      ask: (asking) => live.current.sequence(asking),
-      onRefused: (listener) => PdfStoredFiles.onRefused(tabId, listener),
     });
     return watch.stop;
-  }, [ready, home, deps, ownerId, documentId, tabId, shareCode]);
+  }, [ready, home, storedRoom, readStampPicture, tabId]);
+  // document-tools.md "Flattening": Tools > Flatten, an Editor's in the room.
+  const flatten = usePdfFlatten({
+    deps: useMemo(
+      () =>
+        ready && home === 'room' && level === 'edit'
+          ? {
+              ...storedRoom,
+              tabId,
+              doc: ready.binding.doc,
+              storedFile: ready.storedFile,
+              pages: ready.pages.length,
+              engine: ready.engine,
+              readPicture: readStampPicture,
+              isSaved: ready.binding.isSaved,
+            }
+          : null,
+      [ready, home, level, storedRoom, readStampPicture, tabId],
+    ),
+    onProblem: setProblem,
+  });
 
   usePdfThumbnail(ready, marks, scope, home, level);
 
@@ -566,6 +594,7 @@ export function PdfDocumentSurface({
           }
         : {}),
       ...(ready ? summaryActions : {}),
+      ...flatten.actions,
       ...(ready
         ? {
             ...viewChrome.actions,
@@ -613,6 +642,7 @@ export function PdfDocumentSurface({
       storedFile,
       download,
       summaryActions,
+      flatten.actions,
       ready,
       viewChrome,
       panels.actions,
@@ -842,6 +872,11 @@ export function PdfDocumentSurface({
       <CustomStampDialog {...tools.customStampDialog} />
       <ManageStampsDialog {...tools.manageStampsDialog} />
       <PdfPrintDialog {...printing.dialog} count={pages?.length ?? 0} current={viewer.page} />
+      <PdfFlattenDialog
+        flattening={flatten.flattening}
+        count={pages?.length ?? 0}
+        current={viewer.page}
+      />
     </div>
   );
 }

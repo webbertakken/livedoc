@@ -33,7 +33,7 @@ export type PdfStoredAsked = {
 };
 
 /** The least level each reason asks (live-editing-and-storage.md "Share roles"). */
-const REASON_LEVEL: Record<PdfStoredReason, AccessLevel> = { budget: 'edit' };
+const REASON_LEVEL: Record<PdfStoredReason, AccessLevel> = { budget: 'edit', flattened: 'edit' };
 
 const isCount = (value: unknown, most: number): value is number =>
   typeof value === 'number' && Number.isInteger(value) && value >= 1 && value <= most;
@@ -66,9 +66,10 @@ async function judge(asking: LiveTabReplacementAsked): Promise<LiveTabReplacemen
     return refused('blob_missing');
   // The live changes stand on the new file from here: its name and its pages, and the comment threads, kept whole by
   // their marks' ids, which the new file names its marks by. A bake wrote those threads into the new file, which then
-  // holds them: deleting the last one is still a change (comments.md "A bake over a file LiveDoc wrote").
+  // holds them: deleting the last one is still a change (comments.md "A bake over a file LiveDoc wrote"). A thread
+  // whose mark was flattened is none of them (document-tools.md "Flattening").
   const state = PdfLiveChanges.load();
-  const holdsThreads = PdfThreads.read(before).length > 0;
+  const holdsThreads = PdfThreads.read(before).some((thread) => !thread.flattened);
   PdfLiveChanges.setStored(state, {
     blob: asked.blob,
     pages: asked.pages,

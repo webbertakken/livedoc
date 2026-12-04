@@ -95,7 +95,7 @@ describe('usePdfDownload', () => {
   // document-tools.md "Flattening": Download > PDF, flattened flattens a copy of the bake, marks and fields alike.
   it('saves a flattened copy of the bake, and counts it as flattened', async () => {
     const FLAT = Uint8Array.of(37, 80, 68, 70, 1);
-    const flatten = vi.fn(async () => ({ bytes: FLAT, marks: 2, fields: 3 }));
+    const flatten = vi.fn(async () => ({ bytes: FLAT, marks: 2, fields: 3, markIds: [] }));
     const { run, onProblem } = downloading(async () => STORED, {
       bake: async () => ({ ok: false, refusal: 'unreadable' }),
       flatten,
