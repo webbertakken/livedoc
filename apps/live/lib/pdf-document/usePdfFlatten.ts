@@ -1,9 +1,9 @@
 'use client';
 
-// Tools > Flatten on a PDF's surface (docs/specs/035-pdf-documents/document-tools.md "Flattening"): an Editor's act in
-// the room. Each of Marks, Fields and Both opens the dialog; Flatten runs the flattening (pdf-flatten.ts) and says how
-// it went: nothing to flatten, refused for a change meanwhile, or not written. Done, the room tells every surface of the
-// new stored file, which this one opens as any other does.
+// Tools > Flatten on a PDF's surface (docs/specs/035-pdf-documents/document-tools.md "Flattening"): an Editor's act, in
+// the room or in This Browser. Each of Marks, Fields and Both opens the dialog; Flatten runs the flattening (pdf-flatten.ts) and says how
+// it went: nothing to flatten, refused for a change meanwhile, or not written. Done, every surface is told of the new
+// stored file, which this one opens as any other does.
 import { useCallback, useMemo, useState } from 'react';
 import type { FlattenOptions, FlattenTarget } from '@livedoc/pdf-documents';
 import type { OfficeActions } from '@/lib/office/office-catalogue';
@@ -45,7 +45,7 @@ export function usePdfFlatten({
   deps,
   onProblem,
 }: {
-  // The room and the open file, for an Editor in the room; null where flattening is not offered.
+  // The room, or This Browser's, and the open file, for an Editor; null where flattening is not offered.
   deps: PdfFlattenDeps | null;
   onProblem: (problem: string | null) => void;
 }): { actions: OfficeActions; flattening: PdfFlattening } {

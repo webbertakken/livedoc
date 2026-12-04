@@ -23,9 +23,11 @@ export const FLATTEN_TITLES: Readonly<Record<FlattenTarget, string>> = {
   both: 'Flatten marks and fields',
 };
 
+/** What the dialog says before anything is flattened in This Browser, which keeps no previous version (default). */
+export const FLATTEN_WARNING_HERE = "They become part of the pages and can't be changed after.";
+
 /** What the dialog says before anything is flattened (default). */
-export const FLATTEN_WARNING =
-  "They become part of the pages and can't be changed after. Version history brings them back.";
+export const FLATTEN_WARNING = `${FLATTEN_WARNING_HERE} Version history brings them back.`;
 
 /** What the surface says while a flattening is under way (default). */
 export const FLATTENING_COPY = 'Flattening…';

@@ -124,6 +124,7 @@ export {
   type PdfRoot,
   type PdfStored,
 } from './live-changes';
+export { PdfStoredReplacement } from './stored-replacement';
 export { PDF_THREAD_MAX_COMMENTS, PdfThreads, type PdfThread, type PdfThreadBody } from './threads';
 export {
   PDF_REVIEW_STATES,

@@ -116,8 +116,8 @@ File > Properties, a dialog with four tabs, readable by everyone who reads the d
   under "On flattened content" `(default)`, with its comments, replies and state, and the summary does too.
 - Nothing to flatten on the pages chosen says "There's nothing to flatten on these pages." and replaces nothing
   `(default)`.
-- In This Browser the stored file is replaced in this browser's own store the same way `(default)`
-  ([Live editing and storage](live-editing-and-storage.md#this-browser)).
+- In This Browser the stored file is replaced in this browser's own store the same way, keeping no previous version
+  `(default)` ([Live editing and storage](live-editing-and-storage.md#replacing-here)).
 - What is written is what the page shows `(default)`: a hidden mark or field is removed, not written; links stay
   links; a mark's replies and pop-up note leave with it and are never drawn.
 - A file's own mark with no drawing of its own, which few files hold, is removed `(default)`.
