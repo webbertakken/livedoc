@@ -76,13 +76,16 @@ export function usePdfFillTool({
   );
 
   const onStamp = useCallback(
-    (index: number, at: PagePoint, _page: Box) => {
-      if (!isPlacedFillTool(inHand)) return;
+    (index: number, at: PagePoint, _page: Box): Promise<string | null> => {
+      if (!isPlacedFillTool(inHand)) return Promise.resolve(null);
       const kind = fillMarkOf(inHand);
-      void rulesOf(index)
-        .then((rules) => {
+      return rulesOf(index)
+        .then((rules): string | null => {
           const page = ready?.pages[index];
-          if (!ready || !page) return debugLog(`[pdf] mark-refused name=no_page page=${index + 1}`);
+          if (!ready || !page) {
+            debugLog(`[pdf] mark-refused name=no_page page=${index + 1}`);
+            return null;
+          }
           const box = rules ? FillMark.boxAt(rules, at) : null;
           const mark = FillMark.place(kind, at, box, {
             id: crypto.randomUUID(),
@@ -102,16 +105,22 @@ export function usePdfFillTool({
             : 'no_mark';
           if (refusal === 'pdf_too_many_marks') {
             debugLog('[pdf] limit-refused name=pdf_too_many_marks');
-            return onProblem(TOO_MANY_MARKS_COPY);
+            onProblem(TOO_MANY_MARKS_COPY);
+            return null;
           }
-          if (refusal) return debugLog(`[pdf] mark-refused name=${refusal}`);
+          if (refusal || !mark) {
+            debugLog(`[pdf] mark-refused name=${refusal ?? 'no_mark'}`);
+            return null;
+          }
           debugLog(`[pdf] fill-mark-added kind=${kind} boxed=${box !== null}`);
           track('Pdf', 'Added', `FillMark.${FILL_MARK_LABELS[kind]}`);
           onProblem(null);
+          return mark.id;
         })
-        .catch((error: unknown) =>
-          debugLog(`[pdf] fill-mark-failed kind=${kind} ${String(error)}`),
-        );
+        .catch((error: unknown) => {
+          debugLog(`[pdf] fill-mark-failed kind=${kind} ${String(error)}`);
+          return null;
+        });
     },
     [inHand, rulesOf, ready, author, authorKey, onProblem],
   );

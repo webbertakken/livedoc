@@ -797,6 +797,11 @@ describe('the Stamp tool', () => {
     expect(hook.result.current.actions[STAMP_TOOLS]).toBeUndefined();
     expect(hook.result.current.onKey(key({ key: 'k' }).event)).toBe(false);
   });
+
+  // keyboard-shortcuts.md "Tools": G is the Sign tool's, where signing is offered.
+  it('takes nothing by G where signing is not offered', () => {
+    expect(tools().hook.result.current.onKey(key({ key: 'g' }).event)).toBe(false);
+  });
 });
 
 // fields.md "Placing a fill mark": the toolbar's Fill mark holds Tick, Cross, Dot, Circle and Line, remembered as Shape's;

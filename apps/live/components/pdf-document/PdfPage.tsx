@@ -75,6 +75,9 @@ import { pressedMark, type PdfPageThreads } from '@/lib/pdf-document/pdf-page-th
 import { usePdfPageBoxing } from '@/lib/pdf-document/usePdfPageBoxing';
 import type { PdfPageChoosing } from '@/lib/pdf-document/usePdfMarkSelection';
 import { usePdfPageMarkPress } from '@/lib/pdf-document/usePdfPageMarkPress';
+import type { PdfPageKeyPlacing } from '@/lib/pdf-document/usePdfKeyPlacing';
+import { usePdfPageKeyPlacing } from '@/lib/pdf-document/usePdfPageKeyPlacing';
+import { PdfPageSignatureFields } from './PdfPageSignatureFields';
 
 // `by`: the drawer that drew it. A replaced stored file comes with another, and the page is then drawn again,
 // its picture staying until the new one arrives (live-editing-and-storage.md "Replacing the stored file").
@@ -128,6 +131,7 @@ export const PdfPage = memo(function PdfPage({
   peerDrafts,
   threads = null,
   filling = null,
+  keyPlacing = null,
 }: {
   index: number;
   count: number;
@@ -196,6 +200,8 @@ export const PdfPage = memo(function PdfPage({
   threads?: PdfPageThreads | null;
   // The values filled in the file's fields, and how a field on this page sends one (fields.md "Filling").
   filling?: PdfPageFilling | null;
+  // Placing by keyboard (accessibility.md "Keyboard alone"): this page's placer and the mark it focuses.
+  keyPlacing?: PdfPageKeyPlacing | null;
 }) {
   // The mark being typed is its box's while it is typed (live-editing-and-storage.md "A mark as it is made").
   const typingId = typing?.id ?? null;
@@ -350,6 +356,18 @@ export const PdfPage = memo(function PdfPage({
 
   // The page as the file has it, in page space; null before it is drawn.
   const pageBox = () => (current ? pageBoxOf(current.toView, shown) : null);
+  // Enter's placing at the page's centre, and the Sign tool's signature fields as controls.
+  const keyed = usePdfPageKeyPlacing({
+    index,
+    keys: keyPlacing,
+    tool,
+    typing: typing !== null,
+    stamping,
+    pageBox,
+    box,
+    marks,
+    drawn: current !== null,
+  });
   // A stroke of the Drawing tool, or a line or shape of a shape tool, while one is in hand.
   const inking = usePdfPageDraft({
     index,
@@ -590,6 +608,15 @@ export const PdfPage = memo(function PdfPage({
           onResize={resizeBy}
         />
       ) : null}
+      {matrix && tool === 'sign' && stamping && pageFields ? (
+        <PdfPageSignatureFields
+          matrix={matrix}
+          width={shown.width}
+          height={shown.height}
+          fields={pageFields}
+          onSign={keyed.signInField}
+        />
+      ) : null}
       {matrix && threads && threads.counts.size > 0 ? (
         <PdfPageThreadCounts
           matrix={matrix}
@@ -648,6 +675,7 @@ export const PdfPage = memo(function PdfPage({
           cssPerPoint={cssPerPoint}
           pointAt={pointAt}
           screenBox={() => screenBoxOf(box)}
+          opener={keyed.opener}
         />
       ) : null}
       {matrix && handles ? (

@@ -198,6 +198,8 @@ export const PDF_TOOL_KEYS = {
   drawing: 'd',
   text: 'x',
   stamp: 'k',
+  // (default) Sign: Acrobat gives it none (keyboard-shortcuts.md "Tools").
+  sign: 'g',
   cloud: 'q',
   note: 's',
   // With ⇧: Highlight fields (keyboard-shortcuts.md "Fields").

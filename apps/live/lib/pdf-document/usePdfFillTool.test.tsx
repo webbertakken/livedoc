@@ -55,7 +55,11 @@ function filling({
     usePdfFillTool({ ready, engine, author: 'Ada', authorKey: 'k-ada', inHand, onProblem }),
   );
   const press = async (index: number, x: number, y: number) => {
-    await act(async () => hook.result.current.stamping!.onStamp(index, { x, y }, PAGE_BOX));
+    let placed: string | null = null;
+    await act(async () => {
+      placed = await hook.result.current.stamping!.onStamp(index, { x, y }, PAGE_BOX);
+    });
+    return placed;
   };
   return { hook, doc, steps, onProblem, engine, press };
 }
@@ -68,8 +72,10 @@ beforeEach(() => {
 describe('the fill marks’ tools', () => {
   it('places a Tick sized to the box the press lands in, a step of undo, logged and counted', async () => {
     const { doc, steps, onProblem, press } = filling();
-    await press(0, 310, 610);
+    const placed = await press(0, 310, 610);
     const [mark] = PdfLiveChanges.marks(doc);
+    // accessibility.md "Keyboard alone": the press answers the mark it made.
+    expect(placed).toBe(mark!.id);
     expect(mark).toMatchObject({
       kind: 'drawing',
       subject: 'Tick',

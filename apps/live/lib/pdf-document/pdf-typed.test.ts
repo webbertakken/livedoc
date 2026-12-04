@@ -16,11 +16,14 @@ import {
 } from '@livedoc/pdf-documents';
 import {
   addTyped,
+  boxCentre,
   changeTyped,
   combSpacing,
   openByDrag,
+  openByKey,
   openByPress,
   pageBoxOf,
+  PDF_CALLOUT_KEY_REACH_PT,
   TYPED_LOOK,
   TYPED_SIZE_PT,
   typedBox,
@@ -98,6 +101,37 @@ describe('a box opened by a press', () => {
     const short: Box = [0, 0, 400, 20];
     const opening = openByPress('text', { x: 0, y: 30 }, short);
     expect(typedBox(opening, 'a\nb', 10, short, false)[3]).toBe(20);
+  });
+});
+
+// accessibility.md "Keyboard alone": Placing by keyboard, at the centre of the page in view; a Callout points at it,
+// its box PDF_CALLOUT_KEY_REACH_PT above and right of it, held to the page.
+describe('a box opened by Enter', () => {
+  it('lands at the centre of the page', () => {
+    expect(boxCentre(LETTER)).toEqual({ x: 306, y: 396 });
+    expect(boxCentre([10, 20, 110, 220])).toEqual({ x: 60, y: 120 });
+  });
+
+  it('opens a Text as a press there would', () => {
+    const at = { x: 306, y: 396 };
+    expect(openByKey('text', at, LETTER)).toEqual(openByPress('text', at, LETTER));
+  });
+
+  it('opens a Callout pointing at the place, its corner up and right of it', () => {
+    const at = { x: 306, y: 396 };
+    const opening = openByKey('callout', at, LETTER);
+    expect(opening.kind).toBe('callout');
+    expect(opening.tip).toEqual(at);
+    expect(opening.at).toEqual({
+      x: 306 + PDF_CALLOUT_KEY_REACH_PT,
+      y: 396 + PDF_CALLOUT_KEY_REACH_PT,
+    });
+    expect(opening.fromRight).toBe(false);
+  });
+
+  it('holds a Callout’s corner to the page', () => {
+    const small: Box = [0, 0, 40, 40];
+    expect(openByKey('callout', { x: 20, y: 20 }, small).at).toEqual({ x: 40, y: 40 });
   });
 });
 

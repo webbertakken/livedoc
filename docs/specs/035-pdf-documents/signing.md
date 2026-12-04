@@ -4,9 +4,9 @@
 signatures a file arrives with (how each is encoded, its time by the signer's clock, its reason, what it covers, what
 a certifying one allows, whom its certificate names) and checks each; the signatures panel, the title row's signature
 chip and the two signed notices; drawn signatures and initials (the dialog's three ways, keeping them, the Sign
-control, placing by a press or into a signature field, Manage signatures, the panel's drawn rows). Not built: View
-signed version, Compare with now, the changes listed under what a signature covers, the visible signature's page
-button, a drawn signature placed by Enter, signing and certifying.
+control, placing by a press, by Enter or into a signature field, Manage signatures, the panel's drawn rows). Not
+built: View signed version, Compare with now, the changes listed under what a signature covers, the visible
+signature's page button, signing and certifying.
 
 Two things are called a signature, and a [PDF document](pdf-document.md) has both (ruling C4): a **drawn signature**,
 a picture of a signature placed on a page, and a **certificate signature**, a cryptographic signature over the file's
@@ -51,8 +51,9 @@ document out for signature, and certificates issued by LiveDoc, are left out. Si
 - **Placing**: with the Sign tool in hand, a press on a page places it at its natural size, centred on the press and
   held to the page; a press inside a **signature field** (one the file shows) fits it to the field's box, its shape
   kept, centred; where the page's fields cannot be read it is placed as on the page. Enter places it at the text caret,
-  or into the focused signature field. A placed one is then moved, resized and deleted as a mark is, by its maker; with
-  a kept one the Sign tool stays in hand `(default)`.
+  or the centre of the page in view, or into the focused signature field
+  ([Accessibility](accessibility.md#keyboard-alone)). A placed one is then moved, resized and deleted as a mark is, by
+  its maker; with a kept one the Sign tool stays in hand after a press `(default)`.
 - **In the file** it is a stamp annotation with its own appearance, or the appearance of the signature field it sits
   in, written as an addition, so it invalidates nothing before it ([Saving](saving.md#addition-or-rewrite)). The mark
   is a stamp mark with `signing` set; its words are "Signature" or "Initials", never drawn.

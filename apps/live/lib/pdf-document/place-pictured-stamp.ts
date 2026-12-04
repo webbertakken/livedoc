@@ -34,7 +34,8 @@ export type PicturedStampPlacing = {
   readonly onProblem: (problem: string | null) => void;
 };
 
-/** Places it; answers the wait for its picture, which the caller holds so a second press places nothing more. */
+/** Places it, answering the id of the mark made or null; the caller holds the wait for its picture so a second press
+ *  places nothing more. */
 export async function placePicturedStamp({
   ready,
   stamp,
@@ -45,9 +46,9 @@ export async function placePicturedStamp({
   onPlaced,
   onFailed,
   onProblem,
-}: PicturedStampPlacing): Promise<void> {
+}: PicturedStampPlacing): Promise<string | null> {
   const page = ready.pages[where.index];
-  if (!page) return;
+  if (!page) return null;
   let made: StampMade;
   try {
     await send(stamp.picture.key, await bytes());
@@ -66,13 +67,17 @@ export async function placePicturedStamp({
       ),
     );
   } catch (error) {
-    return onFailed(error);
+    onFailed(error);
+    return null;
   }
   if (made.ok) {
     onProblem(null);
     onPlaced(made);
-  } else if (made.reason === 'pdf_too_many_marks') {
+    return made.mark.id;
+  }
+  if (made.reason === 'pdf_too_many_marks') {
     debugLog('[pdf] limit-refused name=pdf_too_many_marks');
     onProblem(TOO_MANY_MARKS_COPY);
   } else debugLog(`[pdf] mark-refused name=${made.reason}`);
+  return null;
 }

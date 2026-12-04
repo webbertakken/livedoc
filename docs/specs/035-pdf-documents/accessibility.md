@@ -2,8 +2,9 @@
 
 **Status: specified; partly built.** Built: one landmark a page, named with its label; each page near view reading
 the file's tags where they cover it, else its text as paragraphs rebuilt from the file's order, the same text Copy
-gives; reading by keyboard alone, F6 between the surface's regions included. Not built: a scanned page's words,
-fields and links in the tree, marks in the tree, the tree's selection, unreadable text, the text caret.
+gives; reading by keyboard alone, F6 between the surface's regions included; placing and signing by keyboard at the
+centre of the page in view. Not built: a scanned page's words, fields and links in the tree, marks in the tree, the
+tree's selection, unreadable text, the text caret.
 
 A PDF page is a picture to a browser. This spec says what makes a [PDF document](pdf-document.md) readable by a
 screen reader and usable by keyboard alone, and what a written file keeps of its own accessibility. The bar is
@@ -68,8 +69,16 @@ Every function is reachable without a pointer ([Keyboard shortcuts](keyboard-sho
   follows a link; arrow keys move a selected mark, ⌥ with arrows resizes it, Delete removes it.
 - **Marks are also a list**: the comments panel lists every mark with words, and a filter lists all marks; each row
   goes to its mark and offers its actions.
-- **Placing by keyboard**: a note, a stamp, a drawn signature or a text mark chosen with nothing selected lands at
-  the caret, or the centre of the page in view when there is none, selected and ready to move.
+- **Placing by keyboard**: with a tool in hand that places by a press (Note, Stamp, Sign, a fill mark's, Pinned file,
+  Text, Callout), Enter on the pages places at the text caret, or at the centre of the page in view while there is
+  none. A mark made is selected with Select in hand, its control focused, ready to move by the arrow keys `(default)`;
+  a Note's draft and a Text's box open there for typing. A Callout points at that place, its box opened
+  `PDF_CALLOUT_KEY_REACH_PT` above and right of it, held to the page `(default)`. Insert text waits for the text
+  caret, as its place is between two characters. Enter on a control (a mark's, a field's, a button) keeps its own
+  meaning. A page not yet drawn places nothing.
+- **Signing by keyboard**: while the Sign tool is in hand, each signature field a page shows is a control in its tab
+  sequence, after its marks, named "Sign in <field name>" `(default)`; Enter or Space on it places the signature
+  into that field as a press does, then selects it as above. The pointer passes through these controls.
 - **Drawing by keyboard** is not offered: a freehand drawing needs a pointer. Lines, arrows and shapes are placed and
   sized by keys, which covers what a drawing is used for in review.
 - **Fields** follow the file's tab order, or reading order where the file gives none ([Fields](fields.md#filling)).
@@ -132,6 +141,7 @@ none is pointer-only for one level and not another.
 | Constant                    | Value | Why                                                                                                           |
 | --------------------------- | ----- | ------------------------------------------------------------------------------------------------------------- |
 | `PDF_TREE_MAX_NODES_A_PAGE` | 5,000 | `(default)` Past it the rest is joined into the last paragraph; a page of plans has tens of thousands of runs |
+| `PDF_CALLOUT_KEY_REACH_PT`  | 36    | `(default)` Half an inch: a Callout placed by Enter clears what it points at, still near it                   |
 
 - Tags with more elements on a page than `PDF_TREE_MAX_NODES_A_PAGE`, or nested deeper than `PDF_MAX_TREE_DEPTH`
   ([Security](security.md#limits)), read from geometry `(default)`.
@@ -152,5 +162,7 @@ none is pointer-only for one level and not another.
   once a page's tree is built (`tags` says why a page did or did not read from its tags);
   `[pdf] page-tags-failed page=<n>` where the engine could not read a page's tags (the page reads from geometry);
   `[pdf] viewport zoomable` as a PDF's surface drops the editor's viewport pin;
+  `[pdf] placed-by-key tool=<tool> page=<n>` as Enter places the tool in hand's mark, or `field=<name>` into a
+  signature field; `[pdf] placed-by-key-refused reason=not_drawn page=<n>` where the page is not drawn yet;
   `[pdf] claim-removed
 claim=<pdfua|pdfa> reason=<reason>`.
