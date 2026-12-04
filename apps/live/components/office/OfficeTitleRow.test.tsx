@@ -150,7 +150,7 @@ describe('OfficeTitleRow, the document parts', () => {
       />,
     );
     fireEvent.click(
-      screen.getByRole('button', { name: 'OpenDocument format (.ODT): Convert to Word format' }),
+      screen.getByRole('button', { name: '.ODT, OpenDocument format: Convert to Word format' }),
     );
     expect(run).toHaveBeenCalledOnce();
     unmount();

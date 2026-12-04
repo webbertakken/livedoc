@@ -375,7 +375,7 @@ export function OfficeTitleRow({
               {formatPress ? (
                 <button
                   type="button"
-                  aria-label={`${formatTitle} (${format}): ${formatPress.label}`}
+                  aria-label={`${format}, ${formatTitle}: ${formatPress.label}`}
                   onClick={() => formatPress.run()}
                   className="shrink-0 rounded-control border border-(--office-line) px-2 text-supporting text-(--office-muted) hover:bg-(--office-hover) phone:hidden"
                 >
