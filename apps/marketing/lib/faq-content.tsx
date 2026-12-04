@@ -302,17 +302,17 @@ export const FAQ_CATEGORIES: FaqCategory[] = [
         q: 'Is there a spreadsheet?',
         a: (
           <>
-            Yes. Add a Sheet tab from the + button: cells with over 150 functions, number formats,
-            sort, filter and freeze, edited live by everyone on the tab. Formulas can read the cards
-            on the board, or list the cards as rows that stay linked both ways. Select some cells to
-            chart them in a bar, line or pie chart that sits in the Sheet over its cells. CSV files
-            come in and go out, and twelve templates start you off, from a Budget Planner and an
-            Invoice to a Loan Calculator and a Habit Tracker. See{' '}
+            Yes. Add a Sheet from the + button for a spreadsheet of its own: cells with over 150
+            functions, number formats, sort, filter and freeze, edited live by everyone on it.
+            Formulas can count, add up and list the cards on the board. Select some cells to chart
+            them in a bar, line or pie chart that sits in the Sheet over its cells. CSV files come
+            in and go out, and twelve templates start you off, from a Budget Planner and an Invoice
+            to a Loan Calculator and a Habit Tracker. See{' '}
             <a href="/help/canvas/plan-tabs/sheets/">Sheets</a>.
           </>
         ),
         aText:
-          'Yes. Add a Sheet tab from the + button: cells with over 150 functions, number formats, sort, filter and freeze, edited live by everyone on the tab. Formulas can read the cards on the board, or list the cards as rows that stay linked both ways. Select some cells to chart them in a bar, line or pie chart that sits in the Sheet over its cells. CSV files come in and go out, and twelve templates start you off, from a Budget Planner and an Invoice to a Loan Calculator and a Habit Tracker. See Sheets.',
+          'Yes. Add a Sheet from the + button for a spreadsheet of its own: cells with over 150 functions, number formats, sort, filter and freeze, edited live by everyone on it. Formulas can count, add up and list the cards on the board. Select some cells to chart them in a bar, line or pie chart that sits in the Sheet over its cells. CSV files come in and go out, and twelve templates start you off, from a Budget Planner and an Invoice to a Loan Calculator and a Habit Tracker. See Sheets.',
       },
       {
         q: 'Can I make a form or survey?',

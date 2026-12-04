@@ -1079,7 +1079,7 @@ export const LANDING_SECTIONS: LandingSection[] = [
         href: '/help/canvas/plan-tabs/sheets/',
         title: 'Sheets with real formulas',
         description:
-          'Add a Sheet tab from the + button: cells, over 150 functions, number formats, sort, filter and freeze, live for everyone. Formulas can read the cards on the board, or list the cards as rows that stay linked both ways. Select some cells and chart them as bars, lines or a pie that sits in the Sheet over its cells. Copy and paste works with Google Sheets and Excel, CSV files come in and go out, and cells come Compact, Default or Roomy and zoom from 50% to 200%.',
+          'Add a Sheet from the + button for a spreadsheet of its own, shown beside your boards: cells, over 150 functions, number formats, sort, filter and freeze, live for everyone. Formulas can count, add up and list the cards on the board. Select some cells and chart them as bars, lines or a pie that sits in the Sheet over its cells. Copy and paste works with Google Sheets and Excel, CSV files come in and go out, and cells come Compact, Default or Roomy and zoom from 50% to 200%.',
       },
       {
         art: <BoardWidgetsArt />,
@@ -1132,12 +1132,12 @@ export const LANDING_SECTIONS: LandingSection[] = [
     cta: 'Explore sheets',
     title: 'Spreadsheets that sit beside the work',
     description:
-      'Add a Sheet tab from the + button for a spreadsheet: real formulas, number formats, sort and filter, live for everyone. Read the cards on the board, or list them as rows that stay linked both ways, and chart any cells in a click.',
+      'Add a Sheet from the + button for a spreadsheet: real formulas, number formats, sort and filter, live for everyone. Count and list the cards on the board, and chart any cells in a click.',
     metaDescription:
-      'Spreadsheets on tabs of their own: real formulas, live for everyone, reading the board’s cards or listing them as linked rows, with charts from any cells.',
+      'Spreadsheets on tabs of their own: real formulas, live for everyone, reading the board’s cards, with charts from any cells.',
     highlights: [
       'Sheets with real formulas',
-      'Cards as rows, linked both ways',
+      'Dropdowns and checkboxes',
       'Charts from your cells',
       'Twelve ready-made spreadsheets',
     ],
@@ -1148,13 +1148,6 @@ export const LANDING_SECTIONS: LandingSection[] = [
         title: 'Sheets with real formulas',
         description:
           'Cells, over 150 functions, number formats, sort, filter and freeze, live for everyone on the document. Formulas fill down, and a cell can read a card on the board.',
-      },
-      {
-        art: <SharedItemsArt />,
-        href: '/help/canvas/plan-tabs/sheets/',
-        title: 'Cards as rows, linked both ways',
-        description:
-          'List the board’s cards as rows: change a cell and the card changes, move the card and its row follows. The sheet and the board are one set of work.',
       },
       {
         art: <PlanViewsArt />,

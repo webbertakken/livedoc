@@ -169,7 +169,6 @@ const START_KEYWORDS: Readonly<Record<string, readonly string[]>> = {
   'board:weekly': ['week', 'schedule', 'calendar', 'days', 'monday', 'planner', 'routine'],
   'board:all-cards': ['everything', 'overview', 'every card', 'status', 'all work'],
   'sheet:blank': ['grid', 'table', 'cells', 'spreadsheet', 'excel', 'data', 'empty'],
-  'sheet:cards': ['export', 'cards as rows', 'linked', 'table', 'report', 'data'],
   'visualisation:gantt': ['timeline', 'schedule', 'dates', 'projects', 'roadmap', 'full screen'],
   'visualisation:calendar': ['dates', 'deadlines', 'due', 'month', 'schedule', 'full screen'],
   'visualisation:start-calendar': [
