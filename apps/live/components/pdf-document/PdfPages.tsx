@@ -44,6 +44,7 @@ import {
 import type { PdfPresencePeer } from '@/lib/pdf-document/pdf-presence-store';
 import type { PdfPeerDraft } from '@/lib/pdf-document/pdf-draft-store';
 import type { PdfPageThreads } from '@/lib/pdf-document/pdf-page-threads';
+import type { PdfPageKeyPlacing } from '@/lib/pdf-document/usePdfKeyPlacing';
 import type { PdfPageFilling } from '@/lib/pdf-document/usePdfFieldFilling';
 
 const NOTHING_SELECTED: readonly Quad[] = [];
@@ -84,6 +85,7 @@ export function PdfPages({
   drafts,
   threads = null,
   filling = null,
+  keyPlacing = null,
 }: {
   // Hands the scroller to the view that lays the pages out and scrolls them.
   attach: (element: HTMLDivElement | null) => void;
@@ -135,6 +137,8 @@ export function PdfPages({
   threads?: PdfPageThreads | null;
   // The values filled in the file's fields, and how a field sends one (fields.md "Filling").
   filling?: PdfPageFilling | null;
+  // Placing by keyboard (accessibility.md "Keyboard alone"): each page's placer and the mark it focuses.
+  keyPlacing?: PdfPageKeyPlacing | null;
 }) {
   const scroller = useRef<HTMLDivElement | null>(null);
   const ref = useCallback(
@@ -257,6 +261,7 @@ export function PdfPages({
                   peerDrafts={draftsByPage.get(page.name) ?? NO_DRAFTS}
                   threads={threads}
                   filling={filling}
+                  keyPlacing={keyPlacing}
                 />
               );
             })

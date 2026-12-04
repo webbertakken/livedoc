@@ -484,7 +484,7 @@ describe('a Note', () => {
   it('opens a draft at the press and, sent, makes the Note and its thread as one step', () => {
     const noteTool = tool();
     const { current, doc, undo } = threadsHook({ selectedText: null, tools: noteTool });
-    act(() => current().placing!.onStamp(0, { x: 100, y: 500 }, BOX));
+    act(() => void current().placing!.onStamp(0, { x: 100, y: 500 }, BOX));
     expect(current().draft).toEqual({ page: 0, at: { x: 100, y: 500 }, box: BOX });
     act(() => current().send('A note', []));
     const mark = current().selected!;
@@ -501,10 +501,10 @@ describe('a Note', () => {
   it('makes nothing on Cancel, or on a second press, and gives Select back', () => {
     const noteTool = tool();
     const { current, doc } = threadsHook({ selectedText: null, tools: noteTool });
-    act(() => current().placing!.onStamp(0, { x: 100, y: 500 }, BOX));
+    act(() => void current().placing!.onStamp(0, { x: 100, y: 500 }, BOX));
     act(() => current().cancel());
-    act(() => current().placing!.onStamp(0, { x: 100, y: 500 }, BOX));
-    act(() => current().placing!.onStamp(0, { x: 300, y: 300 }, BOX));
+    act(() => void current().placing!.onStamp(0, { x: 100, y: 500 }, BOX));
+    act(() => void current().placing!.onStamp(0, { x: 300, y: 300 }, BOX));
     expect(current().draft).toBeNull();
     expect(PdfLiveChanges.marks(doc)).toEqual([]);
     expect(noteTool.done).toHaveBeenCalledTimes(2);
@@ -515,7 +515,7 @@ describe('a Note', () => {
     const noteTool = tool();
     const { current, doc, onProblem } = threadsHook({ selectedText: null, tools: noteTool });
     vi.spyOn(PdfLiveChanges, 'addMark').mockReturnValueOnce('pdf_too_many_marks');
-    act(() => current().placing!.onStamp(0, { x: 100, y: 500 }, BOX));
+    act(() => void current().placing!.onStamp(0, { x: 100, y: 500 }, BOX));
     act(() => current().send('A note', []));
     expect(onProblem).toHaveBeenCalledWith(TOO_MANY_MARKS_COPY);
     expect(PdfThreads.read(doc)).toEqual([]);
@@ -714,7 +714,7 @@ describe('notifying', () => {
     );
     act(() => current().press('m1'));
     act(() => current().send('@sam-lee box', [sam]));
-    act(() => current().placing!.onStamp(0, { x: 100, y: 500 }, [0, 0, 612, 792]));
+    act(() => void current().placing!.onStamp(0, { x: 100, y: 500 }, [0, 0, 612, 792]));
     act(() => current().send('@sam-lee note', [sam]));
     expect(notify.onMentioned.mock.calls.map(([text]) => text)).toEqual([
       '@sam-lee box',

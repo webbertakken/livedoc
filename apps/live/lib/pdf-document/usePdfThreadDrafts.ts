@@ -101,27 +101,32 @@ export function usePdfThreadDrafts({
   const inHand = commenter !== null ? (tools?.inHand ?? null) : null;
   const placing = useMemo<PdfPageStamping | null>(() => {
     if (!inHand) return null;
-    return {
-      onStamp: (index, at, box) => {
-        if (held && ('at' in held || 'insert' in held)) {
-          debugLog(`[pdf] typing-dropped kind=${placedKind(held)}`);
+    /** A draft opened, not a mark made: Enter's placing selects nothing (accessibility.md "Keyboard alone"). */
+    const press = (index: number, at: PagePoint, box: Box) => {
+      if (held && ('at' in held || 'insert' in held)) {
+        debugLog(`[pdf] typing-dropped kind=${placedKind(held)}`);
+        return endPlaced();
+      }
+      if (inHand === 'note') {
+        open({ page: index, at, box });
+        return debugLog(`[pdf] thread-draft-opened page=${index + 1} note`);
+      }
+      void texts?.read(index).then((text) => {
+        const insert = text ? InsertPlace.at(text, at) : null;
+        if (!insert) {
+          debugLog(`[pdf] insert-refused reason=no_text page=${index + 1}`);
+          onProblem(NO_TEXT_TO_INSERT_COPY);
           return endPlaced();
         }
-        if (inHand === 'note') {
-          open({ page: index, at, box });
-          return debugLog(`[pdf] thread-draft-opened page=${index + 1} note`);
-        }
-        void texts?.read(index).then((text) => {
-          const insert = text ? InsertPlace.at(text, at) : null;
-          if (!insert) {
-            debugLog(`[pdf] insert-refused reason=no_text page=${index + 1}`);
-            onProblem(NO_TEXT_TO_INSERT_COPY);
-            return endPlaced();
-          }
-          onProblem(null);
-          open({ page: index, insert });
-          debugLog(`[pdf] thread-draft-opened page=${index + 1} insert`);
-        });
+        onProblem(null);
+        open({ page: index, insert });
+        debugLog(`[pdf] thread-draft-opened page=${index + 1} insert`);
+      });
+    };
+    return {
+      onStamp: (index, at, box) => {
+        press(index, at, box);
+        return Promise.resolve(null);
       },
     };
   }, [inHand, held, texts, open, endPlaced, onProblem]);

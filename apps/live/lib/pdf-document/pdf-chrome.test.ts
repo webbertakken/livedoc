@@ -400,7 +400,7 @@ describe("a PDF document's menus and toolbar", () => {
     expect(labels('editing')).not.toContain('Highlight');
   });
 
-  // keyboard-shortcuts.md "Tools": Select V, Highlight U, Drawing D, Text X, Stamp K, Cloud Q, Note S; "Fields": Highlight fields ⇧L; the modes' keys are a text document's.
+  // keyboard-shortcuts.md "Tools": Select V, Highlight U, Drawing D, Text X, Stamp K, Sign G, Cloud Q, Note S; "Fields": Highlight fields ⇧L; the modes' keys are a text document's.
   it('keeps the tools’ own keys and the modes’ shared ones', () => {
     expect(PDF_TOOL_KEYS).toEqual({
       select: 'v',
@@ -408,6 +408,7 @@ describe("a PDF document's menus and toolbar", () => {
       drawing: 'd',
       text: 'x',
       stamp: 'k',
+      sign: 'g',
       cloud: 'q',
       note: 's',
       highlightFields: 'l',

@@ -137,7 +137,8 @@ export function usePdfCustomStamps({
     };
   }, [enabled, sections, urls, cellOf]);
 
-  /** Places a custom stamp where a press lands: its picture sent for the document first, then the mark. */
+  /** Places a custom stamp where a press lands: its picture sent for the document first, then the mark; answers its
+   *  id, or null where none was made. */
   const place = useCallback(
     (
       ready: Ready,
@@ -146,10 +147,10 @@ export function usePdfCustomStamps({
       // Who places it, and their stamp identity, for one that shows who and when.
       by: { author: string; authorKey: string | null; identity?: StampIdentity },
       onProblem: (problem: string | null) => void,
-    ) => {
-      if (!home || !ready.pages[where.index] || sending.current) return;
+    ): Promise<string | null> => {
+      if (!home || !ready.pages[where.index] || sending.current) return Promise.resolve(null);
       sending.current = true;
-      void placePicturedStamp({
+      return placePicturedStamp({
         ready,
         stamp,
         bytes: () => customStampPicture(home.ownerId, stamp),

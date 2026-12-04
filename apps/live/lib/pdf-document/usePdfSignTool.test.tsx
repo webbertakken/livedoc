@@ -192,6 +192,27 @@ describe('the Sign control', () => {
     expect(track).toHaveBeenCalledWith('UI', 'Opened', 'PdfDocumentSignatureDialog');
   });
 
+  // keyboard-shortcuts.md "Tools": G takes the Sign tool, or with none kept opens Add signature.
+  it('is taken by G holding the signature it shows, never put down by it', async () => {
+    const { hook, pickTool } = signTool({ inHand: 'sign' });
+    await vi.waitFor(() =>
+      expect(hook.result.current.actions[SIGN_TOOLS]!.label).toBe('Sign: Signature'),
+    );
+    let taken = false;
+    act(() => void (taken = hook.result.current.takeByKey()));
+    expect(taken).toBe(true);
+    expect(pickTool).toHaveBeenLastCalledWith('sign');
+  });
+
+  it('opens Add signature by G with none kept, and takes nothing by G where signing is not offered', async () => {
+    api.apiListCustomStamps.mockResolvedValue([]);
+    const { hook } = signTool();
+    await vi.waitFor(() => expect(hook.result.current.actions[SIGN_TOOLS]).toBeDefined());
+    act(() => void hook.result.current.takeByKey());
+    expect(hook.result.current.dialog).toMatchObject({ open: true, kind: 'signature' });
+    expect(signTool({ home: null }).hook.result.current.takeByKey()).toBe(false);
+  });
+
   it('opens its dialog from Insert > Signature and the grid, by kind', async () => {
     const { hook, run } = signTool();
     await vi.waitFor(() => expect(hook.result.current.actions[SIGN_INITIALS]).toBeDefined());
@@ -218,8 +239,11 @@ describe('placing a drawn signature', () => {
   it('places a kept one at its natural size, its picture sent first, counted as Kept, the tool kept', async () => {
     const { hook, doc, pickTool, onProblem } = signTool({ inHand: 'sign' });
     await vi.waitFor(() => expect(hook.result.current.stamping).not.toBeNull());
-    act(() => hook.result.current.stamping!.onStamp(0, { x: 306, y: 396 }, LETTER));
+    let placed: Promise<string | null> = Promise.resolve(null);
+    act(() => void (placed = hook.result.current.stamping!.onStamp(0, { x: 306, y: 396 }, LETTER)));
     await vi.waitFor(() => expect(PdfLiveChanges.marks(doc)).toHaveLength(1));
+    // accessibility.md "Keyboard alone": the press answers the mark it made.
+    await expect(placed).resolves.toBe(PdfLiveChanges.marks(doc)[0]!.id);
     expect(send).toHaveBeenCalledWith(SIGNATURE.picture.key, BYTES);
     expect(PdfLiveChanges.marks(doc)[0]).toMatchObject({
       stamp: SIGNATURE.id,
@@ -237,7 +261,7 @@ describe('placing a drawn signature', () => {
     const field = { name: 'sign', type: 'signature', rect: [100, 100, 400, 200], hidden: false };
     const { hook, doc } = signTool({ inHand: 'sign', fields: [field as unknown as PageField] });
     await vi.waitFor(() => expect(hook.result.current.stamping).not.toBeNull());
-    act(() => hook.result.current.stamping!.onStamp(0, { x: 150, y: 150 }, LETTER));
+    act(() => void hook.result.current.stamping!.onStamp(0, { x: 150, y: 150 }, LETTER));
     await vi.waitFor(() => expect(PdfLiveChanges.marks(doc)).toHaveLength(1));
     expect(PdfLiveChanges.marks(doc)[0]).toMatchObject({ rect: [100, 100, 400, 200] });
     expect(debugLog).toHaveBeenCalledWith('[pdf] signature-placed way=kept field=true');
@@ -246,7 +270,7 @@ describe('placing a drawn signature', () => {
   it('places as on the page where the page’s fields cannot be read', async () => {
     const { hook, doc } = signTool({ inHand: 'sign', fields: new Error('worker gone') });
     await vi.waitFor(() => expect(hook.result.current.stamping).not.toBeNull());
-    act(() => hook.result.current.stamping!.onStamp(0, { x: 306, y: 396 }, LETTER));
+    act(() => void hook.result.current.stamping!.onStamp(0, { x: 306, y: 396 }, LETTER));
     await vi.waitFor(() => expect(PdfLiveChanges.marks(doc)).toHaveLength(1));
     expect(PdfLiveChanges.marks(doc)[0]).toMatchObject({ rect: [216, 366, 396, 426] });
     expect(debugLog).toHaveBeenCalledWith(
@@ -262,7 +286,7 @@ describe('placing a drawn signature', () => {
     act(() => hook.result.current.dialog.onMade({ stamp: once, bytes: BYTES, way: 'typed' }));
     expect(pickTool).toHaveBeenLastCalledWith('sign');
     hook.rerender({ inHand: 'sign' });
-    act(() => hook.result.current.stamping!.onStamp(0, { x: 306, y: 396 }, LETTER));
+    act(() => void hook.result.current.stamping!.onStamp(0, { x: 306, y: 396 }, LETTER));
     await vi.waitFor(() => expect(PdfLiveChanges.marks(doc)).toHaveLength(1));
     expect(kept.readKept).not.toHaveBeenCalled();
     expect(track).toHaveBeenCalledWith('Pdf', 'Added', 'Signature.Typed');
@@ -286,7 +310,7 @@ describe('placing a drawn signature', () => {
     send.mockRejectedValue(new TypeError('offline'));
     const { hook, doc, onProblem } = signTool({ inHand: 'sign' });
     await vi.waitFor(() => expect(hook.result.current.stamping).not.toBeNull());
-    act(() => hook.result.current.stamping!.onStamp(0, { x: 306, y: 396 }, LETTER));
+    act(() => void hook.result.current.stamping!.onStamp(0, { x: 306, y: 396 }, LETTER));
     await vi.waitFor(() => expect(onProblem).toHaveBeenLastCalledWith(SIGNATURE_COPY.not_placed));
     expect(PdfLiveChanges.marks(doc)).toEqual([]);
   });

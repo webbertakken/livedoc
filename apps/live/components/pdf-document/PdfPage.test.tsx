@@ -23,6 +23,7 @@ import type { PdfPageInk, PdfPageTool } from '@/lib/pdf-document/usePdfMarkTools
 import type { PdfPageShaping } from '@/lib/pdf-document/usePdfPageShape';
 import type { PdfPageStamping } from '@/lib/pdf-document/usePdfStampTool';
 import type { PdfPageErasing } from '@/lib/pdf-document/usePdfErase';
+import type { PdfPageKeyPlacing, PdfPagePlacer } from '@/lib/pdf-document/usePdfKeyPlacing';
 import type { PdfPageTyping } from '@/lib/pdf-document/usePdfTyping';
 import type { PdfPageTexts } from '@/lib/pdf-document/pdf-page-texts';
 import type { PdfPageChoosing } from '@/lib/pdf-document/usePdfMarkSelection';
@@ -71,6 +72,8 @@ type Choosing = {
   // The file's fields on the page, and what they are filled with.
   fields?: readonly PageField[];
   filling?: PdfPageFilling | null;
+  // Placing by keyboard: the surface's registry and the mark to focus.
+  keyPlacing?: PdfPageKeyPlacing | null;
 };
 
 async function page(
@@ -93,6 +96,7 @@ async function page(
     erasing = null,
     fields = [],
     filling = null,
+    keyPlacing = null,
   }: Choosing = {},
 ) {
   const onFileMarks = vi.fn();
@@ -143,6 +147,7 @@ async function page(
       peerTexts={[]}
       peerDrafts={[]}
       filling={filling}
+      keyPlacing={keyPlacing}
     />,
   );
   const box = view.container.querySelector<HTMLElement>('[data-pdf-page]')!;
@@ -860,5 +865,169 @@ describe('changing a mark on a page', () => {
     });
     expect(onText).toHaveBeenNthCalledWith(2, 1, { kind: 'drag', at: { x: 180, y: 708 } });
     fireEvent.pointerCancel(box, { pointerId: 1 });
+  });
+});
+
+// accessibility.md "Keyboard alone": Placing by keyboard, at the centre of the page in view; a mark placed by keyboard
+// focused, so selected, once it shows with Select in hand; Signing by keyboard, a control a shown signature field.
+describe('placing on a page by keyboard', () => {
+  const keys = (focusing: PdfPageKeyPlacing['focusing'] = null) => {
+    const placers = new Map<number, PdfPagePlacer>();
+    const placing: PdfPageKeyPlacing = {
+      register: (index, placer) => {
+        if (placer) placers.set(index, placer);
+        else placers.delete(index);
+      },
+      placed: vi.fn(),
+      focusing,
+      focused: vi.fn(),
+    };
+    return { placing, placers };
+  };
+
+  it('offers a placer that presses the tool in hand at the page’s centre, answering its mark', async () => {
+    const { placing, placers } = keys();
+    const onStamp = vi.fn(() => Promise.resolve('m1'));
+    const { view } = await page(
+      'stamp',
+      [],
+      [],
+      false,
+      null,
+      null,
+      null,
+      null,
+      { onStamp },
+      {
+        keyPlacing: placing,
+      },
+    );
+    await expect(placers.get(1)!()).resolves.toBe('m1');
+    expect(onStamp).toHaveBeenCalledWith(1, { x: 306, y: 396 }, [0, 0, 612, 792]);
+    view.unmount();
+    expect(placers.has(1)).toBe(false);
+  });
+
+  it('opens a Text’s box at the page’s centre for typing, making no mark yet', async () => {
+    const { placing, placers } = keys();
+    const typing: PdfPageTyping = {
+      kind: 'text',
+      colour: '#d93025',
+      opacity: 1,
+      size: 12,
+      tip: null,
+      onTip: vi.fn(),
+      onWords: vi.fn(),
+      onTyped: vi.fn(),
+      id: null,
+    };
+    const { view } = await page('text', [], [], false, null, null, null, typing, null, {
+      keyPlacing: placing,
+    });
+    let answer: Promise<string | null> | null = null;
+    act(() => void (answer = placers.get(1)!()));
+    await expect(answer).resolves.toBeNull();
+    const area = view.container.querySelector<HTMLElement>('[data-pdf-typing="text"]');
+    expect(area).not.toBeNull();
+    expect(document.activeElement).toBe(area);
+  });
+
+  it('focuses the control of a mark placed by keyboard once it shows, which selects it', async () => {
+    const { placing } = keys({ page: 1, id: 'm1' });
+    const chose = {
+      mayChange: () => true,
+      chooseAll: vi.fn(),
+      choose: vi.fn(),
+      letGo: vi.fn(),
+      leave: vi.fn(),
+      move: vi.fn(),
+      reshape: vi.fn(),
+      turn: vi.fn(),
+      remove: vi.fn(),
+    };
+    const stamp = Mark.line('arrow', {
+      id: 'm1',
+      page: PAGE.name,
+      line: [100, 700, 200, 700],
+      width: 2,
+      colour: '#d93025',
+      opacity: 1,
+      author: 'Ada',
+      createdAt: 0,
+    })!;
+    const { view } = await page('select', [], [], false, null, null, null, null, null, {
+      marks: [stamp],
+      choosing: chose,
+      keyPlacing: placing,
+    });
+    const control = view.container.querySelector('[data-pdf-mark-control="m1"]');
+    expect(document.activeElement).toBe(control);
+    expect(chose.choose).toHaveBeenCalledWith(1, 'm1', false);
+    expect(placing.focused).toHaveBeenCalledOnce();
+  });
+
+  it('lays a control over each shown signature field with Sign in hand, placing into it', async () => {
+    const { placing } = keys();
+    const field = (name: string, hidden: boolean): PageField => ({
+      name,
+      type: 'signature',
+      rect: [100, 100, 300, 160],
+      value: '',
+      on: null,
+      onValue: '',
+      options: [],
+      label: name === 'sig' ? 'Applicant' : '',
+      readOnly: false,
+      required: false,
+      hidden,
+      multiline: false,
+      comb: false,
+      maxLength: 0,
+      password: false,
+      severalChoices: false,
+      ownValue: false,
+      behaviour: FieldBehaviour.none(),
+    });
+    const onStamp = vi.fn(() => Promise.resolve('m2'));
+    const filling: PdfPageFilling = {
+      filled: new Map(),
+      filling: true,
+      fill: vi.fn(() => true),
+      choosePicture: null,
+      leave: vi.fn(),
+      highlight: false,
+      remembered: NOTHING_REMEMBERED,
+      tab: () => false,
+    };
+    const { view } = await page(
+      'sign',
+      [],
+      [],
+      false,
+      null,
+      null,
+      null,
+      null,
+      { onStamp },
+      {
+        fields: [field('sig', false), field('gone', true)],
+        filling,
+        keyPlacing: placing,
+      },
+    );
+    const controls = view.getAllByRole('button', { name: /^Sign in / });
+    expect(controls.map((control) => control.getAttribute('aria-label'))).toEqual([
+      'Sign in Applicant',
+    ]);
+    await act(async () => fireEvent.click(controls[0]!));
+    expect(onStamp).toHaveBeenCalledWith(1, { x: 200, y: 130 }, [0, 0, 612, 792]);
+    expect(placing.placed).toHaveBeenCalledWith(1, 'm2');
+  });
+
+  it('lays no signature field controls without the Sign tool', async () => {
+    const { view } = await page('stamp', [], [], false, null, null, null, null, {
+      onStamp: vi.fn(() => Promise.resolve(null)),
+    });
+    expect(view.queryByRole('button', { name: /^Sign in / })).toBeNull();
   });
 });

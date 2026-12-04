@@ -28,7 +28,7 @@ export function usePdfPageStamp({
     const box = at ? pageBox() : null;
     if (!at || !box) return true;
     event.preventDefault();
-    stamping.onStamp(index, at, box);
+    void stamping.onStamp(index, at, box);
     return true;
   };
   return { active: stamping !== null, down };

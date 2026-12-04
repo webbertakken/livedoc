@@ -470,7 +470,7 @@ export function usePdfMarkTools({
     [inHand, looks, focusPages, line.colours],
   );
 
-  /** The tools' own keys, outside a field: U, ⇧U, D, ⇧D, Q, X, ⇧X, K, V and Escape, and a corner tool's Enter,
+  /** The tools' own keys, outside a field: U, ⇧U, D, ⇧D, Q, X, ⇧X, K, G, V and Escape, and a corner tool's Enter,
    *  Backspace and Escape while its shape is in the making; true where one was taken. */
   const onKey = (event: KeyboardEvent<HTMLElement>): boolean => {
     if (poly.onKey(event)) return true;
@@ -487,7 +487,9 @@ export function usePdfMarkTools({
     } else if (key === PDF_TOOL_KEYS.stamp && marking && !event.shiftKey) pickTool('stamp');
     else if (key === PDF_TOOL_KEYS.note && marking && !event.shiftKey) pickTool('note');
     else if (key === PDF_TOOL_KEYS.cloud && marking && !event.shiftKey) pickTool('cloud');
-    else if ((key === PDF_TOOL_KEYS.select || key === 'escape') && inHand !== 'select')
+    else if (key === PDF_TOOL_KEYS.sign && marking && !event.shiftKey) {
+      if (!signTool.takeByKey()) return false;
+    } else if ((key === PDF_TOOL_KEYS.select || key === 'escape') && inHand !== 'select')
       pickTool('select');
     else return false;
     event.preventDefault();

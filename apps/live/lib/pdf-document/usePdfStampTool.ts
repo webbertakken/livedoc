@@ -41,9 +41,11 @@ type Ready = Pick<
   'pages' | 'storedFile' | 'binding' | 'undo'
 >;
 
-/** What a page does with a press while the Stamp tool is in hand: places the stamp, in the page's box. */
+/** What a page does with a press while a placing tool is in hand: places its mark, in the page's box, answering the
+ *  id of the mark made, or null where none was (refused, or a draft opened for typing). Enter's placing selects it
+ *  (accessibility.md "Keyboard alone": Placing by keyboard). */
 export type PdfPageStamping = {
-  readonly onStamp: (index: number, at: PagePoint, page: Box) => void;
+  readonly onStamp: (index: number, at: PagePoint, page: Box) => Promise<string | null>;
 };
 
 /** (default) The Stamp control's grid: three stamps to a row. */
@@ -130,18 +132,17 @@ export function usePdfStampTool({
   const { place } = customs;
 
   const onStamp = useCallback(
-    (index: number, at: PagePoint, box: Box) => {
+    async (index: number, at: PagePoint, box: Box): Promise<string | null> => {
       const page = ready?.pages[index];
-      if (!ready || !page) return;
+      if (!ready || !page) return null;
       if (mine) {
-        place(
+        return place(
           ready,
           mine,
           { index, at, box },
           { author, authorKey, identity: identity.identity },
           onProblem,
         );
-        return;
       }
       const made = ready.undo.step({ page: page.name }, () =>
         addStamp(
@@ -162,10 +163,13 @@ export function usePdfStampTool({
         debugLog('[pdf] mark-added kind=stamp');
         track('Pdf', 'Added', `Stamp.${stampKindName(stamp)}`);
         onProblem(null);
-      } else if (made.reason === 'pdf_too_many_marks') {
+        return made.mark.id;
+      }
+      if (made.reason === 'pdf_too_many_marks') {
         debugLog('[pdf] limit-refused name=pdf_too_many_marks');
         onProblem(TOO_MANY_MARKS_COPY);
       } else debugLog(`[pdf] mark-refused name=${made.reason}`);
+      return null;
     },
     [ready, author, authorKey, identity.identity, stamp, mine, place, onProblem],
   );

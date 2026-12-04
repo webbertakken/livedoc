@@ -94,6 +94,29 @@ export function openByPress(
   };
 }
 
+/** The middle of a box in page space: where Enter places the tool in hand while there is no text caret. */
+export function boxCentre([left, bottom, right, top]: Box): PagePoint {
+  return { x: (left + right) / 2, y: (bottom + top) / 2 };
+}
+
+/**
+ * (default) How far up and right of what it points at a Callout placed by Enter opens its box, in points
+ * (accessibility.md "Keyboard alone": Placing by keyboard; "Limits"): half an inch clears the point, still near it.
+ */
+export const PDF_CALLOUT_KEY_REACH_PT = 36;
+
+/** The box Enter opens at `at`: a Text's as a press there; a Callout's pointing at it, its corner up and right of it,
+ *  held to the page. */
+export function openByKey(kind: TypedMarkKind, at: PagePoint, page: Box): TypedOpening {
+  if (kind === 'text') return openByPress('text', at, page);
+  const [left, bottom, right, top] = page;
+  const corner = {
+    x: Math.max(left, Math.min(right, at.x + PDF_CALLOUT_KEY_REACH_PT)),
+    y: Math.max(bottom, Math.min(top, at.y + PDF_CALLOUT_KEY_REACH_PT)),
+  };
+  return openByPress('callout', corner, page, at);
+}
+
 /** The box a drag opens: as wide as the drag and at least as high, from its top left. */
 export function openByDrag(from: PagePoint, to: PagePoint, size: number): TypedOpening {
   return {

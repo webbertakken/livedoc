@@ -51,6 +51,7 @@ import { usePdfDownload } from '@/lib/pdf-document/usePdfDownload';
 import { usePdfSurfacePrint } from '@/lib/pdf-document/usePdfSurfacePrint';
 import { usePdfDarkPages } from '@/lib/pdf-document/usePdfDarkPages';
 import { usePdfMarkRestyle } from '@/lib/pdf-document/usePdfMarkRestyle';
+import { usePdfKeyPlacing } from '@/lib/pdf-document/usePdfKeyPlacing';
 import { usePdfMarkSelection } from '@/lib/pdf-document/usePdfMarkSelection';
 import { usePdfMarkTools } from '@/lib/pdf-document/usePdfMarkTools';
 import { isFillTool } from '@/lib/pdf-document/pdf-fill-pick';
@@ -469,6 +470,14 @@ export function PdfDocumentSurface({
     clearText: textSelection.clear,
     focusPages: focusPagesElement,
   });
+  // accessibility.md "Keyboard alone": Enter places the tool in hand's mark at the centre of the page in view.
+  const keyPlacing = usePdfKeyPlacing({
+    marking,
+    inHand: tools.inHand,
+    page: viewer.page,
+    pages: pagesElement,
+    pickTool: tools.pickTool,
+  });
   // "Changing a mark": the selected marks' colour, fill, size and Format menu looks.
   // "Presence": the page in view, the mode and the mark held, said for the tab this person is on; the others' held marks.
   const presenceFocus = usePdfPresencePlace({
@@ -711,6 +720,7 @@ export function PdfDocumentSurface({
     if (readMode.onKey(event)) return;
     if (reading.onKey(event)) return;
     if (fields.onKey(event)) return;
+    if (keyPlacing.onKey(event)) return;
     tools.onKey(event);
   };
 
@@ -852,6 +862,7 @@ export function PdfDocumentSurface({
                   drafts={drafts}
                   threads={pageThreads}
                   filling={filling}
+                  keyPlacing={keyPlacing.keys}
                 />
                 <PdfThreadMargin
                   threads={threads}

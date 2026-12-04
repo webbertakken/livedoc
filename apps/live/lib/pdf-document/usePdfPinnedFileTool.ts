@@ -96,9 +96,9 @@ export function usePdfPinnedFileTool({
   }, [home, choose, onProblem, pickTool]);
 
   const onStamp = useCallback(
-    (index: number, at: PagePoint, box: Box) => {
+    async (index: number, at: PagePoint, box: Box): Promise<string | null> => {
       const page = ready?.pages[index];
-      if (!ready || !page || !held) return;
+      if (!ready || !page || !held) return null;
       const made = ready.undo.step({ page: page.name }, () =>
         addPinnedFile(
           ready.binding.doc,
@@ -113,10 +113,12 @@ export function usePdfPinnedFileTool({
       if (made.ok) {
         debugLog('[pdf] mark-added kind=pinned');
         track('Pdf', 'Added', 'Mark.PinnedFile');
-        return onProblem(null);
+        onProblem(null);
+        return made.mark.id;
       }
       debugLog(`[pdf] mark-refused name=${made.reason}`);
       if (made.reason === 'pdf_too_many_marks') onProblem(TOO_MANY_MARKS_COPY);
+      return null;
     },
     [ready, held, author, authorKey, pickTool, onProblem],
   );

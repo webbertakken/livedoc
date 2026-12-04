@@ -5,8 +5,17 @@
 // marks what is meant, its second opens the box. Enter starts a new line; Escape, or a press anywhere else, ends the
 // typing, and that press makes nothing else. The words are typed upright on the page as the file has it, so the box
 // turns with a turned view. Its writing direction follows what is typed. A combed fill Text's letters are spaced to
-// its comb (fields.md "Comb spacing").
-import { useContext, useEffect, useRef, useState, type PointerEvent } from 'react';
+// its comb (fields.md "Comb spacing"). Enter on the pages opens the box at the page's centre (accessibility.md "Keyboard
+// alone": Placing by keyboard), through the opener.
+import {
+  useContext,
+  useEffect,
+  useImperativeHandle,
+  useRef,
+  useState,
+  type PointerEvent,
+  type Ref,
+} from 'react';
 import {
   DarkPages,
   PDF_MARK_TEXT_MAX_CHARS,
@@ -26,6 +35,7 @@ import { dragShape, type ScreenBox } from '@/lib/pdf-document/pdf-shape';
 import {
   combSpacing,
   openByDrag,
+  openByKey,
   openByPress,
   pageBoxOf,
   TYPED_FACES,
@@ -34,6 +44,7 @@ import {
   typedOf,
   type TypedOpening,
 } from '@/lib/pdf-document/pdf-typed';
+import type { PdfTypingOpener } from '@/lib/pdf-document/usePdfPageKeyPlacing';
 import type { PdfPageTyping as Typing } from '@/lib/pdf-document/usePdfTyping';
 import { MarkShapes } from './PdfMarksOverlay';
 
@@ -54,6 +65,7 @@ export function PdfPageTyping({
   cssPerPoint,
   pointAt,
   screenBox,
+  opener,
 }: {
   index: number;
   typing: Typing;
@@ -67,6 +79,8 @@ export function PdfPageTyping({
   pointAt: (client: Client) => PagePoint | null;
   // The page's box on screen; null before it is laid out.
   screenBox: () => ScreenBox | null;
+  // How Enter on the pages opens a box here.
+  opener?: Ref<PdfTypingOpener>;
 }) {
   const dark = useContext(PdfLookContext) === 'dark';
   const colour = dark ? DarkPages.hex(typing.colour) : typing.colour;
@@ -82,6 +96,26 @@ export function PdfPageTyping({
   useEffect(() => {
     if (opening) area.current?.focus();
   }, [opening]);
+
+  // Enter's opening: a fill Text where the page sets it, a Text or a Callout by openByKey.
+  useImperativeHandle(
+    opener,
+    () => ({
+      openAt: (at: PagePoint) => {
+        if (typing.fill) {
+          void typing.fill(index, at, page).then((opened) => {
+            setOpening(opened);
+            setWords('');
+          });
+          return;
+        }
+        if (typing.tip) typing.onTip(index, null);
+        setOpening(openByKey(typing.kind, at, page));
+        setWords('');
+      },
+    }),
+    [typing, index, page],
+  );
 
   /** The box typed in ended, by its losing the keys: what it makes handed over. */
   const end = (open: TypedOpening) => {

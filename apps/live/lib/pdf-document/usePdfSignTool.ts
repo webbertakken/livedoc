@@ -196,12 +196,13 @@ export function usePdfSignTool({
   }, []);
 
   const onStamp = useCallback(
-    (index: number, at: PagePoint, box: Box) => {
-      if (!ready || !home || !held || sending.current || !ready.pages[index]) return;
+    (index: number, at: PagePoint, box: Box): Promise<string | null> => {
+      if (!ready || !home || !held || sending.current || !ready.pages[index])
+        return Promise.resolve(null);
       const placing = fresh?.stamp.id === held.id ? fresh : null;
       const isKept = kept.some((stamp) => stamp.id === held.id);
       sending.current = true;
-      void fieldsOf(engine, index)
+      return fieldsOf(engine, index)
         .then((fields) => {
           const field = signatureFieldAt(fields, at);
           return placePicturedStamp({
@@ -336,5 +337,14 @@ export function usePdfSignTool({
     [managing, enabled, ownerId, kept, urls, ask],
   );
 
-  return { actions, choices, stamping, dialog, manageDialog };
+  /** G (keyboard-shortcuts.md "Tools"): the Sign tool taken holding the signature it shows, or, with none kept, Add
+   *  signature; false where signing is not offered here. */
+  const takeByKey = useCallback((): boolean => {
+    if (!enabled) return false;
+    if (held) pickTool('sign');
+    else ask('signature');
+    return true;
+  }, [enabled, held, pickTool, ask]);
+
+  return { actions, choices, stamping, dialog, manageDialog, takeByKey };
 }

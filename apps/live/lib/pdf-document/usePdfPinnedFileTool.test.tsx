@@ -84,7 +84,10 @@ describe('usePdfPinnedFileTool', () => {
     expect(send).toHaveBeenCalled();
     expect(picked).toEqual(['pinned']);
     expect(hook.result.current.actions[TOOL_PINNED_FILE]!.checked).toBe(true);
-    act(() => hook.result.current.stamping!.onStamp(0, { x: 100, y: 500 }, BOX));
+    let placed: Promise<string | null> = Promise.resolve(null);
+    act(() => void (placed = hook.result.current.stamping!.onStamp(0, { x: 100, y: 500 }, BOX)));
+    // accessibility.md "Keyboard alone": the press answers the mark it made.
+    await expect(placed).resolves.toBe(PdfLiveChanges.marks(doc)[0]!.id);
     expect(PdfLiveChanges.marks(doc)).toEqual([
       expect.objectContaining({
         kind: 'pinned',

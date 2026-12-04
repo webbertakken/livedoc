@@ -75,7 +75,8 @@ Acrobat has a key for a function LiveDoc has, the key is Acrobat's, unless the b
 | Cycle the shapes                                     | ⇧D               | The same                 | Reviewing | built     |
 | Cloud                                                | Q                | The same                 | Reviewing | built     |
 | Stamp                                                | K                | K or J                   | Reviewing | built     |
-| Sign                                                 | G `(default)`    | None                     | Reviewing | specified |
+| Sign                                                 | G `(default)`    | None                     | Reviewing | built     |
+| Place the tool's mark at the caret or page's centre  | Enter            | None                     | Reviewing | built     |
 | Edit text                                            | T                | The same                 | Editing   | specified |
 | Object tool                                          | O                | R, O                     | Editing   | specified |
 | Link                                                 | L                | The same                 | Editing   | specified |
