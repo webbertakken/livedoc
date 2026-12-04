@@ -183,7 +183,7 @@ function SignatureForm({
                     aria-checked={form.face === face}
                     aria-label={face}
                     onClick={() => form.setFace(face)}
-                    className={`${pill(form.face === face)} h-prominent truncate text-left`}
+                    className={`h-prominent truncate rounded-control border bg-(--pdf-paper) px-3 text-left text-dialog-title outline-none focus-visible:ring-2 focus-visible:ring-(--office-focus) ${form.face === face ? 'border-(--office-focus) ring-2 ring-(--office-focus)' : 'border-(--office-line)'}`}
                     style={{ fontFamily: `"LiveDoc ${face}", cursive`, color: form.colour }}
                   >
                     {form.name.trim() || face}

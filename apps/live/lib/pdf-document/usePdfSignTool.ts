@@ -69,6 +69,8 @@ const SIGN_COLUMNS = 3;
 /** The kept signature last taken, kept in the browser for every PDF; `newest` until one is taken. */
 const NEWEST = 'newest';
 const pick = createToolPick<string>('livedoc:v2:pdf-sign', [NEWEST], CustomStamp.isId);
+// A hook by its name, so the compiler keeps it a hook: never `pick.use()` in a render.
+const useSignPick = pick.use;
 export const resetSignPick = pick.reset;
 
 /** A way's name in telemetry (signing.md "Telemetry and observability": `Signature.<Drawn|Typed|Uploaded|Kept>`). */
@@ -114,7 +116,7 @@ export function usePdfSignTool({
   const ownerId = home?.ownerId ?? '';
   const all = useCustomStamps(ownerId, enabled);
   const kept = useMemo(() => signingOrder(all), [all]);
-  const picked = pick.use();
+  const picked = useSignPick();
   // One just made: held until placed, its way said with its first placing.
   const [fresh, setFresh] = useState<SignaturePlaced | null>(null);
   const [asking, setAsking] = useState<SigningKind | null>(null);

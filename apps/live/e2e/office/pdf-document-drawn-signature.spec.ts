@@ -85,7 +85,7 @@ test('a signature is drawn, kept, placed, and leaves as a stamp with its picture
   await expect(dialog).toBeHidden();
   const control = page.getByRole('button', { name: 'Sign: Signature', exact: true });
   await expect(control).toHaveAttribute('aria-pressed', 'true');
-  await pressAt(page, first, [0.3, 0.7]);
+  await pressAt(page, first, [0.3, 0.3]);
   const stamp = page.locator(`${PAGE_ONE} [data-pdf-mark-kind="stamp"]`);
   await expect(stamp).toHaveCount(1);
   await expect(stamp.locator('[data-pdf-stamp-picture]')).toHaveCount(1);
@@ -113,7 +113,7 @@ test('a signature is drawn, kept, placed, and leaves as a stamp with its picture
   await initials.getByRole('checkbox', { name: 'Keep these initials' }).uncheck();
   await initials.getByRole('button', { name: 'Place', exact: true }).click();
   await expect(initials).toBeHidden();
-  await pressAt(page, first, [0.7, 0.7]);
+  await pressAt(page, first, [0.7, 0.3]);
   await expect(stamp).toHaveCount(2);
   await expect(page.getByRole('button', { name: 'Sign: Signature', exact: true })).toHaveAttribute(
     'aria-pressed',
