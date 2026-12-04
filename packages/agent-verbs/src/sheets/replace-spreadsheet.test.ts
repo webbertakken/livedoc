@@ -13,7 +13,7 @@ type Seen = { method: string; path: string; body: unknown };
 
 const SHEETS = '/documents/book1/workbook/sheets';
 
-function server(rev = 4, refuse?: (seen: Seen) => boolean, format = 'ods') {
+function server(rev = 4, refuse?: (seen: Seen) => boolean, format = 'ods', status = 409) {
   const seen: Seen[] = [];
   const api = fakeApi(
     new Proxy(
@@ -32,7 +32,7 @@ function server(rev = 4, refuse?: (seen: Seen) => boolean, format = 'ods') {
                 : null,
           };
           seen.push(one);
-          if (refuse?.(one)) return Response.json({ error: 'sheets_full' }, { status: 409 });
+          if (refuse?.(one)) return Response.json({ error: 'sheets_full' }, { status });
           if (one.path === '/documents/book1/workbook')
             return Response.json({
               workbook: { format },
@@ -137,6 +137,11 @@ describe('replaceSpreadsheet', () => {
     );
     expect(replaced).toMatchObject({ ok: false, stale: false });
     expect(seen).toEqual([]);
+  });
+
+  it('throws a refused credential, as the sync reads one', async () => {
+    const { api } = server(4, () => true, 'ods', 401);
+    await expect(replaceSpreadsheet(api, input(4), 'cli', () => {})).rejects.toThrow();
   });
 
   it("takes back what it made when a door refuses, and says the api's words", async () => {

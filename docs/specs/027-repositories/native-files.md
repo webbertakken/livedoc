@@ -427,8 +427,24 @@ moved since the record (default).
     LiveDoc's, and the file's is a [lost local value](repository-link.md#merging), noted on the cell as its note
     "Not applied from <path>: <the file's input>", and reported
     `? <path>: <sheet>!<cell> changed here and in LiveDoc; LiveDoc's kept, the file's noted on it`.
+  - **How a sheet is read** (default): the command line reads the base and the file as File › Open reads them, and
+    the spreadsheet's sheets as they stand. A sheet's rows run to its last row holding a cell; a row reads as each
+    cell's input as typed (a formula in its own sheet's places), its columns to its sheet's last column holding a
+    cell. A cell's format compares whole.
+  - **A stretch of rows both changed** (default) merges cell by cell, row by row in order, when the base, the file
+    and LiveDoc hold as many rows there; otherwise LiveDoc's rows stand, and the file's are one lost local value,
+    noted on the stretch's first cell "Not applied from <path>: rows <n>-<m>", reported as a cell is.
+  - **A note on a cell** that holds one already (default) goes after LiveDoc's note, a blank line between.
+  - **A formula the file wrote** (default) reads in LiveDoc the cells it reads in the file: each reference follows
+    its row and column to the spreadsheet's (columns by place). One that reads a row LiveDoc does not hold, a table,
+    or a sheet the merge cannot pair is not written: an item `a formula` with its cell.
+  - **Columns** (default) are the file's change when its sheet's last column holding a cell differs from the base's;
+    a column moved reads as its cells changed. A sheet whose columns changed merges no cells: an item `columns`.
+  - **A sheet** is the item `a sheet` when only one of the base and the file holds it, or they hold it in a
+    different place (default); a sheet LiveDoc no longer holds that the file changed is that item too.
   - The writes go as one write a sheet, credited to the person or token syncing, based on the revision the merge
-    read; a spreadsheet that moved meanwhile is merged again, up to `SYNC_MERGE_ATTEMPTS` times.
+    read (a strict [sheet changeset](../024-agents/agent-changesets.md#a-sheets-changesets)); a spreadsheet that
+    moved meanwhile is merged again, up to `SYNC_MERGE_ATTEMPTS` times.
   - **Every other kind of change** the file holds against the base is not applied, never dropped in silence: the file
     is kept, its record unmoved, and the report lists each item under the file's line, as a text document's do:
     `a sheet` (added, removed, renamed or moved), `columns` (added, removed or moved), `layout` (sizes, hidden,
@@ -442,7 +458,8 @@ moved since the record (default).
   **`--take livedoc <path>`** writes the spreadsheet's bytes over the file.
 - **The base** is found as a text document's is ([A text document](#a-text-document)); without one the merge is
   baseless: LiveDoc's cells stand, every cell where the file differs is a lost local value, and every other
-  difference is an item not applied.
+  difference is an item not applied; rows pair by place, and the file's rows past LiveDoc's last are the item
+  `rows` (default).
 
 ## Renames and moves
 

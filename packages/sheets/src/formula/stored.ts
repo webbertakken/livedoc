@@ -444,6 +444,47 @@ export function shiftForCopy(
   });
 }
 
+/** Where each place of one workbook is in another: a sheet's id, a row's or column's index there; null when none. */
+export type PlaceMap = {
+  sheet(fromId: string): string | null;
+  row(fromSheetId: string, index: number): number | null;
+  col(fromSheetId: string, index: number): number | null;
+};
+
+// A formula carried from one workbook to another (native-files.md "A spreadsheet", both moved: "A formula the file
+// wrote"): each reference reads, through `place`, the cells it read where it came from. None when one reference cannot
+// be followed (a row or sheet `place` does not hold, a table, a sheet named only by its title), so nothing reads
+// #REF! in silence.
+export function carryFormula(
+  stored: StoredFormula,
+  from: SheetsCtx,
+  to: SheetsCtx,
+  place: PlaceMap,
+): StoredFormula | null {
+  let lost = false;
+  const carried = mapFormulaRefs(stored, (ref) => {
+    const pos = ref.t === undefined ? resolveRef(ref, from) : null;
+    const fromId =
+      pos && (pos.sheet === null ? from.own.id : 'id' in pos.sheet ? pos.sheet.id : null);
+    const toId = fromId === null || fromId === undefined ? null : place.sheet(fromId);
+    if (!pos || !fromId || !toId) {
+      lost = true;
+      return null;
+    }
+    const moved: PosRef = { ...pos, sheet: toId === to.own.id ? null : { id: toId } };
+    const at = (v: number | undefined, axis: 'row' | 'col') =>
+      v === undefined ? undefined : (place[axis](fromId, v) ?? -1);
+    moved.r1 = at(pos.r1, 'row');
+    moved.r2 = at(pos.r2, 'row');
+    moved.c1 = at(pos.c1, 'col');
+    moved.c2 = at(pos.c2, 'col');
+    const encoded = encodeRef(moved, to);
+    if (!encoded) lost = true;
+    return encoded;
+  });
+  return lost ? null : carried;
+}
+
 // Whether a formula reads any reference into `sheetId` (its own sheet when the formula is there).
 export function formulaReadsSheet(stored: StoredFormula, ownId: string, sheetId: string): boolean {
   return stored.r.some((ref) => (ref.s ?? (ref.st === undefined ? ownId : undefined)) === sheetId);

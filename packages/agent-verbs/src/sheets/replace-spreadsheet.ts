@@ -4,7 +4,7 @@
 // workbook's own doors in place of every sheet (the shared flow, `importSheets`), the workbook converted to the file's
 // standard, and each sheet's comment threads posted once its cells are there. A spreadsheet that moved past `baseRev`
 // is refused as stale before anything changes.
-import type { ApiClient } from '@livedoc/api-client';
+import { ApiError, type ApiClient } from '@livedoc/api-client';
 import {
   CLIENT_HEADER,
   type WorkbookResponse,
@@ -202,7 +202,7 @@ export async function replaceSpreadsheet(
     };
   } catch (error) {
     const refusal = apiRefusalOf(error);
-    if (!refusal) throw error;
+    if (!refusal || (error as ApiError).status === 401) throw error;
     return refused(refusal.code, `Nothing was replaced: ${refusal.message}`);
   }
 }

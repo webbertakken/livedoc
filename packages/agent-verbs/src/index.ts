@@ -106,6 +106,8 @@ export {
   fileTooLarge,
   importSpreadsheet,
   replaceSpreadsheet,
+  mergeSpreadsheet,
+  SYNC_MERGE_ATTEMPTS,
   SPREADSHEET_FILE_BYTES_MAX,
   readSheet,
   readSheets,
@@ -119,6 +121,8 @@ export {
   type SheetRead,
   type SheetRefusal,
   type ReplacedSpreadsheet,
+  type MergedSpreadsheet,
+  type MergeSpreadsheetInput,
 } from './sheets';
 export * from './forms';
 export * from './storm';

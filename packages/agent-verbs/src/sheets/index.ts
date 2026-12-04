@@ -13,3 +13,4 @@ export * from './sheet-chart-objects';
 export * from './live-charts';
 export * from './import-spreadsheet';
 export * from './replace-spreadsheet';
+export * from './merge-spreadsheet';
