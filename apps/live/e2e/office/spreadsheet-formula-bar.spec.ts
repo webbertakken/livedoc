@@ -140,3 +140,51 @@ test('array entry, shown formulas and F4 redo', async ({ page, pageErrors }) => 
   await expect(bar).toHaveValue('kept');
   expectNoPageErrors(pageErrors);
 });
+
+// View › Show › Formula Bar (surface.md "Formula bar", D801): hidden and kept hidden in the browser, a cell still
+// edited in place, F6 never lands in the hidden bar; shown again from the same item.
+test('View › Show › Formula Bar hides the bar, kept across a reload, and shows it again', async ({
+  page,
+  pageErrors,
+}) => {
+  test.setTimeout(120_000);
+  await page.setViewportSize({ width: 1280, height: 860 });
+  await page.goto('/new?kind=spreadsheet');
+  await page.waitForURL(/\/document\//);
+  await expect(page.locator(READY)).toBeVisible();
+  const bar = page.getByRole('textbox', { name: 'Formula bar' });
+  const item = async () => page.getByRole('menuitemcheckbox', { name: 'Formula Bar', exact: true });
+  const openShow = async () => {
+    await page
+      .getByRole('menubar', { name: 'Menu bar' })
+      .getByRole('menuitem', { name: 'View' })
+      .click();
+    await page.getByRole('menuitem', { name: 'Show', exact: true }).click();
+  };
+  await openShow();
+  await expect(await item()).toHaveAttribute('aria-checked', 'true');
+  await (await item()).click();
+  await expect(bar).toBeHidden();
+
+  await page.reload();
+  await expect(page.locator(READY)).toBeVisible();
+  await expect(bar).toBeHidden();
+  const grid = page.getByRole('grid');
+  await grid.focus();
+  await page.keyboard.type('Here');
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('gridcell', { name: 'A1 Here' })).toHaveCount(1);
+  for (let i = 0; i < 6; i++) {
+    await page.keyboard.press('F6');
+    expect(await page.evaluate(() => document.activeElement?.getAttribute('aria-label'))).not.toBe(
+      'Formula bar',
+    );
+  }
+  await page.screenshot({ path: test.info().outputPath('formula-bar-hidden.png') });
+
+  await openShow();
+  await expect(await item()).toHaveAttribute('aria-checked', 'false');
+  await (await item()).click();
+  await expect(bar).toBeVisible();
+  expectNoPageErrors(pageErrors);
+});

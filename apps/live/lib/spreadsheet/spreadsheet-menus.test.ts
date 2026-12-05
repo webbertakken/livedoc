@@ -209,6 +209,8 @@ describe('spreadsheetMenus', () => {
       'copy',
       // Edit › Find and Replace: a Viewer's finds only (data-tools.md "Find and replace").
       'find-and-replace',
+      // View › Show › Formula Bar: the person's own (surface.md "Formula bar", D801).
+      'show-formula-bar',
       'show-formulas',
       // View › Show › Protected Ranges: the person's own view (data-tools.md "Protected ranges").
       'show-protected-ranges',
