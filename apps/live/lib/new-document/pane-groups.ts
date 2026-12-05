@@ -44,7 +44,7 @@ function sheetTemplateOf(kind: PlanTemplateKind) {
 }
 
 // The spreadsheet templates under their sheet templates' groups, each group in the sheet templates' order.
-function spreadsheetGroups(): PaneGroup[] {
+export function spreadsheetGroups(): PaneGroup[] {
   const made = PLAN_TEMPLATE_KINDS.filter(isSpreadsheetTemplateKind).flatMap((kind) => {
     const sheet = sheetTemplateOf(kind);
     return sheet ? [{ kind, sheet }] : [];

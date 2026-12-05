@@ -1,10 +1,11 @@
 import type { Page } from '@playwright/test';
 import { expect, expectNoPageErrors, test, untilHydrated } from '../fixtures';
 import { NEW_EDITOR } from '../new-document-open';
+import { officeMenuItem } from './office-menus';
 
 // The spreadsheet templates (docs/specs/029-sheets/templates.md): New Document's Spreadsheet pane lists them under
 // Money, Work, and People and Life, and a card makes a spreadsheet of one sheet filled from its sheet template, its
-// chart a chart of the sheet; `/new?template=` makes one too.
+// chart a chart of the sheet; `/new?template=` makes one too, and File › New opens the gallery's page.
 
 test.use({ colorScheme: 'dark' });
 
@@ -52,6 +53,44 @@ test('/new?template= makes a spreadsheet template', async ({ page, pageErrors })
   await page.waitForURL(/\/document\//);
   await expectBudget(page);
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Untitled Budget Planner');
+  expectNoPageErrors(pageErrors);
+});
+
+test('File › New opens the gallery’s page in a new tab, where a card makes that template', async ({
+  page,
+  pageErrors,
+}) => {
+  test.setTimeout(120_000);
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto('/new?kind=spreadsheet');
+  await page.waitForURL(/\/document\//);
+  await expect(page.locator(READY)).toBeVisible({ timeout: 30_000 });
+  const [blank] = await Promise.all([
+    page.context().waitForEvent('page'),
+    (await officeMenuItem(page, ['File', 'New', 'Spreadsheet'])).click(),
+  ]);
+  await blank.waitForURL(/\/document\//, { timeout: 30_000 });
+  await expect(blank.locator(READY)).toBeVisible({ timeout: 30_000 });
+  await blank.close();
+  const [gallery] = await Promise.all([
+    page.context().waitForEvent('page'),
+    (await officeMenuItem(page, ['File', 'New', 'From Template Gallery'])).click(),
+  ]);
+  await gallery.waitForURL(/\/new\?gallery=spreadsheet/);
+  await expect(gallery.getByRole('heading', { level: 1 })).toHaveText('Template gallery');
+  await expect(gallery.getByRole('heading', { level: 2 })).toHaveText([
+    'Start a new spreadsheet',
+    'Money',
+    'Work',
+    'People and Life',
+  ]);
+  await gallery.screenshot({ path: test.info().outputPath('spreadsheet-gallery.png') });
+  await gallery.getByRole('button', { name: 'Budget Planner' }).click();
+  await gallery.waitForURL(/\/document\//, { timeout: 30_000 });
+  await expectBudget(gallery);
+  // Back returns to the gallery the choice was made in.
+  await gallery.goBack();
+  await expect(gallery.getByRole('heading', { level: 1 })).toHaveText('Template gallery');
   expectNoPageErrors(pageErrors);
 });
 
