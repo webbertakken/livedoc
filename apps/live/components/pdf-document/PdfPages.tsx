@@ -86,6 +86,7 @@ export function PdfPages({
   threads = null,
   filling = null,
   keyPlacing = null,
+  editing = false,
 }: {
   // Hands the scroller to the view that lays the pages out and scrolls them.
   attach: (element: HTMLDivElement | null) => void;
@@ -101,7 +102,7 @@ export function PdfPages({
   // The pages' own keys (usePdfPagesInput.ts).
   onKeyDown: (event: KeyboardEvent<HTMLDivElement>) => void;
   pages: readonly PageInfo[];
-  engine: Pick<PdfEngine, 'selectText' | 'fileMarks' | 'links' | 'fields'>;
+  engine: Pick<PdfEngine, 'selectText' | 'fileMarks' | 'links' | 'fields' | 'pageTextBoxes'>;
   drawer: PdfPageDrawer;
   // The marks a person may change, by page: LiveDoc's and the file's own read as each page is drawn.
   marks: PdfChangeableStore;
@@ -139,6 +140,8 @@ export function PdfPages({
   filling?: PdfPageFilling | null;
   // Placing by keyboard (accessibility.md "Keyboard alone"): each page's placer and the mark it focuses.
   keyPlacing?: PdfPageKeyPlacing | null;
+  // The person is in Editing: each page shows its text as text boxes (editing-text.md "Text boxes").
+  editing?: boolean;
 }) {
   const scroller = useRef<HTMLDivElement | null>(null);
   const ref = useCallback(
@@ -266,6 +269,7 @@ export function PdfPages({
                   threads={threads}
                   filling={filling}
                   keyPlacing={keyPlacing}
+                  editing={editing}
                 />
               );
             })

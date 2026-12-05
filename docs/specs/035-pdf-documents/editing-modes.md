@@ -5,9 +5,10 @@ in Reviewing or Viewing, the switch and its keys for Reviewing and Viewing. Edit
 room checks what a Participant's update touches, it takes a PDF's changes from Editors alone, so a Participant is
 drawn Viewing; the ruling (F7: a Participant does all of Reviewing) stands.
 
-Until Editing is switched on, what it already holds (Tools > Flatten) is built and reachable only through a
-**test-only switch**: the browser session's `livedoc:test:pdf-editing` (`sessionStorage`) set to `1` before the page
-loads makes Editing choosable for an Editor, for the end-to-end tests alone. Nothing a person sees sets it.
+Until Editing is switched on, what it already holds (Tools > Flatten, a page's text shown as text boxes) is built
+and reachable only through a **test-only switch**: the browser session's `livedoc:test:pdf-editing`
+(`sessionStorage`) set to `1` before the page loads makes Editing choosable for an Editor, for the end-to-end tests
+alone. Nothing a person sees sets it.
 
 How one person works on a [PDF document](pdf-document.md) right now. Webber asked for "a mode where you read, mark
 text, fill forms, place comments and sign, but also a mode for real editing"; ruling C2 names them **Reviewing** and
@@ -124,7 +125,7 @@ The modes line up with the access levels (F7, ruled: a Participant does all of R
 ## Errors
 
 - A change refused for the level is dropped where it was made
-  ([Live editing and storage](live-editing-and-storage.md#limits)) with the toast "You can view this PDF, but not change it." (a
-  Viewer) or "You can review this PDF, but not edit its pages." (a Participant).
+  ([Live editing and storage](live-editing-and-storage.md#limits)) with the toast "You can view this PDF, but not change
+  it." (a Viewer) or "You can review this PDF, but not edit its pages." (a Participant).
 - A level lowered while a person is in a mode it no longer reaches moves them to their starting mode, as the shell
   does for every kind, with the same toast.

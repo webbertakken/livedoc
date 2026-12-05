@@ -6,7 +6,7 @@
 // them, as a tab list's do; each tab has its menu (spreadsheet.md "Sheets in the sheet bar"). Each tab shows who else
 // is on that sheet, in their colour (sheet-store.md "Live for everyone"). Its end keeps room for the selection's
 // summary, drawn there by the open sheet (SheetBarSummary).
-import { useContext, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
+import { useContext, useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { lucideMenu, lucidePlus } from '@livedoc/icons/lucide';
 import { Tooltip, lucideGlyph } from '@livedoc/ui';
 import { shownTabs } from '@/lib/spreadsheet/sheet-bar-places';
@@ -15,7 +15,7 @@ import { CopyToDialog } from './CopyToDialog';
 import { SheetBarTab as TabFace } from './SheetBarTab';
 import { SheetTabColour } from './SheetTabColour';
 import { SheetTabMenu, type SheetTabMenuAt } from './SheetTabMenu';
-import { ProtectSheetContext } from './protect-sheet-channel';
+import { SheetTabContext, useSheetTabHeard } from './sheet-tab-channel';
 import type { SheetBarActions } from './useSheetBarActions';
 import type { SheetCopyTo } from './useSheetCopyTo';
 import type { SheetFormLinks } from './useSheetFormLinks';
@@ -64,7 +64,10 @@ export function SheetBar({
 }) {
   const list = useRef<HTMLDivElement | null>(null);
   const [menu, setMenu] = useState<SheetTabMenuAt | null>(null);
-  const protectSheet = useContext(ProtectSheetContext);
+  // What the open sheet's panels hear from a tab's menu (D809): the rest is dimmed.
+  const sheetTab = useContext(SheetTabContext);
+  const protectHeard = useSheetTabHeard(sheetTab, 'protect');
+  const commentsHeard = useSheetTabHeard(sheetTab, 'view-comments');
   // The tab whose colour is being picked, and the tab the picker hangs from.
   const [colouring, setColouring] = useState<{ tabId: string; anchor: HTMLElement } | null>(null);
   // All Sheets' button, which its list opens above.
@@ -80,6 +83,15 @@ export function SheetBar({
     onSelect(next.id);
     focusTab(next.id);
   };
+  // Alt+Shift+S (D818): the open sheet's menu, at its tab as its arrow opens it; the request taken at once.
+  const menuAsked = actions?.menuAsked ?? false;
+  useEffect(() => {
+    if (!menuAsked || !actions) return;
+    actions.askMenu(false);
+    const face = list.current?.querySelector<HTMLElement>(`[data-sheet-tab="${activeId}"]`);
+    const box = face?.getBoundingClientRect();
+    if (box) setMenu({ tabId: activeId, x: box.left, y: box.top, fromBar: true });
+  }, [menuAsked, actions, activeId]);
   const menuTab = menu ? shown.find((t) => t.id === menu.tabId) : undefined;
   const colourTab = colouring ? tabs.find((t) => t.id === colouring.tabId) : undefined;
   const pickingTab = copyTo?.picking ? tabs.find((t) => t.id === copyTo.picking) : undefined;
@@ -171,7 +183,12 @@ export function SheetBar({
           shownCount={shown.length}
           index={shown.findIndex((t) => t.id === menuTab.id)}
           actions={actions}
-          {...(protectSheet ? { onProtect: protectSheet.open } : {})}
+          {...(sheetTab && protectHeard
+            ? { onProtect: (id: string) => sheetTab.open('protect', id) }
+            : {})}
+          {...(sheetTab && commentsHeard
+            ? { onViewComments: (id: string) => sheetTab.open('view-comments', id) }
+            : {})}
           {...(formLinks?.takes.has(menuTab.id)
             ? { onUnlinkForm: formLinks.unlink ? () => formLinks.unlink!(menuTab.id) : null }
             : {})}

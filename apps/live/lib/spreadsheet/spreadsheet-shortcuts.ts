@@ -125,7 +125,7 @@ export const SPREADSHEET_SHORTCUTS: readonly ShortcutRow[] = [
     'Ctrl+Shift+F',
     'Ctrl+Shift+F',
     'Ctrl+Shift+F',
-    'specified',
+    'built',
   ),
   row(
     'show-or-hide-the-menus',
@@ -134,7 +134,7 @@ export const SPREADSHEET_SHORTCUTS: readonly ShortcutRow[] = [
     '—',
     '⌘+Option+R or Ctrl+Shift+F',
     '—',
-    'specified',
+    'built',
   ),
   row(
     'input-tools',
@@ -784,7 +784,7 @@ export const SPREADSHEET_SHORTCUTS: readonly ShortcutRow[] = [
     'Alt+Shift+S',
     'Option+Shift+S',
     'Ctrl+Shift+S',
-    'specified',
+    'surface',
   ),
   row(
     'context-menu',
@@ -814,7 +814,7 @@ export const SPREADSHEET_SHORTCUTS: readonly ShortcutRow[] = [
     'Ctrl+Alt+=',
     'surface',
   ),
-  row('insert-rows-below', 'Rows and columns', 'Insert rows below', '—', '—', '—', 'specified'),
+  row('insert-rows-below', 'Rows and columns', 'Insert rows below', '—', '—', '—', 'built'),
   row(
     'insert-columns-left',
     'Rows and columns',
@@ -831,7 +831,7 @@ export const SPREADSHEET_SHORTCUTS: readonly ShortcutRow[] = [
     '—',
     '—',
     '—',
-    'specified',
+    'built',
   ),
   row(
     'delete-rows',

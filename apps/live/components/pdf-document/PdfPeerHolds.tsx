@@ -7,9 +7,15 @@
 // pointer is over it. Drawn over the page, never in its way: presses fall through, and assistive technology hears
 // presence from the title row's people.
 import { useEffect, useRef, useState } from 'react';
-import { Mark, type PageMatrix, type PagePoint, type Quad } from '@livedoc/pdf-documents';
+import {
+  Mark,
+  type PageField,
+  type PageMatrix,
+  type PagePoint,
+  type Quad,
+} from '@livedoc/pdf-documents';
 import { OfficePeerTag } from '@/components/office/OfficePeerTag';
-import type { PdfPeerHold } from '@/lib/pdf-document/pdf-presence-held';
+import type { PdfPeerField, PdfPeerHold } from '@/lib/pdf-document/pdf-presence-held';
 
 /** A collaborator in a field of the page: its full name and the box of the place they are in, in page space. */
 export type PdfPeerFieldBox = {
@@ -19,6 +25,18 @@ export type PdfPeerFieldBox = {
   readonly field: string;
   readonly rect: readonly [number, number, number, number];
 };
+
+/** Collaborators in a field of the page, each at the place they are in; a place the page lacks draws nothing. */
+export const peerFieldBoxesOf = (
+  peers: readonly PdfPeerField[],
+  fields: readonly PageField[] | null,
+): readonly PdfPeerFieldBox[] =>
+  peers.flatMap((peer) => {
+    const field = fields?.[peer.at];
+    return field && !field.hidden
+      ? [{ id: peer.id, name: peer.name, color: peer.color, field: field.name, rect: field.rect }]
+      : [];
+  });
 import { PDF_PRESENCE_FRESH_MS } from '@/lib/pdf-document/pdf-presence-store';
 import type { PdfPeerTextQuads } from '@/lib/pdf-document/usePdfPeerTexts';
 import { pointsOf } from './PdfMarksOverlay';

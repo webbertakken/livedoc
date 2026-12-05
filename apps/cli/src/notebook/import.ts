@@ -20,6 +20,7 @@ import {
   type NotebookImportAnswer,
   type VerbContext,
 } from '@livedoc/agent-verbs';
+import { layerFingerprint, type Element } from '@livedoc/document';
 import { ApiError } from '@livedoc/api-client';
 import {
   NOTEBOOK_QUERY,
@@ -73,6 +74,14 @@ async function previousOf(ctx: VerbContext, notebookId: string): Promise<Noteboo
   return notebooks[0] ?? null;
 }
 
+// A tab as the api holds it now: its revision and the fingerprint of its elements ("Importing again").
+async function storedTab(ctx: VerbContext, documentId: string, tabId: string) {
+  const { tab } = await ctx.api.json<{
+    tab: { name: string; rev: number; elements?: Element[] };
+  }>(`${docPath(documentId)}/tabs/${encodeURIComponent(tabId)}`);
+  return { name: tab.name, rev: tab.rev, fingerprint: layerFingerprint(tab.elements ?? []) };
+}
+
 // The tabs the origin names, as they are now: a tab gone reads as missing.
 async function currentTabs(
   ctx: VerbContext,
@@ -83,10 +92,7 @@ async function currentTabs(
   const current: CurrentTab[] = [];
   for (const page of previous.notebookOrigin.pages) {
     if (!listed.has(page.tabId)) continue;
-    const { tab } = await ctx.api.json<{ tab: { name: string; rev: number } }>(
-      `${docPath(previous.documentId)}/tabs/${encodeURIComponent(page.tabId)}`,
-    );
-    current.push({ id: page.tabId, name: tab.name, rev: tab.rev });
+    current.push({ id: page.tabId, ...(await storedTab(ctx, previous.documentId, page.tabId)) });
   }
   return current;
 }
@@ -216,12 +222,16 @@ async function replaceDocument(
   const order = [...pageTabs, ...others.map((t) => t.id)].map((id) =>
     folders.get(id) ? { id, folder: folders.get(id)! } : { id },
   );
+  // Each page as the api holds its tab now, so the next import knows what this one left.
+  const pages: NotebookOriginPage[] = [];
+  for (const t of tabs.filter((t) => t.action !== 'removed')) {
+    const { rev, fingerprint } = await storedTab(ctx, previous.documentId, t.tabId);
+    pages.push({ pageId: t.pageId, tabId: t.tabId, rev, fingerprint });
+  }
   const origin: Omit<NotebookOrigin, 'syncedAt'> = {
     notebookId: notebook.id,
     modifiedAt: o.modifiedAt,
-    pages: tabs
-      .filter((t) => t.action !== 'removed')
-      .map((t): NotebookOriginPage => ({ pageId: t.pageId, tabId: t.tabId, rev: t.rev! })),
+    pages,
   };
   await ctx.api.json(docPath(previous.documentId), {
     method: 'PUT',
@@ -279,7 +289,12 @@ async function createDocument(
       notebookOrigin: {
         notebookId: o.notebook.id,
         modifiedAt: o.modifiedAt,
-        pages: landed.map((l) => ({ pageId: l.pageId, tabId: l.id, rev: 1 })),
+        pages: landed.map((l) => ({
+          pageId: l.pageId,
+          tabId: l.id,
+          rev: 1,
+          fingerprint: layerFingerprint(l.tab.elements),
+        })),
       },
     }),
   });

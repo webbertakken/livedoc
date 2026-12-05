@@ -14,6 +14,7 @@ import type { ShowFormulas } from '@/components/sheets/show-formulas';
 import { SpreadsheetTitleRow } from './SpreadsheetTitleRow';
 import { readScreenReaderSupport } from '@/lib/office/screen-reader-support';
 import { useSpreadsheetZoom } from './spreadsheet-zoom';
+import { resetSpreadsheetCompact } from './useSpreadsheetCompact';
 
 vi.mock('@/lib/telemetry', () => ({ track: vi.fn() }));
 
@@ -24,7 +25,11 @@ const NAVIGATOR_PLATFORM: Record<OfficePlatform, string> = {
   chromeos: 'CrOS',
 };
 
-afterEach(() => vi.restoreAllMocks());
+afterEach(() => {
+  vi.restoreAllMocks();
+  localStorage.clear();
+  resetSpreadsheetCompact();
+});
 
 function Row({
   channel,
@@ -112,6 +117,9 @@ const SHELL_ROWS = new Set([
   'open-revision-history',
   // The title row's own accessibility settings (settings.md "Accessibility settings"), proven below.
   'screen-reader-support',
+  // The title row's own Hide the Menus (surface.md "Layout", D808), proven below.
+  'compact-controls',
+  'show-or-hide-the-menus',
 ]);
 
 describe('the spreadsheet shortcut layer', () => {
@@ -128,6 +136,40 @@ describe('the spreadsheet shortcut layer', () => {
           for (const step of way.steps)
             expect(press(surface, step), `${row.keys[platform]}`).toBe(false);
           expect(run, `${row.id} by ${row.keys[platform]} on ${platform}`).toHaveBeenCalledTimes(1);
+        }
+      }
+    },
+  );
+
+  // keyboard-shortcuts.md "Statuses" (D817): a row Google gives no keys of its own is built by its menu's item, reached
+  // from the keyboard as every item is.
+  it('finds a built item in the menus for every built row with no keys', () => {
+    const items = catalogueItems(spreadsheetMenus('ods', 'en-GB')).map(({ item }) => item);
+    const keyless = BUILT.filter((row) =>
+      (['pc', 'mac', 'chromeos'] as const).every((p) => parseShortcut(row.keys[p]).length === 0),
+    );
+    expect(keyless.map((row) => row.id).sort()).toEqual([
+      'insert-columns-right',
+      'insert-rows-below',
+    ]);
+    for (const row of keyless)
+      expect(items.find((i) => i.id === row.id || i.shortcut === row.id)?.status, row.id).toBe(
+        'built',
+      );
+  });
+
+  it.each(['pc', 'mac', 'chromeos'] as const)(
+    "hides the menus and shows them again by each of Hide the Menus' ways on %s",
+    (platform) => {
+      const { surface } = renderOn(platform);
+      for (const row of SPREADSHEET_SHORTCUTS.filter((r) =>
+        ['compact-controls', 'show-or-hide-the-menus'].includes(r.id),
+      )) {
+        for (const way of parseShortcut(row.keys[platform])) {
+          for (const step of way.steps) press(surface, step);
+          expect(screen.queryByRole('menubar'), row.keys[platform]).toBeNull();
+          for (const step of way.steps) press(surface, step);
+          expect(screen.getByRole('menubar')).toBeTruthy();
         }
       }
     },

@@ -1,0 +1,25 @@
+import { ArticleLayout } from '@/components/ArticleLayout';
+import { SpreadsheetFunctionList } from '@/components/SpreadsheetFunctionList';
+import { helpMetadata } from '@/lib/seo';
+
+export const metadata = helpMetadata({
+  title: 'Spreadsheet Functions',
+  description:
+    'A reference for every function a LiveDoc spreadsheet answers, by category as Insert > Function lists them, each with what it takes, what it does and an example.',
+  path: '/help/tabs/spreadsheets/spreadsheet-functions/',
+});
+
+<ArticleLayout
+  title="Spreadsheet Functions"
+  description="Every function you can use in a spreadsheet formula, by category, with an example."
+  categoryTitle="Tabs"
+  categorySlug="tabs/spreadsheets"
+>
+
+A spreadsheet formula starts with `=` and can use any of the functions below, listed by category as **Insert** > **Function** lists them. They answer as Google Sheets' do, and the **OpenFormula** ones are those only OpenDocument and Excel know. Arguments in `[brackets]` are optional, and `…` means you can give as many as you like. **Help** > **Function List** opens this page.
+
+How to write formulas, refer to cells and other sheets, and use arrays, named ranges and named functions is in [Formulas and Functions](/help/tabs/spreadsheets/formulas-and-functions/).
+
+<SpreadsheetFunctionList />
+
+</ArticleLayout>
