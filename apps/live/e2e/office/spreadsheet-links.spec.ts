@@ -54,6 +54,20 @@ test('links cells to an address and a range, opens, copies and removes them', as
   await expect(card.getByRole('link')).toHaveText('https://docs.nu/');
   await page.screenshot({ path: test.info().outputPath('spreadsheet-link-card.png') });
 
+  // Ctrl+Alt+E, then P: the card takes the focus on its title; Escape gives it back to the grid, the card staying
+  // (office-shell.md "Shortcut layer", D819).
+  await page.getByRole('grid').focus();
+  await page.keyboard.down('Control');
+  await page.keyboard.down('Alt');
+  await page.keyboard.press('KeyE');
+  await page.keyboard.press('KeyP');
+  await page.keyboard.up('Alt');
+  await page.keyboard.up('Control');
+  await expect(card.getByRole('link')).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('grid')).toBeFocused();
+  await expect(card).toBeVisible();
+
   // Insert › Link on D4 to a range of this sheet, picked as typed.
   await select(page, 'D4');
   await (await officeMenuItem(page, ['Insert', 'Link'])).click();

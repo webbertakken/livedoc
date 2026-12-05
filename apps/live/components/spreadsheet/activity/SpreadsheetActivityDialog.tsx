@@ -56,7 +56,7 @@ export function SpreadsheetActivityDialog({
 
   const at = now();
   return (
-    <OfficeDialog open onClose={onClose} title="Activity Dashboard">
+    <OfficeDialog helpArticle="spreadsheetReview" open onClose={onClose} title="Activity Dashboard">
       <div className="flex flex-col gap-4 pt-1" aria-busy={step.kind === 'loading'}>
         <h3 className="text-body font-medium">Editors</h3>
         {step.kind === 'loading' ? <p className="text-body">Loading…</p> : null}

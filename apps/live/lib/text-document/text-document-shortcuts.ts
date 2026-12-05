@@ -1460,7 +1460,7 @@ export const TEXT_DOCUMENT_SHORTCUTS: readonly ShortcutRow[] = [
     'Ctrl+Alt+E, P',
     'Ctrl+⌘+E, P',
     'Ctrl+Alt+E, P',
-    'specified',
+    'built',
   ),
   row(
     'move-focus-out-of-document-text',

@@ -17,7 +17,13 @@ export function PivotDetailsDialog({
 }) {
   const cut = pivotDetailsCut(table);
   return (
-    <OfficeDialog open wide title={PIVOT_DETAILS_TITLE} onClose={onClose}>
+    <OfficeDialog
+      helpArticle="spreadsheetPivots"
+      open
+      wide
+      title={PIVOT_DETAILS_TITLE}
+      onClose={onClose}
+    >
       <div className="min-h-0 overflow-auto rounded-control border border-(--office-line)">
         <table className="w-full border-collapse text-body text-(--office-ink)">
           <thead className="sticky top-0 bg-(--office-chrome)">

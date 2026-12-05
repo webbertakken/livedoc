@@ -493,7 +493,7 @@ export const SPREADSHEET_SHORTCUTS: readonly ShortcutRow[] = [
     'Ctrl+Alt+E, P',
     'Ctrl+⌘+E, P',
     'Ctrl+Alt+E, P',
-    'specified',
+    'built',
   ),
   row(
     'open-filter-dropdown',
