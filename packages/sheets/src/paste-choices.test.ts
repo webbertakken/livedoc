@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { book } from './testing/book';
 import { applySheetWrite, type SheetWrite } from './store';
 import { clipFromRange } from './clipboard';
+import type { PastedCell } from './clipboard-read';
 import { pasteClip, pasteExternal, type PasteMode } from './commands-paste';
 import { pasteChoices, pastedPrint } from './paste-choices';
 import { inputAsText } from './typed-input';
@@ -109,7 +110,7 @@ describe('pasteChoices', () => {
 
   it('offers the choices for formatted cells pasted from elsewhere', () => {
     const t = setup({ C4: 'was' });
-    const rows = [[{ text: '5', format: { b: true } }]];
+    const rows: PastedCell[][] = [[{ text: '5', format: { b: true } }]];
     const as = (mode: PasteMode) => pasteExternal(t.b.wb, t.id, at(3, 2), rows, mode);
     const choices = pasteChoices(t.b.wb, t.id, as('all')!, as)!;
     t.apply({ kind: 'cells', cells: choices.cells.values });
