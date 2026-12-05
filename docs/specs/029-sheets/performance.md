@@ -163,3 +163,6 @@ change until the last link's value arrives (`apps/live/e2e/spreadsheet-live.spec
   web or read another spreadsheet comes from the functions each formula calls, counted once and then moved by the cells
   a change names; only a change that renumbers the workbook (rows, columns, sheets, named functions) reads them again
   (default).
+- A sheet's rows are fitted to their cells from the cells that may need more than the row height (wrapped, tall,
+  turned, or holding a line break): found once, then moved by the cells each change names; a change to rows, columns
+  or sheets finds them again (default).

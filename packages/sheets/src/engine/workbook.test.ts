@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { book } from '../testing/book';
-import { Workbook } from './workbook';
+import { Workbook, WORKBOOK_CHANGES_KEPT } from './workbook';
 import { compileFormula } from '../formula/stored';
 
 describe('values and recalculation', () => {
@@ -169,5 +169,35 @@ describe('values and recalculation', () => {
         [3, 4],
       ],
     });
+  });
+});
+
+// performance.md "Rules": what reads the cells on every change reads only those a change names.
+describe('changedSince', () => {
+  it('names the cells changed after a version, sheet by sheet', () => {
+    const b = book({ A1: '1', B1: '2' });
+    const sheet = b.sheets[0]!;
+    const since = b.wb.version;
+    expect(b.wb.changedSince(sheet.id, since)).toEqual(new Set());
+    b.set('A1', '3');
+    const after = b.wb.version;
+    b.set('B1', '4');
+    const keyOf = (c: number) => `${sheet.layout.rows[0]}:${sheet.layout.cols[c]}`;
+    expect(b.wb.changedSince(sheet.id, since)).toEqual(new Set([keyOf(0), keyOf(1)]));
+    expect(b.wb.changedSince(sheet.id, after)).toEqual(new Set([keyOf(1)]));
+    expect(b.wb.changedSince('another sheet', since)).toEqual(new Set());
+  });
+
+  it('answers all when the workbook was renumbered since, or its changes no longer reach back', () => {
+    const b = book({ A1: '1' });
+    const sheet = b.sheets[0]!;
+    const since = b.wb.version;
+    b.wb.updateSheet({ ...sheet, layout: { ...sheet.layout, rowHeight: 30 } });
+    expect(b.wb.changedSince(sheet.id, since)).toBe('all');
+    const later = b.wb.version;
+    expect(b.wb.changedSince(sheet.id, later)).toEqual(new Set());
+    for (let i = 0; i <= WORKBOOK_CHANGES_KEPT; i++) b.set('A1', String(i));
+    expect(b.wb.changedSince(sheet.id, later)).toBe('all');
+    expect(b.wb.changedSince(sheet.id, b.wb.version - 1)).not.toBe('all');
   });
 });

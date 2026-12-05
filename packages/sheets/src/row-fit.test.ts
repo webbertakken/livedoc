@@ -1,4 +1,5 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
+import { CellMap } from './cells/cell-map';
 import { parseA1 } from './address';
 import { AXIS_SIZE_MAX, ROW_HEIGHT_NEW } from './limits';
 import { cellLines, cellTurn, rowHeights } from './row-fit';
@@ -305,6 +306,28 @@ describe('rowHeights', () => {
     relayout(b, (l) => ({ colSize: { [l.cols[0]!]: 90 } }));
     heightOf(b, 1);
     expect(linesOf(b, 'A1')).not.toBe(first);
+  });
+
+  // performance.md "Rules": nothing a keystroke asks reads every cell.
+  it('reads only the cells a change names once it has fitted the sheet', () => {
+    const b = book({ A1: PROSE, B1: 'x', C1: 'y' });
+    format(b, 'A1', { wr: 'w' });
+    const tall = heightOf(b, 1);
+    const walks = vi.spyOn(CellMap.prototype, 'entries');
+    b.set('B1', 'z');
+    expect(heightOf(b, 1)).toBe(tall);
+    b.set('A2', 'one\ntwo');
+    expect(heightOf(b, 2)).toBeGreaterThan(heightOf(b, 3));
+    b.set('A2', 'one');
+    expect(heightOf(b, 2)).toBe(heightOf(b, 3));
+    format(b, 'A1', {});
+    expect(heightOf(b, 1)).toBe(heightOf(b, 3));
+    expect(walks).not.toHaveBeenCalled();
+    // A row height changed renumbers nothing a cell holds, yet every cell may now be tall for its row.
+    relayout(b, () => ({ rowHeight: 12 }));
+    heightOf(b, 1);
+    expect(walks).toHaveBeenCalled();
+    walks.mockRestore();
   });
 
   it('answers the new row height for a sheet the workbook does not hold', () => {

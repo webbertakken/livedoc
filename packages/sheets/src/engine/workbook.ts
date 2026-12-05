@@ -97,6 +97,9 @@ import { LoopRounds, type LoopCells } from './loop-rounds';
 export type { CellAt, ArrayDialect, WorkbookOptions };
 
 const DEPTH_MAX = 250;
+// The changes a workbook keeps for changedSince: enough for every keystroke between two frames, and the parts of a
+// File › Open landing while the grid is busy. 8 to 1,024; past it a reader reads everything once.
+export const WORKBOOK_CHANGES_KEPT = 64;
 
 // Google's words for a loop, with the loop's path after them.
 const circular = (path: string) => `Circular dependency detected: ${path}`;
@@ -168,6 +171,10 @@ export class Workbook {
   theme: SpreadsheetTheme = STANDARD_THEME;
   // Raised on every change, so views know to read again.
   version = 0;
+  // The cells each change named, oldest first (changedSince), at most WORKBOOK_CHANGES_KEPT of them; a renumbering
+  // starts them afresh. Asked of a version before `changesFrom`, they no longer reach back: everything changed.
+  private changes: { version: number; sheetId: string; keys: readonly string[] }[] = [];
+  private changesFrom = 0;
   // What the formulas call (calledNames): each formula cell's calls by `<sheet>|<key>`, and how many formulas call each
   // name; null until first asked, and again after a change that renumbers the workbook.
   private called: { byCell: Map<string, readonly string[]>; counts: Map<string, number> } | null =
@@ -291,6 +298,9 @@ export class Workbook {
       this.restart(before);
       return;
     }
+    this.changes.push({ version: this.version, sheetId: sheet.id, keys });
+    if (this.changes.length > WORKBOOK_CHANGES_KEPT)
+      this.changesFrom = this.changes.shift()!.version;
     this.extents.delete(sheet.id);
     this.ctxs.clear();
     const ix = layoutIndex(sheet.layout);
@@ -311,6 +321,17 @@ export class Workbook {
     this.cellsChanged(changed);
     // Each changed cell is sent again, whatever it held: a new formula had no value to forget.
     if (this.forgotten) for (const no of changed) this.forgotten.add(no);
+  }
+
+  /** The keys of a sheet's cells changed after version `since`, or 'all' when anything else changed since (its
+   * rows, columns or sheets, renumbering every cell) or the changes kept no longer reach back that far. */
+  changedSince(sheetId: string, since: number): ReadonlySet<string> | 'all' {
+    if (since < this.changesFrom) return 'all';
+    const keys = new Set<string>();
+    for (const change of this.changes)
+      if (change.version > since && change.sheetId === sheetId)
+        for (const key of change.keys) keys.add(key);
+    return keys;
   }
 
   removeSheet(id: string): void {
@@ -1390,6 +1411,8 @@ export class Workbook {
   protected resetAll(): void {
     if (this.forgotten) this.forgotten = null;
     this.called = null;
+    this.changes = [];
+    this.changesFrom = this.version;
     this.nos = new CellNumbers();
     this.vals = new CellValues();
     this.deps = new Dependencies();
