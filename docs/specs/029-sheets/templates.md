@@ -63,6 +63,14 @@ Model and Value Stream make the companion sheets' templates on their own, with n
   card of its preview and its name; a card makes its template through `/new?template=<id>` with the Explorer's place
   ([New Document menu](../013-workspace/new-document-menu.md#the-blanks)) (D521).
 - **`/new?template=<id>`** with one of their ids makes it, as `?kind=spreadsheet` makes a blank.
+- **`/new?gallery=spreadsheet`** is the gallery as a page, as a text document's is
+  ([Where the gallery shows](../034-text-documents/starting-and-finding.md#where-the-gallery-shows)): under the
+  heading "Template gallery", a Blank spreadsheet card, then Money, Work, and People and Life, each card its preview
+  and its name. Choosing one makes it at its own address (`?template=` or `?kind=spreadsheet`, the place kept), so
+  Back from the new spreadsheet returns to the gallery.
+- **File › New** in a spreadsheet: **Spreadsheet** opens `/new?kind=spreadsheet` and **From Template Gallery** opens
+  `/new?gallery=spreadsheet`, each in a new browser tab, as Google's do; counted `UI · Used · SpreadsheetFileNew`
+  and `SpreadsheetFileNewFromGallery`.
 - **Agents**: a create whose one tab names a spreadsheet template and nothing else (the MCP's `create_document`, the
   CLI's `--template`, `POST /api/documents`) makes the spreadsheet: one sheet tab named as its sheet, the sheet, and
   a workbook in en-GB and UTC, as the templates are written (D522). It is filed as a spreadsheet.

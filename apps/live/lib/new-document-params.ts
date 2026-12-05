@@ -52,21 +52,23 @@ export function wizardTextTemplate(search: string): TextDocumentTemplateId | nul
   return isTextDocumentTemplateId(id) ? id : null;
 }
 
-// The text document template gallery as a page (`/new?gallery=text-document`, docs/specs/034-text-documents/
-// starting-and-finding.md "Where the gallery shows"): not a bypass, the page asks which template. Any other value is
-// no gallery, so the wizard shows.
-export function wizardGallery(search: string): 'text-document' | null {
-  return new URLSearchParams(search).get('gallery') === 'text-document' ? 'text-document' : null;
+// A kind's template gallery as a page (`/new?gallery=text-document`, docs/specs/034-text-documents/
+// starting-and-finding.md "Where the gallery shows"; `/new?gallery=spreadsheet`, docs/specs/029-sheets/templates.md
+// "Where they show"): not a bypass, the page asks which template. Any other value is no gallery, so the wizard shows.
+export const TEMPLATE_GALLERIES = ['text-document', 'spreadsheet'] as const;
+export type TemplateGallery = (typeof TEMPLATE_GALLERIES)[number];
+
+export function wizardGallery(search: string): TemplateGallery | null {
+  const asked = new URLSearchParams(search).get('gallery');
+  return TEMPLATE_GALLERIES.find((g) => g === asked) ?? null;
 }
 
-// Where a gallery choice is made: /new asking for the template (or a blank text document), the place kept.
-export function galleryChoiceHref(
-  search: string,
-  choice: TextDocumentTemplateId | 'blank',
-): string {
+// Where a gallery choice is made: /new asking for the template (or the gallery's kind blank), the place kept.
+export function galleryChoiceHref(search: string, choice: string): string {
+  const kind = wizardGallery(search) ?? 'text-document';
   const params = new URLSearchParams(search);
   params.delete('gallery');
-  if (choice === 'blank') params.set('kind', 'text-document');
+  if (choice === 'blank') params.set('kind', kind);
   else params.set('template', choice);
   return `/new?${params.toString()}`;
 }

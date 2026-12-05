@@ -139,12 +139,25 @@ describe('wizardTextTemplate (docs/specs/034-text-documents/starting-and-finding
 describe('the text document gallery page (docs/specs/034-text-documents/starting-and-finding.md "Where the gallery shows")', () => {
   it('reads ?gallery=text-document, and nothing else as a gallery', () => {
     expect(wizardGallery('?gallery=text-document')).toBe('text-document');
-    expect(wizardGallery('?gallery=spreadsheet')).toBeNull();
+    expect(wizardGallery('?gallery=pdf-document')).toBeNull();
     expect(wizardGallery('')).toBeNull();
   });
 
   it('is not a bypass: the gallery page asks', () => {
     expect(wizardBypassKind('?gallery=text-document')).toBeNull();
+  });
+
+  // docs/specs/029-sheets/templates.md "Where they show": the spreadsheet's gallery the same way.
+  it('reads ?gallery=spreadsheet as the spreadsheet gallery, not a bypass', () => {
+    expect(wizardGallery('?gallery=spreadsheet')).toBe('spreadsheet');
+    expect(wizardBypassKind('?gallery=spreadsheet')).toBeNull();
+  });
+
+  it('leads a spreadsheet gallery choice to the address that makes it, its blank a spreadsheet', () => {
+    expect(galleryChoiceHref('?gallery=spreadsheet&folder=f1', 'budget-planner')).toBe(
+      '/new?folder=f1&template=budget-planner',
+    );
+    expect(galleryChoiceHref('?gallery=spreadsheet', 'blank')).toBe('/new?kind=spreadsheet');
   });
 
   it('leads a choice to the address that makes it, keeping the place', () => {

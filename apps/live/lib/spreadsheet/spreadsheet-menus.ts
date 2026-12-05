@@ -165,8 +165,9 @@ const menu = (id: string, label: string, entries: OfficeEntry[]): OfficeMenu => 
 function fileMenu(format: WorkbookFormat): OfficeMenu {
   return menu('file', 'File', [
     submenu('new', 'New', [
-      item('new-spreadsheet', 'Spreadsheet', 'view'),
-      item('new-from-template', 'From Template Gallery', 'view'),
+      // Each in a new browser tab (templates.md "Where they show").
+      built('new-spreadsheet', 'Spreadsheet', 'view'),
+      built('new-from-template', 'From Template Gallery', 'view'),
     ]),
     built('open', 'Open', 'view', { shortcut: 'open' }),
     built('import', 'Import', 'edit'),

@@ -20,6 +20,7 @@ import type { NewDocumentSettings } from './new-document-settings';
 import { DocumentLoading } from '@/components/chrome/DocumentLoading';
 import { OpeningScreen } from '@/components/chrome/OpeningScreen';
 import { TextTemplateGallery } from './TextTemplateGallery';
+import { SpreadsheetTemplateGallery } from './SpreadsheetTemplateGallery';
 import { RecentDocumentsCard } from './RecentDocumentsCard';
 import { EARLY_MODE_SCRIPT, EARLY_MODE_STYLE } from './early-mode-choice';
 import { AnimatedLinesBackdrop } from '@/components/canvas/AnimatedLinesBackdrop';
@@ -195,6 +196,11 @@ export default function NewDocumentPage() {
   const gallery = useSyncExternalStore(subscribeNever, galleryFromUrl, noPreset);
   // A gallery choice is made at its own address (`?template=` or `?kind=`), so Back returns to the gallery.
   const [galleryLeaving, setGalleryLeaving] = useState(false);
+  const chooseFromGallery = (choice: string) => {
+    setGalleryLeaving(true);
+    debugLog(`[new] ${gallery} gallery choice=${choice}`);
+    window.location.assign(galleryChoiceHref(window.location.search, choice));
+  };
   useLayoutEffect(() => {
     if (presetModeFromUrl() === presetMode && presetQueryFromUrl() === presetQuery) {
       document.documentElement.removeAttribute('data-wizard-preset');
@@ -551,7 +557,7 @@ export default function NewDocumentPage() {
       <script
         dangerouslySetInnerHTML={{
           __html: trustedHtml(
-            "try{var p=new URLSearchParams(location.search);if(p.has('blank')||p.has('template')||p.get('kind')==='text-document'||p.get('kind')==='spreadsheet'||p.get('kind')==='pdf-document')document.documentElement.setAttribute('data-just-draw','');if(p.has('mode')||p.has('q')||p.get('gallery')==='text-document')document.documentElement.setAttribute('data-wizard-preset','')}catch(e){}",
+            "try{var p=new URLSearchParams(location.search);if(p.has('blank')||p.has('template')||p.get('kind')==='text-document'||p.get('kind')==='spreadsheet'||p.get('kind')==='pdf-document')document.documentElement.setAttribute('data-just-draw','');if(p.has('mode')||p.has('q')||p.get('gallery')==='text-document'||p.get('gallery')==='spreadsheet')document.documentElement.setAttribute('data-wizard-preset','')}catch(e){}",
           ),
         }}
       />
@@ -568,15 +574,10 @@ export default function NewDocumentPage() {
             background, and a create waits for it only when it must (resolveSelf). */}
         {/* display:contents so the guard wrapper adds no box of its own;
             visibility inherits to the wizard card. */}
-        {gallery ? (
-          <TextTemplateGallery
-            busy={galleryLeaving}
-            onChoose={(choice) => {
-              setGalleryLeaving(true);
-              debugLog(`[text-template] gallery choice=${choice}`);
-              window.location.assign(galleryChoiceHref(window.location.search, choice));
-            }}
-          />
+        {gallery === 'text-document' ? (
+          <TextTemplateGallery busy={galleryLeaving} onChoose={chooseFromGallery} />
+        ) : gallery === 'spreadsheet' ? (
+          <SpreadsheetTemplateGallery busy={galleryLeaving} onChoose={chooseFromGallery} />
         ) : null}
         <div data-wizard-only className={gallery ? 'hidden' : 'contents'}>
           <NewDocumentWizard
