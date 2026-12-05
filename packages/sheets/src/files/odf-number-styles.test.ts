@@ -169,3 +169,24 @@ describe('a year of one or three letters', () => {
     );
   });
 });
+
+// standard-mapping.md "Number formats in the file" (D800): LibreOffice's save of an Excel `dd/mm/yy;@` is a text
+// style whose one map, for every number (`value()<=1.7976931348623157E+308`), applies the date style: read as the
+// date for every number, the text as it is.
+describe('a text style mapping every number to a section', () => {
+  it('reads the mapped section as the code for every number', () => {
+    const styles = stylesOf([
+      '<number:date-style style:name="N154P0" style:volatile="true"><number:day/><number:text>/</number:text><number:month/><number:text>/</number:text><number:year/></number:date-style>',
+      '<number:text-style style:name="N154"><number:text-content/><style:map style:condition="value()&lt;=1.7976931348623157E+308" style:apply-style-name="N154P0"/></number:text-style>',
+      '<number:text-style style:name="N155"><number:text>"q"</number:text><number:text-content/><style:map style:condition="value()&gt;=-1.7976931348623157E+308" style:apply-style-name="N154P0"/></number:text-style>',
+    ]);
+    expect(readDataStyle(styles.get('N154')!, styles)).toEqual({
+      code: 'd/m/yy',
+      approximate: false,
+    });
+    expect(readDataStyle(styles.get('N155')!, styles)).toEqual({
+      code: 'd/m/yy;d/m/yy;d/m/yy;\\"\\q\\"@',
+      approximate: false,
+    });
+  });
+});
