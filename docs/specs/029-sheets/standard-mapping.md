@@ -155,6 +155,8 @@ The table is the contract the readers and writers are tested against, one test p
   (an era, a quarter, text inside the digits, a colour of no name) is read as near as a code says it and named
   (`format_approximated`); a code ODF cannot say here (a fraction, a scaling comma) is written without its format and
   named (`format_unwritten`).
+  A text style whose one map takes every number (LibreOffice's `value()<=1.7976931348623157E+308`, its save of
+  Excel's `dd/mm/yy;@`) reads as the mapped section for every number, with the text as the style says (D800).
 - A cell's format is its own cell style's, else its row's default cell style's, else its column's. An empty cell keeps
   its own style's format where the file repeats it over at most 1,000 cells; a format over more is a whole line's,
   which the grid does not hold yet, and is named (`formats_cut`) (default, D94).
@@ -1434,3 +1436,5 @@ The code cites each by its id.
 - **D597** Print settings a file says nothing of: as its suite prints them (100%, no gridlines, Normal margins), the
   paper the workbook's locale's; one it cannot hold read as the nearest and named (`print_nearest`), and Right and
   Bottom alignment written as Left and Top, as neither standard has them (default).
+- **D800** A text data style mapping every number to one section: That section is the code for every number, the
+  text section added only where it says more than `@` (default).
