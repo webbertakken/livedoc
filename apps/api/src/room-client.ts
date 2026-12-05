@@ -572,6 +572,48 @@ export async function postLiveTabUpdate(
   }
 }
 
+// How long the door waits for the room to judge a replacement: a Participant's signed file is baked by the room to
+// be checked. Safe range: 10 s to 30 s (a Worker's wall-clock budget).
+const REPLACEMENT_DOOR_TIMEOUT_MS = 30_000;
+
+/**
+ * One replacement of a live tab's state with its row, asked by a door (docs/specs/035-pdf-documents/
+ * live-editing-and-storage.md "Replacing the stored file"): the op as a socket sends it, the caller's level as the
+ * route verified it. Answers 200 written, 409 with the judge's refusal, 400, 404 or 503 before any judge, and 503
+ * when the room is not reached.
+ */
+export async function postLiveTabReplacement(
+  env: Env,
+  documentId: string,
+  op: Readonly<Record<string, unknown>>,
+  level: AccessLevel,
+): Promise<{ status: number; refusal?: string }> {
+  const query = new URLSearchParams({ document: documentId, level });
+  try {
+    const res = await roomFetch(
+      env,
+      documentId,
+      `/live-tab-replace?${query.toString()}`,
+      {
+        method: 'POST',
+        body: JSON.stringify({ op }),
+        headers: { 'Content-Type': 'application/json' },
+      },
+      REPLACEMENT_DOOR_TIMEOUT_MS,
+    );
+    const body = (await res.json().catch(() => ({}))) as { refusal?: unknown };
+    return typeof body.refusal === 'string'
+      ? { status: res.status, refusal: body.refusal }
+      : { status: res.status };
+  } catch (err) {
+    console.warn('[live-tab] replace-door-unreached', {
+      documentId,
+      error: String(err),
+    });
+    return { status: 503 };
+  }
+}
+
 /** A spreadsheet's versions changed: open Version history panels read the list again. */
 export async function relaySheetVersions(env: Env, documentId: string): Promise<void> {
   const op: SheetVersionsRoomOp = { kind: 'sheet-versions' };

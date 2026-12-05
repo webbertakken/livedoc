@@ -105,6 +105,19 @@ export function liveTabFrameOf(kind: LiveTabKind, op: unknown): LiveTabFrame | n
   return { kind: kind.frame, tabId: frame.tabId, update: frame.update, ...on };
 }
 
+/**
+ * A replacement's outcome: written; or refused, by the kind's judge (`judged`, its name the kind's) or before it
+ * (`shape`: no replacement of the kind; `no-store`: the room holds no document; `wrong-kind`: no such tab of it).
+ */
+export type LiveTabReplaced =
+  | { readonly ok: true; readonly tabId: string }
+  | {
+      readonly ok: false;
+      readonly judged: boolean;
+      readonly tabId: string | null;
+      readonly refusal: string;
+    };
+
 export class RoomLiveTabs {
   private readonly kind: LiveTabKind;
   private readonly hooks: RoomLiveTabHooks;
@@ -184,26 +197,55 @@ export class RoomLiveTabs {
    * A refusal is told to the sender alone, and nothing is written.
    */
   async replace(sender: LiveTabSender, op: unknown, ref?: unknown): Promise<boolean> {
+    const echo = isRoomOpRef(ref) ? { ref } : {};
+    const replaced = await this.replaceAsked(sender, op, (seq) =>
+      this.hooks.sendTo(sender.ws, {
+        kind: 'cursor',
+        epoch: this.hooks.position().epoch,
+        seq,
+        ...echo,
+      }),
+    );
+    if (!replaced.ok && replaced.judged)
+      this.tell(sender.ws, {
+        kind: `${this.kind.frame}-refused`,
+        tabId: replaced.tabId,
+        name: replaced.refusal,
+        replacement: true,
+      });
+    return replaced.ok;
+  }
+
+  /**
+   * One replacement asked by a socket or by a door (a REST caller, through the room: files-print-and-sync.md
+   * "Repository sync"): the same judge on the write queue. `written` hears the last seq told, inside the queue.
+   * A refusal says whether the kind judged it (`judged`: its name is the kind's) or it never reached the judge.
+   */
+  async replaceAsked(
+    asker: Pick<LiveTabSender, 'documentId' | 'level'>,
+    op: unknown,
+    written: (seq: number) => void = () => {},
+  ): Promise<LiveTabReplaced> {
     const { kind } = this;
     const replace = kind.replace;
     const tabId = replace?.tabIdOf(op) ?? null;
     if (!replace || tabId === null) {
-      this.refused(sender.documentId, null, 'shape');
-      return false;
+      this.refused(asker.documentId, null, 'shape');
+      return { ok: false, judged: false, tabId, refusal: 'shape' };
     }
     const { env } = this.hooks;
-    const documentId = sender.documentId;
+    const documentId = asker.documentId;
     if (!env || !documentId) {
       this.refused(documentId, tabId, 'no-store');
-      return false;
+      return { ok: false, judged: false, tabId, refusal: 'no-store' };
     }
     const where = `document=${documentId} tab=${tabId}`;
-    return this.hooks.enqueue(async () => {
+    return this.hooks.enqueue(async (): Promise<LiveTabReplaced> => {
       for (let attempt = 1; ; attempt += 1) {
         const row = await storedLiveTabRow(env, kind, documentId, tabId);
         if (!row) {
           this.refused(documentId, tabId, 'wrong-kind');
-          return false;
+          return { ok: false, judged: false, tabId, refusal: 'wrong-kind' };
         }
         const now = Date.now();
         const judged = await replace.judge({
@@ -213,18 +255,12 @@ export class RoomLiveTabs {
           op,
           tab: row.body,
           stored: await storedUpdates(env, kind, tabId),
-          level: sender.level,
+          level: asker.level,
           now,
         });
         if ('refusal' in judged) {
           console.warn(`${kind.tag} replacement-refused ${where} name=${judged.refusal}`);
-          this.tell(sender.ws, {
-            kind: `${kind.frame}-refused`,
-            tabId,
-            name: judged.refusal,
-            replacement: true,
-          });
-          return false;
+          return { ok: false, judged: true, tabId, refusal: judged.refusal };
         }
         const tab = { ...judged.tab, id: tabId, name: row.name } as unknown as Tab;
         try {
@@ -240,15 +276,9 @@ export class RoomLiveTabs {
         }
         let seq = 0;
         for (const told of judged.told) seq = this.hooks.sequence('system', told);
-        const echo = isRoomOpRef(ref) ? { ref } : {};
-        this.hooks.sendTo(sender.ws, {
-          kind: 'cursor',
-          epoch: this.hooks.position().epoch,
-          seq,
-          ...echo,
-        });
+        written(seq);
         console.info(`${kind.tag} ${judged.log} ${where}`);
-        return true;
+        return { ok: true, tabId };
       }
     });
   }

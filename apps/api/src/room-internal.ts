@@ -11,7 +11,7 @@ import {
 import { base64OfBytes } from '@livedoc/text-documents';
 import { opForTheWire } from '@livedoc/document';
 import { parseAccessCloseMatch, type AccessCloseMatch } from './room-access';
-import type { PostedOutcome } from './live-tabs/room-live-tabs';
+import type { LiveTabReplaced, PostedOutcome } from './live-tabs/room-live-tabs';
 import type { VersionWrite, VersionWriteError } from './text-documents/room-text-document-versions';
 import {
   parseViewerCopyRead,
@@ -48,6 +48,12 @@ export type InternalRoom = {
     update: Uint8Array,
     sent: { level: AccessLevel; on?: string; adderKey?: string | null },
   ) => Promise<PostedOutcome>;
+  // A live tab's replacement asked through a door, judged as a socket's is; null when no kind takes the op.
+  replaceLiveTab: (
+    documentId: string,
+    level: AccessLevel,
+    op: unknown,
+  ) => Promise<LiveTabReplaced | null>;
   writeTextDocumentVersion: (write: TextDocumentVersionWriteRequest) => Promise<VersionWrite>;
   readViewerCopy: (place: ViewerCopyPlace, reader?: ViewerCopyReader) => Promise<ViewerCopyState>;
 };
@@ -70,6 +76,13 @@ const POSTED_STATUS: Record<PostedOutcome, number> = {
   'stands-elsewhere': 412,
   characters: 413,
   state: 413,
+};
+
+// What the replacement door answers for a refusal before any judge (a judged one is 409, named).
+const UNJUDGED_STATUS: Readonly<Record<string, number>> = {
+  shape: 400,
+  'wrong-kind': 404,
+  'no-store': 503,
 };
 
 // The room ops the worker originates through /mutation: a view-role visitor's comment, an agent
@@ -157,6 +170,19 @@ export async function answerInternal(
     if (outcome === 'not-yours')
       return Response.json({ name: 'not_your_mark' }, { status: POSTED_STATUS[outcome] });
     return new Response(null, { status: POSTED_STATUS[outcome] });
+  }
+  // Internal: a live tab's replacement asked without a socket (docs/specs/035-pdf-documents/live-editing-and-storage.md
+  // "Replacing the stored file", by POST .../stored), already gated by its route, which says its caller's level:
+  // judged on the room's write queue as a socket's asking is, and answered with the refusal's name.
+  if (request.method === 'POST' && url.pathname === '/live-tab-replace') {
+    const documentId = url.searchParams.get('document');
+    if (!documentId) return new Response('bad replacement', { status: 400 });
+    const level = parseStoredLevel(url.searchParams.get('level'));
+    const replaced = await room.replaceLiveTab(documentId, level, (await readBody(request))?.op);
+    if (!replaced) return Response.json({ refusal: 'shape' }, { status: 400 });
+    if (replaced.ok) return Response.json({ ok: true });
+    const status = replaced.judged ? 409 : (UNJUDGED_STATUS[replaced.refusal] ?? 400);
+    return Response.json({ refusal: replaced.refusal }, { status });
   }
   // Internal: naming or restoring a text document's version (live-editing-and-storage.md "The api"), already gated
   // by its route as an edit of the tab: run on the room's write queue.
