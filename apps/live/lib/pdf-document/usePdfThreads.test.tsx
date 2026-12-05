@@ -18,6 +18,7 @@ import {
   PdfThreads,
   type FileThread,
   type PageInfo,
+  PageReading,
 } from '@livedoc/pdf-documents';
 import { debugLog } from '@/lib/debug-log';
 import type { OfficeCommenter } from '@/lib/office/review/office-commenter';
@@ -484,7 +485,7 @@ describe('a Note', () => {
   it('opens a draft at the press and, sent, makes the Note and its thread as one step', () => {
     const noteTool = tool();
     const { current, doc, undo } = threadsHook({ selectedText: null, tools: noteTool });
-    act(() => void current().placing!.onStamp(0, { x: 100, y: 500 }, BOX));
+    act(() => void current().placing!.onStamp(0, { x: 100, y: 500 }, PageReading.of(BOX, 0)));
     expect(current().draft).toEqual({ page: 0, at: { x: 100, y: 500 }, box: BOX });
     act(() => current().send('A note', []));
     const mark = current().selected!;
@@ -501,10 +502,10 @@ describe('a Note', () => {
   it('makes nothing on Cancel, or on a second press, and gives Select back', () => {
     const noteTool = tool();
     const { current, doc } = threadsHook({ selectedText: null, tools: noteTool });
-    act(() => void current().placing!.onStamp(0, { x: 100, y: 500 }, BOX));
+    act(() => void current().placing!.onStamp(0, { x: 100, y: 500 }, PageReading.of(BOX, 0)));
     act(() => current().cancel());
-    act(() => void current().placing!.onStamp(0, { x: 100, y: 500 }, BOX));
-    act(() => void current().placing!.onStamp(0, { x: 300, y: 300 }, BOX));
+    act(() => void current().placing!.onStamp(0, { x: 100, y: 500 }, PageReading.of(BOX, 0)));
+    act(() => void current().placing!.onStamp(0, { x: 300, y: 300 }, PageReading.of(BOX, 0)));
     expect(current().draft).toBeNull();
     expect(PdfLiveChanges.marks(doc)).toEqual([]);
     expect(noteTool.done).toHaveBeenCalledTimes(2);
@@ -515,7 +516,7 @@ describe('a Note', () => {
     const noteTool = tool();
     const { current, doc, onProblem } = threadsHook({ selectedText: null, tools: noteTool });
     vi.spyOn(PdfLiveChanges, 'addMark').mockReturnValueOnce('pdf_too_many_marks');
-    act(() => void current().placing!.onStamp(0, { x: 100, y: 500 }, BOX));
+    act(() => void current().placing!.onStamp(0, { x: 100, y: 500 }, PageReading.of(BOX, 0)));
     act(() => current().send('A note', []));
     expect(onProblem).toHaveBeenCalledWith(TOO_MANY_MARKS_COPY);
     expect(PdfThreads.read(doc)).toEqual([]);
@@ -541,7 +542,9 @@ describe('Insert text and Replace text', () => {
   it('places an Insert text at the caret place and, sent, makes it and its thread as one step', async () => {
     const tools = inserting();
     const { current, doc, undo } = threadsHook({ selectedText: null, tools, texts: texts(hello) });
-    await act(async () => current().placing!.onStamp(0, { x: 128, y: 704 }, BOX));
+    await act(async () =>
+      current().placing!.onStamp(0, { x: 128, y: 704 }, PageReading.of(BOX, 0)),
+    );
     expect(current().draft).toEqual({
       page: 0,
       insert: { rect: [128, 696, 132, 700], text: 'Hello' },
@@ -560,7 +563,7 @@ describe('Insert text and Replace text', () => {
   it('says why where the page has no text, and gives Select back', async () => {
     const tools = inserting();
     const { current, onProblem } = threadsHook({ selectedText: null, tools, texts: texts(null) });
-    await act(async () => current().placing!.onStamp(0, { x: 1, y: 1 }, BOX));
+    await act(async () => current().placing!.onStamp(0, { x: 1, y: 1 }, PageReading.of(BOX, 0)));
     expect(current().draft).toBeNull();
     expect(onProblem).toHaveBeenCalledWith(NO_TEXT_TO_INSERT_COPY);
     expect(tools.done).toHaveBeenCalled();
@@ -570,7 +573,9 @@ describe('Insert text and Replace text', () => {
   it('drops an Insert text’s draft on Cancel', async () => {
     const tools = inserting();
     const { current, doc } = threadsHook({ selectedText: null, tools, texts: texts(hello) });
-    await act(async () => current().placing!.onStamp(0, { x: 128, y: 704 }, BOX));
+    await act(async () =>
+      current().placing!.onStamp(0, { x: 128, y: 704 }, PageReading.of(BOX, 0)),
+    );
     act(() => current().cancel());
     expect(current().draft).toBeNull();
     expect(PdfLiveChanges.marks(doc)).toEqual([]);
@@ -714,7 +719,10 @@ describe('notifying', () => {
     );
     act(() => current().press('m1'));
     act(() => current().send('@sam-lee box', [sam]));
-    act(() => void current().placing!.onStamp(0, { x: 100, y: 500 }, [0, 0, 612, 792]));
+    act(
+      () =>
+        void current().placing!.onStamp(0, { x: 100, y: 500 }, PageReading.of([0, 0, 612, 792], 0)),
+    );
     act(() => current().send('@sam-lee note', [sam]));
     expect(notify.onMentioned.mock.calls.map(([text]) => text)).toEqual([
       '@sam-lee box',

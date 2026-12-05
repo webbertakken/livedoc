@@ -2,7 +2,7 @@
 // "Downloading".
 import { describe, expect, it, vi } from 'vitest';
 import type { BlobKey } from '@livedoc/document';
-import { PageName, PdfLiveChanges, type Quad } from '@livedoc/pdf-documents';
+import { PageName, PdfLiveChanges, type Quad, PageReading } from '@livedoc/pdf-documents';
 import { createPdfEngine } from '@livedoc/pdf-documents/engine';
 import { readerWasm, textPdf } from '@livedoc/pdf-documents/testing';
 import { bakeForDownload, bakePictures, bakeProblemOf, PICTURES_FAILED_COPY } from './download-pdf';
@@ -109,7 +109,7 @@ describe('a custom stamp’s picture in a bake', () => {
     const doc = PdfLiveChanges.load();
     addCustomStamp(
       doc,
-      { page: PageName.ofObject(1), stored, box: [0, 0, 612, 792] },
+      { page: PageName.ofObject(1), stored, reading: PageReading.of([0, 0, 612, 792], 0) },
       {
         id: 'custom-0b7c3c2e-5a8f-4f21-9a43-1f2d3e4c5b6a',
         name: 'Paid',

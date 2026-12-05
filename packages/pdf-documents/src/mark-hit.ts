@@ -55,7 +55,7 @@ const inBox = (p: PagePoint, [left, bottom, right, top]: Box): boolean =>
 function reaches(mark: Mark, p: PagePoint, reach: number): boolean {
   // A turned mark is reached in its own frame, the press turned back about its middle against it upright.
   if (MarkTurn.angleOf(mark))
-    return reaches({ ...mark, turn: undefined } as Mark, MarkTurn.toFrame(p, mark), reach);
+    return reaches(MarkTurn.framed(mark), MarkTurn.toFrame(p, mark), reach);
   if (Mark.isText(mark)) return mark.quads.some((quad) => inQuad(p, quad));
   if (Mark.isTyped(mark) && inBox(p, mark.rect)) return true;
   // An Insert text's caret is small: it is reached as a line is, within `reach` of its box.

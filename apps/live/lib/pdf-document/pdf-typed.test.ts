@@ -5,13 +5,16 @@
 import { describe, expect, it } from 'vitest';
 import { standardColours, type BlobKey } from '@livedoc/document';
 import {
+  MarkTurn,
   PageName,
+  PageReading,
   PDF_CALLOUT_KNEE_PT,
   PDF_MAX_MARKS,
   PDF_TEXT_BOX_WIDTH_PT,
   PDF_TEXT_PADDING_PT,
   PdfLiveChanges,
   TYPED_LINE_HEIGHT,
+  TypedLayout,
   type Box,
 } from '@livedoc/pdf-documents';
 import {
@@ -28,6 +31,7 @@ import {
   TYPED_SIZE_PT,
   typedBox,
   typedOf,
+  typedOnPage,
   type Typed,
 } from './pdf-typed';
 import { PDF_LOCAL_ORIGIN } from './pdf-undo';
@@ -367,5 +371,59 @@ describe('a box opened combed', () => {
       before: expect.closeTo((16 - 5.56) / 2, 6),
     });
     expect(combSpacing(openByPress('text', { x: 1, y: 1 }, LETTER), 'nn', 10)).toBeNull();
+  });
+});
+
+// marks.md "On a page the file turns": a Text or a Callout typed on the page as it reads stands at the page's turn; a
+// Callout's line keeps the points it joins.
+describe('typedOnPage', () => {
+  const LETTER_PAGE: Box = [0, 0, 612, 792];
+  const typedText = {
+    kind: 'text' as const,
+    rect: [100, 600, 260, 640] as Box,
+    words: 'Upright',
+    size: 12,
+    callout: null,
+  };
+
+  it('is what was typed on a page the file does not turn', () => {
+    expect(typedOnPage(PageReading.of(LETTER_PAGE, 0), typedText)).toBe(typedText);
+  });
+
+  it.each([90, 180, 270])('stands at the page’s turn, its box as it read: %i', (turn) => {
+    const reading = PageReading.of(LETTER_PAGE, turn);
+    const placed = typedOnPage(reading, typedText);
+    expect(placed.turn).toBe(turn);
+    expect(placed.rect[2] - placed.rect[0]).toBeCloseTo(160, 9);
+    expect(placed.rect[3] - placed.rect[1]).toBeCloseTo(40, 9);
+    const middle = PageReading.toPage(reading, { x: 180, y: 620 });
+    expect((placed.rect[0] + placed.rect[2]) / 2).toBeCloseTo(middle.x, 9);
+    expect((placed.rect[1] + placed.rect[3]) / 2).toBeCloseTo(middle.y, 9);
+  });
+
+  it.each([90, 180, 270])('takes a Callout’s line onto the page: %i', (turn) => {
+    const reading = PageReading.of(LETTER_PAGE, turn);
+    const tip = { x: 40, y: 500 };
+    const callout = TypedLayout.calloutLine(tip, typedText.rect);
+    const placed = typedOnPage(reading, { ...typedText, kind: 'callout', callout });
+    const onPage = PageReading.toPage(reading, tip);
+    expect(placed.callout![0]).toBeCloseTo(onPage.x, 9);
+    expect(placed.callout![1]).toBeCloseTo(onPage.y, 9);
+    // The same line as the Callout standing turned runs from its tip.
+    MarkTurn.calloutLine(onPage, placed.rect, placed.turn).forEach((n, at) =>
+      expect(placed.callout![at]).toBeCloseTo(n, 9),
+    );
+  });
+
+  it('makes the mark standing at that turn', () => {
+    const doc = PdfLiveChanges.load();
+    const reading = PageReading.of(LETTER_PAGE, 90);
+    const made = addTyped(
+      doc,
+      { page: PageName.ofObject(3), stored: { blob: 'ab'.repeat(32) as BlobKey, pages: 1 } },
+      typedOnPage(reading, typedText),
+      { author: 'Ada', now: 1, id: 't1', look: { colour: '#d93025', opacity: 1 } },
+    );
+    expect(made.ok && made.mark).toMatchObject({ kind: 'text', turn: 90 });
   });
 });

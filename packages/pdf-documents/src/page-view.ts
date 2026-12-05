@@ -15,6 +15,19 @@ export const PageView = {
     if (det === 0 || !Number.isFinite(det)) return null;
     return { x: (d * (x - e) - c * (y - f)) / det, y: (a * (y - f) - b * (x - e)) / det };
   },
+  /** `inner` then `outer`: what `inner` places, drawn where `outer` draws. */
+  compose: (inner: PageMatrix, outer: PageMatrix): PageMatrix => {
+    const [a, b, c, d, e, f] = inner;
+    const [A, B, C, D, E, F] = outer;
+    return [
+      a * A + b * C,
+      a * B + b * D,
+      c * A + d * C,
+      c * B + d * D,
+      e * A + f * C + E,
+      e * B + f * D + F,
+    ];
+  },
   /** A quad's four corners in view space, in the quad's own order. */
   quadToView: (matrix: PageMatrix, quad: Quad): readonly PagePoint[] =>
     [0, 2, 4, 6].map((at) => PageView.toView(matrix, { x: quad[at]!, y: quad[at + 1]! })),

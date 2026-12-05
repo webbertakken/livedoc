@@ -10,6 +10,7 @@ import {
   PDF_TEXT_PADDING_PT,
   TYPED_LINE_HEIGHT,
   type PageMatrix,
+  type PageTurn,
   type PagePoint,
 } from '@livedoc/pdf-documents';
 import { PdfLookContext } from '@/lib/pdf-document/pdf-look';
@@ -45,6 +46,10 @@ function typingOf(over: Partial<Typing> = {}): Typing {
 
 type Around = {
   matrix?: PageMatrix;
+  // How far the file turns the page, clockwise.
+  turn?: PageTurn;
+  // The page as it shows, in points.
+  shown?: { width: number; height: number };
   look?: 'paper' | 'dark';
   pointAt?: (client: { x: number; y: number }) => PagePoint | null;
   screenBox?: () => typeof SCREEN | null;
@@ -54,6 +59,8 @@ function layer(
   typing: Typing,
   {
     matrix = UPRIGHT,
+    turn = 0,
+    shown = SHOWN,
     look = 'paper',
     pointAt = (client) => ({ x: client.x, y: 792 - client.y }),
     screenBox = () => SCREEN,
@@ -68,7 +75,8 @@ function layer(
           index={1}
           typing={typing}
           matrix={matrix}
-          shown={SHOWN}
+          turn={turn}
+          shown={shown}
           cssPerPoint={2}
           pointAt={pointAt}
           screenBox={screenBox}
@@ -95,6 +103,49 @@ function press(box: HTMLElement, x: number, y: number) {
   fireEvent.pointerDown(box, at(x, y));
   fireEvent.pointerUp(box, at(x, y));
 }
+
+// marks.md "On a page the file turns": on a page the file turns a quarter, the box opens upright where pressed, as the
+// page reads, and what it makes stands at the page's turn.
+describe('a Text on a page the file turns', () => {
+  // The file turns the page a quarter clockwise: page space to view space, the page 792 wide as it shows.
+  const TURNED: PageMatrix = [0, 1, 1, 0, 0, 0];
+  const turned = (typing: Typing) =>
+    layer(typing, {
+      matrix: TURNED,
+      turn: 90,
+      shown: { width: 792, height: 612 },
+      pointAt: (client) => ({ x: client.y, y: client.x }),
+      screenBox: () => ({ left: 0, top: 0, right: 792, bottom: 612 }),
+    });
+
+  it('opens upright where pressed, as the page reads', () => {
+    const { box, area } = turned(typingOf());
+    press(box, 72, 92);
+    const typed = area()!;
+    expect(typed.style.left).toBe('144px');
+    expect(typed.style.top).toBe('184px');
+    expect(typed.style.width).toBe(`${PDF_TEXT_BOX_WIDTH_PT * 2}px`);
+    expect(typed.style.transform).toBe('rotate(0rad)');
+  });
+
+  it('makes a Text standing at the page’s turn', () => {
+    const typing = typingOf();
+    const { box, area } = turned(typing);
+    press(box, 72, 92);
+    fireEvent.change(area()!, { target: { value: 'Hello' } });
+    fireEvent.blur(area()!);
+    const [, , typed] = vi.mocked(typing.onTyped).mock.calls[0]!;
+    expect(typed).toMatchObject({ kind: 'text', words: 'Hello', turn: 90 });
+    // Its top left as it reads is the press: on the page, the corner its frame turns there.
+    const [left, bottom, right, top] = typed!.rect;
+    const corner = {
+      x: (left + right) / 2 - (top - bottom) / 2,
+      y: (bottom + top) / 2 - (right - left) / 2,
+    };
+    expect(corner.x).toBeCloseTo(92, 6);
+    expect(corner.y).toBeCloseTo(72, 6);
+  });
+});
 
 describe('a Text opened by a press', () => {
   it('opens for typing at once, PDF_TEXT_BOX_WIDTH_PT wide from the press, upright, in the tool’s look', () => {

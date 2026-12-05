@@ -234,7 +234,7 @@ export function PdfMarkPropertiesPanel({
   const [width, setWidth] = useState<number>(OFFICE_PANEL_WIDTH.initial);
   const { mark, makeDefault } = properties;
   const rows = mark ? propertyRows(mark) : null;
-  const angle = mark ? angleShown(mark) : null;
+  const angle = mark ? angleShown(mark, properties.pageTurn) : null;
   return (
     <OfficePanel
       spec={MARK_PROPERTIES_PANEL}

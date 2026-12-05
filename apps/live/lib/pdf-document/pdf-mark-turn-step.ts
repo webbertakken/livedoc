@@ -1,7 +1,7 @@
 // A turn made (docs/specs/035-pdf-documents/marks.md "Changing a mark": Rotate): the one way every turn is made, by
 // Format > Rotate, the rotate handle or Properties' Angle: one step of the person's undo on the page, logged
 // `[pdf] marks-turned` and counted as `Mark.Turned`.
-import type { Box, Mark, PageInfo } from '@livedoc/pdf-documents';
+import { PageReading, type Box, type Mark, type PageInfo } from '@livedoc/pdf-documents';
 import { debugLog } from '@/lib/debug-log';
 import { track } from '@/lib/telemetry';
 import { turnMarks, type MarkTurnAsked } from './pdf-mark-turns';
@@ -40,7 +40,9 @@ export function turnMarksOn({
     turnMarks(ready.binding.doc, ids, asked, box, Date.now(), fileOwn),
   );
   if (turned === 0) return 0;
-  const degrees = typeof asked === 'string' ? QUARTER : asked.to;
+  // An angle given is logged as the page reads it (marks.md "On a page the file turns").
+  const degrees =
+    typeof asked === 'string' ? QUARTER : (PageReading.angleAsRead(page.rotation, asked.to) ?? 0);
   debugLog(`[pdf] marks-turned count=${turned} way=${way} degrees=${degrees}`);
   track('Pdf', 'Changed', 'Mark.Turned');
   return turned;

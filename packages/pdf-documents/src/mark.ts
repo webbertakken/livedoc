@@ -235,7 +235,16 @@ export type TextBoxMark = TypedBase & {
   readonly comb?: number;
 };
 
-export type CalloutMark = TypedBase & { readonly kind: 'callout'; readonly callout: CalloutLine };
+/**
+ * A Callout: its `rect` upright, before its turn; its line's points as they lie on the page. It stands at an angle only
+ * where made on a page the file turns (marks.md "On a page the file turns"), never turned by a person.
+ */
+export type CalloutMark = TypedBase & {
+  readonly kind: 'callout';
+  readonly callout: CalloutLine;
+  /** Its angle (`MarkTurnDegrees`), its page's turn where made on a turned page; absent upright. */
+  readonly turn?: number;
+};
 
 /** A Text or a Callout: words typed straight onto the page. */
 export type TypedMark = TextBoxMark | CalloutMark;
@@ -540,9 +549,10 @@ function typedOf(base: MarkBase, v: Record<string, unknown>): TypedMark | null {
     const turned = turnOf(v);
     return turned ? { ...typed, kind: 'text', ...turned, ...combOf(v.comb) } : null;
   }
-  if (!isSix(v.callout)) return null;
+  const turned = turnOf(v);
+  if (!isSix(v.callout) || !turned) return null;
   const [x1, y1, x2, y2, x3, y3] = v.callout;
-  return { ...typed, kind: 'callout', callout: [x1, y1, x2, y2, x3, y3] };
+  return { ...typed, kind: 'callout', callout: [x1, y1, x2, y2, x3, y3], ...turned };
 }
 
 function stampOf(base: MarkBase, v: Record<string, unknown>): StampMark | null {
@@ -653,11 +663,17 @@ function pointsAll(mark: Mark): readonly number[] {
   if (mark.kind === 'drawing') return mark.strokes.flat();
   if ('line' in mark) return mark.line;
   if ('corners' in mark) return mark.corners;
-  return mark.kind === 'callout' ? [...mark.rect, ...mark.callout] : shownBox(mark);
+  return mark.kind === 'callout' ? [...shownBox(mark), ...mark.callout] : shownBox(mark);
 }
 
 /** A mark that turns by its box: a stamp, a Text, a Rectangle, an Ellipse (marks.md "Changing a mark": Rotate). */
 export type BoxTurningMark = StampMark | TextBoxMark | ShapeMark;
+
+/**
+ * A mark that stands at an angle, drawn upright in its own frame and turned into place: one that turns by its box, and
+ * a Callout, which stands at its page's turn (marks.md "On a page the file turns").
+ */
+export type StandingMark = BoxTurningMark | CalloutMark;
 
 /** The box a boxed mark shows: its `rect` turned about its middle by its angle, as bounds; its `rect` upright. */
 function shownBox({ rect, turn }: { readonly rect: Box; readonly turn?: number }): Box {
@@ -775,6 +791,9 @@ export const Mark = {
 
   /** Whether a mark turns by its box, holding an angle. */
   turnsByBox: (mark: Mark): mark is BoxTurningMark => Mark.turns(mark) === 'box',
+
+  /** Whether a mark stands at an angle it holds: one that turns by its box, or a Callout. */
+  stands: (mark: Mark): mark is StandingMark => Mark.turnsByBox(mark) || mark.kind === 'callout',
 
   /** The smallest upright rectangle holding all of the mark: `[left, bottom, right, top]` in page space. */
   bounds: (mark: Mark): readonly [number, number, number, number] => {

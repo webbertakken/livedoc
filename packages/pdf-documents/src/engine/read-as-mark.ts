@@ -460,7 +460,15 @@ function valueOf(
     // A line of two points has no knee: it bends at what it points to.
     const [x1, y1, ...rest] = callout;
     const line = callout.length >= 6 ? callout.slice(0, 6) : [x1, y1, x1, y1, ...rest.slice(0, 2)];
-    return { ...typed, kind: 'callout', rect: innerBox(file, annotation, rect), callout: line };
+    // A Callout standing at its page's turn (marks.md "On a page the file turns"): `RD` gives its box as it shows.
+    const turn = turnOf(file, annotation);
+    return {
+      ...typed,
+      kind: 'callout',
+      rect: uprightRead(innerBox(file, annotation, rect), turn),
+      callout: line,
+      ...(turn ? { turn } : {}),
+    };
   }
   // A `Text` is a Note, its glyph its `Name`; one that answers another is a reply in its thread, never a Note.
   if (subtype === 'text') {
