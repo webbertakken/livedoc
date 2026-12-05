@@ -220,7 +220,8 @@ document out for signature, and certificates issued by LiveDoc, are left out. Si
   - **The room bakes the live changes itself**, as the browser does (the same deterministic bake: the stored file, the
     live changes, their pictures and the mark faces they need), and the signed file must begin with the room's bake
     byte for byte. So every mark, field value and removal, and each one's appearance, is the room's own; a held
-    mark's id with another appearance is no match.
+    mark's id with another appearance is no match. An edited text box is written by the reader's own binary, the one
+    the browser runs, loaded by the room only for a bake that holds one ([Editing text](editing-text.md#in-the-file)).
   - **What follows the bake is a signature and nothing else**, at most `PDF_SIGNATURE_ADDITION_MAX_REVISIONS`
     revisions (a signature, then its verification information), each judged against the file before it as PDF
     readers judge the changes allowed after signing: new objects, and old objects changed only where a signature
