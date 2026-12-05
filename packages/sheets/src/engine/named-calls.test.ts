@@ -1,5 +1,5 @@
 // Named functions as formulas call them (docs/specs/029-sheets/formulas.md "Named functions").
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { book } from '../testing/book';
 import { compileNamedFunctions, type NamedFunction } from '../named-functions';
 import { parseFormula } from '../formula/parse';
@@ -113,5 +113,28 @@ describe('the workbook’s use of named functions', () => {
       true,
     );
     expect(book({ A1: '=TWICE(1)' }, { functions: fetching }).wb.usesImports()).toBe(false);
+  });
+});
+
+// performance.md "Rules": what the workbook's formulas call is read from its cells once a change, then kept.
+describe('what the workbook’s formulas call', () => {
+  it('reads the cells once until they or the named functions change', () => {
+    const { wb } = book({ A1: '=TWICE(1)', A2: '2' }, { functions: [TWICE] });
+    const sheet = wb.sheetList()[0]!;
+    const values = vi.spyOn(sheet.cells, 'values');
+    expect(wb.usesImports()).toBe(false);
+    expect(wb.usesImports()).toBe(false);
+    expect(wb.usesRangeImports()).toBe(false);
+    expect(wb.usesCards()).toBe(false);
+    expect(values).toHaveBeenCalledTimes(1);
+
+    wb.updateSheet(sheet, ['x']);
+    expect(wb.usesImports()).toBe(false);
+    expect(values).toHaveBeenCalledTimes(2);
+
+    wb.setFunctions([fn('TWICE', ['u'], '=IMPORTDATA(u)')]);
+    expect(wb.usesImports()).toBe(true);
+    expect(wb.usesImports()).toBe(true);
+    expect(values).toHaveBeenCalledTimes(3);
   });
 });

@@ -53,6 +53,32 @@ first load 1,368 to 1,020 KiB); the opening budgets are tightened when the open 
 - Before the compact store, a number cell held about 150 bytes and a formula cell about 400 in the sheet's Map, and
   the engine about 770 more for each formula worked out (verified, measured in Node at 200,000 cells).
 
+## At scale (2026-12-05, plan 0020 Phase 17)
+
+`apps/live/e2e/perf/spreadsheet.perf.ts` opens a workbook of 10 columns by `SHEET_PERF_ROWS` rows by File › Open (nine
+numbers and a running total, one chain the sheet long), then opens it again from its room, types, scrolls, jumps with
+Ctrl+End and changes the chain's head. It runs on the reference workstation, never on CI, as the text document's does;
+it fails only on the keystroke budget above.
+
+| Measure (local stack, Chromium)                     | 100 cells  | 50,000 cells | 200,000 cells |
+| --------------------------------------------------- | ---------- | ------------ | ------------- |
+| File › Open to the first cells drawn                | 0.4-0.6 s  | 1.8 s        | 12.8-14.6 s   |
+| Opened again from its room, first cells drawn       | 0.3-0.4 s  | 4.3 s (\*)   | 0.4 s (\*)    |
+| Heap once opened                                    | 19 MiB     | 19.5 MiB     | 20-22.5 MiB   |
+| Keystroke p95 / slowest (Event Timing)              | 24 / 32 ms | 24 / 32 ms   | 24 / 48 ms    |
+| Wheel scrolling                                     | 60 fps     | 60 fps       | 60 fps        |
+| Ctrl+End to the last cell said                      | 9 ms       | 17 ms        | 32 ms         |
+| A change at the chain's head worked out to its foot | 0.17 s     | 0.35 s       | 1.7-1.9 s     |
+| Longest main-thread task while it is worked out     | 0 ms       | 55 ms        | 121 ms        |
+
+- Typing at 50,000 cells missed the keystroke budget (p95 40 ms, slowest 96 ms) while every render asked whether any
+  formula imports, reading every cell; it is kept now ([Rules](#rules)).
+- (\*) Opened again at once (50,000) and 40 s after File › Open (200,000). After an open, the Explorer snapshot of
+  the new spreadsheet renders on the server from every cell of the workbook (38 s at 200,000 cells), and the room
+  answers nothing else meanwhile: an open in that time waits for it (33 to 36 s at 200,000).
+- A million cells (100,000 rows) did not open: File › Open stopped at 92%, its parts each answered slower (34 ms the
+  first, 480 ms the 184th), and the 185th never answered. Both are open (plan 0020 Phase 17 box 2).
+
 ## Held in memory
 
 A sheet's cells live in a compact store, the same in the editor, the api and the MCP worker (default):
@@ -127,3 +153,5 @@ change until the last link's value arrives (`apps/live/e2e/spreadsheet-live.spec
 - Recalculation runs off the main thread; the grid never waits on it, showing a cell's last value until its new one
   arrives.
 - Only the cells in view and a screen around them are drawn, and fetched first.
+- Nothing a keystroke or a render asks reads every cell: whether the workbook's formulas read cards, import from the
+  web or read another spreadsheet is worked out once a change of its cells or named functions, then kept (default).
