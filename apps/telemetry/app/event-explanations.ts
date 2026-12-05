@@ -1601,6 +1601,8 @@ export const EXACT: Readonly<Record<string, string>> = {
     'Someone opened File > Print preview in a text document, showing its pages as they print.',
   'UI|Used|TextDocumentDetails':
     'Someone opened File > Details in a text document, saying its owner, place, dates, format, size and counts.',
+  'UI|Used|SpreadsheetDetails':
+    'Someone opened File › Details in a spreadsheet, saying its owner, place, dates, format and sheets.',
   'UI|Used|TextDocumentTabShown':
     "Someone showed another of a text document's tabs, from its outline or the keyboard.",
   'Tab|Created|Pdf': 'Someone added a PDF tab from the + menu, from a file on their computer.',
