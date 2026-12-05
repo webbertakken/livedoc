@@ -84,6 +84,8 @@ const HEARD: Record<string, (press: Press, platform: OfficePlatform) => unknown>
   redo: (press, platform) => historyOf(press) ?? sheetKey(press, platform),
   'insert-array-formula': formulaKey,
   'absolute-relative-references': formulaKey,
+  'show-or-hide-formula-help': formulaKey,
+  'full-or-compact-formula-help': formulaKey,
   'cycle-focus': (press, platform) => regionStep(keyEvent(press), platform),
   // A selected comment's card hears its own keys (review.md "In the grid").
   'reply-to-current-comment': threadCardKey,
@@ -101,6 +103,9 @@ const EXPECTED: Record<string, unknown[]> = {
   redo: ['redo', { kind: 'redo' }],
   'insert-array-formula': ['arrayEntry'],
   'absolute-relative-references': ['anchors'],
+  // surface.md "Formula bar" (D131, D813).
+  'show-or-hide-formula-help': ['helpShown'],
+  'full-or-compact-formula-help': ['helpSize'],
   find: [{ kind: 'find', replace: false }],
   'find-and-replace': [{ kind: 'find', replace: true }],
   'fill-range': [{ kind: 'fillRange' }],

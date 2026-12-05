@@ -119,8 +119,12 @@ Left to right, a hairline between the groups:
 - While a formula is typed, the bar and the cell colour each reference and its range alike, show the function help
   card (its syntax, the argument being typed in bold, a summary and an example) and offer autocomplete of
   function and named range names ([Grid and editing](grid-and-editing.md#formulas)).
-- **F1** while a formula is typed hides the help card, and shows it again; the choice is the person's, kept in their
-  browser, as Google's collapsed card stays collapsed (default, D131).
+- **Shift+F1** while a formula is typed hides the help card, and shows it again; the choice is the person's, kept in
+  their browser, as Google's hidden card stays hidden (default, D131).
+- **F1** while a formula is typed makes the help card compact, its syntax alone, and full again; so does the chevron
+  at its top right (a button, "Full help", pressed while full, taken by the pointer without ending the edit). The
+  choice is the person's, kept in their browser apart from Shift+F1's, as Google's collapsed card stays collapsed
+  (default, D813).
 - **View › Show › Formula Bar** hides the bar and shows it again, ticked while it shows; the choice is the person's,
   kept in their browser, as Google keeps it. Hidden, a cell is still edited in place, the name box and the bar are
   out of the keyboard's way (F6 skips them), and anyone may hide it (default, D801).
@@ -240,7 +244,10 @@ Phone and tablet are the office shell's ([Office shell](../004-interface-design/
   prefixed with its name (default).
 - **D130** The formula bar's height: Up to three lines by its input; a drag on its foot from one line to a third of
   the grid, kept for the page (default).
-- **D131** The function help card hidden by F1: Kept hidden for the person in their browser until F1 again (default).
+- **D131** The function help card hidden by Shift+F1: Kept hidden for the person in their browser until Shift+F1 again
+  (default).
+- **D813** The function help card made compact by F1: The syntax alone, kept for the person in their browser until F1
+  or the chevron again, apart from whether it shows (default).
 - **D808** Hide the Menus: the text document's compact mode, the person's own in their browser, off at first; both
   of Google's rows (Compact controls, Show or hide the menus) run it (default).
 - **D801** View › Show › Formula Bar: The person's own, kept in their browser; hidden, cells are edited in place and F6

@@ -77,8 +77,8 @@ Ctrl+Alt+Shift+M moves focus out of the grid to the toolbar (default, D137).
 ### Formulas
 
 - `=` starts a formula. While typing: each reference and its range share a colour; clicking or arrowing in the grid
-  inserts a reference (point mode) at the caret; F4 cycles `$` anchors; the function help card shows (F1 hides it);
-  names autocomplete (Tab or Enter takes one).
+  inserts a reference (point mode) at the caret; F4 cycles `$` anchors; the function help card shows (Shift+F1 hides
+  it, F1 makes it compact); names autocomplete (Tab or Enter takes one).
 - Ctrl+Shift+Enter wraps the formula in `ARRAYFORMULA`: `=A1:A3*2` becomes `=ARRAYFORMULA(A1:A3*2)`, the edit kept
   open with the caret at its end. A formula wrapped already, or a draft that is no formula, is saved as Ctrl+Enter
   saves it (default, D140).
