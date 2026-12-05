@@ -37,6 +37,16 @@ themes, conditional formatting and alternating colours, as Google Sheets does. I
 - **Custom Number Format** dialog: a field for a format code with a live preview and the list of Google's examples;
   codes follow the shared grammar (sections for positive, negative, zero and text; `0`, `#`, `?`, `,`, `%`, `E+`,
   `@`, `[Red]`-style colours, `[h]` durations, conditions such as `[<1000]`).
+  - A number section draws as Google Sheets draws it (verified: its answers to Apache POI's NumberFormatTests, in
+    the corpus, `format-codes-corpus.test.ts`): placeholders are filled by position, literals between them kept
+    where they stand, and where the number has no digit `0` draws a zero, `?` a space and `#` nothing; a comma
+    between integer placeholders groups thousands (among `?`'s spaces it is a space), commas straight before the
+    decimal point scale by a thousand each, else those after the last placeholder do (`0.0,,`), and a comma before
+    every placeholder is drawn as it stands; `%` multiplies by a hundred once, however many the section holds.
+  - A `/` between placeholders draws a fraction (`# ?/?`, `?/8`): the nearest with a denominator of at most as many
+    digits as its placeholders, or the one written; after a whole number when integer placeholders come first, else
+    improper (`15/4`). A whole value draws no fraction, its zero as its units placeholder draws a digit; under one,
+    the literals between the whole number and the fraction go as its units placeholder draws nothing.
   - The dialog is the shell's, titled **Custom Number Formats**; the field starts as the active cell's code (its
     format's code when it is not Custom), else `#,##0.00`.
   - The preview draws the active cell's value in the code, its colour included, else 1234.5; a code that cannot be
