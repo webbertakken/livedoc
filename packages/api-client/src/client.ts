@@ -12,6 +12,8 @@ type ApiClientOptions = {
   // `Http503`, `Internal`: 5xx answers and requests that never completed.
   onFailure?: (kind: string) => void;
   timeoutMs?: number;
+  // How a create waits before it is sent once more (E25); a timer unless a test passes its own.
+  wait?: (ms: number) => Promise<void>;
 };
 
 export type ApiClient = {
@@ -55,8 +57,35 @@ function errorCodeOf(body: string): string | null {
   }
 }
 
+// A create the api refused because the platform failed its room has kept nothing (D16), so it is sent once more, the
+// same id and body, after its Retry-After (docs/specs/015-api/cli.md E25).
+export const CREATE_RETRY_MAX_WAIT_MS = 10_000;
+export const CREATE_RETRY_DEFAULT_WAIT_MS = 5_000;
+const CREATES_PATH = '/documents';
+const ROOM_UNAVAILABLE = 'room_unavailable';
+
+// The id a create names, or null when the call is no create, or one without an id (never sent again).
+function createdId(path: string, init: RequestInit): string | null {
+  if (path !== CREATES_PATH || (init.method ?? 'GET').toUpperCase() !== 'POST') return null;
+  if (typeof init.body !== 'string') return null;
+  try {
+    const id: unknown = Reflect.get(Object(JSON.parse(init.body)), 'id');
+    return typeof id === 'string' && id ? id : null;
+  } catch {
+    return null;
+  }
+}
+
+function retryWaitMs(res: Response): number {
+  const seconds = Number(res.headers.get('Retry-After') ?? NaN);
+  if (!Number.isFinite(seconds) || seconds < 0) return CREATE_RETRY_DEFAULT_WAIT_MS;
+  return Math.min(seconds * 1_000, CREATE_RETRY_MAX_WAIT_MS);
+}
+
+const timer = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
+
 export function createApiClient(options: ApiClientOptions): ApiClient {
-  const raw = (path: string, init: RequestInit = {}) => {
+  const once = (path: string, init: RequestInit = {}) => {
     const headers = new Headers(init.headers);
     for (const [key, value] of Object.entries(options.headers())) headers.set(key, value);
     if (init.body && !headers.has('Content-Type')) headers.set('Content-Type', 'application/json');
@@ -64,6 +93,23 @@ export function createApiClient(options: ApiClientOptions): ApiClient {
     return options.fetch(
       new Request(`${options.baseUrl}${path}`, { ...init, headers, ...(signal ? { signal } : {}) }),
     );
+  };
+  const raw = async (path: string, init: RequestInit = {}) => {
+    const res = await once(path, init);
+    const id = res.status === 503 ? createdId(path, init) : null;
+    if (id === null) return res;
+    const code = errorCodeOf(
+      await res
+        .clone()
+        .text()
+        .catch(() => ''),
+    );
+    if (code !== ROOM_UNAVAILABLE) return res;
+    const waitMs = retryWaitMs(res);
+    options.onFailure?.('Http503');
+    console.warn(`[api-client] create retried after room_unavailable id=${id} wait_ms=${waitMs}`);
+    await (options.wait ?? timer)(waitMs);
+    return once(path, init);
   };
   const ok = async (path: string, init?: RequestInit) => {
     let res: Response;
