@@ -11,6 +11,7 @@ import {
   type CommentThreadsRoot,
   type LiveThread,
 } from '@livedoc/live-updates';
+import { PdfCertifiedChanges } from './certified-changes';
 import { PdfThreadStates, type PdfThreadState } from './thread-states';
 
 /** (default) Comments in one thread; a longer one is closed for new replies (comments.md "Limits"). */
@@ -107,10 +108,12 @@ export const PdfThreads = {
 
   /** Begins the thread on a mark with its first comment; false where the mark has one. */
   begin: (doc: Y.Doc, mark: string, comment: OfficeComment, origin: unknown): boolean =>
+    !PdfCertifiedChanges.refusesComments(doc) &&
     CommentThreads.begin(threadsOf(doc), mark, {}, comment, origin),
 
   /** Adds a comment to a mark's thread; false where it has none. */
   reply: (doc: Y.Doc, mark: string, comment: OfficeComment, origin: unknown): boolean =>
+    !PdfCertifiedChanges.refusesComments(doc) &&
     CommentThreads.reply(threadsOf(doc), mark, comment, origin),
 
   /** A comment's new text, its edit's time noted, and the mentions kept; false where it is not there. */
@@ -120,10 +123,13 @@ export const PdfThreads = {
     comment: string,
     change: { readonly text: string; readonly at: number; readonly mentions?: readonly unknown[] },
     origin: unknown,
-  ): boolean => CommentThreads.edit(threadsOf(doc), mark, comment, change, origin),
+  ): boolean =>
+    !PdfCertifiedChanges.refusesComments(doc) &&
+    CommentThreads.edit(threadsOf(doc), mark, comment, change, origin),
 
   /** Removes a comment; the first removes the thread. False where it is not there. */
   remove: (doc: Y.Doc, mark: string, comment: string, origin: unknown): boolean =>
+    !PdfCertifiedChanges.refusesComments(doc) &&
     CommentThreads.remove(threadsOf(doc), mark, comment, origin),
 
   /**
@@ -131,6 +137,7 @@ export const PdfThreads = {
    * again as it stood (`copy`, a carried change). Resolve and Reopen give a state (`give`).
    */
   resolve: (doc: Y.Doc, mark: string, resolved: boolean, origin: unknown): boolean =>
+    !PdfCertifiedChanges.refusesComments(doc) &&
     CommentThreads.resolve(threadsOf(doc), mark, resolved, origin),
 
   /**
@@ -140,6 +147,7 @@ export const PdfThreads = {
   give: (doc: Y.Doc, mark: string, given: PdfThreadState, origin: unknown): boolean => {
     const thread = threadsOf(doc).get(mark);
     if (!thread || !CommentThreads.body(thread)) return false;
+    if (PdfCertifiedChanges.refusesComments(doc)) return false;
     doc.transact(() => PdfThreadStates.give(thread, given), origin);
     return true;
   },
@@ -154,6 +162,7 @@ export const PdfThreads = {
     completed: () => PdfThreadState,
     origin: unknown,
   ): number => {
+    if (PdfCertifiedChanges.refusesComments(doc)) return 0;
     let done = 0;
     doc.transact(() => {
       for (const mark of marks) {
@@ -167,6 +176,7 @@ export const PdfThreads = {
   /** Delete all (comments.md "The comments panel"): every thread of the marks named, replies and all, in one change;
    *  how many. */
   removeAll: (doc: Y.Doc, marks: readonly string[], origin: unknown): number => {
+    if (PdfCertifiedChanges.refusesComments(doc)) return 0;
     let done = 0;
     doc.transact(() => {
       for (const mark of marks) {

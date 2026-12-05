@@ -15,6 +15,7 @@
 import { useCallback, useMemo, useState } from 'react';
 import {
   PDF_CERTIFICATE_FILE_MAX_BYTES,
+  PdfCertifiedChanges,
   type SignerCertificate,
   type SigningCover,
 } from '@livedoc/pdf-documents';
@@ -192,10 +193,16 @@ export function usePdfCertificateSigning({
   }
 
   const open = useCallback(() => {
+    // signing.md "Certified files": a file certified for no changes takes no signature; the surface says why.
+    if (deps && PdfCertifiedChanges.held(deps.doc) === 'no-changes') {
+      debugLog('[pdf] sign-refused reason=certified');
+      PdfCertifiedChanges.refused(deps.doc);
+      return;
+    }
     track('UI', 'Opened', 'PdfDocumentCertificateSignatureDialog');
     close();
     setStep('certificate');
-  }, [close]);
+  }, [deps, close]);
 
   const proceed = useCallback(() => {
     if (!file || busy) return;

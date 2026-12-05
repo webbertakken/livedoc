@@ -36,8 +36,9 @@ export type PdfStored = {
   readonly holdsThreads?: true;
 };
 
-/** Why a change to the live changes was refused whole ("Limits"). */
-export type PdfLimitRefusal = 'pdf_too_many_marks';
+/** Why a mark was refused whole: past the limit ("Limits"), or forbidden by the file's certification (signing.md
+ *  "Certified files"). */
+export type PdfLimitRefusal = 'pdf_too_many_marks' | 'pdf_certified';
 
 // A state with nothing in it, what merging no updates answers: an update of no structs and no deletions, two zero
 // counts. Written out, never made from a live document: making one draws random numbers, which a Worker refuses
@@ -123,9 +124,11 @@ export const PdfLiveChanges = {
     const entry = marksOf(doc).get(id);
     return entry instanceof Y.Map ? Mark.parse(entry.toJSON()) : null;
   },
-  /** Adds a mark as one change, each property a whole value; refused whole past the limit. */
-  addMark: (doc: Y.Doc, mark: Mark, origin?: unknown): PdfLimitRefusal | null =>
-    PdfChange.apply(doc, PdfChange.addMark(mark), origin) === null ? null : 'pdf_too_many_marks',
+  /** Adds a mark as one change, each property a whole value; refused whole past the limit, or where certified. */
+  addMark: (doc: Y.Doc, mark: Mark, origin?: unknown): PdfLimitRefusal | null => {
+    const refusal = PdfChange.apply(doc, PdfChange.addMark(mark), origin);
+    return refusal === null ? null : refusal === 'pdf_certified' ? refusal : 'pdf_too_many_marks';
+  },
   /** Removes a mark made in LiveDoc; a mark that is not there changes nothing. */
   removeMark: (doc: Y.Doc, id: string, origin?: unknown): void => {
     if (marksOf(doc).has(id)) PdfChange.apply(doc, PdfChange.removeMark(id), origin);

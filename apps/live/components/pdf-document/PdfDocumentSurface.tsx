@@ -140,7 +140,7 @@ import { usePdfReading } from '@/lib/pdf-document/usePdfReading';
 import { usePdfThreads } from '@/lib/pdf-document/usePdfThreads';
 import { usePdfThreadArrival } from '@/lib/pdf-document/usePdfThreadArrival';
 import { openThreadCounts, placedDraftOf } from '@/lib/pdf-document/pdf-page-threads';
-import { usePdfLockedRefusals } from '@/lib/pdf-document/pdf-locked-refusals';
+import { usePdfChangeRefusals } from '@/lib/pdf-document/pdf-certified-refusals';
 import { COMMENTS_PANEL } from '@/lib/pdf-document/pdf-panels';
 
 const NO_STEPS: PdfUndoState = { canUndo: false, canRedo: false };
@@ -324,7 +324,6 @@ export function PdfDocumentSurface({
 
   usePdfThumbnail(ready, marks, scope, home, level);
 
-  usePdfLockedRefusals(ready?.binding.doc ?? null, setProblem);
   const onDropped = ready?.onDropped ?? null;
   useEffect(
     () => onDropped?.((refusal) => setProblem(droppedChangeCopy(refusal, live.current.level))),
@@ -372,6 +371,7 @@ export function PdfDocumentSurface({
   // The file's certificate signatures, checked once a stored file (signing.md "The signatures panel").
   const signatures = usePdfSignatures(ready?.engine ?? null, ready?.storedFile ?? null);
   const signed = signatures.read.phase === 'ready' ? signatures.read.signatures : [];
+  usePdfChangeRefusals(ready?.binding.doc ?? null, signed, setProblem);
   const chipWords = signatureChip(signed);
   const revealSignatures = useCallback(() => reveal(SIGNATURES_PANEL), [reveal]);
   const signedFields = usePdfSignedFields(signatures, revealSignatures);
