@@ -39,6 +39,16 @@ describe('the PDF’s own colours', () => {
         expect(contrastRatio(edge, look.paper!)).toBeGreaterThanOrEqual(3);
   });
 
+  // editing-text.md "Text boxes": the box under the pointer is edged at 3:1 against the page, in both looks.
+  it('edges the text box under the pointer at 3:1 against the page, the rest more faintly', () => {
+    for (const look of [pdf, dark]) {
+      expect(contrastRatio(look['text-box-hover']!, look.paper!)).toBeGreaterThanOrEqual(3);
+      expect(contrastRatio(look['text-box']!, look.paper!)).toBeLessThan(
+        contrastRatio(look['text-box-hover']!, look.paper!),
+      );
+    }
+  });
+
   // dark-pages.md "The recolouring": what LiveDoc draws on a Dark page is its paper colour as the step shows it.
   it('shows each token under Dark pages as the step shows its paper colour, words still at 4.5:1', () => {
     expect(Object.keys(dark).toSorted()).toEqual(Object.keys(pdf).toSorted());
