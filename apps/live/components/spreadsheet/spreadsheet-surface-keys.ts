@@ -80,6 +80,12 @@ export function useSpreadsheetSurfaceKeys(): SheetSurfaceKeys {
         debugLog('[workbook] leave grid', { to: target ? 'toolbar' : null });
         target?.focus();
       },
+      goToRange: () => {
+        const nameBox = document.querySelector<HTMLInputElement>('input[aria-label="Name box"]');
+        debugLog('[workbook] go to range by Ctrl+G', { shown: !!nameBox });
+        nameBox?.focus();
+        nameBox?.select();
+      },
       escape: () => fullScreen?.exit() ?? false,
     }),
     [step, slot, redo, bar, fullScreen],

@@ -188,7 +188,10 @@ describe('the spreadsheet shortcut layer', () => {
     expect(row.textContent).toContain('Ctrl+Space');
     expect(row.textContent).not.toMatch(/coming soon/i);
     expect(within(dialog).getByText('Fill range').textContent).not.toMatch(/coming soon/i);
-    expect(within(dialog).getByText(/^Save/).textContent).toMatch(/coming soon/i);
+    expect(within(dialog).getByText(/^Save/).textContent).not.toMatch(/coming soon/i);
+    expect(within(dialog).getByText(/^Collapse an expanded array formula/).textContent).toMatch(
+      /coming soon/i,
+    );
   });
 
   it("leaves the surface's keys to the grid and the editor: nothing runs, nothing is prevented", () => {

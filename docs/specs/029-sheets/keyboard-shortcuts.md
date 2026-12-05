@@ -27,6 +27,14 @@ leaves it); `left out (C3)` (its function is a Google service, [Parity matrix](p
   focus is, so Ctrl+Z in the name box undoes its typing, never the sheet.
 - A format key runs its item wherever focus is in the surface, a cell being edited included, as Google's does: Ctrl+B
   mid-edit makes the cell bold (default, D138).
+- **Insert date and time** writes the spreadsheet's now, date and time together, formatted as a date time, as Insert
+  date and Insert time write theirs (default, D810).
+- **Show "Go to range" dialog** (a Mac's Ctrl+G) focuses the name box with its range selected: typing a reference,
+  a range or a name and Enter goes there, as Google's Go to range box does (default, D811).
+- **Save** keeps the browser's Save Page away and says "Every change is saved as you make it.": every change is
+  saved as it is made, as Google's are to Drive (default, D812).
+- **Input tools** (both rows) are Google's Input Tools service (keyboards and handwriting for other scripts): left out
+  (C3), the operating system's own input methods typing into a cell as anywhere else.
 
 ## Common actions
 
@@ -35,7 +43,7 @@ leaves it); `left out (C3)` (its function is a Google service, [Parity matrix](p
 | Select column                  | `Ctrl+Space`                   | `Ctrl+Space`                 | `Ctrl+Space`             | the surface's (`spreadsheet-surface-shortcuts.test.ts`) |
 | Select row                     | `Shift+Space`                  | `Shift+Space`                | `Shift+Space`            | the surface's (`spreadsheet-surface-shortcuts.test.ts`) |
 | Select all                     | `Ctrl+A or Ctrl+Shift+Space`   | `⌘+A or ⌘+Shift+Space`       | `Ctrl+A`                 | the surface's (`spreadsheet-surface-shortcuts.test.ts`) |
-| Select current region          | —                              | `⌘+Shift+8 or Ctrl+Shift+8`  | —                        | specified                                               |
+| Select current region          | —                              | `⌘+Shift+8 or Ctrl+Shift+8`  | —                        | the surface's (`sheet-keys.test.ts`)                    |
 | Undo                           | `Ctrl+Z`                       | `⌘+Z`                        | `Ctrl+Z`                 | the surface's (`spreadsheet-surface-shortcuts.test.ts`) |
 | Redo                           | `Ctrl+Y or Ctrl+Shift+Z or F4` | `⌘+Y or ⌘+Shift+Z or Fn+F4`  | `Ctrl+Y or Ctrl+Shift+Z` | the surface's (`spreadsheet-surface-shortcuts.test.ts`) |
 | Find                           | `Ctrl+F`                       | `⌘+F`                        | `Ctrl+F`                 | the surface's (`spreadsheet-surface-shortcuts.test.ts`) |
@@ -43,7 +51,7 @@ leaves it); `left out (C3)` (its function is a Google service, [Parity matrix](p
 | Fill range                     | `Ctrl+Enter`                   | `⌘+Enter`                    | `Ctrl+Enter`             | the surface's (`spreadsheet-surface-shortcuts.test.ts`) |
 | Fill down                      | `Ctrl+D`                       | `⌘+D`                        | `Ctrl+D`                 | the surface's (`spreadsheet-surface-shortcuts.test.ts`) |
 | Fill right                     | `Ctrl+R`                       | `⌘+R`                        | `Ctrl+R`                 | the surface's (`spreadsheet-surface-shortcuts.test.ts`) |
-| Save                           | `Ctrl+S`                       | `⌘+S`                        | `Ctrl+S`                 | specified                                               |
+| Save                           | `Ctrl+S`                       | `⌘+S`                        | `Ctrl+S`                 | built (`spreadsheet-shortcuts.test.tsx`)                |
 | Open                           | `Ctrl+O`                       | `⌘+O`                        | `Ctrl+O`                 | built (`spreadsheet-shortcuts.test.tsx`)                |
 | Print                          | `Ctrl+P`                       | `⌘+P`                        | `Ctrl+P`                 | built (`spreadsheet-print.spec.ts`)                     |
 | Copy                           | `Ctrl+C`                       | `⌘+C`                        | `Ctrl+C`                 | the browser's                                           |
@@ -54,8 +62,8 @@ leaves it); `left out (C3)` (its function is a Google service, [Parity matrix](p
 | Insert new sheet               | `Shift+F11`                    | `Shift+Fn+F11`               | —                        | built (`spreadsheet-shortcuts.test.tsx`)                |
 | Compact controls               | `Ctrl+Shift+F`                 | `Ctrl+Shift+F`               | `Ctrl+Shift+F`           | specified                                               |
 | Show or hide the menus         | —                              | `⌘+Option+R or Ctrl+Shift+F` | —                        | specified                                               |
-| Input tools on or off          | `Ctrl+Shift+K`                 | `⌘+Shift+K`                  | `Ctrl+Shift+K`           | specified                                               |
-| Select input tools             | `Ctrl+Alt+Shift+K`             | `⌘+Option+Shift+K`           | `Ctrl+Alt+Shift+K`       | specified                                               |
+| Input tools on or off          | `Ctrl+Shift+K`                 | `⌘+Shift+K`                  | `Ctrl+Shift+K`           | left out (C3)                                           |
+| Select input tools             | `Ctrl+Alt+Shift+K`             | `⌘+Option+Shift+K`           | `Ctrl+Alt+Shift+K`       | left out (C3)                                           |
 | Tool finder                    | `Alt+/`                        | `Option+/`                   | `Alt+/`                  | built (`spreadsheet-shortcuts.test.tsx`)                |
 | Rename sheet                   | `Alt+1`                        | —                            | —                        | the surface's (`spreadsheet-surface-shortcuts.test.ts`) |
 | Convert range to table         | `Ctrl+Alt+T`                   | `⌘+Option+T`                 | `Alt+Shift+T`            | built (`spreadsheet-tables.spec.ts`)                    |
@@ -80,7 +88,7 @@ leaves it); `left out (C3)` (its function is a Google service, [Parity matrix](p
 | Insert link          | `Ctrl+K`                      | `⌘+K`                                         | `Ctrl+K`                      | built (`useSpreadsheetLinks.test.tsx`)                  |
 | Insert time          | `Ctrl+Shift+;`                | `⌘+Shift+;`                                   | `Ctrl+Shift+;`                | the surface's (`spreadsheet-surface-shortcuts.test.ts`) |
 | Insert date          | `Ctrl+;`                      | `⌘+;`                                         | `Ctrl+;`                      | the surface's (`spreadsheet-surface-shortcuts.test.ts`) |
-| Insert date and time | `Ctrl+Alt+Shift+;`            | `⌘+Option+Shift+;`                            | `Ctrl+Alt+Shift+;`            | specified                                               |
+| Insert date and time | `Ctrl+Alt+Shift+;`            | `⌘+Option+Shift+;`                            | `Ctrl+Alt+Shift+;`            | the surface's (`sheet-keys.test.ts`)                    |
 | Format as decimal    | `Ctrl+Shift+1`                | `Ctrl+Shift+1`                                | `Ctrl+Shift+1`                | built (`spreadsheet-shortcuts.test.tsx`)                |
 | Format as time       | `Ctrl+Shift+2`                | `Ctrl+Shift+2`                                | `Ctrl+Shift+2`                | built (`spreadsheet-shortcuts.test.tsx`)                |
 | Format as date       | `Ctrl+Shift+3`                | `Ctrl+Shift+3`                                | `Ctrl+Shift+3`                | built (`spreadsheet-shortcuts.test.tsx`)                |
@@ -110,7 +118,7 @@ leaves it); `left out (C3)` (its function is a Google service, [Parity matrix](p
 | Move to quicksum                        | `Alt+Shift+Q`              | `Option+Shift+Q`              | `Alt+Shift+Q`                | the surface's (`spreadsheet-surface-shortcuts.test.ts`) |
 | Move focus to popup                     | `Ctrl+Alt+E, P`            | `Ctrl+⌘+E, P`                 | `Ctrl+Alt+E, P`              | specified                                               |
 | Open drop-down menu on filtered cell    | `Ctrl+Alt+R`               | `Ctrl+⌘+R`                    | `Ctrl+Alt+R`                 | built (`useFilterMenuShortcut.test.tsx`)                |
-| Show "Go to range" dialog               | —                          | `Ctrl+G`                      | —                            | specified                                               |
+| Show "Go to range" dialog               | —                          | `Ctrl+G`                      | —                            | the surface's (`sheet-keys.test.ts`)                    |
 | Find and replace with Find tab selected | —                          | `Ctrl+F`                      | —                            | the surface's (`spreadsheet-surface-shortcuts.test.ts`) |
 | Open revision history                   | `Ctrl+Alt+Shift+H`         | `⌘+Option+Shift+H`            | `Ctrl+Alt+Shift+H`           | built (`useSpreadsheetVersionHistory.test.tsx`)         |
 | Move to next change in a version        | `Ctrl+Alt+N, R`            | `Ctrl+⌘+N, R`                 | `Ctrl+Alt+N, R`              | built (`useSpreadsheetVersionHistory.test.tsx`)         |
@@ -144,8 +152,8 @@ leaves it); `left out (C3)` (its function is a Google service, [Parity matrix](p
 | Format menu                            | `Alt+O (Chrome) or Alt+Shift+O (other browsers)` | `Ctrl+Option+O`          | `Alt+O`                     | built (`spreadsheet-shortcuts.test.tsx`)                |
 | Data menu                              | `Alt+D (Chrome) or Alt+Shift+D (other browsers)` | `Ctrl+Option+D`          | `Alt+D`                     | built (`spreadsheet-shortcuts.test.tsx`)                |
 | Tools menu                             | `Alt+T (Chrome) or Alt+Shift+T (other browsers)` | `Ctrl+Option+T`          | `Alt+T`                     | built (`spreadsheet-shortcuts.test.tsx`)                |
-| Open insert menu (with cells selected) | `Ctrl+Alt+=`                                     | `⌘+Option+=`             | `Ctrl+Alt+=`                | specified                                               |
-| Open delete menu (with cells selected) | `Ctrl+Alt+-`                                     | `⌘+Option+-`             | `Ctrl+Alt+-`                | specified                                               |
+| Open insert menu (with cells selected) | `Ctrl+Alt+=`                                     | `⌘+Option+=`             | `Ctrl+Alt+=`                | the surface's (`SheetGrid.lines.test.tsx`)              |
+| Open delete menu (with cells selected) | `Ctrl+Alt+-`                                     | `⌘+Option+-`             | `Ctrl+Alt+-`                | the surface's (`SheetGrid.lines.test.tsx`)              |
 | Form menu                              | `Alt+M (Chrome) or Alt+Shift+M (other browsers)` | `Ctrl+Option+M`          | `Alt+M`                     | specified                                               |
 | Add-ons menu                           | `Alt+N (Chrome) or Alt+Shift+N (other browsers)` | `Ctrl+Option+N`          | `Alt+N`                     | left out (C3)                                           |
 | Help menu                              | `Alt+H (Chrome) or Alt+Shift+H (other browsers)` | `Ctrl+Option+H`          | `Alt+H`                     | built (`spreadsheet-shortcuts.test.tsx`)                |

@@ -7,6 +7,7 @@ import {
   goTo,
   homeEndTarget,
   pageTarget,
+  currentRegion,
   selectAll,
   selectCols,
   selectRows,
@@ -43,6 +44,8 @@ export type SheetSurfaceKeys = {
   renameSheet: () => void;
   // Alt+Shift+K: All Sheets opens, for anyone (surface.md "Sheet bar").
   listSheets: () => void;
+  // A Mac's Ctrl+G: Go to range, the name box focused with its range selected (D811).
+  goToRange: () => void;
   // Escape, once nothing else takes it: Full Screen ends (surface.md "Layout"); true when it did.
   escape: () => boolean;
 };
@@ -156,6 +159,10 @@ export function useSheetGridKeys({
         return c.canEdit ? surface?.redo() : undefined;
       case 'selectAll':
         return c.setSelection(selectAll(sel, c.grid));
+      case 'selectRegion':
+        return c.setSelection({ ...sel, ranges: [currentRegion(sel.active, c.grid)] });
+      case 'goToRange':
+        return surface?.goToRange();
       case 'selectRow':
         return c.setSelection(selectRows(range.r1, range.r2, c.grid));
       case 'selectCol':

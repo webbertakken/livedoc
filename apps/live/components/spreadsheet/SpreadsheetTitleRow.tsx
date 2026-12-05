@@ -64,6 +64,8 @@ import { usePublishToWeb } from './usePublishToWeb';
 import { toggleFormulaBar, useFormulaBarShown } from '@/components/sheets/formula-bar-pref';
 import { useSpreadsheetDetails } from './useSpreadsheetDetails';
 import { SPREADSHEET_NEW_ACTIONS } from '@/lib/spreadsheet/spreadsheet-new-actions';
+import { spreadsheetSaveAction } from '@/lib/spreadsheet/spreadsheet-save-action';
+import { useToast } from '@/hooks/ui/useToast';
 
 const FORMAT_PILL = { ods: '.ODS', fods: '.FODS', xlsx: '.XLSX' } as const;
 const FORMAT_TITLE = {
@@ -230,6 +232,7 @@ export function SpreadsheetTitleRow({
   const suggestionControls = useSheetSuggestionControls();
   // View › Show › Formula Bar (surface.md "Formula bar", D801).
   const formulaBar = useFormulaBarShown();
+  const toast = useToast();
   const publishing = usePublishToWeb(publish?.source ?? null, publish?.sheets ?? []);
   // File › Details (files-and-print.md "Copies, sharing and publishing"): anyone's, where the page hands its facts.
   const details = useSpreadsheetDetails({
@@ -241,6 +244,8 @@ export function SpreadsheetTitleRow({
   const actions: OfficeActions = {
     // File › New (templates.md "Where they show"): anyone's, each in a new browser tab.
     ...SPREADSHEET_NEW_ACTIONS,
+    // Ctrl+S: every change is already saved (D812).
+    ...spreadsheetSaveAction(toast.info),
     ...grid.actions,
     ...suggestionControlActions(suggestionControls, scope.ownerId),
     ...notifications.actions,
