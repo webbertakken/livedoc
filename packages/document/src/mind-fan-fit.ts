@@ -97,7 +97,8 @@ export function fits(
     return false;
   const spoke = spokeBetween(own, shift(cluster.boxes[0]!, at));
   // The line to the child passes none of the child's own children.
-  if (hits(spoke, true)) return false;
+  const behind = process.env.BEHIND === '1' && back === null;
+  if (!behind && hits(spoke, true)) return false;
   if (back !== null) {
     // The line coming in to the parent comes from about `back`: every direction within half a plan's step.
     for (const d of [-DIRECTION / 2, 0, DIRECTION / 2]) {
@@ -106,10 +107,10 @@ export function fits(
   }
   let lines: Segment[] | null = null;
   for (const p of placed) {
-    if (distanceToSegment(at, p.spoke.from, p.spoke.to) < cluster.reach + margin) {
+    if (!behind && distanceToSegment(at, p.spoke.from, p.spoke.to) < cluster.reach + margin) {
       if (hits(p.spoke, false)) return false;
     }
-    if (distanceToSegment(p.at, spoke.from, spoke.to) < p.cluster.reach + margin) {
+    if (!behind && distanceToSegment(p.at, spoke.from, spoke.to) < p.cluster.reach + margin) {
       if (
         segmentNear(spoke, p.bounds, clear) &&
         p.boxes.some((b) => crosses(spoke.from, spoke.to, b, clear))

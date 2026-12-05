@@ -17,7 +17,7 @@ const WINDOW = 1.6;
  *  radian, as a share. Without it the first children would take the nearest places however much turn they use. */
 const TURN_COST = 0.35;
 /** How wide, in fair shares of the turn, the shadow a child casts from the root may be either side of it. */
-const SHADOW = 1;
+const SHADOW = process.env.BEHIND === '1' ? 100 : 1;
 /** How many bisections find the smallest outer circle, and how near it they settle, as a share of the circle. */
 const SEARCHES = 12;
 const PRECISION = 0.015;

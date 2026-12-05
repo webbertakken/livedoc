@@ -58,7 +58,7 @@ const PRECISION = 0.015;
 /** The angle kept clear either side of the line coming in to a branch from the root. */
 const CORRIDOR = 0.2;
 /** How far either side of the direction away from its parent a deeper node's children fan, in radians. */
-const FAN = 1.3;
+const FAN = Number(process.env.FAN ?? 1.3);
 
 type Rings = { inner: number; step: number; rings: number };
 
@@ -198,7 +198,7 @@ export function fanLayout(tree: Tree, out: MindLayout, root: ShapeElement, gaps:
         clusterOf(kids[i]!, depth + 1, directionOf(angle));
       // The root's children are packed, as near the root as the others allow; every other node's stand on rings.
       const placed =
-        (depth === 0
+        (depth === 0 && process.env.PACK !== '0'
           ? packRound(kids.length, (i) => planned[i]!, exact, own, sector, gaps)
           : null) ?? arrange(kids.length, (i) => planned[i]!, exact, own, sector, gaps);
       const boxes = [own, ...placed.flatMap((p) => p.boxes)];
