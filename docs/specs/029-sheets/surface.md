@@ -148,8 +148,9 @@ Left to right:
   Picking a sheet opens it; picking a hidden one shows it first, for an Editor (D180).
 - **Sheet tabs**: each the sheet's name on its colour's underline; the active one raised. A click opens it; a
   double-click renames it in place; a drag reorders; its arrow (and a right-click, and Shift+F10 or the context menu
-  key on a focused tab) opens its menu ([Spreadsheet](spreadsheet.md#sheets-in-the-sheet-bar)). Tabs past the bar's
-  width scroll with arrows at its end.
+  key on a focused tab) opens its menu ([Spreadsheet](spreadsheet.md#sheets-in-the-sheet-bar)). Alt+Shift+S
+  (Option+Shift+S on a Mac, Ctrl+Shift+S on ChromeOS) in the grid opens the open sheet's, at its tab, its first item
+  focused, as Alt+Shift+K opens All Sheets (default, D818). Tabs past the bar's width scroll with arrows at its end.
   - The arrow shows on the open tab, and on any tab while the pointer is over it, as Google's does; it is a menu
     button named "<name> menu" (default, D175).
 - **Summary**, at the right, for a selection of more than one cell: **Sum: 1,234** (numbers only), its arrow a menu
@@ -335,6 +336,7 @@ Phone and tablet are the office shell's ([Office shell](../004-interface-design/
   View › Hidden Sheets is an Editor's (default).
 - **D179** Hiding the open sheet: The next sheet shown after it opens, else the one before; one hidden by someone else
   while open stays open with its tab until another sheet opens (default).
+- **D818** The Sheet menu's keys: Heard in the grid, as Alt+Shift+K; the open sheet's tab menu at its tab (default).
 - **D180** Showing a hidden sheet: All Sheets or View › Hidden Sheets ("Hidden Sheets (n)", dimmed at none, opening
   All Sheets); picking it shows it and opens it, one undo step (default).
 - **D181** Stepping over hidden sheets: Move Right, Move Left, Alt+Up and Alt+Down step to the next sheet shown

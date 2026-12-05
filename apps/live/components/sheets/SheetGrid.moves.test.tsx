@@ -35,6 +35,7 @@ const surface = (): SheetSurfaceKeys & {
   steps: number[];
   summaries: number;
   lists: number;
+  menus: number;
   leaves: number;
   redos: number;
   fullScreen: boolean;
@@ -43,6 +44,7 @@ const surface = (): SheetSurfaceKeys & {
     steps: [] as number[],
     summaries: 0,
     lists: 0,
+    menus: 0,
     leaves: 0,
     redos: 0,
     redo: () => void (out.redos += 1),
@@ -51,6 +53,7 @@ const surface = (): SheetSurfaceKeys & {
     leaveGrid: () => void (out.leaves += 1),
     renameSheet: () => undefined,
     listSheets: () => void (out.lists += 1),
+    sheetMenu: () => void (out.menus += 1),
     fullScreen: false,
     escape: () => {
       const was = out.fullScreen;
@@ -125,6 +128,9 @@ describe('the workbook keys', () => {
     // surface.md "Sheet bar": Alt+Shift+K opens All Sheets.
     key(h, { key: 'K', code: 'KeyK', altKey: true, shiftKey: true });
     expect(keys.lists).toBe(1);
+    // surface.md "Sheet bar" (D818): Alt+Shift+S opens the open sheet's tab menu.
+    key(h, { key: 'S', code: 'KeyS', altKey: true, shiftKey: true });
+    expect(keys.menus).toBe(1);
     // D137: Ctrl+Alt+Shift+M leaves the grid for the toolbar.
     key(h, { key: 'M', code: 'KeyM', ctrlKey: true, altKey: true, shiftKey: true });
     expect(keys.leaves).toBe(1);
