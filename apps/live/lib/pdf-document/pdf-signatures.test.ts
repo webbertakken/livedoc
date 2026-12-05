@@ -6,6 +6,7 @@ import {
   signatureChip,
   signatureRow,
   signedNotice,
+  signedVersionLine,
 } from './pdf-signatures';
 
 const ada = {
@@ -167,6 +168,35 @@ describe('a signature’s row', () => {
   it('names an organisation only where the certificate gives one', () => {
     expect(signatureRow(signature({ signer: { ...ada, organisation: '' } }), words).signer).toBe(
       'Signed by Ada Lovelace',
+    );
+  });
+});
+
+// "View signed version": the bar says whose version it is, when it was made, and that it is read only.
+describe('a signed version’s line', () => {
+  it('says who signed, when by the signer’s clock, and that it is read only', () => {
+    expect(signedVersionLine(signature(), words)).toBe(
+      'Signed by Ada Lovelace, Analytical Engines · 21 Nov 2026, 14:02 · Read only',
+    );
+  });
+
+  it('says a trusted time stamp’s time, and a document time stamp by its authority', () => {
+    const timeStamp = {
+      checked: true,
+      time: Date.UTC(2026, 10, 21, 14, 5),
+      authority: 'DigiCert',
+    } as const;
+    expect(signedVersionLine(signature({ timeStamp }), words)).toBe(
+      'Signed by Ada Lovelace, Analytical Engines · 21 Nov 2026, 14:05 · Read only',
+    );
+    expect(
+      signedVersionLine(signature({ encoding: 'ETSI.RFC3161', signer: null, timeStamp }), words),
+    ).toBe('Time stamp by DigiCert · 21 Nov 2026, 14:05 · Read only');
+  });
+
+  it('leaves out a time the file does not give', () => {
+    expect(signedVersionLine(signature({ time: '', signer: null }), words)).toBe(
+      'No signer can be shown · Read only',
     );
   });
 });

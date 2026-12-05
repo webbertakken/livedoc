@@ -1340,6 +1340,8 @@ export const EXACT: Readonly<Record<string, string>> = {
   'Pdf|Toggled|Layer.Hidden':
     'Someone hid a PDF layer for themselves, in a PDF document’s Layers panel.',
   'Pdf|Opened|Read': 'A PDF document opened, its pages read as they came.',
+  'Pdf|Opened|SignedVersion':
+    'Someone viewed a PDF’s signed version from its signature’s row: the file as it stood when it was signed, read only.',
   'Pdf|Opened|PasswordGiven': 'A protected PDF document opened with the password someone gave it.',
   'Pdf|Opened|Repaired':
     'A PDF document opened only by rebuilding its damaged file, found once its first page showed.',

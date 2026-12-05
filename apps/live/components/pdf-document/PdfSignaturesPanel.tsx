@@ -3,8 +3,9 @@
 // The left panel's signatures (docs/specs/035-pdf-documents/signing.md "The signatures panel"): each certificate
 // signature as a row of words, in order: intact, changed or can't be checked, whom the certificate names, what it
 // covers, when, the reason, what a certification allows and what LiveDoc has not checked; Details discloses the
-// certificate and Download certificate. Read-only for every role, but for a row's Add verification information, an
-// Editor's and a Participant's where the host names an authority (signing.md "Its button").
+// certificate and Download certificate; View signed version opens the file as it stood. Read-only for every role, but
+// for a row's Add verification information, an Editor's and a Participant's where the host names an authority
+// (signing.md "Its button").
 import { useId, useState } from 'react';
 import {
   lucideCircleCheck,
@@ -44,9 +45,12 @@ function SignatureRow({
   onOpen,
   onDownload,
   verification,
+  onViewVersion,
 }: {
   signature: FileSignature;
   at: number;
+  /** View signed version, where the surface shows one. */
+  onViewVersion: ((signature: FileSignature) => void) | null;
   /** Add verification information, where offered. */
   verification: PdfVerificationAdding | null;
   /** Details opened: a row not yet checked is checked. */
@@ -80,6 +84,11 @@ function SignatureRow({
         {PDF_SIGNATURES_COPY.notChecked}
       </span>
       <VerificationButton signature={signature} verification={verification} />
+      {onViewVersion && signature.covers !== 'unknown' ? (
+        <button type="button" className={BUTTON} onClick={() => onViewVersion(signature)}>
+          {PDF_SIGNATURES_COPY.viewVersion}
+        </button>
+      ) : null}
       <button
         type="button"
         aria-expanded={open}
@@ -158,9 +167,12 @@ export function PdfSignaturesPanel({
   signatures,
   engine,
   verificationAdding = null,
+  onViewVersion = null,
 }: {
   signatures: PdfSignatures;
   engine: Pick<PdfEngine, 'signatureCertificate'>;
+  /** View signed version (signing.md "The signatures panel"); null where it is not offered. */
+  onViewVersion?: ((signature: FileSignature) => void) | null;
   /** A row's Add verification information; null where it is not offered. */
   verificationAdding?: PdfVerificationAdding | null;
 }) {
@@ -203,6 +215,7 @@ export function PdfSignaturesPanel({
           onOpen={signatures.check}
           onDownload={download}
           verification={verificationAdding}
+          onViewVersion={onViewVersion}
         />
       ))}
     </ul>
