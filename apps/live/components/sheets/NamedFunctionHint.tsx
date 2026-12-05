@@ -43,9 +43,7 @@ export function NamedFunctionHint({
         ))}
         )
       </div>
-      {compact ? null : (
-        <NamedFunctionDetails fn={fn} index={index} hint={hint} muted={muted} />
-      )}
+      {compact ? null : <NamedFunctionDetails fn={fn} index={index} hint={hint} muted={muted} />}
     </div>
   );
 }

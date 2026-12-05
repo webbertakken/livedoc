@@ -80,8 +80,7 @@ export function useFormulaInput(actions: SheetActions): FormulaInput {
   // switched by F2 or Ctrl+E for the rest of the edit it was switched in.
   const editId = editing ? `${c.sheet.id}:${editing.r}:${editing.c}:${editing.origin}` : null;
   const [switched, setSwitched] = useState<{ edit: string; on: boolean } | null>(null);
-  const pointing =
-    switched && switched.edit === editId ? switched.on : editing?.origin === 'type';
+  const pointing = switched && switched.edit === editId ? switched.on : editing?.origin === 'type';
   const rangeNames = (c.sheet.layout.names ?? []).map((x) => x.name);
   const controls = useSheetSuggestionControls();
   // Enable Named Function Suggestions: off, the list offers none (typed in full, one still works).
