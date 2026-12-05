@@ -9,6 +9,7 @@
 //
 // Pure numbers: turns are measured clockwise from the seam on the root's west side, in reading order.
 
+import * as trig from './exact-trig';
 const TAU = Math.PI * 2;
 
 export type Ranks = {
@@ -39,7 +40,7 @@ export function clearingOf(reaches: readonly number[], least: number): number {
     let over = -Math.PI;
     let slope = 0;
     for (const p of reaches) {
-      over += Math.asin(p / (h + p));
+      over += trig.asin(p / (h + p));
       slope -= p / ((h + p) * Math.sqrt(h * h + 2 * h * p));
     }
     if (over <= 1e-13) break;
@@ -50,9 +51,9 @@ export function clearingOf(reaches: readonly number[], least: number): number {
 
 /** How far out a disc of reach `p` stands to clear a front disc of reach `q`, `far` out, `off` round the turn. */
 function behindOf(p: number, q: number, far: number, off: number): number {
-  const across = far * Math.sin(off);
+  const across = far * trig.sin(off);
   if (across >= p + q) return 0;
-  return far * Math.cos(off) + Math.sqrt((p + q) * (p + q) - across * across);
+  return far * trig.cos(off) + Math.sqrt((p + q) * (p + q) - across * across);
 }
 
 /**
@@ -63,7 +64,7 @@ export function rank(reaches: readonly number[], least: number, behind: readonly
   const count = reaches.length;
   const fronts = reaches.filter((_, i) => !behind[i]);
   const clearing = clearingOf(fronts, least);
-  const shadow = (p: number) => Math.asin(p / (clearing + p));
+  const shadow = (p: number) => trig.asin(p / (clearing + p));
   // The turn the shadows leave over, shared equally between the seams: half of each share either side of a front.
   const spare =
     Math.max(0, TAU - 2 * fronts.reduce((s, p) => s + shadow(p), 0)) / (2 * (fronts.length || 1));
@@ -89,7 +90,7 @@ export function rank(reaches: readonly number[], least: number, behind: readonly
         behindOf(p, reaches[before]!, clearing + reaches[before]!, wedge[before]!),
         behindOf(p, reaches[after]!, clearing + reaches[after]!, wedge[after]!),
         // Its own shadow stays within the turn between its two front neighbours, so it meets nothing else.
-        narrow >= Math.PI / 2 ? 0 : p / Math.sin(narrow),
+        narrow >= Math.PI / 2 ? 0 : p / trig.sin(narrow),
       );
       if (count < 2 || behind[before] || behind[after]) distance = Infinity;
     }

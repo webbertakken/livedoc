@@ -2,6 +2,7 @@
 // tests that keep them apart. Pure.
 
 import type { MindPoint } from './mind-layout-tree';
+import * as trig from './exact-trig';
 
 export type Box = { x0: number; y0: number; x1: number; y1: number };
 export type Segment = { from: MindPoint; to: MindPoint };
@@ -44,14 +45,14 @@ export const overlaps = (a: Box, b: Box, by: number) =>
   a.x0 < b.x1 + by && b.x0 < a.x1 + by && a.y0 < b.y1 + by && b.y0 < a.y1 + by;
 
 /** How far a box's farthest corner is from the origin. */
-export const farthest = (b: Box) => Math.hypot(Math.max(-b.x0, b.x1), Math.max(-b.y0, b.y1));
+export const farthest = (b: Box) => trig.hypot(Math.max(-b.x0, b.x1), Math.max(-b.y0, b.y1));
 
 /** Half a box's diagonal: how far it reaches from its middle, whichever way. */
-export const reachOf = (n: { width: number; height: number }) => Math.hypot(n.width, n.height) / 2;
+export const reachOf = (n: { width: number; height: number }) => trig.hypot(n.width, n.height) / 2;
 
 export const pointAt = (radius: number, angle: number): MindPoint => ({
-  x: radius * Math.cos(angle),
-  y: radius * Math.sin(angle),
+  x: radius * trig.cos(angle),
+  y: radius * trig.sin(angle),
 });
 
 export const TAU = Math.PI * 2;

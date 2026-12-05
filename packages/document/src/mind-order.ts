@@ -6,6 +6,7 @@ import type { MindFlow } from './mind-flow';
 import { isMindNode } from './mind-map';
 import { buildTree, centre, kidsOf } from './mind-layout-tree';
 import type { Element, ElementId, ShapeElement } from './index';
+import * as trig from './exact-trig';
 
 export const TAU = Math.PI * 2;
 const wrap = (a: number) => ((a % TAU) + TAU) % TAU;
@@ -30,7 +31,7 @@ export function orderKeyFor(
     // from the direction back to their own parent.
     const parents = new Map<ElementId, ShapeElement>();
     const angleOf = (from: { x: number; y: number }, to: { x: number; y: number }) =>
-      Math.atan2(to.y - from.y, to.x - from.x);
+      trig.atan2(to.y - from.y, to.x - from.x);
     return (n, parent) => {
       parents.set(n.id, parent);
       const above = parents.get(parent.id);
@@ -50,7 +51,7 @@ export function orderKeyFor(
     };
   }
   const o = centre(root);
-  const angle = (n: ShapeElement) => Math.atan2(centre(n).y - o.y, centre(n).x - o.x);
+  const angle = (n: ShapeElement) => trig.atan2(centre(n).y - o.y, centre(n).x - o.x);
   return (n, parent) => {
     const towards = parent.id === root.id ? 0 : angle(parent);
     return wrap(angle(n) - (towards + BUBBLE_SEAM));

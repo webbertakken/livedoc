@@ -17,6 +17,7 @@ import { NOTCH_STEP, notchFor, type Stood } from './mind-fan-notch';
 import { rank, ranksOf } from './mind-fan-shadow';
 import { standingAt, tile, type Tiling } from './mind-fan-tile';
 import { TAU, farthest, turnFrom, type Box, type Segment } from './mind-flower-geometry';
+import * as trig from './exact-trig';
 
 /** How far a branch may stand from the direction it was planned for, in radians: less than the corridor kept for
  *  its line, so its children still read in the order they were drawn. */
@@ -36,7 +37,7 @@ const MOST_OPENED = 0.12;
 
 const wrap = (turn: number) => turn - Math.round(turn / TAU) * TAU;
 const planned = (angle: number) => Math.round(angle / DIRECTION) * DIRECTION;
-const lengthOf = (p: MindPoint) => Math.hypot(p.x, p.y);
+const lengthOf = (p: MindPoint) => trig.hypot(p.x, p.y);
 
 /** Whether the line from the root to `one` stays outside the outline of `other`, and the other's outside its. */
 const linesClear = (one: Stood, other: Stood) =>
@@ -182,14 +183,14 @@ export function packRound(
           own,
           faces,
           [tiling.clearing / 2, outer + 2 * whole.reach],
-          (at, line) => takes(clusterFor(i, Math.atan2(at.y, at.x), 'back', line), at, others),
+          (at, line) => takes(clusterFor(i, trig.atan2(at.y, at.x), 'back', line), at, others),
         );
         if (!stood[i]) stuck = fronts.indexOf((i + count - 1) % count);
       }
       if (stuck < 0) {
         // Read back clockwise from the seam they come in the order they were drawn, with room for rounding.
         const placed = stood.map((s) => s!.placed);
-        const round = placed.map((p) => turnFrom(Math.atan2(p.at.y, p.at.x), BUBBLE_SEAM));
+        const round = placed.map((p) => turnFrom(trig.atan2(p.at.y, p.at.x), BUBBLE_SEAM));
         const inOrder = round.every((turn, i) => turn - (round[i - 1] ?? 0) > ORDER_PLAY);
         return inOrder && TAU - round.at(-1)! > ORDER_PLAY ? placed : null;
       }

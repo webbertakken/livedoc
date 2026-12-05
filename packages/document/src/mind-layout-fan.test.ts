@@ -3,6 +3,7 @@ import { planMindGrowth, type MindGrowthPlan } from './mind-grow';
 import { isMindTreeTidy, layoutMindTree } from './mind-layout';
 import {
   BRANCH,
+  LEAF,
   ROOT,
   TWIG,
   bigMap,
@@ -255,5 +256,29 @@ describe('planMindGrowth: a round map stays round', () => {
     const root = byId(before, 'r');
     const els = apply(before, planMindGrowth(before, 'b0', 'child', { node: 'n1', arrow: 'a1' })!);
     expect(byId(shapes(els), 'r')).toMatchObject({ x: root.x, y: root.y });
+  });
+});
+
+describe('layoutMindTree: round flow, the same everywhere', () => {
+  // The search branches on its comparisons, so a last-digit difference in an engine's trigonometry once laid a map out
+  // differently in V8 (the editor) than in JavaScriptCore, and the editor found every map untidy. This fingerprint
+  // was taken under bun (JavaScriptCore); vitest runs it under Node (V8).
+  it('lays a map out to the same pixels in every engine', () => {
+    const els: Element[] = [node('r', undefined, ROOT)];
+    for (let b = 0; b < 9; b++) {
+      els.push(node(`b${b}`, 'r', BRANCH));
+      for (let k = 0; k < 4 + (b % 3); k++) {
+        els.push(node(`b${b}t${k}`, `b${b}`, TWIG));
+        for (let m = 0; m < 2 + ((b + k) % 4); m++)
+          els.push(node(`b${b}t${k}l${m}`, `b${b}t${k}`, LEAF));
+      }
+    }
+    const at = layoutMindTree(els, 'r', 'round');
+    let hash = 2166136261;
+    for (const [id, p] of [...at].sort(([a], [b]) => (a < b ? -1 : 1))) {
+      for (const ch of `${id}:${p.x},${p.y};`)
+        hash = Math.imul(hash ^ ch.charCodeAt(0), 16777619) >>> 0;
+    }
+    expect([at.size, hash]).toEqual([212, 3069115881]);
   });
 });

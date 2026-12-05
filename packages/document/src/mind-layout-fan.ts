@@ -47,6 +47,7 @@ import {
 } from './mind-fan-fit';
 import { packRound } from './mind-fan-pack';
 import type { ShapeElement } from './index';
+import * as trig from './exact-trig';
 
 /** How far along its ring a child moves per step of the sweep, in pixels, and the bounds on that step in radians. */
 const ARC_STEP = 20;
@@ -81,8 +82,8 @@ const LINE_PLAY = 0.02;
 const swung = (line: Segment, angle: number): Segment => {
   const dx = line.from.x - line.to.x;
   const dy = line.from.y - line.to.y;
-  const cos = Math.cos(angle);
-  const sin = Math.sin(angle);
+  const cos = trig.cos(angle);
+  const sin = trig.sin(angle);
   return {
     from: { x: line.to.x + dx * cos - dy * sin, y: line.to.y + dx * sin + dy * cos },
     to: line.to,
@@ -161,7 +162,7 @@ function arrange(
           found = attempt;
         } else lo = m;
       }
-      const extent = Math.max(...found.map((p) => Math.hypot(p.at.x, p.at.y) + p.cluster.reach));
+      const extent = Math.max(...found.map((p) => trig.hypot(p.at.x, p.at.y) + p.cluster.reach));
       if (!best || extent < best.extent) {
         best = { placed: found, extent, shape: shapeAt(hi) };
         improved = true;
@@ -174,7 +175,7 @@ function arrange(
   // The sector left over shared before the first child and after the last, so the children stand balanced round
   // the direction away from the parent, and a lone first branch of the root points east. This last sweep plans each
   // child for the exact direction it is tried in, so what is under it fans away from its parent where it stands.
-  const last = turnAt(sector, Math.atan2(placed.at(-1)!.at.y, placed.at(-1)!.at.x));
+  const last = turnAt(sector, trig.atan2(placed.at(-1)!.at.y, placed.at(-1)!.at.x));
   const slack = Math.max(0, roomIn(sector) - last);
   return (
     sweep(count, exactAt, own, sector, shape, gaps, slack > FINEST_STEP ? slack / 2 : 0) ??
@@ -263,7 +264,7 @@ export function fanLayout(tree: Tree, out: MindLayout, root: ShapeElement, gaps:
       if (isPlaced(k)) {
         // Placed by hand: it keeps its place, and what is under it fans from there.
         const own = { x: k.x + k.width / 2, y: k.y + k.height / 2 };
-        const direction = directionOf(Math.atan2(own.y - centreAt.y, own.x - centreAt.x));
+        const direction = directionOf(trig.atan2(own.y - centreAt.y, own.x - centreAt.x));
         write(clusterOf(k, depth + 1, direction), own, depth + 1);
       } else
         write(child.cluster, { x: centreAt.x + child.at.x, y: centreAt.y + child.at.y }, depth + 1);

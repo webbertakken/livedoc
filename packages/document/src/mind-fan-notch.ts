@@ -10,6 +10,7 @@ import type { MindPoint } from './mind-layout-tree';
 import { spanFrom } from './mind-fan-body';
 import type { Placed } from './mind-fan-fit';
 import { shift, spokeBetween, turnFrom, type Box, type Segment } from './mind-flower-geometry';
+import * as trig from './exact-trig';
 
 /** A branch where it stands, with the outline round it. */
 export type Stood = { placed: Placed; hull: MindPoint[] };
@@ -23,9 +24,9 @@ const NARROW = 1e-4;
 /** Where in a seam a line is tried: through its middle first, then along either side. */
 const PARTS = [0.5, 0, 1] as const;
 
-const lengthOf = (p: MindPoint) => Math.hypot(p.x, p.y);
-const angleOf = (p: MindPoint) => Math.atan2(p.y, p.x);
-const same = (a: MindPoint, b: MindPoint) => Math.hypot(a.x - b.x, a.y - b.y) < 1e-6;
+const lengthOf = (p: MindPoint) => trig.hypot(p.x, p.y);
+const angleOf = (p: MindPoint) => trig.atan2(p.y, p.x);
+const same = (a: MindPoint, b: MindPoint) => trig.hypot(a.x - b.x, a.y - b.y) < 1e-6;
 
 /**
  * The nearest place behind the seam between `before` and `after` for a branch whose own box is `box`, between
@@ -56,7 +57,7 @@ export function notchFor(
       const shut = to + spanFrom(after.hull, after.placed.at, face, to).from;
       if (shut < open || (part !== 0.5 && shut - open < NARROW)) continue;
       const through = open + (shut - open) * part;
-      const along = { x: Math.cos(through), y: Math.sin(through) };
+      const along = { x: trig.cos(through), y: trig.sin(through) };
       for (const arrival of arrivals) {
         const standing = (out: number): Stood | null => {
           const at = {

@@ -5,6 +5,7 @@
 
 import type { MindPoint } from './mind-layout-tree';
 import type { Box } from './mind-flower-geometry';
+import * as trig from './exact-trig';
 
 const cross = (o: MindPoint, a: MindPoint, b: MindPoint) =>
   (a.x - o.x) * (b.y - o.y) - (a.y - o.y) * (b.x - o.x);
@@ -38,8 +39,8 @@ export const outlineOf = (boxes: readonly Box[], by: number): MindPoint[] =>
 
 /** How far an outline reaches back towards the root from its own centre, standing in direction `angle`. */
 export function nearReach(hull: readonly MindPoint[], angle: number): number {
-  const ux = Math.cos(angle);
-  const uy = Math.sin(angle);
+  const ux = trig.cos(angle);
+  const uy = trig.sin(angle);
   let reach = -Infinity;
   for (const p of hull) reach = Math.max(reach, -(p.x * ux + p.y * uy));
   return reach;
@@ -58,7 +59,7 @@ export function spanFrom(
   let from = Infinity;
   let to = -Infinity;
   for (const p of hull) {
-    let turn = Math.atan2(at.y + p.y - eye.y, at.x + p.x - eye.x) - angle;
+    let turn = trig.atan2(at.y + p.y - eye.y, at.x + p.x - eye.x) - angle;
     turn -= Math.round(turn / (2 * Math.PI)) * 2 * Math.PI;
     if (turn < from) from = turn;
     if (turn > to) to = turn;

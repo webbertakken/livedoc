@@ -17,6 +17,7 @@ import {
   type Segment,
 } from './mind-flower-geometry';
 import type { ShapeElement } from './index';
+import * as trig from './exact-trig';
 
 /** A node and everything under it, laid out round the node's centre. */
 export type Cluster = {
@@ -90,7 +91,7 @@ export function distanceToSegment(p: MindPoint, a: MindPoint, b: MindPoint): num
   const length = dx * dx + dy * dy;
   const t =
     length === 0 ? 0 : Math.max(0, Math.min(1, ((p.x - a.x) * dx + (p.y - a.y) * dy) / length));
-  return Math.hypot(p.x - (a.x + t * dx), p.y - (a.y + t * dy));
+  return trig.hypot(p.x - (a.x + t * dx), p.y - (a.y + t * dy));
 }
 
 /**
