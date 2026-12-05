@@ -3,7 +3,8 @@
 // The left panel's signatures (docs/specs/035-pdf-documents/signing.md "The signatures panel"): each certificate
 // signature as a row of words, in order: intact, changed or can't be checked, whom the certificate names, what it
 // covers, when, the reason, what a certification allows and what LiveDoc has not checked; Details discloses the
-// certificate and Download certificate. Read-only, for every role.
+// certificate and Download certificate. Read-only for every role, but for a row's Add verification information, an
+// Editor's and a Participant's where the host names an authority (signing.md "Its button").
 import { useId, useState } from 'react';
 import {
   lucideCircleCheck,
@@ -22,6 +23,7 @@ import {
   signatureRow,
 } from '@/lib/pdf-document/pdf-signatures';
 import type { PdfSignatures } from '@/lib/pdf-document/usePdfSignatures';
+import type { PdfVerificationAdding } from '@/lib/pdf-document/usePdfVerificationAdding';
 
 const GLYPHS: Readonly<Record<SignatureCheck, readonly IconPrim[]>> = {
   intact: lucideCircleCheck,
@@ -41,9 +43,12 @@ function SignatureRow({
   at,
   onOpen,
   onDownload,
+  verification,
 }: {
   signature: FileSignature;
   at: number;
+  /** Add verification information, where offered. */
+  verification: PdfVerificationAdding | null;
   /** Details opened: a row not yet checked is checked. */
   onOpen: (at: number) => void;
   onDownload: (at: number, signature: FileSignature) => void;
@@ -74,6 +79,7 @@ function SignatureRow({
       <span className="text-supporting text-(--office-muted)">
         {PDF_SIGNATURES_COPY.notChecked}
       </span>
+      <VerificationButton signature={signature} verification={verification} />
       <button
         type="button"
         aria-expanded={open}
@@ -111,12 +117,52 @@ function SignatureRow({
   );
 }
 
+/** A row's Add verification information, "Adding…" meanwhile, and its refusal under it. */
+function VerificationButton({
+  signature,
+  verification,
+}: {
+  signature: FileSignature;
+  verification: PdfVerificationAdding | null;
+}) {
+  if (!verification) return null;
+  const refused =
+    verification.problem && verification.problem.signedBytes === signature.signedBytes
+      ? verification.problem.text
+      : null;
+  const offered = verification.offers(signature);
+  if (!offered && !refused) return null;
+  const adding = verification.adding !== null && verification.adding === signature.signedBytes;
+  return (
+    <>
+      {offered ? (
+        <button
+          type="button"
+          className={BUTTON}
+          disabled={verification.adding !== null}
+          onClick={() => verification.add(signature)}
+        >
+          {adding ? PDF_SIGNATURES_COPY.addingVerification : PDF_SIGNATURES_COPY.addVerification}
+        </button>
+      ) : null}
+      {refused ? (
+        <span role="alert" className="text-supporting text-(--office-error)">
+          {refused}
+        </span>
+      ) : null}
+    </>
+  );
+}
+
 export function PdfSignaturesPanel({
   signatures,
   engine,
+  verificationAdding = null,
 }: {
   signatures: PdfSignatures;
   engine: Pick<PdfEngine, 'signatureCertificate'>;
+  /** A row's Add verification information; null where it is not offered. */
+  verificationAdding?: PdfVerificationAdding | null;
 }) {
   const { read } = signatures;
   if (read.phase === 'reading')
@@ -156,6 +202,7 @@ export function PdfSignaturesPanel({
           at={at}
           onOpen={signatures.check}
           onDownload={download}
+          verification={verificationAdding}
         />
       ))}
     </ul>

@@ -32,6 +32,7 @@ import { PdfOutlinePanel } from './PdfOutlinePanel';
 import { PdfDrawnSignaturesList } from './PdfDrawnSignaturesList';
 import { PdfSignaturesPanel } from './PdfSignaturesPanel';
 import type { PdfSignatures } from '@/lib/pdf-document/usePdfSignatures';
+import type { PdfVerificationAdding } from '@/lib/pdf-document/usePdfVerificationAdding';
 import { PdfThumbnails } from './PdfThumbnails';
 
 export function PdfLeftPanel({
@@ -48,6 +49,7 @@ export function PdfLeftPanel({
   layerView,
   fields,
   signatures,
+  verificationAdding,
 }: {
   panels: OfficePanelsState;
   tabId: string;
@@ -71,6 +73,8 @@ export function PdfLeftPanel({
   fields: PdfFieldsListing;
   /** The file's certificate signatures, read and checked once a stored file (signing.md "The signatures panel"). */
   signatures: PdfSignatures;
+  /** A signature row's Add verification information (signing.md "Its button"). */
+  verificationAdding: PdfVerificationAdding;
 }) {
   const open = PDF_RAIL.find(({ spec }) => spec.id === panels.open.left)?.spec ?? null;
   return (
@@ -111,7 +115,11 @@ export function PdfLeftPanel({
           ) : null}
           {open.id === SIGNATURES_PANEL.id ? (
             <>
-              <PdfSignaturesPanel signatures={signatures} engine={engine} />
+              <PdfSignaturesPanel
+                signatures={signatures}
+                engine={engine}
+                verificationAdding={verificationAdding}
+              />
               <PdfDrawnSignaturesList marks={marks} pages={pages} onGoTo={onGoTo} />
             </>
           ) : null}

@@ -1098,6 +1098,8 @@ export const EXACT: Readonly<Record<string, string>> = {
     'Someone signed a PDF with their own certificate and a trusted time stamp from the host’s authority, and the signed file became the stored file.',
   'Pdf|Added|CertificateSignature.BLT':
     'Someone signed a PDF with their own certificate, a trusted time stamp and the verification information its issuers publish, and the signed file became the stored file.',
+  'Pdf|Added|VerificationInformation':
+    'Someone added a signature’s verification information (its issuer’s revocation data) to a signed PDF, and the file became the stored file.',
   'Pdf|Added|TimeStamp':
     'Someone time-stamped a PDF with the host’s time stamp authority, no signer, and the time-stamped file became the stored file.',
   'UI|Opened|PdfDocumentTimeStampDialog':

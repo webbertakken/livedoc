@@ -26,6 +26,8 @@ export const PDF_SIGNATURES_COPY = {
   none: 'This PDF has no certificate signatures.',
   failed: 'The signatures couldn’t be read.',
   details: 'Details',
+  addVerification: 'Add verification information',
+  addingVerification: 'Adding…',
   download: 'Download certificate',
   signedNotice: 'This PDF is signed. Reviewing keeps its signatures valid.',
   changedNotice: 'This PDF has changed since it was signed.',

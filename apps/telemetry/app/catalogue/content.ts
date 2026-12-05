@@ -1900,6 +1900,15 @@ export const PDF_TIME_STAMPS_ADDED = chart(
   { types: ['TimeStamp'], rising: 'good' },
 );
 
+// signing.md "Verification information after signing": a signature's revocation data added to a PDF from its row.
+export const PDF_VERIFICATION_INFORMATION_ADDED = chart(
+  'Pdf',
+  'Added',
+  'Verification Information Added',
+  'Verification information (the issuer’s revocation data) added to a signed PDF from its signature’s row, the file becoming its stored file.',
+  { types: ['VerificationInformation'], rising: 'good' },
+);
+
 export const PDF_CUSTOM_STAMPS_DELETED = chart(
   'Pdf',
   'Deleted',
@@ -2164,6 +2173,7 @@ export const PDF_DOCUMENTS: MetricStack = {
     PDF_FLATTENED,
     PDF_CERTIFICATE_SIGNATURES_ADDED,
     PDF_TIME_STAMPS_ADDED,
+    PDF_VERIFICATION_INFORMATION_ADDED,
     PDFS_EXPORTED,
     PDF_PAGE_DISPLAYS,
     PDF_VIEW_TURNS,

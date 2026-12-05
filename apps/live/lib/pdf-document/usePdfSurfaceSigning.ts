@@ -4,7 +4,8 @@
 // an Editor's and a Participant's, in Reviewing as Drawn signature is, a Participant's signed file an addition to the
 // stored file. Who signs and where the signed file goes, shared by signing with a certificate and a time stamp alone;
 // the host's time stamp authority; the kept signatures a visible signature's graphic may be; and, while a visible
-// signature's place is chosen, the pages taking a drag, a press, Enter and the signature fields' controls.
+// signature's place is chosen, the pages taking a drag, a press, Enter and the signature fields' controls; and a
+// signature row's Add verification information.
 import { useMemo } from 'react';
 import type { CustomStampRecord } from '@livedoc/pdf-documents';
 import { customStampPicture } from './custom-stamps';
@@ -17,6 +18,7 @@ import { usePdfCertificateSigning } from './usePdfCertificateSigning';
 import type { PdfDocumentOpen } from './usePdfDocument';
 import type { ManageSignaturesDialogProps } from './usePdfSignTool';
 import { usePdfTimeStamping } from './usePdfTimeStamping';
+import { usePdfVerificationAdding } from './usePdfVerificationAdding';
 
 type Ready = Pick<
   Extract<PdfDocumentOpen, { phase: 'ready' }>,
@@ -78,9 +80,10 @@ export function usePdfSurfaceSigning({
     timeStampAuthority,
   });
   const timeStamping = usePdfTimeStamping({ deps, timeStampAuthority });
+  const verificationAdding = usePdfVerificationAdding({ deps, timeStampAuthority });
   const certificatePlace = usePdfCertificatePlace({
     signing: certificateSigning.signing,
     engine: ready?.engine ?? null,
   });
-  return { certificateSigning, timeStamping, certificatePlace };
+  return { certificateSigning, timeStamping, certificatePlace, verificationAdding };
 }
