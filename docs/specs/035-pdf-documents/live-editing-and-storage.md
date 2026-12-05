@@ -239,7 +239,8 @@ writes one shape `(default)`:
   its digest. Nothing of that storage is forked.
 - The whole-tab save writes only the tab row: its name, kind, `blob` and `size`.
 - **Reading it**: `GET /api/documents/:id/pdf-documents/:tabId/state` answers the whole state as one Yjs update, with
-  the tab's `blob` in `X-Stored-File`; with `since` (a state vector) only what lies beyond it. `404 pdf_not_found`
+  the tab's `blob` in `X-Stored-File` and the tab's [revision](../006-document/kinds-outside-the-canvas.md#the-revision)
+  as its `ETag`, read with the state; with `since` (a state vector) only what lies beyond it. `404 pdf_not_found`
   when the tab is absent or another kind; `400 state_vector_invalid`.
 - **Every change names the stored file it was made on**: a `pdf` op in `on`, a posted update in `X-Stored-File`.
 - **Sending**: a change goes to the room as one `pdf` op while the room is open and it fits a frame; a larger one (a
@@ -295,7 +296,7 @@ When and why the stored file is replaced is [Saving](saving.md#when-the-stored-f
 - **A client replaces it**: it bakes the stored file with the live changes it holds, stores the result in the
   [blob store](../006-document/blob-store.md), and sends the room
   `{ kind: 'pdf-stored', tabId, from, blob, size, pages, reason, at }`: the key it replaces, the new file's key,
-  bytes and page count, why (`budget`, `flattened`, `signed`; the other triggers join with their phases), and the
+  bytes and page count, why (`budget`, `flattened`, `signed`, `sync`; the other triggers join with their phases), and the
   **fingerprint** of the live changes the new file holds.
 - **The fingerprint** `(default)` is the SHA-256 of what every root of the layout holds, written with its keys in
   order: two states that show the same changes have the same fingerprint, whatever order their updates arrived in.
@@ -314,6 +315,19 @@ When and why the stored file is replaced is [Saving](saving.md#when-the-stored-f
 | `cannot_check_protected`  | A Participant's `signed` file: the stored file is protected, so the room cannot bake   |
 | `cannot_check_calculated` | A Participant's `signed` file: the form calculates or formats, so the room cannot bake |
 | `files_unavailable`       | The server has no file storage                                                         |
+
+- **Each reason asks a least level** ([Share roles](#share-roles)): `budget`, `flattened` and `sync` an Editor's,
+  `signed` a Participant's. The level is judged first, so a Participant's `sync` is refused `level_too_low` before
+  the room reads anything of its file; only a Participant's `signed` file is checked as an addition and a signature.
+- **Without a socket** (the command line's [repository sync](files-print-and-sync.md#repository-sync)), the same
+  asking goes by `POST /api/documents/:id/pdf-documents/:tabId/stored`, its body
+  `{ from, blob, size, pages, reason, at }` with `blob` stored for the document first
+  ([Blob store](../006-document/blob-store.md#getting-bytes-in)). It reaches the same judge on the room's write queue
+  and answers `200 { stored: { blob, size, pages, reason } }` once written, or the refusal by name: `403`
+  `level_too_low` (a Viewer's is refused at the door), `409` `stored_file_changed`, `live_changes_moved` or
+  `blob_missing`, `422` for the checks of a Participant's signed file, `503` `files_unavailable` or
+  `room_unavailable`; `400 replacement_invalid` for a body that is no asking, `404 pdf_not_found` for a tab that is
+  absent or another kind. Logged `[pdf] stored-asked` and `[pdf] stored-refused name=<name>`.
 
 - **Otherwise, in one transaction**: the tab's row names the new `blob` and `size`, the live changes are emptied but
   for `stored` naming the new file and its pages and the comment threads, kept whole by their marks' ids, which the

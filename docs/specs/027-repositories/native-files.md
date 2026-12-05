@@ -168,7 +168,7 @@ A text document file changed only here (`ahead`) is sent back whole, and one cha
 LiveDoc is merged without a base. A file saved again while the sync sends or merges it is kept, never written over:
 `! <path>: changed here and in LiveDoc while the sync ran; kept, never written over, and merged at the next sync`.
 Until a kind's adapter is built, a `local-new` file only
-that kind would adopt (a page, a PDF, a file document) is counted in one line and never created. A `deleted` file
+that kind would adopt (a page, a file document) is counted in one line and never created. A `deleted` file
 that a sync does not act on ([Deletes](#deletes)) is reported and nothing of its document is written or removed; the
 file put back, or its record removed (the document is then `new` and written again), ends it.
 
@@ -468,6 +468,12 @@ moved since the record (default).
   baseless: LiveDoc's cells stand, every cell where the file differs is a lost local value, and every other
   difference is an item not applied; rows pair by place, and the file's rows past LiveDoc's last are the item
   `rows` (default).
+
+### A PDF document
+
+A changed `.pdf` is changed whole, as a file document is: its bytes replace the stored file when only the file moved,
+a conflict settled by `--take` when both did. LiveDoc's bake that loses stays a previous version. How it is written,
+read and sent is the PDF document's ([Repository sync](../035-pdf-documents/files-print-and-sync.md#repository-sync)).
 
 ## Renames and moves
 

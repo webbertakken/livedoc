@@ -177,17 +177,46 @@ drawn.
 ## Repository sync
 
 A PDF document is a **native file** ([Native files](../027-repositories/native-files.md)): `<name>.pdf`, its bake.
+The command line writes and reads it; the api bakes nothing for a sync.
 
 - **Written out**: the bake, deterministic, so a sync at unchanged revisions writes the same bytes; unchanged, the
-  stored file itself. The sync record holds the tab's revision and the hash of the bytes written.
-- **Adopted**: a `.pdf` file whose bytes are a PDF becomes a PDF document; one that is not becomes a file document.
-- **Folded back**: a `.pdf` changed in the repository is bytes arriving from outside. Where LiveDoc's side is
-  unchanged since the recorded revision, the file's bytes become the stored file. Where both changed, it is a
-  conflict, settled as a file document's is: `livedoc sync --take file <path>` or `--take livedoc <path>`; the bytes
-  that lose stay as a previous version, and live changes are carried where their anchors hold.
-- **A PDF the server cannot bake** (protected, or past `PDF_SERVER_BAKE_MAX_BYTES`) is written by the CLI on the
-  person's machine, which bakes there; a sync with no CLI on a machine (a hook's push) writes the stored file and
-  reports "contract.pdf: 12 changes are in LiveDoc and not yet in this file."
+  stored file itself. The sync record holds the tab's [revision](../006-document/kinds-outside-the-canvas.md#the-revision)
+  and the hash of the bytes written. The command line reads the live changes and their revision together
+  (`GET …/pdf-documents/:tabId/state`, its `ETag`), the stored file and the pictures and mark faces the live changes
+  name from the document's blobs, and bakes on the person's machine with the room's own bake
+  ([Signing](signing.md#the-signed-file-is-checked-by-the-room)), so it writes the bytes a browser writes.
+- **A PDF the command line cannot bake** `(default)`: a protected one (no password is held), a form that calculates
+  or formats the values filled (no reader runs), or one whose marks need a face or picture the document's blobs do
+  not hold. Its file is the stored file, and the line names what it lacks:
+  `~ contract.pdf  "Contract" · rev 4→9 · 12 changes in LiveDoc not in this file`. Its record is written as any.
+- **Adopted**: a `.pdf` file whose bytes are a PDF, up to `FILE_TAB_MAX_BYTES`, becomes a PDF document: its bytes
+  stored for the person syncing, then a document of one PDF tab naming them, in the folder its directories name,
+  printing `+ <path>  "<name>" · adopted as a PDF document`. A `.pdf` that is not a PDF is left and counted with the
+  other `local-new` files until file documents are built ([Native files](../027-repositories/native-files.md#sync-states)).
+- **Folded back**: a `.pdf` changed in the repository is bytes arriving from outside, sent through the same
+  replacement as every other trigger ([Replacing the stored file](live-editing-and-storage.md#replacing-the-stored-file)),
+  reason `sync`, by `POST /api/documents/:id/pdf-documents/:tabId/stored`.
+  - **Only the file changed** (LiveDoc at the recorded revision): the file's bytes become the stored file, the live
+    changes they were baked from emptied but for the comment threads, as any replacement leaves them. The line:
+    `~ <path>  "<name>" · from the file · rev <a>→<b>`. A file written as the stored file because the command line
+    could not bake it is not sent: `? <path>: not sent: 12 changes in LiveDoc are not in this file; kept, never
+written over` `(default)`, settled by `--take`.
+  - **Both changed**: a conflict, as a file document's is: nothing is sent or written,
+    `! <path>: changed here and in LiveDoc; nothing sent or written. Keep one whole: livedoc sync --take file <path>,
+or --take livedoc <path>` `(default)`.
+  - **`--take file <path>`** `(default)`: LiveDoc's bake first replaces the stored file, so LiveDoc's side stays a
+    previous version to restore; then the file's bytes replace it. Carrying the live changes onto the new file where
+    their anchors hold ([Saving](saving.md#when-the-stored-file-is-replaced)) is not built: they are in that
+    previous version. A PDF the command line cannot bake is not taken this way: `? <path>: not sent: …`.
+  - **`--take livedoc <path>`** writes LiveDoc's bake over the file.
+  - Moved on meanwhile (the room answers `stored_file_changed` or `live_changes_moved`): kept, and judged again at
+    the next sync. A file that is not a PDF, or does not open: `? <path>: does not read as a PDF document (not a PDF);
+kept, never written over`.
+- **Only an Editor** folds a file back: `sync` asks the Editor's level, so a Participant's token is refused
+  `level_too_low` before the room reads anything of the file ([Share roles](#share-roles)).
+- **Renamed, moved or deleted** in the repository, a `.pdf` moves, renames or trashes its document as a text
+  document's file does. A file both moved and changed in one step is not paired with its document `(default)`: a PDF
+  is compared by its bytes, never by its text.
 - Files over `FILE_TAB_MAX_BYTES` and Git LFS pointer files are left and reported, as for every file.
 
 ## The Drive mirror
@@ -209,11 +238,11 @@ A PDF document is a **native file** ([Native files](../027-repositories/native-f
 
 ## Share roles
 
-| Role            | May                                                                                        |
-| --------------- | ------------------------------------------------------------------------------------------ |
-| **Editor**      | Everything here: add a PDF tab, replace the file, download every form, print, email        |
-| **Participant** | Download, print and email, unless the owner turned those off; import and export field data |
-| **Viewer**      | Download and print, unless the owner turned those off                                      |
+| Role            | May                                                                                                              |
+| --------------- | ---------------------------------------------------------------------------------------------------------------- |
+| **Editor**      | Everything here: add a PDF tab, replace the file, download every form, print, email; fold a repository file back |
+| **Participant** | Download, print and email, unless the owner turned those off; import and export field data                       |
+| **Viewer**      | Download and print, unless the owner turned those off                                                            |
 
 Making a PDF document in a folder asks what making any document there asks.
 
