@@ -18,8 +18,6 @@ const BUILT_SPECS = ['live-editing-and-storage.md'];
 const NOT_BUILT: Record<string, string> = {
   'server-made': 'the engine in the api Worker',
   'server-declined': 'the engine in the api Worker',
-  'stored-asked': 'the stored file asked for without a socket',
-  'stored-refused': 'the stored file asked for without a socket',
 };
 
 /** A fingerprint's name: its words before the first value (`bytes=<n>`), as `saved in this browser`. */
