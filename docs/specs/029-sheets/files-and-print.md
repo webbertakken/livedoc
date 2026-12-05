@@ -375,8 +375,16 @@ the pages on the left as they print, the settings on the right, and a bar above 
     `Document · Removed · Publish`, and Copy's `UI · Copied · ShareLink` or `EmbedCode`.
   - **One sheet alone is not published (gap)**: a sheet's formulas read the others, and formulas are worked out in
     the browser, so a view of one sheet that hides the rest needs values worked out on the server first.
-- **Rename** is the title row's ([Office shell](../004-interface-design/office-shell.md)); **Details** and **Make
-  Available Offline** are the Explorer's and offline mode's own.
+- **Rename** is the title row's ([Office shell](../004-interface-design/office-shell.md)); **Make Available Offline**
+  is offline mode's own.
+- **Details** opens the shell's Details dialog, read only, for every level, as a text document's
+  ([Details](../034-text-documents/files-and-print.md#details)): the shell's rows (Owner, Location, Created, and
+  Modified as the last save's day and time), then the spreadsheet's own (default):
+  - **Format**: "OpenDocument spreadsheet (.ods)", "Flat OpenDocument spreadsheet (.fods)" or "Excel workbook
+    (.xlsx)".
+  - **Sheets**: how many the workbook holds, hidden ones included.
+  - Nothing to confirm, so no button row: its × and Escape close it, and the grid has the focus back. Opening it is
+    logged `[spreadsheet] details` and counted `UI · Used · SpreadsheetDetails`.
 - **Move to Trash** (Google's Move to Bin) is LiveDoc's [Trash](../013-workspace/trash.md), as a text document's
   ([Trash](../034-text-documents/files-and-print.md#trash)): the same delete as everywhere, no question first; the
   editor goes to the Explorer, which says "“‹name›” deleted" with **Undo**; a refusal keeps the spreadsheet open and

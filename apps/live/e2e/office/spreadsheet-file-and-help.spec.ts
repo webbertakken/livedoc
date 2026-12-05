@@ -4,7 +4,7 @@ import { officeMenuItem } from './office-menus';
 
 // A spreadsheet's File and Help as every kind's (docs/specs/029-sheets/surface.md "Menu bar", files-and-print.md
 // "Copies, sharing and publishing"; office-shell.md "Help's pages"): Help's pages open in a new browser tab, leaving
-// the spreadsheet as it was; File › Move to Trash asks nothing, goes to the Explorer, which says the spreadsheet was
+// the spreadsheet as it was; File › Details says its facts, read only; File › Move to Trash asks nothing, goes to the Explorer, which says the spreadsheet was
 // deleted with an Undo that brings it back.
 
 const READY = '[data-spreadsheet-surface="ready"]';
@@ -20,7 +20,7 @@ const openHelpItem = async (page: Page, item: string) => {
   await page.locator(`[data-office-item="${item}"]`).click();
 };
 
-test('Help’s pages open in a new tab, and Move to Trash bins the spreadsheet with an Undo', async ({
+test('Help’s pages open in a new tab, Details says the facts, and Move to Trash bins it with an Undo', async ({
   page,
   context,
   pageErrors,
@@ -41,6 +41,23 @@ test('Help’s pages open in a new tab, and Move to Trash bins the spreadsheet w
     await tab.close();
   }
   await expect(page.locator(READY)).toBeVisible();
+
+  await (await officeMenuItem(page, ['File', 'Details'])).click();
+  const dialog = page.getByRole('dialog', { name: 'Details' });
+  await expect(dialog).toBeVisible();
+  const value = (row: string) =>
+    dialog
+      .getByRole('row')
+      .filter({ has: page.getByRole('rowheader', { name: row, exact: true }) })
+      .getByRole('cell');
+  await expect(value('Owner')).toHaveText('You');
+  await expect(value('Location')).toHaveText(/^My Documents/);
+  await expect(value('Created')).toHaveText(/\d{4}/);
+  await expect(value('Format')).toHaveText('OpenDocument spreadsheet (.ods)');
+  await expect(value('Sheets')).toHaveText('1');
+  await page.screenshot({ path: test.info().outputPath('spreadsheet-details.png') });
+  await page.keyboard.press('Escape');
+  await expect(dialog).toHaveCount(0);
 
   const name = (await page.getByRole('textbox', { name: 'Rename' }).inputValue()).trim();
   await (await officeMenuItem(page, ['File', 'Move to Trash'])).click();

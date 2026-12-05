@@ -61,6 +61,7 @@ import { useSheetSuggestionControls } from '@/lib/spreadsheet/sheet-suggestion-c
 import { suggestionControlActions } from '@/lib/spreadsheet/suggestion-control-actions';
 import type { SpreadsheetPublishSource } from '@/lib/spreadsheet/publish-to-web';
 import { usePublishToWeb } from './usePublishToWeb';
+import { useSpreadsheetDetails } from './useSpreadsheetDetails';
 import { SPREADSHEET_NEW_ACTIONS } from '@/lib/spreadsheet/spreadsheet-new-actions';
 
 const FORMAT_PILL = { ods: '.ODS', fods: '.FODS', xlsx: '.XLSX' } as const;
@@ -227,6 +228,13 @@ export function SpreadsheetTitleRow({
   // Tools › Suggestion Controls (settings.md "Suggestion controls"): the person's own switches.
   const suggestionControls = useSheetSuggestionControls();
   const publishing = usePublishToWeb(publish?.source ?? null, publish?.sheets ?? []);
+  // File › Details (files-and-print.md "Copies, sharing and publishing"): anyone's, where the page hands its facts.
+  const details = useSpreadsheetDetails({
+    facts: chrome?.facts ?? null,
+    format,
+    sheets: () => sheetNames?.().length ?? 1,
+    onDone: () => keyScope.current?.focus(),
+  });
   const actions: OfficeActions = {
     // File › New (templates.md "Where they show"): anyone's, each in a new browser tab.
     ...SPREADSHEET_NEW_ACTIONS,
@@ -235,6 +243,7 @@ export function SpreadsheetTitleRow({
     ...notifications.actions,
     ...accessibility.actions,
     ...publishing.actions,
+    ...details.actions,
     ...historyBindings(history, level !== 'view'),
     ...zoomBindings(zoom),
     'show-formulas': { run: formulas.toggle, checked: formulas.shown },
@@ -321,6 +330,7 @@ export function SpreadsheetTitleRow({
       {activity.dialog}
       {accessibility.dialog}
       {publishing.dialog}
+      {details.dialog}
       {accessibility.region}
       <ConversionDialog
         state={conversion.state}
