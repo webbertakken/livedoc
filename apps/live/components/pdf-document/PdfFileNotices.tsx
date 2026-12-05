@@ -8,6 +8,7 @@
 import { useState } from 'react';
 import type { PdfPermissions } from '@livedoc/pdf-documents';
 import { pdfFileNotices, type PdfFileNoticeId } from '@/lib/pdf-document/pdf-notices';
+import type { PdfSignedNotice } from '@/lib/pdf-document/pdf-signatures';
 import { PdfLimitsDialog } from './PdfLimitsDialog';
 import { PdfNoticeBar } from './PdfNoticeBar';
 import { PdfRepairDialog } from './PdfRepairDialog';
@@ -36,7 +37,7 @@ export function PdfFileNotices({
   /** Takes the Text tool in hand: the no-fields notice's action. */
   onTakeText?: () => void;
   /** Which signed notice applies: none, signed, or changed since. */
-  signed?: 'signed' | 'changed-since' | null;
+  signed?: PdfSignedNotice | null;
   /** Opens the Signatures panel: the signed notice's action. */
   onSignatures?: () => void;
 }) {

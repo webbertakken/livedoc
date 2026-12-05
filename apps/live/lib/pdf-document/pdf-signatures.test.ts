@@ -5,6 +5,7 @@ import {
   signatureCertificateName,
   signatureChip,
   signatureRow,
+  invalidatesCopy,
   signedNotice,
   signedVersionLine,
   laterChangeLines,
@@ -313,5 +314,30 @@ describe('the drawn signatures’ rows', () => {
       'Drawn initials by someone, page 1',
       'A drawn signature by Ada, page 2',
     ]);
+  });
+});
+
+// signing.md "Changes after a signature" (fork F8): in Editing the bar says what a rewrite invalidates, whatever the
+// checks found; the certification with them where the file is certified.
+describe('the notice in Editing', () => {
+  it('says how many signatures a rewrite invalidates, and the certification', () => {
+    expect(signedNotice([signature()], 'editing')).toEqual({
+      invalidates:
+        'Editing will invalidate 1 signature. The signed version stays in version history.',
+    });
+    expect(
+      signedNotice(
+        [signature({ check: 'changed' }), signature({ certifies: 'fields', signedBytes: 1 })],
+        'editing',
+      ),
+    ).toEqual({
+      invalidates:
+        'Editing will invalidate 2 signatures and the certification. The signed version stays in version history.',
+    });
+    expect(signedNotice([], 'editing')).toBeNull();
+    expect(signedNotice([signature()], 'reviewing')).toBe('signed');
+    expect(invalidatesCopy(3, false)).toBe(
+      'Editing will invalidate 3 signatures. The signed version stays in version history.',
+    );
   });
 });

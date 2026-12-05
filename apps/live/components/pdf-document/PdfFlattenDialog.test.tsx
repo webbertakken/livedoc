@@ -14,7 +14,15 @@ function asking(target: FlattenTarget | null, busy = false, warning = FLATTEN_WA
   const cancel = vi.fn();
   render(
     <PdfFlattenDialog
-      flattening={{ asking: target, busy, flatten, cancel }}
+      flattening={{
+        asking: target,
+        busy,
+        flatten,
+        cancel,
+        invalidating: null,
+        editAnyway: vi.fn(),
+        keepSigned: vi.fn(),
+      }}
       count={5}
       current={2}
       warning={warning}
@@ -24,6 +32,37 @@ function asking(target: FlattenTarget | null, busy = false, warning = FLATTEN_WA
 }
 
 describe('PdfFlattenDialog', () => {
+  // signing.md "Changes after a signature": Editing's question first, its sentence, Edit anyway and Cancel.
+  it('asks Edit anyway first on a signed file', () => {
+    const editAnyway = vi.fn();
+    const keepSigned = vi.fn();
+    const sentence =
+      'Editing will invalidate 2 signatures. The signed version stays in version history.';
+    render(
+      <PdfFlattenDialog
+        flattening={{
+          asking: null,
+          busy: false,
+          flatten: vi.fn(),
+          cancel: vi.fn(),
+          invalidating: sentence,
+          editAnyway,
+          keepSigned,
+        }}
+        count={5}
+        current={2}
+        warning={FLATTEN_WARNING}
+      />,
+    );
+    expect(screen.getByRole('dialog', { name: 'Edit a signed PDF?' }).textContent).toContain(
+      sentence,
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Edit anyway' }));
+    expect(editAnyway).toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+    expect(keepSigned).toHaveBeenCalled();
+  });
+
   // live-editing-and-storage.md "Flattening here replaces the stored file": This Browser keeps no previous version.
   it('says no version history brings them back in This Browser', () => {
     asking('marks', false, FLATTEN_WARNING_HERE);

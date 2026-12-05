@@ -2,9 +2,11 @@
 
 // Tools > Flatten's question (docs/specs/035-pdf-documents/document-tools.md "Flattening"): asked first, since only
 // version history brings flattened marks and fields back. Pages as Print asks them, "Only what prints" off, the line
-// saying what follows, and Flatten; while it flattens the primary says "Flattening…" and waits.
+// saying what follows, and Flatten; while it flattens the primary says "Flattening…" and waits. On a signed file,
+// Editing's question first (signing.md "Changes after a signature"): what it invalidates, Edit anyway and Cancel.
 import { useId, useState } from 'react';
 import { OfficeDialog } from '@/components/office/OfficeDialog';
+import { EDIT_ANYWAY_COPY } from '@/lib/pdf-document/pdf-edit-anyway';
 import { FLATTEN_TITLES, FLATTENING_COPY } from '@/lib/pdf-document/pdf-flatten';
 import type { PdfFlattening } from '@/lib/pdf-document/usePdfFlatten';
 import { PAGES_OPTION, PAGES_RADIO, PdfPagesChoice, usePagesChoice } from './PdfPagesChoice';
@@ -31,6 +33,17 @@ export function PdfFlattenDialog({
     if (chosen === undefined) return;
     flattening.flatten({ ...(chosen ? { pages: chosen } : {}), onlyPrinting });
   };
+  if (flattening.invalidating)
+    return (
+      <OfficeDialog
+        open
+        onClose={flattening.keepSigned}
+        title={EDIT_ANYWAY_COPY.title}
+        primary={{ label: EDIT_ANYWAY_COPY.action, onPress: flattening.editAnyway }}
+      >
+        <p className="text-body">{flattening.invalidating}</p>
+      </OfficeDialog>
+    );
   return (
     <OfficeDialog
       open={asking !== null}

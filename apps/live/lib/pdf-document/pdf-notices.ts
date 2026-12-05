@@ -5,7 +5,7 @@
 import type { PdfDocumentInfo, PdfPermissions } from '@livedoc/pdf-documents';
 import { PDF_LIMITS_COPY, pdfLimitsNotice } from './pdf-limits';
 import { isFillable } from './pdf-field-tabbing';
-import { PDF_SIGNATURES_COPY } from './pdf-signatures';
+import { PDF_SIGNATURES_COPY, type PdfSignedNotice } from './pdf-signatures';
 import type { PdfFormFields } from './usePdfFormFields';
 
 /** opening.md "Damaged files": the notice, and Details' dialog. */
@@ -64,7 +64,7 @@ export function pdfFileNotices({
   /** The file's form is an XFA form; `fillable`: it has a field the person may fill. */
   xfa?: { readonly fillable: boolean } | null;
   /** Which signed notice applies (pdf-signatures.ts signedNotice): none, signed, or changed since. */
-  signed?: 'signed' | 'changed-since' | null;
+  signed?: PdfSignedNotice | null;
 }): PdfFileNotice[] {
   const notices: PdfFileNotice[] = [];
   if (repaired)
@@ -81,7 +81,11 @@ export function pdfFileNotices({
     notices.push({
       id: 'signed',
       sentence:
-        signed === 'signed' ? PDF_SIGNATURES_COPY.signedNotice : PDF_SIGNATURES_COPY.changedNotice,
+        typeof signed === 'object'
+          ? signed.invalidates
+          : signed === 'signed'
+            ? PDF_SIGNATURES_COPY.signedNotice
+            : PDF_SIGNATURES_COPY.changedNotice,
       action: PDF_SIGNATURES_COPY.action,
     });
   if (noFields)
