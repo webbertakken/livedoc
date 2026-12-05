@@ -23,7 +23,7 @@ export function hullOf(points: readonly MindPoint[]): MindPoint[] {
     chain.pop();
     return chain;
   };
-  return [...half(sorted), ...half(sorted.toReversed())];
+  return [...half(sorted), ...half([...sorted].reverse())];
 }
 
 /** The outline round `boxes`, each grown by `by`. */
