@@ -836,6 +836,15 @@ export const SPREADSHEET_FULL_SCREEN = chart(
   { types: ['SpreadsheetFullScreen'], rising: 'neutral' },
 );
 
+// A spreadsheet's menus hidden or shown again (docs/specs/029-sheets/surface.md "Layout", D808).
+export const SPREADSHEET_COMPACT = chart(
+  'UI',
+  'Toggled',
+  'Spreadsheet Menus Hidden',
+  "A spreadsheet's menus hidden or shown again with Hide the Menus (the toolbar's chevron or Ctrl+Shift+F).",
+  { types: ['SpreadsheetCompact'], rising: 'neutral' },
+);
+
 // A spreadsheet's grid zoom picked from View › Zoom or its toolbar (docs/specs/029-sheets/surface.md "Grid").
 export const SPREADSHEET_ZOOMED = chart(
   'UI',
@@ -1456,6 +1465,7 @@ export const EDITOR_CHROME: MetricStack = {
     TEXT_DOCUMENT_STARRED,
     SPREADSHEET_STARRED,
     SPREADSHEET_FULL_SCREEN,
+    SPREADSHEET_COMPACT,
     SPREADSHEET_ZOOMED,
     TEXT_DOCUMENT_FOLLOWED,
     TEXT_DOCUMENT_ZOOMED,

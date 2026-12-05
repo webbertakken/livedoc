@@ -25,8 +25,11 @@ a spreadsheet in use); each band below is checked against it.
 
 - A spreadsheet draws the document's tab strip as its sheet bar, at the foot, never at the top: its sheets are its
   tabs ([Spreadsheet](spreadsheet.md#the-workbook-shape)).
-- **Hide the Menus** (^, Ctrl+Shift+F) folds the title row and menu bar into the toolbar's row, as Google's
-  compact controls do; the choice is the person's, kept in their browser.
+- **Hide the Menus** (^, Ctrl+Shift+F, and ⌘⌥R on a Mac) folds the title row and menu bar away, the toolbar staying, as
+  Google's compact controls do; the chevron shows pressed while they are hidden, and it or the keys again bring them
+  back. Every key still works, and Alt+/ shows the row while the tool finder is open. The choice is the person's, kept
+  in their browser, off at first, as a text document's ([Editing surface](../034-text-documents/editing-surface.md))
+  (default, D808). Telemetry: `UI · Toggled · SpreadsheetCompact`, counted before the change.
 - **Full Screen** (View › Full Screen) hides the title row, the menu bar and the toolbar, as Google's does; the
   formula bar, the grid and the sheet bar stay. Esc in the grid brings them back, once nothing else takes the key
   (an edit, Paint Format, a copy's marquee, Find).
@@ -244,6 +247,8 @@ Phone and tablet are the office shell's ([Office shell](../004-interface-design/
   (default).
 - **D813** The function help card made compact by F1: The syntax alone, kept for the person in their browser until F1
   or the chevron again, apart from whether it shows (default).
+- **D808** Hide the Menus: the text document's compact mode, the person's own in their browser, off at first; both
+  of Google's rows (Compact controls, Show or hide the menus) run it (default).
 - **D801** View › Show › Formula Bar: The person's own, kept in their browser; hidden, cells are edited in place and F6
   skips the bar; anyone may hide it (default).
 - **D132** The summary with no number selected: Count, whatever the pick (default).

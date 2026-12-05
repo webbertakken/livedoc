@@ -11666,8 +11666,14 @@ export const COMPONENT_SCHEMAS: ComponentSchemas = {
   },
   "NotebookOriginPage": {
     "additionalProperties": false,
-    "description": "One page of the notebook: its id, the tab it landed on, and the tab revision the import left.",
+    "description": "One page of the notebook: its id, the tab it landed on, the tab revision the import left, and the fingerprint of the tab's elements as it left them. `fingerprint` is null on a page recorded before fingerprints: it is compared by revision alone (remarkable-import.md \"Importing again\").",
     "properties": {
+      "fingerprint": {
+        "type": [
+          "string",
+          "null"
+        ]
+      },
       "pageId": {
         "type": "string"
       },
@@ -11681,7 +11687,8 @@ export const COMPONENT_SCHEMAS: ComponentSchemas = {
     "required": [
       "pageId",
       "tabId",
-      "rev"
+      "rev",
+      "fingerprint"
     ],
     "type": "object"
   },

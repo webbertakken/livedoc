@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { MAX_ELEMENTS_PER_TAB } from '@livedoc/document';
+import { layerFingerprint, MAX_ELEMENTS_PER_TAB } from '@livedoc/document';
 import { readNotebook, RM_REJECTION_COPY, type RmNotebook } from '@livedoc/remarkable';
 import { fixture, rmdoc } from '@livedoc/remarkable/testing';
 import { remarkableDocumentSource } from './new-document';
@@ -68,7 +68,7 @@ describe('remarkableDocumentSource', () => {
 
   // docs/specs/020-import-export/remarkable-import.md "Importing again": an origin of its own, each page's tab at
   // the revision a created tab starts at (agent-changesets.md CS2).
-  it('records the notebook origin of the pages that landed', async () => {
+  it('records the notebook origin of the pages that landed, each with its elements\u2019 fingerprint', async () => {
     const notebook = await notebookOf([
       { id: 'p1', bytes: fixture('Normal_AB.rm') },
       { id: 'p2', bytes: OLD_PAGE },
@@ -80,8 +80,18 @@ describe('remarkableDocumentSource', () => {
       notebookId: notebook.id,
       modifiedAt: 1764403600000,
       pages: [
-        { pageId: 'p1', tabId: prepared.tabs[0]!.id, rev: 1 },
-        { pageId: 'p3', tabId: prepared.tabs[1]!.id, rev: 1 },
+        {
+          pageId: 'p1',
+          tabId: prepared.tabs[0]!.id,
+          rev: 1,
+          fingerprint: layerFingerprint(prepared.tabs[0]!.elements),
+        },
+        {
+          pageId: 'p3',
+          tabId: prepared.tabs[1]!.id,
+          rev: 1,
+          fingerprint: layerFingerprint(prepared.tabs[1]!.elements),
+        },
       ],
     });
   });

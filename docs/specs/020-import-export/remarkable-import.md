@@ -280,14 +280,20 @@ The CLI's other answers a sync reads keep the same promise (fields added, never 
 ## Importing again
 
 - A document made from a notebook records its **notebook origin**: the notebook's id, the notebook's `lastModified`,
-  and per page its page id, its tab and the tab's revision the import left.
+  and per page its page id, its tab, the tab's revision the import left and a **fingerprint** of the tab's elements as
+  it left them.
 - `notebook import` looks the notebook's id up among the caller's documents; none (or one in the Trash) makes a new
   document.
 - **Unchanged**: the notebook's `lastModified` equals the origin's; nothing is written.
-- **Replaced**: every tab's revision still equals the origin's, so nobody edited it in LiveDoc. Each page's tab takes
-  the new landing; a new page appends a tab in page order; a page gone from the notebook removes its tab; the document
+- **Replaced**: no tab was edited in LiveDoc since (below). Each page's tab takes the new landing, written on the
+  revision the check read, so a person's edit between the check and the write is still refused; a new page appends a tab in page order; a page gone from the notebook removes its tab; the document
   takes the notebook's name, and is modified when the replace runs; the origin takes the new revisions.
-- **Edited since import**: any tab's revision is past the origin's. Nothing is written and the command exits `5`
+- **Edited since import** (operator, 2026-12-03): a tab is edited when its revision is past the origin's **and** the
+  fingerprint of its elements is not the one the import left. A save that changed no element, such as one that writes
+  the tab's defaults or a stroke drawn and undone, moves the revision and is no edit. Only elements are compared `(default, R37)`: a
+  tab's name, background and mode are the person's own and a replace leaves them, as it does today.
+  A page whose origin holds no fingerprint (made by 0.7.0) is judged by its revision alone, until its next import
+  writes one `(default, R36)`. Nothing is written and the command exits `5`
   with `edited-since-import`, naming the edited tabs. The caller asks its person, then runs again with:
   - `--replace-edited`: replace anyway; the LiveDoc edits go, kept in the tabs' history.
   - `--as-new`: import as a new document beside the edited one, which keeps its origin.
@@ -300,9 +306,12 @@ The CLI's other answers a sync reads keep the same promise (fields added, never 
 - The origin is a field of the document in the api's database, `notebook_origin` (JSON), added by one migration; a
   document not made from a notebook has none.
 - `GET /api/documents/:id` returns it as `notebookOrigin`; only `notebook import` writes it, through the api.
-- The origin is `{ notebookId, modifiedAt, syncedAt, pages: [{ pageId, tabId, rev }] }`: the notebook's id and
-  `lastModified`, when the api last wrote it, and per page in page order its id, its tab and the tab revision the
-  import left. The api stamps `syncedAt` with its own clock; a client's is ignored.
+- The origin is `{ notebookId, modifiedAt, syncedAt, pages: [{ pageId, tabId, rev, fingerprint }] }`: the notebook's id
+  and `lastModified`, when the api last wrote it, and per page in page order its id, its tab, the tab revision the
+  import left and the fingerprint of its elements ([the element fingerprint](../024-agents/agent-changesets.md), as
+  for a board's notes, over every element in z-order).
+  `fingerprint` is 16 lowercase hex characters, read from the tab as the api holds it after the import wrote it, or
+  null on a page recorded before fingerprints; a client may leave it out and it is stored as null. The api stamps `syncedAt` with its own clock; a client's is ignored.
 - **Writing it** `(default)`: `POST /api/documents` takes `notebookOrigin` with the new document, in the same write.
   A re-commit of an id the caller already holds never rewrites it.
   `PUT /api/documents/:id` takes `notebookOrigin` beside the rename and the tab order; absent leaves it
@@ -444,3 +453,6 @@ A board travels to the tablet as a PDF; what is written on that PDF comes back t
 - **R33** Pages added on the tablet beside a board's page: left out, counted as skipped.
 - **R34** `--as-new` on a board: "reMarkable notes 2", or the next number free on the tab.
 - **R35** A notes layer gone since the import: edited since.
+- **R36** A page recorded without a fingerprint (an origin made by 0.7.0): judged by its revision alone until its next
+  import writes one.
+- **R37** What a notebook's edited check compares: the elements only; a tab's name, background and mode are not compared.

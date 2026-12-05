@@ -13,7 +13,9 @@ export function toggleFormulaBar(): void {
   choice.set(shown ? 'shown' : 'hidden');
 }
 
-export const useFormulaBarShown = (): boolean => choice.use() === 'shown';
+// A hook by its own name: the React Compiler caches a member call (`choice.use()`) as a value and skips it later.
+const useChoice = choice.use;
+export const useFormulaBarShown = (): boolean => useChoice() === 'shown';
 
 // For tests: forget the choice read so far.
 export const resetFormulaBar = (): void => choice.reset();

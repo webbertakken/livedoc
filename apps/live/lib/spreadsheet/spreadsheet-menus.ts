@@ -526,7 +526,7 @@ const HELP_MENU = menu('help', 'Help', [
   built('privacy-policy', 'Privacy Policy', 'view'),
   built('terms-of-service', 'Terms of Service', 'view'),
   SEPARATOR,
-  item('function-list', 'Function List', 'view'),
+  built('function-list', 'Function List', 'view'),
   built('keyboard-shortcuts', 'Keyboard Shortcuts', 'view', {
     shortcut: 'show-common-keyboard-shortcuts',
   }),
