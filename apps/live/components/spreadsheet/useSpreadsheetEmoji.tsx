@@ -10,14 +10,9 @@ import type { FormulaInput } from '@/components/sheets/useFormulaInput';
 import { debugLog } from '@/lib/debug-log';
 import type { OfficeActions } from '@/lib/office/office-catalogue';
 import { track } from '@/lib/telemetry';
+import { openEditBox } from './open-edit-box';
 
 export const INSERT_EMOJI = 'insert-emoji';
-
-// The open edit's text box: the cell's, or the formula bar's when the edit is there.
-const editorOf = (sheetId: string, inBar: boolean) =>
-  document.querySelector<HTMLTextAreaElement>(
-    `textarea[data-sheet-editor="${sheetId}"][aria-label${inBar ? '="Formula bar"' : '^="Edit cell"'}]`,
-  );
 
 export function useSpreadsheetEmoji(
   c: SheetController,
@@ -40,7 +35,7 @@ export function useSpreadsheetEmoji(
         onClose={() => {
           setOpen(false);
           // The edit takes the keys back at its caret, or the grid when none is open.
-          const editor = c.editing ? editorOf(c.sheet.id, c.editing.origin === 'bar') : null;
+          const editor = c.editing ? openEditBox(c.sheet.id, c.editing.origin === 'bar') : null;
           if (!editor) return c.focusGrid();
           editor.focus({ preventScroll: true });
           editor.setSelectionRange(input.caret, input.caret);

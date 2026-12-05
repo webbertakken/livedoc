@@ -1597,6 +1597,15 @@ export const SPREADSHEET_EMOJI_ADDED = chart(
   { types: ['Emoji'] },
 );
 
+// docs/specs/029-sheets/inserted-objects.md "Functions": a function Insert › Function or Σ started in a cell.
+export const SPREADSHEET_FUNCTIONS_ADDED = chart(
+  'Spreadsheet',
+  'Added',
+  'Spreadsheet Functions Inserted',
+  'Someone started a function in a spreadsheet cell from Insert › Function or the toolbar’s Σ.',
+  { types: ['Function'] },
+);
+
 // docs/specs/029-sheets/inserted-objects.md "Insert Link": a link applied to cells that had none.
 export const SPREADSHEET_LINK_ADDED = chart(
   'Spreadsheet',
@@ -1727,6 +1736,7 @@ export const SPREADSHEETS: MetricStack = {
     SPREADSHEET_PIVOT_TABLES_ADDED,
     SPREADSHEET_IMAGES_ADDED,
     SPREADSHEET_EMOJI_ADDED,
+    SPREADSHEET_FUNCTIONS_ADDED,
     SPREADSHEET_LINK_ADDED,
     SPREADSHEET_NOTES_CHANGED,
     SPREADSHEET_FILTER_VIEWS_ADDED,

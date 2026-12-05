@@ -16,6 +16,7 @@ import {
   SHEET_DOWNLOAD_ITEMS,
   spreadsheetMenus,
 } from './spreadsheet-menus';
+import { FUNCTION_ITEMS } from './spreadsheet-function-menu';
 import { SPREADSHEET_SHORTCUTS } from './spreadsheet-shortcuts';
 import { ZOOM_ITEMS } from './spreadsheet-zoom';
 
@@ -192,6 +193,8 @@ describe('spreadsheetMenus', () => {
       'hide-comments',
       'minimise-comments',
       'show-all-comments',
+      // Insert › Function: each place starts a function in a cell (inserted-objects.md "Functions").
+      ...Object.keys(FUNCTION_ITEMS),
       // Insert › Comment: an Editor's and a Participant's (review.md "Who may do what").
       'insert-comment',
       // Tools › Notification Settings › Comment Notifications: Settings at Notifications (settings.md, D569).

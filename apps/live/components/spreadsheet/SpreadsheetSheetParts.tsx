@@ -78,6 +78,7 @@ import { useSpreadsheetImages } from './images/useSpreadsheetImages';
 import { useSpreadsheetWebPage } from './useSpreadsheetWebPage';
 import { useSpreadsheetCellPictures } from './images/useSpreadsheetCellPictures';
 import { useSpreadsheetEmoji } from './useSpreadsheetEmoji';
+import { useSpreadsheetFunctions } from './useSpreadsheetFunctions';
 import { useSpreadsheetLinks } from './useSpreadsheetLinks';
 import { useSpreadsheetNotes } from './useSpreadsheetNotes';
 import { useSpreadsheetEditHistory } from './edit-history/useSpreadsheetEditHistory';
@@ -230,6 +231,8 @@ export function SpreadsheetSheetParts({
   const cellPictures = useSpreadsheetCellPictures(c, imageAccess, images.placing);
   // Insert › Emoji (inserted-objects.md "Tick boxes, dropdowns and emoji"): into the open edit, or the active cell's.
   const emoji = useSpreadsheetEmoji(c, input);
+  // Insert › Function and Σ (inserted-objects.md "Functions"): into the open edit, or where Σ starts one.
+  const functions = useSpreadsheetFunctions(c, input, actions);
   // Links (inserted-objects.md "Links"): Insert Link, the link card, Open Link and Get Link to This Cell.
   const openSheetAt = useSheetNavigation();
   const { goTo } = actions;
@@ -354,6 +357,7 @@ export function SpreadsheetSheetParts({
       ...images.actions,
       ...cellPictures.actions,
       ...emoji.actions,
+      ...functions,
       ...links.actions,
       ...notes.actions,
       ...editHistory.actions,
