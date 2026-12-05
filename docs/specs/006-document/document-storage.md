@@ -235,6 +235,8 @@ The code cites each by its id.
 - **D15** How a worker call to a content module is prevented: Content modules take `DocumentEnv`; the worker's `Env` has
   no `DOCUMENT_DB`, so it does not compile (default).
 - **D16** What a request answers when its room fails: 503 `room_unavailable` with `Retry-After`, logged
-  `[room-route] failed` with the path and the error's `retryable` and `overloaded` marks (default). A `GET` or `HEAD`
+  `[room-route] failed` with the document's id, the path and the error's `retryable` and `overloaded` marks, and the error
+  itself, its `internal error; reference = <id>` included (default). A create names the id it was making, which its
+  path (`POST /api/documents`) does not hold. A `GET` or `HEAD`
   whose error is marked `retryable` and not `overloaded` asks once more first, through a fresh stub
   ([api: When a request fails](../015-api/api.md#when-a-request-fails), "A read asks once more").
