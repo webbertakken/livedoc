@@ -12,7 +12,6 @@ import {
   useMemo,
   useRef,
   useState,
-  useSyncExternalStore,
   type KeyboardEvent,
 } from 'react';
 import type { AccessLevel } from '@livedoc/api-schema';
@@ -104,7 +103,6 @@ import { usePdfLinks } from '@/lib/pdf-document/usePdfLinks';
 import { usePdfView } from '@/lib/pdf-document/usePdfView';
 import { usePdfViewHistory } from '@/lib/pdf-document/usePdfViewHistory';
 import { usePdfReadingText } from '@/lib/pdf-document/usePdfReadingText';
-import type { PdfUndoState } from '@/lib/pdf-document/pdf-undo';
 import { usePdfThumbnail } from '@/lib/pdf-document/usePdfThumbnail';
 import { usePdfDocument, type PdfDocumentDeps } from '@/lib/pdf-document/usePdfDocument';
 import { useZoomablePage } from '@/lib/zoomable-page';
@@ -143,12 +141,11 @@ import { usePdfThreads } from '@/lib/pdf-document/usePdfThreads';
 import { usePdfThreadArrival } from '@/lib/pdf-document/usePdfThreadArrival';
 import { openThreadCounts, placedDraftOf } from '@/lib/pdf-document/pdf-page-threads';
 import { usePdfChangeRefusals } from '@/lib/pdf-document/pdf-certified-refusals';
+import { usePdfUndoSteps } from '@/lib/pdf-document/usePdfUndoSteps';
 import { COMMENTS_PANEL } from '@/lib/pdf-document/pdf-panels';
 
-const NO_STEPS: PdfUndoState = { canUndo: false, canRedo: false };
 const NO_PAGES: readonly PageInfo[] = [];
 const NO_IDS: readonly string[] = [];
-const neverChanges = () => () => {};
 // A version shown read-only sends nothing to a room.
 const NO_ROOM = () => Promise.resolve(false);
 
@@ -266,8 +263,8 @@ export function PdfDocumentSurface({
     ready?.binding.doc ?? null,
     readStampPicture,
   );
-  // editing-text.md "Typing": the text boxes typed in, drawn into the pages in every mode.
-  const textEdits = usePdfTextEdits(ready?.engine ?? null);
+  // editing-text.md "Typing", "Together": the boxes edited, drawn in every mode; written where page text may change.
+  const textEdits = usePdfTextEdits(ready, drawnLevel === 'edit');
   // "Dark pages": this person's look; "Layers": theirs too, and the drawer their pages are drawn with.
   const darkPages = usePdfDarkPages({ ownerId: scope.ownerId, onProblem: setProblem });
   const layerView = usePdfLayerView(
@@ -332,11 +329,7 @@ export function PdfDocumentSurface({
 
   // "Undo": the person's own steps on these live changes; a step returning shows the page it was made on.
   const undo = ready?.undo ?? null;
-  const steps = useSyncExternalStore(
-    undo?.subscribe ?? neverChanges,
-    () => undo?.get() ?? NO_STEPS,
-    () => NO_STEPS,
-  );
+  const steps = usePdfUndoSteps(undo);
   const pages = ready?.pages ?? null;
   // "The pages", "The page bar": the person's own view of the pages, and what moves it.
   const viewer = usePdfView(pages ?? NO_PAGES, tabId);
@@ -781,6 +774,7 @@ export function PdfDocumentSurface({
                       page={viewer.page}
                       engine={ready.engine}
                       drawer={layerView.drawer ?? ready.drawer}
+                      drawings={textEdits.drawings}
                       marks={marks}
                       onGoTo={jump}
                       onFollow={links.follow}

@@ -205,8 +205,10 @@ export function PdfPageTextEditing({
     });
   };
 
+  // editing-text.md "Together": the words typed are written as the caret leaves the box.
   const leave = () => {
     const first = open?.box.fragments[0];
+    edits.settle();
     setOpen(null);
     field.current?.blur();
     svg.current?.querySelector<SVGElement>(`[data-pdf-text-box="${first}"]`)?.focus();
@@ -303,7 +305,10 @@ export function PdfPageTextEditing({
           })
         }
         onKeyDown={onKeyDown}
-        onBlur={() => setOpen(null)}
+        onBlur={() => {
+          edits.settle();
+          setOpen(null);
+        }}
         style={{
           left: `${((fieldAt?.x ?? 0) / width) * 100}%`,
           top: `${((fieldAt?.y ?? 0) / height) * 100}%`,

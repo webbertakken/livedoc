@@ -129,6 +129,11 @@ describe('a change', () => {
     made(doc, first!);
     expect(PdfLiveChanges.textBoxEdits(doc)).toEqual([]);
     expect(PdfLiveChanges.isEmpty(doc)).toBe(true);
+    made(doc, PdfChange.editTextBox(page, typed('Gone')));
+    const cleared = made(doc, PdfChange.clearTextBox(page, 'o:2'));
+    expect(PdfLiveChanges.textBoxEdits(doc)).toEqual([]);
+    made(doc, cleared!);
+    expect(PdfLiveChanges.textBoxEdits(doc)).toEqual([{ page, edit: typed('Gone') }]);
   });
 
   // saving.md "Addition or rewrite": a page turned and a text box edited each make a bake a rewrite.

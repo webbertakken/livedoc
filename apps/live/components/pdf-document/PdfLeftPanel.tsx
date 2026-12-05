@@ -43,6 +43,7 @@ export function PdfLeftPanel({
   page,
   engine,
   drawer,
+  drawings,
   marks,
   onGoTo,
   onFollow,
@@ -65,6 +66,8 @@ export function PdfLeftPanel({
   /** This person's layers (reading-surface.md "Layers"). */
   layerView: Pick<PdfLayerView, 'hidden' | 'setLayer'>;
   drawer: PdfPageDrawer;
+  /** How many times each page was drawn again for its text edits (editing-text.md "Together"). */
+  drawings?: ReadonlyMap<number, number>;
   marks: PdfMarksStore;
   onGoTo: (index: number) => void;
   /** A bookmark pressed: where it leads. */
@@ -97,6 +100,7 @@ export function PdfLeftPanel({
               page={page}
               onGoTo={onGoTo}
               drawer={drawer}
+              drawings={drawings}
               marks={marks}
             />
           ) : null}
