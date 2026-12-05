@@ -100,10 +100,10 @@ export const TextBoxEntry = {
     return runs ? { kind: 'text', lines, runs } : null;
   },
   /** Where the edit is held: its page and its first fragment. */
-  keyOf: (page: PageName, entry: TextBoxEntry): ObjectKey => ObjectKey.of(page, entry.lines[0]![0]!),
+  keyOf: (page: PageName, entry: TextBoxEntry): ObjectKey =>
+    ObjectKey.of(page, entry.lines[0]![0]!),
   /** The lines' fragments as page object indexes. */
-  lines: (entry: TextBoxEntry): number[][] =>
-    entry.lines.map((line) => line.map(ObjectName.index)),
+  lines: (entry: TextBoxEntry): number[][] => entry.lines.map((line) => line.map(ObjectName.index)),
   /** The words as the engine takes them, each look a page object index. */
   text: (entry: TextBoxEntry): BoxText =>
     entry.runs.map((run) => ({ text: run.text, look: ObjectName.index(run.look) })),

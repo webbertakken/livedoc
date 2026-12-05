@@ -82,7 +82,10 @@ describe('TextBoxEntry', () => {
   });
 
   it('reads an entry past its limits as no edit', () => {
-    const long = { ...TextBoxEntry.of([[0]], []), runs: [{ text: 'x'.repeat(PDF_TEXT_BOX_MAX_CHARS + 1), look: 'o:0' }] };
+    const long = {
+      ...TextBoxEntry.of([[0]], []),
+      runs: [{ text: 'x'.repeat(PDF_TEXT_BOX_MAX_CHARS + 1), look: 'o:0' }],
+    };
     expect(TextBoxEntry.parse(long)).toBeNull();
     const many = {
       kind: 'text',

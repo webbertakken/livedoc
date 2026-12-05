@@ -22,6 +22,8 @@
     "./room": "./src/engine/room-bake.ts",
     "./time-stamp": "./src/engine/time-stamp-query.ts",
     "./worker-harfbuzz": "./src/engine/worker-harfbuzz.ts",
+    "./worker-pdfium": "./src/engine/worker-pdfium.ts",
+    "./node-pdfium": "./src/engine/node-pdfium.ts",
     "./mark-face-files": "./src/engine/mark-face-files.ts",
     "./mark-face-hashes": "./src/mark-face-hashes.ts"
   },
@@ -35,7 +37,7 @@
     "faces:generate": "node --import ../../scripts/ts-source-hooks.mjs scripts/mark-faces.ts"
   },
   "dependencies": {
-    "@embedpdf/pdfium": "^2.15.1",
+    "@embedpdf/pdfium": "2.15.1",
     "@fontsource/amatic-sc": "5.3.0",
     "@fontsource/caveat": "5.3.0",
     "@fontsource/comfortaa": "5.3.0",

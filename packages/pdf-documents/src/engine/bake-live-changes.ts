@@ -12,6 +12,7 @@ import { PdfLiveChanges } from '../live-changes';
 import type { PageName } from '../page-name';
 import { PdfThreads } from '../threads';
 import { bakeChanges, type Written } from './bake';
+import type { TextRewrite } from './text-rewrite';
 import {
   loadTypesetter,
   markRunsOf,
@@ -41,6 +42,8 @@ export type LiveBakeInputs = {
   readonly write?: typeof bakeChanges;
   /** How the shaper is loaded where the runtime needs its help (a Worker). */
   readonly harfbuzz?: HarfBuzzLoad;
+  /** How edited text boxes are written (editing-text.md "In the file"); with none, a bake holding one is refused. */
+  readonly rewrite?: TextRewrite;
 };
 
 export type LiveBake =
@@ -93,11 +96,27 @@ export async function bakeLiveChanges(inputs: LiveBakeInputs): Promise<LiveBake>
       `[pdf] faces-loaded count=${typesetter.count} bytes=${typesetter.bytes} ms=${Date.now() - started}`,
     );
   }
+  // editing-text.md "In the file": edited boxes are a rewrite, made first; what Reviewing added is appended to it.
+  const edits = PdfLiveChanges.textBoxEdits(changes);
+  let base = stored;
+  if (edits.length > 0) {
+    if (!inputs.rewrite) {
+      log('[pdf] text-rewrite unavailable');
+      return { ok: false, refusal: 'rewrite-unavailable' };
+    }
+    const started = Date.now();
+    const rewritten = await inputs.rewrite(stored, edits, inputs.password ?? null);
+    if (!rewritten) return { ok: false, refusal: 'unreadable' };
+    log(
+      `[pdf] text-rewrite count=${rewritten.count} lost=${rewritten.lost} ms=${Date.now() - started}`,
+    );
+    base = rewritten.bytes;
+  }
   // fields.md "Formats and calculations": the calculations reckoned over the values filled, each value written in
   // its field's format.
   const reckoning = inputs.reckon ? await inputs.reckon(fieldValues) : null;
   const baked = await write(
-    stored,
+    base,
     {
       marks,
       fieldValues,
@@ -115,5 +134,6 @@ export async function bakeLiveChanges(inputs: LiveBakeInputs): Promise<LiveBake>
   if (count + lost > 0) log(`[pdf] threads-written count=${count} replies=${replies} lost=${lost}`);
   if (baked.glyphsMissing > 0) log(`[pdf] glyphs-missing count=${baked.glyphsMissing}`);
   if (baked.xfaRemoved) log('[pdf] xfa-removed');
-  return { ...baked, turns };
+  // Written on a rewrite of the stored file, the bake is one whatever the writer appended to it.
+  return { ...baked, ...(base === stored ? {} : { kind: 'rewrite' as const }), turns };
 }

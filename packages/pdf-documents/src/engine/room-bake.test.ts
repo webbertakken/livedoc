@@ -20,7 +20,9 @@ import {
   scriptedPdf,
   textPdf,
 } from '../testing/fixtures';
+import { TextBoxEntry } from '../text-box-entry';
 import { createPdfEngine } from './index';
+import { nodePdfium } from './node-pdfium';
 import { MARK_FACE_HASHES, pdfPageCount, roomBake, roomFaces } from './room-bake';
 
 let engine: PdfEngine;
@@ -114,7 +116,7 @@ async function changesOver(stored: Uint8Array<ArrayBuffer>, make: (page: PageNam
 }
 
 const roomOf = (stored: Uint8Array<ArrayBuffer>, liveChanges: Uint8Array) =>
-  roomBake({ stored, liveChanges, pictures, faces: markFaceFiles });
+  roomBake({ stored, liveChanges, pictures, faces: markFaceFiles, pdfium: nodePdfium });
 
 describe('the room’s faces', () => {
   it('reads a face LiveDoc ships by its key, and refuses one it does not ship or that is not stored', async () => {
@@ -194,6 +196,36 @@ describe('the room’s bake', () => {
         );
       expect(Buffer.from(room.bytes).equals(Buffer.from(browser.bytes))).toBe(true);
     }
+  });
+
+  // editing-text.md "In the file": an edited box is written by the reader's own binary, the same bytes in the browser,
+  // the room and the command line; a runtime without the reader refuses the bake by name.
+  it('is the browser’s over an edited text box, rewritten, with a mark appended to it', async () => {
+    const stored = await textPdf(2);
+    await engine.open(stored);
+    const box = (await engine.pageTextBoxes(0))!.boxes[0]!;
+    const doc = await changesOver(stored, (page) => [
+      PdfChange.editTextBox(
+        page,
+        TextBoxEntry.of(box.lines, [
+          { text: 'The room writes what was typed.', look: box.fragments[0]! },
+        ]),
+      ),
+      PdfChange.addMark(markOf('highlight', page, 0)!),
+    ]);
+    const update = PdfLiveChanges.encode(doc);
+    const browser = await engine.bake(update, pictures);
+    const room = await roomOf(stored, update);
+    if (!browser.ok || !room.ok)
+      throw new Error(
+        `a bake was refused: ${JSON.stringify([browser, room].map((b) => (b.ok ? 'ok' : b.refusal)))}`,
+      );
+    expect(browser.kind).toBe('rewrite');
+    expect(Buffer.from(room.bytes).equals(Buffer.from(browser.bytes))).toBe(true);
+    await engine.open(browser.bytes);
+    expect((await engine.pageText(0))!.text).toContain('The room writes what was typed.');
+    const without = await roomBake({ stored, liveChanges: update, pictures, faces: markFaceFiles });
+    expect(without).toEqual({ ok: false, refusal: 'rewrite-unavailable' });
   });
 
   it('is the stored file itself where there are no live changes', async () => {

@@ -172,7 +172,8 @@ replace it silently.
   ([Repository sync](files-print-and-sync.md#repository-sync)) run the same pinned binary, so one box bakes to the
   same bytes in each. The reader is loaded only by a bake whose changes hold an edited box.
 - **An edit the stored file no longer holds the fragments of** is counted, never dropped in silence: the bake writes
-  the rest, and logs `[pdf] text-rewrite count=<n> lost=<n>`.
+  the rest, and logs `[pdf] text-rewrite count=<n> lost=<n> ms=<n>`; a runtime without the reader refuses the bake,
+  logged `[pdf] text-rewrite unavailable`.
 - Text is written as text, in its font's own encoding, with a character map so other readers select and search it.
 - **A tagged file's structure** keeps its link to the edited text; where the engine cannot keep it, the file's
   PDF/UA claim is removed with a notice ([Accessibility](accessibility.md#what-a-written-file-keeps)).
@@ -226,7 +227,8 @@ A Participant and a Viewer never reach Editing, so no box takes their caret.
 - `Pdf · Changed · Text.<Typed|Formatted|Moved|Resized|Split|Joined>`, `Pdf · Added · TextBox`,
   `Pdf · Deleted · TextBox`, `Pdf · Changed · ReplaceAll`, `Pdf · Changed · FontSubstituted`. Never text or a font's
   name.
-- Fingerprints: `[pdf] text-rewrite count=<n> lost=<n>` (the boxes a bake wrote, and those it could not place),
+- Fingerprints: `[pdf] text-rewrite count=<n> lost=<n> ms=<n>` (the boxes a bake wrote, those it could not place),
+  `[pdf] text-rewrite unavailable` (a bake holding an edited box where no reader runs),
   `[pdf] boxes source=<tags|geometry> page=<n> count=<n>`, `[pdf] boxes-failed page=<n>` (the read
   failed: the page shows no boxes), `[pdf] text-edits count=<n> gone=<n> missing=<n>` (the boxes typed in, laid out and
   drawn), `[pdf] text-edit-failed page=<n> reason=<gone|engine>` (a box not laid out: its page shows as it was),
