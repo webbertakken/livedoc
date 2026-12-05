@@ -22,6 +22,7 @@ import * as pkijs from 'pkijs';
 import { StampPictureBytes, type StampPictureType } from '../custom-stamp';
 import type { SignerCertificate } from '../file-signature';
 import type { Box } from '../mark';
+import { MarkTurn } from '../mark-turn';
 import { LOCKED, streamOf, type MarkFaceWriting } from './annotate';
 import {
   certificateAppearance,
@@ -204,14 +205,24 @@ const NO_BOX = [0, 0, 0, 0] as const;
 
 const boxArray = (box: readonly number[]) => new PdfArray(box.map((n) => PdfNumber.of(n)));
 
-/** The field made a widget of its own on `page`: shown in `rect`, or, not visible, in no box at all. */
-function ownWidget(field: PdfDict, page: PDFPage, rect: Box | null): void {
+/**
+ * The field made a widget of its own on `page`: shown in `rect`, or, not visible, in no box at all; turned `turn` as its
+ * page is, its `MK` `R` saying so (signing.md "The visible appearance": On a page the file turns).
+ */
+function ownWidget(field: PdfDict, page: PDFPage, rect: Box | null, turn: number): void {
   field.delete('Kids');
   field.set('Type', PdfName.of('Annot'));
   field.set('Subtype', PdfName.of('Widget'));
   field.set('F', PdfNumber.of(rect ? PRINT : PRINT | LOCKED));
   field.set('P', page.ref);
   field.set('Rect', boxArray(rect ?? NO_BOX));
+  if (rect && turn) field.set('MK', PdfDict.of({ R: PdfNumber.of(turn) }));
+}
+
+/** How far a widget's own `MK` `R` turns it, anticlockwise: a quarter, a half or three quarters, else none. */
+function widgetTurn(widget: PdfDict): number {
+  const turn = widget.getDict('MK')?.getNumber('R')?.value ?? 0;
+  return turn % 90 === 0 ? (MarkTurn.normal(turn) ?? 0) : 0;
 }
 
 /** Locks every field with the signature (the standard's field lock, and the reference that says so). */
@@ -282,11 +293,13 @@ async function fieldPlan(
       return null;
     }
   }
-  const appearance = (rect: Box) => {
+  // Laid out upright in the box as it reads, turned `turn` into the box as it shows (`Rect`) by its `Matrix`.
+  const appearance = (shown: Box, turn: number) => {
+    const rect = MarkTurn.uprightOf(shown, turn || undefined);
     const layout = certificateLayout(rect, image?.aspect ?? null);
     const drawn = certificateAppearance(rect, words!(layout.text), writing?.setter ?? null);
     const picture = image && layout.graphic ? { ref: image.ref, box: layout.graphic } : null;
-    return streamOf(pdf, drawn, writing, null, picture);
+    return streamOf(pdf, drawn, writing, MarkTurn.matrix({ rect, turn }), picture);
   };
   const locked = (field: PdfDict) => {
     if (details.lock) lockAll(pdf, field);
@@ -302,7 +315,8 @@ async function fieldPlan(
       name,
       finish,
       place: (dict) => {
-        for (const widget of widgets) widget.dict.set('AP', appearance(widget.rect));
+        for (const widget of widgets)
+          widget.dict.set('AP', appearance(widget.rect, widgetTurn(widget.dict)));
         locked(dict);
       },
     };
@@ -319,9 +333,9 @@ async function fieldPlan(
     name,
     finish,
     place: (dict) => {
-      ownWidget(dict, page, rect);
+      ownWidget(dict, page, rect, page.rotation);
       if (rect) {
-        dict.set('AP', appearance(rect));
+        dict.set('AP', appearance(rect, page.rotation));
         const list = page.dict.getArray('Annots');
         if (list) list.push(ref);
         else page.dict.set('Annots', PdfArray.of(ref));

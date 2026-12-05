@@ -56,7 +56,7 @@ describe('usePdfCertificatePlace', () => {
       1,
       { kind: 'rectangle', rect: [100, 100, 300, 160], width: 1 },
       { x: 100, y: 160 },
-      PAGE,
+      PageReading.of(PAGE, 0),
     );
     await settle();
     expect(choosePlace).toHaveBeenCalledWith(
@@ -67,10 +67,10 @@ describe('usePdfCertificatePlace', () => {
 
   it('chooses the empty field a press lands in, else a box centred on it', async () => {
     const place = placing(true, async () => [FIELD])!;
-    place.shaping.onShape(0, null, { x: 100, y: 100 }, PAGE);
+    place.shaping.onShape(0, null, { x: 100, y: 100 }, PageReading.of(PAGE, 0));
     await settle();
     expect(choosePlace).toHaveBeenLastCalledWith({ kind: 'field', name: 'Approval' }, 'field');
-    place.shaping.onShape(0, null, { x: 300, y: 400 }, PAGE);
+    place.shaping.onShape(0, null, { x: 300, y: 400 }, PageReading.of(PAGE, 0));
     await settle();
     expect(choosePlace).toHaveBeenLastCalledWith(
       { kind: 'box', page: 0, rect: [210, 373, 390, 427] },

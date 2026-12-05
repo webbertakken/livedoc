@@ -4,7 +4,13 @@
 // mark"): from where the press lands to where the pointer is, held to the page and, with ⇧, square for a box; shown
 // as it is dragged and handed over once let go. A second pointer, or a cancel, lets it go unmade.
 import { useRef, useState, type PointerEvent } from 'react';
-import type { Box, BoxShape, LineShape, LineStyle, PagePoint } from '@livedoc/pdf-documents';
+import type {
+  BoxShape,
+  LineShape,
+  LineStyle,
+  PagePoint,
+  PageReading,
+} from '@livedoc/pdf-documents';
 import { dragShape, shapeOf, type ScreenBox, type ToolShape } from './pdf-shape';
 import { isPolyTool, type ShapeToolKind } from './pdf-shape-pick';
 import type { PdfPolyShaping } from './usePdfPolyTool';
@@ -18,12 +24,12 @@ export type PdfPageShaping = {
   readonly lineStyle?: Exclude<LineStyle, 'solid'>;
   // A Rectangle's, an Ellipse's, a Polygon's or a Cloud's fill; none where absent.
   readonly fill?: string;
-  // `shape` null for a press: nothing to make; `from` where the press landed, on `page`, the page as the file has it.
+  // `shape` null for a press: nothing to make; `from` where the press landed, on `page`, the page as it reads.
   readonly onShape: (
     index: number,
     shape: ToolShape | null,
     from: PagePoint,
-    page: Box | null,
+    page: PageReading | null,
   ) => void;
   // A corner tool's shape in the making (usePdfPolyTool); absent for a tool made by a drag.
   readonly poly?: PdfPolyShaping;
@@ -36,7 +42,7 @@ export function usePdfPageShape({
   shaping,
   pointAt,
   screenBox,
-  pageBox = () => null,
+  reading = () => null,
 }: {
   index: number;
   // The shape tool's kind, look and where its marks go; null while another tool is in hand.
@@ -45,8 +51,8 @@ export function usePdfPageShape({
   pointAt: (client: Client) => PagePoint | null;
   // The page's box on screen; null before it is laid out.
   screenBox: () => ScreenBox | null;
-  // The page as the file has it, in page space; null before the page is drawn.
-  pageBox?: () => Box | null;
+  // The page as it reads; null before the page is drawn.
+  reading?: () => PageReading | null;
 }) {
   // A corner tool is no drag: its presses are usePdfPagePoly's.
   const kind = shaping && !isPolyTool(shaping.kind) ? shaping.kind : null;
@@ -97,7 +103,7 @@ export function usePdfPageShape({
     const now = dragging.current;
     if (!now || now.pointer !== event.pointerId) return kind !== null;
     letGo();
-    if (made && shaping) shaping.onShape(index, now.shape, now.start, pageBox());
+    if (made && shaping) shaping.onShape(index, now.shape, now.start, reading());
     return true;
   };
 
