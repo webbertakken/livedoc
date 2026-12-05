@@ -814,7 +814,7 @@ export const SPREADSHEET_SHORTCUTS: readonly ShortcutRow[] = [
     'Ctrl+Alt+=',
     'surface',
   ),
-  row('insert-rows-below', 'Rows and columns', 'Insert rows below', '—', '—', '—', 'specified'),
+  row('insert-rows-below', 'Rows and columns', 'Insert rows below', '—', '—', '—', 'built'),
   row(
     'insert-columns-left',
     'Rows and columns',
@@ -831,7 +831,7 @@ export const SPREADSHEET_SHORTCUTS: readonly ShortcutRow[] = [
     '—',
     '—',
     '—',
-    'specified',
+    'built',
   ),
   row(
     'delete-rows',
