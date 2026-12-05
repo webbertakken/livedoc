@@ -26,3 +26,11 @@ export function isTimeStampQuery(bytes: Uint8Array): boolean {
     return false;
   }
 }
+
+export {
+  looksDer,
+  ocspRequestOf,
+  revocationAddresses,
+  type RevocationAddresses,
+  type RevocationKind,
+} from './revocation-addresses';

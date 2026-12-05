@@ -367,16 +367,29 @@ describe('an addition that is more than a signature', () => {
     expect(await refused(appended(base, [], { trailer: '/Encrypt 3 0 R' }))).toBe('trailer');
   });
 
-  it('is refused where anything follows its end, a second section too', async () => {
+  it('reads what follows its end as the next revision, a revision unended refused', async () => {
     expect(await refused(appended(base, [], { after: '1 0 obj << >> endobj\n' }))).toBe(
-      'after-end',
+      'startxref',
     );
+    expect(await refused(appended(base, [], { after: '%%EOF\n' }))).toBe('startxref');
+  });
+
+  it('judges a second revision against the file before it, and refuses a third', async () => {
     const once = appended(base, [
       [1, CATALOGUE('4 0 R 6 0 R')],
       [5, SIG],
       [6, FIELD()],
     ]);
-    expect(await refused(appended(once, [[4, '<< >>']]))).toBe('after-end');
+    // Verification information: the catalogue gaining its DSS, all else new.
+    const verified = appended(once, [
+      [1, CATALOGUE('4 0 R 6 0 R', '/DSS 7 0 R')],
+      [7, '<< /Certs [] >>'],
+    ]);
+    expect(await judged(base, verified)).toEqual({ ok: true });
+    // A field the first revision did not touch, changed by the second.
+    expect(await refused(appended(once, [[4, '<< >>']]))).toBe('changed-object');
+    const third = appended(verified, [[8, '<< >>']], { size: 9 });
+    expect(await refused(third)).toBe('revisions');
   });
 
   it('is refused past PDF_SIGNATURE_ADDITION_MAX_BYTES', async () => {

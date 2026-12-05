@@ -3,10 +3,13 @@
 // changes allowed after signing: new objects, and old objects changed only where a signature changes them (the
 // catalogue's `/AcroForm`, `/DSS` and `/Extensions`; the form's `/Fields` gaining signature fields and its
 // `/SigFlags`; a page's `/Annots` gaining their widgets; an unsigned signature field gaining its value, appearance and
-// lock, and its widget, where it has one apart, gaining its appearance as the field is signed). Each new signature field is a signature field, each widget carries no action, and no object is deleted. The
-// tail is read by LiveDoc's own strict reader; the bake, which the room made itself, by the writer.
+// lock, and its widget, where it has one apart, gaining its appearance as the field is signed). Each new signature
+// field is a signature field, each widget carries no action, and no object is deleted. At most
+// `PDF_SIGNATURE_ADDITION_MAX_REVISIONS` revisions follow the bake (a signature, then its verification information),
+// each judged against the file before it. The tail is read by LiveDoc's own strict reader; the file before each
+// revision, which the room made itself or has judged, by the writer.
 import { PDF, PdfRef, type PdfObject } from '@libpdf/core';
-import { PDF_SIGNATURE_ADDITION_MAX_BYTES } from '../limits';
+import { PDF_SIGNATURE_ADDITION_MAX_BYTES, PDF_SIGNATURE_ADDITION_MAX_REVISIONS } from '../limits';
 import type { SyntaxDict, SyntaxValue } from './pdf-syntax-read';
 import { readSignatureTail, type TailUnread } from './signature-tail-read';
 
@@ -14,6 +17,7 @@ import { readSignatureTail, type TailUnread } from './signature-tail-read';
 export type TailFinding =
   | TailUnread
   | 'too-large'
+  | 'revisions'
   | 'bake-unreadable'
   | 'xref-into-bake'
   | 'unlisted-object'
@@ -134,20 +138,30 @@ export async function judgeSignatureTail(
   tail: Uint8Array,
 ): Promise<TailJudged> {
   if (tail.length > PDF_SIGNATURE_ADDITION_MAX_BYTES) return { ok: false, found: 'too-large' };
-  const read = await readSignatureTail(tail, bake.length);
-  if (!read.ok) return read;
-  let pdf: PDF;
-  try {
-    pdf = await PDF.load(bake);
-  } catch {
-    return { ok: false, found: 'bake-unreadable' };
-  }
-  try {
-    judge(pdf, bake, read);
-    return { ok: true };
-  } catch (error) {
-    if (error instanceof Found) return { ok: false, found: error.found };
-    throw error;
+  let before: Uint8Array = bake;
+  let rest = tail;
+  for (let revision = 1; ; revision += 1) {
+    if (revision > PDF_SIGNATURE_ADDITION_MAX_REVISIONS) return { ok: false, found: 'revisions' };
+    const read = await readSignatureTail(rest, before.length);
+    if (!read.ok) return read;
+    let pdf: PDF;
+    try {
+      pdf = await PDF.load(before);
+    } catch {
+      return { ok: false, found: 'bake-unreadable' };
+    }
+    try {
+      judge(pdf, before, read);
+    } catch (error) {
+      if (error instanceof Found) return { ok: false, found: error.found };
+      throw error;
+    }
+    if (read.end >= rest.length) return { ok: true };
+    const next = new Uint8Array(before.length + read.end);
+    next.set(before);
+    next.set(rest.subarray(0, read.end), before.length);
+    before = next;
+    rest = rest.subarray(read.end);
   }
 }
 

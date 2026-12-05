@@ -406,3 +406,14 @@ export const PDF_TIME_STAMP_RATE = 30;
 /** (default) An OCSP reply or a CRL relayed: a large issuer's CRL runs to megabytes. Safe range: 1,048,576 to
  *  16,777,216. */
 export const PDF_REVOCATION_REPLY_MAX_BYTES = 4_194_304;
+/** (default) A certificate sent to the revocation relay (signing.md "The revocation relay"): real ones are one or two
+ *  kilobytes. Safe range: 4,096 to 65,536. */
+export const PDF_REVOCATION_CERTIFICATE_MAX_BYTES = 16_384;
+/** (default) The revocation relay's body: two certificates in base64 and their names. Safe range: 12,288 to
+ *  196,608, at least three times `PDF_REVOCATION_CERTIFICATE_MAX_BYTES`. */
+export const PDF_REVOCATION_REQUEST_MAX_BYTES = 49_152;
+/** (default) Redirects a revocation service may give, each to its own host. Safe range: 0 to 5. */
+export const PDF_REVOCATION_MAX_REDIRECTS = 2;
+/** (default) Revisions after the bake in a Participant's signed file (signing.md "The signed file is checked by the
+ *  room"): a signature or a time stamp, then its verification information. Safe range: 2 to 4. */
+export const PDF_SIGNATURE_ADDITION_MAX_REVISIONS = 2;

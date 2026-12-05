@@ -702,6 +702,14 @@ export async function signedPdf(reason = 'I approve'): Promise<Uint8Array<ArrayB
 }
 export { taggedPdf } from './tagged';
 export {
+  testPki,
+  TEST_PKI_CRL,
+  TEST_PKI_OCSP,
+  TEST_PKI_SIGNER,
+  TEST_PKI_TIME_STAMPS,
+  type TestPki,
+} from './test-pki';
+export {
   testTimeStampAuthority,
   testTimeStampQuery,
   TEST_TIME_STAMP_AUTHORITY,
