@@ -112,6 +112,14 @@ mentions, assignees, reactions, resolve and reopen, the same thread 0019 specifi
 - **Accessibility**: an anchored cell is announced ", has comment" (after ", has note"); the card is a labelled
   region whose comments are a list, its fields labelled; focus returns to the grid when it closes.
 
+- **View › Comments** chooses how the threads show, as Google's three (verified: Google's help, "Use comments"):
+  **Minimise Comments** draws them as their markers, a hover previewing the thread, as above; **Hide Comments** draws
+  no thread markers and no thread in the hover card (a note's marker and card stay), and closes the Comments panel;
+  **Show All Comments** opens the Comments panel. Minimise and Hide are the person's own, kept in their browser, Minimise
+  until chosen; Show All Comments is ticked while the panel is open, Minimise while it is closed and the threads show.
+  Starting a comment while they are hidden shows them again. Only someone who comments has the three, as the panel
+  (D802).
+
 ### Mentions, assignees and the Inbox
 
 - Mentions and **Assign To** are a text document's ([Mentions](../034-text-documents/review.md#mentions),
@@ -254,3 +262,5 @@ Notes in the files take three more, D650 to D652, in [Standard mapping](standard
 - **D655** A Viewer receives no comment threads of a spreadsheet, as a text document's Viewer (default).
 - **D656** A spreadsheet in This Browser holds no comment threads; Insert › Comment is dimmed with a hint to sync
   (default).
+- **D802** View › Comments: Minimise and Hide kept in the person's browser, Minimise until chosen; Hide keeps notes;
+  a new comment shows the threads again; Show All Comments is the Comments panel open (default).

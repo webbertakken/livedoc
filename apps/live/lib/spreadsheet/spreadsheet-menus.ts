@@ -281,9 +281,10 @@ const VIEW_MENU = menu('view', 'View', [
   ]),
   SEPARATOR,
   submenu('comments', 'Comments', [
-    item('hide-comments', 'Hide Comments', 'view', { checkable: 'radio' }),
-    item('minimise-comments', 'Minimise Comments', 'view', { checkable: 'radio' }),
-    item('show-all-comments', 'Show All Comments', 'view', { checkable: 'radio' }),
+    // Someone who comments's (review.md "In the grid", D802).
+    built('hide-comments', 'Hide Comments', 'participate', { checkable: 'radio' }),
+    built('minimise-comments', 'Minimise Comments', 'participate', { checkable: 'radio' }),
+    built('show-all-comments', 'Show All Comments', 'participate', { checkable: 'radio' }),
   ]),
   // spreadsheet.md "Sheets in the sheet bar": labelled with the count, opening All Sheets (D180).
   built('hidden-sheets', 'Hidden Sheets', 'edit'),
