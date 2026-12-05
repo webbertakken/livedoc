@@ -28,7 +28,8 @@ for (const [file, key] of Object.entries(MARK_FACE_HASHES)) {
   if (existsSync(target) && sha256(readFileSync(target)) === key) continue;
   const bytes = readFileSync(fromPdf.resolve(`@fontsource/${file}`));
   // A face whose bytes are not the ones the table names would be served under a key that lies: the build stops.
-  if (sha256(bytes) !== key) throw new Error(`[mark-faces] ${file} does not hash to its key ${key}`);
+  if (sha256(bytes) !== key)
+    throw new Error(`[mark-faces] ${file} does not hash to its key ${key}`);
   writeFileSync(target, bytes);
   written += 1;
 }
