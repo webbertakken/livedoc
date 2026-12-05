@@ -53,6 +53,8 @@ export type FileSignature = {
   readonly check: SignatureCheck;
   /** Its trusted time stamp; null where it carries none or was not checked yet. */
   readonly timeStamp: SignatureTimeStamp | null;
+  /** Whether a DSS in the file names it (signing.md "Which signature, and whether a DSS names it"). */
+  readonly verificationInformation: boolean;
 };
 
 /** A signature as the reader hands it over: the file's own words and numbers, unchecked. */
@@ -99,6 +101,7 @@ export const FileSignature = {
     signer: SignerCertificate | null,
     check: SignatureCheck,
     timeStamp: SignatureTimeStamp | null = null,
+    verificationInformation = false,
   ): FileSignature => {
     const signedBytes = signedBytesOf(read.byteRange, fileBytes);
     return {
@@ -116,6 +119,7 @@ export const FileSignature = {
       signer,
       check,
       timeStamp,
+      verificationInformation,
     };
   },
 } as const;

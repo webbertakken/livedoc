@@ -308,6 +308,7 @@ describe("a file's signatures", () => {
         signer: ada,
         check: 'intact',
         timeStamp: null,
+        verificationInformation: false,
       },
     ]);
   });
@@ -351,6 +352,7 @@ describe("a file's signatures", () => {
         signer: null,
         check: 'unchecked',
         timeStamp: null,
+        verificationInformation: false,
       },
       {
         encoding: '',
@@ -362,6 +364,7 @@ describe("a file's signatures", () => {
         signer: null,
         check: 'unchecked',
         timeStamp: null,
+        verificationInformation: false,
       },
     ]);
   });

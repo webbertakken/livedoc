@@ -27,6 +27,7 @@ const signature = (over: Partial<FileSignature> = {}): FileSignature => ({
   signer: ada,
   check: 'intact',
   timeStamp: null,
+  verificationInformation: false,
   ...over,
 });
 

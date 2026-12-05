@@ -66,6 +66,7 @@ export const SIGN_REFUSED_COPY: Readonly<Record<Exclude<SignOutcome, 'signed'>, 
     "This form calculates its values, so the room can't check your signature. An Editor can sign it.",
   failed: "This PDF couldn't be signed. Try again.",
   no_answer: "The time stamp service didn't answer. Sign with this computer's time instead?",
+  no_revocation: 'The issuer gave no revocation data.',
 };
 
 const ZONE = new Intl.DateTimeFormat('en-GB', { timeZoneName: 'short' });

@@ -62,8 +62,15 @@ export type CertificateRefused =
 /** Why a file is not signed: it cannot take an addition, the time stamp authority did not answer, or it failed. */
 export type SignRefusal = 'damaged' | 'no_answer' | 'failed';
 
-/** The level a file was signed at (signing.md "Levels"), or a time stamp alone. */
-export type SignedLevel = 'B-B' | 'B-T' | 'B-LT' | 'time-stamp';
+/** Verification information after signing that found none to add: how many certificates named an address. */
+export type NoRevocation = {
+  readonly ok: false;
+  readonly reason: 'no_revocation';
+  readonly missing: number;
+};
+
+/** The level a file was signed at (signing.md "Levels"), a time stamp alone, or verification information after. */
+export type SignedLevel = 'B-B' | 'B-T' | 'B-LT' | 'time-stamp' | 'verification';
 
 export type Signed =
   | {
@@ -73,7 +80,8 @@ export type Signed =
       /** What verification information gathered, where it was asked for. */
       readonly verification?: VerificationGathered;
     }
-  | { readonly ok: false; readonly reason: SignRefusal };
+  | { readonly ok: false; readonly reason: SignRefusal }
+  | NoRevocation;
 
 /** Where a visible signature shows: a box drawn on a page (by its index), or an empty signature field, by name. */
 export type SignaturePlace =
@@ -382,3 +390,4 @@ export async function signWithCertificate(
   }
 }
 export { timeStampDocument } from './document-time-stamp';
+export { addVerificationInformation } from './verification-after';

@@ -27,6 +27,7 @@ import type { MarkFaceSource } from './typesetter';
 import { drawingCopy } from './drawing-copy';
 import { pictureFieldsOf } from './picture-fields';
 import { layersOf, openWriter } from './writer';
+import { namedByDss } from './dss-names';
 
 /**
  * The engine over a started reader; `write` is the writer, the engine's own unless a test hands another, and `log`
@@ -302,6 +303,10 @@ export function pdfEngineOver(
             : Promise.resolve(null),
         ),
       );
+      const named = await namedByDss(
+        file,
+        held.map(({ contents }) => contents),
+      );
       return held.map(({ read, contents }, at) =>
         FileSignature.of(
           read,
@@ -310,6 +315,7 @@ export function pdfEngineOver(
           contents && read.encoding !== DOCUMENT_TIME_STAMP ? signerOf(contents) : null,
           checks[at]!,
           stamps[at] ?? null,
+          named[at] ?? false,
         ),
       );
     },
