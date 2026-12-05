@@ -39,9 +39,9 @@ const hold = () =>
   act(() => {
     vi.advanceTimersByTime(LONG_PRESS_MS);
   });
-const tap = (h: Mounted, p: Pt) => {
+const tap = (h: Mounted, p: Pt, pointerType = 'touch') => {
   const ev = new MouseEvent('click', { bubbles: true, ...p });
-  Object.defineProperty(ev, 'pointerType', { value: 'touch' });
+  Object.defineProperty(ev, 'pointerType', { value: pointerType });
   act(() => {
     h.viewport.dispatchEvent(ev);
   });
@@ -205,5 +205,25 @@ describe('the selection’s grip', () => {
     move(cellPoint(5, 4));
     lift(cellPoint(5, 4));
     expect(sel(h).ranges).toEqual([{ r1: 1, c1: 1, r2: 2, c2: 2 }]);
+  });
+});
+
+// sheet.md "On a touch screen": a tap is known by the press that made it, never by its click alone.
+describe('a tap in Safari', () => {
+  it('selects though its click says it came from a mouse, as Safari’s does', async () => {
+    const h = await mountGrid();
+    finger(h, cellPoint(2, 3));
+    lift(cellPoint(2, 3));
+    tap(h, cellPoint(2, 3), 'mouse');
+    expect(sel(h).active).toEqual({ r: 2, c: 3 });
+  });
+
+  it('is no tap when no finger pressed: a click with no press behind it selects nothing', async () => {
+    const h = await mountGrid();
+    finger(h, cellPoint(2, 3));
+    lift(cellPoint(2, 3));
+    tap(h, cellPoint(2, 3), 'mouse');
+    tap(h, cellPoint(4, 1), 'mouse');
+    expect(sel(h).active).toEqual({ r: 2, c: 3 });
   });
 });

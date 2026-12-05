@@ -21,7 +21,7 @@ defaults of one id anywhere under this folder.
 
 ## The spreadsheet
 
-- ./spreadsheet.md - when working on the spreadsheet document: what it is and holds, its domain language, the workbook shape, sheets in the sheet bar, roles, limits
+- ./spreadsheet.md - when working on the spreadsheet document: what it is and holds, its domain language, the workbook shape, sheets in the sheet bar, roles, browsers and devices, limits
 - ./standard-mapping.md - when working on reading or writing `.ods`, `.fods` or `.xlsx`: the model's mapping to each format, formula syntax, unknown content, conformance
 - ./parity-matrix.md - when checking what a Google Sheets menu item, button, panel, dialog or shortcut does here, and its status
 - ./surface.md - when working on the screen of a workbook: layout, menu bar, toolbar, formula bar, sheet bar, side panels, phone

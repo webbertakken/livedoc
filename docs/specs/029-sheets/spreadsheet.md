@@ -203,6 +203,21 @@ an arriving file holds of them runs: its macros, scripts and signatures are drop
 ([Files and print](files-and-print.md), D85), and a formula calling a left-out function keeps its text and shows
 its cached value ([Left-out functions](formulas.md#left-out-functions)).
 
+## Browsers and devices
+
+- A spreadsheet works in the current Chromium (Chrome, Edge), Firefox and Safari (WebKit), on a desktop, a phone
+  (390 by 844, touch) and a tablet (820 by 1180, touch) `(default)`: opened, typed in, a formula worked out, a cell
+  made bold, undone and redone, downloaded and opened again from the file, and offline and back with nothing lost.
+- Offline and back: cells typed with no connection show at once, the title row says **Offline**, and once the
+  connection is back they are sent in order and it says **All changes saved**; opened again, they are there.
+- Proven by one journey through those, `spreadsheet-engines.spec.ts`, with the accessibility audit and
+  `spreadsheet-offline.spec.ts`, in the projects text documents use: `office-firefox`, `office-webkit`,
+  `office-phone` (WebKit, an iPhone) and `office-tablet` (WebKit, an iPad). They run on the reference workstation
+  before each quality gate (`E2E_ENGINES=1`), never on a CI runner, to spare its minutes `(default)`; Chromium
+  runs them on every push as part of `office`.
+- Where an engine differs, the spec of what differs says so; a difference found here is a bug in the spreadsheet,
+  fixed in every engine, never a test written around it.
+
 ## Limits
 
 - Up to 20 million cells in a workbook (S7, ruled 2026-11-18; Google's own figure, [Inventory](../../research/sheets-open-standard/google-sheets-inventory.md#limits)),

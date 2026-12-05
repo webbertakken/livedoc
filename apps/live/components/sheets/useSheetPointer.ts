@@ -298,9 +298,13 @@ export function useSheetPointer(
     [listeners],
   );
 
+  // What made the last press on the grid (a PointerEvent's pointerType), until the click it leaves behind.
+  const pressedBy = useRef<string | null>(null);
+
   const onPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
     const cc = latest.current;
     if (!cc.interactive) return;
+    pressedBy.current = e.pointerType;
     // A press on the grid lets a Smart Fill offer go (D150); its card keeps its own presses.
     if (cc.smartFill) cc.setSmartFill(null);
     // A finger pans, holds or drags the grip (useSheetTouch).
@@ -546,7 +550,12 @@ export function useSheetPointer(
   // drag pans the cells, useSheetPan, or scrolls them maximised).
   const onClick = (e: React.MouseEvent<HTMLDivElement>) => {
     const cc = latest.current;
-    if (!cc.interactive || (e.nativeEvent as PointerEvent).pointerType !== 'touch') return;
+    // A tap is known by the press that made it (sheet.md "On a touch screen"): Safari says a finger's click came
+    // from a mouse.
+    const tapped =
+      pressedBy.current === 'touch' || (e.nativeEvent as PointerEvent).pointerType === 'touch';
+    pressedBy.current = null;
+    if (!cc.interactive || !tapped) return;
     e.stopPropagation();
     if (pan.swallowClick() || touch.swallowTap()) return;
     const { x, y } = local(e.clientX, e.clientY);
