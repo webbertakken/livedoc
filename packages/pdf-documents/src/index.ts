@@ -246,7 +246,7 @@ export { PageText, type CharacterBox } from './page-text';
 export type { PagePicture, PagePictureBytes, PagePictures } from './page-pictures';
 export { PageRules } from './page-rules';
 export { TextLook, type TextFace } from './text-look';
-export { TextFragment, type TextFragmentRead } from './text-fragment';
+export { intoFrame, outOfFrame, TextFragment, type TextFragmentRead } from './text-fragment';
 export {
   PDF_TEXT_BOX_GAP_PT,
   TextBoxes,

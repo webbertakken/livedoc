@@ -328,6 +328,11 @@ export type PdfEngine = {
    */
   showTextEdits(edits: readonly TextBoxEdit[]): Promise<readonly (TextBoxLaidOut | null)[]>;
   /**
+   * A box laid out as it would be typed in, nothing drawn (editing-text.md "Typing": where the caret stands before a
+   * box is changed); null where its page or fragments are not there.
+   */
+  layTextBox(edit: TextBoxEdit): Promise<TextBoxLaidOut | null>;
+  /**
    * The size and kind of face of the page's own text nearest a place (fields.md "Placing a fill mark": Text); null
    * where the page has no text, or there is no such page.
    */

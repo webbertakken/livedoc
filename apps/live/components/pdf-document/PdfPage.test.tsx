@@ -30,7 +30,17 @@ import type { PdfPageTyping } from '@/lib/pdf-document/usePdfTyping';
 import type { PdfPageTexts } from '@/lib/pdf-document/pdf-page-texts';
 import type { PdfPageChoosing } from '@/lib/pdf-document/usePdfMarkSelection';
 import { NOTHING_REMEMBERED, type PdfPageFilling } from '@/lib/pdf-document/usePdfFieldFilling';
+import type { PdfTextEdits } from '@/lib/pdf-document/usePdfTextEdits';
+
 import { PdfPage } from './PdfPage';
+
+// No text typed in: the page is drawn as the file has it.
+const NO_TEXT_EDITS: PdfTextEdits = {
+  drawings: new Map(),
+  laid: new Map(),
+  texts: new Map(),
+  edit: () => {},
+};
 
 vi.mock('@/lib/pdf-document/pdf-paint', () => ({ paintPicture: vi.fn(), REDRAW_SETTLE_MS: 0 }));
 vi.mock('./PdfPageTiles', () => ({ PdfPageTiles: () => null }));
@@ -129,6 +139,7 @@ async function page(
         links: async () => links,
         fields: async () => fields,
         pageTextBoxes: async () => ({ source: 'geometry', boxes: textBoxes, cut: false }),
+        layTextBox: async () => null,
       }}
       drawer={drawer}
       marks={{ marks, fileOwn: new Set(fileOwn) }}
@@ -157,6 +168,7 @@ async function page(
       filling={filling}
       keyPlacing={keyPlacing}
       editing={editing}
+      textEdits={NO_TEXT_EDITS}
     />,
   );
   const box = view.container.querySelector<HTMLElement>('[data-pdf-page]')!;
@@ -1065,6 +1077,7 @@ describe('a page in Editing', () => {
     ],
     angle: 0,
     text: readable ? 'Words' : '\uFFFD',
+    runs: [{ text: readable ? 'Words' : '\uFFFD', look: at }],
     readable,
   });
 

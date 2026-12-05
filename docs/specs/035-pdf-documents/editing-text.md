@@ -215,7 +215,9 @@ A Participant and a Viewer never reach Editing, so no box takes their caret.
   `Pdf · Deleted · TextBox`, `Pdf · Changed · ReplaceAll`, `Pdf · Changed · FontSubstituted`. Never text or a font's
   name.
 - Fingerprints: `[pdf] boxes source=<tags|geometry> page=<n> count=<n>`, `[pdf] boxes-failed page=<n>` (the read
-  failed: the page shows no boxes), `[pdf] edit-guard failed reason=<pixels|readback> share=<n>`,
+  failed: the page shows no boxes), `[pdf] text-edits count=<n> gone=<n> missing=<n>` (the boxes typed in, laid out and
+  drawn), `[pdf] text-edit-failed page=<n> reason=<gone|engine>` (a box not laid out: its page shows as it was),
+  `[pdf] edit-guard failed reason=<pixels|readback> share=<n>`,
   `[pdf] glyph-missing count=<n> answered=<family|substitute|default>`, `[pdf] font-subset bytes=<n> glyphs=<n>`.
 
 ## Errors

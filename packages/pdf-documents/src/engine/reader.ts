@@ -120,11 +120,19 @@ export class PdfReader {
     this.file.textEdits = new Map();
     const laid = edits.map((edit) => {
       const lay = layTextEdit(this.file, edit);
-      if (lay) held.set(edit.page, [...(held.get(edit.page) ?? []), lay.held]);
-      return lay?.laidOut ?? null;
+      if (!lay) return null;
+      const list = held.get(edit.page);
+      if (list) list.push(lay.held);
+      else held.set(edit.page, [lay.held]);
+      return lay.laidOut;
     });
     this.file.textEdits = held;
     return laid;
+  }
+
+  /** A box laid out as it would be typed in, nothing drawn; null where its page or fragments are not there. */
+  layTextBox(edit: TextBoxEdit): TextBoxLaidOut | null {
+    return layTextEdit(this.file, edit)?.laidOut ?? null;
   }
 
   /**

@@ -109,6 +109,17 @@ describe('a text box typed in', () => {
     reader.close();
   });
 
+  it('lays a box out for the caret without drawing it', async () => {
+    reader.open(await textPdf(1));
+    const box = reader.pageTextBoxes(0)!.boxes[0]!;
+    const before = reader.drawPage(0, 1)!;
+    const laid = reader.layTextBox({ page: 0, lines: box.lines, text: box.runs });
+    expect(laid!.layout.lines).toHaveLength(1);
+    expect(differences(before, reader.drawPage(0, 1)!, [0, 0, 0, 0]).outside).toBe(0);
+    expect(reader.layTextBox(edited([[99]], 'x', 99))).toBeNull();
+    reader.close();
+  });
+
   it('answers null for a box whose fragments are not on the page', async () => {
     reader.open(await textPdf(1));
     expect(reader.showTextEdits([edited([[99]], 'x', 99)])).toEqual([null]);

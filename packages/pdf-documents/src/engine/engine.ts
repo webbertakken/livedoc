@@ -318,6 +318,7 @@ export function pdfEngineOver(
       );
       return laid;
     },
+    layTextBox: async (edit) => said(reader.layTextBox(edit)),
     textLookAt: async (index, at) => said(reader.textLookAt(index, at)),
     selectText: async (index, from, to) => said(reader.selectText(index, from, to)),
     fileMarks: async (index) => said(reader.fileMarks(index)),
