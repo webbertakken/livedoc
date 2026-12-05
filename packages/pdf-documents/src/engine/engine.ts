@@ -291,6 +291,12 @@ export function pdfEngineOver(
         );
       return rules;
     },
+    pageTextBoxes: async (index) => {
+      const read = said(reader.pageTextBoxes(index));
+      if (read)
+        log(`[pdf] boxes source=${read.source} page=${index + 1} count=${read.boxes.length}`);
+      return read;
+    },
     textLookAt: async (index, at) => said(reader.textLookAt(index, at)),
     selectText: async (index, from, to) => said(reader.selectText(index, from, to)),
     fileMarks: async (index) => said(reader.fileMarks(index)),

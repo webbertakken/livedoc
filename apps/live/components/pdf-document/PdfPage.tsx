@@ -25,7 +25,6 @@ import {
   type LinkTarget,
   type Mark,
   type PageInfo,
-  type PageLink,
   type PageMatrix,
   type PageName,
   type PagePoint,
@@ -41,7 +40,7 @@ import { PdfRotateHandle } from './PdfRotateHandle';
 import { PdfMarksOverlay, type PdfMarkReshaping } from './PdfMarksOverlay';
 import { keyResize } from '@/lib/pdf-document/pdf-mark-handles';
 import { linkBox, PdfPageLinks, percentStyle } from './PdfPageLinks';
-import { PdfPeerHolds, type PdfPeerFieldBox } from './PdfPeerHolds';
+import { PdfPeerHolds, peerFieldBoxesOf } from './PdfPeerHolds';
 import { PdfPageFields } from './PdfPageFields';
 import type { PdfPageFilling } from '@/lib/pdf-document/usePdfFieldFilling';
 import type { PdfPeerField, PdfPeerHold, PdfPeerText } from '@/lib/pdf-document/pdf-presence-held';
@@ -80,6 +79,9 @@ import { usePdfPageKeyPlacing } from '@/lib/pdf-document/usePdfPageKeyPlacing';
 import { PdfPageSignatureFields } from './PdfPageSignatureFields';
 import { PdfPageSignedFields } from './PdfPageSignedFields';
 import { usePdfPageFields } from '@/lib/pdf-document/usePdfPageFields';
+import { usePdfPageLinks } from '@/lib/pdf-document/usePdfPageLinks';
+import { usePdfPageTextBoxes } from '@/lib/pdf-document/usePdfPageTextBoxes';
+import { PdfPageTextBoxes } from './PdfPageTextBoxes';
 
 // `by`: the drawer that drew it. A replaced stored file comes with another, and the page is then drawn again,
 // its picture staying until the new one arrives (live-editing-and-storage.md "Replacing the stored file").
@@ -134,6 +136,7 @@ export const PdfPage = memo(function PdfPage({
   threads = null,
   filling = null,
   keyPlacing = null,
+  editing = false,
 }: {
   index: number;
   count: number;
@@ -150,7 +153,7 @@ export const PdfPage = memo(function PdfPage({
   // Near view: its picture is drawn. Held: its picture is kept though it left view.
   wanted: boolean;
   held: boolean;
-  engine: Pick<PdfEngine, 'selectText' | 'fileMarks' | 'links' | 'fields'>;
+  engine: Pick<PdfEngine, 'selectText' | 'fileMarks' | 'links' | 'fields' | 'pageTextBoxes'>;
   drawer: PdfPageDrawer;
   // The marks a person may change on the page: LiveDoc's, and the file's own its picture draws (marks.md "Changing a
   // mark").
@@ -204,6 +207,8 @@ export const PdfPage = memo(function PdfPage({
   filling?: PdfPageFilling | null;
   // Placing by keyboard (accessibility.md "Keyboard alone"): this page's placer and the mark it focuses.
   keyPlacing?: PdfPageKeyPlacing | null;
+  // The person is in Editing: the page's text shows as text boxes (editing-text.md "Text boxes").
+  editing?: boolean;
 }) {
   // The mark being typed is its box's while it is typed (live-editing-and-storage.md "A mark as it is made").
   const typingId = typing?.id ?? null;
@@ -223,25 +228,14 @@ export const PdfPage = memo(function PdfPage({
   );
   const [drawn, setDrawn] = useState<Drawn | null>(null);
   const [failed, setFailed] = useState(false);
-  // The page's links, read once its picture is drawn, again for another drawer (a replaced stored file).
-  const [links, setLinks] = useState<{ by: PdfPageDrawer; links: readonly PageLink[] } | null>(
-    null,
-  );
   const drawnBy = drawn?.by ?? null;
   // A page is drawn: what is fetched ahead may come now (lib/open-path/opened-content.ts).
   useEffect(() => {
     if (drawnBy) noteOpenedContentDrawn('pdf');
   }, [drawnBy]);
-  useEffect(() => {
-    if (!drawnBy || links?.by === drawnBy) return;
-    let gone = false;
-    void engine.links(index).then((read) => {
-      if (!gone) setLinks({ by: drawnBy, links: read });
-    });
-    return () => {
-      gone = true;
-    };
-  }, [drawnBy, links, engine, index]);
+  const links = usePdfPageLinks(engine, index, drawnBy);
+  // Editing shows the page's text as text boxes (editing-text.md "Text boxes").
+  const textBoxes = usePdfPageTextBoxes(engine, index, drawnBy, editing);
   // The page's fields, for filling and for the visible signatures' buttons (signing.md "The page button").
   const pageFields = usePdfPageFields(engine, index, drawnBy, filling !== null);
   // A text selection being dragged with Select in hand.
@@ -302,21 +296,7 @@ export const PdfPage = memo(function PdfPage({
   const peerTextsShown = usePdfPeerTexts(index, texts, peerTexts);
   // Collaborators in a field of the page, each at the place they are in; a place the page lacks draws nothing.
   const peerFieldBoxes = useMemo(
-    (): readonly PdfPeerFieldBox[] =>
-      peerFields.flatMap((peer) => {
-        const field = pageFields?.[peer.at];
-        return field && !field.hidden
-          ? [
-              {
-                id: peer.id,
-                name: peer.name,
-                color: peer.color,
-                field: field.name,
-                rect: field.rect,
-              },
-            ]
-          : [];
-      }),
+    () => peerFieldBoxesOf(peerFields, pageFields),
     [peerFields, pageFields],
   );
 
@@ -555,6 +535,14 @@ export const PdfPage = memo(function PdfPage({
           source={tiles}
         />
       ) : null}
+      {matrix && textBoxes ? (
+        <PdfPageTextBoxes
+          matrix={matrix}
+          width={shown.width}
+          height={shown.height}
+          boxes={textBoxes}
+        />
+      ) : null}
       {matrix ? (
         <PdfMarksOverlay
           matrix={matrix}
@@ -692,12 +680,12 @@ export const PdfPage = memo(function PdfPage({
           }}
         />
       ) : null}
-      {matrix && tool === 'select' && links && links.by === drawnBy ? (
+      {matrix && tool === 'select' && links ? (
         <PdfPageLinks
           matrix={matrix}
           width={shown.width}
           height={shown.height}
-          links={links.links}
+          links={links}
           nameOf={linkName}
           onFollow={onFollow}
         />

@@ -1,6 +1,7 @@
 # Editing text
 
-**Status: specified.** Nothing is built.
+**Status: specified; a first slice is built.** Built: entering Editing groups each page's text into text boxes,
+outlined over the page, and leaving it shows the page as written. Nothing is typed, formatted or written yet.
 
 Real editing of a PDF page's own text: the mode Webber asked for beside reading and marking (ruling C2's Editing). A
 PDF holds no lines and no paragraphs, only positioned fragments in fonts that are mostly subsets, so this spec says
@@ -15,13 +16,34 @@ Entering Editing groups each page's text into **text boxes**: lines and paragrap
 - **Where the file's tags cover the page**, its own paragraphs and their order are the boxes.
 - **Otherwise by geometry**: fragments on one baseline with word-sized gaps are a line; lines sharing a left edge,
   font and leading are a paragraph; a gutter splits columns; a table's cells are boxes of their own.
+- **What is grouped** is the page's own text objects (a **fragment** each), drawn visibly; text the page draws
+  through a form object is part of that object ([Objects](objects.md)), and invisible text (a scan's recognised
+  words) is the scan's `(default)`.
+- **A line** is fragments in one direction whose baselines lie within `PDF_TEXT_BASELINE_EM` of the larger size
+  apart and whose gaps are at most `PDF_TEXT_WORD_GAP_EM` of it; a wider gap is a gutter, and starts another line
+  `(default)`.
+- **A paragraph** is lines below one another in that direction, each line's most-used font and size the same (within
+  `PDF_TEXT_SIZE_SLACK_PT`), their left edges within `PDF_TEXT_EDGE_SLACK_EM` (the first line may stand further in, by
+  up to `PDF_TEXT_INDENT_MAX_EM`, its first-line indent), each `PDF_TEXT_LEADING_MIN` to `PDF_TEXT_LEADING_MAX` of the
+  size below the last and at the paragraph's own leading within `PDF_TEXT_LEADING_SLACK` `(default)`.
+- **A line the page draws** between two lines (a table's rule) keeps them apart, so a ruled table's cells are boxes of
+  their own; an unruled table's cells are split by hand `(default)`.
+- **Text at an angle** is grouped along its own direction, and its box drawn at that angle `(default)`.
+- **With tags**, each element that holds the page's text directly (a paragraph, a heading, a list item with its label,
+  a table cell) is a box of the fragments drawn in its marked content, its inline elements (a link, a span, a label)
+  inside it; artifacts (a page number, a running head) are grouped by geometry; an element whose lines are not one
+  paragraph by geometry, as when it runs on into another column, is split there `(default)`.
+- **A box's order** is the tags' where they are used, else the order its first fragment is drawn in.
 - **A person can always correct the grouping**: **Split box** at the caret, **Join boxes** on a selection of two or
   more. A split or a join changes nothing in the file until text is edited.
 - Boxes are outlined faintly in Editing, the one under the pointer more strongly, the one holding the caret with
-  handles. Leaving Editing shows the page as written.
+  handles: a faint hairline `PDF_TEXT_BOX_GAP_PT` clear of the text, in the page's own colours (dark ones on Dark
+  pages), the one under the pointer at 3:1 against the page `(default)`.
+  Leaving Editing shows the page as written.
 - **Grouping changes no file.** A box nobody edited is written back as the fragments it came from, untouched.
 - Text that is a picture (a scanned page) has no boxes ([Scans](scans.md#editing-a-scans-words)); text in a font that
-  maps no characters is a box marked "This text can't be edited as text.", moved and deleted as an object.
+  maps no characters is a box marked "This text can't be edited as text.", moved and deleted as an object; it is a
+  box of its own, never joined with text that can be edited `(default)`.
 
 ## Typing
 
@@ -143,6 +165,7 @@ replace it silently.
 | `PDF_TEXT_BOX_HOLD_MS`      | 5,000     | `(default)` A box is held this long after its last keystroke; safe range 2,000 to 30,000 |
 | `PDF_EDIT_GUARD_TOLERANCE`  | 0.0001    | `(default)` Share of pixels outside the box that may differ: anti-aliasing noise only    |
 | `PDF_REPLACE_ALL_MAX`       | 10,000    | `(default)` Replacements in one Replace all; more asks to narrow the search              |
+| `PDF_PAGE_FRAGMENTS_MAX`    | 20,000    | `(default)` Fragments read from one page; the rest are left as they are drawn, counted   |
 | `PDF_FONT_SUBSET_MAX_BYTES` | 2,097,152 | `(default)` One embedded subset; a large CJK subset is under a megabyte                  |
 
 ## Share roles
@@ -168,9 +191,9 @@ Gated on the session's `can` (`pdfEdits`), and checked by the room on the roots 
 - `Pdf · Changed · Text.<Typed|Formatted|Moved|Resized|Split|Joined>`, `Pdf · Added · TextBox`,
   `Pdf · Deleted · TextBox`, `Pdf · Changed · ReplaceAll`, `Pdf · Changed · FontSubstituted`. Never text or a font's
   name.
-- Fingerprints: `[pdf] boxes source=<tags|geometry> page=<name> count=<n>`, `[pdf] edit-guard failed
-reason=<pixels|readback> share=<n>`, `[pdf] glyph-missing count=<n> answered=<family|substitute|default>`,
-  `[pdf] font-subset bytes=<n> glyphs=<n>`.
+- Fingerprints: `[pdf] boxes source=<tags|geometry> page=<n> count=<n>`, `[pdf] boxes-failed page=<n>` (the read
+  failed: the page shows no boxes), `[pdf] edit-guard failed reason=<pixels|readback> share=<n>`,
+  `[pdf] glyph-missing count=<n> answered=<family|substitute|default>`, `[pdf] font-subset bytes=<n> glyphs=<n>`.
 
 ## Errors
 

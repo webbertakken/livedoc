@@ -38,6 +38,8 @@ type SheetKeyCommand =
   | { kind: 'listSheets' }
   // Ctrl+E (⌘+E on a Mac) outside an edit: the whole spill of the active cell's array (D820).
   | { kind: 'selectSpill' }
+  // Alt+Shift+S (Option+Shift+S on a Mac, Ctrl+Shift+S on ChromeOS): the open sheet's tab menu (D818).
+  | { kind: 'sheetMenu' }
   // Ctrl+Alt+Shift+M: focus out of the grid (D137).
   | { kind: 'leave' }
   // F4: redo, as Google's; in an edit it cycles a reference's anchors (useFormulaInput).
@@ -138,6 +140,10 @@ export function sheetKey(e: KeyLike, platform: OfficePlatform = 'pc'): SheetKeyC
     (platform === 'mac' ? e.metaKey && !e.ctrlKey : e.ctrlKey && !e.metaKey && !altGraphHeld(e))
   )
     return { kind: 'selectSpill' };
+  if (e.shiftKey && e.code === 'KeyS' && !e.metaKey && !altGraphHeld(e)) {
+    const chromeos = platform === 'chromeos';
+    if (chromeos ? e.ctrlKey && !e.altKey : e.altKey && !e.ctrlKey) return { kind: 'sheetMenu' };
+  }
   // Alt+1 on a PC or ChromeOS; a Mac's Option+1 types ¡, as Google leaves it.
   if (
     platform !== 'mac' &&

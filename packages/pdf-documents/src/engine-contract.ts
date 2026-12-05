@@ -16,6 +16,7 @@ import type { PageTags } from './page-tags';
 import type { PagePictures } from './page-pictures';
 import type { PageRules } from './page-rules';
 import type { TextLook } from './text-look';
+import type { PageTextBoxes } from './text-boxes';
 import type { PdfPermissions } from './permissions';
 
 /** A named reason a PDF is not opened (opening.md "Refusals"). */
@@ -297,6 +298,11 @@ export type PdfEngine = {
    * no such page.
    */
   pageRules(index: number): Promise<PageRules | null>;
+  /**
+   * The page's text boxes as Editing shows them (editing-text.md "Text boxes"): its fragments grouped by its tags or its
+   * geometry; null where there is no such page.
+   */
+  pageTextBoxes(index: number): Promise<PageTextBoxes | null>;
   /**
    * The size and kind of face of the page's own text nearest a place (fields.md "Placing a fill mark": Text); null
    * where the page has no text, or there is no such page.
