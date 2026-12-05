@@ -247,6 +247,19 @@ export function generateComponentSchemas() {
     additionalProperties: false,
   });
 
+  // Each `createSchema(name)` finds its root by walking every exported type of the package again (the generator's
+  // `findNamedNode`): with 150 roots over 7,000 types that was about 12 of the run's 15 seconds, and over two minutes
+  // under coverage on a busy CI runner. The walk is done once here and each name looked up in it; a name it misses
+  // (an external type) still goes the generator's own way. The schemas are the same.
+  const named = new Map();
+  generator.appendTypes(
+    generator.partitionFiles().projectFiles,
+    generator.program.getTypeChecker(),
+    named,
+  );
+  const findNamedNode = generator.findNamedNode.bind(generator);
+  generator.findNamedNode = (name) => named.get(name) ?? findNamedNode(name);
+
   const schemas = {};
   for (const type of ROOT_TYPES) {
     const { definitions = {} } = generator.createSchema(type);

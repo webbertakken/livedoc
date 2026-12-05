@@ -318,7 +318,7 @@ export async function handleDocumentCollection(ctx: RouteContext): Promise<Respo
       if (!clash && (await purgeOwed(env, documentId))) {
         const settled = await purgeRooms(env, [documentId]);
         if (settled.rooms === 0 || settled.unreached > 0) {
-          return roomUnavailable(request, new Error('room_purge_owed'));
+          return roomUnavailable(request, new Error('room_purge_owed'), documentId);
         }
       }
       // The spreadsheets the seed asks for, made before the document and linked from its tabs
@@ -351,7 +351,7 @@ export async function handleDocumentCollection(ctx: RouteContext): Promise<Respo
         });
       } catch (error) {
         await discard('room_unavailable');
-        return roomUnavailable(request, error);
+        return roomUnavailable(request, error, documentId);
       }
       if (!made.ok) {
         await discard(`refused ${made.status}`);

@@ -52,7 +52,7 @@ import { pdfMarksStore } from '@/lib/pdf-document/pdf-marks-store';
 import { usePdfFileMarksHidden } from '@/lib/pdf-document/usePdfFileMarksHidden';
 import { usePdfFieldValues } from '@/lib/pdf-document/usePdfFieldValues';
 import { usePdfFields } from '@/lib/pdf-document/usePdfFields';
-import { droppedChangeCopy, lostChangesCopy } from '@/lib/pdf-document/pdf-surface-copy';
+import { usePdfChangeProblems } from '@/lib/pdf-document/usePdfChangeProblems';
 import { usePdfDownload } from '@/lib/pdf-document/usePdfDownload';
 import { usePdfSurfacePrint } from '@/lib/pdf-document/usePdfSurfacePrint';
 import { usePdfDarkPages } from '@/lib/pdf-document/usePdfDarkPages';
@@ -324,14 +324,7 @@ export function PdfDocumentSurface({
 
   usePdfThumbnail(ready, marks, scope, home, level);
 
-  const onDropped = ready?.onDropped ?? null;
-  useEffect(
-    () => onDropped?.((refusal) => setProblem(droppedChangeCopy(refusal, live.current.level))),
-    [onDropped],
-  );
-
-  const onLost = ready?.onLost ?? null;
-  useEffect(() => onLost?.((count) => setProblem(lostChangesCopy(count))), [onLost]);
+  usePdfChangeProblems(ready, live, setProblem);
 
   // "Undo": the person's own steps on these live changes; a step returning shows the page it was made on.
   const undo = ready?.undo ?? null;
@@ -861,6 +854,7 @@ export function PdfDocumentSurface({
                     threads={pageThreads}
                     filling={filling}
                     keyPlacing={keyPlacing.keys}
+                    editing={mode === 'editing'}
                   />
                   <PdfThreadMargin
                     threads={threads}

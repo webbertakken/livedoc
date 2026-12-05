@@ -22,6 +22,9 @@ Statuses: `specified`; `built (<test>)`, run by the shell's layer through the it
 (<test>)`, heard by the spreadsheet's surface itself; `the browser's` (the key is left to the browser, as Google
 leaves it); `left out (C3)` (its function is a Google service, [Parity matrix](parity-matrix.md)).
 
+- A row Google gives no keys of its own (`—`, its menu's path only, as Alt+I, then R, then B) reads built once its item
+  is in the menus, reached from the keyboard as any item is: the menu's Alt key, then the arrows and Enter. Google's
+  letters inside a menu are not kept (default, D817).
 - A row the surface hears is listed and shown beside its item as built, but never run by the layer: the grid
   ([Moving around](grid-and-editing.md#moving-around)), the area cycle and the editor's history keys know where
   focus is, so Ctrl+Z in the name box undoes its typing, never the sheet.
@@ -159,9 +162,9 @@ leaves it); `left out (C3)` (its function is a Google service, [Parity matrix](p
 | Action                                             | PC                | Mac                  | ChromeOS          | Status                                                  |
 | -------------------------------------------------- | ----------------- | -------------------- | ----------------- | ------------------------------------------------------- |
 | Insert rows above (with rows selected)             | `Ctrl+Alt+=`      | `⌘+Option+=`         | `Ctrl+Alt+=`      | the surface's (`spreadsheet-surface-shortcuts.test.ts`) |
-| Insert rows below                                  | —                 | —                    | —                 | specified                                               |
+| Insert rows below                                  | —                 | —                    | —                 | built (`spreadsheet-shortcuts.test.tsx`)                |
 | Insert columns to the left (with columns selected) | `Ctrl+Alt+=`      | `⌘+Option+=`         | `Ctrl+Alt+=`      | the surface's (`spreadsheet-surface-shortcuts.test.ts`) |
-| Insert columns to the right                        | —                 | —                    | —                 | specified                                               |
+| Insert columns to the right                        | —                 | —                    | —                 | built (`spreadsheet-shortcuts.test.tsx`)                |
 | Delete rows (with rows selected)                   | `Ctrl+Alt+-`      | `⌘+Option+-`         | `Ctrl+Alt+-`      | the surface's (`spreadsheet-surface-shortcuts.test.ts`) |
 | Delete columns (with columns selected)             | `Ctrl+Alt+-`      | `⌘+Option+-`         | `Ctrl+Alt+-`      | the surface's (`spreadsheet-surface-shortcuts.test.ts`) |
 | Hide row                                           | `Ctrl+Alt+9`      | `⌘+Option+9`         | `Ctrl+Alt+9`      | the surface's (`spreadsheet-surface-shortcuts.test.ts`) |
