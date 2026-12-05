@@ -4,7 +4,7 @@
 // asks for a file, sends it as the person's own, then takes the tool in hand holding it; a press places its paperclip,
 // one step of undo, and Select is in hand again. Taking any other tool, or Escape, lets the file go, nothing made.
 import { useCallback, useMemo, useState } from 'react';
-import type { Box, PagePoint, PinnedFile } from '@livedoc/pdf-documents';
+import type { PagePoint, PageReading, PinnedFile } from '@livedoc/pdf-documents';
 import { debugLog } from '@/lib/debug-log';
 import type { OfficeActions } from '@/lib/office/office-catalogue';
 import { track } from '@/lib/telemetry';
@@ -96,13 +96,17 @@ export function usePdfPinnedFileTool({
   }, [home, choose, onProblem, pickTool]);
 
   const onStamp = useCallback(
-    async (index: number, at: PagePoint, box: Box): Promise<string | null> => {
+    async (index: number, at: PagePoint, reading: PageReading): Promise<string | null> => {
       const page = ready?.pages[index];
       if (!ready || !page || !held) return null;
       const made = ready.undo.step({ page: page.name }, () =>
         addPinnedFile(
           ready.binding.doc,
-          { page: page.name, stored: { blob: ready.storedFile, pages: ready.pages.length }, box },
+          {
+            page: page.name,
+            stored: { blob: ready.storedFile, pages: ready.pages.length },
+            box: reading.page,
+          },
           at,
           { author, authorKey, now: Date.now(), id: crypto.randomUUID() },
           held,

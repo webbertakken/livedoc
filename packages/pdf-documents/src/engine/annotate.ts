@@ -42,6 +42,7 @@ import { CustomStamp } from '../custom-stamp';
 import { Stamps } from '../stamps';
 import { StampLayout } from '../stamp-layout';
 import { MarkTurn } from '../mark-turn';
+import { PageView } from '../page-view';
 import {
   APPEARANCE_BOLD_FONT,
   APPEARANCE_FONT,
@@ -105,6 +106,19 @@ const rectOf = ([left, bottom, right, top]: Box) => ({
 });
 
 const boxArray = (box: Box): PdfArray => new PdfArray(box.map((n) => PdfNumber.of(n)));
+
+/** The bounds of `box` drawn through `matrix`: where a reader fits an appearance's `BBox` once its `Matrix` turns it. */
+function boundsThrough([left, bottom, right, top]: Box, matrix: PageMatrix): Box {
+  const corners = [
+    { x: left, y: bottom },
+    { x: right, y: bottom },
+    { x: right, y: top },
+    { x: left, y: top },
+  ].map((corner) => PageView.toView(matrix, corner));
+  const xs = corners.map(({ x }) => x);
+  const ys = corners.map(({ y }) => y);
+  return [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)];
+}
 
 /** A picture an appearance draws first, across its box: the image's reference. */
 type AppearancePicture = { readonly ref: PdfRef; readonly box: Box };
@@ -240,8 +254,9 @@ function defaultStyleOf(mark: TypedMark): string | null {
 /**
  * A Text's or a Callout's `FreeText`, added to its page's list: its words as `Contents`, its font as `DA`, its
  * appearance its words as laid out; a Callout's line as `CL` with an open arrowhead at what is meant, `Rect` the
- * box and the line together, and `RD` the box within it. A turned Text is drawn upright, its angle its `Rotate` and
- * its appearance's `Matrix`, `Rect` the box as it shows.
+ * box and the line together, and `RD` the box within it. A turned Text, and a Callout standing at its page's turn, is
+ * drawn upright in its own frame about its box's middle, its angle its `Rotate` and its appearance's `Matrix`, `Rect`
+ * what it draws as it shows and a Callout's `RD` its box as it shows within that.
  */
 function annotateTyped(
   pdf: PDF,
@@ -250,24 +265,25 @@ function annotateTyped(
   writing: MarkFaceWriting | null,
 ): PdfDict {
   const appearance = appearanceOf(MarkDrawing.of(mark), mark, MarkWords.of(mark), writing?.setter);
-  const turn = mark.kind === 'text' ? mark.turn : undefined;
+  const turned = MarkTurn.matrix(mark);
+  const shown = turned ? boundsThrough(appearance.box, turned) : appearance.box;
   const dict = PdfDict.of({
     Type: PdfName.of('Annot'),
     Subtype: PdfName.of('FreeText'),
-    Rect: boxArray(MarkTurn.shownBox(appearance.box, turn)),
+    Rect: boxArray(shown),
     Contents: PdfString.fromString(mark.words),
     DA: PdfString.fromString(defaultAppearanceOf(mark.size, mark.colour)),
     F: PdfNumber.of(PRINT),
     BS: PdfDict.of({ W: PdfNumber.of(mark.kind === 'callout' ? 1 : 0) }),
-    AP: streamOf(pdf, appearance, writing, MarkTurn.matrix({ rect: appearance.box, turn })),
+    AP: streamOf(pdf, appearance, writing, turned),
   });
-  rotateOf(dict, turn);
+  rotateOf(dict, mark.turn);
   if (mark.align) dict.set('Q', PdfNumber.of(FILE_ALIGNS[mark.align]));
   const style = defaultStyleOf(mark);
   if (style) dict.set('DS', PdfString.fromString(style));
   if (mark.kind === 'callout') {
-    const [left, bottom, right, top] = appearance.box;
-    const [boxLeft, boxBottom, boxRight, boxTop] = mark.rect;
+    const [left, bottom, right, top] = shown;
+    const [boxLeft, boxBottom, boxRight, boxTop] = MarkTurn.shownBox(mark.rect, mark.turn);
     dict.set('IT', PdfName.of('FreeTextCallout'));
     dict.set('CL', new PdfArray(mark.callout.map((n) => PdfNumber.of(n))));
     dict.set('LE', PdfName.of('OpenArrow'));

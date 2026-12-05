@@ -6,7 +6,9 @@ import type * as Y from 'yjs';
 import type { BlobKey } from '@livedoc/document';
 import {
   Mark,
+  MarkTurn,
   PDF_SHAPE_MIN_PT,
+  type Box,
   type BoxShape,
   type LineShape,
   type PageName,
@@ -109,16 +111,27 @@ export function shapeOf(
   return { kind, rect, width };
 }
 
+/** A box as it shows on a page the file turns `turn`: the upright box of a mark standing at that turn, and the turn. */
+function standing(shown: Box, turn: number | undefined): { rect: Box; turn?: number } {
+  const standingAt = MarkTurn.normal(turn ?? 0);
+  return standingAt
+    ? { rect: MarkTurn.uprightOf(shown, standingAt), turn: standingAt }
+    : { rect: shown };
+}
+
 export type ShapeMade =
   { ok: true; mark: Mark } | { ok: false; reason: PdfLimitRefusal | 'no_shape' };
 
 /** A line or shape a tool makes: a drag's or a corner tool's. */
 export type ToolShape = LineShape | BoxShape | PolyShape;
 
-/** A line or shape made on a page, in the look given, as one change. */
+/**
+ * A line or shape made on a page, in the look given, as one change. On a page the file turns `turn`, a Rectangle or an
+ * Ellipse stands at that turn, its upright box the box dragged as it showed (marks.md "On a page the file turns").
+ */
 export function addShape(
   doc: Y.Doc,
-  where: { page: PageName; stored: { blob: BlobKey; pages: number } },
+  where: { page: PageName; stored: { blob: BlobKey; pages: number }; turn?: number },
   shape: ToolShape | null,
   by: { author: string; authorKey?: string | null; now: number; id: string; look: ToolLook },
 ): ShapeMade {
@@ -136,7 +149,11 @@ export function addShape(
       ? Mark.line(shape.kind, { ...base, line: shape.line, width: shape.width })
       : 'corners' in shape
         ? Mark.poly(shape.kind, { ...base, corners: shape.corners, width: shape.width })
-        : Mark.shape(shape.kind, { ...base, rect: shape.rect, width: shape.width });
+        : Mark.shape(shape.kind, {
+            ...base,
+            ...standing(shape.rect, where.turn),
+            width: shape.width,
+          });
   if (!mark) return { ok: false, reason: 'no_shape' };
   const refusal = addMadeMark(doc, where.stored, mark);
   return refusal ? { ok: false, reason: refusal } : { ok: true, mark };

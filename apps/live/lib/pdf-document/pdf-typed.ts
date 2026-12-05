@@ -7,6 +7,7 @@ import {
   Mark,
   PDF_TEXT_BOX_WIDTH_PT,
   PDF_TEXT_PADDING_PT,
+  PageReading,
   PageView,
   PdfChange,
   PdfLiveChanges,
@@ -186,7 +187,28 @@ export type Typed = {
   readonly font?: string;
   /** Its comb (fields.md "Comb spacing"); absent, not combed. */
   readonly comb?: number;
+  /** Its angle, the page's turn where typed on a page the file turns; absent upright. */
+  readonly turn?: number;
 };
+
+/**
+ * What was typed on the page as it reads, placed on the page (marks.md "On a page the file turns"): its box standing
+ * at the page's turn, a Callout's line's points where they fall on the page; what was typed on a page not turned.
+ */
+export function typedOnPage(reading: PageReading, typed: Typed): Typed {
+  if (!reading.turn) return typed;
+  const { rect, turn } = PageReading.placed(reading, typed.rect);
+  const callout = typed.callout
+    ? ([0, 2, 4].flatMap((at) => {
+        const { x, y } = PageReading.toPage(reading, {
+          x: typed.callout![at]!,
+          y: typed.callout![at + 1]!,
+        });
+        return [x, y];
+      }) as unknown as CalloutLine)
+    : null;
+  return { ...typed, rect, callout, ...(turn ? { turn } : {}) };
+}
 
 /** What an opened box makes once typed in: null where nothing but spaces was typed. */
 export function typedOf(
@@ -231,6 +253,7 @@ export function addTyped(
     words: typed.words,
     size: typed.size,
     ...(typed.font ? { font: typed.font } : {}),
+    ...(typed.turn ? { turn: typed.turn } : {}),
   };
   const mark =
     typed.kind === 'callout' && typed.callout

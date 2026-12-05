@@ -28,6 +28,7 @@ function panel(over: Partial<PdfMarkProperties> = {}, threads: readonly PdfThrea
     mark: ellipse,
     setSubject: vi.fn(),
     setGlyph: null,
+    pageTurn: 0,
     setAngle: vi.fn(),
     makeDefault: vi.fn(),
     saveFile: null,

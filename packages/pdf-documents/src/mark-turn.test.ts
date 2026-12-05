@@ -197,3 +197,73 @@ describe('a turned mark changed', () => {
     close([moved.x, moved.y], [held.x, held.y]);
   });
 });
+
+// marks.md "On a page the file turns": a Callout's box and words stand at its page's turn; its line keeps its points.
+describe('a Callout standing at its page’s turn', () => {
+  const callout = (turn?: number) =>
+    Mark.callout({
+      ...base,
+      id: 'c',
+      rect: [200, 300, 300, 340],
+      words: 'Look',
+      size: 12,
+      callout: [100, 320, 170, 320, 200, 320],
+      ...(turn ? { turn } : {}),
+    })!;
+
+  it('holds its turn, yet is not turned by a person', () => {
+    expect(callout(90).turn).toBe(90);
+    expect(Mark.callout({ ...callout(), turn: 12.5 })).toBeNull();
+    expect(MarkTurn.angleOf(callout(90))).toBe(90);
+    expect(Mark.turns(callout(90))).toBeNull();
+    expect(MarkTurn.turned(callout(90), 180, PAGE)).toBeNull();
+  });
+
+  it('is bounded by its box as it shows and its line', () => {
+    // Turned a quarter about (250, 320), the box shows from (230, 270) to (270, 370).
+    expect(Mark.bounds(callout(90))).toEqual([100, 270, 270, 370]);
+  });
+
+  it.each([0, 90, 180, 270])(
+    'runs its line to the side facing its tip as the box shows, turned %i',
+    (turn) => {
+      const line = MarkTurn.calloutLine({ x: 100, y: 320 }, [200, 300, 300, 340], turn);
+      expect(line.slice(0, 2)).toEqual([100, 320]);
+      const [left, bottom, right, top] = MarkTurn.shownBox([200, 300, 300, 340], turn);
+      // Its end lies on the middle of a side of the box as it shows, and its knee out from it.
+      const [kneeX, kneeY, endX, endY] = line.slice(2) as [number, number, number, number];
+      const onSide =
+        ([left, right].includes(endX) && endY === 320) ||
+        ([bottom, top].includes(endY) && endX === 250);
+      expect(onSide).toBe(true);
+      expect(kneeX < left || kneeX > right || kneeY < bottom || kneeY > top).toBe(true);
+    },
+  );
+
+  it('keeps its tip when its box is resized in its frame', () => {
+    const turned = callout(90);
+    const place = MarkReshape.reboxed(turned, [200, 300, 320, 340]) as {
+      callout: readonly number[];
+    };
+    expect(place.callout.slice(0, 2)).toEqual([100, 320]);
+  });
+});
+
+describe('a Callout standing turned, reached', () => {
+  it('is reached along its line and in its box as they show', () => {
+    const turned = Mark.callout({
+      ...base,
+      id: 'c',
+      rect: [200, 300, 300, 340],
+      words: 'Look',
+      size: 12,
+      callout: [100, 320, 170, 320, 230, 320],
+      turn: 90,
+    })!;
+    // On its line, far from the box.
+    expect(MarkHit.at([turned], { x: 120, y: 320 }, 2)?.id).toBe('c');
+    // In its box as it shows (x 230 to 270, y 270 to 370), outside the box upright.
+    expect(MarkHit.at([turned], { x: 250, y: 365 }, 2)?.id).toBe('c');
+    expect(MarkHit.at([turned], { x: 290, y: 320 }, 2)).toBeNull();
+  });
+});

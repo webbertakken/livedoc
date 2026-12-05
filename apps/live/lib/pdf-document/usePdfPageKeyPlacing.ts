@@ -5,7 +5,7 @@
 // any other tool's press made there); a signature field's control placing the Sign tool's signature into it; and the
 // control of a mark placed by keyboard focused once it shows with Select in hand, which selects it.
 import { useEffect, useRef } from 'react';
-import type { Box, PageField, PagePoint } from '@livedoc/pdf-documents';
+import type { PageField, PagePoint, PageReading } from '@livedoc/pdf-documents';
 import { debugLog } from '@/lib/debug-log';
 import { boxCentre } from './pdf-typed';
 import type { PdfPageKeyPlacing } from './usePdfKeyPlacing';
@@ -21,7 +21,7 @@ export function usePdfPageKeyPlacing({
   tool,
   typing,
   stamping,
-  pageBox,
+  reading,
   box,
   marks,
   drawn,
@@ -34,8 +34,8 @@ export function usePdfPageKeyPlacing({
   typing: boolean;
   // Where a placing tool's press goes; null while none is in hand.
   stamping: PdfPageStamping | null;
-  // The page as the file has it, in page space; null before the page is drawn.
-  pageBox: () => Box | null;
+  // The page as it reads, its box in page space; null before the page is drawn.
+  reading: () => PageReading | null;
   // The page's box on screen, holding the marks' controls.
   box: HTMLElement | null;
   // The page's marks: a mark placed by keyboard is focused once it is among them.
@@ -48,9 +48,9 @@ export function usePdfPageKeyPlacing({
   useEffect(() => {
     if (!keys) return;
     keys.register(index, () => {
-      const page = pageBox();
+      const page = reading();
       if (!page) return null;
-      const at = boxCentre(page);
+      const at = boxCentre(page.page);
       if (typing) {
         if (!opener.current) return null;
         opener.current.openAt(at);
@@ -73,7 +73,7 @@ export function usePdfPageKeyPlacing({
 
   /** A signature field's control pressed: the Sign tool's signature placed into it, then selected. */
   const signInField = (field: PageField) => {
-    const page = pageBox();
+    const page = reading();
     if (!page || !stamping) {
       debugLog(`[pdf] placed-by-key-refused reason=not_drawn page=${index + 1}`);
       return;

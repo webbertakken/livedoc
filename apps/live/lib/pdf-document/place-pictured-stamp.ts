@@ -2,7 +2,13 @@
 // signatures": Placing): its picture sent for the document first, the mark made once it is held, one step of the
 // person's undo. A custom stamp's and a drawn signature's alike; what each says once placed is the caller's.
 import type { BlobKey } from '@livedoc/document';
-import type { Box, CustomStampRecord, PagePoint, StampIdentity } from '@livedoc/pdf-documents';
+import type {
+  Box,
+  CustomStampRecord,
+  PagePoint,
+  PageReading,
+  StampIdentity,
+} from '@livedoc/pdf-documents';
 import { debugLog } from '@/lib/debug-log';
 import { addCustomStamp, type StampMade } from './pdf-stamp';
 import { TOO_MANY_MARKS_COPY } from './pdf-surface-copy';
@@ -24,7 +30,7 @@ export type PicturedStampPlacing = {
   readonly where: {
     readonly index: number;
     readonly at: PagePoint;
-    readonly box: Box;
+    readonly reading: PageReading;
     readonly fit?: Box;
   };
   readonly by: { author: string; authorKey: string | null; identity?: StampIdentity };
@@ -58,7 +64,7 @@ export async function placePicturedStamp({
         {
           page: page.name,
           stored: { blob: ready.storedFile, pages: ready.pages.length },
-          box: where.box,
+          reading: where.reading,
           ...(where.fit ? { fit: where.fit } : {}),
         },
         stamp,

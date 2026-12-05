@@ -648,15 +648,17 @@ describe('a mark’s angle', () => {
     );
   });
 
-  it('is not carried by a Callout, which is left out', () => {
+  // marks.md "On a page the file turns": a Callout stands at its page's turn, yet is never turned by a person.
+  it('is carried by a Callout, which is still not turned', () => {
     const callout = Mark.parse({
       ...kinds.text,
       kind: 'callout',
       callout: [40, 500, 88, 625, 100, 625],
-      turn: 30,
+      turn: 90,
     })!;
-    expect(callout).not.toHaveProperty('turn');
+    expect(callout).toHaveProperty('turn', 90);
     expect(Mark.turns(callout)).toBeNull();
+    expect(Mark.stands(callout)).toBe(true);
   });
 });
 

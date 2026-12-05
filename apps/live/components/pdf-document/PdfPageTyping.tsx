@@ -3,8 +3,9 @@
 // Typing a Text or a Callout onto one page (docs/specs/035-pdf-documents/marks.md "Making a mark"): over the page while
 // the Text or the Callout tool is in hand. A press or a drag opens a box for typing at once; a Callout's first press
 // marks what is meant, its second opens the box. Enter starts a new line; Escape, or a press anywhere else, ends the
-// typing, and that press makes nothing else. The words are typed upright on the page as the file has it, so the box
-// turns with a turned view. Its writing direction follows what is typed. A combed fill Text's letters are spaced to
+// typing, and that press makes nothing else. The words are typed upright on the page as it reads (marks.md "On a page
+// the file turns"): everything here is reckoned as the page reads and placed on the page standing at its turn, so the
+// box turns with a person's own turned view alone. Its writing direction follows what is typed. A combed fill Text's letters are spaced to
 // its comb (fields.md "Comb spacing"). Enter on the pages opens the box at the page's centre (accessibility.md "Keyboard
 // alone": Placing by keyboard), through the opener.
 import {
@@ -21,6 +22,7 @@ import {
   PDF_MARK_TEXT_MAX_CHARS,
   PDF_SHAPE_MIN_PT,
   PDF_TEXT_PADDING_PT,
+  PageReading,
   PageView,
   TYPED_LINE_HEIGHT,
   TypedLayout,
@@ -28,6 +30,7 @@ import {
   type MarkShape,
   type PageMatrix,
   type PagePoint,
+  type PageTurn,
 } from '@livedoc/pdf-documents';
 import { PdfLookContext } from '@/lib/pdf-document/pdf-look';
 import { addMarkFont } from '@/lib/pdf-document/pdf-mark-faces';
@@ -42,6 +45,7 @@ import {
   TYPED_NAMES,
   typedBox,
   typedOf,
+  typedOnPage,
   type TypedOpening,
 } from '@/lib/pdf-document/pdf-typed';
 import type { PdfTypingOpener } from '@/lib/pdf-document/usePdfPageKeyPlacing';
@@ -61,6 +65,7 @@ export function PdfPageTyping({
   index,
   typing,
   matrix,
+  turn,
   shown,
   cssPerPoint,
   pointAt,
@@ -71,6 +76,8 @@ export function PdfPageTyping({
   typing: Typing;
   // Page space to view space, as the page was drawn.
   matrix: PageMatrix;
+  // How far the file turns the page, clockwise.
+  turn: PageTurn;
   // The page as it shows, in points.
   shown: { width: number; height: number };
   // CSS pixels a point, at the zoom shown.
@@ -90,7 +97,19 @@ export function PdfPageTyping({
   const [dragged, setDragged] = useState<Box | null>(null);
   const press = useRef<{ pointer: number; from: Client; start: PagePoint } | null>(null);
   const area = useRef<HTMLTextAreaElement | null>(null);
-  const page = pageBoxOf(matrix, shown);
+  // The page as it reads: its box, the matrix drawing it, and a pointer's place on it.
+  const reading = PageReading.of(pageBoxOf(matrix, shown), turn);
+  const page = PageReading.box(reading);
+  const view = PageReading.viewOf(reading, matrix);
+  const readAt = (client: Client): PagePoint | null => {
+    const at = pointAt(client);
+    return at && PageReading.fromPage(reading, at);
+  };
+  /** What a box makes once typed in, placed on the page standing at its turn. */
+  const made = (open: TypedOpening, now: string) => {
+    const typed = typedOf(open, now, typing.size, page);
+    return typed && typedOnPage(reading, typed);
+  };
 
   // "Opens for typing at once".
   useEffect(() => {
@@ -101,7 +120,8 @@ export function PdfPageTyping({
   useImperativeHandle(
     opener,
     () => ({
-      openAt: (at: PagePoint) => {
+      openAt: (onPage: PagePoint) => {
+        const at = PageReading.fromPage(reading, onPage);
         if (typing.fill) {
           void typing.fill(index, at, page).then((opened) => {
             setOpening(opened);
@@ -114,12 +134,12 @@ export function PdfPageTyping({
         setWords('');
       },
     }),
-    [typing, index, page],
+    [typing, index, page, reading],
   );
 
   /** The box typed in ended, by its losing the keys: what it makes handed over. */
   const end = (open: TypedOpening) => {
-    typing.onTyped(index, open.kind, typedOf(open, words, typing.size, page));
+    typing.onTyped(index, open.kind, made(open, words));
     setOpening(null);
     setWords('');
   };
@@ -132,7 +152,7 @@ export function PdfPageTyping({
     const active = document.activeElement;
     if (typingIn(active)) return active.blur();
     const from = { x: event.clientX, y: event.clientY };
-    const start = pointAt(from);
+    const start = readAt(from);
     if (!start) return;
     event.currentTarget.setPointerCapture?.(event.pointerId);
     press.current = { pointer: event.pointerId, from, start };
@@ -143,7 +163,7 @@ export function PdfPageTyping({
     const now = press.current;
     const box = screenBox();
     if (!now || !box) return null;
-    return pointAt(
+    return readAt(
       dragShape('rectangle', now.from, { x: event.clientX, y: event.clientY }, box, false),
     );
   };
@@ -203,7 +223,7 @@ export function PdfPageTyping({
   useEffect(() => {
     if (font) addMarkFont(font);
   }, [font]);
-  const corner = box ? PageView.toView(matrix, { x: box[0], y: box[3] }) : null;
+  const corner = box ? PageView.toView(view, { x: box[0], y: box[3] }) : null;
   const tip = typing.tip?.index === index ? typing.tip.at : null;
   const drafts: MarkShape[] = [
     ...(dragged ? [{ kind: 'rectangle' as const, rect: dragged, width: 1 }] : []),
@@ -238,7 +258,7 @@ export function PdfPageTyping({
         >
           {drafts.map((shape, at) => (
             <g key={at} data-pdf-typing-draft={shape.kind}>
-              <MarkShapes matrix={matrix} shape={shape} />
+              <MarkShapes matrix={view} shape={shape} />
             </g>
           ))}
         </svg>
@@ -255,7 +275,7 @@ export function PdfPageTyping({
           onChange={(event) => {
             const now = event.target.value;
             setWords(now);
-            typing.onWords(index, opening.kind, typedOf(opening, now, typing.size, page));
+            typing.onWords(index, opening.kind, made(opening, now));
           }}
           onBlur={() => end(opening)}
           onKeyDown={(event) => {
@@ -275,7 +295,7 @@ export function PdfPageTyping({
               ? `${PDF_TEXT_PADDING_PT * cssPerPoint}px 0 ${PDF_TEXT_PADDING_PT * cssPerPoint}px ${spacing.before * cssPerPoint}px`
               : PDF_TEXT_PADDING_PT * cssPerPoint,
             ...(spacing ? { letterSpacing: spacing.after * cssPerPoint } : {}),
-            transform: `rotate(${Math.atan2(matrix[1], matrix[0])}rad)`,
+            transform: `rotate(${Math.atan2(view[1], view[0])}rad)`,
             transformOrigin: '0 0',
             font: `${size * cssPerPoint}px/${TYPED_LINE_HEIGHT} ${font ? `"LiveDoc ${font}", ` : ''}${TYPED_FACES}`,
             color: colour,

@@ -7,6 +7,7 @@ import { standardColours } from '@livedoc/document';
 import { Mark, PageName, PDF_MARK_SUBJECT_MAX_CHARS, PdfLiveChanges } from '@livedoc/pdf-documents';
 import { markLooks, resetMarkLooks } from './pdf-mark-looks';
 import {
+  angleOnPage,
   angleShown,
   angleTyped,
   changeGlyph,
@@ -102,9 +103,19 @@ describe('propertyRows', () => {
 // marks.md "Changing a mark": Rotate, Properties' Angle.
 describe('the Angle', () => {
   it('shows a boxed mark’s angle as it stands, and none for a mark with no box to turn', () => {
-    expect(angleShown(box)).toBe('0');
-    expect(angleShown({ ...box, turn: 37 })).toBe('37');
-    expect(angleShown(highlight)).toBeNull();
+    expect(angleShown(box, 0)).toBe('0');
+    expect(angleShown({ ...box, turn: 37 }, 0)).toBe('37');
+    expect(angleShown(highlight, 0)).toBeNull();
+  });
+
+  // marks.md "On a page the file turns": the Angle reads and takes angles as the page reads.
+  it('shows the angle as a page the file turns reads it, and gives an angle back to the page', () => {
+    expect(angleShown({ ...box, turn: 90 }, 90)).toBe('0');
+    expect(angleShown(box, 90)).toBe('270');
+    expect(angleShown({ ...box, turn: 135 }, 90)).toBe('45');
+    expect(angleOnPage(0, 90)).toBe(90);
+    expect(angleOnPage(270, 90)).toBe(0);
+    expect(angleOnPage(30, 0)).toBe(30);
   });
 
   it('takes what is typed to the nearest 15° within 0 to 359, and refuses what is no number', () => {

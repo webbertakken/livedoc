@@ -4,7 +4,7 @@
 import { act, renderHook } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { BlobKey } from '@livedoc/document';
-import { PageName, PdfLiveChanges, type PageInfo } from '@livedoc/pdf-documents';
+import { PageName, PdfLiveChanges, type PageInfo, PageReading } from '@livedoc/pdf-documents';
 import { debugLog } from '@/lib/debug-log';
 import { track } from '@/lib/telemetry';
 import { TOOL_PINNED_FILE } from './pdf-menus';
@@ -85,7 +85,14 @@ describe('usePdfPinnedFileTool', () => {
     expect(picked).toEqual(['pinned']);
     expect(hook.result.current.actions[TOOL_PINNED_FILE]!.checked).toBe(true);
     let placed: Promise<string | null> = Promise.resolve(null);
-    act(() => void (placed = hook.result.current.stamping!.onStamp(0, { x: 100, y: 500 }, BOX)));
+    act(
+      () =>
+        void (placed = hook.result.current.stamping!.onStamp(
+          0,
+          { x: 100, y: 500 },
+          PageReading.of(BOX, 0),
+        )),
+    );
     // accessibility.md "Keyboard alone": the press answers the mark it made.
     await expect(placed).resolves.toBe(PdfLiveChanges.marks(doc)[0]!.id);
     expect(PdfLiveChanges.marks(doc)).toEqual([

@@ -124,8 +124,8 @@ export function usePdfThreadDrafts({
       });
     };
     return {
-      onStamp: (index, at, box) => {
-        press(index, at, box);
+      onStamp: (index, at, reading) => {
+        press(index, at, reading.page);
         return Promise.resolve(null);
       },
     };

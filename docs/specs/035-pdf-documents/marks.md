@@ -184,13 +184,42 @@ written into the file as a standard annotation, so any reader shows it. The rese
   1.2 times the size apart, `PDF_TEXT_PADDING_PT` inside the box, with no fill `(default)`.
 - **The typing tools** are Text and Callout (Insert menu); the toolbar's Text holds both as Highlight holds the text
   tools; X takes the one the Text control shows, and ⇧X the other `(default)`.
-- The words are upright on the page as the file has it, so in a turned view they are typed turned with the page
-  `(default)`.
+- The words are upright on [the page as it reads](#on-a-page-the-file-turns), so in a person's own turned view they
+  are typed turned with the page `(default)`.
 - **Snapping**: a line or shape snaps to the page's own lines and edges within `PDF_SNAP_PX`; ⌘ held turns snapping
   off for the drag.
 - A mark may not leave its page: a drag past the edge stops at it, so a line or shape dragged off the page ends on its
   edge.
-- A mark is made on the page as the file has it, whatever the person's rotated view or Dark pages.
+- A mark is made on [the page as it reads](#on-a-page-the-file-turns), whatever the person's own rotated view or
+  Dark pages.
+
+### On a page the file turns
+
+- **The page as it reads** is the page turned as its file turns it (its `Rotate`, a quarter, a half or three
+  quarters clockwise), before any person's own [turned view](reading-surface.md#the-pages), which is theirs alone and
+  never written. Marks and signatures sit and read upright on the page as it reads (Director, 2026-12-05).
+- **A mark made on such a page stands at the page's turn**: drawn upright in its own frame, that frame turned
+  anticlockwise by the page's turn, so the file's turn brings it back upright. Where it is placed, how it is sized
+  and which way a box grows are reckoned on the page as it reads: a drag's box is the box the person saw, a stamp's
+  width runs across the page as it reads, a Text grows down the page as it reads and is moved up onto it from its
+  foot as it reads `(default)`.
+- **Each kind** `(default)`:
+  - A stamp (a custom stamp and a drawn signature among them), a Text, a Rectangle and an Ellipse stand at the
+    page's turn, which is their angle ([Rotate](#changing-a-mark)).
+  - A Callout's box and words stand at the page's turn; its line keeps the points it joins. It is still not turned
+    by a person.
+  - A Note's, an Insert text's and a Pinned file's glyph stands at the page's turn, about its box's middle. They are
+    still not turned by a person.
+  - The text marks follow the page's text; a Drawing, a Line, an Arrow, a Polygon, a Cloud and Connected lines keep
+    the points they were drawn through, which read as drawn.
+  - The fill marks ([Fields](fields.md#placing-a-fill-mark)) are made as the page reads: a Tick and a Cross upright,
+    a Line across the page as it reads, a fill Text standing at the page's turn, each sized to the box it lands in
+    as that box reads.
+- **A mark's angle as it reads** is its angle less the page's turn, 0 to 359; upright as it reads is none. Properties'
+  Angle, the handle and the turned log read and take angles as the page reads `(default)`.
+- A mark made before, or by another reader, upright on the page as the file has it, keeps its angle; on a turned page
+  it reads turned, and its Angle says so.
+- [Rotating a page](organising-pages.md) in the file turns its marks with it: what stood upright reads turned after.
 
 ## Changing a mark
 
@@ -302,7 +331,8 @@ written into the file as a standard annotation, so any reader shows it. The rese
     of their bounds. **Left out, by name**: a Callout, as whether its leader turns with its box or keeps pointing
     where it points is not settled; a Drawing, as the spec's list never held it; the text marks, which follow the
     page's text `(default)`.
-  - **A mark's angle** is a whole number of degrees, anticlockwise, 0 to 359; upright reads as none. A file's angle
+  - **A mark's angle** is a whole number of degrees, anticlockwise, 0 to 359; upright reads as none. On a page the
+    file turns, a person reads and gives it [as the page reads](#on-a-page-the-file-turns). A file's angle
     that is not whole is read to the nearest degree `(default)`.
   - **The handle**: a selected mark that turns, alone, shows a round handle `PDF_ROTATE_HANDLE_GAP_PX` above the top
     of its box as it shows, joined to it by a line; dragging it turns the mark about its middle to the pointer's
@@ -314,7 +344,7 @@ written into the file as a standard annotation, so any reader shows it. The rese
     onto it `(default)`.
   - **Properties' Angle** is a field of degrees for a mark that turns and has a box (a stamp, a Text, a Rectangle, an
     Ellipse): a number typed is taken to the nearest 15° and held within 0 to 359; Enter or leaving it turns the
-    mark, one step of undo; Escape puts the field back. It shows a file's angle as the file has it `(default)`.
+    mark, one step of undo; Escape puts the field back. It shows a file's angle as the page reads it `(default)`.
   - **A turned mark's box** is the box as it shows; its selection outline, its handles and what a press reaches are
     its box turned with it. Resizing a turned mark resizes it in its own frame, its angle kept. Moving it moves it as
     it shows `(default)`.
@@ -607,6 +637,14 @@ question mark. The research is [Every script in a mark's words](../../research/p
   `InitialHere`, `Witness`, `Accepted`, `Rejected`, `Received`, `Reviewed`, `Revised`); `Contents` its words, a
   line each; `Rect` its box grown by its border; and its appearance in Helvetica Bold and Helvetica, or the mark
   faces, as the page shows it.
+- **A mark standing at its page's turn** ([On a page the file turns](#on-a-page-the-file-turns)) is written as a
+  turned mark is: `Rotate` its angle, its appearance upright in `BBox` with the turn as its `Matrix`, `Rect` the
+  box as it shows; a Callout's `CL` the points as they are, `RD` its box as it shows within `Rect`; a Note's, an
+  Insert text's and a Pinned file's `Rect` the glyph's box as it shows. Each is read back from `Rotate`, else from
+  a turned appearance `Matrix`, as a turned mark is `(default)`.
+  - **Evidence**: the standard's NoRotate flag also keeps a glyph upright, but pins it by its box's upper-left corner
+    in page space, so on a turned page the glyph is drawn away from where it was placed, and PDFium drew it only from
+    October 2022 (its `bce5eb53`); a turned appearance `Matrix` is drawn in place by every reader.
 - **Read back the same**: a mark LiveDoc wrote and another reader changed is read by its `NM`; one without `NM` gets
   an id from its object number.
 - **What is read of a mark a file holds**: its id, the file's own word for its kind, its rectangle and the
