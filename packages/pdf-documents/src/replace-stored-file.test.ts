@@ -60,7 +60,7 @@ describe('replaceStoredFile', () => {
         blob,
         size: 5,
         pages: 3,
-        reason: 'sync',
+        reason: 'budget',
         at: AT,
       },
     });
