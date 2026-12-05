@@ -7,12 +7,13 @@
 // is usePdfMarkTools'; the Fill mark control's actions are usePdfToolControl's.
 import { useCallback, useMemo, useRef } from 'react';
 import {
+  type Box,
   FILL_MARK_LABELS,
   FillMark,
-  PageRules,
   type FillTextOpening,
-  type Box,
   type PagePoint,
+  type PageReading,
+  PageRules,
   type PdfEngine,
   type PdfLimitRefusal,
 } from '@livedoc/pdf-documents';
@@ -76,7 +77,7 @@ export function usePdfFillTool({
   );
 
   const onStamp = useCallback(
-    (index: number, at: PagePoint, _page: Box): Promise<string | null> => {
+    (index: number, at: PagePoint, _reading: PageReading): Promise<string | null> => {
       if (!isPlacedFillTool(inHand)) return Promise.resolve(null);
       const kind = fillMarkOf(inHand);
       return rulesOf(index)

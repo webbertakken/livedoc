@@ -8,9 +8,9 @@ keeping them, the Sign control, placing by a press, by Enter or into a signature
 drawn rows); signing with a certificate at B-B, or B-T through the host's time stamp authority and its relay, not
 visible or visible in a box or an empty signature field, with or without a graphic, Lock after signing, the list of
 what a signature will cover, a time stamp alone with its row, and verification information (B-LT) when signing and
-in a time stamp alone's dialog through the revocation relay. Not built: View signed version, Compare with now, the
-changes listed under what a signature covers, the visible signature's page button, verification information after
-signing, and certifying.
+in a time stamp alone's dialog through the revocation relay, and after signing on a signature's row. Not built:
+View signed version, Compare with now, the changes listed under what a signature covers, the visible signature's
+page button, and certifying.
 
 Two things are called a signature, and a [PDF document](pdf-document.md) has both (ruling C4): a **drawn signature**,
 a picture of a signature placed on a page, and a **certificate signature**, a cryptographic signature over the file's
@@ -61,6 +61,8 @@ document out for signature, and certificates issued by LiveDoc, are left out. Si
 - **In the file** it is a stamp annotation with its own appearance, or the appearance of the signature field it sits
   in, written as an addition, so it invalidates nothing before it ([Saving](saving.md#addition-or-rewrite)). The mark
   is a stamp mark with `signing` set; its words are "Signature" or "Initials", never drawn.
+- **On a page the file turns** it is placed and fitted on the page as it reads and stands at the page's turn, as
+  every stamp does ([Marks](marks.md#on-a-page-the-file-turns)); a signature field's box is taken as it reads.
 - **It proves nothing by itself.** The place it is made says so once: "A drawn signature is a picture. To prove who
   signed and that nothing changed since, use a certificate signature."
 - Dates, names and other text beside a signature are Text marks; **Sign here** stamps show where one is wanted
@@ -165,6 +167,10 @@ document out for signature, and certificates issued by LiveDoc, are left out. Si
   `PDF_CERTIFICATE_TEXT_MAX_PT` down to `PDF_CERTIFICATE_TEXT_MIN_PT` at which they fit the box, and cut at the box
   below that. They are set in Helvetica, or in the mark faces where Helvetica lacks a character
   ([Marks](marks.md#words-in-every-script)).
+- **On a page the file turns** `(default)`: the box is chosen and its lines and graphic laid out on the page as it
+  reads ([Marks](marks.md#on-a-page-the-file-turns)), so they read upright. The widget carries `MK` `R` the
+  page's turn, its appearance drawn upright in `BBox` with that turn as its `Matrix`, `Rect` the box as it shows;
+  an empty field's widget turned by its own `MK` `R` is laid out by that turn instead.
 - **Its graphic** `(default)`: while **Show it on a page** is ticked, the details step offers **Graphic**: **None**
   (chosen at first), each kept signature by its picture, and **Choose a picture…**, a PNG or JPEG of at most
   `PDF_SIGNATURE_PICTURE_MAX_BYTES`; any other file reads "Choose a PNG or JPEG picture of at most 1 MB." and is not

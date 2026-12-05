@@ -11,12 +11,12 @@ import { useCallback, useMemo } from 'react';
 import { lucideStamp } from '@livedoc/icons/lucide';
 import {
   CustomStamp,
-  STAMPS,
-  Stamps,
-  type Box,
   type CustomStampRecord,
   type PagePoint,
+  type PageReading,
   type Stamp,
+  STAMPS,
+  Stamps,
 } from '@livedoc/pdf-documents';
 import type { OfficeChoices } from '@/components/office/OfficeChoiceMenu';
 import { debugLog } from '@/lib/debug-log';
@@ -41,11 +41,12 @@ type Ready = Pick<
   'pages' | 'storedFile' | 'binding' | 'undo'
 >;
 
-/** What a page does with a press while a placing tool is in hand: places its mark, in the page's box, answering the
+/** What a page does with a press while a placing tool is in hand: places its mark on the page as it reads (marks.md
+ *  "On a page the file turns"), answering the
  *  id of the mark made, or null where none was (refused, or a draft opened for typing). Enter's placing selects it
  *  (accessibility.md "Keyboard alone": Placing by keyboard). */
 export type PdfPageStamping = {
-  readonly onStamp: (index: number, at: PagePoint, page: Box) => Promise<string | null>;
+  readonly onStamp: (index: number, at: PagePoint, reading: PageReading) => Promise<string | null>;
 };
 
 /** (default) The Stamp control's grid: three stamps to a row. */
@@ -132,14 +133,14 @@ export function usePdfStampTool({
   const { place } = customs;
 
   const onStamp = useCallback(
-    async (index: number, at: PagePoint, box: Box): Promise<string | null> => {
+    async (index: number, at: PagePoint, reading: PageReading): Promise<string | null> => {
       const page = ready?.pages[index];
       if (!ready || !page) return null;
       if (mine) {
         return place(
           ready,
           mine,
-          { index, at, box },
+          { index, at, reading },
           { author, authorKey, identity: identity.identity },
           onProblem,
         );
@@ -147,7 +148,11 @@ export function usePdfStampTool({
       const made = ready.undo.step({ page: page.name }, () =>
         addStamp(
           ready.binding.doc,
-          { page: page.name, stored: { blob: ready.storedFile, pages: ready.pages.length }, box },
+          {
+            page: page.name,
+            stored: { blob: ready.storedFile, pages: ready.pages.length },
+            reading,
+          },
           stamp,
           at,
           {

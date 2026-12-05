@@ -3,6 +3,7 @@
 // on screen; before the page is laid out there is no box to hold it to, and nothing shows. "Stamps": a press places the
 // stamp, and before the page is drawn there is no page to place it on.
 import { act, renderHook } from '@testing-library/react';
+import { PageReading } from '@livedoc/pdf-documents';
 import type { PointerEvent } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { usePdfPageDraft } from './usePdfPageDraft';
@@ -37,7 +38,7 @@ describe('a page’s draft', () => {
           shaping,
           stamping: null,
           pointAt: (at) => at,
-          pageBox: () => null,
+          reading: () => null,
           box: props.box,
         }),
       { initialProps: { box: element } },
@@ -62,7 +63,7 @@ describe('a page’s draft', () => {
 });
 
 describe('a page’s stamp press', () => {
-  const draft = (pageBox: () => [number, number, number, number] | null, onStamp = vi.fn()) =>
+  const draft = (reading: () => PageReading | null, onStamp = vi.fn()) =>
     renderHook(() =>
       usePdfPageDraft({
         index: 2,
@@ -70,17 +71,18 @@ describe('a page’s stamp press', () => {
         shaping: null,
         stamping: { onStamp },
         pointAt: (at) => at,
-        pageBox,
+        reading,
         box: null,
       }),
     ).result.current;
 
   it('places the stamp where a press lands, on the page given', () => {
     const onStamp = vi.fn();
-    const hook = draft(() => [0, 0, 612, 792], onStamp);
+    const page = PageReading.of([0, 0, 612, 792], 90);
+    const hook = draft(() => page, onStamp);
     expect(hook.active).toBe(true);
     expect(hook.down(pointer(40, 50))).toBe(true);
-    expect(onStamp).toHaveBeenCalledWith(2, { x: 40, y: 50 }, [0, 0, 612, 792]);
+    expect(onStamp).toHaveBeenCalledWith(2, { x: 40, y: 50 }, page);
   });
 
   it('takes the press yet places nothing before the page is drawn', () => {

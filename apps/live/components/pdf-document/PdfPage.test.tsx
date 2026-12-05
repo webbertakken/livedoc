@@ -16,6 +16,7 @@ import {
   type PageLink,
   type Quad,
   type TextSelection,
+  PageReading,
 } from '@livedoc/pdf-documents';
 import type { PdfPageDrawer } from '@/lib/pdf-document/pdf-page-drawer';
 import type { PdfPageTap } from '@/lib/pdf-document/usePdfColumnZoom';
@@ -614,7 +615,7 @@ describe('placing a stamp on a page', () => {
     expect(box.className).toContain('cursor-crosshair touch-none');
     fireEvent.pointerDown(box, { button: 0, pointerId: 1, clientX: 72, clientY: 92 });
     fireEvent.pointerUp(box, { button: 0, pointerId: 1, clientX: 72, clientY: 92 });
-    expect(onStamp).toHaveBeenCalledWith(1, { x: 72, y: 700 }, [0, 0, 612, 792]);
+    expect(onStamp).toHaveBeenCalledWith(1, { x: 72, y: 700 }, PageReading.of([0, 0, 612, 792], 0));
     fireEvent.pointerDown(box, { button: 2, pointerId: 1, clientX: 72, clientY: 92 });
     expect(onStamp).toHaveBeenCalledOnce();
     expect(onMark).not.toHaveBeenCalled();
@@ -904,7 +905,11 @@ describe('placing on a page by keyboard', () => {
       },
     );
     await expect(placers.get(1)!()).resolves.toBe('m1');
-    expect(onStamp).toHaveBeenCalledWith(1, { x: 306, y: 396 }, [0, 0, 612, 792]);
+    expect(onStamp).toHaveBeenCalledWith(
+      1,
+      { x: 306, y: 396 },
+      PageReading.of([0, 0, 612, 792], 0),
+    );
     view.unmount();
     expect(placers.has(1)).toBe(false);
   });
@@ -1022,7 +1027,11 @@ describe('placing on a page by keyboard', () => {
       'Sign in Applicant',
     ]);
     await act(async () => fireEvent.click(controls[0]!));
-    expect(onStamp).toHaveBeenCalledWith(1, { x: 200, y: 130 }, [0, 0, 612, 792]);
+    expect(onStamp).toHaveBeenCalledWith(
+      1,
+      { x: 200, y: 130 },
+      PageReading.of([0, 0, 612, 792], 0),
+    );
     expect(placing.placed).toHaveBeenCalledWith(1, 'm2');
   });
 

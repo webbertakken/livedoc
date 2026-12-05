@@ -6,6 +6,7 @@ import type * as Y from 'yjs';
 import { standardColours, type BlobKey } from '@livedoc/document';
 import {
   Mark,
+  PageReading,
   StampIdentity,
   StampLayout,
   type Box,
@@ -100,14 +101,30 @@ export function placeNatural(
 export type StampMade =
   { ok: true; mark: Mark } | { ok: false; reason: PdfLimitRefusal | 'no_stamp' };
 
-/** Where a placed stamp goes: its page, the stored file the live changes are on, and the page's box. */
+/** Where a placed stamp goes: its page, the stored file the live changes are on, and the page as it reads. */
 type StampWhere = {
   page: PageName;
   stored: { blob: BlobKey; pages: number };
-  box: Box;
+  reading: PageReading;
   // A signature field's box it is fitted into (signing.md "Drawn signatures": Placing); absent, placed by the press.
   fit?: Box;
 };
+
+/**
+ * A stamp's place on the page as it reads (marks.md "On a page the file turns"): placed by the press, or fitted into
+ * a signature field's box as that box reads, then standing at the page's turn.
+ */
+function placedAsRead(
+  reading: PageReading,
+  natural: { readonly width: number; readonly height: number },
+  at: PagePoint,
+  fit: Box | undefined,
+): { readonly rect: Box; readonly turn?: number } {
+  const box = fit
+    ? fitInto(natural, PageReading.boxAsRead(reading, fit))
+    : placeNatural(natural, PageReading.fromPage(reading, at), PageReading.box(reading));
+  return PageReading.placed(reading, box);
+}
 
 /** Where a picture of this natural size lies fitted into a box: as large as fits, its shape kept, centred. */
 export function fitInto(
@@ -138,7 +155,7 @@ export function addStamp(
     Mark.stamp({
       ...markedBy(where, by),
       colour: STAMP_COLOURS[stamp.tone],
-      rect: placeStamp(lines, at, where.box),
+      ...placedAsRead(where.reading, StampLayout.natural(lines), at, undefined),
       stamp: stamp.id,
       lines,
     }),
@@ -164,9 +181,12 @@ export function addCustomStamp(
     Mark.stamp({
       ...markedBy(where, by),
       colour: CUSTOM_STAMP_COLOUR,
-      rect: where.fit
-        ? fitInto(StampLayout.picturedNatural(lines, stamp.natural), where.fit)
-        : placeNatural(StampLayout.picturedNatural(lines, stamp.natural), at, where.box),
+      ...placedAsRead(
+        where.reading,
+        StampLayout.picturedNatural(lines, stamp.natural),
+        at,
+        where.fit,
+      ),
       stamp: stamp.id,
       lines,
       picture: stamp.picture,

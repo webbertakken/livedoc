@@ -6,9 +6,11 @@
 // none. Pure geometry in page space.
 import type { PageMatrix, PagePoint } from './engine-contract';
 import { PDF_ROTATE_SNAP_DEGREES } from './limits';
-import { Mark, type Box } from './mark';
+import { Mark, type Box, type CalloutLine } from './mark';
+import { PageView } from './page-view';
 import type { MarkPlace } from './mark-place';
 import { cosSinOf, middleOf, turnedBounds, turnedPoint } from './turn-geometry';
+import { TypedLayout } from './typed-layout';
 
 /** Which way a turn goes, as Format > Rotate names it. */
 export type TurnWay = 'clockwise' | 'counterclockwise';
@@ -65,8 +67,23 @@ export const MarkTurn = {
   next: (turn: number | undefined, way: TurnWay): number | undefined =>
     MarkTurn.normal((turn ?? 0) + (way === 'counterclockwise' ? 90 : -90)),
 
-  /** The angle a mark stands at: a boxed mark's own; one that turns its points stands at none. */
-  angleOf: (mark: Mark): number => (Mark.turnsByBox(mark) ? (mark.turn ?? 0) : 0),
+  /** The angle a mark stands at: a boxed mark's or a Callout's own; one that turns its points stands at none. */
+  angleOf: (mark: Mark): number => (Mark.stands(mark) ? (mark.turn ?? 0) : 0),
+
+  /**
+   * A Callout's line from `tip` to the middle of the side of its box facing it, through a knee out from that side,
+   * reckoned in its own frame where it stands turned `turn` (marks.md "On a page the file turns"); the tip kept.
+   */
+  calloutLine: (tip: PagePoint, rect: Box, turn: number | undefined): CalloutLine => {
+    if (!turn) return TypedLayout.calloutLine(tip, rect);
+    const middle = middleOf(rect);
+    const [, , ...rest] = turnedFlat(
+      TypedLayout.calloutLine(turnedPoint(tip, middle, -turn), rect),
+      middle,
+      turn,
+    );
+    return [tip.x, tip.y, ...rest] as unknown as CalloutLine;
+  },
 
   /** The box `rect` shows turned `turn` about its middle: its turned box's bounds. */
   shownBox: (rect: Box, turn: number | undefined): Box => turnedBounds(rect, turn),
@@ -102,18 +119,8 @@ export const MarkTurn = {
    * view's own for a mark upright.
    */
   drawnIn: (view: PageMatrix, mark: Mark): PageMatrix => {
-    const turn = Mark.turnsByBox(mark) ? MarkTurn.matrix(mark) : null;
-    if (!turn) return view;
-    const [a, b, c, d, e, f] = view;
-    const [ta, tb, tc, td, te, tf] = turn;
-    return [
-      a * ta + c * tb,
-      b * ta + d * tb,
-      a * tc + c * td,
-      b * tc + d * td,
-      a * te + c * tf + e,
-      b * te + d * tf + f,
-    ];
+    const turn = Mark.stands(mark) ? MarkTurn.matrix(mark) : null;
+    return turn ? PageView.compose(turn, view) : view;
   },
 
   /**
@@ -136,6 +143,15 @@ export const MarkTurn = {
     return 'line' in mark
       ? { line: moved as unknown as Box }
       : { corners: moved as unknown as readonly number[] };
+  },
+
+  /** A mark as it stands in its own frame, upright: its turn dropped, a Callout's line taken into the frame. */
+  framed: (mark: Mark): Mark => {
+    if (!MarkTurn.angleOf(mark)) return mark;
+    const upright = { ...mark, turn: undefined } as Mark;
+    if (mark.kind !== 'callout') return upright;
+    const into = turnedFlat(mark.callout, middleOf(mark.rect), -MarkTurn.angleOf(mark));
+    return { ...upright, callout: into as unknown as CalloutLine } as Mark;
   },
 
   /** A page point in a boxed mark's own frame, its turn undone about its middle; the point itself upright. */

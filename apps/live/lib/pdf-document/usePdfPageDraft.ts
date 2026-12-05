@@ -4,7 +4,13 @@
 // "Making a mark"): the Drawing's strokes, the shape tools' lines and shapes and the corner tools' corners, each shown as it is drawn, in its
 // tool's look, and handed over once let go; and the Stamp tool's press ("Stamps").
 import type { PointerEvent } from 'react';
-import type { Box, BoxShape, LineShape, MarkShape, PagePoint } from '@livedoc/pdf-documents';
+import type {
+  BoxShape,
+  LineShape,
+  MarkShape,
+  PagePoint,
+  PageReading,
+} from '@livedoc/pdf-documents';
 import type { PdfPageInk } from './usePdfMarkTools';
 import { screenBoxOf } from './pdf-shape';
 import { usePdfPageInk } from './usePdfPageInk';
@@ -31,7 +37,7 @@ export function usePdfPageDraft({
   shaping,
   stamping,
   pointAt,
-  pageBox,
+  reading,
   box,
 }: {
   index: number;
@@ -43,8 +49,8 @@ export function usePdfPageDraft({
   stamping: PdfPageStamping | null;
   // A pointer's place on the page as the file has it; null before the page is drawn.
   pointAt: (client: { x: number; y: number }) => PagePoint | null;
-  // The page as the file has it, in page space; null before the page is drawn.
-  pageBox: () => Box | null;
+  // The page as it reads, its box in page space; null before the page is drawn.
+  reading: () => PageReading | null;
   // The page's box on screen; null before it is laid out.
   box: HTMLElement | null;
 }) {
@@ -54,10 +60,10 @@ export function usePdfPageDraft({
     shaping,
     pointAt,
     screenBox: () => screenBoxOf(box),
-    pageBox,
+    pageBox: () => reading()?.page ?? null,
   });
   const poly = usePdfPagePoly({ index, shaping, pointAt });
-  const stamp = usePdfPageStamp({ index, stamping, pointAt, pageBox });
+  const stamp = usePdfPageStamp({ index, stamping, pointAt, reading });
   const drawn = shape.draft ?? poly.draft;
   const draft: PdfPageDraft | null =
     ink && inking.stroke.length > 0

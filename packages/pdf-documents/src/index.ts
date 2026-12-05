@@ -221,6 +221,7 @@ export {
   type UnconfirmedChange,
 } from './unconfirmed';
 export { PageView } from './page-view';
+export { PageReading, type PageTurn } from './page-reading';
 export { PdfPermissions } from './permissions';
 export { LinkTarget, type PdfActionKind } from './link-target';
 export {

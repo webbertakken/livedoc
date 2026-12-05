@@ -17,6 +17,7 @@ import {
 } from 'react';
 import {
   Mark as Marks,
+  PageReading,
   PageView,
   PDF_MARK_OUTLINE_PX,
   PDF_MARK_REACH_PX,
@@ -356,6 +357,9 @@ export const PdfPage = memo(function PdfPage({
 
   // The page as the file has it, in page space; null before it is drawn.
   const pageBox = () => (current ? pageBoxOf(current.toView, shown) : null);
+  // The page as it reads, turned as its file turns it (marks.md "On a page the file turns"): where marks are made.
+  const reading = () =>
+    current ? PageReading.of(pageBoxOf(current.toView, shown), page.rotation) : null;
   // Enter's placing at the page's centre, and the Sign tool's signature fields as controls.
   const keyed = usePdfPageKeyPlacing({
     index,
@@ -363,7 +367,7 @@ export const PdfPage = memo(function PdfPage({
     tool,
     typing: typing !== null,
     stamping,
-    pageBox,
+    reading,
     box,
     marks,
     drawn: current !== null,
@@ -375,7 +379,7 @@ export const PdfPage = memo(function PdfPage({
     shaping: current ? shaping : null,
     stamping: current ? stamping : null,
     pointAt,
-    pageBox,
+    reading,
     box,
   });
   const textMark = usePdfPageTextMark({ index, engine, onMark });
@@ -671,6 +675,7 @@ export const PdfPage = memo(function PdfPage({
           index={index}
           typing={typing}
           matrix={matrix}
+          turn={page.rotation}
           shown={shown}
           cssPerPoint={cssPerPoint}
           pointAt={pointAt}

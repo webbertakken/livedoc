@@ -14,6 +14,7 @@ import {
   type PageInfo,
   type PageRules,
   type TextLook,
+  PageReading,
 } from '@livedoc/pdf-documents';
 import { debugLog } from '@/lib/debug-log';
 import { track } from '@/lib/telemetry';
@@ -57,7 +58,11 @@ function filling({
   const press = async (index: number, x: number, y: number) => {
     let placed: string | null = null;
     await act(async () => {
-      placed = await hook.result.current.stamping!.onStamp(index, { x, y }, PAGE_BOX);
+      placed = await hook.result.current.stamping!.onStamp(
+        index,
+        { x, y },
+        PageReading.of(PAGE_BOX, 0),
+      );
     });
     return placed;
   };

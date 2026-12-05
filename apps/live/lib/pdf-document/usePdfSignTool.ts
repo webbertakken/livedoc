@@ -11,10 +11,10 @@ import type { BlobKey } from '@livedoc/document';
 import { lucidePlus, lucideSettings, lucideSignature } from '@livedoc/icons/lucide';
 import {
   CustomStamp,
-  type Box,
   type CustomStampRecord,
   type PageField,
   type PagePoint,
+  type PageReading,
   type PdfEngine,
   type SigningKind,
 } from '@livedoc/pdf-documents';
@@ -196,7 +196,7 @@ export function usePdfSignTool({
   }, []);
 
   const onStamp = useCallback(
-    (index: number, at: PagePoint, box: Box): Promise<string | null> => {
+    (index: number, at: PagePoint, reading: PageReading): Promise<string | null> => {
       if (!ready || !home || !held || sending.current || !ready.pages[index])
         return Promise.resolve(null);
       const placing = fresh?.stamp.id === held.id ? fresh : null;
@@ -210,7 +210,7 @@ export function usePdfSignTool({
             stamp: held,
             bytes: async () => placing?.bytes ?? customStampPicture(ownerId, held),
             send: home.send,
-            where: { index, at, box, ...(field ? { fit: field.rect } : {}) },
+            where: { index, at, reading, ...(field ? { fit: field.rect } : {}) },
             by: { author, authorKey },
             onPlaced: () => {
               const way = placing?.way ?? 'kept';

@@ -7,6 +7,7 @@ import {
   Mark as Marks,
   MARK_KIND_LABELS,
   MarkTurn,
+  PageReading,
   PDF_MARK_SUBJECT_MAX_CHARS,
   PdfChange,
   type LineStyle,
@@ -87,11 +88,18 @@ export function propertyRows(mark: Mark): {
 }
 
 /**
- * A mark's Angle as its field shows it, whole degrees as the mark stands (a file's own as the file has it); null for a
- * mark with no box to turn (marks.md "Changing a mark": Rotate, Properties' Angle).
+ * A mark's Angle as its field shows it, whole degrees as the mark stands on its page as it reads, the file turning the
+ * page `pageTurn` (marks.md "Changing a mark": Rotate, Properties' Angle; "On a page the file turns"); null for a mark
+ * with no box to turn.
  */
-export const angleShown = (mark: Mark): string | null =>
-  Marks.turnsByBox(mark) ? String(MarkTurn.angleOf(mark)) : null;
+export const angleShown = (mark: Mark, pageTurn: number): string | null =>
+  Marks.turnsByBox(mark)
+    ? String(PageReading.angleAsRead(pageTurn, MarkTurn.angleOf(mark)) ?? 0)
+    : null;
+
+/** An Angle given as a page the file turns `pageTurn` reads, as the mark stands on the page: whole degrees, 0 upright. */
+export const angleOnPage = (read: number, pageTurn: number): number =>
+  PageReading.angleOnPage(pageTurn, read) ?? 0;
 
 /** The angle typed into the Angle field, taken to the nearest 15° within 0 to 359; null for what is no number. */
 export function angleTyped(typed: string): number | null {

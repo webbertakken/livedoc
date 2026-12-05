@@ -32,6 +32,7 @@ import type {
 } from './mark';
 import { Mark } from './mark';
 import { StampLayout } from './stamp-layout';
+import { middleOf, turnedPoint } from './turn-geometry';
 import {
   NOTE_INK,
   noteDrawing,
@@ -44,7 +45,7 @@ import {
 export type LineShape = Pick<LineMark, 'kind' | 'line' | 'width' | 'lineStyle' | 'lineEnd'>;
 export type BoxShape = Pick<ShapeMark, 'kind' | 'rect' | 'width' | 'lineStyle' | 'fill'>;
 export type TypedShape =
-  Pick<TextBoxMark, 'kind' | 'rect'> | Pick<CalloutMark, 'kind' | 'rect' | 'callout'>;
+  Pick<TextBoxMark, 'kind' | 'rect'> | Pick<CalloutMark, 'kind' | 'rect' | 'callout' | 'turn'>;
 export type StampShape = Pick<StampMark, 'kind' | 'rect' | 'lines'>;
 export type PolyShape = Pick<
   PolyMark,
@@ -322,12 +323,18 @@ function polyDrawing(shape: PolyShape): MarkDrawing {
   };
 }
 
-/** A Callout's line through its knee, an open head at what is meant, and its box's border; a Text's nothing. */
+/**
+ * A Callout's line through its knee, an open head at what is meant, and its box's border; a Text's nothing. A Callout
+ * standing turned is drawn in its own frame, its line's points taken into it, as its turn then draws it into place.
+ */
 function typedDrawing(mark: TypedShape): MarkDrawing {
   if (mark.kind === 'text') return { fills: [], strokes: [] };
   const [tipX, tipY, kneeX, kneeY, endX, endY] = mark.callout;
-  const tip = { x: tipX, y: tipY };
-  const knee = { x: kneeX, y: kneeY };
+  const framed = (point: PagePoint): PagePoint =>
+    mark.turn ? turnedPoint(point, middleOf(mark.rect), -mark.turn) : point;
+  const tip = framed({ x: tipX, y: tipY });
+  const knee = framed({ x: kneeX, y: kneeY });
+  const end = framed({ x: endX, y: endY });
   const [left, bottom, right, top] = mark.rect;
   const border = [
     { x: left, y: bottom },
@@ -338,7 +345,7 @@ function typedDrawing(mark: TypedShape): MarkDrawing {
   return {
     fills: [],
     strokes: [
-      line([tip, knee, { x: endX, y: endY }], PDF_MARK_LINE_PT),
+      line([tip, knee, end], PDF_MARK_LINE_PT),
       line(head(knee, tip, PDF_MARK_LINE_PT), PDF_MARK_LINE_PT),
       line(border, PDF_MARK_LINE_PT, true),
     ],

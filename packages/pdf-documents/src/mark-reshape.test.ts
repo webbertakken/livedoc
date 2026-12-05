@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { PDF_FILL_BOX_MAX_PT, PDF_TEXT_PADDING_PT } from './limits';
-import { Mark, type Quad } from './mark';
+import { Mark, type Box, type Quad } from './mark';
 import { MarkReshape } from './mark-reshape';
+import { MarkTurn } from './mark-turn';
+import { PageReading } from './page-reading';
 import { PageName } from './page-name';
 import { TypedLayout } from './typed-layout';
 
@@ -134,6 +136,27 @@ describe('MarkReshape', () => {
       expect(sized.rect[1]).toBe(0);
       expect(sized.rect[3]! - sized.rect[1]!).toBeGreaterThan(30);
     });
+
+    // marks.md "On a page the file turns": a Text grows down the page as it reads, and is moved up onto it from its foot.
+    it.each([90, 180, 270])(
+      'holds a Text standing at its page’s turn on the page as it reads: %i',
+      (turn) => {
+        const reading = PageReading.of(PAGE, turn);
+        const [left, bottom] = PageReading.box(reading);
+        const low = Mark.text({
+          ...BASE,
+          id: 'f',
+          ...PageReading.placed(reading, [left + 300, bottom + 2, left + 400, bottom + 32]),
+          words: 'Hello there you',
+          size: 12,
+        })!;
+        const sized = MarkReshape.sized(low, 48, PAGE) as { rect: Box };
+        const asRead = PageReading.boxAsRead(reading, MarkTurn.shownBox(sized.rect, low.turn));
+        expect(asRead[1]).toBeCloseTo(bottom, 6);
+        expect(asRead[3] - asRead[1]).toBeGreaterThan(30);
+        expect(asRead[0]).toBeCloseTo(left + 300, 6);
+      },
+    );
 
     // marks.md "Changing a mark": what a new font does is what a new size does.
     it('wraps the words in the mark’s own font', () => {

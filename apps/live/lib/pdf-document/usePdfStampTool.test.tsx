@@ -13,6 +13,7 @@ import {
   type Box,
   type CustomStampRecord,
   type PageInfo,
+  PageReading,
 } from '@livedoc/pdf-documents';
 import { resetCustomStamps } from './custom-stamps';
 import { CUSTOM_STAMP_COPY } from './make-custom-stamp';
@@ -183,7 +184,14 @@ describe('placing a stamp', () => {
   it('places the stamp shown, one step of undo on its page, counted by its category alone', async () => {
     const { hook, run, doc, steps, onProblem } = stampTool({ inHand: 'stamp' });
     let placed: Promise<string | null> = Promise.resolve(null);
-    act(() => void (placed = hook.result.current.stamping!.onStamp(1, { x: 300, y: 400 }, LETTER)));
+    act(
+      () =>
+        void (placed = hook.result.current.stamping!.onStamp(
+          1,
+          { x: 300, y: 400 },
+          PageReading.of(LETTER, 0),
+        )),
+    );
     // accessibility.md "Keyboard alone": the press answers the mark it made, which Enter's placing selects.
     await expect(placed).resolves.toBe(PdfLiveChanges.marks(doc)[0]!.id);
     expect(PdfLiveChanges.marks(doc)).toEqual([
@@ -201,7 +209,14 @@ describe('placing a stamp', () => {
     expect(debugLog).toHaveBeenLastCalledWith('[pdf] mark-added kind=stamp');
     expect(onProblem).toHaveBeenLastCalledWith(null);
     run(stampCell('reviewed'));
-    act(() => void hook.result.current.stamping!.onStamp(0, { x: 300, y: 400 }, LETTER));
+    act(
+      () =>
+        void hook.result.current.stamping!.onStamp(
+          0,
+          { x: 300, y: 400 },
+          PageReading.of(LETTER, 0),
+        ),
+    );
     // The marks come back by their ids, which are random: found by its stamp.
     const reviewed = PdfLiveChanges.marks(doc).find(
       (mark) => mark.kind === 'stamp' && mark.stamp !== 'approved',
@@ -220,9 +235,23 @@ describe('placing a stamp', () => {
       keep: () => null,
     };
     const { hook, run, doc } = stampTool({ inHand: 'stamp', identity });
-    act(() => void hook.result.current.stamping!.onStamp(0, { x: 300, y: 400 }, LETTER));
+    act(
+      () =>
+        void hook.result.current.stamping!.onStamp(
+          0,
+          { x: 300, y: 400 },
+          PageReading.of(LETTER, 0),
+        ),
+    );
     run(stampCell('approved-by'));
-    act(() => void hook.result.current.stamping!.onStamp(0, { x: 300, y: 200 }, LETTER));
+    act(
+      () =>
+        void hook.result.current.stamping!.onStamp(
+          0,
+          { x: 300, y: 200 },
+          PageReading.of(LETTER, 0),
+        ),
+    );
     const lines = PdfLiveChanges.marks(doc).map((mark) =>
       mark.kind === 'stamp' ? mark.lines : [],
     );
@@ -236,10 +265,16 @@ describe('placing a stamp', () => {
 
   it('places nothing on a page that is not there, or on a page with no room, and says so', () => {
     const { hook, doc, steps } = stampTool({ inHand: 'stamp' });
-    act(() => void hook.result.current.stamping!.onStamp(5, { x: 1, y: 1 }, LETTER));
+    act(
+      () =>
+        void hook.result.current.stamping!.onStamp(5, { x: 1, y: 1 }, PageReading.of(LETTER, 0)),
+    );
     expect(steps).toEqual([]);
     const nowhere: Box = [Infinity, Infinity, -Infinity, -Infinity];
-    act(() => void hook.result.current.stamping!.onStamp(0, { x: 1, y: 1 }, nowhere));
+    act(
+      () =>
+        void hook.result.current.stamping!.onStamp(0, { x: 1, y: 1 }, PageReading.of(nowhere, 0)),
+    );
     expect(debugLog).toHaveBeenLastCalledWith('[pdf] mark-refused name=no_stamp');
     expect(PdfLiveChanges.marks(doc)).toEqual([]);
   });
@@ -250,7 +285,14 @@ describe('placing a stamp', () => {
       const marks = doc.getMap('marks');
       for (let n = 0; n < PDF_MAX_MARKS; n += 1) marks.set(`m${n}`, 1);
     });
-    act(() => void hook.result.current.stamping!.onStamp(0, { x: 300, y: 400 }, LETTER));
+    act(
+      () =>
+        void hook.result.current.stamping!.onStamp(
+          0,
+          { x: 300, y: 400 },
+          PageReading.of(LETTER, 0),
+        ),
+    );
     expect(onProblem).toHaveBeenLastCalledWith(TOO_MANY_MARKS_COPY);
     expect(debugLog).toHaveBeenLastCalledWith('[pdf] limit-refused name=pdf_too_many_marks');
   });
@@ -270,7 +312,10 @@ describe('placing a stamp', () => {
         identity: NO_IDENTITY,
       }),
     );
-    act(() => void hook.result.current.stamping!.onStamp(0, { x: 1, y: 1 }, LETTER));
+    act(
+      () =>
+        void hook.result.current.stamping!.onStamp(0, { x: 1, y: 1 }, PageReading.of(LETTER, 0)),
+    );
     expect(track).not.toHaveBeenCalled();
   });
 });
@@ -393,9 +438,23 @@ describe('custom stamps', () => {
     const { hook, run, doc, onProblem } = withCustom('stamp');
     await vi.waitFor(() => expect(hook.result.current.actions[stampCell(PAID.id)]).toBeDefined());
     run(stampCell(PAID.id));
-    act(() => void hook.result.current.stamping!.onStamp(0, { x: 100, y: 100 }, LETTER));
+    act(
+      () =>
+        void hook.result.current.stamping!.onStamp(
+          0,
+          { x: 100, y: 100 },
+          PageReading.of(LETTER, 0),
+        ),
+    );
     // A press while the picture is sent places nothing more.
-    act(() => void hook.result.current.stamping!.onStamp(0, { x: 300, y: 300 }, LETTER));
+    act(
+      () =>
+        void hook.result.current.stamping!.onStamp(
+          0,
+          { x: 300, y: 300 },
+          PageReading.of(LETTER, 0),
+        ),
+    );
     await vi.waitFor(() => expect(PdfLiveChanges.marks(doc)).toHaveLength(1));
     expect(send).toHaveBeenCalledOnce();
     expect(send).toHaveBeenCalledWith(PAID.picture.key, BYTES);
@@ -415,7 +474,14 @@ describe('custom stamps', () => {
     const { hook, run, doc, onProblem } = withCustom('stamp');
     await vi.waitFor(() => expect(hook.result.current.actions[stampCell(PAID.id)]).toBeDefined());
     run(stampCell(PAID.id));
-    act(() => void hook.result.current.stamping!.onStamp(0, { x: 100, y: 100 }, LETTER));
+    act(
+      () =>
+        void hook.result.current.stamping!.onStamp(
+          0,
+          { x: 100, y: 100 },
+          PageReading.of(LETTER, 0),
+        ),
+    );
     await vi.waitFor(() =>
       expect(onProblem).toHaveBeenLastCalledWith(CUSTOM_STAMP_COPY.not_placed),
     );
