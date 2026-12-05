@@ -4,6 +4,7 @@ import { Body, TextDocument, TextDocumentState } from '@livedoc/text-documents';
 import { appendLiveTabUpdate } from '../live-tabs/live-tab-store';
 import { TEXT_DOCUMENT_LIVE_TAB } from '../text-documents/text-document-live-tab';
 import { DRAIN_TABS, drainOutbox, PUSH_CONCURRENCY } from './document-outbox';
+import { capSearchText } from '../db/content-search';
 import { harness } from './test-outbox-harness';
 
 // The drain (docs/specs/006-document/document-storage.md "The outbox"): its bounds, its concurrency, its
@@ -242,6 +243,52 @@ describe('the content search rows the drain writes', () => {
       expect(outboxKeys(room)).toContain('tab:t0');
       await drainOutbox(env, D);
       expect(searchRows(d1)[0]?.text).toContain('Groceries');
+    });
+
+    it('reads its rows only as far as the search text’s cap needs, page by page', async () => {
+      const { env, room, d1 } = harness(D);
+      spreadsheet(room);
+      const rows = Array.from({ length: 2_500 }, (_, i) => `r${i}`);
+      const item = (i: number) => `Item ${String(i).padStart(4, '0')} groceries`;
+      room
+        .prepare("UPDATE sheets SET layout = ? WHERE id = 's1'")
+        .run(JSON.stringify({ rows, cols: ['c1'] }));
+      const cell = room.prepare(
+        `INSERT INTO sheet_cells (document_id, sheet_id, row_id, col_id, input) VALUES ('${D}', 's1', ?, 'c1', ?)`,
+      );
+      rows.forEach((r, i) => cell.run(r, JSON.stringify({ s: item(i) })));
+      const info = vi.spyOn(console, 'info').mockImplementation(() => {});
+      await drainOutbox(env, D);
+      const whole = ['Budget', ...rows.map((_, i) => item(i))].join('\n');
+      expect(searchRows(d1)[0]?.text).toBe(capSearchText(whole).text);
+      // 2,000 rows of 20 characters fill the 32,768: the third page is never read.
+      expect(info).toHaveBeenCalledWith('[search] sheet.inputs.read', {
+        sheetId: 's1',
+        rows: 2_000,
+        of: 2_500,
+      });
+      info.mockRestore();
+    });
+
+    it('reads only the rows holding cells, however many rows the sheet has', async () => {
+      const { env, room, d1 } = harness(D);
+      spreadsheet(room);
+      const rows = Array.from({ length: 50_000 }, (_, i) => `r${i}`);
+      room
+        .prepare("UPDATE sheets SET layout = ? WHERE id = 's1'")
+        .run(JSON.stringify({ rows, cols: ['c1'] }));
+      room.exec(
+        `INSERT INTO sheet_cells (document_id, sheet_id, row_id, col_id, input) VALUES ('${D}', 's1', 'r49999', 'c1', '{"s":"Last"}')`,
+      );
+      const info = vi.spyOn(console, 'info').mockImplementation(() => {});
+      await drainOutbox(env, D);
+      expect(searchRows(d1)[0]?.text).toBe('Budget\nLast');
+      expect(info).toHaveBeenCalledWith('[search] sheet.inputs.read', {
+        sheetId: 's1',
+        rows: 1,
+        of: 1,
+      });
+      info.mockRestore();
     });
 
     it("leaves out a sheet made on a diagram's Sheet tab that no element frames any more", async () => {

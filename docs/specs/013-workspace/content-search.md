@@ -31,6 +31,9 @@ A tab's search text is, in reading order:
 
 A document's items (titles and text fields) are one more search text of the document, under no tab.
 Each search text is cut at 32,768 characters; what lies past it is not found.
+A sheet's inputs are read only as far as that cut needs: its rows holding cells, in their order, a page of 1,000 at
+a time (default), until the text is full, so indexing a sheet of a million cells reads little more of it than one of a
+few thousand, and its empty rows are never read.
 Image pixels, file bytes, links' targets and stroke shapes are not searched, nor a tab's stored pages and
 articles (read as nothing since Pages mode went: [Migration](../034-text-documents/migration.md#pages-mode-removed)).
 

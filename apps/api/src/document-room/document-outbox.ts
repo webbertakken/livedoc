@@ -16,12 +16,11 @@ import {
 } from '@livedoc/document';
 import { tabSearchText } from '@livedoc/document-views';
 import { itemsSearchText } from '@livedoc/items';
-import { sheetSearchInputs } from '@livedoc/sheets';
 import { tabBlobHolds } from '../blob-store/tab-blobs';
 import { previousStoredFiles, type PreviousStoredFile } from '../pdf-documents/pdf-previous';
 import { contentSearchStatements, ITEMS_SEARCH_KEY } from '../db/content-search';
 import { listItems } from '../db/items';
-import { listSheets } from '../db/sheets';
+import { readSheetSearchInputs } from '../db/sheet-search-inputs';
 import { refreshLiveTabDigest } from '../live-tabs/live-tab-digest';
 import { liveTabKindOfTab } from '../live-tabs/live-tab-kinds';
 import type { LiveTabDigest } from '../live-tabs/live-tab-kind';
@@ -361,7 +360,7 @@ async function tabSheetInputs(
     .all<{ sheet_id: string }>();
   const ids = (refs.results ?? []).map((r) => r.sheet_id);
   if (ids.length === 0) return [];
-  return sheetSearchInputs(await listSheets(env, documentId, { ids }));
+  return readSheetSearchInputs(env, documentId, ids);
 }
 
 async function readStoredTab(
