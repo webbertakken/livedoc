@@ -81,6 +81,9 @@ export type PublicFetchOptions = {
   accept: string;
   // https only, and no user name or password in an address, on every hop (images.md "A picture by its address").
   httpsOnly?: boolean;
+  // A redirect followed only to the first address's own host, and no user name or password in any address
+  // (signing.md "The revocation relay").
+  sameHostRedirects?: boolean;
 };
 
 // Where a host name is resolved before it is fetched: DNS over HTTPS, JSON form.
@@ -105,12 +108,14 @@ export async function resolvesPublic(host: string, fetcher: typeof fetch): Promi
   return answers.length > 0 && answers.every((ip) => !isBlockedHost(ip));
 }
 
-// An address fit to fetch: http or https (https alone, with no credentials, when asked), its own port, a public host.
-function fetchable(url: URL, httpsOnly: boolean): boolean {
+// An address fit to fetch: http or https (https alone when asked), no credentials where asked, its own port, a public
+// host.
+function fetchable(url: URL, httpsOnly: boolean, noCredentials: boolean): boolean {
   const scheme = httpsOnly
-    ? url.protocol === 'https:' && url.username === '' && url.password === ''
+    ? url.protocol === 'https:'
     : url.protocol === 'http:' || url.protocol === 'https:';
-  return scheme && url.port === '' && !isBlockedHost(url.hostname);
+  const bare = !noCredentials || (url.username === '' && url.password === '');
+  return scheme && bare && url.port === '' && !isBlockedHost(url.hostname);
 }
 
 async function readCapped(res: Response, maxBytes: number): Promise<Uint8Array | null> {
@@ -168,7 +173,9 @@ export async function fetchPublicBytes(
   try {
     let url = new URL(raw);
     for (let hop = 0; ; hop++) {
-      if (!fetchable(url, opts.httpsOnly === true)) return { ok: false, reason: 'address_refused' };
+      const strict = opts.httpsOnly === true;
+      if (!fetchable(url, strict, strict || opts.sameHostRedirects === true))
+        return { ok: false, reason: 'address_refused' };
       if (!(await resolvesPublic(url.hostname, fetcher)))
         return { ok: false, reason: 'host_refused' };
       const res = await fetcher(url.href, {
@@ -180,7 +187,10 @@ export async function fetchPublicBytes(
       const location = res.status >= 300 && res.status < 400 ? res.headers.get('location') : null;
       if (location) {
         if (hop >= opts.maxRedirects) return { ok: false, reason: 'too_many_redirects' };
-        url = new URL(location, url);
+        const next = new URL(location, url);
+        if (opts.sameHostRedirects && next.host !== url.host)
+          return { ok: false, reason: 'redirect_refused' };
+        url = next;
         continue;
       }
       if (!res.ok) return { ok: false, reason: `status_${res.status}` };

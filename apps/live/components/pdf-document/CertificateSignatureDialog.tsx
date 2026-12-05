@@ -3,12 +3,14 @@
 // Sign with a certificate (docs/specs/035-pdf-documents/signing.md "Certificate signatures"): first the certificate
 // file and its password, then whom it names, the reason, place and contact details, this computer's time, what the
 // signature will cover, Show it on a page with its Graphic, Lock the fields after signing where the file has fields,
-// and Sign. It steps aside while a visible signature's
-// place is chosen. While it reads or signs nothing can be changed. What it decides is usePdfCertificateSigning's.
+// the trusted time stamp and its verification information where the host names an authority, and Sign. It steps
+// aside while a visible signature's place is chosen. While it reads or signs nothing can be changed. Signed with no
+// verification information come, it stays to say so, with Done. What it decides is usePdfCertificateSigning's.
 import { useId } from 'react';
 import { PDF_SIGNATURE_FIELD_MAX_CHARS } from '@livedoc/pdf-documents';
 import { OfficeDialog } from '@/components/office/OfficeDialog';
 import {
+  ADD_VERIFICATION_COPY,
   authorityTime,
   certificateNamed,
   computerTime,
@@ -49,6 +51,19 @@ const DETAILS: ReadonlyArray<readonly [keyof CertificateSigningDetails, string]>
 export function CertificateSignatureDialog({ signing }: { signing: CertificateSigning }) {
   const { step, busy } = signing;
   const details = step === 'details';
+  if (step === 'signed')
+    return (
+      <OfficeDialog
+        open
+        onClose={signing.cancel}
+        title={CERTIFICATE_SIGNATURE_TITLE}
+        primary={{ label: 'Done', onPress: signing.cancel }}
+      >
+        <p role="status" className="text-body">
+          {signing.notice}
+        </p>
+      </OfficeDialog>
+    );
   return (
     <OfficeDialog
       open={step !== null && !signing.placing}
@@ -148,6 +163,17 @@ function DetailsStep({ signing }: { signing: CertificateSigning }) {
             className="size-icon-row accent-(--office-primary)"
           />
           Add a trusted time stamp from {signing.timeStampAuthority}
+        </label>
+      ) : null}
+      {signing.timeStampAuthority && signing.timeStamp ? (
+        <label className={CHECK}>
+          <input
+            type="checkbox"
+            checked={signing.verification}
+            onChange={(e) => signing.setVerification(e.target.checked)}
+            className="size-icon-row accent-(--office-primary)"
+          />
+          {ADD_VERIFICATION_COPY}
         </label>
       ) : null}
       {signing.timeStampAuthority && signing.timeStamp ? (

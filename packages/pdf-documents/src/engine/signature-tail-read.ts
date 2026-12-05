@@ -1,8 +1,10 @@
-// What follows the bake in a Participant's signed file, read as a reader of the whole file sees it
+// One revision of what follows the bake in a Participant's signed file, read as a reader of the whole file sees it
 // (docs/specs/035-pdf-documents/signing.md "The signed file is checked by the room"): its objects, the one
-// cross-reference section that lists them, as a table or a stream, and its trailer. Read strictly: anything a reader
-// might take another way (a second section, an entry into the bake, an object no entry lists, a compressed object,
-// bytes after the end) is refused by name, and every size is bounded. Pure but for inflating a cross-reference stream.
+// cross-reference section that lists them, as a table or a stream, its trailer, and where it ends, so the revision
+// after it (a signature's verification information) is read in turn. Read strictly: anything a reader might take
+// another way (a second section, an entry into the bake, an object no entry lists, a compressed object, bytes after
+// the end mark that are no revision) is refused by name, and every size is bounded. Pure but for inflating a
+// cross-reference stream.
 import { PDF_SIGNATURE_ADDITION_MAX_OBJECTS } from '../limits';
 import { Refused, Scanner, type SyntaxDict, type SyntaxValue } from './pdf-syntax-read';
 
@@ -49,12 +51,17 @@ export type TailRead =
       /** Where the cross-reference section begins in the whole file, and where `startxref` says it does. */
       readonly xrefAt: number;
       readonly startxref: number;
+      /** Where the revision after it begins in the tail read; the tail's length where it is the last. */
+      readonly end: number;
     }
   | { readonly ok: false; readonly found: TailUnread };
 
 /** A tail's values nest no deeper, and no string in it runs longer, than a signature's do. */
 const TAIL_BOUNDS = { depth: 32, stringBytes: 1_048_576 };
-const EOF_MARK = /^[\0\t\n\f\r ]*%%EOF[\0\t\n\f\r ]*$/;
+/** The end-of-file mark, and the end of line that closes it. */
+const EOF_MARK = /^[\0\t\n\f\r ]*%%EOF(?:\r\n|\r|\n)?/;
+/** White space alone: what may follow the last revision. */
+const WHITE_ONLY = /^[\0\t\n\f\r ]*$/;
 /** The end-of-file mark with the white space a writer leaves round it. */
 const EOF_MOST = 64;
 
@@ -223,6 +230,7 @@ export async function readSignatureTail(tail: Uint8Array, base: number): Promise
   const objects = new Map<number, TailObject>();
   let table: { entries: TailEntry[]; trailer: SyntaxDict; at: number } | null = null;
   let startxref: number | null = null;
+  let end = tail.length;
   try {
     for (;;) {
       scanner.skipWhite();
@@ -256,10 +264,15 @@ export async function readSignatureTail(tail: Uint8Array, base: number): Promise
       } else if (word === 'startxref') {
         startxref = scanner.integer();
         if (startxref === null) throw new Unread('startxref');
-        // Only the end-of-file mark follows; the scanner would step past any comment as white space.
-        const rest = tail.subarray(scanner.at);
-        if (rest.length > EOF_MOST || !EOF_MARK.test(String.fromCharCode(...rest)))
-          throw new Unread('after-end');
+        // The end-of-file mark follows; the scanner would step past any comment as white space. After it, white
+        // space alone ends the tail; anything else is read as the next revision.
+        const mark = EOF_MARK.exec(
+          String.fromCharCode(...tail.subarray(scanner.at, scanner.at + EOF_MOST)),
+        );
+        if (!mark) throw new Unread('after-end');
+        const after = tail.subarray(scanner.at + mark[0].length);
+        if (after.length > EOF_MOST || !WHITE_ONLY.test(String.fromCharCode(...after)))
+          end = scanner.at + mark[0].length;
         break;
       } else throw new Unread('syntax');
     }
@@ -273,7 +286,7 @@ export async function readSignatureTail(tail: Uint8Array, base: number): Promise
     if (streams.length + (table ? 1 : 0) !== 1) throw new Unread(table ? 'xref' : 'no-xref');
     if (table) {
       const { entries, trailer, at } = table;
-      return { ok: true, objects, entries, trailer, xrefAt: at, startxref };
+      return { ok: true, objects, entries, trailer, xrefAt: at, startxref, end };
     }
     const [xref] = streams as [TailObject];
     if (!xref.stream) throw new Unread('xref-stream');
@@ -284,6 +297,7 @@ export async function readSignatureTail(tail: Uint8Array, base: number): Promise
       trailer: xref.value as SyntaxDict,
       xrefAt: xref.offset,
       startxref,
+      end,
     };
   } catch (error) {
     if (error instanceof Unread) return { ok: false, found: error.found };

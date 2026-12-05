@@ -1,16 +1,23 @@
 'use client';
 
 // The time stamp authority as the page reaches it (docs/specs/035-pdf-documents/signing.md "The time stamp
-// authority", "The relay"): its name from the host's capabilities, absent where none is configured; and the relay the
-// engine sends its query to, with the headers that say who asks, as every api request carries them.
+// authority", "The relay", "The revocation relay"): its name from the host's capabilities, absent where none is
+// configured; and the relays the engine sends its time stamp query and its revocation asks to, with the headers that
+// say who asks, as every api request carries them.
 import { useEffect, useState } from 'react';
-import type { TimeStampRelay } from '@livedoc/pdf-documents/signing';
+import type { RevocationRelay, TimeStampRelay } from '@livedoc/pdf-documents/signing';
 import { apiGetCapabilities } from '@/lib/api/capabilities';
 import { API_BASE, apiFetch } from '@/lib/api/core';
 
 /** Where the engine sends a time stamp query: the api's relay, asked as the api client asks. */
 export const pdfTimeStampRelay = (): TimeStampRelay => ({
   url: `${API_BASE}/pdf/time-stamp`,
+  fetch: (input, init) => apiFetch(input instanceof Request ? input.url : input.toString(), init),
+});
+
+/** Where the engine asks for revocation data: the api's revocation relay, asked as the api client asks. */
+export const pdfRevocationRelay = (): RevocationRelay => ({
+  url: `${API_BASE}/pdf/revocation`,
   fetch: (input, init) => apiFetch(input instanceof Request ? input.url : input.toString(), init),
 });
 

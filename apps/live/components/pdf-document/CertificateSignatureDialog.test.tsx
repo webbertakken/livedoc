@@ -8,7 +8,10 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { PDF_SIGNATURE_FIELD_MAX_CHARS, type CustomStampRecord } from '@livedoc/pdf-documents';
-import { GRAPHIC_REFUSED_COPY } from '@/lib/pdf-document/certificate-signing-copy';
+import {
+  GRAPHIC_REFUSED_COPY,
+  VERIFICATION_MISSING_SIGNED,
+} from '@/lib/pdf-document/certificate-signing-copy';
 import type { CertificateSigning } from '@/lib/pdf-document/usePdfCertificateSigning';
 import { CertificateSignatureDialog, SIGNING_COPY } from './CertificateSignatureDialog';
 
@@ -39,6 +42,9 @@ function shown(given: Partial<CertificateSigning> = {}) {
     timeStampAuthority: null,
     timeStamp: true,
     setTimeStamp: vi.fn(),
+    verification: false,
+    setVerification: vi.fn(),
+    notice: null,
     unanswered: false,
     signWithout: vi.fn(),
     placing: false,
@@ -258,6 +264,36 @@ describe('CertificateSignatureDialog', () => {
       cleanup();
       shown({ ...DETAILS, timeStampAuthority: 'DigiCert' });
       expect(screen.queryByRole('button', { name: 'Sign without it' })).toBeNull();
+    });
+  });
+
+  // signing.md "Verification information when signing": Add verification information, unticked, offered while the
+  // time stamp is ticked; signed with none come, the dialog says so, with Done.
+  describe('verification information', () => {
+    const DETAILS = { step: 'details', timeStampAuthority: 'DigiCert' } as const;
+    const tick = () =>
+      screen.queryByRole<HTMLInputElement>('checkbox', { name: 'Add verification information' });
+
+    it('is offered unticked while the time stamp is ticked, and not without it', () => {
+      const signing = shown(DETAILS);
+      expect(tick()?.checked).toBe(false);
+      fireEvent.click(tick()!);
+      expect(signing.setVerification).toHaveBeenCalledWith(true);
+      cleanup();
+      shown({ ...DETAILS, timeStamp: false });
+      expect(tick()).toBeNull();
+      cleanup();
+      shown({ step: 'details' });
+      expect(tick()).toBeNull();
+    });
+
+    it('says none was added once signed, with Done', () => {
+      const notice = VERIFICATION_MISSING_SIGNED;
+      const signing = shown({ step: 'signed', notice });
+      expect(screen.getByRole('status').textContent).toBe(notice);
+      expect(screen.queryByRole('button', { name: 'Sign' })).toBeNull();
+      fireEvent.click(button('Done'));
+      expect(signing.cancel).toHaveBeenCalled();
     });
   });
 });

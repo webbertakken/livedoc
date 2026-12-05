@@ -43,7 +43,7 @@ const typeOf = (headers: Headers): string =>
   (headers.get('content-type') ?? '').split(';')[0]!.trim().toLowerCase();
 
 /** A body read whole only up to `most` bytes; null where it is longer. */
-async function bytesUpTo(body: ReadableStream<Uint8Array> | null, most: number) {
+export async function bytesUpTo(body: ReadableStream<Uint8Array> | null, most: number) {
   if (!body) return new Uint8Array();
   const reader = body.getReader();
   const parts: Uint8Array[] = [];

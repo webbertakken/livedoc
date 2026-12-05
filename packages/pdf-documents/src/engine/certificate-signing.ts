@@ -38,9 +38,12 @@ import {
   PDF_TIME_STAMPED_RESERVED_BYTES,
 } from '../limits';
 import { certificateFacts } from './signer';
+import type { RevocationRelay, VerificationGathered } from './revocation-relay';
 import { relayAuthority, type TimeStampRelay } from './time-stamp-authority';
+import { verificationFor } from './verification-added';
 
 export type { TimeStampRelay } from './time-stamp-authority';
+export type { RevocationRelay, VerificationGathered } from './revocation-relay';
 
 /** A certificate file read: whom it names, and the signer holding its key; or why it is refused. */
 export type CertificateRead =
@@ -60,10 +63,16 @@ export type CertificateRefused =
 export type SignRefusal = 'damaged' | 'no_answer' | 'failed';
 
 /** The level a file was signed at (signing.md "Levels"), or a time stamp alone. */
-export type SignedLevel = 'B-B' | 'B-T' | 'time-stamp';
+export type SignedLevel = 'B-B' | 'B-T' | 'B-LT' | 'time-stamp';
 
 export type Signed =
-  | { readonly ok: true; readonly bytes: Uint8Array<ArrayBuffer>; readonly level: SignedLevel }
+  | {
+      readonly ok: true;
+      readonly bytes: Uint8Array<ArrayBuffer>;
+      readonly level: SignedLevel;
+      /** What verification information gathered, where it was asked for. */
+      readonly verification?: VerificationGathered;
+    }
   | { readonly ok: false; readonly reason: SignRefusal };
 
 /** Where a visible signature shows: a box drawn on a page (by its index), or an empty signature field, by name. */
@@ -95,6 +104,11 @@ export type SigningDetails = {
    * headers that say who asks; a `fetch` of its own in tests.
    */
   readonly timeStamp?: TimeStampRelay;
+  /**
+   * Verification information (signing.md "Verification information when signing"): the revocation relay; only with a
+   * time stamp. Where no issuer answers, the signature is B-T and no DSS is written.
+   */
+  readonly verification?: RevocationRelay;
   /** Lock after signing: every field locked by it. */
   readonly lock?: boolean;
   /** The mark faces' files, read only where an appearance's line needs them. */
@@ -328,6 +342,7 @@ export async function signWithCertificate(
   // The authority's answer is what B-T needs: one that fails is said by name, never signed without it unasked.
   const relayed = details.timeStamp ? relayAuthority(details.timeStamp) : null;
   const timestampAuthority = relayed?.authority ?? null;
+  const verifying = timestampAuthority ? verificationFor(details.verification) : null;
   try {
     const plan = await fieldPlan(pdf, details);
     if (!plan) return { ok: false, reason: 'failed' };
@@ -342,10 +357,21 @@ export async function signWithCertificate(
       ...(timestampAuthority
         ? { level: 'B-T', timestampAuthority, estimatedSize: PDF_TIME_STAMPED_RESERVED_BYTES }
         : { level: 'B-B', estimatedSize: PDF_SIGNATURE_RESERVED_BYTES }),
+      ...(verifying?.options ?? {}),
       ...(reason ? { reason } : {}),
       ...(location ? { location } : {}),
       ...(contactInfo ? { contactInfo } : {}),
     });
+    if (verifying) {
+      const kept = verifying.kept(pdf, signed.bytes);
+      const added = kept.gathered.ocsp + kept.gathered.crls > 0;
+      return {
+        ok: true,
+        bytes: kept.bytes as Uint8Array<ArrayBuffer>,
+        level: added ? 'B-LT' : 'B-T',
+        verification: kept.gathered,
+      };
+    }
     return {
       ok: true,
       bytes: signed.bytes as Uint8Array<ArrayBuffer>,

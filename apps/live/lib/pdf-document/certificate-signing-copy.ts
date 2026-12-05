@@ -150,3 +150,14 @@ export const TIME_STAMP_NO_ANSWER = "The time stamp service didn't answer. Try a
 /** What a time stamp alone proves, as its dialog says (signing.md "A time stamp alone": Its dialog). */
 export const timeStampProves = (authority: string): string =>
   `A time stamp from ${authority} proves this PDF existed as it is now. It replaces the stored file, as signing does.`;
+
+/** signing.md "Verification information when signing": what a signing says where no issuer gave revocation data. */
+export const VERIFICATION_MISSING_SIGNED =
+  'Signed with a trusted time stamp. The issuer gave no revocation data, so no verification information was added.';
+
+/** signing.md "Its dialog" (a time stamp alone): what it says where the authority's issuer gave no revocation data. */
+export const VERIFICATION_MISSING_TIME_STAMPED =
+  'Time stamp added. Its issuer gave no revocation data, so no verification information was added.';
+
+/** The tick that asks for verification information, in both dialogs. */
+export const ADD_VERIFICATION_COPY = 'Add verification information';

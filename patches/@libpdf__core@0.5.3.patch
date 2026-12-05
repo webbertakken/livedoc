@@ -1,5 +1,5 @@
 diff --git a/dist/index.d.mts b/dist/index.d.mts
-index 8c2d0cd698e4e3b0b549bb4e14b904b506d1f955..8858dc6f04a3fda077590fa2592649ed6d1710bf 100644
+index 8c2d0cd698e4e3b0b549bb4e14b904b506d1f955..dab8dbf4eecebb2277acb43c4fb598caf8b3f8da 100644
 --- a/dist/index.d.mts
 +++ b/dist/index.d.mts
 @@ -7803,6 +7803,11 @@ interface SignOptions {
@@ -14,8 +14,35 @@ index 8c2d0cd698e4e3b0b549bb4e14b904b506d1f955..8858dc6f04a3fda077590fa2592649ed
    /**
     * Signature format (SubFilter).
     *
+@@ -7831,6 +7836,8 @@ interface SignOptions {
+   revocationProvider?: RevocationProvider;
+   /** Add document timestamp for archival (B-LTA) */
+   archivalTimestamp?: boolean;
++  /** The fetch the long-term validation data is gathered with: issuer certificates by their AIA address. */
++  fetch?: typeof globalThis.fetch;
+   /**
+    * Digest algorithm.
+    * @default "SHA-256"
+@@ -7893,6 +7900,8 @@ interface TimestampOptions {
+   longTermValidation?: boolean;
+   /** Provider for OCSP/CRL data when `longTermValidation` is true. */
+   revocationProvider?: RevocationProvider;
++  /** The fetch the long-term validation data is gathered with: issuer certificates by their AIA address. */
++  fetch?: typeof globalThis.fetch;
+   /**
+    * Digest algorithm used to hash the document for the TSA request.
+    *
+@@ -7935,6 +7944,8 @@ interface ValidationDataOptions {
+    * @default new DefaultRevocationProvider()
+    */
+   revocationProvider?: RevocationProvider;
++  /** The fetch the long-term validation data is gathered with: issuer certificates by their AIA address. */
++  fetch?: typeof globalThis.fetch;
+ }
+ /**
+  * Result of `addValidationData()`.
 diff --git a/dist/index.mjs b/dist/index.mjs
-index 3becfdee05549f3e180d1b6787a3c523c1c71828..6ed353a6ffda6a98ca3461c416c818af0d5c06a5 100644
+index 3becfdee05549f3e180d1b6787a3c523c1c71828..95808cbeea520a01eec2010fb925406c72e21346 100644
 --- a/dist/index.mjs
 +++ b/dist/index.mjs
 @@ -42417,7 +42417,8 @@ var PDFSignature = class {
@@ -28,6 +55,15 @@ index 3becfdee05549f3e180d1b6787a3c523c1c71828..6ed353a6ffda6a98ca3461c416c818af
  		});
  		const pdfBytes = await this.pdf.save({ incremental: true });
  		const placeholders = findPlaceholders(pdfBytes);
+@@ -42439,7 +42440,7 @@ var PDFSignature = class {
+ 		await this.pdf.reload(pdfBytes);
+ 		let ltvData;
+ 		if (resolved.longTermValidation) {
+-			ltvData = await new LtvDataGatherer({ revocationProvider: resolved.revocationProvider ?? new DefaultRevocationProvider() }).gather(hexToBytes(paddedHex));
++			ltvData = await new LtvDataGatherer({ revocationProvider: resolved.revocationProvider ?? new DefaultRevocationProvider(), fetch: options.fetch }).gather(hexToBytes(paddedHex));
+ 			for (const warning of ltvData.warnings) warnings.push({
+ 				code: warning.code,
+ 				message: warning.message
 @@ -42478,7 +42479,7 @@ var PDFSignature = class {
  	*   `<namePrefix>N`
  	*/
@@ -48,3 +84,35 @@ index 3becfdee05549f3e180d1b6787a3c523c1c71828..6ed353a6ffda6a98ca3461c416c818af
  		this.removeWidgetKidsFromPages(fieldDict);
  		fieldDict.delete("Kids");
  		fieldDict.set("Type", PdfName.of("Annot"));
+@@ -42649,7 +42654,7 @@ var PDFSignature = class {
+ 			fieldName: options.fieldName
+ 		});
+ 		if (longTermValidation) {
+-			const ltvData = await this.gatherTimestampLtvData(paddedTimestampBytes, options.revocationProvider, warnings, gatherer);
++			const ltvData = await this.gatherTimestampLtvData(paddedTimestampBytes, options.revocationProvider, warnings, gatherer, options.fetch);
+ 			if (ltvData) await this.addDss(ltvData);
+ 		}
+ 		return {
+@@ -42686,7 +42691,7 @@ var PDFSignature = class {
+ 	*/
+ 	async addValidationData(options = {}) {
+ 		this.ensureIncrementalSave("addValidationData()");
+-		const gatherer = new LtvDataGatherer({ revocationProvider: options.revocationProvider ?? new DefaultRevocationProvider() });
++		const gatherer = new LtvDataGatherer({ revocationProvider: options.revocationProvider ?? new DefaultRevocationProvider(), fetch: options.fetch });
+ 		return this.addValidationDataInternal(gatherer);
+ 	}
+ 	/**
+@@ -42856,10 +42861,11 @@ var PDFSignature = class {
+ 	* no embedded signature timestamps, so the shared gatherer's
+ 	* `gatherTimestampLtv: true` default has no effect here.
+ 	*/
+-	async gatherTimestampLtvData(timestampToken, revocationProvider, warnings, sharedGatherer) {
++	async gatherTimestampLtvData(timestampToken, revocationProvider, warnings, sharedGatherer, fetchFn) {
+ 		const gatherer = sharedGatherer ?? new LtvDataGatherer({
+ 			revocationProvider: revocationProvider ?? new DefaultRevocationProvider(),
+-			gatherTimestampLtv: false
++			gatherTimestampLtv: false,
++			fetch: fetchFn
+ 		});
+ 		try {
+ 			const ltvData = await gatherer.gather(timestampToken);

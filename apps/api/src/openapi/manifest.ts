@@ -2449,6 +2449,28 @@ export const ROUTE_MANIFEST: RouteSpec[] = [
     responseMediaType: 'application/timestamp-reply',
     statuses: [200, 400, 401, 403, 404, 429, 502],
   },
+  {
+    method: 'POST',
+    path: '/pdf/revocation',
+    segment: 'pdf',
+    tag: 'PDF signing',
+    summary:
+      "Fetch the OCSP reply (kind ocsp, with the issuer's certificate) or the CRL (kind crl) for a certificate a page is signing with, from the first address of that kind the certificate names, and answer it as it came. Only http or https to a public host on its default port, a redirect only to the same host, bounded in time and size. 400 not_a_request; 403 for an API token or a workbench session; 404 not_enabled where no time stamp authority is named, no_revocation where the certificate names no such address; 429 rate_limited; 502 no_answer where the service is refused, fails or answers otherwise, too much or not in time.",
+    auth: 'guest-or-session',
+    tokenUsable: false,
+    requestSchema: {
+      type: 'object',
+      required: ['kind', 'certificate'],
+      properties: {
+        kind: { type: 'string', enum: ['ocsp', 'crl'] },
+        certificate: { type: 'string', description: 'The certificate, DER in base64.' },
+        issuer: { type: 'string', description: "Its issuer's certificate, DER in base64 (ocsp)." },
+      },
+    },
+    responseSchema: { type: 'string', format: 'binary' },
+    responseMediaType: 'application/ocsp-response',
+    statuses: [200, 400, 401, 403, 404, 429, 502],
+  },
 
   // ---- Custom stamps (docs/specs/035-pdf-documents/custom-stamps.md "API") ----
   {

@@ -64,7 +64,15 @@ async function makeAuthority(): Promise<TestTimeStampAuthority> {
   ];
   await certificate.subjectPublicKeyInfo.importKey(keys.publicKey);
   await certificate.sign(keys.privateKey, 'SHA-256');
+  return answeringAuthority(certificate, keys.privateKey);
+}
 
+/** An authority answering as `certificate`, its key `privateKey`: the test one, or one a test PKI issued. */
+export function answeringAuthority(
+  certificate: pkijs.Certificate,
+  privateKey: CryptoKey,
+  chain: readonly pkijs.Certificate[] = [],
+): TestTimeStampAuthority {
   let serial = 1;
   const answer: TestTimeStampAuthority['answer'] = async (query, options = {}) => {
     const request = new pkijs.TimeStampReq({
@@ -117,9 +125,9 @@ async function makeAuthority(): Promise<TestTimeStampAuthority> {
           }),
         }),
       ],
-      certificates: [certificate],
+      certificates: [certificate, ...chain],
     });
-    await data.sign(keys.privateKey, 0, 'SHA-256');
+    await data.sign(privateKey, 0, 'SHA-256');
     const reply = new pkijs.TimeStampResp({
       status: new pkijs.PKIStatusInfo({ status: pkijs.PKIStatus.granted }),
       timeStampToken: new pkijs.ContentInfo({
