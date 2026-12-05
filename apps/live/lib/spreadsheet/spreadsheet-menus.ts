@@ -201,9 +201,6 @@ function fileMenu(format: WorkbookFormat): OfficeMenu {
         shortcut: 'open-revision-history',
       }),
     ]),
-    item('make-available-offline', 'Make Available Offline', 'edit', {
-      keywords: ['this browser'],
-    }),
     built('details', 'Details', 'view'),
     built(SETTINGS_ITEM_ID, 'Settings', 'edit', {
       keywords: ['locale', 'time zone', 'calculation', 'cards'],
