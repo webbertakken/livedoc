@@ -26,7 +26,6 @@ export function FormulaPreview({ place }: { place: 'cell' | 'bar' }) {
     <output
       aria-label="Result preview"
       aria-live="off"
-      title="Result preview (F9 hides it)"
       className={
         place === 'cell'
           ? 'absolute bottom-full left-0 z-20 mb-1 max-w-80 truncate rounded-control border px-2 py-0.5 text-supporting shadow'
