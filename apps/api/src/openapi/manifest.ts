@@ -2486,6 +2486,19 @@ export const ROUTE_MANIFEST: RouteSpec[] = [
     responseMediaType: 'application/ocsp-response',
     statuses: [200, 400, 401, 403, 404, 429, 502],
   },
+  {
+    method: 'GET',
+    path: '/pdf/faces/{key}',
+    segment: 'pdf',
+    tag: 'PDF documents',
+    summary:
+      "A mark face a PDF's bake sets words in, by its SHA-256: only the faces MARK_FACE_HASHES names, the same files the editor ships, as font/woff, immutable (public, max-age=31536000). No sign-in. 404 face_not_found for any other key; 503 faces_unavailable on a host without them.",
+    auth: 'public',
+    tokenUsable: true,
+    responseSchema: { type: 'string', format: 'binary' },
+    responseMediaType: 'font/woff',
+    statuses: [200, 404, 405, 503],
+  },
 
   // ---- Custom stamps (docs/specs/035-pdf-documents/custom-stamps.md "API") ----
   {

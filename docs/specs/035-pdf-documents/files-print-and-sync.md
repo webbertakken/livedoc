@@ -182,12 +182,19 @@ The command line writes and reads it; the api bakes nothing for a sync.
 - **Written out**: the bake, deterministic, so a sync at unchanged revisions writes the same bytes; unchanged, the
   stored file itself. The sync record holds the tab's [revision](../006-document/kinds-outside-the-canvas.md#the-revision)
   and the hash of the bytes written. The command line reads the live changes and their revision together
-  (`GET …/pdf-documents/:tabId/state`, its `ETag`), the stored file and the pictures and mark faces the live changes
-  name from the document's blobs, and bakes on the person's machine with the room's own bake
+  (`GET …/pdf-documents/:tabId/state`, its `ETag`), the stored file and the pictures the live changes name from the
+  document's blobs, and bakes on the person's machine with the room's own bake
   ([Signing](signing.md#the-signed-file-is-checked-by-the-room)), so it writes the bytes a browser writes.
+- **The mark faces** a bake sets words in come from LiveDoc's own host: `GET /api/pdf/faces/:key` answers each face
+  `MARK_FACE_HASHES` names by its SHA-256, the same files the editor ships, cached for a year as immutable, with no
+  sign-in, the same on a self-hosted host, never from a third party; any other key is `404 face_not_found`. The
+  command line asks only for those keys, a face the document's blobs hold first, and keeps a face only when its bytes
+  hash to its key; a face it cannot get, or that does not match, refuses the bake by name, as the room's does. The api
+  logs `[pdf] face-missing key=<8>` for a key the table names but its assets lack, and `[pdf] face-unavailable` on a host
+  without them.
 - **A PDF the command line cannot bake** `(default)`: a protected one (no password is held), a form that calculates
-  or formats the values filled (no reader runs), or one whose marks need a face or picture the document's blobs do
-  not hold. Its file is the stored file, and the line names what it lacks:
+  or formats the values filled (no reader runs), or one whose marks need a picture the document's blobs do not hold
+  or a face the host does not answer. Its file is the stored file, and the line names what it lacks:
   `~ contract.pdf  "Contract" · rev 4→9 · 12 changes in LiveDoc not in this file`. Its record is written as any.
 - **Adopted**: a `.pdf` file whose bytes are a PDF, up to `FILE_TAB_MAX_BYTES`, becomes a PDF document: its bytes
   stored for the person syncing, then a document of one PDF tab naming them, in the folder its directories name,

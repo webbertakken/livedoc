@@ -95,8 +95,9 @@ test('a PDF document adopted, baked, replaced from its file and taken whole thro
     expect(res.ok()).toBe(true);
     return { stored: res.headers()['x-stored-file']!, state: new Uint8Array(await res.body()) };
   };
-  // A highlight on the stored file's first page, posted as a person's surface posts a large change.
-  const highlight = async (doc: { id: string; tabId: string }, markId: string) => {
+  // A mark on the stored file's first page, posted as a person's surface posts a large change: a highlight, or typed
+  // words, whose face the CLI takes from the host (files-print-and-sync.md "Repository sync", The mark faces).
+  const highlight = async (doc: { id: string; tabId: string }, markId: string, typed = false) => {
     const { stored, state } = await stateOf(doc);
     const bytes = await context.request.get(`/api/documents/${doc.id}/files/${stored}`, {
       headers,
@@ -105,18 +106,30 @@ test('a PDF document adopted, baked, replaced from its file and taken whole thro
     const live = PdfLiveChanges.load([state]);
     if (!PdfLiveChanges.stored(live))
       PdfLiveChanges.setStored(live, { blob: stored as never, pages: pages.length });
+    const base = {
+      id: markId,
+      page: pages[0]!,
+      opacity: 1,
+      author: 'Webber Takken',
+      createdAt: Date.now(),
+    };
     PdfLiveChanges.addMark(
       live,
-      Mark.highlight({
-        id: markId,
-        page: pages[0]!,
-        quads: [[72, 730, 300, 730, 72, 716, 300, 716]],
-        text: 'The quick brown fox',
-        colour: '#fff3a3',
-        opacity: 1,
-        author: 'Webber Takken',
-        createdAt: Date.now(),
-      })!,
+      typed
+        ? Mark.text({
+            ...base,
+            rect: [72, 600, 300, 640],
+            words: 'Signed off in Lora',
+            size: 12,
+            font: 'lora',
+            colour: '#1d1d1f',
+          })!
+        : Mark.highlight({
+            ...base,
+            quads: [[72, 730, 300, 730, 72, 716, 300, 716]],
+            text: 'The quick brown fox',
+            colour: '#fff3a3',
+          })!,
     );
     const update = PdfLiveChanges.encode(live);
     const res = await context.request.post(
@@ -152,6 +165,16 @@ test('a PDF document adopted, baked, replaced from its file and taken whole thro
   expect(synced()).toContain('1 in step');
   expect(file()).toEqual(baked);
   commit('marked');
+
+  // Typed words: their face comes from the host, so the file carries them, nothing left out.
+  await highlight(doc, 'w1', true);
+  const typed = synced();
+  expect(typed).toMatch(/~ docs\/Contract\.pdf {2}"Contract" · rev \d+→\d+\n/);
+  expect(typed).not.toContain('not in this file');
+  expect(file().byteLength).toBeGreaterThan(baked.byteLength);
+  const face = await context.request.get('/api/pdf/faces/' + 'f'.repeat(64));
+  expect(face.status()).toBe(404);
+  commit('typed');
 
   // Only the file moved: its bytes become the stored file.
   const second = await textPdf(2);

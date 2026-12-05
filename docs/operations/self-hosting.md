@@ -151,6 +151,8 @@ pnpm --filter @livedoc/router exec wrangler deploy   # last, depends on the five
 
 Deploying by hand, give the editor build and the api the same build id so an open tab knows when a newer build is live ([Stale builds](../specs/016-platform/stale-builds.md)): `NEXT_PUBLIC_BUILD_ID=$(git rev-parse HEAD) pnpm build`, then `--var "BUILD_ID:$(git rev-parse HEAD)"` on the api's `wrangler deploy`. The workflow does this for you; leaving both unset only turns that detection off.
 
+The api's `wrangler deploy` writes the PDF mark faces into its static assets first (`apps/api/scripts/mark-faces.ts`, run as its `[build]` command): about 13 MB of the fonts the editor ships, served at `/api/pdf/faces/<sha256>` so the CLI can bake a PDF's typed words ([Repository sync](../specs/035-pdf-documents/files-print-and-sync.md#repository-sync)). Nothing to provision; the files come from the installed packages.
+
 Deploy order matters: the router's service bindings reference five other workers, so it can't deploy until they exist; `live` and the optional `mcp` worker deploy after `api` (each binds to it; `live` only for link previews and works without it). The GitHub Actions deploy workflow encodes this as job dependencies.
 
 Or just push to `main` and use the bundled GitHub Actions workflows:

@@ -145,11 +145,39 @@ describe('writing a PDF document out', () => {
     expect((await readPdfBake(ctx, ref)).kind).toBe('unbaked');
   });
 
-  it('takes a mark’s face from the document’s blobs, writing the stored file without one', async () => {
-    const { ctx, tab, asked, lines } = await world();
+  // files-print-and-sync.md "Repository sync", The mark faces: the document's blobs first, then LiveDoc's host, each
+  // face kept only when its bytes hash to its key.
+  it('sets typed words in faces from the host, the document’s blobs first', async () => {
+    const { ctx, tab, asked, lines, host } = await world();
     typed(tab);
+    const baked = await PDF.read(ctx, ref, '.pdf');
+    expect(baked.lacks).toBeUndefined();
+    expect(baked.bytes).not.toEqual(FIRST);
+    const faces = asked.filter((line) => line.startsWith('GET /pdf/faces/'));
+    expect(faces.length).toBeGreaterThan(0);
+    for (const face of faces)
+      expect(asked).toContain(`GET /documents/d/files/${face.slice('GET /pdf/faces/'.length)}`);
+    expect(lines.some((line) => line.startsWith('pdf-baked d '))).toBe(true);
+    // A face the document's blobs hold is never asked of the host.
+    const key = faces[0]!.slice('GET /pdf/faces/'.length) as BlobKey;
+    const bytes = await (await ctx.api.fetch(`/pdf/faces/${key}`)).arrayBuffer();
+    host.blobs.set(key, new Uint8Array(bytes));
+    asked.length = 0;
+    await PDF.read(ctx, ref, '.pdf');
+    expect(asked).not.toContain(`GET /pdf/faces/${key}`);
+  });
+
+  it('writes the stored file when the host answers no face, or other bytes than its key', async () => {
+    const { ctx, tab, lines, host } = await world();
+    typed(tab);
+    host.faces = 503;
     expect(await PDF.read(ctx, ref, '.pdf')).toEqual({ bytes: FIRST, rev: 4, lacks: 1 });
-    expect(asked.some((line) => /^GET \/documents\/d\/files\/[0-9a-f]{64}$/.test(line))).toBe(true);
+    expect(lines.some((line) => /^pdf-face-unanswered [0-9a-f]{8} status=503$/.test(line))).toBe(
+      true,
+    );
+    host.faces = 'tampered';
+    expect(await PDF.read(ctx, ref, '.pdf')).toEqual({ bytes: FIRST, rev: 4, lacks: 1 });
+    expect(lines.some((line) => /^pdf-face-mismatch [0-9a-f]{8}$/.test(line))).toBe(true);
     expect(lines.some((line) => line.startsWith('pdf-bake-refused d reason='))).toBe(true);
   });
 
