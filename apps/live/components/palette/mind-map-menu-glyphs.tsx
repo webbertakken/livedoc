@@ -75,15 +75,24 @@ export const MIND_FLOW_ICON: Record<MindDirectionChoice, ReactNode> = {
       <path d="M12 8V5.4M15.7 10.2l2.2-1.6M14.2 15.3l1.9 2.4M8.7 13.6l-2.4 1.2" {...LINE} />
     </>,
   ),
-  // Columns of boxes standing round the centre, each growing outward.
+  // Small flowers round the centre: each a branch with its own petals round it.
   round: glyph(
     <>
-      <circle cx="12" cy="12" r="3.2" fill="currentColor" />
-      <rect x="8.5" y="0.8" width="7" height="4" rx="1.3" {...FAINT} />
-      <rect x="8.5" y="19.2" width="7" height="4" rx="1.3" {...FAINT} />
-      <rect x="0.8" y="9.8" width="4.6" height="4.4" rx="1.3" {...FAINT} />
-      <rect x="18.6" y="9.8" width="4.6" height="4.4" rx="1.3" {...FAINT} />
-      <path d="M12 8.8V4.8M12 15.2v4M8.8 12H5.4M15.2 12h3.4" {...LINE} />
+      <circle cx="12" cy="12" r="2.6" fill="currentColor" />
+      {[
+        [12, 4.2],
+        [19, 15.6],
+        [5, 15.6],
+      ].map(([x, y]) => (
+        <g key={`${x}-${y}`}>
+          <circle cx={x} cy={y} r="1.7" fill="currentColor" opacity={0.8} />
+          <circle cx={x! - 2.9} cy={y} r="1" {...FAINT} />
+          <circle cx={x! + 2.9} cy={y} r="1" {...FAINT} />
+          <circle cx={x} cy={y! - 2.9} r="1" {...FAINT} />
+          <circle cx={x} cy={y! + 2.9} r="1" {...FAINT} />
+        </g>
+      ))}
+      <path d="M12 9.4V6M14.2 13.3l3.3 1.6M9.8 13.3l-3.3 1.6" {...LINE} />
     </>,
   ),
   // A branch on three sides: up, left and right, each its own way.

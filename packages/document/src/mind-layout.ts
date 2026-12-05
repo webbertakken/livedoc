@@ -39,7 +39,7 @@ import {
   type MindPoint,
   type Tree,
 } from './mind-layout-tree';
-import { roundLayout } from './mind-layout-round';
+import { flowerLayout } from './mind-layout-flower';
 import { BUBBLE_SEAM, TAU, orderKeyFor } from './mind-order';
 import type { ArrowElement, Element, ElementId, ShapeElement } from './index';
 
@@ -151,7 +151,7 @@ export function layoutMindTree(
   const sideOf: StackContext['sideOf'] = (parent, parentFlow, child) =>
     mindStackedSideUnder(parentFlow as StackedMindFlow, parent, child);
   if (flow === 'bubble') bubbleLayout(tree, out, root, gaps);
-  else if (flow === 'round') roundLayout(tree, out, root, gaps, { sideOf });
+  else if (flow === 'round') flowerLayout(tree, out, root, gaps, { sideOf });
   else {
     // Every branch on the side its direction puts it (docs/specs/009-elements/mind-node.md "A direction per node").
     const ctx: StackContext = { tree, gaps, sideOf };

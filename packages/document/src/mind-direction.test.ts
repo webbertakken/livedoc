@@ -168,32 +168,33 @@ describe('mindNewChildSide', () => {
 });
 
 describe('a round map', () => {
-  // The root's branches fan round it; each grows as a tree east of the root's centre and leftward west of it, and
-  // nothing below reads a direction of its own.
+  // Each branch of the root is a flower's centre, its children fanned round it as petals; a petal grows as a tree
+  // east of its branch and leftward west of it, and nothing below the root reads a direction of its own.
   const els: Element[] = [
     node('r', 0, 0, undefined, 'round'),
-    node('east', 400, -300, 'r'),
-    node('west', -400, 300, 'r'),
-    node('e1', 700, -300, 'east', 'downward'),
-    node('w1', -700, 300, 'west'),
-    node('e2', 1000, -300, 'e1'),
+    node('branch', 400, -300, 'r'),
+    node('east', 700, -300, 'branch', 'downward'),
+    node('west', 100, -300, 'branch'),
+    node('leaf', 1000, -300, 'east', 'upward'),
+    node('twig', 1300, -300, 'leaf'),
   ];
 
-  it('gives the root’s branches no side, fanned round it', () => {
+  it('fans the root’s branches round it, and each branch’s children round the branch: no side', () => {
+    expect(mindSideOf(els, byId(els, 'branch'))).toBeNull();
     expect(mindSideOf(els, byId(els, 'east'))).toBeNull();
     expect(mindSideOf(els, byId(els, 'west'))).toBeNull();
+    expect(mindBranchFlowOf(els, byId(els, 'branch'))).toBe('round');
   });
 
-  it('grows a branch as a tree east of the root and leftward west of it', () => {
+  it('grows a petal as a tree east of its branch and leftward west of it', () => {
     expect(mindBranchFlowOf(els, byId(els, 'east'))).toBe('tree');
     expect(mindBranchFlowOf(els, byId(els, 'west'))).toBe('leftward');
-    expect(mindSideOf(els, byId(els, 'e1'))).toBe('tree');
-    expect(mindSideOf(els, byId(els, 'w1'))).toBe('leftward');
+    expect(mindSideOf(els, byId(els, 'leaf'))).toBe('tree');
   });
 
   it('reads no direction held below the root', () => {
-    expect(mindBranchFlowOf(els, byId(els, 'e1'))).toBe('tree');
-    expect(mindSideOf(els, byId(els, 'e2'))).toBe('tree');
+    expect(mindBranchFlowOf(els, byId(els, 'leaf'))).toBe('tree');
+    expect(mindSideOf(els, byId(els, 'twig'))).toBe('tree');
   });
 
   it('holds only for a root, as Balanced and Bubble do', () => {

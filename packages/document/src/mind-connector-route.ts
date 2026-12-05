@@ -19,6 +19,7 @@ import { arrowStyleOf } from './arrow-style';
 import { endpointPosition, elementIndexFor, type ElementIndex, type Point } from './geometry';
 import type { Finish } from './finish';
 import { DEFAULT_MIND_FLOW, MIND_CONNECTOR_LOOK, isMindFlow, type MindFlow } from './mind-flow';
+import { MIND_RING_LEVELS } from './mind-direction';
 
 type Delta = { dx: number; dy: number };
 
@@ -92,9 +93,14 @@ function flowOf(index: ElementIndex, node: ShapeElement): MindFlow {
 
 /** Whether `parent` is a round map's root or one of its branches: the nodes the spokes leave. */
 function isRoundSpoke(index: ElementIndex, parent: ShapeElement): boolean {
-  if (!parent.mindParentId) return true;
-  const above = index.get(parent.mindParentId);
-  return isNode(above) && !above.mindParentId;
+  // The root and the ring levels but the last join their children with spokes.
+  let at: ShapeElement | undefined = parent;
+  for (let depth = 0; at; depth++) {
+    if (!at.mindParentId) return depth < MIND_RING_LEVELS;
+    const above = index.get(at.mindParentId);
+    at = isNode(above) ? above : undefined;
+  }
+  return false;
 }
 
 const FACE: Record<string, 'e' | 'w' | 'n' | 's'> = { e: 'e', w: 'w', n: 'n', s: 's' };

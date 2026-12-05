@@ -31,6 +31,10 @@ export function isMindSide(value: string | undefined): value is MindSide {
   return value !== undefined && (MIND_SIDES as readonly string[]).includes(value);
 }
 
+/** The levels of a round map that are centres: the root, and its branches, each a flower's centre. A branch's child
+ *  and what is under it grow as a Tree east of the branch and Leftward west of it. */
+export const MIND_RING_LEVELS = 2;
+
 /** Whether a flow may be held only by a root. */
 export const isRootOnlyMindFlow = (flow: MindFlow) => flow === 'balanced' || isRadialMindFlow(flow);
 
@@ -124,16 +128,27 @@ function resolve(
   const root = path[path.length - 1]!;
   let flow = mindOwnFlow(root, true)!;
   let side: MindSide | null = null;
-  // A round map's branches grow as a Tree east of the root's centre and Leftward west of it, and nothing below them
-  // reads a direction of its own.
+  // A round map stands its ring levels round the root, and their children (no side) grow, with what is under them,
+  // as a Tree east of the root's centre and Leftward west of it; nothing in it reads a direction of its own.
   const round = flow === 'round';
   for (let i = path.length - 2; i >= 0; i--) {
     const parent = path[i + 1]!;
     const child = path[i]!;
+    const depth = path.length - 1 - i;
+    if (round) {
+      side = depth <= MIND_RING_LEVELS ? null : (flow as MindSide);
+      flow =
+        depth < MIND_RING_LEVELS
+          ? 'round'
+          : depth === MIND_RING_LEVELS
+            ? centre(child).x >= centre(parent).x
+              ? 'tree'
+              : 'leftward'
+            : flow;
+      continue;
+    }
     side = mindSideUnder(flow, parent, child);
-    flow = round
-      ? (side ?? (centre(child).x >= centre(parent).x ? 'tree' : 'leftward'))
-      : mindFlowOn(child, side);
+    flow = mindFlowOn(child, side);
   }
   return { side, flow };
 }

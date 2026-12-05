@@ -251,15 +251,30 @@ function FlowGlyph({ flow }: { flow: Flow }) {
         </g>
       );
     case 'round':
-      // Columns of boxes standing round the root, each growing outward.
+      // Small flowers round the root: each branch with its own petals round it.
       return (
         <g>
-          <path d="M0 -4V-9M0 4V9M-4 0H-9M4 0H9" {...st} />
-          <rect x={-5} y={-14} width={10} height={5} rx={1.5} className={leaf} />
-          <rect x={-5} y={9} width={10} height={5} rx={1.5} className={leaf} />
-          <rect x={-16} y={-2.5} width={7} height={5} rx={1.5} className={leaf} />
-          <rect x={9} y={-2.5} width={7} height={5} rx={1.5} className={leaf} />
-          <circle r={4} className={root} />
+          {[-90, 30, 150].map((a) => {
+            const r = (a * Math.PI) / 180;
+            const x = Math.cos(r) * 10;
+            const y = Math.sin(r) * 8;
+            return (
+              <g key={a}>
+                <path d={`M0 0 L${x} ${y}`} {...st} />
+                {[0, 90, 180, 270].map((p) => (
+                  <circle
+                    key={p}
+                    cx={x + Math.cos((p * Math.PI) / 180) * 3.6}
+                    cy={y + Math.sin((p * Math.PI) / 180) * 3.6}
+                    r={1.4}
+                    className={leaf}
+                  />
+                ))}
+                <circle cx={x} cy={y} r={2.2} className={root} />
+              </g>
+            );
+          })}
+          <circle r={3.6} className={root} />
         </g>
       );
     case 'bubble':
