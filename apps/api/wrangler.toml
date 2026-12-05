@@ -292,7 +292,8 @@ namespace_id = "7021"
 simple = { limit = 30, period = 60 }
 
 # Per-owner throttle for POST /api/pdf/time-stamp (docs/specs/035-pdf-documents/signing.md "The relay"): a signing's
-# time stamp relayed to the authority the host names, PDF_TIME_STAMP_RATE (30) a minute per owner. Unused until
+# time stamp relayed to the authority the host names, PDF_TIME_STAMP_RATE (30) a minute per owner; and for POST
+# /api/pdf/revocation ("The revocation relay"), keyed apart. Unused until
 # PDF_TIME_STAMP_URL and PDF_TIME_STAMP_NAME are set; absent binding, the write limiter alone.
 [[unsafe.bindings]]
 name = "PDF_TIME_STAMP_RATE_LIMITER"

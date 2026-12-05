@@ -152,6 +152,22 @@ describe('fetchPublicPage', () => {
     });
   });
 
+  it('follows a redirect only to its own host where asked', async () => {
+    const to = (location: string) => () =>
+      new Response(null, { status: 302, headers: { location } });
+    const f = web(DNS, {
+      'https://a.example/1': to('/2'),
+      'https://a.example/2': () => new Response('end'),
+      'https://a.example/away': to('https://b.example/3'),
+    });
+    const same = { ...opts(f), sameHostRedirects: true };
+    expect(await fetchPublicPage('https://a.example/1', same)).toMatchObject({ text: 'end' });
+    expect(await fetchPublicPage('https://a.example/away', same)).toEqual({
+      ok: false,
+      reason: 'redirect_refused',
+    });
+  });
+
   it.each([
     ['ftp://a.example/', 'address_refused'],
     ['https://a.example:8443/', 'address_refused'],

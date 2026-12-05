@@ -32,6 +32,8 @@ export type TestPki = {
   readonly ocsp: (certificate: Uint8Array) => Promise<Uint8Array<ArrayBuffer>>;
   /** The root's CRL: nothing revoked. */
   readonly crl: () => Promise<Uint8Array<ArrayBuffer>>;
+  /** A certificate the root issues naming the addresses given (any text), in DER: for the relay's refusals. */
+  readonly issue: (addresses: { ocsp?: string; crl?: string }) => Promise<Uint8Array<ArrayBuffer>>;
   /**
    * A `fetch` answering the revocation relay as the api does: `answer` says which kinds are answered (both at first);
    * one not answered is a 502. Every ask is counted by kind.
@@ -77,23 +79,32 @@ async function keyPair(): Promise<CryptoKeyPair> {
 }
 
 /** The extensions an issued certificate names its revocation services by. */
-function revocationExtensions(): pkijs.Extension[] {
-  const access = new pkijs.InfoAccess({
-    accessDescriptions: [
-      new pkijs.AccessDescription({
-        accessMethod: '1.3.6.1.5.5.7.48.1',
-        accessLocation: new pkijs.GeneralName({ type: 6, value: TEST_PKI_OCSP }),
-      }),
-    ],
-  });
-  const points = new pkijs.CRLDistributionPoints({
-    distributionPoints: [
-      new pkijs.DistributionPoint({
-        distributionPoint: [new pkijs.GeneralName({ type: 6, value: TEST_PKI_CRL })],
-      }),
-    ],
-  });
-  return [extension('1.3.6.1.5.5.7.1.1', access), extension('2.5.29.31', points)];
+function revocationExtensions(
+  addresses: { ocsp?: string; crl?: string } = { ocsp: TEST_PKI_OCSP, crl: TEST_PKI_CRL },
+): pkijs.Extension[] {
+  const made: pkijs.Extension[] = [];
+  if (addresses.ocsp) {
+    const access = new pkijs.InfoAccess({
+      accessDescriptions: [
+        new pkijs.AccessDescription({
+          accessMethod: '1.3.6.1.5.5.7.48.1',
+          accessLocation: new pkijs.GeneralName({ type: 6, value: addresses.ocsp }),
+        }),
+      ],
+    });
+    made.push(extension('1.3.6.1.5.5.7.1.1', access));
+  }
+  if (addresses.crl) {
+    const points = new pkijs.CRLDistributionPoints({
+      distributionPoints: [
+        new pkijs.DistributionPoint({
+          distributionPoint: [new pkijs.GeneralName({ type: 6, value: addresses.crl })],
+        }),
+      ],
+    });
+    made.push(extension('2.5.29.31', points));
+  }
+  return made;
 }
 
 async function certificate(
@@ -213,6 +224,19 @@ async function makePki(): Promise<TestPki> {
     return { fetch, asked };
   };
 
+  let serial = 100;
+  const issue: TestPki['issue'] = async (addresses) =>
+    der(
+      await certificate(
+        (serial += 1),
+        TEST_PKI_SIGNER,
+        ROOT,
+        signerKeys.publicKey,
+        rootKeys.privateKey,
+        revocationExtensions(addresses),
+      ),
+    );
+
   const authority = answeringAuthority(authorityCertificate, authorityKeys.privateKey, [root]);
   return {
     root: der(root),
@@ -221,6 +245,7 @@ async function makePki(): Promise<TestPki> {
     authority,
     ocsp,
     crl,
+    issue,
     relay,
   };
 }
