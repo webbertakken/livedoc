@@ -106,7 +106,7 @@ export function createApiClient(options: ApiClientOptions): ApiClient {
     );
     if (code !== ROOM_UNAVAILABLE) return res;
     const waitMs = retryWaitMs(res);
-    options.onFailure?.('Http503');
+    options.onFailure?.(`Http${res.status}`);
     console.warn(`[api-client] create retried after room_unavailable id=${id} wait_ms=${waitMs}`);
     await (options.wait ?? timer)(waitMs);
     return once(path, init);
