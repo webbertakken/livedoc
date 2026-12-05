@@ -47,6 +47,8 @@ menu search (Alt+/, the shell's) finds every item by its name and its submenu's 
 - An item is its row's words before any parentheses, in Title Case; a row whose parentheses list choices is a
   submenu of them, each in Title Case, with a separator where the row parts them with `;` (default, D125).
 - A row whose words name Google is matched by LiveDoc's own: Help › Sheets Help is **Help** (default, D126).
+- Help's **Help**, **Privacy Policy** and **Terms of Service** are the shell's, as every kind's
+  ([Help's pages](../004-interface-design/office-shell.md#helps-pages)).
 - An item counts what it acts on as Google's does: **Insert 3 Rows Above** with three rows selected, **Delete Rows
   2 - 4**, **Up to Row 5** at the active cell's row.
 - An item that cannot run now (Unmerge outside a merge, Row Up at the first row) shows dimmed; one that is on (Bold

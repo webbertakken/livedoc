@@ -55,7 +55,12 @@ const titleCase = (words: string) =>
 const headOf = (words: string) => titleCase(words.replace(/\s*\(.*$/, ''));
 
 // D126: a row naming Google reads as LiveDoc's own.
-const LIVEDOC_WORDS: Record<string, string> = { 'Sheets Help': 'Help' };
+// D126; and Move to Bin is LiveDoc's Trash, named as LiveDoc names it (files-and-print.md "Copies, sharing and
+// publishing").
+const LIVEDOC_WORDS: Record<string, string> = {
+  'Sheets Help': 'Help',
+  'Move to Bin': 'Move to Trash',
+};
 
 const labels = (entries: readonly OfficeEntry[]) =>
   entries.flatMap((e) => (e.kind === 'separator' ? [] : [e.label]));
@@ -228,7 +233,11 @@ describe('spreadsheetMenus', () => {
       // Tools › Accessibility: anyone's (settings.md "Accessibility settings").
       'accessibility',
       'search-the-menus',
+      // Help's pages: anyone's (office-shell.md "Help's pages").
+      'help',
       'report-abuse',
+      'privacy-policy',
+      'terms-of-service',
       'keyboard-shortcuts',
     ]);
   });
@@ -252,8 +261,8 @@ describe('spreadsheetMenus', () => {
 
   it('leaves the shell’s own items to the shell', () => {
     const ids = catalogueItems(menus).map(({ item }) => item.id);
-    // Help's pages are the shell's for every kind (office-shell.md "Help's pages"); a spreadsheet's stay coming soon
-    // until its lane builds them; Report abuse is drawn where the deployment takes reports (abuse-reports.md "Where").
+    // Help's pages are the shell's for every kind (office-shell.md "Help's pages"); Report abuse is drawn where the
+    // deployment takes reports (abuse-reports.md "Where").
     expect(SHELL_BOUND_ITEMS.filter((id) => ids.includes(id))).toEqual([
       'help',
       'privacy-policy',
@@ -261,6 +270,7 @@ describe('spreadsheetMenus', () => {
       'report-abuse',
       'open',
       'rename',
+      'move-to-trash',
       'make-a-copy',
       'share-with-others',
       'search-the-menus',

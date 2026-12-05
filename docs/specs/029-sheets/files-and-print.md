@@ -375,7 +375,13 @@ the pages on the left as they print, the settings on the right, and a bar above 
     `Document · Removed · Publish`, and Copy's `UI · Copied · ShareLink` or `EmbedCode`.
   - **One sheet alone is not published (gap)**: a sheet's formulas read the others, and formulas are worked out in
     the browser, so a view of one sheet that hides the rest needs values worked out on the server first.
-- **Rename**, **Move to Bin**, **Details**, **Make Available Offline** are the Explorer's and offline mode's own.
+- **Rename** is the title row's ([Office shell](../004-interface-design/office-shell.md)); **Details** and **Make
+  Available Offline** are the Explorer's and offline mode's own.
+- **Move to Trash** (Google's Move to Bin) is LiveDoc's [Trash](../013-workspace/trash.md), as a text document's
+  ([Trash](../034-text-documents/files-and-print.md#trash)): the same delete as everywhere, no question first; the
+  editor goes to the Explorer, which says "“‹name›” deleted" with **Undo**; a refusal keeps the spreadsheet open and
+  says "Could not delete “‹name›”. Try again." It is drawn only for whoever may delete the document (its owner, or a
+  member of its team), and is named Trash as LiveDoc names it everywhere (default).
 
 ## Repositories
 
