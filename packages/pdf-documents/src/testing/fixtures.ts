@@ -2,6 +2,8 @@
 // load it (a browser's worker fetches the same file as an asset).
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import * as zlib from 'node:zlib';
 import {
   CryptoKeySigner,
@@ -734,7 +736,9 @@ export async function signedThenMarkedPdf(): Promise<Uint8Array<ArrayBuffer>> {
  */
 export async function visiblySignedPdf(): Promise<Uint8Array<ArrayBuffer>> {
   const now = new Date(Date.UTC(2026, 11, 4, 17, 20));
-  const file = new Uint8Array(readFileSync(new URL('./certificates/signer.p12', import.meta.url)));
+  const file = new Uint8Array(
+    readFileSync(join(dirname(fileURLToPath(import.meta.url)), 'certificates', 'signer.p12')),
+  );
   const read = await readCertificateFile(file, 'livedoc', now);
   if (!read.ok) throw new Error(read.reason);
   const made = await signWithCertificate(await textPdf(1), read.signer, {
