@@ -7,7 +7,9 @@
 // first), Sign first asks where: the dialog steps aside while the place is chosen, and signs once it is; Escape lets
 // the place go. Lock after signing is offered where the file has fields. The details step lists what the signature will
 // cover, kept current, and a visible one may carry a graphic (useCertificateGraphic). The file, its password and its
-// key are held in memory alone, never stored, logged or sent, and dropped when the dialog closes.
+// key are held in memory alone, never stored, logged or sent, and dropped when the dialog closes. Where the host names a
+// time stamp authority, the signature carries its time stamp (B-T), ticked at first; an authority that does not answer
+// leaves the choice to sign again or Sign without it, at the place already chosen.
 import { useCallback, useMemo, useState } from 'react';
 import {
   PDF_CERTIFICATE_FILE_MAX_BYTES,
@@ -29,6 +31,7 @@ import {
 } from './certificate-signing-copy';
 import { signStoredFile, type PdfSigningDeps, type SignOutcome } from './pdf-certificate-sign';
 import { SIGN_CERTIFICATE_SIGNATURE } from './pdf-menus';
+import { pdfTimeStampRelay } from './pdf-time-stamp-relay';
 import {
   useCertificateGraphic,
   type CertificateGraphic,
@@ -75,6 +78,14 @@ export type CertificateSigning = {
   /** Lock the fields after signing; offered where `lockable`. */
   readonly lock: boolean;
   readonly lockable: boolean;
+  /** The time stamp authority the host names; null where none is, and no time stamp is offered. */
+  readonly timeStampAuthority: string | null;
+  /** Add a trusted time stamp: offered where an authority is named. */
+  readonly timeStamp: boolean;
+  readonly setTimeStamp: (timeStamp: boolean) => void;
+  /** Whether the authority did not answer: Sign asks it again, Sign without it signs with this computer's time. */
+  readonly unanswered: boolean;
+  readonly signWithout: () => void;
   /** Whether the place is being chosen: the dialog steps aside meanwhile. */
   readonly placing: boolean;
   /** What the signature will cover, on the details step. */
@@ -107,6 +118,7 @@ export function usePdfCertificateSigning({
   deps,
   lockable = false,
   kept = null,
+  timeStampAuthority = null,
 }: {
   // The room, or This Browser's, and the open file, where this person may sign; null where signing is not offered.
   deps: PdfSigningDeps | null;
@@ -114,6 +126,8 @@ export function usePdfCertificateSigning({
   lockable?: boolean;
   // The person's kept signatures, offered as a graphic; null where none may be.
   kept?: KeptGraphics | null;
+  // The time stamp authority the host names; null where none is.
+  timeStampAuthority?: string | null;
 }): { actions: OfficeActions; signing: CertificateSigning } {
   const [step, setStep] = useState<CertificateSigningStep | null>(null);
   const [busy, setBusy] = useState(false);
@@ -126,6 +140,9 @@ export function usePdfCertificateSigning({
   const [visible, setVisible] = useState(true);
   const [lock, setLock] = useState(false);
   const [placing, setPlacing] = useState(false);
+  const [timeStamp, setTimeStamp] = useState(true);
+  // Where a signing the authority did not answer was to show: kept for Sign again and Sign without it.
+  const [unanswered, setUnanswered] = useState<{ place: SignaturePlace | null } | null>(null);
   // The key, held where nothing draws or logs it.
   const [signer, setSigner] = useState<Signer | null>(null);
   const { graphic, resolve: resolveGraphic, reset: resetGraphic } = useCertificateGraphic(kept);
@@ -139,6 +156,7 @@ export function usePdfCertificateSigning({
     setNow(null);
     setProblem(null);
     setPlacing(false);
+    setUnanswered(null);
   }, []);
 
   const close = useCallback(() => {
@@ -146,6 +164,7 @@ export function usePdfCertificateSigning({
     setDetails(NO_DETAILS);
     setVisible(true);
     setLock(false);
+    setTimeStamp(true);
     resetGraphic();
     setStep(null);
   }, [drop, resetGraphic]);
@@ -201,11 +220,13 @@ export function usePdfCertificateSigning({
   }, [file, busy, password]);
 
   const signAt = useCallback(
-    (place: SignaturePlace | null) => {
+    (place: SignaturePlace | null, stamping: boolean) => {
       const held = signer;
       if (!deps || !held || !certificate || busy) return;
       setBusy(true);
       setProblem(null);
+      setUnanswered(null);
+      const stamped = stamping && timeStampAuthority !== null && timeStamp;
       const at = new Date();
       const lines = appearanceLines(certificate, details, at);
       void (async () => {
@@ -221,6 +242,7 @@ export function usePdfCertificateSigning({
             now: at,
             ...(place ? { visible: { place, lines, ...(shown ? { graphic: shown } : {}) } } : {}),
             ...(lockable && lock ? { lock: true } : {}),
+            ...(stamped ? { timeStamp: pdfTimeStampRelay() } : {}),
             faces: fetchMarkFace,
           });
         });
@@ -236,28 +258,43 @@ export function usePdfCertificateSigning({
           setBusy(false);
           if (outcome !== 'signed') {
             setProblem(SIGN_REFUSED_COPY[outcome]);
+            if (outcome === 'no_answer') setUnanswered({ place });
             return;
           }
-          track('Pdf', 'Added', 'CertificateSignature.BB');
+          track('Pdf', 'Added', stamped ? 'CertificateSignature.BT' : 'CertificateSignature.BB');
           close();
         });
     },
-    [deps, signer, certificate, busy, details, lockable, lock, close, resolveGraphic],
+    [
+      deps,
+      signer,
+      certificate,
+      busy,
+      details,
+      lockable,
+      lock,
+      close,
+      resolveGraphic,
+      timeStampAuthority,
+      timeStamp,
+    ],
   );
 
   const sign = useCallback(() => {
     if (!deps || !signer || busy) return;
-    if (!visible) return signAt(null);
+    // Signed again after the authority did not answer: at the place already chosen, asking it again.
+    if (unanswered) return signAt(unanswered.place, true);
+    if (!visible) return signAt(null, true);
     setProblem(null);
     setPlacing(true);
-  }, [deps, signer, busy, visible, signAt]);
+  }, [deps, signer, busy, visible, signAt, unanswered]);
 
   const choosePlace = useCallback(
     (place: SignaturePlace, way: PlaceWay) => {
       if (!placing) return;
       debugLog(`[pdf] sign-place-chosen way=${way}`);
       setPlacing(false);
-      signAt(place);
+      signAt(place, true);
     },
     [placing, signAt],
   );
@@ -281,11 +318,24 @@ export function usePdfCertificateSigning({
       visible,
       lock,
       lockable,
+      timeStampAuthority,
+      timeStamp,
+      setTimeStamp: (value) => {
+        if (busy) return;
+        setTimeStamp(value);
+        setUnanswered(null);
+      },
+      unanswered: unanswered !== null,
+      signWithout: () => {
+        if (unanswered) signAt(unanswered.place, false);
+      },
       placing,
       cover,
       graphic,
       setVisible: (value) => {
-        if (!busy) setVisible(value);
+        if (busy) return;
+        setVisible(value);
+        setUnanswered(null);
       },
       setLock: (value) => {
         if (!busy) setLock(value);

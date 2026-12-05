@@ -7,6 +7,7 @@ import { driveMode } from '../drive/config';
 import { json, methodNotAllowed, notFound } from '../responses';
 import { hasImageStore } from '../gallery-store';
 import type { RouteContext } from './context';
+import { pdfTimeStampAuthorityOf } from './pdf-time-stamp';
 import { takesAbuseReports } from '../reports/report-kinds';
 
 const VERSION = /^\d+\.\d+\.\d+$/;
@@ -52,6 +53,7 @@ export function handleCapabilities(ctx: RouteContext): Response {
   if (request.method !== 'GET') {
     return methodNotAllowed();
   }
+  const timeStamps = pdfTimeStampAuthorityOf(env);
   return json({
     // A usable provider for the AI features (docs/specs/007-editor/ai-assistance.md); both features
     // resolve from the same keys, so one flag answers for both.
@@ -78,6 +80,8 @@ export function handleCapabilities(ctx: RouteContext): Response {
     // docs/specs/006-document/blob-store.md "Without object storage": no bucket, no PDF documents and no file tabs,
     // and the app offers none.
     filesEnabled: Boolean(env.FILES),
+    // docs/specs/035-pdf-documents/signing.md "The time stamp authority": its name where the host names one.
+    ...(timeStamps ? { pdfTimeStampAuthority: timeStamps.name } : {}),
     ...cliCapabilities(ctx),
   });
 }

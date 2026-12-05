@@ -28,6 +28,9 @@ vi.mock('@livedoc/pdf-documents/signing', () => ({
 }));
 vi.mock('./pdf-certificate-sign', () => ({ signStoredFile: vi.fn() }));
 vi.mock('@livedoc/pdf-documents/mark-face-files', () => ({ fetchMarkFace: vi.fn() }));
+vi.mock('./pdf-time-stamp-relay', () => ({
+  pdfTimeStampRelay: () => ({ url: '/api/pdf/time-stamp' }),
+}));
 
 const DEPS = { tabId: 't1' } as unknown as PdfSigningDeps;
 const ADA: SignerCertificate = {
@@ -145,7 +148,11 @@ describe('usePdfCertificateSigning', () => {
       await sign(new Uint8Array([1]));
       return 'signed';
     });
-    vi.mocked(signWithCertificate).mockResolvedValue({ ok: true, bytes: new Uint8Array([2]) });
+    vi.mocked(signWithCertificate).mockResolvedValue({
+      ok: true,
+      bytes: new Uint8Array([2]),
+      level: 'B-B',
+    });
     const { result } = signing();
     await readAda(result);
     act(() => result.current.signing.setDetail('reason', 'I approve'));
@@ -258,7 +265,11 @@ describe('usePdfCertificateSigning', () => {
 
     it('is ticked at first; Sign asks where, the dialog aside, and signs once the place is chosen', async () => {
       signedThrough();
-      vi.mocked(signWithCertificate).mockResolvedValue({ ok: true, bytes: new Uint8Array([2]) });
+      vi.mocked(signWithCertificate).mockResolvedValue({
+        ok: true,
+        bytes: new Uint8Array([2]),
+        level: 'B-B',
+      });
       const { result } = signing();
       await readAda(result, true);
       expect(result.current.signing).toMatchObject({ visible: true, lock: false, placing: false });
@@ -303,7 +314,11 @@ describe('usePdfCertificateSigning', () => {
 
     it('locks the fields only where the file has them and the tick is given', async () => {
       signedThrough();
-      vi.mocked(signWithCertificate).mockResolvedValue({ ok: true, bytes: new Uint8Array([2]) });
+      vi.mocked(signWithCertificate).mockResolvedValue({
+        ok: true,
+        bytes: new Uint8Array([2]),
+        level: 'B-B',
+      });
       const { result } = signing(DEPS, true);
       await readAda(result);
       expect(result.current.signing.lockable).toBe(true);
@@ -329,7 +344,11 @@ describe('usePdfCertificateSigning', () => {
     // "The visible appearance": Its graphic, handed to the signing with the place; one unread fails it.
     it('signs with the graphic chosen, and not at all where a kept one cannot be read', async () => {
       signedThrough();
-      vi.mocked(signWithCertificate).mockResolvedValue({ ok: true, bytes: new Uint8Array([2]) });
+      vi.mocked(signWithCertificate).mockResolvedValue({
+        ok: true,
+        bytes: new Uint8Array([2]),
+        level: 'B-B',
+      });
       const png = Uint8Array.of(0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a);
       const stamp = {
         id: 's1',
@@ -368,6 +387,93 @@ describe('usePdfCertificateSigning', () => {
         problem: SIGN_REFUSED_COPY.failed,
       });
       expect(debugLog).toHaveBeenCalledWith('[pdf] sign-refused reason=failed', 'Error');
+    });
+  });
+
+  // signing.md "A trusted time stamp": ticked at first where the host names an authority; the authority not answering
+  // leaves Sign (asked again, at the same place) and Sign without it (this computer's time).
+  describe('a trusted time stamp', () => {
+    const PLACE = { kind: 'box', page: 0, rect: [72, 72, 252, 126] } as const;
+    const stamped = () =>
+      renderHook(() => usePdfCertificateSigning({ deps: DEPS, timeStampAuthority: 'DigiCert' }));
+    const relayed = expect.objectContaining({ timeStamp: { url: '/api/pdf/time-stamp' } });
+    const through = () =>
+      vi.mocked(signStoredFile).mockImplementation(async (_deps, sign) => {
+        const made = await sign(new Uint8Array([1]));
+        return made.ok ? 'signed' : made.reason;
+      });
+
+    it('signs with the time stamp where an authority is named, counted as B-T', async () => {
+      through();
+      vi.mocked(signWithCertificate).mockResolvedValue({
+        ok: true,
+        bytes: new Uint8Array([2]),
+        level: 'B-T',
+      });
+      const { result } = stamped();
+      await readAda(result);
+      expect(result.current.signing).toMatchObject({
+        timeStampAuthority: 'DigiCert',
+        timeStamp: true,
+      });
+      await act(async () => result.current.signing.sign());
+      expect(signWithCertificate).toHaveBeenCalledWith(expect.anything(), SIGNER, relayed);
+      expect(track).toHaveBeenCalledWith('Pdf', 'Added', 'CertificateSignature.BT');
+    });
+
+    it('signs without it where none is named or the tick is cleared', async () => {
+      through();
+      vi.mocked(signWithCertificate).mockResolvedValue({
+        ok: true,
+        bytes: new Uint8Array([2]),
+        level: 'B-B',
+      });
+      const { result } = signing();
+      await readAda(result);
+      expect(result.current.signing.timeStampAuthority).toBeNull();
+      await act(async () => result.current.signing.sign());
+      const cleared = stamped();
+      await readAda(cleared.result);
+      act(() => cleared.result.current.signing.setTimeStamp(false));
+      await act(async () => cleared.result.current.signing.sign());
+      for (const call of vi.mocked(signWithCertificate).mock.calls)
+        expect(call[2]).not.toHaveProperty('timeStamp');
+      expect(track).not.toHaveBeenCalledWith('Pdf', 'Added', 'CertificateSignature.BT');
+    });
+
+    it('says an authority that did not answer, then asks again or signs without it, at the same place', async () => {
+      through();
+      vi.mocked(signWithCertificate).mockResolvedValue({ ok: false, reason: 'no_answer' });
+      const { result } = stamped();
+      await readAda(result, true);
+      act(() => result.current.signing.sign());
+      await act(async () => result.current.signing.choosePlace(PLACE, 'press'));
+      expect(result.current.signing).toMatchObject({
+        step: 'details',
+        unanswered: true,
+        problem: SIGN_REFUSED_COPY.no_answer,
+      });
+
+      // Sign asks it again where the box was chosen, with no new place asked for.
+      await act(async () => result.current.signing.sign());
+      expect(result.current.signing.placing).toBe(false);
+      expect(signWithCertificate).toHaveBeenCalledTimes(2);
+      expect(vi.mocked(signWithCertificate).mock.calls[1]![2]).toMatchObject({
+        visible: { place: PLACE },
+        timeStamp: { url: '/api/pdf/time-stamp' },
+      });
+
+      vi.mocked(signWithCertificate).mockResolvedValue({
+        ok: true,
+        bytes: new Uint8Array([2]),
+        level: 'B-B',
+      });
+      await act(async () => result.current.signing.signWithout());
+      const last = vi.mocked(signWithCertificate).mock.calls[2]![2];
+      expect(last).toMatchObject({ visible: { place: PLACE } });
+      expect(last).not.toHaveProperty('timeStamp');
+      expect(track).toHaveBeenCalledWith('Pdf', 'Added', 'CertificateSignature.BB');
+      expect(result.current.signing.step).toBeNull();
     });
   });
 });

@@ -22,6 +22,10 @@ export const longDay = (at: number | Date): string => DAY.format(at);
 export const computerTime = (now: Date): string =>
   `Time from this computer: ${longDay(now)}, ${CLOCK.format(now)}`;
 
+/** "Time from DigiCert's time stamp, added as you sign" (signing.md "A trusted time stamp"). */
+export const authorityTime = (authority: string): string =>
+  `Time from ${authority}’s time stamp, added as you sign`;
+
 /** (default) Whom a certificate with no name of its subject or issuer names. */
 export const NO_NAME = 'No name';
 
@@ -61,6 +65,7 @@ export const SIGN_REFUSED_COPY: Readonly<Record<Exclude<SignOutcome, 'signed'>, 
   cannot_check_calculated:
     "This form calculates its values, so the room can't check your signature. An Editor can sign it.",
   failed: "This PDF couldn't be signed. Try again.",
+  no_answer: "The time stamp service didn't answer. Sign with this computer's time instead?",
 };
 
 const ZONE = new Intl.DateTimeFormat('en-GB', { timeZoneName: 'short' });

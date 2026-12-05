@@ -7,6 +7,7 @@
 // stored, sent or logged.
 import {
   CryptoKeySigner,
+  HttpTimestampAuthority,
   P12Signer,
   PDF,
   PdfArray,
@@ -16,6 +17,7 @@ import {
   type PDFPage,
   type PdfRef,
   type Signer,
+  type TimestampAuthority,
 } from '@libpdf/core';
 import * as asn1js from 'asn1js';
 import * as pkijs from 'pkijs';
@@ -35,6 +37,8 @@ import {
   PDF_CERTIFICATE_FILE_MAX_BYTES,
   PDF_SIGNATURE_FIELD_MAX_CHARS,
   PDF_SIGNATURE_RESERVED_BYTES,
+  PDF_TIME_STAMPED_RESERVED_BYTES,
+  PDF_TIME_STAMP_TIMEOUT_MS,
 } from '../limits';
 import { certificateFacts } from './signer';
 
@@ -52,11 +56,14 @@ export type CertificateRefused =
       readonly certificate: SignerCertificate;
     };
 
-/** Why a file is not signed. */
-export type SignRefusal = 'damaged' | 'failed';
+/** Why a file is not signed: it cannot take an addition, the time stamp authority did not answer, or it failed. */
+export type SignRefusal = 'damaged' | 'no_answer' | 'failed';
+
+/** The level a file was signed at (signing.md "Levels"). */
+export type SignedLevel = 'B-B' | 'B-T';
 
 export type Signed =
-  | { readonly ok: true; readonly bytes: Uint8Array<ArrayBuffer> }
+  | { readonly ok: true; readonly bytes: Uint8Array<ArrayBuffer>; readonly level: SignedLevel }
   | { readonly ok: false; readonly reason: SignRefusal };
 
 /** Where a visible signature shows: a box drawn on a page (by its index), or an empty signature field, by name. */
@@ -74,6 +81,13 @@ export type VisibleSignature = {
   readonly graphic?: SignatureGraphic;
 };
 
+/** Where a time stamp query is sent: the relay's address and the headers that say who asks. */
+export type TimeStampRelay = {
+  readonly url: string;
+  readonly headers?: Readonly<Record<string, string>>;
+  readonly fetch?: typeof globalThis.fetch;
+};
+
 /** What a signature says besides the signer: each trimmed and held to `PDF_SIGNATURE_FIELD_MAX_CHARS`. */
 export type SigningDetails = {
   readonly reason?: string;
@@ -83,6 +97,11 @@ export type SigningDetails = {
   readonly now: Date;
   /** Where it shows; not visible where absent. */
   readonly visible?: VisibleSignature;
+  /**
+   * A trusted time stamp (signing.md "A trusted time stamp"): the address its query goes to, the relay, with the
+   * headers that say who asks; a `fetch` of its own in tests.
+   */
+  readonly timeStamp?: TimeStampRelay;
   /** Lock after signing: every field locked by it. */
   readonly lock?: boolean;
   /** The mark faces' files, read only where an appearance's line needs them. */
@@ -313,6 +332,16 @@ export async function signWithCertificate(
   const reason = held(details.reason);
   const location = held(details.place);
   const contactInfo = held(details.contact);
+  // The authority's answer is what B-T needs: one that fails is said by name, never signed without it unasked.
+  let unanswered = false;
+  const authority = details.timeStamp ? timeStampAuthority(details.timeStamp) : null;
+  const timestampAuthority: TimestampAuthority | null = authority && {
+    timestamp: (digest, algorithm) =>
+      authority.timestamp(digest, algorithm).catch((error: unknown) => {
+        unanswered = true;
+        throw error;
+      }),
+  };
   try {
     const plan = await fieldPlan(pdf, details);
     if (!plan) return { ok: false, reason: 'failed' };
@@ -323,15 +352,28 @@ export async function signWithCertificate(
         plan.finish();
       },
       signer,
-      level: 'B-B',
       signingTime: details.now,
-      estimatedSize: PDF_SIGNATURE_RESERVED_BYTES,
+      ...(timestampAuthority
+        ? { level: 'B-T', timestampAuthority, estimatedSize: PDF_TIME_STAMPED_RESERVED_BYTES }
+        : { level: 'B-B', estimatedSize: PDF_SIGNATURE_RESERVED_BYTES }),
       ...(reason ? { reason } : {}),
       ...(location ? { location } : {}),
       ...(contactInfo ? { contactInfo } : {}),
     });
-    return { ok: true, bytes: signed.bytes as Uint8Array<ArrayBuffer> };
+    return {
+      ok: true,
+      bytes: signed.bytes as Uint8Array<ArrayBuffer>,
+      level: timestampAuthority ? 'B-T' : 'B-B',
+    };
   } catch {
-    return { ok: false, reason: 'failed' };
+    return { ok: false, reason: unanswered ? 'no_answer' : 'failed' };
   }
 }
+
+/** The relay as the time stamp authority LibPDF asks: an RFC 3161 query over HTTP, held to the api's own wait. */
+const timeStampAuthority = ({ url, headers, fetch }: TimeStampRelay): TimestampAuthority =>
+  new HttpTimestampAuthority(url, {
+    timeout: PDF_TIME_STAMP_TIMEOUT_MS,
+    ...(headers ? { headers: { ...headers } } : {}),
+    ...(fetch ? { fetch } : {}),
+  });

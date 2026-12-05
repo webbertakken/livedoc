@@ -26,6 +26,7 @@ const signature = (over: Partial<FileSignature> = {}): FileSignature => ({
   certifies: null,
   signer: ada,
   check: 'intact',
+  timeStamp: null,
   ...over,
 });
 
@@ -93,6 +94,21 @@ describe('a signature’s row', () => {
       label:
         'Not changed since it was signed. Signed by Ada Lovelace, Analytical Engines. LiveDoc hasn’t checked who issued this certificate.',
     });
+  });
+
+  // "A trusted time stamp is read from the signature's own bytes": its time and authority, or that it can't be
+  // checked.
+  it('says a trusted time stamp’s time and authority, and one that cannot be checked', () => {
+    const stamped = Date.UTC(2026, 10, 21, 14, 5);
+    expect(
+      signatureRow(
+        signature({ timeStamp: { checked: true, time: stamped, authority: 'DigiCert' } }),
+        words,
+      ).when,
+    ).toBe('21 Nov 2026, 14:05 · Trusted time stamp by DigiCert');
+    expect(signatureRow(signature({ timeStamp: { checked: false } }), words).when).toBe(
+      '21 Nov 2026, 14:02 · Time stamp can’t be checked',
+    );
   });
 
   it('says each state in words', () => {

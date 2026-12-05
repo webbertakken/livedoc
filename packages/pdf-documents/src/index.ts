@@ -178,6 +178,7 @@ export {
   FileSignature,
   type Certification,
   type SignatureCheck,
+  type SignatureTimeStamp,
   type SignatureRead,
   type SignerCertificate,
 } from './file-signature';

@@ -22,6 +22,7 @@ import { PdfReader, type Pdfium } from './reader';
 import type { FieldsShown } from './show-fields';
 import { signerCertificateBytes, signerOf } from './signer';
 import { checkSignatures } from './check-signature';
+import { timeStampOf } from './time-stamp-check';
 import type { MarkFaceSource } from './typesetter';
 import { drawingCopy } from './drawing-copy';
 import { pictureFieldsOf } from './picture-fields';
@@ -293,8 +294,22 @@ export function pdfEngineOver(
       log(
         `[pdf] signatures-checked count=${held.length} intact=${count('intact')} changed=${count('changed')} unchecked=${count('unchecked')} ms=${Math.round(performance.now() - started)}`,
       );
+      // A trusted time stamp is read with its signature's check: one not checked yet has none to show.
+      const stamps = await Promise.all(
+        held.map(({ contents }, at) =>
+          contents && at < PDF_MAX_SIGNATURES_CHECKED
+            ? timeStampOf(contents)
+            : Promise.resolve(null),
+        ),
+      );
       return held.map(({ read, contents }, at) =>
-        FileSignature.of(read, file.length, contents ? signerOf(contents) : null, checks[at]!),
+        FileSignature.of(
+          read,
+          file.length,
+          contents ? signerOf(contents) : null,
+          checks[at]!,
+          stamps[at] ?? null,
+        ),
       );
     },
     checkSignature: async (at) => {

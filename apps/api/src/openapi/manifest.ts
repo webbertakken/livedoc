@@ -2434,6 +2434,22 @@ export const ROUTE_MANIFEST: RouteSpec[] = [
     statuses: [204, 401, 403, 404],
   },
 
+  // ---- PDF signing (docs/specs/035-pdf-documents/signing.md "The relay") ----
+  {
+    method: 'POST',
+    path: '/pdf/time-stamp',
+    segment: 'pdf',
+    tag: 'PDF signing',
+    summary:
+      "Relay an RFC 3161 time stamp query (application/timestamp-query) to the time stamp authority the host names, and answer its reply (application/timestamp-reply) as it came. 400 not_a_query; 403 for an API token or a workbench session; 404 not_enabled where no authority is named; 429 rate_limited; 502 no_answer where the authority fails, redirects, answers otherwise or too much, or not in time.",
+    auth: 'guest-or-session',
+    tokenUsable: false,
+    requestSchema: { type: 'string', format: 'binary' },
+    responseSchema: { type: 'string', format: 'binary' },
+    responseMediaType: 'application/timestamp-reply',
+    statuses: [200, 400, 401, 403, 404, 429, 502],
+  },
+
   // ---- Custom stamps (docs/specs/035-pdf-documents/custom-stamps.md "API") ----
   {
     method: 'GET',

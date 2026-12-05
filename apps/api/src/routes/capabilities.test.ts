@@ -141,3 +141,24 @@ describe('emailOutbox (docs/specs/014-identity/auth-and-guest-access.md "Preview
     expect((await capabilities({ EMAIL_OUTBOX: '1' })).emailOutbox).toBe(true);
   });
 });
+
+describe('pdfTimeStampAuthority (docs/specs/035-pdf-documents/signing.md "The time stamp authority")', () => {
+  it('names the authority only where an https address and a name are both set', async () => {
+    const url = 'https://tsa.example/tsr';
+    expect((await capabilities({})).pdfTimeStampAuthority).toBeUndefined();
+    expect((await capabilities({ PDF_TIME_STAMP_URL: url })).pdfTimeStampAuthority).toBeUndefined();
+    expect(
+      (await capabilities({ PDF_TIME_STAMP_URL: url, PDF_TIME_STAMP_NAME: ' ' }))
+        .pdfTimeStampAuthority,
+    ).toBeUndefined();
+    for (const refused of ['http://tsa.example/', 'https://user:pass@tsa.example/', 'not a url'])
+      expect(
+        (await capabilities({ PDF_TIME_STAMP_URL: refused, PDF_TIME_STAMP_NAME: 'DigiCert' }))
+          .pdfTimeStampAuthority,
+      ).toBeUndefined();
+    expect(
+      (await capabilities({ PDF_TIME_STAMP_URL: url, PDF_TIME_STAMP_NAME: ' DigiCert ' }))
+        .pdfTimeStampAuthority,
+    ).toBe('DigiCert');
+  });
+});

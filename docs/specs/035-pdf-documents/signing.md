@@ -2,13 +2,14 @@
 
 **Status: specified; checking and drawn signatures are built, in part.** Built: the engine reads the certificate
 signatures a file arrives with (how each is encoded, its time by the signer's clock, its reason, what it covers, what
-a certifying one allows, whom its certificate names) and checks each; the signatures panel, the title row's signature
-chip and the two signed notices; drawn signatures and initials (the dialog's three ways, keeping them, the Sign
-control, placing by a press, by Enter or into a signature field, Manage signatures, the panel's drawn rows); signing
-with a certificate at B-B, not visible or visible in a box or an empty signature field, with or without a graphic,
-Lock after signing, and the list of what a signature will cover. Not built: View signed version, Compare with now, the
-changes listed under what a signature covers, the visible signature's page button, time stamps (B-T, B-LT, a time
-stamp alone, verification information after signing) and certifying.
+a certifying one allows, whom its certificate names, its trusted time stamp) and checks each; the signatures panel,
+the title row's signature chip and the two signed notices; drawn signatures and initials (the dialog's three ways,
+keeping them, the Sign control, placing by a press, by Enter or into a signature field, Manage signatures, the panel's
+drawn rows); signing with a certificate at B-B, or B-T through the host's time stamp authority and its relay, not
+visible or visible in a box or an empty signature field, with or without a graphic, Lock after signing, and the list
+of what a signature will cover. Not built: View signed version, Compare with now, the changes listed under what a
+signature covers, the visible signature's page button, a time stamp alone and a document time stamp's row,
+verification information (B-LT, when signing and after) and certifying.
 
 Two things are called a signature, and a [PDF document](pdf-document.md) has both (ruling C4): a **drawn signature**,
 a picture of a signature placed on a page, and a **certificate signature**, a cryptographic signature over the file's
@@ -114,6 +115,34 @@ document out for signature, and certificates issued by LiveDoc, are left out. Si
   authority, the dialog offers **Add a trusted time stamp** (B-T), and **Add verification information** (B-LT), which
   embeds the revocation data the issuer publishes; neither is a call docs.nu makes to a third party unless the host
   set one and its name is shown.
+- **The time stamp authority** `(default)`: a host names one in the api's vars, `PDF_TIME_STAMP_URL` (the https
+  address of an RFC 3161 authority) and `PDF_TIME_STAMP_NAME` (its name as people read it, "DigiCert"); one that asks
+  for credentials takes them as the secret `PDF_TIME_STAMP_AUTHORIZATION`, sent as its `Authorization` header. With
+  both vars set, `GET /api/capabilities` answers `pdfTimeStampAuthority` with the name; otherwise it is absent and no
+  time stamp, verification information or time stamp alone is offered. docs.nu names none until one is chosen.
+- **The relay** `(default)`: most authorities answer no browser (no cross-origin headers), so the page sends its time
+  stamp query to `POST /api/pdf/time-stamp`, which forwards it to the configured address alone, follows no redirect,
+  and answers the reply as it came. It takes a query of at most `PDF_TIME_STAMP_QUERY_MAX_BYTES` that begins as a DER
+  sequence, typed `application/timestamp-query`, from any owner who may sign (guests too; never an API token or a
+  workbench session), at most `PDF_TIME_STAMP_RATE` a minute each where the host binds the limiter; a reply that is
+  not `application/timestamp-reply`, is larger than `PDF_TIME_STAMP_REPLY_MAX_BYTES`, is not a 200, or comes later
+  than `PDF_TIME_STAMP_TIMEOUT_MS` is answered 502 as `no_answer`. It logs no bytes.
+- **A trusted time stamp** `(default)`: where an authority is configured, the details step's tick **Add a trusted
+  time stamp from DigiCert**, ticked. Ticked, the time line reads "Time from DigiCert's time stamp, added as you sign",
+  and the signature carries the authority's time stamp over its value (B-T), its room in the file
+  `PDF_TIME_STAMPED_RESERVED_BYTES`; the visible appearance still shows this computer's time, the time it is drawn
+  with. Where the authority does not answer, the dialog says "The time stamp service didn't answer. Sign with this
+  computer's time instead?" with **Sign without it**, which signs at B-B, and Sign, which asks it again.
+- **Verification information when signing** `(default)`: under the time stamp's tick, **Add verification
+  information**, unticked, offered while the time stamp is ticked. Ticked, the signing also writes a DSS holding the
+  certificates of the signer and of the time stamp and the revocation data their issuers publish (an OCSP reply, else
+  a CRL), in the signing's own addition (B-LT). The page cannot reach an issuer's revocation service either, so it
+  sends a certificate and its issuer to `POST /api/pdf/revocation`, and the api fetches only the OCSP responder or the
+  CRL addresses that certificate itself names, http or https, through the public fetch's guards (no private address,
+  at most `PDF_REVOCATION_REPLY_MAX_BYTES`, `PDF_TIME_STAMP_TIMEOUT_MS`, `PDF_TIME_STAMP_RATE` a minute per owner). It
+  runs only where an authority is configured. A certificate whose issuer publishes nothing, or does not answer, is
+  signed at B-T, and the dialog's place for it says so after signing: "Signed with a trusted time stamp. The issuer
+  gave no revocation data, so no verification information was added." `(default)`.
 - **The visible appearance** shows the signer's name, the date, the reason and place where given, and optionally the
   person's drawn signature or a picture as its graphic; the text is real text, so it is read aloud. Its lines
   `(default)`: "Signed by Ada Lovelace", "4 December 2026, 17:20 GMT" (this computer's time and zone), "Reason: …",
@@ -136,8 +165,20 @@ document out for signature, and certificates issued by LiveDoc, are left out. Si
 - **A time stamp alone** (Insert > Signature > Time stamp, where the host configured an authority): a document time
   stamp with no signer, proving the file existed as it is at that time; it replaces the stored file as a certificate
   signature does.
+- **Its dialog** `(default)`: "Add a time stamp", reading "A time stamp from DigiCert proves this PDF existed as it
+  is now. It replaces the stored file, as signing does.", then the list of what it will cover as the certificate
+  dialog's, **Add verification information** (unticked; the authority's own certificates and revocation data), and
+  **Add time stamp** ("Adding…" meanwhile) and **Cancel**. It is the bake time-stamped as an addition, an invisible
+  field of its own (`Timestamp_<n>`, the first number free); an Editor's and a Participant's, as signing is, and the
+  room checks a Participant's as a signature. A refusal is said as signing's are; the authority not answering reads
+  "The time stamp service didn't answer. Try again later.".
 - **Verification information after signing**: where the host configured an authority, a signature's row offers **Add
   verification information**, which appends the revocation data for that signature as an addition.
+- **Its button** `(default)`: on each row whose signature is intact and LiveDoc can check, while no DSS in the file
+  already names it, for an Editor and a Participant. It appends a DSS with the certificates and revocation data of
+  that signature and its time stamp, fetched as when signing, and replaces the stored file as signing does; the room
+  checks a Participant's as a signature's addition (the catalogue's `/DSS` and new objects alone). Meanwhile it reads
+  "Adding…"; where an issuer gave nothing it reads "The issuer gave no revocation data." and nothing is added.
 - **Several signatures**: a signed file is signed again as an addition; each earlier signature stays valid and covers
   the state it signed.
 - **The signed file is checked by the room**: an Editor may replace the stored file by any trigger; a Participant's
@@ -196,6 +237,13 @@ The left panel's **Signatures** and the title row's signature chip. Each certifi
   shown"); what it covers; when ("21 Nov 2026, 14:02 · Time from the signer's computer"); the reason; what a
   certifying one allows; the line on what LiveDoc has not checked; then **Details**, which discloses the issuer, the
   validity dates, the serial number and **Download certificate** `(default)`.
+- **A trusted time stamp is read from the signature's own bytes** `(default)`: its unsigned time stamp attribute, or
+  a document time stamp's contents. Its time shows only where its message imprint is the digest of the signature's
+  value (of the covered bytes, for a document time stamp) and its signature verifies against the authority's
+  certificate in it; then When reads "21 Nov 2026, 14:02 · Trusted time stamp by DigiCert" (the authority certificate's
+  name). A time stamp that does not check reads "· Time stamp can't be checked" and the time is the signer's clock's.
+- **A document time stamp's row** `(default)`: "Time stamp by DigiCert" in place of the signer, its glyph and words as a
+  signature's, what it covers, when, and the line on what LiveDoc has not checked.
 - **Beyond `PDF_MAX_SIGNATURES_CHECKED`** a row reads "Checked when you open its details" until its Details open
   `(default)`.
 - Drawn signatures are listed under their own heading, **Drawn signatures**, after the certificate signatures, in
@@ -263,6 +311,12 @@ those and marks.
 | `PDF_CERTIFICATE_GRAPHIC_INSET_PT`   | 2         | `(default)` The space kept round the graphic, inside the frame                                      |
 | `PDF_SIGNING_COVER_NAMES`            | 3         | `(default)` Names What it covers lists before "and 2 others"                                        |
 | `PDF_SIGNATURE_RESERVED_BYTES`       | 32,768    | `(default)` Room kept in the file for the signature's bytes; a B-B signature is about 25 KB in all  |
+| `PDF_TIME_STAMPED_RESERVED_BYTES`    | 65,536    | `(default)` Room for a signature with its time stamp token, a few kilobytes more than B-B           |
+| `PDF_TIME_STAMP_QUERY_MAX_BYTES`     | 1,024     | `(default)` A time stamp query relayed; a real one is under 100 bytes                               |
+| `PDF_TIME_STAMP_REPLY_MAX_BYTES`     | 65,536    | `(default)` A time stamp reply relayed; one with its authority's certificates is a few KB           |
+| `PDF_TIME_STAMP_TIMEOUT_MS`          | 10,000    | `(default)` How long the api waits for an authority or a revocation service                         |
+| `PDF_TIME_STAMP_RATE`                | 30        | `(default)` Time stamps, and revocation fetches, a minute per owner                                 |
+| `PDF_REVOCATION_REPLY_MAX_BYTES`     | 4,194,304 | `(default)` An OCSP reply or a CRL relayed; a large issuer's CRL runs to megabytes                  |
 | `PDF_MAX_SIGNATURES`                 | 1,000     | `(default)` Signatures read from one file; more are kept in the file and not listed                 |
 | `PDF_SIGNATURE_MAX_BYTES`            | 1,048,576 | `(default)` One signature's bytes read; a signature with its certificates is tens of kilobytes      |
 | `PDF_MAX_SIGNATURES_CHECKED`         | 200       | `(default)` Signatures checked on open; more are checked when their row is opened                   |
@@ -292,7 +346,14 @@ F7, ruled: a Participant signs, with drawn and with certificate signatures.
 
 - `Pdf · Added · Signature.<Drawn|Typed|Uploaded|Kept>`, `Pdf · Added · CertificateSignature.<BB|BT|BLT>`,
   `Pdf · Added · Certification.<NoChanges|FillAndSign|FillSignAndMark>`, `Pdf · Opened · SignedVersion`,
-  `Pdf · Selected · InvalidateSignatures.<Edit|Cancel>`. Never a signer's name, a reason or a certificate's contents.
+  `Pdf · Selected · InvalidateSignatures.<Edit|Cancel>`, `Pdf · Added · TimeStamp`,
+  `Pdf · Added · VerificationInformation`. Never a signer's name, a reason or a certificate's contents.
+- Fingerprints of time stamps `(default)`: in the page, `[pdf] time-stamp-failed reason=<no_answer|failed>` where an
+  authority's time stamp was not had, `[pdf] time-stamped bytes=<n> ms=<n>` where a time stamp alone replaced the
+  stored file, `[pdf] verification-added certificates=<n> ocsp=<n> crls=<n>` and
+  `[pdf] verification-missing count=<n>` where an issuer gave nothing; in the api,
+  `[time-stamp] relayed status=<n> bytes=<n> ms=<n>`, `[time-stamp] refused reason=<reason>`,
+  `[revocation] fetched kind=<ocsp|crl> host=<host> bytes=<n> ms=<n>` and `[revocation] refused reason=<reason>`.
 - Fingerprints: `[pdf] signatures-checked count=<n> intact=<n> changed=<n> unchecked=<n> ms=<n>`,
   `[pdf] signed level=<level> bytes=<n> ms=<n>`, `[pdf] sign-refused reason=<reason>` (`wrong_password`,
   `not_a_certificate_file`, `not_a_picture`, `expired`, `not_yet_valid`, `not_for_signing`, `damaged`, `changed`,

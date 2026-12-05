@@ -701,6 +701,11 @@ export async function signedPdf(reason = 'I approve'): Promise<Uint8Array<ArrayB
   return signed.bytes as Uint8Array<ArrayBuffer>;
 }
 export { taggedPdf } from './tagged';
+export {
+  testTimeStampAuthority,
+  TEST_TIME_STAMP_AUTHORITY,
+  type TestTimeStampAuthority,
+} from './time-stamps';
 
 const reviewedAt = (seconds: number) => `D:202611211400${String(seconds).padStart(2, '0')}Z`;
 const reviewedString = (text: string) => PdfString.fromString(text);

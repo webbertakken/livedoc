@@ -28,6 +28,7 @@ const ada: FileSignature = {
     serial: '1234',
   },
   check: 'intact',
+  timeStamp: null,
 };
 
 const listed = (signatures: readonly FileSignature[], check = vi.fn()): PdfSignatures => ({
