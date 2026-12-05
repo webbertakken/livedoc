@@ -8,13 +8,13 @@ import { CHART_TYPE_LABELS, CHART_TYPES, FONTS } from '@livedoc/document';
 import { ChartTypeIcon } from '@/components/primitives/ChartTypeIcon';
 import {
   FONT_SIZE_DEFAULT,
-  formatRange,
   FONT_SIZES,
   type FunctionFamily,
   type NumberFormatKind,
 } from '@livedoc/sheets';
 import { SheetMergeConfirm } from './SheetMergeConfirm';
 import { SheetFunctionMenu } from './SheetFunctionMenu';
+import { insertFunction } from './insert-function';
 import { MenuActionRow, PortalMenu } from '@/components/primitives/PortalMenu';
 import { ColourRow } from '@/components/palette/context-menu-input-rows';
 import { useColourPalette } from '@/hooks/ui/useColourPalette';
@@ -313,25 +313,4 @@ export function SheetToolbarMenu({
         : null}
     </PortalMenu>
   );
-}
-
-// Σ: SUM (and the others) of the selection into the cell below it, or a formula started in the active cell.
-function insertFunction(
-  c: ReturnType<typeof useSheetController>,
-  actions: SheetActions,
-  name: string,
-): void {
-  const range = c.selection.ranges[c.selection.ranges.length - 1]!;
-  const multi = range.r1 !== range.r2 || range.c1 !== range.c2;
-  if (multi && range.r2 + 1 < c.sheet.layout.rows.length) {
-    actions.goTo({ r1: range.r2 + 1, c1: range.c1, r2: range.r2 + 1, c2: range.c1 });
-    c.setEditing({
-      r: range.r2 + 1,
-      c: range.c1,
-      origin: 'cell',
-      draft: `=${name}(${formatRange(range)})`,
-    });
-    return;
-  }
-  actions.startEdit('type', `=${name}(`);
 }

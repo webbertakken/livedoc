@@ -16,6 +16,7 @@ import {
 import { officeReportAbuseItem } from '@/lib/office/office-help-pages';
 import { ZOOM_ITEMS } from './spreadsheet-zoom';
 import { recentFormatItemId } from './recent-formats';
+import { functionMenuEntries } from './spreadsheet-function-menu';
 
 /** File › Download's native formats, in Google's order: each item's id, the format it writes, its words. */
 export const DOWNLOAD_ITEMS: readonly { id: string; format: WorkbookFormat; label: string }[] = [
@@ -333,7 +334,8 @@ const INSERT_MENU = menu('insert', 'Insert', [
   ]),
   item('insert-drawing', 'Drawing', 'edit'),
   SEPARATOR,
-  item('insert-function', 'Function', 'participate', { keywords: ['formula', 'sum'] }),
+  // Google's function menu, the toolbar's Functions too (inserted-objects.md "Functions").
+  { kind: 'submenu', id: 'insert-function', label: 'Function', entries: functionMenuEntries() },
   built('insert-link', 'Link', 'edit', { shortcut: 'insert-link' }),
   SEPARATOR,
   built('insert-checkbox', 'Checkbox', 'edit', { keywords: ['tick box'] }),

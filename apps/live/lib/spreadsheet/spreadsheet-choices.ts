@@ -1,7 +1,7 @@
 // The toolbar's choice controls (docs/specs/029-sheets/surface.md "Toolbar"): More Formats, Horizontal Align, Vertical
 // Align, Text Wrapping and Text Rotation open the choices of Format › Number, Alignment, Wrapping and Rotation, from
 // the menus' own catalogue and bindings, so a choice ticked in one is ticked in the other. The control's glyph shows
-// the choice in force.
+// the choice in force. Functions (Σ) opens Insert › Function's menu.
 import type { IconPrim } from '@livedoc/icons';
 import {
   lucideAlignCenter,
@@ -122,6 +122,8 @@ export function spreadsheetChoices(
     'merge-cells': choiceOf(submenuEntries(catalogue, 'format', 'merge-cells'), actions),
     // Create a Filter's chevron: Data's filter items, then the sheet's saved views (surface.md "Toolbar").
     'create-a-filter': choiceOf(filterEntries(catalogue), actions),
+    // Functions (Σ): Insert › Function's menu (inserted-objects.md "Functions").
+    functions: choiceOf(submenuEntries(catalogue, 'insert', 'insert-function'), actions),
   };
   // A Viewer's grid binds none: the controls stay away, as a built control nothing runs does.
   return Object.fromEntries(

@@ -228,7 +228,7 @@ export const SPREADSHEET_TOOLBAR: OfficeToolbar = [
         split: true,
         built: true,
       }),
-      icon('functions', 'Functions', 'participate', lucideSigma, { menu: true }),
+      icon('functions', 'Functions', 'participate', lucideSigma, { menu: true, built: true }),
     ],
   },
   {

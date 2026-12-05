@@ -1,7 +1,7 @@
 # Inserted objects
 
 **Status: specified.** Insert › Checkbox and Insert › Dropdown are built (as data validation), images over cells
-and in a cell, Insert › Emoji, and links; the rest is specified.
+and in a cell, Insert › Emoji, links, and Insert › Function with the toolbar's Functions; the rest is specified.
 
 What the Insert menu puts into a [spreadsheet](spreadsheet.md) besides cells, charts and pivot tables (those have
 their own pages: [Charts](charts.md), [Pivot tables](pivot-tables.md)). Its rows of the
@@ -190,6 +190,31 @@ value in a cell"); `IMAGE()` shows one from an address instead (S4; [Imports fro
   open for more; closing it gives the edit back its keys, and Enter saves it as typing does, so a protection or a rule
   judges it then (default, D635).
 
+## Functions
+
+**Status: built** (`spreadsheet-function-menu.test.ts`, `function-categories.test.ts`,
+`spreadsheet-functions.spec.ts`).
+
+**Insert › Function** and the toolbar's **Functions** (Σ) open one menu, Google's, from the same items:
+
+- **SUM**, **AVERAGE**, **COUNT**, **MAX** and **MIN**, then **All**, then a submenu per category in Google's order:
+  Array, Database, Date, Engineering, Filter, Financial, Google, Info, Logical, Lookup, Math, Operator, Parser,
+  Statistical, Text and Web, then LiveDoc's own **OpenFormula** (the functions Google lacks) and **Plan Cards**.
+- A category's submenu lists its built functions A to Z, each in the category the
+  [function catalogue](formulas.md#function-catalogue) names; **All** lists every built function A to Z. A planned or
+  left-out function is never offered, so the menu offers nothing the grid cannot answer.
+- Each row is the function's name, as Google's; the formula bar's assist names its arguments once it is chosen.
+- Choosing one with no edit open and one cell selected opens the active cell's edit holding `=NAME(`, the caret
+  after the bracket and the function help card showing ([Grid and editing](grid-and-editing.md)).
+- Choosing one with a range of more than one cell selected opens the edit of the cell below the range, holding
+  `=NAME(<range>)`, as the [Sheet](sheet.md)'s Σ does; a range ending on the sheet's last row opens the active cell's
+  edit instead (default, D806).
+- Choosing one with an edit open puts `NAME(` into it at its caret, `=NAME(` into an empty one (default, D806).
+- Nothing is saved by the menu: Enter saves the edit as typing does, so a protection or a rule judges it then.
+- **Search the Menus** finds each function once, under its category (`Insert › Function › Math › SUM`); its places
+  under All and the first five are not listed again (default, D807).
+- An Editor and a Participant (who writes values) see the menu; a Viewer sees neither it nor Σ.
+
 ## Timeline view
 
 Left out (Webber, 2026-11-28): Google's timeline view lives on a sheet of its own, with no grid, and a spreadsheet here
@@ -225,11 +250,16 @@ its title linked to the file, and LiveDoc keeps the link in both formats (XLSX's
 ## Telemetry
 
 `Spreadsheet · Added · <Kind>` as Insert places one (`ImageInCell`, `ImageOverCells`, `Drawing`, `Link`, `Checkbox`,
-`Dropdown`, `Emoji`), the action charts and pivot tables use; `Sheet · Changed · Image` for each move,
+`Dropdown`, `Emoji`, `Function`), the action charts and pivot tables use; `Sheet · Changed · Image` for each move,
 resize, alt text, replacement or delete of an image over cells, and each alt text or place change of a cell's picture.
 
 ## Defaults
 
+- **D806** Insert › Function and Σ start the function where the Sheet's Σ does: below a range of more than one
+  cell with the range as its argument, else in the active cell; into an open edit at its caret, with `=` when it is
+  empty (default).
+- **D807** Search the Menus lists a function once, under its category; All and the first five repeat it unlisted
+  (default).
 - **D636** A cell's link is held with its format, as Google's text format link: kept as its value changes or is
   cleared, moved, sorted, filled and pasted with the format, left by Paste Values Only, taken off by Clear Formatting
   (default).

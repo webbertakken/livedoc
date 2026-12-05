@@ -90,7 +90,7 @@ describe('SPREADSHEET_TOOLBAR', () => {
     expect(seen).toEqual(['Search the Menus', 'Print', 'Zoom', 'Hide the Menus']);
   });
 
-  it('shows a Participant also Undo, Redo, Insert Comment where bound and the dimmed Functions', () => {
+  it('shows a Participant also Undo, Redo, Insert Comment and Functions where bound', () => {
     const run = () => {};
     const seen = visibleToolbar(
       SPREADSHEET_TOOLBAR,
@@ -104,6 +104,8 @@ describe('SPREADSHEET_TOOLBAR', () => {
         'insert-comment': { run },
       },
       ZOOM_ONLY,
+      // Functions (Σ), as spreadsheetChoices binds Insert › Function's menu for a writer (inserted-objects.md).
+      ['functions'],
     )
       .flatMap((g) => g.controls)
       .map((c) => c.label);
