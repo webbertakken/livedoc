@@ -29,6 +29,7 @@ import type {
   PageTags,
   PagePictures,
   PageRules,
+  PageTextBoxes,
   TextLook,
   PageText,
   PdfEngine,
@@ -87,6 +88,7 @@ const STOPPED = {
   pageTags: null,
   pagePictures: null,
   pageRules: null,
+  pageTextBoxes: null,
   textLookAt: null,
   selectText: null,
   fileMarks: [] as readonly FileMark[],
@@ -201,6 +203,7 @@ export function pdfEngineClient(
     pageTags: (index) => ask<PageTags | null>({ method: 'pageTags', args: [index] }),
     pagePictures: (index) => ask<PagePictures | null>({ method: 'pagePictures', args: [index] }),
     pageRules: (index) => ask<PageRules | null>({ method: 'pageRules', args: [index] }),
+    pageTextBoxes: (index) => ask<PageTextBoxes | null>({ method: 'pageTextBoxes', args: [index] }),
     textLookAt: (index, at) => ask<TextLook | null>({ method: 'textLookAt', args: [index, at] }),
     selectText: (index, from, to) =>
       ask<TextSelection | null>({ method: 'selectText', args: [index, from, to] }),

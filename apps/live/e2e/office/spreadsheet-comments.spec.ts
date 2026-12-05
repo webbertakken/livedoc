@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 import { expect, expectNoPageErrors, pageOwnerHeaders, test } from '../fixtures';
-import { officeMenuItem } from './office-menus';
+import { officeMenuItem, sheetTabArrow } from './office-menus';
 import { cellCentre } from './sheet-cells';
 
 // Comments in a spreadsheet (docs/specs/029-sheets/review.md "In the grid", "Who may do what"): Insert › Comment on a
@@ -230,5 +230,49 @@ test('View › Comments hides the threads, shows them all in the panel, and mini
   await choose('Minimise Comments');
   await expect(panel).toHaveCount(0);
   await expect(page.locator(MARKER)).toHaveCount(1);
+  expectNoPageErrors(pageErrors);
+});
+
+// spreadsheet.md "Sheets in the sheet bar" (D809): a sheet tab's View Comments opens the Comments panel on that sheet.
+test('a sheet tab’s View Comments opens the panel on that sheet’s threads', async ({
+  page,
+  pageErrors,
+}) => {
+  test.setTimeout(120_000);
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto('/new?kind=spreadsheet');
+  await page.waitForURL(/\/document\//);
+  await expect(page.locator(READY)).toBeVisible();
+  const comment = async (range: string, words: string) => {
+    await select(page, range);
+    await (await officeMenuItem(page, ['Insert', 'Comment'])).click();
+    const draft = page.getByRole('group', { name: 'New comment' });
+    await expect(draft.getByRole('textbox', { name: 'Add a comment' })).toBeFocused();
+    await page.keyboard.type(words);
+    await draft.getByRole('button', { name: 'Comment' }).click();
+    await expect(page.locator(MARKER)).toHaveCount(1);
+    await page.keyboard.press('Escape');
+  };
+  await comment('B2', 'On the first sheet');
+  await page.getByRole('button', { name: 'Add Sheet' }).click();
+  await expect(page.getByRole('tab', { name: 'Sheet2', exact: true })).toHaveAttribute(
+    'aria-selected',
+    'true',
+  );
+  await expect(page.locator(READY)).toBeVisible();
+  await comment('C3', 'On the second sheet');
+
+  await sheetTabArrow(page, 'Sheet1').click();
+  await page
+    .getByRole('menuitem', { name: 'View Comments' })
+    .or(page.getByRole('button', { name: 'View Comments' }))
+    .click();
+  const panel = page.getByRole('complementary', { name: 'Comments' });
+  await expect(panel.getByText('On the first sheet')).toBeVisible();
+  await expect(panel.getByText('On the second sheet')).toHaveCount(0);
+  await expect(
+    panel.getByRole('combobox', { name: 'Which sheet' }).locator('option:checked'),
+  ).toHaveText('Sheet1');
+  await page.screenshot({ path: test.info().outputPath('spreadsheet-tab-view-comments.png') });
   expectNoPageErrors(pageErrors);
 });

@@ -1986,6 +1986,17 @@ export const articles: Article[] = [
     parentSlug: 'spreadsheets',
   },
   {
+    slug: 'spreadsheet-functions',
+    title: 'Spreadsheet Functions',
+    description:
+      'Every spreadsheet function by category, with what it takes, what it does and an example.',
+    keywords:
+      'function functions function list reference formula formulas sum average count vlookup xlookup index match if filter sort unique query lambda let date text math statistical financial lookup array database engineering logical info web parser operator openformula plan cards',
+    category: 'Tabs',
+    categorySlug: 'tabs/spreadsheets',
+    parentSlug: 'spreadsheets',
+  },
+  {
     slug: 'spreadsheet-data-tools',
     title: 'Sorting, Filtering and Data Tools',
     description:

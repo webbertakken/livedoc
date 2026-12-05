@@ -22,6 +22,9 @@ Statuses: `specified`; `built (<test>)`, run by the shell's layer through the it
 (<test>)`, heard by the spreadsheet's surface itself; `the browser's` (the key is left to the browser, as Google
 leaves it); `left out (C3)` (its function is a Google service, [Parity matrix](parity-matrix.md)).
 
+- A row Google gives no keys of its own (`—`, its menu's path only, as Alt+I, then R, then B) reads built once its item
+  is in the menus, reached from the keyboard as any item is: the menu's Alt key, then the arrows and Enter. Google's
+  letters inside a menu are not kept (default, D817).
 - A row the surface hears is listed and shown beside its item as built, but never run by the layer: the grid
   ([Moving around](grid-and-editing.md#moving-around)), the area cycle and the editor's history keys know where
   focus is, so Ctrl+Z in the name box undoes its typing, never the sheet.
@@ -52,8 +55,8 @@ leaves it); `left out (C3)` (its function is a Google service, [Parity matrix](p
 | Paste values only              | `Ctrl+Shift+V`                 | `⌘+Shift+V`                  | `Ctrl+Shift+V`           | the surface's (`spreadsheet-surface-shortcuts.test.ts`) |
 | Show common keyboard shortcuts | `Ctrl+/`                       | `⌘+/`                        | `Ctrl+/`                 | built (`spreadsheet-shortcuts.test.tsx`)                |
 | Insert new sheet               | `Shift+F11`                    | `Shift+Fn+F11`               | —                        | built (`spreadsheet-shortcuts.test.tsx`)                |
-| Compact controls               | `Ctrl+Shift+F`                 | `Ctrl+Shift+F`               | `Ctrl+Shift+F`           | specified                                               |
-| Show or hide the menus         | —                              | `⌘+Option+R or Ctrl+Shift+F` | —                        | specified                                               |
+| Compact controls               | `Ctrl+Shift+F`                 | `Ctrl+Shift+F`               | `Ctrl+Shift+F`           | built (`spreadsheet-shortcuts.test.tsx`)                |
+| Show or hide the menus         | —                              | `⌘+Option+R or Ctrl+Shift+F` | —                        | built (`spreadsheet-shortcuts.test.tsx`)                |
 | Input tools on or off          | `Ctrl+Shift+K`                 | `⌘+Shift+K`                  | `Ctrl+Shift+K`           | specified                                               |
 | Select input tools             | `Ctrl+Alt+Shift+K`             | `⌘+Option+Shift+K`           | `Ctrl+Alt+Shift+K`       | specified                                               |
 | Tool finder                    | `Alt+/`                        | `Option+/`                   | `Alt+/`                  | built (`spreadsheet-shortcuts.test.tsx`)                |
@@ -150,7 +153,7 @@ leaves it); `left out (C3)` (its function is a Google service, [Parity matrix](p
 | Add-ons menu                           | `Alt+N (Chrome) or Alt+Shift+N (other browsers)` | `Ctrl+Option+N`          | `Alt+N`                     | left out (C3)                                           |
 | Help menu                              | `Alt+H (Chrome) or Alt+Shift+H (other browsers)` | `Ctrl+Option+H`          | `Alt+H`                     | built (`spreadsheet-shortcuts.test.tsx`)                |
 | Accessibility menu                     | `Alt+A (Chrome) or Alt+Shift+A (other browsers)` | `Ctrl+Option+A`          | `Alt+A`                     | built (`spreadsheet-accessibility.spec.ts`)             |
-| Sheet menu                             | `Alt+Shift+S`                                    | `Option+Shift+S`         | `Ctrl+Shift+S`              | specified                                               |
+| Sheet menu                             | `Alt+Shift+S`                                    | `Option+Shift+S`         | `Ctrl+Shift+S`              | the surface's (`spreadsheet-surface-shortcuts.test.ts`) |
 | Context menu                           | `Ctrl+Shift+\ or Shift+F10`                      | `⌘+Shift+\ or Shift+F10` | `Ctrl+Shift+\ or Shift+F10` | the surface's (`spreadsheet-surface-shortcuts.test.ts`) |
 | Table column menu                      | `Ctrl+Alt+\`                                     | `⌘+Option+\`             | `Ctrl+Alt+\`                | built (`SheetTablesLayer.test.tsx`)                     |
 
@@ -159,9 +162,9 @@ leaves it); `left out (C3)` (its function is a Google service, [Parity matrix](p
 | Action                                             | PC                | Mac                  | ChromeOS          | Status                                                  |
 | -------------------------------------------------- | ----------------- | -------------------- | ----------------- | ------------------------------------------------------- |
 | Insert rows above (with rows selected)             | `Ctrl+Alt+=`      | `⌘+Option+=`         | `Ctrl+Alt+=`      | the surface's (`spreadsheet-surface-shortcuts.test.ts`) |
-| Insert rows below                                  | —                 | —                    | —                 | specified                                               |
+| Insert rows below                                  | —                 | —                    | —                 | built (`spreadsheet-shortcuts.test.tsx`)                |
 | Insert columns to the left (with columns selected) | `Ctrl+Alt+=`      | `⌘+Option+=`         | `Ctrl+Alt+=`      | the surface's (`spreadsheet-surface-shortcuts.test.ts`) |
-| Insert columns to the right                        | —                 | —                    | —                 | specified                                               |
+| Insert columns to the right                        | —                 | —                    | —                 | built (`spreadsheet-shortcuts.test.tsx`)                |
 | Delete rows (with rows selected)                   | `Ctrl+Alt+-`      | `⌘+Option+-`         | `Ctrl+Alt+-`      | the surface's (`spreadsheet-surface-shortcuts.test.ts`) |
 | Delete columns (with columns selected)             | `Ctrl+Alt+-`      | `⌘+Option+-`         | `Ctrl+Alt+-`      | the surface's (`spreadsheet-surface-shortcuts.test.ts`) |
 | Hide row                                           | `Ctrl+Alt+9`      | `⌘+Option+9`         | `Ctrl+Alt+9`      | the surface's (`spreadsheet-surface-shortcuts.test.ts`) |

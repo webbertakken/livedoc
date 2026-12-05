@@ -38,6 +38,9 @@ export type SheetBarActions = SheetBarChanges & {
   // All Sheets open (☰, Alt+Shift+K, View › Hidden Sheets), and how many sheets are hidden (D180).
   listing: boolean;
   listSheets: (open: boolean) => void;
+  // The open sheet's tab menu asked for (Alt+Shift+S, D818): the bar opens it at its tab and takes the request.
+  menuAsked: boolean;
+  askMenu: (asked: boolean) => void;
   hiddenCount: number;
 };
 
@@ -104,6 +107,7 @@ export function useSheetBarActions({
   const confirm = useConfirm();
   const [renaming, setRenaming] = useState<string | null>(null);
   const [listing, setListing] = useState(false);
+  const [menuAsked, askMenu] = useState(false);
   const latest = useLatest<Latest>({ bridge, scope, tabs, tabId, onSelectTab, editTabs, confirm });
   // A tab to open once the tab list holds it.
   const pending = useRef<string | null>(null);
@@ -149,8 +153,10 @@ export function useSheetBarActions({
       },
       listing,
       listSheets: setListing,
+      menuAsked,
+      askMenu,
       hiddenCount,
     }),
-    [changes, canChange, renaming, tabId, listing, hiddenCount],
+    [changes, canChange, renaming, tabId, listing, menuAsked, hiddenCount],
   );
 }

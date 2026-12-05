@@ -1,8 +1,7 @@
 import { signedPdf } from '@livedoc/pdf-documents/testing';
-import type { Page } from '@playwright/test';
 import { expect, expectNoPageErrors, test } from '../fixtures';
 import { officeMenuItem } from './office-menus';
-import { dropPdf, pageOneDrawn } from './pdf-document-pages';
+import { chooseEditing, dropPdf, pageOneDrawn, withEditing } from './pdf-document-pages';
 
 // Editing a signed PDF (docs/specs/035-pdf-documents/signing.md "Changes after a signature", fork F8): entering Editing
 // says what a rewrite invalidates before anything is changed; Tools > Flatten asks first, Cancel changing nothing and
@@ -10,10 +9,6 @@ import { dropPdf, pageOneDrawn } from './pdf-document-pages';
 
 const INVALIDATES =
   'Editing will invalidate 1 signature. The signed version stays in version history.';
-
-/** editing-modes.md's test-only switch (pdf-modes.ts `PDF_EDITING_TEST_SWITCH`), set before the page loads. */
-const withEditing = (page: Page) =>
-  page.addInitScript(() => sessionStorage.setItem('livedoc:test:pdf-editing', '1'));
 
 test('Editing a signed PDF says what it invalidates, and Flatten asks first', async ({
   page,
@@ -31,9 +26,7 @@ test('Editing a signed PDF says what it invalidates, and Flatten asks first', as
     timeout: 15_000,
   });
 
-  await page.getByRole('button', { name: /^Mode: / }).click();
-  await page.getByRole('menuitemradio', { name: /Editing/ }).click();
-  await expect(page.getByRole('button', { name: 'Mode: Editing' })).toBeVisible();
+  await chooseEditing(page);
   await expect(page.getByRole('status').filter({ hasText: INVALIDATES })).toBeVisible();
 
   await (await officeMenuItem(page, ['Tools', 'Flatten', 'Marks'])).click();

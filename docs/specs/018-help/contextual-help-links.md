@@ -130,6 +130,7 @@ import report draw the same `?` beside their title; default)
 **Spreadsheets**
 
 - Help > Help opens the kind's landing, `spreadsheet` (`tabs/spreadsheets`), as a text document's does (default)
+- Help > Function List opens `spreadsheetFunctions` (`spreadsheet-functions`), the function reference
 
 **Onboarding / empty states**
 

@@ -26,6 +26,7 @@ export function SheetTabMenu({
   onColour,
   onCopyTo,
   onProtect,
+  onViewComments,
   onUnlinkForm,
   onClose,
 }: {
@@ -42,6 +43,8 @@ export function SheetTabMenu({
   onCopyTo?: (to: 'new' | 'existing') => void;
   // Protect Sheet: Protected Sheets and Ranges on this tab's sheet; absent, dimmed.
   onProtect?: (tabId: string) => void;
+  // View Comments: the Comments panel on this tab's sheet (D809); absent, dimmed (whoever does not comment).
+  onViewComments?: (tabId: string) => void;
   // Unlink Form, on a sheet a form writes to (plan-links.md "Form responses"): absent elsewhere; null, dimmed (not an
   // Editor).
   onUnlinkForm?: (() => void) | null;
@@ -136,7 +139,12 @@ export function SheetTabMenu({
         disabled={!can || shownCount <= 1}
         onClick={act(() => actions.hide(at.tabId))}
       />
-      {later('View Comments', '✉')}
+      <MenuActionRow
+        label="View Comments"
+        icon={<Glyph t="✉" />}
+        disabled={!onViewComments}
+        onClick={act(() => onViewComments?.(at.tabId))}
+      />
       <ContextMenuDivider />
       <MenuActionRow
         label="Move Right"

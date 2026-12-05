@@ -82,7 +82,12 @@ describe('SPREADSHEET_TOOLBAR', () => {
       SPREADSHEET_TOOLBAR,
       'view',
       // Print, as useSpreadsheetPrint binds it for anyone who reads (files-and-print.md "Print").
-      { 'search-the-menus': { run: () => {} }, print: { run: () => {} } },
+      {
+        'search-the-menus': { run: () => {} },
+        print: { run: () => {} },
+        // Hide the Menus, as the title row binds it for anyone (surface.md "Layout", D808).
+        'hide-the-menus': { run: () => {} },
+      },
       ZOOM_ONLY,
     )
       .flatMap((g) => g.controls)
@@ -102,6 +107,7 @@ describe('SPREADSHEET_TOOLBAR', () => {
         redo: { run },
         // Insert Comment, as useSpreadsheetComments binds it for a commenter (review.md "In the grid").
         'insert-comment': { run },
+        'hide-the-menus': { run },
       },
       ZOOM_ONLY,
       // Functions (Σ), as spreadsheetChoices binds Insert › Function's menu for a writer (inserted-objects.md).

@@ -9,7 +9,7 @@ const MODIFIED = Date.UTC(2026, 10, 29);
 const origin = (over: Record<string, unknown> = {}) => ({
   notebookId: 'nb-1',
   modifiedAt: MODIFIED,
-  pages: [{ pageId: 'p-1', tabId: 't-1', rev: 1 }],
+  pages: [{ pageId: 'p-1', tabId: 't-1', rev: 1, fingerprint: '0123456789abcdef' }],
   ...over,
 });
 const notes = [
@@ -117,6 +117,40 @@ describe('POST /api/documents with a notebook origin', () => {
   });
 });
 
+// The pages of an origin as the database holds it.
+const pagesOf = (stored: string) => (JSON.parse(stored) as { pages: unknown[] }).pages;
+
+describe('a notebook origin\u2019s page fingerprints', () => {
+  it('are kept, and stored as none for a client from before them', async () => {
+    const db = sqliteD1();
+    const { create, stored } = api(db);
+    await create('d1', { notebookOrigin: origin() });
+    await create('d2', {
+      notebookOrigin: origin({ pages: [{ pageId: 'p-1', tabId: 't-1', rev: 1 }] }),
+    });
+    expect(pagesOf(stored('d1').notebook_origin!)).toEqual([
+      { pageId: 'p-1', tabId: 't-1', rev: 1, fingerprint: '0123456789abcdef' },
+    ]);
+    expect(pagesOf(stored('d2').notebook_origin!)).toEqual([
+      { pageId: 'p-1', tabId: 't-1', rev: 1, fingerprint: null },
+    ]);
+  });
+
+  it('are refused when malformed, with nothing written', async () => {
+    const { call, create } = api(sqliteD1());
+    await create('d1', { notebookOrigin: origin() });
+    const res = await call('PUT', '/api/documents/d1', {
+      body: {
+        notebookOrigin: origin({
+          pages: [{ pageId: 'p-1', tabId: 't-1', rev: 1, fingerprint: 'nope' }],
+        }),
+      },
+    });
+    expect(res.status).toBe(400);
+    expect(await res.json()).toMatchObject({ error: 'invalid_notebook_origin' });
+  });
+});
+
 describe('PUT /api/documents/:id with a notebook origin', () => {
   it('writes it beside a rename, and leaves it alone when absent', async () => {
     const db = sqliteD1();
@@ -124,7 +158,7 @@ describe('PUT /api/documents/:id with a notebook origin', () => {
     await create('d1', { notebookOrigin: origin() });
     const next = origin({
       modifiedAt: MODIFIED + 1,
-      pages: [{ pageId: 'p-1', tabId: 't-1', rev: 3 }],
+      pages: [{ pageId: 'p-1', tabId: 't-1', rev: 3, fingerprint: 'fedcba9876543210' }],
     });
     const res = await call('PUT', '/api/documents/d1', {
       body: { name: 'Renamed', notebookOrigin: next },

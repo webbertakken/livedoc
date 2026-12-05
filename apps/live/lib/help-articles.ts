@@ -60,6 +60,7 @@ export const HELP_ARTICLES = {
   textDocumentFiles: 'tabs/text-documents/text-document-files',
   // Spreadsheets (docs/specs/018-help/contextual-help-links.md "Spreadsheets")
   spreadsheet: 'tabs/spreadsheets',
+  spreadsheetFunctions: 'tabs/spreadsheets/spreadsheet-functions',
   // Tabs / import-export
   exportingDiagrams: 'account-and-data/exporting-diagrams',
   apiTokens: 'account-and-data/api-tokens',
@@ -294,6 +295,10 @@ export const HELP_LINK_COPY: Record<HelpArticleKey, { title: string; description
     title: 'Learn about spreadsheets',
     description:
       'Cells, formulas and sheets you work on together, kept as an Excel or OpenDocument file.',
+  },
+  spreadsheetFunctions: {
+    title: 'Learn about spreadsheet functions',
+    description: 'Every function by category, with what it takes and an example.',
   },
   exportingDiagrams: {
     title: 'Learn about exporting',

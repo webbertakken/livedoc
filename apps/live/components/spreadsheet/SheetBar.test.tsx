@@ -3,6 +3,7 @@ import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { stubResizeObserver } from '@/components/sheets/sheet-ui-test-utils';
 import { SheetBar } from './SheetBar';
+import { createSheetTabChannel, SheetTabContext } from './sheet-tab-channel';
 import { SHEET_BAR_FACES_MAX, sheetTabLabel } from './SheetBarTab';
 import type { SheetBarActions } from './useSheetBarActions';
 import type { DocumentSummary } from '@livedoc/api-schema';
@@ -90,6 +91,8 @@ function bar(over: Partial<SheetBarActions> = {}): SheetBarActions {
     importSheets: vi.fn(),
     listing: false,
     listSheets: vi.fn(),
+    menuAsked: false,
+    askMenu: vi.fn(),
     hiddenCount: 0,
     ...over,
   };
@@ -161,6 +164,8 @@ describe('SheetBar changes', () => {
       'Change Colour',
       'Hide Sheet',
       'Protect Sheet',
+      // Nobody listening for it: a Viewer's, or This Browser's, sheets (D809).
+      'View Comments',
       'Move Right',
     ])
       expect(menuItem(name).getAttribute('aria-disabled')).toBe('true');
@@ -170,6 +175,29 @@ describe('SheetBar changes', () => {
     expect(menuItem('Delete').getAttribute('aria-disabled')).toBe('true');
     expect(menuItem('Hide Sheet').getAttribute('aria-disabled')).toBe('true');
     expect(menuItem('Duplicate').getAttribute('aria-disabled')).toBe(null);
+  });
+
+  // spreadsheet.md "Sheets in the sheet bar" (D809): the open sheet's panels hear Protect Sheet and View Comments.
+  it('asks the open sheet for Protect Sheet and View Comments on the tab, where they are heard', () => {
+    const channel = createSheetTabChannel();
+    const protect = vi.fn();
+    const comments = vi.fn();
+    channel.listen('protect', protect);
+    channel.listen('view-comments', comments);
+    render(
+      <SheetTabContext.Provider value={channel}>
+        <SheetBar tabs={tabs} activeId="t1" onSelect={vi.fn()} actions={bar()} />
+      </SheetTabContext.Provider>,
+    );
+    fireEvent.click(menuArrow('Costs'));
+    fireEvent.click(menuItem('View Comments'));
+    expect(comments).toHaveBeenCalledWith('t2');
+    fireEvent.click(menuArrow('Sheet1'));
+    fireEvent.click(menuItem('Protect Sheet'));
+    expect(protect).toHaveBeenCalledWith('t1');
+    act(() => channel.listen('view-comments', null));
+    fireEvent.click(menuArrow('Costs'));
+    expect(menuItem('View Comments').getAttribute('aria-disabled')).toBe('true');
   });
 
   it('opens no menu while the sheets are not reachable', () => {
@@ -256,6 +284,20 @@ describe('SheetBar colours and hidden sheets', () => {
     // Move Left and Right count the tabs shown.
     fireEvent.click(menuArrow('Costs'));
     expect(menuItem('Move Right').getAttribute('aria-disabled')).toBe('true');
+  });
+
+  // surface.md "Sheet bar" (D818): Alt+Shift+S asks for the open sheet's menu, opened at its tab.
+  it('opens the open sheet’s menu when asked, and takes the request', () => {
+    const actions = bar({ menuAsked: true, askMenu: vi.fn() });
+    render(<SheetBar tabs={tabs} activeId="t2" onSelect={vi.fn()} actions={actions} />);
+    expect(screen.getByRole('dialog', { name: 'Costs menu' })).toBeTruthy();
+    expect(menuItem('Duplicate')).toBeTruthy();
+    expect(actions.askMenu).toHaveBeenCalledWith(false);
+  });
+
+  it('opens no menu when nothing asks', () => {
+    render(<SheetBar tabs={tabs} activeId="t2" onSelect={vi.fn()} actions={bar()} />);
+    expect(screen.queryByRole('dialog', { name: 'Costs menu' })).toBeNull();
   });
 
   it('hides a sheet from its menu', () => {
