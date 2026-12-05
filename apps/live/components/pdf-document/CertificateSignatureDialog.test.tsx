@@ -12,7 +12,7 @@ import {
   GRAPHIC_REFUSED_COPY,
   VERIFICATION_MISSING_SIGNED,
 } from '@/lib/pdf-document/certificate-signing-copy';
-import type { CertificateSigning } from '@/lib/pdf-document/usePdfCertificateSigning';
+import type { CertificateSigning } from '@/lib/pdf-document/certificate-signing-dialog';
 import { CertificateSignatureDialog, SIGNING_COPY } from './CertificateSignatureDialog';
 
 afterEach(cleanup);
@@ -39,6 +39,9 @@ function shown(given: Partial<CertificateSigning> = {}) {
     visible: true,
     lock: false,
     lockable: false,
+    certify: null,
+    certifiable: false,
+    setCertify: vi.fn(),
     timeStampAuthority: null,
     timeStamp: true,
     setTimeStamp: vi.fn(),
@@ -155,6 +158,26 @@ describe('CertificateSignatureDialog', () => {
     const lockable = shown({ step: 'details', lockable: true });
     fireEvent.click(screen.getByRole('checkbox', { name: 'Lock the fields after signing' }));
     expect(lockable.setLock).toHaveBeenCalledWith(true);
+  });
+
+  // signing.md "Certified files": Certify, Don't certify at first, offered where an Editor signs an unsigned file.
+  it('offers Certify only where the file may be certified, each choice handed on', () => {
+    shown({ step: 'details' });
+    expect(screen.queryByRole('combobox', { name: 'Certify' })).toBeNull();
+    cleanup();
+    const signing = shown({ step: 'details', certifiable: true });
+    const certify = screen.getByRole<HTMLSelectElement>('combobox', { name: 'Certify' });
+    expect(certify.value).toBe('none');
+    expect([...certify.options].map((option) => option.textContent)).toEqual([
+      'Don’t certify',
+      'No changes allowed',
+      'Filling in and signing allowed',
+      'Filling in, signing and marks allowed',
+    ]);
+    fireEvent.change(certify, { target: { value: 'fields' } });
+    expect(signing.setCertify).toHaveBeenCalledWith('fields');
+    fireEvent.change(certify, { target: { value: 'none' } });
+    expect(signing.setCertify).toHaveBeenLastCalledWith(null);
   });
 
   it('steps aside while the place is chosen', () => {

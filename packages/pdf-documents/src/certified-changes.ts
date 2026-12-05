@@ -11,6 +11,8 @@ import type { PdfChange } from './pdf-change';
 export type CertifiedReach = 'marks' | 'fields' | 'pages';
 
 const held = new WeakMap<Y.Doc, Certification>();
+// Whether the file is known to carry no certificate signature, so it may be certified ("Certify").
+const unsigned = new WeakSet<Y.Doc>();
 const listening = new WeakMap<Y.Doc, Set<(certification: Certification) => void>>();
 
 /** What a change reaches, as a certification judges it; `there` the kind a deletion already named holds. */
@@ -33,11 +35,22 @@ export const certificationForbids = (
   (reach === 'marks' && certification === 'fields');
 
 export const PdfCertifiedChanges = {
-  /** Holds the file's certification on `doc`; null lets every change through again. */
-  hold: (doc: Y.Doc, certification: Certification | null): void => {
+  /**
+   * Holds the file's certification on `doc`, null letting every change through again; and, once its signatures are
+   * read, how many certificate signatures it carries.
+   */
+  hold: (
+    doc: Y.Doc,
+    certification: Certification | null,
+    signatures: number | null = null,
+  ): void => {
     if (certification) held.set(doc, certification);
     else held.delete(doc);
+    if (signatures === 0) unsigned.add(doc);
+    else unsigned.delete(doc);
   },
+  /** Whether the file is known to carry no certificate signature, so a signing may certify it. */
+  certifiable: (doc: Y.Doc): boolean => unsigned.has(doc),
   /** The certification held on `doc`; null where none is. */
   held: (doc: Y.Doc): Certification | null => held.get(doc) ?? null,
   /** Whether the certification held on `doc` forbids `change`; `there` the kind of the deletion it takes back. */

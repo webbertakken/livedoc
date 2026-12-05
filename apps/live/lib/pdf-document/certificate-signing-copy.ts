@@ -1,6 +1,7 @@
 // What the certificate signature dialog says (docs/specs/035-pdf-documents/signing.md "Certificate signatures" and
 // "Errors"): whom a certificate names, the time from this computer, and each refusal in words. Dates are en-GB, long.
 import {
+  type Certification,
   PDF_SIGNING_COVER_NAMES,
   SigningCover,
   type SignerCertificate,
@@ -162,3 +163,11 @@ export const VERIFICATION_MISSING_TIME_STAMPED =
 
 /** The tick that asks for verification information, in both dialogs. */
 export const ADD_VERIFICATION_COPY = 'Add verification information';
+
+/** The details step's Certify choice (signing.md "Certified files"): each value, and what it reads. */
+export const CERTIFY_CHOICES: ReadonlyArray<readonly [Certification | 'none', string]> = [
+  ['none', 'Don’t certify'],
+  ['no-changes', 'No changes allowed'],
+  ['fields', 'Filling in and signing allowed'],
+  ['fields-and-marks', 'Filling in, signing and marks allowed'],
+];

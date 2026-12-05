@@ -1912,6 +1912,22 @@ export const PDF_CERTIFICATE_SIGNATURES_ADDED = chart(
   },
 );
 
+// signing.md "Certified files": a PDF certified as it was signed, by what it allows afterwards.
+export const PDF_CERTIFICATIONS_ADDED = chart(
+  'Pdf',
+  'Added',
+  'PDFs Certified',
+  'A PDF document certified by an Editor as they signed it with their certificate, by what it allows afterwards.',
+  {
+    types: [
+      'Certification.NoChanges',
+      'Certification.FillAndSign',
+      'Certification.FillSignAndMark',
+    ],
+    rising: 'good',
+  },
+);
+
 // signing.md "A time stamp alone": a PDF time-stamped by the host's authority, with no signer.
 export const PDF_TIME_STAMPS_ADDED = chart(
   'Pdf',
@@ -2202,6 +2218,7 @@ export const PDF_DOCUMENTS: MetricStack = {
     PDF_REMEMBERED_ENTRIES_FORGOTTEN,
     PDF_FLATTENED,
     PDF_CERTIFICATE_SIGNATURES_ADDED,
+    PDF_CERTIFICATIONS_ADDED,
     PDF_TIME_STAMPS_ADDED,
     PDF_VERIFICATION_INFORMATION_ADDED,
     PDF_SIGNED_VERSIONS_OPENED,

@@ -10,7 +10,7 @@ visible or visible in a box or an empty signature field, with or without a graph
 what a signature will cover, a time stamp alone with its row, and verification information (B-LT) when signing and
 in a time stamp alone's dialog through the revocation relay, and after signing on a signature's row; View signed
 version; the changes listed under what a signature covers; the visible signature's page button; a certified
-file's certification honoured, and the fields a signature locked read-only. Not built: Certify, and Editing's warning
+file's certification honoured, the fields a signature locked read-only, and Certify. Not built: Editing's warning
 before a rewrite. Compare with now comes with Compare ([Document tools](document-tools.md#comparing)).
 
 Two things are called a signature, and a [PDF document](pdf-document.md) has both (ruling C4): a **drawn signature**,
@@ -339,11 +339,13 @@ those and marks.
   where no changes are allowed. The room does not judge it: honouring a certification keeps the certifier's word for
   the people in LiveDoc, and a change sent past the page only breaks the certification, which every reader then
   shows. The certification holds from when the file's signatures are read; nothing is refused before then.
-- **Certify** (in the certificate signature dialog, when the file has no certificate signature yet, for an Editor):
-  the details step's **Certify** choice, **Don't certify** `(default)` or one of the three; the choice is written
-  with the signature, its DocMDP reference naming what it allows and the catalogue's `Perms` naming the signature,
-  as the standard has it. A file that has a signature already is refused as `already_signed`. A Participant's signed
-  file that certifies is refused by the room as holding more than a signature.
+- **Certify** (in the certificate signature dialog, when the file has no signature yet, for an Editor): the details
+  step's **Certify** choice, **Don't certify** `(default)`, "No changes allowed", "Filling in and signing allowed"
+  or "Filling in, signing and marks allowed"; the choice is written with the signature, its DocMDP reference naming
+  what it allows and the catalogue's `Perms` naming the signature, as the standard has it. It is offered once the
+  file's signatures are read and none is there, a document time stamp counting as one `(default)`; a file signed
+  already is never certified, its signing refused as one that could not be made. A Participant's signed file that
+  certifies is refused by the room as holding more than a signature (`found=signature-field`).
 - **A field a signature locked** (Lock after signing, or a lock the file arrived with) reads as read-only: its value
   stays as signed, in Reviewing as in Editing. A lock names every field, the fields it lists, or every field but
   those it lists.
@@ -459,7 +461,7 @@ F7, ruled: a Participant signs, with drawn and with certificate signatures.
   `[pdf] signed level=<level> bytes=<n> ms=<n>`, `[pdf] sign-refused reason=<reason>` (`wrong_password`,
   `not_a_certificate_file`, `not_a_picture`, `expired`, `not_yet_valid`, `not_for_signing`, `damaged`, `changed`,
   `not_an_addition`, `not_the_bake`, `not_a_signature`, `cannot_check_size`, `cannot_check_protected`,
-  `cannot_check_calculated`, `already_signed`, `certified`, `failed`);
+  `cannot_check_calculated`, `certified`, `failed`);
   `[pdf] change-refused reason=pdf_certified allows=<no-changes|fields|fields-and-marks>` where the live changes
   refused a change the certification forbids `(default)`; `[pdf] sign-place-chosen way=<drag|press|key|field>` where
   a visible signature's place was chosen, and `[pdf] sign-place-let-go` where it was let go;

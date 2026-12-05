@@ -371,7 +371,7 @@ export function PdfDocumentSurface({
   // The file's certificate signatures, checked once a stored file (signing.md "The signatures panel").
   const signatures = usePdfSignatures(ready?.engine ?? null, ready?.storedFile ?? null);
   const signed = signatures.read.phase === 'ready' ? signatures.read.signatures : [];
-  usePdfChangeRefusals(ready?.binding.doc ?? null, signed, setProblem);
+  usePdfChangeRefusals(ready?.binding.doc ?? null, signatures.read, setProblem);
   const chipWords = signatureChip(signed);
   const revealSignatures = useCallback(() => reveal(SIGNATURES_PANEL), [reveal]);
   const signedFields = usePdfSignedFields(signatures, revealSignatures);

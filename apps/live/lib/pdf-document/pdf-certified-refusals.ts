@@ -3,14 +3,10 @@
 // refusal, whatever way the change came; a refused mark is said with the locked marks' refusals, one hook for both.
 import { useEffect } from 'react';
 import type * as Y from 'yjs';
-import {
-  fileCertification,
-  PdfCertifiedChanges,
-  type Certification,
-  type FileSignature,
-} from '@livedoc/pdf-documents';
+import { fileCertification, PdfCertifiedChanges, type Certification } from '@livedoc/pdf-documents';
 import { debugLog } from '@/lib/debug-log';
 import { usePdfLockedRefusals } from './pdf-locked-refusals';
+import type { PdfSignaturesRead } from './usePdfSignatures';
 
 /** What a person is told of a change the certification forbids (signing.md "Certified files", "Errors"). */
 export const PDF_CERTIFIED_COPY: Readonly<Record<Certification, string>> = {
@@ -20,20 +16,22 @@ export const PDF_CERTIFIED_COPY: Readonly<Record<Certification, string>> = {
 };
 
 /**
- * Holds the certification of `signatures`, the file's, on `doc`, and says by `onProblem` why a change was refused: for the
+ * Holds the file's certification on `doc` once its signatures are `read`, with whether it may be certified, and says by `onProblem` why a change was refused: for the
  * certification, or for a locked mark.
  */
 export function usePdfChangeRefusals(
   doc: Y.Doc | null,
-  signatures: readonly FileSignature[],
+  read: PdfSignaturesRead,
   onProblem: (problem: string) => void,
 ): void {
   usePdfLockedRefusals(doc, onProblem);
-  const certification = fileCertification(signatures);
+  const signatures = read.phase === 'ready' ? read.signatures : null;
+  const certification = signatures ? fileCertification(signatures) : null;
+  const count = signatures?.length ?? null;
   // Held for the file, not for this surface: another surface on the same live changes reads the same file.
   useEffect(() => {
-    if (doc) PdfCertifiedChanges.hold(doc, certification);
-  }, [doc, certification]);
+    if (doc) PdfCertifiedChanges.hold(doc, certification, count);
+  }, [doc, certification, count]);
   useEffect(
     () =>
       doc

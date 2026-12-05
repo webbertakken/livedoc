@@ -149,3 +149,16 @@ describe('comments on a certified file', () => {
     expect(told).toEqual([]);
   });
 });
+
+describe('whether a file may be certified', () => {
+  it('is so only once its signatures are read and none is there', () => {
+    const doc = PdfLiveChanges.load();
+    expect(PdfCertifiedChanges.certifiable(doc)).toBe(false);
+    PdfCertifiedChanges.hold(doc, null, 0);
+    expect(PdfCertifiedChanges.certifiable(doc)).toBe(true);
+    PdfCertifiedChanges.hold(doc, null, 1);
+    expect(PdfCertifiedChanges.certifiable(doc)).toBe(false);
+    PdfCertifiedChanges.hold(doc, null);
+    expect(PdfCertifiedChanges.certifiable(doc)).toBe(false);
+  });
+});
