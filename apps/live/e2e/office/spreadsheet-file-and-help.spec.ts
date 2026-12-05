@@ -32,7 +32,8 @@ test('Help’s pages open in a new tab, Details says the facts, and Move to Tras
   await expect(page.locator(READY)).toBeVisible();
 
   for (const [item, path] of [
-    ['help', '/help/'],
+    // Help › Help opens the spreadsheet's guides (docs/specs/018-help/contextual-help-links.md "Spreadsheets").
+    ['help', '/help/tabs/spreadsheets/'],
     ['privacy-policy', '/help/policies/privacy-policy/'],
     ['terms-of-service', '/help/policies/terms/'],
   ] as const) {
