@@ -7,9 +7,10 @@ the title row's signature chip and the two signed notices; drawn signatures and 
 keeping them, the Sign control, placing by a press, by Enter or into a signature field, Manage signatures, the panel's
 drawn rows); signing with a certificate at B-B, or B-T through the host's time stamp authority and its relay, not
 visible or visible in a box or an empty signature field, with or without a graphic, Lock after signing, the list of
-what a signature will cover, and a time stamp alone with its row. Not built: View signed version, Compare with now,
-the changes listed under what a signature covers, the visible signature's page button, verification information
-(B-LT, when signing and after, and in a time stamp alone's dialog) and certifying.
+what a signature will cover, a time stamp alone with its row, and verification information (B-LT) when signing and
+in a time stamp alone's dialog through the revocation relay. Not built: View signed version, Compare with now, the
+changes listed under what a signature covers, the visible signature's page button, verification information after
+signing, and certifying.
 
 Two things are called a signature, and a [PDF document](pdf-document.md) has both (ruling C4): a **drawn signature**,
 a picture of a signature placed on a page, and a **certificate signature**, a cryptographic signature over the file's
