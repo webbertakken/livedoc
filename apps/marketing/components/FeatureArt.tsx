@@ -39,6 +39,7 @@ export * from './feature-art/plan-dashboard';
 export * from './feature-art/text-document';
 // Sheets on a Plan tab, two tabs side by side, and boards brought in from other tools.
 export * from './feature-art/sheet';
+export * from './feature-art/spreadsheet';
 // Forms (docs/specs/030-forms/forms.md): built in place, shared by link, responses landing.
 export * from './feature-art/forms';
 export * from './feature-art/side-by-side';

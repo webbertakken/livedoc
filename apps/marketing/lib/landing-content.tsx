@@ -75,6 +75,7 @@ import {
   PathToolArt,
   PencilArt,
   PlanBoardArt,
+  PivotTableArt,
   PlanViewsArt,
   PresenceArt,
   PresentLocallyArt,
@@ -93,6 +94,7 @@ import {
   SharedItemsArt,
   SheetTogetherArt,
   SheetValidationArt,
+  SheetFilesArt,
   SheetsArt,
   ShortcutsArt,
   SideBySideArt,
@@ -1130,73 +1132,73 @@ export const LANDING_SECTIONS: LandingSection[] = [
     label: 'Sheets',
     scene: 'sheet',
     cta: 'Explore sheets',
-    title: 'Spreadsheets that sit beside the work',
+    title: 'Spreadsheets that work the way you know',
     description:
-      'Add a Sheet from the + button for a spreadsheet: real formulas, number formats, sort and filter, live for everyone. Count and list the cards on the board, and chart any cells in a click.',
+      'A spreadsheet works the way Google Sheets does: its menus, a toolbar and a formula bar over the grid, and over 500 functions. Work in it at the same time as your team, sum it up with a pivot table, and keep it as an .xlsx or .ods that opens anywhere.',
     metaDescription:
-      'Spreadsheets on tabs of their own: real formulas, live for everyone, reading the board’s cards, with charts from any cells.',
+      'Spreadsheets you work on together: over 500 functions, pivot tables, filters and comments, kept as an .xlsx or .ods that opens anywhere.',
     highlights: [
-      'Sheets with real formulas',
-      'Dropdowns and checkboxes',
-      'Charts from your cells',
-      'Twelve ready-made spreadsheets',
+      'The grid you already know',
+      'Over 500 functions',
+      'Pivot tables',
+      'Real Excel and OpenDocument files',
     ],
     items: [
       {
-        art: <SheetsArt />,
-        href: '/help/canvas/plan-tabs/sheets/',
-        title: 'Sheets with real formulas',
+        art: <SheetTogetherArt />,
+        href: '/help/tabs/spreadsheets/',
+        title: 'The grid you already know',
         description:
-          'Cells, over 150 functions, number formats, sort, filter and freeze, live for everyone on the document. Formulas fill down, and a cell can read a card on the board.',
+          'File, Edit, View, Insert, Format, Data, Tools and Help menus, a toolbar for number formats, fonts, borders and merges, and a formula bar. Everyone works in it at once, each selection outlined in its owner’s colour and name.',
       },
       {
-        art: <PlanViewsArt />,
-        href: '/help/canvas/plan-tabs/sheets/',
-        title: 'Charts from your cells',
+        art: <SheetsArt />,
+        href: '/help/tabs/spreadsheets/formulas-and-functions/',
+        title: 'Over 500 functions',
         description:
-          'Select some cells and chart them as bars, lines or a pie that sits in the Sheet over its cells, redrawn the moment a number changes.',
+          'Formulas answer as Google Sheets’ do, from SUM and VLOOKUP to FILTER, LAMBDA and QUERY, plus the ones only Excel and OpenDocument know. Insert › Function lists them all by category.',
+      },
+      {
+        art: <PivotTableArt />,
+        href: '/help/tabs/spreadsheets/pivot-tables-and-pictures/',
+        title: 'Pivot tables',
+        description:
+          'Sum a table up by its rows and columns in a click, group dates by month or numbers into buckets, and double-click a total to see the rows behind it.',
       },
       {
         art: <SheetValidationArt />,
-        href: '/help/canvas/plan-tabs/sheets/',
-        title: 'Dropdowns and checkboxes',
+        href: '/help/tabs/spreadsheets/spreadsheet-data-tools/',
+        title: 'Sort, filter and validate',
         description:
-          'Turn cells into coloured dropdown chips, a list from other cells, or tick boxes a formula can count. Number, date and text rules refuse a value that does not fit, or only warn, and say why in the cell.',
+          'Sort and filter, keep filter views of your own, and turn cells into dropdown chips or tick boxes. A rule refuses a value that does not fit, or only warns.',
       },
       {
         art: <ConditionalFormatArt />,
-        href: '/help/canvas/plan-tabs/sheets/',
+        href: '/help/tabs/spreadsheets/spreadsheet-data-tools/#conditional-formatting',
         title: 'Colour cells by their values',
         description:
-          'Conditional formatting paints a cell when it meets a rule (text contains, greater than, a date before, or a formula of your own) or shades a whole column on a colour scale. You see each rule on the cells while you set it.',
+          'Conditional formatting paints a cell when it meets a rule (text contains, greater than, a date before, or a formula of your own) or shades a range on a colour scale.',
       },
       {
         art: <CellCommentsArt />,
-        href: '/help/canvas/plan-tabs/sheets/',
-        title: 'Named ranges and cell comments',
+        href: '/help/tabs/spreadsheets/spreadsheet-review/',
+        title: 'Comments and notes on cells',
         description:
-          'Name a cell TaxRate and write =B2*TaxRate in any row. Leave a comment on a single cell: it carries an amber corner, opens as a thread, and is listed with every other open thread in the document.',
+          'Comment on a cell, mention a teammate or assign it to them, and they hear about it by email. A note leaves a short remark anyone opening the cell sees.',
       },
       {
-        art: <SheetTogetherArt />,
-        href: '/help/canvas/plan-tabs/sheets/',
-        title: 'Edit together, cell by cell',
+        art: <SheetFilesArt />,
+        href: '/help/tabs/spreadsheets/spreadsheet-files/',
+        title: 'Real Excel and OpenDocument files',
         description:
-          'Everyone sees each change as it is made, with each person\u2019s selection outlined in their colour and name. Two people typing in different cells never overwrite each other, and a participant link can fill in cells without changing the rules.',
+          'Open an .xlsx, .ods or .csv and it stays that file, its format kept. Download it as Excel, OpenDocument, PDF or CSV, or print it.',
       },
       {
         art: <TemplatesArt />,
-        href: '/help/canvas/plan-tabs/#plan-templates',
-        title: 'Twelve ready-made spreadsheets',
+        href: '/help/tabs/spreadsheets/',
+        title: 'Fifteen ready-made spreadsheets',
         description:
-          'A Budget Planner, an Invoice, a Sales Pipeline, a Grade Book, a Loan Calculator and more, many with charts already in, or a blank spreadsheet to type into.',
-      },
-      {
-        art: <BoardImportArt />,
-        href: '/help/canvas/plan-tabs/sheets/',
-        title: 'Paste from Sheets and Excel, CSV in and out',
-        description:
-          'Copy and paste works with Google Sheets and Excel, CSV files come in and go out, and cells come Compact, Default or Roomy and zoom from 50% to 200%.',
+          'A Budget Planner, an Invoice, a Sales Pipeline, a Grade Book, a Loan Calculator and more, or a blank spreadsheet to type into.',
       },
     ],
   },
