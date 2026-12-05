@@ -274,7 +274,7 @@ The invariants and edge cases the code and its tests cite by id.
 - **E24** `export` meets the token read limiter (120 a minute): 429 answers are retried after 60 s, up to three times
   per request, before exit 6.
 - **E25** A create meets a room the platform failed: a `POST /documents` whose body names its `id`, answered `503
-  room_unavailable`, is sent once more, the same id and body, after its `Retry-After` (at most 10 s, 5 s when absent)
+room_unavailable`, is sent once more, the same id and body, after its `Retry-After` (at most 10 s, 5 s when absent)
   (default), and logged `[api-client] create retried` on stderr. The api has kept nothing of it (D16), so the second
   send cannot make a second document. Any other 5xx, any other call, and a create without an id are never retried;
   the second failure exits 7 as any server failure does. In `@livedoc/api-client`, so the MCP does the same.
