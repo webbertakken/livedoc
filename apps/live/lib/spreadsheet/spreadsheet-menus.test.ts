@@ -202,6 +202,8 @@ describe('spreadsheetMenus', () => {
       'download-pdf',
       'download-html',
       ...SHEET_DOWNLOAD_ITEMS.map((i) => i.id),
+      // File › Details: anyone's (files-and-print.md "Copies, sharing and publishing").
+      'details',
       'print',
       'copy',
       // Edit › Find and Replace: a Viewer's finds only (data-tools.md "Find and replace").

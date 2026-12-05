@@ -1488,6 +1488,15 @@ export const SPREADSHEET_HISTORY_OPENED = chart(
   { types: ['VersionHistory', 'EditHistory'], rising: 'good' },
 );
 
+// A spreadsheet's File › Details opened (docs/specs/029-sheets/files-and-print.md "Copies, sharing and publishing").
+export const SPREADSHEET_DETAILS = chart(
+  'UI',
+  'Used',
+  'Spreadsheet Details Opened',
+  'Someone opened File › Details in a spreadsheet: its owner, place, dates, format and sheets.',
+  { types: ['SpreadsheetDetails'], rising: 'neutral' },
+);
+
 // docs/specs/029-sheets/settings.md "Spelling": an Editor opened Spell Check, or changed a misspelt word with it.
 export const SPREADSHEET_SPELL_CHECK = chart(
   'Spreadsheet',
@@ -1696,6 +1705,7 @@ export const SPREADSHEETS: MetricStack = {
     SPREADSHEET_SETTINGS_SAVED,
     SPREADSHEET_NOTIFICATION_RULES_SAVED,
     SPREADSHEET_HISTORY_OPENED,
+    SPREADSHEET_DETAILS,
     SPREADSHEET_SPELL_CHECK,
     SPREADSHEET_FORM_CREATED,
     SPREADSHEET_ACTIVITY_OPENED,
