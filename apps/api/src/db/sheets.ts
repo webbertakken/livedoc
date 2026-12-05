@@ -166,23 +166,29 @@ export async function listSheetHeadsBeforeAxes(
   return (rows.results ?? []).map((row) => headFromRow(row));
 }
 
+// The heads of named sheets, in the order a whole read lists them.
+export async function sheetHeadsByIds(
+  env: DocumentEnv,
+  documentId: string,
+  ids: readonly string[],
+): Promise<SheetHead[]> {
+  const rows = await env.DOCUMENT_DB.prepare(
+    `SELECT ${HEAD_COLUMNS} FROM sheets WHERE document_id = ? AND id IN (SELECT value FROM json_each(?)) ORDER BY created_at, id`,
+  )
+    .bind(documentId, JSON.stringify(ids))
+    .all<SheetRow>();
+  return headsWithAxes(env, documentId, rows.results ?? []);
+}
+
 // Whole sheets, cells included: a tab's, named ones, or the document's.
 export async function listSheets(
   env: DocumentEnv,
   documentId: string,
   scope: { tabId?: string; ids?: readonly string[] } = {},
 ): Promise<SheetJson[]> {
-  let heads: SheetHead[];
-  if (scope.ids) {
-    const rows = await env.DOCUMENT_DB.prepare(
-      `SELECT ${HEAD_COLUMNS} FROM sheets WHERE document_id = ? AND id IN (SELECT value FROM json_each(?)) ORDER BY created_at, id`,
-    )
-      .bind(documentId, JSON.stringify(scope.ids))
-      .all<SheetRow>();
-    heads = await headsWithAxes(env, documentId, rows.results ?? []);
-  } else {
-    heads = await listSheetHeads(env, documentId, scope.tabId);
-  }
+  const heads = scope.ids
+    ? await sheetHeadsByIds(env, documentId, scope.ids)
+    : await listSheetHeads(env, documentId, scope.tabId);
   if (heads.length === 0) return [];
   const cells = await env.DOCUMENT_DB.prepare(
     `SELECT ${CELL_COLUMNS} FROM sheet_cells c
