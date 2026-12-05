@@ -605,7 +605,7 @@ as a round bouquet of its ideas: every node a small fan of its own children.
   A front branch may leave its far side clear and a back branch its near side, so the two fit into each other and
   stand closer.
   Children are still read clockwise from the line coming in: the open side is passed over, not reordered.
-  Both stand as whole flowers until a variant is chosen (default D716).
+  Both stand as whole flowers: neither side is open (D716).
 - **Nothing overlaps and no line runs behind a box.**
   Every box keeps clear of every other, and every connector passes no box but its two ends.
 - **Boxes keep their size.**
@@ -1064,6 +1064,6 @@ The code cites each by its id.
   stand up to 0.15 rad from the direction it was planned for, planned again at most ten times; a placement the checks
   refuse falls back to a single rank, then to rings (default).
 - **D716** Round's open sides: a front branch's far side and a back branch's near side are open by 0, whole
-  flowers, until a variant is chosen (default).
+  flowers; chosen by the owner from the rendered variants over 45°, 60° and 90°.
 - **D717** Round's lines on whole pixels: a line within a pixel of a box's diagonal may leave by either face once
   positions are rounded, and both are kept clear (default).
