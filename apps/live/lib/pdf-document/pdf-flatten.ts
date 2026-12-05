@@ -7,13 +7,15 @@ import type { BlobKey } from '@livedoc/document';
 import {
   PdfLiveChanges,
   PdfThreads,
+  replaceHearingRefusal,
+  untilSaved,
   type FlattenOptions,
   type FlattenTarget,
   type PdfEngine,
+  type PdfStoredRoom,
 } from '@livedoc/pdf-documents';
 import { debugLog } from '@/lib/debug-log';
 import { bakePictures, type ReadPicture } from './download-pdf';
-import { replaceHearingRefusal, untilSaved, type PdfStoredRoom } from './pdf-stored-replacement';
 
 /** The dialog's title, by what is flattened (default). */
 export const FLATTEN_TITLES: Readonly<Record<FlattenTarget, string>> = {

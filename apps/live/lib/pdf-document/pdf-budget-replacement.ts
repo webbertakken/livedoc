@@ -9,13 +9,14 @@ import {
   PDF_REPLACE_AT_BYTES,
   PDF_REPLACE_IDLE_MS,
   PdfLiveChanges,
+  replaceStoredFile,
   type PdfEngine,
+  type PdfStoredRoom,
 } from '@livedoc/pdf-documents';
 import { debugLog } from '@/lib/debug-log';
 import { bakePictures, type ReadPicture } from './download-pdf';
-import { replaceStoredFile, type PdfStoredRoom } from './pdf-stored-replacement';
 
-export type { PdfStoredAsking } from './pdf-stored-replacement';
+export type { PdfStoredAsking } from '@livedoc/pdf-documents';
 
 export type PdfBudgetDeps = PdfStoredRoom & {
   tabId: string;

@@ -1,10 +1,10 @@
 // Asking the room to replace a PDF document's stored file (docs/specs/035-pdf-documents/live-editing-and-storage.md
 // "Replacing the stored file"; saving.md "When the stored file is replaced"): the new file is stored for the document,
 // then the room is asked to make it the stored file, with the fingerprint of the live changes it holds. Shared by every
-// trigger: the budget, flattening.
+// trigger and every caller: the editor's budget, flattening and signing, and the command line's repository sync
+// (files-print-and-sync.md "Repository sync").
 import type { PdfReplacementRefusalName, PdfStoredReason } from '@livedoc/api-schema';
 import { blobKeyOf, type BlobKey } from '@livedoc/document';
-import { debugLog } from '@/lib/debug-log';
 
 /** A replacement as a surface asks the room for it. */
 export type PdfStoredAsking = {
@@ -26,6 +26,8 @@ export type PdfStoredRoom = {
   ask: (asking: PdfStoredAsking) => Promise<boolean>;
   /** Listens for the room refusing what this surface asked. */
   onRefused: (listener: (refusal: PdfReplacementRefusalName) => void) => () => void;
+  /** Where a failure is told: the editor's debug log, the command line's own. */
+  log: (line: string, detail?: string) => void;
 };
 
 export type PdfReplacement = {
@@ -47,7 +49,7 @@ export type PdfReplaced =
 
 /** Stores the new file and asks the room to make it the stored file. */
 export async function replaceStoredFile(
-  room: Pick<PdfStoredRoom, 'store' | 'ask'>,
+  room: Pick<PdfStoredRoom, 'store' | 'ask' | 'log'>,
   replacement: PdfReplacement,
 ): Promise<PdfReplaced> {
   const { tabId, bytes, stillSo = () => true } = replacement;
@@ -55,7 +57,7 @@ export async function replaceStoredFile(
   try {
     await room.store(blob, bytes);
   } catch (error) {
-    debugLog(`[pdf] replace-store-failed tab=${tabId}`, String(error));
+    room.log(`[pdf] replace-store-failed tab=${tabId}`, String(error));
     return { outcome: 'store-failed' };
   }
   if (!stillSo()) return { outcome: 'changed' };
@@ -97,7 +99,11 @@ export async function replaceHearingRefusal(
   });
   try {
     const replaced = await replaceStoredFile(
-      { store: room.store, ask: (asking) => Promise.race([room.ask(asking), refused]) },
+      {
+        store: room.store,
+        ask: (asking) => Promise.race([room.ask(asking), refused]),
+        log: room.log,
+      },
       replacement,
     );
     if (replaced.outcome !== 'asked') return { outcome: replaced.outcome };

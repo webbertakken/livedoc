@@ -9,9 +9,10 @@ import {
   PdfThreads,
   type BakeResult,
   type Flattened,
+  type PdfStoredAsking,
 } from '@livedoc/pdf-documents';
 import { flattenStoredFile, PDF_FLATTEN_ORIGIN, type PdfFlattenDeps } from './pdf-flatten';
-import type { PdfStoredAsking } from './pdf-stored-replacement';
+import { debugLog } from '@/lib/debug-log';
 
 vi.mock('@/lib/debug-log', () => ({ debugLog: vi.fn() }));
 
@@ -47,6 +48,7 @@ function flattening(over: Partial<PdfFlattenDeps> = {}, flattened: Flattened | n
     isSaved: () => true,
     store: vi.fn(async () => {}),
     ask: vi.fn(async (_asking: PdfStoredAsking) => true),
+    log: debugLog,
     onRefused: (heard: (refusal: PdfReplacementRefusalName) => void) => {
       listener = heard;
       return () => {

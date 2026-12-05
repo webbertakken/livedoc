@@ -16,7 +16,7 @@ import { thisBrowserBlobs } from '@/lib/offline/offline-blobs';
 import { offlineReplacePdfStoredFile } from '@/lib/offline/offline-pdf-documents';
 import { PdfStoredFiles } from './pdf-document-bus';
 import { PDF_DOCUMENT_CHANNEL, type PdfReplacedNotice } from './pdf-local-binding';
-import type { PdfStoredRoom } from './pdf-stored-replacement';
+import type { PdfStoredRoom } from '@livedoc/pdf-documents';
 
 export type PdfLocalStoredRoomDeps = {
   documentId: string;
@@ -75,5 +75,6 @@ export function pdfLocalStoredRoom(deps: PdfLocalStoredRoomDeps): PdfStoredRoom 
       refusals.add(listener);
       return () => refusals.delete(listener);
     },
+    log: debugLog,
   };
 }

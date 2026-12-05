@@ -7,11 +7,10 @@
 // signature's place is chosen, the pages taking a drag, a press, Enter and the signature fields' controls; and a
 // signature row's Add verification information.
 import { useMemo } from 'react';
-import type { CustomStampRecord } from '@livedoc/pdf-documents';
+import type { CustomStampRecord, PdfStoredRoom } from '@livedoc/pdf-documents';
 import { customStampPicture } from './custom-stamps';
 import type { ReadPicture } from './download-pdf';
 import type { PdfSigningDeps } from './pdf-certificate-sign';
-import type { PdfStoredRoom } from './pdf-stored-replacement';
 import { usePdfTimeStampAuthority } from './pdf-time-stamp-relay';
 import { usePdfCertificatePlace } from './usePdfCertificatePlace';
 import { usePdfCertificateSigning } from './usePdfCertificateSigning';
