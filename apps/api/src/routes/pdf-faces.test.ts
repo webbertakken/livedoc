@@ -1,7 +1,7 @@
 // The mark faces (docs/specs/035-pdf-documents/files-print-and-sync.md "Repository sync", The mark faces): every face
 // MARK_FACE_HASHES names, by its key, from the worker's static assets; immutable, for anyone; nothing else.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { MARK_FACE_HASHES } from '@livedoc/pdf-documents/mark-face-files';
+import { MARK_FACE_HASHES } from '@livedoc/pdf-documents/mark-face-hashes';
 import type { Env } from '../types';
 import { handlePdf } from './pdf';
 import { FACE_CACHE_CONTROL } from './pdf-faces';

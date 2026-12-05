@@ -6,7 +6,7 @@ import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import type { BlobKey } from '@livedoc/document';
 import { blobKeyOf } from '@livedoc/document';
-import { MARK_FACE_HASHES } from '@livedoc/pdf-documents/mark-face-files';
+import { MARK_FACE_HASHES } from '@livedoc/pdf-documents/mark-face-hashes';
 import { Mark, PageName, PdfLiveChanges, PdfStoredReplacement } from '@livedoc/pdf-documents';
 
 /** A PDF tab's stored file and its live changes as one update. */

@@ -8,7 +8,7 @@ import type { RouteContext } from './context';
 // The table is loaded on the first face asked for, so it adds nothing to the api's start-up.
 let faceKeys: Promise<ReadonlySet<string>> | null = null;
 const knownFaces = () =>
-  (faceKeys ??= import('@livedoc/pdf-documents/mark-face-files').then(
+  (faceKeys ??= import('@livedoc/pdf-documents/mark-face-hashes').then(
     ({ MARK_FACE_HASHES }) => new Set(Object.values(MARK_FACE_HASHES)),
   ));
 

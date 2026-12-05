@@ -22,7 +22,8 @@
     "./room": "./src/engine/room-bake.ts",
     "./time-stamp": "./src/engine/time-stamp-query.ts",
     "./worker-harfbuzz": "./src/engine/worker-harfbuzz.ts",
-    "./mark-face-files": "./src/engine/mark-face-files.ts"
+    "./mark-face-files": "./src/engine/mark-face-files.ts",
+    "./mark-face-hashes": "./src/mark-face-hashes.ts"
   },
   "scripts": {
     "lint": "oxlint",

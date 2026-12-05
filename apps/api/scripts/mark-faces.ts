@@ -10,7 +10,7 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync
 import { createRequire } from 'node:module';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { MARK_FACE_HASHES } from '@livedoc/pdf-documents/mark-face-files';
+import { MARK_FACE_HASHES } from '@livedoc/pdf-documents/mark-face-hashes';
 
 const api = join(dirname(fileURLToPath(import.meta.url)), '..');
 const out = join(api, '.mark-faces');
