@@ -161,3 +161,6 @@ change until the last link's value arrives (`apps/live/e2e/spreadsheet-live.spec
 - Nothing grows a list by copying it: n additions cost n copies, never n²/2.
 - Nothing a keystroke or a render asks reads every cell: whether the workbook's formulas read cards, import from the
   web or read another spreadsheet is worked out once a change of its cells or named functions, then kept (default).
+- A sheet's rows are fitted to their cells from the cells that may need more than the row height (wrapped, tall,
+  turned, or holding a line break): found once, then moved by the cells each change names; a change to rows, columns
+  or sheets finds them again (default).

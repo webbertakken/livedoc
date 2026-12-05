@@ -9,7 +9,14 @@ import { AXIS_SIZE_MAX, ROW_HEIGHT_NEW } from './limits';
 import { displayValue } from './number-format';
 import { ruleIndex, rulesAt } from './rules/rule-index';
 import { hasValidation, validationRuleAt } from './rules/validation';
-import { cellKey, type CellFormat, type FormatRule, type Sheet, type SheetLayout } from './sheet';
+import {
+  cellKey,
+  type Cell,
+  type CellFormat,
+  type FormatRule,
+  type Sheet,
+  type SheetLayout,
+} from './sheet';
 import { fontPx, lineHeightPx, textWidth } from './text/text-measure';
 import { turnedBox, turnedLines } from './text/rotation';
 import { wrapLines } from './text/wrap-lines';
@@ -47,6 +54,8 @@ type Measured = {
 
 type SheetMemo = {
   cells: Map<string, Measured>;
+  // The cells that may need more than the row height, as of the workbook's version `seen` (fitNeeds).
+  may?: { seen: number; keys: Set<string> };
   last?: {
     sized: SheetLayout['rowSize'];
     base: number;
@@ -263,16 +272,14 @@ function fitNeeds(
   const need = (rowId: string, px: number) => {
     if (px > base && px > (needs.get(rowId) ?? 0)) needs.set(rowId, Math.min(AXIS_SIZE_MAX, px));
   };
-  for (const [key, cell] of sheet.cells) {
+  for (const key of mayNeedMore(wb, sheet, memo)) {
+    const cell = sheet.cells.get(key)!;
     const f = cell.format;
     const input = cell.input;
     const px = fontPx(f?.fs);
     const wraps = f?.wr === 'w';
     const tall = needOf(1, px) > base;
     const typed = !!input && 's' in input;
-    // Only a cell that wraps, whose font is too tall for the row, or whose own text holds a line break can need more
-    // than the sheet's row height: everything else is one line that fits, and is passed by unread.
-    if (!wraps && !tall && f?.ro === undefined && !(typed && input.s.includes('\n'))) continue;
     if (!input && !spills) continue;
     const colon = key.indexOf(':');
     const rowId = key.slice(0, colon);
@@ -319,6 +326,39 @@ function fitNeeds(
   }
   memo.cells = cells;
   return needs;
+}
+
+// Only a cell that wraps, whose font is too tall for the row, whose text turns or whose own text holds a line break can
+// need more than the sheet's row height: everything else is one line that fits, and is passed by unread.
+function mayNeed(cell: Cell, base: number): boolean {
+  const f = cell.format;
+  const input = cell.input;
+  return (
+    f?.wr === 'w' ||
+    needOf(1, fontPx(f?.fs)) > base ||
+    f?.ro !== undefined ||
+    (!!input && 's' in input && input.s.includes('\n'))
+  );
+}
+
+// The cells that may need more than the row height: found among every cell once, then kept, moved by the cells each
+// change names (performance.md "Rules": nothing a keystroke asks reads every cell); everything is read again when
+// the workbook was renumbered, which a new row height is.
+function mayNeedMore(wb: Workbook, sheet: Sheet, memo: SheetMemo): ReadonlySet<string> {
+  const base = sheet.layout.rowHeight ?? ROW_HEIGHT_NEW;
+  const changed = memo.may ? wb.changedSince(sheet.id, memo.may.seen) : 'all';
+  let keys = memo.may?.keys;
+  if (changed === 'all' || !keys) {
+    keys = new Set<string>();
+    for (const [key, cell] of sheet.cells) if (mayNeed(cell, base)) keys.add(key);
+  } else
+    for (const key of changed) {
+      const cell = sheet.cells.get(key);
+      if (cell && mayNeed(cell, base)) keys.add(key);
+      else keys.delete(key);
+    }
+  memo.may = { seen: wb.version, keys };
+  return keys;
 }
 
 function sameNeeds(a: ReadonlyMap<string, number>, b: ReadonlyMap<string, number>): boolean {
