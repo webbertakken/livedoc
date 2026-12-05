@@ -69,6 +69,7 @@ import { FindReplaceContext, useFindReplace, useFindReplaceState } from './find-
 import { SpellCheckContext, useSpellCheckState } from './spelling/spell-check-state';
 import { SpreadsheetEmbedProvider } from './spreadsheet-embed';
 import { EmbedOpenBadge } from '@/components/chrome/EmbedChrome';
+import { useZoomablePage } from '@/lib/zoomable-page';
 import type { SpreadsheetPublishSource } from '@/lib/spreadsheet/publish-to-web';
 
 const NO_DOCUMENTS: readonly LinkDocument[] = [];
@@ -114,7 +115,9 @@ export function SpreadsheetSurface({
 }) {
   const bridge = useSheetsBridgeContext();
   const sheetBarPeers = useSheetBarPeers(bridge);
-  const root = useRef<HTMLElement | null>(null);
+  const root = useRef<HTMLDivElement | null>(null);
+  // Pinch zoom is the browser's own while a spreadsheet shows (surface.md "Accessibility", WCAG 1.4.4).
+  useZoomablePage('spreadsheet');
   // The open sheet's menu bindings, published up to the title row (surface.md "Menu bar").
   const [channel] = useState(createOfficeBindingsChannel);
   // The colour and line its borders draw in, kept as sheets are switched (formatting.md "Borders", D209).
@@ -178,9 +181,8 @@ export function SpreadsheetSurface({
   return (
     <SpreadsheetReviewContext.Provider value={reviewHere}>
       <SpreadsheetPrintContext.Provider value={printSource}>
-        <section
+        <div
           ref={root}
-          aria-label="Spreadsheet"
           className="office-shell absolute inset-0 flex flex-col bg-white dark:bg-slate-950"
         >
           {/* Full Screen hides the title row, menus and toolbar, keeping them mounted: their keys and dialogs go on. */}
@@ -275,7 +277,7 @@ export function SpreadsheetSurface({
             </SpreadsheetThemeProvider>
           </LinkDocumentsContext.Provider>
           <ImportReportDialog documentId={scope.documentId} />
-        </section>
+        </div>
       </SpreadsheetPrintContext.Provider>
     </SpreadsheetReviewContext.Provider>
   );

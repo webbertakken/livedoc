@@ -30,3 +30,9 @@ export async function textDocumentFileChooser(page: Page): Promise<FileChooser> 
   ]);
   return chooser;
 }
+
+// A sheet tab's ▾ (docs/specs/029-sheets/surface.md "Accessibility"): the pointer's way to its menu, hidden from a
+// screen reader, so found by its label as a pointer finds it.
+export function sheetTabArrow(page: Page, sheet: string): Locator {
+  return page.locator(`[data-sheet-tab-menu][aria-label="${sheet} menu"]`);
+}

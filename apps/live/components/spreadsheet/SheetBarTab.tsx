@@ -192,8 +192,9 @@ export function SheetBarTab({
         <button
           type="button"
           tabIndex={-1}
+          // The pointer's way to the menu; a tablist holds only tabs, and the tab itself opens it by the keyboard.
+          aria-hidden="true"
           aria-label={`${tab.name} menu`}
-          aria-haspopup="menu"
           data-sheet-tab-menu={tab.id}
           onClick={(e) => fromTab(e.currentTarget)}
           className={`mr-1 flex w-chip items-center justify-center rounded-control text-glyph text-slate-500 hover:bg-slate-300 dark:text-slate-400 dark:hover:bg-slate-700 ${

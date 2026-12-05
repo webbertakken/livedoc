@@ -211,7 +211,12 @@ Phone and tablet are the office shell's ([Office shell](../004-interface-design/
 ## Accessibility
 
 - Every band is a landmark (`banner`, `menubar`, `toolbar`, the grid as `grid`, the sheet bar as `tablist`), reached
-  with F6 in turn, and each control has its name.
+  with F6 in turn, and each control has its name. The title row is the page's one `banner`: the surface around it is
+  no named region.
+- The sheet bar's list holds only its tabs. A tab's ▾ is the pointer's way to its menu and is hidden from a screen
+  reader; the tab itself says it has a menu and opens it with Shift+F10 or the context menu key.
+- Pinch zoom is the browser's own: while a spreadsheet shows, its page drops the editor's pin on the viewport, as a
+  text document does (WCAG 1.4.4); the grid's own zoom is apart from it.
 - Keyboard reach, focus, contrast and reduced motion meet WCAG 2.2 AA; the grid's own rules are in
   [Grid and editing](grid-and-editing.md#accessibility).
 

@@ -16,6 +16,10 @@ const tabs = [
   { id: 't1', name: 'Sheet1' },
   { id: 't2', name: 'Costs' },
 ];
+// A tab's ▾, hidden from a screen reader (surface.md "Accessibility"): found by its label, as a pointer finds it.
+const menuArrow = (name: string) =>
+  document.querySelector<HTMLElement>(`[data-sheet-tab-menu][aria-label="${name} menu"]`)!;
+
 const ann = { id: 'ann', name: 'Ann', color: '#e11d48' };
 const bob = { id: 'bob', name: 'Bob', color: '#2563eb' };
 
@@ -118,10 +122,19 @@ describe('SheetBar changes', () => {
     expect(screen.queryByRole('button', { name: 'Add Sheet' })).toBeNull();
   });
 
+  // surface.md "Accessibility": the list holds only its tabs; each tab says it has a menu, its arrow is the pointer's.
+  it('holds only tabs in its list, each saying it has a menu', () => {
+    render(<SheetBar tabs={tabs} activeId="t1" onSelect={vi.fn()} actions={bar()} />);
+    const list = screen.getByRole('tablist', { name: 'Sheets' });
+    expect(within(list).queryAllByRole('button')).toEqual([]);
+    expect(within(list).getAllByRole('tab')).toHaveLength(2);
+    expect(screen.getByRole('tab', { name: 'Costs' }).getAttribute('aria-haspopup')).toBe('menu');
+  });
+
   it('opens a tab’s menu by its arrow, a right-click and Shift+F10, and runs its items', () => {
     const actions = bar();
     render(<SheetBar tabs={tabs} activeId="t1" onSelect={vi.fn()} actions={actions} />);
-    fireEvent.click(screen.getByRole('button', { name: 'Costs menu' }));
+    fireEvent.click(menuArrow('Costs'));
     fireEvent.click(menuItem('Duplicate'));
     expect(actions.duplicate).toHaveBeenCalledWith('t2');
     expect(screen.queryByText('Duplicate')).toBeNull();
@@ -139,7 +152,7 @@ describe('SheetBar changes', () => {
     const { unmount } = render(
       <SheetBar tabs={tabs} activeId="t1" onSelect={vi.fn()} actions={bar({ canChange: false })} />,
     );
-    fireEvent.click(screen.getByRole('button', { name: 'Sheet1 menu' }));
+    fireEvent.click(menuArrow('Sheet1'));
     for (const name of [
       'Delete',
       'Duplicate',
@@ -153,7 +166,7 @@ describe('SheetBar changes', () => {
       expect(menuItem(name).getAttribute('aria-disabled')).toBe('true');
     unmount();
     render(<SheetBar tabs={tabs.slice(0, 1)} activeId="t1" onSelect={vi.fn()} actions={bar()} />);
-    fireEvent.click(screen.getByRole('button', { name: 'Sheet1 menu' }));
+    fireEvent.click(menuArrow('Sheet1'));
     expect(menuItem('Delete').getAttribute('aria-disabled')).toBe('true');
     expect(menuItem('Hide Sheet').getAttribute('aria-disabled')).toBe('true');
     expect(menuItem('Duplicate').getAttribute('aria-disabled')).toBe(null);
@@ -161,7 +174,7 @@ describe('SheetBar changes', () => {
 
   it('opens no menu while the sheets are not reachable', () => {
     render(<SheetBar tabs={tabs} activeId="t1" onSelect={vi.fn()} />);
-    fireEvent.click(screen.getByRole('button', { name: 'Sheet1 menu' }));
+    fireEvent.click(menuArrow('Sheet1'));
     expect(screen.queryByRole('dialog')).toBeNull();
   });
 
@@ -241,14 +254,14 @@ describe('SheetBar colours and hidden sheets', () => {
       'rgb(26, 115, 232)',
     );
     // Move Left and Right count the tabs shown.
-    fireEvent.click(screen.getByRole('button', { name: 'Costs menu' }));
+    fireEvent.click(menuArrow('Costs'));
     expect(menuItem('Move Right').getAttribute('aria-disabled')).toBe('true');
   });
 
   it('hides a sheet from its menu', () => {
     const actions = bar();
     render(<SheetBar tabs={tabs} activeId="t1" onSelect={vi.fn()} actions={actions} />);
-    fireEvent.click(screen.getByRole('button', { name: 'Costs menu' }));
+    fireEvent.click(menuArrow('Costs'));
     fireEvent.click(menuItem('Hide Sheet'));
     expect(actions.hide).toHaveBeenCalledWith('t2');
   });
@@ -264,13 +277,13 @@ describe('SheetBar colours and hidden sheets', () => {
         looks={{ t2: { colour: '#1a73e8' } }}
       />,
     );
-    fireEvent.click(screen.getByRole('button', { name: 'Costs menu' }));
+    fireEvent.click(menuArrow('Costs'));
     fireEvent.click(menuItem('Change Colour'));
     const picker = () => screen.getByRole('group', { name: 'Colour of Costs' });
     fireEvent.click(within(picker()).getByRole('button', { name: 'Reset' }));
     expect(actions.colour).toHaveBeenCalledWith('t2', null);
     expect(screen.queryByRole('group', { name: 'Colour of Costs' })).toBeNull();
-    fireEvent.click(screen.getByRole('button', { name: 'Sheet1 menu' }));
+    fireEvent.click(menuArrow('Sheet1'));
     fireEvent.click(menuItem('Change Colour'));
     fireEvent.click(
       within(screen.getByRole('group', { name: 'Colour of Sheet1' })).getAllByRole('button', {
@@ -347,11 +360,11 @@ describe('SheetBar Copy To', () => {
         copyTo={copyTo}
       />,
     );
-    fireEvent.click(screen.getByRole('button', { name: 'Costs menu' }));
+    fireEvent.click(menuArrow('Costs'));
     fireEvent.click(menuItem('Copy To'));
     fireEvent.click(menuItem('New Spreadsheet'));
     expect(copyTo.copy).toHaveBeenCalledWith('t2', { kind: 'new' });
-    fireEvent.click(screen.getByRole('button', { name: 'Costs menu' }));
+    fireEvent.click(menuArrow('Costs'));
     fireEvent.click(menuItem('Copy To'));
     fireEvent.click(menuItem('Existing Spreadsheet'));
     expect(copyTo.pick).toHaveBeenCalledWith('t2');
@@ -384,11 +397,11 @@ describe('SheetBar moves', () => {
   it('moves a sheet one place from its menu, dimmed at the end it cannot pass', () => {
     const actions = bar();
     render(<SheetBar tabs={tabs} activeId="t1" onSelect={vi.fn()} actions={actions} />);
-    fireEvent.click(screen.getByRole('button', { name: 'Sheet1 menu' }));
+    fireEvent.click(menuArrow('Sheet1'));
     expect(menuItem('Move Left').getAttribute('aria-disabled')).toBe('true');
     fireEvent.click(menuItem('Move Right'));
     expect(actions.moveBy).toHaveBeenCalledWith('t1', 1);
-    fireEvent.click(screen.getByRole('button', { name: 'Costs menu' }));
+    fireEvent.click(menuArrow('Costs'));
     fireEvent.click(menuItem('Move Left'));
     expect(actions.moveBy).toHaveBeenLastCalledWith('t2', -1);
   });
@@ -496,7 +509,7 @@ describe('SheetBar forms', () => {
         formLinks={{ takes: new Set(['t2']), unlink }}
       />,
     );
-    fireEvent.click(screen.getByRole('button', { name: 'Sheet1 menu' }));
+    fireEvent.click(menuArrow('Sheet1'));
     expect(screen.queryByText('Unlink Form')).toBeNull();
     fireEvent.keyDown(document.activeElement ?? document.body, { key: 'Escape' });
     unmount();
@@ -509,7 +522,7 @@ describe('SheetBar forms', () => {
         formLinks={{ takes: new Set(['t2']), unlink }}
       />,
     );
-    fireEvent.click(screen.getByRole('button', { name: /^Costs.* menu$/ }));
+    fireEvent.click(menuArrow('Costs'));
     fireEvent.click(menuItem('Unlink Form'));
     expect(unlink).toHaveBeenCalledWith('t2');
     second.unmount();
@@ -522,7 +535,7 @@ describe('SheetBar forms', () => {
         formLinks={{ takes: new Set(['t2']), unlink: null }}
       />,
     );
-    fireEvent.click(screen.getByRole('button', { name: /^Costs.* menu$/ }));
+    fireEvent.click(menuArrow('Costs'));
     expect(menuItem('Unlink Form').getAttribute('aria-disabled')).toBe('true');
   });
 });
