@@ -1,0 +1,150 @@
+// What a Round layout checks before a child cluster stands somewhere round its parent
+// (docs/specs/009-elements/mind-node.md "Round: a map that reads as a circle"): its boxes clear of every other, its
+// line from the parent past every box, and the lines already drawn past its boxes. Shared by the ring arrangement
+// (mind-layout-fan.ts) and the packing round the root (mind-fan-pack.ts). Pure geometry.
+
+import type { MindPoint } from './mind-layout-tree';
+import type { MindGaps } from './mind-flow';
+import {
+  TAU,
+  crosses,
+  overlaps,
+  pointAt,
+  segmentNear,
+  shift,
+  spokeBetween,
+  type Box,
+  type Segment,
+} from './mind-flower-geometry';
+import type { ShapeElement } from './index';
+
+/** A node and everything under it, laid out round the node's centre. */
+export type Cluster = {
+  node: ShapeElement;
+  /** Every box of the cluster, the node's own first. */
+  boxes: Box[];
+  /** Every line inside the cluster. */
+  lines: Segment[];
+  /** How far the cluster reaches from the node's centre. */
+  reach: number;
+  /** The box round all of its boxes. */
+  bounds: Box;
+  /** The node's children, each a cluster standing with its node's centre at `at`. */
+  children: { cluster: Cluster; at: MindPoint }[];
+};
+
+/** Where a node's children may stand round it: from `start`, clockwise through `span`; `back` is the direction the
+ *  line from its own parent comes in from, kept clear (none for the root). */
+export type Sector = { start: number; span: number; back: number | null };
+
+export type Placed = {
+  cluster: Cluster;
+  at: MindPoint;
+  boxes: Box[];
+  lines: Segment[];
+  spoke: Segment;
+  /** The box round all of the cluster's boxes, where it stands. */
+  bounds: Box;
+};
+
+/** The directions a cluster is planned for, round the turn: a plan stands in for half a step either side. */
+export const DIRECTIONS = 36;
+export const DIRECTION = TAU / DIRECTIONS;
+
+export const ORIGIN: MindPoint = { x: 0, y: 0 };
+
+export const shiftLine = (s: Segment, by: MindPoint): Segment => ({
+  from: { x: s.from.x + by.x, y: s.from.y + by.y },
+  to: { x: s.to.x + by.x, y: s.to.y + by.y },
+});
+
+/** How far `p` is from the segment `a`-`b`. */
+export function distanceToSegment(p: MindPoint, a: MindPoint, b: MindPoint): number {
+  const dx = b.x - a.x;
+  const dy = b.y - a.y;
+  const length = dx * dx + dy * dy;
+  const t =
+    length === 0 ? 0 : Math.max(0, Math.min(1, ((p.x - a.x) * dx + (p.y - a.y) * dy) / length));
+  return Math.hypot(p.x - (a.x + t * dx), p.y - (a.y + t * dy));
+}
+
+/**
+ * Whether a child cluster standing at `at` clears its parent, the line coming in to the parent, and the children
+ * already placed with their lines. Tests run in the child's own frame where they can, and on whole bounds first, so
+ * a candidate far from everything costs a handful of comparisons.
+ */
+export function fits(
+  cluster: Cluster,
+  at: MindPoint,
+  own: Box,
+  back: number | null,
+  placed: readonly Placed[],
+  gaps: MindGaps,
+): boolean {
+  const clear = gaps.sibling / 2;
+  const margin = gaps.child;
+  const away = { x: -at.x, y: -at.y };
+  const mine = shift(cluster.bounds, at);
+  // A line, given where it stands, against the cluster's boxes in the cluster's own frame.
+  const hits = (line: Segment, skipOwn: boolean) => {
+    const rel = shiftLine(line, away);
+    if (!segmentNear(rel, cluster.bounds, clear)) return false;
+    return cluster.boxes.some(
+      (b, i) => !(skipOwn && i === 0) && crosses(rel.from, rel.to, b, clear),
+    );
+  };
+  if (overlaps(mine, own, margin) && cluster.boxes.some((b) => overlaps(shift(b, at), own, margin)))
+    return false;
+  const spoke = spokeBetween(own, shift(cluster.boxes[0]!, at));
+  // The line to the child passes none of the child's own children.
+  if (hits(spoke, true)) return false;
+  if (back !== null) {
+    // The line coming in to the parent comes from about `back`: every direction within half a plan's step.
+    for (const d of [-DIRECTION / 2, 0, DIRECTION / 2]) {
+      if (hits({ from: ORIGIN, to: pointAt(1e6, back + d) }, false)) return false;
+    }
+  }
+  let lines: Segment[] | null = null;
+  for (const p of placed) {
+    if (distanceToSegment(at, p.spoke.from, p.spoke.to) < cluster.reach + margin) {
+      if (hits(p.spoke, false)) return false;
+    }
+    if (distanceToSegment(p.at, spoke.from, spoke.to) < p.cluster.reach + margin) {
+      if (
+        segmentNear(spoke, p.bounds, clear) &&
+        p.boxes.some((b) => crosses(spoke.from, spoke.to, b, clear))
+      )
+        return false;
+    }
+    // Only what lies where the two clusters' bounds meet can touch.
+    if (!overlaps(mine, p.bounds, margin)) continue;
+    const theirs = p.boxes.filter((t) => overlaps(t, mine, margin));
+    const near = cluster.boxes
+      .map((b) => shift(b, at))
+      .filter((b) => overlaps(b, p.bounds, margin));
+    if (near.some((b) => theirs.some((t) => overlaps(b, t, gaps.sibling)))) return false;
+    for (const l of p.lines) {
+      if (segmentNear(l, mine, clear) && near.some((b) => crosses(l.from, l.to, b, clear)))
+        return false;
+    }
+    lines ??= cluster.lines.map((l) => shiftLine(l, at));
+    for (const l of lines) {
+      if (segmentNear(l, p.bounds, clear) && theirs.some((t) => crosses(l.from, l.to, t, clear)))
+        return false;
+    }
+  }
+  return true;
+}
+
+/** A child cluster as it stands at `at` round its parent `own`. */
+export function placedAt(cluster: Cluster, at: MindPoint, own: Box): Placed {
+  const boxes = cluster.boxes.map((b) => shift(b, at));
+  return {
+    cluster,
+    at,
+    boxes,
+    lines: cluster.lines.map((l) => shiftLine(l, at)),
+    spoke: spokeBetween(own, boxes[0]!),
+    bounds: shift(cluster.bounds, at),
+  };
+}
