@@ -66,6 +66,7 @@ import { useSpreadsheetDetails } from './useSpreadsheetDetails';
 import { SPREADSHEET_NEW_ACTIONS } from '@/lib/spreadsheet/spreadsheet-new-actions';
 import { spreadsheetSaveAction } from '@/lib/spreadsheet/spreadsheet-save-action';
 import { useToast } from '@/hooks/ui/useToast';
+import { SPREADSHEET_HELP_ACTIONS } from '@/lib/spreadsheet/spreadsheet-help-actions';
 
 const FORMAT_PILL = { ods: '.ODS', fods: '.FODS', xlsx: '.XLSX' } as const;
 const FORMAT_TITLE = {
@@ -246,6 +247,8 @@ export function SpreadsheetTitleRow({
     ...SPREADSHEET_NEW_ACTIONS,
     // Ctrl+S: every change is already saved (D812).
     ...spreadsheetSaveAction(toast.info),
+    // Help › Function List: the help centre's function reference.
+    ...SPREADSHEET_HELP_ACTIONS,
     ...grid.actions,
     ...suggestionControlActions(suggestionControls, scope.ownerId),
     ...notifications.actions,

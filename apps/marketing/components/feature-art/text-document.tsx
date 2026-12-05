@@ -17,9 +17,11 @@ import {
   SURFACE,
   TEAMMATE,
   TextLines,
+  Words,
   YOU,
 } from './mode-parts';
 import { EMERALD, ROSE, SKY } from './shared';
+import { FileFormatsArt } from './file-formats';
 
 // The page: white paper in light, the editor's dark paper in dark.
 const PAPER = 'fill-white stroke-slate-200 dark:fill-[#1e1f20] dark:stroke-slate-800';
@@ -44,29 +46,6 @@ function Paper({ x, y, w, h }: { x: number; y: number; w: number; h: number }) {
       fill="#fff"
       stroke="#e2e8f0"
     />
-  );
-}
-
-/** A line of the writing set as text, in the document's own sans. */
-function Words({
-  x,
-  y,
-  text,
-  size = 4.6,
-  weight,
-  className = INK,
-}: {
-  x: number;
-  y: number;
-  text: string;
-  size?: number;
-  weight?: number;
-  className?: string;
-}) {
-  return (
-    <text className={className} x={x} y={y} fontSize={size} fontWeight={weight} fill="#1e293b">
-      {text}
-    </text>
   );
 }
 
@@ -498,72 +477,20 @@ export function DocTablesArt() {
 
 /** Real Word and OpenDocument files: a .docx and an .odt opened as they are, and the formats it downloads to. */
 export function DocFilesArt() {
-  const formats = [
-    'Microsoft Word (.docx)',
-    'OpenDocument format (.odt)',
-    'PDF document (.pdf)',
-    'EPUB Publication (.epub)',
-    'Markdown (.md)',
-  ];
   return (
-    <Stage canvas={false}>
-      {/* The two files, each kept in the format it came in. */}
-      {[
-        { y: 14, label: 'DOCX', name: 'Brief.docx', tone: '#2563eb' },
-        { y: 52, label: 'ODT', name: 'Minutes.odt', tone: '#0d9488' },
-      ].map((file) => (
-        <g key={file.label}>
-          <path
-            className="fill-white stroke-slate-300 dark:fill-slate-800 dark:stroke-slate-600"
-            d={`M18 ${file.y}h18l7 7v23H18z`}
-            strokeWidth="0.7"
-            fill="#fff"
-            stroke="#cbd5e1"
-          />
-          <rect x="21" y={file.y + 16} width="19" height="7" rx="1.2" fill={file.tone} />
-          <text
-            x="30.5"
-            y={file.y + 21.4}
-            textAnchor="middle"
-            fontSize="4.2"
-            fontWeight="800"
-            fill="#fff"
-          >
-            {file.label}
-          </text>
-          <Words x={48} y={file.y + 17} text={file.name} size={4.8} weight={600} />
-        </g>
-      ))}
-      <path
-        className="stroke-slate-300 dark:stroke-slate-600"
-        d="M92 48h22"
-        stroke="#cbd5e1"
-        strokeWidth="0.9"
-        strokeLinecap="round"
-      />
-      <path className="fill-slate-300 dark:fill-slate-600" d="M116 48l-4-2.6v5.2z" fill="#cbd5e1" />
-
-      {/* File > Download, its formats listed as the menu lists them; Word in play. */}
-      <rect className={SURFACE} x="126" y="8" width="132" height="80" rx="4" strokeWidth="0.6" />
-      <Words x={134} y={19} text="Download" size={4.8} weight={700} />
-      {formats.map((label, i) => (
-        <g key={label}>
-          {i === 0 ? (
-            <rect
-              className="fa-f-ring fill-sky-50 dark:fill-sky-500/15"
-              style={at(0.8)}
-              x="130"
-              y={24 + i * 12}
-              width="124"
-              height="10"
-              rx="2"
-              fill="#f0f9ff"
-            />
-          ) : null}
-          <Words x={136} y={31 + i * 12} text={label} size={4.6} />
-        </g>
-      ))}
-    </Stage>
+    <FileFormatsArt
+      files={[
+        { label: 'DOCX', name: 'Brief.docx', tone: '#2563eb' },
+        { label: 'ODT', name: 'Minutes.odt', tone: '#0d9488' },
+      ]}
+      formats={[
+        'Microsoft Word (.docx)',
+        'OpenDocument format (.odt)',
+        'PDF document (.pdf)',
+        'EPUB Publication (.epub)',
+        'Markdown (.md)',
+      ]}
+    />
   );
 }
 
