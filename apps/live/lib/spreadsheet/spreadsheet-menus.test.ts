@@ -252,6 +252,8 @@ describe('spreadsheetMenus', () => {
       'report-abuse',
       'privacy-policy',
       'terms-of-service',
+      // Help › Function List: the function reference (contextual-help-links.md "Spreadsheets").
+      'function-list',
       'keyboard-shortcuts',
     ]);
   });

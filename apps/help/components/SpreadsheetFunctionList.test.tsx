@@ -39,9 +39,9 @@ describe('SpreadsheetFunctionList', () => {
 
   it('lists every built function once, with what it does', () => {
     const rows = [...render().querySelectorAll('tbody tr')];
-    const names = rows.map((row) => row.querySelector('code')!.textContent!.split('(')[0]);
+    const names = rows.map((row) => row.querySelector('code')!.textContent.split('(')[0]);
     expect(names.sort()).toEqual([...FUNCTION_NAMES].sort());
-    const sum = rows.find((row) => row.textContent!.startsWith('SUM('))!;
+    const sum = rows.find((row) => row.textContent.startsWith('SUM('))!;
     expect(sum.textContent).toContain(FUNCTION_DOCS.SUM!.summary);
   });
 });
