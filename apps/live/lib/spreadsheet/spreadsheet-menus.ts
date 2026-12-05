@@ -190,7 +190,9 @@ function fileMenu(format: WorkbookFormat): OfficeMenu {
     }),
     SEPARATOR,
     built('rename', 'Rename', 'edit'),
-    item('move-to-bin', 'Move to Bin', 'edit', { keywords: ['delete', 'trash'] }),
+    // LiveDoc's Trash, bound by the shell where the session may delete (files-and-print.md "Copies, sharing and
+    // publishing").
+    built('move-to-trash', 'Move to Trash', 'edit', { keywords: ['delete', 'bin'] }),
     SEPARATOR,
     submenu('version-history', 'Version History', [
       built('name-current-version', 'Name Current Version', 'edit'),
@@ -515,12 +517,12 @@ const HELP_MENU = menu('help', 'Help', [
     keywords: ['tool finder'],
   }),
   SEPARATOR,
-  item('help', 'Help', 'view'),
+  built('help', 'Help', 'view'),
   // Where the deployment takes abuse reports (docs/specs/016-platform/abuse-reports.md "Where"); anyone's.
   officeReportAbuseItem('Report Abuse'),
   SEPARATOR,
-  item('privacy-policy', 'Privacy Policy', 'view'),
-  item('terms-of-service', 'Terms of Service', 'view'),
+  built('privacy-policy', 'Privacy Policy', 'view'),
+  built('terms-of-service', 'Terms of Service', 'view'),
   SEPARATOR,
   item('function-list', 'Function List', 'view'),
   built('keyboard-shortcuts', 'Keyboard Shortcuts', 'view', {
