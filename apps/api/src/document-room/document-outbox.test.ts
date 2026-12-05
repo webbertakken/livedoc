@@ -270,6 +270,27 @@ describe('the content search rows the drain writes', () => {
       info.mockRestore();
     });
 
+    it('reads only the rows holding cells, however many rows the sheet has', async () => {
+      const { env, room, d1 } = harness(D);
+      spreadsheet(room);
+      const rows = Array.from({ length: 50_000 }, (_, i) => `r${i}`);
+      room
+        .prepare("UPDATE sheets SET layout = ? WHERE id = 's1'")
+        .run(JSON.stringify({ rows, cols: ['c1'] }));
+      room.exec(
+        `INSERT INTO sheet_cells (document_id, sheet_id, row_id, col_id, input) VALUES ('${D}', 's1', 'r49999', 'c1', '{"s":"Last"}')`,
+      );
+      const info = vi.spyOn(console, 'info').mockImplementation(() => {});
+      await drainOutbox(env, D);
+      expect(searchRows(d1)[0]?.text).toBe('Budget\nLast');
+      expect(info).toHaveBeenCalledWith('[search] sheet.inputs.read', {
+        sheetId: 's1',
+        rows: 1,
+        of: 1,
+      });
+      info.mockRestore();
+    });
+
     it("leaves out a sheet made on a diagram's Sheet tab that no element frames any more", async () => {
       const { env, room, d1 } = harness(D);
       addTabs(room, 1);
