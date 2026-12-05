@@ -25,7 +25,7 @@ export function NamedFunctionHint({
   return (
     <div
       role="note"
-      className="absolute left-0 top-full z-20 mt-1 w-80 rounded-menu border py-2 pl-3 pr-8 text-body shadow-lg"
+      className="absolute left-0 top-full z-20 mt-1 w-80 rounded-menu border py-2 pl-3 pr-6 text-body shadow-lg"
       style={{
         backgroundColor: c.palette.surface,
         borderColor: c.palette.border,
