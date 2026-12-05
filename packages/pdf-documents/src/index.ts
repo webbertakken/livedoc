@@ -181,6 +181,8 @@ export type {
   PdfProperties,
   PdfRefusal,
   TextSelection,
+  TextBoxEdit,
+  TextBoxLaidOut,
 } from './engine-contract';
 export { EmbeddedFile, type EmbeddedFileInput, type EmbeddedFiles } from './embedded-file';
 export type { FieldOption, PageField, PdfFieldType } from './file-field';
@@ -252,6 +254,16 @@ export {
   type TextBox,
   type TextBoxContext,
 } from './text-boxes';
+export { BoxText, type BoxRun } from './box-text';
+export { TextBoxShape, type BoxAlign } from './text-box-shape';
+export {
+  BoxLayout,
+  PDF_TEXT_ASCENT_EM,
+  PDF_TEXT_DESCENT_EM,
+  type BoxBounds,
+  type Caret,
+  type LaidLine,
+} from './box-layout';
 export {
   FILL_MARKS,
   FILL_MARK_LABELS,

@@ -1,6 +1,9 @@
 // The one interface a PDF is read, drawn and written through (docs/specs/035-pdf-documents/security.md "The
 // boundary", opening.md "What is read", saving.md): the surface, the api and the CLI speak only this, never the
 // library beneath it. Every value that crosses it is typed and bounded; nothing of a file crosses as markup.
+import type { BoxLayout } from './box-layout';
+import type { TextBoxShape } from './text-box-shape';
+import type { BoxText } from './box-text';
 import type { CommentsExported, CommentsFileFormat, CommentsImported } from './comments-file';
 import type { EmbeddedFiles } from './embedded-file';
 import type { FileThread } from './file-threads';
@@ -226,6 +229,20 @@ export type Flattened = {
   readonly markIds: readonly string[];
 };
 
+/** A text box typed in (editing-text.md "Typing"): its page, its fragments a line as it was read, and its words now. */
+export type TextBoxEdit = {
+  readonly page: number;
+  readonly lines: readonly (readonly number[])[];
+  readonly text: BoxText;
+};
+
+/** A box typed in, laid out against its page's fonts: in its direction's frame, with the characters no font could draw. */
+export type TextBoxLaidOut = {
+  readonly shape: TextBoxShape;
+  readonly layout: BoxLayout;
+  readonly missing: number;
+};
+
 /**
  * Where the engine writes what it decided (security.md "Logging and telemetry"): a fingerprint made of the engine's
  * own words, counts and names, never of anything a file wrote.
@@ -303,6 +320,13 @@ export type PdfEngine = {
    * geometry; null where there is no such page.
    */
   pageTextBoxes(index: number): Promise<PageTextBoxes | null>;
+  /**
+   * The text boxes typed in (editing-text.md "Typing"), drawn into every page, tile and thumbnail from now on, each
+   * box's fragments taken out and its words laid out in their place; answers each laid out, in order, null for one
+   * whose page or fragments are not there. None until asked, and none again for a file opened after. The file is
+   * never changed.
+   */
+  showTextEdits(edits: readonly TextBoxEdit[]): Promise<readonly (TextBoxLaidOut | null)[]>;
   /**
    * The size and kind of face of the page's own text nearest a place (fields.md "Placing a fill mark": Text); null
    * where the page has no text, or there is no such page.

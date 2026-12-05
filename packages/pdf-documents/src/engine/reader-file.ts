@@ -2,6 +2,7 @@
 // copied in, and everything read of the file is read through here. The read-*.ts files beside it each read one part
 // of the file, typed and bounded on the way out.
 import type { WrappedPdfiumModule } from '@embedpdf/pdfium';
+import type { HeldTextEdit } from './text-edits';
 import { PDF_MAX_COORDINATE, PDF_MAX_PAGE_POINTS } from '../limits';
 import type { ShownFields } from './show-fields';
 
@@ -58,6 +59,8 @@ export class ReaderFile {
   darkStep: DarkStep | null = null;
   /** The file's own marks its pages are drawn without, by id (marks.md "Changing a mark"). */
   marksHidden: ReadonlySet<string> = new Set();
+  /** The text boxes typed in, by page index, as its pages are drawn (editing-text.md "Typing"). */
+  textEdits: ReadonlyMap<number, readonly HeldTextEdit[]> = new Map();
   /** The values people filled in, as the form shows them (fields.md "Filling"); null until any is shown. */
   shownFields: ShownFields | null = null;
 
@@ -217,6 +220,7 @@ export class ReaderFile {
   forget(): void {
     this.photographs.clear();
     this.marksHidden = new Set();
+    this.textEdits = new Map();
     this.shownFields = null;
     this.doc = 0;
     this.memory = 0;

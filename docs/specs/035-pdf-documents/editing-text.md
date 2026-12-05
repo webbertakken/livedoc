@@ -1,7 +1,9 @@
 # Editing text
 
-**Status: specified; a first slice is built.** Built: entering Editing groups each page's text into text boxes,
-outlined over the page, and leaving it shows the page as written. Nothing is typed, formatted or written yet.
+**Status: specified; first slices are built.** Built: entering Editing groups each page's text into text boxes,
+outlined over the page, and leaving it shows the page as written; a press in a box places a caret, and typing,
+deleting and replacing reflow the box, drawn by the engine for the person typing. Nothing is shared, formatted or
+written yet.
 
 Real editing of a PDF page's own text: the mode Webber asked for beside reading and marking (ruling C2's Editing). A
 PDF holds no lines and no paragraphs, only positioned fragments in fonts that are mostly subsets, so this spec says
@@ -51,6 +53,24 @@ Entering Editing groups each page's text into **text boxes**: lines and paragrap
   drag, double press (word), triple press (paragraph), and the usual keys.
 - **Reflow inside the box**: a line that grows or shrinks re-breaks the box's lines, keeping its width, alignment,
   leading and first-line indent as measured from the fragments; the box grows or shrinks at its bottom edge.
+- **What is measured** `(default)`: the width is the box's widest line; the leading is the middle of its lines' steps,
+  or 1.2 of the size for one line; the indent is how far the first line stands in from the others.
+  The alignment is justified where every line but the last ends at the right edge and starts at the left, right where
+  every line ends at the right edge, centred where every line's middle is the box's, else left; edges agree within
+  `PDF_TEXT_EDGE_SLACK_EM`, and one line reads as left.
+- **Line breaking** `(default)`: as many words as fit on a line, broken at spaces; a word wider than the box breaks
+  between characters; spaces at a line's end hang past its edge, never drawn; Enter (⇧Enter alike) breaks the line
+  there. A justified line stretches its spaces to the edge, its last line and one Enter ends left.
+- **Each character keeps its look**: the box's text is its fragments' characters in reading order, each in the look
+  of the fragment it came from, a space between fragments the reader reads one between, and one between lines.
+  Typed text takes the look of the character before the caret, or after it at the box's start.
+- **Drawn by the engine**: each change shows as the engine draws it, the box's fragments taken out of the engine's
+  copy of the page and its new lines put in, one text object a run of one look a line; the stored file is never
+  touched by drawing. The page under the caret is drawn again at once, others as they come into view.
+- **The caret and the selection** are LiveDoc's own, drawn where the laid-out characters lie, the caret the height of
+  its line's size, the selection a tint a line, both at the box's angle, in the page's own colours `(default)`.
+- **Leaving a box**: Escape, a press outside it, or ⇥. A box left empty draws nothing: its fragments are taken out
+  `(default)`.
 - **Nothing outside the box moves.** A PDF page does not flow: a box that grows over what is below it shows a warning
   edge and the tooltip "This text now overlaps what is below it.", and is left to the person to move or resize.
 - **Typed text takes the look at the caret**: font, size, colour, weight, slant, character spacing and horizontal
@@ -177,6 +197,7 @@ replace it silently.
 | **Viewer**      | Nothing                                                           |
 
 Gated on the session's `can` (`pdfEdits`), and checked by the room on the roots an update touches.
+A Participant and a Viewer never reach Editing, so no box takes their caret.
 
 ## Keyboard and accessibility
 
@@ -184,6 +205,8 @@ Gated on the session's `can` (`pdfEdits`), and checked by the room on the roots 
   a key or a menu item.
 - A box is a text field to assistive technology, named by its first words, with its page; its notices (overlap,
   substitute font) are its description and are announced once.
+- The caret's text field holds the box's text, so the browser's own keys, input methods, spelling and undo work in it;
+  ↑ and ↓, Home and End move along the box's own lines as drawn `(default)`.
 - Split and Join are menu items, not only gestures.
 
 ## Telemetry and observability

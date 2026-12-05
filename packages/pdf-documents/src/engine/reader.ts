@@ -16,8 +16,11 @@ import type {
   PagePoint,
   PdfOpened,
   PdfRefusal,
+  TextBoxEdit,
+  TextBoxLaidOut,
   TextSelection,
 } from '../engine-contract';
+import { layTextEdit, type HeldTextEdit } from './text-edits';
 import type { EmbeddedFiles } from '../embedded-file';
 import type { PageField } from '../file-field';
 import type { PageTags } from '../page-tags';
@@ -106,6 +109,22 @@ export class PdfReader {
   /** The file's own marks its pages are drawn without from now on, by id; none again once another file opens. */
   hideMarks(ids: readonly string[]): void {
     this.file.marksHidden = new Set(ids);
+  }
+
+  /**
+   * The text boxes typed in, laid out and drawn into its pages from now on (editing-text.md "Typing"); each laid out,
+   * null for one whose page or fragments are not there.
+   */
+  showTextEdits(edits: readonly TextBoxEdit[]): (TextBoxLaidOut | null)[] {
+    const held = new Map<number, HeldTextEdit[]>();
+    this.file.textEdits = new Map();
+    const laid = edits.map((edit) => {
+      const lay = layTextEdit(this.file, edit);
+      if (lay) held.set(edit.page, [...(held.get(edit.page) ?? []), lay.held]);
+      return lay?.laidOut ?? null;
+    });
+    this.file.textEdits = held;
+    return laid;
   }
 
   /**
