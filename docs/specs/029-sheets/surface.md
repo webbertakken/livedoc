@@ -290,6 +290,8 @@ Phone and tablet are the office shell's ([Office shell](../004-interface-design/
   its cells from their old place; an Editor's paste only (default).
 - **D156** One date dragged by the fill handle: Continues by the day, as Google's and Excel's do; Ctrl copies it
   (default).
+- **D817** A shortcut row with no keys of its own: Built by its menu item, reached by the menu's Alt key and the
+  arrows; Google's letters inside a menu are not kept (default).
 - **D157** Ctrl+Alt+= and Ctrl+Alt+- over cells: A menu at the active cell with the four inserts or deletes; over
   whole rows or columns they act at once (default).
 - **D158** The Resize dialog's sizes: A row from 18 px, a column from 24 px, both to 2,000 px; a number past either
