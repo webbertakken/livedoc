@@ -592,12 +592,20 @@ as a round bouquet of its ideas: every node a small fan of its own children.
   Which branches stand behind follows from the sizes: the choice that makes the circle round the whole map smallest
   (default D713).
   Up to about nine branches of a size that is none of them, a single ring; from ten on every second one.
+  A back branch looks no wider from the root than the turn between its two front neighbours, so the bigger branches
+  stand in front.
   With few or small branches every branch touches the root, and the turn left over is shared equally between them.
   The seam on the root's west side halves the turn between the last branch and the first, so a lone first branch
   points east.
 - **A line from the root crosses no other branch's flower.**
   The line from the root to a branch stays outside the outline drawn round every other branch and all that is under
   it (default D714).
+  A branch's own children keep clear of the very line the root draws to it.
+- **A flower may keep a side open.**
+  A front branch may leave its far side clear and a back branch its near side, so the two fit into each other and
+  stand closer.
+  Children are still read clockwise from the line coming in: the open side is passed over, not reordered.
+  Both stand as whole flowers until a variant is chosen (default D716).
 - **Nothing overlaps and no line runs behind a box.**
   Every box keeps clear of every other, and every connector passes no box but its two ends.
 - **Boxes keep their size.**
@@ -1045,11 +1053,17 @@ The code cites each by its id.
 - **D712** Round's search: each child planned for 36 directions round its parent; children swept round in steps of
   20 px along their ring (0.004 to 0.06 rad) (default).
 - **D713** Round's ranks: who stands behind is decided with each branch counted as a disc of its reach; every choice
-  with no two back branches neighbours is compared up to 18 branches, above that only none and every second;
-  ties go to the fewer back branches, then the first in reading order (default).
+  with no two back branches neighbours is compared up to 18 branches; above that none and every second are, and the
+  best of them is improved one branch at a time; ties go to the fewer back branches, then the first in reading order
+  (default).
 - **D714** Round's shadows: the outline is the convex hull of the branch's boxes; a shadow is read from the root's
   centre and from the middles of its four faces, the widest counting; a line keeps half the sibling gap from a box
   (default).
-- **D715** Round's notch: a back branch slides out along its seam in steps of 8 px, then settles to 1 px; a branch
-  may stand up to 0.15 rad from the direction it was planned for; a placement the checks refuse falls back to a
-  single rank, then to rings (default).
+- **D715** Round's notch: a back branch slides out along its seam in steps of 8 px, then settles to 1 px; a seam with
+  no line through it from any of the root's faces is opened by 0.01 rad at a time, to 0.12 rad at most; a branch may
+  stand up to 0.15 rad from the direction it was planned for, planned again at most ten times; a placement the checks
+  refuse falls back to a single rank, then to rings (default).
+- **D716** Round's open sides: a front branch's far side and a back branch's near side are open by 0, whole
+  flowers, until a variant is chosen (default).
+- **D717** Round's lines on whole pixels: a line within a pixel of a box's diagonal may leave by either face once
+  positions are rounded, and both are kept clear (default).

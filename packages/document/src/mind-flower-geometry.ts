@@ -1,4 +1,4 @@
-// The geometry the Round layout works in (mind-layout-flower.ts): boxes and lines relative to a centre, and the
+// The geometry the Round layout works in (mind-layout-fan.ts): boxes and lines relative to a centre, and the
 // tests that keep them apart. Pure.
 
 import type { MindPoint } from './mind-layout-tree';
