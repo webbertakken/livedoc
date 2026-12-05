@@ -12,11 +12,10 @@ import { NATIVE_ADAPTERS } from './native/registry';
 // What a merge of the adapter's files merges, as the report says it.
 const mergesOf = (adapter: string) => NATIVE_ADAPTERS.find((a) => a.kind === adapter)!.merges;
 
-// What a native file is read as, by its extension: "a text document", "a spreadsheet".
+// What a native file is read as, by its extension: "a text document", "a spreadsheet", "a PDF document".
 const nounOfPath = (path: string) => {
   const extension = path.slice(path.lastIndexOf('.')).toLowerCase();
-  const adapter = NATIVE_ADAPTERS.find((a) => a.extensions.includes(extension))!;
-  return `a ${adapter.kind.replace(/-/g, ' ')}`;
+  return NATIVE_ADAPTERS.find((a) => a.extensions.includes(extension))!.noun;
 };
 
 export type LineContext = {
@@ -71,10 +70,17 @@ function nativeRefuseLine(
       return `? ${p}: not sent: ${action.detail}; kept, never written over`;
     case 'not-deleted':
       return `? ${p}: not deleted: ${action.detail}; put it back, or delete the document in LiveDoc`;
+    // A kind changed whole (files-print-and-sync.md "Repository sync"): one side is kept whole.
+    case 'conflict':
+      return `! ${p}: changed here and in LiveDoc; nothing sent or written. Keep one whole: livedoc sync --take file ${p}, or --take livedoc ${p}`;
     default:
       return `! ${p}: not moved, ${lc.pathOf(action.detail!)} is already there and livedoc did not write it; kept. Move or rename that file, then livedoc sync`;
   }
 }
+
+// Changes in LiveDoc a written file does not hold (a PDF the command line could not bake): said on its line.
+const lacking = (lacks: number | undefined): string[] =>
+  lacks ? [`${plural(lacks, 'change')} in LiveDoc not in this file`] : [];
 
 function nativeWriteLine(
   action: Extract<SyncAction, { kind: 'native-write' }>,
@@ -82,13 +88,17 @@ function nativeWriteLine(
 ): string {
   const head = `${lc.pathOf(action.path)}  ${quoted(action.name)}`;
   const { from, to } = action.rev;
-  if (action.reason === 'new') return `+ ${head} · rev ${to}`;
+  if (action.reason === 'new')
+    return [`+ ${head} · rev ${to}`, ...lacking(action.lacks)].join(' · ');
   if (action.reason === 'restored')
-    return `+ ${head} · written again: changed in LiveDoc since · rev ${from}→${to}`;
+    return [
+      `+ ${head} · written again: changed in LiveDoc since · rev ${from}→${to}`,
+      ...lacking(action.lacks),
+    ].join(' · ');
   const taken = action.reason === 'take' ? [`LiveDoc's version over the file`] : [];
   const moved = action.from === null ? [] : [`from ${lc.pathOf(action.from)}`];
   const revs = from === to ? [] : [`rev ${from}→${to}`];
-  return [`~ ${head}`, ...taken, ...moved, ...revs].join(' · ');
+  return [`~ ${head}`, ...taken, ...moved, ...revs, ...lacking(action.lacks)].join(' · ');
 }
 
 // A changed file sent back whole (native-files.md "A text document").
@@ -340,8 +350,8 @@ function folderRemoveLine(
 // A file adopted, or one that is not (native-files.md "Adopting files"), final copy.
 function adoptLine(action: Extract<SyncAction, { kind: 'adopt' }>, lc: LineContext): string {
   const moved = action.to === action.path ? '' : ` → ${lc.pathOf(action.to)}`;
-  const noun = action.adapter.replace(/-/g, ' ');
-  return `+ ${lc.pathOf(action.path)}${moved}  ${quoted(action.name)} · ${lc.dryRun ? 'would be adopted' : 'adopted'} as a ${noun}`;
+  const noun = NATIVE_ADAPTERS.find((a) => a.kind === action.adapter)!.noun;
+  return `+ ${lc.pathOf(action.path)}${moved}  ${quoted(action.name)} · ${lc.dryRun ? 'would be adopted' : 'adopted'} as ${noun}`;
 }
 
 function notAdoptedLine(
@@ -369,7 +379,7 @@ function notAdoptedLine(
     case 'changed':
       return `? ${p}: changed while the sync read it; not adopted, judged again at the next sync`;
     case 'pending':
-      return `? ${plural(action.count, 'file')} not adopted: pages, PDFs and file documents are not adopted by this version`;
+      return `? ${plural(action.count, 'file')} not adopted: pages and file documents are not adopted by this version`;
     case 'uncovered':
       return `? ${plural(action.count, 'file')} not adopted: the link covers no folder this account can read`;
   }

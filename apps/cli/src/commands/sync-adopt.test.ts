@@ -210,7 +210,7 @@ describe('sync adopting files', () => {
       '? docs/Huge.docx: over 100 MB; not adopted',
       '? docs/Linked.odt: a symbolic link, never followed; not adopted',
       '? docs/Pointer.docx: a Git LFS pointer; not adopted',
-      '? 2 files not adopted: pages, PDFs and file documents are not adopted by this version',
+      '? 2 files not adopted: pages and file documents are not adopted by this version',
       '~ docs/INDEX.md',
       'nothing to do',
     ]);

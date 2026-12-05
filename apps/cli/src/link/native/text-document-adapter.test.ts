@@ -276,7 +276,7 @@ describe('the text document adapter', () => {
       path: 'docs/Plan.fodt',
       summary: 'From docs/Plan.fodt',
     };
-    expect(await TEXT_DOCUMENT_ADAPTER.merge(merged.ctx, ref, input)).toEqual({
+    expect(await TEXT_DOCUMENT_ADAPTER.merge!(merged.ctx, ref, input)).toEqual({
       ok: true,
       conflicts: [{ at: '¶2', kind: 'formatting' }],
       unapplied: [{ kind: 'a table', at: '¶3' }, { kind: 'a comment' }],
@@ -291,7 +291,7 @@ describe('the text document adapter', () => {
       path: 'docs/Plan.fodt',
       summary: 'From docs/Plan.fodt',
     });
-    await TEXT_DOCUMENT_ADAPTER.merge(merged.ctx, ref, { ...input, base: null });
+    await TEXT_DOCUMENT_ADAPTER.merge!(merged.ctx, ref, { ...input, base: null });
     expect(bodies[1]).not.toHaveProperty('base');
     const resolving = contextOf(() =>
       Response.json({
@@ -300,30 +300,30 @@ describe('the text document adapter', () => {
         merge: { ...merge, threadsResolved: 3, repliesRemoved: [{ author: 'Bo', words: 'x' }] },
       }),
     );
-    expect(await TEXT_DOCUMENT_ADAPTER.merge(resolving.ctx, ref, input)).toMatchObject({
+    expect(await TEXT_DOCUMENT_ADAPTER.merge!(resolving.ctx, ref, input)).toMatchObject({
       threadsResolved: 3,
       repliesRemoved: [{ author: 'Bo', words: 'x' }],
     });
 
     const unread = contextOf(() => Response.json({ error: 'package_encrypted' }, { status: 400 }));
-    expect(await TEXT_DOCUMENT_ADAPTER.merge(unread.ctx, ref, input)).toEqual({
+    expect(await TEXT_DOCUMENT_ADAPTER.merge!(unread.ctx, ref, input)).toEqual({
       ok: false,
       status: 400,
       message: 'This file is protected by a password. Remove the password, then open it again.',
     });
     const bare = contextOf(() => new Response('no', { status: 403 }));
-    expect(await TEXT_DOCUMENT_ADAPTER.merge(bare.ctx, ref, input)).toMatchObject({
+    expect(await TEXT_DOCUMENT_ADAPTER.merge!(bare.ctx, ref, input)).toMatchObject({
       message: 'The api refused the file (http_403).',
     });
     for (const status of [401, 503]) {
       const failing = contextOf(() => Response.json({ error: 'x' }, { status }));
-      await expect(TEXT_DOCUMENT_ADAPTER.merge(failing.ctx, ref, input)).rejects.toMatchObject({
+      await expect(TEXT_DOCUMENT_ADAPTER.merge!(failing.ctx, ref, input)).rejects.toMatchObject({
         status,
       });
     }
     const network = contextOf(() => {
       throw new TypeError('fetch failed');
     });
-    await expect(TEXT_DOCUMENT_ADAPTER.merge(network.ctx, ref, input)).rejects.toThrow();
+    await expect(TEXT_DOCUMENT_ADAPTER.merge!(network.ctx, ref, input)).rejects.toThrow();
   });
 });

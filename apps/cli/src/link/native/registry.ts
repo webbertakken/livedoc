@@ -3,12 +3,14 @@
 
 import type { TabKind } from '@livedoc/document';
 import type { NativeAdapter } from './native-adapter';
+import { PDF_DOCUMENT_ADAPTER } from './pdf-adapter';
 import { SPREADSHEET_ADAPTER } from './spreadsheet-adapter';
 import { TEXT_DOCUMENT_ADAPTER } from './text-document-adapter';
 
 export const NATIVE_ADAPTERS: readonly NativeAdapter[] = [
   TEXT_DOCUMENT_ADAPTER,
   SPREADSHEET_ADAPTER,
+  PDF_DOCUMENT_ADAPTER,
 ];
 
 /** The adapter that writes tabs of this kind, or null when none does. */

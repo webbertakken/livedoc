@@ -4,8 +4,10 @@
 import type { VerbContext } from '@livedoc/agent-verbs';
 import type { Element } from '@livedoc/document';
 import { headerFactsOf, overviewView } from '@livedoc/document-views';
+import { PdfLiveChanges } from '@livedoc/pdf-documents';
 import { transport } from '../transport';
 import { NOW, TOKEN, type FakeIo, type Route } from './fake-io';
+import { blobRoute, pdfDocRoute, pdfHost, type HostPdf, type PdfHost } from './pdf-host';
 
 export const HOST = 'https://docs.nu';
 
@@ -14,7 +16,9 @@ export type HostTab = {
   name: string;
   rev: number;
   elements: Element[];
-  kind?: 'event-storming' | 'text-document' | 'sheet';
+  kind?: 'event-storming' | 'text-document' | 'sheet' | 'pdf';
+  // A PDF tab's stored file and live changes (pdf-host.ts).
+  pdf?: HostPdf;
   // A text document tab's format (absent: ODF) and its writing, which its file holds.
   format?: 'odf' | 'ooxml';
   text?: string;
@@ -100,6 +104,28 @@ export function spreadsheetDoc(
   });
 }
 
+// A PDF document: one PDF tab on the stored file `stored` (held in the host's blobs), with no live changes.
+export function pdfDoc(
+  id: string,
+  name: string,
+  stored: HostPdf['stored'],
+  over: Partial<HostDoc> = {},
+): HostDoc {
+  return hostDoc(id, name, {
+    tabs: [
+      {
+        id: `${id}-p`,
+        name,
+        rev: 1,
+        elements: [],
+        kind: 'pdf',
+        pdf: { stored, state: EMPTY_PDF_STATE },
+      },
+    ],
+    ...over,
+  });
+}
+
 export function hostDoc(id: string, name: string, over: Partial<HostDoc> = {}): HostDoc {
   return {
     id,
@@ -114,6 +140,8 @@ export function hostDoc(id: string, name: string, over: Partial<HostDoc> = {}): 
   };
 }
 
+const EMPTY_PDF_STATE = PdfLiveChanges.encode(PdfLiveChanges.load());
+
 const summary = (d: HostDoc) => ({
   id: d.id,
   ownerId: 'user-1',
@@ -126,6 +154,8 @@ const folderDto = (f: HostFolder) => ({ ...f, ownerId: 'user-1', createdAt: 1, u
 
 export type LinkHost = {
   route: Route;
+  // The blob store and the PDF documents' doors.
+  pdfs: PdfHost;
   docs: HostDoc[];
   folders: HostFolder[];
   teams: { id: string; name: string }[];
@@ -191,16 +221,34 @@ export function linkHost(
     folders.push(folder);
     return Response.json({ folder: folderDto(folder) });
   };
-  // A text document opened from a file: its text is the file's, as the download shows it.
+  // A text document opened from a file: its text is the file's, as the download shows it. A PDF document names the
+  // stored file its tab was made with.
   const madeDocument = (body: {
     id: string;
     name: string;
     folderId?: string;
     teamId?: string | null;
-    tabs: { id: string; name: string; kind: 'text-document'; format?: 'odf' | 'ooxml' }[];
+    tabs: {
+      id: string;
+      name: string;
+      kind: 'text-document' | 'pdf';
+      format?: 'odf' | 'ooxml';
+      blob?: HostPdf['stored'];
+    }[];
     textDocuments: { file: string }[];
   }) => {
     const [tab] = body.tabs;
+    if (tab!.kind === 'pdf') {
+      const pdf = { stored: tab!.blob!, state: EMPTY_PDF_STATE };
+      docs.push(
+        hostDoc(body.id, body.name, {
+          folderId: body.folderId ?? null,
+          teamId: body.teamId ?? null,
+          tabs: [{ id: tab!.id, name: tab!.name, rev: 1, elements: [], kind: 'pdf', pdf }],
+        }),
+      );
+      return Response.json({ document: { id: body.id } });
+    }
     const text = new TextDecoder().decode(
       Uint8Array.from(atob(body.textDocuments[0]!.file), (c) => c.charCodeAt(0)),
     );
@@ -223,7 +271,9 @@ export function linkHost(
     );
     return Response.json({ document: { id: body.id } });
   };
+  const pdfs = pdfHost();
   const host: LinkHost = {
+    pdfs,
     docs,
     folders,
     teams,
@@ -273,6 +323,8 @@ export function linkHost(
       if (path === '/folders')
         return Response.json({ folders: folders.filter((f) => !f.teamId).map(folderDto) });
       if (path === '/teams') return Response.json({ teams });
+      const blob = await blobRoute(pdfs, request, path);
+      if (blob) return blob;
       // A folder deleted (folders.md "Deleting a folder"): its contents move up.
       const deleted = /^\/folders\/([^/]+)$/.exec(path);
       if (deleted && request.method === 'DELETE') {
@@ -453,6 +505,8 @@ export function linkHost(
           },
         });
       if (rest === '/room-ticket') return Response.json({ ticket: `ticket-${doc.id}` });
+      const pdf = await pdfDocRoute(pdfs, doc.tabs, request, rest);
+      if (pdf) return pdf;
       // A spreadsheet's workbook and its file (sheet-store.md "The workbook rev"): the rev the file's ETag names.
       if (rest === '/workbook' || rest === '/workbook/file') {
         const book = doc.workbook;

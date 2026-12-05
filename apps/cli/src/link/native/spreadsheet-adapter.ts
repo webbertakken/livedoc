@@ -46,6 +46,7 @@ const fileNameOf = (path: string) => posix.basename(path);
 
 export const SPREADSHEET_ADAPTER: NativeAdapter = {
   kind: 'spreadsheet',
+  noun: 'a spreadsheet',
   merges: 'its cells',
   tabKind: 'sheet',
   extensions: [ODF_EXTENSION.flat, ODF_EXTENSION.package, OOXML_EXTENSION],

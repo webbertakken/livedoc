@@ -88,6 +88,7 @@ const base = ({ documentId }: NativeTabRef) => `/documents/${encodeURIComponent(
 
 export const TEXT_DOCUMENT_ADAPTER: NativeAdapter = {
   kind: 'text-document',
+  noun: 'a text document',
   merges: 'its text',
   // A text document's file holds its native tab only: other tabs are its mirror file's.
   holdsTab: () => false,

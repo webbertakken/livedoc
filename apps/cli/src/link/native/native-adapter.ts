@@ -11,8 +11,11 @@ import type { LinkFile } from '../link-file';
 /** A native tab, addressed. */
 export type NativeTabRef = { documentId: string; tabId: string };
 
-/** A native file's bytes and the revision of the tab they hold. */
-export type NativeBytes = { bytes: Uint8Array<ArrayBuffer>; rev: number };
+/**
+ * A native file's bytes and the revision of the tab they hold; `lacks`: how many changes in LiveDoc the bytes do not
+ * hold, where the kind could not write them in (a PDF the command line cannot bake).
+ */
+export type NativeBytes = { bytes: Uint8Array<ArrayBuffer>; rev: number; lacks?: number };
 
 /** A file of the repository to adopt, and where its document goes (native-files.md "Adopting files"). */
 export type AdoptInput = {
@@ -91,8 +94,11 @@ export type Adopted =
 export type NativeAdapter = {
   // What the adapter writes, by name, in logs.
   readonly kind: string;
-  // What a merge of its files merges, as the sync's report says it (`its text`, `its cells`).
-  readonly merges: string;
+  // How the report names what a file reads as (`a text document`, `a PDF document`).
+  readonly noun: string;
+  // What a merge of its files merges, as the sync's report says it (`its text`, `its cells`); null for a kind changed
+  // whole, which merges nothing.
+  readonly merges: string | null;
   // The tab kind whose native tab makes a document this adapter's.
   readonly tabKind: TabKind;
   // Every extension it may write, with its dot, lower case.
@@ -135,7 +141,8 @@ export type NativeAdapter = {
   sendWhole(ctx: VerbContext, ref: NativeTabRef, input: SendInput): Promise<Sent>;
   /**
    * Merges a file changed here and in LiveDoc by its text into the tab as it stands (native-files.md "A text
-   * document", both moved). A refused credential and a failure past 500 throw.
+   * document", both moved). A refused credential and a failure past 500 throw. Absent for a kind changed whole (a
+   * PDF): a file changed on both sides is then a conflict, settled by `--take`.
    */
-  merge(ctx: VerbContext, ref: NativeTabRef, input: MergeInput): Promise<Merged>;
+  merge?(ctx: VerbContext, ref: NativeTabRef, input: MergeInput): Promise<Merged>;
 };

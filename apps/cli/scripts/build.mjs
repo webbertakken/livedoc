@@ -42,15 +42,18 @@ const result = await build({
 });
 await chmod(outfile, 0o755);
 
-// The PNG renderer's files, under the names the CLI reads them by (CLI31); `from` is the name the licences table
-// knows each by.
+// The PNG renderer's files, under the names the CLI reads them by (CLI31), and the shaper a PDF's bake sets a mark's
+// words with, beside the bundle where harfbuzzjs looks for it (files-print-and-sync.md "Repository sync"); `from` is
+// the name the licences table knows each by.
 const requireHere = createRequire(import.meta.url);
+const requirePdf = createRequire(join(repo, 'packages/pdf-documents/package.json'));
 const fonts = join(repo, 'packages/render-png/fonts');
 const ASSETS = [
   { from: requireHere.resolve('@resvg/resvg-wasm/index_bg.wasm'), to: 'resvg.wasm' },
   { from: join(fonts, 'Inter-Regular.ttf'), to: 'Inter-Regular.ttf' },
   { from: join(fonts, 'Inter-Bold.otf'), to: 'Inter-Bold.otf' },
   { from: join(fonts, 'Inter-OFL.txt'), to: 'Inter-OFL.txt' },
+  { from: requirePdf.resolve('harfbuzzjs/dist/harfbuzz.wasm'), to: 'harfbuzz.wasm' },
 ];
 for (const { from, to } of ASSETS) await copyFile(from, join(dist, to));
 const assetNames = ASSETS.map(({ from }) => from.split('/').at(-1));

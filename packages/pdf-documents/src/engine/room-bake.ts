@@ -72,3 +72,12 @@ export async function roomBake(
   const baked = await bakeLiveChanges(inputs);
   return baked.ok ? { ok: true, bytes: baked.bytes } : baked;
 }
+
+/** How many pages a file holds; null where it does not open as a PDF (a repository file folded back). */
+export async function pdfPageCount(bytes: Uint8Array): Promise<number | null> {
+  try {
+    return (await PDF.load(bytes.slice())).getPageCount();
+  } catch {
+    return null;
+  }
+}

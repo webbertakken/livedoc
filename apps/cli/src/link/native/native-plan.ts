@@ -243,6 +243,16 @@ export function planNative(input: NativePlanInput): NativePlan {
           baseRev: take === 'file' ? null : valid.rev,
           rev: from,
         });
+      else if (!doc.adapter.merge)
+        // A kind changed whole merges nothing: both moved is a conflict until a side is taken.
+        actions.push({
+          kind: 'refuse',
+          documentId,
+          path: valid.path,
+          reason: 'conflict',
+          detail: null,
+          native: true,
+        });
       else
         actions.push({
           kind: 'native-merge',

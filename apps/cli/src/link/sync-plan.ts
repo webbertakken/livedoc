@@ -29,6 +29,8 @@ export type RefuseReason =
   // A native file sent back that the api refused: one that does not read (`unreadable-file`), or not an Editor's.
   | 'unreadable-file'
   | 'not-sent'
+  // A native file of a kind changed whole, changed here and in LiveDoc: nothing sent or written until `--take`.
+  | 'conflict'
   // A delete the api refused (native-files.md "Deletes").
   | 'not-deleted'
   // `--relocate` found a file it did not write at the target (E16a).
@@ -88,6 +90,8 @@ export type SyncAction =
       extension: string;
       adapter: string;
       rev: { from: number | null; to: number };
+      // Once written: how many changes in LiveDoc its bytes do not hold (a PDF the command line could not bake).
+      lacks?: number;
     })
   // A file at a native document's path with no record: read and compared, its record rebuilt when equal.
   | (Doc & {
