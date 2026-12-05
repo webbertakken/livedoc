@@ -2,7 +2,7 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import * as asn1js from 'asn1js';
 import * as pkijs from 'pkijs';
-import { readerWasm, signaturesPdf, signedPdf } from '../testing/fixtures';
+import { readerWasm, signaturesPdf, signedPdf, twiceSignedPdf } from '../testing/fixtures';
 import { checkSignature, checkSignatures, signedContent } from './check-signature';
 import { createPdfEngine } from './index';
 import { PdfReader, startReader } from './reader';
@@ -142,6 +142,28 @@ describe('the engine’s signatures', () => {
     expect(await engine.signatureCertificate(0)).toBeNull();
     await engine.close();
     expect(await engine.checkSignature(0)).toBe('unchecked');
+  });
+
+  it('reads a file signed twice as the earlier state and the whole file, both intact', async () => {
+    const engine = await createPdfEngine({ wasm: readerWasm() });
+    const twice = await twiceSignedPdf();
+    await engine.open(twice);
+    const [first, second] = await engine.signatures();
+    expect([first?.covers, first?.check, first?.reason]).toEqual([
+      'earlier-state',
+      'intact',
+      'I approve',
+    ]);
+    expect([second?.covers, second?.check, second?.reason]).toEqual([
+      'whole-file',
+      'intact',
+      'I approve too',
+    ]);
+    expect(second?.signedBytes).toBe(twice.length);
+    await engine.open(twice.slice(0, first!.signedBytes!));
+    expect((await engine.signatures()).map((one) => [one.covers, one.reason])).toEqual([
+      ['whole-file', 'I approve'],
+    ]);
   });
 
   it('logs nothing for a file with no signature', async () => {

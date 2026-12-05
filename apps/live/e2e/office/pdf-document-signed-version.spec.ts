@@ -1,0 +1,65 @@
+import { twiceSignedPdf } from '@livedoc/pdf-documents/testing';
+import { expect, expectNoPageErrors, test } from '../fixtures';
+import { dropPdf, pageOneDrawn } from './pdf-document-pages';
+
+// View signed version (docs/specs/035-pdf-documents/signing.md "The signatures panel"): a row whose covering can be
+// said opens the file as it stood when it was signed, over the whole window and read only, its own signatures panel
+// showing that state; Back to now, or Escape on the bar, returns focus to the row's button.
+
+test('a signature signed before later changes opens its signed version, read only, and Back to now returns', async ({
+  page,
+  pageErrors,
+}) => {
+  test.setTimeout(120_000);
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto('/explorer/all');
+  await expect(page.getByRole('heading', { name: 'My Documents' }).first()).toBeVisible();
+  await dropPdf(page, 'Twice signed lease.pdf', await twiceSignedPdf());
+  await page.waitForURL(/\/document\//, { timeout: 30_000 });
+  await pageOneDrawn(page);
+
+  await page.getByRole('button', { name: 'Signed, changed since: open Signatures' }).click();
+  const rows = page.getByRole('list', { name: 'Signatures' }).getByRole('listitem');
+  await expect(rows).toHaveCount(2);
+  const first = rows.nth(0);
+  await expect(first).toContainText('The file before later changes');
+  await expect(rows.nth(1)).toContainText('The whole file');
+  const view = first.getByRole('button', { name: 'View signed version' });
+  await view.click();
+
+  const version = page.getByRole('dialog', { name: 'Signed version' });
+  await expect(version).toBeVisible();
+  // The time is written in the browser's own way and zone.
+  await expect(version).toContainText(
+    /Signed by Ada Lovelace, Analytical Engines · .+ · Read only/,
+  );
+  const back = version.getByRole('button', { name: 'Back to now' });
+  await expect(back).toBeFocused();
+  await expect(version.locator('[data-pdf-surface="ready"]')).toBeVisible({ timeout: 30_000 });
+  await expect(version.locator('[data-pdf-page="1"]')).toHaveAttribute(
+    'data-pdf-page-drawn',
+    'true',
+    {
+      timeout: 30_000,
+    },
+  );
+  await expect(version.getByText('This PDF is signed.', { exact: false })).toHaveCount(0);
+  // The version's own panel: one signature, which covers the whole of it.
+  await version.getByRole('button', { name: 'Signed: open Signatures' }).click();
+  const theirs = version.getByRole('list', { name: 'Signatures' }).getByRole('listitem');
+  await expect(theirs).toHaveCount(1);
+  await expect(theirs).toContainText('The whole file');
+  await expect(theirs).toContainText('Reason: I approve');
+  await expect(theirs.getByRole('button', { name: 'View signed version' })).toHaveCount(0);
+  await page.screenshot({ path: test.info().outputPath('pdf-signed-version.png') });
+
+  await back.click();
+  await expect(version).toHaveCount(0);
+  await expect(view).toBeFocused();
+  await view.click();
+  await expect(page.getByRole('dialog', { name: 'Signed version' })).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('dialog', { name: 'Signed version' })).toHaveCount(0);
+  await expect(view).toBeFocused();
+  expectNoPageErrors(pageErrors);
+});

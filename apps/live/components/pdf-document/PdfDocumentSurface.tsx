@@ -16,14 +16,18 @@ import {
   type KeyboardEvent,
 } from 'react';
 import type { AccessLevel } from '@livedoc/api-schema';
-import { Mark, type PageInfo, type PdfStoredRoom } from '@livedoc/pdf-documents';
+import {
+  Mark,
+  type FileSignature,
+  type PageInfo,
+  type PdfStoredRoom,
+} from '@livedoc/pdf-documents';
 import type { OfficeChrome } from '@/components/office/office-chrome';
 import { OfficePanelLayout } from '@/components/office/OfficePanel';
 import { OfficeTitleRow } from '@/components/office/OfficeTitleRow';
 import { useOfficeAbusePlace } from '@/components/office/useOfficeAbusePlace';
 import { debugLog } from '@/lib/debug-log';
 import type { PdfDocumentScope } from '@/lib/api/pdf-documents';
-import type { OfficeActions } from '@/lib/office/office-catalogue';
 import { levelInMode } from '@/lib/office/office-mode';
 import { useOfficeMode } from '@/lib/office/useOfficeMode';
 import { useOfficePanels } from '@/lib/office/useOfficePanels';
@@ -69,14 +73,8 @@ import { pdfPresencePeersOf, usePdfPresencePeers } from '@/lib/pdf-document/pdf-
 import { usePdfPresencePlace } from '@/lib/pdf-document/usePdfPresencePlace';
 import { settlePdfDrafts, usePdfDraftPeers } from '@/lib/pdf-document/pdf-draft-store';
 import { usePdfDraftSend } from '@/lib/pdf-document/usePdfDraftSend';
-import {
-  DOWNLOAD_PDF,
-  DOWNLOAD_PDF_FLATTENED,
-  GO_TO_PAGE,
-  PDF_MENUS,
-  REDO,
-  UNDO,
-} from '@/lib/pdf-document/pdf-menus';
+import { PDF_MENUS } from '@/lib/pdf-document/pdf-menus';
+import { usePdfSurfaceActions } from '@/lib/pdf-document/usePdfSurfaceActions';
 import { pdfLimitedLevel } from '@/lib/pdf-document/pdf-limits';
 import { PDF_MODES } from '@/lib/pdf-document/pdf-modes';
 import {
@@ -87,9 +85,12 @@ import {
 } from '@/lib/pdf-document/pdf-panels';
 import { signatureChip, signedNotice } from '@/lib/pdf-document/pdf-signatures';
 import { usePdfSignatures } from '@/lib/pdf-document/usePdfSignatures';
+import { usePdfSignedVersion } from '@/lib/pdf-document/usePdfSignedVersion';
+import type { PdfVersion } from '@/lib/pdf-document/pdf-version';
+import { PdfSignedVersionView } from './PdfSignedVersionView';
 import { PdfSignatureChip } from './PdfSignatureChip';
 import { pdfRoomBinding, type PdfFrame } from '@/lib/pdf-document/pdf-room-binding';
-import { OPEN_LEFT_PANEL, PDF_SHORTCUTS } from '@/lib/pdf-document/pdf-shortcuts';
+import { PDF_SHORTCUTS } from '@/lib/pdf-document/pdf-shortcuts';
 import { pdfPillTitle } from '@/lib/pdf-document/pdf-pill';
 import { pdfToolbar } from '@/lib/pdf-document/pdf-toolbar';
 import { pdfViewActions } from '@/lib/pdf-document/pdf-view-actions';
@@ -145,6 +146,8 @@ const NO_STEPS: PdfUndoState = { canUndo: false, canRedo: false };
 const NO_PAGES: readonly PageInfo[] = [];
 const NO_IDS: readonly string[] = [];
 const neverChanges = () => () => {};
+// A version shown read-only sends nothing to a room.
+const NO_ROOM = () => Promise.resolve(false);
 
 const typesText = (target: EventTarget | null): boolean =>
   target instanceof HTMLElement &&
@@ -166,6 +169,7 @@ export function PdfDocumentSurface({
   present,
   sequence,
   home = 'room',
+  version = null,
 }: {
   scope: PdfDocumentScope;
   documentName: string;
@@ -195,6 +199,8 @@ export function PdfDocumentSurface({
   sequence: (op: PdfFrame | PdfStoredAsking) => Promise<boolean>;
   // Where the PDF is: its document's room, or This Browser ("Offline and This Browser"). A surface is keyed by it.
   home?: PdfHome;
+  // A version read in place of the tab's state and stored file, shown read-only (signing.md "View signed version").
+  version?: PdfVersion | null;
 }) {
   const root = useRef<HTMLDivElement | null>(null);
   const [attempt, setAttempt] = useState(0);
@@ -208,20 +214,22 @@ export function PdfDocumentSurface({
   });
   const bind = useCallback<BindPdfLiveChanges>(
     (read) =>
-      home === 'this-browser'
-        ? pdfLocalBinding({ documentId, tabId })(read)
-        : pdfRoomBinding({
-            scope: { ownerId, documentId, tabId, shareCode },
-            get canChange() {
-              return live.current.canReview;
-            },
-            sequence: (op) => live.current.sequence(op),
-          })(read),
-    [home, ownerId, documentId, tabId, shareCode],
+      version
+        ? version.bind(read)
+        : home === 'this-browser'
+          ? pdfLocalBinding({ documentId, tabId })(read)
+          : pdfRoomBinding({
+              scope: { ownerId, documentId, tabId, shareCode },
+              get canChange() {
+                return live.current.canReview;
+              },
+              sequence: (op) => live.current.sequence(op),
+            })(read),
+    [version, home, ownerId, documentId, tabId, shareCode],
   );
   const deps = useMemo<PdfDocumentDeps>(
-    () => ({ ...pdfReadsOf(home), startEngine: startPdfEngineWorker }),
-    [home],
+    () => version?.deps ?? { ...pdfReadsOf(home), startEngine: startPdfEngineWorker },
+    [version, home],
   );
   useZoomablePage('pdf');
   const open = usePdfDocument(scope, bind, attempt, deps);
@@ -400,6 +408,13 @@ export function PdfDocumentSurface({
         ? () => deps.readBlob({ ownerId, documentId, tabId, shareCode }, storedFile)
         : null,
     [deps, ownerId, documentId, tabId, shareCode, storedFile],
+  );
+  // signing.md "The signatures panel": View signed version, over the whole window; a version offers none of its own.
+  const signedVersion = usePdfSignedVersion({ readStored, onProblem: setProblem });
+  const { open: openSignedVersion } = signedVersion;
+  const viewVersion = useCallback(
+    (signature: FileSignature) => void openSignedVersion(signature),
+    [openSignedVersion],
   );
   const download = usePdfDownload({
     engine: ready?.engine ?? null,
@@ -632,95 +647,36 @@ export function PdfDocumentSurface({
     setWholeView: viewer.setWholeView,
   });
 
-  const actions: OfficeActions = useMemo(
-    () => ({
-      ...modeActions,
-      ...(storedFile
-        ? {
-            [DOWNLOAD_PDF]: { run: () => void download() },
-            [DOWNLOAD_PDF_FLATTENED]: { run: () => void download('flattened') },
-          }
-        : {}),
-      ...(ready ? summaryActions : {}),
-      ...flatten.actions,
-      ...certificateSigning.actions,
-      ...timeStamping.actions,
-      ...(ready
-        ? {
-            ...viewChrome.actions,
-            // In Read mode the panels are hidden, and their keys do nothing.
-            ...(readMode.on ? {} : { ...panels.actions, [OPEN_LEFT_PANEL]: { run: revealLeft } }),
-            ...history.actions,
-            ...reading.actions,
-            ...printing.actions,
-            ...readMode.actions,
-            ...darkPages.actions,
-            ...fullScreen.actions,
-            ...tools.actions,
-            ...markSelection.actions,
-            ...markRestyle.actions,
-            ...tools.lineActions,
-            ...markProperties.actions,
-            ...markTurns,
-            ...threads.actions,
-            ...commentFilters.actions,
-            ...fields.actions,
-            [GO_TO_PAGE]: { run: focusPageField },
-          }
-        : {}),
-      ...(marking && undo
-        ? {
-            [UNDO]: {
-              run: () => {
-                track('Pdf', 'Undone');
-                undo.undo();
-              },
-              disabled: !steps.canUndo,
-            },
-            [REDO]: {
-              run: () => {
-                track('Pdf', 'Redone');
-                undo.redo();
-              },
-              disabled: !steps.canRedo,
-            },
-          }
-        : {}),
-    }),
-    [
-      modeActions,
-      storedFile,
-      download,
-      summaryActions,
-      flatten.actions,
-      certificateSigning.actions,
-      timeStamping.actions,
-      ready,
-      viewChrome,
-      panels.actions,
-      history.actions,
-      reading.actions,
-      printing.actions,
-      readMode.on,
-      readMode.actions,
-      fullScreen.actions,
-      darkPages.actions,
-      revealLeft,
-      focusPageField,
-      marking,
-      undo,
-      steps,
-      tools.actions,
-      markSelection.actions,
-      markRestyle.actions,
-      tools.lineActions,
-      markProperties.actions,
-      markTurns,
-      threads.actions,
-      commentFilters.actions,
-      fields.actions,
-    ],
-  );
+  const actions = usePdfSurfaceActions({
+    mode: modeActions,
+    download: storedFile ? download : null,
+    ready: ready !== null,
+    summary: summaryActions,
+    flatten: flatten.actions,
+    certificate: certificateSigning.actions,
+    timeStamp: timeStamping.actions,
+    view: viewChrome.actions,
+    panels: readMode.on ? null : panels.actions,
+    revealLeft,
+    history: history.actions,
+    reading: reading.actions,
+    printing: printing.actions,
+    readMode: readMode.actions,
+    darkPages: darkPages.actions,
+    fullScreen: fullScreen.actions,
+    tools: tools.actions,
+    selection: markSelection.actions,
+    restyle: markRestyle.actions,
+    lines: tools.lineActions,
+    properties: markProperties.actions,
+    turns: markTurns,
+    threads: threads.actions,
+    filters: commentFilters.actions,
+    fields: fields.actions,
+    focusPageField,
+    undo: marking ? undo : null,
+    steps,
+  });
 
   // The colours the toolbar offers now: the tool in hand's, or the selected marks' with Select in hand; and the look
   // controls Format opens or repeats (marks.md "Changing a mark").
@@ -806,7 +762,7 @@ export function PdfDocumentSurface({
           noFields={noFields}
           xfa={pdfXfaNotice(ready.form, fields.listing.read.fields)}
           onTakeText={() => tools.pickTool('fill-text')}
-          signed={signedNotice(signed)}
+          signed={version ? null : signedNotice(signed)}
           onSignatures={revealSignatures}
         />
       ) : null}
@@ -840,6 +796,7 @@ export function PdfDocumentSurface({
                     fields={fields.listing}
                     signatures={signatures}
                     verificationAdding={verificationAdding}
+                    onViewVersion={version ? null : viewVersion}
                   />
                 )
               }
@@ -954,6 +911,24 @@ export function PdfDocumentSurface({
         current={viewer.page}
         warning={home === 'room' ? FLATTEN_WARNING : FLATTEN_WARNING_HERE}
       />
+      <PdfSignedVersionView shown={signedVersion.shown} onBack={signedVersion.close}>
+        {(shown) => (
+          <PdfDocumentSurface
+            // Under a name of its own: nothing of the tab's live session (presence, drafts, its kept view) reaches it.
+            scope={{ ...scope, tabId: `${tabId}:signed-version` }}
+            documentName={documentName}
+            level="view"
+            canReview={false}
+            author={author}
+            authorKey={null}
+            chrome={null}
+            present={false}
+            sequence={NO_ROOM}
+            home={home}
+            version={shown}
+          />
+        )}
+      </PdfSignedVersionView>
     </div>
   );
 }

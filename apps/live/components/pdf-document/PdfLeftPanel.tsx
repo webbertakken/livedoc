@@ -4,6 +4,7 @@
 // panels and the one panel open, in the shell's frame, its body the panel's own.
 import {
   PDF_MAX_LAYERS,
+  type FileSignature,
   type LinkTarget,
   type PageInfo,
   type PdfEngine,
@@ -50,6 +51,7 @@ export function PdfLeftPanel({
   fields,
   signatures,
   verificationAdding,
+  onViewVersion,
 }: {
   panels: OfficePanelsState;
   tabId: string;
@@ -75,6 +77,8 @@ export function PdfLeftPanel({
   signatures: PdfSignatures;
   /** A signature row's Add verification information (signing.md "Its button"). */
   verificationAdding: PdfVerificationAdding;
+  /** A signature row's View signed version; null where it is not offered. */
+  onViewVersion: ((signature: FileSignature) => void) | null;
 }) {
   const open = PDF_RAIL.find(({ spec }) => spec.id === panels.open.left)?.spec ?? null;
   return (
@@ -119,6 +123,7 @@ export function PdfLeftPanel({
                 signatures={signatures}
                 engine={engine}
                 verificationAdding={verificationAdding}
+                onViewVersion={onViewVersion}
               />
               <PdfDrawnSignaturesList marks={marks} pages={pages} onGoTo={onGoTo} />
             </>

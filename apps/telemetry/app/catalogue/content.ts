@@ -1909,6 +1909,15 @@ export const PDF_VERIFICATION_INFORMATION_ADDED = chart(
   { types: ['VerificationInformation'], rising: 'good' },
 );
 
+// signing.md "The signatures panel": View signed version, the file as it stood when a signature was made.
+export const PDF_SIGNED_VERSIONS_OPENED = chart(
+  'Pdf',
+  'Opened',
+  'Signed Versions Viewed',
+  'A PDF’s signed version opened from its signature’s row: the file as it stood when it was signed, read only.',
+  { types: ['SignedVersion'], rising: 'neutral' },
+);
+
 export const PDF_CUSTOM_STAMPS_DELETED = chart(
   'Pdf',
   'Deleted',
@@ -2174,6 +2183,7 @@ export const PDF_DOCUMENTS: MetricStack = {
     PDF_CERTIFICATE_SIGNATURES_ADDED,
     PDF_TIME_STAMPS_ADDED,
     PDF_VERIFICATION_INFORMATION_ADDED,
+    PDF_SIGNED_VERSIONS_OPENED,
     PDFS_EXPORTED,
     PDF_PAGE_DISPLAYS,
     PDF_VIEW_TURNS,
