@@ -124,7 +124,9 @@ function groupMarks(pdf: PDF, pages: Pages, marks: readonly Mark[]): void {
   for (const mark of marks) {
     if (!mark.group || !pages.has(mark.page)) continue;
     const key = `${mark.page} ${mark.group}`;
-    groups.set(key, [...(groups.get(key) ?? []), mark]);
+    const list = groups.get(key);
+    if (list) list.push(mark);
+    else groups.set(key, [mark]);
   }
   for (const members of groups.values()) {
     const [first] = members;

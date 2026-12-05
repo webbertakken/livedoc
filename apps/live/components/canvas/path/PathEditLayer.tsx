@@ -39,7 +39,9 @@ export function PathEditLayer({
   const cy = frame.y + frame.height / 2;
   const handles = new Map<number, HandleSide[]>();
   for (const h of visibleHandles(anchors, closed, selected)) {
-    handles.set(h.node, [...(handles.get(h.node) ?? []), h.side]);
+    const list = handles.get(h.node);
+    if (list) list.push(h.side);
+    else handles.set(h.node, [h.side]);
   }
   const xs = anchors.map((a) => a.x);
   const ys = anchors.map((a) => a.y);

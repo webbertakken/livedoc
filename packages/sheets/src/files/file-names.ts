@@ -275,7 +275,9 @@ export function namesFromFile(
       continue;
     }
     const range = { name: name.name, r1: ids.r1!, c1: ids.c1!, r2: ids.r2!, c2: ids.c2! };
-    made.set(name.sheet, [...(made.get(name.sheet) ?? []), range]);
+    const list = made.get(name.sheet);
+    if (list) list.push(range);
+    else made.set(name.sheet, [range]);
   }
   return { names: made, refused };
 }

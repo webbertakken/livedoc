@@ -144,7 +144,9 @@ export function useQaBoard({
       baseRef.current.set(key, { notes: element.qaNotes ?? [], rev: element.qaRev ?? 0 });
     }
     const entry: Pending = { seq: ++seqRef.current, action, actor };
-    pendingRef.current.set(key, [...(pendingRef.current.get(key) ?? []), entry]);
+    const list = pendingRef.current.get(key);
+    if (list) list.push(entry);
+    else pendingRef.current.set(key, [entry]);
     rebuild(tabId, element.id);
     track('Element', 'Changed', 'Qa-board');
 

@@ -91,7 +91,11 @@ export function readOdsPivots(
   const found = new Map<number, FilePivot[]>();
   const read: string[] = [];
   const names = sheets.map((s) => s.name);
-  const add = (at: number, p: FilePivot) => found.set(at, [...(found.get(at) ?? []), p]);
+  const add = (at: number, p: FilePivot) => {
+    const list = found.get(at);
+    if (list) list.push(p);
+    else found.set(at, [p]);
+  };
   for (const table of childElements(holder)) {
     if (table.local !== 'data-pilot-table' || table.uri !== TABLE) continue;
     const pilot = readOdsDataPilot(table);

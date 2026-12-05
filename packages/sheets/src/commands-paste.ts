@@ -236,7 +236,11 @@ export function pasteCut(
     return out;
   };
   const bySheet = new Map<string, CellChange[]>();
-  const push = (id: string, ch: CellChange) => bySheet.set(id, [...(bySheet.get(id) ?? []), ch]);
+  const push = (id: string, ch: CellChange) => {
+    const list = bySheet.get(id);
+    if (list) list.push(ch);
+    else bySheet.set(id, [ch]);
+  };
   // Clear the old place (unless the new place covers it), then put the moved cells down.
   const landing = new Set([...moved.values()].map((x) => cellKey(x.r, x.c)));
   for (const key of moved.keys())

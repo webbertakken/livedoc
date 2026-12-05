@@ -105,8 +105,11 @@ export function contextDropPlan(
 export function applyContextDrop(elements: Element[], plan: ContextDropPlan): Element[] {
   let board = plan.leaves.size > 0 ? leaveContext(elements, [...plan.leaves]) : elements;
   const byContext = new Map<ElementId, ElementId[]>();
-  for (const [note, context] of plan.joins)
-    byContext.set(context, [...(byContext.get(context) ?? []), note]);
+  for (const [note, context] of plan.joins) {
+    const list = byContext.get(context);
+    if (list) list.push(note);
+    else byContext.set(context, [note]);
+  }
   for (const [context, notes] of byContext) board = joinContext(board, context, notes);
   return board;
 }

@@ -281,8 +281,11 @@ function containerLines(
   const now = deriveContainers(next);
   const joined = new Map<ElementId, ElementId[]>();
   const left = new Map<ElementId, ElementId[]>();
-  const add = (map: Map<ElementId, ElementId[]>, container: ElementId, id: ElementId) =>
-    map.set(container, [...(map.get(container) ?? []), id]);
+  const add = (map: Map<ElementId, ElementId[]>, container: ElementId, id: ElementId) => {
+    const list = map.get(container);
+    if (list) list.push(id);
+    else map.set(container, [id]);
+  };
   for (const el of next) {
     if (el.type === 'arrow') continue;
     const [before, after] = [was.get(el.id) ?? null, now.get(el.id) ?? null];

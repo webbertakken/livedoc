@@ -128,7 +128,9 @@ function drawGridRules(
         const colour = css.getPropertyValue(`border-${side}-color`);
         if (px <= 0 || css.getPropertyValue(`border-${side}-style`) === 'none') return;
         const key = `${Math.round(piece.at)}|${colour}`;
-        map.set(key, [...(map.get(key) ?? []), { ...piece, colour, px }]);
+        const list = map.get(key);
+        if (list) list.push({ ...piece, colour, px });
+        else map.set(key, [{ ...piece, colour, px }]);
         sides.push(side[0]!);
       };
       see('right', vertical, {

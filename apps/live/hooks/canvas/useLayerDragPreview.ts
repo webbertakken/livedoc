@@ -87,8 +87,11 @@ export function shownWithOverlay(
   overlay: Pick<DragOverlay, 'removed' | 'added'> & { changed?: DragOverlay['changed'] },
 ): LayerDrawn[] {
   const pending = new Map<string | null, Element[]>();
-  for (const { el, after } of overlay.added)
-    pending.set(after, [...(pending.get(after) ?? []), el]);
+  for (const { el, after } of overlay.added) {
+    const list = pending.get(after);
+    if (list) list.push(el);
+    else pending.set(after, [el]);
+  }
   const shown: LayerDrawn[] = [];
   const drain = (key: string | null, layerOpacity: number) => {
     const queue = pending.get(key);

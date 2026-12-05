@@ -87,7 +87,9 @@ export function arrangeBoard(tab: Pick<Tab, 'elements' | 'layers'>): Arranged {
   const members = new Map<ElementId, PlacedNote[]>();
   for (const note of [...moving].sort((a, b) => order.get(a.id)! - order.get(b.id)!)) {
     const head = headOf(note).id;
-    members.set(head, [...(members.get(head) ?? []), note]);
+    const list = members.get(head);
+    if (list) list.push(note);
+    else members.set(head, [note]);
   }
   // A loose column stands after the last event whose centre is left of its own.
   const loose = moving.filter((n) => members.has(n.id) && n.kind !== 'domain-event').sort(byTime);

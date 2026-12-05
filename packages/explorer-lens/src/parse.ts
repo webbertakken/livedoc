@@ -171,7 +171,7 @@ export function parseLens(input: string, context: LensContext, caret?: number): 
   const cut = cutAt(input);
   const terms: LensTerm[] = [];
   const issues: LensIssue[] = [];
-  const applied = new Map<LensDimension, readonly string[]>();
+  const applied = new Map<LensDimension, string[]>();
 
   for (const match of input.slice(0, cut).matchAll(WORD)) {
     const raw = match[0];
@@ -204,7 +204,9 @@ export function parseLens(input: string, context: LensContext, caret?: number): 
       const value = values.join(LENS_VALUE_SEPARATOR);
       issues.push({ reason: 'space_not_here', raw, start, end, dimension, value });
     } else {
-      applied.set(dimension, [...(applied.get(dimension) ?? []), ...values]);
+      const list = applied.get(dimension);
+      if (list) list.push(...values);
+      else applied.set(dimension, [...values]);
     }
   }
 

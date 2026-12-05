@@ -40,8 +40,14 @@ function component(elements: readonly Element[], start: ElementId): Set<ElementI
   for (const el of elements) {
     if (el.type !== 'arrow' || el.from.kind !== 'pinned' || el.to.kind !== 'pinned') continue;
     const [a, b] = [el.from.elementId, el.to.elementId];
-    links.set(a, [...(links.get(a) ?? []), b]);
-    links.set(b, [...(links.get(b) ?? []), a]);
+    for (const [from, to] of [
+      [a, b],
+      [b, a],
+    ] as const) {
+      const list = links.get(from);
+      if (list) list.push(to);
+      else links.set(from, [to]);
+    }
   }
   const seen = new Set([start]);
   const queue = [start];

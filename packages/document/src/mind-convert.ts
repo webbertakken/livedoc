@@ -71,7 +71,9 @@ function treeEdges(
   const outOf = new Map<ElementId, ElementId[]>();
   const pointedInto = new Set<ElementId>();
   for (const a of arrows) {
-    outOf.set(a.parent, [...(outOf.get(a.parent) ?? []), a.child]);
+    const list = outOf.get(a.parent);
+    if (list) list.push(a.child);
+    else outOf.set(a.parent, [a.child]);
     pointedInto.add(a.child);
   }
   const ends = new Set(arrows.flatMap((a) => [a.parent, a.child]));

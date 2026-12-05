@@ -20,7 +20,9 @@ describe('article telemetry ids', () => {
     const byId = new Map<string, string[]>();
     for (const a of articles) {
       const id = articleTelemetryId(a);
-      byId.set(id, [...(byId.get(id) ?? []), articlePath(a)]);
+      const list = byId.get(id);
+      if (list) list.push(articlePath(a));
+      else byId.set(id, [articlePath(a)]);
     }
     const collisions = [...byId.entries()].filter(([, paths]) => paths.length > 1);
     expect(collisions).toEqual([]);

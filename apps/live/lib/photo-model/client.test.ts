@@ -14,7 +14,9 @@ class FakeWorker {
     this.posted.push(message);
   }
   addEventListener(type: string, fn: (e: unknown) => void) {
-    this.listeners.set(type, [...(this.listeners.get(type) ?? []), fn]);
+    const list = this.listeners.get(type);
+    if (list) list.push(fn);
+    else this.listeners.set(type, [fn]);
   }
   answer(data: WorkerResponse) {
     for (const fn of this.listeners.get('message') ?? []) fn({ data });

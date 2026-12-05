@@ -189,7 +189,9 @@ function keepEvenSpacing(
   const lines = new Map<number, BoxedElement[]>();
   for (const b of boxes) {
     const key = Math.round((crossLo.get(b.id)! + crossSize.get(b.id)! / 2) * 2);
-    lines.set(key, [...(lines.get(key) ?? []), b]);
+    const list = lines.get(key);
+    if (list) list.push(b);
+    else lines.set(key, [b]);
   }
   const centre = (b: BoxedElement) => b[pick] + b[len] / 2;
   for (const line of lines.values()) {

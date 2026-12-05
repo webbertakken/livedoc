@@ -182,7 +182,11 @@ export function inverseDelete(
   const bySize = new Map<number, string[]>();
   for (const id of ids) {
     const px = sizes?.[id];
-    if (px !== undefined) bySize.set(px, [...(bySize.get(px) ?? []), id]);
+    if (px !== undefined) {
+      const list = bySize.get(px);
+      if (list) list.push(id);
+      else bySize.set(px, [id]);
+    }
   }
   for (const [px, list] of bySize) out.push({ k: 'size', axis, ids: list, px });
   const hidden = (rows ? before.hiddenRows : before.hiddenCols)?.filter((id) => ids.has(id));

@@ -64,7 +64,11 @@ describe('sticker groups', () => {
     // catalogue (docs/specs/010-palette/stickers.md).
     const seen = new Map<string, string[]>();
     for (const cat of STICKER_CATEGORIES) {
-      for (const id of cat.stickerIds) seen.set(id, [...(seen.get(id) ?? []), cat.id]);
+      for (const id of cat.stickerIds) {
+        const list = seen.get(id);
+        if (list) list.push(cat.id);
+        else seen.set(id, [cat.id]);
+      }
     }
     const orphans = getStickerCatalog()
       .map((s) => s.id)

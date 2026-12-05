@@ -191,8 +191,11 @@ export async function listSheets(
     .bind(documentId, JSON.stringify(heads.map((h) => h.id)))
     .all<CellRow>();
   const bySheet = new Map<string, CellRow[]>();
-  for (const c of cells.results ?? [])
-    bySheet.set(c.sheet_id, [...(bySheet.get(c.sheet_id) ?? []), c]);
+  for (const c of cells.results ?? []) {
+    const list = bySheet.get(c.sheet_id);
+    if (list) list.push(c);
+    else bySheet.set(c.sheet_id, [c]);
+  }
   return heads.map((h) => headToJson(h, bySheet.get(h.id) ?? []));
 }
 

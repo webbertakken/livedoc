@@ -81,7 +81,9 @@ export function turnBack(elements: Element[], edges: readonly GraphEdge[]): Elem
   const order = new Map<string, boolean[]>();
   for (const e of edges) {
     const key = `${e.from}>${e.to}`;
-    order.set(key, [...(order.get(key) ?? []), e.turned === true]);
+    const list = order.get(key);
+    if (list) list.push(e.turned === true);
+    else order.set(key, [e.turned === true]);
   }
   const seen = new Map<string, number>();
   return elements.map((el) => {

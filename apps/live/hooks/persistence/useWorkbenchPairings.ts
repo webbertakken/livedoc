@@ -17,7 +17,11 @@ type WorkbenchPairingsController = {
 
 function groupByToken(pairings: readonly WorkbenchPairing[]): Map<string, WorkbenchPairing[]> {
   const groups = new Map<string, WorkbenchPairing[]>();
-  for (const p of pairings) groups.set(p.tokenId, [...(groups.get(p.tokenId) ?? []), p]);
+  for (const p of pairings) {
+    const list = groups.get(p.tokenId);
+    if (list) list.push(p);
+    else groups.set(p.tokenId, [p]);
+  }
   return groups;
 }
 

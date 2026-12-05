@@ -58,7 +58,9 @@ export async function readSyncRecords(
   for (const [id, read] of records)
     if (read.kind === 'valid') {
       const key = pathKey(read.record.path);
-      byPath.set(key, [...(byPath.get(key) ?? []), id]);
+      const list = byPath.get(key);
+      if (list) list.push(id);
+      else byPath.set(key, [id]);
     }
   for (const ids of byPath.values())
     if (ids.length > 1)

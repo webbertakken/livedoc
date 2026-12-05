@@ -369,7 +369,9 @@ function inverseLayout(before: SheetLayout, ch: LayoutChange, now: SheetLayout):
       const groups = new Map<number | null, string[]>();
       for (const id of ch.ids) {
         const px = sizes?.[id] ?? null;
-        groups.set(px, [...(groups.get(px) ?? []), id]);
+        const list = groups.get(px);
+        if (list) list.push(id);
+        else groups.set(px, [id]);
       }
       return [...groups].map(([px, ids]) => ({ k: 'size', axis: ch.axis, ids, px }));
     }

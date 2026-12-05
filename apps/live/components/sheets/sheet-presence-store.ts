@@ -66,7 +66,11 @@ export class SheetPresence {
   // Who is on which tab: each peer with a selection, by the tab of the sheet it is on (the sheet bar's faces).
   byTab(): Map<string, string[]> {
     const out = new Map<string, string[]>();
-    for (const [from, p] of this.peers) out.set(p.tabId, [...(out.get(p.tabId) ?? []), from]);
+    for (const [from, p] of this.peers) {
+      const list = out.get(p.tabId);
+      if (list) list.push(from);
+      else out.set(p.tabId, [from]);
+    }
     return out;
   }
 

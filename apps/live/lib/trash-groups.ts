@@ -37,7 +37,9 @@ export function trashGroups(listing: TrashListing): TrashGroup[] {
   const teams = new Map<string, TrashedDocument[]>();
   for (const r of cloud) {
     if (r.teamId === null) continue;
-    teams.set(r.teamId, [...(teams.get(r.teamId) ?? []), r]);
+    const list = teams.get(r.teamId);
+    if (list) list.push(r);
+    else teams.set(r.teamId, [r]);
   }
   const teamGroups = [...teams.entries()].map(([teamId, rows]) => ({
     key: `team:${teamId}`,

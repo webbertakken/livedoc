@@ -70,7 +70,9 @@ function byThread(comments: readonly NoticeEmailComment[]): NoticeEmailComment[]
   const threads = new Map<string, NoticeEmailComment[]>();
   for (const c of comments) {
     const key = `${c.tabId}\n${c.threadId}`;
-    threads.set(key, [...(threads.get(key) ?? []), c]);
+    const list = threads.get(key);
+    if (list) list.push(c);
+    else threads.set(key, [c]);
   }
   return [...threads.values()];
 }

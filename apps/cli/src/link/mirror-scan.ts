@@ -78,9 +78,12 @@ export async function scanMirrorDir(
   await walk(base, false);
   // Two files naming one document are both refused, each naming the other (RL11).
   const byDocument = new Map<string, string[]>();
-  for (const s of found)
-    if (s.class === 'tracked')
-      byDocument.set(s.file.document.id, [...(byDocument.get(s.file.document.id) ?? []), s.path]);
+  for (const s of found) {
+    if (s.class !== 'tracked') continue;
+    const list = byDocument.get(s.file.document.id);
+    if (list) list.push(s.path);
+    else byDocument.set(s.file.document.id, [s.path]);
+  }
   return found.map((s) => {
     if (s.class !== 'tracked') return s;
     const paths = byDocument.get(s.file.document.id)!;

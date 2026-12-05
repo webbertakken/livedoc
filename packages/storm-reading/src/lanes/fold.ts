@@ -44,7 +44,9 @@ export function foldLanes(tab: Pick<Tab, 'elements' | 'layers'>, count: number):
   const byLane = new Map<number, StickyElement[]>();
   for (const note of plannableNotes(tab)) {
     const lane = laneIndexAt(note.y + note.height / 2, ES_LANES);
-    byLane.set(lane, [...(byLane.get(lane) ?? []), note]);
+    const list = byLane.get(lane);
+    if (list) list.push(note);
+    else byLane.set(lane, [note]);
   }
   let lanes: FoldLane[] = [...byLane]
     .sort(([a], [b]) => a - b)
