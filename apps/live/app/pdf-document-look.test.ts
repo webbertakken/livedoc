@@ -49,6 +49,14 @@ describe('the PDF’s own colours', () => {
     }
   });
 
+  // editing-text.md "Typing": the caret stands at 3:1 against the page; the words read through the selection.
+  it('draws the caret at 3:1 against the page in both looks, and a selection the words read through', () => {
+    for (const look of [pdf, dark])
+      expect(contrastRatio(look['text-caret']!, look.paper!)).toBeGreaterThanOrEqual(3);
+    expect(contrastRatio('#000000', pdf['text-selection']!)).toBeGreaterThanOrEqual(4.5);
+    expect(contrastRatio(dark['paper-ink']!, dark['text-selection']!)).toBeGreaterThanOrEqual(3);
+  });
+
   // dark-pages.md "The recolouring": what LiveDoc draws on a Dark page is its paper colour as the step shows it.
   it('shows each token under Dark pages as the step shows its paper colour, words still at 4.5:1', () => {
     expect(Object.keys(dark).toSorted()).toEqual(Object.keys(pdf).toSorted());

@@ -1,9 +1,12 @@
 'use client';
 
-// A page's text boxes in Editing (docs/specs/035-pdf-documents/editing-text.md "Text boxes"): each box outlined
-// faintly, a hairline in the page's own text-box colour clear of its text, the one under the pointer at 3:1, at the
-// box's own angle. Text that can't be edited as text says so under the pointer. The outlines take no press of their own: a
-// press reaches the page beneath. Nothing of the file is drawn as markup: geometry and LiveDoc's own words.
+// A page's text boxes in Editing (docs/specs/035-pdf-documents/editing-text.md "Text boxes", "Keyboard and
+// accessibility"): each box outlined faintly, a hairline in the page's own text-box colour clear of its text, the one
+// under the pointer or holding the caret at 3:1, at the box's own angle; a box typed in outlined where its lines now
+// lie. Each box that can be edited is a text field to assistive technology, named by its first words and its page:
+// a press places the caret, Enter opens it. Text that can't be edited as text says so under the pointer. Nothing of
+// the file is drawn as markup: geometry and LiveDoc's own words.
+import type { PointerEvent as ReactPointerEvent } from 'react';
 import {
   PageView,
   PDF_TEXT_BOX_GAP_PT,
@@ -14,43 +17,84 @@ import {
 
 export const PDF_TEXT_BOX_UNREADABLE = "This text can't be edited as text.";
 
+// How many of a box's words name it.
+const NAME_WORDS = 6;
+
+/** A box's name to assistive technology: its first words, and its page. */
+export function textBoxName(box: TextBox, pageNumber: number): string {
+  const words = box.text.split(' ');
+  const first = words.slice(0, NAME_WORDS).join(' ');
+  return `${words.length > NAME_WORDS ? `${first}…` : first}, page ${pageNumber}`;
+}
+
 export function PdfPageTextBoxes({
   matrix,
   width,
   height,
   boxes,
+  pageNumber,
+  held = null,
+  onPress,
+  onOpen,
 }: {
   // Page space to view space, as the picture under it was drawn.
   matrix: PageMatrix;
   // The page as it shows, in points.
   width: number;
   height: number;
+  // Each box as it is outlined now: where a box typed in lies after its edit.
   boxes: readonly TextBox[];
+  pageNumber: number;
+  // The first fragment of the box holding the caret.
+  held?: number | null;
+  // A press on a box that can be edited, and Enter on one.
+  onPress?: (box: TextBox, event: ReactPointerEvent<SVGPolygonElement>) => void;
+  onOpen?: (box: TextBox) => void;
 }) {
   return (
     <svg
-      aria-hidden="true"
       data-pdf-text-boxes={boxes.length}
       viewBox={`0 0 ${width} ${height}`}
       preserveAspectRatio="none"
       className="pointer-events-none absolute inset-0 h-full w-full"
     >
-      {boxes.map((box) => (
-        <polygon
-          key={box.fragments[0]}
-          data-pdf-text-box={box.fragments[0]}
-          data-pdf-text-box-readable={box.readable ? 'true' : 'false'}
-          points={TextBoxes.outline(box, PDF_TEXT_BOX_GAP_PT)
-            .map((corner) => PageView.toView(matrix, corner))
-            .map(({ x, y }) => `${x},${y}`)
-            .join(' ')}
-          vectorEffect="non-scaling-stroke"
-          strokeWidth={1}
-          className="pointer-events-auto fill-transparent stroke-(--pdf-text-box) hover:stroke-(--pdf-text-box-hover)"
-        >
-          {box.readable ? null : <title>{PDF_TEXT_BOX_UNREADABLE}</title>}
-        </polygon>
-      ))}
+      {boxes.map((box) => {
+        const first = box.fragments[0]!;
+        const editable = box.readable && Boolean(onPress);
+        return (
+          <polygon
+            key={first}
+            data-pdf-text-box={first}
+            data-pdf-text-box-readable={box.readable ? 'true' : 'false'}
+            data-pdf-text-box-held={held === first ? 'true' : undefined}
+            points={TextBoxes.outline(box, PDF_TEXT_BOX_GAP_PT)
+              .map((corner) => PageView.toView(matrix, corner))
+              .map(({ x, y }) => `${x},${y}`)
+              .join(' ')}
+            vectorEffect="non-scaling-stroke"
+            strokeWidth={1}
+            role={editable ? 'textbox' : undefined}
+            aria-label={editable ? textBoxName(box, pageNumber) : undefined}
+            aria-hidden={editable ? undefined : true}
+            tabIndex={editable ? 0 : undefined}
+            onPointerDown={editable ? (event) => onPress?.(box, event) : undefined}
+            onKeyDown={
+              editable
+                ? (event) => {
+                    if (event.key !== 'Enter') return;
+                    event.preventDefault();
+                    onOpen?.(box);
+                  }
+                : undefined
+            }
+            className={`pointer-events-auto fill-transparent outline-none hover:stroke-(--pdf-text-box-hover) focus-visible:stroke-(--pdf-text-box-hover) ${
+              held === first ? 'stroke-(--pdf-text-box-hover)' : 'stroke-(--pdf-text-box)'
+            } ${editable ? 'cursor-text' : ''}`}
+          >
+            {box.readable ? null : <title>{PDF_TEXT_BOX_UNREADABLE}</title>}
+          </polygon>
+        );
+      })}
     </svg>
   );
 }

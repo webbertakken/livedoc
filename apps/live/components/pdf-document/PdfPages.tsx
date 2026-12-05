@@ -17,6 +17,7 @@ import { pdfLinkName } from '@/lib/pdf-document/pdf-link';
 import { CSS_PER_POINT, type PdfPageLayout } from '@/lib/pdf-document/pdf-page-layout';
 import { changeableOnPage, type PdfChangeableStore } from '@/lib/pdf-document/pdf-changeable-marks';
 import type { PdfPageDrawer } from '@/lib/pdf-document/pdf-page-drawer';
+import type { PdfTextEdits } from '@/lib/pdf-document/usePdfTextEdits';
 import { PdfDevice } from '@/lib/pdf-document/pdf-device';
 import { pdfTileCache } from '@/lib/pdf-document/pdf-tile-cache';
 import type { PdfViewStore } from '@/lib/pdf-document/usePdfView';
@@ -87,6 +88,7 @@ export function PdfPages({
   filling = null,
   keyPlacing = null,
   editing = false,
+  textEdits = null,
 }: {
   // Hands the scroller to the view that lays the pages out and scrolls them.
   attach: (element: HTMLDivElement | null) => void;
@@ -102,7 +104,10 @@ export function PdfPages({
   // The pages' own keys (usePdfPagesInput.ts).
   onKeyDown: (event: KeyboardEvent<HTMLDivElement>) => void;
   pages: readonly PageInfo[];
-  engine: Pick<PdfEngine, 'selectText' | 'fileMarks' | 'links' | 'fields' | 'pageTextBoxes'>;
+  engine: Pick<
+    PdfEngine,
+    'selectText' | 'fileMarks' | 'links' | 'fields' | 'pageTextBoxes' | 'layTextBox'
+  >;
   drawer: PdfPageDrawer;
   // The marks a person may change, by page: LiveDoc's and the file's own read as each page is drawn.
   marks: PdfChangeableStore;
@@ -140,8 +145,10 @@ export function PdfPages({
   filling?: PdfPageFilling | null;
   // Placing by keyboard (accessibility.md "Keyboard alone"): each page's placer and the mark it focuses.
   keyPlacing?: PdfPageKeyPlacing | null;
-  // The person is in Editing: each page shows its text as text boxes (editing-text.md "Text boxes").
+  // The person is in Editing: each page shows its text as text boxes (editing-text.md "Text boxes"), typed in as
+  // `textEdits` holds.
   editing?: boolean;
+  textEdits?: PdfTextEdits | null;
 }) {
   const scroller = useRef<HTMLDivElement | null>(null);
   const ref = useCallback(
@@ -270,6 +277,7 @@ export function PdfPages({
                   filling={filling}
                   keyPlacing={keyPlacing}
                   editing={editing}
+                  textEdits={textEdits}
                 />
               );
             })

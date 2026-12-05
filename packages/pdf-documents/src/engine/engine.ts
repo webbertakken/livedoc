@@ -1,7 +1,14 @@
 // The engine over a started reader (docs/specs/035-pdf-documents/security.md "The boundary"): one reader and one
 // writer behind the one interface. It holds one open stored file.
 import type { PDF } from '@libpdf/core';
-import type { BakeResult, PageInfo, PdfEngine, PdfEngineLog, PdfOpened } from '../engine-contract';
+import type {
+  BakeResult,
+  PageInfo,
+  PdfEngine,
+  PdfEngineLog,
+  PdfOpened,
+  TextBoxEdit,
+} from '../engine-contract';
 import { byteRangeRuns, FileSignature, type SignatureCheck } from '../file-signature';
 import { FieldTabOrder } from '../field-tab-order';
 import { DARK_PAGES_LOG_EVERY, PDF_MAX_SIGNATURES_CHECKED } from '../limits';
@@ -94,6 +101,8 @@ export function pdfEngineOver(
   let view: { key: string; reader: PdfReader | null; layered: boolean } | null = null;
   // The file's own marks the pages are drawn without (marks.md "Changing a mark"), for every reader that draws them.
   let marksHidden: readonly string[] = [];
+  // The text boxes typed in (editing-text.md "Typing"), drawn by both readers.
+  let textEdits: readonly TextBoxEdit[] = [];
   // The values people filled in, drawn into the fields by every reader that draws the pages (fields.md "Filling").
   let fieldValues: readonly FieldValue[] = [];
   // The values of the picture fields, drawn from the copy, and the bytes of each picture they name that was handed in.
@@ -180,6 +189,7 @@ export function pdfEngineOver(
       const read = drawer?.open(copy!.bytes!, password ?? '');
       if (drawer && read?.ok) {
         drawer.hideMarks(marksHidden);
+        drawer.showTextEdits(textEdits);
         drawer.showFieldValues(drawnByReaders(), await orderOf());
         view = { key, reader: drawer, layered: copy!.layered };
         if (copy!.layered) log(`[pdf] layer-view hidden=${layers!.length}`);
@@ -203,6 +213,7 @@ export function pdfEngineOver(
     // Another file hides none of its marks until asked.
     marksHidden = [];
     reader.hideMarks(marksHidden);
+    textEdits = [];
     fieldValues = [];
     pictureValues = [];
     pictureBytes = new Map();
@@ -297,6 +308,17 @@ export function pdfEngineOver(
         log(`[pdf] boxes source=${read.source} page=${index + 1} count=${read.boxes.length}`);
       return read;
     },
+    showTextEdits: async (edits) => {
+      textEdits = [...edits];
+      const laid = reader.showTextEdits(textEdits);
+      view?.reader?.showTextEdits(textEdits);
+      const missing = laid.reduce((sum, each) => sum + (each?.missing ?? 0), 0);
+      log(
+        `[pdf] text-edits count=${laid.length} gone=${laid.filter((each) => !each).length} missing=${missing}`,
+      );
+      return laid;
+    },
+    layTextBox: async (edit) => said(reader.layTextBox(edit)),
     textLookAt: async (index, at) => said(reader.textLookAt(index, at)),
     selectText: async (index, from, to) => said(reader.selectText(index, from, to)),
     fileMarks: async (index) => said(reader.fileMarks(index)),

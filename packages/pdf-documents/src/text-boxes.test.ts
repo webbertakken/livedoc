@@ -35,6 +35,24 @@ const textsOf = (boxes: readonly TextBox[]) => boxes.map((box) => box.text);
 const none = { rules: null, blocks: null };
 
 describe('text boxes by geometry', () => {
+  it('keeps each character in the look of the fragment it came from, a space between lines', () => {
+    // editing-text.md "Typing": each character keeps its look.
+    const boxes = TextBoxes.group(
+      [
+        upright('The quick', 72, 700, { at: 7 }),
+        upright('brown', 72 + 9 * 6 + 3, 700, { spaced: true, at: 8 }),
+        upright('fox', 72, 686, { at: 9 }),
+      ],
+      none,
+    );
+    expect(boxes[0]!.runs).toEqual([
+      { text: 'The quick ', look: 7 },
+      { text: 'brown ', look: 8 },
+      { text: 'fox', look: 9 },
+    ]);
+    expect(boxes[0]!.text).toBe('The quick brown fox');
+  });
+
   it('joins fragments on one baseline with word-sized gaps into a line, a space between words', () => {
     const boxes = TextBoxes.group(
       [upright('The quick', 72, 700), upright('brown fox', 72 + 9 * 6 + 3, 700, { spaced: true })],
