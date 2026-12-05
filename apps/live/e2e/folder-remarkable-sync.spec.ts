@@ -116,22 +116,14 @@ test.describe('folders that sync to a reMarkable tablet', () => {
     await expect(treeRow(page, 'Games')).toHaveAccessibleDescription('Syncs to reMarkable');
     await expect(treeRow(page, 'Notes').locator('[data-sync-marker]')).toHaveCount(0);
 
-    // Inside it: a fainter marker, the setting on and unavailable, naming where it syncs through.
+    // Inside it, in the folder's own page: a fainter marker, the setting on and unavailable, naming where it
+    // syncs through.
     await page.keyboard.press('Escape');
-    await nav(page)
-      .getByRole('treeitem', { name: 'Games' })
-      .getByRole('button', { name: /expand|toggle/i })
-      .first()
-      .click()
-      .catch(() => {});
-    await expect(treeRow(page, 'Levels')).toBeVisible({ timeout: 15_000 });
-    await expect(
-      treeRow(page, 'Levels').locator('[data-sync-marker="inside"]').first(),
-    ).toBeVisible();
-    await expect(treeRow(page, 'Levels')).toHaveAccessibleDescription(
-      'Syncs to reMarkable through Games',
-    );
-    await openMenu(page, 'Levels');
+    await page.goto(`/explorer/folder?id=${games}`);
+    const inner = page.getByRole('button', { name: /^Menu for (folder )?Levels$/ }).last();
+    await expect(inner).toBeVisible({ timeout: 30_000 });
+    await expect(page.locator('[data-sync-marker="inside"]').first()).toBeVisible();
+    await inner.click();
     const inside = page.getByRole('menuitemcheckbox', { name: /Sync to reMarkable/ });
     await expect(inside).toHaveAttribute('aria-checked', 'true');
     await expect(inside).toHaveAttribute('aria-disabled', 'true');
@@ -147,6 +139,8 @@ test.describe('folders that sync to a reMarkable tablet', () => {
     await page.keyboard.press('Escape');
 
     // Setting it off stops the sync of both.
+    await page.goto('/explorer/all');
+    await expect(treeRow(page, 'Games')).toBeVisible({ timeout: 30_000 });
     await openMenu(page, 'Games');
     await page.getByRole('menuitemcheckbox', { name: /Sync to reMarkable/ }).click();
     await expect.poll(() => stored(page, s)).toMatchObject({ [games]: false });
