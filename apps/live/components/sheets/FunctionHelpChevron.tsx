@@ -17,7 +17,7 @@ export function FunctionHelpChevron({ compact }: { compact: boolean }) {
         tabIndex={-1}
         aria-label="Full help"
         aria-expanded={!compact}
-        className="absolute right-1 top-1 grid h-6 w-6 place-items-center rounded-control hover:bg-black/5 dark:hover:bg-white/10"
+        className="absolute right-1 top-1 grid h-chip w-chip place-items-center rounded-control hover:bg-black/5 dark:hover:bg-white/10"
         style={{ color: c.palette.muted }}
         onPointerDown={(e) => {
           e.preventDefault();
