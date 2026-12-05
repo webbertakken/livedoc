@@ -1,0 +1,78 @@
+import { ArticleLayout } from '@/components/ArticleLayout';
+import { helpMetadata } from '@/lib/seo';
+
+export const metadata = helpMetadata({
+  title: 'Cells and Formatting',
+  description:
+    'Type, select, fill and move cells in a LiveDoc spreadsheet, insert and size rows and columns, and format numbers, text, borders, alignment and merges.',
+  path: '/help/tabs/spreadsheets/cells-and-formatting/',
+});
+
+<ArticleLayout
+  title="Cells and Formatting"
+  description="Fill the grid, shape its rows and columns, and make the numbers read well."
+  categoryTitle="Tabs"
+  categorySlug="tabs/spreadsheets"
+>
+
+## Typing in cells
+
+Select a cell and type: what you type replaces what was there. Press **Enter** to save and move down, **Tab** to move right, or **Escape** to keep the cell as it was. Double-click a cell, or press **F2** or **Enter**, to change what it holds without replacing it.
+
+- A number, a date such as `5/12/2026`, a time, a percentage or an amount such as `€12.50` is read as that and formatted to match.
+- Start with an apostrophe (`'0042`) to keep exactly what you type as text.
+- **Ctrl+Enter** writes what you typed into every selected cell, **Ctrl+D** fills down and **Ctrl+R** fills right.
+
+## Selecting and moving
+
+Click and drag to select a range, **Shift+click** to stretch a selection, and **Ctrl+click** to add another range. Click a row number or a column letter to select the whole line; **Ctrl+A** selects the sheet. The arrow keys move one cell, and **Ctrl** with an arrow jumps to the edge of the data.
+
+Type a cell or range such as `B4:D9` in the name box, left of the formula bar, and press **Enter** to go there.
+
+## Filling and moving cells
+
+- Drag the small square at the corner of a selection, the fill handle, to copy its cells or continue a series: numbers by their step, dates by day, month or year, `Item 1` to `Item 2`, weekdays and months. Hold **Ctrl** while dragging to switch between copying and continuing.
+- When a column you type in follows a pattern of the columns beside it, such as first names from full names, **Smart Fill** offers the rest in grey; **Ctrl+Enter** accepts it.
+- Drag a selection by its border to move its cells; formulas that read them follow. Hold **Ctrl** (⌥ on a Mac) as you drop to copy them instead.
+
+## Copying and pasting
+
+**Ctrl+C**, **Ctrl+X** and **Ctrl+V** copy, cut and paste, between spreadsheets and to and from other apps. **Edit** > **Paste Special** pastes only the values, only the format, only the formulas, only the conditional formatting or the data validation, or the cells turned on their side (**Transposed**). **Ctrl+Shift+V** pastes values only.
+
+## Rows, columns and cells
+
+Right-click a row number or a column letter to insert, delete, clear, hide or resize it. **Insert** > **Rows**, **Columns** and **Cells** insert above, below, left or right of the selection, and **Edit** > **Delete** takes them out again.
+
+- Drag the line between two row numbers or column letters to resize, or double-click it to fit what the cells hold.
+- **Edit** > **Move** moves the selected rows up or down, or the selected columns left or right; you can also drag them by their headers.
+- A hidden row or column leaves a small pair of arrows where it was: press them to show it again.
+
+## Number formats
+
+**Format** > **Number** (the **123** button on the toolbar) sets how a value reads: **Automatic**, **Plain Text**, **Number**, **Percent**, **Scientific**, **Accounting**, **Financial**, **Currency**, **Date**, **Time**, **Date Time** and **Duration**. The toolbar's **€**, **%** and the decimal buttons do the most common ones in a press.
+
+**Custom Currency**, **Custom Date and Time** and **Custom Number Format** write a format of your own, such as `#,##0.00 "kg"` or `dddd d mmmm`, with a preview of how it reads. The formats you used last are listed at the top for a quick repeat.
+
+## Text, colour and borders
+
+The toolbar sets the font, the size, **Bold**, **Italic**, **Strikethrough**, the text colour and the fill colour; **Format** > **Text** adds **Underline**. **Borders** draws lines on any side of the selection, in the colour and style you choose.
+
+**Paint Format**, the paint roller, copies one cell's look onto the cells you select next. **Format** > **Clear Formatting** (Ctrl+\\) takes every look off and keeps the values.
+
+## Alignment, wrapping and rotation
+
+- **Horizontal Align** and **Vertical Align** set where a value sits in its cell.
+- **Text Wrapping** lets long text **Overflow** into the empty cells beside it, **Wrap** onto more lines, or **Clip** at the cell's edge.
+- **Text Rotation** tilts or stacks the text, or turns it to an angle of your own.
+
+## Merge cells
+
+**Merge Cells** on the toolbar joins the selection into one cell. Its arrow chooses **Merge All**, **Merge Vertically**, **Merge Horizontally** or **Unmerge**. Only the top-left value stays when cells merge; LiveDoc asks first when others would be lost.
+
+## Themes, alternating colours and tables
+
+- **Format** > **Theme** sets the spreadsheet's fonts and colours in one go; the colour pickers offer the theme's colours first, so a cell coloured from them changes with the theme.
+- **Format** > **Alternating Colours** stripes a range's rows, with its own header and footer colours.
+- **Format** > **Convert to Table** (Ctrl+Alt+T) makes a range a table: a named header row, a type per column such as number, date, dropdown or tick box, and its own sort and filter from each column's menu.
+
+</ArticleLayout>

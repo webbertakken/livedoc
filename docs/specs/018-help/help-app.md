@@ -90,6 +90,33 @@ Its guides follow the areas of [Text documents](../034-text-documents/README.md)
 - Agents and repository sync stay in Developers (Command line, Connect an AI tool), which the landing links.
 - The marketing landing's Documents cards each link the guide of their feature, else the landing (default).
 
+### The spreadsheet's guides
+
+The spreadsheet's landing, **Spreadsheets** (`/help/tabs/spreadsheets/`), is the overview: starting one, the grid,
+working together, and one short section per area, each ending in a link to its guide.
+Its guides follow the areas of [Sheets](../029-sheets/README.md), each saying only what is built:
+
+| Guide                                          | Slug                        | Covers                                                                             |
+| ---------------------------------------------- | --------------------------- | ---------------------------------------------------------------------------------- |
+| Cells and Formatting                           | `cells-and-formatting`      | Typing, selecting, filling, rows and columns, number formats, fonts, borders       |
+| Formulas and Functions                         | `formulas-and-functions`    | Formulas, references, Insert › Function, the help card, named ranges and functions |
+| Spreadsheet Functions                          | `spreadsheet-functions`     | Every function by category, what it takes and does (the reference)                 |
+| Sorting, Filtering and Data Tools              | `spreadsheet-data-tools`    | Sort, filters and views, validation, conditional formats, find, clean-up, split    |
+| Pivot Tables and Pictures                      | `pivot-tables-and-pictures` | Pivot tables, the editor, grouping, slicers, pictures over and in cells            |
+| Comments and Reviewing                         | `spreadsheet-review`        | Comments, notes, notifications, protected ranges, edit history of a cell           |
+| Version History in a Spreadsheet               | `spreadsheet-versions`      | Versions, naming them, going back                                                  |
+| Sheets and Settings                            | `sheets-and-settings`       | Sheets, freezing, grouping, settings, themes, keyboard shortcuts, accessibility    |
+| Opening, Downloading and Printing Spreadsheets | `spreadsheet-files`         | Formats kept, the import report, conversion, download, print, copies               |
+
+- Each guide's slug names the kind where a bare word would read as another feature's, as the text document's do.
+- A guide's `##` headings are the menu or panel the reader meets, in the editor's own words.
+- A row the [parity matrix](../029-sheets/parity-matrix.md) leaves out or keeps unbuilt is not described.
+- **Spreadsheet Functions** lists every built function under its catalogue category (`FUNCTION_CATEGORY`), each with
+  what it takes and does (`FUNCTION_DOCS`), drawn from the engine's own catalogues so it never names one the grid
+  lacks; Help › Function List opens it.
+- Charts join the guides as they are built ([Charts](../029-sheets/charts.md)); none is described before.
+- A spreadsheet's Help › Help opens the landing (default).
+
 Where a feature's name would equal its category slug, the landing slug is distinguished (`the-canvas`, `the-explorer`, `using-tabs`) so a feature slug never equals a category slug (which would break the breadcrumb's parent link).
 
 There is **no Presentation Mode guide**: [Presentation mode](../012-collaboration/presentation-mode.md) is a draft and the feature is not built, so the article was unpublished rather than ship documentation for a non-existent feature.

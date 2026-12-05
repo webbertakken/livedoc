@@ -1,0 +1,49 @@
+import { ArticleLayout } from '@/components/ArticleLayout';
+import { helpMetadata } from '@/lib/seo';
+
+export const metadata = helpMetadata({
+  title: 'Comments and Reviewing',
+  description:
+    'Comment on cells in a LiveDoc spreadsheet, mention and assign teammates, leave notes, see a cell’s edit history and get emailed about changes.',
+  path: '/help/tabs/spreadsheets/spreadsheet-review/',
+});
+
+<ArticleLayout
+  title="Comments and Reviewing"
+  description="Talk about the cells beside them, and keep track of who changed what."
+  categoryTitle="Tabs"
+  categorySlug="tabs/spreadsheets"
+>
+
+## Comments
+
+Select a cell or a range and choose **Insert** > **Comment**, press the comment button on the toolbar, or press **Ctrl+Alt+M**. Write your comment and press **Comment**.
+
+- A cell with a comment shows an orange triangle in its corner. Point at it to read the thread, or select the cell to reply.
+- Type `@` and a name to mention a teammate, who hears about it by email. Tick **Assign To** to make the comment their task; it waits in their Inbox until it is resolved.
+- Resolve a thread when it is done, to take it off the cell; it stays in the spreadsheet's comment history.
+
+Viewers can read comments; anyone who can comment can reply.
+
+## Notes
+
+A note is a short remark on a cell, with no replies or names, such as "Estimate, check in May". Choose **Insert** > **Note** or press **Shift+F2**, type, and click away. A cell with a note shows a small triangle in its corner; point at it to read the note.
+
+## A cell's edit history
+
+Right-click a cell and choose **Show Edit History** to step back through what it held: each earlier value with who wrote it and when, and whether only its formatting or its note changed.
+
+## Activity Dashboard
+
+**Tools** > **Activity Dashboard**, for editors, lists who has changed the spreadsheet and when.
+
+## Notifications
+
+- A comment emails only the people it mentions or is assigned to. **Tools** > **Notification Settings** > **Comment Notifications** opens your settings, where you switch those emails on or off.
+- **Notification Rules** emails you when anyone else changes the spreadsheet, or when a form's response lands in it, right away or in one email a day. It is offered where the LiveDoc you use sends email.
+
+## Protecting what should not change
+
+**Data** > **Protect Sheets and Ranges** warns anyone about to change a sheet or a range, or keeps it to the editors or the owner. See [Sorting, Filtering and Data Tools](/help/tabs/spreadsheets/spreadsheet-data-tools/).
+
+</ArticleLayout>
