@@ -238,7 +238,10 @@ test('colours and hides sheets, shown again from All Sheets and View', async ({
   await page.keyboard.press('Alt+Shift+KeyS');
   const sheetMenu = page.getByRole('dialog', { name: 'Sheet1 menu' });
   await expect(sheetMenu.getByRole('button', { name: 'Duplicate' })).toBeVisible();
-  await page.screenshot({ path: test.info().outputPath('sheet-menu-key.png'), animations: 'disabled' });
+  await page.screenshot({
+    path: test.info().outputPath('sheet-menu-key.png'),
+    animations: 'disabled',
+  });
   await page.keyboard.press('Escape');
   await expect(sheetMenu).toHaveCount(0);
 
