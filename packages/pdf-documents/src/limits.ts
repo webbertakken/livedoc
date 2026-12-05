@@ -26,6 +26,9 @@ export const PDF_PAGE_PICTURE_MAX_PIXELS = 8_388_608;
 /** (default) One page's text read at once, twenty times a dense page; a page past it reads its first part. Safe
  *  range: 20,000 to 2,000,000. */
 export const PDF_PAGE_TEXT_MAX_CHARS = 200_000;
+/** (default) Fragments read from one page for its text boxes (editing-text.md "Limits"); a page of a paper holds about
+ *  150, so past it the rest are left as drawn and counted. Safe range: 2,000 to 200,000. */
+export const PDF_PAGE_FRAGMENTS_MAX = 20_000;
 /** (default) One page's pictures handed over at once (opening.md "What is read"); past it the first ones and a cut.
  *  Safe range: 100 to 10,000. */
 export const PDF_PAGE_PICTURES_MAX = 500;

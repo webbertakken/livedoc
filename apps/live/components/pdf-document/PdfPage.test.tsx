@@ -13,6 +13,7 @@ import {
   type PageInfo,
   type FileMark,
   type PageField,
+  type TextBox,
   type PageLink,
   type Quad,
   type TextSelection,
@@ -75,6 +76,9 @@ type Choosing = {
   filling?: PdfPageFilling | null;
   // Placing by keyboard: the surface's registry and the mark to focus.
   keyPlacing?: PdfPageKeyPlacing | null;
+  // In Editing, and the text boxes the engine reads.
+  editing?: boolean;
+  textBoxes?: readonly TextBox[];
 };
 
 async function page(
@@ -98,6 +102,8 @@ async function page(
     fields = [],
     filling = null,
     keyPlacing = null,
+    editing = false,
+    textBoxes = [],
   }: Choosing = {},
 ) {
   const onFileMarks = vi.fn();
@@ -122,6 +128,7 @@ async function page(
         fileMarks: async () => fileMarks,
         links: async () => links,
         fields: async () => fields,
+        pageTextBoxes: async () => ({ source: 'geometry', boxes: textBoxes, cut: false }),
       }}
       drawer={drawer}
       marks={{ marks, fileOwn: new Set(fileOwn) }}
@@ -149,6 +156,7 @@ async function page(
       peerDrafts={[]}
       filling={filling}
       keyPlacing={keyPlacing}
+      editing={editing}
     />,
   );
   const box = view.container.querySelector<HTMLElement>('[data-pdf-page]')!;
@@ -1040,5 +1048,44 @@ describe('placing on a page by keyboard', () => {
       onStamp: vi.fn(() => Promise.resolve(null)),
     });
     expect(view.queryByRole('button', { name: /^Sign in / })).toBeNull();
+  });
+});
+
+// editing-text.md "Text boxes": entering Editing shows the page's text as boxes, outlined; leaving it shows the page as
+// written. A box whose font maps no characters says it can't be edited as text.
+describe('a page in Editing', () => {
+  const box = (at: number, readable: boolean): TextBox => ({
+    fragments: [at],
+    lines: [[at]],
+    corners: [
+      { x: 72, y: 700 },
+      { x: 200, y: 700 },
+      { x: 200, y: 712 },
+      { x: 72, y: 712 },
+    ],
+    angle: 0,
+    text: readable ? 'Words' : '\uFFFD',
+    readable,
+  });
+
+  it('outlines each text box at its place on the page', async () => {
+    const { view } = await page('select', [], [], false, null, null, null, null, null, {
+      editing: true,
+      textBoxes: [box(3, true), box(9, false)],
+    });
+    const outlines = view.container.querySelectorAll('[data-pdf-text-box]');
+    expect([...outlines].map((each) => each.getAttribute('data-pdf-text-box'))).toEqual(['3', '9']);
+    expect(outlines[0]!.getAttribute('points')).toBe('72,92 200,92 200,80 72,80');
+    expect(outlines[0]!.querySelector('title')).toBeNull();
+    expect(outlines[1]!.querySelector('title')?.textContent).toBe(
+      "This text can't be edited as text.",
+    );
+  });
+
+  it('shows none outside Editing', async () => {
+    const { view } = await page('select', [], [], false, null, null, null, null, null, {
+      textBoxes: [box(3, true)],
+    });
+    expect(view.container.querySelector('[data-pdf-text-boxes]')).toBeNull();
   });
 });

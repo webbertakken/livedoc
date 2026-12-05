@@ -40,6 +40,8 @@ import { readLinks, readOutline } from './read-outline';
 import { readSignatures, type SignatureHeld } from './read-signatures';
 import { readPageTags, type TagLimits } from './read-tags';
 import { readPageText, selectText } from './read-text';
+import { readTextBoxes } from './read-text-boxes';
+import type { PageTextBoxes } from '../text-boxes';
 import { ReaderFile, type Clamped, type DarkStep, type Pdfium } from './reader-file';
 
 export type { Pdfium } from './reader-file';
@@ -186,6 +188,10 @@ export class PdfReader {
 
   pageRules(index: number, most?: number): PageRules | null {
     return readPageRules(this.file, index, most);
+  }
+
+  pageTextBoxes(index: number, most?: number): PageTextBoxes | null {
+    return readTextBoxes(this.file, index, most);
   }
 
   textLookAt(index: number, at: PagePoint): TextLook | null {
