@@ -1,5 +1,5 @@
 diff --git a/dist/index.d.mts b/dist/index.d.mts
-index 8c2d0cd698e4e3b0b549bb4e14b904b506d1f955..dab8dbf4eecebb2277acb43c4fb598caf8b3f8da 100644
+index 8c2d0cd698e4e3b0b549bb4e14b904b506d1f955..9784b4d821b6ff855944601186e6c2a172722bf7 100644
 --- a/dist/index.d.mts
 +++ b/dist/index.d.mts
 @@ -7803,6 +7803,11 @@ interface SignOptions {
@@ -32,17 +32,19 @@ index 8c2d0cd698e4e3b0b549bb4e14b904b506d1f955..dab8dbf4eecebb2277acb43c4fb598ca
    /**
     * Digest algorithm used to hash the document for the TSA request.
     *
-@@ -7935,6 +7944,8 @@ interface ValidationDataOptions {
+@@ -7935,6 +7944,10 @@ interface ValidationDataOptions {
     * @default new DefaultRevocationProvider()
     */
    revocationProvider?: RevocationProvider;
 +  /** The fetch the long-term validation data is gathered with: issuer certificates by their AIA address. */
 +  fetch?: typeof globalThis.fetch;
++  /** Only these signature fields, by name; every signed field where absent. */
++  fieldNames?: readonly string[];
  }
  /**
   * Result of `addValidationData()`.
 diff --git a/dist/index.mjs b/dist/index.mjs
-index 3becfdee05549f3e180d1b6787a3c523c1c71828..95808cbeea520a01eec2010fb925406c72e21346 100644
+index 3becfdee05549f3e180d1b6787a3c523c1c71828..b7b3b31683a1dd4ead8063c2a22ad042aa763e22 100644
 --- a/dist/index.mjs
 +++ b/dist/index.mjs
 @@ -42417,7 +42417,8 @@ var PDFSignature = class {
@@ -93,15 +95,28 @@ index 3becfdee05549f3e180d1b6787a3c523c1c71828..95808cbeea520a01eec2010fb925406c
  			if (ltvData) await this.addDss(ltvData);
  		}
  		return {
-@@ -42686,7 +42691,7 @@ var PDFSignature = class {
+@@ -42686,17 +42691,17 @@ var PDFSignature = class {
  	*/
  	async addValidationData(options = {}) {
  		this.ensureIncrementalSave("addValidationData()");
 -		const gatherer = new LtvDataGatherer({ revocationProvider: options.revocationProvider ?? new DefaultRevocationProvider() });
+-		return this.addValidationDataInternal(gatherer);
 +		const gatherer = new LtvDataGatherer({ revocationProvider: options.revocationProvider ?? new DefaultRevocationProvider(), fetch: options.fetch });
- 		return this.addValidationDataInternal(gatherer);
++		return this.addValidationDataInternal(gatherer, options.fieldNames);
  	}
  	/**
+ 	* Implementation of `addValidationData()`, with the gatherer injected so
+ 	* `addArchivalData()` can share one OCSP/CRL cache across both its
+ 	* validation-data and timestamp steps.
+ 	*/
+-	async addValidationDataInternal(gatherer) {
++	async addValidationDataInternal(gatherer, fieldNames) {
+ 		const warnings = [];
+-		const signedFields = this.pdf.getForm()?.getSignatureFields().filter((field) => field.isSigned()) ?? [];
++		const signedFields = this.pdf.getForm()?.getSignatureFields().filter((field) => field.isSigned() && (!fieldNames || fieldNames.includes(field.name))) ?? [];
+ 		if (signedFields.length === 0) return {
+ 			bytes: await this.saveAndReload(),
+ 			warnings,
 @@ -42856,10 +42861,11 @@ var PDFSignature = class {
  	* no embedded signature timestamps, so the shared gatherer's
  	* `gatherTimestampLtv: true` default has no effect here.
