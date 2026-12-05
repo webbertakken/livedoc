@@ -25,6 +25,21 @@ export const shift = (b: Box, by: MindPoint): Box => ({
   y1: b.y1 + by.y,
 });
 
+/** The box round all of `boxes`. */
+export const boundsOf = (boxes: readonly Box[]): Box => ({
+  x0: Math.min(...boxes.map((b) => b.x0)),
+  y0: Math.min(...boxes.map((b) => b.y0)),
+  x1: Math.max(...boxes.map((b) => b.x1)),
+  y1: Math.max(...boxes.map((b) => b.y1)),
+});
+
+/** Whether a segment's own bounds meet `b` grown by `by`. */
+export const segmentNear = (s: { from: MindPoint; to: MindPoint }, b: Box, by: number) =>
+  Math.max(s.from.x, s.to.x) >= b.x0 - by &&
+  Math.min(s.from.x, s.to.x) <= b.x1 + by &&
+  Math.max(s.from.y, s.to.y) >= b.y0 - by &&
+  Math.min(s.from.y, s.to.y) <= b.y1 + by;
+
 export const overlaps = (a: Box, b: Box, by: number) =>
   a.x0 < b.x1 + by && b.x0 < a.x1 + by && a.y0 < b.y1 + by && b.y0 < a.y1 + by;
 
@@ -46,6 +61,9 @@ export const turnFrom = (angle: number, from: number) => (((angle - from) % TAU)
 
 /** Whether the segment from `p` to `q` passes through `b` grown by `by` (Liang-Barsky). */
 export function crosses(p: MindPoint, q: MindPoint, b: Box, by: number): boolean {
+  // A segment whose own bounds miss the box misses the box.
+  if (Math.max(p.x, q.x) < b.x0 - by || Math.min(p.x, q.x) > b.x1 + by) return false;
+  if (Math.max(p.y, q.y) < b.y0 - by || Math.min(p.y, q.y) > b.y1 + by) return false;
   let t0 = 0;
   let t1 = 1;
   const dx = q.x - p.x;

@@ -168,33 +168,20 @@ describe('mindNewChildSide', () => {
 });
 
 describe('a round map', () => {
-  // Each branch of the root is a flower's centre, its children fanned round it as petals; a petal grows as a tree
-  // east of its branch and leftward west of it, and nothing below the root reads a direction of its own.
+  // Every level fans round its parent, away from the line coming in to it, and nothing below the root reads a
+  // direction of its own.
   const els: Element[] = [
     node('r', 0, 0, undefined, 'round'),
     node('branch', 400, -300, 'r'),
     node('east', 700, -300, 'branch', 'downward'),
-    node('west', 100, -300, 'branch'),
     node('leaf', 1000, -300, 'east', 'upward'),
-    node('twig', 1300, -300, 'leaf'),
   ];
 
-  it('fans the root’s branches round it, and each branch’s children round the branch: no side', () => {
-    expect(mindSideOf(els, byId(els, 'branch'))).toBeNull();
-    expect(mindSideOf(els, byId(els, 'east'))).toBeNull();
-    expect(mindSideOf(els, byId(els, 'west'))).toBeNull();
-    expect(mindBranchFlowOf(els, byId(els, 'branch'))).toBe('round');
-  });
-
-  it('grows a petal as a tree east of its branch and leftward west of it', () => {
-    expect(mindBranchFlowOf(els, byId(els, 'east'))).toBe('tree');
-    expect(mindBranchFlowOf(els, byId(els, 'west'))).toBe('leftward');
-    expect(mindSideOf(els, byId(els, 'leaf'))).toBe('tree');
-  });
-
-  it('reads no direction held below the root', () => {
-    expect(mindBranchFlowOf(els, byId(els, 'leaf'))).toBe('tree');
-    expect(mindSideOf(els, byId(els, 'twig'))).toBe('tree');
+  it('gives every node no side and the round flow, at every level', () => {
+    for (const id of ['branch', 'east', 'leaf']) {
+      expect(mindSideOf(els, byId(els, id))).toBeNull();
+      expect(mindBranchFlowOf(els, byId(els, id))).toBe('round');
+    }
   });
 
   it('holds only for a root, as Balanced and Bubble do', () => {

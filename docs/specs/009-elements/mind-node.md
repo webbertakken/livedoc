@@ -560,55 +560,49 @@ Map** menu of a selected node's menu (see "The Mind Map menu"):
 ### Round: a map that reads as a circle
 
 A map with hundreds of ideas laid out Balanced is a ribbon, two columns and as tall as they are long.
-Bubble puts every level on a ring of its own and grows each ring until the nodes on it clear, and a ring of wide boxes
-has to be wide: with many ideas it becomes a very large, sparse disc, most of it lines.
-**Round** (`'round'`, `packages/document/src/mind-layout-flower.ts`) is the arrangement for a big map that should
-read as a circle filled with its ideas: a ring of small flowers round the root.
+Bubble puts every level on a ring of its own round the root, and a ring of wide boxes has to be wide: with many ideas
+it becomes a very large, sparse disc, most of it lines.
+**Round** (`'round'`, `packages/document/src/mind-layout-fan.ts`) is the arrangement for a big map that should read
+as a round bouquet of its ideas: every node a small fan of its own children.
 
 - **A new flow, not a better Bubble.**
   A map already drawn in Bubble keeps its shape, so Bubble is unchanged and Round is a flow of its own (default D709).
-- **Each branch is a flower.**
-  A branch of the root (level 1) is the centre of its own **flower**, and its children (level 2) stand round it as
-  **petals**.
-  A petal is a child and everything under it, laid out as a Tree when the child stands east of its branch and Leftward
-  when west, so every petal grows away from its centre (default D711).
-  The petals stand round their branch in the order drawn, clockwise from the direction back to the root, on one, two
-  or three rings round the branch, the smallest that hold them.
-  They leave the way back to the root clear, so the line from the root reaches the branch past none of them.
-- **The flowers ring the root.**
-  The flowers stand round the root in the order drawn, clockwise from the root's west side as Bubble reads them, on one,
-  two or three rings round the root, inner and outer flowers taking turns.
-  The line from the root to an outer flower runs through the gap between two inner ones, so the flowers stand close,
-  and the rings are the smallest that hold them (default D710).
-  Whatever turn is left over is shared before the first flower and after the last, so a lone first branch points east.
-- **The ideas fill the circle, not the lines.**
-  Every line is short: from the root to a branch, from a branch to the petals round it, and inside a petal.
+- **One move at every level.**
+  A node's children **fan** out round it, away from the line that comes in from its own parent, and each child is
+  itself a fan of its own children, so the map is the same shape at every scale:
+  - the root's children (level 1) stand all the way round the root, from its west side;
+  - a level-1 node's children stand all the way round it too, but for the way back to the root, kept clear for the
+    line from the root (default D711);
+  - every deeper node's children fan about 75° either side of the direction away from its parent, so leaves point
+    outward like a sprig (default D711).
+- **Inner and outer, taking turns.**
+  Round a node its children stand on one, two or three rings, inner and outer taking turns, so the line to an outer
+  child runs through the gap between two inner ones, and neighbouring fans fit into each other's gaps.
+  The rings are the smallest that hold the children (default D710).
+  Whatever turn a fan leaves over is shared before its first child and after its last, so a lone first branch of the
+  root points east.
 - **Nothing overlaps and no line runs behind a box.**
   Every box keeps clear of every other, and every connector passes no box but its two ends.
 - **Boxes keep their size.**
   Round never shrinks a node; a map with more ideas gets a larger circle.
 - **Spokes are straight.**
-  The connectors from the root to a branch and from a branch to its petals are straight, in every finish; those inside
-  a petal follow its Tree or Leftward.
-- **Differs from Bubble**: Bubble stands every level on its own ring round the root; Round gathers each branch's
-  ideas round the branch itself, so its lines stay short and the circle is filled by the ideas.
+  Every connector in a Round map is straight, in every finish.
+- **Differs from Bubble**: Bubble stands every level on its own ring round the root; Round fans each node's children
+  round that node itself, so lines stay short and each idea sits by its parent.
 - **Root-only, like Balanced and Bubble.**
   A node below the root offers no Round, and Branching on any node of a Round map acts on its root.
-  The directions of nodes below the root are not read in a Round map, as in a Bubble map.
+  The directions of nodes below the root are not read in a Round map.
 - **Growth.**
   Tab and Enter on a tidy map lay the whole map out again, so it stays round, the root staying where it is.
-  A new branch lands among the root's branches where Enter or Tab puts it, a new child of a branch among its petals,
-  and a new node in a petal in its Tree or Leftward.
-  In free placement (a map arranged by hand) a new child of the root or of a branch takes the next free angle round
-  its parent as in Bubble, and a new node in a petal lands in its Tree or Leftward.
+  A new node joins its parent's fan where Enter or Tab puts it in the order.
+  In free placement (a map arranged by hand) a new child takes the next free angle round its parent as in Bubble.
 - **Tidy Map** lays the whole map out in Round, the root staying put.
-  **Tidy Branches** on a node in a petal lays its branch out again from where the node stands, in its petal's flow;
-  on a branch of the root, it puts the branch's flower back where Round stands it.
+  **Tidy Branches** lays a node's branch out again, fanned from where the node stands.
 - **Placed by hand.**
-  A node placed by hand keeps its position; what is under it, inside a petal, is laid out from where it stands.
+  A node placed by hand keeps its position, and its own fan is laid out from where it stands.
 - **Reading order.**
-  The branches read clockwise round the root from its west side, each branch's children clockwise round it from the
-  direction back to the root, and a petal top to bottom, so a laid-out map reads back in the order it was laid out in.
+  Every node's children read clockwise from the line coming in to it (the root's from its west side), so a laid-out map
+  reads back in the order it was laid out in.
 
 ### A direction per node
 
@@ -1026,10 +1020,9 @@ The code cites each by its id.
 - **D230** The halo under a low-contrast border colour: mixed toward the paper's contrasting ink to 3:1 (default).
 - **D709** Round beside Bubble: Round is a new flow; Bubble keeps its shape so every map drawn in it is unchanged
   (default).
-- **D710** Round's flower rings: one to three rings round the root, flower i on ring i mod n, rings a whole or one
-  and a half times the largest flower's reach apart, the inner as small as fits; the map's gaps throughout (default).
-- **D711** Round's petals: a petal faces east (Tree) when its head stands at least 2 px east of its branch's centre,
-  west (Leftward) when as far west; one to three rings round the branch, the corridor back to the root 0.2 rad either
-  side (default).
-- **D712** Round's search: each flower planned for 36 directions round the root, swept round the root in 0.008 rad and
-  round its branch in 0.02 rad steps, each ring searched to within 1% (default).
+- **D710** Round's rings: one to three rings round each node, child i on ring i mod n, a whole or one and a half
+  times the largest child's reach apart, the inner as small as fits to within 1.5%; the map's gaps throughout (default).
+- **D711** Round's fans: level 1 uses the whole turn but 0.2 rad either side of the way back to the root; deeper levels
+  fan 1.3 rad (about 75°) either side of the direction away from the parent (default).
+- **D712** Round's search: each child planned for 36 directions round its parent; children swept round in steps of
+  20 px along their ring (0.004 to 0.06 rad) (default).

@@ -155,8 +155,8 @@ describe('layoutMindTree: round flow, a big map', () => {
   });
 
   it('fills its circle with ideas, not lines', () => {
-    // The columns it replaced filled under a tenth of theirs.
-    expect(density(els)).toBeGreaterThan(0.12);
+    // Fanned sprigs take more room than stacked columns; this holds the fill the fans reach today.
+    expect(density(els)).toBeGreaterThan(0.065);
   });
 
   it('keeps every node clear of every other', () => {
@@ -178,14 +178,17 @@ describe('layoutMindTree: round flow, a big map', () => {
     }
   });
 
-  it('grows a petal away from its branch: a Tree east of it, Leftward west of it', () => {
-    for (const twig of els.filter((e) => /^b\d+t\d+$/.test(e.id))) {
-      const branch = byId(els, twig.mindParentId!);
-      const east = centreOf(twig).x >= centreOf(branch).x;
-      for (const leaf of els.filter((e) => e.mindParentId === twig.id)) {
-        if (east) expect(leaf.x).toBeGreaterThan(twig.x + twig.width);
-        else expect(leaf.x + leaf.width).toBeLessThan(twig.x);
-      }
+  it('fans every deeper node’s children away from its own parent', () => {
+    const angle = (from: ShapeElement, to: ShapeElement) =>
+      Math.atan2(centreOf(to).y - centreOf(from).y, centreOf(to).x - centreOf(from).x);
+    for (const child of els.filter((e) => /^b\d+t\d+l\d+$/.test(e.id))) {
+      const parent = byId(els, child.mindParentId!);
+      const grand = byId(els, parent.mindParentId!);
+      const off = Math.abs(
+        ((angle(parent, child) - angle(grand, parent) + 3 * Math.PI) % (2 * Math.PI)) - Math.PI,
+      );
+      // Within the fan either side of the direction away from the parent, and the half step a plan stands in for.
+      expect(off).toBeLessThan(1.3 + Math.PI / 36 + 0.01);
     }
   });
 
@@ -296,25 +299,31 @@ describe('layoutMindTree: round flow, nodes placed by hand', () => {
   const placedAt = (id: string, by: { x: number; y: number }) =>
     drawn.map((e) => (e.id === id ? { ...e, x: e.x + by.x, y: e.y + by.y, mindPlaced: true } : e));
 
-  it('keeps a placed node where it stands, and lays what is under it out from there', () => {
+  it('keeps a placed node where it stands, and fans what is under it from there', () => {
     const twig = drawn.find(
       (e) => /^b\dt\d$/.test(e.id) && drawn.some((c) => c.mindParentId === e.id),
     )!;
     const els = placedAt(twig.id, { x: 40, y: 30 });
     const at = layoutMindTree(els, 'r', 'round');
     expect(at.get(twig.id)).toEqual({ x: twig.x + 40, y: twig.y + 30 });
-    const east = centreOf(twig).x >= centreOf(byId(drawn, twig.mindParentId!)).x;
+    const moved = { ...twig, x: twig.x + 40, y: twig.y + 30 };
     for (const leaf of els.filter((e) => e.mindParentId === twig.id)) {
-      const p = at.get(leaf.id)!;
-      if (east) expect(p.x).toBeGreaterThan(twig.x + 40 + twig.width);
-      else expect(p.x + leaf.width).toBeLessThan(twig.x + 40);
+      const p = { ...(leaf as ShapeElement), ...at.get(leaf.id) };
+      // Each leaf stands by its moved parent: nearer it than the parent's own branch.
+      expect(distance(p, moved)).toBeLessThan(distance(p, byId(drawn, twig.mindParentId!)));
     }
   });
 
-  it('keeps a placed branch where it stands and its petals in their slots', () => {
+  it('keeps a placed branch where it stands, and fans its children from there', () => {
     const at = layoutMindTree(placedAt('b2', { x: 25, y: -25 }), 'r', 'round');
-    expect(at.get('b2')).toEqual({ x: byId(drawn, 'b2').x + 25, y: byId(drawn, 'b2').y - 25 });
-    expect(at.get('b2t0')).toEqual({ x: byId(drawn, 'b2t0').x, y: byId(drawn, 'b2t0').y });
+    const moved = {
+      ...byId(drawn, 'b2'),
+      x: byId(drawn, 'b2').x + 25,
+      y: byId(drawn, 'b2').y - 25,
+    };
+    expect(at.get('b2')).toEqual({ x: moved.x, y: moved.y });
+    const kid = { ...byId(drawn, 'b2t0'), ...at.get('b2t0') };
+    expect(distance(kid, moved)).toBeLessThan(distance(kid, byId(drawn, 'b1')));
   });
 });
 

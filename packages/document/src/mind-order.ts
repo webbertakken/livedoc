@@ -1,12 +1,7 @@
 // The order a mind map reads in (docs/specs/009-elements/mind-node.md "A tidy map stays tidy"): siblings read back
 // from where they are drawn, in the flow the map grows, so a layout, an outline and a node's number all agree.
 // Pure; the reading the layout (mind-layout.ts) keeps fixed, and what drawing a map's numbers needs without it.
-import {
-  MIND_RING_LEVELS,
-  mindFlowOn,
-  mindStackedSideUnder,
-  type StackedMindFlow,
-} from './mind-direction';
+import { mindFlowOn, mindStackedSideUnder, type StackedMindFlow } from './mind-direction';
 import type { MindFlow } from './mind-flow';
 import { isMindNode } from './mind-map';
 import { buildTree, centre, kidsOf } from './mind-layout-tree';
@@ -31,21 +26,17 @@ export function orderKeyFor(
   root: ShapeElement,
 ): (node: ShapeElement, parent: ShapeElement) => number {
   if (flow === 'round') {
-    const o = centre(root);
-    // The branches read clockwise round the root from the seam, and each branch's children clockwise round it from
-    // the direction back to the root; what grows under those reads top to bottom.
-    const depth = new Map<ElementId, number>([[root.id, 0]]);
+    // Every node's children read clockwise from the line coming in to it: the root's from the seam, the others'
+    // from the direction back to their own parent.
+    const parents = new Map<ElementId, ShapeElement>();
     const angleOf = (from: { x: number; y: number }, to: { x: number; y: number }) =>
       Math.atan2(to.y - from.y, to.x - from.x);
     return (n, parent) => {
-      const d = depth.get(parent.id)! + 1;
-      depth.set(n.id, d);
-      if (d === 1) return wrap(angleOf(o, centre(n)) - BUBBLE_SEAM);
-      if (d === MIND_RING_LEVELS) {
-        const p = centre(parent);
-        return wrap(angleOf(p, centre(n)) - angleOf(p, o));
-      }
-      return centre(n).y;
+      parents.set(n.id, parent);
+      const above = parents.get(parent.id);
+      const p = centre(parent);
+      const from = above ? angleOf(p, centre(above)) : BUBBLE_SEAM;
+      return wrap(angleOf(p, centre(n)) - from);
     };
   }
   if (flow !== 'bubble') {
