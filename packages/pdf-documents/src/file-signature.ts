@@ -25,6 +25,9 @@ export type SignatureCheck = 'intact' | 'changed' | 'unchecked' | 'not-yet';
 /** What a certifying signature allows afterwards. */
 export type Certification = 'no-changes' | 'fields' | 'fields-and-marks';
 
+/** The encoding of a document time stamp, a time stamp with no signer (ISO 32000-2 12.8.5). */
+export const DOCUMENT_TIME_STAMP = 'ETSI.RFC3161';
+
 /**
  * A signature's trusted time stamp (signing.md "The signatures panel"): checked, with the time it gives and the authority
  * its certificate names; or one that can't be checked, whose time is not shown.

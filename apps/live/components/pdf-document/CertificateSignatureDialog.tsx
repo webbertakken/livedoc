@@ -12,9 +12,9 @@ import {
   authorityTime,
   certificateNamed,
   computerTime,
-  coverLines,
 } from '@/lib/pdf-document/certificate-signing-copy';
 import { CertificateGraphicChooser } from './CertificateGraphicChooser';
+import { SigningCoverList } from './SigningCoverList';
 import type {
   CertificateSigning,
   CertificateSigningDetails,
@@ -122,7 +122,6 @@ function CertificateStep({ signing }: { signing: CertificateSigning }) {
 }
 
 function DetailsStep({ signing }: { signing: CertificateSigning }) {
-  const id = useId();
   return (
     <>
       {signing.certificate ? (
@@ -158,21 +157,7 @@ function DetailsStep({ signing }: { signing: CertificateSigning }) {
       ) : signing.now ? (
         <p className="text-supporting text-(--office-muted)">{computerTime(signing.now)}</p>
       ) : null}
-      {signing.cover ? (
-        <div className="flex flex-col gap-1">
-          <span id={`${id}-cover`} className="text-supporting text-(--office-muted)">
-            What it covers
-          </span>
-          <ul
-            aria-labelledby={`${id}-cover`}
-            className="m-0 flex list-none flex-col gap-0.5 p-0 text-body"
-          >
-            {coverLines(signing.cover).map((line) => (
-              <li key={line}>{line}</li>
-            ))}
-          </ul>
-        </div>
-      ) : null}
+      {signing.cover ? <SigningCoverList cover={signing.cover} /> : null}
       <label className={CHECK}>
         <input
           type="checkbox"

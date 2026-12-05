@@ -7,6 +7,7 @@ import * as pkijs from 'pkijs';
 import { byteRangeRuns, type SignatureCheck } from '../file-signature';
 import type { SignatureHeld } from './read-signatures';
 import { signedDataOf, signerCertificateOf } from './signer';
+import { DOCUMENT_TIME_STAMP, readToken } from './time-stamp-check';
 
 // The encodings LiveDoc checks: a detached CMS signature over the byte range (ISO 32000-2 12.8.3.3).
 const CHECKED_ENCODINGS: ReadonlySet<string> = new Set([
@@ -49,6 +50,13 @@ export async function checkSignature(
   content: Uint8Array<ArrayBuffer>,
   encoding: string,
 ): Promise<SignatureCheck> {
+  // A document time stamp is the token itself, its imprint the digest of the bytes it covers.
+  if (encoding === DOCUMENT_TIME_STAMP) {
+    const token = signedDataOf(contents);
+    if (!token) return 'unchecked';
+    const read = await readToken(token, content);
+    return read.state === 'checked' ? 'intact' : read.state;
+  }
   if (!CHECKED_ENCODINGS.has(encoding)) return 'unchecked';
   const data = signedDataOf(contents);
   const signer = data?.signerInfos[0];

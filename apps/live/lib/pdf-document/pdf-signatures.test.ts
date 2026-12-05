@@ -111,6 +111,22 @@ describe('a signature’s row', () => {
     );
   });
 
+  // "A document time stamp's row": its authority in place of a signer, or that it can't be shown.
+  it('says a document time stamp by its authority, in place of a signer', () => {
+    const stamp = (timeStamp: FileSignature['timeStamp']) =>
+      signatureRow(signature({ encoding: 'ETSI.RFC3161', signer: null, timeStamp }), words);
+    const checked = stamp({
+      checked: true,
+      time: Date.UTC(2026, 10, 21, 14, 5),
+      authority: 'DigiCert',
+    });
+    expect(checked.signer).toBe('Time stamp by DigiCert');
+    expect(checked.label).toBe(
+      'Not changed since it was signed. Time stamp by DigiCert. LiveDoc hasn’t checked who issued this certificate.',
+    );
+    expect(stamp({ checked: false }).signer).toBe('A time stamp whose authority can’t be shown');
+  });
+
   it('says each state in words', () => {
     const state = (check: FileSignature['check']) =>
       signatureRow(signature({ check }), words).state;

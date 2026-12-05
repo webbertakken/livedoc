@@ -175,6 +175,7 @@ export type {
 export { EmbeddedFile, type EmbeddedFileInput, type EmbeddedFiles } from './embedded-file';
 export type { FieldOption, PageField, PdfFieldType } from './file-field';
 export {
+  DOCUMENT_TIME_STAMP,
   FileSignature,
   type Certification,
   type SignatureCheck,

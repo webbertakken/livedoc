@@ -16,7 +16,7 @@ import {
   type KeyboardEvent,
 } from 'react';
 import type { AccessLevel } from '@livedoc/api-schema';
-import { Mark, type CustomStampRecord, type PageInfo } from '@livedoc/pdf-documents';
+import { Mark, type PageInfo } from '@livedoc/pdf-documents';
 import type { OfficeChrome } from '@/components/office/office-chrome';
 import { OfficePanelLayout } from '@/components/office/OfficePanel';
 import { OfficeTitleRow } from '@/components/office/OfficeTitleRow';
@@ -32,10 +32,7 @@ import { sendBlob } from '@/lib/blob-store/send-blob';
 import { watchPdfBudget, type PdfStoredAsking } from '@/lib/pdf-document/pdf-budget-replacement';
 import type { PdfStoredRoom } from '@/lib/pdf-document/pdf-stored-replacement';
 import { usePdfFlatten } from '@/lib/pdf-document/usePdfFlatten';
-import { customStampPicture } from '@/lib/pdf-document/custom-stamps';
-import { usePdfCertificateSigning } from '@/lib/pdf-document/usePdfCertificateSigning';
-import { usePdfTimeStampAuthority } from '@/lib/pdf-document/pdf-time-stamp-relay';
-import { usePdfCertificatePlace } from '@/lib/pdf-document/usePdfCertificatePlace';
+import { usePdfSurfaceSigning } from '@/lib/pdf-document/usePdfSurfaceSigning';
 import { CHOOSE_PLACE_COPY } from '@/lib/pdf-document/certificate-signing-copy';
 import { FLATTEN_WARNING, FLATTEN_WARNING_HERE } from '@/lib/pdf-document/pdf-flatten';
 import { pdfLocalStoredRoom } from '@/lib/pdf-document/pdf-local-stored-room';
@@ -127,6 +124,7 @@ import { PdfLinkDialog } from './PdfLinkDialog';
 import { PdfPrintDialog } from './PdfPrintDialog';
 import { PdfFlattenDialog } from './PdfFlattenDialog';
 import { CertificateSignatureDialog } from './CertificateSignatureDialog';
+import { TimeStampDialog } from './TimeStampDialog';
 import { PdfFindBar } from './PdfFindBar';
 import { PdfFindResults } from './PdfFindResults';
 import { PdfMarkPropertiesPanel } from './PdfMarkPropertiesPanel';
@@ -477,51 +475,16 @@ export function PdfDocumentSurface({
     clearText: textSelection.clear,
     focusPages: focusPagesElement,
   });
-  // signing.md "The visible appearance": Its graphic, one of the kept signatures the Sign control holds.
-  const {
-    kept: keptStamps,
-    pictures: keptPictures,
-    ownerId: keptOwner,
-  } = tools.manageSignaturesDialog;
-  // signing.md "The time stamp authority": the one the host names, offered when signing.
-  const timeStampAuthority = usePdfTimeStampAuthority();
-  const keptGraphics = useMemo(
-    () => ({
-      stamps: keptStamps,
-      pictures: keptPictures,
-      read: (stamp: CustomStampRecord) => customStampPicture(keptOwner, stamp),
-    }),
-    [keptStamps, keptPictures, keptOwner],
-  );
-  // signing.md "Certificate signatures": an Editor's and a Participant's, in Reviewing as Drawn signature is; a
-  // Participant's signed file must be an addition to the stored file.
-  const certificateSigning = usePdfCertificateSigning({
-    deps: useMemo(
-      () =>
-        ready && marking
-          ? {
-              ...(home === 'room' ? storedRoom : localStoredRoom),
-              tabId,
-              doc: ready.binding.doc,
-              storedFile: ready.storedFile,
-              pages: ready.pages.length,
-              engine: ready.engine,
-              readPicture: readStampPicture,
-              isSaved: ready.binding.isSaved,
-              participant: level !== 'edit',
-            }
-          : null,
-      [ready, marking, home, level, storedRoom, localStoredRoom, readStampPicture, tabId],
-    ),
-    lockable: ready?.form === 'fields',
-    kept: keptGraphics,
-    timeStampAuthority,
-  });
-  // signing.md "Choosing the place": while a visible signature's place is chosen, the pages take a drag, a press, Enter
-  // and the signature fields' controls as the Sign tool's.
-  const certificatePlace = usePdfCertificatePlace({
-    signing: certificateSigning.signing,
-    engine: ready?.engine ?? null,
+  // signing.md "Certificate signatures", "A time stamp alone": signing with a certificate, a time stamp alone, and a
+  // visible signature's place.
+  const { certificateSigning, timeStamping, certificatePlace } = usePdfSurfaceSigning({
+    ready,
+    marking,
+    participant: level !== 'edit',
+    stored: home === 'room' ? storedRoom : localStoredRoom,
+    tabId,
+    readPicture: readStampPicture,
+    kept: tools.manageSignaturesDialog,
   });
   // accessibility.md "Keyboard alone": Enter places the tool in hand's mark at the centre of the page in view.
   // The tool the pages work with: the Sign tool's placing while a certificate signature's place is chosen.
@@ -679,6 +642,7 @@ export function PdfDocumentSurface({
       ...(ready ? summaryActions : {}),
       ...flatten.actions,
       ...certificateSigning.actions,
+      ...timeStamping.actions,
       ...(ready
         ? {
             ...viewChrome.actions,
@@ -728,6 +692,7 @@ export function PdfDocumentSurface({
       summaryActions,
       flatten.actions,
       certificateSigning.actions,
+      timeStamping.actions,
       ready,
       viewChrome,
       panels.actions,
@@ -979,6 +944,7 @@ export function PdfDocumentSurface({
       <ManageSignaturesDialog {...tools.manageSignaturesDialog} />
       <PdfPrintDialog {...printing.dialog} count={pages?.length ?? 0} current={viewer.page} />
       <CertificateSignatureDialog signing={certificateSigning.signing} />
+      <TimeStampDialog stamping={timeStamping.stamping} />
       <PdfFlattenDialog
         flattening={flatten.flattening}
         count={pages?.length ?? 0}
