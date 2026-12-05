@@ -163,6 +163,15 @@ Ctrl+Alt+Shift+M moves focus out of the grid to the toolbar (default, D137).
   other items need cells copied in a spreadsheet, and say so ("Copy cells in this spreadsheet first"), as they say
   when the copied cells hold none of what they paste (default, D144).
 - A paste of more than the write limit is split into parts as one undo step.
+- **Paste formatting chip**: after an Editor's paste whose cells carry formats, a chip at the pasted range's bottom
+  right, **Paste formatting**, opens **Keep Source Formatting** (ticked), **Paste Values Only** (Ctrl+Shift+V) and
+  **Paste Format Only** (default, D822).
+  - A pick rewrites the pasted cells as that paste would have left the cells as they were, one undo step; picking
+    the ticked one changes nothing.
+  - Only a paste of cells copied in a spreadsheet or of an HTML table that changed cells alone offers it: one adding
+    rows, columns, merges, rules or tables, a cut's move, plain text, or one down rows a view draws apart offers none.
+  - It goes once a pasted cell changes again (an edit, an undo, someone else's change), the active cell leaves the
+    range or its sheet, another paste lands, or Escape is pressed in it.
 
 ## Rows, columns and cells
 

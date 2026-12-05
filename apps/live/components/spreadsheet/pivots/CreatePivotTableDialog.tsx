@@ -51,6 +51,7 @@ export function CreatePivotTableDialog({
       : {};
   return (
     <OfficeDialog
+      helpArticle="spreadsheetPivots"
       open
       onClose={onClose}
       title="Create Pivot Table"

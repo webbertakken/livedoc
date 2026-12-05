@@ -66,6 +66,7 @@ export { withFolds, type FoldChange } from './outline-store';
 export * from './merge-guards';
 export * from './commands-paste';
 export * from './paste-layout';
+export * from './paste-choices';
 export * from './commands-shift';
 export * from './commands-move';
 export * from './smart-fill';

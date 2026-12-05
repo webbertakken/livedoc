@@ -96,6 +96,7 @@ export function PdfPageTiles({
   pictureScale,
   box,
   source,
+  drawing = 0,
 }: {
   index: number;
   /** The page's size as it shows (turned), in points. */
@@ -108,6 +109,8 @@ export function PdfPageTiles({
   /** The page's box in the layout. */
   box: PdfLayoutRect;
   source: PdfTileSource;
+  /** How many times the page was drawn again for its text typed in (editing-text.md "Typing"). */
+  drawing?: number;
 }) {
   const scale = cssPerPoint * source.pixelRatio;
   const needed = PdfTiles.needed(pictureScale, scale);
@@ -130,6 +133,7 @@ export function PdfPageTiles({
     scale: settled.scale,
     turns: settled.turns,
     pixelRatio: source.pixelRatio,
+    drawing,
   };
   // The tiles in view, as one key, so a scroll that keeps the same tiles renders nothing.
   const inView = useSyncExternalStore(

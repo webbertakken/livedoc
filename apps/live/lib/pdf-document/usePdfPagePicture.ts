@@ -1,0 +1,101 @@
+'use client';
+
+// A page's picture (docs/specs/035-pdf-documents/reading-surface.md "The pages"): drawn while the page is near view,
+// again once its size has settled on another scale, at once for another turn or for its text typed in
+// (editing-text.md "Typing": the page under the caret is drawn again at once); let go once it is far from view. The
+// picture there stays until the new one is painted over it.
+import { useEffect, useRef, useState } from 'react';
+import type {
+  Mark,
+  PageInfo,
+  PageMatrix,
+  PageName,
+  PageTurns,
+  PdfEngine,
+} from '@livedoc/pdf-documents';
+import { paintPicture, REDRAW_SETTLE_MS } from './pdf-paint';
+import { pictureScale, type PdfPageDrawer } from './pdf-page-drawer';
+
+export type DrawnPicture = {
+  toView: PageMatrix;
+  scale: number;
+  turns: PageTurns;
+  fileMarks: readonly string[];
+  by: PdfPageDrawer;
+  // How many times the page had been drawn again for its text typed in.
+  drawing: number;
+};
+
+export function usePdfPagePicture({
+  index,
+  page,
+  cssPerPoint,
+  turns,
+  wanted,
+  held,
+  drawer,
+  engine,
+  onFileMarks,
+  drawing,
+}: {
+  index: number;
+  page: PageInfo;
+  cssPerPoint: number;
+  turns: PageTurns;
+  wanted: boolean;
+  held: boolean;
+  drawer: PdfPageDrawer;
+  engine: Pick<PdfEngine, 'fileMarks'>;
+  onFileMarks: (page: PageName, marks: readonly Mark[]) => void;
+  drawing: number;
+}) {
+  const canvas = useRef<HTMLCanvasElement | null>(null);
+  const [drawn, setDrawn] = useState<DrawnPicture | null>(null);
+  const [failed, setFailed] = useState(false);
+  useEffect(() => {
+    if (!held) {
+      drawer.forget(index);
+      if (canvas.current) canvas.current.width = canvas.current.height = 0;
+      return;
+    }
+    if (!wanted) return;
+    const scale = pictureScale(page, cssPerPoint, window.devicePixelRatio || 1);
+    // A picture let go leaves its canvas empty: drawn again once the page is held again.
+    if (
+      drawn &&
+      canvas.current?.width &&
+      drawn.by === drawer &&
+      drawn.turns === turns &&
+      drawn.drawing === drawing &&
+      Math.abs(drawn.scale - scale) < 0.01
+    )
+      return;
+    let cancelled = false;
+    const timer = setTimeout(
+      () => {
+        void drawer.draw(index, scale, turns).then(async (bitmap) => {
+          if (cancelled) return;
+          if (!bitmap) return setFailed(true);
+          const fileMarks = await engine.fileMarks(index);
+          if (cancelled || !canvas.current) return;
+          paintPicture(canvas.current, bitmap);
+          setFailed(false);
+          const marks = fileMarks.map((mark) => mark.id);
+          onFileMarks(
+            page.name,
+            fileMarks.flatMap((mark) => (mark.mark ? [mark.mark] : [])),
+          );
+          setDrawn({ toView: bitmap.toView, scale, turns, fileMarks: marks, by: drawer, drawing });
+        });
+      },
+      // A turn is drawn at once: the picture there is the page on its other side. Typed text is drawn at once.
+      drawn && drawn.turns === turns && drawn.drawing === drawing ? REDRAW_SETTLE_MS : 0,
+    );
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
+  }, [wanted, held, cssPerPoint, page, turns, index, drawer, engine, drawn, onFileMarks, drawing]);
+  // A page far from view shows no picture.
+  return { canvas, drawn: held ? drawn : null, failed };
+}

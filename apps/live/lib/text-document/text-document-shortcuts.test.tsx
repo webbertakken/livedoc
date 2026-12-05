@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { MOVE_FOCUS_TO_POPUP } from '@/lib/office/popup-focus';
 import { textDocumentBreakActions } from './text-document-breaks';
 import { horizontalLineActions } from './text-document-horizontal-line';
 import { TAB_ITEM, TAB_STEP_KEYS } from './text-document-tabs';
@@ -346,6 +347,8 @@ describe('the text document menus', () => {
       ...Object.keys(PICTURE_TURN_KEYS),
       // Open link at the caret (useTextDocumentLinks).
       OPEN_LINK,
+      // Move focus to popup: the link's or bookmark's card (office-shell.md "Shortcut layer", popup-focus).
+      MOVE_FOCUS_TO_POPUP,
       // Stepping between document tabs (the surface's keymap, text-document-tabs).
       ...Object.keys(TAB_STEP_KEYS),
       // Between comment threads (useTextDocumentThreadKeys), and the comments panel (useOfficePanels).

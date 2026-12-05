@@ -22,6 +22,7 @@ const BOX: TextBox = {
   ],
   angle: 0,
   text: 'Words',
+  runs: [],
   readable: true,
 };
 

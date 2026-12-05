@@ -43,6 +43,7 @@ export function SortRangeDialog({
   const change = (at: number, key: SortKey) => setKeys(keys.map((k, i) => (i === at ? key : k)));
   return (
     <OfficeDialog
+      helpArticle="spreadsheetDataTools"
       open
       onClose={onClose}
       title={sortRangeTitle(range)}

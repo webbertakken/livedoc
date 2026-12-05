@@ -10,6 +10,7 @@ import {
   previewsByPr,
   teardownOrder,
   CF_RETRY_DELAYS_MS,
+  isRetriedDeployFailure,
 } from '../../../scripts/preview.mjs';
 
 // scripts/preview.mjs derives a pull request's preview deployment from the production wrangler configs
@@ -332,5 +333,40 @@ describe('isTransientStatus', () => {
     expect([429, 500, 502, 503, 504].every(isTransientStatus)).toBe(true);
     expect([200, 400, 403, 404, 409].some(isTransientStatus)).toBe(false);
     expect(CF_RETRY_DELAYS_MS).toEqual([2_000, 4_000]);
+  });
+});
+
+// preview-deployments.md "Lifecycle": the deploy failures Cloudflare causes and a later try mends are retried; any
+// other stops the deploy.
+describe('isRetriedDeployFailure', () => {
+  it.each([
+    [
+      'a new worker not visible yet',
+      '✘ [ERROR] This Worker does not exist on your account. [code: 10007]',
+    ],
+    [
+      'its migration tag not readable yet',
+      "✘ [ERROR] Actor migration tag precondition failed, got tag '' when expected tag is 'v3'. x [code: 10079]",
+    ],
+    [
+      'a static asset upload Cloudflare failed',
+      'Asset upload failed. Retrying... 5 of 5 attempts.\n✘ [ERROR] A request to the Cloudflare API (/accounts/***/workers/assets/upload?base64=true) failed.\n  An unknown error has occurred. Please contact support: https://cfl.re/3WgEyrH [code: -1]',
+    ],
+  ])('retries %s', (_, output) => {
+    expect(isRetriedDeployFailure(output)).toBe(true);
+  });
+
+  it.each([
+    [
+      'a build error',
+      '✘ [ERROR] Build failed with 1 error: src/index.ts:1:1: ERROR: Unexpected "}"',
+    ],
+    [
+      'another API request',
+      '✘ [ERROR] A request to the Cloudflare API (/accounts/***/workers/scripts/x) failed.',
+    ],
+    ['nothing said', ''],
+  ])('stops on %s', (_, output) => {
+    expect(isRetriedDeployFailure(output)).toBe(false);
   });
 });

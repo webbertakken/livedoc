@@ -1,0 +1,235 @@
+// @vitest-environment jsdom
+import { act, fireEvent, render } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import {
+  BoxLayout,
+  PDF_TEXT_BOX_MAX_CHARS,
+  type BoxText,
+  type PageMatrix,
+  type PdfEngine,
+  type TextBox,
+  type TextBoxLaidOut,
+  type TextBoxShape,
+} from '@livedoc/pdf-documents';
+import type { PdfPageDrawer } from '@/lib/pdf-document/pdf-page-drawer';
+import type { PdfTextEdits } from '@/lib/pdf-document/usePdfTextEdits';
+import { track } from '@/lib/telemetry';
+import { PDF_TEXT_BOX_FULL, PdfPageTextEditing } from './PdfPageTextEditing';
+
+const logged = vi.hoisted(() => ({ debugLog: vi.fn() }));
+vi.mock('@/lib/debug-log', () => logged);
+vi.mock('@/lib/telemetry', () => ({ track: vi.fn() }));
+
+// editing-text.md "Typing", "Keyboard and accessibility": a press in a box places a caret, typing changes the box's
+// words in the look at the caret, ↑ ↓ Home End follow its lines as drawn, Escape leaves it; a box is a text field to
+// assistive technology, named by its first words and its page.
+
+const MATRIX: PageMatrix = [1, 0, 0, -1, 0, 792];
+const WORDS = 'aa bb cc';
+const SHAPE: TextBoxShape = {
+  angle: 0,
+  left: 100,
+  width: 50,
+  indent: 0,
+  firstBaseline: 700,
+  leading: 12,
+  align: 'left',
+  size: 10,
+};
+const laidOf = (text: string): TextBoxLaidOut => ({
+  shape: SHAPE,
+  layout: BoxLayout.lay(
+    text,
+    [...text].map(() => ({ advance: 10, size: 10 })),
+    SHAPE,
+  ),
+  missing: 0,
+});
+const box = (first: number, readable = true): TextBox => ({
+  fragments: [first],
+  lines: [[first]],
+  corners: [
+    { x: 100, y: 686 },
+    { x: 150, y: 686 },
+    { x: 150, y: 708 },
+    { x: 100, y: 708 },
+  ],
+  angle: 0,
+  text: WORDS,
+  runs: [{ text: WORDS, look: first }],
+  readable,
+});
+const DRAWER = {} as PdfPageDrawer;
+
+function editsOf(over: Partial<PdfTextEdits> = {}): PdfTextEdits {
+  return { drawings: new Map(), laid: new Map(), texts: new Map(), edit: vi.fn(), ...over };
+}
+
+async function shown(boxes: readonly TextBox[], edits = editsOf(), laid = laidOf(WORDS)) {
+  const engine: Pick<PdfEngine, 'pageTextBoxes' | 'layTextBox'> = {
+    pageTextBoxes: async () => ({ source: 'geometry', boxes, cut: false }),
+    layTextBox: vi.fn(async () => laid),
+  };
+  const view = render(
+    <PdfPageTextEditing
+      engine={engine}
+      index={2}
+      drawnBy={DRAWER}
+      editing
+      edits={edits}
+      matrix={MATRIX}
+      width={612}
+      height={792}
+    />,
+  );
+  await act(async () => new Promise((resolve) => setTimeout(resolve, 0)));
+  const field = view.container.querySelector('textarea')!;
+  const outline = (first: number) =>
+    view.container.querySelector<SVGPolygonElement>(`[data-pdf-text-box="${first}"]`)!;
+  return { view, engine, field, outline, edits };
+}
+
+/** A press at a place on the page, in points from its bottom left. */
+async function press(target: Element, x: number, y: number, detail = 1) {
+  await act(async () => {
+    fireEvent.pointerDown(target, { button: 0, clientX: x, clientY: 792 - y, detail });
+    await new Promise((resolve) => setTimeout(resolve, 0));
+  });
+}
+
+beforeEach(() => {
+  vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue({
+    left: 0,
+    top: 0,
+    width: 612,
+    height: 792,
+  } as DOMRect);
+});
+
+afterEach(() => {
+  vi.restoreAllMocks();
+  vi.mocked(track).mockClear();
+});
+
+describe('a text box in Editing', () => {
+  it('is a text field named by its first words and its page; one that can’t be edited is not', async () => {
+    const { outline } = await shown([box(3), box(9, false)]);
+    expect(outline(3).getAttribute('role')).toBe('textbox');
+    expect(outline(3).getAttribute('aria-label')).toBe('aa bb cc, page 3');
+    expect(outline(3).getAttribute('tabindex')).toBe('0');
+    expect(outline(9).getAttribute('role')).toBeNull();
+    expect(outline(9).getAttribute('aria-hidden')).toBe('true');
+  });
+
+  it('opens at a press, the caret before the character nearest it', async () => {
+    const { view, engine, field, outline } = await shown([box(3)]);
+    await press(outline(3), 121, 702);
+    expect(engine.layTextBox).toHaveBeenCalledWith({ page: 2, lines: [[3]], text: box(3).runs });
+    expect(field.value).toBe(WORDS);
+    expect(document.activeElement).toBe(field);
+    expect(field.getAttribute('aria-label')).toBe('aa bb cc, page 3');
+    expect(
+      view.container.querySelector('[data-pdf-text-caret]')?.getAttribute('data-pdf-text-caret'),
+    ).toBe('2');
+    expect(outline(3).getAttribute('data-pdf-text-box-held')).toBe('true');
+  });
+
+  it('selects a word at a double press and the box at a triple press', async () => {
+    const { view, field, outline } = await shown([box(3)]);
+    await press(outline(3), 121, 702);
+    await press(outline(3), 131, 702, 2);
+    expect([field.selectionStart, field.selectionEnd]).toEqual([3, 5]);
+    expect(view.container.querySelectorAll('[data-pdf-text-selection]')).toHaveLength(1);
+    await press(outline(3), 131, 702, 3);
+    expect([field.selectionStart, field.selectionEnd]).toEqual([0, 8]);
+  });
+
+  it('changes the box’s words in the look at the caret, counted once while it is open', async () => {
+    const { field, outline, edits } = await shown([box(3)]);
+    await press(outline(3), 121, 702);
+    fireEvent.change(field, { target: { value: 'aaX bb cc' } });
+    const typed: BoxText = [{ text: 'aaX bb cc', look: 3 }];
+    expect(edits.edit).toHaveBeenCalledWith(2, box(3), typed);
+    fireEvent.change(field, { target: { value: 'aaXY bb cc' } });
+    expect(track).toHaveBeenCalledTimes(1);
+    expect(track).toHaveBeenCalledWith('Pdf', 'Changed', 'Text.Typed');
+  });
+
+  it('moves along the box’s own lines with ↑ ↓ Home End', async () => {
+    const { field, outline } = await shown([box(3)]);
+    await press(outline(3), 111, 702);
+    expect(field.selectionStart).toBe(1);
+    fireEvent.keyDown(field, { key: 'ArrowDown' });
+    expect(field.selectionStart).toBe(7);
+    fireEvent.keyDown(field, { key: 'Home', shiftKey: true });
+    expect([field.selectionStart, field.selectionEnd, field.selectionDirection]).toEqual([
+      6,
+      7,
+      'backward',
+    ]);
+    fireEvent.keyDown(field, { key: 'End' });
+    expect([field.selectionStart, field.selectionEnd]).toEqual([8, 8]);
+    fireEvent.keyDown(field, { key: 'ArrowUp' });
+    expect(field.selectionStart).toBe(2);
+  });
+
+  it('opens at Enter with the caret at its end, and leaves at Escape, the box focused again', async () => {
+    const { view, field, outline } = await shown([box(3)]);
+    outline(3).focus();
+    await act(async () => {
+      fireEvent.keyDown(outline(3), { key: 'Enter' });
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    });
+    expect([field.selectionStart, field.selectionEnd]).toEqual([8, 8]);
+    fireEvent.keyDown(field, { key: 'Escape' });
+    expect(view.container.querySelector('[data-pdf-text-caret]')).toBeNull();
+    expect(document.activeElement).toBe(outline(3));
+  });
+
+  it('outlines a box typed in where its lines now lie, and opens it with its words as typed', async () => {
+    const typed = 'aa bb cc dd ee';
+    const laid = laidOf(typed);
+    const edits = editsOf({
+      laid: new Map([['2:3', laid]]),
+      texts: new Map([['2:3', [{ text: typed, look: 3 }]]]),
+    });
+    const { engine, field, outline } = await shown([box(3)], edits);
+    // Three lines now: its foot two leadings lower than it was read.
+    expect(outline(3).getAttribute('points')).toContain(`${792 - (676 - 2 - 2)}`);
+    await press(outline(3), 101, 678);
+    expect(engine.layTextBox).not.toHaveBeenCalled();
+    expect(field.value).toBe(typed);
+  });
+
+  it('says a box is full at its limit', async () => {
+    const long = 'a'.repeat(PDF_TEXT_BOX_MAX_CHARS);
+    const edits = editsOf({ texts: new Map([['2:3', [{ text: long, look: 3 }]]]) });
+    const { field, outline } = await shown([box(3)], edits);
+    await press(outline(3), 101, 702);
+    expect(field.getAttribute('aria-description')).toBe(PDF_TEXT_BOX_FULL);
+    expect(field.maxLength).toBe(PDF_TEXT_BOX_MAX_CHARS);
+  });
+
+  it('logs a box that is no longer there, and opens nothing', async () => {
+    const { view, outline } = await shown([box(3)], editsOf(), null as unknown as TextBoxLaidOut);
+    await press(outline(3), 101, 702);
+    expect(logged.debugLog).toHaveBeenCalledWith('[pdf] text-edit-failed page=3 reason=gone');
+    expect(view.container.querySelector('[data-pdf-text-caret]')).toBeNull();
+  });
+
+  it('shows nothing outside Editing', () => {
+    const view = render(
+      <PdfPageTextEditing
+        engine={{ pageTextBoxes: vi.fn(), layTextBox: vi.fn() }}
+        index={0}
+        drawnBy={DRAWER}
+        editing={false}
+        edits={editsOf()}
+        matrix={MATRIX}
+        width={612}
+        height={792}
+      />,
+    );
+    expect(view.container.innerHTML).toBe('');
+  });
+});
