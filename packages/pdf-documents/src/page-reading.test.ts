@@ -110,6 +110,17 @@ describe('PageReading', () => {
     },
   );
 
+  it.each([0, 90, 180, 270] as const)(
+    'gives a box as it reads back to the page turned %i',
+    (turn) => {
+      const reading = PageReading.of(PAGE, turn);
+      const field: Box = [100, 200, 300, 250];
+      expect(round(PageReading.boxOnPage(reading, PageReading.boxAsRead(reading, field)))).toEqual(
+        field,
+      );
+    },
+  );
+
   it('reads an angle as the page reads it, and gives it back to the page', () => {
     expect(PageReading.angleAsRead(90, 90)).toBeUndefined();
     expect(PageReading.angleAsRead(90, undefined)).toBe(270);

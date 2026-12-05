@@ -23,6 +23,8 @@ import {
   type SigningDetails,
 } from './certificate-signing';
 import { checkSignatures } from './check-signature';
+import { createPdfEngine } from './index';
+import type { Box } from '../mark';
 import { PdfReader, startReader } from './reader';
 import { judgeSignatureTail } from './signature-tail';
 
@@ -269,5 +271,82 @@ describe('Lock after signing', () => {
     const invisible = await sign(stored, { lock: true });
     await checked(stored, invisible);
     expect(tailText(stored, invisible)).toContain('/SigFieldLock');
+  });
+});
+
+// signing.md "The visible appearance": On a page the file turns, the box is chosen as the page reads and its lines laid
+// out so they read upright; the widget carries `MK` `R` the page's turn, its appearance upright with that turn as its
+// `Matrix`, `Rect` the box as it shows.
+describe('signing visibly on a page the file turns', () => {
+  /** Three Letter pages the file turns 90, 180 and 270, each with its resources, so qpdf finds nothing to repair. */
+  const turnedPages = () =>
+    rawPdf([
+      '<< /Type /Catalog /Pages 2 0 R >>',
+      '<< /Type /Pages /Kids [3 0 R 4 0 R 5 0 R] /Count 3 >>',
+      ...[90, 180, 270].map(
+        (turn) =>
+          `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << >> /Rotate ${turn} >>`,
+      ),
+    ]);
+  /** What a page shows inked dark, in its pixels from the top left. */
+  function inkedDark(drawn: { width: number; height: number; rgba: Uint8ClampedArray }) {
+    let [left, top, right, bottom] = [Infinity, Infinity, -Infinity, -Infinity];
+    for (let y = 0; y < drawn.height; y += 1)
+      for (let x = 0; x < drawn.width; x += 1) {
+        const at = (y * drawn.width + x) * 4;
+        if (drawn.rgba[at]! < 100 && drawn.rgba[at + 1]! < 100 && drawn.rgba[at + 2]! < 100) {
+          left = Math.min(left, x);
+          right = Math.max(right, x);
+          top = Math.min(top, y);
+          bottom = Math.max(bottom, y);
+        }
+      }
+    return { left, top, right, bottom };
+  }
+
+  it.each([
+    [0, 90, '0 1 -1 0'],
+    [1, 180, '-1 0 0 -1'],
+    [2, 270, '0 -1 1 0'],
+  ] as const)('turns the appearance with page %i, turned %i', async (index, turn, matrix) => {
+    const stored = turnedPages();
+    // A box 180 wide and 54 high as the page reads it; on the page as the file has it, its bounds.
+    const sideways = turn !== 180;
+    const rect: Box = sideways ? [200, 300, 254, 480] : [200, 300, 380, 354];
+    const signed = await sign(stored, {
+      reason: 'I approve',
+      visible: { place: { kind: 'box', page: index, rect }, lines: LINES },
+    });
+    await checked(stored, signed);
+    const added = tailText(stored, signed);
+    expect(added).toMatch(new RegExp(`/MK\\s*<<\\s*/R ${turn}\\b`));
+    expect(added).toContain(`/Matrix [${matrix} `);
+    // Its appearance upright in a box 180 wide and 54 high: the box as it reads.
+    const boxes = [...added.matchAll(/\/BBox \[([\d.-]+) ([\d.-]+) ([\d.-]+) ([\d.-]+)\]/g)].map(
+      (found) => found.slice(1).map(Number),
+    );
+    expect(boxes.some(([l, b, r, t]) => r! - l! === 180 && t! - b! === 54)).toBe(true);
+
+    // Drawn as the page shows: the lines run across it, wider than they are high.
+    const engine = await createPdfEngine({ wasm: readerWasm(), faces: markFaceFiles });
+    const opened = await engine.open(signed);
+    if (!opened.ok) throw new Error('the signed file did not open');
+    const ink = inkedDark((await engine.drawPage(index, 1))!);
+    expect(ink.right - ink.left).toBeGreaterThan(ink.bottom - ink.top);
+  });
+
+  it('lays out an empty field’s widget by its own MK R', async () => {
+    const stored = rawPdf([
+      '<< /Type /Catalog /Pages 2 0 R /AcroForm << /Fields [4 0 R] /SigFlags 0 >> >>',
+      '<< /Type /Pages /Kids [3 0 R] /Count 1 >>',
+      '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << >> /Rotate 90 /Annots [4 0 R] >>',
+      '<< /FT /Sig /T (Sign here) /Type /Annot /Subtype /Widget /Rect [200 300 254 480] /P 3 0 R /F 4 /MK << /R 90 >> >>',
+    ]);
+    const signed = await sign(stored, {
+      reason: 'I approve',
+      visible: { place: { kind: 'field', name: 'Sign here' }, lines: LINES },
+    });
+    await checked(stored, signed);
+    expect(tailText(stored, signed)).toContain('/Matrix [0 1 -1 0 ');
   });
 });

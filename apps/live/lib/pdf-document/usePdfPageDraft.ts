@@ -60,7 +60,7 @@ export function usePdfPageDraft({
     shaping,
     pointAt,
     screenBox: () => screenBoxOf(box),
-    pageBox: () => reading()?.page ?? null,
+    reading,
   });
   const poly = usePdfPagePoly({ index, shaping, pointAt });
   const stamp = usePdfPageStamp({ index, stamping, pointAt, reading });

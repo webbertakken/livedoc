@@ -5,7 +5,7 @@
 // natural size or the empty signature field it lands in, and, as the Sign tool's, Enter at the centre of the page in
 // view and each empty signature field's control. What is chosen goes to the dialog, which signs there.
 import { useMemo } from 'react';
-import type { Box, PageField, PagePoint, PdfEngine } from '@livedoc/pdf-documents';
+import type { PageField, PagePoint, PageReading, PdfEngine } from '@livedoc/pdf-documents';
 import { debugLog } from '@/lib/debug-log';
 import { draggedPlace, pressedPlace } from './certificate-place';
 import type { PdfPageShaping } from './usePdfPageShape';
@@ -42,14 +42,14 @@ export function usePdfCertificatePlace({
         return [];
       }
     };
-    const pressed = async (index: number, at: PagePoint, page: Box, keyed: boolean) => {
+    const pressed = async (index: number, at: PagePoint, page: PageReading, keyed: boolean) => {
       const place = pressedPlace(index, at, page, await fieldsOf(index));
       choosePlace(place, place.kind === 'field' ? 'field' : keyed ? 'key' : 'press');
       return null;
     };
     return {
       // Enter at the centre of the page in view, and a signature field's control: the Sign tool's placing.
-      stamping: { onStamp: (index, at, reading) => pressed(index, at, reading.page, true) },
+      stamping: { onStamp: (index, at, reading) => pressed(index, at, reading, true) },
       shaping: {
         kind: 'rectangle',
         ...DRAWN,

@@ -46,6 +46,13 @@ export const PageReading = {
     return [x - halfWide, y - halfHigh, x + halfWide, y + halfHigh];
   },
 
+  /** A box as the page reads, on the page as the file has it: its bounds turned back. */
+  boxOnPage: (reading: PageReading, box: Box): Box => {
+    if (!reading.turn) return box;
+    const placed = PageReading.placed(reading, box);
+    return turnedBounds(placed.rect, placed.turn);
+  },
+
   /**
    * A box as the page reads placed on the page: the upright box of a mark standing at the page's turn, the same size,
    * about the middle the box as read falls on, and that turn; the box itself on a page the file does not turn.

@@ -1,11 +1,13 @@
 // Choosing a visible certificate signature's place (docs/specs/035-pdf-documents/signing.md "Choosing the place"): a
 // drag draws the box; a press, or a drag narrower or lower than PDF_CERTIFICATE_BOX_MIN_PT, places a box of
 // PDF_CERTIFICATE_BOX_WIDTH_PT by PDF_CERTIFICATE_BOX_HEIGHT_PT centred on it, held to the page; a press inside an empty
-// signature field the file shows takes that field.
+// signature field the file shows takes that field. A box is chosen on the page as it reads (signing.md "The visible
+// appearance": On a page the file turns).
 import {
   PDF_CERTIFICATE_BOX_HEIGHT_PT,
   PDF_CERTIFICATE_BOX_MIN_PT,
   PDF_CERTIFICATE_BOX_WIDTH_PT,
+  PageReading,
   type Box,
   type PageField,
   type PagePoint,
@@ -37,11 +39,14 @@ export function pressedBox(at: PagePoint, page: Box): Box {
   return [left, bottom, right, top];
 }
 
-/** The place a press chooses: the empty signature field it lands in, else a box centred on it. */
+/**
+ * The place a press chooses: the empty signature field it lands in, else a box centred on it, its natural size as the
+ * page reads, held to the page.
+ */
 export function pressedPlace(
   index: number,
   at: PagePoint,
-  page: Box,
+  reading: PageReading,
   fields: readonly PageField[],
 ): SignaturePlace {
   const field = signatureFieldAt(
@@ -50,7 +55,14 @@ export function pressedPlace(
   );
   return field
     ? { kind: 'field', name: field.name }
-    : { kind: 'box', page: index, rect: pressedBox(at, page) };
+    : {
+        kind: 'box',
+        page: index,
+        rect: PageReading.boxOnPage(
+          reading,
+          pressedBox(PageReading.fromPage(reading, at), PageReading.box(reading)),
+        ),
+      };
 }
 
 /** The place a drag chooses: the box drawn, or, too small, a press where it began. */
@@ -58,11 +70,11 @@ export function draggedPlace(
   index: number,
   rect: Box,
   from: PagePoint,
-  page: Box,
+  reading: PageReading,
   fields: readonly PageField[],
 ): SignaturePlace {
   const [left, bottom, right, top] = rect;
   if (right - left < PDF_CERTIFICATE_BOX_MIN_PT || top - bottom < PDF_CERTIFICATE_BOX_MIN_PT)
-    return pressedPlace(index, from, page, fields);
+    return pressedPlace(index, from, reading, fields);
   return { kind: 'box', page: index, rect };
 }
