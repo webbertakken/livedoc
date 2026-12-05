@@ -169,6 +169,19 @@ describe('SpreadsheetTitleRow', () => {
     open.mockRestore();
   });
 
+  it('opens the function reference from Help › Function List', () => {
+    const open = vi.spyOn(window, 'open').mockReturnValue(null);
+    render(<Row level="view" />);
+    openMenu('Help');
+    fireEvent.click(item(/^Function List/));
+    expect(open).toHaveBeenCalledWith(
+      expect.stringMatching(/\/help\/tabs\/spreadsheets\/spreadsheet-functions\/$/),
+      '_blank',
+      'noopener',
+    );
+    open.mockRestore();
+  });
+
   it('runs the open sheet’s items from the channel, ticked as it says', () => {
     const channel = createOfficeBindingsChannel();
     const bold = vi.fn();

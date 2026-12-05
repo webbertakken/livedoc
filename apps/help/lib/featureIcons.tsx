@@ -1398,6 +1398,14 @@ export const FEATURE_ICONS: Record<string, ReactNode> = {
       <path d="M17.5 5H6.5l6 7-6 7h11" />
     </Glyph>
   ),
+  // fx beside a list of names: the functions, listed.
+  'spreadsheet-functions': (
+    <Glyph>
+      <path d="M7 4.5a2.5 2.5 0 00-2.5 2.5v12M2.5 11h5" />
+      <path d="M9 11l4 6M13 11l-4 6" />
+      <path d="M15.5 6h6M15.5 10.5h6M15.5 15h6M15.5 19.5h4" />
+    </Glyph>
+  ),
   // A funnel over a sorted column of three bars: sorting and filtering rows.
   'spreadsheet-data-tools': (
     <Glyph>

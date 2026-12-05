@@ -80,6 +80,7 @@ export const FEATURE_ENTITY_HEX: Record<string, string> = {
   spreadsheets: '#16a34a',
   'cells-and-formatting': '#15803d',
   'formulas-and-functions': '#0d9488',
+  'spreadsheet-functions': '#0f766e',
   'spreadsheet-data-tools': '#0891b2',
   'pivot-tables-and-pictures': '#ca8a04',
   'spreadsheet-review': '#f59e0b',
