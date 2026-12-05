@@ -1,8 +1,9 @@
 # Spreadsheet performance
 
 **Status: specified; budgets set by the tracer bullet** (plan 0020, Phase 4). The budgets below hold for what is built,
-and each later area keeps to them. They are promised for a workbook of up to 200,000 filled cells (default). The limit (S7, [Spreadsheet](spreadsheet.md#limits)) is 20 million grid cells, filled or
-not: a workbook past 200,000 filled cells opens and works, and what it still misses is [open work](#open-work).
+and each later area keeps to them. They are promised for a workbook of up to 200,000 filled cells (default).
+The limit (S7, [Spreadsheet](spreadsheet.md#limits)) is 20 million grid cells, filled or not: a workbook past
+200,000 filled cells opens and works, and what it still misses is [open work](#open-work).
 
 ## Budgets
 
