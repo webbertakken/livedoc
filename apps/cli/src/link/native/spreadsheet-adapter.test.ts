@@ -271,7 +271,7 @@ describe('the spreadsheet adapter', () => {
       path: 'docs/Budget.fods',
       summary: 'From docs/Budget.fods',
     };
-    expect(await SPREADSHEET_ADAPTER.merge(ctx, ref, merge)).toEqual({
+    expect(await SPREADSHEET_ADAPTER.merge!(ctx, ref, merge)).toEqual({
       ok: true,
       conflicts: [{ at: 'Data!A1', kind: 'cell' }],
       unapplied: [],
@@ -286,14 +286,14 @@ describe('the spreadsheet adapter', () => {
     });
     const baseless = contextOf((a) => spreadsheetApi(a));
     expect(
-      await SPREADSHEET_ADAPTER.merge(baseless.ctx, ref, { ...merge, base: null }),
+      await SPREADSHEET_ADAPTER.merge!(baseless.ctx, ref, { ...merge, base: null }),
     ).toMatchObject({
       ok: true,
       baseless: true,
     });
     const unread = contextOf((a) => spreadsheetApi(a));
     expect(
-      await SPREADSHEET_ADAPTER.merge(unread.ctx, ref, { ...merge, bytes: utf8('x') }),
+      await SPREADSHEET_ADAPTER.merge!(unread.ctx, ref, { ...merge, bytes: utf8('x') }),
     ).toEqual({
       ok: false,
       status: 422,

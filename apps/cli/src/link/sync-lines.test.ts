@@ -270,7 +270,7 @@ describe('a held document', () => {
       `? ${p}: changed while the sync read it; not adopted, judged again at the next sync`,
     );
     expect(not('pending', null, null, 3)).toBe(
-      '? 3 files not adopted: pages, PDFs and file documents are not adopted by this version',
+      '? 3 files not adopted: pages and file documents are not adopted by this version',
     );
     expect(not('uncovered', null, null, 1)).toBe(
       '? 1 file not adopted: the link covers no folder this account can read',

@@ -102,7 +102,8 @@ export async function nativeWriteAct(
     `native-wrote ${documentId} ${action.tabId} rev ${read.rev} ${read.bytes.byteLength}`,
   );
   await recordWritten(acting, action, read.rev, read.bytes);
-  return { ...action, rev: { from: action.rev.from, to: read.rev } };
+  const lacks = read.lacks ? { lacks: read.lacks } : {};
+  return { ...action, rev: { from: action.rev.from, to: read.rev }, ...lacks };
 }
 
 export async function nativeRebuildAct(
@@ -114,9 +115,14 @@ export async function nativeRebuildAct(
   if ('kind' in read) return read;
   const hash = await SyncRecord.hashOf(read.bytes);
   if (hash !== acting.hashes.get(action.path)) {
-    // Not LiveDoc's bytes now, and no record to tell an edit from an older snapshot: merged without a base.
-    acting.ctx.log(`record-rebuild-baseless ${action.documentId}`);
     const { documentId, name, path, tabId, extension, adapter } = action;
+    // A kind changed whole merges nothing: a file that differs, with no record, is a conflict until a side is taken.
+    if (!NATIVE_ADAPTERS.find((a) => a.kind === adapter)!.merge) {
+      acting.ctx.log(`file-conflict ${documentId}`);
+      return { kind: 'refuse', documentId, path, reason: 'conflict', detail: null, native: true };
+    }
+    // Not LiveDoc's bytes now, and no record to tell an edit from an older snapshot: merged without a base.
+    acting.ctx.log(`record-rebuild-baseless ${documentId}`);
     const merge = { documentId, name, path, from: path, tabId, extension, adapter };
     const rev = { from: read.rev, to: read.rev };
     return nativeMergeAct(acting, { kind: 'native-merge', ...merge, hash: null, rev }, dir);
@@ -206,7 +212,8 @@ export async function nativeSendAct(
       };
     }
     acting.ctx.log(`native-send-refused ${documentId} ${sent.status}`);
-    const reason = sent.status === 403 ? 'not-sent' : 'unreadable-file';
+    // Refused for who sent it (403) or for what LiveDoc holds (409): not sent; otherwise the file does not read.
+    const reason = sent.status === 403 || sent.status === 409 ? 'not-sent' : 'unreadable-file';
     return { kind: 'refuse', documentId, path: from, reason, detail: sent.message, native: true };
   }
   const read = await readBytes(acting, action);
@@ -251,7 +258,8 @@ export async function nativeMergeAct(
   const named = posix.join(dir, from);
   let merged;
   try {
-    merged = await adapter.merge(
+    // The plan merges only a kind that merges (native-plan.ts).
+    merged = await adapter.merge!(
       acting.ctx,
       { documentId, tabId },
       { bytes, base: base?.bytes ?? null, path: named, summary: `From ${named}` },

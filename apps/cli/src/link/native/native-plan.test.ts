@@ -282,6 +282,27 @@ describe('planNative, a file changed here', () => {
     ]);
   });
 
+  // files-print-and-sync.md "Repository sync": a kind changed whole (a PDF) has no merge; both changed is a conflict,
+  // nothing sent or written, until a side is taken.
+  it('refuses it as a conflict when both moved and its kind merges nothing', () => {
+    const whole = { ...TEXT_DOCUMENT_ADAPTER, merge: undefined };
+    const both = { ...changed, docs: [doc({ adapter: whole, fact: readable(4) })] };
+    expect(plan(both).actions).toEqual([
+      {
+        kind: 'refuse',
+        documentId: 'd',
+        path: 'Plan.fodt',
+        reason: 'conflict',
+        detail: null,
+        native: true,
+      },
+    ]);
+    expect(plan(both).states.get('d')).toBe('diverged');
+    expect(plan({ ...both, takes: new Map([['Plan.fodt', 'file']]) }).actions).toEqual([
+      expect.objectContaining({ kind: 'native-send', reason: 'take' }),
+    ]);
+  });
+
   it('takes LiveDoc’s bytes at a new path when the document was renamed meanwhile', () => {
     const renamed = { ...changed, docs: [doc({ name: 'Roadmap', fact: readable(4) })] };
     expect(plan({ ...renamed, takes: new Map([['Plan.fodt', 'livedoc']]) }).actions).toEqual([

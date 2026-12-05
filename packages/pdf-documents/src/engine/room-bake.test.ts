@@ -21,7 +21,7 @@ import {
   textPdf,
 } from '../testing/fixtures';
 import { createPdfEngine } from './index';
-import { MARK_FACE_HASHES, roomBake, roomFaces } from './room-bake';
+import { MARK_FACE_HASHES, pdfPageCount, roomBake, roomFaces } from './room-bake';
 
 let engine: PdfEngine;
 beforeAll(async () => {
@@ -239,5 +239,13 @@ describe('the room’s bake', () => {
       faces: null,
     });
     expect(faceless).toEqual({ ok: false, refusal: 'faces-unavailable' });
+  });
+});
+
+// files-print-and-sync.md "Repository sync": a file folded back names its pages to the room.
+describe('pdfPageCount', () => {
+  it('counts a file’s pages, and answers null for bytes that are no PDF', async () => {
+    expect(await pdfPageCount(await textPdf(3))).toBe(3);
+    expect(await pdfPageCount(new TextEncoder().encode('not a PDF'))).toBeNull();
   });
 });
