@@ -308,7 +308,7 @@ describe('layoutMindTree: round flow, nodes placed by hand', () => {
     expect(at.get(twig.id)).toEqual({ x: twig.x + 40, y: twig.y + 30 });
     const moved = { ...twig, x: twig.x + 40, y: twig.y + 30 };
     for (const leaf of els.filter((e) => e.mindParentId === twig.id)) {
-      const p = { ...(leaf as ShapeElement), ...at.get(leaf.id) };
+      const p = { ...leaf, ...at.get(leaf.id) };
       // Each leaf stands by its moved parent: nearer it than the parent's own branch.
       expect(distance(p, moved)).toBeLessThan(distance(p, byId(drawn, twig.mindParentId!)));
     }
