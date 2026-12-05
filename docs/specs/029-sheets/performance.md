@@ -1,7 +1,8 @@
 # Spreadsheet performance
 
-**Status: specified; budgets set by the tracer bullet** (plan 0020, Phase 4). The budgets below hold for what is built;
-each later area keeps to them, and the limit's workbook (S7) is measured against them when the model and grid reach it.
+**Status: specified; budgets set by the tracer bullet** (plan 0020, Phase 4). The budgets below hold for what is built,
+and each later area keeps to them. They are promised for a workbook of up to 200,000 filled cells (default). The limit (S7, [Spreadsheet](spreadsheet.md#limits)) is 20 million grid cells, filled or
+not: a workbook past 200,000 filled cells opens and works, and what it still misses is [open work](#open-work).
 
 ## Budgets
 
@@ -23,11 +24,12 @@ first load 1,368 to 1,020 KiB); the opening budgets are tightened when the open 
 
 ## What is measured
 
-- **Load**: opening a spreadsheet to its first cells drawn, for an empty one, a 50,000-cell one and one at the limit.
+- **Load**: opening a spreadsheet to its first cells drawn, for an empty one, a 50,000-cell one and one of the most
+  filled cells promised.
 - **Typing**: a keystroke in a cell to its paint; a value saved to every dependent drawn.
-- **Scrolling**: frames while wheel-scrolling and jumping (Ctrl+End) at the limit.
+- **Scrolling**: frames while wheel-scrolling and jumping (Ctrl+End) at the most filled cells promised.
 - **Recalculation**: a one-cell change at the top of a long chain; a full recalculation; on a 4× slowed CPU too.
-- **Memory**: the browser heap with the limit's workbook open.
+- **Memory**: the browser heap with a workbook of the most filled cells promised open.
 - **Bundle**: the spreadsheet's code and engine, loaded only when a spreadsheet opens, against
   [Web performance](../016-platform/web-performance.md).
 
@@ -105,13 +107,20 @@ last two.
 | A change at the chain's head worked out to its foot | 0.25-0.29 s   | 0.44-0.97 s      | 2.8 s             |
 | Longest main-thread task while it is worked out     | 0-51 ms       | 91-100 ms        | 427 ms            |
 
-- The budgets above hold up to 200,000 filled cells (default): the most this probe has met them at. The limit's 20
-  million cells ([Spreadsheet](spreadsheet.md#limits)) are grid cells, filled or not.
+- The budgets above are promised up to 200,000 filled cells (default): the most this probe has met them at.
 - At 50,000 cells (default): File › Open draws its first cells within 3 s, a spreadsheet opened again within 1 s, and a
   change at a chain's head is worked out to its foot within 0.5 s, no task over 100 ms.
-- Open at a million cells (plan 0020 Phase 17 box 2): a keystroke waits on the grid drawn again as the Worker's values
-  arrive after an open (React renders of 30 to 70 ms), File › Open takes 41 to 45 s, and the chain's longest task is
-  427 ms.
+
+### Open work
+
+Past the 200,000 filled cells promised, a workbook misses budgets it is meant to meet in time. Each item is tracked
+work, measured at a million cells (100,000 rows of 10 columns), not how a spreadsheet is meant to be:
+
+- **Redraw as values arrive**: after an open, the grid is drawn again each time the Worker sends values (React renders
+  of 30 to 70 ms), so a keystroke waits on them: p95 56 ms, slowest 72 to 384 ms, against 24 and 100.
+- **Opening a million cells**: File › Open takes 41 to 45 s to its first cells drawn.
+- **The chain's long task**: a change at a 100,000-formula chain's head is worked out in 2.8 s, its longest
+  main-thread task 427 ms, against none past 100 ms.
 
 ## Held in memory
 

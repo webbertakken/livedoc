@@ -217,6 +217,8 @@ its cached value ([Left-out functions](formulas.md#left-out-functions)).
   from the stored orders without reading them); a Plan Sheet keeps its own. Opening a file reads up to them too, and says what it cut
   ([Files and print](files-and-print.md#a-file-sent-in-parts)).
 - A workbook stores up to 1 GiB of cells (default; `workbook_full`).
+- Its performance budgets are promised up to 200,000 filled cells (default); past them it works, and what it misses
+  is tracked as open work ([Spreadsheet performance](performance.md#open-work)).
 - A sheet's name breaking its rules is refused (`sheet_name_invalid`), one another sheet has (case aside) too
   (`sheet_name_taken`).
 - A write past a limit is refused with a named rejection (`workbook_full`, `sheet_too_large`, `input_too_long`),
