@@ -159,6 +159,21 @@ test('a signature is drawn, kept, placed, and leaves as a stamp with its picture
   await page.keyboard.press('Escape');
   await expect(page.getByRole('button', { name: 'Sign', exact: true })).toBeVisible();
   await expect(stamp).toHaveCount(2);
+
+  // A placed one is moved, resized and deleted as a mark is ("Placing one"): selected by a press, ⇧→ moves it,
+  // ⇧⌥→ widens it, Delete deletes it.
+  await page.locator('[data-pdf-pages]').focus();
+  await page.keyboard.press('v');
+  const placed = stamp.first();
+  const box = (await placed.boundingBox())!;
+  await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+  await expect(page.locator(`${PAGE_ONE} [data-pdf-mark-outline]`)).toHaveCount(1);
+  await page.keyboard.press('Shift+ArrowRight');
+  await expect.poll(async () => (await placed.boundingBox())!.x).toBeGreaterThan(box.x + 5);
+  await page.keyboard.press('Shift+Alt+ArrowRight');
+  await expect.poll(async () => (await placed.boundingBox())!.width).toBeGreaterThan(box.width + 5);
+  await page.keyboard.press('Delete');
+  await expect(stamp).toHaveCount(1);
   expectNoPageErrors(pageErrors);
 });
 
