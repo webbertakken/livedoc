@@ -16,11 +16,12 @@ import {
   type KeyboardEvent,
 } from 'react';
 import type { AccessLevel } from '@livedoc/api-schema';
-import { Mark, type PageInfo } from '@livedoc/pdf-documents';
+import { Mark, type PageInfo, type PdfStoredRoom } from '@livedoc/pdf-documents';
 import type { OfficeChrome } from '@/components/office/office-chrome';
 import { OfficePanelLayout } from '@/components/office/OfficePanel';
 import { OfficeTitleRow } from '@/components/office/OfficeTitleRow';
 import { useOfficeAbusePlace } from '@/components/office/useOfficeAbusePlace';
+import { debugLog } from '@/lib/debug-log';
 import type { PdfDocumentScope } from '@/lib/api/pdf-documents';
 import type { OfficeActions } from '@/lib/office/office-catalogue';
 import { levelInMode } from '@/lib/office/office-mode';
@@ -30,7 +31,6 @@ import { openEmbeddedPdf } from '@/lib/pdf-document/open-embedded-pdf';
 import { UNTITLED_PDF } from '@/lib/pdf-document/open-pdf-file';
 import { sendBlob } from '@/lib/blob-store/send-blob';
 import { watchPdfBudget, type PdfStoredAsking } from '@/lib/pdf-document/pdf-budget-replacement';
-import type { PdfStoredRoom } from '@/lib/pdf-document/pdf-stored-replacement';
 import { usePdfFlatten } from '@/lib/pdf-document/usePdfFlatten';
 import { usePdfSurfaceSigning } from '@/lib/pdf-document/usePdfSurfaceSigning';
 import { CHOOSE_PLACE_COPY } from '@/lib/pdf-document/certificate-signing-copy';
@@ -271,6 +271,7 @@ export function PdfDocumentSurface({
       store: (key, bytes) => sendBlob(ownerId, key, bytes, { document: { documentId, shareCode } }),
       ask: (asking) => live.current.sequence(asking),
       onRefused: (listener) => PdfStoredFiles.onRefused(tabId, listener),
+      log: debugLog,
     }),
     [ownerId, documentId, shareCode, tabId],
   );

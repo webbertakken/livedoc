@@ -4,7 +4,7 @@
 // a refusal told on its own and nothing changed.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { BlobKey } from '@livedoc/document';
-import { PdfLiveChanges } from '@livedoc/pdf-documents';
+import { PdfLiveChanges, type PdfStoredAsking } from '@livedoc/pdf-documents';
 import { partingKey, type PartingStorage } from '@/lib/live-tab/live-tab-parting-keys';
 import { pdfStateWith, pdfTab, PDF_BLOB } from '@/lib/offline/offline-pdf-testing';
 import { offlinePdfStateRead, offlineSavePdfState } from '@/lib/offline/offline-pdf-documents';
@@ -16,7 +16,6 @@ import {
 import { memBackend, testRecord } from '@/lib/offline/offline-test-utils';
 import { PdfStoredFiles } from './pdf-document-bus';
 import { pdfLocalStoredRoom } from './pdf-local-stored-room';
-import type { PdfStoredAsking } from './pdf-stored-replacement';
 
 const NEW = 'c'.repeat(64) as BlobKey;
 

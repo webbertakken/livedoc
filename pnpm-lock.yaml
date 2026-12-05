@@ -1822,6 +1822,9 @@ importers:
       '@libpdf/core':
         specifier: ^0.5.3
         version: 0.5.3(patch_hash=a04a83552bd4db6194902371cbad73b2cc1cb3bf4abbfbcabe1f8c7ab2fa7449)
+      '@livedoc/api-schema':
+        specifier: workspace:*
+        version: link:../api-schema
       '@livedoc/document':
         specifier: workspace:*
         version: link:../document

@@ -6,12 +6,17 @@
 // for the document first, by their keys. A file that cannot take an addition is not signed.
 import type * as Y from 'yjs';
 import { isBlobKey, type BlobKey } from '@livedoc/document';
-import { PdfLiveChanges, type PdfEngine } from '@livedoc/pdf-documents';
+import {
+  PdfLiveChanges,
+  replaceHearingRefusal,
+  untilSaved,
+  type PdfEngine,
+  type PdfStoredRoom,
+} from '@livedoc/pdf-documents';
 import type { MarkFaceSource } from '@livedoc/pdf-documents/mark-face-files';
 import type { Signed } from '@livedoc/pdf-documents/signing';
 import { debugLog } from '@/lib/debug-log';
 import { bakePictures, type ReadPicture } from './download-pdf';
-import { replaceHearingRefusal, untilSaved, type PdfStoredRoom } from './pdf-stored-replacement';
 
 /** How a signing went: signed, or why not (signing.md "Errors"). */
 export type SignOutcome =

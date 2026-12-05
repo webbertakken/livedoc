@@ -125,6 +125,16 @@ export {
   type PdfStored,
 } from './live-changes';
 export { PdfStoredReplacement } from './stored-replacement';
+export {
+  replaceHearingRefusal,
+  replaceStoredFile,
+  untilSaved,
+  type PdfActReplaced,
+  type PdfReplaced,
+  type PdfReplacement,
+  type PdfStoredAsking,
+  type PdfStoredRoom,
+} from './replace-stored-file';
 export { PDF_THREAD_MAX_COMMENTS, PdfThreads, type PdfThread, type PdfThreadBody } from './threads';
 export {
   PDF_REVIEW_STATES,
