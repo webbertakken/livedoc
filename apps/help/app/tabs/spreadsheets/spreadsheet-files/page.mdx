@@ -1,0 +1,59 @@
+import { ArticleLayout } from '@/components/ArticleLayout';
+import { helpMetadata } from '@/lib/seo';
+
+export const metadata = helpMetadata({
+  title: 'Opening, Downloading and Printing Spreadsheets',
+  description:
+    'Open Excel, OpenDocument, CSV and TSV files as LiveDoc spreadsheets, import data into one, convert between formats, download, print, copy, share and publish it.',
+  path: '/help/tabs/spreadsheets/spreadsheet-files/',
+});
+
+<ArticleLayout
+  title="Opening, Downloading and Printing Spreadsheets"
+  description="Your spreadsheet is a real file: open it, keep it, print it and pass it on."
+  categoryTitle="Tabs"
+  categorySlug="tabs/spreadsheets"
+>
+
+## Opening a file
+
+Drop an `.xlsx`, `.ods`, `.fods`, `.csv` or `.tsv` on the Explorer, or choose **File** > **Open** and pick one. It opens as a new spreadsheet with its sheets, formulas, formats, merges, filters, validation, conditional formatting, comments and notes.
+
+An Excel file stays Excel and an OpenDocument file stays OpenDocument, so it can go back to whoever sent it. If the file holds anything LiveDoc cannot keep, the **import report** says what, counted, as the spreadsheet opens: nothing is left behind silently.
+
+## Importing into a spreadsheet
+
+**File** > **Import**, or a file dropped on the grid, brings a file's data into the spreadsheet you are in. Choose where it goes:
+
+- **Create New Spreadsheet** or **Insert New Sheet(s)**,
+- **Replace Spreadsheet** or **Replace Current Sheet**,
+- **Append to Current Sheet**, or **Replace Data at Selected Cell**.
+
+For a `.csv` or `.tsv`, choose the separator and whether text that looks like numbers, dates and formulas is read as them.
+
+## Converting
+
+**File** > **Convert to Excel (.xlsx)** or **Convert to OpenDocument (.ods)** changes the spreadsheet's file format. Before it converts, LiveDoc lists what the other format cannot hold, such as filter views, and you choose **Convert** or **Cancel**. Undo converts it back.
+
+## Downloading
+
+**File** > **Download** saves a copy as:
+
+- **Microsoft Excel (.xlsx)**, **OpenDocument (.ods)** or **Flat OpenDocument (.fods)**,
+- **PDF (.pdf)**, or a **Web Page (.html, zipped)**,
+- **Comma-separated values (.csv)** or **Tab-separated values (.tsv)**, of the open sheet.
+
+Downloading in the other format of the two lists what it cannot hold first, as converting does.
+
+## Printing
+
+**File** > **Print** (Ctrl+P) opens the print settings beside a preview of the pages: what to print (the sheet, the whole spreadsheet or the selection), the paper size, the orientation, the scale, the margins, gridlines and notes, headers and footers, where the pages break, and how the cells sit on the page. Press **Next** to print or save it as a PDF.
+
+## Copies, sharing and publishing
+
+- **File** > **Make a Copy** copies the spreadsheet to a folder of yours, with its comments if you like.
+- **File** > **Share** > **Share with Others** shares it, and **Publish to Web** gives a link anyone can open to see it, without signing in.
+- **File** > **Details** shows its owner, where it is, when it was made and changed, its format and its sheets.
+- **File** > **Rename** and **Move to Trash** do what they say; a spreadsheet in the Trash can be restored from there.
+
+</ArticleLayout>

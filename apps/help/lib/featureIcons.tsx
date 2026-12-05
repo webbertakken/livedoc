@@ -1376,6 +1376,78 @@ export const FEATURE_ICONS: Record<string, ReactNode> = {
       <path d="M17.5 14v7M14.5 18l3 3 3-3" />
     </Glyph>
   ),
+  // A grid with a header row and a formula's fx over it: a spreadsheet.
+  spreadsheets: (
+    <Glyph>
+      <rect x="3" y="6" width="18" height="15" rx="1.5" />
+      <path d="M3 11h18M3 16h18M9 6v15M15 6v15" />
+      <path d="M4 2.5h3M5.5 2.5v2.5M9 2.5l2.5 2.5M11.5 2.5L9 5" />
+    </Glyph>
+  ),
+  // One cell picked out of a row of three, with its fill handle at the corner: cells and their look.
+  'cells-and-formatting': (
+    <Glyph>
+      <path d="M2.5 8.5h19v7h-19zM8.5 8.5v7M15.5 8.5v7" />
+      <rect x="7.5" y="7.5" width="9" height="9" rx="0.5" />
+      <path d="M16.5 16.5l2 2" />
+    </Glyph>
+  ),
+  // A sigma: the functions a formula calls.
+  'formulas-and-functions': (
+    <Glyph>
+      <path d="M17.5 5H6.5l6 7-6 7h11" />
+    </Glyph>
+  ),
+  // A funnel over a sorted column of three bars: sorting and filtering rows.
+  'spreadsheet-data-tools': (
+    <Glyph>
+      <path d="M3 4h10l-4 5v5l-2 1V9z" />
+      <path d="M15 8h6M15 12.5h4.5M15 17h3" />
+      <path d="M5 20h14" />
+    </Glyph>
+  ),
+  // A table summed up: a corner header, row labels down the side and totals along the bottom.
+  'pivot-tables-and-pictures': (
+    <Glyph>
+      <rect x="3" y="3" width="18" height="18" rx="1.5" />
+      <path d="M3 8h18M8 3v18M3 17h18" />
+      <path d="M11 12.5h7" />
+    </Glyph>
+  ),
+  // A cell with the comment's corner triangle and a speech bubble beside it: comments on cells.
+  'spreadsheet-review': (
+    <Glyph>
+      <rect x="2.5" y="10" width="10" height="9" rx="1" />
+      <path d="M9.5 10l3 3V10z" />
+      <path d="M13.5 3h8v6h-4l-2.5 2.5V9h-1.5z" />
+    </Glyph>
+  ),
+  // A grid with a clock at its corner: the versions of a spreadsheet.
+  'spreadsheet-versions': (
+    <Glyph>
+      <path d="M11 20H4a1 1 0 01-1-1V4a1 1 0 011-1h15a1 1 0 011 1v7" />
+      <path d="M3 8.5h17M8.5 3v17" />
+      <circle cx="17" cy="17" r="4.5" />
+      <path d="M17 15v2.2l1.5 1" />
+    </Glyph>
+  ),
+  // Three sheet tabs along a bar, the middle one raised: the sheets of a workbook.
+  'sheets-and-settings': (
+    <Glyph>
+      <path d="M2.5 14.5h19" />
+      <path d="M3.5 14.5V19h5v-4.5M15.5 14.5V19h5v-4.5" />
+      <path d="M9.5 14.5V20.5h5v-6" />
+      <path d="M5 5h14M5 9h9" />
+    </Glyph>
+  ),
+  // A grid with an arrow out of it: a spreadsheet's file downloaded.
+  'spreadsheet-files': (
+    <Glyph>
+      <path d="M12 21H4a1 1 0 01-1-1V4a1 1 0 011-1h14a1 1 0 011 1v8" />
+      <path d="M3 9h16M3 15h9M9 3v18" />
+      <path d="M17.5 14v7M14.5 18l3 3 3-3" />
+    </Glyph>
+  ),
   // Two panes side by side, a tab on each, and the seam between them: the split, not a single tab.
   'side-by-side': (
     <Glyph>

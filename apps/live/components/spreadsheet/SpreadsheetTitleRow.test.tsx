@@ -154,6 +154,21 @@ describe('SpreadsheetTitleRow', () => {
     expect(fullScreen).toHaveBeenCalledOnce();
   });
 
+  // contextual-help-links.md "Spreadsheets": Help › Help opens the spreadsheet's landing.
+  it('opens the spreadsheet guides from Help › Help', () => {
+    const open = vi.spyOn(window, 'open').mockReturnValue(null);
+    render(<Row level="view" />);
+    openMenu('Help');
+    const menu = screen.getByRole('menu', { name: 'Help' });
+    fireEvent.click(within(menu).getByRole('menuitem', { name: /^Help$/ }));
+    expect(open).toHaveBeenCalledWith(
+      expect.stringMatching(/\/help\/tabs\/spreadsheets\/$/),
+      '_blank',
+      'noopener',
+    );
+    open.mockRestore();
+  });
+
   it('runs the open sheet’s items from the channel, ticked as it says', () => {
     const channel = createOfficeBindingsChannel();
     const bold = vi.fn();

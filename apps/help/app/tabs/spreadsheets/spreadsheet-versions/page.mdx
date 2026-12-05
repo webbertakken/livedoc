@@ -1,0 +1,36 @@
+import { ArticleLayout } from '@/components/ArticleLayout';
+import { helpMetadata } from '@/lib/seo';
+
+export const metadata = helpMetadata({
+  title: 'Version History in a Spreadsheet',
+  description:
+    'See a LiveDoc spreadsheet as it was at any point, with each change in its writer’s colour, name the versions that matter and go back to one.',
+  path: '/help/tabs/spreadsheets/spreadsheet-versions/',
+});
+
+<ArticleLayout
+  title="Version History in a Spreadsheet"
+  description="Every version of the spreadsheet, kept for you."
+  categoryTitle="Tabs"
+  categorySlug="tabs/spreadsheets"
+>
+
+## Seeing earlier versions
+
+**File** > **Version History** > **See Version History** (Ctrl+Alt+Shift+H) shows the spreadsheet as it was. The versions are listed on the right, grouped by day with the current version first; pick one to see its sheets, read-only, with tabs to move between them.
+
+**Show changes**, on at first, marks each cell the version changed in the colour of the person who changed it, and a sheet tab with changes carries a dot. Press the arrows to go from one changed cell to the next.
+
+## Naming a version
+
+**File** > **Version History** > **Name Current Version** gives the spreadsheet as it is now a name, such as "Budget agreed". From a version's menu you can name it, rename it or remove its name; named versions are easy to find again.
+
+## Going back
+
+Choose **Restore this version** from a version's menu, and confirm. The spreadsheet becomes that version for everyone, and the version you left stays in the history, so you can always go back to it.
+
+## A single cell
+
+To see what one cell held over time, right-click it and choose **Show Edit History**. See [Comments and Reviewing](/help/tabs/spreadsheets/spreadsheet-review/).
+
+</ArticleLayout>

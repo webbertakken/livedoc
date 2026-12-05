@@ -58,6 +58,8 @@ export const HELP_ARTICLES = {
   textDocumentReview: 'tabs/text-documents/suggesting-and-reviewing',
   textDocumentTools: 'tabs/text-documents/writing-tools',
   textDocumentFiles: 'tabs/text-documents/text-document-files',
+  // Spreadsheets (docs/specs/018-help/contextual-help-links.md "Spreadsheets")
+  spreadsheet: 'tabs/spreadsheets',
   // Tabs / import-export
   exportingDiagrams: 'account-and-data/exporting-diagrams',
   apiTokens: 'account-and-data/api-tokens',
@@ -287,6 +289,11 @@ export const HELP_LINK_COPY: Record<HelpArticleKey, { title: string; description
   textDocumentFiles: {
     title: 'Learn about opening, downloading and printing',
     description: 'The formats a text document keeps, the import report, print and copies.',
+  },
+  spreadsheet: {
+    title: 'Learn about spreadsheets',
+    description:
+      'Cells, formulas and sheets you work on together, kept as an Excel or OpenDocument file.',
   },
   exportingDiagrams: {
     title: 'Learn about exporting',

@@ -198,7 +198,7 @@ export const categories: Category[] = [
     title: 'Tabs',
     description:
       'Keep a whole project in one document: organise, link, and move between multiple boards with tabs.',
-    articleCount: 10,
+    articleCount: 11,
     kind: 'feature',
   },
   {
@@ -1952,6 +1952,103 @@ export const articles: Article[] = [
     category: 'Tabs',
     categorySlug: 'tabs/text-documents',
     parentSlug: 'text-documents',
+  },
+  {
+    slug: 'spreadsheets',
+    title: 'Spreadsheets',
+    description:
+      'Work in cells, formulas and sheets together, and keep it as an .xlsx or .ods that opens anywhere.',
+    keywords:
+      'spreadsheet spreadsheets sheet sheets excel xlsx ods opendocument google sheets calc grid cells cell formula formulas functions table budget numbers pivot filter sort chart csv tsv workbook',
+    category: 'Tabs',
+    categorySlug: 'tabs',
+  },
+  {
+    slug: 'cells-and-formatting',
+    title: 'Cells and Formatting',
+    description:
+      'Type, fill and move cells, shape rows and columns, and format numbers, text, borders and merges.',
+    keywords:
+      'cell cells type enter edit select range fill handle series smart fill autofill copy paste special transpose values only row rows column columns insert delete hide unhide resize width height move number format currency percent date time duration custom format decimal font bold italic underline colour color fill borders align alignment wrap wrapping rotate rotation merge unmerge paint format clear formatting theme alternating colours banding table convert to table',
+    category: 'Tabs',
+    categorySlug: 'tabs/spreadsheets',
+    parentSlug: 'spreadsheets',
+  },
+  {
+    slug: 'formulas-and-functions',
+    title: 'Formulas and Functions',
+    description:
+      'Write formulas with references, insert functions by category, and use arrays, named ranges and named functions.',
+    keywords:
+      'formula formulas function functions insert function sigma sum average count max min reference references absolute relative dollar f4 other sheet range named range named function lambda let array arrayformula spill error ref div0 help card autocomplete show formulas importrange plan cards',
+    category: 'Tabs',
+    categorySlug: 'tabs/spreadsheets',
+    parentSlug: 'spreadsheets',
+  },
+  {
+    slug: 'spreadsheet-data-tools',
+    title: 'Sorting, Filtering and Data Tools',
+    description:
+      'Sort and filter rows, keep filter views and slicers, validate cells, colour them by rule and clean data up.',
+    keywords:
+      'sort sorting filter filters filter view group by view slicer data validation dropdown drop-down checkbox tick box conditional formatting colour scale highlight protect protected range lock find replace search regex remove duplicates trim whitespace clean up split text to columns randomise randomize shuffle column stats sum average',
+    category: 'Tabs',
+    categorySlug: 'tabs/spreadsheets',
+    parentSlug: 'spreadsheets',
+  },
+  {
+    slug: 'pivot-tables-and-pictures',
+    title: 'Pivot Tables and Pictures',
+    description:
+      'Sum a table up with a pivot table, group its items, see the rows behind a value, and add pictures.',
+    keywords:
+      'pivot pivot table pivottable summarise summarize summary report group grouping date group details drill down slicer image images picture pictures photo insert image in cell over cells alt text',
+    category: 'Tabs',
+    categorySlug: 'tabs/spreadsheets',
+    parentSlug: 'spreadsheets',
+  },
+  {
+    slug: 'spreadsheet-review',
+    title: 'Comments and Reviewing',
+    description:
+      'Comment on cells, mention and assign teammates, leave notes, and see a cell’s edit history.',
+    keywords:
+      'comment comments reply mention mentions assign assignee task note notes edit history who changed activity dashboard notifications email notify notification rules review',
+    category: 'Tabs',
+    categorySlug: 'tabs/spreadsheets',
+    parentSlug: 'spreadsheets',
+  },
+  {
+    slug: 'spreadsheet-versions',
+    title: 'Version History in a Spreadsheet',
+    description: 'See a spreadsheet as it was at any point, name versions and restore one.',
+    keywords:
+      'version history versions revision revisions history restore undo go back named version show changes previous earlier',
+    category: 'Tabs',
+    categorySlug: 'tabs/spreadsheets',
+    parentSlug: 'spreadsheets',
+  },
+  {
+    slug: 'sheets-and-settings',
+    title: 'Sheets and Settings',
+    description:
+      'Add, rename, hide and reorder sheets, freeze and group rows, and set locale, time zone and calculation.',
+    keywords:
+      'sheet sheets tab tabs add sheet rename duplicate copy to delete hide unhide colour color move freeze frozen group outline collapse expand gridlines zoom full screen settings locale time zone calculation recalculation iterative spelling spell check accessibility screen reader keyboard shortcuts hotkeys form',
+    category: 'Tabs',
+    categorySlug: 'tabs/spreadsheets',
+    parentSlug: 'spreadsheets',
+  },
+  {
+    slug: 'spreadsheet-files',
+    title: 'Opening, Downloading and Printing Spreadsheets',
+    description:
+      'Open Excel, OpenDocument, CSV and TSV files, import data, convert, download, print, copy and publish.',
+    keywords:
+      'open upload import xlsx xls excel ods fods opendocument libreoffice calc csv tsv comma separated download export pdf html web page convert conversion import report print print settings page breaks paper make a copy share publish to web details trash',
+    category: 'Tabs',
+    categorySlug: 'tabs/spreadsheets',
+    parentSlug: 'spreadsheets',
   },
   {
     slug: 'locking-tabs',

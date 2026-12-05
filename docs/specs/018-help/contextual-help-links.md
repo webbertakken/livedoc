@@ -127,6 +127,10 @@ import report draw the same `?` beside their title; default)
 - The import report -> `textDocumentFiles` (`text-document-files`)
 - Help > Help opens the kind's landing ([Office shell](../004-interface-design/office-shell.md#helps-pages))
 
+**Spreadsheets**
+
+- Help > Help opens the kind's landing, `spreadsheet` (`tabs/spreadsheets`), as a text document's does (default)
+
 **Onboarding / empty states**
 
 - Empty-canvas card -> `your-first-diagram`

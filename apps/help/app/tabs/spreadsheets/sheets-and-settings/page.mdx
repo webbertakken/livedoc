@@ -1,0 +1,62 @@
+import { ArticleLayout } from '@/components/ArticleLayout';
+import { helpMetadata } from '@/lib/seo';
+
+export const metadata = helpMetadata({
+  title: 'Sheets and Settings',
+  description:
+    'Add, rename, hide and reorder the sheets of a LiveDoc spreadsheet, freeze and group rows, set its locale and calculation, and find its shortcuts.',
+  path: '/help/tabs/spreadsheets/sheets-and-settings/',
+});
+
+<ArticleLayout
+  title="Sheets and Settings"
+  description="Arrange the sheets and the view, and set how the spreadsheet reads and calculates."
+  categoryTitle="Tabs"
+  categorySlug="tabs/spreadsheets"
+>
+
+## Sheets
+
+The sheet bar along the bottom holds a tab for each sheet. **+** adds a sheet at the end, and **Insert** > **Sheet** (Shift+F11) adds one after the open sheet. The list button beside it shows every sheet, hidden ones too, to jump to.
+
+Right-click a sheet's tab, or press its arrow, for:
+
+- **Delete**, after asking: formulas that read the sheet show `#REF!`. **Undo** puts it back.
+- **Duplicate**, as "Copy of" the sheet, and **Copy To** a new spreadsheet or another of yours.
+- **Rename**, also by double-clicking the tab, and **Change Colour** for the tab's underline.
+- **Protect Sheet**, **Hide Sheet**, and **Move Right** or **Move Left**. You can also drag a tab to where you want it.
+
+**View** > **Hidden Sheets** shows a hidden sheet again. **Alt+Down** and **Alt+Up** move to the next and previous sheet.
+
+## Freezing and grouping
+
+- **View** > **Freeze** keeps rows at the top or columns at the left in place as you scroll: one, two, or up to the selected row or column.
+- **View** > **Group** gathers the selected rows or columns under a bar with a **−** button that collapses them, and **+** to expand them again. **Expand All** and **Collapse All** open and close every group.
+
+## What you see
+
+- **View** > **Show** turns the **Gridlines**, the **Formulas** in place of their answers, and the **Protected Ranges** on or off.
+- **View** > **Zoom**, or the zoom box on the toolbar, sizes the grid from 50% to 200%.
+- **View** > **Full Screen** hides the menus and the toolbar; press **Escape** to bring them back.
+
+## Spreadsheet settings
+
+**File** > **Settings** sets, for everyone:
+
+- **Locale**: how numbers, dates and amounts read and show, such as `1.234,5` or `1,234.5`.
+- **Time Zone**: the time `NOW` and `TODAY` give.
+- **Default Font** for cells that set none, and **Cards From**, the Plan document the card functions read.
+- **Calculation**: how often `NOW`, `TODAY`, `RAND` and `RANDBETWEEN` recalculate, and whether formulas that read their own cell repeat until they settle.
+
+## Tools
+
+- **Tools** > **Spelling** > **Spell Check** goes through the sheet's words one at a time; **Personal Dictionary** lists the words you added.
+- **Tools** > **Suggestion Controls** turns autocomplete and named function suggestions on or off for you.
+- **Tools** > **Create a New Form** makes a form whose responses land in a new sheet of this spreadsheet.
+- **Tools** > **Accessibility** turns on screen reader support, which adds an **Accessibility** menu to read the current row or column aloud.
+
+## Keyboard shortcuts
+
+**Help** > **Keyboard Shortcuts** (Ctrl+/) lists every shortcut, and **Help** > **Search the Menus** (Alt+/) finds any menu item by name, including every function under **Insert** > **Function**.
+
+</ArticleLayout>

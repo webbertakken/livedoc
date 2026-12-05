@@ -313,6 +313,8 @@ export function SpreadsheetTitleRow({
         keyScope={keyScope}
         opening={{ accept: SPREADSHEET_FILE_ACCEPT, onFile: (file) => void open(file) }}
         telemetryKind="Spreadsheet"
+        // Help › Help opens the spreadsheet's landing (contextual-help-links.md "Spreadsheets").
+        helpArticle="spreadsheet"
         chrome={chrome}
         // The title row's comment history opens the Comments panel (review.md "In the grid").
         commentHistoryItem={SPREADSHEET_COMMENTS_PANEL.item}

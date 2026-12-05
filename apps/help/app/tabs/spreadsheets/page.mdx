@@ -1,0 +1,54 @@
+import { ArticleLayout } from '@/components/ArticleLayout';
+import { getSubArticles } from '@/lib/articles';
+import { helpMetadata } from '@/lib/seo';
+
+export const metadata = helpMetadata({
+  title: 'Spreadsheets',
+  description:
+    'Work in a LiveDoc spreadsheet as in Google Sheets: cells and formulas, sheets, pivot tables and filters, live together, kept as an .xlsx or .ods.',
+  path: '/help/tabs/spreadsheets/',
+});
+
+<ArticleLayout title="Spreadsheets" description="Cells, formulas and sheets you work on together, kept as an Excel or OpenDocument file." categoryTitle="Tabs" categorySlug="tabs" subArticles={getSubArticles("spreadsheets")}>
+
+A spreadsheet is a grid of cells on one or more sheets: a budget, a plan, a list of orders or the numbers behind a report. It works the way Google Sheets does, with menus, a toolbar and a formula bar over the grid, and it is kept as a real OpenDocument (`.ods`) or Excel (`.xlsx`) file, so it opens in any office suite.
+
+## Starting one
+
+- In the Explorer, open **New Document** and choose **Spreadsheet** for a blank one, with one sheet of 1,000 rows by 26 columns, or pick one of its templates from **File** > **New** > **From Template Gallery**.
+- Drop an `.xlsx`, `.ods`, `.fods`, `.csv` or `.tsv` on the Explorer, or open one with **File** > **Open**. An Excel file stays Excel and an OpenDocument file stays OpenDocument; a `.csv` or `.tsv` becomes an OpenDocument spreadsheet.
+- A new spreadsheet is OpenDocument. **File** > **Convert to Excel (.xlsx)** turns it into an Excel file when you need one.
+
+## The grid
+
+Along the top sit the spreadsheet's name and its format, then the **File**, **Edit**, **View**, **Insert**, **Format**, **Data**, **Tools** and **Help** menus. Under them, the toolbar holds the number formats, fonts, colours, borders, merges, alignment, links, comments, filters and functions, and the formula bar shows what the selected cell holds.
+
+- Click a cell and type. **Enter** saves it and moves down, **Tab** moves right, and **Escape** leaves the cell as it was.
+- Drag the small square at a selection's corner to fill a series, or press **Ctrl+Enter** to write the same into every selected cell.
+- Right-click a cell, a row or a column for what you can do there: insert, delete, hide, resize, sort and more.
+
+More in [Cells and Formatting](/help/tabs/spreadsheets/cells-and-formatting/).
+
+## Formulas
+
+Start a cell with `=` to calculate: `=SUM(B2:B10)`, `=VLOOKUP(A2, Prices!A:B, 2, FALSE)`. A card under the cell names what each function takes as you type, and **Insert** > **Function** or the **Σ** button lists every function by category. The functions answer as Google Sheets' do, and the ones only OpenDocument and Excel know are there too. More in [Formulas and Functions](/help/tabs/spreadsheets/formulas-and-functions/).
+
+## Working with data
+
+The **Data** menu sorts, filters, validates and tidies: filter views each person can keep, dropdowns and tick boxes, conditional formatting, named ranges, protected ranges, and clean-up such as removing duplicates. **Insert** > **Pivot Table** sums a table up by its rows and columns. More in [Sorting, Filtering and Data Tools](/help/tabs/spreadsheets/spreadsheet-data-tools/) and [Pivot Tables and Pictures](/help/tabs/spreadsheets/pivot-tables-and-pictures/).
+
+## Working together
+
+Everyone with edit access can work in the spreadsheet at the same time. Each person's selection shows in their colour with their name, and their avatar sits at the top right. If you lose your connection, keep working: your changes are kept in this browser and join everyone else's when you are back.
+
+Select a cell and press the comment button to start a thread on it; mention a teammate with @ to bring them in. A note is a short remark on a cell that anyone opening it sees. More in [Comments and Reviewing](/help/tabs/spreadsheets/spreadsheet-review/).
+
+## Sheets, files and versions
+
+- The sheet bar along the bottom adds, renames, colours, hides and reorders sheets: see [Sheets and Settings](/help/tabs/spreadsheets/sheets-and-settings/).
+- **File** > **Download** saves the spreadsheet as Excel, OpenDocument, PDF, a web page or, one sheet at a time, comma- or tab-separated values; **File** > **Print** prints it. More in [Opening, Downloading and Printing Spreadsheets](/help/tabs/spreadsheets/spreadsheet-files/).
+- **File** > **Version History** > **See Version History** shows the spreadsheet as it was at any point, and who changed what. More in [Version History in a Spreadsheet](/help/tabs/spreadsheets/spreadsheet-versions/).
+
+Agents can read and change a spreadsheet too, through the [command line](/help/developers/cli/) and [an AI tool](/help/account-and-data/connect-ai-mcp/).
+
+</ArticleLayout>
