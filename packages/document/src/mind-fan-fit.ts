@@ -12,6 +12,7 @@ import {
   segmentNear,
   shift,
   spokeBetween,
+  turnFrom,
   type Box,
   type Segment,
 } from './mind-flower-geometry';
@@ -40,6 +41,19 @@ export type Sector = {
   span: number;
   incoming: readonly Segment[];
   open?: { at: number; span: number };
+};
+
+/** The turn of a sector that children may stand in: all of it but its open part. */
+export const roomIn = (sector: Sector) => sector.span - (sector.open?.span ?? 0);
+
+/** The direction that stands `turn` into the room of a sector: its open part is passed over. */
+export const angleAt = (sector: Sector, turn: number) =>
+  sector.start + turn + (sector.open && turn > sector.open.at ? sector.open.span : 0);
+
+/** How far into the room of a sector the direction `angle` stands: what `angleAt` undoes. */
+export const turnAt = (sector: Sector, angle: number) => {
+  const turn = turnFrom(angle, sector.start);
+  return sector.open && turn > sector.open.at ? turn - sector.open.span : turn;
 };
 
 /** How a branch of the root stands: in front beside a back branch, behind a seam, or with no back branch by it. */

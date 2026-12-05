@@ -16,15 +16,19 @@ import type { Cluster, HubKind, Placed } from './mind-fan-fit';
 import { NOTCH_STEP, notchFor, type Stood } from './mind-fan-notch';
 import { rank, ranksOf } from './mind-fan-shadow';
 import { standingAt, tile, type Tiling } from './mind-fan-tile';
-import { TAU, farthest, type Box, type Segment } from './mind-flower-geometry';
+import { TAU, farthest, turnFrom, type Box, type Segment } from './mind-flower-geometry';
 
 /** How far a branch may stand from the direction it was planned for, in radians: less than the corridor kept for
  *  its line, so its children still read in the order they were drawn. */
 const KEEP = 0.15;
-/** How often the front branches are planned again for the directions they come to stand in. */
-const ROUNDS = 4;
+/** How often the front branches are planned again for the directions they come to stand in, and for how many of
+ *  those rounds a branch may be planned for an earlier direction as well as a later one. */
+const ROUNDS = 10;
+const FREE_ROUNDS = 2;
 /** How near the seam on the west side comes to halving the turn between the last branch and the first. */
-const NEAR_SEAM = 0.02;
+const NEAR_SEAM = 0.01;
+/** The least turn kept between two branches, and between a branch and the seam on the west side, in radians. */
+const ORDER_PLAY = 0.002;
 /** How much further a seam is opened each time the back branch behind it finds no line through, in radians, and
  *  the most it is opened by. */
 const OPENING = 0.01;
@@ -85,59 +89,68 @@ export function packRound(
     const lines: (Segment | undefined)[] = fronts.map(() => undefined);
     const clusterOf = (f: number) =>
       clusterFor(fronts[f]!, directions[f]!, kindOf(fronts[f]!), lines[f]);
-    // The direction of the seam after front branch `f`, where a back branch behind it comes to stand.
-    const seamAfter = ({ clearing, turns: stoodIn }: Tiling, f: number) => {
-      const next = (f + 1) % fronts.length;
-      const hull = hullOf(clusterOf(f));
-      const after = hullOf(clusterOf(next));
-      const from = stoodIn[f]!;
-      const to = stoodIn[next]! + (next === 0 ? TAU : 0);
-      const open = from + spanFrom(hull, standingAt(hull, clearing, from), ORIGIN, from).to;
-      const shut = to + spanFrom(after, standingAt(after, clearing, to), ORIGIN, to).from;
-      return (open + shut) / 2;
-    };
+    // The first front branch starts where the discs put it, so a lone branch points east; the rest follow from it.
     let start = BUBBLE_SEAM + turns[fronts[0]!]!;
+    /** How far the seam on the west side is from halving the turn between the last branch and the first. */
+    const leadOf = ({ clearing, turns: stoodIn }: Tiling) => {
+      // A back branch comes to stand on the seam its two front neighbours leave: here the one that wraps round.
+      const hull = hullOf(clusterOf(fronts.length - 1));
+      const first = hullOf(clusterOf(0));
+      const from = stoodIn.at(-1)!;
+      const to = stoodIn[0]! + TAU;
+      const open = from + spanFrom(hull, standingAt(hull, clearing, from), ORIGIN, from).to;
+      const shut = to + spanFrom(first, standingAt(first, clearing, to), ORIGIN, to).from;
+      const seam = (open + shut) / 2;
+      const firstAt = behind[0] ? seam - TAU : stoodIn[0]!;
+      const lastAt = behind[count - 1] ? seam : from;
+      return (2 * BUBBLE_SEAM + TAU - lastAt - firstAt) / 2;
+    };
 
     /** The front branches round their clearing, each planned for where it stands, the seams `opened` as given. */
     const tiled = (opened: readonly number[]): Tiling | null => {
-      for (let round = 0; ; round++) {
+      for (let round = 0; round < ROUNDS; round++) {
+        // After the first rounds a branch waits for the direction it was planned for sooner than be planned again
+        // for an earlier one, so directions only move on and the rounds come to an end.
+        const held = round >= FREE_ROUNDS;
         const tiling = tile(
           fronts.map((_, f) => hullOf(clusterOf(f))),
           least,
           start,
           eyes,
           opened,
+          directions.map((direction) => (held ? direction - KEEP : -Infinity)),
         );
-        const stoodIn = tiling.turns;
-        // The seam on the west side halves the turn between the last branch and the first.
-        const wraps = seamAfter(tiling, fronts.length - 1);
-        const first = behind[0] ? wraps - TAU : stoodIn[0]!;
-        const last = behind[count - 1] ? wraps : stoodIn.at(-1)!;
-        const lead = (2 * BUBBLE_SEAM + TAU - last - first) / 2;
         let settled = true;
         for (let f = 0; f < fronts.length; f++) {
+          const turn = tiling.turns[f]!;
           const cluster = clusterOf(f);
-          const at = standingAt(hullOf(cluster), tiling.clearing, stoodIn[f]!);
-          const inPlace = Math.abs(wrap(stoodIn[f]! - directions[f]!)) <= KEEP;
-          if (inPlace && fits(cluster, at, own, [], [], gaps)) continue;
-          settled = false;
-          if (inPlace)
+          const at = standingAt(hullOf(cluster), tiling.clearing, turn);
+          const off = wrap(turn - directions[f]!);
+          if (off > KEEP || (!held && off < -KEEP)) {
+            // It came to stand too far from the direction it was planned for: planned again, for this one.
+            directions[f] = planned(turn);
+            lines[f] = undefined;
+          } else if (!fits(cluster, at, own, [], [], gaps)) {
+            // Its own line passes one of its children: planned again, for that very line.
             lines[f] = shiftLine(placedAt(cluster, at, own).spoke, { x: -at.x, y: -at.y });
+          } else continue;
+          settled = false;
         }
-        const lastRound = round === ROUNDS - 1;
-        if (settled && (Math.abs(lead) <= NEAR_SEAM || lastRound)) return tiling;
-        if (lastRound) return null;
-        start += lead;
-        for (let f = 0; f < fronts.length; f++) {
-          if (planned(stoodIn[f]! + lead) !== directions[f]) lines[f] = undefined;
-          directions[f] = planned(stoodIn[f]! + lead);
-        }
+        if (settled) return tiling;
       }
+      return null;
     };
 
     const opened = fronts.map(() => 0);
     for (;;) {
-      const tiling = tiled(opened);
+      let tiling = tiled(opened);
+      // The seam on the west side halves the turn between the last branch and the first: turned once to that.
+      const lead = tiling ? leadOf(tiling) : 0;
+      if (Math.abs(lead) > NEAR_SEAM) {
+        start += lead;
+        for (let f = 0; f < fronts.length; f++) directions[f]! += lead;
+        tiling = tiled(opened);
+      }
       if (!tiling) return null;
       const stood: (Stood | null)[] = Array.from({ length: count }, () => null);
       const standing = () => stood.filter((s) => s !== null);
@@ -173,7 +186,13 @@ export function packRound(
         );
         if (!stood[i]) stuck = fronts.indexOf((i + count - 1) % count);
       }
-      if (stuck < 0) return stood.map((s) => s!.placed);
+      if (stuck < 0) {
+        // Read back clockwise from the seam they come in the order they were drawn, with room for rounding.
+        const placed = stood.map((s) => s!.placed);
+        const round = placed.map((p) => turnFrom(Math.atan2(p.at.y, p.at.x), BUBBLE_SEAM));
+        const inOrder = round.every((turn, i) => turn - (round[i - 1] ?? 0) > ORDER_PLAY);
+        return inOrder && TAU - round.at(-1)! > ORDER_PLAY ? placed : null;
+      }
       // No line through that seam: it is opened a little further, and the front branches make room.
       opened[stuck]! += OPENING;
       if (opened[stuck]! > MOST_OPENED) return null;

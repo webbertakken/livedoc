@@ -90,8 +90,8 @@ const lapOf = (
 
 /**
  * The front branches laid round a clearing from `start`, each as soon after the one before as leaves `spare` turn
- * between their shadows, and what the seam is `opened` by; `over` is the turn then left between the last and the
- * first, beyond those.
+ * between their shadows, and what the seam is `opened` by, and none before the direction it may `notBefore`;
+ * `over` is the turn then left between the last and the first, beyond those.
  */
 function lay(
   hulls: readonly (readonly MindPoint[])[],
@@ -100,6 +100,7 @@ function lay(
   start: number,
   eyes: readonly MindPoint[],
   opened: readonly number[],
+  notBefore: readonly number[],
 ): { turns: number[]; over: number } {
   const turns = [start];
   const endsAfter = (f: number) =>
@@ -114,7 +115,7 @@ function lay(
       from + Math.PI + spare,
       NEAR_TURN,
     );
-    turns.push(below);
+    turns.push(Math.max(below, notBefore[f]!));
     ends = endsAfter(f);
   }
   return { turns, over: -lapOf(hulls[0]!, clearing, start + TAU, eyes, ends) };
@@ -122,7 +123,8 @@ function lay(
 
 /**
  * The front branches round the smallest clearing, no smaller than `least`, at which their shadows fit in one turn,
- * the first standing in direction `start`, the seam after each `opened` by that much.
+ * the first standing in direction `start`, the seam after each `opened` by that much, and none standing before the
+ * direction it may `notBefore`.
  */
 export function tile(
   hulls: readonly (readonly MindPoint[])[],
@@ -130,9 +132,10 @@ export function tile(
   start: number,
   eyes: readonly MindPoint[],
   opened: readonly number[],
+  notBefore: readonly number[],
 ): Tiling {
   const layAt = (clearing: number, spare: number) =>
-    lay(hulls, clearing, spare, start, eyes, opened);
+    lay(hulls, clearing, spare, start, eyes, opened, notBefore);
   const overAt = (clearing: number, spare: number) => layAt(clearing, spare).over;
   if (overAt(least, 0) >= 0) {
     // Every branch touches the root, and the turn left over is shared between the seams.

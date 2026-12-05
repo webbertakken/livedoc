@@ -35,8 +35,11 @@ import {
   DIRECTION,
   DIRECTIONS,
   ORIGIN,
+  angleAt,
   fits,
   placedAt,
+  roomIn,
+  turnAt,
   type Cluster,
   type HubKind,
   type Placed,
@@ -86,15 +89,6 @@ const swung = (line: Segment, angle: number): Segment => {
   };
 };
 
-/** The direction a turn that far into a sector stands in, and the turn into it a direction is: its open part is
- *  passed over. */
-const angleAt = (sector: Sector, turn: number) =>
-  sector.start + turn + (sector.open && turn > sector.open.at ? sector.open.span : 0);
-const turnAt = (sector: Sector, angle: number) => {
-  const turn = turnFrom(angle, sector.start);
-  return sector.open && turn > sector.open.at ? turn - sector.open.span : turn;
-};
-
 type Rings = { inner: number; step: number; rings: number };
 
 /**
@@ -116,8 +110,7 @@ function sweep(
     const ring = shape.inner + (i % shape.rings) * shape.step;
     const step = Math.min(COARSEST_STEP, Math.max(FINEST_STEP, ARC_STEP / ring));
     let done: Placed | null = null;
-    const span = sector.span - (sector.open?.span ?? 0);
-    for (let turn = cursor; turn <= span && !done; turn += step) {
+    for (let turn = cursor; turn <= roomIn(sector) && !done; turn += step) {
       const angle = angleAt(sector, turn);
       const cluster = clusterAt(i, angle);
       for (let lift = 0; lift < LIFTS && !done; lift++) {
@@ -182,7 +175,7 @@ function arrange(
   // the direction away from the parent, and a lone first branch of the root points east. This last sweep plans each
   // child for the exact direction it is tried in, so what is under it fans away from its parent where it stands.
   const last = turnAt(sector, Math.atan2(placed.at(-1)!.at.y, placed.at(-1)!.at.x));
-  const slack = Math.max(0, sector.span - (sector.open?.span ?? 0) - last);
+  const slack = Math.max(0, roomIn(sector) - last);
   return (
     sweep(count, exactAt, own, sector, shape, gaps, slack > FINEST_STEP ? slack / 2 : 0) ??
     sweep(count, exactAt, own, sector, shape, gaps) ??
@@ -243,7 +236,7 @@ export function fanLayout(tree: Tree, out: MindLayout, root: ShapeElement, gaps:
         clusterOf(kids[i]!, depth + 1, directionOf(angle), as, along);
       // The rings are searched with each child planned for the direction it is expected in, its share of the
       // sector; the last sweep plans each for the exact direction it is tried in.
-      const share = (sector.span - (sector.open?.span ?? 0)) / kids.length;
+      const share = roomIn(sector) / kids.length;
       const expected = (i: number) => exact(i, angleAt(sector, share * (i + 0.5)));
       // The root's children stand in two ranks by their sizes; every other node's stand on rings.
       const placed =
