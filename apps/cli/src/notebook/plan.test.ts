@@ -24,13 +24,13 @@ const origin = {
   modifiedAt: 100,
   syncedAt: 1,
   pages: [
-    { pageId: 'p1', tabId: 't1', rev: 2 },
-    { pageId: 'p2', tabId: 't2', rev: 3 },
+    { pageId: 'p1', tabId: 't1', rev: 2, fingerprint: 'f1' },
+    { pageId: 'p2', tabId: 't2', rev: 3, fingerprint: 'f2' },
   ],
 };
 const current = [
-  { id: 't1', name: 'Page 1', rev: 2 },
-  { id: 't2', name: 'Page 2', rev: 3 },
+  { id: 't1', name: 'Page 1', rev: 2, fingerprint: 'f1' },
+  { id: 't2', name: 'Page 2', rev: 3, fingerprint: 'f2' },
 ];
 let n = 0;
 const plan = (o: Partial<Parameters<typeof planNotebookReplace>[0]>) =>
@@ -76,7 +76,7 @@ describe('planNotebookReplace', () => {
   });
 
   it('names the tabs edited since, a removed one too', () => {
-    expect(plan({ current: [{ id: 't1', name: 'Plan', rev: 5 }] })).toEqual({
+    expect(plan({ current: [{ id: 't1', name: 'Plan', rev: 5, fingerprint: 'other' }] })).toEqual({
       kind: 'edited',
       tabs: [
         { tabId: 't1', name: 'Plan' },
@@ -86,7 +86,10 @@ describe('planNotebookReplace', () => {
   });
 
   it('replaces them anyway with --replace-edited, making a tab for one removed', () => {
-    const made = plan({ current: [{ id: 't1', name: 'Plan', rev: 5 }], replaceEdited: true });
+    const made = plan({
+      current: [{ id: 't1', name: 'Plan', rev: 5, fingerprint: 'other' }],
+      replaceEdited: true,
+    });
     expect(made).toMatchObject({
       kind: 'replace',
       steps: [
@@ -118,7 +121,7 @@ describe('planNotebookReplace', () => {
   it('keeps a renamed tab\u2019s own name', () => {
     const named = plan({
       pages: [ok('p2', 1)],
-      current: [current[0]!, { id: 't2', name: 'Ideas', rev: 3 }],
+      current: [current[0]!, { id: 't2', name: 'Ideas', rev: 3, fingerprint: 'f2' }],
     });
     expect(named).toMatchObject({
       steps: [{ kind: 'replace', name: 'Ideas', rename: null }, { kind: 'remove' }],
@@ -131,6 +134,49 @@ describe('planNotebookReplace', () => {
         { kind: 'replace', tabId: 't1' },
         { kind: 'keep', tabId: 't2', rev: 3 },
       ],
+    });
+  });
+
+  // The rule behind it: a save that changes no element is not an edit (remarkable-import.md "Importing again").
+  describe('a tab whose revision moved', () => {
+    const moved = (fingerprint: string) => [
+      { id: 't1', name: 'Page 1', rev: 6, fingerprint },
+      current[1]!,
+    ];
+
+    it('is not edited when its elements are the ones the import left', () => {
+      expect(plan({ current: moved('f1') })).toMatchObject({
+        kind: 'replace',
+        steps: [
+          { kind: 'replace', tabId: 't1', baseRev: 6 },
+          { kind: 'replace', tabId: 't2' },
+        ],
+      });
+    });
+
+    it('is edited when any element differs from the ones the import left', () => {
+      expect(plan({ current: moved('changed') })).toEqual({
+        kind: 'edited',
+        tabs: [{ tabId: 't1', name: 'Page 1' }],
+      });
+    });
+
+    it('is judged by its revision alone when the origin holds no fingerprint', () => {
+      const legacy = {
+        ...origin,
+        pages: [
+          { pageId: 'p1', tabId: 't1', rev: 2, fingerprint: null },
+          { pageId: 'p2', tabId: 't2', rev: 3, fingerprint: null },
+        ],
+      };
+      expect(plan({ origin: legacy, current: moved('f1') })).toMatchObject({ kind: 'edited' });
+      expect(plan({ origin: legacy })).toMatchObject({ kind: 'replace' });
+    });
+
+    it('is replaced whatever its elements with --replace-edited, on no base', () => {
+      expect(plan({ current: moved('changed'), replaceEdited: true })).toMatchObject({
+        steps: [{ kind: 'replace', tabId: 't1', baseRev: null }, { kind: 'replace' }],
+      });
     });
   });
 });

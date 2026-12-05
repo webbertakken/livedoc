@@ -40,7 +40,7 @@ import { SpreadsheetGridMenus } from './SpreadsheetContextMenu';
 import { SpreadsheetFormulaBarRow } from './SpreadsheetFormulaBarRow';
 import { SpreadsheetRightPanel } from './SpreadsheetRightPanel';
 import type { ProtectionStart } from './ProtectionForm';
-import { ProtectSheetContext } from './protect-sheet-channel';
+import { SheetTabContext } from './sheet-tab-channel';
 import { useSpreadsheetSurfaceKeys } from './spreadsheet-surface-keys';
 import { useSpreadsheetZoomScale } from './spreadsheet-zoom';
 import { useSpreadsheetTheme } from './spreadsheet-theme-context';
@@ -61,6 +61,7 @@ import { useFilterViewActions } from '@/components/sheets/useFilterViewActions';
 import { useFilterViewAddress } from '@/components/sheets/useFilterViewAddress';
 import { filterViewMenuActions } from '@/components/sheets/filter-view-menu';
 import { useLatest } from '@/hooks/ui/useLatest';
+import { debugLog } from '@/lib/debug-log';
 import { FindReplaceDialog } from './FindReplaceDialog';
 import { useSpreadsheetSpelling } from './spelling/useSpreadsheetSpelling';
 import { useFindReplace } from './find-replace-state';
@@ -198,17 +199,17 @@ export function SpreadsheetSheetParts({
     start: null,
   });
   // A sheet tab's Protect Sheet: the panel on a new protection of that tab's sheet.
-  const protectSheet = useContext(ProtectSheetContext);
+  const sheetTab = useContext(SheetTabContext);
   useEffect(() => {
-    if (!protectSheet || !c.canShape) return;
-    protectSheet.listen((tabId) => {
+    if (!sheetTab || !c.canShape) return;
+    sheetTab.listen('protect', (tabId) => {
       const sheet = c.workbook.sheetList().find((s) => s.tabId === tabId);
       if (!sheet) return;
       setProtection((v) => ({ nonce: v.nonce + 1, start: { what: 'sheet', sheetId: sheet.id } }));
       reveal(PROTECTION_PANEL);
     });
-    return () => protectSheet.listen(null);
-  }, [protectSheet, c.canShape, c.workbook, reveal]);
+    return () => sheetTab.listen('protect', null);
+  }, [sheetTab, c.canShape, c.workbook, reveal]);
   // A table's chip on the grid opens Table Settings on it (data-tools.md "Tables").
   const openTableSettings = useCallback(() => reveal(TABLE_SETTINGS_PANEL), [reveal]);
   // Ctrl+Alt+\ opens the active cell's table column menu, which the grid's tables layer draws (data-tools.md "Tables").
@@ -274,6 +275,21 @@ export function SpreadsheetSheetParts({
     commenter: comments.marks !== null,
     insertComment: comments.actions[INSERT_COMMENT],
   });
+  // A sheet tab's View Comments (spreadsheet.md "Sheets in the sheet bar", D809): Show All Comments, the panel's
+  // sheet filter on that tab's sheet, for someone who comments.
+  const commenter = comments.marks !== null;
+  const viewSheetComments = useLatest((tabId: string) => {
+    const sheet = c.workbook.sheetList().find((s) => s.tabId === tabId);
+    if (!sheet) return;
+    debugLog('[spreadsheet] view comments', { sheetId: sheet.id });
+    comments.setFilters({ ...comments.filters, group: sheet.id });
+    viewComments['show-all-comments']?.run();
+  });
+  useEffect(() => {
+    if (!sheetTab || !commenter) return;
+    sheetTab.listen('view-comments', (tabId) => viewSheetComments.current(tabId));
+    return () => sheetTab.listen('view-comments', null);
+  }, [sheetTab, commenter, viewSheetComments]);
   const canInsertChart = c.canShape;
   const bandingActions = useMemo(
     () => ({

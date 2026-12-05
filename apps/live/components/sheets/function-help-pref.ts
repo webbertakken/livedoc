@@ -10,7 +10,9 @@ export function toggleFunctionHelp(): void {
   choice.set(functionHelpHidden() ? 'shown' : 'hidden');
 }
 
-export const useFunctionHelpHidden = (): boolean => choice.use() === 'hidden';
+// A hook by its own name: the React Compiler caches a member call (`choice.use()`) as a value and skips it later.
+const useChoice = choice.use;
+export const useFunctionHelpHidden = (): boolean => useChoice() === 'hidden';
 
 // For tests: forget the choice read so far.
 export const resetFunctionHelp = (): void => choice.reset();

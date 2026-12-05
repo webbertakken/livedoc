@@ -161,7 +161,9 @@ tab's menu holds:
 - Copy To is everyone's who may read the sheet: it changes nothing here, and a download carries the same; the copy
   lands only where the person may edit (default, D186).
 - **Protect Sheet** opens Protect Sheets and Ranges on its Sheet tab ([Data tools](data-tools.md#protected-ranges));
-  **View Comments** waits for comments (Phase 11), in its place, dimmed.
+  **View Comments** opens the Comments panel narrowed to that sheet (its sheet filter set to it, the other filters
+  kept), as Show All Comments opens it ([Review](review.md#in-the-grid)); only someone who comments has it, dimmed for
+  anyone else (default, D809).
 - Each is one undo step on the person's one timeline ([Undo](grid-and-editing.md#undo)) and is sent live to everyone
   on the workbook: undoing an add or a duplicate deletes the sheet, kept, and redoing puts it back with its ids;
   undoing a delete puts the sheet back with its ids where it was; undoing a move puts it back after the sheet it
@@ -252,6 +254,8 @@ the area specs add kinds), `Converted` with the format it went to, `Used` with a
 Each default below was applied where this spec is silent or qualitative, and holds until a human confirms it.
 The code cites each by its id.
 
+- **D809** A sheet tab's View Comments: the Comments panel, its sheet filter on that sheet; dimmed for whoever does not
+  comment (a Viewer, This Browser) (default).
 - **D519** A spreadsheet's thumbnail with no picture: a dashed three by three grid with its header row and column
   drawn solid, so it reads as a sheet, captioned "No cells yet" where there is room, as the undrawn diagram is
   captioned "Nothing drawn yet" (default).

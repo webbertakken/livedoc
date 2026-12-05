@@ -14,6 +14,7 @@ import type { ShowFormulas } from '@/components/sheets/show-formulas';
 import { SpreadsheetTitleRow } from './SpreadsheetTitleRow';
 import { readScreenReaderSupport } from '@/lib/office/screen-reader-support';
 import { useSpreadsheetZoom } from './spreadsheet-zoom';
+import { resetSpreadsheetCompact } from './useSpreadsheetCompact';
 
 vi.mock('@/lib/telemetry', () => ({ track: vi.fn() }));
 
@@ -24,7 +25,11 @@ const NAVIGATOR_PLATFORM: Record<OfficePlatform, string> = {
   chromeos: 'CrOS',
 };
 
-afterEach(() => vi.restoreAllMocks());
+afterEach(() => {
+  vi.restoreAllMocks();
+  localStorage.clear();
+  resetSpreadsheetCompact();
+});
 
 function Row({
   channel,
@@ -112,6 +117,9 @@ const SHELL_ROWS = new Set([
   'open-revision-history',
   // The title row's own accessibility settings (settings.md "Accessibility settings"), proven below.
   'screen-reader-support',
+  // The title row's own Hide the Menus (surface.md "Layout", D808), proven below.
+  'compact-controls',
+  'show-or-hide-the-menus',
 ]);
 
 describe('the spreadsheet shortcut layer', () => {
@@ -128,6 +136,23 @@ describe('the spreadsheet shortcut layer', () => {
           for (const step of way.steps)
             expect(press(surface, step), `${row.keys[platform]}`).toBe(false);
           expect(run, `${row.id} by ${row.keys[platform]} on ${platform}`).toHaveBeenCalledTimes(1);
+        }
+      }
+    },
+  );
+
+  it.each(['pc', 'mac', 'chromeos'] as const)(
+    "hides the menus and shows them again by each of Hide the Menus' ways on %s",
+    (platform) => {
+      const { surface } = renderOn(platform);
+      for (const row of SPREADSHEET_SHORTCUTS.filter((r) =>
+        ['compact-controls', 'show-or-hide-the-menus'].includes(r.id),
+      )) {
+        for (const way of parseShortcut(row.keys[platform])) {
+          for (const step of way.steps) press(surface, step);
+          expect(screen.queryByRole('menubar'), row.keys[platform]).toBeNull();
+          for (const step of way.steps) press(surface, step);
+          expect(screen.getByRole('menubar')).toBeTruthy();
         }
       }
     },
