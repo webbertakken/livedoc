@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { layerFingerprint, type Element } from '@livedoc/document';
 import { fixture, rmdoc } from '@livedoc/remarkable/testing';
 import { run } from '../main';
 import { fakeIo, TOKEN, type Route } from '../testing/fake-io';
@@ -186,6 +187,14 @@ const TWO_PAGES = [
   { id: 'p1', bytes: fixture('Normal_AB.rm') },
   { id: 'p2', bytes: fixture('Lines_v2.rm') },
 ];
+// What a tab holds, as the origin fingerprints it.
+const elementsOf = (tab: StoredTab) => (tab.data.elements ?? []) as Element[];
+// A person drawing on a tab: one element more, the revision a save leaves.
+const draw = (tab: StoredTab) => {
+  tab.data = { ...tab.data, elements: [...elementsOf(tab), { id: 'mine', type: 'rectangle' }] };
+  tab.rev += 1;
+};
+
 const OLD_PAGE = new TextEncoder().encode('reMarkable .lines file, version=5          ');
 
 async function cli(api: ReturnType<typeof host>, argv: string[], file?: Uint8Array) {
@@ -245,6 +254,14 @@ describe('notebook import', () => {
     const doc = api.docs.get(answer.documentId as string)!;
     expect(doc.tabs[0]!.data).toMatchObject({ opensIn: 'draw', backgroundPattern: 'blank' });
     expect(doc.origin).toMatchObject({ notebookId: NOTEBOOK, modifiedAt: MODIFIED });
+    expect(doc.origin!.pages).toEqual(
+      doc.tabs.map((t, i) => ({
+        pageId: `p${i + 1}`,
+        tabId: t.id,
+        rev: 1,
+        fingerprint: layerFingerprint(elementsOf(t)),
+      })),
+    );
     expect(doc.folderId).toBeNull();
   });
 
@@ -319,6 +336,14 @@ describe('notebook import', () => {
     const doc = api.docs.get(first.documentId as string)!;
     expect(doc.origin).toMatchObject({ modifiedAt: MODIFIED + 1000 });
     expect(doc.origin!.pages).toHaveLength(3);
+    expect(doc.origin!.pages).toEqual(
+      doc.tabs.map((t, i) => ({
+        pageId: `p${i + 1}`,
+        tabId: t.id,
+        rev: t.rev,
+        fingerprint: layerFingerprint(elementsOf(t)),
+      })),
+    );
   });
 
   it('removes the tab of a page gone, renumbers default names, keeps a tab the person added', async () => {
@@ -347,7 +372,7 @@ describe('notebook import', () => {
     const api = host();
     const first = (await cli(api, importing(), notebookFile(TWO_PAGES))).json();
     const doc = api.docs.get(first.documentId as string)!;
-    doc.tabs[1]!.rev = 4;
+    draw(doc.tabs[1]!);
     doc.tabs[1]!.name = 'Ideas';
     api.writes.length = 0;
     const refused = await cli(api, importing(), notebookFile(TWO_PAGES, MODIFIED + 1));
@@ -369,6 +394,32 @@ describe('notebook import', () => {
     const beside = await cli(api, importing('--as-new'), notebookFile(TWO_PAGES, MODIFIED + 2));
     expect(beside.json()).toMatchObject({ action: 'created' });
     expect(beside.json().documentId).not.toBe(first.documentId);
+  });
+
+  it('does not take a save that changed no element for an edit, and replaces from its revision', async () => {
+    const api = host();
+    const first = (await cli(api, importing(), notebookFile(TWO_PAGES))).json();
+    const doc = api.docs.get(first.documentId as string)!;
+    // The editor opening a tab writes its defaults and moves the revision; no element changes.
+    doc.tabs[1]!.data = { ...doc.tabs[1]!.data, theme: 'brand', backgroundColor: '#fbfaf7' };
+    doc.tabs[1]!.rev = 3;
+    api.writes.length = 0;
+    const again = await cli(api, importing(), notebookFile(TWO_PAGES, MODIFIED + 1));
+    expect(again.code).toBe(0);
+    expect(again.json()).toMatchObject({ action: 'replaced', tabs: [{ rev: 2 }, { rev: 4 }] });
+    expect(api.writes[1]).toBe(`changeset ${doc.tabs[1]!.id} base 3`);
+  });
+
+  it('reads a blank tab the api returns without elements as holding none', async () => {
+    const api = host();
+    const pages = [...TWO_PAGES, { id: 'p3' }];
+    const first = (await cli(api, importing(), notebookFile(pages))).json();
+    const doc = api.docs.get(first.documentId as string)!;
+    delete doc.tabs[2]!.data.elements;
+    doc.tabs[2]!.rev = 2;
+    const again = await cli(api, importing(), notebookFile(pages, MODIFIED + 1));
+    expect(again.code).toBe(0);
+    expect(again.json()).toMatchObject({ action: 'replaced' });
   });
 
   it('reads a write that raced its base as edited since', async () => {

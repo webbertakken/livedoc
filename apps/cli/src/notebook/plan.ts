@@ -5,8 +5,8 @@
 import type { NotebookOrigin } from '@livedoc/api-schema';
 import type { RmLandedPage, RmPageTab } from '@livedoc/remarkable';
 
-/** A tab of the document as it is now. */
-export type CurrentTab = { id: string; name: string; rev: number };
+/** A tab of the document as it is now, with the fingerprint of its elements. */
+export type CurrentTab = { id: string; name: string; rev: number; fingerprint: string };
 
 export type ImportStep =
   // The page's tab takes the new landing; `baseRev` null replaces whatever it holds (`--replace-edited`); `rename` its
@@ -32,6 +32,13 @@ export type ImportPlan =
   | { kind: 'edited'; tabs: { tabId: string; name: string }[] }
   | { kind: 'replace'; steps: ImportStep[] };
 
+// A tab the person edited: its revision moved and its elements are not the ones the import left. A save that changed
+// no element moves the revision and is no edit; a page recorded without a fingerprint has only its revision to go by.
+function isEdited(page: NotebookOrigin['pages'][number], now: CurrentTab): boolean {
+  if (now.rev <= page.rev) return false;
+  return page.fingerprint === null || page.fingerprint !== now.fingerprint;
+}
+
 // A tab still named as the import named it, so it may follow its page's number.
 const DEFAULT_NAME = /^Page \d+$/;
 
@@ -47,7 +54,7 @@ export function planNotebookReplace(o: {
   const current = new Map(o.current.map((t) => [t.id, t]));
   const edited = o.origin.pages.flatMap((p) => {
     const now = current.get(p.tabId);
-    if (now && now.rev <= p.rev) return [];
+    if (now && !isEdited(p, now)) return [];
     return [{ tabId: p.tabId, name: now?.name ?? `${p.tabId} (removed)` }];
   });
   if (edited.length > 0 && !o.replaceEdited) return { kind: 'edited', tabs: edited };
@@ -83,7 +90,7 @@ export function planNotebookReplace(o: {
       pageId: page.pageId,
       tabId: now.id,
       name: rename ?? now.name,
-      baseRev: o.replaceEdited ? null : was.rev,
+      baseRev: o.replaceEdited ? null : now.rev,
       rename,
       tab: page.tab,
     });

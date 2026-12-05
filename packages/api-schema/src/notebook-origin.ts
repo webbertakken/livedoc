@@ -5,8 +5,22 @@
 import { DOCUMENT_DATE_SKEW_MS, isDocumentDate as isDate } from './document-dates';
 import { isKeyId } from './key-id';
 
-/** One page of the notebook: its id, the tab it landed on, and the tab revision the import left. */
-export type NotebookOriginPage = { pageId: string; tabId: string; rev: number };
+/**
+ * One page of the notebook: its id, the tab it landed on, the tab revision the import left, and the fingerprint of the
+ * tab's elements as it left them. `fingerprint` is null on a page recorded before fingerprints: it is compared by
+ * revision alone (remarkable-import.md "Importing again").
+ */
+export type NotebookOriginPage = {
+  pageId: string;
+  tabId: string;
+  rev: number;
+  fingerprint: string | null;
+};
+
+/** A page as a client sends it: a client from before fingerprints leaves it out. */
+export type NotebookOriginPageInput = Omit<NotebookOriginPage, 'fingerprint'> & {
+  fingerprint?: string | null;
+};
 
 /** The notebook a document was made from; `syncedAt` is the api's clock when it last wrote this. */
 export type NotebookOrigin = {
@@ -17,7 +31,9 @@ export type NotebookOrigin = {
 };
 
 /** An origin as a client sends it: the api stamps `syncedAt` itself. */
-export type NotebookOriginInput = Omit<NotebookOrigin, 'syncedAt'>;
+export type NotebookOriginInput = Omit<NotebookOrigin, 'syncedAt' | 'pages'> & {
+  pages: NotebookOriginPageInput[];
+};
 
 /** A notebook that wrote on a board: the layer its notes landed on, and their fingerprint as the import left them. */
 export type NotebookNote = {
@@ -65,8 +81,11 @@ const distinct = (values: string[]) => new Set(values).size === values.length;
 
 function readPage(v: unknown): NotebookOriginPage | null {
   if (!isRecord(v)) return null;
-  const { pageId, tabId, rev } = v;
-  return isKeyId(pageId) && isKeyId(tabId) && isRev(rev) ? { pageId, tabId, rev } : null;
+  const { pageId, tabId, rev, fingerprint = null } = v;
+  if (!isKeyId(pageId) || !isKeyId(tabId) || !isRev(rev)) return null;
+  if (fingerprint !== null && !(typeof fingerprint === 'string' && FINGERPRINT.test(fingerprint)))
+    return null;
+  return { pageId, tabId, rev, fingerprint };
 }
 
 function readOrigin(v: unknown, syncedAt: number, now: number): NotebookOrigin | null {

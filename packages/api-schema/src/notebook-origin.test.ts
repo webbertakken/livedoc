@@ -17,8 +17,8 @@ const origin = (over: Record<string, unknown> = {}) => ({
   notebookId: 'nb-1',
   modifiedAt: Date.UTC(2026, 10, 29),
   pages: [
-    { pageId: 'p-1', tabId: 't-1', rev: 0 },
-    { pageId: 'p-2', tabId: 't-2', rev: 4 },
+    { pageId: 'p-1', tabId: 't-1', rev: 0, fingerprint: '0123456789abcdef' },
+    { pageId: 'p-2', tabId: 't-2', rev: 4, fingerprint: 'fedcba9876543210' },
   ],
   ...over,
 });
@@ -62,7 +62,31 @@ describe('readNotebookOrigin', () => {
         notebookId: 'nb-1',
         modifiedAt: Date.UTC(2026, 10, 29),
         syncedAt: SYNCED,
-        pages: [{ pageId: 'p', tabId: 't', rev: 1 }],
+        pages: [{ pageId: 'p', tabId: 't', rev: 1, fingerprint: null }],
+      },
+    });
+  });
+
+  it('keeps a page\u2019s fingerprint, and reads one an older client left out as none', () => {
+    const read = readNotebookOrigin(
+      origin({
+        pages: [
+          { pageId: 'p', tabId: 't', rev: 1, fingerprint: '00ff00ff00ff00ff' },
+          { pageId: 'q', tabId: 'u', rev: 1 },
+          { pageId: 'r', tabId: 'v', rev: 1, fingerprint: null },
+        ],
+      }),
+      SYNCED,
+      NOW,
+    );
+    expect(read).toMatchObject({
+      ok: true,
+      origin: {
+        pages: [
+          { pageId: 'p', fingerprint: '00ff00ff00ff00ff' },
+          { pageId: 'q', fingerprint: null },
+          { pageId: 'r', fingerprint: null },
+        ],
       },
     });
   });
@@ -83,6 +107,14 @@ describe('readNotebookOrigin', () => {
     ['a negative revision', origin({ pages: [{ pageId: 'p', tabId: 't', rev: -1 }] })],
     ['a fractional revision', origin({ pages: [{ pageId: 'p', tabId: 't', rev: 1.5 }] })],
     ['a revision as text', origin({ pages: [{ pageId: 'p', tabId: 't', rev: '1' }] })],
+    [
+      'a fingerprint not 16 hex characters',
+      origin({ pages: [{ pageId: 'p', tabId: 't', rev: 1, fingerprint: 'ABC' }] }),
+    ],
+    [
+      'a fingerprint as a number',
+      origin({ pages: [{ pageId: 'p', tabId: 't', rev: 1, fingerprint: 12 }] }),
+    ],
     [
       'a page twice',
       origin({
