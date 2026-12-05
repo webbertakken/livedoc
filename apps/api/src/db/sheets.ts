@@ -466,6 +466,27 @@ export function recountStatement(
   ).bind(documentId, sheetId);
 }
 
+// A write's share of cell_count and cell_bytes: its named cells' count and bytes, taken away before the write and added
+// back after it (docs/specs/029-sheets/sheet-store.md "Changing a sheet"). A write changes only the cells it names, so
+// the counts stay exact at the cost of those cells, where recountStatement reads the whole sheet.
+export function cellShareStatements(
+  env: DocumentEnv,
+  documentId: string,
+  sheetId: string,
+  keys: readonly string[],
+): { before: D1PreparedStatement; after: D1PreparedStatement } {
+  const share = (sign: '-' | '+') =>
+    env.DOCUMENT_DB.prepare(
+      `UPDATE sheets SET
+         cell_count = cell_count ${sign} (SELECT COUNT(*) FROM sheet_cells
+                                         WHERE document_id = ?1 AND sheet_id = ?2 AND ${cellsNamedBy('?3')}),
+         cell_bytes = cell_bytes ${sign} (SELECT COALESCE(SUM(COALESCE(length(c.input), 0) + COALESCE(length(${cellFormatSql('c')}), 0) + COALESCE(length(c.note), 0)), 0)
+                                         FROM sheet_cells c WHERE c.document_id = ?1 AND c.sheet_id = ?2 AND ${cellsNamedBy('?3')})
+       WHERE document_id = ?1 AND id = ?2`,
+    ).bind(documentId, sheetId, JSON.stringify(keys));
+  return { before: share('-'), after: share('+') };
+}
+
 // JSON arrays of `items`, each at most about `max` bytes.
 function byteChunks<T>(items: readonly T[], max: number): string[] {
   const out: string[] = [];

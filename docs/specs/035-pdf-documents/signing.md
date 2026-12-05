@@ -6,10 +6,10 @@ a certifying one allows, whom its certificate names, its trusted time stamp) and
 the title row's signature chip and the two signed notices; drawn signatures and initials (the dialog's three ways,
 keeping them, the Sign control, placing by a press, by Enter or into a signature field, Manage signatures, the panel's
 drawn rows); signing with a certificate at B-B, or B-T through the host's time stamp authority and its relay, not
-visible or visible in a box or an empty signature field, with or without a graphic, Lock after signing, and the list
-of what a signature will cover. Not built: View signed version, Compare with now, the changes listed under what a
-signature covers, the visible signature's page button, a time stamp alone and a document time stamp's row,
-verification information (B-LT, when signing and after) and certifying.
+visible or visible in a box or an empty signature field, with or without a graphic, Lock after signing, the list of
+what a signature will cover, and a time stamp alone with its row. Not built: View signed version, Compare with now,
+the changes listed under what a signature covers, the visible signature's page button, verification information
+(B-LT, when signing and after, and in a time stamp alone's dialog) and certifying.
 
 Two things are called a signature, and a [PDF document](pdf-document.md) has both (ruling C4): a **drawn signature**,
 a picture of a signature placed on a page, and a **certificate signature**, a cryptographic signature over the file's
@@ -244,7 +244,8 @@ The left panel's **Signatures** and the title row's signature chip. Each certifi
   value (of the covered bytes, for a document time stamp) and its signature verifies against the authority's
   certificate in it; then When reads "21 Nov 2026, 14:02 · Trusted time stamp by DigiCert" (the authority certificate's
   name). A time stamp that does not check reads "· Time stamp can't be checked" and the time is the signer's clock's.
-- **A document time stamp's row** `(default)`: "Time stamp by DigiCert" in place of the signer, its glyph and words as a
+- **A document time stamp's row** `(default)`: "Time stamp by DigiCert" in place of the signer ("A time stamp whose
+  authority can't be shown" where its token does not check), its glyph and words as a
   signature's, what it covers, when, and the line on what LiveDoc has not checked.
 - **Beyond `PDF_MAX_SIGNATURES_CHECKED`** a row reads "Checked when you open its details" until its Details open
   `(default)`.

@@ -1,8 +1,9 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { book } from './testing/book';
 import {
   borderRange,
   boundedRange,
+  cellsIn,
   clearRanges,
   fillFromEdge,
   fillRange,
@@ -124,6 +125,40 @@ describe('typing', () => {
     expect(typeIntoRanges(b.wb, b.sheets[0]!.id, { r: 0, c: 0 }, [], '=(')).toMatchObject({
       ok: false,
     });
+  });
+});
+
+// docs/specs/029-sheets/performance.md "Rules": nothing a keystroke or a render asks reads every cell.
+describe('cellsIn', () => {
+  const keys = (found: ReturnType<typeof cellsIn>) => found.map((f) => f.key).sort();
+
+  it('looks up a small range by its positions, never walking every cell', () => {
+    const b = book({ A1: '1', B2: '2', C3: '3', D4: '4' });
+    const s = b.sheets[0]!;
+    const walk = vi.spyOn(s.cells, 'entries');
+    const found = cellsIn(s, [{ r1: 1, c1: 1, r2: 2, c2: 2 }]);
+    expect(walk).not.toHaveBeenCalled();
+    expect(found.map((f) => f.cell.input)).toEqual([{ n: 2 }, { n: 3 }]);
+  });
+
+  it('walks the cells when the ranges cover more positions than there are cells', () => {
+    const b = book({ A1: '1', A3: '3' });
+    const s = b.sheets[0]!;
+    const walk = vi.spyOn(s.cells, 'entries');
+    const col = { r1: 0, c1: 0, r2: s.layout.rows.length - 1, c2: 0 };
+    expect(keys(cellsIn(s, [col]))).toHaveLength(2);
+    expect(walk).toHaveBeenCalled();
+  });
+
+  it('names each cell once where ranges overlap, and leaves out ranges off the grid', () => {
+    const b = book({ A1: '1', B1: '2' });
+    const s = b.sheets[0]!;
+    const found = cellsIn(s, [
+      { r1: 0, c1: 0, r2: 0, c2: 1 },
+      { r1: 0, c1: 1, r2: 0, c2: 1 },
+      { r1: 9_999_999, c1: 0, r2: 9_999_999, c2: 0 },
+    ]);
+    expect(found.map((f) => f.cell.input)).toEqual([{ n: 1 }, { n: 2 }]);
   });
 });
 

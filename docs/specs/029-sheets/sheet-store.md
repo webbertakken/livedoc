@@ -202,6 +202,9 @@ Built in the api; the sheet bar and File › Settings call it with the grid surf
 - **Delete**: removes the sheet and its cells. **Delete when unreferenced** (the editor's, with its element) removes
   them now if nothing references the sheet, or else as soon as nothing does ([Deleting a sheet](#deleting-a-sheet)).
 - Every write answers with what is stored: the changed cells, the layout if it changed, and the sheet rev.
+- A sheet's cell count and bytes (its caps, [Limits](#limits)) stay exact after every write. A write changes only the
+  cells it names, so it moves them by those cells' share, read before and after it; one deleting rows or columns, whose
+  cells go unnamed, counts the sheet again. A write costs its cells, never the sheet's size (default).
 - A write the server could not take for now (no answer, a timeout, a rate limit, a server error) is kept, still
   shown and still ahead of the sheet's later writes, and sent again after a wait that doubles from half a second
   up to 30 seconds, until it lands or the room confirms it. Only a refusal (any other answer) drops it, with a

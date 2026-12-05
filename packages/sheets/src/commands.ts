@@ -37,8 +37,47 @@ function idsAt(sheet: Sheet, r: number, c: number): { r: string; c: string } | n
   return rowId && colId ? { r: rowId, c: colId } : null;
 }
 
-// The existing cells inside ranges (iterating the cells, not the grid, so whole columns cost what is filled).
+// The existing cells inside ranges, each once: a range's positions looked up when they are fewer than the sheet's
+// cells (a selection), else the cells walked, so a whole column costs what is filled (docs/specs/029-sheets/
+// performance.md "Rules": nothing a keystroke or a render asks reads every cell).
 export function cellsIn(
+  sheet: Sheet,
+  ranges: readonly GridRange[],
+): { key: string; r: string; c: string; cell: Cell }[] {
+  const { rows, cols } = sheet.layout;
+  const onGrid = ranges.flatMap((g) => {
+    const r2 = Math.min(g.r2, rows.length - 1);
+    const c2 = Math.min(g.c2, cols.length - 1);
+    return g.r1 <= r2 && g.c1 <= c2 ? [{ ...g, r2, c2 }] : [];
+  });
+  const positions = onGrid.reduce((n, g) => n + (g.r2 - g.r1 + 1) * (g.c2 - g.c1 + 1), 0);
+  return positions <= sheet.cells.size
+    ? cellsAtPositions(sheet, onGrid)
+    : cellsWalked(sheet, onGrid);
+}
+
+function cellsAtPositions(
+  sheet: Sheet,
+  ranges: readonly GridRange[],
+): { key: string; r: string; c: string; cell: Cell }[] {
+  const { rows, cols } = sheet.layout;
+  const seen = new Set<string>();
+  const out: { key: string; r: string; c: string; cell: Cell }[] = [];
+  for (const g of ranges)
+    for (let rp = g.r1; rp <= g.r2; rp++)
+      for (let cp = g.c1; cp <= g.c2; cp++) {
+        const r = rows[rp]!;
+        const c = cols[cp]!;
+        const key = cellKey(r, c);
+        const cell = sheet.cells.get(key);
+        if (!cell || seen.has(key)) continue;
+        seen.add(key);
+        out.push({ key, r, c, cell });
+      }
+  return out;
+}
+
+function cellsWalked(
   sheet: Sheet,
   ranges: readonly GridRange[],
 ): { key: string; r: string; c: string; cell: Cell }[] {

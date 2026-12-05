@@ -100,8 +100,12 @@ export async function signStoredFile(deps: PdfSigningDeps, sign: SignBaked): Pro
     at: await PdfLiveChanges.fingerprint(PdfLiveChanges.load([update])),
   });
   if (replaced.outcome === 'stored') {
+    const bytesAndTime = `bytes=${signed.bytes.byteLength} ms=${Date.now() - started}`;
+    // A time stamp alone is said as one (signing.md "Telemetry and observability"), a signature by its level.
     debugLog(
-      `[pdf] signed level=${signed.level} bytes=${signed.bytes.byteLength} ms=${Date.now() - started}`,
+      signed.level === 'time-stamp'
+        ? `[pdf] time-stamped ${bytesAndTime}`
+        : `[pdf] signed level=${signed.level} ${bytesAndTime}`,
     );
     return 'signed';
   }

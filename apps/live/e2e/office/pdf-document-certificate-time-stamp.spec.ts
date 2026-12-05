@@ -119,3 +119,41 @@ test('Sign without it signs with this computer’s time where the authority does
   );
   expectNoPageErrors(pageErrors);
 });
+
+// signing.md "A time stamp alone": Insert > Signature > Time stamp time-stamps the file with no signer; the panel lists
+// it by its authority, intact, its time the authority's.
+test('a time stamp alone replaces the stored file, listed by its authority', async ({
+  page,
+  pageErrors,
+}) => {
+  test.setTimeout(120_000);
+  await page.setViewportSize({ width: 1280, height: 1000 });
+  await hostWithAuthority(page, { now: true });
+  await page.goto('/explorer/all');
+  await expect(page.getByRole('heading', { name: 'My Documents' }).first()).toBeVisible();
+  await dropPdf(page, 'Minutes.pdf', await textPdf(1));
+  await page.waitForURL(/\/document\//, { timeout: 30_000 });
+  await pageOneDrawn(page);
+
+  await (await officeMenuItem(page, ['Insert', 'Signature', 'Time stamp'])).click();
+  const dialog = page.getByRole('dialog', { name: 'Add a time stamp' });
+  await expect(
+    dialog.getByText(
+      `A time stamp from ${TEST_TIME_STAMP_AUTHORITY} proves this PDF existed as it is now. It replaces the stored file, as signing does.`,
+    ),
+  ).toBeVisible();
+  await expect(dialog.getByRole('list', { name: 'What it covers' })).toContainText(
+    'The 1 page, as it shows now.',
+  );
+  await page.screenshot({ path: test.info().outputPath('pdf-time-stamp-alone-dialog.png') });
+  await dialog.getByRole('button', { name: 'Add time stamp' }).click();
+  await expect(dialog).toBeHidden({ timeout: 30_000 });
+
+  await page.getByRole('button', { name: 'Signed: open Signatures' }).click();
+  const row = page.getByRole('list', { name: 'Signatures' }).getByRole('listitem');
+  await expect(row).toContainText(`Time stamp by ${TEST_TIME_STAMP_AUTHORITY}`);
+  await expect(row).toContainText(`Trusted time stamp by ${TEST_TIME_STAMP_AUTHORITY}`);
+  await expect(row).toContainText('Not changed since it was signed');
+  await page.screenshot({ path: test.info().outputPath('pdf-time-stamp-alone-panel.png') });
+  expectNoPageErrors(pageErrors);
+});

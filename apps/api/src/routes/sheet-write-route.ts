@@ -35,6 +35,7 @@ import {
   readCells,
   readFormulaCells,
   readSheetHead,
+  cellShareStatements,
   recountStatement,
   documentSavedStatement,
   type SheetHead,
@@ -297,8 +298,18 @@ export async function storeSheetWrite(
               ch.ids,
             ),
           );
+    // The counts move by the named cells' share; a deletion's cells go unnamed, so it counts the sheet again.
+    const share = deletes(write)
+      ? null
+      : cellShareStatements(
+          ctx.env,
+          documentId,
+          sheetId,
+          cells.map((ch) => cellKey(ch.r, ch.c)),
+        );
+    if (share) statements.push(share.before);
     statements.push(...cellWriteStatements(ctx.env, documentId, sheetId, nonce, cells));
-    statements.push(recountStatement(ctx.env, documentId, sheetId));
+    statements.push(share ? share.after : recountStatement(ctx.env, documentId, sheetId));
     statements.push(documentSavedStatement(ctx.env, documentId, sheetId, nonce, now));
     // A spreadsheet's sheet tab is named as its sheet, in the same batch, only when the sheet's write landed (its nonce).
     if (spreadsheet && applied.kind === 'title')
