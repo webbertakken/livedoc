@@ -7,6 +7,7 @@ import {
   signatureRow,
   signedNotice,
   signedVersionLine,
+  laterChangeLines,
 } from './pdf-signatures';
 
 const ada = {
@@ -198,6 +199,49 @@ describe('a signed version’s line', () => {
     expect(signedVersionLine(signature({ time: '', signer: null }), words)).toBe(
       'No signer can be shown · Read only',
     );
+  });
+});
+
+// "They are listed under 'The file before later changes'": each a line, in the spec's order.
+describe('the changes after a signature, in words', () => {
+  const none = {
+    marksAdded: [],
+    marksChanged: [],
+    marksRemoved: [],
+    fieldsFilled: 0,
+    signatures: 0,
+    pages: false,
+  };
+
+  it('says each kind found, in order, with the pages a mark is on', () => {
+    expect(
+      laterChangeLines({
+        marksAdded: [1, 3, 3],
+        marksChanged: [2],
+        marksRemoved: [2],
+        fieldsFilled: 3,
+        signatures: 1,
+        pages: true,
+      }),
+    ).toEqual([
+      '3 marks added on pages 1, 3',
+      '1 mark changed on page 2',
+      '1 mark removed on page 2',
+      '3 fields filled',
+      '1 more signature',
+      'Pages changed',
+    ]);
+  });
+
+  it('says one and many in their own words', () => {
+    expect(laterChangeLines({ ...none, fieldsFilled: 1, signatures: 2 })).toEqual([
+      '1 field filled',
+      '2 more signatures',
+    ]);
+  });
+
+  it('says there are other changes where none it lists is found', () => {
+    expect(laterChangeLines(none)).toEqual(['Other changes LiveDoc can’t list']);
   });
 });
 

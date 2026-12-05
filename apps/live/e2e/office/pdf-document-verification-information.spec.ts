@@ -109,7 +109,7 @@ test('signing with verification information, and saying where none came', async 
   await expect(dialog).toBeHidden({ timeout: 30_000 });
   expect(asked).toEqual(['ocsp']);
   await page.getByRole('button', { name: 'Signed: open Signatures' }).click();
-  const rows = page.getByRole('list', { name: 'Signatures' }).getByRole('listitem');
+  const rows = page.getByRole('list', { name: 'Signatures' }).locator('li[data-pdf-signature]');
   await expect(rows).toHaveCount(2);
   for (const row of await rows.all())
     await expect(row).toContainText('Not changed since it was signed');
@@ -145,7 +145,9 @@ test('a time stamp alone with verification information, and without any come', a
   await expect(dialog).toBeHidden({ timeout: 30_000 });
   expect(asked).toEqual(['ocsp']);
   await page.getByRole('button', { name: 'Signed: open Signatures' }).click();
-  await expect(page.getByRole('list', { name: 'Signatures' }).getByRole('listitem')).toHaveCount(2);
+  await expect(
+    page.getByRole('list', { name: 'Signatures' }).locator('li[data-pdf-signature]'),
+  ).toHaveCount(2);
   expectNoPageErrors(pageErrors);
 });
 
@@ -167,7 +169,7 @@ test('a signature row adds its verification information', async ({ page, pageErr
   expect(asked).toEqual([]);
 
   await page.getByRole('button', { name: 'Signed: open Signatures' }).click();
-  const row = page.getByRole('list', { name: 'Signatures' }).getByRole('listitem');
+  const row = page.getByRole('list', { name: 'Signatures' }).locator('li[data-pdf-signature]');
   const add = row.getByRole('button', { name: 'Add verification information' });
   await expect(add).toBeVisible();
   await add.click();

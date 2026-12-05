@@ -2,7 +2,7 @@
 // docs/specs/035-pdf-documents/signing.md "The signatures panel", "Keyboard and accessibility": each signature a row
 // of words named by its state, signer and what LiveDoc has not checked; Details discloses the certificate and
 // Download certificate; a row past those checked on open is checked when its Details open.
-import { act, fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import type { FileSignature } from '@livedoc/pdf-documents';
 import { downloadBlob } from '@/lib/download-blob';
@@ -33,9 +33,16 @@ const ada: FileSignature = {
   verificationInformation: false,
 };
 
-const listed = (signatures: readonly FileSignature[], check = vi.fn()): PdfSignatures => ({
+const listed = (
+  signatures: readonly FileSignature[],
+  check = vi.fn(),
+  over: Partial<PdfSignatures> = {},
+): PdfSignatures => ({
   read: { phase: 'ready', signatures },
   check,
+  changes: new Map(),
+  readChanges: vi.fn(),
+  ...over,
 });
 
 const certificate = vi.fn(async (_at: number) => new Uint8Array([48, 1, 2]));
@@ -45,7 +52,12 @@ describe('the signatures panel', () => {
     const engine = { signatureCertificate: certificate };
     const { rerender } = render(
       <PdfSignaturesPanel
-        signatures={{ read: { phase: 'reading' }, check: vi.fn() }}
+        signatures={{
+          read: { phase: 'reading' },
+          check: vi.fn(),
+          changes: new Map(),
+          readChanges: vi.fn(),
+        }}
         engine={engine}
       />,
     );
@@ -54,7 +66,12 @@ describe('the signatures panel', () => {
     expect(screen.getByText('This PDF has no certificate signatures.')).toBeTruthy();
     rerender(
       <PdfSignaturesPanel
-        signatures={{ read: { phase: 'failed' }, check: vi.fn() }}
+        signatures={{
+          read: { phase: 'failed' },
+          check: vi.fn(),
+          changes: new Map(),
+          readChanges: vi.fn(),
+        }}
         engine={engine}
       />,
     );
@@ -184,5 +201,63 @@ describe('the signatures panel', () => {
       />,
     );
     expect(screen.queryByRole('button', { name: 'View signed version' })).toBeNull();
+  });
+
+  // "They are listed under 'The file before later changes'", read as the panel shows the row, the first 20.
+  it('lists what changed after a signature, reading the first rows as shown and the rest on Details', () => {
+    const earlier = { ...ada, covers: 'earlier-state' as const, signedBytes: 600 };
+    const readChanges = vi.fn((_at: number) => {});
+    const many = Array.from({ length: 22 }, () => earlier);
+    const changes = new Map([
+      [
+        0,
+        {
+          phase: 'read' as const,
+          changes: {
+            marksAdded: [1, 1],
+            marksChanged: [],
+            marksRemoved: [],
+            fieldsFilled: 0,
+            signatures: 1,
+            pages: false,
+          },
+        },
+      ],
+      [1, { phase: 'failed' as const }],
+    ]);
+    render(
+      <PdfSignaturesPanel
+        signatures={listed(many, vi.fn(), { changes, readChanges })}
+        engine={{ signatureCertificate: certificate }}
+      />,
+    );
+    expect(readChanges.mock.calls.map(([at]) => at)).toEqual(
+      Array.from({ length: 20 }, (_, at) => at),
+    );
+    const rows = screen.getAllByRole('listitem').filter((item) => item.dataset.pdfSignature);
+    const first = within(rows[0]!).getByRole('list', { name: 'Changes after this signature' });
+    expect(
+      within(first)
+        .getAllByRole('listitem')
+        .map((line) => line.textContent),
+    ).toEqual(['2 marks added on page 1', '1 more signature']);
+    expect(rows[1]!.textContent).toContain('What changed couldn’t be read.');
+    expect(within(rows[2]!).getByRole('status').textContent).toBe('Reading what changed…');
+    expect(rows[21]!.textContent).toContain('Open Details to read what changed');
+    fireEvent.click(within(rows[21]!).getByRole('button', { name: 'Details' }));
+    expect(readChanges).toHaveBeenLastCalledWith(21);
+    expect(within(rows[21]!).getByRole('status').textContent).toBe('Reading what changed…');
+  });
+
+  it('lists nothing after a signature that covers the whole file', () => {
+    const readChanges = vi.fn();
+    render(
+      <PdfSignaturesPanel
+        signatures={listed([ada], vi.fn(), { readChanges })}
+        engine={{ signatureCertificate: certificate }}
+      />,
+    );
+    expect(readChanges).not.toHaveBeenCalled();
+    expect(screen.queryByText('Reading what changed…')).toBeNull();
   });
 });

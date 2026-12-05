@@ -7,6 +7,7 @@ import type { FileThread } from './file-threads';
 import type { FieldValue } from './field-value';
 import type { PageField } from './file-field';
 import type { FileSignature, SignatureCheck } from './file-signature';
+import type { LaterChanges } from './later-changes';
 import type { LinkTarget } from './link-target';
 import type { Mark, Quad } from './mark';
 import type { PageName } from './page-name';
@@ -318,6 +319,12 @@ export type PdfEngine = {
   checkSignature(at: number): Promise<SignatureCheck>;
   /** The DER bytes of the certificate a signature's signer names, by its place; null where it carries none. */
   signatureCertificate(at: number): Promise<Uint8Array<ArrayBuffer> | null>;
+  /**
+   * What changed after a signature, by its place: its signed version and the open file compared (signing.md "The
+   * signatures panel"); null where it covers the whole file or nothing that can be said. Rejects where its signed
+   * version does not open.
+   */
+  laterChanges(at: number): Promise<LaterChanges | null>;
   /** The files the PDF carries inside it, listed and never opened. */
   embeddedFiles(): Promise<EmbeddedFiles>;
   /**

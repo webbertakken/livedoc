@@ -721,6 +721,12 @@ export async function twiceSignedPdf(): Promise<Uint8Array<ArrayBuffer>> {
   const once = await signedWith(await textPdf(1), key, certificate, 'I approve', 0);
   return signedWith(once, key, certificate, 'I approve too', 1);
 }
+/** The signed fixture with a square mark added on its page afterwards, as an addition another reader writes. */
+export async function signedThenMarkedPdf(): Promise<Uint8Array<ArrayBuffer>> {
+  const pdf = await PDF.load(await signedPdf());
+  pdf.getPages()[0]!.addSquareAnnotation({ rect: { x: 72, y: 600, width: 120, height: 60 } });
+  return (await pdf.save({ incremental: true })) as Uint8Array<ArrayBuffer>;
+}
 export { taggedPdf } from './tagged';
 export {
   testPki,

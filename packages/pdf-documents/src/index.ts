@@ -193,6 +193,7 @@ export {
   type SignatureRead,
   type SignerCertificate,
 } from './file-signature';
+export { LaterChanges, type FileReading, type PageReadingForChanges } from './later-changes';
 export { FieldValue, type FieldPicture } from './field-value';
 export {
   FieldData,

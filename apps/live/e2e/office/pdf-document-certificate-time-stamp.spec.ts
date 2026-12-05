@@ -85,7 +85,7 @@ test('signing with a trusted time stamp from the host’s authority', async ({
   const chip = page.getByRole('button', { name: 'Signed: open Signatures' });
   await expect(chip).toBeVisible({ timeout: 30_000 });
   await chip.click();
-  const row = page.getByRole('list', { name: 'Signatures' }).getByRole('listitem');
+  const row = page.getByRole('list', { name: 'Signatures' }).locator('li[data-pdf-signature]');
   await expect(row).toContainText(`Trusted time stamp by ${TEST_TIME_STAMP_AUTHORITY}`);
   await expect(row).toContainText('Not changed since it was signed');
   await page.screenshot({ path: test.info().outputPath('pdf-certificate-time-stamp-panel.png') });
@@ -114,9 +114,9 @@ test('Sign without it signs with this computer’s time where the authority does
   await dialog.getByRole('button', { name: 'Sign without it' }).click();
   await expect(dialog).toBeHidden({ timeout: 30_000 });
   await page.getByRole('button', { name: 'Signed: open Signatures' }).click();
-  await expect(page.getByRole('list', { name: 'Signatures' }).getByRole('listitem')).toContainText(
-    'Time from the signer’s computer',
-  );
+  await expect(
+    page.getByRole('list', { name: 'Signatures' }).locator('li[data-pdf-signature]'),
+  ).toContainText('Time from the signer’s computer');
   expectNoPageErrors(pageErrors);
 });
 
@@ -150,7 +150,7 @@ test('a time stamp alone replaces the stored file, listed by its authority', asy
   await expect(dialog).toBeHidden({ timeout: 30_000 });
 
   await page.getByRole('button', { name: 'Signed: open Signatures' }).click();
-  const row = page.getByRole('list', { name: 'Signatures' }).getByRole('listitem');
+  const row = page.getByRole('list', { name: 'Signatures' }).locator('li[data-pdf-signature]');
   await expect(row).toContainText(`Time stamp by ${TEST_TIME_STAMP_AUTHORITY}`);
   await expect(row).toContainText(`Trusted time stamp by ${TEST_TIME_STAMP_AUTHORITY}`);
   await expect(row).toContainText('Not changed since it was signed');
