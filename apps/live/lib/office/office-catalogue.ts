@@ -37,6 +37,8 @@ export type OfficeItem = {
   // Copies the document out (docs/specs/013-workspace/copy-out.md): Download, Print, Make a copy, Copy. Not drawn and
   // not bound while the session may not copy out.
   copyOut?: true;
+  // Not offered by the tool finder: a second place of an item it finds elsewhere (a function under All).
+  unlisted?: true;
 };
 
 export type OfficeSubmenu = {

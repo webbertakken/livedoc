@@ -136,6 +136,7 @@ export * from './formula/left-out-functions';
 export * from './formula/locale-syntax';
 export * from './formula/registry';
 export * from './formula/function-docs';
+export * from './formula/function-categories';
 export { Workbook, type CellAt } from './engine/workbook';
 export { WorkbookCopy } from './engine/workbook-copy';
 export { EngineHost } from './engine/engine-host';

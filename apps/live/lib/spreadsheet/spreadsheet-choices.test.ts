@@ -112,3 +112,21 @@ describe('the Create a Filter options', () => {
     ]);
   });
 });
+
+// inserted-objects.md "Functions": Σ opens Insert › Function's own menu, for a writer alone.
+describe('the Functions control', () => {
+  const insert = catalogue.find((m) => m.id === 'insert')!;
+  const fn = insert.entries.find((e) => e.kind === 'submenu' && e.id === 'insert-function');
+
+  it('opens Insert › Function’s entries while their items are bound', () => {
+    const choices = spreadsheetChoices(catalogue, { 'function-first-sum': { run } });
+    expect(fn?.kind === 'submenu' && choices.functions!.entries).toBe(
+      fn?.kind === 'submenu' && fn.entries,
+    );
+    expect(choices.functions!.read()).toBeNull();
+  });
+
+  it('is not drawn where nothing binds them (a Viewer)', () => {
+    expect(spreadsheetChoices(catalogue, {}).functions).toBeUndefined();
+  });
+});
