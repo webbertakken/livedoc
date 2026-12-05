@@ -64,6 +64,8 @@ export function useFormulaBarHeight(input: string, gridHeight: number) {
       },
       onDoubleClick: () => hold(null),
     },
+    // Ctrl+Up and Ctrl+Down in the bar's input (D815): a line a press, as Up and Down on the handle.
+    step: (by: 1 | -1) => hold(clamp(lines + by)),
   };
 }
 

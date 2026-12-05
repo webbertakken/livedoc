@@ -986,7 +986,7 @@ export const SPREADSHEET_SHORTCUTS: readonly ShortcutRow[] = [
     'Ctrl+Up or Ctrl+Down',
     'Ctrl+Option+Up or Ctrl+Option+Down',
     'Ctrl+Shift+Up or Ctrl+Shift+Down',
-    'specified',
+    'surface',
   ),
   row(
     'formula-range-selection',
@@ -995,7 +995,7 @@ export const SPREADSHEET_SHORTCUTS: readonly ShortcutRow[] = [
     'F2 or Ctrl+E',
     'F2 or Ctrl+E',
     'F2 or Ctrl+E',
-    'specified',
+    'surface',
   ),
   // Screen readers
   row(

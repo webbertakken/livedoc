@@ -12,14 +12,34 @@ import {
 afterEach(() => resetFormulaBarHeight());
 
 function Handle({ input, height }: { input: string; height: number }) {
-  const { lines, max, handle } = useFormulaBarHeight(input, height);
+  const { lines, max, handle, step } = useFormulaBarHeight(input, height);
   return (
-    <div role="separator" aria-valuenow={lines} aria-valuemax={max} tabIndex={0} {...handle} />
+    <>
+      <div role="separator" aria-valuenow={lines} aria-valuemax={max} tabIndex={0} {...handle} />
+      <button type="button" onClick={() => step(1)}>
+        Taller
+      </button>
+      <button type="button" onClick={() => step(-1)}>
+        Shorter
+      </button>
+    </>
   );
 }
 
 // docs/specs/029-sheets/surface.md "Formula bar", D130.
 describe('the formula bar’s height', () => {
+  it('steps a line a press, within one and a third of the grid (D815)', () => {
+    render(<Handle input="x" height={FORMULA_BAR_LINE_PX * 3 * 2} />);
+    const bar = screen.getByRole('separator');
+    fireEvent.click(screen.getByRole('button', { name: 'Taller' }));
+    expect(bar.getAttribute('aria-valuenow')).toBe('2');
+    fireEvent.click(screen.getByRole('button', { name: 'Taller' }));
+    expect(bar.getAttribute('aria-valuenow')).toBe('2');
+    fireEvent.click(screen.getByRole('button', { name: 'Shorter' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Shorter' }));
+    expect(bar.getAttribute('aria-valuenow')).toBe('1');
+  });
+
   it('grows with its input up to three lines, then holds what was dragged, within a third of the grid', () => {
     expect(formulaBarLines('one', null, 10)).toBe(1);
     expect(formulaBarLines('a\nb\nc\nd\ne', null, 10)).toBe(3);

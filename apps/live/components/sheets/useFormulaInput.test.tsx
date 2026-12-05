@@ -199,6 +199,37 @@ describe('the formula input', () => {
     expect(h.cell('B2')?.input).toBeTruthy();
   });
 
+  it('switches range selection with F2 or Ctrl+E in a formula, for the rest of the edit (D814)', () => {
+    show(h);
+    edit('cell', '=SUM(');
+    // Begun in the cell, the arrows move the caret; F2 points instead.
+    key('ArrowDown');
+    expect(draft(h)).toBe('=SUM(');
+    key('F2');
+    key('ArrowDown');
+    expect(draft(h)).toBe('=SUM(B3');
+    key('ArrowRight', { shiftKey: true });
+    expect(draft(h)).toBe('=SUM(B3:C3');
+    // Ctrl+E switches it off again: the arrows are the caret's.
+    key('e', { ctrlKey: true });
+    key('ArrowDown');
+    expect(draft(h)).toBe('=SUM(B3:C3');
+    act(() => actions.cancelEdit());
+    // Begun by typing, it starts on; F2 turns it off.
+    edit('type', '=');
+    key('F2');
+    key('ArrowDown');
+    expect(draft(h)).toBe('=');
+    expect(h.ctl().editing).not.toBeNull();
+    // In a draft that is no formula the keys do nothing.
+    act(() => actions.cancelEdit());
+    edit('type', 'x');
+    key('F2');
+    key('ArrowRight');
+    expect(h.ctl().editing).toBeNull();
+    expect(h.value('B2')).toBe('x');
+  });
+
   it('does nothing with an arrow where a formula has no place for a reference', () => {
     show(h);
     edit('type', '=1');

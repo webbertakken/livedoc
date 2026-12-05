@@ -76,6 +76,11 @@ export function useFormulaInput(actions: SheetActions): FormulaInput {
   } | null>(null);
   const editing = c.editing;
   const draft = editing?.draft ?? '';
+  // Range selection (grid-and-editing.md "Formulas", D814): on in an edit begun by typing, off in any other, and
+  // switched by F2 or Ctrl+E for the rest of the edit it was switched in.
+  const editId = editing ? `${c.sheet.id}:${editing.r}:${editing.c}:${editing.origin}` : null;
+  const [switched, setSwitched] = useState<{ edit: string; on: boolean } | null>(null);
+  const pointing = switched && switched.edit === editId ? switched.on : editing?.origin === 'type';
   const rangeNames = (c.sheet.layout.names ?? []).map((x) => x.name);
   const controls = useSheetSuggestionControls();
   // Enable Named Function Suggestions: off, the list offers none (typed in full, one still works).
@@ -155,6 +160,13 @@ export function useFormulaInput(actions: SheetActions): FormulaInput {
       if (own === 'helpShown') toggleFunctionHelp();
       else toggleFunctionHelpSize();
       debugLog('[sheet] function help', { key: own, r: editing.r, c: editing.c });
+      return;
+    }
+    if (own === 'rangeSelection' && draft.startsWith('=') && editId) {
+      e.preventDefault();
+      setSwitched({ edit: editId, on: !pointing });
+      setPoint(null);
+      debugLog('[sheet] range selection', { on: !pointing, r: editing.r, c: editing.c });
       return;
     }
     const el = e.currentTarget;
@@ -253,9 +265,9 @@ export function useFormulaInput(actions: SheetActions): FormulaInput {
       return;
     }
     const dir = ARROWS[e.key];
-    if (dir && editing.origin === 'type') {
+    if (dir && draft.startsWith('=') && pointing) {
       const slot = point?.slot ?? referenceSlot(draft, at);
-      if (draft.startsWith('=') && slot) {
+      if (slot) {
         // Point mode: the arrows move a reference through the grid (Shift grows it into a range).
         e.preventDefault();
         const from = point ?? { r: editing.r, c: editing.c };
@@ -269,10 +281,10 @@ export function useFormulaInput(actions: SheetActions): FormulaInput {
         setDraft(next.draft, next.caret, el);
         return;
       }
-      if (!draft.startsWith('=')) {
-        e.preventDefault();
-        commit(dir);
-      }
+    }
+    if (dir && editing.origin === 'type' && !draft.startsWith('=')) {
+      e.preventDefault();
+      commit(dir);
     }
   };
 
