@@ -15,7 +15,8 @@ async function select(page: Page, range: string) {
 }
 
 test('Insert › Function and Σ start a function, saved by Enter', async ({ page, pageErrors }) => {
-  await page.setViewportSize({ width: 1280, height: 860 });
+  // Wide enough for Σ to stand on the toolbar rather than fold into More.
+  await page.setViewportSize({ width: 1920, height: 900 });
   await page.goto('/new?kind=spreadsheet');
   await page.waitForURL(/\/document\//);
   await expect(page.locator(READY)).toBeVisible();
