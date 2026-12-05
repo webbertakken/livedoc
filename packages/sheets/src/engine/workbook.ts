@@ -168,6 +168,8 @@ export class Workbook {
   theme: SpreadsheetTheme = STANDARD_THEME;
   // Raised on every change, so views know to read again.
   version = 0;
+  // What the formulas call, as of a version (calledNames).
+  private called: { version: number; names: ReadonlySet<string> } | null = null;
   truncated = false;
 
   /** Draws cells in another theme: every view reads again. */
@@ -908,14 +910,23 @@ export class Workbook {
 
   private calls(direct: ReadonlySet<string>): boolean {
     const names = this.namedCalling(direct);
+    for (const name of this.calledNames()) if (names.has(name)) return true;
+    return false;
+  }
+
+  // Every function name the workbook's formulas call, read from its cells once a version (performance.md "Rules":
+  // a render asks what the formulas call on every keystroke).
+  private calledNames(): ReadonlySet<string> {
+    if (this.called?.version === this.version) return this.called.names;
+    const names = new Set<string>();
     for (const sheet of this.sheets.values())
       for (const cell of sheet.cells.values()) {
         const f = cell.input && 'f' in cell.input ? cell.input.f : null;
-        if (!f) continue;
-        const ast = storedAst(f);
-        if (ast && [...callsOf(ast)].some((n) => names.has(n))) return true;
+        const ast = f ? storedAst(f) : null;
+        if (ast) for (const name of callsOf(ast)) names.add(name);
       }
-    return false;
+    this.called = { version: this.version, names };
+    return names;
   }
 
   // The names given and every named function whose definition calls one of them, however deep.
