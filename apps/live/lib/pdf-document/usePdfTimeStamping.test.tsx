@@ -2,11 +2,16 @@
 // docs/specs/035-pdf-documents/signing.md "A time stamp alone", "Its dialog": offered where the host names an authority
 // and signing is; Add time stamp time-stamps the bake through the relay and makes it the stored file, counted; the
 // authority not answering, or another refusal, is said in the dialog, which stays; one at a time; Cancel closes.
+// Add verification information asks the revocation relay too; where none comes, the dialog stays to say so.
 import { act, renderHook } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { timeStampDocument } from '@livedoc/pdf-documents/signing';
 import { track } from '@/lib/telemetry';
-import { SIGN_REFUSED_COPY, TIME_STAMP_NO_ANSWER } from './certificate-signing-copy';
+import {
+  SIGN_REFUSED_COPY,
+  TIME_STAMP_NO_ANSWER,
+  VERIFICATION_MISSING_TIME_STAMPED,
+} from './certificate-signing-copy';
 import { signStoredFile, type PdfSigningDeps } from './pdf-certificate-sign';
 import { SIGN_TIME_STAMP } from './pdf-menus';
 import { usePdfTimeStamping } from './usePdfTimeStamping';
@@ -16,6 +21,7 @@ vi.mock('@livedoc/pdf-documents/signing', () => ({ timeStampDocument: vi.fn() })
 vi.mock('./pdf-certificate-sign', () => ({ signStoredFile: vi.fn() }));
 vi.mock('./pdf-time-stamp-relay', () => ({
   pdfTimeStampRelay: () => ({ url: '/api/pdf/time-stamp' }),
+  pdfRevocationRelay: () => ({ url: '/api/pdf/revocation' }),
 }));
 
 const DEPS = { tabId: 't1' } as unknown as PdfSigningDeps;
@@ -47,11 +53,42 @@ describe('usePdfTimeStamping', () => {
     act(() => result.current.actions[SIGN_TIME_STAMP]!.run());
     expect(result.current.stamping).toMatchObject({ open: true, authority: 'DigiCert' });
     await act(async () => result.current.stamping.add());
-    expect(timeStampDocument).toHaveBeenCalledWith(new Uint8Array([1]), {
-      url: '/api/pdf/time-stamp',
-    });
+    expect(timeStampDocument).toHaveBeenCalledWith(
+      new Uint8Array([1]),
+      { url: '/api/pdf/time-stamp' },
+      {},
+    );
     expect(track).toHaveBeenCalledWith('Pdf', 'Added', 'TimeStamp');
     expect(result.current.stamping).toMatchObject({ open: false, busy: false, problem: null });
+  });
+
+  it('asks for verification information where ticked, and says where none came', async () => {
+    through();
+    const gathered = (ocsp: number) => ({
+      ok: true as const,
+      bytes: new Uint8Array([2]),
+      level: 'time-stamp' as const,
+      verification: { ocsp, crls: 0, missing: 1 - ocsp },
+    });
+    vi.mocked(timeStampDocument).mockResolvedValue(gathered(0));
+    const { result } = stamping();
+    act(() => result.current.actions[SIGN_TIME_STAMP]!.run());
+    act(() => result.current.stamping.setVerification(true));
+    await act(async () => result.current.stamping.add());
+    expect(vi.mocked(timeStampDocument).mock.calls[0]![2]).toEqual({
+      verification: { url: '/api/pdf/revocation' },
+    });
+    expect(result.current.stamping).toMatchObject({
+      open: true,
+      notice: VERIFICATION_MISSING_TIME_STAMPED,
+    });
+    act(() => result.current.stamping.cancel());
+    act(() => result.current.actions[SIGN_TIME_STAMP]!.run());
+    expect(result.current.stamping).toMatchObject({ notice: null, verification: false });
+    act(() => result.current.stamping.setVerification(true));
+    vi.mocked(timeStampDocument).mockResolvedValue(gathered(1));
+    await act(async () => result.current.stamping.add());
+    expect(result.current.stamping.open).toBe(false);
   });
 
   it('says an authority that did not answer, and any other refusal, keeping the dialog', async () => {

@@ -1,8 +1,10 @@
 // @vitest-environment jsdom
 // docs/specs/035-pdf-documents/signing.md "A time stamp alone": "Add a time stamp", what it proves by the authority's
-// name, what it will cover, Add time stamp ("Adding…" meanwhile, disabled), a refusal as an alert, Cancel.
+// name, what it will cover, Add time stamp ("Adding…" meanwhile, disabled), a refusal as an alert, Cancel. "Its
+// dialog": Add verification information, unticked; added with none come, it says so, with Done.
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { VERIFICATION_MISSING_TIME_STAMPED } from '@/lib/pdf-document/certificate-signing-copy';
 import type { PdfTimeStamping } from '@/lib/pdf-document/usePdfTimeStamping';
 import { ADDING_COPY, TimeStampDialog } from './TimeStampDialog';
 
@@ -15,6 +17,9 @@ function shown(given: Partial<PdfTimeStamping> = {}) {
     authority: 'DigiCert',
     cover: null,
     problem: null,
+    verification: false,
+    setVerification: vi.fn(),
+    notice: null,
     add: vi.fn(),
     cancel: vi.fn(),
     ...given,
@@ -50,5 +55,23 @@ describe('TimeStampDialog', () => {
       true,
     );
     expect(screen.getByRole('alert').textContent).toContain('Try again later.');
+  });
+
+  it('offers Add verification information, unticked', () => {
+    const stamping = shown();
+    const tick = screen.getByRole<HTMLInputElement>('checkbox', {
+      name: 'Add verification information',
+    });
+    expect(tick.checked).toBe(false);
+    fireEvent.click(tick);
+    expect(stamping.setVerification).toHaveBeenCalledWith(true);
+  });
+
+  it('says no verification information was added, with Done', () => {
+    const stamping = shown({ notice: VERIFICATION_MISSING_TIME_STAMPED });
+    expect(screen.getByRole('status').textContent).toBe(VERIFICATION_MISSING_TIME_STAMPED);
+    expect(screen.queryByRole('button', { name: 'Add time stamp' })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Done' }));
+    expect(stamping.cancel).toHaveBeenCalled();
   });
 });

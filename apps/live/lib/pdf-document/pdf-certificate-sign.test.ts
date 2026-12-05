@@ -94,6 +94,27 @@ describe('signStoredFile', () => {
     expect(deps.ask).not.toHaveBeenCalled();
   });
 
+  // signing.md "Fingerprints of time stamps": verification information added, or missing where no issuer answered.
+  it('logs the verification information gathered, where it was asked for', async () => {
+    const { deps, sign } = signing();
+    sign.mockResolvedValueOnce({
+      ok: true,
+      bytes: SIGNED,
+      level: 'B-LT',
+      verification: { ocsp: 2, crls: 1, missing: 0 },
+    });
+    expect(await signStoredFile(deps, sign)).toBe('signed');
+    expect(debugLog).toHaveBeenCalledWith('[pdf] verification-added ocsp=2 crls=1');
+    sign.mockResolvedValueOnce({
+      ok: true,
+      bytes: SIGNED,
+      level: 'B-T',
+      verification: { ocsp: 0, crls: 0, missing: 2 },
+    });
+    expect(await signStoredFile(deps, sign)).toBe('signed');
+    expect(debugLog).toHaveBeenCalledWith('[pdf] verification-missing count=2');
+  });
+
   it('signs nothing until what was made here is saved', async () => {
     const { deps, sign, engine } = signing({ isSaved: () => false });
     expect(await signStoredFile(deps, sign)).toBe('failed');

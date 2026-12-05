@@ -9,7 +9,9 @@
 // cover, kept current, and a visible one may carry a graphic (useCertificateGraphic). The file, its password and its
 // key are held in memory alone, never stored, logged or sent, and dropped when the dialog closes. Where the host names a
 // time stamp authority, the signature carries its time stamp (B-T), ticked at first; an authority that does not answer
-// leaves the choice to sign again or Sign without it, at the place already chosen.
+// leaves the choice to sign again or Sign without it, at the place already chosen. With the time stamp, Add
+// verification information (unticked at first) asks the revocation relay too (B-LT); where no issuer answers, the
+// dialog stays to say so, the key already dropped.
 import { useCallback, useMemo, useState } from 'react';
 import {
   PDF_CERTIFICATE_FILE_MAX_BYTES,
@@ -20,6 +22,7 @@ import type {
   CertificateRead,
   CertificateRefused,
   SignaturePlace,
+  SignedLevel,
 } from '@livedoc/pdf-documents/signing';
 import { debugLog } from '@/lib/debug-log';
 import type { OfficeActions } from '@/lib/office/office-catalogue';
@@ -28,10 +31,11 @@ import {
   appearanceLines,
   certificateRefusalCopy,
   SIGN_REFUSED_COPY,
+  VERIFICATION_MISSING_SIGNED,
 } from './certificate-signing-copy';
 import { signStoredFile, type PdfSigningDeps, type SignOutcome } from './pdf-certificate-sign';
 import { SIGN_CERTIFICATE_SIGNATURE } from './pdf-menus';
-import { pdfTimeStampRelay } from './pdf-time-stamp-relay';
+import { pdfRevocationRelay, pdfTimeStampRelay } from './pdf-time-stamp-relay';
 import {
   useCertificateGraphic,
   type CertificateGraphic,
@@ -47,8 +51,9 @@ export type PlaceWay = 'drag' | 'press' | 'key' | 'field';
 
 type Signer = Extract<CertificateRead, { ok: true }>['signer'];
 
-/** The dialog's steps: the certificate file and its password, then what the signature says. */
-export type CertificateSigningStep = 'certificate' | 'details';
+/** The dialog's steps: the certificate file and its password, what the signature says, then, where verification
+ *  information was asked for and none came, signed and saying so. */
+export type CertificateSigningStep = 'certificate' | 'details' | 'signed';
 
 /** What a signature says besides its signer, as typed. */
 export type CertificateSigningDetails = {
@@ -83,6 +88,11 @@ export type CertificateSigning = {
   /** Add a trusted time stamp: offered where an authority is named. */
   readonly timeStamp: boolean;
   readonly setTimeStamp: (timeStamp: boolean) => void;
+  /** Add verification information: offered while the time stamp is ticked. */
+  readonly verification: boolean;
+  readonly setVerification: (verification: boolean) => void;
+  /** What the signed step says. */
+  readonly notice: string | null;
   /** Whether the authority did not answer: Sign asks it again, Sign without it signs with this computer's time. */
   readonly unanswered: boolean;
   readonly signWithout: () => void;
@@ -141,6 +151,8 @@ export function usePdfCertificateSigning({
   const [lock, setLock] = useState(false);
   const [placing, setPlacing] = useState(false);
   const [timeStamp, setTimeStamp] = useState(true);
+  const [verification, setVerification] = useState(false);
+  const [notice, setNotice] = useState<string | null>(null);
   // Where a signing the authority did not answer was to show: kept for Sign again and Sign without it.
   const [unanswered, setUnanswered] = useState<{ place: SignaturePlace | null } | null>(null);
   // The key, held where nothing draws or logs it.
@@ -165,6 +177,8 @@ export function usePdfCertificateSigning({
     setVisible(true);
     setLock(false);
     setTimeStamp(true);
+    setVerification(false);
+    setNotice(null);
     resetGraphic();
     setStep(null);
   }, [drop, resetGraphic]);
@@ -227,6 +241,8 @@ export function usePdfCertificateSigning({
       setProblem(null);
       setUnanswered(null);
       const stamped = stamping && timeStampAuthority !== null && timeStamp;
+      const verifying = stamped && verification;
+      let level: SignedLevel | null = null;
       const at = new Date();
       const lines = appearanceLines(certificate, details, at);
       void (async () => {
@@ -237,14 +253,17 @@ export function usePdfCertificateSigning({
             loadSigning(),
             loadFaceFiles(),
           ]);
-          return signWithCertificate(baked, held, {
+          const signed = await signWithCertificate(baked, held, {
             ...details,
             now: at,
             ...(place ? { visible: { place, lines, ...(shown ? { graphic: shown } : {}) } } : {}),
             ...(lockable && lock ? { lock: true } : {}),
             ...(stamped ? { timeStamp: pdfTimeStampRelay() } : {}),
+            ...(verifying ? { verification: pdfRevocationRelay() } : {}),
             faces: fetchMarkFace,
           });
+          if (signed.ok) level = signed.level;
+          return signed;
         });
       })()
         .catch((error: unknown): SignOutcome => {
@@ -261,7 +280,23 @@ export function usePdfCertificateSigning({
             if (outcome === 'no_answer') setUnanswered({ place });
             return;
           }
-          track('Pdf', 'Added', stamped ? 'CertificateSignature.BT' : 'CertificateSignature.BB');
+          const signedAt = level ?? (stamped ? 'B-T' : 'B-B');
+          track(
+            'Pdf',
+            'Added',
+            signedAt === 'B-LT'
+              ? 'CertificateSignature.BLT'
+              : signedAt === 'B-T'
+                ? 'CertificateSignature.BT'
+                : 'CertificateSignature.BB',
+          );
+          if (verifying && signedAt !== 'B-LT') {
+            // Signed, with no verification information: the dialog stays to say so, holding nothing.
+            drop();
+            setNotice(VERIFICATION_MISSING_SIGNED);
+            setStep('signed');
+            return;
+          }
           close();
         });
     },
@@ -277,6 +312,8 @@ export function usePdfCertificateSigning({
       resolveGraphic,
       timeStampAuthority,
       timeStamp,
+      verification,
+      drop,
     ],
   );
 
@@ -325,6 +362,11 @@ export function usePdfCertificateSigning({
         setTimeStamp(value);
         setUnanswered(null);
       },
+      verification,
+      setVerification: (value) => {
+        if (!busy) setVerification(value);
+      },
+      notice,
       unanswered: unanswered !== null,
       signWithout: () => {
         if (unanswered) signAt(unanswered.place, false);

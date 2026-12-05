@@ -1885,7 +1885,10 @@ export const PDF_CERTIFICATE_SIGNATURES_ADDED = chart(
   'Added',
   'PDFs Signed With a Certificate',
   'A PDF document signed with a person’s own certificate, the signed file becoming its stored file, by the level signed at.',
-  { types: ['CertificateSignature.BB', 'CertificateSignature.BT'], rising: 'good' },
+  {
+    types: ['CertificateSignature.BB', 'CertificateSignature.BT', 'CertificateSignature.BLT'],
+    rising: 'good',
+  },
 );
 
 // signing.md "A time stamp alone": a PDF time-stamped by the host's authority, with no signer.

@@ -143,7 +143,8 @@ document out for signature, and certificates issued by LiveDoc, are left out. Si
   come only from what the certificate file and the time stamp carry, never fetched from the addresses they name. It
   runs only where an authority is configured. A certificate whose issuer publishes nothing, or does not answer, is
   signed at B-T with no DSS written, and the dialog's place for it says so after signing: "Signed with a trusted time
-  stamp. The issuer gave no revocation data, so no verification information was added." `(default)`.
+  stamp. The issuer gave no revocation data, so no verification information was added.", the dialog staying open with
+  it and **Done** `(default)`.
 - **The revocation relay** `(default)`: the addresses come from a certificate a person chose, so the api treats them
   as given by the caller. `POST /api/pdf/revocation` takes JSON `{ kind: 'ocsp' | 'crl', certificate, issuer }`, each
   certificate base64 DER of at most `PDF_REVOCATION_CERTIFICATE_MAX_BYTES`, the body at most
@@ -184,7 +185,9 @@ document out for signature, and certificates issued by LiveDoc, are left out. Si
   **Add time stamp** ("Adding…" meanwhile) and **Cancel**. It is the bake time-stamped as an addition, an invisible
   field of its own (`Timestamp_<n>`, the first number free); an Editor's and a Participant's, as signing is, and the
   room checks a Participant's as a signature. A refusal is said as signing's are; the authority not answering reads
-  "The time stamp service didn't answer. Try again later.".
+  "The time stamp service didn't answer. Try again later.". With verification information ticked and none come, it
+  stays open reading "Time stamp added. Its issuer gave no revocation data, so no verification information was added."
+  with **Done** `(default)`.
 - **Verification information after signing**: where the host configured an authority, a signature's row offers **Add
   verification information**, which appends the revocation data for that signature as an addition.
 - **Its button** `(default)`: on each row whose signature is intact and LiveDoc can check, while no DSS in the file

@@ -15,7 +15,11 @@ import {
 import { readCertificateFile, signWithCertificate } from '@livedoc/pdf-documents/signing';
 import { debugLog } from '@/lib/debug-log';
 import { track } from '@/lib/telemetry';
-import { CHOOSE_CERTIFICATE_FILE, SIGN_REFUSED_COPY } from './certificate-signing-copy';
+import {
+  CHOOSE_CERTIFICATE_FILE,
+  SIGN_REFUSED_COPY,
+  VERIFICATION_MISSING_SIGNED,
+} from './certificate-signing-copy';
 import { signStoredFile, type PdfSigningDeps } from './pdf-certificate-sign';
 import { SIGN_CERTIFICATE_SIGNATURE } from './pdf-menus';
 import { usePdfCertificateSigning } from './usePdfCertificateSigning';
@@ -30,6 +34,7 @@ vi.mock('./pdf-certificate-sign', () => ({ signStoredFile: vi.fn() }));
 vi.mock('@livedoc/pdf-documents/mark-face-files', () => ({ fetchMarkFace: vi.fn() }));
 vi.mock('./pdf-time-stamp-relay', () => ({
   pdfTimeStampRelay: () => ({ url: '/api/pdf/time-stamp' }),
+  pdfRevocationRelay: () => ({ url: '/api/pdf/revocation' }),
 }));
 
 const DEPS = { tabId: 't1' } as unknown as PdfSigningDeps;
@@ -419,6 +424,64 @@ describe('usePdfCertificateSigning', () => {
       await act(async () => result.current.signing.sign());
       expect(signWithCertificate).toHaveBeenCalledWith(expect.anything(), SIGNER, relayed);
       expect(track).toHaveBeenCalledWith('Pdf', 'Added', 'CertificateSignature.BT');
+    });
+
+    // signing.md "Verification information when signing": asked for only with the time stamp, counted as B-LT where it
+    // came; where none came, the dialog stays signed to say so, the key dropped.
+    it('asks for verification information with the time stamp, counted as B-LT', async () => {
+      through();
+      vi.mocked(signWithCertificate).mockResolvedValue({
+        ok: true,
+        bytes: new Uint8Array([2]),
+        level: 'B-LT',
+        verification: { ocsp: 2, crls: 0, missing: 0 },
+      });
+      const { result } = stamped();
+      await readAda(result);
+      expect(result.current.signing.verification).toBe(false);
+      act(() => result.current.signing.setVerification(true));
+      await act(async () => result.current.signing.sign());
+      expect(signWithCertificate).toHaveBeenCalledWith(
+        expect.anything(),
+        SIGNER,
+        expect.objectContaining({ verification: { url: '/api/pdf/revocation' } }),
+      );
+      expect(track).toHaveBeenCalledWith('Pdf', 'Added', 'CertificateSignature.BLT');
+      expect(result.current.signing.step).toBeNull();
+    });
+
+    it('stays to say none was added, the key dropped, and never asks without the time stamp', async () => {
+      through();
+      vi.mocked(signWithCertificate).mockResolvedValue({
+        ok: true,
+        bytes: new Uint8Array([2]),
+        level: 'B-T',
+        verification: { ocsp: 0, crls: 0, missing: 1 },
+      });
+      const { result } = stamped();
+      await readAda(result);
+      act(() => result.current.signing.setVerification(true));
+      await act(async () => result.current.signing.sign());
+      expect(track).toHaveBeenCalledWith('Pdf', 'Added', 'CertificateSignature.BT');
+      expect(result.current.signing).toMatchObject({
+        step: 'signed',
+        notice: VERIFICATION_MISSING_SIGNED,
+        certificate: null,
+        fileName: null,
+      });
+      act(() => result.current.signing.cancel());
+      expect(result.current.signing).toMatchObject({
+        step: null,
+        notice: null,
+        verification: false,
+      });
+      await readAda(result);
+      act(() => result.current.signing.setVerification(true));
+      act(() => result.current.signing.setTimeStamp(false));
+      await act(async () => result.current.signing.sign());
+      expect(vi.mocked(signWithCertificate).mock.calls.at(-1)![2]).not.toHaveProperty(
+        'verification',
+      );
     });
 
     it('signs without it where none is named or the tick is cleared', async () => {

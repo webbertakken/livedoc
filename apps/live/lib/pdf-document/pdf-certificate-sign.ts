@@ -107,6 +107,11 @@ export async function signStoredFile(deps: PdfSigningDeps, sign: SignBaked): Pro
         ? `[pdf] time-stamped ${bytesAndTime}`
         : `[pdf] signed level=${signed.level} ${bytesAndTime}`,
     );
+    // Verification information, where it was asked for (signing.md "Fingerprints of time stamps").
+    const gathered = signed.verification;
+    if (gathered && gathered.ocsp + gathered.crls > 0)
+      debugLog(`[pdf] verification-added ocsp=${gathered.ocsp} crls=${gathered.crls}`);
+    else if (gathered) debugLog(`[pdf] verification-missing count=${gathered.missing}`);
     return 'signed';
   }
   if (replaced.outcome !== 'refused') return refused('failed', replaced.outcome);
