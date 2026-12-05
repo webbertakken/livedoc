@@ -3,8 +3,8 @@
 **Status: specified; a first slice is built.** Built: a PDF dropped on the Explorer (one or several), kept in This
 Browser for a guest where sign-in is offered, the add menu's PDF from a file, File > Download > PDF and the comments summary, and Print with or without a comments summary. A file sent to LiveDoc is sent before the
 document opens. A canvas tab's and a Pages tab's
-Download as PDF are written by the one writer, with a guard that finds a second. Every other way in and out is not
-built.
+Download as PDF are written by the one writer, with a guard that finds a second. Repository sync is built as
+[Repository sync](#repository-sync) says, its bake on the person's machine. Every other way in and out is not built.
 
 How a PDF arrives as a [PDF document](pdf-document.md), how it leaves by Download, print and email, how a repository
 link and the Drive mirror keep it as a file, and how the other kinds meet it. Every file that leaves is a bake
@@ -218,6 +218,11 @@ kept, never written over`.
   document's file does. A file both moved and changed in one step is not paired with its document `(default)`: a PDF
   is compared by its bytes, never by its text.
 - Files over `FILE_TAB_MAX_BYTES` and Git LFS pointer files are left and reported, as for every file.
+- The CLI's own log names each step, with the document id: `pdf-baked`, `pdf-bake-refused reason=<…> lacks=<n>`,
+  `pdf-stored reason=sync`, `pdf-stored-refused name=<…>`, `pdf-adopted`, `blob-sent`; the api's are
+  `[pdf] stored-asked` and `[pdf] stored-refused` ([Replacing the stored file](live-editing-and-storage.md#replacing-the-stored-file)).
+- Built in `apps/cli/src/link/native/pdf-adapter.ts` (with `pdf-bake.ts`, `pdf-stored.ts`, `blob-send.ts`); the
+  route in `apps/api/src/routes/pdf-document-routes.ts`.
 
 ## The Drive mirror
 
