@@ -3,14 +3,25 @@
 // certificate file and its password, Continue once a file is chosen; then whom it names, Reason, Place and Contact
 // details held to their limit, this computer's time, Sign and Back; while it signs nothing can be changed; a
 // refusal is said as an alert. "Visible or not": Show it on a page, ticked as handed; Lock the fields after signing only
-// where the file has fields; the dialog steps aside while the place is chosen.
+// where the file has fields; the dialog steps aside while the place is chosen. What it covers, line by line; Its
+// graphic, offered while Show it on a page is ticked: None, each kept signature by its picture, Choose a picture….
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { PDF_SIGNATURE_FIELD_MAX_CHARS } from '@livedoc/pdf-documents';
+import { PDF_SIGNATURE_FIELD_MAX_CHARS, type CustomStampRecord } from '@livedoc/pdf-documents';
+import { GRAPHIC_REFUSED_COPY } from '@/lib/pdf-document/certificate-signing-copy';
 import type { CertificateSigning } from '@/lib/pdf-document/usePdfCertificateSigning';
 import { CertificateSignatureDialog, SIGNING_COPY } from './CertificateSignatureDialog';
 
 afterEach(cleanup);
+
+const graphicDefaults = (): CertificateSigning['graphic'] => ({
+  choice: { kind: 'none' },
+  kept: [],
+  pictures: new Map(),
+  problem: null,
+  choose: vi.fn(),
+  pick: vi.fn(),
+});
 
 function shown(given: Partial<CertificateSigning> = {}) {
   const signing: CertificateSigning = {
@@ -26,6 +37,8 @@ function shown(given: Partial<CertificateSigning> = {}) {
     lock: false,
     lockable: false,
     placing: false,
+    cover: null,
+    graphic: graphicDefaults(),
     setVisible: vi.fn(),
     setLock: vi.fn(),
     choosePlace: vi.fn(),
@@ -136,5 +149,75 @@ describe('CertificateSignatureDialog', () => {
   it('steps aside while the place is chosen', () => {
     shown({ step: 'details', placing: true });
     expect(screen.queryByRole('dialog')).toBeNull();
+  });
+
+  describe('what it covers, and the graphic', () => {
+    const DETAILS = { step: 'details', certificate: null } as const;
+    const SIGNATURE = {
+      id: 's1',
+      signing: 'signature',
+      name: 'Signature',
+      picture: { key: 'k'.repeat(64), type: 'png', width: 9, height: 3 },
+    } as unknown as CustomStampRecord;
+
+    it('lists what the signature will cover', () => {
+      shown({
+        ...DETAILS,
+        cover: {
+          pages: 2,
+          marks: 1,
+          fieldValues: 0,
+          comments: 0,
+          removals: 0,
+          turns: 0,
+          names: ['Ada Lovelace'],
+        },
+      });
+      const list = screen.getByRole('list', { name: 'What it covers' });
+      expect([...list.querySelectorAll('li')].map((item) => item.textContent)).toEqual([
+        'All 2 pages, as they show now.',
+        'Written in as it is signed: 1 mark.',
+        'By Ada Lovelace.',
+      ]);
+    });
+
+    it('offers None, each kept signature by its picture, and a picture, while shown on a page', () => {
+      const signing = shown({
+        ...DETAILS,
+        graphic: {
+          ...graphicDefaults(),
+          kept: [SIGNATURE],
+          pictures: new Map([[SIGNATURE.picture.key, 'blob:signature']]),
+        },
+      });
+      const group = screen.getByRole('radiogroup', { name: 'Graphic' });
+      expect(screen.getByRole<HTMLInputElement>('radio', { name: 'None' }).checked).toBe(true);
+      const kept = screen.getByRole<HTMLInputElement>('radio', { name: 'Signature' });
+      expect(group.querySelector('img')?.getAttribute('src')).toBe('blob:signature');
+      fireEvent.click(kept);
+      expect(signing.graphic.choose).toHaveBeenCalledWith({ kind: 'kept', id: 's1' });
+      const file = new File([new Uint8Array(1)], 'me.png');
+      fireEvent.change(screen.getByLabelText('Choose a picture…'), { target: { files: [file] } });
+      expect(signing.graphic.pick).toHaveBeenCalledWith(file);
+      cleanup();
+      shown({ ...DETAILS, visible: false });
+      expect(screen.queryByRole('radiogroup', { name: 'Graphic' })).toBeNull();
+    });
+
+    it('shows a picture chosen as checked, and says a refused one by the group', () => {
+      shown({
+        ...DETAILS,
+        graphic: {
+          ...graphicDefaults(),
+          choice: { kind: 'picture', name: 'me.png', type: 'png', bytes: new Uint8Array(8) },
+          problem: GRAPHIC_REFUSED_COPY,
+        },
+      });
+      expect(screen.getByRole<HTMLInputElement>('radio', { name: 'me.png' }).checked).toBe(true);
+      const problem = screen.getByText(GRAPHIC_REFUSED_COPY);
+      expect(
+        screen.getByRole('radiogroup', { name: 'Graphic' }).getAttribute('aria-describedby'),
+      ).toBe(problem.id);
+    });
   });
 });

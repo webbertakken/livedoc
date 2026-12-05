@@ -2,9 +2,15 @@
 // PDF_CERTIFICATE_TEXT_MAX_PT down to PDF_CERTIFICATE_TEXT_MIN_PT at which they fit the box, cut at the box below it;
 // set in Helvetica, or in the mark faces where Helvetica lacks a character; drawn in a thin frame within the box.
 import { describe, expect, it } from 'vitest';
-import { PDF_CERTIFICATE_TEXT_MAX_PT, PDF_CERTIFICATE_TEXT_MIN_PT } from '../limits';
+import {
+  PDF_CERTIFICATE_GRAPHIC_INSET_PT,
+  PDF_CERTIFICATE_GRAPHIC_SHARE,
+  PDF_CERTIFICATE_TEXT_MAX_PT,
+  PDF_CERTIFICATE_TEXT_MIN_PT,
+} from '../limits';
 import {
   certificateAppearance,
+  certificateLayout,
   certificateRuns,
   certificateTextSize,
   certificateWords,
@@ -34,5 +40,37 @@ describe('a visible signature’s appearance', () => {
     const box = [0, 0, 180, 54] as const;
     expect(certificateRuns(certificateWords(box, LINES))).toEqual([]);
     expect(certificateRuns(certificateWords(box, ['Signed by 王小明'])).length).toBeGreaterThan(0);
+  });
+});
+
+// signing.md "The visible appearance": Its graphic, in the box's left part, its shape kept, the lines in the rest.
+describe('a visible signature’s graphic', () => {
+  const INSET = PDF_CERTIFICATE_GRAPHIC_INSET_PT;
+
+  it('gives the whole box to the lines where there is no graphic', () => {
+    expect(certificateLayout([10, 20, 190, 74], null)).toEqual({
+      graphic: null,
+      text: [10, 20, 190, 74],
+    });
+  });
+
+  it('fits a wide graphic to its share of the width, centred in the height', () => {
+    const { graphic, text } = certificateLayout([0, 0, 200, 60], 4);
+    const width = 200 * PDF_CERTIFICATE_GRAPHIC_SHARE - 2 * INSET;
+    expect(graphic).toEqual([INSET, 30 - width / 8, INSET + width, 30 + width / 8]);
+    expect(text).toEqual([200 * PDF_CERTIFICATE_GRAPHIC_SHARE, 0, 200, 60]);
+  });
+
+  it('fits a tall graphic to the height, the lines starting just past it', () => {
+    const { graphic, text } = certificateLayout([0, 0, 200, 60], 0.5);
+    const height = 60 - 2 * INSET;
+    expect(graphic).toEqual([INSET, INSET, INSET + height / 2, 60 - INSET]);
+    expect(text).toEqual([height / 2 + 2 * INSET, 0, 200, 60]);
+  });
+
+  it('leaves out a graphic with no room or no shape', () => {
+    expect(certificateLayout([0, 0, 8, 60], 1).graphic).toBeNull();
+    expect(certificateLayout([0, 0, 200, 60], 0).graphic).toBeNull();
+    expect(certificateLayout([0, 0, 200, 60], Number.NaN).graphic).toBeNull();
   });
 });

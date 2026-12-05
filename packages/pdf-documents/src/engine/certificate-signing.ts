@@ -14,14 +14,21 @@ import {
   PdfName,
   PdfNumber,
   type PDFPage,
+  type PdfRef,
   type Signer,
 } from '@libpdf/core';
 import * as asn1js from 'asn1js';
 import * as pkijs from 'pkijs';
+import { StampPictureBytes, type StampPictureType } from '../custom-stamp';
 import type { SignerCertificate } from '../file-signature';
 import type { Box } from '../mark';
 import { LOCKED, streamOf, type MarkFaceWriting } from './annotate';
-import { certificateAppearance, certificateRuns, certificateWords } from './certificate-appearance';
+import {
+  certificateAppearance,
+  certificateLayout,
+  certificateRuns,
+  certificateWords,
+} from './certificate-appearance';
 import { embeddedFaces } from './embedded-faces';
 import { loadTypesetter, type HarfBuzzLoad, type MarkFaceSource } from './typesetter';
 import {
@@ -57,10 +64,14 @@ export type SignaturePlace =
   | { readonly kind: 'box'; readonly page: number; readonly rect: Box }
   | { readonly kind: 'field'; readonly name: string };
 
-/** A visible signature: where it shows, and its appearance's lines (signing.md "The visible appearance"). */
+/** A visible signature's graphic (signing.md "The visible appearance": Its graphic): a PNG or a JPEG, its bytes. */
+export type SignatureGraphic = { readonly type: StampPictureType; readonly bytes: Uint8Array };
+
+/** A visible signature: where it shows, its appearance's lines and its graphic (signing.md "The visible appearance"). */
 export type VisibleSignature = {
   readonly place: SignaturePlace;
   readonly lines: readonly string[];
+  readonly graphic?: SignatureGraphic;
 };
 
 /** What a signature says besides the signer: each trimmed and held to `PDF_SIGNATURE_FIELD_MAX_CHARS`. */
@@ -224,8 +235,25 @@ async function fieldPlan(
       finish = () => void faces.finish();
     }
   }
-  const appearance = (rect: Box) =>
-    streamOf(pdf, certificateAppearance(rect, words!(rect), writing?.setter ?? null), writing);
+  // The graphic, where chosen: refused where its bytes are not the picture they say, or cannot be read.
+  let image: { ref: PdfRef; aspect: number } | null = null;
+  const graphic = visible?.graphic;
+  if (graphic) {
+    if (!StampPictureBytes.fit(graphic.type, graphic.bytes)) return null;
+    try {
+      const embedded =
+        graphic.type === 'jpeg' ? pdf.embedJpeg(graphic.bytes) : pdf.embedPng(graphic.bytes);
+      image = { ref: embedded.ref, aspect: embedded.width / embedded.height };
+    } catch {
+      return null;
+    }
+  }
+  const appearance = (rect: Box) => {
+    const layout = certificateLayout(rect, image?.aspect ?? null);
+    const drawn = certificateAppearance(rect, words!(layout.text), writing?.setter ?? null);
+    const picture = image && layout.graphic ? { ref: image.ref, box: layout.graphic } : null;
+    return streamOf(pdf, drawn, writing, null, picture);
+  };
   const locked = (field: PdfDict) => {
     if (details.lock) lockAll(pdf, field);
   };

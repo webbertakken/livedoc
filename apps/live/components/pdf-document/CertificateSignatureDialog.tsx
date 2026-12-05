@@ -1,13 +1,19 @@
 'use client';
 
 // Sign with a certificate (docs/specs/035-pdf-documents/signing.md "Certificate signatures"): first the certificate
-// file and its password, then whom it names, the reason, place and contact details, this computer's time, Show it on
-// a page, Lock the fields after signing where the file has fields, and Sign. It steps aside while a visible signature's
+// file and its password, then whom it names, the reason, place and contact details, this computer's time, what the
+// signature will cover, Show it on a page with its Graphic, Lock the fields after signing where the file has fields,
+// and Sign. It steps aside while a visible signature's
 // place is chosen. While it reads or signs nothing can be changed. What it decides is usePdfCertificateSigning's.
 import { useId } from 'react';
 import { PDF_SIGNATURE_FIELD_MAX_CHARS } from '@livedoc/pdf-documents';
 import { OfficeDialog } from '@/components/office/OfficeDialog';
-import { certificateNamed, computerTime } from '@/lib/pdf-document/certificate-signing-copy';
+import {
+  certificateNamed,
+  computerTime,
+  coverLines,
+} from '@/lib/pdf-document/certificate-signing-copy';
+import { CertificateGraphicChooser } from './CertificateGraphicChooser';
 import type {
   CertificateSigning,
   CertificateSigningDetails,
@@ -107,6 +113,7 @@ function CertificateStep({ signing }: { signing: CertificateSigning }) {
 }
 
 function DetailsStep({ signing }: { signing: CertificateSigning }) {
+  const id = useId();
   return (
     <>
       {signing.certificate ? (
@@ -127,6 +134,21 @@ function DetailsStep({ signing }: { signing: CertificateSigning }) {
       {signing.now ? (
         <p className="text-supporting text-(--office-muted)">{computerTime(signing.now)}</p>
       ) : null}
+      {signing.cover ? (
+        <div className="flex flex-col gap-1">
+          <span id={`${id}-cover`} className="text-supporting text-(--office-muted)">
+            What it covers
+          </span>
+          <ul
+            aria-labelledby={`${id}-cover`}
+            className="m-0 flex list-none flex-col gap-0.5 p-0 text-body"
+          >
+            {coverLines(signing.cover).map((line) => (
+              <li key={line}>{line}</li>
+            ))}
+          </ul>
+        </div>
+      ) : null}
       <label className={CHECK}>
         <input
           type="checkbox"
@@ -136,6 +158,7 @@ function DetailsStep({ signing }: { signing: CertificateSigning }) {
         />
         Show it on a page
       </label>
+      {signing.visible ? <CertificateGraphicChooser graphic={signing.graphic} /> : null}
       {signing.lockable ? (
         <label className={CHECK}>
           <input
