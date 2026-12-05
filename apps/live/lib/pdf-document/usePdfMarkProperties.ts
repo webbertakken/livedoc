@@ -12,7 +12,13 @@ import type { OfficeActions } from '@/lib/office/office-catalogue';
 import { track } from '@/lib/telemetry';
 import type { PdfChangeableStore } from './pdf-changeable-marks';
 import { MARK_KIND_NAMES } from './pdf-mark-change';
-import { changeGlyph, changeSubject, defaultLook, mayDefaultLook } from './pdf-mark-properties';
+import {
+  angleOnPage,
+  changeGlyph,
+  changeSubject,
+  defaultLook,
+  mayDefaultLook,
+} from './pdf-mark-properties';
 import { MARK_PROPERTIES } from './pdf-menus';
 import { savePinnedFile } from './pdf-pinned-file';
 import { turnMarksOn } from './pdf-mark-turn-step';
@@ -36,7 +42,9 @@ export type PdfMarkProperties = {
   readonly setSubject: (typed: string) => void;
   // A Note's glyph chosen; null where the mark is no Note.
   readonly setGlyph: ((glyph: NoteGlyph) => void) | null;
-  // The mark turned to the angle given, whole degrees snapped already (Properties' Angle).
+  // How far the file turns the selected mark's page: its Angle is read and given as the page reads.
+  readonly pageTurn: number;
+  // The mark turned to the angle given as the page reads, whole degrees snapped already (Properties' Angle).
   readonly setAngle: (to: number) => void;
   // "Make this look the default"; null where the mark's kind takes none.
   readonly makeDefault: (() => void) | null;
@@ -121,7 +129,7 @@ export function usePdfMarkProperties({
           page,
           box,
           ids: [mark.id],
-          asked: { to },
+          asked: { to: angleOnPage(to, page.rotation) },
           way: 'angle',
           fileOwn: fileOwnOf(byPage, page.name),
         }),
@@ -164,6 +172,7 @@ export function usePdfMarkProperties({
       mark,
       setSubject,
       setGlyph,
+      pageTurn: page?.rotation ?? 0,
       setAngle,
       makeDefault,
       saveFile,

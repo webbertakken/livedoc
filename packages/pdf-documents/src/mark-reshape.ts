@@ -57,16 +57,39 @@ function cornerOf(handle: MarkHandle): number | null {
 
 /**
  * A place worked out in a turned mark's own frame, as it lies on the page: its box moved so its middle sits where the
- * mark's frame puts it, so every point of it lands where that frame put it; the place itself for an upright mark.
+ * mark's frame puts it, so every point of it lands where that frame put it, and a Callout's line run again from its tip
+ * to that box as it stands; the place itself for an upright mark.
  */
 function inFrame(mark: Mark, place: MarkPlace): MarkPlace {
-  if (!('rect' in place) || !MarkTurn.angleOf(mark)) return place;
+  const turn = MarkTurn.angleOf(mark);
+  if (!('rect' in place) || !turn) return place;
   const middle = middleOf(place.rect);
   const shown = MarkTurn.fromFrame(middle, mark);
   const [left, bottom, right, top] = place.rect;
   const dx = shown.x - middle.x;
   const dy = shown.y - middle.y;
-  return { ...place, rect: [left + dx, bottom + dy, right + dx, top + dy] };
+  const rect: Box = [left + dx, bottom + dy, right + dx, top + dy];
+  if (!('callout' in place)) return { ...place, rect };
+  const [x, y] = place.callout;
+  return { rect, callout: MarkTurn.calloutLine({ x, y }, rect, turn) };
+}
+
+/**
+ * The page as a mark's own frame holds it: the bounds of its corners turned back about the mark's middle, so a Text
+ * standing at its page's turn grows down and is held on the page as it reads (marks.md "On a page the file turns").
+ */
+function pageInFrame(mark: Mark, page: Box): Box {
+  if (!MarkTurn.angleOf(mark)) return page;
+  const [left, bottom, right, top] = page;
+  const corners = [
+    { x: left, y: bottom },
+    { x: right, y: bottom },
+    { x: right, y: top },
+    { x: left, y: top },
+  ].map((corner) => MarkTurn.toFrame(corner, mark));
+  const xs = corners.map(({ x }) => x);
+  const ys = corners.map(({ y }) => y);
+  return [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)];
 }
 
 /** A mark's geometry in the box given, as though upright; null for a mark with no box. */
@@ -140,7 +163,7 @@ export const MarkReshape = {
    */
   sized: (mark: TypedMark, size: number, page: Box): MarkPlace => {
     const [left, bottom, right, top] = typedBox({ ...mark, size }, mark.rect);
-    const up = Math.max(0, page[1] - bottom);
+    const up = Math.max(0, pageInFrame(mark, page)[1] - bottom);
     const rect: Box = [left, bottom + up, right, top + up];
     if (mark.kind === 'text' && mark.comb) {
       const comb = TypedLayout.combHeld(mark.words, size, mark.comb, mark.font);
@@ -148,7 +171,7 @@ export const MarkReshape = {
     }
     if (mark.kind === 'text') return inFrame(mark, { rect });
     const [x, y] = mark.callout;
-    return { rect, callout: TypedLayout.calloutLine({ x, y }, rect) };
+    return inFrame(mark, { rect, callout: TypedLayout.calloutLine({ x, y }, rect) });
   },
 
   /** Where a point handle sits in page space; null for a box handle or a handle the mark has not. */
@@ -183,9 +206,9 @@ export const MarkReshape = {
       const [x1, y1, x2, y2] = mark.line;
       return { line: handle === 'start' ? [to.x, to.y, x2, y2] : [x1, y1, to.x, to.y] };
     }
-    const callout = mark as Mark & { rect: Box; callout: CalloutLine };
+    const callout = mark as Mark & { rect: Box; callout: CalloutLine; turn?: number };
     if (handle === 'tip')
-      return { rect: callout.rect, callout: TypedLayout.calloutLine(to, callout.rect) };
+      return { rect: callout.rect, callout: MarkTurn.calloutLine(to, callout.rect, callout.turn) };
     const [tipX, tipY, , , endX, endY] = callout.callout;
     return { rect: callout.rect, callout: [tipX, tipY, to.x, to.y, endX, endY] };
   },

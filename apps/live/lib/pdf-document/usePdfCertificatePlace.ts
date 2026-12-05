@@ -49,7 +49,7 @@ export function usePdfCertificatePlace({
     };
     return {
       // Enter at the centre of the page in view, and a signature field's control: the Sign tool's placing.
-      stamping: { onStamp: (index, at, page) => pressed(index, at, page, true) },
+      stamping: { onStamp: (index, at, reading) => pressed(index, at, reading.page, true) },
       shaping: {
         kind: 'rectangle',
         ...DRAWN,

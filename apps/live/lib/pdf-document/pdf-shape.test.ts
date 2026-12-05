@@ -3,7 +3,13 @@
 // page's edge; the first looks; "Limits": PDF_MAX_MARKS; live-editing-and-storage.md "The layout".
 import { describe, expect, it } from 'vitest';
 import { standardColours, type BlobKey } from '@livedoc/document';
-import { PageName, PDF_MAX_MARKS, PDF_SHAPE_MIN_PT, PdfLiveChanges } from '@livedoc/pdf-documents';
+import {
+  MarkTurn,
+  PageName,
+  PDF_MAX_MARKS,
+  PDF_SHAPE_MIN_PT,
+  PdfLiveChanges,
+} from '@livedoc/pdf-documents';
 import { addShape, dragShape, SHAPE_LOOK, SHAPE_WIDTH_PT, shapeOf } from './pdf-shape';
 import { PDF_LOCAL_ORIGIN } from './pdf-undo';
 
@@ -188,5 +194,41 @@ describe('addShape', () => {
       ok: false,
       reason: 'pdf_too_many_marks',
     });
+  });
+});
+
+// marks.md "On a page the file turns": a Rectangle or an Ellipse dragged on a page the file turns stands at the page's
+// turn, its upright box the box as the person saw it; a Line keeps the points it was drawn through.
+describe('a shape on a page the file turns', () => {
+  it.each([90, 180, 270])('stands at the page’s turn, showing where it was dragged: %i', (turn) => {
+    const doc = PdfLiveChanges.load();
+    const shape = shapeOf('rectangle', { x: 100, y: 200 }, { x: 140, y: 360 }, 2);
+    addShape(doc, { page, stored, turn }, shape, by('r1'));
+    const [mark] = PdfLiveChanges.marks(doc) as unknown as [
+      { rect: [number, number, number, number]; turn?: number },
+    ];
+    expect(mark.turn).toBe(turn);
+    // It shows as dragged: 40 wide and 160 high on the page as the file has it.
+    expect(MarkTurn.shownBox(mark.rect, mark.turn)).toEqual([100, 200, 140, 360]);
+  });
+
+  it('keeps a Line’s points, and a shape on a page not turned upright', () => {
+    const doc = PdfLiveChanges.load();
+    addShape(
+      doc,
+      { page, stored, turn: 90 },
+      shapeOf('line', { x: 0, y: 0 }, { x: 90, y: 9 }, 2),
+      by('l1'),
+    );
+    addShape(
+      doc,
+      { page, stored, turn: 0 },
+      shapeOf('ellipse', { x: 0, y: 0 }, { x: 90, y: 9 }, 2),
+      by('e1'),
+    );
+    const made = (id: string) => PdfLiveChanges.marks(doc).find((mark) => mark.id === id);
+    expect(made('l1')).toMatchObject({ kind: 'line', line: [0, 0, 90, 9] });
+    expect(made('e1')).toMatchObject({ kind: 'ellipse', rect: [0, 0, 90, 9] });
+    expect(made('e1')).not.toHaveProperty('turn');
   });
 });

@@ -11,6 +11,7 @@ import {
   type CustomStampRecord,
   type PageField,
   type PageInfo,
+  PageReading,
 } from '@livedoc/pdf-documents';
 import { debugLog } from '@/lib/debug-log';
 import { track } from '@/lib/telemetry';
@@ -240,7 +241,14 @@ describe('placing a drawn signature', () => {
     const { hook, doc, pickTool, onProblem } = signTool({ inHand: 'sign' });
     await vi.waitFor(() => expect(hook.result.current.stamping).not.toBeNull());
     let placed: Promise<string | null> = Promise.resolve(null);
-    act(() => void (placed = hook.result.current.stamping!.onStamp(0, { x: 306, y: 396 }, LETTER)));
+    act(
+      () =>
+        void (placed = hook.result.current.stamping!.onStamp(
+          0,
+          { x: 306, y: 396 },
+          PageReading.of(LETTER, 0),
+        )),
+    );
     await vi.waitFor(() => expect(PdfLiveChanges.marks(doc)).toHaveLength(1));
     // accessibility.md "Keyboard alone": the press answers the mark it made.
     await expect(placed).resolves.toBe(PdfLiveChanges.marks(doc)[0]!.id);
@@ -261,7 +269,14 @@ describe('placing a drawn signature', () => {
     const field = { name: 'sign', type: 'signature', rect: [100, 100, 400, 200], hidden: false };
     const { hook, doc } = signTool({ inHand: 'sign', fields: [field as unknown as PageField] });
     await vi.waitFor(() => expect(hook.result.current.stamping).not.toBeNull());
-    act(() => void hook.result.current.stamping!.onStamp(0, { x: 150, y: 150 }, LETTER));
+    act(
+      () =>
+        void hook.result.current.stamping!.onStamp(
+          0,
+          { x: 150, y: 150 },
+          PageReading.of(LETTER, 0),
+        ),
+    );
     await vi.waitFor(() => expect(PdfLiveChanges.marks(doc)).toHaveLength(1));
     expect(PdfLiveChanges.marks(doc)[0]).toMatchObject({ rect: [100, 100, 400, 200] });
     expect(debugLog).toHaveBeenCalledWith('[pdf] signature-placed way=kept field=true');
@@ -270,7 +285,14 @@ describe('placing a drawn signature', () => {
   it('places as on the page where the page’s fields cannot be read', async () => {
     const { hook, doc } = signTool({ inHand: 'sign', fields: new Error('worker gone') });
     await vi.waitFor(() => expect(hook.result.current.stamping).not.toBeNull());
-    act(() => void hook.result.current.stamping!.onStamp(0, { x: 306, y: 396 }, LETTER));
+    act(
+      () =>
+        void hook.result.current.stamping!.onStamp(
+          0,
+          { x: 306, y: 396 },
+          PageReading.of(LETTER, 0),
+        ),
+    );
     await vi.waitFor(() => expect(PdfLiveChanges.marks(doc)).toHaveLength(1));
     expect(PdfLiveChanges.marks(doc)[0]).toMatchObject({ rect: [216, 366, 396, 426] });
     expect(debugLog).toHaveBeenCalledWith(
@@ -286,7 +308,14 @@ describe('placing a drawn signature', () => {
     act(() => hook.result.current.dialog.onMade({ stamp: once, bytes: BYTES, way: 'typed' }));
     expect(pickTool).toHaveBeenLastCalledWith('sign');
     hook.rerender({ inHand: 'sign' });
-    act(() => void hook.result.current.stamping!.onStamp(0, { x: 306, y: 396 }, LETTER));
+    act(
+      () =>
+        void hook.result.current.stamping!.onStamp(
+          0,
+          { x: 306, y: 396 },
+          PageReading.of(LETTER, 0),
+        ),
+    );
     await vi.waitFor(() => expect(PdfLiveChanges.marks(doc)).toHaveLength(1));
     expect(kept.readKept).not.toHaveBeenCalled();
     expect(track).toHaveBeenCalledWith('Pdf', 'Added', 'Signature.Typed');
@@ -310,7 +339,14 @@ describe('placing a drawn signature', () => {
     send.mockRejectedValue(new TypeError('offline'));
     const { hook, doc, onProblem } = signTool({ inHand: 'sign' });
     await vi.waitFor(() => expect(hook.result.current.stamping).not.toBeNull());
-    act(() => void hook.result.current.stamping!.onStamp(0, { x: 306, y: 396 }, LETTER));
+    act(
+      () =>
+        void hook.result.current.stamping!.onStamp(
+          0,
+          { x: 306, y: 396 },
+          PageReading.of(LETTER, 0),
+        ),
+    );
     await vi.waitFor(() => expect(onProblem).toHaveBeenLastCalledWith(SIGNATURE_COPY.not_placed));
     expect(PdfLiveChanges.marks(doc)).toEqual([]);
   });

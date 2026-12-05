@@ -37,7 +37,11 @@ export function usePdfShapes({
       const made = ready.undo.step({ page: page.name }, () =>
         addShape(
           ready.binding.doc,
-          { page: page.name, stored: { blob: ready.storedFile, pages: ready.pages.length } },
+          {
+            page: page.name,
+            stored: { blob: ready.storedFile, pages: ready.pages.length },
+            turn: page.rotation,
+          },
           shape,
           {
             author,

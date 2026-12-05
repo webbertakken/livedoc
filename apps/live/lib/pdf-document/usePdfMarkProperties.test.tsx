@@ -17,10 +17,12 @@ import { usePdfMarkProperties } from './usePdfMarkProperties';
 vi.mock('@/lib/telemetry', () => ({ track: vi.fn() }));
 vi.mock('@/lib/debug-log', () => ({ debugLog: vi.fn() }));
 
-const PAGES = [PageName.ofObject(3)].map((name) => ({ name, width: 612, height: 792 }) as PageInfo);
+const PAGES = [PageName.ofObject(3)].map(
+  (name) => ({ name, width: 612, height: 792, rotation: 0 }) as PageInfo,
+);
 const BASE = { page: PAGES[0]!.name, opacity: 1, author: 'Ada', createdAt: 1, colour: '#123456' };
 
-function properties({ marking = true } = {}) {
+function properties({ marking = true, rotation = 0 } = {}) {
   const doc = PdfLiveChanges.load();
   PdfLiveChanges.addMark(
     doc,
@@ -34,7 +36,7 @@ function properties({ marking = true } = {}) {
   const steps: unknown[] = [];
   const onOpen = vi.fn();
   const ready = {
-    pages: PAGES,
+    pages: PAGES.map((page) => ({ ...page, rotation }) as PageInfo),
     // A page the engine cannot read is held to no page.
     engine: { pageMatrix: async () => null } as never,
     binding: { doc } as never,
@@ -116,6 +118,15 @@ describe('a mark’s Properties', () => {
     expect(track).toHaveBeenCalledWith('Pdf', 'Changed', 'Mark.Turned');
     await act(async () => hook.result.current.setAngle(0));
     expect(PdfLiveChanges.mark(doc, 'e')).not.toHaveProperty('turn');
+  });
+
+  // marks.md "On a page the file turns": the Angle is read and given as the page reads.
+  it('takes the Angle as a page the file turns reads it, and logs it so', async () => {
+    const { hook, doc } = properties({ rotation: 90 });
+    expect(hook.result.current.pageTurn).toBe(90);
+    await act(async () => hook.result.current.setAngle(0));
+    expect(PdfLiveChanges.mark(doc, 'e')).toMatchObject({ turn: 90 });
+    expect(debugLog).toHaveBeenCalledWith('[pdf] marks-turned count=1 way=angle degrees=0');
   });
 
   it('makes the mark’s look its tool’s, for every kind but a stamp', () => {
