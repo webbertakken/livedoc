@@ -188,6 +188,10 @@ describe('spreadsheetMenus', () => {
       'paste',
       'paste-values-only',
       'delete-values',
+      // View › Comments: someone who comments's (review.md "In the grid", D802).
+      'hide-comments',
+      'minimise-comments',
+      'show-all-comments',
       // Insert › Comment: an Editor's and a Participant's (review.md "Who may do what").
       'insert-comment',
       // Tools › Notification Settings › Comment Notifications: Settings at Notifications (settings.md, D569).

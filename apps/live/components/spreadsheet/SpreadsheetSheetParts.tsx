@@ -4,6 +4,9 @@
 // (office-shell.md "Side panels"), the grid's menus and dialogs and the sheet bar's summary, all on the open sheet's
 // controller.
 import { useFormulaBarShown } from '@/components/sheets/formula-bar-pref';
+import { setCommentsView, useCommentsView } from '@/components/sheets/comments-view-pref';
+import { commentsViewActions } from '@/lib/spreadsheet/comments-view-actions';
+import { INSERT_COMMENT } from '@/lib/spreadsheet/sheet-comments';
 import { readWorkbook } from '@/components/sheets/read-workbook';
 import { FilterMenuContext } from '@/components/sheets/useFilterMenuShortcut';
 import { useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
@@ -23,6 +26,7 @@ import {
   NAMED_RANGES_PANEL,
   PIVOT_EDITOR_PANEL,
   PROTECTION_PANEL,
+  SPREADSHEET_COMMENTS_PANEL,
   SPREADSHEET_PANELS,
   TABLE_SETTINGS_PANEL,
   withBandingOnOpen,
@@ -255,6 +259,18 @@ export function SpreadsheetSheetParts({
   });
   // Comment threads (review.md "In the grid"): the markers, the hover card's thread, the card and Insert › Comment.
   const comments = useSpreadsheetComments(c, { scope: bridge.scope, goTo, openSheetAt });
+  // View › Comments (review.md "In the grid", D802): the person's view of the threads, and the Comments panel.
+  const commentsShown = useCommentsView();
+  const commentsPanelOpen = panels.open.right === SPREADSHEET_COMMENTS_PANEL.id;
+  const viewComments = commentsViewActions({
+    view: commentsShown,
+    panelOpen: commentsPanelOpen,
+    setView: setCommentsView,
+    openPanel: () => reveal(SPREADSHEET_COMMENTS_PANEL),
+    closePanel: () => panels.close('right'),
+    commenter: comments.marks !== null,
+    insertComment: comments.actions[INSERT_COMMENT],
+  });
   const canInsertChart = c.canShape;
   const bandingActions = useMemo(
     () => ({
@@ -342,6 +358,7 @@ export function SpreadsheetSheetParts({
       ...notes.actions,
       ...editHistory.actions,
       ...comments.actions,
+      ...viewComments,
       ...importing.actions,
       ...printing.actions,
       ...webPage.actions,
@@ -398,7 +415,9 @@ export function SpreadsheetSheetParts({
                               <SheetPivotDetailsContext.Provider value={pivots.showDetails}>
                                 <SheetLinkFollowContext.Provider value={followSheet}>
                                   <SheetNoteOpenContext.Provider value={notes.open}>
-                                    <SheetThreadMarksContext.Provider value={comments.marks}>
+                                    <SheetThreadMarksContext.Provider
+                                      value={commentsShown === 'hide' ? null : comments.marks}
+                                    >
                                       <SheetGrid
                                         elementId={`sheet-${c.sheet.id}`}
                                         actions={actions}

@@ -185,3 +185,50 @@ test('the comments panel lists, narrows, reopens and goes; the keys move between
   await expect(page.getByRole('textbox', { name: 'Name box' })).toHaveValue('D6');
   expectNoPageErrors(pageErrors);
 });
+
+// View › Comments (review.md "In the grid", D802): Hide takes the thread's marker away, kept across a reload; Show
+// All opens the Comments panel, ticked while it is open; Minimise closes it with the marker back.
+test('View › Comments hides the threads, shows them all in the panel, and minimises them', async ({
+  page,
+  pageErrors,
+}) => {
+  test.setTimeout(120_000);
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto('/new?kind=spreadsheet');
+  await page.waitForURL(/\/document\//);
+  await expect(page.locator(READY)).toBeVisible();
+  await select(page, 'B2');
+  await (await officeMenuItem(page, ['Insert', 'Comment'])).click();
+  const draft = page.getByRole('group', { name: 'New comment' });
+  await expect(draft.getByRole('textbox', { name: 'Add a comment' })).toBeFocused();
+  await page.keyboard.type('Check this');
+  await draft.getByRole('button', { name: 'Comment' }).click();
+  await expect(page.locator(MARKER)).toHaveCount(1);
+  await page.keyboard.press('Escape');
+  await select(page, 'E8');
+
+  const choose = async (label: string) =>
+    (await officeMenuItem(page, ['View', 'Comments', label])).click();
+  await choose('Hide Comments');
+  await expect(page.locator(MARKER)).toHaveCount(0);
+  await page.reload();
+  await expect(page.locator(READY)).toBeVisible();
+  await expect(page.locator(MARKER)).toHaveCount(0);
+  await expect(page.getByRole('gridcell', { name: /^B2.*has comment/ })).toHaveCount(0);
+
+  await choose('Show All Comments');
+  const panel = page.getByRole('complementary', { name: 'Comments' });
+  await expect(panel.getByText('Check this')).toBeVisible();
+  await expect(page.locator(MARKER)).toHaveCount(1);
+  const shown = await officeMenuItem(page, ['View', 'Comments', 'Show All Comments']);
+  await expect(shown).toHaveAttribute('aria-checked', 'true');
+  await page.keyboard.press('Escape');
+  await page.keyboard.press('Escape');
+  await page.keyboard.press('Escape');
+  await page.screenshot({ path: test.info().outputPath('spreadsheet-comments-show-all.png') });
+
+  await choose('Minimise Comments');
+  await expect(panel).toHaveCount(0);
+  await expect(page.locator(MARKER)).toHaveCount(1);
+  expectNoPageErrors(pageErrors);
+});
