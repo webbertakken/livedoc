@@ -72,7 +72,8 @@ it fails only on the keystroke budget above.
 | Longest main-thread task while it is worked out     | 0 ms       | 55 ms        | 121 ms        |
 
 Each finding below is fixed; the table after them is the probe again, twice: with #1284 to #1287, then with every fix
-(2026-12-05); a range spans both runs, and the keystroke at a million cells fell from 64 to 56 ms (p95) with the last two.
+(2026-12-05). A range spans both runs; the keystroke at a million cells fell from 64 to 56 ms (p95) with the
+last two.
 
 - Typing at 50,000 cells missed the keystroke budget (p95 40 ms, slowest 96 ms) while every render asked whether any
   formula imports, reading every cell; it is kept now ([Rules](#rules)).
