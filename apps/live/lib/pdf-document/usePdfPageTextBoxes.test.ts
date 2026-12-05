@@ -38,7 +38,7 @@ describe('a page’s text boxes', () => {
     const view = renderHook(
       ({ editing, by }: { editing: boolean; by: PdfPageDrawer | null }) =>
         usePdfPageTextBoxes({ pageTextBoxes }, 2, by, editing),
-      { initialProps: { editing: false, by: drawer as PdfPageDrawer | null } },
+      { initialProps: { editing: false, by: drawer } },
     );
     await settle();
     expect([view.result.current, pageTextBoxes.mock.calls.length]).toEqual([null, 0]);
