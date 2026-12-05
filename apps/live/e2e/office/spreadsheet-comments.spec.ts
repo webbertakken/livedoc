@@ -1,6 +1,7 @@
 import type { Page } from '@playwright/test';
 import { expect, expectNoPageErrors, pageOwnerHeaders, test } from '../fixtures';
 import { officeMenuItem } from './office-menus';
+import { cellCentre } from './sheet-cells';
 
 // Comments in a spreadsheet (docs/specs/029-sheets/review.md "In the grid", "Who may do what"): Insert › Comment on a
 // range opens a new thread's card beside it and Comment starts the thread, its top-left cell marked orange; resting on
@@ -17,15 +18,6 @@ async function select(page: Page, range: string) {
   const nameBox = page.getByRole('textbox', { name: 'Name box' });
   await nameBox.fill(range);
   await nameBox.press('Enter');
-}
-
-// A cell's centre on the screen, from its drawn column and row headers.
-async function cellCentre(page: Page, col: number, row: number) {
-  const drawn = (role: string, axis: string, n: number) =>
-    page.locator(`[role="${role}"][aria-${axis}index="${n}"]:not(.sr-only *)`).boundingBox();
-  const letter = await drawn('columnheader', 'col', col);
-  const number = await drawn('rowheader', 'row', row);
-  return { x: letter!.x + letter!.width / 2, y: number!.y + number!.height / 2 };
 }
 
 test('a comment on cells is added, replied to by a Participant, and resolved', async ({

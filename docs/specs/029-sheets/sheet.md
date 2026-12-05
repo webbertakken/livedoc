@@ -357,6 +357,8 @@ A finger has no hover and no right button, and its drag pans the cells, so selec
 - While a finger selects (from the hold or the grip until it lifts) the page never scrolls under it; a second finger
   is never a hold (it is the pinch, the canvas's or the browser's).
 - The release that ends a finger's selection is not a tap.
+- A tap is known by the press that made it, never by its click alone: Safari says a finger's click came from a
+  mouse, so a tap on an iPhone or iPad selects as it does everywhere else.
 - The cells take no text selection or callout from a long press; the cell editor still selects its own text.
 
 ### Editing
