@@ -53,7 +53,7 @@ import { useSheetCopyTo } from './useSheetCopyTo';
 import { useSheetFormLinks } from './useSheetFormLinks';
 import { useSpreadsheetCards } from './useSpreadsheetCards';
 import { useProtectionWarnings } from './useProtectionWarnings';
-import { createProtectSheetChannel, ProtectSheetContext } from './protect-sheet-channel';
+import { createSheetTabChannel, SheetTabContext } from './sheet-tab-channel';
 import { hiddenTabIds, useSheetTabLooks } from './useSheetTabLooks';
 import { SheetBarActionsContext, useSheetBarActions } from './useSheetBarActions';
 import { SheetStepContext, SurfaceRedoContext, useSheetStep } from './spreadsheet-surface-keys';
@@ -130,7 +130,7 @@ export function SpreadsheetSurface({
   const formulas = useShowFormulas();
   const protectedShown = useShowProtected();
   // A sheet tab's Protect Sheet reaches the open sheet's panel (data-tools.md "Protected ranges").
-  const [protectSheet] = useState(createProtectSheetChannel);
+  const [sheetTab] = useState(createSheetTabChannel);
   // View › Full Screen, the person's own for the page (surface.md "Layout", D188).
   const fullScreen = useSpreadsheetFullScreen();
   // Each tab's colour and whether it is hidden, from its sheet (spreadsheet.md "Sheets in the sheet bar", D177).
@@ -220,7 +220,7 @@ export function SpreadsheetSurface({
           </div>
           <LinkDocumentsContext.Provider value={documents ?? NO_DOCUMENTS}>
             <SpreadsheetThemeProvider value={theme}>
-              <ProtectSheetContext.Provider value={protectSheet}>
+              <SheetTabContext.Provider value={sheetTab}>
                 <NamedFunctionsProvider value={namedFunctions}>
                   <SheetBarActionsContext.Provider value={sheetBar}>
                     <OfficeBindingsContext.Provider value={channel}>
@@ -273,7 +273,7 @@ export function SpreadsheetSurface({
                     />
                   </SheetBarActionsContext.Provider>
                 </NamedFunctionsProvider>
-              </ProtectSheetContext.Provider>
+              </SheetTabContext.Provider>
             </SpreadsheetThemeProvider>
           </LinkDocumentsContext.Provider>
           <ImportReportDialog documentId={scope.documentId} />
