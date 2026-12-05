@@ -2,6 +2,8 @@
 // load it (a browser's worker fetches the same file as an asset).
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import * as zlib from 'node:zlib';
 import {
   CryptoKeySigner,
@@ -19,6 +21,7 @@ import * as asn1js from 'asn1js';
 import * as pkijs from 'pkijs';
 import type { PdfDocumentInfo } from '../engine-contract';
 import { loadTypesetter } from '../engine/typesetter';
+import { readCertificateFile, signWithCertificate } from '../engine/certificate-signing';
 import { PageName } from '../page-name';
 import { PdfPermissions } from '../permissions';
 
@@ -726,6 +729,28 @@ export async function signedThenMarkedPdf(): Promise<Uint8Array<ArrayBuffer>> {
   const pdf = await PDF.load(await signedPdf());
   pdf.getPages()[0]!.addSquareAnnotation({ rect: { x: 72, y: 600, width: 120, height: 60 } });
   return (await pdf.save({ incremental: true })) as Uint8Array<ArrayBuffer>;
+}
+/**
+ * One page signed visibly by the test signer's certificate file (Ada Lovelace, password `livedoc`) in a box at
+ * 72, 600 to 252, 654, its field `Signature_1`, at 17:20 UTC on 4 December 2026.
+ */
+export async function visiblySignedPdf(): Promise<Uint8Array<ArrayBuffer>> {
+  const now = new Date(Date.UTC(2026, 11, 4, 17, 20));
+  const file = new Uint8Array(
+    readFileSync(join(dirname(fileURLToPath(import.meta.url)), 'certificates', 'signer.p12')),
+  );
+  const read = await readCertificateFile(file, 'livedoc', now);
+  if (!read.ok) throw new Error(read.reason);
+  const made = await signWithCertificate(await textPdf(1), read.signer, {
+    reason: 'I approve',
+    now,
+    visible: {
+      place: { kind: 'box', page: 0, rect: [72, 600, 252, 654] },
+      lines: ['Signed by Ada Lovelace', 'Reason: I approve'],
+    },
+  });
+  if (!made.ok) throw new Error(made.reason);
+  return made.bytes;
 }
 export { taggedPdf } from './tagged';
 export {

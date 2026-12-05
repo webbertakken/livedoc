@@ -2,7 +2,8 @@
 // "Verification information when signing"): LibPDF writes the DSS as the revision after the signature's, whatever it
 // gathered. Where no issuer gave revocation data, that revision is dropped, so the file ends where the newest
 // signature's own revision does (its byte range's end) and is said to have no verification information.
-import { PdfArray, type PDF } from '@libpdf/core';
+import type { PDF } from '@libpdf/core';
+import { signedEnd, signedFields } from './signed-fields';
 import {
   gatheredAny,
   relayRevocation,
@@ -13,13 +14,8 @@ import {
 /** Where the newest signature's own revision ends: the end of the byte range that reaches furthest. */
 function newestSignatureEnd(pdf: PDF): number | null {
   let end: number | null = null;
-  for (const field of pdf.getForm()?.getSignatureFields() ?? []) {
-    const range = field.getSignatureDict()?.get('ByteRange');
-    if (!(range instanceof PdfArray) || range.length !== 4) continue;
-    const [, , start, length] = range
-      .toArray()
-      .map((item) => (item.type === 'number' ? item.value : NaN));
-    const reach = (start ?? NaN) + (length ?? NaN);
+  for (const field of signedFields(pdf)) {
+    const reach = signedEnd(field);
     if (Number.isSafeInteger(reach) && (end === null || reach > end)) end = reach;
   }
   return end;

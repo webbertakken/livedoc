@@ -6,7 +6,7 @@
 // certificate and Download certificate; View signed version opens the file as it stood. Read-only for every role, but
 // for a row's Add verification information, an Editor's and a Participant's where the host names an authority
 // (signing.md "Its button").
-import { useEffect, useId, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import {
   lucideCircleCheck,
   lucideCircleHelp,
@@ -21,6 +21,7 @@ import {
   type SignatureCheck,
 } from '@livedoc/pdf-documents';
 import { Glyph, Prims } from '@livedoc/ui';
+import { OFFICE_PANEL_START } from '@/components/office/OfficePanel';
 import { debugLog } from '@/lib/debug-log';
 import { downloadBlob } from '@/lib/download-blob';
 import {
@@ -54,9 +55,12 @@ function SignatureRow({
   onViewVersion,
   changes,
   onReadChanges,
+  start,
 }: {
   signature: FileSignature;
   at: number;
+  /** The row the panel's focus starts at: the one a visible signature's button opened. */
+  start: boolean;
   /** What changed after it, once read; none while reading or not yet asked. */
   changes: LaterChangesRead | undefined;
   /** Reads what changed after it; asked again, nothing. */
@@ -76,8 +80,10 @@ function SignatureRow({
     <li
       aria-label={row.label}
       data-pdf-signature={at}
+      tabIndex={-1}
+      {...(start ? { [OFFICE_PANEL_START]: '' } : {})}
       data-pdf-signature-check={signature.check}
-      className="flex flex-col gap-1 rounded-control px-2 py-2"
+      className="flex flex-col gap-1 rounded-control px-2 py-2 outline-none focus-visible:ring-2 focus-visible:ring-(--office-focus)"
     >
       <span className="flex items-start gap-2 text-body font-medium">
         <span aria-hidden="true" className="mt-0.5 flex shrink-0 text-(--office-icon)">
@@ -223,7 +229,13 @@ export function PdfSignaturesPanel({
   /** A row's Add verification information; null where it is not offered. */
   verificationAdding?: PdfVerificationAdding | null;
 }) {
-  const { read, readChanges } = signatures;
+  const { read, readChanges, focused } = signatures;
+  // signing.md "The page button": the row a visible signature's button opened takes focus.
+  const list = useRef<HTMLUListElement | null>(null);
+  useEffect(() => {
+    if (focused)
+      list.current?.querySelector<HTMLElement>(`[data-pdf-signature="${focused.at}"]`)?.focus();
+  }, [focused]);
   // signing.md "The signatures panel": what changed after each of the first rows, read as the panel shows them.
   const listed = read.phase === 'ready' ? read.signatures : null;
   useEffect(() => {
@@ -260,7 +272,7 @@ export function PdfSignaturesPanel({
   };
 
   return (
-    <ul aria-label="Signatures" className="flex flex-col gap-1 py-1">
+    <ul ref={list} aria-label="Signatures" className="flex flex-col gap-1 py-1">
       {read.signatures.map((signature, at) => (
         <SignatureRow
           key={at}
@@ -272,6 +284,7 @@ export function PdfSignaturesPanel({
           onViewVersion={onViewVersion}
           changes={signatures.changes.get(at)}
           onReadChanges={readChanges}
+          start={focused?.at === at}
         />
       ))}
     </ul>

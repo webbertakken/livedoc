@@ -29,6 +29,7 @@ import { pictureFieldsOf } from './picture-fields';
 import { layersOf, openWriter } from './writer';
 import { namedByDss } from './dss-names';
 import { fileReading } from './later-changes-read';
+import { fieldOfRange, signedFields } from './signed-fields';
 import { LaterChanges } from '../later-changes';
 
 /**
@@ -309,6 +310,7 @@ export function pdfEngineOver(
         file,
         held.map(({ contents }) => contents),
       );
+      const fields = signedFields(await writer());
       return held.map(({ read, contents }, at) =>
         FileSignature.of(
           read,
@@ -318,6 +320,7 @@ export function pdfEngineOver(
           checks[at]!,
           stamps[at] ?? null,
           named[at] ?? false,
+          fieldOfRange(fields, read.byteRange),
         ),
       );
     },

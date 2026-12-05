@@ -81,3 +81,16 @@ describe('what changed after a signature', () => {
     expect(engine.laterChanges).toHaveBeenCalledTimes(2);
   });
 });
+
+// signing.md "The page button": a visible signature's button asks its row to take focus, each time anew.
+describe('a row asked to take focus', () => {
+  it('is the one asked, counted each time', () => {
+    const engine = engineWith(async () => null);
+    const { result } = renderHook(() => usePdfSignatures(engine, 'key-1'));
+    expect(result.current.focused).toBeNull();
+    act(() => result.current.focusRow(2));
+    expect(result.current.focused).toEqual({ at: 2, n: 1 });
+    act(() => result.current.focusRow(2));
+    expect(result.current.focused).toEqual({ at: 2, n: 2 });
+  });
+});

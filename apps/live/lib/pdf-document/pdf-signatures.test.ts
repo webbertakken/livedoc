@@ -8,6 +8,7 @@ import {
   signedNotice,
   signedVersionLine,
   laterChangeLines,
+  signedFieldName,
 } from './pdf-signatures';
 
 const ada = {
@@ -30,6 +31,7 @@ const signature = (over: Partial<FileSignature> = {}): FileSignature => ({
   check: 'intact',
   timeStamp: null,
   verificationInformation: false,
+  field: null,
   ...over,
 });
 
@@ -242,6 +244,25 @@ describe('the changes after a signature, in words', () => {
 
   it('says there are other changes where none it lists is found', () => {
     expect(laterChangeLines(none)).toEqual(['Other changes LiveDoc can’t list']);
+  });
+});
+
+// "The page button": a visible signature's button is named by its signer, time and state.
+describe('a visible signature’s button', () => {
+  const field = { name: 'Signature_1', label: '' };
+
+  it('is named by its signer, its time and its state', () => {
+    expect(signedFieldName(field, signature(), words)).toBe(
+      'Signed by Ada Lovelace, Analytical Engines, 21 Nov 2026, 14:02: Not changed since it was signed',
+    );
+    expect(signedFieldName(field, signature({ time: '', check: 'changed' }), words)).toBe(
+      'Signed by Ada Lovelace, Analytical Engines: The signed content was changed',
+    );
+  });
+
+  it('is named by its field where no signature is its', () => {
+    expect(signedFieldName(field, null)).toBe('Signed field Signature_1');
+    expect(signedFieldName({ ...field, label: 'Tenant' }, null)).toBe('Signed field Tenant');
   });
 });
 
