@@ -55,15 +55,22 @@ test('a stamp and a Text made on a page the file turns read upright', async ({
   await page.screenshot({ path: test.info().outputPath('pdf-page-turn-marks.png') });
 
   // Selected, the stamp's Angle reads 0: upright as the page reads.
+  await page.locator('[data-pdf-pages]').focus();
   await page.keyboard.press('v');
+  await expect(page.locator('[data-pdf-tool]')).toHaveAttribute('data-pdf-tool', 'select');
   await page.mouse.click(stamp.x + stamp.width / 2, stamp.y + stamp.height / 2);
   await (await officeMenuItem(page, ['Format', 'Properties'])).click();
   const panel = page.getByRole('complementary', { name: 'Properties' });
   await expect(panel.getByLabel('Angle')).toHaveValue('0');
   await page.screenshot({ path: test.info().outputPath('pdf-page-turn-angle.png') });
 
-  // Downloaded: both stand at the page's turn in the file.
+  // Downloaded: the Stamp and the FreeText each stand at the page's turn in the file.
   const added = (await downloadedPdf(page)).subarray(stored.length).toString('latin1');
-  expect(added.match(/\/Rotate 90/g)?.length).toBe(2);
+  const objects = added.split(/\bendobj\b/);
+  for (const subtype of ['Stamp', 'FreeText']) {
+    const annotation = objects.filter((object) => object.includes(`/Subtype /${subtype}`));
+    expect(annotation).toHaveLength(1);
+    expect(annotation[0]).toContain('/Rotate 90');
+  }
   expectNoPageErrors(pageErrors);
 });
