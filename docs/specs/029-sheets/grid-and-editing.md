@@ -79,6 +79,10 @@ Ctrl+Alt+Shift+M moves focus out of the grid to the toolbar (default, D137).
 - `=` starts a formula. While typing: each reference and its range share a colour; clicking or arrowing in the grid
   inserts a reference (point mode) at the caret; F4 cycles `$` anchors; the function help card shows (Shift+F1 hides
   it, F1 makes it compact); names autocomplete (Tab or Enter takes one).
+- **Range selection**: while it is on, the arrows point at cells wherever a reference can go, Shift growing the
+  reference into a range; off, they move the caret through the text. It starts on in an edit begun by typing over a
+  cell and off in one begun by Enter, F2, a double-click or the formula bar, and F2 or Ctrl+E in a formula switches
+  it for the rest of the edit, as Google's does; in a draft that is no formula the keys do nothing (default, D814).
 - Ctrl+Shift+Enter wraps the formula in `ARRAYFORMULA`: `=A1:A3*2` becomes `=ARRAYFORMULA(A1:A3*2)`, the edit kept
   open with the caret at its end. A formula wrapped already, or a draft that is no formula, is saved as Ctrl+Enter
   saves it (default, D140).

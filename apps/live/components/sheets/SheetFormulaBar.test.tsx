@@ -6,6 +6,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { SHEET_ID, makeSheet, renderSheet, type SheetHarness } from './sheet-ui-test-utils';
 import { SheetFormulaBar } from './SheetFormulaBar';
 import { SheetNavigationContext } from './sheet-navigation';
+import { resetFormulaBarHeight } from './useFormulaBarHeight';
 
 vi.mock('@/lib/telemetry', () => ({ track: vi.fn() }));
 
@@ -23,6 +24,7 @@ describe('the formula bar', () => {
   let h: SheetHarness;
   let grid: HTMLDivElement;
   beforeEach(async () => {
+    resetFormulaBarHeight();
     h = await makeSheet({
       cells: { A1: '=1+1', A2: 'two\nlines', B1: '=SEQUENCE(3)', C1: 'plain' },
     });
@@ -133,6 +135,33 @@ describe('the formula bar', () => {
     expect(Number(fx().getAttribute('rows'))).toBeLessThanOrEqual(2);
     fireEvent.doubleClick(handle);
     expect(fx().getAttribute('rows')).toBe('1');
+  });
+
+  // The steps themselves, within a third of the grid, are useFormulaBarHeight.test.tsx's; jsdom's grid has no height.
+  it('takes Ctrl+Down and Ctrl+Up in its input as its height, read-only too (surface.md D815)', () => {
+    show(h, { canEdit: false });
+    expect(fireEvent.keyDown(fx(), { key: 'ArrowDown', ctrlKey: true })).toBe(false);
+    expect(fireEvent.keyDown(fx(), { key: 'ArrowUp', ctrlKey: true })).toBe(false);
+    expect(fireEvent.keyDown(fx(), { key: 'ArrowUp' })).toBe(true);
+  });
+
+  it('takes them in an edit too, the draft and the edit kept', () => {
+    show(h, { at: 'C1' });
+    withGrid();
+    fireEvent.focus(fx());
+    expect(fireEvent.keyDown(fx(), { key: 'ArrowDown', ctrlKey: true })).toBe(false);
+    expect(h.ctl().editing).toMatchObject({ origin: 'bar', draft: 'plain' });
+    expect(h.ctl().selection.active).toEqual({ r: 0, c: 2 });
+  });
+
+  it('points from its own cell with range selection switched on by F2 (grid-and-editing.md D814)', () => {
+    show(h, { at: 'C1' });
+    withGrid();
+    fireEvent.focus(fx());
+    fireEvent.change(fx(), { target: { value: '=', selectionStart: 1 } });
+    fireEvent.keyDown(fx(), { key: 'F2' });
+    fireEvent.keyDown(fx(), { key: 'ArrowDown' });
+    expect(h.ctl().editing?.draft).toBe('=C2');
   });
 
   // docs/specs/029-sheets/sheet.md "Named Ranges": naming is an Editor's; a Participant writes cells only, and still

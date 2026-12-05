@@ -25,6 +25,9 @@ import { inputTextAt, type SheetActions } from './useSheetActions';
 import { goToNamed, listedNames, otherLayouts } from './named-ranges';
 import { useSheetNavigation, type OpenSheetAt } from './sheet-navigation';
 import type { FormulaInput } from './useFormulaInput';
+import { formulaKey } from './formula-keys';
+import { currentOfficePlatform } from '@/lib/office/office-platform';
+import { debugLog } from '@/lib/debug-log';
 
 // The named range that is exactly `range`, if one is.
 function nameOfRange(layout: SheetLayout, range: GridRange): string | null {
@@ -92,7 +95,17 @@ export function SheetFormulaBar({
     : owner
       ? inputTextAt(c, owner.r, owner.c)
       : inputTextAt(c, r, col);
-  const { lines, max, handle } = useFormulaBarHeight(shown, c.view.height);
+  const { lines, max, handle, step } = useFormulaBarHeight(shown, c.view.height);
+  // Ctrl+Up and Ctrl+Down in the input step the bar's height (surface.md "Formula bar", D815); true when taken.
+  const resized = (e: React.KeyboardEvent<HTMLTextAreaElement>): boolean => {
+    const own = formulaKey(e, currentOfficePlatform().platform);
+    if (own !== 'barTaller' && own !== 'barShorter') return false;
+    e.preventDefault();
+    e.stopPropagation();
+    step(own === 'barTaller' ? 1 : -1);
+    debugLog('[sheet] formula bar resized', { key: own });
+    return true;
+  };
   useEffect(() => {
     if (editing?.origin === 'bar') barRef.current?.focus();
   }, [editing?.origin]);
@@ -178,7 +191,9 @@ export function SheetFormulaBar({
               spellCheck={false}
               rows={lines}
               onChange={input.onChange}
-              onKeyDown={input.onKeyDown}
+              onKeyDown={(e) => {
+                if (!resized(e)) input.onKeyDown(e);
+              }}
               onSelect={(e) => input.setCaret(e.currentTarget.selectionStart ?? 0)}
               className="relative block w-full resize-none bg-transparent px-1 py-1.5 font-mono outline-none"
               style={{ color: 'transparent', caretColor: c.palette.text }}
@@ -210,6 +225,7 @@ export function SheetFormulaBar({
               if (c.canEdit && !owner && !editing) actions.startEdit('bar');
             }}
             onChange={() => {}}
+            onKeyDown={resized}
           />
         )}
       </div>

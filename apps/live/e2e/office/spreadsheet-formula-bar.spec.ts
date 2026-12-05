@@ -198,3 +198,43 @@ test('View › Show › Formula Bar hides the bar, kept across a reload, and sho
   await expect(bar).toBeVisible();
   expectNoPageErrors(pageErrors);
 });
+
+// grid-and-editing.md "Formulas" (D814): F2 or Ctrl+E switches range selection in a formula's edit; surface.md
+// "Formula bar" (D815): Ctrl+Down and Ctrl+Up in the bar's input step its height a line.
+test('range selection by F2 and Ctrl+E, and the bar resized by its keys', async ({
+  page,
+  pageErrors,
+}) => {
+  test.setTimeout(120_000);
+  await page.setViewportSize({ width: 1280, height: 860 });
+  await page.goto('/new?kind=spreadsheet');
+  await page.waitForURL(/\/document\//);
+  await expect(page.locator(READY)).toBeVisible();
+
+  // An edit begun by Enter leaves the arrows to the caret until F2.
+  await select(page, 'B2');
+  await page.keyboard.press('Enter');
+  const cell = page.getByRole('textbox', { name: 'Edit cell B2' });
+  await page.keyboard.type('=SUM(');
+  await page.keyboard.press('ArrowDown');
+  await expect(cell).toHaveValue('=SUM(');
+  await page.keyboard.press('F2');
+  await page.keyboard.press('ArrowDown');
+  await expect(cell).toHaveValue('=SUM(B3');
+  await page.keyboard.press('Control+e');
+  await page.keyboard.press('ArrowDown');
+  await expect(cell).toHaveValue('=SUM(B3');
+  await page.keyboard.press('Escape');
+
+  const bar = page.getByRole('textbox', { name: 'Formula bar' });
+  const handle = page.getByRole('separator', { name: 'Formula bar height' });
+  await bar.click();
+  await expect(handle).toHaveAttribute('aria-valuenow', '1');
+  await page.keyboard.press('Control+ArrowDown');
+  await page.keyboard.press('Control+ArrowDown');
+  await expect(handle).toHaveAttribute('aria-valuenow', '3');
+  await page.keyboard.press('Control+ArrowUp');
+  await expect(handle).toHaveAttribute('aria-valuenow', '2');
+  await page.keyboard.press('Escape');
+  expectNoPageErrors(pageErrors);
+});

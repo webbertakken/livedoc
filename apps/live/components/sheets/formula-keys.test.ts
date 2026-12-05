@@ -26,6 +26,28 @@ describe('formulaKey', () => {
     expect(formulaKey(key('Enter', { shiftKey: true }), 'pc')).toBeNull();
   });
 
+  it('reads F2 and Ctrl+E as range selection, on every platform (grid-and-editing.md D814)', () => {
+    for (const p of ['pc', 'mac', 'chromeos'] as const) {
+      expect(formulaKey(key('F2'), p)).toBe('rangeSelection');
+      expect(formulaKey(key('e', { ctrlKey: true }), p)).toBe('rangeSelection');
+      expect(formulaKey(key('E', { ctrlKey: true, shiftKey: true }), p)).toBeNull();
+      expect(formulaKey(key('e', { metaKey: true }), p)).toBeNull();
+      expect(formulaKey(key('F2', { shiftKey: true }), p)).toBeNull();
+    }
+  });
+
+  it('reads the formula bar’s resize keys as the platform gives them (surface.md D815)', () => {
+    expect(formulaKey(key('ArrowUp', { ctrlKey: true }), 'pc')).toBe('barShorter');
+    expect(formulaKey(key('ArrowDown', { ctrlKey: true }), 'pc')).toBe('barTaller');
+    expect(formulaKey(key('ArrowDown', { ctrlKey: true, altKey: true }), 'mac')).toBe('barTaller');
+    expect(formulaKey(key('ArrowUp', { ctrlKey: true, shiftKey: true }), 'chromeos')).toBe(
+      'barShorter',
+    );
+    expect(formulaKey(key('ArrowUp', { ctrlKey: true }), 'mac')).toBeNull();
+    expect(formulaKey(key('ArrowUp', { ctrlKey: true, shiftKey: true }), 'pc')).toBeNull();
+    expect(formulaKey(key('ArrowUp'), 'pc')).toBeNull();
+  });
+
   it('reads a bare F4 as the anchors, and leaves every other key', () => {
     expect(formulaKey(key('F4'), 'pc')).toBe('anchors');
     expect(formulaKey(key('F4', { altKey: true }), 'pc')).toBeNull();

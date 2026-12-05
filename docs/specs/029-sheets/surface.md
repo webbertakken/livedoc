@@ -112,7 +112,9 @@ Left to right, a hairline between the groups:
 - **fx** then the **input**: the active cell's input as typed; editing there is editing the cell. It grows to show
   a long input, up to three lines, then scrolls; its foot is a handle (a `separator`, moved by a drag or Up and
   Down) that sets its height in lines, from one to as many as a third of the grid holds, kept for the page; a
-  double-click on the handle gives the height back to the input (default, D130).
+  double-click on the handle gives the height back to the input (default, D130). Ctrl+Up and Ctrl+Down (Ctrl+Option
+  on a Mac, Ctrl+Shift on ChromeOS) in the bar's input step its height a line, as Up and Down on the handle do; heard
+  only there, as Ctrl+Up in the grid goes to the data's edge (default, D815).
 - While a formula is typed, the bar and the cell colour each reference and its range alike, show the function help
   card (its syntax, the argument being typed in bold, a summary and an example) and offer autocomplete of
   function and named range names ([Grid and editing](grid-and-editing.md#formulas)).
@@ -244,6 +246,8 @@ Phone and tablet are the office shell's ([Office shell](../004-interface-design/
   (default).
 - **D813** The function help card made compact by F1: The syntax alone, kept for the person in their browser until F1
   or the chevron again, apart from whether it shows (default).
+- **D815** Resize formula bar's keys: Heard in the bar's input only, a line a press within D130's range, held for the
+  page as a drag is (default).
 - **D801** View › Show › Formula Bar: The person's own, kept in their browser; hidden, cells are edited in place and F6
   skips the bar; anyone may hide it (default).
 - **D132** The summary with no number selected: Count, whatever the pick (default).
@@ -262,6 +266,8 @@ Phone and tablet are the office shell's ([Office shell](../004-interface-design/
   any other draft is saved as Ctrl+Enter saves it (default).
 - **D141** Show › Formulas: The person's own view, across the sheets while the page is open, never saved; formula
   cells only, left-aligned (default).
+- **D814** Range selection in a formula's edit: On when begun by typing, off otherwise; F2 or Ctrl+E switches it for the
+  edit, a formula's only; on in the formula bar too, pointing from the active cell (default).
 - **D142** Paste Special › Transposed: Once, never repeated over a larger selection; formulas shift by where each
   cell lands (default).
 - **D143** Pasting rules: Those over the copied cells, cut to them, as new rules; a custom formula shifts, a
