@@ -20,21 +20,34 @@ export type PdfPageThreads = {
   readonly placed: PdfPlacedDraft | null;
 };
 
-/** A placed mark's draft as its page shows it: its shape where it will be placed, in its first look. */
-export type PdfPlacedDraft = TextMarkLook & { readonly page: number; readonly shape: MarkShape };
+/**
+ * A placed mark's draft as its page shows it: its shape where it will be placed, in its first look, and the turn it will
+ * stand at on a page the file turns (marks.md "On a page the file turns").
+ */
+export type PdfPlacedDraft = TextMarkLook & {
+  readonly page: number;
+  readonly shape: MarkShape;
+  readonly turn?: number;
+};
 
 /** Where a Note's or an Insert text's draft shows its glyph (marks.md "Making a mark"); null for any other draft. */
 export function placedDraftOf(draft: PdfThreadDraft | null): PdfPlacedDraft | null {
   if (draft && 'at' in draft) {
-    const rect = placeNote(draft.at, draft.box);
+    const { rect, turn } = placeNote(draft.at, draft.reading);
     return {
       page: draft.page,
       shape: { kind: 'note', rect, colour: NOTE_LOOK.colour },
+      ...(turn ? { turn } : {}),
       ...NOTE_LOOK,
     };
   }
   if (draft && 'insert' in draft)
-    return { page: draft.page, shape: { kind: 'insert', rect: draft.insert.rect }, ...INSERT_LOOK };
+    return {
+      page: draft.page,
+      shape: { kind: 'insert', rect: draft.insert.rect },
+      ...(draft.insert.turn ? { turn: draft.insert.turn } : {}),
+      ...INSERT_LOOK,
+    };
   return null;
 }
 

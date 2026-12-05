@@ -10,7 +10,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   PDF_FILL_MARK_COLOUR,
   PdfLiveChanges,
-  type Box,
+  type PageReading,
   type FillTextOpening,
   type PagePoint,
   type TypedMarkKind,
@@ -52,7 +52,9 @@ export type PdfPageTyping = {
   // The mark being typed, which the page leaves to the box; null while none is.
   readonly id: string | null;
   // Where a press opens a fill Text, asked of the page's lines, boxes and text; absent or null for any other tool.
-  readonly fill?: ((index: number, at: PagePoint, page: Box) => Promise<TypedOpening>) | null;
+  // `at` and what it opens are as the page reads (marks.md "On a page the file turns").
+  readonly fill?:
+    ((index: number, at: PagePoint, reading: PageReading) => Promise<TypedOpening>) | null;
 };
 
 /** The box being typed in: its page, its mark's id, its step, whether the mark stands, and whether it was refused. */
@@ -86,7 +88,7 @@ export function usePdfTyping({
   inHand: TypedMarkKind | null;
   onProblem: (problem: string | null) => void;
   // How the fill marks' Text opens at a press, while it is in hand; null for the Text and Callout tools.
-  fill?: ((index: number, at: PagePoint, page: Box) => Promise<FillTextOpening>) | null;
+  fill?: ((index: number, at: PagePoint, reading: PageReading) => Promise<FillTextOpening>) | null;
 }) {
   const filling = fill !== null;
   // The look a box is typed and made in: a fill Text's a form's ink, opaque; else its tool's.
@@ -174,8 +176,8 @@ export function usePdfTyping({
   const opens = useMemo(
     () =>
       fill
-        ? async (index: number, at: PagePoint, page: Box): Promise<TypedOpening> => {
-            const opened = await fill(index, at, page);
+        ? async (index: number, at: PagePoint, reading: PageReading): Promise<TypedOpening> => {
+            const opened = await fill(index, at, reading);
             return {
               kind: 'text',
               at: { x: opened.left, y: opened.top },

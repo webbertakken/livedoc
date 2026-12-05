@@ -105,7 +105,7 @@ export function usePdfPinnedFileTool({
           {
             page: page.name,
             stored: { blob: ready.storedFile, pages: ready.pages.length },
-            box: reading.page,
+            reading,
           },
           at,
           { author, authorKey, now: Date.now(), id: crypto.randomUUID() },

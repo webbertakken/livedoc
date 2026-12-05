@@ -267,3 +267,41 @@ describe('a Callout standing turned, reached', () => {
     expect(MarkHit.at([turned], { x: 290, y: 320 }, 2)).toBeNull();
   });
 });
+
+// marks.md "On a page the file turns": a Note's, an Insert text's and a Pinned file's glyph stands at its page's turn,
+// about its box's middle; none is turned by a person.
+describe('a glyph standing at its page’s turn', () => {
+  const glyphs = (turn?: number) => [
+    Mark.note({ ...base, id: 'n', rect: [100, 100, 124, 124], ...(turn ? { turn } : {}) })!,
+    Mark.insert({
+      ...base,
+      id: 'i',
+      rect: [100, 100, 106, 112],
+      text: 'word',
+      ...(turn ? { turn } : {}),
+    })!,
+    Mark.pinned({
+      ...base,
+      id: 'p',
+      rect: [100, 100, 124, 124],
+      file: { key: 'ab'.repeat(32) as never, name: 'a.txt', size: 1, type: 'text/plain' },
+      ...(turn ? { turn } : {}),
+    })!,
+  ];
+
+  it.each([90, 180, 270])('holds its turn, yet is not turned by a person: %i', (turn) => {
+    for (const glyph of glyphs(turn)) {
+      expect(glyph).toHaveProperty('turn', turn);
+      expect(MarkTurn.angleOf(glyph)).toBe(turn);
+      expect(Mark.turns(glyph)).toBeNull();
+    }
+    expect(glyphs().every((glyph) => !('turn' in glyph))).toBe(true);
+  });
+
+  it('is bounded and reached by its box as it shows', () => {
+    const [, insert] = glyphs(90);
+    // Turned a quarter about (103, 106), the caret's box shows 12 wide and 6 high.
+    expect(Mark.bounds(insert!)).toEqual([97, 103, 109, 109]);
+    expect(MarkHit.at([insert!], { x: 98, y: 106 }, 0)?.id).toBe('i');
+  });
+});

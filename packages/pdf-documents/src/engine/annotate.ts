@@ -331,8 +331,12 @@ function annotateNote(pdf: PDF, page: PDFPage, mark: NoteMark): PdfDict {
     rect: rectOf(mark.rect),
     icon: NOTE_FILE_NAMES[mark.glyph ?? 'comment'],
   }).dict;
-  dict.set('AP', streamOf(pdf, appearanceOf(MarkDrawing.of(mark), mark)));
-  dict.set('Rect', boxArray(mark.rect));
+  dict.set(
+    'AP',
+    streamOf(pdf, appearanceOf(MarkDrawing.of(mark), mark), null, MarkTurn.matrix(mark)),
+  );
+  dict.set('Rect', boxArray(Mark.shownBox(mark)));
+  rotateOf(dict, mark.turn);
   dict.set('C', new PdfArray([1, 3, 5].map((at) => PdfNumber.of(channelOf(mark.colour, at)))));
   return dict;
 }
@@ -451,12 +455,13 @@ function annotateInsert(pdf: PDF, page: PDFPage, mark: InsertMark): PdfDict {
   const dict = PdfDict.of({
     Type: PdfName.of('Annot'),
     Subtype: PdfName.of('Caret'),
-    Rect: boxArray(mark.rect),
+    Rect: boxArray(Mark.shownBox(mark)),
     Sy: PdfName.of('None'),
     C: new PdfArray([1, 3, 5].map((at) => PdfNumber.of(channelOf(mark.colour, at)))),
     F: PdfNumber.of(PRINT),
-    AP: streamOf(pdf, appearanceOf(MarkDrawing.of(mark), mark)),
+    AP: streamOf(pdf, appearanceOf(MarkDrawing.of(mark), mark), null, MarkTurn.matrix(mark)),
   });
+  rotateOf(dict, mark.turn);
   const list = page.dict.getArray('Annots');
   if (list) list.push(pdf.register(dict));
   else page.dict.set('Annots', PdfArray.of(pdf.register(dict)));
@@ -486,7 +491,7 @@ function annotatePinned(pdf: PDF, page: PDFPage, mark: PinnedFileMark, bytes: Ui
   const dict = PdfDict.of({
     Type: PdfName.of('Annot'),
     Subtype: PdfName.of('FileAttachment'),
-    Rect: boxArray(mark.rect),
+    Rect: boxArray(Mark.shownBox(mark)),
     Name: PdfName.of('Paperclip'),
     C: new PdfArray([1, 3, 5].map((at) => PdfNumber.of(channelOf(mark.colour, at)))),
     F: PdfNumber.of(PRINT),
@@ -497,8 +502,9 @@ function annotatePinned(pdf: PDF, page: PDFPage, mark: PinnedFileMark, bytes: Ui
       EF: PdfDict.of({ F: pdf.register(embedded) }),
     }),
     [PINNED_FILE_KEY]: PdfString.fromString(file.key),
-    AP: streamOf(pdf, appearanceOf(MarkDrawing.of(mark), mark)),
+    AP: streamOf(pdf, appearanceOf(MarkDrawing.of(mark), mark), null, MarkTurn.matrix(mark)),
   });
+  rotateOf(dict, mark.turn);
   const list = page.dict.getArray('Annots');
   if (list) list.push(pdf.register(dict));
   else page.dict.set('Annots', PdfArray.of(pdf.register(dict)));

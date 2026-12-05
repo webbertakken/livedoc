@@ -7,12 +7,11 @@
 // is usePdfMarkTools'; the Fill mark control's actions are usePdfToolControl's.
 import { useCallback, useMemo, useRef } from 'react';
 import {
-  type Box,
   FILL_MARK_LABELS,
   FillMark,
   type FillTextOpening,
   type PagePoint,
-  type PageReading,
+  PageReading,
   PageRules,
   type PdfEngine,
   type PdfLimitRefusal,
@@ -77,7 +76,7 @@ export function usePdfFillTool({
   );
 
   const onStamp = useCallback(
-    (index: number, at: PagePoint, _reading: PageReading): Promise<string | null> => {
+    (index: number, onPage: PagePoint, reading: PageReading): Promise<string | null> => {
       if (!isPlacedFillTool(inHand)) return Promise.resolve(null);
       const kind = fillMarkOf(inHand);
       return rulesOf(index)
@@ -87,14 +86,17 @@ export function usePdfFillTool({
             debugLog(`[pdf] mark-refused name=no_page page=${index + 1}`);
             return null;
           }
-          const box = rules ? FillMark.boxAt(rules, at) : null;
-          const mark = FillMark.place(kind, at, box, {
+          // Reckoned as the page reads, then placed back on it (marks.md "On a page the file turns").
+          const at = PageReading.fromPage(reading, onPage);
+          const box = rules ? FillMark.boxAt(FillMark.rulesAsRead(rules, reading), at) : null;
+          const made = FillMark.place(kind, at, box, {
             id: crypto.randomUUID(),
             page: page.name,
             author,
             authorKey,
             createdAt: Date.now(),
           });
+          const mark = made && FillMark.onPage(made, reading);
           const refusal: PdfLimitRefusal | 'no_mark' | null = mark
             ? ready.undo.step({ page: page.name }, () =>
                 addMadeMark(
@@ -131,16 +133,20 @@ export function usePdfFillTool({
     [inHand, onStamp],
   );
   /** How the fill marks' Text opens at a press (fields.md "Placing a fill mark": Text): set to the page's lines and
-   *  boxes and its nearest text; either read failing, opened as though the page had none of it. */
+   *  boxes and its nearest text; either read failing, opened as though the page had none of it. `at` and the opening
+   *  are as the page reads (marks.md "On a page the file turns"). */
   const openText = useCallback(
-    async (index: number, at: PagePoint, page: Box): Promise<FillTextOpening> => {
+    async (index: number, at: PagePoint, reading: PageReading): Promise<FillTextOpening> => {
       const look = engine
-        ? await engine.textLookAt(index, at).catch((error: unknown) => {
-            debugLog(`[pdf] text-look-failed page=${index + 1} ${String(error)}`);
-            return null;
-          })
+        ? await engine
+            .textLookAt(index, PageReading.toPage(reading, at))
+            .catch((error: unknown) => {
+              debugLog(`[pdf] text-look-failed page=${index + 1} ${String(error)}`);
+              return null;
+            })
         : null;
-      const opened = FillMark.textAt((await rulesOf(index)) ?? PageRules.none(), look, at, page);
+      const rules = FillMark.rulesAsRead((await rulesOf(index)) ?? PageRules.none(), reading);
+      const opened = FillMark.textAt(rules, look, at, PageReading.box(reading));
       debugLog(
         `[pdf] fill-text-opened at=${opened.at} face=${look?.face ?? 'none'} size=${Math.round(opened.size * 10) / 10}`,
       );
