@@ -22,7 +22,8 @@ import { cellBox, mergeAt } from './sheet-geometry';
 import { cellColours, isLightColor, resolveFontStack } from '@livedoc/document';
 import { sheetFontStack } from '@/lib/spreadsheet/spreadsheet-fonts';
 import { fontPx } from './SheetCells';
-import { useFunctionHelpHidden } from './function-help-pref';
+import { useFunctionHelpCompact, useFunctionHelpHidden } from './function-help-pref';
+import { FunctionHelpChevron } from './FunctionHelpChevron';
 import { NamedFunctionHint } from './NamedFunctionHint';
 import type { FormulaInput } from './useFormulaInput';
 
@@ -68,6 +69,7 @@ export function FunctionAssist({
   const arg = argumentAt(draft, input.caret, separator, new Set(named.map((f) => f.name)));
   const namedOf = (name: string) => named.find((f) => f.name === name);
   const helpHidden = useFunctionHelpHidden();
+  const compact = useFunctionHelpCompact();
   // A dropdown cell's options matching the typing (data-validation.md "Using a dropdown").
   if (input.options)
     return (
@@ -137,7 +139,9 @@ export function FunctionAssist({
   const ownFn = arg && !Object.prototype.hasOwnProperty.call(FUNCTION_DOCS, arg.name);
   if (arg && ownFn && !helpHidden) {
     const fn = namedOf(arg.name);
-    return fn ? <NamedFunctionHint fn={fn} index={arg.index} separator={separator} /> : null;
+    return fn ? (
+      <NamedFunctionHint fn={fn} index={arg.index} separator={separator} compact={compact} />
+    ) : null;
   }
   if (arg && !helpHidden) {
     const doc = FUNCTION_DOCS[arg.name]!;
@@ -145,13 +149,14 @@ export function FunctionAssist({
     return (
       <div
         role="note"
-        className="absolute left-0 top-full z-20 mt-1 w-80 rounded-menu border px-3 py-2 text-body shadow-lg"
+        className="absolute left-0 top-full z-20 mt-1 w-80 rounded-menu border py-2 pl-3 pr-8 text-body shadow-lg"
         style={{
           backgroundColor: c.palette.surface,
           borderColor: c.palette.border,
           color: c.palette.text,
         }}
       >
+        <FunctionHelpChevron compact={compact} />
         <div className="font-mono">
           {arg.name}(
           {doc.args.map((a, i) => (
@@ -162,12 +167,16 @@ export function FunctionAssist({
           ))}
           )
         </div>
-        <div className="mt-1" style={{ color: c.palette.muted }}>
-          {doc.summary}
-        </div>
-        <div className="mt-1 font-mono text-supporting" style={{ color: c.palette.muted }}>
-          {formulaToLocale(doc.example, syntax)}
-        </div>
+        {compact ? null : (
+          <>
+            <div className="mt-1" style={{ color: c.palette.muted }}>
+              {doc.summary}
+            </div>
+            <div className="mt-1 font-mono text-supporting" style={{ color: c.palette.muted }}>
+              {formulaToLocale(doc.example, syntax)}
+            </div>
+          </>
+        )}
       </div>
     );
   }

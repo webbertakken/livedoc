@@ -31,7 +31,7 @@ import { useSheetController } from './sheet-controller';
 import { dropdownMatches, isDropdownCell, type DropdownMatch } from './rules/dropdown-assist';
 import { columnTexts, completionOf } from './column-autocomplete';
 import { useSheetSuggestionControls } from '@/lib/spreadsheet/sheet-suggestion-controls';
-import { toggleFunctionHelp } from './function-help-pref';
+import { toggleFunctionHelp, toggleFunctionHelpSize } from './function-help-pref';
 import { inputTextAt, type SheetActions } from './useSheetActions';
 
 const ARROWS: Record<string, Dir> = {
@@ -147,10 +147,14 @@ export function useFormulaInput(actions: SheetActions): FormulaInput {
   const onKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
     e.stopPropagation();
     if (!editing) return;
-    // F1 hides the function help card while a formula is typed, and shows it again (surface.md "Formula bar").
-    if (e.key === 'F1' && draft.startsWith('=')) {
+    const own = formulaKey(e, currentOfficePlatform().platform);
+    // Shift+F1 hides the function help card while a formula is typed, and shows it again; F1 makes it compact and
+    // full again (surface.md "Formula bar", D131, D813).
+    if ((own === 'helpShown' || own === 'helpSize') && draft.startsWith('=')) {
       e.preventDefault();
-      toggleFunctionHelp();
+      if (own === 'helpShown') toggleFunctionHelp();
+      else toggleFunctionHelpSize();
+      debugLog('[sheet] function help', { key: own, r: editing.r, c: editing.c });
       return;
     }
     const el = e.currentTarget;
@@ -220,7 +224,6 @@ export function useFormulaInput(actions: SheetActions): FormulaInput {
       actions.cancelEdit();
       return;
     }
-    const own = formulaKey(e, currentOfficePlatform().platform);
     if (own === 'lineBreak') {
       e.preventDefault();
       setDraft(`${draft.slice(0, at)}\n${draft.slice(el.selectionEnd ?? at)}`, at + 1, el);

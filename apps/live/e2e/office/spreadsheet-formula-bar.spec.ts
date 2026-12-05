@@ -2,8 +2,9 @@ import type { Page } from '@playwright/test';
 import { expect, expectNoPageErrors, test } from '../fixtures';
 
 // The formula bar and the selection's summary (plan 0020 Phase 8 box 2; docs/specs/029-sheets/surface.md "Formula
-// bar", "Sheet bar", D129 to D132): the sheet bar sums a selection and lists every kind with its value, a pick kept;
-// text alone counts; the name box's arrow lists the sheet's names and a pick selects one; F1 hides the help card.
+// bar", "Sheet bar", D129 to D132, D813): the sheet bar sums a selection and lists every kind with its value, a pick
+// kept; text alone counts; the name box's arrow lists the sheet's names and a pick selects one; Shift+F1 hides the
+// help card and F1 makes it compact.
 
 const READY = '[data-spreadsheet-surface="ready"]';
 
@@ -78,15 +79,24 @@ test('the sheet bar sums a selection, and the formula bar names and helps', asyn
   await amounts.click();
   await expect(nameBox).toHaveValue('Amounts');
 
-  // F1 hides the function help card while a formula is typed, and shows it again (D131).
+  // Shift+F1 hides the function help card while a formula is typed, and shows it again (D131); F1 makes it compact,
+  // its syntax alone, and the chevron full again (D813).
   await select(page, 'C1');
   await page.keyboard.type('=SUM(');
   const card = page.getByRole('note');
   await expect(card).toContainText('SUM(');
-  await page.keyboard.press('F1');
+  await page.keyboard.press('Shift+F1');
   await expect(card).toHaveCount(0);
-  await page.keyboard.press('F1');
+  await page.keyboard.press('Shift+F1');
   await expect(card).toBeVisible();
+  await expect(card).toContainText('Adds numbers');
+  await page.keyboard.press('F1');
+  await expect(card).not.toContainText('Adds numbers');
+  await expect(card).toContainText('SUM(');
+  await card.getByRole('button', { name: 'Full help' }).click();
+  await expect(card).toContainText('Adds numbers');
+  await page.keyboard.type('1');
+  await expect(page.getByRole('textbox', { name: 'Edit cell C1' })).toHaveValue('=SUM(1');
   await page.keyboard.press('Escape');
   expectNoPageErrors(pageErrors);
 });

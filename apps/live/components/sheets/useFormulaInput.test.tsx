@@ -8,7 +8,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { track } from '@/lib/telemetry';
 import { makeSheet, renderSheet, type SheetHarness } from './sheet-ui-test-utils';
 import { SheetCellEditor } from './SheetCellEditor';
-import { functionHelpHidden } from './function-help-pref';
+import { functionHelpCompact, functionHelpHidden } from './function-help-pref';
 import type { SheetActions } from './useSheetActions';
 import type { FormulaInput } from './useFormulaInput';
 import { writeSheetSuggestionControl } from '@/lib/spreadsheet/sheet-suggestion-controls';
@@ -75,17 +75,39 @@ describe('the formula input', () => {
     expect(active(h)).toEqual({ r: 1, c: 1 });
   });
 
-  it('hides the function help card on F1 and shows it again, in a formula only (surface.md D131)', () => {
+  it('hides the function help card on Shift+F1 and shows it again, in a formula only (surface.md D131)', () => {
     show(h);
     edit('type', '=SUM(');
     expect(screen.getByRole('note')).toBeTruthy();
-    key('F1');
+    key('F1', { shiftKey: true });
     expect(screen.queryByRole('note')).toBeNull();
-    key('F1');
+    key('F1', { shiftKey: true });
     expect(screen.getByRole('note')).toBeTruthy();
     edit('type', 'plain');
-    key('F1');
+    key('F1', { shiftKey: true });
     expect(functionHelpHidden()).toBe(false);
+  });
+
+  it('makes the help card compact on F1 and full again, by its chevron too (surface.md D813)', () => {
+    show(h);
+    edit('type', '=SUM(');
+    const card = () => screen.getByRole('note');
+    expect(card().textContent).toContain('Adds numbers and the numbers in ranges');
+    key('F1');
+    expect(card().textContent).toContain('SUM(');
+    expect(card().textContent).not.toContain('Adds numbers and the numbers in ranges');
+    expect(functionHelpCompact()).toBe(true);
+    const chevron = screen.getByRole('button', { name: 'Full help' });
+    expect(chevron.getAttribute('aria-expanded')).toBe('false');
+    fireEvent.pointerDown(chevron);
+    expect(card().textContent).toContain('Adds numbers and the numbers in ranges');
+    expect(screen.getByRole('button', { name: 'Full help' }).getAttribute('aria-expanded')).toBe(
+      'true',
+    );
+    expect(h.ctl().editing?.draft).toBe('=SUM(');
+    edit('type', 'plain');
+    key('F1');
+    expect(functionHelpCompact()).toBe(false);
   });
 
   it('breaks the line at the caret on Alt+Enter', () => {

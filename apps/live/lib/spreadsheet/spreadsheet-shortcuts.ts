@@ -950,7 +950,7 @@ export const SPREADSHEET_SHORTCUTS: readonly ShortcutRow[] = [
     'Shift+F1',
     'Shift+Fn+F1',
     'Shift+Search+1',
-    'specified',
+    'surface',
   ),
   row(
     'full-or-compact-formula-help',
@@ -959,7 +959,7 @@ export const SPREADSHEET_SHORTCUTS: readonly ShortcutRow[] = [
     'F1',
     'Fn+F1',
     'Search+1',
-    'specified',
+    'surface',
   ),
   row(
     'absolute-relative-references',
