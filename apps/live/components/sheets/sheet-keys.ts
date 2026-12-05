@@ -36,6 +36,8 @@ type SheetKeyCommand =
   | { kind: 'renameSheet' }
   // Alt+Shift+K: All Sheets, the spreadsheet's list of sheets (surface.md "Sheet bar").
   | { kind: 'listSheets' }
+  // Ctrl+E (⌘+E on a Mac) outside an edit: the whole spill of the active cell's array (D820).
+  | { kind: 'selectSpill' }
   // Ctrl+Alt+Shift+M: focus out of the grid (D137).
   | { kind: 'leave' }
   // F4: redo, as Google's; in an edit it cycles a reference's anchors (useFormulaInput).
@@ -128,6 +130,14 @@ export function sheetKey(e: KeyLike, platform: OfficePlatform = 'pc'): SheetKeyC
     return { kind: 'summary' };
   if (e.altKey && e.shiftKey && !mod && !altGraphHeld(e) && e.code === 'KeyK')
     return { kind: 'listSheets' };
+  // Collapse an expanded array formula: Ctrl+E, ⌘+E on a Mac (grid-and-editing.md "Formulas", D820).
+  if (
+    code === 'KeyE' &&
+    !e.shiftKey &&
+    !e.altKey &&
+    (platform === 'mac' ? e.metaKey && !e.ctrlKey : e.ctrlKey && !e.metaKey && !altGraphHeld(e))
+  )
+    return { kind: 'selectSpill' };
   // Alt+1 on a PC or ChromeOS; a Mac's Option+1 types ¡, as Google leaves it.
   if (
     platform !== 'mac' &&

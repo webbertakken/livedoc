@@ -82,6 +82,10 @@ Ctrl+Alt+Shift+M moves focus out of the grid to the toolbar (default, D137).
 - Ctrl+Shift+Enter wraps the formula in `ARRAYFORMULA`: `=A1:A3*2` becomes `=ARRAYFORMULA(A1:A3*2)`, the edit kept
   open with the caret at its end. A formula wrapped already, or a draft that is no formula, is saved as Ctrl+Enter
   saves it (default, D140).
+- **Collapse an expanded array formula** (Ctrl+E, ⌘+E on a Mac), outside an edit, on a cell of a spilled array (its
+  formula's cell or any cell it spills into), selects the whole spill, the formula's cell active; elsewhere it does
+  nothing. Google's own meaning is not documented; this is the default until a capture shows it, capture pending
+  (default, D820).
 - A formula that cannot be read is not saved: the cell keeps the edit open with the error under it ("There was a
   problem: missing `)`"), as Google's.
 - Ctrl+` and View › Show › Formulas show every formula instead of its value: a formula cell draws its formula as

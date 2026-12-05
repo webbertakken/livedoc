@@ -221,6 +221,19 @@ describe('rows and columns (grid-and-editing.md "Rows, columns and cells")', () 
 // grid-and-editing.md "Groups and the outline": Alt+Shift (Option+Shift on a Mac) and an arrow.
 describe('Alt+Shift and the arrows', () => {
   const as = { altKey: true, shiftKey: true };
+  // grid-and-editing.md "Formulas" (D820): Collapse an expanded array formula selects the whole spill.
+  it('selects a spill by Ctrl+E, ⌘+E on a Mac', () => {
+    const ctrl = k('e', { ctrlKey: true, code: 'KeyE' });
+    const cmd = k('e', { metaKey: true, code: 'KeyE' });
+    expect(sheetKey(ctrl, 'pc')).toEqual({ kind: 'selectSpill' });
+    expect(sheetKey(ctrl, 'chromeos')).toEqual({ kind: 'selectSpill' });
+    expect(sheetKey(cmd, 'mac')).toEqual({ kind: 'selectSpill' });
+    expect(sheetKey(ctrl, 'mac')).not.toEqual({ kind: 'selectSpill' });
+    expect(sheetKey(k('E', { ctrlKey: true, shiftKey: true, code: 'KeyE' }), 'pc')).not.toEqual({
+      kind: 'selectSpill',
+    });
+  });
+
   it.each(['pc', 'mac'] as const)('group, ungroup, collapse and expand on %s', (platform) => {
     expect(sheetKey(k('ArrowRight', as), platform)).toEqual({ kind: 'group', op: 'group' });
     expect(sheetKey(k('ArrowLeft', as), platform)).toEqual({ kind: 'group', op: 'ungroup' });

@@ -61,6 +61,20 @@ const surface = (): SheetSurfaceKeys & {
   return out;
 };
 
+// grid-and-editing.md "Formulas" (D820): Ctrl+E on a spilled array's cell selects the whole spill.
+describe('Collapse an expanded array formula', () => {
+  it('selects the whole spill from any of its cells, its formula active, and nothing elsewhere', async () => {
+    const h = await mountGrid({ cells: { B2: '=SEQUENCE(3, 2)', E1: '5' } });
+    select(h, 3, 2);
+    key(h, { key: 'e', code: 'KeyE', ctrlKey: true });
+    expect(sel(h).ranges).toEqual([{ r1: 1, c1: 1, r2: 3, c2: 2 }]);
+    expect(sel(h).active).toEqual({ r: 1, c: 1 });
+    select(h, 0, 4);
+    key(h, { key: 'e', code: 'KeyE', ctrlKey: true });
+    expect(sel(h).ranges).toEqual([{ r1: 0, c1: 4, r2: 0, c2: 4 }]);
+  });
+});
+
 describe('Shift with Home, End and the pages', () => {
   it('grows the selection from its anchor to where the move lands', async () => {
     const h = await mountGrid({ cells: { A1: '1', C5: '2' } });
