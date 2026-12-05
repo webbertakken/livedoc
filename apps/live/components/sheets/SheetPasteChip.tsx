@@ -125,17 +125,20 @@ function PasteChipBody({ chip }: { chip: PasteChip }) {
       </button>
       {open ? (
         <OfficePopup anchor={trigger}>
-          <OfficeMenuPanel
-            entries={ENTRIES}
-            actions={actions}
-            shortcutOf={shortcutOf}
-            trigger={trigger}
-            initialFocus="first"
-            placement="popup"
-            label={PASTE_CHIP_LABEL}
-            onClose={() => setOpen(false)}
-            onDone={() => setOpen(false)}
-          />
+          {/* The menu is drawn over the page but sits in the grid's tree: a press in it never reaches the grid. */}
+          <div onPointerDown={stop} onDoubleClick={stop}>
+            <OfficeMenuPanel
+              entries={ENTRIES}
+              actions={actions}
+              shortcutOf={shortcutOf}
+              trigger={trigger}
+              initialFocus="first"
+              placement="popup"
+              label={PASTE_CHIP_LABEL}
+              onClose={() => setOpen(false)}
+              onDone={() => setOpen(false)}
+            />
+          </div>
         </OfficePopup>
       ) : null}
     </SheetCellSlot>

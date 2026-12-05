@@ -52,7 +52,10 @@ async function pasted(opts: { canShape?: boolean } = {}) {
 const pick = (h: Mounted, name: string) => {
   fireEvent.click(chip(h)!);
   const menu = within(document.body).getByRole('menu', { name: PASTE_CHIP_LABEL });
-  fireEvent.click(within(menu).getByRole('menuitemradio', { name: new RegExp(name) }));
+  const item = within(menu).getByRole('menuitemradio', { name: new RegExp(name) });
+  // A press on the menu stays in it: the grid under it never takes it as a press on a cell.
+  fireEvent.pointerDown(item, { button: 0, pointerId: 1 });
+  fireEvent.click(item);
 };
 
 describe('the Paste formatting chip', () => {
