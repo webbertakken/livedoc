@@ -308,7 +308,7 @@ export function PdfPageTextEditing({
           left: `${((fieldAt?.x ?? 0) / width) * 100}%`,
           top: `${((fieldAt?.y ?? 0) / height) * 100}%`,
         }}
-        className="pointer-events-none absolute h-4 w-px resize-none overflow-hidden border-0 p-0 opacity-0"
+        className="pointer-events-none absolute size-px resize-none overflow-hidden border-0 p-0 opacity-0"
       />
     </div>
   );
