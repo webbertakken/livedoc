@@ -9,8 +9,9 @@ drawn rows); signing with a certificate at B-B, or B-T through the host's time s
 visible or visible in a box or an empty signature field, with or without a graphic, Lock after signing, the list of
 what a signature will cover, a time stamp alone with its row, and verification information (B-LT) when signing and
 in a time stamp alone's dialog through the revocation relay, and after signing on a signature's row; View signed
-version; the changes listed under what a signature covers; the visible signature's page button. Not built:
-certifying. Compare with now comes with Compare ([Document tools](document-tools.md#comparing)).
+version; the changes listed under what a signature covers; the visible signature's page button; a certified
+file's certification honoured, the fields a signature locked read-only, and Certify. Not built: Editing's warning
+before a rewrite. Compare with now comes with Compare ([Document tools](document-tools.md#comparing)).
 
 Two things are called a signature, and a [PDF document](pdf-document.md) has both (ruling C4): a **drawn signature**,
 a picture of a signature placed on a page, and a **certificate signature**, a cryptographic signature over the file's
@@ -316,12 +317,40 @@ The left panel's **Signatures** and the title row's signature chip. Each certifi
 A **certifying signature** carries what its signer allows afterwards: no changes; filling fields and signing; or
 those and marks.
 
-- LiveDoc reads it and honours it: a change the certifier forbade is refused with the reason ("The person who
-  certified this PDF doesn't allow marks."), in Reviewing as in Editing.
-- **Certify** (in the certificate signature dialog, when the file has no signature yet): the signer chooses one of
-  the three; the choice is written with the signature.
+- **The file's certification** is its first certificate signature's, where that one certifies `(default)`: the
+  standard lets only the first certify, so a later signature that says it certifies certifies nothing.
+- LiveDoc reads it and honours it: a change the certifier forbade is refused with the reason, in Reviewing as in
+  Editing.
+
+| Certification                 | Field values, certificate signatures | Marks, comments, drawn signatures, deleting the file's own marks |
+| ----------------------------- | ------------------------------------ | ---------------------------------------------------------------- |
+| No changes                    | Refused                              | Refused                                                          |
+| Filling in fields and signing | Allowed                              | Refused                                                          |
+| Filling in, signing and marks | Allowed                              | Allowed                                                          |
+
+- **The reason** `(default)`: "The person who certified this PDF doesn't allow changes." where it allows none, "The
+  person who certified this PDF doesn't allow marks." where it allows filling in and signing, and "The person
+  who certified this PDF doesn't allow changes to its pages." for a page's turn where it allows marks. A comment
+  starts on a mark, so it is refused with its mark; a reply joins its thread's annotation and is refused alike.
+- **Allowed under every certification** `(default)`: a time stamp alone and verification information, which the
+  standard counts as no change; a page's turn and every rewrite are refused by all three.
+- **Where it is held** `(default)`: the live changes refuse a forbidden change by name, `pdf_certified`, in the page,
+  whatever way it comes (a tool, a key, a paste, an undo); Sign with a certificate is refused before its dialog opens
+  where no changes are allowed. The room does not judge it: honouring a certification keeps the certifier's word for
+  the people in LiveDoc, and a change sent past the page only breaks the certification, which every reader then
+  shows. The certification holds from when the file's signatures are read; nothing is refused before then.
+- **Certify** (in the certificate signature dialog, when the file has no signature yet, for an Editor): the details
+  step's **Certify** choice, **Don't certify** `(default)`, "No changes allowed", "Filling in and signing allowed"
+  or "Filling in, signing and marks allowed"; the choice is written with the signature, its DocMDP reference naming
+  what it allows and the catalogue's `Perms` naming the signature, as the standard has it. It is offered once the
+  file's signatures are read and none is there, a document time stamp counting as one `(default)`; a file signed
+  already is never certified, its signing refused as one that could not be made. A Participant's signed file that
+  certifies is refused by the room as holding more than a signature (`found=signature-field`).
+- **A field a signature locked** (Lock after signing, or a lock the file arrived with) reads as read-only: its value
+  stays as signed, in Reviewing as in Editing. A lock names every field, the fields it lists, or every field but
+  those it lists.
 - An Editor may still make a forbidden change through Editing, knowing it breaks the certification, after the warning
-  below.
+  below: a rewrite, which no certification allows.
 
 ## Changes after a signature
 
@@ -339,6 +368,11 @@ those and marks.
   carries certificate signatures opens a dialog: "Editing will invalidate 2 signatures. The signed version stays in
   version history." with **Edit anyway** and **Cancel**. It is asked once per stored file per person; entering
   Editing shows the same line as a notice before anything is changed.
+- **What the dialog counts and when** `(default)`: every certificate signature and document time stamp the panel
+  lists, "1 signature" for one. The rewriting changes built are Tools > Flatten, whose dialog comes after it, and a
+  page's turn, which no control makes yet. Edit anyway is kept for the stored file in this browser, under its key;
+  Cancel changes nothing and asks again next time. A certified file says "Editing will invalidate 2 signatures
+  and the certification." in place of the first sentence.
 - **The signed version is kept**: the stored file as signed stays a previous version for as long as the document
   lives, not 30 days, and is named "Signed by <name>, <date>" in version history
   ([Saving](saving.md#previous-versions-and-version-history)).
@@ -427,10 +461,12 @@ F7, ruled: a Participant signs, with drawn and with certificate signatures.
   `[pdf] signed level=<level> bytes=<n> ms=<n>`, `[pdf] sign-refused reason=<reason>` (`wrong_password`,
   `not_a_certificate_file`, `not_a_picture`, `expired`, `not_yet_valid`, `not_for_signing`, `damaged`, `changed`,
   `not_an_addition`, `not_the_bake`, `not_a_signature`, `cannot_check_size`, `cannot_check_protected`,
-  `cannot_check_calculated`, `failed`); `[pdf] sign-place-chosen way=<drag|press|key|field>` where a visible
-  signature's place was chosen, and `[pdf] sign-place-let-go` where it was let go; `[pdf] sign-faces-stored count=<n>`
-  where a Participant's browser stored the mark faces for the room, and `[pdf] sign-faces-failed` where one could
-  not be; in the room,
+  `cannot_check_calculated`, `certified`, `failed`);
+  `[pdf] change-refused reason=pdf_certified allows=<no-changes|fields|fields-and-marks>` where the live changes
+  refused a change the certification forbids `(default)`; `[pdf] sign-place-chosen way=<drag|press|key|field>` where
+  a visible signature's place was chosen, and `[pdf] sign-place-let-go` where it was let go;
+  `[pdf] sign-faces-stored count=<n>` where a Participant's browser stored the mark faces for the room, and
+  `[pdf] sign-faces-failed` where one could not be; in the room,
   `[pdf] signature-check-refused reason=<name> found=<what>` with the room's refusal's name, and
   `[pdf] signature-checked bytes=<n> ms=<n>`; in the page,
   `[pdf] signature-placed way=<drawn|typed|uploaded|kept> field=<bool>`, `[pdf] signature-kept kind=<kind>`,
@@ -464,5 +500,6 @@ F7, ruled: a Participant signs, with drawn and with certificate signatures.
 | A Participant signs a protected file            | "This PDF is protected, so the room can't check your signature. An Editor can sign it." `(default)`           |
 | A Participant signs a form that calculates      | "This form calculates its values, so the room can't check your signature. An Editor can sign it." `(default)` |
 | A Participant's signed file holds more          | "This PDF couldn't be signed. Try again." `(default)`, logged with what the room found                        |
-| A forbidden change on a certified file          | "The person who certified this PDF doesn't allow that."                                                       |
+| A change on a file certified for no changes     | "The person who certified this PDF doesn't allow changes." `(default)`                                        |
+| A mark on a file certified for filling in       | "The person who certified this PDF doesn't allow marks."                                                      |
 | A signed version could not be read              | "The signed version couldn't be opened. Try again." `(default)`                                               |

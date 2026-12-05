@@ -1098,6 +1098,12 @@ export const EXACT: Readonly<Record<string, string>> = {
     'Someone signed a PDF with their own certificate and a trusted time stamp from the host’s authority, and the signed file became the stored file.',
   'Pdf|Added|CertificateSignature.BLT':
     'Someone signed a PDF with their own certificate, a trusted time stamp and the verification information its issuers publish, and the signed file became the stored file.',
+  'Pdf|Added|Certification.NoChanges':
+    'Someone certified a PDF as they signed it, allowing no changes afterwards.',
+  'Pdf|Added|Certification.FillAndSign':
+    'Someone certified a PDF as they signed it, allowing filling in fields and signing afterwards.',
+  'Pdf|Added|Certification.FillSignAndMark':
+    'Someone certified a PDF as they signed it, allowing filling in fields, signing and marks afterwards.',
   'Pdf|Added|VerificationInformation':
     'Someone added a signature’s verification information (its issuer’s revocation data) to a signed PDF, and the file became the stored file.',
   'Pdf|Added|TimeStamp':
@@ -1601,6 +1607,8 @@ export const EXACT: Readonly<Record<string, string>> = {
     'Someone opened File > Print preview in a text document, showing its pages as they print.',
   'UI|Used|TextDocumentDetails':
     'Someone opened File > Details in a text document, saying its owner, place, dates, format, size and counts.',
+  'UI|Used|SpreadsheetDetails':
+    'Someone opened File › Details in a spreadsheet, saying its owner, place, dates, format and sheets.',
   'UI|Used|TextDocumentTabShown':
     "Someone showed another of a text document's tabs, from its outline or the keyboard.",
   'Tab|Created|Pdf': 'Someone added a PDF tab from the + menu, from a file on their computer.',

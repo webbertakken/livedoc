@@ -414,11 +414,28 @@ function judge(
   }
 }
 
-/** A signature's value: a signature dictionary, or a document time stamp's. */
+/**
+ * A signature's value: a signature dictionary, or a document time stamp's. One that certifies is no Participant's
+ * (signing.md "Certified files": Certify is an Editor's): each reference it carries is written in place and none is
+ * DocMDP's.
+ */
 const signatureValue = (value: SyntaxValue | undefined): boolean => {
   const dict = dictOf(value);
   const type = dict?.entries.get('Type');
   return (
-    dict !== null && (type === undefined || nameIs(type, 'Sig') || nameIs(type, 'DocTimeStamp'))
+    dict !== null &&
+    (type === undefined || nameIs(type, 'Sig') || nameIs(type, 'DocTimeStamp')) &&
+    !certifies(dict)
   );
+};
+
+/** Whether a signature dictionary's references name DocMDP, or one is not written in place where it can be read. */
+const certifies = (signature: SyntaxDict): boolean => {
+  const references = signature.entries.get('Reference');
+  if (references === undefined) return false;
+  if (references.kind !== 'array') return true;
+  return references.items.some((item) => {
+    const reference = dictOf(item);
+    return !reference || nameIs(reference.entries.get('TransformMethod'), 'DocMDP');
+  });
 };

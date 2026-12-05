@@ -18,6 +18,7 @@ import {
   COPY_LINK,
   EDIT_LINK,
   GET_LINK_TO_CELL,
+  GET_LINK_TO_RANGE,
   INSERT_LINK,
   OPEN_HYPERLINK,
   REMOVE_LINK,
@@ -207,7 +208,7 @@ describe('the link card', () => {
     act(() => h.select('B2'));
     expect(within(card()!).queryByRole('button', { name: 'Edit Link' })).toBeNull();
     expect(Object.keys(actions()).sort()).toEqual(
-      [COPY_LINK, GET_LINK_TO_CELL, OPEN_HYPERLINK, OPEN_LINK].sort(),
+      [COPY_LINK, GET_LINK_TO_CELL, GET_LINK_TO_RANGE, OPEN_HYPERLINK, OPEN_LINK].sort(),
     );
   });
 });
@@ -221,5 +222,15 @@ describe('Get Link to This Cell', () => {
       `${window.location.origin}/document/d1?range=B2:C3#t=t1`,
     );
     expect(h.toast).toHaveBeenCalledWith('Link copied');
+  });
+
+  // inserted-objects.md "Get Link to This Cell" (D803): a row header's Get Link to This Range, the rows' whole width.
+  it('copies the selected rows as Get Link to This Range', async () => {
+    const { h, actions } = await setup();
+    act(() => h.select('A4:Z5'));
+    await act(async () => actions()[GET_LINK_TO_RANGE]!.run());
+    expect(writeText).toHaveBeenCalledWith(
+      `${window.location.origin}/document/d1?range=A4:Z5#t=t1`,
+    );
   });
 });

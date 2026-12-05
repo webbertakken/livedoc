@@ -95,6 +95,22 @@ function signedBytesOf(range: readonly number[], fileBytes: number): number | nu
   return runs ? runs.second + runs.last : null;
 }
 
+/**
+ * The file's certification (signing.md "Certified files"): its first certificate signature's, where that one
+ * certifies. The first is the one that signed the fewest bytes; one whose bytes can't be said comes after, in the
+ * file's order. A document time stamp signs nothing as a person, so it is passed over. Null where none certifies.
+ */
+export function fileCertification(signatures: readonly FileSignature[]): Certification | null {
+  const signers = signatures.filter((signature) => signature.encoding !== DOCUMENT_TIME_STAMP);
+  const order = (signature: FileSignature) => signature.signedBytes ?? Number.POSITIVE_INFINITY;
+  const first = signers.reduce<FileSignature | null>(
+    (earliest, signature) =>
+      earliest && order(earliest) <= order(signature) ? earliest : signature,
+    null,
+  );
+  return first?.certifies ?? null;
+}
+
 export const FileSignature = {
   /** The signature a file of `fileBytes` bytes holds, with whom its certificate names and what its check found. */
   of: (

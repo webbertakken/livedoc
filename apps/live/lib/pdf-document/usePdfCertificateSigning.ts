@@ -15,8 +15,9 @@
 import { useCallback, useMemo, useState } from 'react';
 import {
   PDF_CERTIFICATE_FILE_MAX_BYTES,
+  PdfCertifiedChanges,
+  type Certification,
   type SignerCertificate,
-  type SigningCover,
 } from '@livedoc/pdf-documents';
 import type {
   CertificateRead,
@@ -36,88 +37,28 @@ import {
 import { signStoredFile, type PdfSigningDeps, type SignOutcome } from './pdf-certificate-sign';
 import { SIGN_CERTIFICATE_SIGNATURE } from './pdf-menus';
 import { pdfRevocationRelay, pdfTimeStampRelay } from './pdf-time-stamp-relay';
-import {
-  useCertificateGraphic,
-  type CertificateGraphic,
-  type KeptGraphics,
-} from './useCertificateGraphic';
+import { useCertificateGraphic, type KeptGraphics } from './useCertificateGraphic';
 import { useSigningCover } from './useSigningCover';
+import type {
+  CertificateSigning,
+  CertificateSigningDetails,
+  CertificateSigningStep,
+  PlaceWay,
+} from './certificate-signing-dialog';
 
 const loadSigning = () => import('@livedoc/pdf-documents/signing');
 const loadFaceFiles = () => import('@livedoc/pdf-documents/mark-face-files');
 
-/** How a visible signature's place was chosen (signing.md "Telemetry and observability"). */
-export type PlaceWay = 'drag' | 'press' | 'key' | 'field';
-
 type Signer = Extract<CertificateRead, { ok: true }>['signer'];
 
-/** The dialog's steps: the certificate file and its password, what the signature says, then, where verification
- *  information was asked for and none came, signed and saying so. */
-export type CertificateSigningStep = 'certificate' | 'details' | 'signed';
-
-/** What a signature says besides its signer, as typed. */
-export type CertificateSigningDetails = {
-  readonly reason: string;
-  readonly place: string;
-  readonly contact: string;
+/** A certification as telemetry names it (signing.md "Telemetry and observability"). */
+const CERTIFIED: Readonly<Record<Certification, string>> = {
+  'no-changes': 'NoChanges',
+  fields: 'FillAndSign',
+  'fields-and-marks': 'FillSignAndMark',
 };
 
 const NO_DETAILS: CertificateSigningDetails = { reason: '', place: '', contact: '' };
-
-export type CertificateSigning = {
-  /** The step shown; null while the dialog is closed. */
-  readonly step: CertificateSigningStep | null;
-  /** Whether the file is being read or the PDF signed: nothing can be changed meanwhile. */
-  readonly busy: boolean;
-  readonly fileName: string | null;
-  readonly password: string;
-  /** Whom the certificate read names, on the details step. */
-  readonly certificate: SignerCertificate | null;
-  readonly details: CertificateSigningDetails;
-  /** This computer's time, as the details step says it. */
-  readonly now: Date | null;
-  /** Why the last step was refused, in words. */
-  readonly problem: string | null;
-  /** Show it on a page: Sign first asks where. */
-  readonly visible: boolean;
-  /** Lock the fields after signing; offered where `lockable`. */
-  readonly lock: boolean;
-  readonly lockable: boolean;
-  /** The time stamp authority the host names; null where none is, and no time stamp is offered. */
-  readonly timeStampAuthority: string | null;
-  /** Add a trusted time stamp: offered where an authority is named. */
-  readonly timeStamp: boolean;
-  readonly setTimeStamp: (timeStamp: boolean) => void;
-  /** Add verification information: offered while the time stamp is ticked. */
-  readonly verification: boolean;
-  readonly setVerification: (verification: boolean) => void;
-  /** What the signed step says. */
-  readonly notice: string | null;
-  /** Whether the authority did not answer: Sign asks it again, Sign without it signs with this computer's time. */
-  readonly unanswered: boolean;
-  readonly signWithout: () => void;
-  /** Whether the place is being chosen: the dialog steps aside meanwhile. */
-  readonly placing: boolean;
-  /** What the signature will cover, on the details step. */
-  readonly cover: SigningCover | null;
-  /** A visible signature's graphic. */
-  readonly graphic: CertificateGraphic;
-  readonly setVisible: (visible: boolean) => void;
-  readonly setLock: (lock: boolean) => void;
-  /** The place chosen: the dialog returns and signs there. */
-  readonly choosePlace: (place: SignaturePlace, way: PlaceWay) => void;
-  /** Escape or Back while choosing: the dialog returns, nothing signed. */
-  readonly letPlaceGo: () => void;
-  readonly choose: (file: File | null) => void;
-  readonly setPassword: (password: string) => void;
-  readonly setDetail: (detail: keyof CertificateSigningDetails, value: string) => void;
-  /** Continue: reads the file with its password, then empties the password. */
-  readonly proceed: () => void;
-  readonly sign: () => void;
-  /** Back: to choose another file, the certificate read dropped. */
-  readonly back: () => void;
-  readonly cancel: () => void;
-};
 
 const refusedFile = (refused: CertificateRefused): string => {
   debugLog(`[pdf] sign-refused reason=${refused.reason}`);
@@ -149,6 +90,7 @@ export function usePdfCertificateSigning({
   const [problem, setProblem] = useState<string | null>(null);
   const [visible, setVisible] = useState(true);
   const [lock, setLock] = useState(false);
+  const [certify, setCertify] = useState<Certification | null>(null);
   const [placing, setPlacing] = useState(false);
   const [timeStamp, setTimeStamp] = useState(true);
   const [verification, setVerification] = useState(false);
@@ -158,6 +100,10 @@ export function usePdfCertificateSigning({
   // The key, held where nothing draws or logs it.
   const [signer, setSigner] = useState<Signer | null>(null);
   const { graphic, resolve: resolveGraphic, reset: resetGraphic } = useCertificateGraphic(kept);
+  // signing.md "Certified files": an Editor certifies a file that carries no signature yet, read as the dialog opens:
+  // what the live document holds is no state a render could follow.
+  const [certifiable, setCertifiable] = useState(false);
+  const certifying = certifiable ? certify : null;
   const cover = useSigningCover(deps?.doc ?? null, deps?.pages ?? 0, step === 'details');
 
   const drop = useCallback(() => {
@@ -176,6 +122,7 @@ export function usePdfCertificateSigning({
     setDetails(NO_DETAILS);
     setVisible(true);
     setLock(false);
+    setCertify(null);
     setTimeStamp(true);
     setVerification(false);
     setNotice(null);
@@ -192,10 +139,17 @@ export function usePdfCertificateSigning({
   }
 
   const open = useCallback(() => {
+    // signing.md "Certified files": a file certified for no changes takes no signature; the surface says why.
+    if (deps && PdfCertifiedChanges.held(deps.doc) === 'no-changes') {
+      debugLog('[pdf] sign-refused reason=certified');
+      PdfCertifiedChanges.refused(deps.doc);
+      return;
+    }
     track('UI', 'Opened', 'PdfDocumentCertificateSignatureDialog');
     close();
+    setCertifiable(deps !== null && !deps.participant && PdfCertifiedChanges.certifiable(deps.doc));
     setStep('certificate');
-  }, [close]);
+  }, [deps, close]);
 
   const proceed = useCallback(() => {
     if (!file || busy) return;
@@ -258,6 +212,7 @@ export function usePdfCertificateSigning({
             now: at,
             ...(place ? { visible: { place, lines, ...(shown ? { graphic: shown } : {}) } } : {}),
             ...(lockable && lock ? { lock: true } : {}),
+            ...(certifying ? { certify: certifying } : {}),
             ...(stamped ? { timeStamp: pdfTimeStampRelay() } : {}),
             ...(verifying ? { verification: pdfRevocationRelay() } : {}),
             faces: fetchMarkFace,
@@ -290,6 +245,7 @@ export function usePdfCertificateSigning({
                 ? 'CertificateSignature.BT'
                 : 'CertificateSignature.BB',
           );
+          if (certifying) track('Pdf', 'Added', `Certification.${CERTIFIED[certifying]}`);
           if (verifying && signedAt !== 'B-LT') {
             // Signed, with no verification information: the dialog stays to say so, holding nothing.
             drop();
@@ -308,6 +264,7 @@ export function usePdfCertificateSigning({
       details,
       lockable,
       lock,
+      certifying,
       close,
       resolveGraphic,
       timeStampAuthority,
@@ -355,6 +312,11 @@ export function usePdfCertificateSigning({
       visible,
       lock,
       lockable,
+      certify: certifying,
+      certifiable,
+      setCertify: (value) => {
+        if (!busy) setCertify(value);
+      },
       timeStampAuthority,
       timeStamp,
       setTimeStamp: (value) => {

@@ -1488,6 +1488,15 @@ export const SPREADSHEET_HISTORY_OPENED = chart(
   { types: ['VersionHistory', 'EditHistory'], rising: 'good' },
 );
 
+// A spreadsheet's File › Details opened (docs/specs/029-sheets/files-and-print.md "Copies, sharing and publishing").
+export const SPREADSHEET_DETAILS = chart(
+  'UI',
+  'Used',
+  'Spreadsheet Details Opened',
+  'Someone opened File › Details in a spreadsheet: its owner, place, dates, format and sheets.',
+  { types: ['SpreadsheetDetails'], rising: 'neutral' },
+);
+
 // File › New in a spreadsheet (docs/specs/029-sheets/templates.md "Where they show"): a blank spreadsheet, or the
 // template gallery's page, opened in a new browser tab.
 export const SPREADSHEET_FILE_NEW = chart(
@@ -1706,6 +1715,7 @@ export const SPREADSHEETS: MetricStack = {
     SPREADSHEET_SETTINGS_SAVED,
     SPREADSHEET_NOTIFICATION_RULES_SAVED,
     SPREADSHEET_HISTORY_OPENED,
+    SPREADSHEET_DETAILS,
     SPREADSHEET_FILE_NEW,
     SPREADSHEET_SPELL_CHECK,
     SPREADSHEET_FORM_CREATED,
@@ -1898,6 +1908,22 @@ export const PDF_CERTIFICATE_SIGNATURES_ADDED = chart(
   'A PDF document signed with a person’s own certificate, the signed file becoming its stored file, by the level signed at.',
   {
     types: ['CertificateSignature.BB', 'CertificateSignature.BT', 'CertificateSignature.BLT'],
+    rising: 'good',
+  },
+);
+
+// signing.md "Certified files": a PDF certified as it was signed, by what it allows afterwards.
+export const PDF_CERTIFICATIONS_ADDED = chart(
+  'Pdf',
+  'Added',
+  'PDFs Certified',
+  'A PDF document certified by an Editor as they signed it with their certificate, by what it allows afterwards.',
+  {
+    types: [
+      'Certification.NoChanges',
+      'Certification.FillAndSign',
+      'Certification.FillSignAndMark',
+    ],
     rising: 'good',
   },
 );
@@ -2192,6 +2218,7 @@ export const PDF_DOCUMENTS: MetricStack = {
     PDF_REMEMBERED_ENTRIES_FORGOTTEN,
     PDF_FLATTENED,
     PDF_CERTIFICATE_SIGNATURES_ADDED,
+    PDF_CERTIFICATIONS_ADDED,
     PDF_TIME_STAMPS_ADDED,
     PDF_VERIFICATION_INFORMATION_ADDED,
     PDF_SIGNED_VERSIONS_OPENED,

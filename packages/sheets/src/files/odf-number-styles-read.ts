@@ -119,7 +119,13 @@ function sectionCode(style: XmlElement, flags: { approximate: boolean }): string
   return out;
 }
 
-const CONDITION = /^value\(\)\s*(<=|>=|!=|<|>|=)\s*(-?\d+(?:\.\d+)?)$/;
+const CONDITION = /^value\(\)\s*(<=|>=|!=|<|>|=)\s*(-?\d+(?:\.\d+)?(?:E[+-]?\d+)?)$/i;
+
+// A condition every number meets (LibreOffice's `value()<=1.7976931348623157E+308` on a text style, D800).
+const EVERY_NUMBER = 1e308;
+const meetsEvery = (op: string, n: number) =>
+  ((op === '<=' || op === '<') && n >= EVERY_NUMBER) ||
+  ((op === '>=' || op === '>') && n <= -EVERY_NUMBER);
 
 // The conditions a code's sections mean without saying them, by how many sections there are.
 const IMPLIED: readonly string[][] = [[], ['>=0'], ['>0', '<0'], ['>0', '<0', '=0']];
@@ -131,6 +137,18 @@ export function readDataStyle(
 ): DataStyleRead | null {
   const flags = { approximate: false };
   const maps = childElements(style).filter((c) => c.uri === STYLE && c.local === 'map');
+  // A text style whose one map takes every number: that section draws every number, the text as the style says.
+  if (maps.length === 1 && style.local === 'text-style') {
+    const map = maps[0]!;
+    const target = styles.get(attributeOf(map, STYLE, 'apply-style-name') ?? '');
+    const condition = CONDITION.exec(attributeOf(map, STYLE, 'condition') ?? '');
+    if (target && condition && meetsEvery(condition[1]!, Number(condition[2]))) {
+      const numbers = sectionCode(target, flags);
+      const text = sectionCode(style, flags);
+      const code = text === '@' ? numbers : [numbers, numbers, numbers, text].join(';');
+      return { code, approximate: flags.approximate };
+    }
+  }
   const sections: string[] = [];
   const conditions: string[] = [];
   for (const map of maps) {

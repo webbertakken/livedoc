@@ -149,7 +149,7 @@ const ROW: readonly ContextEntrySpec[] = [
     'group-rows',
     'ungroup-rows',
     own('freeze-up-to-this-row', 'Freeze Up to Row', 'edit', 'built'),
-    own('get-link-to-range', 'Get Link to This Range', 'view', 'comingSoon'),
+    own('get-link-to-range', 'Get Link to This Range', 'view', 'built'),
     DEFINE_NAMED_RANGE,
     PROTECT_RANGE,
   ]),

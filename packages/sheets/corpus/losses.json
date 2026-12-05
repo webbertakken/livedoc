@@ -237,8 +237,7 @@
   },
   "libreoffice/Formatting.ods": {
     "read": {
-      "entries_dropped": 1,
-      "format_approximated": 1
+      "entries_dropped": 1
     },
     "written": {},
     "reread": {},
