@@ -4,6 +4,7 @@
 // another sharing a left edge, a font and a leading, and a line the page draws keeps what it lies between apart.
 // Grouping changes no file. Pure: numbers and text only.
 import type { PagePoint } from './engine-contract';
+import { BoxText, type BoxRun } from './box-text';
 import type { Segment } from './mark';
 import type { PageRules } from './page-rules';
 import { INLINE_TAG_TYPES, type TagElement } from './page-tags';
@@ -47,6 +48,8 @@ export type TextBox = {
   readonly angle: number;
   /** Its words, its lines joined by a space. */
   readonly text: string;
+  /** The same, each character in the look of the fragment it came from (editing-text.md "Typing"). */
+  readonly runs: BoxText;
   /** False where its font maps no characters: it is moved and deleted as an object, never typed in. */
   readonly readable: boolean;
 };
@@ -237,7 +240,9 @@ function paragraphsOf(lines: readonly Line[], rules: FrameRules, loose: boolean)
   return paragraphs;
 }
 
-function lineText(line: Line): string {
+/** A line's characters, a piece a fragment, a space before one the reader reads one before or that stands apart. */
+function linePieces(line: Line): BoxRun[] {
+  const pieces: BoxRun[] = [];
   let text = '';
   let last: TextFragment | null = null;
   for (const fragment of line.fragments) {
@@ -246,10 +251,12 @@ function lineText(line: Line): string {
       (fragment.spaced || fragment.rect[0] - last.rect[2] > SPACE_EM * sizeOf(last, fragment)) &&
       !/\s$/.test(text) &&
       !/^\s/.test(fragment.text);
+    if (spaced && last) pieces.push({ text: ' ', look: last.at });
+    pieces.push({ text: fragment.text, look: fragment.at });
     text += (spaced ? ' ' : '') + fragment.text;
     last = fragment;
   }
-  return text;
+  return pieces;
 }
 
 function boxOf(paragraph: Paragraph, angle: number): TextBox {
@@ -259,12 +266,19 @@ function boxOf(paragraph: Paragraph, angle: number): TextBox {
   const bottom = Math.min(...lines.map((line) => line.bottom));
   const top = Math.max(...lines.map((line) => line.top));
   const corner = (x: number, y: number) => outOfFrame({ x, y }, angle);
+  const runs = BoxText.of(
+    lines.flatMap((line, at) => [
+      ...(at > 0 ? [{ text: ' ', look: lines[at - 1]!.fragments.at(-1)!.at }] : []),
+      ...linePieces(line),
+    ]),
+  );
   return {
     fragments: lines.flatMap((line) => line.fragments.map((fragment) => fragment.at)),
     lines: lines.map((line) => line.fragments.map((fragment) => fragment.at)),
     corners: [corner(left, bottom), corner(right, bottom), corner(right, top), corner(left, top)],
     angle,
-    text: lines.map(lineText).join(' ').replace(/\s+/g, ' ').trim(),
+    text: BoxText.plain(runs),
+    runs,
     readable: lines.every((line) => line.readable),
   };
 }

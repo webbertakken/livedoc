@@ -10,6 +10,7 @@ import {
 import { PDF_MAX_PAGE_PIXELS } from '../limits';
 import { idOf } from './read-marks';
 import { clampSide, type ReaderFile } from './reader-file';
+import { applyTextEdits } from './text-edits';
 
 // FPDFBitmap_BGRA; FPDF_ANNOT draws the file's own marks, FPDF_REVERSE_BYTE_ORDER answers RGBA.
 const BITMAP_BGRA = 4;
@@ -181,6 +182,7 @@ export function drawPage(
     const bitmap = p.FPDFBitmap_CreateEx(width, height, BITMAP_BGRA, 0, 0);
     if (!bitmap) return null;
     p.FPDFBitmap_FillRect(bitmap, 0, 0, width, height, WHITE);
+    applyTextEdits(file, index, page);
     withMarksHidden(file, page, () => {
       p.FPDF_RenderPageBitmap(bitmap, page, 0, 0, width, height, turns, RENDER_FLAGS);
       // The reader leaves a file's fields to its form: without this a filled form shows empty boxes.
@@ -224,6 +226,7 @@ export function drawTile(
     const bitmap = p.FPDFBitmap_CreateEx(width, height, BITMAP_BGRA, 0, 0);
     if (!bitmap) return null;
     p.FPDFBitmap_FillRect(bitmap, 0, 0, width, height, WHITE);
+    applyTextEdits(file, index, page);
     withMarksHidden(file, page, () => {
       p.FPDF_RenderPageBitmap(bitmap, page, -x, -y, whole.width, whole.height, turns, RENDER_FLAGS);
       if (form)

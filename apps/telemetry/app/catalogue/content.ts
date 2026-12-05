@@ -1901,6 +1901,15 @@ export const PDF_FIELDS_FILLED = chart(
   },
 );
 
+// editing-text.md "Telemetry and observability": a PDF page's own text changed in Editing, by how; never the text.
+export const PDF_TEXT_CHANGED = chart(
+  'Pdf',
+  'Changed',
+  'Text Edited',
+  'A PDF page’s own text changed in Editing, by how it changed.',
+  { types: ['Text.Typed'], rising: 'good' },
+);
+
 // document-tools.md "Flattening": Tools > Flatten, by what was flattened into the stored file's pages.
 export const PDF_FLATTENED = chart(
   'Pdf',
@@ -2233,6 +2242,7 @@ export const PDF_DOCUMENTS: MetricStack = {
     PDF_STAMP_IDENTITY_CHANGED,
     PDF_CUSTOM_STAMPS_DELETED,
     PDF_FIELDS_FILLED,
+    PDF_TEXT_CHANGED,
     PDF_FIELDS_CLEARED,
     PDF_REMEMBERED_ENTRIES_FORGOTTEN,
     PDF_FLATTENED,

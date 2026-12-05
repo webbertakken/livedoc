@@ -25,7 +25,6 @@ import {
   type LinkTarget,
   type Mark,
   type PageInfo,
-  type PageMatrix,
   type PageName,
   type PagePoint,
   type PageTurns,
@@ -34,7 +33,7 @@ import {
   type TextSelection,
 } from '@livedoc/pdf-documents';
 import type { PdfChangeableMarks } from '@/lib/pdf-document/pdf-changeable-marks';
-import { pictureScale, type PdfPageDrawer } from '@/lib/pdf-document/pdf-page-drawer';
+import type { PdfPageDrawer } from '@/lib/pdf-document/pdf-page-drawer';
 import { PdfMarkHandles } from './PdfMarkHandles';
 import { PdfRotateHandle } from './PdfRotateHandle';
 import { PdfMarksOverlay, type PdfMarkReshaping } from './PdfMarksOverlay';
@@ -48,7 +47,6 @@ import { usePdfPeerTexts } from '@/lib/pdf-document/usePdfPeerTexts';
 import type { PdfPeerDraft } from '@/lib/pdf-document/pdf-draft-store';
 import { PdfPageReading, pageRegionName } from './PdfPageReading';
 import { PdfPageTiles, type PdfTileSource } from './PdfPageTiles';
-import { paintPicture, REDRAW_SETTLE_MS } from '@/lib/pdf-document/pdf-paint';
 import { PdfView } from '@/lib/pdf-document/pdf-view';
 import type { PdfTextGesture } from '@/lib/pdf-document/usePdfTextSelection';
 import type { PdfFindTints } from '@/lib/pdf-document/usePdfFind';
@@ -80,18 +78,12 @@ import { PdfPageSignatureFields } from './PdfPageSignatureFields';
 import { PdfPageSignedFields } from './PdfPageSignedFields';
 import { usePdfPageFields } from '@/lib/pdf-document/usePdfPageFields';
 import { usePdfPageLinks } from '@/lib/pdf-document/usePdfPageLinks';
-import { usePdfPageTextBoxes } from '@/lib/pdf-document/usePdfPageTextBoxes';
-import { PdfPageTextBoxes } from './PdfPageTextBoxes';
+import { usePdfPagePicture } from '@/lib/pdf-document/usePdfPagePicture';
+import type { PdfTextEdits } from '@/lib/pdf-document/usePdfTextEdits';
+import { PdfPageTextEditing } from './PdfPageTextEditing';
 
 // `by`: the drawer that drew it. A replaced stored file comes with another, and the page is then drawn again,
 // its picture staying until the new one arrives (live-editing-and-storage.md "Replacing the stored file").
-type Drawn = {
-  toView: PageMatrix;
-  scale: number;
-  turns: PageTurns;
-  fileMarks: readonly string[];
-  by: PdfPageDrawer;
-};
 
 /** No collaborator in a field of the page. */
 const NO_PEER_FIELDS: readonly PdfPeerField[] = [];
@@ -137,6 +129,7 @@ export const PdfPage = memo(function PdfPage({
   filling = null,
   keyPlacing = null,
   editing = false,
+  textEdits = null,
 }: {
   index: number;
   count: number;
@@ -153,7 +146,10 @@ export const PdfPage = memo(function PdfPage({
   // Near view: its picture is drawn. Held: its picture is kept though it left view.
   wanted: boolean;
   held: boolean;
-  engine: Pick<PdfEngine, 'selectText' | 'fileMarks' | 'links' | 'fields' | 'pageTextBoxes'>;
+  engine: Pick<
+    PdfEngine,
+    'selectText' | 'fileMarks' | 'links' | 'fields' | 'pageTextBoxes' | 'layTextBox'
+  >;
   drawer: PdfPageDrawer;
   // The marks a person may change on the page: LiveDoc's, and the file's own its picture draws (marks.md "Changing a
   // mark").
@@ -207,8 +203,10 @@ export const PdfPage = memo(function PdfPage({
   filling?: PdfPageFilling | null;
   // Placing by keyboard (accessibility.md "Keyboard alone"): this page's placer and the mark it focuses.
   keyPlacing?: PdfPageKeyPlacing | null;
-  // The person is in Editing: the page's text shows as text boxes (editing-text.md "Text boxes").
+  // The person is in Editing: the page's text shows as text boxes (editing-text.md "Text boxes"), typed in as
+  // `textEdits` holds, which draw into the page in every mode.
   editing?: boolean;
+  textEdits?: PdfTextEdits | null;
 }) {
   // The mark being typed is its box's while it is typed (live-editing-and-storage.md "A mark as it is made").
   const typingId = typing?.id ?? null;
@@ -216,7 +214,6 @@ export const PdfPage = memo(function PdfPage({
     () => (typingId ? changeable.marks.filter((mark) => mark.id !== typingId) : changeable.marks),
     [changeable.marks, typingId],
   );
-  const canvas = useRef<HTMLCanvasElement | null>(null);
   // The page's box: where a finger's points are read against.
   const [box, setBox] = useState<HTMLElement | null>(null);
   const attach = useCallback(
@@ -226,65 +223,21 @@ export const PdfPage = memo(function PdfPage({
     },
     [register, index],
   );
-  const [drawn, setDrawn] = useState<Drawn | null>(null);
-  const [failed, setFailed] = useState(false);
+  // Its picture, drawn again at once for its text typed in (editing-text.md "Typing").
+  const { canvas, drawn, failed } = usePdfPagePicture({
+    ...{ index, page, cssPerPoint, turns, wanted, held, drawer, engine, onFileMarks },
+    drawing: textEdits?.drawings.get(index) ?? 0,
+  });
   const drawnBy = drawn?.by ?? null;
   // A page is drawn: what is fetched ahead may come now (lib/open-path/opened-content.ts).
   useEffect(() => {
     if (drawnBy) noteOpenedContentDrawn('pdf');
   }, [drawnBy]);
   const links = usePdfPageLinks(engine, index, drawnBy);
-  // Editing shows the page's text as text boxes (editing-text.md "Text boxes").
-  const textBoxes = usePdfPageTextBoxes(engine, index, drawnBy, editing);
   // The page's fields, for filling and for the visible signatures' buttons (signing.md "The page button").
   const pageFields = usePdfPageFields(engine, index, drawnBy, filling !== null);
   // A text selection being dragged with Select in hand.
   const selecting = useRef(false);
-
-  // Draw the page while it is near view, again once its size has settled on another scale; let its picture go once
-  // it is far from view.
-  useEffect(() => {
-    if (!held) {
-      drawer.forget(index);
-      if (canvas.current) canvas.current.width = canvas.current.height = 0;
-      setDrawn(null);
-      return;
-    }
-    if (!wanted) return;
-    const scale = pictureScale(page, cssPerPoint, window.devicePixelRatio || 1);
-    if (
-      drawn &&
-      drawn.by === drawer &&
-      drawn.turns === turns &&
-      Math.abs(drawn.scale - scale) < 0.01
-    )
-      return;
-    let cancelled = false;
-    const timer = setTimeout(
-      () => {
-        void drawer.draw(index, scale, turns).then(async (bitmap) => {
-          if (cancelled) return;
-          if (!bitmap) return setFailed(true);
-          const fileMarks = await engine.fileMarks(index);
-          if (cancelled || !canvas.current) return;
-          paintPicture(canvas.current, bitmap);
-          setFailed(false);
-          const marks = fileMarks.map((mark) => mark.id);
-          onFileMarks(
-            page.name,
-            fileMarks.flatMap((mark) => (mark.mark ? [mark.mark] : [])),
-          );
-          setDrawn({ toView: bitmap.toView, scale, turns, fileMarks: marks, by: drawer });
-        });
-      },
-      // A turn is drawn at once: the picture there is the page on its other side.
-      drawn && drawn.turns === turns ? REDRAW_SETTLE_MS : 0,
-    );
-    return () => {
-      cancelled = true;
-      clearTimeout(timer);
-    };
-  }, [wanted, held, cssPerPoint, page, turns, index, drawer, engine, drawn, onFileMarks]);
 
   // The page as it shows: on its side for an odd turn. The matrix's view space is this size, in points.
   const shown = PdfView.sizeTurned(page, turns);
@@ -526,6 +479,7 @@ export const PdfPage = memo(function PdfPage({
           cssPerPoint={cssPerPoint}
           turns={turns}
           pictureScale={current.scale}
+          drawing={current.drawing}
           box={{
             left,
             top,
@@ -535,12 +489,12 @@ export const PdfPage = memo(function PdfPage({
           source={tiles}
         />
       ) : null}
-      {matrix && textBoxes ? (
-        <PdfPageTextBoxes
-          matrix={matrix}
+      {matrix && textEdits ? (
+        <PdfPageTextEditing
+          {...{ engine, index, drawnBy, editing, matrix }}
+          edits={textEdits}
           width={shown.width}
           height={shown.height}
-          boxes={textBoxes}
         />
       ) : null}
       {matrix ? (

@@ -51,6 +51,8 @@ import { pdfChangeableStore } from '@/lib/pdf-document/pdf-changeable-marks';
 import { pdfMarksStore } from '@/lib/pdf-document/pdf-marks-store';
 import { usePdfFileMarksHidden } from '@/lib/pdf-document/usePdfFileMarksHidden';
 import { usePdfFieldValues } from '@/lib/pdf-document/usePdfFieldValues';
+import { usePdfUndoReturn } from '@/lib/pdf-document/usePdfUndoReturn';
+import { usePdfTextEdits } from '@/lib/pdf-document/usePdfTextEdits';
 import { usePdfFields } from '@/lib/pdf-document/usePdfFields';
 import { usePdfChangeProblems } from '@/lib/pdf-document/usePdfChangeProblems';
 import { usePdfDownload } from '@/lib/pdf-document/usePdfDownload';
@@ -264,6 +266,8 @@ export function PdfDocumentSurface({
     ready?.binding.doc ?? null,
     readStampPicture,
   );
+  // editing-text.md "Typing": the text boxes typed in, drawn into the pages in every mode.
+  const textEdits = usePdfTextEdits(ready?.engine ?? null);
   // "Dark pages": this person's look; "Layers": theirs too, and the drawer their pages are drawn with.
   const darkPages = usePdfDarkPages({ ownerId: scope.ownerId, onProblem: setProblem });
   const layerView = usePdfLayerView(
@@ -373,14 +377,7 @@ export function PdfDocumentSurface({
     () => reveal(PDF_PANELS.find((panel) => panel.id === leftOpen) ?? THUMBNAILS_PANEL),
     [reveal, leftOpen],
   );
-  useEffect(
-    () =>
-      undo?.onReturn((place) => {
-        const at = (pages ?? []).findIndex((page) => page.name === place.page);
-        if (at >= 0) showPage(at);
-      }),
-    [undo, pages, showPage],
-  );
+  usePdfUndoReturn(undo, pages, showPage);
 
   // A press on a person in the title row goes to the page they are on; false where their page is not in this file.
   const goToPerson = useCallback(
@@ -855,6 +852,7 @@ export function PdfDocumentSurface({
                     filling={filling}
                     keyPlacing={keyPlacing.keys}
                     editing={mode === 'editing'}
+                    textEdits={textEdits}
                   />
                   <PdfThreadMargin
                     threads={threads}
