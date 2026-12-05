@@ -237,6 +237,7 @@ The code cites each by its id.
 - **D16** What a request answers when its room fails: 503 `room_unavailable` with `Retry-After`, logged
   `[room-route] failed` with the document's id, the path and the error's `retryable` and `overloaded` marks, and the error
   itself, its `internal error; reference = <id>` included (default). A create names the id it was making, which its
-  path (`POST /api/documents`) does not hold. A `GET` or `HEAD`
+  path (`POST /api/documents`) does not hold. A create so refused has kept nothing, so the api client sends it once more, the same id
+  ([CLI](../015-api/cli.md) E25). A `GET` or `HEAD`
   whose error is marked `retryable` and not `overloaded` asks once more first, through a fresh stub
   ([api: When a request fails](../015-api/api.md#when-a-request-fails), "A read asks once more").
