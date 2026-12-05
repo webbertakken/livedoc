@@ -38,6 +38,7 @@ const surface = (): SheetSurfaceKeys & {
   menus: number;
   leaves: number;
   redos: number;
+  goes: number;
   fullScreen: boolean;
 } => {
   const out = {
@@ -47,12 +48,14 @@ const surface = (): SheetSurfaceKeys & {
     menus: 0,
     leaves: 0,
     redos: 0,
+    goes: 0,
     redo: () => void (out.redos += 1),
     stepSheet: (step: -1 | 1) => void out.steps.push(step),
     focusSummary: () => void (out.summaries += 1),
     leaveGrid: () => void (out.leaves += 1),
     renameSheet: () => undefined,
     listSheets: () => void (out.lists += 1),
+    goToRange: () => void (out.goes += 1),
     sheetMenu: () => void (out.menus += 1),
     fullScreen: false,
     escape: () => {
@@ -148,6 +151,19 @@ describe('the workbook keys', () => {
     // D137: Ctrl+Alt+Shift+M leaves the grid for the toolbar.
     key(h, { key: 'M', code: 'KeyM', ctrlKey: true, altKey: true, shiftKey: true });
     expect(keys.leaves).toBe(1);
+  });
+
+  // keyboard-shortcuts.md, a Mac's rows: Ctrl+G shows Go to range (D811), ⌘+Shift+8 selects the current region.
+  it('shows Go to range and selects the current region on a Mac', async () => {
+    const platform = vi.spyOn(navigator, 'platform', 'get').mockReturnValue('MacIntel');
+    const keys = surface();
+    const h = await mountGrid({ cells: { B2: '1', C3: '2' }, surfaceKeys: keys });
+    key(h, { key: 'g', code: 'KeyG', ctrlKey: true });
+    expect(keys.goes).toBe(1);
+    select(h, 1, 1);
+    key(h, { key: '*', code: 'Digit8', metaKey: true, shiftKey: true });
+    expect(sel(h).ranges).toEqual([{ r1: 1, c1: 1, r2: 2, c2: 2 }]);
+    platform.mockRestore();
   });
 
   // surface.md "Layout": Escape ends Full Screen once nothing else takes it, and only then.

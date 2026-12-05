@@ -65,6 +65,8 @@ import { toggleFormulaBar, useFormulaBarShown } from '@/components/sheets/formul
 import { useSpreadsheetCompact } from './useSpreadsheetCompact';
 import { useSpreadsheetDetails } from './useSpreadsheetDetails';
 import { SPREADSHEET_NEW_ACTIONS } from '@/lib/spreadsheet/spreadsheet-new-actions';
+import { spreadsheetSaveAction } from '@/lib/spreadsheet/spreadsheet-save-action';
+import { useToast } from '@/hooks/ui/useToast';
 import { SPREADSHEET_HELP_ACTIONS } from '@/lib/spreadsheet/spreadsheet-help-actions';
 
 const FORMAT_PILL = { ods: '.ODS', fods: '.FODS', xlsx: '.XLSX' } as const;
@@ -232,6 +234,7 @@ export function SpreadsheetTitleRow({
   const suggestionControls = useSheetSuggestionControls();
   // View › Show › Formula Bar (surface.md "Formula bar", D801).
   const formulaBar = useFormulaBarShown();
+  const toast = useToast();
   // Hide the Menus (surface.md "Layout", D808): the person's own.
   const compact = useSpreadsheetCompact();
   const publishing = usePublishToWeb(publish?.source ?? null, publish?.sheets ?? []);
@@ -245,6 +248,8 @@ export function SpreadsheetTitleRow({
   const actions: OfficeActions = {
     // File › New (templates.md "Where they show"): anyone's, each in a new browser tab.
     ...SPREADSHEET_NEW_ACTIONS,
+    // Ctrl+S: every change is already saved (D812).
+    ...spreadsheetSaveAction(toast.info),
     // Help › Function List: the help centre's function reference.
     ...SPREADSHEET_HELP_ACTIONS,
     ...grid.actions,

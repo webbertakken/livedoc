@@ -7,6 +7,7 @@ import {
   goTo,
   homeEndTarget,
   pageTarget,
+  currentRegion,
   selectAll,
   selectCols,
   selectRows,
@@ -45,6 +46,8 @@ export type SheetSurfaceKeys = {
   renameSheet: () => void;
   // Alt+Shift+K: All Sheets opens, for anyone (surface.md "Sheet bar").
   listSheets: () => void;
+  // A Mac's Ctrl+G: Go to range, the name box focused with its range selected (D811).
+  goToRange: () => void;
   // Alt+Shift+S: the open sheet's tab menu opens at its tab (surface.md "Sheet bar", D818).
   sheetMenu: () => void;
   // Escape, once nothing else takes it: Full Screen ends (surface.md "Layout"); true when it did.
@@ -170,6 +173,10 @@ export function useSheetGridKeys({
         const owner = { r: spill.r1, c: spill.c1 };
         return c.setSelection({ ranges: [spill], active: owner, anchor: owner });
       }
+      case 'selectRegion':
+        return c.setSelection({ ...sel, ranges: [currentRegion(sel.active, c.grid)] });
+      case 'goToRange':
+        return surface?.goToRange();
       case 'selectRow':
         return c.setSelection(selectRows(range.r1, range.r2, c.grid));
       case 'selectCol':
