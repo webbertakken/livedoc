@@ -8,6 +8,7 @@ import {
   PDF_PINNED_FILE_MAX_BYTES,
   PageName,
   PdfLiveChanges,
+  PageReading,
 } from '@livedoc/pdf-documents';
 import { ApiError } from '@/lib/api/core';
 import {
@@ -79,7 +80,7 @@ describe('addPinnedFile', () => {
   const where = {
     page: PageName.ofObject(3),
     stored: { blob: 'a'.repeat(64) as BlobKey, pages: 1 },
-    box: [0, 0, 612, 792] as [number, number, number, number],
+    reading: PageReading.of([0, 0, 612, 792], 0),
   };
   const file = { key: 'b'.repeat(64) as BlobKey, name: 'terms.txt', size: 21, type: 'text/plain' };
   const by = { author: 'Ada', authorKey: 'k-ada', now: 5, id: 'p1' };

@@ -275,6 +275,9 @@ export type NoteMark = MarkBase & {
   readonly rect: Box;
   /** Its glyph (marks.md "Changing a mark"); absent for Comment. */
   readonly glyph?: Exclude<NoteGlyph, 'comment'>;
+  /** Its angle, its page's turn where made on a page the file turns (marks.md "On a page the file turns"); absent
+   *  upright. Never turned by a person. */
+  readonly turn?: number;
 };
 
 /** An Insert text (marks.md "Kinds"): a caret between two characters; its words, those to insert, are its thread's. A
@@ -285,6 +288,9 @@ export type InsertMark = MarkBase & {
   readonly rect: Box;
   /** What its thread's label quotes: the word before it, or the text a Replace text strikes; '' for a file's. */
   readonly text: string;
+  /** Its angle, its page's turn where made on a page the file turns (marks.md "On a page the file turns"); absent
+   *  upright. Never turned by a person. */
+  readonly turn?: number;
 };
 
 /** The file a Pinned file holds: its bytes' key in the blob store, and its name, size and type as given, cleaned. */
@@ -304,6 +310,9 @@ export type PinnedFileMark = MarkBase & {
   /** The box its paperclip is drawn in, `PDF_NOTE_SIZE_PT` square when made here. */
   readonly rect: Box;
   readonly file: PinnedFile;
+  /** Its angle, its page's turn where made on a page the file turns (marks.md "On a page the file turns"); absent
+   *  upright. Never turned by a person. */
+  readonly turn?: number;
 };
 
 export type Mark =
@@ -581,16 +590,20 @@ function noteOf(base: MarkBase, v: Record<string, unknown>): NoteMark | null {
   if (left >= right || bottom >= top) return null;
   const named = v.glyph !== undefined && v.glyph !== null && v.glyph !== 'comment';
   if (named && !NOTE_GLYPHS.includes(v.glyph as NoteGlyph)) return null;
+  const turned = turnOf(v);
+  if (!turned) return null;
   return {
     ...base,
     kind: 'note',
     rect: [left, bottom, right, top],
     ...(named ? { glyph: v.glyph as Exclude<NoteGlyph, 'comment'> } : {}),
+    ...turned,
   };
 }
 
 function insertOf(base: MarkBase, v: Record<string, unknown>): InsertMark | null {
-  if (!isFour(v.rect) || typeof v.text !== 'string') return null;
+  const turned = turnOf(v);
+  if (!isFour(v.rect) || typeof v.text !== 'string' || !turned) return null;
   const [left, bottom, right, top] = v.rect;
   if (left >= right || bottom >= top) return null;
   return {
@@ -598,6 +611,7 @@ function insertOf(base: MarkBase, v: Record<string, unknown>): InsertMark | null
     kind: 'insert',
     rect: [left, bottom, right, top],
     text: v.text.slice(0, PDF_MARK_TEXT_MAX_CHARS),
+    ...turned,
   };
 }
 
@@ -615,10 +629,11 @@ function pinnedFileOf(value: unknown): PinnedFile | null {
 
 function pinnedOf(base: MarkBase, v: Record<string, unknown>): PinnedFileMark | null {
   const file = pinnedFileOf(v.file);
-  if (!isFour(v.rect) || !file) return null;
+  const turned = turnOf(v);
+  if (!isFour(v.rect) || !file || !turned) return null;
   const [left, bottom, right, top] = v.rect;
   if (left >= right || bottom >= top) return null;
-  return { ...base, kind: 'pinned', rect: [left, bottom, right, top], file };
+  return { ...base, kind: 'pinned', rect: [left, bottom, right, top], file, ...turned };
 }
 
 /** A custom stamp's picture, where the stamp is one and the picture whole, and a drawn signature's kind with it;
@@ -671,9 +686,13 @@ export type BoxTurningMark = StampMark | TextBoxMark | ShapeMark;
 
 /**
  * A mark that stands at an angle, drawn upright in its own frame and turned into place: one that turns by its box, and
- * a Callout, which stands at its page's turn (marks.md "On a page the file turns").
+ * a Callout, a Note, an Insert text and a Pinned file, which stand at their page's turn (marks.md "On a page the file
+ * turns").
  */
-export type StandingMark = BoxTurningMark | CalloutMark;
+export type StandingMark = BoxTurningMark | CalloutMark | NoteMark | InsertMark | PinnedFileMark;
+
+/** The kinds that stand at their page's turn yet are never turned by a person. */
+const STANDING_ONLY: readonly MarkKind[] = ['callout', 'note', 'insert', 'pinned'];
 
 /** The box a boxed mark shows: its `rect` turned about its middle by its angle, as bounds; its `rect` upright. */
 function shownBox({ rect, turn }: { readonly rect: Box; readonly turn?: number }): Box {
@@ -792,8 +811,9 @@ export const Mark = {
   /** Whether a mark turns by its box, holding an angle. */
   turnsByBox: (mark: Mark): mark is BoxTurningMark => Mark.turns(mark) === 'box',
 
-  /** Whether a mark stands at an angle it holds: one that turns by its box, or a Callout. */
-  stands: (mark: Mark): mark is StandingMark => Mark.turnsByBox(mark) || mark.kind === 'callout',
+  /** Whether a mark stands at an angle it holds: one that turns by its box, a Callout, or a glyph. */
+  stands: (mark: Mark): mark is StandingMark =>
+    Mark.turnsByBox(mark) || STANDING_ONLY.includes(mark.kind),
 
   /** The smallest upright rectangle holding all of the mark: `[left, bottom, right, top]` in page space. */
   bounds: (mark: Mark): readonly [number, number, number, number] => {

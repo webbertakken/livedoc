@@ -6,6 +6,7 @@ import type { BlobKey } from '@livedoc/document';
 import {
   MarkGroups,
   PageName,
+  PageReading,
   PdfLiveChanges,
   PdfThreads,
   type Quad,
@@ -128,6 +129,25 @@ describe('addReplaceText', () => {
     expect(made).toEqual({ ok: false, reason: 'pdf_too_many_marks' });
     expect(PdfLiveChanges.marks(doc)).toEqual([]);
     expect(PdfThreads.read(doc)).toEqual([]);
+  });
+
+  // marks.md "On a page the file turns": its insert stands at the page's turn.
+  it('stands its insert at the turn of a page the file turns', () => {
+    const doc = PdfLiveChanges.load();
+    // The fixture's quad as a page the file turns a quarter holds text that reads upright once turned.
+    const reading = PageReading.of([0, 0, 0, 0], 90);
+    const turned = [0, 2, 4, 6].flatMap((at) => {
+      const { x, y } = PageReading.toPage(reading, { x: QUAD[at]!, y: QUAD[at + 1]! });
+      return [x, y];
+    }) as unknown as Quad;
+    addReplaceText(
+      doc,
+      { ...where, turn: 90 },
+      { text: 'quarterly', quads: [turned] },
+      { ...by, strikeId: 's1' },
+      comment,
+    );
+    expect(PdfLiveChanges.mark(doc, 'i1')).toMatchObject({ kind: 'insert', turn: 90 });
   });
 
   it('makes nothing for a selection of no quads', () => {

@@ -1,6 +1,7 @@
 // docs/specs/035-pdf-documents/marks.md "On a page the file turns", "In the file": a mark made on a page the file turns
 // stands at the page's turn, is written with `Rotate` and its appearance turned, read back standing so, and drawn
 // upright on the page as it reads.
+import { createHash } from 'node:crypto';
 import { beforeAll, describe, expect, it } from 'vitest';
 import type { PageBitmap, PageInfo, PdfEngine, PdfOpened } from '../engine-contract';
 import { PdfLiveChanges } from '../live-changes';
@@ -52,7 +53,7 @@ function inked(drawn: PageBitmap): Box | null {
 }
 
 /** The rotated fixture baked with `marks` on it, opened again. */
-async function bakedWith(marks: readonly Mark[]) {
+async function bakedWith(marks: readonly Mark[], pictures?: ReadonlyMap<string, Uint8Array>) {
   opened(await engine.open(rotatedPdf()));
   const doc = PdfLiveChanges.load();
   const made = PdfChangeset.apply(
@@ -60,13 +61,16 @@ async function bakedWith(marks: readonly Mark[]) {
     marks.map((mark) => PdfChange.addMark(mark)),
   );
   if (!made.ok) throw new Error(made.refusal);
-  const result = await engine.bake(PdfLiveChanges.encode(doc));
+  const result = await engine.bake(PdfLiveChanges.encode(doc), pictures);
   if (!result.ok) throw new Error(result.refusal);
   opened(await engine.open(result.bytes));
 }
 
 // The fixture's pages turn 90, 180, 270 and 0; its fifth, 45, reads as none.
 const TURNED = [0, 1, 2, 3] as const;
+
+// A Pinned file is read back as one only where LiveDoc's entry names the key of the bytes it embeds: their SHA-256.
+const PINNED_KEY = createHash('sha256').update('notes').digest('hex');
 
 describe('a mark made on a page the file turns', () => {
   it.each(TURNED)('stands at the page’s turn, read back so: page %i', async (index) => {
@@ -107,9 +111,20 @@ describe('a mark made on a page the file turns', () => {
         ...PageReading.placed(reading, asRead(40, 40, 200)),
         width: 2,
       })!,
+      Mark.note({ ...base(page, 'note'), ...PageReading.placed(reading, asRead(40, 24, 24)) })!,
+      Mark.insert({
+        ...base(page, 'insert'),
+        ...PageReading.placed(reading, asRead(100, 12, 6)),
+        text: 'word',
+      })!,
+      Mark.pinned({
+        ...base(page, 'pinned'),
+        ...PageReading.placed(reading, asRead(160, 24, 24)),
+        file: { key: PINNED_KEY as never, name: 'notes.txt', size: 5, type: 'text/plain' },
+      })!,
     ].map((mark) => ({ ...mark, rect: mark.rect.map((n) => n + 0) as unknown as Box }));
     marks.forEach((mark) => expect(mark.turn).toBe(page.rotation || undefined));
-    await bakedWith(marks);
+    await bakedWith(marks, new Map([[PINNED_KEY, new TextEncoder().encode('notes')]]));
     const read = await engine.fileMarks(index);
     for (const mark of marks) {
       const back = read.find((each) => each.id === mark.id)!.mark as Mark & {

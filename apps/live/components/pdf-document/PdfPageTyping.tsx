@@ -123,7 +123,7 @@ export function PdfPageTyping({
       openAt: (onPage: PagePoint) => {
         const at = PageReading.fromPage(reading, onPage);
         if (typing.fill) {
-          void typing.fill(index, at, page).then((opened) => {
+          void typing.fill(index, at, reading).then((opened) => {
             setOpening(opened);
             setWords('');
           });
@@ -197,7 +197,7 @@ export function PdfPageTyping({
       typing.onTip(index, null);
     } else if (typing.fill) {
       // The fill marks' Text: opened where the page's lines, boxes and text set it, once they are read.
-      void typing.fill(index, now.start, page).then((opened) => {
+      void typing.fill(index, now.start, reading).then((opened) => {
         setOpening(opened);
         setWords('');
       });

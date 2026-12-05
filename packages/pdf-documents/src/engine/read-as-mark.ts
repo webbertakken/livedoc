@@ -477,21 +477,37 @@ function valueOf(
       p.FPDFAnnot_GetStringValue(annotation, 'Name', buffer, size),
     );
     const glyph = NOTE_GLYPHS.find((each) => NOTE_FILE_NAMES[each] === fileName.replace(/^\//, ''));
-    return { ...baseOf(mark, name, mark.colour), kind: 'note', rect, glyph: glyph ?? 'comment' };
+    // A glyph standing at its page's turn (marks.md "On a page the file turns"): `Rect` its box as it shows.
+    const turn = turnOf(file, annotation);
+    return {
+      ...baseOf(mark, name, mark.colour),
+      kind: 'note',
+      rect: uprightRead(rect, turn),
+      glyph: glyph ?? 'comment',
+      ...(turn ? { turn } : {}),
+    };
   }
   // A `Caret` is an Insert text, its box its `Rect` less its `RD`; a file gives it no text (marks.md "In the file").
-  if (subtype === 'caret')
+  if (subtype === 'caret') {
+    const turn = turnOf(file, annotation);
     return {
       ...baseOf(mark, name, mark.colour),
       kind: 'insert',
-      rect: innerBox(file, annotation, rect),
+      rect: uprightRead(innerBox(file, annotation, rect), turn),
       text: '',
+      ...(turn ? { turn } : {}),
     };
+  }
   // A `FileAttachment` is a Pinned file only where LiveDoc pinned the bytes it embeds (marks.md "In the file").
   if (subtype === 'fileattachment') {
     const pinned = readPinnedFile(file, annotation, mark);
+    const turn = pinned ? turnOf(file, annotation) : undefined;
     return pinned
-      ? { ...baseOf(mark, name, mark.colour), ...pinnedValue(rect, pinned) }
+      ? {
+          ...baseOf(mark, name, mark.colour),
+          ...pinnedValue(uprightRead(rect, turn), pinned),
+          ...(turn ? { turn } : {}),
+        }
       : undefined;
   }
   if (subtype === 'stamp') {

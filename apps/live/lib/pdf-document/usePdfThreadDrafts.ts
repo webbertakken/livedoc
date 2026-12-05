@@ -9,7 +9,7 @@ import { useCallback, useMemo, useState } from 'react';
 import type { CommentMention, OfficeComment } from '@livedoc/document';
 import {
   InsertPlace,
-  type Box,
+  type PageReading,
   type InsertPlacing,
   type Mark,
   type PagePoint,
@@ -33,7 +33,7 @@ import type { PdfDocumentOpen } from './usePdfDocument';
 export type PdfThreadDraft =
   | { readonly page: number; readonly selection: TextSelection; readonly replace?: true }
   | { readonly mark: string; readonly focus: boolean }
-  | { readonly page: number; readonly at: PagePoint; readonly box: Box }
+  | { readonly page: number; readonly at: PagePoint; readonly reading: PageReading }
   | { readonly page: number; readonly insert: InsertPlacing };
 
 /** The tools whose press opens a draft (marks.md "Making a mark"): which is in hand, taking the Note, and Select taken
@@ -102,17 +102,17 @@ export function usePdfThreadDrafts({
   const placing = useMemo<PdfPageStamping | null>(() => {
     if (!inHand) return null;
     /** A draft opened, not a mark made: Enter's placing selects nothing (accessibility.md "Keyboard alone"). */
-    const press = (index: number, at: PagePoint, box: Box) => {
+    const press = (index: number, at: PagePoint, reading: PageReading) => {
       if (held && ('at' in held || 'insert' in held)) {
         debugLog(`[pdf] typing-dropped kind=${placedKind(held)}`);
         return endPlaced();
       }
       if (inHand === 'note') {
-        open({ page: index, at, box });
+        open({ page: index, at, reading });
         return debugLog(`[pdf] thread-draft-opened page=${index + 1} note`);
       }
       void texts?.read(index).then((text) => {
-        const insert = text ? InsertPlace.at(text, at) : null;
+        const insert = text ? InsertPlace.at(text, at, reading.turn) : null;
         if (!insert) {
           debugLog(`[pdf] insert-refused reason=no_text page=${index + 1}`);
           onProblem(NO_TEXT_TO_INSERT_COPY);
@@ -125,7 +125,7 @@ export function usePdfThreadDrafts({
     };
     return {
       onStamp: (index, at, reading) => {
-        press(index, at, reading.page);
+        press(index, at, reading);
         return Promise.resolve(null);
       },
     };
@@ -147,6 +147,7 @@ export function usePdfThreadDrafts({
       const where = {
         page: page.name,
         stored: { blob: ready.storedFile, pages: ready.pages.length },
+        turn: page.rotation,
       };
       const by = {
         author: commenter.name,
@@ -158,7 +159,8 @@ export function usePdfThreadDrafts({
         { page: page.name },
         () => {
           const doc = ready.binding.doc;
-          if ('at' in sent) return addNote(doc, { ...where, box: sent.box }, sent.at, by, first);
+          if ('at' in sent)
+            return addNote(doc, { ...where, reading: sent.reading }, sent.at, by, first);
           if ('insert' in sent) return addInsertText(doc, where, sent.insert, by, first);
           if (sent.replace)
             return addReplaceText(

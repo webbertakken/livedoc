@@ -74,3 +74,45 @@ test('a stamp and a Text made on a page the file turns read upright', async ({
   }
   expectNoPageErrors(pageErrors);
 });
+
+// marks.md "On a page the file turns": a Note's glyph stands at the page's turn; a fill Line runs across the page as it
+// reads, level on the screen.
+test('a Note and a fill Line made on a page the file turns read upright', async ({
+  page,
+  pageErrors,
+}) => {
+  test.setTimeout(120_000);
+  await page.setViewportSize({ width: 1280, height: 860 });
+  await page.goto('/explorer/all');
+  await expect(page.getByRole('heading', { name: 'My Documents' }).first()).toBeVisible();
+  const stored = rotatedPdf();
+  await dropPdf(page, 'Turned glyphs.pdf', stored);
+  await page.waitForURL(/\/document\//, { timeout: 30_000 });
+  const first = await pageOneDrawn(page);
+  const kind = (name: string) => page.locator(`${PAGE_ONE} [data-pdf-mark-kind="${name}"]`);
+
+  // A fill Line pressed in no box: level across the page as it shows.
+  await (await officeMenuItem(page, ['Insert', 'Fill marks', 'Line'])).click();
+  await expect(page.locator('[data-pdf-tool]')).toHaveAttribute('data-pdf-tool', 'fill-line');
+  await pressAt(page, first, [0.5, 0.5]);
+  await expect(kind('line')).toHaveCount(1);
+  const line = (await kind('line').boundingBox())!;
+  expect(line.width).toBeGreaterThan(4 * line.height);
+
+  // A Note: its glyph placed by a press, its thread sent.
+  await (await officeMenuItem(page, ['Insert', 'Comment'])).click();
+  await expect(page.locator('[data-pdf-tool]')).toHaveAttribute('data-pdf-tool', 'note');
+  await pressAt(page, first, [0.3, 0.3]);
+  const draft = page.getByRole('group', { name: 'New comment' });
+  await draft.getByRole('textbox', { name: 'Add a comment' }).fill('Upright, please.');
+  await draft.getByRole('button', { name: 'Comment', exact: true }).click();
+  await expect(kind('note')).toHaveCount(1);
+  await page.screenshot({ path: test.info().outputPath('pdf-page-turn-glyphs.png') });
+
+  // Downloaded: the Note stands at the page's turn; the Line keeps its points.
+  const added = (await downloadedPdf(page)).subarray(stored.length).toString('latin1');
+  const note = added.split(/\bendobj\b/).filter((object) => /\/Subtype \/Text\b/.test(object));
+  expect(note).toHaveLength(1);
+  expect(note[0]).toContain('/Rotate 90');
+  expectNoPageErrors(pageErrors);
+});

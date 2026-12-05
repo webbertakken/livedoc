@@ -55,13 +55,13 @@ function filling({
   const hook = renderHook(() =>
     usePdfFillTool({ ready, engine, author: 'Ada', authorKey: 'k-ada', inHand, onProblem }),
   );
-  const press = async (index: number, x: number, y: number) => {
+  const press = async (index: number, x: number, y: number, turn = 0) => {
     let placed: string | null = null;
     await act(async () => {
       placed = await hook.result.current.stamping!.onStamp(
         index,
         { x, y },
-        PageReading.of(PAGE_BOX, 0),
+        PageReading.of(PAGE_BOX, turn),
       );
     });
     return placed;
@@ -94,6 +94,16 @@ describe('the fill marks’ tools', () => {
     expect(debugLog).toHaveBeenCalledWith('[pdf] fill-mark-added kind=tick boxed=true');
     expect(track).toHaveBeenCalledWith('Pdf', 'Added', 'FillMark.Tick');
     expect(onProblem).toHaveBeenLastCalledWith(null);
+  });
+
+  // marks.md "On a page the file turns": a Line runs across the box as the page reads.
+  it('runs a Line across its box as a page the file turns reads it', async () => {
+    const { doc, press } = filling({ inHand: 'fill-line' });
+    await press(0, 310, 610, 90);
+    const [mark] = PdfLiveChanges.marks(doc);
+    if (mark?.kind !== 'line') throw new Error('not a line');
+    // The page turned a quarter: across the box as it reads runs up the page as the file has it.
+    mark.line.forEach((n, at) => expect(n).toBeCloseTo([310, 600, 310, 620][at]!, 9));
   });
 
   it('centres a mark on a press in no box, and reads a page’s lines and boxes once', async () => {
@@ -155,7 +165,11 @@ describe('the fill marks 19 Text', () => {
   it('opens on the line under the press, in the nearest text 19s face and size, and logs how', async () => {
     const { hook, engine } = filling({ inHand: 'fill-text' });
     expect(hook.result.current.stamping).toBeNull();
-    const opened = await hook.result.current.openText(0, { x: 100, y: 510 }, PAGE_BOX);
+    const opened = await hook.result.current.openText(
+      0,
+      { x: 100, y: 510 },
+      PageReading.of(PAGE_BOX, 0),
+    );
     expect(opened).toMatchObject({ at: 'line', left: 100, size: 14, font: 'Roboto Serif' });
     expect(engine!.textLookAt).toHaveBeenCalledWith(0, { x: 100, y: 510 });
     expect(debugLog).toHaveBeenCalledWith('[pdf] fill-text-opened at=line face=serif size=14');
@@ -167,12 +181,18 @@ describe('the fill marks 19 Text', () => {
       textLookAt: vi.fn(async () => Promise.reject(new Error('lost'))),
     };
     const { hook } = filling({ inHand: 'fill-text', engine });
-    const opened = await hook.result.current.openText(1, { x: 100, y: 510 }, PAGE_BOX);
+    const opened = await hook.result.current.openText(
+      1,
+      { x: 100, y: 510 },
+      PageReading.of(PAGE_BOX, 0),
+    );
     expect(opened).toMatchObject({ at: 'press', size: 12 });
     expect(opened.font).toBeUndefined();
     expect(debugLog).toHaveBeenCalledWith('[pdf] text-look-failed page=2 Error: lost');
     expect(debugLog).toHaveBeenCalledWith('[pdf] fill-text-opened at=press face=none size=12');
     const none = filling({ inHand: 'fill-text', engine: null });
-    expect((await none.hook.result.current.openText(0, { x: 1, y: 1 }, PAGE_BOX)).at).toBe('press');
+    expect(
+      (await none.hook.result.current.openText(0, { x: 1, y: 1 }, PageReading.of(PAGE_BOX, 0))).at,
+    ).toBe('press');
   });
 });

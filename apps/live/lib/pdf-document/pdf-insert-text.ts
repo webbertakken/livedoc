@@ -20,7 +20,8 @@ import { PDF_LOCAL_ORIGIN } from './pdf-undo';
 /** (default) An Insert text's first look: the Strikethrough's, the strong red at full opacity. */
 export const INSERT_LOOK = TEXT_MARK_LOOKS.strikeout;
 
-type Where = { page: PageName; stored: { blob: BlobKey; pages: number } };
+/** Where it goes: its page, the stored file, and how far the file turns the page (marks.md "On a page the file turns"). */
+type Where = { page: PageName; stored: { blob: BlobKey; pages: number }; turn?: number };
 type By = { author: string; authorKey: string | null; now: number; id: string };
 
 /** The marks added, the first the thread's, and the thread begun on it, in one change; or why none was. */
@@ -52,6 +53,7 @@ const insertOf = (where: Where, place: InsertPlacing, by: By, group?: string) =>
     page: where.page,
     rect: place.rect,
     text: place.text,
+    ...(place.turn ? { turn: place.turn } : {}),
     ...INSERT_LOOK,
     author: by.author,
     ...Mark.keyed(by.authorKey),
@@ -79,7 +81,7 @@ export function addReplaceText(
   by: By & { strikeId: string },
   comment: OfficeComment,
 ): TextMarkMade {
-  const place = InsertPlace.after(selection.quads, selection.text);
+  const place = InsertPlace.after(selection.quads, selection.text, where.turn);
   const strike =
     selection.quads.length > 0
       ? Mark.ofText('strikeout', {

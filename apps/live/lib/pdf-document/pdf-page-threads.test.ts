@@ -1,7 +1,7 @@
 // docs/specs/035-pdf-documents/comments.md "Anchors": a mark with an open thread shows its count, and a press on it
 // opens the thread, or on any mark a draft for one who comments; a resolved thread shows none.
 import { describe, expect, it } from 'vitest';
-import { Mark, PageName } from '@livedoc/pdf-documents';
+import { Mark, PageName, PageReading } from '@livedoc/pdf-documents';
 import { INSERT_LOOK } from './pdf-insert-text';
 import { NOTE_LOOK } from './pdf-note';
 import { openThreadCounts, placedDraftOf, pressedMark } from './pdf-page-threads';
@@ -47,8 +47,8 @@ describe('pressedMark', () => {
 // marks.md "Making a mark": a Note's or an Insert text's draft shows its glyph where it will be placed.
 describe('placedDraftOf', () => {
   it('shows a Note’s draft where it will be placed, in its first look', () => {
-    const box: [number, number, number, number] = [0, 0, 612, 792];
-    expect(placedDraftOf({ page: 1, at: { x: 100, y: 500 }, box })).toEqual({
+    const reading = PageReading.of([0, 0, 612, 792], 0);
+    expect(placedDraftOf({ page: 1, at: { x: 100, y: 500 }, reading })).toEqual({
       page: 1,
       shape: { kind: 'note', rect: [100, 480, 120, 500], colour: NOTE_LOOK.colour },
       ...NOTE_LOOK,

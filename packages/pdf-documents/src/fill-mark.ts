@@ -2,6 +2,8 @@
 // Cross, a Dot, a Circle or a Line placed by a press, sized to the page's box it lands in or centred on the press, each
 // made as the mark of its kind (a Drawing, an Ellipse, a Line) and named by its subject, so it is changed, written and
 // read back as that kind is; and a fill Text opened where a press lands, combed in a row of boxes ("Comb spacing").
+// On a page the file turns, each is reckoned as the page reads, the page's lines and boxes read so, and placed back on
+// the page (marks.md "On a page the file turns").
 import {
   PDF_FILL_BOX_MAX_PT,
   PDF_FILL_CIRCLE_OUTSET_PT,
@@ -22,7 +24,8 @@ import {
   PDF_TEXT_PADDING_PT,
   PDF_TEXT_SIZE_MIN_PT,
 } from './limits';
-import { Mark, type Box, type Segment } from './mark';
+import { Mark, type Box, type Segment, type Stroke } from './mark';
+import { PageReading } from './page-reading';
 import { TextLook } from './text-look';
 import { TYPED_LINE_HEIGHT, TypedLayout } from './typed-layout';
 import type { PageName } from './page-name';
@@ -259,7 +262,44 @@ function textAt(
   return { ...set, at: 'press', left: at.x, top: at.y, width, height: 0, narrows: true, size };
 }
 
+/** Flat x, y pairs as the page reads them, on the page. */
+const strokeOnPage = (stroke: Stroke, reading: PageReading): number[] =>
+  stroke.flatMap((n, at) => {
+    if (at % 2 === 1) return [];
+    const { x, y } = PageReading.toPage(reading, { x: n, y: stroke[at + 1]! });
+    return [x, y];
+  });
+
 export const FillMark = {
+  /** The page's lines and boxes as the page reads them; the rules themselves on a page the file does not turn. */
+  rulesAsRead: (rules: PageRules, reading: PageReading): PageRules => {
+    if (!reading.turn) return rules;
+    return {
+      ...rules,
+      lines: rules.lines.map(([x1, y1, x2, y2]) => {
+        const a = PageReading.fromPage(reading, { x: x1, y: y1 });
+        const b = PageReading.fromPage(reading, { x: x2, y: y2 });
+        return [a.x, a.y, b.x, b.y];
+      }),
+      boxes: rules.boxes.map((box) => PageReading.boxAsRead(reading, box)),
+    };
+  },
+
+  /**
+   * A fill mark made as the page reads placed on the page: a Drawing's and a Line's points where they fall on it, a
+   * Dot or a Circle standing at the page's turn; the mark itself on a page the file does not turn.
+   */
+  onPage: (mark: Mark, reading: PageReading): Mark => {
+    if (!reading.turn) return mark;
+    if (mark.kind === 'drawing')
+      return { ...mark, strokes: mark.strokes.map((stroke) => strokeOnPage(stroke, reading)) };
+    if (mark.kind === 'line')
+      return { ...mark, line: strokeOnPage(mark.line, reading) as unknown as Segment };
+    if (mark.kind === 'ellipse') return { ...mark, ...PageReading.placed(reading, mark.rect) };
+    return mark;
+  },
+
+
   /** The smallest of the page's boxes holding the press whose sides are each at most `PDF_FILL_BOX_MAX_PT`. */
   boxAt,
 
