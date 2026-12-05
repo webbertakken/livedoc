@@ -27,6 +27,7 @@ const signature = (signedBytes: number | null) =>
     check: 'intact',
     timeStamp: null,
     verificationInformation: false,
+    field: null,
   }) satisfies FileSignature;
 
 beforeEach(() => {

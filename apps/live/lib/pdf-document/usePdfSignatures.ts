@@ -25,6 +25,10 @@ export type PdfSignatures = {
   readonly changes: ReadonlyMap<number, LaterChangesRead>;
   /** Reads what changed after a signature, by its place, once a stored file; asked again, nothing. */
   readonly readChanges: (at: number) => void;
+  /** The row asked to take focus, by its place, and how many times focus was asked (signing.md "The page button"). */
+  readonly focused: { readonly at: number; readonly n: number } | null;
+  /** Asks the row at `at` to take focus. */
+  readonly focusRow: (at: number) => void;
 };
 
 const NO_CHANGES: ReadonlyMap<number, LaterChangesRead> = new Map();
@@ -106,5 +110,10 @@ export function usePdfSignatures(
     [engine, storedFile],
   );
   const changes = changed && changed.by === storedFile ? changed.changes : NO_CHANGES;
-  return { read, check, changes, readChanges };
+  const [focused, setFocused] = useState<{ at: number; n: number } | null>(null);
+  const focusRow = useCallback(
+    (at: number) => setFocused((before) => ({ at, n: (before?.n ?? 0) + 1 })),
+    [],
+  );
+  return { read, check, changes, readChanges, focused, focusRow };
 }

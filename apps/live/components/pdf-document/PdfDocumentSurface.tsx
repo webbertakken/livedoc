@@ -86,6 +86,7 @@ import {
 import { signatureChip, signedNotice } from '@/lib/pdf-document/pdf-signatures';
 import { usePdfSignatures } from '@/lib/pdf-document/usePdfSignatures';
 import { usePdfSignedVersion } from '@/lib/pdf-document/usePdfSignedVersion';
+import { PdfSignedFieldsContext, usePdfSignedFields } from '@/lib/pdf-document/pdf-signed-fields';
 import type { PdfVersion } from '@/lib/pdf-document/pdf-version';
 import { PdfSignedVersionView } from './PdfSignedVersionView';
 import { PdfSignatureChip } from './PdfSignatureChip';
@@ -373,6 +374,7 @@ export function PdfDocumentSurface({
   const signed = signatures.read.phase === 'ready' ? signatures.read.signatures : [];
   const chipWords = signatureChip(signed);
   const revealSignatures = useCallback(() => reveal(SIGNATURES_PANEL), [reveal]);
+  const signedFields = usePdfSignedFields(signatures, revealSignatures);
   // ⌘⌥⇧T: focus in the left panel open, or Thumbnails opened.
   const revealLeft = useCallback(
     () => reveal(PDF_PANELS.find((panel) => panel.id === leftOpen) ?? THUMBNAILS_PANEL),
@@ -778,115 +780,117 @@ export function PdfDocumentSurface({
       {ready && marks && changeable ? (
         <PdfLookContext.Provider value={darkPages.look}>
           <PdfStampPicturesContext.Provider value={readStampPicture}>
-            <OfficePanelLayout
-              left={
-                readMode.on ? null : (
-                  <PdfLeftPanel
-                    panels={panels}
-                    tabId={tabId}
+            <PdfSignedFieldsContext.Provider value={signedFields}>
+              <OfficePanelLayout
+                left={
+                  readMode.on ? null : (
+                    <PdfLeftPanel
+                      panels={panels}
+                      tabId={tabId}
+                      pages={ready.pages}
+                      page={viewer.page}
+                      engine={ready.engine}
+                      drawer={layerView.drawer ?? ready.drawer}
+                      marks={marks}
+                      onGoTo={jump}
+                      onFollow={links.follow}
+                      onOpenPdf={(file) => openEmbeddedPdf(ownerId, home, file)}
+                      layerView={layerView}
+                      fields={fields.listing}
+                      signatures={signatures}
+                      verificationAdding={verificationAdding}
+                      onViewVersion={version ? null : viewVersion}
+                    />
+                  )
+                }
+                right={
+                  readMode.on ? null : panels.open.right === COMMENTS_PANEL.id ? (
+                    <PdfCommentsPanel
+                      panels={panels}
+                      threads={threads}
+                      filters={commentFilters}
+                      reading={threadReading}
+                      choosing={markSelection.choosing}
+                      doc={ready.binding.doc}
+                      pages={ready.pages}
+                      commenter={marking ? commenter : null}
+                      selfUserId={selfUserId}
+                      summary={panelSummary}
+                      onImport={panelImport}
+                    />
+                  ) : findListShown ? (
+                    <PdfFindResults find={find} pages={ready.pages} focusNonce={0} />
+                  ) : markProperties.open ? (
+                    <PdfMarkPropertiesPanel properties={markProperties} threads={threads.threads} />
+                  ) : null
+                }
+              >
+                <div
+                  ref={setColumn}
+                  className="relative flex min-h-0 min-w-0 flex-1 flex-col bg-(--office-ground)"
+                >
+                  <PdfPages
+                    attach={viewer.attach}
+                    layout={viewer.layout}
+                    scale={viewer.scale}
+                    turns={viewer.view.turns}
+                    viewStore={viewer.viewStore}
+                    sized={viewer.viewport.width > 0}
+                    onKeyDown={pagesInput.onKeyDown}
                     pages={ready.pages}
-                    page={viewer.page}
                     engine={ready.engine}
                     drawer={layerView.drawer ?? ready.drawer}
-                    marks={marks}
-                    onGoTo={jump}
-                    onFollow={links.follow}
-                    onOpenPdf={(file) => openEmbeddedPdf(ownerId, home, file)}
-                    layerView={layerView}
-                    fields={fields.listing}
-                    signatures={signatures}
-                    verificationAdding={verificationAdding}
-                    onViewVersion={version ? null : viewVersion}
-                  />
-                )
-              }
-              right={
-                readMode.on ? null : panels.open.right === COMMENTS_PANEL.id ? (
-                  <PdfCommentsPanel
-                    panels={panels}
-                    threads={threads}
-                    filters={commentFilters}
-                    reading={threadReading}
+                    marks={changeable}
+                    tool={pageTool}
+                    onMark={tools.make}
+                    ink={certificatePlace ? null : tools.ink}
+                    shaping={certificatePlace?.shaping ?? tools.shaping}
+                    stamping={certificatePlace?.stamping ?? tools.stamping ?? threads.placing}
+                    erasing={certificatePlace ? null : tools.erasing}
+                    typing={certificatePlace ? null : tools.typing}
+                    selection={textSelection.selected}
+                    chosen={markSelection.chosen}
                     choosing={markSelection.choosing}
-                    doc={ready.binding.doc}
-                    pages={ready.pages}
+                    onText={textSelection.gesture}
+                    texts={textSelection.texts}
+                    onFollow={links.follow}
+                    found={find.tints}
+                    onDoubleTap={zoomToColumn}
+                    peers={peers}
+                    drafts={drafts}
+                    threads={pageThreads}
+                    filling={filling}
+                    keyPlacing={keyPlacing.keys}
+                  />
+                  <PdfThreadMargin
+                    threads={threads}
+                    reading={threadReading}
                     commenter={marking ? commenter : null}
                     selfUserId={selfUserId}
-                    summary={panelSummary}
-                    onImport={panelImport}
+                    pages={pagesElement}
+                    view={viewer.viewStore}
+                    onExit={focusPagesElement}
                   />
-                ) : findListShown ? (
-                  <PdfFindResults find={find} pages={ready.pages} focusNonce={0} />
-                ) : markProperties.open ? (
-                  <PdfMarkPropertiesPanel properties={markProperties} threads={threads.threads} />
-                ) : null
-              }
-            >
-              <div
-                ref={setColumn}
-                className="relative flex min-h-0 min-w-0 flex-1 flex-col bg-(--office-ground)"
-              >
-                <PdfPages
-                  attach={viewer.attach}
-                  layout={viewer.layout}
-                  scale={viewer.scale}
-                  turns={viewer.view.turns}
-                  viewStore={viewer.viewStore}
-                  sized={viewer.viewport.width > 0}
-                  onKeyDown={pagesInput.onKeyDown}
-                  pages={ready.pages}
-                  engine={ready.engine}
-                  drawer={layerView.drawer ?? ready.drawer}
-                  marks={changeable}
-                  tool={pageTool}
-                  onMark={tools.make}
-                  ink={certificatePlace ? null : tools.ink}
-                  shaping={certificatePlace?.shaping ?? tools.shaping}
-                  stamping={certificatePlace?.stamping ?? tools.stamping ?? threads.placing}
-                  erasing={certificatePlace ? null : tools.erasing}
-                  typing={certificatePlace ? null : tools.typing}
-                  selection={textSelection.selected}
-                  chosen={markSelection.chosen}
-                  choosing={markSelection.choosing}
-                  onText={textSelection.gesture}
-                  texts={textSelection.texts}
-                  onFollow={links.follow}
-                  found={find.tints}
-                  onDoubleTap={zoomToColumn}
-                  peers={peers}
-                  drafts={drafts}
-                  threads={pageThreads}
-                  filling={filling}
-                  keyPlacing={keyPlacing.keys}
-                />
-                <PdfThreadMargin
-                  threads={threads}
-                  reading={threadReading}
-                  commenter={marking ? commenter : null}
-                  selfUserId={selfUserId}
-                  pages={pagesElement}
-                  view={viewer.viewStore}
-                  onExit={focusPagesElement}
-                />
-                <PdfSelectionBar
-                  selected={textSelection.selected}
-                  actions={actions}
-                  pages={pagesElement}
-                  view={viewer.viewStore}
-                />
-                {find.open ? (
-                  <PdfFindBar find={find} onClosed={() => pagesElement?.focus()} />
-                ) : null}
-                {fullScreen.on ? null : (
-                  <PdfViewerPageBar
-                    viewer={viewer}
-                    labels={labels}
-                    onGoTo={jump}
-                    pageField={pageField}
+                  <PdfSelectionBar
+                    selected={textSelection.selected}
+                    actions={actions}
+                    pages={pagesElement}
+                    view={viewer.viewStore}
                   />
-                )}
-              </div>
-            </OfficePanelLayout>
+                  {find.open ? (
+                    <PdfFindBar find={find} onClosed={() => pagesElement?.focus()} />
+                  ) : null}
+                  {fullScreen.on ? null : (
+                    <PdfViewerPageBar
+                      viewer={viewer}
+                      labels={labels}
+                      onGoTo={jump}
+                      pageField={pageField}
+                    />
+                  )}
+                </div>
+              </OfficePanelLayout>
+            </PdfSignedFieldsContext.Provider>
           </PdfStampPicturesContext.Provider>
         </PdfLookContext.Provider>
       ) : null}

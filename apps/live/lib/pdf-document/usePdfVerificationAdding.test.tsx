@@ -32,6 +32,7 @@ const row = (over: Partial<FileSignature> = {}): FileSignature => ({
   check: 'intact',
   timeStamp: null,
   verificationInformation: false,
+  field: null,
   ...over,
 });
 const adding = (deps: PdfSigningDeps | null = DEPS, authority: string | null = 'DigiCert') =>

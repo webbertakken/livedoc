@@ -8,6 +8,7 @@ import {
   signedPdf,
   signedThenMarkedPdf,
   twiceSignedPdf,
+  visiblySignedPdf,
 } from '../testing/fixtures';
 import { checkSignature, checkSignatures, signedContent } from './check-signature';
 import { createPdfEngine } from './index';
@@ -200,6 +201,19 @@ describe('the engine’s signatures', () => {
     expect(await engine.laterChanges(5)).toBeNull();
     await engine.open(signaturesPdf());
     await expect(engine.laterChanges(0)).rejects.toThrow('not_opened');
+  });
+
+  // signing.md "The page button": a field is its signature's where its signature names the same byte range.
+  it('names the signed field each signature is the value of, and none where no field is', async () => {
+    const engine = await createPdfEngine({ wasm: readerWasm() });
+    const visible = await visiblySignedPdf();
+    await engine.open(visible);
+    const [signature] = await engine.signatures();
+    expect(signature?.field).toBe('Signature_1');
+    const [field] = await engine.fields(0);
+    expect(field).toMatchObject({ name: 'Signature_1', type: 'signature', signed: true });
+    await engine.open(signaturesPdf());
+    expect((await engine.signatures()).map((one) => one.field)).toEqual(['first', null]);
   });
 
   it('logs nothing for a file with no signature', async () => {

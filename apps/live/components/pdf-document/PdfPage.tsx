@@ -25,7 +25,6 @@ import {
   type LinkTarget,
   type Mark,
   type PageInfo,
-  type PageField,
   type PageLink,
   type PageMatrix,
   type PageName,
@@ -79,6 +78,8 @@ import { usePdfPageMarkPress } from '@/lib/pdf-document/usePdfPageMarkPress';
 import type { PdfPageKeyPlacing } from '@/lib/pdf-document/usePdfKeyPlacing';
 import { usePdfPageKeyPlacing } from '@/lib/pdf-document/usePdfPageKeyPlacing';
 import { PdfPageSignatureFields } from './PdfPageSignatureFields';
+import { PdfPageSignedFields } from './PdfPageSignedFields';
+import { usePdfPageFields } from '@/lib/pdf-document/usePdfPageFields';
 
 // `by`: the drawer that drew it. A replaced stored file comes with another, and the page is then drawn again,
 // its picture staying until the new one arrives (live-editing-and-storage.md "Replacing the stored file").
@@ -241,20 +242,8 @@ export const PdfPage = memo(function PdfPage({
       gone = true;
     };
   }, [drawnBy, links, engine, index]);
-  // The page's fields, read once its picture is drawn, again for each drawer: a value filled is another drawer.
-  const [fields, setFields] = useState<{ by: PdfPageDrawer; fields: readonly PageField[] } | null>(
-    null,
-  );
-  useEffect(() => {
-    if (!drawnBy || !filling || fields?.by === drawnBy) return;
-    let gone = false;
-    void engine.fields(index).then((read) => {
-      if (!gone) setFields({ by: drawnBy, fields: read });
-    });
-    return () => {
-      gone = true;
-    };
-  }, [drawnBy, fields, filling, engine, index]);
+  // The page's fields, for filling and for the visible signatures' buttons (signing.md "The page button").
+  const pageFields = usePdfPageFields(engine, index, drawnBy, filling !== null);
   // A text selection being dragged with Select in hand.
   const selecting = useRef(false);
 
@@ -312,7 +301,6 @@ export const PdfPage = memo(function PdfPage({
   // Collaborators' text selections, from the page's own text (live-editing-and-storage.md "Presence").
   const peerTextsShown = usePdfPeerTexts(index, texts, peerTexts);
   // Collaborators in a field of the page, each at the place they are in; a place the page lacks draws nothing.
-  const pageFields = fields?.fields;
   const peerFieldBoxes = useMemo(
     (): readonly PdfPeerFieldBox[] =>
       peerFields.flatMap((peer) => {
@@ -621,6 +609,15 @@ export const PdfPage = memo(function PdfPage({
           onSign={keyed.signInField}
         />
       ) : null}
+      {matrix && pageFields ? (
+        <PdfPageSignedFields
+          matrix={matrix}
+          width={shown.width}
+          height={shown.height}
+          fields={pageFields}
+          pressable={tool === 'select'}
+        />
+      ) : null}
       {matrix && threads && threads.counts.size > 0 ? (
         <PdfPageThreadCounts
           matrix={matrix}
@@ -705,14 +702,14 @@ export const PdfPage = memo(function PdfPage({
           onFollow={onFollow}
         />
       ) : null}
-      {matrix && filling && fields && fields.fields.length > 0 ? (
+      {matrix && filling && pageFields && pageFields.length > 0 ? (
         <PdfPageFields
           index={index}
           matrix={matrix}
           width={shown.width}
           height={shown.height}
           cssPerPoint={cssPerPoint}
-          fields={fields.fields}
+          fields={pageFields}
           filling={filling}
         />
       ) : null}

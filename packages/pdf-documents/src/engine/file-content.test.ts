@@ -309,6 +309,7 @@ describe("a file's signatures", () => {
         check: 'intact',
         timeStamp: null,
         verificationInformation: false,
+        field: 'Signature_1',
       },
     ]);
   });
@@ -353,6 +354,7 @@ describe("a file's signatures", () => {
         check: 'unchecked',
         timeStamp: null,
         verificationInformation: false,
+        field: 'first',
       },
       {
         encoding: '',
@@ -365,6 +367,7 @@ describe("a file's signatures", () => {
         check: 'unchecked',
         timeStamp: null,
         verificationInformation: false,
+        field: null,
       },
     ]);
   });

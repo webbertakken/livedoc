@@ -8,6 +8,7 @@ import {
   type FileSignature,
   type Mark,
   type PageName,
+  type PageField,
   type PageInfo,
   type SignatureCheck,
   type StampMark,
@@ -153,15 +154,30 @@ const momentFormat = ({ locale, timeZone }: SignatureWords) =>
  * clock, left out where the file gives none), and that it is read only.
  */
 export function signedVersionLine(signature: FileSignature, words: SignatureWords = {}): string {
-  const stamp = signature.timeStamp;
-  const at = stamp?.checked ? stamp.time : PdfDate.read(signature.time);
-  return [
-    signedByOf(signature),
-    at === null ? null : momentFormat(words).format(at),
-    PDF_SIGNATURES_COPY.readOnly,
-  ]
+  return [signedByOf(signature), signedMoment(signature, words), PDF_SIGNATURES_COPY.readOnly]
     .filter((part) => part !== null)
     .join(' · ');
+}
+
+/** When it was signed, written: a checked time stamp's time, else the signer's clock; none where the file gives none. */
+function signedMoment(signature: FileSignature, words: SignatureWords): string | null {
+  const stamp = signature.timeStamp;
+  const at = stamp?.checked ? stamp.time : PdfDate.read(signature.time);
+  return at === null ? null : momentFormat(words).format(at);
+}
+
+/**
+ * A visible signature's button on the page (signing.md "The page button"): "<signer>, <time>: <state>"; a signed field no
+ * signature matches, "Signed field <label>".
+ */
+export function signedFieldName(
+  field: Pick<PageField, 'name' | 'label'>,
+  signature: FileSignature | null,
+  words: SignatureWords = {},
+): string {
+  if (!signature) return `Signed field ${field.label || field.name}`;
+  const who = [signedByOf(signature), signedMoment(signature, words)].filter(Boolean).join(', ');
+  return `${who}: ${STATE[signature.check]}`;
 }
 
 /** A row of the Signatures panel, in its order. */
