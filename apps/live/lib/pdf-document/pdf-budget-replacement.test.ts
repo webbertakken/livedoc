@@ -50,6 +50,7 @@ function watching(over: Partial<PdfBudgetDeps> = {}) {
     isSaved: vi.fn(() => true),
     store: vi.fn(async () => {}),
     ask: vi.fn(async (_asking: PdfStoredAsking) => true),
+    log: vi.fn(),
     onRefused: (listener: (refusal: PdfReplacementRefusalName) => void) => {
       refusals.add(listener);
       return () => refusals.delete(listener);

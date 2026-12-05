@@ -6,11 +6,16 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { PdfReplacementRefusalName } from '@livedoc/api-schema';
 import { blobKeyOf, type BlobKey } from '@livedoc/document';
-import { Mark, PageName, PdfLiveChanges, type BakeResult } from '@livedoc/pdf-documents';
+import {
+  Mark,
+  PageName,
+  PdfLiveChanges,
+  type BakeResult,
+  type PdfStoredAsking,
+} from '@livedoc/pdf-documents';
 import { MARK_FACE_HASHES, markFaceFilesOfMarks } from '@livedoc/pdf-documents/mark-face-files';
 import { debugLog } from '@/lib/debug-log';
 import { signStoredFile, type PdfSigningDeps, type SignBaked } from './pdf-certificate-sign';
-import type { PdfStoredAsking } from './pdf-stored-replacement';
 
 vi.mock('@/lib/debug-log', () => ({ debugLog: vi.fn() }));
 
@@ -37,6 +42,7 @@ function signing(over: Partial<PdfSigningDeps> = {}, bake?: BakeResult) {
     participant: false,
     store: vi.fn(async () => {}),
     ask: vi.fn(async (_asking: PdfStoredAsking) => true),
+    log: debugLog,
     onRefused: (heard) => {
       listener = heard;
       return () => {
