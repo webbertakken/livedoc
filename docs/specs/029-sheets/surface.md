@@ -118,6 +118,9 @@ Left to right, a hairline between the groups:
   function and named range names ([Grid and editing](grid-and-editing.md#formulas)).
 - **F1** while a formula is typed hides the help card, and shows it again; the choice is the person's, kept in their
   browser, as Google's collapsed card stays collapsed (default, D131).
+- **View › Show › Formula Bar** hides the bar and shows it again, ticked while it shows; the choice is the person's,
+  kept in their browser, as Google keeps it. Hidden, a cell is still edited in place, the name box and the bar are
+  out of the keyboard's way (F6 skips them), and anyone may hide it (default, D801).
 
 ## Grid
 
@@ -234,6 +237,8 @@ Phone and tablet are the office shell's ([Office shell](../004-interface-design/
 - **D130** The formula bar's height: Up to three lines by its input; a drag on its foot from one line to a third of
   the grid, kept for the page (default).
 - **D131** The function help card hidden by F1: Kept hidden for the person in their browser until F1 again (default).
+- **D801** View › Show › Formula Bar: The person's own, kept in their browser; hidden, cells are edited in place and F6
+  skips the bar; anyone may hide it (default).
 - **D132** The summary with no number selected: Count, whatever the pick (default).
 - **D133** The grid's zoom: Kept for the page across sheets, 100% each time the spreadsheet opens, as
   [Grid and editing](grid-and-editing.md#the-grid) keeps it never saved (default).

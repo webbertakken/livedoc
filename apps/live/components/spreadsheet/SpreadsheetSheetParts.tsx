@@ -3,6 +3,7 @@
 // The open sheet's parts (docs/specs/029-sheets/surface.md): the formula bar, the grid, the right side panel beside them
 // (office-shell.md "Side panels"), the grid's menus and dialogs and the sheet bar's summary, all on the open sheet's
 // controller.
+import { useFormulaBarShown } from '@/components/sheets/formula-bar-pref';
 import { readWorkbook } from '@/components/sheets/read-workbook';
 import { FilterMenuContext } from '@/components/sheets/useFilterMenuShortcut';
 import { useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
@@ -109,6 +110,8 @@ export function SpreadsheetSheetParts({
   // Cells setting no font draw in the theme's (formatting.md "Themes").
   const { theme } = useSpreadsheetTheme();
   const input = useFormulaInput(actions);
+  // View › Show › Formula Bar (surface.md "Formula bar", D801).
+  const formulaBar = useFormulaBarShown();
   const c = useSheetController();
   const pointRef = useFormulaPointing(c, input);
   const zoom = useSpreadsheetZoomScale();
@@ -373,7 +376,10 @@ export function SpreadsheetSheetParts({
       {/* The right side panel sits beside the formula bar and the grid (office-shell.md "Side panels"). */}
       <div className="flex min-h-0 flex-1">
         <div className="flex min-w-0 flex-1 flex-col">
-          <SpreadsheetFormulaBarRow actions={actions} input={input} />
+          {/* Hidden by View › Show › Formula Bar, kept mounted (surface.md "Formula bar", D801). */}
+          <div className={formulaBar ? 'contents' : 'hidden'}>
+            <SpreadsheetFormulaBarRow actions={actions} input={input} />
+          </div>
           <div
             data-region="document"
             className="relative flex min-h-0 flex-1 flex-col"

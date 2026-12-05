@@ -61,6 +61,7 @@ import { useSheetSuggestionControls } from '@/lib/spreadsheet/sheet-suggestion-c
 import { suggestionControlActions } from '@/lib/spreadsheet/suggestion-control-actions';
 import type { SpreadsheetPublishSource } from '@/lib/spreadsheet/publish-to-web';
 import { usePublishToWeb } from './usePublishToWeb';
+import { toggleFormulaBar, useFormulaBarShown } from '@/components/sheets/formula-bar-pref';
 import { useSpreadsheetDetails } from './useSpreadsheetDetails';
 import { SPREADSHEET_NEW_ACTIONS } from '@/lib/spreadsheet/spreadsheet-new-actions';
 
@@ -227,6 +228,8 @@ export function SpreadsheetTitleRow({
   });
   // Tools › Suggestion Controls (settings.md "Suggestion controls"): the person's own switches.
   const suggestionControls = useSheetSuggestionControls();
+  // View › Show › Formula Bar (surface.md "Formula bar", D801).
+  const formulaBar = useFormulaBarShown();
   const publishing = usePublishToWeb(publish?.source ?? null, publish?.sheets ?? []);
   // File › Details (files-and-print.md "Copies, sharing and publishing"): anyone's, where the page hands its facts.
   const details = useSpreadsheetDetails({
@@ -246,6 +249,7 @@ export function SpreadsheetTitleRow({
     ...details.actions,
     ...historyBindings(history, level !== 'view'),
     ...zoomBindings(zoom),
+    'show-formula-bar': { run: toggleFormulaBar, checked: formulaBar },
     'show-formulas': { run: formulas.toggle, checked: formulas.shown },
     'show-protected-ranges': { run: protectedRanges.toggle, checked: protectedRanges.shown },
     'full-screen': { run: onFullScreen },

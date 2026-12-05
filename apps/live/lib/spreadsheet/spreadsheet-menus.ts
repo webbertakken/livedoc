@@ -253,7 +253,8 @@ const EDIT_MENU = menu('edit', 'Edit', [
 const VIEW_MENU = menu('view', 'View', [
   submenu('show', 'Show', [
     built('show-gridlines', 'Gridlines', 'edit', { checkable: 'checkbox' }),
-    item('show-formula-bar', 'Formula Bar', 'view', { checkable: 'checkbox' }),
+    // The person's own, kept in their browser (surface.md "Formula bar", D801).
+    built('show-formula-bar', 'Formula Bar', 'view', { checkable: 'checkbox' }),
     built('show-formulas', 'Formulas', 'view', {
       checkable: 'checkbox',
       shortcut: 'show-all-formulas',
