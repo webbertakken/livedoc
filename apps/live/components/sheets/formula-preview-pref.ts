@@ -2,7 +2,11 @@
 // "Formulas", D816): F9 hides it and shows it again, kept for the person in their browser, shown at first.
 import { browserChoice } from './browser-choice';
 
-const choice = browserChoice('livedoc:sheet-formula-preview', ['shown', 'hidden'] as const, 'shown');
+const choice = browserChoice(
+  'livedoc:sheet-formula-preview',
+  ['shown', 'hidden'] as const,
+  'shown',
+);
 
 export const formulaPreviewHidden = (): boolean => choice.read() === 'hidden';
 

@@ -253,7 +253,10 @@ test('the formula result preview, and F9', async ({ page, pageErrors }) => {
   await page.keyboard.type('=SUM(A1,22');
   const preview = page.getByLabel('Result preview');
   await expect(preview).toHaveText('42');
-  await page.screenshot({ path: test.info().outputPath('result-preview.png'), animations: 'disabled' });
+  await page.screenshot({
+    path: test.info().outputPath('result-preview.png'),
+    animations: 'disabled',
+  });
   await page.keyboard.press('F9');
   await expect(preview).toHaveCount(0);
   await page.keyboard.press('F9');

@@ -4,7 +4,11 @@
 import { browserChoice } from './browser-choice';
 
 const shown = browserChoice('livedoc:sheet-function-help', ['shown', 'hidden'] as const, 'shown');
-const size = browserChoice('livedoc:sheet-function-help-size', ['full', 'compact'] as const, 'full');
+const size = browserChoice(
+  'livedoc:sheet-function-help-size',
+  ['full', 'compact'] as const,
+  'full',
+);
 
 export const functionHelpHidden = (): boolean => shown.read() === 'hidden';
 
