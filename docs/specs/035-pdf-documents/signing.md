@@ -8,9 +8,9 @@ keeping them, the Sign control, placing by a press, by Enter or into a signature
 drawn rows); signing with a certificate at B-B, or B-T through the host's time stamp authority and its relay, not
 visible or visible in a box or an empty signature field, with or without a graphic, Lock after signing, the list of
 what a signature will cover, a time stamp alone with its row, and verification information (B-LT) when signing and
-in a time stamp alone's dialog through the revocation relay, and after signing on a signature's row. Not built:
-View signed version, Compare with now, the changes listed under what a signature covers, the visible signature's
-page button, and certifying.
+in a time stamp alone's dialog through the revocation relay, and after signing on a signature's row; View signed
+version. Not built: the changes listed under what a signature covers, the visible signature's page button, and
+certifying. Compare with now comes with Compare ([Document tools](document-tools.md#comparing)).
 
 Two things are called a signature, and a [PDF document](pdf-document.md) has both (ruling C4): a **drawn signature**,
 a picture of a signature placed on a page, and a **certificate signature**, a cryptographic signature over the file's
@@ -261,6 +261,18 @@ The left panel's **Signatures** and the title row's signature chip. Each certifi
   "changed" or "can't be checked", each with words.
 - **View signed version** opens the file as it stood when that signature was made, read-only, from the bytes the
   signature covers; **Compare with now** shows what changed since ([Document tools](document-tools.md#comparing)).
+- **Which rows offer it**: every certificate signature's and document time stamp's row whose covering can be said;
+  a row reading "LiveDoc can't check this kind of signature." for its range offers none. Every role may.
+- **Its bytes** are the stored file's first bytes, as many as the signature covers, read in this browser from the
+  stored file the panel was read on; nothing is sent, and the live changes are not in it.
+- **It opens over the whole window** `(default)`: a bar with "Signed version" and "Signed by Ada Lovelace ·
+  21 Nov 2026, 14:02 · Read only" (a document time stamp's: "Time stamp by DigiCert · …"; no time where the file gives
+  none), and **Back to now**; under it the version as any PDF is drawn, in Viewing: its title row, pages, Find, zoom,
+  its own signatures panel and Download, which saves the version's bytes as they are.
+- **Nothing of now reaches it** `(default)`: no live changes, no one else on the tab, nothing that changes it, so
+  no signed notice; a stored file replaced meanwhile leaves it as opened.
+- **Back to now**, or Escape on its bar, closes it and puts focus back on the row's button; within the version, Escape
+  is the version's own. It is a modal: the bar's words name it, and Tab stays inside it.
 - **Download certificate** saves the signer's certificate as a `.cer` file.
 - A signature whose kind LiveDoc cannot check (an unknown sub-filter or algorithm) reads "LiveDoc can't check this
   kind of signature."; nothing is guessed.
@@ -405,7 +417,9 @@ F7, ruled: a Participant signs, with drawn and with certificate signatures.
   `[pdf] signature-refused reason=<reason>` where a drawn signature was not made, kept or placed,
   `[pdf] signature-let-go` where one not kept was let go unplaced, `[pdf] signature-removed kind=<kind>` where a kept
   one was removed,
-  `[pdf] signatures-failed reason=<error>` where the list could not be read, `[pdf] certificate-missing at=<n>` and
+  `[pdf] signatures-failed reason=<error>` where the list could not be read,
+  `[pdf] signed-version-opened bytes=<n>` and `[pdf] signed-version-failed reason=<error>` for View signed version,
+  `[pdf] certificate-missing at=<n>` and
   `[pdf] certificate-failed reason=<error>` where Download certificate found none. No log ever carries a key, a
   password, a certificate or a name.
 
@@ -429,3 +443,4 @@ F7, ruled: a Participant signs, with drawn and with certificate signatures.
 | A Participant signs a form that calculates      | "This form calculates its values, so the room can't check your signature. An Editor can sign it." `(default)` |
 | A Participant's signed file holds more          | "This PDF couldn't be signed. Try again." `(default)`, logged with what the room found                        |
 | A forbidden change on a certified file          | "The person who certified this PDF doesn't allow that."                                                       |
+| A signed version could not be read              | "The signed version couldn't be opened. Try again." `(default)`                                               |

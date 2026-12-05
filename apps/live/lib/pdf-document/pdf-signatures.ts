@@ -29,6 +29,11 @@ export const PDF_SIGNATURES_COPY = {
   addVerification: 'Add verification information',
   addingVerification: 'Adding…',
   download: 'Download certificate',
+  viewVersion: 'View signed version',
+  version: 'Signed version',
+  readOnly: 'Read only',
+  backToNow: 'Back to now',
+  versionFailed: 'The signed version couldn’t be opened. Try again.',
   signedNotice: 'This PDF is signed. Reviewing keeps its signatures valid.',
   changedNotice: 'This PDF has changed since it was signed.',
   action: 'Signatures',
@@ -125,6 +130,33 @@ function whenOf(
   return `${moment.format(at)} · ${clock}`;
 }
 
+/** How a moment is written: day, short month, year, hours and minutes. */
+const momentFormat = ({ locale, timeZone }: SignatureWords) =>
+  new Intl.DateTimeFormat(locale, {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+    timeZone,
+  });
+
+/**
+ * A signed version's bar ("View signed version"): who signed, when (a checked time stamp's time, else the signer's
+ * clock, left out where the file gives none), and that it is read only.
+ */
+export function signedVersionLine(signature: FileSignature, words: SignatureWords = {}): string {
+  const stamp = signature.timeStamp;
+  const at = stamp?.checked ? stamp.time : PdfDate.read(signature.time);
+  return [
+    signedByOf(signature),
+    at === null ? null : momentFormat(words).format(at),
+    PDF_SIGNATURES_COPY.readOnly,
+  ]
+    .filter((part) => part !== null)
+    .join(' · ');
+}
+
 /** A row of the Signatures panel, in its order. */
 export function signatureRow(
   signature: FileSignature,
@@ -136,14 +168,7 @@ export function signatureRow(
     year: 'numeric',
     timeZone,
   });
-  const moment = new Intl.DateTimeFormat(locale, {
-    day: 'numeric',
-    month: 'short',
-    year: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit',
-    timeZone,
-  });
+  const moment = momentFormat({ locale, timeZone });
   const { signer } = signature;
   const signedBy = signedByOf(signature);
   const at = PdfDate.read(signature.time);

@@ -9,9 +9,11 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 // The package npm publishes, as build.mjs writes it (docs/specs/015-api/cli.md,
 // "Supply chain", CLI2, CLI31, CLI54): built afresh into a temporary directory, never a stale dist.
 
-// The most the unpacked package may weigh (CLI54): the wasm and fonts take about 3.5 MB, the PDF writer and the bake a
-// sync makes about 5 MB, the bundle the rest.
+// The most the unpacked package may weigh (CLI54): the wasm and fonts take about 3.5 MB, the bundle the rest.
 const CLI_PACKAGE_MAX_BYTES = 12 * 1024 * 1024;
+// The most the bundle may weigh (CLI54): 7.2 MiB measured with the bake a sync makes, the certificate libraries left
+// out; the headroom is a warning before the package's own limit, never a target. Safe range: 7.5 to 9 MiB.
+const CLI_BUNDLE_MAX_BYTES = 8 * 1024 * 1024;
 const BUILD_TIMEOUT_MS = 60_000;
 
 const build = join(dirname(fileURLToPath(import.meta.url)), 'build.mjs');
@@ -44,8 +46,9 @@ describe('the built CLI package', () => {
 
   it('gives a bundled CommonJS module a require to load a Node built-in with', async () => {
     const bundle = await readFile(join(out, 'livedoc.mjs'), 'utf8');
-    // The PDF writer's hashes ask for node:crypto; an ES module has no require of its own.
-    expect(bundle).toContain('__require("node:crypto")');
+    // A bundled CommonJS module asks for Node built-ins alone; an ES module has no require of its own.
+    for (const [, asked] of bundle.matchAll(/__require\("([^"]+)"\)/g))
+      expect(asked).toMatch(/^node:/);
     const { stdout } = await promisify(execFile)(process.execPath, [
       '--input-type=module',
       '-e',
@@ -66,6 +69,23 @@ describe('the built CLI package', () => {
         'Inter-OFL.txt',
       ]),
     );
+  });
+
+  it(`keeps its bundle within CLI_BUNDLE_MAX_BYTES (${CLI_BUNDLE_MAX_BYTES})`, async () => {
+    expect((await stat(join(out, 'livedoc.mjs'))).size).toBeLessThanOrEqual(CLI_BUNDLE_MAX_BYTES);
+  });
+
+  // The CLI never signs (CLI54): the certificate libraries under the PDF writer's signing are a stub, never bundled.
+  it('leaves pkijs and asn1js out, a stub in their place', async () => {
+    const bundle = await readFile(join(out, 'livedoc.mjs'), 'utf8');
+    const notices = await readFile(join(out, 'THIRD_PARTY_LICENSES'), 'utf8');
+    for (const library of ['pkijs', 'asn1js']) {
+      expect(bundle).not.toMatch(new RegExp(`node_modules/\\.pnpm/${library}@`));
+      expect(notices).not.toMatch(new RegExp(`^${library} `, 'm'));
+    }
+    expect(bundle).toContain('scripts/signing-stub.mjs');
+    // A bundled package is named by its path, as the stub is: a library that returned would be seen.
+    expect(bundle).toMatch(/node_modules\/\.pnpm\/pako@/);
   });
 
   it(`weighs at most CLI_PACKAGE_MAX_BYTES (${CLI_PACKAGE_MAX_BYTES}) unpacked`, async () => {

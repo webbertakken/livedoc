@@ -36,7 +36,8 @@ export type PdfLiveBinding = {
 /** Binds the state a surface read to where its changes are kept. Rejects when it cannot. */
 export type BindPdfLiveChanges = (read: PdfStateRead) => Promise<PdfLiveBinding>;
 
-/** The state as a live document bound to nothing: what is changed in it stays in this surface. For tests. */
+/** The state as a live document bound to nothing: what is changed in it stays in this surface. For tests, and a version
+ * shown read-only (pdf-version.ts). */
 export const unboundPdfLiveChanges: BindPdfLiveChanges = async (read) => ({
   doc: PdfLiveChanges.load([read.update]),
   close: () => {},

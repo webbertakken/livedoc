@@ -152,4 +152,37 @@ describe('the signatures panel', () => {
     );
     expect(screen.queryByRole('button', { name: 'Add verification information' })).toBeNull();
   });
+
+  // "View signed version": every row whose covering can be said; none for one whose range says nothing.
+  it('offers View signed version on a row whose covering can be said, and none other', () => {
+    const onViewVersion = vi.fn();
+    const earlier = { ...ada, covers: 'earlier-state' as const, signedBytes: 600 };
+    const unknown = {
+      ...ada,
+      covers: 'unknown' as const,
+      signedBytes: null,
+      check: 'unchecked' as const,
+    };
+    render(
+      <PdfSignaturesPanel
+        signatures={listed([earlier, unknown])}
+        engine={{ signatureCertificate: certificate }}
+        onViewVersion={onViewVersion}
+      />,
+    );
+    const views = screen.getAllByRole('button', { name: 'View signed version' });
+    expect(views).toHaveLength(1);
+    fireEvent.click(views[0]!);
+    expect(onViewVersion).toHaveBeenCalledWith(earlier);
+  });
+
+  it('offers no View signed version where the surface shows none', () => {
+    render(
+      <PdfSignaturesPanel
+        signatures={listed([ada])}
+        engine={{ signatureCertificate: certificate }}
+      />,
+    );
+    expect(screen.queryByRole('button', { name: 'View signed version' })).toBeNull();
+  });
 });

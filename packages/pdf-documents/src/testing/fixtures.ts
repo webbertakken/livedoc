@@ -692,13 +692,34 @@ async function selfSigned(): Promise<{ key: CryptoKey; certificate: Uint8Array }
  */
 export async function signedPdf(reason = 'I approve'): Promise<Uint8Array<ArrayBuffer>> {
   const { key, certificate } = await selfSigned();
-  const pdf = await PDF.load(await textPdf(1));
+  return signedWith(await textPdf(1), key, certificate, reason, 0);
+}
+
+/** The bytes signed by the key and certificate given, for the reason given, `hours` after 14:02:03 UTC on 21 Nov 2026. */
+async function signedWith(
+  bytes: Uint8Array<ArrayBuffer>,
+  key: CryptoKey,
+  certificate: Uint8Array,
+  reason: string,
+  hours: number,
+): Promise<Uint8Array<ArrayBuffer>> {
+  const pdf = await PDF.load(bytes);
   const signed = await pdf.sign({
     signer: new CryptoKeySigner(key, certificate, 'EC', 'ECDSA'),
     reason,
-    signingTime: new Date(Date.UTC(2026, 10, 21, 14, 2, 3)),
+    signingTime: new Date(Date.UTC(2026, 10, 21, 14 + hours, 2, 3)),
   });
   return signed.bytes as Uint8Array<ArrayBuffer>;
+}
+
+/**
+ * The signed fixture signed once more by the same signer, an hour later, "I approve too", as an addition: the first
+ * signature then covers the file before later changes (signing.md "The signatures panel").
+ */
+export async function twiceSignedPdf(): Promise<Uint8Array<ArrayBuffer>> {
+  const { key, certificate } = await selfSigned();
+  const once = await signedWith(await textPdf(1), key, certificate, 'I approve', 0);
+  return signedWith(once, key, certificate, 'I approve too', 1);
 }
 export { taggedPdf } from './tagged';
 export {
