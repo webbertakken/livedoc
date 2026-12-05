@@ -299,7 +299,6 @@ export const FillMark = {
     return mark;
   },
 
-
   /** The smallest of the page's boxes holding the press whose sides are each at most `PDF_FILL_BOX_MAX_PT`. */
   boxAt,
 

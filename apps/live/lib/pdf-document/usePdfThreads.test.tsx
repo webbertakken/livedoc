@@ -486,7 +486,11 @@ describe('a Note', () => {
     const noteTool = tool();
     const { current, doc, undo } = threadsHook({ selectedText: null, tools: noteTool });
     act(() => void current().placing!.onStamp(0, { x: 100, y: 500 }, PageReading.of(BOX, 0)));
-    expect(current().draft).toEqual({ page: 0, at: { x: 100, y: 500 }, reading: PageReading.of(BOX, 0) });
+    expect(current().draft).toEqual({
+      page: 0,
+      at: { x: 100, y: 500 },
+      reading: PageReading.of(BOX, 0),
+    });
     act(() => current().send('A note', []));
     const mark = current().selected!;
     expect(PdfLiveChanges.mark(doc, mark)).toMatchObject({ kind: 'note', page: PAGES[0]!.name });

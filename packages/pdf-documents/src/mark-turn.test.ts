@@ -273,7 +273,13 @@ describe('a Callout standing turned, reached', () => {
 describe('a glyph standing at its page’s turn', () => {
   const glyphs = (turn?: number) => [
     Mark.note({ ...base, id: 'n', rect: [100, 100, 124, 124], ...(turn ? { turn } : {}) })!,
-    Mark.insert({ ...base, id: 'i', rect: [100, 100, 106, 112], text: 'word', ...(turn ? { turn } : {}) })!,
+    Mark.insert({
+      ...base,
+      id: 'i',
+      rect: [100, 100, 106, 112],
+      text: 'word',
+      ...(turn ? { turn } : {}),
+    })!,
     Mark.pinned({
       ...base,
       id: 'p',

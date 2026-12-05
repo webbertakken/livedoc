@@ -331,7 +331,10 @@ function annotateNote(pdf: PDF, page: PDFPage, mark: NoteMark): PdfDict {
     rect: rectOf(mark.rect),
     icon: NOTE_FILE_NAMES[mark.glyph ?? 'comment'],
   }).dict;
-  dict.set('AP', streamOf(pdf, appearanceOf(MarkDrawing.of(mark), mark), null, MarkTurn.matrix(mark)));
+  dict.set(
+    'AP',
+    streamOf(pdf, appearanceOf(MarkDrawing.of(mark), mark), null, MarkTurn.matrix(mark)),
+  );
   dict.set('Rect', boxArray(Mark.shownBox(mark)));
   rotateOf(dict, mark.turn);
   dict.set('C', new PdfArray([1, 3, 5].map((at) => PdfNumber.of(channelOf(mark.colour, at)))));
