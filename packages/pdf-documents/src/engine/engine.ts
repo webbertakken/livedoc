@@ -29,6 +29,7 @@ import { pictureFieldsOf } from './picture-fields';
 import { layersOf, openWriter } from './writer';
 import { namedByDss } from './dss-names';
 import { fileReading } from './later-changes-read';
+import { signatureLocks, withLocks, type SignatureLock } from './signature-locks';
 import { fieldOfRange, signedFields } from './signed-fields';
 import { LaterChanges } from '../later-changes';
 
@@ -119,8 +120,14 @@ export function pdfEngineOver(
       );
       return tabs;
     }));
+  // signing.md "Certified files": the locks of the signed fields, read once a file through the writer, where it has
+  // a signature.
+  let locking: Promise<readonly SignatureLock[]> | null = null;
+  const locksRead = () => (locking ??= writer().then(signatureLocks));
   const fieldsInOrder = async (index: number) => {
-    const read = said(reader.fields(index));
+    const unlocked = said(reader.fields(index));
+    const signed = unlocked.length > 0 && said(reader.signatures(undefined, 0)).length > 0;
+    const read = signed ? withLocks(unlocked, await locksRead()) : unlocked;
     // A push button is a picture field where it asks for its icon, which only the writer reads.
     const named = read.some((field) => field.type === 'button') ? await picturesRead() : null;
     const fields = named
@@ -202,6 +209,7 @@ export function pdfEngineOver(
     picturing = null;
     calculating = null;
     tabbing = null;
+    locking = null;
     xfa = opened.ok && opened.document.form === 'xfa';
     pages = opened.ok ? opened.pages : [];
     // security.md "Scripts": counted and never run.

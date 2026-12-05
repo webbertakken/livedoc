@@ -3,6 +3,7 @@
 // that is a map by id; a changeset is several as one step. Value objects: a change is plain data, made here, applied
 // to the live changes here, and never holds a reference into them.
 import * as Y from 'yjs';
+import { PdfCertifiedChanges } from './certified-changes';
 import type { FieldValue } from './field-value';
 import { PDF_MAX_MARKS } from './limits';
 import type {
@@ -42,7 +43,9 @@ export type PdfChangeRefusal =
   | 'pdf_change_target_missing'
   | 'pdf_too_many_marks'
   /** A change to a locked mark other than its lock (marks.md "Changing a mark": Lock). */
-  | 'pdf_mark_locked';
+  | 'pdf_mark_locked'
+  /** A change the file's certification forbids (signing.md "Certified files"). */
+  | 'pdf_certified';
 
 /** What a mark's maker may change of its look afterwards (marks.md "Changing a mark"). */
 export type MarkLook = Partial<
@@ -139,6 +142,8 @@ function touchesLocked(entry: Y.Map<unknown> | undefined, change: PdfChange): bo
 function refusalOf(doc: Y.Doc, change: PdfChange): PdfChangeRefusal | null {
   const entries = entriesOf(doc, change.root);
   const there = entries.has(change.id);
+  if (PdfCertifiedChanges.forbids(doc, change, entries.get(change.id)?.get('kind')))
+    return 'pdf_certified';
   if (change.root === 'marks' && touchesLocked(entries.get(change.id), change))
     return 'pdf_mark_locked';
   if ('set' in change && !there) return 'pdf_change_target_missing';
@@ -219,6 +224,7 @@ export const PdfChange = {
   /** Makes the change as one step; refused whole, by name, where it cannot be made. */
   apply: (doc: Y.Doc, change: PdfChange, origin?: unknown): PdfChangeRefusal | null => {
     const refusal = refusalOf(doc, change);
+    if (refusal === 'pdf_certified') PdfCertifiedChanges.refused(doc);
     if (refusal) return refusal;
     doc.transact(() => write(doc, change), origin);
     return null;
@@ -247,6 +253,8 @@ export const PdfChangeset = {
       // One refused: what the earlier ones wrote is written back within the same step, so nothing is seen to change.
       if (refused) for (const inverse of back) write(doc, inverse);
     }, origin);
+    if ((refused as { refusal: PdfChangeRefusal } | null)?.refusal === 'pdf_certified')
+      PdfCertifiedChanges.refused(doc);
     return refused
       ? { ok: false, ...(refused as { refusal: PdfChangeRefusal; at: number }) }
       : { ok: true, back };

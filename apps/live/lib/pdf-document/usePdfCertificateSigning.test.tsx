@@ -9,6 +9,8 @@ import { act, renderHook } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   PDF_CERTIFICATE_FILE_MAX_BYTES,
+  PdfCertifiedChanges,
+  PdfLiveChanges,
   type CustomStampRecord,
   type SignerCertificate,
 } from '@livedoc/pdf-documents';
@@ -84,6 +86,24 @@ describe('usePdfCertificateSigning', () => {
     act(() => result.current.actions[SIGN_CERTIFICATE_SIGNATURE]!.run());
     expect(result.current.signing).toMatchObject({ step: 'certificate', fileName: null });
     expect(track).toHaveBeenCalledWith('UI', 'Opened', 'PdfDocumentCertificateSignatureDialog');
+  });
+
+  // signing.md "Certified files": Sign with a certificate is refused before its dialog opens where no changes are
+  // allowed; the surface is told why.
+  it('refuses to open on a file certified for no changes, and opens where filling in and signing are allowed', () => {
+    const doc = PdfLiveChanges.load();
+    const told = vi.fn();
+    PdfCertifiedChanges.on(doc, told);
+    PdfCertifiedChanges.hold(doc, 'no-changes');
+    const { result } = signing({ tabId: 't1', doc } as unknown as PdfSigningDeps);
+    act(() => result.current.actions[SIGN_CERTIFICATE_SIGNATURE]!.run());
+    expect(result.current.signing.step).toBeNull();
+    expect(told).toHaveBeenCalledWith('no-changes');
+    expect(debugLog).toHaveBeenCalledWith('[pdf] sign-refused reason=certified');
+    expect(track).not.toHaveBeenCalled();
+    PdfCertifiedChanges.hold(doc, 'fields');
+    act(() => result.current.actions[SIGN_CERTIFICATE_SIGNATURE]!.run());
+    expect(result.current.signing.step).toBe('certificate');
   });
 
   it('reads the file with its password, empties the password and names the certificate', async () => {

@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { FileSignature, type SignatureRead } from './file-signature';
+import {
+  DOCUMENT_TIME_STAMP,
+  fileCertification,
+  FileSignature,
+  type SignatureRead,
+} from './file-signature';
 import { PDF_NAME_MAX_CHARS, PDF_PROPERTY_MAX_CHARS } from './limits';
 
 const read: SignatureRead = {
@@ -80,5 +85,31 @@ describe('a signature read from a file', () => {
     expect(long.encoding).toHaveLength(PDF_NAME_MAX_CHARS);
     expect(long.time).toHaveLength(PDF_NAME_MAX_CHARS);
     expect(long.reason).toHaveLength(PDF_PROPERTY_MAX_CHARS);
+  });
+});
+
+// signing.md "Certified files": the file's certification is its first certificate signature's, where that one
+// certifies.
+describe('the file’s certification', () => {
+  const signature = (byteRange: readonly number[], permission: number, encoding = read.encoding) =>
+    FileSignature.of({ ...read, byteRange, permission, encoding }, 1000, null, 'intact');
+
+  it('is the first signature’s, the one that signed the fewest bytes', () => {
+    const later = signature([0, 100, 300, 700], 0);
+    const first = signature([0, 100, 300, 400], 2);
+    expect(fileCertification([later, first])).toBe('fields');
+  });
+
+  it('is none where a later signature says it certifies', () => {
+    expect(
+      fileCertification([signature([0, 100, 300, 400], 0), signature([0, 100, 300, 700], 1)]),
+    ).toBeNull();
+  });
+
+  it('passes over a document time stamp, and comes after one whose bytes can’t be said', () => {
+    const stamp = signature([0, 100, 300, 200], 0, DOCUMENT_TIME_STAMP);
+    expect(fileCertification([stamp, signature([0, 100, 300, 400], 3)])).toBe('fields-and-marks');
+    expect(fileCertification([signature([5], 1), signature([0, 100, 300, 400], 0)])).toBeNull();
+    expect(fileCertification([])).toBeNull();
   });
 });

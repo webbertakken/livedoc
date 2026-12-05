@@ -187,12 +187,18 @@ export type { FieldOption, PageField, PdfFieldType } from './file-field';
 export {
   DOCUMENT_TIME_STAMP,
   FileSignature,
+  fileCertification,
   type Certification,
   type SignatureCheck,
   type SignatureTimeStamp,
   type SignatureRead,
   type SignerCertificate,
 } from './file-signature';
+export {
+  certificationForbids,
+  PdfCertifiedChanges,
+  type CertifiedReach,
+} from './certified-changes';
 export { LaterChanges, type FileReading, type PageReadingForChanges } from './later-changes';
 export { FieldValue, type FieldPicture } from './field-value';
 export {
