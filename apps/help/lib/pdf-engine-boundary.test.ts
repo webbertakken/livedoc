@@ -20,6 +20,9 @@ const ALLOWED = [
   'packages/licences/',
   // The measure reads the engine's binary by its file's name in the export (performance.md "How it is measured").
   'apps/live/scripts/pdf-document-measure.mjs',
+  // The CLI's build leaves the signing libraries out of its bundle by name, and its test checks they stay out (cli.md
+  // CLI54).
+  'apps/cli/scripts/',
   'apps/help/lib/pdf-engine-boundary.test.ts',
 ];
 
