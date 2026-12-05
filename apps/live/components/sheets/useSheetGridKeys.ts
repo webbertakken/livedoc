@@ -43,6 +43,8 @@ export type SheetSurfaceKeys = {
   renameSheet: () => void;
   // Alt+Shift+K: All Sheets opens, for anyone (surface.md "Sheet bar").
   listSheets: () => void;
+  // Alt+Shift+S: the open sheet's tab menu opens at its tab (surface.md "Sheet bar", D818).
+  sheetMenu: () => void;
   // Escape, once nothing else takes it: Full Screen ends (surface.md "Layout"); true when it did.
   escape: () => boolean;
 };
@@ -150,6 +152,8 @@ export function useSheetGridKeys({
         return surface?.focusSummary();
       case 'listSheets':
         return surface?.listSheets();
+      case 'sheetMenu':
+        return surface?.sheetMenu();
       case 'leave':
         return surface?.leaveGrid();
       case 'redo':

@@ -91,6 +91,8 @@ function bar(over: Partial<SheetBarActions> = {}): SheetBarActions {
     importSheets: vi.fn(),
     listing: false,
     listSheets: vi.fn(),
+    menuAsked: false,
+    askMenu: vi.fn(),
     hiddenCount: 0,
     ...over,
   };
@@ -282,6 +284,20 @@ describe('SheetBar colours and hidden sheets', () => {
     // Move Left and Right count the tabs shown.
     fireEvent.click(menuArrow('Costs'));
     expect(menuItem('Move Right').getAttribute('aria-disabled')).toBe('true');
+  });
+
+  // surface.md "Sheet bar" (D818): Alt+Shift+S asks for the open sheet's menu, opened at its tab.
+  it('opens the open sheet’s menu when asked, and takes the request', () => {
+    const actions = bar({ menuAsked: true, askMenu: vi.fn() });
+    render(<SheetBar tabs={tabs} activeId="t2" onSelect={vi.fn()} actions={actions} />);
+    expect(screen.getByRole('dialog', { name: 'Costs menu' })).toBeTruthy();
+    expect(menuItem('Duplicate')).toBeTruthy();
+    expect(actions.askMenu).toHaveBeenCalledWith(false);
+  });
+
+  it('opens no menu when nothing asks', () => {
+    render(<SheetBar tabs={tabs} activeId="t2" onSelect={vi.fn()} actions={bar()} />);
+    expect(screen.queryByRole('dialog', { name: 'Costs menu' })).toBeNull();
   });
 
   it('hides a sheet from its menu', () => {

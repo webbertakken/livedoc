@@ -784,7 +784,7 @@ export const SPREADSHEET_SHORTCUTS: readonly ShortcutRow[] = [
     'Alt+Shift+S',
     'Option+Shift+S',
     'Ctrl+Shift+S',
-    'specified',
+    'surface',
   ),
   row(
     'context-menu',

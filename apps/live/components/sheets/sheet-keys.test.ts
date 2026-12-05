@@ -221,6 +221,17 @@ describe('rows and columns (grid-and-editing.md "Rows, columns and cells")', () 
 // grid-and-editing.md "Groups and the outline": Alt+Shift (Option+Shift on a Mac) and an arrow.
 describe('Alt+Shift and the arrows', () => {
   const as = { altKey: true, shiftKey: true };
+  // surface.md "Sheet bar" (D818): the Sheet menu, Alt+Shift+S, Option+Shift+S on a Mac, Ctrl+Shift+S on ChromeOS.
+  it('opens the open sheet’s tab menu by each platform’s keys, and no other', () => {
+    const alt = k('S', { altKey: true, shiftKey: true, code: 'KeyS' });
+    const ctrl = k('S', { ctrlKey: true, shiftKey: true, code: 'KeyS' });
+    expect(sheetKey(alt, 'pc')).toEqual({ kind: 'sheetMenu' });
+    expect(sheetKey(alt, 'mac')).toEqual({ kind: 'sheetMenu' });
+    expect(sheetKey(ctrl, 'chromeos')).toEqual({ kind: 'sheetMenu' });
+    expect(sheetKey(ctrl, 'pc')).not.toEqual({ kind: 'sheetMenu' });
+    expect(sheetKey(alt, 'chromeos')).not.toEqual({ kind: 'sheetMenu' });
+  });
+
   it.each(['pc', 'mac'] as const)('group, ungroup, collapse and expand on %s', (platform) => {
     expect(sheetKey(k('ArrowRight', as), platform)).toEqual({ kind: 'group', op: 'group' });
     expect(sheetKey(k('ArrowLeft', as), platform)).toEqual({ kind: 'group', op: 'ungroup' });
