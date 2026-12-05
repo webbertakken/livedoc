@@ -375,11 +375,14 @@ the pages on the left as they print, the settings on the right, and a bar above 
     `Document · Removed · Publish`, and Copy's `UI · Copied · ShareLink` or `EmbedCode`.
   - **One sheet alone is not published (gap)**: a sheet's formulas read the others, and formulas are worked out in
     the browser, so a view of one sheet that hides the rest needs values worked out on the server first.
-- **Rename** is the title row's ([Office shell](../004-interface-design/office-shell.md)); **Make Available Offline**
-  is offline mode's own.
+- **Rename** is the title row's ([Office shell](../004-interface-design/office-shell.md)).
+- **Make Available Offline is left out** (director, 2026-12-05, as for a text document): Google's keeps a copy that
+  opens with no connection, which needs a service worker LiveDoc has not got
+  ([Live editing and storage](../034-text-documents/live-editing-and-storage.md)); File has no such item, a
+  spreadsheet keeps going through a dropped connection, and This Browser holds one wholly here.
 - **Details** opens the shell's Details dialog, read only, for every level, as a text document's
   ([Details](../034-text-documents/files-and-print.md#details)): the shell's rows (Owner, Location, Created, and
-  Modified as the last save's day and time), then the spreadsheet's own (default):
+  Modified as the last save's day and time), then the spreadsheet's own (default, D804):
   - **Format**: "OpenDocument spreadsheet (.ods)", "Flat OpenDocument spreadsheet (.fods)" or "Excel workbook
     (.xlsx)".
   - **Sheets**: how many the workbook holds, hidden ones included.
@@ -389,7 +392,7 @@ the pages on the left as they print, the settings on the right, and a bar above 
   ([Trash](../034-text-documents/files-and-print.md#trash)): the same delete as everywhere, no question first; the
   editor goes to the Explorer, which says "“‹name›” deleted" with **Undo**; a refusal keeps the spreadsheet open and
   says "Could not delete “‹name›”. Try again." It is drawn only for whoever may delete the document (its owner, or a
-  member of its team), and is named Trash as LiveDoc names it everywhere (default).
+  member of its team), and is named Trash as LiveDoc names it everywhere (default, D805).
 
 ## Repositories
 
@@ -475,3 +478,5 @@ The code cites each by its id.
   sheet by `#t=`, saying every sheet is visible; Stop publishing turns off every such link (default).
 - **D705** A spreadsheet's embed: the grid and the sheet bar alone, Open in LiveDoc at the sheet bar's end
   ([Surface](surface.md#layout)) (default).
+- **D804** File › Details' own rows: Format in words and Sheets, hidden ones included; Modified the last save (default).
+- **D805** Google's Move to Bin named Move to Trash, as LiveDoc's Trash is named everywhere (default).
