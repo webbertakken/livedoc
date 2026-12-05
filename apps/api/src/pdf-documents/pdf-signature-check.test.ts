@@ -17,7 +17,7 @@ import {
   TextBoxEntry,
   type PageName,
 } from '@livedoc/pdf-documents';
-import { nodePdfium } from '@livedoc/pdf-documents/node-pdfium';
+import { nodeReader } from '@livedoc/pdf-documents/node-reader';
 import { markFaceFilesOfMarks } from '@livedoc/pdf-documents/mark-face-files';
 import { roomBake } from '@livedoc/pdf-documents/room';
 import { readCertificateFile, signWithCertificate } from '@livedoc/pdf-documents/signing';
@@ -134,7 +134,7 @@ async function signedBake(
     liveChanges: PdfLiveChanges.encode(doc),
     pictures: new Map(),
     faces: markFaceFiles,
-    pdfium: nodePdfium,
+    reader: nodeReader,
   });
   if (!baked.ok) throw new Error(baked.refusal);
   const signed = await signWithCertificate(baked.bytes, signer, { reason: 'I approve', now: NOW });

@@ -59,6 +59,8 @@ test('typing in a text box reflows it, draws it for everyone and writes it into 
   const peer = await peerOn(browser, baseURL!, code);
   await pageOneDrawn(peer);
   const peerBefore = await peer.locator(PAGE_ONE).screenshot();
+  // The page as Reviewing shows it, before anything is typed.
+  const reviewingBefore = await page.locator(PAGE_ONE).screenshot();
   await chooseEditing(page);
   const heading = page.locator(BOXES).first();
   await expect(heading).toHaveAttribute('role', 'textbox');
@@ -101,7 +103,7 @@ test('typing in a text box reflows it, draws it for everyone and writes it into 
   // Leaving Editing shows the page as typed; the downloaded file holds the words, rewritten.
   await chooseMode(page, 'Reviewing');
   await expect(page.locator('[data-pdf-text-boxes]')).toHaveCount(0);
-  expect((await page.locator(PAGE_ONE).screenshot()).equals(drawnBefore)).toBe(false);
+  expect((await page.locator(PAGE_ONE).screenshot()).equals(reviewingBefore)).toBe(false);
   const typed = await downloadedPdf(page);
   expect(sha256(typed)).not.toBe(sha256(bytes));
   expect(textOf(typed).replace(/\s+/g, ' ')).toContain('and a third one that runs on');
@@ -109,7 +111,7 @@ test('typing in a text box reflows it, draws it for everyone and writes it into 
   // One step of Undo takes the edit back, for both: the file is the stored file again.
   await page.keyboard.press('ControlOrMeta+z');
   await expect
-    .poll(async () => (await page.locator(PAGE_ONE).screenshot()).equals(drawnBefore))
+    .poll(async () => (await page.locator(PAGE_ONE).screenshot()).equals(reviewingBefore))
     .toBe(true);
   await expect
     .poll(async () => (await peer.locator(PAGE_ONE).screenshot()).equals(peerBefore), {

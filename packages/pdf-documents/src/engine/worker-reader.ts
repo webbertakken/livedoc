@@ -6,13 +6,13 @@
 /// <reference path="./worker-modules.d.ts" />
 import pdfiumBinary from '@embedpdf/pdfium/pdfium.wasm';
 import { init } from '@embedpdf/pdfium';
-import type { PdfiumLoad } from './text-rewrite';
+import type { ReaderLoad } from './text-rewrite';
 
 type Instantiated = (instance: WebAssembly.Instance, module: WebAssembly.Module) => void;
 
-let loading: ReturnType<PdfiumLoad> | null = null;
+let loading: ReturnType<ReaderLoad> | null = null;
 
-export const workerPdfium: PdfiumLoad = () => {
+export const workerReader: ReaderLoad = () => {
   if (loading) return loading;
   let failed: (reason: unknown) => void = () => {};
   // Emscripten waits on `done` alone: a failure is raced in beside it, or the load would wait for ever.

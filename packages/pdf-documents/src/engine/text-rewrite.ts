@@ -100,11 +100,11 @@ export function rewriteTextBoxes(
 }
 
 /** How a runtime starts the reader: once, and only for a bake that holds an edited box. */
-export type PdfiumLoad = () => Promise<Pdfium>;
+export type ReaderLoad = () => Promise<Pdfium>;
 
 /** How a runtime that holds a started reader, or can start one, writes edited boxes. */
 export const textRewriteBy =
-  (pdfium: Pdfium | PdfiumLoad): TextRewrite =>
+  (pdfium: Pdfium | ReaderLoad): TextRewrite =>
   async (stored, edits, password) =>
     rewriteTextBoxes(
       typeof pdfium === 'function' ? await pdfium() : pdfium,

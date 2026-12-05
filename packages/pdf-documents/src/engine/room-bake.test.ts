@@ -22,7 +22,7 @@ import {
 } from '../testing/fixtures';
 import { TextBoxEntry } from '../text-box-entry';
 import { createPdfEngine } from './index';
-import { nodePdfium } from './node-pdfium';
+import { nodeReader } from './node-reader';
 import { MARK_FACE_HASHES, pdfPageCount, roomBake, roomFaces } from './room-bake';
 
 let engine: PdfEngine;
@@ -116,7 +116,7 @@ async function changesOver(stored: Uint8Array<ArrayBuffer>, make: (page: PageNam
 }
 
 const roomOf = (stored: Uint8Array<ArrayBuffer>, liveChanges: Uint8Array) =>
-  roomBake({ stored, liveChanges, pictures, faces: markFaceFiles, pdfium: nodePdfium });
+  roomBake({ stored, liveChanges, pictures, faces: markFaceFiles, reader: nodeReader });
 
 describe('the room’s faces', () => {
   it('reads a face LiveDoc ships by its key, and refuses one it does not ship or that is not stored', async () => {

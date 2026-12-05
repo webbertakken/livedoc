@@ -4,11 +4,11 @@
 import { readFile } from 'node:fs/promises';
 import { createRequire } from 'node:module';
 import { startReader } from './reader';
-import type { PdfiumLoad } from './text-rewrite';
+import type { ReaderLoad } from './text-rewrite';
 
-let loading: ReturnType<PdfiumLoad> | null = null;
+let loading: ReturnType<ReaderLoad> | null = null;
 
-export const nodePdfium: PdfiumLoad = () => {
+export const nodeReader: ReaderLoad = () => {
   loading ??= readFile(createRequire(import.meta.url).resolve('@embedpdf/pdfium/pdfium.wasm')).then(
     (binary) => startReader(binary),
   );

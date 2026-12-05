@@ -108,7 +108,7 @@ export async function readPdfBake(ctx: VerbContext, ref: NativeTabRef): Promise<
   }
   const { roomBake, roomFaces } = await import('@livedoc/pdf-documents/room');
   // The reader from the package's own dependency, started only for an edited text box (CLI54).
-  const { nodePdfium } = await import('@livedoc/pdf-documents/node-pdfium');
+  const { nodeReader } = await import('@livedoc/pdf-documents/node-reader');
   const started = Date.now();
   const baked = await roomBake({
     stored: storedBytes,
@@ -116,7 +116,7 @@ export async function readPdfBake(ctx: VerbContext, ref: NativeTabRef): Promise<
     pictures,
     // A face the document's blobs hold first, else the host's (the keys MARK_FACE_HASHES names alone).
     faces: roomFaces(async (key) => (await blobOf(ctx, ref, key)) ?? hostFace(ctx, key)),
-    pdfium: nodePdfium,
+    reader: nodeReader,
     log: ctx.log,
   });
   if (!baked.ok) {
