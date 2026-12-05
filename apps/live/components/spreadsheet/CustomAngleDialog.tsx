@@ -26,6 +26,7 @@ export function CustomAngleDialog({
   const angle = customAngleOf(text);
   return (
     <OfficeDialog
+      helpArticle="spreadsheetCells"
       open
       onClose={onClose}
       title="Custom Angle"

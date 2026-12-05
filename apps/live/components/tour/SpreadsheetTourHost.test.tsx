@@ -15,10 +15,20 @@ import { SpreadsheetTourHost } from './SpreadsheetTourHost';
 
 const track = vi.hoisted(() => vi.fn());
 vi.mock('@/lib/telemetry', () => ({ track }));
-const stage = vi.hoisted(() => ({ engine: null as TourEngine<SpreadsheetTourApi> | null }));
+const stage = vi.hoisted(() => ({
+  engine: null as TourEngine<SpreadsheetTourApi> | null,
+  helpHref: null as string | null,
+}));
 vi.mock('./TourStage', () => ({
-  TourStage: ({ engine }: { engine: TourEngine<SpreadsheetTourApi> }) => {
+  TourStage: ({
+    engine,
+    copy,
+  }: {
+    engine: TourEngine<SpreadsheetTourApi>;
+    copy: { helpHref: string };
+  }) => {
     stage.engine = engine;
+    stage.helpHref = copy.helpHref;
     return null;
   },
 }));
@@ -178,6 +188,8 @@ describe('SpreadsheetTourHost run', () => {
       await vi.advanceTimersByTimeAsync(30000);
     });
     expect(stage.engine?.step?.id).toBe('outro');
+    // Learn More: the Spreadsheets landing (D517).
+    expect(stage.helpHref).toBe('/help/tabs/spreadsheets/');
     act(() => stage.engine!.next());
     expect(track).toHaveBeenCalledWith('UI', 'Ended', 'SpreadsheetTourCompleted');
     expect(writeUserPreferences).toHaveBeenCalledWith(

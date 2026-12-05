@@ -27,6 +27,10 @@ describe('SortRangeDialog', () => {
   it('titles itself by the range and sorts by the active column A to Z', () => {
     const { onSort } = open();
     expect(screen.getByRole('dialog', { name: 'Sort range from A1 to C10' })).toBeTruthy();
+    // Its help: the data tools guide (contextual-help-links.md "Spreadsheets").
+    expect(
+      screen.getByRole('link', { name: 'Learn about sorting and data tools' }).getAttribute('href'),
+    ).toBe('/help/tabs/spreadsheets/spreadsheet-data-tools/');
     expect(within(sortBy()).getByRole<HTMLSelectElement>('combobox').value).toBe('1');
     expect(within(sortBy()).getByRole('option', { name: 'Column B' })).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Sort' }));
