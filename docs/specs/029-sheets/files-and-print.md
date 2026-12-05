@@ -178,7 +178,10 @@ Every case of [Security](../../research/sheets-open-standard/security.md) is a t
 - However few bytes repeat them, a file makes at most 200 sheets (`sheets_cut`) and 2,000,000 cells (`cells_cut`);
   its names and other kept content stay within their sizes (`kept_too_large`, D113). Styles make no table in the
   model: each cell carries its own format, so a file's styles cost no more than its bytes and the cells they format.
-- Fetching functions and regular expressions are guarded where they run ([Formulas](formulas.md)).
+- Fetching functions and regular expressions are guarded where they run ([Formulas](formulas.md)), and tested there:
+  fetches to private addresses in `apps/api/src/public-fetch.test.ts`, fetches made by the Worker, never the viewer's
+  browser, in `apps/live/lib/api/sheet-imports.test.ts`, and catastrophic patterns in
+  `packages/sheets/src/formula/regex-cost.test.ts`.
 
 ## Download
 
