@@ -7,6 +7,7 @@ import {
   PdfChange,
   PdfChangeset,
   PdfLiveChanges,
+  TextBoxEntry,
   type PageName,
 } from '@livedoc/pdf-documents';
 import {
@@ -379,6 +380,96 @@ test('a Participant signs with a certificate, the room baking what they signed a
   expect(text).toContain('(Signed by Ada Lovelace) Tj');
   expect(text).toContain('/SigFieldLock');
   execFileSync('qpdf', ['--check', file], { stdio: 'pipe' });
+  await peer.context().close();
+  expectNoPageErrors(pageErrors);
+});
+
+// editing-text.md "In the file": an edited text box is a rewrite the reader writes, the same bytes in the browser and
+// in the room's Worker runtime; a Participant signs over one only where the two agree.
+test('a Participant signs over an edited text box, the room rewriting it as their browser did', async ({
+  page,
+  browser,
+  baseURL,
+  pageErrors,
+}) => {
+  test.setTimeout(180_000);
+  await page.setViewportSize({ width: 1280, height: 1000 });
+  await page.goto('/explorer/all');
+  await expect(page.getByRole('heading', { name: 'My Documents' }).first()).toBeVisible();
+  const stored = await textPdf(1);
+  await dropPdf(page, 'Edited letter.pdf', stored);
+  await page.waitForURL(/\/document\//, { timeout: 30_000 });
+  await pageOneDrawn(page);
+  const id = new URL(page.url()).pathname.split('/')[2]!;
+  const origin = new URL(baseURL!).origin;
+  const headers = await pageOwnerHeaders(page, { Origin: origin });
+  const liveDoc = (await (
+    await page.request.get(`${apiBase}/documents/${id}`, { headers })
+  ).json()) as { document: { tabs: { id: string }[] } };
+  const tabId = liveDoc.document.tabs[0]!.id;
+
+  // The Editor's edit of the page's line, its first fragment's box, and a highlight on it.
+  const doc = PdfLiveChanges.load();
+  const [first] = await pageNamesOf(stored);
+  const made = PdfChangeset.apply(doc, [
+    PdfChange.editTextBox(
+      first!,
+      TextBoxEntry.of([[0]], [{ text: 'Rewritten in the room as typed', look: 0 }]),
+    ),
+    PdfChange.addMark(
+      Mark.highlight({
+        id: 'seen',
+        page: first!,
+        quads: [[72, 730, 300, 730, 72, 716, 300, 716]],
+        text: 'Rewritten',
+        colour: '#fdf1a9',
+        opacity: 1,
+        author: 'Ada',
+        createdAt: Date.UTC(2026, 11, 5),
+      })!,
+    ),
+  ]);
+  expect(made.ok).toBe(true);
+  await sendLiveChanges(page, await roomSocketUrl(page, { origin, id, headers }), {
+    kind: 'pdf',
+    tabId,
+    update: Buffer.from(PdfLiveChanges.encode(doc)).toString('base64'),
+    on: sha256(stored),
+  });
+
+  // A Participant signs: their browser rewrites the box and signs the bake; the room rewrites it too, and compares.
+  const share = await page.request.post(`${apiBase}/documents/${id}/share`, {
+    headers,
+    data: { role: 'participate' },
+  });
+  const code = ((await share.json()) as { link: { code: string } }).link.code;
+  const peer = await peerOn(browser, baseURL!, code);
+  await peer.setViewportSize({ width: 1280, height: 1000 });
+  const peerFirst = await pageOneDrawn(peer);
+  await expect(peer.locator('[data-pdf-page="1"] [data-pdf-mark="seen"]')).toHaveCount(1);
+  await (await officeMenuItem(peer, ['Insert', 'Signature', 'Certificate signature'])).click();
+  const dialog = peer.getByRole('dialog', { name: 'Sign with a certificate' });
+  await readCertificate(dialog, 'signer', PASSWORD);
+  await dialog.getByRole('button', { name: 'Sign', exact: true }).click();
+  await expect(peer.getByRole('status').filter({ hasText: CHOOSE_PLACE })).toBeVisible();
+  await drag(peer, peerFirst, [0.1, 0.5], [0.5, 0.6]);
+  await expect(dialog).toBeHidden({ timeout: 60_000 });
+  for (const each of [peer, page])
+    await expect(each.getByRole('button', { name: 'Signed: open Signatures' })).toBeVisible({
+      timeout: 30_000,
+    });
+  await peer.screenshot({ path: test.info().outputPath('pdf-certificate-signing-edited.png') });
+
+  // The stored file is the signed rewrite: valid, holding the words typed and not the line they replaced.
+  const signed = Uint8Array.from(await downloadedPdf(page));
+  const file = join(mkdtempSync(join(tmpdir(), 'pdf-edited-signed-')), 'signed.pdf');
+  writeFileSync(file, signed);
+  expect(execFileSync('pdfsig', ['-nocert', file], { encoding: 'utf8' })).toContain(
+    'Signature is Valid',
+  );
+  const words = execFileSync('pdftotext', [file, '-'], { encoding: 'utf8' });
+  expect(words).toContain('Rewritten in the room as typed');
+  expect(words).not.toContain('quick brown fox');
   await peer.context().close();
   expectNoPageErrors(pageErrors);
 });
