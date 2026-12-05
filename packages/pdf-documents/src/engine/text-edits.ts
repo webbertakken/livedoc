@@ -163,7 +163,13 @@ export function layTextEdit(
     // A line's glyphs reach past their ink by their side bearings: the box is as wide as its widest line set as it was.
     const set = known.map((line) => {
       const last = line.at(-1)!;
-      const own = measure(file, page, last.text, Array.from({ length: last.text.length }, () => last.at), byAt);
+      const own = measure(
+        file,
+        page,
+        last.text,
+        Array.from({ length: last.text.length }, () => last.at),
+        byAt,
+      );
       const advance = own?.glyphs.reduce((sum, glyph) => sum + glyph.advance, 0) ?? 0;
       return last.rect[0] + advance - inked.left;
     });
