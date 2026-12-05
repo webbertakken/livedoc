@@ -252,28 +252,28 @@ The Accessibility menu shows only while screen reader support is on.
 
 ## Other tools and navigation
 
-| Action                                | PC                         | Mac                        | ChromeOS                     | Status        |
-| ------------------------------------- | -------------------------- | -------------------------- | ---------------------------- | ------------- |
-| Open revision history                 | `Ctrl+Alt+Shift+H`         | `⌘+Option+Shift+H`         | `Ctrl+Alt+Shift+H`           | built         |
-| Open Explore tool                     | `Ctrl+Alt+Shift+I`         | `⌘+Option+Shift+I`         | `Ctrl+Alt+Shift+I`           | left out (C3) |
-| Open spelling and grammar             | `Ctrl+Alt+X or F7`         | `⌘+Option+X or Fn+F7`      | —                            | built         |
-| Open dictionary                       | `Ctrl+Shift+Y`             | `⌘+Shift+Y`                | `Ctrl+Shift+Y`               | specified     |
-| Word count                            | `Ctrl+Shift+C`             | `⌘+Shift+C`                | `Ctrl+Shift+C`               | built         |
-| Show non-printing characters          | `Ctrl+Shift+P`             | `⌘+Shift+P`                | `Ctrl+Shift+P`               | built         |
-| Start voice typing                    | `Ctrl+Shift+S`             | `⌘+Shift+S`                | `Ctrl+Shift+S`               | left out (C3) |
-| Go to side panel                      | `Ctrl+Alt+. or Ctrl+Alt+,` | `⌘+Option+. or ⌘+Option+,` | `Alt+Shift+. or Alt+Shift+,` | specified     |
-| Page up                               | `PgUp`                     | `Fn+Up`                    | `Alt+Up`                     | specified     |
-| Page down                             | `PgDn`                     | `Fn+Down`                  | `Alt+Down`                   | specified     |
-| Move to the beginning of the document | —                          | —                          | `Ctrl+Search+Left`           | specified     |
-| Move to the end of the document       | —                          | `⌘+Down`                   | `Ctrl+Search+Right`          | specified     |
-| Move to next misspelling              | `Ctrl+'`                   | `⌘+'`                      | `Ctrl+'`                     | built         |
-| Move to previous misspelling          | `Ctrl+;`                   | `⌘+;`                      | `Ctrl+;`                     | built         |
-| Insert or move to header              | `Ctrl+Alt+O, H`            | `Ctrl+⌘+O, H`              | `Ctrl+Alt+O, H`              | built         |
-| Insert or move to footer              | `Ctrl+Alt+O, F`            | `Ctrl+⌘+O, F`              | `Ctrl+Alt+O, F`              | built         |
-| Move focus to popup                   | `Ctrl+Alt+E, P`            | `Ctrl+⌘+E, P`              | `Ctrl+Alt+E, P`              | specified     |
-| Move focus out of document text       | `Ctrl+Alt+Shift+M`         | `⌘+Option+Shift+M`         | `Ctrl+Alt+Shift+M`           | specified     |
-| Return focus to document text         | —                          | `Esc`                      | `Esc`                        | specified     |
-| Show person or group info             | `Alt+Right`                | `Option+Right`             | `Alt+Right`                  | left out (C3) |
-| Toggle a checkbox                     | `Ctrl+Alt+Enter`           | `⌘+Option+Enter`           | `Ctrl+Alt+Enter`             | built         |
+| Action                                | PC                         | Mac                        | ChromeOS                     | Status                                     |
+| ------------------------------------- | -------------------------- | -------------------------- | ---------------------------- | ------------------------------------------ |
+| Open revision history                 | `Ctrl+Alt+Shift+H`         | `⌘+Option+Shift+H`         | `Ctrl+Alt+Shift+H`           | built                                      |
+| Open Explore tool                     | `Ctrl+Alt+Shift+I`         | `⌘+Option+Shift+I`         | `Ctrl+Alt+Shift+I`           | left out (C3)                              |
+| Open spelling and grammar             | `Ctrl+Alt+X or F7`         | `⌘+Option+X or Fn+F7`      | —                            | built                                      |
+| Open dictionary                       | `Ctrl+Shift+Y`             | `⌘+Shift+Y`                | `Ctrl+Shift+Y`               | specified                                  |
+| Word count                            | `Ctrl+Shift+C`             | `⌘+Shift+C`                | `Ctrl+Shift+C`               | built                                      |
+| Show non-printing characters          | `Ctrl+Shift+P`             | `⌘+Shift+P`                | `Ctrl+Shift+P`               | built                                      |
+| Start voice typing                    | `Ctrl+Shift+S`             | `⌘+Shift+S`                | `Ctrl+Shift+S`               | left out (C3)                              |
+| Go to side panel                      | `Ctrl+Alt+. or Ctrl+Alt+,` | `⌘+Option+. or ⌘+Option+,` | `Alt+Shift+. or Alt+Shift+,` | specified                                  |
+| Page up                               | `PgUp`                     | `Fn+Up`                    | `Alt+Up`                     | specified                                  |
+| Page down                             | `PgDn`                     | `Fn+Down`                  | `Alt+Down`                   | specified                                  |
+| Move to the beginning of the document | —                          | —                          | `Ctrl+Search+Left`           | specified                                  |
+| Move to the end of the document       | —                          | `⌘+Down`                   | `Ctrl+Search+Right`          | specified                                  |
+| Move to next misspelling              | `Ctrl+'`                   | `⌘+'`                      | `Ctrl+'`                     | built                                      |
+| Move to previous misspelling          | `Ctrl+;`                   | `⌘+;`                      | `Ctrl+;`                     | built                                      |
+| Insert or move to header              | `Ctrl+Alt+O, H`            | `Ctrl+⌘+O, H`              | `Ctrl+Alt+O, H`              | built                                      |
+| Insert or move to footer              | `Ctrl+Alt+O, F`            | `Ctrl+⌘+O, F`              | `Ctrl+Alt+O, F`              | built                                      |
+| Move focus to popup                   | `Ctrl+Alt+E, P`            | `Ctrl+⌘+E, P`              | `Ctrl+Alt+E, P`              | built (`text-document-shortcuts.test.tsx`) |
+| Move focus out of document text       | `Ctrl+Alt+Shift+M`         | `⌘+Option+Shift+M`         | `Ctrl+Alt+Shift+M`           | specified                                  |
+| Return focus to document text         | —                          | `Esc`                      | `Esc`                        | specified                                  |
+| Show person or group info             | `Alt+Right`                | `Option+Right`             | `Alt+Right`                  | left out (C3)                              |
+| Toggle a checkbox                     | `Ctrl+Alt+Enter`           | `⌘+Option+Enter`           | `Ctrl+Alt+Enter`             | built                                      |
 
 Show person or group info acts on a people chip; chips are left out (C3).
