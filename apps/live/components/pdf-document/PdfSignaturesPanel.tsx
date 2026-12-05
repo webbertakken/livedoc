@@ -157,7 +157,7 @@ function LaterChangesLines({
     return changes.changes ? (
       <ul
         aria-label={PDF_SIGNATURES_COPY.changes}
-        className="flex list-disc flex-col pl-7 text-supporting"
+        className="flex list-disc flex-col pl-6 text-supporting"
       >
         {laterChangeLines(changes.changes).map((line) => (
           <li key={line}>{line}</li>
