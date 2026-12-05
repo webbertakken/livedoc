@@ -160,4 +160,6 @@ change until the last link's value arrives (`apps/live/e2e/spreadsheet-live.spec
 - Only the cells in view and a screen around them are drawn, and fetched first.
 - Nothing grows a list by copying it: n additions cost n copies, never n²/2.
 - Nothing a keystroke or a render asks reads every cell: whether the workbook's formulas read cards, import from the
-  web or read another spreadsheet is worked out once a change of its cells or named functions, then kept (default).
+  web or read another spreadsheet comes from the functions each formula calls, counted once and then moved by the cells
+  a change names; only a change that renumbers the workbook (rows, columns, sheets, named functions) reads them again
+  (default).

@@ -12,7 +12,7 @@ import { formatA1, type GridRange } from '../address';
 import { workbookFilterReads } from '../filter-reads';
 import { layoutIndex } from '../layout';
 import { RECALC_READS_MAX } from '../limits';
-import { cellKey, type Sheet } from '../sheet';
+import { cellKey, type Cell, type Sheet } from '../sheet';
 import { CARD_FUNCTION_NAMES } from '../formula/registry';
 import {
   FETCHING_FUNCTION_NAMES,
@@ -168,8 +168,10 @@ export class Workbook {
   theme: SpreadsheetTheme = STANDARD_THEME;
   // Raised on every change, so views know to read again.
   version = 0;
-  // What the formulas call, as of a version (calledNames).
-  private called: { version: number; names: ReadonlySet<string> } | null = null;
+  // What the formulas call (calledNames): each formula cell's calls by `<sheet>|<key>`, and how many formulas call each
+  // name; null until first asked, and again after a change that renumbers the workbook.
+  private called: { byCell: Map<string, readonly string[]>; counts: Map<string, number> } | null =
+    null;
   truncated = false;
 
   /** Draws cells in another theme: every view reads again. */
@@ -304,6 +306,7 @@ export class Workbook {
       this.rounds.retyped(`${sheet.id}|${key}`);
       changed.push(no);
     }
+    if (this.called) for (const key of keys) this.recountCalls(this.called, sheet, key);
     this.importBook?.retyped(changed);
     this.cellsChanged(changed);
     // Each changed cell is sent again, whatever it held: a new formula had no value to forget.
@@ -914,19 +917,45 @@ export class Workbook {
     return false;
   }
 
-  // Every function name the workbook's formulas call, read from its cells once a version (performance.md "Rules":
-  // a render asks what the formulas call on every keystroke).
-  private calledNames(): ReadonlySet<string> {
-    if (this.called?.version === this.version) return this.called.names;
-    const names = new Set<string>();
-    for (const sheet of this.sheets.values())
-      for (const cell of sheet.cells.values()) {
-        const f = cell.input && 'f' in cell.input ? cell.input.f : null;
-        const ast = f ? storedAst(f) : null;
-        if (ast) for (const name of callsOf(ast)) names.add(name);
-      }
-    this.called = { version: this.version, names };
-    return names;
+  // Every function name the workbook's formulas call (performance.md "Rules": a render asks what the formulas call on
+  // every keystroke): read from every cell once, then moved by the cells each change names.
+  private calledNames(): Iterable<string> {
+    if (!this.called) {
+      const called = {
+        byCell: new Map<string, readonly string[]>(),
+        counts: new Map<string, number>(),
+      };
+      for (const sheet of this.sheets.values())
+        for (const [key, cell] of sheet.cells) this.tallyCalls(called, `${sheet.id}|${key}`, cell);
+      this.called = called;
+    }
+    return this.called.counts.keys();
+  }
+
+  // One cell's calls taken out of the counts, and its new ones put in.
+  private recountCalls(called: NonNullable<Workbook['called']>, sheet: Sheet, key: string): void {
+    const at = `${sheet.id}|${key}`;
+    for (const name of called.byCell.get(at) ?? []) {
+      const left = called.counts.get(name)! - 1;
+      if (left === 0) called.counts.delete(name);
+      else called.counts.set(name, left);
+    }
+    called.byCell.delete(at);
+    this.tallyCalls(called, at, sheet.cells.get(key));
+  }
+
+  private tallyCalls(
+    called: NonNullable<Workbook['called']>,
+    at: string,
+    cell: Cell | undefined,
+  ): void {
+    const f = cell?.input && 'f' in cell.input ? cell.input.f : null;
+    const ast = f ? storedAst(f) : null;
+    if (!ast) return;
+    const names = [...new Set(callsOf(ast))];
+    if (names.length === 0) return;
+    called.byCell.set(at, names);
+    for (const name of names) called.counts.set(name, (called.counts.get(name) ?? 0) + 1);
   }
 
   // The names given and every named function whose definition calls one of them, however deep.
@@ -1360,6 +1389,7 @@ export class Workbook {
 
   protected resetAll(): void {
     if (this.forgotten) this.forgotten = null;
+    this.called = null;
     this.nos = new CellNumbers();
     this.vals = new CellValues();
     this.deps = new Dependencies();

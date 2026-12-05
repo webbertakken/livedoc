@@ -1,5 +1,6 @@
 // Named functions as formulas call them (docs/specs/029-sheets/formulas.md "Named functions").
 import { describe, expect, it, vi } from 'vitest';
+import { CellMap } from '../cells/cell-map';
 import { book } from '../testing/book';
 import { compileNamedFunctions, type NamedFunction } from '../named-functions';
 import { parseFormula } from '../formula/parse';
@@ -116,25 +117,33 @@ describe('the workbook’s use of named functions', () => {
   });
 });
 
-// performance.md "Rules": what the workbook's formulas call is read from its cells once a change, then kept.
+// performance.md "Rules": what the workbook's formulas call is read from its cells once, then kept as each formula's
+// calls counted, moved by the cells a change names; a change that renumbers the workbook reads them again.
 describe('what the workbook’s formulas call', () => {
-  it('reads the cells once until they or the named functions change', () => {
-    const { wb } = book({ A1: '=TWICE(1)', A2: '2' }, { functions: [TWICE] });
-    const sheet = wb.sheetList()[0]!;
-    const values = vi.spyOn(sheet.cells, 'values');
-    expect(wb.usesImports()).toBe(false);
-    expect(wb.usesImports()).toBe(false);
-    expect(wb.usesRangeImports()).toBe(false);
-    expect(wb.usesCards()).toBe(false);
-    expect(values).toHaveBeenCalledTimes(1);
+  it('reads every cell once, then only the cells a change names', () => {
+    const b = book({ A1: '=TWICE(1)', A2: '2' }, { functions: [TWICE] });
+    const walks = vi.spyOn(CellMap.prototype, 'entries');
+    expect(b.wb.usesImports()).toBe(false);
+    expect(b.wb.usesImports()).toBe(false);
+    expect(b.wb.usesRangeImports()).toBe(false);
+    expect(b.wb.usesCards()).toBe(false);
+    expect(walks).toHaveBeenCalledTimes(1);
 
-    wb.updateSheet(sheet, ['x']);
-    expect(wb.usesImports()).toBe(false);
-    expect(values).toHaveBeenCalledTimes(2);
+    b.set('A2', '=IMPORTDATA("https://x.test")');
+    expect(b.wb.usesImports()).toBe(true);
+    b.set('A3', '=IMPORTDATA("https://y.test")');
+    b.set('A2', '3');
+    expect(b.wb.usesImports()).toBe(true);
+    b.set('A3', '');
+    expect(b.wb.usesImports()).toBe(false);
+    expect(walks).toHaveBeenCalledTimes(1);
 
-    wb.setFunctions([fn('TWICE', ['u'], '=IMPORTDATA(u)')]);
-    expect(wb.usesImports()).toBe(true);
-    expect(wb.usesImports()).toBe(true);
-    expect(values).toHaveBeenCalledTimes(3);
+    b.wb.setFunctions([fn('TWICE', ['u'], '=IMPORTDATA(u)')]);
+    // The functions changed renumber the workbook: its cells are read again, once.
+    const before = walks.mock.calls.length;
+    expect(b.wb.usesImports()).toBe(true);
+    expect(b.wb.usesImports()).toBe(true);
+    expect(walks).toHaveBeenCalledTimes(before + 1);
+    walks.mockRestore();
   });
 });
