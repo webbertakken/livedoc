@@ -21,7 +21,7 @@ export type PageText = {
   readonly marked: Int32Array | null;
 };
 
-export type TextBox = {
+export type CharacterBox = {
   readonly left: number;
   readonly bottom: number;
   readonly right: number;
@@ -83,7 +83,7 @@ export const PageText = {
   /** A unit drawn as an artifact: a page number, a running header, nothing the page's content reads. */
   ARTIFACT: -2,
   /** The box of the unit at `index` of the text, or null past its end. */
-  boxAt: (page: PageText, index: number): TextBox | null => {
+  boxAt: (page: PageText, index: number): CharacterBox | null => {
     if (!Number.isInteger(index) || index < 0 || index >= page.text.length) return null;
     const [left, bottom, right, top] = page.boxes.subarray(index * 4, index * 4 + 4);
     return { left: left!, bottom: bottom!, right: right!, top: top! };

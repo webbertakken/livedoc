@@ -232,6 +232,7 @@ export { PageReading, type PageTurn } from './page-reading';
 export { PdfPermissions } from './permissions';
 export { LinkTarget, type PdfActionKind } from './link-target';
 export {
+  INLINE_TAG_TYPES,
   PageTags,
   type TagElement,
   type TagKid,
@@ -239,10 +240,18 @@ export {
   type TagReading,
   type TagsUnused,
 } from './page-tags';
-export { PageText, type TextBox } from './page-text';
+export { PageText, type CharacterBox } from './page-text';
 export type { PagePicture, PagePictureBytes, PagePictures } from './page-pictures';
 export { PageRules } from './page-rules';
 export { TextLook, type TextFace } from './text-look';
+export { TextFragment, type TextFragmentRead } from './text-fragment';
+export {
+  PDF_TEXT_BOX_GAP_PT,
+  TextBoxes,
+  type PageTextBoxes,
+  type TextBox,
+  type TextBoxContext,
+} from './text-boxes';
 export {
   FILL_MARKS,
   FILL_MARK_LABELS,
