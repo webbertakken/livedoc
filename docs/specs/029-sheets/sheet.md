@@ -764,6 +764,8 @@ whole Sheet.
   deleted round it, and Clear Sheet, leave it as it is. A Sheet carried in (a copy, a paste, a restore) keeps one as
   it was, held to its stored shape (at most 8 a sheet, 2,000 rows each) (default, D513).
 - To read cards in a sheet, write a card function ([Formulas](formulas.md#plan-cards)).
+- No copy a person reads offers one: the marketing site, the help centre and the editor's words name no card table,
+  cards as rows or rows linked both ways (`apps/help/lib/card-tables-gone.guard.test.ts`).
 
 ## Charts
 
