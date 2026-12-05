@@ -29,6 +29,9 @@ export const LAYERS_REORDERED = chart(
   'Layers dragged into a new order.',
 );
 
+// The type a folder's reMarkable sync setting reports under, beside the default folders' own on 'Changed' and 'Cleared'.
+const REMARKABLE_SYNC_TYPE = 'RemarkableSync';
+
 export const FOLDERS_DELETED = chart(
   'Folder',
   'Deleted',
@@ -594,7 +597,7 @@ export const DEFAULT_FOLDERS_SET = chart(
   'Changed',
   'Default Folders Set',
   'A folder chosen as where new documents of one kind land: from a folder menu, the New Document wizard or Settings.',
-  { rising: 'good' },
+  { typeIn: (type) => type !== REMARKABLE_SYNC_TYPE, rising: 'good' },
 );
 
 export const DEFAULT_FOLDERS_CLEARED = chart(
@@ -602,7 +605,25 @@ export const DEFAULT_FOLDERS_CLEARED = chart(
   'Cleared',
   'Default Folders Cleared',
   'A default folder cleared, so new documents of that kind land in My Documents again.',
-  { rising: 'neutral' },
+  { typeIn: (type) => type !== REMARKABLE_SYNC_TYPE, rising: 'neutral' },
+);
+
+// Folders set to sync to a reMarkable tablet (docs/specs/020-import-export/remarkable-import.md "Folders that sync to
+// the tablet"): the setting turned on, and turned off.
+export const FOLDERS_SYNCED_REMARKABLE = chart(
+  'Folder',
+  'Changed',
+  'Folders Set To Sync To reMarkable',
+  'A folder set to sync its documents to a reMarkable tablet, from its menu in the Explorer.',
+  { types: [REMARKABLE_SYNC_TYPE], rising: 'good' },
+);
+
+export const FOLDERS_UNSYNCED_REMARKABLE = chart(
+  'Folder',
+  'Cleared',
+  'Folders Set Not To Sync To reMarkable',
+  'A folder set not to sync to a reMarkable tablet any more.',
+  { types: [REMARKABLE_SYNC_TYPE], rising: 'neutral' },
 );
 
 export const ORGANISATION: MetricStack = {
@@ -629,6 +650,8 @@ export const ORGANISATION: MetricStack = {
     TAGS_EDITED,
     DEFAULT_FOLDERS_SET,
     DEFAULT_FOLDERS_CLEARED,
+    FOLDERS_SYNCED_REMARKABLE,
+    FOLDERS_UNSYNCED_REMARKABLE,
   ],
 };
 

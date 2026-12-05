@@ -24,6 +24,9 @@ export type FolderActionBundle = {
   delete: () => void;
   // "Use as Default for" (docs/specs/013-workspace/default-folders.md); absent until the defaults load.
   defaults?: DefaultFolderMenu;
+  // "Sync to reMarkable" (docs/specs/020-import-export/remarkable-import.md "Folders that sync to the tablet"); absent
+  // until the reader is known.
+  syncToRemarkable?: { ownerId: string };
 };
 export type FolderActions = (f: Folder, anchor: HTMLElement | null) => FolderActionBundle;
 

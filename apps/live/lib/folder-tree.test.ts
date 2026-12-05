@@ -16,6 +16,7 @@ const f = (id: string, name: string, parentId: string | null = null): Folder => 
   teamId: null,
   createdAt: 0,
   updatedAt: 0,
+  remarkableSync: false,
 });
 
 // root ── a ── a1

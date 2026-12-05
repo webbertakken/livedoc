@@ -2,9 +2,11 @@
 // or team-scoped (docs/specs/013-workspace/team-shared-documents.md) via the nullable team_id column.
 
 import { rowToFolder, type FolderRow } from '../folder-row';
+import { REMARKABLE_SYNCED_MAX_DOCUMENTS, type RemarkableSyncedListing } from '@livedoc/api-schema';
 import type { Env, FolderDTO } from '../types';
 
-const FOLDER_COLS = 'id, owner_id, parent_id, team_id, name, created_at, updated_at';
+const FOLDER_COLS =
+  'id, owner_id, parent_id, team_id, name, created_at, updated_at, remarkable_sync';
 
 // Personal tree only: team folders never bleed into the owner's
 // Explorer sidebar (they render on the team page instead — docs/specs/013-workspace/team-shared-documents.md).
@@ -54,6 +56,7 @@ export async function createFolder(
     name: f.name,
     createdAt: now,
     updatedAt: now,
+    remarkableSync: false,
   };
 }
 
@@ -119,4 +122,59 @@ export async function moveFolder(env: Env, id: string, parentId: string | null):
     .bind(id, parentId, now)
     .run();
   return (res.meta.changes ?? 0) > 0;
+}
+
+// The folder's own setting to sync to a reMarkable tablet (docs/specs/020-import-export/remarkable-import.md "Folders
+// that sync to the tablet"). The folder's `updated_at` stays: it orders nothing the Explorer shows of this.
+export async function setFolderRemarkableSync(
+  env: Env,
+  id: string,
+  remarkableSync: boolean,
+): Promise<void> {
+  await env.DB.prepare('UPDATE folders SET remarkable_sync = ? WHERE id = ?')
+    .bind(remarkableSync ? 1 : 0, id)
+    .run();
+}
+
+type SyncedRow = {
+  id: string;
+  name: string;
+  folder_id: string;
+  saved_at: number;
+  tabs: number | null;
+};
+
+// The caller's documents outside the Trash whose personal folder has the setting on, or sits inside one that has,
+// newest saved first, one more than the cap so a truncation is seen. One recursive walk of the caller's own folders
+// and one read of their documents; no room is asked, so the tab count is the listing's own and `savedAt` trails a
+// write by up to a minute (docs/specs/006-document/document-storage.md "The outbox").
+export async function listRemarkableSyncedDocuments(
+  env: Env,
+  ownerId: string,
+): Promise<RemarkableSyncedListing> {
+  const { results } = await env.DB.prepare(
+    `WITH RECURSIVE synced(id) AS (
+       SELECT id FROM folders WHERE owner_id = ?1 AND team_id IS NULL AND remarkable_sync = 1
+       UNION
+       SELECT f.id FROM folders f JOIN synced s ON f.parent_id = s.id WHERE f.team_id IS NULL
+     )
+     SELECT id, name, folder_id, saved_at, json_extract(content_summary, '$.tabs') AS tabs
+       FROM documents
+      WHERE owner_id = ?1 AND team_id IS NULL AND trashed_at IS NULL
+        AND folder_id IN (SELECT id FROM synced)
+      ORDER BY saved_at DESC, id ASC
+      LIMIT ?2`,
+  )
+    .bind(ownerId, REMARKABLE_SYNCED_MAX_DOCUMENTS + 1)
+    .all<SyncedRow>();
+  return {
+    synced: results.slice(0, REMARKABLE_SYNCED_MAX_DOCUMENTS).map((row) => ({
+      documentId: row.id,
+      name: row.name,
+      folderId: row.folder_id,
+      savedAt: row.saved_at,
+      tabCount: row.tabs ?? null,
+    })),
+    truncated: results.length > REMARKABLE_SYNCED_MAX_DOCUMENTS,
+  };
 }

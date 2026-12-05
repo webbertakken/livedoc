@@ -43,6 +43,7 @@ const folder = (id: string, name: string) => ({
   teamId: null,
   createdAt: 0,
   updatedAt: 0,
+  remarkableSync: false,
 });
 const folders = [folder('f1', 'Reports'), folder('f2', 'Letters')];
 

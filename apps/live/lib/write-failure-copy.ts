@@ -15,6 +15,7 @@ export const FOLDER_FAILURE = {
   rename: failure('rename', 'the folder'),
   move: failure('move', 'the folder'),
   delete: failure('delete', 'the folder'),
+  remarkable: failure('change', 'the folder'),
 } as const satisfies Record<string, FailureCopy>;
 
 export const DOCUMENT_FAILURE = {

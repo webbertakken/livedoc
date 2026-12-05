@@ -71,7 +71,15 @@ describe('redactDocumentForReader', () => {
 // tab outside their scope beyond its id and position.
 describe('redactDocumentForScope', () => {
   const tabs = [
-    { id: 't1', documentId: 'd1', name: 'Pricing', orderIndex: 0, updatedAt: 5, folder: 'Money' },
+    {
+      id: 't1',
+      documentId: 'd1',
+      name: 'Pricing',
+      orderIndex: 0,
+      updatedAt: 5,
+      rev: 9,
+      folder: 'Money',
+    },
     { id: 't2', documentId: 'd1', name: 'Roadmap', orderIndex: 1, updatedAt: 6 },
   ];
   const full = { ...liveDoc, tabs, presentation: '{"slides":[]}' } as DocumentDTO;

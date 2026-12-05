@@ -33,6 +33,7 @@ Resource, then verb. `doc` and `el` are accepted for `document` and `element`.
 | --------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `document ls [query]`                                                                   | Documents in the personal library and joined teams, newest first                                                                                                                                                                                           |
 | `folder ls [--json]` / `folder create <name> [--in <f>]`                                | The person's folders as paths with their ids; a new folder, at the top of My documents or inside another                                                                                                                                                   |
+| `folder remarkable <f> [--off]`                                                         | A folder set to sync to the tablet, or set off; its documents then show in `notebook synced` ([reMarkable import](../020-import-export/remarkable-import.md#folders-that-sync-to-the-tablet))                                                              |
 | `folder rename <f> <name>` / `folder move <f> --to <parent\|root>` / `folder rm <f>`    | A folder renamed, moved under another or to the top, or deleted with its contents moved up to its parent ([Folders](../013-workspace/folders.md#deleting-a-folder))                                                                                        |
 | `document move <doc> --to <folder\|root>` / `document where <doc>...`                   | A document filed in a folder or at the top of My documents; where each of up to 20 documents is, and whether it is in the Trash                                                                                                                            |
 | `notebook import\|send\|ls`                                                             | reMarkable notebooks: one imported as a document, a board sent as a tablet PDF, the documents made from notebooks ([reMarkable import](../020-import-export/remarkable-import.md#the-cli-door))                                                            |
@@ -101,7 +102,8 @@ file document changed in both places ([Local copy](../027-repositories/local-cop
 **Notebooks**. `notebook import <file> [--name <name>] [--in <folder|root>]
 [--replace-edited|--as-new] [--dry-run]` makes a reMarkable notebook (`.rmdoc`) a new document, filed in `--in` (a
 replace leaves its folder alone), or replaces the one it made before unless edited since; `notebook ls` lists the
-documents made from notebooks, the Trash included; `notebook send
+documents made from notebooks, the Trash included; `notebook synced` lists the documents of the folders set to sync to the
+tablet, with their paths and when each was saved; `notebook send
 <doc> [--tab <t>] --to <file.pdf>` writes a tab as a tablet PDF whose notes `notebook import` lands back as a layer
 ([reMarkable import](../020-import-export/remarkable-import.md#the-cli-door)); their `--json` answers are a contract
 with the programs that sync ([What the CLI prints](../020-import-export/remarkable-import.md#what-the-cli-prints)).
@@ -511,3 +513,13 @@ The code cites each by its id.
 - **CLI93** What `notebook ls` lists: every document the caller owns that a notebook made, the Trash included,
   newest saved first; `--json` `{ notebooks: [{ notebookId, documentId, folderId, trashed }] }`; text
   `<notebookId> <documentId> <folder path | /> [trashed]` a line each (default).
+- **CLI94** What `folder remarkable` prints: `~ folder <id> "<path>" syncs to reMarkable` (or `does not sync to
+reMarkable`, or `syncs to reMarkable through "<source path>"`), `--json` `{ id, path, remarkableSync,
+remarkableSyncVia }`; a team's folder is `team-folder`, exit 1 (default).
+- **CLI95** What `notebook synced` lists: the caller's documents of folders set to sync to the tablet, outside the
+  Trash, newest saved first, at most 1,000, from one read of the api's listing; `--json` `{ documents: [{ documentId,
+name, folderId, path, savedAt, tabCount }], truncated }`; text `<documentId> <path> "<name>" <tabCount>` a line
+  each (default).
+- **CLI96** What `folder ls --json` carries beside CLI89: `remarkableSync` and `remarkableSyncVia` (default).
+- **CLI97** What `tab ls --json` carries beside `index`, `ref`, `id` and `name`: `rev`, `kind` (`diagram` when none) and
+  `drawable` (default).

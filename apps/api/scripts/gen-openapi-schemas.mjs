@@ -31,6 +31,7 @@ export const ROOT_TYPES = [
   'NotebookOrigin',
   'NotebookNote',
   'NotebookDocument',
+  'RemarkableSyncedDocument',
   'SharedTabsSummary',
   'TrashedDocument',
   'DocumentSource',

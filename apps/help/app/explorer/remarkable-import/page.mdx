@@ -62,6 +62,12 @@ A notebook that fails never stops the others: the report lists it with its reaso
   the notebook's other pages still import.
 </Tip>
 
+## Syncing a folder to your tablet
+
+Set a folder to **Sync to reMarkable** from its menu in the Explorer (the **⋯** beside it, or a right-click), and the documents in it reach your tablet as PDFs, one per tab, and stay current as you change them. It is off for every folder until you turn it on, and it covers every folder inside the one you set: a folder made or moved inside a synced folder is synced too. Synced folders show a small tablet mark after their name; a folder inside one shows it fainter, with the folder it syncs through in the tooltip.
+
+To stop, turn it off on the folder you set; a folder inside it cannot be turned off by itself. Turning it off, or moving a document out, stops the sync for those documents, and leaves the PDFs already on your tablet as they are, with anything you wrote on them. A team's folders cannot be synced, because the tablet is yours alone. LiveDoc only records the setting: a program you run on your side, reading it through the command line, does the carrying.
+
 ## From the command line
 
 The [LiveDoc command line](/help/developers/cli/#remarkable-notebooks) imports notebook files too, which is how a program that syncs your tablet hands them over. A notebook imported again there updates the document it made, unless you edited that document in LiveDoc since. It can also send a board to your tablet as a PDF: what you write on that PDF comes back to the board as a layer of its own, **reMarkable notes**.

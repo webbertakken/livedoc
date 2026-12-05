@@ -164,6 +164,11 @@ export const CLI_COMMANDS: readonly { type: string; command: string; what: strin
   { type: 'FolderMove', command: 'folder move', what: 'moving a folder' },
   { type: 'FolderRm', command: 'folder rm', what: 'deleting a folder, its contents moved up' },
   {
+    type: 'FolderRemarkable',
+    command: 'folder remarkable',
+    what: 'setting a folder to sync to a reMarkable tablet, or off',
+  },
+  {
     type: 'NotebookImport',
     command: 'notebook import',
     what: 'importing a reMarkable notebook',
@@ -177,6 +182,11 @@ export const CLI_COMMANDS: readonly { type: string; command: string; what: strin
     type: 'NotebookLs',
     command: 'notebook ls',
     what: 'listing the documents made from notebooks',
+  },
+  {
+    type: 'NotebookSynced',
+    command: 'notebook synced',
+    what: 'listing the documents of the folders that sync to a reMarkable',
   },
   { type: 'TemplateLs', command: 'template ls', what: 'listing templates' },
   { type: 'TemplateView', command: 'template view', what: 'reading a template as an outline' },

@@ -200,11 +200,16 @@ livedoc notebook import "Meeting notes.rmdoc"              # again: replaces the
 livedoc notebook send "Roadmap" --tab Q3 --to roadmap.pdf  # a board as a PDF for the tablet
 livedoc notebook import roadmap.rmdoc                      # that PDF written on: the notes land on the board
 livedoc notebook ls                                        # the documents made from notebooks
+livedoc folder remarkable Minigames                        # set a folder to sync to your tablet (--off to stop)
+livedoc notebook synced                                    # the documents of the folders that sync
+livedoc tab ls "Roadmap" --json                            # each tab's revision, kind and whether it can be sent
 ```
 
 A notebook imported again replaces the document it made before, unless someone edited that document in LiveDoc since: then nothing is written, the command exits with code 5 and names the edited tabs, and you choose `--replace-edited` (the edits go, kept in the tabs' history) or `--as-new` (a new document beside it).
 
 `notebook send` writes one tab as a one-page PDF fitted to the tablet's page. When you write on that PDF on the tablet and import its notebook file, your notes land on the board's tab as a layer named **reMarkable notes**, where you wrote them, and every later import replaces that layer and nothing else. Notes you change on that layer in LiveDoc are refused the same way, with `--as-new` landing them on a new layer, "reMarkable notes 2".
+
+A folder set to sync to your tablet, and every folder inside it, is read by a program that keeps your tablet's files current: `notebook synced` lists its documents with when each was saved, and `tab ls --json` says which of a document's tabs changed (`rev`) and which can be sent (`drawable`). Only your own folders sync, never a team's.
 
 ## Files, Exports and Pictures
 

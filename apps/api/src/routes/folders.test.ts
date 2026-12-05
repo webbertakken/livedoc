@@ -13,9 +13,11 @@ const { db } = vi.hoisted(() => ({
     createFolder: vi.fn(),
     deleteFolder: vi.fn(),
     getFolder: vi.fn(),
+    getMembership: vi.fn(),
     listFoldersByOwner: vi.fn(),
     moveFolder: vi.fn(),
     renameFolder: vi.fn(),
+    setFolderRemarkableSync: vi.fn(),
   },
 }));
 vi.mock('../db', () => db);
@@ -236,5 +238,101 @@ describe('handleFolders move', () => {
     const res = await handleFolders(makeCtx('PUT', '/api/folders/a', { body: { parentId: null } }));
     expect(res.status).toBe(200);
     expect(db.moveFolder).toHaveBeenCalledWith({}, 'a', null);
+  });
+});
+
+// R38, R39 (docs/specs/020-import-export/remarkable-import.md "Folders that sync to the tablet"): the folder's own
+// setting, written by the owner of a personal folder and by no one for a team folder.
+describe('handleFolders PUT remarkableSync', () => {
+  const personal = { id: 'f1', ownerId: 'owner-1', teamId: null, remarkableSync: false };
+
+  it('sets the setting on, and answers the folder as it now is', async () => {
+    db.getFolder
+      .mockResolvedValueOnce(personal)
+      .mockResolvedValueOnce({ ...personal, remarkableSync: true });
+    const res = await handleFolders(
+      makeCtx('PUT', '/api/folders/f1', { body: { remarkableSync: true } }),
+    );
+    expect(res.status).toBe(200);
+    expect(db.setFolderRemarkableSync).toHaveBeenCalledWith({}, 'f1', true);
+    expect(db.renameFolder).not.toHaveBeenCalled();
+    expect(db.moveFolder).not.toHaveBeenCalled();
+    expect(await res.json()).toEqual({ folder: { ...personal, remarkableSync: true } });
+  });
+
+  it('sets it off', async () => {
+    db.getFolder.mockResolvedValue({ ...personal, remarkableSync: true });
+    await handleFolders(makeCtx('PUT', '/api/folders/f1', { body: { remarkableSync: false } }));
+    expect(db.setFolderRemarkableSync).toHaveBeenCalledWith({}, 'f1', false);
+  });
+
+  it('leaves the setting alone when the body names none', async () => {
+    db.getFolder.mockResolvedValue(personal);
+    await handleFolders(makeCtx('PUT', '/api/folders/f1', { body: { name: 'Plans' } }));
+    expect(db.setFolderRemarkableSync).not.toHaveBeenCalled();
+  });
+
+  it.each([null, 1, 'true', {}])(
+    '400 invalid_remarkable_sync on %j, before anything is written',
+    async (value) => {
+      db.getFolder.mockResolvedValue(personal);
+      const res = await handleFolders(
+        makeCtx('PUT', '/api/folders/f1', { body: { name: 'Plans', remarkableSync: value } }),
+      );
+      expect(res.status).toBe(400);
+      expect(await res.json()).toEqual({ error: 'invalid_remarkable_sync' });
+      expect(db.renameFolder).not.toHaveBeenCalled();
+      expect(db.setFolderRemarkableSync).not.toHaveBeenCalled();
+    },
+  );
+
+  it('400 remarkable_sync_team_folder for a team folder set on', async () => {
+    db.getFolder.mockResolvedValue({ ...personal, teamId: 'team-1' });
+    db.getMembership.mockResolvedValue({ status: 'joined' });
+    const res = await handleFolders(
+      makeTestRouteContext('PUT', '/api/folders/f1', {
+        owner: 'owner-1',
+        verifiedAccountId: 'owner-1',
+        body: { remarkableSync: true },
+      }),
+    );
+    expect(res.status).toBe(400);
+    expect(await res.json()).toEqual({ error: 'remarkable_sync_team_folder' });
+    expect(db.setFolderRemarkableSync).not.toHaveBeenCalled();
+  });
+
+  it('403 when the folder is someone else’s', async () => {
+    db.getFolder.mockResolvedValue({ ...personal, ownerId: 'someone-else' });
+    const res = await handleFolders(
+      makeCtx('PUT', '/api/folders/f1', { body: { remarkableSync: true } }),
+    );
+    expect(res.status).toBe(403);
+    expect(db.setFolderRemarkableSync).not.toHaveBeenCalled();
+  });
+
+  it('logs each change, never the folder’s name', async () => {
+    const info = vi.spyOn(console, 'info').mockImplementation(() => {});
+    db.getFolder.mockResolvedValue(personal);
+    await handleFolders(makeCtx('PUT', '/api/folders/f1', { body: { remarkableSync: true } }));
+    expect(info).toHaveBeenCalledWith('folders: remarkable-sync on');
+    await handleFolders(makeCtx('PUT', '/api/folders/f1', { body: { remarkableSync: false } }));
+    expect(info).toHaveBeenCalledWith('folders: remarkable-sync off');
+    info.mockRestore();
+  });
+});
+
+describe('handleFolders PUT remarkableSync on a team folder', () => {
+  it('accepts false and changes nothing', async () => {
+    db.getFolder.mockResolvedValue({ id: 'f1', ownerId: 'owner-1', teamId: 'team-1' });
+    db.getMembership.mockResolvedValue({ status: 'joined' });
+    const res = await handleFolders(
+      makeTestRouteContext('PUT', '/api/folders/f1', {
+        owner: 'owner-1',
+        verifiedAccountId: 'owner-1',
+        body: { remarkableSync: false },
+      }),
+    );
+    expect(res.status).toBe(200);
+    expect(db.setFolderRemarkableSync).not.toHaveBeenCalled();
   });
 });

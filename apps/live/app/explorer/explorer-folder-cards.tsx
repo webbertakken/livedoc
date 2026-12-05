@@ -17,6 +17,7 @@ import type { Folder } from '@/lib/api-client';
 import type { FolderActionBundle } from './explorer-view-props';
 import { menuHandlers } from './folder-row';
 import { DefaultFolderMarker } from '@/components/placement/DefaultFolderMarker';
+import { FolderSyncMarker } from '@/components/placement/FolderSyncMarker';
 import { DROP_TARGET_RING } from '@/components/panels/useDocumentDropTarget';
 import { folderDragProps } from '@/components/panels/explorer-drag-mime';
 import { useExplorerDropTarget } from './useExplorerDropTarget';
@@ -93,6 +94,7 @@ export function FolderCard({
             <span className="truncate">{folder.name}</span>
             {childCount > 0 ? <CountBadge count={childCount} className="shrink-0" /> : null}
             <DefaultFolderMarker folderId={folder.id} />
+            <FolderSyncMarker folderId={folder.id} />
           </button>
         )}
         {renaming ? null : (

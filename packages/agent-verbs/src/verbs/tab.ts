@@ -5,7 +5,9 @@ import { z } from 'zod';
 import { revOfEtag, TAB_VIEW_NAMES, type LintReport } from '@livedoc/api-schema';
 import { formatLintReport } from '@livedoc/diagram-lint';
 import { readPlainTab, recordCopy, type ReadCopy } from '../copies';
+import { DEFAULT_TAB_KIND } from '@livedoc/document';
 import { defineVerb, type VerbContext } from '../define';
+import { isDrawableTabKind } from '../drawable-tab';
 import { shortestUniquePrefixes } from '../refs';
 import { columns, documentOf, tabOf, tabPath } from './shared';
 
@@ -22,21 +24,51 @@ export function tabListOf(tabs: readonly { id: string; name: string; orderIndex:
   return ordered.map((t, i) => ({ index: i + 1, ref: refs.get(t.id)!, id: t.id, name: t.name }));
 }
 
+// `tab ls`'s tabs with what a sync program reads (docs/specs/020-import-export/remarkable-import.md "What a sync reads",
+// CLI97): the tab's revision (null from an api that predates it), its kind, and whether `notebook send` can draw it.
+function tabDetailsOf(
+  tabs: readonly {
+    id: string;
+    name: string;
+    orderIndex: number;
+    rev?: number;
+    kind?: string;
+  }[],
+) {
+  const kinds = new Map(tabs.map((t) => [t.id, t.kind ?? DEFAULT_TAB_KIND]));
+  const revs = new Map(tabs.map((t) => [t.id, typeof t.rev === 'number' ? t.rev : null]));
+  return tabListOf(tabs).map((t) => ({
+    ...t,
+    rev: revs.get(t.id)!,
+    kind: kinds.get(t.id)!,
+    drawable: isDrawableTabKind(kinds.get(t.id)!),
+  }));
+}
+
 export const tabLs = defineVerb({
   id: 'tab.ls',
   summary: "The document's tabs",
-  description: 'Lists the tabs of a document in order: position, ref and name.',
+  description:
+    'Lists the tabs of a document in order: position, ref and name; with --json also the tab’s revision, its kind and whether it can be sent to a tablet.',
   behaviour: 'read',
   input: z.object({ doc: z.string().describe('A name, id prefix or LiveDoc URL') }),
   output: z.object({
     tabs: z.array(
-      z.object({ index: z.number(), ref: z.string(), id: z.string(), name: z.string() }),
+      z.object({
+        index: z.number(),
+        ref: z.string(),
+        id: z.string(),
+        name: z.string(),
+        rev: z.number().nullable(),
+        kind: z.string(),
+        drawable: z.boolean(),
+      }),
     ),
   }),
   listKey: 'tabs',
   run: async (ctx, { doc }) => {
     const document = await documentOf(ctx, doc);
-    return { tabs: tabListOf(document.tabs) };
+    return { tabs: tabDetailsOf(document.tabs) };
   },
   text: ({ tabs }) =>
     tabs.length
@@ -46,7 +78,8 @@ export const tabLs = defineVerb({
   cli: {
     positionals: ['doc'],
     examples: ['livedoc tab ls "Auth flow"', 'livedoc tab ls 3f9c -q'],
-    prints: 'one tab a line: position, ref, name',
+    prints:
+      'one tab a line: position, ref, name; --json { tabs: [{ index, ref, id, name, rev, kind, drawable }] }',
   },
 });
 
