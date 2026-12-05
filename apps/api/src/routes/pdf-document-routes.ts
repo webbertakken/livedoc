@@ -2,25 +2,31 @@
 //   GET  /api/documents/<id>/pdf-documents/<tabId>/state    the live changes as one Yjs update, the stored file's
 //                                                           key in X-Stored-File; with since, only what lies beyond
 //   POST /api/documents/<id>/pdf-documents/<tabId>/updates  one Yjs update too large for a frame
+//   POST /api/documents/<id>/pdf-documents/<tabId>/stored   the stored file replaced without a socket ("Replacing the
+//                                                           stored file"): the room's own judge, its refusal by name
 //   GET, PUT /api/documents/<id>/pdf-documents/<tabId>/thumbnail  a browser's thumbnail (pdf-thumbnail-routes.ts)
-// The read is gated as the tab is (a tab-scoped link on its own tab only). The update is an Editor's as it is, a
-// Participant's when the room finds it changes only what Reviewing changes ("The room's op kinds").
+// The read is gated as the tab is (a tab-scoped link on its own tab only); it names the tab's revision as its ETag,
+// read with the state. The update is an Editor's as it is, a Participant's when the room finds it changes only what
+// Reviewing changes ("The room's op kinds"); a replacement asks the level its reason asks, judged in the room.
 // Answered inside the document's room. The stored file's bytes are the blob store's (blob-store-routes.ts).
 import { PDF_UPDATE_MAX_BYTES, PdfLiveChanges } from '@livedoc/pdf-documents';
 import { base64OfBytes, bytesOfBase64 } from '@livedoc/text-documents';
 import {
   parseStoredLevel,
   PDF_STORED_FILE_HEADER,
+  tabEtag,
   TEXT_DOCUMENT_STATE_VECTOR_HEADER,
   type AccessLevel,
+  type PdfReplacementRefusalName,
 } from '@livedoc/api-schema';
 import { adderKeyFor } from '../adder-key';
 import { getDocumentMeta } from '../db';
-import { readLiveTabState } from '../live-tabs/live-tab-store';
+import { readLiveTabStateAt } from '../live-tabs/live-tab-store';
 import { storedPdfTab } from '../pdf-documents/pdf-document-store';
 import { PDF_LIVE_TAB } from '../pdf-documents/pdf-live-tab';
+import { parsePdfStored } from '../pdf-documents/pdf-replacement';
 import { CORS_HEADERS, forbidden, json } from '../responses';
-import { postLiveTabUpdate } from '../room-client';
+import { postLiveTabReplacement, postLiveTabUpdate } from '../room-client';
 import { handlePdfThumbnailRoutes } from './pdf-thumbnail-routes';
 import {
   deniedOnTab,
@@ -47,6 +53,7 @@ export async function handlePdfDocumentRoutes(ctx: DocumentRouteContext): Promis
   if (segments.length !== 6 || segments[3] !== 'pdf-documents') return null;
   if (segments[5] === 'thumbnail') return handlePdfThumbnailRoutes(ctx);
   if (request.method === 'POST' && segments[5] === 'updates') return postUpdate(ctx);
+  if (request.method === 'POST' && segments[5] === 'stored') return askStored(ctx);
   if (request.method === 'GET' && segments[5] === 'state') return readState(ctx);
   return null;
 }
@@ -64,7 +71,8 @@ async function readState(ctx: DocumentRouteContext): Promise<Response> {
     return deniedOnTab(ctx, meta);
   const tab = await storedPdfTab(env, documentId, tabId);
   if (!tab) return notPdf();
-  const state = await readLiveTabState(env, PDF_LIVE_TAB, tabId);
+  // The state and the revision it holds, read together (kinds-outside-the-canvas.md "The revision").
+  const { state, rev } = await readLiveTabStateAt(env, PDF_LIVE_TAB, tabId);
   // With `since` (a reader's state vector, base64) only what the state holds beyond it: a catch-up's answer.
   const since = ctx.url.searchParams.get('since');
   let body = state;
@@ -83,6 +91,7 @@ async function readState(ctx: DocumentRouteContext): Promise<Response> {
       ...CORS_HEADERS,
       'Cache-Control': 'no-cache',
       'Content-Type': 'application/octet-stream',
+      ETag: tabEtag(rev),
       [PDF_STORED_FILE_HEADER]: tab.blob,
       [TEXT_DOCUMENT_STATE_VECTOR_HEADER]: base64OfBytes(PdfLiveChanges.stateVectorOf(state)),
     },
@@ -140,4 +149,61 @@ async function postUpdate(ctx: DocumentRouteContext): Promise<Response> {
   if (status === 404) return notPdf();
   if (status === 400) return refusedUpdate(where, 'update_invalid', 400);
   return json({ error: 'room_unavailable' }, { status: 503 });
+}
+
+// The status each of the judge's refusals answers with ("Without a socket"): a level 403, what moved or is missing
+// 409, the checks of a Participant's signed file 422, no file storage 503.
+const REFUSAL_STATUS: Readonly<Record<PdfReplacementRefusalName, number>> = {
+  level_too_low: 403,
+  stored_file_changed: 409,
+  live_changes_moved: 409,
+  blob_missing: 409,
+  not_an_addition: 422,
+  not_the_bake: 422,
+  not_a_signature: 422,
+  cannot_check_size: 422,
+  cannot_check_protected: 422,
+  cannot_check_calculated: 422,
+  files_unavailable: 503,
+};
+
+// The stored file replaced without a socket (the command line's repository sync): the asking the socket op carries,
+// sent to the room's write queue with the caller's level, where the PDF document's own judge reads it.
+async function askStored(ctx: DocumentRouteContext): Promise<Response> {
+  const { segments, request, env } = ctx;
+  const documentId = segments[2]!;
+  const tabId = segments[4]!;
+  const where = `document=${documentId} tab=${tabId}`;
+  const owner = requireOwner(ctx);
+  if (owner instanceof Response) return owner;
+  const meta = await getDocumentMeta(env, documentId);
+  if (!meta) return missingDocument(ctx, documentId);
+  const refused = (name: string, status: number) => {
+    console.warn(`[pdf] stored-refused ${where} name=${name}`);
+    return json({ error: name }, { status });
+  };
+  let level: AccessLevel = 'edit';
+  if (!(await gateEdit(ctx, documentId, meta.ownerId, meta.teamId, tabId))) {
+    const grant = await gateGrant(ctx, documentId, meta.ownerId, meta.teamId);
+    if (!grant) return forbidden();
+    if (grant.tabScope !== null && grant.tabScope !== tabId) return notPdf();
+    level = parseStoredLevel(grant.role);
+    // A Viewer replaces nothing, by any reason: refused here, never sent on.
+    if (level === 'view') return refused('level_too_low', 403);
+  }
+  const body: unknown = await request.json().catch(() => null);
+  const op = { ...(body && typeof body === 'object' ? body : {}), kind: 'pdf-stored', tabId };
+  const asked = parsePdfStored(op);
+  if (!asked) return refused('replacement_invalid', 400);
+  console.info(`[pdf] stored-asked ${where} reason=${asked.reason}`);
+  const { status, refusal } = await postLiveTabReplacement(env, documentId, op, level);
+  if (status === 200) {
+    const { blob, size, pages, reason } = asked;
+    return json({ stored: { blob, size, pages, reason } });
+  }
+  if (status === 409 && refusal !== undefined && Object.hasOwn(REFUSAL_STATUS, refusal))
+    return refused(refusal, REFUSAL_STATUS[refusal as PdfReplacementRefusalName]);
+  // Before the judge: no such PDF tab (the asking was read here, so the room reads it too).
+  if (status === 404) return refused('pdf_not_found', 404);
+  return refused('room_unavailable', 503);
 }

@@ -295,6 +295,33 @@ describe('replacing the stored file', () => {
     expect((await getTab(db.env, 'D', 't1'))?.blob).toBe(first);
   });
 
+  // files-print-and-sync.md "Repository sync": a file folded back asks an Editor's level, judged before anything of
+  // the file, so a Participant's sync never reaches the checks only a Participant's signed file passes.
+  it('refuses a Participant’s or a Viewer’s sync by its level, before any check of the file', async () => {
+    const { tabs, told } = room();
+    for (const level of ['participate', 'view'] as const)
+      expect(await tabs.replace({ ...editor, level }, await asking({ reason: 'sync' }))).toBe(
+        false,
+      );
+    // The same addition as a Participant's signed file is judged further: it is no bake of the room's.
+    expect(
+      await tabs.replace({ ...editor, level: 'participate' }, await asking({ reason: 'signed' })),
+    ).toBe(false);
+    expect(told).toEqual([
+      refusedBy('level_too_low'),
+      refusedBy('level_too_low'),
+      refusedBy('not_the_bake'),
+    ]);
+    expect((await getTab(db.env, 'D', 't1'))?.blob).toBe(first);
+  });
+
+  it('takes an Editor’s sync, keeping the file it replaces as a previous version', async () => {
+    const { tabs } = room();
+    expect(await tabs.replace(editor, await asking({ reason: 'sync' }))).toBe(true);
+    expect((await getTab(db.env, 'D', 't1'))?.blob).toBe(second);
+    expect((await previousStoredFiles(db.env, 't1')).map((p) => p.blob)).toEqual([first]);
+  });
+
   it('takes an Editor’s signed file whatever it begins with', async () => {
     const { tabs } = room();
     const rewritten = bytesOf('%PDF-1.7\nthe file written anew, longer than it came\n%%EOF\n');

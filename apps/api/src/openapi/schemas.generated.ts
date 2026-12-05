@@ -12792,6 +12792,85 @@ export const COMPONENT_SCHEMAS: ComponentSchemas = {
     ],
     "type": "object"
   },
+  "PdfStoredReason": {
+    "enum": [
+      "budget",
+      "flattened",
+      "signed",
+      "sync"
+    ],
+    "type": "string"
+  },
+  "PdfStoredRequest": {
+    "additionalProperties": false,
+    "description": "A replacement of the stored file asked without a socket (live-editing-and-storage.md \"Replacing the stored file\", Without a socket): the `pdf-stored` op's asking, the tab named by the path. `blob` is stored for the document first.",
+    "properties": {
+      "at": {
+        "description": "The fingerprint of the live changes the new file holds.",
+        "type": "string"
+      },
+      "blob": {
+        "description": "The new file's key, its SHA-256 in 64 lower-case hex characters.",
+        "type": "string"
+      },
+      "from": {
+        "description": "The stored file it replaces, as the tab names it now.",
+        "type": "string"
+      },
+      "pages": {
+        "type": "number"
+      },
+      "reason": {
+        "$ref": "#/components/schemas/PdfStoredReason"
+      },
+      "size": {
+        "type": "number"
+      }
+    },
+    "required": [
+      "from",
+      "blob",
+      "size",
+      "pages",
+      "reason",
+      "at"
+    ],
+    "type": "object"
+  },
+  "PdfStoredResponse": {
+    "additionalProperties": false,
+    "description": "The stored file, once the room has made it so.",
+    "properties": {
+      "stored": {
+        "additionalProperties": false,
+        "properties": {
+          "blob": {
+            "type": "string"
+          },
+          "pages": {
+            "type": "number"
+          },
+          "reason": {
+            "$ref": "#/components/schemas/PdfStoredReason"
+          },
+          "size": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "blob",
+          "size",
+          "pages",
+          "reason"
+        ],
+        "type": "object"
+      }
+    },
+    "required": [
+      "stored"
+    ],
+    "type": "object"
+  },
   "PenColourName": {
     "anyOf": [
       {

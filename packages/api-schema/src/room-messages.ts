@@ -452,7 +452,7 @@ export const LIVE_TAB_REFUSAL_NAMES = [
 export type LiveTabRefusalName = (typeof LIVE_TAB_REFUSAL_NAMES)[number];
 
 /** Why a PDF document's stored file is replaced (docs/specs/035-pdf-documents/saving.md "When the stored file is replaced"). */
-export const PDF_STORED_REASONS = ['budget', 'flattened', 'signed'] as const;
+export const PDF_STORED_REASONS = ['budget', 'flattened', 'signed', 'sync'] as const;
 export type PdfStoredReason = (typeof PDF_STORED_REASONS)[number];
 
 /** Why the room refused a replacement of a PDF document's stored file ("Replacing the stored file"). */

@@ -38,6 +38,8 @@ export const ROOT_TYPES = [
   'Tab',
   'TabRecord',
   'TabSaveRecord',
+  'PdfStoredRequest',
+  'PdfStoredResponse',
   'ChangesetRequest',
   'TextDocumentPagePreviewsResponse',
   'ItemsResponse',

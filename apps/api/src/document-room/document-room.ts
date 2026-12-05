@@ -399,6 +399,11 @@ export class DocumentRoom extends DurableObject<Env | undefined> {
       acceptPostedLiveTab: async (frame, documentId, tabId, update, sent) =>
         (await this.liveTabs.get(frame)?.acceptPosted(documentId, tabId, update, sent)) ??
         'wrong-kind',
+      replaceLiveTab: async (documentId, level, op) => {
+        const kind = (op as { kind?: unknown } | null)?.kind;
+        const tabs = typeof kind === 'string' ? this.liveTabReplacements.get(kind) : undefined;
+        return tabs ? tabs.replaceAsked({ documentId, level }, op) : null;
+      },
       writeTextDocumentVersion: (write) => this.writeTextDocumentVersion(write),
       readViewerCopy: (place, reader) => this.readViewerCopy(place, reader),
     };

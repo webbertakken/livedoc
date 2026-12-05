@@ -1141,7 +1141,7 @@ export const ROUTE_MANIFEST: RouteSpec[] = [
     segment: 'documents',
     tag: 'PDF documents',
     summary:
-      "A PDF document's live changes as one Yjs update: everything changed since its stored file, whose key rides X-Stored-File (fetch it from /documents/{id}/files/{key}); with since, only what lies beyond that state vector. The state's own vector rides X-State-Vector (base64). 400 state_vector_invalid; 404 pdf_not_found when the tab is absent or another kind. Read access.",
+      "A PDF document's live changes as one Yjs update: everything changed since its stored file, whose key rides X-Stored-File (fetch it from /documents/{id}/files/{key}), the tab's revision as its ETag, read with the state; with since, only what lies beyond that state vector. The state's own vector rides X-State-Vector (base64). 400 state_vector_invalid; 404 pdf_not_found when the tab is absent or another kind. Read access.",
     auth: 'guest-or-session',
     tokenUsable: true,
     query: [
@@ -1165,6 +1165,21 @@ export const ROUTE_MANIFEST: RouteSpec[] = [
     tokenUsable: true,
     requestSchema: { type: 'string', format: 'binary' },
     statuses: [204, 400, 401, 403, 404, 409, 410, 413, 503],
+  },
+  // The stored file replaced without a socket (live-editing-and-storage.md "Replacing the stored file"; the command
+  // line's repository sync, files-print-and-sync.md "Repository sync").
+  {
+    method: 'POST',
+    path: '/documents/{id}/pdf-documents/{tabId}/stored',
+    segment: 'documents',
+    tag: 'PDF documents',
+    summary:
+      "Make a new file the PDF document's stored file, as the room's pdf-stored op does: from (the stored file it replaces), blob (stored for the document first, PUT /files/{key}?document=), size, pages, reason and at (the fingerprint of the live changes the file holds). Judged by the room: each reason asks a least level (sync, budget and flattened an Editor's; signed a Participant's, whose file is checked as an addition and a signature). 400 replacement_invalid; 403 level_too_low; 404 pdf_not_found; 409 stored_file_changed, live_changes_moved or blob_missing; 422 not_an_addition, not_the_bake, not_a_signature or cannot_check_*; 503 files_unavailable or room_unavailable. A tab-scoped link on its own tab.",
+    auth: 'guest-or-session',
+    tokenUsable: true,
+    requestSchema: 'PdfStoredRequest',
+    responseSchema: 'PdfStoredResponse',
+    statuses: [200, 400, 401, 403, 404, 409, 410, 422, 503],
   },
   // A browser's thumbnail of a PDF document (docs/specs/035-pdf-documents/live-editing-and-storage.md "A browser's
   // thumbnail").
