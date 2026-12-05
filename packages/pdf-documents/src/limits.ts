@@ -388,3 +388,21 @@ export const PDF_FILL_SNAP_PT = 24;
 export const PDF_FILL_TEXT_PADDING_PT = 4;
 /** (default) A fill Text's size on a page with no text, in points; safe range 6 to 24. */
 export const PDF_FILL_TEXT_SIZE_PT = 12;
+
+/** (default) Room kept in the file for a signature with its time stamp token (signing.md "A trusted time stamp"): a
+ *  token with its authority's certificates is a few kilobytes more than B-B. Safe range: 40,960 to 131,072. */
+export const PDF_TIME_STAMPED_RESERVED_BYTES = 65_536;
+/** (default) A time stamp query relayed (signing.md "The relay"): a real one is under 100 bytes. Safe range: 256 to
+ *  4,096. */
+export const PDF_TIME_STAMP_QUERY_MAX_BYTES = 1_024;
+/** (default) A time stamp reply relayed: one with its authority's certificates is a few kilobytes. Safe range: 16,384
+ *  to 262,144. */
+export const PDF_TIME_STAMP_REPLY_MAX_BYTES = 65_536;
+/** (default) How long an authority or a revocation service is waited for, in milliseconds. Safe range: 3,000 to
+ *  30,000. */
+export const PDF_TIME_STAMP_TIMEOUT_MS = 10_000;
+/** (default) Time stamps, and revocation fetches, a minute per owner. Safe range: 5 to 120. */
+export const PDF_TIME_STAMP_RATE = 30;
+/** (default) An OCSP reply or a CRL relayed: a large issuer's CRL runs to megabytes. Safe range: 1,048,576 to
+ *  16,777,216. */
+export const PDF_REVOCATION_REPLY_MAX_BYTES = 4_194_304;

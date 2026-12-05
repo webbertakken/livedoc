@@ -69,6 +69,7 @@ import { handleCapabilities } from './routes/capabilities';
 import { handleOpenapi } from './routes/openapi';
 import { handleCustomThemes } from './routes/custom-themes';
 import { handleCustomStamps } from './routes/custom-stamps';
+import { handlePdf } from './routes/pdf';
 import { handleShapeLibraries } from './routes/shape-libraries';
 import { handleUnfurl } from './routes/unfurl';
 import type { RouteContext, WorkbenchContext } from './routes/context';
@@ -471,6 +472,8 @@ async function routeApiRequest(
       return await handleCustomThemes(ctx);
     case 'custom-stamps':
       return await handleCustomStamps(ctx);
+    case 'pdf':
+      return await handlePdf(ctx);
     case 'shape-libraries':
       return await handleShapeLibraries(ctx);
     case 'teams':

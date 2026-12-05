@@ -8,6 +8,7 @@ import type * as Y from 'yjs';
 import { isBlobKey, type BlobKey } from '@livedoc/document';
 import { PdfLiveChanges, type PdfEngine } from '@livedoc/pdf-documents';
 import type { MarkFaceSource } from '@livedoc/pdf-documents/mark-face-files';
+import type { Signed } from '@livedoc/pdf-documents/signing';
 import { debugLog } from '@/lib/debug-log';
 import { bakePictures, type ReadPicture } from './download-pdf';
 import { replaceHearingRefusal, untilSaved, type PdfStoredRoom } from './pdf-stored-replacement';
@@ -16,6 +17,7 @@ import { replaceHearingRefusal, untilSaved, type PdfStoredRoom } from './pdf-sto
 export type SignOutcome =
   | 'signed'
   | 'damaged'
+  | 'no_answer'
   | 'changed'
   | 'not_an_addition'
   | 'not_the_bake'
@@ -38,19 +40,11 @@ const NAMED_REFUSALS = [
 const loadFaceFiles = () => import('@livedoc/pdf-documents/mark-face-files');
 
 /** The signature appended to the bake: its bytes, or why there are none. */
-export type SignBaked = (
-  baked: Uint8Array<ArrayBuffer>,
-) => Promise<
-  | { readonly ok: true; readonly bytes: Uint8Array<ArrayBuffer> }
-  | { readonly ok: false; readonly reason: 'damaged' | 'failed' }
->;
+export type SignBaked = (baked: Uint8Array<ArrayBuffer>) => Promise<Signed>;
 
 /** (default) How long a signing waits for what was made here to be saved, and how often it looks: as flattening. */
 export const SIGN_SAVE_WAIT_MS = 10_000;
 export const SIGN_SAVE_STEP_MS = 100;
-
-/** The level signed at: B-B, the signer's own clock (signing.md "Levels"). */
-export const SIGNED_LEVEL = 'B-B';
 
 export type PdfSigningDeps = PdfStoredRoom & {
   tabId: string;
@@ -91,7 +85,12 @@ export async function signStoredFile(deps: PdfSigningDeps, sign: SignBaked): Pro
   if (deps.participant && baked.kind !== 'addition') return refused('not_an_addition');
   if (deps.participant && !(await storeFaces(deps, update))) return refused('failed', 'faces');
   const signed = await sign(baked.bytes);
-  if (!signed.ok) return refused(signed.reason);
+  if (!signed.ok) {
+    // The authority not answering is said as a time stamp's failure: Sign without it is the person's to choose.
+    if (signed.reason !== 'no_answer') return refused(signed.reason);
+    debugLog('[pdf] time-stamp-failed reason=no_answer');
+    return 'no_answer';
+  }
   const replaced = await replaceHearingRefusal(deps, {
     tabId,
     storedFile: deps.storedFile,
@@ -102,7 +101,7 @@ export async function signStoredFile(deps: PdfSigningDeps, sign: SignBaked): Pro
   });
   if (replaced.outcome === 'stored') {
     debugLog(
-      `[pdf] signed level=${SIGNED_LEVEL} bytes=${signed.bytes.byteLength} ms=${Date.now() - started}`,
+      `[pdf] signed level=${signed.level} bytes=${signed.bytes.byteLength} ms=${Date.now() - started}`,
     );
     return 'signed';
   }

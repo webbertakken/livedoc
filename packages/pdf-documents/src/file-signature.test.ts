@@ -24,6 +24,7 @@ describe('a signature read from a file', () => {
       certifies: null,
       signer: null,
       check: 'intact',
+      timeStamp: null,
     });
   });
 

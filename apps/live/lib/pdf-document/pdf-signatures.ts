@@ -19,6 +19,7 @@ export const PDF_SIGNATURES_COPY = {
   notChecked: 'LiveDoc hasn’t checked who issued this certificate.',
   noSigner: 'No signer can be shown',
   signerClock: 'Time from the signer’s computer',
+  timeStampUnchecked: 'Time stamp can’t be checked',
   reading: 'Checking signatures…',
   none: 'This PDF has no certificate signatures.',
   failed: 'The signatures couldn’t be read.',
@@ -95,6 +96,20 @@ export type SignatureRowWords = {
   readonly label: string;
 };
 
+/** When it was signed: a checked time stamp's time and authority, else the signer's clock, said as which. */
+function whenOf(
+  signature: FileSignature,
+  at: number | null,
+  moment: Intl.DateTimeFormat,
+): string | null {
+  const stamp = signature.timeStamp;
+  if (stamp?.checked)
+    return `${moment.format(stamp.time)} · Trusted time stamp by ${stamp.authority}`;
+  if (at === null) return null;
+  const clock = stamp ? PDF_SIGNATURES_COPY.timeStampUnchecked : PDF_SIGNATURES_COPY.signerClock;
+  return `${moment.format(at)} · ${clock}`;
+}
+
 /** A row of the Signatures panel, in its order. */
 export function signatureRow(
   signature: FileSignature,
@@ -125,7 +140,7 @@ export function signatureRow(
     state,
     signer: signedBy,
     covers: COVERS[signature.covers],
-    when: at === null ? null : `${moment.format(at)} · ${PDF_SIGNATURES_COPY.signerClock}`,
+    when: whenOf(signature, at, moment),
     reason: signature.reason ? `Reason: ${signature.reason}` : null,
     certifies: signature.certifies ? CERTIFIES[signature.certifies] : null,
     details: signer

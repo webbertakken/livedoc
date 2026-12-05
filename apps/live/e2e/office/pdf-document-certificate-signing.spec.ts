@@ -2,7 +2,6 @@ import { execFileSync } from 'node:child_process';
 import { mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { fileURLToPath } from 'node:url';
 import {
   Mark,
   PdfChange,
@@ -20,6 +19,7 @@ import {
 import type { Locator, Page } from '@playwright/test';
 import { expect, expectNoPageErrors, pageOwnerHeaders, test } from '../fixtures';
 import { officeMenuItem } from './office-menus';
+import { certificate, NOT_CHECKED, PASSWORD, readCertificate } from './pdf-document-certificates';
 import {
   downloadedPdf,
   dropPdf,
@@ -39,17 +39,6 @@ import {
 
 const CHOOSE_PLACE = 'Drag a box for the signature, or choose a signature field. Esc goes back.';
 
-// The test certificates (packages/pdf-documents/scripts/make-test-certificates.sh): trusted by nothing.
-const certificate = (name: string) =>
-  fileURLToPath(
-    new URL(
-      `../../../../packages/pdf-documents/src/testing/certificates/${name}.p12`,
-      import.meta.url,
-    ),
-  );
-const PASSWORD = 'livedoc';
-const NOT_CHECKED = 'LiveDoc hasn’t checked who issued this certificate.';
-
 const apiBase = process.env.NEXT_PUBLIC_API_BASE ?? '/api';
 
 // The certificates' dates are midnight UTC: read in London, as the dialog says them there.
@@ -64,13 +53,6 @@ async function drag(page: Page, first: Locator, from: [number, number], to: [num
   await page.mouse.down();
   await page.mouse.move(...point(to), { steps: 6 });
   await page.mouse.up();
-}
-
-async function readCertificate(dialog: Locator, name: string, password: string): Promise<void> {
-  await dialog.getByLabel('Certificate file').setInputFiles(certificate(name));
-  await expect(dialog.getByText(`${name}.p12`)).toBeVisible();
-  await dialog.getByLabel('Password').fill(password);
-  await dialog.getByRole('button', { name: 'Continue' }).click();
 }
 
 test('signing with a certificate makes the signed bake the stored file, intact and valid', async ({

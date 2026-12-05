@@ -9,6 +9,7 @@ import { useId } from 'react';
 import { PDF_SIGNATURE_FIELD_MAX_CHARS } from '@livedoc/pdf-documents';
 import { OfficeDialog } from '@/components/office/OfficeDialog';
 import {
+  authorityTime,
   certificateNamed,
   computerTime,
   coverLines,
@@ -35,6 +36,9 @@ const CHECK = 'flex items-center gap-2 text-body';
 
 const CHOOSE =
   'touch-target relative inline-flex h-field shrink-0 cursor-pointer items-center rounded-control border border-(--office-line) px-3 text-body text-(--office-primary) hover:bg-(--office-hover) focus-within:ring-2 focus-within:ring-(--office-focus) pointer-coarse:h-11';
+
+const WITHOUT =
+  'touch-target inline-flex h-field w-fit shrink-0 items-center rounded-control border border-(--office-line) px-3 text-body text-(--office-primary) hover:bg-(--office-hover) focus-visible:ring-2 focus-visible:ring-(--office-focus) pointer-coarse:h-11';
 
 const DETAILS: ReadonlyArray<readonly [keyof CertificateSigningDetails, string]> = [
   ['reason', 'Reason'],
@@ -67,6 +71,11 @@ export function CertificateSignatureDialog({ signing }: { signing: CertificateSi
           <p role="alert" className="text-body text-(--office-error)">
             {signing.problem}
           </p>
+        ) : null}
+        {details && signing.unanswered ? (
+          <button type="button" onClick={signing.signWithout} className={WITHOUT}>
+            Sign without it
+          </button>
         ) : null}
       </fieldset>
     </OfficeDialog>
@@ -131,7 +140,22 @@ function DetailsStep({ signing }: { signing: CertificateSigning }) {
           />
         </label>
       ))}
-      {signing.now ? (
+      {signing.timeStampAuthority ? (
+        <label className={CHECK}>
+          <input
+            type="checkbox"
+            checked={signing.timeStamp}
+            onChange={(e) => signing.setTimeStamp(e.target.checked)}
+            className="size-icon-row accent-(--office-primary)"
+          />
+          Add a trusted time stamp from {signing.timeStampAuthority}
+        </label>
+      ) : null}
+      {signing.timeStampAuthority && signing.timeStamp ? (
+        <p className="text-supporting text-(--office-muted)">
+          {authorityTime(signing.timeStampAuthority)}
+        </p>
+      ) : signing.now ? (
         <p className="text-supporting text-(--office-muted)">{computerTime(signing.now)}</p>
       ) : null}
       {signing.cover ? (

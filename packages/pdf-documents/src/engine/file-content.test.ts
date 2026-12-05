@@ -307,6 +307,7 @@ describe("a file's signatures", () => {
         certifies: null,
         signer: ada,
         check: 'intact',
+        timeStamp: null,
       },
     ]);
   });
@@ -349,6 +350,7 @@ describe("a file's signatures", () => {
         certifies: 'fields',
         signer: null,
         check: 'unchecked',
+        timeStamp: null,
       },
       {
         encoding: '',
@@ -359,6 +361,7 @@ describe("a file's signatures", () => {
         certifies: null,
         signer: null,
         check: 'unchecked',
+        timeStamp: null,
       },
     ]);
   });

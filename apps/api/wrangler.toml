@@ -57,6 +57,10 @@ AI_ALLOWED_ORIGINS = "https://docs.nu"
 # https://mcp.docs.nu, and a fork without an MCP worker leaves it unset. CLI_MIN_VERSION (unset until a release
 # needs a floor) refuses writes from an older CLI.
 
+# A time stamp authority for PDF signing (docs/specs/035-pdf-documents/signing.md "The time stamp authority"):
+# PDF_TIME_STAMP_URL (its https address) and PDF_TIME_STAMP_NAME (shown to people), with the secret
+# PDF_TIME_STAMP_AUTHORIZATION where it asks for credentials. docs.nu names none, so it makes no such call.
+
 # Google Drive mirror (docs/specs/022-drive-mirror/drive-mirror.md). No binding
 # of its own: it rides the D1 database above (drive_connections, drive_items).
 #   - GOOGLE_CLIENT_ID: plain var, docs.nu's own OAuth client, so it lives in
@@ -285,6 +289,15 @@ simple = { limit = 60, period = 60 }
 name = "IMAGE_URL_RATE_LIMITER"
 type = "ratelimit"
 namespace_id = "7021"
+simple = { limit = 30, period = 60 }
+
+# Per-owner throttle for POST /api/pdf/time-stamp (docs/specs/035-pdf-documents/signing.md "The relay"): a signing's
+# time stamp relayed to the authority the host names, PDF_TIME_STAMP_RATE (30) a minute per owner. Unused until
+# PDF_TIME_STAMP_URL and PDF_TIME_STAMP_NAME are set; absent binding, the write limiter alone.
+[[unsafe.bindings]]
+name = "PDF_TIME_STAMP_RATE_LIMITER"
+type = "ratelimit"
+namespace_id = "7023"
 simple = { limit = 30, period = 60 }
 
 # Per-token read throttle for token-authed GETs (docs/specs/015-api/public-api-and-tokens.md §3.5): an external

@@ -1885,7 +1885,7 @@ export const PDF_CERTIFICATE_SIGNATURES_ADDED = chart(
   'Added',
   'PDFs Signed With a Certificate',
   'A PDF document signed with a person’s own certificate, the signed file becoming its stored file, by the level signed at.',
-  { types: ['CertificateSignature.BB'], rising: 'good' },
+  { types: ['CertificateSignature.BB', 'CertificateSignature.BT'], rising: 'good' },
 );
 
 export const PDF_CUSTOM_STAMPS_DELETED = chart(

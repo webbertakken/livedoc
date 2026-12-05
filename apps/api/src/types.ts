@@ -112,6 +112,16 @@ export type Env = {
   IMAGES_BY_URL?: string;
   // Per-owner limiter for GET /api/images/by-url (D666). Optional: absent (self-host) → "allow".
   IMAGE_URL_RATE_LIMITER?: { limit: (input: { key: string }) => Promise<{ success: boolean }> };
+  // The time stamp authority the host names (docs/specs/035-pdf-documents/signing.md "The time stamp authority"): its
+  // https address and its name as people read it; both set, it is offered and relayed to.
+  PDF_TIME_STAMP_URL?: string;
+  PDF_TIME_STAMP_NAME?: string;
+  // The credentials an authority asks for, sent as its Authorization header: a secret (wrangler secret put).
+  PDF_TIME_STAMP_AUTHORIZATION?: string;
+  // Time stamps relayed a minute per owner; absent, the general write limiter alone.
+  PDF_TIME_STAMP_RATE_LIMITER?: {
+    limit: (input: { key: string }) => Promise<{ success: boolean }>;
+  };
   // Per-owner limiter for POST /api/drive/token (docs/specs/022-drive-mirror/drive-mirror.md,
   // "Tokens"): each call reaches Google's token endpoint, so it gets a far
   // tighter bound than the general write limiter. Keyed on the account id.

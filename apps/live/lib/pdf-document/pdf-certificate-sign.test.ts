@@ -47,7 +47,7 @@ function signing(over: Partial<PdfSigningDeps> = {}, bake?: BakeResult) {
     saveStepMs: 5,
     ...over,
   };
-  const sign = vi.fn<SignBaked>(async () => ({ ok: true, bytes: SIGNED }));
+  const sign = vi.fn<SignBaked>(async () => ({ ok: true, bytes: SIGNED, level: 'B-B' }));
   return { doc, deps, engine, sign, refuse: (name: PdfReplacementRefusalName) => listener?.(name) };
 }
 
@@ -71,6 +71,22 @@ describe('signStoredFile', () => {
     expect(debugLog).toHaveBeenCalledWith(
       expect.stringMatching(/^\[pdf\] signed level=B-B bytes=7 ms=\d+$/),
     );
+  });
+
+  // signing.md "A trusted time stamp": the level the engine signed at is logged; an authority not answering is said by
+  // name, nothing replaced.
+  it('logs the level signed at, and says a time stamp authority that did not answer', async () => {
+    const { deps, sign } = signing();
+    sign.mockResolvedValueOnce({ ok: true, bytes: SIGNED, level: 'B-T' });
+    expect(await signStoredFile(deps, sign)).toBe('signed');
+    expect(debugLog).toHaveBeenCalledWith(
+      expect.stringMatching(/^\[pdf\] signed level=B-T bytes=7 /),
+    );
+    vi.mocked(deps.ask).mockClear();
+    sign.mockResolvedValueOnce({ ok: false, reason: 'no_answer' });
+    expect(await signStoredFile(deps, sign)).toBe('no_answer');
+    expect(debugLog).toHaveBeenCalledWith('[pdf] time-stamp-failed reason=no_answer');
+    expect(deps.ask).not.toHaveBeenCalled();
   });
 
   it('signs nothing until what was made here is saved', async () => {

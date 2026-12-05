@@ -25,6 +25,14 @@ export type SignatureCheck = 'intact' | 'changed' | 'unchecked' | 'not-yet';
 /** What a certifying signature allows afterwards. */
 export type Certification = 'no-changes' | 'fields' | 'fields-and-marks';
 
+/**
+ * A signature's trusted time stamp (signing.md "The signatures panel"): checked, with the time it gives and the authority
+ * its certificate names; or one that can't be checked, whose time is not shown.
+ */
+export type SignatureTimeStamp =
+  | { readonly checked: true; readonly time: number; readonly authority: string }
+  | { readonly checked: false };
+
 export type FileSignature = {
   /** How the file says it is encoded (`ETSI.CAdES.detached`); empty where it names nothing. */
   readonly encoding: string;
@@ -40,6 +48,8 @@ export type FileSignature = {
   /** Whom its certificate names; null where its bytes hold no certificate its signer names. */
   readonly signer: SignerCertificate | null;
   readonly check: SignatureCheck;
+  /** Its trusted time stamp; null where it carries none or was not checked yet. */
+  readonly timeStamp: SignatureTimeStamp | null;
 };
 
 /** A signature as the reader hands it over: the file's own words and numbers, unchecked. */
@@ -85,6 +95,7 @@ export const FileSignature = {
     fileBytes: number,
     signer: SignerCertificate | null,
     check: SignatureCheck,
+    timeStamp: SignatureTimeStamp | null = null,
   ): FileSignature => {
     const signedBytes = signedBytesOf(read.byteRange, fileBytes);
     return {
@@ -101,6 +112,7 @@ export const FileSignature = {
       certifies: CERTIFICATIONS[read.permission] ?? null,
       signer,
       check,
+      timeStamp,
     };
   },
 } as const;

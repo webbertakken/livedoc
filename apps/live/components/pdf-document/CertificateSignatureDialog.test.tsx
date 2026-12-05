@@ -36,6 +36,11 @@ function shown(given: Partial<CertificateSigning> = {}) {
     visible: true,
     lock: false,
     lockable: false,
+    timeStampAuthority: null,
+    timeStamp: true,
+    setTimeStamp: vi.fn(),
+    unanswered: false,
+    signWithout: vi.fn(),
     placing: false,
     cover: null,
     graphic: graphicDefaults(),
@@ -218,6 +223,41 @@ describe('CertificateSignatureDialog', () => {
       expect(
         screen.getByRole('radiogroup', { name: 'Graphic' }).getAttribute('aria-describedby'),
       ).toBe(problem.id);
+    });
+  });
+
+  // signing.md "A trusted time stamp": offered where the host names an authority, ticked as handed; the time line says
+  // whose time it is; an authority that did not answer offers Sign without it.
+  describe('a trusted time stamp', () => {
+    const DETAILS = { step: 'details', now: new Date(2026, 11, 4, 17, 20) } as const;
+
+    it('is not offered where no authority is named', () => {
+      shown(DETAILS);
+      expect(screen.queryByRole('checkbox', { name: /trusted time stamp/ })).toBeNull();
+      expect(screen.getByText('Time from this computer: 4 December 2026, 17:20')).toBeTruthy();
+    });
+
+    it('is offered by the authority’s name, and the time line says whose time it is', () => {
+      const signing = shown({ ...DETAILS, timeStampAuthority: 'DigiCert' });
+      const tick = screen.getByRole<HTMLInputElement>('checkbox', {
+        name: 'Add a trusted time stamp from DigiCert',
+      });
+      expect(tick.checked).toBe(true);
+      expect(screen.getByText('Time from DigiCert’s time stamp, added as you sign')).toBeTruthy();
+      fireEvent.click(tick);
+      expect(signing.setTimeStamp).toHaveBeenCalledWith(false);
+      cleanup();
+      shown({ ...DETAILS, timeStampAuthority: 'DigiCert', timeStamp: false });
+      expect(screen.getByText('Time from this computer: 4 December 2026, 17:20')).toBeTruthy();
+    });
+
+    it('offers Sign without it once the authority did not answer', () => {
+      const signing = shown({ ...DETAILS, timeStampAuthority: 'DigiCert', unanswered: true });
+      fireEvent.click(button('Sign without it'));
+      expect(signing.signWithout).toHaveBeenCalled();
+      cleanup();
+      shown({ ...DETAILS, timeStampAuthority: 'DigiCert' });
+      expect(screen.queryByRole('button', { name: 'Sign without it' })).toBeNull();
     });
   });
 });

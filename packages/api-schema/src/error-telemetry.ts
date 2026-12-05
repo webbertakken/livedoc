@@ -130,6 +130,8 @@ export const API_ROUTE_RESOURCES: ReadonlySet<string> = new Set([
   'folders',
   'custom-themes',
   'custom-stamps',
+  // A signing's time stamp relay (docs/specs/035-pdf-documents/signing.md "The relay").
+  'pdf',
   'shape-libraries',
   'teams',
   // A text document email's settings link (docs/specs/034-text-documents/review.md "Notifications").

@@ -34,6 +34,7 @@ import type { PdfStoredRoom } from '@/lib/pdf-document/pdf-stored-replacement';
 import { usePdfFlatten } from '@/lib/pdf-document/usePdfFlatten';
 import { customStampPicture } from '@/lib/pdf-document/custom-stamps';
 import { usePdfCertificateSigning } from '@/lib/pdf-document/usePdfCertificateSigning';
+import { usePdfTimeStampAuthority } from '@/lib/pdf-document/pdf-time-stamp-relay';
 import { usePdfCertificatePlace } from '@/lib/pdf-document/usePdfCertificatePlace';
 import { CHOOSE_PLACE_COPY } from '@/lib/pdf-document/certificate-signing-copy';
 import { FLATTEN_WARNING, FLATTEN_WARNING_HERE } from '@/lib/pdf-document/pdf-flatten';
@@ -482,6 +483,8 @@ export function PdfDocumentSurface({
     pictures: keptPictures,
     ownerId: keptOwner,
   } = tools.manageSignaturesDialog;
+  // signing.md "The time stamp authority": the one the host names, offered when signing.
+  const timeStampAuthority = usePdfTimeStampAuthority();
   const keptGraphics = useMemo(
     () => ({
       stamps: keptStamps,
@@ -512,6 +515,7 @@ export function PdfDocumentSurface({
     ),
     lockable: ready?.form === 'fields',
     kept: keptGraphics,
+    timeStampAuthority,
   });
   // signing.md "Choosing the place": while a visible signature's place is chosen, the pages take a drag, a press, Enter
   // and the signature fields' controls as the Sign tool's.
