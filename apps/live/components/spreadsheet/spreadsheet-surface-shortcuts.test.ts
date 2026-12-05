@@ -109,6 +109,10 @@ const EXPECTED: Record<string, unknown[]> = {
   'paste-values-only': [{ kind: 'pasteValues' }],
   'insert-time': [{ kind: 'now', what: 'time' }],
   'insert-date': [{ kind: 'now', what: 'date' }],
+  // keyboard-shortcuts.md: the date and time together (D810), a Mac's region and Go to range (D811).
+  'insert-date-and-time': [{ kind: 'now', what: 'datetime' }],
+  'select-current-region': [{ kind: 'selectRegion' }],
+  'go-to-range': [{ kind: 'goToRange' }],
   'move-to-beginning-of-row': [{ kind: 'home', toSheet: false, extend: false }],
   'move-to-beginning-of-sheet': [{ kind: 'home', toSheet: true, extend: false }],
   'move-to-end-of-row': [{ kind: 'end', toSheet: false, extend: false }],
@@ -130,6 +134,9 @@ const EXPECTED: Record<string, unknown[]> = {
   'insert-columns-left': [{ kind: 'lines', op: 'insert' }],
   'delete-rows': [{ kind: 'lines', op: 'delete' }],
   'delete-columns': [{ kind: 'lines', op: 'delete' }],
+  // With cells selected, the same keys open the insert or delete menu (D157).
+  'open-insert-menu': [{ kind: 'lines', op: 'insert' }],
+  'open-delete-menu': [{ kind: 'lines', op: 'delete' }],
   'hide-row': [{ kind: 'hide', axis: 'r', hidden: true }],
   'unhide-row': [{ kind: 'hide', axis: 'r', hidden: false }],
   'hide-column': [{ kind: 'hide', axis: 'c', hidden: true }],
