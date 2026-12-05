@@ -3,7 +3,7 @@
 // "Page N"; a page that cannot be read or land is named beside the others, which still land; a notebook none of whose
 // pages lands is refused whole, with its first page's words. The foundation's new-document target (importDocuments)
 // makes the document.
-import type { Tab } from '@livedoc/document';
+import { layerFingerprint, type Tab } from '@livedoc/document';
 import { isDocumentDate, type NotebookOriginPage } from '@livedoc/api-schema';
 import { addReports, EMPTY_REPORT } from '@livedoc/board-scene/report';
 import { landNotebook, RM_REJECTION_COPY, type RmNotebook } from '@livedoc/remarkable';
@@ -61,7 +61,12 @@ export function remarkableDocumentSource(
         const { name, opensIn, backgroundPattern } = landed.tabPatch;
         const tabId = crypto.randomUUID();
         // A created tab starts at revision 1 (agent-changesets.md CS2).
-        pages.push({ pageId: page.pageId, tabId, rev: 1 });
+        pages.push({
+          pageId: page.pageId,
+          tabId,
+          rev: 1,
+          fingerprint: layerFingerprint(done.elements),
+        });
         tabs.push({
           id: tabId,
           name,
