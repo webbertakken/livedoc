@@ -6,6 +6,7 @@
 import { fireEvent, render } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import {
+  PageReading,
   PDF_TEXT_BOX_WIDTH_PT,
   PDF_TEXT_PADDING_PT,
   TYPED_LINE_HEIGHT,
@@ -343,7 +344,7 @@ describe('the fill marks’ Text', () => {
     const typing = typingOf({ fill });
     const { box, area } = layer(typing);
     press(box, 100, 282);
-    expect(fill).toHaveBeenCalledWith(1, { x: 100, y: 510 }, [0, 0, 612, 792]);
+    expect(fill).toHaveBeenCalledWith(1, { x: 100, y: 510 }, PageReading.of([0, 0, 612, 792], 0));
     await vi.waitFor(() => expect(area()).not.toBeNull());
     const typed = area()!;
     expect(typed.style.top).toBe(`${(792 - 520) * 2}px`);

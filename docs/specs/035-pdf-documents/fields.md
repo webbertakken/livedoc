@@ -259,6 +259,8 @@ A scanned or flat form has nothing to fill. Reviewing offers the **fill marks** 
 - **The tools** `(default)`: the toolbar's **Fill mark** ("Fill mark: Tick") holds Tick, Cross, Dot, Circle, Line and Text behind its chevron,
   remembered as Shape's is, Tick until another is taken; Insert > Fill marks holds the same. They are offered on any
   PDF, with fields or none, and stay in hand as every mark tool does.
+- **On a page the file turns** each is placed as the page reads, its lines and boxes read so
+  ([Marks](marks.md#on-a-page-the-file-turns)).
 - **The box a press lands in** is the smallest of the page's boxes holding the press whose sides are each at most
   `PDF_FILL_BOX_MAX_PT`; a press in none of them lands in no box `(default)`.
 - **In a box** `(default)`: a Tick and a Cross fill the square centred in it, its side the box's shorter side less

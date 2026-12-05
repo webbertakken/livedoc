@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { FillMark } from './fill-mark';
+import type { Box } from './mark';
+import { MarkTurn } from './mark-turn';
+import { PageReading } from './page-reading';
 import { PageName } from './page-name';
 import { PageRules } from './page-rules';
 
@@ -293,5 +296,63 @@ describe('a comb row a press lands in', () => {
     // An 18-point box holds (18 - 4) / 1.2 points.
     expect(opened.size).toBeCloseTo(11.67, 1);
     expect(opened.top - opened.height / 2).toBeCloseTo(409);
+  });
+});
+
+// marks.md "On a page the file turns": fill marks are made as the page reads, the page's lines and boxes read as it
+// reads, each mark placed back on the page; a Tick upright and a Line across the page as it reads.
+describe('a fill mark on a page the file turns', () => {
+  const PAGE_BOX: Box = [0, 0, 612, 792];
+  /** The fixture's rules as a page the file turns `turn` holds them, so they read as the fixture once turned. */
+  const turnedRules = (reading: PageReading): PageRules => ({
+    lines: rules.lines.map(([x1, y1, x2, y2]) => {
+      const a = PageReading.toPage(reading, { x: x1, y: y1 });
+      const b = PageReading.toPage(reading, { x: x2, y: y2 });
+      return [a.x, a.y, b.x, b.y];
+    }),
+    boxes: rules.boxes.map((box) => {
+      const placed = PageReading.placed(reading, box);
+      return MarkTurn.shownBox(placed.rect, placed.turn);
+    }),
+    cut: false,
+  });
+  const close = (got: readonly number[], want: readonly number[]) =>
+    want.forEach((n, at) => expect(got[at]).toBeCloseTo(n, 9));
+
+  it.each([90, 180, 270])('reads the page’s rules as the page reads: %i', (turn) => {
+    const reading = PageReading.of(PAGE_BOX, turn);
+    const read = FillMark.rulesAsRead(turnedRules(reading), reading);
+    read.lines.forEach((line, at) => close(line, rules.lines[at]!));
+    read.boxes.forEach((box, at) => close(box, rules.boxes[at]!));
+  });
+
+  it.each([90, 180, 270])('places a Tick, a Line and a Dot as the page reads: %i', (turn) => {
+    const reading = PageReading.of(PAGE_BOX, turn);
+    const box: Box = [300, 600, 320, 620];
+    const tick = FillMark.onPage(FillMark.place('tick', { x: 310, y: 610 }, box, by)!, reading);
+    const upright = FillMark.place('tick', { x: 310, y: 610 }, box, by)!;
+    if (tick.kind !== 'drawing' || upright.kind !== 'drawing') throw new Error('not a drawing');
+    const back = tick.strokes[0]!.flatMap((n, at, all) => {
+      if (at % 2 === 1) return [];
+      const { x, y } = PageReading.fromPage(reading, { x: n, y: all[at + 1]! });
+      return [x, y];
+    });
+    close(back, upright.strokes[0]!);
+
+    const line = FillMark.onPage(FillMark.place('line', { x: 310, y: 610 }, box, by)!, reading);
+    if (line.kind !== 'line') throw new Error('not a line');
+    const a = PageReading.fromPage(reading, { x: line.line[0], y: line.line[1] });
+    const b = PageReading.fromPage(reading, { x: line.line[2], y: line.line[3] });
+    // Across the page as it reads: level, from the box's left to its right.
+    close([a.x, a.y, b.x, b.y], [300, 610, 320, 610]);
+
+    const dot = FillMark.onPage(FillMark.place('dot', { x: 310, y: 610 }, box, by)!, reading);
+    expect(dot).toMatchObject({ kind: 'ellipse', turn });
+  });
+
+  it('leaves a mark on a page the file does not turn as it is', () => {
+    const mark = FillMark.place('cross', { x: 100, y: 100 }, null, by)!;
+    expect(FillMark.onPage(mark, PageReading.of(PAGE_BOX, 0))).toBe(mark);
+    expect(FillMark.rulesAsRead(rules, PageReading.of(PAGE_BOX, 0))).toBe(rules);
   });
 });

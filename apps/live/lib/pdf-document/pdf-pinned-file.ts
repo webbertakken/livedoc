@@ -9,7 +9,7 @@ import {
   Mark,
   PDF_PINNED_FILE_MAX_BYTES,
   PdfLiveChanges,
-  type Box,
+  type PageReading,
   type PageName,
   type PagePoint,
   type PdfLimitRefusal,
@@ -88,7 +88,7 @@ export type PinnedFileMade =
 /** The Pinned file placed where its tool was pressed, or why it was not. */
 export function addPinnedFile(
   doc: Y.Doc,
-  where: { page: PageName; stored: { blob: BlobKey; pages: number }; box: Box },
+  where: { page: PageName; stored: { blob: BlobKey; pages: number }; reading: PageReading },
   at: PagePoint,
   by: { author: string; authorKey: string | null; now: number; id: string },
   file: PinnedFile,
@@ -96,7 +96,7 @@ export function addPinnedFile(
   const mark = Mark.pinned({
     id: by.id,
     page: where.page,
-    rect: placeNote(at, where.box),
+    ...placeNote(at, where.reading),
     ...PINNED_FILE_LOOK,
     author: by.author,
     ...Mark.keyed(by.authorKey),

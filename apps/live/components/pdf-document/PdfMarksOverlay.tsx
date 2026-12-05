@@ -301,7 +301,8 @@ export function PdfMarksOverlay({
   // The text a drag would mark, drawn while the drag lasts.
   preview?: readonly Quad[];
   // The mark being drawn or dragged (a Drawing's stroke, a line, a shape), in its tool's look.
-  draft?: { shape: MarkShape; colour: string; opacity: number } | null;
+  // `turn`: the angle a placed mark's draft will stand at, about its box's middle.
+  draft?: { shape: MarkShape; colour: string; opacity: number; turn?: number } | null;
   // The text selected on the page, in the shell's focus colour (reading-surface.md "The pages": Selecting text).
   selected?: readonly Quad[];
   // Find's results on the page, the current one stronger (reading-surface.md "Find").
@@ -416,7 +417,17 @@ export function PdfMarksOverlay({
           stroke={dark ? DarkPages.hex(draft.colour) : draft.colour}
           opacity={draft.opacity}
         >
-          <MarkShapes matrix={matrix} shape={draft.shape} />
+          <MarkShapes
+            matrix={
+              draft.turn && 'rect' in draft.shape
+                ? PageView.compose(
+                    MarkTurn.matrix({ rect: draft.shape.rect, turn: draft.turn })!,
+                    matrix,
+                  )
+                : matrix
+            }
+            shape={draft.shape}
+          />
         </g>
       ) : null}
       {preview.length > 0 ? (
