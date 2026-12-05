@@ -211,3 +211,26 @@ export function Keycap({ x, y, label }: { x: number; y: number; label: string })
     </g>
   );
 }
+
+/** A line of the writing set as text, in the document's own sans. */
+export function Words({
+  x,
+  y,
+  text,
+  size = 4.6,
+  weight,
+  className = INK,
+}: {
+  x: number;
+  y: number;
+  text: string;
+  size?: number;
+  weight?: number;
+  className?: string;
+}) {
+  return (
+    <text className={className} x={x} y={y} fontSize={size} fontWeight={weight} fill="#1e293b">
+      {text}
+    </text>
+  );
+}
