@@ -297,6 +297,8 @@ Phone and tablet are the office shell's ([Office shell](../004-interface-design/
   (default).
 - **D820** Collapse an expanded array formula (Ctrl+E): Selects the whole spill, its formula's cell active; capture
   pending (default).
+- **D821** Google's Form menu: Tools › Manage Form (Edit Form, Go to Live Form, Send Form copying the link, Unlink
+  Form) for the open sheet's form, the first connected of several; no Alt+M menu; capture pending (default).
 - **D157** Ctrl+Alt+= and Ctrl+Alt+- over cells: A menu at the active cell with the four inserts or deletes; over
   whole rows or columns they act at once (default).
 - **D158** The Resize dialog's sizes: A row from 18 px, a column from 24 px, both to 2,000 px; a number past either

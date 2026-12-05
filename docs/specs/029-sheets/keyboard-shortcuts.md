@@ -146,7 +146,7 @@ leaves it); `left out (C3)` (its function is a Google service, [Parity matrix](p
 | Tools menu                             | `Alt+T (Chrome) or Alt+Shift+T (other browsers)` | `Ctrl+Option+T`          | `Alt+T`                     | built (`spreadsheet-shortcuts.test.tsx`)                |
 | Open insert menu (with cells selected) | `Ctrl+Alt+=`                                     | `⌘+Option+=`             | `Ctrl+Alt+=`                | specified                                               |
 | Open delete menu (with cells selected) | `Ctrl+Alt+-`                                     | `⌘+Option+-`             | `Ctrl+Alt+-`                | specified                                               |
-| Form menu                              | `Alt+M (Chrome) or Alt+Shift+M (other browsers)` | `Ctrl+Option+M`          | `Alt+M`                     | specified                                               |
+| Form menu                              | `Alt+M (Chrome) or Alt+Shift+M (other browsers)` | `Ctrl+Option+M`          | `Alt+M`                     | not needed                                              |
 | Add-ons menu                           | `Alt+N (Chrome) or Alt+Shift+N (other browsers)` | `Ctrl+Option+N`          | `Alt+N`                     | left out (C3)                                           |
 | Help menu                              | `Alt+H (Chrome) or Alt+Shift+H (other browsers)` | `Ctrl+Option+H`          | `Alt+H`                     | built (`spreadsheet-shortcuts.test.tsx`)                |
 | Accessibility menu                     | `Alt+A (Chrome) or Alt+Shift+A (other browsers)` | `Ctrl+Option+A`          | `Alt+A`                     | built (`spreadsheet-accessibility.spec.ts`)             |

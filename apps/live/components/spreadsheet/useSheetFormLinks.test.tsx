@@ -41,6 +41,27 @@ describe('useSheetFormLinks', () => {
     expect([...result.current.takes]).toEqual(['t2']);
   });
 
+  // settings.md "Manage Form" (D821): the open sheet's form, the first the spreadsheet connected.
+  it('names the form on a tab’s sheet, the first connected of several, and none elsewhere', () => {
+    const two = {
+      ...base,
+      forms: [
+        { documentId: 'd', tabId: 'f', sheetId: 't2-sheet' },
+        { documentId: 'e', tabId: 'g', sheetId: 't2-sheet' },
+      ],
+    };
+    const { result } = renderHook(() => useSheetFormLinks(bridge(true), tabs, two));
+    expect(result.current.formOn('t2')).toEqual({
+      documentId: 'd',
+      tabId: 'f',
+      sheetId: 't2-sheet',
+    });
+    expect(result.current.formOn('t1')).toBeNull();
+    expect(
+      renderHook(() => useSheetFormLinks(null, tabs, two)).result.current.formOn('t2'),
+    ).toBeNull();
+  });
+
   it('unlinks every form of a sheet once asked, and applies the record', async () => {
     const saved = { ...base };
     m.unlink.mockResolvedValueOnce({ workbook: saved, rev: 3 });

@@ -511,7 +511,7 @@ describe('SheetBar forms', () => {
         tabs={tabs}
         activeId="t1"
         onSelect={vi.fn()}
-        formLinks={{ takes: new Set(['t2']), unlink: vi.fn() }}
+        formLinks={{ takes: new Set(['t2']), unlink: vi.fn(), formOn: () => null }}
       />,
     );
     const costs = screen.getByRole('tab', { name: 'Costs, takes responses from a form' });
@@ -532,7 +532,7 @@ describe('SheetBar forms', () => {
         activeId="t1"
         onSelect={vi.fn()}
         actions={bar()}
-        formLinks={{ takes: new Set(['t2']), unlink }}
+        formLinks={{ takes: new Set(['t2']), unlink, formOn: () => null }}
       />,
     );
     fireEvent.click(menuArrow('Sheet1'));
@@ -545,7 +545,7 @@ describe('SheetBar forms', () => {
         activeId="t1"
         onSelect={vi.fn()}
         actions={bar()}
-        formLinks={{ takes: new Set(['t2']), unlink }}
+        formLinks={{ takes: new Set(['t2']), unlink, formOn: () => null }}
       />,
     );
     fireEvent.click(menuArrow('Costs'));
@@ -558,7 +558,7 @@ describe('SheetBar forms', () => {
         activeId="t1"
         onSelect={vi.fn()}
         actions={bar({ canChange: false })}
-        formLinks={{ takes: new Set(['t2']), unlink: null }}
+        formLinks={{ takes: new Set(['t2']), unlink: null, formOn: () => null }}
       />,
     );
     fireEvent.click(menuArrow('Costs'));

@@ -239,6 +239,11 @@ describe('spreadsheetMenus', () => {
       'named-ranges',
       'named-functions',
       'column-stats',
+      // Tools › Manage Form: the open sheet's form, opened or its link read as its own editors read it (settings.md
+      // "Manage Form", D821).
+      'manage-form-edit',
+      'manage-form-live',
+      'manage-form-send',
       // Tools › Spelling › Personal Dictionary: each person's own words (settings.md "Spelling").
       'personal-dictionary',
       // Tools › Suggestion Controls: each person's own switches (settings.md "Suggestion controls").

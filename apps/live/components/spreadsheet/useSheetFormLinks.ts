@@ -5,7 +5,7 @@
 // every connection to that sheet back, as Google's does, after asking. The record the api answers is applied at once;
 // the room sends it to everyone else.
 import { useMemo, useSyncExternalStore } from 'react';
-import { WorkbookForms, type WorkbookRecord } from '@livedoc/sheets';
+import { WorkbookForms, type WorkbookForm, type WorkbookRecord } from '@livedoc/sheets';
 import { sheetStoreOf } from '@/components/sheets/sheet-store-client';
 import type { SheetsBridge } from '@/hooks/sheets/useSheetsBridge';
 import { useConfirm } from '@/hooks/ui/useConfirm';
@@ -18,6 +18,8 @@ export const UNLINK_FAILED = 'The form couldn’t be unlinked. Try again.';
 export type SheetFormLinks = {
   // The tabs whose sheets take responses from a form.
   takes: ReadonlySet<string>;
+  // The form whose responses land on a tab's sheet, the first the spreadsheet connected (D821); null for none.
+  formOn: (tabId: string) => WorkbookForm | null;
   // Unlink Form on a tab, for an Editor; null for anyone else.
   unlink: ((tabId: string) => void) | null;
 };
@@ -50,6 +52,10 @@ export function useSheetFormLinks(
   return useMemo(
     () => ({
       takes,
+      formOn: (tabId: string) => {
+        const sheet = store?.sheetsOn(tabId)[0];
+        return (sheet && forms?.find((f) => f.sheetId === sheet.id)) ?? null;
+      },
       unlink: canUnlink
         ? (tabId: string) => {
             const { bridge: b, store: s, confirm: ask, onWorkbook: apply } = latest.current;
@@ -79,6 +85,6 @@ export function useSheetFormLinks(
           }
         : null,
     }),
-    [takes, canUnlink, latest],
+    [takes, canUnlink, latest, store, forms],
   );
 }

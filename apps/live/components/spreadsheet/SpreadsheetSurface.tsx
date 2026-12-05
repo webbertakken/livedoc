@@ -216,6 +216,10 @@ export function SpreadsheetSurface({
               sheetNames={() => tabs.map((t) => t.name)}
               tabName={() => tabs.find((t) => t.id === tabId)?.name ?? ''}
               publish={publishing}
+              manageForm={{
+                form: formLinks.formOn(tabId),
+                unlink: formLinks.unlink ? () => formLinks.unlink!(tabId) : null,
+              }}
             />
           </div>
           <LinkDocumentsContext.Provider value={documents ?? NO_DOCUMENTS}>

@@ -3,6 +3,8 @@
 // The spreadsheet's title row (docs/specs/029-sheets/surface.md "Layout", "Menu bar"; files-and-print.md): the office
 // shell's, filled with the spreadsheet's menus. File's items are bound here (Open, Download, Convert); Undo and Redo
 // to the person's timeline; the grid's items come up from the open sheet through the bindings channel.
+import type { WorkbookForm } from '@livedoc/sheets';
+import { useManageForm } from './forms/useManageForm';
 import { useMemo, useState, type RefObject } from 'react';
 import type { AccessLevel } from '@livedoc/api-schema';
 import { WorkbookRecord, type WorkbookFormat, type WorkbookSettings } from '@livedoc/sheets';
@@ -100,6 +102,7 @@ export function SpreadsheetTitleRow({
   sheetNames = () => [],
   tabName = () => '',
   publish = null,
+  manageForm = null,
   signedIn = false,
   saveStatus = null,
 }: {
@@ -141,6 +144,8 @@ export function SpreadsheetTitleRow({
     source: SpreadsheetPublishSource;
     sheets: readonly { id: string; name: string }[];
   } | null;
+  // Tools › Manage Form (settings.md "Manage Form", D821): the open sheet's form, and Unlink Form for an Editor.
+  manageForm?: { form: WorkbookForm | null; unlink: (() => void) | null } | null;
 }) {
   // The document's own parts in the shell's title row (office-shell.md "Title row").
   const chrome = useEditorLines()?.office ?? null;
@@ -223,6 +228,11 @@ export function SpreadsheetTitleRow({
     copyFolderId: chrome?.copyFolderId ?? null,
     onWorkbook,
   });
+  const managed = useManageForm({
+    scope,
+    form: manageForm?.form ?? null,
+    unlink: manageForm?.unlink ?? null,
+  });
   const activity = useSpreadsheetActivity({
     scope,
     local,
@@ -253,6 +263,7 @@ export function SpreadsheetTitleRow({
     ...accessibility.actions,
     ...publishing.actions,
     ...details.actions,
+    ...managed,
     ...historyBindings(history, level !== 'view'),
     ...zoomBindings(zoom),
     'show-formula-bar': { run: toggleFormulaBar, checked: formulaBar },
