@@ -18,6 +18,7 @@ export type SignOutcome =
   | 'signed'
   | 'damaged'
   | 'no_answer'
+  | 'no_revocation'
   | 'changed'
   | 'not_an_addition'
   | 'not_the_bake'
@@ -86,6 +87,11 @@ export async function signStoredFile(deps: PdfSigningDeps, sign: SignBaked): Pro
   if (deps.participant && !(await storeFaces(deps, update))) return refused('failed', 'faces');
   const signed = await sign(baked.bytes);
   if (!signed.ok) {
+    // Verification information after signing with none to add: nothing is replaced, and it is said as missing.
+    if (signed.reason === 'no_revocation') {
+      debugLog(`[pdf] verification-missing count=${signed.missing}`);
+      return 'no_revocation';
+    }
     // The authority not answering is said as a time stamp's failure: Sign without it is the person's to choose.
     if (signed.reason !== 'no_answer') return refused(signed.reason);
     debugLog('[pdf] time-stamp-failed reason=no_answer');
@@ -102,11 +108,13 @@ export async function signStoredFile(deps: PdfSigningDeps, sign: SignBaked): Pro
   if (replaced.outcome === 'stored') {
     const bytesAndTime = `bytes=${signed.bytes.byteLength} ms=${Date.now() - started}`;
     // A time stamp alone is said as one (signing.md "Telemetry and observability"), a signature by its level.
-    debugLog(
-      signed.level === 'time-stamp'
-        ? `[pdf] time-stamped ${bytesAndTime}`
-        : `[pdf] signed level=${signed.level} ${bytesAndTime}`,
-    );
+    // Verification information after signing is said by what it added alone.
+    if (signed.level !== 'verification')
+      debugLog(
+        signed.level === 'time-stamp'
+          ? `[pdf] time-stamped ${bytesAndTime}`
+          : `[pdf] signed level=${signed.level} ${bytesAndTime}`,
+      );
     // Verification information, where it was asked for (signing.md "Fingerprints of time stamps").
     const gathered = signed.verification;
     if (gathered && gathered.ocsp + gathered.crls > 0)

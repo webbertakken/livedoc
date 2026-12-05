@@ -148,3 +148,40 @@ test('a time stamp alone with verification information, and without any come', a
   await expect(page.getByRole('list', { name: 'Signatures' }).getByRole('listitem')).toHaveCount(2);
   expectNoPageErrors(pageErrors);
 });
+
+// signing.md "Verification information after signing", "Its button": a signed row offers Add verification information;
+// where no issuer answers, its row says so and nothing is added; answered, the stored file is replaced and the row,
+// read again, offers it no more.
+test('a signature row adds its verification information', async ({ page, pageErrors }) => {
+  test.setTimeout(150_000);
+  const answering = { now: false };
+  const asked = await hostWithPki(page, answering);
+  await openPdf(page);
+
+  await (await officeMenuItem(page, ['Insert', 'Signature', 'Certificate signature'])).click();
+  const dialog = page.getByRole('dialog', { name: 'Sign with a certificate' });
+  await readCertificate(dialog, 'signer', PASSWORD);
+  await dialog.getByRole('checkbox', { name: 'Show it on a page' }).uncheck();
+  await dialog.getByRole('button', { name: 'Sign', exact: true }).click();
+  await expect(dialog).toBeHidden({ timeout: 30_000 });
+  expect(asked).toEqual([]);
+
+  await page.getByRole('button', { name: 'Signed: open Signatures' }).click();
+  const row = page.getByRole('list', { name: 'Signatures' }).getByRole('listitem');
+  const add = row.getByRole('button', { name: 'Add verification information' });
+  await expect(add).toBeVisible();
+  await add.click();
+  await expect(row.getByRole('alert')).toHaveText('The issuer gave no revocation data.', {
+    timeout: 30_000,
+  });
+  await page.screenshot({ path: test.info().outputPath('pdf-verification-row-none.png') });
+
+  answering.now = true;
+  await add.click();
+  await expect(add).toBeHidden({ timeout: 30_000 });
+  await expect(row).toHaveCount(1);
+  await expect(row).toContainText('Not changed since it was signed');
+  await expect(row.getByRole('alert')).toBeHidden();
+  await page.screenshot({ path: test.info().outputPath('pdf-verification-row-added.png') });
+  expectNoPageErrors(pageErrors);
+});

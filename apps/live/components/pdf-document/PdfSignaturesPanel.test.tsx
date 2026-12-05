@@ -7,6 +7,7 @@ import { describe, expect, it, vi } from 'vitest';
 import type { FileSignature } from '@livedoc/pdf-documents';
 import { downloadBlob } from '@/lib/download-blob';
 import type { PdfSignatures } from '@/lib/pdf-document/usePdfSignatures';
+import type { PdfVerificationAdding } from '@/lib/pdf-document/usePdfVerificationAdding';
 import { PdfSignaturesPanel } from './PdfSignaturesPanel';
 
 vi.mock('@/lib/debug-log', () => ({ debugLog: vi.fn() }));
@@ -29,6 +30,7 @@ const ada: FileSignature = {
   },
   check: 'intact',
   timeStamp: null,
+  verificationInformation: false,
 };
 
 const listed = (signatures: readonly FileSignature[], check = vi.fn()): PdfSignatures => ({
@@ -110,5 +112,44 @@ describe('the signatures panel', () => {
     expect(check).not.toHaveBeenCalled();
     fireEvent.click(second!);
     expect(check).toHaveBeenCalledWith(1);
+  });
+
+  // signing.md "Its button": Add verification information on a row it is offered for, Adding… meanwhile, every
+  // button held while one adds, a refusal under its row; absent where not offered.
+  it('offers Add verification information where offered, and says a refusal under its row', () => {
+    const add = vi.fn();
+    const verification = (over: Partial<PdfVerificationAdding> = {}): PdfVerificationAdding => ({
+      offers: (signature) => !signature.verificationInformation,
+      adding: null,
+      problem: null,
+      add,
+      ...over,
+    });
+    const named = { ...ada, signedBytes: 500, verificationInformation: true };
+    const panel = (over: Partial<PdfVerificationAdding> = {}) => (
+      <PdfSignaturesPanel
+        signatures={listed([ada, named])}
+        engine={{ signatureCertificate: certificate }}
+        verificationAdding={verification(over)}
+      />
+    );
+    const { rerender } = render(panel());
+    const buttons = screen.getAllByRole('button', { name: 'Add verification information' });
+    expect(buttons).toHaveLength(1);
+    fireEvent.click(buttons[0]!);
+    expect(add).toHaveBeenCalledWith(ada);
+    rerender(panel({ adding: 1000 }));
+    expect(screen.getByRole<HTMLButtonElement>('button', { name: 'Adding…' }).disabled).toBe(true);
+    rerender(
+      panel({ problem: { signedBytes: 1000, text: 'The issuer gave no revocation data.' } }),
+    );
+    expect(screen.getByRole('alert').textContent).toBe('The issuer gave no revocation data.');
+    rerender(
+      <PdfSignaturesPanel
+        signatures={listed([ada])}
+        engine={{ signatureCertificate: certificate }}
+      />,
+    );
+    expect(screen.queryByRole('button', { name: 'Add verification information' })).toBeNull();
   });
 });

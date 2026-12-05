@@ -477,15 +477,16 @@ export function PdfDocumentSurface({
   });
   // signing.md "Certificate signatures", "A time stamp alone": signing with a certificate, a time stamp alone, and a
   // visible signature's place.
-  const { certificateSigning, timeStamping, certificatePlace } = usePdfSurfaceSigning({
-    ready,
-    marking,
-    participant: level !== 'edit',
-    stored: home === 'room' ? storedRoom : localStoredRoom,
-    tabId,
-    readPicture: readStampPicture,
-    kept: tools.manageSignaturesDialog,
-  });
+  const { certificateSigning, timeStamping, certificatePlace, verificationAdding } =
+    usePdfSurfaceSigning({
+      ready,
+      marking,
+      participant: level !== 'edit',
+      stored: home === 'room' ? storedRoom : localStoredRoom,
+      tabId,
+      readPicture: readStampPicture,
+      kept: tools.manageSignaturesDialog,
+    });
   // accessibility.md "Keyboard alone": Enter places the tool in hand's mark at the centre of the page in view.
   // The tool the pages work with: the Sign tool's placing while a certificate signature's place is chosen.
   const pageTool = certificatePlace ? 'sign' : tools.inHand;
@@ -837,6 +838,7 @@ export function PdfDocumentSurface({
                     layerView={layerView}
                     fields={fields.listing}
                     signatures={signatures}
+                    verificationAdding={verificationAdding}
                   />
                 )
               }

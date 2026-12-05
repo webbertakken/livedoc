@@ -115,6 +115,26 @@ describe('signStoredFile', () => {
     expect(debugLog).toHaveBeenCalledWith('[pdf] verification-missing count=2');
   });
 
+  // signing.md 'Its button': verification information after signing is said by what it added; with none to add,
+  // nothing is replaced and it is said as missing.
+  it('says verification information after signing by what it added, and replaces nothing without any', async () => {
+    const { deps, sign } = signing();
+    sign.mockResolvedValueOnce({
+      ok: true,
+      bytes: SIGNED,
+      level: 'verification',
+      verification: { ocsp: 1, crls: 0, missing: 0 },
+    });
+    expect(await signStoredFile(deps, sign)).toBe('signed');
+    expect(debugLog).toHaveBeenCalledWith('[pdf] verification-added ocsp=1 crls=0');
+    expect(debugLog).not.toHaveBeenCalledWith(expect.stringMatching(/signed level=verification/));
+    vi.mocked(deps.ask).mockClear();
+    sign.mockResolvedValueOnce({ ok: false, reason: 'no_revocation', missing: 3 });
+    expect(await signStoredFile(deps, sign)).toBe('no_revocation');
+    expect(debugLog).toHaveBeenCalledWith('[pdf] verification-missing count=3');
+    expect(deps.ask).not.toHaveBeenCalled();
+  });
+
   it('signs nothing until what was made here is saved', async () => {
     const { deps, sign, engine } = signing({ isSaved: () => false });
     expect(await signStoredFile(deps, sign)).toBe('failed');

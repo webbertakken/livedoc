@@ -196,6 +196,12 @@ document out for signature, and certificates issued by LiveDoc, are left out. Si
   that signature and its time stamp, fetched as when signing, and replaces the stored file as signing does; the room
   checks a Participant's as a signature's addition (the catalogue's `/DSS` and new objects alone). Meanwhile it reads
   "Adding…"; where an issuer gave nothing it reads "The issuer gave no revocation data." and nothing is added.
+- **Which signature, and whether a DSS names it** `(default)`: the row's signature is the one whose byte range ends
+  where the row says the file ended when it was signed; a DSS names a signature where its VRI holds the SHA-1 of that
+  signature's value (a DSS with no VRI names none). The addition holds that signature's data alone, as one revision
+  after the bake. Where the host names no authority, or for a Viewer, the button is absent. Any other refusal reads as
+  signing's do, under the row. The row's button is the panel's; the panel is read again once the stored file is
+  replaced, and the row then shows no button.
 - **Several signatures**: a signed file is signed again as an addition; each earlier signature stays valid and covers
   the state it signed.
 - **The signed file is checked by the room**: an Editor may replace the stored file by any trigger; a Participant's
