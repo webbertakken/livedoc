@@ -1330,7 +1330,7 @@ export const SHEET_CREATED = chart(
   'Sheet',
   'Created',
   'Sheets Set Up and Charts Made',
-  'A Sheet set up from Setup Sheet (by how it started: blank, a template, cards or a CSV), or a chart made from its cells.',
+  'A Sheet set up from Setup Sheet (by how it started: blank, a template or a CSV), or a chart made from its cells.',
   {
     types: [
       'Blank',
@@ -1349,7 +1349,6 @@ export const SHEET_CREATED = chart(
       'GradeBook',
       'HabitTracker',
       'LoanCalculator',
-      'Cards',
       'Csv',
       'Chart',
     ],

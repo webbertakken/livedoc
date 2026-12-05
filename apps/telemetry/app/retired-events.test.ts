@@ -89,6 +89,12 @@ describe('isRetiredEvent', () => {
     expect(isRetiredEvent('Pdf', 'Toggled', 'DarkPagesOn')).toBe(false);
   });
 
+  it("retires the card table's start, not Setup Sheet's others", () => {
+    expect(isRetiredEvent('Sheet', 'Created', 'Cards')).toBe(true);
+    expect(isRetiredEvent('Sheet', 'Created', 'Blank')).toBe(false);
+    expect(isRetiredEvent('Sheet', 'Created', 'Csv')).toBe(false);
+  });
+
   it('keeps everything that still exists', () => {
     expect(isRetiredEvent('Document', 'Undone', null)).toBe(false);
     expect(isRetiredEvent('Help', 'View', 'undo')).toBe(false);

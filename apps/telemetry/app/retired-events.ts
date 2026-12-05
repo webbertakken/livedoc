@@ -81,9 +81,14 @@ const SIGN_IN_BANNER_UI = new Set(
   ]),
 );
 
+// Card tables (removed 2026-11-28, docs/specs/029-sheets/sheet.md "Card tables"): Setup Sheet's start that made a
+// Sheet's rows Plan cards. Setup Sheet's other starts carry on.
+const CARD_TABLES = new Set(['Sheet|Created|Cards']);
+
 export function isRetiredEvent(category: string, action: string, type: string | null): boolean {
   if (PAGES_MODE_EVENTS.has(`${category}|${action}|${type ?? ''}`)) return true;
   if (category === 'Document' && action === 'Reverted') return true;
+  if (CARD_TABLES.has(`${category}|${action}|${type ?? ''}`)) return true;
   if (category === 'UI' && PALETTE_FAVOURITES_UI.has(`${action}|${type ?? ''}`)) return true;
   if (category === 'UI' && EXPERIMENTAL_SETTINGS_UI.has(`${action}|${type ?? ''}`)) return true;
   if (category === 'UI' && LOCATION_STEP_AND_QUICK_START_UI.has(`${action}|${type ?? ''}`))
