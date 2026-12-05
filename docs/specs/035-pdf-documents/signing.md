@@ -122,11 +122,13 @@ document out for signature, and certificates issued by LiveDoc, are left out. Si
   time stamp, verification information or time stamp alone is offered. docs.nu names none until one is chosen.
 - **The relay** `(default)`: most authorities answer no browser (no cross-origin headers), so the page sends its time
   stamp query to `POST /api/pdf/time-stamp`, which forwards it to the configured address alone, follows no redirect,
-  and answers the reply as it came. It takes a query of at most `PDF_TIME_STAMP_QUERY_MAX_BYTES` that begins as a DER
-  sequence, typed `application/timestamp-query`, from any owner who may sign (guests too; never an API token or a
-  workbench session), at most `PDF_TIME_STAMP_RATE` a minute each where the host binds the limiter; a reply that is
-  not `application/timestamp-reply`, is larger than `PDF_TIME_STAMP_REPLY_MAX_BYTES`, is not a 200, or comes later
-  than `PDF_TIME_STAMP_TIMEOUT_MS` is answered 502 as `no_answer`. It logs no bytes.
+  and answers the reply as it came. It takes a query of at most `PDF_TIME_STAMP_QUERY_MAX_BYTES` that is a well-formed
+  RFC 3161 query (version 1, its imprint a SHA-256, SHA-384 or SHA-512 digest of that length, nothing after it), typed
+  `application/timestamp-query`, from any owner who may sign (guests too; never an API token or a workbench session),
+  at most `PDF_TIME_STAMP_RATE` a minute each where the host binds the limiter; a reply that is not
+  `application/timestamp-reply`, is larger than `PDF_TIME_STAMP_REPLY_MAX_BYTES`, is not a 200, or comes later than
+  `PDF_TIME_STAMP_TIMEOUT_MS` is answered 502 as `no_answer`. With no authority named it answers 404 `not_enabled`:
+  time stamps are off, and signing works as ever. It logs no bytes.
 - **A trusted time stamp** `(default)`: where an authority is configured, the details step's tick **Add a trusted
   time stamp from DigiCert**, ticked. Ticked, the time line reads "Time from DigiCert's time stamp, added as you sign",
   and the signature carries the authority's time stamp over its value (B-T), its room in the file

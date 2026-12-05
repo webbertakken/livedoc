@@ -7,6 +7,7 @@ import {
   PDF_TIME_STAMP_REPLY_MAX_BYTES,
   PDF_TIME_STAMP_TIMEOUT_MS,
 } from '@livedoc/pdf-documents';
+import { isTimeStampQuery } from '@livedoc/pdf-documents/time-stamp';
 import type { Env } from '../types';
 import { forbidden, json, rateLimited } from '../responses';
 import { requireOwner, type RouteContext } from './context';
@@ -85,8 +86,9 @@ export async function relayTimeStamp(ctx: RouteContext): Promise<Response> {
     return refuse('rate_limited');
   if (typeOf(request.headers) !== TIME_STAMP_QUERY_TYPE) return refuse('not_a_query', 'type');
   const query = await bytesUpTo(request.body, PDF_TIME_STAMP_QUERY_MAX_BYTES);
-  // A query is a DER sequence: its first byte says so.
-  if (!query || query[0] !== 0x30) return refuse('not_a_query', query ? 'shape' : 'size');
+  // Only a well-formed query goes on: a version 1 TimeStampReq over a SHA-2 digest, and nothing after it.
+  if (!query) return refuse('not_a_query', 'size');
+  if (!isTimeStampQuery(query)) return refuse('not_a_query', 'shape');
 
   const started = Date.now();
   let reply: Response;

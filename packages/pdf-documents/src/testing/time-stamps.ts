@@ -145,3 +145,16 @@ let made: Promise<TestTimeStampAuthority> | null = null;
 /** The test authority, made once a process. */
 export const testTimeStampAuthority = (): Promise<TestTimeStampAuthority> =>
   (made ??= makeAuthority());
+
+/** A well-formed time stamp query over a SHA-256 digest of `fill` bytes, as the engine's relay client sends one. */
+export function testTimeStampQuery(fill = 7): Uint8Array<ArrayBuffer> {
+  const request = new pkijs.TimeStampReq({
+    version: 1,
+    messageImprint: new pkijs.MessageImprint({
+      hashAlgorithm: new pkijs.AlgorithmIdentifier({ algorithmId: '2.16.840.1.101.3.4.2.1' }),
+      hashedMessage: new asn1js.OctetString({ valueHex: new Uint8Array(32).fill(fill).buffer }),
+    }),
+    certReq: true,
+  });
+  return new Uint8Array(request.toSchema().toBER(false));
+}

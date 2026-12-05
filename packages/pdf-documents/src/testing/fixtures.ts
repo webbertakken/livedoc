@@ -703,6 +703,7 @@ export async function signedPdf(reason = 'I approve'): Promise<Uint8Array<ArrayB
 export { taggedPdf } from './tagged';
 export {
   testTimeStampAuthority,
+  testTimeStampQuery,
   TEST_TIME_STAMP_AUTHORITY,
   type TestTimeStampAuthority,
 } from './time-stamps';

@@ -5,13 +5,14 @@ import {
   PDF_TIME_STAMP_QUERY_MAX_BYTES,
   PDF_TIME_STAMP_REPLY_MAX_BYTES,
 } from '@livedoc/pdf-documents';
+import { testTimeStampQuery } from '@livedoc/pdf-documents/testing';
 import type { Env } from '../types';
 import type { WorkbenchContext } from './context';
 import { handlePdf } from './pdf';
 import { makeTestRouteContext } from './test-route-context';
 
 const AUTHORITY = 'https://tsa.example/tsr';
-const QUERY = Uint8Array.of(0x30, 0x03, 0x02, 0x01, 0x01);
+const QUERY = testTimeStampQuery();
 const REPLY = Uint8Array.of(0x30, 0x05, 0x30, 0x03, 0x02, 0x01, 0x00);
 
 type Options = {
@@ -119,6 +120,8 @@ describe('POST /api/pdf/time-stamp', () => {
     for (const opts of [
       { type: 'application/octet-stream' },
       { body: Uint8Array.of(0x04, 0x01, 0x00) },
+      { body: Uint8Array.of(0x30, 0x03, 0x02, 0x01, 0x01) },
+      { body: Uint8Array.of(...QUERY, 0) },
       { body: new Uint8Array(PDF_TIME_STAMP_QUERY_MAX_BYTES + 1).fill(0x30) },
       { body: new Uint8Array() },
     ])
