@@ -156,9 +156,11 @@ describe('whether a file may be certified', () => {
     expect(PdfCertifiedChanges.certifiable(doc)).toBe(false);
     PdfCertifiedChanges.hold(doc, null, 0);
     expect(PdfCertifiedChanges.certifiable(doc)).toBe(true);
-    PdfCertifiedChanges.hold(doc, null, 1);
+    PdfCertifiedChanges.hold(doc, null, 2);
     expect(PdfCertifiedChanges.certifiable(doc)).toBe(false);
+    expect(PdfCertifiedChanges.signatures(doc)).toBe(2);
     PdfCertifiedChanges.hold(doc, null);
+    expect(PdfCertifiedChanges.signatures(doc)).toBeNull();
     expect(PdfCertifiedChanges.certifiable(doc)).toBe(false);
   });
 });

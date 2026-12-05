@@ -1938,6 +1938,15 @@ export const PDF_CERTIFICATIONS_ADDED = chart(
   },
 );
 
+// signing.md "Changes after a signature" (fork F8): Editing's question before a rewrite of a signed PDF, answered.
+export const PDF_INVALIDATE_SIGNATURES_ANSWERED = chart(
+  'Pdf',
+  'Selected',
+  'Signed PDFs Edited Anyway',
+  'Editing’s question before a rewrite of a signed PDF, answered with Edit anyway or Cancel.',
+  { types: ['InvalidateSignatures.Edit', 'InvalidateSignatures.Cancel'], rising: 'neutral' },
+);
+
 // signing.md "A time stamp alone": a PDF time-stamped by the host's authority, with no signer.
 export const PDF_TIME_STAMPS_ADDED = chart(
   'Pdf',
@@ -2229,6 +2238,7 @@ export const PDF_DOCUMENTS: MetricStack = {
     PDF_FLATTENED,
     PDF_CERTIFICATE_SIGNATURES_ADDED,
     PDF_CERTIFICATIONS_ADDED,
+    PDF_INVALIDATE_SIGNATURES_ANSWERED,
     PDF_TIME_STAMPS_ADDED,
     PDF_VERIFICATION_INFORMATION_ADDED,
     PDF_SIGNED_VERSIONS_OPENED,

@@ -10,8 +10,10 @@ visible or visible in a box or an empty signature field, with or without a graph
 what a signature will cover, a time stamp alone with its row, and verification information (B-LT) when signing and
 in a time stamp alone's dialog through the revocation relay, and after signing on a signature's row; View signed
 version; the changes listed under what a signature covers; the visible signature's page button; a certified
-file's certification honoured, the fields a signature locked read-only, and Certify. Not built: Editing's warning
-before a rewrite. Compare with now comes with Compare ([Document tools](document-tools.md#comparing)).
+file's certification honoured, the fields a signature locked read-only, Certify, and Editing's warning before a
+rewrite. Not built: the signed version kept for the document's life and named in version history, and the
+"Signed an earlier version" rows, which come with version history. Compare with now comes with Compare
+([Document tools](document-tools.md#comparing)).
 
 Two things are called a signature, and a [PDF document](pdf-document.md) has both (ruling C4): a **drawn signature**,
 a picture of a signature placed on a page, and a **certificate signature**, a cryptographic signature over the file's
@@ -372,7 +374,8 @@ those and marks.
   lists, "1 signature" for one. The rewriting changes built are Tools > Flatten, whose dialog comes after it, and a
   page's turn, which no control makes yet. Edit anyway is kept for the stored file in this browser, under its key;
   Cancel changes nothing and asks again next time. A certified file says "Editing will invalidate 2 signatures
-  and the certification." in place of the first sentence.
+  and the certification." in place of the first sentence. The dialog is titled "Edit a signed PDF?"; it is asked once
+  the file's signatures are read, and in Editing the notice bar's signed line is this one, whatever the checks found.
 - **The signed version is kept**: the stored file as signed stays a previous version for as long as the document
   lives, not 30 days, and is named "Signed by <name>, <date>" in version history
   ([Saving](saving.md#previous-versions-and-version-history)).
@@ -463,8 +466,9 @@ F7, ruled: a Participant signs, with drawn and with certificate signatures.
   `not_an_addition`, `not_the_bake`, `not_a_signature`, `cannot_check_size`, `cannot_check_protected`,
   `cannot_check_calculated`, `certified`, `failed`);
   `[pdf] change-refused reason=pdf_certified allows=<no-changes|fields|fields-and-marks>` where the live changes
-  refused a change the certification forbids `(default)`; `[pdf] sign-place-chosen way=<drag|press|key|field>` where
-  a visible signature's place was chosen, and `[pdf] sign-place-let-go` where it was let go;
+  refused a change the certification forbids `(default)`; `[pdf] invalidate-signatures choice=<edit|cancel>` where
+  Editing's question before a rewrite was answered `(default)`; `[pdf] sign-place-chosen way=<drag|press|key|field>`
+  where a visible signature's place was chosen, and `[pdf] sign-place-let-go` where it was let go;
   `[pdf] sign-faces-stored count=<n>` where a Participant's browser stored the mark faces for the room, and
   `[pdf] sign-faces-failed` where one could not be; in the room,
   `[pdf] signature-check-refused reason=<name> found=<what>` with the room's refusal's name, and

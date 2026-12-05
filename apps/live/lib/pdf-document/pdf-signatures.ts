@@ -3,6 +3,7 @@
 // Signatures panel in words. A signature is intact, changed or can't be checked: never "trusted". Pure.
 import {
   DOCUMENT_TIME_STAMP,
+  fileCertification,
   LaterChanges,
   PdfDate,
   type FileSignature,
@@ -14,6 +15,7 @@ import {
   type StampMark,
 } from '@livedoc/pdf-documents';
 import { sanitizeFilename } from '@/lib/export-filename';
+import type { PdfMode } from './pdf-modes';
 
 export const PDF_SIGNATURES_COPY = {
   signed: 'Signed',
@@ -82,11 +84,33 @@ export function signatureChip(signatures: readonly FileSignature[]): string | nu
   return PDF_SIGNATURES_COPY.signed;
 }
 
-/** Which signed notice the bar shows: none with no signature or any problem. */
+/** The signed notice the bar shows: that it is signed, changed since, or, in Editing, what a rewrite invalidates. */
+export type PdfSignedNotice = 'signed' | 'changed-since' | { readonly invalidates: string };
+
+/**
+ * What Editing says of a signed file before a rewrite (signing.md "Changes after a signature", fork F8): how many
+ * signatures it invalidates, and the certification with them where the file is certified.
+ */
+export function invalidatesCopy(signatures: number, certified: boolean): string {
+  const counted = signatures === 1 ? '1 signature' : `${signatures} signatures`;
+  const what = certified ? `${counted} and the certification` : counted;
+  return `Editing will invalidate ${what}. The signed version stays in version history.`;
+}
+
+/**
+ * Which signed notice the bar shows: none with no signature; in Editing, what a rewrite invalidates, whatever the
+ * checks found; else none with any problem.
+ */
 export function signedNotice(
   signatures: readonly FileSignature[],
-): 'signed' | 'changed-since' | null {
-  if (signatures.length === 0 || signatures.some(hasProblem)) return null;
+  mode: PdfMode | null = null,
+): PdfSignedNotice | null {
+  if (signatures.length === 0) return null;
+  if (mode === 'editing')
+    return {
+      invalidates: invalidatesCopy(signatures.length, fileCertification(signatures) !== null),
+    };
+  if (signatures.some(hasProblem)) return null;
   return signatures.some((signature) => signature.covers === 'earlier-state')
     ? 'changed-since'
     : 'signed';

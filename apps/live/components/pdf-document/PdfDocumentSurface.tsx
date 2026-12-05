@@ -764,7 +764,7 @@ export function PdfDocumentSurface({
           noFields={noFields}
           xfa={pdfXfaNotice(ready.form, fields.listing.read.fields)}
           onTakeText={() => tools.pickTool('fill-text')}
-          signed={version ? null : signedNotice(signed)}
+          signed={version ? null : signedNotice(signed, mode)}
           onSignatures={revealSignatures}
         />
       ) : null}
