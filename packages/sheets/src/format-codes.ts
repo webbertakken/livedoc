@@ -4,8 +4,9 @@
 import { DAY_NAMES, MONTH_NAMES, dateFromSerial } from './dates';
 import { numberText } from './formula/values';
 import { FORMAT_CODE_MAX } from './limits';
+import { formatNumberSection } from './format-number-section';
 
-type Tok =
+export type Tok =
   | { k: 'lit'; v: string }
   | { k: 'ph'; v: '0' | '#' | '?' }
   | { k: 'dot' }
@@ -155,75 +156,6 @@ export function isDateSection(section: string): boolean {
   return /[dmyhs]|am\/pm|a\/p/i.test(bare) && !/[0#?]/.test(bare.replace(/\.0+/g, ''));
 }
 
-function group(digits: string): string {
-  return digits.replace(/\B(?=(\d{3})+(?!\d))/g, ',');
-}
-
-function formatNumberSection(n: number, toks: Tok[]): string {
-  let value = n;
-  const pctCount = toks.filter((t) => t.k === 'pct').length;
-  value *= 100 ** pctCount;
-  const firstPh = toks.findIndex((t) => t.k === 'ph');
-  const dotAt = toks.findIndex((t) => t.k === 'dot');
-  const expTok = toks.find((t) => t.k === 'exp');
-  const expAt = toks.findIndex((t) => t.k === 'exp');
-  const intEnd = dotAt >= 0 ? dotAt : expAt >= 0 ? expAt : toks.length;
-  const intPh = toks.slice(0, intEnd).filter((t) => t.k === 'ph');
-  const fracToks = dotAt >= 0 ? toks.slice(dotAt + 1, expAt >= 0 ? expAt : undefined) : [];
-  const fracPh = fracToks.filter((t) => t.k === 'ph');
-  // Commas between integer placeholders group thousands; trailing commas after them scale by 1000.
-  const intToks = toks.slice(firstPh < 0 ? 0 : firstPh, intEnd);
-  const lastPhInInt = intToks.map((t) => t.k).lastIndexOf('ph');
-  const grouping = intToks.some((t, i) => t.k === 'comma' && i < lastPhInInt);
-  // Commas straight after the last placeholder (before or after the decimals) scale by 1000 each.
-  const lastPh = toks.map((t) => t.k).lastIndexOf('ph');
-  let trailingCommas = 0;
-  for (let i = lastPh + 1; i < toks.length && toks[i]!.k === 'comma'; i++) trailingCommas++;
-  value /= 1000 ** trailingCommas;
-
-  let body: string;
-  if (firstPh < 0) {
-    body = '';
-  } else if (expTok) {
-    const fracDigits = fracPh.length;
-    let exp = value === 0 ? 0 : Math.floor(Math.log10(Math.abs(value)));
-    let mant = value / 10 ** exp;
-    if (Number(Math.abs(mant).toFixed(fracDigits)) >= 10) {
-      mant /= 10;
-      exp += 1;
-    }
-    const m = Math.abs(mant).toFixed(fracDigits);
-    const expText = String(Math.abs(exp)).padStart(expTok.digits, '0');
-    body = `${m}E${exp < 0 ? '-' : expTok.sign === '+' ? '+' : ''}${expText}`;
-  } else {
-    const fracMax = fracPh.length;
-    const fracMin = (() => {
-      let k = fracPh.length;
-      while (k > 0 && fracPh[k - 1]!.v === '#') k--;
-      return k;
-    })();
-    const fixed = decimalFixed(Math.abs(value), fracMax);
-    let [intPart, frac = ''] = fixed.split('.');
-    while (frac.length > fracMin && frac.endsWith('0')) frac = frac.slice(0, -1);
-    const minInt = intPh.filter((t) => t.k === 'ph' && t.v === '0').length;
-    if (intPart === '0' && minInt === 0) intPart = '';
-    intPart = intPart!.padStart(minInt, '0');
-    if (grouping) intPart = group(intPart);
-    body = dotAt >= 0 && (frac.length > 0 || fracPh.length > 0) ? `${intPart}.${frac}` : intPart;
-    if (dotAt >= 0 && frac.length === 0 && fracMin === 0) body = `${intPart}.`;
-  }
-  // Literals before the first placeholder lead; the rest follow.
-  let prefix = '';
-  let suffix = '';
-  toks.forEach((t, i) => {
-    const text = t.k === 'lit' ? t.v : t.k === 'pct' ? '%' : '';
-    if (!text) return;
-    if (firstPh < 0 || i < firstPh) prefix += text;
-    else suffix += text;
-  });
-  return `${prefix}${body}${suffix}`;
-}
-
 // The most decimals any second of the section shows: the time is rounded to them before it is split (D706).
 const secondDecimals = (toks: Tok[]) =>
   Math.max(0, ...toks.map((t) => (t.k === 'date' && t.v.startsWith('.') ? t.v.length - 1 : 0)));
@@ -327,14 +259,6 @@ function formatDateSection(serial: number, toks: Tok[]): string {
     }
   });
   return out;
-}
-
-// A non-negative number to `digits` decimals, rounding half away as ROUND does: worked at 15 significant digits
-// first, so 1.005 (stored as 1.00499…) draws 1.01 as the Number format and ROUND give it, not 1.00.
-function decimalFixed(x: number, digits: number): string {
-  const scaled = x * 10 ** digits;
-  if (!(scaled < 1e15)) return x.toFixed(digits);
-  return (Math.round(Number(scaled.toPrecision(15))) / 10 ** digits).toFixed(digits);
 }
 
 /** What a code draws: its text, and the colour its section names (formatting.md "Number formats", D192). */

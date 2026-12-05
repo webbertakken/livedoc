@@ -17,7 +17,8 @@ defaults of one id anywhere under this folder.
 - **D440-D599**: the sheets and PDF lane (plans 0020 and 0022).
 - **D600-D699**: the session building plan 0020's Phases 11 and 15 (charts, agents).
 - **D700-D799**: the sheets and PDF lane (plans 0020 and 0022), its second block.
-- From D800: not yet given; the director allocates a block on request, written here as a line of its own first.
+- **D800-D849**: the text-documents lane (plan 0020 Phases 16-19).
+- From D850: not yet given; the director allocates a block on request, written here as a line of its own first.
 
 ## The spreadsheet
 
