@@ -61,7 +61,7 @@ export type PdfSigningDeps = PdfStoredRoom & {
   readPicture?: ReadPicture;
   /** Whether the room holds every change made here. */
   isSaved: () => boolean;
-  /** Whether the signer is a Participant, whose signed file must be an addition the room checks. */
+  /** Whether the signer is a Participant, whose signed file must begin with the bake the room makes too. */
   participant: boolean;
   /** A mark face's file, for the room; the app's own asset unless a test hands another. */
   readFace?: MarkFaceSource;
@@ -88,7 +88,10 @@ export async function signStoredFile(deps: PdfSigningDeps, sign: SignBaked): Pro
   const baked = await deps.engine.bake(update, await bakePictures(doc, deps.readPicture));
   if (!baked.ok)
     return refused(baked.refusal === 'cannot-append' ? 'damaged' : 'failed', baked.refusal);
-  if (deps.participant && baked.kind !== 'addition') return refused('not_an_addition');
+  // A rewrite the live changes ask for (a page turned, a text box edited) the room bakes too, and compares; any other
+  // is a file only an Editor may write anew (signing.md "The signed file is checked by the room").
+  if (deps.participant && baked.kind !== 'addition' && !PdfLiveChanges.rewrites(doc))
+    return refused('not_an_addition');
   if (deps.participant && !(await storeFaces(deps, update))) return refused('failed', 'faces');
   const signed = await sign(baked.bytes);
   if (!signed.ok) {

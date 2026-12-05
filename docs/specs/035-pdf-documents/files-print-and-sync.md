@@ -184,7 +184,9 @@ The command line writes and reads it; the api bakes nothing for a sync.
   and the hash of the bytes written. The command line reads the live changes and their revision together
   (`GET …/pdf-documents/:tabId/state`, its `ETag`), the stored file and the pictures the live changes name from the
   document's blobs, and bakes on the person's machine with the room's own bake
-  ([Signing](signing.md#the-signed-file-is-checked-by-the-room)), so it writes the bytes a browser writes.
+  ([Signing](signing.md#the-signed-file-is-checked-by-the-room)), so it writes the bytes a browser writes. An edited
+  text box is written by the reader's binary from the command line's own `@embedpdf/pdfium` dependency, the version
+  the editor pins, never bundled into the command line ([Editing text](editing-text.md#in-the-file)).
 - **The mark faces** a bake sets words in come from LiveDoc's own host: `GET /api/pdf/faces/:key` answers each face
   `MARK_FACE_HASHES` names by its SHA-256, the same files the editor ships, cached for a year as immutable, with no
   sign-in, the same on a self-hosted host, never from a third party; any other key is `404 face_not_found`. The

@@ -220,7 +220,10 @@ document out for signature, and certificates issued by LiveDoc, are left out. Si
   - **The room bakes the live changes itself**, as the browser does (the same deterministic bake: the stored file, the
     live changes, their pictures and the mark faces they need), and the signed file must begin with the room's bake
     byte for byte. So every mark, field value and removal, and each one's appearance, is the room's own; a held
-    mark's id with another appearance is no match.
+    mark's id with another appearance is no match. An edited text box is written by the reader's own binary, the one
+    the browser runs, loaded by the room only for a bake that holds one ([Editing text](editing-text.md#in-the-file)).
+    Where the live changes ask a rewrite (a page turned, a text box edited), the bake is a rewrite: the signed file
+    begins with it, not with the stored file, and is signed by a Participant as any other.
   - **What follows the bake is a signature and nothing else**, at most `PDF_SIGNATURE_ADDITION_MAX_REVISIONS`
     revisions (a signature, then its verification information), each judged against the file before it as PDF
     readers judge the changes allowed after signing: new objects, and old objects changed only where a signature
@@ -487,23 +490,23 @@ F7, ruled: a Participant signs, with drawn and with certificate signatures.
 
 ## Errors
 
-| When                                            | A person sees                                                                                                 |
-| ----------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
-| The certificate file's password is wrong        | "That password didn't open this certificate file."                                                            |
-| The file is not a certificate file              | "Choose a .p12 or .pfx file."                                                                                 |
-| The certificate has expired                     | "This certificate expired on 3 May 2026." **Sign anyway** is not offered                                      |
-| The certificate is not valid yet                | "This certificate is valid from 3 May 2026." `(default)`                                                      |
-| The file is larger than a certificate file is   | "Choose a .p12 or .pfx file." `(default)`                                                                     |
-| A file that cannot take an addition             | "This PDF was damaged when it arrived. Download a repaired copy and sign that."                               |
-| The signature could not be made or stored       | "This PDF couldn't be signed. Try again." `(default)`                                                         |
-| The certificate may not be used for signing     | "This certificate isn't meant for signing documents."                                                         |
-| The time stamp authority does not answer        | "The time stamp service didn't answer. Sign with this computer's time instead?"                               |
-| Someone else replaced the stored file meanwhile | "This PDF changed while you were signing. Review it and sign again."                                          |
-| A Participant's signing would rewrite the file  | "Signing this PDF rewrites it, which only an Editor can do." `(default)`                                      |
-| A Participant signs a file too large to check   | "This PDF is too large for the room to check your signature. An Editor can sign it." `(default)`              |
-| A Participant signs a protected file            | "This PDF is protected, so the room can't check your signature. An Editor can sign it." `(default)`           |
-| A Participant signs a form that calculates      | "This form calculates its values, so the room can't check your signature. An Editor can sign it." `(default)` |
-| A Participant's signed file holds more          | "This PDF couldn't be signed. Try again." `(default)`, logged with what the room found                        |
-| A change on a file certified for no changes     | "The person who certified this PDF doesn't allow changes." `(default)`                                        |
-| A mark on a file certified for filling in       | "The person who certified this PDF doesn't allow marks."                                                      |
-| A signed version could not be read              | "The signed version couldn't be opened. Try again." `(default)`                                               |
+| When                                                                                   | A person sees                                                                                                 |
+| -------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| The certificate file's password is wrong                                               | "That password didn't open this certificate file."                                                            |
+| The file is not a certificate file                                                     | "Choose a .p12 or .pfx file."                                                                                 |
+| The certificate has expired                                                            | "This certificate expired on 3 May 2026." **Sign anyway** is not offered                                      |
+| The certificate is not valid yet                                                       | "This certificate is valid from 3 May 2026." `(default)`                                                      |
+| The file is larger than a certificate file is                                          | "Choose a .p12 or .pfx file." `(default)`                                                                     |
+| A file that cannot take an addition                                                    | "This PDF was damaged when it arrived. Download a repaired copy and sign that."                               |
+| The signature could not be made or stored                                              | "This PDF couldn't be signed. Try again." `(default)`                                                         |
+| The certificate may not be used for signing                                            | "This certificate isn't meant for signing documents."                                                         |
+| The time stamp authority does not answer                                               | "The time stamp service didn't answer. Sign with this computer's time instead?"                               |
+| Someone else replaced the stored file meanwhile                                        | "This PDF changed while you were signing. Review it and sign again."                                          |
+| A Participant's signing would rewrite the file, though its live changes ask no rewrite | "Signing this PDF rewrites it, which only an Editor can do." `(default)`                                      |
+| A Participant signs a file too large to check                                          | "This PDF is too large for the room to check your signature. An Editor can sign it." `(default)`              |
+| A Participant signs a protected file                                                   | "This PDF is protected, so the room can't check your signature. An Editor can sign it." `(default)`           |
+| A Participant signs a form that calculates                                             | "This form calculates its values, so the room can't check your signature. An Editor can sign it." `(default)` |
+| A Participant's signed file holds more                                                 | "This PDF couldn't be signed. Try again." `(default)`, logged with what the room found                        |
+| A change on a file certified for no changes                                            | "The person who certified this PDF doesn't allow changes." `(default)`                                        |
+| A mark on a file certified for filling in                                              | "The person who certified this PDF doesn't allow marks."                                                      |
+| A signed version could not be read                                                     | "The signed version couldn't be opened. Try again." `(default)`                                               |
