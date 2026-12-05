@@ -1,10 +1,16 @@
 'use client';
 
 // A page's text boxes in Editing (docs/specs/035-pdf-documents/editing-text.md "Text boxes"): each box outlined
-// faintly, a hairline in the chrome's line colour, the one under the pointer in its focus colour, at the box's own
-// angle. Text that can't be edited as text says so under the pointer. The outlines take no press of their own: a
+// faintly, a hairline in the page's own text-box colour clear of its text, the one under the pointer at 3:1, at the
+// box's own angle. Text that can't be edited as text says so under the pointer. The outlines take no press of their own: a
 // press reaches the page beneath. Nothing of the file is drawn as markup: geometry and LiveDoc's own words.
-import { PageView, type PageMatrix, type TextBox } from '@livedoc/pdf-documents';
+import {
+  PageView,
+  PDF_TEXT_BOX_GAP_PT,
+  TextBoxes,
+  type PageMatrix,
+  type TextBox,
+} from '@livedoc/pdf-documents';
 
 export const PDF_TEXT_BOX_UNREADABLE = "This text can't be edited as text.";
 
@@ -34,13 +40,13 @@ export function PdfPageTextBoxes({
           key={box.fragments[0]}
           data-pdf-text-box={box.fragments[0]}
           data-pdf-text-box-readable={box.readable ? 'true' : 'false'}
-          points={box.corners
+          points={TextBoxes.outline(box, PDF_TEXT_BOX_GAP_PT)
             .map((corner) => PageView.toView(matrix, corner))
             .map(({ x, y }) => `${x},${y}`)
             .join(' ')}
           vectorEffect="non-scaling-stroke"
           strokeWidth={1}
-          className="pointer-events-auto fill-transparent stroke-(--office-line) hover:stroke-(--office-focus)"
+          className="pointer-events-auto fill-transparent stroke-(--pdf-text-box) hover:stroke-(--pdf-text-box-hover)"
         >
           {box.readable ? null : <title>{PDF_TEXT_BOX_UNREADABLE}</title>}
         </polygon>

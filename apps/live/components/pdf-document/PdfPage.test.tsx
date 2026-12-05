@@ -1068,14 +1068,14 @@ describe('a page in Editing', () => {
     readable,
   });
 
-  it('outlines each text box at its place on the page', async () => {
+  it('outlines each text box at its place on the page, clear of its text', async () => {
     const { view } = await page('select', [], [], false, null, null, null, null, null, {
       editing: true,
       textBoxes: [box(3, true), box(9, false)],
     });
     const outlines = view.container.querySelectorAll('[data-pdf-text-box]');
     expect([...outlines].map((each) => each.getAttribute('data-pdf-text-box'))).toEqual(['3', '9']);
-    expect(outlines[0]!.getAttribute('points')).toBe('72,92 200,92 200,80 72,80');
+    expect(outlines[0]!.getAttribute('points')).toBe('70,94 202,94 202,78 70,78');
     expect(outlines[0]!.querySelector('title')).toBeNull();
     expect(outlines[1]!.querySelector('title')?.textContent).toBe(
       "This text can't be edited as text.",

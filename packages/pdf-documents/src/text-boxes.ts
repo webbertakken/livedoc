@@ -25,6 +25,9 @@ export const PDF_TEXT_LEADING_MAX = 2;
 /** (default) How far, as a share, a paragraph's leading may vary once it has one. */
 export const PDF_TEXT_LEADING_SLACK = 0.1;
 
+/** (default) How far a box's outline stands clear of its text, in points: a hairline never touching a glyph. */
+export const PDF_TEXT_BOX_GAP_PT = 2;
+
 // A gap wider than this, in ems, reads as a space between two fragments that hold none, whatever the reader read: half
 // a monospaced advance, past the side bearings a glyph's ink leaves.
 const SPACE_EM = 0.5;
@@ -315,6 +318,20 @@ export const TextBoxes = {
       ...inBlocks.flatMap((list) => geometryBoxes(list, segments, true)),
       ...geometryBoxes(rest, segments, false),
     ];
+  },
+
+  /** A box's corners moved `gap` points out along its own sides: where its outline is drawn. */
+  outline: (box: TextBox, gap: number): readonly PagePoint[] => {
+    const out = [
+      [-gap, -gap],
+      [gap, -gap],
+      [gap, gap],
+      [-gap, gap],
+    ] as const;
+    return box.corners.map((corner, at) => {
+      const { x, y } = intoFrame(corner, box.angle);
+      return outOfFrame({ x: x + out[at]![0], y: y + out[at]![1] }, box.angle);
+    });
   },
 
   /**

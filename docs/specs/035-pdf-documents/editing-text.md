@@ -37,7 +37,8 @@ Entering Editing groups each page's text into **text boxes**: lines and paragrap
 - **A person can always correct the grouping**: **Split box** at the caret, **Join boxes** on a selection of two or
   more. A split or a join changes nothing in the file until text is edited.
 - Boxes are outlined faintly in Editing, the one under the pointer more strongly, the one holding the caret with
-  handles: a hairline in the chrome's line colour, the one under the pointer in its focus colour `(default)`.
+  handles: a faint hairline `PDF_TEXT_BOX_GAP_PT` clear of the text, in the page's own colours (dark ones on Dark
+  pages), the one under the pointer at 3:1 against the page `(default)`.
   Leaving Editing shows the page as written.
 - **Grouping changes no file.** A box nobody edited is written back as the fragments it came from, untouched.
 - Text that is a picture (a scanned page) has no boxes ([Scans](scans.md#editing-a-scans-words)); text in a font that

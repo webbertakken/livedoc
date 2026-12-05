@@ -245,7 +245,13 @@ export type { PagePicture, PagePictureBytes, PagePictures } from './page-picture
 export { PageRules } from './page-rules';
 export { TextLook, type TextFace } from './text-look';
 export { TextFragment, type TextFragmentRead } from './text-fragment';
-export { TextBoxes, type PageTextBoxes, type TextBox, type TextBoxContext } from './text-boxes';
+export {
+  PDF_TEXT_BOX_GAP_PT,
+  TextBoxes,
+  type PageTextBoxes,
+  type TextBox,
+  type TextBoxContext,
+} from './text-boxes';
 export {
   FILL_MARKS,
   FILL_MARK_LABELS,

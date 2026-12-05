@@ -224,6 +224,16 @@ describe('text boxes by geometry', () => {
   });
 });
 
+describe('a text box’s outline', () => {
+  it('stands its gap clear of the text along the box’s own sides, at its angle', () => {
+    const [plain] = TextBoxes.group([upright('Hello', 72, 700)], none);
+    expect(TextBoxes.outline(plain!, 2)[0]).toEqual({ x: 70, y: 695.6 });
+    const [a, b, c, d] = plain!.corners.map(({ x, y }) => ({ x: -y, y: x }));
+    const turned: TextBox = { ...plain!, angle: 90, corners: [a!, b!, c!, d!] };
+    expect(TextBoxes.outline(turned, 2)[0]).toEqual({ x: -695.6, y: 70 });
+  });
+});
+
 describe('text boxes by tags', () => {
   it('boxes each block’s fragments, in the tags’ order, whatever their geometry', () => {
     const boxes = TextBoxes.group(
