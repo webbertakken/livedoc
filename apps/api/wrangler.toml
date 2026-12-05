@@ -14,6 +14,17 @@ compatibility_flags = ["nodejs_compat"]
 minify = true
 upload_source_maps = true
 
+# The mark faces a PDF's bake sets words in, served at GET /api/pdf/faces/<sha256> (docs/specs/035-pdf-documents/
+# files-print-and-sync.md "Repository sync"): written by scripts/mark-faces.ts before every build, held as the
+# worker's static assets (not its script), reached only through the worker, which answers no other key.
+[build]
+command = "node --import ../../scripts/ts-source-hooks.mjs scripts/mark-faces.ts"
+
+[assets]
+directory = ".mark-faces"
+binding = "MARK_FACES"
+run_worker_first = true
+
 # Bundle the share card's fonts (packages/render-png/fonts, Inter Regular and Bold) as raw bytes for the resvg PNG
 # renderer (docs/specs/013-workspace/share-link-previews.md): a Worker has no system fonts, so without this the card
 # draws shapes but no text.

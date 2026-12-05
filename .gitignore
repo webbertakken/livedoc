@@ -109,3 +109,6 @@ wrangler.preview.json
 /.office-debs/
 # The wider PDF corpus and the second renderer CI fetches and caches (packages/pdf-documents/scripts/fetch-pdf-corpus.sh)
 /.pdf-corpus/
+
+# The api's mark faces, written from the Fontsource packages before every build (apps/api/scripts/mark-faces.ts).
+/apps/api/.mark-faces/

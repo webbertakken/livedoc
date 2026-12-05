@@ -1,13 +1,14 @@
 // A PDF document's file as the command line writes it (docs/specs/035-pdf-documents/files-print-and-sync.md
 // "Repository sync"): its live changes and the revision they hold, read together, the stored file they stand on, and
-// the room's own bake of the two on this machine, so it writes the bytes a browser writes. Unchanged, the stored file
-// itself; a bake the command line cannot make (protected, a form that reckons, a face or picture the document's blobs
-// do not hold), the stored file, saying how many changes it lacks.
+// the room's own bake of the two on this machine, so it writes the bytes a browser writes, its mark faces from the
+// document's blobs or LiveDoc's own host. Unchanged, the stored file itself; a bake the command line cannot make
+// (protected, a form that reckons, a picture the document's blobs or a face the host do not hold), the stored file,
+// saying how many changes it lacks.
 
 import type { VerbContext } from '@livedoc/agent-verbs';
 import { ApiError } from '@livedoc/api-client';
 import { PDF_STORED_FILE_HEADER, revOfEtag } from '@livedoc/api-schema';
-import { isBlobKey, type BlobKey } from '@livedoc/document';
+import { blobKeyOf, isBlobKey, type BlobKey } from '@livedoc/document';
 import { pdfDigest, PdfLiveChanges } from '@livedoc/pdf-documents';
 import type { NativeTabRef } from './native-adapter';
 
@@ -43,6 +44,22 @@ async function blobOf(
   if (res.status === 404) return null;
   if (!res.ok) throw new ApiError(res.status, await res.text());
   return new Uint8Array(await res.arrayBuffer());
+}
+
+/**
+ * A mark face by its key, from LiveDoc's own host (files-print-and-sync.md "Repository sync", The mark faces), kept
+ * only when its bytes hash to its key; null where the host does not answer it, or answers other bytes.
+ */
+async function hostFace(ctx: VerbContext, key: string): Promise<Uint8Array<ArrayBuffer> | null> {
+  const res = await ctx.api.fetch(`/pdf/faces/${key}`);
+  if (!res.ok) {
+    ctx.log(`pdf-face-unanswered ${key.slice(0, 8)} status=${res.status}`);
+    return null;
+  }
+  const bytes = new Uint8Array(await res.arrayBuffer());
+  if ((await blobKeyOf(bytes)) === key) return bytes;
+  ctx.log(`pdf-face-mismatch ${key.slice(0, 8)}`);
+  return null;
 }
 
 /** How many changes the live changes hold (default): marks, field values, pages removed and pages turned. */
@@ -93,7 +110,8 @@ export async function readPdfBake(ctx: VerbContext, ref: NativeTabRef): Promise<
     stored: storedBytes,
     liveChanges: state,
     pictures,
-    faces: roomFaces((key) => blobOf(ctx, ref, key)),
+    // A face the document's blobs hold first, else the host's (the keys MARK_FACE_HASHES names alone).
+    faces: roomFaces(async (key) => (await blobOf(ctx, ref, key)) ?? hostFace(ctx, key)),
     log: ctx.log,
   });
   if (!baked.ok) {

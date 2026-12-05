@@ -2,8 +2,11 @@
 // "Repository sync"): the blob store, a PDF tab's live changes read with their revision, and the stored file replaced
 // through a judge that refuses as the room's does (live-editing-and-storage.md "Replacing the stored file").
 
+import { readFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
 import type { BlobKey } from '@livedoc/document';
 import { blobKeyOf } from '@livedoc/document';
+import { MARK_FACE_HASHES } from '@livedoc/pdf-documents/mark-face-hashes';
 import { Mark, PageName, PdfLiveChanges, PdfStoredReplacement } from '@livedoc/pdf-documents';
 
 /** A PDF tab's stored file and its live changes as one update. */
@@ -21,10 +24,13 @@ export type PdfHost = {
   refuseStored: { status: number; error: string } | null;
   // What storing bytes answers instead of storing them.
   refuseStore: { status: number; error: string } | null;
+  // Whether the host serves the mark faces (`GET /api/pdf/faces/:key`), and what it answers instead: a status, or
+  // other bytes than the key's.
+  faces: 'served' | 'tampered' | number;
 };
 
 export function pdfHost(): PdfHost {
-  return { blobs: new Map(), replaced: [], refuseStored: null, refuseStore: null };
+  return { blobs: new Map(), replaced: [], refuseStored: null, refuseStore: null, faces: 'served' };
 }
 
 /** Holds the bytes in the blob store; answers their key. */
@@ -58,12 +64,31 @@ export function highlight(tab: HostPdfTab, id = 'm1'): void {
 
 const json = (body: unknown, status = 200) => Response.json(body, { status });
 
-/** The blob store's own doors: held, stored whole (`PUT /files/:key`). */
+// The Fontsource files the editor ships, read where the PDF package installs them.
+const fromPdf = createRequire(
+  new URL('../../../../packages/pdf-documents/package.json', import.meta.url),
+);
+const FACE_FILES = new Map(Object.entries(MARK_FACE_HASHES).map(([file, key]) => [key, file]));
+
+/** The api's mark faces (files-print-and-sync.md "Repository sync", The mark faces). */
+function faceRoute(host: PdfHost, path: string): Response | undefined {
+  const face = /^\/pdf\/faces\/([^/]+)$/.exec(path);
+  if (!face) return undefined;
+  const file = FACE_FILES.get(face[1]!);
+  if (!file) return json({ error: 'face_not_found' }, 404);
+  if (typeof host.faces === 'number') return json({ error: 'faces_unavailable' }, host.faces);
+  if (host.faces === 'tampered') return new Response(new Uint8Array([1, 2, 3]));
+  return new Response(readFileSync(fromPdf.resolve(`@fontsource/${file}`)));
+}
+
+/** The blob store's own doors: held, stored whole (`PUT /files/:key`); and the api's mark faces. */
 export async function blobRoute(
   host: PdfHost,
   request: Request,
   path: string,
 ): Promise<Response | undefined> {
+  const face = faceRoute(host, path);
+  if (face) return face;
   const file = /^\/files\/([0-9a-f]{64})$/.exec(path);
   if (!file) return undefined;
   const key = file[1]!;
