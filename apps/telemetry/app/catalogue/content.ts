@@ -1888,6 +1888,15 @@ export const PDF_CERTIFICATE_SIGNATURES_ADDED = chart(
   { types: ['CertificateSignature.BB', 'CertificateSignature.BT'], rising: 'good' },
 );
 
+// signing.md "A time stamp alone": a PDF time-stamped by the host's authority, with no signer.
+export const PDF_TIME_STAMPS_ADDED = chart(
+  'Pdf',
+  'Added',
+  'PDFs Time-Stamped',
+  'A PDF document time-stamped by the host’s time stamp authority, with no signer, the time-stamped file becoming its stored file.',
+  { types: ['TimeStamp'], rising: 'good' },
+);
+
 export const PDF_CUSTOM_STAMPS_DELETED = chart(
   'Pdf',
   'Deleted',
@@ -2151,6 +2160,7 @@ export const PDF_DOCUMENTS: MetricStack = {
     PDF_REMEMBERED_ENTRIES_FORGOTTEN,
     PDF_FLATTENED,
     PDF_CERTIFICATE_SIGNATURES_ADDED,
+    PDF_TIME_STAMPS_ADDED,
     PDFS_EXPORTED,
     PDF_PAGE_DISPLAYS,
     PDF_VIEW_TURNS,

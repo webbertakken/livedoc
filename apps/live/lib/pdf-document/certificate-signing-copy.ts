@@ -143,3 +143,10 @@ export function coverLines(cover: SigningCover): string[] {
 
 /** A file chosen as a visible signature's graphic that is not one (signing.md "The visible appearance"). */
 export const GRAPHIC_REFUSED_COPY = 'Choose a PNG or JPEG picture of at most 1 MB.';
+
+/** A time stamp alone the authority did not answer (signing.md "A time stamp alone": Its dialog). */
+export const TIME_STAMP_NO_ANSWER = "The time stamp service didn't answer. Try again later.";
+
+/** What a time stamp alone proves, as its dialog says (signing.md "A time stamp alone": Its dialog). */
+export const timeStampProves = (authority: string): string =>
+  `A time stamp from ${authority} proves this PDF existed as it is now. It replaces the stored file, as signing does.`;

@@ -54,9 +54,8 @@ test('a PDF’s title row, menus and toolbar are its own, and follow the editing
   await expect(
     page.getByRole('menuitem', { name: 'Drawn signature', exact: true }),
   ).not.toHaveAttribute('aria-disabled', 'true');
-  const timeStamp = page.getByRole('menuitem', { name: 'Time stamp', exact: true });
-  await expect(timeStamp).toHaveAttribute('aria-disabled', 'true');
-  await expect(timeStamp).toHaveAccessibleDescription('Coming soon');
+  // signing.md "A time stamp alone": offered only where the host names an authority, and this host names none.
+  await expect(page.getByRole('menuitem', { name: 'Time stamp', exact: true })).toHaveCount(0);
   await page.keyboard.press('ArrowLeft');
   // An `edit` item is Editing's: not in Reviewing's menus.
   await expect(page.getByRole('menuitem', { name: 'Text box', exact: true })).toHaveCount(0);

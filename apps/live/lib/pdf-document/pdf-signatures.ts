@@ -2,6 +2,7 @@
 // panel"; reading-surface.md "The title row", "Notices"): the title row's chip, the signed notice, and each row of the
 // Signatures panel in words. A signature is intact, changed or can't be checked: never "trusted". Pure.
 import {
+  DOCUMENT_TIME_STAMP,
   PdfDate,
   type FileSignature,
   type Mark,
@@ -18,6 +19,7 @@ export const PDF_SIGNATURES_COPY = {
   problem: 'Signature problem',
   notChecked: 'LiveDoc hasn’t checked who issued this certificate.',
   noSigner: 'No signer can be shown',
+  noAuthority: 'A time stamp whose authority can’t be shown',
   signerClock: 'Time from the signer’s computer',
   timeStampUnchecked: 'Time stamp can’t be checked',
   reading: 'Checking signatures…',
@@ -96,6 +98,17 @@ export type SignatureRowWords = {
   readonly label: string;
 };
 
+/** Who it is by: the signer a certificate names, or, for a document time stamp, its authority. */
+function signedByOf({ encoding, signer, timeStamp }: FileSignature): string {
+  if (encoding === DOCUMENT_TIME_STAMP)
+    return timeStamp?.checked
+      ? `Time stamp by ${timeStamp.authority}`
+      : PDF_SIGNATURES_COPY.noAuthority;
+  return signer
+    ? `Signed by ${[signer.name, signer.organisation].filter(Boolean).join(', ')}`
+    : PDF_SIGNATURES_COPY.noSigner;
+}
+
 /** When it was signed: a checked time stamp's time and authority, else the signer's clock, said as which. */
 function whenOf(
   signature: FileSignature,
@@ -130,9 +143,7 @@ export function signatureRow(
     timeZone,
   });
   const { signer } = signature;
-  const signedBy = signer
-    ? `Signed by ${[signer.name, signer.organisation].filter(Boolean).join(', ')}`
-    : PDF_SIGNATURES_COPY.noSigner;
+  const signedBy = signedByOf(signature);
   const at = PdfDate.read(signature.time);
   const state = STATE[signature.check];
   return {

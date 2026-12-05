@@ -82,6 +82,11 @@ describe('signStoredFile', () => {
     expect(debugLog).toHaveBeenCalledWith(
       expect.stringMatching(/^\[pdf\] signed level=B-T bytes=7 /),
     );
+    sign.mockResolvedValueOnce({ ok: true, bytes: SIGNED, level: 'time-stamp' });
+    expect(await signStoredFile(deps, sign)).toBe('signed');
+    expect(debugLog).toHaveBeenCalledWith(
+      expect.stringMatching(/^\[pdf\] time-stamped bytes=7 ms=\d+$/),
+    );
     vi.mocked(deps.ask).mockClear();
     sign.mockResolvedValueOnce({ ok: false, reason: 'no_answer' });
     expect(await signStoredFile(deps, sign)).toBe('no_answer');

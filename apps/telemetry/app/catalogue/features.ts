@@ -1717,6 +1717,13 @@ export const PDF_CERTIFICATE_SIGNATURE_DIALOG_OPENED = opened(
   (t) => t === 'PdfDocumentCertificateSignatureDialog',
 );
 
+// Add a time stamp opened (docs/specs/035-pdf-documents/signing.md "A time stamp alone").
+export const PDF_TIME_STAMP_DIALOG_OPENED = opened(
+  'PDF Time Stamp Dialog',
+  'Add a time stamp opened on a PDF document, from Insert > Signature > Time stamp.',
+  (t) => t === 'PdfDocumentTimeStampDialog',
+);
+
 // Manage stamps opened (docs/specs/035-pdf-documents/custom-stamps.md "Managing them").
 export const PDF_MANAGE_STAMPS_DIALOG_OPENED = opened(
   'PDF Manage Stamps Dialog',
@@ -1779,6 +1786,7 @@ export const PANELS_OPENED: MetricStack = {
     PDF_SIGNATURE_DIALOG_OPENED,
     PDF_MANAGE_SIGNATURES_DIALOG_OPENED,
     PDF_CERTIFICATE_SIGNATURE_DIALOG_OPENED,
+    PDF_TIME_STAMP_DIALOG_OPENED,
     TEXT_DOCUMENT_CONTEXT_MENU_OPENED,
     SPREADSHEET_CONTEXT_MENU_OPENED,
     TEXT_DOCUMENT_MORE_FONTS_OPENED,

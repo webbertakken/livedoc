@@ -21,8 +21,8 @@ import { readThreads } from './read-threads';
 import { PdfReader, type Pdfium } from './reader';
 import type { FieldsShown } from './show-fields';
 import { signerCertificateBytes, signerOf } from './signer';
-import { checkSignatures } from './check-signature';
-import { timeStampOf } from './time-stamp-check';
+import { checkSignatures, signedContent } from './check-signature';
+import { DOCUMENT_TIME_STAMP, timeStampOf } from './time-stamp-check';
 import type { MarkFaceSource } from './typesetter';
 import { drawingCopy } from './drawing-copy';
 import { pictureFieldsOf } from './picture-fields';
@@ -296,9 +296,9 @@ export function pdfEngineOver(
       );
       // A trusted time stamp is read with its signature's check: one not checked yet has none to show.
       const stamps = await Promise.all(
-        held.map(({ contents }, at) =>
+        held.map(({ read, contents }, at) =>
           contents && at < PDF_MAX_SIGNATURES_CHECKED
-            ? timeStampOf(contents)
+            ? timeStampOf(contents, read.encoding, signedContent(read.byteRange, file))
             : Promise.resolve(null),
         ),
       );
@@ -306,7 +306,8 @@ export function pdfEngineOver(
         FileSignature.of(
           read,
           file.length,
-          contents ? signerOf(contents) : null,
+          // A document time stamp has no signer: the certificate it carries is its authority's.
+          contents && read.encoding !== DOCUMENT_TIME_STAMP ? signerOf(contents) : null,
           checks[at]!,
           stamps[at] ?? null,
         ),
