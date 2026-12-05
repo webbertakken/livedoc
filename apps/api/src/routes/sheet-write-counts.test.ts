@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import type { SheetWrite } from '@livedoc/sheets';
+import type { SheetJson, SheetWrite } from '@livedoc/sheets';
 import { workbookKit, type WorkbookKit } from './workbook-test-kit';
 
 // docs/specs/029-sheets/sheet-store.md "Changing a sheet": a sheet's cell count and bytes stay exact after every
@@ -41,7 +41,7 @@ async function countsWhole(w: SheetWrite): Promise<boolean> {
 
 beforeEach(async () => {
   kit = workbookKit();
-  const cells = [
+  const cells: SheetJson['cells'] = [
     { r: R(0), c: C(0), i: { s: 'Cost' } },
     { r: R(1), c: C(0), i: { n: 3 }, f: { b: true } },
     { r: R(2), c: C(1), i: { n: 7 }, n: 'Checked' },
