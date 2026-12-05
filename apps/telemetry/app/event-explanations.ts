@@ -1613,6 +1613,12 @@ export const EXACT: Readonly<Record<string, string>> = {
     'Someone opened File > Details in a text document, saying its owner, place, dates, format, size and counts.',
   'UI|Used|SpreadsheetDetails':
     'Someone opened File › Details in a spreadsheet, saying its owner, place, dates, format and sheets.',
+  'UI|Used|ManageFormEdit':
+    "Someone chose Tools › Manage Form › Edit Form in a spreadsheet, opening the open sheet's form to edit.",
+  'UI|Used|ManageFormLive':
+    "Someone chose Tools › Manage Form › Go to Live Form in a spreadsheet, opening the form's public link.",
+  'UI|Used|ManageFormSend':
+    "Someone chose Tools › Manage Form › Send Form in a spreadsheet, copying the form's public link.",
   'UI|Used|TextDocumentTabShown':
     "Someone showed another of a text document's tabs, from its outline or the keyboard.",
   'Tab|Created|Pdf': 'Someone added a PDF tab from the + menu, from a file on their computer.',

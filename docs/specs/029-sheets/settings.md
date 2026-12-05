@@ -48,7 +48,7 @@ A [spreadsheet](spreadsheet.md)'s own settings and the Tools and View items arou
   else depends on it ([Notification rules](#notification-rules)). **Comment Notifications** are LiveDoc's own: they
   open Settings at **Notifications**, where the account's mention and assignment emails are switched (D569).
 - **Accessibility**: [Accessibility settings](#accessibility-settings).
-- **Create a New Form** and **Activity Dashboard**: an Editor's, below.
+- **Create a New Form** and **Activity Dashboard**: an Editor's, below; **Manage Form**, below.
 
 ### Create a New Form
 
@@ -70,6 +70,25 @@ As Google's: a new form whose responses land in a new sheet of this spreadsheet,
   toast says "The form couldn't be made. Try again." (default, D584).
 - **This Browser**: dimmed with "Sync this spreadsheet to connect a form." (default, D585), as no form can connect
   to a spreadsheet kept only here.
+
+### Manage Form
+
+Google's Tools › Manage Form, for the form whose responses land on the open sheet
+([Plan links](plan-links.md#form-responses)); Google's Form menu (Alt+M) is this submenu, capture pending (default,
+D821). Its parity row is a gap, from Google's help rather than the reference capture, which has no form connected. Its items are dimmed while the open sheet takes no form's responses; a sheet taking several forms' acts on the
+first the spreadsheet connected (default, D821).
+
+- **Edit Form**: opens the form's document at its Form tab in a new browser tab, for anyone.
+- **Go to Live Form**: opens the form link in a new browser tab. Unpublished: "This form isn't published yet."; for
+  someone who may not edit the form's document, who is never sent its link: "Only the form's editors can open its
+  link."; a failed read: "The form couldn't be reached. Try again."
+- **Send Form**: copies the form link and says "Form link copied", as the board's Copy Form Link does; the same
+  refusals. Google's Send dialog is the form's own Share Form, a press away under Edit Form (default, D821).
+- **Unlink Form**: an Editor's, as the open sheet's tab menu's ([Plan links](plan-links.md#form-responses)).
+- Google's **Embed Form in a Webpage** and **Show Summary of Responses** are not offered: a form has neither an
+  embed nor a responses summary ([Forms](../030-forms/forms.md#out-of-scope)).
+- Telemetry: `UI · Used · ManageFormEdit`, `ManageFormLive` and `ManageFormSend`; Unlink Form counted as the tab
+  menu's.
 
 ### Activity Dashboard
 

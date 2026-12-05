@@ -491,6 +491,13 @@ const DATA_MENU = dataMenu(null);
 
 const TOOLS_MENU = menu('tools', 'Tools', [
   built('create-a-new-form', 'Create a New Form', 'edit'),
+  // Google's Form menu, for the open sheet's form (settings.md "Manage Form", D821).
+  submenu('manage-form', 'Manage Form', [
+    built('manage-form-edit', 'Edit Form', 'view'),
+    built('manage-form-live', 'Go to Live Form', 'view'),
+    built('manage-form-send', 'Send Form', 'view'),
+    built('manage-form-unlink', 'Unlink Form', 'edit'),
+  ]),
   SEPARATOR,
   submenu('spelling', 'Spelling', [
     built('spell-check', 'Spell Check', 'edit'),
