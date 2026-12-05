@@ -18,7 +18,9 @@ export function setCommentsView(view: CommentsView): void {
   choice.set(view);
 }
 
-export const useCommentsView = (): CommentsView => choice.use();
+// A hook by its own name: the React Compiler caches a member call (`choice.use()`) as a value and skips it later.
+const useChoice = choice.use;
+export const useCommentsView = (): CommentsView => useChoice();
 
 // For tests: forget the choice read so far.
 export const resetCommentsView = (): void => choice.reset();

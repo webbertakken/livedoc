@@ -15,6 +15,8 @@ export const HIDE_THE_MENUS = 'hide-the-menus';
 export const SHOW_OR_HIDE_THE_MENUS = 'show-or-hide-the-menus';
 
 const choice = browserChoice('livedoc:v2:spreadsheet-compact', ['off', 'on'] as const, 'off');
+// A hook by its own name: the React Compiler caches a member call (`choice.use()`) as a value and skips it later.
+const useCompactChoice = choice.use;
 
 function toggle(): void {
   const compact = choice.read() === 'off';
@@ -25,7 +27,7 @@ function toggle(): void {
 }
 
 export function useSpreadsheetCompact(): { compact: boolean; actions: OfficeActions } {
-  const compact = choice.use() === 'on';
+  const compact = useCompactChoice() === 'on';
   const actions = useMemo(
     (): OfficeActions => ({
       [HIDE_THE_MENUS]: { checked: compact, run: toggle },
