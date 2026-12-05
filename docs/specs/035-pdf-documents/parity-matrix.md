@@ -14,12 +14,12 @@ A row is done when it reads **built** (with its test) or **left out** (with Webb
 
 | Status                                             | Means                                                                            | Rows |
 | -------------------------------------------------- | -------------------------------------------------------------------------------- | ---- |
-| `specified`                                        | In, by the spec named                                                            | 80   |
-| `specified, in part`                               | In, but for the part its rule names as left out                                  | 40   |
+| `specified`                                        | In, by the spec named                                                            | 71   |
+| `specified, in part`                               | In, but for the part its rule names as left out                                  | 35   |
 | `left out (<ruling>)`                              | Not built, by the ruling or fork named                                           | 160  |
 | `not a function`                                   | Not a function of a PDF: installing, updating and troubleshooting Acrobat itself | 54   |
-| `built (<test>)`                                   | Built, with the test that proves it                                              | 49   |
-| `built, in part (<test>)`                          | Built, but for the part its rule names as left out                               | 11   |
+| `built (<test>)`                                   | Built, with the test that proves it                                              | 58   |
+| `built, in part (<test>)`                          | Built, but for the part its rule names as left out                               | 16   |
 | `built so far: <what> (<test>); the rest: Phase N` | The part named is built and proven; the rest lands in the phase named            | 9    |
 
 - Left out, by ruling: 7 `left out (C4)`, 1 `left out (F10)`, 1 `left out (F12)`, 50 `left out (F14)`, 101 `left out (F5)`.
@@ -322,10 +322,10 @@ A row is done when it reads **built** (with its test) or **left out** (with Webb
 
 | Topic                                      | Rule                                                                    | Mode      | Status                                                                                               | Spec                                            |
 | ------------------------------------------ | ----------------------------------------------------------------------- | --------- | ---------------------------------------------------------------------------------------------------- | ----------------------------------------------- |
-| Digital signatures overview                | A certificate signature over the file's bytes                           | Reviewing | specified                                                                                            | [Signing](signing.md#certificate-signatures)    |
-| E-signatures overview                      | A drawn signature: draw, type or upload                                 | Reviewing | specified                                                                                            | [Signing](signing.md#drawn-signatures)          |
+| Digital signatures overview                | A certificate signature over the file's bytes                           | Reviewing | built (`certificate-signing.test.ts`, `pdf-document-certificate-signing.spec.ts`)                    | [Signing](signing.md#certificate-signatures)    |
+| E-signatures overview                      | A drawn signature: draw, type or upload                                 | Reviewing | built (`pdf-document-drawn-signature.spec.ts`)                                                       | [Signing](signing.md#drawn-signatures)          |
 | Prepare for certified digital signing      | Certify with what may change afterwards                                 | Reviewing | built (`certificate-certify.test.ts`, `certified-changes.test.ts`, `pdf-document-certified.spec.ts`) | [Signing](signing.md#certified-files)           |
-| Permissions and limitations of signed PDFs | Reviewing keeps signatures valid; Editing breaks them and says so first | Reviewing | specified                                                                                            | [Signing](signing.md#changes-after-a-signature) |
+| Permissions and limitations of signed PDFs | Reviewing keeps signatures valid; Editing breaks them and says so first | Reviewing | built (`writing.test.ts`, `pdf-document-certified.spec.ts`, `pdf-document-edit-anyway.spec.ts`)      | [Signing](signing.md#changes-after-a-signature) |
 
 ## Request e-signatures
 
@@ -338,27 +338,27 @@ A row is done when it reads **built** (with its test) or **left out** (with Webb
 
 ## Manage digital signatures
 
-| Topic                                             | Rule                                                                                    | Mode      | Status                                                                       | Spec                                               |
-| ------------------------------------------------- | --------------------------------------------------------------------------------------- | --------- | ---------------------------------------------------------------------------- | -------------------------------------------------- |
-| Certify PDFs                                      | Certify a PDF                                                                           | Reviewing | built (`certificate-certify.test.ts`, `CertificateSignatureDialog.test.tsx`) | [Signing](signing.md#certified-files)              |
-| Compare signed document versions                  | View a signed version and compare it with now                                           | Viewing   | specified                                                                    | [Signing](signing.md#the-signatures-panel)         |
-| Validate digital signatures                       | Intact or not, what it covers, whom the certificate names, what LiveDoc has not checked | Viewing   | built (`pdf-document-signatures.spec.ts`)                                    | [Signing](signing.md#the-signatures-panel)         |
-| View signed and certified PDF portfolios          | Portfolios are kept untouched; their files are listed                                   |           | left out (F14)                                                               | [Document tools](document-tools.md#embedded-files) |
-| Set certificate trust level                       | A browser holds no list of trusted issuers; LiveDoc says it has not checked             |           | left out (F5)                                                                | [Signing](signing.md#the-signatures-panel)         |
-| Set preferences for validating digital signatures | The check is one fixed check, with no preferences                                       |           | left out (F5)                                                                | [Signing](signing.md#the-signatures-panel)         |
+| Topic                                             | Rule                                                                                    | Mode      | Status                                                                                        | Spec                                               |
+| ------------------------------------------------- | --------------------------------------------------------------------------------------- | --------- | --------------------------------------------------------------------------------------------- | -------------------------------------------------- |
+| Certify PDFs                                      | Certify a PDF                                                                           | Reviewing | built (`certificate-certify.test.ts`, `CertificateSignatureDialog.test.tsx`)                  | [Signing](signing.md#certified-files)              |
+| Compare signed document versions                  | View a signed version and compare it with now                                           | Viewing   | built so far: View signed version (`pdf-document-signed-version.spec.ts`); the rest: Phase 15 | [Signing](signing.md#the-signatures-panel)         |
+| Validate digital signatures                       | Intact or not, what it covers, whom the certificate names, what LiveDoc has not checked | Viewing   | built (`pdf-document-signatures.spec.ts`)                                                     | [Signing](signing.md#the-signatures-panel)         |
+| View signed and certified PDF portfolios          | Portfolios are kept untouched; their files are listed                                   |           | left out (F14)                                                                                | [Document tools](document-tools.md#embedded-files) |
+| Set certificate trust level                       | A browser holds no list of trusted issuers; LiveDoc says it has not checked             |           | left out (F5)                                                                                 | [Signing](signing.md#the-signatures-panel)         |
+| Set preferences for validating digital signatures | The check is one fixed check, with no preferences                                       |           | left out (F5)                                                                                 | [Signing](signing.md#the-signatures-panel)         |
 
 ## Fill and sign documents
 
-| Topic                                    | Rule                                                                                  | Mode      | Status             | Spec                                         |
-| ---------------------------------------- | ------------------------------------------------------------------------------------- | --------- | ------------------ | -------------------------------------------- |
-| E-sign agreements                        | Place a drawn signature or initials                                                   | Reviewing | specified          | [Signing](signing.md#drawn-signatures)       |
-| Add digital signatures                   | Sign with a certificate file read in the browser                                      | Reviewing | specified          | [Signing](signing.md#certificate-signatures) |
-| Personalize digital signatures           | The visible appearance: name, date, reason, place, a graphic                          | Reviewing | specified          | [Signing](signing.md#certificate-signatures) |
-| Modify e-signatures                      | Move, resize, delete and manage kept signatures                                       | Reviewing | specified          | [Signing](signing.md#drawn-signatures)       |
-| Add time stamps                          | A trusted time stamp on a signature, or alone, where the host configured an authority | Reviewing | specified, in part | [Signing](signing.md#certificate-signatures) |
-| Add verification information             | Verification information at signing or after, where the host configured an authority  | Reviewing | specified, in part | [Signing](signing.md#certificate-signatures) |
-| Set up roaming ID accounts               | Certificates held by a service                                                        |           | left out (C4)      | [Signing](signing.md)                        |
-| Manage certificates on directory servers | Certificate directory servers                                                         |           | left out (F5)      | [Signing](signing.md)                        |
+| Topic                                    | Rule                                                                                  | Mode      | Status                                                                                                       | Spec                                         |
+| ---------------------------------------- | ------------------------------------------------------------------------------------- | --------- | ------------------------------------------------------------------------------------------------------------ | -------------------------------------------- |
+| E-sign agreements                        | Place a drawn signature or initials                                                   | Reviewing | built (`pdf-document-drawn-signature.spec.ts`)                                                               | [Signing](signing.md#drawn-signatures)       |
+| Add digital signatures                   | Sign with a certificate file read in the browser                                      | Reviewing | built (`certificate-signing.test.ts`, `pdf-document-certificate-signing.spec.ts`)                            | [Signing](signing.md#certificate-signatures) |
+| Personalize digital signatures           | The visible appearance: name, date, reason, place, a graphic                          | Reviewing | built (`certificate-signing-visible.test.ts`, `pdf-document-certificate-signing.spec.ts`)                    | [Signing](signing.md#certificate-signatures) |
+| Modify e-signatures                      | Move, resize, delete and manage kept signatures                                       | Reviewing | built (`pdf-document-drawn-signature.spec.ts`)                                                               | [Signing](signing.md#drawn-signatures)       |
+| Add time stamps                          | A trusted time stamp on a signature, or alone, where the host configured an authority | Reviewing | built, in part (`certificate-signing-time-stamp.test.ts`, `pdf-document-certificate-time-stamp.spec.ts`)     | [Signing](signing.md#certificate-signatures) |
+| Add verification information             | Verification information at signing or after, where the host configured an authority  | Reviewing | built, in part (`certificate-signing-verification.test.ts`, `pdf-document-verification-information.spec.ts`) | [Signing](signing.md#certificate-signatures) |
+| Set up roaming ID accounts               | Certificates held by a service                                                        |           | left out (C4)                                                                                                | [Signing](signing.md)                        |
+| Manage certificates on directory servers | Certificate directory servers                                                         |           | left out (F5)                                                                                                | [Signing](signing.md)                        |
 
 ## PDF Spaces
 
@@ -428,13 +428,13 @@ A row is done when it reads **built** (with its test) or **left out** (with Webb
 
 ## Forms: share
 
-| Topic                               | Rule                                                  | Mode      | Status                                                                                        | Spec                                                      |
-| ----------------------------------- | ----------------------------------------------------- | --------- | --------------------------------------------------------------------------------------------- | --------------------------------------------------------- |
-| Share PDF forms                     | Share the document; a Participant fills and signs     | Files     | built so far: shared, a Participant fills (`pdf-document-fields.spec.ts`); the rest: Phase 11 | [PDF document](pdf-document.md#share-roles)               |
-| Track shared PDF forms              | Collecting many people's answers is a Form tab's work |           | left out (F5)                                                                                 | [Fields](fields.md#field-data)                            |
-| Send PDF forms for e-signature      | Sending a document out for signature                  |           | left out (C4)                                                                                 | [Signing](signing.md)                                     |
-| Share certified copies of PDF forms | Certify, then share the document                      | Reviewing | specified, in part                                                                            | [Signing](signing.md#certified-files)                     |
-| Print PDF forms                     | Print with field values or blank                      | Viewing   | built (`pdf-print.test.ts`, `PdfPrintDialog.test.tsx`, `pdf-document-print.spec.ts`)          | [Files, print and sync](files-print-and-sync.md#printing) |
+| Topic                               | Rule                                                  | Mode      | Status                                                                               | Spec                                                      |
+| ----------------------------------- | ----------------------------------------------------- | --------- | ------------------------------------------------------------------------------------ | --------------------------------------------------------- |
+| Share PDF forms                     | Share the document; a Participant fills and signs     | Files     | built (`pdf-document-fields.spec.ts`, `pdf-document-certificate-signing.spec.ts`)    | [PDF document](pdf-document.md#share-roles)               |
+| Track shared PDF forms              | Collecting many people's answers is a Form tab's work |           | left out (F5)                                                                        | [Fields](fields.md#field-data)                            |
+| Send PDF forms for e-signature      | Sending a document out for signature                  |           | left out (C4)                                                                        | [Signing](signing.md)                                     |
+| Share certified copies of PDF forms | Certify, then share the document                      | Reviewing | built, in part (`pdf-document-certified.spec.ts`)                                    | [Signing](signing.md#certified-files)                     |
+| Print PDF forms                     | Print with field values or blank                      | Viewing   | built (`pdf-print.test.ts`, `PdfPrintDialog.test.tsx`, `pdf-document-print.spec.ts`) | [Files, print and sync](files-print-and-sync.md#printing) |
 
 ## Share documents
 
@@ -529,15 +529,15 @@ A row is done when it reads **built** (with its test) or **left out** (with Webb
 
 ## Digital IDs
 
-| Topic                          | Rule                                                                                                                       | Mode      | Status             | Spec                                         |
-| ------------------------------ | -------------------------------------------------------------------------------------------------------------------------- | --------- | ------------------ | -------------------------------------------- |
-| Digital ID overview            | A person's own certificate file; stores and tokens are left out                                                            | Reviewing | specified, in part | [Signing](signing.md#certificate-signatures) |
-| Digital ID protection          | The certificate file never leaves the browser and its key is dropped                                                       | Reviewing | specified          | [Signing](signing.md#certificate-signatures) |
-| Create self-signed digital IDs | LiveDoc issues no certificates; a person brings their own                                                                  |           | left out (C4)      | [Signing](signing.md)                        |
-| Set a default digital ID       | No certificate is kept, so none is a default                                                                               |           | left out (F5)      | [Signing](signing.md#certificate-signatures) |
-| Register digital IDs           | A certificate file is chosen each time a person signs; keeping one registered, roaming IDs, stores and tokens are left out | Reviewing | specified, in part | [Signing](signing.md#certificate-signatures) |
-| Delete digital IDs             | No certificate is kept, so none is deleted                                                                                 |           | left out (F5)      | [Signing](signing.md#certificate-signatures) |
-| Manage digital ID passwords    | A certificate file's password is its own program's to change                                                               |           | left out (F5)      | [Signing](signing.md#certificate-signatures) |
+| Topic                          | Rule                                                                                                                       | Mode      | Status                                                                                     | Spec                                         |
+| ------------------------------ | -------------------------------------------------------------------------------------------------------------------------- | --------- | ------------------------------------------------------------------------------------------ | -------------------------------------------- |
+| Digital ID overview            | A person's own certificate file; stores and tokens are left out                                                            | Reviewing | built, in part (`certificate-signing.test.ts`, `pdf-document-certificate-signing.spec.ts`) | [Signing](signing.md#certificate-signatures) |
+| Digital ID protection          | The certificate file never leaves the browser and its key is dropped                                                       | Reviewing | built (`certificate-signing.test.ts`)                                                      | [Signing](signing.md#certificate-signatures) |
+| Create self-signed digital IDs | LiveDoc issues no certificates; a person brings their own                                                                  |           | left out (C4)                                                                              | [Signing](signing.md)                        |
+| Set a default digital ID       | No certificate is kept, so none is a default                                                                               |           | left out (F5)                                                                              | [Signing](signing.md#certificate-signatures) |
+| Register digital IDs           | A certificate file is chosen each time a person signs; keeping one registered, roaming IDs, stores and tokens are left out | Reviewing | built, in part (`pdf-document-certificate-signing.spec.ts`)                                | [Signing](signing.md#certificate-signatures) |
+| Delete digital IDs             | No certificate is kept, so none is deleted                                                                                 |           | left out (F5)                                                                              | [Signing](signing.md#certificate-signatures) |
+| Manage digital ID passwords    | A certificate file's password is its own program's to change                                                               |           | left out (F5)                                                                              | [Signing](signing.md#certificate-signatures) |
 
 ## Redact PDFs
 
