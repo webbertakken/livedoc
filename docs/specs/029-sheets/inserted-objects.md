@@ -170,6 +170,8 @@ value in a cell"); `IMAGE()` shows one from an address instead (S4; [Imports fro
   `<document address>?range=<A1 range>#t=<tab id>`, and says "Link copied". Opening that address opens the tab with
   the range selected once the sheet is drawn, the range scrolled into view, and takes the range out of the address; a
   range past the sheet's edge selects what of it is on the sheet (default, D641).
+- A row header's **View More Row Actions › Get Link to This Range**, for every role, copies the same address for the
+  selected rows, their whole width as the range (`?range=A2:Z4`), and says "Link copied" (default, D803).
 
 ### HYPERLINK
 
@@ -243,6 +245,7 @@ resize, alt text, replacement or delete of an image over cells, and each alt tex
 - **D641** Get Link to This Cell copies `<document address>?range=<A1 range>#t=<tab id>` (the range in the query, as
   the editor rewrites its fragment to the tab's pin); opening it selects the range on that tab, cut to the sheet's
   edge (default).
+- **D803** Get Link to This Range: The selected rows' whole width as the range, as Get Link to This Cell's address (default).
 - **D642** A file's links: XLSX `hyperlinks`, one per linked cell, ODF the cell's one paragraph wholly a `text:a`;
   within the workbook by the sheet's name (standard-mapping.md "Links in the file") (default).
 - **D623** An image over cells is one of its sheet's objects, placed at the active cell at its natural size scaled to

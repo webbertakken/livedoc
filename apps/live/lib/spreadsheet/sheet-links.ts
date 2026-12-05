@@ -33,6 +33,8 @@ export const REMOVE_LINK = 'remove-link';
 export const COPY_LINK = 'copy-link';
 /** View More Cell Actions › Get Link to This Cell. */
 export const GET_LINK_TO_CELL = 'get-link-to-cell';
+/** View More Row Actions › Get Link to This Range: the same, for the selected rows (D803). */
+export const GET_LINK_TO_RANGE = 'get-link-to-range';
 /** Alt+Enter (keyboard-shortcuts.md "Navigate the spreadsheet"). */
 export const OPEN_HYPERLINK = 'open-hyperlink';
 

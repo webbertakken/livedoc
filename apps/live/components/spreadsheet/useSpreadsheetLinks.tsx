@@ -31,6 +31,7 @@ import {
   COPY_LINK,
   EDIT_LINK,
   GET_LINK_TO_CELL,
+  GET_LINK_TO_RANGE,
   INSERT_LINK,
   LINK_COPIED,
   linkSheets,
@@ -200,6 +201,7 @@ export function useSpreadsheetLinks(
   const actions = useMemo((): OfficeActions => {
     const reading: OfficeActions = {
       [GET_LINK_TO_CELL]: { run: getLinkToCell },
+      [GET_LINK_TO_RANGE]: { run: getLinkToCell },
       ...(target
         ? {
             [OPEN_LINK]: { run: () => follow(target) },

@@ -81,6 +81,19 @@ test('links cells to an address and a range, opens, copies and removes them', as
   await expect(nameBoxValue(page)).toHaveValue('C3:D5');
   expect(page.url()).not.toContain('range=');
 
+  // A row header's Get Link to This Range copies the selected rows, their whole width (D803).
+  await select(page, 'A4:Z5');
+  const row4 = await page
+    .locator('[role="rowheader"][aria-rowindex="4"]:not(.sr-only *)')
+    .boundingBox();
+  await page.mouse.click(row4!.x + row4!.width / 2, row4!.y + row4!.height / 2, {
+    button: 'right',
+  });
+  await page.getByRole('menuitem', { name: 'View More Row Actions' }).click();
+  await page.getByRole('menuitem', { name: 'Get Link to This Range' }).click();
+  const rows = await page.evaluate(() => navigator.clipboard.readText());
+  expect(rows).toMatch(/\?range=A4:[A-Z]+5#t=/);
+
   // Remove Link leaves the text.
   await select(page, 'B2');
   await card.getByRole('button', { name: 'Remove Link' }).click();
