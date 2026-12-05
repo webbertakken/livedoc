@@ -81,7 +81,9 @@ export function pdfCommentsSummary(
       row.deleted || row.place === undefined
         ? (row.goneLine ?? ON_DELETED_CONTENT)
         : headingOf(row.place, context.pages);
-    byPage.set(heading, [...(byPage.get(heading) ?? []), threadOf(row, context)]);
+    const list = byPage.get(heading);
+    if (list) list.push(threadOf(row, context));
+    else byPage.set(heading, [threadOf(row, context)]);
   }
   const sections: SummarySection[] = [...byPage].map(([heading, each]) => ({
     heading,

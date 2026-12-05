@@ -82,7 +82,9 @@ export function fitColumnsWrite(
   const byPx = new Map<number, string[]>();
   for (const [c, px] of fittedWidths(wb, sheetId, cols)) {
     const id = sheet.layout.cols[c]!;
-    byPx.set(px, [...(byPx.get(px) ?? []), id]);
+    const list = byPx.get(px);
+    if (list) list.push(id);
+    else byPx.set(px, [id]);
   }
   if (byPx.size === 0) return null;
   return {

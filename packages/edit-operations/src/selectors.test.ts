@@ -302,6 +302,19 @@ describe('parseSelector and reachableFrom', () => {
     expect([...reachableFrom(loop, 'x', 'downstream')]).toEqual(['y']);
     expect([...reachableFrom(loop, 'x', 'upstream')]).toEqual(['y']);
   });
+
+  it('follows every arrow out of a fork', () => {
+    const arrow = (id: string, from: string, to: string) =>
+      ({
+        id,
+        type: 'arrow',
+        from: { kind: 'pinned', elementId: from, anchor: 'e' },
+        to: { kind: 'pinned', elementId: to, anchor: 'w' },
+      }) as Element;
+    const fork = [arrow('a', 'x', 'y'), arrow('b', 'x', 'z')];
+    expect([...reachableFrom(fork, 'x', 'downstream')]).toEqual(['y', 'z']);
+    expect([...reachableFrom(fork, 'z', 'upstream')]).toEqual(['x']);
+  });
 });
 
 // An `id:"…"` ref names one full id: once that element is gone it names nothing, never the longer id it prefixes.

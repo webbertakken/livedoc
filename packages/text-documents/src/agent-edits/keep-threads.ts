@@ -64,7 +64,9 @@ export function threadsTheFileLacks(doc: Y.Doc, document: TextDocument): Threads
     const first = thread.comments[0];
     if (!first) continue;
     const key = commentKey(first);
-    owed.set(key, [...(owed.get(key) ?? []), thread]);
+    const list = owed.get(key);
+    if (list) list.push(thread);
+    else owed.set(key, [thread]);
   }
   const tab = liveTabList(doc)[0]!.id;
   const paragraphs = paragraphElementsOf(tabFragment(doc, tab));

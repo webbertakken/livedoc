@@ -179,7 +179,11 @@ export function estimateNoteSizes(
   minSample = MIN_CLASS_SIZE_SAMPLE,
 ): Map<number, number> {
   const byClass = new Map<number, Box[]>();
-  for (const b of boxes) byClass.set(b.classId, [...(byClass.get(b.classId) ?? []), b]);
+  for (const b of boxes) {
+    const list = byClass.get(b.classId);
+    if (list) list.push(b);
+    else byClass.set(b.classId, [b]);
+  }
   const sizes = new Map<number, number>();
   for (const [classId, group] of byClass) {
     const plausible = group.filter((g) => isPlausibleNote(g, noiseFloor));

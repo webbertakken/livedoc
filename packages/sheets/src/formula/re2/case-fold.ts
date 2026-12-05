@@ -37,7 +37,9 @@ function buildOrbits(): Map<number, readonly number[]> {
   const members = new Map<number, number[]>();
   for (const cp of parent.keys()) {
     const r = root(cp);
-    members.set(r, [...(members.get(r) ?? []), cp]);
+    const list = members.get(r);
+    if (list) list.push(cp);
+    else members.set(r, [cp]);
   }
   const orbits = new Map<number, readonly number[]>();
   for (const group of members.values()) for (const cp of group) orbits.set(cp, group);

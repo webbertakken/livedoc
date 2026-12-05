@@ -69,7 +69,11 @@ export function PdfThumbnails({
   const peers = usePdfPresencePeers(tabId);
   const here = useMemo(() => {
     const out = new Map<string, PdfPresencePeer[]>();
-    for (const peer of peers) out.set(peer.place.page, [...(out.get(peer.place.page) ?? []), peer]);
+    for (const peer of peers) {
+      const list = out.get(peer.place.page);
+      if (list) list.push(peer);
+      else out.set(peer.place.page, [peer]);
+    }
     return out;
   }, [peers]);
 

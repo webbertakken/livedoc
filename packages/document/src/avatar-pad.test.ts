@@ -26,7 +26,9 @@ describe('the Avatar Pad drawing', () => {
       expect(p.x + p.width).toBeLessThanOrEqual(AVATAR_PAD_GRID.width);
       expect(p.y).toBeGreaterThanOrEqual(0);
       expect(p.y).toBeLessThan(AVATAR_PAD_GRID.height);
-      rows.set(p.y, [...(rows.get(p.y) ?? []), [p.x, p.x + p.width]]);
+      const list = rows.get(p.y);
+      if (list) list.push([p.x, p.x + p.width]);
+      else rows.set(p.y, [[p.x, p.x + p.width]]);
     }
     for (const spans of rows.values()) {
       const sorted = [...spans].sort((a, b) => a[0] - b[0]);

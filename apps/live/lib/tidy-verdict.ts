@@ -155,7 +155,9 @@ function lanesRearranged(
     const groups = new Map<string, BoxedElement[]>();
     for (const h of holders) {
       const key = `${Math.round(h[axis] / LANE_SLACK)}:${Math.round(h[len] / LANE_SLACK)}`;
-      groups.set(key, [...(groups.get(key) ?? []), h]);
+      const list = groups.get(key);
+      if (list) list.push(h);
+      else groups.set(key, [h]);
     }
     for (const group of groups.values()) {
       if (group.length < 2) continue;

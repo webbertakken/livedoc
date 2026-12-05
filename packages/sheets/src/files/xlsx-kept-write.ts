@@ -191,7 +191,9 @@ export class XlsxKeptWriter {
     for (const item of this.items) {
       if (item.place !== 'cell-text') continue;
       const key = `${item.at.sheet},${item.at.r},${item.at.c}`;
-      this.runs.set(key, [...(this.runs.get(key) ?? []), item]);
+      const list = this.runs.get(key);
+      if (list) list.push(item);
+      else this.runs.set(key, [item]);
     }
   }
 

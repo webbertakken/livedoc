@@ -88,7 +88,9 @@ function pageThreads(pdf: PDF, entries: readonly PdfObject[], page: PageName): F
     const target = byObject.get(irt.objectNumber);
     if (!target || (rt !== undefined && rt !== 'R')) continue;
     const into = r.dict.has('StateModel') ? states : replies;
-    into.set(target.name, [...(into.get(target.name) ?? []), r]);
+    const list = into.get(target.name);
+    if (list) list.push(r);
+    else into.set(target.name, [r]);
   }
   const threads: FileThread[] = [];
   for (const r of read) {

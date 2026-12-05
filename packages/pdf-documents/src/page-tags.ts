@@ -55,7 +55,9 @@ function runsOf(page: PageText, marked: Int32Array): Map<number, TextSpan[]> {
     if (id >= 0 && open?.id === id) open.run[1] = at + 1;
     else if (id >= 0) {
       open = { id, run: [at, at + 1] };
-      runs.set(id, [...(runs.get(id) ?? []), open.run]);
+      const list = runs.get(id);
+      if (list) list.push(open.run);
+      else runs.set(id, [open.run]);
     } else if (drawn(page, at)) open = null;
   }
   return runs;

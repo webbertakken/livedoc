@@ -161,6 +161,7 @@ export default defineConfig({
     // The repo's own rules (./plugin.ts).
     'livedoc/no-native-title': 'error',
     'livedoc/no-raw-icon-svg': 'error',
+    'livedoc/no-copying-append': 'error',
   },
   overrides: [
     {

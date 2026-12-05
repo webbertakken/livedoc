@@ -58,7 +58,9 @@ export function printStructure(
       const item = page.items[index]!;
       const picture = pictureAt(doc, pos);
       if (picture !== null && item.kind === 'picture') {
-        figures.set(picture, [...(figures.get(picture) ?? []), ref]);
+        const list = figures.get(picture);
+        if (list) list.push(ref);
+        else figures.set(picture, [ref]);
         noteFigure(drawn, $pos, picture);
         return;
       }

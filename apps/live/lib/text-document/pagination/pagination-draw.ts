@@ -239,7 +239,11 @@ export function columnPlaces(
     const next = starts[q + 1];
     const last = next ? (next.line > 0 ? next.block : next.block - 1) : blockCount - 1;
     const byBlock = new Map<number, { line: number; column: number }[]>();
-    for (const c of start.columns ?? []) byBlock.set(c.block, [...(byBlock.get(c.block) ?? []), c]);
+    for (const c of start.columns ?? []) {
+      const list = byBlock.get(c.block);
+      if (list) list.push(c);
+      else byBlock.set(c.block, [c]);
+    }
     let column = 0;
     let section = sectionOf[start.block];
     for (let b = start.block; b <= last; b++) {

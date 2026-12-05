@@ -200,7 +200,11 @@ export function PdfPages({
   }, [peers]);
   const draftsByPage = useMemo(() => {
     const out = new Map<string, PdfPeerDraft[]>();
-    for (const draft of drafts) out.set(draft.page, [...(out.get(draft.page) ?? []), draft]);
+    for (const draft of drafts) {
+      const list = out.get(draft.page);
+      if (list) list.push(draft);
+      else out.set(draft.page, [draft]);
+    }
     return out;
   }, [drafts]);
 

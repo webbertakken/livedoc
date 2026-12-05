@@ -166,7 +166,11 @@ export function readOdsFilter(filter: XmlElement, range: GridRange): FileFilterC
   for (const e of and) {
     if (isCondition(e)) {
       const f = field(e);
-      if (inRange(f)) conditions.set(f, [...(conditions.get(f) ?? []), e]);
+      if (inRange(f)) {
+        const list = conditions.get(f);
+        if (list) list.push(e);
+        else conditions.set(f, [e]);
+      }
       continue;
     }
     if (e.uri !== TABLE || e.local !== 'filter-or') continue;

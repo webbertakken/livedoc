@@ -80,7 +80,11 @@ function layoutBranch(
   for (const k of kidsOf(ctx.tree, node.id)) {
     const side = sides?.get(k.id) ?? ctx.sideOf(node, flow, k);
     if (isPlaced(k)) placed.push({ node: k, flow: mindFlowOn(k, side) });
-    else bySide.set(side, [...(bySide.get(side) ?? []), k]);
+    else {
+      const list = bySide.get(side);
+      if (list) list.push(k);
+      else bySide.set(side, [k]);
+    }
   }
   for (const side of MIND_SIDES) {
     const kids = bySide.get(side);

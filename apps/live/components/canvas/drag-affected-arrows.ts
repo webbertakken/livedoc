@@ -32,8 +32,11 @@ export function buildArrowLinks(elements: readonly Element[]): ArrowLinks {
   const index = buildElementIndex(elements as Element[]);
   const dependants = new Map<string, string[]>();
   const rects = new Map<string, Rect>();
-  const depend = (on: string, arrowId: string) =>
-    dependants.set(on, [...(dependants.get(on) ?? []), arrowId]);
+  const depend = (on: string, arrowId: string) => {
+    const list = dependants.get(on);
+    if (list) list.push(arrowId);
+    else dependants.set(on, [arrowId]);
+  };
   for (const el of elements) {
     if (el.type !== 'arrow') continue;
     for (const end of [el.from, el.to]) {

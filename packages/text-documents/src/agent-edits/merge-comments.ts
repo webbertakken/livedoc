@@ -64,7 +64,9 @@ export function pairThreads(
   const queues = new Map<string, number[]>();
   b.forEach((t, j) => {
     const key = threadKey(t.thread);
-    queues.set(key, [...(queues.get(key) ?? []), j]);
+    const list = queues.get(key);
+    if (list) list.push(j);
+    else queues.set(key, [j]);
   });
   const pairs = new Map<number, number>();
   a.forEach((t, i) => {

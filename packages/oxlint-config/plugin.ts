@@ -1,4 +1,5 @@
 import { definePlugin, defineRule } from '@oxlint/plugins';
+import { COPYING_APPEND } from '@livedoc/oxlint-config/copying-append';
 import { NATIVE_TITLE } from '@livedoc/oxlint-config/native-title';
 import { RAW_ICON_SVG } from '@livedoc/oxlint-config/raw-svg';
 
@@ -20,5 +21,6 @@ export default definePlugin({
   rules: {
     'no-native-title': restrict(NATIVE_TITLE),
     'no-raw-icon-svg': restrict(RAW_ICON_SVG),
+    'no-copying-append': restrict(COPYING_APPEND),
   },
 });

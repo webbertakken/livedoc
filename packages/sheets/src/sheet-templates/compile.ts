@@ -239,7 +239,11 @@ export function designWrite(
   for (const b of design.blocks)
     if (b.kind === 'table') heights.set(b.at[0], Math.max(HEAD_ROW_PX, size.height));
   const byPx = new Map<number, string[]>();
-  for (const [i, px] of heights) byPx.set(px, [...(byPx.get(px) ?? []), rowIds[i]!]);
+  for (const [i, px] of heights) {
+    const list = byPx.get(px);
+    if (list) list.push(rowIds[i]!);
+    else byPx.set(px, [rowIds[i]!]);
+  }
   for (const [px, ids] of byPx) changes.push({ k: 'size', axis: 'r', ids, px });
 
   // Widths, grown with the cell size (a Roomy sheet's columns are wider too).

@@ -321,7 +321,9 @@ export function planAdoption(
     }
     const documentId = file.appProperties[DRIVE_PROP_DOCUMENT_ID];
     if (!documentId || snapshot.items.has(itemKey('document', documentId))) continue;
-    claims.set(documentId, [...(claims.get(documentId) ?? []), file]);
+    const list = claims.get(documentId);
+    if (list) list.push(file);
+    else claims.set(documentId, [file]);
   }
   const ambiguous: string[] = [];
   for (const [documentId, claimants] of claims) {

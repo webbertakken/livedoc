@@ -126,8 +126,11 @@ export function peerPreviewIds(): string[] {
 export function applyOverlay(elements: readonly Element[], overlay: DragOverlay): Element[] {
   const out: Element[] = [];
   const pending = new Map<string | null, Element[]>();
-  for (const { el, after } of overlay.added)
-    pending.set(after, [...(pending.get(after) ?? []), el]);
+  for (const { el, after } of overlay.added) {
+    const list = pending.get(after);
+    if (list) list.push(el);
+    else pending.set(after, [el]);
+  }
   const drain = (key: string | null) => {
     const queue = pending.get(key);
     if (!queue) return;

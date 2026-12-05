@@ -165,14 +165,16 @@ export async function picturesPlaced(
     }
     placed += 1;
     if ('cell' in p.place) {
-      const own = cells.get(p.sheetId) ?? [];
-      cells.set(p.sheetId, [...own, { ...p.place.cell, imageId: answer.imageId }]);
+      const own = cells.get(p.sheetId);
+      const cell = { ...p.place.cell, imageId: answer.imageId };
+      if (own) own.push(cell);
+      else cells.set(p.sheetId, [cell]);
       return;
     }
-    images.set(p.sheetId, [
-      ...(images.get(p.sheetId) ?? []),
-      { ...p.place.image, imageId: answer.imageId },
-    ]);
+    const own = images.get(p.sheetId);
+    const image = { ...p.place.image, imageId: answer.imageId };
+    if (own) own.push(image);
+    else images.set(p.sheetId, [image]);
   });
   return {
     sheets: sheets.map((sheet) => {

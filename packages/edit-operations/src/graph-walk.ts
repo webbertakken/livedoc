@@ -18,7 +18,9 @@ export function reachableFrom(
       direction === 'downstream'
         ? [el.from.elementId, el.to.elementId]
         : [el.to.elementId, el.from.elementId];
-    next.set(a, [...(next.get(a) ?? []), b]);
+    const list = next.get(a);
+    if (list) list.push(b);
+    else next.set(a, [b]);
   }
   const seen = new Set<ElementId>([start]);
   const queue = [start];

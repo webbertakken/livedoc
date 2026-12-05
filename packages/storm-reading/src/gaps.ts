@@ -145,7 +145,9 @@ export function findGaps(
     const key = comparableWords(note.words);
     if (!key) continue;
     const id = `${note.kind}\u0000${key}`;
-    groups.set(id, [...(groups.get(id) ?? []), note]);
+    const list = groups.get(id);
+    if (list) list.push(note);
+    else groups.set(id, [note]);
   }
   for (const group of groups.values())
     if (group.length > 1)

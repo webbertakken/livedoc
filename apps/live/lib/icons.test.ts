@@ -74,7 +74,11 @@ describe('icon categories', () => {
     // stickers.test.ts holds them to the same rule against their own groups.
     const seen = new Map<string, string[]>();
     for (const cat of ICON_CATEGORIES) {
-      for (const id of cat.iconIds) seen.set(id, [...(seen.get(id) ?? []), cat.id]);
+      for (const id of cat.iconIds) {
+        const list = seen.get(id);
+        if (list) list.push(cat.id);
+        else seen.set(id, [cat.id]);
+      }
     }
     const orphans = getLineArtIconCatalog()
       .map((i) => i.id)

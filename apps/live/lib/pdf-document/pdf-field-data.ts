@@ -98,8 +98,11 @@ export function valuesToImport(
   entries: readonly FieldDataEntry[],
 ): { readonly set: PdfFieldImported[]; readonly skipped: string[] } {
   const placesOf = new Map<string, PageField[]>();
-  for (const field of pages.flat())
-    placesOf.set(field.name, [...(placesOf.get(field.name) ?? []), field]);
+  for (const field of pages.flat()) {
+    const list = placesOf.get(field.name);
+    if (list) list.push(field);
+    else placesOf.set(field.name, [field]);
+  }
   const set: PdfFieldImported[] = [];
   const skipped: string[] = [];
   const done = new Set<string>();

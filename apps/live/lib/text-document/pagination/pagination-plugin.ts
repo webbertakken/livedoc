@@ -664,11 +664,12 @@ function withLineNumbers(
   const gapsInside = new Map<number, { line: number; gap: number }[]>();
   const crosses = new Map<number, CrossColumns>();
   pagination.starts.forEach((start, q) => {
-    if (q > 0 && !start.carried && start.line > 0)
-      gapsInside.set(start.block, [
-        ...(gapsInside.get(start.block) ?? []),
-        { line: start.line, gap: round(start.gap) },
-      ]);
+    if (q > 0 && !start.carried && start.line > 0) {
+      const gap = { line: start.line, gap: round(start.gap) };
+      const gaps = gapsInside.get(start.block);
+      if (gaps) gaps.push(gap);
+      else gapsInside.set(start.block, [gap]);
+    }
     for (const cross of start.crosses ?? []) {
       const inset = sectionInset(
         first,

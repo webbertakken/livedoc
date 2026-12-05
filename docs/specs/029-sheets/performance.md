@@ -76,6 +76,11 @@ it fails only on the keystroke budget above.
 - (\*) Opened again at once (50,000) and 40 s after File › Open (200,000). After an open, the Explorer snapshot of
   the new spreadsheet renders on the server from every cell of the workbook (38 s at 200,000 cells), and the room
   answers nothing else meanwhile: an open in that time waits for it (33 to 36 s at 200,000).
+- Most of those 38 s was reading the cells: each was added to its sheet's list by copying the list, so n cells cost
+  n²/2 copies (verified, Node and SQLite: 102 s of a 108 s snapshot at 200,000 cells; 0.67 s once grown in place, the
+  engine and the drawing 0.3 s of it). Every whole read of a workbook paid it, a write's search text too (a 5,000-cell
+  part landing on 100,000 cells: 33 s, then 0.48 s). The lint rule `livedoc/no-copying-append` keeps it out
+  ([Linting](../003-system-architecture/linting.md)).
 - A million cells (100,000 rows) did not open: File › Open stopped at 92%, its parts each answered slower (34 ms the
   first, 480 ms the 184th), and the 185th never answered. Both are open (plan 0020 Phase 17 box 2).
 
@@ -153,5 +158,6 @@ change until the last link's value arrives (`apps/live/e2e/spreadsheet-live.spec
 - Recalculation runs off the main thread; the grid never waits on it, showing a cell's last value until its new one
   arrives.
 - Only the cells in view and a screen around them are drawn, and fetched first.
+- Nothing grows a list by copying it: n additions cost n copies, never n²/2.
 - Nothing a keystroke or a render asks reads every cell: whether the workbook's formulas read cards, import from the
   web or read another spreadsheet is worked out once a change of its cells or named functions, then kept (default).

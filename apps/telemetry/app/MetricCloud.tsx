@@ -66,7 +66,11 @@ export function MetricCloud({
     const countOf = (m: Metric) => counts.get(m.key) ?? 0;
     const group = (items: Metric[], by: (m: Metric) => string) => {
       const map = new Map<string, Metric[]>();
-      for (const m of items) map.set(by(m), [...(map.get(by(m)) ?? []), m]);
+      for (const m of items) {
+        const list = map.get(by(m));
+        if (list) list.push(m);
+        else map.set(by(m), [m]);
+      }
       return [...map.entries()];
     };
     const sum = (items: Metric[]) => items.reduce((n, m) => n + countOf(m), 0);

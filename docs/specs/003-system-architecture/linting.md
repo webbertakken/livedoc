@@ -72,7 +72,11 @@ is the whole of what the repo enforces.
   - `livedoc/no-native-title`: no native `title` outside `iframe` and `abbr`
     ([Tooltips, hover cards and popovers](../004-interface-design/tooltips-hover-cards-popovers.md));
   - `livedoc/no-raw-icon-svg`: no icon-sized raw `<svg>` outside the art allow-list
-    ([Iconography](../004-interface-design/iconography.md)).
+    ([Iconography](../004-interface-design/iconography.md));
+  - `livedoc/no-copying-append`: no list in a Map grown by copying it, `m.set(k, [...(m.get(k) ?? []), x])`:
+    each add copies the list, so n adds cost n²/2 copies, and a spreadsheet's 200,000 cells grouped that way
+    took 102 s to load ([Spreadsheet performance](../029-sheets/performance.md#at-scale-2026-12-05-plan-0020-phase-17)).
+    Push onto the list the Map holds instead.
 - **No formatting rules.** Prettier owns formatting.
 
 ## Type-aware rules

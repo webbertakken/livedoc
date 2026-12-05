@@ -5,6 +5,7 @@
   "type": "module",
   "exports": {
     ".": "./index.ts",
+    "./copying-append": "./copying-append.ts",
     "./native-title": "./native-title.ts",
     "./raw-svg": "./raw-svg.ts"
   },

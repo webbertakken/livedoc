@@ -193,7 +193,9 @@ function partsOf(documentId: string, parts: Row[], chunks: Row[]): KeptPart[] {
   const byName = new Map<string, Uint8Array[]>();
   for (const chunk of chunks) {
     const name = text(chunk.name);
-    byName.set(name, [...(byName.get(name) ?? []), fromBlob(chunk.bytes)]);
+    const list = byName.get(name);
+    if (list) list.push(fromBlob(chunk.bytes));
+    else byName.set(name, [fromBlob(chunk.bytes)]);
   }
   return parts.flatMap((row) => {
     const pieces = byName.get(text(row.name)) ?? [];
