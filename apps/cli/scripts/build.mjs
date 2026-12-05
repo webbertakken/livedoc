@@ -28,8 +28,8 @@ const result = await build({
   target: 'node22',
   // bin.ts carries the shebang; esbuild keeps it on the first line. The notices travel in THIRD_PARTY_LICENSES.
   legalComments: 'none',
-  // A bundled CommonJS module's `require` of a Node built-in (@noble/hashes asks for node:crypto, under the PDF
-  // writer) needs a real `require` in an ES module; esbuild puts the banner under the shebang.
+  // A bundled CommonJS module's `require` of a Node built-in needs a real `require` in an ES module; esbuild puts the
+  // banner under the shebang.
   banner: {
     js: "import { createRequire as __cliRequire } from 'node:module'; const require = __cliRequire(import.meta.url);",
   },
@@ -39,6 +39,18 @@ const result = await build({
   // Metafile paths are relative to this directory.
   absWorkingDir: app,
   logLevel: 'info',
+  // The CLI never signs: pkijs and asn1js, the certificate libraries under the PDF writer's signing, are a stub
+  // (CLI54).
+  plugins: [
+    {
+      name: 'no-signing',
+      setup(builder) {
+        builder.onResolve({ filter: /^(pkijs|asn1js)$/ }, () => ({
+          path: join(app, 'scripts/signing-stub.mjs'),
+        }));
+      },
+    },
+  ],
 });
 await chmod(outfile, 0o755);
 
