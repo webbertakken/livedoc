@@ -3,6 +3,7 @@
 // editor on the active cell, applies one write and counts a new link; the link card shows on a linked active cell,
 // opens, copies, edits and removes; a link within the workbook opens its sheet, a gone one says so; Get Link to This
 // Cell copies the address; Viewers open and copy alone.
+import { moveFocusToCard } from '@/lib/office/popup-focus';
 import { act, cleanup, fireEvent, screen, within } from '@testing-library/react';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
@@ -161,6 +162,9 @@ describe('the link card', () => {
     const { h, actions } = await setup({ cells: { B2: 'Notes', C3: 'There' }, format: linked });
     act(() => h.select('B2'));
     expect(within(card()!).getByRole('link').textContent).toBe('Price notes');
+    // Move focus to popup takes it, on its title (inserted-objects.md "The link card", D819).
+    expect(moveFocusToCard()).toBe(true);
+    expect(document.activeElement).toBe(within(card()!).getByRole('link'));
     fireEvent.click(within(card()!).getByRole('link'));
     expect(open).toHaveBeenCalledWith(
       `${window.location.origin}/document/doc9`,

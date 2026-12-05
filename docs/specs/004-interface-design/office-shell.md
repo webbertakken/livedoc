@@ -197,6 +197,10 @@ binding serves both; a control of its own (the zoom) is bound by its id the same
   unbound for the session, its keys pass on.
 - A **sequence** ("holding Ctrl+Alt, press N then H") starts on its first key with its modifiers held and runs on its
   second; releasing the modifiers, or any other key, ends it.
+- **Move focus to popup** (Ctrl+Alt+E, then P; Ctrl+⌘+E, then P on a Mac) moves focus to the first control of the
+  card showing beside the caret or the active cell (a link's or a bookmark's), the one popup Google's row names that
+  a kind draws; Tab steps through the card, and Escape gives focus back where it was, the card staying. With no card
+  showing it does nothing. Every kind binds it the same way (`moveFocusToCard`) `(default)`.
 - The platform is read once from the browser (`navigator.userAgentData.platform`, else `navigator.platform`): Mac,
   ChromeOS, or PC for every other.
 - Menus and tooltips show an item's first shortcut for the platform, in its notation (⌘ on a Mac).
