@@ -85,9 +85,45 @@ describe('tab ls', () => {
     const out = await tabLs.run!(contextOf(fakeApi({ ...library, ...tabsOfA })), {
       doc: 'Auth flow',
     });
+    expect(out.tabs).toEqual([
+      {
+        index: 1,
+        ref: 'tab-o',
+        id: 'tab-one-0000',
+        name: 'Overview',
+        rev: 3,
+        kind: 'diagram',
+        drawable: true,
+      },
+      {
+        index: 2,
+        ref: 'tab-t',
+        id: 'tab-two-0000',
+        name: 'Details',
+        rev: 7,
+        kind: 'sheet',
+        drawable: false,
+      },
+    ]);
     expect(tabLs.text!(out)).toEqual(['1  tab-o  "Overview"', '2  tab-t  "Details"']);
     expect(tabLs.quiet!(out)).toEqual(['tab-o', 'tab-t']);
     expect(tabLs.text!({ tabs: [] })).toEqual(['no tabs']);
+  });
+
+  // CLI97: an api that predates the revision says so with null, never with a number it did not read.
+  it('reads the revision as null from an api that does not send it', async () => {
+    const api = fakeApi({
+      ...library,
+      [`/documents/${DOC_A}`]: {
+        document: {
+          id: DOC_A,
+          name: 'Auth flow',
+          tabs: [{ id: 'tab-x', name: 'X', orderIndex: 0, kind: 'event-storming' }],
+        },
+      },
+    });
+    const out = await tabLs.run!(contextOf(api), { doc: 'Auth flow' });
+    expect(out.tabs[0]).toMatchObject({ rev: null, kind: 'event-storming', drawable: true });
   });
 });
 

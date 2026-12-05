@@ -26,6 +26,7 @@ import {
   PortalMenu,
 } from '@/components/primitives/PortalMenu';
 import { UseAsDefaultMenu } from '@/components/placement/UseAsDefaultMenu';
+import { SyncToRemarkableRow } from '@/components/placement/SyncToRemarkableRow';
 import type { DefaultFolderMenu } from '@/hooks/persistence/useDefaultFolderMenus';
 
 export function FolderActionsMenu({
@@ -39,6 +40,7 @@ export function FolderActionsMenu({
   onDelete,
   onRemoveFromTimeline,
   defaults,
+  syncToRemarkable,
 }: {
   folder: { id: string; name: string };
   anchor: HTMLElement | null;
@@ -58,13 +60,23 @@ export function FolderActionsMenu({
   // folders, checked for this folder (or for My Documents). Absent until the defaults load, and
   // on a folder the reader may not file into.
   defaults?: DefaultFolderMenu;
+  // "Sync to reMarkable" (docs/specs/020-import-export/remarkable-import.md "Folders that sync to the tablet"): offered
+  // on the reader's own folders only, by the reader who may set it; absent on a team's folder and My Documents.
+  syncToRemarkable?: { ownerId: string };
 }) {
   // Run a verb, then close: every row does this, so it's one wrapper.
   const then = (fn: () => void) => () => {
     fn();
     onClose();
   };
-  const verbs = [onRename, onNewSubfolder, onMove, defaults, onRemoveFromTimeline].some(Boolean);
+  const verbs = [
+    onRename,
+    onNewSubfolder,
+    onMove,
+    defaults,
+    syncToRemarkable,
+    onRemoveFromTimeline,
+  ].some(Boolean);
   return (
     <PortalMenu anchor={anchor} placement="below" onClose={onClose}>
       <MenuHeader title={folder.name} />
@@ -88,6 +100,13 @@ export function FolderActionsMenu({
         <MenuActionRow icon={<FolderOutlineIcon />} label="Change Folder" onClick={then(onMove)} />
       ) : null}
       {defaults ? <UseAsDefaultMenu menu={defaults} /> : null}
+      {syncToRemarkable ? (
+        <SyncToRemarkableRow
+          folder={folder}
+          ownerId={syncToRemarkable.ownerId}
+          onChosen={onClose}
+        />
+      ) : null}
       {onRemoveFromTimeline ? (
         <MenuActionRow
           icon={<CloseIcon size={11} />}

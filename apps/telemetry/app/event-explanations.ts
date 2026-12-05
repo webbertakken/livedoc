@@ -3303,6 +3303,10 @@ export const BY_ACTION: Readonly<Record<string, string>> = {
     'Someone chose a default folder: where new documents of one kind (diagrams, whiteboards, Event Storming boards, retrospectives or Kanban boards) land when they pick no place.',
   'Folder|Cleared':
     'Someone cleared a default folder, so new documents of that kind land in My Documents again.',
+  'Folder|Changed|RemarkableSync':
+    'Someone set a folder to sync its documents to a reMarkable tablet, from its menu in the Explorer.',
+  'Folder|Cleared|RemarkableSync':
+    'Someone set a folder not to sync to a reMarkable tablet any more.',
   'Trash|Opened': 'Someone opened the Trash, where deleted documents wait for 30 days.',
   'Explorer|Opened': "Someone opened one of the Explorer's own tools, such as its find.",
   'Explorer|Created': 'Someone made something in the Explorer (a tag).',

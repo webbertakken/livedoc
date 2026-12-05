@@ -79,6 +79,7 @@ import { intentRejected, placementRejected } from '../placement/placement-respon
 import type { DocumentDTO } from '../types';
 import { ownsDocument, requireOwner, type RouteContext, readBody } from './context';
 import { answerNotebookListing, readNotebookRecord } from './notebook-origin-route';
+import { answerRemarkableSyncedListing } from './remarkable-synced-route';
 
 export async function handleDocumentCollection(ctx: RouteContext): Promise<Response> {
   const { request, env, segments } = ctx;
@@ -89,6 +90,9 @@ export async function handleDocumentCollection(ctx: RouteContext): Promise<Respo
       // `?notebook=<id>` and `?notebooks=all` (docs/specs/020-import-export/remarkable-import.md "Notebook origin").
       const byNotebook = await answerNotebookListing(ctx, owner);
       if (byNotebook) return byNotebook;
+      // `?remarkable=synced` (docs/specs/020-import-export/remarkable-import.md "Folders that sync to the tablet").
+      const bySync = await answerRemarkableSyncedListing(ctx, owner);
+      if (bySync) return bySync;
       // `?include=team-recent` (docs/specs/019-marketing/returning-visitor.md): the newest documents of
       // the teams the caller has joined, for their recent diagrams. Membership is read from the
       // verified account only, never the guest header, which anyone can set to any id.

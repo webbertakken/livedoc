@@ -17,6 +17,8 @@ import {
   DefaultFolderMarker,
   useDefaultFolderDescription,
 } from '@/components/placement/DefaultFolderMarker';
+import { FolderSyncMarker, markerWordsOf } from '@/components/placement/FolderSyncMarker';
+import { useFolderSyncWords } from '@/hooks/persistence/useFolderSync';
 
 // A personal folder row and its subfolders (docs/specs/013-workspace/folders.md). It carries
 // the folder menu: the ⋯ button, a right-click, or Shift+F10 / the Menu key on
@@ -52,7 +54,10 @@ export function SidebarFolderSubtree({
   const isSelected = selected.kind === 'folder' && selected.id === folder.id;
   const renaming = renamingFolderId === folder.id;
   const menu = useRowMenu({ disabled: renaming });
-  const markerWords = useDefaultFolderDescription(folder.id);
+  const markerWords = markerWordsOf(
+    useDefaultFolderDescription(folder.id),
+    useFolderSyncWords(folder.id),
+  );
   // Files a dropped document here; resting on the row opens or closes its subfolders.
   const drop = useExplorerDropTarget(
     { teamId: null, folderId: folder.id },
@@ -150,6 +155,7 @@ export function FolderLabel({
     <span className="flex min-w-0 items-center gap-1">
       <span className="truncate">{marked ? <HighlightedTitle name={name} /> : name}</span>
       <DefaultFolderMarker folderId={folderId} withWords={false} />
+      <FolderSyncMarker folderId={folderId} withWords={false} />
     </span>
   );
 }

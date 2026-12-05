@@ -5,11 +5,18 @@
 // programs that sync: fields are added, never renamed or removed.
 
 import { z } from 'zod';
-import type { NotebookDocument } from '@livedoc/api-schema';
-import { NOTEBOOKS_ALL, NOTEBOOKS_QUERY } from '@livedoc/api-schema';
+import type { NotebookDocument, RemarkableSyncedListing } from '@livedoc/api-schema';
+import {
+  NOTEBOOKS_ALL,
+  NOTEBOOKS_QUERY,
+  REMARKABLE_QUERY,
+  REMARKABLE_SYNCED,
+  REMARKABLE_SYNCED_MAX_DOCUMENTS,
+} from '@livedoc/api-schema';
 import { defineVerb } from '../define';
 import { readLibraries } from '../find-documents';
 import { folderChoices } from '../folders';
+import { columns } from './shared';
 
 const notebookRow = z.object({
   notebookId: z.string(),
@@ -62,6 +69,69 @@ export const notebookLs = defineVerb({
     examples: ['livedoc notebook ls', 'livedoc notebook ls --json'],
     prints:
       '<notebookId>  <documentId>  "<path>" | /  [trashed]; --json { notebooks: [{ notebookId, documentId, folderId, trashed }] }',
+  },
+});
+
+const syncedRow = z.object({
+  documentId: z.string(),
+  name: z.string(),
+  folderId: z.string(),
+  path: z.string(),
+  savedAt: z.number(),
+  tabCount: z.number().nullable(),
+});
+
+export const notebookSynced = defineVerb({
+  id: 'notebook.synced',
+  summary: 'The documents of the folders set to sync to a reMarkable tablet',
+  description:
+    'Lists the documents of your own folders that are set to sync to a reMarkable tablet (livedoc folder remarkable), and of every folder inside them, outside the Trash, newest saved first: the document’s id, its folder’s path, its name, when it was last saved and how many tabs it has (tab ls reads them, with their revisions). Read from one listing, so asking often wakes no document.',
+  behaviour: 'read',
+  input: z.object({}),
+  output: z.object({ documents: z.array(syncedRow), truncated: z.boolean() }),
+  listKey: 'documents',
+  run: async (ctx) => {
+    const [{ synced, truncated }, libraries] = await Promise.all([
+      ctx.api.json<RemarkableSyncedListing>(`/documents?${REMARKABLE_QUERY}=${REMARKABLE_SYNCED}`),
+      readLibraries(ctx.api),
+    ]);
+    const paths = new Map(folderChoices(libraries).map((c) => [c.id, c.path]));
+    ctx.log(`notebook synced ${synced.length}${truncated ? ' truncated' : ''}`);
+    return {
+      documents: synced.map((d) => ({
+        documentId: d.documentId,
+        name: d.name,
+        folderId: d.folderId,
+        path: paths.get(d.folderId) ?? d.folderId,
+        savedAt: d.savedAt,
+        tabCount: d.tabCount,
+      })),
+      truncated,
+    };
+  },
+  text: ({ documents, truncated }) => [
+    ...(documents.length
+      ? columns(
+          documents.map((d) => [
+            d.documentId,
+            JSON.stringify(d.path),
+            JSON.stringify(d.name),
+            d.tabCount === null ? '?' : String(d.tabCount),
+          ]),
+        )
+      : ['no folder syncs to reMarkable yet: livedoc folder remarkable <folder>']),
+    ...(truncated
+      ? [
+          `more documents than this list holds: the newest ${REMARKABLE_SYNCED_MAX_DOCUMENTS} are shown`,
+        ]
+      : []),
+  ],
+  json: ({ documents, truncated }) => ({ documents, truncated }),
+  cli: {
+    positionals: [],
+    examples: ['livedoc notebook synced', 'livedoc notebook synced --json'],
+    prints:
+      '<documentId>  "<path>"  "<name>"  <tabs> a line; --json { documents: [{ documentId, name, folderId, path, savedAt, tabCount }], truncated }',
   },
 });
 

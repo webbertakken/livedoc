@@ -16,6 +16,7 @@ function folder(id: string): Folder {
     name: id,
     createdAt: 0,
     updatedAt: 0,
+    remarkableSync: false,
   };
 }
 

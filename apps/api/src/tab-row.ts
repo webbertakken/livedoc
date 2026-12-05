@@ -88,6 +88,7 @@ export function rowToTabSummary(row: TabRow): TabSummaryDTO {
     name: row.name,
     orderIndex: row.order_index,
     updatedAt: row.updated_at,
+    rev: row.rev,
     folder: row.folder ?? undefined,
     ...kindOfRow(row.kind),
     ...(row.drawing_of ? { drawingOf: row.drawing_of } : {}),

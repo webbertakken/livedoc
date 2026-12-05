@@ -7669,6 +7669,9 @@ export const COMPONENT_SCHEMAS: ComponentSchemas = {
           "null"
         ]
       },
+      "remarkableSync": {
+        "type": "boolean"
+      },
       "teamId": {
         "type": [
           "string",
@@ -7686,7 +7689,8 @@ export const COMPONENT_SCHEMAS: ComponentSchemas = {
       "teamId",
       "name",
       "createdAt",
-      "updatedAt"
+      "updatedAt",
+      "remarkableSync"
     ],
     "type": "object"
   },
@@ -14256,6 +14260,38 @@ export const COMPONENT_SCHEMAS: ComponentSchemas = {
     ],
     "type": "object"
   },
+  "RemarkableSyncedDocument": {
+    "additionalProperties": false,
+    "description": "One document of a synced folder, as D1's listing knows it: `savedAt` trails a write by up to a minute, `tabCount` is null until its room's summary has landed.",
+    "properties": {
+      "documentId": {
+        "type": "string"
+      },
+      "folderId": {
+        "type": "string"
+      },
+      "name": {
+        "type": "string"
+      },
+      "savedAt": {
+        "type": "number"
+      },
+      "tabCount": {
+        "type": [
+          "number",
+          "null"
+        ]
+      }
+    },
+    "required": [
+      "documentId",
+      "name",
+      "folderId",
+      "savedAt",
+      "tabCount"
+    ],
+    "type": "object"
+  },
   "ResultLine": {
     "anyOf": [
       {
@@ -19354,6 +19390,9 @@ export const COMPONENT_SCHEMAS: ComponentSchemas = {
       "outOfScope": {
         "const": true,
         "type": "boolean"
+      },
+      "rev": {
+        "type": "number"
       },
       "updatedAt": {
         "type": "number"

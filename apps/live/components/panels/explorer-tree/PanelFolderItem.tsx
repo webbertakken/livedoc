@@ -12,6 +12,8 @@ import type { PaneDocument } from '@/app/explorer/views';
 import { useDocumentDropTarget } from '../useDocumentDropTarget';
 import { usePanelTree } from './PanelTreeContext';
 import { useDefaultFolderDescription } from '@/components/placement/DefaultFolderMarker';
+import { markerWordsOf } from '@/components/placement/FolderSyncMarker';
+import { useFolderSyncWords } from '@/hooks/persistence/useFolderSync';
 import { FolderLabel } from '@/app/explorer/sidebar/SidebarFolderSubtree';
 import { explorerPathFor, teamFolderPath } from '@/app/explorer/routes';
 import { assignAppLocation } from '@/lib/app-location';
@@ -52,7 +54,10 @@ export function PanelFolderItem({
   };
   const [editing, setEditing] = useState(false);
   const menu = useRowMenu({ disabled: editing });
-  const markerWords = useDefaultFolderDescription(folder.id);
+  const markerWords = markerWordsOf(
+    useDefaultFolderDescription(folder.id),
+    useFolderSyncWords(folder.id),
+  );
   const personal = !team;
   const fileHere = personal ? tree.onMoveDocumentToFolder : undefined;
   const drop = useDocumentDropTarget(
@@ -146,6 +151,7 @@ export function PanelFolderItem({
                   id: folder.id,
                   teamId: team?.id ?? null,
                 })}
+                syncToRemarkable={!team && tree.ownerId ? { ownerId: tree.ownerId } : undefined}
               />
             ) : null}
           </>
