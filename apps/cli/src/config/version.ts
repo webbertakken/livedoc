@@ -1,6 +1,6 @@
 // The CLI's own version, and the host's floor for writes (CLI13).
 
-export const CLI_VERSION = '0.8.0';
+export const CLI_VERSION = '0.8.1';
 
 // The name npm publishes the CLI under (CLI1); its command is `livedoc`.
 export const NPM_PACKAGE = '@livedoc/cli';
