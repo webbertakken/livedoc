@@ -410,6 +410,18 @@ describe('notebook import', () => {
     expect(api.writes[1]).toBe(`changeset ${doc.tabs[1]!.id} base 3`);
   });
 
+  it('reads a blank tab the api returns without elements as holding none', async () => {
+    const api = host();
+    const pages = [...TWO_PAGES, { id: 'p3' }];
+    const first = (await cli(api, importing(), notebookFile(pages))).json();
+    const doc = api.docs.get(first.documentId as string)!;
+    delete doc.tabs[2]!.data.elements;
+    doc.tabs[2]!.rev = 2;
+    const again = await cli(api, importing(), notebookFile(pages, MODIFIED + 1));
+    expect(again.code).toBe(0);
+    expect(again.json()).toMatchObject({ action: 'replaced' });
+  });
+
   it('reads a write that raced its base as edited since', async () => {
     const api = host();
     const first = (await cli(api, importing(), notebookFile(TWO_PAGES))).json();
