@@ -238,3 +238,27 @@ test('range selection by F2 and Ctrl+E, and the bar resized by its keys', async 
   await page.keyboard.press('Escape');
   expectNoPageErrors(pageErrors);
 });
+
+// grid-and-editing.md "Formulas" (D816): while a formula is typed a preview above the cell shows what it gives; F9
+// hides it and shows it again.
+test('the formula result preview, and F9', async ({ page, pageErrors }) => {
+  test.setTimeout(120_000);
+  await page.setViewportSize({ width: 1280, height: 860 });
+  await page.goto('/new?kind=spreadsheet');
+  await page.waitForURL(/\/document\//);
+  await expect(page.locator(READY)).toBeVisible();
+
+  await typeInto(page, 'A1', '20');
+  await select(page, 'B3');
+  await page.keyboard.type('=SUM(A1,22');
+  const preview = page.getByLabel('Result preview');
+  await expect(preview).toHaveText('42');
+  await page.screenshot({ path: test.info().outputPath('result-preview.png'), animations: 'disabled' });
+  await page.keyboard.press('F9');
+  await expect(preview).toHaveCount(0);
+  await page.keyboard.press('F9');
+  await expect(preview).toHaveText('42');
+  await page.keyboard.press('Escape');
+  await expect(preview).toHaveCount(0);
+  expectNoPageErrors(pageErrors);
+});

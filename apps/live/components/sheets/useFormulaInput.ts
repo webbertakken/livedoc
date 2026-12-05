@@ -32,6 +32,7 @@ import { dropdownMatches, isDropdownCell, type DropdownMatch } from './rules/dro
 import { columnTexts, completionOf } from './column-autocomplete';
 import { useSheetSuggestionControls } from '@/lib/spreadsheet/sheet-suggestion-controls';
 import { toggleFunctionHelp, toggleFunctionHelpSize } from './function-help-pref';
+import { formulaPreviewHidden, toggleFormulaPreview } from './formula-preview-pref';
 import { inputTextAt, type SheetActions } from './useSheetActions';
 
 const ARROWS: Record<string, Dir> = {
@@ -161,6 +162,13 @@ export function useFormulaInput(actions: SheetActions): FormulaInput {
       if (own === 'helpShown') toggleFunctionHelp();
       else toggleFunctionHelpSize();
       debugLog('[sheet] function help', { key: own, r: editing.r, c: editing.c });
+      return;
+    }
+    // F9 hides the result preview while a formula is typed, and shows it again (grid-and-editing.md D816).
+    if (own === 'previews' && draft.startsWith('=')) {
+      e.preventDefault();
+      toggleFormulaPreview();
+      debugLog('[sheet] result preview', { hidden: formulaPreviewHidden() });
       return;
     }
     if (own === 'rangeSelection' && draft.startsWith('=') && editId) {

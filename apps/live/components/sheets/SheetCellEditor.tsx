@@ -24,6 +24,7 @@ import { sheetFontStack } from '@/lib/spreadsheet/spreadsheet-fonts';
 import { fontPx } from './SheetCells';
 import { useFunctionHelpCompact, useFunctionHelpHidden } from './function-help-pref';
 import { FunctionHelpChevron } from './FunctionHelpChevron';
+import { FormulaPreview } from './FormulaPreview';
 import { NamedFunctionHint } from './NamedFunctionHint';
 import type { FormulaInput } from './useFormulaInput';
 
@@ -312,6 +313,7 @@ export function SheetCellEditor({
           draft={e.draft}
           onPick={(name) => input.accept(name, ref.current)}
         />
+        <FormulaPreview place="cell" />
       </div>
       {input.error ? (
         <div
