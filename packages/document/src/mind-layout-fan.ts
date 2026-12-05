@@ -3,9 +3,10 @@
 // One move, made at every level: a node's children FAN out round it, away from the line that comes in from its own
 // parent, each child a cluster made the same way. The root's children use the whole turn; a branch's children (the
 // root's grandchildren) the whole turn but the way back to the root; every deeper node's children fan to either side
-// of the direction away from its parent. Round a node, its children stand on one, two or three rings, inner and outer
-// taking turns, so the line to an outer child runs between two inner ones and the clusters interlock; the rings are
-// the smallest that hold them. Nothing overlaps and no line passes a box but its own two ends.
+// of the direction away from its parent. Round a node below the root, its children stand on one, two or three rings,
+// inner and outer taking turns, so the line to an outer child runs between two inner ones and the clusters interlock;
+// the rings are the smallest that hold them. The root’s own children stand in two ranks by their sizes
+// (mind-fan-pack.ts). Nothing overlaps and no line passes a box but its own two ends.
 //
 // Pure geometry over the tree. Deterministic and a fixed point: every node's children read clockwise from the line
 // coming in to it (the root's from the seam, mind-order.ts), the order they are placed in; the caller rounds.
@@ -28,6 +29,7 @@ import {
   boundsOf,
   turnFrom,
   type Box,
+  type Segment,
 } from './mind-flower-geometry';
 import {
   DIRECTION,
@@ -36,6 +38,7 @@ import {
   fits,
   placedAt,
   type Cluster,
+  type HubKind,
   type Placed,
   type Sector,
 } from './mind-fan-fit';
@@ -58,7 +61,39 @@ const PRECISION = 0.015;
 /** The angle kept clear either side of the line coming in to a branch from the root. */
 const CORRIDOR = 0.2;
 /** How far either side of the direction away from its parent a deeper node's children fan, in radians. */
-const FAN = Number(process.env.FAN ?? 1.3);
+const FAN = 1.3;
+/**
+ * How a branch of the root fans its own children, by the place it takes: the angle kept clear either side of the
+ * line coming in from the root (`corridor`), and either side of the direction away from the root (`open`).
+ */
+export const HUB_FANS: Record<HubKind, { corridor: number; open: number }> = {
+  whole: { corridor: CORRIDOR, open: 0 },
+  front: { corridor: CORRIDOR, open: 0 },
+  back: { corridor: CORRIDOR, open: 0 },
+};
+
+/** How far the line from the root may swing about where it meets a branch and still be clear, in radians. */
+const LINE_PLAY = 0.02;
+/** A line swung by `angle` about the end it arrives at. */
+const swung = (line: Segment, angle: number): Segment => {
+  const dx = line.from.x - line.to.x;
+  const dy = line.from.y - line.to.y;
+  const cos = Math.cos(angle);
+  const sin = Math.sin(angle);
+  return {
+    from: { x: line.to.x + dx * cos - dy * sin, y: line.to.y + dx * sin + dy * cos },
+    to: line.to,
+  };
+};
+
+/** The direction a turn that far into a sector stands in, and the turn into it a direction is: its open part is
+ *  passed over. */
+const angleAt = (sector: Sector, turn: number) =>
+  sector.start + turn + (sector.open && turn > sector.open.at ? sector.open.span : 0);
+const turnAt = (sector: Sector, angle: number) => {
+  const turn = turnFrom(angle, sector.start);
+  return sector.open && turn > sector.open.at ? turn - sector.open.span : turn;
+};
 
 type Rings = { inner: number; step: number; rings: number };
 
@@ -81,12 +116,13 @@ function sweep(
     const ring = shape.inner + (i % shape.rings) * shape.step;
     const step = Math.min(COARSEST_STEP, Math.max(FINEST_STEP, ARC_STEP / ring));
     let done: Placed | null = null;
-    for (let turn = cursor; turn <= sector.span && !done; turn += step) {
-      const angle = sector.start + turn;
+    const span = sector.span - (sector.open?.span ?? 0);
+    for (let turn = cursor; turn <= span && !done; turn += step) {
+      const angle = angleAt(sector, turn);
       const cluster = clusterAt(i, angle);
       for (let lift = 0; lift < LIFTS && !done; lift++) {
         const at = pointAt(ring + (lift * shape.step) / (2 * LIFTS), angle);
-        if (!fits(cluster, at, own, sector.back, placed, gaps)) continue;
+        if (!fits(cluster, at, own, sector.incoming, placed, gaps)) continue;
         done = placedAt(cluster, at, own);
         cursor = turn + step;
       }
@@ -145,8 +181,8 @@ function arrange(
   // The sector left over shared before the first child and after the last, so the children stand balanced round
   // the direction away from the parent, and a lone first branch of the root points east. This last sweep plans each
   // child for the exact direction it is tried in, so what is under it fans away from its parent where it stands.
-  const last = turnFrom(Math.atan2(placed.at(-1)!.at.y, placed.at(-1)!.at.x), sector.start);
-  const slack = Math.max(0, sector.span - last);
+  const last = turnAt(sector, Math.atan2(placed.at(-1)!.at.y, placed.at(-1)!.at.x));
+  const slack = Math.max(0, sector.span - (sector.open?.span ?? 0) - last);
   return (
     sweep(count, exactAt, own, sector, shape, gaps, slack > FINEST_STEP ? slack / 2 : 0) ??
     sweep(count, exactAt, own, sector, shape, gaps) ??
@@ -155,11 +191,20 @@ function arrange(
 }
 
 /** The sector a node's children fan through, from the direction its own parent's line comes in from. */
-function sectorOf(depth: number, outward: number): Sector {
-  if (depth === 0) return { start: BUBBLE_SEAM, span: TAU, back: null };
+function sectorOf(depth: number, outward: number, kind: HubKind, line?: Segment): Sector {
+  if (depth === 0) return { start: BUBBLE_SEAM, span: TAU, incoming: [] };
   const back = outward + Math.PI;
-  if (depth === 1) return { start: back + CORRIDOR, span: TAU - 2 * CORRIDOR, back };
-  return { start: outward - FAN, span: 2 * FAN, back };
+  // The line coming in comes from about `back`: every direction within half a plan's step, and the very line when
+  // it is known, with a little play either side of it.
+  const incoming = [-DIRECTION / 2, 0, DIRECTION / 2].map((d) => ({
+    from: ORIGIN,
+    to: pointAt(1e6, back + d),
+  }));
+  if (line) for (const play of [-LINE_PLAY, 0, LINE_PLAY]) incoming.push(swung(line, play));
+  if (depth > 1) return { start: outward - FAN, span: 2 * FAN, incoming };
+  const { corridor, open } = HUB_FANS[kind];
+  const sector = { start: back + corridor, span: TAU - 2 * corridor, incoming };
+  return open > 0 ? { ...sector, open: { at: Math.PI - corridor - open, span: 2 * open } } : sector;
 }
 
 const directionOf = (angle: number) => Math.round(turnFrom(angle, 0) / DIRECTION) % DIRECTIONS;
@@ -169,8 +214,17 @@ export function fanLayout(tree: Tree, out: MindLayout, root: ShapeElement, gaps:
   if (kidsOf(tree, root.id).length === 0) return;
   // A node's cluster depends only on the direction it is planned for: one plan per direction, made when first asked.
   const plans = new Map<string, Cluster>();
-  const clusterOf = (node: ShapeElement, depth: number, direction: number): Cluster => {
-    const key = `${node.id}:${direction}`;
+  const clusterOf = (
+    node: ShapeElement,
+    depth: number,
+    direction: number,
+    kind: HubKind = 'whole',
+    line?: Segment,
+  ): Cluster => {
+    const along = line
+      ? [line.from.x, line.from.y, line.to.x, line.to.y].map(Math.round).join(',')
+      : '';
+    const key = `${node.id}:${direction}:${kind}:${along}`;
     const known = plans.get(key);
     if (known) return known;
     const own = centredBox(ORIGIN, node.width, node.height);
@@ -184,23 +238,17 @@ export function fanLayout(tree: Tree, out: MindLayout, root: ShapeElement, gaps:
       children: [],
     };
     if (kids.length > 0) {
-      const sector = sectorOf(depth, direction * DIRECTION);
+      const sector = sectorOf(depth, direction * DIRECTION, kind, line);
+      const exact = (i: number, angle: number, as: HubKind = 'whole', along?: Segment) =>
+        clusterOf(kids[i]!, depth + 1, directionOf(angle), as, along);
       // The rings are searched with each child planned for the direction it is expected in, its share of the
       // sector; the last sweep plans each for the exact direction it is tried in.
-      const planned = kids.map((k, i) =>
-        clusterOf(
-          k,
-          depth + 1,
-          directionOf(sector.start + (sector.span * (i + 0.5)) / kids.length),
-        ),
-      );
-      const exact = (i: number, angle: number) =>
-        clusterOf(kids[i]!, depth + 1, directionOf(angle));
-      // The root's children are packed, as near the root as the others allow; every other node's stand on rings.
+      const share = (sector.span - (sector.open?.span ?? 0)) / kids.length;
+      const expected = (i: number) => exact(i, angleAt(sector, share * (i + 0.5)));
+      // The root's children stand in two ranks by their sizes; every other node's stand on rings.
       const placed =
-        (depth === 0 && process.env.PACK !== '0'
-          ? packRound(kids.length, (i) => planned[i]!, exact, own, sector, gaps)
-          : null) ?? arrange(kids.length, (i) => planned[i]!, exact, own, sector, gaps);
+        (depth === 0 ? packRound(kids.length, exact, own, gaps) : null) ??
+        arrange(kids.length, expected, exact, own, sector, gaps);
       const boxes = [own, ...placed.flatMap((p) => p.boxes)];
       cluster = {
         node,

@@ -1,7 +1,7 @@
 // What a Round layout checks before a child cluster stands somewhere round its parent
 // (docs/specs/009-elements/mind-node.md "Round: a map that reads as a circle"): its boxes clear of every other, its
 // line from the parent past every box, and the lines already drawn past its boxes. Shared by the ring arrangement
-// (mind-layout-fan.ts) and the packing round the root (mind-fan-pack.ts). Pure geometry.
+// (mind-layout-fan.ts) and the two ranks round the root (mind-fan-pack.ts). Pure geometry.
 
 import type { MindPoint } from './mind-layout-tree';
 import type { MindGaps } from './mind-flow';
@@ -9,7 +9,6 @@ import {
   TAU,
   crosses,
   overlaps,
-  pointAt,
   segmentNear,
   shift,
   spokeBetween,
@@ -33,9 +32,18 @@ export type Cluster = {
   children: { cluster: Cluster; at: MindPoint }[];
 };
 
-/** Where a node's children may stand round it: from `start`, clockwise through `span`; `back` is the direction the
- *  line from its own parent comes in from, kept clear (none for the root). */
-export type Sector = { start: number; span: number; back: number | null };
+/** Where a node's children may stand round it: from `start`, clockwise through `span`, but for the part of it left
+ *  `open`, `at` that far into the sector and `span` wide; `incoming` are the lines that may come in to the node
+ *  from its own parent, each kept clear (none for the root). */
+export type Sector = {
+  start: number;
+  span: number;
+  incoming: readonly Segment[];
+  open?: { at: number; span: number };
+};
+
+/** How a branch of the root stands: in front beside a back branch, behind a seam, or with no back branch by it. */
+export type HubKind = 'whole' | 'front' | 'back';
 
 export type Placed = {
   cluster: Cluster;
@@ -69,15 +77,15 @@ export function distanceToSegment(p: MindPoint, a: MindPoint, b: MindPoint): num
 }
 
 /**
- * Whether a child cluster standing at `at` clears its parent, the line coming in to the parent, and the children
- * already placed with their lines. Tests run in the child's own frame where they can, and on whole bounds first, so
+ * Whether a child cluster standing at `at` clears its parent, the lines that may come in to the parent, and the
+ * children already placed with their lines. Tests run in the child's own frame where they can, and on whole bounds first, so
  * a candidate far from everything costs a handful of comparisons.
  */
 export function fits(
   cluster: Cluster,
   at: MindPoint,
   own: Box,
-  back: number | null,
+  incoming: readonly Segment[],
   placed: readonly Placed[],
   gaps: MindGaps,
 ): boolean {
@@ -97,20 +105,14 @@ export function fits(
     return false;
   const spoke = spokeBetween(own, shift(cluster.boxes[0]!, at));
   // The line to the child passes none of the child's own children.
-  const behind = process.env.BEHIND === '1' && back === null;
-  if (!behind && hits(spoke, true)) return false;
-  if (back !== null) {
-    // The line coming in to the parent comes from about `back`: every direction within half a plan's step.
-    for (const d of [-DIRECTION / 2, 0, DIRECTION / 2]) {
-      if (hits({ from: ORIGIN, to: pointAt(1e6, back + d) }, false)) return false;
-    }
-  }
+  if (hits(spoke, true)) return false;
+  for (const line of incoming) if (hits(line, false)) return false;
   let lines: Segment[] | null = null;
   for (const p of placed) {
-    if (!behind && distanceToSegment(at, p.spoke.from, p.spoke.to) < cluster.reach + margin) {
+    if (distanceToSegment(at, p.spoke.from, p.spoke.to) < cluster.reach + margin) {
       if (hits(p.spoke, false)) return false;
     }
-    if (!behind && distanceToSegment(p.at, spoke.from, spoke.to) < p.cluster.reach + margin) {
+    if (distanceToSegment(p.at, spoke.from, spoke.to) < p.cluster.reach + margin) {
       if (
         segmentNear(spoke, p.bounds, clear) &&
         p.boxes.some((b) => crosses(spoke.from, spoke.to, b, clear))
