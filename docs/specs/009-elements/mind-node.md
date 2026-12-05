@@ -576,11 +576,28 @@ as a round bouquet of its ideas: every node a small fan of its own children.
   - every deeper node's children fan about 75° either side of the direction away from its parent, so leaves point
     outward like a sprig (default D711).
 - **Inner and outer, taking turns.**
-  Round a node its children stand on one, two or three rings, inner and outer taking turns, so the line to an outer
-  child runs through the gap between two inner ones, and neighbouring fans fit into each other's gaps.
+  Round a node below the root its children stand on one, two or three rings, inner and outer taking turns, so the
+  line to an outer child runs through the gap between two inner ones, and neighbouring fans fit into each other's gaps.
   The rings are the smallest that hold the children (default D710).
-  Whatever turn a fan leaves over is shared before its first child and after its last, so a lone first branch of the
-  root points east.
+  Whatever turn a fan leaves over is shared before its first child and after its last.
+- **The root's branches stand in two ranks, by their sizes.**
+  Seen from the root, a branch and everything under it hides a part of the turn: its **shadow**.
+  **Front** branches stand round a **clearing**, a circle round the root that each of them touches, their shadows
+  side by side.
+  The clearing is the smallest at which those shadows fit in one turn.
+  So a bigger front branch stands further out by its own reach, and takes more of the turn.
+  A **back** branch stands behind the **seam** between two front branches' shadows, as near the root as it fits.
+  Its line from the root runs through the gap between those two.
+  No two back branches are neighbours.
+  Which branches stand behind follows from the sizes: the choice that makes the circle round the whole map smallest
+  (default D713).
+  Up to about nine branches of a size that is none of them, a single ring; from ten on every second one.
+  With few or small branches every branch touches the root, and the turn left over is shared equally between them.
+  The seam on the root's west side halves the turn between the last branch and the first, so a lone first branch
+  points east.
+- **A line from the root crosses no other branch's flower.**
+  The line from the root to a branch stays outside the outline drawn round every other branch and all that is under
+  it (default D714).
 - **Nothing overlaps and no line runs behind a box.**
   Every box keeps clear of every other, and every connector passes no box but its two ends.
 - **Boxes keep their size.**
@@ -1020,9 +1037,19 @@ The code cites each by its id.
 - **D230** The halo under a low-contrast border colour: mixed toward the paper's contrasting ink to 3:1 (default).
 - **D709** Round beside Bubble: Round is a new flow; Bubble keeps its shape so every map drawn in it is unchanged
   (default).
-- **D710** Round's rings: one to three rings round each node, child i on ring i mod n, a whole or one and a half
-  times the largest child's reach apart, the inner as small as fits to within 1.5%; the map's gaps throughout (default).
+- **D710** Round's rings: one to three rings round each node below the root, child i on ring i mod n, a whole or one
+  and a half times the largest child's reach apart, the inner as small as fits to within 1.5%; the map's gaps
+  throughout (default).
 - **D711** Round's fans: level 1 uses the whole turn but 0.2 rad either side of the way back to the root; deeper levels
   fan 1.3 rad (about 75°) either side of the direction away from the parent (default).
 - **D712** Round's search: each child planned for 36 directions round its parent; children swept round in steps of
   20 px along their ring (0.004 to 0.06 rad) (default).
+- **D713** Round's ranks: who stands behind is decided with each branch counted as a disc of its reach; every choice
+  with no two back branches neighbours is compared up to 18 branches, above that only none and every second;
+  ties go to the fewer back branches, then the first in reading order (default).
+- **D714** Round's shadows: the outline is the convex hull of the branch's boxes; a shadow is read from the root's
+  centre and from the middles of its four faces, the widest counting; a line keeps half the sibling gap from a box
+  (default).
+- **D715** Round's notch: a back branch slides out along its seam in steps of 8 px, then settles to 1 px; a branch
+  may stand up to 0.15 rad from the direction it was planned for; a placement the checks refuse falls back to a
+  single rank, then to rings (default).
