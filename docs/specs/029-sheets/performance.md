@@ -71,6 +71,9 @@ it fails only on the keystroke budget above.
 | A change at the chain's head worked out to its foot | 0.17 s     | 0.35 s       | 1.7-1.9 s     |
 | Longest main-thread task while it is worked out     | 0 ms       | 55 ms        | 121 ms        |
 
+Each finding below is fixed; the table after them is the probe again, twice: with #1284 to #1287, then with every fix
+(2026-12-05); a range spans both runs, and the keystroke at a million cells fell from 64 to 56 ms (p95) with the last two.
+
 - Typing at 50,000 cells missed the keystroke budget (p95 40 ms, slowest 96 ms) while every render asked whether any
   formula imports, reading every cell; it is kept now ([Rules](#rules)).
 - (\*) Opened again at once (50,000) and 40 s after File › Open (200,000). After an open, the Explorer snapshot of
@@ -82,7 +85,32 @@ it fails only on the keystroke budget above.
   part landing on 100,000 cells: 33 s, then 0.48 s). The lint rule `livedoc/no-copying-append` keeps it out
   ([Linting](../003-system-architecture/linting.md)).
 - A million cells (100,000 rows) did not open: File › Open stopped at 92%, its parts each answered slower (34 ms the
-  first, 480 ms the 184th), and the 185th never answered. Both are open (plan 0020 Phase 17 box 2).
+  first, 480 ms the 184th), and the 185th never answered. Besides that copying, after each part the room read the
+  whole sheet for its search text and counted every cell for its caps; both now read only what the write changed
+  ([Content search](../013-workspace/content-search.md#what-is-searched),
+  [Sheet store](sheet-store.md#changing-a-sheet)): a 5,000-cell part costs 0.16 s on an empty sheet and 0.31 s on
+  900,000 cells (Node, SQLite).
+- Typing at a million cells took 192 ms a keystroke (p95): every keystroke walked every cell three times, to say
+  whether the selection holds a note, what the formulas call and which rows may grow. Each now reads only the cells a
+  change names ([Rules](#rules)).
+
+| Measure (local stack, Chromium, two runs)           | 50,000 cells  | 200,000 cells    | 1,000,000 cells   |
+| --------------------------------------------------- | ------------- | ---------------- | ----------------- |
+| File › Open to the first cells drawn                | 1.9-2.7 s     | 6.9-9.0 s        | 41-45 s           |
+| Opened again at once, first cells drawn             | 0.5-0.7 s     | 1.1-1.5 s        | 0.5-0.6 s         |
+| Heap at the end                                     | 24 MiB        | 24-32 MiB        | 31-69 MiB         |
+| Keystroke p95 / slowest (Event Timing)              | 16 / 24-32 ms | 16-24 / 24-32 ms | 56-64 / 72-384 ms |
+| Ctrl+End to the last cell said                      | 11 ms         | 11-27 ms         | 12-75 ms          |
+| A change at the chain's head worked out to its foot | 0.25-0.29 s   | 0.44-0.97 s      | 2.8 s             |
+| Longest main-thread task while it is worked out     | 0-51 ms       | 91-100 ms        | 427 ms            |
+
+- The budgets above hold up to 200,000 filled cells (default): the most this probe has met them at. The limit's 20
+  million cells ([Spreadsheet](spreadsheet.md#limits)) are grid cells, filled or not.
+- At 50,000 cells (default): File › Open draws its first cells within 3 s, a spreadsheet opened again within 1 s, and a
+  change at a chain's head is worked out to its foot within 0.5 s, no task over 100 ms.
+- Open at a million cells (plan 0020 Phase 17 box 2): a keystroke waits on the grid drawn again as the Worker's values
+  arrive after an open (React renders of 30 to 70 ms), File › Open takes 41 to 45 s, and the chain's longest task is
+  427 ms.
 
 ## Held in memory
 
