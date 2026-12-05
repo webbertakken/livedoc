@@ -46,7 +46,6 @@ export type SignBaked = (baked: Uint8Array<ArrayBuffer>) => Promise<Signed>;
 export const SIGN_SAVE_WAIT_MS = 10_000;
 export const SIGN_SAVE_STEP_MS = 100;
 
-
 export type PdfSigningDeps = PdfStoredRoom & {
   tabId: string;
   doc: Y.Doc;
