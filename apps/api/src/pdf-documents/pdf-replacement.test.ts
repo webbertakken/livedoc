@@ -300,7 +300,9 @@ describe('replacing the stored file', () => {
   it('refuses a Participant’s or a Viewer’s sync by its level, before any check of the file', async () => {
     const { tabs, told } = room();
     for (const level of ['participate', 'view'] as const)
-      expect(await tabs.replace({ ...editor, level }, await asking({ reason: 'sync' }))).toBe(false);
+      expect(await tabs.replace({ ...editor, level }, await asking({ reason: 'sync' }))).toBe(
+        false,
+      );
     // The same addition as a Participant's signed file is judged further: it is no bake of the room's.
     expect(
       await tabs.replace({ ...editor, level: 'participate' }, await asking({ reason: 'signed' })),
