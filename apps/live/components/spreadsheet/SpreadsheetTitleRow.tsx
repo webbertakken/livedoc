@@ -62,6 +62,7 @@ import { suggestionControlActions } from '@/lib/spreadsheet/suggestion-control-a
 import type { SpreadsheetPublishSource } from '@/lib/spreadsheet/publish-to-web';
 import { usePublishToWeb } from './usePublishToWeb';
 import { useSpreadsheetDetails } from './useSpreadsheetDetails';
+import { SPREADSHEET_NEW_ACTIONS } from '@/lib/spreadsheet/spreadsheet-new-actions';
 
 const FORMAT_PILL = { ods: '.ODS', fods: '.FODS', xlsx: '.XLSX' } as const;
 const FORMAT_TITLE = {
@@ -235,6 +236,8 @@ export function SpreadsheetTitleRow({
     onDone: () => keyScope.current?.focus(),
   });
   const actions: OfficeActions = {
+    // File › New (templates.md "Where they show"): anyone's, each in a new browser tab.
+    ...SPREADSHEET_NEW_ACTIONS,
     ...grid.actions,
     ...suggestionControlActions(suggestionControls, scope.ownerId),
     ...notifications.actions,

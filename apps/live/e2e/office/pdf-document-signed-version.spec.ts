@@ -1,4 +1,8 @@
-import { signedThenMarkedPdf, twiceSignedPdf } from '@livedoc/pdf-documents/testing';
+import {
+  signedThenMarkedPdf,
+  twiceSignedPdf,
+  visiblySignedPdf,
+} from '@livedoc/pdf-documents/testing';
 import { expect, expectNoPageErrors, test } from '../fixtures';
 import { dropPdf, pageOneDrawn } from './pdf-document-pages';
 
@@ -91,5 +95,36 @@ test('a mark another reader added after a signature is listed under what it cove
     '1 mark added on page 1',
   );
   await page.screenshot({ path: test.info().outputPath('pdf-signature-later-changes.png') });
+  expectNoPageErrors(pageErrors);
+});
+
+test('a visible signature on the page is a button that opens its row, by keyboard and by a press', async ({
+  page,
+  pageErrors,
+}) => {
+  test.setTimeout(120_000);
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto('/explorer/all');
+  await expect(page.getByRole('heading', { name: 'My Documents' }).first()).toBeVisible();
+  await dropPdf(page, 'Visibly signed lease.pdf', await visiblySignedPdf());
+  await page.waitForURL(/\/document\//, { timeout: 30_000 });
+  const first = await pageOneDrawn(page);
+
+  // signing.md "The page button": named by its signer, time and state.
+  const button = first.getByRole('button', {
+    name: /^Signed by .+: Not changed since it was signed$/,
+  });
+  await expect(button).toBeVisible({ timeout: 15_000 });
+  await button.focus();
+  await page.keyboard.press('Enter');
+  const row = page.getByRole('list', { name: 'Signatures' }).locator('li[data-pdf-signature="0"]');
+  await expect(row).toBeFocused();
+  await first.screenshot({ path: test.info().outputPath('pdf-signature-page-button.png') });
+  await page.screenshot({ path: test.info().outputPath('pdf-signature-page-button-row.png') });
+
+  await page.getByRole('button', { name: 'Close Signatures' }).click();
+  await expect(row).toHaveCount(0);
+  await button.click();
+  await expect(row).toBeFocused();
   expectNoPageErrors(pageErrors);
 });

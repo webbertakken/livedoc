@@ -1497,6 +1497,16 @@ export const SPREADSHEET_DETAILS = chart(
   { types: ['SpreadsheetDetails'], rising: 'neutral' },
 );
 
+// File › New in a spreadsheet (docs/specs/029-sheets/templates.md "Where they show"): a blank spreadsheet, or the
+// template gallery's page, opened in a new browser tab.
+export const SPREADSHEET_FILE_NEW = chart(
+  'UI',
+  'Used',
+  'Spreadsheet File New Used',
+  'Someone used File › New in a spreadsheet: Spreadsheet for a blank one, or From Template Gallery for the gallery.',
+  { types: ['SpreadsheetFileNew', 'SpreadsheetFileNewFromGallery'], rising: 'good' },
+);
+
 // docs/specs/029-sheets/settings.md "Spelling": an Editor opened Spell Check, or changed a misspelt word with it.
 export const SPREADSHEET_SPELL_CHECK = chart(
   'Spreadsheet',
@@ -1706,6 +1716,7 @@ export const SPREADSHEETS: MetricStack = {
     SPREADSHEET_NOTIFICATION_RULES_SAVED,
     SPREADSHEET_HISTORY_OPENED,
     SPREADSHEET_DETAILS,
+    SPREADSHEET_FILE_NEW,
     SPREADSHEET_SPELL_CHECK,
     SPREADSHEET_FORM_CREATED,
     SPREADSHEET_ACTIVITY_OPENED,

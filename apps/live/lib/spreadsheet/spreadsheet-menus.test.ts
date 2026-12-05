@@ -194,6 +194,9 @@ describe('spreadsheetMenus', () => {
       'comment-notifications',
     ]);
     expect(byLevel('view')).toEqual([
+      // File › New: anyone's, each in a new browser tab (templates.md "Where they show").
+      'new-spreadsheet',
+      'new-from-template',
       'open',
       // File › Make a Copy: anyone who reads (files-and-print.md "Who may do what").
       'make-a-copy',

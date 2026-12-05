@@ -9,7 +9,7 @@ drawn rows); signing with a certificate at B-B, or B-T through the host's time s
 visible or visible in a box or an empty signature field, with or without a graphic, Lock after signing, the list of
 what a signature will cover, a time stamp alone with its row, and verification information (B-LT) when signing and
 in a time stamp alone's dialog through the revocation relay, and after signing on a signature's row; View signed
-version; the changes listed under what a signature covers. Not built: the visible signature's page button, and
+version; the changes listed under what a signature covers; the visible signature's page button. Not built:
 certifying. Compare with now comes with Compare ([Document tools](document-tools.md#comparing)).
 
 Two things are called a signature, and a [PDF document](pdf-document.md) has both (ruling C4): a **drawn signature**,
@@ -403,6 +403,12 @@ F7, ruled: a Participant signs, with drawn and with certificate signatures.
   part of the row's accessible name.
 - A visible certificate signature on the page is a button named "Signed by <name>, <date>: <state>" that opens its
   row.
+- **The page button** `(default)`: over each signed signature field the page shows, in the page's tab sequence
+  after its marks and in every mode, named "Signed by Ada Lovelace, Analytical Engines, 21 Nov 2026, 14:02: Not
+  changed since it was signed" (the row's signer, the time its bar gives, and its state). Enter or Space, or a press
+  while Select is in hand, opens the Signatures panel and puts focus on its row; with another tool in hand the press
+  is the tool's. A field is its signature's where the field's signature names the same byte range; a signed field no
+  signature matches is named "Signed field <label>" and opens the panel.
 
 ## Telemetry and observability
 

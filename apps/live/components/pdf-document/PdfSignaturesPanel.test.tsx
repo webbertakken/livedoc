@@ -31,6 +31,7 @@ const ada: FileSignature = {
   check: 'intact',
   timeStamp: null,
   verificationInformation: false,
+  field: null,
 };
 
 const listed = (
@@ -42,6 +43,8 @@ const listed = (
   check,
   changes: new Map(),
   readChanges: vi.fn(),
+  focused: null,
+  focusRow: vi.fn(),
   ...over,
 });
 
@@ -57,6 +60,8 @@ describe('the signatures panel', () => {
           check: vi.fn(),
           changes: new Map(),
           readChanges: vi.fn(),
+          focused: null,
+          focusRow: vi.fn(),
         }}
         engine={engine}
       />,
@@ -71,6 +76,8 @@ describe('the signatures panel', () => {
           check: vi.fn(),
           changes: new Map(),
           readChanges: vi.fn(),
+          focused: null,
+          focusRow: vi.fn(),
         }}
         engine={engine}
       />,
@@ -259,5 +266,20 @@ describe('the signatures panel', () => {
     );
     expect(readChanges).not.toHaveBeenCalled();
     expect(screen.queryByText('Reading what changed…')).toBeNull();
+  });
+
+  // signing.md "The page button": the row a visible signature's button opened takes focus.
+  it('puts focus on the row asked', () => {
+    const engine = { signatureCertificate: certificate };
+    const { rerender } = render(
+      <PdfSignaturesPanel signatures={listed([ada, ada])} engine={engine} />,
+    );
+    rerender(
+      <PdfSignaturesPanel
+        signatures={listed([ada, ada], vi.fn(), { focused: { at: 1, n: 1 } })}
+        engine={engine}
+      />,
+    );
+    expect(document.activeElement?.getAttribute('data-pdf-signature')).toBe('1');
   });
 });

@@ -55,6 +55,8 @@ export type FileSignature = {
   readonly timeStamp: SignatureTimeStamp | null;
   /** Whether a DSS in the file names it (signing.md "Which signature, and whether a DSS names it"). */
   readonly verificationInformation: boolean;
+  /** The full name of the signed signature field whose signature names its byte range; null where none does. */
+  readonly field: string | null;
 };
 
 /** A signature as the reader hands it over: the file's own words and numbers, unchecked. */
@@ -102,6 +104,7 @@ export const FileSignature = {
     check: SignatureCheck,
     timeStamp: SignatureTimeStamp | null = null,
     verificationInformation = false,
+    field: string | null = null,
   ): FileSignature => {
     const signedBytes = signedBytesOf(read.byteRange, fileBytes);
     return {
@@ -120,6 +123,7 @@ export const FileSignature = {
       check,
       timeStamp,
       verificationInformation,
+      field,
     };
   },
 } as const;
