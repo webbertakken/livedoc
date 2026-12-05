@@ -246,7 +246,7 @@ export function fanLayout(tree: Tree, out: MindLayout, root: ShapeElement, gaps:
       cluster = {
         node,
         boxes,
-        lines: placed.flatMap((p) => [p.spoke, ...p.lines]),
+        lines: placed.flatMap((p) => [...p.spokes, ...p.lines]),
         reach: Math.max(...boxes.map(farthest)),
         bounds: boundsOf(boxes),
         children: placed.map((p) => ({ cluster: p.cluster, at: p.at })),

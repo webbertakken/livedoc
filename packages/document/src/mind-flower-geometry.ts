@@ -112,3 +112,28 @@ export const spokeBetween = (from: Box, to: Box): Segment => ({
   from: faceTowards(from, middle(to)),
   to: faceTowards(to, middle(from)),
 });
+
+/**
+ * The faces of `b` a connector towards `towards` may leave through once both boxes stand on whole pixels: the one
+ * `faceTowards` picks first, and the neighbouring one too when the direction is within a pixel of the box's
+ * diagonal, where rounding may turn the choice.
+ */
+export function facesTowards(b: Box, towards: MindPoint): MindPoint[] {
+  const c = middle(b);
+  const dx = towards.x - c.x;
+  const dy = towards.y - c.y;
+  const hw = (b.x1 - b.x0) / 2 || 1;
+  const hh = (b.y1 - b.y0) / 2 || 1;
+  const first = faceTowards(b, towards);
+  if (Math.abs(Math.abs(dx) * hh - Math.abs(dy) * hw) > hw + hh) return [first];
+  const side = { x: dx > 0 ? b.x1 : b.x0, y: c.y };
+  const level = { x: c.x, y: dy > 0 ? b.y1 : b.y0 };
+  return first.y === c.y ? [first, level] : [first, side];
+}
+
+/** Every straight connector that may be drawn between two boxes once they stand on whole pixels, the one that is
+ *  drawn where they stand now first. */
+export const spokesBetween = (from: Box, to: Box): Segment[] =>
+  facesTowards(from, middle(to)).flatMap((a) =>
+    facesTowards(to, middle(from)).map((z) => ({ from: a, to: z })),
+  );

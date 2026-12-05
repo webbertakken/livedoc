@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { boxOf, crosses, faceTowards, spokeBetween, turnFrom } from './mind-flower-geometry';
+import {
+  boxOf,
+  crosses,
+  faceTowards,
+  facesTowards,
+  spokeBetween,
+  spokesBetween,
+  turnFrom,
+} from './mind-flower-geometry';
 
 // docs/specs/009-elements/mind-node.md "Round: a map that reads as a circle": lines pass no box but their own ends.
 
@@ -38,6 +46,37 @@ describe('faceTowards and spokeBetween', () => {
       from: { x: 200, y: 20 },
       to: { x: 400, y: 20 },
     });
+  });
+});
+
+describe('facesTowards and spokesBetween: the lines rounding to whole pixels may draw', () => {
+  const wide = boxOf(0, 0, 200, 40);
+
+  it('is the one face when the direction is well off the box’s diagonal', () => {
+    expect(facesTowards(wide, { x: 500, y: 30 })).toEqual([{ x: 200, y: 20 }]);
+    expect(facesTowards(wide, { x: 120, y: -400 })).toEqual([{ x: 100, y: 0 }]);
+  });
+
+  it('is both faces within a pixel of the diagonal, the one drawn now first', () => {
+    // The diagonal of a 200 by 40 box rises one in five: (600, 120) lies on it, (600, 121) just past it.
+    expect(facesTowards(wide, { x: 600, y: 119.5 })).toEqual([
+      { x: 200, y: 20 },
+      { x: 100, y: 40 },
+    ]);
+    expect(facesTowards(wide, { x: 600, y: 121 })).toEqual([
+      { x: 100, y: 40 },
+      { x: 200, y: 20 },
+    ]);
+  });
+
+  it('draws every line between two boxes that rounding may choose, the present one first', () => {
+    const level = boxOf(400, 0, 100, 40);
+    expect(spokesBetween(wide, level)).toEqual([spokeBetween(wide, level)]);
+    const onDiagonal = boxOf(550, 100.5, 100, 40);
+    const lines = spokesBetween(wide, onDiagonal);
+    expect(lines[0]).toEqual(spokeBetween(wide, onDiagonal));
+    expect(lines.map((l) => l.from)).toContainEqual({ x: 200, y: 20 });
+    expect(lines.map((l) => l.from)).toContainEqual({ x: 100, y: 40 });
   });
 });
 

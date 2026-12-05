@@ -40,8 +40,8 @@ const lengthOf = (p: MindPoint) => Math.hypot(p.x, p.y);
 
 /** Whether the line from the root to `one` stays outside the outline of `other`, and the other's outside its. */
 const linesClear = (one: Stood, other: Stood) =>
-  !crossesHull(one.placed.spoke.from, one.placed.spoke.to, other.hull, other.placed.at) &&
-  !crossesHull(other.placed.spoke.from, other.placed.spoke.to, one.hull, one.placed.at);
+  !one.placed.spokes.some((s) => crossesHull(s.from, s.to, other.hull, other.placed.at)) &&
+  !other.placed.spokes.some((s) => crossesHull(s.from, s.to, one.hull, one.placed.at));
 
 /**
  * The root's branches in two ranks, or null when the exact checks refuse every such placement. `clusterFor` plans a

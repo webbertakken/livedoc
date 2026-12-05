@@ -11,7 +11,7 @@ import {
   overlaps,
   segmentNear,
   shift,
-  spokeBetween,
+  spokesBetween,
   turnFrom,
   type Box,
   type Segment,
@@ -64,7 +64,10 @@ export type Placed = {
   at: MindPoint;
   boxes: Box[];
   lines: Segment[];
+  /** The line to it from its parent as it is drawn, and every line that may be drawn once both stand on whole
+   *  pixels, that one first. */
   spoke: Segment;
+  spokes: Segment[];
   /** The box round all of the cluster's boxes, where it stands. */
   bounds: Box;
 };
@@ -117,16 +120,18 @@ export function fits(
   };
   if (overlaps(mine, own, margin) && cluster.boxes.some((b) => overlaps(shift(b, at), own, margin)))
     return false;
-  const spoke = spokeBetween(own, shift(cluster.boxes[0]!, at));
+  const spokes = spokesBetween(own, shift(cluster.boxes[0]!, at));
   // The line to the child passes none of the child's own children.
-  if (hits(spoke, true)) return false;
+  if (spokes.some((spoke) => hits(spoke, true))) return false;
   for (const line of incoming) if (hits(line, false)) return false;
   let lines: Segment[] | null = null;
   for (const p of placed) {
-    if (distanceToSegment(at, p.spoke.from, p.spoke.to) < cluster.reach + margin) {
-      if (hits(p.spoke, false)) return false;
+    for (const line of p.spokes) {
+      if (distanceToSegment(at, line.from, line.to) >= cluster.reach + margin) continue;
+      if (hits(line, false)) return false;
     }
-    if (distanceToSegment(p.at, spoke.from, spoke.to) < p.cluster.reach + margin) {
+    for (const spoke of spokes) {
+      if (distanceToSegment(p.at, spoke.from, spoke.to) >= p.cluster.reach + margin) continue;
       if (
         segmentNear(spoke, p.bounds, clear) &&
         p.boxes.some((b) => crosses(spoke.from, spoke.to, b, clear))
@@ -156,12 +161,14 @@ export function fits(
 /** A child cluster as it stands at `at` round its parent `own`. */
 export function placedAt(cluster: Cluster, at: MindPoint, own: Box): Placed {
   const boxes = cluster.boxes.map((b) => shift(b, at));
+  const spokes = spokesBetween(own, boxes[0]!);
   return {
     cluster,
     at,
     boxes,
     lines: cluster.lines.map((l) => shiftLine(l, at)),
-    spoke: spokeBetween(own, boxes[0]!),
+    spoke: spokes[0]!,
+    spokes,
     bounds: shift(cluster.bounds, at),
   };
 }
