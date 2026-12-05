@@ -281,6 +281,10 @@ limiter, no `EMAIL` binding, no AI key, telemetry off and sign-in off.
   bytes in the state and draws again after a reload; Search the web and LiveDoc gallery are dimmed; a `.docx`
   download carries the picture; and the only failing api answers are the expected `images_unavailable`
   ([Objects](../034-text-documents/objects.md) "Where the bytes live" and "Inserting").
+- A spreadsheet there is typed in and worked out, kept across a reload and downloaded as `.ods`; Insert Image's
+  two items are dimmed (Unavailable, its hint saying why); an import, once allowed, is `#N/A` as the server does not
+  fetch; and the only failing api answers are the same `images_unavailable`
+  ([Images over cells](../029-sheets/inserted-objects.md), [Imports](../029-sheets/imports.md)).
 
 ## Office files
 
