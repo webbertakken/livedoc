@@ -52,7 +52,7 @@ Visitor-edit endpoints (`PUT /api/documents/:id/tabs/:tabId`) still also accept 
 
 ## Endpoints
 
-All JSON unless stated. CORS allows any origin (the live app is same-origin via the router; this is mostly a dev convenience). Routes are dispatched in `apps/api/src/index.ts`, a thin switch over `segments[1]` with 42 resource segments; each owns a `handle<Resource>(ctx)` module under `apps/api/src/routes/` that implements every method and sub-path it handles. Read the dispatcher for the surface, then the matching route module for the authoritative behaviour. The machine-readable reference is `GET /api/openapi.json` ([API documentation (OpenAPI)](api-documentation.md)).
+All JSON unless stated. CORS allows any origin (the live app is same-origin via the router; this is mostly a dev convenience). Routes are dispatched in `apps/api/src/index.ts`, a thin switch over `segments[1]` with 43 resource segments; each owns a `handle<Resource>(ctx)` module under `apps/api/src/routes/` that implements every method and sub-path it handles. Read the dispatcher for the surface, then the matching route module for the authoritative behaviour. The machine-readable reference is `GET /api/openapi.json` ([API documentation (OpenAPI)](api-documentation.md)).
 
 | Segment              | Route module                     | Behaviour lives in                                                                                     |
 | -------------------- | -------------------------------- | ------------------------------------------------------------------------------------------------------ |
