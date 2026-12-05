@@ -20,7 +20,7 @@ import {
 import * as asn1js from 'asn1js';
 import * as pkijs from 'pkijs';
 import { StampPictureBytes, type StampPictureType } from '../custom-stamp';
-import type { SignerCertificate } from '../file-signature';
+import type { Certification, SignerCertificate } from '../file-signature';
 import type { Box } from '../mark';
 import { MarkTurn } from '../mark-turn';
 import { LOCKED, streamOf, type MarkFaceWriting } from './annotate';
@@ -39,6 +39,7 @@ import {
   PDF_TIME_STAMPED_RESERVED_BYTES,
 } from '../limits';
 import { certificateFacts } from './signer';
+import { writeReferences } from './signature-references';
 import type { RevocationRelay, VerificationGathered } from './revocation-relay';
 import { relayAuthority, type TimeStampRelay } from './time-stamp-authority';
 import { verificationFor } from './verification-added';
@@ -120,6 +121,8 @@ export type SigningDetails = {
   readonly verification?: RevocationRelay;
   /** Lock after signing: every field locked by it. */
   readonly lock?: boolean;
+  /** Certify (signing.md "Certified files"): what the file allows afterwards; only on a file with no signature. */
+  readonly certify?: Certification;
   /** The mark faces' files, read only where an appearance's line needs them. */
   readonly faces?: MarkFaceSource;
   readonly harfbuzz?: HarfBuzzLoad;
@@ -225,30 +228,6 @@ function widgetTurn(widget: PdfDict): number {
   return turn % 90 === 0 ? (MarkTurn.normal(turn) ?? 0) : 0;
 }
 
-/** Locks every field with the signature (the standard's field lock, and the reference that says so). */
-function lockAll(pdf: PDF, field: PdfDict): void {
-  const all = () =>
-    PdfDict.of({
-      Type: PdfName.of('TransformParams'),
-      Action: PdfName.of('All'),
-      V: PdfName.of('1.2'),
-    });
-  field.set('Lock', PdfDict.of({ Type: PdfName.of('SigFieldLock'), Action: PdfName.of('All') }));
-  const value = field.get('V');
-  const signature = value?.type === 'ref' ? pdf.getObject(value) : null;
-  if (signature?.type !== 'dict') return;
-  signature.set(
-    'Reference',
-    PdfArray.of(
-      PdfDict.of({
-        Type: PdfName.of('SigRef'),
-        TransformMethod: PdfName.of('FieldMDP'),
-        TransformParams: all(),
-      }),
-    ),
-  );
-}
-
 /** How the signature's field is made: its name, and what is done to it once it holds its value; null where it can't be. */
 async function fieldPlan(
   pdf: PDF,
@@ -302,7 +281,7 @@ async function fieldPlan(
     return streamOf(pdf, drawn, writing, MarkTurn.matrix({ rect, turn }), picture);
   };
   const locked = (field: PdfDict) => {
-    if (details.lock) lockAll(pdf, field);
+    writeReferences(pdf, field, details);
   };
 
   if (visible?.place.kind === 'field') {
@@ -358,6 +337,15 @@ export async function signWithCertificate(
     return { ok: false, reason: 'failed' };
   }
   if (pdf.canSaveIncrementally() !== null) return { ok: false, reason: 'damaged' };
+  // The standard lets only the first signature certify: a file signed already is not certified, nor signed.
+  if (
+    details.certify &&
+    pdf
+      .getForm()
+      ?.getSignatureFields()
+      .some((field) => field.isSigned())
+  )
+    return { ok: false, reason: 'failed' };
   const reason = held(details.reason);
   const location = held(details.place);
   const contactInfo = held(details.contact);

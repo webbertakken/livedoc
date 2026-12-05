@@ -106,6 +106,48 @@ describe('usePdfCertificateSigning', () => {
     expect(result.current.signing.step).toBe('certificate');
   });
 
+  // signing.md "Certified files": an Editor certifies a file with no signature yet; the choice goes with the signature,
+  // counted; a Participant, or a file signed already, is offered no Certify.
+  it('certifies where an Editor signs a file with no signature, the choice written and counted', async () => {
+    const doc = PdfLiveChanges.load();
+    PdfCertifiedChanges.hold(doc, null, 0);
+    vi.mocked(signStoredFile).mockImplementation(async (_deps, sign) => {
+      await sign(new Uint8Array(1));
+      return 'signed';
+    });
+    vi.mocked(signWithCertificate).mockResolvedValue({
+      ok: true,
+      bytes: new Uint8Array(1),
+      level: 'B-B',
+    } as never);
+    const { result } = signing({
+      tabId: 't1',
+      doc,
+      participant: false,
+    } as unknown as PdfSigningDeps);
+    await readAda(result);
+    expect(result.current.signing.certifiable).toBe(true);
+    expect(result.current.signing.certify).toBeNull();
+    act(() => result.current.signing.setCertify('fields'));
+    await act(async () => result.current.signing.sign());
+    expect(vi.mocked(signWithCertificate).mock.calls[0]![2]).toMatchObject({ certify: 'fields' });
+    expect(track).toHaveBeenCalledWith('Pdf', 'Added', 'Certification.FillAndSign');
+  });
+
+  it('offers no Certify to a Participant, nor on a file signed already', async () => {
+    const doc = PdfLiveChanges.load();
+    PdfCertifiedChanges.hold(doc, null, 0);
+    const participant = signing({
+      tabId: 't1',
+      doc,
+      participant: true,
+    } as unknown as PdfSigningDeps);
+    expect(participant.result.current.signing.certifiable).toBe(false);
+    PdfCertifiedChanges.hold(doc, null, 1);
+    const editor = signing({ tabId: 't1', doc, participant: false } as unknown as PdfSigningDeps);
+    expect(editor.result.current.signing.certifiable).toBe(false);
+  });
+
   it('reads the file with its password, empties the password and names the certificate', async () => {
     const { result } = signing();
     await readAda(result);

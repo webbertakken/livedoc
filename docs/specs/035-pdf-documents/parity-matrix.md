@@ -320,12 +320,12 @@ A row is done when it reads **built** (with its test) or **left out** (with Webb
 
 ## About signatures
 
-| Topic                                      | Rule                                                                    | Mode      | Status    | Spec                                            |
-| ------------------------------------------ | ----------------------------------------------------------------------- | --------- | --------- | ----------------------------------------------- |
-| Digital signatures overview                | A certificate signature over the file's bytes                           | Reviewing | specified | [Signing](signing.md#certificate-signatures)    |
-| E-signatures overview                      | A drawn signature: draw, type or upload                                 | Reviewing | specified | [Signing](signing.md#drawn-signatures)          |
-| Prepare for certified digital signing      | Certify with what may change afterwards                                 | Reviewing | specified | [Signing](signing.md#certified-files)           |
-| Permissions and limitations of signed PDFs | Reviewing keeps signatures valid; Editing breaks them and says so first | Reviewing | specified | [Signing](signing.md#changes-after-a-signature) |
+| Topic                                      | Rule                                                                    | Mode      | Status                                                                                               | Spec                                            |
+| ------------------------------------------ | ----------------------------------------------------------------------- | --------- | ---------------------------------------------------------------------------------------------------- | ----------------------------------------------- |
+| Digital signatures overview                | A certificate signature over the file's bytes                           | Reviewing | specified                                                                                            | [Signing](signing.md#certificate-signatures)    |
+| E-signatures overview                      | A drawn signature: draw, type or upload                                 | Reviewing | specified                                                                                            | [Signing](signing.md#drawn-signatures)          |
+| Prepare for certified digital signing      | Certify with what may change afterwards                                 | Reviewing | built (`certificate-certify.test.ts`, `certified-changes.test.ts`, `pdf-document-certified.spec.ts`) | [Signing](signing.md#certified-files)           |
+| Permissions and limitations of signed PDFs | Reviewing keeps signatures valid; Editing breaks them and says so first | Reviewing | specified                                                                                            | [Signing](signing.md#changes-after-a-signature) |
 
 ## Request e-signatures
 
@@ -338,14 +338,14 @@ A row is done when it reads **built** (with its test) or **left out** (with Webb
 
 ## Manage digital signatures
 
-| Topic                                             | Rule                                                                                    | Mode      | Status                                    | Spec                                               |
-| ------------------------------------------------- | --------------------------------------------------------------------------------------- | --------- | ----------------------------------------- | -------------------------------------------------- |
-| Certify PDFs                                      | Certify a PDF                                                                           | Reviewing | specified                                 | [Signing](signing.md#certified-files)              |
-| Compare signed document versions                  | View a signed version and compare it with now                                           | Viewing   | specified                                 | [Signing](signing.md#the-signatures-panel)         |
-| Validate digital signatures                       | Intact or not, what it covers, whom the certificate names, what LiveDoc has not checked | Viewing   | built (`pdf-document-signatures.spec.ts`) | [Signing](signing.md#the-signatures-panel)         |
-| View signed and certified PDF portfolios          | Portfolios are kept untouched; their files are listed                                   |           | left out (F14)                            | [Document tools](document-tools.md#embedded-files) |
-| Set certificate trust level                       | A browser holds no list of trusted issuers; LiveDoc says it has not checked             |           | left out (F5)                             | [Signing](signing.md#the-signatures-panel)         |
-| Set preferences for validating digital signatures | The check is one fixed check, with no preferences                                       |           | left out (F5)                             | [Signing](signing.md#the-signatures-panel)         |
+| Topic                                             | Rule                                                                                    | Mode      | Status                                                                       | Spec                                               |
+| ------------------------------------------------- | --------------------------------------------------------------------------------------- | --------- | ---------------------------------------------------------------------------- | -------------------------------------------------- |
+| Certify PDFs                                      | Certify a PDF                                                                           | Reviewing | built (`certificate-certify.test.ts`, `CertificateSignatureDialog.test.tsx`) | [Signing](signing.md#certified-files)              |
+| Compare signed document versions                  | View a signed version and compare it with now                                           | Viewing   | specified                                                                    | [Signing](signing.md#the-signatures-panel)         |
+| Validate digital signatures                       | Intact or not, what it covers, whom the certificate names, what LiveDoc has not checked | Viewing   | built (`pdf-document-signatures.spec.ts`)                                    | [Signing](signing.md#the-signatures-panel)         |
+| View signed and certified PDF portfolios          | Portfolios are kept untouched; their files are listed                                   |           | left out (F14)                                                               | [Document tools](document-tools.md#embedded-files) |
+| Set certificate trust level                       | A browser holds no list of trusted issuers; LiveDoc says it has not checked             |           | left out (F5)                                                                | [Signing](signing.md#the-signatures-panel)         |
+| Set preferences for validating digital signatures | The check is one fixed check, with no preferences                                       |           | left out (F5)                                                                | [Signing](signing.md#the-signatures-panel)         |
 
 ## Fill and sign documents
 

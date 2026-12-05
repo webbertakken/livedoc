@@ -67,6 +67,12 @@ const PDF_FIELD_KINDS = tokensAfter(
   'export type PdfFieldKind =',
   ';',
 );
+// A PDF's certifications, each as telemetry names it (signing.md "Certified files").
+const PDF_CERTIFIED_NAMES = tokensAfter(
+  read('live/lib/pdf-document/usePdfCertificateSigning.ts'),
+  'const CERTIFIED',
+  '}',
+).filter((token) => /^[A-Z]/.test(token));
 // A PDF's text marks, each kind's name in telemetry.
 const PDF_TEXT_MARK_NAMES = tokensAfter(
   read('live/lib/pdf-document/pdf-text-mark.ts'),
@@ -635,6 +641,9 @@ export const COMPUTED_EMITTERS: Record<string, ComputedValues> = {
     values: PDF_MARK_KIND_NAMES.map((name) => `Mark.${name}`),
   },
   // A fill mark placed (fields.md "Telemetry and observability": `FillMark.<Name>`), each name read from the marks' own.
+  'apps/live/lib/pdf-document/usePdfCertificateSigning.ts Pdf·Added': {
+    values: PDF_CERTIFIED_NAMES.map((name) => `Certification.${name}`),
+  },
   'apps/live/lib/pdf-document/usePdfFillTool.ts Pdf·Added': {
     values: PDF_FILL_MARK_NAMES.map((name) => `FillMark.${name}`),
   },

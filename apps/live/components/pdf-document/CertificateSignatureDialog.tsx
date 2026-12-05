@@ -3,15 +3,17 @@
 // Sign with a certificate (docs/specs/035-pdf-documents/signing.md "Certificate signatures"): first the certificate
 // file and its password, then whom it names, the reason, place and contact details, this computer's time, what the
 // signature will cover, Show it on a page with its Graphic, Lock the fields after signing where the file has fields,
+// Certify where an Editor signs a file with no signature yet ("Certified files"),
 // the trusted time stamp and its verification information where the host names an authority, and Sign. It steps
 // aside while a visible signature's place is chosen. While it reads or signs nothing can be changed. Signed with no
 // verification information come, it stays to say so, with Done. What it decides is usePdfCertificateSigning's.
 import { useId } from 'react';
-import { PDF_SIGNATURE_FIELD_MAX_CHARS } from '@livedoc/pdf-documents';
+import { PDF_SIGNATURE_FIELD_MAX_CHARS, type Certification } from '@livedoc/pdf-documents';
 import { OfficeDialog } from '@/components/office/OfficeDialog';
 import {
   ADD_VERIFICATION_COPY,
   authorityTime,
+  CERTIFY_CHOICES,
   certificateNamed,
   computerTime,
 } from '@/lib/pdf-document/certificate-signing-copy';
@@ -20,7 +22,7 @@ import { SigningCoverList } from './SigningCoverList';
 import type {
   CertificateSigning,
   CertificateSigningDetails,
-} from '@/lib/pdf-document/usePdfCertificateSigning';
+} from '@/lib/pdf-document/certificate-signing-dialog';
 
 /** The files a certificate comes in, by their endings and their type. */
 const ACCEPT = '.p12,.pfx,application/x-pkcs12';
@@ -41,6 +43,12 @@ const CHOOSE =
 
 const WITHOUT =
   'touch-target inline-flex h-field w-fit shrink-0 items-center rounded-control border border-(--office-line) px-3 text-body text-(--office-primary) hover:bg-(--office-hover) focus-visible:ring-2 focus-visible:ring-(--office-focus) pointer-coarse:h-11';
+
+/** The Certify choice's value as a certification; none for Don't certify. */
+function certificationOf(value: string): Certification | null {
+  const chosen = CERTIFY_CHOICES.find(([choice]) => choice === value)?.[0];
+  return chosen && chosen !== 'none' ? chosen : null;
+}
 
 const DETAILS: ReadonlyArray<readonly [keyof CertificateSigningDetails, string]> = [
   ['reason', 'Reason'],
@@ -203,6 +211,22 @@ function DetailsStep({ signing }: { signing: CertificateSigning }) {
             className="size-icon-row accent-(--office-primary)"
           />
           Lock the fields after signing
+        </label>
+      ) : null}
+      {signing.certifiable ? (
+        <label className={LABEL}>
+          Certify
+          <select
+            value={signing.certify ?? 'none'}
+            onChange={(e) => signing.setCertify(certificationOf(e.target.value))}
+            className={FIELD}
+          >
+            {CERTIFY_CHOICES.map(([value, label]) => (
+              <option key={value} value={value}>
+                {label}
+              </option>
+            ))}
+          </select>
         </label>
       ) : null}
     </>

@@ -9,7 +9,7 @@ import type { PageField, PagePoint, PageReading, PdfEngine } from '@livedoc/pdf-
 import { debugLog } from '@/lib/debug-log';
 import { draggedPlace, pressedPlace } from './certificate-place';
 import type { PdfPageShaping } from './usePdfPageShape';
-import type { CertificateSigning } from './usePdfCertificateSigning';
+import type { CertificateSigning } from './certificate-signing-dialog';
 import type { PdfPageStamping } from './usePdfStampTool';
 
 /** (default) The box's line as it is drawn: the shell's own blue, dashed. */
