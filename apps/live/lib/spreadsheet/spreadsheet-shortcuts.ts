@@ -125,7 +125,7 @@ export const SPREADSHEET_SHORTCUTS: readonly ShortcutRow[] = [
     'Ctrl+Shift+F',
     'Ctrl+Shift+F',
     'Ctrl+Shift+F',
-    'specified',
+    'built',
   ),
   row(
     'show-or-hide-the-menus',
@@ -134,7 +134,7 @@ export const SPREADSHEET_SHORTCUTS: readonly ShortcutRow[] = [
     '—',
     '⌘+Option+R or Ctrl+Shift+F',
     '—',
-    'specified',
+    'built',
   ),
   row(
     'input-tools',

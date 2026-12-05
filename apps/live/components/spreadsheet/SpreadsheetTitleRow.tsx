@@ -62,6 +62,7 @@ import { suggestionControlActions } from '@/lib/spreadsheet/suggestion-control-a
 import type { SpreadsheetPublishSource } from '@/lib/spreadsheet/publish-to-web';
 import { usePublishToWeb } from './usePublishToWeb';
 import { toggleFormulaBar, useFormulaBarShown } from '@/components/sheets/formula-bar-pref';
+import { useSpreadsheetCompact } from './useSpreadsheetCompact';
 import { useSpreadsheetDetails } from './useSpreadsheetDetails';
 import { SPREADSHEET_NEW_ACTIONS } from '@/lib/spreadsheet/spreadsheet-new-actions';
 import { SPREADSHEET_HELP_ACTIONS } from '@/lib/spreadsheet/spreadsheet-help-actions';
@@ -231,6 +232,8 @@ export function SpreadsheetTitleRow({
   const suggestionControls = useSheetSuggestionControls();
   // View › Show › Formula Bar (surface.md "Formula bar", D801).
   const formulaBar = useFormulaBarShown();
+  // Hide the Menus (surface.md "Layout", D808): the person's own.
+  const compact = useSpreadsheetCompact();
   const publishing = usePublishToWeb(publish?.source ?? null, publish?.sheets ?? []);
   // File › Details (files-and-print.md "Copies, sharing and publishing"): anyone's, where the page hands its facts.
   const details = useSpreadsheetDetails({
@@ -253,6 +256,7 @@ export function SpreadsheetTitleRow({
     ...historyBindings(history, level !== 'view'),
     ...zoomBindings(zoom),
     'show-formula-bar': { run: toggleFormulaBar, checked: formulaBar },
+    ...compact.actions,
     'show-formulas': { run: formulas.toggle, checked: formulas.shown },
     'show-protected-ranges': { run: protectedRanges.toggle, checked: protectedRanges.shown },
     'full-screen': { run: onFullScreen },
@@ -318,6 +322,7 @@ export function SpreadsheetTitleRow({
         telemetryKind="Spreadsheet"
         // Help › Help opens the spreadsheet's landing (contextual-help-links.md "Spreadsheets").
         helpArticle="spreadsheet"
+        compact={compact.compact}
         chrome={chrome}
         // The title row's comment history opens the Comments panel (review.md "In the grid").
         commentHistoryItem={SPREADSHEET_COMMENTS_PANEL.item}

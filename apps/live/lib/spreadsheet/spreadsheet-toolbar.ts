@@ -237,6 +237,9 @@ export const SPREADSHEET_TOOLBAR: OfficeToolbar = [
     controls: [
       icon('hide-the-menus', 'Hide the Menus', 'view', lucideChevronUp, {
         shortcut: 'compact-controls',
+        // The menus hidden and shown again, pressed while hidden (surface.md "Layout", D808).
+        toggle: true,
+        built: true,
       }),
     ],
   },
