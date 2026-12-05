@@ -19,7 +19,7 @@ const replacement = (over: Partial<PdfReplacement> = {}): PdfReplacement => ({
   tabId: 'tab-1',
   storedFile: STORED,
   pages: 3,
-  reason: 'sync',
+  reason: 'budget',
   bytes: BYTES,
   at: AT,
   ...over,
