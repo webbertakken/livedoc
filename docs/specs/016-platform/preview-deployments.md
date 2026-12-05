@@ -55,7 +55,9 @@ The hosted profile ([Deployment](deployment.md) "Hosted profile") is not applied
 - A teardown carries on past a resource it fails to delete and fails at the end, naming each one it left. A Cloudflare answer of `429` or `5xx` is asked again, up to three times, 2 and then 4 seconds apart.
 - **The sweep**: every day at 04:00 UTC, and by hand (`workflow_dispatch`), the workflow lists every Cloudflare resource named `docs-nu-pr-<n>` and tears down each one whose pull request is closed or merged, so a teardown that failed or never ran is caught by the next day. A preview of an open pull request is never touched. Each run logs `[preview] sweep pr=<n> state=<open|closed> action=<kept|teardown>`; a dry run (`sweep --dry-run`) lists and deletes nothing.
 - One run per pull request at a time; a newer push or the close cancels an unfinished one.
-- A brand-new worker is briefly invisible to wrangler's workers.dev step, which then fails with `10007` although the upload succeeded. Every first preview deploy creates seven, so the generator retries that one answer, and only that one, up to six times, 30 seconds apart.
+- A brand-new worker is briefly invisible to wrangler's workers.dev step, which then fails with `10007` although the upload succeeded. Every first preview deploy creates seven, so the generator retries that answer up to six times, 30 seconds apart.
+- Cloudflare's static asset upload (`/workers/assets/upload`) sometimes fails with an unknown error after wrangler's own five tries, most often on the help app's 1,700 files (seen 5 December 2026 on two pull requests). The generator retries that answer the same way: a retry uploads only the files not yet stored, so each try has less to do.
+- Any other failure stops the deploy at once.
 
 ## noindex, at the edge
 

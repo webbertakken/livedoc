@@ -326,12 +326,29 @@ function run(command, args, cwd) {
   });
 }
 
-// A brand-new worker is briefly invisible to wrangler's workers.dev step, which then fails with
-// 10007 even though the upload succeeded (docs/operations/docs-nu.md). Retried while still invisible, a worker with
-// Durable Objects is refused 10079 instead: wrangler reads no migration tag, but the first upload stored one. Every
-// preview's first deploy creates seven new workers, so only those answers are retried; any other failure stops it.
-const NEW_WORKER_RACE =
-  /This Worker does not exist on your account\. \[code: 10007\]|Actor migration tag precondition failed, got tag '' when expected tag is '[^']+'\. .*\[code: 10079\]/;
+// The deploy failures that are Cloudflare's and that a later try mends (docs/specs/016-platform/preview-deployments.md
+// "Lifecycle"); any other failure stops the deploy.
+// - A brand-new worker is briefly invisible to wrangler's workers.dev step, which then fails with 10007 even though
+//   the upload succeeded (docs/operations/docs-nu.md). Retried while still invisible, a worker with Durable Objects is
+//   refused 10079 instead: wrangler reads no migration tag, but the first upload stored one. Every preview's first
+//   deploy creates seven new workers.
+// - The static asset upload fails with an unknown error after wrangler's own five tries (the help app's 1,700
+//   files, 5 December 2026); a later try uploads only what is not yet stored.
+const RETRIED_DEPLOY_FAILURE = new RegExp(
+  [
+    /This Worker does not exist on your account\. \[code: 10007\]/.source,
+    /Actor migration tag precondition failed, got tag '' when expected tag is '[^']+'\. .*\[code: 10079\]/
+      .source,
+    /A request to the Cloudflare API \(\/accounts\/[^)]*\/workers\/assets\/upload[^)]*\) failed\./
+      .source,
+  ].join('|'),
+);
+
+/** Whether a failed wrangler deploy's output is one Cloudflare caused and a later try mends. @param {string} output */
+export function isRetriedDeployFailure(output) {
+  return RETRIED_DEPLOY_FAILURE.test(output);
+}
+
 const RACE_ATTEMPTS = 6;
 const RACE_PAUSE_MS = 30_000;
 
@@ -344,10 +361,10 @@ async function wranglerDeploy(app, extraArgs) {
       cwd,
     );
     if (ok) return;
-    if (!NEW_WORKER_RACE.test(output) || attempt === RACE_ATTEMPTS) {
+    if (!isRetriedDeployFailure(output) || attempt === RACE_ATTEMPTS) {
       throw new Error(`preview: deploying ${app} failed (attempt ${attempt})`);
     }
-    log(`${app}: new worker not visible yet (attempt ${attempt}), retrying in 30 s`);
+    log(`${app}: Cloudflare failed the deploy (attempt ${attempt}), retrying in 30 s`);
     await new Promise((resolve) => setTimeout(resolve, RACE_PAUSE_MS));
   }
 }
