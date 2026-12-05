@@ -131,6 +131,18 @@ describe('a change', () => {
     expect(PdfLiveChanges.isEmpty(doc)).toBe(true);
   });
 
+  // saving.md "Addition or rewrite": a page turned and a text box edited each make a bake a rewrite.
+  it('says a bake of a turned page or an edited box rewrites the stored file, and of a mark does not', () => {
+    const doc = PdfLiveChanges.load();
+    made(doc, PdfChange.addMark(highlight('m')));
+    expect(PdfLiveChanges.rewrites(doc)).toBe(false);
+    const turned = made(doc, PdfChange.turnPage(page, 90));
+    expect(PdfLiveChanges.rewrites(doc)).toBe(true);
+    made(doc, turned!);
+    made(doc, PdfChange.editTextBox(page, TextBoxEntry.of([[2]], [{ text: 'Hi', look: 2 }])));
+    expect(PdfLiveChanges.rewrites(doc)).toBe(true);
+  });
+
   it('holds two people’s first edits of one page apart', () => {
     const ada = PdfLiveChanges.load();
     const grace = PdfLiveChanges.load();

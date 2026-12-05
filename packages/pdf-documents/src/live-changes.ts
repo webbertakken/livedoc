@@ -158,6 +158,12 @@ export const PdfLiveChanges = {
       .sort((a, b) => (a.key < b.key ? -1 : a.key > b.key ? 1 : 0))
       .map(({ page, edit }) => ({ page, edit }));
   },
+  /**
+   * Whether a bake of the changes rewrites the stored file (saving.md "Addition or rewrite"): a page turned, or a text
+   * box edited. Such a bake does not begin with the stored file.
+   */
+  rewrites: (doc: Y.Doc): boolean =>
+    PdfLiveChanges.pageTurns(doc).size > 0 || PdfLiveChanges.textBoxEdits(doc).length > 0,
   /** What of the stored file was deleted, by id. */
   removed: (doc: Y.Doc): ReadonlyMap<string, RemovedKind> => {
     const removed = new Map<string, RemovedKind>();

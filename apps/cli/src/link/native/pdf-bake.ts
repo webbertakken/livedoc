@@ -62,14 +62,16 @@ async function hostFace(ctx: VerbContext, key: string): Promise<Uint8Array<Array
   return null;
 }
 
-/** How many changes the live changes hold (default): marks, field values, pages removed and pages turned. */
+/** How many changes the live changes hold (default): marks, field values, pages removed, pages turned and text boxes
+ *  edited. */
 export function changeCountOf(state: Uint8Array): number {
   const doc = PdfLiveChanges.load([state]);
   return (
     PdfLiveChanges.marks(doc).length +
     PdfLiveChanges.fieldValues(doc).length +
     PdfLiveChanges.removed(doc).size +
-    PdfLiveChanges.pageTurns(doc).size
+    PdfLiveChanges.pageTurns(doc).size +
+    PdfLiveChanges.textBoxEdits(doc).length
   );
 }
 
@@ -105,6 +107,8 @@ export async function readPdfBake(ctx: VerbContext, ref: NativeTabRef): Promise<
     if (bytes) pictures.set(key, bytes);
   }
   const { roomBake, roomFaces } = await import('@livedoc/pdf-documents/room');
+  // The reader from the package's own dependency, started only for an edited text box (CLI54).
+  const { nodePdfium } = await import('@livedoc/pdf-documents/node-pdfium');
   const started = Date.now();
   const baked = await roomBake({
     stored: storedBytes,
@@ -112,6 +116,7 @@ export async function readPdfBake(ctx: VerbContext, ref: NativeTabRef): Promise<
     pictures,
     // A face the document's blobs hold first, else the host's (the keys MARK_FACE_HASHES names alone).
     faces: roomFaces(async (key) => (await blobOf(ctx, ref, key)) ?? hostFace(ctx, key)),
+    pdfium: nodePdfium,
     log: ctx.log,
   });
   if (!baked.ok) {

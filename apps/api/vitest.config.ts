@@ -69,6 +69,10 @@ export default defineProject({
       '@livedoc/pdf-documents/worker-harfbuzz': fileURLToPath(
         new URL('./src/test-worker-harfbuzz.ts', import.meta.url),
       ),
+      // The reader's Worker entry imports its binary as a compiled module too (src/test-worker-pdfium.ts).
+      '@livedoc/pdf-documents/worker-pdfium': fileURLToPath(
+        new URL('./src/test-worker-pdfium.ts', import.meta.url),
+      ),
     },
   },
   test: {

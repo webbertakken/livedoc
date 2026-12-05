@@ -309,19 +309,19 @@ When and why the stored file is replaced is [Saving](saving.md#when-the-stored-f
   order: two states that show the same changes have the same fingerprint, whatever order their updates arrived in.
 - **The room refuses**, writing nothing and telling the sender alone, by name:
 
-| Name                      | When                                                                                   |
-| ------------------------- | -------------------------------------------------------------------------------------- |
-| `level_too_low`           | The sender's level does not allow the reason ([Share roles](#share-roles))             |
-| `stored_file_changed`     | The tab's `blob` is no longer `from`: someone replaced it first                        |
-| `live_changes_moved`      | The room holds changes the new file lacks: its fingerprint is not `at`. Bake again     |
-| `blob_missing`            | The document's owner does not hold `blob` at `size`                                    |
-| `not_an_addition`         | A Participant's `signed` file does not begin with the stored file byte for byte        |
-| `not_the_bake`            | A Participant's `signed` file does not begin with the room's own bake                  |
-| `not_a_signature`         | What follows the bake in a Participant's `signed` file is more than a signature        |
-| `cannot_check_size`       | A Participant's `signed` file: the stored file is too large for the room to bake       |
-| `cannot_check_protected`  | A Participant's `signed` file: the stored file is protected, so the room cannot bake   |
-| `cannot_check_calculated` | A Participant's `signed` file: the form calculates or formats, so the room cannot bake |
-| `files_unavailable`       | The server has no file storage                                                         |
+| Name                      | When                                                                                                                                                         |
+| ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `level_too_low`           | The sender's level does not allow the reason ([Share roles](#share-roles))                                                                                   |
+| `stored_file_changed`     | The tab's `blob` is no longer `from`: someone replaced it first                                                                                              |
+| `live_changes_moved`      | The room holds changes the new file lacks: its fingerprint is not `at`. Bake again                                                                           |
+| `blob_missing`            | The document's owner does not hold `blob` at `size`                                                                                                          |
+| `not_an_addition`         | A Participant's `signed` file does not begin with the stored file byte for byte, where the live changes rewrite nothing (no page turned, no text box edited) |
+| `not_the_bake`            | A Participant's `signed` file does not begin with the room's own bake                                                                                        |
+| `not_a_signature`         | What follows the bake in a Participant's `signed` file is more than a signature                                                                              |
+| `cannot_check_size`       | A Participant's `signed` file: the stored file is too large for the room to bake                                                                             |
+| `cannot_check_protected`  | A Participant's `signed` file: the stored file is protected, so the room cannot bake                                                                         |
+| `cannot_check_calculated` | A Participant's `signed` file: the form calculates or formats, so the room cannot bake                                                                       |
+| `files_unavailable`       | The server has no file storage                                                                                                                               |
 
 - **Each reason asks a least level** ([Share roles](#share-roles)): `budget`, `flattened` and `sync` an Editor's,
   `signed` a Participant's. The level is judged first, so a Participant's `sync` is refused `level_too_low` before

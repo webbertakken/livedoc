@@ -105,7 +105,14 @@ export async function bakeLiveChanges(inputs: LiveBakeInputs): Promise<LiveBake>
       return { ok: false, refusal: 'rewrite-unavailable' };
     }
     const started = Date.now();
-    const rewritten = await inputs.rewrite(stored, edits, inputs.password ?? null);
+    let rewritten: Awaited<ReturnType<TextRewrite>>;
+    try {
+      rewritten = await inputs.rewrite(stored, edits, inputs.password ?? null);
+    } catch {
+      // The reader did not start, or did not write the file: the edits are kept, the bake refused by name.
+      log('[pdf] text-rewrite unavailable');
+      return { ok: false, refusal: 'rewrite-unavailable' };
+    }
     if (!rewritten) return { ok: false, refusal: 'unreadable' };
     log(
       `[pdf] text-rewrite count=${rewritten.count} lost=${rewritten.lost} ms=${Date.now() - started}`,
