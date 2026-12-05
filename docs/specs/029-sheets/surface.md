@@ -293,6 +293,9 @@ Phone and tablet are the office shell's ([Office shell](../004-interface-design/
   merge there (default).
 - **D155** Rules in a plain paste: Set again over the pasted cells as D143 sets them; a cut takes the rules wholly over
   its cells from their old place; an Editor's paste only (default).
+- **D822** The Paste formatting chip: Keep Source Formatting, Paste Values Only and Paste Format Only, each worked out
+  at the paste over the cells as they were; a paste changing cells alone; gone with any change to its cells, a move
+  away or Escape (default; Google's chip not captured, capture pending).
 - **D156** One date dragged by the fill handle: Continues by the day, as Google's and Excel's do; Ctrl copies it
   (default).
 - **D157** Ctrl+Alt+= and Ctrl+Alt+- over cells: A menu at the active cell with the four inserts or deletes; over
