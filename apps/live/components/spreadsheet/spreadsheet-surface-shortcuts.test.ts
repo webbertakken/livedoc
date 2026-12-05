@@ -160,6 +160,8 @@ const EXPECTED: Record<string, unknown[]> = {
   'rename-sheet': [{ kind: 'renameSheet' }],
   // surface.md "Sheet bar": All Sheets opened (D180).
   'display-list-of-sheets': [{ kind: 'listSheets' }],
+  // grid-and-editing.md "Formulas" (D820): the whole spill selected.
+  'collapse-array-formula': [{ kind: 'selectSpill' }],
   // surface.md "Sheet bar": the open sheet's tab menu (D818).
   'sheet-menu': [{ kind: 'sheetMenu' }],
   'reply-to-current-comment': ['reply'],
