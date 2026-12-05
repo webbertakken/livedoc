@@ -2,7 +2,13 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import * as asn1js from 'asn1js';
 import * as pkijs from 'pkijs';
-import { readerWasm, signaturesPdf, signedPdf, twiceSignedPdf } from '../testing/fixtures';
+import {
+  readerWasm,
+  signaturesPdf,
+  signedPdf,
+  signedThenMarkedPdf,
+  twiceSignedPdf,
+} from '../testing/fixtures';
 import { checkSignature, checkSignatures, signedContent } from './check-signature';
 import { createPdfEngine } from './index';
 import { PdfReader, startReader } from './reader';
@@ -164,6 +170,36 @@ describe('the engine’s signatures', () => {
     expect((await engine.signatures()).map((one) => [one.covers, one.reason])).toEqual([
       ['whole-file', 'I approve'],
     ]);
+  });
+
+  // signing.md "The signatures panel": the changes after a signature, its signed version and the file compared.
+  it('reads what changed after a signature: one more signature, a mark added on page 1', async () => {
+    const logged: string[] = [];
+    const engine = await createPdfEngine({ wasm: readerWasm(), log: (line) => logged.push(line) });
+    await engine.open(await twiceSignedPdf());
+    expect(await engine.laterChanges(0)).toEqual({
+      marksAdded: [],
+      marksChanged: [],
+      marksRemoved: [],
+      fieldsFilled: 0,
+      signatures: 1,
+      pages: false,
+    });
+    expect(await engine.laterChanges(1)).toBeNull();
+    expect(logged.find((line) => line.startsWith('[pdf] later-changes-read'))).toMatch(
+      /^\[pdf\] later-changes-read marks=0 fields=0 signatures=1 pages=false ms=\d+$/,
+    );
+    await engine.open(await signedThenMarkedPdf());
+    expect(await engine.laterChanges(0)).toMatchObject({ marksAdded: [1], signatures: 0 });
+  });
+
+  it('reads none for a whole-file signature or none, and refuses a signed version that doesn’t open', async () => {
+    const engine = await createPdfEngine({ wasm: readerWasm() });
+    await engine.open(signed);
+    expect(await engine.laterChanges(0)).toBeNull();
+    expect(await engine.laterChanges(5)).toBeNull();
+    await engine.open(signaturesPdf());
+    await expect(engine.laterChanges(0)).rejects.toThrow('not_opened');
   });
 
   it('logs nothing for a file with no signature', async () => {

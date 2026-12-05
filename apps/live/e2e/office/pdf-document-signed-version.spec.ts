@@ -1,4 +1,4 @@
-import { twiceSignedPdf } from '@livedoc/pdf-documents/testing';
+import { signedThenMarkedPdf, twiceSignedPdf } from '@livedoc/pdf-documents/testing';
 import { expect, expectNoPageErrors, test } from '../fixtures';
 import { dropPdf, pageOneDrawn } from './pdf-document-pages';
 
@@ -19,10 +19,14 @@ test('a signature signed before later changes opens its signed version, read onl
   await pageOneDrawn(page);
 
   await page.getByRole('button', { name: 'Signed, changed since: open Signatures' }).click();
-  const rows = page.getByRole('list', { name: 'Signatures' }).getByRole('listitem');
+  const rows = page.getByRole('list', { name: 'Signatures' }).locator('li[data-pdf-signature]');
   await expect(rows).toHaveCount(2);
   const first = rows.nth(0);
   await expect(first).toContainText('The file before later changes');
+  // What changed after it (signing.md: the changes listed under what a signature covers).
+  await expect(first.getByRole('list', { name: 'Changes after this signature' })).toHaveText(
+    '1 more signature',
+  );
   await expect(rows.nth(1)).toContainText('The whole file');
   const view = first.getByRole('button', { name: 'View signed version' });
   await view.click();
@@ -46,7 +50,9 @@ test('a signature signed before later changes opens its signed version, read onl
   await expect(version.getByText('This PDF is signed.', { exact: false })).toHaveCount(0);
   // The version's own panel: one signature, which covers the whole of it.
   await version.getByRole('button', { name: 'Signed: open Signatures' }).click();
-  const theirs = version.getByRole('list', { name: 'Signatures' }).getByRole('listitem');
+  const theirs = version
+    .getByRole('list', { name: 'Signatures' })
+    .locator('li[data-pdf-signature]');
   await expect(theirs).toHaveCount(1);
   await expect(theirs).toContainText('The whole file');
   await expect(theirs).toContainText('Reason: I approve');
@@ -61,5 +67,29 @@ test('a signature signed before later changes opens its signed version, read onl
   await page.keyboard.press('Escape');
   await expect(page.getByRole('dialog', { name: 'Signed version' })).toHaveCount(0);
   await expect(view).toBeFocused();
+  expectNoPageErrors(pageErrors);
+});
+
+test('a mark another reader added after a signature is listed under what it covers', async ({
+  page,
+  pageErrors,
+}) => {
+  test.setTimeout(120_000);
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto('/explorer/all');
+  await expect(page.getByRole('heading', { name: 'My Documents' }).first()).toBeVisible();
+  await dropPdf(page, 'Marked lease.pdf', await signedThenMarkedPdf());
+  await page.waitForURL(/\/document\//, { timeout: 30_000 });
+  await pageOneDrawn(page);
+
+  await page.getByRole('button', { name: 'Signed, changed since: open Signatures' }).click();
+  const row = page
+    .getByRole('list', { name: 'Signatures' })
+    .locator('li[data-pdf-signature]')
+    .first();
+  await expect(row.getByRole('list', { name: 'Changes after this signature' })).toHaveText(
+    '1 mark added on page 1',
+  );
+  await page.screenshot({ path: test.info().outputPath('pdf-signature-later-changes.png') });
   expectNoPageErrors(pageErrors);
 });

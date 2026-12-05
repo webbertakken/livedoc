@@ -3,6 +3,7 @@
 // Signatures panel in words. A signature is intact, changed or can't be checked: never "trusted". Pure.
 import {
   DOCUMENT_TIME_STAMP,
+  LaterChanges,
   PdfDate,
   type FileSignature,
   type Mark,
@@ -34,6 +35,12 @@ export const PDF_SIGNATURES_COPY = {
   readOnly: 'Read only',
   backToNow: 'Back to now',
   versionFailed: 'The signed version couldn’t be opened. Try again.',
+  changes: 'Changes after this signature',
+  changesReading: 'Reading what changed…',
+  changesFailed: 'What changed couldn’t be read.',
+  changesLater: 'Open Details to read what changed',
+  changesOther: 'Other changes LiveDoc can’t list',
+  pagesChanged: 'Pages changed',
   signedNotice: 'This PDF is signed. Reviewing keeps its signatures valid.',
   changedNotice: 'This PDF has changed since it was signed.',
   action: 'Signatures',
@@ -193,6 +200,32 @@ export function signatureRow(
       .join('. ')
       .concat('.'),
   };
+}
+
+/** "1 mark", "2 marks". */
+const counted = (n: number, one: string, many: string): string => `${n} ${n === 1 ? one : many}`;
+
+/** Marks of one kind of change, with the pages they are on: "2 marks added on pages 1, 3". */
+const marksLine = (pages: readonly number[], done: string): string | null => {
+  if (pages.length === 0) return null;
+  const distinct = [...new Set(pages)].sort((a, b) => a - b);
+  const where = distinct.length === 1 ? `page ${distinct[0]}` : `pages ${distinct.join(', ')}`;
+  return `${counted(pages.length, 'mark', 'marks')} ${done} on ${where}`;
+};
+
+/** The changes after a signature, a line each (signing.md "The signatures panel"); one line where none is listed. */
+export function laterChangeLines(changes: LaterChanges): string[] {
+  if (LaterChanges.isEmpty(changes)) return [PDF_SIGNATURES_COPY.changesOther];
+  return [
+    marksLine(changes.marksAdded, 'added'),
+    marksLine(changes.marksChanged, 'changed'),
+    marksLine(changes.marksRemoved, 'removed'),
+    changes.fieldsFilled > 0 ? `${counted(changes.fieldsFilled, 'field', 'fields')} filled` : null,
+    changes.signatures > 0
+      ? `${changes.signatures} more ${changes.signatures === 1 ? 'signature' : 'signatures'}`
+      : null,
+    changes.pages ? PDF_SIGNATURES_COPY.pagesChanged : null,
+  ].filter((line) => line !== null);
 }
 
 /** A downloaded certificate's file name: the signer's, safe for a file, else "signature". */

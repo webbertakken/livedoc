@@ -158,7 +158,7 @@ test('signing with a certificate makes the signed bake the stored file, intact a
   const chip = page.getByRole('button', { name: 'Signed: open Signatures' });
   await expect(chip).toBeVisible({ timeout: 30_000 });
   await chip.click();
-  const row = page.getByRole('list', { name: 'Signatures' }).getByRole('listitem');
+  const row = page.getByRole('list', { name: 'Signatures' }).locator('li[data-pdf-signature]');
   await expect(row).toHaveAccessibleName(
     `Not changed since it was signed. Signed by Ada Lovelace, Analytical Engines. ${NOT_CHECKED}`,
   );

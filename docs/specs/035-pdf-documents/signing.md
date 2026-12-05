@@ -9,7 +9,7 @@ drawn rows); signing with a certificate at B-B, or B-T through the host's time s
 visible or visible in a box or an empty signature field, with or without a graphic, Lock after signing, the list of
 what a signature will cover, a time stamp alone with its row, and verification information (B-LT) when signing and
 in a time stamp alone's dialog through the revocation relay, and after signing on a signature's row; View signed
-version. Not built: the changes listed under what a signature covers, the visible signature's page button, and
+version; the changes listed under what a signature covers. Not built: the visible signature's page button, and
 certifying. Compare with now comes with Compare ([Document tools](document-tools.md#comparing)).
 
 Two things are called a signature, and a [PDF document](pdf-document.md) has both (ruling C4): a **drawn signature**,
@@ -253,6 +253,19 @@ The left panel's **Signatures** and the title row's signature chip. Each certifi
 - **What a signature covers is read from its byte range**: the whole file where the range ends at the file's end,
   the file before later changes where it ends earlier. A range that is not two runs from the file's start, in order
   and inside the file, covers nothing that can be said: the row reads "LiveDoc can't check this kind of signature."
+- **The changes after it are read by comparing** `(default)`: the file as it stood when signed (its signed version)
+  against the stored file, each opened in the engine's worker. A mark of the file's own is the same mark by its name
+  in the file; it is added, removed, or changed where its kind, box, colour, opacity, words, state or date differ.
+  A field is filled where its value or tick differs, a signature field aside; a signature is another where it is in
+  the stored file and not in the signed version; pages are changed where their count, or a page's size or turn,
+  differ. The live changes are not the file's, so they are never listed.
+- **They are listed under "The file before later changes"** `(default)`, each a line, in this order: "2 marks added
+  on pages 1, 3", "1 mark changed on page 2", "1 mark removed on page 2", "3 fields filled", "1 more signature",
+  "Pages changed". Where none of these is found: "Other changes LiveDoc can't list". While read: "Reading what
+  changed…"; where the signed version cannot be read: "What changed couldn't be read."
+- **They are read when the Signatures panel shows the row** `(default)`, one signature at a time, the first
+  `PDF_MAX_LATER_CHANGES_READ`; a row past those reads "Open Details to read what changed" and reads them when its
+  Details open.
 - **The signer is read from the signature's own bytes**: the certificate its signer names by issuer and serial
   number. A signature whose bytes are not a readable signed-data structure, pass `PDF_SIGNATURE_MAX_BYTES`, or name
   a certificate they do not carry has no signer to show; nothing is guessed from another certificate in it.
@@ -335,39 +348,40 @@ those and marks.
 
 ## Limits
 
-| Constant                               | Value     | Why                                                                                                 |
-| -------------------------------------- | --------- | --------------------------------------------------------------------------------------------------- |
-| `PDF_KEPT_SIGNATURES`                  | 5         | `(default)` Kept drawn signatures, and as many initials, a person                                   |
-| `PDF_SIGNATURE_WIDTH_PT`               | 180       | `(default)` A drawn signature's natural width                                                       |
-| `PDF_INITIALS_WIDTH_PT`                | 72        | `(default)` Drawn initials' natural width                                                           |
-| `PDF_SIGNATURE_PICTURE_MAX_BYTES`      | 1,048,576 | `(default)` An uploaded signature picture; larger is scaled down                                    |
-| `PDF_CERTIFICATE_FILE_MAX_BYTES`       | 1,048,576 | `(default)` A certificate file; real ones are a few kilobytes                                       |
-| `PDF_SIGNATURE_FIELD_MAX_CHARS`        | 200       | `(default)` A reason, a place or contact details given when signing                                 |
-| `PDF_PARTICIPANT_SIGNING_MAX_BYTES`    | 8,388,608 | Measured: a check peaks 61 MB over an empty file's at 8 MB, half of a room's 128 MB                 |
-| `PDF_SIGNATURE_ADDITION_MAX_BYTES`     | 8,388,608 | `(default)` What may follow the bake in a Participant's signed file: a signature with its DSS       |
-| `PDF_SIGNATURE_ADDITION_MAX_OBJECTS`   | 10,000    | `(default)` Objects in what follows the bake: a signature, its field, appearance and DSS are dozens |
-| `PDF_CERTIFICATE_BOX_WIDTH_PT`         | 180       | `(default)` A visible signature's box placed by a press: a drawn signature's width                  |
-| `PDF_CERTIFICATE_BOX_HEIGHT_PT`        | 54        | `(default)` Its height: four lines at 12 pt                                                         |
-| `PDF_CERTIFICATE_BOX_MIN_PT`           | 24        | `(default)` A drag narrower or lower than this is a press                                           |
-| `PDF_CERTIFICATE_TEXT_MAX_PT`          | 12        | `(default)` The largest size a visible signature's lines are set at                                 |
-| `PDF_CERTIFICATE_TEXT_MIN_PT`          | 4         | `(default)` The smallest; below it the lines are cut at the box                                     |
-| `PDF_CERTIFICATE_GRAPHIC_SHARE`        | 0.4       | `(default)` The most of a visible signature's width its graphic takes                               |
-| `PDF_CERTIFICATE_GRAPHIC_INSET_PT`     | 2         | `(default)` The space kept round the graphic, inside the frame                                      |
-| `PDF_SIGNING_COVER_NAMES`              | 3         | `(default)` Names What it covers lists before "and 2 others"                                        |
-| `PDF_SIGNATURE_RESERVED_BYTES`         | 32,768    | `(default)` Room kept in the file for the signature's bytes; a B-B signature is about 25 KB in all  |
-| `PDF_TIME_STAMPED_RESERVED_BYTES`      | 65,536    | `(default)` Room for a signature with its time stamp token, a few kilobytes more than B-B           |
-| `PDF_TIME_STAMP_QUERY_MAX_BYTES`       | 1,024     | `(default)` A time stamp query relayed; a real one is under 100 bytes                               |
-| `PDF_TIME_STAMP_REPLY_MAX_BYTES`       | 65,536    | `(default)` A time stamp reply relayed; one with its authority's certificates is a few KB           |
-| `PDF_TIME_STAMP_TIMEOUT_MS`            | 10,000    | `(default)` How long the api waits for an authority or a revocation service                         |
-| `PDF_TIME_STAMP_RATE`                  | 30        | `(default)` Time stamps, and revocation fetches, a minute per owner                                 |
-| `PDF_REVOCATION_REPLY_MAX_BYTES`       | 4,194,304 | `(default)` An OCSP reply or a CRL relayed; a large issuer's CRL runs to megabytes                  |
-| `PDF_REVOCATION_CERTIFICATE_MAX_BYTES` | 16,384    | `(default)` A certificate sent to the revocation relay; real ones are one or two kilobytes          |
-| `PDF_REVOCATION_REQUEST_MAX_BYTES`     | 49,152    | `(default)` The revocation relay's body: two certificates in base64 and their names                 |
-| `PDF_REVOCATION_MAX_REDIRECTS`         | 2         | `(default)` Redirects a revocation service may give, each to its own host                           |
-| `PDF_SIGNATURE_ADDITION_MAX_REVISIONS` | 2         | `(default)` Revisions after the bake: a signature or time stamp, then its verification information  |
-| `PDF_MAX_SIGNATURES`                   | 1,000     | `(default)` Signatures read from one file; more are kept in the file and not listed                 |
-| `PDF_SIGNATURE_MAX_BYTES`              | 1,048,576 | `(default)` One signature's bytes read; a signature with its certificates is tens of kilobytes      |
-| `PDF_MAX_SIGNATURES_CHECKED`           | 200       | `(default)` Signatures checked on open; more are checked when their row is opened                   |
+| Constant                               | Value     | Why                                                                                                  |
+| -------------------------------------- | --------- | ---------------------------------------------------------------------------------------------------- |
+| `PDF_KEPT_SIGNATURES`                  | 5         | `(default)` Kept drawn signatures, and as many initials, a person                                    |
+| `PDF_SIGNATURE_WIDTH_PT`               | 180       | `(default)` A drawn signature's natural width                                                        |
+| `PDF_INITIALS_WIDTH_PT`                | 72        | `(default)` Drawn initials' natural width                                                            |
+| `PDF_SIGNATURE_PICTURE_MAX_BYTES`      | 1,048,576 | `(default)` An uploaded signature picture; larger is scaled down                                     |
+| `PDF_CERTIFICATE_FILE_MAX_BYTES`       | 1,048,576 | `(default)` A certificate file; real ones are a few kilobytes                                        |
+| `PDF_SIGNATURE_FIELD_MAX_CHARS`        | 200       | `(default)` A reason, a place or contact details given when signing                                  |
+| `PDF_PARTICIPANT_SIGNING_MAX_BYTES`    | 8,388,608 | Measured: a check peaks 61 MB over an empty file's at 8 MB, half of a room's 128 MB                  |
+| `PDF_SIGNATURE_ADDITION_MAX_BYTES`     | 8,388,608 | `(default)` What may follow the bake in a Participant's signed file: a signature with its DSS        |
+| `PDF_SIGNATURE_ADDITION_MAX_OBJECTS`   | 10,000    | `(default)` Objects in what follows the bake: a signature, its field, appearance and DSS are dozens  |
+| `PDF_CERTIFICATE_BOX_WIDTH_PT`         | 180       | `(default)` A visible signature's box placed by a press: a drawn signature's width                   |
+| `PDF_CERTIFICATE_BOX_HEIGHT_PT`        | 54        | `(default)` Its height: four lines at 12 pt                                                          |
+| `PDF_CERTIFICATE_BOX_MIN_PT`           | 24        | `(default)` A drag narrower or lower than this is a press                                            |
+| `PDF_CERTIFICATE_TEXT_MAX_PT`          | 12        | `(default)` The largest size a visible signature's lines are set at                                  |
+| `PDF_CERTIFICATE_TEXT_MIN_PT`          | 4         | `(default)` The smallest; below it the lines are cut at the box                                      |
+| `PDF_CERTIFICATE_GRAPHIC_SHARE`        | 0.4       | `(default)` The most of a visible signature's width its graphic takes                                |
+| `PDF_CERTIFICATE_GRAPHIC_INSET_PT`     | 2         | `(default)` The space kept round the graphic, inside the frame                                       |
+| `PDF_SIGNING_COVER_NAMES`              | 3         | `(default)` Names What it covers lists before "and 2 others"                                         |
+| `PDF_SIGNATURE_RESERVED_BYTES`         | 32,768    | `(default)` Room kept in the file for the signature's bytes; a B-B signature is about 25 KB in all   |
+| `PDF_TIME_STAMPED_RESERVED_BYTES`      | 65,536    | `(default)` Room for a signature with its time stamp token, a few kilobytes more than B-B            |
+| `PDF_TIME_STAMP_QUERY_MAX_BYTES`       | 1,024     | `(default)` A time stamp query relayed; a real one is under 100 bytes                                |
+| `PDF_TIME_STAMP_REPLY_MAX_BYTES`       | 65,536    | `(default)` A time stamp reply relayed; one with its authority's certificates is a few KB            |
+| `PDF_TIME_STAMP_TIMEOUT_MS`            | 10,000    | `(default)` How long the api waits for an authority or a revocation service                          |
+| `PDF_TIME_STAMP_RATE`                  | 30        | `(default)` Time stamps, and revocation fetches, a minute per owner                                  |
+| `PDF_REVOCATION_REPLY_MAX_BYTES`       | 4,194,304 | `(default)` An OCSP reply or a CRL relayed; a large issuer's CRL runs to megabytes                   |
+| `PDF_REVOCATION_CERTIFICATE_MAX_BYTES` | 16,384    | `(default)` A certificate sent to the revocation relay; real ones are one or two kilobytes           |
+| `PDF_REVOCATION_REQUEST_MAX_BYTES`     | 49,152    | `(default)` The revocation relay's body: two certificates in base64 and their names                  |
+| `PDF_REVOCATION_MAX_REDIRECTS`         | 2         | `(default)` Redirects a revocation service may give, each to its own host                            |
+| `PDF_SIGNATURE_ADDITION_MAX_REVISIONS` | 2         | `(default)` Revisions after the bake: a signature or time stamp, then its verification information   |
+| `PDF_MAX_SIGNATURES`                   | 1,000     | `(default)` Signatures read from one file; more are kept in the file and not listed                  |
+| `PDF_SIGNATURE_MAX_BYTES`              | 1,048,576 | `(default)` One signature's bytes read; a signature with its certificates is tens of kilobytes       |
+| `PDF_MAX_SIGNATURES_CHECKED`           | 200       | `(default)` Signatures checked on open; more are checked when their row is opened                    |
+| `PDF_MAX_LATER_CHANGES_READ`           | 20        | `(default)` Rows whose later changes are read as the panel shows them; each opens the signed version |
 
 ## Share roles
 
@@ -419,6 +433,8 @@ F7, ruled: a Participant signs, with drawn and with certificate signatures.
   one was removed,
   `[pdf] signatures-failed reason=<error>` where the list could not be read,
   `[pdf] signed-version-opened bytes=<n>` and `[pdf] signed-version-failed reason=<error>` for View signed version,
+  `[pdf] later-changes-read marks=<n> fields=<n> signatures=<n> pages=<bool> ms=<n>` and
+  `[pdf] later-changes-failed reason=<error>` for the changes listed under what a signature covers,
   `[pdf] certificate-missing at=<n>` and
   `[pdf] certificate-failed reason=<error>` where Download certificate found none. No log ever carries a key, a
   password, a certificate or a name.

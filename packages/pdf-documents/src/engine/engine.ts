@@ -2,7 +2,7 @@
 // writer behind the one interface. It holds one open stored file.
 import type { PDF } from '@libpdf/core';
 import type { BakeResult, PageInfo, PdfEngine, PdfEngineLog, PdfOpened } from '../engine-contract';
-import { FileSignature, type SignatureCheck } from '../file-signature';
+import { byteRangeRuns, FileSignature, type SignatureCheck } from '../file-signature';
 import { FieldTabOrder } from '../field-tab-order';
 import { DARK_PAGES_LOG_EVERY, PDF_MAX_SIGNATURES_CHECKED } from '../limits';
 import type { FileThread } from '../file-threads';
@@ -28,6 +28,8 @@ import { drawingCopy } from './drawing-copy';
 import { pictureFieldsOf } from './picture-fields';
 import { layersOf, openWriter } from './writer';
 import { namedByDss } from './dss-names';
+import { fileReading } from './later-changes-read';
+import { LaterChanges } from '../later-changes';
 
 /**
  * The engine over a started reader; `write` is the writer, the engine's own unless a test hands another, and `log`
@@ -324,6 +326,31 @@ export function pdfEngineOver(
       if (!stored || one.length === 0) return 'unchecked';
       const [check] = await checkSignatures(one, stored, 1);
       return check!;
+    },
+    laterChanges: async (at) => {
+      const held = said(reader.signatures(undefined, 0))[at];
+      if (!stored || !held) return null;
+      const runs = byteRangeRuns(held.read.byteRange, stored.length);
+      const signedBytes = runs ? runs.second + runs.last : null;
+      if (signedBytes === null || signedBytes === stored.length) return null;
+      const started = performance.now();
+      const earlier = new PdfReader(pdfium);
+      try {
+        const opened = earlier.open(stored.slice(0, signedBytes), password ?? '');
+        if (!opened.ok) throw new Error('not_opened');
+        const changes = LaterChanges.of(
+          fileReading(earlier, opened.pages),
+          said(fileReading(reader, pages)),
+        );
+        const marks =
+          changes.marksAdded.length + changes.marksChanged.length + changes.marksRemoved.length;
+        log(
+          `[pdf] later-changes-read marks=${marks} fields=${changes.fieldsFilled} signatures=${changes.signatures} pages=${changes.pages} ms=${Math.round(performance.now() - started)}`,
+        );
+        return changes;
+      } finally {
+        earlier.close();
+      }
     },
     signatureCertificate: async (at) => {
       const contents = said(reader.signatures())[at]?.contents;

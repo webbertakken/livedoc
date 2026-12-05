@@ -37,7 +37,7 @@ test('a signed PDF says it is signed, and its panel says what was checked and do
   await expect(notice).toBeVisible();
   await notice.getByRole('button', { name: 'Signatures' }).click();
 
-  const row = page.getByRole('list', { name: 'Signatures' }).getByRole('listitem');
+  const row = page.getByRole('list', { name: 'Signatures' }).locator('li[data-pdf-signature]');
   await expect(row).toHaveAccessibleName(
     `Not changed since it was signed. Signed by Ada Lovelace, Analytical Engines. ${NOT_CHECKED}`,
   );
@@ -70,7 +70,7 @@ test('a PDF changed inside what its signature covers says so, and shows no signe
   await expect(chip).toBeVisible({ timeout: 15_000 });
   await expect(page.getByText('This PDF is signed.', { exact: false })).toHaveCount(0);
   await chip.click();
-  const row = page.getByRole('list', { name: 'Signatures' }).getByRole('listitem');
+  const row = page.getByRole('list', { name: 'Signatures' }).locator('li[data-pdf-signature]');
   await expect(row).toHaveAttribute('data-pdf-signature-check', 'changed');
   await expect(row).toContainText('The signed content was changed');
   await page.screenshot({ path: test.info().outputPath('pdf-signatures-changed.png') });

@@ -6,7 +6,7 @@
 // certificate and Download certificate; View signed version opens the file as it stood. Read-only for every role, but
 // for a row's Add verification information, an Editor's and a Participant's where the host names an authority
 // (signing.md "Its button").
-import { useId, useState } from 'react';
+import { useEffect, useId, useState } from 'react';
 import {
   lucideCircleCheck,
   lucideCircleHelp,
@@ -14,16 +14,22 @@ import {
   lucideTriangleAlert,
 } from '@livedoc/icons/lucide';
 import type { IconPrim } from '@livedoc/icons';
-import type { FileSignature, PdfEngine, SignatureCheck } from '@livedoc/pdf-documents';
+import {
+  PDF_MAX_LATER_CHANGES_READ,
+  type FileSignature,
+  type PdfEngine,
+  type SignatureCheck,
+} from '@livedoc/pdf-documents';
 import { Glyph, Prims } from '@livedoc/ui';
 import { debugLog } from '@/lib/debug-log';
 import { downloadBlob } from '@/lib/download-blob';
 import {
+  laterChangeLines,
   PDF_SIGNATURES_COPY,
   signatureCertificateName,
   signatureRow,
 } from '@/lib/pdf-document/pdf-signatures';
-import type { PdfSignatures } from '@/lib/pdf-document/usePdfSignatures';
+import type { LaterChangesRead, PdfSignatures } from '@/lib/pdf-document/usePdfSignatures';
 import type { PdfVerificationAdding } from '@/lib/pdf-document/usePdfVerificationAdding';
 
 const GLYPHS: Readonly<Record<SignatureCheck, readonly IconPrim[]>> = {
@@ -46,9 +52,15 @@ function SignatureRow({
   onDownload,
   verification,
   onViewVersion,
+  changes,
+  onReadChanges,
 }: {
   signature: FileSignature;
   at: number;
+  /** What changed after it, once read; none while reading or not yet asked. */
+  changes: LaterChangesRead | undefined;
+  /** Reads what changed after it; asked again, nothing. */
+  onReadChanges: (at: number) => void;
   /** View signed version, where the surface shows one. */
   onViewVersion: ((signature: FileSignature) => void) | null;
   /** Add verification information, where offered. */
@@ -77,6 +89,9 @@ function SignatureRow({
       </span>
       <span className="text-body break-words">{row.signer}</span>
       {row.covers ? <span className="text-supporting">{row.covers}</span> : null}
+      {signature.covers === 'earlier-state' ? (
+        <LaterChangesLines changes={changes} asked={at < PDF_MAX_LATER_CHANGES_READ || open} />
+      ) : null}
       {row.when ? <span className="text-supporting text-(--office-muted)">{row.when}</span> : null}
       {row.reason ? <span className="text-supporting break-words">{row.reason}</span> : null}
       {row.certifies ? <span className="text-supporting">{row.certifies}</span> : null}
@@ -96,6 +111,7 @@ function SignatureRow({
         className={DISCLOSE}
         onClick={() => {
           if (!open && signature.check === 'not-yet') onOpen(at);
+          if (!open && signature.covers === 'earlier-state') onReadChanges(at);
           setOpen(!open);
         }}
       >
@@ -123,6 +139,37 @@ function SignatureRow({
         )}
       </div>
     </li>
+  );
+}
+
+/** What changed after a signature, a line each; or that it is being read, could not be, or waits for Details. */
+function LaterChangesLines({
+  changes,
+  asked,
+}: {
+  changes: LaterChangesRead | undefined;
+  asked: boolean;
+}) {
+  const quiet = 'pl-3 text-supporting text-(--office-muted)';
+  if (changes?.phase === 'failed')
+    return <span className={quiet}>{PDF_SIGNATURES_COPY.changesFailed}</span>;
+  if (changes?.phase === 'read')
+    return changes.changes ? (
+      <ul
+        aria-label={PDF_SIGNATURES_COPY.changes}
+        className="flex list-disc flex-col pl-7 text-supporting"
+      >
+        {laterChangeLines(changes.changes).map((line) => (
+          <li key={line}>{line}</li>
+        ))}
+      </ul>
+    ) : null;
+  return asked ? (
+    <span role="status" className={quiet}>
+      {PDF_SIGNATURES_COPY.changesReading}
+    </span>
+  ) : (
+    <span className={quiet}>{PDF_SIGNATURES_COPY.changesLater}</span>
   );
 }
 
@@ -176,7 +223,14 @@ export function PdfSignaturesPanel({
   /** A row's Add verification information; null where it is not offered. */
   verificationAdding?: PdfVerificationAdding | null;
 }) {
-  const { read } = signatures;
+  const { read, readChanges } = signatures;
+  // signing.md "The signatures panel": what changed after each of the first rows, read as the panel shows them.
+  const listed = read.phase === 'ready' ? read.signatures : null;
+  useEffect(() => {
+    listed?.forEach((signature, at) => {
+      if (at < PDF_MAX_LATER_CHANGES_READ && signature.covers === 'earlier-state') readChanges(at);
+    });
+  }, [listed, readChanges]);
   if (read.phase === 'reading')
     return (
       <p role="status" className="px-2 py-2 text-body text-(--office-muted)">
@@ -216,6 +270,8 @@ export function PdfSignaturesPanel({
           onDownload={download}
           verification={verificationAdding}
           onViewVersion={onViewVersion}
+          changes={signatures.changes.get(at)}
+          onReadChanges={readChanges}
         />
       ))}
     </ul>

@@ -185,6 +185,9 @@ export const PDF_FIELD_SCRIPT_MAX_CHARS = 4_096;
 export const PDF_MAX_SIGNATURES = 1_000;
 /** (default) Signatures checked on open; more are checked one at a time when asked (signing.md "Limits"). */
 export const PDF_MAX_SIGNATURES_CHECKED = 200;
+/** (default) Rows whose later changes are read as the Signatures panel shows them, each opening its signed version
+ * (signing.md "Limits"). Safe range: 1 to 200. */
+export const PDF_MAX_LATER_CHANGES_READ = 20;
 /** (default) Kept drawn signatures one person keeps, and as many initials (signing.md "Limits"). Safe range: 1 to 20. */
 export const PDF_KEPT_SIGNATURES = 5;
 /** (default) A drawn signature's picture as kept or placed, 1 MiB: larger is drawn smaller first (signing.md

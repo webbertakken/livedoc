@@ -19,6 +19,7 @@ import type {
   FileMark,
   FileThread,
   FileSignature,
+  LaterChanges,
   SignatureCheck,
   Outline,
   PageBitmap,
@@ -94,6 +95,7 @@ const STOPPED = {
   signatures: [] as readonly FileSignature[],
   checkSignature: 'unchecked' satisfies SignatureCheck,
   signatureCertificate: null,
+  laterChanges: null,
   embeddedFiles: { files: [], cut: false } satisfies EmbeddedFiles,
   embeddedFile: { ok: false, refusal: 'unreadable' } satisfies EmbeddedFileRead,
   layers: [] as readonly PdfLayer[],
@@ -207,6 +209,7 @@ export function pdfEngineClient(
     fields: (index) => ask<readonly PageField[]>({ method: 'fields', args: [index] }),
     signatures: () => ask<readonly FileSignature[]>({ method: 'signatures', args: [] }),
     checkSignature: (at) => ask<SignatureCheck>({ method: 'checkSignature', args: [at] }),
+    laterChanges: (at) => ask<LaterChanges | null>({ method: 'laterChanges', args: [at] }),
     signatureCertificate: (at) =>
       ask<Uint8Array<ArrayBuffer> | null>({ method: 'signatureCertificate', args: [at] }),
     embeddedFiles: () => ask<EmbeddedFiles>({ method: 'embeddedFiles', args: [] }),
