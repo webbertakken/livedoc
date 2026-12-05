@@ -60,7 +60,7 @@ export function FindReplaceDialog({ state }: { state: FindReplaceState }) {
   };
   const line = run.problem ?? state.status;
   return (
-    <OfficeDialog open onClose={close} title="Find and Replace">
+    <OfficeDialog helpArticle="spreadsheetDataTools" open onClose={close} title="Find and Replace">
       <div className="flex flex-col gap-3 pt-1">
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
           <label htmlFor={`${id}-find`} className={LABEL}>

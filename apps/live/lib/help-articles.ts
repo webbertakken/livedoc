@@ -61,6 +61,12 @@ export const HELP_ARTICLES = {
   // Spreadsheets (docs/specs/018-help/contextual-help-links.md "Spreadsheets")
   spreadsheet: 'tabs/spreadsheets',
   spreadsheetFunctions: 'tabs/spreadsheets/spreadsheet-functions',
+  spreadsheetCells: 'tabs/spreadsheets/cells-and-formatting',
+  spreadsheetDataTools: 'tabs/spreadsheets/spreadsheet-data-tools',
+  spreadsheetPivots: 'tabs/spreadsheets/pivot-tables-and-pictures',
+  spreadsheetSettings: 'tabs/spreadsheets/sheets-and-settings',
+  spreadsheetFiles: 'tabs/spreadsheets/spreadsheet-files',
+  spreadsheetReview: 'tabs/spreadsheets/spreadsheet-review',
   // Tabs / import-export
   exportingDiagrams: 'account-and-data/exporting-diagrams',
   apiTokens: 'account-and-data/api-tokens',
@@ -299,6 +305,31 @@ export const HELP_LINK_COPY: Record<HelpArticleKey, { title: string; description
   spreadsheetFunctions: {
     title: 'Learn about spreadsheet functions',
     description: 'Every function by category, with what it takes and an example.',
+  },
+  spreadsheetCells: {
+    title: 'Learn about cells and formatting',
+    description: 'Typing, pasting, number formats, merges and the look of cells.',
+  },
+  spreadsheetDataTools: {
+    title: 'Learn about sorting and data tools',
+    description: 'Sort, filter, validate, find and clean up the data in a spreadsheet.',
+  },
+  spreadsheetPivots: {
+    title: 'Learn about pivot tables',
+    description:
+      'Summarise rows in a pivot table, group its items and see the rows behind a value.',
+  },
+  spreadsheetSettings: {
+    title: 'Learn about sheets and settings',
+    description: 'Sheets, freezing and grouping, what you see, and the spreadsheet settings.',
+  },
+  spreadsheetFiles: {
+    title: 'Learn about opening, downloading and printing',
+    description: 'Open, import, download, print, copy and publish a spreadsheet.',
+  },
+  spreadsheetReview: {
+    title: 'Learn about comments and reviewing',
+    description: 'Comments, notes, edit history, activity and notifications in a spreadsheet.',
   },
   exportingDiagrams: {
     title: 'Learn about exporting',

@@ -29,6 +29,7 @@ export function useMergeDialog(actions: SheetActions): {
   const dialog =
     asking === null ? null : (
       <OfficeDialog
+        helpArticle="spreadsheetCells"
         open
         onClose={close}
         title="Merge Cells"

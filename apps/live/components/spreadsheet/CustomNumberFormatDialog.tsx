@@ -36,6 +36,7 @@ export function CustomNumberFormatDialog({
   const preview = customFormatPreview(value, code);
   return (
     <OfficeDialog
+      helpArticle="spreadsheetCells"
       open
       onClose={onClose}
       title="Custom Number Formats"
