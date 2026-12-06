@@ -1,6 +1,5 @@
 import type { EntrySelection } from './entry-selection';
 import type { Folder } from '@/lib/api-client';
-import type { FolderPreviewContents } from '@/app/explorer/folder-preview-tiles';
 import type { PaneDocument } from '@/app/explorer/views';
 import type { DefaultFolderMenu } from '@/hooks/persistence/useDefaultFolderMenus';
 
@@ -12,11 +11,6 @@ import type { DefaultFolderMenu } from '@/hooks/persistence/useDefaultFolderMenu
 // always said it "takes the SAME props as ListView"; until this type existed,
 // nothing checked that claim, and the two ~40-line inline declarations had
 // already drifted apart in their comments.
-//
-// ListView deliberately accepts one prop it never reads (`folderContents`,
-// noted below). That is not an oversight to tidy up: it is the price of one
-// props object serving both views, and it is cheaper than the alternative of
-// ExplorerPane branching its object construction on the view mode.
 export type FolderActionBundle = {
   rename: () => void;
   newSubfolder: () => void;
@@ -67,13 +61,6 @@ export type ExplorerViewProps = {
   onShowHistory?: (id: string) => void;
   childrenCount: (id: string) => number;
   documentsCount: (id: string) => number;
-  // What a folder directly contains, for its card's content preview
-  // (docs/specs/013-workspace/folder-content-previews.md). Omitted = no preview, just the folder glyph.
-  //
-  // Card view only: list rows keep their count badge instead, since four
-  // snapshots don't fit a row. ListView accepts and ignores it so
-  // ExplorerPane can keep building ONE props object for both views.
-  folderContents?: (id: string) => FolderPreviewContents;
   /** Whether a document is in the selection (docs/specs/013-workspace/explorer-selection.md); none: no selection. */
   isSelected?: (id: string) => boolean;
   /** What each document can do to the selection; none: the view takes no selection. */

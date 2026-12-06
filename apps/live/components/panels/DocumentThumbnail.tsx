@@ -242,6 +242,8 @@ export function DocumentThumbnail({
         <img
           src={state.src}
           alt=""
+          // Never a drag of its own: its card or row is dragged whole, as the document (folders.md "Drag-and-drop").
+          draggable={false}
           onLoad={() => setDecodedKey(fetchKey)}
           className={`absolute inset-0 h-full w-full object-contain ${
             instant ? '' : 'transition duration-long ease-out'

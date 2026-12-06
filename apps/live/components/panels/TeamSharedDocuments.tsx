@@ -301,16 +301,7 @@ export function TeamSharedDocuments({
         // grid's PaneDocument contract; the visibility badge is hidden
         // since every card here is a team document.
         <div className="p-3">
-          <CardView
-            {...teamViewProps}
-            // Folder content previews (docs/specs/013-workspace/folder-content-previews.md), from the team library's
-            // own indexes — the same ones the counts read.
-            folderContents={(id) => ({
-              folders: lib.childrenByParent.get(id) ?? [],
-              documents: lib.documentsByFolder.get(id) ?? [],
-            })}
-            showVisibilityBadge={false}
-          />
+          <CardView {...teamViewProps} showVisibilityBadge={false} />
         </div>
       ) : (
         <ul className="divide-y divide-slate-100 dark:divide-slate-700/60">
