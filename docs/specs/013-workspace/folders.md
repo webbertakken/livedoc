@@ -347,6 +347,8 @@ link.
   optimistic update. Drag transfer uses a custom MIME type
   (`application/x-livedoc-id`) so dragging a document never
   triggers a browser navigation when dropped outside any target.
+  A card or row is dragged as a whole from any point on it, its picture included: the picture is never a drag of
+  its own, which the browser would carry as an image file rather than the document.
   The editor's Explorer floats over the canvas, so the canvas's own drop
   handling stands aside for a drag a target inside it has already
   accepted; otherwise its "dropped back on a panel" guard would turn the
