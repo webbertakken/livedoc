@@ -342,6 +342,7 @@ See [Deployment](docs/specs/016-platform/deployment.md) and [docs.nu deployment]
 
 ## Guidelines
 
+- Never expose personal diagrams for examples or PR descriptions or screenshots.
 - **Every feature decides its share roles.** When specifying or building anything a shared document can reach, state what an Editor, a Participant and a Viewer may do with it, gate it on the session's `can`, never on `isReadOnly` alone, and lock it with tests: follow [`docs/instructions/gate-a-feature-by-share-role.md`](docs/instructions/gate-a-feature-by-share-role.md).
 - Don't add SSR, Next.js API routes, or Node-only runtime code to a frontend app — it will break Cloudflare Pages deploys.
 - Put any logic shared by two or more apps in `packages/` rather than copying it.

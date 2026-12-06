@@ -29,7 +29,7 @@ export const BRANCH = { w: 230, h: 64 };
 export const TWIG = { w: 220, h: 44 };
 export const LEAF = { w: 250, h: 38 };
 
-/** A map like the Survival one: `branches` branches, each with about `twigs` children of about `leaves` leaves, the
+/** A large made-up map: `branches` branches, each with about `twigs` children of about `leaves` leaves, the
  *  counts varying by position so the branches differ in size. */
 export function bigMap(branches: number, twigs: number, leaves: number): Element[] {
   const els: Element[] = [node('r', undefined, ROOT)];
