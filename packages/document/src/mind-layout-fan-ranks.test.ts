@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { nearReach } from './mind-fan-body';
 import { mindGaps } from './mind-flow';
+import { applyMindMoves, planMindGrowth } from './mind-grow';
 import { layoutMindTree } from './mind-layout';
 import { HUB_FANS } from './mind-layout-fan';
 import {
@@ -168,38 +169,46 @@ describe('layoutMindTree: round flow, fans with an open side', () => {
   const angle = (from: ShapeElement, to: ShapeElement) =>
     Math.atan2(centreOf(to).y - centreOf(from).y, centreOf(to).x - centreOf(from).x);
   const off = (a: number, b: number) => Math.abs(((a - b + 3 * Math.PI) % (2 * Math.PI)) - Math.PI);
+  // Laid out once with the fans open, laid out again as drawn, and grown by a new branch, for every test below.
+  const { els, again, grown } = withOpenFans(() => {
+    const laid = lay(bigMap(13, 7, 5));
+    const plan = planMindGrowth(laid, 'r', 'child', { node: 'n1', arrow: 'a1' })!;
+    return {
+      els: laid,
+      again: layoutMindTree(laid, 'r', 'round'),
+      grown: applyMindMoves(laid, plan.moves),
+    };
+  });
 
   it('keeps every rule: nothing overlaps, no line behind a box or through a flower, a fixed point', () => {
-    withOpenFans(() => {
-      const els = lay(bigMap(13, 7, 5));
-      expect(overlaps(els)).toBe(0);
-      expect(connectorsBehindBoxes(els)).toEqual([]);
-      expect(rootLinesThroughFlowers(els)).toEqual([]);
-      const again = layoutMindTree(els, 'r', 'round');
-      for (const e of els) expect(again.get(e.id)).toEqual({ x: e.x, y: e.y });
-      const drawn = mindNodesInOrder(bigMap(13, 7, 5), 'r', 'round').map((n) => n.node.id);
-      expect(mindNodesInOrder(els, 'r', 'round').map((n) => n.node.id)).toEqual(drawn);
-    });
+    expect(overlaps(els)).toBe(0);
+    expect(connectorsBehindBoxes(els)).toEqual([]);
+    expect(rootLinesThroughFlowers(els)).toEqual([]);
+    for (const e of els) expect(again.get(e.id)).toEqual({ x: e.x, y: e.y });
+    const drawn = mindNodesInOrder(bigMap(13, 7, 5), 'r', 'round').map((n) => n.node.id);
+    expect(mindNodesInOrder(els, 'r', 'round').map((n) => n.node.id)).toEqual(drawn);
+  });
+
+  // docs/specs/009-elements/mind-node.md "Growth keeps the branches where they stand", D719.
+  it('keeps every node where it stands when Tab grows a new branch, each flower kept as the kind it was drawn', () => {
+    for (const e of els)
+      expect(byId(grown as ShapeElement[], e.id)).toMatchObject({ x: e.x, y: e.y });
   });
 
   it('turns a front branch’s children from the branch behind it, and a back branch’s from the root', () => {
-    withOpenFans(() => {
-      const els = lay(bigMap(13, 7, 5));
-      const root = byId(els, 'r');
-      const backs = backRank(hubDistances(els, 13));
-      // A plan stands in for a little either side of its direction, so the open side is read with that much play.
-      const play = 0.15 + 0.02;
-      for (let b = 0; b < 13; b++) {
-        const hub = byId(els, `b${b}`);
-        const outward = angle(root, hub);
-        const beside = backs.includes((b + 12) % 13) || backs.includes((b + 1) % 13);
-        for (const child of els.filter((e) => e.mindParentId === hub.id)) {
-          const towards = angle(hub, child);
-          if (backs.includes(b))
-            expect(off(towards, outward + Math.PI)).toBeGreaterThan(open - play);
-          else if (beside) expect(off(towards, outward)).toBeGreaterThan(open - play);
-        }
+    const root = byId(els, 'r');
+    const backs = backRank(hubDistances(els, 13));
+    // A plan stands in for a little either side of its direction, so the open side is read with that much play.
+    const play = 0.15 + 0.02;
+    for (let b = 0; b < 13; b++) {
+      const hub = byId(els, `b${b}`);
+      const outward = angle(root, hub);
+      const beside = backs.includes((b + 12) % 13) || backs.includes((b + 1) % 13);
+      for (const child of els.filter((e) => e.mindParentId === hub.id)) {
+        const towards = angle(hub, child);
+        if (backs.includes(b)) expect(off(towards, outward + Math.PI)).toBeGreaterThan(open - play);
+        else if (beside) expect(off(towards, outward)).toBeGreaterThan(open - play);
       }
-    });
+    }
   });
 });

@@ -252,10 +252,10 @@ export function fanLayout(
     const snap = snapFor(kids);
     const kept = keep ? keepRound(kids.length, exact, own, gaps, drawnOf(kids), snap) : null;
     if (kept) return kept;
-    const packed = packRound(kids.length, exact, own, gaps);
+    const packed = packRound(kids.length, exact, own, gaps, snap);
     if (!packed) return null;
-    const drawn = packed.map((p, i) => ({
-      at: snap(i, p.at),
+    const drawn = packed.map((p) => ({
+      at: p.at,
       kids: p.cluster.children.map((c) => c.at),
     }));
     return keepRound(kids.length, exact, own, gaps, drawn, snap) ?? packed;

@@ -47,13 +47,16 @@ export const linesClear = (one: Stood, other: Stood) =>
 /**
  * The root's branches in two ranks, or null when the exact checks refuse every such placement. `clusterFor` plans a
  * branch for the direction it stands in and the kind of place it takes, and for the very line from the root when
- * that is given, in the branch's own frame.
+ * that is given, in the branch's own frame. `snap` gives the place nearest a candidate where the branch's own box
+ * stands on whole pixels: every candidate is checked where it will be drawn, so a fit to the pixel still holds once
+ * drawn, and laying the drawn map out again keeps it (mind-fan-keep.ts).
  */
 export function packRound(
   count: number,
   clusterFor: (index: number, angle: number, kind: HubKind, line?: Segment) => Cluster,
   own: Box,
   gaps: MindGaps,
+  snap: (index: number, at: MindPoint) => MindPoint = (_, at) => at,
 ): Placed[] | null {
   // The root's circle and the gap round it: no outline comes nearer, so the root is outside every one.
   const least = farthest(own) + Math.SQRT2 * gaps.child;
@@ -72,8 +75,15 @@ export function packRound(
     hulls.set(cluster, hull);
     return hull;
   };
-  /** How a cluster stands at `at` among `others`, or null when a box, a line or an outline is in the way. */
-  const takes = (cluster: Cluster, at: MindPoint, others: readonly Stood[]): Stood | null => {
+  /** How branch `index`'s cluster stands nearest `near` among `others`, or null when a box, a line or an outline is
+   *  in the way. */
+  const takes = (
+    index: number,
+    cluster: Cluster,
+    near: MindPoint,
+    others: readonly Stood[],
+  ): Stood | null => {
+    const at = snap(index, near);
     const placed = others.map((s) => s.placed);
     if (!fits(cluster, at, own, [], placed, gaps)) return null;
     const one = { placed: placedAt(cluster, at, own), hull: hullOf(cluster) };
@@ -161,7 +171,7 @@ export function packRound(
         // On the clearing, or as little beyond it as its own line needs.
         for (let out = 0; out <= cluster.reach && !stood[fronts[f]!]; out += NOTCH_STEP) {
           const at = standingAt(hull, tiling.clearing + out, tiling.turns[f]!);
-          stood[fronts[f]!] = takes(cluster, at, standing());
+          stood[fronts[f]!] = takes(fronts[f]!, cluster, at, standing());
         }
         if (!stood[fronts[f]!]) return null;
       }
@@ -183,7 +193,7 @@ export function packRound(
           own,
           faces,
           [tiling.clearing / 2, outer + 2 * whole.reach],
-          (at, line) => takes(clusterFor(i, trig.atan2(at.y, at.x), 'back', line), at, others),
+          (at, line) => takes(i, clusterFor(i, trig.atan2(at.y, at.x), 'back', line), at, others),
         );
         if (!stood[i]) stuck = fronts.indexOf((i + count - 1) % count);
       }

@@ -1079,6 +1079,7 @@ The code cites each by its id.
 - **D718** Round's kept branches: a branch that no longer fits where it stands moves out along its direction in steps of
   8 px, and to either side by steps of 8 px along its circle up to 0.2 rad, the nearest place that fits taken first;
   out at most its own reach (default).
-- **D719** Round's drawn flowers: a kept branch's flower is the plan, for the direction it stands in or one step of 10°
-  either side, that puts each of its children within 1 px of where it is drawn; a flower that matches none (it grew)
-  is planned for the direction it stands in (default).
+- **D719** Round's drawn flowers: a kept branch's flower is the plan, of any kind of place (front, back, whole) and for
+  the direction it stands in or one step of 10° either side, that puts each of its children within 1 px of where it is
+  drawn; a flower that matches none (it grew) is planned whole, for the direction it stands in. Branches placed afresh
+  are checked where they are drawn, on whole pixels, so they are kept exactly (default).

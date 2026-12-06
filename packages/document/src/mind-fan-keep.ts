@@ -8,9 +8,10 @@
 // between the branches either side of it. When a branch has no place near where it stands, the caller places them all
 // afresh (mind-fan-pack.ts). Pure geometry, relative to the root's centre.
 //
-// A branch keeps the flower it is drawn with: the plan, for the direction it stands in or one either side, that puts
-// its children where they are drawn. Placing afresh may hold a branch to the plan for the next direction sooner than
-// plan it again (mind-fan-pack.ts), so the direction it stands in alone would lay out a different flower.
+// A branch keeps the flower it is drawn with: the plan, for the kind of place it took (in front, behind a seam, or
+// whole) and for the direction it stands in or one either side, that puts its children where they are drawn. Placing
+// afresh may hold a branch to the plan for the next direction sooner than plan it again (mind-fan-pack.ts), so the
+// direction it stands in alone would lay out a different flower.
 
 import type { MindPoint } from './mind-layout-tree';
 import type { MindGaps } from './mind-flow';
@@ -39,9 +40,16 @@ const ORDER_PLAY = 0.002;
 /** How far a child may be drawn from where a flower puts it and still be that flower's, in pixels: a box's rounding
  *  to whole pixels, on the child and on its branch (D719). */
 const DRAWN_PLAY = 1;
-/** The plans a drawn flower may have been made for, in steps of a planned direction from the one it stands in
- *  (D719). */
-const PLANNED_OFFSETS = [0, 1, -1] as const;
+/** A plan a drawn flower may have been made for: the kind of place its branch took, and how many planned directions
+ *  on from the one it stands in. */
+type Plan = { kind: HubKind; offset: number };
+/** Every plan a drawn flower may have been made for, the likeliest first: for the direction its branch stands in,
+ *  of every kind, then held to one either side (D719). */
+const PLANS: readonly Plan[] = [0, 1, -1].flatMap((offset) =>
+  (['whole', 'front', 'back'] as const).map((kind) => ({ kind, offset })),
+);
+/** The plan of a flower that changed, or of a new branch: whole, for the direction it stands in. */
+const AFRESH: Plan = PLANS[0]!;
 
 /** A branch of the root as drawn: its centre relative to the root's centre, and each child's centre relative to
  *  its own; null for a child with no place in its flower (new, or placed by hand). */
@@ -92,22 +100,21 @@ export function keepRound(
     }
     return hull;
   };
-  /** The flower of a branch standing at `at`, planned `offset` directions on from the one it stands in: for that
-   *  direction alone, unless its own line then passes one of its children; then for that very line, as the
-   *  branches placed afresh are (mind-fan-pack.ts). A neighbour in the way is no reason to plan it again. */
-  const flowerAt = (index: number, at: MindPoint, offset: number): Cluster => {
+  /** The flower of a branch standing at `at` by `plan`: for its direction alone, unless its own line then passes
+   *  one of its children; then for that very line, as the branches placed afresh are (mind-fan-pack.ts). A
+   *  neighbour in the way is no reason to plan it again. */
+  const flowerAt = (index: number, at: MindPoint, { kind, offset }: Plan): Cluster => {
     const angle = trig.atan2(at.y, at.x) + offset * DIRECTION;
-    const cluster = clusterFor(index, angle, 'whole');
+    const cluster = clusterFor(index, angle, kind);
     if (fits(cluster, at, own, [], [], gaps)) return cluster;
     const line = shiftLine(placedAt(cluster, at, own).spoke, { x: -at.x, y: -at.y });
-    return clusterFor(index, angle, 'whole', line);
+    return clusterFor(index, angle, kind, line);
   };
-  // The plan each drawn branch's flower was drawn with; a flower that changed matches none, and is planned for the
-  // direction it stands in.
-  const offsets = drawn.map((d, i) => {
-    if (!d) return 0;
+  // The plan each drawn branch's flower was drawn with; a flower that changed matches none.
+  const plans = drawn.map((d, i) => {
+    if (!d) return AFRESH;
     const at = snap(i, d.at);
-    return PLANNED_OFFSETS.find((offset) => drawnAs(flowerAt(i, at, offset), d.kids)) ?? 0;
+    return PLANS.find((plan) => drawnAs(flowerAt(i, at, plan), d.kids)) ?? AFRESH;
   });
 
   const stood: Stood[] = [];
@@ -115,7 +122,7 @@ export function keepRound(
   const takes = (index: number, near: MindPoint): Stood | null => {
     const at = snap(index, near);
     const placed = stood.map((s) => s.placed);
-    const cluster = flowerAt(index, at, offsets[index]!);
+    const cluster = flowerAt(index, at, plans[index]!);
     if (!fits(cluster, at, own, [], placed, gaps)) return null;
     const one = { placed: placedAt(cluster, at, own), hull: hullOf(cluster) };
     return stood.every((other) => linesClear(one, other)) ? one : null;
@@ -155,7 +162,7 @@ export function keepRound(
   function keep(i: number, was: MindPoint, after: number): Stood | null {
     const radius = lengthOf(was);
     const turn = turnOf(was);
-    const reach = flowerAt(i, snap(i, was), offsets[i]!).reach;
+    const reach = flowerAt(i, snap(i, was), plans[i]!).reach;
     const slides = Math.floor((SLIDE * radius) / STEP);
     for (let out = 0; out <= reach; out += STEP) {
       for (let k = 0; k <= slides; k++) {

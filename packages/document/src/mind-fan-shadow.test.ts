@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { cpuBudgetMs, cpuMsOf } from '@livedoc/vitest-config/cpu-time';
 import { clearingOf, rank, ranksOf, type Ranks } from './mind-fan-shadow';
 
 // docs/specs/009-elements/mind-node.md "Round: a map that reads as a circle", the root's branches in two ranks.
@@ -212,9 +213,9 @@ describe('ranksOf: who stands behind follows from the sizes', () => {
 
   it('folds many branches of mixed sizes too, the small ones behind, and is quick about it', () => {
     const sizes = Array.from({ length: 40 }, (_, i) => 1 + ((i * 7) % 5) / 2);
-    const t0 = performance.now();
+    // CPU time, so a busy machine is no slower; x10 for CI and coverage.
+    expect(cpuMsOf(() => ranksOf(sizes, 0.5))).toBeLessThan(cpuBudgetMs(150));
     const r = ranksOf(sizes, 0.5);
-    expect(performance.now() - t0).toBeLessThan(150);
     expect(ranksOf(sizes, 0.5)).toEqual(r);
     expect(r.outer).toBeLessThan(rank(sizes, 0.5, none(40)).outer);
     for (let i = 0; i < 40; i++) expect(r.behind[i]! && r.behind[(i + 1) % 40]!).toBe(false);
@@ -227,8 +228,7 @@ describe('ranksOf: who stands behind follows from the sizes', () => {
 
   it('tries every choice in good time for eighteen branches', () => {
     const sizes = Array.from({ length: 18 }, (_, i) => 1 + ((i * 5) % 7) / 3);
-    const t0 = performance.now();
-    ranksOf(sizes, 0.5);
-    expect(performance.now() - t0).toBeLessThan(150);
+    // CPU time, so a busy machine is no slower; x10 for CI and coverage.
+    expect(cpuMsOf(() => ranksOf(sizes, 0.5))).toBeLessThan(cpuBudgetMs(150));
   });
 });
