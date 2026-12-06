@@ -283,9 +283,9 @@ every line to find the one you would have recognised on sight. Somebody who
 prefers the density of rows knows where the toggle is; somebody opening the
 Explorer for the first time does not know there is anything to look for, so
 the unchosen view is the one that shows them their work. Card view renders the
-same folders + documents as a responsive grid of cards (1 / 2 / 3 columns
-by width), each with a large snapshot and every column the list shows
-(name, owner, visibility badge, updated time, actions menu). List and
+same folders + documents as a responsive grid (1 / 2 / 3 columns
+by width): each document a card with a large snapshot and every column the list shows
+(name, owner, visibility badge, updated time, actions menu), each folder a compact tile ([Folder tiles](../013-workspace/folder-tiles.md)). List and
 card share one badge module (`document-badges.tsx`) and one actions-menu
 module (`document-row-shared.tsx`) so they can't drift. A real switch (not a click on the already-active side)
 emits `UI / Toggled / ExplorerViewList | ExplorerViewCard | ExplorerViewDetails` ([Telemetry + public transparency dashboard](../017-telemetry/telemetry.md)). The Details view, a sortable table with a snapshot preview on a resting hover, is [Explorer Details view](../013-workspace/explorer-details-view.md).
