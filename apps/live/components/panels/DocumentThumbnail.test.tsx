@@ -71,6 +71,13 @@ describe('DocumentThumbnail', () => {
     expect(img()?.getAttribute('src')).toBe('blob:one');
   });
 
+  // folders.md "Drag-and-drop": the picture is never a drag of its own; its card or row is dragged whole.
+  it('never lets its picture be dragged on its own', async () => {
+    render(thumb(1));
+    await act(async () => pending[0]!({ url: 'blob:one', backgroundColor: '#fff' }));
+    expect(img()?.getAttribute('draggable')).toBe('false');
+  });
+
   it('asks for the viewer’s half, and the other half when the appearance switches', async () => {
     setAppearance('light');
     render(thumb(1));

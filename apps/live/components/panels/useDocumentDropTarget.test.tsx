@@ -247,4 +247,21 @@ describe('useDocumentDropTarget', () => {
     });
     expect(onLongHover).not.toHaveBeenCalled();
   });
+
+  // explorer-file-drop.md "Vocabulary": a document dragged by its picture is moved, never uploaded as the picture.
+  it('files a document dragged with a picture file, never taking the file', () => {
+    const onDrop = vi.fn();
+    const onDropFiles = vi.fn();
+    render(<Target onDrop={onDrop} onDropFiles={onDropFiles} />);
+    const target = screen.getByTestId('target');
+    const picture = {
+      ...docDrag('d9', ['Files', 'text/uri-list']),
+      files: [new File(['x'], 'thumbnail.png', { type: 'image/png' })],
+    };
+    fireEvent.dragOver(target, { dataTransfer: picture });
+    expect(picture.dropEffect).toBe('move');
+    fireEvent.drop(target, { dataTransfer: picture });
+    expect(onDrop).toHaveBeenCalledWith(['d9']);
+    expect(onDropFiles).not.toHaveBeenCalled();
+  });
 });
