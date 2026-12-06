@@ -20,12 +20,15 @@ import { useExplorerDropTarget } from './useExplorerDropTarget';
 
 // A folder tile's bar (folder-tiles.md "The tile"): 52 px, so four and their gaps make about one document card.
 const FOLDER_TILE =
-  'group relative flex h-13 items-center gap-1 rounded-xl border border-slate-200 bg-white pr-2 shadow-sm transition hover:border-brand-300 hover:shadow dark:border-slate-700 dark:bg-slate-800 dark:hover:border-brand-500/50';
+  'group relative flex h-13 items-center gap-1 rounded-surface border border-slate-200 bg-white pr-2 shadow-sm transition hover:border-brand-300 hover:shadow dark:border-slate-700 dark:bg-slate-800 dark:hover:border-brand-500/50';
 
-// The folder glyph that makes a tile read as a folder, in the brand colour (3:1 and more on the tile, light and dark).
+// The folder glyph that makes a tile read as a folder, in the brand ink: brand-700 in light, as every brand ink.
 function FolderTileGlyph() {
   return (
-    <span aria-hidden className="flex shrink-0 text-brand-600 dark:text-brand-300 [&_svg]:size-5">
+    <span
+      aria-hidden
+      className="flex shrink-0 text-brand-700 dark:text-brand-300 [&_svg]:size-icon-title"
+    >
       <FolderSolidIcon open={false} />
     </span>
   );
@@ -77,7 +80,7 @@ export function FolderCard({
           onClick={onOpen}
           onDoubleClick={onOpen}
           aria-label={`Open folder ${folder.name}`}
-          className="flex min-w-0 flex-1 items-center gap-3 self-stretch rounded-l-xl pl-3 text-left text-body text-slate-900 transition hover:text-brand-700 dark:text-slate-100 dark:hover:text-brand-300"
+          className="flex min-w-0 flex-1 items-center gap-3 self-stretch rounded-l-surface pl-3 text-left text-body text-slate-900 transition hover:text-brand-700 dark:text-slate-100 dark:hover:text-brand-300"
         >
           <FolderTileGlyph />
           <span className="truncate">{folder.name}</span>
