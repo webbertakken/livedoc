@@ -40,7 +40,7 @@ const planned = (angle: number) => Math.round(angle / DIRECTION) * DIRECTION;
 const lengthOf = (p: MindPoint) => trig.hypot(p.x, p.y);
 
 /** Whether the line from the root to `one` stays outside the outline of `other`, and the other's outside its. */
-const linesClear = (one: Stood, other: Stood) =>
+export const linesClear = (one: Stood, other: Stood) =>
   !one.placed.spokes.some((s) => crossesHull(s.from, s.to, other.hull, other.placed.at)) &&
   !other.placed.spokes.some((s) => crossesHull(s.from, s.to, one.hull, one.placed.at));
 

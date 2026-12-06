@@ -133,9 +133,9 @@ export function layoutMindTree(
   // An order to lay siblings out in instead of the drawn one (an outline save, mind-outline.ts):
   // a rank per node, lower first. A balanced map then deals its branches out afresh.
   order?: ReadonlyMap<ElementId, number>,
-  // Whether a balanced map deals its branches out afresh rather than keeping the sides they are drawn on; by
-  // default when an order is given or the map was drawn in another flow.
-  deal: boolean = !!order || orderFlow !== 'balanced',
+  // Whether the root's branches are dealt out afresh rather than kept as drawn: a balanced map's sides, a round
+  // map's places. By default when an order is given or the map was drawn in another flow.
+  deal: boolean = !!order || orderFlow !== flow,
 ): MindLayout {
   const out: MindLayout = new Map();
   const root = elements.find((el) => el.id === rootId);
@@ -151,7 +151,8 @@ export function layoutMindTree(
   const sideOf: StackContext['sideOf'] = (parent, parentFlow, child) =>
     mindStackedSideUnder(parentFlow as StackedMindFlow, parent, child);
   if (flow === 'bubble') bubbleLayout(tree, out, root, gaps);
-  else if (flow === 'round') fanLayout(tree, out, root, gaps);
+  else if (flow === 'round')
+    fanLayout(tree, out, root, gaps, deal ? undefined : { newId: hint?.id });
   else {
     // Every branch on the side its direction puts it (docs/specs/009-elements/mind-node.md "A direction per node").
     const ctx: StackContext = { tree, gaps, sideOf };

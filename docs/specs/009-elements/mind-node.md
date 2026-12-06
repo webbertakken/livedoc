@@ -617,11 +617,20 @@ as a round bouquet of its ideas: every node a small fan of its own children.
 - **Root-only, like Balanced and Bubble.**
   A node below the root offers no Round, and Branching on any node of a Round map acts on its root.
   The directions of nodes below the root are not read in a Round map.
-- **Growth.**
-  Tab and Enter on a tidy map lay the whole map out again, so it stays round, the root staying where it is.
-  A new node joins its parent's fan where Enter or Tab puts it in the order.
+- **Growth keeps the branches where they stand.**
+  A new child (Tab), sibling (Enter) or parent (Add Parent) on a tidy map lays the map out again at once, the root
+  staying where it is, and a deleted node closes its gap the same way.
+  The root's branches (level 1) stay where they are drawn, the way a balanced map's branches keep their sides:
+  only the flower that changed is laid out again round its branch.
+  Every other branch keeps the very flower it is drawn with, even one placed for a direction beside its own (D719).
+  A branch moves only when its flower no longer fits where it stands, and then as little as fits: out along its own
+  direction first, then a little to either side within its neighbours, so the order still reads clockwise (default
+  D718).
+  A new branch of the root takes the nearest free place between the branches either side of it in the order.
+  When no branch can stay near where it stands, the branches are placed afresh, as Round places them.
   In free placement (a map arranged by hand) a new child takes the next free angle round its parent as in Bubble.
-- **Tidy Map** lays the whole map out in Round, the root staying put.
+- **Placed afresh** only when a map is switched to Round, made from a template, its outline saved, or **Tidy Map**
+  asked for: then the root's branches take their two ranks from their sizes, as above.
   **Tidy Branches** lays a node's branch out again, fanned from where the node stands.
 - **Placed by hand.**
   A node placed by hand keeps its position, and its own fan is laid out from where it stands.
@@ -1067,3 +1076,9 @@ The code cites each by its id.
   flowers; chosen by the owner from the rendered variants over 45°, 60° and 90°.
 - **D717** Round's lines on whole pixels: a line within a pixel of a box's diagonal may leave by either face once
   positions are rounded, and both are kept clear (default).
+- **D718** Round's kept branches: a branch that no longer fits where it stands moves out along its direction in steps of
+  8 px, and to either side by steps of 8 px along its circle up to 0.2 rad, the nearest place that fits taken first;
+  out at most its own reach (default).
+- **D719** Round's drawn flowers: a kept branch's flower is the plan, for the direction it stands in or one step of 10°
+  either side, that puts each of its children within 1 px of where it is drawn; a flower that matches none (it grew)
+  is planned for the direction it stands in (default).

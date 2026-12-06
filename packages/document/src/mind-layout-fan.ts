@@ -45,8 +45,9 @@ import {
   type Placed,
   type Sector,
 } from './mind-fan-fit';
+import { keepRound, type DrawnBranch } from './mind-fan-keep';
 import { packRound } from './mind-fan-pack';
-import type { ShapeElement } from './index';
+import type { ElementId, ShapeElement } from './index';
 import * as trig from './exact-trig';
 
 /** How far along its ring a child moves per step of the sweep, in pixels, and the bounds on that step in radians. */
@@ -204,8 +205,61 @@ function sectorOf(depth: number, outward: number, kind: HubKind, line?: Segment)
 const directionOf = (angle: number) => Math.round(turnFrom(angle, 0) / DIRECTION) % DIRECTIONS;
 
 /** Lay the map out Round: fills `out` with every node under the root, the root staying where it is. */
-export function fanLayout(tree: Tree, out: MindLayout, root: ShapeElement, gaps: MindGaps): void {
+export function fanLayout(
+  tree: Tree,
+  out: MindLayout,
+  root: ShapeElement,
+  gaps: MindGaps,
+  // Whether the root's branches keep the places they are drawn in (growth on a tidy map), and the node that has no
+  // place yet (the one Tab or Enter made); placed afresh when absent.
+  keep?: { newId?: ElementId },
+): void {
   if (kidsOf(tree, root.id).length === 0) return;
+  // Where each of the root's branches is drawn, relative to the root's centre, and its children relative to it; none
+  // for a node with no place yet, nor for a child placed by hand, whose place is not its flower's.
+  const rootAt = centre(root);
+  const from = (k: ShapeElement, at: MindPoint): MindPoint => ({
+    x: k.x + k.width / 2 - at.x,
+    y: k.y + k.height / 2 - at.y,
+  });
+  const drawnOf = (kids: readonly ShapeElement[]): (DrawnBranch | null)[] =>
+    kids.map((k) => {
+      if (k.id === keep?.newId) return null;
+      const at = centre(k);
+      return {
+        at: from(k, rootAt),
+        kids: kidsOf(tree, k.id).map((c) =>
+          c.id === keep?.newId || isPlaced(c) ? null : from(c, at),
+        ),
+      };
+    });
+  // A branch of the root stands with its own box on whole pixels: its flower is then measured from the same frame
+  // however often the map is laid out, and a laid-out map lays out again exactly where it is.
+  const snapFor = (kids: readonly ShapeElement[]) => (i: number, at: MindPoint) => {
+    const { width, height } = kids[i]!;
+    return {
+      x: Math.round(rootAt.x + at.x - width / 2) - rootAt.x + width / 2,
+      y: Math.round(rootAt.y + at.y - height / 2) - rootAt.y + height / 2,
+    };
+  };
+  // The root's branches: kept where they are drawn when growing a tidy map, else placed afresh in their two ranks
+  // and then settled once by the same keeping, so the next growth finds each exactly where it stands.
+  const rootBranches = (
+    kids: readonly ShapeElement[],
+    exact: Parameters<typeof keepRound>[1],
+    own: Box,
+  ): Placed[] | null => {
+    const snap = snapFor(kids);
+    const kept = keep ? keepRound(kids.length, exact, own, gaps, drawnOf(kids), snap) : null;
+    if (kept) return kept;
+    const packed = packRound(kids.length, exact, own, gaps);
+    if (!packed) return null;
+    const drawn = packed.map((p, i) => ({
+      at: snap(i, p.at),
+      kids: p.cluster.children.map((c) => c.at),
+    }));
+    return keepRound(kids.length, exact, own, gaps, drawn, snap) ?? packed;
+  };
   // A node's cluster depends only on the direction it is planned for: one plan per direction, made when first asked.
   const plans = new Map<string, Cluster>();
   const clusterOf = (
@@ -241,7 +295,7 @@ export function fanLayout(tree: Tree, out: MindLayout, root: ShapeElement, gaps:
       const expected = (i: number) => exact(i, angleAt(sector, share * (i + 0.5)));
       // The root's children stand in two ranks by their sizes; every other node's stand on rings.
       const placed =
-        (depth === 0 ? packRound(kids.length, exact, own, gaps) : null) ??
+        (depth === 0 ? rootBranches(kids, exact, own) : null) ??
         arrange(kids.length, expected, exact, own, sector, gaps);
       const boxes = [own, ...placed.flatMap((p) => p.boxes)];
       cluster = {

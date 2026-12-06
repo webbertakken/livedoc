@@ -279,6 +279,6 @@ describe('layoutMindTree: round flow, the same everywhere', () => {
       for (const ch of `${id}:${p.x},${p.y};`)
         hash = Math.imul(hash ^ ch.charCodeAt(0), 16777619) >>> 0;
     }
-    expect([at.size, hash]).toEqual([212, 3069115881]);
+    expect([at.size, hash]).toEqual([212, 3407887501]);
   });
 });

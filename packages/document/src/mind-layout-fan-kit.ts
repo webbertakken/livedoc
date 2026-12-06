@@ -46,7 +46,8 @@ export function bigMap(branches: number, twigs: number, leaves: number): Element
 }
 
 export const lay = (els: Element[]): ShapeElement[] => {
-  const at = layoutMindTree(els, 'r', 'round');
+  // A map drawn nowhere yet (every node at the origin) is laid out afresh, as a new map is.
+  const at = layoutMindTree(els, 'r', 'round', undefined, 'round', undefined, true);
   return els.map((e) => ({ ...e, ...at.get(e.id) }) as ShapeElement);
 };
 
