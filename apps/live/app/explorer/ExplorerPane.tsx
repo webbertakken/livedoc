@@ -286,12 +286,6 @@ export function ExplorerPane() {
     folderChipFor,
     childrenCount: (id: string) => childrenByParent.get(id)?.length ?? 0,
     documentsCount: (id: string) => documentsByFolder.get(id)?.length ?? 0,
-    // What each folder card previews (docs/specs/013-workspace/folder-content-previews.md) — the same
-    // client-side indexes the counts come from, so no extra fetch.
-    folderContents: (id: string) => ({
-      folders: childrenByParent.get(id) ?? [],
-      documents: documentsByFolder.get(id) ?? [],
-    }),
   };
 
   return (

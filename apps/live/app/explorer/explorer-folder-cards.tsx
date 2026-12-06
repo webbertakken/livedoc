@@ -1,12 +1,8 @@
 'use client';
 
-// The Explorer card grid's folder cards (docs/specs/006-document/document-snapshots.md), split out of
-// CardView: the FolderCard (rename / menu / child count). The card shell + preview classes
-// every card shares live in @livedoc/ui, where the Timeline's cards
-// use them too (docs/specs/013-workspace/timeline.md §2).
+// The Explorer card grid's folders (docs/specs/013-workspace/folder-tiles.md): a compact tile each, a folder glyph and
+// the name in one bar, four to a document card's height, opening on a click and taking drops.
 
-import type { ReactNode } from 'react';
-import { CARD_PREVIEW as previewArea, CARD_SHELL as cardShell } from '@livedoc/ui';
 import { EllipsisTriggerButton } from '@/components/primitives/EllipsisTriggerButton';
 import { CountBadge } from '@livedoc/ui';
 import { useRowMenu } from '@/components/primitives/useRowMenu';
@@ -22,13 +18,14 @@ import { DROP_TARGET_RING } from '@/components/panels/useDocumentDropTarget';
 import { folderDragProps } from '@/components/panels/explorer-drag-mime';
 import { useExplorerDropTarget } from './useExplorerDropTarget';
 
-// The plain folder mark that fills a folder card's preview box when
-// there's nothing inside to preview (docs/specs/013-workspace/folder-content-previews.md). Exported so FolderPreview
-// falls back to exactly this glyph for an empty folder rather than
-// leaving the box blank.
-export function FolderCardGlyph() {
+// A folder tile's bar (folder-tiles.md "The tile"): 52 px, so four and their gaps make about one document card.
+const FOLDER_TILE =
+  'group relative flex h-13 items-center gap-1 rounded-xl border border-slate-200 bg-white pr-2 shadow-sm transition hover:border-brand-300 hover:shadow dark:border-slate-700 dark:bg-slate-800 dark:hover:border-brand-500/50';
+
+// The folder glyph that makes a tile read as a folder, in the brand colour (3:1 and more on the tile, light and dark).
+function FolderTileGlyph() {
   return (
-    <span className="[&_svg]:h-10 [&_svg]:w-10">
+    <span aria-hidden className="flex shrink-0 text-brand-600 dark:text-brand-300 [&_svg]:size-5">
       <FolderSolidIcon open={false} />
     </span>
   );
@@ -37,7 +34,6 @@ export function FolderCardGlyph() {
 export function FolderCard({
   folder,
   childCount,
-  preview,
   renaming,
   onOpen,
   onCommitRename,
@@ -46,10 +42,6 @@ export function FolderCard({
 }: {
   folder: Folder;
   childCount: number;
-  // A content preview of what's inside (docs/specs/013-workspace/folder-content-previews.md), built by the caller so
-  // this card stays presentational. Absent (or an empty folder, which
-  // renders as null) falls back to the plain folder glyph.
-  preview?: ReactNode;
   renaming: boolean;
   onOpen: () => void;
   onCommitRename: (name: string) => void;
@@ -57,27 +49,19 @@ export function FolderCard({
   getActions: (anchor: HTMLElement | null) => FolderActionBundle;
 }) {
   const menu = useRowMenu({ disabled: renaming });
-  // A document dragged onto the card files into this folder (docs/specs/013-workspace/folders.md).
+  // A document or files dragged onto any part of the tile drop into this folder (docs/specs/013-workspace/folders.md).
   const drop = useExplorerDropTarget({ teamId: folder.teamId ?? null, folderId: folder.id });
   return (
     <div
-      className={`${cardShell} ${drop.isDragOver ? DROP_TARGET_RING : ''}`}
+      className={`${FOLDER_TILE} ${drop.isDragOver ? DROP_TARGET_RING : ''}`}
       onContextMenu={menu.onContextMenu}
       {...drop.handlers}
       // One of the reader's own folders drags to the sidebar's Trash (explorer-structure.md "Dragging to the Trash").
       {...folderDragProps(folder, renaming)}
     >
-      <button
-        type="button"
-        onClick={onOpen}
-        onDoubleClick={onOpen}
-        className={`${previewArea} text-brand-400 dark:text-brand-300`}
-        aria-label={`Open folder ${folder.name}`}
-      >
-        {preview ?? <FolderCardGlyph />}
-      </button>
-      <div className="flex items-start gap-1 p-3">
-        {renaming ? (
+      {renaming ? (
+        <div className="flex min-w-0 flex-1 items-center gap-3 pl-3">
+          <FolderTileGlyph />
           <InlineRenameInput
             initial={folder.name}
             ariaLabel={`Rename ${folder.name}`}
@@ -85,26 +69,30 @@ export function FolderCard({
             onCancel={onCancelRename}
             className="min-w-0 flex-1 rounded-control border border-brand-300 bg-white px-1 py-0 text-body text-slate-900 dark:border-brand-500/50 dark:bg-slate-900 dark:text-slate-100"
           />
-        ) : (
-          <button
-            type="button"
-            onClick={onOpen}
-            className="flex min-w-0 flex-1 items-center gap-2 text-left text-body text-slate-900 transition hover:text-brand-700 dark:text-slate-100 dark:hover:text-brand-300"
-          >
-            <span className="truncate">{folder.name}</span>
-            {childCount > 0 ? <CountBadge count={childCount} className="shrink-0" /> : null}
-            <DefaultFolderMarker folderId={folder.id} />
-            <FolderSyncMarker folderId={folder.id} />
-          </button>
-        )}
-        {renaming ? null : (
-          <EllipsisTriggerButton
-            {...menu.triggerProps}
-            tuck
-            label={`Menu for folder ${folder.name}`}
-          />
-        )}
-      </div>
+        </div>
+      ) : (
+        // The whole bar but the menu opens it: one button, its name holding the visible name (WCAG 2.5.3).
+        <button
+          type="button"
+          onClick={onOpen}
+          onDoubleClick={onOpen}
+          aria-label={`Open folder ${folder.name}`}
+          className="flex min-w-0 flex-1 items-center gap-3 self-stretch rounded-l-xl pl-3 text-left text-body text-slate-900 transition hover:text-brand-700 dark:text-slate-100 dark:hover:text-brand-300"
+        >
+          <FolderTileGlyph />
+          <span className="truncate">{folder.name}</span>
+          {childCount > 0 ? <CountBadge count={childCount} className="shrink-0" /> : null}
+          <DefaultFolderMarker folderId={folder.id} />
+          <FolderSyncMarker folderId={folder.id} />
+        </button>
+      )}
+      {renaming ? null : (
+        <EllipsisTriggerButton
+          {...menu.triggerProps}
+          tuck
+          label={`Menu for folder ${folder.name}`}
+        />
+      )}
       {menu.open ? (
         <FolderActionsMenu
           folder={folder}
