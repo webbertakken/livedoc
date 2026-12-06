@@ -22,6 +22,7 @@ export {
   planMindGrowth,
   previewMindDrop,
   relayoutAfterRemoval,
+  planMindTidy,
   relayoutMindMap,
   setMindDirection,
   setMindNumbered,

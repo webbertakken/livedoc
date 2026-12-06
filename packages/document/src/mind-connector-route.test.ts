@@ -224,6 +224,25 @@ describe('finishMindConnectorRoute', () => {
     expect(finishMindConnectorRoute(bowed, els, 'flexible')).toBeNull();
   });
 
+  // A round map fans every level the same way, so every connector in it is a straight spoke.
+  it('draws a round map’s spokes straight at every level', () => {
+    const els: Element[] = [
+      node('root', 0, 0, undefined, 'round'),
+      node('a', 300, 200, 'root'),
+      node('aa', 1200, 400, 'a'),
+      node('aaa', 1600, 560, 'aa'),
+      connector('ra', 'root', 'se', 'a', 'nw'),
+      connector('a-aa', 'a', 'e', 'aa', 'w'),
+      connector('aa-aaa', 'aa', 'e', 'aaa', 'w'),
+    ];
+    for (const id of ['ra', 'a-aa', 'aa-aaa']) {
+      expect(finishMindConnectorRoute(arrowOf(els, id), els, 'professional')).toEqual({
+        style: 'straight',
+        corners: [],
+      });
+    }
+  });
+
   it('routes a connector drawn child to parent the same way, reversed', () => {
     const els = tree().map((e) => (e.id === 'rb' ? connector('rb', 'b', 'w', 'root', 'e') : e));
     expect(finishMindConnectorRoute(arrowOf(els, 'rb'), els, 'professional')!.corners).toEqual([

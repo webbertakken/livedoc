@@ -20,7 +20,8 @@
 import { bestAnchorTowards } from './anchor-choice';
 import type { Anchor, ShapeElement } from './index';
 
-export type MindFlow = 'tree' | 'leftward' | 'balanced' | 'downward' | 'upward' | 'bubble' | 'any';
+export type MindFlow =
+  'tree' | 'leftward' | 'balanced' | 'downward' | 'upward' | 'bubble' | 'round' | 'any';
 
 /** In the order the Branching list shows them: each mirror next to its original. */
 export const MIND_FLOWS: readonly MindFlow[] = [
@@ -30,6 +31,7 @@ export const MIND_FLOWS: readonly MindFlow[] = [
   'downward',
   'upward',
   'bubble',
+  'round',
   'any',
 ];
 
@@ -45,8 +47,12 @@ export const MIND_FLOW_LABEL: Record<MindFlow, string> = {
   downward: 'Downward',
   upward: 'Upward',
   bubble: 'Bubble',
+  round: 'Round',
   any: 'Any direction',
 };
+
+/** Whether a flow fans the root's branches round it: Bubble all the way down, Round by its first level. */
+export const isRadialMindFlow = (flow: MindFlow) => flow === 'bubble' || flow === 'round';
 
 /** Whether a flow's levels run vertically (its siblings spread across a row). */
 export const isVerticalMindFlow = (flow: MindFlow) => flow === 'downward' || flow === 'upward';
@@ -150,7 +156,7 @@ export function placeMindChild(
   outward: number,
   gaps: MindGaps = mindGaps(),
 ): MindPlacement {
-  if (flow === 'bubble') return bubblePlacement(parent, size, children, outward, gaps);
+  if (isRadialMindFlow(flow)) return bubblePlacement(parent, size, children, outward, gaps);
   if (flow === 'downward') return downwardPlacement(parent, size, subtree, gaps, 1);
   if (flow === 'upward') return downwardPlacement(parent, size, subtree, gaps, -1);
   if (flow === 'balanced') return balancedPlacement(parent, size, subtree, children, outward, gaps);
@@ -273,6 +279,6 @@ export function mindConnectorAnchors(
   const p = centre(parent);
   const c = centre(child);
   if (isVerticalMindFlow(flow)) return c.y >= p.y ? ['s', 'n'] : ['n', 's'];
-  if (flow === 'bubble') return [bestAnchorTowards(parent, c), bestAnchorTowards(child, p)];
+  if (isRadialMindFlow(flow)) return [bestAnchorTowards(parent, c), bestAnchorTowards(child, p)];
   return c.x >= p.x ? ['e', 'w'] : ['w', 'e'];
 }

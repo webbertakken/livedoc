@@ -10,7 +10,7 @@
 // a hand-arranged one keeps its nodes where they are, with its connectors re-faced by the flow. Pure.
 
 import { createPinnedArrow, createShape } from './factories';
-import { mindConnectorAnchors, mindGaps, isMindSpacing } from './mind-flow';
+import { isRadialMindFlow, mindConnectorAnchors, mindGaps, isMindSpacing } from './mind-flow';
 import {
   applyMindMoves,
   mindConnectorBetween,
@@ -254,7 +254,7 @@ function levelStep(elements: Element[], node: ShapeElement): { dx: number; dy: n
 // A root steps along its own map's flow: one way for a one-direction map, and right otherwise.
 function rootSide(elements: Element[], root: ShapeElement): MindSide | 'bubble' {
   const flow = mindFlowOf(elements, root);
-  if (flow === 'bubble') return 'bubble';
+  if (isRadialMindFlow(flow)) return 'bubble';
   return flow === 'leftward' || flow === 'downward' || flow === 'upward' ? flow : 'tree';
 }
 

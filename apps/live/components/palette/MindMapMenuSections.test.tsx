@@ -80,7 +80,7 @@ describe('MindMapMenuSections', () => {
     expect(screen.queryByRole('button', { name: 'Edit Outline' })).toBeNull();
   });
 
-  it("lists a root's seven flows with the current one checked, and picks one", () => {
+  it("lists a root's eight flows with the current one checked, and picks one", () => {
     const p = renderMenu({ flow: 'upward' });
     const group = screen.getByRole('radiogroup', { name: 'Branching' });
     const radios = [...group.querySelectorAll('[role="radio"]')];
@@ -91,6 +91,7 @@ describe('MindMapMenuSections', () => {
       'Downward',
       'Upward',
       'Bubble',
+      'Round',
       'Any direction',
     ]);
     expect(group.querySelector('[aria-checked="true"]')?.getAttribute('data-option')).toBe(

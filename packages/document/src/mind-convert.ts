@@ -19,7 +19,7 @@ import {
   mindSideOf,
   type MindSide,
 } from './mind-direction';
-import type { MindFlow } from './mind-flow';
+import { isRadialMindFlow, type MindFlow } from './mind-flow';
 import { isMindTreeTidy, reanchorMindConnectors } from './mind-layout';
 import { isMindNode, mindChildren, mindFlowOf, mindRootOf, treeIds } from './mind-map';
 import type { Element, ElementId, ShapeElement } from './index';
@@ -198,8 +198,8 @@ function settleDirections(before: Element[], linked: Element[], edges: Edge[]): 
   const parents = [...new Set(edges.map((e) => e.parent))];
   for (const id of parents) {
     const node = nodesById(els).get(id)!;
-    // A bubble map is laid out round its root as a whole: its directions are not read.
-    if (mindFlowOf(els, node) === 'bubble') continue;
+    // A bubble or round map is laid out round its root as a whole: its directions are not read.
+    if (isRadialMindFlow(mindFlowOf(els, node))) continue;
     const rootFlow = node.mindParentId ? null : mindFlowOf(els, node);
     const placings = childPlacings(before, els, id, joined);
     const flow = flowForPlacings(rootFlow, [...placings.values()]);

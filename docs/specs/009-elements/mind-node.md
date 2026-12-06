@@ -525,7 +525,7 @@ mind map, not mind-node-shaped boxes (`joinConvertedMindNodes`, `packages/docume
 
 The arrangement a keyboard-driven outline wants is a child to the right,
 siblings stacked down it. That is a **tree**, and it is only one of the shapes
-people draw. There are seven (`MindFlow` in
+people draw. There are eight (`MindFlow` in
 `packages/document/src/mind-flow.ts`), picked from **Branching** in the **Mind
 Map** menu of a selected node's menu (see "The Mind Map menu"):
 
@@ -554,6 +554,89 @@ Map** menu of a selected node's menu (see "The Mind Map menu"):
   and each ring grows until the nodes on it clear each other. In free
   placement each new child takes the next free angle either side of the
   direction the branch already runs in.
+- **Round**: branches fanned round the root, each growing outward as a tree, so a big map reads as a circle.
+  See "Round: a map that reads as a circle".
+
+### Round: a map that reads as a circle
+
+A map with hundreds of ideas laid out Balanced is a ribbon, two columns and as tall as they are long.
+Bubble puts every level on a ring of its own round the root, and a ring of wide boxes has to be wide: with many ideas
+it becomes a very large, sparse disc, most of it lines.
+**Round** (`'round'`, `packages/document/src/mind-layout-fan.ts`) is the arrangement for a big map that should read
+as a round bouquet of its ideas: every node a small fan of its own children.
+
+- **A new flow, not a better Bubble.**
+  A map already drawn in Bubble keeps its shape, so Bubble is unchanged and Round is a flow of its own (default D709).
+- **One move at every level.**
+  A node's children **fan** out round it, away from the line that comes in from its own parent, and each child is
+  itself a fan of its own children, so the map is the same shape at every scale:
+  - the root's children (level 1) stand all the way round the root, from its west side;
+  - a level-1 node's children stand all the way round it too, but for the way back to the root, kept clear for the
+    line from the root (default D711);
+  - every deeper node's children fan about 75° either side of the direction away from its parent, so leaves point
+    outward like a sprig (default D711).
+- **Inner and outer, taking turns.**
+  Round a node below the root its children stand on one, two or three rings, inner and outer taking turns, so the
+  line to an outer child runs through the gap between two inner ones, and neighbouring fans fit into each other's gaps.
+  The rings are the smallest that hold the children (default D710).
+  Whatever turn a fan leaves over is shared before its first child and after its last.
+- **The root's branches stand in two ranks, by their sizes.**
+  Seen from the root, a branch and everything under it hides a part of the turn: its **shadow**.
+  **Front** branches stand round a **clearing**, a circle round the root that each of them touches, their shadows
+  side by side.
+  The clearing is the smallest at which those shadows fit in one turn.
+  So a bigger front branch stands further out by its own reach, and takes more of the turn.
+  A **back** branch stands behind the **seam** between two front branches' shadows, as near the root as it fits.
+  Its line from the root runs through the gap between those two.
+  No two back branches are neighbours.
+  Which branches stand behind follows from the sizes: the choice that makes the circle round the whole map smallest
+  (default D713).
+  Up to about nine branches of a size that is none of them, a single ring; from ten on every second one.
+  A back branch looks no wider from the root than the turn between its two front neighbours, so the bigger branches
+  stand in front.
+  With few or small branches every branch touches the root, and the turn left over is shared equally between them.
+  The seam on the root's west side halves the turn between the last branch and the first, so a lone first branch
+  points east.
+- **A line from the root crosses no other branch's flower.**
+  The line from the root to a branch stays outside the outline drawn round every other branch and all that is under
+  it (default D714).
+  A branch's own children keep clear of the very line the root draws to it.
+- **A flower may keep a side open.**
+  A front branch may leave its far side clear and a back branch its near side, so the two fit into each other and
+  stand closer.
+  Children are still read clockwise from the line coming in: the open side is passed over, not reordered.
+  Both stand as whole flowers: neither side is open (D716).
+- **Nothing overlaps and no line runs behind a box.**
+  Every box keeps clear of every other, and every connector passes no box but its two ends.
+- **Boxes keep their size.**
+  Round never shrinks a node; a map with more ideas gets a larger circle.
+- **Spokes are straight.**
+  Every connector in a Round map is straight, in every finish.
+- **Differs from Bubble**: Bubble stands every level on its own ring round the root; Round fans each node's children
+  round that node itself, so lines stay short and each idea sits by its parent.
+- **Root-only, like Balanced and Bubble.**
+  A node below the root offers no Round, and Branching on any node of a Round map acts on its root.
+  The directions of nodes below the root are not read in a Round map.
+- **Growth keeps the branches where they stand.**
+  A new child (Tab), sibling (Enter) or parent (Add Parent) on a tidy map lays the map out again at once, the root
+  staying where it is, and a deleted node closes its gap the same way.
+  The root's branches (level 1) stay where they are drawn, the way a balanced map's branches keep their sides:
+  only the flower that changed is laid out again round its branch.
+  Every other branch keeps the very flower it is drawn with, even one placed for a direction beside its own (D719).
+  A branch moves only when its flower no longer fits where it stands, and then as little as fits: out along its own
+  direction first, then a little to either side within its neighbours, so the order still reads clockwise (default
+  D718).
+  A new branch of the root takes the nearest free place between the branches either side of it in the order.
+  When no branch can stay near where it stands, the branches are placed afresh, as Round places them.
+  In free placement (a map arranged by hand) a new child takes the next free angle round its parent as in Bubble.
+- **Placed afresh** only when a map is switched to Round, made from a template, its outline saved, or **Tidy Map**
+  asked for: then the root's branches take their two ranks from their sizes, as above.
+  **Tidy Branches** lays a node's branch out again, fanned from where the node stands.
+- **Placed by hand.**
+  A node placed by hand keeps its position, and its own fan is laid out from where it stands.
+- **Reading order.**
+  Every node's children read clockwise from the line coming in to it (the root's from its west side), so a laid-out map
+  reads back in the order it was laid out in.
 
 ### A direction per node
 
@@ -565,10 +648,11 @@ the way of the side the node sits on.
 So a map can go up from its root while one branch goes left and another right, and each branch's own branches can go
 their own ways again.
 
-Balanced and Bubble are the root's only: a deeper node offers Auto, Tree, Leftward, Downward, Upward and Any
-direction, and a Balanced or Bubble stored on a deeper node reads as Auto.
+Balanced, Bubble and Round are the root's only: a deeper node offers Auto, Tree, Leftward, Downward, Upward and Any
+direction, and a Balanced, Bubble or Round stored on a deeper node reads as Auto.
 A bubble map is laid out round its root as a whole, so its deeper nodes' directions are not read, and Branching on
 any of its nodes acts on the root, as it does on a root (default).
+A Round map is the same: its branches' directions are Tree or Leftward by the side they stand on, never their own.
 
 Picking a direction sets the **selected node's** own, on each selected node.
 A child holding the very direction its parent now has drops it, back to Auto; directions held deeper down stay.
@@ -645,7 +729,7 @@ name after it.
   - **Select Branch**: select the node and every node under it, so a branch can
     be restyled, copied or moved as one.
   - **Select Whole Map**: select every node of the map, root included.
-- **Branching**: on a root, the seven flows; on a deeper node, Auto, Tree, Leftward, Downward, Upward and Any
+- **Branching**: on a root, the eight flows; on a deeper node, Auto, Tree, Leftward, Downward, Upward and Any
   direction. One row each, the node's own direction ticked (Auto when it holds none). A row is its
   glyph and name only: a hint line under each was cut short in a menu column and
   doubled the list's height, and the glyph already draws the arrangement.
@@ -968,3 +1052,34 @@ The code cites each by its id.
   (default).
 - **D229** The halo's line on a thin or borderless root: 1.5 px solid (default).
 - **D230** The halo under a low-contrast border colour: mixed toward the paper's contrasting ink to 3:1 (default).
+- **D709** Round beside Bubble: Round is a new flow; Bubble keeps its shape so every map drawn in it is unchanged
+  (default).
+- **D710** Round's rings: one to three rings round each node below the root, child i on ring i mod n, a whole or one
+  and a half times the largest child's reach apart, the inner as small as fits to within 1.5%; the map's gaps
+  throughout (default).
+- **D711** Round's fans: level 1 uses the whole turn but 0.2 rad either side of the way back to the root; deeper levels
+  fan 1.3 rad (about 75°) either side of the direction away from the parent (default).
+- **D712** Round's search: each child planned for 36 directions round its parent; children swept round in steps of
+  20 px along their ring (0.004 to 0.06 rad) (default).
+- **D713** Round's ranks: who stands behind is decided with each branch counted as a disc of its reach; every choice
+  with no two back branches neighbours is compared up to 18 branches; above that none and every second are, and the
+  best of them is improved one branch at a time; ties go to the fewer back branches, then the first in reading order
+  (default).
+- **D714** Round's shadows: the outline is the convex hull of the branch's boxes; a shadow is read from the root's
+  centre and from the middles of its four faces, the widest counting; a line keeps half the sibling gap from a box
+  (default).
+- **D715** Round's notch: a back branch slides out along its seam in steps of 8 px, then settles to 1 px; a seam with
+  no line through it from any of the root's faces is opened by 0.01 rad at a time, to 0.12 rad at most; a branch may
+  stand up to 0.15 rad from the direction it was planned for, planned again at most ten times; a placement the checks
+  refuse falls back to a single rank, then to rings (default).
+- **D716** Round's open sides: a front branch's far side and a back branch's near side are open by 0, whole
+  flowers; chosen by the owner from the rendered variants over 45°, 60° and 90°.
+- **D717** Round's lines on whole pixels: a line within a pixel of a box's diagonal may leave by either face once
+  positions are rounded, and both are kept clear (default).
+- **D718** Round's kept branches: a branch that no longer fits where it stands moves out along its direction in steps of
+  8 px, and to either side by steps of 8 px along its circle up to 0.2 rad, the nearest place that fits taken first;
+  out at most its own reach (default).
+- **D719** Round's drawn flowers: a kept branch's flower is the plan, of any kind of place (front, back, whole) and for
+  the direction it stands in or one step of 10° either side, that puts each of its children within 1 px of where it is
+  drawn; a flower that matches none (it grew) is planned whole, for the direction it stands in. Branches placed afresh
+  are checked where they are drawn, on whole pixels, so they are kept exactly (default).
