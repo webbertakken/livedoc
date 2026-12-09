@@ -2,11 +2,13 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import type { VerbContext } from '@livedoc/agent-verbs';
 import { ApiError, createApiClient } from '@livedoc/api-client';
 import { blobKeyOf, FILE_TAB_MAX_BYTES, type BlobKey } from '@livedoc/document';
-import { PdfLiveChanges } from '@livedoc/pdf-documents';
-import { protectedPdf, textPdf } from '@livedoc/pdf-documents/testing';
+import { PdfChange, PdfLiveChanges, TextBoxEntry } from '@livedoc/pdf-documents';
+import { createPdfEngine } from '@livedoc/pdf-documents/engine';
+import { markFaceFiles, protectedPdf, readerWasm, textPdf } from '@livedoc/pdf-documents/testing';
 import { parseLinkFile } from '../link-file';
 import {
   blobRoute,
+  changed,
   highlight,
   holdBlob,
   pdfDocRoute,
@@ -179,6 +181,27 @@ describe('writing a PDF document out', () => {
     expect(await PDF.read(ctx, ref, '.pdf')).toEqual({ bytes: FIRST, rev: 4, lacks: 1 });
     expect(lines.some((line) => /^pdf-face-mismatch [0-9a-f]{8}$/.test(line))).toBe(true);
     expect(lines.some((line) => line.startsWith('pdf-bake-refused d reason='))).toBe(true);
+  });
+
+  // editing-text.md "In the file": an edited text box is written by the reader from the package's own dependency,
+  // the bytes a browser's engine writes.
+  it('writes an edited text box as the browser does, byte for byte', async () => {
+    const { ctx, tab, lines } = await world();
+    changed(
+      tab,
+      PdfChange.editTextBox('p:4', TextBoxEntry.of([[0]], [{ text: 'Synced words', look: 0 }])),
+    );
+    const written = await PDF.read(ctx, ref, '.pdf');
+    const engine = await createPdfEngine({ wasm: readerWasm(), faces: markFaceFiles });
+    expect((await engine.open(FIRST)).ok).toBe(true);
+    const browser = await engine.bake(tab.pdf!.state);
+    if (!browser.ok) throw new Error(browser.refusal);
+    expect(browser.kind).toBe('rewrite');
+    expect(Buffer.from(written.bytes).equals(Buffer.from(browser.bytes))).toBe(true);
+    expect(lines.some((line) => /^\[pdf\] text-rewrite count=1 lost=0 ms=\d+$/.test(line))).toBe(
+      true,
+    );
+    expect(changeCountOf(tab.pdf!.state)).toBe(1);
   });
 
   it('writes the stored file of a PDF it cannot bake, saying how many changes it lacks', async () => {

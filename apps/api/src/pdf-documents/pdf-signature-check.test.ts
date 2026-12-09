@@ -14,8 +14,10 @@ import {
   PdfLiveChanges,
   PdfChange,
   PdfChangeset,
+  TextBoxEntry,
   type PageName,
 } from '@livedoc/pdf-documents';
+import { nodeReader } from '@livedoc/pdf-documents/node-reader';
 import { markFaceFilesOfMarks } from '@livedoc/pdf-documents/mark-face-files';
 import { roomBake } from '@livedoc/pdf-documents/room';
 import { readCertificateFile, signWithCertificate } from '@livedoc/pdf-documents/signing';
@@ -90,13 +92,20 @@ async function documentOf(stored: Uint8Array<ArrayBuffer>) {
   return { blob, page: pages[0]!, pages: pages.length };
 }
 
-/** The live changes the room holds, sent by an Editor: `marks` on the stored file `on`. */
-async function liveChanges(on: BlobKey, pages: number, marks: readonly Mark[], fills = false) {
+/** The live changes the room holds, sent by an Editor: `marks` and `changes` on the stored file `on`. */
+async function liveChanges(
+  on: BlobKey,
+  pages: number,
+  marks: readonly Mark[],
+  fills = false,
+  changes: readonly PdfChange[] = [],
+) {
   const doc = PdfLiveChanges.load();
   PdfLiveChanges.setStored(doc, { blob: on, pages });
   for (const mark of marks) PdfLiveChanges.addMark(doc, mark);
   if (fills)
     PdfChangeset.apply(doc, [PdfChange.fill({ field: 'price', value: '12', by: 'Ada', at })]);
+  PdfChangeset.apply(doc, changes);
   const update = PdfLiveChanges.encode(doc);
   const { tabs } = pdfRoom(db.env);
   const frame = { kind: 'pdf', tabId: 't1', update: base64OfBytes(update), on };
@@ -109,16 +118,23 @@ async function storeFaces(marks: readonly Mark[]) {
     await store(await markFaceFiles(file));
 }
 
-/** The signer's bake of `marks` over `stored` on the stored file `on`, and the bake signed. */
-async function signedBake(stored: Uint8Array<ArrayBuffer>, on: BlobKey, marks: readonly Mark[]) {
+/** The signer's bake of `marks` and `changes` over `stored` on the stored file `on`, and the bake signed. */
+async function signedBake(
+  stored: Uint8Array<ArrayBuffer>,
+  on: BlobKey,
+  marks: readonly Mark[],
+  changes: readonly PdfChange[] = [],
+) {
   const doc = PdfLiveChanges.load();
   PdfLiveChanges.setStored(doc, { blob: on, pages: 1 });
   for (const mark of marks) PdfLiveChanges.addMark(doc, mark);
+  PdfChangeset.apply(doc, changes);
   const baked = await roomBake({
     stored,
     liveChanges: PdfLiveChanges.encode(doc),
     pictures: new Map(),
     faces: markFaceFiles,
+    reader: nodeReader,
   });
   if (!baked.ok) throw new Error(baked.refusal);
   const signed = await signWithCertificate(baked.bytes, signer, { reason: 'I approve', now: NOW });
@@ -180,6 +196,24 @@ describe('a Participant’s signed file', () => {
       expect.stringMatching(
         new RegExp(`^\\[pdf\\] signature-checked bytes=${signed.byteLength} ms=\\d+$`),
       ),
+    );
+  });
+
+  // editing-text.md "In the file": the room writes an edited text box with the reader's own binary, as the browser.
+  it('is taken over an edited text box, the room rewriting it as the signer did', async () => {
+    const stored = await textPdf(1);
+    const { blob: from, page, pages } = await documentOf(stored);
+    const edited = [
+      PdfChange.editTextBox(page, TextBoxEntry.of([[0]], [{ text: 'Agreed by Ada', look: 0 }])),
+    ];
+    const marks = [typed(page)];
+    await liveChanges(from, pages, marks, false, edited);
+    await storeFaces(marks);
+    const { signed } = await signedBake(stored, from, marks, edited);
+    const asked = await askSigned(from, signed, pages);
+    expect(asked.replaced).toBe(true);
+    expect(console.log).toHaveBeenCalledWith(
+      expect.stringMatching(/^\[pdf\] text-rewrite count=1 lost=0 ms=\d+$/),
     );
   });
 

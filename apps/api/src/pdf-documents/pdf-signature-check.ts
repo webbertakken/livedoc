@@ -72,12 +72,16 @@ export async function checkParticipantSignature(
   const faces = roomFaces((key) => bytesOf(env, documentId, key));
   // The shaper as a Worker loads it, its binary handed to it; where it is none (Node), its own way.
   const { workerHarfBuzz: harfbuzz } = await import('@livedoc/pdf-documents/worker-harfbuzz');
+  // The reader as a Worker starts it, started only by a bake that holds an edited text box (editing-text.md "In the
+  // file"); under Node's tests, the reader from the dependency (src/test-worker-reader.ts).
+  const { workerReader: reader } = await import('@livedoc/pdf-documents/worker-reader');
   const baked = await roomBake({
     stored: storedBytes,
     liveChanges: PdfLiveChanges.encode(asked.liveChanges),
     pictures,
     faces,
     harfbuzz,
+    reader,
     log: (line) => console.log(line),
   });
   if (!baked.ok) {

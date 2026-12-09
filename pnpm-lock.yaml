@@ -338,6 +338,9 @@ importers:
 
   apps/cli:
     dependencies:
+      '@embedpdf/pdfium':
+        specifier: 2.15.1
+        version: 2.15.1
       '@livedoc/agent-verbs':
         specifier: workspace:*
         version: link:../../packages/agent-verbs
@@ -1691,7 +1694,7 @@ importers:
   packages/pdf-documents:
     dependencies:
       '@embedpdf/pdfium':
-        specifier: ^2.15.1
+        specifier: 2.15.1
         version: 2.15.1
       '@fontsource/amatic-sc':
         specifier: 5.3.0

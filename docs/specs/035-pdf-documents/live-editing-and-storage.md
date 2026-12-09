@@ -46,7 +46,7 @@ writes one shape `(default)`:
 | `marks`       | Map   | By mark id: the mark, each property a whole value; a Text's and a Callout's words a text type ([Marks](marks.md))  |
 | `threads`     | Map   | By mark id: the comment thread on that mark, as LiveDoc's comments are ([Comments](comments.md))                   |
 | `fieldValues` | Map   | By the field's full name: its value and who set it ([Fields](fields.md))                                           |
-| `objects`     | Map   | By page name, then object name: an edit to page content ([Editing text](editing-text.md), [Objects](objects.md))   |
+| `objects`     | Map   | By `<page name>/<object name>`: an edit to page content ([Editing text](editing-text.md), [Objects](objects.md))   |
 | `fields`      | Map   | By field id: a field built or changed in Editing ([Building fields](building-fields.md))                           |
 | `document`    | Map   | Whole values: properties, bookmarks, headers and footers, watermarks, backgrounds, embedded files added or removed |
 | `recognised`  | Map   | By page name: a scanned page's recognised words with their places ([Scans](scans.md))                              |
@@ -56,6 +56,12 @@ writes one shape `(default)`:
   fresh id for an inserted page (`n:<id>`). A page number is where a name sits in the order, never an identity.
 - **An object name** is the object's index in the stored file's page (`o:<n>`), or a fresh id for a new one. A mark or
   field the file came with is named by its object number; a new one by a fresh id.
+- **An object's edit is keyed by its page name and its object name together** (`p:4/o:0`), one entry each, so two
+  people's first edits of one page never race to make one map for the page `(default)`.
+- **An edited text box** is put whole under its first fragment's name: `kind` `text`; `lines`, each line's fragments
+  by object name, as the box was grouped; `runs`, its words as runs `{ text, look }`, `look` the object name of the
+  fragment whose look a run takes ([Editing text](editing-text.md#together)). An entry naming an object or a page
+  twice, passing `PDF_TEXT_BOX_MAX_CHARS` or `PDF_PAGE_FRAGMENTS_MAX`, or malformed is read as no edit `(default)`.
 - **The state names its stored file.** A client never applies live changes to a stored file other than `stored.blob`:
   it fetches that file first. A state without `stored` is read as changes on the tab's `blob`, empty.
 - **Empty is the common case.** A PDF nobody changed has no state at all; nothing is written by reading
@@ -145,6 +151,7 @@ writes one shape `(default)`:
 | A comment added, edited or removed           | Comment by comment, on its mark's thread; a first comment begins it       | Its thread is gone from the new state  |
 | A thread resolved, reopened or given a state | Each state given here, on its mark's thread                               | Its thread is gone from the new state  |
 | A reaction added or taken back               | That reactor's emoji, on its comment                                      | Its comment is gone from the new state |
+| A text box edited, or its edit taken back    | Nothing: an object's name is its place in the old file's page             | Always `(default)`                     |
 
 - **A mark that is now the file's own** is one the replacement wrote into the new file under its id; a change to its
   look is lost until a file's own mark can be changed ([Marks](marks.md#changing-a-mark)).
@@ -302,19 +309,19 @@ When and why the stored file is replaced is [Saving](saving.md#when-the-stored-f
   order: two states that show the same changes have the same fingerprint, whatever order their updates arrived in.
 - **The room refuses**, writing nothing and telling the sender alone, by name:
 
-| Name                      | When                                                                                   |
-| ------------------------- | -------------------------------------------------------------------------------------- |
-| `level_too_low`           | The sender's level does not allow the reason ([Share roles](#share-roles))             |
-| `stored_file_changed`     | The tab's `blob` is no longer `from`: someone replaced it first                        |
-| `live_changes_moved`      | The room holds changes the new file lacks: its fingerprint is not `at`. Bake again     |
-| `blob_missing`            | The document's owner does not hold `blob` at `size`                                    |
-| `not_an_addition`         | A Participant's `signed` file does not begin with the stored file byte for byte        |
-| `not_the_bake`            | A Participant's `signed` file does not begin with the room's own bake                  |
-| `not_a_signature`         | What follows the bake in a Participant's `signed` file is more than a signature        |
-| `cannot_check_size`       | A Participant's `signed` file: the stored file is too large for the room to bake       |
-| `cannot_check_protected`  | A Participant's `signed` file: the stored file is protected, so the room cannot bake   |
-| `cannot_check_calculated` | A Participant's `signed` file: the form calculates or formats, so the room cannot bake |
-| `files_unavailable`       | The server has no file storage                                                         |
+| Name                      | When                                                                                                                                                         |
+| ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `level_too_low`           | The sender's level does not allow the reason ([Share roles](#share-roles))                                                                                   |
+| `stored_file_changed`     | The tab's `blob` is no longer `from`: someone replaced it first                                                                                              |
+| `live_changes_moved`      | The room holds changes the new file lacks: its fingerprint is not `at`. Bake again                                                                           |
+| `blob_missing`            | The document's owner does not hold `blob` at `size`                                                                                                          |
+| `not_an_addition`         | A Participant's `signed` file does not begin with the stored file byte for byte, where the live changes rewrite nothing (no page turned, no text box edited) |
+| `not_the_bake`            | A Participant's `signed` file does not begin with the room's own bake                                                                                        |
+| `not_a_signature`         | What follows the bake in a Participant's `signed` file is more than a signature                                                                              |
+| `cannot_check_size`       | A Participant's `signed` file: the stored file is too large for the room to bake                                                                             |
+| `cannot_check_protected`  | A Participant's `signed` file: the stored file is protected, so the room cannot bake                                                                         |
+| `cannot_check_calculated` | A Participant's `signed` file: the form calculates or formats, so the room cannot bake                                                                       |
+| `files_unavailable`       | The server has no file storage                                                                                                                               |
 
 - **Each reason asks a least level** ([Share roles](#share-roles)): `budget`, `flattened` and `sync` an Editor's,
   `signed` a Participant's. The level is judged first, so a Participant's `sync` is refused `level_too_low` before

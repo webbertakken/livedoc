@@ -10,6 +10,7 @@ import { PDF_MAX_PAGES } from './limits';
 import { Mark } from './mark';
 import { PageName } from './page-name';
 import { PdfChange, type RemovedKind } from './pdf-change';
+import { ObjectKey, TextBoxEntry } from './text-box-entry';
 
 /** Every root of the layout, in the spec's order. */
 export const PDF_ROOTS = [
@@ -143,6 +144,26 @@ export const PdfLiveChanges = {
     }
     return values.sort((a, b) => (a.field < b.field ? -1 : a.field > b.field ? 1 : 0));
   },
+  /** The text boxes edited, each with its page, in the order of their keys; an entry that is no edit is left out. */
+  textBoxEdits: (doc: Y.Doc): { page: PageName; edit: TextBoxEntry }[] => {
+    const edits: { key: string; page: PageName; edit: TextBoxEntry }[] = [];
+    for (const [key, entry] of doc.getMap<unknown>('objects').entries()) {
+      const named = ObjectKey.parse(key);
+      const edit = entry instanceof Y.Map ? TextBoxEntry.parse(entry.toJSON()) : null;
+      // An edit is held under its own first fragment's name, never another's.
+      if (named && edit && TextBoxEntry.keyOf(named.page, edit) === key)
+        edits.push({ key, page: named.page, edit });
+    }
+    return edits
+      .sort((a, b) => (a.key < b.key ? -1 : a.key > b.key ? 1 : 0))
+      .map(({ page, edit }) => ({ page, edit }));
+  },
+  /**
+   * Whether a bake of the changes rewrites the stored file (saving.md "Addition or rewrite"): a page turned, or a text
+   * box edited. Such a bake does not begin with the stored file.
+   */
+  rewrites: (doc: Y.Doc): boolean =>
+    PdfLiveChanges.pageTurns(doc).size > 0 || PdfLiveChanges.textBoxEdits(doc).length > 0,
   /** What of the stored file was deleted, by id. */
   removed: (doc: Y.Doc): ReadonlyMap<string, RemovedKind> => {
     const removed = new Map<string, RemovedKind>();

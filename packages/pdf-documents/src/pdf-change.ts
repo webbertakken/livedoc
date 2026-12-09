@@ -18,10 +18,11 @@ import type {
 } from './mark';
 import type { MarkPlace } from './mark-place';
 import type { PageName } from './page-name';
+import { ObjectKey, TextBoxEntry, type ObjectName } from './text-box-entry';
 import { wordsDiff } from './words-diff';
 
 /** The roots a change reaches; the others join as what they hold is built. */
-export type PdfChangeRoot = 'marks' | 'fieldValues' | 'pages' | 'removed';
+export type PdfChangeRoot = 'marks' | 'fieldValues' | 'pages' | 'objects' | 'removed';
 
 /** An entry's properties, each a whole value. */
 export type PdfEntry = Readonly<Record<string, unknown>>;
@@ -202,6 +203,19 @@ export const PdfChange = {
     root: 'pages',
     id: page,
     put: { rotation },
+  }),
+
+  /** A text box's edit, put whole under its page and first fragment (editing-text.md "Together"). */
+  editTextBox: (page: PageName, entry: TextBoxEntry): PdfChange => ({
+    root: 'objects',
+    id: TextBoxEntry.keyOf(page, entry),
+    put: { ...entry },
+  }),
+  /** A text box's edit taken away: the box is the stored file's again. */
+  clearTextBox: (page: PageName, first: ObjectName): PdfChange => ({
+    root: 'objects',
+    id: ObjectKey.of(page, first),
+    remove: true,
   }),
 
   /** The change that takes `change` back, read from the state before it is made; null where it changes nothing. */
