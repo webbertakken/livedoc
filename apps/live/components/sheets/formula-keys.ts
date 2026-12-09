@@ -1,8 +1,8 @@
 // The keys an edit keeps for itself beyond saving and moving (docs/specs/029-sheets/grid-and-editing.md "Editing",
 // "Formulas"; keyboard-shortcuts.md): a line break, array entry, F4's anchors, Shift+F1 and F1 showing the function
-// help card and sizing it, F2 and Ctrl+E switching range selection (D814), and the formula bar's resize keys (D815),
-// read as Google gives them for the platform. Ctrl+Enter is a Mac's line break; elsewhere it fills, as ⌘+Enter does
-// on a Mac.
+// help card and sizing it, F2 and Ctrl+E switching range selection (D814), F9 the result preview (D816), and the
+// formula bar's resize keys (D815), read as Google gives them for the platform. Ctrl+Enter is a Mac's line break;
+// elsewhere it fills, as ⌘+Enter does on a Mac.
 import type { OfficePlatform } from '@/lib/office/shortcut-notation';
 
 type EditKey = Pick<KeyboardEvent, 'key' | 'ctrlKey' | 'metaKey' | 'altKey' | 'shiftKey'>;
@@ -14,6 +14,7 @@ export type FormulaKey =
   | 'helpShown'
   | 'helpSize'
   | 'rangeSelection'
+  | 'previews'
   | 'barTaller'
   | 'barShorter';
 
@@ -36,6 +37,7 @@ export function formulaKey(e: EditKey, platform: OfficePlatform): FormulaKey | n
   if (e.key === 'F4') return plain && !e.shiftKey ? 'anchors' : null;
   if (e.key === 'F1') return plain ? (e.shiftKey ? 'helpShown' : 'helpSize') : null;
   if (e.key === 'F2') return plain && !e.shiftKey ? 'rangeSelection' : null;
+  if (e.key === 'F9') return plain && !e.shiftKey ? 'previews' : null;
   if (e.key === 'e' && e.ctrlKey && !e.metaKey && !e.altKey && !e.shiftKey) return 'rangeSelection';
   if (e.key === 'ArrowUp' || e.key === 'ArrowDown') return resizeKey(e, platform);
   if (e.key !== 'Enter') return null;

@@ -194,7 +194,7 @@ leaves it); `left out (C3)` (its function is a Google service, [Parity matrix](p
 | Show or hide formula help (when entering a formula)       | `Shift+F1`             | `Shift+Fn+F1`                        | `Shift+Search+1`                   | the surface's (`spreadsheet-surface-shortcuts.test.ts`) |
 | Full or compact formula help (when entering a formula)    | `F1`                   | `Fn+F1`                              | `Search+1`                         | the surface's (`spreadsheet-surface-shortcuts.test.ts`) |
 | Absolute or relative references (when entering a formula) | `F4`                   | `Fn+F4`                              | `Search+4`                         | the surface's (`spreadsheet-surface-shortcuts.test.ts`) |
-| Toggle formula result previews (when entering a formula)  | `F9`                   | `Fn+F9`                              | `Search+9`                         | specified                                               |
+| Toggle formula result previews (when entering a formula)  | `F9`                   | `Fn+F9`                              | `Search+9`                         | the surface's (`spreadsheet-surface-shortcuts.test.ts`) |
 | Resize formula bar                                        | `Ctrl+Up or Ctrl+Down` | `Ctrl+Option+Up or Ctrl+Option+Down` | `Ctrl+Shift+Up or Ctrl+Shift+Down` | the surface's (`spreadsheet-surface-shortcuts.test.ts`) |
 | Toggle formula range selection (when entering a formula)  | `F2 or Ctrl+E`         | `F2 or Ctrl+E`                       | `F2 or Ctrl+E`                     | the surface's (`spreadsheet-surface-shortcuts.test.ts`) |
 

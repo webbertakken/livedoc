@@ -21,6 +21,7 @@ import {
 } from '@livedoc/sheets';
 import { SHAPE_REFUSED, useSheetController } from './sheet-controller';
 import { ColouredDraft, FunctionAssist } from './SheetCellEditor';
+import { FormulaPreview } from './FormulaPreview';
 import { inputTextAt, type SheetActions } from './useSheetActions';
 import { goToNamed, listedNames, otherLayouts } from './named-ranges';
 import { useSheetNavigation, type OpenSheetAt } from './sheet-navigation';
@@ -203,6 +204,7 @@ export function SheetFormulaBar({
               draft={editing.draft}
               onPick={(n) => input.accept(n, barRef.current)}
             />
+            <FormulaPreview place="bar" />
             {input.error ? (
               <div
                 role="alert"
