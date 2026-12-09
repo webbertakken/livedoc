@@ -107,6 +107,12 @@ describe('values and recalculation', () => {
     expect(b.v('D1')).toBe(6);
     expect(b.wb.spillOwnerAt(b.sheets[0]!.id, 2, 0)).toEqual({ r: 0, c: 0 });
     expect(b.wb.spillOwnerAt(b.sheets[0]!.id, 0, 0)).toBeNull();
+    // The rectangle a spill covers, from its formula's cell or any it spills into (D820).
+    const spill = { r1: 0, c1: 0, r2: 2, c2: 0 };
+    expect(b.wb.spillRangeAt(b.sheets[0]!.id, 0, 0)).toEqual(spill);
+    expect(b.wb.spillRangeAt(b.sheets[0]!.id, 2, 0)).toEqual(spill);
+    expect(b.wb.spillRangeAt(b.sheets[0]!.id, 0, 1)).toBeNull();
+    expect(b.wb.spillRangeAt(b.sheets[0]!.id, 5, 5)).toBeNull();
   });
   it('blocks a spill on a filled cell, and lets it go when emptied', () => {
     const b = book({ A1: '=SEQUENCE(3)', A3: 'x', B1: '=A2' });
