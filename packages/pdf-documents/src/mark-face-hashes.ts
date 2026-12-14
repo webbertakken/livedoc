@@ -37,7 +37,7 @@ export const MARK_FACE_HASHES: Readonly<Record<string, string>> = {
   'noto-sans-armenian/files/noto-sans-armenian-armenian-400-normal.woff': 'c8ab2fbda88099bd1e00a589d21f6a106dac3e0697bf857a5dbab248aa07e4bd',
   'noto-sans-bengali/files/noto-sans-bengali-bengali-400-normal.woff': 'c480dd5f1c21af4e5d5e9ecbffc4d164f4375b5fd76ac7949bce08098de18dd6',
   'noto-sans-ethiopic/files/noto-sans-ethiopic-ethiopic-400-normal.woff': '6c9f78b2fcf344b2cdb09911ad045df355c9ad4c96543853c68c4ba0bdc95294',
-  'noto-sans-georgian/files/noto-sans-georgian-georgian-400-normal.woff': 'f17a73261dad7360d8fb2bfb735c80a31e74a2ec31faf573b57d429be74847e6',
+  'noto-sans-georgian/files/noto-sans-georgian-georgian-400-normal.woff': '2ba5c14198e8956c51f507201b2272bb13212c19318a16bb0fb31351b2fcb341',
   'noto-sans-gujarati/files/noto-sans-gujarati-gujarati-400-normal.woff': 'f3ee171f0a4afca40a09367f5c64f9e869599990c0eb8351c23d9c41945ed50e',
   'noto-sans-gurmukhi/files/noto-sans-gurmukhi-gurmukhi-400-normal.woff': 'ae6584cdeae0a7c9bd262f8627e019bdc01ce1a2d10906e39df3727ca6f0c4e1',
   'noto-sans-hebrew/files/noto-sans-hebrew-hebrew-400-normal.woff': '50e545f6b9e4300a49ecf975baf4b1316e41ff287f1ceaf90861f9e0206185cf',
