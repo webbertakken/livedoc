@@ -137,9 +137,13 @@ describe('the caret’s box formatted', () => {
     const [, , text] = edits.restyle.mock.calls[0]!;
     expect((text as BoxText)[0]).toEqual({ text: 'Hello', look: 3, format: { font: 'Lora' } });
     expect(focus).toHaveBeenCalled();
-    act(() => font.set('Helvetica'));
+    edits.texts.set(textEditKey(0, box), text as BoxText);
+    place(1);
+    place(0, 5);
+    expect(view.result.current.fontFamily!.read()).toBe('Lora');
+    act(() => view.result.current.fontFamily!.set('Helvetica'));
     const [, , back] = edits.restyle.mock.calls[1]!;
-    expect((back as BoxText)[0]).toEqual({ text: 'Hello', look: 3 });
+    expect(back).toEqual(WORDS);
   });
 
   it('reads a chosen font, and nothing where the selection mixes two', () => {
