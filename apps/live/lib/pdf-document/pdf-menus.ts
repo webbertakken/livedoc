@@ -89,6 +89,8 @@ export const TEXT_SUPERSCRIPT = 'text-superscript';
 export const TEXT_SUBSCRIPT = 'text-subscript';
 export const TEXT_SIZE_UP = 'text-size-up';
 export const TEXT_SIZE_DOWN = 'text-size-down';
+/** Format > Spacing: the caret's box's spacing, in the side panel (editing-text.md "The Spacing panel"). */
+export const TEXT_SPACING = 'spacing';
 
 /** Format > Properties: the selected mark's, in the side panel (marks.md "Changing a mark"). */
 export const MARK_PROPERTIES = 'mark-properties';
@@ -611,7 +613,11 @@ export const PDF_MENUS: OfficeCatalogue = [
         shortcut: 'decrease-font-size',
       }),
     ]),
-    item('spacing', 'Spacing', 'edit', { keywords: ['line', 'paragraph', 'character'] }),
+    item(TEXT_SPACING, 'Spacing', 'edit', {
+      ...CHECK,
+      ...BUILT,
+      keywords: ['line', 'paragraph', 'character', 'scale', 'leading', 'tracking'],
+    }),
     choices('list', 'List', 'edit', ['Bulleted', 'Numbered', 'None'], ONE_OF),
     SEPARATOR,
     choices('align-objects', 'Align objects', 'edit', [

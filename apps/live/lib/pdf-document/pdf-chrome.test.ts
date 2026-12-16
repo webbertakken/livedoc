@@ -106,6 +106,7 @@ import { PDF_MODES, type PdfMode } from './pdf-modes';
 import { PDF_SHORTCUTS, PDF_TOOL_KEYS } from './pdf-shortcuts';
 import {
   TEXT_SIZE_DOWN,
+  TEXT_SPACING,
   TEXT_SIZE_UP,
   TEXT_STRIKETHROUGH,
   TEXT_SUBSCRIPT,
@@ -299,6 +300,8 @@ describe("a PDF document's menus and toolbar", () => {
     TEXT_SUBSCRIPT,
     TEXT_SIZE_UP,
     TEXT_SIZE_DOWN,
+    // usePdfTextSpacing.ts: Format > Spacing, the caret's box's spacing in the side panel.
+    TEXT_SPACING,
   ];
 
   it('has no built item nothing runs, no shortcut its registry lacks, no id twice', () => {
