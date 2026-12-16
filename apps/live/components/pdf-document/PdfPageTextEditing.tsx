@@ -32,7 +32,6 @@ import {
   selectionPolygons,
   wordAround,
 } from '@/lib/pdf-document/pdf-text-caret';
-import type { PdfPageDrawer } from '@/lib/pdf-document/pdf-page-drawer';
 import { usePdfFontNotice } from '@/lib/pdf-document/usePdfFontNotice';
 import { usePdfPageTextBoxes } from '@/lib/pdf-document/usePdfPageTextBoxes';
 import { usePdfTextCaretHold } from '@/lib/pdf-document/usePdfTextCaretHold';
@@ -63,7 +62,7 @@ function changeOf(before: string, next: string): { from: number; to: number; typ
 export function PdfPageTextEditing({
   engine,
   index,
-  drawnBy,
+  drawn,
   editing,
   edits,
   matrix,
@@ -72,8 +71,8 @@ export function PdfPageTextEditing({
 }: {
   engine: Pick<PdfEngine, 'pageTextBoxes' | 'layTextBox'>;
   index: number;
-  // The drawer the page's picture was drawn by; none until it is drawn.
-  drawnBy: PdfPageDrawer | null;
+  // The page's picture is drawn.
+  drawn: boolean;
   editing: boolean;
   edits: PdfTextEdits;
   // Page space to view space, as the picture under it was drawn; the page as it shows, in points.
@@ -81,7 +80,7 @@ export function PdfPageTextEditing({
   width: number;
   height: number;
 }) {
-  const boxes = usePdfPageTextBoxes(engine, index, drawnBy, editing);
+  const boxes = usePdfPageTextBoxes(engine, index, drawn, editing);
   const [open, setOpen] = useState<{ box: TextBox; laid: TextBoxLaidOut } | null>(null);
   const [selection, setSelection] = useState<Selection>(COLLAPSED);
   const field = useRef<HTMLTextAreaElement>(null);

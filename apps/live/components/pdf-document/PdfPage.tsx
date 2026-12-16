@@ -491,7 +491,8 @@ export const PdfPage = memo(function PdfPage({
       ) : null}
       {matrix && textEdits ? (
         <PdfPageTextEditing
-          {...{ engine, index, drawnBy, editing, matrix }}
+          {...{ engine, index, editing, matrix }}
+          drawn={drawnBy !== null}
           edits={textEdits}
           width={shown.width}
           height={shown.height}

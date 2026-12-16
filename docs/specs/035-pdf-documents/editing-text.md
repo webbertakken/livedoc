@@ -46,6 +46,8 @@ Entering Editing groups each page's text into **text boxes**: lines and paragrap
 - Boxes are outlined faintly in Editing, the one under the pointer more strongly, the one holding the caret with
   handles: a faint hairline `PDF_TEXT_BOX_GAP_PT` clear of the text, in the page's own colours (dark ones on Dark
   pages), the one under the pointer at 3:1 against the page `(default)`.
+- **A page's boxes are read once a file opened**, after the page is first drawn: a page drawn again in another look
+  (Dark pages, a layer, values filled) keeps them, so a caret in one stays; a replaced stored file's are read anew.
   Leaving Editing shows the page as written.
 - **Grouping changes no file.** A box nobody edited is written back as the fragments it came from, untouched.
 - Text that is a picture (a scanned page) has no boxes ([Scans](scans.md#editing-a-scans-words)); text in a font that

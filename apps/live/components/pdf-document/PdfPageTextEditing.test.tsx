@@ -12,7 +12,6 @@ import {
   type TextBoxLaidOut,
   type TextBoxShape,
 } from '@livedoc/pdf-documents';
-import type { PdfPageDrawer } from '@/lib/pdf-document/pdf-page-drawer';
 import { textEditKey, type PdfTextEdits } from '@/lib/pdf-document/usePdfTextEdits';
 import { track } from '@/lib/telemetry';
 import { PDF_TEXT_BOX_FULL, PdfPageTextEditing } from './PdfPageTextEditing';
@@ -63,7 +62,6 @@ const box = (first: number, readable = true): TextBox => ({
   runs: [{ text: WORDS, look: first }],
   readable,
 });
-const DRAWER = {} as PdfPageDrawer;
 
 function editsOf(over: Partial<PdfTextEdits> = {}): PdfTextEdits {
   return {
@@ -88,7 +86,7 @@ async function shown(boxes: readonly TextBox[], edits = editsOf(), laid = laidOf
     <PdfPageTextEditing
       engine={engine}
       index={2}
-      drawnBy={DRAWER}
+      drawn
       editing
       edits={edits}
       matrix={MATRIX}
@@ -268,7 +266,7 @@ describe('a text box in Editing', () => {
       <PdfPageTextEditing
         engine={{ pageTextBoxes: vi.fn(), layTextBox: vi.fn() }}
         index={0}
-        drawnBy={DRAWER}
+        drawn
         editing={false}
         edits={editsOf()}
         matrix={MATRIX}

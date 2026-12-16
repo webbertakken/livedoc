@@ -2,14 +2,14 @@
 import { act, renderHook } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import type { PageTextBoxes, TextBox } from '@livedoc/pdf-documents';
-import type { PdfPageDrawer } from './pdf-page-drawer';
 import { usePdfPageTextBoxes } from './usePdfPageTextBoxes';
 
 const logged = vi.hoisted(() => ({ debugLog: vi.fn() }));
 vi.mock('@/lib/debug-log', () => logged);
 
-// editing-text.md "Text boxes": a page's boxes are read while the person is in Editing, once a drawer, and gone on
-// leaving it; a read that fails leaves no boxes and is logged.
+// editing-text.md "Text boxes": a page's boxes are read while the person is in Editing once its picture is drawn,
+// once a file opened: a page drawn again in another look keeps them, so a caret in one stays. They are gone on leaving
+// Editing; a read that fails leaves no boxes and is logged.
 
 const BOX: TextBox = {
   fragments: [0],
@@ -29,42 +29,53 @@ const BOX: TextBox = {
 const settle = () => act(async () => new Promise((resolve) => setTimeout(resolve, 0)));
 
 describe('a page’s text boxes', () => {
-  it('reads them once a drawer while Editing, and shows none on leaving it', async () => {
-    const pageTextBoxes = vi.fn(async (): Promise<PageTextBoxes> => ({
+  const engineOf = () => ({
+    pageTextBoxes: vi.fn(async (): Promise<PageTextBoxes> => ({
       source: 'geometry',
       boxes: [BOX],
       cut: false,
-    }));
-    const drawer = {} as PdfPageDrawer;
+    })),
+  });
+  type Props = { engine: ReturnType<typeof engineOf>; drawn: boolean; editing: boolean };
+
+  it('reads them once a file once drawn while Editing, the same boxes drawn again, none on leaving it', async () => {
+    const engine = engineOf();
     const view = renderHook(
-      ({ editing, by }: { editing: boolean; by: PdfPageDrawer | null }) =>
-        usePdfPageTextBoxes({ pageTextBoxes }, 2, by, editing),
-      { initialProps: { editing: false, by: drawer } },
+      ({ engine: from, drawn, editing }: Props) => usePdfPageTextBoxes(from, 2, drawn, editing),
+      { initialProps: { engine, drawn: true, editing: false } },
     );
     await settle();
-    expect([view.result.current, pageTextBoxes.mock.calls.length]).toEqual([null, 0]);
-    view.rerender({ editing: true, by: drawer });
+    expect([view.result.current, engine.pageTextBoxes.mock.calls.length]).toEqual([null, 0]);
+    view.rerender({ engine, drawn: false, editing: true });
     await settle();
-    expect(view.result.current).toEqual([BOX]);
-    view.rerender({ editing: true, by: drawer });
+    expect(engine.pageTextBoxes).not.toHaveBeenCalled();
+    view.rerender({ engine, drawn: true, editing: true });
     await settle();
-    expect(pageTextBoxes).toHaveBeenCalledTimes(1);
-    expect(pageTextBoxes).toHaveBeenCalledWith(2);
-    view.rerender({ editing: false, by: drawer });
+    const read = view.result.current;
+    expect(read).toEqual([BOX]);
+    expect(engine.pageTextBoxes).toHaveBeenCalledWith(2);
+    // Drawn again in another look (dark pages, layers, values filled): the very boxes kept, so the caret's stays.
+    view.rerender({ engine, drawn: false, editing: true });
+    view.rerender({ engine, drawn: true, editing: true });
+    await settle();
+    expect(view.result.current).toBe(read);
+    expect(engine.pageTextBoxes).toHaveBeenCalledTimes(1);
+    view.rerender({ engine, drawn: true, editing: false });
     expect(view.result.current).toBeNull();
-    view.rerender({ editing: true, by: {} as PdfPageDrawer });
+    // A replaced stored file opens in another engine: its boxes are read anew.
+    const replaced = engineOf();
+    view.rerender({ engine: replaced, drawn: true, editing: true });
     await settle();
-    expect(pageTextBoxes).toHaveBeenCalledTimes(2);
+    expect(replaced.pageTextBoxes).toHaveBeenCalledTimes(1);
   });
 
   it('answers no boxes for a page the engine has none of, and logs a read that fails', async () => {
-    const drawer = {} as PdfPageDrawer;
     const empty = { pageTextBoxes: async () => null };
-    const none = renderHook(() => usePdfPageTextBoxes(empty, 0, drawer, true));
+    const none = renderHook(() => usePdfPageTextBoxes(empty, 0, true, true));
     await settle();
     expect(none.result.current).toEqual([]);
     const stopped = { pageTextBoxes: async () => Promise.reject(new Error('stopped')) };
-    const failed = renderHook(() => usePdfPageTextBoxes(stopped, 4, drawer, true));
+    const failed = renderHook(() => usePdfPageTextBoxes(stopped, 4, true, true));
     await settle();
     expect(failed.result.current).toBeNull();
     expect(logged.debugLog).toHaveBeenCalledWith('[pdf] boxes-failed page=5', expect.any(Error));
