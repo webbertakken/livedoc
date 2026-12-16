@@ -4,6 +4,7 @@
 import type { BoxLayout } from './box-layout';
 import type { TextBoxShape } from './text-box-shape';
 import type { BoxText } from './box-text';
+import type { BoxFormat } from './text-format';
 import type { CommentsExported, CommentsFileFormat, CommentsImported } from './comments-file';
 import type { EmbeddedFiles } from './embedded-file';
 import type { FileThread } from './file-threads';
@@ -240,6 +241,8 @@ export type TextBoxEdit = {
   readonly page: number;
   readonly lines: readonly (readonly number[])[];
   readonly text: BoxText;
+  /** What the box changes of what was measured (editing-text.md "Formatting"). */
+  readonly format?: BoxFormat;
 };
 
 /** A box typed in, laid out against its page's fonts: in its direction's frame, with the characters no font could draw. */
@@ -247,6 +250,8 @@ export type TextBoxLaidOut = {
   readonly shape: TextBoxShape;
   readonly layout: BoxLayout;
   readonly missing: number;
+  /** Each look's own size on the page, in points, by the page object index of its fragment: what a format changes. */
+  readonly sizes: Readonly<Record<number, number>>;
 };
 
 /**

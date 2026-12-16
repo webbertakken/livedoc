@@ -40,6 +40,7 @@ const laidOf = (angle = 0): TextBoxLaidOut => ({
     { ...shape, angle },
   ),
   missing: 0,
+  sizes: {},
 });
 
 describe('the caret', () => {

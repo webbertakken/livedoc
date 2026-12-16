@@ -50,6 +50,9 @@ import {
   PRINT,
   REDO,
   ROTATE_VIEW_CLOCKWISE,
+  TEXT_BOLD,
+  TEXT_ITALIC,
+  TEXT_UNDERLINE,
   TOOL_HAND,
   TOOL_SELECT,
   UNDO,
@@ -153,6 +156,10 @@ export const LINE_WIDTH = 'line-width-control';
 export const MARK_FONT = 'mark-font-control';
 /** The selected Texts' and Callouts' size (marks.md "Changing a mark"): the shell's size field, while one is selected. */
 export const MARK_FONT_SIZE = 'mark-font-size-control';
+/** The Editing toolbar's controls for the caret's box (editing-text.md "Formatting"). */
+export const TEXT_SIZE_CONTROL = 'font-size-control';
+export const TEXT_COLOUR_CONTROL = 'text-colour-control';
+export const TEXT_ALIGN_CONTROL = 'alignment-control';
 
 // The mode's own, each control at the level its mode is drawn for.
 const OWN: Readonly<Record<PdfMode, OfficeToolbar>> = {
@@ -252,18 +259,25 @@ const OWN: Readonly<Record<PdfMode, OfficeToolbar>> = {
         status: 'comingSoon',
         look: { kind: 'text', text: 'Font', width: 96, list: true },
       },
+      // The caret's box's (editing-text.md "Formatting"): usePdfTextFormat.ts.
       {
-        id: 'font-size-control',
+        id: TEXT_SIZE_CONTROL,
         label: 'Font size',
         level: 'edit',
-        status: 'comingSoon',
-        look: { kind: 'text', text: '12', width: 36 },
+        status: 'built',
+        look: { kind: 'fontSize' },
       },
-      toggle('text-bold', 'Bold', 'edit', lucideBold),
-      toggle('text-italic', 'Italic', 'edit', lucideItalic),
-      toggle('text-underline', 'Underline', 'edit', lucideUnderline),
-      list('text-colour-control', 'Text colour', 'edit', lucideBaseline),
-      list('alignment-control', 'Alignment', 'edit', lucideTextAlignStart),
+      toggle(TEXT_BOLD, 'Bold', 'edit', lucideBold),
+      toggle(TEXT_ITALIC, 'Italic', 'edit', lucideItalic),
+      toggle(TEXT_UNDERLINE, 'Underline', 'edit', lucideUnderline, BUILT),
+      {
+        id: TEXT_COLOUR_CONTROL,
+        label: 'Text colour',
+        level: 'edit',
+        status: 'built',
+        look: { kind: 'colour', icon: lucideBaseline },
+      },
+      { ...list(TEXT_ALIGN_CONTROL, 'Alignment', 'edit', lucideTextAlignStart), status: 'built' },
     ]),
   ],
 };

@@ -1907,7 +1907,7 @@ export const PDF_TEXT_CHANGED = chart(
   'Changed',
   'Text Edited',
   'A PDF page’s own text changed in Editing, by how it changed.',
-  { types: ['Text.Typed'], rising: 'good' },
+  { types: ['Text.Typed', 'Text.Formatted'], rising: 'good' },
 );
 
 // document-tools.md "Flattening": Tools > Flatten, by what was flattened into the stored file's pages.

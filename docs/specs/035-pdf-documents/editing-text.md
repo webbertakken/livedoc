@@ -3,8 +3,10 @@
 **Status: specified; first slices are built.** Built: entering Editing groups each page's text into text boxes,
 outlined over the page, and leaving it shows the page as written; a press in a box places a caret, and typing,
 deleting and replacing reflow the box, drawn by the engine; each box's edit is shared live, undone as a step, and
-written into every bake, the same bytes in the browser, the room and the command line. Formatting, holds, guards,
-Split and Join are not built yet.
+written into every bake, the same bytes in the browser, the room and the command line; a run's size, colour,
+underline, strikethrough and script, and a box's alignment, from the toolbar, Format and the keys, with character
+spacing, scale, line and paragraph spacing in the engine. The spacing controls, font and weight, holds, guards, Split
+and Join are not built yet.
 
 Real editing of a PDF page's own text: the mode Webber asked for beside reading and marking (ruling C2's Editing). A
 PDF holds no lines and no paragraphs, only positioned fragments in fonts that are mostly subsets, so this spec says
@@ -104,6 +106,37 @@ On the toolbar, the Format menu and the context menu, for the selection or the w
 | **Character spacing**, **horizontal scale** | In thousandths and per cent                                                                       |
 | **List**                                    | Bulleted, numbered, none                                                                          |
 
+- **The selection or the whole box**: a character format changes the selected characters, or the whole box with none
+  selected; a box format (alignment, line spacing, paragraph spacing) always changes the whole box. The controls show
+  the format of the selection, or of the character before the caret, and show nothing where the selection mixes two.
+- **Typed text takes the format at the caret**, as it takes the look.
+- **Kept with the box's edit**: each run of one look and one format holds the formats it changes, and the box holds
+  its own; a format put back to the fragment's own is no format ([Together](#together)).
+- **What each is** `(default)`:
+  - **Size** scales a run's glyphs from its fragment's own size; its lines' heights follow it.
+  - **Colour** fills the run's glyphs; text drawn as an outline is outlined in it too.
+  - **Underline and strikethrough** are a filled band in the run's colour, `PDF_TEXT_RULE_EM` of its size thick,
+    `PDF_TEXT_UNDERLINE_EM` below its baseline or `PDF_TEXT_STRIKE_EM` above it, as long as its ink.
+  - **Superscript and subscript** set a run at `PDF_TEXT_SCRIPT_SIZE` of its size, raised `PDF_TEXT_SUPERSCRIPT_EM`
+    or lowered `PDF_TEXT_SUBSCRIPT_EM` of its size from the line's baseline; the line keeps its place.
+  - **Character spacing** adds thousandths of an em after each character, `PDF_TEXT_SPACING_MIN` to
+    `PDF_TEXT_SPACING_MAX`; **horizontal scale** widens or narrows the glyphs, `PDF_TEXT_SCALE_MIN` to
+    `PDF_TEXT_SCALE_MAX` per cent. Characters stand where the layout puts them, so a run with spacing is written a
+    character a text object where the reader has no spacing of its own.
+  - **Alignment** replaces what was measured.
+  - **Line spacing** sets each line `PDF_TEXT_SINGLE_LEADING` of the box's largest size times the multiple below the
+    last, `PDF_TEXT_LINE_SPACING_MIN` to `PDF_TEXT_LINE_SPACING_MAX`; with none set, the measured leading stays.
+  - **Paragraph spacing**: a paragraph is the box's text between two line breaks; space after each but the last and
+    before each but the first is added between them, 0 to `PDF_TEXT_PARAGRAPH_SPACING_MAX` points, so the box's first
+    line keeps its place.
+- **Keys** while the caret is in a box are a text document's, so one habit serves both: ⌘U underline, strikethrough
+  (⌘⇧X on a Mac, Alt+Shift+5 elsewhere), ⌘. superscript, ⌘, subscript, ⌘⇧. and ⌘⇧, a point up and down, ⌘⇧L,
+  ⌘⇧E, ⌘⇧R and ⌘⇧J left, centred, right and justified, which a Text mark's alignment shares.
+- **Where they are** `(default)`: the Editing toolbar's Text group holds the size, Underline, the text colour and the
+  alignment; Format > Text holds Underline, Strikethrough, Superscript, Subscript and the size steps, and Format >
+  Align text the alignments. Bold, Italic and Font wait on a font of the family; Spacing waits on its panel.
+- **The box stays open** while the toolbar, a menu or a control's popup has focus, so a format reaches the box the
+  caret was in; a press anywhere else leaves it `(default)`.
 - **Default font** (Settings > PDF documents): the font new text boxes start in, and the one used when a file's font
   cannot take a character and no better match exists; the document fonts' Inter until changed `(default)`.
 
@@ -192,14 +225,23 @@ replace it silently.
 
 ## Limits
 
-| Constant                    | Value     | Why                                                                                      |
-| --------------------------- | --------- | ---------------------------------------------------------------------------------------- |
-| `PDF_TEXT_BOX_MAX_CHARS`    | 50,000    | `(default)` One box; a page of dense text is about 5,000                                 |
-| `PDF_TEXT_BOX_HOLD_MS`      | 5,000     | `(default)` A box is held this long after its last keystroke; safe range 2,000 to 30,000 |
-| `PDF_EDIT_GUARD_TOLERANCE`  | 0.0001    | `(default)` Share of pixels outside the box that may differ: anti-aliasing noise only    |
-| `PDF_REPLACE_ALL_MAX`       | 10,000    | `(default)` Replacements in one Replace all; more asks to narrow the search              |
-| `PDF_PAGE_FRAGMENTS_MAX`    | 20,000    | `(default)` Fragments read from one page; the rest are left as they are drawn, counted   |
-| `PDF_FONT_SUBSET_MAX_BYTES` | 2,097,152 | `(default)` One embedded subset; a large CJK subset is under a megabyte                  |
+| Constant                                                 | Value       | Why                                                                                      |
+| -------------------------------------------------------- | ----------- | ---------------------------------------------------------------------------------------- |
+| `PDF_TEXT_BOX_MAX_CHARS`                                 | 50,000      | `(default)` One box; a page of dense text is about 5,000                                 |
+| `PDF_TEXT_BOX_HOLD_MS`                                   | 5,000       | `(default)` A box is held this long after its last keystroke; safe range 2,000 to 30,000 |
+| `PDF_EDIT_GUARD_TOLERANCE`                               | 0.0001      | `(default)` Share of pixels outside the box that may differ: anti-aliasing noise only    |
+| `PDF_REPLACE_ALL_MAX`                                    | 10,000      | `(default)` Replacements in one Replace all; more asks to narrow the search              |
+| `PDF_PAGE_FRAGMENTS_MAX`                                 | 20,000      | `(default)` Fragments read from one page; the rest are left as they are drawn, counted   |
+| `PDF_FONT_SUBSET_MAX_BYTES`                              | 2,097,152   | `(default)` One embedded subset; a large CJK subset is under a megabyte                  |
+| `PDF_TEXT_RUN_SIZE_MIN_PT`, `PDF_TEXT_RUN_SIZE_MAX_PT`   | 1, 400      | A run's size, in points                                                                  |
+| `PDF_TEXT_SCRIPT_SIZE`                                   | 0.65        | `(default)` A superscript's or a subscript's size, as a share of its run's               |
+| `PDF_TEXT_SUPERSCRIPT_EM`, `PDF_TEXT_SUBSCRIPT_EM`       | 0.35, 0.15  | `(default)` How far a script is raised or lowered, in ems of its run's size              |
+| `PDF_TEXT_RULE_EM`                                       | 0.06        | `(default)` An underline's or a strikethrough's thickness, in ems                        |
+| `PDF_TEXT_UNDERLINE_EM`, `PDF_TEXT_STRIKE_EM`            | 0.12, 0.28  | `(default)` Where they lie: below and above the baseline, in ems                         |
+| `PDF_TEXT_SPACING_MIN`, `PDF_TEXT_SPACING_MAX`           | -200, 1,000 | `(default)` Character spacing, in thousandths of an em                                   |
+| `PDF_TEXT_SCALE_MIN`, `PDF_TEXT_SCALE_MAX`               | 25, 400     | `(default)` Horizontal scale, per cent                                                   |
+| `PDF_TEXT_LINE_SPACING_MIN`, `PDF_TEXT_LINE_SPACING_MAX` | 0.5, 4      | `(default)` Line spacing, a multiple of single                                           |
+| `PDF_TEXT_PARAGRAPH_SPACING_MAX`                         | 400         | `(default)` Space before or after a paragraph, in points                                 |
 
 ## Share roles
 
@@ -233,7 +275,8 @@ A Participant and a Viewer never reach Editing, so no box takes their caret.
   failed: the page shows no boxes), `[pdf] text-edits count=<n> gone=<n> missing=<n>` (the boxes typed in, laid out and
   drawn), `[pdf] text-edit-failed page=<n> reason=<gone|engine|refusal>` (a box not laid out: its page shows as it
   was; or an edit not written, `refusal` the live change's name, as `pdf_certified`),
-  `[pdf] edit-guard failed reason=<pixels|readback> share=<n>`,
+  `[pdf] text-format page=<n> fields=<names>` (a format applied to the caret's box, the fields it set, never their
+  values), `[pdf] edit-guard failed reason=<pixels|readback> share=<n>`,
   `[pdf] glyph-missing count=<n> answered=<family|substitute|default>`, `[pdf] font-subset bytes=<n> glyphs=<n>`.
 
 ## Errors

@@ -3,6 +3,7 @@
 // hands a press, a drag and presses in a row over as points of the page as the file has it; a finger scrolls; the
 // selection is drawn over the page in the shell's focus colour.
 import { act, fireEvent, render } from '@testing-library/react';
+import { PdfTextCaretStore } from '@/lib/pdf-document/pdf-text-caret-store';
 import { describe, expect, it, vi } from 'vitest';
 import {
   FieldBehaviour,
@@ -39,7 +40,10 @@ const NO_TEXT_EDITS: PdfTextEdits = {
   drawings: new Map(),
   laid: new Map(),
   texts: new Map(),
+  formats: new Map(),
+  caret: PdfTextCaretStore.create(),
   edit: () => {},
+  restyle: () => {},
   settle: () => {},
 };
 

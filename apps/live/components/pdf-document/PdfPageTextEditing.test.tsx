@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { act, fireEvent, render } from '@testing-library/react';
+import { PdfTextCaretStore } from '@/lib/pdf-document/pdf-text-caret-store';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   BoxLayout,
@@ -44,6 +45,7 @@ const laidOf = (text: string): TextBoxLaidOut => ({
     SHAPE,
   ),
   missing: 0,
+  sizes: {},
 });
 const box = (first: number, readable = true): TextBox => ({
   fragments: [first],
@@ -66,7 +68,10 @@ function editsOf(over: Partial<PdfTextEdits> = {}): PdfTextEdits {
     drawings: new Map(),
     laid: new Map(),
     texts: new Map(),
+    formats: new Map(),
+    caret: PdfTextCaretStore.create(),
     edit: vi.fn(),
+    restyle: vi.fn(),
     settle: vi.fn(),
     ...over,
   };
@@ -241,5 +246,45 @@ describe('a text box in Editing', () => {
       />,
     );
     expect(view.container.innerHTML).toBe('');
+  });
+});
+
+// editing-text.md "Formatting": the caret's box told to the toolbar; kept open while the chrome has focus, left by a
+// press anywhere else.
+describe('a text box as formats reach it', () => {
+  it('tells the caret store its box and selection, and lets go as it closes', async () => {
+    const { field, outline, edits } = await shown([box(3)]);
+    await press(outline(3), 121, 702);
+    expect(edits.caret.get()).toMatchObject({ page: 2, start: 2, end: 2 });
+    expect(edits.caret.get()!.box.fragments).toEqual([3]);
+    act(() => field.blur());
+    expect(edits.caret.get()).toBeNull();
+  });
+
+  it('stays open while focus is in the toolbar, its field focused again on asking, and leaves at a press outside', async () => {
+    const toolbar = document.createElement('div');
+    toolbar.setAttribute('role', 'toolbar');
+    const button = document.createElement('button');
+    toolbar.append(button);
+    document.body.append(toolbar);
+    const { view, field, outline, edits } = await shown([box(3)]);
+    await press(outline(3), 121, 702);
+    act(() => button.focus());
+    expect(edits.settle).toHaveBeenCalled();
+    expect(edits.caret.get()).not.toBeNull();
+    act(() => edits.caret.refocus());
+    expect(document.activeElement).toBe(field);
+    act(() => button.focus());
+    // A press on the toolbar keeps the box; one on the page's ground leaves it.
+    act(() => {
+      fireEvent.pointerDown(button);
+    });
+    expect(edits.caret.get()).not.toBeNull();
+    act(() => {
+      fireEvent.pointerDown(document.body);
+    });
+    expect(edits.caret.get()).toBeNull();
+    expect(view.container.querySelector('[data-pdf-text-caret]')).toBeNull();
+    toolbar.remove();
   });
 });

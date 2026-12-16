@@ -171,26 +171,26 @@ colour, weight, alignment, spacing), an object (arrange, align, distribute, flip
 to act on is dimmed. Colours come from the one colour picker
 ([Colour picker](../004-interface-design/colour-picker.md)).
 
-| Item                 | Does                                                                                                                | Level       | Mode      |
-| -------------------- | ------------------------------------------------------------------------------------------------------------------- | ----------- | --------- |
-| Colour, Fill colour  | Of the selected mark, text or shape                                                                                 | participate | Reviewing |
-| Opacity ▸            | 100%; 75%; 50%; 25%; 10%                                                                                            | participate | Reviewing |
-| Line width ▸         | 0.5 pt; 1 pt; 2 pt; 4 pt; 8 pt; 12 pt                                                                               | participate | Reviewing |
-| Line style ▸         | Solid; Dashed; Dotted; Dash dot; Long dashes                                                                        | participate | Reviewing |
-| Line ends ▸          | None; Arrow; Open arrow; Circle; Square; Diamond; Bar                                                               | participate | Reviewing |
-| Align text ▸         | Left; Centre; Right; Justified; Comb. A Text or Callout mark's words, or a text box's; Comb a Text's alone          | participate | Reviewing |
-| Arrange ▸            | Bring to front; Bring forward; Send backward; Send to back                                                          | participate | Reviewing |
-| Group, Ungroup, Lock | Marks ([Marks](marks.md#changing-a-mark)); Lock is a check                                                          | participate | Reviewing |
-| Properties           | The selected mark's, in the side panel ([Marks](marks.md#changing-a-mark))                                          | participate | Reviewing |
-| Text ▸               | Bold; Italic; Underline; Strikethrough; Superscript; Subscript. [Editing text](editing-text.md#formatting)          | edit        | Editing   |
-| Spacing              | Line, paragraph and character spacing and the horizontal scale, in the side panel                                   | edit        | Editing   |
-| List ▸               | Bulleted; Numbered; None                                                                                            | edit        | Editing   |
-| Align objects ▸      | Left; Centre; Right; Top; Middle; Bottom. [Objects](objects.md#arranging)                                           | edit        | Editing   |
-| Distribute ▸         | Horizontally; Vertically                                                                                            | edit        | Editing   |
-| Match size ▸         | Width; Height; Both                                                                                                 | edit        | Editing   |
-| Flip ▸               | Horizontally; Vertically                                                                                            | edit        | Editing   |
-| Rotate ▸             | Clockwise; Counterclockwise. The selected marks that turn a quarter ([Marks](marks.md#changing-a-mark)), or objects | participate | Reviewing |
-| Crop                 | A picture ([Objects](objects.md#pictures))                                                                          | edit        | Editing   |
+| Item                 | Does                                                                                                                                               | Level       | Mode      |
+| -------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- | ----------- | --------- |
+| Colour, Fill colour  | Of the selected mark, text or shape                                                                                                                | participate | Reviewing |
+| Opacity ▸            | 100%; 75%; 50%; 25%; 10%                                                                                                                           | participate | Reviewing |
+| Line width ▸         | 0.5 pt; 1 pt; 2 pt; 4 pt; 8 pt; 12 pt                                                                                                              | participate | Reviewing |
+| Line style ▸         | Solid; Dashed; Dotted; Dash dot; Long dashes                                                                                                       | participate | Reviewing |
+| Line ends ▸          | None; Arrow; Open arrow; Circle; Square; Diamond; Bar                                                                                              | participate | Reviewing |
+| Align text ▸         | Left; Centre; Right; Justified; Comb. A Text or Callout mark's words, or a text box's; Comb a Text's alone                                         | participate | Reviewing |
+| Arrange ▸            | Bring to front; Bring forward; Send backward; Send to back                                                                                         | participate | Reviewing |
+| Group, Ungroup, Lock | Marks ([Marks](marks.md#changing-a-mark)); Lock is a check                                                                                         | participate | Reviewing |
+| Properties           | The selected mark's, in the side panel ([Marks](marks.md#changing-a-mark))                                                                         | participate | Reviewing |
+| Text ▸               | Bold; Italic; Underline; Strikethrough; Superscript; Subscript; Increase font size; Decrease font size. [Editing text](editing-text.md#formatting) | edit        | Editing   |
+| Spacing              | Line, paragraph and character spacing and the horizontal scale, in the side panel                                                                  | edit        | Editing   |
+| List ▸               | Bulleted; Numbered; None                                                                                                                           | edit        | Editing   |
+| Align objects ▸      | Left; Centre; Right; Top; Middle; Bottom. [Objects](objects.md#arranging)                                                                          | edit        | Editing   |
+| Distribute ▸         | Horizontally; Vertically                                                                                                                           | edit        | Editing   |
+| Match size ▸         | Width; Height; Both                                                                                                                                | edit        | Editing   |
+| Flip ▸               | Horizontally; Vertically                                                                                                                           | edit        | Editing   |
+| Rotate ▸             | Clockwise; Counterclockwise. The selected marks that turn a quarter ([Marks](marks.md#changing-a-mark)), or objects                                | participate | Reviewing |
+| Crop                 | A picture ([Objects](objects.md#pictures))                                                                                                         | edit        | Editing   |
 
 - The table is Format's items `(default)`: every one is a function [Marks](marks.md#changing-a-mark),
   [Editing text](editing-text.md#formatting) or [Objects](objects.md#arranging) names, and none is new here.
@@ -272,8 +272,8 @@ rest are the mode's own. A control past the width goes into the shell's overflow
   another is taken; it is named for the one it shows, as "Fill mark: Tick", so its Line is never Shape's ([Fields](fields.md#placing-a-fill-mark)) `(default)`.
 - **Colour** is the tool in hand's, or the selected marks' with Select in hand; **Line width** the same, of a tool
   or marks with a line; **Fill** the Rectangle's, Ellipse's, Polygon's or Cloud's tool in hand, or the selected marks of those kinds' ([Marks](marks.md#changing-a-mark)); **Font** and **Font size** the selected
-  Texts' and Callouts', shown while one is selected `(default)`; Editing's **Text** group shows while a text box holds
-  the caret. **Dark pages** is offered in the dark scheme only.
+  Texts' and Callouts', shown while one is selected `(default)`; Editing's **Text** group acts on the text box that holds
+  the caret, its controls dimmed while none does, so the toolbar keeps its height `(default)`. **Dark pages** is offered in the dark scheme only.
 - **Select** selects text and whatever the mode may change; **Hand** drags the view. Holding Space is the hand for as
   long as it is held.
 - A mark or page content tool **stays in hand** until Escape or another tool is chosen; pressing V returns to Select.

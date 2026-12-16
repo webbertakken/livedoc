@@ -1,8 +1,10 @@
 // A text box laid out again as it is typed in (docs/specs/035-pdf-documents/editing-text.md "Typing": reflow and line
-// breaking): its characters broken into lines within its width, each placed by its alignment, its first line indented,
-// every line the box's leading below the last; and the caret's and the selection's places in it. Everything is in the
-// box's direction's frame. Pure: numbers only.
-import type { TextBoxShape } from './text-box-shape';
+// breaking; "Formatting"): its characters broken into lines within its width, each placed by its alignment, its first
+// line indented, every line the box's leading below the last, further where its text grew past the box's size or its
+// format sets a line spacing, and paragraph spacing between paragraphs; and the caret's and the selection's places in
+// it. Everything is in the box's direction's frame. Pure: numbers only.
+import { PDF_TEXT_SINGLE_LEADING, type TextBoxShape } from './text-box-shape';
+import type { BoxFormat } from './text-format';
 import type { PagePoint } from './engine-contract';
 
 /** One character as it is set: how far it moves the pen, at what size; a UTF-16 unit each, a pair's second moving 0. */
@@ -108,11 +110,44 @@ function lastIndex(line: LaidLine, text: string): number {
     : inkEnd(text, line.start, line.end);
 }
 
+/**
+ * Each line's baseline: the first lowered from the box's top by as much as its text grew past the box's size; each
+ * next one the leading below the last, scaled by the larger of the two lines' sizes past the box's, or the format's
+ * multiple of single at that size; paragraph spacing added after a line break.
+ */
+function baselines(
+  lines: readonly { size: number; broken: boolean }[],
+  shape: TextBoxShape,
+  format: BoxFormat | undefined,
+): number[] {
+  const out: number[] = [];
+  lines.forEach((line, at) => {
+    if (at === 0) {
+      out.push(shape.firstBaseline - PDF_TEXT_ASCENT_EM * Math.max(0, line.size - shape.size));
+      return;
+    }
+    const last = lines[at - 1]!;
+    const size = Math.max(line.size, last.size);
+    const step = format?.lineSpacing
+      ? format.lineSpacing * PDF_TEXT_SINGLE_LEADING * size
+      : shape.leading * Math.max(1, size / shape.size);
+    const between = last.broken ? (format?.after ?? 0) + (format?.before ?? 0) : 0;
+    out.push(out[at - 1]! - step - between);
+  });
+  return out;
+}
+
 export const BoxLayout = {
-  /** `text` set in `shape`, each character as `glyphs` says. */
-  lay: (text: string, glyphs: readonly SetCharacter[], shape: TextBoxShape): BoxLayout => {
+  /** `text` set in `shape`, each character as `glyphs` says, as the box's `format` changes it. */
+  lay: (
+    text: string,
+    glyphs: readonly SetCharacter[],
+    measured: TextBoxShape,
+    format?: BoxFormat,
+  ): BoxLayout => {
+    const shape = format?.align ? { ...measured, align: format.align } : measured;
     const ranges = breaks(text, glyphs, shape);
-    const lines = ranges.map(([start, end], line): LaidLine => {
+    const laid = ranges.map(([start, end], line) => {
       const room = shape.width - (line === 0 ? shape.indent : 0);
       const ink = inkEnd(text, start, end);
       const widthOf = (from: number, to: number) =>
@@ -133,8 +168,16 @@ export const BoxLayout = {
       x.push(pen);
       const sizes = glyphs.slice(start, Math.max(end, start + 1)).map((glyph) => glyph.size);
       const size = Math.max(...sizes, glyphs[start - 1]?.size ?? 0) || shape.size;
-      return { start, end, baseline: shape.firstBaseline - line * shape.leading, size, x };
+      return { start, end, size, x, broken: text[end - 1] === BREAK };
     });
+    const placed = baselines(laid, shape, format);
+    const lines = laid.map(({ start, end, size, x }, at): LaidLine => ({
+      start,
+      end,
+      baseline: placed[at]!,
+      size,
+      x,
+    }));
     return { angle: shape.angle, lines };
   },
 

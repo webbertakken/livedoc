@@ -108,3 +108,38 @@ describe('BoxLayout caret', () => {
     });
   });
 });
+
+// editing-text.md "Formatting": alignment replaces what was measured; line spacing a multiple of single; paragraph
+// spacing between paragraphs; a line whose text grows past the box's size steps further, the box's top kept.
+describe('BoxLayout.lay with a box format', () => {
+  const baselines = (
+    text: string,
+    format: Parameters<typeof BoxLayout.lay>[3],
+    glyphs = set(text),
+  ) => BoxLayout.lay(text, glyphs, shape(), format).lines.map((line) => line.baseline);
+
+  it('lays out as measured with no format', () => {
+    expect(baselines('aaaaa bbbbb', undefined)).toEqual([500, 488]);
+  });
+
+  it('aligns as the format says', () => {
+    const laid = BoxLayout.lay('ab', set('ab'), shape(), { align: 'right' });
+    expect(laid.lines[0]!.x[0]).toBe(130);
+  });
+
+  it('sets lines a multiple of single apart', () => {
+    expect(baselines('aaaaa bbbbb', { lineSpacing: 2 })).toEqual([500, 500 - 2 * 1.2 * 10]);
+  });
+
+  it('adds paragraph spacing between paragraphs alone, the first line kept', () => {
+    expect(baselines('aa\nbb ccccc', { before: 3, after: 5 })).toEqual([500, 480, 468]);
+  });
+
+  it('steps further below a line grown past the box’s size, and lowers a grown first line from the top', () => {
+    const grown = [...'aaaaa bbbbb'].map((_, at) => ({ advance: 10, size: at < 6 ? 20 : 10 }));
+    const [first, second] = baselines('aaaaa bbbbb', undefined, grown);
+    expect(first).toBe(500 - PDF_TEXT_ASCENT_EM * 10);
+    // The second line steps by the leading as the larger of the two lines' sizes asks.
+    expect(first! - second!).toBe(12 * 2);
+  });
+});

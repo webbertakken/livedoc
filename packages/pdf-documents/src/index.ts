@@ -255,6 +255,7 @@ export {
   type TextBoxContext,
 } from './text-boxes';
 export { BoxText, type BoxRun } from './box-text';
+export * from './text-format';
 export { TextBoxShape, type BoxAlign } from './text-box-shape';
 export { ObjectKey, ObjectName, TextBoxEntry, type TextBoxEntryRun } from './text-box-entry';
 export {

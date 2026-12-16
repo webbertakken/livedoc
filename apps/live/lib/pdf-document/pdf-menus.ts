@@ -80,6 +80,16 @@ export const GROUP_MARKS = 'group';
 export const UNGROUP_MARKS = 'ungroup';
 /** Format > Lock: locks the chosen marks, or unlocks them where all are (marks.md "Changing a mark"). */
 export const LOCK_MARKS = 'lock';
+/** Format > Text's items, which the Editing toolbar's Text group shares (editing-text.md "Formatting"). */
+export const TEXT_BOLD = 'text-bold';
+export const TEXT_ITALIC = 'text-italic';
+export const TEXT_UNDERLINE = 'text-underline';
+export const TEXT_STRIKETHROUGH = 'text-strikethrough';
+export const TEXT_SUPERSCRIPT = 'text-superscript';
+export const TEXT_SUBSCRIPT = 'text-subscript';
+export const TEXT_SIZE_UP = 'text-size-up';
+export const TEXT_SIZE_DOWN = 'text-size-down';
+
 /** Format > Properties: the selected mark's, in the side panel (marks.md "Changing a mark"). */
 export const MARK_PROPERTIES = 'mark-properties';
 export const PRINT = 'print';
@@ -540,12 +550,26 @@ export const PDF_MENUS: OfficeCatalogue = [
       { ...ONE_OF, ...BUILT },
     ),
     SEPARATOR,
-    choices(
+    // A Text mark's, or the box the caret is in (editing-text.md "Formatting"); the keys a text document's.
+    submenu(
       'align-text',
       'Align text',
-      'participate',
-      ['Left', 'Centre', 'Right', 'Justified', 'Comb'],
-      { ...ONE_OF, ...BUILT, keywords: ['center', 'letter spacing', 'character spacing'] },
+      (
+        [
+          ['Left', 'left-align'],
+          ['Centre', 'center-align'],
+          ['Right', 'right-align'],
+          ['Justified', 'justify'],
+          ['Comb', undefined],
+        ] as const
+      ).map(([name, shortcut]) =>
+        item(`align-text-${slug(name)}`, name, 'participate', {
+          ...ONE_OF,
+          ...BUILT,
+          keywords: ['center', 'letter spacing', 'character spacing'],
+          ...(shortcut ? { shortcut } : {}),
+        }),
+      ),
     ),
     choices('arrange', 'Arrange', 'participate', [
       'Bring to front',
@@ -561,13 +585,32 @@ export const PDF_MENUS: OfficeCatalogue = [
       keywords: ['subject', 'author'],
     }),
     SEPARATOR,
-    choices(
-      'text',
-      'Text',
-      'edit',
-      ['Bold', 'Italic', 'Underline', 'Strikethrough', 'Superscript', 'Subscript'],
-      CHECK,
-    ),
+    // The selection's or the caret's box's (editing-text.md "Formatting"); the keys a text document's.
+    submenu('text', 'Text', [
+      item(TEXT_BOLD, 'Bold', 'edit', CHECK),
+      item(TEXT_ITALIC, 'Italic', 'edit', CHECK),
+      item(TEXT_UNDERLINE, 'Underline', 'edit', { ...CHECK, ...BUILT, shortcut: 'underline' }),
+      item(TEXT_STRIKETHROUGH, 'Strikethrough', 'edit', {
+        ...CHECK,
+        ...BUILT,
+        shortcut: 'strikethrough',
+      }),
+      item(TEXT_SUPERSCRIPT, 'Superscript', 'edit', {
+        ...CHECK,
+        ...BUILT,
+        shortcut: 'superscript',
+      }),
+      item(TEXT_SUBSCRIPT, 'Subscript', 'edit', { ...CHECK, ...BUILT, shortcut: 'subscript' }),
+      SEPARATOR,
+      item(TEXT_SIZE_UP, 'Increase font size', 'edit', {
+        ...BUILT,
+        shortcut: 'increase-font-size',
+      }),
+      item(TEXT_SIZE_DOWN, 'Decrease font size', 'edit', {
+        ...BUILT,
+        shortcut: 'decrease-font-size',
+      }),
+    ]),
     item('spacing', 'Spacing', 'edit', { keywords: ['line', 'paragraph', 'character'] }),
     choices('list', 'List', 'edit', ['Bulleted', 'Numbered', 'None'], ONE_OF),
     SEPARATOR,

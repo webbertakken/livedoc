@@ -33,6 +33,8 @@ export type PdfSurfaceActionSlices = {
   tools: OfficeActions;
   selection: OfficeActions;
   restyle: OfficeActions;
+  /** The caret's text box's formats, over a Text mark's alignment while a caret stands in a box. */
+  text: OfficeActions;
   lines: OfficeActions;
   properties: OfficeActions;
   turns: OfficeActions;
@@ -65,6 +67,7 @@ export function usePdfSurfaceActions({
   tools,
   selection,
   restyle,
+  text,
   lines,
   properties,
   turns,
@@ -101,6 +104,7 @@ export function usePdfSurfaceActions({
             ...tools,
             ...selection,
             ...restyle,
+            ...text,
             ...lines,
             ...properties,
             ...turns,
@@ -149,6 +153,7 @@ export function usePdfSurfaceActions({
       tools,
       selection,
       restyle,
+      text,
       lines,
       properties,
       turns,

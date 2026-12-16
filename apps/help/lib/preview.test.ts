@@ -10,6 +10,8 @@ import {
   previewsByPr,
   teardownOrder,
   CF_RETRY_DELAYS_MS,
+  CF_UNSEEN_DELAYS_MS,
+  isUnseenWorker,
   isRetriedDeployFailure,
 } from '../../../scripts/preview.mjs';
 
@@ -333,6 +335,21 @@ describe('isTransientStatus', () => {
     expect([429, 500, 502, 503, 504].every(isTransientStatus)).toBe(true);
     expect([200, 400, 403, 404, 409].some(isTransientStatus)).toBe(false);
     expect(CF_RETRY_DELAYS_MS).toEqual([2_000, 4_000]);
+  });
+});
+
+// preview-deployments.md "Lifecycle": a worker deployed moments ago that Cloudflare does not see yet is asked about again.
+describe('isUnseenWorker', () => {
+  it('knows Cloudflare’s 404 with 10007, and no other answer', () => {
+    const unseen = {
+      success: false,
+      errors: [{ code: 10007, message: 'This Worker does not exist on your account.' }],
+    };
+    expect(isUnseenWorker(404, unseen)).toBe(true);
+    expect(isUnseenWorker(404, { success: false, errors: [{ code: 10000 }] })).toBe(false);
+    expect(isUnseenWorker(403, unseen)).toBe(false);
+    expect(isUnseenWorker(404, null)).toBe(false);
+    expect(CF_UNSEEN_DELAYS_MS).toEqual([2_000, 4_000, 8_000, 16_000]);
   });
 });
 

@@ -2,11 +2,14 @@
 // layout"; editing-text.md "Together"). An object is named by its index in the stored file's page (`o:<n>`); an
 // object's edit is keyed by its page name and its object name together, so two people's first edits of one page
 // never race to make one map for the page. An edited text box is put whole under its first fragment's name: its
-// lines' fragments and its words as runs, each run's look the name of the fragment whose look it takes. Pure: plain
-// values, checked as they arrive, since they come from other people's browsers.
+// lines' fragments and its words as runs, each run's look the name of the fragment whose look it takes and its format
+// what it changes of it, and the box's own format (editing-text.md "Formatting"). Pure: plain values, checked as they
+// arrive, since they come from other people's browsers.
 import type { BoxText } from './box-text';
+import type { TextBoxEdit } from './engine-contract';
 import { PDF_PAGE_FRAGMENTS_MAX, PDF_TEXT_BOX_MAX_CHARS } from './limits';
 import { PageName } from './page-name';
+import { BoxFormat, RunFormat } from './text-format';
 
 /** An object of the stored file's page, by its index there. */
 export type ObjectName = `o:${number}`;
@@ -14,14 +17,19 @@ export type ObjectName = `o:${number}`;
 /** An object's edit, by its page name and its object name. */
 export type ObjectKey = `${PageName}/${ObjectName}`;
 
-/** A run of one look, its look named by the fragment it takes it from. */
-export type TextBoxEntryRun = { readonly text: string; readonly look: ObjectName };
+/** A run of one look and format, its look named by the fragment it takes it from. */
+export type TextBoxEntryRun = {
+  readonly text: string;
+  readonly look: ObjectName;
+  readonly format?: RunFormat;
+};
 
 /** An edited text box: the fragments it replaces, line by line, and its words. */
 export type TextBoxEntry = {
   readonly kind: 'text';
   readonly lines: readonly (readonly ObjectName[])[];
   readonly runs: readonly TextBoxEntryRun[];
+  readonly format?: BoxFormat;
 };
 
 // At most ten digits, as a page's object number: an index past that is no page's.
@@ -77,19 +85,26 @@ function runsOf(value: unknown, fragments: ReadonlySet<ObjectName>): TextBoxEntr
     const look = ObjectName.parse(run.look);
     // A run takes the look of one of the box's own fragments, never another object's.
     if (!look || !fragments.has(look)) return null;
+    const format = RunFormat.parse(run.format);
+    if (format === null) return null;
     characters += run.text.length;
     if (characters > PDF_TEXT_BOX_MAX_CHARS) return null;
-    runs.push({ text: run.text, look });
+    runs.push(format ? { text: run.text, look, format } : { text: run.text, look });
   }
   return runs;
 }
 
 export const TextBoxEntry = {
-  /** A box's edit from its lines' fragments and its words, as the engine reads them. */
-  of: (lines: readonly (readonly number[])[], text: BoxText): TextBoxEntry => ({
+  /** A box's edit from its lines' fragments, its words and its format, as the engine reads them. */
+  of: (lines: readonly (readonly number[])[], text: BoxText, format?: BoxFormat): TextBoxEntry => ({
     kind: 'text',
     lines: lines.map((line) => line.map(ObjectName.of)),
-    runs: text.map((run) => ({ text: run.text, look: ObjectName.of(run.look) })),
+    runs: text.map(({ text: words, look, format: own }) =>
+      own
+        ? { text: words, look: ObjectName.of(look), format: own }
+        : { text: words, look: ObjectName.of(look) },
+    ),
+    ...(format ? { format } : {}),
   }),
   /** The entry, when the value is one within its limits; else null, read as no edit. */
   parse: (value: unknown): TextBoxEntry | null => {
@@ -97,7 +112,9 @@ export const TextBoxEntry = {
     const lines = linesOf(value.lines);
     if (!lines) return null;
     const runs = runsOf(value.runs, new Set(lines.flat()));
-    return runs ? { kind: 'text', lines, runs } : null;
+    const format = BoxFormat.parse(value.format);
+    if (!runs || format === null) return null;
+    return format ? { kind: 'text', lines, runs, format } : { kind: 'text', lines, runs };
   },
   /** Where the edit is held: its page and its first fragment. */
   keyOf: (page: PageName, entry: TextBoxEntry): ObjectKey =>
@@ -106,5 +123,16 @@ export const TextBoxEntry = {
   lines: (entry: TextBoxEntry): number[][] => entry.lines.map((line) => line.map(ObjectName.index)),
   /** The words as the engine takes them, each look a page object index. */
   text: (entry: TextBoxEntry): BoxText =>
-    entry.runs.map((run) => ({ text: run.text, look: ObjectName.index(run.look) })),
+    entry.runs.map(({ text, look, format }) =>
+      format
+        ? { text, look: ObjectName.index(look), format }
+        : { text, look: ObjectName.index(look) },
+    ),
+  /** The edit the engine lays out, on the page at `page`: its lines, its words and the box's format. */
+  edit: (page: number, entry: TextBoxEntry): TextBoxEdit => ({
+    page,
+    lines: TextBoxEntry.lines(entry),
+    text: TextBoxEntry.text(entry),
+    ...(entry.format ? { format: entry.format } : {}),
+  }),
 } as const;

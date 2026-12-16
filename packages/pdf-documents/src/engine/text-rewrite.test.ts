@@ -1,4 +1,5 @@
 import { beforeAll, describe, expect, it } from 'vitest';
+import { BoxText } from '../box-text';
 import { TextBoxEntry } from '../text-box-entry';
 import { FIXTURE_LINE, pageNamesOf, readerWasm, textPdf } from '../testing/fixtures';
 import { PdfReader, startReader } from './reader';
@@ -75,5 +76,25 @@ describe('rewriting edited text boxes', () => {
   it('answers null for bytes the reader does not open', async () => {
     const box = await edited(await textPdf(1), 'Hello');
     expect(rewriteTextBoxes(pdfium, new Uint8Array([1, 2, 3]), [box], null)).toBeNull();
+  });
+
+  // editing-text.md "Formatting": a formatted box is written as it is drawn, its size and its box format kept.
+  it('writes a formatted box at its size, the same bytes each time', async () => {
+    const stored = await textPdf(1);
+    const { page, edit } = await edited(stored, 'Hello there');
+    const text = BoxText.format(TextBoxEntry.text(edit), 0, 11, { size: 24, colour: '#cc0000' });
+    const box = {
+      page,
+      edit: TextBoxEntry.of(TextBoxEntry.lines(edit), text, { align: 'centre' }),
+    };
+    const once = rewriteTextBoxes(pdfium, stored, [box], null)!.bytes;
+    expect(
+      Buffer.from(rewriteTextBoxes(pdfium, stored, [box], null)!.bytes).equals(Buffer.from(once)),
+    ).toBe(true);
+    reader.open(once);
+    const written = reader.pageTextBoxes(0)!.boxes.find((each) => each.text === 'Hello there')!;
+    const laid = reader.layTextBox({ page: 0, lines: written.lines, text: written.runs });
+    reader.close();
+    expect(Object.values(laid!.sizes)).toEqual([24]);
   });
 });

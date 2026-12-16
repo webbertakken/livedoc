@@ -4,7 +4,8 @@
 // boxes outlined, and the caret in the box a press or Enter opens. The caret's text field holds the box's words, so
 // the browser's own keys, input methods, spelling and undo work in it; each change is told to the edits, which the
 // engine lays out and draws into the page. ↑ ↓ Home End move along the box's own lines as drawn. Escape, a press
-// outside or ⇥ leaves the box. Every gesture here is an Editor's: the person reaches Editing only as one.
+// outside or ⇥ leaves the box; focus moving into the shell's chrome keeps it, so a format reaches it ("Formatting").
+// Every gesture here is an Editor's: the person reaches Editing only as one.
 import {
   useRef,
   useState,
@@ -23,6 +24,7 @@ import {
   type TextBoxLaidOut,
 } from '@livedoc/pdf-documents';
 import { debugLog } from '@/lib/debug-log';
+import { inOfficeChrome } from '@/lib/office/office-chrome';
 import {
   caretLine,
   indexAtView,
@@ -32,6 +34,7 @@ import {
 } from '@/lib/pdf-document/pdf-text-caret';
 import type { PdfPageDrawer } from '@/lib/pdf-document/pdf-page-drawer';
 import { usePdfPageTextBoxes } from '@/lib/pdf-document/usePdfPageTextBoxes';
+import { usePdfTextCaretHold } from '@/lib/pdf-document/usePdfTextCaretHold';
 import { textEditKey, type PdfTextEdits } from '@/lib/pdf-document/usePdfTextEdits';
 import { track } from '@/lib/telemetry';
 import { PdfPageTextBoxes, textBoxName } from './PdfPageTextBoxes';
@@ -85,12 +88,29 @@ export function PdfPageTextEditing({
   // Whether the box open now was changed: its change is counted once.
   const typed = useRef(false);
 
-  if (!editing || !boxes) return null;
-
   const key = open ? textEditKey(index, open.box) : null;
   const words = open ? (edits.texts.get(key!) ?? open.box.runs) : [];
   const text = BoxText.plain(words);
   const laid = key ? (edits.laid.get(key) ?? open!.laid) : null;
+
+  // The box left with focus elsewhere: its words written, no caret.
+  const close = () => {
+    edits.settle();
+    setOpen(null);
+  };
+  usePdfTextCaretHold({
+    caret: edits.caret,
+    page: index,
+    box: editing ? (open?.box ?? null) : null,
+    laid,
+    start: selection.start,
+    end: selection.end,
+    field,
+    boxes: svg,
+    leave: close,
+  });
+
+  if (!editing || !boxes) return null;
   const shown = boxes.map((box) => {
     const each = edits.laid.get(textEditKey(index, box));
     return each ? laidOutBox(box, each) : box;
@@ -305,9 +325,12 @@ export function PdfPageTextEditing({
           })
         }
         onKeyDown={onKeyDown}
-        onBlur={() => {
-          edits.settle();
-          setOpen(null);
+        onBlur={(event) => {
+          if (inOfficeChrome(event.relatedTarget)) {
+            edits.settle();
+            return;
+          }
+          close();
         }}
         style={{
           left: `${((fieldAt?.x ?? 0) / width) * 100}%`,

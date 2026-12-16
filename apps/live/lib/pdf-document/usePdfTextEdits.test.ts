@@ -220,3 +220,44 @@ describe('the text boxes edited', () => {
     expect(second.told).toHaveLength(asked);
   });
 });
+
+// editing-text.md "Formatting": a box's format is set with its words, kept as it is typed in, shown to everyone, and a
+// box put back to its own words with no format holds no edit.
+describe('a box’s format', () => {
+  it('is told and written with its words, kept as typing goes on, and read back for everyone', () => {
+    const { engine, told } = engineAnswering();
+    const { doc, live } = liveOf(engine);
+    const view = hookOf(live);
+    const box = boxAt(3);
+    act(() =>
+      view.result.current.restyle(1, box, [{ text: 'Words', look: 3 }], { align: 'centre' }),
+    );
+    expect(told.at(-1)).toEqual([
+      { page: 1, lines: [[3]], text: [{ text: 'Words', look: 3 }], format: { align: 'centre' } },
+    ]);
+    act(() => view.result.current.edit(1, box, [{ text: 'Words!', look: 3 }]));
+    act(() => view.result.current.settle());
+    expect(PdfLiveChanges.textBoxEdits(doc)).toEqual([
+      {
+        page: 'p:6',
+        edit: TextBoxEntry.of([[3]], [{ text: 'Words!', look: 3 }], { align: 'centre' }),
+      },
+    ]);
+    // Another person's view of the same live changes.
+    const other = hookOf({ ...live, undo: null });
+    expect(other.result.current.formats.get(textEditKey(1, box))).toEqual({ align: 'centre' });
+  });
+
+  it('keeps an edit of a box whose words are its own but whose format is not, and none once both are', () => {
+    const { engine } = engineAnswering();
+    const { doc, live } = liveOf(engine);
+    const view = hookOf(live);
+    const box = boxAt(3);
+    act(() => view.result.current.restyle(1, box, box.runs, { lineSpacing: 2 }));
+    act(() => view.result.current.settle());
+    expect(PdfLiveChanges.textBoxEdits(doc)).toHaveLength(1);
+    act(() => view.result.current.restyle(1, box, box.runs, undefined));
+    act(() => view.result.current.settle());
+    expect(PdfLiveChanges.textBoxEdits(doc)).toEqual([]);
+  });
+});
