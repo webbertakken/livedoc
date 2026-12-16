@@ -13,6 +13,7 @@ import { loadGoogleFamilies } from '@/lib/document-fonts/google-families';
 import { googleFontLoads } from '@/lib/document-fonts/google-font-loading';
 import {
   fixedFontMenuEntries,
+  type FixedFontLayout,
   fontMenuActions,
   fontMenuEntries,
   fontShownAs,
@@ -34,8 +35,9 @@ export type OfficeFontFamily = {
   read: () => string | null;
   set: (family: string) => void;
   telemetryKind?: string;
-  // A fixed list the menu holds alone: its first family, a separator, the rest.
+  // A fixed list the menu holds alone: its first family (or `layout.leading` of them), a separator, the rest.
   families?: readonly string[];
+  layout?: FixedFontLayout;
   // Told as the menu opens, so the kind may load the families' faces.
   onOpen?: () => void;
 };
@@ -75,8 +77,9 @@ export function OfficeFontMenu({
     void loadGoogleFamilies(fonts);
   };
   const entries = useMemo(
-    () => (fixed ? fixedFontMenuEntries(fixed) : fontMenuEntries(recent, myFonts, statusOf)),
-    [fixed, recent, myFonts, statusOf],
+    () =>
+      fixed ? fixedFontMenuEntries(fixed, font.layout) : fontMenuEntries(recent, myFonts, statusOf),
+    [fixed, font.layout, recent, myFonts, statusOf],
   );
   const actions = useMemo(
     () =>

@@ -68,7 +68,7 @@ async function subsetOf(file: string, text: string): Promise<Uint8Array> {
 export async function pageFontsPdf(): Promise<Uint8Array<ArrayBuffer>> {
   const pdf = PDF.create();
   const page = pdf.addPage({ width: 612, height: 792 });
-  const line = 'Lora sets this line';
+  const line = 'A heading in Helvetica, set in Lora';
   const boldLine = 'Lora Bold sets this one';
   const lora = pdf.embedFont(await subsetOf('lora/files/lora-latin-400-normal.woff', line));
   const bold = pdf.embedFont(await subsetOf('lora/files/lora-latin-700-normal.woff', boldLine));

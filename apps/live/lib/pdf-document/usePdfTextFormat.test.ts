@@ -31,6 +31,7 @@ const box = { fragments: [3, 5], lines: [[3, 5]], runs: WORDS } as unknown as Te
 const LAID = {
   sizes: { 3: 12, 5: 12 },
   fonts: { 3: 'Helvetica', 5: 'Helvetica' },
+  pageFonts: [{ family: 'Helvetica' }, { family: 'Garamond', glyphs: 38 }],
   shape: { align: 'left', size: 12 },
 } as unknown as TextBoxLaidOut;
 
@@ -144,6 +145,18 @@ describe('the caret’s box formatted', () => {
     act(() => view.result.current.fontFamily!.set('Helvetica'));
     const [, , back] = edits.restyle.mock.calls[1]!;
     expect(back).toEqual(WORDS);
+  });
+
+  // editing-text.md "Formatting" (Font): the page's other fonts follow the own one, each saying its glyphs.
+  it('lists the page’s other fonts after the own one, with their glyphs, and sets a run in one', () => {
+    const { edits, view, place } = setUp();
+    place(0, 5);
+    const font = view.result.current.fontFamily!;
+    expect(font.families!.slice(0, 2)).toEqual(['Helvetica', 'Garamond']);
+    expect(font.layout).toEqual({ leading: 2, notes: { Garamond: '38 glyphs' } });
+    act(() => font.set('Garamond'));
+    const [, , text] = edits.restyle.mock.calls[0]!;
+    expect((text as BoxText)[0]).toEqual({ text: 'Hello', look: 3, format: { font: 'Garamond' } });
   });
 
   it('reads a chosen font, and nothing where the selection mixes two', () => {

@@ -51,7 +51,7 @@ const heading = async (engine: PdfEngine, words: string, font?: string): Promise
 };
 
 // Each subset holds its line's letters, .notdef, and the two parts Lora's composite i is built of.
-const LORA_GLYPHS = 14;
+const LORA_GLYPHS = 21;
 const LORA_BOLD_GLYPHS = 16;
 
 describe('a page’s own fonts', () => {
@@ -125,7 +125,7 @@ describe('a character an embedded subset lacks', () => {
   it('is set in a document font, though the subset draws it as its .notdef', async () => {
     const engine = await opened();
     const box = (await engine.pageTextBoxes(0))!.boxes.find(
-      (each) => each.text === 'Lora sets this line',
+      (each) => each.text === 'A heading in Helvetica, set in Lora',
     )!;
     const laid = await engine.layTextBox({
       page: 0,
