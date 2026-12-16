@@ -315,3 +315,47 @@ describe('a character the file’s font lacks', () => {
     await engine.close();
   });
 });
+
+// editing-text.md "Formatting" (Font): a run in a chosen family is set in its face, every character, no stand-in said;
+// a character the family lacks follows Missing glyphs, named after the family.
+describe('a run in a chosen font', () => {
+  const inFont = (
+    lines: readonly (readonly number[])[],
+    words: string,
+    look: number,
+    font: string,
+  ): TextBoxEdit => ({
+    page: 0,
+    lines,
+    text: BoxText.format(BoxText.of([{ text: words, look }]), 0, words.length, { font }),
+  });
+
+  it('is drawn in the family’s face, saying nothing, and its look’s own font is known', async () => {
+    const logs: string[] = [];
+    const engine = await createPdfEngine({
+      wasm: readerWasm(),
+      log: (line) => logs.push(line),
+      faces: markFaceFiles,
+    });
+    await engine.open(await textPdf(1));
+    const box = (await engine.pageTextBoxes(0))!.boxes[0]!;
+    const look = box.fragments[0]!;
+    const [own] = await engine.showTextEdits([edited(box.lines, 'Hello', look)]);
+    const plain = (await engine.drawPage(0, 1))!;
+    const [lora] = await engine.showTextEdits([inFont(box.lines, 'Hello', look, 'Lora')]);
+    expect(lora!.missing).toBe(0);
+    expect(lora!.answered).toBeUndefined();
+    expect(lora!.substitutes).toBeUndefined();
+    expect(lora!.fonts).toEqual({ [look]: 'Helvetica' });
+    expect(lora!.layout.lines[0]!.x).not.toEqual(own!.layout.lines[0]!.x);
+    expect(
+      differences(plain, (await engine.drawPage(0, 1))!, [0, 0, 0, 0]).outside,
+    ).toBeGreaterThan(0);
+    expect(logs.filter((line) => line.startsWith('[pdf] glyph-missing'))).toEqual([]);
+    // A Greek letter Lora's Latin faces lack falls to the mark faces, said as Lora's.
+    const greek = await engine.layTextBox(inFont(box.lines, 'aΩ', look, 'Lora'));
+    expect(greek!.answered).toEqual({ script: 1 });
+    expect(greek!.substitutes).toEqual([{ font: 'Lora', family: 'Noto Sans' }]);
+    await engine.close();
+  });
+});

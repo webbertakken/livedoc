@@ -13,7 +13,10 @@ import { BOX_FACE_RANGES } from './box-face-ranges';
 import { MARK_FACE_DATA } from './mark-face-data';
 
 /** Which step of the chain answered a character, or `none` where no face holds it. */
-export type GlyphAnswer = 'family' | 'substitute' | 'default' | 'script' | 'none';
+export type GlyphAnswer = 'chosen' | 'family' | 'substitute' | 'default' | 'script' | 'none';
+
+/** What a run and its box choose of the chain: a family every character is set in, and the box's default family. */
+export type BoxFaceChoice = { readonly font?: string; readonly fallback?: string };
 
 /** The subsets of the document fonts a box is set in, in the order a character is looked for. */
 export const BOX_FACE_SUBSETS = ['latin', 'latin-ext'] as const;
@@ -160,12 +163,19 @@ function scriptFiles(bold: boolean): BoxFaceFile[] {
 
 const scriptChains = new Map<boolean, BoxFaceStep>();
 
+/** A served family by name, or its stand-in where it is not served. */
+const servedAs = (name: string): DocumentFont | undefined => {
+  const font = DocumentFonts.find(name);
+  return font?.served ? font : DocumentFonts.find(font?.standIn ?? '');
+};
+
 export const BoxFaces = {
   /**
    * The steps a character the file's font lacks is looked for in: the same family where LiveDoc serves it, its
-   * stand-in, the default family, then the mark faces; a step that names the family of one before it is left out.
+   * stand-in, the default family (the box's fallback where it has one), then the mark faces; a step that names the
+   * family of one before it is left out. A run in a chosen family looks there first, for every character.
    */
-  chain: (name: FileFontName): readonly BoxFaceStep[] => {
+  chain: (name: FileFontName, choice: BoxFaceChoice = {}): readonly BoxFaceStep[] => {
     const { bold, italic } = name;
     const font = catalogued(name.family);
     const steps: BoxFaceStep[] = [];
@@ -173,10 +183,10 @@ export const BoxFaces = {
       if (!served?.served || steps.some((step) => step.family === served.name)) return;
       steps.push({ answer, family: served.name, files: familyFiles(served, bold, italic) });
     };
-    if (font?.served) add('family', font);
+    if (choice.font) add('chosen', servedAs(choice.font));
+    else if (font?.served) add('family', font);
     else if (font?.standIn) add('substitute', DocumentFonts.find(font.standIn));
-    const fallback = DocumentFonts.find(DOCUMENT_DEFAULT_FONT)!;
-    add('default', fallback.served ? fallback : DocumentFonts.find(fallback.standIn ?? ''));
+    add('default', servedAs(choice.fallback ?? DOCUMENT_DEFAULT_FONT));
     let script = scriptChains.get(bold);
     if (!script) {
       script = { answer: 'script', family: 'Noto Sans', files: scriptFiles(bold) };

@@ -50,6 +50,11 @@ import {
 } from '@/lib/ui-scale';
 import { setUiScalePreview } from '@/lib/ui-scale-preview';
 import {
+  PDF_DEFAULT_FONT_CHOICES,
+  pdfDefaultFont,
+  withPdfDefaultFont,
+} from '@/lib/pdf-document/pdf-default-font';
+import {
   readWhiteboardDockPosition,
   withWhiteboardDockPosition,
   type WhiteboardDockPosition,
@@ -199,6 +204,16 @@ export type SettingsChoiceRowSpec = RowBase & {
   event: { category: TelemetryCategory; changed: string };
 };
 
+// More options than a segmented control holds (a font): the shared select. One 'Changed' event naming the setting,
+// never the option chosen.
+export type SettingsSelectRowSpec = RowBase & {
+  kind: 'select';
+  options: { id: string; label: string }[];
+  read: (prefs: UserPreferences) => string;
+  write: (prefs: UserPreferences, next: string) => UserPreferences;
+  event: { category: TelemetryCategory; changed: string };
+};
+
 export type SettingsSliderRowSpec = RowBase & {
   kind: 'slider';
   min: number;
@@ -302,6 +317,7 @@ export type SettingsPlacementDefaultRowSpec = RowBase & {
 export type SettingsRowSpec =
   | SettingsToggleRowSpec
   | SettingsChoiceRowSpec
+  | SettingsSelectRowSpec
   | SettingsSliderRowSpec
   | SettingsAppearanceRowSpec
   | SettingsTokensRowSpec
@@ -883,6 +899,20 @@ export const SETTINGS_CATEGORIES: SettingsCategorySpec[] = [
         read: (p) => p.pdfHighlightFields !== false,
         write: (p, v) => ({ ...p, pdfHighlightFields: v }),
         event: { category: 'Pdf', on: 'FieldHighlightOn', off: 'FieldHighlightOff' },
+      },
+      {
+        // editing-text.md "Formatting": the Default font, Arimo until changed, one of the Font control's families.
+        kind: 'select',
+        key: 'pdfDefaultFont',
+        keywords: 'default font family typeface pdf text box missing glyphs fallback',
+        section: 'PDF Documents',
+        label: 'Default Font',
+        description:
+          'The font for characters a PDF’s own font can’t draw, in the text boxes you change.',
+        options: PDF_DEFAULT_FONT_CHOICES.map((font) => ({ id: font, label: font })),
+        read: pdfDefaultFont,
+        write: withPdfDefaultFont,
+        event: { category: 'Pdf', changed: 'DefaultFont' },
       },
       {
         // fields.md "Filling" (remembered entries): off until turned on; the two rows beneath it only while on.

@@ -2,6 +2,8 @@
 // the fragment it takes its look from, and what a box changes of what was measured. A format put back to the
 // fragment's own is no format, so a run or a box with nothing changed holds none. Read as they arrive, since they
 // come from other people's browsers: a format outside its limits is refused. Pure: plain values only.
+import { DOCUMENT_DEFAULT_FONT, DocumentFonts } from '@livedoc/document';
+import { MarkFonts } from './mark-fonts';
 import type { BoxAlign } from './text-box-shape';
 
 /** The least and the most a run's size may be, in points. */
@@ -44,6 +46,8 @@ export type RunFormat = {
   readonly spacing?: number;
   /** Per cent, never 100. */
   readonly scale?: number;
+  /** A served family of the document fonts' menu, as the catalogue spells it: every character drawn in its face. */
+  readonly font?: string;
 };
 
 /** What a box changes of what was measured. */
@@ -54,6 +58,8 @@ export type BoxFormat = {
   /** Points between paragraphs, before and after each. */
   readonly before?: number;
   readonly after?: number;
+  /** The family standing for the default one in Missing glyphs: a served family of the menu, never Arimo. */
+  readonly fallback?: string;
 };
 
 /** A change to a format: a value sets it, null takes it away. */
@@ -80,6 +86,9 @@ export type RunSetting = {
 const COLOUR = /^#[0-9a-f]{6}$/i;
 const ALIGNS: ReadonlySet<string> = new Set<BoxAlign>(['left', 'centre', 'right', 'justified']);
 const SCRIPTS: ReadonlySet<string> = new Set<TextScript>(['super', 'sub']);
+
+/** (default) The family a box falls back to with no fallback of its own: the default family as LiveDoc draws it. */
+export const PDF_TEXT_DEFAULT_FAMILY = DocumentFonts.drawnIn(DOCUMENT_DEFAULT_FONT)!;
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -111,6 +120,7 @@ const RUN_FIELDS: Readonly<Record<keyof RunFormat, Field>> = {
     read: (value) => (within(value, PDF_TEXT_SCALE_MIN, PDF_TEXT_SCALE_MAX) ? value : null),
     own: 100,
   },
+  font: { read: MarkFonts.of },
 };
 
 const BOX_FIELDS: Readonly<Record<keyof BoxFormat, Field>> = {
@@ -127,6 +137,7 @@ const BOX_FIELDS: Readonly<Record<keyof BoxFormat, Field>> = {
     read: (value) => (within(value, 0, PDF_TEXT_PARAGRAPH_SPACING_MAX) ? value : null),
     own: 0,
   },
+  fallback: { read: MarkFonts.of },
 };
 
 /** A format read field by field: undefined where it holds nothing, null where a field is unknown or out of bounds. */

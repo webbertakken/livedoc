@@ -166,6 +166,15 @@ export const APPEARANCE_SETTINGS = settingsStack('Appearance Settings', 'How the
     'Remember Numbers',
     'Remembered PDF form entries made only of numbers kept too, from Settings.',
   ),
+  {
+    category: 'Pdf',
+    action: 'Changed',
+    typeIn: (type) => type === 'DefaultFont',
+    title: 'PDF Default Font',
+    blurb:
+      'The font for characters a PDF\u2019s own font can\u2019t draw, in the text boxes a person changes.',
+    rising: 'neutral',
+  },
   changed('PanelOpacity', 'Panel Opacity', 'The panels\u2019 transparency slider.', true),
   changed('UiScale', 'UI Scale', 'The panels, toolbar and corner buttons\u2019 size slider.', true),
   changed('UiScalePanels', 'Panel Scale', 'The panels\u2019 own size slider.', true),

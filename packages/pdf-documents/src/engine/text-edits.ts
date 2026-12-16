@@ -23,6 +23,7 @@ import {
   lookFonts,
   shownFontName,
   type CharacterFace,
+  type CharacterChoices,
   type LookFont,
 } from './box-characters';
 import { outOfFrame, type TextFragment } from '../text-fragment';
@@ -280,7 +281,14 @@ export function boxFaceNeeds(
     const read = readEdit(file, edit);
     if (!read) continue;
     file.withPage(edit.page, (page) => {
-      const answered = answerCharacters(file, lookFonts(file, page), read.text, read.looks, rack);
+      const answered = answerCharacters(
+        file,
+        lookFonts(file, page),
+        read.text,
+        read.looks,
+        rack,
+        choicesOf(edit),
+      );
       for (const each of answered?.wanted ?? []) wanted.add(each);
       answered?.faces.forEach((face, at) => {
         if (face.kind !== 'face') return;
@@ -293,20 +301,29 @@ export function boxFaceNeeds(
   return { wanted, used };
 }
 
+/** What an edit's characters choose of their chains: each run's font, and the box's fallback. */
+const choicesOf = (edit: TextBoxEdit): CharacterChoices => ({
+  fonts: BoxText.formats(edit.text).map((format) => format?.font),
+  fallback: edit.format?.fallback,
+});
+
 /** How the characters a box's own fonts lack were answered: each answer's count, and the faces that stand in. */
 function answersOf(
   answered: readonly CharacterFace[],
   missing: readonly boolean[],
   looks: readonly number[],
   fontOf: (look: number) => LookFont | null,
+  chosen: readonly (string | undefined)[],
 ): Pick<TextBoxLaidOut, 'answered' | 'substitutes'> {
   const counts: Partial<Record<GlyphAnswer, number>> = {};
   const substitutes = new Map<string, FontSubstitute>();
   answered.forEach((face, at) => {
     if (face.kind === 'own') return;
     const answer: GlyphAnswer = face.kind === 'face' && !missing[at] ? face.step.answer : 'none';
+    // A chosen family drawing its run is no stand-in; a character it lacks names it in the notice.
+    if (answer === 'chosen') return;
     counts[answer] = (counts[answer] ?? 0) + 1;
-    const font = shownFontName(fontOf(looks[at]!)?.name.family ?? '');
+    const font = chosen[at] ?? shownFontName(fontOf(looks[at]!)?.name.family ?? '');
     const family = answer === 'none' ? null : (face as { step: BoxFaceStep }).step.family;
     substitutes.set(`${font}:${family}`, { font, family });
   });
@@ -336,7 +353,8 @@ export function layTextEdit(
   const chars: Characters = { text, looks, formats, settings, own };
   return file.withPage(edit.page, (page) => {
     const fontOf = lookFonts(file, page);
-    const answered = answerCharacters(file, fontOf, text, looks, supply?.rack ?? null);
+    const choices = choicesOf(edit);
+    const answered = answerCharacters(file, fontOf, text, looks, supply?.rack ?? null, choices);
     if (!answered) return null;
     const measured = measure(file, fontOf, text, looks, answered.faces, byAt, settings, supply);
     // A line's glyphs reach past their ink by their side bearings: the box is as wide as its widest line set as it was.
@@ -356,13 +374,19 @@ export function layTextEdit(
     const layout = BoxLayout.lay(text, measured.glyphs, shape, edit.format);
     const missing = measured.missing.filter(Boolean).length;
     const sizes = Object.fromEntries(known.flat().map((fragment) => [fragment.at, fragment.size]));
+    const fonts = Object.fromEntries(
+      known
+        .flat()
+        .map((fragment) => [fragment.at, shownFontName(fontOf(fragment.at)?.name.family ?? '')]),
+    );
     return {
       laidOut: {
         shape,
         layout,
         missing,
         sizes,
-        ...answersOf(answered.faces, measured.missing, looks, fontOf),
+        fonts,
+        ...answersOf(answered.faces, measured.missing, looks, fontOf, choices.fonts),
       },
       held: {
         remove: known.flat().map((fragment) => fragment.at),

@@ -12,6 +12,7 @@ const TOGGLES = ALL_ROWS.filter((r) => r.kind === 'toggle');
 const SWITCHES = TOGGLES;
 const CHOICES = ALL_ROWS.filter((r) => r.kind === 'choice');
 const SLIDERS = ALL_ROWS.filter((r) => r.kind === 'slider');
+const SELECTS = ALL_ROWS.filter((r) => r.kind === 'select');
 const BOTH_CONTEXTS = [
   { emailEnabled: true, signedIn: true },
   { emailEnabled: true, signedIn: false },
@@ -20,11 +21,12 @@ const BOTH_CONTEXTS = [
 ];
 
 // Every row that reads and writes a preference, whatever its control.
-const PREF_BACKED = [...TOGGLES, ...CHOICES, ...SLIDERS];
+const PREF_BACKED = [...TOGGLES, ...CHOICES, ...SELECTS, ...SLIDERS];
 
 function tokensOf(row: SettingsRowSpec): string[] {
   if (row.kind === 'toggle') return [row.event.on, row.event.off];
-  if (row.kind === 'choice' || row.kind === 'slider') return [row.event.changed];
+  if (row.kind === 'choice' || row.kind === 'select' || row.kind === 'slider')
+    return [row.event.changed];
   return [];
 }
 

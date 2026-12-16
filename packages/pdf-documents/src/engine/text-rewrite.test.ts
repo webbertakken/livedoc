@@ -140,6 +140,23 @@ describe('rewriting edited text boxes', () => {
     expect(Buffer.from(again.bytes).equals(Buffer.from(written.bytes))).toBe(true);
   });
 
+  // editing-text.md "Formatting" (Font): a run in a chosen family is written in its face, a subset of what it uses.
+  it('writes a run in a chosen font in that family’s face', async () => {
+    const stored = await textPdf(1);
+    reader.open(stored);
+    const box = reader.pageTextBoxes(0)!.boxes[0]!;
+    reader.close();
+    const [page] = await pageNamesOf(stored);
+    const text = BoxText.format(BoxText.of([{ text: 'Hello', look: box.fragments[0]! }]), 0, 5, {
+      font: 'Lora',
+    });
+    const written = await rewritten(stored, [
+      { page: page!, edit: TextBoxEntry.of(box.lines, text) },
+    ]);
+    expect(written.faces).toEqual(['lora/files/lora-latin-400-normal.woff']);
+    expect(textOf(written.bytes, 0)).toContain('Hello');
+  });
+
   it('sets a character no document font holds in the mark faces', async () => {
     const stored = await textPdf(1);
     const written = await rewritten(stored, [await edited(stored, 'aΩb')]);

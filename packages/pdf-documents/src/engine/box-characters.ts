@@ -1,7 +1,13 @@
 // Which font each character of a text box is drawn in (docs/specs/035-pdf-documents/editing-text.md "Missing glyphs"):
 // its look's own font where that has a glyph for it, else the first face of the look's chain that holds it, else
 // none, never handed to the reader. A look's chain is read from its font's name, weight and slant.
-import { BoxFaces, FileFontNames, type BoxFaceStep, type FileFontName } from '../box-faces';
+import {
+  BoxFaces,
+  FileFontNames,
+  type BoxFaceChoice,
+  type BoxFaceStep,
+  type FileFontName,
+} from '../box-faces';
 import type { BoxFaceRack } from './box-face-rack';
 import { matrixOf } from './object-matrix';
 import type { ReaderFile } from './reader-file';
@@ -24,6 +30,12 @@ export type LookFont = {
   readonly scale: number;
   readonly name: FileFontName;
   readonly steps: readonly BoxFaceStep[];
+};
+
+/** What a box's characters choose of their chains: each one's run's font, and the box's fallback family. */
+export type CharacterChoices = {
+  readonly fonts: readonly (string | undefined)[];
+  readonly fallback?: string;
 };
 
 /** How a character is drawn: in its look's font, in a face of its chain, or not at all. */
@@ -111,7 +123,8 @@ export function lookFonts(file: ReaderFile, page: number): (look: number) => Loo
 
 /**
  * Each character's face: its look's own where that draws it (white space always), else the first face of its chain
- * that holds it; with no rack, none. Null where a look is no text.
+ * that holds it; with no rack, none. A character of a run in a chosen font is never its look's own, but a line break.
+ * Null where a look is no text.
  */
 export function answerCharacters(
   file: ReaderFile,
@@ -119,18 +132,38 @@ export function answerCharacters(
   text: string,
   looks: readonly number[],
   rack: BoxFaceRack | null,
+  choices: CharacterChoices = { fonts: [] },
 ): AnsweredCharacters | null {
   const { p } = file;
   const width = file.alloc(4);
   const owns = new Map<string, boolean>();
+  const chains = new Map<string, readonly BoxFaceStep[]>();
   const faces: CharacterFace[] = [];
   const wanted = new Set<string>();
+  /** The face of the look's chain, as the character's run chooses it, that holds `unit`. */
+  const inFaces = (look: number, font: LookFont, unit: number, chosen: string | undefined) => {
+    const choice: BoxFaceChoice = { font: chosen, fallback: choices.fallback };
+    const key = `${look}:${chosen ?? ''}`;
+    let steps = chosen || choices.fallback ? chains.get(key) : font.steps;
+    if (!steps) {
+      steps = BoxFaces.chain(font.name, choice);
+      chains.set(key, steps);
+    }
+    const answer = rack ? rack.answer(steps, unit) : null;
+    if (answer && 'wanted' in answer) wanted.add(answer.wanted);
+    faces.push(answer && 'file' in answer ? { kind: 'face', ...answer } : { kind: 'none' });
+  };
   try {
     for (let at = 0; at < text.length; at += 1) {
       const look = looks[at]!;
       const font = fontOf(look);
       if (!font) return null;
       const unit = text.charCodeAt(at);
+      const chosen = choices.fonts[at];
+      if (chosen && text[at] !== '\n') {
+        inFaces(look, font, unit, chosen);
+        continue;
+      }
       const key = `${look}:${unit}`;
       if (!owns.has(key)) {
         const pair = unit >= 0xd800 && unit <= 0xdfff;
@@ -147,9 +180,7 @@ export function answerCharacters(
         faces.push({ kind: 'own' });
         continue;
       }
-      const answer = rack ? rack.answer(font.steps, unit) : null;
-      if (answer && 'wanted' in answer) wanted.add(answer.wanted);
-      faces.push(answer && 'file' in answer ? { kind: 'face', ...answer } : { kind: 'none' });
+      inFaces(look, font, unit, undefined);
     }
     return { faces, wanted };
   } finally {
