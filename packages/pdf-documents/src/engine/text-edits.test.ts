@@ -271,6 +271,30 @@ describe('a character the file’s font lacks', () => {
     await engine.close();
   });
 
+  // A later set of edits is never overtaken by an earlier one still reading its faces: the page shows the last.
+  it('shows the edits asked for last, though an earlier set waits on a face', async () => {
+    let release: () => void = () => undefined;
+    const held = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    const engine = await createPdfEngine({
+      wasm: readerWasm(),
+      faces: async (file) => {
+        await held;
+        return markFaceFiles(file);
+      },
+    });
+    await engine.open(await textPdf(1));
+    const box = (await engine.pageTextBoxes(0))!.boxes[0]!;
+    const plain = (await engine.drawPage(0, 1))!;
+    const typed = engine.showTextEdits([edited(box.lines, 'aőb', box.fragments[0]!)]);
+    const undone = engine.showTextEdits([]);
+    release();
+    await Promise.all([typed, undone]);
+    expect(differences(plain, (await engine.drawPage(0, 1))!, [0, 0, 0, 0]).outside).toBe(0);
+    await engine.close();
+  });
+
   it('is left out and counted where no face holds it or its face does not load', async () => {
     const logs: string[] = [];
     const engine = await createPdfEngine({

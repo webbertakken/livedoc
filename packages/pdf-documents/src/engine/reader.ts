@@ -116,10 +116,6 @@ export class PdfReader {
     this.file.marksHidden = new Set(ids);
   }
 
-  /**
-   * The text boxes typed in, laid out and drawn into its pages from now on (editing-text.md "Typing"); each laid out,
-   * null for one whose page or fragments are not there.
-   */
   /** Sets text boxes' missing characters in the faces `rack` reads. */
   useFaces(rack: BoxFaceRack): void {
     this.faces = rack;
@@ -130,6 +126,10 @@ export class PdfReader {
     return this.faces ? boxFaceNeeds(this.file, edits, this.faces).wanted : new Set();
   }
 
+  /**
+   * The text boxes typed in, laid out and drawn into its pages from now on (editing-text.md "Typing"); each laid out,
+   * null for one whose page or fragments are not there.
+   */
   showTextEdits(edits: readonly TextBoxEdit[]): (TextBoxLaidOut | null)[] {
     const held = new Map<number, HeldTextEdit[]>();
     this.file.textEdits = new Map();

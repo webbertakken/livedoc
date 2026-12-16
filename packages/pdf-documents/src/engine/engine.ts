@@ -1,14 +1,7 @@
 // The engine over a started reader (docs/specs/035-pdf-documents/security.md "The boundary"): one reader and one
 // writer behind the one interface. It holds one open stored file.
 import type { PDF } from '@libpdf/core';
-import type {
-  BakeResult,
-  PageInfo,
-  PdfEngine,
-  PdfEngineLog,
-  PdfOpened,
-  TextBoxEdit,
-} from '../engine-contract';
+import type { BakeResult, PageInfo, PdfEngine, PdfEngineLog, PdfOpened } from '../engine-contract';
 import { byteRangeRuns, FileSignature, type SignatureCheck } from '../file-signature';
 import { FieldTabOrder } from '../field-tab-order';
 import { DARK_PAGES_LOG_EVERY, PDF_MAX_SIGNATURES_CHECKED } from '../limits';
@@ -18,7 +11,6 @@ import { StampPictureBytes } from '../custom-stamp';
 import { bakeChanges } from './bake';
 import { bakeLiveChanges } from './bake-live-changes';
 import { textRewriteBy } from './text-rewrite';
-import { BoxFaceRack } from './box-face-rack';
 import { appendPdf } from './append-pdf';
 import { exportComments } from './comments-export';
 import { importComments, type ImportPage } from './comments-import';
@@ -28,6 +20,7 @@ import { cutPages } from './cut-pages';
 import { flatten } from './flatten';
 import { readThreads } from './read-threads';
 import { PdfReader, type Pdfium } from './reader';
+import { ShownTextEdits } from './shown-text-edits';
 import type { FieldsShown } from './show-fields';
 import { signerCertificateBytes, signerOf } from './signer';
 import { checkSignatures, signedContent } from './check-signature';
@@ -54,16 +47,6 @@ export function pdfEngineOver(
   faces: MarkFaceSource | null = null,
 ): PdfEngine {
   const reader = new PdfReader(pdfium);
-  // editing-text.md "Missing glyphs": the faces a box's characters its file's fonts lack are set in, read once each.
-  const boxFaces = new BoxFaceRack(faces, log);
-  reader.useFaces(boxFaces);
-  /** Reads every face the edits' characters ask for, round by round, until each is answered or left out. */
-  const readBoxFaces = async (edits: readonly TextBoxEdit[]) => {
-    for (let wanted = reader.boxFacesWanted(edits); wanted.size > 0;) {
-      await boxFaces.load(wanted);
-      wanted = reader.boxFacesWanted(edits);
-    }
-  };
   /** An answer on its way out: what was held back in reading it is logged, once a call (security.md "The boundary"). */
   const said = <T>(answer: T): T => {
     for (const [what, count] of reader.takeClamped())
@@ -113,8 +96,8 @@ export function pdfEngineOver(
   let view: { key: string; reader: PdfReader | null; layered: boolean } | null = null;
   // The file's own marks the pages are drawn without (marks.md "Changing a mark"), for every reader that draws them.
   let marksHidden: readonly string[] = [];
-  // The text boxes typed in (editing-text.md "Typing"), drawn by both readers.
-  let textEdits: readonly TextBoxEdit[] = [];
+  // The text boxes typed in and the faces they are set in, drawn by both readers.
+  const textEdits = new ShownTextEdits(reader, faces, log);
   // The values people filled in, drawn into the fields by every reader that draws the pages (fields.md "Filling").
   let fieldValues: readonly FieldValue[] = [];
   // The values of the picture fields, drawn from the copy, and the bytes of each picture they name that was handed in.
@@ -198,11 +181,10 @@ export function pdfEngineOver(
             : '[pdf] field-pictures-failed',
         );
       const drawer = copy?.bytes ? new PdfReader(pdfium) : null;
-      drawer?.useFaces(boxFaces);
       const read = drawer?.open(copy!.bytes!, password ?? '');
       if (drawer && read?.ok) {
         drawer.hideMarks(marksHidden);
-        drawer.showTextEdits(textEdits);
+        textEdits.drawnBy(drawer);
         drawer.showFieldValues(drawnByReaders(), await orderOf());
         view = { key, reader: drawer, layered: copy!.layered };
         if (copy!.layered) log(`[pdf] layer-view hidden=${layers!.length}`);
@@ -226,7 +208,7 @@ export function pdfEngineOver(
     // Another file hides none of its marks until asked.
     marksHidden = [];
     reader.hideMarks(marksHidden);
-    textEdits = [];
+    textEdits.forget();
     fieldValues = [];
     pictureValues = [];
     pictureBytes = new Map();
@@ -323,27 +305,8 @@ export function pdfEngineOver(
         log(`[pdf] boxes source=${read.source} page=${index + 1} count=${read.boxes.length}`);
       return read;
     },
-    showTextEdits: async (edits) => {
-      await readBoxFaces(edits);
-      textEdits = [...edits];
-      const laid = reader.showTextEdits(textEdits);
-      view?.reader?.showTextEdits(textEdits);
-      const missing = laid.reduce((sum, each) => sum + (each?.missing ?? 0), 0);
-      log(
-        `[pdf] text-edits count=${laid.length} gone=${laid.filter((each) => !each).length} missing=${missing}`,
-      );
-      const answered = new Map<string, number>();
-      for (const each of laid)
-        for (const [answer, count] of Object.entries(each?.answered ?? {}))
-          answered.set(answer, (answered.get(answer) ?? 0) + (count ?? 0));
-      for (const [answer, count] of answered)
-        log(`[pdf] glyph-missing count=${count} answered=${answer}`);
-      return laid;
-    },
-    layTextBox: async (edit) => {
-      await readBoxFaces([edit]);
-      return said(reader.layTextBox(edit));
-    },
+    showTextEdits: (edits) => textEdits.show(edits, () => view?.reader),
+    layTextBox: async (edit) => said(await textEdits.lay(edit)),
     textLookAt: async (index, at) => said(reader.textLookAt(index, at)),
     selectText: async (index, from, to) => said(reader.selectText(index, from, to)),
     fileMarks: async (index) => said(reader.fileMarks(index)),
