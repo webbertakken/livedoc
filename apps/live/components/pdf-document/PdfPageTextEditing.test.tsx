@@ -62,7 +62,14 @@ const box = (first: number, readable = true): TextBox => ({
 const DRAWER = {} as PdfPageDrawer;
 
 function editsOf(over: Partial<PdfTextEdits> = {}): PdfTextEdits {
-  return { drawings: new Map(), laid: new Map(), texts: new Map(), edit: vi.fn(), ...over };
+  return {
+    drawings: new Map(),
+    laid: new Map(),
+    texts: new Map(),
+    edit: vi.fn(),
+    settle: vi.fn(),
+    ...over,
+  };
 }
 
 async function shown(boxes: readonly TextBox[], edits = editsOf(), laid = laidOf(WORDS)) {
@@ -173,8 +180,10 @@ describe('a text box in Editing', () => {
     expect(field.selectionStart).toBe(2);
   });
 
+  // editing-text.md "Together": the words typed are written as the caret leaves the box.
   it('opens at Enter with the caret at its end, and leaves at Escape, the box focused again', async () => {
-    const { view, field, outline } = await shown([box(3)]);
+    const edits = editsOf();
+    const { view, field, outline } = await shown([box(3)], edits);
     outline(3).focus();
     await act(async () => {
       fireEvent.keyDown(outline(3), { key: 'Enter' });
@@ -184,6 +193,7 @@ describe('a text box in Editing', () => {
     fireEvent.keyDown(field, { key: 'Escape' });
     expect(view.container.querySelector('[data-pdf-text-caret]')).toBeNull();
     expect(document.activeElement).toBe(outline(3));
+    expect(edits.settle).toHaveBeenCalled();
   });
 
   it('outlines a box typed in where its lines now lie, and opens it with its words as typed', async () => {

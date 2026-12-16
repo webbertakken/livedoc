@@ -18,7 +18,8 @@ rule is a test with a named rejection. The research is [Security](../../research
 
 - **A PDF's bytes are parsed only inside WebAssembly, in a worker thread.** A parser fault is a trap in a sandbox,
   never memory corruption in the page, and a slow file blocks no frame. The api Worker is the same boundary on the
-  server; the room never parses a PDF.
+  server; the room parses one only to check a Participant's signed file, and rewrites an edited text box in the
+  reader's WebAssembly there too ([Signing](signing.md#the-signed-file-is-checked-by-the-room)).
 - **Nothing from a file reaches the DOM as markup.** Text is set as text, a picture is pixels the engine decoded, a
   link is a filtered address, a name is shown as a string. No file's string is ever a selector, a URL to fetch, a
   file path or a format string.

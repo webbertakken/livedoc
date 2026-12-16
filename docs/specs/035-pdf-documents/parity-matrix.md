@@ -14,13 +14,13 @@ A row is done when it reads **built** (with its test) or **left out** (with Webb
 
 | Status                                             | Means                                                                            | Rows |
 | -------------------------------------------------- | -------------------------------------------------------------------------------- | ---- |
-| `specified`                                        | In, by the spec named                                                            | 71   |
+| `specified`                                        | In, by the spec named                                                            | 70   |
 | `specified, in part`                               | In, but for the part its rule names as left out                                  | 35   |
 | `left out (<ruling>)`                              | Not built, by the ruling or fork named                                           | 160  |
 | `not a function`                                   | Not a function of a PDF: installing, updating and troubleshooting Acrobat itself | 54   |
 | `built (<test>)`                                   | Built, with the test that proves it                                              | 58   |
 | `built, in part (<test>)`                          | Built, but for the part its rule names as left out                               | 16   |
-| `built so far: <what> (<test>); the rest: Phase N` | The part named is built and proven; the rest lands in the phase named            | 9    |
+| `built so far: <what> (<test>); the rest: Phase N` | The part named is built and proven; the rest lands in the phase named            | 10   |
 
 - Left out, by ruling: 7 `left out (C4)`, 1 `left out (F10)`, 1 `left out (F12)`, 50 `left out (F14)`, 101 `left out (F5)`.
 - **C4, F5 and F14 are ruled** (Webber, 2026-11-21): the reference is this inventory, and Acrobat's far tools are left
@@ -173,15 +173,15 @@ A row is done when it reads **built** (with its test) or **left out** (with Webb
 
 ## Edit text
 
-| Topic                                     | Rule                                                                   | Mode    | Status             | Spec                                             |
-| ----------------------------------------- | ---------------------------------------------------------------------- | ------- | ------------------ | ------------------------------------------------ |
-| Add new text                              | A new text box, in the default font                                    | Editing | specified          | [Editing text](editing-text.md#boxes-as-objects) |
-| Change, replace, or delete text           | Type, delete and replace in a text box, reflowed inside it             | Editing | specified          | [Editing text](editing-text.md#typing)           |
-| Format text                               | Font, size, weight, colour, alignment, spacing, scale                  | Editing | specified          | [Editing text](editing-text.md#formatting)       |
-| Adjust text boxes                         | Move, resize, rotate, split and join text boxes                        | Editing | specified          | [Editing text](editing-text.md#boxes-as-objects) |
-| Set default fonts                         | The default font for new text and for characters a file's font lacks   | Editing | specified          | [Editing text](editing-text.md#formatting)       |
-| Edit numbered or bulleted lists           | Bulleted and numbered items continue, renumber and indent              | Editing | specified          | [Editing text](editing-text.md#typing)           |
-| Check spellings and manage accepted words | The browser's spelling while typing; a document-wide check is left out | Editing | specified, in part | [Editing text](editing-text.md#typing)           |
+| Topic                                     | Rule                                                                   | Mode    | Status                                                                                                                                                                                        | Spec                                             |
+| ----------------------------------------- | ---------------------------------------------------------------------- | ------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------ |
+| Add new text                              | A new text box, in the default font                                    | Editing | specified                                                                                                                                                                                     | [Editing text](editing-text.md#boxes-as-objects) |
+| Change, replace, or delete text           | Type, delete and replace in a text box, reflowed inside it             | Editing | built so far: typed and reflowed, shared live, undone and written into every bake (`usePdfTextEdits.test.ts`, `text-rewrite.test.ts`, `pdf-document-text-typing.spec.ts`); the rest: Phase 12 | [Editing text](editing-text.md#typing)           |
+| Format text                               | Font, size, weight, colour, alignment, spacing, scale                  | Editing | specified                                                                                                                                                                                     | [Editing text](editing-text.md#formatting)       |
+| Adjust text boxes                         | Move, resize, rotate, split and join text boxes                        | Editing | specified                                                                                                                                                                                     | [Editing text](editing-text.md#boxes-as-objects) |
+| Set default fonts                         | The default font for new text and for characters a file's font lacks   | Editing | specified                                                                                                                                                                                     | [Editing text](editing-text.md#formatting)       |
+| Edit numbered or bulleted lists           | Bulleted and numbered items continue, renumber and indent              | Editing | specified                                                                                                                                                                                     | [Editing text](editing-text.md#typing)           |
+| Check spellings and manage accepted words | The browser's spelling while typing; a document-wide check is left out | Editing | specified, in part                                                                                                                                                                            | [Editing text](editing-text.md#typing)           |
 
 ## Edit images or objects
 

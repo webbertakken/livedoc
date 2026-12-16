@@ -256,6 +256,7 @@ export {
 } from './text-boxes';
 export { BoxText, type BoxRun } from './box-text';
 export { TextBoxShape, type BoxAlign } from './text-box-shape';
+export { ObjectKey, ObjectName, TextBoxEntry, type TextBoxEntryRun } from './text-box-entry';
 export {
   BoxLayout,
   PDF_TEXT_ASCENT_EM,

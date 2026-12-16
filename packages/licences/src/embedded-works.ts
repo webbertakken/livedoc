@@ -26,8 +26,10 @@ const WEBP_WASM = /^webp_(enc|dec)(_simd)?\.[\w-]+\.wasm$/;
 const HARFBUZZ_WASM = /^(harfbuzz(\.[\w-]+)?|[\da-f]+-harfbuzz)\.wasm$/;
 // The function wrapper Emscripten would compile at run time for HarfBuzz, prebuilt for a Worker: Emscripten's own.
 const HARFBUZZ_WRAPPER_WASM = /^[\da-f]+-harfbuzz-wrapper-vi\.wasm$/;
-// The PDF engine's reader (docs/specs/035-pdf-documents/security.md "The boundary"), as the editor's build emits it.
-const PDFIUM_WASM = /^pdfium\.[\w-]+\.wasm$/;
+// The PDF engine's reader (docs/specs/035-pdf-documents/security.md "The boundary"), as the editor's build emits it
+// (`pdfium.<hash>.wasm`), and as wrangler bundles it for the api's room (`<hash>-pdfium.wasm`, editing-text.md "In the
+// file").
+const PDFIUM_WASM = /^(pdfium\.[\w-]+|[\da-f]+-pdfium)\.wasm$/;
 const PDFIUM_CARRIER = '@embedpdf/pdfium (WebAssembly)';
 const TFJS_CARRIER = '@tensorflow/tfjs-backend-wasm (WebAssembly)';
 

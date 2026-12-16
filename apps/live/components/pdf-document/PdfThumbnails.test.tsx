@@ -167,6 +167,20 @@ describe('the thumbnails', () => {
     expect(document.querySelectorAll('[data-pdf-thumbnail-drawn="true"]').length).toBe(4);
   });
 
+  // editing-text.md "Together": a page drawn again for its text edits has its thumbnail drawn again, alone.
+  it('draws a thumbnail again when its page is drawn again for its text edits', async () => {
+    const lines = drawer();
+    let shown!: ReturnType<typeof show>;
+    await act(async () => {
+      shown = show({ drawer: lines });
+    });
+    const before = lines.asked.length;
+    await act(async () => {
+      shown.rerender(<PdfThumbnails {...shown.props} drawings={new Map([[2, 1]])} />);
+    });
+    expect(lines.asked.slice(before)).toEqual([[2, (160 / 792) * 2]]);
+  });
+
   it('draws LiveDoc’s marks over a thumbnail, as on its page', async () => {
     const doc = new Y.Doc();
     const marks = pdfMarksStore(doc);

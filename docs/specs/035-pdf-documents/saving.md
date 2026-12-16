@@ -3,7 +3,8 @@
 **Status: specified; a first slice is built.** Built: a bake in the browser for Download: the stored file itself when
 nothing was changed, else the stored file with one addition holding the highlights, the field values and the removal
 of the file's own marks that were deleted, deterministic, reopened before it is handed out, and proven a prefix; and
-a rewrite, for a page turned and for a file that cannot take an addition, with what Reviewing added appended to it.
+a rewrite, for a page turned, for an edited text box (written by the reader, the same bytes in the browser, the room
+and the command line) and for a file that cannot take an addition, with what Reviewing added appended to it.
 The guard on a rewrite's untouched pages, replacing the stored file, previous versions and versions are not built.
 
 LiveDoc has no Save button. A [PDF document](pdf-document.md) is saved as it is worked on, live, for everyone on it.

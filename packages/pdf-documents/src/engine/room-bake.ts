@@ -7,10 +7,12 @@ import type { BakeRefusal } from '../engine-contract';
 import { PdfLiveChanges } from '../live-changes';
 import { MARK_FACE_HASHES } from '../mark-face-hashes';
 import { bakeLiveChanges, type LiveBakeInputs } from './bake-live-changes';
+import { textRewriteBy, type ReaderLoad } from './text-rewrite';
 import type { MarkFaceSource } from './typesetter';
 
 export { judgeSignatureTail, type TailFinding, type TailJudged } from './signature-tail';
 export type { HarfBuzzLoad, MarkFaceSource } from './typesetter';
+export type { ReaderLoad } from './text-rewrite';
 export { MARK_FACE_HASHES } from '../mark-face-hashes';
 
 /**
@@ -63,13 +65,20 @@ async function cannotBake(
 
 /** The room's own bake of the live changes over the stored file; refused by name where the room cannot make it. */
 export async function roomBake(
-  inputs: Omit<LiveBakeInputs, 'reckon' | 'password' | 'write'>,
+  inputs: Omit<LiveBakeInputs, 'reckon' | 'password' | 'write' | 'rewrite'> & {
+    /** How the runtime starts the reader, for a bake holding an edited text box (editing-text.md "In the file"). */
+    readonly reader?: ReaderLoad;
+  },
 ): Promise<RoomBake> {
   if (!PdfLiveChanges.decodes(inputs.liveChanges)) return { ok: false, refusal: 'unreadable' };
   const fills = PdfLiveChanges.fieldValues(PdfLiveChanges.load([inputs.liveChanges])).length > 0;
   const cannot = await cannotBake(inputs.stored, fills);
   if (cannot) return { ok: false, refusal: cannot };
-  const baked = await bakeLiveChanges(inputs);
+  const { reader, ...rest } = inputs;
+  const baked = await bakeLiveChanges({
+    ...rest,
+    ...(reader ? { rewrite: textRewriteBy(reader) } : {}),
+  });
   return baked.ok ? { ok: true, bytes: baked.bytes } : baked;
 }
 

@@ -37,6 +37,7 @@ export function PdfThumbnails({
   page,
   onGoTo,
   drawer,
+  drawings,
   marks,
 }: {
   tabId: string;
@@ -45,6 +46,8 @@ export function PdfThumbnails({
   page: number;
   onGoTo: (index: number) => void;
   drawer: PdfPageDrawer;
+  /** How many times each page was drawn again for its text edits: a thumbnail follows its page. */
+  drawings?: ReadonlyMap<number, number>;
   marks: PdfMarksStore;
 }) {
   // The panel's body scrolls the list: it is the view the thumbnails are drawn near.
@@ -116,6 +119,7 @@ export function PdfThumbnails({
             wanted={near.within.has(index)}
             held={held.within.has(index)}
             drawer={drawer}
+            drawing={drawings?.get(index) ?? 0}
             marks={marksOnPage(byPage, info.name)}
             people={here.get(info.name) ?? NOBODY}
             onGoTo={onGoTo}
@@ -127,8 +131,9 @@ export function PdfThumbnails({
   );
 }
 
-// `by`: the drawer that drew it; a replaced stored file comes with another, and the thumbnail is drawn again.
-type Drawn = { toView: PageMatrix; by: PdfPageDrawer };
+// `by`: the drawer that drew it; a replaced stored file comes with another, and the thumbnail is drawn again. As it
+// is for `drawing`, the page's count of draws for its text edits.
+type Drawn = { toView: PageMatrix; by: PdfPageDrawer; drawing: number };
 
 const PdfThumbnail = memo(function PdfThumbnail({
   index,
@@ -137,6 +142,7 @@ const PdfThumbnail = memo(function PdfThumbnail({
   wanted,
   held,
   drawer,
+  drawing,
   marks,
   people,
   onGoTo,
@@ -149,6 +155,7 @@ const PdfThumbnail = memo(function PdfThumbnail({
   wanted: boolean;
   held: boolean;
   drawer: PdfPageDrawer;
+  drawing: number;
   marks: readonly Mark[];
   people: readonly PdfPresencePeer[];
   onGoTo: (index: number) => void;
@@ -168,7 +175,7 @@ const PdfThumbnail = memo(function PdfThumbnail({
       letGo.current = true;
       return;
     }
-    if (!wanted || (drawn?.by === drawer && !letGo.current)) return;
+    if (!wanted || (drawn?.by === drawer && drawn.drawing === drawing && !letGo.current)) return;
     let settled = false;
     // Upright, at the screen's pixel ratio: CSS pixels a point times device pixels a CSS pixel.
     const scale = (size.width / page.width) * (window.devicePixelRatio || 1);
@@ -181,13 +188,13 @@ const PdfThumbnail = memo(function PdfThumbnail({
       if (!canvas.current) return;
       paintPicture(canvas.current, bitmap);
       letGo.current = false;
-      setDrawn({ toView: bitmap.toView, by: drawer });
+      setDrawn({ toView: bitmap.toView, by: drawer, drawing });
     });
     // A thumbnail that leaves view before its turn is never drawn.
     return () => {
       if (!settled) drawer.forgetThumbnail(index);
     };
-  }, [held, wanted, drawn, drawer, index, page.width, size.width]);
+  }, [held, wanted, drawn, drawer, drawing, index, page.width, size.width]);
 
   const shown = held ? drawn : null;
   const named = PdfThumbnailCopy.here(people.map((person) => person.name));

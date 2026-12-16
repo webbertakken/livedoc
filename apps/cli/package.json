@@ -15,6 +15,7 @@
     "clean": "rm -rf node_modules .turbo coverage dist"
   },
   "dependencies": {
+    "@embedpdf/pdfium": "2.15.1",
     "@livedoc/agent-verbs": "workspace:*",
     "@livedoc/api-client": "workspace:*",
     "@livedoc/api-schema": "workspace:*",

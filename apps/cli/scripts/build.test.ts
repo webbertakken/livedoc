@@ -30,6 +30,7 @@ const manifest = async () =>
   JSON.parse(await readFile(join(out, 'package.json'), 'utf8')) as {
     bin: Record<string, string>;
     files: string[];
+    dependencies: Record<string, string>;
     engines: { node: string };
   };
 
@@ -86,6 +87,32 @@ describe('the built CLI package', () => {
     expect(bundle).toContain('scripts/signing-stub.mjs');
     // A bundled package is named by its path, as the stub is: a library that returned would be seen.
     expect(bundle).toMatch(/node_modules\/\.pnpm\/pako@/);
+  });
+
+  // CLI54: the reader is the package's one dependency, pinned to the editor's version, its binary never bundled.
+  it('depends on the reader the editor pins, and bundles none of it', async () => {
+    const pdf = JSON.parse(
+      await readFile(join(dirname(build), '../../../packages/pdf-documents/package.json'), 'utf8'),
+    ) as { dependencies: Record<string, string> };
+    expect((await manifest()).dependencies).toEqual({
+      '@embedpdf/pdfium': pdf.dependencies['@embedpdf/pdfium'],
+    });
+    const bundle = await readFile(join(out, 'livedoc.mjs'), 'utf8');
+    expect(bundle).not.toMatch(/node_modules\/\.pnpm\/@embedpdf\+pdfium@/);
+    expect(bundle).not.toMatch(/from ["']@embedpdf\/pdfium["']/);
+    expect(bundle).toMatch(/import\(["']@embedpdf\/pdfium["']\)/);
+  });
+
+  // CLI54: only a bake that holds an edited text box starts the reader; every other command runs without it.
+  it('runs where the reader is not installed', async () => {
+    const { stdout } = await promisify(execFile)(
+      process.execPath,
+      [join(out, 'livedoc.mjs'), '--version'],
+      {
+        cwd: out,
+      },
+    );
+    expect(stdout.trim()).toMatch(/^\d+\.\d+\.\d+$/);
   });
 
   it(`weighs at most CLI_PACKAGE_MAX_BYTES (${CLI_PACKAGE_MAX_BYTES}) unpacked`, async () => {

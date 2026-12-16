@@ -39,6 +39,9 @@ const result = await build({
   // Metafile paths are relative to this directory.
   absWorkingDir: app,
   logLevel: 'info',
+  // The reader a sync's bake of an edited text box needs (files-print-and-sync.md "Repository sync"; CLI54): an npm
+  // dependency of the package, its binary never bundled.
+  external: ['@embedpdf/pdfium'],
   // The CLI never signs: pkijs and asn1js, the certificate libraries under the PDF writer's signing, are a stub
   // (CLI54).
   plugins: [
@@ -131,6 +134,11 @@ await writeFile(
 );
 
 const source = JSON.parse(await readFile(join(app, 'package.json'), 'utf8'));
+const readerVersion = JSON.parse(
+  await readFile(join(repo, 'packages/pdf-documents/package.json'), 'utf8'),
+).dependencies['@embedpdf/pdfium'];
+if (!/^\d+\.\d+\.\d+$/.test(readerVersion))
+  throw new Error(`[cli-build] @embedpdf/pdfium is not pinned: ${readerVersion}`);
 await writeFile(
   join(dist, 'package.json'),
   `${JSON.stringify(
@@ -142,6 +150,8 @@ await writeFile(
       license: 'MIT',
       type: 'module',
       bin: { livedoc: 'livedoc.mjs' },
+      // The one dependency, pinned to the version the editor and the room run (CLI54).
+      dependencies: { '@embedpdf/pdfium': readerVersion },
       files: [
         'livedoc.mjs',
         ...ASSETS.map(({ to }) => to),

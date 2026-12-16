@@ -192,7 +192,13 @@ export type PdfLayer = {
  * face did not load).
  */
 export type BakeRefusal =
-  'cannot-append' | 'reopen' | 'unreadable' | 'faces-unavailable' | 'pictures-unavailable';
+  | 'cannot-append'
+  | 'reopen'
+  | 'unreadable'
+  | 'faces-unavailable'
+  | 'pictures-unavailable'
+  /** The changes hold an edited text box and the runtime has no reader to write it (editing-text.md "In the file"). */
+  | 'rewrite-unavailable';
 
 export type BakeResult =
   | {

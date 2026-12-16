@@ -5,6 +5,7 @@ import { PdfLiveChanges } from './live-changes';
 import { Mark } from './mark';
 import { PageName } from './page-name';
 import { PdfChange, PdfChangeset } from './pdf-change';
+import { TextBoxEntry } from './text-box-entry';
 
 const page = PageName.ofObject(3);
 const highlight = (id: string) =>
@@ -113,6 +114,66 @@ describe('a change', () => {
     expect([...PdfLiveChanges.pageTurns(doc)]).toEqual([[page, 90]]);
     made(doc, first!);
     expect(PdfLiveChanges.pageTurns(doc).size).toBe(0);
+  });
+
+  // editing-text.md "Together": a box's edit is its whole value, put under its first fragment's name.
+  it('puts a text box’s edit whole, puts it again, and each is taken back to what was there', () => {
+    const doc = PdfLiveChanges.load();
+    const typed = (words: string) => TextBoxEntry.of([[2], [4]], [{ text: words, look: 2 }]);
+    const first = made(doc, PdfChange.editTextBox(page, typed('Hello')));
+    const second = made(doc, PdfChange.editTextBox(page, typed('Hello there')));
+    expect(PdfLiveChanges.textBoxEdits(doc)).toEqual([{ page, edit: typed('Hello there') }]);
+    expect(PdfLiveChanges.isEmpty(doc)).toBe(false);
+    made(doc, second!);
+    expect(PdfLiveChanges.textBoxEdits(doc)).toEqual([{ page, edit: typed('Hello') }]);
+    made(doc, first!);
+    expect(PdfLiveChanges.textBoxEdits(doc)).toEqual([]);
+    expect(PdfLiveChanges.isEmpty(doc)).toBe(true);
+    made(doc, PdfChange.editTextBox(page, typed('Gone')));
+    const cleared = made(doc, PdfChange.clearTextBox(page, 'o:2'));
+    expect(PdfLiveChanges.textBoxEdits(doc)).toEqual([]);
+    made(doc, cleared!);
+    expect(PdfLiveChanges.textBoxEdits(doc)).toEqual([{ page, edit: typed('Gone') }]);
+  });
+
+  // saving.md "Addition or rewrite": a page turned and a text box edited each make a bake a rewrite.
+  it('says a bake of a turned page or an edited box rewrites the stored file, and of a mark does not', () => {
+    const doc = PdfLiveChanges.load();
+    made(doc, PdfChange.addMark(highlight('m')));
+    expect(PdfLiveChanges.rewrites(doc)).toBe(false);
+    const turned = made(doc, PdfChange.turnPage(page, 90));
+    expect(PdfLiveChanges.rewrites(doc)).toBe(true);
+    made(doc, turned!);
+    made(doc, PdfChange.editTextBox(page, TextBoxEntry.of([[2]], [{ text: 'Hi', look: 2 }])));
+    expect(PdfLiveChanges.rewrites(doc)).toBe(true);
+  });
+
+  it('holds two people’s first edits of one page apart', () => {
+    const ada = PdfLiveChanges.load();
+    const grace = PdfLiveChanges.load();
+    made(ada, PdfChange.editTextBox(page, TextBoxEntry.of([[2]], [{ text: 'Ada', look: 2 }])));
+    made(grace, PdfChange.editTextBox(page, TextBoxEntry.of([[7]], [{ text: 'Grace', look: 7 }])));
+    Y.applyUpdate(ada, PdfLiveChanges.encode(grace));
+    Y.applyUpdate(grace, PdfLiveChanges.encode(ada));
+    for (const doc of [ada, grace])
+      expect(PdfLiveChanges.textBoxEdits(doc).map(({ edit }) => edit.runs[0]!.text)).toEqual([
+        'Ada',
+        'Grace',
+      ]);
+  });
+
+  it('reads an object’s entry that is no edit, or under no key, as nothing', () => {
+    const doc = PdfLiveChanges.load();
+    const objects = doc.getMap<Y.Map<unknown>>('objects');
+    const entry = (values: Record<string, unknown>) => {
+      const map = new Y.Map<unknown>();
+      for (const [key, value] of Object.entries(values)) map.set(key, value);
+      return map;
+    };
+    objects.set('p:3/o:1', entry({ kind: 'text', lines: [['o:2']], runs: [] }));
+    objects.set('not a key', entry({ kind: 'text', lines: [['o:2']], runs: [] }));
+    objects.set('p:3/o:9', entry({ kind: 'text', lines: 'o:9', runs: [] }));
+    expect(PdfLiveChanges.textBoxEdits(doc)).toEqual([]);
   });
 
   it('has nothing to take back where it changes nothing', () => {

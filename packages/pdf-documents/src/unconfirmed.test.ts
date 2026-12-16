@@ -5,6 +5,7 @@ import { PdfLiveChanges } from './live-changes';
 import { Mark } from './mark';
 import { PageName } from './page-name';
 import { PdfChange } from './pdf-change';
+import { TextBoxEntry } from './text-box-entry';
 import { PdfUnconfirmed, type PdfAnchors, type UnconfirmedChange } from './unconfirmed';
 
 // docs/specs/035-pdf-documents/live-editing-and-storage.md "A change carried across a replacement".
@@ -315,6 +316,19 @@ describe('carrying the unconfirmed changes onto a new stored file', () => {
     expect(PdfUnconfirmed.carry(live, changes, anchors()).carried).toBe(1);
     expect(shown(live)).toEqual(NOTHING);
     expect(PdfUnconfirmed.carry(replaced(), changes, anchors()).lost).toEqual(changes);
+  });
+
+  // live-editing-and-storage.md "A change carried across a replacement": an object's name is its place in the old
+  // file's page, so a text box's edit is never carried; it is said lost.
+  it('reads a text box edited here, and loses it on a new stored file', () => {
+    const edit = PdfChange.editTextBox(page, TextBoxEntry.of([[2]], [{ text: 'Hi', look: 2 }]));
+    const read = unconfirmed([], [edit]);
+    expect(read.map((change) => [change.root, change.id])).toEqual([['objects', `${page}/o:2`]]);
+    expect(PdfUnconfirmed.parse(JSON.parse(JSON.stringify(read)))).toEqual(read);
+    const doc = replaced();
+    const carried = PdfUnconfirmed.carry(doc, read, anchors());
+    expect(carried).toEqual({ carried: 0, already: 0, lost: read });
+    expect(PdfLiveChanges.textBoxEdits(doc)).toEqual([]);
   });
 
   it('writes nothing where there is nothing to carry', () => {

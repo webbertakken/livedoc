@@ -74,11 +74,12 @@ async function judge(asking: LiveTabReplacementAsked): Promise<LiveTabReplacemen
   if (!env.FILES) return refused('files_unavailable');
   const held = await documentOwnerBlob(env, documentId, asked.blob);
   if (held?.size !== asked.size) return refused('blob_missing');
-  // An Editor replaces by any trigger; anyone else's new file must be an addition to the stored file, and begin with
-  // the room's own bake of the live changes, a signature and nothing else after it (signing.md "The signed file is
-  // checked by the room").
+  // An Editor replaces by any trigger; anyone else's new file must be an addition to the stored file, where the live
+  // changes rewrite nothing, and begin with the room's own bake of the live changes, a signature and nothing else
+  // after it (signing.md "The signed file is checked by the room").
   if (!levelAtLeast(asking.level, 'edit')) {
-    if (!(await isAdditionTo(env.FILES, held, file))) return refused('not_an_addition');
+    if (!PdfLiveChanges.rewrites(before) && !(await isAdditionTo(env.FILES, held, file)))
+      return refused('not_an_addition');
     const checked = await checkParticipantSignature({
       env: { ...env, FILES: env.FILES },
       documentId,

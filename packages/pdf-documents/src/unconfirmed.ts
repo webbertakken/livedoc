@@ -10,7 +10,7 @@ import { PdfThreads } from './threads';
 import { carryThread, isThreadEntry, type ThreadEntry } from './unconfirmed-threads';
 
 /** The roots an unconfirmed change is read from, in the layout's order. */
-const ROOTS: readonly PdfChangeRoot[] = ['marks', 'fieldValues', 'pages', 'removed'];
+const ROOTS: readonly PdfChangeRoot[] = ['marks', 'fieldValues', 'pages', 'objects', 'removed'];
 
 /** Where an unconfirmed change is read from: a root of entries, or the comment threads, carried comment by comment. */
 export type UnconfirmedRoot = PdfChangeRoot | 'threads';
@@ -71,6 +71,8 @@ function carriedAs(
 ): PdfChange | 'already' | 'lost' | null {
   const { root, id, held, made } = change;
   if (root === 'threads') return null;
+  // An object's name is its place in the old file's page, which the new file may number otherwise.
+  if (root === 'objects') return 'lost';
   const now = entryOf(doc, root, id);
   if (made) {
     if (held && now) return changed(root, id, held, made);

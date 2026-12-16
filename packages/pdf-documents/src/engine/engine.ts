@@ -17,6 +17,7 @@ import type { FieldValue } from '../field-value';
 import { StampPictureBytes } from '../custom-stamp';
 import { bakeChanges } from './bake';
 import { bakeLiveChanges } from './bake-live-changes';
+import { textRewriteBy } from './text-rewrite';
 import { appendPdf } from './append-pdf';
 import { exportComments } from './comments-export';
 import { importComments, type ImportPage } from './comments-import';
@@ -242,6 +243,7 @@ export function pdfEngineOver(
       password,
       log,
       write,
+      rewrite: textRewriteBy(pdfium),
       reckon: async (values) => {
         const reckoning = reader.reckonFieldValues(values, await orderOf());
         logged({ refused: 0, ...reckoning });

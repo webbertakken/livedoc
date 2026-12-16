@@ -8,6 +8,7 @@ import { PdfLiveChanges } from './live-changes';
 import { Mark } from './mark';
 import { PageName } from './page-name';
 import { PdfChange, PdfChangeset } from './pdf-change';
+import { TextBoxEntry } from './text-box-entry';
 import { PdfThreads } from './threads';
 
 const page = PageName.ofObject(3);
@@ -84,6 +85,16 @@ describe('the live changes on a certified file', () => {
     expect(PdfChange.apply(doc, PdfChange.removeFromFile('f1', 'mark'))).toBe('pdf_certified');
     expect(PdfChange.apply(doc, PdfChange.removeFromFile('f2', 'field'))).toBeNull();
     expect(PdfChange.apply(doc, PdfChange.restoreFromFile('f2'))).toBeNull();
+  });
+
+  // signing.md "Certified files": page content changes under every certification.
+  it('refuse a text box’s edit under every certification', () => {
+    for (const level of ['no-changes', 'fields', 'fields-and-marks'] as const) {
+      const { doc, told } = certified(level);
+      const edit = TextBoxEntry.of([[2]], [{ text: 'Hi', look: 2 }]);
+      expect(PdfChange.apply(doc, PdfChange.editTextBox('p:3', edit))).toBe('pdf_certified');
+      expect(told).toEqual([level]);
+    }
   });
 
   it('judge taking a deletion back by the kind it named', () => {

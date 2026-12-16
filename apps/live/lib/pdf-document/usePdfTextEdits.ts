@@ -1,21 +1,41 @@
 'use client';
 
-// The text boxes typed in (docs/specs/035-pdf-documents/editing-text.md "Typing"): each box's words as this person
-// typed them, by its page and first fragment. Every change tells the engine every edit, which lays each out against
-// its page's fonts and draws it into its page; then each page changed has its drawing count moved on, so it and its
-// tiles are drawn again at once, and the other pages are left as they are. An answer overtaken by a later change is
-// dropped. What was typed belongs to its engine: another file, another engine, nothing typed.
-import { useCallback, useMemo, useRef, useState } from 'react';
-import type {
+// The text boxes typed in (docs/specs/035-pdf-documents/editing-text.md "Typing", "Together"): every box's edit the
+// live changes hold, whoever made it, and this person's words still being typed, which win for their box until they
+// are written. A box's words are written as one live change per pause in typing (PDF_UNDO_GROUP_MS without a
+// keystroke) and as the caret leaves it: the box's whole value, one step of this person's undo; words typed back to
+// what the box held take its edit away. Every change tells the engine every edit, which lays each out against its
+// page's fonts and draws it into its page; then each page whose edits changed has its drawing count moved on, so it,
+// its tiles and its thumbnail are drawn again, and the other pages are left as they are. An answer overtaken by a
+// later change is dropped. What was typed belongs to its engine: another file, another engine, nothing typed.
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import type * as Y from 'yjs';
+import {
   BoxText,
-  PdfEngine,
-  TextBox,
-  TextBoxEdit,
-  TextBoxLaidOut,
+  PDF_UNDO_GROUP_MS,
+  PdfChange,
+  PdfLiveChanges,
+  TextBoxEntry,
+  ObjectKey,
+  ObjectName,
+  type PageInfo,
+  type PdfEngine,
+  type TextBox,
+  type TextBoxEdit,
+  type TextBoxLaidOut,
 } from '@livedoc/pdf-documents';
 import { debugLog } from '@/lib/debug-log';
+import { PDF_LOCAL_ORIGIN, type PdfUndo } from './pdf-undo';
 
 type Engine = Pick<PdfEngine, 'showTextEdits'>;
+
+/** What the edits are read from and written to: the open file's engine, its live changes, pages and undo. */
+export type PdfTextLive = {
+  readonly engine: Engine;
+  readonly binding: { readonly doc: Y.Doc };
+  readonly pages: readonly Pick<PageInfo, 'name'>[];
+  readonly undo: Pick<PdfUndo, 'step'> | null;
+};
 
 export type PdfTextEdits = {
   /** How many times each page, by index, was drawn again for its edits: none for a page never typed in. */
@@ -26,20 +46,18 @@ export type PdfTextEdits = {
   readonly texts: ReadonlyMap<string, BoxText>;
   /** A box's words changed. */
   edit: (page: number, box: TextBox, text: BoxText) => void;
+  /** The caret left its box: what was typed is written now. */
+  settle: () => void;
 };
 
 /** A box's name among the edits: its page and its first fragment. */
-export const textEditKey = (page: number, box: TextBox): string => `${page}:${box.fragments[0]}`;
+export const textEditKey = (page: number, box: Pick<TextBox, 'fragments'>): string =>
+  `${page}:${box.fragments[0]}`;
 
-type Shown = Omit<PdfTextEdits, 'edit'> & { readonly engine: Engine | null };
+type Shown = Omit<PdfTextEdits, 'edit' | 'settle'> & { readonly engine: Engine | null };
 
-type Held = {
-  readonly engine: Engine | null;
-  // Each edit by its key, in the order first made.
-  readonly edits: Map<string, TextBoxEdit>;
-  // The pages changed since the engine last answered: each is drawn again with the answer that covers it.
-  waiting: Set<number>;
-};
+/** Words typed and not yet written, with the box they replace. */
+type Typing = { readonly page: number; readonly box: TextBox; readonly text: BoxText };
 
 const shownFor = (engine: Engine | null): Shown => ({
   engine,
@@ -48,54 +66,164 @@ const shownFor = (engine: Engine | null): Shown => ({
   texts: new Map(),
 });
 
-export function usePdfTextEdits(engine: Engine | null): PdfTextEdits {
-  const held = useRef<Held>({ engine, edits: new Map(), waiting: new Set() });
+const sameWords = (one: BoxText, other: BoxText) => JSON.stringify(one) === JSON.stringify(other);
+
+/** Every edit the live changes hold on a page of the file, by its key, as the engine takes it. */
+function heldEdits(doc: Y.Doc, pages: readonly Pick<PageInfo, 'name'>[]) {
+  const index = new Map(pages.map(({ name }, at) => [name, at]));
+  const edits = new Map<string, TextBoxEdit>();
+  for (const { page, edit } of PdfLiveChanges.textBoxEdits(doc)) {
+    const at = index.get(page);
+    if (at === undefined) continue;
+    const lines = TextBoxEntry.lines(edit);
+    edits.set(textEditKey(at, { fragments: lines[0]! }), {
+      page: at,
+      lines,
+      text: TextBoxEntry.text(edit),
+    });
+  }
+  return edits;
+}
+
+/**
+ * The edits of the file `live` holds open. `writable`: whether this session may change page text (`pdfEdits`, as the
+ * file's own permissions limit it); without it, words typed are never written.
+ */
+export function usePdfTextEdits(live: PdfTextLive | null, writable: boolean): PdfTextEdits {
+  const engine = live?.engine ?? null;
+  const typing = useRef(new Map<string, Typing>());
+  const timers = useRef(new Map<string, ReturnType<typeof setTimeout>>());
+  // What each page's edits were when the engine was last told, to draw again only the pages that changed.
+  const toldPages = useRef(new Map<number, string>());
+  // The pages changed since the engine last answered: each is drawn again with the answer that covers it.
+  const waiting = useRef(new Set<number>());
   const told = useRef(0);
   const [shown, setShown] = useState<Shown>(() => shownFor(engine));
 
+  const tell = useCallback(() => {
+    if (!live) return;
+    const edits = heldEdits(live.binding.doc, live.pages);
+    for (const [key, { page, box, text }] of typing.current)
+      edits.set(key, { page, lines: box.lines, text });
+    const byPage = new Map<number, TextBoxEdit[]>();
+    for (const edit of edits.values()) {
+      const list = byPage.get(edit.page);
+      if (list) list.push(edit);
+      else byPage.set(edit.page, [edit]);
+    }
+    const pages = new Map([...byPage].map(([page, each]) => [page, JSON.stringify(each)]));
+    const changed = [...new Set([...toldPages.current.keys(), ...pages.keys()])].filter(
+      (page) => toldPages.current.get(page) !== pages.get(page),
+    );
+    // Nothing edited and nothing told: the pages are as the file has them.
+    if (changed.length === 0 && edits.size === 0) return;
+    toldPages.current = pages;
+    for (const page of changed) waiting.current.add(page);
+    const all = [...edits];
+    const texts = new Map(all.map(([key, edit]) => [key, edit.text]));
+    const own = (before: Shown) => (before.engine === live.engine ? before : shownFor(live.engine));
+    setShown((before) => ({ ...own(before), texts }));
+    const now = (told.current += 1);
+    live.engine
+      .showTextEdits(all.map(([, each]) => each))
+      .then((answers) => {
+        if (now !== told.current) return;
+        const laid = new Map<string, TextBoxLaidOut>();
+        answers.forEach((answer, at) => {
+          const [key, { page }] = all[at]!;
+          if (answer) laid.set(key, answer);
+          else debugLog(`[pdf] text-edit-failed page=${page + 1} reason=gone`);
+        });
+        const drawn = [...waiting.current];
+        waiting.current = new Set();
+        setShown((before) => {
+          const drawings = new Map(own(before).drawings);
+          for (const page of drawn) drawings.set(page, (drawings.get(page) ?? 0) + 1);
+          return { ...own(before), laid, drawings };
+        });
+      })
+      .catch((error: unknown) => {
+        debugLog(`[pdf] text-edit-failed page=${(changed[0] ?? 0) + 1} reason=engine`, error);
+      });
+  }, [live]);
+
+  /** Writes a box's words typed: its whole edit, or its edit taken away where the words are the box's own again. */
+  const write = useCallback(
+    (key: string) => {
+      clearTimeout(timers.current.get(key));
+      timers.current.delete(key);
+      const typed = typing.current.get(key);
+      typing.current.delete(key);
+      if (!typed || !live || !writable) return;
+      const name = live.pages[typed.page]?.name;
+      if (!name) return;
+      const first = ObjectName.of(typed.box.fragments[0]!);
+      const { doc } = live.binding;
+      const change = !sameWords(typed.text, typed.box.runs)
+        ? PdfChange.editTextBox(name, TextBoxEntry.of(typed.box.lines, typed.text))
+        : doc.getMap('objects').has(ObjectKey.of(name, first))
+          ? PdfChange.clearTextBox(name, first)
+          : null;
+      if (!change) return;
+      const apply = () => PdfChange.apply(doc, change, PDF_LOCAL_ORIGIN);
+      const refusal = live.undo ? live.undo.step({ page: name }, apply) : apply();
+      if (refusal) debugLog(`[pdf] text-edit-failed page=${typed.page + 1} reason=${refusal}`);
+    },
+    [live, writable],
+  );
+
+  const settle = useCallback(() => {
+    for (const key of [...typing.current.keys()]) write(key);
+    tell();
+  }, [write, tell]);
+
   const edit = useCallback(
     (page: number, box: TextBox, text: BoxText) => {
-      if (!engine) return;
-      if (held.current.engine !== engine)
-        held.current = { engine, edits: new Map(), waiting: new Set() };
-      const mine = held.current;
+      if (!live) return;
       const key = textEditKey(page, box);
-      mine.edits.set(key, { page, lines: box.lines, text });
-      mine.waiting.add(page);
-      const own = (before: Shown) => (before.engine === engine ? before : shownFor(engine));
-      setShown((before) => ({ ...own(before), texts: new Map(own(before).texts).set(key, text) }));
-      const now = (told.current += 1);
-      const all = [...mine.edits];
-      engine
-        .showTextEdits(all.map(([, each]) => each))
-        .then((answers) => {
-          if (now !== told.current) return;
-          const laid = new Map<string, TextBoxLaidOut>();
-          answers.forEach((answer, at) => {
-            const [each, { page: on }] = all[at]!;
-            if (answer) laid.set(each, answer);
-            else debugLog(`[pdf] text-edit-failed page=${on + 1} reason=gone`);
-          });
-          const pages = [...mine.waiting];
-          mine.waiting = new Set();
-          setShown((before) => {
-            const drawings = new Map(own(before).drawings);
-            for (const each of pages) drawings.set(each, (drawings.get(each) ?? 0) + 1);
-            return { ...own(before), laid, drawings };
-          });
-        })
-        .catch((error: unknown) => {
-          debugLog(`[pdf] text-edit-failed page=${page + 1} reason=engine`, error);
-        });
+      typing.current.set(key, { page, box, text });
+      clearTimeout(timers.current.get(key));
+      timers.current.set(
+        key,
+        setTimeout(() => {
+          write(key);
+          tell();
+        }, PDF_UNDO_GROUP_MS),
+      );
+      tell();
     },
-    [engine],
+    [live, write, tell],
   );
+
+  // Every edit the live changes hold, drawn as it lands, whoever made it; another file starts with none typed.
+  useEffect(() => {
+    if (!live) return undefined;
+    const root = live.binding.doc.getMap('objects');
+    const pending = timers.current;
+    const typed = typing.current;
+    tell();
+    root.observeDeep(tell);
+    return () => {
+      root.unobserveDeep(tell);
+      // Words typed and not yet written are written as the surface closes.
+      for (const key of [...pending.keys()]) write(key);
+      typed.clear();
+      toldPages.current = new Map();
+      waiting.current = new Set();
+    };
+  }, [live, tell, write]);
 
   // Nothing typed into this engine yet: one empty answer for as long as it is open.
   const nothing = useMemo(() => shownFor(engine), [engine]);
   const current = shown.engine === engine ? shown : nothing;
   return useMemo(
-    () => ({ drawings: current.drawings, laid: current.laid, texts: current.texts, edit }),
-    [current.drawings, current.laid, current.texts, edit],
+    () => ({
+      drawings: current.drawings,
+      laid: current.laid,
+      texts: current.texts,
+      edit,
+      settle,
+    }),
+    [current.drawings, current.laid, current.texts, edit, settle],
   );
 }

@@ -9,7 +9,9 @@ import { blobKeyOf, type BlobKey } from '@livedoc/document';
 import {
   Mark,
   PageName,
+  PdfChange,
   PdfLiveChanges,
+  TextBoxEntry,
   type BakeResult,
   type PdfStoredAsking,
 } from '@livedoc/pdf-documents';
@@ -166,6 +168,20 @@ describe('signStoredFile', () => {
       { ok: true, bytes: BAKED, kind: 'rewrite', anchorsLost: 0, fieldsLost: 0 },
     );
     expect(await signStoredFile(editors.deps, editors.sign)).toBe('signed');
+  });
+
+  // signing.md "The signed file is checked by the room": a rewrite the live changes ask for is the room's bake too.
+  it('signs a Participant’s rewrite where the live changes edit a text box', async () => {
+    const edited = signing(
+      { participant: true },
+      { ok: true, bytes: BAKED, kind: 'rewrite', anchorsLost: 0, fieldsLost: 0 },
+    );
+    PdfChange.apply(
+      edited.deps.doc,
+      PdfChange.editTextBox('p:4', TextBoxEntry.of([[0]], [{ text: 'Hi', look: 0 }])),
+    );
+    expect(await signStoredFile(edited.deps, edited.sign)).toBe('signed');
+    expect(edited.sign).toHaveBeenCalled();
   });
 
   it('stores, for a Participant, each mark face the bake reads under its key, before signing', async () => {

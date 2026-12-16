@@ -7,7 +7,13 @@ import { createRequire } from 'node:module';
 import type { BlobKey } from '@livedoc/document';
 import { blobKeyOf } from '@livedoc/document';
 import { MARK_FACE_HASHES } from '@livedoc/pdf-documents/mark-face-hashes';
-import { Mark, PageName, PdfLiveChanges, PdfStoredReplacement } from '@livedoc/pdf-documents';
+import {
+  Mark,
+  PageName,
+  PdfChange,
+  PdfLiveChanges,
+  PdfStoredReplacement,
+} from '@livedoc/pdf-documents';
 
 /** A PDF tab's stored file and its live changes as one update. */
 export type HostPdf = { stored: BlobKey; state: Uint8Array };
@@ -41,6 +47,16 @@ export async function holdBlob(host: PdfHost, bytes: Uint8Array<ArrayBuffer>): P
 }
 
 /** A highlight added to the tab's live changes, on the page named by object 4: a new revision. */
+/** The live changes of `tab` with `change` made, on page `p:4`. */
+export function changed(tab: HostPdfTab, change: PdfChange): void {
+  const doc = PdfLiveChanges.load([tab.pdf!.state]);
+  if (!PdfLiveChanges.stored(doc))
+    PdfLiveChanges.setStored(doc, { blob: tab.pdf!.stored, pages: 1 });
+  PdfChange.apply(doc, change);
+  tab.pdf = { ...tab.pdf!, state: PdfLiveChanges.encode(doc) };
+  tab.rev += 1;
+}
+
 export function highlight(tab: HostPdfTab, id = 'm1'): void {
   const doc = PdfLiveChanges.load([tab.pdf!.state]);
   if (!PdfLiveChanges.stored(doc))
