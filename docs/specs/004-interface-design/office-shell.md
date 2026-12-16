@@ -241,6 +241,8 @@ panel's frame; the kind fills its body.
 - A panel's telemetry name is its title's words joined, each capitalised (`Line numbers` is `LineNumbers`).
 - One panel at a time on each side: opening a right panel closes the right panel open before it.
 - A panel's header holds its title and a × ("Close <title>"); the body under it scrolls on its own.
+- A panel whose fields format what the caret is in (a PDF's [Spacing panel](../035-pdf-documents/editing-text.md#the-spacing-panel))
+  is chrome to the caret: focus in it keeps the caret's place, as the toolbar's does.
 - Each panel is a `complementary` landmark named by its title. Opening it from a menu item or a shortcut puts focus in
   it; Escape inside it closes it and gives focus back to the document ([Escape](escape.md)); its × closes it too.
 - Whether a panel is open is per person, remembered in this browser per kind (`livedoc:v2:office-panels`)

@@ -53,6 +53,7 @@ import { usePdfFieldValues } from '@/lib/pdf-document/usePdfFieldValues';
 import { usePdfUndoReturn } from '@/lib/pdf-document/usePdfUndoReturn';
 import { usePdfTextEdits } from '@/lib/pdf-document/usePdfTextEdits';
 import { usePdfTextFormat } from '@/lib/pdf-document/usePdfTextFormat';
+import { usePdfTextSpacing } from '@/lib/pdf-document/usePdfTextSpacing';
 import { usePdfFields } from '@/lib/pdf-document/usePdfFields';
 import { usePdfChangeProblems } from '@/lib/pdf-document/usePdfChangeProblems';
 import { usePdfDownload } from '@/lib/pdf-document/usePdfDownload';
@@ -131,6 +132,7 @@ import { TimeStampDialog } from './TimeStampDialog';
 import { PdfFindBar } from './PdfFindBar';
 import { PdfFindResults } from './PdfFindResults';
 import { PdfMarkPropertiesPanel } from './PdfMarkPropertiesPanel';
+import { PdfTextSpacingPanel } from './PdfTextSpacingPanel';
 import { PdfCommentsPanel } from './PdfCommentsPanel';
 import { PdfThreadMargin } from './PdfThreadMargin';
 import type { OfficeCommenter } from '@/lib/office/review/office-commenter';
@@ -526,15 +528,28 @@ export function PdfDocumentSurface({
   // "Changing a mark": a mark's Properties, on the right, Find's results giving it up and taking it back.
   const findListShown = find.open && find.listOpen;
   const { setListOpen } = find;
+  const closeFindList = useCallback(() => setListOpen(false), [setListOpen]);
   const markProperties = usePdfMarkProperties({
     ready,
     marks: changeable,
     marking,
     chosen: markSelection.chosen,
     covered: findListShown,
-    onOpen: useCallback(() => setListOpen(false), [setListOpen]),
+    onOpen: closeFindList,
     readFile: readStampPicture,
   });
+  // editing-text.md "The Spacing panel": the caret's box's spacing, on the right above the comments panel; Find's
+  // results or the comments panel opening close it.
+  const textSpacing = usePdfTextSpacing({
+    edits: textEdits,
+    editing: mode === 'editing',
+    covered: findListShown || panels.open.right === COMMENTS_PANEL.id,
+    onOpen: closeFindList,
+  });
+  const textActions = useMemo(
+    () => ({ ...textFormat.actions, ...textSpacing.actions }),
+    [textFormat.actions, textSpacing.actions],
+  );
   const markTurns = usePdfMarkTurns({
     ready,
     marks: changeable,
@@ -654,7 +669,7 @@ export function PdfDocumentSurface({
     tools: tools.actions,
     selection: markSelection.actions,
     restyle: markRestyle.actions,
-    text: textFormat.actions,
+    text: textActions,
     lines: tools.lineActions,
     properties: markProperties.actions,
     turns: markTurns,
@@ -797,7 +812,9 @@ export function PdfDocumentSurface({
                   )
                 }
                 right={
-                  readMode.on ? null : panels.open.right === COMMENTS_PANEL.id ? (
+                  readMode.on ? null : textSpacing.open ? (
+                    <PdfTextSpacingPanel spacing={textSpacing} />
+                  ) : panels.open.right === COMMENTS_PANEL.id ? (
                     <PdfCommentsPanel
                       panels={panels}
                       threads={threads}

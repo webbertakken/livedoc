@@ -4,9 +4,9 @@
 outlined over the page, and leaving it shows the page as written; a press in a box places a caret, and typing,
 deleting and replacing reflow the box, drawn by the engine; each box's edit is shared live, undone as a step, and
 written into every bake, the same bytes in the browser, the room and the command line; a run's size, colour,
-underline, strikethrough and script, and a box's alignment, from the toolbar, Format and the keys, with character
-spacing, scale, line and paragraph spacing in the engine. The spacing controls, font and weight, holds, guards, Split
-and Join are not built yet.
+underline, strikethrough and script, and a box's alignment, from the toolbar, Format and the keys; its line and
+paragraph spacing, character spacing and scale from the Spacing panel. Font and weight, holds, guards, Split and Join
+are not built yet.
 
 Real editing of a PDF page's own text: the mode Webber asked for beside reading and marking (ruling C2's Editing). A
 PDF holds no lines and no paragraphs, only positioned fragments in fonts that are mostly subsets, so this spec says
@@ -134,11 +134,33 @@ On the toolbar, the Format menu and the context menu, for the selection or the w
   ⌘⇧E, ⌘⇧R and ⌘⇧J left, centred, right and justified, which a Text mark's alignment shares.
 - **Where they are** `(default)`: the Editing toolbar's Text group holds the size, Underline, the text colour and the
   alignment; Format > Text holds Underline, Strikethrough, Superscript, Subscript and the size steps, and Format >
-  Align text the alignments. Bold, Italic and Font wait on a font of the family; Spacing waits on its panel.
-- **The box stays open** while the toolbar, a menu or a control's popup has focus, so a format reaches the box the
-  caret was in; a press anywhere else leaves it `(default)`.
+  Align text the alignments, and Format > Spacing opens [the Spacing panel](#the-spacing-panel). Bold, Italic and
+  Font wait on a font of the family.
+- **The box stays open** while the toolbar, a menu, a control's popup or the Spacing panel has focus, so a format
+  reaches the box the caret was in; a press anywhere else leaves it `(default)`.
 - **Default font** (Settings > PDF documents): the font new text boxes start in, and the one used when a file's font
   cannot take a character and no better match exists; the document fonts' Inter until changed `(default)`.
+
+### The Spacing panel
+
+Format > Spacing opens the side panel on the right, in Editing: the caret's box's spacing, as fields.
+
+- **It follows the caret** from box to box; with no caret in a box it says "Place the caret in a text box to set its
+  spacing." Leaving Editing hides it, and coming back shows it again.
+- **Paragraphs**: Line spacing (a multiple of single), Space before and Space after (points), the whole box's.
+  **Characters**: Character spacing (thousandths of an em) and Horizontal scale (per cent), under "The selected text,
+  or the whole box with none selected."
+- **A field shows the format**, its own where none is set: no space, no character spacing, a scale of 100; a line
+  spacing never set shows empty, reading "Auto", the leading measured `(default)`. Characters that mix two show
+  nothing.
+- **A value is taken by Enter or by leaving the field**, brought into its limits and to two decimals, a decimal comma
+  read as a point; Escape puts the field back, and on an unchanged field closes the panel. An emptied field takes its
+  format away; a value that is no number is put back; passing through a field changes nothing `(default)`.
+- **Focus stays in the panel** once a value is taken, so the fields are set one after another; closing it puts the
+  caret back in its box `(default)`.
+- **One panel on the right**: opening it closes Find's results; Find's results or the comments panel opening close
+  it.
+- Each field is labelled, its unit and range its description ("points, 0 to 400"); the two groups are fieldsets.
 
 ## Missing glyphs
 
@@ -267,8 +289,8 @@ A Participant and a Viewer never reach Editing, so no box takes their caret.
 ## Telemetry and observability
 
 - `Pdf · Changed · Text.<Typed|Formatted|Moved|Resized|Split|Joined>`, `Pdf · Added · TextBox`,
-  `Pdf · Deleted · TextBox`, `Pdf · Changed · ReplaceAll`, `Pdf · Changed · FontSubstituted`. Never text or a font's
-  name.
+  `Pdf · Deleted · TextBox`, `Pdf · Changed · ReplaceAll`, `Pdf · Changed · FontSubstituted`, and the shell's
+  `UI · Opened · PdfDocumentPanelSpacing` (the Spacing panel opened). Never text or a font's name.
 - Fingerprints: `[pdf] text-rewrite count=<n> lost=<n> ms=<n>` (the boxes a bake wrote, those it could not place),
   `[pdf] text-rewrite unavailable` (a bake holding an edited box where no reader runs),
   `[pdf] boxes source=<tags|geometry> page=<n> count=<n>`, `[pdf] boxes-failed page=<n>` (the read

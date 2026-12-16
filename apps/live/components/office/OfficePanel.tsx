@@ -11,6 +11,7 @@ import {
   OFFICE_PANEL_WIDTH,
   type OfficePanelSpec,
 } from '@/lib/office/office-panels';
+import { OFFICE_HOLDS_CARET } from '@/lib/office/office-chrome';
 
 /** Marks the control a panel's body starts at when the panel opens (a field before a row of tabs). */
 export const OFFICE_PANEL_START = 'data-panel-start';
@@ -30,6 +31,7 @@ export function OfficePanel({
   onWidthDone,
   onClose,
   focusNonce,
+  holdsCaret = false,
   children,
 }: {
   spec: OfficePanelSpec;
@@ -41,6 +43,8 @@ export function OfficePanel({
   onClose: () => void;
   // Changes when the panel is opened by a person (a menu item or a shortcut): focus moves into it.
   focusNonce: number;
+  // Its fields format what the caret is in: focus in it keeps the caret's place, as the toolbar does.
+  holdsCaret?: boolean;
   children: ReactNode;
 }) {
   const titleId = useId();
@@ -63,6 +67,7 @@ export function OfficePanel({
     <aside
       aria-labelledby={titleId}
       data-region={spec.side}
+      {...(holdsCaret ? { [OFFICE_HOLDS_CARET]: '' } : {})}
       style={{ width: resizable ? width : OFFICE_LEFT_PANEL_WIDTH }}
       onKeyDown={(e) => {
         if (e.key !== 'Escape' || e.defaultPrevented) return;
