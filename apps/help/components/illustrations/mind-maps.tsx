@@ -174,7 +174,7 @@ export function MindMapGrowth() {
 }
 
 /** A tiny map in one flow: the root (solid) and its branches, as the flow tile draws it. */
-type Flow = 'tree' | 'leftward' | 'balanced' | 'downward' | 'upward' | 'bubble' | 'any';
+type Flow = 'tree' | 'leftward' | 'balanced' | 'downward' | 'upward' | 'bubble' | 'round' | 'any';
 
 function FlowGlyph({ flow }: { flow: Flow }) {
   // The mirrored flows are their originals flipped, as the menu draws them.
@@ -250,6 +250,33 @@ function FlowGlyph({ flow }: { flow: Flow }) {
           <rect x={8} y={-2.5} width={9} height={5} rx={1.5} className={leaf} />
         </g>
       );
+    case 'round':
+      // Small flowers round the root: each branch with its own petals round it.
+      return (
+        <g>
+          {[-90, 30, 150].map((a) => {
+            const r = (a * Math.PI) / 180;
+            const x = Math.cos(r) * 10;
+            const y = Math.sin(r) * 8;
+            return (
+              <g key={a}>
+                <path d={`M0 0 L${x} ${y}`} {...st} />
+                {[0, 90, 180, 270].map((p) => (
+                  <circle
+                    key={p}
+                    cx={x + Math.cos((p * Math.PI) / 180) * 3.6}
+                    cy={y + Math.sin((p * Math.PI) / 180) * 3.6}
+                    r={1.4}
+                    className={leaf}
+                  />
+                ))}
+                <circle cx={x} cy={y} r={2.2} className={root} />
+              </g>
+            );
+          })}
+          <circle r={3.6} className={root} />
+        </g>
+      );
     case 'bubble':
       return (
         <g>
@@ -296,6 +323,7 @@ export function MindMapFlows() {
           ['downward', 'Downward'],
           ['upward', 'Upward'],
           ['bubble', 'Bubble'],
+          ['round', 'Round'],
           ['any', 'Any direction'],
         ] as const
       ).map(([id, label]) => ({

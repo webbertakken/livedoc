@@ -542,6 +542,7 @@ export function useExplorerState() {
   // the list view so both surfaces offer the same set.
   const folderActions = (f: Folder, anchor: HTMLElement | null) => ({
     defaults: defaultFolders.forFolder(f),
+    syncToRemarkable: ownerId ? { ownerId } : undefined,
     rename: () => setRenamingFolderId(f.id),
     newSubfolder: () => void createFolder(f.id),
     move: () => openMovePickerForFolder(f.id, anchor),

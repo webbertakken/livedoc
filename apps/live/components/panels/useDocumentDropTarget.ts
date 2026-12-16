@@ -6,6 +6,7 @@ import {
   DOCUMENT_LOCAL_ONLY_DRAG_MIME,
   draggedDocumentIds,
 } from './explorer-drag-mime';
+import { carriesFiles } from '@/lib/explorer-file-drop/carries-files';
 
 // How long a dragged document rests on an expandable row before the row opens
 // (or closes) under it (docs/specs/013-workspace/folders.md "Drag-and-drop").
@@ -87,7 +88,6 @@ export function useDocumentDropTarget(
     [],
   );
 
-  const carriesFiles = (e: React.DragEvent) => e.dataTransfer.types.includes('Files');
   const acceptsFiles = (e: React.DragEvent) => !!onDropFiles && carriesFiles(e);
   const accepts = (e: React.DragEvent) =>
     acceptsFiles(e) ||

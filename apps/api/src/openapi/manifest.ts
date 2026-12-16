@@ -17,6 +17,8 @@ import {
   LINT_VIEW_NAME,
   TAB_VIEW_NAMES,
   NOTEBOOK_QUERY,
+  REMARKABLE_QUERY,
+  REMARKABLE_SYNCED,
   NOTEBOOKS_ALL,
   NOTEBOOKS_QUERY,
   TEAM_RECENT_INCLUDE,
@@ -321,12 +323,19 @@ export const ROUTE_MANIFEST: RouteSpec[] = [
         required: false,
         description: `${NOTEBOOKS_ALL}: answers \`notebooks\`, every document the caller owns made from a notebook, the Trash included.`,
       },
+      {
+        name: REMARKABLE_QUERY,
+        required: false,
+        description: `${REMARKABLE_SYNCED}: answers \`synced\` and \`truncated\`, the caller's own documents of the folders set to sync to a reMarkable tablet, newest saved first, from D1 alone. Any other value: invalid_remarkable_query (400).`,
+      },
     ],
     responseSchema: {
       type: 'object',
       properties: {
         documents: { type: 'array', items: ref('DocumentSummary') },
         notebooks: { type: 'array', items: ref('NotebookDocument') },
+        synced: { type: 'array', items: ref('RemarkableSyncedDocument') },
+        truncated: { type: 'boolean' },
         teamRecent: {
           type: 'array',
           items: {
@@ -2158,12 +2167,17 @@ export const ROUTE_MANIFEST: RouteSpec[] = [
     path: '/folders/{id}',
     segment: 'folders',
     tag: 'Folders',
-    summary: 'Rename or reparent a folder.',
+    summary:
+      'Rename or reparent a folder, or set it to sync to a reMarkable tablet (a personal folder only: remarkable_sync_team_folder, invalid_remarkable_sync).',
     auth: 'guest-or-session',
     tokenUsable: true,
     requestSchema: {
       type: 'object',
-      properties: { name: { type: 'string' }, parentId: { type: ['string', 'null'] } },
+      properties: {
+        name: { type: 'string' },
+        parentId: { type: ['string', 'null'] },
+        remarkableSync: { type: 'boolean' },
+      },
     },
     responseSchema: wrap('folder', 'Folder'),
     statuses: [200, 400, 401, 403, 404, 409],

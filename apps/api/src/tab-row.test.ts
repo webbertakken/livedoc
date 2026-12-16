@@ -219,6 +219,7 @@ describe('rowToTabSummary', () => {
       name: 'Untitled',
       orderIndex: 0,
       updatedAt: 1_700_000_000_000,
+      rev: 4,
     });
   });
 

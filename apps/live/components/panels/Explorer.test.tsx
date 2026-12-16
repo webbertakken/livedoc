@@ -60,6 +60,7 @@ const folder = (id: string, name: string, parentId: string | null = null): Folde
   teamId: null,
   createdAt: 1,
   updatedAt: 1,
+  remarkableSync: false,
 });
 
 beforeAll(() => {

@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { createShape } from './factories';
 import {
   MIND_BRANCH_FLOWS,
+  isRootOnlyMindFlow,
   isMindSide,
   mindBranchFlowOf,
   mindOwnFlow,
@@ -163,5 +164,28 @@ describe('mindNewChildSide', () => {
     const els: Element[] = [node('r', 0, 0, undefined, 'upward'), node('a', 0, -200, 'r')];
     expect(mindNewChildSide(els, byId(els, 'r'))).toBeNull();
     expect(mindNewChildSide(els, byId(els, 'a'))).toBeNull();
+  });
+});
+
+describe('a round map', () => {
+  // Every level fans round its parent, away from the line coming in to it, and nothing below the root reads a
+  // direction of its own.
+  const els: Element[] = [
+    node('r', 0, 0, undefined, 'round'),
+    node('branch', 400, -300, 'r'),
+    node('east', 700, -300, 'branch', 'downward'),
+    node('leaf', 1000, -300, 'east', 'upward'),
+  ];
+
+  it('gives every node no side and the round flow, at every level', () => {
+    for (const id of ['branch', 'east', 'leaf']) {
+      expect(mindSideOf(els, byId(els, id))).toBeNull();
+      expect(mindBranchFlowOf(els, byId(els, id))).toBe('round');
+    }
+  });
+
+  it('holds only for a root, as Balanced and Bubble do', () => {
+    expect(isRootOnlyMindFlow('round')).toBe(true);
+    expect(mindOwnFlow(node('x', 0, 0, 'r', 'round'), false)).toBeNull();
   });
 });

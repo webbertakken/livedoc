@@ -16,4 +16,11 @@ describe('carriesFiles', () => {
     expect(filesTransfer(files)).toBe(files.dataTransfer);
     expect(filesTransfer(drag(['text/plain']))).toBeNull();
   });
+
+  // explorer-file-drop.md "Vocabulary": a document dragged by its picture carries the picture as a file too.
+  it('never reads a drag that carries a LiveDoc document as a file drag', () => {
+    const picture = drag(['text/uri-list', 'text/html', 'Files', 'application/x-livedoc-id']);
+    expect(carriesFiles(picture)).toBe(false);
+    expect(filesTransfer(picture)).toBeNull();
+  });
 });

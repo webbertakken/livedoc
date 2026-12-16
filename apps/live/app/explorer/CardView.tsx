@@ -41,7 +41,6 @@ import { DocumentSyncMark } from '@/components/drive/DocumentSyncMark';
 import { useRowMenu } from '@/components/primitives/useRowMenu';
 import { FolderCard } from './explorer-folder-cards';
 import { CARD_GRID, CARD_PREVIEW as previewArea, CARD_SHELL as cardShell } from '@livedoc/ui';
-import { FolderPreview } from './FolderPreview';
 import { RelativeTimeChip } from '@/components/primitives/RelativeTimeChip';
 import { DocumentRowTags } from '@/components/tags/DocumentRowTags';
 import { HighlightedTitle } from '@/app/explorer/lens/TitleHighlight';
@@ -57,7 +56,6 @@ export function CardView(props: CardViewProps) {
   const {
     folders,
     documents: liveDocs,
-    ownerId,
     onOpenFolder,
     onCommitRenameFolder,
     onCancelRenameFolder,
@@ -65,7 +63,6 @@ export function CardView(props: CardViewProps) {
     folderActions,
     childrenCount,
     documentsCount,
-    folderContents,
     showVisibilityBadge = true,
   } = props;
   // Long folders draw only the rows of cards near the view (explorer-structure.md "Long lists").
@@ -94,11 +91,6 @@ export function CardView(props: CardViewProps) {
                 folder={f}
                 renaming={renamingFolderId === f.id}
                 childCount={childrenCount(f.id) + documentsCount(f.id)}
-                preview={
-                  folderContents ? (
-                    <FolderPreview contents={folderContents(f.id)} ownerId={ownerId} />
-                  ) : null
-                }
                 onOpen={() => onOpenFolder(f.id)}
                 onCommitRename={(name) => onCommitRenameFolder(f.id, name)}
                 onCancelRename={onCancelRenameFolder}
@@ -111,6 +103,8 @@ export function CardView(props: CardViewProps) {
               key={d.id}
               {...documentEntryPropsFor(props, d)}
               showVisibilityBadge={showVisibilityBadge}
+              // Below the folder tiles, the first document starts a row of its own (folder-tiles.md "The tile").
+              newRow={i === folders.length && folders.length > 0}
             />
           );
         },
@@ -126,6 +120,7 @@ function DocumentCard(
   props: DocumentEntryProps & {
     // Card-only: the list view shows visibility in its own column.
     showVisibilityBadge: boolean;
+    newRow?: boolean;
   },
 ) {
   const {
@@ -133,6 +128,7 @@ function DocumentCard(
     ownerId,
     showOwner,
     showVisibilityBadge,
+    newRow = false,
     folderChip,
     renaming,
     onCommitRename,
@@ -160,7 +156,7 @@ function DocumentCard(
 
   return (
     <div
-      className={`group ${cardShell}${selected ? ` ${SELECTED_CARD}` : ''}`}
+      className={`group ${cardShell}${newRow ? ' col-start-1' : ''}${selected ? ` ${SELECTED_CARD}` : ''}`}
       {...documentEntryAttributes(liveDoc.id, selected)}
       {...entrySelectionHandlers(selection)}
       onContextMenu={menu.onContextMenu}

@@ -13,13 +13,19 @@ import {
   listFoldersByOwner,
   moveFolder,
   renameFolder,
+  setFolderRemarkableSync,
 } from '../db';
 import { isKeyId } from '@livedoc/api-schema';
 import type { FolderDTO } from '../types';
 import { badRequest, conflict, forbidden, json, noContent, notFound } from '../responses';
 import { requireOwner, type RouteContext, readBody } from './context';
 import { recordFolderCreated, recordFolderDeleted } from '../timeline';
-import { readFolderName, readParentId } from './folder-body';
+import {
+  readFolderName,
+  readParentId,
+  readRemarkableSync,
+  REMARKABLE_SYNC_TEAM_FOLDER,
+} from './folder-body';
 import { markTimelineEventsDeletedBySource } from '../db/timeline';
 
 // Joined-member check for team-scoped folder verbs. Membership is
@@ -117,6 +123,14 @@ export async function handleFolders(ctx: RouteContext): Promise<Response> {
       if (name instanceof Response) return name;
       const parentId = readParentId(body.parentId);
       if (parentId instanceof Response) return parentId;
+      const remarkableSync = readRemarkableSync(body.remarkableSync);
+      if (remarkableSync instanceof Response) return remarkableSync;
+      // A team's folder is shared, the tablet is one person's: only a personal folder may be set on
+      // (docs/specs/020-import-export/remarkable-import.md "Folders that sync to the tablet").
+      if (remarkableSync && existing.teamId) {
+        console.warn('folders: remarkable-sync refused scope=team');
+        return json({ error: REMARKABLE_SYNC_TEAM_FOLDER }, { status: 400 });
+      }
       // The new parent must stay inside the folder's own scope.
       if (parentId) {
         const newParent = await getFolder(env, parentId);
@@ -134,6 +148,10 @@ export async function handleFolders(ctx: RouteContext): Promise<Response> {
         return conflict('cycle');
       }
       if (name !== undefined) await renameFolder(env, id, name);
+      if (remarkableSync !== undefined && !existing.teamId) {
+        await setFolderRemarkableSync(env, id, remarkableSync);
+        console.info(`folders: remarkable-sync ${remarkableSync ? 'on' : 'off'}`);
+      }
       const updated = await getFolder(env, id);
       return json({ folder: updated });
     }

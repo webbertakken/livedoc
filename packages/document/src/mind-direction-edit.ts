@@ -15,7 +15,7 @@ import {
   mindSideOf,
   type MindSide,
 } from './mind-direction';
-import type { MindFlow } from './mind-flow';
+import { isRadialMindFlow, type MindFlow } from './mind-flow';
 import { applyMindMoves, relayoutMindMap } from './mind-grow';
 import { mindNodesInOrder } from './mind-order';
 import { isMindNode, mindChildren, mindFlowOf, mindRootOf } from './mind-map';
@@ -79,7 +79,7 @@ function relaidOut(drawn: Element[], elements: Element[], nodeId: ElementId, dea
 
 /**
  * A direction picked from Branching on `nodeId` (null for Auto), the map laid out again around its root. A pick in a
- * bubble map acts on its root. Returns `elements` itself when there is nothing to change: Auto on a root, a root-only
+ * bubble or round map acts on its root. Returns `elements` itself when there is nothing to change: Auto on a root, a root-only
  * flow on a deeper node.
  */
 export function setMindDirection(
@@ -90,7 +90,7 @@ export function setMindDirection(
   const picked = findNode(elements, nodeId);
   if (!picked) return elements;
   const root = mindRootOf(elements, picked);
-  const target = mindFlowOf(elements, root) === 'bubble' ? root : picked;
+  const target = isRadialMindFlow(mindFlowOf(elements, root)) ? root : picked;
   const onRoot = target.id === root.id;
   if (onRoot ? flow === null : flow !== null && isRootOnlyMindFlow(flow)) return elements;
   const before = elements;
@@ -104,7 +104,7 @@ export function setMindDirection(
  * After a connector moved `childId` under a new parent (mind-connect.ts): every node in `moved` whose parent changed
  * keeps the direction it grew in before (`before`), and the parent takes the sides its children now sit on: one side,
  * that side's direction; more, any direction. A balanced root keeps Balanced while its children sit left and right,
- * and a bubble map stays as it is. Not laid out: the caller settles the map.
+ * and a bubble or round map stays as it is. Not laid out: the caller settles the map.
  */
 export function keepMindDirections(
   before: Element[],
@@ -117,7 +117,8 @@ export function keepMindDirections(
   for (const id of moved) {
     const was = findNode(before, id);
     const now = findNode(els, id);
-    if (!was || !now || isRoot(els, now)) continue;
+    // A round map's branches grow by the side they stand on: no direction of their own is stored.
+    if (!was || !now || isRoot(els, now) || mindFlowOf(els, now) === 'round') continue;
     const flow = mindBranchFlowOf(before, was);
     grown.set(id, flow);
     els = withOwnFlow(els, id, isRootOnlyMindFlow(flow) ? 'any' : flow);
@@ -125,7 +126,7 @@ export function keepMindDirections(
   const child = findNode(els, childId)!;
   const parent = findNode(els, child.mindParentId)!;
   const mapFlow = mindFlowOf(els, parent);
-  if (mapFlow === 'bubble') return els;
+  if (isRadialMindFlow(mapFlow)) return els;
   // The side each child sits on: the connected branch its own direction, else where it is drawn; the others where
   // the parent put them so far.
   const sideOf = (c: ShapeElement): MindSide => {

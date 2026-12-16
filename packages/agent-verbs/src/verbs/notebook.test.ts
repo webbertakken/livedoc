@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { contextOf, fakeApi, library } from '../testing/fake-api';
-import { notebookImport, notebookLs, notebookSend } from './notebook';
+import { notebookImport, notebookLs, notebookSend, notebookSynced } from './notebook';
 
 // docs/specs/015-api/cli.md CLI93; docs/specs/020-import-export/remarkable-import.md "What the CLI prints".
 
@@ -141,5 +141,96 @@ describe('notebook send', () => {
         rect: { x: -120, y: -40, width: 1600, height: 2133.33 },
       }),
     ).toEqual(['/home/me/board.pdf  1 page · 47 KB · d1 t1']);
+  });
+});
+
+// CLI95: the documents of the folders set to sync to the tablet, from one read of the api's listing.
+describe('notebook synced', () => {
+  const api = (listing: unknown) =>
+    fakeApi({
+      ...library,
+      '/folders': {
+        folders: [
+          {
+            id: 'f1',
+            name: 'Games',
+            parentId: null,
+            teamId: null,
+            ownerId: 'u',
+            createdAt: 1,
+            remarkableSync: true,
+          },
+          { id: 'f2', name: 'TD', parentId: 'f1', teamId: null, ownerId: 'u', createdAt: 2 },
+        ],
+      },
+      '/documents?remarkable=synced': listing,
+    });
+
+  it('lists each document with its folder path, saved date and tab count', async () => {
+    const out = await notebookSynced.run!(
+      contextOf(
+        api({
+          synced: [
+            { documentId: 'd1', name: 'VehicleTD', folderId: 'f2', savedAt: 5, tabCount: 3 },
+            { documentId: 'd2', name: 'Fresh', folderId: 'f1', savedAt: 4, tabCount: null },
+          ],
+          truncated: false,
+        }),
+      ),
+      {},
+    );
+
+    expect(out.documents).toEqual([
+      {
+        documentId: 'd1',
+        name: 'VehicleTD',
+        folderId: 'f2',
+        path: 'Games/TD',
+        savedAt: 5,
+        tabCount: 3,
+      },
+      {
+        documentId: 'd2',
+        name: 'Fresh',
+        folderId: 'f1',
+        path: 'Games',
+        savedAt: 4,
+        tabCount: null,
+      },
+    ]);
+    expect(out.truncated).toBe(false);
+    expect(notebookSynced.text!(out)).toEqual([
+      'd1  "Games/TD"  "VehicleTD"  3',
+      'd2  "Games"     "Fresh"      ?',
+    ]);
+    expect(notebookSynced.json!(out)).toEqual({ documents: out.documents, truncated: false });
+  });
+
+  it('names a folder the person can no longer see by its id, and says when it truncated', async () => {
+    const out = await notebookSynced.run!(
+      contextOf(
+        api({
+          synced: [{ documentId: 'd9', name: 'Lost', folderId: 'f9', savedAt: 1, tabCount: 1 }],
+          truncated: true,
+        }),
+      ),
+      {},
+    );
+
+    expect(out.documents[0]?.path).toBe('f9');
+    expect(notebookSynced.text!(out).at(-1)).toBe(
+      'more documents than this list holds: the newest 1000 are shown',
+    );
+  });
+
+  it('says how to turn a folder on when nothing syncs', () => {
+    expect(notebookSynced.text!({ documents: [], truncated: false })).toEqual([
+      'no folder syncs to reMarkable yet: livedoc folder remarkable <folder>',
+    ]);
+  });
+
+  it('is a read listing its documents', () => {
+    expect(notebookSynced.behaviour).toBe('read');
+    expect(notebookSynced.listKey).toBe('documents');
   });
 });

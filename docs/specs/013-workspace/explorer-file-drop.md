@@ -12,6 +12,8 @@ dropped, with a progress list while they upload; they are selected, not opened.
 ## Vocabulary
 
 - **File drag**: a drag from the operating system whose data carries files (its types include `Files`).
+- A drag that carries a LiveDoc document (`application/x-livedoc-id`) is never a file drag, whatever else it carries:
+  a document is moved, never uploaded as the picture it was dragged by.
 - **Drop zone**: the main pane while a file drag is over it, showing where the files will land.
 - **Folder target**: a folder that takes a file drag on its own: a folder in the sidebar tree, or a folder card or row
   in the main pane.

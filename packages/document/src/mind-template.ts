@@ -44,14 +44,17 @@ export function buildMindTemplate(
     return el;
   };
   const root = make(spec);
-  // Every node starts at the centre, so a balanced map has no sides to read yet: its branches are dealt out to
-  // whichever side has less, in order, as switching to balanced deals them (read in tree order).
+  // Every node starts at the centre, so no branch has a side or a place to keep yet: a balanced map's branches are
+  // dealt out to whichever side has less, in order, as switching to balanced deals them (read in tree order), and a
+  // round map's are placed afresh.
   const layout = layoutMindTree(
     nodes,
     root.id,
     flow,
     undefined,
     flow === 'balanced' ? 'tree' : flow,
+    undefined,
+    true,
   );
   const placed = nodes.map((n) => ({ ...n, ...layout.get(n.id)! }));
   // Centre the whole map on the drop point. A whole-pixel shift keeps the

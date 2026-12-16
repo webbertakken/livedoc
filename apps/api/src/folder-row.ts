@@ -15,6 +15,8 @@ export type FolderRow = {
   name: string;
   created_at: number;
   updated_at: number;
+  // 0 or 1 (migration 0134): the folder's own setting to sync to a reMarkable tablet.
+  remarkable_sync: number;
 };
 
 // Pure mapper from D1 folder row to wire-format DTO. Pulled out of
@@ -39,5 +41,6 @@ export function rowToFolder(row: FolderRow): FolderDTO {
     name: row.name,
     createdAt: row.created_at,
     updatedAt: row.updated_at,
+    remarkableSync: row.remarkable_sync === 1,
   };
 }

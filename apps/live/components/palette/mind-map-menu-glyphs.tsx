@@ -1,5 +1,5 @@
 // The Mind Map menu's row glyphs (docs/specs/009-elements/mind-node.md "The Mind Map menu"). Drawn rather than
-// named, because "Balanced" and "Bubble" mean nothing until you see the arrangement: each flow glyph is the branch
+// named, because "Balanced", "Bubble" and "Round" mean nothing until you see the arrangement: each flow glyph is the branch
 // pattern its flow produces, and each spacing glyph three nodes at that spacing's gap.
 import type { ReactNode } from 'react';
 import type { MindDirectionChoice, MindSpacing } from '@livedoc/document';
@@ -73,6 +73,26 @@ export const MIND_FLOW_ICON: Record<MindDirectionChoice, ReactNode> = {
       <circle cx="17" cy="19.5" r="2.4" {...FAINT} />
       <circle cx="4.5" cy="16" r="2.4" {...FAINT} />
       <path d="M12 8V5.4M15.7 10.2l2.2-1.6M14.2 15.3l1.9 2.4M8.7 13.6l-2.4 1.2" {...LINE} />
+    </>,
+  ),
+  // Small flowers round the centre: each a branch with its own petals round it.
+  round: glyph(
+    <>
+      <circle cx="12" cy="12" r="2.6" fill="currentColor" />
+      {[
+        [12, 4.2],
+        [19, 15.6],
+        [5, 15.6],
+      ].map(([x, y]) => (
+        <g key={`${x}-${y}`}>
+          <circle cx={x} cy={y} r="1.7" fill="currentColor" opacity={0.8} />
+          <circle cx={x! - 2.9} cy={y} r="1" {...FAINT} />
+          <circle cx={x! + 2.9} cy={y} r="1" {...FAINT} />
+          <circle cx={x} cy={y! - 2.9} r="1" {...FAINT} />
+          <circle cx={x} cy={y! + 2.9} r="1" {...FAINT} />
+        </g>
+      ))}
+      <path d="M12 9.4V6M14.2 13.3l3.3 1.6M9.8 13.3l-3.3 1.6" {...LINE} />
     </>,
   ),
   // A branch on three sides: up, left and right, each its own way.

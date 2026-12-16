@@ -2,13 +2,15 @@
 // --folder`; CLI86, CLI87): the personal tree, then each joined team's in name order, each depth first,
 // siblings by name. A folder is named by its full id, an id prefix, or its name ignoring case, as a document is.
 
-import type { Folder } from '@livedoc/api-schema';
+import { remarkableSyncSources, type Folder } from '@livedoc/api-schema';
 import type { Libraries } from './find-documents';
 import { VerbRefusal } from './define';
 import { REF_MIN_PREFIX, shortestUniquePrefixes } from './refs';
 
 // `library` is 'personal' or the team's name; `teamId` null for a personal folder; `parentId` null at the top of its
-// library.
+// library. `remarkableSync` is the folder's own setting to sync to a reMarkable tablet and `remarkableSyncVia` the id of
+// the folder whose setting covers it (itself, or the nearest above), null when none does (remarkable-import.md R38);
+// a team's folder has neither.
 export type FolderChoice = {
   id: string;
   path: string;
@@ -17,6 +19,8 @@ export type FolderChoice = {
   name: string;
   parentId: string | null;
   createdAt: number;
+  remarkableSync: boolean;
+  remarkableSyncVia: string | null;
 };
 
 const byName = (a: { name: string }, b: { name: string }) =>
@@ -28,6 +32,13 @@ function treeOf(
   library: string,
   teamId: string | null,
 ): FolderChoice[] {
+  // An api that predates the setting sends none: every folder reads as off.
+  const syncable = folders.map((f) => ({
+    id: f.id,
+    parentId: f.parentId,
+    remarkableSync: f.remarkableSync === true,
+  }));
+  const sources = remarkableSyncSources(syncable);
   const walk = (parentId: string | null, prefix: string): FolderChoice[] =>
     folders
       .filter((f) => f.parentId === parentId)
@@ -42,6 +53,8 @@ function treeOf(
           name: f.name,
           parentId: f.parentId,
           createdAt: f.createdAt,
+          remarkableSync: teamId === null && f.remarkableSync === true,
+          remarkableSyncVia: teamId === null ? (sources.get(f.id) ?? null) : null,
         };
         return [choice, ...walk(f.id, `${path}/`)];
       });

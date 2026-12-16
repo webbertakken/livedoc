@@ -21,7 +21,12 @@ import {
   type MindFlow,
   type MindGaps,
 } from './mind-flow';
-import { mindSideOf, mindStackedSideUnder, type MindSide } from './mind-direction';
+import {
+  mindSideOf,
+  mindStackedSideUnder,
+  type MindSide,
+  type StackedMindFlow,
+} from './mind-direction';
 import { isMindNode, mindRootOf } from './mind-map';
 import { stackMindBranch, type StackContext } from './mind-layout-stack';
 import {
@@ -34,6 +39,7 @@ import {
   type MindPoint,
   type Tree,
 } from './mind-layout-tree';
+import { fanLayout } from './mind-layout-fan';
 import { BUBBLE_SEAM, TAU, orderKeyFor } from './mind-order';
 import type { ArrowElement, Element, ElementId, ShapeElement } from './index';
 
@@ -127,9 +133,9 @@ export function layoutMindTree(
   // An order to lay siblings out in instead of the drawn one (an outline save, mind-outline.ts):
   // a rank per node, lower first. A balanced map then deals its branches out afresh.
   order?: ReadonlyMap<ElementId, number>,
-  // Whether a balanced map deals its branches out afresh rather than keeping the sides they are drawn on; by
-  // default when an order is given or the map was drawn in another flow.
-  deal: boolean = !!order || orderFlow !== 'balanced',
+  // Whether the root's branches are dealt out afresh rather than kept as drawn: a balanced map's sides, a round
+  // map's places. By default when an order is given or the map was drawn in another flow.
+  deal: boolean = !!order || orderFlow !== flow,
 ): MindLayout {
   const out: MindLayout = new Map();
   const root = elements.find((el) => el.id === rootId);
@@ -141,16 +147,15 @@ export function layoutMindTree(
   out.set(root.id, { x: root.x, y: root.y });
   // The map's spacing lives on its root, like its flow (docs/specs/009-elements/mind-node.md "Spacing").
   const gaps = mindGaps(isMindSpacing(root.mindSpacing) ? root.mindSpacing : undefined);
+  // Never a bubble or round map here: every child of a stacked branch has a side.
+  const sideOf: StackContext['sideOf'] = (parent, parentFlow, child) =>
+    mindStackedSideUnder(parentFlow as StackedMindFlow, parent, child);
   if (flow === 'bubble') bubbleLayout(tree, out, root, gaps);
+  else if (flow === 'round')
+    fanLayout(tree, out, root, gaps, deal ? undefined : { newId: hint?.id });
   else {
     // Every branch on the side its direction puts it (docs/specs/009-elements/mind-node.md "A direction per node").
-    const ctx: StackContext = {
-      tree,
-      gaps,
-      // Never a bubble map here, so every child has a side.
-      sideOf: (parent, parentFlow, child) =>
-        mindStackedSideUnder(parentFlow as Exclude<MindFlow, 'bubble'>, parent, child),
-    };
+    const ctx: StackContext = { tree, gaps, sideOf };
     // A balanced root deals its branches to its two sides; one placed by hand grows on the side it stands on.
     const sides = flow === 'balanced' ? balancedSides(tree, root, hint, deal, gaps) : undefined;
     stackMindBranch(ctx, out, root, flow, sides);

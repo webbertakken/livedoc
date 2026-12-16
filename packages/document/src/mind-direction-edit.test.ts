@@ -233,7 +233,7 @@ describe('connecting a branch keeps its direction', () => {
 });
 
 describe('mindDirectionChoices', () => {
-  it("offers a root the map's seven flows, its own ticked", () => {
+  it("offers a root the map's eight flows, its own ticked", () => {
     const els = rightMap();
     const { rows, selected } = mindDirectionChoices(els, get(els, 'r'));
     expect(rows.map((r) => MIND_DIRECTION_LABEL[r])).toEqual([
@@ -243,6 +243,7 @@ describe('mindDirectionChoices', () => {
       'Downward',
       'Upward',
       'Bubble',
+      'Round',
       'Any direction',
     ]);
     expect(selected).toBe('tree');

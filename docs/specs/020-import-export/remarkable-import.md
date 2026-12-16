@@ -3,6 +3,7 @@
 **Status: built**: the editor's import, and the CLI's `notebook import`, `notebook send` and `notebook ls` in
 `@livedoc/cli` 0.7.0. Checked against rmscene's test pages; a real Paper Pro notebook of a sent board is still to
 confirm the PDF units (R32).
+Folders that sync to the tablet are specified, for `@livedoc/cli` 0.9.0.
 
 **Import from reMarkable** brings notebooks written on a reMarkable paper tablet (reMarkable 2, Paper Pro and later)
 across as **documents**, one per notebook, each page a tab that opens in Sketch mode
@@ -391,6 +392,116 @@ A board travels to the tablet as a PDF; what is written on that PDF comes back t
 - A key naming a document or tab the caller cannot edit, or one gone, is `board-not-found`; nothing is written.
 - An annotated PDF without the key, or an annotated book, is still `annotated-pdf`.
 
+## Folders that sync to the tablet
+
+A folder can be set to sync to the tablet: the documents in it reach the reMarkable as PDFs, one per tab, and stay
+current (operator, 2026-12-05).
+The setting is LiveDoc's; what carries it to the tablet is a sync program that reads it through the CLI
+([What a sync reads](#what-a-sync-reads)).
+
+- **The setting** is **Sync to reMarkable** on a folder of My documents, off for every folder until it is set `(default)`.
+  It is the folder's own, stored on it as `remarkableSync`.
+- **It covers what is inside**: a folder is **synced** when it, or any folder above it, has the setting on.
+  A folder inside a synced one needs nothing set, and a folder made or moved into one is synced from then on.
+  The folder that carries the setting is **the source** of those inside it.
+- **A folder inside a synced one cannot be set off by itself** `(default)`: its menu shows the setting on, unavailable,
+  and names the source; the setting goes off where it was set.
+- **Team folders carry no setting** `(default)`: the tablet is one person's, and a team's folder is shared.
+  The api refuses it `400 remarkable_sync_team_folder`, and a team folder's menu has no such row.
+- **Who may set it**: the owner of the folder, as every change to a personal folder.
+  A share link, in any role, reaches no folder route, so an Editor, a Participant and a Viewer never see or set it; the
+  setting is not part of a shared document.
+  A guest, with no sign-in, may set it on their own folders in the browser's account, but nothing reads it
+  until they sign in `(default)`.
+- **Where it is** (the folder menu, in every place that shows one: the Explorer page's rows, cards and sidebar, the
+  editor's Explorer): **Sync to reMarkable**, a checkable row between **Use as Default for** and **Delete**, with a
+  small tablet glyph.
+  - It is checked when the folder is the source, checked and unavailable when a folder above is, and then reads "Synced
+    through <source's name>" beneath its label.
+  - A choice shows at once and is put back, with an error toast, when the write fails: "Could not change “Plans”.
+    Try again." ([Folders, a write that fails says so](../013-workspace/folders.md#standalone-explorer-page)).
+  - The menu closes on a choice, as every other row of it.
+- **The marker**: a synced folder shows the tablet glyph after its name, solid on the source and muted on a folder
+  inside it, in the sidebar tree, the Explorer's lists and cards, and the editor's Explorer.
+  Its tooltip says "Syncs to reMarkable" or "Syncs to reMarkable through <source's name>", and assistive technology
+  hears the same words as the row's description; it is never colour alone.
+  It takes space the row already holds after the name, and after the default marker where there is one.
+- **Setting it moves nothing in LiveDoc**: no document is changed, and no document leaves its folder.
+  It only says which documents the sync program carries, so setting it off stops the program, and the PDFs already on
+  the tablet stay where the program left them.
+- **Deleting a synced folder** moves its contents up, as any deletion does; those documents are synced only if the
+  parent now holding them is.
+  **Trashing a document** leaves it out of what a sync program reads, and restoring it brings it back.
+  A document **moved** into or out of a synced folder enters or leaves what a sync program reads at once.
+
+### The API
+
+- `Folder` gains `remarkableSync` (boolean): the folder's own setting; the column `folders.remarkable_sync`, `0` or
+  `1`, `NOT NULL DEFAULT 0`, added by one migration.
+- `PUT /api/folders/:id` takes `remarkableSync` beside `name` and `parentId`, each optional: absent leaves it alone, a
+  boolean sets it, anything else is `400 invalid_remarkable_sync`.
+  A change of it alone does not move the folder's `updatedAt`, which orders nothing the Explorer shows.
+  A team folder is `400 remarkable_sync_team_folder` for `true`, and `false` is accepted and changes nothing.
+- `POST /api/folders` takes none: a folder is made off.
+- `GET /api/folders` returns it; a copy of a folder (none exists) would never carry it.
+- `GET /api/documents?remarkable=synced` answers `{ synced: [...] }`: the caller's own documents, outside the Trash,
+  whose folder is synced, **newest saved first**, each
+  `{ documentId, name, folderId, savedAt, tabCount }`, `savedAt` when the document was last saved and `tabCount` how
+  many tabs it has, as D1's listing knows them ([Document storage](../006-document/document-storage.md#what-d1-keeps)).
+  - At most **1,000** documents `(default)`; past that it answers the newest 1,000 with `truncated: true`, else `false`.
+  - It reads D1 alone, never a document's room: one recursive walk of the caller's own folders and one query of their
+    documents, so a program may ask it every minute without waking a room.
+  - `savedAt` trails a write by up to about a minute, as the listing does ([Document storage, the outbox](../006-document/document-storage.md#the-outbox)).
+  - A document in a team's library is never in it.
+- `TabSummary` gains `rev` (the tab revision, [Agent changesets](../024-agents/agent-changesets.md#the-tab-revision)),
+  so a read of one document's tabs says which have changed; the room's outline already holds it.
+- Every refusal is the api's own: `401` with no sign-in, `400` for the codes above.
+
+### What a sync reads
+
+The CLI door of the folder setting is `folder` and `notebook`, and their `--json` answers keep the promise of
+[What the CLI prints](#what-the-cli-prints): fields are added, never renamed or removed.
+
+- `folder ls --json` carries two more fields on each folder: `remarkableSync` (the folder's own setting) and
+  `remarkableSyncVia` (the id of its source, the folder itself when it has the setting on, else the nearest folder
+  above that has; `null` when the folder is not synced).
+  A folder of a team has `false` and `null`.
+- `folder remarkable <folder> [--off] --json` sets the folder's own setting and prints
+  `{ id, path, remarkableSync, remarkableSyncVia }`; text `~ folder <id> "<path>" syncs to reMarkable`, or
+  `~ folder <id> "<path>" does not sync to reMarkable`, or, for a folder still synced through one above,
+  `~ folder <id> "<path>" syncs to reMarkable through "<source path>"`.
+  A team's folder is refused `team-folder`, exit `1`; a folder not found is exit `3`.
+- `notebook synced --json` lists the documents the sync carries, from the one api read above:
+
+  ```json
+  {
+    "documents": [
+      {
+        "documentId": "8f0c2d1e-...",
+        "name": "VehicleTD",
+        "folderId": "f0000002",
+        "path": "Games/Minigames",
+        "savedAt": 1764400000000,
+        "tabCount": 3
+      }
+    ],
+    "truncated": false
+  }
+  ```
+
+  - `path` is the folder's path as `folder ls` prints it.
+  - Text: `<documentId> <path> "<name>" <tabCount>` a line each, and a last line when truncated.
+
+- `tab ls <doc> --json` carries three more fields on each tab: `rev` (the tab revision), `kind` (`diagram` for a tab
+  with none) and `drawable` (whether `notebook send` can draw it: a diagram tab or an Event Storming board), so a
+  program skips the rest without asking. It is the one read that wakes the document's room.
+- A program notices a document changed when its `savedAt` moved, then reads its tabs, and a tab changed when its `rev`
+  moved; a document leaving is one no longer listed. It needs no `watch` for any of them.
+- **The version**: these arrive in `@livedoc/cli` 0.9.0 `(default)`; a sync that reads them pins that version or later.
+- **Telemetry**: `track('Folder', 'Changed', 'RemarkableSync')` and `track('Folder', 'Cleared', 'RemarkableSync')` in the
+  editor and the Explorer, once per change that landed; the CLI's `folder remarkable` and `notebook synced` are in the
+  CLI's telemetry list.
+
 ## Errors
 
 | Rejection             | When                                                                           | Copy                                                               |
@@ -456,3 +567,13 @@ A board travels to the tablet as a PDF; what is written on that PDF comes back t
 - **R36** A page recorded without a fingerprint (an origin made by 0.7.0): judged by its revision alone until its next
   import writes one.
 - **R37** What a notebook's edited check compares: the elements only; a tab's name, background and mode are not compared.
+- **R38** The folder setting: `remarkableSync`, off by default, covering every folder inside; a folder inside a synced
+  one cannot be set off alone.
+- **R39** Team folders: no setting; `400 remarkable_sync_team_folder`.
+- **R40** Where it is: a checkable row in the folder menu between Use as Default for and Delete, and a tablet glyph
+  after the name of a synced folder, solid on the source and muted inside it.
+- **R41** `GET /api/documents?remarkable=synced`: the caller's own documents of synced folders, outside the Trash, newest
+  saved first, at most 1,000, with `truncated`.
+- **R42** The CLI door: `folder remarkable <folder> [--off]`, `notebook synced`, `tab ls`'s `rev`, `kind`, `drawable`, and `remarkableSync` and
+  `remarkableSyncVia` on `folder ls`; `@livedoc/cli` 0.9.0.
+- **R43** A guest's setting: stored with their folders, read by no program until they sign in.

@@ -190,6 +190,9 @@ export type TabSummary = {
   name: string;
   orderIndex: number;
   updatedAt: number;
+  // The tab revision (docs/specs/024-agents/agent-changesets.md "The tab revision"), so a read of a document's tabs
+  // says which changed. Absent for a tab outside a tab-scoped visitor's scope, and for a document kept in this browser.
+  rev?: number;
   // Per-document folder name (docs/specs/006-document/tab-folders.md), read from the document_tabs
   // link row. Optional / omitted = the tab is loose (no folder). The
   // TabBar groups contiguous same-folder tabs under one chip.
@@ -245,6 +248,9 @@ export type Folder = {
   name: string;
   createdAt: number;
   updatedAt: number;
+  // The folder's own setting to sync to a reMarkable tablet (docs/specs/020-import-export/remarkable-import.md "Folders that
+  // sync to the tablet"); always false for a team folder. Every folder inside one with it on is synced too.
+  remarkableSync: boolean;
 };
 
 // ---------------------------------------------------------------------
@@ -812,4 +818,5 @@ export {
   type Word as LineWord,
 } from './line-words';
 export * from './notebook-origin';
+export * from './remarkable-sync';
 export * from './probe-path';

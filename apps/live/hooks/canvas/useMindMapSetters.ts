@@ -60,12 +60,12 @@ export function useMindMapSetters({
   // Lay each map out again, as one commit (Tidy Map puts its hand-placed nodes back too).
   const relayoutSelected = (ids: Set<string>, unplace = false) => {
     if (ids.size === 0) return;
-    const { applyMindMoves, relayoutMindMap } = mindModel();
+    const { applyMindMoves, planMindTidy } = mindModel();
     commit((all) => {
       let next = all;
       for (const rootId of selectedRoots(all, ids)) {
         if (unplace) next = unplaced(next, rootId);
-        const plan = relayoutMindMap(next, rootId);
+        const plan = planMindTidy(next, rootId);
         if (!plan) continue;
         next = applyMindMoves(next, plan.moves, plan.reanchored);
         debugLog(`[mind-layout] relayout root=${rootId} moves=${plan.moves.length}`);
@@ -117,11 +117,11 @@ export function useMindMapSetters({
   // no node moves and no connector re-anchors.
   const tidy = (ids: Set<string>) => {
     if (ids.size === 0) return;
-    const { relayoutMindMap } = mindModel();
+    const { planMindTidy } = mindModel();
     const all = elements();
     const changes = selectedRoots(all, ids).some((rootId) => {
       const free = unplaced(all, rootId);
-      const plan = relayoutMindMap(free, rootId);
+      const plan = planMindTidy(free, rootId);
       return free !== all || (!!plan && (plan.moves.length > 0 || plan.reanchored.length > 0));
     });
     if (changes) relayoutSelected(ids, true);

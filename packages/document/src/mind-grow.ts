@@ -242,7 +242,8 @@ export function relayoutMindMap(
   flow?: MindFlow,
   // Siblings in this order rather than as drawn (an outline save): a rank per node.
   order?: ReadonlyMap<ElementId, number>,
-  // Whether a balanced map deals its branches out afresh (layoutMindTree's default when omitted).
+  // Whether the root's branches are dealt out afresh rather than kept as drawn (layoutMindTree's default when
+  // omitted).
   deal?: boolean,
 ): MindRelayout | null {
   const node = elements.find((el) => el.id === nodeId);
@@ -259,6 +260,17 @@ export function relayoutMindMap(
     moves: [...own, ...toMoves(elements, pushed)],
     reanchored: reanchorMindConnectors(elements, mapIds, target, layout),
   };
+}
+
+/**
+ * Tidy Map on the map `nodeId` belongs to: laid out again in its flow, a Round map's branches placed afresh in their
+ * two ranks rather than kept where growth left them (docs/specs/009-elements/mind-node.md "Placed afresh").
+ */
+export function planMindTidy(elements: Element[], nodeId: ElementId): MindRelayout | null {
+  const node = elements.find((el) => el.id === nodeId);
+  if (!node || !isMindNode(node)) return null;
+  const afresh = mindFlowOf(elements, mindRootOf(elements, node)) === 'round';
+  return relayoutMindMap(elements, nodeId, undefined, undefined, afresh || undefined);
 }
 
 /**

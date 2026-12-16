@@ -8,6 +8,7 @@ import { FolderActionsMenu } from './folder-actions-menu';
 import { RelativeTimeChip } from '@/components/primitives/RelativeTimeChip';
 import type { FolderActionBundle } from './explorer-view-props';
 import { DefaultFolderMarker } from '@/components/placement/DefaultFolderMarker';
+import { FolderSyncMarker } from '@/components/placement/FolderSyncMarker';
 import { DROP_TARGET_RING } from '@/components/panels/useDocumentDropTarget';
 import { folderDragProps } from '@/components/panels/explorer-drag-mime';
 import { useExplorerDropTarget } from './useExplorerDropTarget';
@@ -60,6 +61,7 @@ export function FolderRow({
       )}
       {childCount > 0 ? <CountBadge count={childCount} className="ml-1" /> : null}
       {renaming ? null : <DefaultFolderMarker folderId={folder.id} />}
+      {renaming ? null : <FolderSyncMarker folderId={folder.id} />}
     </>
   );
   return (
@@ -111,5 +113,6 @@ export function menuHandlers(actions: FolderActionBundle) {
     onMove: actions.move,
     onDelete: actions.delete,
     defaults: actions.defaults,
+    syncToRemarkable: actions.syncToRemarkable,
   };
 }

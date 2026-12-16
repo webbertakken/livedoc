@@ -1,7 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import { VerbRefusal } from '../define';
 import { contextOf, fakeApi, library } from '../testing/fake-api';
-import { folderCreate, folderLs, folderMove, folderRename, folderRm } from './folder';
+import {
+  folderCreate,
+  folderLs,
+  folderMove,
+  folderRemarkable,
+  folderRename,
+  folderRm,
+} from './folder';
 
 // `folder ls` and `folder create` (docs/specs/015-api/cli.md "Commands"; CLI86, CLI87).
 
@@ -43,6 +50,8 @@ describe('folder ls', () => {
           name: 'Minigames',
           parentId: null,
           createdAt: 100,
+          remarkableSync: false,
+          remarkableSyncVia: null,
         },
         {
           id: 'f0000002-scrns',
@@ -51,6 +60,8 @@ describe('folder ls', () => {
           name: 'Screens',
           parentId: 'f0000001-games',
           createdAt: 200,
+          remarkableSync: false,
+          remarkableSyncVia: null,
         },
       ],
     });
@@ -235,5 +246,165 @@ describe('folder rename, move and rm', () => {
     expect(folderRename.input.safeParse({ folder: 'x', name: 'y'.repeat(501) }).success).toBe(
       false,
     );
+  });
+});
+
+// CLI94, CLI96; remarkable-import.md "Folders that sync to the tablet": the setting, and how it reads through the tree.
+describe('folder remarkable', () => {
+  const tree = (over: Record<string, Record<string, unknown>> = {}) => ({
+    folders: [
+      {
+        id: 'f0000001-games',
+        name: 'Minigames',
+        parentId: null,
+        teamId: null,
+        ownerId: 'u',
+        createdAt: 100,
+        ...over.games,
+      },
+      {
+        id: 'f0000002-scrns',
+        name: 'Screens',
+        parentId: 'f0000001-games',
+        teamId: null,
+        ownerId: 'u',
+        createdAt: 200,
+        ...over.scrns,
+      },
+      {
+        id: 'f0000003-notes',
+        name: 'Notes',
+        parentId: null,
+        teamId: null,
+        ownerId: 'u',
+        createdAt: 300,
+      },
+    ],
+  });
+
+  function remarkableApi(over: Record<string, Record<string, unknown>> = {}) {
+    const sent: { method: string; path: string; body: unknown }[] = [];
+    const one = async (request: Request) => {
+      const body = await request.json();
+      sent.push({
+        method: request.method,
+        path: new URL(request.url).pathname.replace(/^\/api/, ''),
+        body,
+      });
+      return Response.json({ folder: { ...(body as object) } });
+    };
+    const api = fakeApi({
+      ...library,
+      '/folders': tree(over),
+      '/folders/f0000001-games': one,
+      '/folders/f0000002-scrns': one,
+      '/folders/f0000003-notes': one,
+    });
+    return { api, sent };
+  }
+
+  const teamApi = () =>
+    fakeApi({
+      ...library,
+      '/teams': { teams: [{ id: 't1', name: 'Studio' }] },
+      '/teams/t1/library': {
+        documents: [],
+        folders: [
+          { id: 'f0000009-studio', name: 'Art', parentId: null, teamId: 't1', ownerId: 'u' },
+        ],
+      },
+      '/folders': { folders: [] },
+    });
+
+  it('lists each folder’s own setting and the folder whose setting covers it', async () => {
+    const { api } = remarkableApi({ games: { remarkableSync: true } });
+
+    const { folders } = await folderLs.run!(contextOf(api), {});
+
+    expect(folders.map((f) => [f.path, f.remarkableSync, f.remarkableSyncVia])).toEqual([
+      ['Minigames', true, 'f0000001-games'],
+      ['Minigames/Screens', false, 'f0000001-games'],
+      ['Notes', false, null],
+    ]);
+  });
+
+  it('sets the folder’s own setting on, and says so', async () => {
+    const { api, sent } = remarkableApi();
+
+    const output = await folderRemarkable.run!(contextOf(api), { folder: 'Minigames' });
+
+    expect(sent).toEqual([
+      { method: 'PUT', path: '/folders/f0000001-games', body: { remarkableSync: true } },
+    ]);
+    expect(output).toEqual({
+      id: 'f0000001-games',
+      path: 'Minigames',
+      remarkableSync: true,
+      remarkableSyncVia: 'f0000001-games',
+      viaPath: 'Minigames',
+    });
+    expect(folderRemarkable.json!(output)).toEqual({
+      id: 'f0000001-games',
+      path: 'Minigames',
+      remarkableSync: true,
+      remarkableSyncVia: 'f0000001-games',
+    });
+    expect(folderRemarkable.text!(output)).toEqual([
+      '~ folder f0000001-games "Minigames" syncs to reMarkable',
+    ]);
+  });
+
+  it('sets it off with --off, and says so', async () => {
+    const { api, sent } = remarkableApi({ games: { remarkableSync: true } });
+
+    const output = await folderRemarkable.run!(contextOf(api), { folder: 'Minigames', off: true });
+
+    expect(sent[0]?.body).toEqual({ remarkableSync: false });
+    expect(output).toEqual({
+      id: 'f0000001-games',
+      path: 'Minigames',
+      remarkableSync: false,
+      remarkableSyncVia: null,
+      viaPath: null,
+    });
+    expect(folderRemarkable.text!(output)).toEqual([
+      '~ folder f0000001-games "Minigames" does not sync to reMarkable',
+    ]);
+  });
+
+  it('says a folder set off still syncs through the folder above that is set on', async () => {
+    const { api } = remarkableApi({
+      games: { remarkableSync: true },
+      scrns: { remarkableSync: true },
+    });
+
+    const output = await folderRemarkable.run!(contextOf(api), { folder: 'Screens', off: true });
+
+    expect(output).toEqual({
+      id: 'f0000002-scrns',
+      path: 'Minigames/Screens',
+      remarkableSync: false,
+      remarkableSyncVia: 'f0000001-games',
+      viaPath: 'Minigames',
+    });
+    expect(folderRemarkable.text!(output)).toEqual([
+      '~ folder f0000002-scrns "Minigames/Screens" syncs to reMarkable through "Minigames"',
+    ]);
+  });
+
+  it('refuses a team’s folder without asking the api, on or off', async () => {
+    for (const off of [false, true]) {
+      const api = teamApi();
+      const err = await folderRemarkable.run!(contextOf(api), { folder: 'Art', off }).catch(
+        (e: unknown) => e,
+      );
+      expect(err).toMatchObject({ status: 400, code: 'team-folder' });
+      expect(api.calls.some((c) => c.startsWith('/folders/'))).toBe(false);
+    }
+  });
+
+  it('is a write, naming the folder first', () => {
+    expect(folderRemarkable.behaviour).toBe('write');
+    expect(folderRemarkable.cli?.positionals).toEqual(['folder']);
   });
 });

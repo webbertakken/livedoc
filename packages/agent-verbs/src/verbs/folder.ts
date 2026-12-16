@@ -1,12 +1,12 @@
-// The folder verbs (docs/specs/015-api/cli.md "Commands": `folder ls|create|rename|move|rm`; CLI86, CLI87, CLI89,
-// CLI90): the person's folders as paths with their ids, a new folder, and one renamed, moved or deleted (its contents
-// moved up). A workbench names a project's folder by these ids (`workbench open --workspace --folder <f>`); the
+// The folder verbs (docs/specs/015-api/cli.md "Commands": `folder ls|create|rename|move|rm|remarkable`; CLI86, CLI87,
+// CLI89, CLI90, CLI94, CLI96): the person's folders as paths with their ids, a new folder, and one renamed, moved or
+// deleted (its contents moved up), or set to sync to a reMarkable tablet. A workbench names a project's folder by these ids (`workbench open --workspace --folder <f>`); the
 // reMarkable folder mirror keeps its tree by them (docs/specs/020-import-export/remarkable-import.md "What the folder
 // mirror reads").
 
 import { z } from 'zod';
-import type { Folder } from '@livedoc/api-schema';
-import { defineVerb, type VerbContext } from '../define';
+import { remarkableSyncSource, type Folder } from '@livedoc/api-schema';
+import { defineVerb, VerbRefusal, type VerbContext } from '../define';
 import { readLibraries } from '../find-documents';
 import { folderChoices, resolveFolderRef, ROOT_FOLDER } from '../folders';
 import { columns, send } from './shared';
@@ -18,6 +18,8 @@ const folderRow = z.object({
   name: z.string(),
   parentId: z.string().nullable(),
   createdAt: z.number(),
+  remarkableSync: z.boolean(),
+  remarkableSyncVia: z.string().nullable(),
 });
 
 // The longest a folder name may be: the api's own cap (MAX_NAME_LEN, apps/api/src/limits.ts), refused here first.
@@ -37,14 +39,18 @@ export const folderLs = defineVerb({
     const choices = folderChoices(await readLibraries(ctx.api));
     ctx.log(`folder ls ${choices.length} folders`);
     return {
-      folders: choices.map(({ id, path, library, name, parentId, createdAt }) => ({
-        id,
-        path,
-        library,
-        name,
-        parentId,
-        createdAt,
-      })),
+      folders: choices.map(
+        ({ id, path, library, name, parentId, createdAt, remarkableSync, remarkableSyncVia }) => ({
+          id,
+          path,
+          library,
+          name,
+          parentId,
+          createdAt,
+          remarkableSync,
+          remarkableSyncVia,
+        }),
+      ),
     };
   },
   text: ({ folders }) =>
@@ -55,7 +61,7 @@ export const folderLs = defineVerb({
     positionals: [],
     examples: ['livedoc folder ls', 'livedoc folder ls --json'],
     prints:
-      '<id>  "<path>"  <library> per folder; --json [{ id, path, library, name, parentId, createdAt }]',
+      '<id>  "<path>"  <library> per folder; --json [{ id, path, library, name, parentId, createdAt, remarkableSync, remarkableSyncVia }]',
   },
 });
 
@@ -215,5 +221,81 @@ export const folderRm = defineVerb({
     positionals: ['folder'],
     examples: ['livedoc folder rm Screens', 'livedoc folder rm f0000002 --json'],
     prints: '- folder <id> "<path>" · where its contents went; --json { id, parentId }',
+  },
+});
+
+const remarkableOutput = z.object({
+  id: z.string(),
+  path: z.string(),
+  remarkableSync: z.boolean(),
+  remarkableSyncVia: z.string().nullable(),
+  // The source's path, for the text; --json prints the four fields above.
+  viaPath: z.string().nullable(),
+});
+
+export const folderRemarkable = defineVerb({
+  id: 'folder.remarkable',
+  summary: 'Set a folder to sync to a reMarkable tablet, or off',
+  description:
+    'Sets the folder <folder> names (its id, id prefix or name) to sync to a reMarkable tablet, or with --off not to. Every folder inside it is synced too; a folder inside one that is set cannot be set off alone. A team’s folder cannot be set. Prints its id, path and whether it syncs, and through which folder.',
+  behaviour: 'write',
+  input: z.object({
+    folder: z.string().describe('The folder: its id, id prefix or name'),
+    off: z.boolean().optional().describe('Set it not to sync, rather than to'),
+  }),
+  output: remarkableOutput,
+  run: async (ctx, input) => {
+    const { choices, folder } = await folderNamed(ctx, input.folder, '<folder>');
+    if (folder.teamId !== null) {
+      ctx.log('folder remarkable refused a team folder');
+      throw new VerbRefusal({
+        status: 400,
+        code: 'team-folder',
+        message: `"${folder.path}" is a team’s folder: only your own folders sync to a tablet`,
+        hint: 'livedoc folder ls',
+      });
+    }
+    const on = input.off !== true;
+    await ctx.api.json<{ folder: Folder }>(`/folders/${folder.id}`, {
+      method: 'PUT',
+      body: JSON.stringify({ remarkableSync: on }),
+    });
+    const via = remarkableSyncSource(
+      choices.map((c) => ({
+        id: c.id,
+        parentId: c.parentId,
+        remarkableSync: c.id === folder.id ? on : c.remarkableSync,
+      })),
+      folder.id,
+    );
+    ctx.log(`folder remarkable ${on ? 'on' : 'off'}`);
+    return {
+      id: folder.id,
+      path: folder.path,
+      remarkableSync: on,
+      remarkableSyncVia: via,
+      viaPath: choices.find((c) => c.id === via)?.path ?? null,
+    };
+  },
+  text: ({ id, path, remarkableSync, viaPath }) => {
+    const head = `~ folder ${id} ${JSON.stringify(path)}`;
+    if (remarkableSync) return [`${head} syncs to reMarkable`];
+    return [
+      viaPath === null
+        ? `${head} does not sync to reMarkable`
+        : `${head} syncs to reMarkable through ${JSON.stringify(viaPath)}`,
+    ];
+  },
+  json: ({ id, path, remarkableSync, remarkableSyncVia }) => ({
+    id,
+    path,
+    remarkableSync,
+    remarkableSyncVia,
+  }),
+  cli: {
+    positionals: ['folder'],
+    examples: ['livedoc folder remarkable Minigames', 'livedoc folder remarkable Minigames --off'],
+    prints:
+      '~ folder <id> "<path>" syncs to reMarkable | does not sync to reMarkable | syncs to reMarkable through "<source>"; --json { id, path, remarkableSync, remarkableSyncVia }',
   },
 });

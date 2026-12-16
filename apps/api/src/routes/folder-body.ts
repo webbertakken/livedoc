@@ -3,7 +3,10 @@
 // the NOT NULL column or a number stored as a name.
 
 import { MAX_NAME_LEN } from '../limits';
-import { badRequest } from '../responses';
+import { badRequest, json } from '../responses';
+
+export const REMARKABLE_SYNC_INVALID = 'invalid_remarkable_sync';
+export const REMARKABLE_SYNC_TEAM_FOLDER = 'remarkable_sync_team_folder';
 
 // undefined = the field was absent (leave the name alone); a string = the validated name.
 export function readFolderName(value: unknown): string | undefined | Response {
@@ -18,4 +21,12 @@ export function readParentId(value: unknown): string | null | undefined | Respon
   if (value === undefined || value === null) return value;
   if (typeof value !== 'string' || value.length === 0) return badRequest('invalid parentId');
   return value;
+}
+
+// undefined = absent (leave the setting alone), a boolean = the folder's own setting to sync to a reMarkable
+// tablet (docs/specs/020-import-export/remarkable-import.md "Folders that sync to the tablet"); anything else,
+// null included, is refused.
+export function readRemarkableSync(value: unknown): boolean | undefined | Response {
+  if (value === undefined || typeof value === 'boolean') return value;
+  return json({ error: REMARKABLE_SYNC_INVALID }, { status: 400 });
 }

@@ -29,6 +29,7 @@ const folder = (id: string, name: string, parentId: string | null): Folder => ({
   ownerId: 'o',
   createdAt: 0,
   updatedAt: 0,
+  remarkableSync: false,
 });
 const folders = [folder('top', 'Top', null), folder('specs', 'Specs', 'top')];
 

@@ -55,9 +55,16 @@ import { formVerbs } from './verbs/form';
 import { stormVerbs } from './verbs/storm';
 import { linkHooks, linkInit, linkLs, linkStatus, mergeDriver, sync } from './verbs/link';
 import { workbenchOpen, workbenchPair } from './verbs/workbench';
-import { folderCreate, folderLs, folderMove, folderRename, folderRm } from './verbs/folder';
+import {
+  folderCreate,
+  folderLs,
+  folderMove,
+  folderRemarkable,
+  folderRename,
+  folderRm,
+} from './verbs/folder';
 import { documentMove, documentWhere } from './verbs/document-place';
-import { notebookImport, notebookLs, notebookSend } from './verbs/notebook';
+import { notebookImport, notebookLs, notebookSend, notebookSynced } from './verbs/notebook';
 
 export const VERBS: readonly Verb[] = [
   documentLs,
@@ -131,9 +138,11 @@ export const VERBS: readonly Verb[] = [
   folderRename,
   folderMove,
   folderRm,
+  folderRemarkable,
   notebookImport,
   notebookLs,
   notebookSend,
+  notebookSynced,
 ] as Verb[];
 
 export const RESOURCES: readonly { name: string; alias?: string; summary: string }[] = [

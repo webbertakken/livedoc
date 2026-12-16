@@ -14,12 +14,15 @@ export function MenuCheckRow({
   icon,
   checked,
   disabled = false,
+  hint,
   onToggle,
 }: {
   label: string;
   icon: ReactNode;
   checked: boolean;
   disabled?: boolean;
+  /** A line of words under the label, in the row (why it is unavailable). */
+  hint?: string;
   onToggle: () => void;
 }) {
   const { itemProps } = useMenuItemProps({ disabled, checked });
@@ -49,7 +52,16 @@ export function MenuCheckRow({
       >
         {icon}
       </span>
-      <span className="min-w-0 flex-1 truncate">{label}</span>
+      {hint ? (
+        <span className="flex min-w-0 flex-1 flex-col py-1">
+          <span className="truncate">{label}</span>
+          <span className="truncate text-supporting text-slate-500 dark:text-slate-400">
+            {hint}
+          </span>
+        </span>
+      ) : (
+        <span className="min-w-0 flex-1 truncate">{label}</span>
+      )}
     </button>
   );
 }

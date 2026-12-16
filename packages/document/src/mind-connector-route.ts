@@ -18,7 +18,13 @@ import type { ArrowPathStyle } from './arrow-path';
 import { arrowStyleOf } from './arrow-style';
 import { endpointPosition, elementIndexFor, type ElementIndex, type Point } from './geometry';
 import type { Finish } from './finish';
-import { DEFAULT_MIND_FLOW, MIND_CONNECTOR_LOOK, isMindFlow, type MindFlow } from './mind-flow';
+import {
+  DEFAULT_MIND_FLOW,
+  MIND_CONNECTOR_LOOK,
+  isMindFlow,
+  isRadialMindFlow,
+  type MindFlow,
+} from './mind-flow';
 
 type Delta = { dx: number; dy: number };
 
@@ -132,7 +138,8 @@ export function finishMindConnectorRoute(
   if (curved) {
     // A bubble map fans every way, so its spokes are straight in every finish: a curve leaving one face and
     // entering another bulges sideways and can pass behind a sibling, so a branch reads as the wrong node's.
-    if (flowOf(index, a) === 'bubble') return { style: 'straight', corners: [] };
+    // A round map fans every level the same way, so its spokes are straight at every level.
+    if (isRadialMindFlow(flowOf(index, a))) return { style: 'straight', corners: [] };
     // An org chart (docs/specs/009-elements/org-chart.md) draws its connectors as this bracket in every finish: a
     // person map's reports hang off one trunk, the way org charts are read.
     const orgChart = a.mindLook === 'person' && b.mindLook === 'person';

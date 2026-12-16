@@ -6,7 +6,12 @@ import { folderChoices, matchFolders, resolveFolderRef } from './folders';
 
 // The person's folders as paths (CLI86): personal first, then each team by name, depth first.
 
-const folder = (id: string, name: string, parentId: string | null = null): Folder => ({
+const folder = (
+  id: string,
+  name: string,
+  parentId: string | null = null,
+  remarkableSync = false,
+): Folder => ({
   id,
   name,
   parentId,
@@ -14,6 +19,7 @@ const folder = (id: string, name: string, parentId: string | null = null): Folde
   ownerId: 'u',
   createdAt: 1,
   updatedAt: 1,
+  remarkableSync,
 });
 
 const libraries: Libraries = {
@@ -48,6 +54,44 @@ describe('folderChoices', () => {
   // CLI89: each folder carries its own name, its parent and when it was made, for a mirror that pairs by them.
   it("carries each folder's name, parent and created date", () => {
     expect(choices[2]).toMatchObject({ name: 'Screens', parentId: 'f-games', createdAt: 1 });
+  });
+
+  // R38: a folder is synced through its own setting, or the nearest folder above that has one; a team's never is.
+  it('reads which folder’s setting covers each folder, and none for a team’s', () => {
+    const synced = folderChoices({
+      personal: {
+        documents: [],
+        folders: [
+          folder('f-games', 'Minigames', null, true),
+          folder('f-screens', 'Screens', 'f-games'),
+          folder('f-art', 'Art'),
+        ],
+      },
+      teams: [
+        {
+          id: 't1',
+          name: 'Platform',
+          documents: [],
+          folders: [{ ...folder('f-arch', 'Arch'), remarkableSync: true }],
+        },
+      ],
+    });
+    expect(synced.map((c) => [c.id, c.remarkableSync, c.remarkableSyncVia])).toEqual([
+      ['f-art', false, null],
+      ['f-games', true, 'f-games'],
+      ['f-screens', false, 'f-games'],
+      ['f-arch', false, null],
+    ]);
+  });
+
+  it('reads every folder as off from an api that sends no setting', () => {
+    const old = { ...folder('f-old', 'Old') } as Partial<Folder>;
+    delete old.remarkableSync;
+    const [only] = folderChoices({
+      personal: { documents: [], folders: [old as Folder] },
+      teams: [],
+    });
+    expect(only).toMatchObject({ remarkableSync: false, remarkableSyncVia: null });
   });
 
   it('keeps siblings of one name both, in the order the library gave them', () => {
