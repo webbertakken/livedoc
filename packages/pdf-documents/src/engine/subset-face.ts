@@ -53,8 +53,54 @@ function componentsOf(outline: Uint8Array): number[] {
   }
 }
 
-/** The face as a TrueType font holding only `glyphs` (and `.notdef`, and what they are built of), each at its id. */
-export function subsetFace(tables: SfntTables, glyphs: Iterable<number>): Uint8Array<ArrayBuffer> {
+/**
+ * A `cmap` of one Unicode subtable (platform 3, encoding 1, format 4) mapping each character of the Basic Multilingual
+ * Plane given to its glyph: a segment a run of characters whose glyphs follow one another.
+ */
+export function unicodeCMap(characters: ReadonlyMap<number, number>): Uint8Array<ArrayBuffer> {
+  const codes = [...characters.keys()].filter((code) => code < 0xffff).sort((a, b) => a - b);
+  const segments: { start: number; end: number; delta: number }[] = [];
+  for (const code of codes) {
+    const glyph = characters.get(code)!;
+    const last = segments.at(-1);
+    if (last && last.end === code - 1 && ((code + last.delta) & 0xffff) === glyph) last.end = code;
+    else segments.push({ start: code, end: code, delta: (glyph - code) & 0xffff });
+  }
+  // The table ends with the segment of 0xFFFF, mapped to .notdef.
+  segments.push({ start: 0xffff, end: 0xffff, delta: 1 });
+  const count = segments.length;
+  const power = 2 ** Math.floor(Math.log2(count));
+  const length = 16 + count * 8;
+  const bytes = new Uint8Array(12 + length);
+  const data = new DataView(bytes.buffer);
+  data.setUint16(2, 1);
+  data.setUint16(4, 3);
+  data.setUint16(6, 1);
+  data.setUint32(8, 12);
+  const at = 12;
+  data.setUint16(at, 4);
+  data.setUint16(at + 2, length);
+  data.setUint16(at + 6, count * 2);
+  data.setUint16(at + 8, power * 2);
+  data.setUint16(at + 10, Math.log2(power));
+  data.setUint16(at + 12, count * 2 - power * 2);
+  segments.forEach(({ start, end, delta }, n) => {
+    data.setUint16(at + 14 + n * 2, end);
+    data.setUint16(at + 16 + count * 2 + n * 2, start);
+    data.setUint16(at + 16 + count * 4 + n * 2, delta);
+  });
+  return bytes;
+}
+
+/**
+ * The face as a TrueType font holding only `glyphs` (and `.notdef`, and what they are built of), each at its id; with
+ * `characters`, a character map of them too, for a reader that maps characters to glyphs itself.
+ */
+export function subsetFace(
+  tables: SfntTables,
+  glyphs: Iterable<number>,
+  characters?: ReadonlyMap<number, number>,
+): Uint8Array<ArrayBuffer> {
   const glyf = tables.get('glyf')!;
   const starts = locations(tables);
   const count = starts.length - 1;
@@ -91,5 +137,6 @@ export function subsetFace(tables: SfntTables, glyphs: Iterable<number>): Uint8A
   out.set('post', post);
   out.set('glyf', cut);
   out.set('loca', loca);
+  if (characters) out.set('cmap', unicodeCMap(characters));
   return Sfnt.build(out);
 }

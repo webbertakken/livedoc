@@ -1,5 +1,5 @@
 // Writes src/mark-face-data.ts, src/mark-font-data.ts, src/mark-face-urls.ts, src/mark-face-region-data.ts,
-// src/mark-face-slices-<region>.ts and src/mark-face-hashes.ts
+// src/mark-face-slices-<region>.ts, src/box-face-ranges.ts and src/mark-face-hashes.ts
 // from the Fontsource packages (docs/specs/035-pdf-documents/marks.md "Laying out", "Loading").
 // Run: pnpm --filter @livedoc/pdf-documents faces:generate
 import { readFileSync, writeFileSync } from 'node:fs';
@@ -7,6 +7,8 @@ import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import { MARK_FACE_REGIONS } from '../src/mark-face-families.ts';
 import {
+  boxFaceRangesOf,
+  boxFaceRangesSource,
   markFaceDataSource,
   markFaceFilesOf,
   markFaceHashesSource,
@@ -29,7 +31,9 @@ function write(name: string, source: string) {
 
 write('mark-face-data.ts', await markFaceDataSource(read));
 write('mark-font-data.ts', await markFontDataSource(read));
-write('mark-face-urls.ts', markFaceUrlsSource(markFaceFilesOf()));
+const boxRanges = await boxFaceRangesOf(read);
+write('box-face-ranges.ts', boxFaceRangesSource(boxRanges));
+write('mark-face-urls.ts', markFaceUrlsSource(markFaceFilesOf(boxRanges)));
 write('mark-face-region-data.ts', await markFaceRegionDataSource(read));
 const sliceFiles: string[] = [];
 for (const { region } of MARK_FACE_REGIONS) {
@@ -41,5 +45,5 @@ for (const { region } of MARK_FACE_REGIONS) {
 }
 write(
   'mark-face-hashes.ts',
-  await markFaceHashesSource([...markFaceFilesOf(), ...sliceFiles], read),
+  await markFaceHashesSource([...markFaceFilesOf(boxRanges), ...sliceFiles], read),
 );

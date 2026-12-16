@@ -1,6 +1,7 @@
 // The one interface a PDF is read, drawn and written through (docs/specs/035-pdf-documents/security.md "The
 // boundary", opening.md "What is read", saving.md): the surface, the api and the CLI speak only this, never the
 // library beneath it. Every value that crosses it is typed and bounded; nothing of a file crosses as markup.
+import type { GlyphAnswer } from './box-faces';
 import type { BoxLayout } from './box-layout';
 import type { TextBoxShape } from './text-box-shape';
 import type { BoxText } from './box-text';
@@ -214,6 +215,8 @@ export type BakeResult =
       readonly anchorsLost: number;
       /** Field values the stored file's fields do not take. */
       readonly fieldsLost: number;
+      /** The face files text boxes were set in where the file's fonts lack a character (editing-text.md). */
+      readonly boxFaces: readonly string[];
     }
   | { readonly ok: false; readonly refusal: BakeRefusal };
 
@@ -245,11 +248,22 @@ export type TextBoxEdit = {
   readonly format?: BoxFormat;
 };
 
+/**
+ * A face set in place of a file's font for characters it has no glyph for (editing-text.md "Missing glyphs"): the
+ * file's font as its name reads, and LiveDoc's family, or null where no face holds them.
+ */
+export type FontSubstitute = { readonly font: string; readonly family: string | null };
+
 /** A box typed in, laid out against its page's fonts: in its direction's frame, with the characters no font could draw. */
 export type TextBoxLaidOut = {
   readonly shape: TextBoxShape;
   readonly layout: BoxLayout;
+  /** Characters no font draws, left out. */
   readonly missing: number;
+  /** The characters typed that the file's fonts lack, by how each was answered; none where there are none. */
+  readonly answered?: Readonly<Partial<Record<GlyphAnswer, number>>>;
+  /** The faces set in place of the file's fonts, each pair once. */
+  readonly substitutes?: readonly FontSubstitute[];
   /** Each look's own size on the page, in points, by the page object index of its fragment: what a format changes. */
   readonly sizes: Readonly<Record<number, number>>;
 };

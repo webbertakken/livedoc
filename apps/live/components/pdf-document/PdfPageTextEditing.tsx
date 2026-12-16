@@ -33,6 +33,7 @@ import {
   wordAround,
 } from '@/lib/pdf-document/pdf-text-caret';
 import type { PdfPageDrawer } from '@/lib/pdf-document/pdf-page-drawer';
+import { usePdfFontNotice } from '@/lib/pdf-document/usePdfFontNotice';
 import { usePdfPageTextBoxes } from '@/lib/pdf-document/usePdfPageTextBoxes';
 import { usePdfTextCaretHold } from '@/lib/pdf-document/usePdfTextCaretHold';
 import { textEditKey, type PdfTextEdits } from '@/lib/pdf-document/usePdfTextEdits';
@@ -109,6 +110,9 @@ export function PdfPageTextEditing({
     boxes: svg,
     leave: close,
   });
+
+  // editing-text.md "Missing glyphs": the caret's box set partly in a face of LiveDoc's says so, once.
+  const fontNotice = usePdfFontNotice(editing ? key : null, laid?.substitutes);
 
   if (!editing || !boxes) return null;
   const shown = boxes.map((box) => {
@@ -310,7 +314,10 @@ export function PdfPageTextEditing({
         ref={field}
         data-pdf-text-field=""
         aria-label={open ? textBoxName(open.box, index + 1) : undefined}
-        aria-description={full ? PDF_TEXT_BOX_FULL : undefined}
+        aria-description={
+          [full ? PDF_TEXT_BOX_FULL : null, fontNotice ?? null].filter(Boolean).join(' ') ||
+          undefined
+        }
         aria-hidden={open ? undefined : true}
         tabIndex={open ? 0 : -1}
         maxLength={PDF_TEXT_BOX_MAX_CHARS}

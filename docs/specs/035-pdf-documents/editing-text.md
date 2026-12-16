@@ -5,8 +5,9 @@ outlined over the page, and leaving it shows the page as written; a press in a b
 deleting and replacing reflow the box, drawn by the engine; each box's edit is shared live, undone as a step, and
 written into every bake, the same bytes in the browser, the room and the command line; a run's size, colour,
 underline, strikethrough and script, and a box's alignment, from the toolbar, Format and the keys; its line and
-paragraph spacing, character spacing and scale from the Spacing panel. Font and weight, holds, guards, Split and Join
-are not built yet.
+paragraph spacing, character spacing and scale from the Spacing panel; a character the file's font has no glyph for
+set in a document font, with its notice, and embedded as a subset. Font and weight, the Default font setting, licence
+flags and Type 3 fonts, holds, guards, Split and Join are not built yet.
 
 Real editing of a PDF page's own text: the mode Webber asked for beside reading and marking (ruling C2's Editing). A
 PDF holds no lines and no paragraphs, only positioned fragments in fonts that are mostly subsets, so this spec says
@@ -139,7 +140,8 @@ On the toolbar, the Format menu and the context menu, for the selection or the w
 - **The box stays open** while the toolbar, a menu, a control's popup or the Spacing panel has focus, so a format
   reaches the box the caret was in; a press anywhere else leaves it `(default)`.
 - **Default font** (Settings > PDF documents): the font new text boxes start in, and the one used when a file's font
-  cannot take a character and no better match exists; the document fonts' Inter until changed `(default)`.
+  cannot take a character and no better match exists; Arimo, the document fonts' default family, until changed
+  `(default)`.
 
 ### The Spacing panel
 
@@ -173,9 +175,27 @@ replace it silently.
    ([Fonts](../004-interface-design/fonts.md)), with the notice "Some characters use Arimo, because Helvetica in this
    file has no glyph for them."
 3. **The default font**, with the same notice, when neither exists.
+4. **The mark faces**, in their order ([Marks](marks.md#words-in-every-script)), for a character in a script no
+   document font holds, with the same notice `(default)`.
 
+- **The file's font is known by its name**: the base font's name without its subset tag, read as a family, a weight
+  and a slant (`Arial-BoldMT`, `Arial,Bold`, `TimesNewRomanPS-ItalicMT`), and matched to the catalogue ignoring case,
+  spaces and the PostScript endings `MT` and `PS`; the font's own weight and italic flag count too `(default)`.
+- **A face of the same weight and slant**: each step takes the family's face nearest the fragment's (bold italic,
+  then bold, then italic, then regular), Latin and Latin Extended, the files LiveDoc serves; the mark faces take
+  their bold for a bold fragment `(default)`.
+- **A character no face holds** (a region's characters the mark faces slice, as Chinese) is left out and counted,
+  and the notice says "Some characters can't be typed here: no font LiveDoc has draws them." `(default)`.
 - The run in the new font is its own fragment; the rest of the line keeps the file's font.
-- **What is added is subset**: only the glyphs used are embedded, and one subset serves the whole document.
+- **The faces are LiveDoc's own files**, the mark faces' table holding them, so the browser, the room and the command
+  line draw and bake with the same bytes; the browser fetches a face only when a typed character needs it, and a
+  face that does not load is logged `[pdf] faces-failed face=<file>` and its characters are looked for in the faces
+  after it; a bake that needs one refuses by name, as a mark's `(default)`.
+- **What is added is subset**: only the glyphs used are embedded, and one subset serves the whole document: a bake
+  writes each face its boxes use once, holding the glyphs every box uses of it and a character map of them
+  `(default)`.
+- **The notice** is shown once each time a box first needs a face in place of a file's font, as a message, and is
+  the box's description while it holds the caret `(default)`.
 - A font whose licence flags forbid embedding or editing is never embedded; its text is replaced in a document font,
   with the notice saying why.
 - A Type 3 font (glyphs as drawings) has no characters to type with: its box is edited only by replacing all of it
@@ -299,7 +319,9 @@ A Participant and a Viewer never reach Editing, so no box takes their caret.
   was; or an edit not written, `refusal` the live change's name, as `pdf_certified`),
   `[pdf] text-format page=<n> fields=<names>` (a format applied to the caret's box, the fields it set, never their
   values), `[pdf] edit-guard failed reason=<pixels|readback> share=<n>`,
-  `[pdf] glyph-missing count=<n> answered=<family|substitute|default>`, `[pdf] font-subset bytes=<n> glyphs=<n>`.
+  `[pdf] glyph-missing count=<n> answered=<family|substitute|default|script|none>` (characters typed that the
+  file's font lacks, a line for each answer), `[pdf] font-subset bytes=<n> glyphs=<n>` (a face a bake embeds),
+  `[pdf] faces-failed face=<file>` (a face that did not load), `[pdf] font-notice page=<n>` (a box's notice shown).
 
 ## Errors
 

@@ -2,7 +2,7 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import { BoxText } from '../box-text';
 import type { PageBitmap, TextBoxEdit } from '../engine-contract';
 import { PageView } from '../page-view';
-import { columnsPdf, FIXTURE_LINE, readerWasm, textPdf } from '../testing/fixtures';
+import { columnsPdf, FIXTURE_LINE, markFaceFiles, readerWasm, textPdf } from '../testing/fixtures';
 import { createPdfEngine } from './index';
 import { PdfReader, startReader } from './reader';
 
@@ -236,5 +236,58 @@ describe('a formatted text box', () => {
     expect(step(spaced)).toBeGreaterThan(step(plain));
     const right = spaced!.layout.lines[0]!;
     expect(right.x[0]).toBeGreaterThan(plain!.layout.lines[0]!.x[0]!);
+  });
+});
+
+// editing-text.md "Missing glyphs": a character the file's font has no glyph for is set in a face of LiveDoc's, said
+// with its notice, and drawn; where no face holds it, or its face does not load, it is left out and counted.
+describe('a character the file’s font lacks', () => {
+  it('is set in the font standing in for the file’s, said, and drawn', async () => {
+    const logs: string[] = [];
+    const engine = await createPdfEngine({
+      wasm: readerWasm(),
+      log: (line) => logs.push(line),
+      faces: markFaceFiles,
+    });
+    await engine.open(await textPdf(1));
+    const box = (await engine.pageTextBoxes(0))!.boxes[0]!;
+    await engine.showTextEdits([edited(box.lines, 'a b', box.fragments[0]!)]);
+    const spaced = (await engine.drawPage(0, 1))!;
+    const [laid] = await engine.showTextEdits([edited(box.lines, 'aőb', box.fragments[0]!)]);
+    expect(laid!.missing).toBe(0);
+    expect(laid!.answered).toEqual({ substitute: 1 });
+    expect(laid!.substitutes).toEqual([{ font: 'Helvetica', family: 'Arimo' }]);
+    const { x } = laid!.layout.lines[0]!;
+    // Arimo's ő is as wide as Helvetica's o: 0.556 of an em at 12 points.
+    expect(x[2]! - x[1]!).toBeCloseTo(0.556 * 12, 1);
+    expect(logs).toContain('[pdf] glyph-missing count=1 answered=substitute');
+    expect(
+      differences(spaced, (await engine.drawPage(0, 1))!, [0, 0, 0, 0]).outside,
+    ).toBeGreaterThan(0);
+    // The caret's layout answers alike, a Greek letter from the mark faces.
+    const greek = await engine.layTextBox(edited(box.lines, 'aΩb', box.fragments[0]!));
+    expect(greek!.answered).toEqual({ script: 1 });
+    expect(greek!.substitutes).toEqual([{ font: 'Helvetica', family: 'Noto Sans' }]);
+    await engine.close();
+  });
+
+  it('is left out and counted where no face holds it or its face does not load', async () => {
+    const logs: string[] = [];
+    const engine = await createPdfEngine({
+      wasm: readerWasm(),
+      log: (line) => logs.push(line),
+      faces: async () => {
+        throw new Error('offline');
+      },
+    });
+    await engine.open(await textPdf(1));
+    const box = (await engine.pageTextBoxes(0))!.boxes[0]!;
+    const [laid] = await engine.showTextEdits([edited(box.lines, 'aőb中', box.fragments[0]!)]);
+    expect(laid!.missing).toBe(2);
+    expect(laid!.answered).toEqual({ none: 2 });
+    expect(laid!.substitutes).toEqual([{ font: 'Helvetica', family: null }]);
+    expect(logs).toContain('[pdf] faces-failed face=arimo/files/arimo-latin-ext-400-normal.woff');
+    expect(logs).toContain('[pdf] glyph-missing count=2 answered=none');
+    await engine.close();
   });
 });

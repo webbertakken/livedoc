@@ -68,7 +68,14 @@ describe('bakeForDownload', () => {
     const bytes = new Uint8Array(9);
     const download = await bakeForDownload({
       engine: {
-        bake: async () => ({ ok: true, bytes, kind: 'rewrite', anchorsLost: 2, fieldsLost: 3 }),
+        bake: async () => ({
+          ok: true,
+          bytes,
+          kind: 'rewrite',
+          anchorsLost: 2,
+          fieldsLost: 3,
+          boxFaces: [],
+        }),
       },
       doc,
       documentName: 'Lease',

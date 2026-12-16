@@ -18,6 +18,7 @@ import { StampPictureBytes } from '../custom-stamp';
 import { bakeChanges } from './bake';
 import { bakeLiveChanges } from './bake-live-changes';
 import { textRewriteBy } from './text-rewrite';
+import { BoxFaceRack } from './box-face-rack';
 import { appendPdf } from './append-pdf';
 import { exportComments } from './comments-export';
 import { importComments, type ImportPage } from './comments-import';
@@ -53,6 +54,16 @@ export function pdfEngineOver(
   faces: MarkFaceSource | null = null,
 ): PdfEngine {
   const reader = new PdfReader(pdfium);
+  // editing-text.md "Missing glyphs": the faces a box's characters its file's fonts lack are set in, read once each.
+  const boxFaces = new BoxFaceRack(faces, log);
+  reader.useFaces(boxFaces);
+  /** Reads every face the edits' characters ask for, round by round, until each is answered or left out. */
+  const readBoxFaces = async (edits: readonly TextBoxEdit[]) => {
+    for (let wanted = reader.boxFacesWanted(edits); wanted.size > 0;) {
+      await boxFaces.load(wanted);
+      wanted = reader.boxFacesWanted(edits);
+    }
+  };
   /** An answer on its way out: what was held back in reading it is logged, once a call (security.md "The boundary"). */
   const said = <T>(answer: T): T => {
     for (const [what, count] of reader.takeClamped())
@@ -187,6 +198,7 @@ export function pdfEngineOver(
             : '[pdf] field-pictures-failed',
         );
       const drawer = copy?.bytes ? new PdfReader(pdfium) : null;
+      drawer?.useFaces(boxFaces);
       const read = drawer?.open(copy!.bytes!, password ?? '');
       if (drawer && read?.ok) {
         drawer.hideMarks(marksHidden);
@@ -251,7 +263,8 @@ export function pdfEngineOver(
       },
     });
     if (!baked.ok) return baked;
-    if (baked.kind === 'unchanged') return { ...baked, anchorsLost: 0, fieldsLost: 0 };
+    if (baked.kind === 'unchanged')
+      return { ...baked, anchorsLost: 0, fieldsLost: 0, boxFaces: [] };
     const { turns } = baked;
     // Handed out only once the reader has opened it again with the pages it had, each turned page standing as it
     // was turned (saving.md "The validators' claim").
@@ -264,9 +277,9 @@ export function pdfEngineOver(
       pages.every(
         ({ name }, at) => !turns.has(name) || reopened.pages[at]!.rotation === turns.get(name),
       );
-    const { bytes, kind, anchorsLost, fieldsLost } = baked;
+    const { bytes, kind, anchorsLost, fieldsLost, boxFaces: faced } = baked;
     return stands
-      ? { ok: true, bytes, kind, anchorsLost, fieldsLost }
+      ? { ok: true, bytes, kind, anchorsLost, fieldsLost, boxFaces: faced }
       : { ok: false, refusal: 'reopen' };
   }
 
@@ -311,6 +324,7 @@ export function pdfEngineOver(
       return read;
     },
     showTextEdits: async (edits) => {
+      await readBoxFaces(edits);
       textEdits = [...edits];
       const laid = reader.showTextEdits(textEdits);
       view?.reader?.showTextEdits(textEdits);
@@ -318,9 +332,18 @@ export function pdfEngineOver(
       log(
         `[pdf] text-edits count=${laid.length} gone=${laid.filter((each) => !each).length} missing=${missing}`,
       );
+      const answered = new Map<string, number>();
+      for (const each of laid)
+        for (const [answer, count] of Object.entries(each?.answered ?? {}))
+          answered.set(answer, (answered.get(answer) ?? 0) + (count ?? 0));
+      for (const [answer, count] of answered)
+        log(`[pdf] glyph-missing count=${count} answered=${answer}`);
       return laid;
     },
-    layTextBox: async (edit) => said(reader.layTextBox(edit)),
+    layTextBox: async (edit) => {
+      await readBoxFaces([edit]);
+      return said(reader.layTextBox(edit));
+    },
     textLookAt: async (index, at) => said(reader.textLookAt(index, at)),
     selectText: async (index, from, to) => said(reader.selectText(index, from, to)),
     fileMarks: async (index) => said(reader.fileMarks(index)),

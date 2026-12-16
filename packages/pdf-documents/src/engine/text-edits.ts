@@ -1,12 +1,10 @@
-// Text boxes typed in, drawn by the engine (docs/specs/035-pdf-documents/editing-text.md "Typing": reflow, drawn by
+// Text boxes typed in, laid out by the engine (docs/specs/035-pdf-documents/editing-text.md "Typing": reflow, drawn by
 // the engine). Each edit is laid out against its fragments' own fonts, each character measured in the font of the
-// fragment whose look it takes; a character a font has no glyph for is never handed to the reader (Missing glyphs)
-// and is counted. A page drawn with edits has each edited box's fragments taken out of the reader's copy of the page
-// and a text object a run of one look a line put in, in its fragment's font, size, colour and direction, as its format
-// changes them ("Formatting"): sized and widened by its matrix, raised or lowered as a script, its colour filled, and
-// its underline and strikethrough a filled band. Characters stand where the layout puts them: a run breaks where the
-// reader's own advance would put a character elsewhere, so spaced characters are a text object each. The page's
-// content is never regenerated, so closing the page drops every change: the stored file is never touched by drawing.
+// fragment whose look it takes; a character that font has no glyph for is never handed to the reader: it is set in a
+// face of LiveDoc's ("Missing glyphs"), or left out and counted. What laying out gives is what drawing the page takes
+// out and puts in (drawn-text-edits.ts): runs of one look, face and format a line, and the underline and
+// strikethrough bands. Characters stand where the layout puts them: a run breaks where the reader's own advance would
+// put a character elsewhere, so spaced characters are a text object each.
 import { BoxLayout, type SetCharacter } from '../box-layout';
 import { TextBoxShape } from '../text-box-shape';
 import { BoxText } from '../box-text';
@@ -17,114 +15,81 @@ import {
   RunFormat,
   type RunSetting,
 } from '../text-format';
-import type { PagePoint, TextBoxEdit, TextBoxLaidOut } from '../engine-contract';
+import type { BoxFaceStep, GlyphAnswer } from '../box-faces';
+import type { FontSubstitute, PagePoint, TextBoxEdit, TextBoxLaidOut } from '../engine-contract';
+import type { BoxFaceRack } from './box-face-rack';
+import {
+  answerCharacters,
+  lookFonts,
+  shownFontName,
+  type CharacterFace,
+  type LookFont,
+} from './box-characters';
 import { outOfFrame, type TextFragment } from '../text-fragment';
-import { matrixOf } from './object-matrix';
+import type { DrawnRule, DrawnRun, HeldTextEdit } from './drawn-text-edits';
 import { readTextFragments } from './read-text-fragments';
 import type { ReaderFile } from './reader-file';
 
-// FPDF_PAGEOBJ_TEXT.
-const OBJECT_TEXT = 1;
 // How far a character may stand from where the pen of its run is before it starts a run of its own, in points.
 const PEN_SLACK_PT = 1e-3;
 
-/**
- * A run of one look and format on one line, as it is drawn: its characters, where its baseline starts on the page
- * (raised or lowered as a script), its size and its width as shares of its fragment's own, and its colour.
- */
-export type DrawnRun = {
-  readonly look: number;
-  readonly text: string;
-  readonly origin: PagePoint;
-  readonly grow: number;
-  readonly widen: number;
-  readonly colour?: string;
+/** What a box's characters the file's font lacks are set in: the faces read, and in a written file each face's cut. */
+export type BoxFaceSupply = {
+  readonly rack: BoxFaceRack;
+  /** Where the file is written: the characters each face is cut to, every box's. */
+  readonly used?: ReadonlyMap<string, ReadonlySet<number>>;
 };
-
-/** An underline or a strikethrough: a band's four corners on the page, in a colour or its look's fill. */
-export type DrawnRule = {
-  readonly look: number;
-  readonly corners: readonly [PagePoint, PagePoint, PagePoint, PagePoint];
-  readonly colour?: string;
-};
-
-/** An edit as a page is drawn with it: the fragments it takes out, by object index, and the runs and rules it puts in. */
-export type HeldTextEdit = {
-  readonly remove: readonly number[];
-  readonly runs: readonly DrawnRun[];
-  readonly rules: readonly DrawnRule[];
-};
-
-/** The look a run is drawn in, read from its fragment's object before anything of the page changes. */
-type Look = {
-  font: number;
-  size: number;
-  matrix: readonly number[];
-  fill: readonly number[] | null;
-  stroke: readonly number[] | null;
-  mode: number;
-};
-
-const isSpace = (character: string) => /\s/.test(character);
 
 /** What measuring a box's characters gives: how each is laid out, how far the reader itself moves past it. */
 type Measured = {
   glyphs: SetCharacter[];
   /** Each character's advance as the reader draws it, its spacing left out. */
   drawn: number[];
+  /** The face file each character is drawn in where its look's own font lacks it. */
+  faces: (string | undefined)[];
   missing: boolean[];
 };
 
 /**
- * Each character's advance and size in its look's font as its format sets it; a character the font has no glyph for
- * moves nothing. `settings` is each character's setting, none where it is set as its fragment is.
+ * Each character's advance and size in the font that draws it (its look's, or a face of its chain) as its format sets
+ * it; a character no font draws moves nothing. `settings` is each character's setting, none where it is set as its
+ * fragment is.
  */
 function measure(
   file: ReaderFile,
-  page: number,
+  fontOf: (look: number) => LookFont | null,
   text: string,
   looks: readonly number[],
+  answered: readonly CharacterFace[],
   byAt: ReadonlyMap<number, TextFragment>,
   settings: readonly (RunSetting | undefined)[] = [],
-): Measured | null {
+  supply: BoxFaceSupply | null = null,
+): Measured {
   const { p } = file;
   const width = file.alloc(4);
-  const matrix = file.alloc(24);
-  const fonts = new Map<number, { font: number; own: number; scale: number } | null>();
   const known = new Map<string, number | null>();
   try {
-    const fontOf = (look: number) => {
-      if (!fonts.has(look)) {
-        const object = p.FPDFPage_GetObject(page, look);
-        const font =
-          object && p.FPDFPageObj_GetType(object) === OBJECT_TEXT
-            ? p.FPDFTextObj_GetFont(object)
-            : 0;
-        if (font && p.FPDFTextObj_GetFontSize(object, width)) {
-          const own = file.runtime.getValue(width, 'float');
-          const [a = 1, b = 0] = matrixOf(file, object, matrix) ?? [];
-          fonts.set(look, { font, own, scale: Math.hypot(a, b) });
-        } else fonts.set(look, null);
-      }
-      return fonts.get(look) ?? null;
-    };
     const glyphs: SetCharacter[] = [];
     const drawn: number[] = [];
+    const faces: (string | undefined)[] = [];
     const missing: boolean[] = [];
     for (let at = 0; at < text.length; at += 1) {
       const look = looks[at]!;
-      const font = fontOf(look);
-      if (!font) return null;
+      const font = fontOf(look)!;
       const unit = text.charCodeAt(at);
-      const key = `${look}:${unit}`;
+      const answer = answered[at]!;
+      const face = answer.kind === 'face' ? answer.file : undefined;
+      const key = `${look}:${face ?? ''}:${unit}`;
       if (!known.has(key)) {
-        const pair = unit >= 0xd800 && unit <= 0xdfff;
-        // A glyph the font draws has a path; white space draws none and is measured as it is.
-        const drawn =
-          !pair && (isSpace(text[at]!) || p.FPDFFont_GetGlyphPath(font.font, unit, font.own) !== 0);
+        const handle =
+          answer.kind === 'own'
+            ? font.font
+            : face && supply
+              ? supply.rack.fontOf(file, face, supply.used?.get(face))
+              : 0;
         known.set(
           key,
-          drawn && p.FPDFFont_GetGlyphWidth(font.font, unit, font.own, width)
+          handle && p.FPDFFont_GetGlyphWidth(handle, unit, font.own, width)
             ? file.runtime.getValue(width, 'float') * font.scale
             : null,
         );
@@ -141,12 +106,12 @@ function measure(
       const spacing = shown > 0 && setting ? setting.spacing : 0;
       glyphs.push({ advance: shown + spacing, size: setting?.size ?? own });
       drawn.push(shown);
+      faces.push(advance === null ? undefined : face);
       missing.push(advance === null && text[at] !== '\n');
     }
-    return { glyphs, drawn, missing };
+    return { glyphs, drawn, faces, missing };
   } finally {
     file.free(width);
-    file.free(matrix);
   }
 }
 
@@ -160,15 +125,11 @@ type Characters = {
 };
 
 /**
- * The runs a laid-out box is drawn as: a run breaks at another look or format, a missing glyph, or wherever the
+ * The runs a laid-out box is drawn as: a run breaks at another look, face or format, a missing glyph, or wherever the
  * reader's own advance would put the next character elsewhere (a stretched space, a spaced character).
  */
-function runsOf(
-  chars: Characters,
-  missing: readonly boolean[],
-  layout: BoxLayout,
-  drawn: readonly number[],
-): DrawnRun[] {
+function runsOf(chars: Characters, measured: Measured, layout: BoxLayout): DrawnRun[] {
+  const { missing, drawn, faces } = measured;
   const { text, looks, formats, settings } = chars;
   const runs: DrawnRun[] = [];
   for (const line of layout.lines) {
@@ -185,6 +146,7 @@ function runsOf(
           grow: setting ? setting.size / own : 1,
           widen: setting?.scale ?? 1,
           ...(format?.colour ? { colour: format.colour } : {}),
+          ...(faces[run.at] ? { face: faces[run.at] } : {}),
         });
       }
       run = null;
@@ -199,6 +161,7 @@ function runsOf(
       const joins =
         run !== null &&
         looks[run.at] === looks[at] &&
+        faces[run.at] === faces[at] &&
         RunFormat.same(formats[run.at], formats[at]) &&
         Math.abs(run.pen - x) <= PEN_SLACK_PT;
       if (!joins) {
@@ -286,25 +249,85 @@ function rulesOf(
   return rules;
 }
 
-/**
- * An edit laid out against its page's own fonts, with what drawing it takes out and puts in; null where its page or
- * one of its fragments is no longer there.
- */
-export function layTextEdit(
-  file: ReaderFile,
-  edit: TextBoxEdit,
-): { laidOut: TextBoxLaidOut; held: HeldTextEdit } | null {
+/** A box's text, its looks and its fragments by object index, as an edit names them; null where one is gone. */
+function readEdit(file: ReaderFile, edit: TextBoxEdit) {
   const read = readTextFragments(file, edit.page);
   if (!read) return null;
   const byAt = new Map(read.fragments.map((fragment) => [fragment.at, fragment]));
   const lines = edit.lines.map((line) => line.map((at) => byAt.get(at)));
   const fragments = lines.flat();
   if (fragments.length === 0 || fragments.some((fragment) => !fragment)) return null;
-  const known = lines as TextFragment[][];
-  const inked = TextBoxShape.of(known, known[0]![0]!.angle);
-  const text = BoxText.plain(edit.text);
   const looks = BoxText.looks(edit.text);
   if (looks.some((look) => !byAt.has(look))) return null;
+  return { byAt, known: lines as TextFragment[][], text: BoxText.plain(edit.text), looks };
+}
+
+/** What the edits ask of the faces: the files to read first, and each face's characters, every box's. */
+export type BoxFaceNeeds = {
+  readonly wanted: ReadonlySet<string>;
+  readonly used: ReadonlyMap<string, ReadonlySet<number>>;
+};
+
+/** The faces the edits' characters their own fonts lack are set in, as far as the rack can say yet. */
+export function boxFaceNeeds(
+  file: ReaderFile,
+  edits: readonly TextBoxEdit[],
+  rack: BoxFaceRack,
+): BoxFaceNeeds {
+  const wanted = new Set<string>();
+  const used = new Map<string, Set<number>>();
+  for (const edit of edits) {
+    const read = readEdit(file, edit);
+    if (!read) continue;
+    file.withPage(edit.page, (page) => {
+      const answered = answerCharacters(file, lookFonts(file, page), read.text, read.looks, rack);
+      for (const each of answered?.wanted ?? []) wanted.add(each);
+      answered?.faces.forEach((face, at) => {
+        if (face.kind !== 'face') return;
+        const set = used.get(face.file) ?? new Set<number>();
+        set.add(read.text.charCodeAt(at));
+        used.set(face.file, set);
+      });
+    });
+  }
+  return { wanted, used };
+}
+
+/** How the characters a box's own fonts lack were answered: each answer's count, and the faces that stand in. */
+function answersOf(
+  answered: readonly CharacterFace[],
+  missing: readonly boolean[],
+  looks: readonly number[],
+  fontOf: (look: number) => LookFont | null,
+): Pick<TextBoxLaidOut, 'answered' | 'substitutes'> {
+  const counts: Partial<Record<GlyphAnswer, number>> = {};
+  const substitutes = new Map<string, FontSubstitute>();
+  answered.forEach((face, at) => {
+    if (face.kind === 'own') return;
+    const answer: GlyphAnswer = face.kind === 'face' && !missing[at] ? face.step.answer : 'none';
+    counts[answer] = (counts[answer] ?? 0) + 1;
+    const font = shownFontName(fontOf(looks[at]!)?.name.family ?? '');
+    const family = answer === 'none' ? null : (face as { step: BoxFaceStep }).step.family;
+    substitutes.set(`${font}:${family}`, { font, family });
+  });
+  return Object.keys(counts).length > 0
+    ? { answered: counts, substitutes: [...substitutes.values()] }
+    : {};
+}
+
+/**
+ * An edit laid out against its page's own fonts, a character they lack in a face of its chain where `supply` holds
+ * one, with what drawing it takes out and puts in; null where its page or one of its fragments is no longer there.
+ */
+export function layTextEdit(
+  file: ReaderFile,
+  edit: TextBoxEdit,
+  supply: BoxFaceSupply | null = null,
+): { laidOut: TextBoxLaidOut; held: HeldTextEdit } | null {
+  const read = readEdit(file, edit);
+  if (!read) return null;
+  const { byAt, known, text, looks } = read;
+  const inked = TextBoxShape.of(known, known[0]![0]!.angle);
   const formats = BoxText.formats(edit.text);
   const own = (look: number) => byAt.get(look)!.size;
   const settings = formats.map((format, at) =>
@@ -312,146 +335,40 @@ export function layTextEdit(
   );
   const chars: Characters = { text, looks, formats, settings, own };
   return file.withPage(edit.page, (page) => {
-    const measured = measure(file, page, text, looks, byAt, settings);
-    if (!measured) return null;
+    const fontOf = lookFonts(file, page);
+    const answered = answerCharacters(file, fontOf, text, looks, supply?.rack ?? null);
+    if (!answered) return null;
+    const measured = measure(file, fontOf, text, looks, answered.faces, byAt, settings, supply);
     // A line's glyphs reach past their ink by their side bearings: the box is as wide as its widest line set as it was.
     const set = known.map((line) => {
       const last = line.at(-1)!;
-      const own = measure(
-        file,
-        page,
-        last.text,
-        Array.from({ length: last.text.length }, () => last.at),
-        byAt,
-      );
-      const advance = own?.glyphs.reduce((sum, glyph) => sum + glyph.advance, 0) ?? 0;
+      const lastLooks = Array.from({ length: last.text.length }, () => last.at);
+      const lastAnswered = answerCharacters(file, fontOf, last.text, lastLooks, null);
+      const advance = lastAnswered
+        ? measure(file, fontOf, last.text, lastLooks, lastAnswered.faces, byAt).glyphs.reduce(
+            (sum, glyph) => sum + glyph.advance,
+            0,
+          )
+        : 0;
       return last.rect[0] + advance - inked.left;
     });
     const shape = { ...inked, width: Math.max(inked.width, ...set) };
     const layout = BoxLayout.lay(text, measured.glyphs, shape, edit.format);
     const missing = measured.missing.filter(Boolean).length;
-    const sizes = Object.fromEntries(fragments.map((fragment) => [fragment!.at, fragment!.size]));
+    const sizes = Object.fromEntries(known.flat().map((fragment) => [fragment.at, fragment.size]));
     return {
-      laidOut: { shape, layout, missing, sizes },
+      laidOut: {
+        shape,
+        layout,
+        missing,
+        sizes,
+        ...answersOf(answered.faces, measured.missing, looks, fontOf),
+      },
       held: {
-        remove: fragments.map((fragment) => fragment!.at),
-        runs: runsOf(chars, measured.missing, layout, measured.drawn),
+        remove: known.flat().map((fragment) => fragment.at),
+        runs: runsOf(chars, measured, layout),
         rules: rulesOf(chars, layout, measured.glyphs),
       },
     };
   });
-}
-
-type Rgba = [number, number, number, number];
-const BLACK: Rgba = [0, 0, 0, 255];
-// FPDF_FILLMODE_WINDING.
-const FILL_WINDING = 2;
-
-/** A format's `#rrggbb` with the look's own opacity, or the look's own colour where the format sets none. */
-function colourOf(colour: string | undefined, own: readonly number[] | null): Rgba | null {
-  if (!colour) return own ? (own as Rgba) : null;
-  const value = Number.parseInt(colour.slice(1), 16);
-  return [(value >> 16) & 0xff, (value >> 8) & 0xff, value & 0xff, own?.[3] ?? 255];
-}
-
-function lookOf(file: ReaderFile, object: number, matrix: number): Look | null {
-  const { p } = file;
-  const font = p.FPDFTextObj_GetFont(object);
-  const read = matrixOf(file, object, matrix);
-  if (!font || !read) return null;
-  const own = file.alloc(16);
-  try {
-    const size = p.FPDFTextObj_GetFontSize(object, own) ? file.runtime.getValue(own, 'float') : 0;
-    const colour = (
-      get: (object: number, r: number, g: number, b: number, a: number) => boolean,
-    ) =>
-      get(object, own, own + 4, own + 8, own + 12)
-        ? [0, 4, 8, 12].map((offset) => file.runtime.getValue(own + offset, 'i32'))
-        : null;
-    return {
-      font,
-      size,
-      matrix: read,
-      fill: colour(p.FPDFPageObj_GetFillColor),
-      stroke: colour(p.FPDFPageObj_GetStrokeColor),
-      mode: p.FPDFTextObj_GetTextRenderMode(object),
-    };
-  } finally {
-    file.free(own);
-  }
-}
-
-/**
- * The page loaded as `page` changed for drawing by the edits held for it: every new run put in first, so the fonts it
- * shares with the fragments it replaces stay held, then those fragments taken out. Nothing is written to the page's
- * content: closing the page drops it all.
- */
-export function applyTextEdits(file: ReaderFile, index: number, page: number): void {
-  const edits = file.textEdits.get(index);
-  if (!edits || edits.length === 0) return;
-  const { p } = file;
-  const matrix = file.alloc(24);
-  const looks = new Map<number, Look | null>();
-  const lookAt = (at: number) => {
-    if (!looks.has(at)) {
-      const object = p.FPDFPage_GetObject(page, at);
-      looks.set(
-        at,
-        object && p.FPDFPageObj_GetType(object) === OBJECT_TEXT
-          ? lookOf(file, object, matrix)
-          : null,
-      );
-    }
-    return looks.get(at) ?? null;
-  };
-  try {
-    for (const edit of edits) {
-      for (const run of edit.runs) lookAt(run.look);
-      for (const rule of edit.rules) lookAt(rule.look);
-    }
-    const removed = edits.flatMap((edit) =>
-      edit.remove.map((at) => p.FPDFPage_GetObject(page, at)),
-    );
-    for (const edit of edits)
-      for (const run of edit.runs) {
-        const look = lookAt(run.look);
-        if (!look) continue;
-        const object = p.FPDFPageObj_CreateTextObj(file.doc, look.font, look.size * run.grow);
-        if (!object) continue;
-        const words = file.wide(run.text);
-        p.FPDFText_SetText(object, words);
-        file.free(words);
-        const [a = 1, b = 0, c = 0, d = 1] = look.matrix;
-        const floats = new DataView(file.heap.buffer, matrix, 24);
-        // Widened along its own direction: the matrix's first column is the text's x axis on the page.
-        [a * run.widen, b * run.widen, c, d, run.origin.x, run.origin.y].forEach((value, at) =>
-          floats.setFloat32(at * 4, value, true),
-        );
-        p.FPDFPageObj_SetMatrix(object, matrix);
-        const fill = colourOf(run.colour, look.fill);
-        if (fill) p.FPDFPageObj_SetFillColor(object, ...fill);
-        const stroke = look.stroke ? colourOf(run.colour, look.stroke) : null;
-        if (stroke) p.FPDFPageObj_SetStrokeColor(object, ...stroke);
-        p.FPDFTextObj_SetTextRenderMode(object, look.mode);
-        p.FPDFPage_InsertObject(page, object);
-      }
-    for (const edit of edits)
-      for (const rule of edit.rules) {
-        const fill = colourOf(rule.colour, lookAt(rule.look)?.fill ?? null) ?? BLACK;
-        const [first, ...rest] = rule.corners;
-        const path = p.FPDFPageObj_CreateNewPath(first.x, first.y);
-        if (!path) continue;
-        for (const corner of rest) p.FPDFPath_LineTo(path, corner.x, corner.y);
-        p.FPDFPath_Close(path);
-        p.FPDFPageObj_SetFillColor(path, ...fill);
-        p.FPDFPath_SetDrawMode(path, FILL_WINDING, false);
-        p.FPDFPage_InsertObject(page, path);
-      }
-    for (const object of removed) {
-      if (!object || !p.FPDFPage_RemoveObject(page, object)) continue;
-      p.FPDFPageObj_Destroy(object);
-    }
-  } finally {
-    file.free(matrix);
-  }
 }

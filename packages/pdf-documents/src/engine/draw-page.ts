@@ -10,7 +10,7 @@ import {
 import { PDF_MAX_PAGE_PIXELS } from '../limits';
 import { idOf } from './read-marks';
 import { clampSide, type ReaderFile } from './reader-file';
-import { applyTextEdits } from './text-edits';
+import { applyTextEdits } from './drawn-text-edits';
 
 // FPDFBitmap_BGRA; FPDF_ANNOT draws the file's own marks, FPDF_REVERSE_BYTE_ORDER answers RGBA.
 const BITMAP_BGRA = 4;

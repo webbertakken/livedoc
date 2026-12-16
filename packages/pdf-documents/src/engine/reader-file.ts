@@ -2,7 +2,7 @@
 // copied in, and everything read of the file is read through here. The read-*.ts files beside it each read one part
 // of the file, typed and bounded on the way out.
 import type { WrappedPdfiumModule } from '@embedpdf/pdfium';
-import type { HeldTextEdit } from './text-edits';
+import type { HeldTextEdit } from './drawn-text-edits';
 import { PDF_MAX_COORDINATE, PDF_MAX_PAGE_POINTS } from '../limits';
 import type { ShownFields } from './show-fields';
 
@@ -61,6 +61,11 @@ export class ReaderFile {
   marksHidden: ReadonlySet<string> = new Set();
   /** The text boxes typed in, by page index, as its pages are drawn (editing-text.md "Typing"). */
   textEdits: ReadonlyMap<number, readonly HeldTextEdit[]> = new Map();
+  /**
+   * The faces a text box's characters are set in where the file's font has no glyph (editing-text.md "Missing
+   * glyphs"), each loaded into the file once, by its face file: the reader's font, released as the file closes.
+   */
+  readonly boxFonts = new Map<string, number>();
   /** The values people filled in, as the form shows them (fields.md "Filling"); null until any is shown. */
   shownFields: ShownFields | null = null;
 
@@ -211,6 +216,8 @@ export class ReaderFile {
     // The form's environment is ended before the file it was started for.
     if (this.form) this.p.PDFiumExt_ExitFormFillEnvironment(this.form);
     if (this.formInfo) this.p.PDFiumExt_CloseFormFillInfo(this.formInfo);
+    // A loaded font is let go of before the file that holds it.
+    for (const font of this.boxFonts.values()) if (font) this.p.FPDFFont_Close(font);
     if (this.doc) this.p.FPDF_CloseDocument(this.doc);
     if (this.memory) this.free(this.memory);
     this.forget();
@@ -221,6 +228,7 @@ export class ReaderFile {
     this.photographs.clear();
     this.marksHidden = new Set();
     this.textEdits = new Map();
+    this.boxFonts.clear();
     this.shownFields = null;
     this.doc = 0;
     this.memory = 0;

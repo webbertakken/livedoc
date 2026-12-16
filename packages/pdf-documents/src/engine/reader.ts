@@ -19,7 +19,9 @@ import type {
   TextBoxLaidOut,
   TextSelection,
 } from '../engine-contract';
-import { layTextEdit, type HeldTextEdit } from './text-edits';
+import type { HeldTextEdit } from './drawn-text-edits';
+import { boxFaceNeeds, layTextEdit } from './text-edits';
+import type { BoxFaceRack } from './box-face-rack';
 import type { EmbeddedFiles } from '../embedded-file';
 import type { PageField } from '../file-field';
 import type { PageTags } from '../page-tags';
@@ -79,6 +81,8 @@ function refusalOf(error: number, bytes: Uint8Array): PdfRefusal {
 /** One open PDF: everything the engine reads of it. Each part is read by its own file beside this one. */
 export class PdfReader {
   private readonly file: ReaderFile;
+  /** The faces a text box's characters its file's fonts lack are set in (editing-text.md "Missing glyphs"). */
+  private faces: BoxFaceRack | null = null;
 
   constructor(pdfium: Pdfium) {
     this.file = new ReaderFile(pdfium);
@@ -116,11 +120,22 @@ export class PdfReader {
    * The text boxes typed in, laid out and drawn into its pages from now on (editing-text.md "Typing"); each laid out,
    * null for one whose page or fragments are not there.
    */
+  /** Sets text boxes' missing characters in the faces `rack` reads. */
+  useFaces(rack: BoxFaceRack): void {
+    this.faces = rack;
+  }
+
+  /** The face files the edits' characters ask for that are not read yet; none without faces. */
+  boxFacesWanted(edits: readonly TextBoxEdit[]): ReadonlySet<string> {
+    return this.faces ? boxFaceNeeds(this.file, edits, this.faces).wanted : new Set();
+  }
+
   showTextEdits(edits: readonly TextBoxEdit[]): (TextBoxLaidOut | null)[] {
     const held = new Map<number, HeldTextEdit[]>();
     this.file.textEdits = new Map();
+    const supply = this.faces ? { rack: this.faces } : null;
     const laid = edits.map((edit) => {
-      const lay = layTextEdit(this.file, edit);
+      const lay = layTextEdit(this.file, edit, supply);
       if (!lay) return null;
       const list = held.get(edit.page);
       if (list) list.push(lay.held);
@@ -133,7 +148,7 @@ export class PdfReader {
 
   /** A box laid out as it would be typed in, nothing drawn; null where its page or fragments are not there. */
   layTextBox(edit: TextBoxEdit): TextBoxLaidOut | null {
-    return layTextEdit(this.file, edit)?.laidOut ?? null;
+    return layTextEdit(this.file, edit, this.faces ? { rack: this.faces } : null)?.laidOut ?? null;
   }
 
   /**

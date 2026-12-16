@@ -2,6 +2,8 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { markFaceRegionDataSource, markFaceSlicesSource } from './engine/mark-face-region-table';
 import {
+  boxFaceRangesOf,
+  boxFaceRangesSource,
   markFaceDataSource,
   markFaceFilesOf,
   markFaceHashesSource,
@@ -14,6 +16,7 @@ import { MARK_FONT_DATA } from './mark-font-data';
 import { MARK_FACE_HASHES } from './mark-face-hashes';
 import { MarkFaceSlices } from './mark-face-slices';
 import { markFaceFiles } from './testing/fixtures';
+import { boxFaceFiles } from './box-faces';
 
 const source = (name: string) => readFileSync(new URL(`./${name}`, import.meta.url), 'utf8');
 
@@ -30,6 +33,12 @@ describe('the table of the mark faces', () => {
     );
   });
 
+  it('is what the Fontsource packages make of the ranges of a text box’s faces', async () => {
+    expect(boxFaceRangesSource(await boxFaceRangesOf(markFaceFiles))).toBe(
+      source('box-face-ranges.ts'),
+    );
+  });
+
   it('is what the Fontsource slices make of Chinese, Japanese and Korean', async () => {
     expect(await markFaceRegionDataSource(markFaceFiles)).toBe(source('mark-face-region-data.ts'));
     for (const { region } of MARK_FACE_REGIONS)
@@ -39,8 +48,12 @@ describe('the table of the mark faces', () => {
   });
 
   it('names the file of each face, the fonts after the mark faces, as an asset of the app', () => {
-    expect(markFaceFilesOf()).toEqual(
-      [...MARK_FACE_DATA, ...MARK_FONT_DATA].map((face) => face.file),
+    const marks = [...MARK_FACE_DATA, ...MARK_FONT_DATA].map((face) => face.file);
+    // editing-text.md "Missing glyphs": a text box's faces follow, each served style's subsets, once each.
+    expect(markFaceFilesOf()).toEqual([...new Set([...marks, ...boxFaceFiles()])]);
+    expect(markFaceFilesOf()).toContain('arimo/files/arimo-latin-ext-700-italic.woff');
+    expect(markFaceFilesOf()).not.toContain(
+      'comic-neue/files/comic-neue-latin-ext-400-normal.woff',
     );
     expect(markFaceUrlsSource(markFaceFilesOf())).toBe(source('mark-face-urls.ts'));
   });

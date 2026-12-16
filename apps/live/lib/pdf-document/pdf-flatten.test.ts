@@ -33,6 +33,7 @@ function flattening(over: Partial<PdfFlattenDeps> = {}, flattened: Flattened | n
       kind: 'addition',
       anchorsLost: 0,
       fieldsLost: 0,
+      boxFaces: [],
     })),
     flatten: vi.fn(
       async (): Promise<Flattened | null> =>

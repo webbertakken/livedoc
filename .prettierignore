@@ -59,6 +59,7 @@ apps/live/lib/office/emoji.json
 packages/pdf-documents/src/mark-face-data.ts
 packages/pdf-documents/src/mark-face-urls.ts
 packages/pdf-documents/src/mark-face-hashes.ts
+packages/pdf-documents/src/box-face-ranges.ts
 # The served document fonts' WOFF files, written by `pnpm fonts:document`; its test compares it as written.
 apps/live/lib/document-fonts/document-font-files.ts
 packages/pdf-documents/src/mark-font-data.ts
