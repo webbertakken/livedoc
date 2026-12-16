@@ -3,8 +3,10 @@
 **Status: specified; first slices are built.** Built: entering Editing groups each page's text into text boxes,
 outlined over the page, and leaving it shows the page as written; a press in a box places a caret, and typing,
 deleting and replacing reflow the box, drawn by the engine; each box's edit is shared live, undone as a step, and
-written into every bake, the same bytes in the browser, the room and the command line. Formatting, holds, guards,
-Split and Join are not built yet.
+written into every bake, the same bytes in the browser, the room and the command line; a run's size, colour,
+underline, strikethrough and script, and a box's alignment, from the toolbar, Format and the keys, with character
+spacing, scale, line and paragraph spacing in the engine. The spacing controls, font and weight, holds, guards, Split
+and Join are not built yet.
 
 Real editing of a PDF page's own text: the mode Webber asked for beside reading and marking (ruling C2's Editing). A
 PDF holds no lines and no paragraphs, only positioned fragments in fonts that are mostly subsets, so this spec says

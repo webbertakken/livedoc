@@ -80,8 +80,18 @@ test('formatting a text box from the toolbar, the menu and the keys, written int
   );
 
   // Format > Text > Strikethrough reaches the box the caret was in: the menu's focus keeps it open.
+  const underlined = await page.locator(PAGE_ONE).screenshot();
   await (await officeMenuItem(page, ['Format', 'Text', 'Strikethrough'])).click();
   await expect(field).toBeFocused();
+  await expect
+    .poll(async () => (await page.locator(PAGE_ONE).screenshot()).equals(underlined))
+    .toBe(false);
+  await expect(await officeMenuItem(page, ['Format', 'Text', 'Strikethrough'])).toHaveAttribute(
+    'aria-checked',
+    'true',
+  );
+  await page.keyboard.press('Escape');
+  await page.keyboard.press('Escape');
   await page.screenshot({ path: test.info().outputPath('pdf-text-format.png') });
 
   // A press on the page's ground leaves the box; the file holds the heading at its new size.

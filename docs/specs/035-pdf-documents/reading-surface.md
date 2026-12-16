@@ -272,8 +272,8 @@ rest are the mode's own. A control past the width goes into the shell's overflow
   another is taken; it is named for the one it shows, as "Fill mark: Tick", so its Line is never Shape's ([Fields](fields.md#placing-a-fill-mark)) `(default)`.
 - **Colour** is the tool in hand's, or the selected marks' with Select in hand; **Line width** the same, of a tool
   or marks with a line; **Fill** the Rectangle's, Ellipse's, Polygon's or Cloud's tool in hand, or the selected marks of those kinds' ([Marks](marks.md#changing-a-mark)); **Font** and **Font size** the selected
-  Texts' and Callouts', shown while one is selected `(default)`; Editing's **Text** group shows while a text box holds
-  the caret. **Dark pages** is offered in the dark scheme only.
+  Texts' and Callouts', shown while one is selected `(default)`; Editing's **Text** group acts on the text box that holds
+  the caret, its controls dimmed while none does, so the toolbar keeps its height `(default)`. **Dark pages** is offered in the dark scheme only.
 - **Select** selects text and whatever the mode may change; **Hand** drags the view. Holding Space is the hand for as
   long as it is held.
 - A mark or page content tool **stays in hand** until Escape or another tool is chosen; pressing V returns to Select.
